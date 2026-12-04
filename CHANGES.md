@@ -1,3 +1,9 @@
+## Request sizes and workspace polling — 2026-12-04
+
+- Allow up to 5 MB for chat, tool execution and conversation requests (other routes retain the 512 KiB limit); 413 responses now explain how to reduce request size. Upstream providers can still impose their own limits.
+- Store conversations in versioned KV-safe chunks with atomic manifest swaps and backwards-compatible reads, so larger saves work with Deno KV as well as the external store. Older autosaves cannot overwrite newer ones.
+- Stop idle workspace `fs_list` polling; refresh on edits/tool rounds and poll only while streaming in a visible workspace. Coalesce overlapping refreshes and retain a trailing refresh for writes in flight.
+
 # Speed: forged-tool hydration no longer blocks requests — 2026-11-12
 
 ## 2026-11-12 — KV storage optimization: packed catalog rows, lazy model rows

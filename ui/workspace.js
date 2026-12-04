@@ -81,37 +81,52 @@ const wsp = Object.assign({ open: false, entry: "", live: true, vp: "auto", chat
 wsp.collapsed = new Set(Array.isArray(wsp.collapsed) ? wsp.collapsed : []);
 wsp.autofix = Boolean(store.get("wsp.autofix"));
 let wsWatchTimer = null;
+let wsRefreshFlight = null;
 function wsWatch(on) {
+  // Files change during agent replies; local edits and completed tool rounds
+  // explicitly refresh. Do not poll indefinitely while the app is idle.
   if (on && !wsWatchTimer) wsWatchTimer = setInterval(() => {
-    if (document.hidden) return;
-    if (!(document.querySelector(".sheet.open") || (wsp.open && current === "chat"))) return;
-    // Live during a streaming reply (the agent may be writing files); when
-    // idle, a 12 s cadence is plenty — a 2.5 s fs_list forever is just noise
-    // in the request log.
-    if (chatCtl || Date.now() - (wsp.watchAt || 0) > 12000) { wsp.watchAt = Date.now(); wsRefresh(true); }
-  }, 2500);
+    if (document.hidden || !chatCtl || wsRefreshFlight) return;
+    if (!(wsDrawer?.classList.contains("open") || (wsp.open && current === "chat"))) return;
+    wsRefresh(true);
+  }, 5000);
   if (!on && wsWatchTimer && !wsp.open) { clearInterval(wsWatchTimer); wsWatchTimer = null; }
 }
 
 async function wsRefresh(quiet = false) {
   const session = sessionId();
-  const box = $("#ws-files");
-  if (!quiet) box.innerHTML = `<div class="dim" style="font-size:12px">loading…</div>`;
-  try {
-    const r = await wsExec("fs_list", { limit: 1000 });
-    if (session !== sessionId()) return;
-    wsFiles = r.files ?? [];
-    wsp.ssig = r.sig || "";
-    diffWsFiles(wsFiles);
-    renderWsFiles();
-    wspOnFiles();
-  } catch (e) {
-    if (session !== sessionId()) return;
-    if (!quiet) {
-      wsFiles = [];
-      box.innerHTML = `<div class="dim" style="font-size:12px">Could not list the workspace: ${esc(e.message)}</div>`;
+  // Coalesce overlapping refreshes in the same namespace. A caller arriving
+  // during a refresh requests one trailing refresh, so writes aren't missed.
+  if (wsRefreshFlight) {
+    if (wsRefreshFlight.session === session) {
+      wsRefreshFlight.again = true;
+      return wsRefreshFlight.promise;
     }
+    await wsRefreshFlight.promise;
+    if (session !== sessionId()) return;
   }
+  const flight = { session, again: false, promise: null };
+  wsRefreshFlight = flight;
+  flight.promise = (async () => {
+    const box = $("#ws-files");
+    if (!quiet && box) box.innerHTML = `<div class="dim" style="font-size:12px">loading…</div>`;
+    do {
+      flight.again = false;
+      try {
+        const r = await wsExec("fs_list", { limit: 1000 });
+        if (session !== sessionId()) return;
+        wsFiles = r.files ?? [];
+        wsp.ssig = r.sig || "";
+        diffWsFiles(wsFiles);
+        renderWsFiles();
+        wspOnFiles();
+      } catch (e) {
+        if (session !== sessionId()) return;
+        if (!quiet && box) box.innerHTML = `<div class="dim" style="font-size:12px">Could not list the workspace: ${esc(e.message)}</div>`;
+      }
+    } while (flight.again && session === sessionId());
+  })();
+  try { await flight.promise; } finally { if (wsRefreshFlight === flight) wsRefreshFlight = null; }
 }
 
 // ---- workspace split pane ---------------------------------------------------

@@ -45,9 +45,10 @@ $("#ws-save-conv")?.addEventListener("click", async () => {
     if (convRemote) convRemote.unshift({ id: snap.id, title: snap.title, saved: snap.saved, count: snap.messages.length });
     renderWsConvs();
     toast("conversation saved to the library");
-  } catch {
-    if (cacheLocally()) { renderWsConvs(); toast("saved locally only — server unreachable", true); }
-    else toast("conversation could not be saved — storage full and server unreachable", true);
+  } catch (e) {
+    const reason = /too large/i.test(e.message) ? "server request too large" : "server unavailable";
+    if (cacheLocally()) { renderWsConvs(); toast("saved locally only — " + reason, true); }
+    else toast("conversation could not be saved — storage full and " + reason, true);
   }
 });
 $("#ws-convs")?.addEventListener("click", async (e) => {
@@ -278,10 +279,10 @@ function openWorkspace(path) {
 // Desktop: drawer files open in the docked editor beside the tree; phones keep the drawer editor.
 const wsOpenAny = (path) => wspSupported() ? openWorkspace(path) : wsOpen(path);
 function wsDrawerOpen() {
-  wsWatch(true);
   ghLoad();
   renderWsConvs();
   openSheet(wsDrawer);
+  wsWatch(true);
   wsRefresh();
 }
 

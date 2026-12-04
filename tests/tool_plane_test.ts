@@ -444,7 +444,7 @@ test("execution stays bounded: deadlines are enforced and oversized inputs are c
     const oversized = await app.fetch(new Request("https://router.test/v1/tools/execute", {
       method: "POST",
       headers: { "content-type": "application/json", ...AUTH },
-      body: JSON.stringify({ name: "crypto", arguments: { data: "x".repeat(700_000) } }),
+      body: JSON.stringify({ name: "crypto", arguments: { data: "x".repeat(5_000_000) } }),
     }));
     if (oversized.status !== 413) throw new Error(`oversized body -> ${oversized.status}`);
 
