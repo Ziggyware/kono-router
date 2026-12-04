@@ -178,3 +178,36 @@ test("conversations: invalid payloads are rejected", async () => {
   const get = await app.fetch(req("GET", "/v1/conversations/current", s));
   assertEq(get.status, 404, "nothing stored by rejected writes");
 });
+
+test("conversations: large unicode and image payloads survive KV chunking and replacement", async () => {
+  const s = session();
+  const messages = [{ role: "user", content: "🌍漢字".repeat(110_000) }];
+  for (const path of ["/v1/conversations/current", "/v1/conversations"]) {
+    const payload = { id: "large", title: "Large", saved: 100, messages };
+    const response = await app.fetch(req(path.endsWith("current") ? "PUT" : "POST", path, s, payload));
+    assertEq(response.status, 200, `large write ${path}`);
+    const getPath = path.endsWith("current") ? path : path + "/large";
+    assertEq((await (await app.fetch(req("GET", getPath, s))).json()).messages, messages, "large round trip");
+  }
+  const put = await app.fetch(req("PUT", "/v1/conversations/current", s, { saved: 101, messages: MESSAGES }));
+  assertEq(put.status, 200, "replace chunked conversation");
+  await app.fetch(req("PUT", "/v1/conversations/current", s, { saved: 99, messages }));
+  assertEq((await (await app.fetch(req("GET", "/v1/conversations/current", s))).json()).messages, MESSAGES, "older autosave cannot overwrite latest");
+  assertEq((await app.fetch(req("DELETE", "/v1/conversations/large", s))).status, 200, "delete chunked snapshot");
+});
+
+test("conversations: requests over 5 MB fail clearly without clobbering stored data", async () => {
+  const s = session();
+  await app.fetch(req("PUT", "/v1/conversations/current", s, { saved: 1, messages: MESSAGES }));
+  const res = await app.fetch(req("PUT", "/v1/conversations/current", s, { saved: 2, messages: [{ role: "user", content: "x".repeat(5_000_000) }] }));
+  assertEq(res.status, 413, "oversized request status");
+  assert((await res.json()).error.message.includes("5 MB"), "actionable limit error");
+  assertEq((await (await app.fetch(req("GET", "/v1/conversations/current", s))).json()).messages, MESSAGES, "existing conversation intact");
+});
+
+test("body limits: large tool requests reach the handler while other routes remain bounded", async () => {
+  const accepted = await app.fetch(req("POST", "/v1/tools/execute", session(), { name: "not_a_tool", arguments: { content: "x".repeat(700_000) } }));
+  assertEq(accepted.status, 200, "tool request over 512 KiB reaches handler");
+  const bounded = await app.fetch(req("POST", "/v1/feedback", session(), { content: "x".repeat(700_000) }));
+  assertEq(bounded.status, 413, "other routes retain the smaller limit");
+});

@@ -822,7 +822,16 @@ export const VALID_ROLES = new Set(["system", "user", "assistant", "tool", "deve
 honoApp.use("*", cors({ origin: "*", exposeHeaders: ["traceparent", "Server-Timing", "X-Kono-Attempts", "X-Kono-Endpoints", "X-Kono-Degraded", "X-Kono-Free-Tier"] }));
 
 
-honoApp.use("*", bodyLimit({ maxSize: 512 * 1024 }));
+// Chat, workspace uploads and conversation saves legitimately contain files or
+// images. Keep a bounded edge limit, but do not cap them at 512 KiB before
+// their route-specific validation can run.
+const smallBodyLimit = bodyLimit({ maxSize: 512 * 1024, onError: (c) => c.json({ error: { message: "Request too large (limit: 512 KiB)." } }, 413) });
+const largeBodyLimit = bodyLimit({ maxSize: 5_000_000, onError: (c) => c.json({ error: { message: "Request too large (limit: 5 MB). Reduce attachments or conversation size and try again." } }, 413) });
+honoApp.use("*", (c, next) => {
+  const path = c.req.path;
+  const large = path === "/v1/chat/completions" || path === "/v1/tools/execute" || path === "/v1/conversations" || path.startsWith("/v1/conversations/");
+  return (large ? largeBodyLimit : smallBodyLimit)(c, next);
+});
 
 
 

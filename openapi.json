@@ -215,7 +215,7 @@
         ],
         "operationId": "executeTools",
         "summary": "Execute tool calls server-side",
-        "description": "Runs one call (`{name, arguments}`) or a batch (`{calls:[...]}`) and returns each result with the parse strategy and the repairs the argument ladder applied. Accepts OpenAI nesting (`function.name` / `function.arguments`) as well as flat `{name, arguments}`. Every execution updates the tool's skill memory, so direct calls teach the plane too. Always returns 200: a failing tool is reported per-call with `ok:false` and a machine-readable `code`, which is what a model needs in order to retry.",
+        "description": "Runs one call (`{name, arguments}`) or a batch (`{calls:[...]}`) and returns each result with the parse strategy and the repairs the argument ladder applied. Accepts OpenAI nesting (`function.name` / `function.arguments`) as well as flat `{name, arguments}`. Every execution updates the tool's skill memory, so direct calls teach the plane too. Tool failures are reported per-call with `ok:false` and a machine-readable `code`; requests over 5 MB are rejected with 413.",
         "security": [
           {
             "bearerAuth": []
@@ -318,6 +318,7 @@
         ],
         "operationId": "chatCompletions",
         "summary": "Chat completion (JSON or SSE)",
+        "description": "Request bodies are limited to 5 MB; larger bodies receive HTTP 413. Upstream providers may impose smaller limits.",
         "security": [
           {
             "bearerAuth": []

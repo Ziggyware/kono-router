@@ -162,19 +162,20 @@ function persistedConv(lean = false) {
 let convLocalOk = true;   // last local write result
 let convServerOk = null;   // null until a server save attempt settles
 let convSaveToastShown = false;
+let convSaveError = "server unavailable";
 let convPutTimer = 0;
 function noteSaveState() {
   if (!convLocalOk && convServerOk === false && !convSaveToastShown) {
     convSaveToastShown = true;
-    toast("chat could not be saved — storage full and server unreachable", true);
+    toast("chat could not be saved — local storage full and " + convSaveError, true);
   }
 }
 async function putConv(copy, keepalive = false) {
   try {
     const res = await fetch(creds().url + "/v1/conversations/current", { method: "PUT", headers: headers(), body: JSON.stringify({ saved: copy.savedAt, messages: copy.messages }), ...(keepalive ? { keepalive: true } : {}) });
-    if (!res.ok) throw new Error("HTTP " + res.status);
+    if (!res.ok) throw new Error(res.status === 413 ? "server request too large (5 MB limit)" : "server unavailable");
     convServerOk = true;
-  } catch { convServerOk = false; noteSaveState(); }
+  } catch (e) { convServerOk = false; convSaveError = e.message || "server unavailable"; noteSaveState(); }
 }
 function saveConv() {
   const copy = persistedConv();
@@ -486,7 +487,7 @@ async function complete() {
   const attempt = async (wireMessages) => {
     const res = await req("/v1/chat/completions", { method: "POST", body: { ...body, messages: wireMessages }, signal: controller.signal, raw: true });
     k.trace = (res.headers.get("traceparent") ?? "").split("-")[1] ?? "";
-    if (!res.ok) { const j = await res.json().catch(() => ({})); throw new Error(`${res.status} ${j?.error?.message ?? ""}`.trim()); }
+    if (!res.ok) { const j = await res.json().catch(() => ({})); throw new Error(res.status === 413 ? "Request too large. Reduce attachments or conversation size and try again." : `${res.status} ${j?.error?.message ?? ""}`.trim()); }
     if (!stream) {
       const j = await res.json();
       const msg = j.choices?.[0]?.message ?? {};

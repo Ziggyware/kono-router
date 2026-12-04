@@ -69,6 +69,7 @@ async function req(path, { method = "GET", admin = false, body, signal, raw = fa
     e.trace = (res.headers.get("traceparent") ?? "").split("-")[1] ?? "";
     if (raw) { e.ms = performance.now() - t0; e.res = "(stream)"; return res; }
     const text = await res.text();
+    if (res.status === 413) throw new Error("Request too large. Reduce attachments or conversation size and try again.");
     e.ms = performance.now() - t0;
     let data;
     try { data = JSON.parse(text); }
