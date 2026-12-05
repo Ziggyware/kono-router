@@ -58,9 +58,12 @@ function rgbOf(hex) {
   return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [201, 255, 74];
 }
 function openSettings() {
-  closeSheets();
+  if (side.hidden && !$(".sheet.open")) rememberOverlayTrigger();
+  closeSheets({ restoreFocus: false });
+  globalThis.closeCommChannels?.(false);
   side.hidden = false;
   store.set("side", true);
+  refreshOverlays();
   requestAnimationFrame(() => {
     side.classList.add("open");
     refreshOverlays();
@@ -68,12 +71,15 @@ function openSettings() {
   prefillConnection();
   updateModelHint();
   refreshAppearanceChips();
+  focusOverlay(side);
 }
-function closeSettings() {
+function closeSettings({ restoreFocus = true } = {}) {
+  const wasOpen = !side.hidden;
   side.hidden = true;
   store.set("side", false);
   side.classList.remove("open");
   refreshOverlays();
+  if (wasOpen && restoreFocus) restoreOverlayFocus();
 }
 function prefillConnection() {
   const c = creds();
@@ -93,8 +99,11 @@ function confirmDialog(msg, ok, label = "Clear all") {
 }
 function openChangelog() {
   const pre = $("#changelog-content"); pre.textContent = "Loading…";
-  $("#dchangelog").showModal();
-  fetch("CHANGES.md").then((r) => r.text()).then((t) => { pre.textContent = t; }).catch((e) => { pre.textContent = "Changelog unavailable: " + e.message; });
+  if (!$("#dchangelog").open) $("#dchangelog").showModal();
+  fetch("/CHANGES.md", { cache: "no-cache" })
+    .then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
+    .then((t) => { pre.textContent = t; pre.scrollTop = 0; })
+    .catch((e) => { pre.textContent = "Changelog unavailable: " + e.message; });
 }
 (function loadParams() {
   const p = store.get("params", {});

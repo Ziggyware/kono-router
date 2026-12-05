@@ -77,10 +77,10 @@
 <div id="prog" aria-hidden="true"></div>
 <div id="scrim" aria-hidden="true"></div>
 <header>
-  <a class="brand" href="#chat" aria-label="kono-router home">
+  <a class="brand" id="brand" href="#chat" title="Home — Chat" aria-label="kono-router — Home (Chat)">
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.2" y="1.2" width="21.6" height="21.6" rx="7" fill="url(#lg)"/><path d="M7.7 16.3V7.7l8.6 8.6V7.7" fill="none" stroke="#07120a" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <b>kono<span>router</span></b>
-    <em>v6</em>
+    <em aria-hidden="true">v6</em>
   </a>
   <span class="vtitle" id="vtitle"></span>
   <nav role="tablist" aria-label="Views" id="nav">
@@ -281,13 +281,13 @@
   <section class="view full" id="v-community" hidden>
    <div class="cm">
     <div class="ttabs cm-tabs" role="tablist" aria-label="Community sections">
-      <button role="tab" data-ctab="dashboard" aria-selected="false">Dashboard</button>
-      <button role="tab" data-ctab="posts" aria-selected="true">Posts</button>
-      <button role="tab" data-ctab="chat" aria-selected="false">Chat</button>
+      <button role="tab" id="ctab-dashboard" data-ctab="dashboard" aria-controls="cpage-dashboard" aria-selected="false">Dashboard</button>
+      <button role="tab" id="ctab-posts" data-ctab="posts" aria-controls="cpage-posts" aria-selected="true">Posts</button>
+      <button role="tab" id="ctab-chat" data-ctab="chat" aria-controls="cpage-chat" aria-selected="false">Chat</button>
       <span class="grow"></span><span class="dim" id="cm-stat"></span>
     </div>
-    <div class="cm-page" data-cpage="dashboard" hidden><div id="cm-dash"></div></div>
-    <div class="cm-page" data-cpage="posts">
+    <div class="cm-page" id="cpage-dashboard" data-cpage="dashboard" role="tabpanel" aria-labelledby="ctab-dashboard" hidden><div id="cm-dash"></div></div>
+    <div class="cm-page" id="cpage-posts" data-cpage="posts" role="tabpanel" aria-labelledby="ctab-posts">
       <div class="cm-posts">
         <div class="cm-bar">
           <div class="cm-sort" role="radiogroup" aria-label="Sort posts">
@@ -305,16 +305,18 @@
         <div id="cm-detail" hidden></div>
       </div>
     </div>
-    <div class="cm-page cm-chat" data-cpage="chat" hidden>
+    <div class="cm-page cm-chat" id="cpage-chat" data-cpage="chat" role="tabpanel" aria-labelledby="ctab-chat" hidden>
     <div class="community-layout">
+      <div class="comm-side-scrim" id="comm-side-scrim" aria-hidden="true" hidden></div>
       <!-- Channels & User Sidebar -->
-      <aside class="comm-sidebar" id="comm-side" data-fold="left" data-fold-label="Channels">
+      <aside class="comm-sidebar" id="comm-side" data-fold="left" data-fold-label="Channels" aria-label="Channels and profile">
         <div class="comm-side-header">
           <div class="comm-brand">
-            <svg viewBox="0 0 24 24" class="comm-icon"><use href="#i-users"/></svg>
+            <svg viewBox="0 0 24 24" class="comm-icon" aria-hidden="true"><use href="#i-users"/></svg>
             <b>Chat</b>
           </div>
           <span class="dim" style="font-size:11px">Local &amp; Mesh Relay</span>
+          <button class="icon-btn comm-side-close" id="comm-side-close" aria-label="Close channels"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
         </div>
         <div class="comm-user-box">
           <div class="comm-user-avatar" id="comm-avatar-preview">🧑‍💻</div>
@@ -341,6 +343,7 @@
       <!-- Main Messages Stream -->
       <div class="comm-main">
         <div class="comm-header">
+          <button class="btn q icon-btn comm-channels-toggle" id="comm-channels-btn" aria-label="Open channels" aria-expanded="false" aria-controls="comm-side"><svg aria-hidden="true"><use href="#i-users"/></svg></button>
           <div class="comm-room-info">
             <h3 id="comm-room-title"># general</h3>
             <span class="dim" id="comm-room-topic">General discussion, tech ideas, and router queries</span>
@@ -421,16 +424,29 @@
 
   <section class="view" id="v-tools" hidden>
     <div class="ttabs" role="tablist" aria-label="Tools sections">
-      <button role="tab" data-ttab="dashboard" aria-selected="false">Dashboard</button>
-      <button role="tab" data-ttab="tools" aria-selected="true">Tools</button>
-      <button role="tab" data-ttab="forge" aria-selected="false">Forge</button>
+      <button role="tab" id="ttab-dashboard" data-ttab="dashboard" aria-controls="tpage-dashboard" aria-selected="false" tabindex="-1">Dashboard</button>
+      <button role="tab" id="ttab-tools" data-ttab="tools" aria-controls="tpage-tools" aria-selected="true">Tools</button>
+      <button role="tab" id="ttab-forge" data-ttab="forge" aria-controls="tpage-forge" aria-selected="false" tabindex="-1">Forge</button>
       <span class="grow"></span><span class="dim" id="tstat"></span>
     </div>
-    <div data-tpage="dashboard" hidden>
+    <div data-tpage="dashboard" id="tpage-dashboard" role="tabpanel" aria-labelledby="ttab-dashboard" hidden>
       <div class="fold-box" id="tkpis-fold" data-fold="top" data-fold-label="Tool metrics"><div class="kpis" id="tkpis"></div></div>
       <div class="tdash" id="tdash"></div>
+      <details class="rs" style="margin-top:16px" id="all-tools-table-details" open>
+        <summary>Registry — every tool (click a column header to sort)</summary>
+        <div class="rb" style="padding:0">
+          <table>
+            <thead><tr>
+              <th class="l" data-k="name">tool</th><th class="l" data-k="kind">kind</th><th data-k="calls">calls</th>
+              <th data-k="competence">competence</th><th data-k="p50">p50</th><th data-k="p95">p95</th>
+              <th data-k="repair">repair%</th><th class="l">flags</th>
+            </tr></thead>
+            <tbody id="ttb"></tbody>
+          </table>
+        </div>
+      </details>
     </div>
-    <div data-tpage="tools">
+    <div data-tpage="tools" id="tpage-tools" role="tabpanel" aria-labelledby="ttab-tools">
     <div class="row" style="margin-bottom:12px;gap:10px">
       <input id="tfilter" size="24" placeholder="Filter tools by name, kind, desc…" aria-label="Filter tools">
       <select id="tflavor" aria-label="Vendor wire format">
@@ -442,70 +458,7 @@
       <button class="btn q" id="treload">reload</button>
       <button class="btn q" id="twire">copy wire</button>
     </div>
-    </div>
-    <div data-tpage="forge" hidden>
-    <!-- Forge a tool: the router creates its own tools on the fly (admin) -->
-    <div class="examples-card" id="forge-card" style="margin-bottom:12px">
-      <div class="examples-card-head">
-        <span class="lbl">🔨 Forge a tool</span>
-        <span class="grow"></span>
-        <span class="dim" id="fg-stat" style="font-size:11px"></span>
-        <a class="chip" href="/forge-docs" target="_blank" rel="noopener">📖 format docs</a>
-      </div>
-      <div style="display:grid;gap:12px;padding:12px">
-        <div>
-          <div class="fg-field-h"><span class="lbl">Name</span><button class="btn q fg-reset" type="button" data-fg-reset="name">↺ example</button></div>
-          <div class="notch-host">
-            <input id="fg-name" class="tool-form-in" style="width:100%" placeholder="tool name — e.g. word_count" spellcheck="false" aria-label="New tool name" data-notch data-notch-label="Forge tool — name" data-notch-context="The canonical name of a new router tool. Lowercase letters, digits and underscores only, up to 64 characters. It must not collide with a built-in tool. Models call the tool by this exact name.">
-          </div>
-          <div class="fg-help">Lowercase letters, digits and underscores · up to 64 characters · must not reuse a built-in tool's name. Forging a name that is already forged replaces that tool.</div>
-        </div>
-        <div>
-          <div class="fg-field-h"><span class="lbl">Description</span><button class="btn q fg-reset" type="button" data-fg-reset="desc">↺ example</button></div>
-          <div class="notch-host">
-            <input id="fg-desc" class="tool-form-in" style="width:100%" placeholder="what the tool does — models read this to decide when to call it" spellcheck="false" aria-label="New tool description" data-notch data-notch-label="Forge tool — description" data-notch-context="A one or two sentence description of what the tool does and when a model should call it. This text is the main signal models use to pick tools, so be concrete about inputs, outputs and purpose.">
-          </div>
-          <div class="fg-help">One or two concrete sentences: what it does, what goes in, what comes back. This is the main signal models use to choose tools — vague descriptions get skipped.</div>
-        </div>
-        <div>
-          <div class="fg-field-h"><span class="lbl">Parameters — JSON Schema</span><button class="btn q fg-reset" type="button" data-fg-reset="params">↺ example</button></div>
-          <fieldset id="fgp-fieldset">
-            <div id="fgp-rows"></div>
-            <div class="row" style="gap:8px;margin-top:6px;align-items:center">
-              <button class="btn q" id="fgp-add" type="button">+ Add argument</button>
-              <span class="dim" id="fgp-note" style="font-size:11px"></span>
-              <button class="btn q" id="fgp-use-controls" type="button" hidden>Switch to controls (replaces JSON)</button>
-            </div>
-          </fieldset>
-          <div class="notch-host" style="margin-top:8px">
-            <textarea id="fg-params" rows="5" class="tool-form-in" style="width:100%;font-family:var(--mono);line-height:1.5" spellcheck="false" aria-label="New tool parameters JSON Schema" data-notch data-notch-label="Forge tool — parameters (JSON Schema)" data-notch-context="A JSON Schema object describing the tool arguments: type object with a properties map, per-property types and descriptions, and a required array. The router validates every call against this schema before the code runs. Ask the AI to draft a schema for the arguments you describe, or to fix one that fails.">{
-  "type": "object",
-  "properties": {
-    "text": { "type": "string", "description": "The text to process" }
-  },
-  "required": ["text"]
-}</textarea>
-          </div>
-          <div class="fg-help">The arguments object schema. Build it with the controls or edit the JSON directly — whichever you change, the other follows. Extra schema features the controls cannot show (enums, nested item schemas) are preserved, never deleted. The router validates every call against this before the code runs. Full spec: <a href="/forge-docs" target="_blank" rel="noopener">forge format docs</a>.</div>
-        </div>
-        <div>
-          <div class="fg-field-h"><span class="lbl">Code — JavaScript body</span><button class="btn q fg-reset" type="button" data-fg-reset="code">↺ example</button></div>
-          <div class="notch-host">
-            <textarea id="fg-code" rows="7" class="tool-form-in" style="width:100%;font-family:var(--mono);line-height:1.5" spellcheck="false" aria-label="New tool code (JavaScript function body)" data-notch data-notch-label="Forge tool — code (JavaScript body)" data-notch-context="The JavaScript function body of the tool. It receives args (the schema-validated arguments object) and api ({ fetch, kv, namespace, signal, now, locals }). Returning a value makes it the tool result. Deno, process and globalThis are not available inside the body. Keep it small and pure where possible.">// args is validated against the parameters schema before this runs.
-const t = String(args.text ?? "");
-return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</textarea>
-          </div>
-          <div class="fg-help">An async function body. It receives <code>args</code> (validated against the schema above) and <code>api</code> — fetch, kv, namespace, signal, now. Whatever it returns becomes the tool result. <code>Deno</code>, <code>process</code> and <code>globalThis</code> are not available inside. Max 16 KiB, default 4 s deadline.</div>
-        </div>
-        <div class="row" style="gap:8px;align-items:center">
-          <button class="btn" id="fg-go">🔨 Forge tool</button>
-          <span class="dim" style="font-size:11.5px">Forging needs the admin secret from connection settings. The tool goes live in the registry immediately and persists across restarts. The ✦ AI notch on each field can explain it, draft it, or fix it.</span>
-        </div>
-      </div>
-    </div>
-
-    </div>
-    <div data-tpage="tools">
+    <!-- Master-Detail Modern Workbench -->
     <!-- Master-Detail Modern Workbench -->
     <div class="tools-layout">
       <!-- Left: Tools Explorer Sidebar -->
@@ -523,7 +476,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
       </aside>
 
       <!-- Right: Active Tool Test Console & Workbench -->
-      <main class="tool-workbench" id="tool-workbench">
+      <section class="tool-workbench" id="tool-workbench" aria-label="Tool workbench">
         <div class="wb-head">
           <div class="wb-title-row">
             <div class="wb-title">
@@ -613,24 +566,70 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           <summary>JSON Schema Parameters</summary>
           <div class="rb"><pre id="wb-schema-code" style="background:transparent;border:0;padding:0">{}</pre></div>
         </details>
-      </main>
+      </section>
+    </div>
+    </div>
+    <div data-tpage="forge" id="tpage-forge" role="tabpanel" aria-labelledby="ttab-forge" hidden>
+    <!-- Forge a tool: the router creates its own tools on the fly (admin) -->
+    <div class="examples-card" id="forge-card" style="margin-bottom:12px">
+      <div class="examples-card-head">
+        <span class="lbl">🔨 Forge a tool</span>
+        <span class="grow"></span>
+        <span class="dim" id="fg-stat" style="font-size:11px"></span>
+        <a class="chip" href="/forge-docs" target="_blank" rel="noopener">📖 format docs</a>
+      </div>
+      <div style="display:grid;gap:12px;padding:12px">
+        <div>
+          <div class="fg-field-h"><span class="lbl">Name</span><button class="btn q fg-reset" type="button" data-fg-reset="name">↺ example</button></div>
+          <div class="notch-host">
+            <input id="fg-name" class="tool-form-in" style="width:100%" placeholder="tool name — e.g. word_count" spellcheck="false" aria-label="New tool name" data-notch data-notch-label="Forge tool — name" data-notch-context="The canonical name of a new router tool. Lowercase letters, digits and underscores only, up to 64 characters. It must not collide with a built-in tool. Models call the tool by this exact name.">
+          </div>
+          <div class="fg-help">Lowercase letters, digits and underscores · up to 64 characters · must not reuse a built-in tool's name. Forging a name that is already forged replaces that tool.</div>
+        </div>
+        <div>
+          <div class="fg-field-h"><span class="lbl">Description</span><button class="btn q fg-reset" type="button" data-fg-reset="desc">↺ example</button></div>
+          <div class="notch-host">
+            <input id="fg-desc" class="tool-form-in" style="width:100%" placeholder="what the tool does — models read this to decide when to call it" spellcheck="false" aria-label="New tool description" data-notch data-notch-label="Forge tool — description" data-notch-context="A one or two sentence description of what the tool does and when a model should call it. This text is the main signal models use to pick tools, so be concrete about inputs, outputs and purpose.">
+          </div>
+          <div class="fg-help">One or two concrete sentences: what it does, what goes in, what comes back. This is the main signal models use to choose tools — vague descriptions get skipped.</div>
+        </div>
+        <div>
+          <div class="fg-field-h"><span class="lbl">Parameters — JSON Schema</span><button class="btn q fg-reset" type="button" data-fg-reset="params">↺ example</button></div>
+          <fieldset id="fgp-fieldset">
+            <div id="fgp-rows"></div>
+            <div class="row" style="gap:8px;margin-top:6px;align-items:center">
+              <button class="btn q" id="fgp-add" type="button">+ Add argument</button>
+              <span class="dim" id="fgp-note" style="font-size:11px"></span>
+              <button class="btn q" id="fgp-use-controls" type="button" hidden>Switch to controls (replaces JSON)</button>
+            </div>
+          </fieldset>
+          <div class="notch-host" style="margin-top:8px">
+            <textarea id="fg-params" rows="5" class="tool-form-in" style="width:100%;font-family:var(--mono);line-height:1.5" spellcheck="false" aria-label="New tool parameters JSON Schema" data-notch data-notch-label="Forge tool — parameters (JSON Schema)" data-notch-context="A JSON Schema object describing the tool arguments: type object with a properties map, per-property types and descriptions, and a required array. The router validates every call against this schema before the code runs. Ask the AI to draft a schema for the arguments you describe, or to fix one that fails.">{
+  "type": "object",
+  "properties": {
+    "text": { "type": "string", "description": "The text to process" }
+  },
+  "required": ["text"]
+}</textarea>
+          </div>
+          <div class="fg-help">The arguments object schema. Build it with the controls or edit the JSON directly — whichever you change, the other follows. Extra schema features the controls cannot show (enums, nested item schemas) are preserved, never deleted. The router validates every call against this before the code runs. Full spec: <a href="/forge-docs" target="_blank" rel="noopener">forge format docs</a>.</div>
+        </div>
+        <div>
+          <div class="fg-field-h"><span class="lbl">Code — JavaScript body</span><button class="btn q fg-reset" type="button" data-fg-reset="code">↺ example</button></div>
+          <div class="notch-host">
+            <textarea id="fg-code" rows="7" class="tool-form-in" style="width:100%;font-family:var(--mono);line-height:1.5" spellcheck="false" aria-label="New tool code (JavaScript function body)" data-notch data-notch-label="Forge tool — code (JavaScript body)" data-notch-context="The JavaScript function body of the tool. It receives args (the schema-validated arguments object) and api ({ fetch, kv, namespace, signal, now, locals }). Returning a value makes it the tool result. Deno, process and globalThis are not available inside the body. Keep it small and pure where possible.">// args is validated against the parameters schema before this runs.
+const t = String(args.text ?? "");
+return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</textarea>
+          </div>
+          <div class="fg-help">An async function body. It receives <code>args</code> (validated against the schema above) and <code>api</code> — fetch, kv, namespace, signal, now. Whatever it returns becomes the tool result. <code>Deno</code>, <code>process</code> and <code>globalThis</code> are not available inside. Max 16 KiB, default 4 s deadline.</div>
+        </div>
+        <div class="row" style="gap:8px;align-items:center">
+          <button class="btn" id="fg-go">🔨 Forge tool</button>
+          <span class="dim" style="font-size:11.5px">Forging needs the admin secret from connection settings. The tool goes live in the registry immediately and persists across restarts. The ✦ AI notch on each field can explain it, draft it, or fix it.</span>
+        </div>
+      </div>
     </div>
 
-    </div>
-    <div data-tpage="dashboard" hidden>
-    <details class="rs" style="margin-top:16px" id="all-tools-table-details" open>
-      <summary>Registry — every tool (click a column header to sort)</summary>
-      <div class="rb" style="padding:0">
-        <table>
-          <thead><tr>
-            <th class="l" data-k="name">tool</th><th class="l" data-k="kind">kind</th><th data-k="calls">calls</th>
-            <th data-k="competence">competence</th><th data-k="p50">p50</th><th data-k="p95">p95</th>
-            <th data-k="repair">repair%</th><th class="l">flags</th>
-          </tr></thead>
-          <tbody id="ttb"></tbody>
-        </table>
-      </div>
-    </details>
     </div>
   </section>
 
@@ -676,7 +675,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
       <input id="olimit" type="number" min="1" max="200" value="6" aria-label="Resurrect limit" style="width:7ch">
       <span class="dim" id="ostat"></span>
     </div>
-    <table id="otab"></table><pre id="oraw" hidden style="margin-top:10px"></pre>
+    <div class="table-scroll"><table id="otab"></table></div><pre id="oraw" hidden style="margin-top:10px"></pre>
   </section>
 
   <section class="view p2v" id="v-source" hidden>
@@ -695,9 +694,9 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
     <div class="p2" id="ip2"><div class="p2a"><table><thead><tr><th class="l">time</th><th class="l">method</th><th class="l">path</th><th>status</th><th>ms</th><th class="l">trace</th></tr></thead><tbody id="itb"></tbody></table></div><div class="split-x" role="separator" aria-orientation="vertical" aria-label="Resize request list and detail" tabindex="0"></div><div class="p2b" id="ip2-d" aria-label="Request detail" data-fold="right" data-fold-label="Request detail" data-fold-split="prev"></div></div>
   </section>
 </main>
-    <aside class="side" id="side" aria-label="Settings" hidden>
+    <aside class="side" id="side" role="dialog" aria-modal="true" aria-labelledby="side-title" hidden>
       <div class="sheet-h">
-        <h2>Settings</h2>
+        <h2 id="side-title">Settings</h2>
         <span class="grow"></span>
         <button class="icon-btn" data-close aria-label="Close settings"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
@@ -879,11 +878,11 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
   <button data-go="traces" aria-label="Traces"><svg aria-hidden="true"><use href="#i-branch"/></svg><span>Traces</span></button>
   <button id="bmore" aria-label="All views"><svg aria-hidden="true"><use href="#i-more"/></svg><span>More</span></button>
 </nav>
-<section class="sheet" id="more" aria-label="All views" aria-hidden="true">
-  <div class="sheet-h"><h2>All views</h2><span class="grow"></span><button class="icon-btn" data-close aria-label="Close"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
+<section class="sheet" id="more" role="dialog" aria-modal="true" aria-labelledby="more-title" aria-hidden="true" tabindex="-1">
+  <div class="sheet-h"><h2 id="more-title">All views</h2><span class="grow"></span><button class="icon-btn" data-close aria-label="Close"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
   <div class="sheet-b"><div class="vgrid" id="vgrid"></div></div>
 </section>
-<section class="sheet" id="wsp-file-sheet" aria-label="File actions" aria-hidden="true">
+<section class="sheet" id="wsp-file-sheet" role="dialog" aria-modal="true" aria-labelledby="wsp-file-sheet-title" aria-hidden="true" tabindex="-1">
   <div class="sheet-h"><h2 id="wsp-file-sheet-title">File</h2><span class="grow"></span><button class="icon-btn" data-close aria-label="Close"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
   <div class="sheet-b"><div class="wsp-action-list" id="wsp-file-sheet-body"></div></div>
 </section>
@@ -941,13 +940,13 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <dialog id="dchangelog" aria-label="Changelog">
   <form method="dialog">
     <div style="display:flex;align-items:center;gap:10px;margin:0 0 12px"><h2 style="margin:0;font:600 15px/1.2 var(--sans)">Changelog</h2></div>
-    <pre id="changelog-content" style="margin:0 0 14px;max-height:44vh;overflow:auto;font:12px/1.6 var(--mono);color:var(--mid);border:1px solid var(--line);border-radius:var(--r-sm);background:var(--bg-3);padding:10px 12px">Loading…</pre>
+    <pre id="changelog-content" style="margin:0 0 14px;max-height:min(62dvh, 560px);overflow:auto;font:12px/1.6 var(--mono);color:var(--mid);border:1px solid var(--line);border-radius:var(--r-sm);background:var(--bg-3);padding:10px 12px">Loading…</pre>
     <button class="btn q">Close</button>
   </form>
 </dialog>
-<dialog id="chat-tools-drawer" class="sheet" style="max-width:540px" aria-label="Tools Drawer">
+<section id="chat-tools-drawer" class="sheet" role="dialog" aria-modal="true" aria-labelledby="chat-tools-title" aria-hidden="true" tabindex="-1">
   <div class="sheet-h">
-    <h2>🛠 Tools Integration</h2>
+    <h2 id="chat-tools-title">🛠 Tools Integration</h2>
     <span class="grow"></span>
     <button class="icon-btn" data-close aria-label="Close tools"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
   </div>
@@ -973,10 +972,10 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
       </div>
     </div>
   </div>
-</dialog>
-<dialog id="app-builder-drawer" class="sheet sheet-full" aria-label="App Builder Studio">
+</section>
+<section id="app-builder-drawer" class="sheet sheet-full" role="dialog" aria-modal="true" aria-labelledby="app-builder-title" aria-hidden="true" tabindex="-1">
   <div class="sheet-h">
-    <h2>⚡ App Builder Studio</h2>
+    <h2 id="app-builder-title">⚡ App Builder Studio</h2>
     <span class="grow"></span>
     <button class="icon-btn" data-close aria-label="Close builder"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
   </div>
@@ -1031,10 +1030,10 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 
     </div>
   </div>
-</dialog>
-<dialog id="workspace-drawer" class="sheet" style="max-width:680px" aria-label="Project and sync">
+</section>
+<section id="workspace-drawer" class="sheet" role="dialog" aria-modal="true" aria-labelledby="workspace-drawer-title" aria-hidden="true" tabindex="-1">
   <div class="sheet-h">
-    <h2>🗂 Project &amp; Sync</h2>
+    <h2 id="workspace-drawer-title">🗂 Project &amp; Sync</h2>
     <span class="grow"></span>
     <button class="btn q" id="ws-open-studio" style="font-size:11px;padding:3px 9px">&lt;/&gt; Studio</button>
     <button class="btn q" id="ws-open-builder" style="font-size:11px;padding:3px 9px">⚡ App Builder</button>
@@ -1120,7 +1119,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
       </div>
     </div>
   </div>
-</dialog>
+</section>
 <dialog id="app-sandbox-modal" class="sandbox-modal" aria-label="Application Sandbox">
   <div class="sandbox-header">
     <div class="row" style="gap:8px">
@@ -1132,7 +1131,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
       <button class="btn q icon-btn" id="sb-fullscreen" title="Toggle Fullscreen"><svg aria-hidden="true"><use href="#i-expand"/></svg></button>
       <button class="btn q icon-btn" id="sb-toggle-console" title="Toggle Console Log"><svg aria-hidden="true"><use href="#i-terminal"/></svg></button>
       <button class="btn q icon-btn" id="sb-copy-code" title="Copy Source Code"><svg aria-hidden="true"><use href="#i-more"/></svg></button>
-      <button class="btn q" id="sb-save-ws" style="font-size:10.5px;padding:2px 8px" title="Split this app into files in the durable workspace">💾 Save to workspace</button>
+      <button class="btn q" id="sb-save-ws" style="font-size:10.5px;padding:2px 8px" title="Split this app into files in the durable workspace" aria-label="Save to workspace">💾 <span class="btxt">Save to workspace</span></button>
       <button class="btn q icon-btn" id="sb-close" title="Close Sandbox"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
     </div>
   </div>

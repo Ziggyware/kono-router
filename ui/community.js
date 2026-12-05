@@ -190,6 +190,30 @@ $("#comm-input")?.addEventListener("keydown", (e) => {
 });
 $("#comm-refresh-btn")?.addEventListener("click", loadCommMessages);
 
+// Mobile channels drawer (scoped inside the Community view so bottom nav stays usable)
+const MQ_COMM_MOBILE = matchMedia("(max-width: 860px)");
+const commSide = $("#comm-side"), commSideScrim = $("#comm-side-scrim"), commChannelsBtn = $("#comm-channels-btn");
+function setCommChannels(open) {
+  if (!commSide) return;
+  if (open && commSide.classList.contains("folded")) foldSet(commSide, false, false);
+  commSide.classList.toggle("mobile-open", open);
+  if (commSideScrim) commSideScrim.hidden = !open;
+  commChannelsBtn?.setAttribute("aria-expanded", String(open));
+}
+function closeCommChannels(restoreFocus = true) {
+  const wasOpen = Boolean(commSide?.classList.contains("mobile-open"));
+  if (wasOpen) {
+    setCommChannels(false);
+    if (restoreFocus) commChannelsBtn?.focus({ preventScroll: true });
+  }
+  return wasOpen;
+}
+globalThis.closeCommChannels = closeCommChannels;
+commChannelsBtn?.addEventListener("click", () => setCommChannels(!commSide.classList.contains("mobile-open")));
+$("#comm-side-close")?.addEventListener("click", () => closeCommChannels());
+commSideScrim?.addEventListener("click", () => closeCommChannels());
+MQ_COMM_MOBILE.addEventListener?.("change", (e) => { if (!e.matches) closeCommChannels(false); });
+
 // Channel switching
 $("#comm-channels")?.addEventListener("click", (e) => {
   const btn = e.target.closest("button[data-room]");
@@ -197,6 +221,9 @@ $("#comm-channels")?.addEventListener("click", (e) => {
   for (const b of $$("#comm-channels button")) b.classList.toggle("active", b === btn);
   commRoom = btn.dataset.room;
   $("#comm-room-title").textContent = `# ${commRoom}`;
+  const inp = $("#comm-input");
+  if (inp) inp.placeholder = `Message #${commRoom} (Enter to send, Shift+Enter for new line)...`;
+  closeCommChannels(false);
   connectCommSSE();
   loadCommMessages();
 });
@@ -261,8 +288,13 @@ const ago = (iso) => { const s = (Date.now() - Date.parse(iso)) / 1000; return s
 function showCommTab(name) {
   cmTab = name;
   store.set("community.tab", name);
-  for (const b of $$("#v-community [data-ctab]")) b.setAttribute("aria-selected", String(b.dataset.ctab === name));
+  for (const b of $$("#v-community [data-ctab]")) {
+    const on = b.dataset.ctab === name;
+    b.setAttribute("aria-selected", String(on));
+    b.tabIndex = on ? 0 : -1;
+  }
   for (const p of $$("#v-community [data-cpage]")) p.hidden = p.dataset.cpage !== name;
+  if (name !== "chat") closeCommChannels(false);
   if (name === "chat" && !commChatStarted) { commChatStarted = true; initCommunityChat(); }
   if (name === "posts") cmOpen ? openPost(cmOpen) : loadPosts();
   if (name === "dashboard") loadCommStats();

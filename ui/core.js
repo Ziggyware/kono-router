@@ -350,7 +350,7 @@ let current = "";
 function go(v) {
   if (!VIEWS.includes(v)) v = "chat";
   current = v;
-  for (const b of $$("nav [data-v]")) b.setAttribute("aria-selected", b.dataset.v === v);
+  for (const b of $$("nav [data-v]")) { const on = b.dataset.v === v; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; }
   for (const s of $$("main > .view")) s.hidden = s.id !== "v-" + v;
   if (location.hash !== "#" + v) history.replaceState(history.state, "", "#" + v);
   enter[v]?.();
