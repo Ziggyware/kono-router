@@ -676,7 +676,7 @@ function renderTools() {
       const comp = s?.competence;
       const compClass = comp >= 0.8 ? "good" : comp < 0.5 ? "bad" : "mid";
       const isSel = activeTool && activeTool.name === x.name;
-      return `<div class="tool-item-card ${isSel ? "active" : ""}" data-tool="${esc(x.name)}" style="--cat:var(${CAT_COLOR[toolCategoryOf(x)] ?? "--line"})">
+      return `<div class="tool-item-card ${isSel ? "active" : ""}" role="button" tabindex="0" aria-pressed="${isSel}" data-tool="${esc(x.name)}" style="--cat:var(${CAT_COLOR[toolCategoryOf(x)] ?? "--line"})">
         <div class="tool-item-header">
           <span class="tool-item-name">${esc(x.name)}</span>
           <div class="tool-item-badges">
@@ -762,14 +762,26 @@ $("#tool-cats")?.addEventListener("click", (e) => {
 });
 
 // Sidebar selection
+function selectWorkbenchTool(card) {
+  const tool = toolList.find((t) => t.name === card.dataset.tool);
+  if (!tool) return;
+  for (const c of $$("#tool-list-items .tool-item-card")) {
+    c.classList.toggle("active", c === card);
+    c.setAttribute("aria-pressed", String(c === card));
+  }
+  renderActiveTool(tool);
+  if (matchMedia("(max-width: 860px)").matches) {
+    $("#tool-workbench")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }
+}
 $("#tool-list-items")?.addEventListener("click", (e) => {
   const card = e.target.closest("[data-tool]");
-  if (!card) return;
-  const tool = toolList.find((t) => t.name === card.dataset.tool);
-  if (tool) {
-    for (const c of $$("#tool-list-items .tool-item-card")) c.classList.toggle("active", c === card);
-    renderActiveTool(tool);
-  }
+  if (card) selectWorkbenchTool(card);
+});
+$("#tool-list-items")?.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  const card = e.target.closest("[data-tool]");
+  if (card) { e.preventDefault(); selectWorkbenchTool(card); }
 });
 
 // Mode switch
@@ -841,7 +853,7 @@ $("#ttb").onclick = (ev) => {
   const tr = ev.target.closest("tr[data-tool]");
   if (tr) {
     const tool = toolList.find((t) => t.name === tr.dataset.tool);
-    if (tool) { renderActiveTool(tool); $("#tool-workbench")?.scrollIntoView({ block: "nearest" }); }
+    if (tool) { showToolsTab("tools"); renderActiveTool(tool); $("#tool-workbench")?.scrollIntoView({ block: "start", behavior: "smooth" }); }
   }
 };
 // ---- tabs ----
@@ -849,8 +861,14 @@ let ttabCur = store.get("tools.tab", "tools");
 function showToolsTab(name) {
   ttabCur = name;
   store.set("tools.tab", name);
-  for (const b of $$("#v-tools [data-ttab]")) b.setAttribute("aria-selected", String(b.dataset.ttab === name));
+  for (const b of $$("#v-tools [data-ttab]")) {
+    const on = b.dataset.ttab === name;
+    b.setAttribute("aria-selected", String(on));
+    b.tabIndex = on ? 0 : -1;
+  }
   for (const p of $$("#v-tools [data-tpage]")) p.hidden = p.dataset.tpage !== name;
+  const ts = $("#tools-side");
+  if (name === "tools" && matchMedia("(max-width: 860px)").matches && ts?.classList.contains("folded")) foldSet(ts, false, false);
   if (name === "dashboard") renderToolDashboard();
 }
 $("#v-tools .ttabs").addEventListener("click", (e) => { const b = e.target.closest("[data-ttab]"); if (b) showToolsTab(b.dataset.ttab); });

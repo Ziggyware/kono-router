@@ -662,6 +662,7 @@ function sbxPin(modal) {
 }
 function sbxDrag(handle, onMove) {
   handle.addEventListener("pointerdown", (e) => {
+    if (matchMedia("(max-width: 860px)").matches) return; // full-screen sheet on narrow screens
     if (sbxModal.classList.contains("fullscreen")) return;
     if (e.target.closest("button")) return;
     e.preventDefault();
@@ -690,8 +691,8 @@ if (sbxModal) {
   });
   const grip = $("#sb-resize", sbxModal);
   if (grip) sbxDrag(grip, (dx, dy, r) => {
-    const nw = Math.min(Math.max(r.width + dx, 360), innerWidth - r.left);
-    const nh = Math.min(Math.max(r.height + dy, 280), innerHeight - r.top);
+    const nw = Math.min(Math.max(r.width + dx, Math.min(360, innerWidth - r.left)), innerWidth - r.left);
+    const nh = Math.min(Math.max(r.height + dy, Math.min(280, innerHeight - r.top)), innerHeight - r.top);
     sbxModal.style.width = nw + "px";
     sbxModal.style.height = nh + "px";
   });

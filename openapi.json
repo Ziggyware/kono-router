@@ -62,6 +62,23 @@
         }
       }
     },
+    "/CHANGES.md": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "Release changelog shown from dashboard Settings (public markdown).",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "CHANGES.md as text/markdown."
+          },
+          "404": {
+            "description": "Changelog file unavailable."
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [

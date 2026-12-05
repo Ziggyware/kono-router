@@ -67,24 +67,45 @@ $("#vgrid").innerHTML = VIEW_META.map(([v, name, desc, icon]) =>
 
 // ---- overlays ----
 const scrim = $("#scrim"), moreSheet = $("#more"), side = $("#side");
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+let overlayReturnFocus = null;
 function refreshOverlays() {
   const sideOpen = !side.hidden;
   scrim.classList.toggle("open", sideOpen || Boolean($(".sheet.open")));
   side.classList.toggle("open", sideOpen);
 }
+function rememberOverlayTrigger() {
+  const a = document.activeElement;
+  if (a && a !== document.body && !a.closest?.(".sheet, #side")) overlayReturnFocus = a;
+}
+function focusOverlay(el) {
+  const target = el.querySelector("[autofocus]") || el.querySelector("[data-close]") || el.querySelector(FOCUSABLE) || el;
+  target.focus?.({ preventScroll: true });
+}
+function restoreOverlayFocus() {
+  const prev = overlayReturnFocus;
+  overlayReturnFocus = null;
+  if (prev?.isConnected && !prev.closest("[hidden]")) prev.focus?.({ preventScroll: true });
+}
 function openSheet(el) {
-  closeSheets();
+  if (!el) return;
+  if (!$(".sheet.open") && side.hidden) rememberOverlayTrigger();
+  closeSheets({ restoreFocus: false });
+  globalThis.closeCommChannels?.(false);
   el.classList.add("open");
   el.setAttribute("aria-hidden", "false");
   refreshOverlays();
+  focusOverlay(el);
 }
-function closeSheets() {
+function closeSheets({ restoreFocus = true } = {}) {
   wsWatch(false);
   // Every sheet openSheet() can open (all-views, tools drawer, app
-  // builder) — not just moreSheet, or the drawers can never be closed.
-  for (const s of $$(".sheet.open")) { s.classList.remove("open"); s.setAttribute("aria-hidden", "true"); }
-  if (!side.hidden) closeSettings();
+  // builder, file actions) — not just moreSheet, or drawers stay open.
+  let closed = false;
+  for (const s of $$(".sheet.open")) { s.classList.remove("open"); s.setAttribute("aria-hidden", "true"); closed = true; }
+  if (!side.hidden) { closeSettings({ restoreFocus: false }); closed = true; }
   refreshOverlays();
+  if (closed && restoreFocus) restoreOverlayFocus();
 }
 for (const drawer of [appBuilderDrawer, chatToolsDrawer]) {
   drawer?.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) closeSheets(); });
@@ -161,7 +182,13 @@ $("#more").addEventListener("click", (e) => {
 });
 $("#bnav").addEventListener("click", (e) => {
   const b = e.target.closest("[data-go]");
-  if (b) go(b.dataset.go);
+  if (!b) return;
+  if (b.dataset.go === current) {
+    const scroller = current === "chat" ? $("#thread") : $("#v-" + current);
+    scroller?.scrollTo?.({ top: 0, behavior: REDUCED ? "auto" : "smooth" });
+    return;
+  }
+  go(b.dataset.go);
 });
 
 // ---- navigation sync + view transitions ----
@@ -176,6 +203,8 @@ function syncNav() {
   navFit();
   const more = $("#bmore");
   if (more) more.setAttribute("aria-selected", String(!PRIMARY.has(current)));
+  const brand = $("#brand");
+  if (brand) { if (current === "chat") brand.setAttribute("aria-current", "page"); else brand.removeAttribute("aria-current"); }
   for (const c of $$("#vgrid [data-go]")) c.setAttribute("aria-selected", String(c.dataset.go === current));
   if (typeof wsp !== "undefined") {
     document.body.classList.toggle("wsp-mobile-open", Boolean(wsp.open && wspIsMobile() && current === "chat"));
@@ -191,9 +220,9 @@ go = (v) => {
     syncNav();
     requestAnimationFrame(() => { annotate(document); jumpState(); });
   };
-  moreSheet.classList.remove("open");
-  moreSheet.setAttribute("aria-hidden", "true");
-  refreshOverlays();
+  globalThis.closeCommChannels?.(false);
+  if ($(".sheet.open")) closeSheets({ restoreFocus: false });
+  else refreshOverlays();
   if (booted && !vt && canVT()) {
     // A second transition started mid-flight would drop this one's callback.
     try {
@@ -206,6 +235,28 @@ go = (v) => {
   booted = true;
   settle();
 };
+
+// ---- brand / home button ----
+// Native href="#chat" is a dead click when already on #chat (no hashchange fires)
+// and otherwise pushes history entries that fight Back. Handle primary clicks through
+// the router; leave modified / middle clicks alone so open-in-new-tab still works.
+$("#brand")?.addEventListener("click", (e) => {
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault();
+  palClose();
+  closeSheets({ restoreFocus: false });
+  if (current !== "chat") { go("chat"); return; }
+  // Already on Chat: leave an immersive mobile Studio tab first, then scroll home.
+  if (typeof wsp !== "undefined" && wsp.open && wspIsMobile() && wsp.mtab !== "chat") {
+    globalThis.wspKit?.tab?.("chat");
+    return;
+  }
+  if (threadEl && threadEl.scrollTop > 4) {
+    threadEl.scrollTo({ top: 0, behavior: REDUCED ? "auto" : "smooth" });
+  } else if (matchMedia("(hover: hover)").matches) {
+    $("#cinput")?.focus({ preventScroll: true });
+  }
+});
 
 // ---- responsive tables: label every cell with its column ----
 function annotate(root) {
@@ -266,15 +317,48 @@ function openKeys() {
   if (typeof k.showModal === "function") k.showModal();
   else k.setAttribute("open", "");
 }
+function activeCustomOverlay() {
+  return $(".sheet-full.open") || $(".sheet.open") || (!side.hidden ? side : null);
+}
+function trapOverlayTab(e) {
+  const box = activeCustomOverlay();
+  if (!box || $("dialog[open]") || !$("#pal").hidden) return;
+  const anp = $("#ai-notch-panel");
+  if (anp && !anp.hidden && anp.contains(document.activeElement)) return; // auxiliary popover above sheets
+  const items = [...box.querySelectorAll(FOCUSABLE)].filter((el) => !el.hidden && !el.closest("[hidden]") && el.getClientRects().length > 0);
+  if (!items.length) { e.preventDefault(); box.focus?.({ preventScroll: true }); return; }
+  const idx = items.indexOf(document.activeElement);
+  if (e.shiftKey && idx <= 0) { e.preventDefault(); items[items.length - 1].focus(); }
+  else if (!e.shiftKey && (idx === -1 || idx === items.length - 1)) { e.preventDefault(); items[0].focus(); }
+}
 addEventListener("keydown", (e) => {
+  // Escape works from inside inputs too (textarea/select in a drawer or Settings).
+  if (e.key === "Escape") {
+    if ($("dialog[open]")) return; // native <dialog> handles its own Escape
+    if (!$("#pal").hidden) { palClose(); e.preventDefault(); return; }
+    if (!$("#ai-notch-panel").hidden) { closeNotch(); e.preventDefault(); return; }
+    if (globalThis.closeCommChannels?.()) { e.preventDefault(); return; }
+    if ($(".sheet.open") || !side.hidden) { closeSheets(); e.preventDefault(); }
+    return;
+  }
+  if (e.key === "Tab") { trapOverlayTab(e); return; }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+  // Roving focus + arrow keys for ARIA tablists (Tools, Community).
+  const tab = e.target.closest?.('[role="tab"]');
+  if (tab && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) {
+    const tabs = [...tab.closest('[role="tablist"]').querySelectorAll('[role="tab"]')].filter((t) => !t.disabled && !t.hidden);
+    const i = tabs.indexOf(tab);
+    if (i >= 0 && tabs.length > 1) {
+      const next = e.key === "Home" ? tabs[0] : e.key === "End" ? tabs[tabs.length - 1]
+        : tabs[(i + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
+      e.preventDefault();
+      next.focus();
+      next.click();
+      return;
+    }
+  }
   if (e.target.closest?.("input, textarea, select, [contenteditable]")) return;
   if (e.key === "?") { e.preventDefault(); openKeys(); }
-  else if (e.key === "Escape") {
-    closeSheets();
-    const k = $("#dkeys");
-    if (k.open) k.close();
-  }
 });
 
 // ---- palette commands ----

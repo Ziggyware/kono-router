@@ -217,6 +217,18 @@ honoApp.get("/ui/:file", (c) => {
   });
 });
 
+// Changelog opened from Settings (same origin, no admin secret required).
+honoApp.get("/CHANGES.md", (c) => {
+  const body = loadTextFile("CHANGES.md");
+  if (body === null) return c.notFound();
+  return new Response(body, {
+    headers: {
+      "Content-Type": "text/markdown; charset=utf-8",
+      "Cache-Control": "no-cache",
+    },
+  });
+});
+
 // The workspace at / absorbed the standalone admin page; old links land on its Lanes view.
 honoApp.get("/admin", (c) => c.redirect("/#lanes", 301));
 
