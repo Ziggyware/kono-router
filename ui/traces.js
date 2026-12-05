@@ -121,10 +121,10 @@ async function toggleLive() {
   if (tliveCtl) { tliveCtl.abort(); tliveCtl = null; btn.classList.remove("on"); btn.setAttribute("aria-pressed", "false"); return; }
   tliveCtl = new AbortController(); btn.classList.add("on"); btn.setAttribute("aria-pressed", "true");
   try {
-    const res = await fetch(creds().url + "/v1/traces/live", { headers: headers(true, false), signal: tliveCtl.signal });
+    const res = await fetch(apiBase() + "/v1/traces/live", { headers: headers(true, false), signal: tliveCtl.signal });
     if (!res.ok) throw new Error(`${res.status} ${(await res.json().catch(() => ({})))?.error?.message ?? ""}`);
     for await (const { data } of sse(res, tliveCtl.signal)) { if (data) { const e = JSON.parse(data); upsert(e.trace, e.span); } }
-  } catch (e) { if (e.name !== "AbortError") toast("live: " + e.message, true); }
+  } catch (e) { if (e.name !== "AbortError") toast("live: " + netNote(e, apiBase() + "/v1/traces/live"), true); }
   if (tliveCtl) toggleLive();
 }
 function openTrace(id) {
