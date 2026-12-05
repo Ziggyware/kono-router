@@ -1,0 +1,254 @@
+// ---- tree --------------------------------------------------------------------
+function wspRows() {
+  const rows = [];
+  const q = (wsp.filter || "").trim().toLowerCase();
+  if (q) {
+    for (const f of wsFiles.slice().sort((a, b) => a.path.localeCompare(b.path))) {
+      if (f.path.endsWith(".gitkeep") || !f.path.toLowerCase().includes(q)) continue;
+      const parts = f.path.split("/");
+      let prefix = "";
+      for (let d = 0; d < parts.length - 1; d++) {
+        prefix += parts[d] + "/";
+        if (!rows.some((r) => r.path === prefix)) rows.push({ dir: true, path: prefix, name: parts[d], d, open: true, n: 0 });
+      }
+      rows.push({ dir: false, path: f.path, name: parts.at(-1), d: parts.length - 1, f });
+    }
+    return rows;
+  }
+  const count = (n) => n.files.filter((f) => !/(^|\/)\.gitkeep$/.test(f.path)).length + [...n.dirs.values()].reduce((a, c) => a + count(c), 0);
+  const walk = (node, prefix, d) => {
+    for (const [name, child] of [...node.dirs.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+      const path = prefix + name + "/";
+      const open = !wsp.collapsed.has(path);
+      rows.push({ dir: true, path, name, d, open, n: count(child) });
+      if (open) walk(child, path, d + 1);
+    }
+    for (const f of node.files.slice().sort((a, b) => a.path.localeCompare(b.path))) {
+      if (/(^|\/)\.gitkeep$/.test(f.path)) continue;
+      rows.push({ dir: false, path: f.path, name: f.path.split("/").pop(), d, f });
+    }
+  };
+  walk(buildFileTree(wsFiles), "", 0);
+  return rows;
+}
+const wspSize = (b) => b >= 1048576 ? (b / 1048576).toFixed(1) + "M" : b >= 1024 ? (b / 1024).toFixed(1) + "k" : b + "B";
+function wspRenderTree() {
+  const tree = $("#wsp-tree");
+  const rows = wspRows();
+  wsp.rows = rows;
+  const entry = wspEntry();
+  const icon = (r) => globalThis.wspKit?.fileIcon?.(r) ?? (r.dir ? "📁" : "·");
+  tree.innerHTML = rows.length ? rows.map((r) => `<button type="button" class="tr${r.dir ? " dir" : ""}${wsp.flash.has(r.path) ? " flash" : ""}${wsp.editing === r.path ? " open-file" : ""}" role="treeitem" tabindex="-1" style="--d:${r.d}" data-p="${esc(r.path)}" aria-level="${r.d + 1}" aria-selected="${wsp.sel === r.path}"${r.dir ? ` aria-expanded="${r.open}"` : ""}><span class="tw">${r.dir ? (r.open ? "▾" : "▸") : ""}</span>${icon(r)}<span class="nm">${esc(r.name)}${r.dir ? "/" : ""}</span>${!r.dir && r.path === entry ? `<span class="en" title="entry point">★</span>` : ""}<span class="sz">${r.dir ? (r.n || "") : wspSize(r.f.bytes)}</span><span class="tr-more" data-file-menu="${esc(r.path)}" role="button" aria-label="Actions for ${esc(r.name)}" title="File actions">⋯</span></button>`).join("")
+    : (globalThis.wspKit?.treeEmptyHTML?.() ?? `<div class="wi-hint">empty — create a file below, or ask the chat to build something.</div>`);
+  wsp.flash.clear();
+}
+function wspToggleDir(path, open) {
+  if (open ?? wsp.collapsed.has(path)) wsp.collapsed.delete(path); else wsp.collapsed.add(path);
+  wspSave(); wspRenderTree();
+}
+$("#wsp-tree").addEventListener("click", (e) => {
+  const menu = e.target.closest("[data-file-menu]");
+  if (menu) { e.stopPropagation(); globalThis.wspKit?.fileMenu?.(menu.dataset.fileMenu); return; }
+  const b = e.target.closest(".tr");
+  if (!b) { if (e.target.closest("[data-tree-act]")) return; wspSelect(null); return; }
+  const p = b.dataset.p;
+  if (!p.endsWith("/")) { if (wsp.editing !== p) wspEdit(p); else { wspSelect(p); wspTab("edit"); if (wspIsMobile()) globalThis.wspKit?.tab?.("code"); } return; }
+  if (wsp.sel === p || e.target.closest(".tw")) wspToggleDir(p);
+  wspSelect(p);
+});
+$("#wsp-tree").addEventListener("contextmenu", (e) => {
+  const b = e.target.closest(".tr");
+  if (!b) return;
+  e.preventDefault();
+  globalThis.wspKit?.fileMenu?.(b.dataset.p);
+});
+$("#wsp-tree").addEventListener("keydown", (e) => {
+  const rows = wsp.rows ?? [];
+  if (!rows.length) return;
+  const i = rows.findIndex((r) => r.path === wsp.sel);
+  const cur = rows[i];
+  let to = null;
+  if (e.key === "ArrowDown") to = rows[Math.min(rows.length - 1, i + 1)];
+  else if (e.key === "ArrowUp") to = rows[Math.max(0, i - 1)];
+  else if (e.key === "ArrowRight" && cur?.dir) { if (!cur.open) wspToggleDir(cur.path, true); else to = rows[i + 1]; }
+  else if (e.key === "ArrowLeft" && cur) { if (cur.dir && cur.open) wspToggleDir(cur.path, false); else to = rows.find((r) => r.dir && cur.path.startsWith(r.path) && r.path !== cur.path && r.d === cur.d - 1); }
+  else if (e.key === "Enter" && cur) { if (cur.dir) wspToggleDir(cur.path); else wspEdit(cur.path); }
+  else if (e.key === "Delete" && cur) wspDelete(cur.path);
+  else return;
+  e.preventDefault();
+  if (to) wspSelect(to.path, { focus: true });
+});
+
+// ---- inspector ---------------------------------------------------------------
+function wspGuard(next, actionLabel = "Discard") {
+  if (!wsp.dirty) { next(); return; }
+  confirmDialog(`Discard unsaved edits to ${wsp.editing}?`, () => { wsp.dirty = false; wsp.editing = null; next(); }, actionLabel);
+}
+function wspSelect(path, { focus = false } = {}) {
+  wsp.sel = path;
+  wsp.ask = null;
+  wspRenderTree();
+  wspInspect();
+  if (focus) $(`#wsp-tree .tr[aria-selected="true"]`)?.focus();
+}
+function wspInspect() {
+  const box = $("#wsp-insp");
+  const sel = wsp.sel;
+  const ask = wsp.ask ? `<div class="wi-row"><input id="wi-in" spellcheck="false" aria-label="${esc(wsp.ask.label)}" placeholder="${esc(wsp.ask.label)}" value="${esc(wsp.ask.value ?? "")}"><button id="wi-ok">${esc(wsp.ask.verb)}</button><button id="wi-no">cancel</button></div>` : "";
+  if (!sel || (sel.endsWith("/") && !wsFiles.some((f) => f.path.startsWith(sel)))) {
+    const bytes = wsFiles.reduce((a, f) => a + f.bytes, 0);
+    box.innerHTML = `<div class="wi-h"><span class="p">/</span></div><div class="wi-kv"><span>files</span><b>${wsFiles.filter((f) => !/(^|\/)\.gitkeep$/.test(f.path)).length}</b><span>size</span><b>${wspSize(bytes)}</b><span>entry</span><b>${esc(wspEntry() || "none")}</b></div><div class="wi-acts"><button data-a="newfile">+ file</button><button data-a="newdir">+ folder</button><button data-a="refresh">↻ refresh</button></div>${ask}<div class="wi-hint">${wspIsMobile() ? "tap a file to edit · tap ⋯ or hold for rename, entry point, download & delete" : "select a file or folder · dbl-click / enter edits · ↑↓←→ navigate · del deletes"}</div>`;
+  } else if (sel.endsWith("/")) {
+    const inside = wsFiles.filter((f) => f.path.startsWith(sel) && !/(^|\/)\.gitkeep$/.test(f.path));
+    box.innerHTML = `<div class="wi-h"><span class="p">${esc(sel)}</span></div><div class="wi-kv"><span>files</span><b>${inside.length}</b><span>size</span><b>${wspSize(inside.reduce((a, f) => a + f.bytes, 0))}</b></div><div class="wi-acts"><button data-a="newfile">+ file here</button><button data-a="newdir">+ folder here</button><button data-a="rename">rename</button><button class="bad" data-a="delete">delete</button></div>${ask}`;
+  } else {
+    const f = wsFiles.find((x) => x.path === sel);
+    if (!f) { wsp.sel = null; wspInspect(); return; }
+    const c = wsp.cache.get(sel);
+    const runnable = WSP_RUN.test(sel);
+    const isEntry = wspEntry() === sel;
+    box.innerHTML = `<div class="wi-h"><span class="p">${esc(sel)}</span></div>
+      <div class="wi-kv"><span>size</span><b>${f.bytes} B</b><span>lines</span><b>${f.lines ?? "—"}</b><span>type</span><b>${esc(f.mime || "")}</b><span>modified</span><b>${f.mtime ? esc(new Date(f.mtime).toLocaleString()) : "—"}</b></div>
+      <div class="wi-acts">${wsp.editing === sel ? "" : `<button data-a="edit">open</button>`}${runnable ? `<button data-a="entry" aria-pressed="${isEntry}" title="Run this file in the live view">${isEntry ? "★ entry" : "set entry"}</button>` : ""}<button data-a="rename">rename</button><button data-a="download">download</button><button class="bad" data-a="delete">delete</button></div>${ask}`;
+  }
+  wspRenderEditor();
+  const input = $("#wi-in");
+  if (input) {
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); wspAskApply(); } else if (e.key === "Escape") { wsp.ask = null; wspInspect(); } });
+  }
+}
+// ---- editor column ----------------------------------------------------------------
+// Re-rendered whole only when the open file changes (or on reload); otherwise
+// only its header updates, so the caret and scroll survive tree activity.
+// The panel right of the tree holds two tabs: the open file and the live
+// preview. The preview only builds (and its app only runs) while showing.
+// Editor/preview layout: "tab" (one at a time), "vertical" (side by side),
+// "horizontal" (stacked) — a configurable split panel.
+function wspPaneMode() { return wspIsMobile() ? "tab" : ($("#wsp-layout")?.value || "tab"); }
+function wspPanes() {
+  const mode = wspPaneMode();
+  const main = $("#wsp-panes")?.parentElement;
+  if (main) {
+    main.classList.toggle("mode-vertical", mode === "vertical");
+    main.classList.toggle("mode-horizontal", mode === "horizontal");
+  }
+  const split = mode !== "tab";
+  const mobileCode = wspIsMobile() && wsp.mtab === "code";
+  if (!wsp.editing && wsp.tab !== "preview" && !mobileCode) { wsp.tab = "preview"; queueMicrotask(wspBuild); }
+  const pv = mobileCode ? false : (!split && wsp.tab === "preview");
+  $("#wsp-ed").hidden = mobileCode ? false : (split ? !wsp.editing : pv);
+  $("#wsp-view").hidden = mobileCode ? true : (split ? false : !pv);
+  const pvControls = wspIsMobile() ? wsp.mtab === "preview" : (split || pv);
+  for (const id of ["wsp-reload", "wsp-live", "wsp-vp", "wsp-inspect-btn", "wsp-pop"]) $("#" + id).hidden = !pvControls;
+  for (const b of $$("[data-vp-set]")) b.hidden = !pvControls;
+  const p = wsp.editing;
+  const name = p ? p.split("/").pop() : "";
+  $("#wsp-tabs").innerHTML = (p ? `<button type="button" role="tab" id="wsp-tab-edit" data-t="edit" aria-selected="${!pv}" aria-controls="wsp-ed" tabindex="${pv ? -1 : 0}" title="${esc(p)}">${globalThis.wspKit?.fileIcon?.({ dir: false, name, path: p }) ?? ""}<span class="nm">${esc(name)}</span>${wsp.dirty ? `<span class="dirty" title="unsaved">●</span>` : ""}${wsp.stale === p ? `<span class="note">changed on disk</span>` : ""}<span class="x" data-t="close" role="button" aria-label="Close ${esc(name)}" title="Close">×</span></button>` : "")
+    + `<button type="button" role="tab" id="wsp-tab-preview" data-t="preview" aria-selected="${pv}" aria-controls="wsp-view" tabindex="${pv ? 0 : -1}">preview</button>`;
+  globalThis.wspKit?.onEditor?.();
+}
+function wspTab(t) {
+  if (t === "edit" && !wsp.editing) return;
+  const mobileTarget = t === "preview" ? "preview" : "code";
+  if (wspIsMobile() && globalThis.wspKit?.tab && wsp.mtab !== mobileTarget) {
+    wsp.tab = t;
+    globalThis.wspKit.tab(mobileTarget);
+    return;
+  }
+  const was = wsp.tab;
+  wsp.tab = t;
+  wspPanes();
+  if (t === was) return;
+  if (t === "preview") wspBuild(); else $("#wsp-frame").srcdoc = "";
+}
+function wspCloseFile() {
+  wspGuard(() => { wsp.editing = null; wsp.dirty = false; wsp.buffer = null; wsp.stale = null; wspTab("preview"); wspInspect(); });
+}
+$("#wsp-tabs").addEventListener("click", (e) => {
+  const t = e.target.closest("[data-t]")?.dataset.t;
+  if (t === "close") wspCloseFile();
+  else if (t) wspTab(t);
+});
+$("#wsp-tabs").addEventListener("keydown", (e) => {
+  if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+  e.preventDefault();
+  wspTab(wsp.tab === "preview" ? "edit" : "preview");
+  $(`#wsp-tabs [aria-selected="true"]`)?.focus();
+});
+// Configurable split panel: tab / vertical / horizontal, persisted.
+$("#wsp-layout").addEventListener("change", () => {
+  store.set("wsp.layout", wspPaneMode());
+  wspPanes();
+  if (wsp.tab === "preview" || wspPaneMode() !== "tab") wspBuild();
+});
+const savedLayout = store.get("wsp.layout");
+if (savedLayout) $("#wsp-layout").value = savedLayout;
+function wspRenderEditor(force = false) {
+  wspPanes();
+  const pane = $("#wsp-ed");
+  const path = wsp.editing;
+  if (!path) {
+    delete pane.dataset.path;
+    pane.innerHTML = wspIsMobile() ? (globalThis.wspKit?.editorEmptyHTML?.() ?? "") : "";
+    return;
+  }
+  if (!force && pane.dataset.path === path) return;
+  pane.dataset.path = path;
+  const c = wsp.cache.get(path);
+  const body = c?.binary
+    ? (/^image\//.test(c.mime) ? `<img class="wi-img" alt="${esc(path)}" src="${wspDataUrl(c)}">` : `<div class="wi-hint">binary · ${esc(c.mime || "unknown type")}</div>`)
+    : `<div class="wi-hl-wrap${wsp.wrap ? " wrap" : ""}"><pre class="wi-hl" id="wi-hl" aria-hidden="true"><code></code></pre><textarea class="wi-ed hl" id="wi-ed" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Edit ${esc(path)}"></textarea></div>`;
+  pane.innerHTML = `<div class="wi-acts">${c?.binary ? "" : `<button type="button" data-e="save">save</button><button type="button" data-e="revert">revert</button><button type="button" data-e="find" title="Find in all workspace files">find</button><button type="button" data-e="def" title="Go to definition of the symbol at the caret">go to def</button><button type="button" data-e="rename" title="Refactor — rename the symbol at the caret across every file">rename</button><button type="button" data-e="diag" title="Build-time (ws_check) and run-time diagnostics">diagnostics</button><button type="button" data-e="wrap" aria-pressed="${wsp.wrap}" title="Toggle line wrap">wrap</button><button type="button" data-e="autofix" id="wi-autofix" aria-pressed="${wsp.autofix ? "true" : "false"}" title="Automatically fix errors when they appear">auto-fix ${wsp.autofix ? "on" : "off"}</button><button type="button" data-e="ai" title="Ask the agent about this file or selection">✦ ask AI</button>`}<span class="ed-path" title="${esc(path)}">${esc(path)}</span></div>${c?.binary ? "" : `<div class="wi-results" id="wi-results" hidden></div>`}${body}${c?.binary ? "" : (globalThis.wspKit?.editorBarHTML?.(path) ?? "")}`;
+  const ed = $("#wi-ed");
+  if (!ed) return;
+  ed.value = wsp.buffer ?? c?.content ?? "";
+  // Syntax highlighting overlay: a highlighted <pre> sits behind a transparent
+  // textarea; both scroll together so the highlight always matches the text.
+  const hlSync = () => {
+    const pre = $("#wi-hl");
+    const code = pre && $("code", pre);
+    if (!code) return;
+    code.innerHTML = highlightCode(ed.value, langOf(path)) + "\n";
+    pre.scrollTop = ed.scrollTop;
+    pre.scrollLeft = ed.scrollLeft;
+  };
+  ed.addEventListener("scroll", hlSync);
+  hlSync();
+  ed.addEventListener("input", () => { wsp.buffer = ed.value; hlSync(); if (!wsp.dirty) { wsp.dirty = true; wspRenderEditor(); } globalThis.wspKit?.onEditor?.(); });
+  ed.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); wspSaveFile(); }
+    else if (e.key === "Tab" && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      if (globalThis.wspKit?.indent?.(ed, e.shiftKey)) return;
+      ed.setRangeText("  ", ed.selectionStart, ed.selectionEnd, "end"); ed.dispatchEvent(new Event("input"));
+    }
+    else if (globalThis.wspKit?.editorKeydown?.(e, ed)) { /* pair / auto-indent handled */ }
+  });
+}
+$("#wsp-ed").addEventListener("click", (e) => {
+  const a = e.target.closest("[data-e]")?.dataset.e;
+  if (!a) return;
+  if (a === "save") wspSaveFile();
+  else if (a === "revert") { wsp.dirty = false; wsp.buffer = null; wsp.stale = null; wspEdit(wsp.editing, true); }
+  else if (a === "find") { if (globalThis.wspKit?.findUI) globalThis.wspKit.findUI(); else wiFind(); }
+  else if (a === "def") wiGoDef();
+  else if (a === "rename") wiRename();
+  else if (a === "diag") wiDiagnostics();
+  else if (a === "wrap") {
+    wsp.wrap = !wsp.wrap; store.set("wsp.wrap", wsp.wrap);
+    $(".wi-hl-wrap", $("#wsp-ed"))?.classList.toggle("wrap", wsp.wrap);
+    e.target.closest("[data-e]").setAttribute("aria-pressed", String(wsp.wrap));
+  }
+  else if (a === "ai") globalThis.wspKit?.askAboutFile?.();
+  else if (a === "autofix") {
+    wsp.autofix = !wsp.autofix;
+    store.set("wsp.autofix", wsp.autofix);
+    if (!wsp.autofix) wsp.fixArmed = 0;
+    const b = $("#wi-autofix");
+    if (b) { b.setAttribute("aria-pressed", String(wsp.autofix)); b.textContent = `auto-fix ${wsp.autofix ? "on" : "off"}`; }
+    toast(wsp.autofix ? "auto-fix on — new build/runtime errors are sent to the fixer automatically" : "auto-fix off");
+  }
+});
+

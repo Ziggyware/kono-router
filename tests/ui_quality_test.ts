@@ -1,5 +1,6 @@
 /** Exercise the same budget helpers used by the workspace, not a copy. */
-const page = await Deno.readTextFile(new URL("../ui/catalog.js", import.meta.url));
+import { readUiBundle } from "./ui_src.ts";
+const page = await readUiBundle("ui/catalog.js");
 const start = page.indexOf("function modelContext(");
 const end = page.indexOf("function chatTokenBudget(", start);
 if (start < 0 || end < 0) throw new Error("UI budget helpers not found");
@@ -28,8 +29,53 @@ Deno.test("token estimate accounts for conversation and tool schema", () => {
   assert(helpers.estimatePromptTokens([], "", "schema text") > baseline, "tool cost");
 });
 Deno.test("mobile chat opens without persisted desktop parameters or an invisible blur", async () => {
-  const chatJs = await Deno.readTextFile(new URL("../ui/chat.js", import.meta.url));
+  const chatJs = await readUiBundle("ui/chat.js");
   const css = await Deno.readTextFile(new URL("../ui/dashboard.css", import.meta.url));
   assert(chatJs.includes('if (innerWidth <= 860 || store.get("side") === false)'), "mobile parameters must start closed");
   assert(css.includes('#scrim:not(.open) { visibility: hidden; backdrop-filter: none;'), "closed scrim must not blur");
+});
+
+Deno.test("UI wire helpers reject HTML responses and raw HTTP headers without false positives", async () => {
+  const core = await readUiBundle("ui/core.js");
+  const s = core.indexOf("function isHtmlResponse(");
+  const e = core.indexOf("// One SSE block =", s);
+  assert(s > 0 && e > s, "wire helpers not found in ui/core.js");
+  const wire = new Function(`${core.slice(s, e)}; return { isHtmlResponse, hasRawHttpHeaders, cleanErrorText };`)() as {
+    isHtmlResponse: (res: { headers: { get: (k: string) => string | null } }) => boolean;
+    hasRawHttpHeaders: (t: string) => boolean;
+    cleanErrorText: (m: unknown) => string;
+  };
+  const hdr = (ct: string) => ({ headers: { get: () => ct } });
+  assert(wire.isHtmlResponse(hdr("text/html; charset=utf-8")), "text/html detected");
+  assert(wire.isHtmlResponse(hdr("application/xhtml+xml")), "xhtml detected");
+  assert(!wire.isHtmlResponse(hdr("text/event-stream")) && !wire.isHtmlResponse(hdr("application/json")), "API types allowed");
+  assert(wire.hasRawHttpHeaders("HTTP/1.1 200 OK\r\nServer: nginx\r\nContent-Type: text/html\r\n\r\n<html>"), "status + headers");
+  assert(wire.hasRawHttpHeaders("HTTP/2 502\n\n"), "status + blank line");
+  assert(!wire.hasRawHttpHeaders("HTTP/1.1 200 OK means success."), "prose allowed");
+  assert(!wire.hasRawHttpHeaders("```http\nHTTP/1.1 200 OK\nServer: x\n```"), "leading fence allowed");
+  const cleaned = wire.cleanErrorText("HTTP/1.1 502 Bad Gateway\nServer: nginx\nContent-Type: text/html\n\n<html><body>upstream broke</body></html>");
+  assert(!/<[a-z!/]/i.test(cleaned) && !cleaned.includes("Content-Type:") && cleaned.includes("upstream broke"), `cleaned: ${cleaned}`);
+});
+
+Deno.test("UI markdown escapes unfenced HTML and chat keeps degraded/wire bodies out of history", async () => {
+  const core = await readUiBundle("ui/core.js");
+  const chat = await readUiBundle("ui/chat.js");
+  assert(core.includes('m.marked.use({ renderer: { html: (token) => esc('), "marked must escape raw HTML tokens");
+  assert(core.includes('FORBID_TAGS: ["style", "title", "head", "meta"'), "DOMPurify must forbid document/style/form chrome");
+  assert((chat.match(/m\.content = ""; m\.reasoning_content = ""; delete m\.tool_calls;/g) ?? []).length >= 2, "both stream and JSON raw-header paths must clear accumulated content before painting the error");
+  assert(chat.includes("if (conv.messages[i] === m) conv.messages.splice(i, 1);"), "degraded placeholder must be removed from history");
+  assert(chat.includes("if (d.kono?.degraded === true) throw new Error(\"all endpoints failed (degraded)\");"), "parallel answers must reject degraded notices");
+  const wStart = chat.indexOf("const isRouterStatusMsg =");
+  const wEnd = chat.indexOf("// ---- rendering ----", wStart);
+  const { wireHistory } = new Function("wire", "textOf", `${chat.slice(wStart, wEnd)}; return { wireHistory };`)(
+    (m: Record<string, unknown>) => ({ role: m.role, content: m.content }),
+    (c: unknown) => String(c ?? ""),
+  ) as { wireHistory: (list: Array<Record<string, unknown>>) => Array<Record<string, unknown>> };
+  const history = wireHistory([
+    { role: "user", content: "first" },
+    { role: "assistant", content: "[kono-router] No upstream model endpoint returned a valid completion for this request." },
+    { role: "assistant", content: "real answer" },
+    { role: "user", content: "second" },
+  ]);
+  assert(history.length === 3 && history.every((m) => !String(m.content).includes("No upstream model endpoint")), "legacy degraded notices must not be replayed to models");
 });

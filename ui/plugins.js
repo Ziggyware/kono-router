@@ -7,16 +7,24 @@ const pctx = {
   toast: (m, bad) => toast(String(m), bad === true || bad === "error"),
   log: (msg) => irecord({ t: Date.now(), method: "PLUGIN", url: "", path: String(msg).slice(0, 200), status: 200, ms: 0, req: null, res: msg, trace: "" }),
   esc,
-  chat: (messages, o = {}) => req("/v1/chat/completions", { method: "POST", admin: true, body: { model: o.model ?? "free:smart", messages, max_tokens: o.max_tokens ?? 1024, temperature: o.temperature ?? 0.7, ...(o.tools ? { tools: o.tools } : {}), stream: false } }),
+  chat: async (messages, o = {}) => {
+    const d = await req("/v1/chat/completions", { method: "POST", admin: true, body: { model: o.model ?? "free:smart", messages, max_tokens: o.max_tokens ?? 1024, temperature: o.temperature ?? 0.7, ...(o.tools ? { tools: o.tools } : {}), stream: false } });
+    if (d.error) throw new Error(cleanErrorText(d.error.message) || "chat failed");
+    if (d.kono?.degraded === true) throw new Error("all endpoints failed (degraded)");
+    return d;
+  },
   chatStream: async (messages, onDelta, o = {}) => {
     const res = await req("/v1/chat/completions", { method: "POST", raw: true, body: { model: o.model ?? "free:smart", messages, max_tokens: o.max_tokens ?? 1024, temperature: o.temperature ?? 0.7, ...(o.tools ? { tools: o.tools } : {}), stream: true } });
+    if (isHtmlResponse(res)) { await res.body?.cancel().catch(() => {}); throw new Error("Router URL returned an HTML page, not the chat API"); }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (res.headers.get("x-kono-degraded") === "1") { await res.body?.cancel().catch(() => {}); throw new Error("all endpoints failed (degraded)"); }
     let full = "", rs = "";
     const calls = [];
     for await (const { data } of sse(res)) {
       if (!data || data === "[DONE]") continue;
       const j = JSON.parse(data);
-      if (j.error) throw new Error(j.error.message);
+      if (j.error) throw new Error(cleanErrorText(j.error.message) || "chat stream failed");
+      if (j.kono?.degraded === true) throw new Error("all endpoints failed (degraded)");
       const d = j.choices?.[0]?.delta ?? {};
       if (d.reasoning_content) { rs += d.reasoning_content; o.onReasoning?.(d.reasoning_content, rs); }
       if (d.content) { full += d.content; onDelta?.(d.content, full); }

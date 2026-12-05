@@ -1,7 +1,7 @@
 // routes/community.ts — Community route registrations extracted from main.ts.
 // main.ts calls registerCommunity() at the position of this area's first route, preserving registration order.
 
-import type { CommunityMessage, Json } from "../main.ts";
+import type { CommunityMessage, Json } from "../types.ts";
 import { communityRooms, communitySubscribers, honoApp, kv } from "../state.ts";
 
 

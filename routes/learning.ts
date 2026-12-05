@@ -5,8 +5,8 @@ import { gradeReward, failureSignature, effectivePosterior, betaMean, posteriorL
 import type { DecisionRecord, TaskClass, StrategyArm } from "../learning.ts";
 import { clamp as clampNum } from "../math.ts";
 import { honoApp, kv, LEARN_DECISION_PREFIX, DECISION_TTL_MS, LEARNING_CELLS, L1_CACHE, ARM_CELLS, TENANT_EVIDENCE_MIN, ARM_DEFS, LESSONS, MAX_LEARN_CELLS, LEARN_ARM_DEF_PREFIX } from "../state.ts";
-import { hydrateLearning, hydrateL1Cache, learningKappa } from "../main.ts";
-import type { Json, StoredDecision, PendingDecision } from "../main.ts";
+import { hydrateLearning, hydrateL1Cache, learningKappa } from "../hydrate.ts";
+import type { Json, StoredDecision, PendingDecision } from "../types.ts";
 import { recordLearningReward, writeLesson } from "../engine/learning.ts";
 import { requireAdmin } from "../engine/core.ts";
 import { logErr, tupleGlobalPosterior } from "../util.ts";

@@ -6,7 +6,7 @@ import { skillSummary, listTools, normalizeToolName } from "./tools.ts";
 import type { ToolSkillSummary } from "./tools.ts";
 import type { Context } from "hono";
 import type { Attrs } from "./trace.ts";
-import type { MeshModelRecord, RoutingMode, ToolCallDelta, ServiceJsonEndpoint, Json } from "./main.ts";
+import type { MeshModelRecord, RoutingMode, ToolCallDelta, ServiceJsonEndpoint, Json } from "./types.ts";
 import { TOOL_SKILLS } from "./state.ts";
 
 

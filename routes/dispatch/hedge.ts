@@ -1,0 +1,222 @@
+/** Chat hedged dispatch, tool-call guard/grading and degraded responses — see routes/dispatch/*.ts. */
+
+import { recordTupleFailure } from "../../engine/learning.ts";
+import { resolveProviderById } from "../../engine/providers.ts";
+import type { CompletionOptions, RoutingMode, ScoredCandidate, UpstreamStream } from "../../types.ts";
+import { hedgePlan } from "../../math.ts";
+import type { Span } from "../../trace.ts";
+import { errText, logErr } from "../../util.ts";
+
+// ============================================================================
+// 7b. ADAPTIVE HEDGED FIRST-TOKEN DISPATCH (ASCK v1 / TAIL-AT-SCALE)
+// ============================================================================
+
+// TTFT is modelled log-normal with a Kalman posterior mean/variance. hedgePlan()
+// solves the survival-based stopping rule: with k spare endpoints, hedge at the
+// (1 - θ0^(1/(1+η·ln(1+k)))) quantile; kill at the p99.9 predictive quantile.
+// Tiers 1-3 are staggered hedges; tier 4 (exhaustive sweep) bursts every
+// configured endpoint at once with a short, bounded first-token deadline.
+export interface HedgePolicy {
+  maxInflight: number;
+  tailProbability: number;
+  hedgeMinMs: number;
+  hedgeMaxMs: number;
+  killFloorMs: number;
+  killCeilMs: number;
+  burst: boolean;
+}
+
+
+
+export const HEDGE: Record<RoutingMode, HedgePolicy> = {
+  fast: { maxInflight: 4, tailProbability: 0.20, hedgeMinMs: 120, hedgeMaxMs: 8_000, killFloorMs: 4_000, killCeilMs: 300_000, burst: false },
+  code: { maxInflight: 3, tailProbability: 0.10, hedgeMinMs: 150, hedgeMaxMs: 8_000, killFloorMs: 25_000, killCeilMs: 300_000, burst: false },
+  smart: { maxInflight: 3, tailProbability: 0.10, hedgeMinMs: 150, hedgeMaxMs: 8_000, killFloorMs: 25_000, killCeilMs: 300_000, burst: false },
+  reasoning: { maxInflight: 3, tailProbability: 0.05, hedgeMinMs: 200, hedgeMaxMs: 8_000, killFloorMs: 90_000, killCeilMs: 300_000, burst: false },
+};
+
+
+
+// Tier 2: widen across lanes with more concurrency and a tighter deadline.
+export const ESCALATION_POLICY: HedgePolicy = {
+  maxInflight: 6,
+  tailProbability: 0.25,
+  hedgeMinMs: 120,
+  hedgeMaxMs: 3_000,
+  killFloorMs: 10_000,
+  killCeilMs: 30_000,
+  burst: false,
+};
+
+
+
+// Tier 3: burst the whole catalog with a hard, short first-token deadline.
+export const WIDE_POLICY: HedgePolicy = {
+  maxInflight: 32,
+  tailProbability: 0.35,
+  hedgeMinMs: 100,
+  hedgeMaxMs: 1_500,
+  killFloorMs: 8_000,
+  killCeilMs: 20_000,
+  burst: true,
+};
+
+
+
+// Tier 4: every configured endpoint at once; bounded so an outage resolves
+// into a graceful degraded answer in seconds, not minutes.
+export const SWEEP_POLICY: HedgePolicy = {
+  maxInflight: 128,
+  tailProbability: 0.45,
+  hedgeMinMs: 60,
+  hedgeMaxMs: 1_000,
+  killFloorMs: 6_000,
+  killCeilMs: 15_000,
+  burst: true,
+};
+
+
+
+/** Portable AbortSignal.any: a tier can be cut without killing the request. */
+export function combineSignals(a: AbortSignal, b: AbortSignal): AbortSignal {
+  const ctrl = new AbortController();
+  a.addEventListener("abort", () => ctrl.abort(a.reason), { once: true });
+  b.addEventListener("abort", () => ctrl.abort(b.reason), { once: true });
+  return ctrl.signal;
+}
+
+
+
+export interface Dispatched {
+  cand: ScoredCandidate;
+  up: UpstreamStream;
+}
+
+
+
+export async function hedgedDispatch(
+  order: ScoredCandidate[],
+  mode: RoutingMode,
+  messages: Array<{ role: string; content: unknown }>,
+  options: CompletionOptions,
+  master: AbortSignal,
+  tried: Set<string>,
+  maxAttempts: number,
+  span: Span,
+  policyOverride?: HedgePolicy,
+): Promise<Dispatched> {
+  const policy = policyOverride ?? HEDGE[mode];
+  const pending = order.filter((c) => !tried.has(c.tupleId)).slice(0, maxAttempts);
+  // One in-flight attempt per provider: forces provider diversity and avoids self-inflicted 429s.
+  const busy = new Set<string>();
+  const live = new Set<AbortController>();
+  let lastErr: unknown = null;
+  let settled = false;
+  let hedgeTimer: ReturnType<typeof setTimeout> | undefined;
+  let hedgeDelayMs = policy.hedgeMinMs;
+
+  return await new Promise<Dispatched>((resolve, reject) => {
+    const fail = (e: unknown) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(hedgeTimer);
+      for (const ctrl of live) ctrl.abort(new Error("HEDGE_LOST"));
+      reject(e);
+    };
+    master.addEventListener("abort", () => fail(master.reason), { once: true });
+
+    const start = (cand: ScoredCandidate) => {
+      tried.add(cand.tupleId);
+      const ctrl = new AbortController();
+      const onMaster = () => ctrl.abort(master.reason);
+      master.addEventListener("abort", onMaster, { once: true });
+      live.add(ctrl);
+      busy.add(cand.providerId);
+
+      const plan = hedgePlan({
+        mu: cand.logTtftMu,
+        sigma: cand.logTtftSigma,
+        tailProbability: policy.tailProbability,
+        alternatives: pending.length,
+        minMs: policy.hedgeMinMs,
+        maxMs: policy.hedgeMaxMs,
+        killFloorMs: policy.killFloorMs,
+        killCeilMs: policy.killCeilMs,
+      });
+      // Waiting past the best pending alternative's median TTFT is dominated: hedge then.
+      let altMedianMs = Number.POSITIVE_INFINITY;
+      for (const p of pending) {
+        const median = Math.exp(p.logTtftMu);
+        if (median < altMedianMs) altMedianMs = median;
+      }
+      hedgeDelayMs = Math.max(policy.hedgeMinMs, Math.min(plan.hedgeMs, altMedianMs));
+      const killMs = plan.killMs;
+      const killer = setTimeout(() => ctrl.abort(new Error(`TIMEOUT_FIRST_TOKEN: ${killMs}ms`)), killMs);
+      const attempt = span.child("attempt", {
+        tuple: cand.tupleId,
+        provider: cand.providerId,
+        model: cand.modelId,
+        hedge_ms: Math.round(hedgeDelayMs),
+        kill_ms: Math.round(killMs),
+        p50_ms: Math.round(Math.exp(cand.logTtftMu)),
+        reliability: cand.reliabilityDraw,
+      });
+
+      attempt.run(() =>
+        resolveProviderById(cand.providerId).then((p) => {
+          if (!p || !p.isConfigured()) throw new Error(`Provider missing or unconfigured: ${cand.providerId}`);
+          return p.executeCompletion(cand.modelId, messages, ctrl.signal, options);
+        })
+      )
+        .then((up) => {
+          clearTimeout(killer);
+          if (settled) {
+            attempt.end("unset", { outcome: "late", ttft_ms: up.ttftMs });
+            ctrl.abort(new Error("HEDGE_LOST"));
+            master.removeEventListener("abort", onMaster);
+            return;
+          }
+          settled = true;
+          attempt.end("ok", { outcome: "won", ttft_ms: up.ttftMs });
+          clearTimeout(hedgeTimer);
+          for (const other of live) if (other !== ctrl) other.abort(new Error("HEDGE_LOST"));
+          resolve({ cand, up });
+        }, (err) => {
+          clearTimeout(killer);
+          master.removeEventListener("abort", onMaster);
+          live.delete(ctrl);
+          busy.delete(cand.providerId);
+          if (settled || master.aborted) {
+            attempt.end("unset", { outcome: "cancelled" });
+            return;
+          }
+          lastErr = ctrl.signal.aborted ? ctrl.signal.reason : err;
+          attempt.end("error", {
+            outcome: /TIMEOUT/.test(errText(lastErr)) ? "timeout" : "failed",
+            error: errText(lastErr).slice(0, 200),
+          });
+          recordTupleFailure(cand.tupleId, errText(lastErr)).catch(logErr);
+          launch();
+        });
+    };
+
+    const launch = () => {
+      clearTimeout(hedgeTimer);
+      if (settled) return;
+      // Burst mode fills the whole pipeline immediately: every configured
+      // endpoint is attempted rather than only the head of the ranking.
+      const target = policy.burst
+        ? policy.maxInflight
+        : (live.size < policy.maxInflight ? live.size + 1 : live.size);
+      while (live.size < target) {
+        const i = pending.findIndex((c) => !busy.has(c.providerId));
+        if (i < 0) break;
+        start(pending.splice(i, 1)[0]);
+      }
+      if (live.size === 0) return fail(lastErr ?? new Error("No candidate produced a valid first token"));
+      if (pending.length > 0) hedgeTimer = setTimeout(launch, hedgeDelayMs);
+    };
+
+    launch();
+  });
+}

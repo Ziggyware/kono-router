@@ -3,8 +3,8 @@
 
 import { clamp as clampNum } from "../math.ts";
 import { startTrace } from "../trace.ts";
-import { IMAGE_STATS } from "../main.ts";
-import type { Json } from "../main.ts";
+import { IMAGE_STATS } from "../constants.ts";
+import type { Json } from "../types.ts";
 import { errText, logErr, buildRotatedHeaders } from "../util.ts";
 import { IMAGE_BLOCKED, kv, honoApp, IMAGE_MODELS } from "../state.ts";
 import { IMAGE_BLOCK_KV, requireAdmin } from "../engine/core.ts";

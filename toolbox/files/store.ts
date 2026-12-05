@@ -1,0 +1,219 @@
+/** Workspace file store, hunks & diff — see toolbox/files/*.ts. */
+
+import { checkProject, excerpt } from "../check.ts";
+import type { Diagnostic } from "../check.ts";
+import { shaMatches } from "../edit.ts";
+import { delBytes, getBytes, putBytes } from "../store.ts";
+import type { store } from "../store.ts";
+import type { Json } from "../types.ts";
+import { contentId } from "../util.ts";
+
+export const MAX_FILE = 2 * 1024 * 1024;
+export const QUOTA_BYTES = 32 * 1024 * 1024;
+const MAX_FILES = 2000;
+
+export interface Manifest {
+  path: string;
+  bytes: number;
+  chunks: number;
+  sha: string;
+  mtime: number;
+  mime: string;
+  lines: number;
+  binary: boolean;
+}
+
+const MIME: Record<string, string> = {
+  md: "text/markdown", txt: "text/plain", json: "application/json", csv: "text/csv", tsv: "text/tab-separated-values",
+  html: "text/html", css: "text/css", js: "text/javascript", ts: "text/typescript", py: "text/x-python",
+  sh: "text/x-shellscript", yml: "text/yaml", yaml: "text/yaml", xml: "application/xml", svg: "image/svg+xml",
+  png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", pdf: "application/pdf",
+  zip: "application/zip", gz: "application/gzip",
+};
+
+const mimeOf = (path: string): string => MIME[path.split(".").pop()?.toLowerCase() ?? ""] ?? "application/octet-stream";
+
+export const decode = (bytes: Uint8Array): { text: string; binary: boolean } => {
+  try {
+    return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes), binary: false };
+  } catch {
+    return { text: "", binary: true };
+  }
+};
+
+export async function manifest(s: ReturnType<typeof store>, path: string): Promise<Manifest | null> {
+  return await s.get<Manifest>(["fs", "m", path]);
+}
+
+export async function readAll(s: ReturnType<typeof store>, m: Manifest): Promise<Uint8Array> {
+  return await getBytes(s, ["fs", "b", m.path], m.chunks);
+}
+
+export async function quota(s: ReturnType<typeof store>): Promise<{ bytes: number; files: number }> {
+  return (await s.get<{ bytes: number; files: number }>(["fs", "quota"])) ?? { bytes: 0, files: 0 };
+}
+
+async function adjustQuota(s: ReturnType<typeof store>, dBytes: number, dFiles: number): Promise<void> {
+  const q = await quota(s);
+  await s.put(["fs", "quota"], { bytes: Math.max(0, q.bytes + dBytes), files: Math.max(0, q.files + dFiles) });
+}
+
+export async function putFile(s: ReturnType<typeof store>, path: string, bytes: Uint8Array): Promise<{ manifest: Manifest; created: boolean; previous?: Manifest }> {
+  if (bytes.length === 0) bytes = new Uint8Array();
+  const previous = await manifest(s, path);
+  const before = await quota(s);
+  if (!previous && before.files >= MAX_FILES) throw new Error(`workspace file limit reached (${MAX_FILES}); delete something first`);
+  const projected = before.bytes - (previous?.bytes ?? 0) + bytes.length;
+  if (projected > QUOTA_BYTES) throw new Error(`workspace quota exceeded (${QUOTA_BYTES} bytes)`);
+  if (previous?.chunks) await delBytes(s, ["fs", "b", path], previous.chunks);
+  const chunks = await putBytes(s, ["fs", "b", path], bytes);
+  const decoded = decode(bytes);
+  const entry: Manifest = {
+    path,
+    bytes: bytes.length,
+    chunks,
+    sha: await contentId(bytes),
+    mtime: Date.now(),
+    mime: mimeOf(path),
+    lines: decoded.binary ? 0 : decoded.text.split("\n").length,
+    binary: decoded.binary,
+  };
+  await s.put(["fs", "m", path], entry);
+  await adjustQuota(s, bytes.length - (previous?.bytes ?? 0), previous ? 0 : 1);
+  return { manifest: entry, created: !previous, previous: previous ?? undefined };
+}
+
+export async function removeFile(s: ReturnType<typeof store>, path: string): Promise<boolean> {
+  const m = await manifest(s, path);
+  if (!m) return false;
+  if (m.chunks) await delBytes(s, ["fs", "b", path], m.chunks);
+  await s.del(["fs", "m", path]);
+  await adjustQuota(s, -m.bytes, -1);
+  return true;
+}
+
+export async function allManifests(s: ReturnType<typeof store>): Promise<Manifest[]> {
+  const rows = await s.list<Manifest>(["fs", "m"], { limit: MAX_FILES });
+  return rows.map((r) => r.value).filter((m) => m && typeof m.path === "string").sort((a, b) => a.path.localeCompare(b.path));
+}
+
+/** One hash for the whole workspace: changes whenever any file is added,
+ *  removed or edited. Runtime reports carry the sig they were built from, so a
+ *  report can be recognised as current or stale. */
+export async function workspaceSig(s: ReturnType<typeof store>, all?: Manifest[]): Promise<string> {
+  const rows = all ?? await allManifests(s);
+  return await contentId(rows.map((m) => `${m.path}:${m.sha}`).join("\n"));
+}
+
+const CHECKABLE = /\.(m?js|jsx|tsx?|mts|cjs|json|css|html?)$/i;
+
+/** Diagnostics for one file just written: syntax, JSON, CSS, and references to
+ *  workspace files that do not exist. Cross-file export checks need every
+ *  file's content and are left to ws_check. */
+export async function quickCheck(s: ReturnType<typeof store>, path: string, content: string): Promise<Diagnostic[] | null> {
+  if (!CHECKABLE.test(path)) return null;
+  const files = new Map<string, string | null>((await allManifests(s)).map((m) => [m.path, null]));
+  files.set(path, content);
+  try {
+    return (await checkProject(files, { only: (p) => p === path })).diagnostics;
+  } catch {
+    return null; // the checker is advisory; a failure to load it never blocks a write
+  }
+}
+
+export function diagnosticFields(diags: Diagnostic[] | null, content: string): Json {
+  if (diags === null) return {};
+  if (!diags.length) return { check: "ok" };
+  return {
+    check: diags.some((d) => d.severity === "error") ? "errors" : "warnings",
+    diagnostics: diags.slice(0, 12).map((d) => ({ line: d.line, col: d.col, severity: d.severity, message: d.message, excerpt: excerpt(content, d.line, 1) })),
+  };
+}
+
+export function precondition(path: string, expected: unknown, existing: Manifest | null): void {
+  if (expected === undefined || expected === null || expected === "") return;
+  const e = String(expected);
+  if (e === "new") {
+    if (existing) throw new Error(`${path} already exists (sha256 ${existing.sha}); read it and patch it, or drop expect_sha256 to overwrite`);
+    return;
+  }
+  if (!existing) throw new Error(`no such file: ${path} (expect_sha256 was given, so it was expected to exist)`);
+  if (!shaMatches(e, existing.sha)) {
+    throw new Error(`${path} changed since you read it: expected sha256 ${e}, current ${existing.sha} (${existing.lines} lines, modified ${new Date(existing.mtime).toISOString()}). fs_read it again and redo the edit against the current text`);
+  }
+}
+
+/** Apply a unified diff. Hunk positions are re-anchored by content, so a patch
+ *  still lands when earlier lines have drifted (fuzzy ∈ [0,1]). */
+export function applyHunks(lines: string[], patch: string, fuzzy: number): { lines: string[]; hunks: number; failed: string[] } {
+  interface Hunk { oldStart: number; lines: Array<{ t: " " | "+" | "-"; text: string }> }
+  const hunks: Hunk[] = [];
+  let current: Hunk | null = null;
+  for (const raw of patch.replace(/\r\n/g, "\n").split("\n")) {
+    const head = raw.match(/^@@\s+-(\d+)(?:,(\d+))?\s+\+\d+(?:,\d+)?\s+@@/);
+    if (head) {
+      if (current) hunks.push(current);
+      current = { oldStart: Number(head[1]), lines: [] };
+      continue;
+    }
+    if (!current) continue;
+    if (raw === "") continue; // artifact of the trailing newline, not context
+    if (raw.startsWith("---") || raw.startsWith("+++")) continue;
+    if (raw.startsWith("\\")) continue;
+    if (raw.startsWith("+")) current.lines.push({ t: "+", text: raw.slice(1) });
+    else if (raw.startsWith("-")) current.lines.push({ t: "-", text: raw.slice(1) });
+    else current.lines.push({ t: " ", text: raw.slice(1) });
+  }
+  if (current) hunks.push(current);
+  if (hunks.length === 0) throw new Error("no @@ hunks found in patch");
+
+  const failed: string[] = [];
+  let applied = 0;
+  for (const hunk of [...hunks].reverse()) {
+    const oldBlock = hunk.lines.filter((l) => l.t !== "+").map((l) => l.text);
+    const newBlock = hunk.lines.filter((l) => l.t !== "-").map((l) => l.text);
+    const expected = Math.max(0, hunk.oldStart - 1);
+    const window = Math.max(0, Math.round(fuzzy * Math.max(12, oldBlock.length)));
+    let at = -1;
+    for (let delta = 0; delta <= window && at < 0; delta++) {
+      for (const candidate of delta === 0 ? [expected] : [expected - delta, expected + delta]) {
+        if (candidate < 0 || candidate + oldBlock.length > lines.length) continue;
+        const slice = lines.slice(candidate, candidate + oldBlock.length);
+        if (slice.every((line, i) => line === oldBlock[i]) ||
+          (fuzzy > 0 && slice.every((line, i) => line.trimEnd() === oldBlock[i].trimEnd()))) {
+          at = candidate;
+          break;
+        }
+      }
+    }
+    if (at < 0) {
+      failed.push(`@@ -${hunk.oldStart} could not be anchored`);
+      continue;
+    }
+    lines.splice(at, oldBlock.length, ...newBlock);
+    applied++;
+  }
+  if (failed.length) throw new Error(`patch failed: ${failed.join("; ")}`);
+  return { lines, hunks: applied, failed };
+}
+
+export function lineDiff(before: string[], after: string[]): string {
+  const n = before.length, m = after.length;
+  if (n * m > 4_000_000) return "(diff too large)";
+  const lcs = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      lcs[i][j] = before[i] === after[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
+    }
+  }
+  const out: string[] = [];
+  let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (before[i] === after[j]) { out.push(` ${before[i]}`); i++; j++; }
+    else if (lcs[i + 1][j] >= lcs[i][j + 1]) { out.push(`-${before[i++]}`); }
+    else out.push(`+${after[j++]}`);
+  }
+  while (i < n) out.push(`-${before[i++]}`);
+  while (j < m) out.push(`+${after[j++]}`);
+  return out.slice(0, 400).join("\n");
+}

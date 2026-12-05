@@ -180,6 +180,8 @@ async function sendArch() {
     for (rounds = 1; rounds <= 8; rounds++) {
       const working = line(`<span class="dim">round ${rounds} · thinking</span>`);
       const res = await req("/v1/chat/completions", { method: "POST", signal: arch.ctl.signal, body: { model: $("#amodel")?.value.trim() || "free:smart", temperature: 0.2, messages: [{ role: "system", content: ARCH_PROMPT }, ...arch.history] } });
+      if (res.error) throw new Error(cleanErrorText(res.error.message) || "chat failed");
+      if (res.kono?.degraded === true) throw new Error("all endpoints failed — no plan inserted");
       const reply = res.choices?.[0]?.message?.content ?? "";
       const tr = res.kono?.trace_id ?? "";
       working.remove();

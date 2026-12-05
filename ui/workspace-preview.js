@@ -1,0 +1,197 @@
+// ---- workspace split pane ---------------------------------------------------
+// chat | workspace, where the workspace is (tree / inspector) | live view.
+// The live view assembles the project from its entry point in the browser:
+// every file is read whole (paged past fs_read's line cap, batched 16 per
+// request, cached by bytes+mtime), CSS and classic scripts inline, ES
+// modules resolve through one import map of data: URLs, and a prelude
+// supplies the hooks an opaque sandbox lacks (fetch of workspace files,
+// storage, history, page links).
+const WSP_HOST = "https://ws.local/";
+const WSP_RUN = /\.(html?|m?js|jsx|tsx?|mts)$/i;
+const WSP_JS = /\.(m?js|jsx|tsx?|mts)$/i;
+const WSP_SPEC = /(\bimport\s*(?:[\w$*{}\s,]+?\s*from\s*)?|\bexport\s*(?:[\w$*{}\s,]+?\s*)?from\s*|\bimport\s*\(\s*)(["'])([^"'\n]+)\2/g;
+const wspDir = (p) => p.slice(0, p.lastIndexOf("/") + 1);
+const wspSig = (f) => `${f.bytes}:${f.mtime || ""}`;
+function b64utf8(text) {
+  const b = new TextEncoder().encode(text);
+  let out = "";
+  for (let i = 0; i < b.length; i += 0x8000) out += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+  return btoa(out);
+}
+function wspDataUrl(f, mime) { return `data:${mime || f.mime || "text/plain"};base64,${f.binary ? f.content : b64utf8(f.content)}`; }
+
+async function wsReadFull(path) {
+  let r = await wsExec("fs_read", { path, limit: 5000 });
+  if (r.binary) return r;
+  let content = r.content ?? "";
+  while (r.truncated) {
+    r = await wsExec("fs_read", { path, offset: r.end_line + 1, limit: 5000 });
+    content += "\n" + (r.content ?? "");
+  }
+  return { ...r, content, truncated: false };
+}
+// Stale files only, 16 calls per request; a truncated read is finished by paging.
+async function wspFetch(files) {
+  const session = sessionId();
+  for (let i = 0; i < files.length; i += 16) {
+    const batch = files.slice(i, i + 16);
+    const d = await req("/v1/tools/execute", { method: "POST", admin: true, body: { calls: batch.map((f) => ({ name: "fs_read", arguments: { path: f.path, limit: 5000 } })) } });
+    if (session !== sessionId()) return;
+    await Promise.all(batch.map(async (f, j) => {
+      const res = d.results?.[j];
+      if (!res?.ok) { wsp.cache.delete(f.path); return; }
+      const r = res.result.truncated ? await wsReadFull(f.path) : res.result;
+      if (session !== sessionId()) return;
+      wsp.cache.set(f.path, { sig: wspSig(f), sha: r.sha256, content: r.content ?? "", binary: Boolean(r.binary), mime: r.mime || f.mime || "" });
+    }));
+  }
+}
+
+function wspEntry() {
+  const run = wsFiles.map((f) => f.path).filter((p) => WSP_RUN.test(p));
+  if (wsp.entry && run.includes(wsp.entry)) return wsp.entry;
+  const by = (re) => run.filter((p) => re.test(p)).sort((a, b) => a.split("/").length - b.split("/").length || a.length - b.length)[0];
+  return by(/(^|\/)index\.html?$/i) ?? by(/\.html?$/i) ?? by(/(^|\/)(main|index|app)\.(m?js|jsx|tsx?)$/i) ?? "";
+}
+function wspRenderEntry() {
+  const sel = $("#wsp-entry");
+  const auto = wsp.entry && wsFiles.some((f) => f.path === wsp.entry) ? "" : wspEntry();
+  const run = wsFiles.map((f) => f.path).filter((p) => WSP_RUN.test(p)).sort();
+  sel.innerHTML = `<option value="">auto${auto ? " · " + esc(auto) : ""}</option>` + run.map((p) => `<option value="${esc(p)}">${esc(p)}</option>`).join("");
+  sel.value = wsp.entry && run.includes(wsp.entry) ? wsp.entry : "";
+}
+
+async function wspCompiled(path, f) {
+  if (!/\.(tsx?|jsx|mts)$/i.test(path)) return f.content;
+  if (f.out === undefined) {
+    // Module JSX that never brings React into scope gets the automatic runtime
+    // (react/jsx-runtime), so `return <div/>` works without `import React`.
+    const automatic = !/\bimport\s+(?:\*\s+as\s+)?React\b|\bimport\s+React\s*,|@jsx(?:ImportSource)?\s|\bReact\s*=/.test(f.content);
+    const r = await sbxTranspile(f.content, path, automatic);
+    f.out = r.code;
+    f.err = r.error;
+  }
+  if (f.err) { const m = /\((\d+):(\d+)\)\s*$/.exec(f.err); wspLog({ level: "error", kind: "transpile", text: `transpile failed: ${f.err.replace(/^Error transforming [^:]*:\s*/, "")}`, loc: { path, line: m ? Number(m[1]) : 0, col: m ? Number(m[2]) + 1 : 0 } }); }
+  return f.out;
+}
+
+async function wspAssemble(page) {
+  const F = wsp.cache;
+  const resolve = (spec, from) => {
+    if (!spec || /^[a-z][\w+.-]*:|^\/\/|^#/i.test(spec)) return null;
+    try { return decodeURIComponent(new URL(spec, WSP_HOST + wspDir(from)).pathname.slice(1)); } catch { return null; }
+  };
+  const find = (p) => {
+    if (p == null) return null;
+    const base = p.replace(/\/$/, "");
+    for (const c of [p, ...[".js", ".ts", ".tsx", ".jsx", ".mjs"].map((x) => base + x), ...["js", "ts", "tsx", "jsx"].map((x) => `${base}/index.${x}`)]) if (F.has(c)) return c;
+    return null;
+  };
+  const bare = new Set();
+  const rewrite = (code, from) => code.replace(WSP_SPEC, (all, pre, q, spec) => {
+    if (/^\.{0,2}\//.test(spec)) { const hit = find(resolve(spec, from)); return hit ? pre + q + WSP_HOST + hit + q : all; }
+    if (!/^[a-z][\w+.-]*:/i.test(spec)) bare.add(spec);
+    return all;
+  });
+  const imports = {};
+  for (const [p, f] of F) {
+    if (!WSP_JS.test(p) || f.binary) continue;
+    const code = rewrite(await wspCompiled(p, f), p);
+    imports[WSP_HOST + p] = `data:text/javascript;base64,${b64utf8(code + `\n//# sourceURL=${WSP_HOST}${p}`)}`;
+  }
+  const asset = (ref, from) => { const hit = find(resolve(ref, from)); const f = hit && F.get(hit); return f ? wspDataUrl(f) : null; };
+  const css = (path, seen = new Set()) => {
+    if (seen.has(path)) return "";
+    seen.add(path);
+    const f = F.get(path);
+    if (!f || f.binary) return "";
+    return f.content
+      .replace(/@import\s+(?:url\()?\s*["']?([^"')\s;]+)["']?\s*\)?\s*;/gi, (all, ref) => { const hit = find(resolve(ref, path)); return hit ? css(hit, seen) : all; })
+      .replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/gi, (all, q, ref) => { const u = asset(ref, path); return u ? `url("${u}")` : all; });
+  };
+
+  let html;
+  if (/\.html?$/i.test(page)) html = F.get(page)?.content ?? "";
+  else html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(page)}</title></head><body><div id="root"></div><div id="app"></div><script type="module" data-sbx="${esc(page)}">import "${WSP_HOST}${page}";<\/script></body></html>`;
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const userMap = { imports: {}, scopes: {} };
+  for (const s of [...doc.querySelectorAll('script[type="importmap"]')]) {
+    try { const j = JSON.parse(s.textContent || "{}"); Object.assign(userMap.imports, j.imports); Object.assign(userMap.scopes, j.scopes); } catch { wspLog({ level: "warn", text: "ignored an invalid importmap in " + page }); }
+    s.remove();
+  }
+  for (const l of [...doc.querySelectorAll("link[href]")]) {
+    const rel = (l.getAttribute("rel") || "").toLowerCase();
+    const href = l.getAttribute("href");
+    if (rel.includes("stylesheet")) {
+      const hit = find(resolve(href, page));
+      if (!hit) continue;
+      const st = doc.createElement("style");
+      st.setAttribute("data-sbx", hit);
+      st.textContent = css(hit);
+      l.replaceWith(st);
+    } else if (rel.includes("modulepreload")) l.remove();
+    else { const u = asset(href, page); if (u) l.setAttribute("href", u); }
+  }
+  // Inline scripts are named after the page and the line they start on, so a
+  // stack frame maps back to page:line (see wspLocate).
+  let scan = 0;
+  const startLine = (body) => {
+    const at = body.trim() ? html.indexOf(body, scan) : -1;
+    if (at < 0) return 0;
+    scan = at + body.length;
+    let n = 1;
+    for (let i = html.indexOf("\n"); i !== -1 && i < at; i = html.indexOf("\n", i + 1)) n++;
+    return n;
+  };
+  for (const sc of [...doc.querySelectorAll("script")]) {
+    const type = (sc.getAttribute("type") || "").toLowerCase();
+    const src = sc.getAttribute("src");
+    const named = !src && (!type || type === "module" || /javascript|ecmascript/.test(type));
+    const line = src ? 0 : startLine(sc.textContent);
+    if (src) {
+      const hit = find(resolve(src, page));
+      if (!hit) continue;
+      const n = doc.createElement("script");
+      for (const a of sc.attributes) if (a.name !== "src") n.setAttribute(a.name, a.value);
+      n.setAttribute("data-sbx", hit);
+      if (type === "module") n.textContent = `import "${WSP_HOST}${hit}";`;
+      else {
+        const f = F.get(hit);
+        const code = type === "text/babel" || !WSP_JS.test(hit) ? f.content : await wspCompiled(hit, f);
+        n.textContent = code.replace(/<\/script/gi, "<\\/script") + (type === "text/babel" ? "" : `\n//# sourceURL=${WSP_HOST}${hit}`);
+      }
+      sc.replaceWith(n);
+    } else {
+      if (type === "module") sc.textContent = rewrite(sc.textContent, page);
+      if (named && line) sc.textContent += `\n//# sourceURL=${WSP_HOST}__inline/${line}/${page}`;
+    }
+  }
+  for (const el of doc.querySelectorAll("img[src],source[src],video[src],audio[src],track[src],embed[src],input[src]")) { const u = asset(el.getAttribute("src"), page); if (u) el.setAttribute("src", u); }
+  for (const el of doc.querySelectorAll("video[poster]")) { const u = asset(el.getAttribute("poster"), page); if (u) el.setAttribute("poster", u); }
+  for (const el of doc.querySelectorAll("[style*='url(']")) el.setAttribute("style", el.getAttribute("style").replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/gi, (all, q, ref) => { const u = asset(ref, page); return u ? `url("${u}")` : all; }));
+  for (const st of doc.querySelectorAll("style:not([data-sbx])")) st.textContent = st.textContent.replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/gi, (all, q, ref) => { const u = asset(ref, page); return u ? `url("${u}")` : all; });
+
+  // Bare package imports resolve on esm.sh with shared packages externalized,
+  // so react and react-dom (say) load one instance between them.
+  const rootOf = (spec) => spec.startsWith("@") ? spec.split("/").slice(0, 2).join("/") : spec.split("/")[0];
+  const roots = new Set([...bare].map(rootOf));
+  for (const r of roots) bare.add(r);
+  for (const spec of bare) {
+    const ext = [...roots].filter((r) => r !== rootOf(spec));
+    imports[spec] = `https://esm.sh/${spec}${ext.length ? "?external=" + ext.join(",") : ""}`;
+  }
+  Object.assign(imports, userMap.imports);
+  const fs = {};
+  for (const [p, f] of F) fs[p] = [f.mime || "text/plain", f.content, f.binary ? 1 : 0];
+  const json = (v) => JSON.stringify(v).replace(/</g, "\\u003c");
+  const head = doc.head;
+  const map = doc.createElement("script");
+  map.type = "importmap";
+  map.textContent = json({ imports, ...(Object.keys(userMap.scopes).length ? { scopes: userMap.scopes } : {}) });
+  head.prepend(map);
+  const pre = doc.createElement("script");
+  pre.textContent = WSP_PRELUDE.replace("__ARGS__", () => [json(fs), json(wspDir(page)), json(WSP_HOST), json(store.get("wsp.ls", {}))].join(","));
+  head.prepend(pre);
+  return "<!DOCTYPE html>\n" + doc.documentElement.outerHTML;
+}
+

@@ -6,7 +6,10 @@
  * class-toggled `.sheet` drawers) and for the header N v6 brand link behaving
  * as a dead click / history-spamming hash anchor.
  */
-const read = (rel: string) => Deno.readTextFile(new URL("../" + rel, import.meta.url));
+import { readUiBundle } from "./ui_src.ts";
+const read = (rel: string) => rel.startsWith("ui/") && rel.endsWith(".js")
+  ? readUiBundle(rel)
+  : Deno.readTextFile(new URL("../" + rel, import.meta.url));
 const [html, dashCss, ui2Js, chatJs, toolsJs, commJs, studioJs, pagesTs] = await Promise.all([
   read("index.html"),
   read("ui/dashboard.css"),

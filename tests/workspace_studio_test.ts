@@ -1,11 +1,13 @@
 // Workspace Studio: programming-intent auto-open, reply-code harvesting,
 // touch-editor formatting, and wiring invariants across shell + scripts.
-const kitSrc = await Deno.readTextFile(new URL("../ui/workspace-kit.js", import.meta.url));
+import { readUiBundle } from "./ui_src.ts";
+
+const kitSrc = await readUiBundle("ui/workspace-kit.js");
 const kitCss = await Deno.readTextFile(new URL("../ui/workspace.css", import.meta.url));
 const dashCss = await Deno.readTextFile(new URL("../ui/dashboard.css", import.meta.url));
 const html = await Deno.readTextFile(new URL("../index.html", import.meta.url));
-const libSrc = await Deno.readTextFile(new URL("../ui/library.js", import.meta.url));
-const wsSrc = await Deno.readTextFile(new URL("../ui/workspace.js", import.meta.url));
+const libSrc = await readUiBundle("ui/library.js");
+const wsSrc = await readUiBundle("ui/workspace.js");
 
 const assert = (v: unknown, msg: string) => { if (!v) throw new Error(msg); };
 const eq = (a: unknown, b: unknown, msg: string) => {
@@ -135,16 +137,18 @@ Deno.test("studio formatter: JSON, JS strings/regexes, CSS and HTML stay valid",
   eq(h.code.trim().endsWith("</div>"), true, "closing root tag back at depth 0");
 });
 
-Deno.test("studio contract: every wspKit hook called across ui/ is implemented", () => {
-  const uiDir = new URL("../ui/", import.meta.url);
+Deno.test("studio contract: every wspKit hook called across ui/ is implemented", async () => {
   const called = new Set<string>();
-  for (const name of ["chat.js", "core.js", "library.js", "studio.js", "ui2.js", "workspace.js", "workspace-kit.js"]) {
-    const src = name === "workspace-kit.js" ? kitSrc : Deno.readTextFileSync(new URL(name, uiDir));
+  for (const name of ["chat.js", "core.js", "library.js", "studio.js", "ui2.js", "workspace.js"]) {
+    const src = await readUiBundle(`ui/${name}`);
     for (const m of src.matchAll(/\bwspKit\??\.([A-Za-z_][A-Za-z0-9_]*)/g)) called.add(m[1]);
   }
-  const header = kitSrc.slice(0, kitSrc.indexOf("const WSP_TABS"));
+  for (const m of kitSrc.matchAll(/\bwspKit\??\.([A-Za-z_][A-Za-z0-9_]*)/g)) called.add(m[1]);
+  // Hook table lives in workspace-kit.js (same-file hoisted hooks) + workspace-kit-wiring.js (cross-slice hooks).
+  const hookTables = kitSrc.slice(0, kitSrc.indexOf("const WSP_TABS")) + "\n" +
+    kitSrc.slice(kitSrc.indexOf("Object.assign(wspKit, {"));
   for (const fn of called) {
-    assert(new RegExp(`^\\s*${fn}:`, "m").test(header), `wspKit.${fn} is called but not defined on globalThis.wspKit`);
+    assert(new RegExp(`^\\s*${fn}:`, "m").test(hookTables), `wspKit.${fn} is called but not defined on globalThis.wspKit`);
   }
   assert(called.size >= 25, `expected rich hook surface, saw ${called.size}`);
 });
