@@ -44,7 +44,7 @@ function renderFileTrees() {
   const box = $("#ws-files");
   if (box) box.innerHTML = html;
 }
-function renderWsFiles() { renderFileTrees(); }
+function renderWsFiles() { renderFileTrees(); globalThis.wspKit?.onFiles?.(); }
 
 // ---- create / update activity ----------------------------------------------
 // Each refresh diffs the new snapshot against the previous one, so file
@@ -77,7 +77,8 @@ function diffWsFiles(next) {
 // refresh. Stops when all sheets close.
 // Split-pane state; layout and preferences persist, selection and build state do not.
 const wsp = Object.assign({ open: false, entry: "", live: true, vp: "auto", chat: 0.44, tree: 260, treeH: 0.58, con: 160 }, store.get("wsp", {}),
-  { tab: "preview", sel: null, editing: null, dirty: false, buffer: null, stale: null, ask: null, page: "", doc: "", cache: new Map(), sig: "", sigs: null, flash: new Set(), rows: [], logs: 0, errs: 0, warns: 0, timer: 0, building: false, queued: false, reloadEditor: false, autofix: false, fixArmed: 0 });
+  { tab: "preview", mtab: "files", filter: "", recent: [], sel: null, editing: null, dirty: false, buffer: null, stale: null, ask: null, page: "", doc: "", cache: new Map(), sig: "", sigs: null, flash: new Set(), rows: [], logs: 0, errs: 0, warns: 0, timer: 0, building: false, queued: false, reloadEditor: false, autofix: false, fixArmed: 0 });
+wsp.wrap = Boolean(store.get("wsp.wrap"));
 wsp.collapsed = new Set(Array.isArray(wsp.collapsed) ? wsp.collapsed : []);
 wsp.autofix = Boolean(store.get("wsp.autofix"));
 let wsWatchTimer = null;
@@ -344,7 +345,74 @@ const WSP_PRELUDE = `(function(FS, DIR, HOST, LS){
   }
   ["localStorage", "sessionStorage"].forEach(function(n){ var ok = true; try { window[n].length; } catch (e) { ok = false; } if (!ok) Object.defineProperty(window, n, { value: store(n, n === "localStorage" ? LS : null), configurable: true }); });
   ["pushState", "replaceState"].forEach(function(k){ var o = history[k].bind(history); history[k] = function(s, t, u){ try { return o(s, t, u); } catch (e) { return o(s, t); } }; });
-  addEventListener("click", function(e){ var a = e.target && e.target.closest && e.target.closest("a[href]"); if (!a || e.defaultPrevented || a.target === "_blank") return; var h = a.getAttribute("href"); if (!h || h.charAt(0) === "#") return; var p = rel(h.split("#")[0]); if (p && /\\.html?$/i.test(p)) { e.preventDefault(); parent.postMessage({ __wsp: "nav", path: p }, "*"); } });
+  addEventListener("click", function(e){ if (inspect) return; var a = e.target && e.target.closest && e.target.closest("a[href]"); if (!a || e.defaultPrevented || a.target === "_blank") return; var h = a.getAttribute("href"); if (!h || h.charAt(0) === "#") return; var p = rel(h.split("#")[0]); if (p && /\\.html?$/i.test(p)) { e.preventDefault(); parent.postMessage({ __wsp: "nav", path: p }, "*"); } });
+  // Parent-driven helpers: JS console evaluation and tap-to-inspect element.
+  function val(v, depth){
+    if (v === undefined) return "undefined";
+    if (v === null || typeof v === "number" || typeof v === "boolean" || typeof v === "string") { var s = typeof v === "string" ? v : String(v); return s.length > 2000 ? s.slice(0, 2000) + "…" : s; }
+    if (typeof v === "function") return String(v).slice(0, 300);
+    if (v instanceof Error) return (v.name || "Error") + ": " + v.message;
+    if (v && v.nodeType === 1) return "<" + v.tagName.toLowerCase() + (v.id ? "#" + v.id : "") + (v.classList && v.classList.length ? "." + Array.from(v.classList).join(".") : "") + ">";
+    if ((depth || 0) > 2) return Array.isArray(v) ? "[Array(" + v.length + ")]" : "[Object]";
+    try { return JSON.stringify(v, function(k, x){ return x && x.nodeType === 1 ? val(x) : x; }, 2).slice(0, 3000); } catch (e) { try { return String(v); } catch (_) { return "[unserializable]"; } }
+  }
+  function selector(el){
+    if (!el || el.nodeType !== 1) return "";
+    if (el.id) return "#" + el.id;
+    var parts = [];
+    while (el && el.nodeType === 1 && parts.length < 4) {
+      var p = el.tagName.toLowerCase();
+      if (el.id) { parts.unshift("#" + el.id); break; }
+      if (el.classList && el.classList.length) p += "." + Array.from(el.classList).slice(0, 2).join(".");
+      if (el.parentElement) { var same = Array.from(el.parentElement.children).filter(function(c){ return c.tagName === el.tagName; }); if (same.length > 1) p += ":nth-of-type(" + (same.indexOf(el) + 1) + ")"; }
+      parts.unshift(p); el = el.parentElement;
+    }
+    return parts.join(" > ");
+  }
+  var inspect = false, hi = null, box = null;
+  function clearInspect(){
+    inspect = false;
+    if (hi && hi.style) hi.style.outline = hi.__oldOutline || "";
+    hi = null; if (box) { box.remove(); box = null; }
+    document.documentElement.style.cursor = "";
+  }
+  addEventListener("pointermove", function(e){
+    if (!inspect) return;
+    var el = e.target; if (!el || !el.style || el === box) return;
+    if (hi && hi !== el) hi.style.outline = hi.__oldOutline || "";
+    if (hi !== el) { hi = el; el.__oldOutline = el.style.outline; }
+    el.style.outline = "2px solid #c9ff4a";
+  }, true);
+  addEventListener("click", function(e){
+    if (!inspect) return;
+    e.preventDefault(); e.stopPropagation();
+    var el = e.target, cs = getComputedStyle(el), r = el.getBoundingClientRect();
+    var src = el.getAttribute("data-sbx") || "";
+    parent.postMessage({ __wsp: "inspect_hit", selector: selector(el), tag: el.tagName.toLowerCase(), text: (el.innerText || el.textContent || "").trim().slice(0, 240), src: src,
+      rect: { w: Math.round(r.width), h: Math.round(r.height) },
+      styles: { color: cs.color, background: cs.backgroundColor, font: cs.fontSize + " / " + cs.fontFamily.split(",")[0], padding: cs.padding, margin: cs.margin, radius: cs.borderRadius, display: cs.display } }, "*");
+    clearInspect();
+  }, true);
+  addEventListener("message", function(e){
+    if (e.source !== parent) return;
+    var d = e.data; if (!d) return;
+    if (d.__wsp === "eval") {
+      var res;
+      try { res = { __wsp: "eval_result", id: d.id, ok: true, text: val((0, eval)(d.expr)) }; }
+      catch (err) { res = { __wsp: "eval_result", id: d.id, ok: false, text: val(err) }; }
+      parent.postMessage(res, "*");
+    } else if (d.__wsp === "inspect") {
+      clearInspect();
+      inspect = Boolean(d.on);
+      if (inspect) {
+        document.documentElement.style.cursor = "crosshair";
+        box = document.createElement("div");
+        box.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:2147483647;padding:10px 14px;text-align:center;font:600 12px system-ui,sans-serif;background:rgba(10,14,8,.92);color:#c9ff4a;border-top:1px solid #c9ff4a";
+        box.textContent = "Tap any element to inspect it";
+        document.body.appendChild(box);
+      }
+    }
+  });
 })(__ARGS__);`;
 
 async function wspBuild() {
@@ -366,7 +434,7 @@ async function wspBuildOnce() {
   if (!page) {
     frame.srcdoc = "";
     empty.hidden = false;
-    empty.innerHTML = `<b>NO ENTRY POINT</b><span>Add an index.html (or main.js / main.tsx), or ask the chat to build an app — it writes here.</span>`;
+    empty.innerHTML = globalThis.wspKit?.emptyPreviewHTML?.() ?? `<b>NO ENTRY POINT</b><span>Add an index.html (or main.js / main.tsx), or ask the chat to build an app — it writes here.</span>`;
     stat.textContent = `${wsFiles.length} files`; stat.classList.remove("err");
     return;
   }
@@ -423,6 +491,7 @@ function wspConBadge() {
   // is sent to the fixer once per error count (re-arms when errors clear).
   if (!wsp.errs) wsp.fixArmed = 0;
   else if (wsp.autofix && wsp.errs !== wsp.fixArmed && !chatCtl) { wsp.fixArmed = wsp.errs; wspFix(); }
+  globalThis.wspKit?.onConsole?.();
 }
 function wspConOpen(on) {
   $("#wsp-con-b").hidden = !on;
@@ -796,12 +865,13 @@ function wspLog(d) {
   const stick = body.scrollHeight - body.scrollTop - body.clientHeight < 30;
   body.appendChild(row);
   if (stick) body.scrollTop = body.scrollHeight;
-  if (d.level === "error") wspConOpen(true);
+  if (d.level === "error") { if (wspIsMobile()) globalThis.wspKit?.onError?.(); else wspConOpen(true); }
   wspConBadge();
 }
 $("#wsp-con-h").addEventListener("click", (e) => {
-  if (e.target.id === "wsp-con-clr") { wspConClear(); return; }
-  if (e.target.id === "wsp-con-fix") { wspFix(); return; }
+  if (e.target.closest("#wsp-con-clr")) { wspConClear(); return; }
+  if (e.target.closest("#wsp-con-fix")) { wspFix(); return; }
+  if (wspIsMobile()) { globalThis.wspKit?.tab?.(wsp.mtab === "console" ? (wsp.editing ? "code" : "preview") : "console"); return; }
   wspConOpen($("#wsp-con-b").hidden);
 });
 window.addEventListener("message", (e) => {
@@ -812,11 +882,26 @@ window.addEventListener("message", (e) => {
   if (d.__sbx === 1) wspLog(d);
   else if (d.__wsp === "ls" && d.data && typeof d.data === "object") store.set("wsp.ls", d.data);
   else if (d.__wsp === "nav" && typeof d.path === "string" && wsp.cache.has(d.path)) { wsp.page = d.path; wspBuild(); }
+  else if (d.__wsp === "eval_result" || d.__wsp === "inspect_hit") globalThis.wspKit?.onFrameMessage?.(d);
 });
 
 // ---- tree --------------------------------------------------------------------
 function wspRows() {
   const rows = [];
+  const q = (wsp.filter || "").trim().toLowerCase();
+  if (q) {
+    for (const f of wsFiles.slice().sort((a, b) => a.path.localeCompare(b.path))) {
+      if (f.path.endsWith(".gitkeep") || !f.path.toLowerCase().includes(q)) continue;
+      const parts = f.path.split("/");
+      let prefix = "";
+      for (let d = 0; d < parts.length - 1; d++) {
+        prefix += parts[d] + "/";
+        if (!rows.some((r) => r.path === prefix)) rows.push({ dir: true, path: prefix, name: parts[d], d, open: true, n: 0 });
+      }
+      rows.push({ dir: false, path: f.path, name: parts.at(-1), d: parts.length - 1, f });
+    }
+    return rows;
+  }
   const count = (n) => n.files.filter((f) => !/(^|\/)\.gitkeep$/.test(f.path)).length + [...n.dirs.values()].reduce((a, c) => a + count(c), 0);
   const walk = (node, prefix, d) => {
     for (const [name, child] of [...node.dirs.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
@@ -839,8 +924,9 @@ function wspRenderTree() {
   const rows = wspRows();
   wsp.rows = rows;
   const entry = wspEntry();
-  tree.innerHTML = rows.length ? rows.map((r) => `<button class="tr${r.dir ? " dir" : ""}${wsp.flash.has(r.path) ? " flash" : ""}" role="treeitem" tabindex="-1" style="--d:${r.d}" data-p="${esc(r.path)}" aria-level="${r.d + 1}" aria-selected="${wsp.sel === r.path}"${r.dir ? ` aria-expanded="${r.open}"` : ""}><span class="tw">${r.dir ? (r.open ? "▾" : "▸") : ""}</span><span class="nm">${esc(r.name)}${r.dir ? "/" : ""}</span>${!r.dir && r.path === entry ? `<span class="en" title="entry point">★</span>` : ""}<span class="sz">${r.dir ? r.n : wspSize(r.f.bytes)}</span></button>`).join("")
-    : `<div class="wi-hint">empty — create a file below, or ask the chat to build something.</div>`;
+  const icon = (r) => globalThis.wspKit?.fileIcon?.(r) ?? (r.dir ? "📁" : "·");
+  tree.innerHTML = rows.length ? rows.map((r) => `<button type="button" class="tr${r.dir ? " dir" : ""}${wsp.flash.has(r.path) ? " flash" : ""}${wsp.editing === r.path ? " open-file" : ""}" role="treeitem" tabindex="-1" style="--d:${r.d}" data-p="${esc(r.path)}" aria-level="${r.d + 1}" aria-selected="${wsp.sel === r.path}"${r.dir ? ` aria-expanded="${r.open}"` : ""}><span class="tw">${r.dir ? (r.open ? "▾" : "▸") : ""}</span>${icon(r)}<span class="nm">${esc(r.name)}${r.dir ? "/" : ""}</span>${!r.dir && r.path === entry ? `<span class="en" title="entry point">★</span>` : ""}<span class="sz">${r.dir ? (r.n || "") : wspSize(r.f.bytes)}</span><span class="tr-more" data-file-menu="${esc(r.path)}" role="button" aria-label="Actions for ${esc(r.name)}" title="File actions">⋯</span></button>`).join("")
+    : (globalThis.wspKit?.treeEmptyHTML?.() ?? `<div class="wi-hint">empty — create a file below, or ask the chat to build something.</div>`);
   wsp.flash.clear();
 }
 function wspToggleDir(path, open) {
@@ -848,12 +934,20 @@ function wspToggleDir(path, open) {
   wspSave(); wspRenderTree();
 }
 $("#wsp-tree").addEventListener("click", (e) => {
+  const menu = e.target.closest("[data-file-menu]");
+  if (menu) { e.stopPropagation(); globalThis.wspKit?.fileMenu?.(menu.dataset.fileMenu); return; }
   const b = e.target.closest(".tr");
-  if (!b) { wspSelect(null); return; }
+  if (!b) { if (e.target.closest("[data-tree-act]")) return; wspSelect(null); return; }
   const p = b.dataset.p;
-  if (!p.endsWith("/")) { if (wsp.editing !== p) wspEdit(p); else { wspSelect(p); wspTab("edit"); } return; }
+  if (!p.endsWith("/")) { if (wsp.editing !== p) wspEdit(p); else { wspSelect(p); wspTab("edit"); if (wspIsMobile()) globalThis.wspKit?.tab?.("code"); } return; }
   if (wsp.sel === p || e.target.closest(".tw")) wspToggleDir(p);
   wspSelect(p);
+});
+$("#wsp-tree").addEventListener("contextmenu", (e) => {
+  const b = e.target.closest(".tr");
+  if (!b) return;
+  e.preventDefault();
+  globalThis.wspKit?.fileMenu?.(b.dataset.p);
 });
 $("#wsp-tree").addEventListener("keydown", (e) => {
   const rows = wsp.rows ?? [];
@@ -890,7 +984,7 @@ function wspInspect() {
   const ask = wsp.ask ? `<div class="wi-row"><input id="wi-in" spellcheck="false" aria-label="${esc(wsp.ask.label)}" placeholder="${esc(wsp.ask.label)}" value="${esc(wsp.ask.value ?? "")}"><button id="wi-ok">${esc(wsp.ask.verb)}</button><button id="wi-no">cancel</button></div>` : "";
   if (!sel || (sel.endsWith("/") && !wsFiles.some((f) => f.path.startsWith(sel)))) {
     const bytes = wsFiles.reduce((a, f) => a + f.bytes, 0);
-    box.innerHTML = `<div class="wi-h"><span class="p">/</span></div><div class="wi-kv"><span>files</span><b>${wsFiles.filter((f) => !/(^|\/)\.gitkeep$/.test(f.path)).length}</b><span>size</span><b>${wspSize(bytes)}</b><span>entry</span><b>${esc(wspEntry() || "none")}</b></div><div class="wi-acts"><button data-a="newfile">+ file</button><button data-a="newdir">+ folder</button><button data-a="refresh">↻ refresh</button></div>${ask}<div class="wi-hint">select a file or folder · dbl-click / enter edits · ↑↓←→ navigate · del deletes</div>`;
+    box.innerHTML = `<div class="wi-h"><span class="p">/</span></div><div class="wi-kv"><span>files</span><b>${wsFiles.filter((f) => !/(^|\/)\.gitkeep$/.test(f.path)).length}</b><span>size</span><b>${wspSize(bytes)}</b><span>entry</span><b>${esc(wspEntry() || "none")}</b></div><div class="wi-acts"><button data-a="newfile">+ file</button><button data-a="newdir">+ folder</button><button data-a="refresh">↻ refresh</button></div>${ask}<div class="wi-hint">${wspIsMobile() ? "tap a file to edit · tap ⋯ or hold for rename, entry point, download & delete" : "select a file or folder · dbl-click / enter edits · ↑↓←→ navigate · del deletes"}</div>`;
   } else if (sel.endsWith("/")) {
     const inside = wsFiles.filter((f) => f.path.startsWith(sel) && !/(^|\/)\.gitkeep$/.test(f.path));
     box.innerHTML = `<div class="wi-h"><span class="p">${esc(sel)}</span></div><div class="wi-kv"><span>files</span><b>${inside.length}</b><span>size</span><b>${wspSize(inside.reduce((a, f) => a + f.bytes, 0))}</b></div><div class="wi-acts"><button data-a="newfile">+ file here</button><button data-a="newdir">+ folder here</button><button data-a="rename">rename</button><button class="bad" data-a="delete">delete</button></div>${ask}`;
@@ -919,7 +1013,7 @@ function wspInspect() {
 // preview. The preview only builds (and its app only runs) while showing.
 // Editor/preview layout: "tab" (one at a time), "vertical" (side by side),
 // "horizontal" (stacked) — a configurable split panel.
-function wspPaneMode() { return ($("#wsp-layout")?.value || "tab"); }
+function wspPaneMode() { return wspIsMobile() ? "tab" : ($("#wsp-layout")?.value || "tab"); }
 function wspPanes() {
   const mode = wspPaneMode();
   const main = $("#wsp-panes")?.parentElement;
@@ -928,18 +1022,28 @@ function wspPanes() {
     main.classList.toggle("mode-horizontal", mode === "horizontal");
   }
   const split = mode !== "tab";
-  if (!wsp.editing && wsp.tab !== "preview") { wsp.tab = "preview"; queueMicrotask(wspBuild); }
-  const pv = !split && wsp.tab === "preview";
-  $("#wsp-ed").hidden = split ? !wsp.editing : pv;
-  $("#wsp-view").hidden = split ? false : !pv;
-  for (const id of ["wsp-reload", "wsp-live", "wsp-vp"]) $("#" + id).hidden = split ? false : !pv;
+  const mobileCode = wspIsMobile() && wsp.mtab === "code";
+  if (!wsp.editing && wsp.tab !== "preview" && !mobileCode) { wsp.tab = "preview"; queueMicrotask(wspBuild); }
+  const pv = mobileCode ? false : (!split && wsp.tab === "preview");
+  $("#wsp-ed").hidden = mobileCode ? false : (split ? !wsp.editing : pv);
+  $("#wsp-view").hidden = mobileCode ? true : (split ? false : !pv);
+  const pvControls = wspIsMobile() ? wsp.mtab === "preview" : (split || pv);
+  for (const id of ["wsp-reload", "wsp-live", "wsp-vp", "wsp-inspect-btn", "wsp-pop"]) $("#" + id).hidden = !pvControls;
+  for (const b of $$("[data-vp-set]")) b.hidden = !pvControls;
   const p = wsp.editing;
   const name = p ? p.split("/").pop() : "";
-  $("#wsp-tabs").innerHTML = (p ? `<button role="tab" id="wsp-tab-edit" data-t="edit" aria-selected="${!pv}" aria-controls="wsp-ed" tabindex="${pv ? -1 : 0}" title="${esc(p)}"><span class="nm">${esc(name)}</span>${wsp.dirty ? `<span class="dirty" title="unsaved">●</span>` : ""}${wsp.stale === p ? `<span class="note">changed on disk</span>` : ""}<span class="x" data-t="close" role="button" aria-label="Close ${esc(name)}" title="Close">×</span></button>` : "")
-    + `<button role="tab" id="wsp-tab-preview" data-t="preview" aria-selected="${pv}" aria-controls="wsp-view" tabindex="${pv ? 0 : -1}">preview</button>`;
+  $("#wsp-tabs").innerHTML = (p ? `<button type="button" role="tab" id="wsp-tab-edit" data-t="edit" aria-selected="${!pv}" aria-controls="wsp-ed" tabindex="${pv ? -1 : 0}" title="${esc(p)}">${globalThis.wspKit?.fileIcon?.({ dir: false, name, path: p }) ?? ""}<span class="nm">${esc(name)}</span>${wsp.dirty ? `<span class="dirty" title="unsaved">●</span>` : ""}${wsp.stale === p ? `<span class="note">changed on disk</span>` : ""}<span class="x" data-t="close" role="button" aria-label="Close ${esc(name)}" title="Close">×</span></button>` : "")
+    + `<button type="button" role="tab" id="wsp-tab-preview" data-t="preview" aria-selected="${pv}" aria-controls="wsp-view" tabindex="${pv ? 0 : -1}">preview</button>`;
+  globalThis.wspKit?.onEditor?.();
 }
 function wspTab(t) {
   if (t === "edit" && !wsp.editing) return;
+  const mobileTarget = t === "preview" ? "preview" : "code";
+  if (wspIsMobile() && globalThis.wspKit?.tab && wsp.mtab !== mobileTarget) {
+    wsp.tab = t;
+    globalThis.wspKit.tab(mobileTarget);
+    return;
+  }
   const was = wsp.tab;
   wsp.tab = t;
   wspPanes();
@@ -972,14 +1076,18 @@ function wspRenderEditor(force = false) {
   wspPanes();
   const pane = $("#wsp-ed");
   const path = wsp.editing;
-  if (!path) { pane.replaceChildren(); delete pane.dataset.path; return; }
+  if (!path) {
+    delete pane.dataset.path;
+    pane.innerHTML = wspIsMobile() ? (globalThis.wspKit?.editorEmptyHTML?.() ?? "") : "";
+    return;
+  }
   if (!force && pane.dataset.path === path) return;
   pane.dataset.path = path;
   const c = wsp.cache.get(path);
   const body = c?.binary
     ? (/^image\//.test(c.mime) ? `<img class="wi-img" alt="${esc(path)}" src="${wspDataUrl(c)}">` : `<div class="wi-hint">binary · ${esc(c.mime || "unknown type")}</div>`)
-    : `<div class="wi-hl-wrap"><pre class="wi-hl" id="wi-hl" aria-hidden="true"><code></code></pre><textarea class="wi-ed hl" id="wi-ed" spellcheck="false" aria-label="Edit ${esc(path)}"></textarea></div>`;
-  pane.innerHTML = `<div class="wi-acts">${c?.binary ? "" : `<button data-e="save">save · ctrl+s</button><button data-e="revert">revert</button><button data-e="find" title="Find in all workspace files">find</button><button data-e="def" title="Go to definition of the symbol at the caret">go to def</button><button data-e="rename" title="Refactor — rename the symbol at the caret across every file">rename</button><button data-e="diag" title="Build-time (ws_check) and run-time diagnostics">diagnostics</button><button data-e="autofix" id="wi-autofix" aria-pressed="${wsp.autofix ? "true" : "false"}" title="Automatically fix errors when they appear">auto-fix ${wsp.autofix ? "on" : "off"}</button>`}<span class="ed-path" title="${esc(path)}">${esc(path)}</span></div>${c?.binary ? "" : `<div class="wi-results" id="wi-results" hidden></div>`}${body}`;
+    : `<div class="wi-hl-wrap${wsp.wrap ? " wrap" : ""}"><pre class="wi-hl" id="wi-hl" aria-hidden="true"><code></code></pre><textarea class="wi-ed hl" id="wi-ed" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Edit ${esc(path)}"></textarea></div>`;
+  pane.innerHTML = `<div class="wi-acts">${c?.binary ? "" : `<button type="button" data-e="save">save</button><button type="button" data-e="revert">revert</button><button type="button" data-e="find" title="Find in all workspace files">find</button><button type="button" data-e="def" title="Go to definition of the symbol at the caret">go to def</button><button type="button" data-e="rename" title="Refactor — rename the symbol at the caret across every file">rename</button><button type="button" data-e="diag" title="Build-time (ws_check) and run-time diagnostics">diagnostics</button><button type="button" data-e="wrap" aria-pressed="${wsp.wrap}" title="Toggle line wrap">wrap</button><button type="button" data-e="autofix" id="wi-autofix" aria-pressed="${wsp.autofix ? "true" : "false"}" title="Automatically fix errors when they appear">auto-fix ${wsp.autofix ? "on" : "off"}</button><button type="button" data-e="ai" title="Ask the agent about this file or selection">✦ ask AI</button>`}<span class="ed-path" title="${esc(path)}">${esc(path)}</span></div>${c?.binary ? "" : `<div class="wi-results" id="wi-results" hidden></div>`}${body}${c?.binary ? "" : (globalThis.wspKit?.editorBarHTML?.(path) ?? "")}`;
   const ed = $("#wi-ed");
   if (!ed) return;
   ed.value = wsp.buffer ?? c?.content ?? "";
@@ -995,20 +1103,32 @@ function wspRenderEditor(force = false) {
   };
   ed.addEventListener("scroll", hlSync);
   hlSync();
-  ed.addEventListener("input", () => { wsp.buffer = ed.value; hlSync(); if (!wsp.dirty) { wsp.dirty = true; wspRenderEditor(); } });
+  ed.addEventListener("input", () => { wsp.buffer = ed.value; hlSync(); if (!wsp.dirty) { wsp.dirty = true; wspRenderEditor(); } globalThis.wspKit?.onEditor?.(); });
   ed.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); wspSaveFile(); }
-    else if (e.key === "Tab" && !e.shiftKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); ed.setRangeText("  ", ed.selectionStart, ed.selectionEnd, "end"); ed.dispatchEvent(new Event("input")); }
+    else if (e.key === "Tab" && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      if (globalThis.wspKit?.indent?.(ed, e.shiftKey)) return;
+      ed.setRangeText("  ", ed.selectionStart, ed.selectionEnd, "end"); ed.dispatchEvent(new Event("input"));
+    }
+    else if (globalThis.wspKit?.editorKeydown?.(e, ed)) { /* pair / auto-indent handled */ }
   });
 }
 $("#wsp-ed").addEventListener("click", (e) => {
   const a = e.target.closest("[data-e]")?.dataset.e;
+  if (!a) return;
   if (a === "save") wspSaveFile();
   else if (a === "revert") { wsp.dirty = false; wsp.buffer = null; wsp.stale = null; wspEdit(wsp.editing, true); }
-  else if (a === "find") wiFind();
+  else if (a === "find") { if (globalThis.wspKit?.findUI) globalThis.wspKit.findUI(); else wiFind(); }
   else if (a === "def") wiGoDef();
   else if (a === "rename") wiRename();
   else if (a === "diag") wiDiagnostics();
+  else if (a === "wrap") {
+    wsp.wrap = !wsp.wrap; store.set("wsp.wrap", wsp.wrap);
+    $(".wi-hl-wrap", $("#wsp-ed"))?.classList.toggle("wrap", wsp.wrap);
+    e.target.closest("[data-e]").setAttribute("aria-pressed", String(wsp.wrap));
+  }
+  else if (a === "ai") globalThis.wspKit?.askAboutFile?.();
   else if (a === "autofix") {
     wsp.autofix = !wsp.autofix;
     store.set("wsp.autofix", wsp.autofix);
@@ -1198,12 +1318,14 @@ async function wspEdit(path, reload = false, at = null) {
     const f = wsFiles.find((x) => x.path === path);
     if (reload || !f || wsp.cache.get(path)?.sig !== wspSig(f)) {
       try { const r = await wsReadFull(path); wsp.cache.set(path, { sig: f ? wspSig(f) : "", sha: r.sha256, content: r.content ?? "", binary: Boolean(r.binary), mime: r.mime || "" }); }
-      catch (e) { toast("open failed: " + e.message, true); return; }
+      catch (e) { wsp.editing = null; toast("open failed: " + e.message, true); wspPanes(); return; }
     }
+    if (wspIsMobile()) globalThis.wspKit?.tab?.("code");
     wspRenderTree(); wspInspect(); wspRenderEditor(true); wspTab("edit");
     const ed = $("#wi-ed");
     if (!ed) return;
-    if (!at?.line) { ed.setSelectionRange(0, 0); ed.focus(); ed.scrollTop = ed.scrollLeft = 0; return; }
+    // Phones show the code first; the keyboard opens on an explicit tap, not on open.
+    if (!at?.line) { ed.setSelectionRange(0, 0); if (!wspIsMobile()) ed.focus(); ed.scrollTop = ed.scrollLeft = 0; return; }
     const lines = ed.value.split("\n");
     const n = Math.min(Math.max(1, at.line), lines.length);
     const start = lines.slice(0, n - 1).reduce((a, l) => a + l.length + 1, 0);
@@ -1329,6 +1451,7 @@ function wspOnFiles() {
   if (sig !== wsp.sig) {
     if (wsp.sigs) for (const [p, s] of sigs) if (wsp.sigs.get(p) !== s) {
       wsp.flash.add(p);
+      wsp.recent = [p, ...(wsp.recent || []).filter((x) => x !== p)].slice(0, 8);
       if (p === wsp.editing) { if (wsp.dirty) wsp.stale = p; else wsp.reloadEditor = true; }
     }
     wsp.sig = sig;
@@ -1338,12 +1461,16 @@ function wspOnFiles() {
   wspRenderTree();
   if (wsp.reloadEditor) { wsp.reloadEditor = false; wspEdit(wsp.editing, true); }
   else if (!wsp.editing || wsp.stale) wspInspect();
+  globalThis.wspKit?.onTree?.();
 }
 
 // ---- layout ----------------------------------------------------------------------
-const wspSupported = () => matchMedia("(min-width: 900px)").matches;
+const wspIsMobile = () => matchMedia("(max-width: 899px)").matches;
+const wspSupported = () => !wspIsMobile();
 function wspSave() {
-  store.set("wsp", { open: wsp.open, entry: wsp.entry, live: wsp.live, vp: wsp.vp, chat: wsp.chat, tree: wsp.tree, treeH: wsp.treeH, con: wsp.con, collapsed: [...wsp.collapsed] });
+  // Minimizing the phone studio must not erase the desktop split-pane preference.
+  const desktopOpen = wspIsMobile() ? Boolean(store.get("wsp", {}).open) : wsp.open;
+  store.set("wsp", { open: desktopOpen, entry: wsp.entry, live: wsp.live, vp: wsp.vp, chat: wsp.chat, tree: wsp.tree, treeH: wsp.treeH, con: wsp.con, collapsed: [...wsp.collapsed] });
 }
 function wspLayout() {
   const view = $("#v-chat");
@@ -1353,23 +1480,44 @@ function wspLayout() {
   view.style.setProperty("--con-h", wsp.con + "px");
   wspPanes();
   const stage = $("#wsp-stage");
-  if (wsp.vp === "auto") { delete stage.dataset.vp; stage.style.removeProperty("--vp"); }
-  else { stage.dataset.vp = wsp.vp; stage.style.setProperty("--vp", wsp.vp + "px"); }
+  if (wsp.vp === "auto") { delete stage.dataset.vp; delete stage.dataset.scaled; stage.style.removeProperty("--vp"); stage.style.removeProperty("--vp-scale"); }
+  else {
+    const vp = Number(wsp.vp) || 390;
+    stage.dataset.vp = wsp.vp;
+    stage.style.setProperty("--vp", vp + "px");
+    // A tablet/desktop viewport on a phone scales down whole, instead of clipping.
+    const avail = stage.clientWidth || innerWidth;
+    const scale = wspIsMobile() && vp > avail ? avail / vp : 1;
+    if (scale < 1) { stage.dataset.scaled = "1"; stage.style.setProperty("--vp-scale", scale.toFixed(4)); }
+    else { delete stage.dataset.scaled; stage.style.removeProperty("--vp-scale"); }
+  }
   $("#wsp-vp").value = wsp.vp;
+  for (const b of $$("[data-vp-set]")) b.setAttribute("aria-pressed", String(b.dataset.vpSet === String(wsp.vp)));
   $("#wsp-live").setAttribute("aria-pressed", String(wsp.live));
 }
 function wspShow(on) {
   wsp.open = on;
   $("#v-chat").classList.toggle("wsp-on", on);
   $("#wsp").hidden = $("#wsp-split").hidden = !on;
+  document.body.classList.toggle("wsp-mobile-open", Boolean(on && wspIsMobile() && current === "chat"));
   wspSave();
   // A folded chat only makes sense beside the workspace.
-  if (!on) { wsWatch(false); $("#wsp-frame").srcdoc = ""; foldSet($("#chat-col"), false); return; }
+  if (!on) {
+    wsWatch(false); $("#wsp-frame").srcdoc = ""; foldSet($("#chat-col"), false, false);
+    globalThis.wspKit?.onShow?.(false);
+    return;
+  }
+  if (wspIsMobile()) {
+    foldSet($("#chat-col"), false, false);
+    foldSet($("#wsp-left"), false, false);
+    foldSet($("#wsp-insp-fold"), false, false);
+  }
   wspLayout();
   wsp.sig = "";
   wsWatch(true);
   wspRenderTree();
   wspInspect();
+  globalThis.wspKit?.onShow?.(true);
   wsRefresh(true).then(() => { if (!wsp.live) wspBuild(); });
 }
 // Chrome hit-tests out-of-process frames (the sandboxed live view) against the
@@ -1401,7 +1549,7 @@ splitter($("#wsp-split-y"), {
 });
 // The console's top edge resizes it too: drag the header.
 $("#wsp-con-h").addEventListener("pointerdown", (e) => {
-  if ($("#wsp-con-b").hidden || e.button !== 0 || e.target.id === "wsp-con-clr" || e.target.id === "wsp-con-fix") return;
+  if (wspIsMobile() || $("#wsp-con-b").hidden || e.button !== 0 || e.target.closest("#wsp-con-clr, #wsp-con-fix")) return;
   const y0 = e.clientY, h0 = wsp.con, h = e.currentTarget;
   let moved = false;
   e.preventDefault();
@@ -1430,10 +1578,13 @@ $("#wsp-pop").addEventListener("click", async () => {
   catch (e) { toast("build failed: " + e.message, true); }
 });
 $("#wsp-more").addEventListener("click", () => wsDrawerOpen());
-$("#wsp-close").addEventListener("click", () => wspGuard(() => { wsp.editing = null; wspShow(false); }));
-addEventListener("resize", () => { if (wsp.open && !wspSupported()) wspShow(false); });
+$("#wsp-close").addEventListener("click", () => wspGuard(() => { if (globalThis.wspKit?.minimize) globalThis.wspKit.minimize(); else wspShow(false); }));
+addEventListener("resize", () => { if (wsp.open) { wspLayout(); globalThis.wspKit?.onViewport?.(); } });
 addEventListener("beforeunload", (e) => { if (wsp.dirty) e.preventDefault(); });
-setTimeout(() => { if (wsp.open && wspSupported()) wspShow(true); else wsp.open = false; }, 0);
+setTimeout(() => {
+  if (wsp.open && wspSupported()) wspShow(true);
+  else { wsp.open = false; globalThis.wspKit?.boot?.(); }
+}, 0);
 
 async function wsOpen(path) {
   wsCur = path;

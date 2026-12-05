@@ -569,7 +569,9 @@ async function sbxSaveToWorkspace() {
   try {
     for (const f of files) await wsExec("fs_write", { path: f.path, content: f.content });
     toast(`Saved ${files.length} file${files.length === 1 ? "" : "s"} to the workspace: ${files.map((f) => f.path).join(", ")}`);
-    wsRefresh(true);
+    await wsRefresh(true);
+    $("#app-sandbox-modal")?.close();
+    openWorkspace(null, files.some((f) => WSP_RUN.test(f.path)) ? "preview" : "files");
   } catch (e) { toast("Save to workspace failed: " + e.message, true); }
 }
 $("#sb-save-ws")?.addEventListener("click", sbxSaveToWorkspace);

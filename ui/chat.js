@@ -205,6 +205,7 @@ async function restoreConvFromServer() {
     conv.savedAt = d.saved;
     store.set("chat", { savedAt: d.saved, messages: d.messages });
     renderThread(); updateModelHint();
+    globalThis.wspKit?.onRestored?.();
   } catch { /* no server copy (404) or offline: the local chat stands */ }
 }
 const wire = (m) => {
@@ -428,7 +429,7 @@ function generationSettings() {
 }
 
 // ---- completion ----
-function busy(on) { $("#csend").hidden = on; $("#cstop").hidden = !on; }
+function busy(on) { $("#csend").hidden = on; $("#cstop").hidden = !on; globalThis.wspKit?.onBusy?.(on); }
 // One-shot: the next reply runs the build gate even if it changes nothing (fix-errors).
 let gateAlways = false;
 // App Builder's Generate (studio.js) sets this just before sendChat(): the
@@ -494,6 +495,11 @@ async function complete() {
       const prior = m.content ?? "";
       Object.assign(m, { content: prior + (msg.content ?? ""), ...(msg.reasoning_content ? { reasoning_content: (m.reasoning_content ?? "") + msg.reasoning_content } : {}), ...(msg.tool_calls ? { tool_calls: msg.tool_calls } : {}) });
       Object.assign(k, { ttft: j.telemetry?.observed_ttft_ms, finish: j.choices?.[0]?.finish_reason, tuple: j.kono?.tuple_id, provider: j.provider, degraded: j.kono?.degraded, rounds: j.kono?.tool_rounds, executed: j.kono?.tools_executed });
+      if (Array.isArray(j.kono?.tools_executed) && j.kono.tools_executed.length) {
+        const touched = j.kono.tools_executed.some((t) => WSP_TOUCH.test(t.name || ""));
+        if (touched) k.touched = true;
+        globalThis.wspKit?.onToolActivity?.(j.kono.tools_executed, touched);
+      }
     } else {
       let rs0 = 0;
       for await (const { data, comment } of sse(res, controller.signal)) {
@@ -508,7 +514,9 @@ async function complete() {
         if (j.kono?.type === "tool_round") {
           k.rounds = j.kono.round;
           k.toolRun = (j.kono.tools ?? []).map((t) => `${t.name}${t.ok ? "" : " ✗"}`).join(", ");
-          if ((j.kono.tools ?? []).some((t) => WSP_TOUCH.test(t.name))) { k.touched = true; wspProbe(); }
+          const touched = (j.kono.tools ?? []).some((t) => WSP_TOUCH.test(t.name));
+          if (touched) { k.touched = true; wspProbe(); }
+          globalThis.wspKit?.onToolActivity?.(j.kono.tools ?? [], touched);
           repaint();
           continue;
         }
@@ -526,6 +534,7 @@ async function complete() {
           k.toolRun = `build gate ${g.gate_round}: ` + [g.static_errors ? `${g.static_errors} static` : "", g.runtime_errors ? `${g.runtime_errors} runtime` : "", g.tests?.failed ? `${g.tests.failed} failing tests` : "", !g.static_errors && !g.runtime_errors && !g.tests ? "untested" : ""].filter(Boolean).join(", ") + " — continuing";
           k.touched = true;
           wspProbe();
+          globalThis.wspKit?.onGate?.(g);
           repaint();
           continue;
         }
@@ -575,6 +584,7 @@ async function complete() {
   if (k.degraded) toast("every upstream endpoint failed — router returned its status message", true);
   // Files the agent wrote this turn show up in the workspace without waiting for the poll.
   if (k.touched) wspProbe(); else if (wsp.open) wsRefresh(true);
+  globalThis.wspKit?.onTurnDone?.(k, m);
   // The dashboard declares no client tools: any call reaching it is the router's, so run it — never ask.
   if (!k.error && m.tool_calls?.length && !answeredIds(i).size && autoToolTurns++ < 4) await answerToolCalls(m);
 }
@@ -599,6 +609,7 @@ async function sendChat() {
   try { generationSettings(); } catch (e) { toast(e.message, true); return; }
   const max = $("#pmax").value.trim();
   if (max && (!Number.isSafeInteger(Number(max)) || Number(max) < 1)) { toast("max tokens must be a positive whole number", true); return; }
+  globalThis.wspKit?.onSend?.(text, Boolean(builderReq));
   const content = attachments.length ? [{ type: "text", text }, ...attachments.map((url) => ({ type: "image_url", image_url: { url } }))] : text;
   conv.messages.push({ role: "user", content });
   $("#cinput").value = ""; store.del("draft"); autosize($("#cinput"));
@@ -662,6 +673,7 @@ async function runParallel() {
   parRunning = true;
   const epoch = chatGeneration;
   // The prompt enters the thread once, exactly like a normal send.
+  globalThis.wspKit?.onSend?.(prompt, false);
   conv.messages.push({ role: "user", content: prompt });
   $("#cinput").value = ""; autosize($("#cinput"));
   saveConv(); renderThread();
@@ -906,7 +918,9 @@ function switchChatSession(id) {
   $("#wsp-frame").srcdoc = "";
   $("#wsp-empty").hidden = false;
   wspConClear();
+  wsp.recent = []; wsp.filter = ""; wsp.mtab = "files";
   renderWsFiles();
+  globalThis.wspKit?.onSession?.();
   if (wsp.open) { wspRenderTree(); wspInspect(); wsRefresh(true).then(() => wspBuild()); }
 }
 function newChat() {

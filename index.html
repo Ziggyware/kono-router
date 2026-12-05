@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="color-scheme" content="dark light">
 <meta name="theme-color" content="#06070a">
 <meta name="description" content="kono-router — one OpenAI-compatible endpoint that routes across every free model lane.">
@@ -18,6 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=JetBrains+Mono:wght@400..600&display=swap" rel="stylesheet">
 <script>try{const t=JSON.parse(localStorage.getItem("nk.theme")||'"auto"');if(["light","ocean","violet"].includes(t))document.documentElement.dataset.theme=t;else if(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches)document.documentElement.dataset.theme="light"}catch{}</script>
 <link rel="stylesheet" href="/ui/dashboard.css">
+<link rel="stylesheet" href="/ui/workspace.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -58,6 +59,19 @@
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-code" viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.4 6.6a2.2 2.2 0 0 1 2.2-2.2h4l2 2.2h6.8a2.2 2.2 0 0 1 2.2 2.2v8.6a2.2 2.2 0 0 1-2.2 2.2H5.6a2.2 2.2 0 0 1-2.2-2.2Z"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.4 12S6 5.4 12 5.4 21.6 12 21.6 12 18 18.6 12 18.6 2.4 12 2.4 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-crosshair" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3.5h11l4.5 4.5v11a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5Z"/><path d="M7.5 3.5v5h8v-5M7.5 20.5v-6h9v6"/></symbol>
+    <symbol id="i-braces" viewBox="0 0 24 24"><path d="M8.5 3.5c-2 0-2.5 1-2.5 2.5v3c0 1.5-.8 2.5-2.5 3 1.7.5 2.5 1.5 2.5 3v3c0 1.5.5 2.5 2.5 2.5M15.5 3.5c2 0 2.5 1 2.5 2.5v3c0 1.5.8 2.5 2.5 3-1.7.5-2.5 1.5-2.5 3v3c0 1.5-.5 2.5-2.5 2.5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></symbol>
+    <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></symbol>
+    <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="2.5"/><path d="M6.5 9.5h.01M10 9.5h.01M13.5 9.5h.01M17.5 9.5h.01M7.5 14.5h9"/></symbol>
+    <symbol id="i-bug" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="12" rx="5"/><path d="M9 7V5a3 3 0 0 1 6 0v2M3 12h4M17 12h4M4.5 7.5 8 10M19.5 7.5 16 10M4.5 17.5 8 15M19.5 17.5 16 15"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.5v11M7.5 10 12 14.5 16.5 10M4.5 16.5v2A2 2 0 0 0 6.5 20.5h11a2 2 0 0 0 2-2v-2"/></symbol>
+    <symbol id="i-git" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="12" cy="18" r="2.4"/><path d="M6 8.4v2.1a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V8.4M12 13.5v2.1"/></symbol>
   </defs>
 </svg>
 <div id="prog" aria-hidden="true"></div>
@@ -98,7 +112,13 @@
 <main>
   <section class="view full" id="v-chat" hidden>
     <div class="chat" id="chat-col" data-fold="left" data-fold-label="Chat" data-fold-split="next">
-      <div class="chat-topbar"><div class="chat-topbar-title"><span class="chat-topbar-icon"><svg aria-hidden="true"><use href="#i-chat"/></svg></span><span><b>Chat</b><small>Your conversation workspace</small></span></div><button class="btn q new-chat" id="cnew" title="Start a new chat with an empty workspace"><svg aria-hidden="true"><use href="#i-plus"/></svg><span>New chat</span></button></div>
+      <div class="chat-topbar">
+        <div class="chat-topbar-title"><span class="chat-topbar-icon"><svg aria-hidden="true"><use href="#i-chat"/></svg></span><span><b>Chat</b><small>Your conversation workspace</small></span></div>
+        <button class="ws-pill" id="ws-pill" type="button" title="Open Workspace Studio" aria-label="Open Workspace Studio">
+          <svg aria-hidden="true"><use href="#i-code"/></svg><span class="ws-pill-txt" id="ws-pill-txt">Workspace</span><span class="ws-pill-n" id="ws-pill-n" hidden></span>
+        </button>
+        <button class="btn q new-chat" id="cnew" title="Start a new chat with an empty workspace"><svg aria-hidden="true"><use href="#i-plus"/></svg><span>New chat</span></button>
+      </div>
       <div id="thread" aria-live="polite"></div>
       <div class="welcome" id="welcome">
         <div class="wmark">
@@ -112,6 +132,7 @@
           <button data-p="Explain how the router hedges across endpoints with survival-quantile optimal stopping.">How does hedging work?</button>
           <button data-p="Write a Python client for an OpenAI-compatible /v1/chat/completions endpoint that streams tokens.">Stream from Python</button>
           <button data-p="Design a retry policy with decorrelated jitter for flaky upstream endpoints.">Design a retry policy</button>
+          <button data-p="Build a polished, mobile-first interactive synth music pad web app in the workspace with touch controls, Web Audio oscillators, a step sequencer, and preset sounds.">⚡ Build an interactive app</button>
         </div>
       </div>
       <div id="par-panel" class="par-panel" hidden>
@@ -136,6 +157,7 @@
               <button role="menuitem" data-cm="file">Upload file</button>
             </div>
           </div>
+          <button class="btn q" id="cws-btn" type="button" title="Workspace Studio — files, editor, live preview and tools" aria-label="Open Workspace Studio"><svg aria-hidden="true"><use href="#i-code"/></svg><span class="cws-txt">Workspace</span><span class="cws-n" id="cws-n" hidden></span></button>
           <label class="cmodel-wrap" title="Model for this chat — the same setting as in Settings"><span>model</span><input id="cmodel" value="free:auto" list="modellist" autocomplete="off" spellcheck="false" aria-label="Model for this chat"></label>
           <span class="cmodel-wrap" style="margin-left:8px" title="Run the same prompt on several models at once; a judge picks the winner, or you do">
             <span>parallel</span>
@@ -165,21 +187,46 @@
       </div>
     </div>
     <div class="split-x" id="wsp-split" role="separator" aria-orientation="vertical" aria-label="Resize chat and workspace" tabindex="0" hidden></div>
-    <aside class="wsp" id="wsp" aria-label="Workspace" hidden>
-      <div class="wsp-bar">
-        <b>WORKSPACE</b>
-        <select id="wsp-entry" aria-label="Entry point" title="Entry point the live view runs"></select>
-        <button id="wsp-reload" title="Rebuild and reload the live view">↻</button>
-        <button id="wsp-live" aria-pressed="true" title="Rebuild automatically when files change">live</button>
-        <select id="wsp-vp" aria-label="Viewport width" title="Viewport width"><option value="auto">fit</option><option value="390">390</option><option value="768">768</option><option value="1280">1280</option></select>
-        <select id="wsp-layout" aria-label="Editor and preview layout" title="Editor / preview layout: tab, vertical split or horizontal split"><option value="tab">tab</option><option value="vertical">⇹ vertical</option><option value="horizontal">⇅ horizontal</option></select>
+    <aside class="wsp" id="wsp" aria-label="Workspace Studio" data-mtab="files" hidden>
+      <div class="wsp-bar" id="wsp-bar">
+        <span class="wsp-grab" aria-hidden="true"></span>
+        <div class="wsp-brand">
+          <span class="wsp-glyph" aria-hidden="true"><svg><use href="#i-braces"/></svg></span>
+          <span class="wsp-head"><b>Workspace</b><small id="wsp-meta">ready</small></span>
+        </div>
+        <button type="button" class="wsp-agent-chip" id="wsp-agent-chip" title="Open the agent chat">
+          <i aria-hidden="true"></i><span id="wsp-agent-txt">Agent</span>
+        </button>
         <span class="grow" id="wsp-stat" aria-live="polite"></span>
-        <button id="wsp-pop" title="Open the live view in the sandbox window">⧉</button>
-        <button id="wsp-more" title="Project: intelligence, conversations, GitHub, zip">⋯</button>
-        <button id="wsp-close" title="Close workspace" aria-label="Close workspace">✕</button>
+        <button type="button" class="wsp-icon-btn" id="wsp-save-top" title="Save open file" aria-label="Save open file" hidden><svg aria-hidden="true"><use href="#i-save"/></svg></button>
+        <button type="button" class="wsp-icon-btn kit" id="wsp-kit-btn" title="Toolkit &amp; helpers" aria-label="Toolkit and helpers" aria-pressed="false"><svg aria-hidden="true"><use href="#i-sparkles"/></svg></button>
+        <button type="button" class="wsp-icon-btn" id="wsp-more" title="Project: intelligence, conversations, GitHub, zip" aria-label="Project, GitHub and export"><svg aria-hidden="true"><use href="#i-more"/></svg></button>
+        <button type="button" class="wsp-icon-btn" id="wsp-close" title="Minimize workspace" aria-label="Minimize workspace"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="wsp-subbar" id="wsp-subbar">
+        <select id="wsp-entry" aria-label="Entry point" title="Entry point the live view runs"></select>
+        <select id="wsp-layout" aria-label="Editor and preview layout" title="Editor / preview layout: tab, vertical split or horizontal split"><option value="tab">tab</option><option value="vertical">⇹ vertical</option><option value="horizontal">⇅ horizontal</option></select>
+        <div class="wsp-devices" role="group" aria-label="Preview device width">
+          <button type="button" data-vp-set="auto" title="Fit screen">Fit</button>
+          <button type="button" data-vp-set="390" title="Phone · 390px">Phone</button>
+          <button type="button" data-vp-set="768" title="Tablet · 768px">Tablet</button>
+          <button type="button" data-vp-set="1280" title="Desktop · 1280px">Desktop</button>
+        </div>
+        <select id="wsp-vp" aria-label="Viewport width" title="Viewport width"><option value="auto">fit</option><option value="390">390</option><option value="768">768</option><option value="1280">1280</option></select>
+        <button type="button" class="wsp-sub-btn" id="wsp-inspect-btn" aria-pressed="false" title="Tap an element in the preview to inspect or restyle it"><svg aria-hidden="true"><use href="#i-crosshair"/></svg><span>Inspect</span></button>
+        <button type="button" class="wsp-sub-btn" id="wsp-reload" title="Rebuild and reload the live view" aria-label="Reload preview"><svg aria-hidden="true"><use href="#i-refresh"/></svg></button>
+        <button type="button" class="wsp-sub-btn" id="wsp-live" aria-pressed="true" title="Rebuild automatically when files change">live</button>
+        <button type="button" class="wsp-sub-btn" id="wsp-pop" title="Open the live view in the sandbox window" aria-label="Pop out preview"><svg aria-hidden="true"><use href="#i-expand"/></svg></button>
       </div>
       <div class="wsp-body" id="wsp-body">
         <div class="wsp-left" id="wsp-left" data-fold="left" data-fold-label="Files" data-fold-split="next">
+          <div class="wsp-files-bar">
+            <div class="wsp-fsearch"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="wsp-fq" type="search" placeholder="Filter files…" autocomplete="off" spellcheck="false" aria-label="Filter workspace files"></div>
+            <button type="button" class="wsp-icon-btn" id="wsp-f-new" title="New file" aria-label="New file"><svg aria-hidden="true"><use href="#i-plus"/></svg></button>
+            <button type="button" class="wsp-icon-btn" id="wsp-f-dir" title="New folder" aria-label="New folder"><svg aria-hidden="true"><use href="#i-folder"/></svg></button>
+            <button type="button" class="wsp-icon-btn" id="wsp-f-toggle" title="Collapse / expand all folders" aria-label="Collapse or expand all folders"><svg aria-hidden="true"><use href="#i-shrink"/></svg></button>
+          </div>
+          <div class="wsp-recent" id="wsp-recent" aria-label="Recently changed files" hidden></div>
           <div class="wsp-tree" id="wsp-tree" role="tree" aria-label="Files" tabindex="0"></div>
           <div class="split-y" id="wsp-split-y" role="separator" aria-orientation="horizontal" aria-label="Resize files and inspector" tabindex="0"></div>
           <div class="fold-box" id="wsp-insp-fold" data-fold="bottom" data-fold-label="Inspector" data-fold-split="prev"><div class="wsp-insp" id="wsp-insp" aria-label="Inspector"></div></div>
@@ -193,16 +240,41 @@
           <div class="wsp-stage" id="wsp-stage">
             <iframe id="wsp-frame" title="Live view" sandbox="allow-scripts allow-modals allow-forms allow-popups"></iframe>
             <div class="wsp-empty" id="wsp-empty" hidden></div>
+            <div class="wsp-inspect-card" id="wsp-inspect-card" hidden></div>
           </div>
         </div>
         </div>
         <!-- Shared by both tabs: errors stay listed while their files are open in the editor. -->
         <div class="wsp-con" id="wsp-con">
-          <button class="wsp-con-h" id="wsp-con-h" aria-expanded="false"><span>CONSOLE</span><span id="wsp-con-n"></span><span class="grow"></span><span id="wsp-con-fix" role="button" title="Ask the chat to fix every error listed here" hidden>fix errors →</span><span id="wsp-con-clr" role="button" title="Clear console">clear</span></button>
+          <button type="button" class="wsp-con-h" id="wsp-con-h" aria-expanded="false"><span>CONSOLE</span><span id="wsp-con-n"></span><span class="grow"></span><span id="wsp-con-fix" role="button" title="Ask the chat to fix every error listed here" hidden>fix errors →</span><span id="wsp-con-clr" role="button" title="Clear console">clear</span></button>
           <div class="wsp-con-b" id="wsp-con-b" hidden></div>
+          <form class="wsp-repl" id="wsp-repl" autocomplete="off">
+            <span class="wsp-repl-prompt" aria-hidden="true">›</span>
+            <input id="wsp-repl-in" spellcheck="false" autocapitalize="off" placeholder="Run JS in the live preview…" aria-label="Evaluate JavaScript in the live preview">
+            <button type="submit" aria-label="Run expression">Run</button>
+          </form>
         </div>
         </div>
+        <section class="wsp-kit" id="wsp-kit" aria-label="Toolkit and helpers" hidden>
+          <div class="wsp-kit-head">
+            <div class="wsp-fsearch grow"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="wsp-kit-q" type="search" placeholder="Search tools, AI helpers, snippets…" autocomplete="off" spellcheck="false" aria-label="Search tools and helpers"></div>
+            <button type="button" class="wsp-icon-btn" id="wsp-kit-x" title="Close toolkit" aria-label="Close toolkit"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
+          </div>
+          <div class="wsp-kit-scroll" id="wsp-kit-scroll">
+            <div id="wsp-kit-out" hidden></div>
+            <div id="wsp-kit-body"></div>
+          </div>
+        </section>
+        <button type="button" class="wsp-ready-fab" id="wsp-ready-fab" hidden></button>
       </div>
+      <nav class="wsp-dock" id="wsp-dock" role="tablist" aria-label="Workspace panels">
+        <button type="button" role="tab" data-wtab="chat" aria-selected="false"><svg aria-hidden="true"><use href="#i-chat"/></svg><span>Agent</span><i class="wd-badge" id="wdb-chat" hidden></i></button>
+        <button type="button" role="tab" data-wtab="files" aria-selected="true"><svg aria-hidden="true"><use href="#i-folder"/></svg><span>Files</span><i class="wd-badge" id="wdb-files" hidden></i></button>
+        <button type="button" role="tab" data-wtab="code" aria-selected="false"><svg aria-hidden="true"><use href="#i-code"/></svg><span>Code</span><i class="wd-badge" id="wdb-code" hidden></i></button>
+        <button type="button" role="tab" data-wtab="preview" aria-selected="false"><svg aria-hidden="true"><use href="#i-eye"/></svg><span>Preview</span><i class="wd-badge" id="wdb-preview" hidden></i></button>
+        <button type="button" role="tab" data-wtab="console" aria-selected="false"><svg aria-hidden="true"><use href="#i-terminal"/></svg><span>Console</span><i class="wd-badge" id="wdb-console" hidden></i></button>
+        <button type="button" role="tab" data-wtab="tools" aria-selected="false"><svg aria-hidden="true"><use href="#i-sparkles"/></svg><span>Tools</span><i class="wd-badge" id="wdb-tools" hidden></i></button>
+      </nav>
     </aside>
   </section>
 
@@ -811,6 +883,10 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
   <div class="sheet-h"><h2>All views</h2><span class="grow"></span><button class="icon-btn" data-close aria-label="Close"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
   <div class="sheet-b"><div class="vgrid" id="vgrid"></div></div>
 </section>
+<section class="sheet" id="wsp-file-sheet" aria-label="File actions" aria-hidden="true">
+  <div class="sheet-h"><h2 id="wsp-file-sheet-title">File</h2><span class="grow"></span><button class="icon-btn" data-close aria-label="Close"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div class="sheet-b"><div class="wsp-action-list" id="wsp-file-sheet-body"></div></div>
+</section>
 
 <div id="pal" hidden role="dialog" aria-label="Command palette">
   <div class="p">
@@ -956,10 +1032,11 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
     </div>
   </div>
 </dialog>
-<dialog id="workspace-drawer" class="sheet" style="max-width:680px" aria-label="Workspace">
+<dialog id="workspace-drawer" class="sheet" style="max-width:680px" aria-label="Project and sync">
   <div class="sheet-h">
-    <h2>🗂 Workspace</h2>
+    <h2>🗂 Project &amp; Sync</h2>
     <span class="grow"></span>
+    <button class="btn q" id="ws-open-studio" style="font-size:11px;padding:3px 9px">&lt;/&gt; Studio</button>
     <button class="btn q" id="ws-open-builder" style="font-size:11px;padding:3px 9px">⚡ App Builder</button>
     <button class="icon-btn" data-close aria-label="Close workspace"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
   </div>
@@ -1140,6 +1217,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/ui2.js"></script>
 <script src="/ui/workspace.js"></script>
 <script src="/ui/library.js"></script>
+<script src="/ui/workspace-kit.js"></script>
 <script src="/ui/boot.js"></script>
 </body>
 </html>

@@ -352,7 +352,7 @@ function go(v) {
   current = v;
   for (const b of $$("nav [data-v]")) b.setAttribute("aria-selected", b.dataset.v === v);
   for (const s of $$("main > .view")) s.hidden = s.id !== "v-" + v;
-  if (location.hash !== "#" + v) history.replaceState(null, "", "#" + v);
+  if (location.hash !== "#" + v) history.replaceState(history.state, "", "#" + v);
   enter[v]?.();
 }
 $("nav").onclick = (e) => { const b = e.target.closest("[data-v]"); if (b) go(b.dataset.v); };

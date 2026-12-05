@@ -266,18 +266,22 @@ async function analyzeWorkspace() {
   }
 }
 
-// The workspace opens as the split pane beside the chat; narrow screens and
-// the project menu (intelligence, conversations, GitHub, zip) use the drawer.
-function openWorkspace(path) {
-  if (!wspSupported()) { wsDrawerOpen(); if (path) wsOpen(path); return; }
+// One Workspace Studio everywhere: docked split pane on wide screens, an
+// immersive full-screen studio with a bottom dock on phones and tablets.
+// The project drawer (intelligence, conversations, GitHub, zip) stays the
+// secondary sheet, reached from ⋯ in the studio or Tools → Project.
+function openWorkspace(path, tab) {
   closeSheets();
   go("chat");
   if (!wsp.open) wspShow(true);
+  else globalThis.wspKit?.sync?.();
   foldSet($("#wsp"), false);
-  if (path) { foldSet($("#wsp-left"), false); path.endsWith("/") ? wspSelect(path) : wspEdit(path); }
+  if (tab && globalThis.wspKit?.tab) globalThis.wspKit.tab(tab);
+  else if (!path && wspIsMobile() && !wsp.editing) globalThis.wspKit?.tab?.("files");
+  if (path) { foldSet($("#wsp-left"), false, !wspIsMobile()); path.endsWith("/") ? (globalThis.wspKit?.tab?.("files"), wspSelect(path)) : wspEdit(path); }
 }
-// Desktop: drawer files open in the docked editor beside the tree; phones keep the drawer editor.
-const wsOpenAny = (path) => wspSupported() ? openWorkspace(path) : wsOpen(path);
+// Files listed in the project drawer open in the studio editor on every screen.
+const wsOpenAny = (path) => openWorkspace(path);
 function wsDrawerOpen() {
   ghLoad();
   renderWsConvs();
@@ -288,6 +292,7 @@ function wsDrawerOpen() {
 
 wsDrawer?.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) closeSheets(); });
 $("#ws-open-builder")?.addEventListener("click", () => openAppBuilder());
+$("#ws-open-studio")?.addEventListener("click", () => openWorkspace());
 cmd("workspace", () => openWorkspace(), "builder");
 
 // Model selector in the chat tab itself, two-way synced with Settings.
