@@ -69,7 +69,7 @@ $("#vgrid").innerHTML = VIEW_META.map(([v, name, desc, icon]) =>
 const scrim = $("#scrim"), moreSheet = $("#more"), side = $("#side");
 function refreshOverlays() {
   const sideOpen = !side.hidden;
-  scrim.classList.toggle("open", sideOpen || moreSheet.classList.contains("open"));
+  scrim.classList.toggle("open", sideOpen || Boolean($(".sheet.open")));
   side.classList.toggle("open", sideOpen);
 }
 function openSheet(el) {
@@ -177,6 +177,10 @@ function syncNav() {
   const more = $("#bmore");
   if (more) more.setAttribute("aria-selected", String(!PRIMARY.has(current)));
   for (const c of $$("#vgrid [data-go]")) c.setAttribute("aria-selected", String(c.dataset.go === current));
+  if (typeof wsp !== "undefined") {
+    document.body.classList.toggle("wsp-mobile-open", Boolean(wsp.open && wspIsMobile() && current === "chat"));
+    globalThis.wspKit?.sync?.();
+  }
 }
 const goBase = go;
 let booted = false, vt = null;
