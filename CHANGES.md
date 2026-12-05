@@ -1,3 +1,10 @@
+## Unreachable Router URL no longer breaks the dashboard — 2026-12-04
+
+- A saved Router URL that dies at the network level (stale host, wrong scheme, mixed content) no longer wedges every dashboard request with the browser's bare "Failed to fetch": the first network-level failure remembers the URL and finishes the request against the origin serving the page, with a toast naming both hosts. The fallback is keyed by the URL string, so editing it in Connection settings re-arms the original target.
+- Network failures now surface as `Cannot reach <origin> (<cause>) — check the Router URL in settings or that the server is running.` instead of the bare browser message — in chat bubbles (via the existing error path), toasts, the Inspector and the connection dialog.
+- Connection settings' save test probes the configured URL as-is (strict, no fallback), so a dead URL fails the test with the message above and a red indicator instead of silently passing; saving a URL that answers disarms any fallback. The connection indicator always shows the host actually in use.
+- Direct fetches outside `req()` (conversation save, live trace tail, plugin `base()`) use the same resolved base, so they follow the fallback too. Verified in a real browser: dead URL → send succeeds with no error bubble, fallback toast fires, strict save fails red; fixed URL → save passes, no further requests hit the dead host.
+
 ## Request sizes and workspace polling — 2026-12-04
 
 - Allow up to 5 MB for chat, tool execution and conversation requests (other routes retain the 512 KiB limit); 413 responses now explain how to reduce request size. Upstream providers can still impose their own limits.

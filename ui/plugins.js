@@ -2,7 +2,7 @@
 // PLUGINS — SDK v2 (unchanged surface) + traces; user plugins persist
 // =====================================================================
 const pctx = {
-  base: () => creds().url, apiKey: () => creds().key, adminSecret: () => creds().admin,
+  base: () => apiBase(), apiKey: () => creds().key, adminSecret: () => creds().admin,
   fetchJson: async (url, opts = {}) => { const res = await fetch(url, opts); const text = await res.text(); let data; try { data = JSON.parse(text); } catch { throw new Error(`non-JSON response (HTTP ${res.status})`); } return { res, data }; },
   toast: (m, bad) => toast(String(m), bad === true || bad === "error"),
   log: (msg) => irecord({ t: Date.now(), method: "PLUGIN", url: "", path: String(msg).slice(0, 200), status: 200, ms: 0, req: null, res: msg, trace: "" }),

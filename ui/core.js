@@ -24,6 +24,28 @@ const store = {
 })();
 const ORIGIN = /^https?:/.test(location.protocol) ? location.origin : "https://kono-router.onrender.com";
 const creds = () => { const c = store.get("creds", {}); return { url: (c.url || ORIGIN).replace(/\/+$/, ""), key: c.key || "", admin: c.admin || "" }; };
+// A saved Router URL that dies at the network level (stale host, wrong
+// scheme, mixed content) must not wedge every request with the browser's
+// bare "Failed to fetch". Remember which URL failed and finish requests
+// against the origin serving this page instead — keyed by the URL string,
+// so editing it in Connection settings re-arms the original target.
+let forceOriginFor = "";
+const apiBase = () => (forceOriginFor === creds().url ? ORIGIN : creds().url);
+const hostOf = (u) => { try { return new URL(u).host || u; } catch { return String(u); } };
+const originOf = (u) => { try { const x = new URL(u); return x.origin && x.origin !== "null" ? x.origin : u; } catch { return String(u); } };
+const isNetFail = (err) => err instanceof TypeError && err.name !== "AbortError";
+// fetch() rejected before any response existed: only the network layer
+// knows what happened, and its message alone names nothing actionable.
+function netErr(err, url) {
+  return new Error(`Cannot reach ${originOf(url)} (${err.message}) — check the Router URL in settings or that the server is running.`, { cause: err });
+}
+// Raw fetch() sites outside req() (keepalive save, live tail): arm the same
+// fallback as req() and return the decorated message for their failure note.
+function netNote(err, url) {
+  if (!isNetFail(err)) return err.message || "server unavailable";
+  if (apiBase() !== ORIGIN) forceOriginFor = creds().url;
+  return netErr(err, url).message;
+}
 // A per-chat session scopes files, memory, RAG, clipboard and conversation storage.
 // New chat rotates the namespace; saved snapshots retain their original session.
 const newSessionId = () => "chat-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -58,13 +80,37 @@ function irecord(e) {
   if (ilog.length > IMAX) ilog.pop();
   if (current === "inspector") renderInspector();
 }
-async function req(path, { method = "GET", admin = false, body, signal, raw = false } = {}) {
-  const url = /^https?:/.test(path) ? path : creds().url + path;
-  const e = { t: Date.now(), method, url, path: url.replace(creds().url, ""), status: 0, ms: 0, req: body, res: null, trace: "" };
+async function req(path, { method = "GET", admin = false, body, signal, raw = false, strict = false } = {}) {
+  // strict (Connection settings' test) always probes the configured URL as-is,
+  // even when a fallback is armed for normal traffic.
+  const base = strict ? creds().url : apiBase();
+  const abs = /^https?:/.test(path);
+  const url = abs ? path : base + path;
+  const payload = body === undefined ? undefined : JSON.stringify(body); // outside the try: a circular body is a bug, not a network failure
+  const e = { t: Date.now(), method, url, path: abs ? path : url.replace(base, ""), status: 0, ms: 0, req: body, res: null, trace: "" };
   const t0 = performance.now();
   irecord(e);
   try {
-    const res = await fetch(url, { method, headers: headers(admin), body: body === undefined ? undefined : JSON.stringify(body), signal });
+    let res;
+    try {
+      res = await fetch(url, { method, headers: headers(admin), body: payload, signal });
+    } catch (err) {
+      // A custom Router URL that never answers would otherwise surface as the
+      // browser's bare "Failed to fetch". Remember it and finish against the
+      // origin serving this page; `strict` (Connection settings' test) probes
+      // the configured URL as-is instead of falling back.
+      if (isNetFail(err) && !strict && !abs && base !== ORIGIN) {
+        const first = forceOriginFor !== creds().url; // concurrent boot requests all land here — toast once
+        forceOriginFor = creds().url;
+        e.ms = performance.now() - t0;
+        e.res = { error: `unreachable — falling back to ${ORIGIN}` };
+        const out = await req(path, { method, admin, body, signal, raw });
+        if (first) toast(`Router URL ${hostOf(base)} unreachable — using ${ORIGIN} instead`);
+        return out;
+      }
+      throw isNetFail(err) ? netErr(err, url) : err;
+    }
+    if (strict && forceOriginFor === creds().url) forceOriginFor = ""; // configured URL answered — disarm the fallback
     e.status = res.status;
     e.trace = (res.headers.get("traceparent") ?? "").split("-")[1] ?? "";
     if (raw) { e.ms = performance.now() - t0; e.res = "(stream)"; return res; }
@@ -80,7 +126,7 @@ async function req(path, { method = "GET", admin = false, body, signal, raw = fa
   } catch (err) {
     e.ms ||= performance.now() - t0;
     e.res ??= { error: String(err.message ?? err) };
-    throw err;
+    throw isNetFail(err) ? netErr(err, url) : err;
   } finally {
     if (current === "inspector") renderInspector();
   }
@@ -316,14 +362,14 @@ addEventListener("hashchange", () => go(location.hash.slice(1)));
 let health = null;
 function connState(ok, text) {
   $("#conn i").className = ok === null ? "" : ok ? "ok" : "no";
-  $("#conn span").textContent = text ?? new URL(creds().url).host;
+  $("#conn span").textContent = text ?? hostOf(apiBase());
 }
-async function ping() {
+async function ping({ strict = false } = {}) {
   try {
-    health = await req("/health");
-    connState(true, `${new URL(creds().url).host} · ${health.coverage?.configured_endpoints ?? "?"} endpoints`);
+    health = await req("/health", { strict });
+    connState(true, `${hostOf(apiBase())} · ${health.coverage?.configured_endpoints ?? "?"} endpoints`);
     return health;
-  } catch (e) { connState(false); throw e; }
+  } catch (e) { connState(false, hostOf(strict ? creds().url : apiBase())); throw e; }
 }
 $("#conn").onclick = () => {
   const c = creds();
@@ -335,10 +381,12 @@ $("#csave").onclick = async (e) => {
   store.set("creds", { url: $("#curl").value.trim(), key: $("#ckey").value.trim(), admin: $("#cadm").value.trim() });
   $("#cstat").textContent = "testing…"; $("#cstat").className = "dim grow";
   try {
-    await ping();
+    // strict: probe the URL just saved as-is — a save test must not pass
+    // by silently falling back to the page origin.
+    await ping({ strict: true });
     const checks = [];
-    try { await req("/v1/models"); checks.push("key ✓"); } catch (err) { checks.push("key ✗ " + err.message); }
-    if (creds().admin) { try { await req("/v1/traces?limit=1", { admin: true }); checks.push("admin ✓"); } catch (err) { checks.push("admin ✗ " + err.message); } }
+    try { await req("/v1/models", { strict: true }); checks.push("key ✓"); } catch (err) { checks.push("key ✗ " + err.message); }
+    if (creds().admin) { try { await req("/v1/traces?limit=1", { admin: true, strict: true }); checks.push("admin ✓"); } catch (err) { checks.push("admin ✗ " + err.message); } }
     $("#cstat").textContent = checks.join(" · ");
     $("#cstat").className = checks.some((c) => c.includes("✗")) ? "no grow" : "ok grow";
     armArchitect();

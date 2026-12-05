@@ -123,10 +123,12 @@ $("#set-csave").onclick = async (e) => {
   store.set("creds", { url: $("#set-curl").value.trim(), key: $("#set-ckey").value.trim(), admin: $("#set-cadm").value.trim() });
   const st = $("#set-cstat"); st.textContent = "testing…"; st.className = "dim grow";
   try {
-    await ping();
+    // strict: probe the URL just saved as-is — a save test must not pass
+    // by silently falling back to the page origin.
+    await ping({ strict: true });
     const checks = [];
-    try { await req("/v1/models"); checks.push("key ✓"); } catch (err) { checks.push("key ✗ " + err.message); }
-    if (creds().admin) { try { await req("/v1/traces?limit=1", { admin: true }); checks.push("admin ✓"); } catch (err) { checks.push("admin ✗ " + err.message); } }
+    try { await req("/v1/models", { strict: true }); checks.push("key ✓"); } catch (err) { checks.push("key ✗ " + err.message); }
+    if (creds().admin) { try { await req("/v1/traces?limit=1", { admin: true, strict: true }); checks.push("admin ✓"); } catch (err) { checks.push("admin ✗ " + err.message); } }
     st.textContent = checks.join(" · ");
     st.className = checks.some((c) => c.includes("✗")) ? "no grow" : "ok grow";
     armArchitect();
