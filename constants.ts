@@ -1,0 +1,46 @@
+// constants.ts — extracted from main.ts to keep shared state/hydration acyclic.
+import { clamp as clampNum } from "./math.ts";
+
+export const FORGED_KINDS = new Set(["web", "files", "memory", "rag", "vector", "clipboard", "task", "compute", "data", "text", "time", "crypto", "mesh"]);
+
+export const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor as new (...params: string[]) => (...args: unknown[]) => Promise<unknown>;
+
+export const encoder = new TextEncoder();
+
+export const IP_BUCKETS = new Map<string, { tokens: number; lastRefill: number }>();
+
+export const MAX_BURST = clampNum(Number((Deno.env.get("KONO_RATE_BURST") ?? Deno.env.get("NOKEY_RATE_BURST"))) || 120, 5, 10_000);
+
+export const REFILL_PER_SEC = clampNum(Number((Deno.env.get("KONO_RATE_REFILL") ?? Deno.env.get("NOKEY_RATE_REFILL"))) || 8, 0.1, 1_000);
+
+export const perEndpointSyncGate = new Map<string, Promise<void>>();
+
+export const PROVIDER_BREAKER = new Map<string, { fails: number; openUntil: number }>();
+
+export const VALID_ROLES = new Set(["system", "user", "assistant", "tool", "developer", "function"]);
+
+export const IMAGE_CATALOG = new Map<string, string[]>();
+
+export const IMAGE_STATS = new Map<string, { ok: number; fail: number }>();
+
+export const IMAGE_KV_PREFIX = "kono_images";
+
+export const IMAGE_MODEL_RE = /flux|sdxl|stable-diffusion|\bsd-?3|dall-e|gpt-image|imagen|bria|recraft|ideogram|kandinsky|hidream|seedream|cogview|qwen-image|playground-v|midjourney|janus-pro|\bimage(?!-to-text|-?2-?text)\b/i;
+
+export function isImageModelId(id: string): boolean {
+  return IMAGE_MODEL_RE.test(id) && !/vision|\bvl\b|-vl-|caption|embed/i.test(id);
+}
+
+export const TOOL_SKILL_PREFIX = "mesh_tool_skills_v1";
+
+export const LEARN_CELL_PREFIX = "mesh_learning_cells_v1";
+
+export const LEARN_ARM_CELL_PREFIX = "mesh_learning_arm_cells_v1";
+
+export const LESSON_PREFIX = "mesh_lessons_v1";
+
+export const LEARN_TTL_MS = 30_000;
+
+export const FORGED_TOOL_PREFIX = "mesh_forged_tools_v1";
+
+export const FORGED_TTL_MS = 30_000;

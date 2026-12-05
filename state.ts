@@ -3,7 +3,7 @@
 import type { ToolSkillRecord } from "./tools.ts";
 import type { StrategyArm, Lesson } from "./learning.ts";
 import { Hono } from "hono";
-import type { MeshModelRecord, LearningCellRecord, ArmCellRecord, ForgedToolDef, CommunityMessage } from "./main.ts";
+import type { MeshModelRecord, LearningCellRecord, ArmCellRecord, ForgedToolDef, CommunityMessage } from "./types.ts";
 
 
 

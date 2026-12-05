@@ -1,5 +1,6 @@
 // Exercise the actual browser watch/refresh code with controlled timers and IO.
-const source = await Deno.readTextFile(new URL("../ui/workspace.js", import.meta.url));
+import { readUiBundle } from "./ui_src.ts";
+const source = await readUiBundle("ui/workspace.js");
 const start = source.indexOf("let wsWatchTimer = null;");
 const end = source.indexOf("// ---- workspace split pane", start);
 if (start < 0 || end < 0) throw new Error("workspace watch code not found");

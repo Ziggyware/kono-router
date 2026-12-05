@@ -1,0 +1,224 @@
+// types.ts — extracted from main.ts to keep shared state/hydration acyclic.
+import type { BetaCell, ComputeMode, DecisionRecord, TaskClass } from "./learning.ts";
+
+export interface MeshModelRecord {
+  tuple_id: string;
+  provider_id: string;
+  model_id: string;
+  iq_prior: number;
+  iq_verified: number;
+  supports_reasoning: boolean;
+  supports_vision: boolean;
+  is_coding_specialist: boolean;
+  context_window: number;
+  ewma_ttft_ms: number;
+  ewma_tps: number;
+  // EW mean/variance of ln(TTFT); absent on older records (derived from ewma_ttft_ms).
+  ewma_log_ttft?: number;
+  ewmv_log_ttft?: number;
+  // Kalman posterior timestamp (epoch ms) and last real success, used for
+  // staleness inflation and discounted Thompson sampling respectively.
+  log_ttft_updated_at?: number;
+  last_success_at?: number;
+  alpha_success: number;
+  beta_failure: number;
+  success_count: number;
+  failure_streak: number;
+  cooldown_until: number;
+  last_probed: number;
+  last_error: string | null;
+  // --- Tool Plane competence (ASCK-T) -------------------------------------
+  // Beta-Bernoulli posterior over "this tuple emitted a well-formed,
+  // schema-valid tool call". Optional so pre-tool-plane KV records keep
+  // loading unchanged: absent simply means "no evidence yet", which scores 0
+  // and leaves exploration to the existing UCB term.
+  tool_alpha?: number;
+  tool_beta?: number;
+  tool_pulls?: number;
+  tool_repairs?: number;
+  tool_last_at?: number;
+}
+
+export interface LearningCellRecord extends BetaCell {
+  scope: string;
+  tuple_id: string;
+  task_class: TaskClass;
+}
+
+export interface ArmCellRecord extends BetaCell {
+  arm_id: string;
+  task_class: TaskClass;
+}
+
+export interface StoredDecision extends Omit<DecisionRecord, "reward"> {
+  reward: number | null;
+  armPropensity: number;
+  tuplePropensity: number;
+  tenant: string;
+  feedbackApplied?: boolean;
+}
+
+export interface PendingDecision {
+  traceId: string;
+  ts: number;
+  taskClass: TaskClass;
+  tupleId: string;
+  armId: string;
+  tenant: string;
+  armPropensity: number;
+  tuplePropensity: number;
+  tokens: number;
+  extraTokens: number;
+  expectedReward: number;
+  computeMode: ComputeMode;
+  lessonIds: string[];
+}
+
+export interface ForgedToolDef {
+  name: string;
+  description: string;
+  parameters: Json;
+  kind: string;
+  code: string;
+  deterministic?: boolean;
+  admin?: boolean;
+  timeout_ms?: number;
+  created_at: number;
+  updated_at: number;
+}
+
+export type RoutingMode = "fast" | "smart" | "code" | "reasoning";
+
+export interface CompletionResult {
+  content: string;
+  reasoningContent: string | null;
+  toolCalls?: unknown[];
+  ttftMs: number;
+  totalMs: number;
+  estTokens: number;
+}
+
+export interface CompletionOptions {
+  temperature?: number;
+  max_tokens?: number;
+  top_p?: number;
+  reasoning_effort?: string;
+  tools?: unknown[];
+  tool_choice?: unknown;
+  parallel_tool_calls?: boolean;
+  reasoning?: unknown;
+  response_format?: unknown;
+}
+
+export interface ToolCallDelta {
+  index: number;
+  id?: string;
+  type?: string;
+  function?: { name?: string; arguments?: string };
+}
+
+export interface Delta {
+  content?: string;
+  reasoning?: string;
+  toolCalls?: ToolCallDelta[];
+  finish?: string;
+}
+
+export interface UpstreamStream {
+  t0: number;
+  ttftMs: number;
+  head: Delta[];
+  tail: AsyncGenerator<Delta>;
+}
+
+export interface ProviderSpec {
+  id: string;
+  name: string;
+  /** Chat completions URL, exposed for coverage reporting. */
+  chatUrl?: string;
+  /** OpenAI-standard images URL and headers, when the endpoint follows the /v1 layout. */
+  imagesUrl?: string;
+  imageHeaders?: Record<string, string>;
+  isConfigured: () => boolean;
+  discoverModels: (signal: AbortSignal) => Promise<Array<{ id: string, context?: number; }>>;
+  executeCompletion: (
+    modelId: string,
+    messages: Array<{ role: string; content: unknown }>,
+    signal: AbortSignal,
+    options?: CompletionOptions,
+  ) => Promise<UpstreamStream>;
+}
+
+export type Json = Record<string, unknown>;
+
+export interface ServiceJsonEndpoint {
+  id: number;
+  name: string;
+  category: string;
+  baseUrl: string;
+  url: string;
+  modelsUrl: string | null;
+  defaultModel: string;
+  authRequired: boolean;
+  authMode: string | null;
+  authHeader: string | null;
+  notes: string | null;
+  telemetry: unknown;
+}
+
+export interface ServiceJsonRegistry {
+  registryName: string;
+  asOfDate: string;
+  totalEndpoints: number;
+  endpoints: ServiceJsonEndpoint[];
+}
+
+export interface ScoredCandidate {
+  tupleId: string;
+  providerId: string;
+  modelId: string;
+  iqEffective: number;
+  supportsReasoning: boolean;
+  supportsVision: boolean;
+  isCodingSpecialist: boolean;
+  contextWindow: number;
+  reliabilityDraw: number;
+  ewmaTtftMs: number;
+  ewmaTps: number;
+  logTtftMu: number;
+  logTtftSigma: number;
+  expectedFastMs: number;
+  smartScore: number;
+  /** Wilson floor on this tuple's learned ability to emit valid tool calls.
+   *  0 while unproven — no evidence is not evidence of incompetence. */
+  toolCompetence: number;
+  toolPulls: number;
+  /** ASCK-L contextual posterior mean for this request's task class. */
+  learningMean?: number;
+  learningPulls?: number;
+}
+
+export interface RankOptions {
+  includeCoolingDown?: boolean;
+  verifiedOnly?: boolean;
+  /** ASCK-L: rank with the contextual (tuple, task class) posterior. */
+  taskClass?: TaskClass;
+  tenant?: string;
+  /** Exhaustive mode: ignore breaker, tuple cooldown, vision and IQ gates. */
+  unrestricted?: boolean;
+  /** Tool-bearing request: fold each tuple's learned tool competence into the
+   *  score and rank on it even in the latency-ordered `fast` lane, because a
+   *  malformed tool call costs a whole extra round-trip. */
+  toolAware?: boolean;
+}
+
+export interface CommunityMessage {
+  id: string;
+  room: string;
+  user: string;
+  avatar?: string;
+  content: string;
+  createdAt: string;
+  reactions?: Record<string, number>;
+  replyTo?: { id: string; user: string; text: string };
+}

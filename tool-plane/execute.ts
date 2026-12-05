@@ -1,0 +1,287 @@
+import type { ToolCaps, ToolContext } from "../toolbox/types.ts";
+import { utf8Bytes } from "../tools-schema.ts";
+import type { JsonValue } from "../tools-schema.ts";
+import { isPlainObject } from "../tools-text.ts";
+import type { Json } from "../tools-text.ts";
+import { parseToolArguments } from "./args.ts";
+import type { ParseStrategy } from "./args.ts";
+import { normalizeToolName, resolveTool } from "./registry.ts";
+import type { ToolExecution } from "./registry.ts";
+
+// ---------------------------------------------------------------------------
+// 5. EXECUTION SANDBOX
+// ---------------------------------------------------------------------------
+
+export interface ExecuteOptions {
+  timeoutMs?: number;
+  maxResultBytes?: number;
+  caps?: ToolCaps;
+  locals?: Json;
+  now?: number;
+  signal?: AbortSignal;
+  /** Presenting the admin secret unlocks `admin: true` tools. */
+  admin?: boolean;
+  event?: (name: string, attrs?: Json) => void;
+  /** Skip schema validation/coercion (used by trusted internal callers). */
+  rawArgs?: boolean;
+}
+
+
+
+export const DEFAULT_TOOL_TIMEOUT_MS = 4_000;
+
+
+export const DEFAULT_MAX_RESULT_BYTES = 64 * 1024;
+
+
+const MAX_ARG_BYTES = 128 * 1024;
+
+
+
+/** Recursively halve the largest arrays until the payload fits the cap. */
+function capResult(value: unknown, maxBytes: number): { value: JsonValue; truncated: boolean; bytes: number } {
+  let text = safeStringify(value);
+  if (utf8Bytes(text) <= maxBytes) return { value: value as JsonValue, truncated: false, bytes: utf8Bytes(text) };
+
+  let current: unknown = value;
+  for (let pass = 0; pass < 6; pass++) {
+    let cut = false;
+    const walk = (node: unknown): unknown => {
+      if (Array.isArray(node)) {
+        if (node.length > 8) {
+          cut = true;
+          const keep = Math.max(8, Math.floor(node.length / 2));
+          const head = node.slice(0, keep).map(walk);
+          head.push({ __truncated__: node.length - keep });
+          return head;
+        }
+        return node.map(walk);
+      }
+      if (isPlainObject(node)) {
+        const out: Json = {};
+        for (const [k, v] of Object.entries(node)) out[k] = walk(v);
+        return out;
+      }
+      if (typeof node === "string" && node.length > 2048) {
+        cut = true;
+        return `${node.slice(0, 2048)}…[${node.length - 2048} more chars]`;
+      }
+      return node;
+    };
+    current = walk(current);
+    text = safeStringify(current);
+    if (utf8Bytes(text) <= maxBytes || !cut) break;
+  }
+
+  if (utf8Bytes(text) > maxBytes) {
+    const preview = text.slice(0, Math.max(512, maxBytes - 256));
+    return {
+      value: { truncated: true, bytes: utf8Bytes(text), preview: `${preview}…` },
+      truncated: true,
+      bytes: utf8Bytes(text),
+    };
+  }
+  return { value: current as JsonValue, truncated: true, bytes: utf8Bytes(text) };
+}
+
+
+
+export function safeStringify(value: unknown, maxBytes = 8 * 1024 * 1024): string {
+  const seen = new WeakSet<object>();
+  try {
+    const text = JSON.stringify(value, (_key, v) => {
+      if (typeof v === "bigint") return String(v);
+      if (typeof v === "number" && !Number.isFinite(v)) return null;
+      if (v && typeof v === "object") {
+        if (seen.has(v as object)) return "[circular]";
+        seen.add(v as object);
+      }
+      return v;
+    }) ?? "null";
+    return text.length > maxBytes ? `${text.slice(0, maxBytes)}…` : text;
+  } catch {
+    return String(value);
+  }
+}
+
+
+
+/** Rename synonym keys before validation, which would otherwise drop them as undeclared. */
+function renameArgs(raw: unknown, aliases: Record<string, string>): unknown {
+  let obj = raw;
+  if (typeof raw === "string") { try { obj = JSON.parse(raw); } catch { return raw; } }
+  if (!isPlainObject(obj)) return raw;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(obj)) {
+    const to = aliases[k.toLowerCase()];
+    if (to && obj[to] === undefined) out[to] = v; else out[k] = v;
+  }
+  return out;
+}
+
+
+
+/** Execute one tool call end-to-end: resolve → repair → validate → run → cap. */
+export async function executeTool(name: string, rawArgs: unknown, options: ExecuteOptions = {}): Promise<ToolExecution> {
+  const started = performance.now();
+  const maxResultBytes = options.maxResultBytes ?? DEFAULT_MAX_RESULT_BYTES;
+  const elapsed = () => Math.max(0, Math.round(performance.now() - started));
+
+  const { tool, suggestions } = resolveTool(name);
+  if (!tool) {
+    // The nearest names go in the message too, not only in the structured
+    // field: a model retrying from the text alone still gets the correction.
+    const hint = suggestions.length > 0 ? `; did you mean ${suggestions.slice(0, 3).map((x) => `"${x.name}"`).join(", ")}?` : "";
+    return {
+      ok: false,
+      tool: null,
+      code: "UNKNOWN_TOOL",
+      error: `unknown tool "${String(name).slice(0, 64)}"${hint}`,
+      ms: elapsed(),
+      suggestions,
+    };
+  }
+  if (tool.admin && !options.admin) {
+    return { ok: false, tool: tool.name, code: "ADMIN_REQUIRED", error: `${tool.name} requires the admin secret`, ms: elapsed() };
+  }
+
+  if (typeof rawArgs === "string" && utf8Bytes(rawArgs) > MAX_ARG_BYTES) {
+    return { ok: false, tool: tool.name, code: "INVALID_ARGUMENTS", error: `arguments exceed ${MAX_ARG_BYTES} bytes`, ms: elapsed(), strategy: "strict" };
+  }
+
+  if (tool.argAliases) rawArgs = renameArgs(rawArgs, tool.argAliases);
+  const parsed = options.rawArgs && isPlainObject(rawArgs)
+    ? { ok: true, value: rawArgs as JsonValue, strategy: "native" as ParseStrategy, repaired: false, repairs: [], issues: [] }
+    : parseToolArguments(rawArgs, tool.parameters, { coerce: true });
+  if (!parsed.ok || !isPlainObject(parsed.value)) {
+    return {
+      ok: false,
+      tool: tool.name,
+      code: "INVALID_ARGUMENTS",
+      error: parsed.error ?? "invalid arguments",
+      ms: elapsed(),
+      strategy: parsed.strategy,
+      repaired: parsed.repaired,
+      repairs: parsed.repairs,
+      issues: parsed.issues.filter((i) => i.severity === "error"),
+    };
+  }
+
+  // Per-tool deadlines are the default; an explicit caller timeout (timeout_ms) overrides it either way.
+  const toolTimeout = tool.timeoutMs ?? DEFAULT_TOOL_TIMEOUT_MS;
+  const timeoutMs = options.timeoutMs ?? toolTimeout;
+  const ctrl = new AbortController();
+  const onOuter = () => ctrl.abort(options.signal?.reason);
+  options.signal?.addEventListener("abort", onOuter, { once: true });
+  const timer = setTimeout(() => ctrl.abort(new Error("TOOL_TIMEOUT")), timeoutMs);
+  const ctx: ToolContext = {
+    signal: ctrl.signal,
+    now: options.now ?? Date.now(),
+    deadlineMs: performance.now() + timeoutMs,
+    caps: options.caps,
+    locals: options.locals ?? {},
+    event: options.event,
+  };
+
+  // The deadline promise is armed BEFORE the tool starts, so its rejection is
+  // queued first: a tool that resolves politely on abort cannot win the race.
+  const deadline = new Promise<never>((_resolve, reject) => {
+    ctrl.signal.addEventListener("abort", () => reject(ctrl.signal.reason ?? new Error("TOOL_TIMEOUT")), { once: true });
+  });
+  try {
+    const work = Promise.resolve().then(() => tool.run(parsed.value as Json, ctx));
+    const result = await Promise.race([deadline, work]);
+    const capped = capResult(result, maxResultBytes);
+    return {
+      ok: true,
+      tool: tool.name,
+      result: capped.value,
+      ms: elapsed(),
+      strategy: parsed.strategy,
+      repaired: parsed.repaired,
+      repairs: parsed.repairs,
+      issues: parsed.issues,
+      truncated: capped.truncated,
+      bytes: capped.bytes,
+    };
+  } catch (err) {
+    const aborted = ctrl.signal.aborted;
+    const reason = ctrl.signal.reason;
+    const timedOut = aborted && (reason instanceof Error ? /TOOL_TIMEOUT/.test(reason.message) : true);
+    const message = err instanceof Error ? err.message : String(err);
+    return {
+      ok: false,
+      tool: tool.name,
+      code: timedOut ? "TIMEOUT" : aborted || /CLIENT_DISCONNECTED|aborted/i.test(message) ? "ABORTED" : "TOOL_ERROR",
+      error: message.slice(0, 400),
+      ms: elapsed(),
+      strategy: parsed.strategy,
+      repaired: parsed.repaired,
+      repairs: parsed.repairs,
+      issues: parsed.issues,
+    };
+  } finally {
+    clearTimeout(timer);
+    options.signal?.removeEventListener("abort", onOuter);
+  }
+}
+
+
+
+/** Execute several calls at once (parallel tool calls), preserving order. */
+// Tools that read or write tenant state. A batch may legitimately be
+// `fs_write` then `fs_read` (or `memory_write` then `memory_recall`), so these
+// run in call order while purely functional calls stay parallel.
+// Workspace checks, app runs/tests and agent teams read (or write) the same
+// files, so a batch like fs_write + ws_check sees the write.
+const STATEFUL_TOOL = /^(?:fs_|memory_|rag_|ws_|app_|clipboard$|task$|agent_team$)/;
+
+
+
+/** True when a call reads or writes tenant state and must keep call order
+ *  relative to other stateful calls in the same batch. */
+export function isStatefulTool(name: string): boolean {
+  return STATEFUL_TOOL.test(normalizeToolName(name));
+}
+
+
+
+export async function executeToolCalls(
+  calls: Array<{ id?: string; name?: string; arguments?: unknown }>,
+  options: ExecuteOptions = {},
+): Promise<Array<{ id?: string; name: string; execution: ToolExecution }>> {
+  const budget = Math.max(1, Math.min(32, calls.length));
+  let tail: Promise<unknown> = Promise.resolve();
+  const results = calls.slice(0, budget).map((call) => {
+    const name = call.name ?? "";
+    const run = async () => {
+      const execution = await executeTool(name, call.arguments, options);
+      return { id: call.id, name: execution.tool ?? (normalizeToolName(name) || name), execution };
+    };
+    if (!isStatefulTool(name)) return run();
+    const ordered = tail.then(run);
+    tail = ordered.catch(() => undefined);
+    return ordered;
+  });
+  return Promise.all(results);
+}
+
+
+
+/** Shape a tool execution into the OpenAI `role: "tool"` message body. */
+export function toolResultContent(execution: ToolExecution): string {
+  if (execution.ok) {
+    return safeStringify(execution.result, DEFAULT_MAX_RESULT_BYTES);
+  }
+  return safeStringify({
+    error: execution.error,
+    code: execution.code,
+    ...(execution.suggestions?.length ? { did_you_mean: execution.suggestions.map((s) => s.name) } : {}),
+    ...(execution.issues?.length ? { issues: execution.issues.slice(0, 8).map((i) => `${i.path || "/"} ${i.message}`) } : {}),
+    // Tell the model what the repair ladder already fixed, so its next attempt
+    // targets what is actually still wrong instead of re-breaking the rest.
+    ...(execution.code === "INVALID_ARGUMENTS" && execution.repairs?.length
+      ? { already_auto_fixed: execution.repairs.slice(0, 8) }
+      : {}),
+  });
+}

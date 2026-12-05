@@ -1,0 +1,117 @@
+import { VALID_ROLES } from "../../constants.ts";
+import type { Json } from "../../types.ts";
+import { kv } from "../../state.ts";
+import type { SubagentTask } from "../../toolbox/types.ts";
+import { executeTool } from "../../tools.ts";
+import type { ToolCaps, ToolExecution } from "../../tools.ts";
+import type { Span } from "../../trace.ts";
+import { logErr, toolNamespace, traceAttrs } from "../../util.ts";
+import { timingSafeCompare } from "../core.ts";
+import { runSubagent } from "../mesh.ts";
+import type { Context } from "hono";
+import { recordToolExecution } from "./skills.ts";
+
+/** Tool capabilities for a request: its session's store, and — one level deep
+ *  only — the sub-agent runner behind agent_team. */
+export function toolCaps(c: Context, model?: string, runner = false): ToolCaps {
+  const depth = Number(c.req.header("x-kono-depth") ?? c.req.header("x-nokey-depth") ?? 0) || 0;
+  return {
+    kv,
+    namespace: toolNamespace(c),
+    ...(runner ? { runner: true } : {}),
+    ...(depth < 1 ? { subagent: (t: SubagentTask, signal: AbortSignal) => runSubagent(c, t, depth + 1, model, runner, signal) } : {}),
+  };
+}
+
+
+
+
+
+/** Admin context for tool routes: same semantics as the requireAdmin guard
+ *  (an unset ADMIN_SECRET means the deployment has no admin tier at all). */
+export function isAdminContext(c: Context): boolean {
+  const secret = Deno.env.get("ADMIN_SECRET");
+  if (!secret) return true;
+  const provided = c.req.header("x-admin-secret") || "";
+  return Boolean(provided) && timingSafeCompare(provided, secret);
+}
+
+
+
+
+
+export function normalizeMessages(raw: unknown, promptFallback?: unknown): Array<{ role: string; content: unknown }> {
+  const out: Array<{ role: string; content: unknown }> = [];
+  if (Array.isArray(raw)) {
+    for (const item of raw) {
+      if (!item || typeof item !== "object") continue;
+      const m = item as Json;
+      const role = typeof m.role === "string" && VALID_ROLES.has(m.role.toLowerCase())
+        ? m.role.toLowerCase()
+        : "user";
+      let content: unknown = m.content;
+      if (content === undefined || content === null) {
+        content = typeof m.text === "string" ? m.text : "";
+      }
+      if (content && typeof content === "object" && !Array.isArray(content)) {
+        content = JSON.stringify(content);
+      }
+      const msg: { role: string; content: unknown } & Json = { role, content: typeof content === "string" ? content : content ?? "" };
+      // Tool round-trips: every tool result must still pair with its assistant call.
+      if (Array.isArray(m.tool_calls) && m.tool_calls.length > 0) {
+        msg.tool_calls = (m.tool_calls as Json[]).map((t) => {
+          const fn = (t.function ?? {}) as Json;
+          return { ...t, type: t.type ?? "function", function: { ...fn, arguments: typeof fn.arguments === "string" ? fn.arguments : JSON.stringify(fn.arguments ?? {}) } };
+        });
+        if (msg.content === "") msg.content = null;
+      }
+      if (typeof m.tool_call_id === "string") msg.tool_call_id = m.tool_call_id;
+      if (typeof m.name === "string") msg.name = m.name;
+      out.push(msg);
+    }
+  }
+  if (out.length === 0) {
+    const fallback = typeof promptFallback === "string" && promptFallback.trim()
+      ? promptFallback
+      : "Please reply with a short acknowledgement.";
+    out.push({ role: "user", content: fallback });
+  }
+  return out;
+}
+
+
+
+
+
+/** One direct tool execution: traced, executed with the caller's admin and
+ *  session scope, and recorded (awaited, so a response's `totals` include it). */
+export async function runTracedTool(
+  c: Context,
+  parent: Span,
+  call: { id: string; name: string; arguments: unknown },
+  o: { locals: Json; timeoutMs?: number; signal?: AbortSignal },
+): Promise<ToolExecution> {
+  const span = parent.child("tool", { name: call.name, id: call.id });
+  const execution = await executeTool(call.name, call.arguments, {
+    admin: isAdminContext(c),
+    locals: o.locals,
+    caps: toolCaps(c),
+    timeoutMs: o.timeoutMs,
+    signal: o.signal,
+    now: Date.now(),
+    event: (name, attrs) => span.event(name, traceAttrs(attrs ?? {})),
+  });
+  span.end(execution.ok ? "ok" : "error", {
+    ms: execution.ms,
+    strategy: execution.strategy ?? "",
+    repairs: (execution.repairs ?? []).join(",").slice(0, 160),
+    ...(execution.ok ? { bytes: execution.bytes, truncated: execution.truncated } : { code: execution.code }),
+  });
+  // app_runner is internal housekeeping (the dashboard's job pump), not a
+  // model-chosen tool: its executions never enter skill telemetry, where
+  // polling would otherwise drown the real signal.
+  if ((execution.tool ?? call.name) !== "app_runner") {
+    await recordToolExecution(execution.tool ?? call.name, execution).catch(logErr);
+  }
+  return execution;
+}

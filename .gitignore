@@ -11,3 +11,6 @@ _fresh/
 node_modules/
 vendor/
 
+# Generated agent code-index cache (rebuilt by `deno task index`)
+.code-index/
+

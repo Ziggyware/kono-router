@@ -1,7 +1,7 @@
 // engine/core.ts — core subsystem, partitioned from engine.ts (originally main.ts).
 
-import { encoder, IP_BUCKETS, MAX_BURST, REFILL_PER_SEC } from "../main.ts";
-import type { MeshModelRecord } from "../main.ts";
+import { encoder, IP_BUCKETS, MAX_BURST, REFILL_PER_SEC } from "../constants.ts";
+import type { MeshModelRecord } from "../types.ts";
 import { L1_CACHE, kv, UNIVERSAL_MODEL_ALIAS, VIRTUAL_TUPLES } from "../state.ts";
 import type { MiddlewareHandler } from "hono";
 

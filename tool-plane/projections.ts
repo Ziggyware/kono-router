@@ -1,0 +1,148 @@
+import { isPlainObject } from "../tools-text.ts";
+import type { Json } from "../tools-text.ts";
+import { getTool, listTools, normalizeToolName } from "./registry.ts";
+
+// ---------------------------------------------------------------------------
+// 4. VENDOR PROJECTIONS — one registry, every wire format
+// ---------------------------------------------------------------------------
+
+export type ToolFlavor = "openai" | "openai-strict" | "anthropic" | "gemini";
+
+
+
+/** OpenAI strict mode rejects most numeric/string constraints and demands
+ *  `additionalProperties: false` with every property required. */
+export function toStrictSchema(schema: unknown): Json {
+  if (Array.isArray(schema)) return { type: "array", items: toStrictSchema(schema[0] ?? {}) };
+  if (!isPlainObject(schema)) return {};
+  const out: Json = {};
+  if (Array.isArray(schema.anyOf) && schema.anyOf.length === 2 && schema.anyOf.some((b) => isPlainObject(b) && b.type === "null")) {
+    // "nullable" unions: strict mode keeps anyOf but each branch must be strict.
+    out.anyOf = (schema.anyOf as unknown[]).filter((b) => !(isPlainObject(b) && b.type === "null")).map(toStrictSchema);
+    out.anyOf = [...(out.anyOf as unknown[]), { type: "null" }];
+    if (typeof schema.description === "string") out.description = schema.description;
+    return out;
+  }
+  if (schema.type !== undefined) out.type = schema.type;
+  if (typeof schema.description === "string") out.description = schema.description;
+  if (Array.isArray(schema.enum)) out.enum = schema.enum;
+  if (schema.const !== undefined) out.const = schema.const;
+  if (isPlainObject(schema.properties)) {
+    const props: Json = {};
+    const required: string[] = [];
+    for (const [key, sub] of Object.entries(schema.properties)) {
+      props[key] = toStrictSchema(sub);
+      required.push(key);
+    }
+    out.properties = props;
+    out.required = required;
+    out.additionalProperties = false;
+  }
+  if (schema.items !== undefined) out.items = toStrictSchema(schema.items);
+  if (Array.isArray(schema.prefixItems)) out.prefixItems = (schema.prefixItems as unknown[]).map(toStrictSchema);
+  if (schema.$ref !== undefined) out.$ref = schema.$ref;
+  if (isPlainObject(schema.$defs)) {
+    const defs: Json = {};
+    for (const [key, sub] of Object.entries(schema.$defs)) defs[key] = toStrictSchema(sub);
+    out.$defs = defs;
+  }
+  return out;
+}
+
+
+
+const GEMINI_TYPE_MAP: Record<string, string> = {
+  object: "OBJECT",
+  array: "ARRAY",
+  string: "STRING",
+  number: "NUMBER",
+  integer: "INTEGER",
+  boolean: "BOOLEAN",
+  null: "NULL",
+};
+
+
+
+function toGeminiSchema(schema: unknown): Json {
+  if (!isPlainObject(schema)) return {};
+  const out: Json = {};
+  const type = Array.isArray(schema.type) ? schema.type.find((t) => t !== "null") : schema.type;
+  if (typeof type === "string" && GEMINI_TYPE_MAP[type]) out.type = GEMINI_TYPE_MAP[type];
+  if (typeof schema.description === "string") out.description = schema.description;
+  if (Array.isArray(schema.enum)) out.enum = schema.enum;
+  if (isPlainObject(schema.properties)) {
+    const props: Json = {};
+    for (const [key, sub] of Object.entries(schema.properties)) props[key] = toGeminiSchema(sub);
+    out.properties = props;
+    if (Array.isArray(schema.required)) out.required = schema.required;
+  }
+  if (schema.items !== undefined) out.items = toGeminiSchema(schema.items);
+  if (typeof schema.format === "string") out.format = schema.format;
+  return out;
+}
+
+
+
+export interface ToolProjectionOptions {
+  flavor?: ToolFlavor;
+  names?: string[];
+  includeAdmin?: boolean;
+}
+
+
+
+/** Project the registry onto a vendor's tool-call wire format. */
+export function toToolSpecs(options: ToolProjectionOptions = {}): unknown[] {
+  const flavor = options.flavor ?? "openai";
+  const wanted = options.names?.length ? new Set(options.names.map(normalizeToolName)) : null;
+  const tools = listTools().filter((t) => (options.includeAdmin ? true : !t.admin) && (!wanted || wanted.has(t.name)));
+  switch (flavor) {
+    case "anthropic":
+      return tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.parameters }));
+    case "gemini":
+      return [{ functionDeclarations: tools.map((t) => ({ name: t.name, description: t.description, parameters: toGeminiSchema(t.parameters) })) }];
+    case "openai-strict":
+      return tools.map((t) => ({
+        type: "function",
+        function: { name: t.name, description: t.description, parameters: toStrictSchema(t.parameters), strict: true },
+      }));
+    default:
+      return tools.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.parameters } }));
+  }
+}
+
+
+
+/** The system-prompt fragment that teaches a model the plane's conventions. */
+/** How to change workspace files so the edits land exactly and the app works. */
+export const WORKSPACE_DISCIPLINE = [
+  "Workspace files are the user's project and its live preview: when asked to build, change or fix code, do it in the workspace with fs_* tools rather than pasting whole files into the reply.",
+  "Read before editing (fs_read, or fs_grep to locate), then fs_patch with `old` copied exactly from what you read and expect_sha256 set to the sha256 you read; one fs_patch call can carry several edits to a file.",
+  "If an edit is refused, the error says where the anchor diverged or why — correct that edit, do not rewrite the file.",
+  "After a set of changes run ws_check (or app_debug, which adds what the live preview observed at runtime), fix every error it reports, and repeat until it is clean; use app_debug with wait_ms to confirm the preview runs the new files.",
+  "Then open the app and test it: write tests/<flow>.test.json UI cases for the behaviour the user asked for (and *.test.js unit tests for non-trivial logic), run app_test {all: true}, and fix until they pass. A build is finished only when it is clean and its tests pass; the router checks this and will send you back if not.",
+].join(" ");
+
+
+
+/** The pause this prevents: a model that narrates a plan and stops. Stating the
+ *  expectation up front is cheaper than spending a continuation round later. */
+export const NO_NARRATION =
+  "Finish every turn with action or an answer: either call a tool, or give the complete result. Never end a turn by announcing what you are about to do (\"Let me build…\", \"I'll write the code now.\") — do it in the same turn.";
+
+export const TEAM_DISCIPLINE = "Use agent_team to work in parallel whenever a job has independent parts: builders on separate files or areas, a tester writing tests while you build, a reviewer or researcher alongside; give each agent a self-contained task, then integrate and verify their work.";
+
+
+
+export function toolPreamble(names?: string[]): string {
+  const tools = names?.length ? names.map((n) => getTool(n)?.name ?? normalizeToolName(n)) : listTools().filter((t) => !t.admin).map((t) => t.name);
+  return [
+    "You have server-side tools executed by the kono-router tool plane.",
+    `Available: ${tools.join(", ")}.`,
+    "Call them with a single valid JSON object of arguments; the router executes them and returns the result as a tool message.",
+    "Prefer tools to guessing: web_search/web_fetch for current facts, fs_* for durable files, memory_* across conversations, rag_* for large documents, calculate/data/time/crypto for exact computation.",
+    NO_NARRATION,
+    ...(tools.includes("fs_patch") ? [WORKSPACE_DISCIPLINE] : []),
+    ...(tools.includes("agent_team") ? [TEAM_DISCIPLINE] : []),
+  ].join(" ");
+}

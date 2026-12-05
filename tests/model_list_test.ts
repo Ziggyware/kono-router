@@ -5,7 +5,8 @@
  * next to bare leaf names. This pulls the renderer straight out of index.html
  * so the markup and the behaviour cannot drift apart.
  */
-const page = await Deno.readTextFile(new URL("../ui/catalog.js", import.meta.url));
+import { readUiBundle } from "./ui_src.ts";
+const page = await readUiBundle("ui/catalog.js");
 
 const start = page.indexOf("const LANE_IDS");
 const end = page.indexOf("async function loadCatalog");

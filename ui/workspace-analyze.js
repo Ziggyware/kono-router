@@ -1,0 +1,304 @@
+// ---- advanced source-code analysis (per file type, cross-file) ------------
+// A lightweight language-aware index over every text file in the workspace:
+// find-in-files, go-to-definition and rename (refactor) all work across file
+// types; build-time diagnostics come from ws_check and run-time ones from the
+// live preview report. Heavier checks (full TS checker) run server-side.
+function langOf(path) {
+  const p = String(path || "").toLowerCase();
+  if (/\.(m?js|jsx|tsx?|mts|cjs)$/.test(p)) return "js";
+  if (/\.py$/.test(p)) return "python";
+  if (/\.html?$/.test(p)) return "html";
+  if (/\.css$/.test(p)) return "css";
+  if (/\.json$/.test(p)) return "json";
+  if (/\.(sh|bash|zsh)$/.test(p)) return "bash";
+  if (/\.sql$/.test(p)) return "sql";
+  return "";
+}
+const ANALYZE_RE = /\.(m?js|jsx|tsx?|mts|cjs|py|html?|css|json|sh|sql|ya?ml|md)$/i;
+async function wspAllText() {
+  const todo = wsFiles.filter((f) => ANALYZE_RE.test(f.path) && (wsp.cache.get(f.path)?.sig !== wspSig(f) || !wsp.cache.has(f.path)));
+  if (todo.length) await wspFetch(todo);
+  const out = new Map();
+  for (const f of wsFiles) {
+    if (!ANALYZE_RE.test(f.path)) continue;
+    const c = wsp.cache.get(f.path);
+    if (c && !c.binary && typeof c.content === "string") out.set(f.path, c.content);
+  }
+  return out;
+}
+const DEF_RES = {
+  js: /\b(?:function|class|const|let|var|interface|type|enum)\s+([A-Za-z_$][\w$]*)/g,
+  python: /\b(?:def|class)\s+([A-Za-z_]\w*)/g,
+};
+function wspSymbolIndex(files) {
+  const idx = new Map();
+  for (const [path, content] of files) {
+    const lang = langOf(path);
+    const re = DEF_RES[lang === "python" ? "python" : "js"];
+    if (!/\.(m?js|jsx|tsx?|mts|cjs|py)$/.test(path)) continue;
+    const lines = content.split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      re.lastIndex = 0;
+      let m;
+      while ((m = re.exec(lines[i]))) {
+        const name = m[1];
+        if (!idx.has(name)) idx.set(name, []);
+        idx.get(name).push({ path, line: i + 1, kind: m[0].trim().split(/\s+/)[0] });
+      }
+    }
+  }
+  return idx;
+}
+function wiShowResults(title, rows) {
+  const box = $("#wi-results");
+  if (!box) return;
+  box.hidden = false;
+  box.innerHTML = `<div class="wi-res-h"><b>${esc(title)}</b><button class="btn q" id="wi-res-x" title="Close">✕</button></div>` +
+    (rows.length
+      ? rows.map((r, i) => `<button class="wi-res" data-i="${i}" title="${esc(r.loc ? `${r.loc.path}:${r.loc.line || ""}` : r.text)}"><span class="${r.sev === "error" ? "no" : r.sev === "warning" ? "warn" : "dim"}">${r.sev === "error" ? "✖" : r.sev === "warning" ? "⚠" : "•"}</span> ${esc(r.text)}</button>`).join("")
+      : `<div class="dim" style="padding:6px 10px;font-size:11.5px">no results</div>`);
+  box.querySelectorAll(".wi-res").forEach((b) => b.addEventListener("click", () => {
+    const r = rows[Number(b.dataset.i)];
+    if (r?.loc) wspGoto(r.loc);
+  }));
+  $("#wi-res-x").onclick = () => { box.hidden = true; };
+}
+async function wiFind() {
+  const q = window.prompt("Find in all workspace files (case-insensitive):");
+  if (!q) return;
+  const files = await wspAllText();
+  const ql = q.toLowerCase();
+  const rows = [];
+  for (const [path, content] of files) {
+    const lines = content.split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      if (lines[i].toLowerCase().includes(ql)) rows.push({ sev: "log", text: `${path}:${i + 1}  ${lines[i].trim().slice(0, 140)}`, loc: { path, line: i + 1 } });
+    }
+  }
+  wiShowResults(`find “${q}” — ${rows.length} match${rows.length === 1 ? "" : "es"} in ${files.size} file(s)`, rows.slice(0, 300));
+}
+function wiWordAtCaret() {
+  const ed = $("#wi-ed");
+  if (!ed) return "";
+  const s = ed.selectionStart, v = ed.value;
+  const isW = (ch) => /[\w$]/.test(ch);
+  let a = s, b = s;
+  while (a > 0 && isW(v[a - 1])) a--;
+  while (b < v.length && isW(v[b])) b++;
+  return v.slice(a, b);
+}
+async function wiGoDef() {
+  const w = wiWordAtCaret();
+  if (!w) { toast("put the caret on a symbol first"); return; }
+  const files = await wspAllText();
+  const idx = wspSymbolIndex(files);
+  const defs = idx.get(w) ?? [];
+  const rows = defs.map((d) => ({ sev: "log", text: `${d.kind} ${w} — ${d.path}:${d.line}`, loc: { path: d.path, line: d.line } }));
+  // fall back to every occurrence when no declaration was indexed
+  if (!rows.length) {
+    for (const [path, content] of files) {
+      const re = new RegExp(`\\b${w.replace(/\$/g, "\\$")}\\b`, "g");
+      const lines = content.split("\n");
+      for (let i = 0; i < lines.length; i++) {
+        re.lastIndex = 0;
+        if (re.test(lines[i])) rows.push({ sev: "log", text: `${w} — ${path}:${i + 1}`, loc: { path, line: i + 1 } });
+      }
+    }
+  }
+  wiShowResults(`go to definition of “${w}” — ${rows.length} location${rows.length === 1 ? "" : "s"}`, rows.slice(0, 300));
+}
+async function wiRename() {
+  const w = wiWordAtCaret();
+  if (!w) { toast("put the caret on the symbol to rename"); return; }
+  const nw = window.prompt(`Refactor: rename “${w}” to (applied across ALL workspace files):`, w);
+  if (!nw || nw === w) return;
+  if (!/^[A-Za-z_$][\w$]*$/.test(nw)) { toast("not a valid identifier", true); return; }
+  const files = await wspAllText();
+  const re = new RegExp(`\\b${w.replace(/\$/g, "\\$")}\\b`, "g");
+  let changedFiles = 0, occurrences = 0;
+  for (const [path, content] of files) {
+    re.lastIndex = 0;
+    if (!re.test(content)) continue;
+    re.lastIndex = 0;
+    const matches = content.match(re) ?? [];
+    const next = content.replace(re, nw);
+    const sha = wsp.cache.get(path)?.sha;
+    try {
+      const r = await wsExec("fs_write", { path, content: next, ...(sha ? { expect_sha256: sha } : {}) });
+      wsp.cache.set(path, { ...(wsp.cache.get(path) ?? { sig: "", sha: "", content: "", binary: false, mime: "" }), content: next, sha: r.sha256 });
+      changedFiles++;
+      occurrences += matches.length;
+    } catch (e) { toast(`rename: ${path} failed: ${e.message}`, true); }
+  }
+  if (wsp.editing && files.has(wsp.editing)) {
+    const ed = $("#wi-ed");
+    if (ed) {
+      re.lastIndex = 0;
+      ed.value = ed.value.replace(re, nw);
+      ed.dispatchEvent(new Event("input"));
+    }
+  }
+  await wsRefresh(true);
+  toast(`renamed ${w} → ${nw}: ${occurrences} occurrence(s) in ${changedFiles} file(s)`);
+}
+async function wiDiagnostics() {
+  const rows = [];
+  try {
+    const r = await wsExec("ws_check", { limit: 60 });
+    for (const d of r.diagnostics ?? []) rows.push({ sev: d.severity === "error" ? "error" : "warning", text: `[build] ${d.path}:${d.line}:${d.col} — ${d.message}`, loc: { path: d.path, line: d.line, col: d.col } });
+  } catch (e) { rows.push({ sev: "warning", text: `[build] ws_check unavailable: ${e.message}` }); }
+  const run = wsp.run;
+  if (run) {
+    for (const e of run.errors.values()) rows.push({ sev: "error", text: `[runtime]${e.path ? ` ${e.path}${e.line ? ":" + e.line : ""}` : ""} — ${e.message}${e.count > 1 ? ` (×${e.count})` : ""}`, loc: e.path ? { path: e.path, line: e.line, col: e.col } : null });
+    for (const w of run.warnings.values()) rows.push({ sev: "warning", text: `[runtime]${w.path ? ` ${w.path}${w.line ? ":" + w.line : ""}` : ""} — ${w.message}${w.count > 1 ? ` (×${w.count})` : ""}`, loc: w.path ? { path: w.path, line: w.line, col: w.col } : null });
+  }
+  wiShowResults(`diagnostics — ${rows.length} item(s) · build-time + run-time`, rows.slice(0, 300));
+  if (!rows.length) toast("clean: no build-time or run-time diagnostics");
+}
+$("#wsp-insp").addEventListener("click", (e) => {
+  if (e.target.id === "wi-ok") { wspAskApply(); return; }
+  if (e.target.id === "wi-no") { wsp.ask = null; wspInspect(); return; }
+  const a = e.target.closest("[data-a]")?.dataset.a;
+  if (!a) return;
+  const sel = wsp.sel;
+  const base = sel ? (sel.endsWith("/") ? sel : wspDir(sel)) : "";
+  if (a === "newfile") { wsp.ask = { kind: "newfile", label: "new file path", verb: "create", value: base }; wspInspect(); }
+  else if (a === "newdir") { wsp.ask = { kind: "newdir", label: "new folder path", verb: "create", value: base }; wspInspect(); }
+  else if (a === "rename") { wsp.ask = { kind: "rename", label: "new path", verb: "move", value: sel }; wspInspect(); }
+  else if (a === "refresh") wsRefresh(true);
+  else if (a === "delete") wspDelete(sel);
+  else if (a === "edit") wspEdit(sel);
+  else if (a === "entry") { wsp.entry = wspEntry() === sel && wsp.entry === sel ? "" : sel; wsp.page = ""; wspSave(); wspRenderTree(); wspInspect(); wspBuild(); }
+  else if (a === "download") wspDownload(sel);
+});
+async function wspEdit(path, reload = false, at = null) {
+  wspGuard(async () => {
+    wsp.sel = path; wsp.editing = path; wsp.dirty = false; wsp.buffer = null; wsp.stale = null; wsp.ask = null;
+    const f = wsFiles.find((x) => x.path === path);
+    if (reload || !f || wsp.cache.get(path)?.sig !== wspSig(f)) {
+      try { const r = await wsReadFull(path); wsp.cache.set(path, { sig: f ? wspSig(f) : "", sha: r.sha256, content: r.content ?? "", binary: Boolean(r.binary), mime: r.mime || "" }); }
+      catch (e) { wsp.editing = null; toast("open failed: " + e.message, true); wspPanes(); return; }
+    }
+    if (wspIsMobile()) globalThis.wspKit?.tab?.("code");
+    wspRenderTree(); wspInspect(); wspRenderEditor(true); wspTab("edit");
+    const ed = $("#wi-ed");
+    if (!ed) return;
+    // Phones show the code first; the keyboard opens on an explicit tap, not on open.
+    if (!at?.line) { ed.setSelectionRange(0, 0); if (!wspIsMobile()) ed.focus(); ed.scrollTop = ed.scrollLeft = 0; return; }
+    const lines = ed.value.split("\n");
+    const n = Math.min(Math.max(1, at.line), lines.length);
+    const start = lines.slice(0, n - 1).reduce((a, l) => a + l.length + 1, 0);
+    ed.focus();
+    ed.setSelectionRange(start + Math.max(0, Math.min((at.col || 1) - 1, lines[n - 1].length)), start + lines[n - 1].length);
+    const lh = parseFloat(getComputedStyle(ed).lineHeight) || 18;
+    ed.scrollTop = Math.max(0, (n - 4) * lh);
+  });
+}
+async function wspSaveFile() {
+  const path = wsp.editing;
+  const ed = $("#wi-ed");
+  if (!path || !ed) return;
+  try {
+    const sha = wsp.cache.get(path)?.sha;
+    const r = await wsExec("fs_write", { path, content: ed.value, ...(sha && wsp.stale !== path ? { expect_sha256: sha } : {}) });
+    wsp.dirty = false; wsp.buffer = null; wsp.stale = null;
+    wsp.cache.set(path, { sig: "", sha: r.sha256, content: ed.value, binary: false, mime: wsp.cache.get(path)?.mime || "" });
+    const d = r.diagnostics?.[0];
+    toast(`saved ${path} · ${r.bytes} B${d ? ` · ${r.diagnostics.length} problem${r.diagnostics.length > 1 ? "s" : ""}: line ${d.line}: ${d.message}` : ""}`, Boolean(d && d.severity === "error"));
+    // Re-run the app behind the editor so the console reflects the save.
+    await (wsp.live ? wspProbe() : wsRefresh(true));
+    wspInspect();
+  } catch (e) {
+    // Someone (usually the agent) changed the file after it was opened: keep the buffer, flag it stale.
+    if (/changed since you read it/.test(e.message)) { wsp.stale = path; wspInspect(); toast(`${path} changed on the server since you opened it — save again to overwrite, or revert to load it`, true); return; }
+    toast("save failed: " + e.message, true);
+  }
+}
+async function wspMove(from, to) {
+  const r = await wsExec("fs_read", { path: from, encoding: "auto", limit: 5000 });
+  const full = !r.binary && r.truncated ? await wsReadFull(from) : r;
+  await wsExec("fs_write", { path: to, content: full.content ?? "", ...(full.binary ? { encoding: "base64" } : {}) });
+  await wsExec("fs_delete", { path: from });
+  if (wsp.entry === from) wsp.entry = to;
+}
+async function wspAskApply() {
+  const ask = wsp.ask;
+  const v = ($("#wi-in")?.value ?? "").trim().replace(/^\/+/, "");
+  if (!ask) return;
+  try {
+    if (ask.kind === "newfile") {
+      if (!v || v.endsWith("/")) { toast("name the file", true); return; }
+      if (wsFiles.some((f) => f.path === v)) { toast(`${v} already exists`, true); return; }
+      await wsExec("fs_write", { path: v, content: "" });
+      wsp.ask = null;
+      await wsRefresh(true);
+      wspEdit(v);
+    } else if (ask.kind === "newdir") {
+      const dir = v.replace(/\/+$/, "");
+      if (!dir) { toast("name the folder", true); return; }
+      await wsExec("fs_write", { path: dir + "/.gitkeep", content: "" });
+      wsp.ask = null; wsp.collapsed.delete(dir + "/"); wsp.sel = dir + "/";
+      await wsRefresh(true);
+      wspInspect();
+    } else if (ask.kind === "rename") {
+      const from = ask.value;
+      if (!v || v === from) { wsp.ask = null; wspInspect(); return; }
+      if (from.endsWith("/")) {
+        const to = v.replace(/\/*$/, "/");
+        const moving = wsFiles.filter((f) => f.path.startsWith(from));
+        if (moving.some((f) => wsFiles.some((g) => g.path === to + f.path.slice(from.length)))) { toast("target folder has clashing files", true); return; }
+        $("#wsp-stat").textContent = `moving ${moving.length} files…`;
+        if (wsp.editing?.startsWith(from) && wsp.dirty) await wsExec("fs_write", { path: wsp.editing, content: $("#wi-ed").value });
+        for (const f of moving) await wspMove(f.path, to + f.path.slice(from.length));
+        if (wsp.editing?.startsWith(from)) {
+          const moved = to + wsp.editing.slice(from.length);
+          wsp.cache.set(moved, { ...wsp.cache.get(wsp.editing), content: $("#wi-ed")?.value ?? wsp.cache.get(wsp.editing)?.content ?? "", sig: "" });
+          wsp.editing = moved; wsp.dirty = false; wsp.buffer = null;
+        }
+        wsp.sel = to;
+      } else {
+        if (wsFiles.some((f) => f.path === v)) { toast(`${v} already exists`, true); return; }
+        const text = wsp.editing === from ? $("#wi-ed")?.value : null;
+        if (text != null && wsp.dirty) await wsExec("fs_write", { path: from, content: text });
+        await wspMove(from, v);
+        if (wsp.editing === from) { wsp.cache.set(v, { ...wsp.cache.get(from), content: text ?? wsp.cache.get(from)?.content ?? "", sig: "" }); wsp.editing = v; }
+        wsp.dirty = false; wsp.buffer = null;
+        wsp.sel = v;
+      }
+      wsp.ask = null;
+      wspSave();
+      await wsRefresh(true);
+      wspInspect();
+    }
+  } catch (e) { toast(`${ask.kind} failed: ${e.message}`, true); }
+}
+function wspDelete(path) {
+  if (!path) return;
+  const files = path.endsWith("/") ? wsFiles.filter((f) => f.path.startsWith(path)) : wsFiles.filter((f) => f.path === path);
+  if (!files.length) return;
+  confirmDialog(`Delete ${path}${files.length > 1 ? ` (${files.length} files)` : ""}? This cannot be undone.`, async () => {
+    try {
+      for (let i = 0; i < files.length; i += 16) {
+        const d = await req("/v1/tools/execute", { method: "POST", admin: true, body: { calls: files.slice(i, i + 16).map((f) => ({ name: "fs_delete", arguments: { path: f.path } })) } });
+        const bad = (d.results ?? []).find((r) => !r.ok);
+        if (bad) throw new Error(bad.error || bad.code || "fs_delete failed");
+      }
+      if (wsp.editing && files.some((f) => f.path === wsp.editing)) { wsp.editing = null; wsp.dirty = false; }
+      wsp.sel = null;
+      await wsRefresh(true);
+      wspInspect();
+    } catch (e) { toast("delete failed: " + e.message, true); wsRefresh(true); }
+  }, "Delete");
+}
+async function wspDownload(path) {
+  try {
+    const f = wsp.cache.get(path) ?? await wsReadFull(path);
+    const blob = f.binary ? new Blob([Uint8Array.from(atob(f.content), (ch) => ch.charCodeAt(0))], { type: f.mime || "application/octet-stream" }) : new Blob([wsp.editing === path ? $("#wi-ed").value : f.content], { type: "text/plain" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = path.split("/").pop() || "file";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  } catch (e) { toast("download failed: " + e.message, true); }
+}
+

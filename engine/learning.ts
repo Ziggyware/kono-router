@@ -1,11 +1,14 @@
+import { LEARN_CELL_PREFIX, LEARN_ARM_CELL_PREFIX, LESSON_PREFIX, LEARN_TTL_MS } from "../constants.ts";
+export { LEARN_CELL_PREFIX, LEARN_ARM_CELL_PREFIX, LESSON_PREFIX, LEARN_TTL_MS };
 // engine/learning.ts — learning subsystem, partitioned from engine.ts (originally main.ts).
 
 import { emptyCell, effectivePosterior, betaMean, observeCell, shouldPruneLesson, correctionFor, pruneCells } from "../learning.ts";
 import type { TaskClass, Lesson, GradedReward } from "../learning.ts";
 import { LEARNING_CELLS, TENANT_EVIDENCE_MIN, kv, ARM_CELLS, LESSONS, MAX_LEARN_CELLS } from "../state.ts";
 import { learnCellKey, tupleGlobalPosterior, armCellKey, logErr } from "../util.ts";
-import { learningKappa, PROVIDER_BREAKER, hydrateL1Cache } from "../main.ts";
-import type { MeshModelRecord, LearningCellRecord, ArmCellRecord, PendingDecision } from "../main.ts";
+import { learningKappa, hydrateL1Cache } from "../hydrate.ts";
+import { PROVIDER_BREAKER } from "../constants.ts";
+import type { MeshModelRecord, LearningCellRecord, ArmCellRecord, PendingDecision } from "../types.ts";
 import { executeTool } from "../tools.ts";
 import { kalmanObserve, clamp as clampNum, decorrelatedJitter } from "../math.ts";
 import { breakerProviderId, syntheticRecord } from "./providers.ts";
@@ -17,40 +20,6 @@ export const modelSeedFor = (tupleId: string) => () => {
   const i = tupleId.indexOf("::");
   return syntheticRecord(tupleId.slice(0, i), tupleId.slice(i + 2));
 };
-
-
-
-
-
-
-
-// ---------------------------------------------------------------------------
-// ASCK-L — THE LEARNING LOOP. Extends the ASCK posteriors above: every
-// router choice (tuple, strategy arm, compute budget, injected lesson) is
-// scored by a graded reward with provenance, and the scores live in
-// contextual Beta cells in KV, shrunk toward the tuple's global posterior
-// by empirical-Bayes pseudo-counts (learning.ts). Learning is pooled
-// globally by default; a tenant's own cells only take over once that
-// tenant has >= 30 pulls of evidence in the cell. No raw user content is
-// ever stored — only classes, signatures, rewards and ids.
-// ---------------------------------------------------------------------------
-
-export const LEARN_CELL_PREFIX = "mesh_learning_cells_v1";
-
-
-
-
-export const LEARN_ARM_CELL_PREFIX = "mesh_learning_arm_cells_v1";
-
-
-
-
-export const LESSON_PREFIX = "mesh_lessons_v1";
-
-
-
-
-export const LEARN_TTL_MS = 30_000;
 
 
 

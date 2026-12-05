@@ -1,0 +1,124 @@
+import type { Json } from "../../types.ts";
+import { kv } from "../../state.ts";
+import { emptyToolSkill, observeToolSkill, skillSummary } from "../../tools.ts";
+import type { ToolContext, ToolSkillRecord, ToolSkillSummary } from "../../tools.ts";
+import { errText } from "../../util.ts";
+import { compileForgedRun } from "../mesh.ts";
+import type { ToolVariantDef } from "./types.ts";
+import { COMPILED, LINEAGES, TOOL_LINEAGE_PREFIX, VARIANTS, VARIANT_SKILLS, VARIANT_SKILL_PREFIX, hydrateSpeciation, speciationConfig, speciationEnabled } from "./store.ts";
+
+// ---------------------------------------------------------------------------
+// Per-variant skill records (own store: canonical totals never double-count)
+// ---------------------------------------------------------------------------
+
+async function atomicVariantSkill(
+  variantId: string,
+  mutator: (current: ToolSkillRecord) => ToolSkillRecord,
+  maxRetries = 3,
+): Promise<void> {
+  const key = [VARIANT_SKILL_PREFIX, variantId];
+  const now = Date.now();
+  const seeded = VARIANT_SKILLS.get(variantId) ?? emptyToolSkill(variantId, now);
+  VARIANT_SKILLS.set(variantId, mutator(seeded));
+  for (let attempt = 0; attempt < maxRetries; attempt++) {
+    const entry = await kv.get<ToolSkillRecord>(key);
+    const updated = mutator(entry.value ?? emptyToolSkill(variantId, now));
+    const res = await kv.atomic().set(key, updated).commit();
+    if (res.ok) { VARIANT_SKILLS.set(variantId, updated); return; }
+    await new Promise((r) => setTimeout(r, 10 * (attempt + 1) + Math.random() * 15));
+  }
+}
+
+export async function recordVariantObservation(
+  variantId: string,
+  obs: { ok: boolean; ms: number; error?: string | null; code?: string | null },
+): Promise<void> {
+  try {
+    await atomicVariantSkill(variantId, (rec) =>
+      observeToolSkill(rec, { ok: obs.ok, ms: obs.ms, error: obs.ok ? null : obs.error ?? null, code: obs.ok ? null : obs.code ?? null }, Date.now()));
+  } catch (err) {
+    console.error("[speciation] variant skill update failed:", err);
+  }
+}
+
+export function variantSkillSummary(variantId: string, now = Date.now()): ToolSkillSummary {
+  const rec = VARIANT_SKILLS.get(variantId) ?? emptyToolSkill(variantId, now);
+  return skillSummary(rec, now);
+}
+
+// ---------------------------------------------------------------------------
+// Dispatch: variant selection + execution (called from the forge wrapper)
+// ---------------------------------------------------------------------------
+
+/** Arg-key sampler: records which argument *shapes* a tool is called with
+ *  (sorted key names only — never values). Persisted lazily by the cycle. */
+export function sampleArgPattern(name: string, args: Json): void {
+  const lin = LINEAGES.get(name);
+  if (!lin) return;
+  const shape = Object.keys(args ?? {}).sort().join(",");
+  lin.arg_patterns = lin.arg_patterns ?? {};
+  lin.arg_patterns[shape] = Math.min(1_000_000, (lin.arg_patterns[shape] ?? 0) + 1);
+  const total = Object.values(lin.arg_patterns).reduce((a, b) => a + b, 0);
+  if (total % 50 === 0) void kv.set([TOOL_LINEAGE_PREFIX, name], lin).catch(() => undefined);
+}
+
+/** Pick a non-champion variant for this call, or null to run the champion.
+ *  Synchronous by design: the plane cannot stall on evolution bookkeeping.
+ *  The champion floor is a guaranteed share; the rest is Thompson-split
+ *  among canaries on their measured posteriors. */
+export function pickVariant(name: string, locals: Json | undefined): ToolVariantDef | null {
+  if (!speciationEnabled()) return null;
+  void hydrateSpeciation();
+  const lin = LINEAGES.get(name);
+  if (!lin || lin.disabled || lin.pinned) return null;
+  const pin = locals?.tool_variant;
+  if (typeof pin === "string") {
+    const pinned = VARIANTS.get(pin);
+    if (pinned && pinned.name === name && pinned.status !== "retired") return pinned;
+  }
+  const canaries = lin.variants
+    .map((id) => VARIANTS.get(id))
+    .filter((v): v is ToolVariantDef => !!v && v.status === "canary");
+  if (canaries.length === 0) return null;
+  const cfg = speciationConfig();
+  if (Math.random() < cfg.championFloor) return null;
+  const now = Date.now();
+  let best: ToolVariantDef | null = null;
+  let bestDraw = -1;
+  for (const v of canaries) {
+    const rec = VARIANT_SKILLS.get(v.variant_id);
+    // No evidence yet: optimistic prior so fresh canaries get explored.
+    const draw = rec && rec.calls > 0 ? skillSummary(rec, now).competence_draw : 0.55 + Math.random() * 0.1;
+    if (draw > bestDraw) { bestDraw = draw; best = v; }
+  }
+  return best;
+}
+
+function compiledFor(def: ToolVariantDef): (args: Json, ctx: ToolContext) => Promise<unknown> {
+  let run = COMPILED.get(def.variant_id);
+  if (!run) {
+    run = compileForgedRun(def.code);
+    COMPILED.set(def.variant_id, run);
+  }
+  return run;
+}
+
+/** Execute a picked variant and record the outcome on *its* skill record.
+ *  Errors propagate exactly like a champion error — the plane's handling
+ *  (deadlines, error codes, canonical skill record) is untouched. */
+export async function runVariantExecution(def: ToolVariantDef, args: Json, ctx: ToolContext): Promise<unknown> {
+  const t0 = performance.now();
+  try {
+    const result = await compiledFor(def)(args, ctx);
+    void recordVariantObservation(def.variant_id, { ok: true, ms: Math.max(0, Math.round(performance.now() - t0)) });
+    return result;
+  } catch (err) {
+    void recordVariantObservation(def.variant_id, {
+      ok: false,
+      ms: Math.max(0, Math.round(performance.now() - t0)),
+      error: errText(err).slice(0, 200),
+      code: "TOOL_ERROR",
+    });
+    throw err;
+  }
+}

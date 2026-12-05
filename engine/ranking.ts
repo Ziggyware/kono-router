@@ -1,6 +1,6 @@
 // engine/ranking.ts — candidate scoring and ranking, extracted from engine/providers.ts.
 
-import type { MeshModelRecord, ScoredCandidate, RoutingMode } from "../main.ts";
+import type { MeshModelRecord, ScoredCandidate, RoutingMode } from "../types.ts";
 import { posteriorLowerBound } from "../learning.ts";
 import type { TaskClass } from "../learning.ts";
 import { clamp as clampNum, predictiveSigma, discountedPosterior, wilsonLowerBound, sampleBeta, ucbBonus, gumbelNoise } from "../math.ts";

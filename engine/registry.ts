@@ -1,7 +1,6 @@
 // engine/registry.ts — service-JSON registry machinery, extracted from engine/providers.ts.
 
-import { serviceJsonProviders } from "../main.ts";
-import type { ProviderSpec, CompletionOptions, ServiceJsonRegistry, ServiceJsonEndpoint } from "../main.ts";
+import type { ProviderSpec, CompletionOptions, ServiceJsonRegistry, ServiceJsonEndpoint } from "../types.ts";
 import { isEndpointConfigured, buildRotatedHeaders } from "../util.ts";
 import { SERVICE_JSON_FILE } from "./core.ts";
 import { openUpstreamAdaptive } from "./dispatch.ts";
@@ -293,4 +292,108 @@ export function makeServiceJsonProvider(endpoint: ServiceJsonEndpoint, validatio
         signal,
       ),
   };
+}
+
+import { UNIVERSAL_MODEL_ALIAS } from "../state.ts";
+import type { Json } from "../types.ts";
+import { NATIVE_MODEL_HINTS, isServiceJsonFile } from "./core.ts";
+import { analyzeModelCapabilities } from "./capabilities.ts";
+
+let SERVICE_JSON_REGISTRY: ServiceJsonRegistry | null = null;
+
+export let serviceJsonLoadError: string | null = null;
+
+export async function loadServiceJsonRegistry(): Promise<ServiceJsonRegistry | null> {
+  if (SERVICE_JSON_REGISTRY) return SERVICE_JSON_REGISTRY;
+
+  const body = await loadTextFile(SERVICE_JSON_FILE);
+  if (!body) {
+    const discovered = await discoverServiceJsonPath();
+    if (!discovered) {
+      serviceJsonLoadError = "services.json-not-found";
+      return null;
+    }
+    const raw = loadTextFile(discovered);
+    if (!raw) {
+      serviceJsonLoadError = "services.json-not-readable";
+      return null;
+    }
+    const parsed = parseServiceJsonRegistry(raw);
+    if (!parsed) {
+      serviceJsonLoadError = "services.json-schema-invalid";
+      return null;
+    }
+    SERVICE_JSON_REGISTRY = parsed;
+    return SERVICE_JSON_REGISTRY;
+  }
+
+  if (!isServiceJsonFile(SERVICE_JSON_FILE)) {
+    serviceJsonLoadError = "services.json-path-not-allowed";
+    return null;
+  }
+
+  const parsed = parseServiceJsonRegistry(body);
+  if (!parsed) {
+    serviceJsonLoadError = "services.json-schema-invalid";
+    return null;
+  }
+  SERVICE_JSON_REGISTRY = parsed;
+  return SERVICE_JSON_REGISTRY;
+}
+
+let serviceJsonProvidersPromise: Promise<ProviderSpec[]> | null = null;
+
+export function serviceJsonProviders(): Promise<ProviderSpec[]> {
+  if (!serviceJsonProvidersPromise) {
+    serviceJsonProvidersPromise = (async () => {
+      const registry = await loadServiceJsonRegistry();
+      if (!registry) return [];
+      const specs: ProviderSpec[] = [];
+      for (const endpoint of registry.endpoints) {
+        if (!isEndpointConfigured(endpoint)) continue;
+        const validationError = validateServiceJsonProvider(endpoint);
+        if (validationError) {
+          console.warn(`service-json endpoint skipped (${endpoint.name}): ${validationError}`);
+          continue;
+        }
+        specs.push(makeServiceJsonProvider(endpoint, validationError));
+      }
+      return specs;
+    })();
+  }
+  return serviceJsonProvidersPromise;
+}
+
+let modelHintsCache: Map<string, string[]> | null = null;
+
+export async function providerModelHints(): Promise<Map<string, string[]>> {
+  if (modelHintsCache) return modelHintsCache;
+  const map = new Map<string, string[]>(Object.entries(NATIVE_MODEL_HINTS).map(([k, v]) => [k, [...v]]));
+  try {
+    const registry = await loadServiceJsonRegistry();
+    if (registry) {
+      for (const e of registry.endpoints) {
+        if (!isEndpointConfigured(e)) continue;
+        const id = buildProviderIdFromEndpointName(e.name);
+        const telemetry = (e.telemetry ?? {}) as Json;
+        const discovered = Array.isArray(telemetry.discoveredModels)
+          ? (telemetry.discoveredModels as unknown[]).filter((x): x is string => typeof x === "string")
+          : [];
+        // Keep the strongest-looking models first (capability parser weed-out),
+        // then fall back to the alias accepted by the widest set of relays.
+        const ranked = discovered
+          .filter((m) => analyzeModelCapabilities(m).iqPrior > 0.5)
+          .sort((a, b) => analyzeModelCapabilities(b).iqPrior - analyzeModelCapabilities(a).iqPrior)
+          .slice(0, 6);
+        const hints = [e.defaultModel?.trim(), ...ranked, UNIVERSAL_MODEL_ALIAS]
+          .filter((m): m is string => Boolean(m && m.length < 200))
+          .filter((m, i, arr) => arr.findIndex((x) => x.toLowerCase() === m.toLowerCase()) === i);
+        map.set(id, hints.length > 0 ? hints : [UNIVERSAL_MODEL_ALIAS]);
+      }
+    }
+  } catch (err) {
+    console.error("model hints build failed:", err);
+  }
+  modelHintsCache = map;
+  return map;
 }

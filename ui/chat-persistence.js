@@ -1,0 +1,106 @@
+// ---- chat persistence -------------------------------------------------------
+// The stored copy is trimmed: reasoning traces, oversized tool results and
+// tool-call arguments (whole file contents ride in fs_write calls) are what
+// used to blow the localStorage quota and silently end saving — the old
+// saveConv swallowed the failure and its fallback dropped only images. The
+// router keeps the same trimmed copy per session (/v1/conversations), so a
+// full browser store no longer means a lost chat.
+const STORE_MARK = "…[trimmed for storage]";
+const capStr = (s, n) => typeof s === "string" && s.length > n ? s.slice(0, n) + STORE_MARK : s;
+function capToolArgs(args) {
+  if (typeof args !== "string") return args;
+  try {
+    const o = JSON.parse(args);
+    if (o && typeof o === "object" && !Array.isArray(o)) {
+      let changed = false;
+      for (const key of Object.keys(o)) if (typeof o[key] === "string" && o[key].length > 4000) { o[key] = capStr(o[key], 4000); changed = true; }
+      return changed ? JSON.stringify(o) : args;
+    }
+  } catch { /* not JSON: cap the raw string below */ }
+  return capStr(args, 4000);
+}
+function persistedConv(lean = false) {
+  const savedAt = Date.now();
+  conv.savedAt = savedAt;
+  return {
+    savedAt,
+    messages: conv.messages.map((m) => {
+      const o = { role: m.role };
+      const capBody = (s) => lean && m.role === "assistant" ? capStr(s, 20000) : s;
+      if (Array.isArray(m.content)) o.content = m.content.filter((b) => !lean || b.type !== "image_url").map((b) => b.type === "text" ? { ...b, text: capBody(b.text) } : b);
+      else o.content = capBody(m.content);
+      if (m.role === "tool") {
+        if (typeof o.content === "string") o.content = capStr(o.content, 4000);
+        if (m.tool_call_id) o.tool_call_id = m.tool_call_id;
+        if (m.name) o.name = m.name;
+      }
+      if (m.tool_calls?.length) o.tool_calls = m.tool_calls.map((t) => ({ ...t, function: t.function ? { ...t.function, arguments: capToolArgs(t.function.arguments) } : t.function }));
+      if (m._m && (m._m.trace || m._m.feedback)) o._m = { ...(m._m.trace ? { trace: m._m.trace } : {}), ...(m._m.feedback ? { feedback: m._m.feedback } : {}) };
+      return o;
+    }),
+  };
+}
+let convLocalOk = true;   // last local write result
+let convServerOk = null;   // null until a server save attempt settles
+let convSaveToastShown = false;
+let convSaveError = "server unavailable";
+let convPutTimer = 0;
+function noteSaveState() {
+  if (!convLocalOk && convServerOk === false && !convSaveToastShown) {
+    convSaveToastShown = true;
+    toast("chat could not be saved — local storage full and " + convSaveError, true);
+  }
+}
+async function putConv(copy, keepalive = false) {
+  try {
+    const res = await fetch(apiBase() + "/v1/conversations/current", { method: "PUT", headers: headers(), body: JSON.stringify({ saved: copy.savedAt, messages: copy.messages }), ...(keepalive ? { keepalive: true } : {}) });
+    if (!res.ok) throw new Error(res.status === 413 ? "server request too large (5 MB limit)" : "server unavailable");
+    convServerOk = true;
+  } catch (e) { convServerOk = false; convSaveError = netNote(e, apiBase() + "/v1/conversations/current"); noteSaveState(); }
+}
+function saveConv() {
+  const copy = persistedConv();
+  convLocalOk = store.set("chat", copy);
+  if (!convLocalOk) convLocalOk = store.set("chat", persistedConv(true));
+  if (!convLocalOk) noteSaveState();
+  clearTimeout(convPutTimer);
+  convPutTimer = setTimeout(() => putConv(copy), 600);
+}
+// A closing or hidden tab gets one last synchronous local write plus a
+// keepalive PUT — the debounced save alone would die with the page.
+function flushConv() {
+  const copy = persistedConv();
+  convLocalOk = store.set("chat", copy) || store.set("chat", persistedConv(true));
+  if (!convLocalOk) noteSaveState();
+  putConv(copy, true);
+}
+addEventListener("pagehide", flushConv);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushConv(); });
+// Boot restore: the server copy wins when it is newer than the local one.
+async function restoreConvFromServer() {
+  const initialSession = sessionId();
+  try {
+    const d = await req("/v1/conversations/current");
+    if (sessionId() !== initialSession || !d || !Array.isArray(d.messages) || typeof d.saved !== "number" || d.saved <= (conv.savedAt || 0)) return;
+    conv.messages = d.messages;
+    conv.savedAt = d.saved;
+    store.set("chat", { savedAt: d.saved, messages: d.messages });
+    renderThread(); updateModelHint();
+    globalThis.wspKit?.onRestored?.();
+  } catch { /* no server copy (404) or offline: the local chat stands */ }
+}
+const wire = (m) => {
+  const o = { role: m.role, content: m.content };
+  if (m.tool_calls?.length) o.tool_calls = m.tool_calls;
+  if (m.tool_call_id) o.tool_call_id = m.tool_call_id;
+  if (m.name) o.name = m.name;
+  return o;
+};
+const textOf = (c) => typeof c === "string" ? c : Array.isArray(c) ? c.filter((b) => b.type === "text").map((b) => b.text).join("\n") : "";
+// Router status notices (including ones saved before the degraded-history fix)
+// are never model answers: keep them out of outgoing wire history while leaving
+// the user's stored/exported record untouched.
+const isRouterStatusMsg = (m) => m?.role === "assistant" && !m?.tool_calls?.length &&
+  (m?._m?.degraded === true || /^\[kono-router\]\s+No upstream model endpoint returned a valid completion/.test(textOf(m?.content).trim()));
+const wireHistory = (list) => list.filter((m) => !isRouterStatusMsg(m)).map(wire);
+
