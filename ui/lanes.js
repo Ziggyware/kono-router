@@ -112,7 +112,7 @@ function drawTrack(cv, cs) {
   });
 }
 async function pollLanes() {
-  try { const t = performance.now(); await ping(); record(health); kpis(health); lanes(health); const cv = health.coverage ?? {}; $("#lstat").textContent = `${new Date().toLocaleTimeString()} · ${ms(performance.now() - t)}${cv.providers_active ? ` · ${cv.providers_ranked}/${cv.providers_active} providers ranked (the rest are reached by the exhaustive sweep)` : ""}`; $("#lstat").className = "dim"; }
+  try { const t = performance.now(); await ping(); record(health); kpis(health); lanes(health); if (typeof lanesViz === "function") lanesViz(health); const cv = health.coverage ?? {}; $("#lstat").textContent = `${new Date().toLocaleTimeString()} · ${ms(performance.now() - t)}${cv.providers_active ? ` · ${cv.providers_ranked}/${cv.providers_active} providers ranked (the rest are reached by the exhaustive sweep)` : ""}`; $("#lstat").className = "dim"; }
   catch (e) { $("#lstat").textContent = e.message; $("#lstat").className = "no"; }
 }
 function scheduleLanes() {
