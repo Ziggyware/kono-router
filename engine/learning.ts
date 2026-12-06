@@ -13,6 +13,7 @@ import { executeTool } from "../tools.ts";
 import { kalmanObserve, clamp as clampNum, decorrelatedJitter } from "../math.ts";
 import { breakerProviderId, syntheticRecord } from "./providers.ts";
 import { atomicUpdateModel, atomicUpdateModelOrCreate } from "./core.ts";
+import { classifyFailure } from "./dispatch/failure.ts";
 
 /** Seed for lazy model-row creation: the catalog record for a tuple that
  *  has never been persisted (catalog sync seeds L1 only). */
@@ -279,8 +280,20 @@ export async function resetBenchedEndpoints(now = Date.now()): Promise<number> {
 
 export async function recordTupleFailure(tupleId: string, errMsg: string): Promise<void> {
   const now = Date.now();
+  const f = classifyFailure(errMsg);
+  // Request-local failures (safety filter on a long conversation, context window
+  // overflow, client abort) say nothing about whether the endpoint is healthy.
+  // Record them for observability WITHOUT benching the model for 15 minutes,
+  // poisoning its posterior, or tripping the provider circuit breaker.
+  if (!f.penalizesModel) {
+    await atomicUpdateModelOrCreate(tupleId, modelSeedFor(tupleId), (r) => ({
+      ...r,
+      last_error: f.message.slice(0, 200),
+    }));
+    return;
+  }
   const pid = breakerProviderId(tupleId);
-  if (pid) {
+  if (pid && f.countsTowardBreaker) {
     const state = PROVIDER_BREAKER.get(pid) || { fails: 0, openUntil: 0 };
     state.fails += 1;
     if (state.fails >= BREAKER_FAIL_THRESHOLD) {
@@ -290,23 +303,23 @@ export async function recordTupleFailure(tupleId: string, errMsg: string): Promi
     }
     PROVIDER_BREAKER.set(pid, state);
   }
-  const baseSec = errMsg.includes("429")
-    ? 120
-    : errMsg.includes("401") || errMsg.includes("403")
-    ? 900
-    : 60;
+  const baseSec = Math.max(1, f.cooldownSec);
+  const betaCost = f.kind === "rate_limit" ? 0.4 : f.kind === "bad_request" ? 0.5 : 1.5;
 
   await atomicUpdateModelOrCreate(tupleId, modelSeedFor(tupleId), (r) => {
     const streak = r.failure_streak + 1;
     const backoffMultiplier = Math.min(8, Math.pow(1.5, streak - 1));
+    // A Retry-After / quota cooldown must not be jittered below the server's own wait.
+    const jittered = decorrelatedJitter(baseSec * 1000, Math.round(baseSec * backoffMultiplier * 1000), 900_000);
+    const cooldownMs = Math.max(f.cooldownSec * 1000, jittered);
     return {
       ...r,
       failure_streak: streak,
       alpha_success: Math.max(1.0, (r.alpha_success || 2.0) * 0.9),
-      beta_failure: Math.min(50, (r.beta_failure || 1.0) + 1.5),
-      cooldown_until: now + decorrelatedJitter(baseSec * 1000, Math.round(baseSec * backoffMultiplier * 1000), 900_000),
-      ewma_ttft_ms: Math.min(18000, r.ewma_ttft_ms * 1.4),
-      last_error: errMsg.slice(0, 200),
+      beta_failure: Math.min(50, (r.beta_failure || 1.0) + betaCost),
+      cooldown_until: now + Math.min(900_000, cooldownMs),
+      ewma_ttft_ms: f.kind === "rate_limit" ? r.ewma_ttft_ms : Math.min(18000, r.ewma_ttft_ms * 1.4),
+      last_error: f.message.slice(0, 200),
     };
   });
 }

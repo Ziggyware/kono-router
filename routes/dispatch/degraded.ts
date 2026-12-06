@@ -1,14 +1,14 @@
-import { sanitizeUpstreamError } from "../../engine/dispatch.ts";
+import { classifyFailure, failureAdvice, sanitizeUpstreamError } from "../../engine/dispatch.ts";
 import { SSE_HEADERS } from "../../state.ts";
 import type { Context } from "hono";
 
 export function degradationMessage(attempts: number, endpoints: number, lastErr: string): string {
-  const cleanErr = sanitizeUpstreamError(lastErr, 160);
-  const tail = cleanErr ? ` Last upstream error: ${cleanErr}.` : "";
-  return `[kono-router] No upstream model endpoint returned a valid completion for this request. ` +
-    `All ${endpoints} configured endpoints were attempted (${attempts} dispatch attempts, including ` +
-    `cross-lane fallbacks, protocol negotiation and a full endpoint sweep).${tail} ` +
-    `No answer was fabricated — please retry shortly. GET /health and GET /v1/endpoints show live coverage.`;
+  const f = classifyFailure(lastErr);
+  const cleanErr = sanitizeUpstreamError(lastErr, 200);
+  const tail = cleanErr ? ` Cause: ${cleanErr}.` : "";
+  return `[kono-router] No upstream model endpoint returned a valid completion for this request ` +
+    `(${attempts} dispatch attempts across ${endpoints} configured endpoints).${tail} ` +
+    `${failureAdvice(f)} Live coverage: GET /health and GET /v1/endpoints.`;
 }
 
 
@@ -27,6 +27,7 @@ export interface DegradedOpts {
 
 
 export function degradedMeta(o: DegradedOpts) {
+  const f = classifyFailure(o.lastErr);
   return {
     degraded: true,
     endpoints_available: o.endpoints,
@@ -34,6 +35,8 @@ export function degradedMeta(o: DegradedOpts) {
     attempts: o.attempts,
     requested_model: o.requestedModel,
     reason: "all_upstreams_failed",
+    failure_kind: f.kind,
+    ...(f.retryAfterSec !== undefined ? { retry_after_sec: f.retryAfterSec } : {}),
     trace_id: o.traceId,
   };
 }

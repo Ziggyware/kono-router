@@ -1,6 +1,6 @@
 import type { Delta, Json, ToolCallDelta } from "../../types.ts";
 import { TEXT_CALL_OPENERS, normalizeToolName, parseTextToolCalls, resolveTool } from "../../tools.ts";
-import { sanitizeUpstreamError } from "./wire.ts";
+import { classifyUpstreamHttpError, UpstreamFailureError } from "./failure.ts";
 
 export function firstString(...xs: unknown[]): string | undefined {
   for (const x of xs) {
@@ -38,8 +38,13 @@ export function extractJsonDelta(data: unknown): Delta | null {
   const obj = data as Json;
   if (obj.error) {
     const e = obj.error as Json;
-    const detail = typeof e?.message === "string" ? e.message : typeof obj.error === "string" ? obj.error : JSON.stringify(e);
-    throw new Error(`UPSTREAM_ERR: ${sanitizeUpstreamError(detail)}`);
+    const hasCode = typeof e?.code === "number" || (typeof e?.code === "string" && /^\d{3}$/.test(e.code));
+    if (!hasCode) {
+      const f = classifyUpstreamHttpError(0, null, JSON.stringify({ error: obj.error }));
+      if (f.kind === "upstream") throw new Error(`UPSTREAM_ERR: ${f.detail}`);
+      throw new UpstreamFailureError({ ...f, message: `UPSTREAM_ERR: ${f.detail}`.slice(0, 280) });
+    }
+    throw new UpstreamFailureError(classifyUpstreamHttpError(0, null, JSON.stringify({ error: obj.error })));
   }
   const choice = (Array.isArray(obj.choices) ? obj.choices[0] : obj.choices) as Json | undefined;
   const msg = (choice?.message ?? choice?.delta ?? obj.message ?? obj.delta ?? {}) as Json;

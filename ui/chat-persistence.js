@@ -104,3 +104,17 @@ const isRouterStatusMsg = (m) => m?.role === "assistant" && !m?.tool_calls?.leng
   (m?._m?.degraded === true || /^\[kono-router\]\s+No upstream model endpoint returned a valid completion/.test(textOf(m?.content).trim()));
 const wireHistory = (list) => list.filter((m) => !isRouterStatusMsg(m)).map(wire);
 
+// Concise, actionable headline for a degraded turn (full cause stays in k.degradedNote).
+function degradedHeadline(k) {
+  const kind = k.failureKind ?? (/safety\/moderation|safety filter/i.test(k.degradedNote ?? "") ? "content_policy"
+    : /rate limit|quota/i.test(k.degradedNote ?? "") ? "rate_limit"
+    : /context window/i.test(k.degradedNote ?? "") ? "context_length" : "");
+  const suffix = "nothing was added to chat history";
+  if (kind === "content_policy") return `Blocked by an upstream safety filter — start a new chat or rephrase recent messages (${suffix}).`;
+  if (kind === "context_length") return `Conversation exceeds available models' context window — start a new chat (${suffix}).`;
+  if (kind === "rate_limit") return `Upstream free-tier rate limits reached${k.retryAfterSec ? ` · retry in ~${k.retryAfterSec}s` : ""} (${suffix}).`;
+  if (kind === "auth") return `An upstream provider rejected its API key (${suffix}).`;
+  if (kind === "credits") return `An upstream provider is out of credits / free allowance (${suffix}).`;
+  return `Every upstream endpoint failed${k.attempts ? ` (${k.attempts} attempts)` : ""} — no answer was inserted into chat.`;
+}
+

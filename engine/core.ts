@@ -4,6 +4,7 @@ import { encoder, IP_BUCKETS, MAX_BURST, REFILL_PER_SEC } from "../constants.ts"
 import type { MeshModelRecord } from "../types.ts";
 import { L1_CACHE, kv, UNIVERSAL_MODEL_ALIAS, VIRTUAL_TUPLES } from "../state.ts";
 import type { MiddlewareHandler } from "hono";
+import { selectHealthyKey } from "./dispatch/failure.ts";
 
 
 
@@ -114,10 +115,8 @@ export function checkRateLimit(ip: string): boolean {
 
 
 export function pickOpenRouterKey(): string | null {
-  const raw = Deno.env.get("OPENROUTER_API_KEY") || Deno.env.get("OPENROUTER_API_KEYS") || "";
-  const keys = raw.split(",").map((k) => k.trim()).filter(Boolean);
-  if (keys.length === 0) return null;
-  return keys[Math.floor(Math.random() * keys.length)];
+  const raw = [Deno.env.get("OPENROUTER_API_KEY") ?? "", Deno.env.get("OPENROUTER_API_KEYS") ?? ""].join(",");
+  return selectHealthyKey(raw.split(","));
 }
 
 

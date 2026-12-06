@@ -622,6 +622,7 @@ textarea.wi-ed.hl { position: relative; z-index: 1; background: transparent; col
   white-space: pre-wrap; word-break: break-word; font-family: var(--mono); font-size: 11.5px;
 }
 .msg.a .md { min-height: 1px; }
+.degraded-note { padding: 8px 12px; border-left: 3px solid var(--warn); background: color-mix(in oklab, var(--warn) 8%, transparent); border-radius: 0 6px 6px 0; color: var(--mid); font: 400 12px/1.6 var(--mono); white-space: pre-wrap; word-break: break-word; }
 .meta { color: var(--dim); font-size: 11px; margin-bottom: 7px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-family: var(--mono); }
 .meta b { color: var(--mid); font-weight: 500; font-size: 10.5px; padding: 3px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
 .meta > span { padding: 3px 8px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line); font-size: 10.5px; }

@@ -74,7 +74,13 @@ function paint(el, m, i) {
     $("summary", rs).innerHTML = `<span class="rhd">${thinking ? "thinking" : "reasoning"} · ${kfmt(m.reasoning_content.length)} chars${k.rsMs ? ` · ${ms(k.rsMs)}` : ""}</span>${rsStrip(r.mix)}${thinking && !rs.open && r.last ? `<span class="rtail">${esc(r.last)}</span>` : ""}`;
     if (stick) rb.scrollTop = rb.scrollHeight;
   }
-  renderMd($(".md", el), textOf(m.content), !live);
+  const showNotice = Boolean(k.degraded && k.degradedNote && !textOf(m.content).trim());
+  if (showNotice) {
+    // Router status notices are rendered as escaped diagnostics, never markdown/HTML answers.
+    $(".md", el).innerHTML = `<div class="degraded-note">${esc(k.degradedNote)}</div>`;
+  } else {
+    renderMd($(".md", el), textOf(m.content), !live);
+  }
   const tc = $(".tcalls", el);
   if (m.tool_calls?.length) {
     const done = answeredIds(i);

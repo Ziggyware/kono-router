@@ -1,6 +1,6 @@
 /** Request normalisation, tool-plane exposure, ASCK-L context, ranking, compute budget,
  *  four-tier dispatchers and the build gate for POST /v1/chat/completions. */
-import { isAdminContext, normalizeMessages, toolCaps } from "../../engine/dispatch.ts";
+import { classifyFailure, isAdminContext, normalizeMessages, preferFailure, toolCaps } from "../../engine/dispatch.ts";
 import { contextualPosterior, resetBenchedEndpoints } from "../../engine/learning.ts";
 import { PROVIDERS, activeProviderList, allSweepCandidates, getRankedCandidates } from "../../engine/providers.ts";
 import { withRequestPolicy } from "../../engine/request-policy.ts";
@@ -366,8 +366,8 @@ const dispatchOnce = async (): Promise<Dispatched> => {
         } catch (e) {
           clearTimeout(tierDeadline);
           if (tier.allowRetried) for (const id of tierTried) tried.add(id);
-          err = e;
-          state.lastErr = e;
+          err = err ? preferFailure([err, e]) : e;
+          state.lastErr = err;
           tierSpan.end("error", { attempted: tierTried.size, error: errText(e).slice(0, 200) });
           console.warn(`[race] tier ${i + 1} (${tier.label}) exhausted: ${errText(e)}`);
           if (master.signal.aborted) break;
@@ -383,14 +383,21 @@ const dispatch = async (): Promise<Dispatched> => {
         } catch (e) {
           if (master.signal.aborted || attempt >= BENCH_RESET_WAITS_MS.length) throw e;
           const text = errText(e);
-          const rateLimited = /429|rate.?limit|too many requests/i.test(text);
-          const lifted = rateLimited || /exhausted/i.test(text)
+          const failure = classifyFailure(e);
+          // Safety blocks / context overflow / bad auth will fail identically on every
+          // retry of the same conversation — surface the real reason immediately.
+          if (!failure.penalizesModel || ["auth", "bad_request", "waf_challenge"].includes(failure.kind)) throw e;
+          const rateLimited = failure.kind === "rate_limit" || /429|rate.?limit|too many requests/i.test(text);
+          const catalogBenched = /All configured endpoints exhausted/i.test(text);
+          const lifted = rateLimited || catalogBenched
             ? await resetBenchedEndpoints().catch(() => 0)
             : 0;
-          if (!rateLimited && lifted === 0) throw e;
-          const waitMs = BENCH_RESET_WAITS_MS[attempt];
+          if (lifted === 0 && (!rateLimited || attempt >= 1)) throw e;
+          const waitMs = lifted === 0 && failure.retryAfterSec
+            ? Math.max(BENCH_RESET_WAITS_MS[attempt], Math.min(failure.retryAfterSec * 1000, 10_000))
+            : BENCH_RESET_WAITS_MS[attempt];
           root.event("bench_reset_retry", { attempt: attempt + 1, lifted, wait_ms: waitMs, error: text.slice(0, 160) });
-          console.warn(`[race] rate-limit wall: lifted ${lifted} bench(es); retry ${attempt + 1}/${BENCH_RESET_WAITS_MS.length} in ${waitMs}ms`);
+          console.warn(`[race] ${rateLimited ? "rate-limit wall" : "benched catalog"}: lifted ${lifted} bench(es); retry ${attempt + 1}/${BENCH_RESET_WAITS_MS.length} in ${waitMs}ms`);
           tried.clear();
           await new Promise<void>((resolve) => {
             const t = setTimeout(resolve, waitMs);
