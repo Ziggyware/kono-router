@@ -45,5 +45,5 @@ export function joinerMessages(question: string, observations: string[], mustFin
 /** One executed node as the planner and joiner see it. */
 export function observe(r: NodeRun): string {
   const call = `${r.id} = ${r.tool}(${truncate(safeStringify(r.args), 400)})`;
-  return r.status === "ok" ? `${call} → ${truncate(safeStringify(r.result), 1500)}` : `${call} → ${r.status} ${r.code ?? ""}: ${r.error ?? ""}`;
+  return r.status === "ok" ? `${call} → ${truncate(safeStringify(r.result), 6000)}` : `${call} → ${r.status} ${r.code ?? ""}: ${r.error ?? ""}`;
 }

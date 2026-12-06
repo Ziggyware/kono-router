@@ -72,7 +72,7 @@ export async function compile(o: CompileOptions): Promise<CompileResult> {
       for (let attempt = 0; attempt < 2 && v === undefined; attempt++) {
         llm++;
         compilerTrips++;
-        joined = await o.complete(joinerMessages(o.question, observations, last), { temperature: 0, max_tokens: 3000, signal: ctrl.signal, attempt });
+        joined = await o.complete(joinerMessages(o.question, observations, last), { temperature: 0, max_tokens: 8192, signal: ctrl.signal, attempt });
         v = lastJson(joined.content, isVerdict);
       }
       const replan = !last && isObj(v) && v.action === "replan";

@@ -522,11 +522,13 @@ export async function openUpstreamAdaptive(
   const model = String(payload.model ?? "");
   const messages = payload.messages;
   // Tool fields are semantic, not optional tuning: simpler rungs keep them.
-  const toolFields = Object.fromEntries(
-    ["tools", "tool_choice", "parallel_tool_calls"].filter((k) => payload[k] !== undefined).map((k) => [k, payload[k]]),
+  const coreFields = Object.fromEntries(
+    ["tools", "tool_choice", "parallel_tool_calls", "max_tokens", "temperature", "response_format"]
+      .filter((k) => payload[k] !== undefined)
+      .map((k) => [k, payload[k]]),
   );
-  const minimal: Record<string, unknown> = { model, messages, ...toolFields };
-  const alias: Record<string, unknown> = { model: UNIVERSAL_MODEL_ALIAS, messages, ...toolFields };
+  const minimal: Record<string, unknown> = { model, messages, ...coreFields };
+  const alias: Record<string, unknown> = { model: UNIVERSAL_MODEL_ALIAS, messages, ...coreFields };
   const rungs: Array<{ p: Record<string, unknown>; stream: boolean }> = [
     { p: payload, stream: true },
     { p: minimal, stream: true },

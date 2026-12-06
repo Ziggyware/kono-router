@@ -244,15 +244,7 @@ honoApp.post("/v1/chat/completions", async (c) => {
     const planeActive = Boolean(autoTools && agentRounds > 0);
     const effArm = builder ? baselineArm : (planeActive ? arm : baselineArm);
     const variantText = !builder && planeActive ? PROMPT_VARIANTS[effArm.promptVariant] : null;
-    if (variantText) messages.unshift({ role: "system", content: variantText });
     const injectedLessons = planeActive ? rankLessons([...LESSONS.values()], taskCtx.taskClass, 2, Math.random) : [];
-    if (injectedLessons.length > 0) {
-      messages.unshift({
-        role: "system",
-        content: "Lessons learned from verified failures on similar tasks:\n" +
-          injectedLessons.map((l) => `- ${l.correction}`).join("\n"),
-      });
-    }
     const learnCtx: LearnCtx = {
       traceId: root.traceId,
       taskCtx,
@@ -268,7 +260,9 @@ honoApp.post("/v1/chat/completions", async (c) => {
     // One line of instruction materially raises tool-use rates on small free
     // models, which otherwise answer from memory. Only added when the router
     // will actually execute the calls; opt out with kono_preamble: false.
+    const sysParts: string[] = [];
     if (autoTools && agentRounds > 0 && body.kono_preamble !== false) {
+      sysParts.push(toolPreamble(autoTools));
       // The session's workspace, so the model knows what project exists, what
       // the preview runs and what is broken, before deciding how to answer.
       let briefTimer: ReturnType<typeof setTimeout> | undefined;
@@ -278,8 +272,22 @@ honoApp.post("/v1/chat/completions", async (c) => {
           new Promise<null>((r) => { briefTimer = setTimeout(() => r(null), 1200); }),
         ]).finally(() => clearTimeout(briefTimer))
         : null;
-      if (brief) messages.unshift({ role: "system", content: brief });
-      messages.unshift({ role: "system", content: toolPreamble(autoTools) });
+      if (brief) sysParts.push(brief);
+    }
+    if (injectedLessons.length > 0) {
+      sysParts.push(
+        "Lessons learned from verified failures on similar tasks:\n" +
+          injectedLessons.map((l) => `- ${l.correction}`).join("\n"),
+      );
+    }
+    if (variantText) sysParts.push(variantText);
+    if (sysParts.length > 0) {
+      const combined = sysParts.join("\n\n");
+      if (messages[0]?.role === "system" && typeof messages[0].content === "string") {
+        messages[0] = { role: "system", content: `${combined}\n\n${messages[0].content}` };
+      } else {
+        messages.unshift({ role: "system", content: combined });
+      }
     }
     const { hasVisionPayload } = extractMessageText(messages);
 
@@ -305,10 +313,13 @@ honoApp.post("/v1/chat/completions", async (c) => {
       response_format: body.response_format,
     };
     // Builder profile: the request temperature is used exactly as sent.
+    const defaultTemp = (taskCtx.taskClass === "code" || taskCtx.taskClass === "math" || taskCtx.taskClass === "json" || hasTools) ? 0.2 : 0.7;
     if (!builder && learnCtx.arm.temperatureDelta !== 0) {
       completionOptions.temperature = Number(
-        clampNum((completionOptions.temperature ?? 0.7) + learnCtx.arm.temperatureDelta, 0, 2).toFixed(2),
+        clampNum((completionOptions.temperature ?? defaultTemp) + learnCtx.arm.temperatureDelta, 0, 2).toFixed(2),
       );
+    } else if (completionOptions.temperature === undefined && defaultTemp < 0.7) {
+      completionOptions.temperature = defaultTemp;
     }
 
     // free:tools ranks the smart lane by learned tool-call competence.
