@@ -28,7 +28,7 @@ export async function noteImageOutcome(id: string, err?: unknown): Promise<void>
 export async function generateViaOpenAIImages(url: string, headers: Record<string, string>, model: string, prompt: string, size: string): Promise<string> {
   const res = await fetch(url, {
     method: "POST",
-    headers: { ...buildRotatedHeaders(headers), "content-type": "application/json" },
+    headers: { ...Object.fromEntries(buildRotatedHeaders(headers)), "content-type": "application/json" },
     body: JSON.stringify({ model, prompt, n: 1, size }),
     signal: AbortSignal.timeout(60000),
   });

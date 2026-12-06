@@ -53,30 +53,25 @@ export function toolPlaneTotals(now = Date.now()): { tools: number; instrumented
 
 
 
-export function buildRotatedHeaders(baseHeaders: Record<string, string>): Headers {
-  const uaPool = [
-    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/142.0.0.0 Safari/537.36",
-    "OpenAI/v1 PythonBindings/1.82.0",
-    "continue-dev/1.4.12 (darwin-arm64)",
-    "cline/4.1.0 vscode/1.105.0",
-    "roo-code/3.18.0 (win32-x64)",
-    "opencode-ai/2.6.4 (linux-x64)",
-  ];
-  const entries = Object.entries({
-    "Accept": "application/json, text/event-stream",
-    "Accept-Language": "en-US,en;q=0.9",
-    "Cache-Control": "no-cache",
-    "User-Agent": uaPool[Math.floor(Math.random() * uaPool.length)],
-    ...baseHeaders,
-    "Content-Type": "application/json",
-  });
+export const DEFAULT_UPSTREAM_UA = "kono-router/1.0 (+https://github.com/Ziggyware/kono-router)";
 
-  for (let i = entries.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [entries[i], entries[j]] = [entries[j], entries[i]];
-  }
+/**
+ * Build upstream HTTP headers with a stable API-client fingerprint.
+ * Previously this spoofed desktop Chrome / IDE User-Agents and shuffled header
+ * order from datacenter IPs — an anomaly Cloudflare bot management answers with
+ * HTTP 403. Providers can still set their required UA (Kilo, OpenCode) via baseHeaders.
+ */
+export function buildRotatedHeaders(baseHeaders: Record<string, string>): Headers {
+  const hasUA = Object.keys(baseHeaders).some((k) => k.toLowerCase() === "user-agent");
+  const defaultUA = Deno.env.get("KONO_UPSTREAM_UA")?.trim() || DEFAULT_UPSTREAM_UA;
   const h = new Headers();
-  for (const [k, v] of entries) h.set(k, v);
+  h.set("Accept", "application/json, text/event-stream");
+  h.set("Cache-Control", "no-cache");
+  if (!hasUA) h.set("User-Agent", defaultUA);
+  for (const [k, v] of Object.entries(baseHeaders)) {
+    if (v !== undefined && v !== null && String(v) !== "") h.set(k, String(v));
+  }
+  h.set("Content-Type", "application/json");
   return h;
 }
 

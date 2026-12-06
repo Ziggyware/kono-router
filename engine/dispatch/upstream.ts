@@ -5,6 +5,49 @@ import { currentSpan } from "../../trace.ts";
 import { buildRotatedHeaders, errText, mergeToolCalls } from "../../util.ts";
 import { detectWireBlob, stripCodeForWireCheck, verifyCleanText } from "./wire.ts";
 import { liftTextToolCalls, parseDeltas, refineDeltas } from "./sse.ts";
+import { classifyFailure, classifyUpstreamHttpError, isNegotiableClassified, noteBearerKeyFailure, UpstreamFailureError } from "./failure.ts";
+
+const MAX_ERROR_BODY_BYTES = 8_192;
+
+/** Read a bounded prefix of an upstream error body without letting a trickled body stall failover. */
+export async function readBoundedErrorBody(res: Response, maxBytes = MAX_ERROR_BODY_BYTES): Promise<string> {
+  if (!res.body) return "";
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const read = async (): Promise<Uint8Array> => {
+      const reader = res.body!.getReader();
+      const chunks: Uint8Array[] = [];
+      let total = 0;
+      try {
+        while (total < maxBytes) {
+          const { done, value } = await reader.read();
+          if (done || !value) break;
+          const take = Math.min(value.length, maxBytes - total);
+          chunks.push(value.subarray(0, take));
+          total += take;
+          if (total >= maxBytes) break;
+        }
+      } finally {
+        await reader.cancel().catch(() => {});
+      }
+      const out = new Uint8Array(total);
+      let off = 0;
+      for (const c of chunks) { out.set(c, off); off += c.length; }
+      return out;
+    };
+    const bytes = await Promise.race([
+      read(),
+      new Promise<Uint8Array>((resolve) => {
+        timer = setTimeout(() => { res.body?.cancel().catch(() => {}); resolve(new Uint8Array(0)); }, 1_500);
+      }),
+    ]);
+    return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
+  } catch {
+    return "";
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 // Enough text for POISON_REGEX phrases and the 32-char entropy floor to be decidable.
 export const COMMIT_CHARS = 64;
@@ -31,24 +74,18 @@ export async function openUpstream(
   });
 
   if (!res.ok || !res.body) {
-    await res.body?.cancel().catch(() => {});
-    if (res.status === 429) throw new Error("HTTP_429: Rate limit");
-    if (res.status === 401 || res.status === 403) throw new Error(`HTTP_${res.status}: Blocked`);
-    // 4xx/501 here almost always means "this relay does not accept stream:true"
-    // or "does not understand one of the optional params". Tagged as negotiable
-    // so openUpstreamAdaptive can retry a simpler wire shape.
-    if ([400, 404, 405, 415, 422, 501].includes(res.status)) {
-      throw new Error(`PROTOCOL_HTTP_${res.status}: retry with a simpler payload`);
-    }
-    throw new Error(`HTTP_${res.status}: Upstream error`);
+    const errBody = res.body ? await readBoundedErrorBody(res) : "";
+    const failure = classifyUpstreamHttpError(res.status, res.headers, errBody);
+    noteBearerKeyFailure(headers, failure);
+    throw new UpstreamFailureError(failure);
   }
 
   // A proxy login page, WAF challenge, or misconfigured relay often answers
   // 200 text/html. Never let it enter the TTFT race as a model answer.
   const contentType = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
   if (contentType === "text/html" || contentType === "application/xhtml+xml") {
-    await res.body.cancel().catch(() => {});
-    throw new Error(`POISON_SOFTBLOCK: Upstream returned ${contentType} instead of a completion`);
+    const errBody = await readBoundedErrorBody(res);
+    throw new UpstreamFailureError(classifyUpstreamHttpError(200, res.headers, errBody || `Upstream returned ${contentType} instead of a completion`));
   }
 
   const declared = Array.isArray(payload.tools)
@@ -131,10 +168,7 @@ export async function openUpstream(
 
 
 export function isNegotiableFailure(e: unknown): boolean {
-  if (e instanceof Error && /abort/i.test(e.name) && /HEDGE_LOST|CLIENT_DISCONNECTED|TIMEOUT/.test(e.message)) return false;
-  const m = e instanceof Error ? e.message : String(e);
-  return /^(PROTOCOL_|HTTP_400|HTTP_404|HTTP_405|HTTP_415|HTTP_422|HTTP_501|POISON_EMPTY|POISON_DEGENERATE|UPSTREAM_ERR)/.test(m) ||
-    /^Unexpected|JSON|SyntaxError/i.test(m);
+  return isNegotiableClassified(classifyFailure(e));
 }
 
 
@@ -173,6 +207,7 @@ export async function openUpstreamAdaptive(
       return await openUpstream(url, headers, rungs[i].p, signal, rungs[i].stream);
     } catch (e) {
       lastErr = e;
+      noteBearerKeyFailure(headers, classifyFailure(e));
       if (!isNegotiableFailure(e) || signal.aborted || i === rungs.length - 1) throw e;
       currentSpan()?.event("negotiate", { rung: i, stream: rungs[i].stream, error: errText(e).slice(0, 200) });
     }

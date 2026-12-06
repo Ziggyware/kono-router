@@ -75,8 +75,10 @@ async function complete() {
       Object.assign(k, { ttft: j.telemetry?.observed_ttft_ms, finish: j.choices?.[0]?.finish_reason, tuple: j.kono?.tuple_id, provider: j.provider, degraded, attempts: j.kono?.attempts ?? j.kono?.endpoints_attempted, rounds: j.kono?.tool_rounds, executed: j.kono?.tools_executed });
       if (degraded) {
         // A degraded body is a router status notice, never a model answer:
-        // keep it out of m.content so it is neither rendered nor replayed.
-        k.degradedNote = cleanErrorText(msg.content, 200);
+        // keep it out of m.content so it is neither rendered as an answer nor replayed.
+        k.degradedNote = cleanErrorText(msg.content, 700);
+        k.failureKind = j.kono?.failure_kind ?? k.failureKind;
+        k.retryAfterSec = j.kono?.retry_after_sec ?? k.retryAfterSec;
         return;
       }
       const prior = m.content ?? "";
@@ -103,8 +105,10 @@ async function complete() {
           k.degraded = true;
           k.provider = j.provider ?? k.provider;
           k.attempts = j.kono?.attempts ?? j.kono?.endpoints_attempted ?? k.attempts;
+          k.failureKind = j.kono?.failure_kind ?? k.failureKind;
+          k.retryAfterSec = j.kono?.retry_after_sec ?? k.retryAfterSec;
           const notice = j.choices?.[0]?.delta?.content;
-          if (notice) k.degradedNote = cleanErrorText(notice, 200);
+          if (notice) k.degradedNote = cleanErrorText((k.degradedNote ?? "") + notice, 700);
           if (j.choices?.[0]?.finish_reason) k.finish = j.choices[0].finish_reason;
           repaint();
           continue;
@@ -179,7 +183,7 @@ async function complete() {
   if (epoch !== chatGeneration) return;
   const degradedOnly = Boolean(k.degraded) && !textOf(m.content).trim() && !m.tool_calls?.length;
   if (degradedOnly) {
-    k.error ||= `Every upstream endpoint failed${k.attempts ? ` (${k.attempts} attempts)` : ""} — no answer was inserted into chat.`;
+    k.error ||= degradedHeadline(k);
     // Drop the empty placeholder from conversation history so the status notice
     // is never saved or sent back to a model as a prior assistant turn. The
     // painted card stays on screen with a working retry button.
@@ -197,7 +201,7 @@ async function complete() {
   paint(el, m, i);
   if (stick) thread.scrollTop = thread.scrollHeight;
   saveConv(); updateModelHint();
-  if (k.degraded) toast("every upstream endpoint failed — nothing was added to chat history", true);
+  if (k.degraded) toast(degradedHeadline(k), true);
   // Files the agent wrote this turn show up in the workspace without waiting for the poll.
   if (k.touched) wspProbe(); else if (wsp.open) wsRefresh(true);
   if (!degradedOnly) globalThis.wspKit?.onTurnDone?.(k, m);

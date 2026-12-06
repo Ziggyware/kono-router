@@ -6,6 +6,7 @@ import type { CompletionOptions, RoutingMode, ScoredCandidate, UpstreamStream } 
 import { hedgePlan } from "../../math.ts";
 import type { Span } from "../../trace.ts";
 import { errText, logErr } from "../../util.ts";
+import { preferFailure } from "../../engine/dispatch/failure.ts";
 
 // ============================================================================
 // 7b. ADAPTIVE HEDGED FIRST-TOKEN DISPATCH (ASCK v1 / TAIL-AT-SCALE)
@@ -110,7 +111,7 @@ export async function hedgedDispatch(
   // One in-flight attempt per provider: forces provider diversity and avoids self-inflicted 429s.
   const busy = new Set<string>();
   const live = new Set<AbortController>();
-  let lastErr: unknown = null;
+  const attemptErrs: unknown[] = [];
   let settled = false;
   let hedgeTimer: ReturnType<typeof setTimeout> | undefined;
   let hedgeDelayMs = policy.hedgeMinMs;
@@ -190,12 +191,13 @@ export async function hedgedDispatch(
             attempt.end("unset", { outcome: "cancelled" });
             return;
           }
-          lastErr = ctrl.signal.aborted ? ctrl.signal.reason : err;
+          const cause = ctrl.signal.aborted ? ctrl.signal.reason : err;
+          attemptErrs.push(cause);
           attempt.end("error", {
-            outcome: /TIMEOUT/.test(errText(lastErr)) ? "timeout" : "failed",
-            error: errText(lastErr).slice(0, 200),
+            outcome: /TIMEOUT/.test(errText(cause)) ? "timeout" : "failed",
+            error: errText(cause).slice(0, 200),
           });
-          recordTupleFailure(cand.tupleId, errText(lastErr)).catch(logErr);
+          recordTupleFailure(cand.tupleId, errText(cause)).catch(logErr);
           launch();
         });
     };
@@ -213,7 +215,7 @@ export async function hedgedDispatch(
         if (i < 0) break;
         start(pending.splice(i, 1)[0]);
       }
-      if (live.size === 0) return fail(lastErr ?? new Error("No candidate produced a valid first token"));
+      if (live.size === 0) return fail(preferFailure(attemptErrs, new Error("No candidate produced a valid first token")));
       if (pending.length > 0) hedgeTimer = setTimeout(launch, hedgeDelayMs);
     };
 
