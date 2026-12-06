@@ -41,14 +41,17 @@ let tdetailKey = "";
 function renderTraceDetail(force = false) {
   const out = $("#trx-out"), t = traces.get(tsel);
   const rr = t && rootOf(t), io = t && traceIo(tsel);
-  const key = [tsel, ttab, tspan, t?.size, rr?.end, io?.request?.length, io?.response?.length, ttab === "spans" ? [...(t?.values() ?? [])].map((x) => x.end ?? 0).join() : ""].join("|");
+  const spanKey = ["spans", "flame", "latency"].includes(ttab) ? [...(t?.values() ?? [])].map((x) => x.end ?? 0).join() : "";
+  const key = [tsel, ttab, tspan, t?.size, rr?.end, io?.request?.length, io?.response?.length, spanKey].join("|");
   if (!force && key === tdetailKey) return;
   tdetailKey = key;
-  for (const b of $$(".trx-tabs [data-tt]")) b.setAttribute("aria-selected", String(b.dataset.tt === ttab));
+  for (const b of $$(".trx-tabs [data-tt]")) { const on = b.dataset.tt === ttab; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; }
   if (!t) { out.innerHTML = `<div class="dim trx-empty">select a trace above</div>`; $("#trx-meta").textContent = ""; return; }
   const r = rootOf(t);
   $("#trx-meta").textContent = `${tsel.slice(0, 12)}… · ${r ? ms((r.end ?? Date.now()) - r.start) : ""} · ${t.size} spans`;
   const json = (text) => `<pre><code>${highlightCode(text, "json")}</code></pre>`;
+  if (ttab === "flame" && typeof renderTraceFlame === "function") { renderTraceFlame(out, t, tsel); return; }
+  if (ttab === "latency" && typeof renderTraceLatency === "function") { renderTraceLatency(out, t, tsel); return; }
   if (ttab === "spans") {
     out.innerHTML = `<div class="wf" id="wf"></div>${tspan && t.get(tspan) ? json(JSON.stringify(t.get(tspan), null, 2)) : `<div class="dim trx-empty">select a span for its attributes and events</div>`}`;
     renderWaterfall(tsel);
@@ -61,6 +64,7 @@ function renderTraceDetail(force = false) {
 $(".trx-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tt]"); if (b) { ttab = b.dataset.tt; renderTraceDetail(true); } });
 function selectTrace(id) {
   tsel = id; tspan = null;
+  if (typeof tvFocusId !== "undefined") tvFocusId = null;
   renderTraces();
   $(`#tlist [data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest" });
   // The live tail and the list carry spans; bodies arrive with the full trace.
@@ -88,21 +92,27 @@ splitter($("#trx-split"), {
 });
 function renderWaterfall(id) {
   const t = traces.get(id); if (!t) return;
-  const spans = [...t.values()], root = rootOf(t);
+  const allSpans = [...t.values()];
+  const crit = typeof vdagCriticalPath === "function" ? vdagCriticalPath(allSpans) : new Set();
+  const critSet = new Set(allSpans.filter((s) => crit.has(s.id)).map((s) => s.id));
+  const keep = typeof tvCritOnly !== "undefined" && tvCritOnly ? (s) => critSet.has(s.id) : () => true;
+  const spans = allSpans.filter(keep), root = spans.includes(rootOf(t)) ? rootOf(t) : undefined;
   const t0 = Math.min(...spans.map((s) => s.start));
   const t1 = Math.max(t0 + 1, ...spans.map((s) => s.end ?? Date.now()), ...spans.flatMap((s) => s.events.map((e) => e.t)));
-  const W = t1 - t0, kids = new Map();
-  for (const s of spans) { const p = s === root ? null : s.parent; kids.set(p, [...(kids.get(p) ?? []), s]); }
+  const W = t1 - t0, kids = new Map(), visibleIds = new Set(spans.map((s) => s.id));
+  for (const s of spans) { const p = s === root || !visibleIds.has(s.parent) ? null : s.parent; kids.set(p, [...(kids.get(p) ?? []), s]); }
   const order = [];
   const walk = (p, d) => { for (const s of (kids.get(p) ?? []).sort((a, b) => a.start - b.start)) { order.push([s, d]); walk(s.id, d + 1); } };
-  walk(null, 0);
+  walk(root ? null : "__none__", 0);
+  if (!root) for (const s of spans) if (!order.some(([x]) => x === s)) order.push([s, 0]);
   const pct = (x) => ((x - t0) / W * 100).toFixed(3) + "%";
-  $("#wf").innerHTML = `<div class="ax"><div class="l">${esc(id)}</div><div><span>0</span><span>${ms(W / 2)}</span><span>${ms(W)}</span></div></div>` +
+  const bar = typeof tvWaterfallBar === "function" ? tvWaterfallBar(id, allSpans, critSet) : "";
+  $("#wf").innerHTML = bar + `<div class="ax"><div class="l">${esc(id)}</div><div><span>0</span><span>${ms(W / 2)}</span><span>${ms(W)}</span></div></div>` +
     order.map(([s, d]) => {
       const label = s.name === "attempt" ? (s.attrs.tuple ?? s.attrs.backend ?? "") : s.name === "tier" ? `${s.attrs.tier} ${s.attrs.label}` : s.name;
       const tip = Object.entries(s.attrs).map(([k, v]) => `${k}=${v}`).join("\n");
       const dur = (s.end ?? Date.now()) - s.start;
-      return `<div class="r" data-sid="${s.id}" title="${esc(tip)}"><div class="l" style="padding-left:${8 + d * 12}px"><i>${esc(s.attrs.outcome ?? (s.end === null ? "…" : ""))} ${ms(dur)}</i> ${esc(label)}</div>
+      return `<div class="r" data-sid="${s.id}" data-crit="${critSet.has(s.id) ? 1 : 0}" aria-current="${s.id === tspan}" title="${esc(tip)}"><div class="l" style="padding-left:${8 + d * 12}px"><i>${esc(s.attrs.outcome ?? (s.end === null ? "…" : ""))} ${ms(dur)}</i>${critSet.has(s.id) ? '<b class="ok" title="on critical path">◆</b> ' : ""} ${esc(label)}</div>
         <div class="tr"><span class="b" style="left:${pct(s.start)};width:${(dur / W * 100).toFixed(3)}%;background:${spanColor(s)}"></span>${s.events.map((e) => `<span class="ev" style="left:${pct(e.t)}" title="${esc(e.name + " " + JSON.stringify(e.attrs ?? {}))}"></span>`).join("")}</div></div>`;
     }).join("");
 }

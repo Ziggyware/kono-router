@@ -68,9 +68,9 @@ Deno.test("single <main> landmark and one Tools tabpanel per tab", () => {
   const vtools = elementSlice(html, html.indexOf('<section class="view" id="v-tools"'));
   assert(!/<main\b/i.test(vtools), "tool workbench must not nest a second <main>");
   const pages = [...vtools.matchAll(/<div\b[^>]*\bdata-tpage="([^"]+)"[^>]*>/g)];
-  assert(pages.length === 3, `expected 3 Tools tabpanels, saw ${pages.length}`);
+  assert(pages.length === 4, `expected 4 Tools tabpanels, saw ${pages.length}`);
   const names = pages.map((m) => m[1]).sort();
-  assert(JSON.stringify(names) === '["dashboard","forge","tools"]', `unexpected Tools tabpanels: ${names}`);
+  assert(JSON.stringify(names) === '["dashboard","evolution","forge","tools"]', `unexpected Tools tabpanels: ${names}`);
   for (const m of pages) {
     assert(/\brole="tabpanel"/.test(m[0]), `tabpanel ${m[1]} needs role="tabpanel"`);
     const lbl = /\baria-labelledby="([^"]+)"/.exec(m[0])?.[1];

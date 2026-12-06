@@ -134,12 +134,25 @@ honoApp.get("/v1/learning", requireAdmin, async (c) => {
     .sort((a, b) => b.pulls - a.pulls)
     .slice(0, 200);
 
+  // Optional task-class slice for the Learning research view (omitted = full log, unchanged).
+  const classQ = c.req.query("task_class") ?? "";
+  const scopedRecords = classQ ? asRecords.filter((r) => r.taskClass === classQ) : asRecords;
   const bestByClass = new Map<TaskClass, number>();
   for (const p of posteriors) {
     bestByClass.set(p.task_class, Math.max(bestByClass.get(p.task_class) ?? 0, p.mean));
   }
-  const curve = regretCurve(asRecords, (cls) => bestByClass.get(cls) ?? 0.5);
-  const sampledCurve = curve.filter((_, i) => i % Math.max(1, Math.floor(curve.length / 50)) === 0 || i === curve.length - 1);
+  const curve = regretCurve(scopedRecords, (cls) => bestByClass.get(cls) ?? 0.5);
+  const step = Math.max(1, Math.floor(curve.length / 160));
+  const sampledCurve = curve.filter((_, i) => i < 30 || i % step === 0 || i === curve.length - 1);
+  const cal = calibrationBuckets(scopedRecords);
+  const calN = cal.reduce((a, b) => a + b.n, 0);
+  const ece = calN ? Number((cal.reduce((a, b) => a + (b.n / calN) * Math.abs(b.realized - b.predicted), 0)).toFixed(4)) : 0;
+  const brier = scopedRecords.length
+    ? Number((scopedRecords.reduce((a, r) => a + ((r.expectedReward ?? 0.5) - r.reward) ** 2, 0) / scopedRecords.length).toFixed(4))
+    : null;
+  const baseRate = scopedRecords.length
+    ? Number((scopedRecords.reduce((a, r) => a + r.reward, 0) / scopedRecords.length).toFixed(4))
+    : null;
 
   // Arm shares per class: where the bandit actually sends traffic.
   const armCells = [...ARM_CELLS.values()].map((cell) => ({
@@ -147,6 +160,9 @@ honoApp.get("/v1/learning", requireAdmin, async (c) => {
     task_class: cell.task_class,
     pulls: cell.pulls,
     mean: Number(betaMean(cell.alpha, cell.beta).toFixed(4)),
+    lower_bound: Number(posteriorLowerBound(cell.alpha, cell.beta).toFixed(4)),
+    alpha: Number(cell.alpha.toFixed(2)),
+    beta: Number(cell.beta.toFixed(2)),
   }));
   const shares: Record<string, Record<string, number>> = {};
   for (const cell of armCells) {
@@ -169,16 +185,18 @@ honoApp.get("/v1/learning", requireAdmin, async (c) => {
       cells: armCells,
       shares,
     },
+    ...(classQ ? { task_class: classQ } : {}),
     regret: {
       curve: sampledCurve,
       exponent: fitRegretExponent(curve),
       total: curve.length ? curve[curve.length - 1].regret : 0,
-      decisions: asRecords.length,
+      decisions: scopedRecords.length,
     },
-    calibration: calibrationBuckets(asRecords),
-    reward_per_extra_token: rewardPerExtraToken(asRecords),
-    off_policy: evaluateArmPolicies(asRecords.map((r) => ({ ...r }))),
-    lessons: [...LESSONS.values()].map((l) => ({
+    calibration: cal,
+    calibration_metrics: { ece, brier, base_rate: baseRate, n: scopedRecords.length },
+    reward_per_extra_token: rewardPerExtraToken(scopedRecords),
+    off_policy: evaluateArmPolicies(scopedRecords.map((r) => ({ ...r }))),
+    lessons: [...LESSONS.values()].filter((l) => !classQ || l.taskClass === classQ).map((l) => ({
       id: l.id,
       task_class: l.taskClass,
       failure_signature: l.failureSignature,

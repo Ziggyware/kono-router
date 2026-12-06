@@ -19,6 +19,7 @@
 <script>try{const t=JSON.parse(localStorage.getItem("nk.theme")||'"auto"');if(["light","ocean","violet"].includes(t))document.documentElement.dataset.theme=t;else if(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches)document.documentElement.dataset.theme="light"}catch{}</script>
 <link rel="stylesheet" href="/ui/dashboard.css">
 <link rel="stylesheet" href="/ui/workspace.css">
+<link rel="stylesheet" href="/ui/viz.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -97,6 +98,7 @@
     <button role="tab" data-v="harvester">Harvester</button>
     <span class="sep"></span>
     <button role="tab" data-v="traces">Traces</button>
+    <button role="tab" data-v="learning">Learning</button>
     <button role="tab" data-v="ops">Ops</button>
     <button role="tab" data-v="source">Source</button>
     <button role="tab" data-v="inspector">Inspector</button>
@@ -414,7 +416,9 @@
   <section class="view" id="v-lanes" hidden>
     <div class="row" style="margin-bottom:10px"><select id="every" aria-label="Poll interval"><option value="5000">5s</option><option value="15000" selected>15s</option><option value="60000">60s</option><option value="0">off</option></select><span class="dim" id="lstat"></span></div>
     <p class="dim" style="font-size:12.5px;line-height:1.55;max-width:74ch;margin:0 0 12px">A <b style="color:var(--fg)">lane</b> is a pool of free model endpoints grouped by job. Ask for <span style="font-family:var(--mono)">free:smart</span> and the router races that lane's best endpoints, learns from every request, and keeps the winners ranked here. <b style="color:var(--fg)">Reliability</b> is the learned chance an endpoint answers well; the first-token times come from its live latency model. Hover any row for the raw statistics.</p>
-    <div class="fold-box" id="kpis-fold" data-fold="top" data-fold-label="Lane metrics"><div class="kpis" id="kpis"></div></div><div id="lanes"></div>
+    <div class="fold-box" id="kpis-fold" data-fold="top" data-fold-label="Lane metrics"><div class="kpis" id="kpis"></div></div>
+    <div id="lanes-viz"></div>
+    <div id="lanes"></div>
   </section>
 
   <section class="view p2v" id="v-endpoints" hidden>
@@ -427,10 +431,12 @@
       <button role="tab" id="ttab-dashboard" data-ttab="dashboard" aria-controls="tpage-dashboard" aria-selected="false" tabindex="-1">Dashboard</button>
       <button role="tab" id="ttab-tools" data-ttab="tools" aria-controls="tpage-tools" aria-selected="true">Tools</button>
       <button role="tab" id="ttab-forge" data-ttab="forge" aria-controls="tpage-forge" aria-selected="false" tabindex="-1">Forge</button>
+      <button role="tab" id="ttab-evolution" data-ttab="evolution" aria-controls="tpage-evolution" aria-selected="false" tabindex="-1">Evolution</button>
       <span class="grow"></span><span class="dim" id="tstat"></span>
     </div>
     <div data-tpage="dashboard" id="tpage-dashboard" role="tabpanel" aria-labelledby="ttab-dashboard" hidden>
       <div class="fold-box" id="tkpis-fold" data-fold="top" data-fold-label="Tool metrics"><div class="kpis" id="tkpis"></div></div>
+      <div id="td-viz" style="margin:10px 0"></div>
       <div class="tdash" id="tdash"></div>
       <details class="rs" style="margin-top:16px" id="all-tools-table-details" open>
         <summary>Registry — every tool (click a column header to sort)</summary>
@@ -629,8 +635,8 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
         </div>
       </div>
     </div>
-
     </div>
+    <div data-tpage="evolution" id="tpage-evolution" role="tabpanel" aria-labelledby="ttab-evolution" hidden></div>
   </section>
 
   <section class="view" id="v-harvester" hidden>
@@ -661,9 +667,47 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           <button role="tab" data-tt="request" aria-selected="true">request</button>
           <button role="tab" data-tt="response" aria-selected="false">response</button>
           <button role="tab" data-tt="spans" aria-selected="false">spans</button>
+          <button role="tab" data-tt="flame" aria-selected="false" tabindex="-1">flamegraph</button>
+          <button role="tab" data-tt="latency" aria-selected="false" tabindex="-1">latency</button>
           <span class="grow"></span><span class="dim" id="trx-meta"></span>
         </div>
         <div class="trx-out" id="trx-out" role="tabpanel"><div class="dim trx-empty">select a trace above</div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="view" id="v-learning" hidden>
+    <div class="row" style="margin-bottom:10px;flex-wrap:wrap;gap:8px">
+      <button type="button" class="btn" id="lrn-reload">reload</button>
+      <select id="lrn-every" aria-label="Learning refresh interval">
+        <option value="0" selected>manual</option><option value="15000">15s</option><option value="60000">60s</option>
+      </select>
+      <button type="button" class="btn q" id="lrn-export">export report JSON</button>
+      <span class="grow"></span><span class="dim" id="lrn-stat"></span>
+    </div>
+    <p class="viz-note">ASCK-L learns from every finalized decision: Beta–Bernoulli posteriors over model × task-class cells, Thompson-sampled strategy arms, propensity-logged rewards, and failure-signature lessons. All statistics below are computed from the server's decision log (filter by task class to rescore regret, calibration and off-policy value on that slice).</p>
+    <div class="viz-chips" id="lrn-classes" role="group" aria-label="Filter learning report by task class" style="margin-bottom:10px"></div>
+    <div class="viz-kpis" id="lrn-kpis"></div>
+    <div class="viz-grid" id="lrn-grid-a">
+      <div id="lrn-regret"></div>
+      <div id="lrn-cal"></div>
+      <div id="lrn-arms-pdf"></div>
+      <div id="lrn-offpolicy"></div>
+      <div class="viz-span-2" id="lrn-shares"></div>
+    </div>
+    <div class="viz-grid" id="lrn-grid-b">
+      <div id="lrn-models"></div>
+      <div id="lrn-heatmap"></div>
+      <div class="viz-span-2" id="lrn-escalation"></div>
+    </div>
+    <div class="viz-split" style="margin-top:12px">
+      <div class="viz-panel">
+        <h4>Recent propensity-logged decisions <span class="dim" style="font-weight:400">(click a row to open its trace)</span></h4>
+        <div class="table-scroll" id="lrn-recent"></div>
+      </div>
+      <div class="viz-panel">
+        <h4>Lesson ledger</h4>
+        <div id="lrn-lessons"></div>
       </div>
     </div>
   </section>
@@ -675,6 +719,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
       <input id="olimit" type="number" min="1" max="200" value="6" aria-label="Resurrect limit" style="width:7ch">
       <span class="dim" id="ostat"></span>
     </div>
+    <div id="oviz" style="margin-bottom:10px"></div>
     <div class="table-scroll"><table id="otab"></table></div><pre id="oraw" hidden style="margin-top:10px"></pre>
   </section>
 
@@ -1205,6 +1250,11 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/core-markdown.js"></script>
 <script src="/ui/core-shell.js"></script>
 <script src="/ui/core-layout.js"></script>
+<script src="/ui/viz.js"></script>
+<script src="/ui/viz-frame.js"></script>
+<script src="/ui/viz-charts.js"></script>
+<script src="/ui/viz-charts-extra.js"></script>
+<script src="/ui/viz-dag.js"></script>
 <script src="/ui/chat.js"></script>
 <script src="/ui/chat-persistence.js"></script>
 <script src="/ui/chat-render.js"></script>
@@ -1217,11 +1267,13 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/catalog.js"></script>
 <script src="/ui/catalog-harvester.js"></script>
 <script src="/ui/lanes.js"></script>
+<script src="/ui/lanes-viz.js"></script>
 <script src="/ui/tools.js"></script>
 <script src="/ui/tools-examples.js"></script>
 <script src="/ui/tools-workbench.js"></script>
 <script src="/ui/tools-table.js"></script>
 <script src="/ui/tools-dashboard.js"></script>
+<script src="/ui/tools-speciation.js"></script>
 <script src="/ui/studio.js"></script>
 <script src="/ui/studio-generate.js"></script>
 <script src="/ui/studio-transpile.js"></script>
@@ -1229,6 +1281,9 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/community.js"></script>
 <script src="/ui/community-tabs.js"></script>
 <script src="/ui/traces.js"></script>
+<script src="/ui/traces-viz.js"></script>
+<script src="/ui/learning.js"></script>
+<script src="/ui/learning-view.js"></script>
 <script src="/ui/ops.js"></script>
 <script src="/ui/ui2.js"></script>
 <script src="/ui/ui2-nav.js"></script>

@@ -69,15 +69,18 @@ export interface DecisionLog {
 export function ipsEstimate(
   logs: DecisionLog[],
   targetProb: (log: DecisionLog) => number,
-): { estimate: number; n: number; effectiveSampleSize: number } {
+): { estimate: number; n: number; effectiveSampleSize: number; se: number } {
   let sum = 0;
   let wsum = 0;
   let w2 = 0;
   let n = 0;
+  const psi: number[] = [];
   for (const log of logs) {
     if (!(log.propensity > 0)) continue;
     const w = targetProb(log) / log.propensity;
-    sum += w * log.reward;
+    const term = w * log.reward;
+    sum += term;
+    psi.push(term);
     wsum += w;
     w2 += w * w;
     n++;
@@ -86,7 +89,17 @@ export function ipsEstimate(
     estimate: n ? Number((sum / n).toFixed(4)) : 0,
     n,
     effectiveSampleSize: wsum > 0 ? Number((wsum * wsum / Math.max(1e-9, w2)).toFixed(1)) : 0,
+    se: influenceSe(psi),
   };
+}
+
+/** CLT standard error of a mean influence function (sample SD / sqrt(n)). */
+function influenceSe(psi: number[]): number {
+  const n = psi.length;
+  if (n < 2) return 0;
+  const mean = psi.reduce((a, x) => a + x, 0) / n;
+  const v = psi.reduce((a, x) => a + (x - mean) ** 2, 0) / (n - 1);
+  return Number(Math.sqrt(v / n).toFixed(4));
 }
 
 /** Doubly robust: consistent if EITHER the propensities or the value model
@@ -97,16 +110,19 @@ export function drEstimate(
   targetProb: (log: DecisionLog) => number,
   qLogged: (log: DecisionLog) => number,
   qTarget: (log: DecisionLog) => number,
-): { estimate: number; n: number } {
+): { estimate: number; n: number; se: number } {
   let sum = 0;
   let n = 0;
+  const psi: number[] = [];
   for (const log of logs) {
     if (!(log.propensity > 0)) continue;
     const w = targetProb(log) / log.propensity;
-    sum += qTarget(log) + w * (log.reward - qLogged(log));
+    const term = qTarget(log) + w * (log.reward - qLogged(log));
+    sum += term;
+    psi.push(term);
     n++;
   }
-  return { estimate: n ? Number((sum / n).toFixed(4)) : 0, n };
+  return { estimate: n ? Number((sum / n).toFixed(4)) : 0, n, se: influenceSe(psi) };
 }
 
 /** Evaluate "always pick arm X" from logs, per arm, with both estimators.
@@ -118,6 +134,9 @@ export function evaluateArmPolicies(logs: DecisionLog[]): Array<{
   dr: number;
   n: number;
   loggedMean: number;
+  ess: number;
+  ipsSe: number;
+  drSe: number;
 }> {
   const arms = [...new Set(logs.map((l) => l.action))];
   const cellMean = new Map<string, { sum: number; n: number }>();
@@ -143,6 +162,9 @@ export function evaluateArmPolicies(logs: DecisionLog[]): Array<{
       dr: dr.estimate,
       n: ips.n,
       loggedMean: mine.length ? Number((mine.reduce((a, l) => a + l.reward, 0) / mine.length).toFixed(4)) : 0,
+      ess: ips.effectiveSampleSize,
+      ipsSe: ips.se,
+      drSe: dr.se,
     };
   }).sort((a, b) => b.dr - a.dr);
 }

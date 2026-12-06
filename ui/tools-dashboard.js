@@ -12,6 +12,7 @@ function showToolsTab(name) {
   const ts = $("#tools-side");
   if (name === "tools" && matchMedia("(max-width: 860px)").matches && ts?.classList.contains("folded")) foldSet(ts, false, false);
   if (name === "dashboard") renderToolDashboard();
+  if (name === "evolution" && typeof loadSpeciation === "function") loadSpeciation();
 }
 $("#v-tools .ttabs").addEventListener("click", (e) => { const b = e.target.closest("[data-ttab]"); if (b) showToolsTab(b.dataset.ttab); });
 
@@ -46,6 +47,7 @@ function renderToolDashboard() {
       ${bars("Error codes", errList, (r) => r.n, (r) => r.n, "--bad")}
     </div>
     <div class="td-card"><h4>Not exercised yet (${untested.length})</h4><div class="td-tags">${untested.map((n) => `<button class="ex-chip" data-goto-tool="${esc(n)}">${esc(n)}</button>`).join("") || '<span class="dim">every tool has been called</span>'}</div></div>`;
+  if (typeof renderToolViz === "function") renderToolViz();
 }
 $("#tdash")?.addEventListener("click", (e) => {
   const b = e.target.closest("[data-goto-tool]");
