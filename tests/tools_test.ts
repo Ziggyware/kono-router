@@ -43,6 +43,7 @@ import {
   type ToolExecutionOk,
   type ToolSkillRecord,
 } from "../tools.ts";
+import { bytesToBase64, utf8 } from "../toolbox/util.ts";
 import { bm25, chunkText, cosineI8, dequantize, embed, quantize, rankOf, rrf } from "../toolbox/vec.ts";
 import { isPrivateProbe } from "../toolbox/web.ts";
 import { stubFetch } from "./web_stub.ts";
@@ -500,6 +501,42 @@ Deno.test("files: write/read/list/grep/patch/delete inside a sandboxed namespace
   assert(del.deleted === 1, `delete ${JSON.stringify(del)}`);
   const missing = await executeTool("fs_read", { path: "notes/a.md" }, { caps: { namespace: ns } });
   assert(!missing.ok && /no such file/.test(missing.error), "deleted file is gone");
+});
+
+Deno.test("fs_read: high-offset ranges avoid loading the rest of a chunked file", async () => {
+  const path = "rag-engine/ui/styles/main.css";
+  const namespace = `fs-range-${crypto.randomUUID()}`;
+  const lines = Array.from({ length: 4000 }, (_, i) => `/* line-${i + 1}-${"x".repeat(90)} */`);
+  const content = lines.join("\n");
+  const bytes = utf8(content);
+  const chunkSize = 32 * 1024;
+  const chunks = Math.max(1, Math.ceil(bytes.length / chunkSize));
+  const prefix = [`t:${namespace}`, "fs", "b", path];
+  const values = new Map<string, unknown>();
+  const key = (parts: string[]) => JSON.stringify(parts);
+  values.set(key([`t:${namespace}`, "fs", "m", path]), {
+    path, bytes: bytes.length, chunks, sha: "range-test-sha", mtime: Date.now(), mime: "text/css",
+    lines: lines.length, binary: false,
+  });
+  for (let i = 0; i < chunks; i++) {
+    values.set(key([...prefix, "c", String(i)]), bytesToBase64(bytes.subarray(i * chunkSize, (i + 1) * chunkSize)));
+  }
+  const readChunks: number[] = [];
+  const kv = {
+    get: async (parts: string[]) => {
+      if (parts.at(-2) === "c") readChunks.push(Number(parts.at(-1)));
+      return { value: values.get(key(parts)) ?? null };
+    },
+  } as unknown as Deno.Kv;
+
+  const execution = await executeTool("fs_read", { path, offset: 890, limit: 10 }, { caps: { kv, namespace } });
+  assert(execution.ok, `range read succeeds: ${JSON.stringify(execution)}`);
+  const result = (execution as ToolExecutionOk).result as any;
+  assert(result.content === lines.slice(889, 899).join("\n"), "range content matches lines 890–899");
+  assert(result.lines === 4000 && result.start_line === 890 && result.end_line === 899 && result.truncated,
+    `range metadata stays file-wide and accurate: ${JSON.stringify(result).slice(0, 200)}`);
+  assert(readChunks.length < chunks, `range should not fetch every chunk (${readChunks.length}/${chunks})`);
+  assert(getTool("fs_read")?.timeoutMs === 20_000, "fs_read has a longer deadline for remote/chunked storage");
 });
 
 Deno.test("workspace checkpoints restore bytes only after explicit current-signature confirmation", async () => {

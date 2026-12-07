@@ -109,7 +109,7 @@ export function prefixStore(inner: Store, ...prefix: string[]): Store {
 
 // --- large values -----------------------------------------------------------
 // Deno KV caps a value at 64KiB; base64 inflates by 4/3. 32KiB chunks keep a
-// comfortable margin and make partial reads possible later.
+// comfortable margin while allowing range reads to fetch only a small prefix.
 
 const CHUNK = 32 * 1024;
 
@@ -124,21 +124,67 @@ export async function putBytes(s: Store, base: string[], bytes: Uint8Array, ttlM
   return chunks;
 }
 
-export async function getBytes(s: Store, base: string[], chunks: number): Promise<Uint8Array> {
-  const parts: Uint8Array[] = [];
-  for (let i = 0; i < chunks; i++) {
-    const b64 = await s.get<string>([...base, "c", String(i)]);
-    if (b64 === null) break;
-    const bin = atob(b64);
-    const out = new Uint8Array(bin.length);
-    for (let j = 0; j < bin.length; j++) out[j] = bin.charCodeAt(j);
-    parts.push(out);
-  }
-  const total = parts.reduce((n, p) => n + p.length, 0);
-  const out = new Uint8Array(total);
+const CHUNK_READ_BATCH = 8;
+const RANGE_READ_BATCH = 4;
+
+function decodeChunk(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+function joinBytes(parts: Uint8Array[]): Uint8Array {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let at = 0;
   for (const p of parts) { out.set(p, at); at += p.length; }
   return out;
+}
+
+/** Read a complete byte value, fetching KV chunks in small parallel batches. */
+export async function getBytes(s: Store, base: string[], chunks: number): Promise<Uint8Array> {
+  const parts: Uint8Array[] = [];
+  for (let start = 0; start < chunks; start += CHUNK_READ_BATCH) {
+    const values = await Promise.all(Array.from(
+      { length: Math.min(CHUNK_READ_BATCH, chunks - start) },
+      (_, i) => s.get<string>([...base, "c", String(start + i)]),
+    ));
+    for (const b64 of values) {
+      if (b64 === null) return joinBytes(parts);
+      parts.push(decodeChunk(b64));
+    }
+  }
+  return joinBytes(parts);
+}
+
+/** Fetch leading chunk batches until the requested 1-based line end is present. */
+export async function getBytesThroughLine(s: Store, base: string[], chunks: number, endLine: number): Promise<Uint8Array> {
+  const target = Math.max(1, Math.floor(endLine));
+  const parts: Uint8Array[] = [];
+  let lineBreaks = 0;
+  for (let start = 0; start < chunks; start += RANGE_READ_BATCH) {
+    const values = await Promise.all(Array.from(
+      { length: Math.min(RANGE_READ_BATCH, chunks - start) },
+      (_, i) => s.get<string>([...base, "c", String(start + i)]),
+    ));
+    for (let i = 0; i < values.length; i++) {
+      const b64 = values[i];
+      if (b64 === null) throw new Error(`workspace file data is missing chunk ${start + i} of ${chunks}`);
+      const bytes = decodeChunk(b64);
+      for (let j = 0; j < bytes.length; j++) {
+        if (bytes[j] !== 0x0a) continue;
+        lineBreaks++;
+        if (lineBreaks === target) {
+          // LF is an ASCII boundary, so the selected lines end on a complete
+          // UTF-8 code point even when the following line starts in this chunk.
+          parts.push(bytes.subarray(0, j + 1));
+          return joinBytes(parts);
+        }
+      }
+      parts.push(bytes);
+    }
+  }
+  return joinBytes(parts);
 }
 
 export async function delBytes(s: Store, base: string[], chunks: number): Promise<void> {
