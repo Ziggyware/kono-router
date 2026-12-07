@@ -148,6 +148,14 @@ function coerceToType(value: unknown, type: string): unknown {
     }
     case "string":
       if (typeof value === "string") return value;
+      // A one-element array is unambiguous; multi-element arrays must never be
+      // silently joined because that can change the meaning of a tool request.
+      if (Array.isArray(value) && value.length === 1) {
+        const [only] = value;
+        if (typeof only === "string") return only;
+        if (typeof only === "number" && Number.isFinite(only)) return String(only);
+        if (typeof only === "boolean") return String(only);
+      }
       if (typeof value === "number" && Number.isFinite(value)) return String(value);
       if (typeof value === "boolean") return String(value);
       return undefined;
@@ -160,7 +168,15 @@ function coerceToType(value: unknown, type: string): unknown {
       if (typeof value === "string") {
         const t = value.trim();
         if (!t) return undefined;
-        if (t.startsWith("[")) return undefined; // let the JSON repair ladder handle it
+        // Tool arguments are often JSON objects whose array-valued property was
+        // itself stringified by a model. Parse that property locally instead of
+        // asking the outer-argument repair ladder to guess at it.
+        if (t.startsWith("[") && t.endsWith("]")) {
+          try {
+            const parsed: unknown = JSON.parse(t);
+            if (Array.isArray(parsed)) return parsed;
+          } catch { /* fall through to lossless scalar/list repair */ }
+        }
         if (t.includes(",")) return t.split(",").map((s: string) => s.trim());
         return [t];
       }

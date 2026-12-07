@@ -209,6 +209,19 @@ input[type="number"] { font-family: var(--mono); }
 }
 .badge.adm { color: var(--vio); border-color: color-mix(in oklab, var(--vio) 45%, transparent); background: color-mix(in oklab, var(--vio) 12%, transparent); }
 
+#storage-status-banner {
+  position: fixed; z-index: 10000; top: 56px; left: 50%; transform: translateX(-50%);
+  width: min(760px, calc(100vw - 24px)); padding: 10px 14px; border: 1px solid color-mix(in oklab, var(--warn) 65%, transparent);
+  border-radius: 10px; background: color-mix(in oklab, var(--bg-2) 94%, var(--warn) 6%); color: var(--fg);
+  box-shadow: 0 8px 24px #0005; font: 500 12px/1.45 var(--sans);
+}
+#storage-status-banner strong { color: var(--warn); }
+#storage-status-banner.runtime { border-color: color-mix(in oklab, var(--blue) 55%, transparent); }
+#storage-status-banner.runtime strong { color: var(--blue); }
+#storage-status-banner.remote { border-color: color-mix(in oklab, var(--ok) 55%, transparent); }
+#storage-status-banner.remote strong { color: var(--ok); }
+#storage-status-banner span { display: block; margin-top: 3px; color: var(--mid); }
+
 /* ---------- shell ---------- */
 header {
   position: relative; z-index: 4;

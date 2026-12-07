@@ -51,6 +51,7 @@ const TOOL_EXAMPLE_SETS = {
   fs_patch: [
     { title: "Dry-run an edit", args: { path: "notes/todo.md", edits: [{ old: "ship tool tabs", new: "shipped tool tabs" }], dry_run: true } },
     { title: "Apply an edit", args: { path: "notes/todo.md", edits: [{ old: "ship tool tabs", new: "shipped tool tabs" }] } },
+    { title: "Apply a unified diff (alternative)", args: { path: "notes/todo.md", patch: "--- a/notes/todo.md\n+++ b/notes/todo.md\n@@ -1,2 +1,2 @@\n-# Todo\n+# Project todo\n - ship tool tabs\n" } },
   ],
   ws_check: [
     { title: "Check the whole project", args: {} },

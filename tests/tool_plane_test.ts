@@ -188,6 +188,14 @@ async function until<T>(probe: () => Promise<T>, want: (value: T) => boolean, wh
 // Registry publication
 // ---------------------------------------------------------------------------
 
+test("GET /v1/storage/status reports whether writes can survive a process restart", async () => {
+  const data = await getJson("/v1/storage/status");
+  if (!data.storage || !["turso", "deno-kv", "memory"].includes(data.storage.backend)) throw new Error(`storage backend ${JSON.stringify(data)}`);
+  if (typeof data.storage.persistent !== "boolean") throw new Error(`persistent flag missing: ${JSON.stringify(data)}`);
+  if (!["remote", "runtime-managed", "volatile"].includes(data.storage.durability)) throw new Error(`durability scope missing: ${JSON.stringify(data)}`);
+  if (data.storage.backend === "memory" && (data.storage.persistent !== false || data.storage.durability !== "volatile")) throw new Error("memory fallback must be marked volatile");
+});
+
 test("GET /v1/tools publishes the executable registry, aliases and vendor wire shapes", async () => {
   installMock(dead);
   try {
@@ -308,6 +316,12 @@ test("POST /v1/tools/execute runs built-ins and reports the repair ladder it use
     if (!(r.ms >= 0) || !(r.bytes > 0)) throw new Error(`telemetry ${JSON.stringify(r)}`);
     if (data.trace_id?.length !== 32) throw new Error(`trace_id ${data.trace_id}`);
     if (!(data.totals.calls >= 1)) throw new Error(`totals ${JSON.stringify(data.totals)}`);
+    await withEnv("ADMIN_SECRET", undefined, async () => {
+      const trace = await getJson(`/v1/traces/${data.trace_id}`);
+      const toolSpan = trace.spans?.find((span: any) => span.name === "tool" && span.attrs?.name === "calculate");
+      if (!toolSpan?.io?.request || !toolSpan?.io?.response) throw new Error(`tool trace must link exact arguments and result: ${JSON.stringify(toolSpan)}`);
+      if (!String(toolSpan.io.request).includes("2^10 + 1") || !String(toolSpan.io.response).includes("1025")) throw new Error(`trace IO mismatch: ${JSON.stringify(toolSpan.io)}`);
+    });
 
     // A batch in OpenAI nesting, an alias spelling, and arguments wrapped in a
     // markdown fence — what real models actually emit.

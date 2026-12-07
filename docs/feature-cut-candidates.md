@@ -1,0 +1,20 @@
+# Feature-cut review: ten optional candidates
+
+**Status: review only; none of these has been removed.** There is no trustworthy per-feature usage telemetry in this checkout, and several features have API or saved-data dependencies. This list separates low-risk UI/catalog cuts from cuts that would remove established capability. Please approve specific item numbers before destructive removal.
+
+| # | Candidate | Likely scope | User impact | Dependencies / compatibility risk | Assessment |
+|---|---|---|---|---|---|
+| 1 | Workspace code-snippet catalog | `ui/workspace-kit-recipes.js`, snippet category in `ui/workspace-kit-tools.js` | Removes one-click insertion/copy of starter snippets; project files and editor remain | No server/API dependency; users may rely on muscle memory, but no stored project data is deleted | **Lowest risk** |
+| 2 | Curated workspace AI prompt recipes | `AI_RECIPES` in `ui/workspace-kit-recipes.js` and its toolkit card wiring | Removes shortcut prompts for audits/builds; normal chat and Fix with AI remain | No API or persistence dependency; prompts are only convenience templates | **Lowest risk** |
+| 3 | Workspace restore-to-preview preference | `wsp.restorePreview` in `ui/workspace-kit.js` / `ui/workspace-kit-tools.js` | Mobile restore always opens Files instead of optionally opening Preview | Removes one local preference key; preserve compatibility by ignoring the old key | **Low risk** |
+| 4 | Desktop auto-open preference | `wsp.autoDesktop` in `ui/workspace-kit.js` / `ui/workspace-kit-tools.js` | Workspace stops opening automatically on desktop coding prompts | No data dependency; changes only navigation behavior | **Low risk** |
+| 5 | Preview viewport preset controls | viewport picker/preset buttons in `index.html`, `ui/workspace-layout.js`, and workspace CSS | Removes quick device-size previews; responsive preview at the current size remains | Preserve `wsp.vp` or reset to `auto`; tests and layout code reference the state | **Low-to-medium risk** |
+| 6 | In-preview JavaScript REPL | REPL UI in `index.html`, `kitReplRun` and eval protocol in `ui/workspace-kit-editor.js`, `ui/workspace-prelude.js`, `ui/workspace-runner.js` | Removes ad-hoc expression evaluation; normal app console, editor, and tests remain | Remove both frame protocol and REPL history (`wsp.replHist`); do not remove normal preview execution | **Medium risk** |
+| 7 | Click-to-inspect DOM/style overlay | Inspect button/card and `inspect_hit` protocol in workspace kit/prelude/runner | Removes click-to-inspect selector, dimensions, and computed-style helper | Must remove parent/iframe protocol handlers together; ordinary preview click behavior must remain | **Medium risk** |
+| 8 | Live-page harvest/import helper | `ui/workspace-kit-harvest.js` and its toolkit actions | Removes importing/extracting an existing webpage into a workspace | Check that local file import, ZIP import/export, and GitHub sync remain independent; network scraping users lose a workflow | **Medium risk** |
+| 9 | GitHub workspace sync | GitHub actions in `ui/workspace-kit-harvest.js` / `ui/workspace-kit-tools.js` and related UI | Removes pull/push sync; workspace files remain accessible via editor and ZIP | Users may have unsynced remote workflows; requires a migration/deprecation path and credential cleanup guidance | **Higher risk** |
+| 10 | Trace flamegraph and aggregate latency views | `ui/traces-viz.js`, trace tabs/wiring in `ui/traces.js` and `index.html` | Removes flamegraph/latency analysis; keep trace list, waterfall, and request/response bodies | Do not remove trace capture, `/v1/traces`, chat trace links, or tool span I/O; review dependencies on visualization helpers first | **Higher risk** |
+
+## Suggested cut order
+
+If the goal is a smaller, simpler interface, items **1–5** are the best first batch: they remove convenience affordances without deleting workspace files, chat history, or core verification. Items **6–10** should be approved individually because they remove diagnostic or integration workflows. No server API, saved user content, or established tool name is proposed for deletion in this audit.

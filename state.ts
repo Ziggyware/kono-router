@@ -69,22 +69,36 @@ function createMemoryKv(): Deno.Kv {
   };
   return api as unknown as Deno.Kv;
 }
-export const kv: Deno.Kv = await (async () => {
+const kvSelection: { kv: Deno.Kv; backend: "turso" | "deno-kv" | "memory"; persistent: boolean; warning?: string } = await (async () => {
   // External store first: with TURSO_DATABASE_URL (or KONO_TURSO_URL) set,
-  // state lives in a hosted libSQL database (kv-store.ts) and survives any
-  // app host, including disk-less free tiers. A configured-but-unreachable
-  // external store logs loudly and falls through rather than pretending.
+  // state lives in hosted libSQL and survives app-host replacement.
   const extUrl = Deno.env.get("TURSO_DATABASE_URL") ?? Deno.env.get("KONO_TURSO_URL");
   if (extUrl) {
     try {
       const { createTursoKv } = await import("./kv-store.ts");
-      return await createTursoKv(extUrl, Deno.env.get("TURSO_AUTH_TOKEN") ?? Deno.env.get("KONO_TURSO_TOKEN"));
+      return { kv: await createTursoKv(extUrl, Deno.env.get("TURSO_AUTH_TOKEN") ?? Deno.env.get("KONO_TURSO_TOKEN")), backend: "turso", persistent: true };
     } catch (err) {
-      console.error("[kono] external KV store unreachable, falling back to local stores:", err);
+      const warning = "Configured external KV is unavailable; the router is using a fallback store.";
+      console.error("[kono] external KV unavailable; falling back to local stores:", err);
+      try { return { kv: await Deno.openKv(), backend: "deno-kv", persistent: true, warning }; }
+      catch { return { kv: createMemoryKv(), backend: "memory", persistent: false, warning: `${warning}; process-memory storage is volatile` }; }
     }
   }
-  try { return await Deno.openKv(); } catch { return createMemoryKv(); }
+  try { return { kv: await Deno.openKv(), backend: "deno-kv", persistent: true }; }
+  catch (err) {
+    const warning = "Deno KV is unavailable; process-memory storage is volatile.";
+    console.error("[kono] Deno KV unavailable; falling back to process-memory storage:", err);
+    return { kv: createMemoryKv(), backend: "memory", persistent: false, warning };
+  }
 })();
+export const kv: Deno.Kv = kvSelection.kv;
+/** Exposed to health/API surfaces so volatile fallback is never mistaken for durable saving. */
+export const KV_STORAGE_STATUS = {
+  backend: kvSelection.backend,
+  persistent: kvSelection.persistent,
+  durability: kvSelection.backend === "turso" ? "remote" : kvSelection.backend === "deno-kv" ? "runtime-managed" : "volatile",
+  warning: kvSelection.warning ?? null,
+} as const;
 
 
 
