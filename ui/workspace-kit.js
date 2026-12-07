@@ -86,7 +86,8 @@ function kitAutoOpen(reason, tabName = "files") {
   openWorkspace(null, tabName);
 }
 
-function kitOnSend(text, isBuilder = false) {
+function kitOnSend(text, isBuilder = false, opts = {}) {
+  if (opts?.auto) { kit.ready = false; kitSync(); return; } // background auto-fix never yanks tabs or wipes activity
   const kind = isBuilder ? "build" : wspProgrammingIntent(text);
   kit.userSwitched = false;
   kit.ready = false;
@@ -126,15 +127,17 @@ function kitOnGate(g) {
   kitSync();
 }
 
-function kitOnTurnDone(k) {
+function kitOnTurnDone(k, _m, probePromise) {
   if (k?.touched) {
-    // Let the trailing probe rebuild and collect runtime/static results.
-    setTimeout(() => {
-      kit.ready = Boolean(wspEntry()) && !wsp.errs;
+    // Await the trailing probe's settled static + runtime results (no 1100 ms race).
+    const epoch = chatGeneration;
+    Promise.resolve(probePromise).catch(() => null).then(() => {
+      if (epoch !== chatGeneration) return;
+      kit.ready = Boolean(wspEntry()) && !wspHasErrors();
       kitSync();
       if (wsp.open && !kit.userSwitched && !["preview", "code"].includes(wsp.mtab)) fabShow();
       else if (!wsp.open) haptic(12);
-    }, 1100);
+    });
   } else {
     kitSync();
     if (wsp.open && wsp.mtab === "files") wspRenderTree();

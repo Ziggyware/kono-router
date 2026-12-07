@@ -5,9 +5,9 @@
 // undeclared identifiers, redeclarations, use before declaration, calling a
 // non-function, wrong argument counts to platform APIs. TypeScript files also
 // get their type errors, as warnings (the preview strips types, so they do not
-// stop the app). Libraries load once per isolate from the CDN that serves the
-// exact compiler version; if they cannot be fetched the check is skipped and
-// says so — it never blocks.
+// stop the app). Libraries load once per isolate from the local npm typescript
+// package (CDN fallback only when no local package file exists); if neither can
+// be read the check is skipped and says so — it never blocks.
 
 import type { Diagnostic } from "./check.ts";
 
@@ -38,12 +38,21 @@ const libText = new Map<string, string>();
 let libsP: Promise<boolean> | null = null;
 const libFiles = new Map<string, unknown>(); // parsed lib SourceFiles, reused across checks
 
-async function fetchLib(name: string): Promise<void> {
-  if (libText.has(name)) return;
-  libText.set(name, "");
+async function readLibText(name: string): Promise<string> {
+  // typescript@5.9.3 is an npm dependency: its lib/*.d.ts sit beside lib/typescript.js.
+  // Reading them locally makes ws_check / buildGate semantic checks work offline and
+  // when cdn.jsdelivr.net is blocked (previously the whole semantic pass silently skipped).
+  try {
+    const local = new URL(name, import.meta.resolve("typescript"));
+    if (local.protocol === "file:") return await Deno.readTextFile(local);
+  } catch { /* bundled / non-file npm resolution: fall through to CDN */ }
   const r = await fetch(`https://cdn.jsdelivr.net/npm/typescript@${TS_VERSION}/lib/${name}`);
   if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`);
-  const t = await r.text();
+  return await r.text();
+}
+async function fetchLib(name: string): Promise<void> {
+  if (libText.has(name)) return;
+  const t = await readLibText(name);
   libText.set(name, t);
   await Promise.all([...t.matchAll(/\/\/\/\s*<reference\s+lib="([^"]+)"/g)].map((m) => fetchLib(`lib.${m[1].toLowerCase()}.d.ts`)));
 }

@@ -4,57 +4,93 @@ import { latestReport } from "../project.ts";
 import { store } from "../store.ts";
 import type { Json, ToolCaps } from "../types.ts";
 import { text } from "../util.ts";
-import { UI_TEST, UNIT_TEST, latestTests, live, runnerAlive } from "./cases.ts";
+import { live, runnerAlive, runnerHeartbeatFresh, UI_TEST, UNIT_TEST, latestTests } from "./cases.ts";
+import { waitForRuntimeReport } from "./probe.ts";
 
 export interface GateVerdict { done: boolean; message?: string; summary: Json }
+export interface GateOptions {
+  startSig: string;
+  force?: boolean;
+  tests?: boolean;
+  waitRuntimeMs?: number;
+  /** 0-based gate round in this request: an unresponsive browser blocks only on attempt 0. */
+  attempt?: number;
+  /** Request start timestamp (ms): reports from before it do not verify a forced/waiting gate. */
+  sinceAt?: number;
+  signal?: AbortSignal;
+}
 
 /**
- * Is the workspace build finished? In order: static errors, runtime errors of
- * the current files, failing tests, then — when a browser can run them — no
- * passing test run against the current files. The first unmet condition
- * becomes the next instruction to the agent.
+ * Is the workspace build finished? In order: static errors (immediate — no
+ * point waiting 8 s for a runtime run of code that cannot parse), runtime
+ * errors of the current files (actively probing the browser runner), failing
+ * tests, then — when a browser can run them — no passing test run against the
+ * current files. The first unmet condition becomes the next instruction.
  */
-export async function buildGate(caps: ToolCaps, opts: { startSig: string; force?: boolean; tests?: boolean; waitRuntimeMs?: number; signal?: AbortSignal }): Promise<GateVerdict> {
+export async function buildGate(caps: ToolCaps, opts: GateOptions): Promise<GateVerdict> {
+  const callStartAt = Date.now();
   const s = store(caps);
   const all = live(await allManifests(s));
   if (!all.length) return { done: true, summary: { reason: "empty" } };
-  const sig = await workspaceSig(s, all);
+  let sig = await workspaceSig(s, all);
   if (sig === opts.startSig && !opts.force) return { done: true, summary: { reason: "unchanged" } };
   const files = new Map<string, string | null>();
   await Promise.all(all.map(async (m) => files.set(m.path, m.binary || m.bytes > 512 * 1024 ? null : text(await readAll(s, m)))));
   const check = await checkProject(files, { semantic: true });
   const staticErrors = check.diagnostics.filter((d) => d.severity === "error");
-  const runner = await runnerAlive(s, caps);
-  let report = await latestReport(s);
-  if (runner && opts.waitRuntimeMs) {
-    const until = performance.now() + opts.waitRuntimeMs;
-    while (report?.sig !== sig && performance.now() < until && !opts.signal?.aborted) {
-      await new Promise((r) => setTimeout(r, 300));
-      report = await latestReport(s);
-    }
-  }
-  const runtime = report?.sig === sig ? report.errors : [];
-  const tests = await latestTests(s);
-  const testsCurrent = tests?.sig === sig ? tests : null;
-  const hasTests = all.some((m) => UI_TEST.test(m.path) || UNIT_TEST.test(m.path));
-  const summary: Json = { static_errors: staticErrors.length, runtime_errors: runtime.length, runner, tests: testsCurrent ? { passed: testsCurrent.passed, failed: testsCurrent.failed } : null, has_tests: hasTests };
   const loc = (p?: string, l?: number, c?: number) => p ? `${p}${l ? `:${l}${c ? `:${c}` : ""}` : ""} ` : "";
   const head = "[build gate] The build is not finished.";
   const tail = "Fix the causes (fs_read/fs_grep, then fs_patch with expect_sha256), then call app_debug with wait_ms and app_test {all: true}. Independent fixes can run in parallel with agent_team. Answer only when everything passes.";
-  if (staticErrors.length || runtime.length) {
+  const hasTests = all.some((m) => UI_TEST.test(m.path) || UNIT_TEST.test(m.path));
+  if (staticErrors.length) {
+    return {
+      done: false,
+      summary: { static_errors: staticErrors.length, runtime_errors: 0, runtime_status: "skipped", has_tests: hasTests },
+      message: [head, `Static errors (${staticErrors.length}):`, ...staticErrors.slice(0, 15).map((d) => `- ${loc(d.path, d.line, d.col)}${d.message}`), tail].join("\n"),
+    };
+  }
+  const gateStartAt = opts.sinceAt ?? callStartAt;
+  const runner = await runnerAlive(s, caps);
+  // A forced gate or an initial runtime wait must verify a run from THIS gate,
+  // not rubber-stamp a cached report of the same content hash from before it
+  // (e.g. A -> B -> A edits or an earlier session) while a live tab is around.
+  const needFresh = Boolean(opts.force || (opts.waitRuntimeMs ?? 0) > 0) && (runner ? await runnerHeartbeatFresh(s) : false);
+  const minAt = needFresh ? gateStartAt : 0;
+  let report = await latestReport(s);
+  if (runner && (report?.sig !== sig || (report && report.at < minAt))) {
+    report = await waitForRuntimeReport(s, caps, () => workspaceSig(s), () => latestReport(s), opts.waitRuntimeMs ?? 0, { signal: opts.signal, minAt });
+    sig = await workspaceSig(s);
+  }
+  const runtimeCurrent = report?.sig === sig && (report.errors.length > 0 || !(await runnerHeartbeatFresh(s)) || report.at >= minAt);
+  const runtime = runtimeCurrent ? report!.errors : [];
+  const tests = await latestTests(s);
+  const testsCurrent = tests?.sig === sig ? tests : null;
+  let runtimeStatus = runtimeCurrent ? "current" : report ? "stale" : "none";
+  if (runner && !runtimeCurrent && (opts.attempt ?? 0) > 0) runtimeStatus = "unverified";
+  const summary: Json = { static_errors: 0, runtime_errors: runtime.length, runtime_status: runtimeStatus, runner, tests: testsCurrent ? { passed: testsCurrent.passed, failed: testsCurrent.failed } : null, has_tests: hasTests };
+  if (runtime.length) {
     return {
       done: false,
       summary,
-      message: [
-        head,
-        ...(staticErrors.length ? [`Static errors (${staticErrors.length}):`, ...staticErrors.slice(0, 15).map((d) => `- ${loc(d.path, d.line, d.col)}${d.message}`)] : []),
-        ...(runtime.length ? [`Runtime errors in the live preview (${runtime.length}):`, ...runtime.slice(0, 10).map((e) => `- ${loc(e.path, e.line, e.col)}${e.message}`)] : []),
-        tail,
-      ].join("\n"),
+      message: [head, `Runtime errors in the live preview (${runtime.length}):`, ...runtime.slice(0, 10).map((e) => `- ${loc(e.path, e.line, e.col)}${e.message}`), tail].join("\n"),
     };
   }
   if (testsCurrent && testsCurrent.failed > 0) {
     return { done: false, summary, message: [head, `Tests failing against the current files (${testsCurrent.failed} failed, ${testsCurrent.passed} passed):`, ...testsCurrent.failures.slice(0, 12).map((f) => `- ${f}`), "Decide for each whether the app or the test is wrong, fix it, and rerun app_test {all: true}. Answer only when everything passes."].join("\n") };
+  }
+  // A live browser was promised, we waited for its report, and it is still
+  // heartbeating without one (usually a backgrounded dashboard tab). Ask once —
+  // never every round, so a closed or throttled tab cannot loop until gateMax.
+  if (runner && !runtimeCurrent && (opts.waitRuntimeMs ?? 0) > 0 && (opts.attempt ?? 0) === 0 && (await runnerHeartbeatFresh(s))) {
+    return {
+      done: false,
+      summary: { ...summary, runtime_status: "pending" },
+      message: [
+        head,
+        "Static checks pass, but the browser runner has not finished reporting a run of the current files yet (runtime unverified).",
+        "Call app_debug { wait_ms: 8000 } to collect the live run, fix every error it reports, and confirm before answering.",
+      ].join("\n"),
+    };
   }
   if (runner && !testsCurrent && opts.tests !== false) {
     return {

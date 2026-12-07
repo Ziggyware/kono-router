@@ -421,10 +421,11 @@ let gateRounds = 0;
 const gateCaps = toolCaps(c, state.reqModel, body.kono_runner === true);
 const baseToolChoice = completionOptions.tool_choice;
 const startSig = gateMax ? await workspaceSigFor(gateCaps).catch(() => "") : "";
+const gateSinceAt = Date.now();
 const runGate = async (round: number, waitRuntimeMs: number): Promise<GateVerdict | null> => {
       if (!gateMax || gateRounds >= gateMax || master.signal.aborted) return null;
       // Sub-agents answer for their own part; testing the whole app is the lead agent's (or a tester's) job.
-      const v = await buildGate(gateCaps, { startSig, force: body.kono_gate === "always", tests: !(Number(c.req.header("x-kono-depth") ?? c.req.header("x-nokey-depth") ?? 0) >= 1), waitRuntimeMs, signal: master.signal })
+      const v = await buildGate(gateCaps, { startSig, force: body.kono_gate === "always", tests: !(Number(c.req.header("x-kono-depth") ?? c.req.header("x-nokey-depth") ?? 0) >= 1), waitRuntimeMs, attempt: gateRounds, sinceAt: gateSinceAt, signal: master.signal })
         .catch((e) => { root.event("build_gate_error", { error: errText(e).slice(0, 200) }); return null; });
       if (!v || v.done) {
         if (v && v.summary.reason !== "unchanged" && v.summary.reason !== "empty") root.event("build_gate", { pass: true, rounds: gateRounds });
@@ -456,7 +457,10 @@ const runGate = async (round: number, waitRuntimeMs: number): Promise<GateVerdic
     master,
     dispatch,
     meta,
-    gateRounds,
+    // Live accessors: runGate mutates both counters; returning bare numbers
+    // froze agentRounds at its initial value and gateRounds at 0 in the loops.
+    agentRoundsNow: () => agentRounds,
+    gateRoundsNow: () => gateRounds,
     baseToolChoice,
     runGate,
   };

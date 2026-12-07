@@ -74,7 +74,7 @@ try {
             })}\n\n`;
 
           const headHasTools = up.head.some((d) => d.toolCalls);
-          if (setup.agentRounds > 0 && headHasTools && toolRound < setup.agentRounds && !master.signal.aborted) {
+          if (setup.agentRoundsNow() > 0 && headHasTools && toolRound < setup.agentRoundsNow() && !master.signal.aborted) {
             let quiet: CompletionResult & { finish?: string };
             try {
               quiet = await collectUpstream(up);
@@ -124,7 +124,7 @@ try {
               } as unknown as { role: string; content: unknown });
               for (const m of outcome.messages) messages.push(m);
               toolRound += 1;
-              if (toolRound >= setup.agentRounds && clientToolNames.length === 0) completionOptions.tool_choice = "none";
+              if (toolRound >= setup.agentRoundsNow() && clientToolNames.length === 0) completionOptions.tool_choice = "none";
               tried.delete(cand.tupleId);
               yield status({
                 type: "tool_round",
@@ -170,7 +170,7 @@ try {
           let reasoning = "";
           let finish: string | undefined;
           // Calls that surface after the head committed are held, not streamed: the plane may still own them.
-          const holdCalls = setup.agentRounds > 0 && toolRound < setup.agentRounds;
+          const holdCalls = setup.agentRoundsNow() > 0 && toolRound < setup.agentRoundsNow();
           const wire = (d: Delta): string | null => {
             const out: Record<string, unknown> = {};
             if (d.reasoning) out.reasoning_content = d.reasoning;
@@ -208,7 +208,7 @@ try {
                 messages.push({ role: "assistant", content: streamedText || null, tool_calls: late } as unknown as { role: string; content: unknown });
                 for (const m of outcome.messages) messages.push(m);
                 toolRound += 1;
-                if (toolRound >= setup.agentRounds && clientToolNames.length === 0) completionOptions.tool_choice = "none";
+                if (toolRound >= setup.agentRoundsNow() && clientToolNames.length === 0) completionOptions.tool_choice = "none";
                 tried.delete(cand.tupleId);
                 yield status({
                   type: "tool_round",
@@ -240,7 +240,7 @@ try {
                 wantsArtifact: stallArtifact,
                 maxContinuations: stallMax,
                 // Forcing a call is pointless with no rounds left to execute it.
-                allowToolForce: planeActive && toolRound < setup.agentRounds,
+                allowToolForce: planeActive && toolRound < setup.agentRoundsNow(),
               });
               if (turn) {
                 stallRounds += 1;
@@ -276,7 +276,7 @@ try {
                 messages.push({ role: "user", content: gate.message! });
                 tried.delete(cand.tupleId);
                 yield chunk({ content: "\n\n" }, null);
-                yield status({ type: "build_gate", gate_round: setup.gateRounds, trace_id: root.traceId, ...gate.summary, message: gate.message!.slice(0, 2000) });
+                yield status({ type: "build_gate", gate_round: setup.gateRoundsNow(), trace_id: root.traceId, ...gate.summary, message: gate.message!.slice(0, 2000) });
                 continue;
               }
             }

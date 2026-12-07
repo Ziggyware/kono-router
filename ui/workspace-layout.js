@@ -58,7 +58,7 @@ function wspShow(on) {
   wspSave();
   // A folded chat only makes sense beside the workspace.
   if (!on) {
-    wsWatch(false); $("#wsp-frame").srcdoc = ""; foldSet($("#chat-col"), false, false);
+    wsWatch(false); $("#wsp-frame").srcdoc = ""; wsp.builtSig = ""; foldSet($("#chat-col"), false, false);
     globalThis.wspKit?.onShow?.(false);
     return;
   }

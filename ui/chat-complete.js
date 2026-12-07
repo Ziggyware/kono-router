@@ -203,10 +203,15 @@ async function complete() {
   saveConv(); updateModelHint();
   if (k.degraded) toast(degradedHeadline(k), true);
   // Files the agent wrote this turn show up in the workspace without waiting for the poll.
-  if (k.touched) wspProbe(); else if (wsp.open) wsRefresh(true);
-  if (!degradedOnly) globalThis.wspKit?.onTurnDone?.(k, m);
+  const probePromise = k.touched ? wspProbe() : (wsp.open ? wsRefresh(true) : null);
+  if (!degradedOnly) globalThis.wspKit?.onTurnDone?.(k, m, probePromise);
   // The dashboard declares no client tools: any call reaching it is the router's, so run it — never ask.
-  if (!k.error && m.tool_calls?.length && !answeredIds(i).size && autoToolTurns++ < 4) await answerToolCalls(m);
+  if (!k.error && m.tool_calls?.length && !answeredIds(i).size && autoToolTurns++ < 4) {
+    // Hold auto-fix while client tool answers lead straight into another completion.
+    if (typeof wsp === "object") wsp.holdFix = true;
+    try { await probePromise; await answerToolCalls(m); }
+    finally { if (typeof wsp === "object") { wsp.holdFix = false; if (!chatCtl) wspConBadge(); } }
+  }
 }
 let autoToolTurns = 0;
 async function answerToolCalls(m) {
@@ -221,7 +226,7 @@ async function answerToolCalls(m) {
   } catch (e) { toast(`tool run failed: ${e.message}`, true); return; }
   saveConv(); renderThread(); await complete();
 }
-async function sendChat() {
+async function sendChat(opts = {}) {
   if (chatCtl) return;
   const text = $("#cinput").value.trim();
   if (!text && !attachments.length) return;
@@ -229,7 +234,9 @@ async function sendChat() {
   try { generationSettings(); } catch (e) { toast(e.message, true); return; }
   const max = $("#pmax").value.trim();
   if (max && (!Number.isSafeInteger(Number(max)) || Number(max) < 1)) { toast("max tokens must be a positive whole number", true); return; }
-  globalThis.wspKit?.onSend?.(text, Boolean(builderReq));
+  // A real user message (not a background auto-fix) resets the auto-fix chain cap.
+  if (!opts.auto && typeof wsp === "object") { wsp.autoChain = 0; wsp.chainWarned = false; }
+  globalThis.wspKit?.onSend?.(text, Boolean(builderReq), opts);
   const content = attachments.length ? [{ type: "text", text }, ...attachments.map((url) => ({ type: "image_url", image_url: { url } }))] : text;
   conv.messages.push({ role: "user", content });
   $("#cinput").value = ""; store.del("draft"); autosize($("#cinput"));

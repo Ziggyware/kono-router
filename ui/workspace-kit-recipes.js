@@ -21,9 +21,7 @@ async function kitReplRun(expr) {
   const fr = $("#wsp-frame");
   if (!fr.srcdoc || wsp.builtSig !== wsp.ssig) {
     replAppend("meta", "… building current workspace");
-    wsp.probe = true;
-    try { await wspBuild(); } finally { wsp.probe = false; }
-    await new Promise((r) => setTimeout(r, 350));
+    await wspProbe({ force: true });
   }
   if (!fr.srcdoc || !fr.contentWindow) { replAppend("err", "✕ preview did not load"); return; }
   const id = "e" + (++kit.replSeq);

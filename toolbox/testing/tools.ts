@@ -2,8 +2,9 @@ import { allManifests, workspaceSig } from "../files.ts";
 import { store } from "../store.ts";
 import type { Json, ToolSpec } from "../types.ts";
 import { ulid } from "../util.ts";
-import { collectCases, fitResult, live, runnerAlive, summarize } from "./cases.ts";
+import { collectCases, fitResult, live, runnerAlive, summarize, touchRunner } from "./cases.ts";
 import type { CaseResult, TestJob, TestSummary } from "./cases.ts";
+import { takeProbe } from "./probe.ts";
 
 export const testingTools: ToolSpec[] = [
   {
@@ -60,7 +61,7 @@ export const testingTools: ToolSpec[] = [
     kind: "files",
     admin: true,
     timeoutMs: 30_000,
-    description: "Internal: the dashboard takes queued app_test jobs (op=take, also a liveness heartbeat) and returns their results (op=done). take long-polls: with wait_ms it holds server-side until a job appears instead of making the dashboard hammer the endpoint.",
+    description: "Internal: the dashboard takes queued app_test jobs and runtime probe requests (op=take, also a liveness heartbeat) and returns their results (op=done). take long-polls: with wait_ms it holds server-side until a job or probe appears instead of making the dashboard hammer the endpoint.",
     parameters: {
       type: "object",
       properties: {
@@ -75,11 +76,12 @@ export const testingTools: ToolSpec[] = [
     run: async (args, ctx) => {
       const s = store(ctx.caps);
       if (args.op === "take") {
-        await s.put(["app", "runner"], { at: Date.now() }, 60_000);
+        await touchRunner(s);
         // Long-poll: check the queue, then wait server-side and re-check,
         // so one held request replaces dozens of empty dashboard polls.
         const waitMs = Math.max(0, Math.min(25_000, Number(args.wait_ms ?? 0)));
         const until = performance.now() + waitMs;
+        let lastHb = performance.now();
         for (;;) {
           // Oldest untaken first; concurrent agents each queue their own job.
           const job = (await s.list<TestJob>(["app", "jobs"], { limit: 20 })).map((r) => r.value).filter((j) => j && !j.taken).sort((a, b) => a.at - b.at)[0];
@@ -88,10 +90,16 @@ export const testingTools: ToolSpec[] = [
             await s.put(["app", "jobs", job.id], job, 120_000);
             return { job };
           }
+          const probe = await takeProbe(s);
+          if (probe) return { job: null, probe };
           if (performance.now() >= until || ctx.signal.aborted) return { job: null };
           await new Promise((r) => setTimeout(r, 750));
+          // Keep the liveness heartbeat fresh for the whole hold (previously a
+          // 20 s hold outlived the 10 s window and runnerAlive flapped false).
+          if (performance.now() - lastHb >= 1500) { await touchRunner(s); lastHb = performance.now(); }
         }
       }
+      await touchRunner(s);
       const id = String(args.id ?? "");
       if (!id) throw new Error("id is required");
       const raw = (args.result ?? {}) as Json;

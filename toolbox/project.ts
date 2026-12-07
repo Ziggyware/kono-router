@@ -14,6 +14,8 @@ import { store } from "./store.ts";
 import { text, truncate } from "./util.ts";
 import { checkProject, detectEntry, type Diagnostic, excerpt } from "./check.ts";
 import { allManifests, type Manifest, readAll, workspaceSig } from "./files.ts";
+import { runnerAlive, runnerHeartbeatFresh } from "./testing/cases.ts";
+import { waitForRuntimeReport } from "./testing/probe.ts";
 import type { Json, ToolCaps, ToolSpec } from "./types.ts";
 
 type S = ReturnType<typeof store>;
@@ -193,11 +195,11 @@ export const projectTools: ToolSpec[] = [
     aliases: ["debug_app", "app_errors", "preview_errors", "run_app", "test_app"],
     timeoutMs: 20_000,
     description:
-      "Debug the workspace app: static diagnostics (as ws_check) plus what the live browser preview observed running it — uncaught exceptions, promise rejections, console.error output and failed loads — each located at workspace file:line with the surrounding code. `runtime.status` says whether the preview has run the current files (current), only an older version (stale), or never (none — the user's workspace preview is not open). After edits, call with wait_ms≈6000 to wait for the preview to rebuild and run the new files.",
+      "Debug the workspace app: static diagnostics (as ws_check) plus what the live browser runner observed running it — uncaught exceptions, promise rejections, console.error output and failed loads — each located at workspace file:line with the surrounding code. Asks the connected dashboard browser to build and run the current files even when its preview panel is hidden. `runtime.status` says whether it ran the current files (current), only an older version (stale / unverified), or never (none — no browser runner connected). By default waits up to 5 s for a fresh report when a runner is connected; pass wait_ms: 0 to skip waiting.",
     parameters: {
       type: "object",
       properties: {
-        wait_ms: { type: "integer", minimum: 0, maximum: 15000, default: 0, description: "Wait up to this long for a runtime report of the current files." },
+        wait_ms: { type: "integer", minimum: 0, maximum: 15000, default: 5000, description: "Wait up to this long for the browser runner to build and report the current files (0 = request a probe without waiting)." },
         static: { type: "boolean", default: true, description: "Include static diagnostics." },
       },
       additionalProperties: false,
@@ -207,17 +209,22 @@ export const projectTools: ToolSpec[] = [
       let all = (await allManifests(s)).filter((m) => !/(^|\/)\.gitkeep$/.test(m.path));
       if (!all.length) return { ok: true, message: "workspace is empty — write the app's files first" };
       let sig = await workspaceSig(s, all);
-      let report = await latestReport(s);
-      const wait = Math.max(0, Math.min(15_000, Number(args.wait_ms ?? 0)));
-      const deadline = Math.min(ctx.deadlineMs - 1500, performance.now() + wait);
-      while (wait && report?.sig !== sig && performance.now() < deadline && !ctx.signal.aborted) {
-        await new Promise((r) => setTimeout(r, 300));
-        report = await latestReport(s);
-      }
-      // Files may have changed while waiting; re-read so `current` is exact.
-      all = (await allManifests(s)).filter((m) => !/(^|\/)\.gitkeep$/.test(m.path));
-      sig = await workspaceSig(s, all);
-      const status = !report ? "none" : report.sig === sig ? "current" : "stale";
+      const readSig = async () => {
+        all = (await allManifests(s)).filter((m) => !/(^|\/)\.gitkeep$/.test(m.path));
+        sig = all.length ? await workspaceSig(s, all) : "";
+        return sig;
+      };
+      const wait = Math.max(0, Math.min(15_000, args.wait_ms === undefined ? 5000 : Number(args.wait_ms) || 0));
+      // Static check and the runtime probe run concurrently instead of serially.
+      const startedAt = Date.now();
+      const liveRunner = (await runnerAlive(s, ctx.caps)) && (await runnerHeartbeatFresh(s));
+      const checkedSig = sig;
+      const statPromise = args.static === false ? Promise.resolve(null) : runCheck(s, all, { limit: 40 });
+      const report = await waitForRuntimeReport(s, ctx.caps, readSig, () => latestReport(s), wait, { deadlineMs: ctx.deadlineMs - 1500, signal: ctx.signal, minAt: liveRunner ? startedAt : 0 });
+      let stat = await statPromise;
+      if (stat && sig !== checkedSig) stat = await runCheck(s, all, { limit: 40 });
+      if (!all.length) return { ok: true, message: "workspace is empty — write the app's files first" };
+      const status = !report ? "none" : report.sig === sig && (report.at >= startedAt || !(await runnerHeartbeatFresh(s))) ? "current" : "stale";
       const runtime: Json = report
         ? {
           status,
@@ -227,8 +234,7 @@ export const projectTools: ToolSpec[] = [
           warnings: report.warnings.slice(0, 10),
           console_lines: report.logs,
         }
-        : { status, note: "no preview has run this workspace; ask the user to open the workspace panel to see runtime behaviour" };
-      const stat = args.static === false ? null : await runCheck(s, all, { limit: 40 });
+        : { status, note: "no browser runner has run this workspace yet; open the workspace in the dashboard to verify runtime behaviour" };
       const rtErrors = status === "current" ? report!.errors.length : 0;
       const errors = (stat?.errors ?? 0) + rtErrors;
       const next = errors
@@ -236,9 +242,9 @@ export const projectTools: ToolSpec[] = [
         : status === "current"
         ? "No errors: the current files load and run cleanly in the preview."
         : status === "stale"
-        ? "No static errors; the runtime report is for older files — call again with wait_ms to see the current run."
-        : "No static errors; runtime unverified (preview not open).";
-      return { ok: errors === 0, sig, ...(stat ? { static: stat } : {}), runtime, next };
+        ? "No static errors; runtime is still unverified — the browser has not reported the current files yet (keep the dashboard tab visible and call app_debug with wait_ms again)."
+        : "No static errors; runtime unverified (no browser runner connected).";
+      return { ok: errors === 0, runtime_verified: status === "current", sig, ...(stat ? { static: stat } : {}), runtime, next };
     },
   },
 ];

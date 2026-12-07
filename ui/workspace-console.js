@@ -2,18 +2,85 @@
 function wspConClear() {
   wsp.logs = 0; wsp.errs = 0; wsp.warns = 0;
   $("#wsp-con-b").replaceChildren();
+  // Deliberately keep wsp.fixSig / wsp.autoChain across rebuilds: clearing the
+  // console is not evidence that the underlying errors changed.
   wspConBadge();
 }
+function wspEnsureRun(sig) {
+  if (wsp.run && (!sig || wsp.run.sig === sig)) return wsp.run;
+  const page = wsp.page || wspEntry();
+  wsp.run = { id: (wsp.run?.id ?? 0) + 1, sig: sig || wsp.ssig || "", page, entry: wspEntry() || page, t0: performance.now(), errors: new Map(), warnings: new Map(), logs: 0, static: [], tests: [], built: false, settled: true, loaded: null };
+  return wsp.run;
+}
+// Adopt findings from toolkit runs (ws_check / app_debug / app_test) so "Fix with
+// AI" and auto-fix see them even when the visible preview was not rebuilt.
+function wspAdoptStatic(diagnostics, sig) {
+  const list = (diagnostics || []).filter((d) => d && (d.severity === "error" || d.severity === "warning"))
+    .map((d) => ({ path: d.path || "", line: Number(d.line) || 0, col: Number(d.col) || 0, severity: d.severity, message: String(d.message || d.text || "") }));
+  if (!list.length && sig && wsp.run && wsp.run.sig !== sig) return;
+  wspEnsureRun(sig).static = list;
+  wspConBadge();
+}
+function wspAdoptTests(results, sig) {
+  const failed = (results || []).filter((r) => r && r.ok === false).map((r) => ({
+    name: String(r.name || r.kind || "test"),
+    message: String(r.failure?.message || (r.tests || []).filter((t) => !t.ok).map((t) => `${t.name}: ${t.message}`).join("; ") || "failed"),
+    step: r.failure?.step,
+    action: r.failure?.action,
+  }));
+  wspEnsureRun(sig).tests = failed;
+  wspConBadge();
+}
+// Every actionable error across static check, live runtime and browser tests.
+function wspErrorItems(run = wsp.run) {
+  if (!run) return [];
+  const out = [];
+  for (const d of run.static || []) if (d.severity === "error") out.push({ source: "static", path: d.path, line: d.line, col: d.col, message: d.message });
+  for (const e of run.errors ? [...run.errors.values()] : []) out.push({ source: "runtime", path: e.path, line: e.line, col: e.col, message: e.message, count: e.count });
+  for (const t of run.tests || []) out.push({ source: "test", message: `${t.name}${t.step ? ` (step ${t.step}${t.action ? " " + t.action : ""})` : ""}: ${t.message}` });
+  return out;
+}
+function wspHasErrors() { return Boolean(wsp.errs || wspErrorItems().length); }
+function wspErrorCount() { return Math.max(wsp.errs || 0, wspErrorItems().length); }
+// Content signature — NOT an error count. Rebuilding unchanged broken code yields
+// the same signature, so auto-fix never loops on an unchanged failure.
+function wspErrorSig() {
+  const items = wspErrorItems();
+  if (items.length) return items.map((e) => `${e.source}|${e.path || ""}:${e.line || 0}:${e.col || 0}|${e.message}`).sort().join("\n");
+  if (!wsp.errs) return "";
+  return [...$("#wsp-con-b").querySelectorAll(".cl.error")].map((el) => "console|" + el.textContent).sort().join("\n");
+}
 function wspConBadge() {
+  const errs = wspErrorCount(), warns = wsp.warns;
   const n = $("#wsp-con-n");
-  n.className = wsp.errs ? "err" : wsp.warns ? "warn" : "";
-  n.textContent = wsp.errs ? `${wsp.errs} error${wsp.errs > 1 ? "s" : ""}` : wsp.warns ? `${wsp.warns} warning${wsp.warns > 1 ? "s" : ""}` : wsp.logs ? String(wsp.logs) : "";
-  $("#wsp-con-fix").hidden = !wsp.errs;
-  // Automatic code fixes: when enabled, any new build-time or run-time error
-  // is sent to the fixer once per error count (re-arms when errors clear).
-  if (!wsp.errs) wsp.fixArmed = 0;
-  else if (wsp.autofix && wsp.errs !== wsp.fixArmed && !chatCtl) { wsp.fixArmed = wsp.errs; wspFix(); }
+  n.className = errs ? "err" : warns ? "warn" : "";
+  n.textContent = errs ? `${errs} error${errs > 1 ? "s" : ""}` : warns ? `${warns} warning${warns > 1 ? "s" : ""}` : wsp.logs ? String(wsp.logs) : "";
+  $("#wsp-con-fix").hidden = !errs;
+  clearTimeout(wsp.fixTimer);
+  if (errs && wsp.autofix && !chatCtl && !wsp.holdFix) {
+    // Debounce so a build's runtime errors and ws_check results land together
+    // before composing the fix prompt.
+    wsp.fixTimer = setTimeout(wspAutoFix, wsp.fixDelay ?? 700);
+  }
   globalThis.wspKit?.onConsole?.();
+}
+const WSP_AUTOFIX_MAX_CHAIN = 3;
+function wspAutoFix() {
+  if (!wsp.autofix || chatCtl || wsp.holdFix) return;
+  if (wsp.building) return; // wspBuild's finally calls wspConBadge once settled
+  // Never fire before the current run's settle window + static check finish:
+  // wspRunSettled re-arms via wspConBadge once both runtime and static are in.
+  if (wsp.run?.built && !wsp.run.settled) return;
+  if (!wspErrorCount()) { wsp.autoChain = 0; return; }
+  const sig = wspErrorSig();
+  if (!sig || sig === wsp.fixSig) return; // already sent for this exact error set
+  if ((wsp.autoChain || 0) >= WSP_AUTOFIX_MAX_CHAIN) {
+    if (!wsp.chainWarned) { wsp.chainWarned = true; toast(`auto-fix paused after ${WSP_AUTOFIX_MAX_CHAIN} attempts without a clean build — review the console or click Fix`, true); }
+    return;
+  }
+  wsp.fixSig = sig;
+  wsp.autoChain = (wsp.autoChain || 0) + 1;
+  wspFix({ auto: true });
 }
 function wspConOpen(on) {
   $("#wsp-con-b").hidden = !on;
@@ -53,59 +120,121 @@ function wspRecord(d, loc) {
 }
 // The run's outcome goes to the router once the app settles, stamped with the
 // workspace sig it was built from; app_debug compares it against the current one.
-function wspReportSoon() { clearTimeout(wsp.repTimer); wsp.repTimer = setTimeout(wspReport, 1500); }
-async function wspReport() {
-  const run = wsp.run;
-  if (!run || !run.sig) return;
+function wspReportSoon() { clearTimeout(wsp.repTimer); wsp.repTimer = setTimeout(wspReport, wsp.repDelay ?? 1500); }
+function wspReport(run = wsp.run) {
+  if (!run || !run.sig) return Promise.resolve();
+  if (run.reporting) return run.reporting;
   const body = { sig: run.sig, page: run.page, entry: run.entry || run.page, errors: [...run.errors.values()], warnings: [...run.warnings.values()], logs: run.logs, ms: Math.round(performance.now() - run.t0) };
   const key = JSON.stringify([body.sig, body.page, body.errors, body.warnings]);
-  if (key === wsp.repKey) return;
+  if (key === wsp.repKey) return Promise.resolve();
   wsp.repKey = key;
-  try { await wsExec("app_report", body); } catch { wsp.repKey = ""; }
+  run.reporting = wsExec("app_report", body)
+    .catch(() => { if (wsp.repKey === key) wsp.repKey = ""; })
+    .finally(() => { run.reporting = null; });
+  return run.reporting;
 }
 // Static diagnostics for the files just built, listed under the runtime output.
-function wspCheckSoon() { clearTimeout(wsp.chkTimer); wsp.chkTimer = setTimeout(wspCheck, 600); }
-async function wspCheck() {
-  const run = wsp.run;
-  if (!run) return;
-  let r;
-  try { r = await wsExec("ws_check", { limit: 40 }); } catch { return; }
-  if (wsp.run !== run) return;
-  run.static = (r.diagnostics ?? []).filter((d) => d.severity === "error" || d.severity === "warning");
-  for (const d of run.static) wspLog({ level: d.severity === "error" ? "error" : "warn", text: `[check] ${d.message}`, static: true, loc: { path: d.path, line: d.line, col: d.col } });
+function wspCheckSoon() { clearTimeout(wsp.chkTimer); wsp.chkTimer = setTimeout(() => wspCheck(), wsp.chkDelay ?? 600); }
+// One check per run: a wspCheckSoon timer overlapping wspRunSettled shares the
+// same promise instead of running ws_check twice and double-logging [check] rows.
+function wspCheck(run = wsp.run) {
+  if (!run) return Promise.resolve();
+  if (run.checking) return run.checking;
+  run.checking = (async () => {
+    let r;
+    try { r = await wsExec("ws_check", { limit: 40 }); } catch { return; }
+    if (wsp.run !== run) return;
+    run.static = (r.diagnostics ?? []).filter((d) => d.severity === "error" || d.severity === "warning");
+    for (const d of run.static) wspLog({ level: d.severity === "error" ? "error" : "warn", text: `[check] ${d.message}`, static: true, loc: { path: d.path, line: d.line, col: d.col } });
+  })();
+  return run.checking;
 }
 function wspGoto(loc) {
   if (!loc?.path || !wsFiles.some((f) => f.path === loc.path)) { toast(`${loc?.path || "that file"} is not in the workspace`, true); return; }
   wspEdit(loc.path, false, loc.line ? { line: loc.line, col: loc.col } : null);
 }
-function wspFixPrompt() {
+// Resolve once a build's frame load + first effects, static check and runtime
+// report have all landed — what probes and kitOnTurnDone await (no fixed timers).
+async function wspRunSettled(run) {
+  if (!run || wsp.run !== run) return run;
+  if (run.built) await Promise.all([run.loaded, new Promise((r) => setTimeout(r, wsp.settleMs ?? 900))]);
+  if (wsp.run !== run) return run;
+  clearTimeout(wsp.repTimer); clearTimeout(wsp.chkTimer);
+  await Promise.all([wspCheck(), wspReport()]);
+  if (wsp.run === run) {
+    run.settled = true;
+    if (!wspHasErrors()) { wsp.autoChain = 0; wsp.chainWarned = false; wsp.fixSig = ""; }
+    wspConBadge();
+  }
+  return run;
+}
+function wspFixPrompt(opts = {}) {
   const run = wsp.run;
   const rt = run ? [...run.errors.values()] : [];
-  const st = run ? run.static.filter((d) => d.severity === "error") : [];
+  const st = run ? (run.static || []).filter((d) => d.severity === "error") : [];
+  let tests = run?.tests || [];
+  const lastTests = typeof kit !== "undefined" ? kit.lastTestResults : null;
+  if (!tests.length && lastTests?.results && (!lastTests.sig || lastTests.sig === wsp.ssig)) {
+    tests = lastTests.results.filter((r) => !r.ok).map((r) => ({ name: r.name, message: r.failure?.message || "failed", step: r.failure?.step, action: r.failure?.action }));
+  }
   const line = (e) => `- ${e.path ? `${e.path}${e.line ? ":" + e.line + (e.col ? ":" + e.col : "") : ""} ` : ""}\`${String(e.message).replace(/`/g, "'")}\`${e.count > 1 ? ` (×${e.count})` : ""}`;
+  const testLine = (t) => `- ${t.name}${t.step ? ` (step ${t.step}${t.action ? " " + t.action : ""})` : ""}: ${String(t.message).replace(/`/g, "'")}`;
+  const rawRows = !rt.length && !st.length && !tests.length
+    ? [...$("#wsp-con-b").querySelectorAll(".cl.error")].slice(0, 15).map((el) => `- ${el.textContent.slice(0, 400)}`)
+    : [];
+  const verify = tests.length && !rt.length && !st.length
+    ? "Inspect the app and test files with fs_read, fix the underlying app bug (or a wrong test assumption) with fs_patch, then re-run app_test {all: true} until green."
+    : "Use app_debug { wait_ms: 6000 } to see the code around each error, fix the cause with fs_patch (read before patching), then confirm with app_debug { wait_ms: 6000 }" + (tests.length ? " and app_test { all: true } until both pass." : " until it reports no errors.");
   return [
-    `Fix every error in the workspace app${run?.page ? ` (${run.page})` : ""}.`,
-    ...(rt.length ? ["", "The live preview reported:", ...rt.slice(0, 20).map(line)] : []),
+    opts.tests && tests.length ? "Fix the failing workspace browser tests." : `Fix every error in the workspace app${run?.page ? ` (${run.page})` : ""}.`,
     ...(st.length ? ["", "Static check (ws_check):", ...st.slice(0, 20).map(line)] : []),
+    ...(rt.length ? ["", "The live preview reported:", ...rt.slice(0, 20).map(line)] : []),
+    ...(tests.length ? ["", "Browser tests (app_test):", ...tests.slice(0, 20).map(testLine)] : []),
+    ...(rawRows.length ? ["", "Console errors:", ...rawRows] : []),
     "",
-    "Use app_debug to see the code around each error, fix the cause with fs_patch, then call app_debug with wait_ms until it reports no errors.",
+    verify,
   ].join("\n");
 }
-async function wspFix() {
-  if (chatCtl) { toast("wait for the current reply to finish", true); return; }
-  if (!wsp.errs) { toast("no errors to fix"); return; }
+async function wspFix(opts = {}) {
+  if (chatCtl || wsp.holdFix) { if (!opts.auto) toast("wait for the current reply to finish", true); return; }
+  clearTimeout(wsp.fixTimer);
+  // Never send stale errors from an older build: probe the current files first.
+  if (!opts.tests && wsp.ssig && (!wsp.run || wsp.run.sig !== wsp.ssig)) await wspProbe({ force: true });
+  if (opts.tests && !(wsp.run?.tests?.length) && typeof kit !== "undefined" && kit.lastTestResults) wspAdoptTests(kit.lastTestResults.results, kit.lastTestResults.sig);
+  if (!wspHasErrors()) {
+    try {
+      const r = await wsExec("ws_check", { limit: 40 });
+      wspAdoptStatic(r.diagnostics ?? [], r.sig);
+    } catch { /* fall through to the toast below */ }
+  }
+  if (!wspHasErrors()) { if (!opts.auto) toast("no errors to fix"); return; }
+  wsp.fixSig = wspErrorSig() || wsp.fixSig;
+  const inp = $("#cinput");
+  const cur = inp.value;
+  if (cur.trim() && cur !== wsp.lastFixPrompt) wsp.draftStash = cur;
+  const prompt = wspFixPrompt(opts);
+  wsp.lastFixPrompt = prompt;
   $("#pauto").checked = true;
-  $("#cinput").value = wspFixPrompt();
+  inp.value = prompt; store.set("draft", prompt); autosize(inp);
   gateAlways = true;
-  await sendChat();
+  const sending = sendChat({ auto: Boolean(opts.auto) });
+  // sendChat consumed the fix prompt synchronously; hand the user back any draft
+  // they were typing instead of destroying it.
+  const draft = wsp.draftStash; wsp.draftStash = "";
+  if (draft) setTimeout(() => { if (!inp.value.trim()) { inp.value = draft; store.set("draft", draft); autosize(inp); } }, 0);
+  queueMicrotask(() => { if (!chatCtl) gateAlways = false; });
+  await sending;
 }
-// After an agent round that touched the workspace: refresh, and run the app
-// (even with the live view hidden) so its runtime report is ready for app_debug.
-async function wspProbe() {
+// After an agent round that touched the workspace — or an explicit app_debug /
+// buildGate probe request — refresh and run the app even with the preview hidden,
+// resolving once static + runtime results are in.
+async function wspProbe(opts = {}) {
+  const o = typeof opts === "boolean" ? { force: opts } : (opts || {});
   await wsRefresh(true);
-  if (!wsp.ssig || wsp.ssig === wsp.builtSig) return;
-  wsp.probe = true;
-  try { await wspBuild(); } finally { wsp.probe = false; }
+  if (!wsp.ssig || !wspEntry()) return null;
+  const blank = !$("#wsp-frame").srcdoc;
+  if (!o.force && wsp.ssig === wsp.builtSig && !blank) return wsp.run;
+  const prev = wsp.probe; wsp.probe = true;
+  try { return await wspBuild(true, o.page || ""); } finally { wsp.probe = prev; }
 }
 const WSP_TOUCH = /^(fs_write|fs_patch|fs_move|fs_delete|app_debug|ws_check|app_test|agent_team)$/;
-

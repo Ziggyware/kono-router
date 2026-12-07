@@ -73,7 +73,7 @@ const buffered = async (): Promise<Response> => {
             }
 
             // ---- Agent loop: execute the plane's own calls and continue ------
-            const wantLoop = setup.agentRounds > 0 && toolRound < setup.agentRounds &&
+            const wantLoop = setup.agentRoundsNow() > 0 && toolRound < setup.agentRoundsNow() &&
               (res.toolCalls?.length ?? 0) > 0 && !master.signal.aborted;
             if (wantLoop) {
               const roundSpan = root.child("tool_round", { round: toolRound + 1, calls: res.toolCalls!.length, tuple: cand.tupleId });
@@ -105,7 +105,7 @@ const buffered = async (): Promise<Response> => {
                 for (const m of outcome.messages) messages.push(m);
                 toolRound += 1;
                 // Budget spent and every tool is the router's: the last turn answers instead of handing calls to the user.
-                if (toolRound >= setup.agentRounds && clientToolNames.length === 0) completionOptions.tool_choice = "none";
+                if (toolRound >= setup.agentRoundsNow() && clientToolNames.length === 0) completionOptions.tool_choice = "none";
                 // Keep the winner available for its own continuation; tuples that
                 // already failed this request stay excluded.
                 tried.delete(cand.tupleId);
@@ -129,7 +129,7 @@ const buffered = async (): Promise<Response> => {
                 wantsArtifact: stallArtifact,
                 maxContinuations: stallMax,
                 // Forcing a call is pointless with no rounds left to execute it.
-                allowToolForce: planeActive && toolRound < setup.agentRounds,
+                allowToolForce: planeActive && toolRound < setup.agentRoundsNow(),
               });
               if (turn) {
                 stallRounds += 1;

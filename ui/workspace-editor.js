@@ -161,7 +161,8 @@ function wspTab(t) {
   wsp.tab = t;
   wspPanes();
   if (t === was) return;
-  if (t === "preview") wspBuild(); else $("#wsp-frame").srcdoc = "";
+  if (t === "preview") wspBuild();
+  else if ($("#wsp-view")?.hidden) $("#wsp-frame").srcdoc = ""; // split mode keeps the preview live
 }
 function wspCloseFile() {
   wspGuard(() => { wsp.editing = null; wsp.dirty = false; wsp.buffer = null; wsp.stale = null; wspTab("preview"); wspInspect(); });
@@ -181,7 +182,8 @@ $("#wsp-tabs").addEventListener("keydown", (e) => {
 $("#wsp-layout").addEventListener("change", () => {
   store.set("wsp.layout", wspPaneMode());
   wspPanes();
-  if (wsp.tab === "preview" || wspPaneMode() !== "tab") wspBuild();
+  if (wspPreviewVisible()) wspBuild();
+  else if ($("#wsp-view")?.hidden) $("#wsp-frame").srcdoc = "";
 });
 const savedLayout = store.get("wsp.layout");
 if (savedLayout) $("#wsp-layout").value = savedLayout;

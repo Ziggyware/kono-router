@@ -153,28 +153,47 @@ function wspTestAgent() {
 }
 const WSP_TEST_AGENT = "<scr" + "ipt>(" + wspTestAgent.toString() + ")();</scr" + "ipt>";
 
-async function wspTestDoc(c) {
+async function wspTestDoc(c, diags) {
   if (c.kind === "unit") {
-    // A synthetic entry that imports every test module; it lives in the cache only while assembling.
+    // A synthetic entry that imports every test module. Use an isolated Map so a
+    // concurrent live build never sees __kono_tests__.js in its import map or FS.
     const entry = "__kono_tests__.js";
-    wsp.cache.set(entry, { sig: "", content: c.files.map((f) => `import "./${f}";`).join("\n") + "\n", binary: false, mime: "text/javascript" });
-    try { return await wspAssemble(entry); } finally { wsp.cache.delete(entry); }
+    const cache = new Map(wsp.cache);
+    cache.set(entry, { sig: "", content: c.files.map((f) => `import "./${f}";`).join("\n") + "\n", binary: false, mime: "text/javascript" });
+    return await wspAssemble(entry, { cache, diags });
   }
   const page = c.page || wspEntry();
   if (!page || !wsp.cache.has(page)) throw new Error(`page ${page || "(no entry point)"} is not in the workspace`);
-  return await wspAssemble(page);
+  return await wspAssemble(page, { diags });
 }
 async function wspRunCase(c, id) {
   const t0 = performance.now();
-  let doc = sbxWrap(await wspTestDoc(c));
-  try { doc = (await sbxTranspileDoc(doc)).doc; } catch { /* run untranspiled */ }
+  const errors = [], warnings = [];
+  const diags = [];
+  let doc;
+  try {
+    doc = sbxWrap(await wspTestDoc(c, diags));
+    const t = await sbxTranspileDoc(doc);
+    doc = t.doc;
+    for (const e of t.errors) errors.push({ message: `transpile failed in ${e.name}: ${e.error}`.slice(0, 500), kind: "transpile" });
+  } catch (e) {
+    errors.push({ message: String(e.message || e).slice(0, 500), kind: "transpile" });
+  }
+  for (const d of diags) {
+    const item = { message: String(d.text).slice(0, 500), kind: d.kind || "console", ...(d.loc ? { path: d.loc.path, line: d.loc.line || undefined, col: d.loc.col || undefined } : {}) };
+    (d.level === "error" ? errors : warnings).push(item);
+  }
+  // Unparseable TS/JSX can never run the test agent: fail at once with the real
+  // compiler message instead of waiting 20 s for a test-agent timeout.
+  if (errors.some((e) => e.kind === "transpile")) {
+    return { name: c.name, kind: c.kind, ok: false, ms: Math.round(performance.now() - t0), failure: { message: errors.find((e) => e.kind === "transpile").message }, errors: errors.slice(0, 20) };
+  }
   doc = doc.replace(SBX_BRIDGE, () => SBX_BRIDGE + WSP_TEST_AGENT);
   const fr = document.createElement("iframe");
   fr.setAttribute("sandbox", "allow-scripts allow-forms");
   fr.setAttribute("aria-hidden", "true");
   fr.tabIndex = -1;
   fr.style.cssText = "position:fixed;left:-12000px;top:0;width:1024px;height:768px;border:0;opacity:0;pointer-events:none";
-  const errors = [], warnings = [];
   let resolveResult;
   const result = new Promise((r) => { resolveResult = r; });
   const onMsg = (e) => {
@@ -215,8 +234,15 @@ async function wspRunJob(job) {
     try { results.push(await wspRunCase(c, `${job.id}:${i}`)); }
     catch (e) { results.push({ name: c.name, kind: c.kind, ok: false, failure: { message: e.message } }); }
   }
-  const failed = results.filter((r) => !r.ok).length;
-  wspLog({ level: failed ? "error" : "info", static: true, text: `[test] ${results.length - failed}/${results.length} case${results.length === 1 ? "" : "s"} passed${failed ? " — " + results.filter((r) => !r.ok).map((r) => `${r.name}: ${r.failure?.message ?? "failed"}`).join(" · ").slice(0, 400) : ""}` });
+  const failed = results.filter((r) => !r.ok);
+  wspLog({
+    level: failed.length ? "error" : "info",
+    static: true,
+    kind: "test",
+    sig: job.sig,
+    test: failed.map((r) => ({ name: r.name, message: r.failure?.message ?? "failed", step: r.failure?.step, action: r.failure?.action })),
+    text: `[test] ${results.length - failed.length}/${results.length} case${results.length === 1 ? "" : "s"} passed${failed.length ? " — " + failed.map((r) => `${r.name}: ${r.failure?.message ?? "failed"}`).join(" · ").slice(0, 400) : ""}`,
+  });
   return { results };
 }
 // Poll while someone could be waiting on a test: a streaming reply or an open workspace.
@@ -229,15 +255,19 @@ async function wspRunnerTick(force = false) {
   if (wsp.jobBusy || document.hidden || !(chatCtl || wsp.open)) return;
   if (!force && Date.now() < (wsp.nextTakeAt || 0)) return;
   wsp.jobBusy = true;
-  let job = null;
   try {
-    try { job = (await wsExec("app_runner", { op: "take", wait_ms: 20000 }))?.job; wsp.runnerOk = true; }
+    let taken;
+    try { taken = (await wsExec("app_runner", { op: "take", wait_ms: 20000 })) ?? {}; wsp.runnerOk = true; }
     catch (e) { if (/40[13]|admin/i.test(e.message)) wsp.runnerOk = false; throw e; }
-    if (job) {
+    if (taken.job) {
       let result;
-      try { result = await wspRunJob(job); } catch (e) { result = { error: e.message }; }
-      await wsExec("app_runner", { op: "done", id: job.id, result });
+      try { result = await wspRunJob(taken.job); } catch (e) { result = { error: e.message }; }
+      await wsExec("app_runner", { op: "done", id: taken.job.id, result });
       wsp.nextTakeAt = 0; // jobs may queue back-to-back: take again right away
+    } else if (taken.probe) {
+      // app_debug / buildGate asked for a run of the current files, even with the preview hidden.
+      try { await wspProbe({ force: true, page: taken.probe.page }); } catch { /* build errors are logged and reported by wspBuildOnce */ }
+      wsp.nextTakeAt = 0;
     } else {
       wsp.nextTakeAt = Date.now() + 4000;
     }
@@ -251,6 +281,10 @@ function wspLog(d) {
   const body = $("#wsp-con-b");
   const loc = wspLocate(d);
   wspRecord(d, loc);
+  if (d.kind === "test" && wsp.run && (!d.sig || !wsp.run.sig || d.sig === wsp.run.sig)) {
+    if (Array.isArray(d.test)) wsp.run.tests = d.test;
+    else if (d.test && typeof d.test === "object") wsp.run.tests = [{ ...d.test, message: d.test.message || String(d.text || "test failed") }];
+  }
   if (wsp.logs >= 500) body.firstChild?.remove();
   wsp.logs++;
   if (d.level === "error") wsp.errs++;
