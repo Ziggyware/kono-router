@@ -174,7 +174,7 @@ test("roles are capability-scoped: declaration is the permission", () => {
 });
 
 test("code-intelligence tools are registered and reachable to implementation roles", () => {
-  const expected = ["code_query", "code_symbol", "code_routes", "code_cycles"];
+  const expected = ["code_overview", "code_feature", "code_file", "code_query", "code_symbol", "code_routes", "code_split_plan", "code_cycles"];
   const known = new Set(defaultAutoToolNames());
   for (const name of expected) {
     expect(known.has(name), `${name} must be registered in auto tools`);

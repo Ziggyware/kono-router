@@ -142,9 +142,13 @@ Deno.test("code index tools resolve exact symbols/routes and stay within 4 KiB",
 Deno.test("registered code tools execute with freshness and byte-bounded results", async () => {
   const ctx = { signal: new AbortController().signal, now: Date.now(), deadlineMs: Date.now() + 60_000, locals: {} };
   const calls: Array<[string, Record<string, unknown>]> = [
-    ["code_query", { query: "model list route" }],
+    ["code_overview", {}],
+    ["code_feature", { feature: "wire-hygiene" }],
+    ["code_file", { path: "routes/catalog.ts" }],
+    ["code_query", { query: "model list route", kinds: ["symbol"] }],
     ["code_symbol", { symbol: "buildModelList", source: false }],
     ["code_routes", { filter: "GET /v1/models" }],
+    ["code_split_plan", { path: "routes/catalog.ts" }],
     ["code_cycles", {}],
   ];
   for (const [name, args] of calls) {

@@ -871,6 +871,13 @@ Deno.test("autoToolsForClass: intent-shaped exposure keeps focus + forged tools"
   const chat = autoToolsForClass("chat", full);
   assert(chat.includes("calculate") && chat.includes("web_search"), `chat keeps its focus ${chat.join(",")}`);
   assert(chat.includes("fs_patch") && chat.includes("agent_team") && chat.includes("app_debug"), `the plane core always rides ${chat.join(",")}`);
+  for (const name of ["code_overview", "code_feature", "code_file", "code_query", "code_symbol", "code_routes", "code_split_plan", "code_cycles"]) {
+    assert(chat.includes(name), `${name} must be available to chat-class models`);
+  }
+  const codePreamble = toolPreamble(chat);
+  for (const guidance of ["code_overview", "code_query", "code_feature", "code_file", "code_symbol", "code_routes", "code_split_plan", "code_cycles", "index freshness"]) {
+    assert(codePreamble.includes(guidance), `chat tool preamble must explain ${guidance}`);
+  }
   assert(!chat.includes("embed") && !chat.includes("clipboard") && !chat.includes("rag_index") && !chat.includes("crypto"), `chat sheds the long tail ${chat.join(",")}`);
   assert(chat.length < full.length, `chat subset is smaller (${chat.length}/${full.length})`);
   const math = autoToolsForClass("math", full);
