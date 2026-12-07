@@ -8,13 +8,13 @@ const pctx = {
   log: (msg) => irecord({ t: Date.now(), method: "PLUGIN", url: "", path: String(msg).slice(0, 200), status: 200, ms: 0, req: null, res: msg, trace: "" }),
   esc,
   chat: async (messages, o = {}) => {
-    const d = await req("/v1/chat/completions", { method: "POST", admin: true, body: { model: o.model ?? "free:smart", messages, max_tokens: o.max_tokens ?? 1024, temperature: o.temperature ?? 0.7, ...(o.tools ? { tools: o.tools } : {}), stream: false } });
+    const d = await req("/v1/chat/completions", { method: "POST", admin: true, body: { model: o.model ?? KONO_CONFIG.models.smart, messages, max_tokens: o.max_tokens ?? KONO_CONFIG.generation.pluginMaxTokens, temperature: o.temperature ?? KONO_CONFIG.generation.temperature, ...(o.tools ? { tools: o.tools } : {}), stream: false } });
     if (d.error) throw new Error(cleanErrorText(d.error.message) || "chat failed");
     if (d.kono?.degraded === true) throw new Error("all endpoints failed (degraded)");
     return d;
   },
   chatStream: async (messages, onDelta, o = {}) => {
-    const res = await req("/v1/chat/completions", { method: "POST", raw: true, body: { model: o.model ?? "free:smart", messages, max_tokens: o.max_tokens ?? 1024, temperature: o.temperature ?? 0.7, ...(o.tools ? { tools: o.tools } : {}), stream: true } });
+    const res = await req("/v1/chat/completions", { method: "POST", raw: true, body: { model: o.model ?? KONO_CONFIG.models.smart, messages, max_tokens: o.max_tokens ?? KONO_CONFIG.generation.pluginMaxTokens, temperature: o.temperature ?? KONO_CONFIG.generation.temperature, ...(o.tools ? { tools: o.tools } : {}), stream: true } });
     if (isHtmlResponse(res)) { await res.body?.cancel().catch(() => {}); throw new Error("Router URL returned an HTML page, not the chat API"); }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     if (res.headers.get("x-kono-degraded") === "1") { await res.body?.cancel().catch(() => {}); throw new Error("all endpoints failed (degraded)"); }
@@ -116,7 +116,7 @@ enter.plugins = renderPlugins;
 KonoPlugins.register({
   id: "model-ping", name: "Model Ping", description: "Minimal completion to any model id or lane: latency, serving tuple, trace.",
   mount(el, ctx) {
-    el.innerHTML = `<div class="row"><input class="grow" list="modellist" value="free:smart" aria-label="Model"><button class="btn">ping</button></div><div style="margin-top:8px"></div>`;
+    el.innerHTML = `<div class="row"><input class="grow" list="modellist" value="${esc(KONO_CONFIG.models.smart)}" aria-label="Model"><button class="btn">ping</button></div><div style="margin-top:8px"></div>`;
     const [inp, btn, out] = [$("input", el), $("button", el), $("div:last-child", el)];
     btn.onclick = async () => {
       out.innerHTML = `<span class="dim">…</span>`; const t0 = performance.now();
@@ -136,7 +136,7 @@ KonoPlugins.register({
     const [sel, clr, out, inp, snd] = [$("select", el), $(".btn.q", el), $("pre", el), $("input", el), $(".btn:not(.q)", el)];
     const render = (rs = "") => { out.textContent = hist.map((m) => `${m.role === "user" ? "›" : "‹"} ${m.content}`).join("\n\n") + (rs ? `\n\n[reasoning] ${rs.slice(-400)}` : ""); out.scrollTop = out.scrollHeight; };
     render();
-    ctx.models().then((ms_) => { sel.innerHTML = ms_.slice(0, 300).map((m) => `<option>${esc(m.id)}</option>`).join(""); sel.value = "free:smart"; }).catch(() => {});
+    ctx.models().then((ms_) => { sel.innerHTML = ms_.slice(0, 300).map((m) => `<option>${esc(m.id)}</option>`).join(""); sel.value = KONO_CONFIG.models.smart; }).catch(() => {});
     const send = async () => {
       const text = inp.value.trim(); if (!text) return; inp.value = "";
       hist.push({ role: "user", content: text }); const a = { role: "assistant", content: "" }; hist.push(a); render();

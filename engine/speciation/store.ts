@@ -1,3 +1,4 @@
+import { DEFAULT_BUILDER_MODEL_ID } from "../../constants.ts";
 import type { ForgedToolDef, Json } from "../../types.ts";
 import { clamp as clampNum } from "../../math.ts";
 import { kv } from "../../state.ts";
@@ -42,7 +43,7 @@ export function speciationConfig(): SpeciationConfig {
     minCallsPromote: Math.round(clampNum(envNum("KONO_SPECIATION_MIN_CALLS", 30), 1, 10_000)),
     retireCalls: Math.round(clampNum(envNum("KONO_SPECIATION_RETIRE_CALLS", 50), 1, 100_000)),
     cycleBudget: Math.round(clampNum(envNum("KONO_SPECIATION_CYCLE_BUDGET", 3), 0, 32)),
-    mutatorModel: Deno.env.get("KONO_SPECIATION_MUTATOR") || "free:code",
+    mutatorModel: Deno.env.get("KONO_SPECIATION_MUTATOR") || DEFAULT_BUILDER_MODEL_ID,
     probeDeadlineMs: Math.round(clampNum(envNum("KONO_SPECIATION_PROBE_MS", 2000), 100, 30_000)),
   };
 }

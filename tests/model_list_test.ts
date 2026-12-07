@@ -5,8 +5,19 @@
  * next to bare leaf names. This pulls the renderer straight out of index.html
  * so the markup and the behaviour cannot drift apart.
  */
+import { MODEL_LANES, DEFAULT_MODEL_ID, DEFAULT_TEMPERATURE } from "../constants.ts";
 import { readUiBundle } from "./ui_src.ts";
 const page = await readUiBundle("ui/catalog.js");
+const configSource = await readUiBundle("ui/config.js");
+const KONO_CONFIG = new Function(`${configSource}; return KONO_CONFIG;`)();
+
+Deno.test("server and browser defaults agree on model lanes and chat generation", () => {
+  for (const [name, id] of Object.entries(MODEL_LANES)) {
+    if (KONO_CONFIG.models[name] !== id) throw new Error(`browser model lane ${name} drifted from server: ${KONO_CONFIG.models[name]} != ${id}`);
+  }
+  if (KONO_CONFIG.chatParams.pmodel !== DEFAULT_MODEL_ID) throw new Error("browser default model differs from the server default");
+  if (Number(KONO_CONFIG.chatParams.ptemp) !== DEFAULT_TEMPERATURE) throw new Error("browser default temperature differs from the server default");
+});
 
 const start = page.indexOf("const LANE_IDS");
 const end = page.indexOf("async function loadCatalog");
@@ -20,9 +31,10 @@ type Renderer = {
 
 const list = { innerHTML: "" };
 const mount = (): Renderer =>
-  new Function("$", "esc", `${source}; return { groupedModels, renderModelList };`)(
+  new Function("$", "esc", "KONO_CONFIG", `${source}; return { groupedModels, renderModelList };`)(
     () => list,
     (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c as string] as string)),
+    KONO_CONFIG,
   ) as Renderer;
 
 // A slice of production /v1/models: the same slug advertised by three

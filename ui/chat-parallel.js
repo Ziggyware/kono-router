@@ -7,12 +7,12 @@
 let parRunning = false;
 
 function parallelModels(n) {
-  const base = $("#cmodel")?.value.trim() || "free:auto";
-  return [...new Set([base, "free:smart", "free:code", "free:reasoning"])].slice(0, n);
+  const base = $("#cmodel")?.value.trim() || KONO_CONFIG.models.auto;
+  return [...new Set([base, KONO_CONFIG.models.smart, KONO_CONFIG.models.code, KONO_CONFIG.models.reasoning])].slice(0, n);
 }
 function parLetter(i) { return String.fromCharCode(65 + i); }
 
-async function parFetch(model, messages, rounds = 8) {
+async function parFetch(model, messages, rounds = Number($("#ptool-rounds")?.value || KONO_CONFIG.generation.toolRounds)) {
   const body = { model, messages, stream: false, ...(rounds > 0 && $("#pauto")?.checked ? { tools: "auto", kono_rounds: rounds } : {}) };
   const d = await req("/v1/chat/completions", { method: "POST", body });
   if (d.error) throw new Error(cleanErrorText(d.error.message) || "request failed");
@@ -97,7 +97,7 @@ async function judgeParAnswers(prompt, jobs, done, epoch) {
       "confidence is how sure you are that the winner is clearly the best. Use 1 only when it is not close.",
       "", "USER REQUEST:", prompt, "", parts,
     ].join("\n");
-    const raw = await parFetch("free:smart", [{ role: "user", content: judgePrompt }], 0);
+    const raw = await parFetch(KONO_CONFIG.models.smart, [{ role: "user", content: judgePrompt }], 0);
     const m = raw.match(/\{[\s\S]*\}/);
     if (m) verdict = JSON.parse(m[0]);
   } catch { verdict = null; }

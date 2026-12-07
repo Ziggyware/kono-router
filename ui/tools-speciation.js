@@ -152,7 +152,7 @@ function spRenderKpis(ov) {
   const allVars = tools.flatMap((t) => t.variants ?? []);
   const countBy = (st) => allVars.filter((v) => v.status === st).length;
   $("#sp-kpis").innerHTML = [
-    [ov.enabled ? "enabled" : "paused", "speciation engine", `mutator: ${cfg.mutatorModel ?? "free:code"} · budget ${cfg.cycleBudget ?? 3}/cycle`, ov.enabled ? "ok" : "warn"],
+    [ov.enabled ? "enabled" : "paused", "speciation engine", `mutator: ${cfg.mutatorModel ?? KONO_CONFIG.models.code} · budget ${cfg.cycleBudget ?? 3}/cycle`, ov.enabled ? "ok" : "warn"],
     [tools.length, "active lineages", `${tools.filter((t) => t.pinned).length} pinned against auto-promotion`, ""],
     [`${countBy("champion")} / ${allVars.length}`, "champions / variants", `${countBy("canary")} canary · ${countBy("shadow")} shadow · ${countBy("retired")} retired`, ""],
     [`≥ ${cfg.minCallsPromote ?? 30}`, "calls to promote", `champion floor ${vizFmtPct(cfg.championFloor ?? 0.7, 0)} · retire after ${cfg.retireCalls ?? 50}`, ""],

@@ -116,6 +116,13 @@ side.onclick = (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   if (b.closest("#model-results")) return;
+  if (b.dataset.settingsTarget) {
+    const target = document.getElementById(b.dataset.settingsTarget);
+    target?.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "start" });
+    $$(".settings-nav button", side).forEach((item) => item.removeAttribute("aria-current"));
+    b.setAttribute("aria-current", "location");
+    return;
+  }
   if (b.dataset.theme) { setTheme(b.dataset.theme); return; }
   if (b.dataset.accent) {
     if (b.dataset.accent === "custom") { accentPref = "custom"; store.set("accent", "custom"); refreshAppearanceChips(); return; }

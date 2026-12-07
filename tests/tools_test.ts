@@ -295,7 +295,7 @@ Deno.test("crypto: digests, HMAC, ids, encodings and JWTs", async () => {
 // 3. The virtual workspace
 // ---------------------------------------------------------------------------
 
-Deno.test("fs_patch: safely repairs JSON-stringified edit objects", async () => {
+Deno.test("fs_patch: safely normalizes JSON-stringified edit arrays and objects", async () => {
   const namespace = `fs-patch-string-edits-${crypto.randomUUID()}`;
   await run("fs_write", { path: "src/app.js", content: "const value = 'before';\n" }, { namespace });
   const result = await run("fs_patch", {
@@ -303,13 +303,100 @@ Deno.test("fs_patch: safely repairs JSON-stringified edit objects", async () => 
     edits: ['{"old":"before","new":"after"}'],
   }, { namespace });
   assert(result.changed === true, `stringified edit should apply: ${JSON.stringify(result)}`);
+
+  // Some provider adapters stringify the `edits` property itself; others put
+  // the object strings inside the array. Both normalize to the same schema.
+  const serialized = JSON.stringify([{ old: "after", new: "serialized" }]);
+  const parsed = await run("fs_patch", { path: "src/app.js", edits: serialized }, { namespace });
+  assert(parsed.changed === true, `stringified edits array should apply: ${JSON.stringify(parsed)}`);
+  const fencedArray = "```json\n" + JSON.stringify([{ old: "serialized", new: "fenced" }]) + "\n```";
+  const fenced = await run("fs_patch", { path: "src/app.js", edits: fencedArray }, { namespace });
+  assert(fenced.changed === true, `fenced stringified edits should apply: ${JSON.stringify(fenced)}`);
+  const nested = await run("fs_patch", { path: "src/app.js", edits: ["```json\n{\"old\":\"fenced\",\"new\":\"done\"}\n```"] }, { namespace });
+  assert(nested.changed === true, `fenced edit objects inside arrays should apply: ${JSON.stringify(nested)}`);
   const read = await run("fs_read", { path: "src/app.js" }, { namespace });
-  assert(read.content.includes("'after'"), `edit object should be decoded: ${read.content}`);
+  assert(read.content.includes("'done'"), `edit object should be decoded: ${read.content}`);
 
   const spec = getTool("fs_patch")!;
+  const roundTrip = parseToolArguments(JSON.stringify({ path: "src/app.js", edits: serialized }), spec.parameters);
+  assert(roundTrip.ok && Array.isArray((roundTrip.value as any).edits) && typeof (roundTrip.value as any).edits[0] === "object",
+    `stringified nested args must be normalized before validation: ${JSON.stringify(roundTrip)}`);
   const invalid = parseToolArguments({ path: "src/app.js", edits: ["replace before with after"] }, spec.parameters);
   assert(!invalid.ok && invalid.issues.some((issue) => issue.path === "/edits/0"),
     `arbitrary text must not be guessed into an edit: ${JSON.stringify(invalid)}`);
+});
+
+Deno.test("fs_patch: stale code and CSS anchors merge unique near-matches safely", async () => {
+  const namespace = `fs-patch-fuzzy-${crypto.randomUUID()}`;
+  const oldCode = [
+    "export function query(question: string) {",
+    "  const statement = `select ${question}`;",
+    "  return statement;",
+    "}",
+  ].join("\n");
+  const newCode = oldCode.replace("return statement;", "return statement.trim();");
+  const currentCode = [
+    "export function query(conversationId: string, question: string) {",
+    "  const statement = `select ${conversationId}, ${question}`;",
+    "  return statement;",
+    "}",
+  ].join("\n");
+  await run("fs_write", { path: "src/query.ts", content: currentCode + "\n" }, { namespace });
+  const codePatch = await run("fs_patch", { path: "src/query.ts", edits: [{ old: oldCode, new: newCode }] }, { namespace });
+  assert(codePatch.applied[0].match === "fuzzy" && codePatch.applied[0].confidence >= 0.72, `near-match and its confidence should be reported: ${JSON.stringify(codePatch.applied)}`);
+  const codeRead = await run("fs_read", { path: "src/query.ts" }, { namespace });
+  assert(codeRead.content.includes("query(conversationId: string, question: string)") && codeRead.content.includes("statement.trim()"),
+    `stale edit must preserve the added parameter while applying the change: ${codeRead.content}`);
+
+  const oldCss = [
+    ".quick-actions {", "  display: grid;", "  gap: 8px;", "}",
+    ".quick-actions button {", "  min-height: 32px;", "}",
+  ].join("\n");
+  const newCss = oldCss.replace("  gap: 8px;", "  gap: 12px;");
+  const currentCss = [
+    ".quick-actions {", "  display: flex;", "  gap: 8px;", "}",
+    ".quick-actions button {", "  min-height: 32px;", "  border-radius: 8px;", "}",
+  ].join("\n");
+  await run("fs_write", { path: "src/quick-actions.css", content: currentCss + "\n" }, { namespace });
+  const cssPatch = await run("fs_patch", { path: "src/quick-actions.css", edits: [{ old: oldCss, new: newCss }] }, { namespace });
+  assert(cssPatch.applied[0].match === "fuzzy", `changed CSS anchor should be reported: ${JSON.stringify(cssPatch.applied)}`);
+  const cssRead = await run("fs_read", { path: "src/quick-actions.css" }, { namespace });
+  assert(cssRead.content.includes("display: flex;") && cssRead.content.includes("gap: 12px;") && cssRead.content.includes("border-radius: 8px;"),
+    `CSS patch should preserve intervening changes: ${cssRead.content}`);
+
+  const staleFunction = "function lookup(value) {\n  return value + 1;\n}";
+  const wantedFunction = staleFunction.replace("value + 1", "value + 2");
+  const duplicate = [
+    "function lookup(session, value) {", "  return value + 1;", "}", "",
+    "function lookup(context, value) {", "  return value + 1;", "}",
+  ].join("\n");
+  await run("fs_write", { path: "src/duplicate.ts", content: duplicate }, { namespace });
+  const ambiguous = await executeTool("fs_patch", { path: "src/duplicate.ts", edits: [{ old: staleFunction, new: wantedFunction }] }, { caps: { namespace } });
+  assert(!ambiguous.ok, "a fuzzy anchor matching two functions must refuse to guess");
+
+  const conflicting = staleFunction.replace("lookup(value)", "lookup(context, value)").replace("value + 1", "value + 3");
+  await run("fs_write", { path: "src/conflict.ts", content: conflicting }, { namespace });
+  const overlap = await executeTool("fs_patch", { path: "src/conflict.ts", edits: [{ old: staleFunction, new: wantedFunction }] }, { caps: { namespace } });
+  assert(!overlap.ok, "overlapping current and requested edits must be reported as a conflict");
+});
+
+Deno.test("fs_patch: unified diff hunks re-anchor beyond their original line numbers", async () => {
+  const namespace = `fs-patch-hunks-${crypto.randomUUID()}`;
+  const sourceLines = Array.from({ length: 80 }, (_, i) => `line ${i + 1}`);
+  const shifted = [...Array.from({ length: 28 }, (_, i) => `inserted ${i + 1}`), ...sourceLines].join("\n");
+  await run("fs_write", { path: "src/shifted.txt", content: shifted + "\n" }, { namespace });
+  const patch = [
+    "@@ -52,3 +52,3 @@",
+    " line 52", "-line 53", "+changed 53", " line 54",
+    "@@ -35,3 +35,3 @@",
+    " line 35", "-line 36", "+changed 36", " line 37",
+  ].join("\n");
+  const result = await run("fs_patch", { path: "src/shifted.txt", patch }, { namespace });
+  assert(result.applied[0].match === "diff" && result.applied[0].hunks === 2, `both shifted hunks should land: ${JSON.stringify(result)}`);
+  assert(result.applied[0].hunk_matches?.map((h: any) => h.match).every((kind: string) => kind === "exact"),
+    `each relocated hunk should report its anchor method: ${JSON.stringify(result.applied[0].hunk_matches)}`);
+  const read = await run("fs_read", { path: "src/shifted.txt" }, { namespace });
+  assert(read.content.includes("changed 53") && read.content.includes("changed 36"), "hunks anchored at -52 and -35 should both update their exact content");
 });
 
 Deno.test("AST file tools outline symbols, return exact bodies/references, and patch by id safely", async () => {

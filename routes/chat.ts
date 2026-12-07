@@ -1,4 +1,5 @@
 /** POST /v1/chat/completions — thin orchestrator over routes/chat/{setup,buffered,stream,idle}.ts. */
+import { DEFAULT_MODEL_ID } from "../constants.ts";
 import { startTrace } from "../trace.ts";
 import { errText, strictErrors } from "../util.ts";
 import { sanitizeUpstreamError } from "../engine/dispatch.ts";
@@ -21,7 +22,7 @@ honoApp.post("/v1/chat/completions", async (c) => {
   const tried = new Set<string>();
   const root = startTrace("chat.completions", {}, c.req.header("traceparent"));
   const traceHeaders = { traceparent: root.traceparent };
-  let reqModel = "free:auto";
+  let reqModel = DEFAULT_MODEL_ID;
   let wantsStream = false;
   let endpointsAvailable = 0;
   let lastErr: unknown = null;
@@ -42,7 +43,7 @@ honoApp.post("/v1/chat/completions", async (c) => {
   };
   const state: ChatRequestState = {
     completionId, created, tried, root, traceHeaders,
-    reqModel: "free:auto", wantsStream: false, endpointsAvailable: 0, lastErr: null, globalTimeout: undefined,
+    reqModel: DEFAULT_MODEL_ID, wantsStream: false, endpointsAvailable: 0, lastErr: null, globalTimeout: undefined,
     degradedOpts, endDegraded,
   };
 

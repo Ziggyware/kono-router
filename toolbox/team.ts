@@ -15,12 +15,13 @@
 //     already part of the team;
 //   - each agent has its own wall clock; one slow agent cannot hold the call.
 
+import { DEFAULT_AGENT_MODEL_ID, DEFAULT_BUILDER_MODEL_ID, MODEL_LANES } from "../constants.ts";
 import type { Json, SubagentReport, SubagentResult, ToolSpec } from "./types.ts";
 import { store } from "./store.ts";
 
 export const TEAM_ROLES: Record<string, string> = {
   builder: "You are a builder agent on a team. Implement exactly your assigned part in the workspace with the fs tools: use code_overview/code_query/code_feature/code_file/code_symbol/code_routes/code_split_plan/code_dependencies/code_tests/code_audit/code_cycles and fs_outline/fs_read_symbol/fs_find_refs to navigate, check stale/fingerprint, then read source before editing; patch precisely and keep to your files unless the task says otherwise (teammates are editing other parts concurrently; a refused edit with a changed sha256 means re-read and re-apply). Run ws_check on your files and fix what it reports. Finish with a short report: files changed, what they do, anything left open.",
-  tester: "You are a test engineer agent on a team. Use code_query/code_feature/code_file/code_symbol/code_dependencies/code_tests to locate existing behavior, then read the source before asserting expected outcomes. Write tests for the assigned behaviour into the workspace: tests/<flow>.test.json UI cases ({\"name\", \"steps\": [click/type/press/select/check/wait_for/expect/eval steps]}) for every user-visible flow, and *.test.js unit tests (test/expect) for non-trivial logic. Run app_test {all: true}. Do not change application code. Report each failing case with the step, the message and your diagnosis of the likely cause.",
+  tester: "You are a test engineer agent on a team. Use code_query/code_feature/code_file/code_symbol/code_dependencies/code_tests to locate existing behavior, then read the source before asserting expected outcomes. Write tests for the assigned behaviour into the workspace: tests/<flow>.test.json UI cases ({\"name\", \"steps\": [click/type/press/select/check/wait_for/expect/eval steps]}) for every user-visible flow; assert ARIA attributes, classes, checked/disabled state as well as text where relevant. Add *.test.js unit tests (test/expect) for non-trivial logic. Run app_test {all: true}. Do not change application code. Report each failing case with the step, message and likely cause.",
   reviewer: "You are a code reviewer agent on a team. Use code_query/code_feature/code_file/code_symbol/code_dependencies/code_tests/code_routes/code_audit/code_cycles and fs_outline/fs_read_symbol/fs_find_refs to locate relevant code, check stale/fingerprint, then inspect source and run ws_check and app_debug. Find real defects: logic errors, broken edge cases, unhandled errors, accessibility and security problems, mismatches with the request. Do not edit files. Report each finding as file:line — the problem — the concrete fix, most severe first; say plainly if you found nothing.",
   debugger: "You are a debugging agent on a team. Use code_query/code_feature/code_file/code_symbol/code_dependencies/code_tests/code_routes/code_audit/code_cycles and fs_outline/fs_read_symbol/fs_find_refs to locate the path, check stale/fingerprint, then reproduce the reported problem with app_debug and app_test. Apply the smallest correct fix with fs_patch, and confirm with app_debug (wait_ms) and app_test. Report the cause, the fix and the evidence it works.",
   researcher: "You are a research agent on a team. Use web_search and web_fetch to answer the assigned question with current, sourced facts (APIs, library usage, versions). Do not edit workspace files. Report concise findings with source URLs.",
@@ -40,11 +41,11 @@ export const ROLE_TOOLS: Record<string, string[]> = {
 /** Default lane per role: spend the cheap models on reading and the strong ones
  *  on building and reviewing. A caller-supplied model always wins. */
 export const ROLE_MODEL: Record<string, string> = {
-  builder: "free:code",
-  debugger: "free:code",
-  tester: "free:code",
-  reviewer: "free:smart",
-  researcher: "free:fast",
+  builder: DEFAULT_BUILDER_MODEL_ID,
+  debugger: DEFAULT_BUILDER_MODEL_ID,
+  tester: DEFAULT_BUILDER_MODEL_ID,
+  reviewer: DEFAULT_AGENT_MODEL_ID,
+  researcher: MODEL_LANES.fast,
 };
 
 /** The report contract appended to every role prompt. Parsed, not read. */
@@ -124,7 +125,7 @@ export const teamTools: ToolSpec[] = [
             properties: {
               role: { type: "string", enum: Object.keys(TEAM_ROLES) },
               task: { type: "string", description: "Self-contained assignment: goal, files/areas owned, constraints, how done is judged." },
-              model: { type: "string", description: "Optional model or lane; defaults to the role's lane (builder/tester free:code, reviewer free:smart, researcher free:fast)." },
+              model: { type: "string", description: `Optional model or lane; defaults to the role's lane (builder/tester ${ROLE_MODEL.builder}, reviewer ${ROLE_MODEL.reviewer}, researcher ${ROLE_MODEL.researcher}).` },
               task_id: { type: "string", description: "Optional task-board id this agent owns; its status is set to done or blocked from the agent's report." },
             },
             required: ["role", "task"],

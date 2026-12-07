@@ -1,3 +1,4 @@
+import { DEFAULT_AGENT_MODEL_ID } from "../../constants.ts";
 import { SSE_HEADERS, honoApp, kv } from "../../state.ts";
 import { DegradedError, internalChat, parsePlan, parseVerdict, toolName } from "./internal.ts";
 import type { ChatCtx, ChatMessage, Hooks, RunState, Step, Subtask, ToolExec } from "./internal.ts";
@@ -137,7 +138,7 @@ export function registerAgentRun() {
     if (!goal) {
       return c.json({ error: { message: "input (or a user message) is required" } }, 400);
     }
-    const model = typeof body.model === "string" && body.model ? body.model : "free:smart";
+    const model = typeof body.model === "string" && body.model ? body.model : DEFAULT_AGENT_MODEL_ID;
     const runId = `run_${crypto.randomUUID()}`;
     const state: RunState = { plan: [], steps: [], chatCalls: 0 };
     const wantsStream = body.stream === true ||

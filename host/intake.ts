@@ -6,6 +6,7 @@
 // Intake never throws for a bad body and never 400s. A router that refuses
 // malformed input is a router that cannot be put in front of chat clients.
 
+import { DEFAULT_MODEL_ID, DEFAULT_TEMPERATURE } from "../constants.ts";
 import type {
   ChatMessage,
   HostContext,
@@ -338,9 +339,9 @@ export function intake(
 
   // ---- model, mode, task class -------------------------------------------
   const model =
-    typeof body.model === "string" && body.model.trim() ? body.model.trim() : "free:auto";
+    typeof body.model === "string" && body.model.trim() ? body.model.trim() : DEFAULT_MODEL_ID;
   if (typeof body.model !== "string") {
-    push(note("model.default", "no model requested; using free:auto", "info"));
+    push(note("model.default", `no model requested; using ${DEFAULT_MODEL_ID}`, "info"));
   }
   const promptText = kept
     .filter((m) => m.role === "user" || m.role === "system")
@@ -363,7 +364,7 @@ export function intake(
   const params: SamplingParams = (() => {
     const p: SamplingParams = {};
     if (typeof body.temperature === "number") {
-      p.temperature = clampNum(body.temperature, 0, 2, 0.7);
+      p.temperature = clampNum(body.temperature, 0, 2, DEFAULT_TEMPERATURE);
       if (p.temperature !== body.temperature) {
         push(note("params.temperature", `temperature clamped to ${p.temperature}`));
       }

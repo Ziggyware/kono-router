@@ -23,7 +23,7 @@ async function complete() {
   const sys = $("#psys").value.trim();
   const stream = $("#pstream").checked;
   const body = {
-    model: $("#pmodel").value.trim() || "free:auto",
+    model: $("#pmodel").value.trim() || KONO_CONFIG.models.auto,
     messages: [...(sys ? [{ role: "system", content: sys }] : []), ...wireHistory(conv.messages.slice(0, i))],
     temperature: Number($("#ptemp").value),
     ...(settings.top_p !== undefined ? { top_p: settings.top_p } : {}),
@@ -42,7 +42,7 @@ async function complete() {
   if (breq) {
     body.kono_builder = true;
     body.max_tokens = 16384;
-    body.temperature = 0.2;
+    body.temperature = KONO_CONFIG.generation.architectTemperature;
     body.messages = [...(sys ? [{ role: "system", content: sys }] : []), { role: "user", content: breq.prompt }];
   }
   const k = m._m, t0 = performance.now();

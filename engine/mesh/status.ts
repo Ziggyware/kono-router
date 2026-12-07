@@ -1,4 +1,4 @@
-import { IMAGE_CATALOG, IMAGE_STATS } from "../../constants.ts";
+import { IMAGE_CATALOG, IMAGE_STATS, VIRTUAL_MODEL_IDS } from "../../constants.ts";
 import { hydrateImageBlocks } from "../../hydrate.ts";
 import { serviceJsonLoadError } from "../registry.ts";
 import type { Json, RoutingMode, ScoredCandidate } from "../../types.ts";
@@ -97,14 +97,7 @@ export async function buildModelList(): Promise<Json> {
     return [];
   });
   // Any model id is accepted by the chat route; advertise that explicitly.
-  const virtualAliases = [
-    "free:auto",
-    "free:fast",
-    "free:smart",
-    "free:code",
-    "free:reasoning",
-    "free:tools",
-  ].map((id) => ({
+  const virtualAliases = VIRTUAL_MODEL_IDS.map((id) => ({
     id,
     object: "model",
     created: 1761523200,

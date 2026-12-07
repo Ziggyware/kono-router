@@ -9,7 +9,7 @@ function wspConClear() {
 function wspEnsureRun(sig) {
   if (wsp.run && (!sig || wsp.run.sig === sig)) return wsp.run;
   const page = wsp.page || wspEntry();
-  wsp.run = { id: (wsp.run?.id ?? 0) + 1, sig: sig || wsp.ssig || "", page, entry: wspEntry() || page, t0: performance.now(), errors: new Map(), warnings: new Map(), logs: 0, static: [], tests: [], built: false, settled: true, loaded: null };
+  wsp.run = { id: (wsp.run?.id ?? 0) + 1, sig: sig || wsp.ssig || "", page, entry: wspEntry() || page, t0: performance.now(), errors: new Map(), warnings: new Map(), logs: 0, console: [], static: [], tests: [], built: false, settled: true, loaded: null };
   return wsp.run;
 }
 // Adopt findings from toolkit runs (ws_check / app_debug / app_test) so "Fix with
@@ -124,12 +124,21 @@ const wspLocText = (l) => l ? `${l.path}${l.line ? ":" + l.line + (l.col ? ":" +
 function wspRecord(d, loc) {
   const run = wsp.run;
   if (!run || d.static) return;
-  if (d.level !== "error" && d.level !== "warn") { run.logs++; return; }
+  const level = d.level === "error" || d.level === "warn" || d.level === "info" ? d.level : "log";
+  const message = String(d.text || "").slice(0, 500);
+  run.console ||= [];
+  run.console.push({ level, message, ...(loc ? { path: loc.path, line: loc.line || undefined, col: loc.col || undefined } : {}), ...(d.kind ? { kind: String(d.kind).slice(0, 40) } : {}) });
+  if (run.console.length > 20) run.console.splice(0, run.console.length - 20);
+  if (d.level !== "error" && d.level !== "warn") {
+    run.logs++;
+    wspReportSoon();
+    return;
+  }
   const bag = d.level === "error" ? run.errors : run.warnings;
   const key = d.text + "|" + wspLocText(loc);
   const prev = bag.get(key);
-  if (prev) { prev.count++; return; }
-  if (bag.size >= 40) return;
+  if (prev) { prev.count++; wspReportSoon(); return; }
+  if (bag.size >= 40) { wspReportSoon(); return; }
   bag.set(key, { message: String(d.text).slice(0, 600), ...(loc ? { path: loc.path, line: loc.line || undefined, col: loc.col || undefined } : {}), kind: d.kind || (d.level === "error" ? "console" : "warn"), ...(d.stack ? { stack: String(d.stack).replace(/data:text\/javascript;base64,[\w+/=]+/g, "module").slice(0, 1200) } : {}), count: 1 });
   wspReportSoon();
 }
@@ -139,8 +148,8 @@ function wspReportSoon() { clearTimeout(wsp.repTimer); wsp.repTimer = setTimeout
 function wspReport(run = wsp.run) {
   if (!run || !run.sig) return Promise.resolve();
   if (run.reporting) return run.reporting;
-  const body = { sig: run.sig, page: run.page, entry: run.entry || run.page, errors: [...run.errors.values()], warnings: [...run.warnings.values()], logs: run.logs, ms: Math.round(performance.now() - run.t0) };
-  const key = JSON.stringify([body.sig, body.page, body.errors, body.warnings]);
+  const body = { sig: run.sig, page: run.page, entry: run.entry || run.page, errors: [...run.errors.values()], warnings: [...run.warnings.values()], logs: run.logs, console: (run.console || []).slice(-20), ms: Math.round(performance.now() - run.t0) };
+  const key = JSON.stringify([body.sig, body.page, body.errors, body.warnings, body.console]);
   if (key === wsp.repKey) return Promise.resolve();
   wsp.repKey = key;
   run.reporting = wsExec("app_report", body)

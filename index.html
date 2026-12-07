@@ -160,7 +160,7 @@
             </div>
           </div>
           <button class="btn q" id="cws-btn" type="button" title="Workspace Studio — files, editor, live preview and tools" aria-label="Open Workspace Studio"><svg aria-hidden="true"><use href="#i-code"/></svg><span class="cws-txt">Workspace</span><span class="cws-n" id="cws-n" hidden></span></button>
-          <label class="cmodel-wrap" title="Model for this chat — the same setting as in Settings"><span>model</span><input id="cmodel" value="free:auto" list="modellist" autocomplete="off" spellcheck="false" aria-label="Model for this chat"></label>
+          <label class="cmodel-wrap" title="Model for this chat — the same setting as in Settings"><span>model</span><input id="cmodel" list="modellist" autocomplete="off" spellcheck="false" aria-label="Model for this chat"></label>
           <span class="cmodel-wrap" style="margin-left:8px" title="Run the same prompt on several models at once; a judge picks the winner, or you do">
             <span>parallel</span>
             <select id="cparallel-n" aria-label="How many models to run in parallel"><option value="2">×2</option><option value="3" selected>×3</option><option value="4">×4</option></select>
@@ -383,7 +383,7 @@
       <div id="athread" style="flex:1;overflow:auto;padding:16px 0 24px" aria-live="polite"></div>
       <div class="composer"><div class="wrapc">
         <textarea id="ainput" rows="1" aria-label="Instruction for the Architect" style="width:100%;min-height:42px;resize:none;padding:10px 12px"></textarea>
-        <div class="row" style="flex-wrap:nowrap"><label class="cmodel-wrap" style="margin-left:0" title="Model for the Architect"><span>model</span><input id="amodel" value="free:smart" list="modellist" autocomplete="off" spellcheck="false" aria-label="Model for the Architect"></label><span class="dim" id="aarm"></span><button class="btn q" id="areset">reset</button><button class="btn" id="asend">dispatch</button><button class="btn" id="astop" hidden>stop</button></div>
+        <div class="row" style="flex-wrap:nowrap"><label class="cmodel-wrap" style="margin-left:0" title="Model for the Architect"><span>model</span><input id="amodel" list="modellist" autocomplete="off" spellcheck="false" aria-label="Model for the Architect"></label><span class="dim" id="aarm"></span><button class="btn q" id="areset">reset</button><button class="btn" id="asend">dispatch</button><button class="btn" id="astop" hidden>stop</button></div>
       </div></div>
     </div>
   </section>
@@ -743,13 +743,20 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
   </section>
 </main>
     <aside class="side" id="side" role="dialog" aria-modal="true" aria-labelledby="side-title" hidden>
-      <div class="sheet-h">
-        <h2 id="side-title">Settings</h2>
+      <div class="sheet-h settings-header">
+        <div class="settings-title"><h2 id="side-title">Settings</h2><small>Personalize chat, appearance, and your router connection</small></div>
         <span class="grow"></span>
         <button class="icon-btn" data-close aria-label="Close settings"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
       <div class="sheet-b">
-        <div class="setgroup">
+        <nav class="settings-nav" aria-label="Settings sections">
+          <button type="button" data-settings-target="settings-appearance" aria-current="location">Appearance</button>
+          <button type="button" data-settings-target="settings-generation">Generation</button>
+          <button type="button" data-settings-target="settings-connection">Connection</button>
+          <button type="button" data-settings-target="settings-data">Data</button>
+          <button type="button" data-settings-target="settings-about">About</button>
+        </nav>
+        <div class="setgroup" id="settings-appearance">
           <div class="setgroup-h"><svg aria-hidden="true"><use href="#i-moon"/></svg>
             <div><b>Appearance</b><small>Theme, accent, density, motion</small></div>
           </div>
@@ -786,31 +793,35 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           </div>
         </div>
 
-        <div class="setgroup">
+        <div class="setgroup settings-generation" id="settings-generation">
           <div class="setgroup-h"><svg aria-hidden="true"><use href="#i-sliders"/></svg>
             <div><b>Model &amp; generation</b><small>Defaults for new chat messages</small></div>
           </div>
           <div class="model-picker">
             <div class="setrow">
               <div><div class="lbl">Default model</div><div class="dim">Any router-compatible ID or lane</div></div>
-              <div class="field"><input id="pmodel" value="free:auto" autocomplete="off" list="modellist" aria-label="Default model" role="combobox" aria-autocomplete="list" aria-controls="model-results"></div>
+              <div class="field"><input id="pmodel" autocomplete="off" list="modellist" aria-label="Default model" role="combobox" aria-autocomplete="list" aria-controls="model-results"></div>
             </div>
             <div class="model-filter"><select id="model-cap" aria-label="Filter by capability"><option value="">Any capability</option><option value="reasoning">Reasoning</option><option value="vision">Vision</option><option value="code">Code</option></select><select id="model-context" aria-label="Minimum context window"><option value="0">Any context</option><option value="8192">8k+ context</option><option value="32768">32k+ context</option><option value="65536">64k+ context</option><option value="128000">128k+ context</option></select></div>
             <div id="model-results" class="model-results" role="listbox" aria-label="Matching models" hidden></div>
           </div>
-          <datalist id="modellist"><option value="free:auto"><option value="free:fast"><option value="free:smart"><option value="free:code"><option value="free:reasoning"></datalist>
+          <datalist id="modellist"></datalist>
           <div id="model-hint" class="model-hint">Choose a model or enter any router-compatible ID.</div>
           <div class="setrow">
-            <div><div class="lbl">Temperature</div><div class="dim acc" id="ptempv">0.7</div></div>
-            <input id="ptemp" type="range" min="0" max="2" step="0.05" value="0.7" aria-label="Temperature">
+            <div><div class="lbl">Temperature</div><div class="dim acc" id="ptempv"></div></div>
+            <input id="ptemp" type="range" min="0" max="2" step="0.05" aria-label="Temperature">
           </div>
           <div class="setrow">
             <div><div class="lbl">Top-p sampling</div><div class="dim">Empty uses the provider default</div></div>
             <input id="ptop-p" type="number" min="0" max="1" step="0.05" placeholder="default" aria-label="Top-p sampling">
           </div>
           <div class="setrow">
-            <div><div class="lbl">Max output tokens</div><div class="dim">Empty = provider decides</div></div>
+            <div><div class="lbl">Max output tokens</div><div class="dim">Empty = use the automatic budget</div></div>
             <input id="pmax" type="number" min="1" step="1" placeholder="auto" aria-label="Maximum output tokens" aria-describedby="token-hint">
+          </div>
+          <div class="setrow">
+            <div><div class="lbl">Automatic output cap</div><div class="dim">Upper limit when a context window is known</div></div>
+            <input id="pbudget-cap" type="number" min="128" max="32768" step="128" aria-label="Automatic output token cap" aria-describedby="token-hint">
           </div>
           <div id="token-hint" class="model-hint" aria-live="polite">Auto uses a conservative budget when context is known.</div>
           <div class="setrow">
@@ -823,38 +834,39 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           </div>
           <div class="setrow">
             <div><div class="lbl">Stream responses</div><div class="dim">Tokens arrive as they're generated</div></div>
-            <div class="toggle"><input type="checkbox" id="pstream" checked aria-label="Stream responses"><div class="thumb"></div></div>
+            <div class="toggle"><input type="checkbox" id="pstream" aria-label="Stream responses"><div class="thumb"></div></div>
           </div>
           <div class="setrow">
             <div><div class="lbl">Router tools</div><div class="dim">Tools are supplied by the router behind the scenes — its full tool plane (web, files, vector memory + RAG, forge) runs in a server-side agent loop. Nothing to paste, prompt or hand-feed.</div></div>
-            <div class="toggle"><input type="checkbox" id="pauto" checked aria-label="Enable router tools"><div class="thumb"></div></div>
+            <div class="toggle"><input type="checkbox" id="pauto" aria-label="Enable router tools"><div class="thumb"></div></div>
           </div>
           <div class="setrow">
             <div><div class="lbl">Tool rounds</div><div class="dim">Maximum router tool iterations (0–32)</div></div>
-            <input id="ptool-rounds" type="number" min="0" max="32" step="1" value="16" aria-label="Tool rounds">
+            <input id="ptool-rounds" type="number" min="0" max="32" step="1" aria-label="Tool rounds">
           </div>
           <div class="setrow">
             <div><div class="lbl">Continue incomplete answers</div><div class="dim">Retry when the model stops before finishing</div></div>
-            <div class="toggle"><input type="checkbox" id="pcontinue" checked aria-label="Continue incomplete answers"><div class="thumb"></div></div>
+            <div class="toggle"><input type="checkbox" id="pcontinue" aria-label="Continue incomplete answers"><div class="thumb"></div></div>
           </div>
           <div class="setrow">
             <div><div class="lbl">Continuation rounds</div><div class="dim">Extra attempts (0–6)</div></div>
-            <input id="pcontinue-rounds" type="number" min="0" max="6" step="1" value="2" aria-label="Continuation rounds">
+            <input id="pcontinue-rounds" type="number" min="0" max="6" step="1" aria-label="Continuation rounds">
           </div>
           <div class="setrow">
             <div><div class="lbl">Chat text size</div><div class="dim">Adjust message readability</div></div>
-            <select id="ptext-size" aria-label="Chat text size"><option value="small">Small</option><option value="normal" selected>Normal</option><option value="large">Large</option></select>
+            <select id="ptext-size" aria-label="Chat text size"><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option></select>
           </div>
           <div class="setrow">
             <div><div class="lbl">Wrap code lines</div><div class="dim">Wrap long lines instead of scrolling sideways</div></div>
             <div class="toggle"><input type="checkbox" id="pcode-wrap" aria-label="Wrap code lines"><div class="thumb"></div></div>
           </div>
-          <div class="row" style="gap:8px">
-            <button class="btn q" id="cexport">export chat</button>
+          <div class="row settings-actions">
+            <button class="btn q" id="p-reset-defaults" type="button">Restore generation defaults</button>
+            <button class="btn q" id="cexport" type="button">Export chat</button>
           </div>
         </div>
 
-        <div class="setgroup">
+        <div class="setgroup" id="settings-connection">
           <div class="setgroup-h"><svg aria-hidden="true"><use href="#i-plug"/></svg>
             <div><b>Connection</b><small>Router URL, API key and admin secret</small></div>
           </div>
@@ -876,7 +888,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           </div>
         </div>
 
-        <div class="setgroup">
+        <div class="setgroup" id="settings-data">
           <div class="setgroup-h"><svg aria-hidden="true"><use href="#i-file"/></svg>
             <div><b>Data</b><small>Export, import and clear</small></div>
           </div>
@@ -892,7 +904,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           </div>
         </div>
 
-        <div class="setgroup">
+        <div class="setgroup" id="settings-about">
           <div class="setgroup-h"><svg aria-hidden="true"><use href="#i-book"/></svg>
             <div><b>About</b><small>Version, docs and shortcuts</small></div>
           </div>
@@ -1249,6 +1261,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
   </div>
 </dialog>
 <div id="toast" hidden role="status"></div>
+<script src="/ui/config.js"></script>
 <script src="/ui/core.js"></script>
 <script src="/ui/core-markdown.js"></script>
 <script src="/ui/core-shell.js"></script>

@@ -1,16 +1,19 @@
 /** Exercise the same budget helpers used by the workspace, not a copy. */
 import { readUiBundle } from "./ui_src.ts";
 const page = await readUiBundle("ui/catalog.js");
+const configSource = await readUiBundle("ui/config.js");
+const KONO_CONFIG = new Function(`${configSource}; return KONO_CONFIG;`)() as { generation: { automaticBudgetCap: number } };
 const start = page.indexOf("function modelContext(");
 const end = page.indexOf("function chatTokenBudget(", start);
 if (start < 0 || end < 0) throw new Error("UI budget helpers not found");
-const helpers = new Function("wire", "textOf", `${page.slice(start, end)}; return { modelContext, estimatePromptTokens, automaticBudget };`)(
+const helpers = new Function("wire", "textOf", "KONO_CONFIG", `${page.slice(start, end)}; return { modelContext, estimatePromptTokens, automaticBudget };`)(
   (m: unknown) => m,
   (content: unknown) => typeof content === "string" ? content : "",
+  KONO_CONFIG,
 ) as {
   modelContext: (models: unknown[], id: string) => number | null;
   estimatePromptTokens: (messages: unknown[], system: string, tools?: string) => number;
-  automaticBudget: (context: number | null, input: number) => number | undefined;
+  automaticBudget: (context: number | null, input: number, cap?: number) => number | undefined;
 };
 const assert = (v: unknown, message: string) => { if (!v) throw new Error(message); };
 
@@ -20,13 +23,25 @@ Deno.test("model budgets use the smallest exact context and never invent one", (
   assert(helpers.modelContext(rows, "free:auto") === null, "unknown lane context");
   assert(helpers.automaticBudget(null, 100) === undefined, "unknown leaves provider default");
   assert(helpers.automaticBudget(8192, 7000) === 680, "reserve room for input and safety margin");
-  assert(helpers.automaticBudget(128000, 100) === 4096, "cap automatic output");
+  assert(helpers.automaticBudget(128000, 100) === KONO_CONFIG.generation.automaticBudgetCap, "default automatic output cap comes from shared configuration");
+  assert(helpers.automaticBudget(128000, 100, 8192) === 8192, "configured automatic cap is respected");
   assert(helpers.automaticBudget(8192, 9000) === 1, "output stays positive if input is too long");
 });
 Deno.test("token estimate accounts for conversation and tool schema", () => {
   const baseline = helpers.estimatePromptTokens([], "");
   assert(helpers.estimatePromptTokens([{ role: "user", content: "hello" }], "") > baseline, "message cost");
   assert(helpers.estimatePromptTokens([], "", "schema text") > baseline, "tool cost");
+});
+Deno.test("settings exposes generation defaults and grouped, navigable preferences", async () => {
+  const html = await Deno.readTextFile(new URL("../index.html", import.meta.url));
+  const chat = await readUiBundle("ui/chat.js");
+  const ui2 = await readUiBundle("ui/ui2.js");
+  for (const [id, label] of [["settings-appearance", "Appearance"], ["settings-generation", "Generation"], ["settings-connection", "Connection"], ["settings-data", "Data"], ["settings-about", "About"]]) {
+    assert(html.includes(`data-settings-target="${id}"`) && html.includes(`id="${id}"`) && html.includes(label), `settings navigation is missing ${label}`);
+  }
+  assert(html.includes('id="pbudget-cap"') && html.includes('id="p-reset-defaults"'), "the automatic token budget and reset affordance must be configurable");
+  assert(chat.includes('"pbudget-cap"') && chat.includes("KONO_CONFIG.chatParams[id]"), "chat settings are initialized and persisted from the shared defaults");
+  assert(ui2.includes('target?.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "start" })'), "section navigation scrolls to the selected settings group");
 });
 Deno.test("mobile chat opens without persisted desktop parameters or an invisible blur", async () => {
   const chatJs = await readUiBundle("ui/chat.js");

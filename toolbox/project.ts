@@ -14,7 +14,7 @@ import { store } from "./store.ts";
 import { text, truncate } from "./util.ts";
 import { checkProject, detectEntry, type Diagnostic, excerpt } from "./check.ts";
 import { allManifests, type Manifest, readAll, workspaceSig } from "./files.ts";
-import { runnerAlive, runnerHeartbeatFresh } from "./testing/cases.ts";
+import { latestTests, runnerAlive, runnerHeartbeatFresh } from "./testing/cases.ts";
 import { waitForRuntimeReport } from "./testing/probe.ts";
 import type { Json, ToolCaps, ToolSpec } from "./types.ts";
 
@@ -22,7 +22,8 @@ type S = ReturnType<typeof store>;
 const MAX_CHECK_BYTES = 512 * 1024;
 
 export interface RuntimeIssue { message: string; path?: string; line?: number; col?: number; kind?: string; stack?: string; count?: number }
-export interface RuntimeReport { sig: string; at: number; page: string; entry: string; errors: RuntimeIssue[]; warnings: RuntimeIssue[]; logs: number; ms?: number }
+export interface RuntimeConsoleEntry extends RuntimeIssue { level: "log" | "info" | "warn" | "error" }
+export interface RuntimeReport { sig: string; at: number; page: string; entry: string; errors: RuntimeIssue[]; warnings: RuntimeIssue[]; logs: number; console?: RuntimeConsoleEntry[]; ms?: number }
 
 async function loadFiles(s: S, all: Manifest[]): Promise<Map<string, string | null>> {
   const files = new Map<string, string | null>();
@@ -45,6 +46,15 @@ const issue = (raw: unknown): RuntimeIssue | null => {
   if (typeof r.stack === "string" && r.stack) out.stack = truncate(r.stack, 1200);
   if (Number(r.count) > 1) out.count = Math.floor(Number(r.count));
   return out;
+};
+
+const consoleEntry = (raw: unknown): RuntimeConsoleEntry | null => {
+  const entry = issue(raw);
+  if (!entry || !raw || typeof raw !== "object") return null;
+  const level = String((raw as Json).level ?? "log");
+  const validLevel = ["log", "info", "warn", "error"].includes(level) ? level as RuntimeConsoleEntry["level"] : "log";
+  const { stack: _stack, ...compact } = entry;
+  return { ...compact, level: validLevel };
 };
 
 async function located(s: S, issues: RuntimeIssue[], all: Manifest[]): Promise<Json[]> {
@@ -173,6 +183,7 @@ export const projectTools: ToolSpec[] = [
         errors: { type: "array", items: { type: "object" } },
         warnings: { type: "array", items: { type: "object" } },
         logs: { type: "integer", minimum: 0 },
+        console: { type: "array", items: { type: "object" }, description: "Recent structured console.log/info/warn/error entries from the preview; bounded diagnostic context, not a full console export." },
         ms: { type: "number", minimum: 0 },
       },
       required: ["sig", "page"],
@@ -181,6 +192,7 @@ export const projectTools: ToolSpec[] = [
     run: async (args, ctx) => {
       const s = store(ctx.caps);
       const list = (v: unknown) => (Array.isArray(v) ? v : []).map(issue).filter((x): x is RuntimeIssue => x !== null).slice(0, 40);
+      const consoleLines = (Array.isArray(args.console) ? args.console : []).map(consoleEntry).filter((x): x is RuntimeConsoleEntry => x !== null).slice(-20);
       const report: RuntimeReport = {
         sig: String(args.sig).slice(0, 64),
         at: Date.now(),
@@ -189,10 +201,11 @@ export const projectTools: ToolSpec[] = [
         errors: list(args.errors),
         warnings: list(args.warnings),
         logs: Math.max(0, Math.floor(Number(args.logs ?? 0))),
+        console: consoleLines,
         ...(Number.isFinite(Number(args.ms)) ? { ms: Math.round(Number(args.ms)) } : {}),
       };
       await s.put(["app", "runtime"], report, 86_400_000);
-      return { stored: true, errors: report.errors.length, warnings: report.warnings.length };
+      return { stored: true, errors: report.errors.length, warnings: report.warnings.length, console: report.console?.length ?? 0 };
     },
   },
   {
@@ -201,7 +214,7 @@ export const projectTools: ToolSpec[] = [
     aliases: ["debug_app", "app_errors", "preview_errors", "run_app", "test_app"],
     timeoutMs: 20_000,
     description:
-      "Debug the workspace app: static diagnostics (as ws_check) plus what the live browser runner observed running it — uncaught exceptions, promise rejections, console.error output and failed loads — each located at workspace file:line with the surrounding code. Asks the connected dashboard browser to build and run the current files even when its preview panel is hidden. `runtime.status` says whether it ran the current files (current), only an older version (stale / unverified), or never (none — no browser runner connected). By default waits up to 5 s for a fresh report when a runner is connected; pass wait_ms: 0 to skip waiting.",
+      "Debug the workspace app: static diagnostics (as ws_check) plus what the live browser runner observed — uncaught exceptions, promise rejections, console output and failed loads — with source locations and code excerpts. Includes a bounded recent console log (not just a line count) and the latest app_test result with current/stale status and failure details; a current failing test makes ok false. Asks the connected dashboard browser to build and run current files even when its preview is hidden. runtime.status says current, stale/unverified, or none (no runner). By default waits up to 5 s for a fresh report; pass wait_ms: 0 to skip waiting.",
     parameters: {
       type: "object",
       properties: {
@@ -239,14 +252,28 @@ export const projectTools: ToolSpec[] = [
           errors: await located(s, report.errors, all),
           warnings: report.warnings.slice(0, 10),
           console_lines: report.logs,
+          console: (report.console ?? []).slice(-20),
         }
         : { status, note: "no browser runner has run this workspace yet; open the workspace in the dashboard to verify runtime behaviour" };
       const rtErrors = status === "current" ? report!.errors.length : 0;
       const errors = (stat?.errors ?? 0) + rtErrors;
       const rtWarnings = status === "current" ? report!.warnings.length : 0;
       const warnings = (stat?.warnings ?? 0) + rtWarnings;
+      const testReport = await latestTests(s);
+      const testStatus = !testReport
+        ? { status: "none", note: "no app_test result has been recorded" }
+        : {
+          status: testReport.sig === sig ? "current" : "stale",
+          age_s: Math.round((Date.now() - testReport.at) / 1000),
+          passed: testReport.passed,
+          failed: testReport.failed,
+          failures: testReport.failures.slice(0, 12),
+        };
+      const testFailures = testReport?.sig === sig ? Math.max(0, testReport.failed) : 0;
       const next = errors
         ? "Fix every error listed (start with static ones: they often cause the runtime ones), then call app_debug again with wait_ms to confirm."
+        : testFailures
+        ? `The current app_test run has ${testFailures} failure(s). Inspect the reported test/case and failure details, fix the app or an incorrect test expectation, then rerun app_test {all: true}.`
         : warnings
         ? `No blocking errors, but ${warnings} warning(s) remain. Review the static/runtime warning diagnostics below; fix real type, compatibility, and failed-resource warnings (do not silence them), and explain any intentionally server-only or external warning. Re-run app_debug to confirm.`
         : status === "current"
@@ -254,7 +281,7 @@ export const projectTools: ToolSpec[] = [
         : status === "stale"
         ? "No static errors; runtime is still unverified — the browser has not reported the current files yet (keep the dashboard tab visible and call app_debug with wait_ms again)."
         : "No static errors; runtime unverified (no browser runner connected).";
-      return { ok: errors === 0 && warnings === 0, runtime_verified: status === "current", sig, ...(stat ? { static: stat } : {}), runtime, warning_count: warnings, next };
+      return { ok: errors === 0 && warnings === 0 && testFailures === 0, runtime_verified: status === "current", sig, ...(stat ? { static: stat } : {}), runtime, tests: testStatus, warning_count: warnings, next };
     },
   },
 ];
