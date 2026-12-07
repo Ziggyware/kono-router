@@ -323,8 +323,8 @@
         <div class="comm-user-box">
           <div class="comm-user-avatar" id="comm-avatar-preview">🧑‍💻</div>
           <div class="comm-user-info">
-            <input id="comm-username" class="comm-username-in" value="Developer" placeholder="Your Handle" maxlength="24" title="Click to edit handle">
-            <div class="comm-status"><span class="comm-dot online"></span><span id="comm-conn-status">Online (SSE)</span></div>
+            <input id="comm-username" class="comm-username-in" value="Developer" placeholder="Your Handle" maxlength="24" title="Click to edit handle" aria-label="Community display name">
+            <div class="comm-status"><span class="comm-dot online" aria-hidden="true"></span><span id="comm-conn-status" aria-live="polite" aria-atomic="true">Online (SSE)</span></div>
           </div>
         </div>
         <div class="comm-channels-header">
@@ -351,23 +351,26 @@
             <span class="dim" id="comm-room-topic">General discussion, tech ideas, and router queries</span>
           </div>
           <div class="comm-header-actions">
-            <button class="btn q" id="comm-refresh-btn" title="Refresh messages">refresh</button>
+            <button class="btn q" id="comm-jump-latest" type="button" hidden>Latest ↓</button>
+            <button class="btn q" id="comm-refresh-btn" title="Refresh messages" aria-label="Refresh community messages">refresh</button>
             <span class="dim" id="comm-msg-count" style="margin-left:8px">0 messages</span>
           </div>
         </div>
         <div class="comm-thread" id="comm-thread" aria-live="polite"></div>
         <div class="comm-composer">
           <div class="comm-composer-tools">
+            <span class="dim comm-char-count" id="comm-char-count">0 / 20,000</span>
+            <span class="grow"></span>
             <button class="btn q" id="comm-share-app" title="Share an App from App Builder">⚡ Share App</button>
             <button class="btn q" id="comm-share-tool" title="Share a Tool Call Snippet">🛠 Share Tool Call</button>
             <button class="btn q" id="comm-insert-code" title="Insert Code Block">&lt;/&gt; Code</button>
-            <span class="grow"></span>
-            <button class="btn q" id="comm-expand-btn" title="Expand composer"><svg aria-hidden="true"><use href="#i-expand"/></svg></button>
+            <button class="btn q" id="comm-expand-btn" title="Expand composer" aria-label="Expand community composer"><svg aria-hidden="true"><use href="#i-expand"/></svg></button>
           </div>
           <div class="comm-wrapc">
-            <textarea id="comm-input" rows="2" placeholder="Message #general (Enter to send, Shift+Enter for new line)..." spellcheck="true"></textarea>
-            <button class="btn" id="comm-send-btn"><span class="btxt">Send</span><svg aria-hidden="true"><use href="#i-up"/></svg></button>
+            <textarea id="comm-input" rows="2" maxlength="20000" aria-label="Community message" placeholder="Message #general (Enter to send, Shift+Enter for new line)..." spellcheck="true"></textarea>
+            <button class="btn" id="comm-send-btn" aria-label="Send community message" disabled><span class="btxt">Send</span><svg aria-hidden="true"><use href="#i-up"/></svg></button>
           </div>
+          <div id="comm-feedback" class="dim comm-feedback" role="status" aria-live="polite"></div>
         </div>
       </div>
     </div>
@@ -499,9 +502,9 @@
 
         <!-- Mode Switcher: Form Controls vs Raw JSON -->
         <div class="wb-mode-bar">
-          <div class="mode-switch">
-            <button class="mode-switch-btn active" id="btn-mode-form">🎛 User Input Controls</button>
-            <button class="mode-switch-btn" id="btn-mode-raw">📄 Raw JSON</button>
+          <div class="mode-switch" role="group" aria-label="Tool argument editor mode">
+            <button class="mode-switch-btn active" id="btn-mode-form" aria-pressed="true">🎛 User Input Controls</button>
+            <button class="mode-switch-btn" id="btn-mode-raw" aria-pressed="false">📄 Raw JSON</button>
           </div>
           <div class="row" style="gap:6px">
             <button class="btn q" id="wb-btn-example" title="Load working example request">⚡ Load Example</button>
@@ -764,11 +767,11 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
             <div><div class="lbl">Accent color</div><div class="dim">Highlight color across the app</div></div>
             <div class="chips-row">
               <button class="chip accent-chip sel" data-accent="theme">Theme<svg aria-hidden="true"><use href="#i-auto"/></svg></button>
-              <button class="chip accent-chip" data-accent="lime"><span class="accent-well" style="background:#c9ff4a"></span></button>
-              <button class="chip accent-chip" data-accent="blue"><span class="accent-well" style="background:#7fc4ff"></span></button>
-              <button class="chip accent-chip" data-accent="ocean"><span class="accent-well" style="background:#66e4f1"></span></button>
-              <button class="chip accent-chip" data-accent="violet"><span class="accent-well" style="background:#c3a6ff"></span></button>
-              <button class="chip accent-chip" data-accent="rose"><span class="accent-well" style="background:#f472b6"></span></button>
+              <button class="chip accent-chip" data-accent="lime" aria-label="Lime accent"><span class="accent-well" style="background:#c9ff4a"></span></button>
+              <button class="chip accent-chip" data-accent="blue" aria-label="Blue accent"><span class="accent-well" style="background:#7fc4ff"></span></button>
+              <button class="chip accent-chip" data-accent="ocean" aria-label="Ocean accent"><span class="accent-well" style="background:#66e4f1"></span></button>
+              <button class="chip accent-chip" data-accent="violet" aria-label="Violet accent"><span class="accent-well" style="background:#c3a6ff"></span></button>
+              <button class="chip accent-chip" data-accent="rose" aria-label="Rose accent"><span class="accent-well" style="background:#f472b6"></span></button>
               <button class="chip accent-chip" data-accent="custom"><input type="color" id="set-accent" value="#c9ff4a" aria-label="Custom accent color"></button>
             </div>
           </div>
@@ -779,7 +782,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           </div>
           <div class="setrow">
             <div><div class="lbl">Reduce motion</div><div class="dim">Turn off animations and transitions</div></div>
-            <div class="toggle"><input type="checkbox" id="set-reduced"><div class="thumb"></div></div>
+            <div class="toggle"><input type="checkbox" id="set-reduced" aria-label="Reduce motion"><div class="thumb"></div></div>
           </div>
         </div>
 
@@ -790,7 +793,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           <div class="model-picker">
             <div class="setrow">
               <div><div class="lbl">Default model</div><div class="dim">Any router-compatible ID or lane</div></div>
-              <div class="field"><input id="pmodel" value="free:auto" autocomplete="off" list="modellist" role="combobox" aria-autocomplete="list" aria-controls="model-results"></div>
+              <div class="field"><input id="pmodel" value="free:auto" autocomplete="off" list="modellist" aria-label="Default model" role="combobox" aria-autocomplete="list" aria-controls="model-results"></div>
             </div>
             <div class="model-filter"><select id="model-cap" aria-label="Filter by capability"><option value="">Any capability</option><option value="reasoning">Reasoning</option><option value="vision">Vision</option><option value="code">Code</option></select><select id="model-context" aria-label="Minimum context window"><option value="0">Any context</option><option value="8192">8k+ context</option><option value="32768">32k+ context</option><option value="65536">64k+ context</option><option value="128000">128k+ context</option></select></div>
             <div id="model-results" class="model-results" role="listbox" aria-label="Matching models" hidden></div>
@@ -799,7 +802,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           <div id="model-hint" class="model-hint">Choose a model or enter any router-compatible ID.</div>
           <div class="setrow">
             <div><div class="lbl">Temperature</div><div class="dim acc" id="ptempv">0.7</div></div>
-            <input id="ptemp" type="range" min="0" max="2" step="0.05" value="0.7">
+            <input id="ptemp" type="range" min="0" max="2" step="0.05" value="0.7" aria-label="Temperature">
           </div>
           <div class="setrow">
             <div><div class="lbl">Top-p sampling</div><div class="dim">Empty uses the provider default</div></div>
@@ -807,24 +810,24 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           </div>
           <div class="setrow">
             <div><div class="lbl">Max output tokens</div><div class="dim">Empty = provider decides</div></div>
-            <input id="pmax" type="number" min="1" step="1" placeholder="auto" aria-describedby="token-hint">
+            <input id="pmax" type="number" min="1" step="1" placeholder="auto" aria-label="Maximum output tokens" aria-describedby="token-hint">
           </div>
           <div id="token-hint" class="model-hint" aria-live="polite">Auto uses a conservative budget when context is known.</div>
           <div class="setrow">
             <div><div class="lbl">Reasoning effort</div><div class="dim">Low / medium / high where supported</div></div>
-            <select id="peffort"><option value="">default</option><option>low</option><option>medium</option><option>high</option></select>
+            <select id="peffort" aria-label="Reasoning effort"><option value="">default</option><option>low</option><option>medium</option><option>high</option></select>
           </div>
           <div class="setrow">
             <div><div class="lbl">System prompt</div><div class="dim">Instructions prepended to every conversation</div></div>
-            <textarea id="psys" rows="3"></textarea>
+            <textarea id="psys" rows="3" aria-label="System prompt"></textarea>
           </div>
           <div class="setrow">
             <div><div class="lbl">Stream responses</div><div class="dim">Tokens arrive as they're generated</div></div>
-            <div class="toggle"><input type="checkbox" id="pstream" checked><div class="thumb"></div></div>
+            <div class="toggle"><input type="checkbox" id="pstream" checked aria-label="Stream responses"><div class="thumb"></div></div>
           </div>
           <div class="setrow">
             <div><div class="lbl">Router tools</div><div class="dim">Tools are supplied by the router behind the scenes — its full tool plane (web, files, vector memory + RAG, forge) runs in a server-side agent loop. Nothing to paste, prompt or hand-feed.</div></div>
-            <div class="toggle"><input type="checkbox" id="pauto" checked><div class="thumb"></div></div>
+            <div class="toggle"><input type="checkbox" id="pauto" checked aria-label="Enable router tools"><div class="thumb"></div></div>
           </div>
           <div class="setrow">
             <div><div class="lbl">Tool rounds</div><div class="dim">Maximum router tool iterations (0–32)</div></div>
@@ -857,15 +860,15 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           </div>
           <div class="setrow">
             <div><div class="lbl">Router URL</div><div class="dim">Public endpoint of your router</div></div>
-            <div class="field"><input id="set-curl" autocomplete="off" placeholder="https://kono-router.onrender.com"></div>
+            <div class="field"><input id="set-curl" autocomplete="url" aria-label="Router URL" placeholder="https://kono-router.onrender.com"></div>
           </div>
           <div class="setrow">
             <div><div class="lbl">Router API key</div><div class="dim">Bearer key sent with every request</div></div>
-            <div class="field"><input id="set-ckey" type="password" autocomplete="off"></div>
+            <div class="field"><input id="set-ckey" type="password" autocomplete="off" aria-label="Router API key"></div>
           </div>
           <div class="setrow">
             <div><div class="lbl">Admin secret</div><div class="dim">Unlocks traces, ops and the Architect</div></div>
-            <div class="field"><input id="set-cadm" type="password" autocomplete="off"></div>
+            <div class="field"><input id="set-cadm" type="password" autocomplete="off" aria-label="Admin secret"></div>
           </div>
           <div class="row" style="gap:8px">
             <button class="btn q" id="set-csave">Save &amp; test</button>
@@ -1054,7 +1057,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
       <div>
         <div class="row" style="justify-content:space-between;margin-bottom:6px">
           <span class="lbl">3. Application Goal</span>
-          <select id="builder-presets" class="tool-form-in" style="width:auto;font-size:11px;padding:2px 6px">
+          <select id="builder-presets" aria-label="Application idea preset" class="tool-form-in" style="width:auto;font-size:11px;padding:2px 6px">
             <option value="">Choose preset idea…</option>
             <option value="Kanban board with drag-and-drop, state persistence in localStorage, dark mode, and column statistics">Kanban Board</option>
             <option value="Realtime audio spectrum visualizer using Web Audio API and interactive HTML5 Canvas 2D filters">Audio Visualizer</option>
@@ -1063,7 +1066,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
             <option value="Financial telemetry dashboard with interactive charts, summary metrics, and mock streaming ticker">Telemetry Dashboard</option>
           </select>
         </div>
-        <textarea id="builder-prompt" class="tool-form-in" rows="3" placeholder="Describe the application you want to build in detail…"></textarea>
+        <textarea id="builder-prompt" aria-label="Application goal" class="tool-form-in" rows="3" placeholder="Describe the application you want to build in detail…"></textarea>
       </div>
 
       <div class="row" style="gap:8px;margin-top:6px">
@@ -1237,10 +1240,10 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
   </div>
   <div class="sheet-b">
     <form id="form-comm-channel" method="dialog" style="display:flex;flex-direction:column;gap:10px">
-      <label><span class="lbl">Channel Name</span><input id="new-channel-name" class="tool-form-in" required placeholder="e.g. prompts-showcase"></label>
+      <label><span class="lbl">Channel Name</span><input id="new-channel-name" class="tool-form-in" required minlength="1" maxlength="32" pattern="[a-zA-Z0-9][a-zA-Z0-9_-]*" aria-describedby="comm-channel-hint" placeholder="e.g. prompts-showcase"><small class="dim" id="comm-channel-hint">1–32 letters, numbers, underscores, or hyphens; saved lowercase. Start with a letter or number.</small></label>
       <div class="row" style="justify-content:flex-end;margin-top:6px">
         <button class="btn q" value="cancel">Cancel</button>
-        <button class="btn" id="btn-create-channel" value="create">Create Channel</button>
+        <button class="btn" id="btn-create-channel" type="button">Create Channel</button>
       </div>
     </form>
   </div>

@@ -11,8 +11,9 @@ function showCommTab(name) {
     b.tabIndex = on ? 0 : -1;
   }
   for (const p of $$("#v-community [data-cpage]")) p.hidden = p.dataset.cpage !== name;
-  if (name !== "chat") closeCommChannels(false);
+  if (name !== "chat") { closeCommChannels(false); stopCommSSE(); }
   if (name === "chat" && !commChatStarted) { commChatStarted = true; initCommunityChat(); }
+  else if (name === "chat" && (!commStreamCtl || commStreamCtl.signal.aborted)) connectCommSSE();
   if (name === "posts") cmOpen ? openPost(cmOpen) : loadPosts();
   if (name === "dashboard") loadCommStats();
 }
@@ -111,4 +112,5 @@ async function loadCommStats() {
 }
 $("#cm-dash").addEventListener("click", (e) => { const b = e.target.closest("[data-goto-post]"); if (b) { showCommTab("posts"); openPost(b.dataset.gotoPost); } });
 enter.community = () => showCommTab(cmTab);
+leave.community = stopCommSSE;
 

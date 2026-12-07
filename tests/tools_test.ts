@@ -295,6 +295,23 @@ Deno.test("crypto: digests, HMAC, ids, encodings and JWTs", async () => {
 // 3. The virtual workspace
 // ---------------------------------------------------------------------------
 
+Deno.test("fs_patch: safely repairs JSON-stringified edit objects", async () => {
+  const namespace = `fs-patch-string-edits-${crypto.randomUUID()}`;
+  await run("fs_write", { path: "src/app.js", content: "const value = 'before';\n" }, { namespace });
+  const result = await run("fs_patch", {
+    path: "src/app.js",
+    edits: ['{"old":"before","new":"after"}'],
+  }, { namespace });
+  assert(result.changed === true, `stringified edit should apply: ${JSON.stringify(result)}`);
+  const read = await run("fs_read", { path: "src/app.js" }, { namespace });
+  assert(read.content.includes("'after'"), `edit object should be decoded: ${read.content}`);
+
+  const spec = getTool("fs_patch")!;
+  const invalid = parseToolArguments({ path: "src/app.js", edits: ["replace before with after"] }, spec.parameters);
+  assert(!invalid.ok && invalid.issues.some((issue) => issue.path === "/edits/0"),
+    `arbitrary text must not be guessed into an edit: ${JSON.stringify(invalid)}`);
+});
+
 Deno.test("files: write/read/list/grep/patch/delete inside a sandboxed namespace", async () => {
   const ns = "fs-test";
   const w = await run("fs_write", { path: "notes/a.md", content: "alpha\nbeta\ngamma\n" }, { namespace: ns });
