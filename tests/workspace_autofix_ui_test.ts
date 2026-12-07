@@ -326,6 +326,36 @@ testUi("toolkit wiring: static check -> Fix with AI, enabling autofix evaluates 
   } finally { await h.close(); }
 });
 
+testUi("autofix: failed module resources are attributed to the source file and include its imports", async () => {
+  const h = await makeHarness({
+    "index.html": '<script type="module" src="/src/main.ts"></script>',
+    "src/main.ts": 'import * as PIXI from "pixi.js";\nimport { Room } from "colyseus.js";\nconsole.log(PIXI, Room);\\n',
+  });
+  try {
+    h.run(`wsp.open = true; wsp.live = false;`);
+    await h.run(`wsRefresh(true)`);
+    await h.run(`wspBuild(true)`);
+    h.run(`wsp.run = { sig: wsp.ssig, page: "index.html", errors: new Map(), warnings: new Map(), static: [], tests: [] }; const loc = wspLocate({ kind: "resource", ref: "/src/main.ts" }); wsp.run.errors.set("module", { ...loc, kind: "resource", message: "Failed to load module /src/main.ts", count: 1 });`);
+    const prompt = h.run(`wspFixPrompt()`);
+    assert(/src\/main\.ts/.test(prompt) && /pixi\.js/.test(prompt) && /colyseus\.js/.test(prompt), `module-load fix prompt must include source imports: ${prompt}`);
+  } finally { await h.close(); }
+});
+
+testUi("autofix: warning-only TypeScript diagnostics remain visible and reach Fix with AI", async () => {
+  const h = await makeHarness({ "index.html": "<p>hi</p>", "src/types.ts": "const score: string = 7;\n" });
+  try {
+    h.run(`wsp.open = true; wsp.live = false;`);
+    await h.run(`wsRefresh(true)`);
+    await h.run(`kitStaticCheck()`);
+    assert(!h.run(`wspHasErrors()`) && h.run(`wspHasFindings()`), "type warnings must be findings even when they are not blocking errors");
+    assert(h.run(`wspWarningCount()`) > 0, "warning badge/count should include adopted static warnings");
+    await h.run(`wspFix()`);
+    await sleep(50);
+    const prompt = h.chats[0]?.messages.at(-1).content ?? "";
+    assert(h.chats.length === 1 && /Static warnings/.test(prompt) && /TS2322/.test(prompt), `warning-only diagnostics must reach AI fix prompt: ${prompt}`);
+  } finally { await h.close(); }
+});
+
 testUi("runner probes: app_runner take probe builds hidden preview and reports current sig; kitOnTurnDone awaits probe", async () => {
   const h = await makeHarness({ "index.html": "<p>hello</p>" });
   try {
