@@ -298,6 +298,57 @@ testUi("hidden test jobs: assembly/transpile errors fail the case without pollut
   } finally { await h.close(); }
 });
 
+testUi("workspace runtime reports keep a bounded, structured console tail for app_debug", async () => {
+  const h = await makeHarness({ "index.html": "<p>hi</p>" });
+  try {
+    h.run(`wsp.open = true; wspPreviewVisible = () => true;`);
+    await h.run(`wsRefresh(true)`);
+    await h.run(`wspBuild(true)`);
+    h.run(`wspLog({ level: "log", text: "hydrated: 2 items" }); wspLog({ level: "warn", text: "using fallback", loc: { path: "index.html", line: 1, col: 2 } });`);
+    await h.run(`wspReport()`);
+    const report = h.reports.at(-1);
+    assert(report.console?.length === 2 && report.console[0].level === "log" && report.console[0].message === "hydrated: 2 items", JSON.stringify(report));
+    assert(report.console[1].level === "warn" && report.console[1].path === "index.html" && report.console[1].line === 1, JSON.stringify(report.console));
+  } finally { await h.close(); }
+});
+
+testUi("app_test: UI assertions cover ARIA attributes, class/state, and unit matchers give useful results", async () => {
+  const h = await makeHarness();
+  const child = new jsdom.JSDOM("<!doctype html><html><body></body></html>", { url: "https://ws.local/index.html", runScripts: "outside-only" });
+  try {
+    const w = child.window as any;
+    const reports: any[] = [];
+    Object.defineProperty(w, "parent", { configurable: true, value: { postMessage: (m: unknown) => reports.push(m) } });
+    const agent = h.run("wspTestAgent.toString()");
+    w.eval(`(${agent})()`);
+    w.document.body.innerHTML = '<button id="save" class="button primary" aria-label="Save" aria-pressed="true">Save</button><input id="agree" type="checkbox" checked><button id="locked" disabled></button>';
+    const dispatch = async (id: string, payload: any) => {
+      w.dispatchEvent(new w.MessageEvent("message", { data: { __wsp_test: 1, id, ...payload } }));
+      for (let i = 0; i < 100 && !reports.some((r) => r.__wsp_test_result === id); i++) await sleep(5);
+      return reports.find((r) => r.__wsp_test_result === id);
+    };
+    const pass = await dispatch("ui-pass", { kind: "ui", steps: [
+      { expect: "#save", text: "Save", attributes: { "aria-label": "Save", "aria-pressed": "true", disabled: false }, classes: ["button", "primary"], disabled: false },
+      { expect: "#agree", checked: true },
+      { expect: "#locked", attributes: { disabled: true }, disabled: true },
+    ] });
+    assert(pass.ok && pass.steps_run === 3, JSON.stringify(pass));
+    const fail = await dispatch("ui-fail", { kind: "ui", steps: [{ expect: "#save", attributes: { "aria-label": "Submit" }, timeout_ms: 100 }] });
+    assert(!fail.ok && /attribute aria-label/.test(fail.failure.message) && /Save/.test(fail.failure.message), JSON.stringify(fail));
+
+    w.test("comparison and object matchers", () => {
+      w.expect(3).toBeGreaterThanOrEqual(3);
+      w.expect(2).toBeLessThanOrEqual(2);
+      w.expect([{ id: 1 }]).toContainEqual({ id: 1 });
+      w.expect({ id: 1 }).toHaveProperty("id");
+      w.expect(Number.NaN).toBeNaN();
+      w.expect(Infinity).not.toBeFinite();
+    });
+    const unit = await dispatch("unit-pass", { kind: "unit" });
+    assert(unit.ok && unit.tests[0].ok, JSON.stringify(unit));
+  } finally { child.window.close(); await h.close(); }
+});
+
 testUi("toolkit wiring: static check -> Fix with AI, enabling autofix evaluates existing errors, fixtests forces gate", async () => {
   const h = await makeHarness({ "index.html": "<p>hi</p>", "app.js": "const n = 1;\nn = 2;\n" });
   try {

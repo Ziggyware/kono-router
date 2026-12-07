@@ -1,6 +1,7 @@
 // routes/ops.ts — Ops route registrations extracted from main.ts.
 // main.ts calls registerOps() at the position of this area's first route, preserving registration order.
 
+import { DEFAULT_AGENT_MODEL_ID, MODEL_LANES } from "../constants.ts";
 import { startTrace } from "../trace.ts";
 import { compile } from "../compiler/index.ts";
 import type { Complete } from "../compiler/index.ts";
@@ -36,7 +37,7 @@ honoApp.post("/v1/agent/compile", async (c) => {
     root.end("error", { error: "no question" });
     return c.json({ error: { message: "question (or a user message) is required" } }, 400, traceHeaders);
   }
-  const model = typeof body.model === "string" && body.model ? body.model : "free:smart";
+  const model = typeof body.model === "string" && body.model ? body.model : DEFAULT_AGENT_MODEL_ID;
   const ip = c.req.header("cf-connecting-ip") || c.req.header("x-forwarded-for")?.split(",")[0].trim() ||
     (c.env as Deno.ServeHandlerInfo<Deno.NetAddr> | undefined)?.remoteAddr?.hostname || "anon";
   // Forward the caller's identity so sub-calls are billed, scoped and rate-limited as the caller, not as the isolate.
@@ -46,7 +47,7 @@ honoApp.post("/v1/agent/compile", async (c) => {
     if (v) forward[h] = v;
   }
   // Samples rotate across lanes: independent models make MBR's errors less correlated than one model at K temperatures.
-  const lanes = model.startsWith("free:") ? [model, ...["free:smart", "free:fast", "free:code"].filter((l) => l !== model)] : [model];
+  const lanes = model.startsWith("free:") ? [model, ...[MODEL_LANES.smart, MODEL_LANES.fast, MODEL_LANES.code].filter((l) => l !== model)] : [model];
   const laneFor = (attempt: number) => lanes[attempt % lanes.length];
   const complete: Complete = async (msgs, o) => {
     const res = await honoApp.request("/v1/chat/completions", {

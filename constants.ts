@@ -1,6 +1,21 @@
 // constants.ts — extracted from main.ts to keep shared state/hydration acyclic.
 import { clamp as clampNum } from "./math.ts";
 
+/** Canonical virtual model IDs and the router's route defaults. */
+export const MODEL_LANES = Object.freeze({
+  auto: "free:auto",
+  fast: "free:fast",
+  smart: "free:smart",
+  code: "free:code",
+  reasoning: "free:reasoning",
+  tools: "free:tools",
+} as const);
+export const VIRTUAL_MODEL_IDS = Object.freeze(Object.values(MODEL_LANES));
+export const DEFAULT_MODEL_ID = MODEL_LANES.auto;
+export const DEFAULT_AGENT_MODEL_ID = MODEL_LANES.smart;
+export const DEFAULT_BUILDER_MODEL_ID = MODEL_LANES.code;
+export const DEFAULT_TEMPERATURE = 0.7;
+
 export const FORGED_KINDS = new Set(["web", "files", "memory", "rag", "vector", "clipboard", "task", "compute", "data", "text", "time", "crypto", "mesh"]);
 
 export const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor as new (...params: string[]) => (...args: unknown[]) => Promise<unknown>;

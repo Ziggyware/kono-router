@@ -6,7 +6,7 @@ const caps = (m) => [m.supports_reasoning && "reasoning", m.supports_vision && "
 // /v1/models emits one row per routable tuple, so a slug repeats once per
 // endpoint and provider-qualified ids sit beside bare leaf names. Group and
 // dedupe once here; every model datalist on the page renders this shape.
-const LANE_IDS = ["free:auto", "free:fast", "free:smart", "free:code", "free:reasoning"];
+const LANE_IDS = KONO_CONFIG.models.lanes;
 const LANE_GROUP = "lanes", IMAGE_GROUP = "image";
 // A slug can be qualified by a provider and a subprovider, and pinned to a
 // routing modifier: "provider/subprovider/model:modifier". Its model name is the
@@ -81,21 +81,25 @@ function estimatePromptTokens(messages, system, toolsText = "") {
   const text = JSON.stringify({ system, tools: toolsText, messages: messages.map((m) => ({ ...wire(m), content: textOf(m.content) })) });
   return Math.ceil(new TextEncoder().encode(text).length / 3) + 32 * messages.length;
 }
-function automaticBudget(context, estimatedInput) {
+function automaticBudget(context, estimatedInput, cap = KONO_CONFIG.generation.automaticBudgetCap) {
   if (!context) return undefined;
-  return Math.max(1, Math.min(4096, Math.floor(context - estimatedInput - Math.max(512, context * .05))));
+  const ceiling = Math.max(128, Math.min(32768, Math.round(Number(cap) || KONO_CONFIG.generation.automaticBudgetCap)));
+  const reserve = Math.max(KONO_CONFIG.generation.contextReserveTokens, context * KONO_CONFIG.generation.contextReserveRatio);
+  return Math.max(1, Math.min(ceiling, Math.floor(context - estimatedInput - reserve)));
 }
 function chatTokenBudget(messages, system) {
   const raw = $("#pmax").value.trim();
   if (raw) return Number(raw);
-  return automaticBudget(modelContext(catalog, $("#pmodel").value.trim()), estimatePromptTokens(messages, system, ""));
+  const cap = Number($("#pbudget-cap")?.value || KONO_CONFIG.generation.automaticBudgetCap);
+  return automaticBudget(modelContext(catalog, $("#pmodel").value.trim()), estimatePromptTokens(messages, system, ""), cap);
 }
 function updateModelHint() {
   const id = $("#pmodel").value.trim(), context = modelContext(catalog, id);
   const cm = $("#cmodel"); if (cm && cm.value !== $("#pmodel").value) cm.value = $("#pmodel").value;
   const draft = $("#cinput").value.trim();
   const estimated = estimatePromptTokens(draft ? [...conv.messages, { role: "user", content: draft }] : conv.messages, $("#psys").value, "");
-  const budget = automaticBudget(context, estimated);
+  const cap = Number($("#pbudget-cap")?.value || KONO_CONFIG.generation.automaticBudgetCap);
+  const budget = automaticBudget(context, estimated, cap);
   $("#model-hint").textContent = context ? `Estimated context: ${kfmt(context)} tokens · capabilities and context may vary by provider.` : "Context unknown for this ID or lane. Capability metadata is estimated.";
   const raw = $("#pmax").value.trim();
   let note = raw ? `Manual output limit: ${raw} tokens.` : budget ? `Auto output budget: up to ${budget} tokens.` : "Auto: provider decides the output limit.";
@@ -145,7 +149,7 @@ modelResults.addEventListener("click", (e) => { const option = e.target.closest(
 for (const id of ["model-cap", "model-context"]) $("#" + id).addEventListener("change", () => showModelResults());
 document.addEventListener("click", (e) => { if (!e.target.closest(".model-picker")) closeModelResults(); });
 $(".model-picker").addEventListener("focusout", () => setTimeout(() => { if (!$(".model-picker").contains(document.activeElement)) closeModelResults(); }, 0));
-for (const id of ["pmax", "psys", "cinput"]) $("#" + id).addEventListener("input", updateModelHint);
+for (const id of ["pmax", "pbudget-cap", "psys", "cinput"]) $("#" + id).addEventListener("input", updateModelHint);
 updateModelHint();
 function renderCatalog() {
   const q = $("#cfilter").value.trim().toLowerCase();

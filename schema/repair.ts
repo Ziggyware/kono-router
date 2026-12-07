@@ -118,6 +118,24 @@ function canonical(v: unknown): string {
 
 
 
+/** Decode only a real JSON container, allowing common fence/double-encoding wrappers. */
+function parseContainerString(raw: string, wanted: "array" | "object"): unknown {
+  let text = raw.trim();
+  const fence = text.match(/^```(?:json|jsonc|javascript|js)?\s*([\s\S]*?)```$/i);
+  if (fence?.[1]) text = fence[1].trim();
+  for (let depth = 0; depth < 3; depth++) {
+    let parsed: unknown;
+    try { parsed = JSON.parse(text); } catch { return undefined; }
+    if (wanted === "array" && Array.isArray(parsed)) return parsed;
+    if (wanted === "object" && isPlainObject(parsed)) return parsed;
+    if (typeof parsed !== "string") return undefined;
+    text = parsed.trim();
+    const nestedFence = text.match(/^```(?:json|jsonc|javascript|js)?\s*([\s\S]*?)```$/i);
+    if (nestedFence?.[1]) text = nestedFence[1].trim();
+  }
+  return undefined;
+}
+
 /** Type coercion ladder. Returns undefined when the value cannot be coerced. */
 function coerceToType(value: unknown, type: string): unknown {
   switch (type) {
@@ -168,15 +186,14 @@ function coerceToType(value: unknown, type: string): unknown {
       if (typeof value === "string") {
         const t = value.trim();
         if (!t) return undefined;
-        // Tool arguments are often JSON objects whose array-valued property was
-        // itself stringified by a model. Parse that property locally instead of
-        // asking the outer-argument repair ladder to guess at it.
-        if (t.startsWith("[") && t.endsWith("]")) {
-          try {
-            const parsed: unknown = JSON.parse(t);
-            if (Array.isArray(parsed)) return parsed;
-          } catch { /* fall through to lossless scalar/list repair */ }
-        }
+        // Provider adapters sometimes serialize an array (or a single object
+        // for an array-valued field) again, optionally inside a JSON fence.
+        // Decode only valid containers; arbitrary text still follows the
+        // ordinary scalar/list coercion below.
+        const parsedArray = parseContainerString(t, "array");
+        if (Array.isArray(parsedArray)) return parsedArray;
+        const parsedObject = parseContainerString(t, "object");
+        if (isPlainObject(parsedObject)) return [parsedObject];
         if (t.includes(",")) return t.split(",").map((s: string) => s.trim());
         return [t];
       }
@@ -190,13 +207,9 @@ function coerceToType(value: unknown, type: string): unknown {
       if (typeof value === "string") {
         // Some model/provider adapters serialize nested object arguments twice:
         // the outer call is valid JSON, but an object-valued property (often an
-        // array item) arrives as a JSON string. Recover only actual JSON objects;
-        // arbitrary prose must not be guessed into tool arguments.
-        try {
-          const parsed: unknown = JSON.parse(value);
-          if (isPlainObject(parsed)) return parsed;
-        } catch { /* not a JSON object */ }
-        return undefined;
+        // array item) arrives as a JSON/fenced string. Recover only actual JSON
+        // objects; arbitrary prose must not be guessed into tool arguments.
+        return parseContainerString(value, "object");
       }
       if (Array.isArray(value) && value.every((e) => Array.isArray(e) && e.length === 2)) {
         return Object.fromEntries(value.map(([k, v]) => [String(k), v]));

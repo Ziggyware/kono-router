@@ -100,12 +100,12 @@ const cmodelEl = $("#cmodel");
 if (cmodelEl) {
   cmodelEl.value = $("#pmodel").value;
   cmodelEl.addEventListener("input", () => { $("#pmodel").value = cmodelEl.value; saveParams(); });
-  cmodelEl.addEventListener("change", () => { if (!cmodelEl.value.trim()) cmodelEl.value = "free:auto"; $("#pmodel").value = cmodelEl.value; saveParams(); updateModelHint(); });
+  cmodelEl.addEventListener("change", () => { if (!cmodelEl.value.trim()) cmodelEl.value = KONO_CONFIG.models.auto; $("#pmodel").value = cmodelEl.value; saveParams(); updateModelHint(); });
   $("#pmodel").addEventListener("input", () => { if (cmodelEl.value !== $("#pmodel").value) cmodelEl.value = $("#pmodel").value; });
 }
 const amodelEl = $("#amodel");
 if (amodelEl) {
-  amodelEl.value = store.get("amodel", "free:smart");
-  amodelEl.addEventListener("change", () => store.set("amodel", amodelEl.value.trim() || "free:smart"));
+  amodelEl.value = store.get("amodel", KONO_CONFIG.models.smart);
+  amodelEl.addEventListener("change", () => store.set("amodel", amodelEl.value.trim() || KONO_CONFIG.models.smart));
 }
 

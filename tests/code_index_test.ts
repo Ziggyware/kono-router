@@ -111,8 +111,8 @@ Deno.test("architecture: zero runtime import cycles, zero UI load-order hazards,
   const { data } = await enginePromise;
   assertEquals(data.cycles, [], `runtime import cycles must stay broken: ${JSON.stringify(data.cycles)}`);
   assertEquals(data.stats.over80000, 0, "no source file may exceed the 80 KB Val Town cap");
-  assertEquals(data.uiLoadOrder.length, 61, "61 classic UI scripts in index.html load order");
-  assertEquals(data.uiLoadOrder[0], "ui/core.js");
+  assertEquals(data.uiLoadOrder.length, 62, "62 classic UI scripts in index.html load order");
+  assertEquals(data.uiLoadOrder[0], "ui/config.js", "shared UI defaults must load before application scripts");
   assertEquals(data.uiLoadOrder[data.uiLoadOrder.length - 1], "ui/boot.js");
   const hazards = data.uiLoadOrder.flatMap((p) => (data.files[p]?.evalOrderHazards ?? []).map((h) => `${p}: ${h}`));
   assertEquals(hazards, [], `classic-script TDZ hazards: ${hazards.join("; ")}`);

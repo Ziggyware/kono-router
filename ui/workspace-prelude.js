@@ -143,7 +143,7 @@ async function wspBuildOnce(pageOverride = "") {
   // mid-build must never stamp old file contents with a newer workspace sig.
   const snapFiles = wsFiles;
   const snapSig = wsp.ssig;
-  const run = { id: (wsp.run?.id ?? 0) + 1, sig: snapSig, page, entry, t0, errors: new Map(), warnings: new Map(), logs: 0, static: [], tests: [], built: false, settled: false, loaded: null };
+  const run = { id: (wsp.run?.id ?? 0) + 1, sig: snapSig, page, entry, t0, errors: new Map(), warnings: new Map(), logs: 0, console: [], static: [], tests: [], built: false, settled: false, loaded: null };
   try {
     const live = snapFiles.filter((f) => !/(^|\/)\.gitkeep$/.test(f.path));
     const keep = new Set(live.map((f) => f.path));

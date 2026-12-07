@@ -141,10 +141,20 @@ Deno.test("app_debug: runtime reports are located, current-aware, and briefed", 
   const { sig } = await run("fs_list", {}, ns);
   const denied = await executeTool("app_report", { sig, page: "index.html", errors: [] }, { caps: { namespace: ns } });
   assert(!denied.ok, "app_report is admin-only");
-  await run("app_report", { sig, page: "index.html", errors: [{ message: "TypeError: Cannot set properties of null (setting 'textContent')", path: "main.js", line: 2, col: 16 }], logs: 3 }, ns, true);
+  await run("app_report", {
+    sig,
+    page: "index.html",
+    errors: [{ message: "TypeError: Cannot set properties of null (setting 'textContent')", path: "main.js", line: 2, col: 16 }],
+    logs: 3,
+    console: [
+      { level: "log", message: "starting render", path: "main.js", line: 1 },
+      { level: "warn", message: "empty state", path: "main.js", line: 1 },
+    ],
+  }, ns, true);
 
   const cur = await run("app_debug", {}, ns);
   assert(cur.runtime.status === "current" && !cur.ok && cur.runtime.errors[0].excerpt.includes(">2| el.textContent"), JSON.stringify(cur));
+  assert(cur.runtime.console.length === 2 && cur.runtime.console[0].message === "starting render" && cur.runtime.console[1].level === "warn", JSON.stringify(cur.runtime.console));
 
   const brief = await workspaceBrief({ namespace: ns });
   assert(brief && /2 files; preview entry: index\.html/.test(brief) && /main\.js:2:16 TypeError/.test(brief), String(brief));

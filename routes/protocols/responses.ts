@@ -1,3 +1,4 @@
+import { DEFAULT_MODEL_ID } from "../../constants.ts";
 import { SSE_HEADERS, honoApp, kv } from "../../state.ts";
 import { DAY_MS, RESPONSE_KEY, handleAgentCard, internalCall, isDegraded, ownerKey, rpcErr } from "./shared.ts";
 import type { Ctx, Json } from "./shared.ts";
@@ -74,7 +75,7 @@ async function handleResponses(c: Ctx): Promise<Response> {
     if (!stored || stored.owner !== owner) return c.json({ error: { message: "previous_response_id not found" } }, 404);
     messages = [...stored.messages, ...messages];
   }
-  const model = typeof body.model === "string" && body.model ? body.model : "free:auto";
+  const model = typeof body.model === "string" && body.model ? body.model : DEFAULT_MODEL_ID;
   const chatBody: Json = { model, messages };
   if (typeof body.temperature === "number") chatBody.temperature = body.temperature;
   if (typeof body.max_output_tokens === "number") chatBody.max_tokens = body.max_output_tokens;

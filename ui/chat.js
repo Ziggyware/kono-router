@@ -4,7 +4,7 @@
 const conv = store.get("chat", { messages: [] });
 let attachments = [];
 let chatCtl = null;
-const PARAMS = ["pmodel", "ptemp", "pmax", "peffort", "psys", "pstream", "pauto", "ptop-p", "ptool-rounds", "pcontinue", "pcontinue-rounds", "ptext-size", "pcode-wrap"];
+const PARAMS = ["pmodel", "ptemp", "pmax", "peffort", "psys", "pstream", "pauto", "ptop-p", "ptool-rounds", "pcontinue", "pcontinue-rounds", "ptext-size", "pcode-wrap", "pbudget-cap"];
 let chatGeneration = 0;
 let accentPref = store.get("accent") || "theme";
 let densityPref = store.get("density") || "comfortable";
@@ -106,9 +106,16 @@ function openChangelog() {
     .catch((e) => { pre.textContent = "Changelog unavailable: " + e.message; });
 }
 (function loadParams() {
-  const p = store.get("params", {});
-  for (const id of PARAMS) if (p[id] !== undefined) { const el = $("#" + id); el.type === "checkbox" ? el.checked = p[id] : el.value = p[id]; }
+  const saved = store.get("params", {});
+  const p = saved && typeof saved === "object" ? saved : {};
+  for (const id of PARAMS) {
+    const el = $("#" + id), value = p[id] ?? KONO_CONFIG.chatParams[id];
+    if (value === undefined || !el) continue;
+    el.type === "checkbox" ? el.checked = value === true : el.value = String(value);
+  }
   $("#ptempv").textContent = $("#ptemp").value;
+  const modelList = $("#modellist");
+  if (modelList && !modelList.options.length) modelList.innerHTML = KONO_CONFIG.models.lanes.map((id) => `<option value="${esc(id)}"></option>`).join("");
   applyChatPreferences();
   if (innerWidth <= 860 || store.get("side") === false) $("#side").hidden = true;
 })();
@@ -124,5 +131,15 @@ function saveParams() {
 }
 for (const id of PARAMS) $("#" + id).addEventListener("input", saveParams);
 $("#ptemp").addEventListener("input", () => $("#ptempv").textContent = $("#ptemp").value);
+$("#p-reset-defaults").addEventListener("click", () => {
+  for (const id of PARAMS) {
+    const el = $("#" + id), value = KONO_CONFIG.chatParams[id];
+    el.type === "checkbox" ? el.checked = value === true : el.value = String(value ?? "");
+  }
+  $("#ptempv").textContent = $("#ptemp").value;
+  saveParams();
+  if (typeof updateModelHint === "function") updateModelHint();
+  toast("generation defaults restored");
+});
 $("#cside").onclick = () => { go("chat"); openSettings(); };
 

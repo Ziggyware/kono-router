@@ -37,9 +37,30 @@ function checkSteps(steps: unknown, where: string): Json[] {
   if (!Array.isArray(steps) || !steps.length) throw new Error(`${where}: steps must be a non-empty array`);
   return steps.map((raw, i) => {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error(`${where}: step ${i + 1} must be an object`);
-    const acts = ACTIONS.filter((a) => a in (raw as Json));
+    const step = raw as Json;
+    const acts = ACTIONS.filter((a) => a in step);
     if (acts.length !== 1) throw new Error(`${where}: step ${i + 1} needs exactly one action of ${ACTIONS.join(", ")} (got ${JSON.stringify(raw).slice(0, 120)})`);
-    return raw as Json;
+    if (acts[0] === "expect") {
+      if (typeof step.expect !== "string" || !step.expect.trim()) throw new Error(`${where}: step ${i + 1} expect needs a non-empty CSS selector`);
+      if (step.attributes !== undefined) {
+        if (!step.attributes || typeof step.attributes !== "object" || Array.isArray(step.attributes)) throw new Error(`${where}: step ${i + 1} attributes must be an object of attribute-name → expected value`);
+        const entries = Object.entries(step.attributes as Json);
+        if (entries.length > 24) throw new Error(`${where}: step ${i + 1} can check at most 24 attributes`);
+        for (const [name, value] of entries) {
+          if (!/^[A-Za-z_:][A-Za-z0-9_.:-]*$/.test(name)) throw new Error(`${where}: step ${i + 1} has invalid attribute name ${JSON.stringify(name)}`);
+          if (value !== null && typeof value !== "string" && typeof value !== "boolean") throw new Error(`${where}: step ${i + 1} attribute ${name} must expect a string, true, false, or null`);
+        }
+      }
+      if (step.classes !== undefined) {
+        if (!Array.isArray(step.classes) || step.classes.length > 24 || step.classes.some((c) => typeof c !== "string" || !c.trim() || /\s/.test(c))) {
+          throw new Error(`${where}: step ${i + 1} classes must be an array of at most 24 non-empty class tokens`);
+        }
+      }
+      for (const key of ["checked", "disabled"] as const) {
+        if (step[key] !== undefined && typeof step[key] !== "boolean") throw new Error(`${where}: step ${i + 1} ${key} must be a boolean`);
+      }
+    }
+    return step;
   });
 }
 

@@ -149,7 +149,7 @@ async function askNotch() {
       + "What it is: " + (field.dataset.notchContext || "") + "\n"
       + "Current contents:\n" + (field.value || "(empty)") + "\n\n"
       + "Answer questions about this field and its contents briefly and concretely. If the user asks you to write, draft, fix or change the contents, output the COMPLETE new contents inside a single triple-backtick code block (no other code blocks), with at most one short sentence outside it.";
-    const j = await req("/v1/chat/completions", { method: "POST", body: { model: $("#pmodel")?.value || "free:auto", messages: [{ role: "system", content: sys }, { role: "user", content: q }] } });
+    const j = await req("/v1/chat/completions", { method: "POST", body: { model: $("#pmodel")?.value || KONO_CONFIG.models.auto, messages: [{ role: "system", content: sys }, { role: "user", content: q }] } });
     if (j?.error) throw new Error(cleanErrorText(j.error.message) || "chat failed");
     if (j?.kono?.degraded === true) throw new Error("all endpoints failed — try again shortly");
     const text = j?.choices?.[0]?.message?.content ?? "(no answer)";

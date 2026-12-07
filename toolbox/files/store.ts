@@ -2,7 +2,7 @@
 
 import { checkProject, excerpt } from "../check.ts";
 import type { Diagnostic } from "../check.ts";
-import { shaMatches } from "../edit.ts";
+import { fuzzyReplaceBlock, shaMatches } from "../edit.ts";
 import { delBytes, getBytes, putBytes } from "../store.ts";
 import type { store } from "../store.ts";
 import type { Json } from "../types.ts";
@@ -143,9 +143,10 @@ export function precondition(path: string, expected: unknown, existing: Manifest
   }
 }
 
-/** Apply a unified diff. Hunk positions are re-anchored by content, so a patch
- *  still lands when earlier lines have drifted (fuzzy ∈ [0,1]). */
-export function applyHunks(lines: string[], patch: string, fuzzy: number): { lines: string[]; hunks: number; failed: string[] } {
+/** Apply a unified diff. Hunk positions are hints, not absolute offsets: exact
+ *  content is searched across the file first, then a unique near-match is
+ *  merged without discarding unrelated lines that changed since the diff. */
+export function applyHunks(lines: string[], patch: string, fuzzy: number): { lines: string[]; hunks: number; failed: string[]; matches: Array<{ old_line: number; line: number; match: string; confidence?: number }> } {
   interface Hunk { oldStart: number; lines: Array<{ t: " " | "+" | "-"; text: string }> }
   const hunks: Hunk[] = [];
   let current: Hunk | null = null;
@@ -158,7 +159,6 @@ export function applyHunks(lines: string[], patch: string, fuzzy: number): { lin
     }
     if (!current) continue;
     if (raw === "") continue; // artifact of the trailing newline, not context
-    if (raw.startsWith("---") || raw.startsWith("+++")) continue;
     if (raw.startsWith("\\")) continue;
     if (raw.startsWith("+")) current.lines.push({ t: "+", text: raw.slice(1) });
     else if (raw.startsWith("-")) current.lines.push({ t: "-", text: raw.slice(1) });
@@ -168,33 +168,50 @@ export function applyHunks(lines: string[], patch: string, fuzzy: number): { lin
   if (hunks.length === 0) throw new Error("no @@ hunks found in patch");
 
   const failed: string[] = [];
+  const matches: Array<{ old_line: number; line: number; match: string; confidence?: number }> = [];
   let applied = 0;
-  for (const hunk of [...hunks].reverse()) {
+  for (const hunk of [...hunks].sort((a, b) => b.oldStart - a.oldStart)) {
     const oldBlock = hunk.lines.filter((l) => l.t !== "+").map((l) => l.text);
     const newBlock = hunk.lines.filter((l) => l.t !== "-").map((l) => l.text);
-    const expected = Math.max(0, hunk.oldStart - 1);
-    const window = Math.max(0, Math.round(fuzzy * Math.max(12, oldBlock.length)));
+    const expected = oldBlock.length === 0 ? Math.min(lines.length, hunk.oldStart) : Math.max(0, hunk.oldStart - 1);
     let at = -1;
-    for (let delta = 0; delta <= window && at < 0; delta++) {
-      for (const candidate of delta === 0 ? [expected] : [expected - delta, expected + delta]) {
-        if (candidate < 0 || candidate + oldBlock.length > lines.length) continue;
-        const slice = lines.slice(candidate, candidate + oldBlock.length);
-        if (slice.every((line, i) => line === oldBlock[i]) ||
-          (fuzzy > 0 && slice.every((line, i) => line.trimEnd() === oldBlock[i].trimEnd()))) {
-          at = candidate;
-          break;
+    let match = oldBlock.length === 0 ? "position" : "exact";
+    if (oldBlock.length === 0) at = expected;
+    else {
+      const candidates: Array<{ at: number; match: string }> = [];
+      for (let i = 0; i + oldBlock.length <= lines.length; i++) {
+        const slice = lines.slice(i, i + oldBlock.length);
+        if (slice.every((line, j) => line === oldBlock[j])) candidates.push({ at: i, match: "exact" });
+        else if (fuzzy > 0 && slice.every((line, j) => line.trimEnd() === oldBlock[j].trimEnd())) candidates.push({ at: i, match: "whitespace" });
+      }
+      if (candidates.length === 1) { at = candidates[0].at; match = candidates[0].match; }
+      else if (candidates.length > 1) {
+        const sorted = candidates.sort((a, b) => Math.abs(a.at - expected) - Math.abs(b.at - expected));
+        if (Math.abs(sorted[0].at - expected) !== Math.abs(sorted[1].at - expected)) { at = sorted[0].at; match = sorted[0].match; }
+      }
+      if (at < 0) {
+        const repaired = fuzzyReplaceBlock(lines.join("\n"), oldBlock.join("\n"), newBlock.join("\n"), {
+          expectedLine: hunk.oldStart,
+          threshold: Math.max(0.72, 1 - Math.min(0.28, Math.max(0, Number(fuzzy) || 0))),
+        });
+        if (repaired) {
+          lines.splice(0, lines.length, ...repaired.text.split("\n"));
+          matches.push({ old_line: hunk.oldStart, line: repaired.line, match: "fuzzy", confidence: Number(repaired.score.toFixed(3)) });
+          applied++;
+          continue;
         }
       }
     }
     if (at < 0) {
-      failed.push(`@@ -${hunk.oldStart} could not be anchored`);
+      failed.push(`@@ -${hunk.oldStart} could not be anchored uniquely; refresh the file and retry`);
       continue;
     }
     lines.splice(at, oldBlock.length, ...newBlock);
+    matches.push({ old_line: hunk.oldStart, line: at + 1, match });
     applied++;
   }
   if (failed.length) throw new Error(`patch failed: ${failed.join("; ")}`);
-  return { lines, hunks: applied, failed };
+  return { lines, hunks: applied, failed, matches };
 }
 
 export function lineDiff(before: string[], after: string[]): string {

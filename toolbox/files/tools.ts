@@ -249,7 +249,8 @@ export const fileTools: ToolSpec[] = [
     kind: "files",
     aliases: ["patch", "edit_file", "apply_patch", "str_replace", "modify_file"],
     description:
-      "Update one existing workspace file using either `edits` or `patch`. Use `edits: [{old,new}]` for small exact replacements (old must be unique; whitespace-only differences are reported), or use `patch` with a unified diff body and @@ hunks as an alternative for multi-line changes. Line-range edits [{start_line,end_line,new}] require expect_sha256. The modes are mutually exclusive. Pass expect_sha256 from fs_read to refuse a stale write. Atomic: nothing is written unless every edit/hunk applies, and a new syntax error is refused unless force=true. Returns an applied summary, resulting diff, new sha256, and syntax diagnostics.",
+      "Update one existing workspace file using either `edits` or `patch`. Use `edits: [{old,new}]` for small replacements: exact and whitespace-only matches are preferred; a unique high-confidence near-match may be merged while preserving unrelated changes. Ambiguous or conflicting anchors are refused. Use `patch` with a unified diff body and @@ hunks for multi-line changes; hunk line numbers are hints and unique content is searched across the file. Line-range edits [{start_line,end_line,new}] require expect_sha256. The modes are mutually exclusive. Pass expect_sha256 from fs_read to refuse a stale write. Atomic: nothing is written unless every edit/hunk applies, and a new syntax error is refused unless force=true. Returns an applied summary, resulting diff, new sha256, and syntax diagnostics.",
+
     parameters: {
       type: "object",
       properties: {
@@ -260,7 +261,7 @@ export const fileTools: ToolSpec[] = [
           items: {
             type: "object",
             properties: {
-              old: { type: "string", description: "Exact text to replace, copied from the file with enough context to be unique." },
+              old: { type: "string", description: "Text from the expected version to replace; include enough surrounding code to identify one unique anchor." },
               new: { type: "string" },
               replace_all: { type: "boolean", default: false },
               start_line: { type: "integer", minimum: 1 },
@@ -271,7 +272,7 @@ export const fileTools: ToolSpec[] = [
         },
         patch: { type: "string", description: "Optional alternative to edits: a unified diff for this single file, including @@ hunks (standard ---/+++ headers are ignored). Choose this for a clear multi-line patch." },
         expect_sha256: { type: "string", description: "Apply only if the file still has this hash (from fs_read or the last write)." },
-        fuzzy: { type: "number", minimum: 0, maximum: 1, default: 0.2, description: "Unified-diff anchor search window as a fraction of hunk size." },
+        fuzzy: { type: "number", minimum: 0, maximum: 1, default: 0.2, description: "Unified-diff anchor tolerance; higher values allow more text drift, with a safety cap. Exact unique content can re-anchor anywhere in the file." },
         force: { type: "boolean", default: false, description: "Write even if the edit introduces a syntax error." },
         dry_run: { type: "boolean", default: false },
       },
@@ -303,7 +304,7 @@ export const fileTools: ToolSpec[] = [
       } else if (typeof args.patch === "string" && args.patch.trim()) {
         const result = applyHunks(before.split("\n"), args.patch, Number(args.fuzzy ?? 0.2));
         after = result.lines.join("\n");
-        applied.push({ hunks: result.hunks, match: "diff" });
+        applied.push({ hunks: result.hunks, match: "diff", hunk_matches: result.matches });
       } else {
         throw new Error("provide `edits` or `patch`");
       }

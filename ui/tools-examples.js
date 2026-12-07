@@ -61,6 +61,10 @@ const TOOL_EXAMPLE_SETS = {
     { title: "Static + last preview run", args: {} },
     { title: "Wait for the current files to run", args: { wait_ms: 6000 } },
   ],
+  app_test: [
+    { title: "Check accessible control state", args: { steps: [{ click: "#menu" }, { expect: "#menu", attributes: { "aria-expanded": "true" }, classes: ["open"] }] } },
+    { title: "Run every saved test", args: { all: true } },
+  ],
   fs_move: [
     { title: "Rename a file", args: { from: "notes/todo.md", to: "notes/done.md" } },
     { title: "Move a folder", args: { from: "notes", to: "archive/notes" } },

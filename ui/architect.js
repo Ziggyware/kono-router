@@ -134,7 +134,7 @@ async function runTool(a) {
       return { ok: true, detail: t.spans.map((s) => `${s.name} +${ms(s.start - t0)} ${ms((s.end ?? Date.now()) - s.start)} ${s.status} ${JSON.stringify(s.attrs)}${s.events.length ? " events=" + JSON.stringify(s.events.map((e) => ({ n: e.name, ...e.attrs }))) : ""}`).join("\n") };
     }
     case "ping_model": {
-      const model = String(a.model ?? "free:smart"), t0 = performance.now();
+      const model = String(a.model ?? KONO_CONFIG.models.smart), t0 = performance.now();
       const d = await req("/v1/chat/completions", { method: "POST", body: { model, messages: [{ role: "user", content: "Reply with exactly: pong" }], max_tokens: 32 } });
       return { ok: true, detail: `${model}: ${ms(performance.now() - t0)} via ${d.kono?.tuple_id ?? d.provider}; degraded=${Boolean(d.kono?.degraded)}; reply "${String(d.choices?.[0]?.message?.content ?? "").slice(0, 100)}"; trace ${d.kono?.trace_id ?? ""}` };
     }
@@ -179,7 +179,7 @@ async function sendArch() {
   try {
     for (rounds = 1; rounds <= 8; rounds++) {
       const working = line(`<span class="dim">round ${rounds} · thinking</span>`);
-      const res = await req("/v1/chat/completions", { method: "POST", signal: arch.ctl.signal, body: { model: $("#amodel")?.value.trim() || "free:smart", temperature: 0.2, messages: [{ role: "system", content: ARCH_PROMPT }, ...arch.history] } });
+      const res = await req("/v1/chat/completions", { method: "POST", signal: arch.ctl.signal, body: { model: $("#amodel")?.value.trim() || KONO_CONFIG.models.smart, temperature: KONO_CONFIG.generation.architectTemperature, messages: [{ role: "system", content: ARCH_PROMPT }, ...arch.history] } });
       if (res.error) throw new Error(cleanErrorText(res.error.message) || "chat failed");
       if (res.kono?.degraded === true) throw new Error("all endpoints failed — no plan inserted");
       const reply = res.choices?.[0]?.message?.content ?? "";

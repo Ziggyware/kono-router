@@ -1,3 +1,14 @@
+## Configurable generation defaults and resilient workspace edits — 2026-12-07
+
+- Centralized virtual model lanes and default model/temperature settings; browser defaults now mirror the server constants, with generation controls and resettable preferences in a redesigned Settings panel.
+- Tool argument repair handles fenced and double-encoded JSON arrays/objects. `fs_patch` can merge unique high-confidence stale anchors, safely re-anchor shifted unified-diff hunks, and reports how each edit matched; ambiguous/conflicting edits still fail explicitly.
+
+## Better AI workspace debugging and tests — 2026-12-07
+
+- `app_debug` now returns the last 20 structured browser console entries (level, message, and source location) instead of only a log count, and includes the latest `app_test` pass/fail summary with explicit current/stale status. Current test failures make `ok` false and `next` recommends a rerun after the fix.
+- `app_test` UI assertions can verify exact/present/absent HTML attributes, required CSS classes, and live `checked` / `disabled` state. The unit assertion API adds inclusive numeric comparisons, deep item containment, own-property checks, instance checks, finite-number and NaN matchers. Invalid assertion shapes fail before a browser job is queued.
+- Updated the tool instructions, tester role, and example payloads so chat models can discover and use the richer assertions. Added server and UI regression coverage.
+
 ## Execution and orchestration modernization — 2026-12-07
 
 - Tool execution now refuses pre-aborted work (including the signal-registration race), caps serialized and native arguments, normalizes hostile timeout/result budgets, and reports every over-limit batch call explicitly instead of silently dropping work.

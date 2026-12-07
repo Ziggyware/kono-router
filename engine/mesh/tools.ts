@@ -1,3 +1,4 @@
+import { MODEL_LANES } from "../../constants.ts";
 import type { Json, RoutingMode } from "../../types.ts";
 import { clamp as clampNum } from "../../math.ts";
 import { defaultAutoToolNames, listTools, normalizeToolName, registerTool, skillSummary, toToolSpecs } from "../../tools.ts";
@@ -60,7 +61,7 @@ export function registerMeshTools(): void {
           tool_competence: c.toolCompetence,
           tool_pulls: c.toolPulls,
         }));
-      return { mode: toolAware ? "tools" : mode, lane: toolAware ? "free:tools" : `free:${mode}`, count: rows.length, ranked_from: ranked.length, candidates: rows };
+      return { mode: toolAware ? "tools" : mode, lane: toolAware ? MODEL_LANES.tools : `free:${mode}`, count: rows.length, ranked_from: ranked.length, candidates: rows };
     },
   });
 
@@ -87,7 +88,7 @@ export function registerMeshTools(): void {
     aliases: ["router.models", "models", "list_models"],
     kind: "mesh",
     description:
-      "Every model id this router will accept, including the virtual lanes (free:auto, free:fast, free:smart, free:code, free:reasoning, free:tools) and the image models. Optionally filter by substring.",
+      `Every model id this router will accept, including virtual lanes (${Object.values(MODEL_LANES).join(", ")}) and image models. Optionally filter by substring.`,
     parameters: {
       type: "object",
       properties: { filter: { type: "string", description: "Case-insensitive substring, e.g. \"claude\" or \"free:\"." }, limit: { type: "integer", minimum: 1, maximum: 500, default: 200 } },

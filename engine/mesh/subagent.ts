@@ -1,3 +1,4 @@
+import { DEFAULT_BUILDER_MODEL_ID } from "../../constants.ts";
 import type { Json } from "../../types.ts";
 import { clamp as clampNum } from "../../math.ts";
 import { honoApp } from "../../state.ts";
@@ -18,7 +19,7 @@ export async function runSubagent(c: Context, t: SubagentTask, depth: number, mo
   }
   const builds = t.role === "builder" || t.role === "debugger";
   const body = {
-    model: t.model || model || ROLE_MODEL[t.role] || "free:code",
+    model: t.model || model || ROLE_MODEL[t.role] || DEFAULT_BUILDER_MODEL_ID,
     messages: [
       { role: "system", content: `${TEAM_ROLES[t.role] ?? TEAM_ROLES.builder}\n\n${REPORT_CONTRACT}` },
       { role: "user", content: t.task },

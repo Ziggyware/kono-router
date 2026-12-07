@@ -1,3 +1,4 @@
+import { DEFAULT_MODEL_ID } from "../../constants.ts";
 import { SSE_HEADERS, kv } from "../../state.ts";
 import { DAY_MS, TASK_KEY, TERMINAL_STATES, authGate, internalCall, isDegraded, isNotification, ownerKey, parseRpc, rpcErr, rpcOk } from "./shared.ts";
 import type { Ctx, Json } from "./shared.ts";
@@ -60,7 +61,7 @@ async function runTask(c: Ctx, task: AgentTask, text: string, ctrl: AbortControl
     statusFrame("working", false);
     try {
       const res = await internalCall(c, "/v1/chat/completions", {
-        model: task.model ?? "free:auto",
+        model: task.model ?? DEFAULT_MODEL_ID,
         messages: [{ role: "user", content: text }],
         tools: "auto",
       }, ctrl.signal);
@@ -133,7 +134,7 @@ async function prepareSend(c: Ctx, rpc: Json): Promise<{ error: Response } | { e
     owner,
     state: "submitted",
     artifacts: [],
-    model: typeof meta.model === "string" && meta.model ? meta.model : "free:auto",
+    model: typeof meta.model === "string" && meta.model ? meta.model : DEFAULT_MODEL_ID,
     degraded: false,
     createdAt: Date.now(),
     updatedAt: Date.now(),

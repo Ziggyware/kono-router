@@ -22,9 +22,14 @@ Deno.test("UI test files: cases, arrays and { cases }, with step validation", ()
   assert(one.length === 1 && one[0].name === "adds" && one[0].steps.length === 2, JSON.stringify(one));
   const many = parseUiFile("t/b.test.json", JSON.stringify({ cases: [{ steps: [{ wait: 1 }] }, { name: "x", page: "p.html", steps: [{ eval: "1" }] }] }));
   assert(many[0].name === "t/b.test.json#1" && many[1].page === "p.html", JSON.stringify(many));
+  const accessible = parseUiFile("t/accessible.test.json", JSON.stringify({ steps: [{ expect: "#save", attributes: { "aria-label": "Save", disabled: false }, classes: ["button", "primary"], disabled: false }] }));
+  assert(accessible[0].steps[0].attributes && (accessible[0].steps[0].classes as string[]).length === 2, JSON.stringify(accessible));
   let threw = "";
   try { parseUiFile("t/c.test.json", JSON.stringify({ steps: [{ click: "#a", type: "#b" }] })); } catch (e) { threw = (e as Error).message; }
   assert(/exactly one action/.test(threw), threw);
+  threw = "";
+  try { parseUiFile("t/bad-assert.test.json", JSON.stringify({ steps: [{ expect: "#x", classes: ["two words"] }] })); } catch (e) { threw = (e as Error).message; }
+  assert(/class tokens/.test(threw), threw);
   threw = "";
   try { parseUiFile("t/d.test.json", "{nope"); } catch (e) { threw = (e as Error).message; }
   assert(/invalid JSON/.test(threw), threw);
@@ -50,6 +55,12 @@ Deno.test("app_test: a job round-trips through the browser runner and records th
   assert(r.results[0].failure.message.includes("#n text"), "failure detail survives the KV size cap");
   const gate = await buildGate(caps, { startSig: "" });
   assert(!gate.done && /Tests failing/.test(gate.message!) && /counts: #n text/.test(gate.message!), String(gate.message));
+  const debug = await run("app_debug", { wait_ms: 0 }, caps);
+  assert(debug.tests.status === "current" && debug.tests.failed === 1 && debug.tests.failures.some((f: string) => /counts/.test(f)), JSON.stringify(debug.tests));
+  assert(debug.ok === false && /app_test/.test(debug.next), "current failing tests must be actionable from app_debug");
+  await run("fs_write", { path: "index.html", content: "<button id=add>+</button><b id=n>1</b>" }, caps);
+  const stale = await run("app_debug", { wait_ms: 0 }, caps);
+  assert(stale.tests.status === "stale" && stale.tests.failed === 1, JSON.stringify(stale.tests));
 });
 
 Deno.test("app_test: with no browser runner it says so instead of hanging", async () => {

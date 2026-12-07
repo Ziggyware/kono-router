@@ -31,7 +31,14 @@ function wspTestAgent() {
     toHaveLength: (v, n) => [v != null && v.length === n, `expected length ${n}, got ${v?.length}`],
     toMatch: (v, re) => [new RegExp(re).test(String(v)), `expected ${fmt(v)} to match ${re}`],
     toBeGreaterThan: (v, n) => [v > n, `expected ${fmt(v)} > ${n}`],
+    toBeGreaterThanOrEqual: (v, n) => [v >= n, `expected ${fmt(v)} >= ${n}`],
     toBeLessThan: (v, n) => [v < n, `expected ${fmt(v)} < ${n}`],
+    toBeLessThanOrEqual: (v, n) => [v <= n, `expected ${fmt(v)} <= ${n}`],
+    toContainEqual: (v, e) => [Array.isArray(v) && v.some((x) => eq(x, e)), `expected ${fmt(v)} to contain an item equal to ${fmt(e)}`],
+    toHaveProperty: (v, k) => [v != null && Object.prototype.hasOwnProperty.call(Object(v), String(k)), `expected ${fmt(v)} to have own property ${fmt(k)}`],
+    toBeInstanceOf: (v, C) => [typeof C === "function" && v instanceof C, `expected ${fmt(v)} to be an instance of ${fmt(C && C.name)}`],
+    toBeFinite: (v) => [Number.isFinite(v), `expected ${fmt(v)} to be a finite number`],
+    toBeNaN: (v) => [Number.isNaN(v), `expected ${fmt(v)} to be NaN`],
     toBeCloseTo: (v, n, d = 2) => [Math.abs(v - n) < 10 ** -d / 2, `expected ${fmt(v)} ≈ ${n}`],
     toThrow: (fn, m) => { try { fn(); } catch (e) { return [!m || String(e && e.message).includes(m), `expected the error to mention ${fmt(m)}, got ${fmt(e && e.message)}`]; } return [false, "expected the function to throw"]; },
   };
@@ -122,6 +129,16 @@ function wspTestAgent() {
         if (s.text !== undefined && !textOf(el).includes(String(s.text))) return `${sel} text is ${fmt(textOf(el).slice(0, 200))}, expected it to contain ${fmt(s.text)}`;
         if (s.equals !== undefined && textOf(el) !== String(s.equals)) return `${sel} text is ${fmt(textOf(el).slice(0, 200))}, expected exactly ${fmt(s.equals)}`;
         if (s.value !== undefined && String(el.value) !== String(s.value)) return `${sel} value is ${fmt(el.value)}, expected ${fmt(s.value)}`;
+        if (s.attributes !== undefined) for (const [name, expected] of Object.entries(s.attributes || {})) {
+          const actual = el.getAttribute(name);
+          const pass = typeof expected === "boolean" ? el.hasAttribute(name) === expected : expected === null ? actual === null : actual === String(expected);
+          if (!pass) return `${sel} attribute ${name} is ${fmt(actual)}, expected ${fmt(expected)}`;
+        }
+        if (s.classes !== undefined) for (const cls of s.classes || []) {
+          if (!el.classList.contains(String(cls))) return `${sel} is missing class ${fmt(cls)} (has ${fmt([...el.classList])})`;
+        }
+        if (s.checked !== undefined && Boolean(el.checked) !== s.checked) return `${sel}.checked is ${Boolean(el.checked)}, expected ${s.checked}`;
+        if (s.disabled !== undefined && Boolean(el.disabled) !== s.disabled) return `${sel}.disabled is ${Boolean(el.disabled)}, expected ${s.disabled}`;
         return true;
       }, ms);
     } else if ("eval" in s) {

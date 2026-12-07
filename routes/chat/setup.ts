@@ -1,5 +1,5 @@
-/** Request normalisation, tool-plane exposure, ASCK-L context, ranking, compute budget,
- *  four-tier dispatchers and the build gate for POST /v1/chat/completions. */
+/** Normalize chat requests, prepare routing context/budgets, and configure dispatch. */
+import { DEFAULT_MODEL_ID, DEFAULT_TEMPERATURE } from "../../constants.ts";
 import { classifyFailure, isAdminContext, normalizeMessages, preferFailure, toolCaps } from "../../engine/dispatch.ts";
 import { contextualPosterior, resetBenchedEndpoints } from "../../engine/learning.ts";
 import { PROVIDERS, activeProviderList, allSweepCandidates, getRankedCandidates } from "../../engine/providers.ts";
@@ -36,7 +36,7 @@ for (const k of ["tools", "rounds", "builder", "gate", "gate_rounds", "runner", 
     }
 root.io("request", body);
 const messages = normalizeMessages(body.messages, body.prompt);
-state.reqModel = String(body.model || "free:auto");
+state.reqModel = String(body.model || DEFAULT_MODEL_ID);
 const reqModelLower = state.reqModel.toLowerCase();
 state.wantsStream = Boolean(body.stream);
 const clientTools = Array.isArray(body.tools) ? (body.tools as unknown[]) : [];
@@ -162,7 +162,7 @@ const workspaceEffortDefaulted = planeActive && stallArtifact && !completionOpti
 if (workspaceEffortDefaulted) completionOptions.reasoning_effort = "low";
 if (!builder && learnCtx.arm.temperatureDelta !== 0) {
       completionOptions.temperature = Number(
-        clampNum((completionOptions.temperature ?? 0.7) + learnCtx.arm.temperatureDelta, 0, 2).toFixed(2),
+        clampNum((completionOptions.temperature ?? DEFAULT_TEMPERATURE) + learnCtx.arm.temperatureDelta, 0, 2).toFixed(2),
       );
     }
 const mode: RoutingMode = reqModelLower.includes("auto")
