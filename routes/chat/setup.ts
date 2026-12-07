@@ -24,6 +24,8 @@ import type { LearnCtx } from "../chat-learning.ts";
 import type { Context } from "hono";
 import type { Span } from "../../trace.ts";
 import type { ChatRequestState } from "./state.ts";
+import { clientToolNamesFrom } from "./tool-names.ts";
+import { userTextContext } from "./request-text.ts";
 
 export async function prepareChatSetup(c: Context, root: Span, state: ChatRequestState) {
   const { tried } = state;
@@ -61,13 +63,7 @@ if (autoTools && isAdminContext(c)) {
       declaredTools.push(...(toToolSpecs({ names: ["retire_tool"], includeAdmin: true }) as Json[]));
     }
 const hasTools = declaredTools.length > 0;
-const clientToolNames = clientTools
-      .map((t) => {
-        const entry = (t ?? {}) as Json;
-        const fn = (entry.function && typeof entry.function === "object" ? entry.function : entry) as Json;
-        return typeof fn.name === "string" ? fn.name : "";
-      })
-      .filter(Boolean);
+const clientToolNames = clientToolNamesFrom(clientTools);
 const roundsRequest = builder && typeof body.kono_rounds !== "number" ? 24 : body.kono_rounds;
 let agentRounds = autoTools ? maxToolRounds(roundsRequest) : 0;
 const tenant = toolNamespace(c);
@@ -78,15 +74,7 @@ const taskCtx = classifyTask({
       responseFormat: body.response_format,
       reasoningEffort: typeof body.reasoning_effort === "string" ? body.reasoning_effort : undefined,
     });
-const originalUserText = (() => {
-      const m = [...messages].reverse().find((x) => x.role === "user");
-      return typeof m?.content === "string" ? m.content : "";
-    })();
-const userCorpus = messages
-      .filter((m) => m.role === "user")
-      .map((m) => (typeof m.content === "string" ? m.content : ""))
-      .join("\n")
-      .slice(-4_000);
+const { latest: originalUserText, corpus: userCorpus } = userTextContext(messages);
 const stallArtifact = wantsArtifactRequest(originalUserText) || wantsArtifactRequest(userCorpus);
 const stallMax = body.kono_continue === false ? 0 : maxStallContinuations(body.kono_continue_rounds);
 const artifactFloor = artifactOutputTokens();

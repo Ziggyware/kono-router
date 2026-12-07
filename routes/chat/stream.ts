@@ -112,6 +112,13 @@ try {
             }
 
             const roundSpan = root.child("tool_round", { round: toolRound + 1, calls: quiet.toolCalls?.length ?? 0, tuple: cand.tupleId });
+            yield status({
+              type: "tool_round",
+              round: toolRound + 1,
+              trace_id: root.traceId,
+              stage: "running",
+              tools: (quiet.toolCalls ?? []).map((call) => ({ id: call.id, name: call.function?.name ?? "tool", arguments: call.function?.arguments ?? "", status: "running" })),
+            });
             const outcome = await executeOwnedToolCalls(quiet.toolCalls ?? [], { span: roundSpan, signal: master.signal, admin: isAdminContext(c), clientNames: clientToolNames, caps: toolCaps(c, state.reqModel, body.kono_runner === true) });
             if (outcome.loop) {
               roundSpan.end("ok", {
@@ -135,7 +142,7 @@ try {
                 tuple: cand.tupleId,
                 trace_id: root.traceId,
                 ...(quiet.content ? { interim_content: quiet.content.slice(0, 500) } : {}),
-                tools: outcome.executed.map((e) => ({ name: e.name, ok: e.ok, ms: e.ms, repaired: e.repaired, ...(e.error ? { error: e.error } : {}) })),
+                tools: outcome.executed.map((e) => ({ id: e.id, name: e.name, arguments: (quiet.toolCalls ?? []).find((call) => call.id === e.id)?.function?.arguments ?? "", status: e.ok ? "completed" : "failed", ok: e.ok, ms: e.ms, repaired: e.repaired, ...(e.error ? { error: e.error } : {}) })),
               });
               continue;
             }
@@ -205,6 +212,13 @@ try {
               const late = [...streamedCalls.values()].sort((a, b) => a.index - b.index)
                 .map((t) => ({ id: t.id ?? `call_${t.index}`, type: "function", function: { name: t.function?.name ?? "", arguments: t.function?.arguments ?? "" } }));
               const roundSpan = root.child("tool_round", { round: toolRound + 1, calls: late.length, tuple: cand.tupleId, late: true });
+              yield status({
+                type: "tool_round",
+                round: toolRound + 1,
+                trace_id: root.traceId,
+                stage: "running",
+                tools: late.map((call) => ({ id: call.id, name: call.function?.name ?? "tool", arguments: call.function?.arguments ?? "", status: "running" })),
+              });
               const outcome = await executeOwnedToolCalls(late, { span: roundSpan, signal: master.signal, admin: isAdminContext(c), clientNames: clientToolNames, caps: toolCaps(c, state.reqModel, body.kono_runner === true) });
               if (outcome.loop) {
                 roundSpan.end("ok", { executed: outcome.executed.length, failures: outcome.executed.filter((e) => !e.ok).length });
@@ -219,7 +233,7 @@ try {
                   round: toolRound,
                   tuple: cand.tupleId,
                   trace_id: root.traceId,
-                  tools: outcome.executed.map((e) => ({ name: e.name, ok: e.ok, ms: e.ms, repaired: e.repaired, ...(e.error ? { error: e.error } : {}) })),
+                  tools: outcome.executed.map((e) => ({ id: e.id, name: e.name, arguments: late.find((call) => call.id === e.id)?.function?.arguments ?? "", status: e.ok ? "completed" : "failed", ok: e.ok, ms: e.ms, repaired: e.repaired, ...(e.error ? { error: e.error } : {}) })),
                 });
                 continue;
               }

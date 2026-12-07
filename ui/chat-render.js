@@ -91,6 +91,12 @@ function paint(el, m, i) {
       return `<div class="tc"><div class="h"><b>${esc(t.function?.name ?? "")}</b><span class="dim">${esc(t.id ?? "")}</span></div><pre>${esc(args)}</pre>${open ? `<textarea data-id="${esc(t.id)}" data-name="${esc(t.function?.name ?? "")}" aria-label="Result for ${esc(t.function?.name ?? "")}" placeholder="result"></textarea>` : ""}</div>`;
     }).join("") + (open ? `<div class="row"><button class="btn" data-act="results">send ${m.tool_calls.length} result${m.tool_calls.length > 1 ? "s" : ""}</button></div>` : "");
   } else tc.innerHTML = "";
+  const executed = (k.executed ?? []).map((t) => {
+    let args = t.arguments ?? "";
+    try { args = JSON.stringify(JSON.parse(args), null, 2); } catch { /* preserve raw arguments */ }
+    return `<div class="tc"><div class="h"><b>${esc(t.tool ?? t.name ?? "tool")}</b><span class="dim">${t.round ? `round ${esc(t.round)} · ` : ""}${t.status ?? (t.ok ? "completed" : "failed")}${Number.isFinite(t.ms) ? ` · ${ms(t.ms)}` : ""}</span></div><pre>${esc(args || "Arguments unavailable")}</pre>${t.error ? `<div class="dim" style="padding:0 12px 8px">${esc(t.error)}</div>` : ""}</div>`;
+  }).join("");
+  if (executed) tc.insertAdjacentHTML("beforeend", executed);
   const foot = [];
   if (k.error) foot.push(`<span class="err">${esc(k.error)}</span>`);
   if (!live) {

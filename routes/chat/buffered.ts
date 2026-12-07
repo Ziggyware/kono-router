@@ -32,7 +32,7 @@ const buffered = async (): Promise<Response> => {
           let stallForcedTools = false;
           let a2aTaskDone = false;
           let lastToolVerdict: ToolCallVerdict | null = null;
-          const toolLog: Array<{ round: number; tool: string; ok: boolean; ms: number; repaired: boolean; code?: string; error?: string }> = [];
+          const toolLog: Array<{ round: number; tool: string; arguments?: string; ok: boolean; ms: number; repaired: boolean; code?: string; error?: string }> = [];
           for (;;) {
             let produced: { cand: ScoredCandidate; res: CompletionResult & { finish?: string } } | null = null;
             for (let round = 0; round < 2; round++) {
@@ -85,6 +85,7 @@ const buffered = async (): Promise<Response> => {
                   toolLog.push({
                     round: toolRound + 1,
                     tool: e.name,
+                    arguments: res.toolCalls?.find((call) => call.id === e.id)?.function?.arguments ?? "",
                     ok: e.ok,
                     ms: e.ms,
                     repaired: e.repaired,

@@ -5963,10 +5963,11 @@ async function collectPrompt(
 }
 
 function splitBudget(totalMs: number): BudgetSplit {
-  const plannerMs = Math.min(20_000, Math.max(2_000, Math.round(totalMs * 0.15)));
-  const chunkMs = Math.min(120_000, Math.max(6_000, Math.round(totalMs * 0.55)));
-  const synthMs = Math.max(3_000, totalMs - plannerMs - chunkMs);
-  return { totalMs, plannerMs, chunkMs, synthMs };
+  const total = Math.max(3, Math.round(Number.isFinite(totalMs) ? totalMs : 0));
+  const plannerMs = Math.min(20_000, Math.max(1, Math.round(total * 0.15)));
+  const chunkMs = Math.min(total - plannerMs - 1, Math.max(1, Math.round(total * 0.55)));
+  const synthMs = total - plannerMs - chunkMs;
+  return { totalMs: total, plannerMs, chunkMs, synthMs };
 }
 
 function dedupeCandidates(list: CandidateRef[], query: RankQuery): CandidateRef[] {

@@ -63,7 +63,10 @@ function explainReport(r: Omit<RouteReport, "explain">): string {
 
 export function createHostRouter(ports: HostPorts, options: HostRouterOptions = {}): HostRouter {
   const limits = mergeLimits(options.limits);
-  const retain = Math.max(1, Math.round(options.retainReports ?? 64));
+  const requestedRetain = options.retainReports ?? 64;
+  const retain = Number.isFinite(requestedRetain)
+    ? Math.max(1, Math.min(4_096, Math.round(requestedRetain)))
+    : 64;
   const clock = ports.clock ?? { now: () => Date.now() };
   const ids = ports.ids ?? { next: (prefix: string) => `${prefix}_${shortId()}` };
   const reports = new Map<string, RouteReport>();

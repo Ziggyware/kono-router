@@ -71,7 +71,7 @@ export function extractJsonCandidate(raw: string): string {
 /** Last-ditch: harvest `"key": scalar` pairs from an otherwise hopeless blob. */
 function salvageScalars(text: string): Json | null {
   const re = /["']?([A-Za-z_$][\w$-]*)["']?\s*[:=]\s*("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|-?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?|true|false|null|none|nan)/gi;
-  const out: Json = {};
+  const out: Json = Object.create(null);
   let found = 0;
   let m: RegExpExecArray | null;
   while ((m = re.exec(text)) !== null && found < 64) {
