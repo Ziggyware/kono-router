@@ -213,7 +213,7 @@ test("GET /v1/tools publishes the executable registry, aliases and vendor wire s
       "calculate", "data", "text", "time", "crypto", "web_search", "web_fetch", "http_request",
       "fs_read", "fs_write", "fs_patch", "fs_grep", "fs_list", "fs_delete", "clipboard",
       "memory_write", "memory_recall", "memory_forget", "memory_graph", "rag_index",
-      "rag_search", "rag_collections", "embed", "task", "code_query", "code_symbol", "code_routes", "code_cycles", "router_capabilities",
+      "rag_search", "rag_collections", "embed", "task", "code_overview", "code_feature", "code_file", "code_query", "code_symbol", "code_routes", "code_split_plan", "code_cycles", "router_capabilities",
       "router_catalog", "router_health", "router_models", "router_endpoints", "router_lane",
     ]) {
       if (!byName.has(name)) throw new Error(`missing tool ${name}`);
@@ -619,6 +619,9 @@ test("chat with tools:\"auto\" attaches built-ins, executes the calls and loops 
     const firstNames = (first.tools ?? []).map((t: any) => t.function?.name);
     if (!firstNames.includes("calculate") || !firstNames.includes("data")) {
       throw new Error(`auto tools not declared upstream: ${JSON.stringify(firstNames)}`);
+    }
+    for (const name of ["code_overview", "code_feature", "code_file", "code_query", "code_symbol", "code_routes", "code_split_plan", "code_cycles"]) {
+      if (!firstNames.includes(name)) throw new Error(`${name} unavailable to chat model: ${JSON.stringify(firstNames)}`);
     }
     if (!first.messages.some((m: any) => m.role === "system" && m.content !== REQUEST_POLICY && /tool/i.test(String(m.content)))) {
       throw new Error(`preamble missing: ${JSON.stringify(first.messages[0])}`);

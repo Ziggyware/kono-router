@@ -32,12 +32,48 @@ const boundedOutput = { type: "object", properties: outputSchema, additionalProp
 
 export const codeIndexTools: ToolSpec[] = [
   {
+    name: "code_overview",
+    kind: "data",
+    description: "Show the repository and feature map: indexed files, callables, routes, tests and size budgets. Start here to orient before broad code changes.",
+    parameters: { type: "object", properties: outputSchema, additionalProperties: false },
+    timeoutMs: 60_000,
+    run: (args, ctx) => queryIndex("code_overview", args, ctx),
+  },
+  {
+    name: "code_feature",
+    kind: "data",
+    description: "Describe a feature with its source files, implementing functions, HTTP entry points, related features and tests. Accepts a feature id or natural-language description.",
+    parameters: {
+      type: "object", required: ["feature"], additionalProperties: false,
+      properties: { feature: { type: "string", minLength: 1, maxLength: 500 }, ...outputSchema },
+    },
+    timeoutMs: 60_000,
+    run: (args, ctx) => queryIndex("code_feature", { ...args, feature: stringArg(args, "feature") }, ctx),
+  },
+  {
+    name: "code_file",
+    kind: "data",
+    description: "Inspect a file card: purpose, size, related features, imports/importers, UI globals and load-order hazards, sections, and symbols with exact line ranges.",
+    parameters: {
+      type: "object", required: ["path"], additionalProperties: false,
+      properties: { path: { type: "string", minLength: 1, maxLength: 500 }, ...outputSchema },
+    },
+    timeoutMs: 60_000,
+    run: (args, ctx) => queryIndex("code_file", { ...args, path: stringArg(args, "path") }, ctx),
+  },
+  {
     name: "code_query",
     kind: "data",
     description: "Search this repository's indexed functions, files, features and tests. Returns exact file:line locations and compact source context; index freshness and fingerprint are explicit.",
     parameters: {
       type: "object", required: ["query"], additionalProperties: false,
-      properties: { query: { type: "string", minLength: 1, maxLength: 1000 }, k: { type: "integer", minimum: 1, maximum: 20, default: 6 }, source: { type: "boolean", default: false }, ...outputSchema },
+      properties: {
+        query: { type: "string", minLength: 1, maxLength: 1000 },
+        k: { type: "integer", minimum: 1, maximum: 20, default: 6 },
+        source: { type: "boolean", default: false },
+        kinds: { type: "array", items: { type: "string", enum: ["symbol", "file", "feature", "test"] } },
+        ...outputSchema,
+      },
     },
     timeoutMs: 60_000,
     run: (args, ctx) => queryIndex("code_query", { ...args, query: stringArg(args, "query", 1000) }, ctx),
@@ -63,6 +99,17 @@ export const codeIndexTools: ToolSpec[] = [
     },
     timeoutMs: 60_000,
     run: (args, ctx) => queryIndex("code_routes", { ...args, filter: stringArg(args, "filter", 300) }, ctx),
+  },
+  {
+    name: "code_split_plan",
+    kind: "data",
+    description: "Analyze coupling and call-graph edges in large files to suggest safe splits, or rank repository files by split opportunity. Reports section-level dependencies, shared state and external consumers.",
+    parameters: {
+      type: "object", additionalProperties: false,
+      properties: { path: { type: "string", maxLength: 500 }, ...outputSchema },
+    },
+    timeoutMs: 60_000,
+    run: (args, ctx) => queryIndex("code_split_plan", { ...args, path: stringArg(args, "path") }, ctx),
   },
   {
     name: "code_cycles",
