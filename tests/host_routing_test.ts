@@ -7,6 +7,7 @@
 
 import {
   buildRequest,
+  budgetFor,
   createHostRouter,
   decompose,
   intake,
@@ -87,6 +88,24 @@ function simpleBody(extra: Json = {}): Json {
 // ---------------------------------------------------------------------------
 // the spine
 // ---------------------------------------------------------------------------
+
+test("per-message generation budget scales with long request budgets", () => {
+  const budget = budgetFor(900_000);
+  expectEqual(budget.chunkMs, 495_000);
+  expect(budget.chunkMs > 120_000, "chunk budget should no longer stop at two minutes");
+  const tiny = budgetFor(2_000);
+  expect(tiny.plannerMs + tiny.chunkMs + tiny.synthMs <= tiny.totalMs, "phase deadlines must fit inside the request budget");
+  expect(tiny.plannerMs > 0 && tiny.chunkMs > 0 && tiny.synthMs > 0, "each stage gets a positive budget");
+});
+
+test("host report retention is bounded and evicts the oldest report", async () => {
+  const router = createHostRouter(memoryPortsWithEvents([]), { retainReports: 1 });
+  const body = { messages: [{ role: "user", content: "Give a one-sentence acknowledgement." }] };
+  const first = await router.handle(body, { tenant: "retention-test" });
+  const second = await router.handle(body, { tenant: "retention-test" });
+  expect(!router.report(first.report.requestId), "old report should be evicted at the configured bound");
+  expect(Boolean(router.report(second.report.requestId)), "latest report should remain resolvable");
+});
 
 test("a simple request is built, decomposed by the AI, executed and assembled", async () => {
   const events: HostEvent[] = [];

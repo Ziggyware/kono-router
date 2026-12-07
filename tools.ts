@@ -12,7 +12,7 @@ export { defineTool, getTool, listTools, normalizeToolName, registerTool, regist
 export type { ToolExecution, ToolExecutionErr, ToolExecutionOk } from "./tool-plane/registry.ts";
 export { NO_NARRATION, TEAM_DISCIPLINE, WORKSPACE_DISCIPLINE, toStrictSchema, toToolSpecs, toolPreamble } from "./tool-plane/projections.ts";
 export type { ToolFlavor, ToolProjectionOptions } from "./tool-plane/projections.ts";
-export { DEFAULT_MAX_RESULT_BYTES, DEFAULT_TOOL_TIMEOUT_MS, executeTool, executeToolCalls, isStatefulTool, safeStringify, toolResultContent } from "./tool-plane/execute.ts";
+export { DEFAULT_MAX_RESULT_BYTES, DEFAULT_TOOL_TIMEOUT_MS, MAX_PARALLEL_TOOL_CALLS, MAX_TOOL_CALLS_PER_BATCH, executeTool, executeToolCalls, isStatefulTool, safeStringify, toolResultContent } from "./tool-plane/execute.ts";
 export type { ExecuteOptions } from "./tool-plane/execute.ts";
 export { TOOL_KALMAN_Q, TOOL_KALMAN_R, emptyToolSkill, observeToolSkill, observeTupleToolStats, skillSummary, toolRoutingBonus, tupleToolCompetence } from "./tool-plane/skills.ts";
 export type { ToolObservation, ToolSkillRecord, ToolSkillSummary, TupleToolObservation, TupleToolStats } from "./tool-plane/skills.ts";

@@ -1,3 +1,10 @@
+## Execution and orchestration modernization — 2026-12-07
+
+- Tool execution now refuses pre-aborted work (including the signal-registration race), caps serialized and native arguments, normalizes hostile timeout/result budgets, and reports every over-limit batch call explicitly instead of silently dropping work.
+- Tool batches are bounded to 8 concurrent executions and 32 calls, preserve response order, and retain serialization for tenant-stateful tools. Result serialization now distinguishes shared references from cycles, clips on UTF-8 byte boundaries while preserving valid JSON, and reports the emitted byte size accurately.
+- Prototype-like model keys are treated as data in argument salvage, alias rewriting and result shaping. Host phase deadlines now fit the overall request budget, report retention has a finite ceiling, and chat setup’s text/tool projections are split into focused helpers.
+- OpenAPI now documents the public storage-status route. Added regression coverage for cancellation, input/output caps, serialization, concurrency ordering, stateful serialization, bounded context and report/budget bounds.
+
 ## Repository code intelligence is available to agents — 2026-12-07
 
 - **Eleven local code tools**: exposed `code_overview`, `code_feature`, `code_file`, `code_query`, `code_symbol`, `code_routes`, `code_split_plan`, `code_dependencies`, `code_tests`, `code_audit`, and `code_cycles` to the router's chat tool plane, backed by the repository's existing AST/embedding index. Outputs stay within 4 KiB and carry `stale` plus the index fingerprint. Fresh caches are reused after hashing current source bytes and derived OpenAPI input; stale/missing caches use a live build, and vector hashes reject corrupt or interleaved cache generations. Cached overview commit metadata is refreshed from the current checkout.

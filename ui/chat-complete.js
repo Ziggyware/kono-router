@@ -117,7 +117,13 @@ async function complete() {
         // plane ran a tool round itself and is about to re-dispatch.
         if (j.kono?.type === "tool_round") {
           k.rounds = j.kono.round;
-          k.toolRun = (j.kono.tools ?? []).map((t) => `${t.name}${t.ok ? "" : " ✗"}`).join(", ");
+          k.toolRun = (j.kono.tools ?? []).map((t) => `${t.name}${t.status === "running" ? " …" : t.ok ? "" : " ✗"}`).join(", ");
+          k.executed ??= [];
+          for (const t of j.kono.tools ?? []) {
+            const entry = { ...t, tool: t.name, round: j.kono.round };
+            const at = k.executed.findIndex((old) => old.round === entry.round && ((old.id && old.id === entry.id) || (!old.id && old.name === entry.name && old.arguments === entry.arguments)));
+            if (at < 0) k.executed.push(entry); else k.executed[at] = entry;
+          }
           const touched = (j.kono.tools ?? []).some((t) => WSP_TOUCH.test(t.name));
           if (touched) { k.touched = true; wspProbe(); }
           globalThis.wspKit?.onToolActivity?.(j.kono.tools ?? [], touched);

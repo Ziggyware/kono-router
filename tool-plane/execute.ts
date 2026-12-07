@@ -32,9 +32,16 @@ export const DEFAULT_TOOL_TIMEOUT_MS = 4_000;
 
 
 export const DEFAULT_MAX_RESULT_BYTES = 64 * 1024;
-
+export const MAX_TOOL_CALLS_PER_BATCH = 32;
+export const MAX_PARALLEL_TOOL_CALLS = 8;
 
 const MAX_ARG_BYTES = 128 * 1024;
+const MAX_TOOL_TIMEOUT_MS = 900_000;
+const MAX_RESULT_BYTES = 1024 * 1024;
+
+function positiveLimit(value: number | undefined, fallback: number, max: number): number {
+  return Number.isFinite(value) ? Math.max(1, Math.min(max, Math.round(value!))) : fallback;
+}
 
 
 
@@ -58,7 +65,7 @@ function capResult(value: unknown, maxBytes: number): { value: JsonValue; trunca
         return node.map(walk);
       }
       if (isPlainObject(node)) {
-        const out: Json = {};
+        const out: Json = Object.create(null);
         for (const [k, v] of Object.entries(node)) out[k] = walk(v);
         return out;
       }
@@ -74,33 +81,69 @@ function capResult(value: unknown, maxBytes: number): { value: JsonValue; trunca
   }
 
   if (utf8Bytes(text) > maxBytes) {
-    const preview = text.slice(0, Math.max(512, maxBytes - 256));
-    return {
-      value: { truncated: true, bytes: utf8Bytes(text), preview: `${preview}…` },
-      truncated: true,
-      bytes: utf8Bytes(text),
-    };
+    const originalBytes = utf8Bytes(text);
+    let preview = "";
+    let fallback = { truncated: true, bytes: originalBytes, preview };
+    let fallbackText = JSON.stringify(fallback);
+    while (utf8Bytes(fallbackText) <= maxBytes) {
+      const next = clipUtf8(text, Math.max(0, maxBytes - utf8Bytes(fallbackText)));
+      if (next.length <= preview.length) break;
+      preview = next;
+      fallback = { truncated: true, bytes: originalBytes, preview };
+      fallbackText = JSON.stringify(fallback);
+    }
+    while (utf8Bytes(fallbackText) > maxBytes && preview.length > 0) {
+      preview = clipUtf8(preview, Math.floor(utf8Bytes(preview) / 2));
+      fallback = { truncated: true, bytes: originalBytes, preview };
+      fallbackText = JSON.stringify(fallback);
+    }
+    return { value: fallback, truncated: true, bytes: utf8Bytes(fallbackText) };
   }
   return { value: current as JsonValue, truncated: true, bytes: utf8Bytes(text) };
 }
 
 
 
+function clipUtf8(text: string, maxBytes: number): string {
+  const cap = Math.max(0, Math.floor(Number.isFinite(maxBytes) ? maxBytes : 8 * 1024 * 1024));
+  if (utf8Bytes(text) <= cap) return text;
+  if (cap < 2) return "0";
+  if (cap < 5) return "\"\"";
+  let end = 0;
+  let contentBytes = 0;
+  for (const point of text) {
+    const cp = point.codePointAt(0)!;
+    const width = point === '"' || point === "\\" || cp < 0x20
+      ? (cp < 0x20 && ![8, 9, 10, 12, 13].includes(cp) ? 6 : 2)
+      : cp >= 0xd800 && cp <= 0xdfff ? 6
+      : cp <= 0x7f ? 1
+      : cp <= 0x7ff ? 2
+      : cp <= 0xffff ? 3
+      : 4;
+    if (contentBytes + width > cap - 5) break;
+    contentBytes += width;
+    end += point.length;
+  }
+  return JSON.stringify(text.slice(0, end) + "…");
+}
+
 export function safeStringify(value: unknown, maxBytes = 8 * 1024 * 1024): string {
-  const seen = new WeakSet<object>();
+  const ancestors: object[] = [];
   try {
-    const text = JSON.stringify(value, (_key, v) => {
+    const text = JSON.stringify(value, function (_key, v) {
       if (typeof v === "bigint") return String(v);
       if (typeof v === "number" && !Number.isFinite(v)) return null;
       if (v && typeof v === "object") {
-        if (seen.has(v as object)) return "[circular]";
-        seen.add(v as object);
+        while (ancestors.length && ancestors[ancestors.length - 1] !== this) ancestors.pop();
+        if (ancestors.includes(v as object)) return "[circular]";
+        ancestors.push(v as object);
       }
       return v;
     }) ?? "null";
-    return text.length > maxBytes ? `${text.slice(0, maxBytes)}…` : text;
+    return clipUtf8(text, maxBytes);
   } catch {
-    return String(value);
+    try { return clipUtf8(String(value), maxBytes); }
+    catch { return "[unserializable]"; }
   }
 }
 
@@ -111,7 +154,7 @@ function renameArgs(raw: unknown, aliases: Record<string, string>): unknown {
   let obj = raw;
   if (typeof raw === "string") { try { obj = JSON.parse(raw); } catch { return raw; } }
   if (!isPlainObject(obj)) return raw;
-  const out: Record<string, unknown> = {};
+  const out: Record<string, unknown> = Object.create(null);
   for (const [k, v] of Object.entries(obj)) {
     const to = aliases[k.toLowerCase()];
     if (to && obj[to] === undefined) out[to] = v; else out[k] = v;
@@ -124,8 +167,11 @@ function renameArgs(raw: unknown, aliases: Record<string, string>): unknown {
 /** Execute one tool call end-to-end: resolve → repair → validate → run → cap. */
 export async function executeTool(name: string, rawArgs: unknown, options: ExecuteOptions = {}): Promise<ToolExecution> {
   const started = performance.now();
-  const maxResultBytes = options.maxResultBytes ?? DEFAULT_MAX_RESULT_BYTES;
   const elapsed = () => Math.max(0, Math.round(performance.now() - started));
+  if (options.signal?.aborted) {
+    return { ok: false, tool: null, code: "ABORTED", error: "tool execution cancelled before start", ms: elapsed() };
+  }
+  const maxResultBytes = Math.max(256, positiveLimit(options.maxResultBytes, DEFAULT_MAX_RESULT_BYTES, MAX_RESULT_BYTES));
 
   const { tool, suggestions } = resolveTool(name);
   if (!tool) {
@@ -145,7 +191,8 @@ export async function executeTool(name: string, rawArgs: unknown, options: Execu
     return { ok: false, tool: tool.name, code: "ADMIN_REQUIRED", error: `${tool.name} requires the admin secret`, ms: elapsed() };
   }
 
-  if (typeof rawArgs === "string" && utf8Bytes(rawArgs) > MAX_ARG_BYTES) {
+  const argBytes = utf8Bytes(typeof rawArgs === "string" ? rawArgs : safeStringify(rawArgs, MAX_ARG_BYTES + 1));
+  if (argBytes > MAX_ARG_BYTES) {
     return { ok: false, tool: tool.name, code: "INVALID_ARGUMENTS", error: `arguments exceed ${MAX_ARG_BYTES} bytes`, ms: elapsed(), strategy: "strict" };
   }
 
@@ -168,11 +215,12 @@ export async function executeTool(name: string, rawArgs: unknown, options: Execu
   }
 
   // Per-tool deadlines are the default; an explicit caller timeout (timeout_ms) overrides it either way.
-  const toolTimeout = tool.timeoutMs ?? DEFAULT_TOOL_TIMEOUT_MS;
-  const timeoutMs = options.timeoutMs ?? toolTimeout;
+  const toolTimeout = positiveLimit(tool.timeoutMs, DEFAULT_TOOL_TIMEOUT_MS, MAX_TOOL_TIMEOUT_MS);
+  const timeoutMs = positiveLimit(options.timeoutMs, toolTimeout, MAX_TOOL_TIMEOUT_MS);
   const ctrl = new AbortController();
-  const onOuter = () => ctrl.abort(options.signal?.reason);
+  const onOuter = () => ctrl.abort(options.signal?.reason ?? new Error("CLIENT_DISCONNECTED"));
   options.signal?.addEventListener("abort", onOuter, { once: true });
+  if (options.signal?.aborted) onOuter();
   const timer = setTimeout(() => ctrl.abort(new Error("TOOL_TIMEOUT")), timeoutMs);
   const ctx: ToolContext = {
     signal: ctrl.signal,
@@ -250,20 +298,43 @@ export async function executeToolCalls(
   calls: Array<{ id?: string; name?: string; arguments?: unknown }>,
   options: ExecuteOptions = {},
 ): Promise<Array<{ id?: string; name: string; execution: ToolExecution }>> {
-  const budget = Math.max(1, Math.min(32, calls.length));
   let tail: Promise<unknown> = Promise.resolve();
-  const results = calls.slice(0, budget).map((call) => {
+  let next = 0;
+  const results: Array<{ id?: string; name: string; execution: ToolExecution } | undefined> = new Array(calls.length);
+  const runOne = async (index: number): Promise<void> => {
+    const call = calls[index];
     const name = call.name ?? "";
+    if (index >= MAX_TOOL_CALLS_PER_BATCH) {
+      const execution: ToolExecution = {
+        ok: false,
+        tool: normalizeToolName(name) || name || null,
+        code: "BATCH_LIMIT",
+        error: `tool batch exceeds the ${MAX_TOOL_CALLS_PER_BATCH}-call limit`,
+        ms: 0,
+      };
+      results[index] = { id: call.id, name: execution.tool ?? name, execution };
+      return;
+    }
     const run = async () => {
       const execution = await executeTool(name, call.arguments, options);
-      return { id: call.id, name: execution.tool ?? (normalizeToolName(name) || name), execution };
+      results[index] = { id: call.id, name: execution.tool ?? (normalizeToolName(name) || name), execution };
     };
-    if (!isStatefulTool(name)) return run();
-    const ordered = tail.then(run);
-    tail = ordered.catch(() => undefined);
-    return ordered;
-  });
-  return Promise.all(results);
+    if (!isStatefulTool(name)) await run();
+    else {
+      const ordered = tail.then(run);
+      tail = ordered.catch(() => undefined);
+      await ordered;
+    }
+  };
+  const worker = async () => {
+    while (true) {
+      const index = next++;
+      if (index >= calls.length) return;
+      await runOne(index);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(MAX_PARALLEL_TOOL_CALLS, calls.length) }, worker));
+  return results as Array<{ id?: string; name: string; execution: ToolExecution }>;
 }
 
 
