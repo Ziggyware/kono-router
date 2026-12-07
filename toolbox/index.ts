@@ -13,6 +13,7 @@ import { ragTools } from "./rag.ts";
 import { embedTools } from "./vector.ts";
 import { clipboardTools } from "./clipboard.ts";
 import { taskTools } from "./task.ts";
+import { codeIndexTools } from "./code_index.ts";
 import { computeTools as makeComputeTools } from "./compute.ts";
 
 /** Kernel facilities a few tools need. Injected, never imported at runtime. */
@@ -38,6 +39,7 @@ export function toolboxTools(api: ToolboxApi): ToolSpec[] {
     ...embedTools,
     ...clipboardTools,
     ...taskTools,
+    ...codeIndexTools,
     ...makeComputeTools(api),
   ];
 }

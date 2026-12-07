@@ -78,6 +78,7 @@ export async function collectRepo(root: string): Promise<{
   files: CollectedFile[];
   uiLoadOrder: string[];
   openapiRoutes: Set<string>;
+  openapiHash: string;
   commit: string;
 }> {
   const paths: string[] = [];
@@ -85,7 +86,12 @@ export async function collectRepo(root: string): Promise<{
   let uiLoadOrder: string[] = [];
   try { uiLoadOrder = parseUiLoadOrder(await Deno.readTextFile(join(root, "index.html"))); } catch { /* no shell */ }
   let openapiRoutes = new Set<string>();
-  try { openapiRoutes = parseOpenApiRoutes(await Deno.readTextFile(join(root, "openapi.json"))); } catch { /* optional */ }
+  let openapiText = "";
+  try {
+    openapiText = await Deno.readTextFile(join(root, "openapi.json"));
+    openapiRoutes = parseOpenApiRoutes(openapiText);
+  } catch { /* optional */ }
+  const openapiHash = await sha256Hex(openapiText);
 
   const files: CollectedFile[] = [];
   for (const path of paths) {
@@ -110,5 +116,5 @@ export async function collectRepo(root: string): Promise<{
     const proc = new Deno.Command("git", { args: ["rev-parse", "--short", "HEAD"], cwd: root, stdout: "piped", stderr: "null" }).outputSync();
     if (proc.success) commit = new TextDecoder().decode(proc.stdout).trim();
   } catch { /* git unavailable in stripped deploys */ }
-  return { files, uiLoadOrder, openapiRoutes, commit };
+  return { files, uiLoadOrder, openapiRoutes, openapiHash, commit };
 }

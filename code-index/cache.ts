@@ -1,7 +1,8 @@
 /** Gitignored .code-index/ cache: index.json + Int8 vectors.bin + BM25 postings; auto-rebuilds when stale. */
 import { join } from "node:path";
-import { buildIndexFromDisk, type BuildOutput } from "./build.ts";
-import { buildEmbeddings, dequantizeVectors, quantizeVectors, type EmbeddingsIndex } from "./embeddings.ts";
+import { assembleIndex, computeFingerprint, sourceMapFromCollected, type BuildOutput } from "./build.ts";
+import { collectRepo } from "./collect.ts";
+import { buildEmbeddings, dequantizeVectors, DIM, quantizeVectors, type EmbeddingsIndex } from "./embeddings.ts";
 import type { CodeIndexData, EmbeddingMeta } from "./types.ts";
 
 export const CACHE_DIR = ".code-index";
@@ -10,23 +11,32 @@ interface CachePayload {
   index: CodeIndexData;
   embeddings: EmbeddingMeta;
   postings: Array<[string, number[]]>;
+  vectorsHash: string;
+}
+
+async function sha256Hex(bytes: Uint8Array): Promise<string> {
+  const input = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(input).set(bytes);
+  const digest = await crypto.subtle.digest("SHA-256", input);
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 export async function saveCache(root: string, build: BuildOutput, emb: EmbeddingsIndex): Promise<void> {
   const dir = join(root, CACHE_DIR);
   await Deno.mkdir(dir, { recursive: true });
+  const vectors = quantizeVectors(emb.vectors);
   const payload: CachePayload = {
     index: build.data,
     embeddings: emb.meta,
     postings: [...emb.postings.entries()],
+    vectorsHash: await sha256Hex(vectors),
   };
-  await Promise.all([
-    Deno.writeTextFile(join(dir, "index.json"), JSON.stringify(payload)),
-    Deno.writeFile(join(dir, "vectors.bin"), quantizeVectors(emb.vectors)),
-  ]);
+  // Write data first and its manifest last; readers reject torn or interleaved generations by hash.
+  await Deno.writeFile(join(dir, "vectors.bin"), vectors);
+  await Deno.writeTextFile(join(dir, "index.json"), JSON.stringify(payload));
 }
 
-export async function tryLoadCache(root: string, fingerprint: string, build: BuildOutput): Promise<EmbeddingsIndex | null> {
+export async function tryLoadCache(root: string, fingerprint: string, sources: BuildOutput["sources"]): Promise<EmbeddingsIndex | null> {
   try {
     const dir = join(root, CACHE_DIR);
     const [json, bin] = await Promise.all([
@@ -34,16 +44,30 @@ export async function tryLoadCache(root: string, fingerprint: string, build: Bui
       Deno.readFile(join(dir, "vectors.bin")),
     ]);
     const parsed = JSON.parse(json) as CachePayload;
-    if (parsed.index.fingerprint !== fingerprint) return null;
+    if (!parsed || !parsed.index || parsed.index.version !== 1 || parsed.index.fingerprint !== fingerprint) return null;
+    const meta = parsed.embeddings;
+    if (!meta || meta.dim !== DIM || !Array.isArray(meta.docs) ||
+      !Array.isArray(meta.docLengths) || meta.docLengths.length !== meta.docs.length ||
+      !meta.docs.every((doc) => typeof doc === "string") ||
+      !meta.docLengths.every((length) => Number.isFinite(length) && length >= 0) ||
+      !Number.isSafeInteger(meta.totalDocs) || meta.totalDocs !== meta.docs.length ||
+      !Number.isFinite(meta.avgDocLength) || !meta.df || typeof meta.df !== "object" ||
+      !Object.values(meta.df).every((count) => Number.isSafeInteger(count) && count >= 0 && count <= meta.totalDocs) ||
+      !Array.isArray(parsed.postings) || !parsed.postings.every((entry) => Array.isArray(entry) && typeof entry[0] === "string" &&
+        Array.isArray(entry[1]) && entry[1].every((id) => Number.isSafeInteger(id) && id >= 0 && id < meta.totalDocs)) ||
+      !/^[a-f0-9]{64}$/.test(parsed.vectorsHash ?? "") ||
+      await sha256Hex(bin) !== parsed.vectorsHash) return null;
+    const vectorLength = meta.docs.length * meta.dim;
+    if (!Number.isSafeInteger(vectorLength)) return null;
     const vectors = dequantizeVectors(bin);
-    if (vectors.length !== parsed.embeddings.docs.length * parsed.embeddings.dim) return null;
+    if (vectors.length !== vectorLength) return null;
     return {
       meta: parsed.embeddings,
       vectors,
       idf: new Map(Object.entries(parsed.embeddings.df).map(([k, n]) => [k, Math.log(1 + (parsed.embeddings.totalDocs - n + 0.5) / (n + 0.5))])),
       postings: new Map(parsed.postings),
       data: parsed.index,
-      sources: build.sources,
+      sources,
     };
   } catch {
     return null;
@@ -58,12 +82,20 @@ export interface LoadedEngine {
 }
 
 export async function loadEngine(root: string, opts: { rebuild?: boolean } = {}): Promise<LoadedEngine> {
-  const build = await buildIndexFromDisk(root);
+  // Hash current source bytes first: a fresh cache avoids TypeScript AST parsing and embedding work.
+  const collected = await collectRepo(root);
+  const fingerprint = computeFingerprint(collected.files, collected.uiLoadOrder, collected.openapiHash);
+  const sources = sourceMapFromCollected(collected.files);
   if (!opts.rebuild) {
-    const cached = await tryLoadCache(root, build.data.fingerprint, build);
-    if (cached) return { data: cached.data, emb: cached, sources: build.sources, fromCache: true };
+    const cached = await tryLoadCache(root, fingerprint, sources);
+    if (cached) {
+      cached.data.commit = collected.commit;
+      return { data: cached.data, emb: cached, sources, fromCache: true };
+    }
   }
-  const emb = buildEmbeddings(build.data, build.sources);
-  await saveCache(root, build, emb);
-  return { data: build.data, emb, sources: build.sources, fromCache: false };
+  const build = assembleIndex(collected);
+  const emb = buildEmbeddings(build.data, sources);
+  // A read-only deployment can still serve a correct live build; persistence is only an optimization.
+  await saveCache(root, build, emb).catch(() => undefined);
+  return { data: build.data, emb, sources, fromCache: false };
 }

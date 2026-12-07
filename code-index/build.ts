@@ -30,9 +30,9 @@ function rulesDigest(): string {
   return parts.join("\n");
 }
 
-export function computeFingerprint(files: Array<{ path: string; hash: string }>, uiLoadOrder: string[]): string {
+export function computeFingerprint(files: Array<{ path: string; hash: string }>, uiLoadOrder: string[], openapiHash: string): string {
   // Synchronous non-crypto hash pair (fnv1a 64-bit style over two lanes) for freshness checks.
-  const payload = rulesDigest() + "\n" + uiLoadOrder.join(",") + "\n" +
+  const payload = rulesDigest() + "\n" + uiLoadOrder.join(",") + "\nopenapi:" + openapiHash + "\n" +
     [...files].sort((a, b) => a.path.localeCompare(b.path)).map((f) => `${f.path}:${f.hash}`).join("\n");
   let h1 = 0x811c9dc5, h2 = 0x9e3779b9;
   for (let i = 0; i < payload.length; i++) {
@@ -43,7 +43,7 @@ export function computeFingerprint(files: Array<{ path: string; hash: string }>,
 }
 
 export function assembleIndex(
-  collected: { files: CollectedFile[]; uiLoadOrder: string[]; openapiRoutes: Set<string>; commit: string },
+  collected: { files: CollectedFile[]; uiLoadOrder: string[]; openapiRoutes: Set<string>; openapiHash: string; commit: string },
 ): BuildOutput {
   const asts = collected.files.map(extractAst);
   const { files, symbols, cycles } = buildGraph(asts, collected.uiLoadOrder);
@@ -78,7 +78,7 @@ export function assembleIndex(
     version: 1,
     commit: collected.commit,
     builtAt: new Date().toISOString(),
-    fingerprint: computeFingerprint(collected.files, collected.uiLoadOrder),
+    fingerprint: computeFingerprint(collected.files, collected.uiLoadOrder, collected.openapiHash),
     root: ".",
     stats: buildStats(partial),
     ...partial,

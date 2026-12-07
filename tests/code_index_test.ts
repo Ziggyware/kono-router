@@ -9,6 +9,8 @@ import { assembleIndex } from "../code-index/build.ts";
 import { buildEmbeddings, hybridSearch, quantizeVectors, dequantizeVectors } from "../code-index/embeddings.ts";
 import { renderFileCard, renderMarkdownIndex, renderOverview, renderQueryHits, renderSymbolBrief } from "../code-index/render.ts";
 import { callIndexTool } from "../code-index/mcp.ts";
+import { loadEngine } from "../code-index/cache.ts";
+import { codeIndexTools } from "../toolbox/code_index.ts";
 import { byteLength, sliceUtf8 } from "../code-index/utf8.ts";
 
 function assert(cond: unknown, msg = "assertion failed"): asserts cond {
@@ -26,6 +28,37 @@ const enginePromise = (async () => {
   const emb = buildEmbeddings(build.data, build.sources);
   return { ...build, emb };
 })();
+
+Deno.test("code index cache is fingerprint-verified and rebuilds only after source changes", async () => {
+  const root = await Deno.makeTempDir({ prefix: "kono-code-index-" });
+  try {
+    const source = `${root}/sample.ts`;
+    await Deno.writeTextFile(source, 'export function sample(): number { return 1; } honoApp.get("/sample", () => "ok");');
+    await Deno.writeTextFile(`${root}/openapi.json`, JSON.stringify({ paths: { "/sample": { get: {} } } }));
+    const first = await loadEngine(root);
+    assert(!first.fromCache, "missing cache must build from source");
+    assert(first.data.routes.find((route) => route.key === "GET /sample")?.openapi, "initial OpenAPI route should be indexed");
+    const fresh = await loadEngine(root);
+    assert(fresh.fromCache, "matching fingerprint must reuse cache");
+    const vectorPath = `${root}/.code-index/vectors.bin`;
+    const vectors = await Deno.readFile(vectorPath);
+    vectors[0] ^= 1;
+    await Deno.writeFile(vectorPath, vectors);
+    const repaired = await loadEngine(root);
+    assert(!repaired.fromCache, "corrupt vector bytes must be rejected and rebuilt");
+    await Deno.writeTextFile(`${root}/openapi.json`, JSON.stringify({ paths: {} }));
+    const specChanged = await loadEngine(root);
+    assert(!specChanged.fromCache, "changed OpenAPI input must trigger a live rebuild");
+    assert(!specChanged.data.routes.find((route) => route.key === "GET /sample")?.openapi, "updated OpenAPI parity should be served");
+    assert(specChanged.data.fingerprint !== fresh.data.fingerprint, "changed OpenAPI input must change the fingerprint");
+    await Deno.writeTextFile(source, 'export function sample(): number { return 2; } honoApp.get("/sample", () => "ok");');
+    const changed = await loadEngine(root);
+    assert(!changed.fromCache, "changed source must trigger a live rebuild");
+    assert(changed.data.fingerprint !== specChanged.data.fingerprint, "changed source must change the fingerprint");
+  } finally {
+    await Deno.remove(root, { recursive: true });
+  }
+});
 
 Deno.test("code index: covers every source file, callable, route and test case", async () => {
   const { data } = await enginePromise;
@@ -87,6 +120,40 @@ Deno.test("architecture: zero runtime import cycles, zero UI load-order hazards,
     if (f.role !== "test" && f.role !== "index-tool" && !f.generated) {
       assert(f.bytes <= 24_000, `${f.path} grew to ${f.bytes} B (>24 KB cohesive ceiling)`);
     }
+  }
+});
+
+Deno.test("code index tools resolve exact symbols/routes and stay within 4 KiB", async () => {
+  const built = await enginePromise;
+  const engine = { ...built, fromCache: true };
+  const route = await callIndexTool(engine, "code_routes", { filter: "GET /v1/models", max_bytes: 4096 });
+  assert(route.includes("GET /v1/models -> routes/catalog.ts:32"), `route mapping wrong: ${route}`);
+  const byRegistration = await callIndexTool(engine, "code_routes", { filter: "routes/catalog.ts", max_bytes: 4096 });
+  assert(byRegistration.includes("GET /v1/models"), `registration-file filter missed route: ${byRegistration}`);
+  const symbol = await callIndexTool(engine, "code_symbol", { symbol: "buildModelList", source: false, max_bytes: 4096 });
+  assert(symbol.includes("routes/catalog.ts:"), `symbol location missing: ${symbol}`);
+  const query = await callIndexTool(engine, "code_query", { query: "model list endpoint", max_bytes: 4096 });
+  for (const [name, output] of [["route", route], ["symbol", symbol], ["query", query]]) {
+    assert(byteLength(output) <= 4096, `${name} output exceeds 4 KiB`);
+  }
+  assert(engine.data.files["routes/catalog.ts"], "route registration source should be indexed");
+});
+
+Deno.test("registered code tools execute with freshness and byte-bounded results", async () => {
+  const ctx = { signal: new AbortController().signal, now: Date.now(), deadlineMs: Date.now() + 60_000, locals: {} };
+  const calls: Array<[string, Record<string, unknown>]> = [
+    ["code_query", { query: "model list route" }],
+    ["code_symbol", { symbol: "buildModelList", source: false }],
+    ["code_routes", { filter: "GET /v1/models" }],
+    ["code_cycles", {}],
+  ];
+  for (const [name, args] of calls) {
+    const tool = codeIndexTools.find((candidate) => candidate.name === name);
+    assert(tool, `${name} must be registered`);
+    const result = await tool.run(args, ctx);
+    assert(typeof result === "string", `${name} should return text`);
+    assert(byteLength(result) <= 4096, `${name} output exceeds 4 KiB`);
+    assert(/Index: stale=(?:true|false); fingerprint=[a-f0-9]{16}/.test(result), `${name} must disclose cache freshness and fingerprint`);
   }
 });
 

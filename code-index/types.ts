@@ -128,7 +128,7 @@ export interface CodeIndexData {
   version: 1;
   commit: string;
   builtAt: string;
-  fingerprint: string;   // sha-256 over sorted `${path}:${contentHash}` + rules version
+  fingerprint: string;   // dual-lane 64-bit FNV-style digest over source hashes, index rules and derived inputs
   root: string;
   stats: RepoStats;
   files: Record<string, FileRecord>;

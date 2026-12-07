@@ -213,7 +213,7 @@ test("GET /v1/tools publishes the executable registry, aliases and vendor wire s
       "calculate", "data", "text", "time", "crypto", "web_search", "web_fetch", "http_request",
       "fs_read", "fs_write", "fs_patch", "fs_grep", "fs_list", "fs_delete", "clipboard",
       "memory_write", "memory_recall", "memory_forget", "memory_graph", "rag_index",
-      "rag_search", "rag_collections", "embed", "task", "router_capabilities",
+      "rag_search", "rag_collections", "embed", "task", "code_query", "code_symbol", "code_routes", "code_cycles", "router_capabilities",
       "router_catalog", "router_health", "router_models", "router_endpoints", "router_lane",
     ]) {
       if (!byName.has(name)) throw new Error(`missing tool ${name}`);

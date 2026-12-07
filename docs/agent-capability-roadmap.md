@@ -29,14 +29,12 @@ work up next; nothing below is implemented unless it says so.
 
 ## 3. Work items, in the order they should be attempted
 
-### A. Code-intelligence tools (lowest risk, highest ratio — start here)
+### A. Code-intelligence tools — implemented 2026-12-07
 
-Give the plane the index that `code-index/` already builds: `code_query`, `code_symbol`, `code_routes`, `code_cycles`.
+The plane now exposes `code_query`, `code_symbol`, `code_routes`, and `code_cycles` through `toolbox/code_index.ts`. They are in auto-tool selection, the preserved core, and builder/debugger/reviewer/tester capability sets; researcher remains repository-blind. Responses are UTF-8-safe and capped at 4 KiB, with the index fingerprint and cached-index freshness state at the front. The route/symbol acceptance cases are locked in `tests/code_index_test.ts`.
 
-- **Anchor**: new `toolbox/code_index.ts` registered in `toolbox/index.ts`; reuse `code-index/render.ts` brief builders (≤4 KB, UTF-8 safe, `--json` shapes).
-- **Scope**: `builder`, `debugger`, `reviewer`, `tester` in `ROLE_TOOLS`; add to `TOOL_PLANE_CORE` in `tool-plane/partition.ts` so class focus keeps them.
-- **Acceptance**: a symbol lookup returns `file:line` for a known symbol in this repo; a route query maps `/v1/models` → `routes/catalog.ts:32`; output ≤4 KB; no `deno task index` run required at request time (read the generated `.code-index/` cache, fall back to a live scan when stale).
-- **Risk**: index staleness. Return `stale: true` plus the fingerprint instead of pretending freshness.
+- **Freshness semantics**: `stale=true` means the persisted cache was missing or did not match the current repository fingerprint; the tool serves a live rebuild and reports its fingerprint. `stale=false` means the on-disk cache matched. The fingerprint covers source files, UI load order, OpenAPI contents and indexer rules.
+- **Fresh-cache cost**: each request reads and hashes the current source files to verify the fingerprint, but reuses cached AST records, embeddings and postings without rebuilding them. A stale/missing cache pays the full AST and embedding build once; cache writes are best-effort so read-only deployments still receive the correct live result.
 
 ### B. Acceptance evidence on plan steps — partial, implemented 2026-12-07
 
