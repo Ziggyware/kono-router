@@ -150,6 +150,9 @@ export const DEFAULT_AUTO_TOOLS = [
   "code_symbol",
   "code_routes",
   "code_split_plan",
+  "code_dependencies",
+  "code_tests",
+  "code_audit",
   "code_cycles",
   "rag_index",
   "rag_search",
@@ -191,7 +194,7 @@ export function defaultAutoToolNames(): string[] {
 const TOOL_PLANE_CORE = [
   "fs_read", "fs_write", "fs_patch", "fs_list", "fs_grep", "ws_check",
   "app_debug", "app_test", "agent_team", "task", "ws_checkpoint", "ws_restore",
-  "code_overview", "code_feature", "code_file", "code_query", "code_symbol", "code_routes", "code_split_plan", "code_cycles",
+  "code_overview", "code_feature", "code_file", "code_query", "code_symbol", "code_routes", "code_split_plan", "code_dependencies", "code_tests", "code_audit", "code_cycles",
 ];
 const CLASS_TOOL_FOCUS: Record<string, string[]> = {
   chat: [...TOOL_PLANE_CORE, "calculate", "time", "text", "data", "web_search", "web_fetch", "memory_search", "memory_recall"],
