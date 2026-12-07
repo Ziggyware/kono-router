@@ -187,7 +187,17 @@ function coerceToType(value: unknown, type: string): unknown {
     }
     case "object": {
       if (isPlainObject(value)) return value;
-      if (typeof value === "string") return undefined; // JSON repair ladder owns this
+      if (typeof value === "string") {
+        // Some model/provider adapters serialize nested object arguments twice:
+        // the outer call is valid JSON, but an object-valued property (often an
+        // array item) arrives as a JSON string. Recover only actual JSON objects;
+        // arbitrary prose must not be guessed into tool arguments.
+        try {
+          const parsed: unknown = JSON.parse(value);
+          if (isPlainObject(parsed)) return parsed;
+        } catch { /* not a JSON object */ }
+        return undefined;
+      }
       if (Array.isArray(value) && value.every((e) => Array.isArray(e) && e.length === 2)) {
         return Object.fromEntries(value.map(([k, v]) => [String(k), v]));
       }

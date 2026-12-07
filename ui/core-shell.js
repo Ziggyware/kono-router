@@ -1,9 +1,11 @@
 // ---------- views / routing ----------
 const VIEWS = $$("nav [data-v]").map((b) => b.dataset.v);
 const enter = {}; // view -> hook run on activation
+const leave = {}; // view -> cleanup hook run before deactivation
 let current = "";
 function go(v) {
   if (!VIEWS.includes(v)) v = "chat";
+  if (current && current !== v) leave[current]?.();
   current = v;
   for (const b of $$("nav [data-v]")) { const on = b.dataset.v === v; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; }
   for (const s of $$("main > .view")) s.hidden = s.id !== "v-" + v;

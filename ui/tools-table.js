@@ -147,7 +147,9 @@ $("#tool-list-items")?.addEventListener("keydown", (e) => {
 $("#btn-mode-form")?.addEventListener("click", () => {
   toolMode = "form";
   $("#btn-mode-form").classList.add("active");
+  $("#btn-mode-form").setAttribute("aria-pressed", "true");
   $("#btn-mode-raw").classList.remove("active");
+  $("#btn-mode-raw").setAttribute("aria-pressed", "false");
   $("#tool-form-view").hidden = false;
   $("#tool-raw-view").hidden = true;
   if (activeTool) buildToolFormControls(activeTool);
@@ -155,7 +157,9 @@ $("#btn-mode-form")?.addEventListener("click", () => {
 $("#btn-mode-raw")?.addEventListener("click", () => {
   toolMode = "raw";
   $("#btn-mode-raw").classList.add("active");
+  $("#btn-mode-raw").setAttribute("aria-pressed", "true");
   $("#btn-mode-form").classList.remove("active");
+  $("#btn-mode-form").setAttribute("aria-pressed", "false");
   $("#tool-form-view").hidden = true;
   $("#tool-raw-view").hidden = false;
 });
