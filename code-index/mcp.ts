@@ -4,7 +4,7 @@ import { hybridSearch } from "./embeddings.ts";
 import { renderFeatureBrief, renderFileCard, renderOverview, renderQueryHits, renderSymbolBrief } from "./render.ts";
 import { analyzeSplitCandidate, recommendSplits } from "./split-plan.ts";
 import { clipUtf8, sliceUtf8 } from "./utf8.ts";
-import type { QueryHit } from "./types.ts";
+import type { QueryHit, SymbolRecord } from "./types.ts";
 
 const TOOLS = [
   {
@@ -80,8 +80,20 @@ export async function callIndexTool(engine: LoadedEngine, name: string, args: Re
     case "code_file": return renderFileCard(engine.data, str(args.path), budget);
     case "code_routes": {
       const filter = str(args.filter).toLowerCase();
-      const rows = engine.data.routes.filter((r) => !filter || r.key.toLowerCase().includes(filter) || r.file.toLowerCase().includes(filter));
-      return clipUtf8(rows.map((r) => `${r.key} -> ${r.file}:${r.line} [${r.feature}]${r.openapi ? "" : " (not in openapi.json)"}`).join("\n") || "No routes matched.", budget);
+      const registrations = new Map<string, SymbolRecord>();
+      for (const symbol of Object.values(engine.data.symbols)) {
+        if (symbol.kind !== "route") continue;
+        for (const route of symbol.routes) if (!registrations.has(route)) registrations.set(route, symbol);
+      }
+      const rows = engine.data.routes.filter((r) => !filter || r.key.toLowerCase().includes(filter) ||
+        r.file.toLowerCase().includes(filter) || registrations.get(r.key)?.file.toLowerCase().includes(filter));
+      return clipUtf8(rows.map((r) => {
+        const registration = registrations.get(r.key);
+        const at = registration ? `${registration.file}:${registration.startLine}` : `${r.file}:${r.line}`;
+        const handler = registration && (registration.file !== r.file || registration.startLine !== r.line)
+          ? ` (handler: ${r.file}:${r.line})` : "";
+        return `${r.key} -> ${at}${handler} [${r.feature}]${r.openapi ? "" : " (not in openapi.json)"}`;
+      }).join("\n") || "No routes matched.", budget);
     }
     case "code_split_plan": {
       const p = str(args.path);

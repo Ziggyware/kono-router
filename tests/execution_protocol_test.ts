@@ -173,6 +173,18 @@ test("roles are capability-scoped: declaration is the permission", () => {
   expect(JSON.stringify(toolsForRole("nonexistent")) === JSON.stringify(ROLE_TOOLS.builder), "unknown role must fall back to builder");
 });
 
+test("code-intelligence tools are registered and reachable to implementation roles", () => {
+  const expected = ["code_query", "code_symbol", "code_routes", "code_cycles"];
+  const known = new Set(defaultAutoToolNames());
+  for (const name of expected) {
+    expect(known.has(name), `${name} must be registered in auto tools`);
+    for (const role of ["builder", "debugger", "reviewer", "tester"]) {
+      expect(toolsForRole(role).includes(name), `${role} must be able to use ${name}`);
+    }
+  }
+  expect(!toolsForRole("researcher").some((name) => expected.includes(name)), "researcher must not gain repository tools");
+});
+
 test("every role tool name is a real builtin the plane can declare", () => {
   const known = new Set(defaultAutoToolNames());
   for (const [role, names] of Object.entries(ROLE_TOOLS)) {

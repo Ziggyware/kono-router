@@ -1,3 +1,11 @@
+## Repository code intelligence is available to agents — 2026-12-07
+
+- **Four local code tools**: added `code_query`, `code_symbol`, `code_routes`, and `code_cycles` backed by the repository's existing AST/embedding index. Outputs stay within 4 KiB and carry `stale` plus the index fingerprint. Fresh caches are reused after hashing current source bytes and derived OpenAPI input; stale/missing caches use a live build, and vector hashes reject corrupt or interleaved cache generations. Cached overview commit metadata is refreshed from the current checkout.
+- **Access is intentional**: tools are included in auto selection and class-preserved core, and granted only to builder/debugger/reviewer/tester team roles. Researcher access stays read-only and repository-blind.
+- **Acceptance coverage**: tests assert the known `buildModelList` symbol location, `/v1/models` → `routes/catalog.ts:32` plus its implementation location, response budgets, cache freshness/corruption handling, registration and role reachability.
+- **Check task**: scope `deno task check` to TypeScript tests; the optional browser harness is `.mjs` and has an intentionally external `playwright-core` dependency.
+- **Verification**: `deno task check` and `deno task index:check` pass. Protocol (17/17), stall (24/24), host-routing (12/12) pass; code-index suite is 11/12 because `routes/chat/setup.ts` is 24,316 B against its 24,000 B architecture limit. Full suite: 250 passed, 4 failed, 20 ignored. Other observed failures: offline compiler fixture expects a JSON plan but gets `ok`; OpenAPI omits `GET /v1/storage/status`; a tool-plane test expects `kono_preamble:false` to suppress the standing policy.
+
 ## Workspace diagnostics reach the AI fix loop — 2026-12-07
 
 - **Warnings are now actionable**: the workspace console, Fix with AI, toolkit, and bounded auto-fix include static and runtime warnings, including TypeScript type diagnostics. The fix prompt carries file excerpts and explicitly says to fix real issues or explain server-only/external warnings; unchanged warning sets remain deduplicated and retry count stays bounded.

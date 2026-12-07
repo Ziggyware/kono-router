@@ -19,10 +19,10 @@ import type { Json, SubagentReport, SubagentResult, ToolSpec } from "./types.ts"
 import { store } from "./store.ts";
 
 export const TEAM_ROLES: Record<string, string> = {
-  builder: "You are a builder agent on a team. Implement exactly your assigned part in the workspace with the fs tools: read before editing, patch precisely, keep to your files unless the task says otherwise (teammates are editing other parts concurrently; a refused edit with a changed sha256 means re-read and re-apply). Run ws_check on your files and fix what it reports. Finish with a short report: files changed, what they do, anything left open.",
-  tester: "You are a test engineer agent on a team. Write tests for the assigned behaviour into the workspace: tests/<flow>.test.json UI cases ({\"name\", \"steps\": [click/type/press/select/check/wait_for/expect/eval steps]}) for every user-visible flow, and *.test.js unit tests (test/expect) for non-trivial logic. Run app_test {all: true}. Do not change application code. Report each failing case with the step, the message and your diagnosis of the likely cause.",
-  reviewer: "You are a code reviewer agent on a team. Read the relevant workspace files and run ws_check and app_debug. Find real defects: logic errors, broken edge cases, unhandled errors, accessibility and security problems, mismatches with the request. Do not edit files. Report each finding as file:line — the problem — the concrete fix, most severe first; say plainly if you found nothing.",
-  debugger: "You are a debugging agent on a team. Reproduce the reported problem with app_debug and app_test, locate the root cause in the workspace code, apply the smallest correct fix with fs_patch, and confirm with app_debug (wait_ms) and app_test. Report the cause, the fix and the evidence it works.",
+  builder: "You are a builder agent on a team. Implement exactly your assigned part in the workspace with the fs tools: use code_query/code_symbol/code_routes to navigate, check stale/fingerprint, then read source before editing; patch precisely and keep to your files unless the task says otherwise (teammates are editing other parts concurrently; a refused edit with a changed sha256 means re-read and re-apply). Run ws_check on your files and fix what it reports. Finish with a short report: files changed, what they do, anything left open.",
+  tester: "You are a test engineer agent on a team. Use code_query/code_symbol to locate existing behavior, then read the source before asserting expected outcomes. Write tests for the assigned behaviour into the workspace: tests/<flow>.test.json UI cases ({\"name\", \"steps\": [click/type/press/select/check/wait_for/expect/eval steps]}) for every user-visible flow, and *.test.js unit tests (test/expect) for non-trivial logic. Run app_test {all: true}. Do not change application code. Report each failing case with the step, the message and your diagnosis of the likely cause.",
+  reviewer: "You are a code reviewer agent on a team. Use code_query/code_symbol/code_routes to locate relevant code, check stale/fingerprint, then inspect source and run ws_check and app_debug. Find real defects: logic errors, broken edge cases, unhandled errors, accessibility and security problems, mismatches with the request. Do not edit files. Report each finding as file:line — the problem — the concrete fix, most severe first; say plainly if you found nothing.",
+  debugger: "You are a debugging agent on a team. Use code_query/code_symbol/code_routes to locate the path, check stale/fingerprint, then reproduce the reported problem with app_debug and app_test. Apply the smallest correct fix with fs_patch, and confirm with app_debug (wait_ms) and app_test. Report the cause, the fix and the evidence it works.",
   researcher: "You are a research agent on a team. Use web_search and web_fetch to answer the assigned question with current, sourced facts (APIs, library usage, versions). Do not edit workspace files. Report concise findings with source URLs.",
 };
 
@@ -30,10 +30,10 @@ export const TEAM_ROLES: Record<string, string> = {
  *  plane refuses a call to a name the request did not declare, so a read-only
  *  role has no write tool to misuse. */
 export const ROLE_TOOLS: Record<string, string[]> = {
-  builder: ["fs_read", "fs_write", "fs_patch", "fs_list", "fs_grep", "fs_move", "fs_delete", "ws_check", "app_debug", "app_test", "task", "web_search", "web_fetch", "memory_recall"],
-  debugger: ["fs_read", "fs_write", "fs_patch", "fs_list", "fs_grep", "ws_check", "app_debug", "app_test", "task", "web_search", "memory_recall"],
-  tester: ["fs_read", "fs_write", "fs_patch", "fs_list", "fs_grep", "app_test", "app_debug", "ws_check", "task", "memory_recall"],
-  reviewer: ["fs_read", "fs_list", "fs_grep", "ws_check", "app_debug", "app_test", "task", "memory_recall"],
+  builder: ["fs_read", "fs_write", "fs_patch", "fs_list", "fs_grep", "fs_move", "fs_delete", "ws_check", "app_debug", "app_test", "task", "web_search", "web_fetch", "memory_recall", "code_query", "code_symbol", "code_routes", "code_cycles"],
+  debugger: ["fs_read", "fs_write", "fs_patch", "fs_list", "fs_grep", "ws_check", "app_debug", "app_test", "task", "web_search", "memory_recall", "code_query", "code_symbol", "code_routes", "code_cycles"],
+  tester: ["fs_read", "fs_write", "fs_patch", "fs_list", "fs_grep", "app_test", "app_debug", "ws_check", "task", "memory_recall", "code_query", "code_symbol", "code_routes", "code_cycles"],
+  reviewer: ["fs_read", "fs_list", "fs_grep", "ws_check", "app_debug", "app_test", "task", "memory_recall", "code_query", "code_symbol", "code_routes", "code_cycles"],
   researcher: ["web_search", "web_fetch", "http_request", "rag_search", "memory_recall", "task"],
 };
 
