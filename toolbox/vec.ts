@@ -53,7 +53,7 @@ export function embed(text: string): Float32Array {
   let norm = 0;
   for (const v of vec) norm += v * v;
   norm = Math.sqrt(norm);
-  if (norm > 0) for (let i = 0; i < DIM; i++) vec[i] /= norm;
+  if (norm > 0) { for (let i = 0; i < DIM; i++) vec[i] /= norm; }
   return vec;
 }
 
@@ -67,7 +67,9 @@ export function quantize(vec: Float32Array): string {
   let max = 0;
   for (const v of vec) max = Math.max(max, Math.abs(v));
   const scale = max > 0 ? max / 127 : 1;
-  for (let i = 0; i < vec.length; i++) q[i] = Math.max(-127, Math.min(127, Math.round(vec[i] / scale)));
+  for (let i = 0; i < vec.length; i++) {
+    q[i] = Math.max(-127, Math.min(127, Math.round(vec[i] / scale)));
+  }
   return bytesToBase64(new Uint8Array(q.buffer, q.byteOffset, q.byteLength));
 }
 
@@ -87,7 +89,8 @@ export function cosineI8(a: Int8Array, b: Int8Array): number {
   return dot / Math.sqrt(na * nb);
 }
 
-export const toI8 = (vec: Float32Array): Int8Array => new Int8Array(quantizeBytes(vec).buffer);
+export const toI8 = (vec: Float32Array): Int8Array =>
+  new Int8Array(quantizeBytes(vec).buffer);
 
 function quantizeBytes(vec: Float32Array): Uint8Array {
   const i8 = dequantize(quantize(vec));
@@ -108,7 +111,12 @@ function cachedTokens(text: string): string[] {
 
 /** Okapi BM25 over an in-memory document set. Documents are `{ text }`; the
  *  token cache means repeated queries pay only for scoring. */
-export function bm25(query: string, docs: Array<{ text: string }>, k1 = 1.2, b = 0.75): number[] {
+export function bm25(
+  query: string,
+  docs: Array<{ text: string }>,
+  k1 = 1.2,
+  b = 0.75,
+): number[] {
   const qt = [...new Set(tokenize(query))];
   const n = docs.length;
   if (n === 0 || qt.length === 0) return new Array(n).fill(0);
@@ -148,10 +156,15 @@ export function bm25(query: string, docs: Array<{ text: string }>, k1 = 1.2, b =
 export function rrf(rankings: number[][], k = 60): number[] {
   // Size by the largest *document index*, not by ranking length: two rankings
   // can each be short and still point at different documents.
-  const size = rankings.reduce((m, r) => r.reduce((mm, doc) => Math.max(mm, doc + 1), m), 0);
+  const size = rankings.reduce(
+    (m, r) => r.reduce((mm, doc) => Math.max(mm, doc + 1), m),
+    0,
+  );
   const scores = new Array(size).fill(0);
   for (const ranking of rankings) {
-    ranking.forEach((doc, rank) => { scores[doc] += 1 / (k + rank + 1); });
+    ranking.forEach((doc, rank) => {
+      scores[doc] += 1 / (k + rank + 1);
+    });
   }
   const max = Math.max(...scores, 1e-9);
   return scores.map((s) => s / max);
@@ -167,7 +180,12 @@ export function rankOf(scores: number[]): number[] {
 }
 
 /** Maximal marginal relevance: relevance minus redundancy (Carbonell & Goldstein). */
-export function mmrOrder(relevance: number[], vectors: Int8Array[], k: number, lambda = 0.7): number[] {
+export function mmrOrder(
+  relevance: number[],
+  vectors: Int8Array[],
+  k: number,
+  lambda = 0.7,
+): number[] {
   const pool = relevance.map((r, i) => i).filter((i) => relevance[i] > 0);
   const picked: number[] = [];
   while (picked.length < k && pool.length > 0) {
@@ -176,9 +194,14 @@ export function mmrOrder(relevance: number[], vectors: Int8Array[], k: number, l
     for (let p = 0; p < pool.length; p++) {
       const i = pool[p];
       let overlap = 0;
-      for (const j of picked) overlap = Math.max(overlap, cosineI8(vectors[i], vectors[j]));
+      for (const j of picked) {
+        overlap = Math.max(overlap, cosineI8(vectors[i], vectors[j]));
+      }
       const score = lambda * relevance[i] - (1 - lambda) * overlap;
-      if (score > best) { best = score; bestAt = p; }
+      if (score > best) {
+        best = score;
+        bestAt = p;
+      }
     }
     picked.push(pool[bestAt]);
     pool.splice(bestAt, 1);
@@ -188,52 +211,77 @@ export function mmrOrder(relevance: number[], vectors: Int8Array[], k: number, l
 
 // --- chunking ---------------------------------------------------------------
 
-/** Paragraph-first chunker with overlap: keeps prose intact, tolerates code. */
+/** Paragraph-first chunker with bounded overlap: prefer paragraph/word breaks,
+ *  but hard-split long prose and code without exceeding the requested size. */
 export function chunkText(input: string, chars = 900, overlap = 120): string[] {
-  const clean = input.replace(/\r\n/g, "\n").replace(/\n{4,}/g, "\n\n\n").trim();
+  const clean = input.replace(/\r\n/g, "\n").replace(/\n{4,}/g, "\n\n\n")
+    .trim();
   if (!clean) return [];
-  if (clean.length <= chars * 1.15) return [clean];
-  const blocks = clean.split(/\n{2,}/);
+  const size = Math.max(1, Math.floor(chars));
+  const overlapSize = Math.max(
+    0,
+    Math.min(Math.floor(overlap), Math.floor(size / 2)),
+  );
+  if (clean.length <= size) return [clean];
+
   const chunks: string[] = [];
-  let buf = "";
-  const flush = () => {
-    const out = buf.trim();
-    if (out) chunks.push(out);
-    buf = overlap > 0 && out.length > overlap ? out.slice(-overlap) : "";
-  };
-  for (const block of blocks) {
-    if (block.length <= chars) {
-      if (buf.length + block.length + 2 > chars) flush();
-      buf += (buf ? "\n\n" : "") + block;
-      continue;
-    }
-    for (const sentence of block.split(/(?<=[.!?])\s+|\n/)) {
-      if (sentence.length > chars) {
-        if (buf) flush();
-        for (let i = 0; i < sentence.length; i += chars) {
-          chunks.push(sentence.slice(i, i + chars));
-          buf = sentence.slice(Math.max(0, i + chars - overlap), i + chars);
+  let start = 0;
+  while (start < clean.length) {
+    const maxEnd = Math.min(clean.length, start + size);
+    let end = maxEnd;
+    if (maxEnd < clean.length) {
+      const minEnd = start + Math.floor(size * 0.6);
+      // Prefer a paragraph break, then any whitespace, but avoid tiny chunks.
+      for (let i = maxEnd - 1; i >= minEnd; i--) {
+        if (clean[i] === "\n" && clean[i + 1] === "\n") {
+          end = i;
+          break;
         }
-        continue;
       }
-      if (buf.length + sentence.length + 1 > chars) flush();
-      buf += (buf ? " " : "") + sentence;
+      if (end === maxEnd) {
+        for (let i = maxEnd - 1; i >= minEnd; i--) {
+          if (/\s/.test(clean[i])) {
+            end = i;
+            break;
+          }
+        }
+      }
     }
+    if (end <= start) end = maxEnd;
+    const chunk = clean.slice(start, end).trim();
+    if (chunk) chunks.push(chunk);
+    if (end >= clean.length) break;
+
+    let nextStart = Math.max(start + 1, end - overlapSize);
+    // If possible, begin on a word boundary while retaining as much of the
+    // requested overlap as possible. Long unbroken tokens still hard-split.
+    for (let i = nextStart; i < end; i++) {
+      if (/\s/.test(clean[i])) {
+        nextStart = i + 1;
+        while (nextStart < end && /\s/.test(clean[nextStart])) nextStart++;
+        break;
+      }
+    }
+    start = Math.min(end, nextStart);
   }
-  if (buf.trim()) chunks.push(buf.trim());
   return chunks;
 }
 
 /** Extractive summary: sentence scoring by centroid similarity + position. */
 export function summarize(input: string, maxChars = 600): string {
-  const sentences = input.replace(/\s+/g, " ").split(/(?<=[.!?])\s+(?=[A-Z0-9"'“])/).filter((s) => s.length > 24);
+  const sentences = input.replace(/\s+/g, " ").split(
+    /(?<=[.!?])\s+(?=[A-Z0-9"'“])/,
+  ).filter((s) => s.length > 24);
   if (sentences.length <= 1) return input.slice(0, maxChars);
   const centroid = embed(input);
   const scored = sentences.map((s, i) => {
     const vec = embed(s);
     let dot = 0;
     for (let d = 0; d < DIM; d++) dot += vec[d] * centroid[d];
-    return { s, score: dot + (i === 0 ? 0.08 : 0) + Math.min(0.08, s.length / 4000) };
+    return {
+      s,
+      score: dot + (i === 0 ? 0.08 : 0) + Math.min(0.08, s.length / 4000),
+    };
   }).sort((a, b) => b.score - a.score);
   const picked: string[] = [];
   let used = 0;
