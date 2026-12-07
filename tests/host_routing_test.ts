@@ -17,7 +17,7 @@ import {
   substituteRefs,
   validatePlan,
 } from "../host/index.ts";
-import type { ChunkResult, HostEvent, HostPorts, Json } from "../host/index.ts";
+import type { ChunkResult, HostEvent, HostPorts, Json, ModelCall } from "../host/index.ts";
 
 // ---------------------------------------------------------------------------
 // harness
@@ -133,6 +133,56 @@ test("a simple request is built, decomposed by the AI, executed and assembled", 
   expectEqual(chunkEnds.length, 3, "one end event per chunk");
   expect(res.report.explain().includes(res.report.requestId), "explain names the request");
   expectEqual(router.report(res.report.requestId)?.finish, "stop", "report ring");
+});
+
+test("host sampling options survive intake into each answer model call", async () => {
+  const calls: ModelCall[] = [];
+  const ports = memoryPortsWithEvents([], {
+    answer: (call) => { calls.push(call); return "Sampling options were preserved."; },
+  });
+  const res = await createHostRouter(ports).handle(simpleBody({
+    top_p: 0.82,
+    top_k: 37,
+    top_a: 0.25,
+    min_p: 0.08,
+    frequency_penalty: 0.4,
+    presence_penalty: -0.2,
+    repetition_penalty: 1.1,
+    seed: 2468,
+    stop: ["<END>"],
+    logit_bias: { "123": -2 },
+    reasoning: { effort: "high", exclude: true },
+  }), { tenant: "test" });
+  expectEqual(res.finish, "stop", "finish");
+  const answerCalls = calls.filter((call) => call.purpose === "chunk" || call.purpose === "synthesize");
+  expect(answerCalls.length > 0, "answer model calls were made");
+  for (const answer of answerCalls) {
+    expectEqual({
+      topP: answer.sampling?.topP,
+      topK: answer.sampling?.topK,
+      topA: answer.sampling?.topA,
+      minP: answer.sampling?.minP,
+      frequencyPenalty: answer.sampling?.frequencyPenalty,
+      presencePenalty: answer.sampling?.presencePenalty,
+      repetitionPenalty: answer.sampling?.repetitionPenalty,
+      seed: answer.sampling?.seed,
+      stop: answer.sampling?.stop,
+      logitBias: answer.sampling?.logitBias,
+      reasoning: answer.sampling?.reasoning,
+    }, {
+      topP: 0.82,
+      topK: 37,
+      topA: 0.25,
+      minP: 0.08,
+      frequencyPenalty: 0.4,
+      presencePenalty: -0.2,
+      repetitionPenalty: 1.1,
+      seed: 2468,
+      stop: ["<END>"],
+      logitBias: { "123": -2 },
+      reasoning: { effort: "high", exclude: true },
+    }, `${answer.purpose} sampling options passed through the host model port`);
+  }
 });
 
 test("a planner that answers in prose degrades to one chunk instead of failing", async () => {
@@ -271,6 +321,16 @@ test("intake tames a hostile body and records every change", () => {
       model: 42,
       temperature: 9,
       max_tokens: -5,
+      top_p: 2,
+      top_k: 999,
+      top_a: -1,
+      min_p: 1.5,
+      frequency_penalty: 3,
+      presence_penalty: -3,
+      repetition_penalty: 3,
+      seed: 999999999999,
+      stop: [" first ", "second"],
+      logit_bias: { "123": 125 },
       messages: [
         { role: "wizard", content: "hello" },
         {
@@ -289,6 +349,16 @@ test("intake tames a hostile body and records every change", () => {
   expectEqual(request.tenant, "global", "tenant default");
   expectEqual(request.params.temperature, 2, "temperature clamped");
   expectEqual(request.params.maxTokens, 1, "max_tokens clamped");
+  expectEqual(request.params.topP, 1, "top_p clamped");
+  expectEqual(request.params.topK, 500, "top_k clamped");
+  expectEqual(request.params.topA, 0, "top_a clamped");
+  expectEqual(request.params.minP, 1, "min_p clamped");
+  expectEqual(request.params.frequencyPenalty, 2, "frequency penalty clamped");
+  expectEqual(request.params.presencePenalty, -2, "presence penalty clamped");
+  expectEqual(request.params.repetitionPenalty, 2, "repetition penalty clamped");
+  expectEqual(request.params.seed, 2147483647, "seed clamped");
+  expectEqual(request.params.stop?.join("|"), "first|second", "stop strings normalized");
+  expectEqual(request.params.logitBias?.["123"], 100, "logit bias clamped");
   expectEqual(request.messages.length, 2, "non-object message dropped");
   expectEqual(request.messages[0].role, "user", "unknown role coerced");
   expect(request.hasImages, "image part detected");
@@ -299,6 +369,14 @@ test("intake tames a hostile body and records every change", () => {
     "messages.item",
     "tools.bad_name",
     "params.temperature",
+    "params.top_p",
+    "params.top_k",
+    "params.top_a",
+    "params.min_p",
+    "params.frequency_penalty",
+    "params.presence_penalty",
+    "params.repetition_penalty",
+    "params.seed",
     "model.default",
   ]) {
     expect(codes.includes(code), `missing intake note ${code}`);

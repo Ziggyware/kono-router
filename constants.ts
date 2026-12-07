@@ -15,6 +15,14 @@ export const DEFAULT_MODEL_ID = MODEL_LANES.auto;
 export const DEFAULT_AGENT_MODEL_ID = MODEL_LANES.smart;
 export const DEFAULT_BUILDER_MODEL_ID = MODEL_LANES.code;
 export const DEFAULT_TEMPERATURE = 0.7;
+export const IMAGE_GENERATION_DEFAULTS = Object.freeze({
+  size: "1024x1024",
+  count: 1,
+  maxCount: 4,
+  steps: 20,
+  cfgScale: 7,
+  samplerName: "k_euler",
+});
 
 export const FORGED_KINDS = new Set(["web", "files", "memory", "rag", "vector", "clipboard", "task", "compute", "data", "text", "time", "crypto", "mesh"]);
 

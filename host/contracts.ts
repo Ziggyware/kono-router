@@ -83,6 +83,16 @@ export interface SamplingParams {
   temperature?: number;
   maxTokens?: number;
   topP?: number;
+  topK?: number;
+  topA?: number;
+  minP?: number;
+  frequencyPenalty?: number;
+  presencePenalty?: number;
+  repetitionPenalty?: number;
+  seed?: number;
+  stop?: string[];
+  logitBias?: Record<string, number>;
+  reasoning?: Json;
   toolChoice?: unknown;
   responseFormat?: Json;
   reasoningEffort?: string;
@@ -192,6 +202,8 @@ export interface ModelCall {
   temperature?: number;
   maxTokens?: number;
   responseFormat?: { type: "json_object" | "text" };
+  /** Additional validated provider sampling overrides from request intake. */
+  sampling?: SamplingParams;
   tools?: ToolDecl[];
   /** Wall clock for this call; the adapter must honour it. */
   deadlineMs: number;

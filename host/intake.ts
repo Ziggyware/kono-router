@@ -363,6 +363,13 @@ export function intake(
 
   const params: SamplingParams = (() => {
     const p: SamplingParams = {};
+    const bounded = (key: string, min: number, max: number, integer = false): number | undefined => {
+      const raw = body[key];
+      if (typeof raw !== "number" || !Number.isFinite(raw)) return undefined;
+      const value = clampNum(integer ? Math.round(raw) : raw, min, max, min);
+      if (value !== raw) push(note(`params.${key}`, `${key} clamped to ${value}`));
+      return value;
+    };
     if (typeof body.temperature === "number") {
       p.temperature = clampNum(body.temperature, 0, 2, DEFAULT_TEMPERATURE);
       if (p.temperature !== body.temperature) {
@@ -380,7 +387,27 @@ export function intake(
         push(note("params.max_tokens", `max_tokens clamped to ${p.maxTokens}`));
       }
     }
-    if (typeof body.top_p === "number") p.topP = clampNum(body.top_p, 0, 1, 1);
+    p.topP = bounded("top_p", 0, 1);
+    p.topK = bounded("top_k", 1, 500, true);
+    p.topA = bounded("top_a", 0, 1);
+    p.minP = bounded("min_p", 0, 1);
+    p.frequencyPenalty = bounded("frequency_penalty", -2, 2);
+    p.presencePenalty = bounded("presence_penalty", -2, 2);
+    p.repetitionPenalty = bounded("repetition_penalty", 0, 2);
+    p.seed = bounded("seed", 0, 2_147_483_647, true);
+    const stopValues = typeof body.stop === "string" ? [body.stop] : Array.isArray(body.stop) ? body.stop : [];
+    const stop = stopValues.filter((value): value is string => typeof value === "string")
+      .map((value) => value.trim().slice(0, 256)).filter(Boolean).slice(0, 4);
+    if (stop.length) p.stop = stop;
+    if (isRecord(body.logit_bias)) {
+      const bias: Record<string, number> = {};
+      for (const [tokenId, raw] of Object.entries(body.logit_bias).slice(0, 256)) {
+        if (!/^[0-9]+$/.test(tokenId) || typeof raw !== "number" || !Number.isFinite(raw)) continue;
+        bias[tokenId] = clampNum(raw, -100, 100, 0);
+      }
+      if (Object.keys(bias).length) p.logitBias = bias;
+    }
+    if (isRecord(body.reasoning) && JSON.stringify(body.reasoning).length <= 4096) p.reasoning = body.reasoning;
     if (body.tool_choice !== undefined) p.toolChoice = body.tool_choice;
     if (isRecord(body.response_format)) p.responseFormat = body.response_format;
     if (typeof body.reasoning_effort === "string") p.reasoningEffort = body.reasoning_effort;

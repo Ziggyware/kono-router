@@ -5,7 +5,7 @@
  * next to bare leaf names. This pulls the renderer straight out of index.html
  * so the markup and the behaviour cannot drift apart.
  */
-import { MODEL_LANES, DEFAULT_MODEL_ID, DEFAULT_TEMPERATURE } from "../constants.ts";
+import { IMAGE_GENERATION_DEFAULTS, MODEL_LANES, DEFAULT_MODEL_ID, DEFAULT_TEMPERATURE } from "../constants.ts";
 import { readUiBundle } from "./ui_src.ts";
 const page = await readUiBundle("ui/catalog.js");
 const configSource = await readUiBundle("ui/config.js");
@@ -17,6 +17,9 @@ Deno.test("server and browser defaults agree on model lanes and chat generation"
   }
   if (KONO_CONFIG.chatParams.pmodel !== DEFAULT_MODEL_ID) throw new Error("browser default model differs from the server default");
   if (Number(KONO_CONFIG.chatParams.ptemp) !== DEFAULT_TEMPERATURE) throw new Error("browser default temperature differs from the server default");
+  for (const [key, value] of Object.entries(IMAGE_GENERATION_DEFAULTS)) {
+    if (KONO_CONFIG.images[key] !== value) throw new Error(`browser image default ${key} differs from the server default`);
+  }
 });
 
 const start = page.indexOf("const LANE_IDS");

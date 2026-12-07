@@ -3,7 +3,7 @@
 
 import { clamp as clampNum } from "../math.ts";
 import { startTrace } from "../trace.ts";
-import { IMAGE_STATS } from "../constants.ts";
+import { IMAGE_GENERATION_DEFAULTS, IMAGE_STATS } from "../constants.ts";
 import type { Json } from "../types.ts";
 import { errText, logErr, buildRotatedHeaders } from "../util.ts";
 import { IMAGE_BLOCKED, kv, honoApp, IMAGE_MODELS } from "../state.ts";
@@ -43,14 +43,17 @@ export async function generateViaOpenAIImages(url: string, headers: Record<strin
 
 
 export function parseImageSize(size: unknown): { width: number; height: number } {
-  switch (String(size || "1024x1024")) {
+  switch (String(size || IMAGE_GENERATION_DEFAULTS.size)) {
     case "512x512": return { width: 512, height: 512 };
     case "1024x1024": return { width: 1024, height: 1024 };
     case "1024x576": return { width: 1024, height: 576 };
     case "576x1024": return { width: 576, height: 1024 };
     case "1792x1024": return { width: 1792, height: 1024 };
     case "1024x1792": return { width: 1024, height: 1792 };
-    default: return { width: 1024, height: 1024 };
+    default: {
+      const [width, height] = IMAGE_GENERATION_DEFAULTS.size.split("x").map(Number);
+      return { width: Number.isFinite(width) ? width : 1024, height: Number.isFinite(height) ? height : 1024 };
+    }
   }
 }
 
@@ -93,13 +96,22 @@ export async function generateViaPollinations(
 
 
 
-export async function generateViaHorde(prompt: string, width: number, height: number, budgetMs = 45000): Promise<string> {
+export async function generateViaHorde(
+  prompt: string,
+  width: number,
+  height: number,
+  options: { steps?: number; cfgScale?: number; samplerName?: string; seed?: number; budgetMs?: number } = {},
+): Promise<string> {
+  const steps = Math.round(clampNum(options.steps ?? IMAGE_GENERATION_DEFAULTS.steps, 1, 50));
+  const cfgScale = clampNum(options.cfgScale ?? IMAGE_GENERATION_DEFAULTS.cfgScale, 0, 30);
+  const samplerName = String(options.samplerName ?? IMAGE_GENERATION_DEFAULTS.samplerName).trim().slice(0, 48) || IMAGE_GENERATION_DEFAULTS.samplerName;
+  const budgetMs = Math.round(clampNum(options.budgetMs ?? 45000, 1_000, 120_000));
   const submit = await fetch("https://stablehorde.net/api/v2/generate/async", {
     method: "POST",
     headers: { "content-type": "application/json", apikey: "0000000000" },
     body: JSON.stringify({
       prompt,
-      params: { width, height, steps: 20, sampler_name: "k_euler", cfg_scale: 7, n: 1 },
+      params: { width, height, steps, sampler_name: samplerName, cfg_scale: cfgScale, n: 1, ...(options.seed !== undefined ? { seed: String(options.seed) } : {}) },
       models: ["stable_diffusion"],
       slow_workers: true,
     }),
@@ -169,13 +181,19 @@ honoApp.post("/v1/images/generations", async (c) => {
   const prompt = String(body.prompt || "").trim() || "abstract geometric composition";
   const requestedModel = String(body.model || "kono-image");
   const spec = IMAGE_MODELS.find((img) => img.id === requestedModel) || IMAGE_MODELS[0];
-  const sizeText = `${parseImageSize(body.size).width}x${parseImageSize(body.size).height}`;
+  const { width, height } = parseImageSize(body.size);
+  const sizeText = `${width}x${height}`;
   const standard = await openAIImageBackends().catch(() => []);
   const pinned = standard.find((b) => b.id === requestedModel);
-  const { width, height } = parseImageSize(body.size);
-  const n = Math.round(clampNum(Number(body.n || 1) || 1, 1, 4));
+  const n = Math.round(clampNum(Number(body.n || IMAGE_GENERATION_DEFAULTS.count) || IMAGE_GENERATION_DEFAULTS.count, 1, IMAGE_GENERATION_DEFAULTS.maxCount));
+  const stepsRaw = Number(body.steps);
+  const steps = Number.isFinite(stepsRaw) && body.steps !== "" ? Math.round(clampNum(stepsRaw, 1, 50)) : IMAGE_GENERATION_DEFAULTS.steps;
+  const cfgRaw = Number(body.cfg_scale);
+  const cfgScale = Number.isFinite(cfgRaw) && body.cfg_scale !== "" ? clampNum(cfgRaw, 0, 30) : IMAGE_GENERATION_DEFAULTS.cfgScale;
+  const samplerName = typeof body.sampler_name === "string" ? body.sampler_name.trim().slice(0, 48) || IMAGE_GENERATION_DEFAULTS.samplerName : IMAGE_GENERATION_DEFAULTS.samplerName;
+  const seed = typeof body.seed === "number" && Number.isSafeInteger(body.seed) && body.seed >= 0 && body.seed <= 2_147_483_647 ? body.seed : undefined;
   const wantB64 = String(body.response_format || "url") === "b64_json";
-  const root = startTrace("images.generations", { "model.requested": requestedModel, n, width, height, b64: wantB64 }, c.req.header("traceparent"));
+  const root = startTrace("images.generations", { "model.requested": requestedModel, n, width, height, steps, cfg_scale: cfgScale, sampler_name: samplerName, ...(seed !== undefined ? { seed } : {}), b64: wantB64 }, c.req.header("traceparent"));
   root.io("request", body);
 
   // There is no placeholder image: a generation that no backend produced is
@@ -206,6 +224,7 @@ honoApp.post("/v1/images/generations", async (c) => {
   let pending = 0;
 
   for (let i = 0; i < n; i++) {
+    const imageSeed = seed === undefined ? undefined : (seed + i) % 2_147_483_648;
     let url: string | null = null;
     for (let round = 0; round < ROUNDS && !url; round++) {
       for (const variant of chain) {
@@ -213,15 +232,15 @@ honoApp.post("/v1/images/generations", async (c) => {
         const attempt = root.child("attempt", { backend: variant.id, provider: variant.provider, image: i, round: round + 1 });
         try {
           if (variant.provider === "horde") {
-            url = await attempt.run(() => generateViaHorde(prompt, width, height));
+            url = await attempt.run(() => generateViaHorde(prompt, width, height, { steps, cfgScale, samplerName, ...(imageSeed !== undefined ? { seed: imageSeed } : {}) }));
           } else if (variant.provider === "openai-images") {
             try {
               url = await attempt.run(() => generateViaOpenAIImages(variant.url!, variant.headers ?? {}, variant.upstreamModel, prompt, sizeText));
               await noteImageOutcome(variant.id);
             } catch (e) { await noteImageOutcome(variant.id, e); throw e; }
           } else {
-            const seed = Math.floor(Math.random() * 1000000) + i;
-            url = await attempt.run(() => generateViaPollinations(prompt, width, height, variant.upstreamModel, seed));
+            const pollinationsSeed = imageSeed ?? Math.floor(Math.random() * 1000000) + i;
+            url = await attempt.run(() => generateViaPollinations(prompt, width, height, variant.upstreamModel, pollinationsSeed));
           }
           attempt.end("ok", { outcome: "won" });
           winners.push(variant.id);
@@ -274,6 +293,7 @@ honoApp.post("/v1/images/generations", async (c) => {
       kono: {
         still_processing: true,
         requested_model: requestedModel,
+        image_options: { steps, cfg_scale: cfgScale, sampler_name: samplerName, seed: seed ?? null },
         backends: winners,
         providers_reviewed: chain.length,
         sweeps: ROUNDS,
@@ -294,6 +314,7 @@ honoApp.post("/v1/images/generations", async (c) => {
       still_processing: stillProcessing,
       pending,
       requested_model: requestedModel,
+      image_options: { steps, cfg_scale: cfgScale, sampler_name: samplerName, seed: seed ?? null },
       backends: winners,
       backends_tried: errors.length + data.length,
       errors: errors.slice(0, 8),

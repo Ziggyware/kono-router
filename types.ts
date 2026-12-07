@@ -92,7 +92,7 @@ export type RoutingMode = "fast" | "smart" | "code" | "reasoning";
 export interface CompletionResult {
   content: string;
   reasoningContent: string | null;
-  toolCalls?: unknown[];
+  toolCalls?: ToolCallDelta[];
   ttftMs: number;
   totalMs: number;
   estTokens: number;
@@ -102,6 +102,15 @@ export interface CompletionOptions {
   temperature?: number;
   max_tokens?: number;
   top_p?: number;
+  top_k?: number;
+  top_a?: number;
+  min_p?: number;
+  frequency_penalty?: number;
+  presence_penalty?: number;
+  repetition_penalty?: number;
+  seed?: number;
+  stop?: string | string[];
+  logit_bias?: Record<string, number>;
   reasoning_effort?: string;
   tools?: unknown[];
   tool_choice?: unknown;

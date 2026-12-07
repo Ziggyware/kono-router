@@ -1,5 +1,5 @@
 // =====================================================================
-// ARCHITECT — tool-using agent; one fenced ```action JSON per reply, max 8 rounds
+// ARCHITECT — tool-using agent; one fenced ```action JSON per reply, configurable rounds
 // =====================================================================
 const AFILES = ["main.ts", "math.ts", "trace.ts", "index.html", "openapi.json", "CHANGES.md", "services.json", "deno.json"];
 const ARCH_PROMPT = [
@@ -167,6 +167,17 @@ function renderArch() {
 async function sendArch() {
   const text = $("#ainput").value.trim();
   if (!text || arch.ctl) return;
+  let settings;
+  try {
+    const temperature = optionalSamplingNumber("p-architect-temperature", "Architect temperature", 0, 2);
+    const maxRounds = optionalSamplingNumber("p-architect-rounds", "Architect rounds", 1, 32, true);
+    const maxTokens = optionalSamplingNumber("p-architect-max-tokens", "Architect max tokens", 1, 32768, true);
+    settings = {
+      temperature: temperature ?? KONO_CONFIG.generation.architectTemperature,
+      maxRounds: maxRounds ?? KONO_CONFIG.generation.architectMaxRounds,
+      ...(maxTokens !== undefined ? { maxTokens } : {}),
+    };
+  } catch (e) { toast(e.message, true); return; }
   $("#ainput").value = ""; autosize($("#ainput"));
   arch.history.push({ role: "user", content: text });
   archMsg("user", text);
@@ -177,9 +188,9 @@ async function sendArch() {
   const t0 = performance.now();
   let final = "", rounds = 0;
   try {
-    for (rounds = 1; rounds <= 8; rounds++) {
+    for (rounds = 1; rounds <= settings.maxRounds; rounds++) {
       const working = line(`<span class="dim">round ${rounds} · thinking</span>`);
-      const res = await req("/v1/chat/completions", { method: "POST", signal: arch.ctl.signal, body: { model: $("#amodel")?.value.trim() || KONO_CONFIG.models.smart, temperature: KONO_CONFIG.generation.architectTemperature, messages: [{ role: "system", content: ARCH_PROMPT }, ...arch.history] } });
+      const res = await req("/v1/chat/completions", { method: "POST", signal: arch.ctl.signal, body: { model: $("#amodel")?.value.trim() || KONO_CONFIG.models.smart, temperature: settings.temperature, ...(settings.maxTokens ? { max_tokens: settings.maxTokens } : {}), messages: [{ role: "system", content: ARCH_PROMPT }, ...arch.history] } });
       if (res.error) throw new Error(cleanErrorText(res.error.message) || "chat failed");
       if (res.kono?.degraded === true) throw new Error("all endpoints failed — no plan inserted");
       const reply = res.choices?.[0]?.message?.content ?? "";
@@ -188,7 +199,7 @@ async function sendArch() {
       arch.history.push({ role: "assistant", content: reply });
       const action = parseAction(reply);
       if (!action) {
-        if ((reply.includes("```action") || /"tool"\s*:/.test(reply)) && rounds < 8) {
+        if ((reply.includes("```action") || /"tool"\s*:/.test(reply)) && rounds < settings.maxRounds) {
           line(`<span class="warn">unparseable action · asking for valid JSON</span>`);
           arch.history.push({ role: "user", content: "[Tool result: system] (FAILED) Action block was not valid JSON. Resend exactly one ```action block with valid JSON only." });
           continue;
@@ -203,14 +214,14 @@ async function sendArch() {
       try { r = await runTool(action); } catch (e) { r = { ok: false, detail: `${action.tool} failed: ${e.message}` }; }
       l.innerHTML = `<span class="acc">${esc(action.tool)}</span> <span class="${r.ok ? "ok" : "no"}">${r.ok ? "ok" : "failed"}</span> <span class="dim">${esc(r.detail.split("\n")[0].slice(0, 140))}</span>${tr ? ` <a href="#" data-tr="${tr}">trace</a>` : ""}`;
       arch.history.push({ role: "user", content: `[Tool result: ${action.tool}]${r.ok ? "" : " (FAILED)"} ${r.detail}` });
-      if (rounds === 8) final = "Used all 8 tool rounds. Say continue to resume.";
+      if (rounds === settings.maxRounds) final = `Used all ${settings.maxRounds} tool rounds. Say continue to resume.`;
     }
   } catch (e) {
     final = "";
     line(`<span class="err">${esc(e.name === "AbortError" ? "stopped" : e.message)}</span>`);
   }
   if (final) renderMd(md, final);
-  $(".foot", el).textContent = `${Math.min(rounds, 8)} round${rounds > 1 ? "s" : ""} · ${ms(performance.now() - t0)}`;
+  $(".foot", el).textContent = `${Math.min(rounds, settings.maxRounds)} round${rounds > 1 ? "s" : ""} · ${ms(performance.now() - t0)}`;
   store.set("arch", arch.history.slice(-60));
   arch.ctl = null;
   $("#asend").hidden = false; $("#astop").hidden = true;

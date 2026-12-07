@@ -15,7 +15,7 @@ import { workspaceBrief, workspaceSigFor } from "../../toolbox/project.ts";
 import { buildGate } from "../../toolbox/testing.ts";
 import type { GateVerdict } from "../../toolbox/testing.ts";
 import { autoToolsForClass, mergeToolDeclarations, resolveAutoToolNames, toToolSpecs, toolPreamble } from "../../tools.ts";
-import type { CompletionOptions, Json, RankOptions, RoutingMode, ScoredCandidate } from "../../types.ts";
+import type { Json, RankOptions, RoutingMode, ScoredCandidate } from "../../types.ts";
 import { armCellKey, classifyPromptIntent, errText, extractMessageText, logErr, maxToolRounds, toolNamespace, toolPlaneEnabled } from "../../util.ts";
 import { ESCALATION_POLICY, SWEEP_POLICY, WIDE_POLICY, combineSignals, hedgedDispatch } from "../chat-dispatch.ts";
 import type { Dispatched, HedgePolicy } from "../chat-dispatch.ts";
@@ -26,6 +26,7 @@ import type { Span } from "../../trace.ts";
 import type { ChatRequestState } from "./state.ts";
 import { clientToolNamesFrom } from "./tool-names.ts";
 import { userTextContext } from "./request-text.ts";
+import { buildCompletionOptions } from "./sampling.ts";
 
 export async function prepareChatSetup(c: Context, root: Span, state: ChatRequestState) {
   const { tried } = state;
@@ -141,21 +142,7 @@ try {
     } catch {
       state.endpointsAvailable = PROVIDERS.filter((p) => p.isConfigured()).length;
     }
-const completionOptions: CompletionOptions = {
-      temperature: typeof body.temperature === "number" ? body.temperature : undefined,
-      max_tokens: typeof body.max_tokens === "number"
-        ? body.max_tokens
-        : typeof body.max_completion_tokens === "number"
-        ? body.max_completion_tokens
-        : artifactBudget,
-      top_p: typeof body.top_p === "number" ? body.top_p : undefined,
-      reasoning_effort: typeof body.reasoning_effort === "string" ? body.reasoning_effort : undefined,
-      tools: hasTools ? declaredTools : undefined,
-      tool_choice: body.tool_choice,
-      parallel_tool_calls: typeof body.parallel_tool_calls === "boolean" ? body.parallel_tool_calls : undefined,
-      reasoning: body.reasoning,
-      response_format: body.response_format,
-    };
+const completionOptions = buildCompletionOptions(body, artifactBudget, hasTools, declaredTools);
 const workspaceToolRequired = shouldRequireInitialTool(planeActive, stallArtifact, clientToolNames, body.tool_choice);
 if (workspaceToolRequired) completionOptions.tool_choice = "required";
 const workspaceEffortDefaulted = planeActive && stallArtifact && !completionOptions.reasoning_effort;

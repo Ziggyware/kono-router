@@ -33,3 +33,16 @@ Deno.test("openapi paths match registered routes", async () => {
   for (const r of registered) assert(documented.has(r), `undocumented route ${r}`);
   for (const d of documented) assert(registered.has(d), `documented route not registered ${d}`);
 });
+
+Deno.test("OpenAPI documents bounded chat and image-generation options", async () => {
+  const spec = JSON.parse(await Deno.readTextFile("openapi.json"));
+  const schemas = spec.components.schemas;
+  const chat = schemas.ChatRequest.properties;
+  const images = schemas.ImageRequest.properties;
+  const imageResponse = schemas.ImageResponse.properties.kono.properties;
+  assert(chat.max_tokens.maximum === 32768 && chat.max_completion_tokens.maximum === 32768, "chat token limits match request normalization");
+  assert(chat.top_k.minimum === 1 && chat.top_k.maximum === 500, "top_k bounds are documented");
+  assert(chat.stop.oneOf[1].maxItems === 4 && chat.logit_bias.maxProperties === 256, "structured chat settings are bounded in the schema");
+  assert(images.steps.maximum === 50 && images.cfg_scale.maximum === 30 && images.sampler_name.maxLength === 48, "image quality bounds are documented");
+  assert(imageResponse.image_options.properties.seed.type.includes("null"), "image response metadata documents the optional seed");
+});
