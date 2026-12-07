@@ -31,17 +31,35 @@ export const clipboardTools: ToolSpec[] = [
     parameters: {
       type: "object",
       properties: {
-        op: { type: "string", enum: ["get", "set", "append", "list", "clear", "undo"], default: "get" },
-        slot: { type: "string", default: "default", description: "Named buffer, e.g. draft, payload, todo." },
+        op: {
+          type: "string",
+          enum: ["get", "set", "append", "list", "clear", "undo"],
+          default: "get",
+        },
+        slot: {
+          type: "string",
+          default: "default",
+          description: "Named buffer, e.g. draft, payload, todo.",
+        },
         text: { type: "string", description: "Content for set/append." },
-        ttl_seconds: { type: "integer", minimum: 0, maximum: 2_592_000, default: 0, description: "0 = never expires." },
+        ttl_seconds: {
+          type: "integer",
+          minimum: 0,
+          maximum: 2_592_000,
+          default: 0,
+          description: "0 = never expires.",
+        },
       },
       required: ["op"],
       additionalProperties: false,
     },
     run: async (args, ctx) => {
       const s = slots(ctx);
-      const slot = String(args.slot ?? "default").replace(/[^a-z0-9_.-]+/gi, "-").slice(0, 60) || "default";
+      const slot =
+        String(args.slot ?? "default").replace(/[^a-z0-9_.-]+/gi, "-").slice(
+          0,
+          60,
+        ) || "default";
       const key = ["clip", slot];
       const op = String(args.op ?? "get");
       const existing = await s.get<Slot>(key);
@@ -51,7 +69,9 @@ export const clipboardTools: ToolSpec[] = [
         return {
           count: rows.length,
           slots: rows.map((r) => ({
-            slot: r.value.slot, chars: r.value.text.length, rev: r.value.rev,
+            slot: r.value.slot,
+            chars: r.value.text.length,
+            rev: r.value.rev,
             at: new Date(r.value.at).toISOString(),
             preview: truncate(r.value.text.replace(/\s+/g, " "), 120),
           })),
@@ -64,21 +84,57 @@ export const clipboardTools: ToolSpec[] = [
       }
       if (op === "get") {
         if (!existing) return { op, slot, found: false, text: "" };
-        return { op, slot, found: true, text: existing.text, chars: existing.text.length, rev: existing.rev, at: new Date(existing.at).toISOString(), history: existing.history.map((h) => ({ rev: h.rev, at: new Date(h.at).toISOString(), preview: truncate(h.text, 120) })) };
+        return {
+          op,
+          slot,
+          found: true,
+          text: existing.text,
+          chars: existing.text.length,
+          rev: existing.rev,
+          at: new Date(existing.at).toISOString(),
+          history: existing.history.map((h) => ({
+            rev: h.rev,
+            at: new Date(h.at).toISOString(),
+            preview: truncate(h.text, 120),
+          })),
+        };
       }
       if (op === "undo") {
-        if (!existing?.history.length) return { op, slot, undone: false, reason: "no history" };
+        if (!existing?.history.length) {
+          return { op, slot, undone: false, reason: "no history" };
+        }
         const [prev, ...rest] = existing.history;
-        const restored: Slot = { ...existing, text: prev.text, at: Date.now(), rev: existing.rev + 1, history: rest };
-        await s.put(key, restored, existing.expires || undefined);
-        return { op, slot, undone: true, rev: restored.rev, chars: restored.text.length, text: restored.text };
+        const restored: Slot = {
+          ...existing,
+          text: prev.text,
+          at: Date.now(),
+          rev: existing.rev + 1,
+          history: rest,
+        };
+        const remainingTtl = existing.expires
+          ? Math.max(0, existing.expires - Date.now())
+          : undefined;
+        await s.put(key, restored, remainingTtl);
+        return {
+          op,
+          slot,
+          undone: true,
+          rev: restored.rev,
+          chars: restored.text.length,
+          text: restored.text,
+        };
       }
 
       const incoming = String(args.text ?? "");
       if (!incoming) throw new Error(`${op} needs text`);
-      const merged = op === "append" && existing ? `${existing.text}${incoming}` : incoming;
-      if (merged.length > MAX_CHARS) throw new Error(`clipboard slot exceeds ${MAX_CHARS} characters`);
-      const ttl = Math.max(0, Math.min(2_592_000, Number(args.ttl_seconds ?? 0))) * 1000;
+      const merged = op === "append" && existing
+        ? `${existing.text}${incoming}`
+        : incoming;
+      if (merged.length > MAX_CHARS) {
+        throw new Error(`clipboard slot exceeds ${MAX_CHARS} characters`);
+      }
+      const ttl =
+        Math.max(0, Math.min(2_592_000, Number(args.ttl_seconds ?? 0))) * 1000;
       const record: Slot = {
         slot,
         text: merged,
@@ -86,12 +142,21 @@ export const clipboardTools: ToolSpec[] = [
         at: Date.now(),
         expires: ttl > 0 ? Date.now() + ttl : 0,
         history: [
-          ...(existing ? [{ text: existing.text, at: existing.at, rev: existing.rev }] : []),
+          ...(existing
+            ? [{ text: existing.text, at: existing.at, rev: existing.rev }]
+            : []),
           ...(existing?.history ?? []),
         ].slice(0, HISTORY),
       };
       await s.put(key, record, ttl > 0 ? ttl : undefined);
-      return { op, slot, chars: merged.length, rev: record.rev, preview: truncate(merged, 240), expires: record.expires ? new Date(record.expires).toISOString() : null };
+      return {
+        op,
+        slot,
+        chars: merged.length,
+        rev: record.rev,
+        preview: truncate(merged, 240),
+        expires: record.expires ? new Date(record.expires).toISOString() : null,
+      };
     },
   },
 ];

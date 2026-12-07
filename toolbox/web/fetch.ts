@@ -1,7 +1,7 @@
 import { cacheGet, cachePut, store } from "../store.ts";
 import type { ToolContext } from "../types.ts";
 import { utf8 } from "../util.ts";
-import { DEFAULT_CACHE_MS, MAX_BYTES, UA, guard } from "./ssrf.ts";
+import { DEFAULT_CACHE_MS, guard, MAX_BYTES, UA } from "./ssrf.ts";
 
 // --- fetcher ----------------------------------------------------------------
 
@@ -41,9 +41,18 @@ function headerObject(h: Headers): Record<string, string> {
   return out;
 }
 
-async function readCapped(res: Response, maxBytes: number): Promise<{ body: Uint8Array; truncated: boolean }> {
+async function readCapped(
+  res: Response,
+  maxBytes: number,
+): Promise<{ body: Uint8Array; truncated: boolean }> {
   const reader = res.body?.getReader();
-  if (!reader) return { body: new Uint8Array(await res.arrayBuffer()), truncated: false };
+  if (!reader) {
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    return {
+      body: bytes.subarray(0, maxBytes),
+      truncated: bytes.length > maxBytes,
+    };
+  }
   const chunks: Uint8Array[] = [];
   let size = 0;
   let truncated = false;
@@ -62,29 +71,56 @@ async function readCapped(res: Response, maxBytes: number): Promise<{ body: Uint
   const total = chunks.reduce((n, c) => n + c.length, 0);
   const body = new Uint8Array(total);
   let at = 0;
-  for (const c of chunks) { body.set(c, at); at += c.length; }
+  for (const c of chunks) {
+    body.set(c, at);
+    at += c.length;
+  }
   void size;
   return { body, truncated };
 }
 
-export async function httpFetch(raw: string, opts: FetchOpts, ctx: ToolContext): Promise<Fetched> {
+export async function httpFetch(
+  raw: string,
+  opts: FetchOpts,
+  ctx: ToolContext,
+): Promise<Fetched> {
   const started = performance.now();
   const timeoutMs = opts.timeoutMs ?? 20_000;
   const maxBytes = Math.min(opts.maxBytes ?? MAX_BYTES, 8 * 1024 * 1024);
   const doFetch = ctx.caps?.fetch ?? fetch;
   const method = (opts.method ?? "GET").toUpperCase();
   const cacheMs = opts.cacheMs ?? DEFAULT_CACHE_MS;
-  const cacheKey = ["http", method, raw, opts.body ? raw.length + ":" + opts.body.slice(0, 200) : ""];
+  const cacheKey = [
+    "http",
+    method,
+    raw,
+    opts.body ? raw.length + ":" + opts.body.slice(0, 200) : "",
+  ];
 
   if (method === "GET" && cacheMs > 0) {
-    const hit = await cacheGet<{ status: number; headers: Record<string, string>; body: string; contentType: string }>(
-      store(ctx.caps), cacheKey, cacheMs, Math.max(cacheMs, 60_000),
+    const hit = await cacheGet<
+      {
+        status: number;
+        headers: Record<string, string>;
+        body: string;
+        contentType: string;
+      }
+    >(
+      store(ctx.caps),
+      cacheKey,
+      cacheMs,
+      Math.max(cacheMs, 60_000),
     ).catch(() => null);
     if (hit) {
       ctx.event?.("web.cache_hit", { url: raw });
       return {
-        url: raw, status: hit.status, headers: hit.headers, body: utf8(hit.body),
-        contentType: hit.contentType, truncated: false, cached: true,
+        url: raw,
+        status: hit.status,
+        headers: hit.headers,
+        body: utf8(hit.body),
+        contentType: hit.contentType,
+        truncated: false,
+        cached: true,
         ms: Math.max(0, Math.round(performance.now() - started)),
       };
     }
@@ -99,7 +135,8 @@ export async function httpFetch(raw: string, opts: FetchOpts, ctx: ToolContext):
       method,
       headers: {
         "user-agent": UA,
-        "accept": "text/html,application/xhtml+xml,application/json;q=0.9,text/plain;q=0.8,*/*;q=0.5",
+        "accept":
+          "text/html,application/xhtml+xml,application/json;q=0.9,text/plain;q=0.8,*/*;q=0.5",
         "accept-language": "en-US,en;q=0.8",
         ...(opts.headers ?? {}),
       },
@@ -124,12 +161,21 @@ export async function httpFetch(raw: string, opts: FetchOpts, ctx: ToolContext):
     const textish = /json|text|xml|javascript/i.test(contentType);
     if (textish && body.length < 512 * 1024) {
       await cachePut(store(ctx.caps), cacheKey, {
-        status: res.status, headers, contentType, body: new TextDecoder().decode(body),
+        status: res.status,
+        headers,
+        contentType,
+        body: new TextDecoder().decode(body),
       }, Math.max(cacheMs, 60_000)).catch(() => {});
     }
   }
   return {
-    url: url.toString(), status: res.status, headers, body, contentType,
-    truncated, cached: false, ms: Math.max(0, Math.round(performance.now() - started)),
+    url: url.toString(),
+    status: res.status,
+    headers,
+    body,
+    contentType,
+    truncated,
+    cached: false,
+    ms: Math.max(0, Math.round(performance.now() - started)),
   };
 }

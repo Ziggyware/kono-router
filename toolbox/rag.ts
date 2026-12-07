@@ -7,7 +7,17 @@
 
 import { store } from "./store.ts";
 import { contentId, truncate, ulid } from "./util.ts";
-import { bm25, chunkText, cosineI8, dequantize, embed, mmrOrder, quantize, rankOf, rrf } from "./vec.ts";
+import {
+  bm25,
+  chunkText,
+  cosineI8,
+  dequantize,
+  embed,
+  mmrOrder,
+  quantize,
+  rankOf,
+  rrf,
+} from "./vec.ts";
 import { extractPage, httpFetch } from "./web.ts";
 import type { Json, ToolContext, ToolSpec } from "./types.ts";
 
@@ -42,27 +52,51 @@ const collKey = (name: string): string[] => ["rag", "c", name];
 const chunkKey = (coll: string, id: string): string[] => ["rag", "d", coll, id];
 
 const validName = (raw: string): string => {
-  const name = raw.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "-").slice(0, 48);
+  const name = raw.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "-").slice(
+    0,
+    48,
+  );
   if (!name) throw new Error("collection name is empty");
   return name;
 };
 
-async function getCollection(ctx: ToolContext, name: string): Promise<Collection> {
+async function getCollection(
+  ctx: ToolContext,
+  name: string,
+): Promise<Collection> {
   return (await ragStore(ctx).get<Collection>(collKey(name))) ?? {
-    name, created: Date.now(), updated: Date.now(), docs: 0, chunks: 0, chars: 0, searches: 0,
+    name,
+    created: Date.now(),
+    updated: Date.now(),
+    docs: 0,
+    chunks: 0,
+    chars: 0,
+    searches: 0,
   };
 }
 
 async function allChunks(ctx: ToolContext, coll: string): Promise<Chunk[]> {
-  const rows = await ragStore(ctx).list<Chunk>(["rag", "d", coll], { limit: MAX_CHUNKS });
-  return rows.map((r) => r.value).filter((c) => c && typeof c.text === "string");
+  const rows = await ragStore(ctx).list<Chunk>(["rag", "d", coll], {
+    limit: MAX_CHUNKS,
+  });
+  return rows.map((r) => r.value).filter((c) =>
+    c && typeof c.text === "string"
+  );
 }
 
 /** Fetch and read a URL as ingestion source. */
-async function readUrl(url: string, ctx: ToolContext): Promise<{ text: string; title: string }> {
+async function readUrl(
+  url: string,
+  ctx: ToolContext,
+): Promise<{ text: string; title: string }> {
   const res = await httpFetch(url, { timeoutMs: 20_000 }, ctx);
+  if (res.status < 200 || res.status >= 300) {
+    throw new Error(`URL returned HTTP ${res.status}`);
+  }
   const raw = new TextDecoder().decode(res.body);
-  const page = /html/i.test(res.contentType) ? extractPage(raw, res.url) : { markdown: raw, title: "" };
+  const page = /html/i.test(res.contentType)
+    ? extractPage(raw, res.url)
+    : { markdown: raw, title: "" };
   return { text: page.markdown.slice(0, MAX_DOC_CHARS), title: page.title };
 }
 
@@ -70,14 +104,24 @@ export const ragTools: ToolSpec[] = [
   {
     name: "rag_index",
     kind: "rag",
-    aliases: ["index_documents", "add_to_index", "ingest", "knowledge_add", "upsert_docs"],
+    aliases: [
+      "index_documents",
+      "add_to_index",
+      "ingest",
+      "knowledge_add",
+      "upsert_docs",
+    ],
     description:
       "Add documents to a searchable knowledge collection. Pass text documents, or URLs to fetch and index. Text is chunked by paragraph, embedded and stored content-addressed (re-indexing identical text is free). Use it whenever material is too large to keep in context but may be needed later.",
     timeoutMs: 60_000,
     parameters: {
       type: "object",
       properties: {
-        collection: { type: "string", default: "default", description: "Logical collection, e.g. \"project-x\" or \"api-docs\"." },
+        collection: {
+          type: "string",
+          default: "default",
+          description: 'Logical collection, e.g. "project-x" or "api-docs".',
+        },
         docs: {
           type: "array",
           description: "Documents to index.",
@@ -92,22 +136,44 @@ export const ragTools: ToolSpec[] = [
             required: ["text"],
           },
         },
-        urls: { type: "array", items: { type: "string" }, description: "URLs to fetch and index (one document each)." },
-        chunk_chars: { type: "integer", minimum: 200, maximum: 4000, default: 1000 },
-        overlap: { type: "integer", minimum: 0, maximum: 500, default: 120 },
-        replace: { type: "boolean", default: false, description: "Delete the collection before indexing." },
+        urls: {
+          type: "array",
+          items: { type: "string" },
+          description: "URLs to fetch and index (one document each).",
+        },
+        chunk_chars: {
+          type: "integer",
+          minimum: 200,
+          maximum: 4000,
+          default: 1000,
+        },
+        overlap: {
+          type: "integer",
+          minimum: 0,
+          maximum: 500,
+          default: 120,
+          description:
+            "Overlap between chunks; the effective value is capped at half of chunk_chars.",
+        },
+        replace: {
+          type: "boolean",
+          default: false,
+          description: "Delete the collection before indexing.",
+        },
       },
       additionalProperties: false,
     },
     run: async (args, ctx) => {
       const s = ragStore(ctx);
       const coll = validName(String(args.collection ?? "default"));
-      if (args.replace === true) {
-        for (const c of await allChunks(ctx, coll)) await s.del(chunkKey(coll, c.id));
-      }
-      const chunkChars = Math.max(200, Math.min(4000, Number(args.chunk_chars ?? 1000)));
+      const chunkChars = Math.max(
+        200,
+        Math.min(4000, Number(args.chunk_chars ?? 1000)),
+      );
       const overlap = Math.max(0, Math.min(500, Number(args.overlap ?? 120)));
-      const docs: Array<{ id: string; text: string; source: string; meta?: Json }> = [];
+      const docs: Array<
+        { id: string; text: string; source: string; meta?: Json }
+      > = [];
 
       for (const raw of Array.isArray(args.docs) ? args.docs as Json[] : []) {
         const text = String(raw.text ?? "");
@@ -116,39 +182,84 @@ export const ragTools: ToolSpec[] = [
           id: String(raw.id ?? ulid()).slice(0, 80),
           text: text.slice(0, MAX_DOC_CHARS),
           source: String(raw.source ?? raw.id ?? "inline"),
-          ...(raw.meta && typeof raw.meta === "object" ? { meta: raw.meta as Json } : {}),
+          ...(raw.meta && typeof raw.meta === "object"
+            ? { meta: raw.meta as Json }
+            : {}),
         });
       }
-      for (const url of Array.isArray(args.urls) ? args.urls.map(String).slice(0, 10) : []) {
+      for (
+        const url of Array.isArray(args.urls)
+          ? args.urls.map(String).slice(0, 10)
+          : []
+      ) {
         const page = await readUrl(url, ctx);
         if (!page.text.trim()) continue;
-        docs.push({ id: ulid(), text: page.text, source: url, meta: { title: page.title } });
+        docs.push({
+          id: ulid(),
+          text: page.text,
+          source: url,
+          meta: { title: page.title },
+        });
       }
-      if (docs.length === 0) throw new Error("nothing to index: provide docs[] or urls[]");
+      if (docs.length === 0) {
+        throw new Error("nothing to index: provide docs[] or urls[]");
+      }
 
-      const known = new Set((await allChunks(ctx, coll)).map((c) => c.id));
-      let added = 0, duplicates = 0, chars = 0;
+      // Prepare and validate the complete write before a replace deletes the
+      // current index. Fetch failures and capacity errors must not erase it.
+      const existing = await allChunks(ctx, coll);
+      const replacing = args.replace === true;
+      const known = new Set(replacing ? [] : existing.map((c) => c.id));
+      const pending: Array<
+        { id: string; doc: typeof docs[number]; ord: number; text: string }
+      > = [];
+      let duplicates = 0;
       const byDoc: Json[] = [];
       for (const doc of docs) {
         const pieces = chunkText(doc.text, chunkChars, overlap);
         let indexed = 0;
         for (const [ord, piece] of pieces.entries()) {
-          const hash = await contentId(piece);
-          const id = hash;
-          if (known.has(id)) { duplicates++; continue; }
+          const id = await contentId(piece);
+          if (known.has(id)) {
+            duplicates++;
+            continue;
+          }
           known.add(id);
-          chars += piece.length;
-          const chunk: Chunk = {
-            id, coll, doc: doc.id, source: doc.source, ord,
-            text: piece, vec: quantize(embed(piece)), hash, at: Date.now(),
-            ...(doc.meta ? { meta: doc.meta } : {}),
-          };
-          await s.put(chunkKey(coll, id), chunk);
-          added++;
+          pending.push({ id, doc, ord, text: piece });
           indexed++;
         }
-        byDoc.push({ id: doc.id, source: doc.source, chunks: indexed, chars: doc.text.length });
+        byDoc.push({
+          id: doc.id,
+          source: doc.source,
+          chunks: indexed,
+          chars: doc.text.length,
+        });
       }
+      if (known.size > MAX_CHUNKS) {
+        throw new Error(
+          `collection limit is ${MAX_CHUNKS} unique chunks; this index would contain ${known.size}`,
+        );
+      }
+
+      if (replacing) {
+        for (const c of existing) await s.del(chunkKey(coll, c.id));
+      }
+      for (const item of pending) {
+        const chunk: Chunk = {
+          id: item.id,
+          coll,
+          doc: item.doc.id,
+          source: item.doc.source,
+          ord: item.ord,
+          text: item.text,
+          vec: quantize(embed(item.text)),
+          hash: item.id,
+          at: Date.now(),
+          ...(item.doc.meta ? { meta: item.doc.meta } : {}),
+        };
+        await s.put(chunkKey(coll, item.id), chunk);
+      }
+      const added = pending.length;
 
       const meta = await getCollection(ctx, coll);
       const stored = await allChunks(ctx, coll);
@@ -158,7 +269,7 @@ export const ragTools: ToolSpec[] = [
         updated: Date.now(),
         docs: new Set(stored.map((c) => c.doc)).size,
         chunks: count,
-        chars: (meta.chars ?? 0) + chars,
+        chars: stored.reduce((sum, c) => sum + c.text.length, 0),
       };
       await s.put(collKey(coll), next);
       ctx.event?.("rag.index", { collection: coll, added, duplicates });
@@ -176,7 +287,13 @@ export const ragTools: ToolSpec[] = [
   {
     name: "rag_search",
     kind: "rag",
-    aliases: ["search_index", "knowledge_search", "retrieve", "rag_query", "lookup"],
+    aliases: [
+      "search_index",
+      "knowledge_search",
+      "retrieve",
+      "rag_query",
+      "lookup",
+    ],
     description:
       "Search an indexed collection and get the best passages back with sources. Hybrid BM25 + dense retrieval fused by RRF, diversified with MMR so one document cannot monopolise the result, packed into a character budget. Prefer this over stuffing whole documents into context.",
     parameters: {
@@ -185,10 +302,25 @@ export const ragTools: ToolSpec[] = [
         query: { type: "string" },
         collection: { type: "string", default: "default" },
         k: { type: "integer", minimum: 1, maximum: 30, default: 8 },
-        mode: { type: "string", enum: ["hybrid", "bm25", "vector"], default: "hybrid" },
+        mode: {
+          type: "string",
+          enum: ["hybrid", "bm25", "vector"],
+          default: "hybrid",
+        },
         mmr: { type: "number", minimum: 0, maximum: 1, default: 0.7 },
-        budget_chars: { type: "integer", minimum: 200, maximum: 40_000, default: 6000, description: "Total passage budget for the answer." },
-        per_hit_chars: { type: "integer", minimum: 100, maximum: 4000, default: 900 },
+        budget_chars: {
+          type: "integer",
+          minimum: 200,
+          maximum: 40_000,
+          default: 6000,
+          description: "Total passage budget for the answer.",
+        },
+        per_hit_chars: {
+          type: "integer",
+          minimum: 100,
+          maximum: 4000,
+          default: 900,
+        },
         include_text: { type: "boolean", default: true },
       },
       required: ["query"],
@@ -201,18 +333,29 @@ export const ragTools: ToolSpec[] = [
       const query = String(args.query ?? "").trim();
       if (!query) throw new Error("query is empty");
       const chunks = await allChunks(ctx, coll);
-      if (chunks.length === 0) return { collection: coll, query, count: 0, hits: [], message: `collection "${coll}" is empty — index documents with rag_index first` };
+      if (chunks.length === 0) {
+        return {
+          collection: coll,
+          query,
+          count: 0,
+          hits: [],
+          message:
+            `collection "${coll}" is empty — index documents with rag_index first`,
+        };
+      }
 
       const mode = String(args.mode ?? "hybrid");
       const qvec = dequantize(quantize(embed(query)));
       const lexical = bm25(query, chunks);
-      const dense = chunks.map((c) => Math.max(0, cosineI8(qvec, dequantize(c.vec))));
+      const dense = chunks.map((c) =>
+        Math.max(0, cosineI8(qvec, dequantize(c.vec)))
+      );
       const lexicalNorm = normalize(lexical);
       const relevance = mode === "bm25"
         ? normalize(lexical)
         : mode === "vector"
-          ? normalize(dense)
-          : rrf([rankOf(lexical), rankOf(dense)]);
+        ? normalize(dense)
+        : rrf([rankOf(lexical), rankOf(dense)]);
 
       const k = Math.max(1, Math.min(30, Number(args.k ?? 8)));
       const order = mmrOrder(
@@ -221,8 +364,14 @@ export const ragTools: ToolSpec[] = [
         k,
         Math.max(0, Math.min(1, Number(args.mmr ?? 0.7))),
       );
-      const budget = Math.max(200, Math.min(40_000, Number(args.budget_chars ?? 6000)));
-      const perHit = Math.max(100, Math.min(4000, Number(args.per_hit_chars ?? 900)));
+      const budget = Math.max(
+        200,
+        Math.min(40_000, Number(args.budget_chars ?? 6000)),
+      );
+      const perHit = Math.max(
+        100,
+        Math.min(4000, Number(args.per_hit_chars ?? 900)),
+      );
       let used = 0;
       const hits: Json[] = [];
       for (const i of order) {
@@ -245,7 +394,11 @@ export const ragTools: ToolSpec[] = [
       }
 
       const meta = await getCollection(ctx, coll);
-      await s.put(collKey(coll), { ...meta, searches: (meta.searches ?? 0) + 1, updated: Date.now() }).catch(() => {});
+      await s.put(collKey(coll), {
+        ...meta,
+        searches: (meta.searches ?? 0) + 1,
+        updated: Date.now(),
+      }).catch(() => {});
       return {
         collection: coll,
         query,
@@ -269,7 +422,10 @@ export const ragTools: ToolSpec[] = [
     parameters: {
       type: "object",
       properties: {
-        collection: { type: "string", description: "Omit to list all collections." },
+        collection: {
+          type: "string",
+          description: "Omit to list all collections.",
+        },
         limit: { type: "integer", minimum: 1, maximum: 200, default: 50 },
       },
       additionalProperties: false,
@@ -279,9 +435,17 @@ export const ragTools: ToolSpec[] = [
       if (typeof args.collection === "string" && args.collection.trim()) {
         const coll = validName(args.collection);
         const meta = await getCollection(ctx, coll);
-        const docs = new Map<string, { source: string; chunks: number; chars: number }>();
-        for (const c of await allChunks(ctx, coll).then((cs) => cs.slice(0, Number(args.limit ?? 50) * 20))) {
-          const entry = docs.get(c.doc) ?? { source: c.source, chunks: 0, chars: 0 };
+        const docs = new Map<
+          string,
+          { source: string; chunks: number; chars: number }
+        >();
+        for (
+          const c of await allChunks(ctx, coll).then((cs) =>
+            cs.slice(0, Number(args.limit ?? 50) * 20)
+          )
+        ) {
+          const entry = docs.get(c.doc) ??
+            { source: c.source, chunks: 0, chars: 0 };
           entry.chunks++;
           entry.chars += c.text.length;
           docs.set(c.doc, entry);
@@ -289,12 +453,18 @@ export const ragTools: ToolSpec[] = [
         return {
           collection: coll,
           ...meta,
-          documents: [...docs.entries()].slice(0, Number(args.limit ?? 50)).map(([id, v]) => ({ id, ...v })),
+          documents: [...docs.entries()].slice(0, Number(args.limit ?? 50)).map(
+            ([id, v]) => ({ id, ...v }),
+          ),
         };
       }
       const rows = await s.list<Collection>(["rag", "c"], { limit: 200 });
-      const collections = rows.map((r) => r.value).filter(Boolean).sort((a, b) => b.updated - a.updated).map((c) => ({
-        ...c, updated_iso: new Date(c.updated).toISOString(),
+      const collections = rows.map((r) => r.value).filter(Boolean).sort((
+        a,
+        b,
+      ) => b.updated - a.updated).map((c) => ({
+        ...c,
+        updated_iso: new Date(c.updated).toISOString(),
       }));
       return {
         count: collections.length,

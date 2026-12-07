@@ -3,6 +3,17 @@ import type { ToolSpec } from "../types.ts";
 import { bytesToBase64, normalizePath } from "../util.ts";
 import { decode, manifest, readAll } from "./store.ts";
 
+const BASE64_OUTPUT_LIMIT = 400_000;
+
+function encodeBinary(bytes: Uint8Array) {
+  const content = bytesToBase64(bytes);
+  return {
+    encoding: "base64",
+    content: content.slice(0, BASE64_OUTPUT_LIMIT),
+    truncated: content.length > BASE64_OUTPUT_LIMIT,
+  };
+}
+
 export const fsReadTool: ToolSpec = {
   name: "fs_read",
   kind: "files",
@@ -53,8 +64,7 @@ export const fsReadTool: ToolSpec = {
         mime: m.mime,
         binary: true,
         sha256: m.sha,
-        encoding: "base64",
-        content: bytesToBase64(bytes).slice(0, 400_000),
+        ...encodeBinary(bytes),
       };
     }
     const offset = Math.max(1, Number(args.offset ?? 1));
@@ -84,8 +94,7 @@ export const fsReadTool: ToolSpec = {
         mime: m.mime,
         binary: true,
         sha256: m.sha,
-        encoding: "base64",
-        content: bytesToBase64(full).slice(0, 400_000),
+        ...encodeBinary(full),
       };
     }
     const lines = decoded.text.split("\n");

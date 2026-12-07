@@ -1,6 +1,6 @@
 import { cacheGet, cachePut, store } from "../store.ts";
 import type { Json, ToolContext, ToolSpec } from "../types.ts";
-import { truncate } from "../util.ts";
+import { bytesToBase64, truncate } from "../util.ts";
 import { privateAddress } from "./ssrf.ts";
 import { httpFetch } from "./fetch.ts";
 import { extractPage } from "./extract.ts";
@@ -22,11 +22,37 @@ export const webTools: ToolSpec[] = [
     parameters: {
       type: "object",
       properties: {
-        query: { type: "string", description: "Search query. Plain keywords beat full sentences." },
+        query: {
+          type: "string",
+          description: "Search query. Plain keywords beat full sentences.",
+        },
         limit: { type: "integer", minimum: 1, maximum: 20, default: 8 },
-        engine: { type: "string", enum: ["auto", "duckduckgo", "duckduckgo-lite", "mojeek", "wikipedia"], default: "auto" },
-        fetch_pages: { type: "integer", minimum: 0, maximum: 3, default: 0, description: "Fetch and read the top N results (adds latency but removes a round trip)." },
-        max_chars: { type: "integer", minimum: 200, maximum: 8000, default: 1500, description: "Per-page passage budget when fetch_pages > 0." },
+        engine: {
+          type: "string",
+          enum: [
+            "auto",
+            "duckduckgo",
+            "duckduckgo-lite",
+            "mojeek",
+            "wikipedia",
+          ],
+          default: "auto",
+        },
+        fetch_pages: {
+          type: "integer",
+          minimum: 0,
+          maximum: 3,
+          default: 0,
+          description:
+            "Fetch and read the top N results (adds latency but removes a round trip).",
+        },
+        max_chars: {
+          type: "integer",
+          minimum: 200,
+          maximum: 8000,
+          default: 1500,
+          description: "Per-page passage budget when fetch_pages > 0.",
+        },
       },
       required: ["query"],
       additionalProperties: false,
@@ -34,13 +60,48 @@ export const webTools: ToolSpec[] = [
     run: async (args, ctx) => {
       const query = String(args.query ?? "").trim();
       if (!query) throw new Error("query is empty");
-      const cached = await cacheGet<{ hits: unknown[]; engines: string[] }>(cacheStore(ctx), ["search", query, String(args.engine ?? "auto"), String(args.limit ?? 8)], 10 * 60_000, 15 * 60_000).catch(() => null);
-      const found = cached ? { hits: cached.hits as never[], engines: cached.engines } : await search(query, { limit: Number(args.limit ?? 8), engine: String(args.engine ?? "auto"), ctx });
-      if (!cached) await cachePut(cacheStore(ctx), ["search", query, String(args.engine ?? "auto"), String(args.limit ?? 8)], found, 15 * 60_000).catch(() => {});
+      const cached = await cacheGet<{ hits: unknown[]; engines: string[] }>(
+        cacheStore(ctx),
+        [
+          "search",
+          query,
+          String(args.engine ?? "auto"),
+          String(args.limit ?? 8),
+        ],
+        10 * 60_000,
+        15 * 60_000,
+      ).catch(() => null);
+      const found = cached
+        ? { hits: cached.hits as never[], engines: cached.engines }
+        : await search(query, {
+          limit: Number(args.limit ?? 8),
+          engine: String(args.engine ?? "auto"),
+          ctx,
+        });
+      if (!cached) {
+        await cachePut(
+          cacheStore(ctx),
+          [
+            "search",
+            query,
+            String(args.engine ?? "auto"),
+            String(args.limit ?? 8),
+          ],
+          found,
+          15 * 60_000,
+        ).catch(() => {});
+      }
 
-      const results = (found.hits as Array<Hit & { score: number; engines: string[] }>).map((h) => ({
-        title: h.title, url: h.url, snippet: h.snippet, engines: h.engines, score: h.score,
-      }));
+      const results =
+        (found.hits as Array<Hit & { score: number; engines: string[] }>).map((
+          h,
+        ) => ({
+          title: h.title,
+          url: h.url,
+          snippet: h.snippet,
+          engines: h.engines,
+          score: h.score,
+        }));
       const pages: Json[] = [];
       const wantPages = Math.min(Number(args.fetch_pages ?? 0), 3);
       for (let i = 0; i < wantPages && i < found.hits.length; i++) {
@@ -78,11 +139,25 @@ export const webTools: ToolSpec[] = [
       type: "object",
       properties: {
         url: { type: "string", description: "Absolute http(s) URL." },
-        format: { type: "string", enum: ["markdown", "text", "html", "json"], default: "markdown" },
-        max_chars: { type: "integer", minimum: 200, maximum: 60_000, default: 12_000 },
+        format: {
+          type: "string",
+          enum: ["markdown", "text", "html", "json"],
+          default: "markdown",
+        },
+        max_chars: {
+          type: "integer",
+          minimum: 200,
+          maximum: 60_000,
+          default: 12_000,
+        },
         include_links: { type: "boolean", default: false },
         include_headings: { type: "boolean", default: false },
-        cache_seconds: { type: "integer", minimum: 0, maximum: 86_400, default: 900 },
+        cache_seconds: {
+          type: "integer",
+          minimum: 0,
+          maximum: 86_400,
+          default: 900,
+        },
       },
       required: ["url"],
       additionalProperties: false,
@@ -91,18 +166,38 @@ export const webTools: ToolSpec[] = [
       const url = String(args.url ?? "").trim();
       const format = String(args.format ?? "markdown");
       const maxChars = Math.min(Number(args.max_chars ?? 12_000), 60_000);
-      const cacheMs = Math.min(Number(args.cache_seconds ?? 900), 86_400) * 1000;
+      const cacheMs = Math.min(Number(args.cache_seconds ?? 900), 86_400) *
+        1000;
       const res = await httpFetch(url, { cacheMs, timeoutMs: 20_000 }, ctx);
       const raw = new TextDecoder().decode(res.body);
-      const isJson = /json/i.test(res.contentType) || (format === "json" && /^[\s]*[[{]/.test(raw));
-      const isHtml = /html|xml/i.test(res.contentType) || /^\s*<(?:!doctype|html)/i.test(raw);
+      const isJson = /json/i.test(res.contentType) ||
+        (format === "json" && /^[\s]*[[{]/.test(raw));
+      const isHtml = /html|xml/i.test(res.contentType) ||
+        /^\s*<(?:!doctype|html)/i.test(raw);
 
       if (format === "html") {
-        return { url: res.url, status: res.status, content_type: res.contentType, html: truncate(raw, maxChars), truncated: raw.length > maxChars, bytes: res.body.length, cached: res.cached, ms: res.ms };
+        return {
+          url: res.url,
+          status: res.status,
+          content_type: res.contentType,
+          html: truncate(raw, maxChars),
+          truncated: raw.length > maxChars,
+          bytes: res.body.length,
+          cached: res.cached,
+          ms: res.ms,
+        };
       }
       if (format === "json" || (isJson && format === "markdown")) {
         try {
-          return { url: res.url, status: res.status, content_type: res.contentType, json: JSON.parse(raw), bytes: res.body.length, cached: res.cached, ms: res.ms };
+          return {
+            url: res.url,
+            status: res.status,
+            content_type: res.contentType,
+            json: JSON.parse(raw),
+            bytes: res.body.length,
+            cached: res.cached,
+            ms: res.ms,
+          };
         } catch {
           if (format === "json") throw new Error("response is not valid JSON");
         }
@@ -127,9 +222,14 @@ export const webTools: ToolSpec[] = [
         };
       }
       return {
-        url: res.url, status: res.status, content_type: res.contentType,
-        content: truncate(raw, maxChars), chars: raw.length, truncated: raw.length > maxChars || res.truncated,
-        cached: res.cached, ms: res.ms,
+        url: res.url,
+        status: res.status,
+        content_type: res.contentType,
+        content: truncate(raw, maxChars),
+        chars: raw.length,
+        truncated: raw.length > maxChars || res.truncated,
+        cached: res.cached,
+        ms: res.ms,
       };
     },
   },
@@ -144,13 +244,41 @@ export const webTools: ToolSpec[] = [
       type: "object",
       properties: {
         url: { type: "string" },
-        method: { type: "string", enum: ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"], default: "GET" },
-        headers: { type: "object", description: "Request headers as a flat object.", additionalProperties: { type: "string" } },
-        json: { type: "object", description: "JSON body (sets content-type automatically)." },
-        body: { type: "string", description: "Raw body, used when `json` is absent." },
-        timeout_ms: { type: "integer", minimum: 500, maximum: 30_000, default: 20_000 },
-        max_bytes: { type: "integer", minimum: 1024, maximum: 4_194_304, default: 524_288 },
-        response: { type: "string", enum: ["auto", "json", "text", "base64"], default: "auto" },
+        method: {
+          type: "string",
+          enum: ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"],
+          default: "GET",
+        },
+        headers: {
+          type: "object",
+          description: "Request headers as a flat object.",
+          additionalProperties: { type: "string" },
+        },
+        json: {
+          type: "object",
+          description: "JSON body (sets content-type automatically).",
+        },
+        body: {
+          type: "string",
+          description: "Raw body, used when `json` is absent.",
+        },
+        timeout_ms: {
+          type: "integer",
+          minimum: 500,
+          maximum: 30_000,
+          default: 20_000,
+        },
+        max_bytes: {
+          type: "integer",
+          minimum: 1024,
+          maximum: 4_194_304,
+          default: 524_288,
+        },
+        response: {
+          type: "string",
+          enum: ["auto", "json", "text", "base64"],
+          default: "auto",
+        },
       },
       required: ["url"],
       additionalProperties: false,
@@ -158,38 +286,59 @@ export const webTools: ToolSpec[] = [
     run: async (args, ctx) => {
       const headers: Record<string, string> = {};
       if (args.headers && typeof args.headers === "object") {
-        for (const [k, v] of Object.entries(args.headers as Json).slice(0, 24)) {
+        for (
+          const [k, v] of Object.entries(args.headers as Json).slice(0, 24)
+        ) {
           if (/^(host|content-length|connection)$/i.test(k)) continue;
           headers[k.toLowerCase()] = String(v).slice(0, 2000);
         }
       }
       const method = String(args.method ?? "GET").toUpperCase();
       let body: string | undefined;
-      if (args.json !== undefined && method !== "GET" && method !== "HEAD") {
+      if (method === "GET" || method === "HEAD") {
+        if (args.json !== undefined || typeof args.body === "string") {
+          throw new Error(`${method} requests cannot include a body`);
+        }
+      } else if (args.json !== undefined) {
         body = JSON.stringify(args.json);
         headers["content-type"] = headers["content-type"] ?? "application/json";
       } else if (typeof args.body === "string") {
         body = args.body;
       }
       const res = await httpFetch(String(args.url ?? ""), {
-        method, headers, body, timeoutMs: Number(args.timeout_ms ?? 20_000), maxBytes: Number(args.max_bytes ?? 524_288), cacheMs: 0,
+        method,
+        headers,
+        body,
+        timeoutMs: Number(args.timeout_ms ?? 20_000),
+        maxBytes: Number(args.max_bytes ?? 524_288),
+        cacheMs: 0,
       }, ctx);
       const raw = new TextDecoder().decode(res.body);
       const mode = String(args.response ?? "auto");
       let parsed: unknown;
-      if (mode === "base64") parsed = btoa(String.fromCharCode(...res.body.subarray(0, 100_000)));
-      else if (mode === "json" || (mode === "auto" && /json/i.test(res.contentType))) {
-        try { parsed = JSON.parse(raw); } catch { parsed = raw; }
+      if (mode === "base64") parsed = bytesToBase64(res.body);
+      else if (
+        mode === "json" || (mode === "auto" && /json/i.test(res.contentType))
+      ) {
+        try {
+          parsed = JSON.parse(raw);
+        } catch {
+          parsed = raw;
+        }
       } else parsed = raw;
+      const textTruncated = typeof parsed === "string" && mode !== "base64" &&
+        parsed.length > 40_000;
       return {
         url: res.url,
         status: res.status,
         ok: res.status >= 200 && res.status < 300,
         content_type: res.contentType,
         headers: res.headers,
-        body: typeof parsed === "string" ? truncate(parsed, 40_000) : parsed,
+        body: typeof parsed === "string" && mode !== "base64"
+          ? truncate(parsed, 40_000)
+          : parsed,
         bytes: res.body.length,
-        truncated: res.truncated,
+        truncated: res.truncated || textTruncated,
         ms: res.ms,
       };
     },
