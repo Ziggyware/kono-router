@@ -145,11 +145,16 @@ const ipane = pane2("ip2", 0.56);
 ipane.onhide = () => markRow($("#itb"), "data-k", null);
 function inspectDetail(e) {
   const k = `${e.t}-${e.path}`;
-  ipane.show(k, `${e.method} ${e.path}`, `<div class="wi-kv"><span>url</span><b>${esc(e.url)}</b><span>status</span><b class="${e.status >= 200 && e.status < 300 ? "ok" : e.status ? "no" : "dim"}">${e.status || "pending"}</b><span>time</span><b>${new Date(e.t).toLocaleTimeString()} · ${ms(e.ms)}</b>${e.trace ? `<span>trace</span><b><a href="#" data-tr="${e.trace}">${e.trace}</a></b>` : ""}</div>
-    <div class="jt-wrap"><div class="jt-sec">request</div>${jsonTree(e.req)}<div class="jt-sec">response</div>${jsonTree(e.res)}<details class="jt-raw"><summary>raw JSON</summary><pre class="wrap">${esc(JSON.stringify({ request: e.req, response: e.res }, null, 2).slice(0, 20000))}</pre></details></div>`,
+  ipane.show(k, `${e.method} ${e.path}`, `<div class="wi-kv"><span>url</span><b>${esc(e.url)}</b><span>status</span><b class="${e.status >= 200 && e.status < 300 ? "ok" : e.status ? "no" : "dim"}">${e.status || "pending"}</b><span>time</span><b>${new Date(e.t).toLocaleTimeString()} · ${ms(e.ms)}</b>${e.trace ? `<span>trace</span><b><a href="#" data-tr="${e.trace}">open request trace ${e.trace}</a></b>` : ""}</div>
+    <div class="jt-wrap"><div class="jt-sec" id="inspect-request">request <a href="#inspect-request" data-io="inspect-request">jump to request</a></div>${jsonTree(e.req)}<div class="jt-sec" id="inspect-response">response <a href="#inspect-response" data-io="inspect-response">jump to response</a></div>${jsonTree(e.res)}<details class="jt-raw"><summary>raw JSON</summary><pre class="wrap">${esc(JSON.stringify({ request: e.req, response: e.res }, null, 2).slice(0, 20000))}</pre></details></div>`,
     { sig: `${e.status}|${e.ms}|${e.trace}` });
 }
-$("#ip2 .p2b").addEventListener("click", (ev) => { const a = ev.target.closest("[data-tr]"); if (a) { ev.preventDefault(); openTrace(a.dataset.tr); } });
+$("#ip2 .p2b").addEventListener("click", (ev) => {
+  const trace = ev.target.closest("[data-tr]");
+  if (trace) { ev.preventDefault(); openTrace(trace.dataset.tr); return; }
+  const io = ev.target.closest("[data-io]");
+  if (io) { ev.preventDefault(); $("#" + CSS.escape(io.dataset.io))?.scrollIntoView({ block: "start", behavior: "smooth" }); }
+});
 
 function renderInspector() {
   const q = $("#ifilter").value.trim().toLowerCase();

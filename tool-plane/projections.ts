@@ -23,6 +23,25 @@ export function toStrictSchema(schema: unknown): Json {
     if (typeof schema.description === "string") out.description = schema.description;
     return out;
   }
+  if (Array.isArray(schema.type)) {
+    const types = [...new Set(schema.type.map(String))];
+    const typeKeys: Record<string, string[]> = {
+      array: ["items", "prefixItems", "minItems", "maxItems", "uniqueItems", "contains"],
+      object: ["properties", "required", "additionalProperties", "patternProperties", "minProperties", "maxProperties"],
+      string: ["minLength", "maxLength", "pattern", "format"],
+      number: ["minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf"],
+      integer: ["minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum", "multipleOf"],
+    };
+    const branches = types.map((type) => {
+      const branch: Record<string, unknown> = { ...schema, type };
+      for (const keys of Object.values(typeKeys)) for (const key of keys) delete branch[key];
+      for (const key of typeKeys[type] ?? []) if (schema[key] !== undefined) branch[key] = schema[key];
+      return toStrictSchema(branch);
+    });
+    out.anyOf = branches;
+    if (typeof schema.description === "string") out.description = schema.description;
+    return out;
+  }
   if (schema.type !== undefined) out.type = schema.type;
   if (typeof schema.description === "string") out.description = schema.description;
   if (Array.isArray(schema.enum)) out.enum = schema.enum;
@@ -66,7 +85,12 @@ const GEMINI_TYPE_MAP: Record<string, string> = {
 function toGeminiSchema(schema: unknown): Json {
   if (!isPlainObject(schema)) return {};
   const out: Json = {};
-  const type = Array.isArray(schema.type) ? schema.type.find((t) => t !== "null") : schema.type;
+  // Gemini's function schema accepts one type, not JSON-Schema type unions.
+  // Prefer the collection shape for scalar-or-list parameters; the argument
+  // validator can safely wrap a single text value, but a provider schema that
+  // advertises only STRING may suppress valid array calls before execution.
+  const union = Array.isArray(schema.type) ? schema.type.map(String).filter((t) => t !== "null") : [];
+  const type = union.includes("array") ? "array" : union[0] ?? schema.type;
   if (typeof type === "string" && GEMINI_TYPE_MAP[type]) out.type = GEMINI_TYPE_MAP[type];
   if (typeof schema.description === "string") out.description = schema.description;
   if (Array.isArray(schema.enum)) out.enum = schema.enum;
@@ -117,7 +141,7 @@ export function toToolSpecs(options: ToolProjectionOptions = {}): unknown[] {
 /** How to change workspace files so the edits land exactly and the app works. */
 export const WORKSPACE_DISCIPLINE = [
   "The workspace is where code work happens — a fixed convention, never a decision to debate or narrate. Do not ask whether to use it, do not describe that you will write files, do not paste whole files into the reply instead of writing them.",
-  "Read before editing (fs_read, or fs_grep to locate), then fs_patch with `old` copied exactly from what you read and expect_sha256 set to the sha256 you read; one fs_patch call can carry several edits to a file.",
+  "Read before editing (fs_read, or fs_grep to locate), then update files with fs_patch. Choose `edits: [{old,new}]` for a small exact replacement, or choose `patch` with a unified diff (`@@` hunks) when that is clearer for a multi-line change; both modes accept expect_sha256 from fs_read to reject stale edits. One call patches one file; use one call per file.",
   "If an edit is refused, the error says where the anchor diverged or why — correct that edit, do not rewrite the file.",
   "After a set of changes run ws_check (or app_debug, which adds what the live preview observed at runtime), fix every error it reports, and repeat until it is clean; use app_debug with wait_ms to confirm the preview runs the new files.",
   "Then open the app and test it: write tests/<flow>.test.json UI cases for the behaviour the user asked for (and *.test.js unit tests for non-trivial logic), run app_test {all: true}, and fix until they pass. A build is finished only when it is clean and its tests pass; the router checks this and will send you back if not.",

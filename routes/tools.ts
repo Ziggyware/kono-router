@@ -5,7 +5,7 @@ import { listTools, defaultAutoToolNames, toToolSpecs, isStatefulTool, normalize
 import type { ToolFlavor } from "../tools.ts";
 import { startTrace } from "../trace.ts";
 import { clamp as clampNum } from "../math.ts";
-import { honoApp, TOOL_SKILLS } from "../state.ts";
+import { honoApp, KV_STORAGE_STATUS, TOOL_SKILLS } from "../state.ts";
 import { hydrateToolSkills, hydrateForgedTools } from "../hydrate.ts";
 import type { Json } from "../types.ts";
 import { isAdminContext, runTracedTool } from "../engine/dispatch.ts";
@@ -28,6 +28,7 @@ export const TOOL_FLAVORS = ["openai", "openai-strict", "anthropic", "gemini"] a
 
 export function registerToolsRoutes() {
 
+honoApp.get("/v1/storage/status", (c) => c.json({ storage: KV_STORAGE_STATUS }, 200, { "Cache-Control": "no-store" }));
 
 honoApp.get("/v1/tools", async (c) => {
   const now = Date.now();
@@ -56,7 +57,7 @@ honoApp.get("/v1/tools", async (c) => {
     plane: "asck-t-v2",
     enabled: toolPlaneEnabled(),
     agent: { max_rounds: maxToolRounds(), auto_tools: defaultAutoToolNames() },
-    session: { namespace: toolNamespace(c), scope_header: "x-kono-session", storage: "deno-kv" },
+    session: { namespace: toolNamespace(c), scope_header: "x-kono-session", storage: KV_STORAGE_STATUS.backend, persistent: KV_STORAGE_STATUS.persistent, warning: KV_STORAGE_STATUS.warning },
     count: registry.length,
     totals: toolPlaneTotals(now),
     data: registry,

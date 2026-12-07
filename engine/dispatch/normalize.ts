@@ -92,6 +92,10 @@ export async function runTracedTool(
   o: { locals: Json; timeoutMs?: number; signal?: AbortSignal },
 ): Promise<ToolExecution> {
   const span = parent.child("tool", { name: call.name, id: call.id });
+  // Keep one inspectable request/response pair per tool span. The trace panel
+  // is admin-only and caps bodies; this links a call's exact arguments to its
+  // result/error instead of forcing operators to infer it from parent events.
+  span.io("request", { id: call.id, name: call.name, arguments: call.arguments });
   const execution = await executeTool(call.name, call.arguments, {
     admin: isAdminContext(c),
     locals: o.locals,
@@ -101,6 +105,9 @@ export async function runTracedTool(
     now: Date.now(),
     event: (name, attrs) => span.event(name, traceAttrs(attrs ?? {})),
   });
+  span.io("response", execution.ok
+    ? { ok: true, result: execution.result, repaired: execution.repaired, repairs: execution.repairs, truncated: execution.truncated }
+    : { ok: false, code: execution.code, error: execution.error, issues: execution.issues });
   span.end(execution.ok ? "ok" : "error", {
     ms: execution.ms,
     strategy: execution.strategy ?? "",

@@ -325,7 +325,17 @@ window.addEventListener("message", (e) => {
   const d = e.data;
   if (!d) return;
   if (d.__sbx === 1) wspLog(d);
-  else if (d.__wsp === "ls" && d.data && typeof d.data === "object") store.set("wsp.ls", d.data);
+  else if (d.__wsp === "ls" && d.data && typeof d.data === "object") {
+    if (!store.set("wsp.ls", d.data)) {
+      // localStorage quota/security failures used to be swallowed; the preview
+      // kept data only in its current iframe and lost it on the next rebuild.
+      const now = Date.now();
+      if (now - (wsp.lsSaveWarnAt || 0) > 30_000) {
+        wsp.lsSaveWarnAt = now;
+        toast("Preview data could not be saved in this browser (storage quota or permission denied). Export/copy the data before rebuilding.", true);
+      }
+    }
+  }
   else if (d.__wsp === "nav" && typeof d.path === "string" && wsp.cache.has(d.path)) { wsp.page = d.path; wspBuild(); }
   else if (d.__wsp === "eval_result" || d.__wsp === "inspect_hit") globalThis.wspKit?.onFrameMessage?.(d);
 });

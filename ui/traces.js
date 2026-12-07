@@ -34,6 +34,10 @@ function renderTraces() {
 let ttab = "request", tspan = null;
 function traceIo(id) {
   const t = traces.get(id);
+  // A selected tool span owns the exact arguments/result pair for that call;
+  // otherwise show the root HTTP request/response.
+  const selected = t?.get(tspan);
+  if (selected?.io) return selected.io;
   for (const sp of t?.values() ?? []) if (sp.io) return sp.io;
   return null;
 }

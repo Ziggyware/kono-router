@@ -248,7 +248,7 @@ export const fileTools: ToolSpec[] = [
     kind: "files",
     aliases: ["patch", "edit_file", "apply_patch", "str_replace", "modify_file"],
     description:
-      "Edit an existing file precisely. `edits` (preferred): [{old, new}] exact replacements applied in order — `old` must be copied from the file and match exactly one place (whitespace-only differences are tolerated and reported); or [{start_line, end_line, new}] line-range replacements, which require expect_sha256 so the line numbers are known to be current. `patch`: a unified diff, re-anchored by content. Atomic: nothing is written unless every edit applies, and an edit that would break a file's syntax is refused with the location (force=true overrides). Pass expect_sha256 from fs_read to refuse edits on a file that changed underneath you. Returns the diff, how each edit matched, the new sha256 and syntax diagnostics.",
+      "Update one existing workspace file using either `edits` or `patch`. Use `edits: [{old,new}]` for small exact replacements (old must be unique; whitespace-only differences are reported), or use `patch` with a unified diff body and @@ hunks as an alternative for multi-line changes. Line-range edits [{start_line,end_line,new}] require expect_sha256. The modes are mutually exclusive. Pass expect_sha256 from fs_read to refuse a stale write. Atomic: nothing is written unless every edit/hunk applies, and a new syntax error is refused unless force=true. Returns an applied summary, resulting diff, new sha256, and syntax diagnostics.",
     parameters: {
       type: "object",
       properties: {
@@ -268,7 +268,7 @@ export const fileTools: ToolSpec[] = [
             required: ["new"],
           },
         },
-        patch: { type: "string", description: "Unified diff body with @@ hunks." },
+        patch: { type: "string", description: "Optional alternative to edits: a unified diff for this single file, including @@ hunks (standard ---/+++ headers are ignored). Choose this for a clear multi-line patch." },
         expect_sha256: { type: "string", description: "Apply only if the file still has this hash (from fs_read or the last write)." },
         fuzzy: { type: "number", minimum: 0, maximum: 1, default: 0.2, description: "Unified-diff anchor search window as a fraction of hunk size." },
         force: { type: "boolean", default: false, description: "Write even if the edit introduces a syntax error." },

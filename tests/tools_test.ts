@@ -132,6 +132,13 @@ Deno.test("schema: validates, reports paths, and coerces only losslessly", () =>
   assert(Array.isArray(value.tags) && value.tags.length === 3, `maxItems clamp: ${JSON.stringify(value.tags)}`);
   assert(value.nested.deep === true, "boolean coerced");
   assert(!("extra" in value.nested), "undeclared key dropped");
+
+  const stringAsArray = validateJson({ tags: '["one", "two"]' }, { type: "object", properties: { tags: { type: "array", items: { type: "string" } } } }, { coerce: true });
+  assert(stringAsArray.ok && JSON.stringify((stringAsArray.value as any).tags) === '["one","two"]', `JSON array string should parse losslessly: ${JSON.stringify(stringAsArray)}`);
+  const singletonAsString = validateJson({ name: ["Ada"] }, { type: "object", properties: { name: { type: "string" } } }, { coerce: true });
+  assert(singletonAsString.ok && (singletonAsString.value as any).name === "Ada", `single item array should unwrap: ${JSON.stringify(singletonAsString)}`);
+  const ambiguousAsString = validateJson({ name: ["Ada", "Grace"] }, { type: "object", properties: { name: { type: "string" } } }, { coerce: true });
+  assert(!ambiguousAsString.ok, "multi-item arrays must not be silently joined into a string");
 });
 
 Deno.test("repair ladder: fences, prose, single quotes, bare keys, Python literals, truncation", () => {
@@ -611,6 +618,12 @@ Deno.test("vendor projections: one registry, four wire formats", () => {
   assert(strict[0].function.strict === true && params.additionalProperties === false, "strict closes the object");
   assert(params.required.includes("op"), "declared keys required");
   assert(!("maxItems" in (params.properties.expressions ?? {})), "strict drops unsupported keywords");
+  const unionStrict = toStrictSchema({ type: "object", properties: { input: { type: ["string", "array"], items: { type: "string" }, description: "one or many" } } }) as any;
+  const inputBranches = unionStrict.properties.input.anyOf;
+  assert(inputBranches?.some((b: any) => b.type === "string") && inputBranches?.some((b: any) => b.type === "array" && b.items.type === "string"), `strict union must retain string and array alternatives: ${JSON.stringify(unionStrict)}`);
+  const vectorGemini = toToolSpecs({ flavor: "gemini", names: ["embed"] }) as any[];
+  const vectorProps = vectorGemini[0].functionDeclarations[0].parameters.properties;
+  assert(vectorProps.text.type === "ARRAY" && vectorProps.compare_to.type === "ARRAY", `Gemini union should advertise list shape: ${JSON.stringify(vectorProps)}`);
 
   const anthropic = toToolSpecs({ flavor: "anthropic", names: ["web_fetch"] }) as any[];
   assert(anthropic[0].input_schema.properties.url && anthropic[0].name === "web_fetch", "anthropic shape");
