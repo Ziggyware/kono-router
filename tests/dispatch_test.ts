@@ -7,6 +7,7 @@
  * Run: deno test --unstable-kv -A tests/
  */
 import { app } from "../main.ts";
+import { collectUpstream } from "../engine/dispatch.ts";
 
 type FetchImpl = (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
 
@@ -94,6 +95,19 @@ async function asJson(res: Response): Promise<Record<string, any>> {
 // KV keeps a long-lived resource open and background syncs may outlive a test.
 const test = (name: string, fn: () => Promise<void>) =>
   Deno.test({ name, fn, sanitizeOps: false, sanitizeResources: false });
+
+test("reasoning-only completions are rejected rather than surfaced as assistant content", async () => {
+  const up = {
+    t0: performance.now(),
+    ttftMs: 1,
+    head: [{ reasoning: "Internal deliberation that is not an answer." }],
+    tail: (async function* () { yield { finish: "stop" }; })(),
+  };
+  let rejected = false;
+  try { await collectUpstream(up); }
+  catch (e) { rejected = String(e).includes("EMPTY_COMPLETION_REASONING_ONLY"); }
+  if (!rejected) throw new Error("reasoning-only output must fail over instead of becoming content");
+});
 
 // Pick a healthy endpoint from the registry (index chosen away from the head
 // of the ranking so the escalation tiers have to reach it).

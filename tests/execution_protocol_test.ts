@@ -3,9 +3,9 @@
 // The reported failure: a request that needs files is met with several rounds of
 // the model weighing whether to use the workspace and describing the writes it
 // has not made, before any file exists. The contract locked in here is the
-// replacement: the workspace is already decided, the first output is a numbered
-// plan, independent steps are assigned through agent_team, and a turn that ends
-// by deliberating is treated as a stall and re-driven with tools forced.
+// replacement: tool execution is unambiguous, task planning stays on the board
+// rather than becoming a preamble, independent steps are assigned through
+// agent_team, and private reasoning never becomes user-visible workspace chatter.
 //
 //   node --experimental-strip-types tests/execution_protocol_test.ts
 //   deno run -A tests/execution_protocol_test.ts
@@ -14,6 +14,7 @@ import { REQUEST_POLICY } from "../engine/request-policy.ts";
 import { NO_NARRATION, PLAN_DISCIPLINE, TEAM_DISCIPLINE, WORKSPACE_DISCIPLINE, toolPreamble } from "../tool-plane/projections.ts";
 import { detectStall, nextStallTurn, stallNudge } from "../engine/stall.ts";
 import { defaultAutoToolNames } from "../tools.ts";
+import { hasUsableCompletion, shouldExposeReasoning, shouldRequireInitialTool, unusableCompletionMessage } from "../engine/dispatch/reasoning.ts";
 import { REPORT_CONTRACT, ROLE_MODEL, ROLE_TOOLS, parseAgentReport, reviewBrief, teamTools, toolsForRole } from "../toolbox/team.ts";
 
 // ---------------------------------------------------------------------------
@@ -53,42 +54,21 @@ async function run(): Promise<number> {
 // the policy
 // ---------------------------------------------------------------------------
 
-test("policy opens with the execution protocol and gives it precedence", () => {
-  const head = REQUEST_POLICY.slice(0, 400);
-  expect(head.startsWith("EXECUTION PROTOCOL"), "execution protocol must open the policy");
-  expect(/highest precedence/.test(head), "precedence must be stated in the opening");
-  expect(/Where the two conflict, this section wins/.test(head), "conflict rule missing");
+test("policy gives one consistent tool-first execution order", () => {
+  expect(REQUEST_POLICY.includes("First action: call a tool"), "tool-first rule missing");
+  expect(REQUEST_POLICY.includes("record one concise task-board item per step"), "task-board planning missing");
+  expect(REQUEST_POLICY.includes("do not print a planning preamble"), "visible plan preamble must be removed");
+  expect(REQUEST_POLICY.includes("call agent_team once"), "multi-step delegation missing");
+  expect(REQUEST_POLICY.includes("Execute in this request"), "same-request execution missing");
+  expect(!/first output is the plan/i.test(REQUEST_POLICY), "old contradictory output-first rule remains");
+  expect(!/first move is a tool call, not a sentence/i.test(REQUEST_POLICY), "old contradictory tool-first rule remains");
 });
 
-test("policy decides the workspace instead of asking about it", () => {
-  expect(
-    /The workspace is the working surface, and that is already decided\. Never ask, weigh, hedge or explain whether to use it/.test(REQUEST_POLICY),
-    "the policy must settle the workspace question outright",
-  );
-  expect(/first move is a tool call, not a sentence/.test(REQUEST_POLICY), "action-before-prose rule missing");
-  expect(!/decide whether to use the workspace/i.test(REQUEST_POLICY), "policy must not invite the debate");
-});
-
-test("policy makes the plan first and the delegation mandatory", () => {
-  expect(/X2\. First output is the plan/.test(REQUEST_POLICY), "plan-first rule missing");
-  expect(/X3\. Execute the plan in the same reply/.test(REQUEST_POLICY), "same-turn execution rule missing");
-  expect(/X4\. Two or more independent steps → assign them/.test(REQUEST_POLICY), "delegation rule missing");
-  expect(/Call agent_team in that same reply/.test(REQUEST_POLICY), "agent_team assignment missing");
-  expect(/A single-step job is done directly with fs_\* tools/.test(REQUEST_POLICY), "single-step exemption missing");
-});
-
-test("policy suspends the process scaffolding that caused the long preambles", () => {
-  expect(/no part-count announcement/.test(REQUEST_POLICY), "part-count announcement not retired");
-  expect(/no provenance line before content/.test(REQUEST_POLICY), "provenance line not retired");
-  expect(/No Δ block/.test(REQUEST_POLICY), "delta opener not retired");
-  expect(!/assistant announces part-count, unit, and resume point/.test(REQUEST_POLICY), "old announcement rule still active");
-  expect(!/assistant prepends accumulating provenance line/.test(REQUEST_POLICY), "old provenance rule still active");
-});
-
-test("policy keeps the standing rules it did not replace", () => {
-  expect(REQUEST_POLICY.includes("44. Commitment device"), "rule 44 lost");
-  expect(REQUEST_POLICY.includes("read from memory first"), "memory-first instruction lost");
-  expect(/correctness/i.test(REQUEST_POLICY), "correctness outrank must survive");
+test("policy forbids private reasoning and false completion claims", () => {
+  expect(REQUEST_POLICY.includes("do not reveal private deliberation"), "reasoning boundary missing");
+  expect(REQUEST_POLICY.toLowerCase().includes("never claim files, tests, or agents succeeded unless the tool result confirms it"), "verified-result requirement missing");
+  expect(REQUEST_POLICY.includes("If upstreams fail, report the failure"), "upstream failure behavior missing");
+  expect(REQUEST_POLICY.length < 2_000, `execution policy should stay compact (${REQUEST_POLICY.length} chars)`);
 });
 
 // ---------------------------------------------------------------------------
@@ -99,10 +79,28 @@ test("preamble teaches the workspace as a convention, not a choice", () => {
   const pre = toolPreamble(["fs_read", "fs_patch", "ws_check", "agent_team"]);
   expect(/fixed convention, never a decision/.test(pre), "workspace must be stated as convention");
   expect(!/whether to use the workspace/i.test(pre), "preamble must not pose the question");
-  expect(pre.includes(PLAN_DISCIPLINE), "plan discipline missing from the preamble");
-  expect(pre.indexOf(PLAN_DISCIPLINE) < pre.indexOf(WORKSPACE_DISCIPLINE), "plan must come before workspace mechanics");
+  expect(pre.includes(PLAN_DISCIPLINE), "task-board discipline missing from the preamble");
+  expect(/do not print a plan preamble/.test(PLAN_DISCIPLINE), "plan must not cause visible process narration");
   expect(pre.includes(TEAM_DISCIPLINE), "team discipline missing when agent_team is declared");
-  expect(/Delegation is the default, not a judgement call/.test(pre), "delegation must be a default");
+  expect(/call agent_team after recording their task-board items/.test(pre), "delegation must follow recorded tasks");
+});
+
+test("reasoning-only provider output is rejected for failover", () => {
+  expect(!hasUsableCompletion("", []), "reasoning is not answer text or a tool call");
+  expect(unusableCompletionMessage("", [], "internal thought")?.startsWith("EMPTY_COMPLETION_REASONING_ONLY"), "reasoning-only must fail over");
+  expect(unusableCompletionMessage("", [], "")?.startsWith("EMPTY_COMPLETION:"), "empty output must fail over");
+  expect(unusableCompletionMessage("Done.", [], "internal thought") === null, "visible answer should be usable");
+  expect(unusableCompletionMessage("", [{ id: "call-1" }], "internal thought") === null, "tool call should be usable");
+});
+
+test("reasoning stays hidden during workspace artifact work", () => {
+  expect(!shouldExposeReasoning(true, true), "workspace build reasoning must not be shown");
+  expect(shouldExposeReasoning(false, true), "ordinary artifact requests retain legacy behavior");
+  expect(shouldExposeReasoning(false, false), "non-artifact reasoning behavior changed");
+  expect(shouldRequireInitialTool(true, true, [], undefined), "workspace artifact must start with a real tool call");
+  expect(!shouldRequireInitialTool(true, true, [], "none"), "explicit caller tool choice must be preserved");
+  expect(!shouldRequireInitialTool(true, false, [], undefined), "non-artifact request must not be forced");
+  expect(!shouldRequireInitialTool(true, true, ["client_tool"], undefined), "client-owned tools must not be overridden");
 });
 
 test("preamble keeps the mechanics of using the workspace", () => {

@@ -8,9 +8,10 @@ work up next; nothing below is implemented unless it says so.
 
 | Area | Where | What it does now |
 | --- | --- | --- |
-| Execution protocol | `engine/request-policy.ts` (X1–X6 at the top) | workspace is decided once, no deliberation, numbered plan first, `agent_team` for independent steps, at most one preamble line |
-| Retired scaffolding | same file, rules 11/13/14/20 | no part-count announcements, provenance lines, Δ openers, or mandatory done-criteria |
-| Plane preamble | `tool-plane/projections.ts` (`PLAN_DISCIPLINE`, `WORKSPACE_DISCIPLINE`, `TEAM_DISCIPLINE`, `NO_NARRATION`) | plan before mechanics, workspace as convention, delegation as default |
+| Execution protocol | `engine/request-policy.ts` | workspace is the default; first action is a tool call; task-board plan then `agent_team` for independent steps; no visible plan preamble |
+| Tool-first contract | same file | tasks are recorded before delegation; no visible plan preamble or contradictory first-action rules |
+| Plane preamble | `tool-plane/projections.ts` (`PLAN_DISCIPLINE`, `WORKSPACE_DISCIPLINE`, `TEAM_DISCIPLINE`, `NO_NARRATION`) | task-board plan without a visible preamble, workspace as convention, delegation after task recording |
+| Reasoning boundary | `engine/dispatch/reasoning.ts`, `routes/chat/{stream,buffered}.ts` | workspace/artifact turns do not expose reasoning; reasoning-only completions trigger failover |
 | Deliberation stall | `engine/stall/signals.ts` (`DELIBERATION_RE`), `detect.ts`, `turns.ts` | a turn that ends weighing the workspace is re-driven with tool calls required |
 | Capability-scoped agents | `toolbox/team.ts` (`ROLE_TOOLS`, `ROLE_MODEL`, `toolsForRole`), `engine/mesh/subagent.ts` | role tool set is declared via `kono_tools`; declaration is enforcement |
 | Structured reports | `toolbox/team.ts` (`REPORT_CONTRACT`, `parseAgentReport`), `toolbox/types.ts` | agents return `{files, checks, open, done}`; parsed, never guessed from prose |
@@ -37,19 +38,19 @@ Give the plane the index that `code-index/` already builds: `code_query`, `code_
 - **Acceptance**: a symbol lookup returns `file:line` for a known symbol in this repo; a route query maps `/v1/models` → `routes/catalog.ts:32`; output ≤4 KB; no `deno task index` run required at request time (read the generated `.code-index/` cache, fall back to a live scan when stale).
 - **Risk**: index staleness. Return `stale: true` plus the fingerprint instead of pretending freshness.
 
-### B. Acceptance predicates on plan steps
+### B. Acceptance evidence on plan steps — partial, implemented 2026-12-07
 
-A step is done today because an agent says `done: true`. Make it provable.
+`toolbox/task.ts` now requires matching, non-empty caller-supplied evidence for each declared acceptance criterion before a task can move to `done`. This is a workflow guardrail, **not** an executable predicate: unlike the original proposal below, the board does not run `ws_check` / `app_test` / `app_debug`, and evidence is not independently proven. See `docs/agent-capabilities.md`.
 
-- **Anchor**: `toolbox/task.ts` (extend the task record with `accept?: string`), `toolbox/team.ts` (settle to `blocked` when the predicate fails), checks executed through the existing `ws_check` / `app_test` / `app_debug` tools.
+- **Current implementation**: `acceptance[]` and `verification[]` on task records; completion is refused unless each exact criterion has supplied evidence. Team settlement does not yet invoke checks or enforce these criteria.
 - **Grammar**: keep it tiny and closed — `ws_clean`, `tests_pass`, `runtime_clean`, `http:<path>=<status>`. Anything else is a validation error, not a new language.
 - **Acceptance**: a step with `accept: "tests_pass"` cannot reach `done` while `app_test` has failures; the settled record names the failing check.
 - **Risk**: `app_test` needs a connected browser runner (`toolbox/project.ts`). Treat "no runner" as `unverified`, never as pass.
 
-### C. Workspace checkpoints and `ws_restore`
+### C. Workspace checkpoints and `ws_restore` — implemented 2026-12-07
 
-- **Anchor**: `toolbox/files.ts` (KV store, chunked values), new tools `ws_checkpoint` / `ws_restore`; automatic checkpoint before each `agent_team` batch.
-- **Acceptance**: restore by id returns the workspace byte-for-byte (compare `workspaceSig`); snapshots expire (TTL) and are per-tenant via `store(caps)`.
+- **Anchor**: `toolbox/files/tools.ts` and the chunked tenant-scoped KV store; `ws_checkpoint` / `ws_restore` are exposed in default auto tools and tool-plane core. Manual checkpointing is implemented; automatic checkpoint before each `agent_team` batch is not.
+- **Acceptance**: covered by new tests for byte signatures, binary data, TTL response, tenant-scoped storage and stale-signature refusal. Final restore mutations are not transactionally atomic.
 - **Risk**: storage growth and cross-tenant leakage. Namespace strictly with `toolbox/store.ts` prefixes; cap snapshot count per session.
 - **Failure mode**: an agent restoring over a teammate's concurrent edits. Restore must take a signature and refuse if the workspace moved.
 
@@ -73,10 +74,10 @@ The one true capability gap: 31 tools, no exec. Agents cannot build, install, or
 - **Anchor**: the ledger (`host/ledger.ts`) already counts model calls; upstream `usage` needs to be threaded through `engine/dispatch/*` and surfaced in the `kono` meta block.
 - **Acceptance**: a team result reports `{tokens, usd, per_agent[]}`; a request over budget stops cleanly with a note, not a mid-stream failure.
 
-### G. Dependency-aware scheduling
+### G. Dependency-aware task readiness — partial, implemented 2026-12-07
 
-- **Anchor**: `host/decompose.ts` already validates backward-only dependencies for chunks; `agent_team` is flat.
-- **Acceptance**: a step graph schedules the tester after builder #1 while builder #2 runs; a cycle is a validation error.
+- **Anchor**: `toolbox/task.ts` supports existing-task dependencies, cycle rejection, `blocked_by` and next-action selection.
+- **Acceptance**: dependency readiness and cycle rejection are tested. The task board does not yet execute a DAG or schedule agents concurrently; the proposed builder/tester team scheduler remains open.
 
 ### H. Episodic learning for role/model choice
 

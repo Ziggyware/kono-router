@@ -3,6 +3,7 @@
 import { collectUpstream, isAdminContext, sanitizeUpstreamError, toolCaps } from "../../engine/dispatch.ts";
 import { recordTupleFailure, recordTupleSuccess } from "../../engine/learning.ts";
 import { detectStall, nextStallTurn } from "../../engine/stall.ts";
+import { shouldExposeReasoning, unusableCompletionMessage } from "../../engine/dispatch/reasoning.ts";
 import type { RewardSignal } from "../../learning.ts";
 import type { CompletionResult, Delta, Json, ToolCallDelta } from "../../types.ts";
 import { errText, logErr, mergeToolCalls, strictErrors } from "../../util.ts";
@@ -15,7 +16,8 @@ import type { ChatSetup } from "./setup.ts";
 import type { ChatRequestState } from "./state.ts";
 
 export async function* streamChatSse(setup: ChatSetup, state: ChatRequestState, c: Context): AsyncGenerator<string> {
-  const { artifactBudget, baseToolChoice, body, clientToolNames, completionId, completionOptions, created, declaredTools, degradedOpts, dispatch, endDegraded, learnCtx, master, messages, meta, planeActive, root, runGate, stallArtifact, stallMax, taskCtx, tried } = { ...setup, ...state };
+  const { artifactBudget, baseToolChoice, body, clientToolNames, completionId, completionOptions, created, declaredTools, degradedOpts, dispatch, endDegraded, learnCtx, master, messages, meta, planeActive, workspaceToolRequired, root, runGate, stallArtifact, stallMax, taskCtx, tried } = { ...setup, ...state };
+const exposeReasoning = shouldExposeReasoning(planeActive, stallArtifact);
 let ok = false;
 let toolRound = 0;
 let stallRounds = 0;
@@ -124,6 +126,7 @@ try {
               } as unknown as { role: string; content: unknown });
               for (const m of outcome.messages) messages.push(m);
               toolRound += 1;
+              if (workspaceToolRequired && toolRound === 1) completionOptions.tool_choice = baseToolChoice;
               if (toolRound >= setup.agentRoundsNow() && clientToolNames.length === 0) completionOptions.tool_choice = "none";
               tried.delete(cand.tupleId);
               yield status({
@@ -141,7 +144,7 @@ try {
             roundSpan.end("ok", { executed: 0, reason: "tool calls belong to the client" });
             const clientDelta: Record<string, unknown> = { role: "assistant", tool_calls: quiet.toolCalls };
             if (quiet.content) clientDelta.content = quiet.content;
-            if (quiet.reasoningContent) clientDelta.reasoning_content = quiet.reasoningContent;
+            if (quiet.reasoningContent && exposeReasoning) clientDelta.reasoning_content = quiet.reasoningContent;
             yield chunk(clientDelta, null);
             ok = true;
             const clientFinish = quiet.finish ?? "tool_calls";
@@ -173,7 +176,7 @@ try {
           const holdCalls = setup.agentRoundsNow() > 0 && toolRound < setup.agentRoundsNow();
           const wire = (d: Delta): string | null => {
             const out: Record<string, unknown> = {};
-            if (d.reasoning) out.reasoning_content = d.reasoning;
+            if (d.reasoning && exposeReasoning) out.reasoning_content = d.reasoning;
             if (d.content) out.content = d.content;
             if (d.toolCalls) {
               if (!holdCalls) out.tool_calls = d.toolCalls;
@@ -208,6 +211,7 @@ try {
                 messages.push({ role: "assistant", content: streamedText || null, tool_calls: late } as unknown as { role: string; content: unknown });
                 for (const m of outcome.messages) messages.push(m);
                 toolRound += 1;
+                if (workspaceToolRequired && toolRound === 1) completionOptions.tool_choice = baseToolChoice;
                 if (toolRound >= setup.agentRoundsNow() && clientToolNames.length === 0) completionOptions.tool_choice = "none";
                 tried.delete(cand.tupleId);
                 yield status({
@@ -225,12 +229,18 @@ try {
               first = false;
               yield chunk(handoff, null);
             }
+            const unusable = unusableCompletionMessage(streamedText, [...streamedCalls.values()], reasoning);
+            if (unusable && !master.signal.aborted) {
+              recordTupleFailure(cand.tupleId, unusable).catch(logErr);
+              root.event("empty_completion_rejected", { tuple: cand.tupleId, reasoning_chars: reasoning.length });
+              continue;
+            }
             if (!toolCalls.size && !master.signal.aborted) {
               // ---- Anti-pause -------------------------------------------------
               // The answer is still streaming, so the continuation is appended
               // to the same response: a blank line, a status frame, then the
               // model's actual work. The client never sees a half-turn.
-              const stall = detectStall(streamedText || reasoning, {
+              const stall = detectStall(streamedText, {
                 finish,
                 hasTools: planeActive,
                 wantsArtifact: stallArtifact,
@@ -252,7 +262,7 @@ try {
                   last_line: stall.lastLine.slice(0, 200),
                   tool_choice: turn.toolChoice ?? "auto",
                 });
-                messages.push({ role: "assistant", content: streamedText || reasoning.trim() || "(continuing)" });
+                messages.push({ role: "assistant", content: streamedText || "(continuing)" });
                 messages.push({ role: "user", content: turn.nudge });
                 if (turn.toolChoice) {
                   completionOptions.tool_choice = turn.toolChoice;
@@ -272,7 +282,7 @@ try {
               }
               const gate = await runGate(toolRound, 8_000);
               if (gate) {
-                messages.push({ role: "assistant", content: streamedText || reasoning.trim() || "(continuing)" });
+                messages.push({ role: "assistant", content: streamedText || "(continuing)" });
                 messages.push({ role: "user", content: gate.message! });
                 tried.delete(cand.tupleId);
                 yield chunk({ content: "\n\n" }, null);
@@ -280,7 +290,7 @@ try {
                 continue;
               }
             }
-            const finalStall = detectStall(streamedText || reasoning, {
+            const finalStall = detectStall(streamedText, {
               finish,
               hasTools: planeActive,
               wantsArtifact: stallArtifact,
@@ -292,8 +302,6 @@ try {
                 rounds: stallRounds,
               });
             }
-            // Salvage parity with the buffered path: a reasoning-only stream also surfaces as content.
-            if (!contentChars && !toolCalls.size && reasoning.trim()) yield chunk({ content: reasoning.trim() }, null);
             ok = true;
             const fin = finish ?? (toolCalls.size ? "tool_calls" : "stop");
             root.io("response", { model: cand.modelId, provider: cand.providerId, finish: fin, content: streamedText, ...(reasoning ? { reasoning_content: reasoning } : {}), ...(streamedCalls.size ? { tool_calls: [...streamedCalls.values()] } : {}) });

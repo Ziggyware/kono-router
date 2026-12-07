@@ -151,6 +151,8 @@ export const DEFAULT_AUTO_TOOLS = [
   "web_fetch",
   "web_search",
   "ws_check",
+  "ws_checkpoint",
+  "ws_restore",
 ];
 
 
@@ -180,7 +182,7 @@ export function defaultAutoToolNames(): string[] {
  *  (clipboard, embed, rag admin, crypto, http) where it cannot apply. */
 const TOOL_PLANE_CORE = [
   "fs_read", "fs_write", "fs_patch", "fs_list", "fs_grep", "ws_check",
-  "app_debug", "app_test", "agent_team", "task",
+  "app_debug", "app_test", "agent_team", "task", "ws_checkpoint", "ws_restore",
 ];
 const CLASS_TOOL_FOCUS: Record<string, string[]> = {
   chat: [...TOOL_PLANE_CORE, "calculate", "time", "text", "data", "web_search", "web_fetch", "memory_search", "memory_recall"],

@@ -16,6 +16,9 @@ interface Task {
   status: Status;
   priority: number;
   notes: string;
+  depends_on?: string[];
+  acceptance?: string[];
+  verification?: Array<{ criterion: string; evidence: string }>;
   created: number;
   updated: number;
   due?: number;
@@ -39,6 +42,9 @@ export const taskTools: ToolSpec[] = [
         status: { type: "string", enum: ["pending", "active", "blocked", "done"] },
         priority: { type: "integer", minimum: 0, maximum: 3, description: "0 = normal, 1 = high, 2 = urgent, 3 = critical." },
         notes: { type: "string" },
+        depends_on: { type: "array", maxItems: 50, items: { type: "string", minLength: 1, maxLength: 20 }, description: "Task ids that must be done before this task is actionable." },
+        acceptance: { type: "array", maxItems: 20, items: { type: "string", minLength: 1, maxLength: 240 }, description: "Explicit completion criteria. If set, status=done requires evidence for every criterion." },
+        verification: { type: "array", maxItems: 20, items: { type: "object", properties: { criterion: { type: "string", minLength: 1, maxLength: 240 }, evidence: { type: "string", minLength: 1, maxLength: 500 } }, required: ["criterion", "evidence"], additionalProperties: false }, description: "Evidence for each acceptance criterion (for example, a passing test name or artifact path); this is recorded agent/user-supplied evidence, not independently executed by the board." },
         due: { type: "string", description: "ISO-8601 due date." },
         include_done: { type: "boolean", default: false },
       },
@@ -62,7 +68,54 @@ export const taskTools: ToolSpec[] = [
         return undefined;
       };
 
+      const canonicalDeps = (raw: unknown, list: Task[], self = ""): string[] => {
+        if (raw === undefined) return [];
+        if (!Array.isArray(raw) || raw.length > 50) throw new Error("depends_on must be an array of at most 50 task ids");
+        const ids = raw.map((value) => {
+          const ref = String(value ?? "").trim();
+          const match = find(list, ref);
+          if (!match) throw new Error(`dependency does not match a task: ${ref}`);
+          if (match.id === self) throw new Error("a task cannot depend on itself");
+          return match.id;
+        });
+        if (new Set(ids).size !== ids.length) throw new Error("depends_on contains duplicate task ids");
+        return ids;
+      };
+      const normalizeAcceptance = (raw: unknown): string[] => {
+        if (!Array.isArray(raw) || raw.length > 20) throw new Error("acceptance must be an array of at most 20 criteria");
+        const values = raw.map((x) => String(x ?? "").trim().slice(0, 240));
+        if (values.some((x) => !x) || new Set(values).size !== values.length) throw new Error("acceptance criteria must be non-empty and unique");
+        return values;
+      };
+      const normalizeVerification = (raw: unknown): Array<{ criterion: string; evidence: string }> => {
+        if (!Array.isArray(raw) || raw.length > 20) throw new Error("verification must be an array of at most 20 evidence records");
+        const values = raw.map((x) => ({ criterion: String(x?.criterion ?? "").trim().slice(0, 240), evidence: String(x?.evidence ?? "").trim().slice(0, 500) }));
+        if (values.some((x) => !x.criterion || !x.evidence) || new Set(values.map((x) => x.criterion)).size !== values.length) throw new Error("verification criteria must be non-empty and unique and each needs evidence");
+        return values;
+      };
+      const ensureAcyclic = (candidate: Task, list: Task[]) => {
+        const graph = new Map(list.map((t) => [t.id, t.id === candidate.id ? candidate : t]));
+        graph.set(candidate.id, candidate);
+        const visiting = new Set<string>(), visited = new Set<string>();
+        const visit = (id: string) => {
+          if (visiting.has(id)) throw new Error("task dependencies contain a cycle");
+          if (visited.has(id)) return;
+          visiting.add(id);
+          for (const dep of graph.get(id)?.depends_on ?? []) if (graph.has(dep)) visit(dep);
+          visiting.delete(id); visited.add(id);
+        };
+        visit(candidate.id);
+      };
+      const completionBlockers = (candidate: Task, list: Task[]): string[] => {
+        const blockers = (candidate.depends_on ?? []).filter((id) => find(list, id)?.status !== "done");
+        const acceptance = candidate.acceptance ?? [];
+        const evidence = new Map((candidate.verification ?? []).map((v) => [v.criterion, v.evidence.trim()]));
+        for (const criterion of acceptance) if (!evidence.get(criterion)) blockers.push(`acceptance evidence missing: ${criterion}`);
+        return blockers;
+      };
+
       if (op === "add") {
+        const list = await load();
         const title = String(args.title ?? "").trim();
         if (!title) throw new Error("title is required");
         const task: Task = {
@@ -71,12 +124,18 @@ export const taskTools: ToolSpec[] = [
           status: (args.status as Status) ?? "pending",
           priority: Math.max(0, Math.min(3, Number(args.priority ?? 0))),
           notes: String(args.notes ?? "").slice(0, 4000),
+          ...(args.depends_on !== undefined ? { depends_on: canonicalDeps(args.depends_on, list) } : {}),
+          ...(args.acceptance !== undefined ? { acceptance: normalizeAcceptance(args.acceptance) } : {}),
+          ...(args.verification !== undefined ? { verification: normalizeVerification(args.verification) } : {}),
           created: ctx.now,
           updated: ctx.now,
           ...(args.due ? { due: Date.parse(String(args.due)) || undefined } : {}),
         };
+        ensureAcyclic(task, list);
+        const blockers = task.status === "done" ? completionBlockers(task, list) : [];
+        if (blockers.length) throw new Error(`cannot mark task done: ${blockers.join("; ")}`);
         await s.put(["task", task.id], task);
-        return { op, added: task, next: task.title };
+        return { op, added: task, next: task.title, ...(task.status !== "done" && (task.depends_on?.length || task.acceptance?.length) ? { ready: !(task.depends_on?.length), requires_evidence: Boolean(task.acceptance?.length) } : {}) };
       }
 
       if (op === "update") {
@@ -91,11 +150,17 @@ export const taskTools: ToolSpec[] = [
           ...(args.status !== undefined ? { status: args.status as Status } : {}),
           ...(args.priority !== undefined ? { priority: Math.max(0, Math.min(3, Number(args.priority))) } : {}),
           ...(args.notes !== undefined ? { notes: String(args.notes).slice(0, 4000) } : {}),
+          ...(args.depends_on !== undefined ? { depends_on: canonicalDeps(args.depends_on, list, task.id) } : {}),
+          ...(args.acceptance !== undefined ? { acceptance: normalizeAcceptance(args.acceptance) } : {}),
+          ...(args.verification !== undefined ? { verification: normalizeVerification(args.verification) } : {}),
           ...(args.due !== undefined ? { due: Date.parse(String(args.due)) || undefined } : {}),
           updated: ctx.now,
         };
+        ensureAcyclic(next, list);
+        const blockers = next.status === "done" ? completionBlockers(next, list) : [];
+        if (blockers.length) throw new Error(`cannot mark task done: ${blockers.join("; ")}`);
         await s.put(["task", task.id], next);
-        return { op, updated: next };
+        return { op, updated: next, ...(next.status === "done" ? { completion_evidence_recorded: next.acceptance?.length ?? 0 } : {}) };
       }
 
       if (op === "clear") {
@@ -110,14 +175,19 @@ export const taskTools: ToolSpec[] = [
       const list = await load();
       const shown = args.include_done === true ? list : list.filter((t) => t.status !== "done");
       const counts = list.reduce<Record<string, number>>((acc, t) => ({ ...acc, [t.status]: (acc[t.status] ?? 0) + 1 }), {});
-      const active = shown.find((t) => t.status === "active") ?? shown.find((t) => t.status === "pending");
+      const dependencyBlockers = (t: Task) => (t.depends_on ?? []).filter((id) => find(list, id)?.status !== "done");
+      const actionable = shown.filter((t) => t.status !== "done" && dependencyBlockers(t).length === 0);
+      const active = actionable.find((t) => t.status === "active") ?? actionable.find((t) => t.status === "pending");
       return {
         op: "list",
         total: list.length,
         counts,
         next: active ? { id: active.id, title: active.title } : null,
+        ready_count: actionable.length,
         tasks: shown.map((t) => ({
           id: t.id, title: truncate(t.title, 240), status: t.status, priority: t.priority,
+          ...(t.depends_on?.length ? { depends_on: t.depends_on, blocked_by: dependencyBlockers(t) } : {}),
+          ...(t.acceptance?.length ? { acceptance: t.acceptance, verified: (t.verification ?? []).filter((v) => v.evidence.trim()).map((v) => v.criterion) } : {}),
           ...(t.notes ? { notes: truncate(t.notes, 300) } : {}),
           ...(t.due ? { due: new Date(t.due).toISOString() } : {}),
           updated: new Date(t.updated).toISOString(),
