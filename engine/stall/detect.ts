@@ -1,4 +1,4 @@
-import { BULLET_RE, CLOSED_FENCE_RE, ELISION_RE, INTENT_RE, PERMISSION_RE, PLAN_HEADING_RE, PROMISE_RE, TERMINAL_RE, WORK_VERB_RE, braceDelta, lastCodeBlock, previewLine, tailOf } from "./signals.ts";
+import { BULLET_RE, CLOSED_FENCE_RE, DELIBERATION_RE, ELISION_RE, INTENT_RE, PERMISSION_RE, PLAN_HEADING_RE, PROMISE_RE, TERMINAL_RE, WORK_VERB_RE, braceDelta, lastCodeBlock, previewLine, tailOf } from "./signals.ts";
 import type { StallKind, StallOptions, StallVerdict } from "./signals.ts";
 
 // ---------------------------------------------------------------------------
@@ -112,6 +112,17 @@ export function detectStall(text: string, options: StallOptions = {}): StallVerd
 
     if (pauseProne && planOnly) {
       bump("plan", 0.8, "the answer is a plan (bullets or a heading) with no artifact");
+    }
+
+    // The workspace debate: the answer ends by weighing whether to use the
+    // workspace or describing the writes it has not done. Only the closing
+    // lines count, so a passing mention mid-answer is not a stall.
+    // One guard against false positives: the close must be about the working
+    // surface itself (workspace, files, tools, a plan), not any open question.
+    const closeLines = lines.slice(-2).join(" ");
+    const aboutWork = /\b(?:workspace|work\s*space|files?|fs_[a-z]+|agent_team|tools?|the\s+plan)\b/i.test(closeLines);
+    if (pauseProne && aboutWork && DELIBERATION_RE.test(closeLines) && !/```/.test(trimmed)) {
+      bump("deliberation", 0.82, `the answer ends deliberating instead of working: "${previewLine(lastLine)}"`);
     }
 
     // A plan that is *also* an announcement is the reported shape; make sure it
