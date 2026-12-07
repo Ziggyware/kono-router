@@ -30,6 +30,7 @@ async function kitStaticCheck() {
   try {
     const r = await wsExec("ws_check", { limit: 60 });
     const diags = r.diagnostics ?? [];
+    wspAdoptStatic(diags, r.sig);
     const errs = diags.filter((d) => d.severity === "error").length;
     const pkgs = (r.packages || []).join(", ");
     kitOut(koHead(errs ? `${errs} error${errs > 1 ? "s" : ""} found` : "Static check clean", `${diags.length} diagnostic${diags.length === 1 ? "" : "s"}${r.entry ? " · entry " + r.entry : ""}${pkgs ? " · packages: " + pkgs : ""}`)
@@ -40,10 +41,10 @@ async function kitStaticCheck() {
 async function kitRuntimeDebug() {
   kitOut(koHead("Runtime debug", "Building the app and collecting live browser errors…") + `<div class="ko-loading"><i></i>Running preview probe + app_debug…</div>`);
   try {
-    wsp.probe = true;
-    try { await wspBuild(); } finally { wsp.probe = false; }
-    const r = await wsExec("app_debug", { wait_ms: 2500 });
+    await wspProbe({ force: true });
+    const r = await wsExec("app_debug", { wait_ms: 4000 });
     const st = r.static?.diagnostics ?? [];
+    wspAdoptStatic(st, r.sig);
     const rt = [...(r.runtime?.errors || []).map((e) => ({ ...e, severity: "error" })), ...(r.runtime?.warnings || []).map((e) => ({ ...e, severity: "warning" }))];
     const all = [...rt, ...st];
     kitOut(koHead(r.ok ? "Runtime & static clean" : "Issues detected", `runtime: ${r.runtime?.status || "unknown"} · ${r.static?.errors ?? 0} static errors · ${(r.runtime?.errors || []).length} runtime errors`)
@@ -68,6 +69,7 @@ async function kitRunTests() {
       + rows
       + `<div class="ko-foot">${r.failed ? `<button type="button" class="btn" data-ko="fixtests">${wsIcon("sparkles")} Fix failing tests</button>` : ""}<button type="button" class="btn q" data-ko="retest">Re-run</button></div>`);
     kit.lastTestResults = r;
+    wspAdoptTests(r.results, r.sig);
   } catch (e) {
     const noTests = /no tests found/i.test(e.message);
     kitOut(koHead(noTests ? "No tests yet" : "Test run failed", noTests ? "Generate unit + UI tests in one tap" : "") + `<div class="${noTests ? "dim" : "ko-err"}" style="font-size:12px;line-height:1.5">${esc(e.message)}</div>${noTests ? `<div class="ko-foot"><button type="button" class="btn" data-ko="gentests">${wsIcon("sparkles")} Write tests with AI</button></div>` : ""}`);
@@ -138,7 +140,7 @@ function renderKit() {
     ["check", "check", "radar", "Static check", "Imports, exports, syntax & CSS"],
     ["debug", "bug", "bug", "Runtime debug", "Live exceptions + code excerpts"],
     ["test", "check", "check", "Run browser tests", `${liveWsFiles().filter((f) => /\.test\./.test(f.path)).length} test file(s) in workspace`],
-    ["fix", "sparkles", "sparkles", "Fix errors with AI", wsp.errs ? `${wsp.errs} console error(s) ready to fix` : "Send diagnostics to the agent"],
+    ["fix", "sparkles", "sparkles", "Fix errors with AI", wspHasErrors() ? `${wspErrorCount()} error(s) ready to fix` : "Send diagnostics to the agent"],
     ["autofix", "toggle", "wand", `Auto-fix: ${wsp.autofix ? "on" : "off"}`, "Automatically fix new build errors"],
     ["rebuild", "refresh", "refresh", "Rebuild preview", "Clear cache & re-run entry point"],
   ].filter(([, , , t, d]) => (kit.cat === "all" || kit.cat === "verify") && match(t, d, "verify check debug test"));
@@ -179,7 +181,7 @@ function renderKit() {
     : (showPlane && !toolList.length ? `<div class="dim" style="font-size:12px;padding:4px 2px">Loading router tool registry…</div>` : "");
 
   const html =
-    sec("verify", "Build & verify", "real checks on your files", `<div class="kit-grid">${verifyItems.map(([a, id, ic, t, d]) => card(a, id, ic, t, d, a === "fix" && wsp.errs ? "hot" : "")).join("")}</div>`)
+    sec("verify", "Build & verify", "real checks on your files", `<div class="kit-grid">${verifyItems.map(([a, id, ic, t, d]) => card(a, id, ic, t, d, a === "fix" && wspHasErrors() ? "hot" : "")).join("")}</div>`)
     + sec("ai", "AI copilot", "workspace-aware prompts", `<div class="kit-grid">${aiItems.map((r) => card("ai", r.id, r.icon, r.title, r.desc)).join("")}</div>`)
     + sec("edit", "Editor & refactor", wsp.editing ? wsp.editing : "open a file for caret tools", `<div class="kit-grid">${editItems.map(([a, id, ic, t, d]) => card(a, id, ic, t, d)).join("")}</div>`)
     + sec("snip", "Code snippets", wsp.editing ? "tap inserts at caret · copies otherwise" : "tap copies · open a file to insert", `<div class="kit-grid">${snipItems.map((s) => card("snip", s.id, s.lang === "css" ? "sliders" : "braces", s.title, s.lang.toUpperCase())).join("")}</div>`)
@@ -194,9 +196,11 @@ async function kitAction(act, id) {
   if (act === "check") return kitStaticCheck();
   if (act === "debug") return kitRuntimeDebug();
   if (act === "test") return kitRunTests();
-  if (act === "fix") { if (wsp.errs) return wspFix(); return kitRuntimeDebug(); }
+  if (act === "fix") { if (wspHasErrors()) return wspFix(); return kitRuntimeDebug(); }
   if (act === "autofix") {
-    wsp.autofix = !wsp.autofix; store.set("wsp.autofix", wsp.autofix); if (!wsp.autofix) wsp.fixArmed = 0;
+    wsp.autofix = !wsp.autofix; store.set("wsp.autofix", wsp.autofix);
+    clearTimeout(wsp.fixTimer); wsp.fixArmed = 0; wsp.autoChain = 0; wsp.chainWarned = false;
+    if (wsp.autofix) { wsp.fixSig = ""; wspConBadge(); } // enabling evaluates existing errors right away
     const eb = $("#wi-autofix");
     if (eb) { eb.setAttribute("aria-pressed", String(wsp.autofix)); eb.textContent = `auto-fix ${wsp.autofix ? "on" : "off"}`; }
     renderKit(); toast(`auto-fix ${wsp.autofix ? "on" : "off"}`); return;

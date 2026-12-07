@@ -337,17 +337,23 @@ function stagePrompt(text, sendNow = false) {
   if (!wsp.open) openWorkspace(null, "chat");
   else kitTab("chat", { user: true });
   const inp = $("#cinput");
+  const busy = Boolean(chatCtl);
+  const prev = inp.value;
+  // Never silently destroy a half-typed draft (busy reply or manual click):
+  // keep displaced text in draft.prev so it survives the turn and reloads.
+  const displaced = Boolean(prev.trim() && prev !== text && prev !== wsp.lastFixPrompt);
+  if (displaced) store.set("draft.prev", prev);
   inp.value = text;
   store.set("draft", text);
   autosize(inp);
   if (sendNow) {
-    if (chatCtl) { toast("staged in composer — agent is still replying", true); return; }
+    if (busy) { toast(displaced ? "agent is still replying — prompt staged (previous draft saved)" : "staged in composer — agent is still replying", true); return; }
     if (!$("#pauto").checked) { $("#pauto").checked = true; saveParams(); }
     sendChat();
   } else {
     inp.focus();
     inp.setSelectionRange(inp.value.length, inp.value.length);
-    toast("prompt staged — edit or send");
+    toast(busy ? (displaced ? "prompt staged (previous draft saved) — agent is still replying" : "prompt staged — agent is still replying") : "prompt staged — edit or send");
   }
 }
 

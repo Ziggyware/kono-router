@@ -163,10 +163,7 @@ $("#wsp-kit")?.addEventListener("click", (e) => {
   else if (a === "console") kitTab("console", { user: true });
   else if (a === "retest") kitRunTests();
   else if (a === "gentests") kitAction("ai", "tests");
-  else if (a === "fixtests") {
-    const failed = (kit.lastTestResults?.results || []).filter((r) => !r.ok).map((r) => `- ${r.name}: ${r.failure?.message || "failed"}`).join("\n");
-    stagePrompt(`Fix the failing workspace browser tests:\n${failed}\n\nInspect the app and test files with fs_read, fix the underlying app bug (or a wrong test assumption) with fs_patch, then re-run app_test {all: true} until green.`, true);
-  }
+  else if (a === "fixtests") wspFix({ tests: true });
   else if (a === "qtool") kitQuickToolForm(ko.dataset.n);
   else if (a === "sendres" && kit.lastToolResult) stagePrompt(`Use this ${kit.lastToolResult.name} result for "${kit.lastToolResult.query}":\n\n\`\`\`json\n${JSON.stringify(kit.lastToolResult.result, null, 2).slice(0, 5000)}\n\`\`\`\n\n`);
   else if (a === "copyres" && kit.lastToolResult) copyText(JSON.stringify(kit.lastToolResult.result, null, 2));

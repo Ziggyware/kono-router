@@ -61,22 +61,36 @@ function wspRenderEntry() {
   sel.value = wsp.entry && run.includes(wsp.entry) ? wsp.entry : "";
 }
 
+// Pure transpile (cached by file sig): never logs on its own, so hidden test
+// assemblies collect diagnostics locally instead of polluting the live console.
+// On failure it returns inert valid JS — raw TS/JSX in a module would only
+// raise a secondary browser SyntaxError that masks the real sucrase message.
 async function wspCompiled(path, f) {
-  if (!/\.(tsx?|jsx|mts)$/i.test(path)) return f.content;
-  if (f.out === undefined) {
+  if (!/\.(tsx?|jsx|mts)$/i.test(path)) return { code: f.content, error: null };
+  if (!f.compiled || f.compiled.sig !== f.sig) {
     // Module JSX that never brings React into scope gets the automatic runtime
     // (react/jsx-runtime), so `return <div/>` works without `import React`.
     const automatic = !/\bimport\s+(?:\*\s+as\s+)?React\b|\bimport\s+React\s*,|@jsx(?:ImportSource)?\s|\bReact\s*=/.test(f.content);
     const r = await sbxTranspile(f.content, path, automatic);
-    f.out = r.code;
-    f.err = r.error;
+    f.compiled = { sig: f.sig, code: r.error ? "" : r.code, error: r.error };
   }
-  if (f.err) { const m = /\((\d+):(\d+)\)\s*$/.exec(f.err); wspLog({ level: "error", kind: "transpile", text: `transpile failed: ${f.err.replace(/^Error transforming [^:]*:\s*/, "")}`, loc: { path, line: m ? Number(m[1]) : 0, col: m ? Number(m[2]) + 1 : 0 } }); }
-  return f.out;
+  return f.compiled;
 }
 
-async function wspAssemble(page) {
-  const F = wsp.cache;
+async function wspAssemble(page, opts = {}) {
+  const F = opts.cache || wsp.cache;
+  const diags = opts.diags || null;
+  const emit = (d) => { if (diags) diags.push(d); else wspLog(d); };
+  const seenTs = new Set();
+  const transpiled = async (p, f) => {
+    const t = await wspCompiled(p, f);
+    if (t.error && !seenTs.has(p)) {
+      seenTs.add(p);
+      const m = /\((\d+):(\d+)\)\s*$/.exec(t.error);
+      emit({ level: "error", kind: "transpile", text: `transpile failed: ${t.error.replace(/^Error transforming [^:]*:\s*/, "")}`, loc: { path: p, line: m ? Number(m[1]) : 0, col: m ? Number(m[2]) + 1 : 0 } });
+    }
+    return t;
+  };
   const resolve = (spec, from) => {
     if (!spec || /^[a-z][\w+.-]*:|^\/\/|^#/i.test(spec)) return null;
     try { return decodeURIComponent(new URL(spec, WSP_HOST + wspDir(from)).pathname.slice(1)); } catch { return null; }
@@ -96,7 +110,7 @@ async function wspAssemble(page) {
   const imports = {};
   for (const [p, f] of F) {
     if (!WSP_JS.test(p) || f.binary) continue;
-    const code = rewrite(await wspCompiled(p, f), p);
+    const code = rewrite((await transpiled(p, f)).code, p);
     imports[WSP_HOST + p] = `data:text/javascript;base64,${b64utf8(code + `\n//# sourceURL=${WSP_HOST}${p}`)}`;
   }
   const asset = (ref, from) => { const hit = find(resolve(ref, from)); const f = hit && F.get(hit); return f ? wspDataUrl(f) : null; };
@@ -116,7 +130,7 @@ async function wspAssemble(page) {
   const doc = new DOMParser().parseFromString(html, "text/html");
   const userMap = { imports: {}, scopes: {} };
   for (const s of [...doc.querySelectorAll('script[type="importmap"]')]) {
-    try { const j = JSON.parse(s.textContent || "{}"); Object.assign(userMap.imports, j.imports); Object.assign(userMap.scopes, j.scopes); } catch { wspLog({ level: "warn", text: "ignored an invalid importmap in " + page }); }
+    try { const j = JSON.parse(s.textContent || "{}"); Object.assign(userMap.imports, j.imports); Object.assign(userMap.scopes, j.scopes); } catch { emit({ level: "warn", text: "ignored an invalid importmap in " + page }); }
     s.remove();
   }
   for (const l of [...doc.querySelectorAll("link[href]")]) {
@@ -157,7 +171,7 @@ async function wspAssemble(page) {
       if (type === "module") n.textContent = `import "${WSP_HOST}${hit}";`;
       else {
         const f = F.get(hit);
-        const code = type === "text/babel" || !WSP_JS.test(hit) ? f.content : await wspCompiled(hit, f);
+        const code = type === "text/babel" || !WSP_JS.test(hit) ? f.content : (await transpiled(hit, f)).code;
         n.textContent = code.replace(/<\/script/gi, "<\\/script") + (type === "text/babel" ? "" : `\n//# sourceURL=${WSP_HOST}${hit}`);
       }
       sc.replaceWith(n);

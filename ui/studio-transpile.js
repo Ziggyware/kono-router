@@ -13,7 +13,7 @@ function loadTranspiler() {
       if (opts.ts) transforms.push("typescript");
       if (opts.jsx) transforms.push("jsx");
       return mod.transform(code, { transforms, production: true, filePath: opts.name || "block", ...(opts.automatic ? { jsxRuntime: "automatic" } : {}) }).code;
-    }).catch(() => null);
+    }).catch(() => { sbxTranspilerPromise = null; return null; }); // retry on the next build after a transient CDN failure
   }
   return sbxTranspilerPromise;
 }
@@ -27,7 +27,7 @@ async function sbxTranspile(code, name, automatic = false) {
   try { return { code: t(code, { ts, jsx, name, automatic: jsx && automatic }), error: null, skipped: false }; }
   catch (e) { return { code, error: String((e && e.message) || e), skipped: false }; }
 }
-const SBX_TS_TYPE = /type\s*=\s*["']text\/(?:tsx|typescript|jsx)["']/i;
+const SBX_TS_TYPE = /\btype\s*=\s*(?:"(?:text|application)\/(?:babel|tsx?|typescript|jsx)(?:\s*;[^"]*)?"|'(?:text|application)\/(?:babel|tsx?|typescript|jsx)(?:\s*;[^']*)?'|(?:text|application)\/(?:babel|tsx?|typescript|jsx)(?=\s|>|$))/i;
 async function sbxTranspileDoc(doc) {
   const errors = [];
   const tags = [];
@@ -37,12 +37,27 @@ async function sbxTranspileDoc(doc) {
   for (let i = tags.length - 1; i >= 0; i--) {
     const t = tags[i];
     const nameM = t.attrs.match(/data-sbx="([^"]+)"/);
-    const marked = /data-sbx-ts/.test(t.attrs) || SBX_TS_TYPE.test(t.attrs);
+    const tsType = t.attrs.match(SBX_TS_TYPE);
+    const marked = /data-sbx-ts/.test(t.attrs) || Boolean(tsType);
     if (!marked) continue;
-    const r = await sbxTranspile(t.body, nameM ? nameM[1] : "tsx");
-    if (r.error) { errors.push({ name: nameM ? nameM[1] : "inline block", error: r.error }); continue; }
+    const file = nameM ? nameM[1] : "";
+    const babelJsx = tsType && /babel|jsx|tsx/i.test(tsType[0]);
+    const name = /\.(tsx?|jsx|mts)$/i.test(file) ? file : babelJsx ? "inline.tsx" : "inline.ts";
+    const automatic = !/\bimport\s+(?:\*\s+as\s+)?React\b|\bimport\s+React\s*,|@jsx(?:ImportSource)?\s|\bReact\s*=/.test(t.body);
+    const r = await sbxTranspile(t.body, name, automatic);
+    const cleanAttrs = t.attrs.replace(SBX_TS_TYPE, "").replace(/\s*data-sbx-ts(?:="1")?/, "");
+    if (r.error) {
+      errors.push({ name: file || "inline block", error: r.error });
+      // Never leave raw TS/JSX in an executable <script>: a secondary browser
+      // SyntaxError at line 1 masks the real transpile diagnostic.
+      const inert = `<script${cleanAttrs} type="text/x-sbx-error" data-sbx-error="1"></script>`;
+      doc = doc.slice(0, t.at) + inert + doc.slice(t.at + t.full.length);
+      continue;
+    }
     if (r.skipped) continue;
-    const attrs = t.attrs.replace(SBX_TS_TYPE, "").replace(/\s*data-sbx-ts="1"/, "");
+    // Babel blocks with top-level import/export are modules even without data-type="module".
+    const needsModule = !/\btype\s*=\s*["']?module/i.test(cleanAttrs) && /^\s*(?:import|export)\b/m.test(r.code);
+    const attrs = needsModule ? cleanAttrs + ' type="module"' : cleanAttrs;
     const body = r.code.replace(/<\/script/gi, "<\\/script");
     doc = doc.slice(0, t.at) + "<" + "script" + attrs + ">" + body + "<" + "/script>" + doc.slice(t.at + t.full.length);
   }

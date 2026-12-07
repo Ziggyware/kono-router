@@ -20,11 +20,11 @@ function kitSync() {
   if (meta) {
     meta.textContent = chatCtl
       ? (kit.lastTool ? `running ${kit.lastTool}` : "agent thinking…")
-      : wsp.errs ? `${wsp.errs} error${wsp.errs > 1 ? "s" : ""} · ${live.length} files`
+      : wspErrorCount() ? `${wspErrorCount()} error${wspErrorCount() > 1 ? "s" : ""} · ${live.length} files`
       : building ? "building preview…"
       : live.length ? `${live.length} file${live.length === 1 ? "" : "s"} · ${wspSize(bytes)}`
       : "empty · ready for code";
-    meta.className = wsp.errs && !chatCtl ? "err" : chatCtl || building ? "busy" : "";
+    meta.className = wspErrorCount() && !chatCtl ? "err" : chatCtl || building ? "busy" : "";
   }
   const chip = $("#wsp-agent-chip"), chipTxt = $("#wsp-agent-txt");
   if (chip) {
@@ -47,23 +47,23 @@ function kitSync() {
   badge($("#wdb-files"), live.length ? (live.length > 99 ? "99+" : String(live.length)) : "", "soft");
   badge($("#wdb-code"), wsp.dirty ? "●" : "", "warn");
   const pvDot = $("#wdb-preview");
-  if (pvDot) { pvDot.hidden = !(kit.ready && !wsp.errs); pvDot.className = "wd-badge dot ok"; }
-  badge($("#wdb-console"), wsp.errs ? String(wsp.errs) : wsp.warns ? String(wsp.warns) : "", wsp.errs ? "err" : "warn");
+  if (pvDot) { pvDot.hidden = !(kit.ready && !wspHasErrors()); pvDot.className = "wd-badge dot ok"; }
+  badge($("#wdb-console"), wspErrorCount() ? String(wspErrorCount()) : wsp.warns ? String(wsp.warns) : "", wspErrorCount() ? "err" : "warn");
 
   // Chat launchers (topbar pill + composer button)
   const pill = $("#ws-pill"), pillTxt = $("#ws-pill-txt"), pillN = $("#ws-pill-n");
-  const hasActivity = live.length > 0 || Boolean(chatCtl) || wsp.errs > 0;
+  const hasActivity = live.length > 0 || Boolean(chatCtl) || wspHasErrors();
   if (pill) {
     pill.classList.toggle("active", hasActivity);
     pill.classList.toggle("busy", Boolean(chatCtl));
-    pill.classList.toggle("err", Boolean(wsp.errs && !chatCtl));
-    pillTxt.textContent = chatCtl ? (kit.lastTool ? kit.lastTool.split(",")[0] : "Building…") : wsp.errs ? `${wsp.errs} error${wsp.errs > 1 ? "s" : ""}` : live.length ? `${live.length} file${live.length === 1 ? "" : "s"}` : "Workspace";
+    pill.classList.toggle("err", Boolean(wspErrorCount() && !chatCtl));
+    pillTxt.textContent = chatCtl ? (kit.lastTool ? kit.lastTool.split(",")[0] : "Building…") : wspErrorCount() ? `${wspErrorCount()} error${wspErrorCount() > 1 ? "s" : ""}` : live.length ? `${live.length} file${live.length === 1 ? "" : "s"}` : "Workspace";
     pillN.hidden = true;
   }
   const cws = $("#cws-btn"), cwsN = $("#cws-n");
   if (cws) {
     cws.classList.toggle("on", hasActivity && !wsp.open);
-    if (cwsN) { cwsN.hidden = !(wsp.errs || live.length); cwsN.textContent = wsp.errs ? String(wsp.errs) : live.length ? String(live.length) : ""; cwsN.className = "cws-n" + (wsp.errs ? " err" : ""); }
+    if (cwsN) { cwsN.hidden = !(wspErrorCount() || live.length); cwsN.textContent = wspErrorCount() ? String(wspErrorCount()) : live.length ? String(live.length) : ""; cwsN.className = "cws-n" + (wspErrorCount() ? " err" : ""); }
   }
   if (wsp.open && !$("#wsp-ready-fab").hidden) fabShow();
 }
@@ -91,10 +91,10 @@ function fabHide() { const f = $("#wsp-ready-fab"); if (f) f.hidden = true; }
 function fabShow() {
   const f = $("#wsp-ready-fab");
   if (!f || !wsp.open || ["preview", "console", "code"].includes(wsp.mtab)) { if (f) f.hidden = true; return; }
-  if (wsp.errs) {
+  if (wspErrorCount()) {
     f.dataset.go = "fix";
     f.className = "wsp-ready-fab err";
-    f.innerHTML = `${wsIcon("bug")}<span>${wsp.errs} error${wsp.errs > 1 ? "s" : ""} · Fix with AI</span>`;
+    f.innerHTML = `${wsIcon("bug")}<span>${wspErrorCount()} error${wspErrorCount() > 1 ? "s" : ""} · Fix with AI</span>`;
     f.hidden = false;
   } else if (kit.ready && wspEntry() && !chatCtl) {
     f.dataset.go = "preview";
