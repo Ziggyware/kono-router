@@ -76,13 +76,14 @@ Deno.test("registry: a coherent, wire-safe, agent-grade tool set", () => {
     assert(new Set(t.aliases ?? []).size === (t.aliases ?? []).length, `${t.name} has duplicate aliases`);
   }
   for (const name of DEFAULT_AUTO_TOOLS) assert(getTool(name), `DEFAULT_AUTO_TOOLS advertises missing tool ${name}`);
+  for (const name of ["ws_checkpoint", "ws_restore"]) assert(autoToolsForClass("chat", DEFAULT_AUTO_TOOLS).includes(name), `${name} must survive class-focused tool exposure`);
 
   // The old toy set is gone; the new one is real I/O plus real computation.
   const names = new Set(tools.map((t) => t.name));
   for (const retired of ["math_evaluate", "math_statistics", "json_query", "json_validate", "json_transform", "text_extract", "text_similarity", "time_convert", "crypto_digest", "crypto_id", "encode_transform", "encode_jwt", "random_sample"]) {
     assert(!names.has(retired), `retired tool ${retired} is still registered`);
   }
-  for (const needed of ["web_search", "web_fetch", "http_request", "fs_read", "fs_write", "fs_patch", "fs_grep", "clipboard", "memory_write", "memory_recall", "rag_index", "rag_search", "embed", "task", "calculate", "data", "text", "time", "crypto"]) {
+  for (const needed of ["web_search", "web_fetch", "http_request", "fs_read", "fs_write", "fs_patch", "fs_grep", "clipboard", "memory_write", "memory_recall", "rag_index", "rag_search", "embed", "task", "ws_checkpoint", "ws_restore", "calculate", "data", "text", "time", "crypto"]) {
     assert(names.has(needed), `missing capability ${needed}`);
   }
   const kinds = new Set(tools.map((t) => t.kind));
@@ -337,6 +338,25 @@ Deno.test("files: write/read/list/grep/patch/delete inside a sandboxed namespace
   assert(!missing.ok && /no such file/.test(missing.error), "deleted file is gone");
 });
 
+Deno.test("workspace checkpoints restore bytes only after explicit current-signature confirmation", async () => {
+  const ns = `checkpoint-${crypto.randomUUID()}`;
+  await run("fs_write", { path: "src/a.txt", content: "before\n" }, { namespace: ns });
+  await run("fs_write", { path: "assets/blob.bin", content: btoa(String.fromCharCode(0, 255)), encoding: "base64" }, { namespace: ns });
+  const checkpoint = await run("ws_checkpoint", { label: "before refactor" }, { namespace: ns });
+  assert(checkpoint.files === 2 && checkpoint.id && checkpoint.expires_in_seconds > 0, JSON.stringify(checkpoint));
+  await run("fs_write", { path: "src/a.txt", content: "after\n" }, { namespace: ns });
+  await run("fs_write", { path: "new.txt", content: "new" }, { namespace: ns });
+  const changed = await run("fs_list", {}, { namespace: ns });
+  const stale = await executeTool("ws_restore", { id: checkpoint.id, expect_sig: checkpoint.sig }, { caps: { namespace: ns } });
+  assert(!stale.ok && /workspace changed since confirmation/.test(stale.error), "stale confirmation must refuse restore");
+  const restored = await run("ws_restore", { id: checkpoint.id, expect_sig: changed.sig }, { namespace: ns });
+  assert(restored.restored_files === 2 && restored.sig === checkpoint.sig, JSON.stringify(restored));
+  assert((await run("fs_read", { path: "src/a.txt" }, { namespace: ns })).content === "before\n", "text bytes restored");
+  assert((await run("fs_read", { path: "assets/blob.bin" }, { namespace: ns })).content === btoa(String.fromCharCode(0, 255)), "binary bytes restored");
+  const missing = await executeTool("fs_read", { path: "new.txt" }, { caps: { namespace: ns } });
+  assert(!missing.ok, "files added after snapshot are removed");
+});
+
 Deno.test("batches keep stateful calls in order and parallelise pure ones", async () => {
   const opts = { caps: { namespace: "batch-order-test" } };
   const out = await executeToolCalls([
@@ -378,6 +398,38 @@ Deno.test("task: a durable, deterministic plan board", async () => {
   assert((await run("task", { op: "list" }, { namespace: ns })).next.title === "ship the toolbox", "done tasks sink");
   const cleared = await run("task", { op: "clear" }, { namespace: ns });
   assert(cleared.cleared === 1 && cleared.remaining === 1, "clear removes finished tasks");
+});
+
+Deno.test("task board: dependencies schedule work and acceptance evidence gates completion", async () => {
+  const ns = `task-gates-${crypto.randomUUID()}`;
+  const prep = await run("task", { op: "add", title: "prepare API" }, { namespace: ns });
+  const build = await run("task", {
+    op: "add", title: "build client", depends_on: [prep.added.id],
+    acceptance: ["tests pass", "docs updated"],
+  }, { namespace: ns });
+  let board = await run("task", { op: "list" }, { namespace: ns });
+  assert(board.next.title === "prepare API" && board.tasks.find((t: any) => t.id === build.added.id).blocked_by[0] === prep.added.id, "dependent task is not actionable");
+  const blocked = await executeTool("task", { op: "update", id: build.added.id, status: "done" }, { caps: { namespace: ns } });
+  assert(!blocked.ok && /cannot mark task done/.test(blocked.error), "dependency blocks completion");
+  await run("task", { op: "update", id: prep.added.id, status: "done" }, { namespace: ns });
+  board = await run("task", { op: "list" }, { namespace: ns });
+  assert(board.next.title === "build client", "dependent becomes next when prerequisite completes");
+  const missingEvidence = await executeTool("task", { op: "update", id: build.added.id, status: "done" }, { caps: { namespace: ns } });
+  assert(!missingEvidence.ok && /acceptance evidence missing/.test(missingEvidence.error), "acceptance criteria require evidence");
+  const done = await run("task", {
+    op: "update", id: build.added.id, status: "done",
+    verification: [
+      { criterion: "tests pass", evidence: "deno test tests/client_test.ts passed" },
+      { criterion: "docs updated", evidence: "docs/client.md" },
+    ],
+  }, { namespace: ns });
+  assert(done.completion_evidence_recorded === 2, "evidence is recorded with completion");
+
+  const left = await run("task", { op: "add", title: "left" }, { namespace: ns });
+  const right = await run("task", { op: "add", title: "right" }, { namespace: ns });
+  await run("task", { op: "update", id: left.added.id, depends_on: [right.added.id] }, { namespace: ns });
+  const cycle = await executeTool("task", { op: "update", id: right.added.id, depends_on: [left.added.id] }, { caps: { namespace: ns } });
+  assert(!cycle.ok && /cycle/.test(cycle.error), "dependency cycles are refused");
 });
 
 // ---------------------------------------------------------------------------

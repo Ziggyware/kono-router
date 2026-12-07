@@ -178,9 +178,27 @@ export const teamTools: ToolSpec[] = [
           if (!r.taskId) continue;
           const rec = await s.get<Record<string, unknown>>(["task", r.taskId]).catch(() => null);
           if (!rec) continue;
-          const status = r.ok && (r.report?.done ?? true) ? "done" : "blocked";
-          const note = r.ok
-            ? `${r.role}: ${(r.report?.checks ?? []).slice(0, 2).join("; ") || "reported complete"}`
+          let status = r.ok && (r.report?.done ?? true) ? "done" : "blocked";
+          const checks = (r.report?.checks ?? []).filter((check): check is string => typeof check === "string");
+          const blockers: string[] = [];
+          if (status === "done") {
+            for (const dep of Array.isArray(rec.depends_on) ? rec.depends_on : []) {
+              const prerequisite = await s.get<Record<string, unknown>>(["task", String(dep)]).catch(() => null);
+              if (prerequisite?.status !== "done") blockers.push(`dependency incomplete: ${String(dep)}`);
+            }
+            const acceptance = Array.isArray(rec.acceptance) ? rec.acceptance.filter((x): x is string => typeof x === "string") : [];
+            const verification = acceptance.map((criterion) => {
+              const evidence = checks.find((check) => check.trim().toLowerCase() === criterion.trim().toLowerCase() || check.trim().toLowerCase().startsWith(`${criterion.trim().toLowerCase()}:`));
+              if (!evidence) blockers.push(`acceptance evidence missing: ${criterion}`);
+              return evidence ? { criterion, evidence: evidence.slice(0, 500) } : null;
+            }).filter((v): v is { criterion: string; evidence: string } => Boolean(v));
+            if (blockers.length) status = "blocked";
+            else if (acceptance.length) rec.verification = verification;
+          }
+          const note = blockers.length
+            ? `${r.role} blocked: ${blockers.join("; ")}`
+            : r.ok
+            ? `${r.role}: ${checks.slice(0, 2).join("; ") || "reported complete"}`
             : `${r.role} failed: ${(r.error ?? "no report").slice(0, 160)}`;
           await s.put(["task", r.taskId], { ...rec, status, notes: note.slice(0, 4000), updated: ctx.now }).catch(() => {});
           settledSteps.push({ id: r.taskId, status });

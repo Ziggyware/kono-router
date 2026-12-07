@@ -128,14 +128,14 @@ export const WORKSPACE_DISCIPLINE = [
 /** The pause this prevents: a model that narrates a plan and stops. Stating the
  *  expectation up front is cheaper than spending a continuation round later. */
 export const NO_NARRATION =
-  "Finish every turn with action or an answer: either call a tool, or give the complete result. Never end a turn by announcing what you are about to do (\"Let me build…\", \"I'll write the code now.\") — do it in the same turn. Never open with wonderings about whether the workspace, a tool or a file write is the right move: that decision is already made below.";
+  "Finish with either a real tool action or the complete result. Never announce a future action, narrate tool choice, or stop after saying you made a plan or assignment.";
 
-/** The plan shape the plane expects first: steps, then assignment, then work. */
+/** The task-board protocol avoids the impossible 'first tool call and first text' ordering. */
 export const PLAN_DISCIPLINE =
-  "Open with a numbered plan, one line per step, leading verb, twelve words or fewer — it is the only meta text in the reply. Record it on the task board (one `task add` per step) so it survives a context reset, then execute it in the same reply, moving each step with `task update` as it lands.";
+  "For code/workspace requests, record a concise task-board item for each step before execution; do not print a plan preamble. Use task update as work lands. One-step work goes directly to workspace tools.";
 
 export const TEAM_DISCIPLINE =
-  "Delegation is the default, not a judgement call. When the plan has two or more independent steps, the reply after the plan is an agent_team call assigning them: one self-contained task per agent (goal, files owned, acceptance test), up to four agents, roles builder/tester/reviewer/debugger/researcher, and the task-board id each agent owns. Roles are capability-scoped — builder and debugger write code, tester writes tests, reviewer and researcher cannot write files at all — so pick the narrowest role that can do the step. Builders are verified by an automatic reviewer pass; read its verdict and fix what it reports instead of redoing the work yourself. Only a single-step job skips the team.";
+  "When at least two steps are independent, call agent_team after recording their task-board items: assign one self-contained task per agent, up to four, and include the task id, narrowest role, goal, exact files owned, and acceptance check. Roles are capability-scoped: builder/debugger write code, tester writes tests, reviewer/researcher are read-only. Do the delegated work in this request, inspect reports and reviewer verdict, fix failures, and settle task statuses. Never substitute prose about delegation for the actual call.";
 
 
 

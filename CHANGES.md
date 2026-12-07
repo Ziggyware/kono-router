@@ -1,3 +1,17 @@
+## Workspace safety and verifiable task planning — 2026-12-07
+
+- **Workspace checkpoints (`ws_checkpoint`, `ws_restore`)**: tenant-scoped byte snapshots for text/binary files, seven-day TTL, newest-five retention and integrity hashes. Restore requires a fresh `fs_list.sig`, refuses stale workspaces, validates the full snapshot before mutation, and reports old/new signatures. The final KV remove/write sequence is not atomic; concurrent writers or storage failures can still leave a partial restore.
+- **Acceptance evidence**: task steps may declare acceptance criteria; marking them done requires a non-empty evidence record for every exact criterion. `agent_team` settlement applies the same gate against the agent report's structured checks and leaves unmet steps blocked. Evidence is caller-supplied and recorded, not independently executed or proven by the task board.
+- **Dependency-aware task readiness**: tasks can depend on existing tasks; cycles/self-links are rejected, unfinished prerequisites block completion and are shown as `blocked_by`; `task list` selects the next dependency-ready step. This orders plans but does not schedule agent teams automatically.
+- **Verification**: added toolbox tests for checkpoint/restore, signature conflicts, binary content, dependency cycles and evidence gating. Deno is unavailable in this sandbox, so these new Deno tests remain unrun here.
+
+## Tool-first policy and reasoning boundary — 2026-12-07
+
+- **Removed the impossible ordering conflict**: the execution contract now records concise task-board items before execution and keeps the plan out of the response preamble. Multi-step work then calls `agent_team`; one-step work acts directly. The former rule demanded both a first tool call and first visible plan, causing models to spend time debating sequence instead of acting.
+- **Stopped exposing workspace-task deliberation**: tool-enabled artifact requests require an initial router tool call when the caller did not specify `tool_choice` (then restore the normal choice), default unspecified reasoning effort to `low`, and no longer stream or return `reasoning_content` to the client. Reasoning-only upstream completions are rejected in buffered mode and retried in streaming mode; they are never promoted to assistant answer text or replayed as assistant content. Other reasoning traces retain prior behavior.
+- **Added regression coverage** for the shorter execution contract, hidden workspace reasoning, task-board/delegation ordering and the existing deliberation stall recovery.
+- **Limit**: if all configured upstream endpoints are unavailable, no code in the router can complete the requested work. The router now returns its existing degraded status without displaying or saving the model's private deliberation.
+
 ## Ultra-modern agent and sub-agent runtime — 2026-12-07
 
 - **Capability-scoped sub-agents (`toolbox/team.ts`, `engine/mesh/subagent.ts`)**: each team role now declares a fixed tool set through `kono_tools`, and declaration is the permission — the tool plane refuses a call to an undeclared name, so a `reviewer` or `researcher` has no write tool to misuse, a `tester` keeps `app_test`, and a `builder`/`debugger` keeps the full `fs_*` set. Unknown roles fall back to the builder set, and every declared name is proven to be a real builtin by test.

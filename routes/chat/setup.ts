@@ -5,6 +5,7 @@ import { contextualPosterior, resetBenchedEndpoints } from "../../engine/learnin
 import { PROVIDERS, activeProviderList, allSweepCandidates, getRankedCandidates } from "../../engine/providers.ts";
 import { withRequestPolicy } from "../../engine/request-policy.ts";
 import { artifactOutputTokens, maxStallContinuations, wantsArtifactRequest } from "../../engine/stall.ts";
+import { shouldRequireInitialTool } from "../../engine/dispatch/reasoning.ts";
 import { hydrateForgedTools, hydrateLearning, learningKappa } from "../../hydrate.ts";
 import { DEFAULT_STRATEGY_ARMS, PROMPT_VARIANTS, armsForClass, chooseThompson, classifyTask, decideCompute, effectivePosterior, emptyCell, rankLessons } from "../../learning.ts";
 import type { BanditCandidate } from "../../learning.ts";
@@ -167,6 +168,10 @@ const completionOptions: CompletionOptions = {
       reasoning: body.reasoning,
       response_format: body.response_format,
     };
+const workspaceToolRequired = shouldRequireInitialTool(planeActive, stallArtifact, clientToolNames, body.tool_choice);
+if (workspaceToolRequired) completionOptions.tool_choice = "required";
+const workspaceEffortDefaulted = planeActive && stallArtifact && !completionOptions.reasoning_effort;
+if (workspaceEffortDefaulted) completionOptions.reasoning_effort = "low";
 if (!builder && learnCtx.arm.temperatureDelta !== 0) {
       completionOptions.temperature = Number(
         clampNum((completionOptions.temperature ?? 0.7) + learnCtx.arm.temperatureDelta, 0, 2).toFixed(2),
@@ -190,6 +195,8 @@ root.set({
       tools: declaredTools.length,
       auto_tools: autoTools?.length ?? 0,
       agent_rounds: agentRounds,
+      workspace_tool_required: workspaceToolRequired,
+      workspace_reasoning_effort_defaulted: workspaceEffortDefaulted,
       parallel_tool_calls: completionOptions.parallel_tool_calls,
       vision: hasVisionPayload,
       endpoints: state.endpointsAvailable,
@@ -419,7 +426,7 @@ const meta = (cand: ScoredCandidate) => ({
 const gateMax = planeActive && (builder || body.kono_gate !== false) && autoTools?.includes("fs_write") ? Math.round(clampNum(Number(body.kono_gate_rounds) || (builder ? 10 : 6), 1, 12)) : 0;
 let gateRounds = 0;
 const gateCaps = toolCaps(c, state.reqModel, body.kono_runner === true);
-const baseToolChoice = completionOptions.tool_choice;
+const baseToolChoice = workspaceToolRequired ? (body.tool_choice ?? undefined) : completionOptions.tool_choice;
 const startSig = gateMax ? await workspaceSigFor(gateCaps).catch(() => "") : "";
 const gateSinceAt = Date.now();
 const runGate = async (round: number, waitRuntimeMs: number): Promise<GateVerdict | null> => {
@@ -450,6 +457,7 @@ const runGate = async (round: number, waitRuntimeMs: number): Promise<GateVerdic
     stallMax,
     artifactBudget,
     planeActive,
+    workspaceToolRequired,
     learnCtx,
     completionOptions,
     mode,

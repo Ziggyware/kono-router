@@ -4,6 +4,7 @@ import { normalizeToolName } from "../../tools.ts";
 import { currentSpan } from "../../trace.ts";
 import { buildRotatedHeaders, errText, mergeToolCalls } from "../../util.ts";
 import { detectWireBlob, stripCodeForWireCheck, verifyCleanText } from "./wire.ts";
+import { unusableCompletionMessage } from "./reasoning.ts";
 import { liftTextToolCalls, parseDeltas, refineDeltas } from "./sse.ts";
 import { classifyFailure, classifyUpstreamHttpError, isNegotiableClassified, noteBearerKeyFailure, UpstreamFailureError } from "./failure.ts";
 
@@ -141,7 +142,7 @@ export async function openUpstream(
   while (true) {
     const r = await tail.next();
     if (r.done) {
-      // Reasoning-only completions are salvaged downstream, so they are judged on their reasoning.
+      // Reasoning may commit the stream, but it is never accepted as answer text.
       verifyCleanText(content.trim() ? content : text);
       break;
     }
@@ -237,16 +238,13 @@ export async function collectUpstream(up: UpstreamStream): Promise<CompletionRes
   content = content.trim();
   const reasoningContent = rawReasoning.trim() || null;
   const toolCalls = tools.size > 0 ? [...tools.values()].sort((a, b) => a.index - b.index) : undefined;
-  // Salvage: a reasoning model that spent its whole budget thinking still answered.
-  let finalContent = content;
-  if (!toolCalls && !content.trim() && reasoningContent) {
-    console.log(`[salvage] reasoning-only completion accepted (${reasoningContent.length} reasoning chars)`);
-    finalContent = reasoningContent;
-  } else if (!toolCalls) {
-    verifyCleanText(content);
-  }
+  // Internal reasoning is not a completion. Reject it so routing can try a
+  // different endpoint; never turn it into assistant-visible content.
+  const unusable = unusableCompletionMessage(content, toolCalls, reasoningContent);
+  if (unusable) throw new Error(unusable);
+  if (!toolCalls) verifyCleanText(content);
   return {
-    content: finalContent,
+    content,
     reasoningContent,
     toolCalls,
     finish,

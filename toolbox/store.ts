@@ -113,13 +113,13 @@ export function prefixStore(inner: Store, ...prefix: string[]): Store {
 
 const CHUNK = 32 * 1024;
 
-export async function putBytes(s: Store, base: string[], bytes: Uint8Array): Promise<number> {
+export async function putBytes(s: Store, base: string[], bytes: Uint8Array, ttlMs?: number): Promise<number> {
   const chunks = Math.max(1, Math.ceil(bytes.length / CHUNK));
   for (let i = 0; i < chunks; i++) {
     const slice = bytes.subarray(i * CHUNK, (i + 1) * CHUNK);
     let bin = "";
     for (let j = 0; j < slice.length; j += 0x8000) bin += String.fromCharCode(...slice.subarray(j, j + 0x8000));
-    await s.put([...base, "c", String(i)], btoa(bin));
+    await s.put([...base, "c", String(i)], btoa(bin), ttlMs);
   }
   return chunks;
 }

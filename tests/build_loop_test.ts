@@ -97,6 +97,15 @@ Deno.test("agent_team: runs sub-agents concurrently, reports each, and never nes
   const r = await run("agent_team", { agents: [{ role: "builder", task: "build the header component" }, { role: "tester", task: "write tests for the header" }, { role: "reviewer", task: "review header code" }] }, { ...caps, subagent: sub });
   assert(performance.now() - t0 < 550 && started.length === 3, "agents run concurrently");
   assert(r.agents === 3 && !r.ok && r.reports[0].content.startsWith("builder did") && r.reports[2].error === "upstream down", JSON.stringify(r));
+  const gated = await run("task", { op: "add", title: "gated team step", acceptance: ["tests pass"] }, caps);
+  const settlement = await run("agent_team", {
+    agents: [{ role: "builder", task: "implement the gated team step", task_id: gated.added.id }],
+  }, {
+    ...caps,
+    subagent: async () => ({ role: "builder", ok: true, content: "done", ms: 1, report: { done: true, checks: ["lint passed"] } }),
+  });
+  assert(settlement.settled[0].status === "blocked", "agent_team cannot bypass a task acceptance evidence gate");
+  assert((await run("task", { op: "list" }, caps)).tasks.some((t: any) => t.id === gated.added.id && t.status === "blocked"), "blocked settlement is durable");
   const nested = await executeTool("agent_team", { agents: [{ role: "builder", task: "build something here" }] }, { caps });
   assert(!nested.ok && /cannot start their own teams/.test(nested.error), nested.ok ? "ok" : nested.error);
 });

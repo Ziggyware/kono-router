@@ -53,7 +53,7 @@ test("policy is present without dropping client system messages or duplicating i
   expect(messages[0].content === REQUEST_POLICY, "missing policy");
   expect(messages[1] === original[0] && messages[2] === original[1], "client messages altered");
   expect(withRequestPolicy(messages).length === messages.length, "duplicate policy");
-  expect(REQUEST_POLICY.includes('44. Commitment device') && REQUEST_POLICY.includes('read from memory first'), "policy incomplete");
+  expect(REQUEST_POLICY.includes("EXECUTION CONTRACT") && REQUEST_POLICY.includes("do not reveal private deliberation"), "execution contract incomplete");
 });
 
 test("auto tool classes retain both memory tools", () => {

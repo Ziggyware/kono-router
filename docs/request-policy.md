@@ -1,38 +1,11 @@
-# Standing request policy and upstream failures
+# Request execution policy
 
-`engine/request-policy.ts` contains the deployment-wide standing instructions.
-The chat route prepends them for every chat completion, including calls routed
-through the Responses, A2A, and agent adapters. The host spine includes them in
-answer and synthesis calls. Client system messages are retained; internal host
-planner calls keep their separate machine-readable protocol. This changes the
-previous pure-passthrough behavior even when the tool plane is disabled.
+`engine/request-policy.ts` contains the deployment-wide execution contract. It is prepended to chat requests and reused by host answers, synthesis, Responses, A2A, and agent adapters. The contract is intentionally short: use tools immediately, record work plans on the task board, delegate independent tasks, execute in the same request, and report only verified outcomes. It no longer asks for both a first tool call and a first visible plan, which created an impossible ordering conflict.
 
-The instruction says to apply the policy to every request, but the supplied
-scope text excludes casual requests by default. The policy tells the model to
-flag that conflict; an operator should resolve it with the user rather than
-silently deleting either clause. Prompting cannot guarantee that a model follows
-all rules, that the model can see unavailable tools, or that all requested
-output formats are compatible. The ruleset remains incomplete, under revision.
+The tool preamble adds workspace mechanics only when workspace tools are declared. A one-step change uses workspace tools directly. Multi-step work records task-board entries, then calls `agent_team` with capability-scoped roles and task ids. For tool-enabled artifact requests, the router sets the initial `tool_choice` to `required` unless the caller explicitly chose a mode, then restores the caller's choice after the first tool call; it also defaults unspecified `reasoning_effort` to `low`. Explicit caller effort is preserved; providers that reject optional parameters continue through protocol negotiation. The server-side router still owns execution; prompt instructions alone cannot guarantee a provider will honor these parameters.
 
-`memory_recall` and `memory_write` remain in every intent-shaped auto tool set.
-They are only executed when the client enables router-owned tools and the model
-actually calls them; recall-first/write-last is an instruction, not an enforced
-transaction. Explicit tool lists, client-owned tools, disabled planes and zero
-rounds retain their existing semantics. Without a session header, memory uses
-`shared` storage: it is not private. Set `x-kono-session` to an appropriate
-session namespace before enabling memory. Namespacing is not authentication.
-Avoid placing sensitive information into a shared deployment's memory.
+Internal reasoning is not a user-visible answer for workspace/artifact requests. Reasoning-only upstream completions are rejected and the router tries another endpoint. If no endpoint returns answer text or an actionable tool call, the request ends in the existing degraded status rather than presenting internal reasoning as completed work. Requests outside workspace/artifact mode retain the existing reasoning-trace behavior.
 
-A successful-status upstream response beginning with `[Generation failed]
-Reason:` is rejected as an upstream failure before the first-token race commits;
-another candidate can answer. Ordinary text containing `TODO` is not rejected.
-The fix cannot change an upstream validator and cannot retract content after a
-stream has already committed. If every upstream fails, the router reports a
-labelled degraded response rather than inventing an answer. HTML markup alone
-is no longer treated as a proxy error; specific block/error signatures still
-are, but an unrecognized HTML error page can now pass through.
+A degraded response means all eligible upstream attempts failed or returned unusable completions; it is status, not model output, and is excluded from replay history. The router cannot make unavailable upstream providers work. Consult the trace id and failure kind for diagnosis.
 
-Live web search requires router tools to be enabled and available. `web_search`
-uses the engines named in its schema, not Google; results can be cached, so it
-is not a guaranteed real-time price feed. The policy cannot turn unavailable
-search or memory tools into working ones.
+Live web search and memory require router tools to be enabled and available. `web_search` uses the engines named in its schema, not Google; results may be cached. Memory tools are invoked only when relevant and explicitly called. Without a session namespace, shared memory may be shared across users; namespacing is not authentication, so do not store sensitive information in shared memory.

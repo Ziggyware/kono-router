@@ -600,6 +600,8 @@ test("chat with tools:\"auto\" attaches built-ins, executes the calls and loops 
 
     if (seen.length !== 2) throw new Error(`expected exactly 2 upstream calls, saw ${seen.length}`);
     const first = seen[0];
+    if (first.tool_choice !== "required") throw new Error(`workspace artifact did not require an initial tool call: ${JSON.stringify(first.tool_choice)}`);
+    if (first.reasoning_effort !== "low") throw new Error(`workspace reasoning effort default ${JSON.stringify(first.reasoning_effort)}`);
     const firstNames = (first.tools ?? []).map((t: any) => t.function?.name);
     if (!firstNames.includes("calculate") || !firstNames.includes("data")) {
       throw new Error(`auto tools not declared upstream: ${JSON.stringify(firstNames)}`);
@@ -610,6 +612,7 @@ test("chat with tools:\"auto\" attaches built-ins, executes the calls and loops 
 
     // The continuation carries the protocol-correct assistant call + tool result.
     const second = seen[1];
+    if (second.tool_choice === "required") throw new Error("initial-only tool requirement must release the model to answer after the call");
     const assistant = second.messages.at(-2);
     const toolMsg = second.messages.at(-1);
     if (assistant.role !== "assistant" || !Array.isArray(assistant.tool_calls)) {

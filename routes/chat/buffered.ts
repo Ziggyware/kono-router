@@ -3,6 +3,7 @@
 import { collectUpstream, isAdminContext, sanitizeUpstreamError, toolCaps } from "../../engine/dispatch.ts";
 import { recordTupleFailure, recordTupleSuccess, writeLesson } from "../../engine/learning.ts";
 import { detectStall, nextStallTurn } from "../../engine/stall.ts";
+import { shouldExposeReasoning } from "../../engine/dispatch/reasoning.ts";
 import { failureSignature } from "../../learning.ts";
 import type { RewardSignal } from "../../learning.ts";
 import type { CompletionResult, ScoredCandidate } from "../../types.ts";
@@ -16,7 +17,8 @@ import type { ChatSetup } from "./setup.ts";
 import type { ChatRequestState } from "./state.ts";
 
 export async function runBufferedChat(setup: ChatSetup, state: ChatRequestState, c: Context): Promise<Response> {
-  const { artifactBudget, baseToolChoice, body, clientToolNames, completionId, completionOptions, created, declaredTools, degradedOpts, dispatch, endDegraded, learnCtx, master, messages, meta, mode, originalUserText, planeActive, root, runGate, stallArtifact, stallMax, taskCtx, traceHeaders, tried } = { ...setup, ...state };
+  const { artifactBudget, baseToolChoice, body, clientToolNames, completionId, completionOptions, created, declaredTools, degradedOpts, dispatch, endDegraded, learnCtx, master, messages, meta, mode, originalUserText, planeActive, workspaceToolRequired, root, runGate, stallArtifact, stallMax, taskCtx, traceHeaders, tried } = { ...setup, ...state };
+const exposeReasoning = shouldExposeReasoning(planeActive, stallArtifact);
 const buffered = async (): Promise<Response> => {
         try {
           // Outer loop = server-side agent rounds (only when the plane supplied the
@@ -104,6 +106,7 @@ const buffered = async (): Promise<Response> => {
                 } as unknown as { role: string; content: unknown });
                 for (const m of outcome.messages) messages.push(m);
                 toolRound += 1;
+                if (workspaceToolRequired && toolRound === 1) completionOptions.tool_choice = baseToolChoice;
                 // Budget spent and every tool is the router's: the last turn answers instead of handing calls to the user.
                 if (toolRound >= setup.agentRoundsNow() && clientToolNames.length === 0) completionOptions.tool_choice = "none";
                 // Keep the winner available for its own continuation; tuples that
@@ -268,7 +271,7 @@ const buffered = async (): Promise<Response> => {
                   message: {
                     role: "assistant",
                     content: res.toolCalls && !res.content ? null : res.content,
-                    ...(res.reasoningContent ? { reasoning_content: res.reasoningContent } : {}),
+                    ...(res.reasoningContent && exposeReasoning ? { reasoning_content: res.reasoningContent } : {}),
                     ...(res.toolCalls ? { tool_calls: res.toolCalls } : {}),
                   },
                   finish_reason: res.finish ?? (res.toolCalls ? "tool_calls" : "stop"),
