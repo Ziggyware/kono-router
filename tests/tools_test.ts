@@ -83,7 +83,7 @@ Deno.test("registry: a coherent, wire-safe, agent-grade tool set", () => {
   for (const retired of ["math_evaluate", "math_statistics", "json_query", "json_validate", "json_transform", "text_extract", "text_similarity", "time_convert", "crypto_digest", "crypto_id", "encode_transform", "encode_jwt", "random_sample"]) {
     assert(!names.has(retired), `retired tool ${retired} is still registered`);
   }
-  for (const needed of ["web_search", "web_fetch", "http_request", "fs_read", "fs_write", "fs_patch", "fs_grep", "clipboard", "memory_write", "memory_recall", "rag_index", "rag_search", "embed", "task", "ws_checkpoint", "ws_restore", "calculate", "data", "text", "time", "crypto"]) {
+  for (const needed of ["web_search", "web_fetch", "http_request", "fs_read", "fs_read_symbol", "fs_outline", "fs_find_refs", "fs_write", "fs_patch", "fs_patch_symbol", "fs_grep", "clipboard", "memory_write", "memory_recall", "rag_index", "rag_search", "embed", "task", "ws_checkpoint", "ws_restore", "calculate", "data", "text", "time", "crypto"]) {
     assert(names.has(needed), `missing capability ${needed}`);
   }
   const kinds = new Set(tools.map((t) => t.kind));
@@ -310,6 +310,49 @@ Deno.test("fs_patch: safely repairs JSON-stringified edit objects", async () => 
   const invalid = parseToolArguments({ path: "src/app.js", edits: ["replace before with after"] }, spec.parameters);
   assert(!invalid.ok && invalid.issues.some((issue) => issue.path === "/edits/0"),
     `arbitrary text must not be guessed into an edit: ${JSON.stringify(invalid)}`);
+});
+
+Deno.test("AST file tools outline symbols, return exact bodies/references, and patch by id safely", async () => {
+  const namespace = `ast-files-${crypto.randomUUID()}`;
+  const source = [
+    "// 🌟 UTF-8 prefix exercises byte offsets",
+    "export class Box {",
+    "  /** Maps an input to a fallback. */",
+    "  map<T>(value: T, fallback: T = value): T {",
+    "    return value;",
+    "  }",
+    "}",
+    "export const twice = (n: number): number => n * 2;",
+    "export function apply(): number { return twice(2); }",
+    "",
+  ].join("\n");
+  const written = await run("fs_write", { path: "src/box.ts", content: source }, { namespace });
+  const outline = await run("fs_outline", { path: "src/box.ts", limit: 20 }, { namespace });
+  const method = outline.symbols.find((s: any) => s.name === "Box.map");
+  const twice = outline.symbols.find((s: any) => s.name === "twice");
+  assert(method && method.kind === "method" && method.exported, `class method missing: ${JSON.stringify(outline.symbols)}`);
+  assert(method.parameters.length === 2 && method.parameters[1].optional && method.parameters[1].default === "value", `structured params: ${JSON.stringify(method.parameters)}`);
+  assert(method.start_byte === new TextEncoder().encode(source.slice(0, source.indexOf("map<T>"))).length && method.body_span.end_byte > method.body_span.start_byte, "UTF-8 spans and body range should be exact");
+  assert(method.doc?.includes("Maps an input"), "JSDoc should be attached to the symbol");
+  assert(twice?.signature.includes("n: number") && twice.parameters[0].type === "number" && twice.modifiers.includes("export"), "arrow function signature, params, and export modifier should be indexed");
+
+  const exact = await run("fs_read_symbol", { path: "src/box.ts", symbol: method.id }, { namespace });
+  assert(exact.body.includes("return value") && exact.declaration.includes("map<T>"), "symbol read should return exact declaration and body");
+  const refs = await run("fs_find_refs", { name: "twice", path: "src/box.ts" }, { namespace });
+  assert(refs.matches.some((r: any) => r.kind === "declaration") && refs.matches.some((r: any) => r.kind === "call"), `reference kinds: ${JSON.stringify(refs.matches)}`);
+
+  const dry = await run("fs_patch_symbol", { path: "src/box.ts", symbol: twice.id, operation: "replace_body", content: "n * 3", expect_sha256: written.sha256, dry_run: true }, { namespace });
+  assert(dry.dry_run && dry.diff.includes("n * 3"), "dry-run symbol edit should preview a diff");
+  const unchanged = await run("fs_read", { path: "src/box.ts" }, { namespace });
+  assert(unchanged.content.includes("n * 2"), "dry-run must not write");
+  const invalid = await executeTool("fs_patch_symbol", { path: "src/box.ts", symbol: twice.id, operation: "replace_body", content: "n *", expect_sha256: written.sha256 }, { caps: { namespace } });
+  assert(!invalid.ok && /introduce syntax error/.test(invalid.error), `invalid syntax should be refused: ${invalid.ok ? "accepted" : invalid.error}`);
+  const afterInvalid = await run("fs_read", { path: "src/box.ts" }, { namespace });
+  assert(afterInvalid.content.includes("n * 2"), "invalid syntax rejection must not write");
+  const changed = await run("fs_patch_symbol", { path: "src/box.ts", symbol: twice.id, operation: "replace_body", content: "n * 3", expect_sha256: written.sha256 }, { namespace });
+  assert(changed.changed && (await run("fs_read", { path: "src/box.ts" }, { namespace })).content.includes("n * 3"), "symbol edit should update only the selected body");
+  const stale = await executeTool("fs_patch_symbol", { path: "src/box.ts", symbol: twice.id, operation: "replace_body", content: "n * 4", expect_sha256: written.sha256 }, { caps: { namespace } });
+  assert(!stale.ok && /changed since you read it/.test(stale.error), "stale symbol writes must be refused");
 });
 
 Deno.test("files: write/read/list/grep/patch/delete inside a sandboxed namespace", async () => {

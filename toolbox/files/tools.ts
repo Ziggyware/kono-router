@@ -1,3 +1,4 @@
+import { astFileTools } from "./ast-tools.ts";
 import { excerpt } from "../check.ts";
 import type { Diagnostic } from "../check.ts";
 import { applyEdits } from "../edit.ts";
@@ -428,4 +429,5 @@ export const fileTools: ToolSpec[] = [
     },
     run: async (args, ctx) => restoreSnapshot(store(ctx.caps), String(args.id ?? ""), String(args.expect_sig ?? "")),
   },
+  ...astFileTools,
 ];
