@@ -36,8 +36,18 @@ export interface ToolCaps {
   runner?: boolean;
 }
 
-export interface SubagentTask { role: string; task: string; model?: string; rounds?: number }
-export interface SubagentResult { role: string; ok: boolean; content: string; model?: string; tool_rounds?: number; tools?: string[]; ms: number; error?: string }
+export interface SubagentTask { role: string; task: string; model?: string; rounds?: number; /** Task-board id this agent owns; its status is settled from the report. */ taskId?: string; /** Wall-clock cap for this agent, ms. */ timeoutMs?: number }
+export interface SubagentReport {
+  /** Workspace paths the agent changed (or read, for read-only roles). */
+  files?: string[];
+  /** Verification the agent actually ran, in its own words. */
+  checks?: string[];
+  /** Anything unfinished or blocked. */
+  open?: string[];
+  /** The agent's own claim that its assignment is complete. */
+  done?: boolean;
+}
+export interface SubagentResult { role: string; ok: boolean; content: string; model?: string; tool_rounds?: number; tools?: string[]; ms: number; error?: string; taskId?: string; report?: SubagentReport }
 
 export interface ToolContext {
   signal: AbortSignal;

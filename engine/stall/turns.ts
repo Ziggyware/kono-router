@@ -13,6 +13,11 @@ export function stallNudge(verdict: StallVerdict, options: StallTurnOptions = {}
       : `You stopped before doing the work: your last line was "${previewLine(verdict.lastLine, 90)}".`,
     "Continue now in this reply. Do not restate the plan, do not narrate, do not ask for permission or confirmation.",
   ];
+  if (verdict.kind === "deliberation") {
+    parts.push(
+      "Using the workspace is not a question: it is the only place this work happens. Stop weighing it, stop describing the writes — call the fs_* tools or agent_team now and do the work.",
+    );
+  }
   if (verdict.kind === "promise" || (incomplete && verdict.kind !== "truncated")) {
     parts.push("A sentence about what you will write next is not output.");
   }
@@ -65,7 +70,7 @@ export function nextStallTurn(
   const force = (options.allowToolForce ?? true) &&
     Boolean(options.hasTools) &&
     Boolean(options.wantsArtifact) &&
-    (verdict.kind === "intent" || verdict.kind === "plan" || verdict.kind === "colon") &&
+    (verdict.kind === "intent" || verdict.kind === "plan" || verdict.kind === "colon" || verdict.kind === "deliberation") &&
     round === 1;
   return {
     round,

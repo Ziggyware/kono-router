@@ -1,7 +1,7 @@
 import type { Json } from "../../types.ts";
 import { clamp as clampNum } from "../../math.ts";
 import { honoApp } from "../../state.ts";
-import { TEAM_ROLES } from "../../toolbox/team.ts";
+import { REPORT_CONTRACT, ROLE_MODEL, TEAM_ROLES, parseAgentReport, toolsForRole } from "../../toolbox/team.ts";
 import type { SubagentResult, SubagentTask } from "../../toolbox/types.ts";
 import { errText } from "../../util.ts";
 import type { Context } from "hono";
@@ -18,9 +18,16 @@ export async function runSubagent(c: Context, t: SubagentTask, depth: number, mo
   }
   const builds = t.role === "builder" || t.role === "debugger";
   const body = {
-    model: t.model || model || "free:code",
-    messages: [{ role: "system", content: TEAM_ROLES[t.role] ?? TEAM_ROLES.builder }, { role: "user", content: t.task }],
-    tools: "auto",
+    model: t.model || model || ROLE_MODEL[t.role] || "free:code",
+    messages: [
+      { role: "system", content: `${TEAM_ROLES[t.role] ?? TEAM_ROLES.builder}\n\n${REPORT_CONTRACT}` },
+      { role: "user", content: t.task },
+    ],
+    // The declared list is the permission: a read-only role has no write tool
+    // to call, whatever the model decides it wants. `kono_tools` selects which
+    // builtins the plane declares; an explicit `tools` array would be parsed as
+    // caller-supplied declarations instead, which is not what a role scope is.
+    kono_tools: toolsForRole(t.role),
     kono_rounds: Math.round(clampNum(Number(t.rounds) || 20, 1, 32)),
     kono_gate: builds,
     ...(runner ? { kono_runner: true } : {}),
@@ -32,17 +39,21 @@ export async function runSubagent(c: Context, t: SubagentTask, depth: number, mo
     const msg = ((j.choices as Json[] | undefined)?.[0]?.message ?? {}) as Json;
     const nk = (j.kono ?? {}) as Json;
     const err = (j.error as Json | undefined)?.message;
+    const content = String(msg.content ?? "").slice(0, 12_000);
+    const report = parseAgentReport(content);
     return {
       role: t.role,
       ok: !err && nk.degraded !== true,
-      content: String(msg.content ?? "").slice(0, 12_000),
+      content,
       model: typeof j.model === "string" ? j.model : undefined,
       tool_rounds: typeof nk.tool_rounds === "number" ? nk.tool_rounds : 0,
       tools: Array.isArray(nk.tools_executed) ? (nk.tools_executed as Json[]).map((e) => `${e.tool}${e.ok ? "" : " ✗"}`).slice(0, 60) : [],
       ms: Math.round(performance.now() - t0),
+      ...(report ? { report } : {}),
+      ...(t.taskId ? { taskId: t.taskId } : {}),
       ...(err ? { error: String(err).slice(0, 300) } : {}),
     };
   } catch (e) {
-    return { role: t.role, ok: false, content: "", ms: Math.round(performance.now() - t0), error: errText(e).slice(0, 300) };
+    return { role: t.role, ok: false, content: "", ms: Math.round(performance.now() - t0), error: errText(e).slice(0, 300), ...(t.taskId ? { taskId: t.taskId } : {}) };
   }
 }

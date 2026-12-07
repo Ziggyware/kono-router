@@ -58,7 +58,7 @@ async function executeRun(args: {
         {
           role: "system",
           content: "You are a worker agent executing one subtask of a larger goal. " +
-            "Use tools when they help. Return a complete, self-contained result for your subtask only.",
+            "Do the work with the workspace tools — that is where the result lives; do not describe what you would do. Return a complete, self-contained result for your subtask only.",
         },
         { role: "user", content: `Goal: ${goal}\n\nYour subtask: ${subtask.title} — ${subtask.detail}` },
       ], "auto");

@@ -45,7 +45,8 @@ export type StallKind =
   | "promise"
   | "elided"
   | "plan"
-  | "colon";
+  | "colon"
+  | "deliberation";
 
 export interface StallOptions {
   /** Upstream finish_reason for this generation. "length" is a hard signal. */
@@ -110,6 +111,13 @@ export const WORK_VERB_RE =
 
 export const PERMISSION_RE =
   /(?:shall|should|would|do)\s+(?:i|we|you)\b[^.?!]{0,80}\?|\bwant\s+me\s+to\b[^.?!]{0,80}\?|\blet\s+me\s+know\s+(?:if|when|whether)\b|\bsay\s+the\s+word\b|\bshall\s+i\s+(?:proceed|continue|go\s+ahead)\b/i;
+
+/** The reported failure shape: the model spends its turn deciding whether the
+ *  workspace is the right place to work, or describing the file writes it is
+ *  about to perform, instead of opening a file and doing it. Deliberation is a
+ *  pause like any other — the router answers it with the same bounded round. */
+export const DELIBERATION_RE =
+  /\b(?:should|do)\s+(?:i|we)\s+(?:use|write|create|edit|build|put|touch|go\s+with)\b|\bwhether\s+(?:to|i\s+(?:should|need\s+to))\b|\bneed\s+to\s+(?:decide|figure\s+out|consider)\b|\b(?:think|consider)\s+(?:about\s+)?(?:whether|if)\s+(?:to|i)\b|\bbefore\s+(?:i|writing|editing|starting|touching)\b|\bthe\s+(?:right|best)\s+(?:move|approach|place)\s+(?:here|is)\b|\bi(?:'m|\s+am)\s+weighing\b/i;
 
 export const BULLET_RE = /^\s*(?:[-*•]|\d{1,2}[.)])\s+\S/;
 
