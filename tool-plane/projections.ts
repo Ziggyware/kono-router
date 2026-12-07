@@ -132,10 +132,10 @@ export const NO_NARRATION =
 
 /** The plan shape the plane expects first: steps, then assignment, then work. */
 export const PLAN_DISCIPLINE =
-  "Open with a numbered plan, one line per step, leading verb, twelve words or fewer — it is the only meta text in the reply. Then execute that plan in the same reply.";
+  "Open with a numbered plan, one line per step, leading verb, twelve words or fewer — it is the only meta text in the reply. Record it on the task board (one `task add` per step) so it survives a context reset, then execute it in the same reply, moving each step with `task update` as it lands.";
 
 export const TEAM_DISCIPLINE =
-  "Delegation is the default, not a judgement call. When the plan has two or more independent steps, the reply after the plan is an agent_team call assigning them: one self-contained task per agent (goal, files owned, acceptance test), up to four agents, roles builder/tester/reviewer/debugger/researcher. Integrate and verify their reports yourself; do not redo their work. Only a single-step job skips the team.";
+  "Delegation is the default, not a judgement call. When the plan has two or more independent steps, the reply after the plan is an agent_team call assigning them: one self-contained task per agent (goal, files owned, acceptance test), up to four agents, roles builder/tester/reviewer/debugger/researcher, and the task-board id each agent owns. Roles are capability-scoped — builder and debugger write code, tester writes tests, reviewer and researcher cannot write files at all — so pick the narrowest role that can do the step. Builders are verified by an automatic reviewer pass; read its verdict and fix what it reports instead of redoing the work yourself. Only a single-step job skips the team.";
 
 
 

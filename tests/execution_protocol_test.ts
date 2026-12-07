@@ -14,6 +14,7 @@ import { REQUEST_POLICY } from "../engine/request-policy.ts";
 import { NO_NARRATION, PLAN_DISCIPLINE, TEAM_DISCIPLINE, WORKSPACE_DISCIPLINE, toolPreamble } from "../tool-plane/projections.ts";
 import { detectStall, nextStallTurn, stallNudge } from "../engine/stall.ts";
 import { defaultAutoToolNames } from "../tools.ts";
+import { REPORT_CONTRACT, ROLE_MODEL, ROLE_TOOLS, parseAgentReport, reviewBrief, teamTools, toolsForRole } from "../toolbox/team.ts";
 
 // ---------------------------------------------------------------------------
 // harness (same shape as tests/stall_test.ts)
@@ -155,6 +156,70 @@ test("deliberation nudge names the action and forbids narration", () => {
   const nudge = stallNudge(v, { hasTools: true, wantsArtifact: true });
   expect(/call the fs_\* tools or agent_team now/.test(nudge), "nudge must name the action");
   expect(/do not narrate/i.test(nudge), "nudge must forbid narration");
+});
+
+// ---------------------------------------------------------------------------
+// the team: capability-scoped, reported, self-verifying
+// ---------------------------------------------------------------------------
+
+test("roles are capability-scoped: declaration is the permission", () => {
+  const writes = (role: string) => toolsForRole(role).some((t) => t === "fs_write" || t === "fs_patch");
+  expect(writes("builder"), "builder must be able to write");
+  expect(writes("debugger"), "debugger must be able to write");
+  expect(writes("tester"), "tester must be able to write tests");
+  expect(!writes("reviewer"), "reviewer must not hold a write tool");
+  expect(!writes("researcher"), "researcher must not hold a write tool");
+  expect(toolsForRole("reviewer").includes("ws_check"), "reviewer needs the checker");
+  expect(!toolsForRole("researcher").includes("fs_read"), "researcher reads the web, not the workspace");
+  expect(toolsForRole("researcher").every((t) => ["web_search", "web_fetch", "http_request", "rag_search", "memory_recall", "task"].includes(t)), "researcher tool set leaked a non-research tool");
+  expect(JSON.stringify(toolsForRole("nonexistent")) === JSON.stringify(ROLE_TOOLS.builder), "unknown role must fall back to builder");
+});
+
+test("every role tool name is a real builtin the plane can declare", () => {
+  const known = new Set(defaultAutoToolNames());
+  for (const [role, names] of Object.entries(ROLE_TOOLS)) {
+    for (const name of names) expect(known.has(name), `${role} declares unknown tool ${name}`);
+  }
+});
+
+test("each role has a lane, and a caller model still wins", () => {
+  for (const role of ["builder", "tester", "reviewer", "researcher", "debugger"]) {
+    expect(typeof ROLE_MODEL[role] === "string" && ROLE_MODEL[role].length > 0, `no default lane for ${role}`);
+  }
+  expect(ROLE_MODEL.reviewer !== ROLE_MODEL.researcher, "review and research should not share a lane");
+});
+
+test("the report block is parsed, never read as prose", () => {
+  const fenced = parseAgentReport('work done\n```report\n{"files":["a.js"],"checks":["ws_check clean"],"open":[],"done":true}\n```');
+  expect(fenced?.files?.[0] === "a.js" && fenced?.done === true, "fenced report not parsed");
+  const jsonFence = parseAgentReport('```json\n{"files":["b.js"],"done":false}\n```');
+  expect(jsonFence?.files?.[0] === "b.js" && jsonFence?.done === false, "json fence not parsed");
+  const bare = parseAgentReport('all good {"files":["c.js"],"checks":["app_test 4/4"]}');
+  expect(bare?.checks?.[0] === "app_test 4/4", "bare trailing object not parsed");
+  expect(parseAgentReport("I reviewed the files and found nothing.") === null, "prose must not be guessed into a report");
+  expect(REPORT_CONTRACT.includes("```report"), "the contract must name the fence it parses");
+  const capped = parseAgentReport(JSON.stringify({ files: Array.from({ length: 90 }, (_, i) => `f${i}.js`), done: true }));
+  expect((capped?.files?.length ?? 0) === 40, "report lists must be capped");
+});
+
+test("the verification brief carries what the builders reported", () => {
+  const brief = reviewBrief([
+    { role: "builder", ok: true, content: "", ms: 1, report: { files: ["ui/a.js"], checks: ["ws_check clean"], open: ["no test for empty input"] } },
+    { role: "builder", ok: true, content: "", ms: 1, report: { files: ["ui/b.js"], checks: [] } },
+  ]);
+  expect(/ui\/a\.js, ui\/b\.js/.test(brief), "files not pooled");
+  expect(/ws_check clean/.test(brief), "checks not carried");
+  expect(/no test for empty input/.test(brief), "open items not carried");
+  expect(/do not edit/i.test(brief), "the verifier must be read-only");
+});
+
+test("the tool exposes task binding and verification", () => {
+  const spec = teamTools.find((t) => t.name === "agent_team");
+  expect(spec, "agent_team missing");
+  const props = (spec!.parameters as Record<string, any>).properties;
+  expect(props.verify?.default === true, "verification must default on");
+  expect(props.agents.items.properties.task_id, "task binding missing");
+  expect(/capability-scoped/.test(spec!.description), "the description must state the permission model");
 });
 
 // ---------------------------------------------------------------------------
