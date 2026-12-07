@@ -1,12 +1,13 @@
 import { astFileTools } from "./ast-tools.ts";
+import { fsReadTool } from "./read.ts";
 import { excerpt } from "../check.ts";
 import type { Diagnostic } from "../check.ts";
 import { applyEdits } from "../edit.ts";
 import type { Edit } from "../edit.ts";
 import { delBytes, getBytes, putBytes, store } from "../store.ts";
 import type { Json, ToolSpec } from "../types.ts";
-import { base64ToBytes, bytesToBase64, contentId, globToRegex, normalizePath, ulid, text, truncate, utf8 } from "../util.ts";
-import { MAX_FILE, QUOTA_BYTES, allManifests, applyHunks, decode, diagnosticFields, lineDiff, manifest, precondition, putFile, quickCheck, quota, readAll, removeFile, workspaceSig } from "./store.ts";
+import { base64ToBytes, contentId, globToRegex, normalizePath, ulid, text, truncate, utf8 } from "../util.ts";
+import { MAX_FILE, QUOTA_BYTES, allManifests, applyHunks, diagnosticFields, lineDiff, manifest, precondition, putFile, quickCheck, quota, readAll, removeFile, workspaceSig } from "./store.ts";
 import type { Manifest } from "./store.ts";
 
 interface WorkspaceSnapshot { id: string; label: string; sig: string; at: number; files: number; bytes: number }
@@ -74,52 +75,7 @@ async function restoreSnapshot(s: ReturnType<typeof store>, id: string, expected
 }
 
 export const fileTools: ToolSpec[] = [
-  {
-    name: "fs_read",
-    kind: "files",
-    aliases: ["read_file", "cat", "open_file", "file_read"],
-    description:
-      "Read a file from the durable workspace. Supports line ranges (offset/limit) for large files and reports size, line count and content hash so later patches can be verified. Binary files come back as base64.",
-    parameters: {
-      type: "object",
-      properties: {
-        path: { type: "string", description: "Workspace-relative path, e.g. notes/todo.md." },
-        offset: { type: "integer", minimum: 1, default: 1, description: "First line to return (1-based)." },
-        limit: { type: "integer", minimum: 1, maximum: 5000, default: 2000, description: "Maximum lines to return." },
-        encoding: { type: "string", enum: ["auto", "utf8", "base64"], default: "auto" },
-      },
-      required: ["path"],
-      additionalProperties: false,
-    },
-    run: async (args, ctx) => {
-      const s = store(ctx.caps);
-      const path = normalizePath(String(args.path ?? ""));
-      const m = await manifest(s, path);
-      if (!m) throw new Error(`no such file: ${path}`);
-      const bytes = await readAll(s, m);
-      const decoded = decode(bytes);
-      const encoding = String(args.encoding ?? "auto");
-      if (encoding === "base64" || (encoding === "auto" && decoded.binary)) {
-        return { path, bytes: m.bytes, mime: m.mime, binary: true, sha256: m.sha, encoding: "base64", content: bytesToBase64(bytes).slice(0, 400_000) };
-      }
-      const lines = decoded.text.split("\n");
-      const offset = Math.max(1, Number(args.offset ?? 1));
-      const limit = Math.max(1, Math.min(5000, Number(args.limit ?? 2000)));
-      const slice = lines.slice(offset - 1, offset - 1 + limit);
-      return {
-        path,
-        mime: m.mime,
-        bytes: m.bytes,
-        lines: lines.length,
-        start_line: offset,
-        end_line: Math.min(lines.length, offset + slice.length - 1),
-        sha256: m.sha,
-        mtime: new Date(m.mtime).toISOString(),
-        truncated: offset - 1 + slice.length < lines.length,
-        content: slice.join("\n"),
-      };
-    },
-  },
+  fsReadTool,
   {
     name: "fs_write",
     kind: "files",
