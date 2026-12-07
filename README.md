@@ -1,0 +1,375 @@
+# Kono Router
+
+Kono Router is a Deno/Hono service and browser dashboard for routing OpenAI-compatible chat requests across a broad model/provider catalog. It ranks and races upstream candidates, normalizes provider responses, exposes an optional server-managed tool loop, and adds persistence, learning, tracing, agent protocols, images, and a workspace-oriented UI.
+
+The server is a standalone Deno application: there is no frontend bundler or generated application build. `main.ts` composes middleware and route modules; the dashboard is served from `index.html`, `ui/`, and `ui/dashboard.css`.
+
+## Contents
+
+- [Highlights](#highlights)
+- [System overview](#system-overview)
+- [Quick start](#quick-start)
+- [Configuration](#configuration)
+- [HTTP API](#http-api)
+- [Routing and model lanes](#routing-and-model-lanes)
+- [Tool plane](#tool-plane)
+- [Agents and protocol adapters](#agents-and-protocol-adapters)
+- [State, learning, and observability](#state-learning-and-observability)
+- [Dashboard](#dashboard)
+- [Repository map](#repository-map)
+- [Development and tests](#development-and-tests)
+- [Deployment and security notes](#deployment-and-security-notes)
+- [Troubleshooting](#troubleshooting)
+
+## Highlights
+
+- **Adaptive model routing:** virtual lanes (`free:auto`, `free:fast`, `free:smart`, `free:code`, `free:reasoning`, and `free:tools`) plus provider-qualified model IDs.
+- **Resilient dispatch:** candidate ranking, hedged/raced attempts, provider breakers, protocol negotiation, and response validation. When every upstream fails, the default contract reports degradation rather than inventing an answer.
+- **Optional tool execution:** OpenAI-compatible tool schemas, argument parsing/repair, bounded execution, direct tool execution, and chat-driven tool rounds.
+- **Agents and interoperability:** a multi-agent run API, a DAG-style agent compiler, MCP, A2A, and an OpenAI Responses adapter.
+- **Operational state:** Deno KV or Turso-backed persistence, a provider and tool learning layer, request traces, health/catalog endpoints, and scheduled probes.
+- **Browser dashboard:** chat, model catalog, lanes/endpoints, tools, traces, learning, operations, community, media, Architect, and workspace/Studio views.
+- **Developer code index:** generated feature/file/symbol/route/test map and a CLI/MCP interface for navigating the repository.
+
+## System overview
+
+At a high level:
+
+```text
+Client or browser UI
+        │ OpenAI-compatible HTTP / SSE
+        ▼
+main.ts (Hono middleware and route registration)
+        ├── routes/chat/* ──► normalize, classify, rank, hedge and dispatch
+        │                         │
+        │                         ├── engine/providers, ranking, breakers, learning
+        │                         ├── engine/dispatch (protocol/SSE parsing and wire checks)
+        │                         └── tool-plane + toolbox (optional bounded agent loop)
+        ├── routes/tools, agents, images, conversations, community, ops, ...
+        └── state.ts ──► Turso, Deno KV, or volatile memory fallback
+```
+
+### Chat request lifecycle
+
+1. The chat route normalizes messages and request options, identifies the requested lane/task, and resolves client tools or router-managed tools.
+2. The routing mesh profiles and ranks configured candidates using provider/model metadata and observed latency, reliability, capability, and tool results. Provider breakers and cached catalog state inform the attempt pool.
+3. Dispatch races or hedges upstream attempts, negotiates compatible request/stream formats when needed, parses SSE/JSON/text deltas, and rejects malformed or degraded wire payloads before they become normal assistant history.
+4. If router-managed tools are enabled for the request, tool calls are parsed and schema-checked, executed under per-call and per-request limits, and returned to the model for bounded follow-up rounds. Client-owned tool calls remain the client's responsibility.
+5. The response, trace, and relevant outcome/feedback update operational and learning state. Streaming uses SSE; buffered calls return JSON.
+
+`free:auto` selects a lane based on the request. Other `free:*` IDs request a particular routing mode. The aliases are routing policies, not promises that a specific provider or model will serve a request.
+
+### Resilience contract
+
+Chat routing is designed to finish its candidate sweep rather than fail at the first unavailable endpoint. If no upstream produces a valid completion, the default response is an honest degraded completion (`kono.degraded` and `X-Kono-Degraded: 1`); streaming requests carry the degraded status in-band because the SSE response may already have started. Set `KONO_STRICT_ERRORS=1` to return strict upstream error responses instead. Image generation has a separate contract: it sweeps available backends, returns a generated image when one succeeds, and otherwise responds with HTTP `503` and `kono.still_processing` rather than fabricating an image.
+
+## Quick start
+
+### Requirements
+
+- Deno **2.9.6** (the version used by the included Dockerfile).
+- Network access for Deno to resolve the declared npm dependencies on first run.
+
+### Run locally
+
+```sh
+git clone https://github.com/Ziggyware/kono-router.git
+cd kono-router
+deno task start
+```
+
+The server binds to `0.0.0.0` and uses `PORT` when set, otherwise port `8000`.
+
+- Dashboard: <http://localhost:8000/>
+- Health: <http://localhost:8000/health>
+- API reference: <http://localhost:8000/docs>
+- OpenAPI document: <http://localhost:8000/openapi.json>
+- Pricing and changelog: `/pricing` and `/CHANGES.md`
+
+For file-watching development:
+
+```sh
+deno task dev
+```
+
+The service starts without external provider keys; configured public/provider endpoints and the local fallback behavior determine what is available. Optional credentials and durable storage are described below.
+
+## Configuration
+
+Set environment variables in the shell, container, or hosting platform. The project does not require a checked-in `.env` file. Never commit real API keys or admin secrets.
+
+### Core settings
+
+| Variable | Default / behavior |
+| --- | --- |
+| `PORT` | `8000`. HTTP listen port; container platforms can supply their assigned port. |
+| `ROUTER_API_KEY` | Optional bearer-token gate for `/v1/*`. When configured, a valid `Authorization: Bearer …` token bypasses the 50-requests/day/IP free allowance; requests still pass through the per-isolate rate limiter. No token uses the free allowance, and an invalid supplied token returns `401`. When unset, this auth gate is not enabled. |
+| `ADMIN_SECRET` | Optional admin guard value sent as `x-admin-secret`. It protects admin-only operations when configured. Set it in any publicly reachable deployment; with no secret configured, the guard middleware does not require one. |
+| `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` | Optional remote libSQL/Turso storage. The compatible aliases `KONO_TURSO_URL` / `KONO_TURSO_TOKEN` are also accepted. |
+| `OPENROUTER_API_KEY` / `OPENROUTER_API_KEYS` | Optional OpenRouter credential(s); multiple keys can be comma-separated and are selected with key-health tracking. |
+| `KONO_EMBED_URL` | Optional OpenAI-compatible embeddings endpoint. Without it, vector tools use the deterministic local `hash-384` feature-hashing encoder. |
+| `KONO_EMBED_MODEL` / `KONO_EMBED_KEY` | Optional remote embedding model and bearer key; model defaults to `text-embedding-3-small` when a remote URL is configured. `NOKEY_EMBED_*` aliases are retained for compatibility. |
+
+### Routing and tool tuning
+
+| Variable | Default / behavior |
+| --- | --- |
+| `KONO_TOOLS` | Tool plane enabled unless set to `0`; `NOKEY_TOOLS` is a legacy alias. |
+| `KONO_TOOL_ROUNDS` | Default chat tool-round cap is `8`, clamped to `0–32`; a request can override it with `kono_rounds`. `NOKEY_TOOL_ROUNDS` is a legacy alias. |
+| `KONO_IDLE_MS` | Chat idle deadline, default `15000` ms, clamped to `50–60000`. `NOKEY_IDLE_MS` is a legacy alias. |
+| `KONO_RATE_BURST` | Per-isolate token-bucket burst, default `120` requests; `NOKEY_RATE_BURST` is a legacy alias. |
+| `KONO_RATE_REFILL` | Per-isolate token-bucket refill, default `8` requests/second; `NOKEY_RATE_REFILL` is a legacy alias. |
+| `KONO_STRICT_ERRORS` | Set to `1` to return strict upstream errors rather than the normal degraded response. `NOKEY_STRICT_ERRORS` is a legacy alias. |
+| `KONO_STALL_ROUNDS` | Continuation rounds for detected incomplete/stalled replies; default `2`, clamped to `0–6`. `NOKEY_STALL_ROUNDS` is a legacy alias. |
+| `KONO_MAX_OUTPUT_TOKENS` | Default output-token budget for artifact-style requests when the caller provides no token limit; default `8192`, clamped to `64–65536`. Set to `0` to disable this default. `NOKEY_MAX_OUTPUT_TOKENS` is a legacy alias. |
+| `KONO_UPSTREAM_UA` | Optional User-Agent value for outgoing upstream requests. |
+| `MESH_RACE_TIER1_ATTEMPTS` | First-tier mode-ranked attempt cap; default `12`. |
+| `MESH_SWEEP_MODELS_PER_ENDPOINT` | Number of model hints considered per endpoint during candidate sweep; default `3`. |
+
+### Tool speciation
+
+Forged-tool evolution is enabled unless `KONO_SPECIATION=off`. Its main controls are `KONO_SPECIATION_MUTATOR` (model used for mutations), `KONO_SPECIATION_MAX_VARIANTS` (default `4`), `KONO_SPECIATION_MIN_CALLS` (default `30`), `KONO_SPECIATION_RETIRE_CALLS` (default `50`), `KONO_SPECIATION_CHAMPION_FLOOR` (default `0.7`), `KONO_SPECIATION_CYCLE_BUDGET` (default `3`), and `KONO_SPECIATION_PROBE_MS` (default `2000`). The hourly evolution job is also subject to this enabled flag.
+
+### Persistence selection
+
+`state.ts` selects storage in this order:
+
+1. **Turso/libSQL** when `TURSO_DATABASE_URL` or `KONO_TURSO_URL` is set and the connection succeeds.
+2. **Deno KV** when available.
+3. **Process-memory KV** as a last-resort fallback.
+
+The memory backend is volatile and is lost when the process restarts. A configured but unavailable Turso store falls back and reports a warning rather than silently claiming remote durability. Inspect the active backend at `GET /v1/storage/status` and in the health response.
+
+## HTTP API
+
+`openapi.json` is the detailed source of request/response schemas. `/docs` renders it with Scalar. All documented API paths are registered in the route modules below.
+
+### Chat example
+
+```sh
+curl http://localhost:8000/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -H "Authorization: Bearer ${ROUTER_API_KEY}" \
+  -H 'x-kono-session: demo-session' \
+  -d '{
+    "model": "free:auto",
+    "messages": [{"role":"user","content":"Explain why leaves change color."}]
+  }'
+```
+
+If `ROUTER_API_KEY` is configured, include the same bearer header on every `/v1/*` call; if it is unset, omit it. To request SSE, add `"stream": true`. `x-kono-session` scopes stateful tools and conversation data; use a distinct value per tenant/session rather than relying on the `shared` fallback.
+
+A request can ask the router to execute its own tools:
+
+```json
+{
+  "model": "free:auto",
+  "messages": [{"role":"user","content":"Compute 23 times 19, then explain it."}],
+  "tools": "auto",
+  "kono_rounds": 8
+}
+```
+
+The server accepts standard chat fields such as `model`, `messages`, `stream`, `temperature`, `max_tokens`, `top_p`, `tools`, `tool_choice`, and `response_format`, along with Kono-specific controls. Common extensions include `kono_tools`, `kono_rounds`, `kono_builder`, `kono_continue`, `kono_continue_rounds`, `kono_preamble`, and `kono_tests`; see `routes/chat/setup.ts` and the OpenAPI spec for the current behavior. Legacy `nokey_*` body/header aliases are still normalized for compatibility.
+
+### Image generation
+
+`POST /v1/images/generations` accepts an OpenAI-style prompt, optional `model`, `size`, `n` (1–4), and `response_format` (`url` or `b64_json`). Built-in model IDs are `kono-image` (Pollinations Turbo, the default), `kono-image-flux` (Pollinations Flux), and `kono-image-horde` (AI Horde); configured OpenAI-standard image backends can also be discovered. The default model walks the fallback chain; an explicitly selected backend runs alone unless `fallback: true` is supplied.
+
+```sh
+curl http://localhost:8000/v1/images/generations \
+  -H 'Content-Type: application/json' \\
+  -d '{"model":"kono-image","prompt":"A watercolor heron in a Louisiana marsh","size":"1024x1024","n":1,"response_format":"url"}'
+```
+
+If a sweep produces no image, the API returns HTTP `503` with `kono.still_processing` and `X-Kono-Still-Processing: 1`; it never returns a fabricated placeholder. Admin-guarded `POST /v1/images/probe` tests discovered image backends and may spend upstream quota.
+
+### Direct tool execution
+
+`GET /v1/tools` lists available tools, schemas, learned skill telemetry, the active session namespace, and a wire projection. Pass `?flavor=openai`, `openai-strict`, `anthropic`, or `gemini`; `?schemas=0` omits parameter schemas.
+
+```sh
+curl http://localhost:8000/v1/tools/execute \
+  -H 'Content-Type: application/json' \
+  -H 'x-kono-session: demo-session' \
+  -d '{"name":"calculate","arguments":{"expression":"(23*19)+14"}}'
+```
+
+Batch calls can be sent as `{ "calls": [...] }` (at most 16 calls per request). Stateful calls run in order (so a write can precede a read); pure calls can run concurrently. Results include individual status, timing, validation/repair diagnostics, and a trace ID.
+
+### Endpoint groups
+
+| Area | Principal routes |
+| --- | --- |
+| Inference | `POST /v1/chat/completions`, `POST /v1/responses`, `POST /v1/images/generations`; admin-guarded `POST /v1/images/probe` |
+| Status and catalog | `GET /health`, `GET /v1/models`, `GET /v1/endpoints`, `GET /v1/storage/status`; admin-guarded `POST /v1/sync`, `/v1/probe`, `/v1/resurrect` |
+| Tools | `GET /v1/tools`, `POST /v1/tools/execute`; admin-guarded forge and speciation routes under `/v1/tools/*` |
+| Tracing and learning | Admin-guarded `GET /v1/traces`, `/v1/traces/live`, `/v1/traces/{id}`, `GET /v1/learning`, `POST /v1/learning/arms`; `POST /v1/feedback` |
+| Agent interfaces | `POST /v1/agent/run`, `POST /v1/agent/compile`, `POST /mcp`, `POST /a2a`, `GET /.well-known/agent-card.json` |
+| Conversations | `GET/PUT /v1/conversations/current`, `GET/POST /v1/conversations`, `GET/DELETE /v1/conversations/{id}` |
+| Community | Messages/stream under `/v1/community/messages` and `/v1/community/stream`; posts, comments, votes, and stats under `/v1/community/*` |
+| Dashboard and docs | `/`, `/ui/{file}`, `/pricing`, `/docs`, `/openapi.json`, `/forge-docs`, `/CHANGES.md` |
+| Source inspection | Admin-guarded `GET /v1/source` and `/v1/source/search` |
+
+Routes marked **admin-guarded** require `x-admin-secret` when `ADMIN_SECRET` is configured; when that secret is unset, the guard does not require a credential. The router API key and admin secret are separate controls.
+
+## Routing and model lanes
+
+`constants.ts` is the server source for virtual lane IDs and route defaults; `ui/config.js` holds browser defaults and is tested against those constants.
+
+| Lane | Intended use |
+| --- | --- |
+| `free:auto` | Let prompt/task classification choose a routing mode. |
+| `free:fast` | Favor fast-response candidates. |
+| `free:smart` | General-purpose/agent default lane. |
+| `free:code` | Coding and builder-oriented work. |
+| `free:reasoning` | Reasoning-focused requests. |
+| `free:tools` | Tool-aware candidate ranking. |
+
+The router also accepts provider-qualified model IDs; `/v1/models` reports virtual aliases, image models, and ranked catalog entries. Provider discovery and ranking are implemented primarily in `engine/providers/`, `engine/registry.ts`, `engine/ranking.ts`, and `engine/capabilities.ts`. The candidate path uses endpoint configuration/model hints, measured performance, capability signals, per-provider health/breakers, and task/tool context. Scheduled canary and resurrection probes refresh evidence over time.
+
+A lane is a policy, not a fixed model pin. Use a concrete provider/model ID if a caller must request one specific model, and inspect `GET /v1/endpoints` or `/v1/models` to see what is currently known.
+
+## Tool plane
+
+The tool plane is a registry and execution kernel rather than a collection of model-specific adapters. It exposes built-ins through OpenAI, strict OpenAI, Anthropic, and Gemini wire projections; it can also parse several text/XML tool-call dialects used by models that do not return standard structured tool calls.
+
+Before execution, arguments pass through a graded JSON/schema repair and validation path. Execution is bounded by call-count, byte, timeout, and concurrency limits; stateful operations are scheduled safely. Tool reliability is recorded and contributes to tool-aware routing.
+
+Built-in families include:
+
+- **Web and HTTP:** search, fetch/extract, and HTTP requests with URL/SSRF protections.
+- **Files and workspace:** read/write/list/grep/patch/move/delete, AST-aware symbol/reference operations, checkpoints/restores, project inspection, syntax checks, workspace tests, and build-gate support.
+- **Compute:** exact calculator/statistics, JSON/data transforms, text utilities, time, and cryptographic primitives.
+- **Memory and retrieval:** namespace-aware memory, graph/forget operations, RAG collections/index/query, embeddings, vector search, and clipboard.
+- **Planning and collaboration:** task board, team/subagent orchestration, and built-in router/code-index introspection tools.
+
+`fs_patch` supports exact or whitespace-tolerant replacements, line ranges with a hash precondition, and unified-diff hunks. Unique high-confidence stale anchors can be re-anchored and merged; ambiguous/conflicting matches are rejected. Writes remain atomic at the tool boundary, and the result reports match/repair diagnostics.
+
+Tool operations that hold per-session data use the `x-kono-session` header (aliases are supported by the server). If an external caller omits it, the server uses a shared namespace, so supply a unique session/tenant value for isolation.
+
+## Agents and protocol adapters
+
+- **`POST /v1/agent/run`** performs a plan → parallel worker execution → verification → synthesis flow and can stream progress using the agent-run protocol.
+- **`POST /v1/agent/compile`** retrieves relevant tools, samples/ranks structured plans, schedules a tool DAG, and joins the results into an answer. Its subcalls use the router's own chat/tool pipeline.
+- **MCP:** `/mcp` is a stateless Streamable HTTP JSON-RPC endpoint; it exposes the tool registry and execution.
+- **A2A:** `/a2a` provides JSON-RPC task operations; `/.well-known/agent-card.json` advertises the agent and skills.
+- **OpenAI Responses:** `POST /v1/responses` adapts Responses-style input and chained response IDs over the chat-completions pipeline.
+
+The `compiler/`, `host/`, `routes/agent-run/`, and `routes/protocols/` trees contain the corresponding implementations.
+
+## State, learning, and observability
+
+### State
+
+Persistent and cached state includes model/endpoint observations, learning cells/arms/lessons, tool skill records, forged tools and variants, image state, conversations, workspace namespaces, and other route data. The storage backend is selected at startup; see [Persistence selection](#persistence-selection). Some caches are isolate-local and hydrated from KV with stale-while-revalidate behavior.
+
+The browser dashboard keeps UI preferences and its working chat state in local storage. Its chat session ID is sent as `x-kono-session`; the server conversation endpoints provide a separate snapshot/library surface.
+
+### Learning
+
+The routing/learning system combines candidate evidence and adaptive statistics such as discounted reliability posteriors, latency estimates, contextual task classes, strategy arms, and verified lessons. `POST /v1/feedback` joins user feedback (for example thumbs, regenerate, edit, abandon) to a decision by trace ID. Learning and tool outcomes influence later candidate/strategy selection; they do not bypass response validation.
+
+### Traces and health
+
+Requests create trace/span records with routing decisions, tool events, and timing. `traceparent` is accepted and propagated; spans are mirrored to the OpenTelemetry API. An isolate-local ring retains up to 256 recent traces for the dashboard and trace API. Request/response bodies are capped at 32,000 characters in that local trace record and are not exported to OpenTelemetry. Trace inspection and live SSE tail endpoints are admin-guarded; treat captured request/response data as sensitive and configure `ADMIN_SECRET` on public deployments. `/health` reports runtime, storage/auth configuration, provider/catalog coverage, and lane health; `/v1/storage/status` reports persistence durability explicitly. Where `Deno.cron` is available, the server schedules canary probes every 30 minutes, resurrection probes every 10 minutes, and tool evolution hourly (the evolution cycle honors the speciation kill switch).
+
+## Dashboard
+
+The root page is a responsive, classic-script dashboard. Major views include:
+
+- **Chat and Settings:** streamed/buffered chat, model picker, generation settings, local history and connection credentials.
+- **Catalog, Lanes, Endpoints, Harvester:** ranked model/provider catalog, lane performance, endpoint detail, and provider/catalog operations.
+- **Tools, Learning, Traces, Ops, Inspector, Source:** tool registry and speciation, learning reports, trace inspection, admin actions, request inspection, and allowlisted source browsing.
+- **Architect, Media, Community, Workspace/Studio:** tool-assisted code/research workflows, image generation, community features, and a namespace-scoped project/workspace with preview, console, checks, and tests; server-side persistence follows the configured storage backend.
+
+UI source is served from `ui/` and ordered by script tags in `index.html`; it is not bundled. `ui/config.js` centralizes browser defaults, `ui/chat.js` owns persisted UI settings, and `ui/dashboard.css` contains responsive styling.
+
+## Repository map
+
+| Path | Responsibility |
+| --- | --- |
+| `main.ts` | Hono app assembly, middleware, route registration order, scheduled jobs, listen entry point. |
+| `state.ts`, `constants.ts`, `types.ts`, `hydrate.ts`, `catalog-sync.ts` | Shared state/contracts, model/default constants, KV selection, cache hydration, catalog sync. |
+| `routes/` | HTTP handlers for chat, tools, agents/protocols, catalog, conversations, images, community, learning, pages, traces, and operations. |
+| `engine/` | Provider registry/discovery, capability analysis, ranking, dispatch, wire hygiene, learning, breakers, mesh/tools, speciation, and stall/continuation logic. |
+| `tool-plane/`, `schema/`, `tools.ts`, `tools-text.ts` | Tool registry/projections, argument parsing and JSON Schema validation/repair, execution and skill tracking. |
+| `toolbox/` | Composable built-in tools for compute, web, files/workspace, memory/RAG/vector, tasks, teams, tests, and code indexing. |
+| `host/`, `compiler/` | Multi-agent decomposition/execution adapters and tool-DAG planning/compilation. |
+| `learning/`, `math/` | Contextual learning/posterior/reward algorithms and numerical primitives. |
+| `ui/`, `index.html`, `docs.html`, `openapi.json` | Browser dashboard, API docs, and OpenAPI contract. |
+| `tests/` | Deno unit/integration, routing, protocol, tool, UI/source-contract, workspace, and code-index tests. |
+| `code-index/`, `CODE_INDEX.md` | AST/index tooling and generated repository map. |
+| `services.json` | Configured service/provider endpoint metadata used by the routing registry. |
+
+For a deeper generated map of features, source files, exports, routes, and tests, start at [`CODE_INDEX.md`](CODE_INDEX.md). It is generated—do not hand-edit it.
+
+## Development and tests
+
+```sh
+deno task check       # Type-check the server, routes, toolbox, code-index, and tests
+deno task test        # Run the Deno test suite
+deno task index       # Rebuild CODE_INDEX.md and the local .code-index cache
+deno task index:check # Verify CODE_INDEX.md is up to date
+```
+
+Useful index commands:
+
+```sh
+deno task idx overview
+deno task idx query "how are tool arguments repaired" --source
+deno task idx feature tool-plane-core
+deno task idx file routes/chat/setup.ts
+deno task idx symbol toolbox/edit.ts#fuzzyReplaceBlock --source
+deno task idx routes
+deno task idx cycles
+deno task idx split-plan
+deno task idx mcp
+```
+
+The index CLI emits compact, byte-bounded results by default; use `--json`, `--source`, `--max-bytes N`, and `--k N` as needed. `deno task build` is intentionally a no-op because this is a standalone Hono/Deno entry point, not a Fresh bundle.
+
+Run one test file while iterating:
+
+```sh
+deno test --unstable-kv -A tests/tools_test.ts
+```
+
+Tests that exercise live provider availability can be environment-dependent; use the focused offline/unit tests when debugging a specific subsystem. The libSQL/Turso KV integration tests are skipped unless `KONO_TEST_TURSO_URL` (or `NOKEY_TEST_TURSO_URL`) points to a test server. `deno task test` performs Deno checking before execution, so a type-check failure will stop the task before tests run.
+
+## Deployment and security notes
+
+- The included Dockerfile pins Deno 2.9.6, installs dependencies with `deno install`, and starts `deno task start`. It binds `$PORT` or `8000` on `0.0.0.0`. A local container can be built and run with:
+
+  ```sh
+  docker build -t kono-router .
+  docker run --rm -p 8000:8000 \
+    -e PORT=8000 \
+    -e ROUTER_API_KEY="$ROUTER_API_KEY" \
+    -e ADMIN_SECRET="$ADMIN_SECRET" \
+    kono-router
+  ```
+
+  Add Turso variables to the container environment when you need remote durable storage.
+- For durable state on ephemeral hosts, configure Turso. Deno KV is persistent where the host provides it; process-memory fallback is not.
+- Set `ROUTER_API_KEY` and `ADMIN_SECRET` on a public deployment. Keep them server-side; do not put the admin secret into a public web bundle. The dashboard stores connection credentials in browser local storage, so only enter secrets on trusted devices.
+- CORS is configured for `*`; deployments that require a narrower origin policy should adjust the middleware in `main.ts`.
+- The per-isolate token bucket defaults to a burst of 120 and refill of 8 requests/second. When a router API key is configured, unauthenticated requests also consume the 50/day/IP free allowance.
+- The main server task runs with Deno's `-A` permissions. Review the container/runtime trust boundary and environment secrets before deploying it with broad filesystem/network permissions.
+- Stateful built-ins use caller-provided namespaces. External API clients should always send a unique `x-kono-session`; omitting it uses `shared`.
+- Request bodies are limited to 512 KiB by default; chat, tool execution, and conversation routes allow up to 5 MB.
+
+## Troubleshooting
+
+| Symptom | Checks |
+| --- | --- |
+| Dashboard opens but requests fail | Confirm the Router URL in Settings, `PORT`, CORS, and any `ROUTER_API_KEY`; try `/health` and the browser Inspector. |
+| `401` from `/v1/*` | Check the `Authorization: Bearer` value against `ROUTER_API_KEY`. |
+| `429` from the free tier | Supply a valid configured Router API key or wait for the UTC daily allowance to reset; a wrong key does not count as anonymous access. |
+| Chat returns a degraded answer | Inspect `/health`, `/v1/endpoints`, recent traces, provider status, and upstream credentials/network availability. Degraded output means no valid upstream answer was fabricated. |
+| Tool state appears shared or missing | Send a stable, unique `x-kono-session`; check `/v1/storage/status` and whether the selected backend is durable. |
+| State disappears after restart | Configure/repair Turso or run on a host with persistent Deno KV; process-memory fallback is volatile. |
+| No built-in tool calls in chat | Check that `KONO_TOOLS` is not `0`, `tools: "auto"` or `kono_tools` is set, and `kono_rounds` is above zero. |
+| Catalog seems stale | Use the admin-protected sync/probe endpoints and inspect provider discovery results in Ops/health. |
+
+For API schemas, see [`openapi.json`](openapi.json) or `/docs`. For release notes, see [`CHANGES.md`](CHANGES.md).
