@@ -201,11 +201,19 @@ export async function executeTool(name: string, rawArgs: unknown, options: Execu
     ? { ok: true, value: rawArgs as JsonValue, strategy: "native" as ParseStrategy, repaired: false, repairs: [], issues: [] }
     : parseToolArguments(rawArgs, tool.parameters, { coerce: true });
   if (!parsed.ok || !isPlainObject(parsed.value)) {
+    let error = parsed.error ?? "invalid arguments";
+    if (tool.name === "fs_patch") {
+      const stringEdits = parsed.issues.filter((i) => /^\/edits\/\d+$/.test(i.path) && /expected object, got string/.test(i.message));
+      if (stringEdits.length) {
+        const indexes = stringEdits.map((i) => i.path.slice("/edits/".length)).join(", ");
+        error += `. No changes were applied. edits entries must be objects such as {"old":"exact current text","new":"replacement"}; got string entries at ${indexes}. If a value is a unified diff, pass it in the patch argument instead. Re-read the file and use a current anchor before retrying.`;
+      }
+    }
     return {
       ok: false,
       tool: tool.name,
       code: "INVALID_ARGUMENTS",
-      error: parsed.error ?? "invalid arguments",
+      error,
       ms: elapsed(),
       strategy: parsed.strategy,
       repaired: parsed.repaired,

@@ -106,6 +106,8 @@ test("reasoning stays hidden during workspace artifact work", () => {
 test("preamble keeps the mechanics of using the workspace", () => {
   const pre = toolPreamble(["fs_read", "fs_patch", "ws_check"]);
   expect(/fs_patch/.test(pre) && /unified diff/.test(pre), "diffpatch option lost from workspace protocol");
+  expect(/edits.*array of objects only/.test(pre), "fs_patch edit shape is not explicit");
+  expect(/never retry the same stale anchor/i.test(pre), "stale anchors must trigger a fresh read");
   expect(/expect_sha256/.test(pre), "sha anchor lost");
   expect(/ws_check/.test(pre), "verification step lost");
   expect(pre.includes(NO_NARRATION), "anti-narration rule lost");

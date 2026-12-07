@@ -249,7 +249,7 @@ export const fileTools: ToolSpec[] = [
     kind: "files",
     aliases: ["patch", "edit_file", "apply_patch", "str_replace", "modify_file"],
     description:
-      "Update one existing workspace file using either `edits` or `patch`. Use `edits: [{old,new}]` for small replacements: exact and whitespace-only matches are preferred; a unique high-confidence near-match may be merged while preserving unrelated changes. Ambiguous or conflicting anchors are refused. Use `patch` with a unified diff body and @@ hunks for multi-line changes; hunk line numbers are hints and unique content is searched across the file. Line-range edits [{start_line,end_line,new}] require expect_sha256. The modes are mutually exclusive. Pass expect_sha256 from fs_read to refuse a stale write. Atomic: nothing is written unless every edit/hunk applies, and a new syntax error is refused unless force=true. Returns an applied summary, resulting diff, new sha256, and syntax diagnostics.",
+      "Update one existing workspace file using either `edits` or `patch`. `edits` must be an array of JSON objects, never plain-language strings: use `{old,new}` for small text replacements or `{start_line,end_line,new}` with expect_sha256 for line ranges. Exact and whitespace-only matches are preferred; a unique high-confidence near-match may be merged while preserving unrelated changes. Ambiguous or conflicting anchors are refused. For multi-line changes, put a unified diff string with @@ hunks in `patch`, not in `edits`; hunk line numbers are hints and unique content is searched across the file. If an anchor is missing, re-read the current path and rebuild the edit from exact current text; do not retry the same stale anchor. Pass a fresh expect_sha256 from fs_read to refuse a stale write. Atomic: nothing is written unless every edit/hunk applies, and a new syntax error is refused unless force=true. Returns an applied summary, resulting diff, new sha256, and syntax diagnostics.",
 
     parameters: {
       type: "object",
@@ -257,9 +257,10 @@ export const fileTools: ToolSpec[] = [
         path: { type: "string" },
         edits: {
           type: "array",
-          description: "Either all {old,new} replacements or all {start_line,end_line,new} line ranges (1-based, inclusive; end_line = start_line - 1 inserts before start_line).",
+          description: "Array of edit objects only: either {old,new} replacements or {start_line,end_line,new} line ranges (1-based, inclusive; end_line = start_line - 1 inserts before start_line). Do not put prose or raw diff lines in edits; unified diff text belongs in patch.",
           items: {
             type: "object",
+            description: "One edit object, e.g. {\"old\":\"exact current text\",\"new\":\"replacement\"}; never a prose instruction.",
             properties: {
               old: { type: "string", description: "Text from the expected version to replace; include enough surrounding code to identify one unique anchor." },
               new: { type: "string" },

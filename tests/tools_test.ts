@@ -324,6 +324,16 @@ Deno.test("fs_patch: safely normalizes JSON-stringified edit arrays and objects"
   const invalid = parseToolArguments({ path: "src/app.js", edits: ["replace before with after"] }, spec.parameters);
   assert(!invalid.ok && invalid.issues.some((issue) => issue.path === "/edits/0"),
     `arbitrary text must not be guessed into an edit: ${JSON.stringify(invalid)}`);
+
+  const rejected = fail(await executeTool("fs_patch", {
+    path: "src/app.js",
+    edits: ["replace before with after", "also update the import"],
+  }, { caps: { namespace } }));
+  assert(rejected.error.includes("edits entries must be objects") && rejected.error.includes("patch argument") && rejected.error.toLowerCase().includes("re-read the file"),
+    `invalid edit strings should explain the accepted shape and recovery: ${rejected.error}`);
+  const unchanged = await run("fs_read", { path: "src/app.js" }, { namespace });
+  assert(unchanged.content.includes("'done'") && !unchanged.content.includes("also update"),
+    `invalid edits must not change the workspace: ${unchanged.content}`);
 });
 
 Deno.test("fs_patch: stale code and CSS anchors merge unique near-matches safely", async () => {
