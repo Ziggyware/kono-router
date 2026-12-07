@@ -82,6 +82,20 @@ Deno.test("autofix gate: static errors short-circuit before any runtime wait; ru
   assert(!g.done && /Runtime errors/.test(g.message!) && /null\.click/.test(g.message!), String(g.message));
 });
 
+Deno.test("autofix gate: actionable static warnings are surfaced once, then remain visible in summary", async () => {
+  const caps = ns("gate_warnings");
+  const startSig = await workspaceSigFor(caps);
+  await run("fs_write", { path: "index.html", content: "<p>ok</p>" }, caps);
+  await run("fs_write", { path: "src/types.ts", content: "const score: string = 7;\n" }, caps);
+  const debug = await run("app_debug", { wait_ms: 0 }, caps);
+  assert(debug.ok === false && debug.warning_count === 1 && /warning/.test(debug.next), JSON.stringify(debug));
+  const first = await buildGate(caps, { startSig, tests: false, attempt: 0 });
+  assert(!first.done && first.summary.static_warnings === 1 && /Static warnings \(1\)/.test(first.message!), JSON.stringify(first));
+  assert(/TS2322/.test(first.message!), `warning gate must include exact TypeScript diagnostic: ${first.message}`);
+  const second = await buildGate(caps, { startSig, tests: false, attempt: 1 });
+  assert(second.done && second.summary.warning_status === "unresolved-after-review", JSON.stringify(second));
+});
+
 Deno.test("autofix gate: an unresponsive browser blocks at most once, never loops every round", async () => {
   const caps = ns("gate_dead");
   const startSig = await workspaceSigFor(caps);

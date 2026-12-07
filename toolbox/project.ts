@@ -54,9 +54,15 @@ async function located(s: S, issues: RuntimeIssue[], all: Manifest[]): Promise<J
   for (const i of issues) {
     const m = i.path ? byPath.get(i.path) : undefined;
     let ex: string | undefined;
-    if (m && !m.binary && i.line) {
+    if (m && !m.binary) {
       if (!cache.has(m.path)) cache.set(m.path, text(await readAll(s, m)));
-      ex = excerpt(cache.get(m.path)!, i.line, 2);
+      const body = cache.get(m.path)!;
+      if (i.line) ex = excerpt(body, i.line, 2);
+      else if (i.kind === "resource") {
+        const lines = body.split("\n");
+        const imports = lines.map((line, n) => ({ line, n: n + 1 })).filter((x) => /(?:^|\s)(?:import|export)\b|\bimport\s*\(/.test(x.line)).slice(0, 8);
+        if (imports.length) ex = imports.map((x) => ` ${x.n}| ${x.line.length > 200 ? x.line.slice(0, 199) + "…" : x.line}`).join("\n");
+      }
     }
     out.push({ ...i, ...(ex ? { excerpt: ex } : {}), ...(i.stack && ex ? { stack: undefined } : {}) });
   }
@@ -134,7 +140,7 @@ export const projectTools: ToolSpec[] = [
     aliases: ["check_project", "lint", "typecheck", "check_workspace", "ws_lint"],
     timeoutMs: 15_000,
     description:
-      "Statically check the workspace project the way the browser preview will load it: JS/TS/JSX syntax (with line:col), unresolvable or non-module imports, imported names a file does not export, missing default exports, Node built-ins, HTML src/href to missing files, inline <script>/<style> errors, JSON and CSS errors, plus semantic bugs found by the TypeScript checker over JS and TS — assignment to a const, misspelled names and properties (with did-you-mean suggestions), undeclared identifiers, redeclarations, use before declaration, non-callable calls, wrong argument counts (and type errors in .ts/.tsx, as warnings). Each diagnostic has the surrounding lines. Run it after a set of edits and fix every error it reports.",
+      "Statically check the workspace project the way the browser preview will load it: JS/TS/JSX syntax (with line:col), unresolvable or non-module imports, imported names a file does not export, missing default exports, Node built-ins, HTML src/href to missing files, inline <script>/<style> errors, JSON and CSS errors, plus semantic bugs found by the TypeScript checker over JS and TS — assignment to a const, misspelled names and properties (with did-you-mean suggestions), undeclared identifiers, redeclarations, use before declaration, non-callable calls, wrong argument counts (and type errors in .ts/.tsx, as warnings). Each diagnostic has the surrounding lines. Run it after a set of edits; fix errors and actionable warnings, and explain any intentional server-only or external-dependency warning rather than silently ignoring it.",
     parameters: {
       type: "object",
       properties: {
@@ -237,14 +243,18 @@ export const projectTools: ToolSpec[] = [
         : { status, note: "no browser runner has run this workspace yet; open the workspace in the dashboard to verify runtime behaviour" };
       const rtErrors = status === "current" ? report!.errors.length : 0;
       const errors = (stat?.errors ?? 0) + rtErrors;
+      const rtWarnings = status === "current" ? report!.warnings.length : 0;
+      const warnings = (stat?.warnings ?? 0) + rtWarnings;
       const next = errors
         ? "Fix every error listed (start with static ones: they often cause the runtime ones), then call app_debug again with wait_ms to confirm."
+        : warnings
+        ? `No blocking errors, but ${warnings} warning(s) remain. Review the static/runtime warning diagnostics below; fix real type, compatibility, and failed-resource warnings (do not silence them), and explain any intentionally server-only or external warning. Re-run app_debug to confirm.`
         : status === "current"
-        ? "No errors: the current files load and run cleanly in the preview."
+        ? "No errors or warnings: the current files load and run cleanly in the preview."
         : status === "stale"
         ? "No static errors; runtime is still unverified — the browser has not reported the current files yet (keep the dashboard tab visible and call app_debug with wait_ms again)."
         : "No static errors; runtime unverified (no browser runner connected).";
-      return { ok: errors === 0, runtime_verified: status === "current", sig, ...(stat ? { static: stat } : {}), runtime, next };
+      return { ok: errors === 0 && warnings === 0, runtime_verified: status === "current", sig, ...(stat ? { static: stat } : {}), runtime, warning_count: warnings, next };
     },
   },
 ];

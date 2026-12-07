@@ -32,9 +32,11 @@ async function kitStaticCheck() {
     const diags = r.diagnostics ?? [];
     wspAdoptStatic(diags, r.sig);
     const errs = diags.filter((d) => d.severity === "error").length;
+    const warns = diags.filter((d) => d.severity === "warning").length;
     const pkgs = (r.packages || []).join(", ");
-    kitOut(koHead(errs ? `${errs} error${errs > 1 ? "s" : ""} found` : "Static check clean", `${diags.length} diagnostic${diags.length === 1 ? "" : "s"}${r.entry ? " · entry " + r.entry : ""}${pkgs ? " · packages: " + pkgs : ""}`)
-      + (diags.length ? diagRows(diags) + (errs ? `<div class="ko-foot"><button type="button" class="btn" data-ko="fix">${wsIcon("sparkles")} Fix with AI</button></div>` : "") : `<div class="ko-ok">${wsIcon("check")} No static errors or warnings.</div>`));
+    const title = errs ? `${errs} error${errs > 1 ? "s" : ""} found` : warns ? `${warns} warning${warns > 1 ? "s" : ""} to review` : "Static check clean";
+    kitOut(koHead(title, `${diags.length} diagnostic${diags.length === 1 ? "" : "s"}${r.entry ? " · entry " + r.entry : ""}${pkgs ? " · packages: " + pkgs : ""}`)
+      + (diags.length ? diagRows(diags) + `<div class="ko-foot"><button type="button" class="btn" data-ko="fix">${wsIcon("sparkles")} Fix / review with AI</button></div>` : `<div class="ko-ok">${wsIcon("check")} No static errors or warnings.</div>`));
   } catch (e) { kitOut(koHead("Static check failed") + `<div class="ko-err">${esc(e.message)}</div>`); }
 }
 
@@ -140,8 +142,8 @@ function renderKit() {
     ["check", "check", "radar", "Static check", "Imports, exports, syntax & CSS"],
     ["debug", "bug", "bug", "Runtime debug", "Live exceptions + code excerpts"],
     ["test", "check", "check", "Run browser tests", `${liveWsFiles().filter((f) => /\.test\./.test(f.path)).length} test file(s) in workspace`],
-    ["fix", "sparkles", "sparkles", "Fix errors with AI", wspHasErrors() ? `${wspErrorCount()} error(s) ready to fix` : "Send diagnostics to the agent"],
-    ["autofix", "toggle", "wand", `Auto-fix: ${wsp.autofix ? "on" : "off"}`, "Automatically fix new build errors"],
+    ["fix", "sparkles", "sparkles", "Fix errors & warnings with AI", wspHasFindings() ? `${wspErrorCount()} error(s) · ${wspWarningCount()} warning(s) ready to review` : "Send diagnostics to the agent"],
+    ["autofix", "toggle", "wand", `Auto-fix: ${wsp.autofix ? "on" : "off"}`, "Automatically fix new build errors and reviewable warnings"],
     ["rebuild", "refresh", "refresh", "Rebuild preview", "Clear cache & re-run entry point"],
   ].filter(([, , , t, d]) => (kit.cat === "all" || kit.cat === "verify") && match(t, d, "verify check debug test"));
 
@@ -181,7 +183,7 @@ function renderKit() {
     : (showPlane && !toolList.length ? `<div class="dim" style="font-size:12px;padding:4px 2px">Loading router tool registry…</div>` : "");
 
   const html =
-    sec("verify", "Build & verify", "real checks on your files", `<div class="kit-grid">${verifyItems.map(([a, id, ic, t, d]) => card(a, id, ic, t, d, a === "fix" && wspHasErrors() ? "hot" : "")).join("")}</div>`)
+    sec("verify", "Build & verify", "real checks on your files", `<div class="kit-grid">${verifyItems.map(([a, id, ic, t, d]) => card(a, id, ic, t, d, a === "fix" && wspHasFindings() ? "hot" : "")).join("")}</div>`)
     + sec("ai", "AI copilot", "workspace-aware prompts", `<div class="kit-grid">${aiItems.map((r) => card("ai", r.id, r.icon, r.title, r.desc)).join("")}</div>`)
     + sec("edit", "Editor & refactor", wsp.editing ? wsp.editing : "open a file for caret tools", `<div class="kit-grid">${editItems.map(([a, id, ic, t, d]) => card(a, id, ic, t, d)).join("")}</div>`)
     + sec("snip", "Code snippets", wsp.editing ? "tap inserts at caret · copies otherwise" : "tap copies · open a file to insert", `<div class="kit-grid">${snipItems.map((s) => card("snip", s.id, s.lang === "css" ? "sliders" : "braces", s.title, s.lang.toUpperCase())).join("")}</div>`)
@@ -196,11 +198,11 @@ async function kitAction(act, id) {
   if (act === "check") return kitStaticCheck();
   if (act === "debug") return kitRuntimeDebug();
   if (act === "test") return kitRunTests();
-  if (act === "fix") { if (wspHasErrors()) return wspFix(); return kitRuntimeDebug(); }
+  if (act === "fix") { if (wspHasFindings()) return wspFix(); return kitRuntimeDebug(); }
   if (act === "autofix") {
     wsp.autofix = !wsp.autofix; store.set("wsp.autofix", wsp.autofix);
     clearTimeout(wsp.fixTimer); wsp.fixArmed = 0; wsp.autoChain = 0; wsp.chainWarned = false;
-    if (wsp.autofix) { wsp.fixSig = ""; wspConBadge(); } // enabling evaluates existing errors right away
+    if (wsp.autofix) { wsp.fixSig = ""; wspConBadge(); } // enabling evaluates existing errors and warnings right away
     const eb = $("#wi-autofix");
     if (eb) { eb.setAttribute("aria-pressed", String(wsp.autofix)); eb.textContent = `auto-fix ${wsp.autofix ? "on" : "off"}`; }
     renderKit(); toast(`auto-fix ${wsp.autofix ? "on" : "off"}`); return;

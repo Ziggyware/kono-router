@@ -1,3 +1,11 @@
+## Workspace diagnostics reach the AI fix loop — 2026-12-07
+
+- **Warnings are now actionable**: the workspace console, Fix with AI, toolkit, and bounded auto-fix include static and runtime warnings, including TypeScript type diagnostics. The fix prompt carries file excerpts and explicitly says to fix real issues or explain server-only/external warnings; unchanged warning sets remain deduplicated and retry count stays bounded.
+- **Build feedback**: `app_debug` now counts warnings and says when they remain; the build gate includes warning details and grants one warning-review round, then records unresolved warnings without blocking forever.
+- **Resource-load diagnosis**: absolute workspace resource paths (for example `/src/main.ts`) map back to the source file; runtime failure details include source imports so nested CDN/module failures are more actionable.
+- **Runner calls clarified**: dashboard `fs_list` refreshes and admin-only `app_runner` long-polls are background workspace UI traffic, not direct model tool calls.
+- **Verification**: workspace auto-fix UI suite 12/12 through Node/JSDOM; direct runtime smoke checks passed for warning-aware `app_debug`, gate output, and resource-import excerpts. Deno server integration tests were not run in this sandbox.
+
 ## Workspace safety and verifiable task planning — 2026-12-07
 
 - **Workspace checkpoints (`ws_checkpoint`, `ws_restore`)**: tenant-scoped byte snapshots for text/binary files, seven-day TTL, newest-five retention and integrity hashes. Restore requires a fresh `fs_list.sig`, refuses stale workspaces, validates the full snapshot before mutation, and reports old/new signatures. The final KV remove/write sequence is not atomic; concurrent writers or storage failures can still leave a partial restore.

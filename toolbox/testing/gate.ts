@@ -38,15 +38,18 @@ export async function buildGate(caps: ToolCaps, opts: GateOptions): Promise<Gate
   await Promise.all(all.map(async (m) => files.set(m.path, m.binary || m.bytes > 512 * 1024 ? null : text(await readAll(s, m)))));
   const check = await checkProject(files, { semantic: true });
   const staticErrors = check.diagnostics.filter((d) => d.severity === "error");
+  const staticWarnings = check.diagnostics.filter((d) => d.severity === "warning");
+  const warningLines = staticWarnings.slice(0, 20).map((d) => `- ${d.path}${d.line ? `:${d.line}${d.col ? `:${d.col}` : ""}` : ""} ${d.message}`);
+  const warningSummary = { static_warnings: staticWarnings.length, warning_diagnostics: staticWarnings.slice(0, 20).map((d) => ({ path: d.path, line: d.line, col: d.col, source: d.source, message: d.message })) };
   const loc = (p?: string, l?: number, c?: number) => p ? `${p}${l ? `:${l}${c ? `:${c}` : ""}` : ""} ` : "";
   const head = "[build gate] The build is not finished.";
-  const tail = "Fix the causes (fs_read/fs_grep, then fs_patch with expect_sha256), then call app_debug with wait_ms and app_test {all: true}. Independent fixes can run in parallel with agent_team. Answer only when everything passes.";
+  const tail = "Fix errors and actionable warnings (fs_read/fs_grep, then fs_patch with expect_sha256); do not silence diagnostics. If a warning is intentionally server-only or an unavailable external dependency, explain why and keep it out of the browser entry path. Then call app_debug with wait_ms and app_test {all: true}. Independent fixes can run in parallel with agent_team. Answer only when verification is complete.";
   const hasTests = all.some((m) => UI_TEST.test(m.path) || UNIT_TEST.test(m.path));
   if (staticErrors.length) {
     return {
       done: false,
-      summary: { static_errors: staticErrors.length, runtime_errors: 0, runtime_status: "skipped", has_tests: hasTests },
-      message: [head, `Static errors (${staticErrors.length}):`, ...staticErrors.slice(0, 15).map((d) => `- ${loc(d.path, d.line, d.col)}${d.message}`), tail].join("\n"),
+      summary: { static_errors: staticErrors.length, runtime_errors: 0, runtime_status: "skipped", has_tests: hasTests, ...warningSummary },
+      message: [head, `Static errors (${staticErrors.length}):`, ...staticErrors.slice(0, 15).map((d) => `- ${loc(d.path, d.line, d.col)}${d.message}`), ...(warningLines.length ? ["", `Static warnings (${staticWarnings.length}) — fix actionable type/API issues or justify intentional server-only findings:`, ...warningLines] : []), tail].join("\n"),
     };
   }
   const gateStartAt = opts.sinceAt ?? callStartAt;
@@ -67,16 +70,18 @@ export async function buildGate(caps: ToolCaps, opts: GateOptions): Promise<Gate
   const testsCurrent = tests?.sig === sig ? tests : null;
   let runtimeStatus = runtimeCurrent ? "current" : report ? "stale" : "none";
   if (runner && !runtimeCurrent && (opts.attempt ?? 0) > 0) runtimeStatus = "unverified";
-  const summary: Json = { static_errors: 0, runtime_errors: runtime.length, runtime_status: runtimeStatus, runner, tests: testsCurrent ? { passed: testsCurrent.passed, failed: testsCurrent.failed } : null, has_tests: hasTests };
+  const currentWarnings = runtimeCurrent ? report!.warnings : [];
+  const runtimeWarningLines = currentWarnings.slice(0, 10).map((w) => `- ${w.path ?? ""}${w.line ? `:${w.line}${w.col ? `:${w.col}` : ""}` : ""} ${w.message}`);
+  const summary: Json = { static_errors: 0, runtime_errors: runtime.length, runtime_warnings: currentWarnings.length, runtime_status: runtimeStatus, runner, tests: testsCurrent ? { passed: testsCurrent.passed, failed: testsCurrent.failed } : null, has_tests: hasTests, ...warningSummary };
   if (runtime.length) {
     return {
       done: false,
       summary,
-      message: [head, `Runtime errors in the live preview (${runtime.length}):`, ...runtime.slice(0, 10).map((e) => `- ${loc(e.path, e.line, e.col)}${e.message}`), tail].join("\n"),
+      message: [head, `Runtime errors in the live preview (${runtime.length}):`, ...runtime.slice(0, 10).map((e) => `- ${loc(e.path, e.line, e.col)}${e.message}`), ...(warningLines.length ? ["", `Static warnings (${staticWarnings.length}):`, ...warningLines] : []), ...(runtimeWarningLines.length ? ["", `Runtime warnings (${runtimeWarningLines.length}):`, ...runtimeWarningLines] : []), tail].join("\n"),
     };
   }
   if (testsCurrent && testsCurrent.failed > 0) {
-    return { done: false, summary, message: [head, `Tests failing against the current files (${testsCurrent.failed} failed, ${testsCurrent.passed} passed):`, ...testsCurrent.failures.slice(0, 12).map((f) => `- ${f}`), "Decide for each whether the app or the test is wrong, fix it, and rerun app_test {all: true}. Answer only when everything passes."].join("\n") };
+    return { done: false, summary, message: [head, `Tests failing against the current files (${testsCurrent.failed} failed, ${testsCurrent.passed} passed):`, ...testsCurrent.failures.slice(0, 12).map((f) => `- ${f}`), ...(warningLines.length ? ["", `Static warnings (${staticWarnings.length}):`, ...warningLines] : []), ...(runtimeWarningLines.length ? ["", `Runtime warnings (${runtimeWarningLines.length}):`, ...runtimeWarningLines] : []), "Decide for each whether the app or the test is wrong, fix it, and rerun app_test {all: true}. Answer only when everything passes."].join("\n") };
   }
   // A live browser was promised, we waited for its report, and it is still
   // heartbeating without one (usually a backgrounded dashboard tab). Ask once —
@@ -88,7 +93,8 @@ export async function buildGate(caps: ToolCaps, opts: GateOptions): Promise<Gate
       message: [
         head,
         "Static checks pass, but the browser runner has not finished reporting a run of the current files yet (runtime unverified).",
-        "Call app_debug { wait_ms: 8000 } to collect the live run, fix every error it reports, and confirm before answering.",
+        ...(warningLines.length ? [`Static warnings (${staticWarnings.length}):`, ...warningLines] : []),
+        "Call app_debug { wait_ms: 8000 } to collect the live run, fix every error and actionable warning it reports, and confirm before answering.",
       ].join("\n"),
     };
   }
@@ -101,9 +107,22 @@ export async function buildGate(caps: ToolCaps, opts: GateOptions): Promise<Gate
         hasTests
           ? "Run app_test {all: true} and fix whatever fails."
           : "Write tests that exercise what the user asked for: tests/<flow>.test.json UI cases ({\"name\", \"steps\": [{\"click\": css}, {\"type\": css, \"text\"}, {\"expect\": css, \"text\"}]}) for each user-visible flow, plus *.test.js unit tests for non-trivial logic. A tester sub-agent (agent_team) can write them while you review. Then run app_test {all: true} and fix whatever fails.",
-        "Answer only when the tests pass.",
+        ...(warningLines.length ? ["", `Static warnings (${staticWarnings.length}) to fix or justify:`, ...warningLines] : []),
+        "Answer only when the tests pass and warnings have been reviewed.",
       ].join("\n"),
     };
   }
-  return { done: true, summary };
+  if ((staticWarnings.length || currentWarnings.length) && (opts.attempt ?? 0) === 0) {
+    return {
+      done: false,
+      summary: { ...summary, warning_status: "needs-review" },
+      message: [
+        "[build gate] Review these warnings before finishing. They are non-blocking after this review round, but must not be silently ignored.",
+        ...(warningLines.length ? [`Static warnings (${staticWarnings.length}):`, ...warningLines] : []),
+        ...(runtimeWarningLines.length ? [`Runtime warnings (${runtimeWarningLines.length}):`, ...runtimeWarningLines] : []),
+        "Fix actionable type/API/resource warnings and rerun app_debug. For an intentional server-only warning or an external dependency unavailable in the browser, explain the constraint and keep it out of the preview entry path.",
+      ].join("\n"),
+    };
+  }
+  return { done: true, summary: { ...summary, ...(staticWarnings.length || currentWarnings.length ? { warning_status: "unresolved-after-review" } : {}) } };
 }

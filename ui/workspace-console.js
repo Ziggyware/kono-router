@@ -16,7 +16,7 @@ function wspEnsureRun(sig) {
 // AI" and auto-fix see them even when the visible preview was not rebuilt.
 function wspAdoptStatic(diagnostics, sig) {
   const list = (diagnostics || []).filter((d) => d && (d.severity === "error" || d.severity === "warning"))
-    .map((d) => ({ path: d.path || "", line: Number(d.line) || 0, col: Number(d.col) || 0, severity: d.severity, message: String(d.message || d.text || "") }));
+    .map((d) => ({ path: d.path || "", line: Number(d.line) || 0, col: Number(d.col) || 0, severity: d.severity, source: d.source || "", message: String(d.message || d.text || ""), excerpt: String(d.excerpt || "") }));
   if (!list.length && sig && wsp.run && wsp.run.sig !== sig) return;
   wspEnsureRun(sig).static = list;
   wspConBadge();
@@ -36,28 +36,39 @@ function wspErrorItems(run = wsp.run) {
   if (!run) return [];
   const out = [];
   for (const d of run.static || []) if (d.severity === "error") out.push({ source: "static", path: d.path, line: d.line, col: d.col, message: d.message });
-  for (const e of run.errors ? [...run.errors.values()] : []) out.push({ source: "runtime", path: e.path, line: e.line, col: e.col, message: e.message, count: e.count });
+  for (const e of run.errors ? [...run.errors.values()] : []) out.push({ source: "runtime", path: e.path, line: e.line, col: e.col, message: e.message, kind: e.kind, count: e.count });
   for (const t of run.tests || []) out.push({ source: "test", message: `${t.name}${t.step ? ` (step ${t.step}${t.action ? " " + t.action : ""})` : ""}: ${t.message}` });
   return out;
 }
 function wspHasErrors() { return Boolean(wsp.errs || wspErrorItems().length); }
 function wspErrorCount() { return Math.max(wsp.errs || 0, wspErrorItems().length); }
-// Content signature — NOT an error count. Rebuilding unchanged broken code yields
-// the same signature, so auto-fix never loops on an unchanged failure.
-function wspErrorSig() {
-  const items = wspErrorItems();
-  if (items.length) return items.map((e) => `${e.source}|${e.path || ""}:${e.line || 0}:${e.col || 0}|${e.message}`).sort().join("\n");
-  if (!wsp.errs) return "";
-  return [...$("#wsp-con-b").querySelectorAll(".cl.error")].map((el) => "console|" + el.textContent).sort().join("\n");
+function wspWarningItems(run = wsp.run) {
+  if (!run) return [];
+  const out = [];
+  for (const d of run.static || []) if (d.severity === "warning") out.push({ source: "static warning", path: d.path, line: d.line, col: d.col, message: d.message });
+  for (const e of run.warnings ? [...run.warnings.values()] : []) out.push({ source: "runtime warning", path: e.path, line: e.line, col: e.col, message: e.message, kind: e.kind, count: e.count });
+  return out;
 }
+function wspWarningCount() { return Math.max(wsp.warns || 0, wspWarningItems().length); }
+function wspHasFindings() { return wspHasErrors() || wspWarningCount() > 0; }
+function wspFindingCount() { return wspErrorCount() + wspWarningCount(); }
+// Content signature — NOT a count. Rebuilding unchanged findings yields the
+// same signature, so warning-aware auto-fix never loops on unchanged output.
+function wspFindingSig() {
+  const items = [...wspErrorItems(), ...wspWarningItems()];
+  if (items.length) return items.map((e) => `${e.source}|${e.path || ""}:${e.line || 0}:${e.col || 0}|${e.message}`).sort().join("\n");
+  const rows = [...$("#wsp-con-b").querySelectorAll(".cl.error,.cl.warn")].map((el) => el.classList.contains("warn") ? "warning|" + el.textContent : "error|" + el.textContent);
+  return rows.sort().join("\n");
+}
+function wspErrorSig() { return wspFindingSig(); }
 function wspConBadge() {
-  const errs = wspErrorCount(), warns = wsp.warns;
+  const errs = wspErrorCount(), warns = wspWarningCount();
   const n = $("#wsp-con-n");
   n.className = errs ? "err" : warns ? "warn" : "";
   n.textContent = errs ? `${errs} error${errs > 1 ? "s" : ""}` : warns ? `${warns} warning${warns > 1 ? "s" : ""}` : wsp.logs ? String(wsp.logs) : "";
-  $("#wsp-con-fix").hidden = !errs;
+  $("#wsp-con-fix").hidden = !wspHasFindings();
   clearTimeout(wsp.fixTimer);
-  if (errs && wsp.autofix && !chatCtl && !wsp.holdFix) {
+  if (wspHasFindings() && wsp.autofix && !chatCtl && !wsp.holdFix) {
     // Debounce so a build's runtime errors and ws_check results land together
     // before composing the fix prompt.
     wsp.fixTimer = setTimeout(wspAutoFix, wsp.fixDelay ?? 700);
@@ -71,8 +82,8 @@ function wspAutoFix() {
   // Never fire before the current run's settle window + static check finish:
   // wspRunSettled re-arms via wspConBadge once both runtime and static are in.
   if (wsp.run?.built && !wsp.run.settled) return;
-  if (!wspErrorCount()) { wsp.autoChain = 0; return; }
-  const sig = wspErrorSig();
+  if (!wspFindingCount()) { wsp.autoChain = 0; return; }
+  const sig = wspFindingSig();
   if (!sig || sig === wsp.fixSig) return; // already sent for this exact error set
   if ((wsp.autoChain || 0) >= WSP_AUTOFIX_MAX_CHAIN) {
     if (!wsp.chainWarned) { wsp.chainWarned = true; toast(`auto-fix paused after ${WSP_AUTOFIX_MAX_CHAIN} attempts without a clean build — review the console or click Fix`, true); }
@@ -97,7 +108,11 @@ function wspLocate(d) {
     if (m) return { path: decodeURIComponent(m[2]), line: Number(m[3]) + (m[1] ? Number(m[1]) - 1 : 0), col: Number(m[4]) || 0 };
   }
   if (d.kind === "resource" && d.ref) {
-    if (wsp.cache.has(d.ref)) return { path: d.ref, line: 0, col: 0 };
+    try {
+      const page = wsp.run?.page || "index.html";
+      const path = decodeURIComponent(new URL(String(d.ref), WSP_HOST + page).pathname.slice(1));
+      if (wsp.cache.has(path)) return { path, line: 0, col: 0 };
+    } catch { /* fall back to the referencing HTML tag */ }
     // A missing file: point at the page line that references it.
     const page = wsp.run?.page, html = page && wsp.cache.get(page)?.content;
     const at = html ? html.indexOf(d.ref) : -1;
@@ -163,7 +178,7 @@ async function wspRunSettled(run) {
   await Promise.all([wspCheck(), wspReport()]);
   if (wsp.run === run) {
     run.settled = true;
-    if (!wspHasErrors()) { wsp.autoChain = 0; wsp.chainWarned = false; wsp.fixSig = ""; }
+    if (!wspHasFindings()) { wsp.autoChain = 0; wsp.chainWarned = false; wsp.fixSig = ""; }
     wspConBadge();
   }
   return run;
@@ -172,25 +187,42 @@ function wspFixPrompt(opts = {}) {
   const run = wsp.run;
   const rt = run ? [...run.errors.values()] : [];
   const st = run ? (run.static || []).filter((d) => d.severity === "error") : [];
+  const sw = run ? (run.static || []).filter((d) => d.severity === "warning") : [];
+  const rw = run ? [...run.warnings.values()] : [];
   let tests = run?.tests || [];
   const lastTests = typeof kit !== "undefined" ? kit.lastTestResults : null;
   if (!tests.length && lastTests?.results && (!lastTests.sig || lastTests.sig === wsp.ssig)) {
     tests = lastTests.results.filter((r) => !r.ok).map((r) => ({ name: r.name, message: r.failure?.message || "failed", step: r.failure?.step, action: r.failure?.action }));
   }
-  const line = (e) => `- ${e.path ? `${e.path}${e.line ? ":" + e.line + (e.col ? ":" + e.col : "") : ""} ` : ""}\`${String(e.message).replace(/`/g, "'")}\`${e.count > 1 ? ` (×${e.count})` : ""}`;
+  const sourceExcerpt = (e) => {
+    if (e.excerpt) return e.excerpt;
+    const content = e.path && wsp.cache.get(e.path)?.content;
+    if (!content) return "";
+    const lines = content.split("\n");
+    if (!e.line && e.kind === "resource") {
+      const imports = lines.map((text, i) => ({ text, n: i + 1 })).filter((x) => /(?:^|\s)(?:import|export)\b|\bimport\s*\(/.test(x.text)).slice(0, 8);
+      return imports.map((x) => ` ${String(x.n).padStart(String(lines.length).length)}| ${x.text.slice(0, 180)}`).join("\n");
+    }
+    if (!e.line) return "";
+    const from = Math.max(1, e.line - 1), to = Math.min(lines.length, e.line + 1), width = String(to).length;
+    return lines.slice(from - 1, to).map((text, i) => { const n = from + i; return `${n === e.line ? ">" : " "}${String(n).padStart(width)}| ${text.slice(0, 180)}`; }).join("\n");
+  };
+  const line = (e) => `- ${e.path ? `${e.path}${e.line ? ":" + e.line + (e.col ? ":" + e.col : "") : ""} ` : ""}\`${String(e.message).replace(/`/g, "'")}\`${e.count > 1 ? ` (×${e.count})` : ""}${sourceExcerpt(e) ? `\n  ${sourceExcerpt(e)}` : ""}`;
   const testLine = (t) => `- ${t.name}${t.step ? ` (step ${t.step}${t.action ? " " + t.action : ""})` : ""}: ${String(t.message).replace(/`/g, "'")}`;
-  const rawRows = !rt.length && !st.length && !tests.length
-    ? [...$("#wsp-con-b").querySelectorAll(".cl.error")].slice(0, 15).map((el) => `- ${el.textContent.slice(0, 400)}`)
+  const rawRows = !rt.length && !rw.length && !st.length && !sw.length && !tests.length
+    ? [...$("#wsp-con-b").querySelectorAll(".cl.error,.cl.warn")].slice(0, 20).map((el) => `- ${el.textContent.slice(0, 400)}`)
     : [];
-  const verify = tests.length && !rt.length && !st.length
+  const verify = tests.length && !rt.length && !rw.length && !st.length && !sw.length
     ? "Inspect the app and test files with fs_read, fix the underlying app bug (or a wrong test assumption) with fs_patch, then re-run app_test {all: true} until green."
-    : "Use app_debug { wait_ms: 6000 } to see the code around each error, fix the cause with fs_patch (read before patching), then confirm with app_debug { wait_ms: 6000 }" + (tests.length ? " and app_test { all: true } until both pass." : " until it reports no errors.");
+    : "Use app_debug { wait_ms: 6000 } to inspect the current diagnostics, fix errors and actionable warnings with fs_patch (read before patching), and re-run app_debug. Do not suppress a warning just to make the report clean; if a finding is intentionally server-only or an unavailable external dependency, explain that and keep it out of the browser entry path." + (tests.length ? " Then run app_test { all: true } until both pass." : " until errors are cleared and remaining warnings are fixed or justified.");
   return [
-    opts.tests && tests.length ? "Fix the failing workspace browser tests." : `Fix every error in the workspace app${run?.page ? ` (${run.page})` : ""}.`,
-    ...(st.length ? ["", "Static check (ws_check):", ...st.slice(0, 20).map(line)] : []),
-    ...(rt.length ? ["", "The live preview reported:", ...rt.slice(0, 20).map(line)] : []),
+    opts.tests && tests.length ? "Fix the failing workspace browser tests." : `Fix every error and actionable warning in the workspace app${run?.page ? ` (${run.page})` : ""}.`,
+    ...(st.length ? ["", "Static errors (ws_check):", ...st.slice(0, 20).map(line)] : []),
+    ...(sw.length ? ["", "Static warnings (review and fix real type/API issues; explain intentional server-only or external findings):", ...sw.slice(0, 30).map(line)] : []),
+    ...(rt.length ? ["", "The live preview reported errors:", ...rt.slice(0, 20).map(line)] : []),
+    ...(rw.length ? ["", "The live preview reported warnings:", ...rw.slice(0, 20).map(line)] : []),
     ...(tests.length ? ["", "Browser tests (app_test):", ...tests.slice(0, 20).map(testLine)] : []),
-    ...(rawRows.length ? ["", "Console errors:", ...rawRows] : []),
+    ...(rawRows.length ? ["", "Console errors/warnings:", ...rawRows] : []),
     "",
     verify,
   ].join("\n");
@@ -201,14 +233,14 @@ async function wspFix(opts = {}) {
   // Never send stale errors from an older build: probe the current files first.
   if (!opts.tests && wsp.ssig && (!wsp.run || wsp.run.sig !== wsp.ssig)) await wspProbe({ force: true });
   if (opts.tests && !(wsp.run?.tests?.length) && typeof kit !== "undefined" && kit.lastTestResults) wspAdoptTests(kit.lastTestResults.results, kit.lastTestResults.sig);
-  if (!wspHasErrors()) {
+  if (!wspHasFindings()) {
     try {
-      const r = await wsExec("ws_check", { limit: 40 });
+      const r = await wsExec("ws_check", { limit: 60 });
       wspAdoptStatic(r.diagnostics ?? [], r.sig);
     } catch { /* fall through to the toast below */ }
   }
-  if (!wspHasErrors()) { if (!opts.auto) toast("no errors to fix"); return; }
-  wsp.fixSig = wspErrorSig() || wsp.fixSig;
+  if (!wspHasFindings()) { if (!opts.auto) toast("no errors or actionable warnings to fix"); return; }
+  wsp.fixSig = wspFindingSig() || wsp.fixSig;
   const inp = $("#cinput");
   const cur = inp.value;
   if (cur.trim() && cur !== wsp.lastFixPrompt) wsp.draftStash = cur;

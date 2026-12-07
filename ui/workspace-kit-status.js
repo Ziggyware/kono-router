@@ -14,17 +14,20 @@ function kitSync() {
   const bytes = live.reduce((a, f) => a + (f.bytes || 0), 0);
   const stat = ($("#wsp-stat")?.textContent || "").trim();
   const building = wsp.building || /^building/i.test(stat);
+  const errors = wspErrorCount(), warnings = wspWarningCount();
+  const findings = errors + warnings;
 
   // Header
   const meta = $("#wsp-meta");
   if (meta) {
     meta.textContent = chatCtl
       ? (kit.lastTool ? `running ${kit.lastTool}` : "agent thinking…")
-      : wspErrorCount() ? `${wspErrorCount()} error${wspErrorCount() > 1 ? "s" : ""} · ${live.length} files`
+      : errors ? `${errors} error${errors > 1 ? "s" : ""}${warnings ? ` · ${warnings} warning${warnings > 1 ? "s" : ""}` : ""} · ${live.length} files`
+      : warnings ? `${warnings} warning${warnings > 1 ? "s" : ""} · review with AI`
       : building ? "building preview…"
       : live.length ? `${live.length} file${live.length === 1 ? "" : "s"} · ${wspSize(bytes)}`
       : "empty · ready for code";
-    meta.className = wspErrorCount() && !chatCtl ? "err" : chatCtl || building ? "busy" : "";
+    meta.className = errors && !chatCtl ? "err" : warnings && !chatCtl ? "warn" : chatCtl || building ? "busy" : "";
   }
   const chip = $("#wsp-agent-chip"), chipTxt = $("#wsp-agent-txt");
   if (chip) {
@@ -48,22 +51,23 @@ function kitSync() {
   badge($("#wdb-code"), wsp.dirty ? "●" : "", "warn");
   const pvDot = $("#wdb-preview");
   if (pvDot) { pvDot.hidden = !(kit.ready && !wspHasErrors()); pvDot.className = "wd-badge dot ok"; }
-  badge($("#wdb-console"), wspErrorCount() ? String(wspErrorCount()) : wsp.warns ? String(wsp.warns) : "", wspErrorCount() ? "err" : "warn");
+  badge($("#wdb-console"), findings ? String(findings) : "", errors ? "err" : warnings ? "warn" : "");
 
   // Chat launchers (topbar pill + composer button)
   const pill = $("#ws-pill"), pillTxt = $("#ws-pill-txt"), pillN = $("#ws-pill-n");
-  const hasActivity = live.length > 0 || Boolean(chatCtl) || wspHasErrors();
+  const hasActivity = live.length > 0 || Boolean(chatCtl) || wspHasFindings();
   if (pill) {
     pill.classList.toggle("active", hasActivity);
     pill.classList.toggle("busy", Boolean(chatCtl));
-    pill.classList.toggle("err", Boolean(wspErrorCount() && !chatCtl));
-    pillTxt.textContent = chatCtl ? (kit.lastTool ? kit.lastTool.split(",")[0] : "Building…") : wspErrorCount() ? `${wspErrorCount()} error${wspErrorCount() > 1 ? "s" : ""}` : live.length ? `${live.length} file${live.length === 1 ? "" : "s"}` : "Workspace";
+    pill.classList.toggle("err", Boolean(errors && !chatCtl));
+    pill.classList.toggle("warn", Boolean(!errors && warnings && !chatCtl));
+    pillTxt.textContent = chatCtl ? (kit.lastTool ? kit.lastTool.split(",")[0] : "Building…") : errors ? `${errors} error${errors > 1 ? "s" : ""}` : warnings ? `${warnings} warning${warnings > 1 ? "s" : ""}` : live.length ? `${live.length} file${live.length === 1 ? "" : "s"}` : "Workspace";
     pillN.hidden = true;
   }
   const cws = $("#cws-btn"), cwsN = $("#cws-n");
   if (cws) {
     cws.classList.toggle("on", hasActivity && !wsp.open);
-    if (cwsN) { cwsN.hidden = !(wspErrorCount() || live.length); cwsN.textContent = wspErrorCount() ? String(wspErrorCount()) : live.length ? String(live.length) : ""; cwsN.className = "cws-n" + (wspErrorCount() ? " err" : ""); }
+    if (cwsN) { cwsN.hidden = !(findings || live.length); cwsN.textContent = findings ? String(findings) : live.length ? String(live.length) : ""; cwsN.className = "cws-n" + (errors ? " err" : warnings ? " warn" : ""); }
   }
   if (wsp.open && !$("#wsp-ready-fab").hidden) fabShow();
 }
@@ -91,10 +95,11 @@ function fabHide() { const f = $("#wsp-ready-fab"); if (f) f.hidden = true; }
 function fabShow() {
   const f = $("#wsp-ready-fab");
   if (!f || !wsp.open || ["preview", "console", "code"].includes(wsp.mtab)) { if (f) f.hidden = true; return; }
-  if (wspErrorCount()) {
+  if (wspHasFindings()) {
     f.dataset.go = "fix";
-    f.className = "wsp-ready-fab err";
-    f.innerHTML = `${wsIcon("bug")}<span>${wspErrorCount()} error${wspErrorCount() > 1 ? "s" : ""} · Fix with AI</span>`;
+    const errors = wspErrorCount(), warnings = wspWarningCount();
+    f.className = `wsp-ready-fab ${errors ? "err" : "warn"}`;
+    f.innerHTML = `${wsIcon(errors ? "bug" : "sparkles")}<span>${errors ? `${errors} error${errors > 1 ? "s" : ""}` : `${warnings} warning${warnings > 1 ? "s" : ""}`} · Review with AI</span>`;
     f.hidden = false;
   } else if (kit.ready && wspEntry() && !chatCtl) {
     f.dataset.go = "preview";

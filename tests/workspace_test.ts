@@ -154,6 +154,20 @@ Deno.test("app_debug: runtime reports are located, current-aware, and briefed", 
   assert(stale.runtime.status === "stale" && stale.ok, JSON.stringify(stale));
 });
 
+Deno.test("app_debug: failed module-load reports include source imports for actionable diagnosis", async () => {
+  const ns = "ws_resource_" + crypto.randomUUID().slice(0, 8);
+  await run("fs_write", { path: "index.html", content: '<script type="module" src="/src/main.ts"></script>\n' }, ns);
+  await run("fs_write", { path: "src/main.ts", content: 'import * as PIXI from "pixi.js";\nimport { Room } from "colyseus.js";\n' }, ns);
+  const { sig } = await run("fs_list", {}, ns);
+  await run("app_report", {
+    sig, page: "index.html",
+    errors: [{ kind: "resource", message: "Failed to load <script> /src/main.ts", path: "src/main.ts" }],
+  }, ns, true);
+  const debug = await run("app_debug", { wait_ms: 0 }, ns);
+  const excerpt = debug.runtime.errors[0]?.excerpt ?? "";
+  assert(/pixi\.js/.test(excerpt) && /colyseus\.js/.test(excerpt), `resource failure should include source imports to identify inaccessible modules: ${JSON.stringify(debug.runtime.errors)}`);
+});
+
 Deno.test("semantic pass: const assignment, typos, undeclared names, inline scripts; DOM lookups stay quiet in JS", async () => {
   const { checkProject } = await import("../toolbox/check.ts");
   const files = new Map<string, string | null>([
