@@ -153,7 +153,7 @@ $("#builder-presets")?.addEventListener("change", (e) => {
 $("#btn-generate-app")?.addEventListener("click", async () => {
   if (chatCtl) { toast("wait for the current reply to finish first", true); return; }
   const pmax = $("#pmax").value.trim();
-  if (pmax && (!Number.isSafeInteger(Number(pmax)) || Number(pmax) < 1)) { toast("max tokens must be a positive whole number", true); return; }
+  if (pmax && (!Number.isSafeInteger(Number(pmax)) || Number(pmax) < 1 || Number(pmax) > 32768)) { toast("max tokens must be a whole number from 1 to 32768", true); return; }
   const allTechniques = [...DEFAULT_TECHNIQUES, ...getSavedTechniques()];
   const allTech = [...DEFAULT_TECHNOLOGIES, ...getSavedTechnologies()];
   const technique = allTechniques.find((t) => t.id === selTechnique) || DEFAULT_TECHNIQUES[0];

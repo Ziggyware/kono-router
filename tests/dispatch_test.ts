@@ -339,6 +339,74 @@ test("GET /v1/models advertises model-agnostic routing", async () => {
   }
 });
 
+test("Pollinations receives the configured image seed and dimensions", async () => {
+  const seen: string[] = [];
+  installMock((url, init) => {
+    if (url.startsWith("https://image.pollinations.ai/prompt/")) {
+      seen.push(url);
+      return new Response(new Uint8Array(512), { headers: { "content-type": "image/png" } });
+    }
+    if (!init || init.method !== "POST") return jsonResponse({ data: [] });
+    return jsonResponse({ error: "unexpected request" }, 503);
+  });
+  try {
+    const res = await app.fetch(new Request("https://router.test/v1/images/generations", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ model: "kono-image", prompt: "a green cube", size: "576x1024", seed: 0 }),
+    }));
+    if (res.status !== 200) throw new Error(`status ${res.status}`);
+    const url = new URL(seen[0]);
+    if (url.searchParams.get("seed") !== "0") throw new Error("zero seed was not forwarded");
+    if (url.searchParams.get("width") !== "576" || url.searchParams.get("height") !== "1024") throw new Error("image dimensions were not forwarded");
+    if (url.searchParams.get("model") !== "turbo") throw new Error("configured Pollinations model was not used");
+  } finally {
+    restoreMock();
+  }
+});
+
+test("AI Horde image options, including a fixed seed, reach the upstream payload", async () => {
+  const seen: any[] = [];
+  installMock((url, init) => {
+    if (url.endsWith("/api/v2/generate/check/horde-job")) return jsonResponse({ done: true });
+    if (url.endsWith("/api/v2/generate/status/horde-job")) {
+      return jsonResponse({ generations: [{ img: "https://image.test/generated.png" }] });
+    }
+    if (url.endsWith("/api/v2/generate/async") && init?.method === "POST") {
+      seen.push(JSON.parse(String(init.body)));
+      return jsonResponse({ id: "horde-job" });
+    }
+    if (!init || init.method !== "POST") return jsonResponse({ data: [] });
+    return jsonResponse({ error: "unexpected request" }, 503);
+  });
+  try {
+    const res = await app.fetch(new Request("https://router.test/v1/images/generations", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        model: "kono-image-horde",
+        prompt: "a red fox",
+        size: "576x1024",
+        steps: 33,
+        cfg_scale: 8.5,
+        sampler_name: "k_euler_a",
+        seed: 987654,
+        n: 2,
+      }),
+    }));
+    if (res.status !== 200) throw new Error(`status ${res.status}`);
+    const params = seen[0]?.params;
+    for (const [key, value] of Object.entries({ width: 576, height: 1024, steps: 33, cfg_scale: 8.5, sampler_name: "k_euler_a", seed: "987654" })) {
+      if (params?.[key] !== value) throw new Error(`${key} not forwarded to Horde: ${JSON.stringify(params?.[key])}`);
+    }
+    if (seen.length !== 2 || seen[1]?.params?.seed !== "987655") throw new Error("fixed Horde seeds must increment per generated image");
+    const data = await asJson(res);
+    if (data.kono?.image_options?.seed !== 987654) throw new Error("image seed missing from response metadata");
+  } finally {
+    restoreMock();
+  }
+});
+
 test("image generation under total outage reports still-processing, never a fake image", async () => {
   installMock((_url, init) => {
     if (!init || init.method !== "POST") return jsonResponse({ data: [] });
@@ -433,6 +501,79 @@ function healthyOnly(good: string, respond: (payload: any) => Response, seen?: a
     return respond(payload);
   };
 }
+
+test("chat sampling options reach upstream providers and are bounded", async () => {
+  const good = await pickHealthyUrl();
+  const seen: any[] = [];
+  installMock(healthyOnly(good, () => completionJson(), seen));
+  try {
+    const res = await app.fetch(chatCompletion({
+      model: "free:smart",
+      stream: false,
+      messages: [{ role: "user", content: "Return a short JSON object." }],
+      temperature: 0.65,
+      max_tokens: 32768,
+      top_p: 0.85,
+      top_k: 32,
+      top_a: 0.3,
+      min_p: 0.12,
+      frequency_penalty: 0.5,
+      presence_penalty: -0.25,
+      repetition_penalty: 1.15,
+      seed: 12345,
+      stop: ["<END>", "[DONE]"],
+      logit_bias: { "1234": -3, "4321": 5 },
+      parallel_tool_calls: false,
+      tool_choice: "auto",
+      reasoning: { effort: "high", exclude: true },
+      response_format: { type: "json_object" },
+    }));
+    if (res.status !== 200) throw new Error(`status ${res.status}`);
+    const payload = seen.at(-1);
+    for (const [key, value] of Object.entries({
+      temperature: 0.65, max_tokens: 32768, top_p: 0.85, top_k: 32, top_a: 0.3, min_p: 0.12,
+      frequency_penalty: 0.5, presence_penalty: -0.25, repetition_penalty: 1.15,
+      seed: 12345, parallel_tool_calls: false, tool_choice: "auto",
+    })) {
+      if (payload[key] !== value) throw new Error(`${key} not forwarded: ${JSON.stringify(payload[key])}`);
+    }
+    if (JSON.stringify(payload.stop) !== JSON.stringify(["<END>", "[DONE]"])) throw new Error("stop sequences not forwarded");
+    if (JSON.stringify(payload.logit_bias) !== JSON.stringify({ "1234": -3, "4321": 5 })) throw new Error("logit bias not forwarded");
+    if (JSON.stringify(payload.reasoning) !== JSON.stringify({ effort: "high", exclude: true })) throw new Error("reasoning options not forwarded");
+    if (payload.response_format?.type !== "json_object") throw new Error("response_format not forwarded");
+
+    const bounded = await app.fetch(chatCompletion({
+      model: "free:smart",
+      stream: false,
+      messages: [{ role: "user", content: "Try the boundary values." }],
+      temperature: 9,
+      max_tokens: 50000,
+      top_p: -1,
+      top_k: 999,
+      top_a: 10,
+      min_p: -2,
+      frequency_penalty: 4,
+      presence_penalty: -5,
+      repetition_penalty: 4,
+      seed: 999999999999,
+      stop: [" first ", "second", "third", "fourth", "fifth"],
+      logit_bias: { "3": -200 },
+    }));
+    if (bounded.status !== 200) throw new Error(`boundary status ${bounded.status}`);
+    const clamped = seen.at(-1);
+    for (const [key, value] of Object.entries({
+      temperature: 2, max_tokens: 32768, top_p: 0, top_k: 500, top_a: 1, min_p: 0,
+      frequency_penalty: 2, presence_penalty: -2, repetition_penalty: 2,
+      seed: 2147483647,
+    })) {
+      if (clamped[key] !== value) throw new Error(`${key} was not clamped: ${JSON.stringify(clamped[key])}`);
+    }
+    if (JSON.stringify(clamped.stop) !== JSON.stringify(["first", "second", "third", "fourth"])) throw new Error("stop sequences were not sanitized");
+    if (clamped.logit_bias?.["3"] !== -100) throw new Error("logit bias was not clamped");
+  } finally {
+    restoreMock();
+  }
+});
 
 test("inline <think> split across chunks streams as reasoning_content in real time", async () => {
   const good = await pickHealthyUrl();

@@ -3012,23 +3012,83 @@
             "default": false
           },
           "temperature": {
-            "type": "number"
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2
           },
           "top_p": {
-            "type": "number"
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "top_k": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "description": "Provider-dependent sampling option."
+          },
+          "top_a": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Provider-dependent sampling option."
+          },
+          "min_p": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Provider-dependent sampling option."
+          },
+          "frequency_penalty": {
+            "type": "number",
+            "minimum": -2,
+            "maximum": 2
+          },
+          "presence_penalty": {
+            "type": "number",
+            "minimum": -2,
+            "maximum": 2
+          },
+          "repetition_penalty": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 2,
+            "description": "Provider-dependent sampling option; 1 is neutral where supported."
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "description": "Provider-dependent reproducibility option."
+          },
+          "stop": {
+            "oneOf": [
+              { "type": "string", "maxLength": 256 },
+              { "type": "array", "maxItems": 4, "items": { "type": "string", "maxLength": 256 } }
+            ]
+          },
+          "logit_bias": {
+            "type": "object",
+            "maxProperties": 256,
+            "additionalProperties": { "type": "number", "minimum": -100, "maximum": 100 },
+            "description": "Token ID to bias map; keys must be decimal token IDs."
           },
           "max_tokens": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32768
           },
           "max_completion_tokens": {
-            "type": "integer"
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32768
           },
           "reasoning_effort": {
             "type": "string"
           },
           "reasoning": {
             "type": "object",
-            "description": "Forwarded verbatim (OpenRouter-style reasoning config)"
+            "description": "Provider-specific JSON reasoning config; objects up to 4096 characters are forwarded."
           },
           "response_format": {
             "type": "object"
@@ -3050,7 +3110,12 @@
               }
             ]
           },
-          "tool_choice": {},
+          "tool_choice": {
+            "oneOf": [
+              { "type": "string", "enum": ["none", "auto", "required"] },
+              { "type": "object", "description": "OpenAI function tool choice object." }
+            ]
+          },
           "parallel_tool_calls": {
             "type": "boolean"
           },
@@ -3473,6 +3538,32 @@
             "maximum": 4,
             "default": 1
           },
+          "steps": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "default": 20,
+            "description": "Honored by the built-in AI Horde backend; other providers may ignore it."
+          },
+          "cfg_scale": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 30,
+            "default": 7,
+            "description": "Guidance scale. Honored by the built-in AI Horde backend."
+          },
+          "sampler_name": {
+            "type": "string",
+            "maxLength": 48,
+            "default": "k_euler",
+            "description": "Sampler name. Honored by the built-in AI Horde backend."
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 2147483647,
+            "description": "Honored by Pollinations and AI Horde; increments by image when n is greater than one. Other providers may ignore it."
+          },
           "response_format": {
             "type": "string",
             "enum": [
@@ -3511,6 +3602,15 @@
               },
               "requested_model": {
                 "type": "string"
+              },
+              "image_options": {
+                "type": "object",
+                "properties": {
+                  "steps": { "type": "integer" },
+                  "cfg_scale": { "type": "number" },
+                  "sampler_name": { "type": "string" },
+                  "seed": { "type": ["integer", "null"] }
+                }
               },
               "backends_tried": {
                 "type": "integer"

@@ -11,7 +11,7 @@ let builderReq = null;
 async function complete() {
   const breq = builderReq; builderReq = null;
   const max = $("#pmax").value.trim();
-  if (max && (!Number.isSafeInteger(Number(max)) || Number(max) < 1)) { toast("max tokens must be a positive whole number", true); return; }
+  if (max && (!Number.isSafeInteger(Number(max)) || Number(max) < 1 || Number(max) > 32768)) { toast("max tokens must be a whole number from 1 to 32768", true); return; }
   let settings;
   try { settings = generationSettings(); } catch (e) { toast(e.message, true); return; }
   const epoch = chatGeneration;
@@ -26,7 +26,7 @@ async function complete() {
     model: $("#pmodel").value.trim() || KONO_CONFIG.models.auto,
     messages: [...(sys ? [{ role: "system", content: sys }] : []), ...wireHistory(conv.messages.slice(0, i))],
     temperature: Number($("#ptemp").value),
-    ...(settings.top_p !== undefined ? { top_p: settings.top_p } : {}),
+    ...settings.sampling,
     kono_continue: settings.kono_continue,
     kono_continue_rounds: settings.kono_continue_rounds,
     max_tokens: chatTokenBudget(conv.messages.slice(0, i), sys),
@@ -41,8 +41,8 @@ async function complete() {
   gateAlways = false;
   if (breq) {
     body.kono_builder = true;
-    body.max_tokens = 16384;
-    body.temperature = KONO_CONFIG.generation.architectTemperature;
+    body.max_tokens = settings.builderTokens;
+    body.temperature = settings.architectTemperature;
     body.messages = [...(sys ? [{ role: "system", content: sys }] : []), { role: "user", content: breq.prompt }];
   }
   const k = m._m, t0 = performance.now();
@@ -239,7 +239,7 @@ async function sendChat(opts = {}) {
   autoToolTurns = 0;
   try { generationSettings(); } catch (e) { toast(e.message, true); return; }
   const max = $("#pmax").value.trim();
-  if (max && (!Number.isSafeInteger(Number(max)) || Number(max) < 1)) { toast("max tokens must be a positive whole number", true); return; }
+  if (max && (!Number.isSafeInteger(Number(max)) || Number(max) < 1 || Number(max) > 32768)) { toast("max tokens must be a whole number from 1 to 32768", true); return; }
   // A real user message (not a background auto-fix) resets the auto-fix chain cap.
   if (!opts.auto && typeof wsp === "object") { wsp.autoChain = 0; wsp.chainWarned = false; }
   globalThis.wspKit?.onSend?.(text, Boolean(builderReq), opts);

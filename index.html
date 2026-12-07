@@ -395,6 +395,16 @@
         <div class="row"><select id="mmodel" aria-label="Image model" style="max-width:340px"><option>kono-image</option><option>kono-image-flux</option><option>kono-image-horde</option></select>
           <select id="msize" aria-label="Size"><option>1024x1024</option><option>1024x576</option><option>576x1024</option><option>1792x1024</option><option>1024x1792</option><option>512x512</option></select>
           <select id="mn" aria-label="Count"><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+        <details class="media-advanced">
+          <summary>Quality and reproducibility</summary>
+          <p class="dim media-options-note">Steps, guidance, and sampler are honored by AI Horde; the seed is also supported by Pollinations and increments for each image in a multi-image request. Other image backends may ignore these options.</p>
+          <div class="media-advanced-grid">
+            <label><span>Steps</span><input id="msteps" type="number" min="1" max="50" step="1" aria-label="Image generation steps"></label>
+            <label><span>Guidance scale</span><input id="mcfg" type="number" min="0" max="30" step="0.1" aria-label="Image guidance scale"></label>
+            <label><span>Sampler</span><input id="msampler" type="text" maxlength="48" aria-label="Image sampler"></label>
+            <label><span>Seed</span><input id="mseed" type="number" min="0" max="2147483647" step="1" placeholder="random" aria-label="Image seed"></label>
+          </div>
+        </details>
         <button class="btn" id="mgo" title="Generate (Enter in the prompt box also submits)">generate</button>
         <button class="btn q" id="mloop" aria-pressed="false" title="Generate as many images as possible for this prompt until you stop it">∞ loop</button>
       </div>
@@ -816,14 +826,88 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
             <input id="ptop-p" type="number" min="0" max="1" step="0.05" placeholder="default" aria-label="Top-p sampling">
           </div>
           <div class="setrow">
+            <div><div class="lbl">Repetition penalty</div><div class="dim">1.0 is neutral; empty uses the provider default</div></div>
+            <input id="prepetition-penalty" type="number" min="0" max="2" step="0.05" placeholder="default" aria-label="Repetition penalty">
+          </div>
+          <div class="setrow">
+            <div><div class="lbl">Frequency penalty</div><div class="dim">Discourage tokens already used often (−2 to 2)</div></div>
+            <input id="pfrequency-penalty" type="number" min="-2" max="2" step="0.05" placeholder="default" aria-label="Frequency penalty">
+          </div>
+          <div class="setrow">
+            <div><div class="lbl">Presence penalty</div><div class="dim">Encourage new topics (−2 to 2)</div></div>
+            <input id="ppresence-penalty" type="number" min="-2" max="2" step="0.05" placeholder="default" aria-label="Presence penalty">
+          </div>
+          <div class="setrow">
             <div><div class="lbl">Max output tokens</div><div class="dim">Empty = use the automatic budget</div></div>
-            <input id="pmax" type="number" min="1" step="1" placeholder="auto" aria-label="Maximum output tokens" aria-describedby="token-hint">
+            <input id="pmax" type="number" min="1" max="32768" step="1" placeholder="auto" aria-label="Maximum output tokens" aria-describedby="token-hint">
           </div>
           <div class="setrow">
             <div><div class="lbl">Automatic output cap</div><div class="dim">Upper limit when a context window is known</div></div>
             <input id="pbudget-cap" type="number" min="128" max="32768" step="128" aria-label="Automatic output token cap" aria-describedby="token-hint">
           </div>
           <div id="token-hint" class="model-hint" aria-live="polite">Auto uses a conservative budget when context is known.</div>
+          <details class="settings-advanced">
+            <summary>Advanced sampling and request options</summary>
+            <div class="settings-advanced-body">
+              <div class="setrow">
+                <div><div class="lbl">Top-k</div><div class="dim">Keep the top K token candidates (1–500)</div></div>
+                <input id="ptop-k" type="number" min="1" max="500" step="1" placeholder="default" aria-label="Top-k sampling">
+              </div>
+              <div class="setrow">
+                <div><div class="lbl">Top-a</div><div class="dim">Provider-supported adaptive sampling threshold (0–1)</div></div>
+                <input id="ptop-a" type="number" min="0" max="1" step="0.01" placeholder="default" aria-label="Top-a sampling">
+              </div>
+              <div class="setrow">
+                <div><div class="lbl">Min-p</div><div class="dim">Minimum probability relative to the most likely token (0–1)</div></div>
+                <input id="pmin-p" type="number" min="0" max="1" step="0.01" placeholder="default" aria-label="Minimum-p sampling">
+              </div>
+              <div class="setrow">
+                <div><div class="lbl">Seed</div><div class="dim">Integer seed where the selected provider supports it</div></div>
+                <input id="pseed" type="number" min="0" max="2147483647" step="1" placeholder="random / provider default" aria-label="Generation seed">
+              </div>
+              <div class="setrow">
+                <div><div class="lbl">Stop sequences</div><div class="dim">One string per line; at most four</div></div>
+                <textarea id="pstop" rows="2" placeholder="One stop string per line" aria-label="Stop sequences"></textarea>
+              </div>
+              <div class="setrow">
+                <div><div class="lbl">Response format</div><div class="dim">JSON object mode is provider-dependent</div></div>
+                <select id="pformat" aria-label="Response format"><option value="text">Text (default)</option><option value="json_object">JSON object</option></select>
+              </div>
+              <div class="setrow">
+                <div><div class="lbl">Logit bias</div><div class="dim">JSON map from token IDs to values from −100 to 100</div></div>
+                <textarea id="plogit-bias" rows="3" placeholder='{"1234": -5}' aria-label="Logit bias JSON"></textarea>
+              </div>
+              <div class="setrow">
+                <div><div class="lbl">Parallel tool calls</div><div class="dim">Leave at provider default unless a value is selected</div></div>
+                <select id="pparallel-tools" aria-label="Parallel tool calls"><option value="default">Provider default</option><option value="true">Enable</option><option value="false">Disable</option></select>
+              </div>
+              <div class="setrow">
+                <div><div class="lbl">Tool choice</div><div class="dim">Requires Router tools for auto/required; workspace policy may override</div></div>
+                <select id="ptool-choice" aria-label="Tool choice"><option value="default">Router / provider default</option><option value="auto">Auto</option><option value="required">Require a tool call</option><option value="none">No tool calls</option></select>
+              </div>
+              <div class="setrow">
+                <div><div class="lbl">Reasoning options</div><div class="dim">Optional provider-specific JSON object</div></div>
+                <textarea id="preasoning" rows="3" placeholder='{"effort":"high","exclude":true}' aria-label="Provider reasoning options JSON"></textarea>
+              </div>
+              <div class="settings-subhead">Architect and builder</div>
+              <div class="setrow">
+                <div><div class="lbl">Architect / builder temperature</div><div class="dim">Sampling temperature for Architect and Builder requests</div></div>
+                <input id="p-architect-temperature" type="number" min="0" max="2" step="0.05" aria-label="Architect and Builder temperature">
+              </div>
+              <div class="setrow">
+                <div><div class="lbl">Architect rounds</div><div class="dim">Maximum model/tool turns (1–32)</div></div>
+                <input id="p-architect-rounds" type="number" min="1" max="32" step="1" aria-label="Architect rounds">
+              </div>
+              <div class="setrow">
+                <div><div class="lbl">Architect output tokens</div><div class="dim">Empty uses the provider default</div></div>
+                <input id="p-architect-max-tokens" type="number" min="1" max="32768" step="1" placeholder="provider default" aria-label="Architect maximum output tokens">
+              </div>
+              <div class="setrow">
+                <div><div class="lbl">Builder output tokens</div><div class="dim">Maximum output budget for App Builder requests</div></div>
+                <input id="p-builder-max-tokens" type="number" min="1" max="32768" step="1" aria-label="Builder maximum output tokens">
+              </div>
+            </div>
+          </details>
           <div class="setrow">
             <div><div class="lbl">Reasoning effort</div><div class="dim">Low / medium / high where supported</div></div>
             <select id="peffort" aria-label="Reasoning effort"><option value="">default</option><option>low</option><option>medium</option><option>high</option></select>

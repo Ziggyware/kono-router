@@ -197,6 +197,7 @@ export async function executePlan(
               ports.models.complete({
                 purpose: "chunk",
                 messages,
+                sampling: request.params,
                 ...(pin ? { model: pin.modelId, tupleId: pin.tupleId } : {}),
                 temperature: request.params.temperature ?? 0.3,
                 maxTokens: request.params.maxTokens ?? 1_200,
@@ -409,6 +410,7 @@ export async function executePlan(
                     content: `REQUEST:\n${tailCap(goalText(request.messages, 2_000), 2_000).text}\n\nCHUNK RESULTS:\n${sections}`,
                   },
                 ],
+                sampling: request.params,
                 temperature: 0.2,
                 maxTokens: request.params.maxTokens ?? 1_500,
                 deadlineMs: options.synthMs,
@@ -489,6 +491,7 @@ export async function executePlan(
               { role: "assistant", content: assembled.content },
               { role: "user", content: turn.nudge },
             ],
+            sampling: request.params,
             ...(pin ? { model: pin.modelId, tupleId: pin.tupleId } : {}),
             temperature: request.params.temperature ?? 0.3,
             maxTokens: request.params.maxTokens ?? 1_500,

@@ -32,6 +32,15 @@ export function buildOptionalParams(options?: CompletionOptions): Record<string,
   if (typeof options.temperature === "number") extra.temperature = options.temperature;
   if (typeof options.max_tokens === "number") extra.max_tokens = options.max_tokens;
   if (typeof options.top_p === "number") extra.top_p = options.top_p;
+  if (typeof options.top_k === "number") extra.top_k = options.top_k;
+  if (typeof options.top_a === "number") extra.top_a = options.top_a;
+  if (typeof options.min_p === "number") extra.min_p = options.min_p;
+  if (typeof options.frequency_penalty === "number") extra.frequency_penalty = options.frequency_penalty;
+  if (typeof options.presence_penalty === "number") extra.presence_penalty = options.presence_penalty;
+  if (typeof options.repetition_penalty === "number") extra.repetition_penalty = options.repetition_penalty;
+  if (typeof options.seed === "number") extra.seed = options.seed;
+  if (options.stop !== undefined) extra.stop = options.stop;
+  if (options.logit_bias !== undefined) extra.logit_bias = options.logit_bias;
   if (options.reasoning_effort) extra.reasoning_effort = options.reasoning_effort;
   if (Array.isArray(options.tools) && options.tools.length > 0) extra.tools = options.tools;
   if (options.tool_choice !== undefined) extra.tool_choice = options.tool_choice;

@@ -4,7 +4,7 @@
 const conv = store.get("chat", { messages: [] });
 let attachments = [];
 let chatCtl = null;
-const PARAMS = ["pmodel", "ptemp", "pmax", "peffort", "psys", "pstream", "pauto", "ptop-p", "ptool-rounds", "pcontinue", "pcontinue-rounds", "ptext-size", "pcode-wrap", "pbudget-cap"];
+const PARAMS = ["pmodel", "ptemp", "pmax", "peffort", "psys", "pstream", "pauto", "ptop-p", "pfrequency-penalty", "ppresence-penalty", "prepetition-penalty", "ptop-k", "ptop-a", "pmin-p", "pseed", "pstop", "pformat", "plogit-bias", "pparallel-tools", "ptool-choice", "preasoning", "ptool-rounds", "pcontinue", "pcontinue-rounds", "ptext-size", "pcode-wrap", "pbudget-cap", "p-architect-temperature", "p-architect-rounds", "p-architect-max-tokens", "p-builder-max-tokens"];
 let chatGeneration = 0;
 let accentPref = store.get("accent") || "theme";
 let densityPref = store.get("density") || "comfortable";
@@ -129,7 +129,11 @@ function saveParams() {
   store.set("params", p);
   applyChatPreferences();
 }
-for (const id of PARAMS) $("#" + id).addEventListener("input", saveParams);
+for (const id of PARAMS) {
+  const el = $("#" + id);
+  el.addEventListener("input", saveParams);
+  el.addEventListener("change", saveParams);
+}
 $("#ptemp").addEventListener("input", () => $("#ptempv").textContent = $("#ptemp").value);
 $("#p-reset-defaults").addEventListener("click", () => {
   for (const id of PARAMS) {

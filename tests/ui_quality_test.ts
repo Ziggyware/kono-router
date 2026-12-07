@@ -164,6 +164,27 @@ Deno.test("RAG tool seeds and interactive examples use the default collection", 
   );
 });
 
+Deno.test("generation settings expose and assemble common sampling controls", async () => {
+  const html = await Deno.readTextFile(new URL("../index.html", import.meta.url));
+  const chat = await readUiBundle("ui/chat.js");
+  const render = await readUiBundle("ui/chat-render.js");
+  const complete = await readUiBundle("ui/chat-complete.js");
+  const media = await readUiBundle("ui/media.js");
+  const architect = await readUiBundle("ui/architect.js");
+  const studio = await readUiBundle("ui/studio.js");
+  for (const id of ["prepetition-penalty", "pfrequency-penalty", "ppresence-penalty", "ptop-k", "ptop-a", "pmin-p", "pseed", "pstop", "pformat", "plogit-bias", "pparallel-tools", "ptool-choice", "preasoning", "p-architect-rounds", "p-builder-max-tokens", "msteps", "mcfg", "msampler", "mseed"]) {
+    assert(html.includes(`id="${id}"`), `missing settings control ${id}`);
+  }
+  for (const field of ["repetition_penalty", "frequency_penalty", "presence_penalty", "top_k", "top_a", "min_p", "seed", "stop", "logit_bias", "response_format", "parallel_tool_calls", "tool_choice", "reasoning"]) {
+    assert(render.includes(field), `sampling field ${field} is not assembled`);
+  }
+  assert(chat.includes('"prepetition-penalty"') && chat.includes('"p-builder-max-tokens"') && chat.includes('"ptool-choice"') && chat.includes('"preasoning"'), "new chat settings are persisted and restored");
+  assert(complete.includes("...settings.sampling") && complete.includes("body.max_tokens = settings.builderTokens"), "chat and Builder requests forward stored generation settings");
+  assert(html.includes('id="pmax" type="number" min="1" max="32768"') && complete.includes("Number(max) > 32768") && studio.includes("Number(pmax) > 32768"), "manual output-token limits match the API bound before dispatch");
+  assert(media.includes("sampler_name: settings.samplerName") && media.includes("settings.seed"), "media controls reach the image API");
+  assert(architect.includes("settings.maxRounds") && architect.includes("settings.temperature") && architect.includes("max_tokens: settings.maxTokens"), "Architect controls replace the fixed loop and forward its token limit");
+});
+
 Deno.test("UI wire helpers reject HTML responses and raw HTTP headers without false positives", async () => {
   const core = await readUiBundle("ui/core.js");
   const s = core.indexOf("function isHtmlResponse(");

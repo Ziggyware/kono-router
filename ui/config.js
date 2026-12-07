@@ -17,6 +17,16 @@ const KONO_GENERATION_DEFAULTS = Object.freeze({
   continuationRounds: 2,
   pluginMaxTokens: 1024,
   architectTemperature: 0.2,
+  architectMaxRounds: 8,
+  builderMaxTokens: 16384,
+});
+const KONO_IMAGE_DEFAULTS = Object.freeze({
+  size: "1024x1024",
+  count: 1,
+  maxCount: 4,
+  steps: 20,
+  cfgScale: 7,
+  samplerName: "k_euler",
 });
 const KONO_CONFIG = Object.freeze({
   models: Object.freeze({
@@ -24,6 +34,7 @@ const KONO_CONFIG = Object.freeze({
     lanes: Object.freeze([KONO_MODEL_LANES.auto, KONO_MODEL_LANES.fast, KONO_MODEL_LANES.smart, KONO_MODEL_LANES.code, KONO_MODEL_LANES.reasoning]),
   }),
   generation: KONO_GENERATION_DEFAULTS,
+  images: KONO_IMAGE_DEFAULTS,
   chatParams: Object.freeze({
     pmodel: KONO_MODEL_LANES.auto,
     ptemp: String(KONO_GENERATION_DEFAULTS.temperature),
@@ -33,11 +44,28 @@ const KONO_CONFIG = Object.freeze({
     pstream: true,
     pauto: true,
     "ptop-p": "",
+    "pfrequency-penalty": "",
+    "ppresence-penalty": "",
+    "prepetition-penalty": "",
+    "ptop-k": "",
+    "ptop-a": "",
+    "pmin-p": "",
+    pseed: "",
+    pstop: "",
+    pformat: "text",
+    "plogit-bias": "",
+    "pparallel-tools": "default",
+    "ptool-choice": "default",
+    preasoning: "",
     "ptool-rounds": String(KONO_GENERATION_DEFAULTS.toolRounds),
     pcontinue: true,
     "pcontinue-rounds": String(KONO_GENERATION_DEFAULTS.continuationRounds),
     "ptext-size": "normal",
     "pcode-wrap": false,
     "pbudget-cap": String(KONO_GENERATION_DEFAULTS.automaticBudgetCap),
+    "p-architect-temperature": String(KONO_GENERATION_DEFAULTS.architectTemperature),
+    "p-architect-rounds": String(KONO_GENERATION_DEFAULTS.architectMaxRounds),
+    "p-architect-max-tokens": "",
+    "p-builder-max-tokens": String(KONO_GENERATION_DEFAULTS.builderMaxTokens),
   }),
 });
