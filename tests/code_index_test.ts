@@ -133,6 +133,8 @@ Deno.test("code index tools resolve exact symbols/routes and stay within 4 KiB",
   const symbol = await callIndexTool(engine, "code_symbol", { symbol: "buildModelList", source: false, max_bytes: 4096 });
   assert(symbol.includes("routes/catalog.ts:"), `symbol location missing: ${symbol}`);
   const query = await callIndexTool(engine, "code_query", { query: "model list endpoint", max_bytes: 4096 });
+  const oneHit = await callIndexTool(engine, "code_query", { query: "model list endpoint", k: 1, max_bytes: 4096 });
+  assert(oneHit.includes("(1 hits)"), `k=1 must cap semantic results: ${oneHit.slice(0, 200)}`);
   for (const [name, output] of [["route", route], ["symbol", symbol], ["query", query]]) {
     assert(byteLength(output) <= 4096, `${name} output exceeds 4 KiB`);
   }
@@ -149,6 +151,9 @@ Deno.test("registered code tools execute with freshness and byte-bounded results
     ["code_symbol", { symbol: "buildModelList", source: false }],
     ["code_routes", { filter: "GET /v1/models" }],
     ["code_split_plan", { path: "routes/catalog.ts" }],
+    ["code_dependencies", { path: "routes/catalog.ts", direction: "both", depth: 2 }],
+    ["code_tests", { target: "wire-hygiene", kind: "feature" }],
+    ["code_audit", { path: "routes/catalog.ts" }],
     ["code_cycles", {}],
   ];
   for (const [name, args] of calls) {
@@ -158,6 +163,9 @@ Deno.test("registered code tools execute with freshness and byte-bounded results
     assert(typeof result === "string", `${name} should return text`);
     assert(byteLength(result) <= 4096, `${name} output exceeds 4 KiB`);
     assert(/Index: stale=(?:true|false); fingerprint=[a-f0-9]{16}/.test(result), `${name} must disclose cache freshness and fingerprint`);
+    if (name === "code_dependencies") assert(result.includes("routes/catalog.ts imports engine/"), `dependency graph missing local edges: ${result}`);
+    if (name === "code_tests") assert(result.includes("tests/dispatch_test.ts:"), `feature test lookup missed linked tests: ${result}`);
+    if (name === "code_audit") assert(result.includes("Files examined: 1; findings:"), `scoped audit ignored its path: ${result}`);
   }
 });
 
@@ -235,6 +243,10 @@ Deno.test("agent briefs: overview, file, symbol, query --source and MCP tools re
     ["mcp code_file", await callIndexTool(engine, "code_file", { path: "ui/workspace-kit.js" })],
     ["mcp code_routes", await callIndexTool(engine, "code_routes", {})],
     ["mcp code_split_plan", await callIndexTool(engine, "code_split_plan", {})],
+    ["mcp code_dependencies", await callIndexTool(engine, "code_dependencies", { path: "routes/catalog.ts", direction: "imports", depth: 2 })],
+    ["mcp code_tests", await callIndexTool(engine, "code_tests", { target: "wire-hygiene", kind: "feature" })],
+    ["mcp code_audit", await callIndexTool(engine, "code_audit", { path: "routes/catalog.ts" })],
+    ["mcp code_cycles", await callIndexTool(engine, "code_cycles", {})],
   ];
   for (const [label, text] of briefs) {
     assert(byteLength(text) <= 4096, `${label} emitted ${byteLength(text)} B (>4096)`);

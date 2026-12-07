@@ -112,28 +112,53 @@ export const codeIndexTools: ToolSpec[] = [
     run: (args, ctx) => queryIndex("code_split_plan", { ...args, path: stringArg(args, "path") }, ctx),
   },
   {
+    name: "code_dependencies",
+    kind: "data",
+    description: "Trace a file's local dependencies or dependents to a bounded depth; shows imported names and distinguishes runtime from type-only edges. Use it before risky refactors.",
+    parameters: {
+      type: "object", required: ["path"], additionalProperties: false,
+      properties: {
+        path: { type: "string", minLength: 1, maxLength: 500 },
+        direction: { type: "string", enum: ["imports", "imported_by", "both"], default: "both" },
+        depth: { type: "integer", minimum: 1, maximum: 4, default: 1 },
+        include_type_only: { type: "boolean", default: false },
+        ...outputSchema,
+      },
+    },
+    timeoutMs: 60_000,
+    run: (args, ctx) => queryIndex("code_dependencies", { ...args, path: stringArg(args, "path") }, ctx),
+  },
+  {
+    name: "code_tests",
+    kind: "data",
+    description: "Find indexed tests associated with a feature, source file, symbol, or test-name query. Feature-linked results are hints, not proof of direct coverage.",
+    parameters: {
+      type: "object", required: ["target"], additionalProperties: false,
+      properties: {
+        target: { type: "string", minLength: 1, maxLength: 500 },
+        kind: { type: "string", enum: ["auto", "feature", "file", "symbol", "text"], default: "auto" },
+        ...outputSchema,
+      },
+    },
+    timeoutMs: 60_000,
+    run: (args, ctx) => queryIndex("code_tests", { ...args, target: stringArg(args, "target") }, ctx),
+  },
+  {
+    name: "code_audit",
+    kind: "data",
+    description: "Report indexed structural findings: unused imports, UI load-order hazards, runtime cycles, routes missing from OpenAPI, oversized files, and features without linked tests. Optional path scopes file-level checks.",
+    parameters: {
+      type: "object", properties: { path: { type: "string", maxLength: 500 }, ...outputSchema }, additionalProperties: false,
+    },
+    timeoutMs: 60_000,
+    run: (args, ctx) => queryIndex("code_audit", { ...args, path: stringArg(args, "path") }, ctx),
+  },
+  {
     name: "code_cycles",
     kind: "data",
     description: "Report runtime import cycles and classic-script load-order hazards from the repository index.",
     parameters: boundedOutput,
     timeoutMs: 60_000,
-    run: async (args, ctx) => {
-      if (ctx.signal.aborted) throw ctx.signal.reason ?? new DOMException("Aborted", "AbortError");
-      const [{ loadEngine }, { clipUtf8 }] = await Promise.all([
-        import("../code-index/cache.ts"), import("../code-index/utf8.ts"),
-      ] as const);
-      const engine = await loadEngine(Deno.cwd());
-      if (ctx.signal.aborted) throw ctx.signal.reason ?? new DOMException("Aborted", "AbortError");
-      const lines = ["# Runtime module cycles"];
-      lines.push(...(engine.data.cycles.length ? engine.data.cycles.map((cycle) => `- ${cycle.join(" <-> ")}`) : ["None."]));
-      lines.push("", "# Classic-script load-order hazards");
-      const hazards = engine.data.uiLoadOrder.flatMap((path) => {
-        const file = engine.data.files[path];
-        return (file?.evalOrderHazards ?? []).map((hazard) => `- ${path}: ${hazard}`);
-      });
-      lines.push(...(hazards.length ? hazards : ["None."]));
-      const freshness = `Index: stale=${!engine.fromCache}; fingerprint=${engine.data.fingerprint}\n`;
-      return clipUtf8(freshness + lines.join("\n"), outputBudgetArg(args));
-    },
+    run: (args, ctx) => queryIndex("code_cycles", args, ctx),
   },
 ];

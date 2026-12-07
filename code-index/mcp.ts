@@ -52,20 +52,175 @@ const TOOLS = [
     description: "Call-graph coupling analysis per section banner of large files (>16 KB or a given file): internal edges, shared mutable state and external consumers to guide safe functional splits.",
     inputSchema: { type: "object", properties: { path: { type: "string" }, max_bytes: { type: "number", default: 4096 } } },
   },
+  {
+    name: "code_dependencies",
+    description: "Trace local imports and dependents from a file, including direction, depth, imported names, and optional type-only edges.",
+    inputSchema: { type: "object", required: ["path"], properties: { path: { type: "string" }, direction: { type: "string", enum: ["imports", "imported_by", "both"], default: "both" }, depth: { type: "integer", minimum: 1, maximum: 4, default: 1 }, include_type_only: { type: "boolean", default: false }, max_bytes: { type: "number", default: 4096 } } },
+  },
+  {
+    name: "code_tests",
+    description: "Find indexed test cases for a feature, source file, symbol, or test-name query. Source targets use feature associations; this is not proof of direct test coverage.",
+    inputSchema: { type: "object", required: ["target"], properties: { target: { type: "string" }, kind: { type: "string", enum: ["auto", "feature", "file", "symbol", "text"], default: "auto" }, max_bytes: { type: "number", default: 4096 } } },
+  },
+  {
+    name: "code_audit",
+    description: "Summarize indexed structural findings: unused imports, UI load-order hazards, runtime cycles, routes absent from OpenAPI, and untested features. Optional path narrows file-level checks.",
+    inputSchema: { type: "object", properties: { path: { type: "string" }, max_bytes: { type: "number", default: 4096 } } },
+  },
+  {
+    name: "code_cycles",
+    description: "Report runtime import cycles and classic-script load-order hazards from the repository index.",
+    inputSchema: { type: "object", properties: { max_bytes: { type: "number", default: 4096 } } },
+  },
 ] as const;
 
 interface JsonRpcRequest { jsonrpc?: string; id?: number | string | null; method?: string; params?: Record<string, unknown> }
 
-const num = (v: unknown, d: number) => typeof v === "number" && Number.isFinite(v) ? Math.max(256, Math.min(65536, Math.floor(v))) : d;
+const byteBudget = (v: unknown, d = 4096) => typeof v === "number" && Number.isFinite(v) ? Math.max(256, Math.min(65536, Math.floor(v))) : d;
+const integerArg = (v: unknown, d: number, min: number, max: number) =>
+  typeof v === "number" && Number.isFinite(v) ? Math.max(min, Math.min(max, Math.floor(v))) : d;
 const str = (v: unknown, d = "") => typeof v === "string" ? v : d;
 
+function resolveIndexedFile(data: LoadedEngine["data"], input: string): string | null {
+  const target = input.trim().replace(/^\.\//, "");
+  if (data.files[target]) return target;
+  const matches = Object.keys(data.files).filter((path) => path.endsWith(`/${target}`));
+  return matches.length === 1 ? matches[0] : null;
+}
+
+function codeDependencies(engine: LoadedEngine, args: Record<string, unknown>, budget: number): string {
+  const target = str(args.path);
+  const root = resolveIndexedFile(engine.data, target);
+  if (!root) {
+    const matches = Object.keys(engine.data.files).filter((path) => path.endsWith(`/${target}`)).slice(0, 8);
+    return matches.length
+      ? `Ambiguous file path ${target}; use one of:\n${matches.map((path) => `- ${path}`).join("\n")}`
+      : `No indexed file matched ${target}.`;
+  }
+  const direction = ["imports", "imported_by", "both"].includes(str(args.direction)) ? str(args.direction) : "both";
+  const requestedDepth = typeof args.depth === "number" && Number.isFinite(args.depth) ? Math.floor(args.depth) : 1;
+  const depthLimit = Math.max(1, Math.min(4, requestedDepth));
+  const includeTypeOnly = args.include_type_only === true;
+  const queue: Array<{ path: string; depth: number }> = [{ path: root, depth: 0 }];
+  const visited = new Set([root]);
+  const rows = new Map<string, string>();
+  while (queue.length) {
+    const current = queue.shift()!;
+    if (current.depth >= depthLimit) continue;
+    const source = engine.data.files[current.path];
+    if (!source) continue;
+    const edges: Array<{ relation: "imports" | "imported_by"; from: string; to: string; names: string[]; typeOnly: boolean }> = [];
+    if (direction === "imports" || direction === "both") {
+      for (const edge of source.imports) {
+        if (!includeTypeOnly && edge.typeOnly) continue;
+        edges.push({ relation: "imports", from: current.path, to: edge.from, names: edge.names, typeOnly: edge.typeOnly });
+      }
+    }
+    if (direction === "imported_by" || direction === "both") {
+      for (const candidate of Object.values(engine.data.files)) {
+        for (const edge of candidate.imports) {
+          if (edge.from !== current.path || (!includeTypeOnly && edge.typeOnly)) continue;
+          edges.push({ relation: "imported_by", from: candidate.path, to: current.path, names: edge.names, typeOnly: edge.typeOnly });
+        }
+      }
+    }
+    for (const edge of edges) {
+      const key = `${edge.relation}:${edge.from}:${edge.to}:${edge.typeOnly}:${edge.names.join(",")}`;
+      rows.set(key, `- depth ${current.depth + 1} ${edge.from} ${edge.relation} ${edge.to}${edge.names.length ? ` [${edge.names.join(", ")}]` : ""}${edge.typeOnly ? " (type-only)" : ""}`);
+      const next = edge.relation === "imports" ? edge.to : edge.from;
+      if (engine.data.files[next] && !visited.has(next)) {
+        visited.add(next);
+        queue.push({ path: next, depth: current.depth + 1 });
+      }
+    }
+  }
+  const header = `# Dependencies for ${root}\ndirection=${direction}; depth=${depthLimit}; type-only=${includeTypeOnly}`;
+  return clipUtf8(`${header}\n${[...rows.values()].sort().join("\n") || "No matching dependency edges."}`, budget);
+}
+
+function codeTests(engine: LoadedEngine, args: Record<string, unknown>, budget: number): string {
+  const target = str(args.target).trim();
+  if (!target) return "A non-empty feature, file, symbol, or test-name target is required.";
+  const kind = ["auto", "feature", "file", "symbol", "text"].includes(str(args.kind)) ? str(args.kind) : "auto";
+  const lower = target.toLowerCase();
+  let features = Object.values(engine.data.features).filter((feature) =>
+    (kind === "feature" || kind === "auto") && (feature.id.toLowerCase() === lower || feature.title.toLowerCase().includes(lower)));
+  let filePath = (kind === "file" || kind === "auto") ? resolveIndexedFile(engine.data, target) : null;
+  let symbols = (kind === "symbol" || kind === "auto")
+    ? Object.values(engine.data.symbols).filter((symbol) => symbol.id === target || symbol.name === target || symbol.id.endsWith(`#${target}`))
+    : [];
+  if (!features.length && !filePath && !symbols.length && (kind === "feature" || kind === "auto")) {
+    features = Object.values(engine.data.features).filter((feature) => feature.id.toLowerCase().includes(lower));
+  }
+  const featureIds = new Set(features.map((feature) => feature.id));
+  if (filePath) for (const id of engine.data.files[filePath]?.features ?? []) featureIds.add(id);
+  for (const symbol of symbols) for (const id of symbol.features) featureIds.add(id);
+  let cases = engine.data.testCases.filter((test) =>
+    (filePath !== null && test.file === filePath) || [...featureIds].some((id) => test.features.includes(id)));
+  if (!cases.length && (kind === "text" || kind === "auto")) {
+    cases = engine.data.testCases.filter((test) => `${test.name} ${test.file}`.toLowerCase().includes(lower));
+  }
+  const seen = new Set<string>();
+  cases = cases.filter((test) => {
+    const key = `${test.file}:${test.line}:${test.name}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line).slice(0, 80);
+  const matched = [
+    ...features.map((feature) => `feature ${feature.id} — ${feature.title}`),
+    ...(filePath ? [`file ${filePath}`] : []),
+    ...symbols.map((symbol) => `symbol ${symbol.id}`),
+  ];
+  const lines = [`# Indexed tests for ${target}`, `match=${matched.join("; ") || "test-name search"}`,
+    "Source-file and symbol results are associated through indexed feature tags; they do not prove direct coverage."];
+  lines.push(...(cases.length ? cases.map((test) => `- ${test.file}:${test.line} — ${test.name}${test.features.length ? ` [${test.features.join(", ")}]` : ""}`) : ["No related indexed tests found."]));
+  return clipUtf8(lines.join("\n"), budget);
+}
+
+function codeAudit(engine: LoadedEngine, args: Record<string, unknown>, budget: number): string {
+  const filter = str(args.path).trim();
+  const files = Object.values(engine.data.files).filter((file) => !filter || file.path === filter || file.path.includes(filter));
+  const findings: string[] = [];
+  for (const file of files) {
+    if (file.unusedImports.length) findings.push(`WARN ${file.path}: unused imports: ${file.unusedImports.join(", ")}`);
+    for (const hazard of file.evalOrderHazards) findings.push(`ERROR ${file.path}: ${hazard}`);
+    if (file.bytes > 80_000) findings.push(`WARN ${file.path}: ${file.bytes} B exceeds the 80 KB file-size ceiling`);
+    else if (file.bytes > 16_384) findings.push(`INFO ${file.path}: ${file.bytes} B is a large-file split candidate`);
+  }
+  for (const route of engine.data.routes) {
+    if (route.openapi || (filter && !route.file.includes(filter))) continue;
+    findings.push(`WARN ${route.key} at ${route.file}:${route.line}: absent from openapi.json`);
+  }
+  if (!filter) {
+    for (const cycle of engine.data.cycles) findings.push(`ERROR runtime import cycle: ${cycle.join(" <-> ")}`);
+    for (const feature of Object.values(engine.data.features)) {
+      if (!feature.tests.length) findings.push(`INFO feature ${feature.id}: no linked tests in the index`);
+    }
+  }
+  const header = `# Indexed structural audit${filter ? ` for ${filter}` : ""}\nFiles examined: ${files.length}; findings: ${findings.length}`;
+  return clipUtf8(`${header}\n${findings.join("\n") || "No indexed structural findings."}`, budget);
+}
+
+function codeCycles(engine: LoadedEngine, budget: number): string {
+  const lines = ["# Runtime module cycles"];
+  lines.push(...(engine.data.cycles.length ? engine.data.cycles.map((cycle) => `- ${cycle.join(" <-> ")}`) : ["None."]));
+  lines.push("", "# Classic-script load-order hazards");
+  const hazards = engine.data.uiLoadOrder.flatMap((path) => {
+    const file = engine.data.files[path];
+    return (file?.evalOrderHazards ?? []).map((hazard) => `- ${path}: ${hazard}`);
+  });
+  lines.push(...(hazards.length ? hazards : ["None."]));
+  return clipUtf8(lines.join("\n"), budget);
+}
+
 export async function callIndexTool(engine: LoadedEngine, name: string, args: Record<string, unknown>): Promise<string> {
-  const budget = num(args.max_bytes, 4096);
+  const budget = byteBudget(args.max_bytes);
   switch (name) {
     case "code_overview": return renderOverview(engine.data, budget);
     case "code_query": {
       const hits = hybridSearch(engine.emb, str(args.query), {
-        k: num(args.k, 6), source: args.source === true, maxBytes: budget,
+        k: integerArg(args.k, 6, 1, 20), source: args.source === true, maxBytes: budget,
         kinds: Array.isArray(args.kinds) ? args.kinds as Array<QueryHit["kind"]> : undefined,
       });
       return renderQueryHits(hits, str(args.query), budget);
@@ -104,6 +259,10 @@ export async function callIndexTool(engine: LoadedEngine, name: string, args: Re
         `- "${c.section}" ${c.bytes} B · edges in=${c.inbound} out=${c.outbound} · shared=[${c.sharedState.join(", ")}] · external=[${c.externalConsumers.map((e) => e.file).join(", ")}]`).join("\n"));
       return clipUtf8(lines.join("\n\n") || "No files matched.", budget);
     }
+    case "code_dependencies": return codeDependencies(engine, args, budget);
+    case "code_tests": return codeTests(engine, args, budget);
+    case "code_audit": return codeAudit(engine, args, budget);
+    case "code_cycles": return codeCycles(engine, budget);
     default: throw new Error(`Unknown tool: ${name}`);
   }
 }
@@ -133,7 +292,7 @@ export async function startMcpServer(initial: LoadedEngine): Promise<void> {
             protocolVersion: "2024-11-05",
             capabilities: { tools: {} },
             serverInfo: { name: "kono-code-index", version: "1.0.0" },
-            instructions: "Use code_overview first, then code_feature / code_query / code_symbol to read ≤4 KB slices instead of whole monolith files.",
+            instructions: "Use code_overview first; use code_query / code_feature / code_file / code_symbol / code_dependencies / code_tests / code_routes / code_split_plan / code_audit / code_cycles to navigate and inspect the repository. Results are bounded to 4 KB by default; check freshness and do not treat feature-linked tests as proof of direct coverage.",
           } });
         } else if (req.method === "ping") await send({ jsonrpc: "2.0", id, result: {} });
         else if (req.method === "tools/list") await send({ jsonrpc: "2.0", id, result: { tools: TOOLS } });

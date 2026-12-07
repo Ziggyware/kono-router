@@ -171,7 +171,7 @@ export function toolPreamble(names?: string[]): string {
     "Call them with a single valid JSON object of arguments; the router executes them and returns the result as a tool message.",
     "Prefer tools to guessing: web_search/web_fetch for current facts, fs_* for durable files, memory_* across conversations, rag_* for large documents, calculate/data/time/crypto for exact computation.",
     ...(tools.some((name) => name.startsWith("code_")) ? [
-      "For repository code questions, start with code_overview to orient; use code_query to search indexed features, files, functions and tests; code_feature to map a feature to implementation and tests; code_file to inspect imports, globals, hazards and symbols; code_symbol for a definition and its callers/callees; code_routes for endpoint-to-handler mapping; code_split_plan for safe module-boundary analysis; and code_cycles for import cycles and UI script-order hazards. Check index freshness and fingerprint before relying on cached results.",
+      "For repository code questions, start with code_overview; use code_query for semantic search, code_feature for feature-to-code/test mapping, code_file for file structure, code_symbol for definitions and callers/callees, code_dependencies for import impact, code_tests for related test cases, code_routes for endpoint-to-handler mapping, code_split_plan for safe module boundaries, code_audit for indexed structural findings, and code_cycles for runtime/UI load-order hazards. Check index freshness and fingerprint before relying on cached results; feature-linked tests are hints, not proof of direct coverage.",
     ] : []),
     NO_NARRATION,
     ...(tools.includes("fs_patch") ? [PLAN_DISCIPLINE, WORKSPACE_DISCIPLINE] : []),

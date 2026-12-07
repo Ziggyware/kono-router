@@ -46,7 +46,7 @@ export function renderMarkdownIndex(data: CodeIndexData): string {
   out.push(`deno task idx routes                             # every HTTP route → handler file:line + OpenAPI status`);
   out.push(`deno task idx cycles                             # runtime import SCCs + UI load-order hazards`);
   out.push(`deno task idx split-plan                         # split history + call-graph coupling for files >16 KB`);
-  out.push(`deno task idx mcp                                # stdio MCP server exposing 7 code_* tools`);
+  out.push(`deno task idx mcp                                # stdio MCP server exposing 11 code_* tools`);
   out.push("```");
   out.push(`Add \`--json\` for machine output or \`--max-bytes N\` to change the budget.`, ``);
 
