@@ -1,6 +1,6 @@
 // ---- rendering ----
 const thread = $("#thread");
-const nearBottom = () => thread.scrollHeight - thread.scrollTop - thread.clientHeight < 120;
+const nearBottom = () => preferences.scroll && thread.scrollHeight - thread.scrollTop - thread.clientHeight < 120;
 function answeredIds(i) {
   const s = new Set();
   for (let j = i + 1; j < conv.messages.length && conv.messages[j].role === "tool"; j++) s.add(conv.messages[j].tool_call_id);
@@ -51,6 +51,7 @@ function msgEl(m, i) {
     el.innerHTML = `<div class="meta"></div><details class="rs" hidden><summary></summary><div class="rleg"><i class="rk-plan">plan</i><i class="rk-check">check</i><i class="rk-doubt">doubt</i><i class="rk-done">conclusion</i><i class="rk-q">question</i></div><div class="rb"></div></details><div class="md"></div><div class="tcalls"></div><div class="foot"></div>`;
     paint(el, m, i);
   }
+  appendMessageTime(el, m);
   return el;
 }
 function paint(el, m, i) {
@@ -285,18 +286,14 @@ function generationSettings() {
     sampling.logit_bias = logitBias;
   }
 
-  const architectTemperature = optionalSamplingNumber("p-architect-temperature", "Architect temperature", 0, 2);
-  const architectRounds = optionalSamplingNumber("p-architect-rounds", "Architect rounds", 1, 32, true);
-  const architectTokens = optionalSamplingNumber("p-architect-max-tokens", "Architect max tokens", 1, 32768, true);
+  const builderTemperature = optionalSamplingNumber("p-builder-temperature", "Builder temperature", 0, 2);
   const builderTokens = optionalSamplingNumber("p-builder-max-tokens", "Builder max tokens", 1, 32768, true);
   return {
     sampling,
     kono_continue: $("#pcontinue").checked,
     kono_continue_rounds: continuations,
     rounds,
-    architectTemperature: architectTemperature ?? KONO_CONFIG.generation.architectTemperature,
-    architectRounds: architectRounds ?? KONO_CONFIG.generation.architectMaxRounds,
-    architectTokens,
+    builderTemperature: builderTemperature ?? KONO_CONFIG.generation.builderTemperature,
     builderTokens: builderTokens ?? KONO_CONFIG.generation.builderMaxTokens,
   };
 }

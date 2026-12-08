@@ -15,9 +15,7 @@ const KONO_GENERATION_DEFAULTS = Object.freeze({
   contextReserveRatio: 0.05,
   toolRounds: 16,
   continuationRounds: 2,
-  pluginMaxTokens: 1024,
-  architectTemperature: 0.2,
-  architectMaxRounds: 8,
+  builderTemperature: 0.2,
   builderMaxTokens: 16384,
 });
 const KONO_IMAGE_DEFAULTS = Object.freeze({
@@ -63,9 +61,7 @@ const KONO_CONFIG = Object.freeze({
     "ptext-size": "normal",
     "pcode-wrap": false,
     "pbudget-cap": String(KONO_GENERATION_DEFAULTS.automaticBudgetCap),
-    "p-architect-temperature": String(KONO_GENERATION_DEFAULTS.architectTemperature),
-    "p-architect-rounds": String(KONO_GENERATION_DEFAULTS.architectMaxRounds),
-    "p-architect-max-tokens": "",
+    "p-builder-temperature": String(KONO_GENERATION_DEFAULTS.builderTemperature),
     "p-builder-max-tokens": String(KONO_GENERATION_DEFAULTS.builderMaxTokens),
   }),
 });

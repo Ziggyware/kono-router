@@ -1,3 +1,4 @@
+import { registryResponse } from "./registry_fixture.ts";
 // deno-lint-ignore-file no-explicit-any
 /**
  * Tool Plane (ASCK-T v1) integration tests: the HTTP surface, the server-side
@@ -156,7 +157,7 @@ const test = (name: string, fn: () => Promise<void>) =>
 let healthyUrl: string | null = null;
 async function pickHealthyUrl(): Promise<string> {
   if (healthyUrl) return healthyUrl;
-  const data = await getJson("/v1/endpoints");
+  const data = await (await registryResponse()).json();
   const list = data.data as Array<{ url: string }>;
   healthyUrl = list[Math.floor(list.length * 0.63)]?.url ?? list[0].url;
   return healthyUrl!;

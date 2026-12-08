@@ -5,13 +5,12 @@ import { loadTextFile, runCanaryProbeOnTopCandidates, runResurrectionProbe } fro
 import { runEvolutionCycle } from "./engine/speciation.ts";
 import { registerAgentProtocols } from "./routes/agent-protocols.ts";
 import { registerAgentRun } from "./routes/agent-run.ts";
-import { registerCatalog } from "./routes/catalog.ts";
+import { registerModels } from "./routes/models.ts";
 import { registerChat } from "./routes/chat.ts";
-import { registerCommunity } from "./routes/community.ts";
 import { registerConversations } from "./routes/conversations.ts";
 import { registerImages } from "./routes/images.ts";
-import { registerLearning } from "./routes/learning.ts";
-import { registerOps } from "./routes/ops.ts";
+import { registerFeedback } from "./routes/feedback.ts";
+import { registerCompile } from "./routes/compile.ts";
 import { registerPages } from "./routes/pages.ts";
 import { registerToolsRoutes } from "./routes/tools.ts";
 import { registerTraces } from "./routes/traces.ts";
@@ -83,7 +82,7 @@ honoApp.use("/v1/*", async (c, next) => {
 
 registerTraces();
 
-registerLearning();
+registerFeedback();
 
 registerPages();
 
@@ -98,19 +97,17 @@ for (const [route, file, type] of [
   });
 }
 
-registerCatalog();
+registerModels();
 
 registerToolsRoutes();
 
-registerOps();
+registerCompile();
 
 registerAgentProtocols();
 
 registerConversations();
 
 registerAgentRun();
-
-registerCommunity();
 
 registerChat();
 

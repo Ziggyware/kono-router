@@ -46,7 +46,6 @@ $("#csave").onclick = async (e) => {
     if (creds().admin) { try { await req("/v1/traces?limit=1", { admin: true, strict: true }); checks.push("admin ✓"); } catch (err) { checks.push("admin ✗ " + err.message); } }
     $("#cstat").textContent = checks.join(" · ");
     $("#cstat").className = checks.some((c) => c.includes("✗")) ? "no grow" : "ok grow";
-    armArchitect();
   } catch (err) { $("#cstat").textContent = err.message; $("#cstat").className = "no grow"; }
 };
 

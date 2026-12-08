@@ -64,9 +64,9 @@ Deno.test("code index: covers every source file, callable, route and test case",
   const { data } = await enginePromise;
   assert(data.stats.sourceFiles >= 240, `expected >=240 source files, got ${data.stats.sourceFiles}`);
   assert(data.stats.callables >= 1400, `expected >=1400 callables, got ${data.stats.callables}`);
-  assert(data.stats.routes >= 50, `expected >=50 HTTP routes, got ${data.stats.routes}`);
+  assert(data.stats.routes >= 39, `expected >=39 HTTP routes, got ${data.stats.routes}`);
   assert(data.stats.tests >= 250, `expected >=250 test cases, got ${data.stats.tests}`);
-  assertEquals(Object.keys(data.features).length, 24);
+  assertEquals(Object.keys(data.features).length, 22);
 
   // Every indexed symbol points back to an existing file, and every file's symbol list is valid.
   for (const [id, s] of Object.entries(data.symbols)) {
@@ -111,7 +111,7 @@ Deno.test("architecture: zero runtime import cycles, zero UI load-order hazards,
   const { data } = await enginePromise;
   assertEquals(data.cycles, [], `runtime import cycles must stay broken: ${JSON.stringify(data.cycles)}`);
   assertEquals(data.stats.over80000, 0, "no source file may exceed the 80 KB Val Town cap");
-  assertEquals(data.uiLoadOrder.length, 62, "62 classic UI scripts in index.html load order");
+  assertEquals(data.uiLoadOrder.length, 56, "retained UI scripts in index.html load order");
   assertEquals(data.uiLoadOrder[0], "ui/config.js", "shared UI defaults must load before application scripts");
   assertEquals(data.uiLoadOrder[data.uiLoadOrder.length - 1], "ui/boot.js");
   const hazards = data.uiLoadOrder.flatMap((p) => (data.files[p]?.evalOrderHazards ?? []).map((h) => `${p}: ${h}`));
@@ -127,18 +127,18 @@ Deno.test("code index tools resolve exact symbols/routes and stay within 4 KiB",
   const built = await enginePromise;
   const engine = { ...built, fromCache: true };
   const route = await callIndexTool(engine, "code_routes", { filter: "GET /v1/models", max_bytes: 4096 });
-  assert(route.includes("GET /v1/models -> routes/catalog.ts:32"), `route mapping wrong: ${route}`);
-  const byRegistration = await callIndexTool(engine, "code_routes", { filter: "routes/catalog.ts", max_bytes: 4096 });
+  assert(route.includes("GET /v1/models -> routes/models.ts:5"), `route mapping wrong: ${route}`);
+  const byRegistration = await callIndexTool(engine, "code_routes", { filter: "routes/models.ts", max_bytes: 4096 });
   assert(byRegistration.includes("GET /v1/models"), `registration-file filter missed route: ${byRegistration}`);
   const symbol = await callIndexTool(engine, "code_symbol", { symbol: "buildModelList", source: false, max_bytes: 4096 });
-  assert(symbol.includes("routes/catalog.ts:"), `symbol location missing: ${symbol}`);
+  assert(symbol.includes("routes/models.ts:"), `symbol location missing: ${symbol}`);
   const query = await callIndexTool(engine, "code_query", { query: "model list endpoint", max_bytes: 4096 });
   const oneHit = await callIndexTool(engine, "code_query", { query: "model list endpoint", k: 1, max_bytes: 4096 });
   assert(oneHit.includes("(1 hits)"), `k=1 must cap semantic results: ${oneHit.slice(0, 200)}`);
   for (const [name, output] of [["route", route], ["symbol", symbol], ["query", query]]) {
     assert(byteLength(output) <= 4096, `${name} output exceeds 4 KiB`);
   }
-  assert(engine.data.files["routes/catalog.ts"], "route registration source should be indexed");
+  assert(engine.data.files["routes/models.ts"], "route registration source should be indexed");
 });
 
 Deno.test("registered code tools execute with freshness and byte-bounded results", async () => {
@@ -146,14 +146,14 @@ Deno.test("registered code tools execute with freshness and byte-bounded results
   const calls: Array<[string, Record<string, unknown>]> = [
     ["code_overview", {}],
     ["code_feature", { feature: "wire-hygiene" }],
-    ["code_file", { path: "routes/catalog.ts" }],
+    ["code_file", { path: "routes/models.ts" }],
     ["code_query", { query: "model list route", kinds: ["symbol"] }],
     ["code_symbol", { symbol: "buildModelList", source: false }],
     ["code_routes", { filter: "GET /v1/models" }],
-    ["code_split_plan", { path: "routes/catalog.ts" }],
-    ["code_dependencies", { path: "routes/catalog.ts", direction: "both", depth: 2 }],
+    ["code_split_plan", { path: "routes/models.ts" }],
+    ["code_dependencies", { path: "routes/models.ts", direction: "both", depth: 2 }],
     ["code_tests", { target: "wire-hygiene", kind: "feature" }],
-    ["code_audit", { path: "routes/catalog.ts" }],
+    ["code_audit", { path: "routes/models.ts" }],
     ["code_cycles", {}],
   ];
   for (const [name, args] of calls) {
@@ -163,7 +163,7 @@ Deno.test("registered code tools execute with freshness and byte-bounded results
     assert(typeof result === "string", `${name} should return text`);
     assert(byteLength(result) <= 4096, `${name} output exceeds 4 KiB`);
     assert(/Index: stale=(?:true|false); fingerprint=[a-f0-9]{16}/.test(result), `${name} must disclose cache freshness and fingerprint`);
-    if (name === "code_dependencies") assert(result.includes("routes/catalog.ts imports engine/"), `dependency graph missing local edges: ${result}`);
+    if (name === "code_dependencies") assert(result.includes("routes/models.ts imports engine/"), `dependency graph missing local edges: ${result}`);
     if (name === "code_tests") assert(result.includes("tests/dispatch_test.ts:"), `feature test lookup missed linked tests: ${result}`);
     if (name === "code_audit") assert(result.includes("Files examined: 1; findings:"), `scoped audit ignored its path: ${result}`);
   }
@@ -243,9 +243,9 @@ Deno.test("agent briefs: overview, file, symbol, query --source and MCP tools re
     ["mcp code_file", await callIndexTool(engine, "code_file", { path: "ui/workspace-kit.js" })],
     ["mcp code_routes", await callIndexTool(engine, "code_routes", {})],
     ["mcp code_split_plan", await callIndexTool(engine, "code_split_plan", {})],
-    ["mcp code_dependencies", await callIndexTool(engine, "code_dependencies", { path: "routes/catalog.ts", direction: "imports", depth: 2 })],
+    ["mcp code_dependencies", await callIndexTool(engine, "code_dependencies", { path: "routes/models.ts", direction: "imports", depth: 2 })],
     ["mcp code_tests", await callIndexTool(engine, "code_tests", { target: "wire-hygiene", kind: "feature" })],
-    ["mcp code_audit", await callIndexTool(engine, "code_audit", { path: "routes/catalog.ts" })],
+    ["mcp code_audit", await callIndexTool(engine, "code_audit", { path: "routes/models.ts" })],
     ["mcp code_cycles", await callIndexTool(engine, "code_cycles", {})],
   ];
   for (const [label, text] of briefs) {

@@ -7,7 +7,7 @@
  */
 import { IMAGE_GENERATION_DEFAULTS, MODEL_LANES, DEFAULT_MODEL_ID, DEFAULT_TEMPERATURE } from "../constants.ts";
 import { readUiBundle } from "./ui_src.ts";
-const page = await readUiBundle("ui/catalog.js");
+const page = await readUiBundle("ui/models.js");
 const configSource = await readUiBundle("ui/config.js");
 const KONO_CONFIG = new Function(`${configSource}; return KONO_CONFIG;`)();
 
@@ -23,8 +23,8 @@ Deno.test("server and browser defaults agree on model lanes and chat generation"
 });
 
 const start = page.indexOf("const LANE_IDS");
-const end = page.indexOf("async function loadCatalog");
-if (start < 0 || end < 0 || end <= start) throw new Error("model-list renderer not found in ui/catalog.js");
+const end = page.indexOf("function modelContext(");
+if (start < 0 || end < 0 || end <= start) throw new Error("model-list renderer not found in ui/models.js");
 const source = page.slice(start, end);
 
 type Renderer = {

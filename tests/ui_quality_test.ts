@@ -1,6 +1,6 @@
 /** Exercise the same budget helpers used by the workspace, not a copy. */
 import { readUiBundle } from "./ui_src.ts";
-const page = await readUiBundle("ui/catalog.js");
+const page = await readUiBundle("ui/models.js");
 const configSource = await readUiBundle("ui/config.js");
 const KONO_CONFIG = new Function(`${configSource}; return KONO_CONFIG;`)() as {
   generation: { automaticBudgetCap: number };
@@ -170,9 +170,8 @@ Deno.test("generation settings expose and assemble common sampling controls", as
   const render = await readUiBundle("ui/chat-render.js");
   const complete = await readUiBundle("ui/chat-complete.js");
   const media = await readUiBundle("ui/media.js");
-  const architect = await readUiBundle("ui/architect.js");
   const studio = await readUiBundle("ui/studio.js");
-  for (const id of ["prepetition-penalty", "pfrequency-penalty", "ppresence-penalty", "ptop-k", "ptop-a", "pmin-p", "pseed", "pstop", "pformat", "plogit-bias", "pparallel-tools", "ptool-choice", "preasoning", "p-architect-rounds", "p-builder-max-tokens", "msteps", "mcfg", "msampler", "mseed"]) {
+  for (const id of ["prepetition-penalty", "pfrequency-penalty", "ppresence-penalty", "ptop-k", "ptop-a", "pmin-p", "pseed", "pstop", "pformat", "plogit-bias", "pparallel-tools", "ptool-choice", "preasoning", "p-builder-max-tokens", "msteps", "mcfg", "msampler", "mseed"]) {
     assert(html.includes(`id="${id}"`), `missing settings control ${id}`);
   }
   for (const field of ["repetition_penalty", "frequency_penalty", "presence_penalty", "top_k", "top_a", "min_p", "seed", "stop", "logit_bias", "response_format", "parallel_tool_calls", "tool_choice", "reasoning"]) {
@@ -182,7 +181,6 @@ Deno.test("generation settings expose and assemble common sampling controls", as
   assert(complete.includes("...settings.sampling") && complete.includes("body.max_tokens = settings.builderTokens"), "chat and Builder requests forward stored generation settings");
   assert(html.includes('id="pmax" type="number" min="1" max="32768"') && complete.includes("Number(max) > 32768") && studio.includes("Number(pmax) > 32768"), "manual output-token limits match the API bound before dispatch");
   assert(media.includes("sampler_name: settings.samplerName") && media.includes("settings.seed"), "media controls reach the image API");
-  assert(architect.includes("settings.maxRounds") && architect.includes("settings.temperature") && architect.includes("max_tokens: settings.maxTokens"), "Architect controls replace the fixed loop and forward its token limit");
 });
 
 Deno.test("UI wire helpers reject HTML responses and raw HTTP headers without false positives", async () => {

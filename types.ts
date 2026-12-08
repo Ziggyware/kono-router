@@ -220,14 +220,3 @@ export interface RankOptions {
    *  malformed tool call costs a whole extra round-trip. */
   toolAware?: boolean;
 }
-
-export interface CommunityMessage {
-  id: string;
-  room: string;
-  user: string;
-  avatar?: string;
-  content: string;
-  createdAt: string;
-  reactions?: Record<string, number>;
-  replyTo?: { id: string; user: string; text: string };
-}

@@ -15,7 +15,7 @@ async function complete() {
   let settings;
   try { settings = generationSettings(); } catch (e) { toast(e.message, true); return; }
   const epoch = chatGeneration;
-  const m = { role: "assistant", content: "", _m: { live: true } };
+  const m = { role: "assistant", content: "", _m: { live: true, created: Date.now() } };
   const i = conv.messages.push(m) - 1;
   const el = msgEl(m, i);
   thread.append(el);
@@ -42,7 +42,7 @@ async function complete() {
   if (breq) {
     body.kono_builder = true;
     body.max_tokens = settings.builderTokens;
-    body.temperature = settings.architectTemperature;
+    body.temperature = settings.builderTemperature;
     body.messages = [...(sys ? [{ role: "system", content: sys }] : []), { role: "user", content: breq.prompt }];
   }
   const k = m._m, t0 = performance.now();
@@ -244,7 +244,7 @@ async function sendChat(opts = {}) {
   if (!opts.auto && typeof wsp === "object") { wsp.autoChain = 0; wsp.chainWarned = false; }
   globalThis.wspKit?.onSend?.(text, Boolean(builderReq), opts);
   const content = attachments.length ? [{ type: "text", text }, ...attachments.map((url) => ({ type: "image_url", image_url: { url } }))] : text;
-  conv.messages.push({ role: "user", content });
+  conv.messages.push({ role: "user", content, _m: { created: Date.now() } });
   $("#cinput").value = ""; store.del("draft"); autosize($("#cinput"));
   attachments = []; renderAttach();
   saveConv();

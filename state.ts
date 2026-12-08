@@ -3,7 +3,7 @@
 import type { ToolSkillRecord } from "./tools.ts";
 import type { StrategyArm, Lesson } from "./learning.ts";
 import { Hono } from "hono";
-import type { MeshModelRecord, LearningCellRecord, ArmCellRecord, ForgedToolDef, CommunityMessage } from "./types.ts";
+import type { MeshModelRecord, LearningCellRecord, ArmCellRecord, ForgedToolDef } from "./types.ts";
 
 
 
@@ -171,22 +171,6 @@ export const honoApp = new Hono();
 // see /pricing. A KV hiccup never fails a request (consume fails open).
 // ---------------------------------------------------------------------------
 export const FREE_TIER_DAILY = 50;
-
-
-
-// System source reader: lets the dashboard's Architect agent read the
-// code it operates on. Allowlisted files only, admin-guarded like /v1/probe.
-export const SOURCE_FILES = ["main.ts", "math.ts", "learning.ts", "trace.ts", "index.html", "openapi.json", "CHANGES.md", "services.json", "deno.json"];
-
-
-export const SOURCE_FILE_SET = new Set(SOURCE_FILES);
-
-
-
-export const communityRooms = new Map<string, CommunityMessage[]>();
-
-
-export const communitySubscribers = new Map<string, Set<(msg: CommunityMessage) => void>>();
 
 
 

@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import { readFile, access } from 'node:fs/promises';
+import test from 'node:test';
+import vm from 'node:vm';
+
+const html = await readFile('index.html', 'utf8');
+const removed = ['community', 'architect', 'plugins', 'catalog', 'lanes', 'endpoints', 'harvester', 'learning', 'ops', 'source', 'inspector'];
+
+test('removed views have no markup, navigation or loaded scripts', async () => {
+  for (const view of removed) {
+    assert(!html.includes(`id="v-${view}"`), view);
+    assert(!html.includes(`data-v="${view}"`), view);
+    assert(!html.includes(`data-go="${view}"`), view);
+  }
+  for (const [, file] of html.matchAll(/(?:src|href)="\/(ui\/[^"?#]+)"/g)) await access(file);
+});
+
+test('preferences reject hostile persisted values and round-trip valid input', async () => {
+  const code = await readFile('ui/preferences.js', 'utf8');
+  const context = vm.createContext({});
+  vm.runInContext(code, context);
+  const parse = (value) => JSON.parse(vm.runInContext(`JSON.stringify(parsePreferences(${JSON.stringify(value)}))`, context));
+  const defaults = parse(null);
+  for (const value of [null, [], '', 5, { timeout: -1, width: 'url(evil)', send: 'bad', drafts: 'true' }]) {
+    assert.deepEqual(parse(value), defaults);
+  }
+  const valid = { ...defaults, timeout: 300, width: 'wide', send: 'modifier', drafts: false };
+  assert.deepEqual(parse(valid), valid);
+  assert.deepEqual(parse(parse(valid)), valid);
+  for (const timeout of [0, -1, 301, 1.5, '30', null]) assert.equal(parse({ timeout }).timeout, defaults.timeout);
+  for (const timeout of [10, 300]) assert.equal(parse({ timeout }).timeout, timeout);
+  assert(!Object.hasOwn(parse({ unknown: true, __proto__: {} }), 'unknown'));
+});
+
+test('message timestamps admit only representable integer dates', async () => {
+  const context = vm.createContext({});
+  vm.runInContext(await readFile('ui/preferences.js', 'utf8'), context);
+  for (const value of [null, '1', -1, 1.5, 8640000000000001]) {
+    assert.equal(vm.runInContext(`messageCreated({ _m: { created: ${JSON.stringify(value)} } })`, context), null);
+  }
+  for (const value of [0, 1, 8640000000000000]) {
+    assert.equal(vm.runInContext(`messageCreated({ _m: { created: ${value} } })`, context), value);
+  }
+  assert.equal(vm.runInContext('messageCreated(null)', context), null);
+});

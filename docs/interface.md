@@ -1,0 +1,48 @@
+# Minimal interface
+
+The dashboard has four views: Chat, Media, Tools, and Traces. The workspace and app builder remain inside Chat. Settings opens from the sliders button beside the composer. Compare models moved into the composer menu.
+
+The interface uses system fonts, paper-and-ink colors, square edges, visible focus outlines, and light/dark/automatic themes. Color-accent presets and decorative themes were removed. Existing generation, image, tool, connection, data export/import, and workspace controls remain.
+
+## Conversation settings
+
+These settings apply immediately, save under `nk.preferences` in this browser, and survive reloads when browser storage is available. No secrets are included in this object. Unknown keys are discarded; malformed values revert to their individual defaults. Saving failures remain visible in the settings status.
+
+| Setting | Default | Behavior |
+| --- | --- | --- |
+| Send message | Enter | Choose Enter or Ctrl/Command + Enter. Shift + Enter inserts a line break. Expanded editor mode still requires the modifier. |
+| Save drafts | On | Stores composer text on this device. Turning it off removes the saved draft but retains current composer text. |
+| Follow incoming answers | On | Follows updates only while near the bottom; turning it off prevents stream updates from moving the reading position. Explicit sends and conversation restoration still reveal the latest message. |
+| Show message times | Off | Shows local times for newly created ordinary chat messages. Older messages without timestamps are not assigned fabricated times. |
+| Check spelling | On | Controls the browser's composer spellcheck. |
+| Reading width | Standard | Narrow (600 px), standard (800 px), or wide (1,100 px), bounded by the viewport. |
+| Models per comparison | 3 | Compare two, three, or four models from the composer menu. |
+| Request timeout | 120 seconds | Whole seconds from 10 through 300, including streaming. In-flight requests retain the timeout captured when they started. Stop cancels ordinary chat independently. |
+
+Restore conversation defaults resets this group only. Restore generation defaults remains separate. Clearing all data retains its confirmation step; feature removal performs no storage deletion or destructive migration.
+
+## Removed features
+
+Community, Architect, Plugins, Catalog, Lanes, Endpoints, Harvester, Learning, Ops, Source, and Inspector no longer have browser screens or scripts. Old view hashes fall back to Chat; `/admin` redirects to `/#chat`.
+
+These management APIs now return 404:
+
+- `/v1/community/*`
+- `/v1/endpoints`
+- `/v1/source` and `/v1/source/search`
+- `/v1/learning` and `/v1/learning/arms`
+- `/v1/probe`, `/v1/sync`, `/v1/resurrect`
+
+The OpenAPI document reflects the retained routes. Existing persisted community records are not erased, but their former API is no longer available; back up the storage before deployment if archival access is needed. Plugin and Architect browser records are left untouched rather than silently deleted.
+
+The internal provider registry, routing policies, feedback learning, scheduled probes, and tools used by inference remain. Removing their dashboard screens does not disable core routing. `/health`, `/v1/models`, `/v1/feedback`, `/v1/agent/compile`, and trace APIs are retained. The app builder inherits the former shared temperature preference through a one-time read fallback; new saves use the builder-specific key.
+
+## Verification
+
+- `deno task check`
+- `deno task test`
+- `node --test tests/minimal_ui_test.mjs`
+- With the app running and Playwright Core installed: `CHROMIUM_PATH=/path/to/chromium node tests/chat_ui_browser.mjs` `CHROMIUM_PATH=/path/to/chromium node tests/preferences_browser.mjs`, and `CHROMIUM_PATH=/path/to/chromium node tests/boot_browser.mjs`.
+- `deno task index` regenerates the committed code index; `deno task index:check` verifies freshness.
+
+Browser regressions mock inference, block external assets, and check persistence, invalid saved input, timeout propagation, retained views, keyboard dismissal, mobile geometry, ordinary chat behavior, and delayed workspace-script initialization.

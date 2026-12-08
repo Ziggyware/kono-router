@@ -11,6 +11,8 @@ const store = {
   del(k) { try { localStorage.removeItem("nk." + k); } catch { /* storage unavailable */ } },
 };
 
+let preferences = parsePreferences(store.get("preferences"));
+
 // ---------- credentials (one-time migration from the legacy base64+cookie scheme) ----------
 (function migrate() {
   if (store.get("creds")) return;
@@ -72,14 +74,7 @@ function toast(msg, bad = false) {
   clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, bad ? 6000 : 3000);
 }
 
-// ---------- instrumented requests (feed the Inspector) ----------
-const ilog = [];
-const IMAX = 300;
-function irecord(e) {
-  ilog.unshift(e);
-  if (ilog.length > IMAX) ilog.pop();
-  if (current === "inspector") renderInspector();
-}
+// ---------- requests ----------
 async function req(path, { method = "GET", admin = false, body, signal, raw = false, strict = false } = {}) {
   // strict (Connection settings' test) always probes the configured URL as-is,
   // even when a fallback is armed for normal traffic.
@@ -87,9 +82,8 @@ async function req(path, { method = "GET", admin = false, body, signal, raw = fa
   const abs = /^https?:/.test(path);
   const url = abs ? path : base + path;
   const payload = body === undefined ? undefined : JSON.stringify(body); // outside the try: a circular body is a bug, not a network failure
-  const e = { t: Date.now(), method, url, path: abs ? path : url.replace(base, ""), status: 0, ms: 0, req: body, res: null, trace: "" };
-  const t0 = performance.now();
-  irecord(e);
+  const timeout = AbortSignal.timeout(preferences.timeout * 1000);
+  signal = signal ? AbortSignal.any([signal, timeout]) : timeout;
   try {
     let res;
     try {
@@ -102,8 +96,6 @@ async function req(path, { method = "GET", admin = false, body, signal, raw = fa
       if (isNetFail(err) && !strict && !abs && base !== ORIGIN) {
         const first = forceOriginFor !== creds().url; // concurrent boot requests all land here — toast once
         forceOriginFor = creds().url;
-        e.ms = performance.now() - t0;
-        e.res = { error: `unreachable — falling back to ${ORIGIN}` };
         const out = await req(path, { method, admin, body, signal, raw });
         if (first) toast(`Router URL ${hostOf(base)} unreachable — using ${ORIGIN} instead`);
         return out;
@@ -111,24 +103,16 @@ async function req(path, { method = "GET", admin = false, body, signal, raw = fa
       throw isNetFail(err) ? netErr(err, url) : err;
     }
     if (strict && forceOriginFor === creds().url) forceOriginFor = ""; // configured URL answered — disarm the fallback
-    e.status = res.status;
-    e.trace = (res.headers.get("traceparent") ?? "").split("-")[1] ?? "";
-    if (raw) { e.ms = performance.now() - t0; e.res = "(stream)"; return res; }
+    if (raw) return res;
     const text = await res.text();
     if (res.status === 413) throw new Error("Request too large. Reduce attachments or conversation size and try again.");
-    e.ms = performance.now() - t0;
     let data;
     try { data = JSON.parse(text); }
     catch { throw new Error(text.trimStart().startsWith("<") ? "Router URL returned HTML, not the API" : `Non-JSON response (HTTP ${res.status})`); }
-    e.res = data;
     if (!res.ok) throw new Error(`${res.status} ${cleanErrorText(data?.error?.message)}`.trim());
     return data;
   } catch (err) {
-    e.ms ||= performance.now() - t0;
-    e.res ??= { error: String(err.message ?? err) };
     throw isNetFail(err) ? netErr(err, url) : err;
-  } finally {
-    if (current === "inspector") renderInspector();
   }
 }
 // True when a response is an HTML document (proxy login page, SPA fallback,

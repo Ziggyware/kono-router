@@ -49,7 +49,7 @@ async function runParallel() {
   if (parRunning) { toast("a parallel run is already going"); return; }
   const prompt = $("#cinput").value.trim();
   if (!prompt) { toast("type the prompt first, then run it in parallel", true); return; }
-  const models = parallelModels(Number($("#cparallel-n")?.value || 3));
+  const models = parallelModels(Number(preferences.comparison));
   parRunning = true;
   const epoch = chatGeneration;
   // The prompt enters the thread once, exactly like a normal send.
@@ -150,7 +150,6 @@ function presentParChoices(jobs, done, verdict) {
   }));
 }
 
-$("#cparallel-run")?.addEventListener("click", runParallel);
 $("#par-close")?.addEventListener("click", () => { $("#par-panel").hidden = true; });
 
 
@@ -178,9 +177,9 @@ function autosize(t) {
   updateInputStats(t);
 }
 
-$("#cinput").value = store.get("draft", "");
+$("#cinput").value = preferences.drafts ? store.get("draft", "") : "";
 autosize($("#cinput"));
-$("#cinput").addEventListener("input", (e) => { autosize(e.target); store.set("draft", e.target.value); });
+$("#cinput").addEventListener("input", (e) => { autosize(e.target); if (preferences.drafts) store.set("draft", e.target.value); });
 $("#cinput").addEventListener("keydown", (e) => {
   if (e.key === "Tab") {
     e.preventDefault();
@@ -195,6 +194,7 @@ $("#cinput").addEventListener("keydown", (e) => {
       if (e.ctrlKey || e.metaKey) { e.preventDefault(); sendChat(); }
       return;
     }
+    if (preferences.send === "modifier" && !e.ctrlKey && !e.metaKey) return;
     e.preventDefault();
     sendChat();
   }

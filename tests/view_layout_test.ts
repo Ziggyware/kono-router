@@ -10,13 +10,12 @@ import { readUiBundle } from "./ui_src.ts";
 const read = (rel: string) => rel.startsWith("ui/") && rel.endsWith(".js")
   ? readUiBundle(rel)
   : Deno.readTextFile(new URL("../" + rel, import.meta.url));
-const [html, dashCss, ui2Js, chatJs, toolsJs, commJs, studioJs, pagesTs] = await Promise.all([
+const [html, dashCss, ui2Js, chatJs, toolsJs, studioJs, pagesTs] = await Promise.all([
   read("index.html"),
   read("ui/dashboard.css"),
   read("ui/ui2.js"),
   read("ui/chat.js"),
   read("ui/tools.js"),
-  read("ui/community.js"),
   read("ui/studio.js"),
   read("routes/pages.ts"),
 ]);
@@ -114,24 +113,19 @@ Deno.test("Escape works inside inputs and custom overlays manage focus", () => {
   assert(ui2Js.includes('e.target.closest?.(\'[role="tab"]\')'), "ARIA tablists support arrow/Home/End navigation");
 });
 
-Deno.test("settings drawer, changelog route, community mobile channels and mobile sandbox", () => {
+Deno.test("settings drawer, changelog route, mobile sandbox", () => {
   assert(!/\.side\s*\{\s*animation:\s*sheet-in/.test(dashCss), "desktop right-hand settings drawer must not run a vertical sheet-in animation");
   const sideHandle = dashCss.indexOf(".side .sheet-h::before");
   const lastMedia860 = dashCss.lastIndexOf("@media (max-width: 860px)", sideHandle);
   assert(sideHandle > lastMedia860 && lastMedia860 > dashCss.indexOf(".side .sheet-b"), "settings drag handle only renders inside the mobile media query");
   assert(chatJs.includes('fetch("/CHANGES.md", { cache: "no-cache" })') && chatJs.includes("if (!r.ok) throw"), "openChangelog fetches /CHANGES.md and checks HTTP status");
   assert(pagesTs.includes('honoApp.get("/CHANGES.md"') && pagesTs.includes('loadTextFile("CHANGES.md")'), "server serves /CHANGES.md without requiring admin");
-  assert(html.includes('id="comm-channels-btn"') && html.includes('id="comm-side-scrim"'), "Community chat exposes a mobile Channels button and scrim");
-  assert(commJs.includes("globalThis.closeCommChannels = closeCommChannels;"), "Community exposes closeCommChannels for Escape/navigation cleanup");
-  assert(commJs.includes("input.placeholder = `Message #${room}"), "switching channels updates the composer placeholder");
   assert(studioJs.includes('if (matchMedia("(max-width: 860px)").matches) return;'), "sandbox window drag/resize is disabled on narrow screens");
 });
 
 Deno.test("high-use settings and controls expose meaningful accessible names and state", () => {
   for (const [id, name] of [
-    ["comm-username", "Community display name"], ["comm-input", "Community message"],
-    ["comm-refresh-btn", "Refresh community messages"], ["comm-expand-btn", "Expand community composer"],
-    ["comm-send-btn", "Send community message"], ["set-reduced", "Reduce motion"],
+    ["set-reduced", "Reduce motion"],
     ["pmodel", "Default model"], ["ptemp", "Temperature"], ["pmax", "Maximum output tokens"],
     ["peffort", "Reasoning effort"], ["psys", "System prompt"], ["pstream", "Stream responses"],
     ["pauto", "Enable router tools"], ["set-curl", "Router URL"], ["set-ckey", "Router API key"],
@@ -139,9 +133,6 @@ Deno.test("high-use settings and controls expose meaningful accessible names and
   ]) {
     const tag = new RegExp(`<[^>]+\\bid="${id}"[^>]*>`).exec(html)?.[0] ?? "";
     assert(tag.includes(`aria-label="${name}"`), `${id} must have a descriptive accessible name: ${tag}`);
-  }
-  for (const [color, label] of [["lime", "Lime"], ["blue", "Blue"], ["ocean", "Ocean"], ["violet", "Violet"], ["rose", "Rose"]]) {
-    assert(html.includes(`data-accent="${color}" aria-label="${label} accent"`), `${color} accent swatch needs a spoken color name`);
   }
   assert(html.includes('role="group" aria-label="Tool argument editor mode"'), "form/raw editor toggle needs a named group");
   assert(html.includes('id="btn-mode-form" aria-pressed="true"') && html.includes('id="btn-mode-raw" aria-pressed="false"'), "editor mode must expose its initial selected state");

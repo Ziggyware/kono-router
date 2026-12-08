@@ -1,3 +1,4 @@
+import { registryResponse } from "./registry_fixture.ts";
 // deno-lint-ignore-file no-explicit-any
 /** Workspace auto-fix server regressions:
  *  - semantic checks run offline from the local npm typescript libs (never CDN-gated)
@@ -147,7 +148,7 @@ function sse(deltas: Array<Record<string, unknown>>, finish: string): Response {
 let healthyUrl: string | null = null;
 async function pickHealthyUrl(): Promise<string> {
   if (healthyUrl) return healthyUrl;
-  const res = await app.fetch(new Request("https://router.test/v1/endpoints", { headers: AUTH }));
+  const res = await registryResponse();
   const list = ((await res.json()) as { data: Array<{ url: string }> }).data;
   healthyUrl = list[Math.floor(list.length * 0.63)]?.url ?? list[0].url;
   return healthyUrl!;

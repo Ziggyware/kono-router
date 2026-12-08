@@ -84,32 +84,6 @@ Deno.test("vizMath: monotone cubic path has no overshoot on step/monotone data",
   assert(/^M1(?:\.0+)?,2(?:\.0+)?$/.test(M.monotonePath([[1, 2]])), "single point produces a move-to without segments");
 });
 
-Deno.test("lanes hedge mirror matches math/stats.ts hedgePlan across modes and alternatives", () => {
-  const g = evalViz(["ui/viz.js", "ui/viz-frame.js", "ui/lanes-viz.js"]);
-  const planFn = g.lvizHedgePlan ?? (globalThis as any).lvizHedgePlan;
-  assert(typeof planFn === "function", "lvizHedgePlan is defined");
-  const c = { logTtftMu: Math.log(650), logTtftSigma: 0.62 };
-  for (const mode of ["fast", "smart", "code", "reasoning"]) {
-    const pol = {
-      fast: { tailProbability: 0.20, minMs: 120, maxMs: 8000, killFloorMs: 4000 },
-      smart: { tailProbability: 0.10, minMs: 150, maxMs: 8000, killFloorMs: 25000 },
-      code: { tailProbability: 0.10, minMs: 150, maxMs: 8000, killFloorMs: 25000 },
-      reasoning: { tailProbability: 0.05, minMs: 200, maxMs: 8000, killFloorMs: 90000 },
-    }[mode]!;
-    for (const alt of [0, 1, 2, 3]) {
-      const ui = planFn(mode, c, alt);
-      const ref = hedgePlan({
-        mu: c.logTtftMu, sigma: c.logTtftSigma, alternatives: alt,
-        tailProbability: pol.tailProbability, minMs: pol.minMs, maxMs: pol.maxMs,
-        killFloorMs: pol.killFloorMs, killCeilMs: 300_000,
-      });
-      near(ui.hedgeMs, ref.hedgeMs, 1.01, `${mode} alt=${alt} hedgeMs`);
-      near(ui.killMs, ref.killMs, 1.01, `${mode} alt=${alt} killMs`);
-      near(ui.tail, ref.tail, 1e-9, `${mode} alt=${alt} tail`);
-    }
-  }
-});
-
 Deno.test("flamegraph span tree subtracts overlapping children and extracts critical path", () => {
   const g = globalThis as Record<string, any>;
   for (const f of ["ui/viz.js", "ui/viz-dag.js"]) new Function(Deno.readTextFileSync(new URL("../" + f, import.meta.url)))();
@@ -154,7 +128,7 @@ Deno.test("viz slices are wired in dependency order, exist, and stay under 24 Ki
   const html = await Deno.readTextFile(new URL("../index.html", import.meta.url));
   const order = uiScriptOrder(html);
   const pos = (n: string) => order.indexOf("ui/" + n);
-  for (const n of ["viz.js", "viz-frame.js", "viz-charts.js", "viz-charts-extra.js", "viz-dag.js", "lanes-viz.js", "traces-viz.js", "learning.js", "learning-view.js", "tools-speciation.js"]) {
+  for (const n of ["viz.js", "viz-frame.js", "viz-charts.js", "viz-charts-extra.js", "viz-dag.js", "traces-viz.js", "tools-speciation.js"]) {
     assert(pos(n) > 0, `${n} missing from index.html scripts`);
     const st = await Deno.stat(new URL("../ui/" + n, import.meta.url));
     assert(st.size < 24 * 1024, `${n} is ${st.size} B (>24 KiB warning budget)`);
@@ -162,12 +136,8 @@ Deno.test("viz slices are wired in dependency order, exist, and stay under 24 Ki
   assert(pos("viz.js") < pos("viz-frame.js") && pos("viz-frame.js") < pos("viz-charts.js"), "viz core precedes frame & charts");
   assert(pos("viz-charts.js") < pos("viz-charts-extra.js"), "viz-charts precedes viz-charts-extra");
   assert(pos("viz-dag.js") < pos("traces-viz.js") && pos("viz-dag.js") < pos("tools-speciation.js"), "viz-dag precedes DAG consumers");
-  assert(pos("learning.js") < pos("learning-view.js") && pos("learning-view.js") < pos("boot.js"), "learning slices precede boot");
   assert(html.includes('<link rel="stylesheet" href="/ui/viz.css">'), "viz.css linked");
-  const opSize = (await Deno.stat(new URL("../ui/ops.js", import.meta.url))).size;
-  assert(opSize < 24 * 1024, `ui/ops.js exceeds 24 KiB (${opSize} B)`);
-  assert(html.includes('data-v="learning"') && html.includes('id="v-learning"'), "Learning nav + section present");
-  for (const id of ["lrn-classes", "lrn-kpis", "lrn-regret", "lrn-cal", "lrn-arms-pdf", "lrn-offpolicy", "lrn-shares", "lrn-models", "lrn-heatmap", "lrn-escalation", "lrn-recent", "lrn-lessons", "lanes-viz", "td-viz", "tpage-evolution", "oviz"]) {
+  for (const id of ["td-viz", "tpage-evolution"]) {
     assert(html.includes(`id="${id}"`), `missing mount #${id}`);
   }
   for (const sym of ["i-download", "i-image"]) assert(html.includes(`<symbol id="${sym}"`), `missing icon #${sym}`);
