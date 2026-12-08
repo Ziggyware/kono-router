@@ -1,18 +1,31 @@
 let improvementView = { key: '', record: null, error: '' };
 function improvementRender() {
   const r = improvementView.record, busy = Boolean(improvement.job);
-  const note = busy ? (improvement.job.saving ? 'Saving/checking; safety recovery will finish even if disabled.' : 'Reviewing source…') : improvementView.error || (improvement.blocked ? improvement.note : r?.pending ? 'Interrupted write: Recover before continuing.' : r?.used >= 3 ? 'Attempt budget exhausted. Resume explicitly for another three attempts.' : r?.note || improvement.note);
-  for (const el of $$('.improvement-status')) el.textContent = `${preferences.improve ? 'Enabled' : 'Off'} · ${note}${r ? ` · ${r.used}/3 attempts · version ${r.cursor + 1}/${r.versions.length}` : ''}`;
+  const running = busy || Boolean(boostSession?.active);
+  const wait = running ? '' : improvementWaitReason();
+  const note = busy ? (improvement.job.saving ? 'Saving/checking; safety recovery will finish even if disabled.' : 'Reviewing source…')
+    : boostSession?.active ? boostSession.note || 'Preparing source boost…'
+    : improvementView.error ? 'History unavailable: ' + improvementView.error
+    : r?.pending ? 'Interrupted write: Recover before continuing.'
+    : (improvement.note.startsWith('No ') ? (wait ? wait + ' Last run: ' : '') + improvement.note : wait) || (r?.paused ? (r.note || 'This file is paused. Resume to continue.') : r?.used >= 3 ? 'This file’s attempt budget is exhausted. Resume explicitly.' : r?.note || 'Ready to plan a run.');
+  for (const el of $$('.improvement-status')) {
+    const text = `${preferences.improve ? 'Enabled' : 'Off'} · ${note}${r ? ` · ${r.used}/3 attempts · version ${r.cursor + 1}/${r.versions.length}` : ''}`;
+    if (el.textContent !== text) el.textContent = text;
+  }
   for (const b of $$('[data-improvement]')) {
     const a = b.dataset.improvement;
     b.disabled = busy || !r || (a === 'previous' && (r.cursor <= 0 || Boolean(r.pending))) || (a === 'next' && (r.cursor >= r.versions.length - 1 || Boolean(r.pending))) || (a === 'recover' && !r.pending) || (a === 'resume' && Boolean(r.pending));
   }
   const badge = $('#improvement-state');
-  if (badge) badge.textContent = busy ? 'Running' : !preferences.improve ? 'Off' : r?.pending ? 'Recovery needed' : improvement.blocked || r?.paused || r?.used >= 3 ? 'Paused' : 'Waiting for idle';
+  if (badge) {
+    const state = running ? 'Running' : !preferences.improve ? 'Off' : improvementView.error ? 'History unavailable' : r?.pending ? 'Recovery needed' : improvement.blocked || r?.paused || r?.used >= 3 ? 'Paused' : wait ? 'Waiting' : 'Ready';
+    if (badge.textContent !== state) badge.textContent = state;
+  }
   const diff = $('#improvement-diff');
   if (diff) {
     const previous = r?.versions[r.cursor - 1], selected = r?.versions[r.cursor];
-    diff.textContent = r?.pending ? `Pending candidate (not confirmed):\n${r.pending.after.source}` : selected ? `Version ${r.cursor + 1}: ${selected.reason}\n${previous ? 'BEFORE\n' + previous.source + '\nAFTER\n' : ''}${selected.source}` : 'No retained versions for this file.';
+    const text = r?.pending ? `Pending candidate (not confirmed):\n${r.pending.after.source}` : selected ? `Version ${r.cursor + 1}: ${selected.reason}\n${previous ? 'BEFORE\n' + previous.source + '\nAFTER\n' : ''}${selected.source}` : 'No retained versions for this file.';
+    if (diff.textContent !== text) diff.textContent = text;
   }
 }
 async function improvementRefresh() {
@@ -23,13 +36,16 @@ async function improvementRefresh() {
     const record = await improvementLoad(key);
     if (key !== improvementKey(wsp.editing)) return;
     improvementView = { key, record, error: '' };
-  } catch (e) { improvementView = { key, record: null, error: e.message }; }
+  } catch (e) {
+    if (!wsp.editing || key !== improvementKey(wsp.editing)) return;
+    improvementView = { key, record: null, error: e.message };
+  }
   improvementRender();
 }
 globalThis.improvementUI = (ed, path) => {
   if (improvementView.key !== improvementKey(path)) { improvement.blocked = false; improvement.lastInput = Date.now(); improvementView = { key: improvementKey(path), record: null, error: '' }; }
   const panel = document.createElement('details'); panel.className = 'improvement-panel';
-  panel.innerHTML = '<summary>Source improvement: <span id="improvement-state">Off</span> · history</summary><p class="improvement-status" role="status"></p><div class="improvement-actions">' + [['resume', 'Resume budget (3)'], ['previous', 'Previous'], ['next', 'Next'], ['recover', 'Recover'], ['export', 'Export history'], ['clear', 'Clear history']].map(([a, label]) => `<button type="button" data-improvement="${a}">${label}</button>`).join('') + '</div><p>Previous/Next restore saved file contents and pause automation. Unsaved edits are never replaced. Local history is not a backup.</p><pre id="improvement-diff"></pre>';
+  panel.innerHTML = '<summary>Source improvement: <span id="improvement-state">Off</span> · view history</summary><p class="improvement-status" role="status"></p><div class="improvement-actions">' + [['resume', 'Resume budget (3)'], ['previous', 'Previous'], ['next', 'Next'], ['recover', 'Recover'], ['export', 'Export history'], ['clear', 'Clear history']].map(([a, label]) => `<button type="button" data-improvement="${a}">${label}</button>`).join('') + '</div><p>Previous/Next restore saved file contents and pause automation. Unsaved edits are never replaced. Local history is not a backup.</p><pre id="improvement-diff"></pre>';
   ed.parentElement.before(panel);
   for (const event of ['input', 'keydown', 'pointerdown']) ed.addEventListener(event, () => { if (!improvement.applying) { improvement.lastInput = Date.now(); if (!improvement.job?.saving) improvement.job?.abort.abort(); } });
   improvementRefresh();

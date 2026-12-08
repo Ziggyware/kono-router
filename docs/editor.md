@@ -26,3 +26,11 @@ Upgrade to a project language service when cross-file/import-aware types or diag
 
 - `deno test -A tests/editor_semantic_test.ts`: binding identity, shadowing, assignment patterns, private fields, static values, JSX/templates/regex/Unicode ranges, malformed/oversized input, and the pinned asset response.
 - With the app running and Playwright Core installed: `CHROMIUM_PATH=/path/to/chromium node tests/editor_browser.mjs`. This also runs `editor_visual_checks.mjs`: source escaping, caret inspection, band preference, newer edits, unsupported languages, 4.5:1 rendered token contrast, desktop/mobile overlay metrics, scroll/wrap behavior, and worker-unavailable fallback.
+
+## Semantic rename
+
+The editor's rename action previews a TypeScript language-service rename for a function-local JavaScript or TypeScript variable or parameter. It resolves lexical bindings rather than replacing matching text, including shadowed names and shorthand properties. The confirmation lists changed lines (up to eight, each clipped to 160 characters); the resulting edit changes only the open buffer and must be saved separately. Revert the buffer before saving if the preview or result is wrong.
+
+This is deliberately **not** a project-wide refactor. Imported and top-level bindings, unsupported languages, syntax errors, files over 100,000 characters, and new names already present in the file are refused. The conservative name-collision check can reject safe changes. Analysis uses a same-origin worker and does not send source to an external service. If the compiler or worker is unavailable or times out, no edit is applied. Rename cannot account for string-based reflection, dynamic evaluation, or external consumers; inspect and test changes before saving.
+
+Run `node --test tests/editor_refactor_test.mjs` with TypeScript 5.9.3 installed to exercise the rename planner.
