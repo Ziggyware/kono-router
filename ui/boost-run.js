@@ -9,6 +9,11 @@ function boostRuns(base, session) {
   }
   return list;
 }
+// Suppress repeated empty automatic plans until the scope or workspace changes.
+function boostIdleKey() {
+  return JSON.stringify([apiBase(), sessionId(), boostConfig, wsp.sel || '', wsp.editing || '',
+    (typeof wsFiles === 'undefined' ? [] : wsFiles.map((f) => [f.path, f.bytes, f.mtime]))]);
+}
 function boostSaveRun(b) {
   const run = { id: b.id, at: b.at, config: b.config, paths: b.paths, results: b.results, active: b.active, note: String(b.note || '').slice(0, 900) };
   const previous = boostRuns(b.base, b.session).filter((r) => r?.id !== b.id);
@@ -17,7 +22,7 @@ function boostSaveRun(b) {
 async function boostStart({ automatic = false } = {}) {
   if (boostSession?.active || improvement.job) return;
   const b = { id: crypto.randomUUID(), at: Date.now(), active: true, stop: false, results: [], paths: [], base: apiBase(), session: sessionId(), config: boostParse(boostConfig), startPath: wsp.editing, activity: improvement.lastInput, manual: !automatic, note: 'Planning scope…' };
-  boostSession = b; boostRenderRun();
+  boostSession = b; improvementRender(); boostRenderRun();
   try {
     if (document.hidden || !wsp.open || current !== 'chat' || wsp.dirty || wsp.stale || chatCtl) throw new Error('Open an idle workspace and save edits before boosting');
     const plan = await boostPlan(b.config);
@@ -26,6 +31,7 @@ async function boostStart({ automatic = false } = {}) {
     if (!b.paths.length) {
       b.note = plan.skipped.length ? `No eligible files: ${plan.skipped.length} skipped. Preview the plan to see why.` : 'No matching source files. Select a file or adjust the boost scope and filters.';
       improvement.note = b.note;
+      if (automatic) b.emptyKey = boostIdleKey();
       return;
     }
     for (const path of b.paths) {
@@ -40,10 +46,10 @@ async function boostStart({ automatic = false } = {}) {
   } catch (e) { b.note = String(e.message).slice(0, 900); b.stop = true; }
   finally {
     b.active = false;
-    b.note = b.stop ? 'Stopped: ' + b.note : b.paths.length ? `Completed ${b.results.length}/${b.paths.length} files. Per-file history retained; this is not an atomic project refactor.` : b.note;
+    b.note = b.stop ? 'Stopped: ' + b.note : b.paths.length ? `Completed ${b.results.length}/${b.paths.length} files: ${b.results.filter((r) => r.status === 'applied').length} changed, ${b.results.filter((r) => r.status !== 'applied').length} unchanged or paused. Static checks do not prove runtime behavior.` : b.note;
     try { boostSaveRun(b); } catch (e) { b.note = e.message; }
     improvement.next = Date.now() + preferences.improveInterval * 1000;
-    boostRenderRun();
+    improvementRender(); boostRenderRun();
   }
 }
 function boostStop() {
@@ -63,6 +69,6 @@ async function boostResetBudgets() {
       await improvementStore(key, record);
     });
   }
-  improvement.blocked = false; improvement.next = Date.now() + preferences.improveInterval * 1000;
+  improvement.blocked = false; if (boostSession) boostSession.emptyKey = null; improvement.next = Date.now() + preferences.improveInterval * 1000;
   return plan.paths.length;
 }

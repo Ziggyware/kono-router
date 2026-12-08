@@ -34,3 +34,9 @@ The editor's rename action previews a TypeScript language-service rename for a f
 This is deliberately **not** a project-wide refactor. Imported and top-level bindings, unsupported languages, syntax errors, files over 100,000 characters, and new names already present in the file are refused. The conservative name-collision check can reject safe changes. Analysis uses a same-origin worker and does not send source to an external service. If the compiler or worker is unavailable or times out, no edit is applied. Rename cannot account for string-based reflection, dynamic evaluation, or external consumers; inspect and test changes before saving.
 
 Run `node --test tests/editor_refactor_test.mjs` with TypeScript 5.9.3 installed to exercise the rename planner.
+
+## Automatic source boosting activity
+
+Source boosting remains opt-in in Settings → Source boosting. When enabled, it runs against the configured scope after the idle interval, while the workspace is open and the tab is visible. It does not replace unsaved or stale editor contents. The workspace activity bar shows planning, model requests, validation, saving, rollback and run outcomes when those stages occur; Stop interrupts work where safe, while an in-progress write or recovery finishes safely. File progress counts completed files, not verification coverage.
+
+An automatic run with no eligible files waits until the scope or workspace listing changes, or file budgets are resumed, instead of repeatedly planning the same empty scope. Use Settings → Source boosting → Preview plan to inspect skipped files. Per-file history is local to the browser and is not a backup. Static checks cannot prove runtime behavior; review changes and test the application.

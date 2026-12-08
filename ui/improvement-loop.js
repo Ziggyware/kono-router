@@ -12,6 +12,7 @@ function improvementWaitReason(now = Date.now()) {
   if (chatCtl) return 'Wait for the current chat response to finish.';
   if (wsp.building) return 'Wait for the workspace build to finish.';
   if (wsp.holdFix) return 'Wait for the workspace safety operation to finish.';
+  if (boostSession?.emptyKey && boostSession.emptyKey === boostIdleKey()) return 'No eligible files in this scope. Change the scope, files, or resume file budgets to try again.';
   if (now < Math.max(improvement.next, improvement.lastInput + preferences.improveInterval * 1000)) return `Waiting for the ${preferences.improveInterval}-second idle interval or cooldown; editing resets the idle timer.`;
   return '';
 }

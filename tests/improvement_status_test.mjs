@@ -48,3 +48,13 @@ test('late history failure cannot replace the newly selected file state', async 
   fail(new Error('old file failed')); await pending;
   assert.equal(t.run('improvementView.key'),'other.js'); assert.equal(t.run('improvementView.error'),'');
 });
+
+test('empty automatic scopes sleep until the workspace or configuration changes', () => {
+  const t = setup();
+  t.ctx.boostIdleKey = () => t.ctx.fingerprint;
+  t.ctx.fingerprint = 'scope-A';
+  t.run('boostSession={emptyKey:"scope-A"}; improvementTick()');
+  assert.equal(t.ctx.starts,0); assert.match(t.status.textContent,/No eligible files/);
+  t.ctx.fingerprint='scope-B'; t.run('improvementTick()');
+  assert.equal(t.ctx.starts,1);
+});

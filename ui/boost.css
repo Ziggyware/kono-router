@@ -17,3 +17,14 @@
 .pixel-debug { margin-top:12px; padding:8px; border:1px solid var(--line); }
 #boost-config :focus-visible, .pixel-panel :focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
 @media(max-width:600px) { .boost-grid { grid-template-columns:1fr; } .boost-weights { grid-template-columns:repeat(2,minmax(0,1fr)); } .boost-actions button { min-height:44px; } }
+
+.boost-activity { display:flex; align-items:center; gap:10px; padding:8px 12px; border-bottom:1px solid var(--line); background:var(--bg-2); min-width:0; }
+.boost-activity-dot { width:8px; height:8px; border-radius:50%; background:var(--dim); flex:none; }
+.boost-activity[data-state="running"] .boost-activity-dot, .boost-activity[data-state="enabled"] .boost-activity-dot { background:var(--acc); }
+.boost-activity[data-state="paused"] .boost-activity-dot { background:var(--warn); }
+.boost-activity-copy { display:grid; gap:1px; flex:1; min-width:0; }
+.boost-activity-copy b { color:var(--fg); font-size:11px; }
+.boost-activity-copy span { color:var(--mid); font-size:11px; line-height:1.35; overflow-wrap:anywhere; }
+.boost-activity progress { width:72px; height:5px; accent-color:var(--acc); }
+.boost-activity .btn { min-height:30px; padding:0 8px; font-size:11px; flex:none; }
+@media(max-width:600px) { .boost-activity { flex-wrap:wrap; } .boost-activity-copy { min-width:calc(100% - 25px); } .boost-activity progress { flex:1; } }
