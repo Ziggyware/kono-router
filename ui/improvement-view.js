@@ -1,0 +1,52 @@
+let improvementView = { key: '', record: null, error: '' };
+function improvementRender() {
+  const r = improvementView.record, busy = Boolean(improvement.job);
+  const note = busy ? (improvement.job.saving ? 'Saving/checking; safety recovery will finish even if disabled.' : 'Reviewing source…') : improvementView.error || (improvement.blocked ? improvement.note : r?.pending ? 'Interrupted write: Recover before continuing.' : r?.used >= 3 ? 'Attempt budget exhausted. Resume explicitly for another three attempts.' : r?.note || improvement.note);
+  for (const el of $$('.improvement-status')) el.textContent = `${preferences.improve ? 'Enabled' : 'Off'} · ${note}${r ? ` · ${r.used}/3 attempts · version ${r.cursor + 1}/${r.versions.length}` : ''}`;
+  for (const b of $$('[data-improvement]')) {
+    const a = b.dataset.improvement;
+    b.disabled = busy || !r || (a === 'previous' && (r.cursor <= 0 || Boolean(r.pending))) || (a === 'next' && (r.cursor >= r.versions.length - 1 || Boolean(r.pending))) || (a === 'recover' && !r.pending) || (a === 'resume' && Boolean(r.pending));
+  }
+  const badge = $('#improvement-state');
+  if (badge) badge.textContent = busy ? 'Running' : !preferences.improve ? 'Off' : r?.pending ? 'Recovery needed' : improvement.blocked || r?.paused || r?.used >= 3 ? 'Paused' : 'Waiting for idle';
+  const diff = $('#improvement-diff');
+  if (diff) {
+    const previous = r?.versions[r.cursor - 1], selected = r?.versions[r.cursor];
+    diff.textContent = r?.pending ? `Pending candidate (not confirmed):\n${r.pending.after.source}` : selected ? `Version ${r.cursor + 1}: ${selected.reason}\n${previous ? 'BEFORE\n' + previous.source + '\nAFTER\n' : ''}${selected.source}` : 'No retained versions for this file.';
+  }
+}
+async function improvementRefresh() {
+  const path = wsp.editing;
+  if (!path) return;
+  const key = improvementKey(path);
+  try {
+    const record = await improvementLoad(key);
+    if (key !== improvementKey(wsp.editing)) return;
+    improvementView = { key, record, error: '' };
+  } catch (e) { improvementView = { key, record: null, error: e.message }; }
+  improvementRender();
+}
+globalThis.improvementUI = (ed, path) => {
+  if (improvementView.key !== improvementKey(path)) { improvement.blocked = false; improvement.lastInput = Date.now(); improvementView = { key: improvementKey(path), record: null, error: '' }; }
+  const panel = document.createElement('details'); panel.className = 'improvement-panel';
+  panel.innerHTML = '<summary>Source improvement: <span id="improvement-state">Off</span> · history</summary><p class="improvement-status" role="status"></p><div class="improvement-actions">' + [['resume', 'Resume budget (3)'], ['previous', 'Previous'], ['next', 'Next'], ['recover', 'Recover'], ['export', 'Export history'], ['clear', 'Clear history']].map(([a, label]) => `<button type="button" data-improvement="${a}">${label}</button>`).join('') + '</div><p>Previous/Next restore saved file contents and pause automation. Unsaved edits are never replaced. Local history is not a backup.</p><pre id="improvement-diff"></pre>';
+  ed.parentElement.before(panel);
+  for (const event of ['input', 'keydown', 'pointerdown']) ed.addEventListener(event, () => { if (!improvement.applying) { improvement.lastInput = Date.now(); if (!improvement.job?.saving) improvement.job?.abort.abort(); } });
+  improvementRefresh();
+};
+document.addEventListener('click', async (event) => {
+  const action = event.target.closest('[data-improvement]')?.dataset.improvement;
+  if (!action || improvement.job) return;
+  if (['resume', 'recover'].includes(action)) return improvementRun(action);
+  const r = improvementView.record;
+  if (!r || improvementView.key !== improvementKey(wsp.editing)) return;
+  if (['previous', 'next'].includes(action)) return improvementRun('history', r.cursor + (action === 'previous' ? -1 : 1));
+  if (action === 'export') {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(r, null, 2)], { type: 'application/json' }));
+    const a = document.createElement('a'); a.href = url; a.download = 'improvement-history.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  const key = improvementView.key;
+  if (action === 'clear') confirmDialog('Permanently clear local history and recovery snapshots? Current saved files are kept. Export history first.', async () => {
+    try { await improvementClear(key, r); improvementRefresh(); } catch (e) { toast(e.message, true); }
+  }, 'Clear history');
+});

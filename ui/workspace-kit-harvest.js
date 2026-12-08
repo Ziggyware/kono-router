@@ -101,6 +101,7 @@ function kitFileMenu(path) {
   const runnable = !isDir && WSP_RUN.test(path);
   const rows = [
     !isDir && { act: "open", icon: "code", label: "Open in editor", desc: `${f.lines ?? "—"} lines · ${wspSize(f.bytes)}` },
+    (isDir || /\.(?:[cm]?[jt]s|[jt]sx|css|html?|json)$/i.test(path)) && { act: "boost", icon: "sparkles", label: `Boost ${isDir ? "folder" : "file"}`, desc: "Configure priorities, compatibility, exclusions and automatic application" },
     runnable && { act: "entry", icon: "play", label: wspEntry() === path ? "Run in live preview" : "Set as entry & run", desc: path },
     !isDir && { act: "ai", icon: "sparkles", label: "Ask AI about this file", desc: "Explain, fix, test or restyle in chat" },
     { act: "newfile", icon: "plus", label: isDir ? "New file here" : "New file in folder", desc: base || "/" },
@@ -142,6 +143,7 @@ fileSheet?.addEventListener("click", async (e) => {
   const p = b.dataset.p, act = b.dataset.fact;
   const isDir = p.endsWith("/");
   const base = isDir ? p : wspDir(p);
+  if (act === "boost") { closeSheets(); globalThis.boostConfigureScope?.(p); return; }
   if (act === "delete") { closeSheets(); wspDelete(p); return; }
   if (act === "open") { closeSheets(); wspEdit(p); return; }
   if (act === "entry") {

@@ -20,6 +20,8 @@
 <link rel="stylesheet" href="/ui/minimal.css">
 <link rel="stylesheet" href="/ui/palette.css">
 <link rel="stylesheet" href="/ui/editor-semantic.css">
+<link rel="stylesheet" href="/ui/improvement.css">
+<link rel="stylesheet" href="/ui/boost.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -200,6 +202,7 @@
         </div>
         <select id="wsp-vp" aria-label="Viewport width" title="Viewport width"><option value="auto">fit</option><option value="390">390</option><option value="768">768</option><option value="1280">1280</option></select>
         <button type="button" class="wsp-sub-btn" id="wsp-inspect-btn" aria-pressed="false" title="Tap an element in the preview to inspect or restyle it"><svg aria-hidden="true"><use href="#i-crosshair"/></svg><span>Inspect</span></button>
+        <button type="button" class="wsp-sub-btn" data-boost-open="workspace" title="Configure source boosting for this workspace">Boost</button>
         <button type="button" class="wsp-sub-btn" id="wsp-reload" title="Rebuild and reload the live view" aria-label="Reload preview"><svg aria-hidden="true"><use href="#i-refresh"/></svg></button>
         <button type="button" class="wsp-sub-btn" id="wsp-live" aria-pressed="true" title="Rebuild automatically when files change">live</button>
         <button type="button" class="wsp-sub-btn" id="wsp-pop" title="Open the live view in the sandbox window" aria-label="Pop out preview"><svg aria-hidden="true"><use href="#i-expand"/></svg></button>
@@ -223,6 +226,7 @@
         <div class="wsp-panes" id="wsp-panes">
         <div class="wsp-ed" id="wsp-ed" role="tabpanel" aria-label="Editor" hidden></div>
         <div class="wsp-view" id="wsp-view" role="tabpanel" aria-label="Preview">
+          <details class="pixel-panel"><summary>Pixel diagnostics</summary><div class="boost-actions"><button type="button" data-pixel="capture">Capture preview pixels</button><label>Upload preview screenshot<input id="pixel-upload" type="file" accept="image/png,image/jpeg,image/webp"></label><button type="button" data-pixel="resample">Resample image</button><button type="button" data-pixel="clear">Clear</button></div><label>Custom image pixels (x,y; x,y)<input id="pixel-points" maxlength="600" placeholder="10,20; 100,100"></label><p>13 fixed points: four corners, center, edge midpoints and quarter points. Capture needs permission and verified same-tab support; uploads have unverified capture time. Coordinates are zero-based image pixels. No screenshot is sent—only bounded color samples.</p><pre id="pixel-output" role="status">No image sampled.</pre></details>
           <div class="wsp-stage" id="wsp-stage">
             <iframe id="wsp-frame" title="Live view" sandbox="allow-scripts allow-modals allow-forms allow-popups"></iframe>
             <div class="wsp-empty" id="wsp-empty" hidden></div>
@@ -557,6 +561,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
         <nav class="settings-nav" aria-label="Settings sections">
           <button type="button" data-settings-target="settings-appearance" aria-current="location">Appearance</button>
           <button type="button" data-settings-target="settings-behavior">Conversation</button>
+          <button type="button" data-settings-target="settings-source">Source boosting</button>
           <button type="button" data-settings-target="settings-generation">Generation</button>
           <button type="button" data-settings-target="settings-connection">Connection</button>
           <button type="button" data-settings-target="settings-data">Data</button>
@@ -588,8 +593,16 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
         <div class="setgroup" id="settings-behavior">
           <div class="setgroup-h"><div><b>Conversation</b><small>Saved on this device, separate from generation options</small></div></div>
           <div id="preference-fields"></div>
-          <button class="btn q" id="reset-preferences" type="button">Restore conversation defaults</button>
+          <button class="btn q" id="reset-preferences" type="button">Restore preference defaults</button>
           <p id="preference-status" role="status" class="dim"></p>
+        </div>
+        <div class="setgroup" id="settings-source">
+          <div class="setgroup-h"><div><b>Source boosting</b><small>Opt-in automatic edits, with local checkpoints and Previous/Next in the editor</small></div></div>
+          <div id="source-preference-fields"></div>
+          <div id="boost-config"></div>
+          <p id="source-preference-status" role="status" class="dim"></p>
+          <p class="improvement-status dim" role="status">Off</p>
+          <p class="dim">Requires browser history storage and complete static checks. Existing file hash guards protect stale writes; this is not a transactional multi-file operation. Static checks do not prove behavior or performance. Export history and use version control for backups.</p>
         </div>
         <div class="setgroup settings-generation" id="settings-generation">
           <div class="setgroup-h"><svg aria-hidden="true"><use href="#i-sliders"/></svg>
@@ -1147,6 +1160,9 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/ui2-nav.js"></script>
 <script src="/ui/ui2-notches.js"></script>
 <script src="/ui/editor-semantic.js"></script>
+<script src="/ui/pixel-sampling.js"></script>
+<script src="/ui/pixel-capture.js"></script>
+<script src="/ui/pixel-events.js"></script>
 <script src="/ui/workspace.js"></script>
 <script src="/ui/workspace-preview.js"></script>
 <script src="/ui/workspace-prelude.js"></script>
@@ -1165,6 +1181,20 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/workspace-kit-recipes.js"></script>
 <script src="/ui/workspace-kit-tools.js"></script>
 <script src="/ui/workspace-kit-wiring.js"></script>
+<script src="/ui/boost-config.js"></script>
+<script src="/ui/boost-profiles.js"></script>
+<script src="/ui/boost-prompt.js"></script>
+<script src="/ui/improvement-data.js"></script>
+<script src="/ui/improvement-db.js"></script>
+<script src="/ui/improvement-io.js"></script>
+<script src="/ui/improvement-commit.js"></script>
+<script src="/ui/improvement.js"></script>
+<script src="/ui/improvement-view.js"></script>
+<script src="/ui/boost-source.js"></script>
+<script src="/ui/boost-run.js"></script>
+<script src="/ui/boost-view.js"></script>
+<script src="/ui/boost-events.js"></script>
+<script src="/ui/improvement-loop.js"></script>
 <script src="/ui/preferences-view.js"></script>
 <script src="/ui/boot.js"></script>
 </body>

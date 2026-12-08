@@ -1,0 +1,9 @@
+.improvement-panel { flex:none; border-bottom:1px solid var(--line); padding:6px 10px; background:var(--bg-2); font:12px/1.5 var(--sans); max-height:32vh; overflow:auto; }
+.improvement-panel summary { cursor:pointer; color:var(--acc); }
+.improvement-panel p { margin:6px 0; color:var(--mid); }
+.improvement-actions { display:flex; flex-wrap:wrap; gap:6px; }
+.improvement-actions button { color:var(--fg); background:var(--bg-3); border:1px solid var(--line-2); padding:5px 8px; min-height:32px; }
+.improvement-actions button:disabled { opacity:.55; cursor:not-allowed; }
+#improvement-diff { margin:8px 0 0; padding:8px; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--fg); background:var(--bg); font:12px/1.5 var(--mono); }
+.improvement-status { overflow-wrap:anywhere; }
+#settings-source .setrow small { display:block; max-width:52ch; }

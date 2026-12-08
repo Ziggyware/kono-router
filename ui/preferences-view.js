@@ -29,13 +29,15 @@ for (const [key, rule] of Object.entries(PREFERENCES)) {
     applyPreferences();
   });
   row.append(copy, input);
-  preferenceFields.append(row);
+  (rule.group === "source" ? $("#source-preference-fields") : preferenceFields).append(row);
 }
 function persistPreferences() {
   const saved = store.set("preferences", preferences);
   $("#preference-status").textContent = saved ? "Saved on this device." : "Not saved: browser storage is unavailable. Changes apply until reload.";
+  $("#source-preference-status").textContent = $("#preference-status").textContent;
 }
 function applyPreferences() {
+  globalThis.improvementSettings?.();
   for (const key of Object.keys(PREFERENCES)) {
     const input = $(`#pref-${key}`);
     if (input.type === "checkbox") input.checked = preferences[key];

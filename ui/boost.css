@@ -1,0 +1,19 @@
+/* Boost controls inherit the dashboard's accessible, user-selected palette. */
+.boost-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+#boost-config { border-top:1px solid var(--line); margin-top:20px; padding-top:12px; }
+#boost-config h4 { font-size:16px; margin:12px 0; color:var(--acc); }
+#boost-config p, .pixel-panel p { font-size:13px; line-height:1.6; }
+#boost-config label, .pixel-panel label { display:flex; flex-direction:column; gap:5px; font-size:13px; }
+#boost-config input, #boost-config select, #boost-config textarea, .pixel-panel input { min-width:0; max-width:100%; box-sizing:border-box; color:var(--fg); background:var(--bg); border:1px solid var(--line-2); padding:8px; font:13px/1.5 var(--sans); }
+.boost-weights { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:12px 0; }
+.boost-weights label { text-transform:capitalize; }
+.boost-objectives textarea { resize:vertical; }
+.boost-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.boost-actions button, #boost-run-output button { color:var(--fg); background:var(--bg-3); border:1px solid var(--line-2); min-height:36px; padding:7px 10px; cursor:pointer; }
+#boost-run-output button { display:block; text-align:left; margin:5px 0; width:100%; overflow-wrap:anywhere; }
+#boost-plan, #pixel-output, .pixel-debug pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:280px; overflow:auto; background:var(--bg); font:12px/1.5 var(--mono); }
+.pixel-panel { flex:none; background:var(--bg-2); border-bottom:1px solid var(--line); padding:6px 10px; max-height:45%; overflow:auto; }
+.pixel-panel summary { cursor:pointer; color:var(--acc); font:12px/1.6 var(--sans); }
+.pixel-debug { margin-top:12px; padding:8px; border:1px solid var(--line); }
+#boost-config :focus-visible, .pixel-panel :focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+@media(max-width:600px) { .boost-grid { grid-template-columns:1fr; } .boost-weights { grid-template-columns:repeat(2,minmax(0,1fr)); } .boost-actions button { min-height:44px; } }

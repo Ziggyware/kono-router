@@ -148,8 +148,8 @@ function wspReportSoon() { clearTimeout(wsp.repTimer); wsp.repTimer = setTimeout
 function wspReport(run = wsp.run) {
   if (!run || !run.sig) return Promise.resolve();
   if (run.reporting) return run.reporting;
-  const body = { sig: run.sig, page: run.page, entry: run.entry || run.page, errors: [...run.errors.values()], warnings: [...run.warnings.values()], logs: run.logs, console: (run.console || []).slice(-20), ms: Math.round(performance.now() - run.t0) };
-  const key = JSON.stringify([body.sig, body.page, body.errors, body.warnings, body.console]);
+  const body = { ...(globalThis.pixelReportFor ? { pixels: globalThis.pixelReportFor(run) } : {}), sig: run.sig, page: run.page, entry: run.entry || run.page, errors: [...run.errors.values()], warnings: [...run.warnings.values()], logs: run.logs, console: (run.console || []).slice(-20), ms: Math.round(performance.now() - run.t0) };
+  const key = JSON.stringify([body.sig, body.page, body.errors, body.warnings, body.console, body.pixels]);
   if (key === wsp.repKey) return Promise.resolve();
   wsp.repKey = key;
   run.reporting = wsExec("app_report", body)

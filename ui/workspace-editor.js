@@ -213,6 +213,7 @@ function wspRenderEditor(force = false) {
   const hlSync = editorAttach(ed, path);
   ed.addEventListener("scroll", hlSync);
   hlSync();
+  globalThis.improvementUI?.(ed, path);
   ed.addEventListener("input", () => { wsp.buffer = ed.value; hlSync(); if (!wsp.dirty) { wsp.dirty = true; wspRenderEditor(); } globalThis.wspKit?.onEditor?.(); });
   ed.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); wspSaveFile(); }
