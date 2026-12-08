@@ -4,6 +4,8 @@ The dashboard has four views: Chat, Media, Tools, and Traces. The workspace and 
 
 The interface uses system fonts, teal actions, blue information, violet visualization accents, and distinct green/amber/red status colors, square edges, visible focus outlines, and light/dark/automatic themes. Selected controls use a tinted background as well as an underline, border, or existing pressed state; color is not the only selection cue. Color-accent presets and decorative themes remain removed. Existing generation, image, tool, connection, data export/import, and workspace controls remain.
 
+Source boosting supports file/folder/workspace scopes, [ranked priorities and portable profiles](boosting.md). Continuous changes are separately opt-in; see [scheduling, history, recovery, and limits](improvement.md). Preview [pixel diagnostics](pixel-diagnostics.md) report actual image colors and provenance in app_debug.
+
 ## Conversation settings
 
 These settings apply immediately, save under `nk.preferences` in this browser, and survive reloads when browser storage is available. No secrets are included in this object. Unknown keys are discarded; malformed values revert to their individual defaults. Saving failures remain visible in the settings status.

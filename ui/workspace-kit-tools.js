@@ -51,6 +51,7 @@ async function kitRuntimeDebug() {
     const all = [...rt, ...st];
     kitOut(koHead(r.ok ? "Runtime & static clean" : "Issues detected", `runtime: ${r.runtime?.status || "unknown"} · ${r.static?.errors ?? 0} static errors · ${(r.runtime?.errors || []).length} runtime errors`)
       + (all.length ? diagRows(all) + `<div class="ko-foot"><button type="button" class="btn" data-ko="fix">${wsIcon("sparkles")} Fix all with AI</button><button type="button" class="btn q" data-ko="console">Open console</button></div>` : `<div class="ko-ok">${wsIcon("check")} App ran with no static or runtime errors.</div>`));
+    $("#wsp-kit-out")?.insertAdjacentHTML("beforeend", pixelPanelHTML(r.pixels));
     kitSync();
   } catch (e) { kitOut(koHead("Debug failed") + `<div class="ko-err">${esc(e.message)}</div>`); }
 }

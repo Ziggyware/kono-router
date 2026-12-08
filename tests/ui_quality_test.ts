@@ -92,6 +92,7 @@ Deno.test("settings exposes generation defaults and grouped, navigable preferenc
   for (
     const [id, label] of [
       ["settings-appearance", "Appearance"],
+      ["settings-source", "Source boosting"],
       ["settings-generation", "Generation"],
       ["settings-connection", "Connection"],
       ["settings-data", "Data"],

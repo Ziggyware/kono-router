@@ -7,6 +7,8 @@ const PREFERENCES = Object.freeze({
   spellcheck: { label: "Check spelling", default: true },
   width: { label: "Reading width", choices: { narrow: "Narrow", normal: "Standard", wide: "Wide" }, default: "normal" },
   comparison: { label: "Models per comparison", choices: { 2: "2 models", 3: "3 models", 4: "4 models" }, default: "3" },
+  improve: { group: "source", label: "Continuous source boosting", hint: "Automatically boosts the configured file, folder or workspace with bounded, statically checked changes. Uses model requests. Never replaces unsaved edits. Off by default.", default: false },
+  improveInterval: { group: "source", label: "Idle interval (seconds)", hint: "At most three attempts per file before explicit Resume. Hidden tabs and closed workspaces do not start runs.", default: 120, min: 30, max: 3600 },
   timeout: { label: "Request timeout (seconds)", hint: "Includes streaming. Stop remains available at any time.", default: 120, min: 10, max: 300 },
 });
 function parsePreferences(input) {

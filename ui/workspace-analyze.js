@@ -195,6 +195,7 @@ async function wspEdit(path, reload = false, at = null) {
   });
 }
 async function wspSaveFile() {
+  if (globalThis.improvementSaving?.()) { toast("wait for automatic validation/recovery to finish", true); return; }
   const path = wsp.editing;
   const ed = $("#wi-ed");
   if (!path || !ed) return;

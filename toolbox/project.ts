@@ -11,6 +11,9 @@
 //              current files.
 
 import { store } from "./store.ts";
+import { checkCandidate } from "./check/candidate.ts";
+import { parsePixels, pixelView } from "./pixels.ts";
+import type { PixelReport } from "./pixels.ts";
 import { text, truncate } from "./util.ts";
 import { checkProject, detectEntry, type Diagnostic, excerpt } from "./check.ts";
 import { allManifests, type Manifest, readAll, workspaceSig } from "./files.ts";
@@ -23,7 +26,7 @@ const MAX_CHECK_BYTES = 512 * 1024;
 
 export interface RuntimeIssue { message: string; path?: string; line?: number; col?: number; kind?: string; stack?: string; count?: number }
 export interface RuntimeConsoleEntry extends RuntimeIssue { level: "log" | "info" | "warn" | "error" }
-export interface RuntimeReport { sig: string; at: number; page: string; entry: string; errors: RuntimeIssue[]; warnings: RuntimeIssue[]; logs: number; console?: RuntimeConsoleEntry[]; ms?: number }
+export interface RuntimeReport { pixels?: PixelReport; sig: string; at: number; page: string; entry: string; errors: RuntimeIssue[]; warnings: RuntimeIssue[]; logs: number; console?: RuntimeConsoleEntry[]; ms?: number }
 
 async function loadFiles(s: S, all: Manifest[]): Promise<Map<string, string | null>> {
   const files = new Map<string, string | null>();
@@ -154,6 +157,7 @@ export const projectTools: ToolSpec[] = [
     parameters: {
       type: "object",
       properties: {
+        candidate: { type: "object", description: "Dry-run a replacement without writing any files.", properties: { path: { type: "string" }, content: { type: "string", description: "Replacement source, at most 16,000 characters; longer inputs are rejected, never truncated." }, expect_sha256: { type: "string" } }, required: ["path", "content", "expect_sha256"], additionalProperties: false },
         path: { type: "string", default: "", description: "Only report on files under this directory (resolution still sees the whole workspace)." },
         entry: { type: "string", description: "Entry point to report as the one the preview runs." },
         limit: { type: "integer", minimum: 1, maximum: 200, default: 60 },
@@ -162,6 +166,7 @@ export const projectTools: ToolSpec[] = [
     },
     run: async (args, ctx) => {
       const s = store(ctx.caps);
+      if (args.candidate !== undefined) return checkCandidate(s, args.candidate);
       const all = (await allManifests(s)).filter((m) => !/(^|\/)\.gitkeep$/.test(m.path));
       if (!all.length) return { ok: true, files_checked: 0, errors: 0, warnings: 0, diagnostics: [], message: "workspace is empty" };
       const res = await runCheck(s, all, { entry: typeof args.entry === "string" ? args.entry : undefined, prefix: String(args.path ?? "").replace(/^\/+|\/+$/g, "") || undefined, limit: Number(args.limit ?? 60) });
@@ -184,6 +189,7 @@ export const projectTools: ToolSpec[] = [
         warnings: { type: "array", items: { type: "object" } },
         logs: { type: "integer", minimum: 0 },
         console: { type: "array", items: { type: "object" }, description: "Recent structured console.log/info/warn/error entries from the preview; bounded diagnostic context, not a full console export." },
+        pixels: { type: "object", description: "Bounded sampled image RGBA pixels with source, coordinates, dimensions, page, signature and sample time; never CSS color guesses." },
         ms: { type: "number", minimum: 0 },
       },
       required: ["sig", "page"],
@@ -202,6 +208,7 @@ export const projectTools: ToolSpec[] = [
         warnings: list(args.warnings),
         logs: Math.max(0, Math.floor(Number(args.logs ?? 0))),
         console: consoleLines,
+        pixels: parsePixels(args.pixels),
         ...(Number.isFinite(Number(args.ms)) ? { ms: Math.round(Number(args.ms)) } : {}),
       };
       await s.put(["app", "runtime"], report, 86_400_000);
@@ -214,7 +221,7 @@ export const projectTools: ToolSpec[] = [
     aliases: ["debug_app", "app_errors", "preview_errors", "run_app", "test_app"],
     timeoutMs: 20_000,
     description:
-      "Debug the workspace app: static diagnostics (as ws_check) plus what the live browser runner observed — uncaught exceptions, promise rejections, console output and failed loads — with source locations and code excerpts. Includes a bounded recent console log (not just a line count) and the latest app_test result with current/stale status and failure details; a current failing test makes ok false. Asks the connected dashboard browser to build and run current files even when its preview is hidden. runtime.status says current, stale/unverified, or none (no runner). By default waits up to 5 s for a fresh report; pass wait_ms: 0 to skip waiting.",
+      "Debug the workspace app: static diagnostics (as ws_check) plus what the live browser runner observed — uncaught exceptions, promise rejections, console output and failed loads — with source locations and code excerpts. Includes pixel RGBA/hex samples (corners, center, edge midpoints, quarter points and configured coordinates) when a user-authorized capture or image was reported; unavailable/stale/unverified provenance is explicit. Includes a bounded recent console log (not just a line count) and the latest app_test result with current/stale status and failure details; a current failing test makes ok false. Asks the connected dashboard browser to build and run current files even when its preview is hidden. runtime.status says current, stale/unverified, or none (no runner). By default waits up to 5 s for a fresh report; pass wait_ms: 0 to skip waiting.",
     parameters: {
       type: "object",
       properties: {
@@ -226,7 +233,7 @@ export const projectTools: ToolSpec[] = [
     run: async (args, ctx) => {
       const s = store(ctx.caps);
       let all = (await allManifests(s)).filter((m) => !/(^|\/)\.gitkeep$/.test(m.path));
-      if (!all.length) return { ok: true, message: "workspace is empty — write the app's files first" };
+      if (!all.length) return { ok: true, pixels: pixelView(undefined, ""), message: "workspace is empty — write the app's files first" };
       let sig = await workspaceSig(s, all);
       const readSig = async () => {
         all = (await allManifests(s)).filter((m) => !/(^|\/)\.gitkeep$/.test(m.path));
@@ -281,7 +288,7 @@ export const projectTools: ToolSpec[] = [
         : status === "stale"
         ? "No static errors; runtime is still unverified — the browser has not reported the current files yet (keep the dashboard tab visible and call app_debug with wait_ms again)."
         : "No static errors; runtime unverified (no browser runner connected).";
-      return { ok: errors === 0 && warnings === 0 && testFailures === 0, runtime_verified: status === "current", sig, ...(stat ? { static: stat } : {}), runtime, tests: testStatus, warning_count: warnings, next };
+      return { pixels: pixelView(report?.pixels, sig, report?.page), ok: errors === 0 && warnings === 0 && testFailures === 0, runtime_verified: status === "current", sig, ...(stat ? { static: stat } : {}), runtime, tests: testStatus, warning_count: warnings, next };
     },
   },
 ];

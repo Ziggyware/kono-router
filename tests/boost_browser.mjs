@@ -1,0 +1,61 @@
+import { chromium } from 'playwright-core';
+import assert from 'node:assert/strict';
+import { boostFixture } from './boost_fixture.mjs';
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ['--no-sandbox'] });
+try {
+  const f = await boostFixture(browser), { page, batch, files } = f;
+  await page.click('[data-boost-open]');
+  assert.equal(await page.inputValue('[data-boost="scope"]'), 'workspace');
+  await page.selectOption('[data-boost="scope"]', 'folder');
+  await page.fill('[data-boost="path"]', 'src'); await page.locator('[data-boost="path"]').press('Tab');
+  await page.selectOption('[data-boost="target"]', 'web2024');
+  await page.fill('[data-weight="accessibility"]', '5'); await page.locator('[data-weight="accessibility"]').press('Tab');
+  await page.fill('#boost-profile-name', 'Team modern'); await page.click('[data-boost-action="save"]');
+  assert.equal(await page.evaluate(() => boostProfiles()['Team modern'].target), 'web2024');
+  await page.click('[data-boost-action="plan"]');
+  await page.waitForFunction(() => document.querySelector('#boost-plan').textContent.includes('src/deep/b.ts'));
+  assert(!await page.locator('#boost-plan').textContent().then((s) => s.includes('vendor/c.ts')));
+  await page.click('[data-boost-action="run"]');
+  await page.waitForFunction(() => boostSession && !boostSession.active);
+  assert.equal(batch.writes.length, 2);
+  assert.equal(batch.candidates.length, 2);
+  assert.equal(await page.isChecked('#pref-improve'), false, 'manual boost works while continuous mode remains opt-in');
+  assert.equal(batch.calls[0].data.boosting.target, 'web2024');
+  assert.equal(batch.calls[0].data.boosting.weights.accessibility, 5);
+  assert.equal(await page.evaluate(() => boostSession.results.filter((r) => r.status === 'applied').length), 2);
+  assert.match(files.get('src/a.ts'), /const value/);
+  assert.match(files.get('src/deep/b.ts'), /const value/);
+  assert.match(files.get('sample.ts'), /var a/);
+  const history = await page.evaluate(() => improvementLoad(improvementKey('src/a.ts')));
+  assert.equal(history.versions.length, 2); assert.equal(history.pending, null);
+  await page.evaluate(() => closeSettings());
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => openSettings());
+  await page.locator('#boost-config').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: '/tmp/boost-mobile.png' });
+  assert.equal(await page.evaluate(() => document.querySelector('#boost-config').scrollWidth <= document.querySelector('#boost-config').clientWidth + 1), true);
+  assert.deepEqual(f.state.errors, []);
+  await f.context.close();
+  for (const scenario of ['stop', 'dirty', 'validation', 'budget', 'listing', 'exclusions', 'automatic']) {
+    const g = await boostFixture(browser);
+    await g.page.evaluate(() => { boostConfig = boostParse({ scope: 'workspace', maxFiles: 3 }); });
+    if (scenario === 'validation') g.batch.failPath = 'src/a.ts';
+    if (scenario === 'listing') g.batch.total = 1001;
+    if (scenario === 'dirty') await g.page.locator('#wi-ed').fill('unsaved');
+    if (scenario === 'budget') await g.page.evaluate(() => { boostConfig.maxFiles = 1; });
+    if (scenario === 'exclusions') await g.page.evaluate(() => { boostConfig.include = '**/*.css'; });
+    if (scenario === 'automatic') await g.page.evaluate(() => { preferences.improve = true; improvement.lastInput = 0; improvement.next = 0; improvementTick(); });
+    else if (scenario === 'stop') {
+      let release; g.batch.block = new Promise((r) => { release = r; });
+      const pending = g.page.evaluate(() => boostStart());
+      await g.page.waitForFunction(() => improvement.job !== null);
+      await g.page.evaluate(() => boostStop()); release(); await pending;
+    } else await g.page.evaluate(() => boostStart());
+    await g.page.waitForFunction(() => boostSession && !boostSession.active);
+    assert.equal(g.batch.writes.length, scenario === 'budget' ? 1 : scenario === 'automatic' ? 3 : scenario === 'validation' ? 1 : 0, scenario);
+    if (scenario === 'validation') assert.equal(g.batch.calls.length, 2, 'failed candidate stops remaining files');
+    assert.deepEqual(g.state.errors, [], scenario);
+    await g.context.close();
+  }
+  console.log('boost scope, profiles, manual/automatic batches, budgets, exclusions, cancellation and candidate safety passed');
+} finally { await browser.close(); }
