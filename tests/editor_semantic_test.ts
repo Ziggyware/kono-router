@@ -5,7 +5,7 @@ interface Token { start: number; end: number; kind: string; role: string; symbol
 interface Analysis { tokens: Token[]; status: string }
 const context = vm.createContext({ ts });
 for (const name of ["editor-token", "editor-analysis"]) vm.runInContext(await Deno.readTextFile(new URL(`../ui/${name}.js`, import.meta.url)), context);
-const analyze = vm.runInContext("analyzeEditor", context) as (source: string, path: string, library?: string) => Analysis;
+const analyze = vm.runInContext("analyzeEditor", context) as (source: string, path: string, library?: string, workspaceFiles?: Record<string, string>) => Analysis;
 function assert(ok: unknown, message: string): asserts ok { if (!ok) throw new Error(message); }
 const occurrences = (source: string, result: Analysis, name: string) => result.tokens.filter((t) => source.slice(t.start, t.end) === name);
 Deno.test("editor resolves bindings, shadowing, read/write roles and literal initializers", () => {
@@ -28,6 +28,19 @@ Deno.test("editor preserves AST token ranges through regex, templates, Unicode, 
     assert(result.tokens.some((t) => t.kind === "string"), "strings parsed");
   }
 });
+Deno.test("editor resolves relative imports across loaded workspace modules", async () => {
+  const library = await (await editorCompilerAsset("library")).text();
+  const source = 'import { answer, label } from "./values.js"; const output = label(String(answer));';
+  const files = { "src/values.ts": 'export const answer = 42; export function label(name: string) { return `Hi ${name}`; }' };
+  const result = analyze(source, "src/main.ts", library, files);
+  const answer = occurrences(source, result, "answer").at(-1)!;
+  const label = occurrences(source, result, "label").at(-1)!;
+  assert(answer.detail.includes("type: 42") || answer.detail.includes("type: number"), `imported type should resolve: ${answer.detail}`);
+  assert(answer.detail.includes("workspace declaration /src/values.ts") && answer.detail.includes("literal initializer: 42"), `origin and initializer should resolve: ${answer.detail}`);
+  assert(label.detail.includes("type: (name: string) => string"), `imported function signature should resolve: ${label.detail}`);
+  assert(result.status.includes("1 local module(s) indexed"), result.status);
+});
+
 Deno.test("editor does not execute expressions or invent imported/runtime values", () => {
   const source = 'import { remote } from "./other"; const run = (() => { throw new Error("EXECUTED"); })(); const result = remote(run); const {x} = {x: 2}; console.log(x);';
   const result = analyze(source, "sample.js");

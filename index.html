@@ -104,9 +104,14 @@
 
 <main>
   <section class="view full" id="v-chat" hidden>
+    <aside class="chat-rail" id="chat-rail" aria-label="Conversation history" hidden>
+      <div class="chat-rail-head"><b>Recent conversations</b><button class="btn q" id="chat-rail-new" type="button">+ New</button></div>
+      <div id="chat-rail-list" class="chat-rail-list"></div>
+      <button class="btn q chat-rail-library" id="chat-rail-library" type="button">Project library…</button>
+    </aside>
     <div class="chat" id="chat-col" data-fold="left" data-fold-label="Chat" data-fold-split="next">
       <div class="chat-topbar">
-        <div class="chat-topbar-title"><span class="chat-topbar-icon"><svg aria-hidden="true"><use href="#i-chat"/></svg></span><span><b>Chat</b><small>Your conversation workspace</small></span></div>
+        <div class="chat-topbar-title"><button class="icon-btn" id="chat-rail-toggle" type="button" aria-controls="chat-rail" aria-expanded="false" aria-label="Show conversation history" title="Show conversation history">☰</button><span class="chat-topbar-icon"><svg aria-hidden="true"><use href="#i-chat"/></svg></span><span><b>Chat</b><small>Your conversation workspace</small></span></div>
         <button class="ws-pill" id="ws-pill" type="button" title="Open Workspace Studio" aria-label="Open Workspace Studio">
           <svg aria-hidden="true"><use href="#i-code"/></svg><span class="ws-pill-txt" id="ws-pill-txt">Workspace</span><span class="ws-pill-n" id="ws-pill-n" hidden></span>
         </button>
@@ -192,6 +197,10 @@
       <div class="wsp-subbar" id="wsp-subbar">
         <select id="wsp-entry" aria-label="Entry point" title="Entry point the live view runs"></select>
         <select id="wsp-layout" aria-label="Editor and preview layout" title="Editor / preview layout: tab, vertical split or horizontal split"><option value="tab">tab</option><option value="vertical">⇹ vertical</option><option value="horizontal">⇅ horizontal</option></select>
+        <div class="wsp-pane-switch" role="group" aria-label="Show code or preview">
+          <button type="button" id="wsp-show-code" aria-pressed="false">Code</button>
+          <button type="button" id="wsp-show-preview" aria-pressed="true">Preview</button>
+        </div>
         <div class="wsp-devices" role="group" aria-label="Preview device width">
           <button type="button" data-vp-set="auto" title="Fit screen">Fit</button>
           <button type="button" data-vp-set="390" title="Phone · 390px">Phone</button>
@@ -1034,14 +1043,18 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
         <div style="display:grid;gap:6px">
           <input id="gh-repo" class="tool-form-in" placeholder="owner/repo — e.g. Ziggyware/my-app" spellcheck="false" aria-label="GitHub repository">
           <div class="row" style="gap:6px">
-            <input id="gh-branch" class="tool-form-in" placeholder="branch" value="main" spellcheck="false" style="max-width:140px" aria-label="GitHub branch">
+            <input id="gh-branch" class="tool-form-in" placeholder="branch" value="main" list="gh-branch-list" spellcheck="false" style="max-width:160px" aria-label="GitHub branch">
+            <datalist id="gh-branch-list"></datalist>
+            <button class="btn q" id="gh-branches" type="button" title="Load branches from this repository">Branches</button>
             <input id="gh-token" class="tool-form-in grow" type="password" placeholder="personal access token (stored only in this browser)" autocomplete="off" aria-label="GitHub token">
           </div>
+          <input id="gh-message" class="tool-form-in" value="Sync from kono workspace" aria-label="GitHub commit message">
           <div class="row" style="gap:8px">
             <button class="btn q" id="gh-push">↑ Push files to GitHub</button>
             <button class="btn q" id="gh-pull">↓ Pull files from GitHub</button>
             <span class="dim" id="gh-stat" style="font-size:11.5px"></span>
           </div>
+          <div class="dim" style="font-size:11px">Push writes one commit per changed file using this message. Pull asks before replacing different local files.</div>
         </div>
       </div>
       <div>

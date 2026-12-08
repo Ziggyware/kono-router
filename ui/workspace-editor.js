@@ -147,6 +147,10 @@ function wspPanes() {
   const name = p ? p.split("/").pop() : "";
   $("#wsp-tabs").innerHTML = (p ? `<button type="button" role="tab" id="wsp-tab-edit" data-t="edit" aria-selected="${!pv}" aria-controls="wsp-ed" tabindex="${pv ? -1 : 0}" title="${esc(p)}">${globalThis.wspKit?.fileIcon?.({ dir: false, name, path: p }) ?? ""}<span class="nm">${esc(name)}</span>${wsp.dirty ? `<span class="dirty" title="unsaved">●</span>` : ""}${wsp.stale === p ? `<span class="note">changed on disk</span>` : ""}<span class="x" data-t="close" role="button" aria-label="Close ${esc(name)}" title="Close">×</span></button>` : "")
     + `<button type="button" role="tab" id="wsp-tab-preview" data-t="preview" aria-selected="${pv}" aria-controls="wsp-view" tabindex="${pv ? 0 : -1}">preview</button>`;
+  const selected = mobileCode ? "edit" : wsp.tab;
+  const codeButton = $("#wsp-show-code"), previewButton = $("#wsp-show-preview");
+  if (codeButton) { codeButton.setAttribute("aria-pressed", String(selected !== "preview")); codeButton.disabled = !p; }
+  previewButton?.setAttribute("aria-pressed", String(selected === "preview"));
   globalThis.wspKit?.onEditor?.();
 }
 function wspTab(t) {
@@ -167,6 +171,15 @@ function wspTab(t) {
 function wspCloseFile() {
   wspGuard(() => { wsp.editing = null; wsp.dirty = false; wsp.buffer = null; wsp.stale = null; wspTab("preview"); wspInspect(); });
 }
+function wspChoosePane(tab) {
+  if (wspPaneMode() !== "tab") {
+    $("#wsp-layout").value = "tab";
+    $("#wsp-layout").dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  wspTab(tab);
+}
+$("#wsp-show-code")?.addEventListener("click", () => wspChoosePane("edit"));
+$("#wsp-show-preview")?.addEventListener("click", () => wspChoosePane("preview"));
 $("#wsp-tabs").addEventListener("click", (e) => {
   const t = e.target.closest("[data-t]")?.dataset.t;
   if (t === "close") wspCloseFile();

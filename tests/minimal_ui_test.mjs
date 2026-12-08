@@ -38,6 +38,30 @@ test('preferences reject hostile persisted values and round-trip valid input', a
   assert(!Object.hasOwn(parse({ unknown: true, __proto__: {} }), 'unknown'));
 });
 
+test('workspace keeps code and preview directly selectable and strips token identity bands', async () => {
+  const semantic = await readFile('ui/editor-semantic.js', 'utf8');
+  const semanticCss = await readFile('ui/editor-semantic.css', 'utf8');
+  const editor = await readFile('ui/workspace-editor.js', 'utf8');
+  assert.match(html, /id="wsp-show-code"[^>]*aria-pressed=/);
+  assert.match(html, /id="wsp-show-preview"[^>]*aria-pressed=/);
+  assert.match(editor, /function wspChoosePane\(tab\)/);
+  assert.match(editor, /wspChoosePane\("edit"\)/);
+  assert.match(editor, /wspChoosePane\("preview"\)/);
+  assert.doesNotMatch(semantic, /Token bands|sem-band-/);
+  assert.doesNotMatch(semanticCss, /sem-band-|sem-identity|text-decoration-style/);
+});
+
+test('chat history rail is hideable and GitHub sync guards branch and pull conflicts', async () => {
+  const library = await readFile('ui/library.js', 'utf8');
+  assert.match(html, /id="chat-rail"[^>]*hidden/);
+  assert.match(html, /id="chat-rail-toggle"[^>]*aria-controls="chat-rail"/);
+  assert.match(library, /store\.set\("chat\.rail", open\)/);
+  assert.match(html, /id="gh-branches"/);
+  assert.match(html, /id="gh-message"/);
+  assert.match(library, /\/branches\?per_page=100/);
+  assert.match(library, /confirm\(`\$\{conflicts\} existing local file/);
+});
+
 test('message timestamps admit only representable integer dates', async () => {
   const context = vm.createContext({});
   vm.runInContext(await readFile('ui/preferences.js', 'utf8'), context);

@@ -1,11 +1,46 @@
 // Runs only in the editor worker (also exercised by the offline regression).
-function analyzeEditor(source, path, library = null) {
+// Workspace files stay local to the browser; relative JS/TS imports resolve
+// against the bounded virtual project snapshot supplied by the main thread.
+function analyzeEditor(source, path, library = null, workspaceFiles = {}) {
   if (source.length > 100000) return { tokens: [], status: 'Syntax only: semantic analysis is limited to 100,000 characters.' };
-  const options = { allowJs: true, checkJs: true, noLib: true, noResolve: true, target: ts.ScriptTarget.Latest, jsx: ts.JsxEmit.Preserve };
-  const file = ts.createSourceFile(path, source, options.target, true);
-  const lib = library ? ts.createSourceFile("lib.es5.d.ts", library, options.target, true) : null;
-  const host = { getSourceFile: (name) => name === path ? file : name === "lib.es5.d.ts" ? lib : undefined, getDefaultLibFileName: () => '', writeFile() {}, getCurrentDirectory: () => '/', getDirectories: () => [], fileExists: (name) => name === path, readFile: () => undefined, getCanonicalFileName: (name) => name, useCaseSensitiveFileNames: () => true, getNewLine: () => '\n' };
-  const program = ts.createProgram(lib ? [path, "lib.es5.d.ts"] : [path], options, host);
+  const options = {
+    allowJs: true, checkJs: true, noLib: true, noResolve: false, noEmit: true,
+    target: ts.ScriptTarget.Latest, jsx: ts.JsxEmit.Preserve,
+    module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
+    skipLibCheck: true,
+  };
+  const canonical = (name) => ts.getNormalizedAbsolutePath("/" + String(name).replace(/^\/+/, "").replace(/\\/g, "/"), "/");
+  const files = new Map();
+  for (const [name, text] of Object.entries(workspaceFiles || {})) {
+    if (typeof text === "string" && text.length <= 100000) files.set(canonical(name), text);
+  }
+  const current = canonical(path);
+  files.set(current, source);
+  if (library) files.set("/lib.es5.d.ts", library);
+  const sourceFiles = new Map();
+  const getSource = (name) => {
+    const key = canonical(name), text = files.get(key);
+    if (text === undefined) return undefined;
+    if (!sourceFiles.has(key)) sourceFiles.set(key, ts.createSourceFile(key, text, options.target, true));
+    return sourceFiles.get(key);
+  };
+  const host = {
+    getSourceFile: (name) => getSource(name),
+    getDefaultLibFileName: () => "/lib.es5.d.ts",
+    writeFile() {},
+    getCurrentDirectory: () => "/",
+    getDirectories: () => [],
+    fileExists: (name) => files.has(canonical(name)),
+    readFile: (name) => files.get(canonical(name)),
+    getCanonicalFileName: canonical,
+    useCaseSensitiveFileNames: () => true,
+    getNewLine: () => "\n",
+  };
+  // Only the open file is a root; TypeScript loads just the relative import graph
+  // it needs through this virtual host, so unrelated project files stay cheap.
+  const roots = [current, ...(library ? ["/lib.es5.d.ts"] : [])];
+  const program = ts.createProgram(roots, options, host);
+  const file = getSource(current);
   const syntax = program.getSyntacticDiagnostics(file);
   if (syntax.length) return { tokens: [], status: 'Syntax only: ' + ts.flattenDiagnosticMessageText(syntax[0].messageText, ' ').slice(0, 180) };
   const checker = program.getTypeChecker(), tokens = [], symbols = new Map();
@@ -19,27 +54,34 @@ function analyzeEditor(source, path, library = null) {
       // Shorthand properties refer to their value binding, not the property symbol.
       const symbol = ts.isShorthandPropertyAssignment(node.parent)
         ? checker.getShorthandAssignmentValueSymbol(node.parent) : checker.getSymbolAtLocation(node);
-      const decl = symbol?.valueDeclaration ?? symbol?.declarations?.[0];
+      let resolved = symbol;
+      if (symbol && (symbol.flags & ts.SymbolFlags.Alias)) {
+        try { resolved = checker.getAliasedSymbol(symbol) || symbol; } catch { resolved = symbol; }
+      }
+      const decl = resolved?.valueDeclaration ?? resolved?.declarations?.[0] ?? symbol?.valueDeclaration ?? symbol?.declarations?.[0];
       token.role = ts.isPropertyAssignment(node.parent) && node.parent.name === node ? 'property'
         : symbol?.declarations?.some((d) => d.name === node) ? 'declaration' : editorTokenRole(node, decl);
       if (symbol && decl) {
         let info = symbols.get(symbol);
         if (!info) {
-          const at = decl.getStart(file), line = file.getLineAndCharacterOfPosition(at).line + 1;
-          info = { id: String(at) + ':' + symbol.name, band: symbols.size % 4, line, initial: editorInitialValue(decl) };
+          const declFile = decl.getSourceFile();
+          const at = decl.getStart(declFile), line = declFile.getLineAndCharacterOfPosition(at).line + 1;
+          info = { id: canonical(declFile.fileName) + ":" + at + ":" + symbol.name, band: symbols.size % 4, line, initial: editorInitialValue(decl) };
           symbols.set(symbol, info);
         }
         token.symbol = info.id;
         token.band = info.band;
         const typeNode = ts.isPropertyAccessExpression(node.parent) && node.parent.name === node ? node.parent : node;
         const type = checker.typeToString(checker.getTypeAtLocation(typeNode)).slice(0, 160);
-        token.detail = `${node.text} · ${token.role} · type: ${type} · declaration line ${info.line} · ${info.initial}`;
-      } else token.detail = `${node.text} · ${token.role} · type/value unavailable (single-file analysis)`;
+        const origin = canonical(decl.getSourceFile().fileName) === current ? `declaration line ${info.line}` : `workspace declaration ${decl.getSourceFile().fileName}:${info.line}`;
+        token.detail = `${node.text} · ${token.role} · type: ${type} · ${origin} · ${info.initial}`;
+      } else token.detail = `${node.text} · ${token.role} · type/value unavailable (unresolved external import or missing workspace file)`;
     } else token.detail = `${token.kind} · ${source.slice(start, end).slice(0, 120)}`;
     tokens.push(token);
   };
   walk(file);
-  return { tokens, status: `Single-file JS/TS analysis${lib ? ' with ES5 core types' : ' (core types unavailable)'}. Imports and newer platform types are not loaded; values are source literals, not runtime values.` };
+  const modules = [...files.keys()].filter((name) => name !== current && name !== "/lib.es5.d.ts" && /\.(?:[cm]?[jt]s|[jt]sx)$/i.test(name)).length;
+  return { tokens, status: `Workspace-aware JS/TS analysis · ${modules} local module(s) indexed${library ? ' with ES5 core types' : ''}. Relative imports resolve only when their target is in this loaded workspace snapshot; external packages and runtime values are not fetched or executed.` };
 }
 function editorInitialValue(decl) {
   const value = decl.initializer;
