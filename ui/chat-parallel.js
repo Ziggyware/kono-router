@@ -204,6 +204,8 @@ $("#cexpand").onclick = () => {
   const comp = document.querySelector(".composer");
   const isExp = comp.classList.toggle("expanded");
   $("#cexpand").title = isExp ? "Contract editor mode" : "Expand editor mode";
+  $("#cexpand").setAttribute("aria-label", isExp ? "Contract editor" : "Expand editor");
+  $("#cexpand").setAttribute("aria-pressed", String(isExp));
   const icon = $("#cexpand use");
   if (icon) icon.setAttribute("href", isExp ? "#i-shrink" : "#i-expand");
   autosize($("#cinput"));
