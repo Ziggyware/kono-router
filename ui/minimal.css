@@ -1,22 +1,8 @@
-/* Paper, ink, graphite, rule, error, success. Geometry carries hierarchy. */
-:root, :root[data-theme="light"] {
-  color-scheme: light;
-  --bg:#f5f5f3; --bg-2:#ffffff; --bg-3:#e8e8e5;
-  --fg:#20201e; --mid:#50504b; --dim:#62625c;
-  --line:#cecec8; --line-2:#62625c;
-  --acc:#20201e; --acc-ink:#ffffff; --acc-soft:#e8e8e5; --acc-line:#62625c;
-  --ok:#28613b; --bad:#a32929; --warn:#705115;
-  --blue:var(--fg); --violet:var(--fg); --vio:var(--fg);
-  --surface:transparent; --surface-2:var(--bg-3); --surface-3:var(--bg-3);
+/* Minimal geometry; semantic colors live in palette.css. */
+:root {
   --r:0px; --r-sm:0px; --r-lg:0px; --shadow:none; --shadow-lg:none;
   --sans:Arial, Helvetica, sans-serif; --mono:ui-monospace, Consolas, monospace;
   --hdr:72px; --tap:40px; --reading:800px;
-}
-:root[data-theme="dark"] {
-  color-scheme:dark; --bg:#20201e; --bg-2:#292927; --bg-3:#383835;
-  --fg:#f5f5f3; --mid:#cecec8; --dim:#b4b4ac;
-  --line:#50504b; --line-2:#b4b4ac; --acc:#f5f5f3; --acc-ink:#20201e;
-  --acc-soft:#383835; --acc-line:#b4b4ac; --ok:#a5d6af; --bad:#ffb4b4; --warn:#e3ce91;
 }
 *, *::before, *::after { box-shadow:none !important; background-image:none !important; border-radius:0 !important; }
 body::before, body::after { display:none; }

@@ -274,7 +274,7 @@ Requests create trace/span records with routing decisions, tool events, and timi
 
 ## Dashboard
 
-The root page uses paper-and-ink styling, square controls, system fonts, and four views:
+The root page uses restrained semantic color, square controls, system fonts, and four views:
 
 - **Chat:** streaming, attachments, model selection, comparison, app builder, and session-scoped workspace.
 - **Media:** image generation.
@@ -283,7 +283,7 @@ The root page uses paper-and-ink styling, square controls, system fonts, and fou
 
 Settings contains Appearance, Conversation, Generation, Connection, Data, and About. Conversation preferences control send keys, draft persistence, follow-scroll, timestamps, spelling, reading width, comparison size, and request timeout. They are validated at load and saved on this device; unavailable browser storage is reported rather than silently claiming success. See [interface settings and migration](docs/interface.md).
 
-UI scripts remain ordered in `index.html`; no bundler is required. `ui/config.js` owns generation defaults, `ui/preferences.js` owns conversation defaults and validation, and `ui/preferences-view.js` derives their controls. `ui/minimal.css` owns the visual tokens over the retained responsive workspace layout.
+UI scripts remain ordered in `index.html`; no bundler is required. `ui/config.js` owns generation defaults, `ui/preferences.js` owns conversation defaults and validation, and `ui/preferences-view.js` derives their controls. `ui/minimal.css` owns the simplified geometry; `ui/palette.css` owns the light/dark semantic colors and control states over the retained responsive workspace layout.
 
 ## Repository map
 

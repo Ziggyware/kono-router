@@ -1,0 +1,46 @@
+/* Color carries actions and state; layout stays in minimal.css. */
+:root, :root[data-theme="light"] {
+  color-scheme:light;
+  --bg:#f4f7fb; --bg-2:#ffffff; --bg-3:#e8eef5;
+  --fg:#1f2937; --mid:#475569; --dim:#526174;
+  --line:#c5d0df; --line-2:#64748b;
+  --acc:#0f6b64; --acc-ink:#ffffff; --acc-soft:#e0f2ef; --acc-line:#32877e;
+  --ok:#17623b; --bad:#b42335; --warn:#875500;
+  --blue:#2457bd; --violet:#7435a8; --vio:var(--violet);
+  --surface:transparent; --surface-2:var(--bg-3); --surface-3:var(--bg-3);
+}
+:root[data-theme="dark"] {
+  color-scheme:dark;
+  --bg:#1b2027; --bg-2:#232a34; --bg-3:#2d3642;
+  --fg:#eef2f7; --mid:#c2cddb; --dim:#a8b7ca;
+  --line:#465567; --line-2:#8a9bb0;
+  --acc:#8bd4c7; --acc-ink:#152a2a; --acc-soft:#263f40; --acc-line:#6ba99f;
+  --ok:#8ed3a6; --bad:#ffacb5; --warn:#edc27a;
+  --blue:#9fc2ff; --violet:#d0b1f2;
+}
+:focus-visible { outline-color:var(--acc) !important; }
+a, .brand b span { color:var(--acc); }
+#nav button[aria-selected="true"], #bnav button[aria-selected="true"] {
+  color:var(--acc); background:var(--acc-soft);
+}
+.welcome .wchips button:hover, .welcome .wchips button:focus-visible {
+  color:var(--acc); background:var(--acc-soft); border-color:var(--acc-line);
+}
+.wrapc:focus-within { border-color:var(--acc); }
+.msg.u { border-left-color:var(--blue); background:var(--surface-2); }
+.settings-nav button[aria-current="location"], .chip[aria-pressed="true"] {
+  color:var(--acc); background:var(--acc-soft); border-color:var(--acc-line);
+}
+#preference-fields input[type="checkbox"], input[type="range"] { accent-color:var(--acc); }
+.toggle { border-color:var(--line-2); background:var(--bg-3); }
+.toggle .thumb { background:var(--mid); }
+.toggle:has(input:checked) .thumb { background:var(--acc-ink); }
+.btn.stop { background-color:var(--bad); color:var(--bg-2); }
+.btn.q.dropc, .err { color:var(--bad); }
+.btn.q.dropc { border-color:var(--bad); }
+.ttabs button[aria-selected="true"] { background:var(--acc-soft); border-bottom:2px solid var(--acc); }
+#prog { background:var(--acc); }
+.viz-titles h4 { color:var(--blue); }
+input:not([type="range"]):not([type="checkbox"]), select, textarea, .btn.q { border-color:var(--line-2); }
+select:not([multiple]) { appearance:auto; padding-right:8px; }
+#prog.on { animation:none; }
