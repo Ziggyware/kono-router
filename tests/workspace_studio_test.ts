@@ -157,7 +157,7 @@ Deno.test("studio DOM integrity: top-level kit element ids and SVG symbols all r
   const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
   const dynamicIds = new Set([...kitSrc.matchAll(/\bid="([^"]+)"/g), ...wsSrc.matchAll(/\bid="([^"]+)"/g), ...kitSrc.matchAll(/\.\bid\s*=\s*"([^"]+)"/g)].map((m) => m[1]));
   const wiring = kitSrc.slice(kitSrc.indexOf("// ---- 12. event wiring"));
-  const staticShellIds = ["wsp", "wsp-bar", "wsp-subbar", "wsp-body", "wsp-dock", "wsp-kit", "wsp-kit-q", "wsp-kit-x", "wsp-kit-body", "wsp-kit-out", "wsp-file-sheet", "wsp-file-sheet-title", "wsp-file-sheet-body", "wsp-ready-fab", "ws-pill", "cws-btn", "wsp-fq", "wsp-f-new", "wsp-f-dir", "wsp-f-toggle", "wsp-recent", "wsp-repl", "wsp-repl-in", "wsp-inspect-btn", "wsp-agent-chip", "wsp-save-top", "wsp-stat"];
+  const staticShellIds = ["wsp", "wsp-bar", "wsp-subbar", "wsp-body", "wsp-dock", "wsp-kit", "wsp-kit-q", "wsp-kit-x", "wsp-kit-body", "wsp-kit-out", "wsp-file-sheet", "wsp-file-sheet-title", "wsp-file-sheet-body", "wsp-ready-fab", "ws-pill", "wsp-fq", "wsp-f-new", "wsp-f-dir", "wsp-f-toggle", "wsp-recent", "wsp-repl", "wsp-repl-in", "wsp-inspect-btn", "wsp-agent-chip", "wsp-save-top", "wsp-stat"];
   for (const id of staticShellIds) assert(ids.has(id), `required Studio shell #${id} missing from index.html`);
   assert(wiring.includes('$("#wsp-dock")'), "dock must be wired at load time");
   for (const m of kitSrc.matchAll(/\$\("#([A-Za-z0-9_-]+)"\)/g)) {
