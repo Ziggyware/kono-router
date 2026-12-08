@@ -233,7 +233,6 @@
         <div class="wsp-panes" id="wsp-panes">
         <div class="wsp-ed" id="wsp-ed" role="tabpanel" aria-label="Editor" hidden></div>
         <div class="wsp-view" id="wsp-view" role="tabpanel" aria-label="Preview">
-          <details class="pixel-panel"><summary>Pixel diagnostics</summary><div class="boost-actions"><button type="button" data-pixel="capture">Capture preview pixels</button><label>Upload preview screenshot<input id="pixel-upload" type="file" accept="image/png,image/jpeg,image/webp"></label><button type="button" data-pixel="resample">Resample image</button><button type="button" data-pixel="clear">Clear</button></div><label>Custom image pixels (x,y; x,y)<input id="pixel-points" maxlength="600" placeholder="10,20; 100,100"></label><p>13 fixed points: four corners, center, edge midpoints and quarter points. Capture needs permission and verified same-tab support; uploads have unverified capture time. Coordinates are zero-based image pixels. No screenshot is sent—only bounded color samples.</p><pre id="pixel-output" role="status">No image sampled.</pre></details>
           <div class="wsp-stage" id="wsp-stage">
             <iframe id="wsp-frame" title="Live view" sandbox="allow-scripts allow-modals allow-forms allow-popups"></iframe>
             <div class="wsp-empty" id="wsp-empty" hidden></div>

@@ -260,8 +260,9 @@ export const projectTools: ToolSpec[] = [
           warnings: report.warnings.slice(0, 10),
           console_lines: report.logs,
           console: (report.console ?? []).slice(-20),
+          pixels: pixelView(report.pixels, sig, report.page),
         }
-        : { status, note: "no browser runner has run this workspace yet; open the workspace in the dashboard to verify runtime behaviour" };
+        : { status, note: "no browser runner has run this workspace yet; open the dashboard to verify runtime behaviour", pixels: pixelView(undefined, sig) };
       const rtErrors = status === "current" ? report!.errors.length : 0;
       const errors = (stat?.errors ?? 0) + rtErrors;
       const rtWarnings = status === "current" ? report!.warnings.length : 0;
@@ -288,7 +289,7 @@ export const projectTools: ToolSpec[] = [
         : status === "stale"
         ? "No static errors; runtime is still unverified — the browser has not reported the current files yet (keep the dashboard tab visible and call app_debug with wait_ms again)."
         : "No static errors; runtime unverified (no browser runner connected).";
-      return { pixels: pixelView(report?.pixels, sig, report?.page), ok: errors === 0 && warnings === 0 && testFailures === 0, runtime_verified: status === "current", sig, ...(stat ? { static: stat } : {}), runtime, tests: testStatus, warning_count: warnings, next };
+      return { ok: errors === 0 && warnings === 0 && testFailures === 0, runtime_verified: status === "current", sig, ...(stat ? { static: stat } : {}), runtime, tests: testStatus, warning_count: warnings, next };
     },
   },
 ];

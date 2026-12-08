@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: kono-router
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: oregon
+    envVars:
+      - key: DENO_DEPLOYMENT_ID
+        generateValue: true
+      - key: ROUTER_API_KEY
+        sync: false
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
+    healthCheckPath: /health
+    autoDeploy: true
+
+# Database (optional - for persistent KV state via Turso)
+# databases:
+#   - name: kono-kv
+#     plan: free
+#     region: oregon
