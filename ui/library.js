@@ -17,7 +17,7 @@ function paintConvList() {
   const box = $("#ws-convs");
   if (!box) return;
   const list = convListMerged();
-  if (!list.length) { box.innerHTML = `<div class="dim" style="font-size:12px">No saved conversations yet.</div>`; return; }
+  if (!list.length) { box.innerHTML = `<div class="dim" style="font-size:12px">No saved conversations yet.</div>`; paintChatRail(); return; }
   box.innerHTML = list.map((c) => `<div class="row" style="gap:6px;border:1px solid var(--line);border-radius:10px;padding:7px 9px">
     <div style="min-width:0"><div style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.title || "Conversation")}</div>
     <div class="dim" style="font-size:10.5px">${c.count ?? (c.messages ?? []).length} messages · ${esc(new Date(c.saved || 0).toLocaleString())}${c.localOnly ? " · local only" : ""}</div></div>
@@ -25,6 +25,13 @@ function paintConvList() {
     <button class="btn q" data-conv-load="${esc(c.id)}" style="font-size:10.5px;padding:2px 8px">Load</button>
     <button class="btn q" data-conv-del="${esc(c.id)}" style="font-size:10.5px;padding:2px 8px">Delete</button>
   </div>`).join("");
+  paintChatRail();
+}
+function paintChatRail() {
+  const box = $("#chat-rail-list");
+  if (!box) return;
+  const list = convListMerged();
+  box.innerHTML = list.length ? list.slice(0, 40).map((c) => `<button type="button" class="chat-rail-item" data-rail-conv="${esc(c.id)}"><span>${esc(c.title || "Conversation")}</span><small>${c.count ?? (c.messages ?? []).length} messages${c.localOnly ? " · local" : ""}</small></button>`).join("") : `<div class="chat-rail-empty">No saved conversations yet.</div>`;
 }
 async function refreshConvList() {
   try { const d = await req("/v1/conversations"); convRemote = d.items ?? []; }
@@ -51,22 +58,51 @@ $("#ws-save-conv")?.addEventListener("click", async () => {
     else toast("conversation could not be saved — storage full and " + reason, true);
   }
 });
+
+async function loadConversation(id) {
+  let item = null;
+  try { item = await req("/v1/conversations/" + encodeURIComponent(id)); } catch { /* use the local copy when offline */ }
+  if (!item || !Array.isArray(item.messages)) item = localLib().find((c) => c.id === id) ?? null;
+  if (!item) { toast("conversation not found", true); return; }
+  conv.messages = JSON.parse(JSON.stringify(item.messages ?? []));
+  conv.savedAt = item.saved || Date.now();
+  saveConv(); renderThread(); updateModelHint();
+  if (item.session) switchChatSession(item.session);
+  closeSheets(); go("chat");
+  toast("conversation loaded");
+}
+const chatRail = $("#chat-rail"), chatRailToggle = $("#chat-rail-toggle");
+function closeMobileChatRail() {
+  if (!matchMedia("(max-width:700px)").matches || !chatRail || !chatRailToggle) return;
+  chatRail.hidden = true;
+  chatRailToggle.setAttribute("aria-expanded", "false");
+  chatRailToggle.setAttribute("aria-label", "Show conversation history");
+  chatRailToggle.title = "Show conversation history";
+  store.set("chat.rail", false);
+}
+$("#chat-rail-list")?.addEventListener("click", async (e) => {
+  const item = e.target.closest("[data-rail-conv]");
+  if (item) { await loadConversation(item.dataset.railConv); closeMobileChatRail(); }
+});
+if (chatRail && chatRailToggle) {
+  chatRail.hidden = !store.get("chat.rail", false);
+  const syncRail = () => {
+    const open = !chatRail.hidden;
+    chatRailToggle.setAttribute("aria-expanded", String(open));
+    chatRailToggle.setAttribute("aria-label", `${open ? "Hide" : "Show"} conversation history`);
+    chatRailToggle.title = `${open ? "Hide" : "Show"} conversation history`;
+    store.set("chat.rail", open);
+  };
+  chatRailToggle.addEventListener("click", () => { chatRail.hidden = !chatRail.hidden; syncRail(); if (!chatRail.hidden) renderWsConvs(); });
+  $("#chat-rail-new")?.addEventListener("click", () => { $("#cnew")?.click(); closeMobileChatRail(); });
+  $("#chat-rail-library")?.addEventListener("click", () => wsDrawerOpen());
+  syncRail();
+  if (!chatRail.hidden) renderWsConvs();
+}
+
 $("#ws-convs")?.addEventListener("click", async (e) => {
   const load = e.target.closest("[data-conv-load]");
-  if (load) {
-    const id = load.dataset.convLoad;
-    let item = null;
-    try { item = await req("/v1/conversations/" + encodeURIComponent(id)); } catch { /* fall back to the local copy */ }
-    if (!item || !Array.isArray(item.messages)) item = localLib().find((c) => c.id === id) ?? null;
-    if (!item) { toast("conversation not found", true); return; }
-    conv.messages = JSON.parse(JSON.stringify(item.messages ?? []));
-    conv.savedAt = item.saved || Date.now();
-    saveConv(); renderThread(); updateModelHint();
-    if (item.session) switchChatSession(item.session);
-    closeSheets(); go("chat");
-    toast("conversation loaded");
-    return;
-  }
+  if (load) { await loadConversation(load.dataset.convLoad); return; }
   const del = e.target.closest("[data-conv-del]");
   if (del) {
     const id = del.dataset.convDel;
@@ -79,9 +115,21 @@ $("#ws-convs")?.addEventListener("click", async (e) => {
 
 // GitHub sync (Contents API; token stays in this browser)
 function ghCfg() { return store.get("gh", { repo: "", branch: "main", token: "" }); }
-function ghSave() { store.set("gh", { repo: $("#gh-repo").value.trim(), branch: $("#gh-branch").value.trim() || "main", token: $("#gh-token").value }); }
-function ghLoad() { const c = ghCfg(); $("#gh-repo").value = c.repo || ""; $("#gh-branch").value = c.branch || "main"; $("#gh-token").value = c.token || ""; }
-for (const id of ["#gh-repo", "#gh-branch", "#gh-token"]) $(id)?.addEventListener("change", ghSave);
+function ghSave() { store.set("gh", { repo: $("#gh-repo").value.trim(), branch: $("#gh-branch").value.trim() || "main", token: $("#gh-token").value, message: $("#gh-message")?.value.trim() || "Sync from kono workspace" }); }
+function ghLoad() { const c = ghCfg(); $("#gh-repo").value = c.repo || ""; $("#gh-branch").value = c.branch || "main"; $("#gh-token").value = c.token || ""; $("#gh-message").value = c.message || "Sync from kono workspace"; }
+for (const id of ["#gh-repo", "#gh-branch", "#gh-token", "#gh-message"]) $(id)?.addEventListener("change", ghSave);
+const ghRepoValid = (repo) => /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo);
+$("#gh-branches")?.addEventListener("click", async () => {
+  ghSave();
+  const { repo } = ghCfg(), stat = $("#gh-stat");
+  if (!ghRepoValid(repo)) { stat.textContent = "set a valid owner/repo first"; return; }
+  stat.textContent = "loading branches…";
+  try {
+    const branches = await ghApi(`/repos/${repo}/branches?per_page=100`);
+    $("#gh-branch-list").innerHTML = branches.map((b) => `<option value="${esc(b.name)}"></option>`).join("");
+    stat.textContent = `loaded ${branches.length} branch(es)`;
+  } catch (e) { stat.textContent = "branch lookup failed: " + e.message; }
+});
 const ghPath = (path) => path.split("/").map(encodeURIComponent).join("/");
 async function ghApi(path, opts = {}) {
   const { token } = ghCfg();
@@ -96,44 +144,87 @@ $("#gh-push")?.addEventListener("click", async () => {
   ghSave();
   const { repo, branch } = ghCfg();
   const stat = $("#gh-stat");
-  if (!repo.includes("/")) { stat.textContent = "set owner/repo first"; return; }
-  stat.textContent = "pushing…";
+  if (!ghRepoValid(repo)) { stat.textContent = "set a valid owner/repo first"; return; }
+  stat.textContent = "checking workspace changes…";
   try {
     const list = await wsExec("fs_list", { limit: 200 });
-    let done = 0, skipped = 0;
+    const pending = [];
+    let skipped = 0, unchanged = 0;
+    const message = ghCfg().message || "Sync from kono workspace";
     for (const file of list.files ?? []) {
       if (file.bytes > 900000) { skipped++; continue; }
       const read = await wsExec("fs_read", { path: file.path });
       if (read.binary) { skipped++; continue; }
+      const content = read.content ?? "";
       let sha;
-      try { sha = (await ghApi(`/repos/${repo}/contents/${ghPath(file.path)}?ref=${encodeURIComponent(branch)}`)).sha; } catch { /* new file */ }
-      await ghApi(`/repos/${repo}/contents/${ghPath(file.path)}`, { method: "PUT", body: JSON.stringify({ message: "sync from kono workspace", branch, content: b64encodeText(read.content ?? ""), ...(sha ? { sha } : {}) }) });
-      done++;
-      stat.textContent = `pushing… ${done}`;
+      try {
+        const existing = await ghApi(`/repos/${repo}/contents/${ghPath(file.path)}?ref=${encodeURIComponent(branch)}`);
+        sha = existing.sha;
+        if (existing.encoding === "base64" && typeof existing.content === "string" && b64decodeText(existing.content) === content) { unchanged++; continue; }
+      } catch (e) { if (!String(e.message).includes("GitHub 404")) throw e; /* new file */ }
+      pending.push({ path: file.path, sha, content });
     }
-    stat.textContent = `pushed ${done} file(s)${skipped ? `, skipped ${skipped} (binary or too large)` : ""}`;
+    if (!pending.length) {
+      stat.textContent = `no changes to push${unchanged ? ` · ${unchanged} unchanged` : ""}${skipped ? ` · skipped ${skipped}` : ""}`;
+      return;
+    }
+    const preview = pending.slice(0, 20).map((f) => `${f.sha ? "~" : "+"} ${f.path}`).join("\n");
+    const more = pending.length > 20 ? `\n… and ${pending.length - 20} more` : "";
+    if (!confirm(`Review push to ${repo}:${branch} (${pending.length} changed file(s))\n\n${preview}${more}\n\nEach file creates a separate commit with: “${message}”\nContinue?`)) {
+      stat.textContent = `push cancelled · ${pending.length} changed file(s) not sent`;
+      return;
+    }
+    let done = 0;
+    for (const file of pending) {
+      await ghApi(`/repos/${repo}/contents/${ghPath(file.path)}`, { method: "PUT", body: JSON.stringify({ message, branch, content: b64encodeText(file.content), ...(file.sha ? { sha: file.sha } : {}) }) });
+      done++;
+      stat.textContent = `pushing… ${done}/${pending.length}`;
+    }
+    stat.textContent = `pushed ${done} file(s)${unchanged ? ` · ${unchanged} unchanged` : ""}${skipped ? ` · skipped ${skipped} (binary or too large)` : ""}`;
     toast("workspace pushed to GitHub");
-  } catch (e) { stat.textContent = "push failed: " + e.message; }
+  } catch (e) {
+    const collision = String(e.message).includes("GitHub 409") || String(e.message).includes("GitHub 422");
+    stat.textContent = (collision ? "push conflict — branch changed during sync; refresh and retry: " : "push failed: ") + e.message;
+  }
 });
 $("#gh-pull")?.addEventListener("click", async () => {
   ghSave();
   const { repo, branch } = ghCfg();
   const stat = $("#gh-stat");
-  if (!repo.includes("/")) { stat.textContent = "set owner/repo first"; return; }
-  stat.textContent = "pulling…";
+  if (!ghRepoValid(repo)) { stat.textContent = "set a valid owner/repo first"; return; }
+  stat.textContent = "checking for conflicts…";
   try {
     const tree = await ghApi(`/repos/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`);
+    if (tree.truncated) throw new Error("GitHub tree is truncated; narrow the pull to a smaller repository");
     const blobs = (tree.tree ?? []).filter((n) => n.type === "blob").slice(0, 100);
-    let done = 0, skipped = 0;
+    const local = await wsExec("fs_list", { limit: 500 });
+    const localPaths = new Set((local.files ?? []).map((f) => f.path));
+    const incoming = [];
+    let skipped = 0, conflicts = 0;
     for (const node of blobs) {
       if ((node.size ?? 0) > 512000) { skipped++; continue; }
       const file = await ghApi(`/repos/${repo}/contents/${ghPath(node.path)}?ref=${encodeURIComponent(branch)}`);
       if (file.encoding !== "base64" || typeof file.content !== "string") { skipped++; continue; }
-      await wsExec("fs_write", { path: node.path, content: b64decodeText(file.content) });
-      done++;
-      stat.textContent = `pulling… ${done}`;
+      const content = b64decodeText(file.content);
+      if (localPaths.has(node.path)) {
+        const current = await wsExec("fs_read", { path: node.path });
+        if (current.binary) { skipped++; continue; }
+        if ((current.content ?? "") === content) continue;
+        conflicts++;
+      }
+      incoming.push({ path: node.path, content });
     }
-    stat.textContent = `pulled ${done} file(s)${skipped ? `, skipped ${skipped}` : ""}`;
+    if (conflicts && !confirm(`${conflicts} existing local file(s) differ from GitHub. Replace those files with the selected branch? This cannot be undone.`)) {
+      stat.textContent = `pull cancelled · ${conflicts} conflicting file(s) left untouched`;
+      return;
+    }
+    let done = 0;
+    for (const file of incoming) {
+      await wsExec("fs_write", { path: file.path, content: file.content });
+      done++;
+      stat.textContent = `pulling… ${done}/${incoming.length}`;
+    }
+    stat.textContent = `pulled ${done} file(s)${conflicts ? ` · replaced ${conflicts} existing file(s)` : ""}${skipped ? ` · skipped ${skipped}` : ""}`;
     wsRefresh();
     toast("workspace pulled from GitHub");
   } catch (e) { stat.textContent = "pull failed: " + e.message; }

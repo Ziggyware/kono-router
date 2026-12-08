@@ -1,8 +1,6 @@
 /* No padding, borders or font changes on tokens: textarea geometry is exact. */
 .sem-panel { flex:none; padding:7px 10px; border-bottom:1px solid var(--line); background:var(--bg-2); font:12px/1.5 var(--sans); }
 .sem-legend { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
-.sem-legend button { padding:4px 8px; border:1px solid var(--line-2); background:var(--bg-2); color:var(--fg); }
-.sem-legend button[aria-pressed="true"] { color:var(--acc); background:var(--acc-soft); border-color:var(--acc); }
 .sem-legend span, .sem-panel p { color:var(--dim); }
 .sem-panel p { margin:4px 0; }
 .sem-detail { display:block; color:var(--fg); overflow-wrap:anywhere; max-height:4.5em; overflow:auto; }
@@ -13,24 +11,6 @@
 .wi-hl .sem-number { color:var(--blue); background-color:color-mix(in srgb, var(--blue) 7%, var(--bg-2)); }
 .wi-hl .sem-literal { color:var(--warn); background-color:color-mix(in srgb, var(--warn) 7%, var(--bg-2)); }
 .wi-hl .sem-punctuation, .wi-hl .sem-gap { color:var(--dim); }
-.sem-band-0 { --sem-identity:var(--acc); }
-.sem-band-1 { --sem-identity:var(--blue); }
-.sem-band-2 { --sem-identity:var(--violet); }
-.sem-band-3 { --sem-identity:var(--warn); }
-.wi-hl [data-symbol] {
-  background-color:color-mix(in srgb, var(--sem-identity) 12%, var(--bg-2));
-  text-decoration:underline dotted var(--sem-identity); text-decoration-thickness:2px; text-underline-offset:3px;
-}
-.wi-hl .sem-declaration { text-decoration-style:solid; }
-.wi-hl .sem-write { text-decoration-style:double; }
-.wi-hl .sem-readwrite { text-decoration-style:wavy; }
-.wi-hl .sem-property { text-decoration-style:dashed; }
-.wi-hl .sem-active { outline:1px solid var(--sem-identity); outline-offset:0; }
-.wi-hl.sem-off .sem-token { background-color:transparent; text-decoration:none; outline:none; }
-@media (forced-colors:active) {
-  .wi-hl [data-symbol] { text-decoration-color:CanvasText; }
-  .wi-hl .sem-active { outline-color:Highlight; }
-}
 @media (max-width:600px) {
   .sem-panel { padding:5px 8px; font-size:11px; max-height:24vh; overflow:auto; }
 }
