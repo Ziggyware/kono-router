@@ -11,7 +11,7 @@ async function improvementCommit(job, record, target, baseline, cursor = null) {
   record.pending = { before: current, after: target };
   record.note = 'Write/check pending. Recover if interrupted.';
   record = await improvementStore(job.key, record);
-  job.saving = true; improvementRender();
+  job.saving = true; improvementStage(job, 'Saving and checking the change');
   const readonly = job.ed?.readOnly;
   if (job.ed) job.ed.readOnly = true;
   let written = false;
@@ -35,6 +35,7 @@ async function improvementCommit(job, record, target, baseline, cursor = null) {
     // If a response was lost, written may be false although the server saved.
     // Keep that journal pending: explicit recovery reconciles actual hashes.
     if (written) {
+      improvementStage(job, 'Rolling back after a failed check');
       try {
         await improvementTool(job, 'fs_write', { path: job.path, content: current.source, expect_sha256: target.sha });
         record = await improvementLoad(job.key);

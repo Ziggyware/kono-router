@@ -215,6 +215,13 @@
         <button type="button" class="wsp-sub-btn" id="wsp-live" aria-pressed="true" title="Rebuild automatically when files change">live</button>
         <button type="button" class="wsp-sub-btn" id="wsp-pop" title="Open the live view in the sandbox window" aria-label="Pop out preview"><svg aria-hidden="true"><use href="#i-expand"/></svg></button>
       </div>
+      <div class="boost-activity" id="boost-activity" aria-label="Source boosting activity">
+        <span class="boost-activity-dot" aria-hidden="true"></span>
+        <div class="boost-activity-copy"><b id="boost-activity-title">Source boosting off</b><span id="boost-activity-detail" role="status" aria-live="polite">Enable in settings to run automatically when the workspace is idle.</span></div>
+        <progress id="boost-activity-progress" max="1" value="0" aria-label="Files completed in current source boost" hidden></progress>
+        <button type="button" class="btn q" id="boost-activity-stop" hidden>Stop</button>
+        <button type="button" class="btn q" id="boost-activity-settings">Settings</button>
+      </div>
       <div class="wsp-body" id="wsp-body">
         <div class="wsp-left" id="wsp-left" data-fold="left" data-fold-label="Files" data-fold-split="next">
           <div class="wsp-files-bar">

@@ -3,7 +3,7 @@ function improvementRender() {
   const r = improvementView.record, busy = Boolean(improvement.job);
   const running = busy || Boolean(boostSession?.active);
   const wait = running ? '' : improvementWaitReason();
-  const note = busy ? (improvement.job.saving ? 'Saving/checking; safety recovery will finish even if disabled.' : 'Reviewing source…')
+  const note = busy ? `${improvement.job.stage || 'Reviewing source'} · ${improvement.job.path}${improvement.job.saving ? ' · safety recovery will finish even if stopped.' : ''}`
     : boostSession?.active ? boostSession.note || 'Preparing source boost…'
     : improvementView.error ? 'History unavailable: ' + improvementView.error
     : r?.pending ? 'Interrupted write: Recover before continuing.'
@@ -21,6 +21,7 @@ function improvementRender() {
     const state = running ? 'Running' : !preferences.improve ? 'Off' : improvementView.error ? 'History unavailable' : r?.pending ? 'Recovery needed' : improvement.blocked || r?.paused || r?.used >= 3 ? 'Paused' : wait ? 'Waiting' : 'Ready';
     if (badge.textContent !== state) badge.textContent = state;
   }
+  if (typeof boostActivityRender === 'function') boostActivityRender(wait);
   const diff = $('#improvement-diff');
   if (diff) {
     const previous = r?.versions[r.cursor - 1], selected = r?.versions[r.cursor];
