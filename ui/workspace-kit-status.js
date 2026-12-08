@@ -53,7 +53,7 @@ function kitSync() {
   if (pvDot) { pvDot.hidden = !(kit.ready && !wspHasErrors()); pvDot.className = "wd-badge dot ok"; }
   badge($("#wdb-console"), findings ? String(findings) : "", errors ? "err" : warnings ? "warn" : "");
 
-  // Chat launchers (topbar pill + composer button)
+  // Single workspace launcher in the chat topbar
   const pill = $("#ws-pill"), pillTxt = $("#ws-pill-txt"), pillN = $("#ws-pill-n");
   const hasActivity = live.length > 0 || Boolean(chatCtl) || wspHasFindings();
   if (pill) {
@@ -63,11 +63,6 @@ function kitSync() {
     pill.classList.toggle("warn", Boolean(!errors && warnings && !chatCtl));
     pillTxt.textContent = chatCtl ? (kit.lastTool ? kit.lastTool.split(",")[0] : "Building…") : errors ? `${errors} error${errors > 1 ? "s" : ""}` : warnings ? `${warnings} warning${warnings > 1 ? "s" : ""}` : live.length ? `${live.length} file${live.length === 1 ? "" : "s"}` : "Workspace";
     pillN.hidden = true;
-  }
-  const cws = $("#cws-btn"), cwsN = $("#cws-n");
-  if (cws) {
-    cws.classList.toggle("on", hasActivity && !wsp.open);
-    if (cwsN) { cwsN.hidden = !(findings || live.length); cwsN.textContent = findings ? String(findings) : live.length ? String(live.length) : ""; cwsN.className = "cws-n" + (errors ? " err" : warnings ? " warn" : ""); }
   }
   if (wsp.open && !$("#wsp-ready-fab").hidden) fabShow();
 }

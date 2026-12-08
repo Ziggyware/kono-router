@@ -15,6 +15,12 @@ test('removed views have no markup, navigation or loaded scripts', async () => {
   for (const [, file] of html.matchAll(/(?:src|href)="\/(ui\/[^"?#]+)"/g)) await access(file);
 });
 
+test('workspace has one primary launcher instead of three duplicate entry points', () => {
+  assert.match(html, /id="ws-pill"[^>]*aria-label="Open Workspace Studio"/);
+  assert.doesNotMatch(html, /id="cws-btn"|data-cm="workspace"/);
+  assert.equal([...html.matchAll(/aria-label="Open Workspace Studio"/g)].length, 1);
+});
+
 test('preferences reject hostile persisted values and round-trip valid input', async () => {
   const code = await readFile('ui/preferences.js', 'utf8');
   const context = vm.createContext({});

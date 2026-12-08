@@ -51,7 +51,7 @@ header { padding:0 32px; background:var(--bg); border-bottom:2px solid var(--fg)
   :root { --hdr:58px; }
   header { padding:0 16px; gap:12px; }
   .brand b { display:block; font-size:21px; }
-  #kbtn, #cws-btn { display:none; }
+  #kbtn { display:none; }
   .chat-topbar { padding:10px 16px; }
   .welcome { padding:32px 24px; }
   #bnav { background:var(--bg); border-top:2px solid var(--fg); }
