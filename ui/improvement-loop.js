@@ -1,3 +1,20 @@
+// The status and scheduler share the same gates; never relax edit safety to
+// make the UI appear active. The interval is measured from the latest input
+// or the end of the previous run, whichever is later.
+function improvementWaitReason(now = Date.now()) {
+  if (!preferences.improve) return 'Automatic source boosting is off.';
+  if (improvement.blocked) return improvement.note || 'Source boosting is paused.';
+  if (document.hidden) return 'Return to this tab to start a run.';
+  if (!wsp.open) return 'Open the workspace to start a run.';
+  if (current !== 'chat') return 'Return to Chat to start a run.';
+  if (wsp.dirty) return 'Save or discard unsaved edits before boosting.';
+  if (wsp.stale) return 'Resolve the stale file before boosting.';
+  if (chatCtl) return 'Wait for the current chat response to finish.';
+  if (wsp.building) return 'Wait for the workspace build to finish.';
+  if (wsp.holdFix) return 'Wait for the workspace safety operation to finish.';
+  if (now < Math.max(improvement.next, improvement.lastInput + preferences.improveInterval * 1000)) return `Waiting for the ${preferences.improveInterval}-second idle interval or cooldown; editing resets the idle timer.`;
+  return '';
+}
 function improvementPreferences() {
   improvement.lastInput = Date.now(); improvement.blocked = false;
   if (!preferences.improve) { if (!improvement.job?.saving) improvement.job?.abort.abort(); improvement.note = 'No passes scheduled'; }
@@ -7,9 +24,8 @@ globalThis.improvementSettings = improvementPreferences;
 function improvementTick() {
   const job = improvement.job;
   if (job && !job.saving && (document.hidden || !wsp.open || current !== 'chat' || (!job.batch && wsp.editing !== job.path) || chatCtl || job.key !== improvementKey(job.path))) job.abort.abort();
-  if (boostSession?.active) return;
-  if (!preferences.improve || improvement.job || improvement.blocked || document.hidden || !wsp.open || current !== 'chat' || Date.now() < Math.max(improvement.next, improvement.lastInput + preferences.improveInterval * 1000)) return;
-  if (wsp.dirty || wsp.stale || chatCtl || wsp.building || wsp.holdFix) return;
+  improvementRender();
+  if (boostSession?.active || improvement.job || improvementWaitReason()) return;
   boostStart({ automatic: true });
 }
 setInterval(improvementTick, 1000);

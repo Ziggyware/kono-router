@@ -1,7 +1,7 @@
 // ---- advanced source-code analysis (per file type, cross-file) ------------
 // A lightweight language-aware index over every text file in the workspace:
-// find-in-files, go-to-definition and rename (refactor) all work across file
-// types; build-time diagnostics come from ws_check and run-time ones from the
+// find-in-files and go-to-definition work across file types; semantic rename
+// is intentionally restricted to local JS/TS bindings in the open buffer; build-time diagnostics come from ws_check and run-time ones from the
 // live preview report. Heavier checks (full TS checker) run server-side.
 function langOf(path) {
   const p = String(path || "").toLowerCase();
@@ -108,38 +108,33 @@ async function wiGoDef() {
   wiShowResults(`go to definition of “${w}” — ${rows.length} location${rows.length === 1 ? "" : "s"}`, rows.slice(0, 300));
 }
 async function wiRename() {
+  const ed = $("#wi-ed"), path = wsp.editing;
+  if (!ed || !path) return;
+  const source = ed.value, offset = ed.selectionStart;
   const w = wiWordAtCaret();
-  if (!w) { toast("put the caret on the symbol to rename"); return; }
-  const nw = window.prompt(`Refactor: rename “${w}” to (applied across ALL workspace files):`, w);
-  if (!nw || nw === w) return;
-  if (!/^[A-Za-z_$][\w$]*$/.test(nw)) { toast("not a valid identifier", true); return; }
-  const files = await wspAllText();
-  const re = new RegExp(`\\b${w.replace(/\$/g, "\\$")}\\b`, "g");
-  let changedFiles = 0, occurrences = 0;
-  for (const [path, content] of files) {
-    re.lastIndex = 0;
-    if (!re.test(content)) continue;
-    re.lastIndex = 0;
-    const matches = content.match(re) ?? [];
-    const next = content.replace(re, nw);
-    const sha = wsp.cache.get(path)?.sha;
-    try {
-      const r = await wsExec("fs_write", { path, content: next, ...(sha ? { expect_sha256: sha } : {}) });
-      wsp.cache.set(path, { ...(wsp.cache.get(path) ?? { sig: "", sha: "", content: "", binary: false, mime: "" }), content: next, sha: r.sha256 });
-      changedFiles++;
-      occurrences += matches.length;
-    } catch (e) { toast(`rename: ${path} failed: ${e.message}`, true); }
-  }
-  if (wsp.editing && files.has(wsp.editing)) {
-    const ed = $("#wi-ed");
-    if (ed) {
-      re.lastIndex = 0;
-      ed.value = ed.value.replace(re, nw);
-      ed.dispatchEvent(new Event("input"));
-    }
-  }
-  await wsRefresh(true);
-  toast(`renamed ${w} → ${nw}: ${occurrences} occurrence(s) in ${changedFiles} file(s)`);
+  if (!w) { toast("put the caret inside a local identifier", true); return; }
+  const nw = window.prompt(`Rename local symbol “${w}” in ${path} (preview before applying):`, w);
+  if (nw === null || !nw.trim()) return;
+  let worker, timer;
+  try {
+    const plan = await new Promise((resolve, reject) => {
+      worker = new Worker('/ui/editor-refactor-worker.js');
+      timer = setTimeout(() => reject(new Error("Rename analysis timed out.")), 15000);
+      worker.onerror = () => reject(new Error("Rename analysis is unavailable."));
+      worker.onmessage = ({ data }) => data.ok ? resolve(data.plan) : reject(new Error(data.error));
+      worker.postMessage({ source, path, offset, newName: nw.trim() });
+    });
+    if (wsp.editing !== path || $("#wi-ed") !== ed || ed.value !== source) throw new Error("The editor changed during analysis; try again.");
+    const lines = plan.lines.slice(0, 20).join(", ") + (plan.lines.length > 20 ? ", …" : "");
+    const preview = plan.preview.map((p) => `Line ${p.line}:\n− ${p.before}\n+ ${p.after}`).join("\n\n");
+    if (!window.confirm(`Rename ${plan.oldName} → ${plan.newName} in ${path}?\n\n${plan.count} occurrence(s), lines ${lines}.\n\n${preview}${plan.lines.length > plan.preview.length ? "\n\nAdditional changed lines omitted from preview." : ""}\n\nOnly the open buffer changes; save separately. Other files are not changed.`)) return;
+    if (wsp.editing !== path || $("#wi-ed") !== ed || ed.value !== source) throw new Error("The editor changed before applying; try again.");
+    ed.setRangeText(plan.next, 0, source.length, "preserve");
+    ed.dispatchEvent(new Event("input", { bubbles: true }));
+    ed.focus();
+    toast(`Renamed ${plan.count} occurrence(s) in the buffer. Save to persist.`);
+  } catch (e) { toast("rename: " + (e.message || String(e)), true); }
+  finally { clearTimeout(timer); worker?.terminate(); }
 }
 async function wiDiagnostics() {
   const rows = [];

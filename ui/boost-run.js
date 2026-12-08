@@ -23,7 +23,11 @@ async function boostStart({ automatic = false } = {}) {
     const plan = await boostPlan(b.config);
     b.paths = plan.paths; b.note = `${b.paths.length} eligible files; ${plan.skipped.length} skipped. Run configuration is frozen.`;
     boostSaveRun(b); boostRenderRun();
-    if (!b.paths.length) return;
+    if (!b.paths.length) {
+      b.note = plan.skipped.length ? `No eligible files: ${plan.skipped.length} skipped. Preview the plan to see why.` : 'No matching source files. Select a file or adjust the boost scope and filters.';
+      improvement.note = b.note;
+      return;
+    }
     for (const path of b.paths) {
       if (b.stop) break;
       const job = boostFileJob({ batch: b, path }); boostFresh(job);
@@ -36,7 +40,7 @@ async function boostStart({ automatic = false } = {}) {
   } catch (e) { b.note = String(e.message).slice(0, 900); b.stop = true; }
   finally {
     b.active = false;
-    b.note = b.stop ? 'Stopped: ' + b.note : `Completed ${b.results.length}/${b.paths.length} files. Per-file history retained; this is not an atomic project refactor.`;
+    b.note = b.stop ? 'Stopped: ' + b.note : b.paths.length ? `Completed ${b.results.length}/${b.paths.length} files. Per-file history retained; this is not an atomic project refactor.` : b.note;
     try { boostSaveRun(b); } catch (e) { b.note = e.message; }
     improvement.next = Date.now() + preferences.improveInterval * 1000;
     boostRenderRun();
