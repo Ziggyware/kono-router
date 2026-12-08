@@ -1,0 +1,28 @@
+# Semantic workspace editor
+
+Open a JavaScript or TypeScript file in Workspace → Code. Syntax text colors show token kinds; additional tint bands and line patterns show source relationships without changing the editable text or character spacing.
+
+- **Tint:** a binding and its references share a band. Four theme colors are reused, so tint alone is not a unique identifier. Moving the caret onto a symbol outlines only that exact binding's occurrences, including correct lexical shadowing.
+- **Solid underline:** declaration.
+- **Dotted underline:** read/reference.
+- **Double underline:** assignment/write.
+- **Wavy underline:** read and write, such as `+=` or `++`.
+- **Dashed underline:** property access/key.
+- **Literal tint and text color:** strings/regex/template text, numbers, and boolean/null literals have separate token-kind treatments. Comments and punctuation remain quieter.
+
+The inspector beneath the legend displays the selected token's role, inferred type, declaration line, and literal initializer where available. A mutable variable's initializer is explicitly an **initializer**, not its current value. Calls, computed expressions, imported values, and absent initializers remain unknown; the editor never evaluates source code. The inspector is an accessible live output and the textarea retains its normal keyboard/selection behavior. Token bands can be turned off with the pressed-state button; this preference is saved on this device.
+
+## Analysis boundary
+
+The existing pinned TypeScript 5.9.3 parser/checker runs locally in a dedicated worker, with the open file and the official ES5 core declarations, but without imported files or newer platform declarations. This is not a project language server, debugger, or proof of runtime correctness. Types may therefore be incomplete (including `any` for unavailable context). JavaScript, JSX, TypeScript, TSX, and their module-file variants are supported. Other languages retain the existing syntax highlighter and an explicit syntax-only message. Syntax errors also use this fallback rather than displaying speculative semantic relationships.
+
+Analysis is debounced 180 ms, limited to 100,000 UTF-16 source characters, and canceled on a newer edit or file switch. A 10-second deadline terminates stalled work. Source text stays in the browser; only fixed same-origin worker/compiler/type assets are requested. Scrolling does not reparse source. The worker is reused between completed analyses and terminated when its editor is replaced or closed.
+
+The compiler is served from the existing npm dependency at `/ui/editor-typescript-5.9.3.js`, not a CDN or another vendored copy. The ES5 declarations use a second fixed asset, `/ui/editor-lib.es5-5.9.3.d.ts`. The roughly 9 MB uncompressed compiler first load is lazy and version-cacheable; a missing local package, blocked worker, or timeout leaves editing and syntax colors intact. Keep the versioned asset name and the compiler import-map version synchronized when upgrading TypeScript. A deployment that does not expose local npm package files will show syntax-only mode.
+
+Upgrade to a project language service when cross-file/import-aware types or diagnostics are required; add an explicit debugger integration before displaying live runtime values. Do not silently substitute inferred initial values for executed values.
+
+## Verification
+
+- `deno test -A tests/editor_semantic_test.ts`: binding identity, shadowing, assignment patterns, private fields, static values, JSX/templates/regex/Unicode ranges, malformed/oversized input, and the pinned asset response.
+- With the app running and Playwright Core installed: `CHROMIUM_PATH=/path/to/chromium node tests/editor_browser.mjs`. This also runs `editor_visual_checks.mjs`: source escaping, caret inspection, band preference, newer edits, unsupported languages, 4.5:1 rendered token contrast, desktop/mobile overlay metrics, scroll/wrap behavior, and worker-unavailable fallback.

@@ -276,7 +276,7 @@ Requests create trace/span records with routing decisions, tool events, and timi
 
 The root page uses restrained semantic color, square controls, system fonts, and four views:
 
-- **Chat:** streaming, attachments, model selection, comparison, app builder, and session-scoped workspace.
+- **Chat:** streaming, attachments, model selection, comparison, app builder, and session-scoped workspace with [semantic editor bands and value inspection](docs/editor.md).
 - **Media:** image generation.
 - **Tools:** tool execution, definitions, and diagnostics.
 - **Traces:** admin-guarded request history and span inspection.

@@ -192,11 +192,13 @@ function wspRenderEditor(force = false) {
   const pane = $("#wsp-ed");
   const path = wsp.editing;
   if (!path) {
+    editorDetach();
     delete pane.dataset.path;
     pane.innerHTML = wspIsMobile() ? (globalThis.wspKit?.editorEmptyHTML?.() ?? "") : "";
     return;
   }
   if (!force && pane.dataset.path === path) return;
+  editorDetach();
   pane.dataset.path = path;
   const c = wsp.cache.get(path);
   const body = c?.binary
@@ -208,14 +210,7 @@ function wspRenderEditor(force = false) {
   ed.value = wsp.buffer ?? c?.content ?? "";
   // Syntax highlighting overlay: a highlighted <pre> sits behind a transparent
   // textarea; both scroll together so the highlight always matches the text.
-  const hlSync = () => {
-    const pre = $("#wi-hl");
-    const code = pre && $("code", pre);
-    if (!code) return;
-    code.innerHTML = highlightCode(ed.value, langOf(path)) + "\n";
-    pre.scrollTop = ed.scrollTop;
-    pre.scrollLeft = ed.scrollLeft;
-  };
+  const hlSync = editorAttach(ed, path);
   ed.addEventListener("scroll", hlSync);
   hlSync();
   ed.addEventListener("input", () => { wsp.buffer = ed.value; hlSync(); if (!wsp.dirty) { wsp.dirty = true; wspRenderEditor(); } globalThis.wspKit?.onEditor?.(); });

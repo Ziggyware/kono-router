@@ -1,6 +1,6 @@
 # Minimal interface
 
-The dashboard has four views: Chat, Media, Tools, and Traces. The workspace and app builder remain inside Chat. Settings opens from the sliders button beside the composer. Compare models moved into the composer menu.
+The dashboard has four views: Chat, Media, Tools, and Traces. The workspace and app builder remain inside Chat. See [semantic editor bands and source values](editor.md) for the Code view. Settings opens from the sliders button beside the composer. Compare models moved into the composer menu.
 
 The interface uses system fonts, teal actions, blue information, violet visualization accents, and distinct green/amber/red status colors, square edges, visible focus outlines, and light/dark/automatic themes. Selected controls use a tinted background as well as an underline, border, or existing pressed state; color is not the only selection cue. Color-accent presets and decorative themes remain removed. Existing generation, image, tool, connection, data export/import, and workspace controls remain.
 
