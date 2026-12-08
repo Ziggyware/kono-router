@@ -2,7 +2,7 @@
 
 The dashboard has four views: Chat, Media, Tools, and Traces. The workspace and app builder remain inside Chat. Settings opens from the sliders button beside the composer. Compare models moved into the composer menu.
 
-The interface uses system fonts, paper-and-ink colors, square edges, visible focus outlines, and light/dark/automatic themes. Color-accent presets and decorative themes were removed. Existing generation, image, tool, connection, data export/import, and workspace controls remain.
+The interface uses system fonts, teal actions, blue information, violet visualization accents, and distinct green/amber/red status colors, square edges, visible focus outlines, and light/dark/automatic themes. Selected controls use a tinted background as well as an underline, border, or existing pressed state; color is not the only selection cue. Color-accent presets and decorative themes remain removed. Existing generation, image, tool, connection, data export/import, and workspace controls remain.
 
 ## Conversation settings
 
@@ -43,6 +43,7 @@ The internal provider registry, routing policies, feedback learning, scheduled p
 - `deno task test`
 - `node --test tests/minimal_ui_test.mjs`
 - With the app running and Playwright Core installed: `CHROMIUM_PATH=/path/to/chromium node tests/chat_ui_browser.mjs` `CHROMIUM_PATH=/path/to/chromium node tests/preferences_browser.mjs`, and `CHROMIUM_PATH=/path/to/chromium node tests/boot_browser.mjs`.
+- `CHROMIUM_PATH=/path/to/chromium node tests/color_browser.mjs` checks light/dark text contrast (4.5:1), input boundaries (3:1), primary/stop colors, theme chips, selected navigation, focus, persistence, and mobile width.
 - `deno task index` regenerates the committed code index; `deno task index:check` verifies freshness.
 
 Browser regressions mock inference, block external assets, and check persistence, invalid saved input, timeout propagation, retained views, keyboard dismissal, mobile geometry, ordinary chat behavior, and delayed workspace-script initialization.

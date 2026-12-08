@@ -13,7 +13,7 @@ function paintTheme() {
   const r = themeResolved(themePref);
   document.documentElement.dataset.theme = r;
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", r === "light" ? "#f5f7fa" : "#06070a");
+  if (meta) meta.setAttribute("content", cvar("--bg"));
   const use = document.querySelector("#thm use");
   if (use) use.setAttribute("href", themePref === "auto" ? "#i-auto" : r === "light" ? "#i-sun" : "#i-moon");
   const btn = $("#thm");
