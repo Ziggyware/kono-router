@@ -1,10 +1,9 @@
 /* Minimal geometry; semantic colors live in palette.css. */
 :root {
-  --r:0px; --r-sm:0px; --r-lg:0px; --shadow:none; --shadow-lg:none;
-  --sans:Arial, Helvetica, sans-serif; --mono:ui-monospace, Consolas, monospace;
+  --r:10px; --r-sm:6px; --r-lg:14px; --shadow:0 1px 3px rgb(15 23 42 / .06); --shadow-lg:0 16px 48px rgb(15 23 42 / .16);
+  --sans:system-ui, -apple-system, "Segoe UI", sans-serif; --mono:ui-monospace, Consolas, monospace;
   --hdr:58px; --tap:40px; --reading:800px;
 }
-*, *::before, *::after { box-shadow:none !important; background-image:none !important; border-radius:0 !important; }
 body::before, body::after { display:none; }
 button, a, input, select, textarea { touch-action:manipulation; }
 :focus-visible { outline:2px solid var(--fg) !important; outline-offset:3px; }
