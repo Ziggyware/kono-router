@@ -13,13 +13,11 @@
 <meta name="format-detection" content="telephone=no">
 <title>kono-router</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1.2' y='1.2' width='21.6' height='21.6' rx='7' fill='%23b6ff3c'/%3E%3Cpath d='M7.7 16.3V7.7l8.6 8.6V7.7' fill='none' stroke='%2307120a' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..700&family=JetBrains+Mono:wght@400..600&display=swap" rel="stylesheet">
-<script>try{const t=JSON.parse(localStorage.getItem("nk.theme")||'"auto"');if(["light","ocean","violet"].includes(t))document.documentElement.dataset.theme=t;else if(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches)document.documentElement.dataset.theme="light"}catch{}</script>
+<script>try{const t=JSON.parse(localStorage.getItem("nk.theme")||'"auto"');if(["light","dark"].includes(t))document.documentElement.dataset.theme=t;else if(t==="auto"&&matchMedia("(prefers-color-scheme: light)").matches)document.documentElement.dataset.theme="light"}catch{}</script>
 <link rel="stylesheet" href="/ui/dashboard.css">
 <link rel="stylesheet" href="/ui/workspace.css">
 <link rel="stylesheet" href="/ui/viz.css">
+<link rel="stylesheet" href="/ui/minimal.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -86,22 +84,11 @@
   <span class="vtitle" id="vtitle"></span>
   <nav role="tablist" aria-label="Views" id="nav">
     <button role="tab" data-v="chat">Chat</button>
-    <button role="tab" data-v="community">Community</button>
-    <button role="tab" data-v="architect">Architect</button>
     <button role="tab" data-v="media">Media</button>
-    <button role="tab" data-v="plugins">Plugins</button>
     <span class="sep"></span>
-    <button role="tab" data-v="catalog">Catalog</button>
-    <button role="tab" data-v="lanes">Lanes</button>
-    <button role="tab" data-v="endpoints">Endpoints</button>
     <button role="tab" data-v="tools">Tools</button>
-    <button role="tab" data-v="harvester">Harvester</button>
     <span class="sep"></span>
     <button role="tab" data-v="traces">Traces</button>
-    <button role="tab" data-v="learning">Learning</button>
-    <button role="tab" data-v="ops">Ops</button>
-    <button role="tab" data-v="source">Source</button>
-    <button role="tab" data-v="inspector">Inspector</button>
   </nav>
   <div class="hactions">
     <button class="icon-btn" id="kbtn" title="Search and commands (Ctrl K)" aria-label="Search and commands"><svg aria-hidden="true"><use href="#i-search"/></svg></button>
@@ -121,20 +108,19 @@
         </button>
         <button class="btn q new-chat" id="cnew" title="Start a new chat with an empty workspace"><svg aria-hidden="true"><use href="#i-plus"/></svg><span>New chat</span></button>
       </div>
+      <p id="send-hint" class="sr-only"></p>
       <div id="thread" aria-live="polite"></div>
       <div class="welcome" id="welcome">
         <div class="wmark">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.2" y="1.2" width="21.6" height="21.6" rx="7" fill="url(#lg)"/><path d="M7.7 16.3V7.7l8.6 8.6V7.7" fill="none" stroke="#07120a" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <b style="font:650 15px/1 var(--sans);letter-spacing:-.02em">kono-router</b>
         </div>
-        <h1>One endpoint. Every free model.</h1>
-        <p>Streaming chat, tool calls, vision and images — routed by Bayesian lane scoring with an exhaustive fallback sweep.</p>
+        <h1>Less interface. More possibility.</h1>
+        <p>Ask a question. Make something. One conversation, backed by open models.</p>
         <div class="wchips">
-          <button data-p="Which lane should I use for a long reasoning task, and why?">Which lane for hard reasoning?</button>
-          <button data-p="Explain how the router hedges across endpoints with survival-quantile optimal stopping.">How does hedging work?</button>
-          <button data-p="Write a Python client for an OpenAI-compatible /v1/chat/completions endpoint that streams tokens.">Stream from Python</button>
-          <button data-p="Design a retry policy with decorrelated jitter for flaky upstream endpoints.">Design a retry policy</button>
-          <button data-p="Build a polished, mobile-first interactive synth music pad web app in the workspace with touch controls, Web Audio oscillators, a step sequencer, and preset sounds.">⚡ Build an interactive app</button>
+          <button data-p="Explain a difficult idea in simple terms.">Explain an idea ↗</button>
+          <button data-p="Help me review a piece of code. Ask me to share it first.">Review code ↗</button>
+          <button data-p="Help me build a small web app. Ask what I want to make first.">Build something ↗</button>
         </div>
       </div>
       <div id="par-panel" class="par-panel" hidden>
@@ -157,15 +143,11 @@
               <button role="menuitem" data-cm="workspace">Workspace</button>
               <button role="menuitem" data-cm="image">Upload image</button>
               <button role="menuitem" data-cm="file">Upload file</button>
+              <button role="menuitem" id="cparallel-run" data-cm="parallel">Compare models</button>
             </div>
           </div>
           <button class="btn q" id="cws-btn" type="button" title="Workspace Studio — files, editor, live preview and tools" aria-label="Open Workspace Studio"><svg aria-hidden="true"><use href="#i-code"/></svg><span class="cws-txt">Workspace</span><span class="cws-n" id="cws-n" hidden></span></button>
           <label class="cmodel-wrap" title="Model for this chat — the same setting as in Settings"><span>model</span><input id="cmodel" list="modellist" autocomplete="off" spellcheck="false" aria-label="Model for this chat"></label>
-          <span class="cmodel-wrap" style="margin-left:8px" title="Run the same prompt on several models at once; a judge picks the winner, or you do">
-            <span>parallel</span>
-            <select id="cparallel-n" aria-label="How many models to run in parallel"><option value="2">×2</option><option value="3" selected>×3</option><option value="4">×4</option></select>
-            <button class="btn q" id="cparallel-run">run</button>
-          </span>
           <button class="btn q" id="cexpand" title="Expand / contract editor mode" aria-label="Expand editor"><svg aria-hidden="true"><use href="#i-expand"/></svg></button>
           <button class="btn q" id="cside" title="Settings" aria-label="Open settings"><svg aria-hidden="true"><use href="#i-sliders"/></svg></button>
         </div>
@@ -173,7 +155,7 @@
           <div style="width:100%">
             <div class="attach" id="attach"></div>
             <div class="input-container">
-              <textarea id="cinput" rows="1" aria-label="Message" placeholder="Ask anything — routed across every free lane…"></textarea>
+              <textarea id="cinput" aria-describedby="send-hint" rows="1" aria-label="Message" placeholder="Write a message…"></textarea>
               <div class="input-meta" id="cinput-meta" hidden>
                 <span id="cline-info">1 line</span>
               </div>
@@ -280,113 +262,9 @@
     </aside>
   </section>
 
-  <section class="view full" id="v-community" hidden>
-   <div class="cm">
-    <div class="ttabs cm-tabs" role="tablist" aria-label="Community sections">
-      <button role="tab" id="ctab-dashboard" data-ctab="dashboard" aria-controls="cpage-dashboard" aria-selected="false">Dashboard</button>
-      <button role="tab" id="ctab-posts" data-ctab="posts" aria-controls="cpage-posts" aria-selected="true">Posts</button>
-      <button role="tab" id="ctab-chat" data-ctab="chat" aria-controls="cpage-chat" aria-selected="false">Chat</button>
-      <span class="grow"></span><span class="dim" id="cm-stat"></span>
-    </div>
-    <div class="cm-page" id="cpage-dashboard" data-cpage="dashboard" role="tabpanel" aria-labelledby="ctab-dashboard" hidden><div id="cm-dash"></div></div>
-    <div class="cm-page" id="cpage-posts" data-cpage="posts" role="tabpanel" aria-labelledby="ctab-posts">
-      <div class="cm-posts">
-        <div class="cm-bar">
-          <div class="cm-sort" role="radiogroup" aria-label="Sort posts">
-            <button data-sort="hot" aria-checked="true" role="radio">hot</button><button data-sort="new" aria-checked="false" role="radio">new</button><button data-sort="top" aria-checked="false" role="radio">top</button>
-          </div>
-          <span class="grow"></span>
-          <button class="btn" id="cm-new">+ new post</button>
-        </div>
-        <form class="cm-compose" id="cm-compose" hidden>
-          <input id="cm-title" maxlength="200" placeholder="title" aria-label="Post title" required>
-          <textarea id="cm-body" rows="5" maxlength="20000" placeholder="text — markdown and code blocks render" aria-label="Post body"></textarea>
-          <div class="row"><button class="btn" type="submit">post as <span id="cm-as"></span></button><button class="btn q" type="button" id="cm-cancel">cancel</button></div>
-        </form>
-        <div id="cm-list"></div>
-        <div id="cm-detail" hidden></div>
-      </div>
-    </div>
-    <div class="cm-page cm-chat" id="cpage-chat" data-cpage="chat" role="tabpanel" aria-labelledby="ctab-chat" hidden>
-    <div class="community-layout">
-      <div class="comm-side-scrim" id="comm-side-scrim" aria-hidden="true" hidden></div>
-      <!-- Channels & User Sidebar -->
-      <aside class="comm-sidebar" id="comm-side" data-fold="left" data-fold-label="Channels" aria-label="Channels and profile">
-        <div class="comm-side-header">
-          <div class="comm-brand">
-            <svg viewBox="0 0 24 24" class="comm-icon" aria-hidden="true"><use href="#i-users"/></svg>
-            <b>Chat</b>
-          </div>
-          <span class="dim" style="font-size:11px">Local &amp; Mesh Relay</span>
-          <button class="icon-btn comm-side-close" id="comm-side-close" aria-label="Close channels"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
-        </div>
-        <div class="comm-user-box">
-          <div class="comm-user-avatar" id="comm-avatar-preview">🧑‍💻</div>
-          <div class="comm-user-info">
-            <input id="comm-username" class="comm-username-in" value="Developer" placeholder="Your Handle" maxlength="24" title="Click to edit handle" aria-label="Community display name">
-            <div class="comm-status"><span class="comm-dot online" aria-hidden="true"></span><span id="comm-conn-status" aria-live="polite" aria-atomic="true">Online (SSE)</span></div>
-          </div>
-        </div>
-        <div class="comm-channels-header">
-          <span class="lbl">Channels</span>
-          <button class="btn q icon-btn" id="comm-add-channel" title="Add Channel" aria-label="Add Channel">+</button>
-        </div>
-        <div class="comm-channel-list" id="comm-channels">
-          <button class="comm-channel-btn active" data-room="general"><span class="hash">#</span> general</button>
-          <button class="comm-channel-btn" data-room="dev-chat"><span class="hash">#</span> dev-chat</button>
-          <button class="comm-channel-btn" data-room="app-showcase"><span class="hash">#</span> app-showcase</button>
-          <button class="comm-channel-btn" data-room="tools-prompts"><span class="hash">#</span> tools-prompts</button>
-        </div>
-        <div class="comm-side-footer">
-          <div class="dim" style="font-size:10.5px">Real-time peer chat with live SSE stream and cross-tab sync.</div>
-        </div>
-      </aside>
 
-      <!-- Main Messages Stream -->
-      <div class="comm-main">
-        <div class="comm-header">
-          <button class="btn q icon-btn comm-channels-toggle" id="comm-channels-btn" aria-label="Open channels" aria-expanded="false" aria-controls="comm-side"><svg aria-hidden="true"><use href="#i-users"/></svg></button>
-          <div class="comm-room-info">
-            <h3 id="comm-room-title"># general</h3>
-            <span class="dim" id="comm-room-topic">General discussion, tech ideas, and router queries</span>
-          </div>
-          <div class="comm-header-actions">
-            <button class="btn q" id="comm-jump-latest" type="button" hidden>Latest ↓</button>
-            <button class="btn q" id="comm-refresh-btn" title="Refresh messages" aria-label="Refresh community messages">refresh</button>
-            <span class="dim" id="comm-msg-count" style="margin-left:8px">0 messages</span>
-          </div>
-        </div>
-        <div class="comm-thread" id="comm-thread" aria-live="polite"></div>
-        <div class="comm-composer">
-          <div class="comm-composer-tools">
-            <span class="dim comm-char-count" id="comm-char-count">0 / 20,000</span>
-            <span class="grow"></span>
-            <button class="btn q" id="comm-share-app" title="Share an App from App Builder">⚡ Share App</button>
-            <button class="btn q" id="comm-share-tool" title="Share a Tool Call Snippet">🛠 Share Tool Call</button>
-            <button class="btn q" id="comm-insert-code" title="Insert Code Block">&lt;/&gt; Code</button>
-            <button class="btn q" id="comm-expand-btn" title="Expand composer" aria-label="Expand community composer"><svg aria-hidden="true"><use href="#i-expand"/></svg></button>
-          </div>
-          <div class="comm-wrapc">
-            <textarea id="comm-input" rows="2" maxlength="20000" aria-label="Community message" placeholder="Message #general (Enter to send, Shift+Enter for new line)..." spellcheck="true"></textarea>
-            <button class="btn" id="comm-send-btn" aria-label="Send community message" disabled><span class="btxt">Send</span><svg aria-hidden="true"><use href="#i-up"/></svg></button>
-          </div>
-          <div id="comm-feedback" class="dim comm-feedback" role="status" aria-live="polite"></div>
-        </div>
-      </div>
-    </div>
-    </div>
-   </div>
-  </section>
 
-  <section class="view full" id="v-architect" hidden>
-    <div class="agent">
-      <div id="athread" style="flex:1;overflow:auto;padding:16px 0 24px" aria-live="polite"></div>
-      <div class="composer"><div class="wrapc">
-        <textarea id="ainput" rows="1" aria-label="Instruction for the Architect" style="width:100%;min-height:42px;resize:none;padding:10px 12px"></textarea>
-        <div class="row" style="flex-wrap:nowrap"><label class="cmodel-wrap" style="margin-left:0" title="Model for the Architect"><span>model</span><input id="amodel" list="modellist" autocomplete="off" spellcheck="false" aria-label="Model for the Architect"></label><span class="dim" id="aarm"></span><button class="btn q" id="areset">reset</button><button class="btn" id="asend">dispatch</button><button class="btn" id="astop" hidden>stop</button></div>
-      </div></div>
-    </div>
-  </section>
+
 
   <section class="view" id="v-media" hidden>
     <div class="row" id="mctl" data-fold="top" data-fold-label="Image controls" style="margin-bottom:12px;align-items:stretch">
@@ -412,32 +290,13 @@
     <div class="gallery" id="mgal"></div>
   </section>
 
-  <section class="view" id="v-plugins" hidden>
-    <div class="row" style="margin-bottom:12px"><button class="btn" id="plnew">install</button><span class="grow"></span><span class="dim" id="plcount"></span></div>
-    <div id="plinstall" hidden style="margin-bottom:12px">
-      <textarea id="plcode" class="in" rows="12" spellcheck="false" aria-label="Plugin code"></textarea>
-      <div class="row" style="margin-top:6px"><button class="btn" id="plgo">install &amp; mount</button><button class="btn q" id="plcancel">cancel</button></div>
-    </div>
-    <div class="cards" id="plgrid"></div>
-  </section>
 
-  <section class="view p2v" id="v-catalog" hidden>
-    <div class="row" style="margin-bottom:10px"><input id="cfilter" size="32" aria-label="Filter models"><button class="btn q" id="creload">reload</button><span class="grow"></span><span class="dim" id="ccount"></span></div>
-    <div class="p2" id="cp2"><div class="p2a"><table><thead><tr><th class="l" data-k="id">model</th><th class="l" data-k="owned_by">provider</th><th data-k="iq_effective">iq</th><th data-k="context_window">ctx</th><th class="l" data-k="caps">caps</th></tr></thead><tbody id="ctb"></tbody></table></div><div class="split-x" role="separator" aria-orientation="vertical" aria-label="Resize model list and detail" tabindex="0"></div><div class="p2b" id="cp2-d" aria-label="Model detail" data-fold="right" data-fold-label="Model detail" data-fold-split="prev"></div></div>
-  </section>
 
-  <section class="view" id="v-lanes" hidden>
-    <div class="row" style="margin-bottom:10px"><select id="every" aria-label="Poll interval"><option value="5000">5s</option><option value="15000" selected>15s</option><option value="60000">60s</option><option value="0">off</option></select><span class="dim" id="lstat"></span></div>
-    <p class="dim" style="font-size:12.5px;line-height:1.55;max-width:74ch;margin:0 0 12px">A <b style="color:var(--fg)">lane</b> is a pool of free model endpoints grouped by job. Ask for <span style="font-family:var(--mono)">free:smart</span> and the router races that lane's best endpoints, learns from every request, and keeps the winners ranked here. <b style="color:var(--fg)">Reliability</b> is the learned chance an endpoint answers well; the first-token times come from its live latency model. Hover any row for the raw statistics.</p>
-    <div class="fold-box" id="kpis-fold" data-fold="top" data-fold-label="Lane metrics"><div class="kpis" id="kpis"></div></div>
-    <div id="lanes-viz"></div>
-    <div id="lanes"></div>
-  </section>
 
-  <section class="view p2v" id="v-endpoints" hidden>
-    <div class="row" style="margin-bottom:10px"><input id="efilter" size="32" aria-label="Filter endpoints"><button class="btn q" id="ereload">reload</button><span class="grow"></span><span class="dim" id="ecount"></span></div>
-    <div class="p2" id="ep2"><div class="p2a"><table><thead><tr><th class="l" data-k="name">endpoint</th><th class="l" data-k="id">id</th><th data-k="catalog_tuples">tuples</th><th data-k="models">hints</th><th class="l" data-k="url">url</th></tr></thead><tbody id="etb"></tbody></table></div><div class="split-x" role="separator" aria-orientation="vertical" aria-label="Resize endpoint list and detail" tabindex="0"></div><div class="p2b" id="ep2-d" aria-label="Endpoint detail" data-fold="right" data-fold-label="Endpoint detail" data-fold-split="prev"></div></div>
-  </section>
+
+
+
+
 
   <section class="view" id="v-tools" hidden>
     <div class="ttabs" role="tablist" aria-label="Tools sections">
@@ -652,18 +511,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
     <div data-tpage="evolution" id="tpage-evolution" role="tabpanel" aria-labelledby="ttab-evolution" hidden></div>
   </section>
 
-  <section class="view" id="v-harvester" hidden>
-    <div class="row" id="hctl" data-fold="top" data-fold-label="Harvester input" style="margin-bottom:12px;align-items:stretch">
-      <textarea id="hurls" data-notch data-notch-label="Harvester — endpoint URLs" data-notch-context="One endpoint base URL per line. The harvester probes each candidate — health endpoint, models list, then a tiny chat request — and turns the reachable ones into services.json registry entries for the router catalog. Include the scheme, e.g. https://api.example.com/v1 on its own line." class="grow" rows="4" spellcheck="false" aria-label="Endpoint URLs, one per line" placeholder="One endpoint base URL per line, e.g.&#10;https://api.example.com/v1&#10;https://api.another-llm.dev/v1"></textarea>
-      <div style="display:grid;gap:6px;align-content:start">
-        <input id="hkey" data-notch data-notch-label="Harvester — bearer key" data-notch-context="An optional bearer or API key sent to the harvested endpoints while verifying them. Leave it empty for keyless endpoints. It is used only for the harvest probe requests and is not stored." type="password" autocomplete="off" aria-label="Bearer key for these endpoints" placeholder="Bearer key — optional; leave empty for keyless endpoints">
-        <button class="btn" id="hgo">verify</button>
-        <button class="btn q" id="hcopy" disabled>copy entries</button>
-      </div>
-    </div>
-    <div class="dim" style="font-size:12px;margin-bottom:10px">Paste candidate endpoint base URLs above — one per line, with the scheme (https://…). The harvester probes each one (health check, models list, then a tiny chat request) and turns the reachable endpoints into registry entries you can copy into the catalog.</div>
-    <div id="hout"></div>
-  </section>
+
 
   <section class="view full" id="v-traces" hidden>
     <div class="trx" id="trx">
@@ -689,68 +537,13 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
     </div>
   </section>
 
-  <section class="view" id="v-learning" hidden>
-    <div class="row" style="margin-bottom:10px;flex-wrap:wrap;gap:8px">
-      <button type="button" class="btn" id="lrn-reload">reload</button>
-      <select id="lrn-every" aria-label="Learning refresh interval">
-        <option value="0" selected>manual</option><option value="15000">15s</option><option value="60000">60s</option>
-      </select>
-      <button type="button" class="btn q" id="lrn-export">export report JSON</button>
-      <span class="grow"></span><span class="dim" id="lrn-stat"></span>
-    </div>
-    <p class="viz-note">ASCK-L learns from every finalized decision: Beta–Bernoulli posteriors over model × task-class cells, Thompson-sampled strategy arms, propensity-logged rewards, and failure-signature lessons. All statistics below are computed from the server's decision log (filter by task class to rescore regret, calibration and off-policy value on that slice).</p>
-    <div class="viz-chips" id="lrn-classes" role="group" aria-label="Filter learning report by task class" style="margin-bottom:10px"></div>
-    <div class="viz-kpis" id="lrn-kpis"></div>
-    <div class="viz-grid" id="lrn-grid-a">
-      <div id="lrn-regret"></div>
-      <div id="lrn-cal"></div>
-      <div id="lrn-arms-pdf"></div>
-      <div id="lrn-offpolicy"></div>
-      <div class="viz-span-2" id="lrn-shares"></div>
-    </div>
-    <div class="viz-grid" id="lrn-grid-b">
-      <div id="lrn-models"></div>
-      <div id="lrn-heatmap"></div>
-      <div class="viz-span-2" id="lrn-escalation"></div>
-    </div>
-    <div class="viz-split" style="margin-top:12px">
-      <div class="viz-panel">
-        <h4>Recent propensity-logged decisions <span class="dim" style="font-weight:400">(click a row to open its trace)</span></h4>
-        <div class="table-scroll" id="lrn-recent"></div>
-      </div>
-      <div class="viz-panel">
-        <h4>Lesson ledger</h4>
-        <div id="lrn-lessons"></div>
-      </div>
-    </div>
-  </section>
 
-  <section class="view" id="v-ops" hidden>
-    <div class="row" style="margin-bottom:10px">
-      <select id="omode" aria-label="Probe lane"><option>fast</option><option selected>smart</option><option>code</option><option>reasoning</option></select>
-      <button class="btn" data-op="probe">probe</button><button class="btn" data-op="sync">sync</button><button class="btn" data-op="resurrect">resurrect</button><button class="btn" data-op="images/probe" title="Test every discovered image backend once; those needing a key are hidden for a day">probe images</button>
-      <input id="olimit" type="number" min="1" max="200" value="6" aria-label="Resurrect limit" style="width:7ch">
-      <span class="dim" id="ostat"></span>
-    </div>
-    <div id="oviz" style="margin-bottom:10px"></div>
-    <div class="table-scroll"><table id="otab"></table></div><pre id="oraw" hidden style="margin-top:10px"></pre>
-  </section>
 
-  <section class="view p2v" id="v-source" hidden>
-    <div class="row" style="margin-bottom:10px">
-      <select id="sfile" aria-label="File"><option>main.ts</option><option>math.ts</option><option>learning.ts</option><option>trace.ts</option><option>index.html</option><option>openapi.json</option><option>CHANGES.md</option><option>services.json</option><option>deno.json</option></select>
-      <input id="sq" class="grow" style="min-width:220px" aria-label="Search source" placeholder="search — enter: this file · shift+enter: all files">
-      <button class="btn" id="sin" title="Filter the selected file to matching lines (Enter)">this file</button>
-      <button class="btn q" id="sall" title="Search every source file (Shift+Enter)">all files</button>
-      <span class="dim" id="smeta"></span>
-    </div>
-    <div class="p2" id="sp2"><div class="p2a"><pre class="src" id="sout"></pre></div><div class="split-x" role="separator" aria-orientation="vertical" aria-label="Resize source and search results" tabindex="0"></div><div class="p2b" id="sp2-d" aria-label="Search results" data-fold="right" data-fold-label="Search results" data-fold-split="prev"></div></div>
-  </section>
 
-  <section class="view p2v" id="v-inspector" hidden>
-    <div class="row" style="margin-bottom:10px"><input id="ifilter" size="32" aria-label="Filter requests"><button class="btn q" id="iclear">clear</button><span class="grow"></span><span class="dim" id="icount"></span></div>
-    <div class="p2" id="ip2"><div class="p2a"><table><thead><tr><th class="l">time</th><th class="l">method</th><th class="l">path</th><th>status</th><th>ms</th><th class="l">trace</th></tr></thead><tbody id="itb"></tbody></table></div><div class="split-x" role="separator" aria-orientation="vertical" aria-label="Resize request list and detail" tabindex="0"></div><div class="p2b" id="ip2-d" aria-label="Request detail" data-fold="right" data-fold-label="Request detail" data-fold-split="prev"></div></div>
-  </section>
+
+
+
+
 </main>
     <aside class="side" id="side" role="dialog" aria-modal="true" aria-labelledby="side-title" hidden>
       <div class="sheet-h settings-header">
@@ -761,6 +554,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
       <div class="sheet-b">
         <nav class="settings-nav" aria-label="Settings sections">
           <button type="button" data-settings-target="settings-appearance" aria-current="location">Appearance</button>
+          <button type="button" data-settings-target="settings-behavior">Conversation</button>
           <button type="button" data-settings-target="settings-generation">Generation</button>
           <button type="button" data-settings-target="settings-connection">Connection</button>
           <button type="button" data-settings-target="settings-data">Data</button>
@@ -768,7 +562,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
         </nav>
         <div class="setgroup" id="settings-appearance">
           <div class="setgroup-h"><svg aria-hidden="true"><use href="#i-moon"/></svg>
-            <div><b>Appearance</b><small>Theme, accent, density, motion</small></div>
+            <div><b>Appearance</b><small>Theme, density, motion</small></div>
           </div>
           <div class="setrow">
             <div><div class="lbl">Theme</div><div class="dim">Color scheme across the app</div></div>
@@ -776,20 +570,6 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
               <button class="chip theme-chip sel" data-theme="auto" aria-pressed="true">Auto<svg aria-hidden="true"><use href="#i-auto"/></svg></button>
               <button class="chip theme-chip" data-theme="dark">Dark<svg aria-hidden="true"><use href="#i-moon"/></svg></button>
               <button class="chip theme-chip" data-theme="light">Light<svg aria-hidden="true"><use href="#i-sun"/></svg></button>
-              <button class="chip theme-chip" data-theme="ocean">Ocean<svg aria-hidden="true"><use href="#i-radar"/></svg></button>
-              <button class="chip theme-chip" data-theme="violet">Violet<svg aria-hidden="true"><use href="#i-wand"/></svg></button>
-            </div>
-          </div>
-          <div class="setrow">
-            <div><div class="lbl">Accent color</div><div class="dim">Highlight color across the app</div></div>
-            <div class="chips-row">
-              <button class="chip accent-chip sel" data-accent="theme">Theme<svg aria-hidden="true"><use href="#i-auto"/></svg></button>
-              <button class="chip accent-chip" data-accent="lime" aria-label="Lime accent"><span class="accent-well" style="background:#c9ff4a"></span></button>
-              <button class="chip accent-chip" data-accent="blue" aria-label="Blue accent"><span class="accent-well" style="background:#7fc4ff"></span></button>
-              <button class="chip accent-chip" data-accent="ocean" aria-label="Ocean accent"><span class="accent-well" style="background:#66e4f1"></span></button>
-              <button class="chip accent-chip" data-accent="violet" aria-label="Violet accent"><span class="accent-well" style="background:#c3a6ff"></span></button>
-              <button class="chip accent-chip" data-accent="rose" aria-label="Rose accent"><span class="accent-well" style="background:#f472b6"></span></button>
-              <button class="chip accent-chip" data-accent="custom"><input type="color" id="set-accent" value="#c9ff4a" aria-label="Custom accent color"></button>
             </div>
           </div>
           <div class="setrow">
@@ -803,6 +583,12 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           </div>
         </div>
 
+        <div class="setgroup" id="settings-behavior">
+          <div class="setgroup-h"><div><b>Conversation</b><small>Saved on this device, separate from generation options</small></div></div>
+          <div id="preference-fields"></div>
+          <button class="btn q" id="reset-preferences" type="button">Restore conversation defaults</button>
+          <p id="preference-status" role="status" class="dim"></p>
+        </div>
         <div class="setgroup settings-generation" id="settings-generation">
           <div class="setgroup-h"><svg aria-hidden="true"><use href="#i-sliders"/></svg>
             <div><b>Model &amp; generation</b><small>Defaults for new chat messages</small></div>
@@ -889,19 +675,13 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
                 <div><div class="lbl">Reasoning options</div><div class="dim">Optional provider-specific JSON object</div></div>
                 <textarea id="preasoning" rows="3" placeholder='{"effort":"high","exclude":true}' aria-label="Provider reasoning options JSON"></textarea>
               </div>
-              <div class="settings-subhead">Architect and builder</div>
+              <div class="settings-subhead">App builder</div>
               <div class="setrow">
-                <div><div class="lbl">Architect / builder temperature</div><div class="dim">Sampling temperature for Architect and Builder requests</div></div>
-                <input id="p-architect-temperature" type="number" min="0" max="2" step="0.05" aria-label="Architect and Builder temperature">
+                <div><div class="lbl">Builder temperature</div><div class="dim">Sampling temperature for app generation</div></div>
+                <input id="p-builder-temperature" type="number" min="0" max="2" step="0.05" aria-label="Builder temperature">
               </div>
-              <div class="setrow">
-                <div><div class="lbl">Architect rounds</div><div class="dim">Maximum model/tool turns (1–32)</div></div>
-                <input id="p-architect-rounds" type="number" min="1" max="32" step="1" aria-label="Architect rounds">
-              </div>
-              <div class="setrow">
-                <div><div class="lbl">Architect output tokens</div><div class="dim">Empty uses the provider default</div></div>
-                <input id="p-architect-max-tokens" type="number" min="1" max="32768" step="1" placeholder="provider default" aria-label="Architect maximum output tokens">
-              </div>
+
+
               <div class="setrow">
                 <div><div class="lbl">Builder output tokens</div><div class="dim">Maximum output budget for App Builder requests</div></div>
                 <input id="p-builder-max-tokens" type="number" min="1" max="32768" step="1" aria-label="Builder maximum output tokens">
@@ -963,7 +743,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
             <div class="field"><input id="set-ckey" type="password" autocomplete="off" aria-label="Router API key"></div>
           </div>
           <div class="setrow">
-            <div><div class="lbl">Admin secret</div><div class="dim">Unlocks traces, ops and the Architect</div></div>
+            <div><div class="lbl">Admin secret</div><div class="dim">Required to read request traces</div></div>
             <div class="field"><input id="set-cadm" type="password" autocomplete="off" aria-label="Admin secret"></div>
           </div>
           <div class="row" style="gap:8px">
@@ -1017,7 +797,6 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
     </aside>
 <nav id="bnav" aria-label="Primary views">
   <button data-go="chat" aria-label="Chat"><svg aria-hidden="true"><use href="#i-chat"/></svg><span>Chat</span></button>
-  <button data-go="architect" aria-label="Architect"><svg aria-hidden="true"><use href="#i-wand"/></svg><span>Arch</span></button>
   <button data-go="media" aria-label="Media"><svg aria-hidden="true"><use href="#i-image"/></svg><span>Media</span></button>
   <button data-go="traces" aria-label="Traces"><svg aria-hidden="true"><use href="#i-branch"/></svg><span>Traces</span></button>
   <button id="bmore" aria-label="All views"><svg aria-hidden="true"><use href="#i-more"/></svg><span>More</span></button>
@@ -1328,24 +1107,9 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
     </form>
   </div>
 </dialog>
-<dialog id="comm-channel-modal" class="form-modal" style="max-width:380px" aria-label="Add Channel">
-  <div class="sheet-h">
-    <h2>New Community Channel</h2>
-    <span class="grow"></span>
-    <button class="icon-btn" data-close aria-label="Close"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
-  </div>
-  <div class="sheet-b">
-    <form id="form-comm-channel" method="dialog" style="display:flex;flex-direction:column;gap:10px">
-      <label><span class="lbl">Channel Name</span><input id="new-channel-name" class="tool-form-in" required minlength="1" maxlength="32" pattern="[a-zA-Z0-9][a-zA-Z0-9_-]*" aria-describedby="comm-channel-hint" placeholder="e.g. prompts-showcase"><small class="dim" id="comm-channel-hint">1–32 letters, numbers, underscores, or hyphens; saved lowercase. Start with a letter or number.</small></label>
-      <div class="row" style="justify-content:flex-end;margin-top:6px">
-        <button class="btn q" value="cancel">Cancel</button>
-        <button class="btn" id="btn-create-channel" type="button">Create Channel</button>
-      </div>
-    </form>
-  </div>
-</dialog>
 <div id="toast" hidden role="status"></div>
 <script src="/ui/config.js"></script>
+<script src="/ui/preferences.js"></script>
 <script src="/ui/core.js"></script>
 <script src="/ui/core-markdown.js"></script>
 <script src="/ui/core-shell.js"></script>
@@ -1361,13 +1125,10 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/chat-complete.js"></script>
 <script src="/ui/chat-parallel.js"></script>
 <script src="/ui/chat-composer.js"></script>
-<script src="/ui/architect.js"></script>
-<script src="/ui/plugins.js"></script>
 <script src="/ui/media.js"></script>
-<script src="/ui/catalog.js"></script>
-<script src="/ui/catalog-harvester.js"></script>
-<script src="/ui/lanes.js"></script>
-<script src="/ui/lanes-viz.js"></script>
+<script src="/ui/models.js"></script>
+<script src="/ui/models-budget.js"></script>
+<script src="/ui/models-picker.js"></script>
 <script src="/ui/tools.js"></script>
 <script src="/ui/tools-examples.js"></script>
 <script src="/ui/tools-workbench.js"></script>
@@ -1378,13 +1139,8 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/studio-generate.js"></script>
 <script src="/ui/studio-transpile.js"></script>
 <script src="/ui/studio-debug.js"></script>
-<script src="/ui/community.js"></script>
-<script src="/ui/community-tabs.js"></script>
 <script src="/ui/traces.js"></script>
 <script src="/ui/traces-viz.js"></script>
-<script src="/ui/learning.js"></script>
-<script src="/ui/learning-view.js"></script>
-<script src="/ui/ops.js"></script>
 <script src="/ui/ui2.js"></script>
 <script src="/ui/ui2-nav.js"></script>
 <script src="/ui/ui2-notches.js"></script>
@@ -1406,6 +1162,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/workspace-kit-recipes.js"></script>
 <script src="/ui/workspace-kit-tools.js"></script>
 <script src="/ui/workspace-kit-wiring.js"></script>
+<script src="/ui/preferences-view.js"></script>
 <script src="/ui/boot.js"></script>
 </body>
 </html>

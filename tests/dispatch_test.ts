@@ -1,3 +1,4 @@
+import { registryResponse } from "./registry_fixture.ts";
 // deno-lint-ignore-file no-explicit-any
 /**
  * End-to-end dispatch tests against a fully mocked upstream registry.
@@ -114,17 +115,17 @@ test("reasoning-only completions are rejected rather than surfaced as assistant 
 let healthyUrl: string | null = null;
 async function pickHealthyUrl(): Promise<string> {
   if (healthyUrl) return healthyUrl;
-  const res = await app.fetch(new Request("https://router.test/v1/endpoints"));
+  const res = await registryResponse();
   const data = await asJson(res);
   const list = data.data as Array<{ url: string }>;
   healthyUrl = list[Math.floor(list.length * 0.63)]?.url ?? list[0].url;
   return healthyUrl!;
 }
 
-test("GET /v1/endpoints reports every configured registry endpoint", async () => {
+test("internal coverage reports every configured registry endpoint", async () => {
   installMock(dead);
   try {
-    const res = await app.fetch(new Request("https://router.test/v1/endpoints"));
+    const res = await registryResponse();
     if (res.status !== 200) throw new Error(`status ${res.status}`);
     const data = await asJson(res);
     if (!(data.configured_endpoints >= 100)) {
@@ -158,7 +159,7 @@ test("GET /health exposes coverage and the ASCK control kernel without throwing"
 test("exhaustive sweep attempts ALL endpoints when every upstream is dead, and still returns 200", async () => {
   installMock(dead);
   try {
-    const endpoints = await asJson(await app.fetch(new Request("https://router.test/v1/endpoints")));
+    const endpoints = await asJson(await registryResponse());
     const expected = endpoints.configured_endpoints as number;
     const res = await app.fetch(chatCompletion({
       model: "free:fast",

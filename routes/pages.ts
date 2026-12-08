@@ -229,8 +229,8 @@ honoApp.get("/CHANGES.md", (c) => {
   });
 });
 
-// The workspace at / absorbed the standalone admin page; old links land on its Lanes view.
-honoApp.get("/admin", (c) => c.redirect("/#lanes", 301));
+// Legacy admin links lead to the retained chat view.
+honoApp.get("/admin", (c) => c.redirect("/#chat", 301));
 
 
 honoApp.get("/health", async (c) => c.json(await buildHealthPayload()));

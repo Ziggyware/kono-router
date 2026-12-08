@@ -35,7 +35,8 @@ function persistedConv(lean = false) {
         if (m.name) o.name = m.name;
       }
       if (m.tool_calls?.length) o.tool_calls = m.tool_calls.map((t) => ({ ...t, function: t.function ? { ...t.function, arguments: capToolArgs(t.function.arguments) } : t.function }));
-      if (m._m && (m._m.trace || m._m.feedback)) o._m = { ...(m._m.trace ? { trace: m._m.trace } : {}), ...(m._m.feedback ? { feedback: m._m.feedback } : {}) };
+      const created = messageCreated(m);
+      if (m._m && (m._m.trace || m._m.feedback || created !== null)) o._m = { ...(created !== null ? { created } : {}), ...(m._m.trace ? { trace: m._m.trace } : {}), ...(m._m.feedback ? { feedback: m._m.feedback } : {}) };
       return o;
     }),
   };

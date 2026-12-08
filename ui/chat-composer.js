@@ -16,7 +16,7 @@ cmenu.addEventListener("click", (e) => {
   const b = e.target.closest("[data-cm]");
   if (!b) return;
   cmenuOpen(false);
-  ({ builder: () => openAppBuilder(), workspace: () => openWorkspace(), image: () => $("#cfile").click(), file: () => $("#cupload").click(), new: () => newChat() })[b.dataset.cm]();
+  ({ parallel: () => runParallel(), builder: () => openAppBuilder(), workspace: () => openWorkspace(), image: () => $("#cfile").click(), file: () => $("#cupload").click(), new: () => newChat() })[b.dataset.cm]();
 });
 // Files go into this chat's durable workspace (uploads/), byte-exact, and the
 // composer gets a reference the agent can read with fs_read.

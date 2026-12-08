@@ -8,7 +8,7 @@ export function degradationMessage(attempts: number, endpoints: number, lastErr:
   const tail = cleanErr ? ` Cause: ${cleanErr}.` : "";
   return `[kono-router] No upstream model endpoint returned a valid completion for this request ` +
     `(${attempts} dispatch attempts across ${endpoints} configured endpoints).${tail} ` +
-    `${failureAdvice(f)} Live coverage: GET /health and GET /v1/endpoints.`;
+    `${failureAdvice(f)} Live coverage: GET /health.`;
 }
 
 

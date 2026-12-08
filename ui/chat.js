@@ -4,29 +4,13 @@
 const conv = store.get("chat", { messages: [] });
 let attachments = [];
 let chatCtl = null;
-const PARAMS = ["pmodel", "ptemp", "pmax", "peffort", "psys", "pstream", "pauto", "ptop-p", "pfrequency-penalty", "ppresence-penalty", "prepetition-penalty", "ptop-k", "ptop-a", "pmin-p", "pseed", "pstop", "pformat", "plogit-bias", "pparallel-tools", "ptool-choice", "preasoning", "ptool-rounds", "pcontinue", "pcontinue-rounds", "ptext-size", "pcode-wrap", "pbudget-cap", "p-architect-temperature", "p-architect-rounds", "p-architect-max-tokens", "p-builder-max-tokens"];
+const PARAMS = ["pmodel", "ptemp", "pmax", "peffort", "psys", "pstream", "pauto", "ptop-p", "pfrequency-penalty", "ppresence-penalty", "prepetition-penalty", "ptop-k", "ptop-a", "pmin-p", "pseed", "pstop", "pformat", "plogit-bias", "pparallel-tools", "ptool-choice", "preasoning", "ptool-rounds", "pcontinue", "pcontinue-rounds", "ptext-size", "pcode-wrap", "pbudget-cap", "p-builder-temperature", "p-builder-max-tokens"];
 let chatGeneration = 0;
-let accentPref = store.get("accent") || "theme";
-let densityPref = store.get("density") || "comfortable";
-let reducedPref = Boolean(store.get("reduced"));
-const ACCENTS = {
-  theme: null,
-  lime: { acc: "#c9ff4a", "acc-ink": "#0a1200", "acc-soft": "rgba(201, 255, 74, .12)", "acc-line": "rgba(201, 255, 74, .34)" },
-  blue: { acc: "#7fc4ff", "acc-ink": "#05263d", "acc-soft": "rgba(127, 196, 255, .12)", "acc-line": "rgba(127, 196, 255, .34)" },
-  ocean: { acc: "#66e4f1", "acc-ink": "#032027", "acc-soft": "rgba(102, 228, 241, .12)", "acc-line": "rgba(102, 228, 241, .34)" },
-  violet: { acc: "#c3a6ff", "acc-ink": "#2d0f47", "acc-soft": "rgba(195, 166, 255, .12)", "acc-line": "rgba(195, 166, 255, .34)" },
-  rose: { acc: "#f472b6", "acc-ink": "#4a044e", "acc-soft": "rgba(244, 114, 182, .12)", "acc-line": "rgba(244, 114, 182, .34)" },
-};
+let densityPref = store.get("density") === "compact" ? "compact" : "comfortable";
+let reducedPref = store.get("reduced") === true;
 function setTheme(pref) {
   themePref = pref; store.set("theme", themePref); paintTheme(); refreshAppearanceChips();
   toast("theme · " + themePref);
-}
-function setAccent(key) {
-  accentPref = key; store.set("accent", key);
-  const root = document.documentElement, a = ACCENTS[key];
-  if (a) Object.entries(a).forEach(([k, v]) => root.style.setProperty("--" + k, v));
-  else ["acc", "acc-ink", "acc-soft", "acc-line"].forEach((k) => root.style.removeProperty("--" + k));
-  refreshAppearanceChips(); toast("accent · " + key);
 }
 function setDensity(key) {
   densityPref = key; store.set("density", key);
@@ -42,25 +26,18 @@ function setReduced(on) {
 }
 function refreshAppearanceChips() {
   $$("[data-theme]", side).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.theme === themePref)));
-  $$("[data-accent]", side).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.accent === accentPref)));
   $$("[data-density]", side).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.density === densityPref)));
 }
 function applyStoredAppearance() {
-  setAccent(accentPref);
   if (densityPref === "comfortable") document.documentElement.removeAttribute("data-density");
   else document.documentElement.dataset.density = densityPref;
   document.documentElement.dataset.reduced = reducedPref ? "1" : "0";
   $("#set-reduced").checked = reducedPref;
   refreshAppearanceChips();
 }
-function rgbOf(hex) {
-  const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-  return m ? [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)] : [201, 255, 74];
-}
 function openSettings() {
   if (side.hidden && !$(".sheet.open")) rememberOverlayTrigger();
   closeSheets({ restoreFocus: false });
-  globalThis.closeCommChannels?.(false);
   side.hidden = false;
   store.set("side", true);
   refreshOverlays();
@@ -107,7 +84,8 @@ function openChangelog() {
 }
 (function loadParams() {
   const saved = store.get("params", {});
-  const p = saved && typeof saved === "object" ? saved : {};
+  const p = saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+  if (p["p-builder-temperature"] === undefined && p["p-architect-temperature"] !== undefined) p["p-builder-temperature"] = p["p-architect-temperature"];
   for (const id of PARAMS) {
     const el = $("#" + id), value = p[id] ?? KONO_CONFIG.chatParams[id];
     if (value === undefined || !el) continue;

@@ -136,10 +136,6 @@ $("#wsp-more").addEventListener("click", () => wsDrawerOpen());
 $("#wsp-close").addEventListener("click", () => wspGuard(() => { if (globalThis.wspKit?.minimize) globalThis.wspKit.minimize(); else wspShow(false); }));
 addEventListener("resize", () => { if (wsp.open) { wspLayout(); globalThis.wspKit?.onViewport?.(); } });
 addEventListener("beforeunload", (e) => { if (wsp.dirty) e.preventDefault(); });
-setTimeout(() => {
-  if (wsp.open && wspSupported()) wspShow(true);
-  else { wsp.open = false; globalThis.wspKit?.boot?.(); }
-}, 0);
 
 async function wsOpen(path) {
   wsCur = path;

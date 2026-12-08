@@ -1,11 +1,15 @@
 // BOOT
 // =====================================================================
+// Workspace hooks span several scripts; boot only after all have evaluated.
+setTimeout(() => {
+  if (wsp.open && wspSupported()) wspShow(true);
+  else { wsp.open = false; globalThis.wspKit?.boot?.(); }
+}, 0);
 foldMount();
-armArchitect();
 go(location.hash.slice(1) || "chat");
 connState(null);
 ping().catch(() => {});
-setInterval(() => { if (!document.hidden && current !== "lanes") ping().catch(() => {}); }, 60_000);
+setInterval(() => { if (!document.hidden) ping().catch(() => {}); }, 60_000);
 req("/v1/models").then((d) => { catalog = d.data ?? []; renderModelList(catalog); updateModelHint(); }).catch(() => {});
 restoreConvFromServer();
 // Keep volatile-storage warnings visible, but let routine status confirmations

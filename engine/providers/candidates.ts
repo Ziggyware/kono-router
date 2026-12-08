@@ -141,7 +141,7 @@ export async function allSweepCandidates(mode: RoutingMode): Promise<ScoredCandi
 
 
 
-// Compact coverage report for /health, /v1/endpoints and the dashboard.
+// Compact coverage report for /health and internal diagnostics.
 export async function endpointCoverage(): Promise<{
   configured_endpoints: number;
   registry_endpoints: number;

@@ -81,7 +81,6 @@ try {
   assert.equal(await page.evaluate(() => window.__copies.at(-1) === window.__code), true, 'sticky code copy');
   await page.click('#cside');
   assert((await page.locator('#side').boundingBox()).width >= 800, 'settings expands on wide screens');
-  assert((await page.locator('.accent-chip svg').first().boundingBox()).width < 25, 'accent icon is not oversized');
   await page.fill('#ptop-p', '0.8');
   await page.fill('#ptool-rounds', '3');
   await page.fill('#pcontinue-rounds', '4');
@@ -98,6 +97,7 @@ try {
   await page.fill('#cinput', 'hello');
   await page.click('#csend');
   await page.waitForFunction(() => document.querySelector('.msg.a .md')?.textContent.includes('A complete answer.'));
+  assert.equal(await page.evaluate(() => persistedConv().messages.filter((m) => Number.isSafeInteger(m._m?.created)).length), 2, "new message times persist without exposing live metadata");
   const payload = requests.at(-1);
   assert.equal(payload.top_p, 0.8);
   assert.equal(payload.kono_rounds, 3);

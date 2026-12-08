@@ -28,7 +28,7 @@ The server is a standalone Deno application: there is no frontend bundler or gen
 - **Optional tool execution:** OpenAI-compatible tool schemas, argument parsing/repair, bounded execution, direct tool execution, and chat-driven tool rounds.
 - **Agents and interoperability:** a multi-agent run API, a DAG-style agent compiler, MCP, A2A, and an OpenAI Responses adapter.
 - **Operational state:** Deno KV or Turso-backed persistence, a provider and tool learning layer, request traces, health/catalog endpoints, and scheduled probes.
-- **Browser dashboard:** chat, model catalog, lanes/endpoints, tools, traces, learning, operations, community, media, Architect, and workspace/Studio views.
+- **Browser dashboard:** four views—Chat, Media, Tools, Traces—with a shared Settings drawer and workspace/Studio inside Chat.
 - **Developer code index:** generated feature/file/symbol/route/test map and a CLI/MCP interface for navigating the repository.
 
 ## System overview
@@ -45,7 +45,7 @@ main.ts (Hono middleware and route registration)
         │                         ├── engine/providers, ranking, breakers, learning
         │                         ├── engine/dispatch (protocol/SSE parsing and wire checks)
         │                         └── tool-plane + toolbox (optional bounded agent loop)
-        ├── routes/tools, agents, images, conversations, community, ops, ...
+        ├── routes/tools, agents, images, conversations, feedback, ...
         └── state.ts ──► Turso, Deno KV, or volatile memory fallback
 ```
 
@@ -202,14 +202,12 @@ Batch calls can be sent as `{ "calls": [...] }` (at most 16 calls per request). 
 | Area | Principal routes |
 | --- | --- |
 | Inference | `POST /v1/chat/completions`, `POST /v1/responses`, `POST /v1/images/generations`; admin-guarded `POST /v1/images/probe` |
-| Status and catalog | `GET /health`, `GET /v1/models`, `GET /v1/endpoints`, `GET /v1/storage/status`; admin-guarded `POST /v1/sync`, `/v1/probe`, `/v1/resurrect` |
+| Status and models | `GET /health`, `GET /v1/models`, `GET /v1/storage/status` |
 | Tools | `GET /v1/tools`, `POST /v1/tools/execute`; admin-guarded forge and speciation routes under `/v1/tools/*` |
-| Tracing and learning | Admin-guarded `GET /v1/traces`, `/v1/traces/live`, `/v1/traces/{id}`, `GET /v1/learning`, `POST /v1/learning/arms`; `POST /v1/feedback` |
+| Tracing and feedback | Admin-guarded `GET /v1/traces`, `/v1/traces/live`, `/v1/traces/{id}`; `POST /v1/feedback` |
 | Agent interfaces | `POST /v1/agent/run`, `POST /v1/agent/compile`, `POST /mcp`, `POST /a2a`, `GET /.well-known/agent-card.json` |
 | Conversations | `GET/PUT /v1/conversations/current`, `GET/POST /v1/conversations`, `GET/DELETE /v1/conversations/{id}` |
-| Community | Messages/stream under `/v1/community/messages` and `/v1/community/stream`; posts, comments, votes, and stats under `/v1/community/*` |
 | Dashboard and docs | `/`, `/ui/{file}`, `/pricing`, `/docs`, `/openapi.json`, `/forge-docs`, `/CHANGES.md` |
-| Source inspection | Admin-guarded `GET /v1/source` and `/v1/source/search` |
 
 Routes marked **admin-guarded** require `x-admin-secret` when `ADMIN_SECRET` is configured; when that secret is unset, the guard does not require a credential. The router API key and admin secret are separate controls.
 
@@ -228,7 +226,7 @@ Routes marked **admin-guarded** require `x-admin-secret` when `ADMIN_SECRET` is 
 
 The router also accepts provider-qualified model IDs; `/v1/models` reports virtual aliases, image models, and ranked catalog entries. Provider discovery and ranking are implemented primarily in `engine/providers/`, `engine/registry.ts`, `engine/ranking.ts`, and `engine/capabilities.ts`. The candidate path uses endpoint configuration/model hints, measured performance, capability signals, per-provider health/breakers, and task/tool context. Scheduled canary and resurrection probes refresh evidence over time.
 
-A lane is a policy, not a fixed model pin. Use a concrete provider/model ID if a caller must request one specific model, and inspect `GET /v1/endpoints` or `/v1/models` to see what is currently known.
+A lane is a policy, not a fixed model pin. Use a concrete provider/model ID if a caller must request one specific model, and inspect `/health` or `/v1/models` to see what is currently known.
 
 ## Tool plane
 
@@ -276,14 +274,16 @@ Requests create trace/span records with routing decisions, tool events, and timi
 
 ## Dashboard
 
-The root page is a responsive, classic-script dashboard. Major views include:
+The root page uses paper-and-ink styling, square controls, system fonts, and four views:
 
-- **Chat and Settings:** streamed/buffered chat, model picker, generation settings, local history and connection credentials.
-- **Catalog, Lanes, Endpoints, Harvester:** ranked model/provider catalog, lane performance, endpoint detail, and provider/catalog operations.
-- **Tools, Learning, Traces, Ops, Inspector, Source:** tool registry and speciation, learning reports, trace inspection, admin actions, request inspection, and allowlisted source browsing.
-- **Architect, Media, Community, Workspace/Studio:** tool-assisted code/research workflows, image generation, community features, and a namespace-scoped project/workspace with preview, console, checks, and tests; server-side persistence follows the configured storage backend.
+- **Chat:** streaming, attachments, model selection, comparison, app builder, and session-scoped workspace.
+- **Media:** image generation.
+- **Tools:** tool execution, definitions, and diagnostics.
+- **Traces:** admin-guarded request history and span inspection.
 
-UI source is served from `ui/` and ordered by script tags in `index.html`; it is not bundled. `ui/config.js` centralizes browser defaults, `ui/chat.js` owns persisted UI settings, and `ui/dashboard.css` contains responsive styling.
+Settings contains Appearance, Conversation, Generation, Connection, Data, and About. Conversation preferences control send keys, draft persistence, follow-scroll, timestamps, spelling, reading width, comparison size, and request timeout. They are validated at load and saved on this device; unavailable browser storage is reported rather than silently claiming success. See [interface settings and migration](docs/interface.md).
+
+UI scripts remain ordered in `index.html`; no bundler is required. `ui/config.js` owns generation defaults, `ui/preferences.js` owns conversation defaults and validation, and `ui/preferences-view.js` derives their controls. `ui/minimal.css` owns the visual tokens over the retained responsive workspace layout.
 
 ## Repository map
 
@@ -291,7 +291,7 @@ UI source is served from `ui/` and ordered by script tags in `index.html`; it is
 | --- | --- |
 | `main.ts` | Hono app assembly, middleware, route registration order, scheduled jobs, listen entry point. |
 | `state.ts`, `constants.ts`, `types.ts`, `hydrate.ts`, `catalog-sync.ts` | Shared state/contracts, model/default constants, KV selection, cache hydration, catalog sync. |
-| `routes/` | HTTP handlers for chat, tools, agents/protocols, catalog, conversations, images, community, learning, pages, traces, and operations. |
+| `routes/` | HTTP handlers for chat, tools, agents/protocols, models, conversations, images, feedback, pages, and traces. |
 | `engine/` | Provider registry/discovery, capability analysis, ranking, dispatch, wire hygiene, learning, breakers, mesh/tools, speciation, and stall/continuation logic. |
 | `tool-plane/`, `schema/`, `tools.ts`, `tools-text.ts` | Tool registry/projections, argument parsing and JSON Schema validation/repair, execution and skill tracking. |
 | `toolbox/` | Composable built-in tools for compute, web, files/workspace, memory/RAG/vector, tasks, teams, tests, and code indexing. |
@@ -363,13 +363,13 @@ Tests that exercise live provider availability can be environment-dependent; use
 
 | Symptom | Checks |
 | --- | --- |
-| Dashboard opens but requests fail | Confirm the Router URL in Settings, `PORT`, CORS, and any `ROUTER_API_KEY`; try `/health` and the browser Inspector. |
+| Dashboard opens but requests fail | Confirm the Router URL in Settings, `PORT`, CORS, and any `ROUTER_API_KEY`; try `/health` and the browser developer console. |
 | `401` from `/v1/*` | Check the `Authorization: Bearer` value against `ROUTER_API_KEY`. |
 | `429` from the free tier | Supply a valid configured Router API key or wait for the UTC daily allowance to reset; a wrong key does not count as anonymous access. |
-| Chat returns a degraded answer | Inspect `/health`, `/v1/endpoints`, recent traces, provider status, and upstream credentials/network availability. Degraded output means no valid upstream answer was fabricated. |
+| Chat returns a degraded answer | Inspect `/health`, recent traces, provider status, and upstream credentials/network availability. Degraded output means no valid upstream answer was fabricated. |
 | Tool state appears shared or missing | Send a stable, unique `x-kono-session`; check `/v1/storage/status` and whether the selected backend is durable. |
 | State disappears after restart | Configure/repair Turso or run on a host with persistent Deno KV; process-memory fallback is volatile. |
 | No built-in tool calls in chat | Check that `KONO_TOOLS` is not `0`, `tools: "auto"` or `kono_tools` is set, and `kono_rounds` is above zero. |
-| Catalog seems stale | Use the admin-protected sync/probe endpoints and inspect provider discovery results in Ops/health. |
+| Catalog seems stale | Inspect `/health`, model discovery logs, and the server-side provider configuration; scheduled probes remain automatic. |
 
 For API schemas, see [`openapi.json`](openapi.json) or `/docs`. For release notes, see [`CHANGES.md`](CHANGES.md).

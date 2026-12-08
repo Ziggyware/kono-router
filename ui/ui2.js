@@ -6,8 +6,8 @@ const MQ_MOBILE = matchMedia("(max-width: 860px)");
 const cvar = (n, f = "#888") => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || f;
 
 // ---- theme ----
-const THEME_SEQ = ["auto", "dark", "light", "ocean", "violet"];
-let themePref = store.get("theme", "auto");
+const THEME_SEQ = ["auto", "dark", "light"];
+let themePref = THEME_SEQ.includes(store.get("theme")) ? store.get("theme") : "auto";
 const themeResolved = (p) => p === "auto" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : p;
 function paintTheme() {
   const r = themeResolved(themePref);
@@ -21,7 +21,6 @@ function paintTheme() {
     btn.title = `Theme: ${themePref} (click to change)`;
     btn.setAttribute("aria-label", `Theme: ${themePref}`);
   }
-  if (current === "lanes" && health) requestAnimationFrame(() => lanes(health));
 }
 function cycleTheme() {
   themePref = THEME_SEQ[(THEME_SEQ.indexOf(themePref) + 1) % THEME_SEQ.length];
@@ -47,20 +46,9 @@ req = (...args) => {
 // ---- view metadata (mobile sheet) ----
 const VIEW_META = [
   ["chat", "Chat", "Stream completions", "#i-chat"],
-  ["community", "Community", "Posts, votes and chat", "#i-users"],
-  ["architect", "Architect", "Agentic admin tools", "#i-wand"],
   ["media", "Media", "Image generation", "#i-image"],
-  ["plugins", "Plugins", "Mounted widgets", "#i-plug"],
-  ["catalog", "Catalog", "Every routable model", "#i-grid"],
-  ["lanes", "Lanes", "Live lane telemetry", "#i-pulse"],
-  ["endpoints", "Endpoints", "Upstream pool", "#i-server"],
   ["tools", "Tools", "Executable tool plane", "#i-tool"],
-  ["harvester", "Harvester", "Verify new keys", "#i-radar"],
   ["traces", "Traces", "Spans & flamegraphs", "#i-branch"],
-  ["learning", "Learning", "Bandit, regret & calibration", "#i-sparkles"],
-  ["ops", "Ops", "Probe · sync · resurrect", "#i-wrench"],
-  ["source", "Source", "Read deployed files", "#i-file"],
-  ["inspector", "Inspector", "Request log", "#i-terminal"],
 ];
 $("#vgrid").innerHTML = VIEW_META.map(([v, name, desc, icon]) =>
   `<button class="vcard" data-go="${v}" aria-selected="false"><svg aria-hidden="true"><use href="${icon}"/></svg><b>${name}</b><small>${desc}</small></button>`
@@ -92,7 +80,6 @@ function openSheet(el) {
   if (!el) return;
   if (!$(".sheet.open") && side.hidden) rememberOverlayTrigger();
   closeSheets({ restoreFocus: false });
-  globalThis.closeCommChannels?.(false);
   el.classList.add("open");
   el.setAttribute("aria-hidden", "false");
   refreshOverlays();
@@ -124,10 +111,7 @@ side.onclick = (e) => {
     return;
   }
   if (b.dataset.theme) { setTheme(b.dataset.theme); return; }
-  if (b.dataset.accent) {
-    if (b.dataset.accent === "custom") { accentPref = "custom"; store.set("accent", "custom"); refreshAppearanceChips(); return; }
-    setAccent(b.dataset.accent); return;
-  }
+
   if (b.dataset.density) { setDensity(b.dataset.density); return; }
   if (b.matches("[data-close], [data-close] *")) { closeSettings(); return; }
   if (b.id === "set-docs") { closeSettings(); window.open("/docs", "_blank", "noopener"); return; }
@@ -136,17 +120,6 @@ side.onclick = (e) => {
   if (b.id === "set-import-pick") { $("#set-import").click(); return; }
 };
 $("#set-reduced").addEventListener("input", (e) => setReduced(e.target.checked));
-$("#set-accent").onchange = (e) => {
-  const c = e.target.value; const [r, g, b] = rgbOf(c);
-  const lum = (.2126 * r + .7152 * g + .0722 * b) / 255;
-  accentPref = "custom"; store.set("accent", "custom");
-  const root = document.documentElement;
-  root.style.setProperty("--acc", c);
-  root.style.setProperty("--acc-ink", lum > .55 ? "#0a1200" : "#ffffff");
-  root.style.setProperty("--acc-soft", `rgba(${r}, ${g}, ${b}, .12)`);
-  root.style.setProperty("--acc-line", `rgba(${r}, ${g}, ${b}, .34)`);
-  refreshAppearanceChips(); toast("accent · custom");
-};
 $("#set-csave").onclick = async (e) => {
   e.preventDefault();
   store.set("creds", { url: $("#set-curl").value.trim(), key: $("#set-ckey").value.trim(), admin: $("#set-cadm").value.trim() });
@@ -160,11 +133,10 @@ $("#set-csave").onclick = async (e) => {
     if (creds().admin) { try { await req("/v1/traces?limit=1", { admin: true, strict: true }); checks.push("admin ✓"); } catch (err) { checks.push("admin ✗ " + err.message); } }
     st.textContent = checks.join(" · ");
     st.className = checks.some((c) => c.includes("✗")) ? "no grow" : "ok grow";
-    armArchitect();
   } catch (err) { st.textContent = err.message; st.className = "no grow"; }
 };
 $("#set-clear").onclick = () => { newChat(); closeSettings(); };
-$("#set-clearall").onclick = () => confirmDialog("Clear all stored data — chats, settings, plugins and drafts cannot be recovered.", () => {
+$("#set-clearall").onclick = () => confirmDialog("Clear all stored data — chats, settings and drafts cannot be recovered.", () => {
   for (const k of Object.keys(localStorage)) if (k.startsWith("nk.")) localStorage.removeItem(k);
   location.reload();
 });

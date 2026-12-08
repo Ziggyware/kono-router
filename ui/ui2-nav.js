@@ -1,5 +1,5 @@
 // ---- navigation sync + view transitions ----
-const PRIMARY = new Set(["chat", "community", "architect", "media", "traces"]);
+const PRIMARY = new Set(["chat", "media", "tools", "traces"]);
 const navEl = $("#nav");
 const navFit = () => navEl.classList.toggle("overflowing", navEl.scrollWidth > navEl.clientWidth + 1);
 function syncNav() {
@@ -27,7 +27,6 @@ go = (v) => {
     syncNav();
     requestAnimationFrame(() => { annotate(document); jumpState(); });
   };
-  globalThis.closeCommChannels?.(false);
   if ($(".sheet.open")) closeSheets({ restoreFocus: false });
   else refreshOverlays();
   if (booted && !vt && canVT()) {
@@ -144,13 +143,12 @@ addEventListener("keydown", (e) => {
     if ($("dialog[open]")) return; // native <dialog> handles its own Escape
     if (!$("#pal").hidden) { palClose(); e.preventDefault(); return; }
     if (!$("#ai-notch-panel").hidden) { closeNotch(); e.preventDefault(); return; }
-    if (globalThis.closeCommChannels?.()) { e.preventDefault(); return; }
     if ($(".sheet.open") || !side.hidden) { closeSheets(); e.preventDefault(); }
     return;
   }
   if (e.key === "Tab") { trapOverlayTab(e); return; }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
-  // Roving focus + arrow keys for ARIA tablists (Tools, Community).
+  // Roving focus + arrow keys for ARIA tablists (Tools).
   const tab = e.target.closest?.('[role="tab"]');
   if (tab && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) {
     const tabs = [...tab.closest('[role="tablist"]').querySelectorAll('[role="tab"]')].filter((t) => !t.disabled && !t.hidden);
@@ -172,7 +170,6 @@ addEventListener("keydown", (e) => {
 cmd("toggle theme", () => cycleTheme(), "ui");
 cmd("keyboard shortcuts", () => openKeys(), "help");
 cmd("new chat", () => { go("chat"); newChat(); }, "chat");
-cmd("people chat", () => go("community"), "community");
 cmd("app builder studio", () => openAppBuilder(), "builder");
 cmd("tools workbench", () => go("tools"), "tools");
 cmd("all views", () => openSheet(moreSheet), "nav");

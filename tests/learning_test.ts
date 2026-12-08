@@ -1,3 +1,4 @@
+import { registryResponse } from "./registry_fixture.ts";
 // deno-lint-ignore-file no-explicit-any
 /**
  * ASCK-L learning loop — proof tests.
@@ -445,10 +446,14 @@ function installScriptedMock(good: string, content: string) {
   }) as typeof globalThis.fetch;
 }
 
-async function getLearning(): Promise<any> {
-  const res = await app.fetch(new Request("https://router.test/v1/learning", { headers: { ...API, ...ADMIN } }));
-  assert(res.status === 200, `/v1/learning -> ${res.status}`);
-  return await res.json() as any;
+async function getLearning() {
+  const { kv, LEARN_DECISION_PREFIX, LEARNING_CELLS } = await import("../state.ts");
+  const recent = [];
+  for await (const row of kv.list<import("../types.ts").StoredDecision>({ prefix: [LEARN_DECISION_PREFIX] })) {
+    const d = row.value;
+    recent.push({ trace_id: d.traceId, task_class: d.taskClass, arm: d.action, arm_propensity: d.armPropensity, tuple_propensity: d.tuplePropensity, reward: d.reward });
+  }
+  return { decisions: { recent }, posteriors: [...LEARNING_CELLS.values()].map((c) => ({ task_class: c.task_class, pulls: c.pulls })) };
 }
 
 async function waitForDecision(taskClass: string, exclude: Set<string>, timeoutMs = 12_000): Promise<any> {
@@ -462,27 +467,7 @@ async function waitForDecision(taskClass: string, exclude: Set<string>, timeoutM
   }
 }
 
-itest("learning endpoints: admin gate, report shape, arms are data, feedback 404", () => withAdminSecret(async () => {
-  const denied = await app.fetch(new Request("https://router.test/v1/learning", { headers: { ...API } }));
-  assert(denied.status === 403, `/v1/learning without admin secret -> ${denied.status}`);
-  await denied.body?.cancel();
-
-  const report = await getLearning();
-  assert(report.engine === "asck-l-v1", `engine ${report.engine}`);
-  assert(Array.isArray(report.task_classes) && report.task_classes.length === 12, "report lists the 12 task classes");
-  assert(report.arms.definitions.some((a: any) => a.id === "baseline"), "baseline arm is defined");
-  assert(typeof report.kappa === "number" && report.kappa >= 2, "empirical-Bayes kappa is reported");
-  assert(Array.isArray(report.lessons) && Array.isArray(report.calibration), "lesson ledger + calibration present");
-
-  const add = await app.fetch(new Request("https://router.test/v1/learning/arms", {
-    method: "POST",
-    headers: { "content-type": "application/json", ...API, ...ADMIN },
-    body: JSON.stringify({ id: "careful_verify", label: "Verify and retry", prompt_variant: "verify", compute: "verify_retry" }),
-  }));
-  assert(add.status === 200, `add arm -> ${add.status}`);
-  const after = await getLearning();
-  assert(after.arms.definitions.some((a: any) => a.id === "careful_verify"), "an arm added over the API serves without a deploy");
-
+itest("retained feedback rejects unknown traces", () => withAdminSecret(async () => {
   const missing = await app.fetch(new Request("https://router.test/v1/feedback", {
     method: "POST",
     headers: { "content-type": "application/json", ...API },
@@ -493,7 +478,7 @@ itest("learning endpoints: admin gate, report shape, arms are data, feedback 404
 }));
 
 itest("a chat decision is logged with its class, and delayed feedback joins it exactly once", () => withAdminSecret(async () => {
-  const ep = await app.fetch(new Request("https://router.test/v1/endpoints", { headers: { ...API } }));
+  const ep = await registryResponse();
   assert(ep.status === 200, `/v1/endpoints -> ${ep.status}`);
   const list = ((await ep.json()) as any).data as Array<{ url: string }>;
   const good = list[Math.floor(list.length * 0.63)]?.url ?? list[0].url;
