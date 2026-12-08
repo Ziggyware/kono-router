@@ -90,6 +90,7 @@ let selTech = DEFAULT_TECHNOLOGIES[0].id;
 const appBuilderDrawer = $("#app-builder-drawer");
 function openAppBuilder() {
   renderAppBuilderLists();
+  builderBriefOpen();
   openSheet(appBuilderDrawer);
 }
 
@@ -152,6 +153,7 @@ $("#builder-presets")?.addEventListener("change", (e) => {
 
 $("#btn-generate-app")?.addEventListener("click", async () => {
   if (chatCtl) { toast("wait for the current reply to finish first", true); return; }
+  if (builderBriefSession !== sessionId()) { builderBriefOpen(); toast("Chat changed; review the current project brief before generating", true); return; }
   const pmax = $("#pmax").value.trim();
   if (pmax && (!Number.isSafeInteger(Number(pmax)) || Number(pmax) < 1 || Number(pmax) > 32768)) { toast("max tokens must be a whole number from 1 to 32768", true); return; }
   const allTechniques = [...DEFAULT_TECHNIQUES, ...getSavedTechniques()];
@@ -160,6 +162,8 @@ $("#btn-generate-app")?.addEventListener("click", async () => {
   const tech = allTech.find((t) => t.id === selTech) || DEFAULT_TECHNOLOGIES[0];
   const goal = $("#builder-prompt").value.trim() || "Interactive Kanban Board application with local storage persistence and responsive design";
   const mode = BUILD_MODES.find((mm) => mm.id === selMode) || BUILD_MODES[0];
+  const brief = builderBriefCurrent();
+  const buildSession = sessionId();
   // Architectural memory: decisions and lessons from prior builds ride
   // into this generation (the compounding loop's read side). Best-effort.
   let memoryBlock = "";
@@ -169,6 +173,7 @@ $("#btn-generate-app")?.addEventListener("click", async () => {
     const texts = rows.map((r) => r.text).filter(Boolean).slice(0, 5);
     if (texts.length) memoryBlock = "ARCHITECTURAL MEMORY (decisions and lessons from prior builds — honor them unless the goal overrides them):\n" + texts.map((t) => "- " + t).join("\n");
   } catch { /* best-effort */ }
+  if (sessionId() !== buildSession) { toast("Chat changed while preparing the build; review the brief and try again", true); return; }
 
   // The build runs on the tool plane: without it there is no workspace,
   // no fs_write and no server build gate — turn it on, don't degrade.
@@ -209,6 +214,7 @@ $("#btn-generate-app")?.addEventListener("click", async () => {
     `GENERATION MODE: ${mode.name}`,
     mode.directive,
     ...phases,
+    builderBriefPrompt(brief, mode.id === "synthesis"),
     memoryBlock,
   ].filter(Boolean).join("\n");
   recordBuildDecision(mode, technique, tech, goal);

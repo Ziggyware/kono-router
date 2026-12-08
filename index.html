@@ -966,6 +966,21 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
         <textarea id="builder-prompt" aria-label="Application goal" class="tool-form-in" rows="3" placeholder="Describe the application you want to build in detail…"></textarea>
       </div>
 
+      <section class="builder-brief" aria-labelledby="builder-brief-title">
+        <div class="builder-brief-heading"><div><h3 id="builder-brief-title">Build brief</h3><p>Define what must remain true and how the app should be tested. Review these before generating.</p></div><span class="builder-brief-badge">OPTIONAL</span></div>
+        <label for="builder-intent">Project intent &amp; constraints</label>
+        <p id="builder-intent-help">Describe durable goals, boundaries, and decisions to preserve across future builds.</p>
+        <textarea id="builder-intent" class="tool-form-in" rows="3" maxlength="12000" aria-describedby="builder-intent-help" placeholder="Example: Keep all notes on this device; no account required."></textarea>
+        <label for="builder-acceptance">Acceptance criteria</label>
+        <p id="builder-acceptance-help">One observable outcome per line. The builder will translate these into tests where possible.</p>
+        <textarea id="builder-acceptance" class="tool-form-in" rows="3" maxlength="12000" aria-describedby="builder-acceptance-help" placeholder="A saved note remains after refreshing the page."></textarea>
+        <label for="builder-scenarios">User journeys</label>
+        <p id="builder-scenarios-help">One journey per line, including actions and the expected result.</p>
+        <textarea id="builder-scenarios" class="tool-form-in" rows="3" maxlength="12000" aria-describedby="builder-scenarios-help" placeholder="Create a note → reload → reopen it and see its contents."></textarea>
+        <div class="row builder-brief-actions"><button class="btn q" type="button" id="builder-brief-save">Save to workspace</button><button class="btn q" type="button" id="builder-brief-load">Load from workspace</button><button class="btn q" type="button" id="builder-brief-clear">Clear brief</button></div>
+        <p id="builder-brief-status" role="status" aria-live="polite">Drafts are stored in this browser for the current chat. Save to workspace to share with the project.</p>
+      </section>
+
       <div class="row" style="gap:8px;margin-top:6px">
         <button class="btn grow" id="btn-generate-app">Generate Application in Chat</button>
         <button class="btn q" id="btn-export-techpack" title="Export custom techniques and technologies">Export Pack</button>
@@ -1161,6 +1176,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/tools-table.js"></script>
 <script src="/ui/tools-dashboard.js"></script>
 <script src="/ui/tools-speciation.js"></script>
+<script src="/ui/builder-brief.js"></script>
 <script src="/ui/studio.js"></script>
 <script src="/ui/studio-generate.js"></script>
 <script src="/ui/studio-transpile.js"></script>

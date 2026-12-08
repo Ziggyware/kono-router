@@ -40,3 +40,13 @@ header { background: var(--bg-2); border-bottom: 1px solid var(--line); }
   .welcome { padding: 24px; }
   .composer.expanded #cinput { font-size: 16px; }
 }
+
+.builder-brief { display: grid; gap: 8px; padding: 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-2); }
+.builder-brief-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.builder-brief h3 { margin: 0; font-size: 15px; }
+.builder-brief p { margin: 0; color: var(--dim); font-size: 12px; line-height: 1.5; }
+.builder-brief label { margin-top: 8px; font-weight: 650; font-size: 12px; }
+.builder-brief textarea { width: 100%; resize: vertical; }
+.builder-brief-badge { color: var(--dim); font-size: 10px; letter-spacing: .08em; }
+.builder-brief-actions { flex-wrap: wrap; margin-top: 6px; }
+.builder-brief #builder-brief-status.err { color: var(--bad); }
