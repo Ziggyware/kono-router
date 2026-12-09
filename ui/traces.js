@@ -26,7 +26,7 @@ function renderTraces() {
       <div>${esc(r.name)} <span class="mid">${esc(r.attrs["model.requested"] ?? "")}</span> ${esc(r.attrs.mode ?? "")}<small>${esc(tuple || r.attrs.error || id)}</small></div>
       <div style="text-align:right">${ms((r.end ?? Date.now()) - r.start)}<small>${t.size} spans ${failed ? `<span class="no">${failed}✗</span>` : ""}</small></div></div>`);
   }
-  $("#tlist").innerHTML = rows.join("");
+  $("#tlist").innerHTML = rows.length ? rows.join("") : `<div class="trace-list-empty"><strong>${traces.size ? "No matching traces" : "No traces yet"}</strong><span>${traces.size ? "Try a different filter or turn off Errors only." : "Load recent traces or start live capture to follow new requests."}</span></div>`;
   $("#tcount").textContent = `${rows.length}/${traces.size}`;
   if (tsel) renderTraceDetail();
 }
@@ -50,7 +50,7 @@ function renderTraceDetail(force = false) {
   if (!force && key === tdetailKey) return;
   tdetailKey = key;
   for (const b of $$(".trx-tabs [data-tt]")) { const on = b.dataset.tt === ttab; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; }
-  if (!t) { out.innerHTML = `<div class="dim trx-empty">select a trace above</div>`; $("#trx-meta").textContent = ""; return; }
+  if (!t) { out.innerHTML = `<div class="dim trx-empty">Select a trace above to inspect its request, response, and spans.</div>`; $("#trx-meta").textContent = ""; return; }
   const r = rootOf(t);
   $("#trx-meta").textContent = `${tsel.slice(0, 12)}… · ${r ? ms((r.end ?? Date.now()) - r.start) : ""} · ${t.size} spans`;
   const json = (text) => `<pre><code>${highlightCode(text, "json")}</code></pre>`;
