@@ -30,7 +30,7 @@ for (const [key, rule] of Object.entries(PREFERENCES)) {
     applyPreferences();
   });
   row.append(copy, input);
-  (rule.group === "source" ? $("#source-preference-fields") : rule.group === "editor" ? $("#editor-preference-fields") : preferenceFields).append(row);
+  (rule.group === "appearance" ? $("#appearance-preference-fields") : rule.group === "source" ? $("#source-preference-fields") : rule.group === "editor" ? $("#editor-preference-fields") : preferenceFields).append(row);
 }
 function persistPreferences() {
   const saved = store.set("preferences", preferences);
@@ -50,6 +50,29 @@ function applyPreferences() {
     document.documentElement.style.setProperty('--editor-custom-' + name, preferences[key]);
     $(`#pref-${key}`).disabled = preferences.editorTheme !== 'custom';
   }
+  const root = document.documentElement;
+  for (const [key, token] of Object.entries({uiBackground:'bg', uiSurface:'bg-2', uiSurfaceAlt:'bg-3', uiText:'fg', uiMuted:'dim', uiBorder:'line', uiAccent:'acc'})) {
+    if (preferences.uiPalette === 'custom') root.style.setProperty('--' + token, preferences[key]);
+    else root.style.removeProperty('--' + token);
+    $(`#pref-${key}`).disabled = preferences.uiPalette !== 'custom';
+  }
+  for (const [token, value] of Object.entries({mid:preferences.uiMuted, 'line-2':preferences.uiBorder, 'acc-line':preferences.uiAccent, 'acc-soft':`color-mix(in srgb, ${preferences.uiAccent} 18%, ${preferences.uiSurface})`})) {
+    if (preferences.uiPalette === 'custom') root.style.setProperty('--' + token, value); else root.style.removeProperty('--' + token);
+  }
+  root.dataset.editorChrome = preferences.editorChromeCustom ? 'custom' : 'default';
+  root.style.setProperty('--editor-font-size', preferences.editorFontSize + 'px');
+  root.style.setProperty('--editor-line-height', String(preferences.editorLineHeight / 100));
+  root.style.setProperty('--editor-tab-size', String(preferences.editorTabSize));
+  for (const [key, name] of Object.entries({editorChromeBackground:'background', editorChromeText:'text', editorChromeBorder:'border'})) {
+    if (preferences.editorChromeCustom) root.style.setProperty('--editor-chrome-' + name, preferences[key]);
+    else root.style.removeProperty('--editor-chrome-' + name);
+    $(`#pref-${key}`).disabled = !preferences.editorChromeCustom;
+  }
+  for (const [key, name] of Object.entries({editorPopupBackground:'background', editorPopupText:'text', editorPopupSelection:'selection'})) {
+    if (preferences.editorPopupCustom) root.style.setProperty('--editor-popup-' + name, preferences[key]);
+    else root.style.removeProperty('--editor-popup-' + name);
+    $(`#pref-${key}`).disabled = !preferences.editorPopupCustom;
+  }
   $("#cinput").spellcheck = preferences.spellcheck;
   if (!preferences.drafts) store.del("draft");
   $("#send-hint").textContent = preferences.send === "enter" ? "Enter to send · Shift + Enter for a new line" : "Ctrl / ⌘ + Enter to send";
@@ -58,6 +81,13 @@ function applyPreferences() {
     const message = conv.messages[Number(article.dataset.i)];
     if (message) appendMessageTime(article, message);
   }
+}
+for (const [id, group] of [['#reset-appearance-preferences', 'appearance'], ['#reset-editor-preferences', 'editor']]) {
+  $(id).addEventListener('click', () => {
+    const next = { ...preferences };
+    for (const [key, rule] of Object.entries(PREFERENCES)) if (rule.group === group) next[key] = rule.default;
+    preferences = parsePreferences(next); persistPreferences(); applyPreferences();
+  });
 }
 $("#reset-preferences").addEventListener("click", () => {
   preferences = parsePreferences(null);

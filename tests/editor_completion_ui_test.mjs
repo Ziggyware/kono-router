@@ -15,6 +15,7 @@ test('completion inserts selected suggestion and discards stale responses',async
   Worker:class {constructor(){worker=this} postMessage(data){this.data=data} terminate(){this.terminated=true}}});
  vm.runInContext(script,ctx); const detach=ctx.editorCompletionAttach(ed,'x.ts');
  const press=(e)=>ed.handlers.keydown({preventDefault(){},stopImmediatePropagation(){},...e});
+ const original=worker;
  press({ctrlKey:true,code:'Space',key:' '}); await scheduled();
  worker.onmessage({data:{id:worker.data.id,ok:true,start:0,end:5,items:[{name:'greeting',kind:'const'}]}});
  assert.equal(box.hidden,false); press({key:'Enter'}); assert.equal(ed.value,'greeting'); assert.equal(box.hidden,true);
@@ -22,5 +23,5 @@ test('completion inserts selected suggestion and discards stale responses',async
  press({ctrlKey:true,code:'Space',key:' '});await scheduled(); const stale=worker;
  ed.value='greets'; ed.selectionStart=ed.selectionEnd=6;
  stale.onmessage({data:{id:stale.data.id,ok:true,start:0,end:5,items:[{name:'greeting',kind:'const'}]}});
- assert.equal(box.hidden,true); detach(); assert.equal(ed.handlers.keydown,undefined);
+ assert.equal(box.hidden,true); assert.equal(worker,original, 'worker reused across requests'); assert.equal(worker.terminated,undefined); detach(); assert.equal(worker.terminated,true); assert.equal(ed.handlers.keydown,undefined);
 });

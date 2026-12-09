@@ -594,6 +594,8 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
               <button class="chip theme-chip" data-theme="light">Light<svg aria-hidden="true"><use href="#i-sun"/></svg></button>
             </div>
           </div>
+          <div id="appearance-preference-fields"></div>
+          <button type="button" class="btn q" id="reset-appearance-preferences">Reset interface colors</button>
           <div class="setrow">
             <div><div class="lbl">Density</div><div class="dim">Comfortable or compact touch targets</div></div>
             <button class="chip sel" data-density="comfortable">Comfortable</button>
@@ -614,6 +616,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
         <div class="setgroup" id="settings-editor">
           <div class="setgroup-h"><div><b>Code editor</b><small>Syntax colors are saved on this device. Custom colors may reduce contrast.</small></div></div>
           <div id="editor-preference-fields"></div>
+          <button type="button" class="btn q" id="reset-editor-preferences">Reset editor settings</button>
         </div>
         <div class="setgroup" id="settings-source">
           <div class="setgroup-h"><div><b>Source boosting</b><small>Opt-in automatic edits, with local checkpoints and Previous/Next in the editor</small></div></div>

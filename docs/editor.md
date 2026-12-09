@@ -137,3 +137,19 @@ workspace snapshot. These are browser-oriented defaults: project-specific
 `tsconfig` libraries, installed package types, newer ECMAScript libraries, and
 missing or oversized declaration files are not automatically loaded. If the
 DOM asset fails to load, suggestions report that browser types are unavailable.
+
+## Appearance and performance settings
+
+Settings → Appearance offers a custom interface palette independent of the
+editor. Settings → Code editor offers explicit light/dark/follow-app and custom
+syntax palettes, editor font size, line height, displayed tab width, suggestion
+delay, and separate toolbar/inspector and suggestion-popup colors. Each section
+has its own reset. Settings are stored locally; custom colors can make text
+hard to read. Displayed tab width does not change indentation inserted as spaces.
+
+The suggestion popup is positioned near the caret and moves with editor scroll.
+The compiler worker starts when a supported file opens and its language service
+is reused across edits. Cached workspace files are used immediately; missing
+files load in the background, so initial suggestions can be incomplete until
+those reads finish. The first compiler load and large projects can still take
+time. The 80 ms default debounce can be adjusted in editor settings.

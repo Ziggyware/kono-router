@@ -49,3 +49,13 @@ Deno.test('JavaScript JSDoc and workspace declaration files drive member suggest
  const files={'custom.d.ts':'export declare enum Shade { MATTE, GLOSSY }'};
  assert(complete(src,'main.ts',src.length,files,{es5,dom}).items.some(e=>e.name==='MATTE'),'workspace enum declarations');
 });
+
+Deno.test('reused completion service invalidates edited and removed workspace types', () => {
+ const src='import { item } from "./item"; item.ne';
+ const first=complete(src,'src/main.ts',src.length,{'src/item.ts':'export const item = { newOne: 1 };'});
+ assert(first.items.some(e=>e.name==='newOne'),'initial property');
+ const changed=complete(src,'src/main.ts',src.length,{'src/item.ts':'export const item = { newTwo: 2 };'});
+ assert(changed.items.some(e=>e.name==='newTwo') && !changed.items.some(e=>e.name==='newOne'),'updated property');
+ const missing=complete(src,'src/main.ts',src.length,{});
+ assert(!missing.items.some(e=>e.name==='newTwo'),'removed dependency');
+});
