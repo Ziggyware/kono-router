@@ -9,32 +9,26 @@ function boostRuns(base, session) {
   }
   return list;
 }
-// Suppress repeated empty automatic plans until the scope or workspace changes.
-function boostIdleKey() {
-  return JSON.stringify([apiBase(), sessionId(), boostConfig, wsp.sel || '', wsp.editing || '',
-    (typeof wsFiles === 'undefined' ? [] : wsFiles.map((f) => [f.path, f.bytes, f.mtime]))]);
-}
 function boostSaveRun(b) {
   const run = { id: b.id, at: b.at, config: b.config, paths: b.paths, results: b.results, active: b.active, note: String(b.note || '').slice(0, 900) };
   const previous = boostRuns(b.base, b.session).filter((r) => r?.id !== b.id);
   if (!store.set(boostRunKey(b.base, b.session), [run, ...previous].slice(0, 10))) throw new Error('Run summary storage unavailable; boosting paused');
 }
-async function boostStart({ automatic = false } = {}) {
+async function boostStart({ config = boostConfig } = {}) {
   if (boostSession?.active || improvement.job) return;
-  const b = { id: crypto.randomUUID(), at: Date.now(), active: true, stop: false, results: [], paths: [], base: apiBase(), session: sessionId(), config: boostParse(boostConfig), startPath: wsp.editing, activity: improvement.lastInput, manual: !automatic, note: 'Planning scope…' };
+  const b = { id: crypto.randomUUID(), at: Date.now(), active: true, stop: false, results: [], paths: [], base: apiBase(), session: sessionId(), config: boostParse(config), startPath: wsp.editing, activity: improvement.lastInput, manual: true, note: 'Planning scope…' };
   boostSession = b; improvementRender(); boostRenderRun();
   try {
     if (document.hidden || !wsp.open || current !== 'chat' || wsp.dirty || wsp.stale || chatCtl) throw new Error('Open an idle workspace and save edits before boosting');
     // Persist before network planning so a reload cannot silently erase an interrupted run.
     boostSaveRun(b);
     const plan = await boostPlan(b.config);
-    if (b.stop || boostSession !== b || b.base !== apiBase() || b.session !== sessionId() || b.startPath !== wsp.editing || b.activity !== improvement.lastInput || document.hidden || !wsp.open || current !== 'chat' || wsp.dirty || wsp.stale || chatCtl || (!b.manual && !preferences.improve)) throw new Error(b.stop ? 'Stop requested during planning' : 'Workspace or activity changed during planning; retry');
+    if (b.stop || boostSession !== b || b.base !== apiBase() || b.session !== sessionId() || b.startPath !== wsp.editing || b.activity !== improvement.lastInput || document.hidden || !wsp.open || current !== 'chat' || wsp.dirty || wsp.stale || chatCtl) throw new Error(b.stop ? 'Stop requested during planning' : 'Workspace or activity changed during planning; retry');
     b.paths = plan.paths; b.note = `${b.paths.length} eligible files; ${plan.skipped.length} skipped. Run configuration is frozen.`;
     boostSaveRun(b); boostRenderRun();
     if (!b.paths.length) {
       b.note = plan.skipped.length ? `No eligible files: ${plan.skipped.length} skipped. Preview the plan to see why.` : 'No matching source files. Select a file or adjust the boost scope and filters.';
       improvement.note = b.note;
-      if (automatic) b.emptyKey = boostIdleKey();
       return;
     }
     for (const path of b.paths) {
@@ -51,7 +45,6 @@ async function boostStart({ automatic = false } = {}) {
     b.active = false;
     b.note = b.stop ? 'Stopped: ' + b.note : b.paths.length ? `Completed ${b.results.length}/${b.paths.length} files: ${b.results.filter((r) => r.status === 'applied').length} changed, ${b.results.filter((r) => r.status === 'review').length} awaiting comparison, ${b.results.filter((r) => !['applied', 'review'].includes(r.status)).length} unchanged or paused. Static checks do not prove runtime behavior.` : b.note;
     try { boostSaveRun(b); } catch (e) { b.note = e.message; }
-    improvement.next = Date.now() + preferences.improveInterval * 1000;
     improvementRender(); boostRenderRun();
   }
 }
@@ -74,6 +67,6 @@ async function boostResetBudgets() {
       await improvementStore(key, record);
     });
   }
-  improvement.blocked = false; if (boostSession) boostSession.emptyKey = null; improvement.next = Date.now() + preferences.improveInterval * 1000;
+  improvement.blocked = false;
   return plan.paths.length;
 }

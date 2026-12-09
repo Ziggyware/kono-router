@@ -5,7 +5,7 @@ import {readFile} from 'node:fs/promises';
 const code=await readFile('ui/boost-prompt.js','utf8');
 const data=await readFile('ui/improvement-data.js','utf8');
 function setup(result) {
- const ctx=vm.createContext({req:async()=>result,$:()=>({value:'test-model'}),boostInstructions:()=>'', AbortController});
+ const ctx=vm.createContext({chatRequest:async()=>({ok:true,status:200,json:async()=>result}),isHtmlResponse:()=>false,cleanErrorText:s=>s || '',$:()=>({value:'test-model'}),boostInstructions:()=>'', AbortController});
  vm.runInContext(data,ctx);vm.runInContext(code,ctx);
  return {ctx,job:{path:'main.js',source:'let x = 1;',profile:{intensity:'balanced',weights:{correctness:5},target:'existing',objectives:''},base:'',abort:new AbortController()}};
 }

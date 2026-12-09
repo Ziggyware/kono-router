@@ -20,14 +20,13 @@ function setup() {
   vm.runInContext(loop,ctx); vm.runInContext(view,ctx);
   return {ctx,badge,status,diff,run:(s)=>vm.runInContext(s,ctx)};
 }
-test('scheduler and displayed status reflect real idle gates without starting early', () => {
+test('status reflects safety gates without starting automatic runs', () => {
   const t=setup();
   t.run('improvementView.record={versions:[],cursor:-1,used:0,paused:false,pending:null,note:""}; wsp.dirty=true; improvementTick()');
   assert.match(t.status.textContent,/Save or discard unsaved edits/); assert.equal(t.ctx.starts,0);
   t.run('wsp.dirty=false; wsp.stale="main.js"; improvementTick()'); assert.match(t.status.textContent,/stale/);
   t.run('wsp.stale=null; chatCtl={}; improvementTick()'); assert.match(t.status.textContent,/chat response/);
-  t.run('chatCtl=null; improvement.lastInput=Date.now(); improvementTick()'); assert.match(t.status.textContent,/Waiting 30s for the idle interval or cooldown/); assert.equal(t.ctx.starts,0);
-  t.run('improvement.lastInput=0; improvementTick()'); assert.equal(t.ctx.starts,1); assert.equal(t.badge.textContent,'Ready');
+  t.run('chatCtl=null; improvementTick()'); assert.equal(t.ctx.starts,0); assert.equal(t.badge.textContent,'Ready');
 });
 test('history error and paused state are not mislabeled as idle', () => {
   const t=setup();
@@ -47,14 +46,4 @@ test('late history failure cannot replace the newly selected file state', async 
   const pending=t.run('improvementRefresh()'); t.run('wsp.editing="other.js"; improvementView={key:"other.js",record:null,error:""}');
   fail(new Error('old file failed')); await pending;
   assert.equal(t.run('improvementView.key'),'other.js'); assert.equal(t.run('improvementView.error'),'');
-});
-
-test('empty automatic scopes sleep until the workspace or configuration changes', () => {
-  const t = setup();
-  t.ctx.boostIdleKey = () => t.ctx.fingerprint;
-  t.ctx.fingerprint = 'scope-A';
-  t.run('boostSession={emptyKey:"scope-A"}; improvementTick()');
-  assert.equal(t.ctx.starts,0); assert.match(t.status.textContent,/No eligible files/);
-  t.ctx.fingerprint='scope-B'; t.run('improvementTick()');
-  assert.equal(t.ctx.starts,1);
 });

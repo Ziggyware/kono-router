@@ -43,7 +43,7 @@ function improvementRender() {
     : r?.review ? 'Comparison ready: review candidates below or keep the current file.'
     : (improvement.note.startsWith('No ') ? (wait ? wait + ' Last run: ' : '') + improvement.note : wait) || (r?.paused ? (r.note || 'This file is paused. Resume to continue.') : r?.used >= 3 ? 'This file’s attempt budget is exhausted. Resume explicitly.' : r?.note || 'Ready to plan a run.');
   for (const el of $$('.improvement-status')) {
-    const text = `${preferences.improve ? 'Enabled' : 'Off'} · ${note}${r ? ` · ${r.used}/3 attempts · version ${r.cursor + 1}/${r.versions.length}` : ''}`;
+    const text = `On demand · ${note}${r ? ` · ${r.used}/3 attempts · version ${r.cursor + 1}/${r.versions.length}` : ''}`;
     if (el.textContent !== text) el.textContent = text;
   }
   for (const b of $$('[data-improvement]')) {
@@ -52,7 +52,7 @@ function improvementRender() {
   }
   const badge = $('#improvement-state');
   if (badge) {
-    const state = running ? 'Running' : !preferences.improve ? 'Off' : improvementView.error ? 'History unavailable' : r?.pending ? 'Recovery needed' : improvement.blocked || r?.paused || r?.used >= 3 ? 'Paused' : wait ? 'Waiting' : 'Ready';
+    const state = running ? 'Running' : improvementView.error ? 'History unavailable' : r?.pending ? 'Recovery needed' : improvement.blocked || r?.paused || r?.used >= 3 ? 'Paused' : wait ? 'Waiting' : 'Ready';
     if (badge.textContent !== state) badge.textContent = state;
   }
   if (typeof boostActivityRender === 'function') boostActivityRender(wait);
@@ -82,7 +82,7 @@ async function improvementRefresh() {
 globalThis.improvementUI = (ed, path) => {
   if (improvementView.key !== improvementKey(path)) { improvement.blocked = false; improvement.lastInput = Date.now(); improvementView = { key: improvementKey(path), record: null, error: '' }; }
   const panel = document.createElement('details'); panel.className = 'improvement-panel';
-  panel.innerHTML = '<summary>Source improvement: <span id="improvement-state">Off</span> · view history</summary><p class="improvement-status" role="status"></p><div class="improvement-actions">' + [['resume', 'Resume budget (3)'], ['previous', 'Previous'], ['next', 'Next'], ['recover', 'Recover'], ['export', 'Export history'], ['clear', 'Clear history']].map(([a, label]) => `<button type="button" data-improvement="${a}">${label}</button>`).join('') + '</div><p>Previous/Next restore saved file contents and pause automation. History keeps the original and selected checkpoints plus recent versions; older intermediate versions are discarded as it fills. Export history to retain them. Local history is not a backup.</p><div id="improvement-comparison"></div><pre id="improvement-diff"></pre>';
+  panel.innerHTML = '<summary>Source improvement: <span id="improvement-state">Ready</span> · view history</summary><p class="improvement-status" role="status"></p><div class="improvement-actions">' + [['resume', 'Resume budget (3)'], ['previous', 'Previous'], ['next', 'Next'], ['recover', 'Recover'], ['export', 'Export history'], ['clear', 'Clear history']].map(([a, label]) => `<button type="button" data-improvement="${a}">${label}</button>`).join('') + '</div><p>Previous/Next restore saved file contents and pause further changes. History keeps the original and selected checkpoints plus recent versions; older intermediate versions are discarded as it fills. Export history to retain them. Local history is not a backup.</p><div id="improvement-comparison"></div><pre id="improvement-diff"></pre>';
   ed.parentElement.before(panel);
   for (const event of ['input']) ed.addEventListener(event, () => { if (!improvement.applying) { improvement.lastInput = Date.now(); if (!improvement.job?.saving) improvement.job?.abort.abort(); } });
   improvementRefresh();

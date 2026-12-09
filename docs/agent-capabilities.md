@@ -101,9 +101,19 @@ and reports are self-reported and do not independently verify work. This is an
 in-request executor, not a durable workflow engine: it writes a namespace-scoped
 status record for seven days (KV when configured, otherwise process-local), but
 provides no restart, retry, task-board settlement, automatic reviewer, or automatic
-rollback. `workflow_status` reads the record by run ID; an interrupted process may
-leave a stale `running` record. No task or report text is stored in the record. Cancellation signals running agents, but side effects already made are
-not undone and stopping depends on the runner honoring cancellation. Use an
+rollback. `workflow_status` reads the record by run ID; its step snapshot shows
+pending, running, done, failed, or blocked. Updates are persisted before and after
+a wave, not continuously for each agent. `freshness` is `recent`,
+`possibly_stale` (a running record with no update for over 330 seconds),
+`unknown` (missing or future timestamp), or `terminal`. Age reflects the last
+stored update, not proof of life: recent records may be interrupted and old ones
+may still be active. The 330-second threshold is a heuristic based on a 300-second
+per-step deadline plus grace; it does not mutate the record, mark it failed, or
+retry it. No task or report text is stored. Cancellation signals running agents;
+if a final wave returns after cancellation, the record is marked cancelled rather
+than done. An uncooperative runner or crash can still leave a running record, and
+side effects already made are not undone. Stopping depends on the runner honoring
+cancellation. Use an
 explicit reviewer step and workspace checkpoints where appropriate.
 
 ### Saved-workspace semantic navigation

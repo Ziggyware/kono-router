@@ -17,8 +17,10 @@ changes on the current working branch as of 2026-12-08.
 - **Agent workflows:** bounded in-request DAG execution propagates failures and
   passes limited direct dependency summaries as untrusted data. The new run ID
   identifies a seven-day status-only record; `workflow_status` reads it. No task
-  text or reports are persisted in that record. A crash can leave `running`
-  stale; the record does not resume work or undo side effects.
+  text or reports are persisted in that record. Running waves are visible and
+  status reads flag possibly stale snapshots without asserting failure; a crash
+  or uncooperative runner may still leave `running`. Records do not resume work
+  or undo side effects.
 - **Peer bridge:** operator-configured MCP accepts bounded SSE until the final
   RPC response; A2A remains JSON-only. The bridge is admin-only and does not
   forward live events or reuse MCP sessions.

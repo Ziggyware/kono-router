@@ -7,10 +7,10 @@ try {
   const f = await fixture(browser), { page, state } = f;
   assert.equal(await page.isChecked('#pref-improve'), false);
   await f.run(); assert.equal(state.modelCalls.length, 0, 'off means no model requests');
-  await page.click('#cside');
-  await page.check('#pref-improve'); await page.fill('#pref-improveInterval', '30'); await page.locator('#pref-improveInterval').press('Tab');
-  await page.evaluate(() => closeSettings());
-  await page.evaluate(() => { improvement.lastInput = 0; improvement.next = 0; improvementTick(); });
+  // Exercise the legacy history mutation path directly; it is no longer scheduled.
+  await page.evaluate(() => { preferences.improve = true; improvementTick(); });
+  assert.equal(state.modelCalls.length, 0, 'legacy preference does not schedule runs');
+  await f.run();
   await page.waitForFunction(() => improvementView.record?.versions.length === 2 && !improvement.job);
   assert.notEqual(state.source, BASE); assert.equal(state.writes.length, 1);
   assert.equal(await page.inputValue('#wi-ed'), state.source);
@@ -35,5 +35,5 @@ try {
   assert.deepEqual(state.errors, []);
   await f.context.close();
   await safetyChecks(browser);
-  console.log('automatic improvement, history, validation and recovery browser checks passed');
+  console.log('on-demand improvement history, validation and recovery browser checks passed');
 } finally { await browser.close(); }

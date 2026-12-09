@@ -46,14 +46,13 @@ function boostActivityRender(wait) {
   if (!box || !title || !detail) return;
   const b = boostSession?.base === apiBase() && boostSession.session === sessionId() ? boostSession : null;
   const job = improvement.job, active = Boolean(b?.active);
-  const label = active ? 'Source boost running' : improvement.blocked ? 'Source boost paused' : preferences.improve ? 'Automatic source boost' : 'Source boosting off';
+  const label = active ? 'Source boost running' : improvement.blocked ? 'Source boost paused' : 'Boost on demand';
   const text = active ? (job ? `${job.stage || 'Reviewing source'} · ${job.path}` : b.note)
     : improvement.blocked ? improvement.note
-    : preferences.improve ? (b?.note && b.results.length ? `Last run: ${b.note} ${wait || ''}` : wait || b?.note || 'Ready to inspect the configured scope.')
-    : b?.note ? `Automatic boosting is off. Last run: ${b.note}` : 'Enable in settings to run automatically when the workspace is idle.';
+    : b?.note ? `Last run: ${b.note}` : wait || 'Select or open a file, then press Boost. No automatic runs.';
   if (title.textContent !== label) title.textContent = label;
   if (detail.textContent !== text) detail.textContent = text;
-  box.dataset.state = active ? 'running' : improvement.blocked ? 'paused' : preferences.improve ? 'enabled' : 'off';
+  box.dataset.state = active ? 'running' : improvement.blocked ? 'paused' : 'off';
   const progress = $('#boost-activity-progress');
   if (progress) { progress.hidden = !active || !b.paths.length; if (active && b.paths.length) { progress.max = b.paths.length; progress.value = b.results.length; } }
   const stop = $('#boost-activity-stop'); if (stop) stop.hidden = !active;

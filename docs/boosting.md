@@ -1,6 +1,6 @@
 # Boost configuration ecosystem
 
-**Settings → Source boosting** owns the next-run configuration. The workspace **Boost** button selects the whole workspace; file/folder action menus select that path. These actions open configuration, not an immediate paid request. **Preview plan** lists eligible paths and up to 50 skipped reasons. **Boost selected scope now** runs explicitly; **Continuous source boosting** opts into later scheduled runs. See [safety and history](improvement.md).
+The workspace **Boost** button runs once on the selected file or folder, falling back to the open file. File/folder action menus also run once on that path. The run sends model requests immediately, creates candidates for review, and does not apply them until selected. There are no scheduled or continuous Boost runs, including for users with old automatic settings. **Settings → Source boosting** retains configuration, profiles, scope preview, and an explicit button for a configured batch. See [safety and history](improvement.md).
 
 ## Scope and bounds
 
@@ -50,3 +50,20 @@ parsing it as a proposal. It pauses without changing the source or consuming the
 failed proposal attempt; a previously generated comparison candidate is retained.
 Check router health or choose a working model, then resume the paused file (or
 resolve the retained comparison). This does not fix the upstream outage itself.
+
+## If a one-shot boost fails
+
+The timeout change addresses one possible cause, not a confirmed diagnosis of every failure. The run status and per-file history should identify the failing stage. Ten distinct approaches to investigate or try, without bypassing safety checks:
+
+1. Verify router connection and health; fix a proxy/login page or unreachable endpoint.
+2. Select a known-working model or provider; an HTTP-success degraded response is not a proposal.
+3. Adjust the chat inactivity timeout for a slow connection; this does not fix a dead upstream.
+4. Preview the scope and filters; select a supported, readable source file under the size limits.
+5. Save unsaved edits and resolve stale buffers; avoid changing workspace/session during a run.
+6. Run workspace diagnostics and fix existing errors or unavailable semantic checks before retrying.
+7. Resume an exhausted/paused file budget, after inspecting its history and the prior failure.
+8. Recover an interrupted write or resolve an existing comparison before starting another proposal.
+9. Try a model that reliably returns the required JSON and unique exact anchors, or reduce change depth.
+10. Check browser storage, Web Locks and worker availability; use a compatible browser/context and retain backups before clearing history.
+
+These are alternatives to diagnose different stages, not ten tested fixes. Static validation and candidate review remain in place.

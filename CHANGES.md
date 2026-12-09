@@ -1,3 +1,11 @@
+## More informative workflow status — 2026-12-08
+
+- Source Boost is now explicitly initiated: the workspace button runs once on the selected or open file, and legacy continuous settings cannot schedule runs. The configured batch remains available in settings; candidates require review. Model requests use the chat inactivity timeout rather than the general total timeout. Live provider success has not been verified.
+- Tightened the editor line-number gutter and refreshed shared light/dark surfaces, navigation, chat and workspace styling.
+
+- Workflow snapshots now show scheduled running steps before each wave and report the age and uncertainty of old running records. Stale detection is advisory: it neither proves failure nor retries or modifies work.
+- Cancellation observed after the final wave is recorded as cancelled rather than success. Status remains best-effort and in-request execution is not durable; side effects are not rolled back.
+
 ## Configurable generation defaults and resilient workspace edits — 2026-12-07
 
 - Centralized virtual model lanes and default model/temperature settings; browser defaults now mirror the server constants, with generation controls and resettable preferences in a redesigned Settings panel.
