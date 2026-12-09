@@ -19,7 +19,8 @@ for (const [key, rule] of Object.entries(PREFERENCES)) {
   if (rule.hint) input.setAttribute("aria-describedby", `pref-${key}-hint`);
   if (rule.choices) {
     for (const [value, label] of Object.entries(rule.choices)) input.add(new Option(label, value));
-  } else if (typeof rule.default === "boolean") input.type = "checkbox";
+  } else if (rule.color) input.type = "color";
+  else if (typeof rule.default === "boolean") input.type = "checkbox";
   else { input.type = "number"; input.min = rule.min; input.max = rule.max; input.step = "1"; input.required = true; }
   input.addEventListener("change", () => {
     if (!input.reportValidity()) return;
@@ -29,7 +30,7 @@ for (const [key, rule] of Object.entries(PREFERENCES)) {
     applyPreferences();
   });
   row.append(copy, input);
-  (rule.group === "source" ? $("#source-preference-fields") : preferenceFields).append(row);
+  (rule.group === "source" ? $("#source-preference-fields") : rule.group === "editor" ? $("#editor-preference-fields") : preferenceFields).append(row);
 }
 function persistPreferences() {
   const saved = store.set("preferences", preferences);
@@ -44,6 +45,11 @@ function applyPreferences() {
     else input.value = preferences[key];
   }
   document.documentElement.dataset.readingWidth = preferences.width;
+  document.documentElement.dataset.editorTheme = preferences.editorTheme;
+  for (const [key, name] of Object.entries({editorBackground: 'background', editorText: 'text', editorKeyword: 'keyword', editorString: 'string', editorNumber: 'number', editorComment: 'comment', editorFunction: 'function'})) {
+    document.documentElement.style.setProperty('--editor-custom-' + name, preferences[key]);
+    $(`#pref-${key}`).disabled = preferences.editorTheme !== 'custom';
+  }
   $("#cinput").spellcheck = preferences.spellcheck;
   if (!preferences.drafts) store.del("draft");
   $("#send-hint").textContent = preferences.send === "enter" ? "Enter to send · Shift + Enter for a new line" : "Ctrl / ⌘ + Enter to send";

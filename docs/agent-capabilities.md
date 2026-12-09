@@ -35,3 +35,34 @@ A task with acceptance criteria cannot transition to `done` until each exact cri
 ## Verification
 
 `tests/tools_test.ts` covers text and binary restore, stale-signature refusal, removal of files added since a checkpoint, dependency readiness/cycle rejection, and acceptance-evidence gating. The full Deno toolbox suite must be run in a Deno-capable environment before release; this coding sandbox did not have Deno installed.
+
+### Search result diversity
+
+The `web_search` tool accepts `diversify: true` to prefer different hostnames before repeating a hostname. It returns `engines_answered`, `engines_failed`, and `engines_empty`; failed engines make a search partial, and partial results are not cached. Different hostnames do not guarantee independent ownership, evidence, or perspectives. The default remains fused relevance order (`diversify: false`).
+
+### Explicit output evaluation
+
+`eval_cases` evaluates supplied text against case-sensitive `exact`, `contains`, `not_contains`, and `starts_with` assertions. It reports per-check and per-case results without echoing the supplied outputs. It accepts at most 50 cases, 200 checks, and 200,000 total input characters; empty substring checks are rejected. It does not run a model, execute code, or establish factual correctness. A passing result is only as meaningful as its assertions. Tester, reviewer, and researcher team roles can call it.
+
+### Configured MCP and A2A peers
+
+The admin-only `peer_list` and `peer_rpc` tools call **operator-configured** JSON-RPC peers; they do not accept arbitrary URLs. Configure `KONO_PROTOCOL_PEERS` as a JSON array, for example:
+
+```json
+[{"name":"local-mcp","protocol":"mcp","url":"http://127.0.0.1:3000/mcp"},{"name":"remote-agent","protocol":"a2a","url":"https://agent.example/a2a","token_env":"KONO_PEER_TOKEN_AGENT"}]
+```
+
+If needed, set the named `KONO_PEER_TOKEN_*` environment variable separately. Never place a token in the URL or config JSON. Configuration permits private and loopback addresses intentionally; an operator must only configure trusted endpoints. An authorized admin can call configured methods without per-action approval, and remote calls may have side effects. `peer_list` does not expose URLs or tokens. Responses are untrusted. Redirects are rejected, requests and responses are bounded, and the bridge does not forward caller credentials.
+
+This is a limited JSON-RPC bridge, not a complete MCP or A2A client: only the listed methods are supported, and servers requiring MCP sessions, initialization handshakes, or streaming are not supported. The tool is admin-only and is not automatically exposed to ordinary agent requests. Locally configured endpoints refer to the **server's** network namespace, not a browser's localhost.
+
+### Role observations
+
+`skill_catalog` summarizes automatically recorded, namespace-scoped `agent_team`
+role observations. Records omit task text and expire after 30 days. The catalog
+samples at most 200 records per role, in store order, and reports whether the
+sample may be truncated; it does not claim the sample is the newest. Success
+and checks are self-reported, not independent verification. Recording is
+best-effort: an unavailable store does not fail the team run. This is telemetry,
+not automatic creation or application of skills, validation of learned behavior,
+version history, or rollback.

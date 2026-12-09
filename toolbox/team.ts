@@ -18,6 +18,7 @@
 import { DEFAULT_AGENT_MODEL_ID, DEFAULT_BUILDER_MODEL_ID, MODEL_LANES } from "../constants.ts";
 import type { Json, SubagentReport, SubagentResult, ToolSpec } from "./types.ts";
 import { store } from "./store.ts";
+import { recordSkillObservations } from "./skills.ts";
 
 export const TEAM_ROLES: Record<string, string> = {
   builder: "You are a builder agent on a team. Implement exactly your assigned part in the workspace with the fs tools: use code_overview/code_query/code_feature/code_file/code_symbol/code_routes/code_split_plan/code_dependencies/code_tests/code_audit/code_cycles and fs_outline/fs_read_symbol/fs_find_refs to navigate, check stale/fingerprint, then read source before editing; patch precisely and keep to your files unless the task says otherwise (teammates are editing other parts concurrently; a refused edit with a changed sha256 means re-read and re-apply). Run ws_check on your files and fix what it reports. Finish with a short report: files changed, what they do, anything left open.",
@@ -33,9 +34,9 @@ export const TEAM_ROLES: Record<string, string> = {
 export const ROLE_TOOLS: Record<string, string[]> = {
   builder: ["fs_read", "fs_outline", "fs_read_symbol", "fs_find_refs", "fs_patch_symbol", "fs_write", "fs_patch", "fs_list", "fs_grep", "fs_move", "fs_delete", "ws_check", "app_debug", "app_test", "task", "web_search", "web_fetch", "memory_recall", "code_overview", "code_feature", "code_file", "code_query", "code_symbol", "code_routes", "code_split_plan", "code_dependencies", "code_tests", "code_audit", "code_cycles"],
   debugger: ["fs_read", "fs_outline", "fs_read_symbol", "fs_find_refs", "fs_patch_symbol", "fs_write", "fs_patch", "fs_list", "fs_grep", "ws_check", "app_debug", "app_test", "task", "web_search", "memory_recall", "code_overview", "code_feature", "code_file", "code_query", "code_symbol", "code_routes", "code_split_plan", "code_dependencies", "code_tests", "code_audit", "code_cycles"],
-  tester: ["fs_read", "fs_outline", "fs_read_symbol", "fs_find_refs", "fs_patch_symbol", "fs_write", "fs_patch", "fs_list", "fs_grep", "app_test", "app_debug", "ws_check", "task", "memory_recall", "code_overview", "code_feature", "code_file", "code_query", "code_symbol", "code_routes", "code_split_plan", "code_dependencies", "code_tests", "code_audit", "code_cycles"],
-  reviewer: ["fs_read", "fs_outline", "fs_read_symbol", "fs_find_refs", "fs_list", "fs_grep", "ws_check", "app_debug", "app_test", "task", "memory_recall", "code_overview", "code_feature", "code_file", "code_query", "code_symbol", "code_routes", "code_split_plan", "code_dependencies", "code_tests", "code_audit", "code_cycles"],
-  researcher: ["web_search", "web_fetch", "http_request", "rag_search", "memory_recall", "task"],
+  tester: ["eval_cases", "fs_read", "fs_outline", "fs_read_symbol", "fs_find_refs", "fs_patch_symbol", "fs_write", "fs_patch", "fs_list", "fs_grep", "app_test", "app_debug", "ws_check", "task", "memory_recall", "code_overview", "code_feature", "code_file", "code_query", "code_symbol", "code_routes", "code_split_plan", "code_dependencies", "code_tests", "code_audit", "code_cycles"],
+  reviewer: ["eval_cases", "fs_read", "fs_outline", "fs_read_symbol", "fs_find_refs", "fs_list", "fs_grep", "ws_check", "app_debug", "app_test", "task", "memory_recall", "code_overview", "code_feature", "code_file", "code_query", "code_symbol", "code_routes", "code_split_plan", "code_dependencies", "code_tests", "code_audit", "code_cycles"],
+  researcher: ["eval_cases", "web_search", "web_fetch", "http_request", "rag_search", "memory_recall", "task"],
 };
 
 /** Default lane per role: spend the cheap models on reading and the strong ones
@@ -216,6 +217,9 @@ export const teamTools: ToolSpec[] = [
         ctx.event?.("agent_team.agent", { role: "reviewer", phase: "end", ok: verification.ok, ms: verification.ms });
       }
 
+      // Record bounded role telemetry automatically; it contains no task text,
+      // and a storage failure must not turn a completed team run into a failure.
+      await recordSkillObservations([...reports, ...(verification ? [verification] : [])], ctx).catch(() => {});
       return {
         agents: reports.length,
         ok: reports.every((r) => r.ok) && (verification ? verification.ok : true),

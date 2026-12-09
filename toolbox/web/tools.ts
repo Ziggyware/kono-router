@@ -38,6 +38,11 @@ export const webTools: ToolSpec[] = [
           ],
           default: "auto",
         },
+        diversify: {
+          type: "boolean",
+          default: false,
+          description: "Prefer results from distinct hostnames before repeating a host. This does not establish source independence.",
+        },
         fetch_pages: {
           type: "integer",
           minimum: 0,
@@ -60,25 +65,27 @@ export const webTools: ToolSpec[] = [
     run: async (args, ctx) => {
       const query = String(args.query ?? "").trim();
       if (!query) throw new Error("query is empty");
-      const cached = await cacheGet<{ hits: unknown[]; engines: string[] }>(
+      const cached = await cacheGet<{ hits: unknown[]; engines: string[]; engines_failed: string[]; engines_empty: string[] }>(
         cacheStore(ctx),
         [
           "search",
           query,
           String(args.engine ?? "auto"),
           String(args.limit ?? 8),
+          String(args.diversify === true),
         ],
         10 * 60_000,
         15 * 60_000,
       ).catch(() => null);
       const found = cached
-        ? { hits: cached.hits as never[], engines: cached.engines }
+        ? { hits: cached.hits as never[], engines: cached.engines, engines_failed: cached.engines_failed ?? [], engines_empty: cached.engines_empty ?? [] }
         : await search(query, {
           limit: Number(args.limit ?? 8),
           engine: String(args.engine ?? "auto"),
+          diversify: args.diversify === true,
           ctx,
         });
-      if (!cached) {
+      if (!cached && found.engines.length > 0 && found.engines_failed.length === 0) {
         await cachePut(
           cacheStore(ctx),
           [
@@ -86,6 +93,7 @@ export const webTools: ToolSpec[] = [
             query,
             String(args.engine ?? "auto"),
             String(args.limit ?? 8),
+            String(args.diversify === true),
           ],
           found,
           15 * 60_000,
@@ -121,6 +129,9 @@ export const webTools: ToolSpec[] = [
       return {
         query,
         engines_answered: found.engines,
+        engines_failed: found.engines_failed,
+        engines_empty: found.engines_empty,
+        diversified: args.diversify === true,
         cached: Boolean(cached),
         count: results.length,
         results,

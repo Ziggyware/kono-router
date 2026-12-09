@@ -4,6 +4,9 @@
 
 import type { ToolSpec } from "./types.ts";
 import { webTools } from "./web.ts";
+import { evaluationTools } from "./evaluation.ts";
+import { peerTools } from "./peers.ts";
+import { skillTools } from "./skills.ts";
 import { fileTools } from "./files.ts";
 import { projectTools } from "./project.ts";
 import { testingTools } from "./testing.ts";
@@ -30,6 +33,9 @@ export interface ToolboxApi {
 export function toolboxTools(api: ToolboxApi): ToolSpec[] {
   return [
     ...webTools,
+    ...evaluationTools,
+    ...peerTools,
+    ...skillTools,
     ...fileTools,
     ...projectTools,
     ...testingTools,

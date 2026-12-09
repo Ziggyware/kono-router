@@ -62,6 +62,8 @@ function analyzeEditor(source, path, library = null, workspaceFiles = {}) {
       token.role = ts.isPropertyAssignment(node.parent) && node.parent.name === node ? 'property'
         : symbol?.declarations?.some((d) => d.name === node) ? 'declaration' : editorTokenRole(node, decl);
       if (symbol && decl) {
+        if (ts.isFunctionDeclaration(decl) || ts.isMethodDeclaration(decl) || ts.isMethodSignature(decl)) token.kind = 'function';
+        else if (ts.isClassDeclaration(decl) || ts.isInterfaceDeclaration(decl) || ts.isTypeAliasDeclaration(decl) || ts.isEnumDeclaration(decl)) token.kind = 'type';
         let info = symbols.get(symbol);
         if (!info) {
           const declFile = decl.getSourceFile();
