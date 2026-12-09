@@ -25,9 +25,14 @@ let stallRounds = 0;
 let stallForcedTools = false;
 let quietFails = 0;
 let streamToolVerdict: ToolCallVerdict | null = null;
+// Empty-choice bookkeeping frames are not assistant output.
+const status = (payload: Json) =>
+  `data: ${JSON.stringify({ id: completionId, object: "chat.completion.chunk", created,
+    model: state.reqModel, provider: "kono-router", kono: payload, choices: [] })}\n\n`;
 try {
         yield `: trace ${root.traceId}\n\n`;
         for (;;) {
+          yield status({ type: "activity", stage: "routing", round: toolRound, trace_id: root.traceId });
           const settled = dispatch().then((v) => ({ v }), (e: unknown) => ({ e }));
           let r: { v: Dispatched } | { e: unknown } | undefined;
           while (true) {
@@ -63,21 +68,9 @@ try {
               ...extra,
               choices: [{ index: 0, delta, finish_reason: finish }],
             })}\n\n`;
-          // Router bookkeeping travels with an empty `choices` array, so strict
-          // OpenAI clients never mistake it for assistant output.
-          const status = (payload: Json) =>
-            `data: ${JSON.stringify({
-              id: completionId,
-              object: "chat.completion.chunk",
-              created,
-              model: cand.modelId,
-              provider: "kono-router",
-              kono: payload,
-              choices: [],
-            })}\n\n`;
-
           const headHasTools = up.head.some((d) => d.toolCalls);
           if (setup.agentRoundsNow() > 0 && headHasTools && toolRound < setup.agentRoundsNow() && !master.signal.aborted) {
+            yield status({ type: "activity", stage: "collecting_tool_call", round: toolRound + 1, trace_id: root.traceId });
             let quiet: CompletionResult & { finish?: string };
             try {
               quiet = await collectUpstream(up);
@@ -295,6 +288,7 @@ try {
                 });
                 continue;
               }
+              yield status({ type: "activity", stage: "checking", round: toolRound, trace_id: root.traceId });
               const gate = await runGate(toolRound, 8_000);
               if (gate) {
                 messages.push({ role: "assistant", content: streamedText || "(continuing)" });

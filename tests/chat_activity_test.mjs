@@ -1,0 +1,50 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import { readFile } from 'node:fs/promises';
+const source = await readFile('ui/chat-complete.js', 'utf8');
+const code = source.slice(0, source.indexOf('let autoToolTurns = 0;'));
+function harness(frames, stream = true) {
+  let clock = 0, interval, cleared = 0;
+  const phases = [], nodes = new Map();
+  for (const [id, value] of Object.entries({ '#pmax':'', '#psys':'', '#pmodel':'', '#ptemp':'0.5', '#peffort':'' })) nodes.set(id, { value });
+  nodes.set('#pstream', { checked: stream }); nodes.set('#pauto', { checked: false });
+  nodes.set('#csend', {}); nodes.set('#cstop', {});
+  const ctx = vm.createContext({
+    performance: { now: () => clock }, Date, AbortController, console,
+    setInterval: fn => (interval = fn, 5), clearInterval: () => { cleared++; },
+    requestAnimationFrame: () => 1, cancelAnimationFrame() {},
+    $: selector => nodes.get(selector), conv: { messages: [] }, chatGeneration: 1, chatCtl: null,
+    generationSettings: () => ({ sampling:{}, rounds:0 }), KONO_CONFIG: { models:{auto:'auto'} },
+    msgEl: () => ({ querySelector: () => null }), thread: { append(){}, scrollTop:0, scrollHeight:0 },
+    wireHistory: a => a, chatTokenBudget: () => 100, wsp: {runnerOk:false, open:false},
+    chatRequest: async () => ({ headers: new Headers(), ok:true, json: async () => ({choices:[{message:{content:'buffered'},finish_reason:'stop'}]}) }),
+    isHtmlResponse: () => false, nearBottom: () => false, paint(){}, saveConv(){}, updateModelHint(){},
+    cleanErrorText: s => s, textOf: s => s || '', hasRawHttpHeaders: () => false, toast(){},
+    WSP_TOUCH: /^fs_/, wspProbe(){}, answeredIds: () => new Set(), autoToolTurns:0,
+    sse: async function* () { for (const frame of frames) { clock += 1000; yield frame; phases.push(ctx.conv.messages[0]._m.activity.phase); } },
+  });
+  vm.runInContext(code, ctx);
+  return {ctx, phases, get cleared(){return cleared}, tick(){clock += 1000; interval?.();} };
+}
+test('activity distinguishes heartbeats, stalled progress, disconnected data and buffered mode', () => {
+  const h = harness([]); const f = h.ctx.chatActivityText;
+  assert.match(f({phase:'Running tool',started:0,progressAt:0,signalAt:19000},20000), /no progress update for 20s; connection receiving data/);
+  assert.match(f({phase:'Running tool',started:0,progressAt:0,signalAt:0},20000), /no data or progress update for 20s/);
+  assert.match(f({phase:'Waiting',started:0,progressAt:0,signalAt:0,buffered:true},20000), /buffered response; intermediate progress unavailable/);
+  assert.doesNotMatch(f({phase:'Routing',started:0,progressAt:0,signalAt:0},1000), /no progress/);
+});
+test('activity follows actual tool and model stages, and detects incomplete streams', async () => {
+  const status = k => ({data: JSON.stringify({kono:k, choices:[]}), comment:''});
+  const h = harness([status({type:'activity',stage:'routing',trace_id:'abc'}), status({type:'activity',stage:'collecting_tool_call'}), status({type:'tool_round',stage:'running',round:1,tools:[{name:'calculate',status:'running'}]}), {data: JSON.stringify({choices:[{delta:{content:'partial'}}]}),comment:''}]);
+  await h.ctx.complete();
+  assert.deepEqual(h.phases, ['Routing to a model','Receiving model tool request','Running tool round 1: calculate','Receiving response']);
+  assert.match(h.ctx.conv.messages[0]._m.error, /ended unexpectedly/);
+  assert.equal(h.ctx.conv.messages[0].content, 'partial');
+  assert.equal(h.ctx.conv.messages[0]._m.trace, 'abc');
+  assert.equal(h.cleared, 1);
+});
+test('completed stream succeeds and clears its timer', async () => {
+  const h = harness([{data:JSON.stringify({choices:[{delta:{content:'done'},finish_reason:'stop'}]}),comment:''},{data:'[DONE]',comment:''}]);
+  await h.ctx.complete(); assert.equal(h.ctx.conv.messages[0]._m.error, undefined); assert.equal(h.cleared,1);
+});

@@ -949,6 +949,9 @@ test("streaming drains a tool round quietly, reports it in-band, then streams th
     if (!text.startsWith(": trace ")) throw new Error(`first bytes ${JSON.stringify(text.slice(0, 40))}`);
     const frames = text.split("\n\n").filter((l) => l.startsWith("data: {")).map((l) => JSON.parse(l.slice(6)));
 
+    const stages = frames.filter((f) => f.kono?.type === "activity");
+    if (stages.filter((f) => f.kono.stage === "routing").length < 2 || !stages.some((f) => f.kono.stage === "collecting_tool_call")) throw new Error(`missing activity phases ${JSON.stringify(stages)}`);
+    if (stages.some((f) => f.choices?.length !== 0 || !f.kono.trace_id)) throw new Error("activity must be bookkeeping only and include trace id");
     const progress = frames.filter((f) => f.kono?.type === "tool_round" && f.kono.stage === "running");
     if (progress.length !== 1) throw new Error(`expected one running frame, got ${progress.length}`);
     const rounds = frames.filter((f) => f.kono?.type === "tool_round" && f.kono.stage !== "running");

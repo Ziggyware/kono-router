@@ -1,4 +1,15 @@
 // ---- completion ----
+// A heartbeat shows a connection is alive, not that the model or tool advanced.
+function chatActivityText(activity, now) {
+  if (!activity) return '';
+  const elapsed = Math.max(0, Math.floor((now - activity.started) / 1000));
+  const quiet = Math.max(0, Math.floor((now - activity.progressAt) / 1000));
+  const signal = Math.max(0, Math.floor((now - activity.signalAt) / 1000));
+  const detail = activity.buffered ? 'buffered response; intermediate progress unavailable' :
+    quiet >= 15 ? (signal < 15 ? `no progress update for ${quiet}s; connection receiving data` : `no data or progress update for ${signal}s`) : '';
+  return `${activity.phase} · ${elapsed}s elapsed${detail ? ` · ${detail}${elapsed >= 15 ? ' · Stop to cancel' : ''}` : ''}`;
+}
+
 function busy(on) { $("#csend").hidden = on; $("#cstop").hidden = !on; globalThis.wspKit?.onBusy?.(on); }
 // One-shot: the next reply runs the build gate even if it changes nothing (fix-errors).
 let gateAlways = false;
@@ -46,17 +57,28 @@ async function complete() {
     body.messages = [...(sys ? [{ role: "system", content: sys }] : []), { role: "user", content: breq.prompt }];
   }
   const k = m._m, t0 = performance.now();
+  const activity = k.activity = { phase: 'Connecting to router', started: t0, progressAt: t0, signalAt: t0, buffered: !stream };
+  const progress = (phase) => { activity.phase = phase; activity.progressAt = performance.now(); };
+  const activityTimer = setInterval(() => {
+    if (epoch !== chatGeneration || !k.live) { clearInterval(activityTimer); return; }
+    const node = el.querySelector('.chat-activity');
+    if (node) node.textContent = chatActivityText(activity, performance.now());
+  }, 1000);
   let frame = 0;
   const repaint = () => { if (frame) return; frame = requestAnimationFrame(() => { frame = 0; const stick = nearBottom(); paint(el, m, i); if (stick) thread.scrollTop = thread.scrollHeight; }); };
   const controller = new AbortController();
   chatCtl = controller;
   busy(true);
+  paint(el, m, i); // Show elapsed time even while waiting for response headers.
   let streamSaveAt = 0;
   // One dispatch against the given wire messages, streamed into m. Split
   // out so a length-truncated builder reply continues into the SAME
   // message instead of starting a new one.
   const attempt = async (wireMessages) => {
     const res = await chatRequest("/v1/chat/completions", { method: "POST", body: { ...body, messages: wireMessages }, signal: controller.signal, raw: true });
+    activity.signalAt = performance.now();
+    progress(stream ? 'Waiting for router updates' : 'Waiting for buffered response');
+    repaint();
     k.trace = (res.headers.get("traceparent") ?? "").split("-")[1] ?? "";
     if (isHtmlResponse(res)) {
       await res.body?.cancel().catch(() => {});
@@ -93,12 +115,14 @@ async function complete() {
         globalThis.wspKit?.onToolActivity?.(j.kono.tools_executed, touched);
       }
     } else {
-      let rs0 = 0;
+      let rs0 = 0, sawDone = false;
       for await (const { data, comment } of sse(res, controller.signal)) {
         if (epoch !== chatGeneration) return;
+        activity.signalAt = performance.now();
         const hb = /routing attempts=(\d+)/.exec(comment);
-        if (hb) { k.routing = Number(hb[1]); repaint(); }
-        if (!data || data === "[DONE]") continue;
+        if (hb) { if (k.routing !== Number(hb[1])) { k.routing = Number(hb[1]); progress(`Routing · ${k.routing} attempts`); } repaint(); }
+        if (data === "[DONE]") { sawDone = true; continue; }
+        if (!data) continue;
         const j = JSON.parse(data);
         if (j.error) throw new Error(cleanErrorText(j.error.message) || "Chat stream failed");
         if (degradedHeader || j.kono?.degraded === true) {
@@ -113,10 +137,19 @@ async function complete() {
           repaint();
           continue;
         }
+        if (j.kono?.type === 'activity') {
+          const phases = { routing: 'Routing to a model', collecting_tool_call: 'Receiving model tool request', checking: 'Checking whether verification is needed' };
+          if (phases[j.kono.stage]) progress(phases[j.kono.stage]);
+          k.trace ||= j.kono.trace_id ?? '';
+          repaint();
+          continue;
+        }
         // Router status frames carry bookkeeping only (empty choices): the
         // plane ran a tool round itself and is about to re-dispatch.
         if (j.kono?.type === "tool_round") {
           k.rounds = j.kono.round;
+          const running = j.kono.stage === 'running';
+          progress(running ? `Running tool round ${j.kono.round}: ${(j.kono.tools ?? []).map(t => t.name).join(', ') || 'tools'}` : `Tool round ${j.kono.round} finished; waiting for model`);
           k.toolRun = (j.kono.tools ?? []).map((t) => `${t.name}${t.status === "running" ? " …" : t.ok ? "" : " ✗"}`).join(", ");
           k.executed ??= [];
           for (const t of j.kono.tools ?? []) {
@@ -133,6 +166,7 @@ async function complete() {
         // The router caught a paused answer ("Let me write the code now.") and is
         // continuing the same response instead of returning the plan.
         if (j.kono?.type === "continuation") {
+          progress('Continuing an incomplete response');
           k.toolRun = `continuing round ${j.kono.round} (${j.kono.kind})`;
           repaint();
           continue;
@@ -140,6 +174,7 @@ async function complete() {
         // The router's build gate sent the agent back: show why, keep streaming.
         if (j.kono?.type === "build_gate") {
           const g = j.kono;
+          progress(`Verification found issues; continuing (round ${g.gate_round})`);
           k.gate = g.gate_round;
           k.toolRun = `build gate ${g.gate_round}: ` + [g.static_errors ? `${g.static_errors} static` : "", g.runtime_errors ? `${g.runtime_errors} runtime` : "", g.tests?.failed ? `${g.tests.failed} failing tests` : "", !g.static_errors && !g.runtime_errors && !g.tests ? "untested" : ""].filter(Boolean).join(", ") + " — continuing";
           k.touched = true;
@@ -149,6 +184,7 @@ async function complete() {
           continue;
         }
         const d = j.choices?.[0]?.delta ?? {};
+        if (d.content || d.reasoning_content || d.tool_calls?.length) progress(d.content ? 'Receiving response' : d.tool_calls?.length ? 'Receiving tool request' : 'Receiving model reasoning');
         if (!k.ttft && (d.content || d.reasoning_content || d.tool_calls)) k.ttft = performance.now() - t0;
         if (d.reasoning_content) { m.reasoning_content = (m.reasoning_content ?? "") + d.reasoning_content; rs0 ||= performance.now(); }
         if (d.content) {
@@ -172,6 +208,7 @@ async function complete() {
         if (performance.now() - streamSaveAt > 5000) { streamSaveAt = performance.now(); saveConv(); }
         repaint();
       }
+      if (!sawDone && !controller.signal.aborted && epoch === chatGeneration) throw new Error('The chat stream ended unexpectedly before completion; the response may be incomplete. Retry if needed.');
     }
   };
   try {
@@ -187,6 +224,7 @@ async function complete() {
   } catch (e) {
     k.error = controller.signal.aborted || e?.name === "AbortError" ? "stopped" : (e?.message || "Chat request failed");
   }
+  clearInterval(activityTimer);
   if (epoch !== chatGeneration) return;
   const degradedOnly = Boolean(k.degraded) && !textOf(m.content).trim() && !m.tool_calls?.length;
   if (degradedOnly) {
