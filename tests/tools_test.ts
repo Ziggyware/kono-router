@@ -120,7 +120,7 @@ Deno.test("registry: a coherent, wire-safe, agent-grade tool set", () => {
   for (const name of DEFAULT_AUTO_TOOLS) {
     assert(getTool(name), `DEFAULT_AUTO_TOOLS advertises missing tool ${name}`);
   }
-  for (const name of ["ws_checkpoint", "ws_restore"]) {
+  for (const name of ["ws_checkpoint", "ws_checkpoint_list", "ws_restore"]) {
     assert(
       autoToolsForClass("chat", DEFAULT_AUTO_TOOLS).includes(name),
       `${name} must survive class-focused tool exposure`,
@@ -1056,6 +1056,10 @@ Deno.test("workspace checkpoints restore bytes only after explicit current-signa
     restored.restored_files === 2 && restored.sig === checkpoint.sig,
     JSON.stringify(restored),
   );
+  const listed = await run("ws_checkpoint_list", {}, { namespace: ns });
+  assert(listed.checkpoints.some((c: any) => c.id === restored.safety_checkpoint && c.sig === changed.sig), "automatic safety checkpoint is listed");
+  const isolated = await run("ws_checkpoint_list", {}, { namespace: `${ns}-other` });
+  assert(isolated.checkpoints.length === 0, "checkpoint list remains tenant-scoped");
   assert(
     (await run("fs_read", { path: "src/a.txt" }, { namespace: ns })).content ===
       "before\n",

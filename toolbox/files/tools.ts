@@ -1,78 +1,15 @@
+import { checkpointTools } from "./checkpoint.ts";
 import { astFileTools } from "./ast-tools.ts";
 import { fsReadTool } from "./read.ts";
 import { excerpt } from "../check.ts";
 import type { Diagnostic } from "../check.ts";
 import { applyEdits } from "../edit.ts";
 import type { Edit } from "../edit.ts";
-import { delBytes, getBytes, putBytes, store } from "../store.ts";
+import { store } from "../store.ts";
 import type { Json, ToolSpec } from "../types.ts";
-import { base64ToBytes, contentId, globToRegex, normalizePath, ulid, text, truncate, utf8 } from "../util.ts";
+import { base64ToBytes, globToRegex, normalizePath, text, truncate, utf8 } from "../util.ts";
 import { MAX_FILE, QUOTA_BYTES, allManifests, applyHunks, diagnosticFields, lineDiff, manifest, precondition, putFile, quickCheck, quota, readAll, removeFile, workspaceSig } from "./store.ts";
 import type { Manifest } from "./store.ts";
-
-interface WorkspaceSnapshot { id: string; label: string; sig: string; at: number; files: number; bytes: number }
-const SNAPSHOT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-const MAX_SNAPSHOTS = 5;
-
-async function deleteSnapshot(s: ReturnType<typeof store>, id: string): Promise<void> {
-  const rows = await s.list<Manifest>(["checkpoint", id, "files"], { limit: 2000 });
-  for (const { key, value } of rows) {
-    const path = String(key[0] ?? "");
-    if (path && value?.chunks) await delBytes(s, ["checkpoint", id, "data", path], value.chunks);
-    if (path) await s.del(["checkpoint", id, "files", path]);
-  }
-  await s.del(["checkpoint", "meta", id]);
-}
-
-async function createSnapshot(s: ReturnType<typeof store>, label: string, now: number): Promise<WorkspaceSnapshot> {
-  const all = await allManifests(s);
-  const sig = await workspaceSig(s, all);
-  const id = ulid(now).toLowerCase();
-  const snapshot: WorkspaceSnapshot = {
-    id, label: label.trim().slice(0, 120), sig, at: now, files: all.length,
-    bytes: all.reduce((sum, m) => sum + m.bytes, 0),
-  };
-  if (snapshot.bytes > QUOTA_BYTES) throw new Error("workspace exceeds the snapshot size limit");
-  for (const m of all) {
-    const bytes = await readAll(s, m);
-    if (await contentId(bytes) !== m.sha) throw new Error(`workspace changed while checkpointing ${m.path}; retry`);
-    const chunks = await putBytes(s, ["checkpoint", id, "data", m.path], bytes, SNAPSHOT_TTL_MS);
-    await s.put(["checkpoint", id, "files", m.path], { ...m, chunks }, SNAPSHOT_TTL_MS);
-  }
-  await s.put(["checkpoint", "meta", id], snapshot, SNAPSHOT_TTL_MS);
-  const existing = (await s.list<WorkspaceSnapshot>(["checkpoint", "meta"], { limit: 100 }))
-    .map((x) => x.value).filter((x) => x?.id).sort((a, b) => b.at - a.at);
-  for (const stale of existing.slice(MAX_SNAPSHOTS)) await deleteSnapshot(s, stale.id);
-  return snapshot;
-}
-
-async function restoreSnapshot(s: ReturnType<typeof store>, id: string, expectedSig: string): Promise<Json> {
-  const snapshot = await s.get<WorkspaceSnapshot>(["checkpoint", "meta", id]);
-  if (!snapshot) throw new Error(`checkpoint not found or expired: ${id}`);
-  const current = await allManifests(s);
-  const currentSig = await workspaceSig(s, current);
-  if (!expectedSig || expectedSig !== currentSig) {
-    throw new Error(`workspace changed since confirmation: expected sig ${expectedSig || "(missing)"}, current ${currentSig}; list the workspace and confirm again`);
-  }
-  const rows = await s.list<Manifest>(["checkpoint", id, "files"], { limit: 2000 });
-  if (rows.length !== snapshot.files) throw new Error(`checkpoint is incomplete: expected ${snapshot.files} files, found ${rows.length}`);
-  const payload: Array<{ path: string; bytes: Uint8Array; expectedSha: string }> = [];
-  for (const { key, value } of rows) {
-    const path = String(key[0] ?? "");
-    if (!path || value.path !== path) throw new Error("checkpoint contains an invalid path");
-    const bytes = await getBytes(s, ["checkpoint", id, "data", path], value.chunks);
-    if (bytes.length !== value.bytes || await contentId(bytes) !== value.sha) throw new Error(`checkpoint integrity check failed for ${path}`);
-    payload.push({ path, bytes, expectedSha: value.sha });
-  }
-  const reconstructed = payload.map(({ path, bytes, expectedSha }) => ({ path, sha: expectedSha, bytes: bytes.length })) as Manifest[];
-  if (await workspaceSig(s, reconstructed) !== snapshot.sig) throw new Error("checkpoint signature mismatch; refusing restore");
-  for (const m of current) await removeFile(s, m.path);
-  for (const file of payload) await putFile(s, file.path, file.bytes);
-  const restored = await allManifests(s);
-  const restoredSig = await workspaceSig(s, restored);
-  if (restoredSig !== snapshot.sig) throw new Error("restore completed with a signature mismatch; workspace may be partially restored");
-  return { id, restored_files: payload.length, bytes: snapshot.bytes, sig: restoredSig, previous_sig: currentSig };
-}
 
 export const fileTools: ToolSpec[] = [
   fsReadTool,
@@ -354,38 +291,6 @@ export const fileTools: ToolSpec[] = [
       return { path, deleted: children.length, bytes };
     },
   },
-  {
-    name: "ws_checkpoint",
-    kind: "files",
-    aliases: ["workspace_checkpoint", "workspace_snapshot"],
-    timeoutMs: 30_000,
-    description: "Create a tenant-private, seven-day checkpoint of every workspace file. Keeps the five newest checkpoints; returns an id and workspace signature. Use before risky multi-file work.",
-    parameters: {
-      type: "object",
-      properties: { label: { type: "string", maxLength: 120 } },
-      additionalProperties: false,
-    },
-    run: async (args, ctx) => {
-      const snapshot = await createSnapshot(store(ctx.caps), String(args.label ?? ""), ctx.now);
-      return { ...snapshot, expires_in_seconds: Math.floor(SNAPSHOT_TTL_MS / 1000) };
-    },
-  },
-  {
-    name: "ws_restore",
-    kind: "files",
-    aliases: ["workspace_restore", "workspace_rollback"],
-    timeoutMs: 60_000,
-    description: "Restore an earlier ws_checkpoint byte-for-byte. Destructive: requires expect_sig equal to the current fs_list workspace signature, and refuses if the workspace changed. Checkpoint integrity is verified before any files are removed.",
-    parameters: {
-      type: "object",
-      properties: {
-        id: { type: "string", description: "Checkpoint id returned by ws_checkpoint." },
-        expect_sig: { type: "string", description: "Current workspace signature from fs_list; restore refuses on mismatch." },
-      },
-      required: ["id", "expect_sig"],
-      additionalProperties: false,
-    },
-    run: async (args, ctx) => restoreSnapshot(store(ctx.caps), String(args.id ?? ""), String(args.expect_sig ?? "")),
-  },
+  ...checkpointTools,
   ...astFileTools,
 ];

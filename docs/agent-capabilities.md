@@ -6,9 +6,13 @@ Implemented 2026-12-07. This document describes the new workspace safety and pla
 
 `ws_checkpoint({label?})` snapshots all current workspace files, including binary bytes, using the tenant-scoped toolbox store. It returns `{id, label, sig, at, files, bytes, expires_in_seconds}`. Snapshots expire after seven days and the five newest are retained. Snapshot data uses the store's chunked-value format and each file's content hash is checked while the snapshot is taken.
 
-`ws_restore({id, expect_sig})` restores that checkpoint byte-for-byte. Get `expect_sig` from a fresh `fs_list` immediately before calling restore. Restore refuses if the current signature differs, if the checkpoint is incomplete, or if content hashes/signatures do not match. It verifies the full checkpoint before removing current files, removes files created after the checkpoint, and returns both the previous and restored signatures. The explicit signature is an optimistic concurrency guard, not a transactional lock: a simultaneous writer or storage failure during the final remove/write sequence can still leave a partially restored workspace. For risky work, take a fresh checkpoint before restoring.
+`ws_checkpoint_list()` lists retained tenant-scoped checkpoint metadata, including automatic safety checkpoints; it does not expose file contents. Checkpoints, including safety checkpoints, expire after seven days, and retention is limited to five. Creating more checkpoints can evict an older safety checkpoint; export or back up important data separately.
 
-Both tools are available in the default automatic tool set and the tool-plane core. They are scoped through the existing tenant namespace; no snapshot is globally addressable.
+`ws_restore({id, expect_sig})` verifies the target, then captures a safety checkpoint of the current workspace before removing files. The successful response includes `safety_checkpoint`, which can be restored to undo the operation. After a failure during mutation, the error identifies that checkpoint; after a crash or timeout, use `ws_checkpoint_list` to find it. Obtain a fresh `fs_list.sig` before restoring it. An interrupted restore can leave an unreadable partial workspace; in that case restore the safety checkpoint with `without_backup: true` explicitly. This skips the current-state backup and can permanently discard current data, so use it only when recovery requires it. Quota is recalculated after the partial manifests are removed.
+
+The expected signature and safety backup are **not a transaction or lock**. Concurrent writers can race the restore, a process may continue after a tool timeout, and storage failure can still leave partial files or prevent recovery. Stop other writers and use an external backup; inspect the workspace after failures. A pre-restore backup failure prevents the destructive phase. Snapshot validation is hash-based, but cannot guarantee a consistent snapshot against arbitrary concurrent writes.
+
+All three tools are available in the default automatic tool set and the tool-plane core. They are scoped through the existing tenant namespace; no snapshot is globally addressable.
 
 ## Acceptance evidence on task-board steps
 
@@ -28,7 +32,7 @@ A task with acceptance criteria cannot transition to `done` until each exact cri
 - Expired or pruned checkpoint IDs fail with `checkpoint not found or expired`.
 - Stale restore signatures fail before workspace mutation; obtain a new `fs_list.sig` and re-confirm.
 - Checkpoint integrity failures fail before workspace mutation.
-- A storage/runtime failure during restore's final sequence is not atomic; inspect `fs_list`, then restore again using its current signature or recover from a new checkpoint.
+- A storage/runtime failure during restore is not atomic; stop writers, inspect `fs_list`, and restore the disclosed or listed safety checkpoint with the current signature. Use `without_backup` only if a damaged partial workspace prevents the safety backup.
 - Missing acceptance evidence or unfinished dependencies prevent a task's transition to `done`; the task remains unchanged.
 - Acceptance evidence is a workflow guardrail, not a trusted proof system.
 

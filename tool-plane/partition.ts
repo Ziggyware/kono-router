@@ -172,6 +172,7 @@ export const DEFAULT_AUTO_TOOLS = [
   "web_search",
   "ws_check",
   "ws_checkpoint",
+  "ws_checkpoint_list",
   "ws_restore",
 ];
 
@@ -202,7 +203,7 @@ export function defaultAutoToolNames(): string[] {
  *  (clipboard, embed, rag admin, crypto, http) where it cannot apply. */
 const TOOL_PLANE_CORE = [
   "fs_read", "fs_semantic", "fs_read_symbol", "fs_outline", "fs_find_refs", "fs_write", "fs_patch", "fs_patch_symbol", "fs_list", "fs_grep", "ws_check",
-  "app_debug", "app_test", "agent_team", "agent_workflow", "task", "ws_checkpoint", "ws_restore",
+  "app_debug", "app_test", "agent_team", "agent_workflow", "task", "ws_checkpoint", "ws_checkpoint_list", "ws_restore",
   "code_overview", "code_feature", "code_file", "code_query", "code_symbol", "code_routes", "code_split_plan", "code_dependencies", "code_tests", "code_audit", "code_cycles",
 ];
 const CLASS_TOOL_FOCUS: Record<string, string[]> = {

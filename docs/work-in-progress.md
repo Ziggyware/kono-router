@@ -66,3 +66,7 @@ available; use supported `api` capabilities instead.
 See [verification-audit.md](verification-audit.md) for the current automated
 and Chromium results, fixes, eight skipped external KV tests, and unverified
 live/cross-browser behavior. The earlier no-browser note above is historical.
+
+### Recovery and Boost follow-up
+
+Workspace restore now records a discoverable pre-restore safety checkpoint and can recover from a damaged partial workspace via an explicit backup bypass. This improves recovery but is not transactional or safe against concurrent writers; see `agent-capabilities.md`. Boost now distinguishes router/transport failures from rejected model proposals, preserves attempt budgets for interrupted requests, and exposes skip/no-candidate diagnostics. Browser tests use mocked providers; live-provider success is still unverified.

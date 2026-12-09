@@ -4,7 +4,7 @@ const hash = (s) => createHash('sha256').update(s).digest().subarray(0, 16).toSt
 export async function boostFixture(browser) {
   const f = await fixture(browser), { page } = f;
   const files = new Map([['sample.ts', BASE], ['src/a.ts', 'export function a() { var value = 1; return value; }'], ['src/deep/b.ts', 'export function b() { var value = 2; return value; }'], ['vendor/c.ts', 'export const c = 1;']]);
-  const state = { writes: [], calls: [], candidates: [], reports: [], block: null, failPath: '', total: null };
+  const state = { writes: [], calls: [], candidates: [], reports: [], block: null, failPath: '', total: null, httpStatus: 0 };
   const sig = () => hash(JSON.stringify([...files]));
   await page.route('**/v1/tools/execute', async (route) => {
     const { name, arguments: args } = route.request().postDataJSON();
@@ -26,6 +26,7 @@ export async function boostFixture(browser) {
   await page.route('**/v1/chat/completions', async (route) => {
     const body = route.request().postDataJSON(), data = JSON.parse(body.messages[1].content);
     state.calls.push({ body, data });
+    if (state.httpStatus) return route.fulfill({status: state.httpStatus, json: {error: {message: 'rate limited'}}});
     if (state.block) await state.block;
     const match = data.source.match(/var \w+ = \d+/);
     const content = JSON.stringify({ reason: 'Readonly local binding preserves external behavior.', edits: match ? [{ old: match[0], new: match[0].replace('var ', 'const ') }] : [] });

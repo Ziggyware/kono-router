@@ -40,7 +40,7 @@ function improvementRender() {
     : boostSession?.active ? boostSession.note || 'Preparing source boost…'
     : improvementView.error ? 'History unavailable: ' + improvementView.error
     : r?.pending ? 'Interrupted write: Recover before continuing.'
-    : r?.review ? 'Comparison ready: review candidates below or keep the current file.'
+    : r?.review ? (r.note || 'Review candidates below or keep the current file.')
     : (improvement.note.startsWith('No ') ? (wait ? wait + ' Last run: ' : '') + improvement.note : wait) || (r?.paused ? (r.note || 'This file is paused. Resume to continue.') : r?.used >= 3 ? 'This file’s attempt budget is exhausted. Resume explicitly.' : r?.note || 'Ready to plan a run.');
   for (const el of $$('.improvement-status')) {
     const text = `On demand · ${note}${r ? ` · ${r.used}/3 attempts · version ${r.cursor + 1}/${r.versions.length}` : ''}`;
@@ -52,7 +52,7 @@ function improvementRender() {
   }
   const badge = $('#improvement-state');
   if (badge) {
-    const state = running ? 'Running' : improvementView.error ? 'History unavailable' : r?.pending ? 'Recovery needed' : improvement.blocked || r?.paused || r?.used >= 3 ? 'Paused' : wait ? 'Waiting' : 'Ready';
+    const state = running ? 'Running' : improvementView.error ? 'History unavailable' : r?.pending ? 'Recovery needed' : r?.review ? 'Review' : improvement.blocked || r?.paused || r?.used >= 3 ? 'Paused' : wait ? 'Waiting' : 'Ready';
     if (badge.textContent !== state) badge.textContent = state;
   }
   if (typeof boostActivityRender === 'function') boostActivityRender(wait);

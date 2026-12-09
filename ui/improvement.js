@@ -40,7 +40,10 @@ async function improvementRunLocked(action = 'improve', targetIndex = null, opti
     if (current.source !== job.source) throw new Error('Saved file changed; reload it first');
     improvementStage(job, 'Checking existing workspace diagnostics');
     const baseline = await improvementCheck(job);
-    if (baseline.errors) throw new Error('Fix existing workspace errors before automatic improvement');
+    if (baseline.errors) {
+      const examples = baseline.diagnostics.filter((d) => d.severity === 'error').slice(0, 2).map((d) => `${d.path}: ${d.message}`).join('; ');
+      throw new Error(`Fix ${baseline.errors} existing workspace error(s) before boosting${examples ? ': ' + examples : '.'}`);
+    }
     let target;
     if (action === 'choose') {
       const review = record.review, candidate = review?.candidates[targetIndex];
@@ -73,7 +76,7 @@ async function improvementRunLocked(action = 'improve', targetIndex = null, opti
             entry = { status: 'valid', reason: proposal.reason, snapshot };
           }
         } catch (error) {
-          if (error?.code === 'BOOST_UPSTREAM_UNAVAILABLE') throw error;
+          if (error?.code === 'BOOST_UPSTREAM_UNAVAILABLE' || job.abort.signal.aborted) throw error;
           attemptCharged = false;
           improvementFresh(job, true); // cancellation and changed state abort the whole run
           entry = { status: 'rejected', reason: String(error.message || error).slice(0, 600), snapshot: null };
@@ -82,6 +85,9 @@ async function improvementRunLocked(action = 'improve', targetIndex = null, opti
         record.note = `Comparison: ${record.review.candidates.length} candidate(s) generated; choose a version.`;
         record = await improvementStore(job.key, record);
       }
+      const valid = record.review.candidates.filter((candidate) => candidate.status === 'valid').length;
+      record.note = valid ? `Comparison ready: ${valid} valid candidate(s). Review before applying.` : 'No candidate passed validation or proposed a change. Review the reasons, keep the current file, then resume the budget to retry.';
+      record = await improvementStore(job.key, record);
       improvement.note = record.note; improvement.blocked = false;
       return { status: 'review', reason: record.note };
     } else if (action === 'history') {
@@ -104,14 +110,14 @@ async function improvementRunLocked(action = 'improve', targetIndex = null, opti
       await boostValidate(job, target.source, baseline, current.sha);
     }
     record = await improvementCommit(job, record, target, baseline, action === 'history' ? targetIndex : null);
-    if (action === 'choose') { record.review = null; record.paused = true; record.note = 'Selected candidate applied. Automatic improvement paused; resume explicitly to continue.'; record = await improvementStore(job.key, record); }
+    if (action === 'choose') { record.review = null; record.paused = true; record.note = 'Selected candidate applied. Resume the budget explicitly to generate more candidates.'; record = await improvementStore(job.key, record); }
     improvement.note = record.note; improvement.blocked = false;
     if (wsp.live) await wspProbe().catch(() => {}); else await wsRefresh(true).catch(() => {});
     return { status: 'applied', reason: target.reason };
   } catch (e) {
     improvement.note = String(e.message).slice(0, 900); improvement.blocked = true;
     if (job && record) {
-      try { const latest = await improvementLoad(job.key); if (latest.pending?.before.sha === latest.pending?.after.sha) latest.pending = null; if (e?.code === 'BOOST_UPSTREAM_UNAVAILABLE' && attemptCharged) { latest.used = Math.max(0, latest.used - 1); if (latest.review && latest.review.candidates.length === 0) latest.review = null; } latest.paused = true; if (latest.note.startsWith('Rolled back:')) improvement.note = latest.note; latest.note = improvement.note; await improvementStore(job.key, latest); } catch { /* retained pending journal is the recovery authority */ }
+      try { const latest = await improvementLoad(job.key); if (latest.pending?.before.sha === latest.pending?.after.sha) latest.pending = null; if ((e?.code === 'BOOST_UPSTREAM_UNAVAILABLE' || job.abort.signal.aborted) && attemptCharged) { latest.used = Math.max(0, latest.used - 1); if (latest.review && latest.review.candidates.length === 0) latest.review = null; } latest.paused = true; if (latest.note.startsWith('Rolled back:')) improvement.note = latest.note; latest.note = improvement.note; await improvementStore(job.key, latest); } catch { /* retained pending journal is the recovery authority */ }
     }
     return { status: 'failed', reason: improvement.note };
   } finally {
