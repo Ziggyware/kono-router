@@ -97,10 +97,11 @@ function kitAutoIndentEdit(ed) {
 function kitEditorKeydown(e, ed) {
   if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return false;
   const s = ed.selectionStart, en = ed.selectionEnd, v = ed.value;
-  if (e.key === "Enter" && s === en) {
+  if (e.key === "Enter" && s === en && (typeof preferences === "undefined" || preferences.editorAutoIndent)) {
     if (kitAutoIndentEdit(ed)) { e.preventDefault(); return true; }
     return false;
   }
+  if (typeof preferences !== "undefined" && !preferences.editorAutoPairs) return false;
   if (e.key === "Backspace" && s === en && s > 0) {
     const pairs = { "{": "}", "[": "]", "(": ")", "<": ">", '"': '"', "'": "'", "`": "`" };
     if (pairs[v[s - 1]] && pairs[v[s - 1]] === v[s]) {

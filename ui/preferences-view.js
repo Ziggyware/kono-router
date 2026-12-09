@@ -26,16 +26,16 @@ for (const [key, rule] of Object.entries(PREFERENCES)) {
     if (!input.reportValidity()) return;
     const value = input.type === "checkbox" ? input.checked : input.type === "number" ? input.valueAsNumber : input.value;
     preferences = parsePreferences({ ...preferences, [key]: value });
-    persistPreferences();
+    persistPreferences(rule.group);
     applyPreferences();
   });
   row.append(copy, input);
-  (rule.group === "appearance" ? $("#appearance-preference-fields") : rule.group === "source" ? $("#source-preference-fields") : rule.group === "editor" ? $("#editor-preference-fields") : preferenceFields).append(row);
+  (rule.group === "appearance" ? $("#appearance-preference-fields") : rule.group === "components" ? $("#component-preference-fields") : rule.group === "source" ? $("#source-preference-fields") : rule.group === "editor" ? $("#editor-preference-fields") : preferenceFields).append(row);
 }
-function persistPreferences() {
+function persistPreferences(group) {
   const saved = store.set("preferences", preferences);
-  $("#preference-status").textContent = saved ? "Saved on this device." : "Not saved: browser storage is unavailable. Changes apply until reload.";
-  $("#source-preference-status").textContent = $("#preference-status").textContent;
+  const status = { appearance: '#appearance-preference-status', components: '#component-preference-status', editor: '#editor-preference-status', source: '#source-preference-status' }[group] || '#preference-status';
+  $(status).textContent = saved ? "Saved on this device." : "Not saved: browser storage is unavailable. Changes apply until reload.";
 }
 function applyPreferences() {
   globalThis.improvementSettings?.();
@@ -51,7 +51,7 @@ function applyPreferences() {
     $(`#pref-${key}`).disabled = preferences.editorTheme !== 'custom';
   }
   const root = document.documentElement;
-  for (const [key, token] of Object.entries({uiBackground:'bg', uiSurface:'bg-2', uiSurfaceAlt:'bg-3', uiText:'fg', uiMuted:'dim', uiBorder:'line', uiAccent:'acc'})) {
+  for (const [key, token] of Object.entries({uiBackground:'bg', uiSurface:'bg-2', uiSurfaceAlt:'bg-3', uiText:'fg', uiMuted:'dim', uiBorder:'line', uiAccent:'acc', uiSuccess:'ok', uiWarning:'warn', uiError:'bad'})) {
     if (preferences.uiPalette === 'custom') root.style.setProperty('--' + token, preferences[key]);
     else root.style.removeProperty('--' + token);
     $(`#pref-${key}`).disabled = preferences.uiPalette !== 'custom';
@@ -59,6 +59,22 @@ function applyPreferences() {
   for (const [token, value] of Object.entries({mid:preferences.uiMuted, 'line-2':preferences.uiBorder, 'acc-line':preferences.uiAccent, 'acc-soft':`color-mix(in srgb, ${preferences.uiAccent} 18%, ${preferences.uiSurface})`})) {
     if (preferences.uiPalette === 'custom') root.style.setProperty('--' + token, value); else root.style.removeProperty('--' + token);
   }
+  const sansFonts = { system: 'system-ui, -apple-system, "Segoe UI", sans-serif', humanist: '"Trebuchet MS", Verdana, sans-serif', serif: 'Georgia, "Times New Roman", serif' };
+  const monoFonts = { system: 'ui-monospace, Consolas, monospace', classic: '"Courier New", monospace' };
+  root.style.setProperty('--sans', sansFonts[preferences.uiFont]);
+  root.style.setProperty('--mono', monoFonts[preferences.uiMonoFont]);
+  root.style.setProperty('--editor-font-family', monoFonts[preferences.editorFontFamily]);
+  root.style.setProperty('--ui-focus-width', preferences.uiFocusWidth + 'px');
+  if (preferences.uiFocusCustom) root.style.setProperty('--ui-focus-color', preferences.uiFocusColor);
+  else root.style.removeProperty('--ui-focus-color');
+  $('#pref-uiFocusColor').disabled = !preferences.uiFocusCustom;
+  for (const component of ['Nav','User','Assistant','Composer','Workspace']) root.dataset['component' + component] = preferences['component' + component + 'Custom'] ? 'custom' : 'default';
+  for (const [key, token] of Object.entries({componentNavBg:'nav-bg', componentNavText:'nav-text', componentUserBg:'user-bg', componentUserText:'user-text', componentAssistantBg:'assistant-bg', componentAssistantText:'assistant-text', componentComposerBg:'composer-bg', componentComposerText:'composer-text', componentWorkspaceBg:'workspace-bg', componentWorkspaceText:'workspace-text'})) {
+    root.style.setProperty('--component-' + token, preferences[key]);
+    const component = key.match(/^component(Nav|User|Assistant|Composer|Workspace)/)[1];
+    $(`#pref-${key}`).disabled = !preferences['component' + component + 'Custom'];
+  }
+  for (const [key, token, unit] of [['chatFontSize','chat-font-size','px'], ['chatLineHeight','chat-line-height','%'], ['chatMessageGap','chat-gap','px'], ['composerRadius','composer-radius','px'], ['workspaceTreeFont','tree-font-size','px'], ['workspaceTreeRow','tree-row-height','px'], ['workspaceConsoleFont','console-font-size','px'], ['editorPopupWidth','editor-popup-width','px']]) root.style.setProperty('--' + token, preferences[key] + unit);
   root.dataset.editorChrome = preferences.editorChromeCustom ? 'custom' : 'default';
   root.style.setProperty('--editor-font-size', preferences.editorFontSize + 'px');
   root.style.setProperty('--editor-line-height', String(preferences.editorLineHeight / 100));
@@ -82,11 +98,11 @@ function applyPreferences() {
     if (message) appendMessageTime(article, message);
   }
 }
-for (const [id, group] of [['#reset-appearance-preferences', 'appearance'], ['#reset-editor-preferences', 'editor']]) {
+for (const [id, group] of [['#reset-appearance-preferences', 'appearance'], ['#reset-component-preferences', 'components'], ['#reset-editor-preferences', 'editor']]) {
   $(id).addEventListener('click', () => {
     const next = { ...preferences };
     for (const [key, rule] of Object.entries(PREFERENCES)) if (rule.group === group) next[key] = rule.default;
-    preferences = parsePreferences(next); persistPreferences(); applyPreferences();
+    preferences = parsePreferences(next); persistPreferences(group); applyPreferences();
   });
 }
 $("#reset-preferences").addEventListener("click", () => {

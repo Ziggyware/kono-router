@@ -25,3 +25,12 @@ test('completion inserts selected suggestion and discards stale responses',async
  stale.onmessage({data:{id:stale.data.id,ok:true,start:0,end:5,items:[{name:'greeting',kind:'const'}]}});
  assert.equal(box.hidden,true); assert.equal(worker,original, 'worker reused across requests'); assert.equal(worker.terminated,undefined); detach(); assert.equal(worker.terminated,true); assert.equal(ed.handlers.keydown,undefined);
 });
+test('configured suggestion limit is applied without losing truncation indication', async()=>{
+ const head=node(),list=node(),box=node(),toggle=node(),acts=node(),wrap=node(),ed=node(); let worker,scheduled;
+ ed.value='alpha'; ed.selectionStart=ed.selectionEnd=5; ed.isConnected=true; ed.parentElement=wrap;
+ const ctx=vm.createContext({document:{activeElement:ed,createElement:tag=>tag==='div'?box:tag==='button'?toggle:node()},preferences:{editorSuggestionCount:5,editorSuggestionDelay:0},store:{get:(_k,d)=>d,set(){}},$:s=>({'#wsp-ed':node(),'.wi-acts':acts,'.editor-completion-head':head,'.editor-completion-list':list})[s], setTimeout:(f,ms)=>{if(ms===0)scheduled=f;return ms},clearTimeout(){}, Worker:class {constructor(){worker=this} postMessage(d){this.data=d} terminate(){}}});
+ vm.runInContext(script,ctx); const detach=ctx.editorCompletionAttach(ed,'x.ts');
+ ed.handlers.keydown({ctrlKey:true,code:'Space',key:' ',preventDefault(){},stopImmediatePropagation(){}}); await scheduled();
+ worker.onmessage({data:{id:worker.data.id,ok:true,start:0,end:5,items:Array.from({length:8},(_,i)=>({name:'alpha'+i,kind:'const'}))}});
+ assert.equal(list.children.length,5); assert.match(head.textContent,/5 of 8 suggestions/); list.scrollTop=100;list.clientHeight=50;list.scrollHeight=150;list.handlers.scroll(); assert.equal(list.children.length,8); detach();
+});

@@ -75,20 +75,23 @@ function toast(msg, bad = false) {
 }
 
 // ---------- requests ----------
-async function req(path, { method = "GET", admin = false, body, signal, raw = false, strict = false } = {}) {
+async function req(path, { method = "GET", admin = false, body, signal, raw = false, strict = false, timeout = true } = {}) {
   // strict (Connection settings' test) always probes the configured URL as-is,
   // even when a fallback is armed for normal traffic.
   const base = strict ? creds().url : apiBase();
   const abs = /^https?:/.test(path);
   const url = abs ? path : base + path;
   const payload = body === undefined ? undefined : JSON.stringify(body); // outside the try: a circular body is a bug, not a network failure
-  const timeout = AbortSignal.timeout(preferences.timeout * 1000);
-  signal = signal ? AbortSignal.any([signal, timeout]) : timeout;
+  if (timeout) {
+    const deadline = AbortSignal.timeout(preferences.timeout * 1000);
+    signal = signal ? AbortSignal.any([signal, deadline]) : deadline;
+  }
   try {
     let res;
     try {
       res = await fetch(url, { method, headers: headers(admin), body: payload, signal });
     } catch (err) {
+      if (signal?.aborted) throw signal.reason ?? err;
       // A custom Router URL that never answers would otherwise surface as the
       // browser's bare "Failed to fetch". Remember it and finish against the
       // origin serving this page; `strict` (Connection settings' test) probes
@@ -96,7 +99,7 @@ async function req(path, { method = "GET", admin = false, body, signal, raw = fa
       if (isNetFail(err) && !strict && !abs && base !== ORIGIN) {
         const first = forceOriginFor !== creds().url; // concurrent boot requests all land here — toast once
         forceOriginFor = creds().url;
-        const out = await req(path, { method, admin, body, signal, raw });
+        const out = await req(path, { method, admin, body, signal, raw, timeout });
         if (first) toast(`Router URL ${hostOf(base)} unreachable — using ${ORIGIN} instead`);
         return out;
       }
@@ -112,8 +115,51 @@ async function req(path, { method = "GET", admin = false, body, signal, raw = fa
     if (!res.ok) throw new Error(`${res.status} ${cleanErrorText(data?.error?.message)}`.trim());
     return data;
   } catch (err) {
+    if (signal?.aborted) throw signal.reason ?? err;
     throw isNetFail(err) ? netErr(err, url) : err;
   }
+}
+// Chat can run through long reasoning/tool rounds. Its deadline measures silence,
+// not wall-clock duration; each response chunk (including keepalives) resets it.
+// This wrapper never retries a timed-out request: tools may have side effects.
+async function chatRequest(path, options = {}) {
+  const seconds = preferences.chatIdleTimeout;
+  const idle = new AbortController();
+  const signal = options.signal ? AbortSignal.any([options.signal, idle.signal]) : idle.signal;
+  const error = () => new DOMException(`Chat received no data for ${seconds} seconds. Check the router connection or increase Chat inactivity timeout in Settings.`, 'TimeoutError');
+  let timer, closed = false;
+  const arm = () => { clearTimeout(timer); if (!closed) timer = setTimeout(() => idle.abort(error()), seconds * 1000); };
+  const finish = () => { closed = true; clearTimeout(timer); };
+  arm();
+  let res;
+  try { res = await req(path, { ...options, signal, raw: true, timeout: false }); }
+  catch (err) { finish(); throw idle.signal.aborted ? idle.signal.reason : err; }
+  if (!res.body) { finish(); return res; }
+  const reader = res.body.getReader();
+  let streamController;
+  const aborted = () => {
+    const reason = signal.reason || new DOMException('Stopped', 'AbortError');
+    finish();
+    reader.cancel(reason).catch(() => {});
+    try { streamController?.error(reason); } catch { /* already closed */ }
+  };
+  const cleanup = () => { finish(); signal.removeEventListener('abort', aborted); };
+  const body = new ReadableStream({
+    start(controller) {
+      streamController = controller;
+      if (signal.aborted) aborted(); else signal.addEventListener('abort', aborted, { once: true });
+    },
+    async pull(controller) {
+      try {
+        const result = await reader.read();
+        if (closed) return;
+        if (result.done) { cleanup(); controller.close(); return; }
+        arm(); controller.enqueue(result.value);
+      } catch (err) { if (closed) return; cleanup(); controller.error(idle.signal.aborted ? idle.signal.reason : err); }
+    },
+    async cancel(reason) { cleanup(); await reader.cancel(reason); },
+  });
+  return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
 }
 // True when a response is an HTML document (proxy login page, SPA fallback,
 // tunnel error) rather than an API payload or SSE stream.

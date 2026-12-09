@@ -153,3 +153,32 @@ is reused across edits. Cached workspace files are used immediately; missing
 files load in the background, so initial suggestions can be incomplete until
 those reads finish. The first compiler load and large projects can still take
 time. The 80 ms default debounce can be adjusted in editor settings.
+
+## Interface component preferences
+
+Settings → Appearance configures interface and code/data fonts, focus outline,
+and status colors (when the custom interface palette is enabled). Settings →
+Interface components independently enables custom colors for navigation, your
+messages, assistant messages, the message input, and workspace file tree and
+console. It also controls chat text size and spacing, input corner radius, and
+workspace tree and console sizing. These styles affect the router interface,
+not content inside the sandboxed preview. On touch-sized layouts the tree keeps
+at least a 36-pixel row height.
+
+Settings → Code editor also controls editor font family, automatic pairs,
+automatic indentation, popup width, and the number of suggestions loaded per page.
+Disabling automatic pairs does not change the explicit symbol toolbar. All
+preferences apply locally and are validated; use the reset button in the relevant
+section to restore that section without discarding others. Custom color choices
+can reduce contrast; check text, focus indicators and state colors in both
+light and dark app themes. Some specialized visualizations and legacy components
+still use their own styling and do not expose individual settings.
+
+Member completions trigger on `.` and continue after the first typed character.
+For large types, scroll the suggestion list or use arrow keys to reveal more
+(up to 1,000 matches); type a prefix to narrow the list. Inserting a suggestion
+replaces the identifier around the caret. If no members can be inferred, the
+popup reports that rather than inventing properties: add a JS JSDoc or TS type,
+or ensure the imported declaration is in the bounded workspace snapshot. This
+is not yet a full language server and does not support inline HTML scripts,
+installed package typings, or arbitrary other programming languages.

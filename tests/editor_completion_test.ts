@@ -59,3 +59,16 @@ Deno.test('reused completion service invalidates edited and removed workspace ty
  const missing=complete(src,'src/main.ts',src.length,{});
  assert(!missing.items.some(e=>e.name==='newTwo'),'removed dependency');
 });
+Deno.test('unfiltered member completions include large APIs and replace identifier suffixes', async () => {
+ const es5=await (await editorCompilerAsset('library')).text(), dom=await (await editorCompilerAsset('dom')).text();
+ const text='const gl = document.createElement("canvas").getContext("webgl"); gl.';
+ const result=complete(text,'graphics.js',text.length,{}, {es5,dom});
+ for (const name of ['ACTIVE_TEXTURE','COLOR_BUFFER_BIT','TEXTURE_2D','createBuffer']) assert(result.items.some(e=>e.name===name),`${name} not available in unfiltered members`);
+ const object='const item = { banana: 1, blueberry: 2 }; item.bluebrry';
+ const offset=object.indexOf('item.blueb')+'item.blueb'.length;
+ const result2=complete(object,'x.ts',offset);
+ assert(result2.start===object.indexOf('bluebrry') && (result2 as {end?:number}).end===object.length,'replacement covers entire identifier');
+ assert(result2.items.some(e=>e.name==='blueberry'),'member survives prefix filtering');
+ const enums='enum Kind { First, Second }; Kind.';
+ assert(complete(enums,'x.ts',enums.length).items.some(e=>e.name==='Second'),'enum after dot');
+});

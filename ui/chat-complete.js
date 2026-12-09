@@ -56,7 +56,7 @@ async function complete() {
   // out so a length-truncated builder reply continues into the SAME
   // message instead of starting a new one.
   const attempt = async (wireMessages) => {
-    const res = await req("/v1/chat/completions", { method: "POST", body: { ...body, messages: wireMessages }, signal: controller.signal, raw: true });
+    const res = await chatRequest("/v1/chat/completions", { method: "POST", body: { ...body, messages: wireMessages }, signal: controller.signal, raw: true });
     k.trace = (res.headers.get("traceparent") ?? "").split("-")[1] ?? "";
     if (isHtmlResponse(res)) {
       await res.body?.cancel().catch(() => {});
@@ -176,6 +176,7 @@ async function complete() {
   };
   try {
     await attempt(body.messages);
+    if (controller.signal.aborted) throw controller.signal.reason;
     // A builder reply that hit the output ceiling continues in place: the
     // model picks up from its own partial output, in the same message.
     while (breq && !k.error && k.finish === "length" && breq.continuations < 2) {
@@ -184,7 +185,7 @@ async function complete() {
       await attempt([...(sys ? [{ role: "system", content: sys }] : []), { role: "user", content: breq.prompt }, { role: "assistant", content: m.content ?? "" }, { role: "user", content: "Continue exactly where the output stopped. Do not repeat any content." }]);
     }
   } catch (e) {
-    k.error = e.name === "AbortError" ? "stopped" : e.message;
+    k.error = controller.signal.aborted || e?.name === "AbortError" ? "stopped" : (e?.message || "Chat request failed");
   }
   if (epoch !== chatGeneration) return;
   const degradedOnly = Boolean(k.degraded) && !textOf(m.content).trim() && !m.tool_calls?.length;

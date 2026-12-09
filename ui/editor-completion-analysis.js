@@ -34,5 +34,6 @@ function completeEditor(source, path, offset, files = {}, library = null) {
     const start = offset - prefix.length;
     const result = service.getCompletionsAtPosition(current, offset, { includeCompletionsForModuleExports: false, includeCompletionsWithInsertText: false });
     const entries = (result?.entries || []).filter((e) => !e.hasAction && !e.source && !e.isSnippet && !e.insertText && /^[\p{L}_$][\p{L}\p{N}_$]*$/u.test(e.name) && e.name.toLowerCase().startsWith(prefix.toLowerCase()));
-    return { start, end: offset, items: entries.slice(0, 40).map((e) => ({ name: e.name, kind: e.kind })), truncated: entries.length > 40 };
+    const suffix = /^[\p{L}\p{N}_$]*/u.exec(source.slice(offset))[0];
+    return { start, end: offset + suffix.length, items: entries.slice(0, 1000).map((e) => ({ name: e.name, kind: e.kind })), truncated: entries.length > 1000 };
 }
