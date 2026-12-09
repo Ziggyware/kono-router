@@ -48,7 +48,7 @@ The router can return an HTTP 200 completion marked degraded when no upstream
 model succeeds. Source Boost recognizes this as an upstream failure rather than
 parsing it as a proposal. It pauses without changing the source or consuming the
 failed proposal attempt; a previously generated comparison candidate is retained.
-Check router health or choose a working model, then resume the paused file (or
+Connection errors, inactivity timeouts, HTTP errors, HTML proxy pages and malformed router responses also stop the run without charging the interrupted attempt. User cancellation during the model request likewise refunds that attempt. Check router health or choose a working model, then resume the paused file (or
 resolve the retained comparison). This does not fix the upstream outage itself.
 
 ## If a one-shot boost fails
@@ -67,3 +67,5 @@ The timeout change addresses one possible cause, not a confirmed diagnosis of ev
 10. Check browser storage, Web Locks and worker availability; use a compatible browser/context and retain backups before clearing history.
 
 These are alternatives to diagnose different stages, not ten tested fixes. Static validation and candidate review remain in place.
+
+A plan with no eligible files displays up to three skipped paths and reasons in the workspace activity panel. A review with no valid candidates says so and retains individual rejection reasons; keep the current file and resume the budget before retrying. Existing workspace errors include up to two diagnostic examples. These details do not establish that a live provider works.

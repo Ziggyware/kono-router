@@ -63,3 +63,7 @@ test('resume stops if the session changes during a history read', async () => {
  await new Promise(r=>setImmediate(r)); session='two'; resolve({pending:null});
  await assert.rejects(promise,/Session\/router changed/); assert.equal(writes,0);
 });
+test('empty plan includes actionable skipped-file reasons without visiting settings',async()=>{
+ const h=harness();h.ctx.boostPlan=async()=>({paths:[],skipped:[{path:'main.js',reason:'Comparison awaiting choice'}]});
+ await h.exec('boostStart()');assert.match(h.exec('boostSession.note'),/main\.js: Comparison awaiting choice/);
+});

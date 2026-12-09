@@ -1,5 +1,8 @@
 ## More informative workflow status — 2026-12-08
 
+- Create and list pre-restore safety checkpoints, with explicit recovery from an unreadable partial workspace; restores remain non-atomic.
+- Report Boost transport failures and skipped files accurately, refund interrupted model attempts, and surface no-valid-candidate outcomes.
+
 - Source Boost is now explicitly initiated: the workspace button runs once on the selected or open file, and legacy continuous settings cannot schedule runs. The configured batch remains available in settings; candidates require review. Model requests use the chat inactivity timeout rather than the general total timeout. Live provider success has not been verified.
 - Tightened the editor line-number gutter and refreshed shared light/dark surfaces, navigation, chat and workspace styling.
 

@@ -64,7 +64,25 @@ try {
   assert.deepEqual(await direct.page.evaluate(() => boostSession.paths), ['sample.ts']);
   assert.equal(direct.batch.writes.length, 0, 'direct action requires candidate approval');
   assert.equal(direct.batch.calls.length, 3);
+  await direct.page.waitForFunction(() => improvementView.record?.review);
+  await direct.page.locator('.improvement-panel').evaluate((panel) => { panel.open = true; });
+  await direct.page.locator('[data-improvement="choose"]').first().click();
+  await direct.page.waitForFunction(() => !improvement.job && !improvementView.record?.review);
+  assert.equal(direct.batch.writes.length, 1, 'chosen candidate is applied after validation');
+  assert.match(direct.files.get('sample.ts'), /const a = 1/);
   assert.deepEqual(direct.state.errors, []);
   await direct.context.close();
+  const outage = await boostFixture(browser);
+  outage.batch.httpStatus = 429;
+  await outage.page.click('[data-boost-open]');
+  await outage.page.waitForFunction(() => boostSession && !boostSession.active);
+  const outageRecord = await outage.page.evaluate(() => improvementLoad(improvementKey('sample.ts')));
+  assert.equal(outage.batch.calls.length, 1, 'HTTP failure does not trigger repeated requests');
+  assert.equal(outageRecord.used, 0, 'failed request is refunded');
+  assert.equal(outageRecord.review, null);
+  assert.match(await outage.page.locator('#boost-activity-detail').textContent(), /429/);
+  assert.equal(outage.batch.writes.length, 0);
+  assert.deepEqual(outage.state.errors, []);
+  await outage.context.close();
   console.log('boost scope, profiles, manual batches, budgets, exclusions, cancellation and candidate safety passed');
 } finally { await browser.close(); }

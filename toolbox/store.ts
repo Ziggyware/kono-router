@@ -93,11 +93,16 @@ class KvStore implements Store {
   async list<T>(prefix: string[], opts: { limit?: number; reverse?: boolean } = {}): Promise<Array<{ key: string[]; value: T }>> {
     const out: Array<{ key: string[]; value: T }> = [];
     for await (const entry of this.#kv.list<T>({ prefix }, {
-      limit: opts.limit ?? 1000,
+      // The prefix key itself can be present; fetch one extra so filtering it
+      // does not reduce the number of descendant results.
+      limit: (opts.limit ?? 1000) + 1,
       reverse: opts.reverse ?? false,
       consistency: "strong",
     })) {
-      out.push({ key: entry.key as string[], value: entry.value as T });
+      // Match MemStore: list returns the suffix below the requested prefix,
+      // excluding a value stored exactly at the prefix itself.
+      if (entry.key.length <= prefix.length) continue;
+      out.push({ key: entry.key.slice(prefix.length) as string[], value: entry.value as T });
       if (out.length >= (opts.limit ?? 1000)) break;
     }
     return out;

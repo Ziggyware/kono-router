@@ -24,3 +24,16 @@ test('valid response still creates a bounded exact-anchor proposal',async()=>{
  const {ctx,job}=setup({choices:[{finish_reason:'stop',message:{content:JSON.stringify({reason:'safe',edits:[{old:'let x',new:'const x'}]})}}]});
  assert.equal((await ctx.improvementRequest(job)).source,'const x = 1;');
 });
+for (const kind of ['network', 'timeout', 'html', 'http', 'malformed']) test(`${kind} is classified as an upstream failure without leaking response bodies`, async () => {
+ const {ctx, job}=setup({});
+ if(kind==='network') ctx.chatRequest=async()=>{throw new TypeError('secret network details')};
+ if(kind==='timeout') ctx.chatRequest=async()=>{const e=new Error('Chat received no data');e.name='TimeoutError';throw e};
+ if(kind==='html') {ctx.isHtmlResponse=()=>true;ctx.chatRequest=async()=>({body:{cancel:async()=>{}}});}
+ if(kind==='http') ctx.chatRequest=async()=>({ok:false,status:429,json:async()=>({error:{message:'rate limited'}})});
+ if(kind==='malformed') ctx.chatRequest=async()=>({ok:true,status:200,json:async()=>{throw new Error('secret body')}});
+ await assert.rejects(ctx.improvementRequest(job),e=>e.code==='BOOST_UPSTREAM_UNAVAILABLE' && !e.message.includes('secret') && (kind!=='http' || /429/.test(e.message)));
+});
+test('user cancellation remains cancellation, not an upstream failure',async()=>{
+ const {ctx,job}=setup({});job.abort.abort();ctx.chatRequest=async()=>{const e=new Error('stopped');e.name='AbortError';throw e};
+ await assert.rejects(ctx.improvementRequest(job),e=>e.name==='AbortError' && !e.code);
+});

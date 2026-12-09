@@ -48,3 +48,14 @@ test('an outage after one comparison candidate preserves that candidate and refu
  const r=await h.run(`improvementRunLocked('improve', null, {batch:{manual:true},path:'a.js'})`);
  assert.equal(r.status,'failed');assert.equal(count,2);assert.equal(h.get().used,1);assert.equal(h.get().review.candidates.length,1);assert.equal(h.get().review.candidates[0].status,'valid');assert.deepEqual(h.writes,[]);
 });
+test('no valid candidates is reported honestly while rejection details remain reviewable',async()=>{
+ const h=fixture();h.ctx.improvementRequest=async()=>({changed:true,source:'bad',reason:'unsafe'});
+ const r=await h.run(`improvementRunLocked('improve', null, {batch:{manual:true},path:'a.js'})`);
+ assert.equal(r.status,'review'); assert.match(r.reason,/No candidate passed/);
+ assert.equal(h.get().review.candidates.length,3); assert.deepEqual(h.writes,[]);
+});
+test('cancellation during model request refunds the interrupted attempt',async()=>{
+ const h=fixture();h.ctx.improvementRequest=async(job)=>{job.abort.abort();throw new Error('Stopped')};
+ const r=await h.run(`improvementRunLocked('improve', null, {batch:{manual:true},path:'a.js'})`);
+ assert.equal(r.status,'failed'); assert.equal(h.get().used,0); assert.equal(h.get().review,null); assert.deepEqual(h.writes,[]);
+});

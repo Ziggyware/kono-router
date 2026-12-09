@@ -27,7 +27,7 @@ async function boostStart({ config = boostConfig } = {}) {
     b.paths = plan.paths; b.note = `${b.paths.length} eligible files; ${plan.skipped.length} skipped. Run configuration is frozen.`;
     boostSaveRun(b); boostRenderRun();
     if (!b.paths.length) {
-      b.note = plan.skipped.length ? `No eligible files: ${plan.skipped.length} skipped. Preview the plan to see why.` : 'No matching source files. Select a file or adjust the boost scope and filters.';
+      b.note = plan.skipped.length ? `No eligible files: ${plan.skipped.slice(0, 3).map((item) => item.path + ": " + item.reason).join("; ")}${plan.skipped.length > 3 ? `; ${plan.skipped.length - 3} more skipped. Preview the plan for details.` : "."}` : 'No matching source files. Select a file or adjust the boost scope and filters.';
       improvement.note = b.note;
       return;
     }
