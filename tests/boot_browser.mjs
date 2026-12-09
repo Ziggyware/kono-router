@@ -22,6 +22,7 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(100);
   release();
+  await page.waitForLoadState('load');
   await page.waitForFunction(() => typeof preferences !== 'undefined' && document.querySelector('#pref-send'));
   assert.equal(await page.evaluate(() => kit.booted), true, 'workspace boot must not be lost between script slices');
   assert.deepEqual(errors, []);

@@ -588,8 +588,8 @@ test("inline <think> split across chunks streams as reasoning_content in real ti
   try {
     const res = await app.fetch(chatCompletion({ model: "free:reasoning", messages: [{ role: "user", content: "think" }], stream: true }));
     const frames = chunks(await res.text());
-    const reasoning = frames.map((f) => f.choices[0].delta.reasoning_content ?? "").join("");
-    const content = frames.map((f) => f.choices[0].delta.content ?? "").join("");
+    const reasoning = frames.map((f) => f.choices[0]?.delta?.reasoning_content ?? "").join("");
+    const content = frames.map((f) => f.choices[0]?.delta?.content ?? "").join("");
     if (reasoning !== "step one, step two") throw new Error(`reasoning ${JSON.stringify(reasoning)}`);
     if (!content.startsWith("The answer: ")) throw new Error(`content ${JSON.stringify(content.slice(0, 40))}`);
     if (content.includes("<think>") || content.includes("</think>")) throw new Error("think tags leaked into content");

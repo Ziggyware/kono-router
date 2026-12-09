@@ -721,7 +721,7 @@
   #wsp-ed .wi-acts::-webkit-scrollbar { display: none; }
   #wsp-ed .wi-acts button { flex: none; min-height: 36px; padding: 4px 11px; font-size: 11.5px; }
   #wsp-ed .ed-path { display: none; }
-  #wsp-ed .wi-hl-wrap { min-height: 0; flex: 1; }
+  #wsp-ed .wi-hl-wrap { min-height: 0; flex: 1; --wi-code-padding: 12px; }
   /* Android / desktop-mobile: 13px keeps dense code readable; textarea + pre always share metrics. */
   #wsp-ed textarea.wi-ed, #wsp-ed pre.wi-hl, #wsp-ed pre.wi-line-mirror {
     font: 400 13px/1.55 var(--mono) !important; padding: 10px 12px;

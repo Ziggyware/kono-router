@@ -64,6 +64,7 @@ async function makeHarness(initial: Record<string, string> = {}): Promise<Harnes
   w.Request = globalThis.Request;
   w.Headers = globalThis.Headers;
   w.AbortController = globalThis.AbortController;
+  w.AbortSignal = globalThis.AbortSignal;
   if (!w.crypto?.randomUUID) Object.defineProperty(w, "crypto", { value: globalThis.crypto, configurable: true });
   w.matchMedia = (q: string) => ({ matches: /max-width:\s*899px/.test(q) ? Boolean(w.__mobile) : false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
   w.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
@@ -244,7 +245,7 @@ testUi("autofix: debounces until static check lands, sends runtime + static + ga
     h.run(`wspLog({ level: "error", kind: "exception", text: "TypeError: Cannot set properties of null", loc: { path: "app.js", line: 3, col: 1 } })`);
     await buildP;
     await sleep(120);
-    assert(h.chats.length === 1, `expected exactly one auto-fix turn, got ${h.chats.length}`);
+    assert(h.chats.length === 1, `expected exactly one auto-fix turn, got ${h.chats.length}; toasts ${JSON.stringify(h.toasts)}; conversation ${JSON.stringify(h.run(`conv.messages`).slice(-1))}`);
     const sent = h.chats[0];
     const userText = sent.messages.filter((m: any) => m.role === "user").at(-1).content;
     assert(/TypeError: Cannot set properties of null/.test(userText), `fix prompt missing runtime error: ${userText}`);
@@ -358,7 +359,7 @@ testUi("toolkit wiring: static check -> Fix with AI, enabling autofix evaluates 
     assert(h.run(`wspHasErrors()`), `kitStaticCheck findings must be adopted so Fix with AI sees them`);
     await h.run(`wspFix()`);
     await sleep(40);
-    assert(h.chats.length === 1 && /TS2588|constant/.test(h.chats[0].messages.at(-1).content), `Fix with AI after static check must send diagnostics: ${JSON.stringify(h.chats[0]?.messages?.at(-1))}`);
+    assert(h.chats.length === 1 && /TS2588|constant/.test(h.chats[0].messages.at(-1).content), `Fix with AI after static check must send diagnostics: ${JSON.stringify(h.chats[0]?.messages?.at(-1))}; toasts ${JSON.stringify(h.toasts)}; conversation ${JSON.stringify(h.run(`conv.messages`).slice(-1))}`);
 
     // Enabling autofix with existing errors evaluates them.
     h.chats.length = 0;
@@ -403,7 +404,7 @@ testUi("autofix: warning-only TypeScript diagnostics remain visible and reach Fi
     await h.run(`wspFix()`);
     await sleep(50);
     const prompt = h.chats[0]?.messages.at(-1).content ?? "";
-    assert(h.chats.length === 1 && /Static warnings/.test(prompt) && /TS2322/.test(prompt), `warning-only diagnostics must reach AI fix prompt: ${prompt}`);
+    assert(h.chats.length === 1 && /Static warnings/.test(prompt) && /TS2322/.test(prompt), `warning-only diagnostics must reach AI fix prompt: ${prompt}; toasts ${JSON.stringify(h.toasts)}; conversation ${JSON.stringify(h.run(`conv.messages`).slice(-1))}`);
   } finally { await h.close(); }
 });
 

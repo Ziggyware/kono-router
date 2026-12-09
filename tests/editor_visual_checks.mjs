@@ -7,6 +7,23 @@ export async function checkEditorVisual(page, open) {
     await page.waitForSelector('.sem-token[data-symbol]');
     assert.equal(await page.locator('.wi-line-row').count(), source.split('\n').length);
     assert.equal(await page.locator('.wi-line-mirror').getAttribute('aria-hidden'), 'true');
+    const gutter = await page.locator('.wi-line-row').first().evaluate((row) => {
+      const number = getComputedStyle(row, '::before'), rect = row.getBoundingClientRect();
+      const wrap = row.closest('.wi-hl-wrap').getBoundingClientRect();
+      const right = rect.right - parseFloat(number.right), left = right - parseFloat(number.width);
+      return { content: number.content, color: number.color, background: getComputedStyle(row.closest('.wi-hl-wrap').querySelector('.wi-gutter-bg')).backgroundColor, left, right, gutterLeft: wrap.left, textLeft: row.closest('.wi-hl-wrap').querySelector('.wi-ed').getBoundingClientRect().left };
+    });
+    assert.equal(gutter.content, '"1"');
+    assert(gutter.left >= gutter.gutterLeft - 1 && gutter.right <= gutter.textLeft + 1 && gutter.right > gutter.left, `${width}: first line number is inside the visible gutter: ${JSON.stringify(gutter)}`);
+    assert.notEqual(gutter.color, gutter.background, `${width}: line number contrasts with gutter`);
+    await page.evaluate(() => document.documentElement.style.setProperty('--editor-font-size', '28px'));
+    await page.waitForFunction(() => parseFloat(document.querySelector('.wi-hl-wrap').style.getPropertyValue('--wi-gutter-width')) >= 79);
+    const largeFontGutter = await page.locator('.wi-line-row').first().evaluate((row) => {
+      const wrap = row.closest('.wi-hl-wrap'), n = getComputedStyle(row, '::before'), r = row.getBoundingClientRect();
+      return { left: r.right - parseFloat(n.right) - parseFloat(n.width), right: r.right - parseFloat(n.right), gutterLeft: wrap.getBoundingClientRect().left, textLeft: wrap.querySelector('.wi-ed').getBoundingClientRect().left };
+    });
+    assert(largeFontGutter.left >= largeFontGutter.gutterLeft - 1 && largeFontGutter.right <= largeFontGutter.textLeft + 1, `${width}: font changes keep the gutter aligned`);
+    await page.evaluate(() => document.documentElement.style.setProperty('--editor-font-size', '12px'));
     for (const theme of ['light', 'dark']) {
       await page.evaluate((t) => setTheme(t), theme);
       const pairs = await page.locator('#wi-hl').evaluate((pre) => {
