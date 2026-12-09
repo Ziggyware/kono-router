@@ -588,6 +588,15 @@ body.split-armed iframe { pointer-events: none; }
 .wi-row button:hover { color: var(--acc); }
 .wi-ed { flex: 1; min-height: 120px; width: 100%; resize: none; border: 0; background: var(--bg-2); color: var(--fg); padding: 8px 10px; outline: none; font: 400 12px/1.55 var(--mono) !important; tab-size: 2; white-space: pre; font-variant-ligatures: none; }
 .wi-hl-wrap { position: relative; flex: 1; min-height: 120px; display: flex; }
+/* The numbers are decorative: the textarea remains the only accessible editor. */
+.wi-hl-wrap { --wi-gutter-width: 5ch; overflow: hidden; }
+.wi-gutter-bg { position: absolute; inset: 0 auto 0 0; width: var(--wi-gutter-width); background: var(--bg-2); border-right: 1px solid var(--line-2); }
+.wi-hl-wrap .wi-ed { margin-left: var(--wi-gutter-width); width: 0; min-width: 0; }
+.wi-hl-wrap .wi-hl { left: var(--wi-gutter-width); }
+.wi-line-mirror { position: absolute; top: 0; left: var(--wi-gutter-width); margin: 0; padding: 8px 10px; box-sizing: border-box; overflow: visible; pointer-events: none; z-index: 2; color: transparent; background: transparent; font: 400 12px/1.55 var(--mono); font-variant-ligatures: none; tab-size: 2; white-space: pre; }
+.wi-line-row { display: block; position: relative; min-height: 1lh; }
+.wi-line-row::before { content: attr(data-line); position: absolute; right: calc(100% + 10px); width: calc(var(--wi-gutter-width) - 8px); text-align: right; color: var(--mid); }
+
 .wi-hl { position: absolute; inset: 0; margin: 0; padding: 8px 10px; overflow: hidden; background: var(--bg-2); color: var(--fg); font: 400 12px/1.55 var(--mono); white-space: pre; pointer-events: none; tab-size: 2; }
 .wi-hl code { font: inherit; background: none; padding: 0; }
 textarea.wi-ed.hl { position: relative; z-index: 1; background: transparent; color: transparent; caret-color: var(--fg); }

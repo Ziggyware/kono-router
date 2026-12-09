@@ -6,7 +6,7 @@
 #wsp-tree .tr { height: var(--tree-row-height, 22px); font-size: var(--tree-font-size, 12px); }
 #wsp-con-b .cl, #wsp-repl-in { font-size: var(--console-font-size, 12px); }
 #wsp-ed .editor-completion { width: min(var(--editor-popup-width, 330px), calc(100% - 20px)); }
-#wsp-ed textarea.wi-ed, #wsp-ed pre.wi-hl { font-family: var(--editor-font-family, var(--mono)) !important; }
+#wsp-ed textarea.wi-ed, #wsp-ed pre.wi-hl, #wsp-ed pre.wi-line-mirror { font-family: var(--editor-font-family, var(--mono)) !important; }
 @media (max-width: 860px) { #wsp-tree .tr { height: max(36px, var(--tree-row-height, 22px)); } }
 :root[data-component-nav="custom"] header,
 :root[data-component-nav="custom"] #bnav { background: var(--component-nav-bg); color: var(--component-nav-text); }

@@ -208,12 +208,13 @@
 
 /* ---------- editor: wrap, symbol bar, find bar ---------- */
 .wi-hl-wrap.wrap .wi-hl,
-.wi-hl-wrap.wrap .wi-ed {
+.wi-hl-wrap.wrap .wi-ed,
+.wi-hl-wrap.wrap .wi-line-mirror {
   white-space: pre-wrap !important;
   overflow-wrap: anywhere;
   word-break: break-word;
-  overflow-x: hidden;
 }
+.wi-hl-wrap.wrap .wi-hl, .wi-hl-wrap.wrap .wi-ed { overflow-x: hidden; }
 /* Identical vertical gutter on both layers keeps wrapped columns aligned. */
 .wi-hl-wrap.wrap .wi-hl { overflow-y: scroll; }
 .wi-hl-wrap.wrap .wi-ed { scrollbar-width: thin; }
@@ -722,13 +723,13 @@
   #wsp-ed .ed-path { display: none; }
   #wsp-ed .wi-hl-wrap { min-height: 0; flex: 1; }
   /* Android / desktop-mobile: 13px keeps dense code readable; textarea + pre always share metrics. */
-  #wsp-ed textarea.wi-ed, #wsp-ed pre.wi-hl {
+  #wsp-ed textarea.wi-ed, #wsp-ed pre.wi-hl, #wsp-ed pre.wi-line-mirror {
     font: 400 13px/1.55 var(--mono) !important; padding: 10px 12px;
     tab-size: 2; font-variant-ligatures: none;
   }
   /* iOS Safari zooms the page on focus below 16px: scale BOTH layers to 16px so highlight never drifts. */
   @supports (-webkit-touch-callout: none) {
-    #wsp-ed textarea.wi-ed, #wsp-ed pre.wi-hl { font: 400 16px/1.5 var(--mono) !important; }
+    #wsp-ed textarea.wi-ed, #wsp-ed pre.wi-hl, #wsp-ed pre.wi-line-mirror { font: 400 16px/1.5 var(--mono) !important; }
   }
   #wsp-ed .wi-results { max-height: 38%; }
   #wsp-ed .wi-res { min-height: 34px; padding: 6px 12px; font-size: 12px; }

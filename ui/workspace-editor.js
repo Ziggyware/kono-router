@@ -200,6 +200,32 @@ $("#wsp-layout").addEventListener("change", () => {
 });
 const savedLayout = store.get("wsp.layout");
 if (savedLayout) $("#wsp-layout").value = savedLayout;
+// The transparent mirror wraps exactly like the editor, so each logical line's
+// number stays beside its first visual row even when a long line wraps.
+function editorLineNumbers(ed, wrap) {
+  const mirror = wrap.querySelector('.wi-line-mirror');
+  let source = null;
+  const sync = () => {
+    if (source !== ed.value) {
+      source = ed.value;
+      const lines = source.split('\n'), fragment = document.createDocumentFragment();
+      wrap.style.setProperty('--wi-gutter-width', `${Math.max(3, String(lines.length).length) + 2}ch`);
+      lines.forEach((line, index) => {
+        const row = document.createElement('span');
+        row.className = 'wi-line-row'; row.dataset.line = String(index + 1);
+        row.textContent = line || '\u200b'; fragment.append(row);
+      });
+      mirror.replaceChildren(fragment);
+    }
+    mirror.style.width = `${ed.clientWidth}px`;
+    mirror.style.transform = `translateY(${-ed.scrollTop}px)`;
+  };
+  const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(sync) : null;
+  resize?.observe(ed);
+  ed.addEventListener('scroll', sync);
+  sync();
+  return { sync, detach: () => { resize?.disconnect(); ed.removeEventListener('scroll', sync); } };
+}
 function wspRenderEditor(force = false) {
   wspPanes();
   const pane = $("#wsp-ed");
@@ -216,20 +242,21 @@ function wspRenderEditor(force = false) {
   const c = wsp.cache.get(path);
   const body = c?.binary
     ? (/^image\//.test(c.mime) ? `<img class="wi-img" alt="${esc(path)}" src="${wspDataUrl(c)}">` : `<div class="wi-hint">binary · ${esc(c.mime || "unknown type")}</div>`)
-    : `<div class="wi-hl-wrap${wsp.wrap ? " wrap" : ""}"><pre class="wi-hl" id="wi-hl" aria-hidden="true"><code></code></pre><textarea class="wi-ed hl" id="wi-ed" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Edit ${esc(path)}"></textarea></div>`;
+    : `<div class="wi-hl-wrap${wsp.wrap ? " wrap" : ""}"><div class="wi-gutter-bg" aria-hidden="true"></div><pre class="wi-line-mirror" aria-hidden="true"></pre><pre class="wi-hl" id="wi-hl" aria-hidden="true"><code></code></pre><textarea class="wi-ed hl" id="wi-ed" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Edit ${esc(path)}"></textarea></div>`;
   pane.innerHTML = `<div class="wi-acts">${c?.binary ? "" : `<button type="button" data-e="save">save</button><button type="button" data-e="revert">revert</button><button type="button" data-e="find" title="Find in file or workspace (Ctrl/⌘+F)">find</button><button type="button" data-e="def" title="Go to definition of the symbol at the caret">go to def</button><button type="button" data-e="refs" title="Find references to the resolved symbol in the open file">references</button><button type="button" data-e="rename" title="Preview a semantic rename of a function-local JS/TS binding in this file">rename</button><button type="button" data-e="diag" title="Build-time (ws_check) and run-time diagnostics">diagnostics</button><button type="button" data-e="wrap" aria-pressed="${wsp.wrap}" title="Toggle line wrap">wrap</button><button type="button" data-e="autofix" id="wi-autofix" aria-pressed="${wsp.autofix ? "true" : "false"}" title="Automatically fix errors when they appear">auto-fix ${wsp.autofix ? "on" : "off"}</button><button type="button" data-e="ai" title="Ask the agent about this file or selection">✦ ask AI</button>`}<span class="ed-path" title="${esc(path)}">${esc(path)}</span></div>${c?.binary ? "" : `<div class="wi-results" id="wi-results" hidden></div>`}${body}${c?.binary ? "" : (globalThis.wspKit?.editorBarHTML?.(path) ?? "")}`;
   const ed = $("#wi-ed");
   if (!ed) return;
   ed.value = wsp.buffer ?? c?.content ?? "";
   // Syntax highlighting overlay: a highlighted <pre> sits behind a transparent
   // textarea; both scroll together so the highlight always matches the text.
+  const lines = editorLineNumbers(ed, ed.parentElement);
   const hlSync = editorAttach(ed, path);
   const detachSemantic = editorDetach, detachCompletion = editorCompletionAttach(ed, path);
-  editorDetach = () => { detachCompletion(); detachSemantic(); };
+  editorDetach = () => { lines.detach(); detachCompletion(); detachSemantic(); };
   ed.addEventListener("scroll", hlSync);
   hlSync();
   globalThis.improvementUI?.(ed, path);
-  ed.addEventListener("input", () => { wsp.buffer = ed.value; hlSync(); if (!wsp.dirty) { wsp.dirty = true; wspRenderEditor(); } globalThis.wspKit?.onEditor?.(); });
+  ed.addEventListener("input", () => { wsp.buffer = ed.value; hlSync(); lines.sync(); if (!wsp.dirty) { wsp.dirty = true; wspRenderEditor(); } globalThis.wspKit?.onEditor?.(); });
   ed.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); wspSaveFile(); }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && !e.altKey) { e.preventDefault(); globalThis.wspKit?.findUI?.(); }

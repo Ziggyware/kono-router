@@ -61,7 +61,7 @@
 .editor-completion-list small { color:var(--dim); font:10px var(--sans); }
 
 /* Keep textarea and highlighted overlay geometrically identical. */
-#wsp-ed textarea.wi-ed, #wsp-ed pre.wi-hl { font-size:var(--editor-font-size, 12px) !important; line-height:var(--editor-line-height, 1.55) !important; tab-size:var(--editor-tab-size, 2); }
+#wsp-ed textarea.wi-ed, #wsp-ed pre.wi-hl, #wsp-ed pre.wi-line-mirror { font-size:var(--editor-font-size, 12px) !important; line-height:var(--editor-line-height, 1.55) !important; tab-size:var(--editor-tab-size, 2); }
 
 :root[data-editor-chrome="custom"] #wsp-ed .wi-acts, :root[data-editor-chrome="custom"] #wsp-ed .sem-panel { background:var(--editor-chrome-background, var(--bg-2)); color:var(--editor-chrome-text, var(--fg)); border-color:var(--editor-chrome-border, var(--line)); }
 :root[data-editor-chrome="custom"] #wsp-ed .wi-acts button, :root[data-editor-chrome="custom"] #wsp-ed .sem-panel .sem-detail { color:var(--editor-chrome-text, var(--fg)); border-color:var(--editor-chrome-border, var(--line)); }
