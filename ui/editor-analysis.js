@@ -3,12 +3,28 @@
 // against the bounded virtual project snapshot supplied by the main thread.
 function analyzeEditor(source, path, library = null, workspaceFiles = {}) {
   if (source.length > 100000) return { tokens: [], status: 'Syntax only: semantic analysis is limited to 100,000 characters.' };
-  const options = {
-    allowJs: true, checkJs: true, noLib: true, noResolve: false, noEmit: true,
-    target: ts.ScriptTarget.Latest, jsx: ts.JsxEmit.Preserve,
-    module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
-    skipLibCheck: true,
-  };
+  if (/\.html?$/i.test(path)) {
+    const blocks = editorHtmlScan(source).scripts;
+    const selected = blocks.slice(0, 4), tokens = [];
+    const files = { ...workspaceFiles, [path]: source };
+    let invalid = 0;
+    for (let i = 0; i < selected.length; i++) {
+      const block = selected[i];
+      const masked = editorHtmlScript(source, block.start);
+      let virtual = path + '.inline-' + i + '.js';
+      while (Object.hasOwn(files, virtual)) virtual += '.js';
+      const result = analyzeEditor(masked, virtual, library, files);
+      if (!result.tokens.length && result.status.startsWith('Syntax only:')) { invalid++; continue; }
+      for (const token of result.tokens) {
+        if (token.definition?.path === virtual) token.definition.path = path;
+        // Each script has an isolated symbol space; never merge same-named bindings.
+        tokens.push(token);
+      }
+    }
+    const note = blocks.length > selected.length ? ` ${blocks.length - selected.length} script(s) outside the four-script limit.` : '';
+    const errors = invalid ? ` ${invalid} script(s) skipped because of syntax errors.` : '';
+    return { tokens, status: `Inline HTML script analysis · ${selected.length - invalid} script(s) analyzed separately; cross-script globals may be unresolved. HTML ID types are approximate.${note}${errors}` };
+  }
   const canonical = (name) => ts.getNormalizedAbsolutePath("/" + String(name).replace(/^\/+/, "").replace(/\\/g, "/"), "/");
   const files = new Map();
   for (const [name, text] of Object.entries(workspaceFiles || {})) {
@@ -16,10 +32,22 @@ function analyzeEditor(source, path, library = null, workspaceFiles = {}) {
   }
   const current = canonical(path);
   files.set(current, source);
+  // IDs are a bounded workspace heuristic, not evidence of the live DOM.
+  // Keep the synthetic declaration private so navigation never targets it.
+  const htmlTypes = editorHtmlTypes(files);
+  let htmlDeclaration = '';
+  if (htmlTypes && (library?.browser || library?.dom)) {
+    htmlDeclaration = '/.kono-internal/html-elements.d.ts';
+    while (files.has(htmlDeclaration)) htmlDeclaration = htmlDeclaration.replace(/\.d\.ts$/, '_.d.ts');
+    files.set(htmlDeclaration, htmlTypes);
+  }
+  const options = editorProjectOptions(ts, files, current);
   const es5 = typeof library === 'string' ? library : library?.es5;
   const dom = typeof library === 'object' && library ? library.dom : null;
+  const browser = typeof library === 'object' && library ? library.browser : null;
   if (typeof es5 === 'string') files.set("/lib.es5.d.ts", es5);
   if (typeof dom === 'string') files.set("/lib.dom.d.ts", dom);
+  if (typeof browser === 'string') files.set("/lib.browser.d.ts", browser);
   const sourceFiles = new Map();
   const getSource = (name) => {
     const key = canonical(name), text = files.get(key);
@@ -33,15 +61,17 @@ function analyzeEditor(source, path, library = null, workspaceFiles = {}) {
     writeFile() {},
     getCurrentDirectory: () => "/",
     getDirectories: () => [],
+    directoryExists: () => true,
     fileExists: (name) => files.has(canonical(name)),
     readFile: (name) => files.get(canonical(name)),
     getCanonicalFileName: canonical,
     useCaseSensitiveFileNames: () => true,
     getNewLine: () => "\n",
   };
-  // Only the open file is a root; TypeScript loads just the relative import graph
-  // it needs through this virtual host, so unrelated project files stay cheap.
-  const roots = [current, ...(es5 ? ["/lib.es5.d.ts"] : []), ...(dom ? ["/lib.dom.d.ts"] : [])];
+  // Include workspace ambient declarations as roots; imported modules resolve
+  // through the in-memory host without filesystem or network access.
+  const ambient = [...files.keys()].filter(name => /\.d\.[cm]?ts$/i.test(name) && !/(?:^|\/)node_modules\//.test(name) && !['/lib.es5.d.ts', '/lib.dom.d.ts', '/lib.browser.d.ts', current].includes(name));
+  const roots = [current, ...ambient, ...(es5 ? ["/lib.es5.d.ts"] : []), ...(dom ? ["/lib.dom.d.ts"] : []), ...(browser ? ["/lib.browser.d.ts"] : [])];
   const program = ts.createProgram(roots, options, host);
   const file = getSource(current);
   const syntax = program.getSyntacticDiagnostics(file);
@@ -61,6 +91,7 @@ function analyzeEditor(source, path, library = null, workspaceFiles = {}) {
       if (symbol && (symbol.flags & ts.SymbolFlags.Alias)) {
         try { resolved = checker.getAliasedSymbol(symbol) || symbol; } catch { resolved = symbol; }
       }
+      const unresolvedAlias = Boolean(symbol && (symbol.flags & ts.SymbolFlags.Alias) && resolved && !resolved.declarations?.length);
       const decl = resolved?.valueDeclaration ?? resolved?.declarations?.[0] ?? symbol?.valueDeclaration ?? symbol?.declarations?.[0];
       token.role = ts.isPropertyAssignment(node.parent) && node.parent.name === node ? 'property'
         : symbol?.declarations?.some((d) => d.name === node) ? 'declaration' : editorTokenRole(node, decl);
@@ -76,22 +107,33 @@ function analyzeEditor(source, path, library = null, workspaceFiles = {}) {
         }
         token.symbol = info.id;
         const declarationFile = canonical(decl.getSourceFile().fileName);
-        if (!['/lib.es5.d.ts', '/lib.dom.d.ts'].includes(declarationFile) && files.has(declarationFile)) {
+        if (declarationFile !== htmlDeclaration && !['/lib.es5.d.ts', '/lib.dom.d.ts', '/lib.browser.d.ts'].includes(declarationFile) && files.has(declarationFile)) {
           const position = decl.getSourceFile().getLineAndCharacterOfPosition(decl.getStart(decl.getSourceFile()));
           token.definition = { path: declarationFile.slice(1), line: position.line + 1, col: position.character + 1 };
         }
         token.band = info.band;
         const typeNode = ts.isPropertyAccessExpression(node.parent) && node.parent.name === node ? node.parent : node;
         const type = checker.typeToString(checker.getTypeAtLocation(typeNode)).slice(0, 160);
-        const origin = canonical(decl.getSourceFile().fileName) === current ? `declaration line ${info.line}` : `workspace declaration ${decl.getSourceFile().fileName}:${info.line}`;
-        token.detail = `${node.text} · ${token.role} · type: ${type} · ${origin} · ${info.initial}`;
-      } else token.detail = `${node.text} · ${token.role} · type/value unavailable (unresolved external import or missing workspace file)`;
+        const origin = declarationFile === htmlDeclaration ? "inferred from static workspace HTML IDs (approximate)" : declarationFile === current ? `declaration line ${info.line}` : `${["/lib.es5.d.ts", "/lib.dom.d.ts", "/lib.browser.d.ts"].includes(declarationFile) ? "standard library" : "workspace declaration"} ${decl.getSourceFile().fileName}:${info.line}`;
+        if (unresolvedAlias) {
+          let importNode = symbol.declarations?.[0];
+          while (importNode && !ts.isImportDeclaration(importNode) && !ts.isExportDeclaration(importNode)) importNode = importNode.parent;
+          const specifier = importNode?.moduleSpecifier && ts.isStringLiteralLike(importNode.moduleSpecifier) ? importNode.moduleSpecifier.text : '';
+          token.detail = `${node.text} · ${token.role} · import ${specifier ? JSON.stringify(specifier) : 'target'} could not be resolved in the loaded workspace snapshot, or the export is missing · type: unknown · value: unknown`;
+        } else token.detail = `${node.text} · ${token.role} · type: ${type} · ${origin} · ${info.initial}`;
+      } else if (ts.isPropertyAccessExpression(node.parent) && node.parent.name === node) {
+        const receiver = checker.getTypeAtLocation(node.parent.expression);
+        const receiverType = checker.typeToString(receiver).slice(0, 160);
+        token.detail = receiver.flags & ts.TypeFlags.Any
+          ? `${node.text} · property · receiver type is any; member type cannot be inferred`
+          : `${node.text} · property · not found on type ${receiverType}`;
+      } else token.detail = `${node.text} · ${token.role} · name is not declared in the loaded project or standard libraries`;
     } else token.detail = `${token.kind} · ${source.slice(start, end).slice(0, 120)}`;
     tokens.push(token);
   };
   walk(file);
-  const modules = [...files.keys()].filter((name) => name !== current && name !== "/lib.es5.d.ts" && name !== "/lib.dom.d.ts" && /\.(?:[cm]?[jt]s|[jt]sx)$/i.test(name)).length;
-  return { tokens, status: `Workspace-aware JS/TS analysis · ${modules} local module(s) indexed${es5 ? ' with ES5 core types' : ''}${dom ? ' and browser types' : ''}. Relative imports resolve only when their target is in this loaded workspace snapshot; external packages and runtime values are not fetched or executed.` };
+  const modules = [...files.keys()].filter((name) => name !== current && name !== htmlDeclaration && name !== "/lib.es5.d.ts" && name !== "/lib.dom.d.ts" && name !== "/lib.browser.d.ts" && /\.(?:[cm]?[jt]s|[jt]sx)$/i.test(name)).length;
+  return { tokens, status: `Workspace-aware JS/TS analysis · ${modules} local module(s) indexed${es5 ? ' with ES5 core types' : ''}${dom ? ' and browser types' : ''}${browser ? ' with ES2022 and browser types' : ''}${htmlDeclaration ? ' · static HTML ID types are approximate' : ''}. Imports and declaration files resolve only from this loaded workspace snapshot; external packages and runtime values are not fetched or executed.` };
 }
 function editorInitialValue(decl) {
   const value = decl.initializer;

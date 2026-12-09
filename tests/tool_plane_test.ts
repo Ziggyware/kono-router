@@ -624,7 +624,7 @@ test("chat with tools:\"auto\" attaches built-ins, executes the calls and loops 
     for (const name of ["code_overview", "code_feature", "code_file", "code_query", "code_symbol", "code_routes", "code_split_plan", "code_dependencies", "code_tests", "code_audit", "code_cycles"]) {
       if (!firstNames.includes(name)) throw new Error(`${name} unavailable to chat model: ${JSON.stringify(firstNames)}`);
     }
-    if (!first.messages.some((m: any) => m.role === "system" && m.content !== REQUEST_POLICY && /tool/i.test(String(m.content)))) {
+    if (!first.messages.some((m: any) => m.role === "system" && String(m.content).includes("You have server-side tools executed by the kono-router tool plane."))) {
       throw new Error(`preamble missing: ${JSON.stringify(first.messages[0])}`);
     }
 
@@ -684,9 +684,10 @@ test("kono_preamble:false skips the tool preamble but retains the standing polic
       messages: [{ role: "user", content: "hi" }],
     });
     if (seen.length < 1) throw new Error("no upstream call");
-    if (seen[0].messages.some((m: any) => m.role === "system" && m.content !== REQUEST_POLICY && /tool/i.test(String(m.content)))) {
+    if (seen[0].messages.some((m: any) => m.role === "system" && String(m.content).includes("You have server-side tools executed by the kono-router tool plane."))) {
       throw new Error(`preamble injected anyway: ${JSON.stringify(seen[0].messages)}`);
     }
+    if (!seen[0].messages.some((m: any) => m.role === "system" && m.content === REQUEST_POLICY)) throw new Error("standing policy missing");
     if (!(seen[0].tools?.length > 0)) throw new Error("tools not attached");
   } finally {
     restoreMock();
@@ -865,7 +866,7 @@ test("KONO_TOOL_ROUNDS=0 turns the plane into pure OpenAI passthrough", async ()
       // Tools are still declared upstream, and the preamble is skipped because
       // nothing will execute the calls.
       if (!(seen[0].tools?.length > 0)) throw new Error("tools not declared while rounds are off");
-      if (seen[0].messages.some((m: any) => m.role === "system" && m.content !== REQUEST_POLICY && /tool/i.test(String(m.content)))) {
+      if (seen[0].messages.some((m: any) => m.role === "system" && String(m.content).includes("You have server-side tools executed by the kono-router tool plane."))) {
         throw new Error("preamble promised execution that cannot happen");
       }
       const listing = await getJson("/v1/tools");
@@ -900,7 +901,7 @@ test("KONO_TOOLS=0 disables the plane without breaking client tool passthrough",
       });
       if (data.choices?.[0]?.message?.content !== "no tools here") throw new Error(JSON.stringify(data.choices?.[0]));
       if (seen[0].tools !== undefined) throw new Error("built-in tools declared while the plane is off");
-      if (seen[0].messages.some((m: any) => m.role === "system" && m.content !== REQUEST_POLICY && /tool/i.test(String(m.content)))) {
+      if (seen[0].messages.some((m: any) => m.role === "system" && String(m.content).includes("You have server-side tools executed by the kono-router tool plane."))) {
         throw new Error("preamble injected while the plane is off");
       }
     });
@@ -948,7 +949,9 @@ test("streaming drains a tool round quietly, reports it in-band, then streams th
     if (!text.startsWith(": trace ")) throw new Error(`first bytes ${JSON.stringify(text.slice(0, 40))}`);
     const frames = text.split("\n\n").filter((l) => l.startsWith("data: {")).map((l) => JSON.parse(l.slice(6)));
 
-    const rounds = frames.filter((f) => f.kono?.type === "tool_round");
+    const progress = frames.filter((f) => f.kono?.type === "tool_round" && f.kono.stage === "running");
+    if (progress.length !== 1) throw new Error(`expected one running frame, got ${progress.length}`);
+    const rounds = frames.filter((f) => f.kono?.type === "tool_round" && f.kono.stage !== "running");
     if (rounds.length !== 1) throw new Error(`expected one tool_round frame, got ${rounds.length}`);
     if (!Array.isArray(rounds[0].choices) || rounds[0].choices.length !== 0) {
       throw new Error(`status frame carried choices: ${JSON.stringify(rounds[0].choices)}`);

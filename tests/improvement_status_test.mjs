@@ -26,7 +26,7 @@ test('scheduler and displayed status reflect real idle gates without starting ea
   assert.match(t.status.textContent,/Save or discard unsaved edits/); assert.equal(t.ctx.starts,0);
   t.run('wsp.dirty=false; wsp.stale="main.js"; improvementTick()'); assert.match(t.status.textContent,/stale/);
   t.run('wsp.stale=null; chatCtl={}; improvementTick()'); assert.match(t.status.textContent,/chat response/);
-  t.run('chatCtl=null; improvement.lastInput=Date.now(); improvementTick()'); assert.match(t.status.textContent,/30-second idle interval/); assert.equal(t.ctx.starts,0);
+  t.run('chatCtl=null; improvement.lastInput=Date.now(); improvementTick()'); assert.match(t.status.textContent,/Waiting 30s for the idle interval or cooldown/); assert.equal(t.ctx.starts,0);
   t.run('improvement.lastInput=0; improvementTick()'); assert.equal(t.ctx.starts,1); assert.equal(t.badge.textContent,'Ready');
 });
 test('history error and paused state are not mislabeled as idle', () => {

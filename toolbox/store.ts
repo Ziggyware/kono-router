@@ -7,6 +7,7 @@ import type { ToolCaps } from "./types.ts";
 export interface Store {
   get<T>(key: string[]): Promise<T | null>;
   put(key: string[], value: unknown, ttlMs?: number): Promise<void>;
+  update<T>(key: string[], change: (value: T | null) => T): Promise<T>;
   del(key: string[]): Promise<void>;
   list<T>(prefix: string[], opts?: { limit?: number; reverse?: boolean }): Promise<Array<{ key: string[]; value: T }>>;
 }
@@ -30,6 +31,12 @@ class MemStore implements Store {
       return Promise.resolve(null);
     }
     return Promise.resolve(entry!.value as T);
+  }
+  update<T>(key: string[], change: (value: T | null) => T): Promise<T> {
+    const entry = this.#map.get(this.#key(key));
+    const value = change(this.#live(entry) ? entry!.value as T : null);
+    this.#map.set(this.#key(key), { value, exp: 0 });
+    return Promise.resolve(value);
   }
   put(key: string[], value: unknown, ttlMs?: number): Promise<void> {
     this.#map.set(this.#key(key), { value, exp: ttlMs && ttlMs > 0 ? Date.now() + ttlMs : 0 });
@@ -69,6 +76,14 @@ class KvStore implements Store {
     const entry = await this.#kv.get<T>(key, { consistency: "strong" });
     return entry.value ?? null;
   }
+  async update<T>(key: string[], change: (value: T | null) => T): Promise<T> {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const entry = await this.#kv.get<T>(key, { consistency: "strong" });
+      const value = change(entry.value);
+      if ((await this.#kv.atomic().check(entry).set(key, value).commit()).ok) return value;
+    }
+    throw new Error("Concurrent store update failed; retry");
+  }
   async put(key: string[], value: unknown, ttlMs?: number): Promise<void> {
     await this.#kv.set(key, value, ttlMs && ttlMs > 0 ? { expireIn: Math.max(1000, ttlMs) } : {});
   }
@@ -102,6 +117,7 @@ export function prefixStore(inner: Store, ...prefix: string[]): Store {
   return {
     get: <T>(key: string[]) => inner.get<T>([...prefix, ...key]),
     put: (key, value, ttlMs) => inner.put([...prefix, ...key], value, ttlMs),
+    update: <T>(key: string[], change: (value: T | null) => T) => inner.update([...prefix, ...key], change),
     del: (key) => inner.del([...prefix, ...key]),
     list: <T>(key: string[], opts?: { limit?: number; reverse?: boolean }) => inner.list<T>([...prefix, ...key], opts),
   };

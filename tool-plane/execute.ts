@@ -290,7 +290,7 @@ export async function executeTool(name: string, rawArgs: unknown, options: Execu
 // run in call order while purely functional calls stay parallel.
 // Workspace checks, app runs/tests and agent teams read (or write) the same
 // files, so a batch like fs_write + ws_check sees the write.
-const STATEFUL_TOOL = /^(?:fs_|memory_|rag_|ws_|app_|clipboard$|task$|agent_team$|agent_workflow$)/;
+const STATEFUL_TOOL = /^(?:fs_|memory_|rag_|ws_|app_|clipboard$|task$|agent_team$|agent_workflow$|eval_agents$)/;
 
 
 

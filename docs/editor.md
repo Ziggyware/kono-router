@@ -14,11 +14,11 @@ The inspector beneath the legend displays the selected token's role, inferred ty
 
 ## Analysis boundary
 
-The existing pinned TypeScript 5.9.3 parser/checker runs locally in a dedicated worker, with a bounded workspace snapshot and the official ES5 and DOM declarations, including WebGL types. Relative imports can resolve when their source is in that snapshot; external packages and project configuration are not loaded. This is not a project language server, debugger, or proof of runtime correctness. Types may therefore be incomplete (including `any` for unavailable context). JavaScript, JSX, TypeScript, TSX, and their module-file variants are supported. Other languages retain the existing syntax highlighter and an explicit syntax-only message. Syntax errors also use this fallback rather than displaying speculative semantic relationships.
+The existing pinned TypeScript 5.9.3 parser/checker runs locally in a dedicated worker, with a bounded workspace snapshot and the official ES2022 and DOM declarations, including WebGL types. Relative imports, workspace ambient declarations, package metadata and nearest tsconfig/jsconfig baseUrl and paths can resolve when present in that snapshot; installed or remote packages are not fetched. This is not a project language server, debugger, or proof of runtime correctness. Types may therefore be incomplete (including `any` for unavailable context). JavaScript, JSX, TypeScript, TSX, their module-file variants, and inline JavaScript in HTML are supported. Other languages retain the existing syntax highlighter and an explicit syntax-only message. Syntax errors also use this fallback rather than displaying speculative semantic relationships.
 
 Analysis is debounced 180 ms, limited to 100,000 UTF-16 source characters, and canceled on a newer edit or file switch. A 15-second deadline terminates stalled work. Source text stays in the browser; only fixed same-origin worker/compiler/type assets are requested. Scrolling does not reparse source. The worker is reused between completed analyses and terminated when its editor is replaced or closed.
 
-The compiler is served from the existing npm dependency at `/ui/editor-typescript-5.9.3.js`, not a CDN or another vendored copy. ES5 and DOM declarations use fixed assets `/ui/editor-lib.es5-5.9.3.d.ts` and `/ui/editor-lib.dom-5.9.3.d.ts`. The roughly 9 MB uncompressed compiler first load is lazy and version-cacheable; a missing local package, blocked worker, or timeout leaves editing and syntax colors intact. Keep the versioned asset name and the compiler import-map version synchronized when upgrading TypeScript. A deployment that does not expose local npm package files will show syntax-only mode.
+The compiler is served from the existing npm dependency at `/ui/editor-typescript-5.9.3.js`, not a CDN or another vendored copy. The browser library uses `/ui/editor-lib.browser-5.9.3.d.ts`, assembled from the pinned compiler package; ES5 and DOM assets are fallbacks. The roughly 9 MB uncompressed compiler first load is lazy and version-cacheable; a missing local package, blocked worker, or timeout leaves editing and syntax colors intact. Keep the versioned asset name and the compiler import-map version synchronized when upgrading TypeScript. A deployment that does not expose local npm package files will show syntax-only mode.
 
 Upgrade to a full project language service when complete dependency-aware types or diagnostics are required; add an explicit debugger integration before displaying live runtime values. Do not silently substitute inferred initial values for executed values.
 
@@ -123,10 +123,10 @@ the setting is saved on this device. Suggestions open while typing a prefix or
 member access, or on Ctrl/Command+Space. Use Up/Down and Tab or Enter to choose,
 or Escape to dismiss. A stale response is discarded if the buffer or caret has
 changed. Completion uses a same-origin TypeScript worker, the open buffer, up
-to 120 bounded workspace JS/TS files, plus the official ES5 and DOM declarations; it does not send
+to 120 bounded workspace JS/TS and project metadata files, plus the official ES2022 and DOM declarations; it does not send
 source to a model or execute code. It currently inserts simple identifiers only:
-there are no automatic imports, snippets, signature help, external package
-types, or non-JS/TS language servers. Files over 100,000 characters and worker
+there are no automatic imports, snippets, signature help, automatic external package
+downloads, or non-JS/TS language servers. Files over 100,000 characters and worker
 failures do not provide completions. Test changes as usual; suggestions are not
 proof that code is correct.
 
@@ -134,7 +134,7 @@ The DOM library models standard browser APIs, including WebGL contexts and
 constants, from TypeScript declarations rather than a hand-maintained list.
 User-defined enums and declaration files can also resolve within the loaded
 workspace snapshot. These are browser-oriented defaults: project-specific
-`tsconfig` libraries, installed package types, newer ECMAScript libraries, and
+`tsconfig` library selection and inheritance, installed package types outside the workspace, ES2023+ libraries, and
 missing or oversized declaration files are not automatically loaded. If the
 DOM asset fails to load, suggestions report that browser types are unavailable.
 
@@ -180,5 +180,41 @@ For large types, scroll the suggestion list or use arrow keys to reveal more
 replaces the identifier around the caret. If no members can be inferred, the
 popup reports that rather than inventing properties: add a JS JSDoc or TS type,
 or ensure the imported declaration is in the bounded workspace snapshot. This
-is not yet a full language server and does not support inline HTML scripts,
-installed package typings, or arbitrary other programming languages.
+is not yet a full language server and does not support package typings outside
+the loaded workspace or arbitrary other programming languages.
+
+### Workspace type resolution
+
+Semantic inspection and completion prioritize the current file, nearby project
+configuration, direct imports and workspace declaration files in a snapshot of
+at most 120 files and 2 MB; individual files over 100,000 bytes are skipped.
+The nearest `tsconfig.json` or `jsconfig.json` contributes `baseUrl` and
+`paths` only; `extends`, project references and other compiler options are not
+loaded. Workspace `package.json` metadata and declaration files, including
+`node_modules` files actually stored in the workspace snapshot, may resolve
+package imports. Nothing is installed or fetched from a package registry.
+Partial snapshots are reported in the inspector; truly missing or inaccessible
+types remain unknown rather than being fabricated. The saved-workspace agent
+`fs_semantic` tool has separate, more limited resolution.
+
+Completion also works inside inline JavaScript `<script>` elements in HTML. For
+literal `document.getElementById("id")` and `document.querySelector("#id")`,
+completion and JS/TS semantic inspection can infer an element type from static IDs in HTML files in the bounded
+workspace snapshot, allowing browser declarations to infer canvas WebGL and 2D
+context members. This is a best-effort workspace heuristic: HTML files are not
+proof of which page runs a script, dynamic markup and selectors are not inferred,
+and IDs with conflicting element tags are ignored. HTML entities in IDs and
+external or non-JavaScript script bodies are not analyzed as inline scripts.
+Semantic inspection analyzes at most four inline scripts independently, so
+cross-script globals can remain unresolved; invalid scripts are skipped. Context creation can
+still return null at runtime; suggestions do not guarantee a context exists.
+
+### Global semantic dock and Ask AI
+
+The header’s semantic inspector button opens an optional top- or bottom-positioned
+dock across app views. It mirrors the current open editor’s local analysis and
+clears when the editor closes; it does not analyze chat or other view contents.
+The dock position and visibility are saved locally. Ask AI stages the current
+caret’s bounded semantic detail in the composer when available, including partial
+snapshot and unsaved-buffer status. Review the staged text before sending: it
+may include source-derived values, and inferred types are not runtime proof.
