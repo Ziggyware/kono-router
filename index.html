@@ -30,7 +30,7 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <defs>
     <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#ddff74"/><stop offset=".55" stop-color="#b6ff3c"/><stop offset="1" stop-color="#6fe03a"/>
+      <stop offset="0" stop-color="#9d8cff"/><stop offset=".55" stop-color="#6e5ce4"/><stop offset="1" stop-color="#5141bd"/>
     </linearGradient>
     <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20.5 11.6a7.6 7.6 0 0 1-7.6 7.6H8l-3.6 2.6V15A7.6 7.6 0 0 1 12.9 4h.4a7.6 7.6 0 0 1 7.2 7.6Z"/></symbol>
     <symbol id="i-wand" viewBox="0 0 24 24"><path d="M11 3.6 12.6 8.4 17.4 10 12.6 11.6 11 16.4 9.4 11.6 4.6 10 9.4 8.4Z"/><path d="M17.6 14.6l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9Z"/></symbol>
@@ -84,7 +84,7 @@
 <div id="scrim" aria-hidden="true"></div>
 <header>
   <a class="brand" id="brand" href="#chat" title="Home — Chat" aria-label="kono-router — Home (Chat)">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.2" y="1.2" width="21.6" height="21.6" rx="7" fill="url(#lg)"/><path d="M7.7 16.3V7.7l8.6 8.6V7.7" fill="none" stroke="#07120a" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.2" y="1.2" width="21.6" height="21.6" rx="7" fill="url(#lg)"/><path d="M7.7 16.3V7.7l8.6 8.6V7.7" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <b>kono<span>router</span></b>
     <em aria-hidden="true">v6</em>
   </a>
@@ -129,16 +129,14 @@
       <p id="send-hint" class="sr-only"></p>
       <div id="thread" aria-live="polite"></div>
       <div class="welcome" id="welcome">
-        <div class="wmark">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.2" y="1.2" width="21.6" height="21.6" rx="7" fill="url(#lg)"/><path d="M7.7 16.3V7.7l8.6 8.6V7.7" fill="none" stroke="#07120a" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <b style="font:650 15px/1 var(--sans);letter-spacing:-.02em">kono-router</b>
-        </div>
-        <h1>Less interface. More possibility.</h1>
-        <p>Ask a question. Make something. One conversation, backed by open models.</p>
+        <div class="wmark"><span class="welcome-spark" aria-hidden="true"><svg><use href="#i-sparkles"/></svg></span><span>YOUR THINKING SPACE</span></div>
+        <h1>Good ideas start <span>here.</span></h1>
+        <p>Think it through, create something new, or get unstuck. Your models and tools are ready when you are.</p>
+        <div class="welcome-prompts-label">A LITTLE INSPIRATION <span></span></div>
         <div class="wchips">
-          <button data-p="Explain a difficult idea in simple terms.">Explain an idea ↗</button>
-          <button data-p="Help me review a piece of code. Ask me to share it first.">Review code ↗</button>
-          <button data-p="Help me build a small web app. Ask what I want to make first.">Build something ↗</button>
+          <button data-p="Explain a difficult idea in simple terms."><span class="prompt-icon prompt-idea" aria-hidden="true"><svg><use href="#i-wand"/></svg></span><span class="prompt-copy"><strong>Explore an idea</strong><small>Make the complex feel simple</small></span><span class="prompt-arrow" aria-hidden="true">↗</span></button>
+          <button data-p="Help me review a piece of code. Ask me to share it first."><span class="prompt-icon prompt-code" aria-hidden="true"><svg><use href="#i-code"/></svg></span><span class="prompt-copy"><strong>Review some code</strong><small>Find a better way forward</small></span><span class="prompt-arrow" aria-hidden="true">↗</span></button>
+          <button data-p="Help me build a small web app. Ask what I want to make first."><span class="prompt-icon prompt-build" aria-hidden="true"><svg><use href="#i-grid"/></svg></span><span class="prompt-copy"><strong>Build something</strong><small>Turn an idea into a project</small></span><span class="prompt-arrow" aria-hidden="true">↗</span></button>
         </div>
       </div>
       <div id="par-panel" class="par-panel" hidden>
@@ -307,8 +305,9 @@
 
 
   <section class="view" id="v-media" hidden>
+    <div class="view-heading"><div><span class="view-eyebrow">CREATE &amp; EXPLORE</span><h1>Image studio</h1><p>Bring an idea to life, one prompt at a time.</p></div><span class="view-heading-icon" aria-hidden="true"><svg><use href="#i-image"/></svg></span></div>
     <div class="row" id="mctl" data-fold="top" data-fold-label="Image controls" style="margin-bottom:12px;align-items:stretch">
-      <textarea id="mprompt" class="grow" rows="2" aria-label="Image prompt"></textarea>
+      <div class="media-prompt"><label for="mprompt">Describe your image</label><textarea id="mprompt" class="grow" rows="2" aria-label="Image prompt" placeholder="A quiet cabin in a field of wildflowers, golden hour…"></textarea><small>Be descriptive. Press Enter to generate, or Shift + Enter for a new line.</small></div>
       <div style="display:grid;gap:6px">
         <div class="row"><select id="mmodel" aria-label="Image model" style="max-width:340px"><option>kono-image</option><option>kono-image-flux</option><option>kono-image-horde</option></select>
           <select id="msize" aria-label="Size"><option>1024x1024</option><option>1024x576</option><option>576x1024</option><option>1792x1024</option><option>1024x1792</option><option>512x512</option></select>
@@ -339,6 +338,7 @@
 
 
   <section class="view" id="v-tools" hidden>
+    <div class="view-heading tools-heading"><div><span class="view-eyebrow">YOUR TOOLKIT</span><h1>Tools &amp; capabilities</h1><p>Explore, configure, and run the tools available to your agents.</p></div><span class="view-heading-icon" aria-hidden="true"><svg><use href="#i-tool"/></svg></span></div>
     <div class="ttabs" role="tablist" aria-label="Tools sections">
       <button role="tab" id="ttab-dashboard" data-ttab="dashboard" aria-controls="tpage-dashboard" aria-selected="false" tabindex="-1">Dashboard</button>
       <button role="tab" id="ttab-tools" data-ttab="tools" aria-controls="tpage-tools" aria-selected="true">Tools</button>
@@ -555,6 +555,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 
   <section class="view full" id="v-traces" hidden>
     <div class="trx" id="trx">
+      <div class="view-heading traces-heading"><div><span class="view-eyebrow">OBSERVABILITY</span><h1>Traces</h1><p>Follow requests and inspect what happened along the way.</p></div><span class="view-heading-icon" aria-hidden="true"><svg><use href="#i-pulse"/></svg></span></div>
       <div class="row trx-bar">
         <button class="btn" id="tlive" aria-pressed="false">live</button><button class="btn q" id="tload">load</button>
         <input id="trfilter" size="28" aria-label="Filter traces" placeholder="filter: model, tuple, mode, id">

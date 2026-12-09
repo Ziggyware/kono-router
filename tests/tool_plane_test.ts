@@ -12,6 +12,7 @@ import { registryResponse } from "./registry_fixture.ts";
  * Run: deno test --unstable-kv -A tests/
  */
 import { app } from "../main.ts";
+import { getTrace } from "../trace.ts";
 import { REQUEST_POLICY } from "../engine/request-policy.ts";
 import { registerTool, unregisterTool } from "../tools.ts";
 
@@ -948,6 +949,12 @@ test("streaming drains a tool round quietly, reports it in-band, then streams th
     const text = await res.text();
     if (!text.startsWith(": trace ")) throw new Error(`first bytes ${JSON.stringify(text.slice(0, 40))}`);
     const frames = text.split("\n\n").filter((l) => l.startsWith("data: {")).map((l) => JSON.parse(l.slice(6)));
+    const traceId = /^: trace ([0-9a-f]+)/.exec(text)?.[1];
+    const generations = getTrace(traceId ?? "")?.spans.filter((span) => span.name === "generation") ?? [];
+    if (!generations.some((span) => span.attrs.mode === "collect_tool_call" && span.status === "ok" && span.end !== null) ||
+        !generations.some((span) => span.attrs.mode === "stream" && span.status === "ok" && span.end !== null)) {
+      throw new Error(`missing completed generation spans: ${JSON.stringify(generations)}`);
+    }
 
     const stages = frames.filter((f) => f.kono?.type === "activity");
     if (stages.filter((f) => f.kono.stage === "routing").length < 2 || !stages.some((f) => f.kono.stage === "collecting_tool_call")) throw new Error(`missing activity phases ${JSON.stringify(stages)}`);
@@ -1165,6 +1172,8 @@ test("tool rounds and direct executions are traced inside the request trace", as
     if (viaTrace.results[0].ok !== true) throw new Error(JSON.stringify(viaTrace.results[0]).slice(0, 300));
     const spans = JSON.stringify(viaTrace.results[0].result);
     if (!spans.includes("tool_round")) throw new Error(`no tool_round span: ${spans.slice(0, 400)}`);
+    const generations = getTrace(traceId)?.spans.filter((span) => span.name === "generation") ?? [];
+    if (generations.length < 2 || generations.some((span) => span.attrs.mode !== "buffered" || span.status !== "ok" || span.end === null)) throw new Error(`missing buffered generation spans: ${JSON.stringify(generations)}`);
     if (!spans.includes("tool_verdict")) throw new Error("no tool_verdict event in the trace");
 
     // An inbound traceparent is honoured, so a client can stitch its own trace.

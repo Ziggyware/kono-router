@@ -160,7 +160,7 @@ function vdagLineage(opts) {
   });
 }
 
-/** Critical path: chain of spans whose completion drives the trace end time. */
+/** Heuristic latest-ending child chain; timestamps alone do not establish causality. */
 function vdagCriticalPath(spans) {
   const byParent = new Map(), ids = new Set(spans.map((s) => s.id));
   const roots = [];
@@ -176,7 +176,7 @@ function vdagCriticalPath(spans) {
     out.add(s.id);
     const ks = (byParent.get(s.id) ?? []).slice().sort((a, b) => endOf(b) - endOf(a));
     if (!ks.length) return;
-    // Follow the child that finishes last inside this span (critical tail).
+    // Follow the child that finishes last inside this span (latest tail).
     walk(ks[0]);
   };
   roots.forEach(walk);
@@ -251,7 +251,7 @@ function vdagFlamegraph(opts) {
     }
     const crumbHtml = trail.length
       ? `<button type="button" class="chip" data-fg-crumb="">all spans</button>` + trail.map((n) => `<button type="button" class="chip" data-fg-crumb="${vizEsc(n.span.id)}">${vizEsc(n.span.name)}</button>`).join("")
-      : `<span class="dim" style="font:11px var(--mono)">click a frame to zoom & inspect · heat = self time · underline = critical path</span>`;
+      : `<span class="dim" style="font:11px var(--mono)">click a frame to zoom & inspect · heat = self time · underline = latest-ending child chain</span>`;
     return vizCard({
       ...opts,
       host: hostEl,
@@ -299,7 +299,7 @@ function vdagFlamegraph(opts) {
             ["inclusive", vizFmtMs(n.dur)], ["self time", `${vizFmtMs(n.self)} (${vizFmtPct(n.self / Math.max(1e-6, n.dur), 0)})`],
             ["children", String(n.children.length)], ["status / outcome", `${s.status}${outcome ? " · " + outcome : ""}`],
             ...(s.attrs?.tuple ? [["tuple", String(s.attrs.tuple)]] : []),
-            ...(crit.has(s.id) ? [["critical path", "yes"]] : []),
+            ...(crit.has(s.id) ? [["latest-ending child chain", "yes"]] : []),
           ], fill)));
           g.addEventListener("pointerleave", vizHideTip);
           g.addEventListener("click", (e) => { e.stopPropagation(); select(); });

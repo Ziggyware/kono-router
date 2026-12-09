@@ -116,7 +116,7 @@ function renderWaterfall(id) {
       const label = s.name === "attempt" ? (s.attrs.tuple ?? s.attrs.backend ?? "") : s.name === "tier" ? `${s.attrs.tier} ${s.attrs.label}` : s.name;
       const tip = Object.entries(s.attrs).map(([k, v]) => `${k}=${v}`).join("\n");
       const dur = (s.end ?? Date.now()) - s.start;
-      return `<div class="r" data-sid="${s.id}" data-crit="${critSet.has(s.id) ? 1 : 0}" aria-current="${s.id === tspan}" title="${esc(tip)}"><div class="l" style="padding-left:${8 + d * 12}px"><i>${esc(s.attrs.outcome ?? (s.end === null ? "…" : ""))} ${ms(dur)}</i>${critSet.has(s.id) ? '<b class="ok" title="on critical path">◆</b> ' : ""} ${esc(label)}</div>
+      return `<div class="r" data-sid="${s.id}" data-crit="${critSet.has(s.id) ? 1 : 0}" aria-current="${s.id === tspan}" title="${esc(tip)}"><div class="l" style="padding-left:${8 + d * 12}px"><i>${esc(s.attrs.outcome ?? (s.end === null ? "…" : ""))} ${ms(dur)}</i>${critSet.has(s.id) ? '<b class="ok" title="in latest-ending child chain; not a causal critical path">◆</b> ' : ""} ${esc(label)}</div>
         <div class="tr"><span class="b" style="left:${pct(s.start)};width:${(dur / W * 100).toFixed(3)}%;background:${spanColor(s)}"></span>${s.events.map((e) => `<span class="ev" style="left:${pct(e.t)}" title="${esc(e.name + " " + JSON.stringify(e.attrs ?? {}))}"></span>`).join("")}</div></div>`;
     }).join("");
 }

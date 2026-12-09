@@ -22,7 +22,7 @@ function tvSpanInspector(hostSel, span, treeNode, crit) {
       <div class="viz-kpi"><b>${vizFmtMs(inclusive)}</b><span>inclusive duration</span></div>
       <div class="viz-kpi"><b>${vizFmtMs(self)}</b><span>self time (${vizFmtPct(self / Math.max(1e-6, inclusive), 0)})</span></div>
       <div class="viz-kpi"><b>${span.events?.length ?? 0}</b><span>events · ${treeNode?.children?.length ?? 0} children</span></div>
-      <div class="viz-kpi"><b class="${span.status === "error" ? "no" : crit?.has(span.id) ? "ok" : ""}">${span.status === "error" ? "error" : crit?.has(span.id) ? "critical" : span.end === null ? "running" : "ok"}</b><span>${vizEsc(attrs.outcome ?? span.status)}</span></div>
+      <div class="viz-kpi"><b class="${span.status === "error" ? "no" : crit?.has(span.id) ? "ok" : ""}">${span.status === "error" ? "error" : crit?.has(span.id) ? "latest-ending chain" : span.end === null ? "running" : "ok"}</b><span>${vizEsc(attrs.outcome ?? span.status)}</span></div>
     </div>
     <pre class="viz-pre" style="max-height:260px;overflow:auto"><code>${highlightCode(JSON.stringify(span, null, 2), "json")}</code></pre>`;
 }
@@ -36,7 +36,7 @@ function renderTraceFlame(out, t, id) {
   const sel = tspan && t.get(tspan) ? t.get(tspan) : (tvFocusId && t.get(tvFocusId) ? t.get(tvFocusId) : null);
   out.innerHTML = `
     <div class="row" style="padding:8px 10px 0;flex-wrap:wrap;gap:8px">
-      <span class="dim" style="font-size:11px">width = wall-clock span · color heat = exclusive self time (union-clipped children subtracted) · lime underline = critical path · click = zoom</span>
+      <span class="dim" style="font-size:11px">width = wall-clock span · color heat = exclusive self time (union-clipped children subtracted) · lime underline = latest-ending child chain (not a causal critical path) · click = zoom</span>
       <span class="grow"></span>
       ${tvFocusId ? `<button type="button" class="btn q" data-tv-reset>reset zoom</button>` : ""}
       <button type="button" class="btn q" data-tv-goto="spans">waterfall</button>
@@ -46,7 +46,7 @@ function renderTraceFlame(out, t, id) {
   vdagFlamegraph({
     host: "#tv-flame",
     title: `Temporal icicle flamegraph — ${id.slice(0, 16)}…`,
-    sub: `${spans.length} spans · ${crit.size} on critical path`,
+    sub: `${spans.length} spans · ${crit.size} in latest-ending chain`,
     slug: `trace-${id}-flamegraph`,
     spans,
     focusId: tvFocusId,
@@ -134,12 +134,13 @@ function renderTraceLatency(out, t, id) {
 
 /** Waterfall upgrade: critical-path badges + filter + self-time readout. */
 function tvWaterfallBar(id, spans, crit) {
-  const critDur = [...spans].filter((s) => crit.has(s.id)).reduce((a, s) => a + Math.max(0, (s.end ?? Date.now()) - s.start), 0);
+  const tree = vdagSpanTree(spans);
+  const rootSelf = tree.roots.reduce((sum, node) => sum + node.self, 0);
   return `<div class="row" style="padding:8px 10px;gap:8px;border-bottom:1px solid var(--line);flex-wrap:wrap">
     <label class="row" style="gap:5px;font:400 11px var(--mono);color:var(--mid);cursor:pointer">
-      <input type="checkbox" id="tv-crit-only" ${tvCritOnly ? "checked" : ""}> critical path only (${crit.size}/${spans.length})
+      <input type="checkbox" id="tv-crit-only" ${tvCritOnly ? "checked" : ""}> latest-ending chain only (${crit.size}/${spans.length})
     </label>
-    <span class="viz-badge">${vizFmtMs(critDur)} critical work</span>
+    <span class="viz-badge">${vizFmtMs(rootSelf)} root time outside child spans</span>
     <span class="grow"></span>
     <button type="button" class="btn q" data-tv-goto="flame">open flamegraph</button>
   </div>`;
