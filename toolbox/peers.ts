@@ -46,6 +46,41 @@ async function readBounded(res: Response, max: number): Promise<string> {
   return new TextDecoder().decode(bytes);
 }
 
+// Streamable HTTP may return notifications before its one final RPC response.
+// Consume only bounded SSE data and stop immediately after the response; this
+// is not a subscription or a forwarded event stream.
+async function readRpcEvents(res: Response, max: number): Promise<unknown> {
+  const reader = res.body?.getReader();
+  if (!reader) throw new Error("Peer event stream is empty");
+  const decoder = new TextDecoder(); let pending = "", size = 0, lines: string[] = [];
+  try {
+    for (;;) {
+      const chunk = await reader.read();
+      if (chunk.done) throw new Error("Peer event stream ended without a response");
+      size += chunk.value.length;
+      if (size > max) throw new Error("Peer response exceeds size limit");
+      pending += decoder.decode(chunk.value, {stream:true});
+      for (;;) {
+        const at = pending.indexOf("\n");
+        if (at < 0) break;
+        let line = pending.slice(0, at); pending = pending.slice(at + 1);
+        if (line.endsWith("\r")) line = line.slice(0, -1);
+        if (line === "") {
+          if (lines.length) {
+            let parsed: unknown;
+            try { parsed = JSON.parse(lines.join("\n")); } catch { throw new Error("Peer event contained invalid JSON"); }
+            lines = [];
+            if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Peer event contained invalid JSON-RPC");
+            const rpc = parsed as Json;
+            if (Object.hasOwn(rpc, "id")) return parsed;
+            if (rpc.jsonrpc !== "2.0" || typeof rpc.method !== "string") throw new Error("Peer event contained invalid notification");
+          }
+        } else if (line.startsWith("data:")) lines.push(line.slice(5).replace(/^ /, ""));
+      }
+    }
+  } finally { await reader.cancel().catch(() => {}); reader.releaseLock(); }
+}
+
 async function callPeer(peer: Peer, method: string, params: Json, ctx: ToolContext): Promise<Json> {
   const headers: Record<string, string> = { "content-type": "application/json", accept: "application/json, text/event-stream" };
   if (peer.protocol === "mcp") headers["mcp-protocol-version"] = "2025-03-26";
@@ -68,10 +103,13 @@ async function callPeer(peer: Peer, method: string, params: Json, ctx: ToolConte
     if (returnedSession && (!/^[\x21-\x7e]{1,128}$/.test(returnedSession) || (session && returnedSession !== session))) { await response.body?.cancel(); throw new Error("Peer returned invalid or changed MCP session id"); }
     if (notify) { await response.body?.cancel(); return { session: returnedSession }; }
     const type = response.headers.get("content-type") ?? "";
-    if (!/application\/json/i.test(type)) { await response.body?.cancel(); throw new Error("Peer must return JSON; streaming responses are not supported"); }
-    const text = await readBounded(response, 256000);
     let parsed: unknown;
-    try { parsed = JSON.parse(text); } catch { throw new Error("Peer returned invalid JSON"); }
+    if (/application\/json/i.test(type)) {
+      const text = await readBounded(response, 256000);
+      try { parsed = JSON.parse(text); } catch { throw new Error("Peer returned invalid JSON"); }
+    } else if (peer.protocol === "mcp" && /^text\/event-stream(?:\s*;|$)/i.test(type)) {
+      parsed = await readRpcEvents(response, 256000);
+    } else { await response.body?.cancel(); throw new Error("Peer returned an unsupported content type"); }
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Peer returned invalid JSON-RPC");
     const rpc = parsed as Json;
     if (rpc.jsonrpc !== "2.0" || rpc.id !== id || (Object.hasOwn(rpc, "result") === Object.hasOwn(rpc, "error"))) throw new Error("Peer returned mismatched JSON-RPC response");
@@ -111,7 +149,7 @@ export const peerTools: ToolSpec[] = [{
   run: () => ({ peers: parsePeerConfig(Deno.env.get("KONO_PROTOCOL_PEERS")).map((peer) => ({ name: peer.name, protocol: peer.protocol, methods: ALLOWED[peer.protocol] })) }),
 }, {
   name: "peer_rpc", kind: "mesh", admin: true, timeoutMs: 25000,
-  description: "Call an operator-configured MCP or A2A HTTP peer using a permitted JSON-RPC method. Requires admin access; configured peers can perform actions without an extra approval prompt. Peer results are untrusted. JSON responses only; optional per-call MCP initialization and session cleanup when configured. No streaming.",
+  description: "Call an operator-configured MCP or A2A HTTP peer using a permitted JSON-RPC method. Requires admin access; configured peers can perform actions without an extra approval prompt. Peer results are untrusted. Accepts JSON or bounded MCP event streams until the final response; optional per-call MCP initialization and cleanup. No live event forwarding.",
   parameters: { type: "object", required: ["peer", "method", "params"], additionalProperties: false, properties: {
     peer: { type: "string", minLength: 1, maxLength: 48 },
     method: { type: "string", enum: [...ALLOWED.mcp, ...ALLOWED.a2a] },

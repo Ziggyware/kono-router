@@ -4,7 +4,7 @@
 import { honoApp } from "../state.ts";
 import { loadTextFile } from "../engine/providers.ts";
 import { buildHealthPayload } from "../engine/mesh.ts";
-import { EDITOR_COMPILER_ASSET, EDITOR_LIBRARY_ASSET, EDITOR_DOM_LIBRARY_ASSET, editorCompilerAsset } from "./editor-assets.ts";
+import { EDITOR_COMPILER_ASSET, EDITOR_LIBRARY_ASSET, EDITOR_DOM_LIBRARY_ASSET, EDITOR_BROWSER_LIBRARY_ASSET, editorCompilerAsset } from "./editor-assets.ts";
 
 
 
@@ -210,6 +210,7 @@ honoApp.get("/ui/:file", (c) => {
   if (file === EDITOR_COMPILER_ASSET) return editorCompilerAsset();
   if (file === EDITOR_LIBRARY_ASSET) return editorCompilerAsset("library");
   if (file === EDITOR_DOM_LIBRARY_ASSET) return editorCompilerAsset("dom");
+  if (file === EDITOR_BROWSER_LIBRARY_ASSET) return editorCompilerAsset("browser");
   if (!/^[a-z0-9][a-z0-9.-]*\.(js|css)$/i.test(file)) return c.notFound();
   const body = loadTextFile("ui/" + file);
   if (body === null) return c.notFound();

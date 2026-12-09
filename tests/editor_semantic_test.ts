@@ -4,7 +4,7 @@ import { editorCompilerAsset } from "../routes/editor-assets.ts";
 interface Token { start: number; end: number; kind: string; role: string; symbol: string; band: number; detail: string }
 interface Analysis { tokens: Token[]; status: string }
 const context = vm.createContext({ ts });
-for (const name of ["editor-token", "editor-analysis"]) vm.runInContext(await Deno.readTextFile(new URL(`../ui/${name}.js`, import.meta.url)), context);
+for (const name of ["editor-project", "editor-token", "editor-analysis"]) vm.runInContext(await Deno.readTextFile(new URL(`../ui/${name}.js`, import.meta.url)), context);
 const analyze = vm.runInContext("analyzeEditor", context) as (source: string, path: string, library?: string, workspaceFiles?: Record<string, string>) => Analysis;
 function assert(ok: unknown, message: string): asserts ok { if (!ok) throw new Error(message); }
 const occurrences = (source: string, result: Analysis, name: string) => result.tokens.filter((t) => source.slice(t.start, t.end) === name);
@@ -85,4 +85,70 @@ Deno.test("semantic inspection infers WebGL types from official DOM declarations
   assert(gl.detail.includes('WebGLRenderingContext'),gl.detail);
   assert(occurrences(text,result,'COLOR_BUFFER_BIT')[0].detail.includes('type: 16384'), 'numeric constant type inferred from lib.dom');
   assert(result.status.includes('browser types'), result.status);
+});
+Deno.test('semantic analysis resolves ambient declarations, project aliases, and workspace packages', () => {
+ const files={
+  'tsconfig.json':'{"compilerOptions":{"baseUrl":".","paths":{"@app/*":["src/*"]}}}',
+  'src/widget.ts':'export const widget = {label:"hi"};',
+  'globals.d.ts':'declare const environment: { mode: "local" | "prod" };',
+  'node_modules/lib/package.json':'{"name":"lib","types":"types/index.d.ts"}',
+  'node_modules/lib/types/index.d.ts':'export declare const service: { request(url: string): number };',
+ };
+ const text='import { widget } from "@app/widget"; import { service } from "lib"; widget.label; service.request("/"); environment.mode;';
+ const result=analyze(text,'src/main.ts',undefined,files);
+ for (const word of ['widget','service','environment','request','mode']) {
+  const t=occurrences(text,result,word).at(-1)!;
+  assert(!t.detail.includes('unavailable'),`${word}: ${t.detail}`);
+ }
+ assert(occurrences(text,result,'request')[0].detail.includes('string'), 'package type signature');
+});
+Deno.test('official bundled modern library resolves ES2022 and browser globals', async () => {
+ const response=await editorCompilerAsset('browser');
+ assert(response.status===200 && response.headers.get('cache-control')?.includes('immutable'),'versioned library');
+ const browser=await response.text();
+ const inspect = analyze as unknown as (source:string,path:string,library:{browser:string})=>Analysis;
+ const text='const pending = Promise.resolve(42); const entries = new Map<string, number>(); document.body;';
+ const result=inspect(text,'main.ts',{browser});
+ for(const name of ['Promise','Map','document']) assert(!occurrences(text,result,name)[0].detail.includes('unavailable'),name);
+ assert(occurrences(text,result,'pending')[0].detail.includes('Promise<number>'),occurrences(text,result,'pending')[0].detail);
+ assert(result.status.includes('ES2022'),result.status);
+});
+Deno.test('unresolved names, properties and imports get distinct truthful explanations', () => {
+ const text='import { missing } from "./missing"; missing(); const obj = { x: 1 }; obj.mistyped; undeclared;';
+ const result=analyze(text,'src/main.ts');
+ assert(occurrences(text,result,'missing').at(-1)!.detail.includes('"./missing" could not be resolved'), 'missing import names its target');
+ assert(occurrences(text,result,'mistyped')[0].detail.includes('not found on type'), 'missing property identifies receiver');
+ assert(occurrences(text,result,'undeclared')[0].detail.includes('name is not declared'), 'unbound local name is not misdiagnosed as an import');
+});
+Deno.test('semantic inspection infers canvas contexts from bounded static HTML IDs', async () => {
+ const browser=await(await editorCompilerAsset('browser')).text();
+ const inspect=analyze as unknown as (source:string,path:string,lib:{browser:string},files:Record<string,string>)=>Analysis;
+ const source='const canvas = document.getElementById("viewport"); const gl = canvas.getContext("webgl"); gl.clearColor(0, 0, 0, 1);';
+ const result=inspect(source,'src/main.js',{browser},{'index.html':'<canvas id="viewport"></canvas>'});
+ assert(occurrences(source,result,'canvas')[0].detail.includes('HTMLCanvasElement'),occurrences(source,result,'canvas')[0].detail);
+ assert(occurrences(source,result,'gl')[0].detail.includes('WebGLRenderingContext'),occurrences(source,result,'gl')[0].detail);
+ assert(occurrences(source,result,'clearColor')[0].detail.includes('number'),occurrences(source,result,'clearColor')[0].detail);
+ assert(result.status.includes('static HTML ID types are approximate'),result.status);
+ const conflict=inspect(source,'src/main.js',{browser},{'a.html':'<canvas id="viewport"></canvas>','b.html':'<div id="viewport"></div>'});
+ assert(!occurrences(source,conflict,'gl')[0].detail.includes('WebGLRenderingContext'),'conflicting IDs are not assumed to be a canvas');
+});
+Deno.test('inline HTML scripts expose semantic tokens with original offsets and definitions', async () => {
+ const browser=await(await editorCompilerAsset('browser')).text();
+ const inspect=analyze as unknown as (source:string,path:string,lib:{browser:string},files?:Record<string,string>)=>Analysis;
+ const text='<canvas id="view"></canvas>\n<script>const canvas = document.getElementById("view"); const gl = canvas.getContext("webgl"); gl.clearColor(0,0,0,1);</script><script type="application/json">{"ignored": true}</script><script type="module">const count = 3; count;</script>';
+ const result=inspect(text,'index.html',{browser});
+ const gl=occurrences(text,result,'gl')[0] as Token & {definition?:{path:string}};
+ assert(gl.detail.includes('WebGLRenderingContext'),gl.detail);
+ assert(gl.definition?.path==='index.html','definition points to original HTML');
+ assert(occurrences(text,result,'clearColor').length===1,'HTML source offsets preserved');
+ assert(occurrences(text,result,'count').length===2,'second script analyzed');
+ assert(!result.tokens.some(t=>text.slice(t.start,t.end)==='ignored'),'JSON excluded');
+ assert(result.status.includes('analyzed separately'),result.status);
+});
+Deno.test('inline HTML analysis isolates syntax failures and bounds work',()=>{
+ const html='<script>const bad = ;</script>'+Array.from({length:5},(_,i)=>`<script>const ok${i} = ${i};</script>`).join('');
+ const result=analyze(html,'index.html');
+ assert(result.status.includes('syntax errors') && result.status.includes('four-script limit'),result.status);
+ assert(occurrences(html,result,'ok0').length===1,'valid scripts survive invalid neighbor');
+ assert(occurrences(html,result,'ok3').length===0,'script limit honored');
 });

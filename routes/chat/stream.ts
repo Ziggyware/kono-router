@@ -12,6 +12,7 @@ import type { Dispatched, ToolCallVerdict } from "../chat-dispatch.ts";
 import { finalizeLearning } from "../chat-learning.ts";
 import type { Context } from "hono";
 import { HEARTBEAT_MS } from "./idle.ts";
+import { partitionToolCalls } from "../../tools.ts";
 import type { ChatSetup } from "./setup.ts";
 import type { ChatRequestState } from "./state.ts";
 
@@ -112,7 +113,7 @@ try {
             }
 
             const roundSpan = root.child("tool_round", { round: toolRound + 1, calls: quiet.toolCalls?.length ?? 0, tuple: cand.tupleId });
-            yield status({
+            if (partitionToolCalls(quiet.toolCalls ?? [], { clientNames: clientToolNames }).mine.length) yield status({
               type: "tool_round",
               round: toolRound + 1,
               trace_id: root.traceId,
@@ -212,7 +213,7 @@ try {
               const late = [...streamedCalls.values()].sort((a, b) => a.index - b.index)
                 .map((t) => ({ id: t.id ?? `call_${t.index}`, type: "function", function: { name: t.function?.name ?? "", arguments: t.function?.arguments ?? "" } }));
               const roundSpan = root.child("tool_round", { round: toolRound + 1, calls: late.length, tuple: cand.tupleId, late: true });
-              yield status({
+              if (partitionToolCalls(late, { clientNames: clientToolNames }).mine.length) yield status({
                 type: "tool_round",
                 round: toolRound + 1,
                 trace_id: root.traceId,

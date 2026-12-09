@@ -17,3 +17,16 @@ test('semantic controls persist toggle and position, with syntax fallback',()=>{
   dock.value='bottom'; dock.listeners.change(); assert.equal(placement,'bottom'); assert.equal(saved.get('editor.semantic.dock'),'bottom');
   vm.runInContext('editorDetach()',ctx); assert.equal(timers.size,0); assert.equal(ctx.wspSemanticAtCaret,null);
 });
+test('semantic snapshot includes project metadata and reports unreadable files',async()=>{
+ const project=await readFile('ui/editor-project.js','utf8');
+ let timer, worker;
+ const element=()=>({hidden:false,value:'',textContent:'',innerHTML:'',disabled:false,attrs:{},listeners:{},isConnected:true,selectionStart:0,setAttribute(k,v){this.attrs[k]=v},addEventListener(k,fn){this.listeners[k]=fn}});
+ const bar=element(),controls=element(),toggle=element(),dock=element(),status=element(),detail=element(),code=element(),pre=element(),acts=element(),pane=element(),ed=element();
+ ed.value='import {thing} from "lib"; thing;'; ed.parentElement={before(){},after(){}};controls.querySelector=s=>s==='.sem-toggle'?toggle:dock;acts.append=()=>{};pane.querySelector=()=>acts;
+ const files=[{path:'src/main.ts',bytes:20},{path:'node_modules/lib/package.json',bytes:20},{path:'node_modules/lib/index.d.ts',bytes:20},{path:'src/missing.ts',bytes:20}];
+ const cache=new Map([['node_modules/lib/package.json',{sig:'ok',content:'{"types":"index.d.ts"}'}],['node_modules/lib/index.d.ts',{sig:'ok',content:'export declare const thing: number;'}],['src/missing.ts',{sig:'stale',content:'old'}]]);
+ const ctx=vm.createContext({document:{createElement:()=>!bar.created?(bar.created=true,bar):controls},store:{get:(_k,d)=>d,set(){}},$:(s)=>({'#wi-hl':pre,'code':code,'#wsp-ed':pane,'.sem-status':status,'.sem-detail':detail})[s],wsFiles:files,wsp:{cache},wspSig:()=> 'ok',wspFetch:async()=>{throw Error('network')},highlightCode:()=>'',langOf:()=> 'ts',setTimeout:(fn,ms)=>{if(ms===180)timer=fn;return ms},clearTimeout(){},Worker:class{constructor(){worker=this}postMessage(data){this.data=data}terminate(){}}});
+ vm.runInContext(project,ctx);vm.runInContext(source,ctx);const sync=ctx.editorAttach(ed,'src/main.ts');sync();await timer();
+ assert.equal(worker.data.files['node_modules/lib/package.json'],'{"types":"index.d.ts"}');assert.equal(worker.data.files['src/missing.ts'],undefined);
+ worker.onmessage({data:{id:worker.data.id,status:'Analyzed.',tokens:[]}});assert.match(status.textContent,/Partial snapshot.*workspace read failed/);
+});

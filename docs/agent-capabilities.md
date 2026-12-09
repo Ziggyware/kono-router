@@ -44,6 +44,13 @@ The `web_search` tool accepts `diversify: true` to prefer different hostnames be
 
 `eval_cases` evaluates supplied text against case-sensitive `exact`, `contains`, `not_contains`, and `starts_with` assertions. It reports per-check and per-case results without echoing the supplied outputs. It accepts at most 50 cases, 200 checks, and 200,000 total input characters; empty substring checks are rejected. It does not run a model, execute code, or establish factual correctness. A passing result is only as meaningful as its assertions. Tester, reviewer, and researcher team roles can call it.
 
+`eval_agents` runs up to five reviewer subagent tasks sequentially and evaluates
+returned text using the same assertions. It validates all cases before starting
+and does not return output text. Reviewers run with their normal tools in the
+shared workspace: this is not sandboxing and tools can have side effects. It
+requires a subagent runner and may consume model time and tokens. Failed calls
+fail their case; matching text is not independent proof of factual correctness.
+
 ### Configured MCP and A2A peers
 
 The admin-only `peer_list` and `peer_rpc` tools call **operator-configured** JSON-RPC peers; they do not accept arbitrary URLs. Configure `KONO_PROTOCOL_PEERS` as a JSON array, for example:
@@ -54,18 +61,29 @@ The admin-only `peer_list` and `peer_rpc` tools call **operator-configured** JSO
 
 If needed, set the named `KONO_PEER_TOKEN_*` environment variable separately. Never place a token in the URL or config JSON. Configuration permits private and loopback addresses intentionally; an operator must only configure trusted endpoints. An authorized admin can call configured methods without per-action approval, and remote calls may have side effects. `peer_list` does not expose URLs or tokens. Responses are untrusted. Redirects are rejected, requests and responses are bounded, and the bridge does not forward caller credentials.
 
-This is a limited JSON-RPC bridge, not a complete MCP or A2A client: only the listed methods are supported and streaming responses are not supported. For an MCP server requiring initialization, set `"mcp_session": true` on its peer entry. Each call initializes a fresh session, sends the initialized notification, performs the requested call, and attempts to close the session afterward. Only JSON responses are accepted; session cleanup is best-effort and sessions are not reused. This mode has not been verified against a live MCP server. The tool is admin-only and is not automatically exposed to ordinary agent requests. Locally configured endpoints refer to the **server's** network namespace, not a browser's localhost.
+This is a limited JSON-RPC bridge, not a complete MCP or A2A client: only the listed methods are supported. MCP event streams are consumed up to a bounded final JSON-RPC response, not forwarded live; A2A streaming is not supported. For an MCP server requiring initialization, set `"mcp_session": true` on its peer entry. Each call initializes a fresh session, sends the initialized notification, performs the requested call, and attempts to close the session afterward. JSON and bounded MCP event-stream responses are accepted; session cleanup is best-effort and sessions are not reused. This mode has not been verified against a live MCP server. The tool is admin-only and is not automatically exposed to ordinary agent requests. Locally configured endpoints refer to the **server's** network namespace, not a browser's localhost.
 
-### Role observations
+### Role observations and bounded automatic guidance
 
-`skill_catalog` summarizes automatically recorded, namespace-scoped `agent_team`
-role observations. Records omit task text and expire after 30 days. The catalog
-samples at most 200 records per role, in store order, and reports whether the
-sample may be truncated; it does not claim the sample is the newest. Success
-and checks are self-reported, not independent verification. Recording is
-best-effort: an unavailable store does not fail the team run. This is telemetry,
-not automatic creation or application of skills, validation of learned behavior,
-version history, or rollback.
+`skill_catalog` summarizes namespace-scoped `agent_team` observations. Task text
+is not stored and observations expire after 30 days. Counts are limited to a
+200-record store-order sample and reports are self-reported, not independent
+verification.
+
+Role guidance is automatically selected from three fixed, code-reviewed templates
+using the ten most recent recorded role reports. After at least three samples,
+three incomplete/failed reports select blocker guidance; otherwise three reports
+without checks select verification guidance; otherwise the baseline is selected.
+The active template is applied to subsequent subagents in that namespace, without
+per-update approval. No model-generated instructions or task text are promoted.
+`skill_history` shows up to 30 versions; `skill_rollback` selects a retained
+version and pauses automatic updates, and `skill_resume` re-enables updates with
+a fresh sample. Changes use atomic KV updates where KV is configured; without KV,
+state is process-local and is lost on restart. Storage errors leave the team run
+intact but may prevent updates. Version validation checks the allowed template
+and stored shape; it is not an independent behavioral evaluation and does not
+establish that guidance improved results. `agent_team` and `agent_workflow` reports feed these updates; ordinary chat
+results do not.
 
 ### Dependency-aware agent workflows
 
@@ -78,12 +96,13 @@ its structured report says `done: true`; failed or blocked prerequisites block
 all descendants, while unrelated branches continue. Step start/end events are
 emitted through the existing event hook.
 
-Tasks share the workspace but do not automatically receive prior reports; give
-each a self-contained assignment and avoid conflicting concurrent edits. Status
+Tasks share the workspace and receive bounded, explicitly untrusted summaries of direct prerequisite reports; summaries can omit entries if they exceed the limit. Verify claims independently and avoid conflicting concurrent edits. Status
 and reports are self-reported and do not independently verify work. This is an
-in-request executor, not a durable workflow engine: no persistence, restart,
-retry, task-board settlement, automatic reviewer, or automatic rollback is
-provided. Cancellation signals running agents, but side effects already made are
+in-request executor, not a durable workflow engine: it writes a namespace-scoped
+status record for seven days (KV when configured, otherwise process-local), but
+provides no restart, retry, task-board settlement, automatic reviewer, or automatic
+rollback. `workflow_status` reads the record by run ID; an interrupted process may
+leave a stale `running` record. No task or report text is stored in the record. Cancellation signals running agents, but side effects already made are
 not undone and stopping depends on the runner honoring cancellation. Use an
 explicit reviewer step and workspace checkpoints where appropriate.
 
@@ -98,5 +117,4 @@ not load external packages or standard libraries, evaluate code, or see unsaved
 editor buffers; unresolved or dynamic references can be missed. The returned
 workspace signature can be checked before edits. Builder, debugger, tester and
 reviewer subagents can use it, subject to their existing file permissions.
-The editor's Ask AI prompt includes the caret location and warns when its
-buffer is unsaved; it does not automatically transmit semantic results.
+The editor’s Ask AI action stages a bounded local semantic snapshot at the caret in the chat composer when one is available, including its status and unsaved-buffer flag. The user can review it before sending; it is approximate untrusted workspace data and is not a runtime observation. The agent’s separate `fs_semantic` tool still sees only saved files.

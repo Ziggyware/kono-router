@@ -9,7 +9,7 @@ const es5 = await (await editorCompilerAsset('library')).text();
 const dom = await (await editorCompilerAsset('dom')).text();
 function element() { return {children:[],handlers:{},attrs:{},hidden:false,scrollTop:0,addEventListener(k,fn){this.handlers[k]=fn},removeEventListener(k){delete this.handlers[k]},setAttribute(k,v){this.attrs[k]=v},append(...v){this.children.push(...v)},replaceChildren(...v){this.children=v},scrollIntoView(){}}; }
 Deno.test('typing a member and accepting a replacement connects editor UI to real TypeScript analysis', async()=>{
- const compiler=vm.createContext({ts}); vm.runInContext(analysis,compiler); const complete=vm.runInContext('completeEditor',compiler);
+ const compiler=vm.createContext({ts}); vm.runInContext(await Deno.readTextFile(new URL('../ui/editor-project.js',import.meta.url)),compiler); vm.runInContext(analysis,compiler); const complete=vm.runInContext('completeEditor',compiler);
  const head=element(),list=element(),box=element(),toggle=element(),acts=element(),wrap=element(),ed=element(); let worker, scheduled, buttons=0;
  const document={activeElement:ed,createElement(tag){if(tag==='div') return box; if(tag==='button' && buttons++===0) return toggle; return element()}};
  const ctx=vm.createContext({document, preferences:{editorSuggestionCount:5,editorSuggestionDelay:0}, store:{get:(_k,d)=>d,set(){}}, $:s=>({'#wsp-ed':element(),'.wi-acts':acts,'.editor-completion-head':head,'.editor-completion-list':list})[s],

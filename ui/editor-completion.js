@@ -1,7 +1,7 @@
 // Local, bounded IntelliSense-style suggestions; no source leaves the browser.
 function editorCompletionAttach(ed, path) {
   const pane = $('#wsp-ed'), wrap = ed.parentElement, acts = $('.wi-acts', pane);
-  const supported = /\.(?:[cm]?[jt]s|[jt]sx)$/i.test(path);
+  const supported = /\.(?:[cm]?[jt]s|[jt]sx|html?)$/i.test(path);
   const toggle = document.createElement('button'); toggle.type = 'button'; toggle.textContent = 'suggestions';
   toggle.title = 'Toggle local JS/TS suggestions (Ctrl/⌘+Space)';
   let enabled = store.get('editor.completion.enabled', true) !== false;
@@ -60,7 +60,7 @@ function editorCompletionAttach(ed, path) {
     close();
     if (!enabled) return;
     if (!supported || ed.value.length > 100000) {
-      if (manual) { box.hidden = false; head.textContent = !supported ? 'Suggestions support JS/TS files.' : 'Suggestions are limited to 100,000 characters.'; list.replaceChildren(); position(); }
+      if (manual) { box.hidden = false; head.textContent = !supported ? 'Suggestions support JS/TS files and inline HTML scripts.' : 'Suggestions are limited to 100,000 characters.'; list.replaceChildren(); position(); }
       return;
     }
     const source = ed.value, offset = ed.selectionStart;
@@ -77,11 +77,7 @@ function editorCompletionAttach(ed, path) {
       try {
         const files = Object.create(null);
         if (typeof wsFiles !== 'undefined' && typeof wspFetch === 'function') {
-          const selected = []; let bytes = 0;
-          for (const f of wsFiles) {
-            if (!/\.(?:[cm]?[jt]s|[jt]sx)$/i.test(f.path) || selected.length >= 120 || bytes + (f.bytes || 0) > 2000000) continue;
-            selected.push(f); bytes += f.bytes || 0;
-          }
+          const selected = editorProjectSelect(wsFiles, path, source);
           const missing = selected.filter((f) => wsp.cache.get(f.path)?.sig !== wspSig(f));
           if (missing.length && !fetching) {
             fetching = true;
@@ -106,7 +102,7 @@ function editorCompletionAttach(ed, path) {
           truncated = Boolean(data.truncated) || data.items.length > 1000;
           visibleCount = Math.min(pageSize, items.length);
           snapshot = { source, offset, start: data.start, end: data.end }; chosen = 0;
-          if (!items.length) { if (manual || memberAccess) { box.hidden = false; head.textContent = data.libraries?.dom === false ? 'No suggestions. Browser type declarations unavailable.' : memberAccess ? 'No inferred members. Check the object type and imports.' : 'No local suggestions at this position.'; list.replaceChildren(); position(); } return; }
+          if (!items.length) { if (manual || memberAccess) { box.hidden = false; head.textContent = data.reason ? data.reason : data.libraries?.dom === false ? 'No suggestions. Browser type declarations unavailable.' : memberAccess ? 'No inferred members. Check the object type and imports.' : 'No local suggestions at this position.'; list.replaceChildren(); position(); } return; }
           box.hidden = false; render(true); if (data.libraries?.dom === false) head.textContent += ' · browser types unavailable'; position();
         };
         worker.postMessage({ id, path, source, offset, files });

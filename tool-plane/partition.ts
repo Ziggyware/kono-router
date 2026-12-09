@@ -125,6 +125,7 @@ export function mergeToolDeclarations(clientTools: unknown[], options: { names?:
 export const DEFAULT_AUTO_TOOLS = [
   "agent_team",
   "agent_workflow",
+  "workflow_status",
   "app_debug",
   "app_test",
   "calculate",
@@ -133,6 +134,7 @@ export const DEFAULT_AUTO_TOOLS = [
   "data",
   "embed",
   "eval_cases",
+  "eval_agents",
   "fs_delete",
   "fs_grep",
   "fs_list",

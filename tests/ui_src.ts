@@ -17,7 +17,7 @@ export function uiBundleSlices(html: string, logical: string): string[] {
   const idx = ordered.indexOf(first);
   if (idx < 0) throw new Error(`Logical UI bundle ${first} is not loaded by index.html`);
   const out = [first];
-  for (let i = idx + 1; i < ordered.length && re.test(ordered[i]); i++) out.push(ordered[i]);
+  for (let i = idx + 1; i < ordered.length; i++) if (re.test(ordered[i])) out.push(ordered[i]);
   return out;
 }
 

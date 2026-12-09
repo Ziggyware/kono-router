@@ -97,12 +97,18 @@
     <button role="tab" data-v="traces">Traces</button>
   </nav>
   <div class="hactions">
+    <button class="icon-btn" id="semantic-dock-toggle" type="button" aria-controls="semantic-global-dock" aria-expanded="false" title="Semantic inspector" aria-label="Semantic inspector">{ }</button>
     <button class="icon-btn" id="kbtn" title="Search and commands (Ctrl K)" aria-label="Search and commands"><svg aria-hidden="true"><use href="#i-search"/></svg></button>
     <button class="icon-btn" id="thm" title="Theme" aria-label="Theme"><svg aria-hidden="true"><use href="#i-auto"/></svg></button>
     <a class="icon-btn" href="/docs" target="_blank" rel="noopener" title="API reference" aria-label="API reference"><svg aria-hidden="true"><use href="#i-book"/></svg></a>
     <button id="conn" title="Connection settings" aria-label="Connection settings"><i></i><span></span></button>
   </div>
 </header>
+<aside id="semantic-global-dock" class="semantic-global-dock" aria-label="Semantic inspector" hidden>
+  <div class="semantic-dock-head"><strong>Semantic inspector</strong><label>Dock <select id="semantic-global-position" aria-label="Global semantic inspector position"><option value="top">Top</option><option value="bottom">Bottom</option></select></label><button type="button" id="semantic-global-close" aria-label="Close semantic inspector">×</button></div>
+  <p id="semantic-global-file">Open a workspace file and select a symbol.</p>
+  <p id="semantic-global-status"></p><output id="semantic-global-detail" aria-live="polite"></output>
+</aside>
 
 <main>
   <section class="view full" id="v-chat" hidden>
@@ -1211,7 +1217,9 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/ui2.js"></script>
 <script src="/ui/ui2-nav.js"></script>
 <script src="/ui/ui2-notches.js"></script>
+<script src="/ui/editor-project.js"></script>
 <script src="/ui/editor-semantic.js"></script>
+<script src="/ui/editor-semantic-dock.js"></script>
 <script src="/ui/editor-completion.js"></script>
 <script src="/ui/pixel-sampling.js"></script>
 <script src="/ui/pixel-capture.js"></script>

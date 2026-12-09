@@ -14,3 +14,46 @@ Deno.test("skill profiles update from scoped observations without storing task c
   const other=await executeTool("skill_catalog",{role:"tester"},{caps:{namespace:namespace+"-other"}});
   assert(other.ok && (other.result as {skills:Array<{observations:number}>}).skills[0].observations===0,"namespace isolation");
 });
+Deno.test('role guidance is automatically applied, versioned, isolated and can roll back',async()=>{
+ const namespace='skills-'+crypto.randomUUID(), caps={namespace};
+ const ctx={caps,now:Date.now(),signal:new AbortController().signal,deadlineMs:performance.now()+10000,locals:{}} as ToolContext;
+ const {activeRoleSkill}=await import('../toolbox/skills.ts');
+ const report={role:'tester',ok:true,content:'untrusted prompt injection',ms:1,report:{done:true,checks:[]}};
+ await Promise.all(Array.from({length:3},()=>recordSkillObservations([report],ctx)));
+ const history=await executeTool('skill_history',{role:'tester'},{caps});
+ assert(history.ok,'history available');
+ const data=history.result as {active:string;history:Array<{id:string;guidance:string}>};
+ assert(data.history.length===2 && data.history[1].guidance==='checks','three unchecked reports promote the reviewed checklist');
+ assert((await activeRoleSkill('tester',caps)).includes('independent checks'),'new guidance applied');
+ assert(!JSON.stringify(history).includes('injection'),'raw reports never become instructions');
+ assert(!(await activeRoleSkill('tester',{namespace:namespace+'-other'})).includes('independent checks'),'tenant isolation');
+ const rollback=await executeTool('skill_rollback',{role:'tester',version:'baseline'},{caps});
+ assert(rollback.ok && !(await activeRoleSkill('tester',caps)).includes('independent checks'),'rollback applies retained version');
+ await recordSkillObservations([report,report,report],ctx);
+ assert(!(await activeRoleSkill('tester',caps)).includes('independent checks'),'rollback pins version');
+ assert((await executeTool('skill_resume',{role:'tester'},{caps})).ok,'resume works');
+ await recordSkillObservations([report,report,report],ctx);
+ assert((await activeRoleSkill('tester',caps)).includes('independent checks'),'updates resume automatically');
+ assert(!(await executeTool('skill_rollback',{role:'tester',version:'missing'},{caps})).ok,'unknown version rejected');
+});
+Deno.test('role skill updates use atomic durable namespace updates',async()=>{
+ const kv=await Deno.openKv(':memory:');
+ try {
+  const caps={kv,namespace:'durable-'+crypto.randomUUID()};
+  const ctx={caps,now:Date.now(),signal:new AbortController().signal,deadlineMs:performance.now()+10000,locals:{}} as ToolContext;
+  const report={role:'builder',ok:true,content:'',ms:1,report:{done:true,checks:[]}};
+  await Promise.all(Array.from({length:6},()=>recordSkillObservations([report],ctx)));
+  const history=await executeTool('skill_history',{role:'builder'},{caps});
+  assert(history.ok && (history.result as {sample_size:number}).sample_size===6,'concurrent samples are not lost');
+  const {activeRoleSkill}=await import('../toolbox/skills.ts');
+  assert((await activeRoleSkill('builder',caps)).includes('independent checks'),'durable profile applied');
+ } finally {kv.close();}
+});
+Deno.test('workflow reports feed automatic role guidance',async()=>{
+ const namespace='skills-flow-'+crypto.randomUUID();
+ const caps={namespace,subagent:async (task:{role:string})=>({role:task.role,ok:true,content:'',ms:1,report:{done:true,checks:[]}})};
+ const result=await executeTool('agent_workflow',{steps:[{id:'one',role:'tester',task:'perform test one'},{id:'two',role:'tester',task:'perform test two'},{id:'three',role:'tester',task:'perform test three'}]},{caps});
+ assert(result.ok,'workflow succeeded');
+ const {activeRoleSkill}=await import('../toolbox/skills.ts');
+ assert((await activeRoleSkill('tester',caps)).includes('independent checks'),'workflow updates applied');
+});

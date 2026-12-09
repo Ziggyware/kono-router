@@ -124,9 +124,9 @@ test("POST /v1/agent/compile runs end to end through the mesh", async () => {
   globalThis.fetch = ((_input: string | URL | Request, init?: RequestInit) => {
     if (!init || init.method !== "POST") return Promise.resolve(new Response('{"data":[]}', { headers: { "content-type": "application/json" } }));
     const body = JSON.parse(String(init.body));
-    const sys = String(body.messages?.[0]?.content ?? "");
-    if (sys.startsWith("You are the joiner")) return Promise.resolve(reply('{"action":"finish","answer":"451"}'));
-    if (sys.startsWith("You are a planning compiler")) return Promise.resolve(reply('{"nodes":[{"id":"n1","tool":"calculate","args":{"expression":"(23*19)+14"}}]}'));
+    const systems = (body.messages ?? []).filter((m: {role:string}) => m.role === "system").map((m: {content:unknown}) => String(m.content));
+    if (systems.some((sys: string) => sys.startsWith("You are the joiner"))) return Promise.resolve(reply('{"action":"finish","answer":"451"}'));
+    if (systems.some((sys: string) => sys.startsWith("You are a planning compiler"))) return Promise.resolve(reply('{"nodes":[{"id":"n1","tool":"calculate","args":{"expression":"(23*19)+14"}}]}'));
     return Promise.resolve(reply("ok"));
   }) as typeof fetch;
   try {

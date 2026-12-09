@@ -67,3 +67,21 @@ Deno.test("configured MCP session initializes, calls, and cleans up even on erro
     assert(!failed.ok && cleaned,"bad negotiation fails and cleans up");
   } finally { if(old===undefined) Deno.env.delete("KONO_PROTOCOL_PEERS"); else Deno.env.set("KONO_PROTOCOL_PEERS",old); }
 });
+Deno.test('MCP streamable HTTP accepts bounded events and stops at the RPC result',async()=>{
+ const old=Deno.env.get('KONO_PROTOCOL_PEERS');Deno.env.set('KONO_PROTOCOL_PEERS',JSON.stringify([{name:'sse',protocol:'mcp',url:'https://peer.example/mcp'}]));
+ try {
+  let cancelled=false;
+  const stub:typeof fetch=(_url,init)=>{
+   const id=JSON.parse(String(init?.body)).id;
+   const text=`: keepalive\r\ndata: {"jsonrpc":"2.0","method":"notifications/progress","params":{}}\r\n\r\ndata: ${JSON.stringify({jsonrpc:'2.0',id,result:{tools:[]}})}\r\n\r\n`;
+   const bytes=new TextEncoder().encode(text);
+   return Promise.resolve(new Response(new ReadableStream({start(c){c.enqueue(bytes.slice(0,31));c.enqueue(bytes.slice(31));},cancel(){cancelled=true;}}),{headers:{'content-type':'text/event-stream; charset=utf-8'}}));
+  };
+  const result=await executeTool('peer_rpc',{peer:'sse',method:'tools/list',params:{}},{admin:true,caps:{fetch:stub}});
+  assert(result.ok && cancelled,'SSE parsed and stream closed');
+  const wrong:typeof fetch=async()=>new Response('data: {"jsonrpc":"2.0","id":"wrong","result":{}}\n\n',{headers:{'content-type':'text/event-stream'}});
+  assert(!(await executeTool('peer_rpc',{peer:'sse',method:'tools/list',params:{}},{admin:true,caps:{fetch:wrong}})).ok,'mismatched id rejected');
+  const large:typeof fetch=async()=>new Response('data: '+ 'a'.repeat(256001),{headers:{'content-type':'text/event-stream'}});
+  assert(!(await executeTool('peer_rpc',{peer:'sse',method:'tools/list',params:{}},{admin:true,caps:{fetch:large}})).ok,'oversized stream rejected');
+ } finally {if(old===undefined)Deno.env.delete('KONO_PROTOCOL_PEERS');else Deno.env.set('KONO_PROTOCOL_PEERS',old);}
+});

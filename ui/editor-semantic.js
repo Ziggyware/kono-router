@@ -26,34 +26,34 @@ function editorAttach(ed, path) {
   ed.setAttribute('aria-describedby', 'sem-help');
   const status = $('.sem-status', bar), detail = $('.sem-detail', bar);
   let source = null, tokens = [], worker = null, busy = false, timer, deadline, revision = 0;
-  const supported = /\.(?:[cm]?[jt]s|[jt]sx)$/i.test(path);
+  const isHtml = /\.html?$/i.test(path);
+  const supported = /\.(?:[cm]?[jt]s|[jt]sx|html?)$/i.test(path);
   const workspaceSources = async (currentPath, currentSource) => {
-    if (typeof wsFiles === 'undefined' || typeof wsp === 'undefined' || typeof wspFetch !== 'function') return { [currentPath]: currentSource };
-    const candidates = wsFiles.filter((f) => /\.(?:[cm]?[jt]s|[jt]sx)$/i.test(f.path)).slice(0, 120);
-    const chosen = [];
-    let bytes = 0;
-    for (const f of candidates) {
-      const size = f.bytes || 0;
-      if (chosen.length >= 120 || bytes + size > 2000000) continue;
-      chosen.push(f); bytes += size;
-    }
+    if (typeof wsFiles === 'undefined' || typeof wsp === 'undefined' || typeof wspFetch !== 'function') return { files: { [currentPath]: currentSource }, note: 'Workspace snapshot unavailable.' };
+    const chosen = editorProjectSelect(wsFiles, currentPath, currentSource);
     const missing = chosen.filter((f) => {
       const cached = wsp.cache.get(f.path);
       return !cached || cached.sig !== wspSig(f);
     });
-    if (missing.length) await wspFetch(missing);
+    let failed = false;
+    if (missing.length) try { await wspFetch(missing); } catch { failed = true; }
     const result = Object.create(null);
     for (const f of chosen) {
       const cached = wsp.cache.get(f.path);
-      if (cached && !cached.binary && typeof cached.content === 'string' && cached.content.length <= 100000) result[f.path] = cached.content;
+      if (cached && cached.sig === wspSig(f) && !cached.binary && typeof cached.content === 'string' && cached.content.length <= 100000) result[f.path] = cached.content;
     }
     result[currentPath] = currentSource;
-    return result;
+    const candidates = wsFiles.filter(f => editorProjectFile(f.path));
+    const unavailable = chosen.filter(f => f.path !== currentPath && !Object.hasOwn(result, f.path)).length;
+    const excluded = candidates.length - chosen.length;
+    const note = excluded || unavailable || failed ? `Partial snapshot: ${excluded} file(s) outside limits, ${unavailable} unavailable${failed ? '; workspace read failed' : ''}.` : '';
+    return { files: result, note };
   };
   const scroll = () => { pre.scrollTop = ed.scrollTop; pre.scrollLeft = ed.scrollLeft; };
   const inspect = () => {
     const token = tokens.find((t) => t.start <= ed.selectionStart && ed.selectionStart < t.end);
     detail.textContent = token?.detail || 'No token selected. Values requiring execution remain unknown.';
+    globalThis.wspSemanticDockUpdate?.({ path, status: status.textContent, detail: detail.textContent });
   };
   const fallback = () => { code.innerHTML = highlightCode(ed.value, langOf(path)) + '\n'; scroll(); };
   const stop = () => { worker?.terminate(); worker = null; busy = false; clearTimeout(deadline); };
@@ -61,9 +61,11 @@ function editorAttach(ed, path) {
     if (source === ed.value) { scroll(); return; }
     source = ed.value; tokens = []; revision++; clearTimeout(timer); if (busy) stop(); fallback();
     detail.textContent = 'Move the caret onto a token to inspect it.';
-    if (!enabled) { status.textContent = 'Semantic analysis is off; syntax highlighting remains enabled.'; return; }
+    globalThis.wspSemanticDockUpdate?.({ path, status: 'Analysis pending or unavailable.', detail: detail.textContent });
+    if (!enabled) { status.textContent = 'Semantic analysis is off; syntax highlighting remains enabled.'; globalThis.wspSemanticDockUpdate?.({ path, status: status.textContent, detail: '' }); return; }
     if (!supported || source.length > 100000) {
-      status.textContent = !supported ? 'Syntax only: semantic analysis supports JavaScript and TypeScript files.' : 'Syntax only: semantic analysis is limited to 100,000 characters.';
+      status.textContent = !supported ? 'Syntax only: semantic analysis supports JavaScript, TypeScript, and inline HTML scripts.' : 'Syntax only: semantic analysis is limited to 100,000 characters.';
+      globalThis.wspSemanticDockUpdate?.({ path, status: status.textContent, detail: '' });
       return;
     }
     status.textContent = 'Analyzing locally…';
@@ -74,13 +76,14 @@ function editorAttach(ed, path) {
         if (id !== revision) return;
         timedOut = true; stop();
         status.textContent = 'Local analysis unavailable or timed out. Edit to retry.';
+        globalThis.wspSemanticDockUpdate?.({ path, status: status.textContent, detail: '' });
       };
       deadline = setTimeout(fail, 15000);
       try {
         status.textContent = 'Loading local imports…';
-        let files;
-        try { files = await workspaceSources(path, source); }
-        catch { files = { [path]: source }; }
+        let project;
+        try { project = await workspaceSources(path, source); }
+        catch { project = { files: { [path]: source }, note: 'Workspace snapshot unavailable.' }; }
         if (id !== revision || !ed.isConnected || timedOut) return;
         worker ??= new Worker('/ui/editor-worker.js');
         worker.onerror = (event) => { event.preventDefault(); fail(); };
@@ -88,12 +91,12 @@ function editorAttach(ed, path) {
           if (data.id !== revision || !ed.isConnected) return;
           clearTimeout(deadline); busy = false;
           tokens = data.tokens;
-          status.textContent = data.status;
-          if (tokens.length) code.innerHTML = editorMarkup(source, tokens) + '\n';
+          status.textContent = data.status + (project.note ? ' ' + project.note : '');
+          if (tokens.length) code.innerHTML = editorMarkup(source, tokens, isHtml) + '\n';
           scroll(); inspect();
         };
-        busy = true; worker.postMessage({ id, path, source, files });
-      } catch { clearTimeout(deadline); status.textContent = 'Syntax only: workers unavailable. Edit to retry.'; stop(); }
+        busy = true; worker.postMessage({ id, path, source, files: project.files });
+      } catch { clearTimeout(deadline); status.textContent = 'Syntax only: workers unavailable. Edit to retry.'; globalThis.wspSemanticDockUpdate?.({ path, status: status.textContent, detail: '' }); stop(); }
     }, 180);
   };
   toggle.addEventListener('click', () => {
@@ -105,10 +108,10 @@ function editorAttach(ed, path) {
     if (!enabled || source !== ed.value || !ed.isConnected) return null;
     const token = tokens.find((t) => t.start <= ed.selectionStart && ed.selectionStart < t.end);
     if (!token?.symbol) return null;
-    return { token, references: tokens.filter((t) => t.symbol === token.symbol) };
+    return { token, references: tokens.filter((t) => t.symbol === token.symbol), status: status.textContent };
   };
   for (const event of ['click', 'keyup', 'select']) ed.addEventListener(event, inspect);
-  editorDetach = () => { revision++; clearTimeout(timer); stop(); globalThis.wspSemanticAtCaret = null; };
+  editorDetach = () => { revision++; clearTimeout(timer); stop(); globalThis.wspSemanticAtCaret = null; globalThis.wspSemanticDockUpdate?.(null); };
   return sync;
 }
 function editorGapMarkup(text) {
@@ -120,12 +123,13 @@ function editorGapMarkup(text) {
   }
   return result + esc(text.slice(at));
 }
-function editorMarkup(source, tokens) {
+function editorMarkup(source, tokens, htmlSource = false) {
+  const gap = htmlSource ? esc : editorGapMarkup;
   let at = 0, html = '';
   for (const t of tokens) {
-    html += `<span class="sem-gap">${editorGapMarkup(source.slice(at, t.start))}</span>`;
+    html += `<span class="sem-gap">${gap(source.slice(at, t.start))}</span>`;
     html += `<span class="sem-token sem-${t.kind} sem-${t.role}"${t.symbol ? ` data-symbol="${esc(t.symbol)}"` : ''}>${esc(source.slice(t.start, t.end))}</span>`;
     at = t.end;
   }
-  return html + `<span class="sem-gap">${editorGapMarkup(source.slice(at))}</span>`;
+  return html + `<span class="sem-gap">${gap(source.slice(at))}</span>`;
 }

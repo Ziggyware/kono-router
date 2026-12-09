@@ -4,7 +4,9 @@ import { clamp as clampNum } from "../../math.ts";
 import { honoApp } from "../../state.ts";
 import { REPORT_CONTRACT, ROLE_MODEL, TEAM_ROLES, parseAgentReport, toolsForRole } from "../../toolbox/team.ts";
 import type { SubagentResult, SubagentTask } from "../../toolbox/types.ts";
-import { errText } from "../../util.ts";
+import { errText, toolNamespace } from "../../util.ts";
+import { kv } from "../../state.ts";
+import { activeRoleSkill } from "../../toolbox/skills.ts";
 import type { Context } from "hono";
 
 /** A sub-agent is an ordinary buffered tool-using completion through this same
@@ -17,11 +19,12 @@ export async function runSubagent(c: Context, t: SubagentTask, depth: number, mo
     const v = c.req.header(h);
     if (v) headers.set(h, v);
   }
+  const guidance = await activeRoleSkill(t.role, { kv, namespace: toolNamespace(c) }).catch(() => "");
   const builds = t.role === "builder" || t.role === "debugger";
   const body = {
     model: t.model || model || ROLE_MODEL[t.role] || DEFAULT_BUILDER_MODEL_ID,
     messages: [
-      { role: "system", content: `${TEAM_ROLES[t.role] ?? TEAM_ROLES.builder}\n\n${REPORT_CONTRACT}` },
+      { role: "system", content: `${TEAM_ROLES[t.role] ?? TEAM_ROLES.builder}\n\n${guidance}\n\n${REPORT_CONTRACT}` },
       { role: "user", content: t.task },
     ],
     // The declared list is the permission: a read-only role has no write tool

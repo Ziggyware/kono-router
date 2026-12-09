@@ -37,7 +37,7 @@ Deno.test("pixel reports validate RGBA/coordinates, derive hex and retain stale/
   const pixels = { status: 'sampled', source: 'uploaded-image', sig, page: 'index.html', at: Date.now(), width: 4, height: 4, samples: [{ name: 'center', x: 1, y: 1, rgba: [17, 34, 51, 255], hex: '#ffffff' }], note: 'User screenshot' };
   await run('app_report', { sig, page: 'index.html', pixels }, ns, true);
   const debug = await run('app_debug', { wait_ms: 0 }, ns);
-  const dp = obj(debug.pixels);
+  const dp = obj(obj(debug.runtime).pixels);
   assert(Array.isArray(dp.samples), "expected samples");
   assert(dp.status === 'reported-image' && obj(dp.samples[0]).hex === '#112233', 'server derives hex from actual reported RGBA; upload stays unverified');
   assert(typeof dp.provenance === 'string' && dp.provenance.includes('unverified'), 'capture provenance is explicit');
