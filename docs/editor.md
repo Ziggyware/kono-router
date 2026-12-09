@@ -14,13 +14,13 @@ The inspector beneath the legend displays the selected token's role, inferred ty
 
 ## Analysis boundary
 
-The existing pinned TypeScript 5.9.3 parser/checker runs locally in a dedicated worker, with the open file and the official ES5 core declarations, but without imported files or newer platform declarations. This is not a project language server, debugger, or proof of runtime correctness. Types may therefore be incomplete (including `any` for unavailable context). JavaScript, JSX, TypeScript, TSX, and their module-file variants are supported. Other languages retain the existing syntax highlighter and an explicit syntax-only message. Syntax errors also use this fallback rather than displaying speculative semantic relationships.
+The existing pinned TypeScript 5.9.3 parser/checker runs locally in a dedicated worker, with a bounded workspace snapshot and the official ES5 and DOM declarations, including WebGL types. Relative imports can resolve when their source is in that snapshot; external packages and project configuration are not loaded. This is not a project language server, debugger, or proof of runtime correctness. Types may therefore be incomplete (including `any` for unavailable context). JavaScript, JSX, TypeScript, TSX, and their module-file variants are supported. Other languages retain the existing syntax highlighter and an explicit syntax-only message. Syntax errors also use this fallback rather than displaying speculative semantic relationships.
 
-Analysis is debounced 180 ms, limited to 100,000 UTF-16 source characters, and canceled on a newer edit or file switch. A 10-second deadline terminates stalled work. Source text stays in the browser; only fixed same-origin worker/compiler/type assets are requested. Scrolling does not reparse source. The worker is reused between completed analyses and terminated when its editor is replaced or closed.
+Analysis is debounced 180 ms, limited to 100,000 UTF-16 source characters, and canceled on a newer edit or file switch. A 15-second deadline terminates stalled work. Source text stays in the browser; only fixed same-origin worker/compiler/type assets are requested. Scrolling does not reparse source. The worker is reused between completed analyses and terminated when its editor is replaced or closed.
 
-The compiler is served from the existing npm dependency at `/ui/editor-typescript-5.9.3.js`, not a CDN or another vendored copy. The ES5 declarations use a second fixed asset, `/ui/editor-lib.es5-5.9.3.d.ts`. The roughly 9 MB uncompressed compiler first load is lazy and version-cacheable; a missing local package, blocked worker, or timeout leaves editing and syntax colors intact. Keep the versioned asset name and the compiler import-map version synchronized when upgrading TypeScript. A deployment that does not expose local npm package files will show syntax-only mode.
+The compiler is served from the existing npm dependency at `/ui/editor-typescript-5.9.3.js`, not a CDN or another vendored copy. ES5 and DOM declarations use fixed assets `/ui/editor-lib.es5-5.9.3.d.ts` and `/ui/editor-lib.dom-5.9.3.d.ts`. The roughly 9 MB uncompressed compiler first load is lazy and version-cacheable; a missing local package, blocked worker, or timeout leaves editing and syntax colors intact. Keep the versioned asset name and the compiler import-map version synchronized when upgrading TypeScript. A deployment that does not expose local npm package files will show syntax-only mode.
 
-Upgrade to a project language service when cross-file/import-aware types or diagnostics are required; add an explicit debugger integration before displaying live runtime values. Do not silently substitute inferred initial values for executed values.
+Upgrade to a full project language service when complete dependency-aware types or diagnostics are required; add an explicit debugger integration before displaying live runtime values. Do not silently substitute inferred initial values for executed values.
 
 ## Verification
 
@@ -89,3 +89,51 @@ keeping the original, automation for that file is paused until its budget is
 resumed. Interrupted comparisons remain in local history; this is not a backup.
 Static checks cannot establish which candidate is best or prove runtime behavior.
 Automatic continuous runs retain their existing one-proposal application flow.
+
+## Find in the workspace
+
+The editor Find bar searches the current buffer with previous/next controls.
+Search workspace uses semicolon-separated path filters, with a trailing `/` or
+`\` for folders and `!` for exclusions. For example,
+`foo\;*.cs;!bin\` searches `.cs` files under any `foo` folder except those
+under a `bin` folder. Patterns without a slash match file basenames or folder
+segments anywhere; paths containing slashes are workspace-relative. `*`, `?`,
+and `**` globs are supported. Folder inclusions are ORed with one another, as
+are file inclusions; folder and file groups must both match, and any exclusion
+wins. Paths are case-sensitive. Text matching is literal, with optional match
+case, whole-word, and semicolon-separated terms that exclude matching lines.
+Ctrl/Command+Enter searches the workspace.
+
+The open file's unsaved buffer is included in search results. Search considers
+up to the first 1,000 listed files and 16 MB of matching files, skips binary
+files, and displays at most 300 matching lines. It reports omitted, unavailable,
+or unlisted files; results are not a guarantee of complete workspace coverage.
+
+Use Ctrl/Command+F in the editor to open Find, F3 or Shift+F3 to move between
+current-file matches, and Escape to close it. A single-line selection seeds the
+query. Filter and matching options are saved locally on this device; search
+text itself is not saved by Find. Selecting a result in the already-open file
+moves the caret without reloading or discarding its unsaved buffer. Opening a
+result in a different file retains the existing unsaved-edit confirmation.
+
+## Local code suggestions
+
+For JS/TS files, the **suggestions** toolbar button toggles local completions;
+the setting is saved on this device. Suggestions open while typing a prefix or
+member access, or on Ctrl/Command+Space. Use Up/Down and Tab or Enter to choose,
+or Escape to dismiss. A stale response is discarded if the buffer or caret has
+changed. Completion uses a same-origin TypeScript worker, the open buffer, up
+to 120 bounded workspace JS/TS files, plus the official ES5 and DOM declarations; it does not send
+source to a model or execute code. It currently inserts simple identifiers only:
+there are no automatic imports, snippets, signature help, external package
+types, or non-JS/TS language servers. Files over 100,000 characters and worker
+failures do not provide completions. Test changes as usual; suggestions are not
+proof that code is correct.
+
+The DOM library models standard browser APIs, including WebGL contexts and
+constants, from TypeScript declarations rather than a hand-maintained list.
+User-defined enums and declaration files can also resolve within the loaded
+workspace snapshot. These are browser-oriented defaults: project-specific
+`tsconfig` libraries, installed package types, newer ECMAScript libraries, and
+missing or oversized declaration files are not automatically loaded. If the
+DOM asset fails to load, suggestions report that browser types are unavailable.

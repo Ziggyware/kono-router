@@ -272,50 +272,72 @@ function kitFormatEditor() {
   toast("formatted " + wsp.editing);
 }
 
-// Inline find bar (current file by default, whole project one tap away).
+// Inline current-file find plus bounded workspace search with explicit filters.
 function kitFindUI() {
   const pane = $("#wsp-ed"), ed = $("#wi-ed");
   if (!pane || !ed) { wiFind(); return; }
   $("#wsp-find-bar")?.remove();
-  const word = wiWordAtCaret();
+  const selected = ed.value.slice(ed.selectionStart, ed.selectionEnd);
+  const word = selected && selected.length <= 500 && !/[\r\n]/.test(selected) ? selected : wiWordAtCaret();
+  const savedFind = store.get('workspace.find.options', {});
+  const savedOptions = savedFind && typeof savedFind === 'object' && !Array.isArray(savedFind) ? savedFind : {};
   const bar = document.createElement("div");
   bar.className = "wsp-find-bar"; bar.id = "wsp-find-bar";
-  bar.innerHTML = `${wsIcon("search")}<input id="wsp-find-in" placeholder="Find in file…" value="${esc(word)}" spellcheck="false" aria-label="Find text"><span class="wf-count" id="wsp-find-n">0/0</span><button type="button" data-fnav="-1" aria-label="Previous match">↑</button><button type="button" data-fnav="1" aria-label="Next match">↓</button><button type="button" data-fall title="Search all workspace files">All files</button><button type="button" data-fx aria-label="Close find">✕</button>`;
+  bar.innerHTML = `<div class="wf-row">${wsIcon("search")}<input id="wsp-find-in" placeholder="Find text (Ctrl/⌘+Enter: workspace)" value="${esc(word)}" maxlength="500" spellcheck="false" aria-label="Find text"><span class="wf-count" id="wsp-find-n">0/0</span><button type="button" data-fnav="-1" aria-label="Previous match">↑</button><button type="button" data-fnav="1" aria-label="Next match">↓</button><button type="button" data-fsearch>Search workspace</button><button type="button" data-fx aria-label="Close find">✕</button></div><label>Files and folders <input id="wsp-find-files" maxlength="2000" placeholder="foo/;*.cs;!bin/" aria-describedby="wsp-find-help"></label><small id="wsp-find-help">Separate patterns with semicolons. End folders with a slash or backslash; prefix exclusions with !. Bare names match anywhere; paths are relative to the workspace.</small><div class="wf-options"><label><input id="wsp-find-case" type="checkbox"> Match case</label><label><input id="wsp-find-word" type="checkbox"> Whole word</label><label>Exclude lines containing <input id="wsp-find-exclude" maxlength="500" placeholder="terms separated by ;"></label></div><span id="wsp-find-status" role="status"></span>`;
   pane.insertBefore(bar, $(".wi-hl-wrap", pane) || pane.firstChild);
-  const inp = $("#wsp-find-in");
+  const inp = $("#wsp-find-in"), status = $("#wsp-find-status");
+  $("#wsp-find-files").value = typeof savedOptions.filters === 'string' ? savedOptions.filters.slice(0, 2000) : '';
+  $("#wsp-find-exclude").value = typeof savedOptions.exclude === 'string' ? savedOptions.exclude.slice(0, 500) : '';
+  $("#wsp-find-case").checked = savedOptions.caseSensitive === true;
+  $("#wsp-find-word").checked = savedOptions.wholeWord === true;
+  const persist = () => store.set('workspace.find.options', { filters: $("#wsp-find-files").value, exclude: $("#wsp-find-exclude").value, caseSensitive: $("#wsp-find-case").checked, wholeWord: $("#wsp-find-word").checked });
+  const opts = () => ({ caseSensitive: $("#wsp-find-case").checked, wholeWord: $("#wsp-find-word").checked, exclude: $("#wsp-find-exclude").value.split(';').map((s) => s.trim()).filter(Boolean) });
   const run = (dir = 0) => {
-    const q = inp.value;
-    const v = ed.value;
+    const q = inp.value, v = ed.value, options = opts();
     kit.findMatches = [];
-    if (q) {
-      const ql = q.toLowerCase(), vl = v.toLowerCase();
-      for (let at = vl.indexOf(ql); at >= 0 && kit.findMatches.length < 2000; at = vl.indexOf(ql, at + Math.max(1, q.length))) kit.findMatches.push(at);
+    if (q && !/[\r\n]/.test(q)) {
+      let offset = 0;
+      for (const line of v.split('\n')) {
+        for (const at of findTextMatches(line, q, options)) if (kit.findMatches.length < 2000) kit.findMatches.push(offset + at);
+        offset += line.length + 1;
+      }
     }
     const total = kit.findMatches.length;
     if (!total) { $("#wsp-find-n").textContent = "0/0"; return; }
-    if (dir) kit.findIdx = (kit.findIdx + dir + total) % total;
-    else {
-      const after = kit.findMatches.findIndex((p) => p >= ed.selectionStart);
-      kit.findIdx = after < 0 ? 0 : after;
-    }
+    if (dir) kit.findIdx = (Math.max(0, kit.findIdx) + dir + total) % total;
+    else { const after = kit.findMatches.findIndex((p) => p >= ed.selectionStart); kit.findIdx = after < 0 ? 0 : after; }
     const at = kit.findMatches[kit.findIdx];
-    $("#wsp-find-n").textContent = `${kit.findIdx + 1}/${total}`;
-    ed.focus({ preventScroll: true });
-    ed.setSelectionRange(at, at + q.length);
-    const line = v.slice(0, at).split("\n").length;
-    const lh = parseFloat(getComputedStyle(ed).lineHeight) || 19;
-    ed.scrollTop = Math.max(0, (line - 4) * lh);
-    ed.dispatchEvent(new Event("scroll"));
+    $("#wsp-find-n").textContent = `${kit.findIdx + 1}/${total}${total === 2000 ? '+' : ''}`;
+    // Typing should not move focus from the query; navigation selects in editor.
+    if (dir) {
+      ed.focus({ preventScroll: true }); ed.setSelectionRange(at, at + q.length);
+      const line = v.slice(0, at).split("\n").length;
+      const lh = parseFloat(getComputedStyle(ed).lineHeight) || 19;
+      ed.scrollTop = Math.max(0, (line - 4) * lh); ed.dispatchEvent(new Event("scroll"));
+    }
+  };
+  bar._navigate = run;
+  const search = async () => {
+    const button = bar.querySelector('[data-fsearch]'); button.disabled = true; status.textContent = 'Searching workspace…';
+    const query = inp.value, filters = $("#wsp-find-files").value, options = opts();
+    const unchanged = () => bar.isConnected && inp.value === query && $("#wsp-find-files").value === filters && JSON.stringify(opts()) === JSON.stringify(options);
+    try {
+      await wiWorkspaceFind(query, filters, options, unchanged);
+      if (bar.isConnected) status.textContent = 'Search complete. Results are below the editor toolbar.';
+    } catch (error) { if (bar.isConnected) status.textContent = error.message || String(error); }
+    finally { button.disabled = false; }
   };
   inp.addEventListener("input", () => run(0));
+  for (const id of ['#wsp-find-case', '#wsp-find-word', '#wsp-find-exclude', '#wsp-find-files']) $(id).addEventListener('change', () => { persist(); run(0); });
+  $("#wsp-find-exclude").addEventListener('input', () => run(0));
   inp.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") { e.preventDefault(); run(e.shiftKey ? -1 : 1); }
+    if (e.key === "Enter") { e.preventDefault(); if (e.ctrlKey || e.metaKey) search(); else run(e.shiftKey ? -1 : 1); }
     else if (e.key === "Escape") { e.preventDefault(); bar.remove(); ed.focus(); }
   });
   bar.addEventListener("click", (e) => {
     if (e.target.closest("[data-fx]")) { bar.remove(); ed.focus(); }
     else if (e.target.closest("[data-fnav]")) run(Number(e.target.closest("[data-fnav]").dataset.fnav));
-    else if (e.target.closest("[data-fall]")) { const q = inp.value.trim(); bar.remove(); if (q) kitGrep(q); }
+    else if (e.target.closest("[data-fsearch]")) search();
   });
   inp.focus(); inp.select(); run(0);
 }

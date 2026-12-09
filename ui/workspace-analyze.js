@@ -77,6 +77,42 @@ async function wiFind() {
   }
   wiShowResults(`find “${q}” — ${rows.length} match${rows.length === 1 ? "" : "es"} in ${files.size} file(s)`, rows.slice(0, 300));
 }
+// Search the listed workspace with explicit bounds and report partial results.
+async function wiWorkspaceFind(query, rawFilters, opts, active = () => true) {
+  if (!query || query.length > 500 || /[\r\n]/.test(query)) throw new Error('Enter a single-line search text (up to 500 characters)');
+  const filters = findParseFilters(rawFilters), session = sessionId(), base = apiBase();
+  const editor = $("#wi-ed"), editedPath = wsp.editing, buffer = editor?.value;
+  const listing = await wsExec('fs_list', { limit: 1000 });
+  if (!active() || session !== sessionId() || base !== apiBase()) throw new Error('Search canceled: session or view changed');
+  if (!Array.isArray(listing.files)) throw new Error('Workspace listing unavailable');
+  const matching = listing.files.filter((f) => findMatchesPath(f.path, filters));
+  const chosen = []; let bytes = 0, skipped = 0;
+  for (const f of matching) {
+    if (!Number.isSafeInteger(f.bytes) || f.bytes < 0 || bytes + f.bytes > 16_000_000) { skipped++; continue; }
+    chosen.push(f); bytes += f.bytes;
+  }
+  await wspFetch(chosen.filter((f) => wsp.cache.get(f.path)?.sig !== wspSig(f)));
+  if (!active() || session !== sessionId() || base !== apiBase() || wsp.editing !== editedPath || (editor && editor.value !== buffer)) throw new Error('Search canceled: editor, session or view changed');
+  const rows = []; let matchedLines = 0, searched = 0, unavailable = 0;
+  for (const f of chosen) {
+    const cached = wsp.cache.get(f.path);
+    if (!cached || cached.sig !== wspSig(f)) { unavailable++; continue; }
+    if (cached.binary) continue;
+    const content = f.path === editedPath && editor ? buffer : cached.content;
+    if (typeof content !== 'string') { unavailable++; continue; }
+    searched++;
+    const lines = content.split('\n');
+    for (let i = 0; i < lines.length; i++) {
+      const hits = findTextMatches(lines[i], query, opts);
+      if (!hits.length) continue;
+      matchedLines++;
+      if (rows.length < 300) rows.push({ sev: 'log', text: `${f.path}:${i + 1}:${hits[0] + 1}  ${lines[i].trim().slice(0, 140)}`, loc: { path: f.path, line: i + 1, col: hits[0] + 1 } });
+    }
+  }
+  const unlisted = Number.isSafeInteger(listing.total_files) ? Math.max(0, listing.total_files - listing.files.length) : null;
+  const warnings = [skipped ? `${skipped} file(s) skipped by 16 MB limit` : '', unavailable ? `${unavailable} file(s) unavailable` : '', unlisted === null ? 'listing completeness unknown' : unlisted ? `${unlisted} unlisted file(s)` : '', matchedLines > 300 ? 'first 300 matching lines shown' : ''].filter(Boolean);
+  wiShowResults(`find “${query}” — ${matchedLines} matching lines in ${searched} searched files${warnings.length ? ' · ' + warnings.join('; ') : ''}`, rows);
+}
 function wiWordAtCaret() {
   const ed = $("#wi-ed");
   if (!ed) return "";

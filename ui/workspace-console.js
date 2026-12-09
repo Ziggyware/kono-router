@@ -175,6 +175,19 @@ function wspCheck(run = wsp.run) {
 }
 function wspGoto(loc) {
   if (!loc?.path || !wsFiles.some((f) => f.path === loc.path)) { toast(`${loc?.path || "that file"} is not in the workspace`, true); return; }
+  const editor = $("#wi-ed");
+  // Navigating inside the open buffer must never discard its unsaved changes.
+  if (wsp.editing === loc.path && editor) {
+    wspTab("edit");
+    const lines = editor.value.split("\n"), line = Math.max(1, Math.min(lines.length, Math.floor(Number(loc.line) || 1)));
+    const start = lines.slice(0, line - 1).reduce((n, text) => n + text.length + 1, 0);
+    const column = Math.max(0, Math.min(Math.floor(Number(loc.col) || 1) - 1, lines[line - 1].length));
+    editor.focus(); editor.setSelectionRange(start + column, start + column);
+    const lh = parseFloat(getComputedStyle(editor).lineHeight) || 18;
+    editor.scrollTop = Math.max(0, (line - 4) * lh);
+    editor.dispatchEvent(new Event("scroll"));
+    return;
+  }
   wspEdit(loc.path, false, loc.line ? { line: loc.line, col: loc.col } : null);
 }
 // Resolve once a build's frame load + first effects, static check and runtime

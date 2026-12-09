@@ -16,7 +16,10 @@ function analyzeEditor(source, path, library = null, workspaceFiles = {}) {
   }
   const current = canonical(path);
   files.set(current, source);
-  if (library) files.set("/lib.es5.d.ts", library);
+  const es5 = typeof library === 'string' ? library : library?.es5;
+  const dom = typeof library === 'object' && library ? library.dom : null;
+  if (typeof es5 === 'string') files.set("/lib.es5.d.ts", es5);
+  if (typeof dom === 'string') files.set("/lib.dom.d.ts", dom);
   const sourceFiles = new Map();
   const getSource = (name) => {
     const key = canonical(name), text = files.get(key);
@@ -38,7 +41,7 @@ function analyzeEditor(source, path, library = null, workspaceFiles = {}) {
   };
   // Only the open file is a root; TypeScript loads just the relative import graph
   // it needs through this virtual host, so unrelated project files stay cheap.
-  const roots = [current, ...(library ? ["/lib.es5.d.ts"] : [])];
+  const roots = [current, ...(es5 ? ["/lib.es5.d.ts"] : []), ...(dom ? ["/lib.dom.d.ts"] : [])];
   const program = ts.createProgram(roots, options, host);
   const file = getSource(current);
   const syntax = program.getSyntacticDiagnostics(file);
@@ -73,7 +76,7 @@ function analyzeEditor(source, path, library = null, workspaceFiles = {}) {
         }
         token.symbol = info.id;
         const declarationFile = canonical(decl.getSourceFile().fileName);
-        if (declarationFile !== '/lib.es5.d.ts' && files.has(declarationFile)) {
+        if (!['/lib.es5.d.ts', '/lib.dom.d.ts'].includes(declarationFile) && files.has(declarationFile)) {
           const position = decl.getSourceFile().getLineAndCharacterOfPosition(decl.getStart(decl.getSourceFile()));
           token.definition = { path: declarationFile.slice(1), line: position.line + 1, col: position.character + 1 };
         }
@@ -87,8 +90,8 @@ function analyzeEditor(source, path, library = null, workspaceFiles = {}) {
     tokens.push(token);
   };
   walk(file);
-  const modules = [...files.keys()].filter((name) => name !== current && name !== "/lib.es5.d.ts" && /\.(?:[cm]?[jt]s|[jt]sx)$/i.test(name)).length;
-  return { tokens, status: `Workspace-aware JS/TS analysis · ${modules} local module(s) indexed${library ? ' with ES5 core types' : ''}. Relative imports resolve only when their target is in this loaded workspace snapshot; external packages and runtime values are not fetched or executed.` };
+  const modules = [...files.keys()].filter((name) => name !== current && name !== "/lib.es5.d.ts" && name !== "/lib.dom.d.ts" && /\.(?:[cm]?[jt]s|[jt]sx)$/i.test(name)).length;
+  return { tokens, status: `Workspace-aware JS/TS analysis · ${modules} local module(s) indexed${es5 ? ' with ES5 core types' : ''}${dom ? ' and browser types' : ''}. Relative imports resolve only when their target is in this loaded workspace snapshot; external packages and runtime values are not fetched or executed.` };
 }
 function editorInitialValue(decl) {
   const value = decl.initializer;

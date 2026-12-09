@@ -54,7 +54,7 @@ The admin-only `peer_list` and `peer_rpc` tools call **operator-configured** JSO
 
 If needed, set the named `KONO_PEER_TOKEN_*` environment variable separately. Never place a token in the URL or config JSON. Configuration permits private and loopback addresses intentionally; an operator must only configure trusted endpoints. An authorized admin can call configured methods without per-action approval, and remote calls may have side effects. `peer_list` does not expose URLs or tokens. Responses are untrusted. Redirects are rejected, requests and responses are bounded, and the bridge does not forward caller credentials.
 
-This is a limited JSON-RPC bridge, not a complete MCP or A2A client: only the listed methods are supported, and servers requiring MCP sessions, initialization handshakes, or streaming are not supported. The tool is admin-only and is not automatically exposed to ordinary agent requests. Locally configured endpoints refer to the **server's** network namespace, not a browser's localhost.
+This is a limited JSON-RPC bridge, not a complete MCP or A2A client: only the listed methods are supported and streaming responses are not supported. For an MCP server requiring initialization, set `"mcp_session": true` on its peer entry. Each call initializes a fresh session, sends the initialized notification, performs the requested call, and attempts to close the session afterward. Only JSON responses are accepted; session cleanup is best-effort and sessions are not reused. This mode has not been verified against a live MCP server. The tool is admin-only and is not automatically exposed to ordinary agent requests. Locally configured endpoints refer to the **server's** network namespace, not a browser's localhost.
 
 ### Role observations
 

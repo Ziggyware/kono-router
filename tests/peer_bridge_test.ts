@@ -39,3 +39,31 @@ Deno.test("admin peer bridge uses configured endpoint and verifies RPC identity"
     if (oldToken === undefined) Deno.env.delete("KONO_PEER_TOKEN_TEST"); else Deno.env.set("KONO_PEER_TOKEN_TEST",oldToken);
   }
 });
+Deno.test("configured MCP session initializes, calls, and cleans up even on errors", async () => {
+  const old=Deno.env.get("KONO_PROTOCOL_PEERS");
+  Deno.env.set("KONO_PROTOCOL_PEERS",JSON.stringify([{name:"stateful",protocol:"mcp",url:"http://127.0.0.1:3040/mcp",mcp_session:true}]));
+  try {
+    const events:string[]=[];
+    const stub:typeof fetch=async (_url,init) => {
+      const headers=new Headers(init?.headers);
+      if (init?.method === "DELETE") { events.push("DELETE"); assert(headers.get("mcp-session-id")==="session-1","cleanup session"); return new Response(null,{status:204}); }
+      const body=JSON.parse(String(init?.body)); events.push(body.method);
+      if (body.method === "initialize") return new Response(JSON.stringify({jsonrpc:"2.0",id:body.id,result:{protocolVersion:"2025-03-26"}}),{headers:{"content-type":"application/json","mcp-session-id":"session-1"}});
+      assert(headers.get("mcp-session-id")==="session-1","session forwarded only to configured peer");
+      if (body.method === "notifications/initialized") { assert(body.id===undefined,"notification has no id"); return new Response(null,{status:202}); }
+      return new Response(JSON.stringify({jsonrpc:"2.0",id:body.id,result:{tools:[]}}),{headers:{"content-type":"application/json"}});
+    };
+    const r=await executeTool("peer_rpc",{peer:"stateful",method:"tools/list",params:{}},{admin:true,caps:{fetch:stub}});
+    assert(r.ok, r.ok ? "" : r.error); assert(events.join(",")==="initialize,notifications/initialized,tools/list,DELETE","MCP lifecycle");
+    assert(!JSON.stringify(r).includes("session-1"),"session id not exposed");
+    let cleaned=false;
+    const failure:typeof fetch=async (url,init)=>{
+      if(init?.method === "DELETE") {cleaned=true;return new Response(null,{status:204});}
+      const body=JSON.parse(String(init?.body));
+      if(body.method === "initialize") return new Response(JSON.stringify({jsonrpc:"2.0",id:body.id,result:{protocolVersion:"unsupported"}}),{headers:{"content-type":"application/json","mcp-session-id":"session-1"}});
+      return stub(url,init);
+    };
+    const failed=await executeTool("peer_rpc",{peer:"stateful",method:"tools/list",params:{}},{admin:true,caps:{fetch:failure}});
+    assert(!failed.ok && cleaned,"bad negotiation fails and cleans up");
+  } finally { if(old===undefined) Deno.env.delete("KONO_PROTOCOL_PEERS"); else Deno.env.set("KONO_PROTOCOL_PEERS",old); }
+});

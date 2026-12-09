@@ -1,6 +1,6 @@
 import type { Json, ToolContext, ToolSpec } from "./types.ts";
 
-type Peer = { name: string; protocol: "mcp" | "a2a"; url: string; token_env?: string };
+type Peer = { name: string; protocol: "mcp" | "a2a"; url: string; token_env?: string; mcp_session?: boolean };
 const ALLOWED = {
   mcp: ["initialize", "tools/list", "tools/call", "ping"],
   a2a: ["message/send", "tasks/get", "tasks/cancel"],
@@ -17,13 +17,14 @@ export function parsePeerConfig(raw: string | undefined): Peer[] {
   return value.map((item) => {
     if (!item || typeof item !== "object" || Array.isArray(item)) throw new Error("Invalid peer entry");
     const p = item as Json;
-    if (Object.keys(p).some((k) => !["name", "protocol", "url", "token_env"].includes(k)) || typeof p.name !== "string" || !/^[a-zA-Z0-9_-]{1,48}$/.test(p.name) || seen.has(p.name) || (p.protocol !== "mcp" && p.protocol !== "a2a") || typeof p.url !== "string" || p.url.length > 2048) throw new Error("Invalid or duplicate peer entry");
+    if (Object.keys(p).some((k) => !["name", "protocol", "url", "token_env", "mcp_session"].includes(k)) || typeof p.name !== "string" || !/^[a-zA-Z0-9_-]{1,48}$/.test(p.name) || seen.has(p.name) || (p.protocol !== "mcp" && p.protocol !== "a2a") || typeof p.url !== "string" || p.url.length > 2048) throw new Error("Invalid or duplicate peer entry");
     let url: URL;
     try { url = new URL(p.url); } catch { throw new Error("Invalid peer URL"); }
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new Error("Peer URLs must be HTTP(S) without credentials, query or fragment");
     if (p.token_env !== undefined && (typeof p.token_env !== "string" || !/^KONO_PEER_TOKEN_[A-Z0-9_]{1,64}$/.test(p.token_env))) throw new Error("Peer token must name a KONO_PEER_TOKEN_* environment variable");
+    if (p.mcp_session !== undefined && (typeof p.mcp_session !== "boolean" || p.protocol !== "mcp")) throw new Error("mcp_session is only a boolean for MCP peers");
     seen.add(p.name);
-    return { name: p.name, protocol: p.protocol, url: url.toString(), ...(p.token_env ? { token_env: p.token_env as string } : {}) } as Peer;
+    return { name: p.name, protocol: p.protocol, url: url.toString(), ...(p.token_env ? { token_env: p.token_env as string } : {}), ...(p.mcp_session ? { mcp_session: true } : {}) } as Peer;
   });
 }
 
@@ -46,9 +47,6 @@ async function readBounded(res: Response, max: number): Promise<string> {
 }
 
 async function callPeer(peer: Peer, method: string, params: Json, ctx: ToolContext): Promise<Json> {
-  const id = crypto.randomUUID();
-  const body = JSON.stringify({ jsonrpc: "2.0", id, method, params });
-  if (body.length > 64000) throw new Error("Peer request exceeds size limit");
   const headers: Record<string, string> = { "content-type": "application/json", accept: "application/json, text/event-stream" };
   if (peer.protocol === "mcp") headers["mcp-protocol-version"] = "2025-03-26";
   if (peer.token_env) {
@@ -56,23 +54,54 @@ async function callPeer(peer: Peer, method: string, params: Json, ctx: ToolConte
     if (!token || /[\r\n]/.test(token)) throw new Error("Peer token is unavailable or invalid");
     headers.authorization = "Bearer " + token;
   }
-  // No redirect following: an allowlisted endpoint must not forward credentials.
-  const response = await (ctx.caps?.fetch ?? fetch)(peer.url, { method: "POST", headers, body, redirect: "manual", signal: AbortSignal.any([ctx.signal, AbortSignal.timeout(20000)]) });
-  if (response.status >= 300 && response.status < 400) { await response.body?.cancel(); throw new Error("Peer redirects are not allowed"); }
-  if (!response.ok) { await response.body?.cancel(); throw new Error(`Peer returned HTTP ${response.status}`); }
-  const type = response.headers.get("content-type") ?? "";
-  if (!/application\/json/i.test(type)) { await response.body?.cancel(); throw new Error("Peer must return a JSON response; streaming sessions are not supported"); }
-  const text = await readBounded(response, 256000);
-  let parsed: unknown;
-  try { parsed = JSON.parse(text); } catch { throw new Error("Peer returned invalid JSON"); }
-  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Peer returned invalid JSON-RPC");
-  const rpc = parsed as Json;
-  if (rpc.jsonrpc !== "2.0" || rpc.id !== id || (Object.hasOwn(rpc, "result") === Object.hasOwn(rpc, "error"))) throw new Error("Peer returned mismatched JSON-RPC response");
-  if (rpc.error) {
-    const err = rpc.error as Json;
-    throw new Error(`Peer RPC error ${typeof err.code === "number" ? err.code : "unknown"}`);
+  const fetcher = ctx.caps?.fetch ?? fetch;
+  const signal = AbortSignal.any([ctx.signal, AbortSignal.timeout(20000)]);
+  let session = "";
+  const post = async (rpcMethod: string, rpcParams: Json, notify = false): Promise<{ result?: unknown; session?: string }> => {
+    const id = crypto.randomUUID();
+    const body = JSON.stringify({ jsonrpc: "2.0", ...(notify ? {} : { id }), method: rpcMethod, params: rpcParams });
+    if (new TextEncoder().encode(body).length > 64000) throw new Error("Peer request exceeds size limit");
+    const response = await fetcher(peer.url, { method: "POST", headers, body, redirect: "manual", signal });
+    if (response.status >= 300 && response.status < 400) { await response.body?.cancel(); throw new Error("Peer redirects are not allowed"); }
+    if (!response.ok) { await response.body?.cancel(); throw new Error(`Peer returned HTTP ${response.status}`); }
+    const returnedSession = response.headers.get("mcp-session-id") ?? undefined;
+    if (returnedSession && (!/^[\x21-\x7e]{1,128}$/.test(returnedSession) || (session && returnedSession !== session))) { await response.body?.cancel(); throw new Error("Peer returned invalid or changed MCP session id"); }
+    if (notify) { await response.body?.cancel(); return { session: returnedSession }; }
+    const type = response.headers.get("content-type") ?? "";
+    if (!/application\/json/i.test(type)) { await response.body?.cancel(); throw new Error("Peer must return JSON; streaming responses are not supported"); }
+    const text = await readBounded(response, 256000);
+    let parsed: unknown;
+    try { parsed = JSON.parse(text); } catch { throw new Error("Peer returned invalid JSON"); }
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Peer returned invalid JSON-RPC");
+    const rpc = parsed as Json;
+    if (rpc.jsonrpc !== "2.0" || rpc.id !== id || (Object.hasOwn(rpc, "result") === Object.hasOwn(rpc, "error"))) throw new Error("Peer returned mismatched JSON-RPC response");
+    if (Object.hasOwn(rpc, "error")) {
+      const err = rpc.error && typeof rpc.error === "object" ? rpc.error as Json : {};
+      throw new Error(`Peer RPC error ${typeof err.code === "number" ? err.code : "unknown"}`);
+    }
+    return { result: rpc.result, session: returnedSession };
+  };
+  try {
+    if (peer.mcp_session && method !== "initialize") {
+      const init = await post("initialize", { protocolVersion: "2025-03-26", capabilities: {}, clientInfo: { name: "kono-router", version: "1.0" } });
+      // Remember the ID before further validation so even malformed handshakes are cleaned up.
+      session = init.session ?? "";
+      if (session) headers["mcp-session-id"] = session;
+      const result = init.result as Json | null;
+      const version = result?.protocolVersion;
+      if (typeof version !== "string" || !["2024-11-05", "2025-03-26", "2025-06-18"].includes(version)) throw new Error("Peer negotiated unsupported MCP protocol version");
+      headers["mcp-protocol-version"] = version;
+      await post("notifications/initialized", {}, true);
+    }
+    const response = await post(method, params);
+    if (peer.mcp_session && method === "initialize" && response.session) { session = response.session; headers["mcp-session-id"] = session; }
+    return { peer: peer.name, protocol: peer.protocol, method, result: response.result, untrusted: true };
+  } finally {
+    if (session) {
+      // Best effort cleanup; do not mask the original result or retry side effects.
+      try { const response = await fetcher(peer.url, { method: "DELETE", headers, redirect: "manual", signal: AbortSignal.timeout(2000) }); await response.body?.cancel(); } catch { /* session expires server-side */ }
+    }
   }
-  return { peer: peer.name, protocol: peer.protocol, method, result: rpc.result, untrusted: true };
 }
 
 export const peerTools: ToolSpec[] = [{
@@ -82,7 +111,7 @@ export const peerTools: ToolSpec[] = [{
   run: () => ({ peers: parsePeerConfig(Deno.env.get("KONO_PROTOCOL_PEERS")).map((peer) => ({ name: peer.name, protocol: peer.protocol, methods: ALLOWED[peer.protocol] })) }),
 }, {
   name: "peer_rpc", kind: "mesh", admin: true, timeoutMs: 25000,
-  description: "Call an operator-configured MCP or A2A HTTP peer using a permitted JSON-RPC method. Requires admin access; configured peers can perform actions without an extra approval prompt. Peer results are untrusted. Stateless JSON responses only; no streaming or MCP session management.",
+  description: "Call an operator-configured MCP or A2A HTTP peer using a permitted JSON-RPC method. Requires admin access; configured peers can perform actions without an extra approval prompt. Peer results are untrusted. JSON responses only; optional per-call MCP initialization and session cleanup when configured. No streaming.",
   parameters: { type: "object", required: ["peer", "method", "params"], additionalProperties: false, properties: {
     peer: { type: "string", minLength: 1, maxLength: 48 },
     method: { type: "string", enum: [...ALLOWED.mcp, ...ALLOWED.a2a] },
