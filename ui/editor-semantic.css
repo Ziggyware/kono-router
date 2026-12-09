@@ -48,3 +48,7 @@
 
 :root:is([data-editor-theme="vscode"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-function,
 :root:is([data-editor-theme="vscode"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-type { color:var(--editor-fn); }
+.sem-controls { display:inline-flex; align-items:center; gap:5px; flex-wrap:wrap; }
+.sem-controls label { display:inline-flex; align-items:center; gap:4px; color:var(--dim); font-size:11px; }
+.sem-controls select { color:var(--fg); background:var(--bg-2); border:1px solid var(--line-2); font:inherit; }
+.sem-panel[hidden] { display:none; }

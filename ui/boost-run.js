@@ -4,7 +4,7 @@ function boostRuns(base, session) {
   const list = store.get(boostRunKey(base, session), []);
   if (!Array.isArray(list) || list.length > 10) throw new Error('Invalid run summaries; clear them before boosting');
   for (const r of list) {
-    if (!r || typeof r.id !== 'string' || r.id.length > 80 || !Number.isSafeInteger(r.at) || typeof r.active !== 'boolean' || typeof r.note !== 'string' || r.note.length > 900 || !Array.isArray(r.paths) || r.paths.length > 25 || r.paths.some((p) => typeof p !== 'string' || p.length > 512) || !Array.isArray(r.results) || r.results.length > 25 || r.results.some((v) => !v || !r.paths.includes(v.path) || !['applied', 'failed', 'paused', 'unchanged'].includes(v.status) || typeof v.reason !== 'string' || v.reason.length > 900)) throw new Error('Invalid run summary; clear summaries before boosting');
+    if (!r || typeof r.id !== 'string' || r.id.length > 80 || !Number.isSafeInteger(r.at) || typeof r.active !== 'boolean' || typeof r.note !== 'string' || r.note.length > 900 || !Array.isArray(r.paths) || r.paths.length > 25 || r.paths.some((p) => typeof p !== 'string' || p.length > 512) || !Array.isArray(r.results) || r.results.length > 25 || r.results.some((v) => !v || !r.paths.includes(v.path) || !['applied', 'failed', 'paused', 'unchanged', 'review'].includes(v.status) || typeof v.reason !== 'string' || v.reason.length > 900)) throw new Error('Invalid run summary; clear summaries before boosting');
     boostParse(r.config);
   }
   return list;
@@ -49,7 +49,7 @@ async function boostStart({ automatic = false } = {}) {
   } catch (e) { b.note = String(e.message).slice(0, 900); b.stop = true; }
   finally {
     b.active = false;
-    b.note = b.stop ? 'Stopped: ' + b.note : b.paths.length ? `Completed ${b.results.length}/${b.paths.length} files: ${b.results.filter((r) => r.status === 'applied').length} changed, ${b.results.filter((r) => r.status !== 'applied').length} unchanged or paused. Static checks do not prove runtime behavior.` : b.note;
+    b.note = b.stop ? 'Stopped: ' + b.note : b.paths.length ? `Completed ${b.results.length}/${b.paths.length} files: ${b.results.filter((r) => r.status === 'applied').length} changed, ${b.results.filter((r) => r.status === 'review').length} awaiting comparison, ${b.results.filter((r) => !['applied', 'review'].includes(r.status)).length} unchanged or paused. Static checks do not prove runtime behavior.` : b.note;
     try { boostSaveRun(b); } catch (e) { b.note = e.message; }
     improvement.next = Date.now() + preferences.improveInterval * 1000;
     improvementRender(); boostRenderRun();
@@ -69,7 +69,7 @@ async function boostResetBudgets() {
     await improvementExclusive(key, async () => {
       const record = await improvementLoad(key);
       if (plan.session !== sessionId() || plan.base !== apiBase()) throw new Error('Session/router changed while resuming budgets; some files may already be resumed');
-      if (record.pending) throw new Error(path + ': recover the pending change first');
+      if (record.pending || record.review) throw new Error(path + ': recover or resolve the pending comparison first');
       record.used = 0; record.paused = false; record.note = 'Boost scope budget resumed.';
       await improvementStore(key, record);
     });

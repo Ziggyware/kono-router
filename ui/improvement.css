@@ -7,3 +7,7 @@
 #improvement-diff { margin:8px 0 0; padding:8px; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--fg); background:var(--bg); font:12px/1.5 var(--mono); }
 .improvement-status { overflow-wrap:anywhere; }
 #settings-source .setrow small { display:block; max-width:52ch; }
+#improvement-comparison { display:grid; gap:8px; }
+#improvement-comparison:empty { display:none; }
+#improvement-comparison section, #improvement-comparison details { border:1px solid var(--line); padding:8px; }
+#improvement-comparison pre { max-height:240px; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; }

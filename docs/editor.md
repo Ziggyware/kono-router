@@ -48,3 +48,44 @@ Boost planning checks the complete workspace listing, rejects duplicate or inval
 ## Editor colors
 
 Settings → Code editor selects a Visual Studio–inspired palette (following the app's light/dark theme), the original app colors, or a custom palette. The custom background, text, keyword, string, number, comment, and function/type colors are stored in browser preferences; Restore preference defaults resets them. Custom colors are not automatically contrast-checked. The semantic renderer colors comments and resolved function/type names where available; unsupported or invalid files continue to use the syntax-only fallback.
+
+## Semantic inspector controls and navigation
+
+The editor toolbar can turn local semantic analysis off or on and dock its
+inspector above or below the editor. Both choices are stored on this device;
+turning analysis off cancels queued work and retains syntax-only highlighting.
+For resolved JavaScript/TypeScript symbols, **go to def** now prefers the
+compiler-resolved declaration in the loaded workspace snapshot. If no semantic
+location is available it falls back to the existing name-based search. The
+**references** action uses symbol identity for occurrences in the open buffer,
+so shadowed bindings are distinguished. It shows at most 300 results and does
+not claim workspace-wide coverage. Rename remains restricted as described above.
+Compiler resolution is bounded by the loaded files, and external packages,
+dynamic behavior and runtime values may be unresolved. Agent code-index tools
+remain separate from this browser analysis; unsaved editor buffers are not
+implicitly sent to them.
+
+Boost's idle countdown is reset by edits, not cursor movement or unrelated
+preference changes. Its saved-file, tab visibility and conflict checks still
+apply; the displayed countdown includes the post-run cooldown.
+
+## Starting Boost and comparing proposals
+
+Turning continuous boosting on skips the initial idle interval; subsequent
+runs still honor the idle interval and cooldown. **Boost selected scope now**
+starts planning immediately even when continuous mode is off. Both paths still
+require an open, visible workspace, a saved non-stale editor, and no conflicting
+chat/build/safety operation; these conditions are not bypassed.
+
+A manual run generates up to three independent proposals per eligible file from
+the same saved original, using any remaining three-attempt budget. It validates
+candidates without writing them and stores the original and results in local
+history. Open a file's Source improvement panel to see the original and each
+candidate's changed lines, then choose a valid candidate or keep the current
+file. Duplicate, unchanged, or rejected proposals are labeled rather than
+presented as valid alternatives. Applying a choice rechecks the original and
+workspace and uses the existing write/recovery journal. After applying or
+keeping the original, automation for that file is paused until its budget is
+resumed. Interrupted comparisons remain in local history; this is not a backup.
+Static checks cannot establish which candidate is best or prove runtime behavior.
+Automatic continuous runs retain their existing one-proposal application flow.

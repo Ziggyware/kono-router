@@ -4,8 +4,25 @@ function editorAttach(ed, path) {
   const pre = $('#wi-hl'), code = $('code', pre), pane = $('#wsp-ed');
   const bar = document.createElement('div');
   bar.className = 'sem-panel';
+  bar.id = 'sem-panel';
   bar.innerHTML = `<div class="sem-legend"><span>Local semantic analysis</span><span>·</span><span>Move the caret onto a token to inspect its type and source value.</span></div><p id="sem-help" class="sr-only">Move the caret onto a token to inspect its type and source value.</p><p class="sem-status"></p><output class="sem-detail" aria-live="polite"></output>`;
-  pane.insertBefore(bar, ed.parentElement);
+  const controls = document.createElement('span');
+  controls.className = 'sem-controls';
+  controls.innerHTML = `<button type="button" class="sem-toggle" aria-controls="sem-panel">Semantic analysis</button><label>Dock <select class="sem-dock" aria-label="Semantic inspector position"><option value="top">Top</option><option value="bottom">Bottom</option></select></label>`;
+  pane.querySelector('.wi-acts').append(controls);
+  const toggle = controls.querySelector('.sem-toggle'), dock = controls.querySelector('.sem-dock');
+  let enabled = store.get('editor.semantic.enabled', true) !== false;
+  dock.value = store.get('editor.semantic.dock', 'top') === 'bottom' ? 'bottom' : 'top';
+  const place = () => {
+    if (dock.value === 'bottom') ed.parentElement.after(bar);
+    else ed.parentElement.before(bar);
+  };
+  const updateControls = () => {
+    bar.hidden = !enabled; dock.disabled = !enabled;
+    toggle.setAttribute('aria-pressed', String(enabled));
+    toggle.textContent = `Semantic analysis ${enabled ? 'on' : 'off'}`;
+  };
+  place(); updateControls();
   ed.setAttribute('aria-describedby', 'sem-help');
   const status = $('.sem-status', bar), detail = $('.sem-detail', bar);
   let source = null, tokens = [], worker = null, busy = false, timer, deadline, revision = 0;
@@ -44,6 +61,7 @@ function editorAttach(ed, path) {
     if (source === ed.value) { scroll(); return; }
     source = ed.value; tokens = []; revision++; clearTimeout(timer); if (busy) stop(); fallback();
     detail.textContent = 'Move the caret onto a token to inspect it.';
+    if (!enabled) { status.textContent = 'Semantic analysis is off; syntax highlighting remains enabled.'; return; }
     if (!supported || source.length > 100000) {
       status.textContent = !supported ? 'Syntax only: semantic analysis supports JavaScript and TypeScript files.' : 'Syntax only: semantic analysis is limited to 100,000 characters.';
       return;
@@ -78,8 +96,19 @@ function editorAttach(ed, path) {
       } catch { clearTimeout(deadline); status.textContent = 'Syntax only: workers unavailable. Edit to retry.'; stop(); }
     }, 180);
   };
+  toggle.addEventListener('click', () => {
+    enabled = !enabled; store.set('editor.semantic.enabled', enabled); updateControls();
+    revision++; clearTimeout(timer); stop(); source = null; sync();
+  });
+  dock.addEventListener('change', () => { store.set('editor.semantic.dock', dock.value); place(); });
+  globalThis.wspSemanticAtCaret = () => {
+    if (!enabled || source !== ed.value || !ed.isConnected) return null;
+    const token = tokens.find((t) => t.start <= ed.selectionStart && ed.selectionStart < t.end);
+    if (!token?.symbol) return null;
+    return { token, references: tokens.filter((t) => t.symbol === token.symbol) };
+  };
   for (const event of ['click', 'keyup', 'select']) ed.addEventListener(event, inspect);
-  editorDetach = () => { clearTimeout(timer); stop(); };
+  editorDetach = () => { revision++; clearTimeout(timer); stop(); globalThis.wspSemanticAtCaret = null; };
   return sync;
 }
 function editorGapMarkup(text) {

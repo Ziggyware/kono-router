@@ -171,7 +171,7 @@ test("roles are capability-scoped: declaration is the permission", () => {
   expect(!writes("researcher"), "researcher must not hold a write tool");
   expect(toolsForRole("reviewer").includes("ws_check"), "reviewer needs the checker");
   expect(!toolsForRole("researcher").includes("fs_read"), "researcher reads the web, not the workspace");
-  expect(toolsForRole("researcher").every((t) => ["web_search", "web_fetch", "http_request", "rag_search", "memory_recall", "task"].includes(t)), "researcher tool set leaked a non-research tool");
+  expect(toolsForRole("researcher").every((t) => ["eval_cases", "web_search", "web_fetch", "http_request", "rag_search", "memory_recall", "task"].includes(t)), "researcher tool set leaked a non-research tool");
   expect(JSON.stringify(toolsForRole("nonexistent")) === JSON.stringify(ROLE_TOOLS.builder), "unknown role must fall back to builder");
 });
 

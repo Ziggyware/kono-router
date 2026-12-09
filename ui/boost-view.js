@@ -2,7 +2,7 @@ function boostRenderConfig() {
   const box = $('#boost-config'); if (!box) return;
   const c = boostConfig;
   const options = (list, selected) => Object.entries(list).map(([v, label]) => `<option value="${v}"${selected === v ? ' selected' : ''}>${label}</option>`).join('');
-  box.innerHTML = `<h4>Boost scope &amp; objectives</h4><p>Modern standardized implementations are preferred within your target. Correctness, security and preserved behavior remain mandatory. Runs are serial, bounded, and may partially complete.</p><div class="boost-grid">
+  box.innerHTML = `<h4>Boost scope &amp; objectives</h4><p>Modern standardized implementations are preferred within your target. Correctness, security and preserved behavior remain mandatory. Manual runs generate up to three candidates per file for comparison; no candidate is applied until chosen. Runs are serial, bounded, and may partially complete.</p><div class="boost-grid">
 <label>Scope<select data-boost="scope">${options({ file: 'Single file', folder: 'Folder (recursive)', workspace: 'Entire workspace' }, c.scope)}</select></label>
 <label>Path (blank = selection/open file)<input data-boost="path" maxlength="300" value="${esc(c.path)}" placeholder="src/components"></label>
 <label>Runtime target<select data-boost="target">${options({ existing: 'Existing runtime, modern stable APIs', web2024: 'Web: ES2024 / stable modern browsers', node22: 'Node 22', deno2: 'Deno 2' }, c.target)}</select></label>
@@ -34,7 +34,7 @@ function boostRenderRun() {
     for (const row of r.results || []) {
       const button = document.createElement('button'); button.type = 'button'; button.disabled = Boolean(b?.active);
       button.textContent = `${row.path}: ${row.status} — ${row.reason}`;
-      button.onclick = () => wspEdit(row.path); out.append(button);
+      button.onclick = () => { wspEdit(row.path); if (row.status === 'review') toast('Open Source improvement history in the editor to compare candidates.'); }; out.append(button);
     }
   } catch (e) { out.textContent = e.message; }
 }

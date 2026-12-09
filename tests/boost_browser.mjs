@@ -17,17 +17,17 @@ try {
   assert(!await page.locator('#boost-plan').textContent().then((s) => s.includes('vendor/c.ts')));
   await page.click('[data-boost-action="run"]');
   await page.waitForFunction(() => boostSession && !boostSession.active);
-  assert.equal(batch.writes.length, 2);
+  assert.equal(batch.writes.length, 0, 'manual comparisons do not write before selection');
   assert.equal(batch.candidates.length, 2);
   assert.equal(await page.isChecked('#pref-improve'), false, 'manual boost works while continuous mode remains opt-in');
   assert.equal(batch.calls[0].data.boosting.target, 'web2024');
   assert.equal(batch.calls[0].data.boosting.weights.accessibility, 5);
-  assert.equal(await page.evaluate(() => boostSession.results.filter((r) => r.status === 'applied').length), 2);
-  assert.match(files.get('src/a.ts'), /const value/);
-  assert.match(files.get('src/deep/b.ts'), /const value/);
+  assert.equal(await page.evaluate(() => boostSession.results.filter((r) => r.status === 'review').length), 2);
+  assert.match(files.get('src/a.ts'), /var value/);
+  assert.match(files.get('src/deep/b.ts'), /var value/);
   assert.match(files.get('sample.ts'), /var a/);
   const history = await page.evaluate(() => improvementLoad(improvementKey('src/a.ts')));
-  assert.equal(history.versions.length, 2); assert.equal(history.pending, null);
+  assert.equal(history.versions.length, 1); assert.equal(history.pending, null); assert.equal(history.review.candidates.length, 3);
   await page.evaluate(() => closeSettings());
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => openSettings());
@@ -52,8 +52,8 @@ try {
       await g.page.evaluate(() => boostStop()); release(); await pending;
     } else await g.page.evaluate(() => boostStart());
     await g.page.waitForFunction(() => boostSession && !boostSession.active);
-    assert.equal(g.batch.writes.length, scenario === 'budget' ? 1 : scenario === 'automatic' ? 3 : scenario === 'validation' ? 1 : 0, scenario);
-    if (scenario === 'validation') assert.equal(g.batch.calls.length, 2, 'failed candidate stops remaining files');
+    assert.equal(g.batch.writes.length, scenario === 'automatic' ? 3 : 0, scenario);
+    if (scenario === 'validation') assert(g.batch.calls.length >= 3, 'candidate rejection is reported without applying it');
     assert.deepEqual(g.state.errors, [], scenario);
     await g.context.close();
   }
