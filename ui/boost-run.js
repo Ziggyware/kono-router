@@ -25,7 +25,10 @@ async function boostStart({ automatic = false } = {}) {
   boostSession = b; improvementRender(); boostRenderRun();
   try {
     if (document.hidden || !wsp.open || current !== 'chat' || wsp.dirty || wsp.stale || chatCtl) throw new Error('Open an idle workspace and save edits before boosting');
+    // Persist before network planning so a reload cannot silently erase an interrupted run.
+    boostSaveRun(b);
     const plan = await boostPlan(b.config);
+    if (b.stop || boostSession !== b || b.base !== apiBase() || b.session !== sessionId() || b.startPath !== wsp.editing || b.activity !== improvement.lastInput || document.hidden || !wsp.open || current !== 'chat' || wsp.dirty || wsp.stale || chatCtl || (!b.manual && !preferences.improve)) throw new Error(b.stop ? 'Stop requested during planning' : 'Workspace or activity changed during planning; retry');
     b.paths = plan.paths; b.note = `${b.paths.length} eligible files; ${plan.skipped.length} skipped. Run configuration is frozen.`;
     boostSaveRun(b); boostRenderRun();
     if (!b.paths.length) {
@@ -53,17 +56,19 @@ async function boostStart({ automatic = false } = {}) {
   }
 }
 function boostStop() {
-  if (boostSession) { boostSession.stop = true; boostSession.note = 'Stop requested; any save/check/recovery already underway will finish.'; }
+  if (boostSession?.active) { boostSession.stop = true; boostSession.note = 'Stop requested; any save/check/recovery already underway will finish.'; }
   if (!improvement.job?.saving) improvement.job?.abort.abort();
-  boostRenderRun();
+  improvementRender(); boostRenderRun();
 }
 async function boostResetBudgets() {
   if (boostSession?.active || improvement.job) throw new Error('Wait for the current run');
   const plan = await boostPlan(boostConfig, true);
   for (const path of plan.paths) {
+    if (plan.session !== sessionId() || plan.base !== apiBase()) throw new Error('Session/router changed while resuming budgets; some files may already be resumed');
     const key = JSON.stringify([plan.base, plan.session, path]);
     await improvementExclusive(key, async () => {
       const record = await improvementLoad(key);
+      if (plan.session !== sessionId() || plan.base !== apiBase()) throw new Error('Session/router changed while resuming budgets; some files may already be resumed');
       if (record.pending) throw new Error(path + ': recover the pending change first');
       record.used = 0; record.paused = false; record.note = 'Boost scope budget resumed.';
       await improvementStore(key, record);

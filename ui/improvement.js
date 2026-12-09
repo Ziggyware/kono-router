@@ -41,8 +41,7 @@ async function improvementRunLocked(action = 'improve', targetIndex = null, opti
       improvementStage(job, 'Validating the proposed change');
       await boostValidate(job, target.source, baseline, current.sha);
     } else {
-      if (record.versions.length >= 9) throw new Error('History is full. Export it, then clear it to continue');
-      if (record.versions[record.cursor]?.sha !== current.sha) { record.versions.push(current); record.cursor = record.versions.length - 1; }
+      improvementAppendVersion(record, current);
       record.used++; record.pending = { before: current, after: current }; record.note = 'Reviewing one focused improvement…';
       record = await improvementStore(job.key, record);
       improvement.note = record.note; improvementRender();

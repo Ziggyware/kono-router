@@ -26,3 +26,18 @@ function improvementRecord(value) {
   return structuredClone(v);
 }
 const improvementKey = (path) => JSON.stringify([apiBase(), sessionId(), path]);
+
+// Bounded rolling checkpoints. Keep the original and the selected version;
+// remove the oldest other checkpoint only when adding a new one would exceed
+// the limit. A pending write has its own before/after recovery journal.
+function improvementAppendVersion(record, snapshot) {
+  if (record.versions[record.cursor]?.sha === snapshot.sha) return;
+  while (record.versions.length >= 10) {
+    const remove = record.versions.findIndex((_, index) => index !== 0 && index !== record.cursor);
+    if (remove < 0) throw new Error('Cannot safely compact improvement history');
+    record.versions.splice(remove, 1);
+    if (remove < record.cursor) record.cursor--;
+  }
+  record.versions.push(snapshot);
+  record.cursor = record.versions.length - 1;
+}
