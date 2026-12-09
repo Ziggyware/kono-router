@@ -23,6 +23,7 @@
 <link rel="stylesheet" href="/ui/improvement.css">
 <link rel="stylesheet" href="/ui/boost.css">
 <link rel="stylesheet" href="/ui/refinement.css">
+<link rel="stylesheet" href="/ui/ui-config.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -575,6 +576,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
         <nav class="settings-nav" aria-label="Settings sections">
           <button type="button" data-settings-target="settings-appearance" aria-current="location">Appearance</button>
           <button type="button" data-settings-target="settings-behavior">Conversation</button>
+          <button type="button" data-settings-target="settings-components">Interface components</button>
           <button type="button" data-settings-target="settings-editor">Code editor</button>
           <button type="button" data-settings-target="settings-source">Source boosting</button>
           <button type="button" data-settings-target="settings-generation">Generation</button>
@@ -595,7 +597,8 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
             </div>
           </div>
           <div id="appearance-preference-fields"></div>
-          <button type="button" class="btn q" id="reset-appearance-preferences">Reset interface colors</button>
+          <button type="button" class="btn q" id="reset-appearance-preferences">Reset interface preferences</button>
+          <p id="appearance-preference-status" role="status" class="dim"></p>
           <div class="setrow">
             <div><div class="lbl">Density</div><div class="dim">Comfortable or compact touch targets</div></div>
             <button class="chip sel" data-density="comfortable">Comfortable</button>
@@ -613,10 +616,17 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           <button class="btn q" id="reset-preferences" type="button">Restore preference defaults</button>
           <p id="preference-status" role="status" class="dim"></p>
         </div>
+        <div class="setgroup" id="settings-components">
+          <div class="setgroup-h"><div><b>Interface components</b><small>Customize navigation, chat, input and workspace surfaces. Custom colors may reduce contrast.</small></div></div>
+          <div id="component-preference-fields"></div>
+          <button type="button" class="btn q" id="reset-component-preferences">Reset component settings</button>
+          <p id="component-preference-status" role="status" class="dim"></p>
+        </div>
         <div class="setgroup" id="settings-editor">
           <div class="setgroup-h"><div><b>Code editor</b><small>Syntax colors are saved on this device. Custom colors may reduce contrast.</small></div></div>
           <div id="editor-preference-fields"></div>
           <button type="button" class="btn q" id="reset-editor-preferences">Reset editor settings</button>
+          <p id="editor-preference-status" role="status" class="dim"></p>
         </div>
         <div class="setgroup" id="settings-source">
           <div class="setgroup-h"><div><b>Source boosting</b><small>Opt-in automatic edits, with local checkpoints and Previous/Next in the editor</small></div></div>

@@ -19,7 +19,8 @@ These settings apply immediately, save under `nk.preferences` in this browser, a
 | Check spelling | On | Controls the browser's composer spellcheck. |
 | Reading width | Standard | Narrow (600 px), standard (800 px), or wide (1,100 px), bounded by the viewport. |
 | Models per comparison | 3 | Compare two, three, or four models from the composer menu. |
-| Request timeout | 120 seconds | Whole seconds from 10 through 300, including streaming. In-flight requests retain the timeout captured when they started. Stop cancels ordinary chat independently. |
+| Chat inactivity timeout | 180 seconds | Ordinary chat times out only after no response bytes or keepalives for the configured interval (30–1,800 seconds). Stop cancels immediately. Server, proxy, and upstream deadlines can still end the request. |
+| Other request timeout | 120 seconds | Total deadline for other requests, from 10 through 300 seconds; it no longer cuts off an active ordinary chat stream. In-flight requests retain their starting setting. |
 
 Restore conversation defaults resets this group only. Restore generation defaults remains separate. Clearing all data retains its confirmation step; feature removal performs no storage deletion or destructive migration.
 

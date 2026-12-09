@@ -1,0 +1,27 @@
+/* Settings-controlled surfaces only; sandbox preview content is intentionally untouched. */
+:focus-visible { outline-width: var(--ui-focus-width, 2px) !important; outline-color: var(--ui-focus-color, var(--acc)) !important; }
+#thread .msg .md { font-size: var(--chat-font-size, 14px); line-height: var(--chat-line-height, 175%); }
+#thread > .msg { margin-bottom: var(--chat-gap, 18px); }
+.composer .wrapc { border-radius: var(--composer-radius, 16px); }
+#wsp-tree .tr { height: var(--tree-row-height, 22px); font-size: var(--tree-font-size, 12px); }
+#wsp-con-b .cl, #wsp-repl-in { font-size: var(--console-font-size, 12px); }
+#wsp-ed .editor-completion { width: min(var(--editor-popup-width, 330px), calc(100% - 20px)); }
+#wsp-ed textarea.wi-ed, #wsp-ed pre.wi-hl { font-family: var(--editor-font-family, var(--mono)) !important; }
+@media (max-width: 860px) { #wsp-tree .tr { height: max(36px, var(--tree-row-height, 22px)); } }
+:root[data-component-nav="custom"] header,
+:root[data-component-nav="custom"] #bnav { background: var(--component-nav-bg); color: var(--component-nav-text); }
+:root[data-component-nav="custom"] header .brand,
+:root[data-component-nav="custom"] header .brand b span,
+:root[data-component-nav="custom"] #nav button,
+:root[data-component-nav="custom"] #bnav button { color: var(--component-nav-text); }
+:root[data-component-user="custom"] #thread .msg.u .body { background: var(--component-user-bg); color: var(--component-user-text); }
+:root[data-component-assistant="custom"] #thread .msg.a .md { background: var(--component-assistant-bg); color: var(--component-assistant-text); }
+:root[data-component-assistant="custom"] #thread .msg.a .md h1,
+:root[data-component-assistant="custom"] #thread .msg.a .md h2,
+:root[data-component-assistant="custom"] #thread .msg.a .md h3 { color: inherit; }
+:root[data-component-composer="custom"] .composer .wrapc { background: var(--component-composer-bg); color: var(--component-composer-text); }
+:root[data-component-composer="custom"] #cinput { color: var(--component-composer-text); }
+:root[data-component-workspace="custom"] #wsp-tree,
+:root[data-component-workspace="custom"] #wsp-con-b { background: var(--component-workspace-bg); color: var(--component-workspace-text); }
+:root[data-component-workspace="custom"] #wsp-tree .tr:not([aria-selected="true"]) .nm,
+:root[data-component-workspace="custom"] #wsp-con-b .cl:not(.warn):not(.error):not(.info):not(.repl-in):not(.repl-err):not(.repl-meta) { color: var(--component-workspace-text); }
