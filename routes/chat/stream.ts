@@ -72,9 +72,12 @@ try {
           if (setup.agentRoundsNow() > 0 && headHasTools && toolRound < setup.agentRoundsNow() && !master.signal.aborted) {
             yield status({ type: "activity", stage: "collecting_tool_call", round: toolRound + 1, trace_id: root.traceId });
             let quiet: CompletionResult & { finish?: string };
+            const generation = root.child("generation", { tuple: cand.tupleId, round: toolRound, mode: "collect_tool_call" });
             try {
               quiet = await collectUpstream(up);
+              generation.end("ok", { finish: quiet.finish });
             } catch (e) {
+              generation.end("error", { error: errText(e).slice(0, 200) });
               if (!master.signal.aborted) recordTupleFailure(cand.tupleId, errText(e)).catch(logErr);
               root.event("tool_round_failed", { tuple: cand.tupleId, error: errText(e).slice(0, 200) });
               if (++quietFails >= 2) {
@@ -194,13 +197,25 @@ try {
             return chunk(out, null);
           };
           try {
-            for (const d of up.head) {
-              const f = wire(d);
-              if (f) yield f;
-            }
-            for await (const d of up.tail) {
-              const f = wire(d);
-              if (f) yield f;
+            // Attempt spans end at the first usable token, not at stream completion.
+            // Include downstream backpressure in this wall-clock interval; it is not
+            // a measurement of provider compute time alone.
+            const generation = root.child("generation", { tuple: cand.tupleId, round: toolRound, mode: "stream" });
+            try {
+              for (const d of up.head) {
+                const f = wire(d);
+                if (f) yield f;
+              }
+              for await (const d of up.tail) {
+                const f = wire(d);
+                if (f) yield f;
+              }
+              generation.end("ok", { finish });
+            } catch (e) {
+              generation.end("error", { error: errText(e).slice(0, 200) });
+              throw e;
+            } finally {
+              generation.end("unset", { outcome: "interrupted" });
             }
             if (holdCalls && streamedCalls.size > 0) {
               const late = [...streamedCalls.values()].sort((a, b) => a.index - b.index)

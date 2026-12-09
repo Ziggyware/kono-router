@@ -37,12 +37,15 @@ const buffered = async (): Promise<Response> => {
             let produced: { cand: ScoredCandidate; res: CompletionResult & { finish?: string } } | null = null;
             for (let round = 0; round < 2; round++) {
               const { cand, up } = await dispatch();
+              const generation = root.child("generation", { tuple: cand.tupleId, round: toolRound, mode: "buffered" });
               try {
                 const res = await collectUpstream(up);
+                generation.end("ok", { finish: res.finish });
                 recordTupleSuccess(cand.tupleId, res.ttftMs, res.totalMs, res.estTokens).catch(logErr);
                 produced = { cand, res };
                 break;
               } catch (e) {
+                generation.end("error", { error: errText(e).slice(0, 200) });
                 if (master.signal.aborted) break;
                 state.lastErr = e;
                 root.event("generation_failed", { tuple: cand.tupleId, error: errText(e).slice(0, 200) });
