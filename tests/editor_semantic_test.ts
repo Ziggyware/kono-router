@@ -68,3 +68,10 @@ Deno.test("editor handles assignment patterns, shorthand bindings and private fi
   const privateName = occurrences(source, result, "#size");
   assert(privateName[0].symbol === privateName[1].symbol && privateName[0].detail.includes("initializer: 2"), "private field identity/value");
 });
+Deno.test("semantic definition points at the resolved binding including relative imports", () => {
+  const source = 'import { item } from "./dep"; function run(item: string) { return item; } console.log(item);';
+  const result = analyze(source, "src/main.ts", undefined, {"src/dep.ts":"export const item = 42;"});
+  const uses = occurrences(source, result, "item") as Array<Token & {definition?: {path:string;line:number;col:number}}>;
+  assert(uses.at(-1)?.definition?.path === "src/dep.ts", "import use resolves to imported declaration");
+  assert(uses[2].definition?.path === "src/main.ts" && uses[2].definition?.col !== uses[0].definition?.col, "shadowed parameter resolves locally");
+});

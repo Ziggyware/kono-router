@@ -49,7 +49,7 @@ async function improvementRun(action = 'improve', index = null) {
   if (improvement.job) return;
   const key = improvementKey(wsp.editing);
   try {
-    await improvementExclusive(key, () => key === improvementKey(wsp.editing) ? improvementRunLocked(action, index) : undefined);
+    await improvementExclusive(key, () => key === improvementKey(wsp.editing) ? improvementRunLocked(action, index, { manual: action === 'choose' || action === 'keep' }) : undefined);
   } catch (e) { improvement.blocked = true; improvement.note = e.message; improvementRender(); }
 }
 async function improvementClear(key, record) {

@@ -10,7 +10,7 @@ function improvementJob(options = {}) {
   if (options.batch) return boostFileJob(options);
   const ed = $('#wi-ed'), path = wsp.editing;
   if (!ed || !BOOST_SOURCE.test(path || '') || ed.value.length > 16000 || wsp.dirty || wsp.stale || chatCtl || wsp.building || wsp.holdFix) throw new Error('Waiting for an idle, saved source file (maximum 16,000 characters)');
-  return { ed, path, profile: boostParse(boostConfig), manual: false, base: apiBase(), key: improvementKey(path), source: ed.value, abort: new AbortController(), saving: false };
+  return { ed, path, profile: boostParse(boostConfig), manual: options.manual === true, base: apiBase(), key: improvementKey(path), source: ed.value, abort: new AbortController(), saving: false };
 }
 async function improvementRunLocked(action = 'improve', targetIndex = null, options = {}) {
   if (improvement.job) return;
@@ -21,6 +21,13 @@ async function improvementRunLocked(action = 'improve', targetIndex = null, opti
     record = await improvementLoad(job.key);
     if (action === 'recover') { await improvementRecover(job, record); return; }
     if (record.pending) throw new Error('An interrupted operation needs Recover before continuing');
+    if (record.review && !['choose', 'keep'].includes(action)) throw new Error('Choose or discard the pending comparison before continuing');
+    if (action === 'keep') {
+      if (!record.review) throw new Error('No comparison to discard');
+      record.review = null; record.paused = true; record.note = 'Kept the current file; comparison discarded. Resume budget to run again.';
+      await improvementStore(job.key, record); improvement.note = record.note; improvement.blocked = false;
+      return { status: 'unchanged', reason: record.note };
+    }
     if (action === 'resume') {
       record.used = 0; record.paused = false; record.note = 'Resumed: at most three improvement attempts.';
       await improvementStore(job.key, record); improvement.blocked = false; if (boostSession) boostSession.emptyKey = null; improvement.note = record.note; improvement.next = Date.now() + preferences.improveInterval * 1000; return;
@@ -35,7 +42,46 @@ async function improvementRunLocked(action = 'improve', targetIndex = null, opti
     const baseline = await improvementCheck(job);
     if (baseline.errors) throw new Error('Fix existing workspace errors before automatic improvement');
     let target;
-    if (action === 'history') {
+    if (action === 'choose') {
+      const review = record.review, candidate = review?.candidates[targetIndex];
+      if (!review || !candidate || candidate.status !== 'valid') throw new Error('That candidate is unavailable');
+      if (current.sha !== review.original.sha || current.source !== review.original.source) throw new Error('Original file changed since comparison; keep current file and generate a new comparison');
+      target = candidate.snapshot;
+      improvementStage(job, 'Revalidating selected candidate');
+      await boostValidate(job, target.source, baseline, current.sha);
+    } else if (action === 'improve' && job.batch?.manual) {
+      improvementAppendVersion(record, current);
+      record.review = { original: current, candidates: [] };
+      record.note = 'Generating comparison candidates; the original remains unchanged.';
+      record = await improvementStore(job.key, record);
+      for (let i = record.used; i < 3; i++) {
+        improvementFresh(job, true);
+        record.used++; record = await improvementStore(job.key, record);
+        improvementStage(job, `Generating candidate ${i + 1} of 3`);
+        let entry;
+        try {
+          const proposal = await improvementRequest(job, i + 1);
+          improvementFresh(job, true);
+          if (!proposal.changed) entry = { status: 'unchanged', reason: proposal.reason, snapshot: null };
+          else if (record.review.candidates.some((c) => c.snapshot?.source === proposal.source)) entry = { status: 'rejected', reason: 'Duplicate of an earlier candidate.', snapshot: null };
+          else {
+            const snapshot = { source: proposal.source, sha: await improvementHash(proposal.source), reason: proposal.reason, at: Date.now() };
+            improvementStage(job, `Validating candidate ${i + 1} of 3`);
+            await boostValidate(job, snapshot.source, baseline, current.sha);
+            improvementFresh(job, true);
+            entry = { status: 'valid', reason: proposal.reason, snapshot };
+          }
+        } catch (error) {
+          improvementFresh(job, true); // cancellation and changed state abort the whole run
+          entry = { status: 'rejected', reason: String(error.message || error).slice(0, 600), snapshot: null };
+        }
+        record.review.candidates.push(entry);
+        record.note = `Comparison: ${record.review.candidates.length} candidate(s) generated; choose a version.`;
+        record = await improvementStore(job.key, record);
+      }
+      improvement.note = record.note; improvement.blocked = false;
+      return { status: 'review', reason: record.note };
+    } else if (action === 'history') {
       target = record.versions[targetIndex];
       if (!target || current.sha !== record.versions[record.cursor]?.sha) throw new Error('History conflict: current file is not the selected version');
       improvementStage(job, 'Validating the proposed change');
@@ -54,7 +100,8 @@ async function improvementRunLocked(action = 'improve', targetIndex = null, opti
       await boostValidate(job, target.source, baseline, current.sha);
     }
     record = await improvementCommit(job, record, target, baseline, action === 'history' ? targetIndex : null);
-    improvement.note = record.note;
+    if (action === 'choose') { record.review = null; record.paused = true; record.note = 'Selected candidate applied. Automatic improvement paused; resume explicitly to continue.'; record = await improvementStore(job.key, record); }
+    improvement.note = record.note; improvement.blocked = false;
     if (wsp.live) await wspProbe().catch(() => {}); else await wsRefresh(true).catch(() => {});
     return { status: 'applied', reason: target.reason };
   } catch (e) {

@@ -324,9 +324,14 @@ function kitAskAboutFile(recipe = "") {
   const path = wsp.editing || wsp.sel || "";
   const ed = $("#wi-ed");
   const sel = ed && ed.selectionEnd > ed.selectionStart ? ed.value.slice(ed.selectionStart, ed.selectionEnd).slice(0, 3500) : "";
-  const line = ed ? ed.value.slice(0, ed.selectionStart).split("\n").length : 0;
+  const beforeCaret = ed ? ed.value.slice(0, ed.selectionStart) : '';
+  const line = ed ? beforeCaret.split("\n").length : 0;
+  const column = ed ? beforeCaret.length - beforeCaret.lastIndexOf("\n") : 0;
+  const semanticHint = ed && /\.(?:[cm]?[jt]s|[jt]sx)$/i.test(path)
+    ? wsp.dirty ? " The editor has unsaved changes: fs_semantic sees only the saved workspace, so its positions and results may differ." : ` For symbol-level investigation, fs_semantic can inspect the saved workspace at line ${line}, column ${column}; verify its limitations and workspace signature.`
+    : "";
   const ctx = path && !path.endsWith("/")
-    ? `\n\nContext: workspace file \`${path}\`${line ? ` (caret at line ${line})` : ""}.${sel ? `\n\nSelected code:\n\`\`\`${langOf(path)}\n${sel}\n\`\`\`` : " Read it with fs_read first, then edit it in place with fs_patch."}`
+    ? `\n\nContext: workspace file \`${path}\`${line ? ` (caret at line ${line}, column ${column})` : ""}.${semanticHint}${sel ? `\n\nSelected code:\n\`\`\`${langOf(path)}\n${sel}\n\`\`\`` : " Read it with fs_read first, then edit it in place with fs_patch."}`
     : "";
   const base = recipe || (sel ? "Explain this selected code, point out any bugs or edge cases, and suggest concrete improvements" : `Review \`${path || "this project"}\` for bugs, edge cases and clarity, and apply safe improvements with fs_patch`);
   stagePrompt(base + ctx);

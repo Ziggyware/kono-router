@@ -13,12 +13,26 @@ function improvementWaitReason(now = Date.now()) {
   if (wsp.building) return 'Wait for the workspace build to finish.';
   if (wsp.holdFix) return 'Wait for the workspace safety operation to finish.';
   if (boostSession?.emptyKey && boostSession.emptyKey === boostIdleKey()) return 'No eligible files in this scope. Change the scope, files, or resume file budgets to try again.';
-  if (now < Math.max(improvement.next, improvement.lastInput + preferences.improveInterval * 1000)) return `Waiting for the ${preferences.improveInterval}-second idle interval or cooldown; editing resets the idle timer.`;
+  const readyAt = Math.max(improvement.next, improvement.lastInput + preferences.improveInterval * 1000);
+  if (now < readyAt) return `Waiting ${Math.ceil((readyAt - now) / 1000)}s for the idle interval or cooldown; edits reset the idle timer.`;
   return '';
 }
+let improvementPreferenceState = null;
 function improvementPreferences() {
-  improvement.lastInput = Date.now(); improvement.blocked = false;
-  if (!preferences.improve) { if (!improvement.job?.saving) improvement.job?.abort.abort(); improvement.note = 'No passes scheduled'; }
+  const state = `${preferences.improve}:${preferences.improveInterval}`;
+  if (state !== improvementPreferenceState) {
+    if (improvementPreferenceState !== null) {
+      const enabling = !improvementPreferenceState.startsWith('true:') && preferences.improve;
+      improvement.lastInput = enabling ? Date.now() - preferences.improveInterval * 1000 : Date.now();
+      if (enabling) improvement.next = 0;
+      improvement.blocked = false;
+    }
+    improvementPreferenceState = state;
+  }
+  if (!preferences.improve) {
+    if (improvement.job && !improvement.job.manual && !improvement.job.saving) improvement.job.abort.abort();
+    if (!boostSession?.active) improvement.note = 'No passes scheduled';
+  }
   improvementRender();
 }
 globalThis.improvementSettings = improvementPreferences;

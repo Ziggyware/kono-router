@@ -124,6 +124,7 @@ export function mergeToolDeclarations(clientTools: unknown[], options: { names?:
  *  clipboard, planning and exact compute. Admin tools are never auto-attached. */
 export const DEFAULT_AUTO_TOOLS = [
   "agent_team",
+  "agent_workflow",
   "app_debug",
   "app_test",
   "calculate",
@@ -131,6 +132,7 @@ export const DEFAULT_AUTO_TOOLS = [
   "crypto",
   "data",
   "embed",
+  "eval_cases",
   "fs_delete",
   "fs_grep",
   "fs_list",
@@ -138,6 +140,7 @@ export const DEFAULT_AUTO_TOOLS = [
   "fs_patch",
   "fs_patch_symbol",
   "fs_read",
+  "fs_semantic",
   "fs_read_symbol",
   "fs_outline",
   "fs_find_refs",
@@ -196,8 +199,8 @@ export function defaultAutoToolNames(): string[] {
  *  for; the savings that matter come from dropping the long tail
  *  (clipboard, embed, rag admin, crypto, http) where it cannot apply. */
 const TOOL_PLANE_CORE = [
-  "fs_read", "fs_read_symbol", "fs_outline", "fs_find_refs", "fs_write", "fs_patch", "fs_patch_symbol", "fs_list", "fs_grep", "ws_check",
-  "app_debug", "app_test", "agent_team", "task", "ws_checkpoint", "ws_restore",
+  "fs_read", "fs_semantic", "fs_read_symbol", "fs_outline", "fs_find_refs", "fs_write", "fs_patch", "fs_patch_symbol", "fs_list", "fs_grep", "ws_check",
+  "app_debug", "app_test", "agent_team", "agent_workflow", "task", "ws_checkpoint", "ws_restore",
   "code_overview", "code_feature", "code_file", "code_query", "code_symbol", "code_routes", "code_split_plan", "code_dependencies", "code_tests", "code_audit", "code_cycles",
 ];
 const CLASS_TOOL_FOCUS: Record<string, string[]> = {

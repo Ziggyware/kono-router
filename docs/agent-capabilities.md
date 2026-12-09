@@ -66,3 +66,37 @@ and checks are self-reported, not independent verification. Recording is
 best-effort: an unavailable store does not fail the team run. This is telemetry,
 not automatic creation or application of skills, validation of learned behavior,
 version history, or rollback.
+
+### Dependency-aware agent workflows
+
+`agent_workflow` executes up to 12 role-scoped subagent steps as a DAG, with at
+most four concurrent steps per wave. Each step has an `id`, `role`, `task`,
+optional `depends_on` IDs, and optional `model`. The complete graph is checked
+for unknown, duplicate, self-referential, and cyclic dependencies before any
+step starts. A prerequisite is considered done only when its runner succeeds and
+its structured report says `done: true`; failed or blocked prerequisites block
+all descendants, while unrelated branches continue. Step start/end events are
+emitted through the existing event hook.
+
+Tasks share the workspace but do not automatically receive prior reports; give
+each a self-contained assignment and avoid conflicting concurrent edits. Status
+and reports are self-reported and do not independently verify work. This is an
+in-request executor, not a durable workflow engine: no persistence, restart,
+retry, task-board settlement, automatic reviewer, or automatic rollback is
+provided. Cancellation signals running agents, but side effects already made are
+not undone and stopping depends on the runner honoring cancellation. Use an
+explicit reviewer step and workspace checkpoints where appropriate.
+
+### Saved-workspace semantic navigation
+
+`fs_semantic({path, line, column})` gives agents TypeScript-resolved quick
+information, definitions and up to 200 references at a 1-based UTF-16 position.
+It uses the current tenant's **saved** JS/TS workspace, verifies source hashes
+and the workspace signature during analysis, and fails rather than silently
+indexing a subset when more than 120 source files or 2 MB are present. It does
+not load external packages or standard libraries, evaluate code, or see unsaved
+editor buffers; unresolved or dynamic references can be missed. The returned
+workspace signature can be checked before edits. Builder, debugger, tester and
+reviewer subagents can use it, subject to their existing file permissions.
+The editor's Ask AI prompt includes the caret location and warns when its
+buffer is unsaved; it does not automatically transmit semantic results.

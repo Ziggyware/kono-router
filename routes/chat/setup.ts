@@ -47,7 +47,7 @@ let autoRequest = body.tools === "auto" || body.tools === true
       : body.kono_tools ?? c.req.header("x-kono-tools") ?? c.req.header("x-nokey-tools") ?? undefined;
 if (builder && autoRequest === undefined && clientTools.length === 0) autoRequest = "auto";
 if (toolPlaneEnabled()) await hydrateForgedTools().catch(logErr);
-let autoTools = toolPlaneEnabled() ? resolveAutoToolNames(autoRequest)?.filter((n) => n !== "agent_team" || !(Number(c.req.header("x-kono-depth") ?? c.req.header("x-nokey-depth") ?? 0) >= 1)) ?? null : null;
+let autoTools = toolPlaneEnabled() ? resolveAutoToolNames(autoRequest)?.filter((n) => !(n === "agent_team" || n === "agent_workflow") || !(Number(c.req.header("x-kono-depth") ?? c.req.header("x-nokey-depth") ?? 0) >= 1)) ?? null : null;
 if (autoTools && !builder && (autoRequest === "auto" || autoRequest === true || autoRequest === "*")) {
       const earlyCtx = classifyTask({
         messages,

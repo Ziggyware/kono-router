@@ -35,7 +35,7 @@ async function boostPlan(config, includePaused = false) {
     if (f.bytes > 64000) { skipped.push({ path: f.path, reason: 'File exceeds bounded source size' }); continue; }
     const record = await improvementLoad(JSON.stringify([base, session, f.path]));
     fresh();
-    if (!includePaused && (record.pending || record.paused || record.used >= 3)) { skipped.push({ path: f.path, reason: record.pending ? 'Recovery needed' : record.paused ? 'File paused' : 'Attempt budget exhausted' }); continue; }
+    if (!includePaused && (record.pending || record.review || record.paused || record.used >= 3)) { skipped.push({ path: f.path, reason: record.pending ? 'Recovery needed' : record.review ? 'Comparison awaiting choice' : record.paused ? 'File paused' : 'Attempt budget exhausted' }); continue; }
     eligible.push({ path: f.path, used: record.used });
   }
   // Prefer less-attempted files so a small run budget does not repeatedly

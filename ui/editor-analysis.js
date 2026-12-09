@@ -72,6 +72,11 @@ function analyzeEditor(source, path, library = null, workspaceFiles = {}) {
           symbols.set(symbol, info);
         }
         token.symbol = info.id;
+        const declarationFile = canonical(decl.getSourceFile().fileName);
+        if (declarationFile !== '/lib.es5.d.ts' && files.has(declarationFile)) {
+          const position = decl.getSourceFile().getLineAndCharacterOfPosition(decl.getStart(decl.getSourceFile()));
+          token.definition = { path: declarationFile.slice(1), line: position.line + 1, col: position.character + 1 };
+        }
         token.band = info.band;
         const typeNode = ts.isPropertyAccessExpression(node.parent) && node.parent.name === node ? node.parent : node;
         const type = checker.typeToString(checker.getTypeAtLocation(typeNode)).slice(0, 160);

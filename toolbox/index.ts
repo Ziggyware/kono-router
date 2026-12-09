@@ -8,9 +8,11 @@ import { evaluationTools } from "./evaluation.ts";
 import { peerTools } from "./peers.ts";
 import { skillTools } from "./skills.ts";
 import { fileTools } from "./files.ts";
+import { semanticTools } from "./workspace-semantic.ts";
 import { projectTools } from "./project.ts";
 import { testingTools } from "./testing.ts";
 import { teamTools } from "./team.ts";
+import { workflowTools } from "./workflow.ts";
 import { memoryTools } from "./memory.ts";
 import { ragTools } from "./rag.ts";
 import { embedTools } from "./vector.ts";
@@ -37,9 +39,11 @@ export function toolboxTools(api: ToolboxApi): ToolSpec[] {
     ...peerTools,
     ...skillTools,
     ...fileTools,
+    ...semanticTools,
     ...projectTools,
     ...testingTools,
     ...teamTools,
+    ...workflowTools,
     ...memoryTools,
     ...ragTools,
     ...embedTools,

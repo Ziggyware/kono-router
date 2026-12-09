@@ -19,11 +19,15 @@ async function improvementHash(source) {
   return btoa(String.fromCharCode(...hash)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 function improvementRecord(value) {
-  if (value === null || value === undefined) return { rev: 0, used: 0, paused: false, versions: [], cursor: -1, pending: null, note: '' };
+  if (value === null || value === undefined) return { rev: 0, used: 0, paused: false, versions: [], cursor: -1, pending: null, review: null, note: '' };
   const v = value;
   const snapshot = (s) => s && typeof s.source === 'string' && s.source.length <= 16000 && typeof s.sha === 'string' && /^[\w-]{22}$/.test(s.sha) && typeof s.reason === 'string' && s.reason.length <= 600 && Number.isSafeInteger(s.at);
   if (!v || typeof v !== 'object' || !Number.isSafeInteger(v.rev) || v.rev < 0 || !Number.isInteger(v.used) || v.used < 0 || v.used > 3 || typeof v.paused !== 'boolean' || !Array.isArray(v.versions) || v.versions.length > 10 || !v.versions.every(snapshot) || !Number.isInteger(v.cursor) || v.cursor < -1 || v.cursor >= v.versions.length || (v.versions.length > 0 && v.cursor < 0) || typeof v.note !== 'string' || v.note.length > 1000 || (v.pending !== null && (!snapshot(v.pending.before) || !snapshot(v.pending.after)))) throw new Error('Invalid improvement history; export or clear it before continuing');
-  return structuredClone(v);
+  if (v.review !== undefined && v.review !== null) {
+    const r = v.review;
+    if (!r || !snapshot(r.original) || !Array.isArray(r.candidates) || r.candidates.length > 3 || r.candidates.some((c) => !c || !['valid', 'unchanged', 'rejected'].includes(c.status) || typeof c.reason !== 'string' || c.reason.length > 600 || (c.status === 'valid' ? !snapshot(c.snapshot) : c.snapshot !== null))) throw new Error('Invalid improvement comparison');
+  }
+  return structuredClone({ ...v, review: v.review ?? null });
 }
 const improvementKey = (path) => JSON.stringify([apiBase(), sessionId(), path]);
 
