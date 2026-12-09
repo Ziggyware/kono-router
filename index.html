@@ -248,6 +248,18 @@
         <div class="wsp-panes" id="wsp-panes">
         <div class="wsp-ed" id="wsp-ed" role="tabpanel" aria-label="Editor" hidden></div>
         <div class="wsp-view" id="wsp-view" role="tabpanel" aria-label="Preview">
+          <details class="pixel-panel">
+            <summary>Pixel diagnostics</summary>
+            <p>Sample the visible preview with permission, or upload a screenshot. Uploaded images are not verified as the current preview.</p>
+            <div class="pixel-actions">
+              <button type="button" data-pixel="capture">Capture preview pixels</button>
+              <label>Upload preview screenshot <input id="pixel-upload" type="file" accept="image/png,image/jpeg,image/webp"></label>
+              <label>Custom coordinates (x,y; x,y) <input id="pixel-points" type="text" placeholder="10,20; 100,100"></label>
+              <button type="button" data-pixel="resample">Resample image</button>
+              <button type="button" data-pixel="clear">Clear</button>
+            </div>
+            <pre id="pixel-output" aria-live="polite">Capture or upload an image to sample pixels.</pre>
+          </details>
           <div class="wsp-stage" id="wsp-stage">
             <iframe id="wsp-frame" title="Live view" sandbox="allow-scripts allow-modals allow-forms allow-popups"></iframe>
             <div class="wsp-empty" id="wsp-empty" hidden></div>

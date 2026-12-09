@@ -24,25 +24,22 @@ async function open(path, text) {
 const ready = () => page.waitForSelector('.sem-token[data-symbol]');
 try {
   await page.goto(origin); await open('sample.ts', source); await ready();
-  assert.match(await page.locator('.sem-status').textContent(), /ES5 core types/);
+  assert.match(await page.locator('.sem-status').textContent(), /ES2022 and browser types/);
   assert.equal(await page.locator('#wi-hl code').textContent(), source + '\n');
   assert.equal(await page.locator('#wi-hl img').count(), 0, 'source is inert text');
   const symbols = await page.locator('.sem-name').evaluateAll((els) => els.filter((e) => e.textContent === 'total').map((e) => e.dataset.symbol));
   assert.equal(symbols[0], symbols[1]); assert.equal(symbols[2], symbols[3]); assert.notEqual(symbols[0], symbols[2]);
   await page.locator('#wi-ed').evaluate((ed) => { ed.setSelectionRange(5, 5); ed.dispatchEvent(new Event('select')); });
   assert.match(await page.locator('.sem-detail').textContent(), /type: number.*literal initializer: 12/);
-  assert.equal(await page.locator('.sem-active').count(), 2);
   for (const theme of ['light', 'dark']) {
     await page.evaluate((t) => setTheme(t), theme);
-    const styles = await page.locator('.sem-name').first().evaluate((el) => ({ bg: getComputedStyle(el).backgroundColor, line: getComputedStyle(el).textDecorationStyle, width: el.getBoundingClientRect().width }));
-    assert.notEqual(styles.bg, 'rgba(0, 0, 0, 0)'); assert.equal(styles.line, 'solid');
-    assert(styles.width > 0);
+    assert((await page.locator('.sem-name').first().boundingBox()).width > 0);
   }
-  await page.locator('.sem-legend button').click();
-  assert.equal(await page.locator('.sem-name').first().evaluate((el) => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
-  await open('again.ts', source); await ready();
-  assert.equal(await page.locator('.sem-legend button').getAttribute('aria-pressed'), 'false');
-  await page.locator('.sem-legend button').click();
+  await page.locator('.sem-toggle').click();
+  assert.equal(await page.locator('.sem-panel').isHidden(), true);
+  await open('again.ts', source);
+  assert.equal(await page.locator('.sem-toggle').getAttribute('aria-pressed'), 'false');
+  await page.locator('.sem-toggle').click(); await ready();
   await page.locator('#wi-ed').fill('const oldName = 1;');
   await page.locator('#wi-ed').fill('const latestName = 2;'); await ready();
   assert.equal(await page.locator('#wi-hl code').textContent(), 'const latestName = 2;\n');

@@ -1,16 +1,8 @@
 # Semantic workspace editor
 
-Open a JavaScript or TypeScript file in Workspace → Code. Syntax text colors show token kinds; additional tint bands and line patterns show source relationships without changing the editable text or character spacing.
+Open a JavaScript or TypeScript file in Workspace → Code. Syntax colors show token kinds. Local semantic analysis identifies bindings and their references without changing editable text or character spacing.
 
-- **Tint:** a binding and its references share a band. Four theme colors are reused, so tint alone is not a unique identifier. Moving the caret onto a symbol outlines only that exact binding's occurrences, including correct lexical shadowing.
-- **Solid underline:** declaration.
-- **Dotted underline:** read/reference.
-- **Double underline:** assignment/write.
-- **Wavy underline:** read and write, such as `+=` or `++`.
-- **Dashed underline:** property access/key.
-- **Literal tint and text color:** strings/regex/template text, numbers, and boolean/null literals have separate token-kind treatments. Comments and punctuation remain quieter.
-
-The inspector beneath the legend displays the selected token's role, inferred type, declaration line, and literal initializer where available. A mutable variable's initializer is explicitly an **initializer**, not its current value. Calls, computed expressions, imported values, and absent initializers remain unknown; the editor never evaluates source code. The inspector is an accessible live output and the textarea retains its normal keyboard/selection behavior. Token bands can be turned off with the pressed-state button; this preference is saved on this device.
+The semantic inspector displays the selected token's role, inferred type, declaration line, and literal initializer where available. A mutable variable's initializer is explicitly an **initializer**, not its current value. Calls, computed expressions, imported values, and absent initializers remain unknown; the editor never evaluates source code. The inspector is an accessible live output and the textarea retains its normal keyboard and selection behavior. The toolbar controls whether analysis is enabled and where the inspector is docked; these preferences are saved on this device.
 
 ## Analysis boundary
 
@@ -25,7 +17,7 @@ Upgrade to a full project language service when complete dependency-aware types 
 ## Verification
 
 - `deno test -A tests/editor_semantic_test.ts`: binding identity, shadowing, assignment patterns, private fields, static values, JSX/templates/regex/Unicode ranges, malformed/oversized input, and the pinned asset response.
-- With the app running and Playwright Core installed: `CHROMIUM_PATH=/path/to/chromium node tests/editor_browser.mjs`. This also runs `editor_visual_checks.mjs`: source escaping, caret inspection, band preference, newer edits, unsupported languages, 4.5:1 rendered token contrast, desktop/mobile overlay metrics, scroll/wrap behavior, and worker-unavailable fallback.
+- With the app running and Playwright Core installed: `CHROMIUM_PATH=/path/to/chromium node tests/editor_browser.mjs`. This also runs `editor_visual_checks.mjs`: source escaping, caret inspection, semantic preference, newer edits, unsupported languages, 4.5:1 rendered token contrast, desktop/mobile overlay metrics, scroll/wrap behavior, and worker-unavailable fallback.
 
 ## Semantic rename
 

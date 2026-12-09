@@ -58,3 +58,9 @@ inspect and retire or rename them. Deploy and restart to clear any previously
 registered in-memory collision. This does not repair unrelated forged code:
 its JavaScript runs in the router environment, where CommonJS `require` is not
 available; use supported `api` capabilities instead.
+
+### Verification audit (2026-12-08)
+
+See [verification-audit.md](verification-audit.md) for the current automated
+and Chromium results, fixes, eight skipped external KV tests, and unverified
+live/cross-browser behavior. The earlier no-browser note above is historical.

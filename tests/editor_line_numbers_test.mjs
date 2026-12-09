@@ -18,10 +18,10 @@ test('line numbers track logical lines, trailing newline, scrolling and lifecycl
   const lines = ctx.editorLineNumbers(ed, wrap);
   assert.deepEqual(mirror.rows.map(r => r.dataset.line), ['1', '2', '3', '4']);
   assert.equal(mirror.rows[1].textContent, '\u200b');
-  assert.equal(wrap.style['--wi-gutter-width'], '5ch');
+  assert.equal(wrap.style['--wi-gutter-width'], '43px');
   ed.scrollTop = 48; ed.events.scroll(); assert.equal(mirror.style.transform, 'translateY(-48px)'); assert.equal(mirror.updates, 1);
   ed.clientWidth = 235; observer.fn(); assert.equal(mirror.style.width, '235px');
-  ed.value = Array(1000).fill('x').join('\n'); lines.sync(); assert.equal(mirror.rows.length, 1000); assert.equal(wrap.style['--wi-gutter-width'], '6ch');
+  ed.value = Array(1000).fill('x').join('\n'); lines.sync(); assert.equal(mirror.rows.length, 1000); assert.equal(wrap.style['--wi-gutter-width'], '52px');
   ed.value = ''; lines.sync(); assert.equal(mirror.rows.length, 1);
   lines.detach(); assert.equal(observer.disconnected, true); assert.equal(ed.events.scroll, undefined);
 });
