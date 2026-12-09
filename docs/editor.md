@@ -44,3 +44,7 @@ An automatic run with no eligible files waits until the scope or workspace listi
 Source-boost history retains up to ten checkpoints per file. When adding a checkpoint to a full history, it keeps the original and currently selected checkpoints and removes the oldest other intermediate checkpoint. Export history before it fills if every intermediate version is needed. The current baseline is kept until a proposed change passes the existing static checks and is saved; it is not a claim that the latest version is globally the best. The three-attempt budget and recovery journal still apply.
 
 Boost planning checks the complete workspace listing, rejects duplicate or invalid entries, and rechecks the session and selection after asynchronous history reads. Within the run file limit, it prioritizes eligible files with fewer prior attempts, then sorts ties by path. A stop or workspace change during planning cancels the run before file work starts. A run interrupted during planning is retained in local run summaries.
+
+## Editor colors
+
+Settings → Code editor selects a Visual Studio–inspired palette (following the app's light/dark theme), the original app colors, or a custom palette. The custom background, text, keyword, string, number, comment, and function/type colors are stored in browser preferences; Restore preference defaults resets them. Custom colors are not automatically contrast-checked. The semantic renderer colors comments and resolved function/type names where available; unsupported or invalid files continue to use the syntax-only fallback.

@@ -575,6 +575,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
         <nav class="settings-nav" aria-label="Settings sections">
           <button type="button" data-settings-target="settings-appearance" aria-current="location">Appearance</button>
           <button type="button" data-settings-target="settings-behavior">Conversation</button>
+          <button type="button" data-settings-target="settings-editor">Code editor</button>
           <button type="button" data-settings-target="settings-source">Source boosting</button>
           <button type="button" data-settings-target="settings-generation">Generation</button>
           <button type="button" data-settings-target="settings-connection">Connection</button>
@@ -609,6 +610,10 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           <div id="preference-fields"></div>
           <button class="btn q" id="reset-preferences" type="button">Restore preference defaults</button>
           <p id="preference-status" role="status" class="dim"></p>
+        </div>
+        <div class="setgroup" id="settings-editor">
+          <div class="setgroup-h"><div><b>Code editor</b><small>Syntax colors are saved on this device. Custom colors may reduce contrast.</small></div></div>
+          <div id="editor-preference-fields"></div>
         </div>
         <div class="setgroup" id="settings-source">
           <div class="setgroup-h"><div><b>Source boosting</b><small>Opt-in automatic edits, with local checkpoints and Previous/Next in the editor</small></div></div>

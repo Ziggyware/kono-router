@@ -112,10 +112,34 @@ const ENGINES: Record<string, (q: string, n: number, ctx: ToolContext) => Promis
   wikipedia: searchWikipedia,
 };
 
+/** Prefer distinct hostnames while retaining the fused ranking within each host.
+ * Host diversity is a coverage heuristic, not a guarantee of independent sources. */
+export function diversifyHits<T extends { url: string }>(hits: T[], limit: number): T[] {
+  const queues = new Map<string, T[]>();
+  for (const hit of hits) {
+    let host: string;
+    try { host = new URL(hit.url).hostname.toLowerCase().replace(/^www\./, ""); }
+    catch { host = hit.url; }
+    const queue = queues.get(host) ?? [];
+    queue.push(hit); queues.set(host, queue);
+  }
+  const out: T[] = [];
+  while (out.length < limit && queues.size) {
+    for (const [host, queue] of queues) {
+      const hit = queue.shift();
+      if (hit) out.push(hit);
+      if (!queue.length) queues.delete(host);
+      if (out.length >= limit) break;
+    }
+  }
+  return out;
+}
+
 /** Fuse every engine that answered with reciprocal rank fusion. */
-export async function search(query: string, opts: { limit?: number; engine?: string; ctx: ToolContext }): Promise<{ hits: Array<Hit & { score: number; engines: string[] }>; engines: string[] }> {
+export async function search(query: string, opts: { limit?: number; engine?: string; diversify?: boolean; ctx: ToolContext }): Promise<{ hits: Array<Hit & { score: number; engines: string[] }>; engines: string[]; engines_failed: string[]; engines_empty: string[] }> {
   const limit = Math.min(Math.max(opts.limit ?? 8, 1), 20);
   const wanted = opts.engine && opts.engine !== "auto" ? [opts.engine] : ["duckduckgo", "wikipedia", "mojeek"];
+  if (wanted.some((name) => !Object.hasOwn(ENGINES, name))) throw new Error("unknown search engine");
   const runs = await Promise.allSettled(wanted.map((name) => ENGINES[name](query, limit, opts.ctx)));
   const answers = runs.flatMap((r, i) => (r.status === "fulfilled" && r.value.length ? [{ engine: wanted[i], hits: r.value }] : []));
   const merged = new Map<string, { hit: Hit; score: number; engines: string[] }>();
@@ -132,9 +156,11 @@ export async function search(query: string, opts: { limit?: number; engine?: str
     });
   }
   const max = Math.max(...[...merged.values()].map((m) => m.score), 1e-9);
-  const hits = [...merged.values()]
+  const ranked = [...merged.values()]
     .map((m) => ({ ...m.hit, score: Number((m.score / max).toFixed(4)), engines: m.engines }))
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit);
-  return { hits, engines: answers.map((a) => a.engine) };
+    .sort((a, b) => b.score - a.score);
+  const hits = opts.diversify ? diversifyHits(ranked, limit) : ranked.slice(0, limit);
+  return { hits, engines: answers.map((a) => a.engine),
+    engines_failed: runs.flatMap((r, i) => r.status === "rejected" ? [wanted[i]] : []),
+    engines_empty: runs.flatMap((r, i) => r.status === "fulfilled" && !r.value.length ? [wanted[i]] : []) };
 }

@@ -82,12 +82,21 @@ function editorAttach(ed, path) {
   editorDetach = () => { clearTimeout(timer); stop(); };
   return sync;
 }
+function editorGapMarkup(text) {
+  let at = 0, result = '';
+  const comments = /\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g;
+  for (const match of text.matchAll(comments)) {
+    result += esc(text.slice(at, match.index)) + `<span class="sem-comment">${esc(match[0])}</span>`;
+    at = match.index + match[0].length;
+  }
+  return result + esc(text.slice(at));
+}
 function editorMarkup(source, tokens) {
   let at = 0, html = '';
   for (const t of tokens) {
-    html += `<span class="sem-gap">${esc(source.slice(at, t.start))}</span>`;
+    html += `<span class="sem-gap">${editorGapMarkup(source.slice(at, t.start))}</span>`;
     html += `<span class="sem-token sem-${t.kind} sem-${t.role}"${t.symbol ? ` data-symbol="${esc(t.symbol)}"` : ''}>${esc(source.slice(t.start, t.end))}</span>`;
     at = t.end;
   }
-  return html + `<span class="sem-gap">${esc(source.slice(at))}</span>`;
+  return html + `<span class="sem-gap">${editorGapMarkup(source.slice(at))}</span>`;
 }
