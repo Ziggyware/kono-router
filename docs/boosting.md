@@ -41,3 +41,12 @@ Four built-ins: Modern balanced, Modern web, Correctness and security, Performan
 Omitted configuration fields take validated defaults. Names allow letters, numbers, underscores, spaces and hyphens (1–40 characters). Profiles/configuration use browser storage, not cloud synchronization. Scope budget resumption is explicit and bounded, and never deletes history.
 
 Ten bounded run summaries per router/session persist locally, including paths, outcomes and frozen configuration. Interrupted summaries are labeled, not silently resumed. Result buttons open files for Previous/Next/Recover. Configuration contains no API secrets, but objectives/paths and exported history can be sensitive; share deliberately.
+
+### Upstream model unavailable
+
+The router can return an HTTP 200 completion marked degraded when no upstream
+model succeeds. Source Boost recognizes this as an upstream failure rather than
+parsing it as a proposal. It pauses without changing the source or consuming the
+failed proposal attempt; a previously generated comparison candidate is retained.
+Check router health or choose a working model, then resume the paused file (or
+resolve the retained comparison). This does not fix the upstream outage itself.
