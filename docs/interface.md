@@ -50,3 +50,18 @@ The internal provider registry, routing policies, feedback learning, scheduled p
 - `deno task index` regenerates the committed code index; `deno task index:check` verifies freshness.
 
 Browser regressions mock inference, block external assets, and check persistence, invalid saved input, timeout propagation, retained views, keyboard dismissal, mobile geometry, ordinary chat behavior, and delayed workspace-script initialization.
+
+### Chat progress and long waits
+
+Streaming chat shows the latest known phase (routing, receiving a tool request,
+running tools, checking verification, or receiving a response) and elapsed
+time. After 15 seconds without a progress update it distinguishes a connection
+still receiving data from one with no recent data. A keepalive proves only that
+bytes are arriving, not that the model or a tool is making progress. Use **Stop**
+to cancel; a live **trace** button is available when the router supplies a trace
+ID (viewing traces requires admin access). A stream that ends without its final
+completion marker is reported as incomplete; partial text is retained.
+
+Buffered responses cannot show intermediate phases: their progress display
+says so. Progress reporting does not automatically repair a stuck upstream or
+a hung tool, and does not expose internal progress of remote models or peers.

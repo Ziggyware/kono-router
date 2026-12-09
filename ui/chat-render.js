@@ -59,9 +59,9 @@ function paint(el, m, i) {
   const live = Boolean(k.live);
   const meta = [];
   if (k.degraded) meta.push(`<span class="warn">all endpoints failed · status only · not added to chat history</span>`);
-  else if (live && !k.ttft) meta.push(`<span class="live">${k.routing ? `routing · ${k.routing} attempts` : "routing"}</span>`);
-  else if (live && k.toolRun) meta.push(`<span class="live">tool round ${esc(k.rounds)} · ${esc(k.toolRun)}</span>`);
-  else if (live) meta.push(`<span class="live">streaming</span>`);
+  else if (live && k.activity) meta.push(`<span class="live chat-activity">${esc(chatActivityText(k.activity, performance.now()))}</span>`);
+  else if (live) meta.push(`<span class="live">working</span>`);
+  if (live && k.trace) meta.push(`<button data-act="trace" data-tr="${esc(k.trace)}" title="View trace (requires admin access)">trace</button>`);
   if (k.tuple) meta.push(`<b title="${esc(k.provider ?? "")}">${esc(k.tuple)}</b>`);
   $(".meta", el).innerHTML = meta.join("");
   const rs = $("details.rs", el);
