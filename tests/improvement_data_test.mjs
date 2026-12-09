@@ -26,3 +26,28 @@ test('source settings reject hostile or unbounded persisted values', async () =>
   for (const raw of ['29', '3601', '1.5', '"60"']) assert.equal(vm.runInContext(`parsePreferences({improveInterval:${raw}}).improveInterval`, ctx), 120);
   assert.equal(vm.runInContext('parsePreferences({improve:true,improveInterval:30}).improve', ctx), true);
 });
+
+test('rolling history keeps the original and selected checkpoint while adding new versions', () => {
+  vm.runInContext(`
+    var history = { versions: Array.from({length:10}, (_, i) => ({sha:'v' + i})), cursor: 4 };
+    improvementAppendVersion(history, {sha:'next'});
+  `, c);
+  const result = JSON.parse(vm.runInContext('JSON.stringify(history)', c));
+  assert.equal(result.versions.length, 10);
+  assert.deepEqual(result.versions.map(v => v.sha), ['v0','v2','v3','v4','v5','v6','v7','v8','v9','next']);
+  assert.equal(result.cursor, 9);
+  vm.runInContext(`improvementAppendVersion(history, {sha:'next'})`, c);
+  assert.equal(vm.runInContext('history.versions.length', c), 10);
+});
+
+test('repeated appends remain bounded and retain the active and original checkpoints', () => {
+  vm.runInContext(`
+    var rolling = { versions: [{sha:'original'}], cursor: 0 };
+    for (let i=0; i<50; i++) improvementAppendVersion(rolling, {sha:'v'+i});
+  `, c);
+  const result = JSON.parse(vm.runInContext('JSON.stringify(rolling)', c));
+  assert.equal(result.versions.length, 10);
+  assert.equal(result.versions[0].sha, 'original');
+  assert.equal(result.versions[result.cursor].sha, 'v49');
+  assert.equal(result.versions[result.cursor-1].sha, 'v48');
+});

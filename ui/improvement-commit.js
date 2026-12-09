@@ -23,7 +23,7 @@ async function improvementCommit(job, record, target, baseline, cursor = null) {
     if (improvementRegressed(baseline, after)) throw new Error('Workspace static checks regressed');
     const actual = await improvementCurrent(job);
     if (actual.sha !== target.sha) throw new Error('File changed after validation');
-    if (cursor === null) { record.versions.push(target); record.cursor = record.versions.length - 1; }
+    if (cursor === null) improvementAppendVersion(record, target);
     else { record.cursor = cursor; record.paused = true; }
     record.pending = null;
     record.note = cursor === null ? `Applied: ${target.reason}. Static checks passed; runtime behavior is not proven.` : 'History version restored. Automatic improvement paused; Resume to continue.';

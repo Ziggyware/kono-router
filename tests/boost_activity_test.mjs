@@ -37,3 +37,32 @@ test('empty automatic run records the scope fingerprint and an actionable outcom
   h.exec('wsFiles.push({path:"new.js",bytes:2,mtime:2})');
   assert.equal(h.exec('boostSession.emptyKey === boostIdleKey()'),false);
 });
+
+test('stop while planning prevents work from starting', async () => {
+ const h=harness(); let resolve; h.ctx.boostPlan=()=>new Promise(r=>{resolve=r});
+ const promise=h.exec('boostStart({automatic:true})'); h.exec('boostStop()');
+ resolve({paths:['x.js'],skipped:[]}); await promise;
+ assert.equal(h.exec('boostSession.active'),false);
+ assert.match(h.exec('boostSession.note'),/Stop requested during planning/);
+ assert.equal(h.exec('boostSession.results.length'),0);
+});
+
+test('planning is recorded as active before the listing completes', async () => {
+ const h=harness(); let resolve; h.ctx.boostPlan=()=>new Promise(r=>{resolve=r});
+ const promise=h.exec('boostStart({automatic:true})');
+ assert.equal(h.exec('boostRuns()[0].active'),true);
+ assert.equal(h.exec('boostRuns()[0].note'),'Planning scope…');
+ resolve({paths:[],skipped:[]}); await promise;
+ assert.equal(h.exec('boostRuns()[0].active'),false);
+});
+test('resume stops if the session changes during a history read', async () => {
+ const h=harness(); let session='one', resolve;
+ h.ctx.sessionId=()=>session;
+ h.ctx.boostPlan=async()=>({paths:['x.js'],session:'one',base:'/api'});
+ h.ctx.improvementExclusive=async(_k,fn)=>fn();
+ h.ctx.improvementLoad=()=>new Promise(r=>{resolve=r});
+ let writes=0; h.ctx.improvementStore=async()=>{writes++};
+ const promise=h.exec('boostResetBudgets()');
+ await new Promise(r=>setImmediate(r)); session='two'; resolve({pending:null});
+ await assert.rejects(promise,/Session\/router changed/); assert.equal(writes,0);
+});
