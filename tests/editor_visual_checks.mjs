@@ -5,6 +5,8 @@ export async function checkEditorVisual(page, open) {
     await page.setViewportSize({ width, height: 900 });
     await open('geometry.ts', source);
     await page.waitForSelector('.sem-token[data-symbol]');
+    assert.equal(await page.locator('.wi-line-row').count(), source.split('\n').length);
+    assert.equal(await page.locator('.wi-line-mirror').getAttribute('aria-hidden'), 'true');
     for (const theme of ['light', 'dark']) {
       await page.evaluate((t) => setTheme(t), theme);
       const pairs = await page.locator('#wi-hl').evaluate((pre) => {
@@ -26,9 +28,19 @@ export async function checkEditorVisual(page, open) {
       return ed.scrollTop === pre.scrollTop && ed.scrollLeft === pre.scrollLeft && ['fontFamily', 'fontSize', 'lineHeight', 'padding', 'tabSize', 'letterSpacing'].every((key) => a[key] === b[key]);
     });
     assert(aligned, `${width}: overlay geometry and scroll`);
+    assert.equal(await page.locator('.wi-line-mirror').evaluate((el) => getComputedStyle(el).transform), 'matrix(1, 0, 0, 1, 0, -130)');
     await page.evaluate(() => { wsp.wrap = true; wspRenderEditor(true); });
     await page.waitForSelector('.sem-token[data-symbol]');
     assert.equal(await page.locator('#wi-ed').evaluate((ed) => getComputedStyle(ed).whiteSpace), 'pre-wrap');
+    const geometry = await page.evaluate(() => {
+      const ed = document.querySelector('#wi-ed'), rows = document.querySelectorAll('.wi-line-row'), mirror = document.querySelector('.wi-line-mirror');
+      const a = getComputedStyle(ed), b = getComputedStyle(mirror);
+      return { first: rows[0].getBoundingClientRect().height, wrapped: rows[1].getBoundingClientRect().height, thirdTop: rows[2].getBoundingClientRect().top, secondBottom: rows[1].getBoundingClientRect().bottom, same: ['fontFamily', 'fontSize', 'lineHeight', 'padding', 'tabSize', 'letterSpacing'].every((key) => a[key] === b[key]) };
+    });
+    assert(geometry.same && geometry.wrapped > geometry.first && Math.abs(geometry.thirdTop - geometry.secondBottom) < 1, `${width}: wrapped logical line geometry`);
+    await page.locator('#wi-ed').fill('first\nsecond\n');
+    assert.equal(await page.locator('.wi-line-row').count(), 3);
+    assert.equal(await page.locator('.wi-line-row').last().getAttribute('data-line'), '3');
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.evaluate(() => { wsp.wrap = false; });
   }

@@ -218,3 +218,11 @@ The dock position and visibility are saved locally. Ask AI stages the current
 caret’s bounded semantic detail in the composer when available, including partial
 snapshot and unsaved-buffer status. Review the staged text before sending: it
 may include source-derived values, and inferred types are not runtime proof.
+
+## Line numbers
+
+The workspace code editor displays logical line numbers in a fixed gutter. The
+numbers follow edits and vertical scrolling, expand for longer files, and align
+with the first visual row when soft wrap is enabled. The gutter is decorative
+for assistive technology; the textarea remains the editable control. Numbered
+rows are rendered for the whole file, so very large files can be slower to edit.
