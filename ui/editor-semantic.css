@@ -16,11 +16,11 @@
 }
 
 /* VS-inspired editor palettes are independent of the surrounding interface. */
-:root[data-editor-theme="vscode"] #wsp-ed {
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"]) #wsp-ed {
   --editor-bg:#1e1e1e; --editor-fg:#d4d4d4; --editor-key:#c586c0;
   --editor-str:#ce9178; --editor-num:#b5cea8; --editor-comment:#6a9955; --editor-fn:#dcdcaa;
 }
-:root[data-editor-theme="vscode"][data-theme="light"] #wsp-ed {
+:root[data-editor-theme="vscode"][data-theme="light"] #wsp-ed, :root[data-editor-theme="vscodeLight"] #wsp-ed {
   --editor-bg:#ffffff; --editor-fg:#1f1f1f; --editor-key:#af00db;
   --editor-str:#a31515; --editor-num:#098658; --editor-comment:#008000; --editor-fn:#795e26;
 }
@@ -28,34 +28,40 @@
   --editor-bg:var(--editor-custom-background); --editor-fg:var(--editor-custom-text); --editor-key:var(--editor-custom-keyword);
   --editor-str:var(--editor-custom-string); --editor-num:var(--editor-custom-number); --editor-comment:var(--editor-custom-comment); --editor-fn:var(--editor-custom-function);
 }
-:root:is([data-editor-theme="vscode"], [data-editor-theme="custom"]) #wsp-ed .wi-hl { background:var(--editor-bg); color:var(--editor-fg); }
-:root:is([data-editor-theme="vscode"], [data-editor-theme="custom"]) #wsp-ed textarea.wi-ed.hl { caret-color:var(--editor-fg); }
-:root:is([data-editor-theme="vscode"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-token,
-:root:is([data-editor-theme="vscode"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-gap,
-:root:is([data-editor-theme="vscode"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-punctuation { color:var(--editor-fg); }
-:root:is([data-editor-theme="vscode"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-keyword,
-:root:is([data-editor-theme="vscode"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .hl-kw { color:var(--editor-key); }
-:root:is([data-editor-theme="vscode"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-string,
-:root:is([data-editor-theme="vscode"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .hl-str { color:var(--editor-str); background:none; }
-:root:is([data-editor-theme="vscode"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-number,
-:root:is([data-editor-theme="vscode"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .hl-num { color:var(--editor-num); background:none; }
-:root:is([data-editor-theme="vscode"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-literal,
-:root:is([data-editor-theme="vscode"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .hl-lit { color:var(--editor-key); background:none; }
-:root:is([data-editor-theme="vscode"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-comment,
-:root:is([data-editor-theme="vscode"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .hl-comm { color:var(--editor-comment); }
-:root:is([data-editor-theme="vscode"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .hl-fn,
-:root:is([data-editor-theme="vscode"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .hl-type { color:var(--editor-fn); }
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl { background:var(--editor-bg); color:var(--editor-fg); }
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed textarea.wi-ed.hl { caret-color:var(--editor-fg); }
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-token,
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-gap,
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-punctuation { color:var(--editor-fg); }
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-keyword,
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .hl-kw { color:var(--editor-key); }
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-string,
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .hl-str { color:var(--editor-str); background:none; }
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-number,
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .hl-num { color:var(--editor-num); background:none; }
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-literal,
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .hl-lit { color:var(--editor-key); background:none; }
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-comment,
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .hl-comm { color:var(--editor-comment); }
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .hl-fn,
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .hl-type { color:var(--editor-fn); }
 
-:root:is([data-editor-theme="vscode"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-function,
-:root:is([data-editor-theme="vscode"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-type { color:var(--editor-fn); }
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-function,
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-type { color:var(--editor-fn); }
 .sem-controls { display:inline-flex; align-items:center; gap:5px; flex-wrap:wrap; }
 .sem-controls label { display:inline-flex; align-items:center; gap:4px; color:var(--dim); font-size:11px; }
 .sem-controls select { color:var(--fg); background:var(--bg-2); border:1px solid var(--line-2); font:inherit; }
 .sem-panel[hidden] { display:none; }
-.editor-completion { position:absolute; z-index:5; right:10px; top:10px; width:min(330px, calc(100% - 20px)); max-height:45%; display:flex; flex-direction:column; border:1px solid var(--line-2); border-radius:6px; box-shadow:0 6px 24px #0005; background:var(--bg-2); color:var(--fg); }
+.editor-completion { position:absolute; z-index:5; left:0; top:0; width:min(330px, calc(100% - 20px)); max-height:45%; display:flex; flex-direction:column; border:1px solid var(--line-2); border-radius:6px; box-shadow:0 6px 24px #0005; background:var(--editor-popup-background, var(--bg-2)); color:var(--editor-popup-text, var(--fg)); }
 .editor-completion[hidden] { display:none; }
 .editor-completion-head { padding:7px 9px; color:var(--dim); font:11px/1.4 var(--sans); border-bottom:1px solid var(--line); }
 .editor-completion-list { overflow:auto; }
-.editor-completion-list button { display:flex; justify-content:space-between; align-items:center; gap:10px; width:100%; border:0; padding:5px 9px; color:var(--fg); background:transparent; text-align:left; font:12px/1.4 var(--mono); cursor:pointer; }
-.editor-completion-list button[aria-selected="true"], .editor-completion-list button:hover { background:var(--acc-soft); color:var(--acc); }
+.editor-completion-list button { display:flex; justify-content:space-between; align-items:center; gap:10px; width:100%; border:0; padding:5px 9px; color:var(--editor-popup-text, var(--fg)); background:transparent; text-align:left; font:12px/1.4 var(--mono); cursor:pointer; }
+.editor-completion-list button[aria-selected="true"], .editor-completion-list button:hover { background:var(--editor-popup-selection, var(--acc-soft)); color:var(--editor-popup-text, var(--acc)); }
 .editor-completion-list small { color:var(--dim); font:10px var(--sans); }
+
+/* Keep textarea and highlighted overlay geometrically identical. */
+#wsp-ed textarea.wi-ed, #wsp-ed pre.wi-hl { font-size:var(--editor-font-size, 12px) !important; line-height:var(--editor-line-height, 1.55) !important; tab-size:var(--editor-tab-size, 2); }
+
+:root[data-editor-chrome="custom"] #wsp-ed .wi-acts, :root[data-editor-chrome="custom"] #wsp-ed .sem-panel { background:var(--editor-chrome-background, var(--bg-2)); color:var(--editor-chrome-text, var(--fg)); border-color:var(--editor-chrome-border, var(--line)); }
+:root[data-editor-chrome="custom"] #wsp-ed .wi-acts button, :root[data-editor-chrome="custom"] #wsp-ed .sem-panel .sem-detail { color:var(--editor-chrome-text, var(--fg)); border-color:var(--editor-chrome-border, var(--line)); }

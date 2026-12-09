@@ -10,9 +10,29 @@ function editorCompletionAttach(ed, path) {
   box.innerHTML = '<div class="editor-completion-head" role="status"></div><div class="editor-completion-list" role="listbox" aria-label="Code suggestions"></div>';
   wrap.append(box);
   const head = $('.editor-completion-head', box), list = $('.editor-completion-list', box);
-  let worker = null, timer = null, deadline = null, revision = 0, chosen = 0, snapshot = null, items = [], applying = false;
-  const stop = () => { clearTimeout(timer); clearTimeout(deadline); worker?.terminate(); worker = null; };
-  const close = () => { revision++; stop(); box.hidden = true; items = []; snapshot = null; };
+  let worker = null, timer = null, deadline = null, revision = 0, chosen = 0, snapshot = null, items = [], applying = false, fetching = false, pendingContext = null;
+  const stop = () => { clearTimeout(timer); clearTimeout(deadline); };
+  const terminate = () => { stop(); worker?.terminate(); worker = null; };
+  // Start loading the compiler while the user starts editing, not on the first request.
+  if (enabled && supported) {
+    try { worker = new Worker('/ui/editor-completion-worker.js'); worker.onerror = (e) => { e.preventDefault(); terminate(); }; } catch {}
+  }
+  const close = () => { revision++; stop(); pendingContext = null; box.hidden = true; items = []; snapshot = null; };
+  // Mirror textarea typography and wrapping to measure the real caret, including tabs and scroll.
+  const position = () => {
+    if (typeof getComputedStyle !== 'function' || !wrap.getBoundingClientRect) return;
+    const style = getComputedStyle(ed), mirror = document.createElement('div'), marker = document.createElement('span');
+    const props = ['fontFamily','fontSize','fontWeight','fontStyle','fontStretch','lineHeight','letterSpacing','wordSpacing','textTransform','textIndent','tabSize','paddingTop','paddingRight','paddingBottom','paddingLeft','borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth','boxSizing'];
+    Object.assign(mirror.style, {position:'absolute', visibility:'hidden', pointerEvents:'none', left:'0', top:'0', width:ed.clientWidth + 'px', whiteSpace:style.whiteSpace, overflowWrap:style.overflowWrap, wordBreak:style.wordBreak});
+    for (const prop of props) mirror.style[prop] = style[prop];
+    mirror.textContent = ed.value.slice(0, ed.selectionStart); marker.textContent = '\u200b'; mirror.append(marker); wrap.append(mirror);
+    const rect = marker.getBoundingClientRect(), parent = wrap.getBoundingClientRect(), line = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.5;
+    const x = rect.left - parent.left + ed.offsetLeft - ed.scrollLeft, y = rect.top - parent.top + ed.offsetTop - ed.scrollTop;
+    mirror.remove();
+    const width = Math.min(box.offsetWidth || 330, wrap.clientWidth), height = box.offsetHeight || 160;
+    box.style.left = Math.max(0, Math.min(x, wrap.clientWidth - width)) + 'px';
+    box.style.top = Math.max(0, Math.min(y + line + height <= wrap.clientHeight ? y + line : y - height, wrap.clientHeight - height)) + 'px';
+  };
   const render = () => {
     list.replaceChildren();
     items.forEach((item, i) => {
@@ -34,7 +54,7 @@ function editorCompletionAttach(ed, path) {
     close();
     if (!enabled) return;
     if (!supported || ed.value.length > 100000) {
-      if (manual) { box.hidden = false; head.textContent = !supported ? 'Suggestions support JS/TS files.' : 'Suggestions are limited to 100,000 characters.'; list.replaceChildren(); }
+      if (manual) { box.hidden = false; head.textContent = !supported ? 'Suggestions support JS/TS files.' : 'Suggestions are limited to 100,000 characters.'; list.replaceChildren(); position(); }
       return;
     }
     const source = ed.value, offset = ed.selectionStart;
@@ -42,9 +62,10 @@ function editorCompletionAttach(ed, path) {
     const prefix = /[\p{L}\p{N}_$]*$/u.exec(source.slice(0, offset))[0];
     if (!manual && prefix.length < 2 && source[offset - 1] !== '.') return;
     const id = revision;
+    pendingContext = { id, source, offset, manual };
     timer = setTimeout(async () => {
       let timedOut = false;
-      const failed = (message) => { if (id !== revision) return; timedOut = true; stop(); if (manual && ed.isConnected) { box.hidden = false; head.textContent = message; list.replaceChildren(); } };
+      const failed = (message) => { if (id !== revision) return; timedOut = true; terminate(); if (manual && ed.isConnected) { box.hidden = false; head.textContent = message; list.replaceChildren(); position(); } };
       deadline = setTimeout(() => failed('Suggestions timed out. Try again.'), 15000);
       try {
         const files = Object.create(null);
@@ -55,27 +76,36 @@ function editorCompletionAttach(ed, path) {
             selected.push(f); bytes += f.bytes || 0;
           }
           const missing = selected.filter((f) => wsp.cache.get(f.path)?.sig !== wspSig(f));
-          if (missing.length) await wspFetch(missing);
-          for (const f of selected) { const c = wsp.cache.get(f.path); if (c && !c.binary && typeof c.content === 'string' && c.content.length <= 100000) files[f.path] = c.content; }
+          if (missing.length && !fetching) {
+            fetching = true;
+            wspFetch(missing).then(() => {
+              const loaded = missing.some(f => wsp.cache.get(f.path)?.sig === wspSig(f));
+              fetching = false;
+              const pending = pendingContext;
+              if (loaded && pending && pending.id === revision && ed.isConnected && document.activeElement === ed && ed.value === pending.source && ed.selectionStart === pending.offset && ed.selectionEnd === pending.offset) request(pending.manual);
+            }).catch(() => {}).finally(() => { fetching = false; });
+          }
+          for (const f of selected) { const c = wsp.cache.get(f.path); if (c && c.sig === wspSig(f) && !c.binary && typeof c.content === 'string' && c.content.length <= 100000) files[f.path] = c.content; }
         }
         if (id !== revision || timedOut || !ed.isConnected || document.activeElement !== ed || ed.value !== source || ed.selectionStart !== offset || ed.selectionEnd !== offset) return;
-        worker = new Worker('/ui/editor-completion-worker.js');
+        if (!worker) worker = new Worker('/ui/editor-completion-worker.js');
         worker.onerror = (e) => { e.preventDefault(); failed('Suggestions unavailable.'); };
         worker.onmessage = ({ data }) => {
           if (data.id !== revision || !ed.isConnected || document.activeElement !== ed || ed.value !== source || ed.selectionStart !== offset || ed.selectionEnd !== offset) return;
           stop();
-          if (!data.ok || !Array.isArray(data.items) || !Number.isInteger(data.start) || data.start < 0 || data.start > offset || data.end !== offset) { if (manual) { box.hidden = false; head.textContent = 'Suggestions unavailable.'; } return; }
+          if (!data.ok || !Array.isArray(data.items) || !Number.isInteger(data.start) || data.start < 0 || data.start > offset || data.end !== offset) { if (manual) { box.hidden = false; head.textContent = 'Suggestions unavailable.'; list.replaceChildren(); position(); } return; }
           items = data.items.filter((v) => v && typeof v.name === 'string' && /^[\p{L}_$][\p{L}\p{N}_$]*$/u.test(v.name) && typeof v.kind === 'string').slice(0, 40);
           snapshot = { source, offset, start: data.start }; chosen = 0;
-          if (!items.length) { if (manual) { box.hidden = false; head.textContent = data.libraries?.dom === false ? 'No suggestions. Browser type declarations unavailable.' : 'No local suggestions at this position.'; list.replaceChildren(); } return; }
-          box.hidden = false; head.textContent = `${items.length}${data.truncated ? '+' : ''} suggestions${data.libraries?.dom === false ? ' · browser types unavailable' : ''} · ↑↓ choose · Tab/Enter insert · Esc close`; render();
+          if (!items.length) { if (manual) { box.hidden = false; head.textContent = data.libraries?.dom === false ? 'No suggestions. Browser type declarations unavailable.' : 'No local suggestions at this position.'; list.replaceChildren(); position(); } return; }
+          box.hidden = false; head.textContent = `${items.length}${data.truncated ? '+' : ''} suggestions${data.libraries?.dom === false ? ' · browser types unavailable' : ''} · ↑↓ choose · Tab/Enter insert · Esc close`; render(); position();
         };
         worker.postMessage({ id, path, source, offset, files });
       } catch { failed('Suggestions unavailable.'); }
-    }, manual ? 0 : 240);
+    }, manual ? 0 : (typeof preferences !== 'undefined' ? preferences.editorSuggestionDelay : 80));
   };
-  const input = () => { if (!applying) request(false); };
+  const input = (event) => { if (!applying && !event?.isComposing) request(false); };
   const keydown = (e) => {
+    if (e.isComposing || e.keyCode === 229) return;
     if ((e.ctrlKey || e.metaKey) && e.code === 'Space' && !e.altKey) { e.preventDefault(); e.stopImmediatePropagation(); request(true); return; }
     if (box.hidden || !items.length) { if (e.key === 'Escape') { if (!box.hidden) { e.preventDefault(); e.stopImmediatePropagation(); } close(); } return; }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); e.stopImmediatePropagation(); chosen = (chosen + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; render(); }
@@ -84,7 +114,8 @@ function editorCompletionAttach(ed, path) {
     else if (['ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown'].includes(e.key)) close();
   };
   const click = () => close();
-  ed.addEventListener('input', input); ed.addEventListener('keydown', keydown); ed.addEventListener('click', click);
+  const scroll = () => { if (!box.hidden) position(); };
+  ed.addEventListener('input', input); ed.addEventListener('keydown', keydown); ed.addEventListener('click', click); ed.addEventListener('scroll', scroll);
   toggle.addEventListener('click', () => { enabled = !enabled; store.set('editor.completion.enabled', enabled); toggle.setAttribute('aria-pressed', String(enabled)); close(); });
-  return () => { close(); ed.removeEventListener('input', input); ed.removeEventListener('keydown', keydown); ed.removeEventListener('click', click); };
+  return () => { close(); terminate(); ed.removeEventListener('scroll', scroll); ed.removeEventListener('input', input); ed.removeEventListener('keydown', keydown); ed.removeEventListener('click', click); };
 }
