@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="/ui/boost.css">
 <link rel="stylesheet" href="/ui/refinement.css">
 <link rel="stylesheet" href="/ui/ui-config.css">
+<link rel="stylesheet" href="/ui/modern.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -217,14 +218,14 @@
         </div>
         <select id="wsp-vp" aria-label="Viewport width" title="Viewport width"><option value="auto">fit</option><option value="390">390</option><option value="768">768</option><option value="1280">1280</option></select>
         <button type="button" class="wsp-sub-btn" id="wsp-inspect-btn" aria-pressed="false" title="Tap an element in the preview to inspect or restyle it"><svg aria-hidden="true"><use href="#i-crosshair"/></svg><span>Inspect</span></button>
-        <button type="button" class="wsp-sub-btn" data-boost-open="workspace" title="Configure source boosting for this workspace">Boost</button>
+        <button type="button" class="wsp-sub-btn" data-boost-open="workspace" title="Boost the selected or open file once">Boost</button>
         <button type="button" class="wsp-sub-btn" id="wsp-reload" title="Rebuild and reload the live view" aria-label="Reload preview"><svg aria-hidden="true"><use href="#i-refresh"/></svg></button>
         <button type="button" class="wsp-sub-btn" id="wsp-live" aria-pressed="true" title="Rebuild automatically when files change">live</button>
         <button type="button" class="wsp-sub-btn" id="wsp-pop" title="Open the live view in the sandbox window" aria-label="Pop out preview"><svg aria-hidden="true"><use href="#i-expand"/></svg></button>
       </div>
       <div class="boost-activity" id="boost-activity" aria-label="Source boosting activity">
         <span class="boost-activity-dot" aria-hidden="true"></span>
-        <div class="boost-activity-copy"><b id="boost-activity-title">Source boosting off</b><span id="boost-activity-detail" role="status" aria-live="polite">Enable in settings to run automatically when the workspace is idle.</span></div>
+        <div class="boost-activity-copy"><b id="boost-activity-title">Boost on demand</b><span id="boost-activity-detail" role="status" aria-live="polite">Select or open a file, then press Boost. No automatic runs.</span></div>
         <progress id="boost-activity-progress" max="1" value="0" aria-label="Files completed in current source boost" hidden></progress>
         <button type="button" class="btn q" id="boost-activity-stop" hidden>Stop</button>
         <button type="button" class="btn q" id="boost-activity-settings">Settings</button>
@@ -647,7 +648,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           <p id="editor-preference-status" role="status" class="dim"></p>
         </div>
         <div class="setgroup" id="settings-source">
-          <div class="setgroup-h"><div><b>Source boosting</b><small>Opt-in automatic edits, with local checkpoints and Previous/Next in the editor</small></div></div>
+          <div class="setgroup-h"><div><b>Source boosting</b><small>On-demand candidate review, with local checkpoints and Previous/Next in the editor</small></div></div>
           <div id="source-preference-fields"></div>
           <div id="boost-config"></div>
           <p id="source-preference-status" role="status" class="dim"></p>

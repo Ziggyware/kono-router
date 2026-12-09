@@ -1,0 +1,52 @@
+/* Shared visual language. Semantic state colors and user sizing remain configurable. */
+:root, :root[data-theme="light"] {
+  --bg:#f3f6f8; --bg-2:#fff; --bg-3:#eaf0f2;
+  --fg:#172b34; --mid:#435c67; --dim:#546d77; --line:#d3dfe1; --line-2:#8ba2a8;
+  --acc:#087d72; --acc-ink:#fff; --acc-soft:#e0f3ef; --acc-line:#55a89c;
+  --shadow:0 4px 18px rgb(22 56 60 / .08); --shadow-lg:0 20px 60px rgb(14 41 45 / .18);
+}
+:root[data-theme="dark"] {
+  --bg:#121d22; --bg-2:#1a292f; --bg-3:#24363d;
+  --fg:#eaf4f2; --mid:#c0d3d0; --dim:#a0b8b5; --line:#354d52; --line-2:#718e8e;
+  --acc:#85d9c9; --acc-ink:#102d29; --acc-soft:#203f3c; --acc-line:#69ad9e;
+  --shadow:0 4px 18px rgb(0 0 0 / .18); --shadow-lg:0 20px 60px rgb(0 0 0 / .4);
+}
+header { background:var(--bg-2); box-shadow:0 1px 0 var(--line); }
+.brand { gap:9px; }
+.brand > svg { display:block; width:28px; height:28px; }
+.brand b { letter-spacing:-.055em; }
+#nav { gap:5px; }
+#nav button { border-radius:9px; padding:9px 15px; }
+#nav button:hover, #bnav button:hover { background:var(--acc-soft); color:var(--acc); }
+#nav button[aria-selected="true"] { box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--acc) 14%, transparent); }
+.chat-topbar { background:var(--bg-2); }
+.chat-topbar-title b { letter-spacing:-.01em; }
+#thread { background:radial-gradient(ellipse at 75% 5%, color-mix(in srgb, var(--acc-soft) 60%, transparent), transparent 48%); }
+.welcome { max-width:800px; }
+.wmark { margin-bottom:20px; color:var(--acc); }
+.wmark > svg { display:block; width:27px; height:27px; margin-right:10px; }
+.welcome h1 { color:var(--fg); font-weight:650; letter-spacing:-.055em; }
+.welcome p { color:var(--mid); font-size:16px; }
+.welcome .wchips { max-width:520px; gap:10px; }
+.welcome .wchips button, .welcome .wchips button:last-child { border-radius:12px; padding:14px 16px; box-shadow:0 2px 8px rgb(17 50 50 / .035); font-weight:550; transition:background-color .15s, border-color .15s, transform .15s; }
+.welcome .wchips button:hover { transform:translateX(3px); }
+.composer { background:var(--bg); }
+.wrapc { border-radius:15px; padding:7px; box-shadow:var(--shadow); }
+#cinput { background:transparent; }
+.btn, .icon-btn, input:not([type="checkbox"]):not([type="range"]), select, textarea { border-radius:9px; }
+.btn:not(.q) { font-weight:650; }
+.msg.u { border-radius:4px 14px 14px 4px; }
+.setgroup { border-color:var(--line); }
+.setgroup-h { color:var(--fg); }
+.wsp, .side, .sheet { background:var(--bg-2); }
+.wsp-glyph { border-radius:7px; }
+.wsp-subbar { background:var(--bg-3); border-color:var(--line); }
+.builder-brief, .kit-card { border-radius:14px; box-shadow:var(--shadow); }
+#bnav { background:var(--bg-2); border-color:var(--line); }
+@media (max-width:860px) {
+  header { gap:12px; }
+  .welcome { padding:28px 22px; }
+  .welcome h1 { font-size:clamp(34px, 9vw, 48px); }
+  .welcome .wchips button, .welcome .wchips button:last-child { padding:12px 14px; }
+}
+@media (prefers-reduced-motion:reduce) { .welcome .wchips button { transition:none; } .welcome .wchips button:hover { transform:none; } }

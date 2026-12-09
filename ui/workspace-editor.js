@@ -204,12 +204,12 @@ if (savedLayout) $("#wsp-layout").value = savedLayout;
 // number stays beside its first visual row even when a long line wraps.
 function editorLineNumbers(ed, wrap) {
   const mirror = wrap.querySelector('.wi-line-mirror');
-  let source = null, digits = 3, gutter = 0;
+  let source = null, digits = 1, gutter = 0;
   const sync = () => {
     if (source !== ed.value) {
       source = ed.value;
       const lines = source.split('\n'), fragment = document.createDocumentFragment();
-      digits = Math.max(3, String(lines.length).length);
+      digits = String(lines.length).length;
       lines.forEach((line, index) => {
         const row = document.createElement('span');
         row.className = 'wi-line-row'; row.dataset.line = String(index + 1);
@@ -220,7 +220,7 @@ function editorLineNumbers(ed, wrap) {
     // A single pixel width avoids resolving `ch` against different fonts in
     // the textarea, mirror and gutter, especially on mobile and custom fonts.
     const size = typeof getComputedStyle === 'function' ? parseFloat(getComputedStyle(ed).fontSize) || 12 : 12;
-    const width = Math.ceil(digits * size * 0.75 + 16);
+    const width = Math.ceil(digits * size * 0.75 + 6);
     if (width !== gutter) { gutter = width; wrap.style.setProperty('--wi-gutter-width', `${width}px`); }
     mirror.style.width = `${ed.clientWidth}px`;
     mirror.style.transform = `translateY(${-ed.scrollTop}px)`;

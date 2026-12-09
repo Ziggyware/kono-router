@@ -21,7 +21,7 @@ export async function safetyChecks(browser) {
       while (!state.modelCalls.length) await new Promise((resolve) => setTimeout(resolve, 10));
       if (scenario === 'session') await page.evaluate(() => store.set('chat_session', 'another-session'));
       else if (scenario === 'manual') await page.locator('#wi-ed').fill(BASE + '// user draft');
-      else if (scenario === 'stop') await page.evaluate(() => { preferences.improve = false; applyPreferences(); });
+      else if (scenario === 'stop') await page.evaluate(() => boostStop());
       else {
         const other = await f.context.newPage(); await other.goto(page.url());
         const available = await other.evaluate(() => navigator.locks.request('kono-improvement:' + improvementKey('sample.ts'), { ifAvailable: true }, (lock) => Boolean(lock)));

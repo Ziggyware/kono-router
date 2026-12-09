@@ -24,7 +24,7 @@ document.addEventListener('change', async (event) => {
   } catch (e) { boostNotice(e.message); }
 });
 document.addEventListener('click', async (event) => {
-  if (event.target.closest('[data-boost-open]')) { globalThis.boostConfigureScope(); return; }
+  if (event.target.closest('[data-boost-open]')) { globalThis.boostOneShot(); return; }
   const action = event.target.closest('[data-boost-action]')?.dataset.boostAction;
   if (!action) return;
   try {
@@ -74,4 +74,13 @@ globalThis.boostConfigureScope = (path = '') => {
     boostRenderConfig(); openSettings();
     requestAnimationFrame(() => $('[data-settings-target="settings-source"]')?.click());
   } catch (e) { toast(e.message, true); }
+};
+
+// Direct button acts on the current selection, falling back to the open file.
+globalThis.boostOneShot = async (path = '') => {
+  if (boostSession?.active || improvement.job) { toast('A boost is already running.', true); return; }
+  path = path || wsp.sel || wsp.editing || '';
+  if (!path) { toast('Select or open a file to boost.', true); return; }
+  const config = { ...boostConfig, scope: path.endsWith('/') ? 'folder' : 'file', path: path.replace(/\/+$/, '') };
+  try { await boostStart({ config }); } catch (e) { toast(e.message, true); }
 };

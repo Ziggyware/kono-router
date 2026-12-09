@@ -143,7 +143,7 @@ fileSheet?.addEventListener("click", async (e) => {
   const p = b.dataset.p, act = b.dataset.fact;
   const isDir = p.endsWith("/");
   const base = isDir ? p : wspDir(p);
-  if (act === "boost") { closeSheets(); globalThis.boostConfigureScope?.(p); return; }
+  if (act === "boost") { closeSheets(); globalThis.boostOneShot?.(p); return; }
   if (act === "delete") { closeSheets(); wspDelete(p); return; }
   if (act === "open") { closeSheets(); wspEdit(p); return; }
   if (act === "entry") {

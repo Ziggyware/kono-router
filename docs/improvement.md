@@ -1,12 +1,12 @@
 # Source boosting and change history
 
-Open **Settings → Source boosting** (also available from the workspace **Boost** button or a file/folder action menu). Continuous boosting is **off by default**. Explicit **Boost selected scope now** works without enabling continuous runs. Both send source to the configured router/model and may incur charges; they change workspace files, not this router repository. See [configuration](boosting.md) for scope, objectives and profiles.
+Press **Boost** in the workspace to run once on the selected or open file, or use a file/folder action menu. **Settings → Source boosting** offers configuration and explicit batch runs. These actions send source to the configured router/model and may incur charges. Candidates are not applied until selected. No automatic runs are scheduled, even if an older saved preference enabled them. See [configuration](boosting.md).
 
-## Scheduling and eligibility
+## Eligibility
 
-Continuous mode waits for the idle interval: 120 seconds by default, 30–3,600 allowed. The workspace and Chat must be open, document visible, and chat/build/Auto-fix inactive. Unsaved or stale buffers block runs. Changing the editor, session, router or starting chat prevents stale application. This is a browser feature, not a server daemon.
+The workspace and Chat must be open, document visible, and chat/build/Auto-fix inactive. Unsaved or stale buffers block runs. Changing the editor, session, router or starting chat prevents stale application. This is a browser feature, not a server daemon.
 
-Supported source: JS/TS/JSX/TSX and module variants, CSS, HTML and JSON. Each file must fit 16,000 UTF-16 characters and an untruncated read. Each file has a persisted budget of **three model attempts**. No justified change, exhaustion, validation failure or conflict pauses that file. **Resume budget (3)** in its editor panel grants three more attempts. **Resume scope budgets** resets bounded selected files, but refuses pending recovery. Reload does not reset budgets. Turning continuous mode off cancels review; a write/check/rollback already underway finishes safety work. Use **Stop** to cancel an explicit run.
+Supported source: JS/TS/JSX/TSX and module variants, CSS, HTML and JSON. Each file must fit 16,000 UTF-16 characters and an untruncated read. Each file has a persisted budget of **three model attempts**. No justified change, exhaustion, validation failure or conflict pauses that file. **Resume budget (3)** in its editor panel grants three more attempts. **Resume scope budgets** resets bounded selected files, but refuses pending recovery. Reload does not reset budgets. Use **Stop** to cancel a run; a write/check/rollback already underway finishes safety work.
 
 ## Checks and saves
 
@@ -23,10 +23,10 @@ Unavailable/skipped checkers, truncated diagnostics, missing history storage or 
 
 Open the editor's **Source improvement → history** panel (run-result buttons open the relevant file):
 
-- **Previous / Next** restore actual saved contents, using dirty-buffer/conflict guards and static checks, then pause automation. Rationale and before/after source render as inert text.
+- **Previous / Next** restore actual saved contents, using dirty-buffer/conflict guards and static checks, then pause further changes. Rationale and before/after source render as inert text.
 - **Recover** reconciles interrupted journals against actual hashes. If the candidate was saved, restore the previous source. Intervening edits block recovery; reload stale editor contents first.
 - **Export history** downloads the local record, including pending snapshots.
-- **Clear history** requires confirmation, keeps current files and pauses automation. Export first; local recovery copies are permanently removed.
+- **Clear history** requires confirmation, keeps current files and pauses further changes. Export first; local recovery copies are permanently removed.
 
 History uses IndexedDB, scoped by router URL/session/path, with at most ten versions per file. Full history pauses runs rather than dropping originals. Browser eviction or another origin/device can lose it; use version control and backups.
 

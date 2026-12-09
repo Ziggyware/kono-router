@@ -4,8 +4,8 @@ import { boostFixture } from './boost_fixture.mjs';
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ['--no-sandbox'] });
 try {
   const f = await boostFixture(browser), { page, batch, files } = f;
-  await page.click('[data-boost-open]');
-  assert.equal(await page.inputValue('[data-boost="scope"]'), 'workspace');
+  await page.click('#boost-activity-settings');
+  assert.equal(await page.inputValue('[data-boost="scope"]'), 'file');
   await page.selectOption('[data-boost="scope"]', 'folder');
   await page.fill('[data-boost="path"]', 'src'); await page.locator('[data-boost="path"]').press('Tab');
   await page.selectOption('[data-boost="target"]', 'web2024');
@@ -19,7 +19,7 @@ try {
   await page.waitForFunction(() => boostSession && !boostSession.active);
   assert.equal(batch.writes.length, 0, 'manual comparisons do not write before selection');
   assert.equal(batch.candidates.length, 2);
-  assert.equal(await page.isChecked('#pref-improve'), false, 'manual boost works while continuous mode remains opt-in');
+  assert.equal(await page.locator('#pref-improve').isVisible(), false, 'automatic setting is hidden');
   assert.equal(batch.calls[0].data.boosting.target, 'web2024');
   assert.equal(batch.calls[0].data.boosting.weights.accessibility, 5);
   assert.equal(await page.evaluate(() => boostSession.results.filter((r) => r.status === 'review').length), 2);
@@ -36,7 +36,7 @@ try {
   assert.equal(await page.evaluate(() => document.querySelector('#boost-config').scrollWidth <= document.querySelector('#boost-config').clientWidth + 1), true);
   assert.deepEqual(f.state.errors, []);
   await f.context.close();
-  for (const scenario of ['stop', 'dirty', 'validation', 'budget', 'listing', 'exclusions', 'automatic']) {
+  for (const scenario of ['stop', 'dirty', 'validation', 'budget', 'listing', 'exclusions']) {
     const g = await boostFixture(browser);
     await g.page.evaluate(() => { boostConfig = boostParse({ scope: 'workspace', maxFiles: 3 }); });
     if (scenario === 'validation') g.batch.failPath = 'src/a.ts';
@@ -44,18 +44,27 @@ try {
     if (scenario === 'dirty') await g.page.locator('#wi-ed').fill('unsaved');
     if (scenario === 'budget') await g.page.evaluate(() => { boostConfig.maxFiles = 1; });
     if (scenario === 'exclusions') await g.page.evaluate(() => { boostConfig.include = '**/*.css'; });
-    if (scenario === 'automatic') await g.page.evaluate(() => { preferences.improve = true; improvement.lastInput = 0; improvement.next = 0; improvementTick(); });
-    else if (scenario === 'stop') {
+    if (scenario === 'stop') {
       let release; g.batch.block = new Promise((r) => { release = r; });
       const pending = g.page.evaluate(() => boostStart());
       await g.page.waitForFunction(() => improvement.job !== null);
       await g.page.evaluate(() => boostStop()); release(); await pending;
     } else await g.page.evaluate(() => boostStart());
     await g.page.waitForFunction(() => boostSession && !boostSession.active);
-    assert.equal(g.batch.writes.length, scenario === 'automatic' ? 3 : 0, scenario);
+    assert.equal(g.batch.writes.length, 0, scenario);
     if (scenario === 'validation') assert(g.batch.calls.length >= 3, 'candidate rejection is reported without applying it');
     assert.deepEqual(g.state.errors, [], scenario);
     await g.context.close();
   }
-  console.log('boost scope, profiles, manual/automatic batches, budgets, exclusions, cancellation and candidate safety passed');
+  const direct = await boostFixture(browser);
+  await direct.page.evaluate(() => { preferences.improve = true; improvementTick(); });
+  assert.equal(await direct.page.evaluate(() => boostSession), null, 'legacy setting cannot start a run');
+  await direct.page.click('[data-boost-open]');
+  await direct.page.waitForFunction(() => boostSession && !boostSession.active);
+  assert.deepEqual(await direct.page.evaluate(() => boostSession.paths), ['sample.ts']);
+  assert.equal(direct.batch.writes.length, 0, 'direct action requires candidate approval');
+  assert.equal(direct.batch.calls.length, 3);
+  assert.deepEqual(direct.state.errors, []);
+  await direct.context.close();
+  console.log('boost scope, profiles, manual batches, budgets, exclusions, cancellation and candidate safety passed');
 } finally { await browser.close(); }

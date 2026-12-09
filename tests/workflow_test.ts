@@ -61,3 +61,55 @@ Deno.test('workflow records bounded status without task or report text and isola
  assert(JSON.stringify(state.result).includes('"status":"done"'),'done status persisted');
  const other=await executeTool('workflow_status',{run_id:out.run_id},{caps:{namespace:namespace+'other'}});assert(!other.ok,'namespace isolation');
 });
+
+Deno.test('workflow records running steps before execution and updates waves without exposing tasks', async () => {
+  const namespace = 'workflow-progress-' + crypto.randomUUID();
+  let release!: () => void, started!: (id: string) => void;
+  const barrier = new Promise<void>(resolve => { release = resolve; });
+  const first = new Promise<string>(resolve => { started = resolve; });
+  const caps = { namespace, subagent: async (task:SubagentTask) => { await barrier; return good(task); } };
+  const pending = executeTool('agent_workflow', { steps: [step('a'), step('b', ['a'])] }, { caps, event: (name, attrs) => { if (name === 'agent_workflow' && attrs?.phase === 'start') started(String(attrs.run_id)); } });
+  const id = await first;
+  let state: any;
+  for (let i = 0; i < 100; i++) {
+    const r = await executeTool('workflow_status', { run_id: id }, { caps });
+    assert(r.ok, 'status read succeeds'); state = r.result;
+    if (state.run.steps[0].status === 'running') break;
+    await new Promise(resolve => setTimeout(resolve, 1));
+  }
+  assert(state.freshness === 'recent' && state.run.steps[0].status === 'running' && state.run.steps[1].status === 'pending', 'running wave visible before agent finishes');
+  assert(!JSON.stringify(state).includes('Perform test task'), 'no task text stored');
+  release(); const done = await pending; assert(done.ok, 'run completed');
+  const final = await executeTool('workflow_status', { run_id: id }, { caps });
+  assert(final.ok && (final.result as any).freshness === 'terminal' && (final.result as any).run.steps.every((s:any)=>s.status==='done'), 'terminal snapshot');
+});
+
+Deno.test('workflow status flags uncertain old or invalid timestamps without mutating records', async () => {
+  const { store } = await import('../toolbox/store.ts');
+  const caps = {namespace:'workflow-stale-' + crypto.randomUUID()}, s = store(caps);
+  const id = crypto.randomUUID(), key = ['workflow_run', id];
+  for (const [updated, expected] of [[Date.now()-400_000,'possibly_stale'],[Date.now()+120_000,'unknown'],[null,'unknown'],[Date.now(),'recent']] as const) {
+    await s.put(key,{id,status:'running',updated,steps:[]});
+    const r = await executeTool('workflow_status',{run_id:id},{caps});
+    assert(r.ok && (r.result as any).freshness === expected, `freshness ${expected}`);
+    const raw = await s.get<any>(key); assert(raw.status === 'running' && raw.updated === updated, 'status lookup does not change state or retry');
+  }
+});
+
+Deno.test('cancellation during a final wave persists cancellation instead of a successful run', async () => {
+  const { getTool } = await import('../tools.ts');
+  const { store } = await import('../toolbox/store.ts');
+  const controller = new AbortController(); let id = '';
+  const caps = { namespace:'workflow-cancel-' + crypto.randomUUID(), subagent:async (task:SubagentTask)=>{ controller.abort(new Error('stop')); return good(task); } };
+  const tool = getTool('agent_workflow')!;
+  try { await tool.run({steps:[step('one')]},{caps,signal:controller.signal,deadlineMs:performance.now()+10000,now:Date.now(),locals:{},event:(name,attrs)=>{if(name==='agent_workflow' && attrs?.phase==='start') id=String(attrs.run_id);}}); throw new Error('expected cancellation'); } catch(e) { assert((e as Error).message === 'stop','cancellation propagated'); }
+  const record = await store(caps).get<any>(['workflow_run', id]);
+  assert(record?.status === 'cancelled', 'cancelled snapshot retained');
+});
+
+Deno.test('workflow reports a storage failure without claiming its status was saved', async () => {
+  let notified = false;
+  const caps = { namespace:'workflow-storage-' + crypto.randomUUID(), kv: { set: () => Promise.reject(new Error('storage unavailable')) } as unknown as Deno.Kv, subagent: async (task:SubagentTask) => good(task) };
+  const r = await executeTool('agent_workflow', { steps:[step('a')] }, { caps, event: (name) => { if (name === 'agent_workflow.recording') notified = true; } });
+  assert(r.ok && (r.result as any).recorded === false && notified, 'storage failure is disclosed and execution is not mislabeled durable');
+});

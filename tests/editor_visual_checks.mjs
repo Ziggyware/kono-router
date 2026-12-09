@@ -17,7 +17,7 @@ export async function checkEditorVisual(page, open) {
     assert(gutter.left >= gutter.gutterLeft - 1 && gutter.right <= gutter.textLeft + 1 && gutter.right > gutter.left, `${width}: first line number is inside the visible gutter: ${JSON.stringify(gutter)}`);
     assert.notEqual(gutter.color, gutter.background, `${width}: line number contrasts with gutter`);
     await page.evaluate(() => document.documentElement.style.setProperty('--editor-font-size', '28px'));
-    await page.waitForFunction(() => parseFloat(document.querySelector('.wi-hl-wrap').style.getPropertyValue('--wi-gutter-width')) >= 79);
+    await page.waitForFunction(() => parseFloat(document.querySelector('.wi-hl-wrap').style.getPropertyValue('--wi-gutter-width')) >= 48);
     const largeFontGutter = await page.locator('.wi-line-row').first().evaluate((row) => {
       const wrap = row.closest('.wi-hl-wrap'), n = getComputedStyle(row, '::before'), r = row.getBoundingClientRect();
       return { left: r.right - parseFloat(n.right) - parseFloat(n.width), right: r.right - parseFloat(n.right), gutterLeft: wrap.getBoundingClientRect().left, textLeft: wrap.querySelector('.wi-ed').getBoundingClientRect().left };

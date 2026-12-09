@@ -29,18 +29,15 @@ test('activity displays actual stages and progress without injecting markup', ()
   h.exec(`boostSession.active=false; improvement.job=null; boostActivityRender('Save edits first')`);
   assert.equal(h.nodes['#boost-activity-stop'].hidden,true);
 });
-test('empty automatic run records the scope fingerprint and an actionable outcome', async () => {
-  const h=harness(); await h.exec('boostStart({automatic:true})');
+test('empty explicit run records an actionable outcome', async () => {
+  const h=harness(); await h.exec('boostStart()');
   assert.equal(h.exec('boostSession.active'),false);
   assert.match(h.exec('boostSession.note'),/No matching source files/);
-  assert.equal(h.exec('boostSession.emptyKey === boostIdleKey()'),true);
-  h.exec('wsFiles.push({path:"new.js",bytes:2,mtime:2})');
-  assert.equal(h.exec('boostSession.emptyKey === boostIdleKey()'),false);
 });
 
 test('stop while planning prevents work from starting', async () => {
  const h=harness(); let resolve; h.ctx.boostPlan=()=>new Promise(r=>{resolve=r});
- const promise=h.exec('boostStart({automatic:true})'); h.exec('boostStop()');
+ const promise=h.exec('boostStart()'); h.exec('boostStop()');
  resolve({paths:['x.js'],skipped:[]}); await promise;
  assert.equal(h.exec('boostSession.active'),false);
  assert.match(h.exec('boostSession.note'),/Stop requested during planning/);
@@ -49,7 +46,7 @@ test('stop while planning prevents work from starting', async () => {
 
 test('planning is recorded as active before the listing completes', async () => {
  const h=harness(); let resolve; h.ctx.boostPlan=()=>new Promise(r=>{resolve=r});
- const promise=h.exec('boostStart({automatic:true})');
+ const promise=h.exec('boostStart()');
  assert.equal(h.exec('boostRuns()[0].active'),true);
  assert.equal(h.exec('boostRuns()[0].note'),'Planning scope…');
  resolve({paths:[],skipped:[]}); await promise;

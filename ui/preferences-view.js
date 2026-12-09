@@ -2,6 +2,7 @@ const preferenceFields = $("#preference-fields");
 for (const [key, rule] of Object.entries(PREFERENCES)) {
   const row = document.createElement("label");
   row.className = "setrow";
+  if (key === "improve" || key === "improveInterval") row.hidden = true; // Legacy settings no longer schedule runs.
   const copy = document.createElement("span");
   const title = document.createElement("span");
   title.className = "lbl";
