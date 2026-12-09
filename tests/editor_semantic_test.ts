@@ -75,3 +75,14 @@ Deno.test("semantic definition points at the resolved binding including relative
   assert(uses.at(-1)?.definition?.path === "src/dep.ts", "import use resolves to imported declaration");
   assert(uses[2].definition?.path === "src/main.ts" && uses[2].definition?.col !== uses[0].definition?.col, "shadowed parameter resolves locally");
 });
+Deno.test("semantic inspection infers WebGL types from official DOM declarations", async () => {
+  const es5 = await (await editorCompilerAsset("library")).text();
+  const dom = await (await editorCompilerAsset("dom")).text();
+  const text = 'const gl = document.createElement("canvas").getContext("webgl"); gl.COLOR_BUFFER_BIT;';
+  const inspect = analyze as unknown as (source:string,path:string,library:{es5:string;dom:string})=>Analysis;
+  const result = inspect(text, "draw.ts", {es5,dom});
+  const gl = occurrences(text,result,"gl").at(-1)!;
+  assert(gl.detail.includes('WebGLRenderingContext'),gl.detail);
+  assert(occurrences(text,result,'COLOR_BUFFER_BIT')[0].detail.includes('type: 16384'), 'numeric constant type inferred from lib.dom');
+  assert(result.status.includes('browser types'), result.status);
+});

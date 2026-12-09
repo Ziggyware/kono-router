@@ -1,0 +1,51 @@
+import ts from "typescript";
+import vm from "node:vm";
+import { editorCompilerAsset } from "../routes/editor-assets.ts";
+function assert(value: unknown, message:string): asserts value { if (!value) throw new Error(message); }
+const ctx=vm.createContext({ts});
+vm.runInContext(await Deno.readTextFile(new URL('../ui/editor-completion-analysis.js',import.meta.url)),ctx);
+const complete=vm.runInContext('completeEditor',ctx) as (source:string,path:string,offset:number,files?:Record<string,string>,lib?:string | {es5:string | null;dom:string | null})=>{start:number;items:{name:string}[]};
+Deno.test('completion finds local bindings and properties without editing source',()=>{
+  const text='const greeting = "hi";\ngre';
+  const result=complete(text,'main.ts',text.length);
+  assert(result.start===text.length-3 && result.items.some(e=>e.name==='greeting'),JSON.stringify(result));
+  const prop='const user = { displayName: "Ada", count: 3 }; user.dis';
+  const props=complete(prop,'main.ts',prop.length);
+  assert(props.items.some(e=>e.name==='displayName'),JSON.stringify(props));
+});
+Deno.test('completion resolves workspace imports and ES5 declarations',async()=>{
+ const lib=await (await editorCompilerAsset('library')).text();
+ const text='import { user } from "./user"; user.dis';
+ const result=complete(text,'src/main.ts',text.length,{'src/user.ts':'export const user = { displayName: "Ada" };'},lib);
+ assert(result.items.some(e=>e.name==='displayName'),JSON.stringify(result));
+ const arrays='const list = [1, 2]; list.ma';
+ assert(complete(arrays,'array.ts',arrays.length,{},lib).items.some(e=>e.name==='map'),'ES5 member');
+});
+Deno.test('completion rejects unsupported and oversized inputs',()=>{
+ let rejected=0;
+ for (const [src,path,pos] of [['abc','file.py',3],['a'.repeat(100001),'a.ts',2],['abc','a.ts',9]] as const) { try { complete(src,path,pos); } catch { rejected++; } }
+ assert(rejected===3,'bounds enforced');
+});
+
+Deno.test('completion derives WebGL members and enum values from declaration types', async () => {
+ const es5=await (await editorCompilerAsset('library')).text();
+ const dom=await (await editorCompilerAsset('dom')).text();
+ const libraries={es5,dom};
+ for (const [src, expected] of [
+   ['const canvas = document.createElement("canvas"); const gl = canvas.getContext("webgl"); gl.COLOR_B', 'COLOR_BUFFER_BIT'],
+   ['const canvas = document.createElement("canvas"); const gl = canvas.getContext("webgl2"); gl.drawArr', 'drawArrays'],
+   ['enum Mode { Alpha, Beta }; const value = Mode.Be', 'Beta'],
+   ['import { Mode } from "./mode"; Mode.Be', 'Beta'],
+ ] as const) {
+   const items=complete(src,'src/main.ts',src.length,{'src/mode.ts':'export enum Mode { Alpha, Beta }'},libraries).items;
+   assert(items.some(e=>e.name===expected), `${expected} missing: ${JSON.stringify(items)}`);
+ }
+});
+Deno.test('JavaScript JSDoc and workspace declaration files drive member suggestions', async () => {
+ const es5=await (await editorCompilerAsset('library')).text(), dom=await (await editorCompilerAsset('dom')).text();
+ const gl='/** @type {WebGLRenderingContext} */ let gl; gl.TEX';
+ assert(complete(gl,'draw.js',gl.length,{}, {es5,dom}).items.some(e=>e.name==='TEXTURE_2D'),'JSDoc WebGL type');
+ const src='import { Shade } from "./custom"; Shade.MA';
+ const files={'custom.d.ts':'export declare enum Shade { MATTE, GLOSSY }'};
+ assert(complete(src,'main.ts',src.length,files,{es5,dom}).items.some(e=>e.name==='MATTE'),'workspace enum declarations');
+});
