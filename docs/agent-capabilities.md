@@ -89,6 +89,10 @@ and stored shape; it is not an independent behavioral evaluation and does not
 establish that guidance improved results. `agent_team` and `agent_workflow` reports feed these updates; ordinary chat
 results do not.
 
+### Restartable workflow journal
+
+An opt-in persisted, explicitly continued sequential workflow journal is available alongside the existing in-request workflow. It records claims before execution and requires operator reconciliation for ambiguous interruptions. It does not run in the background, guarantee exactly-once actions, or fence external side effects. See [durable workflows](durable-workflows.md) for usage, storage privacy, recovery and limitations.
+
 ### Dependency-aware agent workflows
 
 `agent_workflow` executes up to 12 role-scoped subagent steps as a DAG, with at
