@@ -61,7 +61,8 @@ try {
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     }
     await page.locator('#cinput').focus();
-    assert.equal(await page.locator('#cinput').evaluate((el) => getComputedStyle(el).outlineColor), colors.acc);
+    assert.equal(await page.locator('.wrapc').evaluate((el) => getComputedStyle(el).outlineColor), colors.acc);
+    assert.notEqual(await page.locator('.wrapc').evaluate((el) => getComputedStyle(el).outlineStyle), 'none');
   }
   await page.reload();
   assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');

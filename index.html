@@ -376,8 +376,7 @@
       <button class="btn q" id="treload">reload</button>
       <button class="btn q" id="twire">copy wire</button>
     </div>
-    <!-- Master-Detail Modern Workbench -->
-    <!-- Master-Detail Modern Workbench -->
+    <!-- Tool explorer and workbench -->
     <div class="tools-layout">
       <!-- Left: Tools Explorer Sidebar -->
       <aside class="tools-sidebar" id="tools-side" data-fold="left" data-fold-label="Tool list">
@@ -412,13 +411,13 @@
         <!-- Mode Switcher: Form Controls vs Raw JSON -->
         <div class="wb-mode-bar">
           <div class="mode-switch" role="group" aria-label="Tool argument editor mode">
-            <button class="mode-switch-btn active" id="btn-mode-form" aria-pressed="true">🎛 User Input Controls</button>
-            <button class="mode-switch-btn" id="btn-mode-raw" aria-pressed="false">📄 Raw JSON</button>
+            <button class="mode-switch-btn active" id="btn-mode-form" aria-pressed="true">Form</button>
+            <button class="mode-switch-btn" id="btn-mode-raw" aria-pressed="false">JSON</button>
           </div>
           <div class="row" style="gap:6px">
-            <button class="btn q" id="wb-btn-example" title="Load working example request">⚡ Load Example</button>
-            <button class="btn q" id="wb-btn-reset" title="Reset arguments to default">↺ Reset</button>
-            <button class="btn q" id="wb-btn-copyargs" title="Copy JSON payload">📋 Copy Args</button>
+            <button class="btn q" id="wb-btn-example" title="Load working example request">Load example</button>
+            <button class="btn q" id="wb-btn-reset" title="Reset arguments to default">Reset</button>
+            <button class="btn q" id="wb-btn-copyargs" title="Copy JSON payload">Copy arguments</button>
           </div>
         </div>
 
@@ -557,9 +556,9 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
     <div class="trx" id="trx">
       <div class="view-heading traces-heading"><div><span class="view-eyebrow">OBSERVABILITY</span><h1>Traces</h1><p>Follow requests and inspect what happened along the way.</p></div><span class="view-heading-icon" aria-hidden="true"><svg><use href="#i-pulse"/></svg></span></div>
       <div class="row trx-bar">
-        <button class="btn" id="tlive" aria-pressed="false">live</button><button class="btn q" id="tload">load</button>
-        <input id="trfilter" size="28" aria-label="Filter traces" placeholder="filter: model, tuple, mode, id">
-        <label class="row" style="gap:4px"><input type="checkbox" id="terr"><span class="mid">errors</span></label>
+        <button class="btn" id="tlive" aria-pressed="false">Live</button><button class="btn q" id="tload">Load traces</button>
+        <input id="trfilter" size="28" aria-label="Filter traces" placeholder="Filter by model, tuple, mode, or ID">
+        <label class="row" style="gap:4px"><input type="checkbox" id="terr"><span class="mid">Errors only</span></label>
         <span class="grow"></span><span class="dim" id="tcount"></span>
       </div>
       <div class="trx-top fold-box" id="tlist-fold" data-fold="top" data-fold-label="Trace list" data-fold-split="next"><div class="tl" id="tlist" role="listbox" aria-label="Traces" tabindex="0"></div></div>
@@ -573,7 +572,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           <button role="tab" data-tt="latency" aria-selected="false" tabindex="-1">latency</button>
           <span class="grow"></span><span class="dim" id="trx-meta"></span>
         </div>
-        <div class="trx-out" id="trx-out" role="tabpanel"><div class="dim trx-empty">select a trace above</div></div>
+        <div class="trx-out" id="trx-out" role="tabpanel"><div class="dim trx-empty">Select a trace above to inspect its request, response, and spans.</div></div>
       </div>
     </div>
   </section>
