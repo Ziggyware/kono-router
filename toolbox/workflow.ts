@@ -4,12 +4,12 @@ import { TEAM_ROLES } from "./team.ts";
 import { recordSkillObservations } from "./skills.ts";
 import { store } from "./store.ts";
 
-type Step = { id: string; role: string; task: string; depends_on: string[]; model?: string };
+export type Step = { id: string; role: string; task: string; depends_on: string[]; model?: string };
 const WORKFLOW_SUSPECT_MS = 330_000; // One 300s step deadline plus grace; not proof of failure.
 
 type Outcome = { id: string; status: "done" | "failed" | "blocked"; reason?: string; report?: SubagentResult };
 
-function parseSteps(input: unknown): Step[] {
+export function parseSteps(input: unknown): Step[] {
   if (!Array.isArray(input) || input.length < 1 || input.length > 12) throw new Error("workflow requires 1 to 12 steps");
   const ids = new Set<string>();
   const steps = input.map((value): Step => {

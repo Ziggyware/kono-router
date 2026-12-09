@@ -70,3 +70,7 @@ live/cross-browser behavior. The earlier no-browser note above is historical.
 ### Recovery and Boost follow-up
 
 Workspace restore now records a discoverable pre-restore safety checkpoint and can recover from a damaged partial workspace via an explicit backup bypass. This improves recovery but is not transactional or safe against concurrent writers; see `agent-capabilities.md`. Boost now distinguishes router/transport failures from rejected model proposals, preserves attempt budgets for interrupted requests, and exposes skip/no-candidate diagnostics. Browser tests use mocked providers; live-provider success is still unverified.
+
+### Durable workflow foundation
+
+The opt-in `durable_workflow_*` journal persists plans and step claims in configured KV and supports explicit continuation and operator reconciliation. This is sequential, in-request execution—not an autonomous worker, automatic crash recovery, transactional side effects or exactly-once execution. See `durable-workflows.md`. Live provider and remote KV interoperability remain unverified.

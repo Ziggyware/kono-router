@@ -17,7 +17,7 @@ export async function checkEditorVisual(page, open) {
     assert(gutter.left >= gutter.gutterLeft - 1 && gutter.right <= gutter.textLeft + 1 && gutter.right > gutter.left, `${width}: first line number is inside the visible gutter: ${JSON.stringify(gutter)}`);
     assert.notEqual(gutter.color, gutter.background, `${width}: line number contrasts with gutter`);
     await page.evaluate(() => document.documentElement.style.setProperty('--editor-font-size', '28px'));
-    await page.waitForFunction(() => parseFloat(document.querySelector('.wi-hl-wrap').style.getPropertyValue('--wi-gutter-width')) >= 48);
+    await page.waitForFunction(() => parseFloat(document.querySelector('.wi-hl-wrap').style.getPropertyValue('--wi-gutter-width')) >= 40);
     const largeFontGutter = await page.locator('.wi-line-row').first().evaluate((row) => {
       const wrap = row.closest('.wi-hl-wrap'), n = getComputedStyle(row, '::before'), r = row.getBoundingClientRect();
       return { left: r.right - parseFloat(n.right) - parseFloat(n.width), right: r.right - parseFloat(n.right), gutterLeft: wrap.getBoundingClientRect().left, textLeft: wrap.querySelector('.wi-ed').getBoundingClientRect().left };
@@ -61,6 +61,42 @@ export async function checkEditorVisual(page, open) {
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await page.evaluate(() => { wsp.wrap = false; });
   }
+  // Exercise real multi-digit glyph widths, not just the pseudo-element box.
+  // The widest selected font and large type must fit within the clipped gutter.
+  const manyLines = Array.from({ length: 1100 }, (_, i) => `let item${i} = ${i};`).join('\n');
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await open('numbers.ts', manyLines);
+    for (const family of ['monospace', 'Georgia', 'Arial']) for (const size of [12, 28]) {
+      await page.evaluate(({family, size}) => {
+        document.documentElement.style.setProperty('--editor-font-family', family);
+        document.documentElement.style.setProperty('--editor-font-size', `${size}px`);
+      }, {family, size});
+      await page.waitForFunction(({size, family}) => {
+        const ed = document.querySelector('#wi-ed');
+        return parseFloat(getComputedStyle(ed).fontSize) === size && getComputedStyle(ed).fontFamily.includes(family);
+      }, {size, family});
+      await page.locator('#wi-ed').evaluate((ed) => {
+        ed.scrollTop = 995 * parseFloat(getComputedStyle(ed).lineHeight);
+        ed.dispatchEvent(new Event('scroll'));
+      });
+      const metric = await page.locator('.wi-line-row[data-line="1000"]').evaluate((row) => {
+        const wrap = row.closest('.wi-hl-wrap'), ed = wrap.querySelector('.wi-ed'), hl = wrap.querySelector('.wi-hl');
+        const mirror = wrap.querySelector('.wi-line-mirror'), box = row.getBoundingClientRect(), area = wrap.getBoundingClientRect();
+        const n = getComputedStyle(row, '::before'), style = getComputedStyle(row), canvas = document.createElement('canvas').getContext('2d');
+        canvas.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const right = box.right - parseFloat(n.right), left = right - parseFloat(n.width);
+        const textWidth = canvas.measureText('1000').width;
+        return { left, right, areaLeft:area.left, editorLeft:ed.getBoundingClientRect().left, top:box.top, bottom:box.bottom, areaTop:area.top, areaBottom:area.bottom, textWidth, available:parseFloat(n.width) - parseFloat(n.paddingRight), mirrorBorder:getComputedStyle(mirror).borderLeftWidth, hlBorder:getComputedStyle(hl).borderLeftWidth, editorBorder:getComputedStyle(ed).borderLeftWidth };
+      });
+      assert(metric.top >= metric.areaTop && metric.bottom <= metric.areaBottom, `${width}/${family}/${size}: line 1000 visible`);
+      assert(metric.left >= metric.areaLeft - .5 && metric.right <= metric.editorLeft + .5, `${width}/${family}/${size}: number box inside gutter: ${JSON.stringify(metric)}`);
+      assert(metric.available >= metric.textWidth + 4, `${width}/${family}/${size}: complete number has breathing room: ${JSON.stringify(metric)}`);
+      assert.equal(metric.mirrorBorder, metric.editorBorder, 'mirror has no inherited pre border');
+      assert.equal(metric.hlBorder, metric.editorBorder, 'highlight has no inherited pre border');
+    }
+  }
+  await page.evaluate(() => { document.documentElement.style.removeProperty('--editor-font-family'); document.documentElement.style.removeProperty('--editor-font-size'); });
   await page.evaluate(() => { globalThis.Worker = class { constructor() { throw new Error('workers blocked'); } }; });
   await open('fallback.ts', 'const visible = 1;');
   await page.waitForFunction(() => document.querySelector('.sem-status').textContent.includes('workers unavailable'));

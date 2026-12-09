@@ -1,0 +1,19 @@
+# Restartable workflow journal (opt-in)
+
+This is a first step toward durable orchestration, **not a background scheduler**. It persists an opt-in workflow in configured tenant KV and runs ready steps sequentially only when `durable_workflow_continue` is called. Normal `agent_workflow` remains unchanged and runs in-request. KV itself must be durable for the deployment: an in-memory KV or ephemeral disk is not restart-safe. A server process restart is not the same as host/disk replacement.
+
+## Usage
+
+1. Call `durable_workflow_create` with a validated DAG of 1–12 steps (`id`, `role`, `task`, optional `depends_on`, `model`). It returns a run ID and does **not** start work. Task text and bounded self-reported summaries are stored in tenant KV until deleted. Do not put secrets in tasks or reports. Each plan is limited to 32 KB encoded.
+2. Call `durable_workflow_continue` with the run ID. It claims the run and journals each running step before invoking a subagent. It passes bounded direct dependency summaries as untrusted data, records results, and blocks descendants of failed steps. Completed steps are not invoked again by continue. Independent branches continue. This runs inside the request and can consume model time/tokens or cause side effects in the shared workspace.
+3. Use `durable_workflow_status` to inspect one run, or `durable_workflow_list` to discover up to 100 runs. The list can truncate; retain run IDs. These views do not include task text or full model responses. Agent-provided summaries remain untrusted, and completion is self-reported.
+4. If an agent throws, a request is interrupted, or the process dies while a step is running, the claim remains. Continue and deletion refuse until reconciliation. **A claimed step may still be running**, and it may already have made side effects; time elapsed or a disconnected request does not prove otherwise.
+5. An operator must verify that the old runner has stopped and inspect its side effects. Only then call the admin-only `durable_workflow_reconcile` with `run_id`, `step_id`, `resolution` (`done`, `failed`, or `retry`), `confirm_runner_stopped: true`, and a short non-secret `note`. `done` is an operator assertion, not proof; `retry` can duplicate actions. Continue again if needed. Marking a step failed blocks its descendants; creating a new plan is required to rerun an explicitly failed step.
+6. Once idle, an administrator can call `durable_workflow_delete` to remove the stored plan. Running/uncertain runs cannot be deleted. There is no automatic expiry or garbage collection; operators must manage retention. Backup, access control and deletion of underlying KV storage are deployment responsibilities.
+
+## Guarantees and limits
+
+- Compare-and-swap ownership prevents concurrent continue calls and stale workers from overwriting reconciled journal state. It does **not** fence filesystem writes, network requests, or other external side effects. If an operator incorrectly declares a still-running worker stopped, the old and new executions can overlap. There is no exactly-once guarantee, rollback, independent evidence verification, or automatic retry.
+- A failed durable claim prevents launching that step. A lost acknowledgement or error after launch is treated as uncertain, not as proof the step failed without effects. KV status is not a liveness signal.
+- Storage contains task text and bounded report fields, scoped by the existing namespace. The ordinary status/list response omits task text but summaries and reconciliation notes may still contain sensitive information. No encryption beyond what the deployment provides is added.
+- Tests use real local Deno KV, including closing and reopening a file-backed database, plus stub subagents and simulated failures. They do not establish behavior under all process crashes, remote KV failures, deployments, or live-model side effects.

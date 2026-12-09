@@ -12,6 +12,7 @@ import { semanticTools } from "./workspace-semantic.ts";
 import { projectTools } from "./project.ts";
 import { testingTools } from "./testing.ts";
 import { teamTools } from "./team.ts";
+import { durableWorkflowTools } from "./durable-workflow.ts";
 import { workflowTools } from "./workflow.ts";
 import { memoryTools } from "./memory.ts";
 import { ragTools } from "./rag.ts";
@@ -44,6 +45,7 @@ export function toolboxTools(api: ToolboxApi): ToolSpec[] {
     ...testingTools,
     ...teamTools,
     ...workflowTools,
+    ...durableWorkflowTools,
     ...memoryTools,
     ...ragTools,
     ...embedTools,

@@ -1,5 +1,9 @@
 ## More informative workflow status — 2026-12-08
 
+- Remove inherited editor overlay borders and size the line-number gutter from actual digit metrics, keeping numbers visible with custom fonts and larger text.
+
+- Add an opt-in KV-backed workflow journal with explicit continuation, conservative interrupted-step reconciliation, and operator-controlled deletion. No background scheduler or exactly-once side-effect guarantee.
+
 - Create and list pre-restore safety checkpoints, with explicit recovery from an unreadable partial workspace; restores remain non-atomic.
 - Report Boost transport failures and skipped files accurately, refund interrupted model attempts, and surface no-valid-candidate outcomes.
 

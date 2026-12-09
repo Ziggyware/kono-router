@@ -205,6 +205,9 @@ if (savedLayout) $("#wsp-layout").value = savedLayout;
 function editorLineNumbers(ed, wrap) {
   const mirror = wrap.querySelector('.wi-line-mirror');
   let source = null, digits = 1, gutter = 0;
+  const canvas = document.createElement('canvas');
+  let context = null;
+  try { context = canvas.getContext?.('2d') || null; } catch { /* use the conservative font-size fallback */ }
   const sync = () => {
     if (source !== ed.value) {
       source = ed.value;
@@ -217,10 +220,18 @@ function editorLineNumbers(ed, wrap) {
       });
       mirror.replaceChildren(fragment);
     }
-    // A single pixel width avoids resolving `ch` against different fonts in
-    // the textarea, mirror and gutter, especially on mobile and custom fonts.
-    const size = typeof getComputedStyle === 'function' ? parseFloat(getComputedStyle(ed).fontSize) || 12 : 12;
-    const width = Math.ceil(digits * size * 0.75 + 6);
+    // Measure the widest digit in the actual editor font, including custom
+    // families. A size-based fallback is deliberately conservative when
+    // canvas is unavailable. Leave room on both sides of the longest number.
+    const style = typeof getComputedStyle === 'function' ? getComputedStyle(ed) : null;
+    const size = parseFloat(style?.fontSize) || 12;
+    let digitWidth = size;
+    if (context && style) {
+      context.font = `${style.fontStyle || 'normal'} ${style.fontWeight || '400'} ${size}px ${style.fontFamily || 'monospace'}`;
+      digitWidth = Math.max(...'0123456789'.split('').map((digit) => context.measureText(digit).width)) || size;
+    }
+    const spacing = Math.max(0, parseFloat(style?.letterSpacing) || 0);
+    const width = Math.ceil(digits * (digitWidth + spacing) + 12);
     if (width !== gutter) { gutter = width; wrap.style.setProperty('--wi-gutter-width', `${width}px`); }
     mirror.style.width = `${ed.clientWidth}px`;
     mirror.style.transform = `translateY(${-ed.scrollTop}px)`;
@@ -228,10 +239,12 @@ function editorLineNumbers(ed, wrap) {
   const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(sync) : null;
   resize?.observe(ed);
   const theme = typeof MutationObserver === 'function' ? new MutationObserver(sync) : null;
-  if (theme && document.documentElement) theme.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
+  if (theme && document.documentElement) theme.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class', 'data-theme'] });
+  theme?.observe(ed, { attributes: true, attributeFilter: ['style', 'class'] });
+  document.fonts?.addEventListener('loadingdone', sync);
   ed.addEventListener('scroll', sync);
   sync();
-  return { sync, detach: () => { resize?.disconnect(); theme?.disconnect(); ed.removeEventListener('scroll', sync); } };
+  return { sync, detach: () => { resize?.disconnect(); theme?.disconnect(); document.fonts?.removeEventListener('loadingdone', sync); ed.removeEventListener('scroll', sync); } };
 }
 function wspRenderEditor(force = false) {
   wspPanes();
