@@ -47,3 +47,14 @@ changes on the current working branch as of 2026-12-08.
 - Automated skill guidance is limited to fixed templates; model-generated skills
   with independent validation remain unfinished. Full end-to-end release
   testing, including desktop/mobile browser accessibility, remains outstanding.
+
+### Forged tool name collisions
+
+Built-in tool names and aliases are reserved against newly forged tools and
+against registration of persisted forged definitions. This prevents a stored
+`write_file` tool from shadowing the `fs_write` alias. Colliding persisted
+records are left intact but skipped with a server log message; an operator can
+inspect and retire or rename them. Deploy and restart to clear any previously
+registered in-memory collision. This does not repair unrelated forged code:
+its JavaScript runs in the router environment, where CommonJS `require` is not
+available; use supported `api` capabilities instead.

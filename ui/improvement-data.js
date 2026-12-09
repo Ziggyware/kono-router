@@ -2,7 +2,8 @@
 function improvementProposal(raw, before, profile = null) {
   const limits = profile ? { focused: [1, 1000], balanced: [3, 2500], deep: [3, 4000] }[profile.intensity] : [3, 4000];
   if (typeof raw !== 'string' || raw.length > 12000) throw new Error('Invalid improvement response');
-  const p = JSON.parse(raw);
+  let p;
+  try { p = JSON.parse(raw); } catch { throw new Error('The model returned an invalid improvement proposal instead of JSON; source was not changed. Try again or select a different model.'); }
   if (!p || typeof p !== 'object' || Array.isArray(p) || typeof p.reason !== 'string' || !p.reason.trim() || p.reason.length > 600 || !Array.isArray(p.edits) || p.edits.length > limits[0]) throw new Error('Expected a reason and at most three exact edits');
   let source = before, size = 0;
   for (const edit of p.edits) {

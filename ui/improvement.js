@@ -14,7 +14,7 @@ function improvementJob(options = {}) {
 }
 async function improvementRunLocked(action = 'improve', targetIndex = null, options = {}) {
   if (improvement.job) return;
-  let job, record;
+  let job, record, attemptCharged = false;
   const hold = wsp.holdFix;
   try {
     job = improvementJob(options); improvement.job = job; wsp.holdFix = true; improvementStage(job, 'Loading file history');
@@ -56,11 +56,12 @@ async function improvementRunLocked(action = 'improve', targetIndex = null, opti
       record = await improvementStore(job.key, record);
       for (let i = record.used; i < 3; i++) {
         improvementFresh(job, true);
-        record.used++; record = await improvementStore(job.key, record);
+        record.used++; record = await improvementStore(job.key, record); attemptCharged = true;
         improvementStage(job, `Generating candidate ${i + 1} of 3`);
         let entry;
         try {
           const proposal = await improvementRequest(job, i + 1);
+          attemptCharged = false;
           improvementFresh(job, true);
           if (!proposal.changed) entry = { status: 'unchanged', reason: proposal.reason, snapshot: null };
           else if (record.review.candidates.some((c) => c.snapshot?.source === proposal.source)) entry = { status: 'rejected', reason: 'Duplicate of an earlier candidate.', snapshot: null };
@@ -72,6 +73,8 @@ async function improvementRunLocked(action = 'improve', targetIndex = null, opti
             entry = { status: 'valid', reason: proposal.reason, snapshot };
           }
         } catch (error) {
+          if (error?.code === 'BOOST_UPSTREAM_UNAVAILABLE') throw error;
+          attemptCharged = false;
           improvementFresh(job, true); // cancellation and changed state abort the whole run
           entry = { status: 'rejected', reason: String(error.message || error).slice(0, 600), snapshot: null };
         }
@@ -89,10 +92,11 @@ async function improvementRunLocked(action = 'improve', targetIndex = null, opti
     } else {
       improvementAppendVersion(record, current);
       record.used++; record.pending = { before: current, after: current }; record.note = 'Reviewing one focused improvement…';
-      record = await improvementStore(job.key, record);
+      record = await improvementStore(job.key, record); attemptCharged = true;
       improvement.note = record.note; improvementRender();
       improvementStage(job, 'Requesting a focused proposal from the model');
       const proposal = await improvementRequest(job);
+      attemptCharged = false;
       improvementFresh(job, true);
       if (!proposal.changed) { record.pending = null; record.paused = true; record.note = 'No change: ' + proposal.reason; await improvementStore(job.key, record); return { status: 'unchanged', reason: record.note }; }
       target = { source: proposal.source, sha: await improvementHash(proposal.source), reason: proposal.reason, at: Date.now() };
@@ -107,7 +111,7 @@ async function improvementRunLocked(action = 'improve', targetIndex = null, opti
   } catch (e) {
     improvement.note = String(e.message).slice(0, 900); improvement.blocked = true;
     if (job && record) {
-      try { const latest = await improvementLoad(job.key); if (latest.pending?.before.sha === latest.pending?.after.sha) latest.pending = null; latest.paused = true; if (latest.note.startsWith('Rolled back:')) improvement.note = latest.note; latest.note = improvement.note; await improvementStore(job.key, latest); } catch { /* retained pending journal is the recovery authority */ }
+      try { const latest = await improvementLoad(job.key); if (latest.pending?.before.sha === latest.pending?.after.sha) latest.pending = null; if (e?.code === 'BOOST_UPSTREAM_UNAVAILABLE' && attemptCharged) { latest.used = Math.max(0, latest.used - 1); if (latest.review && latest.review.candidates.length === 0) latest.review = null; } latest.paused = true; if (latest.note.startsWith('Rolled back:')) improvement.note = latest.note; latest.note = improvement.note; await improvementStore(job.key, latest); } catch { /* retained pending journal is the recovery authority */ }
     }
     return { status: 'failed', reason: improvement.note };
   } finally {

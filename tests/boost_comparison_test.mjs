@@ -33,3 +33,18 @@ test('choice revalidates and applies only the chosen candidate and checks origin
  other.setCurrent({source:'changed',sha:'hash:changed',reason:'Saved baseline',at:1});
  const fail=await other.run(`improvementRunLocked('choose', 0)`); assert.equal(fail.status,'failed'); assert.match(fail.reason,/Original file changed/); assert.deepEqual(other.writes,[]);
 });
+test('upstream outage stops comparison without spending an attempt or changing source',async()=>{
+ const h=fixture();let calls=0;h.ctx.improvementRequest=async()=>{calls++;const e=new Error('No upstream model returned a valid completion. Your source was not changed.');e.code='BOOST_UPSTREAM_UNAVAILABLE';throw e;};
+ const r=await h.run(`improvementRunLocked('improve', null, {batch:{manual:true},path:'a.js'})`);
+ assert.equal(r.status,'failed');assert.match(r.reason,/No upstream model/);assert.equal(calls,1);assert.equal(h.get().used,0);assert.equal(h.get().review,null);assert.equal(h.get().paused,true);assert.deepEqual(h.writes,[]);
+});
+test('upstream outage in automatic run clears journal and restores the attempt budget',async()=>{
+ const h=fixture();h.ctx.improvementRequest=async()=>{const e=new Error('No upstream model');e.code='BOOST_UPSTREAM_UNAVAILABLE';throw e;};
+ const r=await h.run(`improvementRunLocked('improve', null, {batch:{manual:false},path:'a.js'})`);
+ assert.equal(r.status,'failed');assert.equal(h.get().used,0);assert.equal(h.get().pending,null);assert.equal(h.get().paused,true);assert.deepEqual(h.writes,[]);
+});
+test('an outage after one comparison candidate preserves that candidate and refunds only the failed attempt',async()=>{
+ const h=fixture();let count=0;h.ctx.improvementRequest=async()=>{if(++count===1)return {changed:true,source:'candidate',reason:'valid'};const e=new Error('No upstream model');e.code='BOOST_UPSTREAM_UNAVAILABLE';throw e;};
+ const r=await h.run(`improvementRunLocked('improve', null, {batch:{manual:true},path:'a.js'})`);
+ assert.equal(r.status,'failed');assert.equal(count,2);assert.equal(h.get().used,1);assert.equal(h.get().review.candidates.length,1);assert.equal(h.get().review.candidates[0].status,'valid');assert.deepEqual(h.writes,[]);
+});

@@ -50,11 +50,18 @@ export function compileForgedRun(code: string): (args: Json, ctx: ToolContext) =
 
 
 
+/** Built-in names and aliases belong to the router, including during hydration.
+ * Do not use fuzzy resolution here: unrelated forged names must remain valid. */
+function assertForgedNameAvailable(name: string): void {
+  const builtin = listTools().find((t) => !t.dynamic &&
+    [t.name, ...(t.aliases ?? [])].some((n) => normalizeToolName(n) === name));
+  if (builtin) throw new Error(`"${name}" is reserved by built-in tool "${builtin.name}" and cannot be forged`);
+}
+
 export function validateForgedDef(input: Json): ForgedToolDef {
   const name = normalizeToolName(String(input.name ?? ""));
   if (!/^[a-z0-9_]{1,64}$/.test(name)) throw new Error(`invalid tool name: ${String(input.name ?? "").slice(0, 64)}`);
-  const clash = listTools().find((t) => t.name === name && !t.dynamic);
-  if (clash) throw new Error(`"${name}" is a built-in tool and cannot be overwritten`);
+  assertForgedNameAvailable(name);
   const description = String(input.description ?? "").trim();
   if (!description) throw new Error("a description is required — it is how models decide to call the tool");
   if (description.length > 1024) throw new Error("description exceeds 1024 chars");
@@ -85,6 +92,7 @@ export function validateForgedDef(input: Json): ForgedToolDef {
 
 
 export function registerForgedTool(def: ForgedToolDef): void {
+  assertForgedNameAvailable(normalizeToolName(def.name));
   FORGED_TOOLS.set(def.name, def);
   const ownRun = compileForgedRun(def.code);
   registerTool({
