@@ -1574,3 +1574,21 @@ label. Real ids arrive in both shapes (`community/<owner>/<model>`,
   atomic server validation and preserved admin/endpoint safeguards.
 - Defaults reference and source audit generators; coverage exceptions documented
   in docs/tool-settings-audit.md. No review-only features removed.
+
+## 2026-12-10 — Test suite no longer waits on the network
+
+- The full suite appeared to run forever. It was not deadlocked: two live-network
+  paths inside otherwise offline tests each waited out real timeouts.
+- The SSRF guard resolved DNS for every web-tool call. RFC 2606 reserved names
+  (`.test`, `.invalid`, `.example`) can never resolve, but a blackholed lookup of
+  one costs 20–30s before failing, so every stubbed `http_request`, `web_fetch`,
+  `web_search` and diversity test paid it per call. Reserved names now skip the
+  resolver; the literal/private-address checks remain authoritative, so SSRF
+  protection is unchanged while `http_request` drops from 45s to 55ms.
+- `agent_protocols_test.ts` made real model calls, sweeping the ~100 keyless
+  endpoints in `services.json` through four dispatch tiers (~300 attempts, each
+  tier spending its whole 10s budget) for ~40s per request — 130s for its 16
+  tests. Those tests only assert that an unreachable upstream degrades honestly,
+  so `globalThis.fetch` now rejects instantly for them, and the file finishes in
+  under a second with the same degraded assertions.
+- Whole suite: `deno test --unstable-kv -A tests/` ≈ 2m, 555 passing.
