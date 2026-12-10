@@ -21,6 +21,7 @@ import { embedTools } from "./vector.ts";
 import { clipboardTools } from "./clipboard.ts";
 import { taskTools } from "./task.ts";
 import { codeIndexTools } from "./code_index.ts";
+import { specialistTools } from "./specialist.ts";
 import { computeTools as makeComputeTools } from "./compute.ts";
 
 /** Kernel facilities a few tools need. Injected, never imported at runtime. */
@@ -54,6 +55,7 @@ export function toolboxTools(api: ToolboxApi): ToolSpec[] {
     ...clipboardTools,
     ...taskTools,
     ...codeIndexTools,
+    ...specialistTools,
     ...makeComputeTools(api),
   ];
 }
