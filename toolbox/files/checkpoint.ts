@@ -112,6 +112,7 @@ export const checkpointTools: ToolSpec[] = [
   {
     name: "ws_checkpoint_list",
     kind: "files",
+    timeoutMs: 20_000,
     description: "List available workspace checkpoints, including automatic pre-restore safety checkpoints, newest first. Contents are not returned. Checkpoints expire after seven days and retention is limited.",
     parameters: { type: "object", properties: {}, additionalProperties: false },
     run: async (_args, ctx) => {
