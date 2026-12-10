@@ -1,3 +1,30 @@
+## 2026-12-10 — Tool calls nest under the response that made them
+
+- Chat painted `.md` (the answer) and `.tcalls` (the tool cards) as siblings, so
+  every call was a full card at the same level as the answer and every result
+  was expanded by default. The transcript read as a flat list of machine
+  traffic instead of a conversation.
+- Each assistant turn now renders one collapsed disclosure under its answer:
+  `▸ 2 tool calls · fs_read, fs_write`. Opening it lists one collapsed row per
+  call (name, round, status, duration, `failed`/`running` marker); opening a row
+  shows the request and response as code blocks, with the diff preview and the
+  round's assistant note inside the same body.
+- Saved `role:"tool"` results are no longer separate cards: `renderThread` skips
+  the ones a preceding assistant turn owns and paints them inside that turn.
+  Unanswered calls still open themselves so the "send N results" flow stays one
+  click away, and an orphaned tool message still renders on its own.
+- Open/closed state is stored per message (`_m.tcOpen`, `_m.tcRows`) so a live
+  repaint never collapses a row the reader opened. New preference
+  `toolCallsExpanded` (default off); `toolOutputExpanded` now defaults off and
+  means "open every call row inside the list"; `toolOutputChars: 0` hides
+  request bodies too, since a write call carries the file text.
+- The rendering moved to `ui/chat-render-tools.js` (loaded right after
+  `ui/chat-render.js`) to stay under the 24 KB cohesive-file ceiling.
+- Covered by `tests/chat_tool_display_test.ts`: nesting and order in the card
+  markup, closed-by-default groups and rows, preference overrides, a reader's
+  toggle surviving a repaint, pending calls opening for their result box, saved
+  results feeding the request/response pair, escaping, and the output bounds.
+
 ## More informative workflow status — 2026-12-08
 
 - Remove inherited editor overlay borders and size the line-number gutter from actual digit metrics, keeping numbers visible with custom fonts and larger text.

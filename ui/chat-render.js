@@ -63,120 +63,12 @@ function msgEl(m, i) {
     }
   } else {
     el.className = "msg a";
-    el.innerHTML = `<div class="meta"></div><details class="rs" hidden><summary></summary><div class="rleg"><i class="rk-plan">plan</i><i class="rk-check">check</i><i class="rk-doubt">doubt</i><i class="rk-done">conclusion</i><i class="rk-q">question</i></div><div class="rb"></div></details><div class="tcalls"></div><div class="md"></div><div class="foot"></div>`;
+    el.innerHTML = `<div class="meta"></div><details class="rs" hidden><summary></summary><div class="rleg"><i class="rk-plan">plan</i><i class="rk-check">check</i><i class="rk-doubt">doubt</i><i class="rk-done">conclusion</i><i class="rk-q">question</i></div><div class="rb"></div></details><div class="md"></div><div class="tcalls"></div><div class="foot"></div>`;
     paint(el, m, i);
   }
   appendMessageTime(el, m);
   return el;
 }
-function _toolArgsObj(raw) {
-  if (!raw) return null;
-  if (typeof raw === 'object') return raw;
-  try { return JSON.parse(raw); } catch { return null; }
-}
-function _unifiedDiffFromEdit(oldText, newText, path) {
-  const a = String(oldText ?? '').replace(/\r\n/g, '\n').split('\n');
-  const b = String(newText ?? '').replace(/\r\n/g, '\n').split('\n');
-  // Small LCS diff for readable preview; fall back to a simple replace hunk.
-  const max = 4000;
-  const A = a.length > max ? a.slice(0, max) : a;
-  const B = b.length > max ? b.slice(0, max) : b;
-  const n = A.length, m = B.length;
-  let rows;
-  if (n * m <= 250000) {
-    const dp = Array(n + 1);
-    for (let i = 0; i <= n; i++) { dp[i] = new Uint16Array(m + 1); }
-    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = A[i] === B[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
-    rows = [];
-    let i = 0, j = 0;
-    while (i < n || j < m) {
-      if (i < n && j < m && A[i] === B[j]) { rows.push({ t: ' ', s: A[i] }); i++; j++; }
-      else if (j < m && (i === n || dp[i][j + 1] >= dp[i + 1][j])) { rows.push({ t: '+', s: B[j++] }); }
-      else { rows.push({ t: '-', s: A[i++] }); }
-    }
-  } else {
-    rows = [];
-    for (const s of A) rows.push({ t: '-', s });
-    for (const s of B) rows.push({ t: '+', s });
-  }
-  // Trim long unchanged context, keep 3 lines around changes.
-  const keep = new Array(rows.length).fill(false);
-  for (let i = 0; i < rows.length; i++) {
-    if (rows[i].t === ' ') continue;
-    for (let k = Math.max(0, i - 3); k <= Math.min(rows.length - 1, i + 3); k++) keep[k] = true;
-  }
-  const out = [];
-  const p = String(path || 'file');
-  out.push(`--- a/${p}`);
-  out.push(`+++ b/${p}`);
-  let i = 0;
-  while (i < rows.length) {
-    while (i < rows.length && !keep[i]) i++;
-    if (i >= rows.length) break;
-    let j = i;
-    while (j < rows.length && keep[j]) j++;
-    // Count old/new lines in hunk.
-    let oldN = 0, newN = 0;
-    for (let k = i; k < j; k++) { if (rows[k].t !== '+') oldN++; if (rows[k].t !== '-') newN++; }
-    out.push(`@@ -${1} +${1} @@`);
-    if (i > 0) out.push(' @@ ...');
-    for (let k = i; k < j; k++) out.push(rows[k].t + rows[k].s);
-    if (j < rows.length) out.push(' @@ ...');
-    i = j;
-  }
-  if (a.length > max || b.length > max) out.push('... diff preview truncated (file too large for live preview)');
-  return out.join('\n');
-}
-function toolDiffPreview(name, argsRaw) {
-  const args = _toolArgsObj(argsRaw);
-  if (!args) return '';
-  const n = String(name || '');
-  // Unified diff patch passed directly.
-  if ((n === 'fs_patch' || n === 'patch' || n === 'apply_patch' || n === 'edit_file' || n === 'modify_file') && typeof args.patch === 'string' && args.patch.trim()) {
-    const p = String(args.path || 'file');
-    const patch = args.patch.includes('diff --git') || args.patch.startsWith('--- ') ? args.patch : `--- a/${p}\n+++ b/${p}\n${args.patch}`;
-    return { kind: 'diff', path: p, diff: patch };
-  }
-  // Structured edits.
-  if ((n === 'fs_patch' || n === 'patch' || n === 'edit_file' || n === 'apply_patch' || n === 'modify_file') && Array.isArray(args.edits) && args.edits.length) {
-    const p = String(args.path || 'file');
-    const parts = [];
-    for (const e of args.edits.slice(0, 8)) {
-      if (e && typeof e === 'object' && ('old' in e || 'new' in e) && ('start_line' in e === false)) {
-        parts.push(_unifiedDiffFromEdit(String(e.old ?? ''), String(e.new ?? ''), p));
-      } else if (e && typeof e === 'object' && ('start_line' in e || 'end_line' in e)) {
-        parts.push(`--- a/${p}\n+++ b/${p}\n@@ -${e.start_line ?? '?'} +${e.start_line ?? '?'} @@\n+${String(e.new ?? '').split('\n').join('\n+')}`);
-      } else {
-        parts.push(`--- a/${p}\n+++ b/${p}\n@@\n+ ${esc(String(typeof e === 'string' ? e : JSON.stringify(e)).slice(0, 200))}`);
-      }
-    }
-    return { kind: 'diff', path: p, diff: parts.join('\n') };
-  }
-  // File write/create: show as an all-addition patch preview.
-  if ((n === 'fs_write' || n === 'write_file' || n === 'save_file' || n === 'create_file') && typeof args.content === 'string') {
-    const p = String(args.path || 'file');
-    const mode = String(args.mode || 'write');
-    const lines = args.content.replace(/\r\n/g, '\n').split('\n');
-    const cap = 120;
-    const body = lines.slice(0, cap).map((l) => `+${l}`).join('\n');
-    const more = lines.length > cap ? `\n+... (${lines.length - cap} more lines)` : '';
-    return { kind: 'diff', path: p, diff: `--- /dev/null\n+++ b/${p}\n@@ -0,0 +1,${lines.length} @@ ${mode === 'append' ? '(append)' : '(write)'}\n${body}${more}` };
-  }
-  // Full-file rewrite via generic edit tools.
-  if ((n === 'edit_file' || n === 'modify_file') && typeof args.new_text === 'string' && typeof args.old_text === 'string') {
-    const p = String(args.path || 'file');
-    return { kind: 'diff', path: p, diff: _unifiedDiffFromEdit(args.old_text, args.new_text, p) };
-  }
-  return '';
-}
-function renderToolDiffHtml(name, argsRaw) {
-  const info = toolDiffPreview(name, argsRaw);
-  if (!info || !info.diff) return '';
-  // Reuse highlightCode for diff rendering.
-  const highlighted = typeof highlightCode === 'function' ? highlightCode(info.diff, 'diff') : esc(info.diff);
-  return `<div class="tc-diff code-block diff-block"><div class="code-bar"><span class="lang"><span class="code-dot"></span>diff · ${esc(info.path)}</span><div class="actions"><button class="btn q btn-copy-diff" title="Copy as patch/diff">Copy patch</button></div></div><pre><code class="language-diff">${highlighted}</code></pre></div>`;
-}
-
 function paint(el, m, i) {
   const k = m._m ?? {};
   const live = Boolean(k.live);
@@ -211,38 +103,9 @@ function paint(el, m, i) {
     renderMd($(".md", el), textOf(m.content), !live);
   }
   const tc = $(".tcalls", el);
-  if (m.tool_calls?.length) {
-    const done = answeredIds(i);
-    const open = !live && i === conv.messages.length - 1 && m.tool_calls.some((t) => !done.has(t.id));
-    tc.innerHTML = m.tool_calls.map((t) => {
-      let args = t.function?.arguments ?? "";
-      let parsed = null;
-      try { parsed = JSON.parse(args); args = JSON.stringify(parsed, null, 2); } catch { /* partial JSON while streaming */ }
-      const diff = renderToolDiffHtml(t.function?.name ?? "", parsed ?? t.function?.arguments ?? "");
-      const raw = `<details class="tc-raw"${diff ? "" : " open"}><summary>${diff ? "raw args" : "arguments"}</summary><pre>${esc(args)}</pre></details>`;
-      return `<div class="tc">${diff ? `<div class="tc-live-kind">${esc(diff ? "file update (diff preview)" : "")}</div>` : ""}<div class="h"><b>${esc(t.function?.name ?? "")}</b><span class="dim">${esc(t.id ?? "")}</span></div>${diff}${raw}${open ? `<textarea data-id="${esc(t.id)}" data-name="${esc(t.function?.name ?? "")}" aria-label="Result for ${esc(t.function?.name ?? "")}" placeholder="result"></textarea>` : ""}</div>`;
-    }).join("") + (open ? `<div class="row"><button class="btn" data-act="results">send ${m.tool_calls.length} result${m.tool_calls.length > 1 ? "s" : ""}</button></div>` : "");
-  } else tc.innerHTML = "";
-  const executed = (k.executed ?? []).map((t) => {
-    let args = t.arguments ?? "";
-    let parsed = null;
-    try { parsed = JSON.parse(args); args = JSON.stringify(parsed, null, 2); } catch { /* preserve raw arguments */ }
-    const name = t.tool ?? t.name ?? "tool";
-    const diff = renderToolDiffHtml(name, parsed ?? t.arguments ?? "");
-    const raw = `<details class="tc-raw"${diff ? "" : " open"}><summary>${diff ? "raw args" : "arguments"}</summary><pre>${esc(args || "Arguments unavailable")}</pre></details>`;
-    const displayCap = typeof preferences !== 'undefined' ? preferences.toolOutputChars ?? 4000 : 4000;
-    const expanded = typeof preferences !== 'undefined' ? preferences.toolOutputExpanded !== false : true;
-    let result = typeof t.result === 'string' ? t.result.slice(0, displayCap) : t.result;
-    let displayTruncated = t.result_truncated || typeof t.result === 'string' && result.length < t.result.length;
-    if (typeof result === 'string') { try { result = JSON.stringify(JSON.parse(result), null, 2); } catch { /* plain/truncated tool text */ } }
-    if (typeof result === "string") { displayTruncated ||= result.length > displayCap; result = result.slice(0, displayCap); }
-    const response = typeof result === 'string'
-      ? displayCap === 0 || t.result_hidden ? '<div class="dim">Response hidden by output settings.</div>' : `<details class="tc-result"${expanded ? ' open' : ''}><summary>Response${displayTruncated ? ' · truncated' : ''}</summary><pre class="tool-result-pre">${esc(result || '(empty response)')}</pre></details>`
-      : t.status === 'running' ? '<div class="dim">Waiting for tool response…</div>' : '<div class="dim">Response unavailable for this saved call.</div>';
-    const interim = t.assistant_content ? `<div class="tool-interim"><div class="lbl">Assistant · round ${esc(t.round ?? '')}${t.assistant_truncated ? ' · truncated' : ''}</div><pre class="tool-result-pre">${esc(t.assistant_content)}</pre></div>` : '';
-    return `${interim}<div class="tc"><div class="h"><b>${esc(name)}</b><span class="dim">${t.round ? `round ${esc(t.round)} · ` : ""}${esc(t.status ?? (t.ok ? "completed" : "failed"))}${Number.isFinite(t.ms) ? ` · ${ms(t.ms)}` : ""}</span></div>${diff}${raw}${response}${t.error ? `<div class="dim" style="padding:0 12px 8px">${esc(t.error)}</div>` : ""}</div>`;
-  }).join("");
-  if (executed) tc.insertAdjacentHTML("beforeend", executed);
+  const tools = toolSectionHtml(m, i);
+  tc.innerHTML = tools;
+  tc.hidden = !tools;
   const foot = [];
   if (k.timeoutHelp) foot.push(`<span class="warn">${esc(k.timeoutHelp)}</span>`);
   if (k.error) foot.push(`<span class="err">${esc(k.error)}</span>`);
@@ -264,14 +127,24 @@ function paint(el, m, i) {
   $(".foot", el).innerHTML = foot.join(" · ");
 }
 function renderThread() {
-  thread.replaceChildren(...conv.messages.map(msgEl));
+  // Answered tool results are painted inside their assistant turn, not as cards of their own.
+  const nested = nestedToolIndices();
+  thread.replaceChildren(...conv.messages.flatMap((m, i) => (nested.has(i) ? [] : [msgEl(m, i)])));
   thread.scrollTop = thread.scrollHeight;
 }
 thread.addEventListener("toggle", (e) => {
-  const el = e.target.closest?.("article"); if (!el || !e.target.matches("details.rs")) return;
+  const el = e.target.closest?.("article"); if (!el) return;
   const m = conv.messages[el.dataset.i];
   // Auto open/fold also fires toggle; only a state the code did not ask for is the user's.
-  if (m?._m && e.target.open !== m._m.rsWant) m._m.rsTouched = true;
+  if (e.target.matches("details.rs")) {
+    if (m?._m && e.target.open !== m._m.rsWant) m._m.rsTouched = true;
+    return;
+  }
+  // Tool disclosures remember what the reader opened so repaints do not collapse them.
+  if (!m) return;
+  const box = m._m ??= {};
+  if (e.target.matches("details.tc-group")) box.tcOpen = e.target.open;
+  else if (e.target.matches("details.tc")) (box.tcRows ??= {})[e.target.dataset.tc] = e.target.open;
 }, true);
 function rsSet(rs, k, open) { if (rs.open !== open) { k.rsWant = open; rs.open = open; } }
 // Sentence-level cue classes for the reasoning trace. First match wins, so

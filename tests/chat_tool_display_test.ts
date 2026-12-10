@@ -1,5 +1,6 @@
 import { toolRoundDisplay } from "../routes/chat/tool-display.ts";
 import type { ToolRoundOutcome } from "../routes/chat-dispatch.ts";
+import { readUiBundle } from "./ui_src.ts";
 function assert(ok: unknown): asserts ok { if (!ok) throw new Error("assertion failed"); }
 Deno.test("tool display joins actual results by id, preserves errors and assistant messages", () => {
   const outcome: ToolRoundOutcome = {
@@ -25,27 +26,102 @@ Deno.test("display truncates large results with explicit markers without truncat
   assert(entries[0].assistant_truncated && entries[0].assistant_content!.length === 8000);
   assert(String(outcome.messages[0].content).length === 5000);
 });
-Deno.test("chat tool rendering shows escaped responses and assistant messages, including empty results", async () => {
-  const source = await Deno.readTextFile("ui/chat-render.js");
-  const start = source.indexOf("  const executed =");
-  const end = source.indexOf("  const foot =", start);
-  const render = new Function("k", "tc", "esc", "ms", "renderToolDiffHtml", source.slice(start, end));
-  const tc = { html: "", insertAdjacentHTML(_where: string, html: string) { this.html += html; } };
-  const esc = (value: unknown) => String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-  render({ executed: [ { name: "fs_read", round: 1, ok: true, result: '<img src=x onerror=alert(1)>', assistant_content: '<script>bad()</script>', result_truncated: true }, { name: "empty", ok: true, result: "" } ] }, tc, esc, () => "1ms", () => "");
-  assert(tc.html.includes("Response · truncated") && tc.html.includes("Assistant · round 1") && tc.html.includes("(empty response)"));
-  assert(!tc.html.includes("<img") && !tc.html.includes("<script>"));
-  assert(source.includes('<div class="tcalls"></div><div class="md"></div>'));
+Deno.test("chat tool rendering nests escaped requests and responses under the answer", async () => {
+  const source = await readUiBundle("ui/chat-render.js");
+  const start = source.indexOf("// ---- tool calls (nested under the response) ----");
+  const end = source.indexOf("// ---- end tool calls ----", start);
+  assert(start > 0 && end > start);
+  const api = loadToolRender(source.slice(start, end));
+  const conv = {
+    messages: [
+      { role: "user", content: "read it" },
+      { role: "assistant", content: "Looking now.", tool_calls: [{ id: "c1", type: "function", function: { name: "fs_read", arguments: '{"path":"a.ts"}' } }] },
+      { role: "tool", tool_call_id: "c1", name: "fs_read", content: '{"content":"file text"}' },
+    ],
+  };
+  const m = conv.messages[1] as Record<string, unknown> & { _m?: Record<string, unknown> };
+  m._m = {
+    executed: [
+      { id: "c1", name: "fs_read", round: 1, ok: true, arguments: '{"path":"a.ts"}', result: '<img src=x onerror=alert(1)>', assistant_content: "<script>bad()</script>", assistant_truncated: true, result_truncated: true },
+      { id: "c2", name: "empty", ok: true, result: "" },
+    ],
+  };
+  const html = api.toolSectionHtml({ ...m, _m: m._m }, 1, {});
+  if (!html.includes('<details class="tc-group" data-tools="2"')) throw new Error(`missing tool group: ${html.slice(0, 240)}`);
+  assert(html.includes("2 tool calls") && html.includes("fs_read, empty"));
+  assert(html.includes("assistant · truncated") && html.includes("response · truncated") && html.includes("(empty response)"));
+  assert(html.includes("request") && html.includes("&quot;path&quot;: &quot;a.ts&quot;"));
+  assert(!html.includes("<img") && !html.includes("<script>"));
+  // Nothing opens until the reader asks: the answer stays the only visible thing.
+  assert(!/<details class="tc-group"[^>]* open/.test(html) && !/<details class="tc"[^>]* open/.test(html));
+  // The tool section follows the answer text inside the same assistant card.
+  assert(source.includes('<div class="md"></div><div class="tcalls"></div>'));
+  const page = await Deno.readTextFile(new URL("../index.html", import.meta.url));
+  if (!page.includes('<script src="/ui/chat-render-tools.js"></script>')) throw new Error("tool rendering slice must be loaded");
+  if (page.indexOf("/ui/chat-render.js") > page.indexOf("/ui/chat-render-tools.js")) throw new Error("tool slice loads after the renderer that calls it");
+  assert(source.includes("tc.innerHTML = tools") && !source.includes('insertAdjacentHTML("beforeend", executed)'));
+  // Tool results are nested, so it re-renders one card per assistant turn instead of flat cards.
+  assert(source.includes("nestedToolIndices()"));
+  assert([...api.nestedToolIndices(conv)].join(",") === "2");
+  const orphan = { messages: [{ role: "user", content: "x" }, { role: "tool", tool_call_id: "gone", content: "{}" }] };
+  assert(api.nestedToolIndices(orphan).size === 0);
 });
-Deno.test("local tool output preferences hide content and bound expanded or collapsed responses", async () => {
-  const source = await Deno.readTextFile('ui/chat-render.js');
-  const start = source.indexOf('  const executed ='), end = source.indexOf('  const foot =', start);
-  const render = new Function('preferences','k','tc','esc','ms','renderToolDiffHtml',source.slice(start,end));
-  const tc={html:'',insertAdjacentHTML(_where:string,html:string){this.html+=html;}};
-  render({toolOutputChars:0},{executed:[{name:'fs_read',ok:true,result:'PRIVATE'}]},tc,String,()=>'',()=> '');
-  assert(tc.html.includes('Response hidden') && !tc.html.includes('PRIVATE'));
-  tc.html='';
-  render({toolOutputChars:3,toolOutputExpanded:false},{executed:[{name:'fs_read',ok:true,result:'abcdef'}]},tc,String,()=>'',()=> '');
-  assert(tc.html.includes('Response · truncated') && tc.html.includes('abc') && !tc.html.includes('abcdef'));
-  assert(tc.html.includes('<details class="tc-result">'));
+Deno.test("tool groups and rows remember what the reader opened", async () => {
+  const source = await readUiBundle("ui/chat-render.js");
+  const start = source.indexOf("// ---- tool calls (nested under the response) ----");
+  const end = source.indexOf("// ---- end tool calls ----", start);
+  const api = loadToolRender(source.slice(start, end));
+  const msg = { role: "assistant", content: "", tool_calls: [], _m: { executed: [{ id: "a", name: "fs_read", ok: true, result: "x" }] } };
+  // Default: collapsed. Preferences can open the list, then the rows.
+  assert(!/<details class="tc-group"[^>]* open/.test(api.toolSectionHtml(msg, 0, {})));
+  assert(/<details class="tc-group"[^>]* open/.test(api.toolSectionHtml(msg, 0, { toolCallsExpanded: true })));
+  assert(!/<details class="tc"[^>]* open/.test(api.toolSectionHtml(msg, 0, { toolCallsExpanded: true })));
+  const rowsOpen = api.toolSectionHtml(msg, 0, { toolCallsExpanded: true, toolOutputExpanded: true });
+  assert(/<details class="tc-group"[^>]* open/.test(rowsOpen) && /<details class="tc"[^>]* open/.test(rowsOpen));
+  // A reader's toggle wins over the preference on the next repaint.
+  const toggled = { ...msg, _m: { ...msg._m, tcOpen: true, tcRows: { a: false } } };
+  const html = api.toolSectionHtml(toggled, 0, { toolCallsExpanded: false, toolOutputExpanded: true });
+  assert(/<details class="tc-group"[^>]* open/.test(html) && !/<details class="tc"[^>]* open/.test(html));
+  // A call the dashboard still has to answer opens itself so its result box is reachable.
+  const pending = { role: "assistant", content: "", tool_calls: [{ id: "p1", function: { name: "fs_write", arguments: "{}" } }], _m: {} };
+  const pendingHtml = api.toolSectionHtml(pending, 0, {});
+  assert(pendingHtml.includes('data-act="results"') && pendingHtml.includes('textarea data-id="p1"'));
+  assert(/<details class="tc-group"[^>]* open/.test(pendingHtml));
+  // Saved tool results feed the request/response pair instead of a bare card.
+  const conv = { messages: [{ role: "assistant", content: "", tool_calls: [{ id: "p1", function: { name: "fs_write", arguments: "{}" } }] }, { role: "tool", tool_call_id: "p1", content: '{"ok":true}' }] };
+  const answered = loadToolRender(source.slice(start, end)).toolSectionHtml(conv.messages[0], 0, {}, conv);
+  assert(answered.includes("&quot;ok&quot;: true") && !answered.includes('data-act="results"'));
 });
+Deno.test("local tool output preferences hide content and bound the rendered response", async () => {
+  const source = await readUiBundle("ui/chat-render.js");
+  const start = source.indexOf("// ---- tool calls (nested under the response) ----");
+  const end = source.indexOf("// ---- end tool calls ----", start);
+  const api = loadToolRender(source.slice(start, end));
+  const msg = { role: "assistant", content: "", tool_calls: [], _m: { executed: [{ name: "fs_read", ok: true, arguments: '{"path":"secret.txt"}', result: "PRIVATE" }] } };
+  const hidden = api.toolSectionHtml(msg, 0, { toolOutputChars: 0 });
+  assert(hidden.includes("Response hidden by output settings.") && !hidden.includes("PRIVATE") && !hidden.includes("secret.txt"));
+  const clipped = api.toolSectionHtml(msg, 0, { toolOutputChars: 3 });
+  assert(clipped.includes("response · truncated") && clipped.includes(">PRI<") && !clipped.includes("PRIVATE"));
+});
+
+function loadToolRender(slice: string) {
+  const esc = (value: unknown) => String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  const textOf = (c: unknown) => typeof c === "string" ? c : "";
+  const build = (conv: unknown, prefs: Record<string, unknown>) => new Function(
+    "conv", "esc", "ms", "textOf", "renderToolDiffHtml", "preferences",
+    `${slice}; return { toolSectionHtml, toolRowsFor, nestedToolIndices, toolResultsFor };`,
+  )(conv, esc, () => "1ms", textOf, () => "", prefs) as {
+    toolSectionHtml: (m: unknown, i: number, prefs: Record<string, unknown>) => string;
+    toolRowsFor: (m: unknown, i: number) => Array<Record<string, unknown>>;
+    nestedToolIndices: (c: { messages: Array<Record<string, unknown>> }) => Set<number>;
+    toolResultsFor: (i: number) => unknown[];
+  };
+  // The section reads the global conversation when it looks up saved tool results.
+  return {
+    toolSectionHtml: (m: unknown, i: number, prefs: Record<string, unknown>, conversation?: { messages: unknown[] }) =>
+      build(conversation ?? { messages: [] }, prefs).toolSectionHtml(m, i, prefs),
+    toolRowsFor: (m: unknown, i: number) => build({ messages: [] }, {}).toolRowsFor(m, i),
+    nestedToolIndices: (conversation: { messages: Array<Record<string, unknown>> }) => build(conversation, {}).nestedToolIndices(conversation),
+    toolResultsFor: (i: number) => build({ messages: [] }, {}).toolResultsFor(i),
+  };
+}

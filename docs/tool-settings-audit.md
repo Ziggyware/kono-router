@@ -63,11 +63,20 @@ pending/unavailable/empty labels, and explicit truncation markers.
 
 **Device preferences** (Settings → Preferences → Chat · Tool output):
 
+Tool calls render as one disclosure under the response that produced them.
+The transcript shows the answer text and a single line such as
+`▸ 2 tool calls · fs_read, fs_write`; opening it lists one collapsed row per
+call, and opening a row shows its request and response as code blocks.
+
 - `toolOutputChars`: integer **0–64000**, default **4000** UTF-16 characters
-  per call. 0 hides response text, not status/errors. Applies to old and new
-  cards immediately. Pretty-printed JSON is also clipped to this bound.
-- `toolOutputExpanded`: boolean, default **true**. Show responses immediately
-  or leave them inside a collapsed Response section.
+  per call body. 0 hides request and response text, not status/errors. Applies
+  to old and new cards immediately. Pretty-printed JSON is also clipped to this
+  bound, and tool arguments are separately capped at 4000 characters.
+- `toolCallsExpanded`: boolean, default **false**. Open the per-message tool
+  list automatically instead of one click per response.
+- `toolOutputExpanded`: boolean, default **false**. Open every call row inside
+  the list automatically, so request and response appear without a further
+  click. Off keeps one summary line per call.
 
 **Server metadata capture** (Settings → Server environment → Chat · Tool output):
 
