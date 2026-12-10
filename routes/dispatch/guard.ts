@@ -86,11 +86,13 @@ export async function executeOwnedToolCalls(
   calls: unknown[],
   opts: { span?: Span; admin?: boolean; signal?: AbortSignal; now?: number; clientNames?: string[]; caps?: ToolCaps } = {},
 ): Promise<ToolRoundOutcome> {
+  opts.signal?.throwIfAborted();
   const { mine } = partitionToolCalls(calls, { clientNames: opts.clientNames });
   if (mine.length === 0) return { loop: false, messages: [], executed: [] };
 
   const guard = guardFor(opts.signal);
   const skills = await hydrateToolSkills().catch(() => TOOL_SKILLS);
+  opts.signal?.throwIfAborted();
   const locals: Json = { tool_skills: Object.fromEntries([...skills.entries()]) as Json };
   const specs = new Map(listTools().map((t) => [t.name, t]));
 
@@ -131,6 +133,7 @@ export async function executeOwnedToolCalls(
       },
     )
     : [];
+  opts.signal?.throwIfAborted();
   const byId = new Map(results.map((r) => [r.id, r]));
 
   const messages: Array<{ role: string; content: unknown } & Json> = [];

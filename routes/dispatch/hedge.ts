@@ -119,14 +119,17 @@ export async function hedgedDispatch(
   let hedgeDelayMs = policy.hedgeMinMs;
 
   return await new Promise<Dispatched>((resolve, reject) => {
+    const onAbort = () => fail(master.reason);
     const fail = (e: unknown) => {
       if (settled) return;
       settled = true;
+      master.removeEventListener("abort", onAbort);
       clearTimeout(hedgeTimer);
       for (const ctrl of live) ctrl.abort(new Error("HEDGE_LOST"));
       reject(e);
     };
-    master.addEventListener("abort", () => fail(master.reason), { once: true });
+    master.addEventListener("abort", onAbort, { once: true });
+    if (master.aborted) { fail(master.reason); return; }
 
     const start = (cand: ScoredCandidate) => {
       tried.add(cand.tupleId);
@@ -155,6 +158,10 @@ export async function hedgedDispatch(
       hedgeDelayMs = Math.max(policy.hedgeMinMs, Math.min(plan.hedgeMs, altMedianMs));
       const killMs = plan.killMs;
       const killer = setTimeout(() => ctrl.abort(new Error(`TIMEOUT_FIRST_TOKEN: ${killMs}ms`)), killMs);
+      ctrl.signal.addEventListener("abort", () => {
+        clearTimeout(killer);
+        master.removeEventListener("abort", onMaster);
+      }, { once: true });
       const attempt = span.child("attempt", {
         tuple: cand.tupleId,
         provider: cand.providerId,
@@ -180,6 +187,7 @@ export async function hedgedDispatch(
             return;
           }
           settled = true;
+          master.removeEventListener("abort", onAbort);
           attempt.end("ok", { outcome: "won", ttft_ms: up.ttftMs });
           clearTimeout(hedgeTimer);
           for (const other of live) if (other !== ctrl) other.abort(new Error("HEDGE_LOST"));

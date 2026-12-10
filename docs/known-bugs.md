@@ -29,16 +29,25 @@ feature/quality backlog remains in [TODO.md](TODO.md).
 
 ## Open reliability defects / limitations
 
-1. Global request deadline starts after setup/preflight rather than at HTTP
-   acceptance. Some preflight work is individually bounded, not the entire setup.
-2. Keepalive/whitespace transport helpers do not independently abort arbitrary
-   uncooperative tools. Upstream reads are bounded, but full request cancellation,
-   client disconnect and tool/runner cancellation need an end-to-end audit.
+1. Fixed in the request-lifetime batch: global timing now begins at chat handler
+   entry, before setup/preflight. Until mode inference it uses the largest
+   configured mode cap; selecting a mode charges all elapsed time. Existing
+   auth/rate/body-limit middleware runs before this boundary and still needs
+   an ingress-limit audit; synchronous CPU-bound work cannot be preempted.
+2. Fixed transport waiting: keepalive/whitespace responses now terminate on
+   deadline/disconnect; cancelled setup/tool/gate waits cannot resume routing.
+   Tool microtask scheduling checks cancellation before side effects. Signals
+   propagate through existing tools/runners/gates and RAG preflight. **Not a
+   rollback guarantee:** uncooperative operations may finish already-started
+   side effects. Comprehensive per-adapter cancellation remains an audit item.
 3. UI lacks live tier/attempt/failure class, retry/wait reason, next-tier and
    remaining-time metadata. Trace events are not a substitute for user-visible
    progress. Do not display keepalive traffic as model progress.
-4. Once assistant text is streamed, a failed tail cannot be transparently retried
-   without partial-result/continuation semantics. Validate the user-visible error.
+4. Partial replies are now labelled by the dashboard and excluded from future
+   model context (including their related tool messages), while their stored
+   text remains visible. No transparent restart or final builder harvest occurs
+   for a partial turn. Real browser/provider validation and richer explicit
+   continuation UX remain outstanding.
 5. New defaults need controlled slow-provider and real-provider evaluation,
    particularly for long reasoning/build sessions; configure rather than
    silently weakening interactive deadlines.
@@ -93,3 +102,12 @@ workspace replace preview/selective apply and grouped/history search; limited
 multi-file/partial tool diff rendering; dense mobile tool cards; specialist
 empty/degraded/timeout test coverage. Review-only feature-cut candidates must
 not be removed without explicit approval.
+
+## Verification timing risk observed in request-lifetime batch
+
+One intervening full-suite run reported a stale runtime report in
+`workspace_autofix_server_test.ts`'s pre-call/same-signature freshness test.
+Its isolated suite passed 10/10 and the final complete rerun passed 466/466
+(22 ignored), without changing that test. The bounded wall-clock browser-probe
+fixture remains a possible flake; a deterministic clock/handshake investigation
+is preferable to simply increasing its timeout. No live browser was used.

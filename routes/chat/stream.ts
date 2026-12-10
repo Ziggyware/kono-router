@@ -37,8 +37,9 @@ try {
           let r: { v: Dispatched } | { e: unknown } | undefined;
           while (true) {
             let hb: ReturnType<typeof setTimeout> | undefined;
-            r = await Promise.race([settled, new Promise<undefined>((res) => hb = setTimeout(() => res(undefined), HEARTBEAT_MS))]);
-            clearTimeout(hb);
+            try {
+              r = await state.lifetime.wait(() => Promise.race([settled, new Promise<undefined>((res) => hb = setTimeout(() => res(undefined), HEARTBEAT_MS))]));
+            } finally { clearTimeout(hb); }
             if (r) break;
             yield `: routing attempts=${tried.size} round=${toolRound}\n\n`;
           }
@@ -74,7 +75,7 @@ try {
             let quiet: CompletionResult & { finish?: string };
             const generation = root.child("generation", { tuple: cand.tupleId, round: toolRound, mode: "collect_tool_call" });
             try {
-              quiet = await collectUpstream(up);
+              quiet = await state.lifetime.wait(async () => (collectUpstream(up)));
               generation.end("ok", { finish: quiet.finish });
             } catch (e) {
               generation.end("error", { error: errText(e).slice(0, 200) });
@@ -116,7 +117,7 @@ try {
               stage: "running",
               tools: (quiet.toolCalls ?? []).map((call) => ({ id: call.id, name: call.function?.name ?? "tool", arguments: call.function?.arguments ?? "", status: "running" })),
             });
-            const outcome = await executeOwnedToolCalls(quiet.toolCalls ?? [], { span: roundSpan, signal: master.signal, admin: isAdminContext(c), clientNames: clientToolNames, caps: toolCaps(c, state.reqModel, body.kono_runner === true) });
+            const outcome = await state.lifetime.wait(async () => (executeOwnedToolCalls(quiet.toolCalls ?? [], { span: roundSpan, signal: master.signal, admin: isAdminContext(c), clientNames: clientToolNames, caps: toolCaps(c, state.reqModel, body.kono_runner === true) })));
             if (outcome.loop) {
               roundSpan.end("ok", {
                 executed: outcome.executed.length,
@@ -228,7 +229,7 @@ try {
                 stage: "running",
                 tools: late.map((call) => ({ id: call.id, name: call.function?.name ?? "tool", arguments: call.function?.arguments ?? "", status: "running" })),
               });
-              const outcome = await executeOwnedToolCalls(late, { span: roundSpan, signal: master.signal, admin: isAdminContext(c), clientNames: clientToolNames, caps: toolCaps(c, state.reqModel, body.kono_runner === true) });
+              const outcome = await state.lifetime.wait(async () => (executeOwnedToolCalls(late, { span: roundSpan, signal: master.signal, admin: isAdminContext(c), clientNames: clientToolNames, caps: toolCaps(c, state.reqModel, body.kono_runner === true) })));
               if (outcome.loop) {
                 roundSpan.end("ok", { executed: outcome.executed.length, failures: outcome.executed.filter((e) => !e.ok).length });
                 messages.push({ role: "assistant", content: streamedText || null, tool_calls: late } as unknown as { role: string; content: unknown });
@@ -304,7 +305,7 @@ try {
                 continue;
               }
               yield status({ type: "activity", stage: "checking", round: toolRound, trace_id: root.traceId });
-              const gate = await runGate(toolRound, 8_000);
+              const gate = await state.lifetime.wait(async () => (runGate(toolRound, 8_000)));
               if (gate) {
                 messages.push({ role: "assistant", content: streamedText || "(continuing)" });
                 messages.push({ role: "user", content: gate.message! });
@@ -393,9 +394,11 @@ try {
         }
           break;
         }
+          // Terminal error frames also complete the transport. Do not abort
+          // while the interleaver is consuming this generator's final next().
+          ok = true;
           yield "data: [DONE]\n\n";
       } finally {
-        clearTimeout(state.globalTimeout);
         if (!ok) {
           master.abort(new Error("STREAM_CLOSED"));
           root.end("error", { error: "stream closed before completion" });

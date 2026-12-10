@@ -289,7 +289,7 @@
         ],
         "operationId": "chatCompletions",
         "summary": "Chat completion (JSON or SSE)",
-        "description": "Request bodies are limited to 5 MB; larger bodies receive HTTP 413. Upstream providers may impose smaller limits.",
+        "description": "Request bodies are limited to 5 MB; larger bodies receive HTTP 413. Upstream providers may impose smaller limits. Global deadlines now include setup from chat handler entry after ingress middleware. Before mode inference the provisional cap is the largest configured mode timeout; mode selection charges elapsed time. Client disconnect aborts cooperative work. This bounds waiting/further routing, not rollback of uncooperative side effects.",
         "security": [
           {
             "bearerAuth": []
@@ -316,7 +316,7 @@
         },
         "responses": {
           "200": {
-            "description": "Completion. With stream=true, headers and a `: trace <id>` comment are sent immediately, `: routing` heartbeats follow every 5 s until an upstream commits, then chunks stream in real time: `delta.reasoning_content` (including leading inline <think> blocks), `delta.content`, `delta.tool_calls` (stable index; id and type on each call's first chunk). The final chunk carries `kono`. No response stays silent longer than KONO_IDLE_MS (default 15 s): streams send `: keepalive` comments whenever nothing else has been sent (a quiet upstream, a server-side tool round); buffered responses still unfinished at that point commit the 200 and send whitespace (valid before JSON) until the body is ready, so their timing headers move into `kono`/`telemetry`.",
+            "description": "Completion. With stream=true, headers and a `: trace <id>` comment are sent immediately, `: routing` heartbeats follow every 5 s until an upstream commits, then chunks stream in real time: `delta.reasoning_content` (including leading inline <think> blocks), `delta.content`, `delta.tool_calls` (stable index; id and type on each call's first chunk). The final chunk carries `kono`. No response stays silent longer than KONO_IDLE_MS (default 15 s): streams send `: keepalive` comments whenever nothing else has been sent (a quiet upstream, a server-side tool round); buffered responses still unfinished at that point commit the 200 and send whitespace (valid before JSON) until the body is ready, so their timing headers move into `kono`/`telemetry`. Heartbeats never extend the total deadline. Once headers commit, deadline expiry terminates buffered whitespace with a JSON error envelope or SSE with an error frame followed by [DONE]. Error type is timeout and message is Request deadline exceeded. No transparent restart of visible output occurs.",
             "headers": {
               "traceparent": {
                 "description": "W3C trace context of this request's root span",
@@ -375,6 +375,26 @@
           },
           "429": {
             "description": "Per-isolate rate limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Total request deadline exceeded before response headers commit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "408": {
+            "description": "Request cancelled during setup before response headers commit.",
             "content": {
               "application/json": {
                 "schema": {

@@ -87,7 +87,8 @@ const dispatchOnce = async (): Promise<Dispatched> => {
         if (master.signal.aborted) throw master.signal.reason;
         let candidates: ScoredCandidate[] = [];
         try {
-          const poolList = await tier.pool();
+          const poolList = await state.lifetime.wait(() => tier.pool());
+          master.signal.throwIfAborted();
           if (builder && stickyTupleId) {
             const si = poolList.findIndex((x) => x.tupleId === stickyTupleId);
             if (si > 0) poolList.unshift(poolList.splice(si, 1)[0]);
@@ -147,7 +148,7 @@ const dispatch = async (): Promise<Dispatched> => {
           const rateLimited = failure.kind === "rate_limit" || /429|rate.?limit|too many requests/i.test(text);
           const catalogBenched = /All configured endpoints exhausted/i.test(text);
           const lifted = rateLimited || catalogBenched
-            ? await resetBenchedEndpoints().catch(() => 0)
+            ? await state.lifetime.wait(() => resetBenchedEndpoints().catch(() => 0))
             : 0;
           if (lifted === 0 && (!rateLimited || attempt >= 1)) throw e;
           const waitMs = BENCH_RESET_WAITS_MS[attempt];
