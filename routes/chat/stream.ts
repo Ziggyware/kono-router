@@ -1,3 +1,4 @@
+import { toolRoundDisplay } from "./tool-display.ts";
 /** SSE (stream=true) chat generator: trace frame, quiet tool-round draining,
  *  anti-pause continuations, verification, graded learning and [DONE]. */
 import { collectUpstream, isAdminContext, sanitizeUpstreamError, toolCaps } from "../../engine/dispatch.ts";
@@ -115,7 +116,7 @@ try {
               round: toolRound + 1,
               trace_id: root.traceId,
               stage: "running",
-              tools: (quiet.toolCalls ?? []).map((call) => ({ id: call.id, name: call.function?.name ?? "tool", arguments: call.function?.arguments ?? "", status: "running" })),
+              tools: (quiet.toolCalls ?? []).map((call, index) => ({ id: call.id, name: call.function?.name ?? "tool", arguments: call.function?.arguments ?? "", status: "running", ...(index === 0 && quiet.content ? { assistant_content: quiet.content.slice(0, 8000), assistant_truncated: quiet.content.length > 8000 } : {}) })),
             });
             const outcome = await state.lifetime.wait(async () => (executeOwnedToolCalls(quiet.toolCalls ?? [], { span: roundSpan, signal: master.signal, admin: isAdminContext(c), clientNames: clientToolNames, caps: toolCaps(c, state.reqModel, body.kono_runner === true) })));
             if (outcome.loop) {
@@ -139,8 +140,8 @@ try {
                 round: toolRound,
                 tuple: cand.tupleId,
                 trace_id: root.traceId,
-                ...(quiet.content ? { interim_content: quiet.content.slice(0, 500) } : {}),
-                tools: outcome.executed.map((e) => ({ id: e.id, name: e.name, arguments: (quiet.toolCalls ?? []).find((call) => call.id === e.id)?.function?.arguments ?? "", status: e.ok ? "completed" : "failed", ok: e.ok, ms: e.ms, repaired: e.repaired, ...(e.error ? { error: e.error } : {}) })),
+                ...(quiet.content ? { interim_content: quiet.content.slice(0, 8000) } : {}),
+                tools: toolRoundDisplay(outcome, quiet.toolCalls ?? [], quiet.content),
               });
               continue;
             }
@@ -243,7 +244,7 @@ try {
                   round: toolRound,
                   tuple: cand.tupleId,
                   trace_id: root.traceId,
-                  tools: outcome.executed.map((e) => ({ id: e.id, name: e.name, arguments: late.find((call) => call.id === e.id)?.function?.arguments ?? "", status: e.ok ? "completed" : "failed", ok: e.ok, ms: e.ms, repaired: e.repaired, ...(e.error ? { error: e.error } : {}) })),
+                  tools: toolRoundDisplay(outcome, late),
                 });
                 continue;
               }

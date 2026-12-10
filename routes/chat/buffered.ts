@@ -1,3 +1,4 @@
+import { toolRoundDisplay } from "./tool-display.ts";
 /** Buffered (stream=false) chat execution: dispatch, build gate, tool rounds,
  *  anti-pause continuations, verification, graded learning and idle-bounded response. */
 import { collectUpstream, isAdminContext, sanitizeUpstreamError, toolCaps } from "../../engine/dispatch.ts";
@@ -31,7 +32,7 @@ const buffered = async (): Promise<Response> => {
           let stallForcedTools = false;
           let a2aTaskDone = false;
           let lastToolVerdict: ToolCallVerdict | null = null;
-          const toolLog: Array<{ round: number; tool: string; arguments?: string; ok: boolean; ms: number; repaired: boolean; code?: string; error?: string }> = [];
+          const toolLog: Array<{ round: number; tool: string; arguments?: string; ok: boolean; ms: number; repaired: boolean; code?: string; error?: string; id?: string; result?: string; result_truncated?: boolean; assistant_content?: string; assistant_truncated?: boolean }> = [];
           for (;;) {
             let produced: { cand: ScoredCandidate; res: CompletionResult & { finish?: string } } | null = null;
             for (let round = 0; round < 2; round++) {
@@ -83,17 +84,7 @@ const buffered = async (): Promise<Response> => {
               const roundSpan = root.child("tool_round", { round: toolRound + 1, calls: res.toolCalls!.length, tuple: cand.tupleId });
               const outcome = await state.lifetime.wait(async () => (executeOwnedToolCalls(res.toolCalls!, { span: roundSpan, signal: master.signal, admin: isAdminContext(c), clientNames: clientToolNames, caps: toolCaps(c, state.reqModel, body.kono_runner === true) })));
               if (outcome.loop) {
-                for (const e of outcome.executed) {
-                  toolLog.push({
-                    round: toolRound + 1,
-                    tool: e.name,
-                    arguments: res.toolCalls?.find((call) => call.id === e.id)?.function?.arguments ?? "",
-                    ok: e.ok,
-                    ms: e.ms,
-                    repaired: e.repaired,
-                    ...(e.code ? { code: e.code, error: e.error } : {}),
-                  });
-                }
+                toolLog.push(...toolRoundDisplay(outcome, res.toolCalls ?? [], res.content).map((entry) => ({ ...entry, round: toolRound + 1 })));
                 roundSpan.end("ok", {
                   executed: outcome.executed.length,
                   failures: outcome.executed.filter((e) => !e.ok).length,

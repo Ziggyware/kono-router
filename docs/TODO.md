@@ -187,3 +187,28 @@ This is a working backlog, not a release plan. Items are grounded in code inspec
 - [ ] Audit every adapter's ability to stop side effects, ingress middleware
   limits and CPU-bound work; request cancellation is not transactional rollback.
 - Tests and final verification counts are recorded in work-in-progress.md.
+
+## Read-idle false-positive regression — 2026-12-10
+
+- [x] Move the committed-body idle watchdog from parsed deltas to outstanding
+  raw-byte reads; do not time parser buffering or downstream backpressure.
+- [x] Recognize SSE [DONE]/finish_reason as completion without requiring HTTP
+  EOF, and cancel the unused relay body.
+- [x] Preserve genuine silent-read aborts and independent first-token/global
+  deadlines; keep the env name/default/range stable and update admin help.
+- [x] Add regressions for terminal-without-EOF, buffered tool text, heartbeat
+  byte activity followed by true silence, and slow downstream consumption.
+- [ ] Verify against the user's actual provider/trace; the pasted transcript
+  does not establish which of the two reproduced paths caused that request.
+
+## Main chat tool-response visibility — 2026-12-10
+
+- [x] Include bounded actual tool responses in server-owned tool-round metadata
+  for streaming and buffered chat; join by call ID, preserve errors and arguments.
+- [x] Show response sections and intermediate quiet assistant messages directly
+  in the main transcript, before the final answer. Display unavailable/pending
+  states honestly for old/running cards; clearly label truncation.
+- [x] Keep display copies out of outgoing model messages, preserve full server
+  results, and escape untrusted tool/assistant display text.
+- [ ] Real browser/mobile verification and per-call live completion events within
+  parallel batches remain follow-ups (current updates are round-level).

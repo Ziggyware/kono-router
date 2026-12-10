@@ -149,3 +149,31 @@ The opt-in `durable_workflow_*` journal persists plans and step claims in config
   run hit the existing wall-clock-sensitive autofix freshness assertion
   (`stale` runtime report); its isolated suite passed 10/10 and the complete
   rerun passed without changing that unrelated test. Retain as a timing risk.
+
+## Read-idle false-positive regression — 2026-12-10
+
+- Reproduced two false timeout paths: parsed-delta watchdogs included active
+  parser/tool-wrapper buffering, and SSE [DONE]/finish_reason could still wait
+  for HTTP EOF. Switched committed-body watchdogs to outstanding raw-byte reads;
+  completion markers terminate/cancel the body. Pull-driven decoding prevents
+  read-ahead watchdogs during downstream backpressure.
+- Env name/default/range unchanged. Incoming bytes, including relay heartbeats,
+  reset idle; actual silence and independent first-token/global caps still abort.
+  Updated admin setting help and README/investigation/TODO/known-bugs notes.
+- Verification: focused upstream tests **11 passed**; full `deno task check`
+  passes; full `deno task test`: **471 passed, 0 failed, 22 ignored**. Generated
+  code index regenerated. No browser JS modified. Actual user provider/trace
+  reproduction and deployment remain outstanding; no secrets added.
+
+## Main transcript tool responses — 2026-12-10
+
+- Added bounded tool result copies to streaming/buffered round metadata, keyed
+  by call ID, plus intermediate quiet assistant messages (including running
+  cards). Main transcript renders escaped results with explicit truncated,
+  pending and unavailable states, and puts tool exchanges before the final text.
+- Result display caps: 4000 chars/tool and 16000 chars/round; assistant display
+  8000 chars/round. Actual model messages/results are unchanged. Chat metadata
+  retains display records without duplicating them into future model history.
+- Three focused display tests cover result IDs, errors, caps, unchanged model
+  results and escaped rendering. Live browser and per-call parallel completion
+  updates remain outstanding; the current stream publishes round-level updates.

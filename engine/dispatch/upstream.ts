@@ -1,3 +1,4 @@
+import { readIdleBody } from "./read-idle.ts";
 import { timeoutSetting, withReadDeadline } from "./timeouts.ts";
 import type { CompletionResult, Delta, Json, ToolCallDelta, UpstreamStream } from "../../types.ts";
 import { UNIVERSAL_MODEL_ALIAS } from "../../state.ts";
@@ -70,16 +71,18 @@ export async function openUpstream(
   else signal.addEventListener("abort", forward, { once: true });
   const cleanup = () => signal.removeEventListener("abort", forward);
   const abort = (error: Error) => ctrl.abort(error);
+  let committed = false;
   try {
     const up = await withReadDeadline(
-      openUpstreamInner(url, headers, payload, ctrl.signal, stream),
+      openUpstreamInner(url, headers, payload, ctrl.signal, stream, abort, () => committed),
       timeoutSetting("KONO_UPSTREAM_FIRST_TOKEN_MS", 20_000), abort, "FIRST_TOKEN",
     );
+    committed = true;
     const tail = up.tail;
     up.tail = (async function* () {
       try {
         for (;;) {
-          const r = await withReadDeadline(tail.next(), timeoutSetting("KONO_UPSTREAM_READ_IDLE_MS", 15_000), abort, "READ_IDLE");
+          const r = await tail.next();
           if (r.done) return;
           yield r.value;
         }
@@ -103,6 +106,8 @@ async function openUpstreamInner(
   payload: Record<string, unknown>,
   signal: AbortSignal,
   stream = true,
+  abort: (error: Error) => void,
+  committed: () => boolean,
 ): Promise<UpstreamStream> {
   const t0 = performance.now();
   const res = await fetch(url, {
@@ -130,7 +135,7 @@ async function openUpstreamInner(
   const declared = Array.isArray(payload.tools)
     ? new Set((payload.tools as Json[]).map((t) => normalizeToolName(String(((t?.function ?? t) as Json)?.name ?? ""))).filter(Boolean))
     : null;
-  const refined = refineDeltas(parseDeltas(res.body));
+  const refined = refineDeltas(parseDeltas(readIdleBody(res.body, signal, abort, timeoutSetting("KONO_UPSTREAM_READ_IDLE_MS", 15_000), committed)));
   const lifted = declared?.size ? liftTextToolCalls(refined, declared) : refined;
   // Guard the tail too: a model that opens with prose and then dumps an
   // unfenced HTML document or raw HTTP header block is cut off before any of

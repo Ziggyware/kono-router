@@ -254,3 +254,9 @@ main { min-width:0; }
 #environment-fields small { display:block; overflow-wrap:anywhere; }
 .environment-control { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
 .environment-control input { width:130px; max-width:100%; }
+
+/* Assistant/tool exchanges stay in the main transcript, before the final answer. */
+.tool-interim { margin:12px 0 8px; padding:10px 12px; border-left:2px solid var(--acc-line); background:var(--bg-2); }
+.tc-result { padding:8px 12px; border-top:1px solid var(--line); }
+.tc-result summary { cursor:pointer; font-weight:600; }
+.tc-result .tool-result-pre { margin-top:8px; }

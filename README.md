@@ -383,7 +383,7 @@ or `REASONING`.
 | Environment setting | Default | Scope |
 | --- | --- | --- |
 | `KONO_UPSTREAM_FIRST_TOKEN_MS` | 20000 | Per wire-negotiation rung: connect, headers and validated first tokens combined; aborts the fetch |
-| `KONO_UPSTREAM_READ_IDLE_MS` | 15000 | Pending next parsed delta after commit, including buffered body collection; aborts the fetch |
+| `KONO_UPSTREAM_READ_IDLE_MS` | 15000 | Silence during an outstanding byte read after commit, including buffered collection; aborts the fetch. Bytes/heartbeats reset idle; parser buffering and downstream pauses do not count |
 | `KONO_CHAT_TIMEOUT_MODE_MS` | 120000; REASONING 300000 | Total deadline from handler entry, including setup/preflight, tiers, tool rounds and retries |
 | `KONO_CHAT_TIER1_MODE_MS` | FAST 10000; SMART/CODE 15000; REASONING 30000 | First-token tier budget |
 | `KONO_CHAT_TIER2_MODE_MS`, `KONO_CHAT_TIER3_MODE_MS`, `KONO_CHAT_TIER4_MODE_MS` | 10000; REASONING 20000 | Each subsequent first-token tier budget |
@@ -470,3 +470,37 @@ runner or storage operation that ignores its signal may still finish an already
 started side effect. Synchronous CPU-bound operations and ingress middleware
 before the chat handler need separate limits; this is not a comprehensive
 end-to-end cancellation certification.
+
+
+### Upstream read-idle false-timeout fix
+
+`KONO_UPSTREAM_READ_IDLE_MS` measures silence during a pending network byte
+read **after** first-token commitment, not the time between parsed model deltas.
+A parser may buffer active input (notably text-wrapped tool calls), and relays
+may send heartbeat bytes while working. Those are not idle reads. The separate
+first-token and total request caps still bound heartbeat-only/trickled input;
+a truly silent committed upstream still times out (default 15000 ms).
+
+SSE `[DONE]` and nonempty `finish_reason` terminate parsing without waiting for
+HTTP EOF, and cancel the unused response body. This avoids falsely timing out
+an already-completed response from a relay that keeps its connection open.
+Decoding is pull-driven so downstream backpressure does not arm a network-idle
+timer. Settings → Server environment describes the corrected idle semantics;
+the setting name, default and range are unchanged.
+
+### Tool responses in the chat transcript
+
+Server-owned tool cards now show **Response** alongside arguments, status,
+duration and diff previews. Intermediate assistant messages from quiet tool
+rounds are also visible before the corresponding cards; tool exchanges appear
+before the final answer. This works for SSE and buffered chat. Running cards
+show that a response is pending; older saved calls without result data say
+that the response is unavailable rather than showing arguments as a result.
+
+Display copies are capped at 4000 characters per tool result and 16000 result
+characters per round; intermediate assistant text is capped at 8000 characters.
+Truncation is explicitly marked. These limits do not change actual tool results
+or the server-side model conversation. Display metadata is saved with the chat,
+not injected as duplicate messages into future model history. Tool outputs can
+contain sensitive workspace data; treat saved/exported conversations accordingly.
+Untrusted response text is HTML-escaped, not executed or interpreted as markup.

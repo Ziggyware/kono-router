@@ -253,13 +253,25 @@ export async function* liftTextToolCalls(src: AsyncIterable<Delta>, declared: Se
 
 
 
+// Decode on demand. A pipeThrough(TextDecoderStream) pumps ahead while a
+// consumer is paused and would arm a network-read watchdog during backpressure.
+async function* decodeBytes(body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
+  const decoder = new TextDecoder();
+  for await (const bytes of body) {
+    const text = decoder.decode(bytes, { stream: true });
+    if (text) yield text;
+  }
+  const final = decoder.decode();
+  if (final) yield final;
+}
+
 // Incremental, self-sniffing response decoder. It handles SSE, a single JSON
 // document (bodies that ignore stream:true), JSON arrays, and plain text —
 // every shape the heterogeneous keyless registry emits.
 export async function* parseDeltas(body: ReadableStream<Uint8Array>): AsyncGenerator<Delta> {
   let buf = "";
   let mode: "unknown" | "json" | "sse" | "text" = "unknown";
-  for await (const text of body.pipeThrough(new TextDecoderStream())) {
+  for await (const text of decodeBytes(body)) {
     if (mode === "text") {
       if (text) yield { content: text };
       continue;
@@ -281,9 +293,16 @@ export async function* parseDeltas(body: ReadableStream<Uint8Array>): AsyncGener
     }
     if (mode === "sse") {
       for (let nl = buf.indexOf("\n"); nl >= 0; nl = buf.indexOf("\n")) {
-        const d = sseLineDelta(buf.slice(0, nl).trim());
+        const line = buf.slice(0, nl).trim();
         buf = buf.slice(nl + 1);
-        if (d) yield d;
+        // Completion is a protocol event, not a TCP EOF. Some relays leave
+        // the HTTP body open (or keep sending heartbeats) after this marker.
+        if (/^data:\s*\[DONE\]$/.test(line)) return;
+        const d = sseLineDelta(line);
+        if (d) {
+          yield d;
+          if (d.finish) return;
+        }
       }
     }
   }

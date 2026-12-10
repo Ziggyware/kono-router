@@ -7,7 +7,7 @@ function add(name: string, label: string, description: string, fallback: number,
   rules.push({ name, label, description, group, default: fallback, min, max, unit: "ms", legacy });
 }
 add("KONO_UPSTREAM_FIRST_TOKEN_MS", "First-token deadline", "Connect, headers and validated first tokens combined, per wire-negotiation attempt.", 20_000);
-add("KONO_UPSTREAM_READ_IDLE_MS", "Response read idle", "Maximum wait for the next parsed delta after an upstream commits. Heartbeats do not count as model output.", 15_000);
+add("KONO_UPSTREAM_READ_IDLE_MS", "Response read idle", "Maximum silence during an outstanding upstream byte read after first-token commitment. Incoming bytes (including heartbeats) reset it; parser buffering is not network silence. First-token and global deadlines still apply.", 15_000);
 add("KONO_IDLE_MS", "Transport heartbeat interval", "Keepalive/whitespace interval, not a generation deadline. Does not reset upstream timeouts.", 15_000, 60_000, 50, "Transport", "NOKEY_IDLE_MS");
 add("KONO_CHAT_BENCH_WAIT_MS", "Bench retry wait", "Wait before the single allowed bench-reset recovery retry per dispatch.", 1_000, 10_000);
 for (const mode of ["FAST", "SMART", "CODE", "REASONING"]) {
