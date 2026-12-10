@@ -4,7 +4,7 @@
 const conv = store.get("chat", { messages: [] });
 let attachments = [];
 let chatCtl = null;
-const PARAMS = ["pmodel", "ptemp", "pmax", "peffort", "psys", "pstream", "pauto", "ptop-p", "pfrequency-penalty", "ppresence-penalty", "prepetition-penalty", "ptop-k", "ptop-a", "pmin-p", "pseed", "pstop", "pformat", "plogit-bias", "pparallel-tools", "ptool-choice", "preasoning", "ptool-rounds", "pcontinue", "pcontinue-rounds", "ptext-size", "pcode-wrap", "pbudget-cap", "p-builder-temperature", "p-builder-max-tokens"];
+const PARAMS = ["pmodel", "ptemp", "pmax", "peffort", "psys", "pstream", "pauto", "ptop-p", "pfrequency-penalty", "ppresence-penalty", "prepetition-penalty", "ptop-k", "ptop-a", "pmin-p", "pseed", "pstop", "pformat", "plogit-bias", "pparallel-tools", "ptool-choice", "preasoning", "ptool-rounds", "pcontinue", "pcontinue-rounds", "ptext-size", "pcode-wrap", "pbudget-cap", "p-builder-temperature", "p-builder-max-tokens", "pgate", "pgate-rounds", "prunner", "plearning", "pworkspace-rag", "pshow-diffs", "pauto-fix", "pimage-size", "pimage-count"];
 let chatGeneration = 0;
 let densityPref = store.get("density") === "compact" ? "compact" : "comfortable";
 let reducedPref = store.get("reduced") === true;
@@ -103,9 +103,15 @@ function applyChatPreferences() {
 }
 function saveParams() {
   const p = {};
-  for (const id of PARAMS) { const el = $("#" + id); p[id] = el.type === "checkbox" ? el.checked : el.value; }
+  for (const id of PARAMS) { const el = $("#" + id); if (!el) continue; p[id] = el.type === "checkbox" ? el.checked : el.value; }
   store.set("params", p);
   applyChatPreferences();
+  if (typeof wsp === "object" && p["pauto-fix"] !== undefined) {
+    wsp.autofix = Boolean(p["pauto-fix"]);
+    store.set("wsp.autofix", wsp.autofix);
+    const eb = document.getElementById("wi-autofix");
+    if (eb) { eb.setAttribute("aria-pressed", String(wsp.autofix)); eb.textContent = `auto-fix ${wsp.autofix ? "on" : "off"}`; }
+  }
 }
 for (const id of PARAMS) {
   const el = $("#" + id);

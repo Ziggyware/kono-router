@@ -41,21 +41,36 @@ function findMatchesPath(path, filters) {
   const matchFile = (pattern) => findGlob(pattern, pattern.includes('/') ? path : filename);
   return (!filters.includeDirs.length || filters.includeDirs.some(matchDir)) &&
     (!filters.includeFiles.length || filters.includeFiles.some(matchFile)) &&
-    !filters.excludeDirs.some(matchDir) && !filters.excludeFiles.some(matchFile);
+    !filters.excludeDirs.some(matchDir) &&
+    !filters.excludeFiles.some(matchFile);
+}
+function findCompile(query, options = {}) {
+  if (!query) return null;
+  const flags = options.caseSensitive ? 'gu' : 'giu';
+  if (options.regex) {
+    try { return new RegExp(query, flags); } catch (e) { throw new Error(`Invalid regex: ${e.message}`); }
+  }
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const source = options.wholeWord ? `(?<![\\p{L}\\p{N}_$])(?:${escaped})(?![\\p{L}\\p{N}_$])` : escaped;
+  return new RegExp(source, flags);
 }
 function findTextMatches(line, query, options = {}) {
   if (!query) return [];
   const norm = (s) => options.caseSensitive ? s : s.toLowerCase();
   if ((options.exclude || []).some((s) => s && norm(line).includes(norm(s)))) return [];
-  // Escaped literal regex avoids shifted offsets when Unicode lowercasing expands.
-  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const re = new RegExp(escaped, options.caseSensitive ? 'gu' : 'giu');
-  const word = (s) => Boolean(s && /[\p{L}\p{N}_$]/u.test(s));
+  const re = findCompile(query, options);
+  if (!re) return [];
   const found = [];
   for (const match of line.matchAll(re)) {
     const at = match.index;
-    if (!options.wholeWord || (!word(line[at - 1]) && !word(line[at + match[0].length]))) found.push(at);
+    const len = match[0].length;
+    // Zero-width regex matches would loop forever in some engines; skip defensively.
+    if (len === 0) { re.lastIndex = at + 1; continue; }
+    found.push({ at, len, text: match[0] });
     if (found.length >= 301) break;
   }
   return found;
+}
+function findTextMatchPositions(line, query, options = {}) {
+  return findTextMatches(line, query, options).map((m) => m.at);
 }

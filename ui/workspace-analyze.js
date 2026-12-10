@@ -50,10 +50,18 @@ function wspSymbolIndex(files) {
   return idx;
 }
 function wiShowResults(title, rows) {
-  const box = $("#wi-results");
-  if (!box) return;
+  let box = $("#wi-results");
+  if (!box) {
+    // When no file is open the editor didn't render a results container; create one.
+    const edPane = $("#wsp-ed");
+    if (!edPane) return;
+    box = document.createElement('div');
+    box.id = 'wi-results';
+    box.className = 'wi-results';
+    edPane.prepend(box);
+  }
   box.hidden = false;
-  box.innerHTML = `<div class="wi-res-h"><b>${esc(title)}</b><button class="btn q" id="wi-res-x" title="Close">✕</button></div>` +
+  box.innerHTML = `<div class="wi-res-h"><b>${esc(title)}</b><span class="dim" style="margin-left:auto;font-size:11px">${rows.length} shown</span><button class="btn q" id="wi-res-x" title="Close">✕</button></div>` +
     (rows.length
       ? rows.map((r, i) => `<button class="wi-res" data-i="${i}" title="${esc(r.loc ? `${r.loc.path}:${r.loc.line || ""}` : r.text)}"><span class="${r.sev === "error" ? "no" : r.sev === "warning" ? "warn" : "dim"}">${r.sev === "error" ? "✖" : r.sev === "warning" ? "⚠" : "•"}</span> ${esc(r.text)}</button>`).join("")
       : `<div class="dim" style="padding:6px 10px;font-size:11.5px">no results</div>`);
@@ -93,7 +101,7 @@ async function wiWorkspaceFind(query, rawFilters, opts, active = () => true) {
   }
   await wspFetch(chosen.filter((f) => wsp.cache.get(f.path)?.sig !== wspSig(f)));
   if (!active() || session !== sessionId() || base !== apiBase() || wsp.editing !== editedPath || (editor && editor.value !== buffer)) throw new Error('Search canceled: editor, session or view changed');
-  const rows = []; let matchedLines = 0, searched = 0, unavailable = 0;
+  const rows = []; let matchedLines = 0, searched = 0, unavailable = 0, filesHit = 0;
   for (const f of chosen) {
     const cached = wsp.cache.get(f.path);
     if (!cached || cached.sig !== wspSig(f)) { unavailable++; continue; }
@@ -101,17 +109,22 @@ async function wiWorkspaceFind(query, rawFilters, opts, active = () => true) {
     const content = f.path === editedPath && editor ? buffer : cached.content;
     if (typeof content !== 'string') { unavailable++; continue; }
     searched++;
+    let fileHits = 0;
     const lines = content.split('\n');
     for (let i = 0; i < lines.length; i++) {
       const hits = findTextMatches(lines[i], query, opts);
       if (!hits.length) continue;
       matchedLines++;
-      if (rows.length < 300) rows.push({ sev: 'log', text: `${f.path}:${i + 1}:${hits[0] + 1}  ${lines[i].trim().slice(0, 140)}`, loc: { path: f.path, line: i + 1, col: hits[0] + 1 } });
+      fileHits++;
+      if (rows.length < 300) rows.push({ sev: 'log', text: `${f.path}:${i + 1}:${hits[0].at + 1}  ${lines[i].trim().slice(0, 160)}`, loc: { path: f.path, line: i + 1, col: hits[0].at + 1, len: hits[0].len } });
     }
+    if (fileHits) filesHit++;
   }
   const unlisted = Number.isSafeInteger(listing.total_files) ? Math.max(0, listing.total_files - listing.files.length) : null;
   const warnings = [skipped ? `${skipped} file(s) skipped by 16 MB limit` : '', unavailable ? `${unavailable} file(s) unavailable` : '', unlisted === null ? 'listing completeness unknown' : unlisted ? `${unlisted} unlisted file(s)` : '', matchedLines > 300 ? 'first 300 matching lines shown' : ''].filter(Boolean);
-  wiShowResults(`find “${query}” — ${matchedLines} matching lines in ${searched} searched files${warnings.length ? ' · ' + warnings.join('; ') : ''}`, rows);
+  const summary = `Found ${matchedLines} matching line${matchedLines === 1 ? '' : 's'} in ${filesHit} file${filesHit === 1 ? '' : 's'} (searched ${searched}${warnings.length ? '; ' + warnings.join('; ') : ''}).`;
+  wiShowResults(`workspace find “${query}” — ${matchedLines} matching line${matchedLines === 1 ? '' : 's'} in ${filesHit} file${filesHit === 1 ? '' : 's'}${warnings.length ? ' · ' + warnings.join('; ') : ''}`, rows);
+  return summary;
 }
 function wiWordAtCaret() {
   const ed = $("#wi-ed");

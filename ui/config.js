@@ -63,5 +63,15 @@ const KONO_CONFIG = Object.freeze({
     "pbudget-cap": String(KONO_GENERATION_DEFAULTS.automaticBudgetCap),
     "p-builder-temperature": String(KONO_GENERATION_DEFAULTS.builderTemperature),
     "p-builder-max-tokens": String(KONO_GENERATION_DEFAULTS.builderMaxTokens),
+    // AI feature controls
+    "pgate": "auto",
+    "pgate-rounds": "6",
+    "prunner": true,
+    "plearning": true,
+    "pworkspace-rag": true,
+    "pshow-diffs": true,
+    "pauto-fix": false,
+    "pimage-size": KONO_IMAGE_DEFAULTS.size,
+    "pimage-count": String(KONO_IMAGE_DEFAULTS.count),
   }),
 });

@@ -651,6 +651,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           <button type="button" data-settings-target="settings-editor">Code editor</button>
           <button type="button" data-settings-target="settings-source">Source boosting</button>
           <button type="button" data-settings-target="settings-generation">Generation</button>
+          <button type="button" data-settings-target="settings-ai-features">AI features</button>
           <button type="button" data-settings-target="settings-connection">Connection</button>
           <button type="button" data-settings-target="settings-data">Data</button>
           <button type="button" data-settings-target="settings-about">About</button>
@@ -846,6 +847,62 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
             <button class="btn q" id="p-reset-defaults" type="button">Restore generation defaults</button>
             <button class="btn q" id="cexport" type="button">Export chat</button>
           </div>
+        </div>
+
+        <div class="setgroup" id="settings-ai-features">
+          <div class="setgroup-h"><svg aria-hidden="true"><use href="#i-cpu"/></svg>
+            <div><b>AI features</b><small>Configure routing, tools, retrieval, verification, and media</small></div>
+          </div>
+          <div class="setrow">
+            <div><div class="lbl">Build verification gate</div><div class="dim">After code changes, the router can run static/runtime checks and ask the model to fix failures. <code>auto</code> runs when relevant; <code>always</code> forces it; <code>off</code> disables it.</div></div>
+            <select id="pgate" aria-label="Build verification gate">
+              <option value="auto">auto</option>
+              <option value="always">always</option>
+              <option value="off">off</option>
+            </select>
+          </div>
+          <div class="setrow">
+            <div><div class="lbl">Gate rounds</div><div class="dim">Maximum verification/fix rounds when the build gate is active (1–12)</div></div>
+            <input id="pgate-rounds" type="number" min="1" max="12" step="1" aria-label="Build gate rounds">
+          </div>
+          <div class="setrow">
+            <div><div class="lbl">Local browser runner</div><div class="dim">Allow the router to use this browser's sandbox runner for local tool execution and verification when available</div></div>
+            <div class="toggle"><input type="checkbox" id="prunner" aria-label="Enable local browser runner"><div class="thumb"></div></div>
+          </div>
+          <div class="setrow">
+            <div><div class="lbl">Learning from feedback</div><div class="dim">Send thumbs-up/down and retry signals so routing can learn from outcomes</div></div>
+            <div class="toggle"><input type="checkbox" id="plearning" aria-label="Enable learning from feedback"><div class="thumb"></div></div>
+          </div>
+          <div class="setrow">
+            <div><div class="lbl">Local RAG workspace context</div><div class="dim">Use local retrieval over workspace files, symbols, tool activity, and chat context when building AI prompts</div></div>
+            <div class="toggle"><input type="checkbox" id="pworkspace-rag" aria-label="Enable local RAG workspace context"><div class="thumb"></div></div>
+          </div>
+          <div class="setrow">
+            <div><div class="lbl">Diff previews for file updates</div><div class="dim">Show live unified-diff previews (green <code>+</code> / red <code>-</code>) for tool-driven file edits and patches</div></div>
+            <div class="toggle"><input type="checkbox" id="pshow-diffs" aria-label="Show diff previews for file updates"><div class="thumb"></div></div>
+          </div>
+          <div class="setrow">
+            <div><div class="lbl">Auto-fix workspace errors</div><div class="dim">Automatically ask the agent to fix detected build/runtime errors in the workspace</div></div>
+            <div class="toggle"><input type="checkbox" id="pauto-fix" aria-label="Enable workspace auto-fix"><div class="thumb"></div></div>
+          </div>
+          <details class="settings-advanced">
+            <summary class="settings-advanced-summary"><span>Image generation defaults</span><small>Default size and count for Media</small></summary>
+            <div class="settings-advanced-body">
+              <div class="setrow">
+                <div><div class="lbl">Default image size</div><div class="dim">Used when Media size is not overridden</div></div>
+                <select id="pimage-size" aria-label="Default image size">
+                  <option value="1024x1024">1024×1024</option>
+                  <option value="1024x768">1024×768</option>
+                  <option value="768x1024">768×1024</option>
+                  <option value="512x512">512×512</option>
+                </select>
+              </div>
+              <div class="setrow">
+                <div><div class="lbl">Default image count</div><div class="dim">Number of images to request by default (1–4)</div></div>
+                <input id="pimage-count" type="number" min="1" max="4" step="1" aria-label="Default image count">
+              </div>
+            </div>
+          </details>
         </div>
 
         <div class="setgroup" id="settings-connection">

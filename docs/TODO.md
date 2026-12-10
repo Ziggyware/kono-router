@@ -1,0 +1,126 @@
+# Kono Router — TODO (missing & incomplete features)
+
+Status snapshot: 2026-12-10 (branch `arena/dc40d305-kono-router`, from `cdf49d2ca4be4691c489b22adc73b22d214afd0b`).
+This is a working backlog, not a release plan. Items are grounded in code inspection and the current docs (`docs/work-in-progress.md`, `docs/verification-audit.md`, route/engine/ui source).
+
+## Done in this turn (implemented, needs verification)
+
+- [x] **Stall investigation documented** with code-level causes and fix options (`docs/stall-investigation.md`).
+- [x] **Diff/patch rendering for streamed information**: markdown diff/patch code blocks render live during streaming with green `+` / red `-` lines and a “Copy patch” action; tool-call file updates (`fs_patch`/`fs_write`/edit-style args) show a unified-diff preview; tool results that include `diff` render as patch blocks.
+- [x] **AI feature settings added** in Settings → AI features: build verification gate (auto/always/off), gate rounds, local browser runner toggle, learning/feedback toggle, local RAG workspace context toggle, diff preview toggle, workspace auto-fix toggle, image defaults. Wired into request params / local behavior where applicable.
+- [x] **Find / Find in files integrated**: one find surface with File/Workspace scope, regex/case/whole-word/exclude options, file filters, replace/replace-all in current file, workspace search results, and Ctrl+F / Ctrl+H entry points. “Find in files” toolkit action opens the unified surface.
+- [x] **Local RAG retrieval added**: `workspace_rag_search` / `workspace_context_pack` tools index/search workspace source code + file structure + optional chat/tool context using local hash embeddings + BM25/RRF/MMR. Chat setup auto-injects bounded retrieved context when `kono_rag` is enabled.
+- [x] **Build gate accepts `off/none/0`** (client can disable gate explicitly).
+
+## P0 — Reliability / “stalls for a minute sometimes”
+
+- [ ] **Tier budgets stack to ~105s worst case** (`routes/chat/setup.ts`): tier 1 = 30s (smart/code) + tier 2 = 25s + tier 3 = 25s + tier 4 = 25s. Add a total request deadline / tighter defaults / per-mode config.
+- [ ] **Per-attempt kill floors are too high for interactive chat** (`routes/dispatch/hedge.ts`): smart/code/reasoning `killFloorMs` 25s/25s/90s, `killCeilMs` 300s. Tune by mode; make configurable.
+- [ ] **No per-upstream body/read idle timeout** (`engine/dispatch/upstream.ts`): after headers/first token, `collectUpstream()` and the streaming tail can hang indefinitely on a stalled upstream. Add a read-idle timeout / total drain timeout.
+- [ ] **Streaming path has keepalives but no upstream abort on stall** (`routes/chat/stream.ts` + `idle.ts`): keepalive preserves the client connection but does not stop a hung upstream read.
+- [ ] **Buffered path keeps the connection alive but can still wait for a hung generation** (`routes/chat/idle.ts` `idleBuffered` sends spaces, no abort).
+- [ ] **Global timeout is extremely high** (`setup.ts`): 20 min smart/code, 30 min reasoning, 7.5 min fast. Expose as config and default to a safer interactive value.
+- [ ] **openUpstreamAdaptive has no per-rung connect/header timeout** beyond the dispatch kill timer; a slow TLS/connect can consume most of the tier budget.
+- [ ] **Retry-after bench reset can sleep up to 60s repeatedly** (`BENCH_RESET_WAITS_MS` goes to 60s) — good for rate-limit recovery, bad for perceived stalls; needs user-visible status and cap.
+- [ ] **No UI-level “why is it slow?” breakdown** showing tier/attempt/wait state in real time (only “Routing · N attempts”).
+- [ ] **No request cancellation propagation audit** for all long-running tool/dispatch paths.
+
+## P1 — RAG / retrieval (local)
+
+- [ ] **Workspace RAG index is rebuilt per query** (`toolbox/context-rag.ts`): add a persistent per-workspace-signature chunk index/cache in KV/memory to avoid re-reading/re-embedding unchanged files.
+- [ ] **RAG does not index tool call history persistently** across turns; only current request chat slice is passed. Persist tool-call/result summaries per session and retrieve them.
+- [ ] **RAG does not index structured file symbols/AST** (only text chunks + file-structure listing). Integrate semantic index / symbol table for code-aware retrieval.
+- [ ] **No incremental invalidation** when a file changes; cache key should use workspace sig + per-file hashes.
+- [ ] **No RAG settings for budget/top-k/index scope/exclude globs** in UI (only on/off).
+- [ ] **No visibility into what RAG injected** (debug view). Add a trace/event inspector in UI.
+- [ ] **Chat-context retrieval is shallow** (last 12 messages, truncated). Add conversation-summary retrieval.
+- [ ] **No dedupe across overlapping chunks/sources** beyond MMR.
+- [ ] **No binary/large-file policy UI**; binary files are skipped silently.
+- [ ] **RAG query uses only latest user text**; should consider active file, recent errors, and tool failures.
+
+## P1 — Find / editor workflow
+
+- [ ] **Workspace replace across files** (safe preview + apply) not implemented; only in-file replace exists.
+- [ ] **No “replace in results” review UI** (select matches/files before applying).
+- [ ] **Search results are not grouped by file / collapsible**.
+- [ ] **No search history / saved queries**.
+- [ ] **No “open all results” / quickfix list**.
+- [ ] **Regex replacement supports literal replacement only** (no `$1` capture UX / explicit toggle).
+- [ ] **Workspace search scans from in-memory cache + fs_list**; no server-side streaming/indexed search for very large workspaces.
+- [ ] **Find bar does not highlight matches inside the editor gutter/overview**.
+- [ ] **No find-in-diff / find-in-console / find-in-tool-output**.
+- [ ] **`wiFind()` prompt fallback remains** for edge cases; remove once unified UI is fully reachable.
+- [ ] **No keyboard shortcut for global workspace search from non-editor contexts**.
+
+## P1 — Tool/agent UX
+
+- [ ] **Tool diff preview only synthesizes for `fs_patch`/`fs_write`/simple edit args**; add support for more tools (`fs_move` summaries, `fs_delete`, `apply_patch` variants, multi-file edits).
+- [ ] **No live diff for streaming partial `patch` strings** (JSON must parse first). Consider tolerant partial parsing.
+- [ ] **Tool result diff rendering depends on `diff` field**; normalize across tools.
+- [ ] **No side-by-side diff view** (unified only).
+- [ ] **No “apply/reject” UI for model-proposed patches** (agent executes directly).
+- [ ] **Tool calls panel is dense on mobile**; needs progressive disclosure.
+- [ ] **No per-tool execution audit timeline** (only cards in chat).
+- [ ] **Runner/browser-tool status is subtle**; failures can look like stalls.
+
+## P1 — Settings / configuration
+
+- [ ] **Many server AI features are env-only** and not visible in UI (probe intervals, provider keys, embed endpoint/model, RAG store limits, hedge budgets, timeout caps, strict errors, etc.). Add a read-only “effective config” diagnostics view.
+- [ ] **Settings do not validate cross-field constraints** (e.g. tool choice requires tools enabled; gate requires tools; runner requires browser support).
+- [ ] **No per-project/per-session settings profiles**.
+- [ ] **No import/export of settings** (only chat export/import).
+- [ ] **No “reset this section” for AI features**.
+- [ ] **Image settings are split** (media prefs vs AI feature defaults) — unify clearly.
+- [ ] **No setting for RAG auto-inject budget/k**.
+- [ ] **No setting for stall continuation visibility/verbosity**.
+- [ ] **No setting for max request timeout / strict errors mode (client-visible explanation)**.
+
+## P2 — Chat / streaming
+
+- [ ] **No explicit “stalled / retrying / next tier” state machine in UI**; users see elapsed time but not cause.
+- [ ] **Streaming rendering re-renders whole message HTML on each frame** (`paint()` via `innerHTML`) — can jank on large messages.
+- [ ] **Diff blocks are re-highlighted during stream** (good) but no incremental line append.
+- [ ] **No copy-as-patch for whole assistant message** (only code blocks / tool diffs).
+- [ ] **No “show raw SSE / debug stream” toggle**.
+- [ ] **Reasoning/tool activity and answer can be hard to distinguish on long runs**.
+- [ ] **No persistent cancel confirmation / partial-result marker** beyond “stopped”.
+- [ ] **No token/cost estimate**.
+
+## P2 — Workspace / builder
+
+- [ ] **Auto-fix has chain caps but limited explainability** (why it fired / why it stopped).
+- [ ] **No diff view between workspace checkpoints** in UI.
+- [ ] **No git status/commit UI** despite being in a git repo.
+- [ ] **Workspace file structure RAG index is not shown** to the user.
+- [ ] **No “index workspace now” action / status indicator**.
+- [ ] **Preview/runtime errors and static diagnostics are related but not unified into one timeline**.
+- [ ] **No safe “replace in workspace” refactor preview**.
+
+## P2 — Learning / evaluation / observability
+
+- [ ] **Learning signals are local heuristics**; no user-visible model of what was learned.
+- [ ] **No per-feature telemetry dashboard** (RAG hit rate, stall causes, gate outcomes).
+- [ ] **Trace UI depends on admin secret** and is not friendly for ordinary debugging.
+- [ ] **No automated regression tests for streaming diff rendering, find UI, RAG injection, or stall budgets**.
+- [ ] **`docs/work-in-progress.md` is stale** relative to current fixes; needs refresh after verification.
+
+## P3 — Cleanup / tech debt
+
+- [ ] **Large monolithic UI files** (`chat-complete.js`, `workspace-kit-tools.js`, `index.html`) are hard to change safely.
+- [ ] **Inconsistent naming** (`kono_*` vs legacy `nokey_*`) still present.
+- [ ] **No type-checked frontend build** (plain JS served directly).
+- [ ] **No lint/format CI gate** visible in repo scripts.
+- [ ] **Code index / docs can drift** (work-in-progress notes stale generated index).
+- [ ] **Duplicate state for some prefs** (workspace auto-fix vs params) — synced now but should have one source of truth.
+
+## Verification needed for this turn
+
+- [ ] Run `deno test` / project test suite (not run here).
+- [ ] Browser-check: settings drawer renders AI Features, values persist/reload.
+- [ ] Browser-check: diff blocks render green/red in streaming and final messages.
+- [ ] Browser-check: fs_patch/fs_write tool calls show diff preview and copy-patch works.
+- [ ] Browser-check: Ctrl+F opens unified find, Workspace scope searches and opens results.
+- [ ] Browser-check: replace/replace-all works in current file.
+- [ ] Manual check: `kono_rag` request field is accepted and RAG context is injected.
+- [ ] Manual check: gate off/auto/always behavior.
+- [ ] Confirm no regressions in chat send/stream/retry.

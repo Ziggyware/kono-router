@@ -1660,3 +1660,33 @@ select.tool-form-in { background: var(--bg-3); color: var(--fg); }
   #chat-rail[hidden] { display:none; }
   .chat-topbar { padding:5px 8px; }
 }
+
+/* Diff / patch blocks: live + streaming friendly, copy remains valid patch text. */
+.code-block.diff-block pre { padding: 10px 0 12px; }
+.code-block.diff-block code { display: block; min-width: 100%; width: max-content; }
+.hl-diff-line { display: block; padding: 0 14px 0 10px; white-space: inherit; border-left: 3px solid transparent; }
+.hl-diff-add { color: var(--ok); background: color-mix(in oklab, var(--ok) 14%, transparent); border-left-color: color-mix(in oklab, var(--ok) 70%, transparent); }
+.hl-diff-del { color: var(--bad); background: color-mix(in oklab, var(--bad) 12%, transparent); border-left-color: color-mix(in oklab, var(--bad) 70%, transparent); }
+.hl-diff-hunk { color: var(--vio); background: color-mix(in oklab, var(--vio) 10%, transparent); border-left-color: color-mix(in oklab, var(--vio) 45%, transparent); }
+.hl-diff-meta { color: var(--dim); }
+.hl-diff-ctx { color: var(--fg); }
+
+/* Tool-call diff previews (live streaming). */
+.tc .tc-diff { border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: 0; margin: 0; background: transparent; box-shadow: none; }
+.tc .tc-diff pre { padding: 8px 0; max-height: 320px; overflow: auto; }
+.tc .tc-diff .code-bar { border-bottom: 1px solid var(--line-2); background: color-mix(in oklab, var(--bg-3) 70%, transparent); }
+.tc-raw { border-top: 1px solid var(--line); }
+.tc-raw > summary { cursor: pointer; padding: 6px 12px; color: var(--dim); font: 11px/1.4 var(--mono); user-select: none; list-style: none; }
+.tc-raw > summary::-webkit-details-marker { display: none; }
+.tc-raw > summary::before { content: '▸ '; color: var(--dim); }
+.tc-raw[open] > summary::before { content: '▾ '; }
+.tc-raw > summary:hover { color: var(--fg); }
+.tc-raw[open] > summary { border-bottom: 1px solid var(--line); }
+.tc-raw pre { max-height: 220px; overflow: auto; }
+.tc-live-kind { padding: 5px 12px 0; color: var(--dim); font: 10px/1.2 var(--mono); text-transform: uppercase; letter-spacing: .04em; }
+
+/* Tool result messages (diff-aware). */
+.msg.t .body.tool-result { padding: 10px 12px; }
+.tool-result-head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px; font: 11px/1.4 var(--mono); }
+.tool-result-pre { margin:0; max-height:240px; overflow:auto; white-space:pre-wrap; font-size:11px; border:0; background:transparent; padding:0; }
+.msg.t .tc-diff { margin-top: 6px; }

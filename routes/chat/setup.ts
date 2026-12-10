@@ -27,6 +27,7 @@ import type { ChatRequestState } from "./state.ts";
 import { clientToolNamesFrom } from "./tool-names.ts";
 import { userTextContext } from "./request-text.ts";
 import { buildCompletionOptions } from "./sampling.ts";
+import { retrieveWorkspaceRagContext } from "../../toolbox/context-rag.ts";
 
 export async function prepareChatSetup(c: Context, root: Span, state: ChatRequestState) {
   const { tried } = state;
@@ -133,6 +134,42 @@ if (autoTools && agentRounds > 0 && body.kono_preamble !== false) {
         ]).finally(() => clearTimeout(briefTimer))
         : null;
       if (brief) messages.unshift({ role: "system", content: brief });
+      // Local RAG retrieval: source code, file structure, tool calls, chat context.
+      const ragEnabled = body.kono_rag !== false;
+      if (ragEnabled) {
+        const ragQuery = originalUserText.slice(0, 600).trim();
+        if (ragQuery) {
+          let ragTimer: ReturnType<typeof setTimeout> | undefined;
+          try {
+            const rag = await Promise.race([
+              retrieveWorkspaceRagContext({
+                signal: c.req.raw.signal,
+                now: Date.now(),
+                deadlineMs: Date.now() + 1800,
+                locals: {},
+                caps: { kv, namespace: toolNamespace(c) },
+              } as any, {
+                query: ragQuery,
+                k: 6,
+                budgetChars: 3200,
+                includeStructure: true,
+                chat: messages.slice(-12).map((m: any) => ({ role: m.role, name: m.name, content: typeof m.content === "string" ? m.content.slice(0, 700) : "" })),
+              }),
+              new Promise<null>((r) => { ragTimer = setTimeout(() => r(null), 1800); }),
+            ]).finally(() => clearTimeout(ragTimer));
+            if (rag && Array.isArray((rag as any).hits) && (rag as any).hits.length) {
+              const hits = (rag as any).hits as Array<any>;
+              const ctxBlock = [
+                `[Local RAG context — workspace ${String((rag as any).workspace_sig || "").slice(0, 12)} · ${Number((rag as any).files_indexed || 0)} files indexed · ${Number((rag as any).indexed_chunks || 0)} chunks · query=${JSON.stringify(ragQuery.slice(0, 120))}]`,
+                ...hits.slice(0, 6).map((h, i) => `[${i + 1}] ${String(h.source ?? "")} (${String(h.kind ?? "")}, score ${String(h.score ?? "")})\n${String(h.text ?? "").slice(0, 900)}`),
+                "Use this retrieved context when relevant. For precise edits, still read the exact file/symbol before changing it.",
+              ].join("\n\n");
+              messages.unshift({ role: "system", content: ctxBlock });
+              root.event("rag_context", { hits: hits.length, files: Number((rag as any).files_indexed || 0), chunks: Number((rag as any).indexed_chunks || 0), ms: Number((rag as any).took_ms || 0) });
+            }
+          } catch { /* best-effort RAG */ }
+        }
+      }
       messages.unshift({ role: "system", content: toolPreamble(autoTools) });
     }
 messages.splice(0, messages.length, ...withRequestPolicy(messages));
@@ -398,7 +435,9 @@ const meta = (cand: ScoredCandidate) => ({
       tuple_id: cand.tupleId,
       trace_id: root.traceId,
     });
-const gateMax = planeActive && (builder || body.kono_gate !== false) && autoTools?.includes("fs_write") ? Math.round(clampNum(Number(body.kono_gate_rounds) || (builder ? 10 : 6), 1, 12)) : 0;
+const gateSetting = body.kono_gate;
+const gateOff = gateSetting === false || gateSetting === 0 || gateSetting === "off" || gateSetting === "none" || gateSetting === "0";
+const gateMax = planeActive && (builder || !gateOff) && autoTools?.includes("fs_write") ? Math.round(clampNum(Number(body.kono_gate_rounds) || (builder ? 10 : 6), 1, 12)) : 0;
 let gateRounds = 0;
 const gateCaps = toolCaps(c, state.reqModel, body.kono_runner === true);
 const baseToolChoice = workspaceToolRequired ? (body.tool_choice ?? undefined) : completionOptions.tool_choice;
