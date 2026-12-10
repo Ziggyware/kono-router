@@ -20,6 +20,7 @@ export function toolCaps(c: Context, model?: string, runner = false): ToolCaps {
     namespace: toolNamespace(c),
     ...(runner ? { runner: true } : {}),
     ...(depth < 1 ? { subagent: (t: SubagentTask, signal: AbortSignal) => runSubagent(c, t, depth + 1, model, runner, signal) } : {}),
+    ...(depth < 1 ? { specialist: (req, signal) => runSpecialist(c, req, depth + 1, model, signal) } : {}),
   };
 }
 

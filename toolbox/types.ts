@@ -34,6 +34,8 @@ export interface ToolCaps {
   subagent?: (task: SubagentTask, signal: AbortSignal) => Promise<SubagentResult>;
   /** The requesting client runs app_test jobs in a browser (it said so with kono_runner). */
   runner?: boolean;
+  /** Ask a specialist AI a question (streaming internally) and return the text response. */
+  specialist?: (req: SpecialistRequest, signal: AbortSignal) => Promise<SpecialistResult>;
 }
 
 export interface SubagentTask { role: string; task: string; model?: string; rounds?: number; /** Task-board id this agent owns; its status is settled from the report. */ taskId?: string; /** Wall-clock cap for this agent, ms. */ timeoutMs?: number }
@@ -48,6 +50,26 @@ export interface SubagentReport {
   done?: boolean;
 }
 export interface SubagentResult { role: string; ok: boolean; content: string; model?: string; tool_rounds?: number; tools?: string[]; ms: number; error?: string; taskId?: string; report?: SubagentReport }
+
+export interface SpecialistRequest {
+  /** Description of the specialist to consult (e.g. "SQL performance expert", "security reviewer"). */
+  specialist: string;
+  /** The question/prompt to ask the specialist. */
+  prompt: string;
+  /** Optional model/lane override. */
+  model?: string;
+  /** Optional max tokens for the response. */
+  maxTokens?: number;
+}
+export interface SpecialistResult {
+  ok: boolean;
+  specialist: string;
+  prompt: string;
+  response: string;
+  model?: string;
+  ms: number;
+  error?: string;
+}
 
 export interface ToolContext {
   signal: AbortSignal;
