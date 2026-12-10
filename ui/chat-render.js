@@ -63,7 +63,7 @@ function msgEl(m, i) {
     }
   } else {
     el.className = "msg a";
-    el.innerHTML = `<div class="meta"></div><details class="rs" hidden><summary></summary><div class="rleg"><i class="rk-plan">plan</i><i class="rk-check">check</i><i class="rk-doubt">doubt</i><i class="rk-done">conclusion</i><i class="rk-q">question</i></div><div class="rb"></div></details><div class="md"></div><div class="tcalls"></div><div class="foot"></div>`;
+    el.innerHTML = `<div class="meta"></div><details class="rs" hidden><summary></summary><div class="rleg"><i class="rk-plan">plan</i><i class="rk-check">check</i><i class="rk-doubt">doubt</i><i class="rk-done">conclusion</i><i class="rk-q">question</i></div><div class="rb"></div></details><div class="tcalls"></div><div class="md"></div><div class="foot"></div>`;
     paint(el, m, i);
   }
   appendMessageTime(el, m);
@@ -225,7 +225,13 @@ function paint(el, m, i) {
     const name = t.tool ?? t.name ?? "tool";
     const diff = renderToolDiffHtml(name, parsed ?? t.arguments ?? "");
     const raw = `<details class="tc-raw"${diff ? "" : " open"}><summary>${diff ? "raw args" : "arguments"}</summary><pre>${esc(args || "Arguments unavailable")}</pre></details>`;
-    return `<div class="tc"><div class="h"><b>${esc(name)}</b><span class="dim">${t.round ? `round ${esc(t.round)} · ` : ""}${t.status ?? (t.ok ? "completed" : "failed")}${Number.isFinite(t.ms) ? ` · ${ms(t.ms)}` : ""}</span></div>${diff}${raw}${t.error ? `<div class="dim" style="padding:0 12px 8px">${esc(t.error)}</div>` : ""}</div>`;
+    let result = t.result;
+    if (typeof result === 'string') { try { result = JSON.stringify(JSON.parse(result), null, 2); } catch { /* plain/truncated tool text */ } }
+    const response = typeof result === 'string'
+      ? `<details class="tc-result" open><summary>Response${t.result_truncated ? ' · truncated' : ''}</summary><pre class="tool-result-pre">${esc(result || '(empty response)')}</pre></details>`
+      : t.status === 'running' ? '<div class="dim">Waiting for tool response…</div>' : '<div class="dim">Response unavailable for this saved call.</div>';
+    const interim = t.assistant_content ? `<div class="tool-interim"><div class="lbl">Assistant · round ${esc(t.round ?? '')}${t.assistant_truncated ? ' · truncated' : ''}</div><pre class="tool-result-pre">${esc(t.assistant_content)}</pre></div>` : '';
+    return `${interim}<div class="tc"><div class="h"><b>${esc(name)}</b><span class="dim">${t.round ? `round ${esc(t.round)} · ` : ""}${esc(t.status ?? (t.ok ? "completed" : "failed"))}${Number.isFinite(t.ms) ? ` · ${ms(t.ms)}` : ""}</span></div>${diff}${raw}${response}${t.error ? `<div class="dim" style="padding:0 12px 8px">${esc(t.error)}</div>` : ""}</div>`;
   }).join("");
   if (executed) tc.insertAdjacentHTML("beforeend", executed);
   const foot = [];

@@ -111,3 +111,17 @@ Its isolated suite passed 10/10 and the final complete rerun passed 466/466
 (22 ignored), without changing that test. The bounded wall-clock browser-probe
 fixture remains a possible flake; a deterministic clock/handshake investigation
 is preferable to simply increasing its timeout. No live browser was used.
+
+## Read-idle regression fix — 2026-12-10
+
+A reported tool-loop failure ended with `TIMEOUT_UPSTREAM_READ_IDLE: 15000ms`.
+Two reproducible false-timeout paths were identified in code (the exact remote
+trace/provider was not available): the watchdog timed parsed deltas, including
+parser buffering, and SSE `[DONE]` did not terminate an HTTP body left open by
+a relay. Now the idle watchdog measures pending raw-byte reads after commit;
+active heartbeat/tool-wrapper bytes reset idle, and `[DONE]`/finish_reason ends
+parsing and cancels the unused body. Pull-driven decoding avoids watchdogs
+during downstream pauses. Genuine silent reads and first-token/global caps
+remain bounded. Regression tests cover both terminal markers, held tool-call
+text, heartbeat activity followed by real silence, and downstream pauses.
+No real provider/browser reproduction has been performed.

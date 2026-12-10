@@ -125,3 +125,14 @@ routing, not undo of already-started uncooperative side effects or CPU preemptio
 Dashboard partial replies remain visible but are excluded from outgoing context
 and final builder harvesting. Detailed live routing-status metadata is still
 open, along with per-adapter and ingress cancellation verification.
+
+## Correcting read-idle false positives — 2026-12-10
+
+Timing `tail.next()` measured a parsed-output gap rather than a network-idle
+gap. Text-tool wrappers and other normalization can legitimately hold multiple
+incoming chunks. Separately, the SSE decoder ignored [DONE] and continued
+waiting for HTTP EOF even after finish_reason, creating a 15s false failure
+when a relay left its body open. Completion markers now end parsing; the idle
+timer wraps only a pending raw-byte read after commitment. Pull-driven decoding
+avoids read-ahead timers during downstream pauses. Actual silence still aborts,
+and heartbeat traffic cannot override first-token/global request deadlines.
