@@ -927,7 +927,42 @@ test("KONO_TOOLS=0 disables the plane without breaking client tool passthrough",
 // Streaming
 // ---------------------------------------------------------------------------
 
-test("streaming drains a tool round quietly, reports it in-band, then streams the answer", async () => {
+test("assistant text streams before a tool-bearing generation finishes", async () => {
+  const good = await pickHealthyUrl();
+  const seen: any[] = [];
+  let finish!: () => void;
+  installMock(scripted(good, (_p, call) => {
+    if (call > 0) return sseOf([{ content: "Done." }]);
+    return new Response(new ReadableStream<Uint8Array>({
+      start(ctrl) {
+        ctrl.enqueue(encoder.encode(`data: ${JSON.stringify({ choices: [{ delta: {
+          content: "I am calculating now.",
+          tool_calls: [{index:0,id:"call_live",type:"function",function:{name:"calculate",arguments:'{"expression":"6*7"}'}}],
+        } }] })}\n\n`));
+        finish = () => { ctrl.enqueue(encoder.encode('data: [DONE]\n\n')); ctrl.close(); };
+      },
+    }), { headers: { "content-type": "text/event-stream" } });
+  }, seen));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const res = await app.fetch(chatRequest({model:"free:smart",stream:true,tools:"auto",messages:[{role:"user",content:"calculate 6*7"}]}));
+    const reader = res.body!.getReader();
+    let text = "";
+    await Promise.race([
+      (async () => { while (!text.includes("I am calculating now.")) {
+        const r = await reader.read();
+        if (r.done) throw new Error("closed before live text");
+        text += new TextDecoder().decode(r.value);
+      } })(),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("text buffered until tool generation finished")), 3000); }),
+    ]);
+    clearTimeout(timer);
+    finish();
+    while (!(await reader.read()).done) { /* drain request cleanup */ }
+  } finally { clearTimeout(timer); restoreMock(); }
+});
+
+test("streaming holds owned tool calls, reports them in-band, then streams the answer", async () => {
   const good = await pickHealthyUrl();
   const seen: any[] = [];
   installMock(scripted(good, (_p, call) =>
@@ -951,8 +986,7 @@ test("streaming drains a tool round quietly, reports it in-band, then streams th
     const frames = text.split("\n\n").filter((l) => l.startsWith("data: {")).map((l) => JSON.parse(l.slice(6)));
     const traceId = /^: trace ([0-9a-f]+)/.exec(text)?.[1];
     const generations = getTrace(traceId ?? "")?.spans.filter((span) => span.name === "generation") ?? [];
-    if (!generations.some((span) => span.attrs.mode === "collect_tool_call" && span.status === "ok" && span.end !== null) ||
-        !generations.some((span) => span.attrs.mode === "stream" && span.status === "ok" && span.end !== null)) {
+    if (generations.filter((span) => span.attrs.mode === "stream" && span.status === "ok" && span.end !== null).length < 2) {
       throw new Error(`missing completed generation spans: ${JSON.stringify(generations)}`);
     }
 

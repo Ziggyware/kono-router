@@ -11,7 +11,7 @@ function harness(frames, stream = true) {
   nodes.set('#pstream', { checked: stream }); nodes.set('#pauto', { checked: false });
   nodes.set('#csend', {}); nodes.set('#cstop', {});
   const ctx = vm.createContext({
-    performance: { now: () => clock }, Date, AbortController, console,
+    performance: { now: () => clock }, Date, AbortController, TextEncoder, console,
     setInterval: fn => (interval = fn, 5), clearInterval: () => { cleared++; },
     requestAnimationFrame: () => 1, cancelAnimationFrame() {},
     $: selector => nodes.get(selector), conv: { messages: [] }, chatGeneration: 1, chatCtl: null,
@@ -65,4 +65,28 @@ test('partial assistant and related tool replies stay stored but are excluded fr
   ];
   assert.deepEqual(history(messages).map(m=>m.content), ['question','retry','complete answer']);
   assert.equal(messages.length,5);
+});
+
+test('deadline continuation retains unicode prefix and disables tools in resumed request', async () => {
+  const h = harness([]);
+  const requests = [];
+  h.ctx.chatRequest = async (_url, options) => { requests.push(options.body); return {headers:new Headers(),ok:true}; };
+  h.ctx.sse = async function* () {
+    if (requests.length === 1) {
+      yield {data:JSON.stringify({choices:[{delta:{content:'café 🌍'}}]}),comment:''};
+      yield {data:JSON.stringify({error:{message:'Request deadline exceeded.',type:'timeout'}}),comment:''};
+    } else {
+      yield {data:JSON.stringify({choices:[{delta:{content:' suffix'},finish_reason:'stop'}]}),comment:''};
+      yield {data:'[DONE]',comment:''};
+    }
+  };
+  await h.ctx.complete();
+  const m = h.ctx.conv.messages[0];
+  assert.equal(m.content, 'café 🌍 suffix');
+  assert.equal(m._m.resumeByteOffset, new TextEncoder().encode('café 🌍').length);
+  assert.equal(m._m.error, undefined);
+  assert.equal(requests.length, 2);
+  assert.equal(requests[1].kono_builder, false);
+  assert.equal(requests[1].kono_tools, false);
+  assert.equal(requests[1].messages.at(-2).content, 'café 🌍');
 });

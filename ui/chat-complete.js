@@ -1,3 +1,11 @@
+// UTF-8 offsets describe retained text, never UTF-16 indices or network chunks.
+function chatAppendAt(text, suffix, byteOffset) {
+  if (new TextEncoder().encode(text).length !== byteOffset) throw new Error('Continuation offset changed');
+  return text + suffix;
+}
+function chatDeadlineError(message) {
+  return /request deadline exceeded|TIMEOUT_GLOBAL/i.test(message || '');
+}
 // ---- completion ----
 // A heartbeat shows a connection is alive, not that the model or tool advanced.
 function chatActivityText(activity, now) {
@@ -84,8 +92,13 @@ async function complete() {
   // One dispatch against the given wire messages, streamed into m. Split
   // out so a length-truncated builder reply continues into the SAME
   // message instead of starting a new one.
-  const attempt = async (wireMessages) => {
-    const res = await chatRequest("/v1/chat/completions", { method: "POST", body: { ...body, messages: wireMessages }, signal: controller.signal, raw: true });
+  const attempt = async (wireMessages, continuing = false) => {
+    let offset = new TextEncoder().encode(m.content ?? '').length;
+    const append = (text) => {
+      m.content = chatAppendAt(m.content ?? '', text, offset);
+      offset = new TextEncoder().encode(m.content).length;
+    };
+    const res = await chatRequest("/v1/chat/completions", { method: "POST", body: { ...body, messages: wireMessages, ...(continuing ? { tools: [], kono_tools: false, kono_builder: false, tool_choice: "none", kono_gate: "off" } : {}) }, signal: controller.signal, raw: true });
     activity.signalAt = performance.now();
     progress(stream ? 'Waiting for router updates' : 'Waiting for buffered response');
     repaint();
@@ -118,7 +131,8 @@ async function complete() {
         m.content = ""; m.reasoning_content = ""; delete m.tool_calls;
         throw new Error("Upstream sent raw HTTP headers instead of a completion");
       }
-      Object.assign(m, { content: prior + (msg.content ?? ""), ...(msg.reasoning_content ? { reasoning_content: (m.reasoning_content ?? "") + msg.reasoning_content } : {}), ...(msg.tool_calls ? { tool_calls: msg.tool_calls } : {}) });
+      append(msg.content ?? "");
+      Object.assign(m, { content: m.content, ...(msg.reasoning_content ? { reasoning_content: (m.reasoning_content ?? "") + msg.reasoning_content } : {}), ...(msg.tool_calls ? { tool_calls: msg.tool_calls } : {}) });
       if (Array.isArray(j.kono?.tools_executed) && j.kono.tools_executed.length) {
         const touched = j.kono.tools_executed.some((t) => WSP_TOUCH.test(t.name || ""));
         if (touched) k.touched = true;
@@ -131,7 +145,7 @@ async function complete() {
         activity.signalAt = performance.now();
         const hb = /routing attempts=(\d+)/.exec(comment);
         if (hb) { if (k.routing !== Number(hb[1])) { k.routing = Number(hb[1]); progress(`Routing · ${k.routing} attempts`); } repaint(); }
-        if (data === "[DONE]") { sawDone = true; continue; }
+        if (data === "[DONE]") { sawDone = true; break; }
         if (!data) continue;
         const j = JSON.parse(data);
         if (j.error) throw new Error(cleanErrorText(j.error.message) || "Chat stream failed");
@@ -198,7 +212,7 @@ async function complete() {
         if (!k.ttft && (d.content || d.reasoning_content || d.tool_calls)) k.ttft = performance.now() - t0;
         if (d.reasoning_content) { m.reasoning_content = (m.reasoning_content ?? "") + d.reasoning_content; rs0 ||= performance.now(); }
         if (d.content) {
-          m.content += d.content;
+          append(d.content);
           if (m.content.length <= 1024 && hasRawHttpHeaders(m.content)) {
             m.content = ""; m.reasoning_content = ""; delete m.tool_calls;
             throw new Error("Upstream sent raw HTTP headers instead of a completion");
@@ -222,7 +236,22 @@ async function complete() {
     }
   };
   try {
-    await attempt(body.messages);
+    let resumeMessages = body.messages;
+    for (let retries = 0; ; retries++) {
+      try { await attempt(resumeMessages, retries > 0); break; }
+      catch (error) {
+        // Never blindly replay tools: their side effects may already have happened.
+        if (controller.signal.aborted || epoch !== chatGeneration || retries >= 2 ||
+            !chatDeadlineError(error?.message) || !m.content || m.tool_calls?.length) throw error;
+        k.deadlineContinuations = retries + 1;
+        k.resumeByteOffset = new TextEncoder().encode(m.content).length;
+        k.finish = null;
+        progress(`Deadline reached; continuing at byte ${k.resumeByteOffset}`);
+        repaint(); saveConv();
+        resumeMessages = [...body.messages, { role: 'assistant', content: m.content },
+          { role: 'user', content: `Continue exactly after the retained assistant text (${k.resumeByteOffset} UTF-8 bytes). Output only the missing suffix, without repeating text, adding a preamble, or reopening fences. Do not execute or repeat tools.` }];
+      }
+    }
     if (controller.signal.aborted) throw controller.signal.reason;
     // A builder reply that hit the output ceiling continues in place: the
     // model picks up from its own partial output, in the same message.

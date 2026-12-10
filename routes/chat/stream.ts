@@ -1,12 +1,12 @@
 import { toolRoundDisplay } from "./tool-display.ts";
 /** SSE (stream=true) chat generator: trace frame, quiet tool-round draining,
  *  anti-pause continuations, verification, graded learning and [DONE]. */
-import { collectUpstream, isAdminContext, sanitizeUpstreamError, toolCaps } from "../../engine/dispatch.ts";
+import { isAdminContext, sanitizeUpstreamError, toolCaps } from "../../engine/dispatch.ts";
 import { recordTupleFailure, recordTupleSuccess } from "../../engine/learning.ts";
 import { detectStall, nextStallTurn } from "../../engine/stall.ts";
 import { shouldExposeReasoning, unusableCompletionMessage } from "../../engine/dispatch/reasoning.ts";
 import type { RewardSignal } from "../../learning.ts";
-import type { CompletionResult, Delta, Json, ToolCallDelta } from "../../types.ts";
+import type { Delta, Json, ToolCallDelta } from "../../types.ts";
 import { errText, logErr, mergeToolCalls, strictErrors } from "../../util.ts";
 import { degradedSse, executeOwnedToolCalls, gradeToolCalls, learnToolVerdict, toolVerdictLessons } from "../chat-dispatch.ts";
 import type { Dispatched, ToolCallVerdict } from "../chat-dispatch.ts";
@@ -24,7 +24,6 @@ let ok = false;
 let toolRound = 0;
 let stallRounds = 0;
 let stallForcedTools = false;
-let quietFails = 0;
 let streamToolVerdict: ToolCallVerdict | null = null;
 // Empty-choice bookkeeping frames are not assistant output.
 const status = (payload: Json) =>
@@ -70,107 +69,7 @@ try {
               ...extra,
               choices: [{ index: 0, delta, finish_reason: finish }],
             })}\n\n`;
-          const headHasTools = up.head.some((d) => d.toolCalls);
-          if (setup.agentRoundsNow() > 0 && headHasTools && toolRound < setup.agentRoundsNow() && !master.signal.aborted) {
-            yield status({ type: "activity", stage: "collecting_tool_call", round: toolRound + 1, trace_id: root.traceId });
-            let quiet: CompletionResult & { finish?: string };
-            const generation = root.child("generation", { tuple: cand.tupleId, round: toolRound, mode: "collect_tool_call" });
-            try {
-              quiet = await state.lifetime.wait(async () => (collectUpstream(up)));
-              generation.end("ok", { finish: quiet.finish });
-            } catch (e) {
-              generation.end("error", { error: errText(e).slice(0, 200) });
-              if (!master.signal.aborted) recordTupleFailure(cand.tupleId, errText(e)).catch(logErr);
-              root.event("tool_round_failed", { tuple: cand.tupleId, error: errText(e).slice(0, 200) });
-              if (++quietFails >= 2) {
-                root.end("error", { tuple: cand.tupleId, error: errText(e).slice(0, 300) });
-                yield `data: ${JSON.stringify({ error: { message: sanitizeUpstreamError(errText(e), 500) } })}\n\n`;
-                yield "data: [DONE]\n\n";
-                ok = true;
-                return;
-              }
-              continue;
-            }
-            const quietTotalMs = Math.max(quiet.ttftMs + 1, Math.round(performance.now() - up.t0));
-            recordTupleSuccess(cand.tupleId, quiet.ttftMs, quietTotalMs, quiet.estTokens).catch(logErr);
-
-            if (declaredTools.length > 0) {
-              const verdict = gradeToolCalls(quiet.toolCalls ?? [], declaredTools, completionOptions.tool_choice);
-              streamToolVerdict = verdict;
-              if (!verdict.neutral) {
-                learnToolVerdict(cand.tupleId, verdict).catch(logErr);
-                toolVerdictLessons(verdict, taskCtx.taskClass);
-                root.event("tool_verdict", {
-                  tuple: cand.tupleId,
-                  valid: verdict.valid,
-                  repaired: verdict.repaired,
-                  calls: verdict.calls,
-                  problems: verdict.problems.slice(0, 2).join(" | ").slice(0, 200),
-                });
-              }
-            }
-
-            const roundSpan = root.child("tool_round", { round: toolRound + 1, calls: quiet.toolCalls?.length ?? 0, tuple: cand.tupleId });
-            if (partitionToolCalls(quiet.toolCalls ?? [], { clientNames: clientToolNames }).mine.length) yield status({
-              type: "tool_round",
-              round: toolRound + 1,
-              trace_id: root.traceId,
-              stage: "running",
-              tools: (quiet.toolCalls ?? []).map((call, index) => ({ id: call.id, name: call.function?.name ?? "tool", arguments: call.function?.arguments ?? "", status: "running", ...(index === 0 && quiet.content ? { assistant_content: quiet.content.slice(0, 8000), assistant_truncated: quiet.content.length > 8000 } : {}) })),
-            });
-            const outcome = await state.lifetime.wait(async () => (executeOwnedToolCalls(quiet.toolCalls ?? [], { span: roundSpan, signal: master.signal, admin: isAdminContext(c), clientNames: clientToolNames, caps: toolCaps(c, state.reqModel, body.kono_runner === true) })));
-            if (outcome.loop) {
-              roundSpan.end("ok", {
-                executed: outcome.executed.length,
-                failures: outcome.executed.filter((e) => !e.ok).length,
-                tools: outcome.executed.map((e) => e.name).join(",").slice(0, 200),
-              });
-              messages.push({
-                role: "assistant",
-                content: quiet.content ? quiet.content : null,
-                tool_calls: quiet.toolCalls,
-              } as unknown as { role: string; content: unknown });
-              for (const m of outcome.messages) messages.push(m);
-              toolRound += 1;
-              if (workspaceToolRequired && toolRound === 1) completionOptions.tool_choice = baseToolChoice;
-              if (toolRound >= setup.agentRoundsNow() && clientToolNames.length === 0) completionOptions.tool_choice = "none";
-              tried.delete(cand.tupleId);
-              yield status({
-                type: "tool_round",
-                round: toolRound,
-                tuple: cand.tupleId,
-                trace_id: root.traceId,
-                ...(quiet.content ? { interim_content: quiet.content.slice(0, 8000) } : {}),
-                tools: toolRoundDisplay(outcome, quiet.toolCalls ?? [], quiet.content),
-              });
-              continue;
-            }
-            // The calls belong to the client: hand them over in one buffered delta,
-            // which is a legal SSE shape for tool_calls.
-            roundSpan.end("ok", { executed: 0, reason: "tool calls belong to the client" });
-            const clientDelta: Record<string, unknown> = { role: "assistant", tool_calls: quiet.toolCalls };
-            if (quiet.content) clientDelta.content = quiet.content;
-            if (quiet.reasoningContent && exposeReasoning) clientDelta.reasoning_content = quiet.reasoningContent;
-            yield chunk(clientDelta, null);
-            ok = true;
-            const clientFinish = quiet.finish ?? "tool_calls";
-            root.io("response", { model: cand.modelId, provider: cand.providerId, finish: clientFinish, content: quiet.content, tool_calls: quiet.toolCalls });
-            yield chunk({}, clientFinish, { kono: { ...meta(cand), ...(toolRound > 0 ? { tool_rounds: toolRound } : {}) } });
-            root.end("ok", {
-              tuple: cand.tupleId,
-              provider: cand.providerId,
-              ttft_ms: quiet.ttftMs,
-              total_ms: quietTotalMs,
-              attempts: tried.size,
-              finish: clientFinish,
-              tool_calls: quiet.toolCalls?.length ?? 0,
-              tool_rounds: toolRound,
-              content_chars: quiet.content.length,
-              reasoning_chars: quiet.reasoningContent?.length ?? 0,
-            });
-            break;
-          }
-
+          if (up.head.some((d) => d.toolCalls)) yield status({ type: "activity", stage: "collecting_tool_call", round: toolRound + 1, trace_id: root.traceId });
           let first = true;
           const toolCalls = new Set<number>();
           const streamedCalls = new Map<number, ToolCallDelta>();
@@ -222,6 +121,14 @@ try {
             if (holdCalls && streamedCalls.size > 0) {
               const late = [...streamedCalls.values()].sort((a, b) => a.index - b.index)
                 .map((t) => ({ id: t.id ?? `call_${t.index}`, type: "function", function: { name: t.function?.name ?? "", arguments: t.function?.arguments ?? "" } }));
+              if (declaredTools.length > 0) {
+                const verdict = gradeToolCalls(late, declaredTools, completionOptions.tool_choice);
+                streamToolVerdict = verdict;
+                if (!verdict.neutral) {
+                  learnToolVerdict(cand.tupleId, verdict).catch(logErr);
+                  toolVerdictLessons(verdict, taskCtx.taskClass);
+                }
+              }
               const roundSpan = root.child("tool_round", { round: toolRound + 1, calls: late.length, tuple: cand.tupleId, late: true });
               if (partitionToolCalls(late, { clientNames: clientToolNames }).mine.length) yield status({
                 type: "tool_round",

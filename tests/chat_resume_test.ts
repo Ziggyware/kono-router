@@ -1,0 +1,35 @@
+function assert(ok: unknown, message = 'assertion failed'): asserts ok { if (!ok) throw new Error(message); }
+const ui = await Deno.readTextFile('ui/chat-complete.js');
+const helpers = new Function(`${ui.slice(0, ui.indexOf('// ---- completion ----'))}; return { chatAppendAt, chatDeadlineError };`)();
+Deno.test('continuation appends at UTF-8 byte offset without trimming or adding separators', () => {
+  const prefix = 'hello 🌍\n```js\nconst café = "';
+  const suffix = 'ok";\n```';
+  const bytes = new TextEncoder().encode(prefix).length;
+  assert(helpers.chatAppendAt(prefix, suffix, bytes) === prefix + suffix);
+  let rejected = false;
+  try { helpers.chatAppendAt(prefix, suffix, prefix.length); } catch { rejected = true; }
+  assert(rejected, 'UTF-16 length is not a UTF-8 byte offset');
+  assert(helpers.chatDeadlineError('504 Request deadline exceeded.'));
+  assert(!helpers.chatDeadlineError('Request cancelled.'));
+});
+Deno.test('UI SSE streams split CRLF and unicode before EOF and cancels at DONE', async () => {
+  const core = await Deno.readTextFile('ui/core.js');
+  const start = core.indexOf('async function* sse(');
+  const sse = new Function(`${core.slice(start)}; return sse;`)();
+  const encoder = new TextEncoder();
+  const bytes = encoder.encode('data: {"choices":[{"delta":{"content":"🌍"}}]}\r\n\r\ndata: [DONE]\r\n\r\n');
+  let cancelled = false;
+  const response = new Response(new ReadableStream({
+    start(c) { for (const byte of bytes) c.enqueue(new Uint8Array([byte])); },
+    cancel() { cancelled = true; },
+  }));
+  const events = [];
+  for await (const event of sse(response, new AbortController().signal)) events.push(event);
+  assert(events.length === 2 && JSON.parse(events[0].data).choices[0].delta.content === '🌍');
+  assert(cancelled, 'DONE must cancel even when upstream does not close');
+});
+Deno.test('deadline recovery is bounded, cancellation-aware and does not replay tools', () => {
+  assert(ui.includes('retries >= 2') && ui.includes('controller.signal.aborted || epoch !== chatGeneration'));
+  assert(ui.includes('tools: [], kono_tools: false, kono_builder: false, tool_choice: "none", kono_gate: "off"'));
+  assert(ui.includes('!m.content || m.tool_calls?.length'));
+});

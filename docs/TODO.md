@@ -212,3 +212,18 @@ This is a working backlog, not a release plan. Items are grounded in code inspec
   results, and escape untrusted tool/assistant display text.
 - [ ] Real browser/mobile verification and per-call live completion events within
   parallel batches remain follow-ups (current updates are round-level).
+
+## Deadline continuation and streaming — 2026-12-10
+
+- Implemented 600000ms chat defaults (900000ms reasoning), preserving existing
+  env overrides and the 1800000ms configuration ceiling.
+- Dashboard automatically resumes deadline-interrupted nonempty text up to twice,
+  preserving the prefix and checking UTF-8 append offsets. Tools/build gates are
+  disabled on resume; Stop cancels the chain. Empty/tool-call responses are not
+  blindly retried. Provider byte-range resume is not supported; semantic suffix
+  fidelity still depends on the model following the continuation instruction.
+- Removed quiet collection of tool-bearing streamed generations: text now flows
+  through the normal streaming path while owned tool arguments remain held.
+- Browser SSE handles split CRLF and UTF-8 and closes at DONE. Added mocked UI,
+  byte-offset and server live-text regression coverage. Real browser/provider
+  verification remains outstanding; buffered API responses remain buffered.

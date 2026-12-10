@@ -384,7 +384,7 @@ or `REASONING`.
 | --- | --- | --- |
 | `KONO_UPSTREAM_FIRST_TOKEN_MS` | 20000 | Per wire-negotiation rung: connect, headers and validated first tokens combined; aborts the fetch |
 | `KONO_UPSTREAM_READ_IDLE_MS` | 15000 | Silence during an outstanding byte read after commit, including buffered collection; aborts the fetch. Bytes/heartbeats reset idle; parser buffering and downstream pauses do not count |
-| `KONO_CHAT_TIMEOUT_MODE_MS` | 120000; REASONING 300000 | Total deadline from handler entry, including setup/preflight, tiers, tool rounds and retries |
+| `KONO_CHAT_TIMEOUT_MODE_MS` | 600000; REASONING 900000 | Total deadline from handler entry, including setup/preflight, tiers, tool rounds and retries |
 | `KONO_CHAT_TIER1_MODE_MS` | FAST 10000; SMART/CODE 15000; REASONING 30000 | First-token tier budget |
 | `KONO_CHAT_TIER2_MODE_MS`, `KONO_CHAT_TIER3_MODE_MS`, `KONO_CHAT_TIER4_MODE_MS` | 10000; REASONING 20000 | Each subsequent first-token tier budget |
 | `KONO_CHAT_KILL_FLOOR_MODE_MS` | FAST 4000; SMART/CODE 6000; REASONING 20000 | Adaptive per-attempt floor (later tiers retain their smaller floor if applicable) |
@@ -504,3 +504,23 @@ or the server-side model conversation. Display metadata is saved with the chat,
 not injected as duplicate messages into future model history. Tool outputs can
 contain sensitive workspace data; treat saved/exported conversations accordingly.
 Untrusted response text is HTML-escaped, not executed or interpreted as markup.
+
+### Deadline continuation and live text
+
+Chat deadlines default to 10 minutes (fast/smart/code) and 15 minutes
+(reasoning), still bounded and overridable by `KONO_CHAT_TIMEOUT_<MODE>_MS`.
+The dashboard resumes a deadline-interrupted **text** response up to twice in
+the same assistant message. It retains the entire prefix, records its UTF-8
+byte offset and appends only new deltas without trimming or adding separators.
+The resume prompt asks for the missing suffix; this is a new model generation,
+not an upstream byte-range resume, so semantic non-repetition depends on the model.
+Resumed requests disable tools/build gates to avoid replaying side effects.
+Empty responses, client tool calls, cancellation and other failures are not
+blindly retried. The existing Stop action cancels the whole continuation chain.
+
+With streaming enabled, assistant text is forwarded immediately even when the
+same generation requests server-owned tools. Tool arguments remain held until
+assembled and validated. The browser accepts split CRLF/UTF-8 SSE chunks and
+stops reading at `[DONE]`, without waiting for the connection to close.
+Buffered mode remains intentionally buffered. Automatic deadline continuation
+is dashboard behavior; API clients still receive the terminal timeout event.
