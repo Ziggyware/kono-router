@@ -25,3 +25,42 @@ Deno.test("malformed nested containers are rejected intact rather than split at 
     assert(parsed.issues.some(issue => issue.path === "/edits"),JSON.stringify(parsed));
   }
 });
+Deno.test("near-JSON edits strings are parsed instead of rejected, prose or fenced", async () => {
+  const caps = { namespace: `near-json-edits-${crypto.randomUUID()}` };
+  assert((await executeTool("fs_write", {path:"app.js",content:"const value = 'before';\n"}, {caps})).ok);
+  // Every one of these is a stringified `edits` a provider can hand over; none
+  // of them is strict JSON, and all of them mean exactly one edit.
+  const forms = [
+    '[{"old":"before","new":"after"}]',            // valid JSON
+    '[{"old":"after","new":"a2"}]',                // stays valid across rounds
+    '[{"old":"a2","new":"a3"},]',                  // trailing comma
+    "[{'old':'a3','new':'a4'}]",                   // single quotes
+    '[{old:"a4",new:"a5"}]',                       // bare keys
+    '[{"old":"a5",/* comment */"new":"a6"}]',      // comment
+    'Here are the edits: [{"old":"a6","new":"a7"}]', // prose prefix
+    '[{"old":"a7","new":"a8"}] hope this helps',   // prose suffix
+    '[{\r\n"old":"a8",\r\n"new":"a9"\r\n}]',       // CRLF layout
+    "```json\n[{\"old\":\"a9\",\"new\":\"done\"}]\n```", // fenced
+  ];
+  for (const edits of forms) {
+    const parsed = parseToolArguments({path:"app.js",edits},schema);
+    assert(parsed.ok,`${edits}: ${JSON.stringify(parsed.issues ?? parsed)}`);
+    const items = (parsed.value as any).edits;
+    assert(Array.isArray(items) && items.length === 1 && typeof items[0] === "object",`${edits}: ${JSON.stringify(items)}`);
+    const result = await executeTool("fs_patch", {path:"app.js",edits}, {caps});
+    assert(result.ok,`${edits}: ${JSON.stringify(result).slice(0,240)}`);
+  }
+  const read = await executeTool("fs_read", {path:"app.js"}, {caps});
+  assert(read.ok && (read.result as any).content.includes("'done'"),`${JSON.stringify(read).slice(0,200)}`);
+});
+Deno.test("container decoding never invents an edit from a truncated or unbalanced payload", () => {
+  for (const edits of [
+    '[{"old":"a","new":"b"',                          // truncated
+    '[{"old":"a","new":"b"} trace]',                  // unbalanced before close
+    'edits: [{"old":"a","new":"unfinished',           // prose + truncated
+    '[{"old":"a","new":"b"}] and [{"old":"c"}]',      // two containers are ambiguous
+  ]) {
+    const parsed = parseToolArguments({path:"app.js",edits},schema);
+    assert(!parsed.ok,`${edits} must not be guessed into an edit: ${JSON.stringify(parsed)}`);
+  }
+});

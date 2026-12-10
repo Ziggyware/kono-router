@@ -134,14 +134,22 @@ export function prefixStore(inner: Store, ...prefix: string[]): Store {
 // comfortable margin while allowing range reads to fetch only a small prefix.
 
 const CHUNK = 32 * 1024;
+// Chunks of one file are independent keys, so writes/deletes may overlap: a
+// remote KV round-trip is ~tens of ms, and serializing 60+ of them for a 2MB
+// file is what pushes a workspace write past its tool deadline.
+const CHUNK_WRITE_BATCH = 8;
 
 export async function putBytes(s: Store, base: string[], bytes: Uint8Array, ttlMs?: number): Promise<number> {
   const chunks = Math.max(1, Math.ceil(bytes.length / CHUNK));
-  for (let i = 0; i < chunks; i++) {
-    const slice = bytes.subarray(i * CHUNK, (i + 1) * CHUNK);
-    let bin = "";
-    for (let j = 0; j < slice.length; j += 0x8000) bin += String.fromCharCode(...slice.subarray(j, j + 0x8000));
-    await s.put([...base, "c", String(i)], btoa(bin), ttlMs);
+  for (let start = 0; start < chunks; start += CHUNK_WRITE_BATCH) {
+    const batch: Array<Promise<void>> = [];
+    for (let i = start; i < Math.min(chunks, start + CHUNK_WRITE_BATCH); i++) {
+      const slice = bytes.subarray(i * CHUNK, (i + 1) * CHUNK);
+      let bin = "";
+      for (let j = 0; j < slice.length; j += 0x8000) bin += String.fromCharCode(...slice.subarray(j, j + 0x8000));
+      batch.push(s.put([...base, "c", String(i)], btoa(bin), ttlMs));
+    }
+    await Promise.all(batch);
   }
   return chunks;
 }
@@ -210,7 +218,12 @@ export async function getBytesThroughLine(s: Store, base: string[], chunks: numb
 }
 
 export async function delBytes(s: Store, base: string[], chunks: number): Promise<void> {
-  for (let i = 0; i < chunks; i++) await s.del([...base, "c", String(i)]);
+  for (let start = 0; start < chunks; start += CHUNK_WRITE_BATCH) {
+    await Promise.all(Array.from(
+      { length: Math.min(CHUNK_WRITE_BATCH, chunks - start) },
+      (_, i) => s.del([...base, "c", String(start + i)]),
+    ));
+  }
 }
 
 /** JSON cache with TTL; a miss returns null and never throws. */

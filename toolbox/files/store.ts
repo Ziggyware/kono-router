@@ -107,17 +107,33 @@ export async function workspaceSig(s: ReturnType<typeof store>, all?: Manifest[]
 
 const CHECKABLE = /\.(m?js|jsx|tsx?|mts|cjs|json|css|html?)$/i;
 
+/** A cold checker can pay for an npm transpiler import; that advisory work must
+ *  never consume the caller's write deadline, so it is bounded on its own. */
+const QUICK_CHECK_BUDGET_MS = 5_000;
+
 /** Diagnostics for one file just written: syntax, JSON, CSS, and references to
  *  workspace files that do not exist. Cross-file export checks need every
  *  file's content and are left to ws_check. */
-export async function quickCheck(s: ReturnType<typeof store>, path: string, content: string): Promise<Diagnostic[] | null> {
+export async function quickCheck(s: ReturnType<typeof store>, path: string, content: string, budgetMs = QUICK_CHECK_BUDGET_MS): Promise<Diagnostic[] | null> {
   if (!CHECKABLE.test(path)) return null;
-  const files = new Map<string, string | null>((await allManifests(s)).map((m) => [m.path, null]));
-  files.set(path, content);
-  try {
+  const budget = Number.isFinite(budgetMs) && budgetMs > 0 ? Math.min(budgetMs, QUICK_CHECK_BUDGET_MS) : QUICK_CHECK_BUDGET_MS;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const work = (async (): Promise<Diagnostic[] | null> => {
+    const files = new Map<string, string | null>((await allManifests(s)).map((m) => [m.path, null]));
+    files.set(path, content);
     return (await checkProject(files, { only: (p) => p === path })).diagnostics;
+  })();
+  try {
+    return await Promise.race([
+      work,
+      new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), budget); }),
+    ]);
   } catch {
     return null; // the checker is advisory; a failure to load it never blocks a write
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+    // The racer that won must not surface an unhandled rejection later.
+    work.catch(() => {});
   }
 }
 

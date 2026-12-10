@@ -17,6 +17,9 @@ export const fileTools: ToolSpec[] = [
     name: "fs_write",
     kind: "files",
     aliases: ["write_file", "save_file", "create_file", "append_file"],
+    // Chunked KV storage plus the post-write check make this a multi-round-trip
+    // operation; the generic 4s default aborted real writes.
+    timeoutMs: 30_000,
     description:
       "Create or replace a workspace file; mode=append appends exact bytes. Parent directories are implicit. Use expect_sha256=\"new\" to create only, or a hash from fs_read to refuse stale writes. dry_run previews without writing; syntax_safe optionally refuses syntax errors. Unchanged bytes are a no-op. Returns bytes, lines, SHA-256 and diagnostics. Prefer fs_patch for existing-file edits.",
     parameters: {
@@ -40,8 +43,13 @@ export const fileTools: ToolSpec[] = [
       const incoming = String(args.encoding ?? "utf8") === "base64" ? base64ToBytes(String(args.content ?? "")) : utf8(String(args.content ?? ""));
       const existing = await manifest(s, path);
       precondition(path, args.expect_sha256, existing);
-      const prior = existing ? await readAll(s, existing) : new Uint8Array();
-      const merged = String(args.mode ?? "write") === "append"
+      const appending = String(args.mode ?? "write") === "append";
+      const previewing = args.dry_run === true;
+      // The previous bytes are only needed to append or to show a preview diff.
+      // A plain overwrite must not pay for a full chunked re-read of the old
+      // file: that read alone can outlast the write's deadline on large files.
+      const prior = existing && (appending || previewing) ? await readAll(s, existing) : new Uint8Array();
+      const merged = appending
         ? (() => { const out = new Uint8Array(prior.length + incoming.length); out.set(prior); out.set(incoming, prior.length); return out; })()
         : incoming;
       if (merged.length > MAX_FILE) throw new Error(`file exceeds ${MAX_FILE} bytes`);
@@ -50,8 +58,11 @@ export const fileTools: ToolSpec[] = [
       if (args.syntax_safe === true && args.dry_run !== true && (diags ?? []).some((d) => d.severity === "error" && ["syntax", "json", "css"].includes(d.source))) throw new Error("write would introduce syntax errors; nothing written. Use dry_run to inspect diagnostics.");
       const sha256 = await contentId(merged);
       const changed = !existing || existing.sha !== sha256;
+      // The line diff is O(lines²) and is only ever shown by a dry run; a real
+      // write reports the hash and diagnostics instead.
       const preview = { path, changed, created: !existing, bytes: merged.length, sha256, previous_sha256: existing?.sha ?? null,
-        diff: truncate(lineDiff(text(prior).split("\n"), decoded.split("\n")), 6000), ...diagnosticFields(diags, decoded) };
+        diff: previewing ? truncate(lineDiff(text(prior).split("\n"), decoded.split("\n")), 6000) : "",
+        ...diagnosticFields(diags, decoded) };
       if (args.dry_run === true) return { ...preview, dry_run: true };
       if (!changed) return { ...preview, lines: existing!.lines, mime: existing!.mime, total_workspace_bytes: (await quota(s)).bytes };
       ctx.signal.throwIfAborted();
@@ -69,6 +80,8 @@ export const fileTools: ToolSpec[] = [
     name: "fs_list",
     kind: "files",
     aliases: ["list_files", "ls", "dir", "glob"],
+    // Listing reads every manifest (and hashes them) over chunked KV storage.
+    timeoutMs: 20_000,
     description:
       "List workspace files under a directory, optionally filtered by a glob (`*.md`, `src/**/*.ts`). Returns paths, sizes and timestamps, the directories implied by those files, and `sig`, a hash of the whole workspace's state.",
     parameters: {
@@ -99,6 +112,8 @@ export const fileTools: ToolSpec[] = [
     name: "fs_grep",
     kind: "files",
     aliases: ["grep", "search_files", "search_code", "rg"],
+    // Scans file bodies from KV, one file after another.
+    timeoutMs: 30_000,
     description:
       "Regex search across workspace files. Returns file, line number and matching text, with optional context lines. Use it to locate code before patching instead of reading whole files.",
     parameters: {
@@ -154,6 +169,8 @@ export const fileTools: ToolSpec[] = [
     name: "fs_patch",
     kind: "files",
     aliases: ["fs_update", "update_file", "patch", "edit_file", "apply_patch", "str_replace", "modify_file"],
+    // Same chunked read + rewrite + post-write check as fs_write.
+    timeoutMs: 30_000,
     description:
       "Update one existing text file. Choose exactly one format: edits:[{old,new}] for literal replacements, edits:[{start_line,end_line,new}] for 1-based inclusive line edits, or patch for a unified diff with @@ hunks. Read first and pass expect_sha256; line edits require it. All edits must apply; missing, ambiguous or conflicting anchors write nothing. dry_run previews the diff. Newly introduced syntax errors are refused unless force=true. Returns applied edits, diff, diagnostics and the new hash. fs_update is an alias, not another tool.",
     parameters: {
@@ -239,6 +256,8 @@ export const fileTools: ToolSpec[] = [
     name: "fs_move",
     kind: "files",
     aliases: ["fs_rename", "fs_mv", "rename_file", "move_file", "mv", "rename"],
+    // Copies bytes chunk by chunk, and a directory move does it per file.
+    timeoutMs: 30_000,
     argAliases: { oldpath: "from", old_path: "from", source: "from", src: "from", path: "from", newpath: "to", new_path: "to", destination: "to", dest: "to", target: "to" },
     description:
       "Move or rename a workspace file, or a whole directory (every file under it). Fails if a target exists unless overwrite=true. Content, binary or text, moves byte-for-byte.",
@@ -277,6 +296,8 @@ export const fileTools: ToolSpec[] = [
     name: "fs_delete",
     kind: "files",
     aliases: ["delete_file", "rm", "remove_file", "unlink"],
+    // Recursive deletes remove every chunk of every file.
+    timeoutMs: 30_000,
     description:
       "Delete a workspace file, or a whole directory with recursive=true. Returns how many files were removed and the reclaimed bytes.",
     parameters: {
