@@ -121,3 +121,31 @@ The opt-in `durable_workflow_*` journal persists plans and step claims in config
   0 failed, 22 ignored**. Targeted find: 5 Node tests passed; generated-index
   suite: 12 passed. Changed JS passes `node --check`. No live browser/provider
   verification; ignored tests and known open reliability/UI limitations remain.
+
+## Request-lifetime / honest transport reliability — 2026-12-10
+
+- Added one request lifetime at chat handler entry, before JSON parsing,
+  hydration and ranking. Provisional cap is the largest configured mode cap;
+  explicit/inferred mode selection charges elapsed setup time, never resets it.
+  Existing ingress middleware and CPU-bound work are outside this timer boundary.
+- Guarded asynchronous setup, ranking, context, model collection, gates and tool
+  waits. RAG combines request/local signals. Cancelled waits cannot resume into
+  another model/tool round, but in-flight uncooperative side effects cannot be
+  rolled back. Added abort checks around tool hydration/microtask scheduling.
+- SSE response cancel immediately aborts even during pending next(); keepalives
+  and buffered whitespace terminate on deadline/disconnect. Early deadline
+  errors are 504 JSON; after headers commit, JSON/SSE error frames signal timeout.
+  Timer/listener cleanup includes routing heartbeat and hedge attempt cleanup.
+- Partial/stopped replies with output are labelled and kept visible/stored but
+  excluded from future model history with their related tool replies; final
+  builder harvest is skipped. No transparent partial-text restart is added.
+- Verification so far: full check passes; full suite **466 passed, 0 failed,
+  22 ignored**. Focused lifetime/tool cancellation tests: 12 passed; Node chat
+  activity/history tests: 4 passed. Final verification rerun is recorded in PR.
+- No live browser/provider run. Live tier/attempt/failure/wait metadata and its
+  compact UI remain the next bounded batch; full adapter/ingress audit remains.
+- Final rerun: **466 passed, 0 failed, 22 ignored**; full check and generated
+  index freshness pass, changed JS syntax checks pass. One intervening full
+  run hit the existing wall-clock-sensitive autofix freshness assertion
+  (`stale` runtime report); its isolated suite passed 10/10 and the complete
+  rerun passed without changing that unrelated test. Retain as a timing risk.

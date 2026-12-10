@@ -103,7 +103,10 @@ const textOf = (c) => typeof c === "string" ? c : Array.isArray(c) ? c.filter((b
 // the user's stored/exported record untouched.
 const isRouterStatusMsg = (m) => m?.role === "assistant" && !m?.tool_calls?.length &&
   (m?._m?.degraded === true || /^\[kono-router\]\s+No upstream model endpoint returned a valid completion/.test(textOf(m?.content).trim()));
-const wireHistory = (list) => list.filter((m) => !isRouterStatusMsg(m)).map(wire);
+const wireHistory = (list) => {
+  const partialToolIds = new Set(list.filter((m) => m._m?.partial).flatMap((m) => (m.tool_calls ?? []).map((t) => t.id)));
+  return list.filter((m) => !isRouterStatusMsg(m) && !m._m?.partial && !(m.role === "tool" && partialToolIds.has(m.tool_call_id))).map(wire);
+};
 
 // Concise, actionable headline for a degraded turn (full cause stays in k.degradedNote).
 function degradedHeadline(k) {

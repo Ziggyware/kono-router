@@ -31,42 +31,41 @@ unconditional display:flex on a closed dialog. Tools tabs are sticky; dialog
 body scrolls independently of its Close header. Browser verification remains
 outstanding, so do not describe source-contract tests as visual verification.
 
-## Selected next change set: finish P0 reliability in verified batches
+## Latest handoff — request-lifetime slice completed
 
-1. Make the total request deadline include setup/preflight, rather than starting
-   after ranking. Review routes/chat.ts, routes/chat/setup.ts,
-   routes/chat/dispatch.ts, routes/chat/state.ts and buffered/stream lifecycle.
-   Keep per-mode configuration and avoid leaking timers/listeners when setup
-   fails, a request disconnects, a stream closes, or buffered work finishes.
-   Define and document how the deadline is selected while mode is still being
-   inferred; do not accidentally reset the clock after preflight.
-2. Audit cancellation through preflight/RAG, provider reads, tools, runners,
-   verification gates, retries and disconnect. Propagate signals to cancellable
-   work and bound transport waiting on uncooperative operations. Be explicit
-   when side effects cannot be stopped; a Promise race alone is not cancellation
-   of the underlying operation. Preserve existing APIs/tool names and avoid
-   duplicate tool execution after a timeout.
-3. Make routes/chat/idle.ts honest. Keepalives and buffered whitespace must not
-   keep a request alive indefinitely after the applicable deadline or client
-   disconnect. Abort cancellable work, clean pending reads/intervals and return
-   explicit sanitized timeout/stall errors. Cover early/late errors and prevent
-   unhandled rejections or writing into an already-cancelled response stream.
-4. Add backward-compatible live SSE routing-status metadata: current tier,
-   attempt count, failure class, retrying/waiting reason, wait duration, next
-   tier and applicable timeout/remaining time. Surface compact accessible chat
-   status in the existing UI. Distinguish heartbeat traffic from model progress.
-   Do not disclose provider credentials, raw error bodies or private URLs.
-5. Verify partial-output behavior: an already-streamed response cannot be
-   transparently restarted. Mark partial/timeout results clearly and avoid
-   duplicating assistant text or poisoning later conversation history.
-6. Add deterministic offline tests for hung preflight, headers, first token,
-   mid-body stalls, heartbeat-only/trickled bodies, buffered failover, deadlines
-   across tier/retry/tool rounds, client disconnect and cancellation cleanup.
-   Preserve all existing upstream timeout, admin settings and UI source tests.
+A subsequent reliability batch moved the shared deadline to chat handler entry
+(before parsing/hydration/ranking), guarded asynchronous setup/tool/gate waits,
+made idle transports terminate on abort, and made SSE body cancellation immediate
+even with a pending generator read. Explicit/inferred mode selection charges
+elapsed time, using the largest configured mode cap provisionally. Existing
+ingress middleware and CPU-bound work are not covered by this boundary.
+Partial/stopped replies remain visible but are excluded from subsequent model
+history and final builder harvesting. Cancellation does not undo side effects
+in already-started uncooperative implementations. Read current README and
+work-in-progress for the error contracts and final verification counts.
 
-Complete and verify a bounded reliability batch before starting unrelated
-retrieval or visual changes. If the whole scope is too large, finish a coherent
-slice and explicitly list what remains rather than claiming P0 complete.
+## Selected next change set: live routing status and focused cancellation audit
+
+1. Add backward-compatible live SSE routing-status metadata: current tier,
+   attempt count, failure class, retry/wait reason, wait duration, next tier and
+   remaining budget. Do not expose provider secrets, raw error bodies or private
+   URLs. Keep heartbeat traffic distinct from model progress.
+2. Show compact accessible status in the existing chat UI. Do not fabricate
+   progress for buffered responses. Test SSE parsing and each state transition.
+3. Add deterministic provider/adapter integration tests for request deadlines
+   across setup, tier retries, tool rounds, partial bodies and disconnects.
+   Expand the existing lifetime/transport and upstream-timeout tests rather
+   than duplicating their fixtures. Test that terminal errors emit one [DONE],
+   partial output is never transparently restarted, and no later tool starts.
+4. Audit ingress middleware/body-limit behavior before chat handler entry and
+   individual tool/runner adapters that can finish side effects after abort.
+   Define any additional limits explicitly; never claim Promise races undo
+   operations or preempt CPU-bound synchronous JavaScript.
+5. Preserve the admin environment guard/allowlist and existing API/tool names.
+   No unrelated settings, retrieval or visual rewrite in this bounded batch.
+
+Complete and verify a coherent slice; explicitly list remaining work rather
+than claiming the complete cancellation audit is finished.
 
 ## Subsequent priorities — retain these in the backlog
 

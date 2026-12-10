@@ -41,10 +41,28 @@ test('activity follows actual tool and model stages, and detects incomplete stre
   assert.deepEqual(h.phases, ['Routing to a model','Receiving model tool request','Running tool round 1: calculate','Receiving response']);
   assert.match(h.ctx.conv.messages[0]._m.error, /ended unexpectedly/);
   assert.equal(h.ctx.conv.messages[0].content, 'partial');
+  assert.equal(h.ctx.conv.messages[0]._m.partial, true);
+  assert.match(h.ctx.conv.messages[0]._m.error, /Excluded from future model context/);
   assert.equal(h.ctx.conv.messages[0]._m.trace, 'abc');
   assert.equal(h.cleared, 1);
 });
 test('completed stream succeeds and clears its timer', async () => {
   const h = harness([{data:JSON.stringify({choices:[{delta:{content:'done'},finish_reason:'stop'}]}),comment:''},{data:'[DONE]',comment:''}]);
   await h.ctx.complete(); assert.equal(h.ctx.conv.messages[0]._m.error, undefined); assert.equal(h.cleared,1);
+});
+
+test('partial assistant and related tool replies stay stored but are excluded from wire history', async () => {
+  const source = await readFile('ui/chat-persistence.js', 'utf8');
+  const start = source.indexOf('const isRouterStatusMsg =');
+  const end = source.indexOf('// Concise, actionable headline', start);
+  const history = new Function('wire','textOf', source.slice(start,end)+'; return wireHistory;')(m=>m,c=>c||'');
+  const messages = [
+    {role:'user', content:'question'},
+    {role:'assistant', content:'incomplete code', _m:{partial:true}, tool_calls:[{id:'partial-call'}]},
+    {role:'tool',tool_call_id:'partial-call',content:'do not replay'},
+    {role:'user',content:'retry'},
+    {role:'assistant',content:'complete answer'},
+  ];
+  assert.deepEqual(history(messages).map(m=>m.content), ['question','retry','complete answer']);
+  assert.equal(messages.length,5);
 });

@@ -1,66 +1,112 @@
-/** Keepalive SSE interleaver and idle-bounded buffered response helpers. */
-import { sanitizeUpstreamError } from "../../engine/dispatch.ts";
+/** Transport liveness never extends the request deadline. */
 import { clamp as clampNum } from "../../math.ts";
-import { errText } from "../../util.ts";
+import type { ChatLifetime } from "./lifetime.ts";
 
 export const HEARTBEAT_MS = 5_000;
-
 export const idleMs = () => clampNum(Number((Deno.env.get("KONO_IDLE_MS") ?? Deno.env.get("NOKEY_IDLE_MS"))) || 15_000, 50, 60_000);
 
-export async function* keepalive(src: AsyncGenerator<string>, idle: number): AsyncGenerator<string> {
+export function requestError(signal?: AbortSignal) {
+  if (!signal?.aborted) return { error: { message: "Chat response failed.", type: "upstream" } };
+  const timeout = String(signal?.reason).includes("TIMEOUT");
+  return { error: { message: timeout ? "Request deadline exceeded." : "Request cancelled.", type: timeout ? "timeout" : "cancelled" } };
+}
+
+export async function* keepalive(src: AsyncGenerator<string>, idle: number, lifetime?: ChatLifetime): AsyncGenerator<string> {
   let next = src.next();
+  // Attach a rejection handler even if cancellation happens between pulls.
+  void next.catch(() => {});
   try {
     for (;;) {
       let quiet: ReturnType<typeof setTimeout> | undefined;
-      const r = await Promise.race([next, new Promise<null>((res) => quiet = setTimeout(() => res(null), idle))]);
-      clearTimeout(quiet);
-      if (r === null) {
-        yield ": keepalive\n\n";
-        continue;
-      }
-      if (r.done) return;
-      next = src.next();
-      yield r.value;
+      try {
+        const poll = () => Promise.race([next, new Promise<null>((res) => quiet = setTimeout(() => res(null), idle))]);
+        const r = lifetime ? await lifetime.wait(poll) : await poll();
+        if (r === null) { yield ": keepalive\n\n"; continue; }
+        if (r.done) return;
+        yield r.value;
+        next = src.next();
+        void next.catch(() => {});
+      } finally { clearTimeout(quiet); }
+    }
+  } catch (error) {
+    if (!lifetime?.signal.aborted) throw error;
+    if (!String(lifetime.signal.reason).includes("CLIENT_DISCONNECTED")) {
+      yield `data: ${JSON.stringify(requestError(lifetime.signal))}\n\ndata: [DONE]\n\n`;
     }
   } finally {
-    // Client gone: let the source run its own cleanup without blocking on a pending read.
-    src.return(undefined).catch(() => {});
+    lifetime?.abort(new Error("STREAM_CLOSED"));
+    lifetime?.dispose();
+    // An uncooperative source may not finish return() until its pending read
+    // settles. Never block response cancellation on that operation.
+    void src.return(undefined).catch(() => {});
   }
 }
 
-export async function idleBuffered(pending: Promise<Response>, onError: (e: unknown) => Promise<Response>, headers: Record<string, string>): Promise<Response> {
-  const settled = pending.then((v) => ({ v }), (e: unknown) => ({ e }));
+/** Unlike ReadableStream.from(asyncGenerator), cancel aborts immediately even
+ * while pull()/next() is blocked in an uncooperative tool. */
+export function chatEventBody(src: AsyncGenerator<string>, lifetime: ChatLifetime): ReadableStream<Uint8Array> {
+  const encoder = new TextEncoder();
+  let closed = false;
+  return new ReadableStream({
+    async pull(controller) {
+      try {
+        const result = await src.next();
+        if (closed) return;
+        if (result.done) { closed = true; lifetime.dispose(); controller.close(); }
+        else controller.enqueue(encoder.encode(result.value));
+      } catch (error) {
+        if (!closed) { closed = true; controller.error(error); }
+        lifetime.abort(new Error("STREAM_CLOSED")); lifetime.dispose();
+      }
+    },
+    cancel() {
+      closed = true;
+      lifetime.abort(new Error("CLIENT_DISCONNECTED")); lifetime.dispose();
+      void src.return(undefined).catch(() => {});
+    },
+  });
+}
+
+export async function idleBuffered(pending: Promise<Response>, onError: (e: unknown) => Promise<Response>, headers: Record<string, string>, lifetime?: ChatLifetime): Promise<Response> {
+  const settled = (lifetime ? lifetime.wait(() => pending) : pending).then((v) => ({ v }), (e: unknown) => ({ e }));
   const idle = idleMs();
   let hold: ReturnType<typeof setTimeout> | undefined;
   const early = await Promise.race([settled, new Promise<undefined>((res) => hold = setTimeout(() => res(undefined), idle))]);
   clearTimeout(hold);
+  const response = async (r: Awaited<typeof settled>) => {
+    if (lifetime?.signal.aborted) return new Response(JSON.stringify(requestError(lifetime.signal)), { status: 504, headers: { "Content-Type": "application/json", "Cache-Control": "no-cache", ...headers } });
+    return "v" in r ? r.v : lifetime ? lifetime.wait(() => onError(r.e)) : onError(r.e);
+  };
   if (early) {
-    if ("v" in early) return early.v;
-    throw early.e;
+    try { return await response(early); }
+    catch { return new Response(JSON.stringify(requestError(lifetime?.signal)), { status: 504, headers: { "Content-Type": "application/json", "Cache-Control": "no-cache", ...headers } }); }
+    finally { lifetime?.dispose(); }
   }
-  const enc = new TextEncoder();
+  const encoder = new TextEncoder();
   let tick: ReturnType<typeof setInterval> | undefined;
+  let closed = false;
+  const cleanup = () => { clearInterval(tick); lifetime?.dispose(); };
   const body = new ReadableStream<Uint8Array>({
-    start(ctrl) {
-      const send = (s: string) => {
+    start(controller) {
+      const send = (text: string) => { if (!closed) controller.enqueue(encoder.encode(text)); };
+      send(" "); tick = setInterval(() => send(" "), idle);
+      void (async () => {
         try {
-          ctrl.enqueue(enc.encode(s));
-        } catch { /* client gone */ }
-      };
-      send(" ");
-      tick = setInterval(() => send(" "), idle);
-      settled
-        .then((r) => ("v" in r ? r.v : onError(r.e)))
-        .then((res) => res.text(), (e: unknown) => JSON.stringify({ error: { message: sanitizeUpstreamError(errText(e), 500) } }))
-        .then((text) => {
-          clearInterval(tick);
+          const res = await response(await settled);
+          // Error handlers/custom Response bodies must not hang this transport.
+          const text = lifetime && !lifetime.signal.aborted ? await lifetime.wait(() => res.text()) : await res.text();
           send(text);
-          try {
-            ctrl.close();
-          } catch { /* client gone */ }
-        });
+        } catch {
+          send(JSON.stringify(requestError(lifetime?.signal)));
+        } finally {
+          cleanup();
+          if (!closed) { closed = true; controller.close(); }
+        }
+      })();
     },
-    cancel: () => clearInterval(tick),
+    cancel() {
+      closed = true; lifetime?.abort(new Error("CLIENT_DISCONNECTED")); cleanup();
+    },
   });
   return new Response(body, { headers: { "Content-Type": "application/json", "Cache-Control": "no-cache", ...headers } });
 }

@@ -20,7 +20,6 @@ export async function runBufferedChat(setup: ChatSetup, state: ChatRequestState,
   const { artifactBudget, baseToolChoice, body, clientToolNames, completionId, completionOptions, created, declaredTools, degradedOpts, dispatch, endDegraded, learnCtx, master, messages, meta, mode, originalUserText, planeActive, workspaceToolRequired, root, runGate, stallArtifact, stallMax, taskCtx, traceHeaders, tried } = { ...setup, ...state };
 const exposeReasoning = shouldExposeReasoning(planeActive, stallArtifact);
 const buffered = async (): Promise<Response> => {
-        try {
           // Outer loop = server-side agent rounds (only when the plane supplied the
           // tools). Inner loop = the existing post-first-token failover: a
           // generation that dies after its first token re-dispatches once over the
@@ -36,10 +35,10 @@ const buffered = async (): Promise<Response> => {
           for (;;) {
             let produced: { cand: ScoredCandidate; res: CompletionResult & { finish?: string } } | null = null;
             for (let round = 0; round < 2; round++) {
-              const { cand, up } = await dispatch();
+              const { cand, up } = await state.lifetime.wait(async () => (dispatch()));
               const generation = root.child("generation", { tuple: cand.tupleId, round: toolRound, mode: "buffered" });
               try {
-                const res = await collectUpstream(up);
+                const res = await state.lifetime.wait(async () => (collectUpstream(up)));
                 generation.end("ok", { finish: res.finish });
                 recordTupleSuccess(cand.tupleId, res.ttftMs, res.totalMs, res.estTokens).catch(logErr);
                 produced = { cand, res };
@@ -82,7 +81,7 @@ const buffered = async (): Promise<Response> => {
               (res.toolCalls?.length ?? 0) > 0 && !master.signal.aborted;
             if (wantLoop) {
               const roundSpan = root.child("tool_round", { round: toolRound + 1, calls: res.toolCalls!.length, tuple: cand.tupleId });
-              const outcome = await executeOwnedToolCalls(res.toolCalls!, { span: roundSpan, signal: master.signal, admin: isAdminContext(c), clientNames: clientToolNames, caps: toolCaps(c, state.reqModel, body.kono_runner === true) });
+              const outcome = await state.lifetime.wait(async () => (executeOwnedToolCalls(res.toolCalls!, { span: roundSpan, signal: master.signal, admin: isAdminContext(c), clientNames: clientToolNames, caps: toolCaps(c, state.reqModel, body.kono_runner === true) })));
               if (outcome.loop) {
                 for (const e of outcome.executed) {
                   toolLog.push({
@@ -158,7 +157,7 @@ const buffered = async (): Promise<Response> => {
                 tried.delete(cand.tupleId);
                 continue;
               }
-              const gate = await runGate(toolRound, 8_000);
+              const gate = await state.lifetime.wait(async () => (runGate(toolRound, 8_000)));
               if (gate) {
                 messages.push({ role: "assistant", content: res.content || "(continuing)" });
                 messages.push({ role: "user", content: gate.message! });
@@ -289,12 +288,9 @@ const buffered = async (): Promise<Response> => {
               ...(toolRound > 0 ? { "X-Kono-Tool-Rounds": String(toolRound) } : {}),
             });
           }
-        } finally {
-          clearTimeout(state.globalTimeout);
-        }
       };
 return await idleBuffered(buffered(), async (e) => {
         endDegraded(e);
         return strictErrors() ? c.json({ error: { message: sanitizeUpstreamError(errText(e), 500) } }, 502) : degradedCompletion(c, degradedOpts(e), {});
-      }, { ...traceHeaders, "X-Kono-Endpoints": String(state.endpointsAvailable) });
+      }, { ...traceHeaders, "X-Kono-Endpoints": String(state.endpointsAvailable) }, state.lifetime);
 }

@@ -242,10 +242,12 @@ export async function executeTool(name: string, rawArgs: unknown, options: Execu
   // The deadline promise is armed BEFORE the tool starts, so its rejection is
   // queued first: a tool that resolves politely on abort cannot win the race.
   const deadline = new Promise<never>((_resolve, reject) => {
-    ctrl.signal.addEventListener("abort", () => reject(ctrl.signal.reason ?? new Error("TOOL_TIMEOUT")), { once: true });
+    const abort = () => reject(ctrl.signal.reason ?? new Error("TOOL_TIMEOUT"));
+    ctrl.signal.addEventListener("abort", abort, { once: true });
+    if (ctrl.signal.aborted) abort();
   });
   try {
-    const work = Promise.resolve().then(() => tool.run(parsed.value as Json, ctx));
+    const work = Promise.resolve().then(() => { ctrl.signal.throwIfAborted(); return tool.run(parsed.value as Json, ctx); });
     const result = await Promise.race([deadline, work]);
     const capped = capResult(result, maxResultBytes);
     return {

@@ -107,3 +107,21 @@ README “Interactive chat deadlines” for exact environment names and preceden
 Already-aborted signals now propagate through tier signal composition.
 Live UI/SSE reason reporting and comprehensive tool cancellation/transport idle
 handling are still open. Global timing still excludes setup/preflight.
+
+## Request-lifetime batch — 2026-12-10
+
+The shared global timer now starts at chat handler entry and includes setup.
+Unknown/auto mode starts with the largest configured mode budget; resolving a
+mode charges all elapsed time. This boundary is after existing ingress
+middleware; it is not a socket-level request/body timeout.
+
+Keepalive and buffered transports now observe cancellation/deadline separately
+from source progress, clear their timers and terminate with explicit errors.
+Cancelling an SSE body aborts immediately without awaiting generator.return().
+Asynchronous setup/tool/gate continuations are guarded against post-abort work;
+tool scheduling rechecks abort before run. Signals reach RAG and existing
+cooperative provider/tool/runner/gate paths. This bounds waiting and further
+routing, not undo of already-started uncooperative side effects or CPU preemption.
+Dashboard partial replies remain visible but are excluded from outgoing context
+and final builder harvesting. Detailed live routing-status metadata is still
+open, along with per-adapter and ingress cancellation verification.

@@ -1,4 +1,6 @@
 /** POST /v1/chat/completions — thin orchestrator over routes/chat/{setup,buffered,stream,idle}.ts. */
+import { ChatLifetime } from "./chat/lifetime.ts";
+import { chatEventBody, requestError } from "./chat/idle.ts";
 import { DEFAULT_MODEL_ID } from "../constants.ts";
 import { startTrace } from "../trace.ts";
 import { errText, strictErrors } from "../util.ts";
@@ -17,16 +19,12 @@ export { HEARTBEAT_MS, idleMs, keepalive, idleBuffered };
 
 export function registerChat() {
 honoApp.post("/v1/chat/completions", async (c) => {
+  const lifetime = new ChatLifetime(c.req.raw.signal);
   const completionId = `chatcmpl-${crypto.randomUUID()}`;
   const created = Math.floor(Date.now() / 1000);
   const tried = new Set<string>();
   const root = startTrace("chat.completions", {}, c.req.header("traceparent"));
   const traceHeaders = { traceparent: root.traceparent };
-  let reqModel = DEFAULT_MODEL_ID;
-  let wantsStream = false;
-  let endpointsAvailable = 0;
-  let lastErr: unknown = null;
-  let globalTimeout: ReturnType<typeof setTimeout> | undefined;
   const degradedOpts = (err: unknown): DegradedOpts => ({
     id: completionId,
     created,
@@ -43,19 +41,22 @@ honoApp.post("/v1/chat/completions", async (c) => {
   };
   const state: ChatRequestState = {
     completionId, created, tried, root, traceHeaders,
-    reqModel: DEFAULT_MODEL_ID, wantsStream: false, endpointsAvailable: 0, lastErr: null, globalTimeout: undefined,
+    reqModel: DEFAULT_MODEL_ID, wantsStream: false, endpointsAvailable: 0, lastErr: null, lifetime,
     degradedOpts, endDegraded,
   };
 
   try {
-    const setup = await prepareChatSetup(c, root, state);
+    const setup = await lifetime.wait(() => prepareChatSetup(c, root, state));
     if (!state.wantsStream) return await runBufferedChat(setup, state, c);
-    return new Response(ReadableStream.from(keepalive(streamChatSse(setup, state, c), idleMs())).pipeThrough(new TextEncoderStream()), {
+    return new Response(chatEventBody(keepalive(streamChatSse(setup, state, c), idleMs(), lifetime), lifetime), {
       headers: { ...SSE_HEADERS, ...traceHeaders, "X-Kono-Endpoints": String(state.endpointsAvailable) },
     });
   } catch (err: unknown) {
-    clearTimeout(state.globalTimeout);
+    const interrupted = lifetime.signal.aborted;
+    lifetime.abort(err);
+    lifetime.dispose();
     endDegraded(err);
+    if (interrupted) return c.json(requestError(lifetime.signal), String(lifetime.signal.reason).includes("TIMEOUT") ? 504 : 408, traceHeaders);
     // Opt-out for operators who prefer the legacy hard failure while debugging.
     if (strictErrors()) {
       return c.json({ error: { message: sanitizeUpstreamError(errText(err), 500) } }, 502, traceHeaders);

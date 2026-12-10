@@ -116,7 +116,7 @@ Set environment variables in the shell, container, or hosting platform. The proj
 | --- | --- |
 | `KONO_TOOLS` | Tool plane enabled unless set to `0`; `NOKEY_TOOLS` is a legacy alias. |
 | `KONO_TOOL_ROUNDS` | Default chat tool-round cap is `8`, clamped to `0–32`; a request can override it with `kono_rounds`. `NOKEY_TOOL_ROUNDS` is a legacy alias. |
-| `KONO_IDLE_MS` | Chat idle deadline, default `15000` ms, clamped to `50–60000`. `NOKEY_IDLE_MS` is a legacy alias. |
+| `KONO_IDLE_MS` | Chat transport heartbeat interval (not a generation deadline), default `15000` ms, clamped to `50–60000`. `NOKEY_IDLE_MS` is a legacy alias. |
 | `KONO_RATE_BURST` | Per-isolate token-bucket burst, default `120` requests; `NOKEY_RATE_BURST` is a legacy alias. |
 | `KONO_RATE_REFILL` | Per-isolate token-bucket refill, default `8` requests/second; `NOKEY_RATE_REFILL` is a legacy alias. |
 | `KONO_STRICT_ERRORS` | Set to `1` to return strict upstream errors rather than the normal degraded response. `NOKEY_STRICT_ERRORS` is a legacy alias. |
@@ -384,7 +384,7 @@ or `REASONING`.
 | --- | --- | --- |
 | `KONO_UPSTREAM_FIRST_TOKEN_MS` | 20000 | Per wire-negotiation rung: connect, headers and validated first tokens combined; aborts the fetch |
 | `KONO_UPSTREAM_READ_IDLE_MS` | 15000 | Pending next parsed delta after commit, including buffered body collection; aborts the fetch |
-| `KONO_CHAT_TIMEOUT_MODE_MS` | 120000; REASONING 300000 | Shared global dispatch/generation deadline, across tiers, tool rounds and retries |
+| `KONO_CHAT_TIMEOUT_MODE_MS` | 120000; REASONING 300000 | Total deadline from handler entry, including setup/preflight, tiers, tool rounds and retries |
 | `KONO_CHAT_TIER1_MODE_MS` | FAST 10000; SMART/CODE 15000; REASONING 30000 | First-token tier budget |
 | `KONO_CHAT_TIER2_MODE_MS`, `KONO_CHAT_TIER3_MODE_MS`, `KONO_CHAT_TIER4_MODE_MS` | 10000; REASONING 20000 | Each subsequent first-token tier budget |
 | `KONO_CHAT_KILL_FLOOR_MODE_MS` | FAST 4000; SMART/CODE 6000; REASONING 20000 | Adaptive per-attempt floor (later tiers retain their smaller floor if applicable) |
@@ -394,7 +394,12 @@ or `REASONING`.
 For example, `KONO_CHAT_TIMEOUT_SMART_MS=180000` raises smart-mode's global
 budget. The shortest applicable deadline wins; increasing only the attempt
 ceiling cannot override a tier or upstream-first-token deadline. Global timing
-currently begins after setup/preflight, not at HTTP acceptance. Keepalives and
+begins on chat handler entry (after existing auth/rate/body-limit middleware),
+before JSON parsing, hydration and ranking. Until the mode is known, the cap is
+the largest configured per-mode timeout. Explicit lanes select their budget
+right after parsing; auto selects after inference. Both charge **all** elapsed
+setup time and never restart the clock. An already-exhausted mode budget aborts
+immediately. Synchronous CPU-bound JavaScript cannot be preempted by timers. Keepalives and
 buffered whitespace are transport liveness only: they do not reset these
 upstream deadlines. Timeout failures use `TIMEOUT_UPSTREAM_FIRST_TOKEN` or
 `TIMEOUT_UPSTREAM_READ_IDLE` tags and the existing `timeout` failure class.
@@ -434,3 +439,34 @@ provider's environment configuration for permanent or fleet-wide changes.
 The browser editor deliberately uses the configured URL with no origin fallback
 for privileged requests. It does not add another copy of settings or credentials
 to local storage.
+
+
+### Request cancellation and partial replies
+
+Chat setup, generation, gate and tool-round waits share one request lifetime.
+Disconnects (including cancelling an SSE or buffered response body) abort the
+shared signal. RAG receives that signal combined with its own preflight cap;
+provider/tool/runner/gate paths retain their cooperative signal propagation.
+Cancelled setup or a late tool result cannot resume into another model/tool
+round. Pending-response heartbeats never renew the deadline. Completion/error
+paths clear transport intervals, timeout handles and request listeners.
+
+Before response headers commit, a global timeout returns HTTP 504 with
+`{"error":{"message":"Request deadline exceeded.","type":"timeout"}}`;
+setup cancellation uses HTTP 408 with type `cancelled`. Buffered responses that
+already sent whitespace keep HTTP 200 but terminate with this JSON error.
+Committed SSE terminates with the same error envelope followed by `[DONE]`;
+client-disconnect paths stop without attempting a new generation. Ordinary
+non-timeout exhaustion retains existing degraded/strict-error behavior.
+
+The dashboard labels failed/stopped replies containing output as partial,
+retains their visible/stored text, excludes those turns (and their associated
+tool replies) from subsequent model context, and does not run the final builder
+harvest on that partial turn. It does not transparently restart visible text.
+Detailed live tier/attempt/wait metadata remains a follow-up.
+
+These guarantees bound **waiting and further routing**, not rollback. A tool,
+runner or storage operation that ignores its signal may still finish an already
+started side effect. Synchronous CPU-bound operations and ingress middleware
+before the chat handler need separate limits; this is not a comprehensive
+end-to-end cancellation certification.

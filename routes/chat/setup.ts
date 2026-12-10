@@ -1,4 +1,4 @@
-import { timeoutSetting } from "../../engine/dispatch/timeouts.ts";
+import { optionalPreflight } from "./lifetime.ts";
 /** Normalize chat requests, prepare routing context/budgets, and configure dispatch. */
 import { DEFAULT_MODEL_ID, DEFAULT_TEMPERATURE } from "../../constants.ts";
 import { isAdminContext, normalizeMessages, toolCaps } from "../../engine/dispatch.ts";
@@ -31,7 +31,8 @@ import { retrieveWorkspaceRagContext } from "../../toolbox/context-rag.ts";
 
 export async function prepareChatSetup(c: Context, root: Span, state: ChatRequestState) {
   const { tried } = state;
-const body = await c.req.json().catch(() => ({} as Json)) as Json;
+  const master = state.lifetime.master;
+const body = await state.lifetime.wait(async () => (c.req.json().catch(() => ({} as Json)))) as Json;
 for (const k of ["tools", "rounds", "builder", "gate", "gate_rounds", "runner", "tests", "preamble", "continue", "continue_rounds"]) {
       const legacy = `nokey_${k}`;
       if (body[`kono_${k}`] === undefined && body[legacy] !== undefined) body[`kono_${k}`] = body[legacy];
@@ -41,13 +42,16 @@ const messages = normalizeMessages(body.messages, body.prompt);
 state.reqModel = String(body.model || DEFAULT_MODEL_ID);
 const reqModelLower = state.reqModel.toLowerCase();
 state.wantsStream = Boolean(body.stream);
+// Explicit lanes can be budgeted before any asynchronous hydration. Auto mode
+// retains the provisional cap until inference below; elapsed time is never reset.
+if (!reqModelLower.includes("auto")) state.lifetime.selectMode(reqModelLower.includes("fast") ? "fast" : reqModelLower.includes("code") ? "code" : /reason|think/.test(reqModelLower) ? "reasoning" : "smart");
 const clientTools = Array.isArray(body.tools) ? (body.tools as unknown[]) : [];
 const builder = body.kono_builder === true;
 let autoRequest = body.tools === "auto" || body.tools === true
       ? "auto"
       : body.kono_tools ?? c.req.header("x-kono-tools") ?? c.req.header("x-nokey-tools") ?? undefined;
 if (builder && autoRequest === undefined && clientTools.length === 0) autoRequest = "auto";
-if (toolPlaneEnabled()) await hydrateForgedTools().catch(logErr);
+if (toolPlaneEnabled()) await state.lifetime.wait(async () => (hydrateForgedTools().catch(logErr)));
 let autoTools = toolPlaneEnabled() ? resolveAutoToolNames(autoRequest)?.filter((n) => !(n === "agent_team" || n === "agent_workflow") || !(Number(c.req.header("x-kono-depth") ?? c.req.header("x-nokey-depth") ?? 0) >= 1)) ?? null : null;
 if (autoTools && !builder && (autoRequest === "auto" || autoRequest === true || autoRequest === "*")) {
       const earlyCtx = classifyTask({
@@ -89,8 +93,8 @@ const artifactBudget = artifactFloor > 0 &&
 const hasTests = Array.isArray(body.kono_tests) && body.kono_tests.length > 0;
 const hasVerifier = taskCtx.taskClass === "math" || taskCtx.taskClass === "json" ||
       taskCtx.taskClass === "tool" || (taskCtx.taskClass === "code" && hasTests);
-await hydrateLearning().catch(logErr);
-const armDefs = await loadStrategyArms().catch(() => DEFAULT_STRATEGY_ARMS);
+await state.lifetime.wait(async () => (hydrateLearning().catch(logErr)));
+const armDefs = await state.lifetime.wait(async () => (loadStrategyArms().catch(() => DEFAULT_STRATEGY_ARMS)));
 const armCands: BanditCandidate[] = armsForClass(armDefs, taskCtx.taskClass, hasVerifier).map((a) => {
       const cell = ARM_CELLS.get(armCellKey(a.id, taskCtx.taskClass)) ?? emptyCell();
       const eff = effectivePosterior(cell, armGlobalPosterior(a.id), learningKappa());
@@ -126,12 +130,8 @@ const toolAware = hasTools || state.reqModel.toLowerCase().includes("tools");
 if (autoTools && agentRounds > 0 && body.kono_preamble !== false) {
       // The session's workspace, so the model knows what project exists, what
       // the preview runs and what is broken, before deciding how to answer.
-      let briefTimer: ReturnType<typeof setTimeout> | undefined;
       const brief = autoTools.includes("fs_read")
-        ? await Promise.race([
-          workspaceBrief({ kv, namespace: toolNamespace(c) }).catch(() => null),
-          new Promise<null>((r) => { briefTimer = setTimeout(() => r(null), 1200); }),
-        ]).finally(() => clearTimeout(briefTimer))
+        ? await optionalPreflight(state.lifetime, 1200, () => workspaceBrief({ kv, namespace: toolNamespace(c) }).catch(() => null))
         : null;
       if (brief) messages.unshift({ role: "system", content: brief });
       // Local RAG retrieval: source code, file structure, tool calls, chat context.
@@ -139,11 +139,9 @@ if (autoTools && agentRounds > 0 && body.kono_preamble !== false) {
       if (ragEnabled) {
         const ragQuery = originalUserText.slice(0, 600).trim();
         if (ragQuery) {
-          let ragTimer: ReturnType<typeof setTimeout> | undefined;
           try {
-            const rag = await Promise.race([
-              retrieveWorkspaceRagContext({
-                signal: c.req.raw.signal,
+            const rag = await optionalPreflight(state.lifetime, 1800, (signal) => retrieveWorkspaceRagContext({
+                signal,
                 now: Date.now(),
                 deadlineMs: Date.now() + 1800,
                 locals: {},
@@ -154,9 +152,7 @@ if (autoTools && agentRounds > 0 && body.kono_preamble !== false) {
                 budgetChars: 3200,
                 includeStructure: true,
                 chat: messages.slice(-12).map((m: any) => ({ role: m.role, name: m.name, content: typeof m.content === "string" ? m.content.slice(0, 700) : "" })),
-              }),
-              new Promise<null>((r) => { ragTimer = setTimeout(() => r(null), 1800); }),
-            ]).finally(() => clearTimeout(ragTimer));
+              }));
             if (rag && Array.isArray((rag as any).hits) && (rag as any).hits.length) {
               const hits = (rag as any).hits as Array<any>;
               const ctxBlock = [
@@ -167,7 +163,7 @@ if (autoTools && agentRounds > 0 && body.kono_preamble !== false) {
               messages.unshift({ role: "system", content: ctxBlock });
               root.event("rag_context", { hits: hits.length, files: Number((rag as any).files_indexed || 0), chunks: Number((rag as any).indexed_chunks || 0), ms: Number((rag as any).took_ms || 0) });
             }
-          } catch { /* best-effort RAG */ }
+          } catch { master.signal.throwIfAborted(); /* best-effort RAG */ }
         }
       }
       messages.unshift({ role: "system", content: toolPreamble(autoTools) });
@@ -175,7 +171,7 @@ if (autoTools && agentRounds > 0 && body.kono_preamble !== false) {
 messages.splice(0, messages.length, ...withRequestPolicy(messages));
 const { hasVisionPayload } = extractMessageText(messages);
 try {
-      state.endpointsAvailable = (await activeProviderList()).length;
+      state.endpointsAvailable = (await state.lifetime.wait(async () => (activeProviderList()))).length;
     } catch {
       state.endpointsAvailable = PROVIDERS.filter((p) => p.isConfigured()).length;
     }
@@ -198,6 +194,7 @@ const mode: RoutingMode = reqModelLower.includes("auto")
       : reqModelLower.includes("reason") || reqModelLower.includes("think")
       ? "reasoning"
       : "smart";
+state.lifetime.selectMode(mode);
 root.set({
       "model.requested": state.reqModel,
       mode,
@@ -221,19 +218,19 @@ const safeRanked = async (m: RoutingMode, o: RankOptions = {}): Promise<ScoredCa
       try {
         // Builder profile: deterministic scoring (Wilson/posterior lower
         // bounds, no Thompson draw, no UCB bonus, no Gumbel noise).
-        return await getRankedCandidates(m, builder, false, { ...o, toolAware });
+        return await state.lifetime.wait(async () => (getRankedCandidates(m, builder, false, { ...o, toolAware })));
       } catch (err) {
         console.error(`[rank] ${m} ranking failed:`, err);
         return [];
       }
     };
 const rankSpan = root.child("rank", { mode });
-let ranked = await safeRanked(mode, builder
+let ranked = await state.lifetime.wait(async () => (safeRanked(mode, builder
       ? { taskClass: taskCtx.taskClass, tenant, verifiedOnly: true }
-      : { taskClass: taskCtx.taskClass, tenant });
-if (ranked.length === 0 && hasVisionPayload) ranked = await getRankedCandidates(mode, builder, hasVisionPayload, { toolAware }).catch(() => []);
-if (ranked.length === 0) ranked = await safeRanked(mode, { unrestricted: true });
-if (ranked.length === 0) ranked = await allSweepCandidates(mode).catch(() => []);
+      : { taskClass: taskCtx.taskClass, tenant })));
+if (ranked.length === 0 && hasVisionPayload) ranked = await state.lifetime.wait(async () => (getRankedCandidates(mode, builder, hasVisionPayload, { toolAware }).catch(() => [])));
+if (ranked.length === 0) ranked = await state.lifetime.wait(async () => (safeRanked(mode, { unrestricted: true })));
+if (ranked.length === 0) ranked = await state.lifetime.wait(async () => (allSweepCandidates(mode).catch(() => [])));
 const isVirtualModel = reqModelLower.startsWith("free:") || reqModelLower.startsWith("kono-image");
 let nearMatches = 0;
 if (!isVirtualModel && ranked.length > 1) {
@@ -277,10 +274,6 @@ rankSpan.end("ok", { candidates: ranked.length, near_matches: nearMatches, head:
       });
       root.set({ compute_mode: learnCtx.compute.mode, compute_reason: learnCtx.compute.reason });
     }
-const timeoutMs = timeoutSetting(`KONO_CHAT_TIMEOUT_${mode.toUpperCase()}_MS`, mode === "reasoning" ? 300_000 : 120_000);
-const master = new AbortController();
-state.globalTimeout = setTimeout(() => master.abort(new Error(`TIMEOUT_GLOBAL: ${timeoutMs}ms`)), timeoutMs);
-c.req.raw.signal.addEventListener("abort", () => master.abort(new Error("CLIENT_DISCONNECTED")), { once: true });
 const dispatch = createChatDispatch({ mode, ranked, safeRanked, builder, messages, completionOptions, master, tried, root, state });
 const meta = (cand: ScoredCandidate) => ({
       degraded: false,
@@ -297,13 +290,13 @@ const gateMax = planeActive && (builder || !gateOff) && autoTools?.includes("fs_
 let gateRounds = 0;
 const gateCaps = toolCaps(c, state.reqModel, body.kono_runner === true);
 const baseToolChoice = workspaceToolRequired ? (body.tool_choice ?? undefined) : completionOptions.tool_choice;
-const startSig = gateMax ? await workspaceSigFor(gateCaps).catch(() => "") : "";
+const startSig = gateMax ? await state.lifetime.wait(async () => (workspaceSigFor(gateCaps).catch(() => ""))) : "";
 const gateSinceAt = Date.now();
 const runGate = async (round: number, waitRuntimeMs: number): Promise<GateVerdict | null> => {
       if (!gateMax || gateRounds >= gateMax || master.signal.aborted) return null;
       // Sub-agents answer for their own part; testing the whole app is the lead agent's (or a tester's) job.
-      const v = await buildGate(gateCaps, { startSig, force: body.kono_gate === "always", tests: !(Number(c.req.header("x-kono-depth") ?? c.req.header("x-nokey-depth") ?? 0) >= 1), waitRuntimeMs, attempt: gateRounds, sinceAt: gateSinceAt, signal: master.signal })
-        .catch((e) => { root.event("build_gate_error", { error: errText(e).slice(0, 200) }); return null; });
+      const v = await state.lifetime.wait(async () => (buildGate(gateCaps, { startSig, force: body.kono_gate === "always", tests: !(Number(c.req.header("x-kono-depth") ?? c.req.header("x-nokey-depth") ?? 0) >= 1), waitRuntimeMs, attempt: gateRounds, sinceAt: gateSinceAt, signal: master.signal })
+        .catch((e) => { root.event("build_gate_error", { error: errText(e).slice(0, 200) }); return null; })));
       if (!v || v.done) {
         if (v && v.summary.reason !== "unchanged" && v.summary.reason !== "empty") root.event("build_gate", { pass: true, rounds: gateRounds });
         return null;

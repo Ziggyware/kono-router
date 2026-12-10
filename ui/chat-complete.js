@@ -232,7 +232,9 @@ async function complete() {
       await attempt([...(sys ? [{ role: "system", content: sys }] : []), { role: "user", content: breq.prompt }, { role: "assistant", content: m.content ?? "" }, { role: "user", content: "Continue exactly where the output stopped. Do not repeat any content." }]);
     }
   } catch (e) {
-    k.error = controller.signal.aborted || e?.name === "AbortError" ? "stopped" : (e?.message || "Chat request failed");
+    k.partial = Boolean(textOf(m.content).trim() || m.tool_calls?.length);
+    const message = controller.signal.aborted || e?.name === "AbortError" ? "stopped" : (e?.message || "Chat request failed");
+    k.error = k.partial ? `Partial response — ${message}. Excluded from future model context.` : message;
   }
   clearInterval(activityTimer);
   if (epoch !== chatGeneration) return;
@@ -259,7 +261,7 @@ async function complete() {
   if (k.degraded) toast(degradedHeadline(k), true);
   // Files the agent wrote this turn show up in the workspace without waiting for the poll.
   const probePromise = k.touched ? wspProbe() : (wsp.open ? wsRefresh(true) : null);
-  if (!degradedOnly) globalThis.wspKit?.onTurnDone?.(k, m, probePromise);
+  if (!degradedOnly && !k.partial) globalThis.wspKit?.onTurnDone?.(k, m, probePromise);
   // The dashboard declares no client tools: any call reaching it is the router's, so run it — never ask.
   if (!k.error && m.tool_calls?.length && !answeredIds(i).size && autoToolTurns++ < 4) {
     // Hold auto-fix while client tool answers lead straight into another completion.
