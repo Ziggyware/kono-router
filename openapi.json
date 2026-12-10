@@ -735,6 +735,33 @@
         }
       }
     },
+    "/v1/tools/{name}/parameter-defaults": {
+      "get": {
+        "tags": ["tools"],
+        "summary": "Admin default value overrides for a tool's parameters",
+        "security": [{"bearerAuth": []}, {"adminSecret": []}],
+        "parameters": [{"name":"name","in":"path","required":true,"schema":{"type":"string"}}],
+        "responses": {"200":{"description":"OK"}}
+      },
+      "post": {
+        "tags": ["tools"],
+        "summary": "Set an admin default value for a tool parameter",
+        "security": [{"bearerAuth": []}, {"adminSecret": []}],
+        "parameters": [{"name":"name","in":"path","required":true,"schema":{"type":"string"}}],
+        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["parameter"], "properties": {"parameter": {"type": "string"}, "value": {}}}}}},
+        "responses": {"200": {"description": "OK"}}
+      },
+      "delete": {
+        "tags": ["tools"],
+        "summary": "Clear an admin default value for a tool parameter",
+        "security": [{"bearerAuth": []}, {"adminSecret": []}],
+        "parameters": [
+          {"name":"name","in":"path","required":true,"schema":{"type":"string"}},
+          {"name":"parameter","in":"query","required":true,"schema":{"type":"string"}}
+        ],
+        "responses": {"200": {"description": "OK"}}
+      }
+    },
     "/v1/tools/speciation": {
       "get": {
         "tags": [
