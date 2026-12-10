@@ -1,3 +1,35 @@
+## 2026-12-10 — Model ids come from the server, and no chat stream dies at 120 s
+
+- **Specific endpoints: pick a model instead of guessing it.** The admin form's
+  model field was free text, so operators of OpenAI-compatible endpoints had to
+  know (or hunt for) exact provider model ids. *Load from server* now asks the
+  router to call `GET <same base>/models` with the entered key and lists what
+  came back. The browser never contacts the provider and the key is never
+  returned: the new `POST /v1/admin/specific-endpoints/models` route reuses the
+  advertisement-free admission validation (HTTPS, `KONO_SPECIFIC_ENDPOINT_HOSTS`,
+  no credentials/query/port, private-address denial), requires `ADMIN_SECRET`,
+  reads at most 256 KiB, and normalizes at most 500 ids from `{data:[{id}]}`,
+  `{models:[…]}` or `{data:[string]}` shapes.
+- Picking a reported id fills the still-editable model field; endpoints that
+  report nothing leave manual entry in charge, and nothing is admitted until
+  **Test & add** probes the triple. Provider bodies, keys, parser messages and
+  redirect targets are never surfaced — failures stay generic. Loading routing
+  no longer discards the typed key, which it did for the GET path.
+- **Five-minute chat deadline floor.** The reported `stream exceeded overall
+  deadline 120s` is not emitted by this checkout (mode deadlines default to 900000
+  ms), so the remaining in-repo cause is a stale `120000` deployment or live
+  override. Mode deadlines are now raised to a floor of 300000 ms
+  (`KONO_CHAT_DEADLINE_FLOOR_MS`, adjustable up to 30 minutes) and the admin
+  control's minimum is 300000, so no configuration can cut a stream off at two
+  minutes. The floor is explicit and lowerable rather than silent, and it applies
+  to every routing mode including the provisional auto-mode budget.
+- Covered by `tests/specific_endpoints_test.ts` (URL derivation, validation,
+  normalization, bounds, redirect/leak behaviour, admin gate, JSON-only,
+  allowlist short-circuit) and `tests/specific_endpoint_presets_test.ts`
+  (picker wiring, manual fallback, credential stays until submit, URL change
+  clears foreign ids) plus `tests/chat_lifetime_test.ts` (default, floor,
+  above-floor override, ceiling, invalid values, configurable floor).
+
 ## 2026-12-10 — Tool calls nest under the response that made them
 
 - Chat painted `.md` (the answer) and `.tcalls` (the tool cards) as siblings, so

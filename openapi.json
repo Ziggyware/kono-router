@@ -2062,6 +2062,32 @@
           }
         }
       }
+    },
+    "/v1/admin/specific-endpoints/models": {
+      "post": {
+        "summary": "List model ids reported by a specific endpoint",
+        "description": "Requires configured ADMIN_SECRET via x-admin-secret and normal API authorization. Reads GET <base>/models with the supplied key server-side; the key, provider bodies and redirect targets are never returned. See docs/specific-endpoints.md.",
+        "responses": {
+          "200": {
+            "description": "Sorted model ids (bounded to 500) for the operator"
+          },
+          "400": {
+            "description": "Invalid endpoint/key or disallowed host"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin secret not configured"
+          },
+          "415": {
+            "description": "Use application/json"
+          },
+          "502": {
+            "description": "Endpoint list unavailable; nothing admitted"
+          }
+        }
+      }
     }
   },
   "components": {

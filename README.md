@@ -508,7 +508,10 @@ Untrusted response text is HTML-escaped, not executed or interpreted as markup.
 ### Deadline continuation and live text
 
 Chat deadlines default to **15 minutes (900000 ms) in every mode**, still bounded
-and overridable by `KONO_CHAT_TIMEOUT_<MODE>_MS`.
+and overridable by `KONO_CHAT_TIMEOUT_<MODE>_MS`. No mode deadline can be shorter
+than the **5-minute floor** (`KONO_CHAT_DEADLINE_FLOOR_MS`, default 300000), so a
+stale `120000` deployment or live override can no longer abort a stream at 120 s;
+the floor itself is adjustable up to 30 minutes.
 Change them in **Settings → Server environment → Authenticate & load settings →
 FAST / SMART / CODE / REASONING → Global generation deadline**. Set each mode
 used to `900000` and apply. Live edits require admin authentication, affect new
@@ -522,8 +525,9 @@ KONO_CHAT_TIMEOUT_CODE_MS=900000
 KONO_CHAT_TIMEOUT_REASONING_MS=900000
 ```
 
-Explicit existing overrides (such as `120000`) take precedence over defaults;
-update them too. First-token and read-idle deadlines are separate and unchanged.
+Explicit overrides above the floor are honoured; shorter ones (such as `120000`)
+are raised to the floor and reported that way in the settings snapshot.
+First-token and read-idle deadlines are separate and unchanged.
 The exact message `stream exceeded overall deadline 120s` is not emitted by this
 checkout; if it persists after deployment and settings updates, check the client,
 proxy and upstream provider for a separate overall stream limit. Increasing this
@@ -580,6 +584,9 @@ fields are not parsed. Explicit strict `coerce:false` validation stays strict.
 Use **Settings → Specific endpoints · Admin** to test and admit explicit HTTPS
 OpenAI-compatible endpoint/key/model triples before routing through them. Set
 `KONO_SPECIFIC_ENDPOINT_HOSTS` in deployment and configure `ADMIN_SECRET` first.
+**Load from server** lists the model ids that endpoint reports (`GET /models`)
+through the router, so the key stays server-side; the field remains editable for
+endpoints that report nothing, and nothing is admitted until the probe passes.
 Enable `specific_endpoint` to try these triples in order; the existing provider
 pool is used only when disabled or when all preferred pairs fail and
 `use_existing_system_when_specific_exhausted` is explicitly enabled. Keys and

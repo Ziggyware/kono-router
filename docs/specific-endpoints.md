@@ -22,6 +22,13 @@ server has a nonempty `ADMIN_SECRET`. Existing API authorization also applies.
    Supply the exact HTTPS `/chat/completions` URL, a bearer API key and an explicit
    provider model ID. Base URLs, native Gemini/Anthropic protocols, arbitrary
    headers, query-string credentials and redirect destinations are not supported.
+   **Load from server** asks the router (never the browser) to read
+   `GET <same base>/models` with that key and lists the reported ids; picking one
+   fills the model field, which stays editable for endpoints that report nothing.
+   The listing is bounded to 256 KiB, 500 ids and `KONO_SPECIFIC_MODELS_MS`
+   (default 10000, 100–60000), runs the same host/key validation as admission, and
+   never returns the key, the provider error body or a redirect target. A model id
+   from the list is still just a name: only **Test & add** admits the triple.
 4. **Test & add** sends a small synthetic prompt (up to 128 requested output tokens).
    Only a usable first-token commitment passes; responses are discarded. Failed
    probes are not added. This is not a benchmark, a quota guarantee, or a proof of

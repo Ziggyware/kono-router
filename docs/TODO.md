@@ -318,10 +318,12 @@ This is a working backlog, not a release plan. Items are grounded in code inspec
 - [x] Set all chat mode global generation defaults and admin setting metadata to 900000ms (15 minutes), preserving explicit deployment/live overrides.
 - [x] Document the existing Server environment → mode → Global generation deadline control and persistent environment configuration in README.
 - [x] Add regression coverage for every mode default, explicit 120000ms overrides and invalid-value fallback. First-token/read-idle limits are unchanged.
-- [ ] Reproduce the reported `stream exceeded overall deadline 120s` against the live deployment/client. This exact error string is absent from the checkout; no external client/proxy/provider deadline was changed.
+- [x] Stop a stale short chat deadline from aborting a stream early: mode deadlines are raised to a five-minute floor (`KONO_CHAT_DEADLINE_FLOOR_MS`, default 300000, adjustable to 30 minutes), and the admin control's minimum is 300000 ms.
+- [ ] Reproduce the reported `stream exceeded overall deadline 120s` against the live deployment/client. This exact error string is absent from the checkout; no external client/proxy/provider deadline was changed. If it persists with the floor in place, the limit is outside this router (client, proxy or upstream provider).
 
 ## Specific endpoint URL presets — 2026-12-10
 
 - [x] Add provider/region URL dropdown to Specific endpoints, with editable exact URLs, no embedded credentials/models and no automatic admission or allowlist changes.
 - [x] Clear model/key on provider selection to avoid carrying credentials across providers; document custom account URLs and probe requirements.
+- [x] Load model ids from the endpoint through the router (`POST /v1/admin/specific-endpoints/models`, `GET <base>/models`, bounded to 256 KiB / 500 ids / `KONO_SPECIFIC_MODELS_MS`) so the key stays server-side; the picker fills the still-editable model field and admits nothing.
 - [ ] Live-verify provider presets with the user's account/model/key combinations; URL suggestions are not validated preferred entries.
