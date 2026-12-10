@@ -962,6 +962,23 @@ test("assistant text streams before a tool-bearing generation finishes", async (
   } finally { clearTimeout(timer); restoreMock(); }
 });
 
+for (const stream of [false,true]) test(`read loops force a tool-free answer (${stream ? "sse" : "buffered"})`, async () => {
+  const good = await pickHealthyUrl();
+  const seen: any[] = [];
+  installMock(scripted(good, (_payload, call) => {
+    if (call === 0) return sseOf([{ tool_calls: [{index:0,id:"loop_write",type:"function",function:{name:"fs_write",arguments:JSON.stringify({path:"loop.txt",content:"The fixture file."})}}] }], "tool_calls");
+    if (call <= 3) return sseOf([{ tool_calls: [{index:0,id:`loop_read_${call}`,type:"function",function:{name:"fs_read",arguments:'{"path":"loop.txt"}'}}] }], "tool_calls");
+    return sseOf([{content:"Read complete; no more reads are necessary."}]);
+  }, seen));
+  try {
+    const res = await app.fetch(chatRequest({model:"free:smart",stream,tools:"auto",kono_rounds:8,kono_gate:"off",messages:[{role:"user",content:"Read the file."}]}));
+    const text = await res.text();
+    if (seen.length !== 5 || seen[4].tool_choice !== "none") throw new Error(`unbounded loop: ${seen.length}, ${seen.at(-1)?.tool_choice}`);
+    if (!seen[4].messages.some((m:any) => m.role === "system" && String(m.content).includes("Repeated identical file reads"))) throw new Error("missing stop instruction");
+    if (!text.includes("no more reads are necessary")) throw new Error(`missing final answer: ${text.slice(-1000)}`);
+  } finally { restoreMock(); }
+});
+
 test("streaming holds owned tool calls, reports them in-band, then streams the answer", async () => {
   const good = await pickHealthyUrl();
   const seen: any[] = [];

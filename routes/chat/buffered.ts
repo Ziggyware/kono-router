@@ -26,6 +26,7 @@ const buffered = async (): Promise<Response> => {
           // generation that dies after its first token re-dispatches once over the
           // untried pool.
           let toolRound = 0;
+          let readLoopStopped = false;
           let verifyRetries = 0;
           let extraTokens = 0;
           let stallRounds = 0;
@@ -78,6 +79,7 @@ const buffered = async (): Promise<Response> => {
             }
 
             // ---- Agent loop: execute the plane's own calls and continue ------
+            if (readLoopStopped && res.toolCalls?.length) throw new Error("Repeated file-read loop stopped; model requested more tools despite the final-answer instruction.");
             const wantLoop = setup.agentRoundsNow() > 0 && toolRound < setup.agentRoundsNow() &&
               (res.toolCalls?.length ?? 0) > 0 && !master.signal.aborted;
             if (wantLoop) {
@@ -103,6 +105,12 @@ const buffered = async (): Promise<Response> => {
                 if (workspaceToolRequired && toolRound === 1) completionOptions.tool_choice = baseToolChoice;
                 // Budget spent and every tool is the router's: the last turn answers instead of handing calls to the user.
                 if (toolRound >= setup.agentRoundsNow() && clientToolNames.length === 0) completionOptions.tool_choice = "none";
+                if (outcome.readLoop) {
+                  readLoopStopped = true;
+                  completionOptions.tool_choice = "none";
+                  messages.push({ role: "system", content: "[router] Repeated identical file reads made no progress. The file contents are already in tool messages. Stop reading and answer now using those results; state any remaining blocker honestly." });
+                  root.event("read_loop_stopped", { round: toolRound });
+                }
                 // Keep the winner available for its own continuation; tuples that
                 // already failed this request stay excluded.
                 tried.delete(cand.tupleId);
@@ -126,7 +134,7 @@ const buffered = async (): Promise<Response> => {
                 wantsArtifact: stallArtifact,
                 maxContinuations: stallMax,
                 // Forcing a call is pointless with no rounds left to execute it.
-                allowToolForce: planeActive && toolRound < setup.agentRoundsNow(),
+                allowToolForce: planeActive && !readLoopStopped && toolRound < setup.agentRoundsNow(),
               });
               if (turn) {
                 stallRounds += 1;

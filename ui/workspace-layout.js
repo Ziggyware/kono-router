@@ -124,7 +124,7 @@ $("#wsp-con-h").addEventListener("pointerdown", (e) => {
 armSplit($("#wsp-con-h"));
 
 $("#wsp-entry").addEventListener("change", (e) => { wsp.entry = e.target.value; wsp.page = ""; wspSave(); wspRenderTree(); wspInspect(); wspBuild(); });
-$("#wsp-reload").addEventListener("click", () => { wsp.cache.clear(); wsRefresh(true).then(wspBuild); });
+$("#wsp-reload").addEventListener("click", () => { wsp.cache.clear(); wsReadFailures.clear(); wsRefresh(true).then(wspBuild); });
 $("#wsp-live").addEventListener("click", () => { wsp.live = !wsp.live; wspLayout(); wspSave(); if (wsp.live) wspBuild(); });
 $("#wsp-vp").addEventListener("change", (e) => { wsp.vp = e.target.value; wspLayout(); wspSave(); });
 $("#wsp-pop").addEventListener("click", async () => {

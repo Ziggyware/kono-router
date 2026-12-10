@@ -3,6 +3,13 @@
 Status snapshot: 2026-12-10. Reliability batch on `arena/469f6e8e-kono-router`.
 This is a working backlog, not a release plan. Items are grounded in code inspection and the current docs (`docs/work-in-progress.md`, `docs/verification-audit.md`, route/engine/ui source).
 
+## Repeated file-read fix — 2026-12-10
+
+- [x] Replace unbounded workspace line paging with validated byte ranges, content-hash checks, and shared in-flight reads. Preserve exact UTF-8/binary bytes and batch first pages.
+- [x] Remember preview failures per file version/session/endpoint so polling cannot retry indefinitely; explicit preview rebuild clears failures.
+- [x] Stop consecutive identical successful read-only agent rounds (default 3, configurable via `KONO_CHAT_REPEAT_READ_ROUNDS`) and request a tool-free final answer in both chat transports. Reads remain fresh and ordered, not replay-cached.
+- Verification: targeted browser harness/agent/chat regressions pass (43 tests). Full typecheck, JS syntax checks, generated-index freshness and architecture checks pass. Latest full suite: 499 passed / 1 failed / 22 ignored; the failure was the time-sensitive existing autofix freshness test (reported stale at age 4s), which passes on isolated rerun (10/0). Index/chat rerun: 47/0. No live browser/provider reproduction or deployment verification performed.
+
 ## Done in this turn (implemented, needs verification)
 
 - [x] **Stall investigation documented** with code-level causes and fix options (`docs/stall-investigation.md`).

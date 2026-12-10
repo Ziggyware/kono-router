@@ -77,7 +77,7 @@ export const fsReadTool: ToolSpec = {
           content = bytesToBase64(bytes); outputEncoding = "base64";
         }
       }
-      return { path, bytes: m.bytes, sha256: m.sha, mime: m.mime, encoding: outputEncoding, content,
+      return { path, bytes: m.bytes, sha256: m.sha, binary: m.binary, mtime: new Date(m.mtime).toISOString(), mime: m.mime, encoding: outputEncoding, content,
         start_byte: Math.min(start, m.bytes), end_byte: Math.max(Math.min(start, m.bytes), end),
         next_byte_offset: end < m.bytes ? end : null, truncated: end < m.bytes, range_bytes: bytes.length };
     }
