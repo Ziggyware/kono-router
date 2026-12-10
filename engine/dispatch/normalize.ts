@@ -8,6 +8,7 @@ import type { Span } from "../../trace.ts";
 import { logErr, toolNamespace, traceAttrs } from "../../util.ts";
 import { timingSafeCompare } from "../core.ts";
 import { runSubagent } from "../mesh.ts";
+import { runSpecialist } from "../mesh/specialist.ts";
 import type { Context } from "hono";
 import { recordToolExecution } from "./skills.ts";
 

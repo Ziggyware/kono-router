@@ -93,3 +93,17 @@ When every endpoint is rate-limited/benched, `dispatch()` retries after `resetBe
 3. Observe SSE heartbeats / “Routing · N attempts” for ~30s+.
 4. Confirm tier transitions in traces/logs (`tier` spans) and that no content arrives until a healthy endpoint wins or all tiers exhaust.
 5. Repeat with an upstream that sends headers then stalls mid-body to confirm the no-read-idle-timeout case.
+
+## Reliability batch update — 2026-12-10
+
+The original findings above describe the pre-fix baseline. Upstream fetches now
+have a configurable combined connect/validated-first-token deadline (20s) and
+pending parsed-delta idle deadline (15s), shared by streaming and collection.
+Both abort the fetch rather than merely abandoning a Promise. The bounded
+HTTP-error reader now cancels its owning reader on expiry as well.
+Tier/attempt/global budgets are configurable with interactive defaults, and
+bench resets permit one bounded wait rather than ten multi-minute waits. See
+README “Interactive chat deadlines” for exact environment names and precedence.
+Already-aborted signals now propagate through tier signal composition.
+Live UI/SSE reason reporting and comprehensive tool cancellation/transport idle
+handling are still open. Global timing still excludes setup/preflight.

@@ -1,6 +1,6 @@
 # Kono Router — TODO (missing & incomplete features)
 
-Status snapshot: 2026-12-10 (branch `arena/dc40d305-kono-router`, from `cdf49d2ca4be4691c489b22adc73b22d214afd0b`).
+Status snapshot: 2026-12-10. Reliability batch on `arena/469f6e8e-kono-router`.
 This is a working backlog, not a release plan. Items are grounded in code inspection and the current docs (`docs/work-in-progress.md`, `docs/verification-audit.md`, route/engine/ui source).
 
 ## Done in this turn (implemented, needs verification)
@@ -12,15 +12,25 @@ This is a working backlog, not a release plan. Items are grounded in code inspec
 - [x] **Local RAG retrieval added**: `workspace_rag_search` / `workspace_context_pack` tools index/search workspace source code + file structure + optional chat/tool context using local hash embeddings + BM25/RRF/MMR. Chat setup auto-injects bounded retrieved context when `kono_rag` is enabled.
 - [x] **Build gate accepts `off/none/0`** (client can disable gate explicitly).
 
+
+### Reliability batch — 2026-12-10
+
+- Implemented bounded connect/validated-first-token and committed-delta reads with actual fetch aborts, shared by streaming and buffered consumers. Error-body timeout now cancels the owning reader rather than a locked body.
+- Default first-token tier totals are now 40s fast / 45s smart/code / 90s reasoning (before optional retry); global dispatch/generation caps are 120s / 300s reasoning. All deadlines and attempt floor/ceiling are configurable; see README “Interactive chat deadlines”. Global timer still starts after setup/preflight.
+- Bench reset allows one bounded wait (default 1s, configurable up to 10s) instead of ten waits totaling minutes. Trace retry reason/wait events remain available. **Live SSE/UI reason display is not yet implemented**, so the combined retry/status item below remains open.
+- Fixed the missing `runSpecialist` import discovered by full type-checking; schema and tool names unchanged.
+- Remaining P0: explicit transport-level idle/cancel handling for uncooperative tools, end-to-end cancellation audit, live tier/attempt/failure/wait metadata and UI. Upstream deadlines now prevent keepalives from masking indefinitely hung provider reads, but are not a complete tool cancellation solution.
+- Verification: full check passes; timeout regression tests pass. Final full suite: 443 passed, 5 failed, 22 ignored; all 6 focused timeout tests pass. Failures: setup size ceiling (baseline already 25,795 bytes), stale generated code index (2 tests), find exclusion assertion, missing `i-cpu` SVG symbol. No JS modified or browser/provider integration tested.
+
 ## P0 — Reliability / “stalls for a minute sometimes”
 
-- [ ] **Tier budgets stack to ~105s worst case** (`routes/chat/setup.ts`): tier 1 = 30s (smart/code) + tier 2 = 25s + tier 3 = 25s + tier 4 = 25s. Add a total request deadline / tighter defaults / per-mode config.
-- [ ] **Per-attempt kill floors are too high for interactive chat** (`routes/dispatch/hedge.ts`): smart/code/reasoning `killFloorMs` 25s/25s/90s, `killCeilMs` 300s. Tune by mode; make configurable.
-- [ ] **No per-upstream body/read idle timeout** (`engine/dispatch/upstream.ts`): after headers/first token, `collectUpstream()` and the streaming tail can hang indefinitely on a stalled upstream. Add a read-idle timeout / total drain timeout.
+- [x] **Tier budgets stack to ~105s worst case** (`routes/chat/setup.ts`): tier 1 = 30s (smart/code) + tier 2 = 25s + tier 3 = 25s + tier 4 = 25s. Add a total request deadline / tighter defaults / per-mode config.
+- [x] **Per-attempt kill floors are too high for interactive chat** (`routes/dispatch/hedge.ts`): smart/code/reasoning `killFloorMs` 25s/25s/90s, `killCeilMs` 300s. Tune by mode; make configurable.
+- [x] **No per-upstream body/read idle timeout** (`engine/dispatch/upstream.ts`): after headers/first token, `collectUpstream()` and the streaming tail can hang indefinitely on a stalled upstream. Add a read-idle timeout / total drain timeout.
 - [ ] **Streaming path has keepalives but no upstream abort on stall** (`routes/chat/stream.ts` + `idle.ts`): keepalive preserves the client connection but does not stop a hung upstream read.
 - [ ] **Buffered path keeps the connection alive but can still wait for a hung generation** (`routes/chat/idle.ts` `idleBuffered` sends spaces, no abort).
-- [ ] **Global timeout is extremely high** (`setup.ts`): 20 min smart/code, 30 min reasoning, 7.5 min fast. Expose as config and default to a safer interactive value.
-- [ ] **openUpstreamAdaptive has no per-rung connect/header timeout** beyond the dispatch kill timer; a slow TLS/connect can consume most of the tier budget.
+- [x] **Global timeout is extremely high** (`setup.ts`): 20 min smart/code, 30 min reasoning, 7.5 min fast. Expose as config and default to a safer interactive value.
+- [x] **openUpstreamAdaptive has no per-rung connect/header timeout** beyond the dispatch kill timer; a slow TLS/connect can consume most of the tier budget.
 - [ ] **Retry-after bench reset can sleep up to 60s repeatedly** (`BENCH_RESET_WAITS_MS` goes to 60s) — good for rate-limit recovery, bad for perceived stalls; needs user-visible status and cap.
 - [ ] **No UI-level “why is it slow?” breakdown** showing tier/attempt/wait state in real time (only “Routing · N attempts”).
 - [ ] **No request cancellation propagation audit** for all long-running tool/dispatch paths.
@@ -124,3 +134,21 @@ This is a working backlog, not a release plan. Items are grounded in code inspec
 - [ ] Manual check: `kono_rag` request field is accepted and RAG context is injected.
 - [ ] Manual check: gate off/auto/always behavior.
 - [ ] Confirm no regressions in chat send/stream/retry.
+
+## Tools layout / handoff batch — 2026-12-10
+
+- [x] Fix AI code editor displayed over Tools → Forge/Evolution while closed:
+  remove unconditional inline flex; only open dialogs use flex layout.
+- [x] Keep Tools section tabs visible while page content scrolls; support
+  horizontal tab overflow and dynamic viewport resizing. Open editor keeps
+  Close outside its scrollable body. Browser verification still required.
+- [x] Record the currently known bugs and test failures in `docs/known-bugs.md`.
+- [x] Write `docs/next-arena-prompt.md` for the next active-branch session.
+- [ ] Review every setting for relevance, default, scope, format, range,
+  dependencies and help text; consolidate ownership and add shared validation.
+- [ ] Redesign every screen in staged, verified slices; consolidate CSS and
+  components, preserve navigation during scrolling, test keyboard/mobile/zoom.
+- Verification after layout changes: check passes; 8 focused tests pass;
+  full suite **445 passed, 5 failed, 22 ignored** (same five failure categories
+  listed in known-bugs.md). `node --check` passes on adjacent Tools scripts;
+  no JS runtime code changed. Real browser/provider checks remain outstanding.

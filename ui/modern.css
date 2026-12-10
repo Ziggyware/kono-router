@@ -209,3 +209,41 @@ select:not([multiple]):not(.wsp-subbar select) { background-image:none; }
   .trx-bar input#trfilter { flex:1 1 160px; width:0; }
   .traces-heading { margin-bottom:12px; }
 }
+
+/* Shell navigation stays outside the page scroller, including mobile browser
+   chrome resizing. Keep split chat/workspace panes on their existing scrollers. */
+body { height:100vh; height:100dvh; }
+main { min-width:0; }
+.view { scroll-padding-block:64px 24px; }
+#v-tools > .ttabs {
+  position:sticky; top:0; z-index:3; flex:none;
+  background:var(--bg); box-shadow:0 1px 0 var(--line);
+  overflow-x:auto; overflow-y:hidden;
+}
+#v-tools > .ttabs button { flex:none; white-space:nowrap; }
+
+/* An author display:flex on a closed dialog overrides the browser's hidden
+   default. Apply flex only while open, otherwise it overlays Forge/Evolution. */
+#ai-code-editor:not([open]) { display:none; }
+#ai-code-editor[open] {
+  display:flex; flex-direction:column; padding:0;
+  width:min(740px, calc(100vw - 24px));
+  max-height:88vh; max-height:88dvh; overflow:hidden;
+  border:1px solid var(--line); border-radius:var(--r); background:var(--bg-2);
+  box-shadow:var(--shadow-lg);
+}
+.ace-header {
+  flex:none; display:flex; align-items:center; justify-content:space-between;
+  gap:12px; padding:12px 16px; border-bottom:1px solid var(--line);
+  background:var(--bg-2);
+}
+.ace-body {
+  flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain;
+  display:flex; flex-direction:column; gap:12px; padding:16px;
+}
+.ace-body > * { flex-shrink:0; }
+.ace-body .row { flex-wrap:wrap; }
+@media (max-width:600px) {
+  #ai-code-editor[open] { margin:auto; }
+  .ace-body .row > div { min-width:0; }
+}
