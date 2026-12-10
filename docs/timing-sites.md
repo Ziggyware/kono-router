@@ -138,7 +138,7 @@ Generated with `deno task timing:audit --markdown`. This is a review inventory, 
 | routes/chat/idle.ts:33 | timer | operationalNumber("KONO_CHAT_STATUS_INTERVAL_MS") |
 | routes/chat/idle.ts:83 | timer | setTimeout(() => res(undefined), idle) |
 | routes/chat/idle.ts:101 | timer | setInterval(() => send(" "), idle) |
-| routes/chat/lifetime.ts:5 | timer | timeoutSetting('KONO_CHAT_TIMEOUT_${mode.toUpperCase()}_MS', mode === "reasoning" ? 900_000 : 600_000) |
+| routes/chat/lifetime.ts:5 | timer | timeoutSetting('KONO_CHAT_TIMEOUT_${mode.toUpperCase()}_MS', 900_000) |
 | routes/chat/lifetime.ts:37 | timer | setTimeout(() => this.abort(error), this.remainingMs) |
 | routes/chat/lifetime.ts:81 | timer | setTimeout(() => { resolve(null); local.abort(new Error("PREFLIGHT_LIMIT")); }, ms) |
 | routes/chat/setup.ts:150 | duration | deadlineMs: Date.now() + operationalNumber("KONO_PREFLIGHT_SPECIALIST_MS") |

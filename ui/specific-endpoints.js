@@ -31,6 +31,15 @@
     }catch{status.textContent='Operation failed. Nothing untested was admitted. Check admin authentication, allowlisted host, endpoint/model/key, quota and connectivity; reload after concurrent edits.';}
     finally{busy=false;controls.inert=false;$('specific-key').value='';}
   }
+  const provider=$('specific-provider'),url=$('specific-url');
+  provider.onchange=()=>{
+    // Changing provider never carries a previous provider's credential/model along.
+    $('specific-key').value='';$('specific-model').value='';
+    url.value=provider.value;
+  };
+  url.oninput=()=>{
+    provider.value=Array.from(provider.options).some(option=>option.value===url.value)?url.value:'';
+  };
   $('specific-load').onclick=()=>run('GET');
   $('specific-save').onclick=()=>run('PUT',{specific_endpoint:$('specific-enabled').checked,use_existing_system_when_specific_exhausted:$('specific-fallback').checked});
   $('specific-add').onsubmit=event=>{

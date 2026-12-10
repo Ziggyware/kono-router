@@ -312,3 +312,16 @@ This is a working backlog, not a release plan. Items are grounded in code inspec
   Strict coerce:false validation remains strict; tool execution uses coercion.
 - No live provider transcript was supplied for this instance; regression coverage
   confirms the reproduced repeated-serialization path, not a deployed diagnosis.
+
+## Fifteen-minute chat deadline — 2026-12-10
+
+- [x] Set all chat mode global generation defaults and admin setting metadata to 900000ms (15 minutes), preserving explicit deployment/live overrides.
+- [x] Document the existing Server environment → mode → Global generation deadline control and persistent environment configuration in README.
+- [x] Add regression coverage for every mode default, explicit 120000ms overrides and invalid-value fallback. First-token/read-idle limits are unchanged.
+- [ ] Reproduce the reported `stream exceeded overall deadline 120s` against the live deployment/client. This exact error string is absent from the checkout; no external client/proxy/provider deadline was changed.
+
+## Specific endpoint URL presets — 2026-12-10
+
+- [x] Add provider/region URL dropdown to Specific endpoints, with editable exact URLs, no embedded credentials/models and no automatic admission or allowlist changes.
+- [x] Clear model/key on provider selection to avoid carrying credentials across providers; document custom account URLs and probe requirements.
+- [ ] Live-verify provider presets with the user's account/model/key combinations; URL suggestions are not validated preferred entries.

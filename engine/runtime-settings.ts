@@ -15,7 +15,7 @@ add("KONO_IDLE_MS", "Transport heartbeat interval", "Keepalive/whitespace interv
 add("KONO_CHAT_BENCH_WAIT_MS", "Bench retry wait", "Wait before the single allowed bench-reset recovery retry per dispatch.", 1_000, 10_000);
 for (const mode of ["FAST", "SMART", "CODE", "REASONING"]) {
   const reasoning = mode === "REASONING", fast = mode === "FAST";
-  add(`KONO_CHAT_TIMEOUT_${mode}_MS`, "Global generation deadline", "Total deadline from chat handler entry, including setup, dispatch, tool rounds and retries. Auto mode starts provisionally with the largest mode cap; elapsed time is charged when resolved.", reasoning ? 900_000 : 600_000, 1_800_000, 1, mode);
+  add(`KONO_CHAT_TIMEOUT_${mode}_MS`, "Global generation deadline", "Total deadline from chat handler entry, including setup, dispatch, tool rounds and retries. Auto mode starts provisionally with the largest mode cap; elapsed time is charged when resolved.", 900_000, 1_800_000, 1, mode);
   for (let tier = 1; tier <= 4; tier++) {
     add(`KONO_CHAT_TIER${tier}_${mode}_MS`, `Tier ${tier} first-token budget`, "Maximum time for this routing tier. The shortest upstream, attempt, tier or global deadline wins.", tier === 1 ? reasoning ? 30_000 : fast ? 10_000 : 30_000 : reasoning ? 20_000 : 10_000, 1_800_000, 1, mode);
   }

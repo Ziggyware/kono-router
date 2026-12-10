@@ -2,7 +2,7 @@
 import type { RoutingMode } from "../../types.ts";
 import { timeoutSetting } from "../../engine/dispatch/timeouts.ts";
 
-export const chatTimeoutMs = (mode: RoutingMode) => timeoutSetting(`KONO_CHAT_TIMEOUT_${mode.toUpperCase()}_MS`, mode === "reasoning" ? 900_000 : 600_000);
+export const chatTimeoutMs = (mode: RoutingMode) => timeoutSetting(`KONO_CHAT_TIMEOUT_${mode.toUpperCase()}_MS`, 900_000);
 
 export class ChatLifetime {
   readonly master = new AbortController();

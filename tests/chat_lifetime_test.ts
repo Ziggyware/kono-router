@@ -1,4 +1,4 @@
-import { ChatLifetime, optionalPreflight } from "../routes/chat/lifetime.ts";
+import { ChatLifetime, chatTimeoutMs, optionalPreflight } from "../routes/chat/lifetime.ts";
 import { chatEventBody, idleBuffered, keepalive } from "../routes/chat/idle.ts";
 function assert(value: unknown, message = "assertion failed"): asserts value { if (!value) throw new Error(message); }
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -125,4 +125,21 @@ Deno.test("successful SSE completes without cancellation error and clears lifeti
   async function* source() { yield "data: [DONE]\n\n"; }
   const text = await new Response(chatEventBody(keepalive(source(), 1000, life), life)).text();
   assert(text === "data: [DONE]\n\n" && life.signal.aborted);
+});
+
+Deno.test("all chat modes default to fifteen minutes while explicit overrides remain effective", () => {
+  for (const mode of ["fast", "smart", "code", "reasoning"] as const) {
+    const key = `KONO_CHAT_TIMEOUT_${mode.toUpperCase()}_MS`;
+    const original = Deno.env.get(key);
+    try {
+      Deno.env.delete(key);
+      assert(chatTimeoutMs(mode) === 900_000, `${mode} default must be fifteen minutes`);
+      Deno.env.set(key, "120000");
+      assert(chatTimeoutMs(mode) === 120_000, "explicit deployment overrides must be respected");
+      Deno.env.set(key, "invalid");
+      assert(chatTimeoutMs(mode) === 900_000, "invalid overrides retain the default");
+    } finally {
+      if (original === undefined) Deno.env.delete(key); else Deno.env.set(key, original);
+    }
+  }
 });
