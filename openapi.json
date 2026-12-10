@@ -1976,6 +1976,92 @@
           }
         }
       }
+    },
+    "/v1/admin/specific-endpoints": {
+      "get": {
+        "summary": "Read specific endpoint policy",
+        "description": "Requires configured ADMIN_SECRET via x-admin-secret and normal API authorization. Process-local settings; responses never contain keys. See docs/specific-endpoints.md.",
+        "responses": {
+          "200": {
+            "description": "Redacted process-local configuration"
+          },
+          "400": {
+            "description": "Invalid configuration or failed probe"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin secret not configured"
+          },
+          "409": {
+            "description": "Revision changed; reload"
+          }
+        }
+      },
+      "post": {
+        "summary": "Probe and admit endpoint/key/model triple",
+        "description": "Requires configured ADMIN_SECRET via x-admin-secret and normal API authorization. Process-local settings; responses never contain keys. See docs/specific-endpoints.md.",
+        "responses": {
+          "200": {
+            "description": "Redacted process-local configuration"
+          },
+          "400": {
+            "description": "Invalid configuration or failed probe"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin secret not configured"
+          },
+          "409": {
+            "description": "Revision changed; reload"
+          }
+        }
+      },
+      "put": {
+        "summary": "Update specific-first and fallback policy",
+        "description": "Requires configured ADMIN_SECRET via x-admin-secret and normal API authorization. Process-local settings; responses never contain keys. See docs/specific-endpoints.md.",
+        "responses": {
+          "200": {
+            "description": "Redacted process-local configuration"
+          },
+          "400": {
+            "description": "Invalid configuration or failed probe"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin secret not configured"
+          },
+          "409": {
+            "description": "Revision changed; reload"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove specific endpoint by ID",
+        "description": "Requires configured ADMIN_SECRET via x-admin-secret and normal API authorization. Process-local settings; responses never contain keys. See docs/specific-endpoints.md.",
+        "responses": {
+          "200": {
+            "description": "Redacted process-local configuration"
+          },
+          "400": {
+            "description": "Invalid configuration or failed probe"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Admin secret not configured"
+          },
+          "409": {
+            "description": "Revision changed; reload"
+          }
+        }
+      }
     }
   },
   "components": {

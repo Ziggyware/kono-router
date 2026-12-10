@@ -1,3 +1,4 @@
+import { registerSpecificEndpoints } from "./routes/specific-endpoints.ts";
 /** Kono Router HTTP application entrypoint: middleware, route registration, crons. */
 import { checkRateLimit, freeTierConsume, timingSafeCompare } from "./engine/core.ts";
 import { registerMeshTools } from "./engine/mesh.ts";
@@ -83,6 +84,7 @@ honoApp.use("/v1/*", async (c, next) => {
 
 registerTraces();
 registerEnvironmentRoutes(honoApp);
+registerSpecificEndpoints(honoApp);
 
 registerFeedback();
 

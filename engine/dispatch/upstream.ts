@@ -64,7 +64,7 @@ export const COMMIT_CHARS = 64;
 // on time-to-first-token and the winner's remainder is piped, never buffered.
 export async function openUpstream(
   url: string, headers: Record<string, string>, payload: Record<string, unknown>,
-  signal: AbortSignal, stream = true,
+  signal: AbortSignal, stream = true, redirect: RequestRedirect = "follow",
 ): Promise<UpstreamStream> {
   const ctrl = new AbortController();
   const forward = () => ctrl.abort(signal.reason);
@@ -75,7 +75,7 @@ export async function openUpstream(
   let committed = false;
   try {
     const up = await withReadDeadline(
-      openUpstreamInner(url, headers, payload, ctrl.signal, stream, abort, () => committed),
+      openUpstreamInner(url, headers, payload, ctrl.signal, stream, abort, () => committed, redirect),
       timeoutSetting("KONO_UPSTREAM_FIRST_TOKEN_MS", 20_000), abort, "FIRST_TOKEN",
     );
     committed = true;
@@ -109,9 +109,11 @@ async function openUpstreamInner(
   stream = true,
   abort: (error: Error) => void,
   committed: () => boolean,
+  redirect: RequestRedirect,
 ): Promise<UpstreamStream> {
   const t0 = performance.now();
   const res = await fetch(url, {
+    redirect,
     method: "POST",
     headers: buildRotatedHeaders(headers),
     body: JSON.stringify({ ...payload, stream }),

@@ -554,3 +554,14 @@ array items. Repeated serialization uses the existing bounded schema-depth
 ceiling instead of a separate three-wrapper limit. Invalid JSON, wrong container
 shapes and missing required fields are still rejected; ordinary string-valued
 fields are not parsed. Explicit strict `coerce:false` validation stays strict.
+
+### Specific endpoint/key preference
+
+Use **Settings → Specific endpoints · Admin** to test and admit explicit HTTPS
+OpenAI-compatible endpoint/key/model triples before routing through them. Set
+`KONO_SPECIFIC_ENDPOINT_HOSTS` in deployment and configure `ADMIN_SECRET` first.
+Enable `specific_endpoint` to try these triples in order; the existing provider
+pool is used only when disabled or when all preferred pairs fail and
+`use_existing_system_when_specific_exhausted` is explicitly enabled. Keys and
+flags are process-local, nonpersistent; no spreadsheet secrets are bundled.
+See [setup, security and verification limits](docs/specific-endpoints.md).

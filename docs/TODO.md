@@ -3,6 +3,14 @@
 Status snapshot: 2026-12-10. Reliability batch on `arena/469f6e8e-kono-router`.
 This is a working backlog, not a release plan. Items are grounded in code inspection and the current docs (`docs/work-in-progress.md`, `docs/verification-audit.md`, route/engine/ui source).
 
+## Specific endpoint/key preference — 2026-12-10
+
+- [x] Add an admin-secret-gated, process-local, probe-before-admission list of exact endpoint/bearer-key/model triples; redact keys from responses and avoid browser persistence.
+- [x] Add specific-first chat routing, fail-closed mode and explicit existing-system fallback after all preferred pairs fail pre-commit. Skip catalog discovery during strict specific chat setup; never fall back on caller cancellation or replay committed streams.
+- [x] Add settings UI, host allowlist boundary, redirect refusal, optimistic revisions and bounded probe/attempt controls. See [specific-endpoints.md](specific-endpoints.md).
+- [ ] Live-test/admit the user's Google Sheets entries and implement automatic authenticated Sheets synchronization. The sheet is accessible but non-tabular; live provider access and credential validity remain unverified. No untested credentials were admitted or committed.
+- Verified: full suite **546 passed, 0 failed, 22 ignored**, Deno task check, browser JS syntax, index freshness and diff whitespace checks. Mocked tests do not prove live credentials work.
+
 ## Read-idle timeout visibility and recovery — 2026-12-10
 
 - [x] Add server-sourced global/read-idle countdowns and byte counts to quiet SSE waits; monitor only outstanding network reads, not downstream pauses or router heartbeats.

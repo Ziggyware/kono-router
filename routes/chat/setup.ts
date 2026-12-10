@@ -1,3 +1,5 @@
+import { specificEndpoints } from "../../engine/specific-endpoints.ts";
+import { preferredDispatch } from "./specific.ts";
 import { operationalNumber } from "../../engine/operational-settings.ts";
 import { optionalPreflight } from "./lifetime.ts";
 /** Normalize chat requests, prepare routing context/budgets, and configure dispatch. */
@@ -32,6 +34,7 @@ import { retrieveWorkspaceRagContext } from "../../toolbox/context-rag.ts";
 
 export async function prepareChatSetup(c: Context, root: Span, state: ChatRequestState) {
   const { tried } = state;
+  const specificPolicy = specificEndpoints.capture();
   const master = state.lifetime.master;
 const body = await state.lifetime.wait(async () => (c.req.json().catch(() => ({} as Json)))) as Json;
 for (const k of ["tools", "rounds", "builder", "gate", "gate_rounds", "runner", "tests", "preamble", "continue", "continue_rounds"]) {
@@ -172,7 +175,8 @@ if (autoTools && agentRounds > 0 && body.kono_preamble !== false) {
 messages.splice(0, messages.length, ...withRequestPolicy(messages));
 const { hasVisionPayload } = extractMessageText(messages);
 try {
-      state.endpointsAvailable = (await state.lifetime.wait(async () => (activeProviderList()))).length;
+      if (specificPolicy.specific_endpoint) state.endpointsAvailable = specificPolicy.endpoints.length;
+      else state.endpointsAvailable = (await state.lifetime.wait(async () => (activeProviderList()))).length;
     } catch {
       state.endpointsAvailable = PROVIDERS.filter((p) => p.isConfigured()).length;
     }
@@ -226,12 +230,12 @@ const safeRanked = async (m: RoutingMode, o: RankOptions = {}): Promise<ScoredCa
       }
     };
 const rankSpan = root.child("rank", { mode });
-let ranked = await state.lifetime.wait(async () => (safeRanked(mode, builder
+let ranked = specificPolicy.specific_endpoint ? [] : await state.lifetime.wait(async () => (safeRanked(mode, builder
       ? { taskClass: taskCtx.taskClass, tenant, verifiedOnly: true }
       : { taskClass: taskCtx.taskClass, tenant })));
-if (ranked.length === 0 && hasVisionPayload) ranked = await state.lifetime.wait(async () => (getRankedCandidates(mode, builder, hasVisionPayload, { toolAware }).catch(() => [])));
-if (ranked.length === 0) ranked = await state.lifetime.wait(async () => (safeRanked(mode, { unrestricted: true })));
-if (ranked.length === 0) ranked = await state.lifetime.wait(async () => (allSweepCandidates(mode).catch(() => [])));
+if (!specificPolicy.specific_endpoint && ranked.length === 0 && hasVisionPayload) ranked = await state.lifetime.wait(async () => (getRankedCandidates(mode, builder, hasVisionPayload, { toolAware }).catch(() => [])));
+if (!specificPolicy.specific_endpoint && ranked.length === 0) ranked = await state.lifetime.wait(async () => (safeRanked(mode, { unrestricted: true })));
+if (!specificPolicy.specific_endpoint && ranked.length === 0) ranked = await state.lifetime.wait(async () => (allSweepCandidates(mode).catch(() => [])));
 const isVirtualModel = reqModelLower.startsWith("free:") || reqModelLower.startsWith("kono-image");
 let nearMatches = 0;
 if (!isVirtualModel && ranked.length > 1) {
@@ -275,7 +279,8 @@ rankSpan.end("ok", { candidates: ranked.length, near_matches: nearMatches, head:
       });
       root.set({ compute_mode: learnCtx.compute.mode, compute_reason: learnCtx.compute.reason });
     }
-const dispatch = createChatDispatch({ mode, ranked, safeRanked, builder, messages, completionOptions, master, tried, root, state });
+const existingDispatch = createChatDispatch({ mode, ranked, safeRanked, builder, messages, completionOptions, master, tried, root, state });
+const dispatch = preferredDispatch(specificPolicy, existingDispatch, mode, messages, completionOptions, master.signal, tried, (phase, data) => root.event(phase, data));
 const meta = (cand: ScoredCandidate) => ({
       degraded: false,
       requested_model: state.reqModel,
