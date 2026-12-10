@@ -2,7 +2,13 @@
 import type { RoutingMode } from "../../types.ts";
 import { timeoutSetting } from "../../engine/dispatch/timeouts.ts";
 
-export const chatTimeoutMs = (mode: RoutingMode) => timeoutSetting(`KONO_CHAT_TIMEOUT_${mode.toUpperCase()}_MS`, 900_000);
+/** Five minutes: the shortest chat stream any stale override may impose.
+ * `KONO_CHAT_DEADLINE_FLOOR_MS` can lower or raise it deliberately; the mode
+ * deadlines themselves stay configurable up to the thirty-minute ceiling. */
+export const CHAT_DEADLINE_FLOOR_MS = 300_000;
+export const chatDeadlineFloorMs = () => timeoutSetting("KONO_CHAT_DEADLINE_FLOOR_MS", CHAT_DEADLINE_FLOOR_MS, 1_800_000);
+export const chatTimeoutMs = (mode: RoutingMode) =>
+  Math.min(1_800_000, Math.max(chatDeadlineFloorMs(), timeoutSetting(`KONO_CHAT_TIMEOUT_${mode.toUpperCase()}_MS`, 900_000)));
 
 export class ChatLifetime {
   readonly master = new AbortController();

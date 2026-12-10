@@ -976,8 +976,10 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
               </select></label>
               <p class="dim">URL presets only—not tested or enabled. Pick the provider/region for your key; enter its model ID, then Test &amp; add. The hostname must also be in the server deployment KONO_SPECIFIC_ENDPOINT_HOSTS allowlist. Azure and Cloudflare use account-specific URLs; use Custom endpoint. Native Anthropic requires a compatible gateway. URLs remain editable.</p>
               <label class="setrow"><span>Exact chat completions URL</span><input id="specific-url" type="url" required placeholder="https://provider.example/v1/chat/completions" autocomplete="off"></label>
-              <label class="setrow"><span>Provider model ID</span><input id="specific-model" required maxlength="200" autocomplete="off"></label>
               <label class="setrow"><span>API key (not saved in this browser)</span><input id="specific-key" type="password" required autocomplete="off" maxlength="4096"></label>
+              <div class="setrow"><span>Models on that server</span><button type="button" class="btn q" id="specific-models-load">Load from server</button></div>
+              <label class="setrow" id="specific-model-pick-row" hidden><span>Model reported by the server</span><select id="specific-model-pick" aria-label="Provider model IDs reported by the server"></select></label>
+              <label class="setrow"><span>Provider model ID</span><input id="specific-model" required maxlength="200" autocomplete="off"></label>
               <button class="btn" type="submit">Test &amp; add endpoint/key/model</button>
             </form>
           </div>

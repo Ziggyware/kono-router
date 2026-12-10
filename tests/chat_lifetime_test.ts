@@ -1,12 +1,20 @@
-import { ChatLifetime, chatTimeoutMs, optionalPreflight } from "../routes/chat/lifetime.ts";
+import { CHAT_DEADLINE_FLOOR_MS, ChatLifetime, chatTimeoutMs, optionalPreflight } from "../routes/chat/lifetime.ts";
 import { chatEventBody, idleBuffered, keepalive } from "../routes/chat/idle.ts";
 function assert(value: unknown, message = "assertion failed"): asserts value { if (!value) throw new Error(message); }
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 async function budget(ms: number, test: () => Promise<void>) {
+  // Short budgets must stay reachable in tests: pin the five-minute floor to its minimum,
+  // then set every mode budget to the millisecond value the test asks for.
   const keys = ["FAST", "SMART", "CODE", "REASONING"].map((m) => `KONO_CHAT_TIMEOUT_${m}_MS`);
-  const original = keys.map((k) => Deno.env.get(k));
-  try { for (const k of keys) Deno.env.set(k, String(ms)); await test(); }
-  finally { keys.forEach((k, i) => original[i] === undefined ? Deno.env.delete(k) : Deno.env.set(k, original[i]!)); }
+  const original = keys.map((k) => Deno.env.get(k)), floor = Deno.env.get("KONO_CHAT_DEADLINE_FLOOR_MS");
+  try {
+    Deno.env.set("KONO_CHAT_DEADLINE_FLOOR_MS", "1");
+    for (const k of keys) Deno.env.set(k, String(ms));
+    await test();
+  } finally {
+    keys.forEach((k, i) => original[i] === undefined ? Deno.env.delete(k) : Deno.env.set(k, original[i]!));
+    if (floor === undefined) Deno.env.delete("KONO_CHAT_DEADLINE_FLOOR_MS"); else Deno.env.set("KONO_CHAT_DEADLINE_FLOOR_MS", floor);
+  }
 }
 async function rejected(work: Promise<unknown>, pattern: RegExp) {
   try { await work; throw new Error("unexpected success"); }
@@ -127,19 +135,47 @@ Deno.test("successful SSE completes without cancellation error and clears lifeti
   assert(text === "data: [DONE]\n\n" && life.signal.aborted);
 });
 
-Deno.test("all chat modes default to fifteen minutes while explicit overrides remain effective", () => {
-  for (const mode of ["fast", "smart", "code", "reasoning"] as const) {
-    const key = `KONO_CHAT_TIMEOUT_${mode.toUpperCase()}_MS`;
-    const original = Deno.env.get(key);
-    try {
-      Deno.env.delete(key);
-      assert(chatTimeoutMs(mode) === 900_000, `${mode} default must be fifteen minutes`);
-      Deno.env.set(key, "120000");
-      assert(chatTimeoutMs(mode) === 120_000, "explicit deployment overrides must be respected");
-      Deno.env.set(key, "invalid");
-      assert(chatTimeoutMs(mode) === 900_000, "invalid overrides retain the default");
-    } finally {
-      if (original === undefined) Deno.env.delete(key); else Deno.env.set(key, original);
+Deno.test("all chat modes default to fifteen minutes and stale short overrides hit the five-minute floor", () => {
+  const floor = Deno.env.get("KONO_CHAT_DEADLINE_FLOOR_MS");
+  Deno.env.delete("KONO_CHAT_DEADLINE_FLOOR_MS");
+  try {
+    for (const mode of ["fast", "smart", "code", "reasoning"] as const) {
+      const key = `KONO_CHAT_TIMEOUT_${mode.toUpperCase()}_MS`;
+      const original = Deno.env.get(key);
+      try {
+        Deno.env.delete(key);
+        assert(chatTimeoutMs(mode) === 900_000, `${mode} default must be fifteen minutes`);
+        // A stale 120000 override produced the reported `overall deadline 120s`.
+        Deno.env.set(key, "120000");
+        assert(chatTimeoutMs(mode) === CHAT_DEADLINE_FLOOR_MS, "short overrides are raised to the five-minute floor");
+        Deno.env.set(key, "600000");
+        assert(chatTimeoutMs(mode) === 600_000, "explicit overrides above the floor remain effective");
+        Deno.env.set(key, "7200000");
+        assert(chatTimeoutMs(mode) === 1_800_000, "overrides stay bounded by the thirty-minute ceiling");
+        Deno.env.set(key, "invalid");
+        assert(chatTimeoutMs(mode) === 900_000, "invalid overrides retain the default");
+        Deno.env.set(key, "0");
+        assert(chatTimeoutMs(mode) === 900_000, "a non-positive value is not a deadline; the default applies");
+      } finally {
+        if (original === undefined) Deno.env.delete(key); else Deno.env.set(key, original);
+      }
     }
+  } finally { if (floor !== undefined) Deno.env.set("KONO_CHAT_DEADLINE_FLOOR_MS", floor); }
+});
+
+Deno.test("the deadline floor itself stays configurable and a provisional deadline is never shorter", async () => {
+  const original = Deno.env.get("KONO_CHAT_DEADLINE_FLOOR_MS");
+  try {
+    Deno.env.set("KONO_CHAT_DEADLINE_FLOOR_MS", "1000");
+    const fast = Deno.env.get("KONO_CHAT_TIMEOUT_FAST_MS");
+    Deno.env.set("KONO_CHAT_TIMEOUT_FAST_MS", "100");
+    assert(chatTimeoutMs("fast") === 1000, "a raised floor wins over a shorter mode deadline");
+    if (fast === undefined) Deno.env.delete("KONO_CHAT_TIMEOUT_FAST_MS"); else Deno.env.set("KONO_CHAT_TIMEOUT_FAST_MS", fast);
+    // The provisional budget (largest mode cap) is bounded by the floor as well.
+    const life = new ChatLifetime(new AbortController().signal);
+    try { assert(life.remainingMs >= 1000, "provisional remaining budget must honour the floor"); }
+    finally { life.dispose(); }
+  } finally {
+    if (original === undefined) Deno.env.delete("KONO_CHAT_DEADLINE_FLOOR_MS"); else Deno.env.set("KONO_CHAT_DEADLINE_FLOOR_MS", original);
   }
 });

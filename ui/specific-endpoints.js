@@ -29,16 +29,42 @@
       if(origin!==target()){snapshot=null;controls.hidden=true;status.textContent='Connection changed during request. Reload routing.';return;}
       render(data);status.textContent=method==='POST'?'Probe succeeded; endpoint added. Apply the routing flags to enable it.':'Loaded/applied in this running process only.';
     }catch{status.textContent='Operation failed. Nothing untested was admitted. Check admin authentication, allowlisted host, endpoint/model/key, quota and connectivity; reload after concurrent edits.';}
-    finally{busy=false;controls.inert=false;$('specific-key').value='';}
+    // Only a request that consumed the key clears it; loading routing or model ids did not.
+    finally{busy=false;controls.inert=false;if(method!=='GET')$('specific-key').value='';}
   }
   const provider=$('specific-provider'),url=$('specific-url');
+  const modelInput=$('specific-model'),pick=$('specific-model-pick'),pickRow=$('specific-model-pick-row');
+  // Server-reported model ids. Selection is a convenience: the field stays editable
+  // for endpoints that return nothing, and the key never leaves this process.
+  const clearModels=()=>{pick.replaceChildren();pickRow.hidden=true;};
+  async function loadModels(){
+    if(busy)return;
+    const endpoint=url.value.trim(),key=$('specific-key').value;
+    if(!endpoint||!key){status.textContent='Enter the endpoint URL and API key, then load models.';return;}
+    if(!snapshot||loadedTarget!==target()){status.textContent='Load routing first, then load models.';return;}
+    busy=true;status.textContent='Loading model ids from the endpoint through the router…';
+    try{
+      const data=await req('/v1/admin/specific-endpoints/models',{method:'POST',admin:true,strict:true,body:{endpoint,api_key:key}});
+      const list=Array.isArray(data.models)?data.models:[];
+      clearModels();
+      for(const id of list){const option=document.createElement('option');option.value=id;option.textContent=id;pick.append(option);}
+      pickRow.hidden=!list.length;
+      status.textContent=list.length
+        ?`${list.length} model${list.length===1?'':'s'} reported by ${new URL(endpoint).host}${data.truncated?' (first 500)':''}. Pick one or keep typing; nothing is admitted until Test & add succeeds.`
+        :'That endpoint reported no model ids. Type the provider model ID manually.';
+    }catch{status.textContent='Model list unavailable. Check the endpoint, key, quota and network access; the ID can still be typed manually.';}
+    finally{busy=false;}
+  }
+  pick.onchange=()=>{if(pick.value)modelInput.value=pick.value;};
+  $('specific-models-load').onclick=()=>void loadModels();
   provider.onchange=()=>{
     // Changing provider never carries a previous provider's credential/model along.
-    $('specific-key').value='';$('specific-model').value='';
+    $('specific-key').value='';modelInput.value='';clearModels();
     url.value=provider.value;
   };
   url.oninput=()=>{
     provider.value=Array.from(provider.options).some(option=>option.value===url.value)?url.value:'';
+    clearModels();
   };
   $('specific-load').onclick=()=>run('GET');
   $('specific-save').onclick=()=>run('PUT',{specific_endpoint:$('specific-enabled').checked,use_existing_system_when_specific_exhausted:$('specific-fallback').checked});

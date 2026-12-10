@@ -90,3 +90,70 @@ Deno.test('strict specific-only chat uses validated pair without contacting cata
   globalThis.fetch=original;if(admin===undefined)Deno.env.delete('ADMIN_SECRET');else Deno.env.set('ADMIN_SECRET',admin);
  }
 }));
+
+Deno.test('model discovery validates the endpoint pair, normalizes ids and never echoes credentials', () => hosts(async()=>{
+  const { fetchModelIds, modelIds, modelsUrlFor, validateModelsInput } = await import('../engine/specific-endpoints.ts');
+  // The models URL is derived from the accepted chat completions URL, never taken from input.
+  assert(modelsUrlFor(input.endpoint).href === 'https://api.example.com/v1/models');
+  assert(modelsUrlFor('https://api.example.com/openai/v1/chat/completions').pathname === '/openai/v1/models');
+  const target = validateModelsInput({ endpoint: input.endpoint, api_key: input.api_key });
+  assert(target.url.href === 'https://api.example.com/v1/models' && target.apiKey === input.api_key);
+  for (const endpoint of ['http://api.example.com/v1/chat/completions','https://localhost/v1/chat/completions','https://other.example.com/v1/chat/completions','https://api.example.com/v1','https://api.example.com/v1/chat/completions?models=1']) {
+    let failed = false; try { validateModelsInput({ endpoint, api_key: input.api_key }); } catch { failed = true; } assert(failed, endpoint);
+  }
+  let keyless = false; try { validateModelsInput({ endpoint: input.endpoint, api_key: ' ' }); } catch { keyless = true; } assert(keyless);
+  // OpenAI, Anthropic-style and string lists all normalize; duplicates and control characters drop.
+  assert(JSON.stringify(modelIds({ data: [{ id: 'b' }, { id: 'a' }, { id: 'a' }, { id: 'x\u0000y' }, { name: 'c' }] })) === '["a","b","c"]');
+  assert(JSON.stringify(modelIds({ models: ['zeta', 'alpha'] })) === '["alpha","zeta"]');
+  assert(JSON.stringify(modelIds({ data: 'nope' })) === '[]');
+  assert(modelIds({ data: Array.from({ length: 600 }, (_, i) => ({ id: `m${i}` })) }).length === 500);
+  // A successful probe returns sorted ids and the key never travels in the response.
+  const seen: Array<{ url: string; auth: string | null; redirect?: RequestRedirect }> = [];
+  const listing = await fetchModelIds(target, ((url: unknown, init?: RequestInit) => {
+    seen.push({ url: String(url), auth: new Headers(init?.headers).get('authorization'), redirect: init?.redirect });
+    return Promise.resolve(new Response(JSON.stringify({ data: [{ id: 'z-model' }, { id: 'a-model' }] }), { status: 200 }));
+  }) as typeof fetch);
+  assert(seen.length === 1 && seen[0].url === 'https://api.example.com/v1/models' && seen[0].auth === `Bearer ${input.api_key}` && seen[0].redirect === 'error');
+  assert(JSON.stringify(listing) === '{"models":["a-model","z-model"],"truncated":false}');
+  // Failures stay generic: no provider body, status text, parse error or key leaks upward.
+  for (const respond of [
+    () => Promise.resolve(new Response(JSON.stringify({ error: { message: 'bad ' + input.api_key } }), { status: 401 })),
+    () => Promise.resolve(new Response('<html>gateway</html>', { status: 200 })),
+    () => Promise.resolve(new Response(JSON.stringify({ data: [] }), { status: 200 })),
+    () => Promise.reject(new Error('dial tcp ' + input.api_key)),
+  ]) {
+    let message = ''; try { await fetchModelIds(target, respond as typeof fetch); } catch (error) { message = String(error); }
+    assert(message !== '' && !message.includes(input.api_key) && !message.includes('gateway') && !message.includes('dial tcp'), message);
+  }
+}));
+
+Deno.test('model discovery route is admin-gated, JSON-only and never returns the key', async () => hosts(async()=>{
+  const { fetchModelIds } = await import('../engine/specific-endpoints.ts');
+  assert(typeof fetchModelIds === 'function');
+  const original = Deno.env.get('ADMIN_SECRET'), realFetch = globalThis.fetch;
+  Deno.env.set('ADMIN_SECRET', 'test-admin');
+  const route = new Hono(); registerSpecificEndpoints(route);
+  const posted = (body: unknown, secret = 'test-admin', type = 'application/json') => route.request('/v1/admin/specific-endpoints/models', {
+    method: 'POST', headers: { 'content-type': type, ...(secret ? { 'x-admin-secret': secret } : {}) }, body: JSON.stringify(body),
+  });
+  try {
+    assert((await posted({ endpoint: input.endpoint, api_key: input.api_key }, 'wrong')).status === 401);
+    assert((await posted({ endpoint: input.endpoint, api_key: input.api_key }, 'test-admin', 'text/plain')).status === 415);
+    let called = 0;
+    globalThis.fetch = (() => { called++; return Promise.resolve(new Response(JSON.stringify({ data: [{ id: 'server-model' }] }))); }) as typeof fetch;
+    const ok = await posted({ endpoint: input.endpoint, api_key: input.api_key });
+    const text = await ok.text();
+    assert(ok.status === 200 && called === 1, text);
+    assert(JSON.parse(text).models.join() === 'server-model' && !text.includes(input.api_key));
+    // A non-allowlisted host never reaches the network.
+    called = 0;
+    const blocked = await posted({ endpoint: 'https://evil.example.com/v1/chat/completions', api_key: input.api_key });
+    assert(blocked.status === 400 && called === 0);
+    globalThis.fetch = (() => Promise.resolve(new Response(JSON.stringify({ error: { message: 'no ' + input.api_key } }), { status: 500 }))) as typeof fetch;
+    const failed = await posted({ endpoint: input.endpoint, api_key: input.api_key });
+    assert(failed.status === 502 && !(await failed.text()).includes(input.api_key));
+  } finally {
+    globalThis.fetch = realFetch;
+    if (original === undefined) Deno.env.delete('ADMIN_SECRET'); else Deno.env.set('ADMIN_SECRET', original);
+  }
+}));
