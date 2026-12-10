@@ -3,6 +3,12 @@
 Status snapshot: 2026-12-10. Reliability batch on `arena/469f6e8e-kono-router`.
 This is a working backlog, not a release plan. Items are grounded in code inspection and the current docs (`docs/work-in-progress.md`, `docs/verification-audit.md`, route/engine/ui source).
 
+## Reply-file 20-item audit — 2026-12-10
+
+- [x] Complete the 20 bounded extraction/representation fixes listed in [reply-file-audit.md](reply-file-audit.md), using a shared pure helper object rather than duplicating fence/path rules.
+- [x] Add the supplied nonempty package.json as an exact regression fixture across storage/read/harvest/highlighting paths. Correction: the earlier tiny-block diagnosis cannot explain this full JSON being reported as `{}`; the live symptom remains unproven.
+- Verification: 529 passed / 0 failed / 22 ignored; full typecheck, architecture, generated index, JS syntax and diff checks pass. No unrelated backlog or live-provider verification claimed.
+
 ## File-update anchors and tiny reply files — 2026-12-10
 
 - [x] Match literal update anchors across LF/CRLF/CR representations in both directions before whitespace/fuzzy recovery, preserving replacement trailing blank lines and refusing duplicate matches unless replace_all is explicit. Existing hash/syntax guards remain unchanged; genuinely stale or ambiguous anchors are not forced.
