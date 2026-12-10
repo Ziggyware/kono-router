@@ -22,6 +22,7 @@ export async function* streamChatSse(setup: ChatSetup, state: ChatRequestState, 
 const exposeReasoning = shouldExposeReasoning(planeActive, stallArtifact);
 let ok = false;
 let toolRound = 0;
+let readLoopStopped = false;
 let stallRounds = 0;
 let stallForcedTools = false;
 let streamToolVerdict: ToolCallVerdict | null = null;
@@ -84,6 +85,7 @@ try {
             if (d.reasoning && exposeReasoning) out.reasoning_content = d.reasoning;
             if (d.content) out.content = d.content;
             if (d.toolCalls) {
+              if (readLoopStopped) throw new Error("Repeated file-read loop stopped; model requested more tools despite the final-answer instruction.");
               if (!holdCalls) out.tool_calls = d.toolCalls;
               mergeToolCalls(streamedCalls, d.toolCalls);
               for (const t of d.toolCalls) toolCalls.add(t.index);
@@ -145,6 +147,12 @@ try {
                 toolRound += 1;
                 if (workspaceToolRequired && toolRound === 1) completionOptions.tool_choice = baseToolChoice;
                 if (toolRound >= setup.agentRoundsNow() && clientToolNames.length === 0) completionOptions.tool_choice = "none";
+                if (outcome.readLoop) {
+                  readLoopStopped = true;
+                  completionOptions.tool_choice = "none";
+                  messages.push({ role: "system", content: "[router] Repeated identical file reads made no progress. The file contents are already in tool messages. Stop reading and answer now using those results; state any remaining blocker honestly." });
+                  root.event("read_loop_stopped", { round: toolRound });
+                }
                 tried.delete(cand.tupleId);
                 yield status({
                   type: "tool_round",
@@ -182,7 +190,7 @@ try {
                 wantsArtifact: stallArtifact,
                 maxContinuations: stallMax,
                 // Forcing a call is pointless with no rounds left to execute it.
-                allowToolForce: planeActive && toolRound < setup.agentRoundsNow(),
+                allowToolForce: planeActive && !readLoopStopped && toolRound < setup.agentRoundsNow(),
               });
               if (turn) {
                 stallRounds += 1;

@@ -1,3 +1,5 @@
+import { operationalNumber } from "../../engine/operational-settings.ts";
+import { contentId } from "../../toolbox/util.ts";
 import { recordToolExecution } from "../../engine/dispatch.ts";
 import { hydrateToolSkills } from "../../hydrate.ts";
 import type { Json } from "../../types.ts";
@@ -30,6 +32,8 @@ export function declaredToolSchema(declared: unknown[], name: string): unknown {
 export interface ToolRoundOutcome {
   /** True when the router owned every call and executed them itself. */
   loop: boolean;
+  /** Consecutive successful read-only rounds returned identical results. */
+  readLoop?: boolean;
   /** `role:"tool"` messages to append, one per executed call, in call order. */
   messages: Array<{ role: string; content: unknown } & Json>;
   executed: Array<{ id: string; name: string; ok: boolean; ms: number; repaired: boolean; error?: string; code?: string }>;
@@ -56,13 +60,13 @@ export interface ToolRoundOutcome {
 // ---------------------------------------------------------------------------
 
 interface GuardEntry { ok: boolean; world: number; content?: string; error?: string; code?: string }
-interface CallGuard { world: number; seen: Map<string, GuardEntry>; toolFailures: Map<string, number> }
+interface CallGuard { readSignature?: string; readRounds: number; world: number; seen: Map<string, GuardEntry>; toolFailures: Map<string, number> }
 const CALL_GUARDS = new WeakMap<object, CallGuard>();
 
 function guardFor(signal?: AbortSignal): CallGuard {
-  if (!signal) return { world: 0, seen: new Map(), toolFailures: new Map() };
+  if (!signal) return { readRounds: 0, world: 0, seen: new Map(), toolFailures: new Map() };
   let g = CALL_GUARDS.get(signal);
-  if (!g) { g = { world: 0, seen: new Map(), toolFailures: new Map() }; CALL_GUARDS.set(signal, g); }
+  if (!g) { g = { readRounds: 0, world: 0, seen: new Map(), toolFailures: new Map() }; CALL_GUARDS.set(signal, g); }
   return g;
 }
 
@@ -198,5 +202,12 @@ export async function executeOwnedToolCalls(
     messages.push({ role: "tool", tool_call_id: call.id, name: call.name, content });
     contentById.set(call.id, content);
   }
-  return { loop: true, messages, executed };
+  let readLoop = false;
+  if (executed.length && executed.every((entry) => entry.ok && entry.name === "fs_read")) {
+    const signature = await contentId(messages.map((message) => String(message.content)).sort().join("\n"));
+    guard.readRounds = signature === guard.readSignature ? guard.readRounds + 1 : 1;
+    guard.readSignature = signature;
+    readLoop = guard.readRounds >= operationalNumber("KONO_CHAT_REPEAT_READ_ROUNDS");
+  } else { guard.readRounds = 0; guard.readSignature = undefined; }
+  return { loop: true, messages, executed, ...(readLoop ? { readLoop: true } : {}) };
 }

@@ -214,7 +214,7 @@ async function kitAction(act, id) {
     const p = $("#pauto-fix"); if (p) { p.checked = wsp.autofix; if (typeof saveParams === "function") saveParams(); }
     renderKit(); toast(`auto-fix ${wsp.autofix ? "on" : "off"}`); return;
   }
-  if (act === "rebuild") { wsp.cache.clear(); await wsRefresh(true); kitTab("preview", { user: true }); wspBuild(); return; }
+  if (act === "rebuild") { wsp.cache.clear(); wsReadFailures.clear(); await wsRefresh(true); kitTab("preview", { user: true }); wspBuild(); return; }
   if (act === "qtool") return kitQuickToolForm("fs_grep");
   if (act === "plane") return openChatToolsDrawer(id);
   if (act === "ai") {

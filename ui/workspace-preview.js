@@ -20,30 +20,38 @@ function b64utf8(text) {
 }
 function wspDataUrl(f, mime) { return `data:${mime || f.mime || "text/plain"};base64,${f.binary ? f.content : b64utf8(f.content)}`; }
 
-async function wsReadFull(path) {
-  let r = await wsExec("fs_read", { path, limit: 5000 });
-  if (r.binary) return r;
-  let content = r.content ?? "";
-  while (r.truncated) {
-    r = await wsExec("fs_read", { path, offset: r.end_line + 1, limit: 5000 });
-    content += "\n" + (r.content ?? "");
-  }
-  return { ...r, content, truncated: false };
-}
-// Stale files only, 16 calls per request; a truncated read is finished by paging.
+// Stale files only; keep first-page batching and share reads with other consumers.
 async function wspFetch(files) {
-  const session = sessionId();
-  for (let i = 0; i < files.length; i += 16) {
-    const batch = files.slice(i, i + 16);
-    const d = await req("/v1/tools/execute", { method: "POST", admin: true, body: { calls: batch.map((f) => ({ name: "fs_read", arguments: { path: f.path, limit: 5000 } })) } });
-    if (session !== sessionId()) return;
-    await Promise.all(batch.map(async (f, j) => {
-      const res = d.results?.[j];
-      if (!res?.ok) { wsp.cache.delete(f.path); return; }
-      const r = res.result.truncated ? await wsReadFull(f.path) : res.result;
-      if (session !== sessionId()) return;
-      wsp.cache.set(f.path, { sig: wspSig(f), sha: r.sha256, content: r.content ?? "", binary: Boolean(r.binary), mime: r.mime || f.mime || "" });
+  const scope = wsReadScope();
+  if (wsReadFailureScope !== scope) { wsReadFailures.clear(); wsReadFailureScope = scope; }
+  const unique = [...new Map(files.map((f) => [f.path, f])).values()];
+  for (let i = 0; i < unique.length; i += 16) {
+    const batch = unique.slice(i, i + 16).filter((f) => wsp.cache.get(f.path)?.sig !== wspSig(f));
+    for (const f of batch) {
+      const failure = wsReadFailures.get(wsReadKey(f.path));
+      if (failure?.sig === wspSig(f)) throw failure.error;
+    }
+    const fresh = batch.filter((f) => !wsReadFlights.has(wsReadKey(f.path)));
+    const firstPages = fresh.length ? req("/v1/tools/execute", { method: "POST", admin: true,
+      body: { calls: fresh.map((f) => ({ name: "fs_read", arguments: wsReadArgs(f.path) })) } }) : null;
+    await Promise.all(batch.map(async (f) => {
+      const index = fresh.indexOf(f);
+      const initial = index < 0 ? undefined : firstPages.then((d) => {
+        const entry = d.results?.[index];
+        if (!entry?.ok || entry.truncated) throw new Error(entry?.error || `Incomplete first page for ${f.path}`);
+        return entry.result;
+      });
+      let r;
+      try { r = await wsReadFull(f.path, initial); }
+      catch (error) {
+        if (scope === wsReadScope()) wsReadFailures.set(wsReadKey(f.path), { sig: wspSig(f), error });
+        throw error;
+      }
+      if (scope !== wsReadScope()) return;
+      wsp.cache.set(f.path, { sig: r.mtime ? wspSig(r) : wspSig(f), sha: r.sha256,
+        content: r.content, binary: Boolean(r.binary), mime: r.mime || f.mime || "" });
     }));
+    if (scope !== wsReadScope()) return;
   }
 }
 
