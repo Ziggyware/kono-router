@@ -21,6 +21,28 @@ const assert = (cond: unknown, msg: string) => {
 const test = (name: string, fn: () => Promise<void>) =>
   Deno.test({ name, fn, sanitizeOps: false, sanitizeResources: false });
 
+// ——— offline upstream ————————————————————————————————————————————————————
+// A model-backed request walks four dispatch tiers over every keyless endpoint
+// in services.json — up to ~300 attempts. With no reachable provider each tier
+// spends its whole budget (10s), so one chat call costs ~40s and a suite with
+// several of them never finishes. These tests only care that an unreachable
+// upstream degrades honestly, so the upstream is made unreachable *instantly*:
+// globalThis.fetch (which only provider attempts use — the app itself is
+// exercised through app.fetch) rejects, which the same failure classifier
+// already handles. Tests that need a live upstream install a responder instead
+// (see dispatch_test.ts).
+const realFetch = globalThis.fetch;
+
+function offline<T>(fn: () => Promise<T>): Promise<T> {
+  globalThis.fetch = ((input: string | URL | Request) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+    return Promise.reject(new TypeError(`offline test environment: upstream unreachable (${url})`));
+  }) as typeof globalThis.fetch;
+  return fn().finally(() => {
+    globalThis.fetch = realFetch;
+  });
+}
+
 const BASE = "https://router.test";
 
 function postJson(path: string, body: unknown): Request {
@@ -169,7 +191,7 @@ test("A2A message/send with only a file part returns -32602", async () => {
   assert(res.error?.code === -32602, `file-only send error code ${JSON.stringify(res.error)}`);
 });
 
-test("A2A message/send runs a task to a terminal state; get and cancel agree", async () => {
+test("A2A message/send runs a task to a terminal state; get and cancel agree", () => offline(async () => {
   const sent = await rpc("/a2a", "message/send", {
     message: {
       role: "user",
@@ -198,13 +220,13 @@ test("A2A message/send runs a task to a terminal state; get and cancel agree", a
   assert(!cancelled.error, `tasks/cancel errored: ${JSON.stringify(cancelled.error)}`);
   assert(cancelled.result && typeof cancelled.result === "object", "tasks/cancel did not return the task");
   assert(cancelled.result.id === task.id, "tasks/cancel returned a different task");
-});
+}));
 
 // ---------------------------------------------------------------------------
 // OpenAI Responses API — POST /v1/responses
 // ---------------------------------------------------------------------------
 
-test("POST /v1/responses returns a response object; previous_response_id chains", async () => {
+test("POST /v1/responses returns a response object; previous_response_id chains", () => offline(async () => {
   const res = await app.fetch(postJson("/v1/responses", { model: "free:fast", input: "Say ok" }));
   assert(res.status === 200, `responses status ${res.status}`);
   const body = await asJson(res);
@@ -224,7 +246,7 @@ test("POST /v1/responses returns a response object; previous_response_id chains"
     const nextBody = await asJson(next);
     assert(nextBody.object === "response", "chained call did not return a response object");
   }
-});
+}));
 
 test("POST /v1/responses with a bogus previous_response_id returns 404", async () => {
   const res = await app.fetch(postJson("/v1/responses", {
@@ -240,7 +262,7 @@ test("POST /v1/responses with a bogus previous_response_id returns 404", async (
 // Agentic run — POST /v1/agent/run
 // ---------------------------------------------------------------------------
 
-test("POST /v1/agent/run completes a run with output and a plan", async () => {
+test("POST /v1/agent/run completes a run with output and a plan", () => offline(async () => {
   const res = await app.fetch(postJson("/v1/agent/run", { input: "What is 2+2? Answer briefly." }));
   assert(res.status === 200, `agent run status ${res.status}`);
   const body = await asJson(res);
@@ -250,9 +272,9 @@ test("POST /v1/agent/run completes a run with output and a plan", async () => {
     assert(typeof body.output === "string" && body.output.length > 0, "completed run has no output text");
     assert(Array.isArray(body.plan?.subtasks), `plan.subtasks ${JSON.stringify(body.plan)}`);
   }
-});
+}));
 
-test("POST /v1/agent/run with stream:true streams RUN_STARTED to exactly one terminal event", async () => {
+test("POST /v1/agent/run with stream:true streams RUN_STARTED to exactly one terminal event", () => offline(async () => {
   const res = await app.fetch(postJson("/v1/agent/run", { input: "What is 2+2? Answer briefly.", stream: true }));
   assert(res.status === 200, `agent run stream status ${res.status}`);
   assert(
@@ -263,4 +285,4 @@ test("POST /v1/agent/run with stream:true streams RUN_STARTED to exactly one ter
   assert(text.includes("RUN_STARTED"), "stream missing RUN_STARTED");
   const terminalCount = (text.match(/RUN_FINISHED|RUN_ERROR/g) ?? []).length;
   assert(terminalCount === 1, `expected exactly one terminal event (RUN_FINISHED or RUN_ERROR), got ${terminalCount}`);
-});
+}));

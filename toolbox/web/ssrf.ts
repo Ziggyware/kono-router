@@ -87,6 +87,11 @@ export function privateAddress(host: string): boolean {
   return false;
 }
 
+/** RFC 2606 reserves these TLDs: nothing can resolve under them, so a resolver
+ *  round trip is pure latency — and a blackholed lookup stalls a tool call for
+ *  tens of seconds before failing. The literal checks above stay authoritative. */
+const RESERVED_TLD = /(?:^|\.)(?:test|invalid|example)$/i;
+
 export async function guard(raw: string): Promise<URL> {
   let url: URL;
   try {
@@ -100,6 +105,7 @@ export async function guard(raw: string): Promise<URL> {
   if (privateAddress(url.hostname)) {
     throw new Error(`refusing private address ${url.hostname}`);
   }
+  if (RESERVED_TLD.test(url.hostname)) return url;
   try {
     const [a, aaaa] = await Promise.allSettled([
       Deno.resolveDns(url.hostname, "A"),
