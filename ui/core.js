@@ -184,20 +184,31 @@ function cleanErrorText(msg, max = 240) {
 // One SSE block = {data, comment}; works for chat streams and the live trace tail.
 async function* sse(res, signal) {
   const rd = res.body.pipeThrough(new TextDecoderStream()).getReader();
-  signal?.addEventListener("abort", () => rd.cancel().catch(() => {}), { once: true });
+  const abort = () => { void rd.cancel().catch(() => {}); };
+  signal?.addEventListener("abort", abort, { once: true });
   let buf = "";
-  for (;;) {
-    const { value, done } = await rd.read();
-    if (done) break;
-    buf += value.replace(/\r\n/g, "\n");
-    for (let i = buf.indexOf("\n\n"); i >= 0; i = buf.indexOf("\n\n")) {
-      const block = buf.slice(0, i);
-      buf = buf.slice(i + 2);
-      const lines = block.split("\n");
-      const data = lines.filter((l) => l.startsWith("data:")).map((l) => l.slice(5).replace(/^ /, "")).join("\n");
-      const comment = lines.filter((l) => l.startsWith(":")).map((l) => l.slice(1).trim()).join(" ");
-      yield { data, comment };
+  try {
+    for (;;) {
+      signal?.throwIfAborted();
+      const { value, done } = await rd.read();
+      if (done) break;
+      // Normalize only after joining chunks: CR and LF may arrive separately.
+      buf += value;
+      for (;;) {
+        const boundary = /\r?\n\r?\n/.exec(buf);
+        if (!boundary) break;
+        const block = buf.slice(0, boundary.index);
+        buf = buf.slice(boundary.index + boundary[0].length);
+        const lines = block.split(/\r?\n/);
+        const data = lines.filter((l) => l.startsWith("data:")).map((l) => l.slice(5).replace(/^ /, "")).join("\n");
+        const comment = lines.filter((l) => l.startsWith(":")).map((l) => l.slice(1).trim()).join(" ");
+        yield { data, comment };
+        if (data === "[DONE]") return;
+      }
     }
+  } finally {
+    signal?.removeEventListener("abort", abort);
+    await rd.cancel().catch(() => {});
+    rd.releaseLock();
   }
 }
-
