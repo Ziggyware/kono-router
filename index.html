@@ -952,6 +952,29 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
             <button type="button" class="btn q" id="specific-save">Apply routing policy</button>
             <div id="specific-list"></div>
             <form id="specific-add" autocomplete="off">
+              <label class="setrow"><span>Provider URL preset</span><select id="specific-provider" aria-label="Provider URL preset">
+                <option value="">Custom endpoint</option>
+                <option value="https://openrouter.ai/api/v1/chat/completions">OpenRouter</option>
+                <option value="https://api.openai.com/v1/chat/completions">OpenAI</option>
+                <option value="https://generativelanguage.googleapis.com/v1beta/openai/chat/completions">Gemini · OpenAI compatible</option>
+                <option value="https://api.groq.com/openai/v1/chat/completions">Groq</option>
+                <option value="https://api.cerebras.ai/v1/chat/completions">Cerebras</option>
+                <option value="https://api.sambanova.ai/v1/chat/completions">SambaNova</option>
+                <option value="https://api.mistral.ai/v1/chat/completions">Mistral</option>
+                <option value="https://api.together.xyz/v1/chat/completions">Together AI</option>
+                <option value="https://api.fireworks.ai/inference/v1/chat/completions">Fireworks AI</option>
+                <option value="https://api.siliconflow.com/v1/chat/completions">SiliconFlow · international</option>
+                <option value="https://api.siliconflow.cn/v1/chat/completions">SiliconFlow · China</option>
+                <option value="https://api.deepinfra.com/v1/openai/chat/completions">DeepInfra</option>
+                <option value="https://router.huggingface.co/v1/chat/completions">Hugging Face Inference Providers</option>
+                <option value="https://integrate.api.nvidia.com/v1/chat/completions">NVIDIA NIM</option>
+                <option value="https://api.deepseek.com/chat/completions">DeepSeek</option>
+                <option value="https://api.moonshot.ai/v1/chat/completions">Moonshot / Kimi · international</option>
+                <option value="https://api.moonshot.cn/v1/chat/completions">Moonshot / Kimi · China</option>
+                <option value="https://api.inceptionlabs.ai/v1/chat/completions">Inception</option>
+                <option value="https://models.github.ai/inference/chat/completions">GitHub Models</option>
+              </select></label>
+              <p class="dim">URL presets only—not tested or enabled. Pick the provider/region for your key; enter its model ID, then Test &amp; add. The hostname must also be in the server deployment KONO_SPECIFIC_ENDPOINT_HOSTS allowlist. Azure and Cloudflare use account-specific URLs; use Custom endpoint. Native Anthropic requires a compatible gateway. URLs remain editable.</p>
               <label class="setrow"><span>Exact chat completions URL</span><input id="specific-url" type="url" required placeholder="https://provider.example/v1/chat/completions" autocomplete="off"></label>
               <label class="setrow"><span>Provider model ID</span><input id="specific-model" required maxlength="200" autocomplete="off"></label>
               <label class="setrow"><span>API key (not saved in this browser)</span><input id="specific-key" type="password" required autocomplete="off" maxlength="4096"></label>

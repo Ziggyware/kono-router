@@ -13,7 +13,13 @@ server has a nonempty `ADMIN_SECRET`. Existing API authorization also applies.
    hosts you trust. Enforce private-network denial/DNS-rebinding protection with
    deployment egress controls as well; application hostname checks do not pin DNS.
 2. Authenticate in Connection, then load Specific endpoints.
-3. Supply the exact HTTPS `/chat/completions` URL, a bearer API key and an explicit
+3. Choose a **Provider URL preset** to fill the exact URL without looking it up,
+   or use Custom endpoint for account-specific URLs. Presets contain no keys or
+   model guesses, are not live-verified entries, and never bypass the host
+   allowlist or probe. Switching providers clears the key and model to prevent
+   accidentally forwarding credentials to a different service. Azure/Cloudflare
+   need account-specific URLs; native Anthropic needs a compatible gateway.
+   Supply the exact HTTPS `/chat/completions` URL, a bearer API key and an explicit
    provider model ID. Base URLs, native Gemini/Anthropic protocols, arbitrary
    headers, query-string credentials and redirect destinations are not supported.
 4. **Test & add** sends a small synthetic prompt (up to 128 requested output tokens).

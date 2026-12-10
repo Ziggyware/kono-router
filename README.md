@@ -384,7 +384,7 @@ or `REASONING`.
 | --- | --- | --- |
 | `KONO_UPSTREAM_FIRST_TOKEN_MS` | 20000 | Per wire-negotiation rung: connect, headers and validated first tokens combined; aborts the fetch |
 | `KONO_UPSTREAM_READ_IDLE_MS` | 30000 | Silence during an outstanding byte read after commit, including buffered collection; aborts the fetch. Bytes/heartbeats reset idle; parser buffering and downstream pauses do not count |
-| `KONO_CHAT_TIMEOUT_MODE_MS` | 600000; REASONING 900000 | Total deadline from handler entry, including setup/preflight, tiers, tool rounds and retries |
+| `KONO_CHAT_TIMEOUT_MODE_MS` | 900000 (all modes) | Total deadline from handler entry, including setup/preflight, tiers, tool rounds and retries |
 | `KONO_CHAT_TIER1_MODE_MS` | FAST 10000; SMART/CODE 30000; REASONING 30000 | First-token tier budget |
 | `KONO_CHAT_TIER2_MODE_MS`, `KONO_CHAT_TIER3_MODE_MS`, `KONO_CHAT_TIER4_MODE_MS` | 10000; REASONING 20000 | Each subsequent first-token tier budget |
 | `KONO_CHAT_KILL_FLOOR_MODE_MS` | FAST 4000; SMART/CODE 6000; REASONING 20000 | Adaptive per-attempt floor (later tiers retain their smaller floor if applicable) |
@@ -507,8 +507,28 @@ Untrusted response text is HTML-escaped, not executed or interpreted as markup.
 
 ### Deadline continuation and live text
 
-Chat deadlines default to 10 minutes (fast/smart/code) and 15 minutes
-(reasoning), still bounded and overridable by `KONO_CHAT_TIMEOUT_<MODE>_MS`.
+Chat deadlines default to **15 minutes (900000 ms) in every mode**, still bounded
+and overridable by `KONO_CHAT_TIMEOUT_<MODE>_MS`.
+Change them in **Settings → Server environment → Authenticate & load settings →
+FAST / SMART / CODE / REASONING → Global generation deadline**. Set each mode
+used to `900000` and apply. Live edits require admin authentication, affect new
+requests on that server process, and do not persist across restarts. For a
+persistent deployment configuration, set:
+
+```sh
+KONO_CHAT_TIMEOUT_FAST_MS=900000
+KONO_CHAT_TIMEOUT_SMART_MS=900000
+KONO_CHAT_TIMEOUT_CODE_MS=900000
+KONO_CHAT_TIMEOUT_REASONING_MS=900000
+```
+
+Explicit existing overrides (such as `120000`) take precedence over defaults;
+update them too. First-token and read-idle deadlines are separate and unchanged.
+The exact message `stream exceeded overall deadline 120s` is not emitted by this
+checkout; if it persists after deployment and settings updates, check the client,
+proxy and upstream provider for a separate overall stream limit. Increasing this
+server deadline cannot override their limits.
+
 The dashboard resumes a deadline-interrupted **text** response up to twice in
 the same assistant message. It retains the entire prefix, records its UTF-8
 byte offset and appends only new deltas without trimming or adding separators.
