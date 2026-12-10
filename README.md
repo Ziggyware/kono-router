@@ -401,3 +401,36 @@ upstream deadlines. Timeout failures use `TIMEOUT_UPSTREAM_FIRST_TOKEN` or
 A response already streamed to the caller is not transparently restarted.
 Bench waits and tier budgets are recorded in request traces; live UI retry
 reason/status reporting and cancellation of uncooperative tools remain follow-ups.
+
+### Admin environment settings
+
+Settings → **Server environment** provides a validated editor for the 33
+supported live-read variables: the upstream and per-mode chat deadlines above,
+heartbeat interval (`KONO_IDLE_MS`, integer 50–60000 ms), bench wait and
+`KONO_STRICT_ERRORS` (`0` or `1`). Save the matching admin secret under
+Connection, then choose **Authenticate & load settings**. Controls show purpose,
+units, range, default, effective value and source. Changes require confirmation.
+
+The corresponding endpoints are `GET` and `PUT /v1/admin/environment`. Both
+require a nonempty configured `ADMIN_SECRET` plus a matching `x-admin-secret`;
+unlike legacy admin routes, they are **disabled** without a server secret.
+Normal router API authorization/rate limiting still applies. Responses are
+`Cache-Control: no-store`. No arbitrary environment enumeration is performed.
+Credentials, provider/admin keys, embedding URLs and startup-only variables
+cannot be read or edited through this API.
+
+A PUT accepts `{ "revision": "<opaque revision from GET>", "values": {
+"KONO_UPSTREAM_READ_IDLE_MS": 20000 } }`. Only allowlisted names and integer
+values within the returned bounds are accepted. The complete transaction is
+validated before mutation, including attempt floor ≤ ceiling. A stale revision
+(including another replica or a restarted process) returns 409; reload instead
+of blindly retrying. Set a value to `null` to restore its server-startup value,
+not to erase the hosting configuration.
+
+**These are live, process-local environment edits, not deployment edits.** They
+are lost on restart and do not propagate across replicas. Existing timers are
+not rescheduled; subsequent work reads the new values. Use the hosting
+provider's environment configuration for permanent or fleet-wide changes.
+The browser editor deliberately uses the configured URL with no origin fallback
+for privileged requests. It does not add another copy of settings or credentials
+to local storage.

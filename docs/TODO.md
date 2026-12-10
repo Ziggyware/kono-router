@@ -152,3 +152,19 @@ This is a working backlog, not a release plan. Items are grounded in code inspec
   full suite **445 passed, 5 failed, 22 ignored** (same five failure categories
   listed in known-bugs.md). `node --check` passes on adjacent Tools scripts;
   no JS runtime code changed. Real browser/provider checks remain outstanding.
+
+## Known-regression / admin environment batch — 2026-12-10
+
+- [x] Fix all five previously documented failing checks: cohesive setup
+  extraction, generated index freshness, stale structured-match test, missing
+  `i-cpu` icon. Architecture check also required cohesive splits of oversized
+  chat rendering-settings and editor-find code; behavior/functions preserved.
+- [x] Add explicit-admin-only, allowlisted live environment API and Settings
+  editor with help, formats/ranges/units/defaults/sources, review confirmation,
+  startup restore, revision conflicts and atomic floor/ceiling validation.
+- [x] Document that edits affect only this process until restart, not deployment
+  or replicas; exclude credentials, arbitrary env names and startup settings.
+- [ ] Persist/replicate approved settings through a durable configuration layer
+  if required; this editor intentionally does not mutate hosting configuration.
+- [ ] Broader known reliability, settings inventory and browser/UI work remains
+  as detailed in known-bugs.md; these are not all resolved by fixing regressions.

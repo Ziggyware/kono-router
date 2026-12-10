@@ -101,3 +101,23 @@ The opt-in `durable_workflow_*` journal persists plans and step claims in config
 - Known defects and exact failure categories: `docs/known-bugs.md`. Next prompt:
   `docs/next-arena-prompt.md`. Comprehensive settings review and all-screen UI
   redesign are explicitly future work, not completed in this batch.
+
+## Known-regression fixes and admin environment editor — 2026-12-10
+
+- Resolved all five previously failing checks. Preserved structured find
+  results (corrected stale test), added missing CPU icon, extracted cohesive
+  dispatch/settings/find helpers rather than raising size ceilings, regenerated
+  the code index. The architecture scan also exposed two oversized baseline UI
+  scripts; their new slices preserve global function names/load order.
+- Added Settings → Server environment and GET/PUT `/v1/admin/environment`.
+  Explicit configured admin secret required (disabled without one). Supports
+  33 allowlisted live-read non-secret settings; integer/range and floor/ceiling
+  validation, opaque per-process revisions, all-or-nothing validation, startup
+  restore, no caching, no privileged URL fallback, confirmation and clear help.
+- Runtime edits do not persist or replicate, and do not alter deployment env.
+  Credentials, URLs, arbitrary variables and startup-only options excluded.
+  API security/validation tests and OpenAPI contract included.
+- Final verification: `deno task check` passes; `deno task test`: **453 passed,
+  0 failed, 22 ignored**. Targeted find: 5 Node tests passed; generated-index
+  suite: 12 passed. Changed JS passes `node --check`. No live browser/provider
+  verification; ignored tests and known open reliability/UI limitations remain.

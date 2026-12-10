@@ -737,29 +737,118 @@
     },
     "/v1/tools/{name}/parameter-defaults": {
       "get": {
-        "tags": ["tools"],
+        "tags": [
+          "tools"
+        ],
         "summary": "Admin default value overrides for a tool's parameters",
-        "security": [{"bearerAuth": []}, {"adminSecret": []}],
-        "parameters": [{"name":"name","in":"path","required":true,"schema":{"type":"string"}}],
-        "responses": {"200":{"description":"OK"}}
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "adminSecret": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
       },
       "post": {
-        "tags": ["tools"],
+        "tags": [
+          "tools"
+        ],
         "summary": "Set an admin default value for a tool parameter",
-        "security": [{"bearerAuth": []}, {"adminSecret": []}],
-        "parameters": [{"name":"name","in":"path","required":true,"schema":{"type":"string"}}],
-        "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["parameter"], "properties": {"parameter": {"type": "string"}, "value": {}}}}}},
-        "responses": {"200": {"description": "OK"}}
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "adminSecret": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "parameter"
+                ],
+                "properties": {
+                  "parameter": {
+                    "type": "string"
+                  },
+                  "value": {}
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
       },
       "delete": {
-        "tags": ["tools"],
-        "summary": "Clear an admin default value for a tool parameter",
-        "security": [{"bearerAuth": []}, {"adminSecret": []}],
-        "parameters": [
-          {"name":"name","in":"path","required":true,"schema":{"type":"string"}},
-          {"name":"parameter","in":"query","required":true,"schema":{"type":"string"}}
+        "tags": [
+          "tools"
         ],
-        "responses": {"200": {"description": "OK"}}
+        "summary": "Clear an admin default value for a tool parameter",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "adminSecret": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "parameter",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
       }
     },
     "/v1/tools/speciation": {
@@ -1683,6 +1772,184 @@
                   "required": [
                     "storage"
                   ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/admin/environment": {
+      "get": {
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "bearerAuth": [],
+            "adminSecret": []
+          }
+        ],
+        "description": "Requires a nonempty server ADMIN_SECRET and matching x-admin-secret, even when legacy admin routes allow unauthenticated access. Excludes credentials, URLs, arbitrary variables and startup-only options. Runtime changes affect only this process and are lost on restart. Deployment environment is not modified.",
+        "operationId": "getRuntimeEnvironment",
+        "summary": "Read allowlisted live environment settings",
+        "responses": {
+          "200": {
+            "description": "Validated effective non-secret settings. Process-local; Cache-Control: no-store.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuntimeEnvironment"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Admin authentication required or router API key invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Environment editor disabled: ADMIN_SECRET not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Per-isolate rate limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "security": [
+          {
+            "bearerAuth": [],
+            "adminSecret": []
+          }
+        ],
+        "description": "Requires a nonempty server ADMIN_SECRET and matching x-admin-secret, even when legacy admin routes allow unauthenticated access. Excludes credentials, URLs, arbitrary variables and startup-only options. Runtime changes affect only this process and are lost on restart. Deployment environment is not modified.",
+        "operationId": "updateRuntimeEnvironment",
+        "summary": "Apply validated non-secret process environment changes",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "revision",
+                  "values"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "revision": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "Opaque revision from GET. Invalid across replicas, restart or any intervening update."
+                  },
+                  "values": {
+                    "type": "object",
+                    "minProperties": 1,
+                    "maxProperties": 33,
+                    "additionalProperties": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    },
+                    "description": "Allowlisted environment names mapped to whole numbers within the min/max returned by GET. null restores the server startup value. Floor must not exceed ceiling; entire update is validated before mutation."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Validated effective non-secret settings. Process-local; Cache-Control: no-store.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuntimeEnvironment"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid setting name, type, range or floor/ceiling relationship",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Admin authentication required or router API key invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Environment editor disabled: ADMIN_SECRET not configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Stale revision; GET settings again before applying",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Content-Type must be application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Per-isolate rate limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -3231,6 +3498,82 @@
           "error": {
             "type": "string",
             "description": "Only when the request body itself was unusable"
+          }
+        }
+      },
+      "RuntimeEnvironment": {
+        "type": "object",
+        "required": [
+          "revision",
+          "scope",
+          "persistent",
+          "settings"
+        ],
+        "properties": {
+          "revision": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scope": {
+            "const": "process"
+          },
+          "persistent": {
+            "const": false
+          },
+          "settings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "label",
+                "description",
+                "group",
+                "default",
+                "min",
+                "max",
+                "unit",
+                "value",
+                "source"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "group": {
+                  "type": "string"
+                },
+                "default": {
+                  "type": "number"
+                },
+                "min": {
+                  "type": "integer"
+                },
+                "max": {
+                  "type": "integer"
+                },
+                "unit": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": "number",
+                  "description": "Effective parsed/clamped live value, never raw invalid env data."
+                },
+                "source": {
+                  "enum": [
+                    "default",
+                    "deployment",
+                    "runtime"
+                  ]
+                }
+              }
+            }
           }
         }
       }

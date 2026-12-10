@@ -23,12 +23,16 @@ test('supports paths, globs, case sensitive names, file exclusions, and rejects 
  for(const v of ['../secret/','!','/outside/','src//file']) assert.throws(()=>context.findParseFilters(v));
 });
 test('text search is literal, with case, whole-word and per-line exclusions',()=>{
- const m=(s,q,o={})=>Array.from(context.findTextMatches(s,q,o));
+ const m=(s,q,o={})=>Array.from(context.findTextMatches(s,q,o), (match) => match.at);
  assert.deepEqual(m('Foo foobar foo','foo'),[0,4,11]);
  assert.deepEqual(m('Foo foobar foo','foo',{caseSensitive:true,wholeWord:true}),[11]);
  assert.deepEqual(m('a.b aXb','a.b'),[0]);
  assert.deepEqual(m('Foo ignored','foo',{exclude:['IGNORE']}),[]);
  assert.deepEqual(m('İ Foo','foo'),[2]);
+});
+test('structured matches preserve offsets, lengths and text for rendering/replacement',()=>{
+ const matches=Array.from(context.findTextMatches('a.b aXb','a.b'), m=>({at:m.at,len:m.len,text:m.text}));
+ assert.deepEqual(matches,[{at:0,len:3,text:'a.b'}]);
 });
 test('workspace search uses unsaved buffer, limits listing and reports unavailable files',async()=>{
  const cache=new Map(), editor={value:'unsaved NEEDLE',selectionStart:0}; let shown;
