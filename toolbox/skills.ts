@@ -19,7 +19,7 @@ export async function recordSkillObservations(reports: SubagentResult[], ctx: To
 }
 
 export const skillTools: ToolSpec[] = [{
-  name: "skill_catalog", kind: "memory", timeoutMs: 15000,
+  name: "skill_catalog", kind: "memory", timeoutMs: 30000,
   description: "Inspect automatically updated role skill observations from agent_team in the current namespace. Reports are self-reported and not independent verification. Does not execute instructions or actions.",
   parameters: { type: "object", properties: { role: { type: "string", enum: [...SKILL_ROLES] } }, additionalProperties: false },
   run: async (args: Json, ctx: ToolContext) => {
@@ -74,7 +74,7 @@ export async function activeRoleSkill(role: string, caps?: ToolContext['caps']):
   return GUIDANCE[id];
 }
 skillTools.push({
-  name: 'skill_history', kind: 'memory', timeoutMs: 15000,
+  name: 'skill_history', kind: 'memory', timeoutMs: 30000,
   description: 'Inspect bounded, namespace-scoped role guidance versions and whether automatic updates are paused. Signals are self-reported, not validated outcomes.',
   parameters: {type:'object', properties:{role:{type:'string',enum:[...SKILL_ROLES]}},required:['role'],additionalProperties:false},
   run: async (args, ctx) => {
@@ -83,7 +83,7 @@ skillTools.push({
     return {role:args.role,active:state.active,pinned:state.pinned,history:state.history.map(v=>({...v,text:GUIDANCE[v.guidance]})),sample_size:state.recent.length,limitation:'Guidance is chosen from fixed templates based on self-reports; it does not verify correctness or prove improvement.'};
   },
 }, {
-  name: 'skill_rollback', kind: 'memory', timeoutMs: 15000,
+  name: 'skill_rollback', kind: 'memory', timeoutMs: 30000,
   description: 'Restore a retained role guidance version and pause automatic changes until skill_resume is called.',
   parameters: {type:'object',properties:{role:{type:'string',enum:[...SKILL_ROLES]},version:{type:'string',minLength:1,maxLength:100}},required:['role','version'],additionalProperties:false},
   run: async (args,ctx) => {
@@ -93,7 +93,7 @@ skillTools.push({
     return {role:args.role,active:state.active,pinned:true};
   },
 }, {
-  name: 'skill_resume', kind: 'memory', timeoutMs: 15000,
+  name: 'skill_resume', kind: 'memory', timeoutMs: 30000,
   description: 'Resume automatic updates to a role guidance profile after rollback.',
   parameters:{type:'object',properties:{role:{type:'string',enum:[...SKILL_ROLES]}},required:['role'],additionalProperties:false},
   run:async(args,ctx)=>{

@@ -109,7 +109,7 @@ export const workflowTools: ToolSpec[] = [{
     } catch (error) { await save(ctx.signal.aborted ? "cancelled" : "error"); throw error; }
   },
 }, {
-  name: "workflow_status", kind: "task", timeoutMs: 15000,
+  name: "workflow_status", kind: "task", timeoutMs: 30000,
   description: "Read a namespace-scoped, seven-day workflow status snapshot, including running steps and the age of the last update. A quiet or interrupted run is uncertain, not proof of failure. Status records cannot resume work or establish correctness.",
   parameters: {type:"object", properties:{run_id:{type:"string", minLength:36, maxLength:36}}, required:["run_id"], additionalProperties:false},
   run: async (args, ctx) => {

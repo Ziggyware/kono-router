@@ -1664,7 +1664,8 @@ select.tool-form-in { background: var(--bg-3); color: var(--fg); }
 /* Diff / patch blocks: live + streaming friendly, copy remains valid patch text. */
 .code-block.diff-block pre { padding: 10px 0 12px; }
 .code-block.diff-block code { display: block; min-width: 100%; width: max-content; }
-.hl-diff-line { display: block; padding: 0 14px 0 10px; white-space: inherit; border-left: 3px solid transparent; }
+/* Newline separators already provide line breaks; block spans double-space patches. */
+.hl-diff-line { display: inline; padding: 0 14px 0 10px; white-space: inherit; border-left: 3px solid transparent; }
 .hl-diff-add { color: var(--ok); background: color-mix(in oklab, var(--ok) 14%, transparent); border-left-color: color-mix(in oklab, var(--ok) 70%, transparent); }
 .hl-diff-del { color: var(--bad); background: color-mix(in oklab, var(--bad) 12%, transparent); border-left-color: color-mix(in oklab, var(--bad) 70%, transparent); }
 .hl-diff-hunk { color: var(--vio); background: color-mix(in oklab, var(--vio) 10%, transparent); border-left-color: color-mix(in oklab, var(--vio) 45%, transparent); }

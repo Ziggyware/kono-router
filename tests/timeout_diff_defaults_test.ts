@@ -1,0 +1,25 @@
+import "../tools.ts";
+import { runtimeSettingsSnapshot } from "../engine/runtime-settings.ts";
+function assert(ok: unknown, message: string): asserts ok { if (!ok) throw new Error(message); }
+Deno.test("former 15 second timeout defaults are 30 seconds in server and browser settings", async () => {
+  const settings = runtimeSettingsSnapshot().settings;
+  for (const key of ["KONO_UPSTREAM_READ_IDLE_MS", "KONO_CHAT_KILL_CEIL_FAST_MS", "KONO_CHAT_KILL_CEIL_SMART_MS", "KONO_CHAT_KILL_CEIL_CODE_MS", "KONO_CHAT_TIER1_SMART_MS", "KONO_CHAT_TIER1_CODE_MS", "KONO_IMAGE_JOB_STATUS_MS", "KONO_TOOL_WORKFLOW_STATUS_TIMEOUT_MS", "KONO_TOOL_FS_READ_SYMBOL_TIMEOUT_MS", "KONO_TOOL_WS_CHECK_TIMEOUT_MS", ...["CATALOG", "HISTORY", "ROLLBACK", "RESUME"].map(n=>`KONO_TOOL_SKILL_${n}_TIMEOUT_MS`)]) {
+    const setting = settings.find(s=>s.name===key);
+    assert(setting?.default === 30000, `${key}: ${setting?.default}`);
+  }
+  const source = await Deno.readTextFile("ui/timing-settings.js");
+  const timings = new Function(`${source};return globalThis.KONO_UI_TIMINGS;`)();
+  for (const key of ["timing_editor_completion_1", "timing_editor_semantic_2", "timing_improvement_io_1", "timing_workspace_analyze_1"]) assert(timings[key].default===30000,key);
+});
+Deno.test("diff highlighting preserves genuine blank lines and copied text without block/newline double spacing", async () => {
+  const source = await Deno.readTextFile("ui/core-markdown.js");
+  const highlight = new Function(`${source.slice(0,source.indexOf("const mdlib"))};return highlightCode;`)();
+  const patch = '--- a/x\n+++ b/x\n@@ -1,3 +1,3 @@\n-old\n+new\n \n+\n-\n <tag>\n';
+  for (const lang of ["diff", "patch", "udiff"]) {
+    const html = highlight(patch,lang);
+    const text = html.replace(/<[^>]*>/g,"").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&");
+    assert(text===patch,"highlighting must preserve every newline and escaped text");
+  }
+  const css = await Deno.readTextFile("ui/dashboard.css");
+  assert(/\.hl-diff-line\s*\{\s*display:\s*inline;/.test(css),"newline-delimited diff spans must not be block elements");
+});
