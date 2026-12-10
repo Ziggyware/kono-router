@@ -43,34 +43,36 @@ feature/quality backlog remains in [TODO.md](TODO.md).
    particularly for long reasoning/build sessions; configure rather than
    silently weakening interactive deadlines.
 
-## Known failing regression checks
+## Regression failures resolved — 2026-12-10
 
-Most recent full suite after the Tools layout fix: **445 passed, 5 failed,
-22 ignored**. The five failures are:
+The five failures from the previous PR are fixed:
 
-- `tests/code_index_test.ts`: architecture size contract; `routes/chat/setup.ts`
-  exceeds its 24 KB cohesive-file ceiling (baseline was already 25,795 bytes).
-  Extract a cohesive module rather than raising the ceiling.
-- `tests/code_index_test.ts`: CLI freshness assertion and committed generated
-  `CODE_INDEX.md` freshness assertion (two failures). Regenerate with
-  `deno task index` after source edits; do not hand-edit the artifact.
-- `tests/workspace_find_test.mjs`: literal/case/whole-word/per-line exclusions
-  assertion. Determine whether the implementation or expectation is wrong;
-  preserve regex/literal/case/whole-word/file filtering contracts.
-- `tests/workspace_studio_test.ts`: `index.html` uses missing SVG symbol `i-cpu`.
-  Add a suitable symbol or replace the reference with an existing appropriate one.
+- Extracted first-token escalation/bench recovery into `routes/chat/dispatch.ts`,
+  bringing setup below the 24 KB cohesive-file ceiling. The architecture check
+  then exposed two more oversized baseline JS files; extracted generation
+  validation into `ui/chat-render-settings.js` and unified find into
+  `ui/workspace-kit-editor-find.js`, preserving classic-script load order and
+  function names. No size ceilings were raised.
+- Regenerated `CODE_INDEX.md` using the task; both freshness tests pass.
+- Corrected the stale find test to inspect positions from structured match
+  records. Production behavior was correct; added explicit offsets/length/text
+  coverage so replacement/rendering metadata cannot regress unnoticed.
+- Added the missing `i-cpu` SVG symbol; studio DOM integrity now passes.
 
-The Tools source-contract tests and timeout tests pass (8 total).
-Ignored tests, browser behavior and external provider integration are not
-verified by those tests. Follow-up full-suite results belong in the PR and
-work-in-progress log.
+Targeted architecture/index, find, studio, admin route/validation and page/API
+contract tests pass. Full-suite results for this batch are recorded in
+work-in-progress.md. Browser/provider integration remains unverified.
 
 ## Open settings and interface quality issues
 
 - A comprehensive setting inventory and relevance review has not been done.
-  Several env-only AI settings lack safe effective-config diagnostics; UI
-  settings lack cross-field constraints and consistent descriptions of scope,
-  persistence, default, accepted format, units and valid range.
+  Settings → Server environment now edits an explicit allowlist of live-read
+  timeout/budget/heartbeat/retry/strict-error variables, with formats, ranges,
+  defaults, sources, scope and floor/ceiling validation. A configured admin
+  secret and matching header are mandatory. Changes are process-local, not
+  persisted to deployment env or replicated. Credentials, URLs and startup-only
+  variables are intentionally excluded. Other UI settings still need shared
+  cross-field validation and the broader diagnostics/relevance review.
 - Generation/media defaults and legacy/local state have overlapping ownership;
   audit and migrate stored values deliberately. Never expose provider/admin
   secrets in diagnostics, examples, screenshots or browser bundles.

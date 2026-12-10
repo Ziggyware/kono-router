@@ -32,6 +32,7 @@
     <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#9d8cff"/><stop offset=".55" stop-color="#6e5ce4"/><stop offset="1" stop-color="#5141bd"/>
     </linearGradient>
+    <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4m6-4v4M9 18v4m6-4v4M2 9h4m-4 6h4m12-6h4m-4 6h4"/><rect x="9" y="9" width="6" height="6"/></symbol>
     <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20.5 11.6a7.6 7.6 0 0 1-7.6 7.6H8l-3.6 2.6V15A7.6 7.6 0 0 1 12.9 4h.4a7.6 7.6 0 0 1 7.2 7.6Z"/></symbol>
     <symbol id="i-wand" viewBox="0 0 24 24"><path d="M11 3.6 12.6 8.4 17.4 10 12.6 11.6 11 16.4 9.4 11.6 4.6 10 9.4 8.4Z"/><path d="M17.6 14.6l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9Z"/></symbol>
     <symbol id="i-image" viewBox="0 0 24 24"><rect x="3.4" y="4.4" width="17.2" height="15.2" rx="3.2"/><circle cx="8.8" cy="9.8" r="1.5"/><path d="m4.2 17.2 4.6-4.4a2 2 0 0 1 2.7 0l4.2 4M14 14.6l2-1.9a2 2 0 0 1 2.7 0l1.9 1.8"/></symbol>
@@ -653,6 +654,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           <button type="button" data-settings-target="settings-generation">Generation</button>
           <button type="button" data-settings-target="settings-ai-features">AI features</button>
           <button type="button" data-settings-target="settings-connection">Connection</button>
+          <button type="button" data-settings-target="settings-environment">Server environment</button>
           <button type="button" data-settings-target="settings-data">Data</button>
           <button type="button" data-settings-target="settings-about">About</button>
         </nav>
@@ -926,6 +928,18 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
             <span id="set-cstat" class="dim grow"></span>
           </div>
         </div>
+
+        <section class="setgroup" id="settings-environment" aria-labelledby="environment-title">
+          <div class="setgroup-h"><div><b id="environment-title">Server environment · Admin</b><small>Validated, non-secret live server settings</small></div></div>
+          <p class="dim">Requires a configured server ADMIN_SECRET and the matching admin secret saved under Connection. API authorization still applies. Changes affect only this running process, not deployment variables or other replicas, and are lost on restart. Save permanent values in your hosting environment.</p>
+          <p class="dim">Only supported settings are editable; credentials, keys, URLs and startup-only options are excluded. New work uses live values; existing timers are not rescheduled. Restore returns a setting to its value at server startup.</p>
+          <button class="btn q" id="environment-load" type="button">Authenticate &amp; load settings</button>
+          <p id="environment-status" role="status" aria-live="polite"></p>
+          <form id="environment-form" hidden>
+            <div id="environment-fields"></div>
+            <button class="btn" type="submit">Review &amp; apply changes</button>
+          </form>
+        </section>
 
         <div class="setgroup" id="settings-data">
           <div class="setgroup-h"><svg aria-hidden="true"><use href="#i-file"/></svg>
@@ -1316,6 +1330,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/chat.js"></script>
 <script src="/ui/chat-persistence.js"></script>
 <script src="/ui/chat-render.js"></script>
+<script src="/ui/chat-render-settings.js"></script>
 <script src="/ui/chat-complete.js"></script>
 <script src="/ui/chat-parallel.js"></script>
 <script src="/ui/chat-composer.js"></script>
@@ -1362,6 +1377,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/workspace-kit-harvest.js"></script>
 <script src="/ui/workspace-find.js"></script>
 <script src="/ui/workspace-kit-editor.js"></script>
+<script src="/ui/workspace-kit-editor-find.js"></script>
 <script src="/ui/workspace-kit-recipes.js"></script>
 <script src="/ui/workspace-kit-tools.js"></script>
 <script src="/ui/workspace-kit-wiring.js"></script>
@@ -1380,6 +1396,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/boost-events.js"></script>
 <script src="/ui/improvement-loop.js"></script>
 <script src="/ui/preferences-view.js"></script>
+<script src="/ui/environment-settings.js"></script>
 <script src="/ui/boot.js"></script>
 </body>
 </html>

@@ -247,3 +247,10 @@ main { min-width:0; }
   #ai-code-editor[open] { margin:auto; }
   .ace-body .row > div { min-width:0; }
 }
+
+/* Environment controls share existing settings rows without fixed widths. */
+#environment-fields details { margin:12px 0; }
+#environment-fields summary { cursor:pointer; padding:10px 0; font-weight:650; }
+#environment-fields small { display:block; overflow-wrap:anywhere; }
+.environment-control { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.environment-control input { width:130px; max-width:100%; }
