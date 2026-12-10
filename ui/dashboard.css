@@ -679,12 +679,31 @@ details.rs .rhd { flex: none; }
 .rk-plan { color: var(--blue); } .rk-check { color: var(--vio); } .rk-doubt { color: var(--warn); } .rk-done { color: var(--ok); }
 .rk-q { color: var(--fg); font-style: italic; }
 .rleg .rk-q { font-style: normal; }
-.tcalls { display: grid; gap: 8px; margin: 10px 0; }
-.tc { border: 1px solid var(--line); border-left: 2px solid var(--vio); border-radius: var(--r-sm); overflow: hidden; background: var(--bg-2); }
-.tc .h { display: flex; gap: 10px; align-items: center; padding: 7px 12px; border-bottom: 1px solid var(--line); }
-.tc .h b { color: var(--vio); font: 600 11.5px/1.2 var(--mono); }
-.tc pre { border: 0; border-radius: 0; margin: 0; padding: 8px 12px; white-space: pre-wrap; background: transparent; }
-.tc textarea { width: 100%; border: 0; border-top: 1px solid var(--line); border-radius: 0; min-height: 40px; background: var(--surface); }
+/* Tool calls hang off the response that produced them. The whole section is one
+   closed disclosure (indented under the answer); each call inside it is another
+   closed row whose body is the raw request and response. Hierarchy = nesting. */
+.tcalls { margin: 10px 0 0; }
+.tcalls[hidden] { display: none; }
+.tc-group > summary { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; color: var(--dim); font: 11px/1.5 var(--mono); cursor: pointer; list-style: none; user-select: none; }
+.tc-group > summary::-webkit-details-marker { display: none; }
+.tc-group > summary::before { content: "\25B8"; font-size: 9px; }
+.tc-group[open] > summary::before { content: "\25BE"; }
+.tc-group > summary:hover { color: var(--fg); }
+.tcg-count { color: var(--fg); }
+.tc-list { display: grid; gap: 6px; margin: 4px 0 2px 4px; padding-left: 10px; border-left: 1px solid var(--line); }
+details.tc { border: 1px solid var(--line); border-left: 2px solid var(--vio); border-radius: var(--r-sm); background: var(--bg-2); overflow: hidden; }
+details.tc > summary { display: flex; gap: 8px; align-items: center; padding: 5px 10px; cursor: pointer; list-style: none; user-select: none; }
+details.tc > summary::-webkit-details-marker { display: none; }
+details.tc > summary::before { content: "\25B8"; color: var(--dim); font-size: 9px; }
+details.tc[open] > summary::before { content: "\25BE"; }
+details.tc > summary:hover { background: var(--bg-3); }
+details.tc[open] > summary { border-bottom: 1px solid var(--line); }
+details.tc > summary b { color: var(--vio); font: 600 11.5px/1.2 var(--mono); }
+.tc-body { display: grid; }
+.tc-lbl { padding: 6px 12px 2px; color: var(--dim); font: 10px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .05em; }
+.tc-pre { margin: 0; padding: 0 12px 8px; max-height: 260px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: transparent; border: 0; border-radius: 0; font: 11px/1.55 var(--mono); color: var(--fg); }
+.tc-note { padding: 2px 12px 8px; color: var(--dim); font-size: 11px; }
+details.tc textarea { width: 100%; border: 0; border-top: 1px solid var(--line); border-radius: 0; min-height: 40px; background: var(--surface); }
 .foot { display: flex; gap: 4px 10px; align-items: center; margin-top: 9px; color: var(--dim); font: 11px/1.6 var(--mono); flex-wrap: wrap; }
 .foot button { background: none; border: 0; color: var(--dim); cursor: pointer; padding: 0; font: inherit; border-bottom: 1px dotted transparent; }
 .foot button:hover { color: var(--acc); border-bottom-color: var(--acc-line); }
@@ -1673,18 +1692,9 @@ select.tool-form-in { background: var(--bg-3); color: var(--fg); }
 .hl-diff-ctx { color: var(--fg); }
 
 /* Tool-call diff previews (live streaming). */
-.tc .tc-diff { border: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); border-radius: 0; margin: 0; background: transparent; box-shadow: none; }
-.tc .tc-diff pre { padding: 8px 0; max-height: 320px; overflow: auto; }
+.tc .tc-diff { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; margin: 0; background: transparent; box-shadow: none; }
+.tc .tc-diff pre { padding: 8px 12px; max-height: 320px; overflow: auto; }
 .tc .tc-diff .code-bar { border-bottom: 1px solid var(--line-2); background: color-mix(in oklab, var(--bg-3) 70%, transparent); }
-.tc-raw { border-top: 1px solid var(--line); }
-.tc-raw > summary { cursor: pointer; padding: 6px 12px; color: var(--dim); font: 11px/1.4 var(--mono); user-select: none; list-style: none; }
-.tc-raw > summary::-webkit-details-marker { display: none; }
-.tc-raw > summary::before { content: '▸ '; color: var(--dim); }
-.tc-raw[open] > summary::before { content: '▾ '; }
-.tc-raw > summary:hover { color: var(--fg); }
-.tc-raw[open] > summary { border-bottom: 1px solid var(--line); }
-.tc-raw pre { max-height: 220px; overflow: auto; }
-.tc-live-kind { padding: 5px 12px 0; color: var(--dim); font: 10px/1.2 var(--mono); text-transform: uppercase; letter-spacing: .04em; }
 
 /* Tool result messages (diff-aware). */
 .msg.t .body.tool-result { padding: 10px 12px; }
