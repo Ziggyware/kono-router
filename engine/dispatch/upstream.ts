@@ -1,3 +1,4 @@
+import { timeoutSetting, withReadDeadline } from "./timeouts.ts";
 import type { CompletionResult, Delta, Json, ToolCallDelta, UpstreamStream } from "../../types.ts";
 import { UNIVERSAL_MODEL_ALIAS } from "../../state.ts";
 import { normalizeToolName } from "../../tools.ts";
@@ -14,9 +15,9 @@ const MAX_ERROR_BODY_BYTES = 8_192;
 export async function readBoundedErrorBody(res: Response, maxBytes = MAX_ERROR_BODY_BYTES): Promise<string> {
   if (!res.body) return "";
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const reader = res.body.getReader();
   try {
     const read = async (): Promise<Uint8Array> => {
-      const reader = res.body!.getReader();
       const chunks: Uint8Array[] = [];
       let total = 0;
       try {
@@ -29,7 +30,7 @@ export async function readBoundedErrorBody(res: Response, maxBytes = MAX_ERROR_B
           if (total >= maxBytes) break;
         }
       } finally {
-        await reader.cancel().catch(() => {});
+        void reader.cancel().catch(() => {});
       }
       const out = new Uint8Array(total);
       let off = 0;
@@ -39,7 +40,7 @@ export async function readBoundedErrorBody(res: Response, maxBytes = MAX_ERROR_B
     const bytes = await Promise.race([
       read(),
       new Promise<Uint8Array>((resolve) => {
-        timer = setTimeout(() => { res.body?.cancel().catch(() => {}); resolve(new Uint8Array(0)); }, 1_500);
+        timer = setTimeout(() => { void reader.cancel().catch(() => {}); resolve(new Uint8Array(0)); }, 1_500);
       }),
     ]);
     return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
@@ -60,6 +61,43 @@ export const COMMIT_CHARS = 64;
 // Resolves at the first validated tokens (or a tool call), not at completion: the race is decided
 // on time-to-first-token and the winner's remainder is piped, never buffered.
 export async function openUpstream(
+  url: string, headers: Record<string, string>, payload: Record<string, unknown>,
+  signal: AbortSignal, stream = true,
+): Promise<UpstreamStream> {
+  const ctrl = new AbortController();
+  const forward = () => ctrl.abort(signal.reason);
+  if (signal.aborted) forward();
+  else signal.addEventListener("abort", forward, { once: true });
+  const cleanup = () => signal.removeEventListener("abort", forward);
+  const abort = (error: Error) => ctrl.abort(error);
+  try {
+    const up = await withReadDeadline(
+      openUpstreamInner(url, headers, payload, ctrl.signal, stream),
+      timeoutSetting("KONO_UPSTREAM_FIRST_TOKEN_MS", 20_000), abort, "FIRST_TOKEN",
+    );
+    const tail = up.tail;
+    up.tail = (async function* () {
+      try {
+        for (;;) {
+          const r = await withReadDeadline(tail.next(), timeoutSetting("KONO_UPSTREAM_READ_IDLE_MS", 15_000), abort, "READ_IDLE");
+          if (r.done) return;
+          yield r.value;
+        }
+      } finally {
+        ctrl.abort(new Error("UPSTREAM_CLOSED"));
+        cleanup();
+        void tail.return(undefined).catch(() => {});
+      }
+    })();
+    return up;
+  } catch (error) {
+    ctrl.abort(error);
+    cleanup();
+    throw error;
+  }
+}
+
+async function openUpstreamInner(
   url: string,
   headers: Record<string, string>,
   payload: Record<string, unknown>,

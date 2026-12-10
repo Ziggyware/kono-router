@@ -373,3 +373,31 @@ Tests that exercise live provider availability can be environment-dependent; use
 | Catalog seems stale | Inspect `/health`, model discovery logs, and the server-side provider configuration; scheduled probes remain automatic. |
 
 For API schemas, see [`openapi.json`](openapi.json) or `/docs`. For release notes, see [`CHANGES.md`](CHANGES.md).
+### Interactive chat deadlines
+
+All values below are positive milliseconds; invalid/non-positive values use the
+stated default. Values are capped at 1,800,000 ms unless noted. Configure these
+server-side, not in dashboard generation params. `MODE` is `FAST`, `SMART`, `CODE`,
+or `REASONING`.
+
+| Environment setting | Default | Scope |
+| --- | --- | --- |
+| `KONO_UPSTREAM_FIRST_TOKEN_MS` | 20000 | Per wire-negotiation rung: connect, headers and validated first tokens combined; aborts the fetch |
+| `KONO_UPSTREAM_READ_IDLE_MS` | 15000 | Pending next parsed delta after commit, including buffered body collection; aborts the fetch |
+| `KONO_CHAT_TIMEOUT_MODE_MS` | 120000; REASONING 300000 | Shared global dispatch/generation deadline, across tiers, tool rounds and retries |
+| `KONO_CHAT_TIER1_MODE_MS` | FAST 10000; SMART/CODE 15000; REASONING 30000 | First-token tier budget |
+| `KONO_CHAT_TIER2_MODE_MS`, `KONO_CHAT_TIER3_MODE_MS`, `KONO_CHAT_TIER4_MODE_MS` | 10000; REASONING 20000 | Each subsequent first-token tier budget |
+| `KONO_CHAT_KILL_FLOOR_MODE_MS` | FAST 4000; SMART/CODE 6000; REASONING 20000 | Adaptive per-attempt floor (later tiers retain their smaller floor if applicable) |
+| `KONO_CHAT_KILL_CEIL_MODE_MS` | 15000; REASONING 45000 | Adaptive per-attempt ceiling, clamped to at least the floor |
+| `KONO_CHAT_BENCH_WAIT_MS` | 1000 (cap 10000) | At most one bench-reset retry wait per dispatch |
+
+For example, `KONO_CHAT_TIMEOUT_SMART_MS=180000` raises smart-mode's global
+budget. The shortest applicable deadline wins; increasing only the attempt
+ceiling cannot override a tier or upstream-first-token deadline. Global timing
+currently begins after setup/preflight, not at HTTP acceptance. Keepalives and
+buffered whitespace are transport liveness only: they do not reset these
+upstream deadlines. Timeout failures use `TIMEOUT_UPSTREAM_FIRST_TOKEN` or
+`TIMEOUT_UPSTREAM_READ_IDLE` tags and the existing `timeout` failure class.
+A response already streamed to the caller is not transparently restarted.
+Bench waits and tier budgets are recorded in request traces; live UI retry
+reason/status reporting and cancellation of uncooperative tools remain follow-ups.

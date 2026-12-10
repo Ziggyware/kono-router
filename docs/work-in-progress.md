@@ -74,3 +74,30 @@ Workspace restore now records a discoverable pre-restore safety checkpoint and c
 ### Durable workflow foundation
 
 The opt-in `durable_workflow_*` journal persists plans and step claims in configured KV and supports explicit continuation and operator reconciliation. This is sequential, in-request execution—not an autonomous worker, automatic crash recovery, transactional side effects or exactly-once execution. See `durable-workflows.md`. Live provider and remote KV interoperability remain unverified.
+
+## Reliability batch — 2026-12-10
+
+- Bounded and abortable upstream header/first-token and committed-tail reads;
+  configurable interactive tier, attempt and global budgets; one capped bench
+  reset wait. README documents settings and precedence.
+- Fixed missing specialist runner import discovered by type checking.
+- `deno task check` passes using npm-distributed Deno 2.9.9. Final full suite:
+  443 passed, 5 failed, 22 ignored; all 6 focused timeout tests pass. See
+  TODO reliability notes for the failing cases. No live provider/browser run.
+- Not complete: live routing-status UI, uncooperative tool cancellation, total
+  deadline including preflight, and lower-priority RAG/find/settings work.
+
+## Tools layout and next-session handoff — 2026-12-10
+
+- Fixed closed AI code editor visible over Forge/Evolution controls: author
+  inline flex was overriding the browser closed-dialog rule. Open/closed state
+  now controls display; dialog has a fixed-in-layout Close header and scrollable
+  body, and an accessible title.
+- Tools tabs stick inside the page scroller; shell uses dynamic viewport height
+  while retaining global navigation outside content scrolling. Added two source
+  contracts, not a substitute for real browser testing.
+- Full check passes; focused tests: 8 passed. Final full suite: 445 passed,
+  5 failed, 22 ignored. Adjacent Tools scripts pass node syntax checks.
+- Known defects and exact failure categories: `docs/known-bugs.md`. Next prompt:
+  `docs/next-arena-prompt.md`. Comprehensive settings review and all-screen UI
+  redesign are explicitly future work, not completed in this batch.

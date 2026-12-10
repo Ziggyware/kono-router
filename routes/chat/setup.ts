@@ -1,3 +1,4 @@
+import { timeoutSetting } from "../../engine/dispatch/timeouts.ts";
 /** Normalize chat requests, prepare routing context/budgets, and configure dispatch. */
 import { DEFAULT_MODEL_ID, DEFAULT_TEMPERATURE } from "../../constants.ts";
 import { classifyFailure, isAdminContext, normalizeMessages, preferFailure, toolCaps } from "../../engine/dispatch.ts";
@@ -277,7 +278,7 @@ rankSpan.end("ok", { candidates: ranked.length, near_matches: nearMatches, head:
       });
       root.set({ compute_mode: learnCtx.compute.mode, compute_reason: learnCtx.compute.reason });
     }
-const timeoutMs = mode === "reasoning" ? 1800000 : mode === "fast" ? 450000 : 1200000;
+const timeoutMs = timeoutSetting(`KONO_CHAT_TIMEOUT_${mode.toUpperCase()}_MS`, mode === "reasoning" ? 300_000 : 120_000);
 const master = new AbortController();
 state.globalTimeout = setTimeout(() => master.abort(new Error(`TIMEOUT_GLOBAL: ${timeoutMs}ms`)), timeoutMs);
 c.req.raw.signal.addEventListener("abort", () => master.abort(new Error("CLIENT_DISCONNECTED")), { once: true });
@@ -304,13 +305,13 @@ const tiers: Array<{
         label: "mode-ranked",
         cap: Math.round(clampNum(Number(Deno.env.get("MESH_RACE_TIER1_ATTEMPTS")) || 12, 1, 500)),
         pool: () => Promise.resolve(ranked),
-        budgetMs: mode === "fast" ? 15_000 : mode === "reasoning" ? 60_000 : 30_000,
+        budgetMs: timeoutSetting(`KONO_CHAT_TIER1_${mode.toUpperCase()}_MS`, mode === "reasoning" ? 30_000 : mode === "fast" ? 10_000 : 15_000),
       },
       {
         label: "cross-lane-proven",
         cap: 32,
         policy: ESCALATION_POLICY,
-        budgetMs: 25_000,
+        budgetMs: timeoutSetting(`KONO_CHAT_TIER2_${mode.toUpperCase()}_MS`, mode === "reasoning" ? 20_000 : 10_000),
         pool: async () => {
           const proven: RankOptions = { includeCoolingDown: true, verifiedOnly: true };
           const lanes: RoutingMode[] = ["fast", "smart", "code", "reasoning"];
@@ -324,7 +325,7 @@ const tiers: Array<{
         label: "full-catalog",
         cap: 256,
         policy: WIDE_POLICY,
-        budgetMs: 25_000,
+        budgetMs: timeoutSetting(`KONO_CHAT_TIER3_${mode.toUpperCase()}_MS`, mode === "reasoning" ? 20_000 : 10_000),
         pool: async () => untried(await safeRanked(mode, { unrestricted: true })),
       },
       {
@@ -332,7 +333,7 @@ const tiers: Array<{
         cap: 10_000,
         allowRetried: true,
         policy: SWEEP_POLICY,
-        budgetMs: 25_000,
+        budgetMs: timeoutSetting(`KONO_CHAT_TIER4_${mode.toUpperCase()}_MS`, mode === "reasoning" ? 20_000 : 10_000),
         pool: async () => {
           try {
             return await allSweepCandidates(mode);
@@ -347,6 +348,7 @@ let stickyTupleId: string | null = null;
 const dispatchOnce = async (): Promise<Dispatched> => {
       let err: unknown = null;
       for (const [i, tier] of tiers.entries()) {
+        if (master.signal.aborted) throw master.signal.reason;
         let candidates: ScoredCandidate[] = [];
         try {
           const poolList = await tier.pool();
@@ -394,7 +396,7 @@ const dispatchOnce = async (): Promise<Dispatched> => {
       }
       throw err ?? new Error("All configured endpoints exhausted");
     };
-const BENCH_RESET_WAITS_MS = [1_000, 5_000, 10_000, 20_000, 40_000, 60_000, 60_000, 60_000, 60_000, 60_000];
+const BENCH_RESET_WAITS_MS = [timeoutSetting("KONO_CHAT_BENCH_WAIT_MS", 1_000, 10_000)];
 const dispatch = async (): Promise<Dispatched> => {
       for (let attempt = 0; ; attempt++) {
         try {
@@ -412,15 +414,19 @@ const dispatch = async (): Promise<Dispatched> => {
             ? await resetBenchedEndpoints().catch(() => 0)
             : 0;
           if (lifted === 0 && (!rateLimited || attempt >= 1)) throw e;
-          const waitMs = lifted === 0 && failure.retryAfterSec
-            ? Math.max(BENCH_RESET_WAITS_MS[attempt], Math.min(failure.retryAfterSec * 1000, 10_000))
-            : BENCH_RESET_WAITS_MS[attempt];
+          const waitMs = BENCH_RESET_WAITS_MS[attempt];
           root.event("bench_reset_retry", { attempt: attempt + 1, lifted, wait_ms: waitMs, error: text.slice(0, 160) });
           console.warn(`[race] ${rateLimited ? "rate-limit wall" : "benched catalog"}: lifted ${lifted} bench(es); retry ${attempt + 1}/${BENCH_RESET_WAITS_MS.length} in ${waitMs}ms`);
           tried.clear();
           await new Promise<void>((resolve) => {
-            const t = setTimeout(resolve, waitMs);
-            master.signal.addEventListener("abort", () => { clearTimeout(t); resolve(); }, { once: true });
+            const done = () => {
+              clearTimeout(t);
+              master.signal.removeEventListener("abort", done);
+              resolve();
+            };
+            const t = setTimeout(done, waitMs);
+            if (master.signal.aborted) done();
+            else master.signal.addEventListener("abort", done, { once: true });
           });
           if (master.signal.aborted) throw e;
         }

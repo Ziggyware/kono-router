@@ -1,3 +1,4 @@
+import { timeoutSetting } from "../../engine/dispatch/timeouts.ts";
 /** Chat hedged dispatch, tool-call guard/grading and degraded responses — see routes/dispatch/*.ts. */
 
 import { recordTupleFailure } from "../../engine/learning.ts";
@@ -80,10 +81,7 @@ export const SWEEP_POLICY: HedgePolicy = {
 
 /** Portable AbortSignal.any: a tier can be cut without killing the request. */
 export function combineSignals(a: AbortSignal, b: AbortSignal): AbortSignal {
-  const ctrl = new AbortController();
-  a.addEventListener("abort", () => ctrl.abort(a.reason), { once: true });
-  b.addEventListener("abort", () => ctrl.abort(b.reason), { once: true });
-  return ctrl.signal;
+  return AbortSignal.any([a, b]);
 }
 
 
@@ -106,7 +104,11 @@ export async function hedgedDispatch(
   span: Span,
   policyOverride?: HedgePolicy,
 ): Promise<Dispatched> {
-  const policy = policyOverride ?? HEDGE[mode];
+  const base = policyOverride ?? HEDGE[mode];
+  const floor = timeoutSetting(`KONO_CHAT_KILL_FLOOR_${mode.toUpperCase()}_MS`, Math.min(base.killFloorMs, mode === "reasoning" ? 20_000 : 6_000));
+  const policy = { ...base, killFloorMs: floor, killCeilMs: Math.max(floor,
+    timeoutSetting(`KONO_CHAT_KILL_CEIL_${mode.toUpperCase()}_MS`, mode === "reasoning" ? 45_000 : 15_000)) };
+
   const pending = order.filter((c) => !tried.has(c.tupleId)).slice(0, maxAttempts);
   // One in-flight attempt per provider: forces provider diversity and avoids self-inflicted 429s.
   const busy = new Set<string>();
