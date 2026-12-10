@@ -17,13 +17,19 @@ function wspHarvestBlocks(markdown) {
     const info = m[1].trim().toLowerCase();
     const lang = info.split(/[\s:{"']/)[0] || "";
     const code = m[2].replace(/\n$/, "");
-    if (code.trim().length < 8) continue;
+    if (!code.trim()) continue;
     n++;
     const firstLine = code.split("\n", 1)[0].trim();
     const commentName = firstLine.match(/^(?:\/\/|\/\*+|<!--|#)\s*(?:(?:file(?:name)?|path)\s*:\s*([A-Za-z0-9_@.-]+(?:\/[A-Za-z0-9_@.-]+)*\.[a-z0-9]+)|([A-Za-z0-9_@.-]+(?:\/[A-Za-z0-9_@.-]+)*\.(?:html?|css|m?js|jsx|tsx?|py|json|ya?ml|sql|sh|md|svg|toml)))\s*(?:\*+\/|-->)?\s*$/i);
     const named = (commentName?.[1] || commentName?.[2])
       || info.match(/(?:title=|file=)["']?([A-Za-z0-9_.-]+\.(?:html?|css|m?js|jsx|tsx?|py|json|ya?ml|sql|sh|md))["']?/)?.[1];
-    let path = named;
+    // A filename label immediately before a fence is common for tiny files
+    // such as `package.json` (1 line): followed by `{}`.
+    const before = src.slice(0, m.index).trimEnd();
+    const label = before.match(/(?:^|\n)[^\S\n]*`([^`\n]+\.[a-zA-Z0-9]+)`(?:[ \t]*\([^\n)]*\))?[ \t]*:[ \t]*$/);
+    const labelPath = label?.[1];
+    const safeLabel = labelPath && /^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))[A-Za-z0-9_@./-]+$/.test(labelPath) ? labelPath : null;
+    let path = named || safeLabel;
     if (!path) {
       if (["html", "xml"].includes(lang) || /<!doctype html|<html[\s>]/i.test(code)) path = used.has("index.html") ? "page.html" : "index.html";
       else if (["css", "scss", "sass"].includes(lang)) path = "style.css";

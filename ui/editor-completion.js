@@ -73,7 +73,7 @@ function editorCompletionAttach(ed, path) {
     timer = setTimeout(async () => {
       let timedOut = false;
       const failed = (message) => { if (id !== revision) return; timedOut = true; terminate(); if (ed.isConnected && document.activeElement === ed) { box.hidden = false; head.textContent = message; list.replaceChildren(); position(); } };
-      deadline = setTimeout(() => failed('Suggestions timed out. Try again.'), (globalThis.konoTiming?.('timing_editor_completion_1') ?? 15000));
+      deadline = setTimeout(() => failed('Suggestions timed out. Try again.'), (globalThis.konoTiming?.('timing_editor_completion_1') ?? 30000));
       try {
         const files = Object.create(null);
         if (typeof wsFiles !== 'undefined' && typeof wspFetch === 'function') {

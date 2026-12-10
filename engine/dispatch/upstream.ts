@@ -136,7 +136,7 @@ async function openUpstreamInner(
   const declared = Array.isArray(payload.tools)
     ? new Set((payload.tools as Json[]).map((t) => normalizeToolName(String(((t?.function ?? t) as Json)?.name ?? ""))).filter(Boolean))
     : null;
-  const refined = refineDeltas(parseDeltas(readIdleBody(res.body, signal, abort, timeoutSetting("KONO_UPSTREAM_READ_IDLE_MS", 15_000), committed)));
+  const refined = refineDeltas(parseDeltas(readIdleBody(res.body, signal, abort, timeoutSetting("KONO_UPSTREAM_READ_IDLE_MS", 30_000), committed)));
   const lifted = declared?.size ? liftTextToolCalls(refined, declared) : refined;
   // Guard the tail too: a model that opens with prose and then dumps an
   // unfenced HTML document or raw HTTP header block is cut off before any of

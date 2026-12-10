@@ -1,3 +1,4 @@
+import { replaceLineEndingAnchor } from "./edit-eol.ts";
 // The edit engine behind fs_patch: literal, verifiable, and explicit about how
 // every replacement landed.
 //
@@ -5,9 +6,7 @@
 // anchor misses exactly, three recoveries are tried in order and each one is
 // reported, never silent: line-ending translation (CRLF files edited with LF
 // anchors), whitespace-insensitive matching with the replacement re-indented to
-// the file's indentation, and — if both fail — a precise miss report pointing
-// at the closest line and the first diverging line, so the next attempt can be
-// corrected without re-reading the whole file.
+// the file's indentation, then a precise miss report for recovery.
 
 export interface StringEdit { old: string; new: string; replace_all?: boolean }
 export interface LineEdit { start_line: number; end_line: number; new: string }
@@ -390,10 +389,13 @@ export function applyEdits(content: string, edits: Edit[]): { text: string; repo
     if (!old) throw new Error(`edit ${i}: old is empty (to insert, anchor on a neighbouring line and repeat it in new)`);
     let match = "exact";
     let hits = occurrences(text, old);
-    if (!hits.length && crlf && !old.includes("\r") && old.includes("\n")) {
-      const o = old.replace(/\n/g, "\r\n");
-      const h = occurrences(text, o);
-      if (h.length) { old = o; next = next.replace(/\r?\n/g, "\r\n"); hits = h; match = "crlf"; }
+    if (!hits.length) {
+      const recovered = replaceLineEndingAnchor(text, old, next, e.replace_all === true);
+      if (recovered) {
+        reports.push({ edit: i, replacements: recovered.replacements, match: "crlf", line: lineAt(text, recovered.start) });
+        text = recovered.text;
+        continue;
+      }
     }
     if (hits.length) {
       if (hits.length > 1 && e.replace_all !== true) {

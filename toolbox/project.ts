@@ -151,7 +151,7 @@ export const projectTools: ToolSpec[] = [
     name: "ws_check",
     kind: "files",
     aliases: ["check_project", "lint", "typecheck", "check_workspace", "ws_lint"],
-    timeoutMs: 15_000,
+    timeoutMs: 30_000,
     description:
       "Statically check the workspace project the way the browser preview will load it: JS/TS/JSX syntax (with line:col), unresolvable or non-module imports, imported names a file does not export, missing default exports, Node built-ins, HTML src/href to missing files, inline <script>/<style> errors, JSON and CSS errors, plus semantic bugs found by the TypeScript checker over JS and TS — assignment to a const, misspelled names and properties (with did-you-mean suggestions), undeclared identifiers, redeclarations, use before declaration, non-callable calls, wrong argument counts (and type errors in .ts/.tsx, as warnings). Each diagnostic has the surrounding lines. Run it after a set of edits; fix errors and actionable warnings, and explain any intentional server-only or external-dependency warning rather than silently ignoring it.",
     parameters: {

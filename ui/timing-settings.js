@@ -59,8 +59,8 @@ globalThis.KONO_UI_TIMINGS = Object.freeze({
   "timing_editor_completion_1": {
     "group": "timing:editor completion",
     "label": "Suggestion request deadline (ms)",
-    "hint": "Maximum wait before this browser operation times out. Other request/server deadlines may end it earlier. Used by ui/editor-completion.js in editorCompletionAttach. Integer 1–300000 ms; default 15000 ms. Device-local, independent of server settings.",
-    "default": 15000,
+    "hint": "Maximum wait before this browser operation times out. Other request/server deadlines may end it earlier. Used by ui/editor-completion.js in editorCompletionAttach. Integer 1–300000 ms; default 30000 ms. Device-local, independent of server settings.",
+    "default": 30000,
     "min": 1,
     "max": 300000
   },
@@ -75,16 +75,16 @@ globalThis.KONO_UI_TIMINGS = Object.freeze({
   "timing_editor_semantic_2": {
     "group": "timing:editor semantic",
     "label": "Semantic request deadline (ms)",
-    "hint": "Delay before the browser action runs. Lower values improve responsiveness but may run before rendering or background work settles. Used by ui/editor-semantic.js in editorAttach. Integer 1–300000 ms; default 15000 ms. Device-local, independent of server settings.",
-    "default": 15000,
+    "hint": "Delay before the browser action runs. Lower values improve responsiveness but may run before rendering or background work settles. Used by ui/editor-semantic.js in editorAttach. Integer 1–300000 ms; default 30000 ms. Device-local, independent of server settings.",
+    "default": 30000,
     "min": 1,
     "max": 300000
   },
   "timing_improvement_io_1": {
     "group": "timing:improvement io",
     "label": "Candidate validation deadline (ms)",
-    "hint": "Maximum wait before this browser operation times out. Other request/server deadlines may end it earlier. Used by ui/improvement-io.js in improvementValidate. Integer 1–300000 ms; default 15000 ms. Device-local, independent of server settings.",
-    "default": 15000,
+    "hint": "Maximum wait before this browser operation times out. Other request/server deadlines may end it earlier. Used by ui/improvement-io.js in improvementValidate. Integer 1–300000 ms; default 30000 ms. Device-local, independent of server settings.",
+    "default": 30000,
     "min": 1,
     "max": 300000
   },
@@ -147,8 +147,8 @@ globalThis.KONO_UI_TIMINGS = Object.freeze({
   "timing_workspace_analyze_1": {
     "group": "timing:workspace analyze",
     "label": "Rename analysis deadline (ms)",
-    "hint": "Maximum wait before this browser operation times out. Other request/server deadlines may end it earlier. Used by ui/workspace-analyze.js in wiRename. Integer 1–300000 ms; default 15000 ms. Device-local, independent of server settings.",
-    "default": 15000,
+    "hint": "Maximum wait before this browser operation times out. Other request/server deadlines may end it earlier. Used by ui/workspace-analyze.js in wiRename. Integer 1–300000 ms; default 30000 ms. Device-local, independent of server settings.",
+    "default": 30000,
     "min": 1,
     "max": 300000
   },

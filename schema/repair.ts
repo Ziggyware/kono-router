@@ -1,7 +1,8 @@
+import { parseContainerString } from "./container-string.ts";
 import { clamp } from "../math.ts";
 import { isPlainObject } from "../tools-text.ts";
 import type { Json } from "../tools-text.ts";
-import { MAX_DEPTH, MAX_NODES, asNumber, asString, cachedRegex, cloneJson } from "./helpers.ts";
+import { MAX_NODES, asNumber, asString, cachedRegex, cloneJson } from "./helpers.ts";
 import type { JsonValue } from "./helpers.ts";
 
 // ---------------------------------------------------------------------------
@@ -118,26 +119,6 @@ function canonical(v: unknown): string {
 
 
 
-/** Decode only a real JSON container, allowing common fence/double-encoding wrappers. */
-function parseContainerString(raw: string, wanted: "array" | "object"): unknown {
-  let text = raw.trim();
-  const fence = text.match(/^```(?:json|jsonc|javascript|js)?\s*([\s\S]*?)```$/i);
-  if (fence?.[1]) text = fence[1].trim();
-  // Providers can repeatedly serialize a nested object across tool rounds.
-  // Use the existing schema depth ceiling, not a separate three-wrapper cap.
-  for (let depth = 0; depth < MAX_DEPTH; depth++) {
-    let parsed: unknown;
-    try { parsed = JSON.parse(text); } catch { return undefined; }
-    if (wanted === "array" && Array.isArray(parsed)) return parsed;
-    if (wanted === "object" && isPlainObject(parsed)) return parsed;
-    if (typeof parsed !== "string") return undefined;
-    text = parsed.trim();
-    const nestedFence = text.match(/^```(?:json|jsonc|javascript|js)?\s*([\s\S]*?)```$/i);
-    if (nestedFence?.[1]) text = nestedFence[1].trim();
-  }
-  return undefined;
-}
-
 /** Type coercion ladder. Returns undefined when the value cannot be coerced. */
 function coerceToType(value: unknown, type: string): unknown {
   switch (type) {
@@ -196,6 +177,9 @@ function coerceToType(value: unknown, type: string): unknown {
         if (Array.isArray(parsedArray)) return parsedArray;
         const parsedObject = parseContainerString(t, "object");
         if (isPlainObject(parsedObject)) return [parsedObject];
+        // A failed container decode must not become a comma-separated list:
+        // commas inside source-code edits are data, not list separators.
+        if (/^(?:[\[{"'`])/.test(t)) return undefined;
         if (t.includes(",")) return t.split(",").map((s: string) => s.trim());
         return [t];
       }

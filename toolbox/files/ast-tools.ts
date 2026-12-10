@@ -171,7 +171,7 @@ export const astFileTools: ToolSpec[] = [
     name: "fs_read_symbol",
     kind: "files",
     aliases: ["read_symbol", "fs_symbol_read"],
-    timeoutMs: 15_000,
+    timeoutMs: 30_000,
     description:
       "Read one exact workspace JS/TS declaration by symbol id or qualified name from fs_outline. Returns source, parameters, spans and current sha256. If a name is ambiguous, returns candidates; use symbol_id to disambiguate.",
     parameters: {

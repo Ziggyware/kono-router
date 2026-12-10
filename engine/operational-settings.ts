@@ -49,7 +49,7 @@ for (const [name, label, description, value, min, max, group] of [
   ['IMAGE_OPENAI', 'OpenAI image attempt', 'Deadline per OpenAI-compatible image generation attempt; charged to the image request total.', 60000, 100, 150000, 'Images'],
   ['IMAGE_POLLINATIONS', 'Pollinations image attempt', 'Deadline per Pollinations generation request; charged to the image request total.', 45000, 100, 150000, 'Images'],
   ['IMAGE_JOB_SUBMIT', 'Image job submit', 'Deadline for submitting a queued image job; does not include subsequent status polling.', 30000, 100, 60000, 'Images'],
-  ['IMAGE_JOB_STATUS', 'Image job status', 'Deadline per queued image status/result poll. Retry waits and the total request cap still apply.', 15000, 100, 60000, 'Images'],
+  ['IMAGE_JOB_STATUS', 'Image job status', 'Deadline per queued image status/result poll. Retry waits and the total request cap still apply.', 30000, 100, 60000, 'Images'],
   ['IMAGE_DOWNLOAD', 'Generated image download', 'Deadline to download generated image bytes after the provider returns a URL.', 30000, 100, 120000, 'Images'],
   ['IMAGE_TOTAL', 'Image request total budget', 'Wall-clock budget for provider sweeps and retries. A provider attempt already in flight also has its own deadline.', 150000, 1000, 150000, 'Images'],
   ['SPECIATION_GENERATE', 'Generated tool proposal', 'Maximum duration of a tool-generation proposal request; not the proposal validation budget.', 180000, 1000, 180000, 'Tools · Generation'],

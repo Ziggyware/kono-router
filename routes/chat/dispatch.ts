@@ -41,7 +41,7 @@ const tiers: Array<{
         label: "mode-ranked",
         cap: Math.round(clampNum(Number(Deno.env.get("MESH_RACE_TIER1_ATTEMPTS")) || 12, 1, 500)),
         pool: () => Promise.resolve(ranked),
-        budgetMs: timeoutSetting(`KONO_CHAT_TIER1_${mode.toUpperCase()}_MS`, mode === "reasoning" ? 30_000 : mode === "fast" ? 10_000 : 15_000),
+        budgetMs: timeoutSetting(`KONO_CHAT_TIER1_${mode.toUpperCase()}_MS`, mode === "reasoning" ? 30_000 : mode === "fast" ? 10_000 : 30_000),
       },
       {
         label: "cross-lane-proven",

@@ -3,6 +3,25 @@
 Status snapshot: 2026-12-10. Reliability batch on `arena/469f6e8e-kono-router`.
 This is a working backlog, not a release plan. Items are grounded in code inspection and the current docs (`docs/work-in-progress.md`, `docs/verification-audit.md`, route/engine/ui source).
 
+## File-update anchors and tiny reply files — 2026-12-10
+
+- [x] Match literal update anchors across LF/CRLF/CR representations in both directions before whitespace/fuzzy recovery, preserving replacement trailing blank lines and refusing duplicate matches unless replace_all is explicit. Existing hash/syntax guards remain unchanged; genuinely stale or ambiguous anchors are not forced.
+- [x] Stop dropping short reply code blocks such as `{}` and `[]` from workspace harvesting. Recognize an adjacent backticked filename label (including a line-count annotation) and retain safe relative paths rather than falling back to data.json.
+- Verification: full suite 507 passed / 0 failed / 22 ignored; full typecheck, index freshness, architecture, harvest JS syntax and diff checks pass. No real browser/provider reproduction tested. Tiny-file fix covers reply harvesting; no general claim that all editor/rendering causes are reproduced.
+
+## Timeout defaults and diff whitespace — 2026-12-10
+
+- [x] Raise all 15,000 ms execution/request timeout defaults to 30,000 ms, including upstream read-idle, non-reasoning attempt ceilings, smart/code tier 1, tool execution and browser request deadlines. Update runtime/browser setting defaults and fallback call sites together; explicit overrides remain honored.
+- [x] Preserve unrelated 15-second heartbeat intervals, cache ages, runner freshness, progress-warning thresholds and app_debug wait safety ceilings.
+- [x] Fix extra visual blank lines in diff output by rendering newline-delimited highlighted spans inline rather than as blocks. Preserve genuine blank lines, escaped source and copyable patch text.
+- Verification: full suite 504 passed / 0 failed / 22 ignored; full typecheck, generated-index freshness, JS timing-settings syntax and diff checks pass. No real browser/provider validation performed.
+
+## Nested stringified edit arguments — 2026-12-10
+
+- [x] Decode literal JSON string control characters (LF/CR/tab) in nested serialized containers without modifying code, quotes, or backslashes. Existing fenced/double-encoded container handling remains supported.
+- [x] Reject malformed/truncated container-looking strings intact instead of splitting on source-code commas into bogus edit entries. Ambiguous quotes and truncated patches are not guessed or auto-completed; file anchor/syntax checks remain in force.
+- Verification: nested container + tool regressions 35 passed / 0 failed. Final full suite: 502 passed / 0 failed / 22 ignored. Full typecheck, architecture checks, generated-index freshness and diff checks pass. No live provider/browser verification.
+
 ## Repeated file-read fix — 2026-12-10
 
 - [x] Replace unbounded workspace line paging with validated byte ranges, content-hash checks, and shared in-flight reads. Preserve exact UTF-8/binary bytes and batch first pages.

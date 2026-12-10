@@ -74,7 +74,7 @@ export const SWEEP_POLICY: HedgePolicy = {
   hedgeMinMs: 60,
   hedgeMaxMs: 1_000,
   killFloorMs: 6_000,
-  killCeilMs: 15_000,
+  killCeilMs: 30_000,
   burst: true,
 };
 
@@ -125,7 +125,7 @@ export async function hedgedDispatch(
   const customPolicy = policyOverride && ![ESCALATION_POLICY, WIDE_POLICY, SWEEP_POLICY, HEDGE[mode]].includes(policyOverride);
   const hedgeMinMs = customPolicy ? base.hedgeMinMs : operationalNumber(`${hedgePrefix}_MIN_MS`);
   const policy = { ...base, hedgeMinMs, hedgeMaxMs: Math.max(hedgeMinMs, customPolicy ? base.hedgeMaxMs : operationalNumber(`${hedgePrefix}_MAX_MS`)), killFloorMs: floor, killCeilMs: Math.max(floor,
-    timeoutSetting(`KONO_CHAT_KILL_CEIL_${mode.toUpperCase()}_MS`, mode === "reasoning" ? 45_000 : 15_000)) };
+    timeoutSetting(`KONO_CHAT_KILL_CEIL_${mode.toUpperCase()}_MS`, mode === "reasoning" ? 45_000 : 30_000)) };
 
   const pending = order.filter((c) => !tried.has(c.tupleId)).slice(0, maxAttempts);
   // One in-flight attempt per provider: forces provider diversity and avoids self-inflicted 429s.

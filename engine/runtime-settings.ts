@@ -10,17 +10,17 @@ function add(name: string, label: string, description: string, fallback: number,
   rules.push({ name, label, description, group, default: fallback, min, max, unit: "ms", legacy, dependsOn });
 }
 add("KONO_UPSTREAM_FIRST_TOKEN_MS", "First-token deadline", "Connect, headers and validated first tokens combined, per wire-negotiation attempt.", 20_000);
-add("KONO_UPSTREAM_READ_IDLE_MS", "Response read idle", "Maximum silence during an outstanding upstream byte read after first-token commitment. Incoming bytes (including heartbeats) reset it; parser buffering is not network silence. First-token and global deadlines still apply.", 15_000);
+add("KONO_UPSTREAM_READ_IDLE_MS", "Response read idle", "Maximum silence during an outstanding upstream byte read after first-token commitment. Incoming bytes (including heartbeats) reset it; parser buffering is not network silence. First-token and global deadlines still apply.", 30_000);
 add("KONO_IDLE_MS", "Transport heartbeat interval", "Keepalive/whitespace interval, not a generation deadline. Does not reset upstream timeouts.", 15_000, 60_000, 50, "Transport", "NOKEY_IDLE_MS");
 add("KONO_CHAT_BENCH_WAIT_MS", "Bench retry wait", "Wait before the single allowed bench-reset recovery retry per dispatch.", 1_000, 10_000);
 for (const mode of ["FAST", "SMART", "CODE", "REASONING"]) {
   const reasoning = mode === "REASONING", fast = mode === "FAST";
   add(`KONO_CHAT_TIMEOUT_${mode}_MS`, "Global generation deadline", "Total deadline from chat handler entry, including setup, dispatch, tool rounds and retries. Auto mode starts provisionally with the largest mode cap; elapsed time is charged when resolved.", reasoning ? 900_000 : 600_000, 1_800_000, 1, mode);
   for (let tier = 1; tier <= 4; tier++) {
-    add(`KONO_CHAT_TIER${tier}_${mode}_MS`, `Tier ${tier} first-token budget`, "Maximum time for this routing tier. The shortest upstream, attempt, tier or global deadline wins.", tier === 1 ? reasoning ? 30_000 : fast ? 10_000 : 15_000 : reasoning ? 20_000 : 10_000, 1_800_000, 1, mode);
+    add(`KONO_CHAT_TIER${tier}_${mode}_MS`, `Tier ${tier} first-token budget`, "Maximum time for this routing tier. The shortest upstream, attempt, tier or global deadline wins.", tier === 1 ? reasoning ? 30_000 : fast ? 10_000 : 30_000 : reasoning ? 20_000 : 10_000, 1_800_000, 1, mode);
   }
   add(`KONO_CHAT_KILL_FLOOR_${mode}_MS`, "Attempt timeout floor", "Adaptive first-token kill floor. Unset uses tier-specific floors; setting a value overrides every tier in this mode.", reasoning ? 20_000 : fast ? 4_000 : 6_000, 1_800_000, 1, mode);
-  add(`KONO_CHAT_KILL_CEIL_${mode}_MS`, "Attempt timeout ceiling", "Adaptive first-token kill ceiling; must be at least the floor. Tier/global/upstream deadlines still apply.", reasoning ? 45_000 : 15_000, 1_800_000, 1, mode);
+  add(`KONO_CHAT_KILL_CEIL_${mode}_MS`, "Attempt timeout ceiling", "Adaptive first-token kill ceiling; must be at least the floor. Tier/global/upstream deadlines still apply.", reasoning ? 45_000 : 30_000, 1_800_000, 1, mode);
 }
 rules.push({ name: "KONO_STRICT_ERRORS", label: "Strict upstream errors", description: "0 returns the existing degraded response on exhaustion; 1 returns an HTTP error for debugging. Does not make partial streamed output retryable.", group: "Errors", default: 0, min: 0, max: 1, unit: "0 or 1", legacy: "NOKEY_STRICT_ERRORS" });
 

@@ -13,7 +13,7 @@ Use Settings → Server environment → Authenticate & load settings. Admin auth
 | Setting | Default | Valid integer range | Meaning and dependencies |
 |---|---:|---|---|
 | KONO_UPSTREAM_FIRST_TOKEN_MS — First-token deadline | 20000 ms | 1–1800000 ms | Connect, headers and validated first tokens combined, per wire-negotiation attempt. |
-| KONO_UPSTREAM_READ_IDLE_MS — Response read idle | 15000 ms | 1–1800000 ms | Maximum silence during an outstanding upstream byte read after first-token commitment. Incoming bytes (including heartbeats) reset it; parser buffering is not network silence. First-token and global deadlines still apply. |
+| KONO_UPSTREAM_READ_IDLE_MS — Response read idle | 30000 ms | 1–1800000 ms | Maximum silence during an outstanding upstream byte read after first-token commitment. Incoming bytes (including heartbeats) reset it; parser buffering is not network silence. First-token and global deadlines still apply. |
 | KONO_CHAT_BENCH_WAIT_MS — Bench retry wait | 1000 ms | 1–10000 ms | Wait before the single allowed bench-reset recovery retry per dispatch. |
 | KONO_UPSTREAM_ERROR_BODY_MS — Error body read cap | 1500 ms | 50–10000 ms | Maximum time spent reading an upstream HTTP error body for diagnosis. Shorter values reduce failure latency but may omit useful diagnostics. |
 
@@ -36,7 +36,7 @@ Use Settings → Server environment → Authenticate & load settings. Admin auth
 | KONO_CHAT_TIER3_FAST_MS — Tier 3 first-token budget | 10000 ms | 1–1800000 ms | Maximum time for this routing tier. The shortest upstream, attempt, tier or global deadline wins. Related: KONO_CHAT_TIMEOUT_FAST_MS, KONO_CHAT_KILL_FLOOR_FAST_MS, KONO_CHAT_KILL_CEIL_FAST_MS, KONO_UPSTREAM_FIRST_TOKEN_MS. |
 | KONO_CHAT_TIER4_FAST_MS — Tier 4 first-token budget | 10000 ms | 1–1800000 ms | Maximum time for this routing tier. The shortest upstream, attempt, tier or global deadline wins. Related: KONO_CHAT_TIMEOUT_FAST_MS, KONO_CHAT_KILL_FLOOR_FAST_MS, KONO_CHAT_KILL_CEIL_FAST_MS, KONO_UPSTREAM_FIRST_TOKEN_MS. |
 | KONO_CHAT_KILL_FLOOR_FAST_MS — Attempt timeout floor | 4000 ms | 1–1800000 ms | Adaptive first-token kill floor. Unset uses tier-specific floors; setting a value overrides every tier in this mode. Related: KONO_CHAT_TIMEOUT_FAST_MS, KONO_CHAT_KILL_CEIL_FAST_MS, KONO_UPSTREAM_FIRST_TOKEN_MS. |
-| KONO_CHAT_KILL_CEIL_FAST_MS — Attempt timeout ceiling | 15000 ms | 1–1800000 ms | Adaptive first-token kill ceiling; must be at least the floor. Tier/global/upstream deadlines still apply. Related: KONO_CHAT_TIMEOUT_FAST_MS, KONO_CHAT_KILL_FLOOR_FAST_MS, KONO_UPSTREAM_FIRST_TOKEN_MS. |
+| KONO_CHAT_KILL_CEIL_FAST_MS — Attempt timeout ceiling | 30000 ms | 1–1800000 ms | Adaptive first-token kill ceiling; must be at least the floor. Tier/global/upstream deadlines still apply. Related: KONO_CHAT_TIMEOUT_FAST_MS, KONO_CHAT_KILL_FLOOR_FAST_MS, KONO_UPSTREAM_FIRST_TOKEN_MS. |
 | KONO_CHAT_HEDGE_TIER1_FAST_MIN_MS — Tier 1 hedge minimum delay | 120 ms | 1–8000 ms | Bound on adaptive delay before launching another parallel candidate in tier 1. Smaller values spend more provider requests to reduce tail latency. Minimum must not exceed maximum; tier/global budgets and concurrency limits remain authoritative. Related: KONO_CHAT_HEDGE_TIER1_FAST_MAX_MS, KONO_CHAT_TIER1_FAST_MS. |
 | KONO_CHAT_HEDGE_TIER1_FAST_MAX_MS — Tier 1 hedge maximum delay | 8000 ms | 1–8000 ms | Bound on adaptive delay before launching another parallel candidate in tier 1. Smaller values spend more provider requests to reduce tail latency. Minimum must not exceed maximum; tier/global budgets and concurrency limits remain authoritative. Related: KONO_CHAT_HEDGE_TIER1_FAST_MIN_MS, KONO_CHAT_TIER1_FAST_MS. |
 | KONO_CHAT_HEDGE_TIER2_FAST_MIN_MS — Tier 2 hedge minimum delay | 120 ms | 1–8000 ms | Bound on adaptive delay before launching another parallel candidate in tier 2. Smaller values spend more provider requests to reduce tail latency. Minimum must not exceed maximum; tier/global budgets and concurrency limits remain authoritative. Related: KONO_CHAT_HEDGE_TIER2_FAST_MAX_MS, KONO_CHAT_TIER2_FAST_MS. |
@@ -51,12 +51,12 @@ Use Settings → Server environment → Authenticate & load settings. Admin auth
 | Setting | Default | Valid integer range | Meaning and dependencies |
 |---|---:|---|---|
 | KONO_CHAT_TIMEOUT_SMART_MS — Global generation deadline | 600000 ms | 1–1800000 ms | Total deadline from chat handler entry, including setup, dispatch, tool rounds and retries. Auto mode starts provisionally with the largest mode cap; elapsed time is charged when resolved. Related: KONO_CHAT_KILL_FLOOR_SMART_MS, KONO_CHAT_KILL_CEIL_SMART_MS, KONO_UPSTREAM_FIRST_TOKEN_MS. |
-| KONO_CHAT_TIER1_SMART_MS — Tier 1 first-token budget | 15000 ms | 1–1800000 ms | Maximum time for this routing tier. The shortest upstream, attempt, tier or global deadline wins. Related: KONO_CHAT_TIMEOUT_SMART_MS, KONO_CHAT_KILL_FLOOR_SMART_MS, KONO_CHAT_KILL_CEIL_SMART_MS, KONO_UPSTREAM_FIRST_TOKEN_MS. |
+| KONO_CHAT_TIER1_SMART_MS — Tier 1 first-token budget | 30000 ms | 1–1800000 ms | Maximum time for this routing tier. The shortest upstream, attempt, tier or global deadline wins. Related: KONO_CHAT_TIMEOUT_SMART_MS, KONO_CHAT_KILL_FLOOR_SMART_MS, KONO_CHAT_KILL_CEIL_SMART_MS, KONO_UPSTREAM_FIRST_TOKEN_MS. |
 | KONO_CHAT_TIER2_SMART_MS — Tier 2 first-token budget | 10000 ms | 1–1800000 ms | Maximum time for this routing tier. The shortest upstream, attempt, tier or global deadline wins. Related: KONO_CHAT_TIMEOUT_SMART_MS, KONO_CHAT_KILL_FLOOR_SMART_MS, KONO_CHAT_KILL_CEIL_SMART_MS, KONO_UPSTREAM_FIRST_TOKEN_MS. |
 | KONO_CHAT_TIER3_SMART_MS — Tier 3 first-token budget | 10000 ms | 1–1800000 ms | Maximum time for this routing tier. The shortest upstream, attempt, tier or global deadline wins. Related: KONO_CHAT_TIMEOUT_SMART_MS, KONO_CHAT_KILL_FLOOR_SMART_MS, KONO_CHAT_KILL_CEIL_SMART_MS, KONO_UPSTREAM_FIRST_TOKEN_MS. |
 | KONO_CHAT_TIER4_SMART_MS — Tier 4 first-token budget | 10000 ms | 1–1800000 ms | Maximum time for this routing tier. The shortest upstream, attempt, tier or global deadline wins. Related: KONO_CHAT_TIMEOUT_SMART_MS, KONO_CHAT_KILL_FLOOR_SMART_MS, KONO_CHAT_KILL_CEIL_SMART_MS, KONO_UPSTREAM_FIRST_TOKEN_MS. |
 | KONO_CHAT_KILL_FLOOR_SMART_MS — Attempt timeout floor | 6000 ms | 1–1800000 ms | Adaptive first-token kill floor. Unset uses tier-specific floors; setting a value overrides every tier in this mode. Related: KONO_CHAT_TIMEOUT_SMART_MS, KONO_CHAT_KILL_CEIL_SMART_MS, KONO_UPSTREAM_FIRST_TOKEN_MS. |
-| KONO_CHAT_KILL_CEIL_SMART_MS — Attempt timeout ceiling | 15000 ms | 1–1800000 ms | Adaptive first-token kill ceiling; must be at least the floor. Tier/global/upstream deadlines still apply. Related: KONO_CHAT_TIMEOUT_SMART_MS, KONO_CHAT_KILL_FLOOR_SMART_MS, KONO_UPSTREAM_FIRST_TOKEN_MS. |
+| KONO_CHAT_KILL_CEIL_SMART_MS — Attempt timeout ceiling | 30000 ms | 1–1800000 ms | Adaptive first-token kill ceiling; must be at least the floor. Tier/global/upstream deadlines still apply. Related: KONO_CHAT_TIMEOUT_SMART_MS, KONO_CHAT_KILL_FLOOR_SMART_MS, KONO_UPSTREAM_FIRST_TOKEN_MS. |
 | KONO_CHAT_HEDGE_TIER1_SMART_MIN_MS — Tier 1 hedge minimum delay | 150 ms | 1–8000 ms | Bound on adaptive delay before launching another parallel candidate in tier 1. Smaller values spend more provider requests to reduce tail latency. Minimum must not exceed maximum; tier/global budgets and concurrency limits remain authoritative. Related: KONO_CHAT_HEDGE_TIER1_SMART_MAX_MS, KONO_CHAT_TIER1_SMART_MS. |
 | KONO_CHAT_HEDGE_TIER1_SMART_MAX_MS — Tier 1 hedge maximum delay | 8000 ms | 1–8000 ms | Bound on adaptive delay before launching another parallel candidate in tier 1. Smaller values spend more provider requests to reduce tail latency. Minimum must not exceed maximum; tier/global budgets and concurrency limits remain authoritative. Related: KONO_CHAT_HEDGE_TIER1_SMART_MIN_MS, KONO_CHAT_TIER1_SMART_MS. |
 | KONO_CHAT_HEDGE_TIER2_SMART_MIN_MS — Tier 2 hedge minimum delay | 120 ms | 1–8000 ms | Bound on adaptive delay before launching another parallel candidate in tier 2. Smaller values spend more provider requests to reduce tail latency. Minimum must not exceed maximum; tier/global budgets and concurrency limits remain authoritative. Related: KONO_CHAT_HEDGE_TIER2_SMART_MAX_MS, KONO_CHAT_TIER2_SMART_MS. |
@@ -71,12 +71,12 @@ Use Settings → Server environment → Authenticate & load settings. Admin auth
 | Setting | Default | Valid integer range | Meaning and dependencies |
 |---|---:|---|---|
 | KONO_CHAT_TIMEOUT_CODE_MS — Global generation deadline | 600000 ms | 1–1800000 ms | Total deadline from chat handler entry, including setup, dispatch, tool rounds and retries. Auto mode starts provisionally with the largest mode cap; elapsed time is charged when resolved. Related: KONO_CHAT_KILL_FLOOR_CODE_MS, KONO_CHAT_KILL_CEIL_CODE_MS, KONO_UPSTREAM_FIRST_TOKEN_MS. |
-| KONO_CHAT_TIER1_CODE_MS — Tier 1 first-token budget | 15000 ms | 1–1800000 ms | Maximum time for this routing tier. The shortest upstream, attempt, tier or global deadline wins. Related: KONO_CHAT_TIMEOUT_CODE_MS, KONO_CHAT_KILL_FLOOR_CODE_MS, KONO_CHAT_KILL_CEIL_CODE_MS, KONO_UPSTREAM_FIRST_TOKEN_MS. |
+| KONO_CHAT_TIER1_CODE_MS — Tier 1 first-token budget | 30000 ms | 1–1800000 ms | Maximum time for this routing tier. The shortest upstream, attempt, tier or global deadline wins. Related: KONO_CHAT_TIMEOUT_CODE_MS, KONO_CHAT_KILL_FLOOR_CODE_MS, KONO_CHAT_KILL_CEIL_CODE_MS, KONO_UPSTREAM_FIRST_TOKEN_MS. |
 | KONO_CHAT_TIER2_CODE_MS — Tier 2 first-token budget | 10000 ms | 1–1800000 ms | Maximum time for this routing tier. The shortest upstream, attempt, tier or global deadline wins. Related: KONO_CHAT_TIMEOUT_CODE_MS, KONO_CHAT_KILL_FLOOR_CODE_MS, KONO_CHAT_KILL_CEIL_CODE_MS, KONO_UPSTREAM_FIRST_TOKEN_MS. |
 | KONO_CHAT_TIER3_CODE_MS — Tier 3 first-token budget | 10000 ms | 1–1800000 ms | Maximum time for this routing tier. The shortest upstream, attempt, tier or global deadline wins. Related: KONO_CHAT_TIMEOUT_CODE_MS, KONO_CHAT_KILL_FLOOR_CODE_MS, KONO_CHAT_KILL_CEIL_CODE_MS, KONO_UPSTREAM_FIRST_TOKEN_MS. |
 | KONO_CHAT_TIER4_CODE_MS — Tier 4 first-token budget | 10000 ms | 1–1800000 ms | Maximum time for this routing tier. The shortest upstream, attempt, tier or global deadline wins. Related: KONO_CHAT_TIMEOUT_CODE_MS, KONO_CHAT_KILL_FLOOR_CODE_MS, KONO_CHAT_KILL_CEIL_CODE_MS, KONO_UPSTREAM_FIRST_TOKEN_MS. |
 | KONO_CHAT_KILL_FLOOR_CODE_MS — Attempt timeout floor | 6000 ms | 1–1800000 ms | Adaptive first-token kill floor. Unset uses tier-specific floors; setting a value overrides every tier in this mode. Related: KONO_CHAT_TIMEOUT_CODE_MS, KONO_CHAT_KILL_CEIL_CODE_MS, KONO_UPSTREAM_FIRST_TOKEN_MS. |
-| KONO_CHAT_KILL_CEIL_CODE_MS — Attempt timeout ceiling | 15000 ms | 1–1800000 ms | Adaptive first-token kill ceiling; must be at least the floor. Tier/global/upstream deadlines still apply. Related: KONO_CHAT_TIMEOUT_CODE_MS, KONO_CHAT_KILL_FLOOR_CODE_MS, KONO_UPSTREAM_FIRST_TOKEN_MS. |
+| KONO_CHAT_KILL_CEIL_CODE_MS — Attempt timeout ceiling | 30000 ms | 1–1800000 ms | Adaptive first-token kill ceiling; must be at least the floor. Tier/global/upstream deadlines still apply. Related: KONO_CHAT_TIMEOUT_CODE_MS, KONO_CHAT_KILL_FLOOR_CODE_MS, KONO_UPSTREAM_FIRST_TOKEN_MS. |
 | KONO_CHAT_HEDGE_TIER1_CODE_MIN_MS — Tier 1 hedge minimum delay | 150 ms | 1–8000 ms | Bound on adaptive delay before launching another parallel candidate in tier 1. Smaller values spend more provider requests to reduce tail latency. Minimum must not exceed maximum; tier/global budgets and concurrency limits remain authoritative. Related: KONO_CHAT_HEDGE_TIER1_CODE_MAX_MS, KONO_CHAT_TIER1_CODE_MS. |
 | KONO_CHAT_HEDGE_TIER1_CODE_MAX_MS — Tier 1 hedge maximum delay | 8000 ms | 1–8000 ms | Bound on adaptive delay before launching another parallel candidate in tier 1. Smaller values spend more provider requests to reduce tail latency. Minimum must not exceed maximum; tier/global budgets and concurrency limits remain authoritative. Related: KONO_CHAT_HEDGE_TIER1_CODE_MIN_MS, KONO_CHAT_TIER1_CODE_MS. |
 | KONO_CHAT_HEDGE_TIER2_CODE_MIN_MS — Tier 2 hedge minimum delay | 120 ms | 1–8000 ms | Bound on adaptive delay before launching another parallel candidate in tier 2. Smaller values spend more provider requests to reduce tail latency. Minimum must not exceed maximum; tier/global budgets and concurrency limits remain authoritative. Related: KONO_CHAT_HEDGE_TIER2_CODE_MAX_MS, KONO_CHAT_TIER2_CODE_MS. |
@@ -156,7 +156,7 @@ Use Settings → Server environment → Authenticate & load settings. Admin auth
 | KONO_IMAGE_OPENAI_MS — OpenAI image attempt | 60000 ms | 100–150000 ms | Deadline per OpenAI-compatible image generation attempt; charged to the image request total. |
 | KONO_IMAGE_POLLINATIONS_MS — Pollinations image attempt | 45000 ms | 100–150000 ms | Deadline per Pollinations generation request; charged to the image request total. |
 | KONO_IMAGE_JOB_SUBMIT_MS — Image job submit | 30000 ms | 100–60000 ms | Deadline for submitting a queued image job; does not include subsequent status polling. |
-| KONO_IMAGE_JOB_STATUS_MS — Image job status | 15000 ms | 100–60000 ms | Deadline per queued image status/result poll. Retry waits and the total request cap still apply. |
+| KONO_IMAGE_JOB_STATUS_MS — Image job status | 30000 ms | 100–60000 ms | Deadline per queued image status/result poll. Retry waits and the total request cap still apply. |
 | KONO_IMAGE_DOWNLOAD_MS — Generated image download | 30000 ms | 100–120000 ms | Deadline to download generated image bytes after the provider returns a URL. |
 | KONO_IMAGE_TOTAL_MS — Image request total budget | 150000 ms | 1000–150000 ms | Wall-clock budget for provider sweeps and retries. A provider attempt already in flight also has its own deadline. |
 | KONO_IMAGE_HORDE_BUDGET_MS — Horde queued image budget | 45000 ms | 1000–120000 ms | Default polling budget after submitting a Horde image job; explicit budgetMs can override it within the existing 120000ms maximum. |
@@ -324,25 +324,25 @@ Use Settings → Server environment → Authenticate & load settings. Admin auth
 
 | Setting | Default | Valid integer range | Meaning and dependencies |
 |---|---:|---|---|
-| KONO_TOOL_SKILL_CATALOG_TIMEOUT_MS — skill_catalog execution deadline | 15000 ms | 1–900000 ms | Wall-clock limit for one skill_catalog execution, including waits. Explicit per-request timeout overrides this default; caller cancellation and the remaining chat deadline can end it earlier. Does not roll back side effects. Increase only when this tool legitimately needs longer. Related: KONO_CHAT_TIMEOUT_FAST_MS, KONO_CHAT_TIMEOUT_SMART_MS, KONO_CHAT_TIMEOUT_CODE_MS, KONO_CHAT_TIMEOUT_REASONING_MS. |
+| KONO_TOOL_SKILL_CATALOG_TIMEOUT_MS — skill_catalog execution deadline | 30000 ms | 1–900000 ms | Wall-clock limit for one skill_catalog execution, including waits. Explicit per-request timeout overrides this default; caller cancellation and the remaining chat deadline can end it earlier. Does not roll back side effects. Increase only when this tool legitimately needs longer. Related: KONO_CHAT_TIMEOUT_FAST_MS, KONO_CHAT_TIMEOUT_SMART_MS, KONO_CHAT_TIMEOUT_CODE_MS, KONO_CHAT_TIMEOUT_REASONING_MS. |
 
 ### Tool · skill_history
 
 | Setting | Default | Valid integer range | Meaning and dependencies |
 |---|---:|---|---|
-| KONO_TOOL_SKILL_HISTORY_TIMEOUT_MS — skill_history execution deadline | 15000 ms | 1–900000 ms | Wall-clock limit for one skill_history execution, including waits. Explicit per-request timeout overrides this default; caller cancellation and the remaining chat deadline can end it earlier. Does not roll back side effects. Increase only when this tool legitimately needs longer. Related: KONO_CHAT_TIMEOUT_FAST_MS, KONO_CHAT_TIMEOUT_SMART_MS, KONO_CHAT_TIMEOUT_CODE_MS, KONO_CHAT_TIMEOUT_REASONING_MS. |
+| KONO_TOOL_SKILL_HISTORY_TIMEOUT_MS — skill_history execution deadline | 30000 ms | 1–900000 ms | Wall-clock limit for one skill_history execution, including waits. Explicit per-request timeout overrides this default; caller cancellation and the remaining chat deadline can end it earlier. Does not roll back side effects. Increase only when this tool legitimately needs longer. Related: KONO_CHAT_TIMEOUT_FAST_MS, KONO_CHAT_TIMEOUT_SMART_MS, KONO_CHAT_TIMEOUT_CODE_MS, KONO_CHAT_TIMEOUT_REASONING_MS. |
 
 ### Tool · skill_rollback
 
 | Setting | Default | Valid integer range | Meaning and dependencies |
 |---|---:|---|---|
-| KONO_TOOL_SKILL_ROLLBACK_TIMEOUT_MS — skill_rollback execution deadline | 15000 ms | 1–900000 ms | Wall-clock limit for one skill_rollback execution, including waits. Explicit per-request timeout overrides this default; caller cancellation and the remaining chat deadline can end it earlier. Does not roll back side effects. Increase only when this tool legitimately needs longer. Related: KONO_CHAT_TIMEOUT_FAST_MS, KONO_CHAT_TIMEOUT_SMART_MS, KONO_CHAT_TIMEOUT_CODE_MS, KONO_CHAT_TIMEOUT_REASONING_MS. |
+| KONO_TOOL_SKILL_ROLLBACK_TIMEOUT_MS — skill_rollback execution deadline | 30000 ms | 1–900000 ms | Wall-clock limit for one skill_rollback execution, including waits. Explicit per-request timeout overrides this default; caller cancellation and the remaining chat deadline can end it earlier. Does not roll back side effects. Increase only when this tool legitimately needs longer. Related: KONO_CHAT_TIMEOUT_FAST_MS, KONO_CHAT_TIMEOUT_SMART_MS, KONO_CHAT_TIMEOUT_CODE_MS, KONO_CHAT_TIMEOUT_REASONING_MS. |
 
 ### Tool · skill_resume
 
 | Setting | Default | Valid integer range | Meaning and dependencies |
 |---|---:|---|---|
-| KONO_TOOL_SKILL_RESUME_TIMEOUT_MS — skill_resume execution deadline | 15000 ms | 1–900000 ms | Wall-clock limit for one skill_resume execution, including waits. Explicit per-request timeout overrides this default; caller cancellation and the remaining chat deadline can end it earlier. Does not roll back side effects. Increase only when this tool legitimately needs longer. Related: KONO_CHAT_TIMEOUT_FAST_MS, KONO_CHAT_TIMEOUT_SMART_MS, KONO_CHAT_TIMEOUT_CODE_MS, KONO_CHAT_TIMEOUT_REASONING_MS. |
+| KONO_TOOL_SKILL_RESUME_TIMEOUT_MS — skill_resume execution deadline | 30000 ms | 1–900000 ms | Wall-clock limit for one skill_resume execution, including waits. Explicit per-request timeout overrides this default; caller cancellation and the remaining chat deadline can end it earlier. Does not roll back side effects. Increase only when this tool legitimately needs longer. Related: KONO_CHAT_TIMEOUT_FAST_MS, KONO_CHAT_TIMEOUT_SMART_MS, KONO_CHAT_TIMEOUT_CODE_MS, KONO_CHAT_TIMEOUT_REASONING_MS. |
 
 ### Tool · fs_read
 
@@ -414,7 +414,7 @@ Use Settings → Server environment → Authenticate & load settings. Admin auth
 
 | Setting | Default | Valid integer range | Meaning and dependencies |
 |---|---:|---|---|
-| KONO_TOOL_FS_READ_SYMBOL_TIMEOUT_MS — fs_read_symbol execution deadline | 15000 ms | 1–900000 ms | Wall-clock limit for one fs_read_symbol execution, including waits. Explicit per-request timeout overrides this default; caller cancellation and the remaining chat deadline can end it earlier. Does not roll back side effects. Increase only when this tool legitimately needs longer. Related: KONO_CHAT_TIMEOUT_FAST_MS, KONO_CHAT_TIMEOUT_SMART_MS, KONO_CHAT_TIMEOUT_CODE_MS, KONO_CHAT_TIMEOUT_REASONING_MS. |
+| KONO_TOOL_FS_READ_SYMBOL_TIMEOUT_MS — fs_read_symbol execution deadline | 30000 ms | 1–900000 ms | Wall-clock limit for one fs_read_symbol execution, including waits. Explicit per-request timeout overrides this default; caller cancellation and the remaining chat deadline can end it earlier. Does not roll back side effects. Increase only when this tool legitimately needs longer. Related: KONO_CHAT_TIMEOUT_FAST_MS, KONO_CHAT_TIMEOUT_SMART_MS, KONO_CHAT_TIMEOUT_CODE_MS, KONO_CHAT_TIMEOUT_REASONING_MS. |
 
 ### Tool · fs_find_refs
 
@@ -438,7 +438,7 @@ Use Settings → Server environment → Authenticate & load settings. Admin auth
 
 | Setting | Default | Valid integer range | Meaning and dependencies |
 |---|---:|---|---|
-| KONO_TOOL_WS_CHECK_TIMEOUT_MS — ws_check execution deadline | 15000 ms | 1–900000 ms | Wall-clock limit for one ws_check execution, including waits. Explicit per-request timeout overrides this default; caller cancellation and the remaining chat deadline can end it earlier. Does not roll back side effects. Increase only when this tool legitimately needs longer. Related: KONO_CHAT_TIMEOUT_FAST_MS, KONO_CHAT_TIMEOUT_SMART_MS, KONO_CHAT_TIMEOUT_CODE_MS, KONO_CHAT_TIMEOUT_REASONING_MS. |
+| KONO_TOOL_WS_CHECK_TIMEOUT_MS — ws_check execution deadline | 30000 ms | 1–900000 ms | Wall-clock limit for one ws_check execution, including waits. Explicit per-request timeout overrides this default; caller cancellation and the remaining chat deadline can end it earlier. Does not roll back side effects. Increase only when this tool legitimately needs longer. Related: KONO_CHAT_TIMEOUT_FAST_MS, KONO_CHAT_TIMEOUT_SMART_MS, KONO_CHAT_TIMEOUT_CODE_MS, KONO_CHAT_TIMEOUT_REASONING_MS. |
 
 ### Tool · app_report
 
@@ -485,7 +485,7 @@ Use Settings → Server environment → Authenticate & load settings. Admin auth
 
 | Setting | Default | Valid integer range | Meaning and dependencies |
 |---|---:|---|---|
-| KONO_TOOL_WORKFLOW_STATUS_TIMEOUT_MS — workflow_status execution deadline | 15000 ms | 1–900000 ms | Wall-clock limit for one workflow_status execution, including waits. Explicit per-request timeout overrides this default; caller cancellation and the remaining chat deadline can end it earlier. Does not roll back side effects. Increase only when this tool legitimately needs longer. Related: KONO_CHAT_TIMEOUT_FAST_MS, KONO_CHAT_TIMEOUT_SMART_MS, KONO_CHAT_TIMEOUT_CODE_MS, KONO_CHAT_TIMEOUT_REASONING_MS. |
+| KONO_TOOL_WORKFLOW_STATUS_TIMEOUT_MS — workflow_status execution deadline | 30000 ms | 1–900000 ms | Wall-clock limit for one workflow_status execution, including waits. Explicit per-request timeout overrides this default; caller cancellation and the remaining chat deadline can end it earlier. Does not roll back side effects. Increase only when this tool legitimately needs longer. Related: KONO_CHAT_TIMEOUT_FAST_MS, KONO_CHAT_TIMEOUT_SMART_MS, KONO_CHAT_TIMEOUT_CODE_MS, KONO_CHAT_TIMEOUT_REASONING_MS. |
 
 ### Tool · durable_workflow_create
 
@@ -794,20 +794,20 @@ Settings → Preferences → Browser timing. Saved on this device only. Already-
 
 | Preference key | Label | Default / range (ms) | Meaning |
 |---|---|---|---|
-| timing_editor_completion_1 | Suggestion request deadline (ms) | 15000 / 1–300000 | Maximum wait before this browser operation times out. Other request/server deadlines may end it earlier. Used by ui/editor-completion.js in editorCompletionAttach. Integer 1–300000 ms; default 15000 ms. Device-local, independent of server settings. |
+| timing_editor_completion_1 | Suggestion request deadline (ms) | 30000 / 1–300000 | Maximum wait before this browser operation times out. Other request/server deadlines may end it earlier. Used by ui/editor-completion.js in editorCompletionAttach. Integer 1–300000 ms; default 30000 ms. Device-local, independent of server settings. |
 
 ### editor semantic
 
 | Preference key | Label | Default / range (ms) | Meaning |
 |---|---|---|---|
 | timing_editor_semantic_1 | Semantic analysis debounce (ms) | 180 / 1–10000 | Maximum wait before this browser operation times out. Other request/server deadlines may end it earlier. Used by ui/editor-semantic.js in editorAttach. Integer 1–10000 ms; default 180 ms. Device-local, independent of server settings. |
-| timing_editor_semantic_2 | Semantic request deadline (ms) | 15000 / 1–300000 | Delay before the browser action runs. Lower values improve responsiveness but may run before rendering or background work settles. Used by ui/editor-semantic.js in editorAttach. Integer 1–300000 ms; default 15000 ms. Device-local, independent of server settings. |
+| timing_editor_semantic_2 | Semantic request deadline (ms) | 30000 / 1–300000 | Delay before the browser action runs. Lower values improve responsiveness but may run before rendering or background work settles. Used by ui/editor-semantic.js in editorAttach. Integer 1–300000 ms; default 30000 ms. Device-local, independent of server settings. |
 
 ### improvement io
 
 | Preference key | Label | Default / range (ms) | Meaning |
 |---|---|---|---|
-| timing_improvement_io_1 | Candidate validation deadline (ms) | 15000 / 1–300000 | Maximum wait before this browser operation times out. Other request/server deadlines may end it earlier. Used by ui/improvement-io.js in improvementValidate. Integer 1–300000 ms; default 15000 ms. Device-local, independent of server settings. |
+| timing_improvement_io_1 | Candidate validation deadline (ms) | 30000 / 1–300000 | Maximum wait before this browser operation times out. Other request/server deadlines may end it earlier. Used by ui/improvement-io.js in improvementValidate. Integer 1–300000 ms; default 30000 ms. Device-local, independent of server settings. |
 
 ### improvement loop
 
@@ -855,7 +855,7 @@ Settings → Preferences → Browser timing. Saved on this device only. Already-
 
 | Preference key | Label | Default / range (ms) | Meaning |
 |---|---|---|---|
-| timing_workspace_analyze_1 | Rename analysis deadline (ms) | 15000 / 1–300000 | Maximum wait before this browser operation times out. Other request/server deadlines may end it earlier. Used by ui/workspace-analyze.js in wiRename. Integer 1–300000 ms; default 15000 ms. Device-local, independent of server settings. |
+| timing_workspace_analyze_1 | Rename analysis deadline (ms) | 30000 / 1–300000 | Maximum wait before this browser operation times out. Other request/server deadlines may end it earlier. Used by ui/workspace-analyze.js in wiRename. Integer 1–300000 ms; default 30000 ms. Device-local, independent of server settings. |
 | timing_workspace_analyze_2 | Source export URL cleanup (ms) | 4000 / 1–120000 | Delay before the browser action runs. Lower values improve responsiveness but may run before rendering or background work settles. Used by ui/workspace-analyze.js in wspDownload. Integer 1–120000 ms; default 4000 ms. Device-local, independent of server settings. |
 
 ### workspace kit harvest

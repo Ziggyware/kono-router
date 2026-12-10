@@ -383,12 +383,12 @@ or `REASONING`.
 | Environment setting | Default | Scope |
 | --- | --- | --- |
 | `KONO_UPSTREAM_FIRST_TOKEN_MS` | 20000 | Per wire-negotiation rung: connect, headers and validated first tokens combined; aborts the fetch |
-| `KONO_UPSTREAM_READ_IDLE_MS` | 15000 | Silence during an outstanding byte read after commit, including buffered collection; aborts the fetch. Bytes/heartbeats reset idle; parser buffering and downstream pauses do not count |
+| `KONO_UPSTREAM_READ_IDLE_MS` | 30000 | Silence during an outstanding byte read after commit, including buffered collection; aborts the fetch. Bytes/heartbeats reset idle; parser buffering and downstream pauses do not count |
 | `KONO_CHAT_TIMEOUT_MODE_MS` | 600000; REASONING 900000 | Total deadline from handler entry, including setup/preflight, tiers, tool rounds and retries |
-| `KONO_CHAT_TIER1_MODE_MS` | FAST 10000; SMART/CODE 15000; REASONING 30000 | First-token tier budget |
+| `KONO_CHAT_TIER1_MODE_MS` | FAST 10000; SMART/CODE 30000; REASONING 30000 | First-token tier budget |
 | `KONO_CHAT_TIER2_MODE_MS`, `KONO_CHAT_TIER3_MODE_MS`, `KONO_CHAT_TIER4_MODE_MS` | 10000; REASONING 20000 | Each subsequent first-token tier budget |
 | `KONO_CHAT_KILL_FLOOR_MODE_MS` | FAST 4000; SMART/CODE 6000; REASONING 20000 | Adaptive per-attempt floor (later tiers retain their smaller floor if applicable) |
-| `KONO_CHAT_KILL_CEIL_MODE_MS` | 15000; REASONING 45000 | Adaptive per-attempt ceiling, clamped to at least the floor |
+| `KONO_CHAT_KILL_CEIL_MODE_MS` | 30000; REASONING 45000 | Adaptive per-attempt ceiling, clamped to at least the floor |
 | `KONO_CHAT_BENCH_WAIT_MS` | 1000 (cap 10000) | At most one bench-reset retry wait per dispatch |
 
 For example, `KONO_CHAT_TIMEOUT_SMART_MS=180000` raises smart-mode's global
@@ -479,7 +479,7 @@ read **after** first-token commitment, not the time between parsed model deltas.
 A parser may buffer active input (notably text-wrapped tool calls), and relays
 may send heartbeat bytes while working. Those are not idle reads. The separate
 first-token and total request caps still bound heartbeat-only/trickled input;
-a truly silent committed upstream still times out (default 15000 ms).
+a truly silent committed upstream still times out (default 30000 ms).
 
 SSE `[DONE]` and nonempty `finish_reason` terminate parsing without waiting for
 HTTP EOF, and cancel the unused response body. This avoids falsely timing out

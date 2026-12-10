@@ -78,7 +78,7 @@ function editorAttach(ed, path) {
         status.textContent = 'Local analysis unavailable or timed out. Edit to retry.';
         globalThis.wspSemanticDockUpdate?.({ path, status: status.textContent, detail: '' });
       };
-      deadline = setTimeout(fail, (globalThis.konoTiming?.('timing_editor_semantic_2') ?? 15000));
+      deadline = setTimeout(fail, (globalThis.konoTiming?.('timing_editor_semantic_2') ?? 30000));
       try {
         status.textContent = 'Loading local imports…';
         let project;
