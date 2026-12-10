@@ -5,7 +5,7 @@ import { listTools, defaultAutoToolNames, toToolSpecs, isStatefulTool, normalize
 import type { ToolFlavor } from "../tools.ts";
 import { startTrace } from "../trace.ts";
 import { clamp as clampNum } from "../math.ts";
-import { honoApp, KV_STORAGE_STATUS, TOOL_SKILLS } from "../state.ts";
+import { honoApp, KV_STORAGE_STATUS, TOOL_SKILLS, kv } from "../state.ts";
 import { hydrateToolSkills, hydrateForgedTools } from "../hydrate.ts";
 import type { Json } from "../types.ts";
 import { isAdminContext, runTracedTool } from "../engine/dispatch.ts";
@@ -39,6 +39,17 @@ honoApp.get("/v1/tools", async (c) => {
   const flavor = (TOOL_FLAVORS.includes(flavorRaw as typeof TOOL_FLAVORS[number]) ? flavorRaw : "openai") as ToolFlavor;
   const withSchemas = c.req.query("schemas") !== "0";
   const skills = toolSkillsSnapshot(now);
+  // Admin overrides for per-parameter default values (tool-param-defaults KV).
+  let defaultsByTool: Record<string, Record<string, unknown>> = {};
+  if (admin) {
+    for await (const entry of kv.list<unknown>({ prefix: ["tool-param-defaults"] })) {
+      const toolName = String(entry.key[1]);
+      const parameter = String(entry.key[2]);
+      if (!parameter) continue;
+      if (!defaultsByTool[toolName]) defaultsByTool[toolName] = {};
+      defaultsByTool[toolName][parameter] = entry.value;
+    }
+  }
   const registry = listTools()
     .filter((t) => admin || !t.admin)
     .map((t) => ({
@@ -50,6 +61,7 @@ honoApp.get("/v1/tools", async (c) => {
       admin: t.admin ?? false,
       dynamic: t.dynamic ?? false,
       ...(withSchemas ? { parameters: t.parameters } : {}),
+      ...(admin ? { parameterDefaults: defaultsByTool[t.name] ?? {} } : {}),
       skill: skills[t.name] ?? null,
     }));
   return c.json({
@@ -66,6 +78,40 @@ honoApp.get("/v1/tools", async (c) => {
   });
 });
 
+
+// Admin overrides for per-parameter default values on a tool.
+// These defaults seed the workbench form and are sent for optional
+// parameters the admin has not explicitly overridden at call time.
+honoApp.get("/v1/tools/:name/parameter-defaults", requireAdmin, async (c) => {
+  const name = c.req.param("name");
+  const defaults: Record<string, unknown> = {};
+  for await (const entry of kv.list<unknown>({ prefix: ["tool-param-defaults", name] })) {
+    const parameter = String(entry.key[2]);
+    if (parameter) defaults[parameter] = entry.value;
+  }
+  return c.json({ tool: name, defaults });
+});
+
+honoApp.post("/v1/tools/:name/parameter-defaults", requireAdmin, async (c) => {
+  const name = c.req.param("name");
+  const body = await c.req.json().catch(() => ({} as Json)) as Json;
+  const parameter = String(body.parameter ?? "");
+  if (!parameter || /[\/]/.test(parameter)) {
+    return c.json({ error: { message: "a parameter name is required" } }, 400);
+  }
+  await kv.set(["tool-param-defaults", name, parameter], body.value);
+  return c.json({ ok: true, tool: name, parameter, value: body.value });
+});
+
+honoApp.delete("/v1/tools/:name/parameter-defaults", requireAdmin, async (c) => {
+  const name = c.req.param("name");
+  const parameter = c.req.query("parameter");
+  if (!parameter) {
+    return c.json({ error: { message: "?parameter= is required" } }, 400);
+  }
+  await kv.delete(["tool-param-defaults", name, parameter]);
+  return c.json({ ok: true, tool: name, parameter, existed: true });
+});
 
 honoApp.post("/v1/tools/execute", async (c) => {
   const root = startTrace("tools.execute", {}, c.req.header("traceparent"));

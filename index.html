@@ -418,6 +418,8 @@
             <button class="btn q" id="wb-btn-example" title="Load working example request">Load example</button>
             <button class="btn q" id="wb-btn-reset" title="Reset arguments to default">Reset</button>
             <button class="btn q" id="wb-btn-copyargs" title="Copy JSON payload">Copy arguments</button>
+            <button class="btn q" id="wb-btn-admin-defaults" style="display:none" title="Set admin default values for parameters">Admin defaults</button>
+            <button class="btn" id="wb-btn-ai-editor" style="display:none" title="AI-assisted code editor for this tool">✦ AI code editor</button>
           </div>
         </div>
 
@@ -483,9 +485,59 @@
           <summary>JSON Schema Parameters</summary>
           <div class="rb"><pre id="wb-schema-code" style="background:transparent;border:0;padding:0">{}</pre></div>
         </details>
+
+        <!-- Admin default values per parameter (admin tools only) -->
+        <div class="examples-card" id="wb-admin-defaults" hidden style="margin-top:12px">
+          <div class="examples-card-head">
+            <span class="lbl">Admin default values</span>
+            <span class="grow"></span>
+            <span class="dim" id="wb-ad-stat" style="font-size:11px"></span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;padding:10px 12px" id="wb-admin-defaults-list"></div>
+        </div>
       </section>
     </div>
     </div>
+
+    <!-- AI-assisted code editor dialog (admin action) -->
+    <dialog id="ai-code-editor" style="border:1px solid var(--line);border-radius:var(--r);background:var(--bg-2);box-shadow:var(--shadow-lg);padding:0;width:min(740px,94vw);max-height:88vh;display:flex;flex-direction:column;">
+      <div style="border-bottom:1px solid var(--line);background:var(--surface);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;">
+        <div><div class="lbl">✦ AI code editor</div><div class="dim" id="ace-tool" style="font-size:12px"></div></div>
+        <button class="btn q" id="ace-close" style="font-size:11px">Close</button>
+      </div>
+      <div style="padding:16px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:12px;">
+        <div class="row" style="gap:8px">
+          <div style="flex:1"><div class="lbl">Name</div><input id="ace-name" class="tool-form-in" placeholder="tool name — e.g. word_count"></div>
+          <div style="flex:1"><div class="lbl">Kind</div><input id="ace-kind" class="tool-form-in" value="compute"></div>
+        </div>
+        <div class="row" style="gap:8px">
+          <div style="flex:1"><div class="lbl">Description</div><input id="ace-desc" class="tool-form-in" placeholder="what the tool does"></div>
+          <div><div class="lbl">Admin</div><input type="checkbox" id="ace-admin" style="accent-color:var(--acc)"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div class="lbl">Parameters (JSON Schema)</div>
+          <textarea id="ace-params" rows="4" class="tool-form-in" style="font-family:var(--mono);font-size:12px">{ "type": "object", "properties": {} }</textarea>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div class="lbl">Code (JavaScript function body)</div>
+          <textarea id="ace-code" rows="8" class="tool-form-in" style="font-family:var(--mono);font-size:12px">// args is validated against the parameters schema\nreturn { ok: true };</textarea>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div class="lbl">Ask the AI to write or refactor the tool</div>
+          <div class="row" style="gap:6px">
+            <input id="ace-prompt" class="tool-form-in" placeholder="e.g. fetch a URL, extract titles, return them as an array">
+            <button class="btn" id="ace-ask">Ask AI</button>
+          </div>
+          <div id="ace-proposal" style="border:1px solid var(--line);background:var(--bg-3);border-radius:var(--r-sm);padding:10px;font-family:var(--mono);font-size:12px;max-height:220px;overflow:auto;display:none"></div>
+        </div>
+        <div class="row" style="gap:8px">
+          <button class="btn q" id="ace-apply-proposal" style="font-size:11px">Apply proposal to code</button>
+          <button class="btn" id="ace-forge">Forge / save tool</button>
+          <button class="btn q" id="ace-link-chat" style="font-size:11px">Link to chat</button>
+        </div>
+        <div id="ace-stat" class="dim" style="font-size:11px"></div>
+      </div>
+    </dialog>
     <div data-tpage="forge" id="tpage-forge" role="tabpanel" aria-labelledby="ttab-forge" hidden>
     <!-- Forge a tool: the router creates its own tools on the fly (admin) -->
     <div class="examples-card" id="forge-card" style="margin-bottom:12px">

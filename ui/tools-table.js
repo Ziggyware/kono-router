@@ -82,9 +82,15 @@ async function runToolCall() {
   lastToolRun = null;
   const name = $("#trname").value.trim() || activeTool?.name;
   if (!name) { toast("name a tool first", true); return; }
-  const raw = $("#trargs").value.trim();
   let args;
-  try { args = raw ? JSON.parse(raw) : {}; } catch { args = raw; }
+  // In form mode the live controls are the source of truth: whatever the
+  // admin last typed (or an admin default override) is exactly what is sent.
+  if (toolMode === "form" && activeTool) {
+    args = collectFormValuesForSend(activeTool);
+  } else {
+    const raw = $("#trargs").value.trim();
+    try { args = raw ? JSON.parse(raw) : {}; } catch { args = raw; }
+  }
   const statEl = $("#trstat");
   statEl.innerHTML = `<span class="dim">running…</span>`;
   try {
