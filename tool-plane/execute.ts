@@ -1,3 +1,5 @@
+import { effectiveToolParameters } from "../engine/tool-settings.ts";
+import { operationalNumber, toolTimeoutKey } from "../engine/operational-settings.ts";
 import type { ToolCaps, ToolContext } from "../toolbox/types.ts";
 import { utf8Bytes } from "../tools-schema.ts";
 import type { JsonValue } from "../tools-schema.ts";
@@ -171,7 +173,7 @@ export async function executeTool(name: string, rawArgs: unknown, options: Execu
   if (options.signal?.aborted) {
     return { ok: false, tool: null, code: "ABORTED", error: "tool execution cancelled before start", ms: elapsed() };
   }
-  const maxResultBytes = Math.max(256, positiveLimit(options.maxResultBytes, DEFAULT_MAX_RESULT_BYTES, MAX_RESULT_BYTES));
+  const maxResultBytes = Math.max(256, positiveLimit(options.maxResultBytes, operationalNumber("KONO_TOOL_RESULT_BYTES"), MAX_RESULT_BYTES));
 
   const { tool, suggestions } = resolveTool(name);
   if (!tool) {
@@ -199,7 +201,7 @@ export async function executeTool(name: string, rawArgs: unknown, options: Execu
   if (tool.argAliases) rawArgs = renameArgs(rawArgs, tool.argAliases);
   const parsed = options.rawArgs && isPlainObject(rawArgs)
     ? { ok: true, value: rawArgs as JsonValue, strategy: "native" as ParseStrategy, repaired: false, repairs: [], issues: [] }
-    : parseToolArguments(rawArgs, tool.parameters, { coerce: true });
+    : parseToolArguments(rawArgs, effectiveToolParameters(tool), { coerce: true });
   if (!parsed.ok || !isPlainObject(parsed.value)) {
     let error = parsed.error ?? "invalid arguments";
     if (tool.name === "fs_patch") {
@@ -222,8 +224,12 @@ export async function executeTool(name: string, rawArgs: unknown, options: Execu
     };
   }
 
+  // Apply the alias semantic after tolerant parsing/default filling as well.
+  // A repaired append_file call must never silently become an overwrite.
+  if (tool.name === "fs_write" && normalizeToolName(name).replace(/_/g, "") === "appendfile") parsed.value = { ...parsed.value, mode: "append" };
+
   // Per-tool deadlines are the default; an explicit caller timeout (timeout_ms) overrides it either way.
-  const toolTimeout = positiveLimit(tool.timeoutMs, DEFAULT_TOOL_TIMEOUT_MS, MAX_TOOL_TIMEOUT_MS);
+  const toolTimeout = positiveLimit(tool.dynamic ? tool.timeoutMs : operationalNumber(toolTimeoutKey(tool.name)), DEFAULT_TOOL_TIMEOUT_MS, MAX_TOOL_TIMEOUT_MS);
   const timeoutMs = positiveLimit(options.timeoutMs, toolTimeout, MAX_TOOL_TIMEOUT_MS);
   const ctrl = new AbortController();
   const onOuter = () => ctrl.abort(options.signal?.reason ?? new Error("CLIENT_DISCONNECTED"));

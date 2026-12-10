@@ -1,3 +1,4 @@
+import { operationalNumber } from "../engine/operational-settings.ts";
 // host/intake.ts — stage 1. Accept anything the caller sends and return a
 // HostRequest that the rest of the host can trust: valid roles, string content,
 // clamped sampling params, a real budget, a real signal, and a note for every
@@ -47,12 +48,7 @@ const REASON_RE =
   /\bprove\s+that\b|step[- ]by[- ]step|\btradeoff\b|\banaly[sz]e\b|\barchitect\b|\bderive\b/i;
 
 /** Budgets by lane. A caller can always override with `budgetMs`. */
-const MODE_BUDGET_MS: Record<RoutingMode, number> = {
-  fast: 60_000,
-  smart: 180_000,
-  code: 300_000,
-  reasoning: 600_000,
-};
+const hostModeBudget = (mode: RoutingMode) => operationalNumber(`KONO_HOST_${mode.toUpperCase()}_BUDGET_MS`);
 
 /** Legacy field names kept working: pre-rename clients still send `nokey_*`. */
 const ALIASED_FIELDS = [
@@ -250,7 +246,7 @@ function capMessages(
 }
 
 export function mergeLimits(overrides?: Partial<RequestLimits>): RequestLimits {
-  const merged: RequestLimits = { ...DEFAULT_LIMITS, ...(overrides ?? {}) };
+  const merged: RequestLimits = { ...DEFAULT_LIMITS, maxChunkMs: operationalNumber("KONO_HOST_CHUNK_MS"), maxToolMs: operationalNumber("KONO_HOST_TOOL_MS"), ...(overrides ?? {}) };
   return {
     maxMessages: clampInt(merged.maxMessages, 1, 512, DEFAULT_LIMITS.maxMessages),
     maxRequestChars: clampInt(merged.maxRequestChars, 500, 1_000_000, DEFAULT_LIMITS.maxRequestChars),
@@ -424,8 +420,8 @@ export function intake(
     ? ctx.budgetMs
     : typeof body.kono_budget_ms === "number"
     ? body.kono_budget_ms
-    : MODE_BUDGET_MS[mode];
-  const budgetMs = clampInt(requestedBudget, 2_000, 1_800_000, MODE_BUDGET_MS[mode]);
+    : hostModeBudget(mode);
+  const budgetMs = clampInt(requestedBudget, 2_000, 1_800_000, hostModeBudget(mode));
   if (budgetMs !== Math.round(requestedBudget)) {
     push(note("budget.clamped", `budget clamped to ${budgetMs}ms`, "info"));
   }

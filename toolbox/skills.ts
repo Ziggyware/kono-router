@@ -1,9 +1,10 @@
+import { operationalNumber } from "../engine/operational-settings.ts";
 import type { Json, SubagentResult, ToolContext, ToolSpec } from "./types.ts";
 import { store } from "./store.ts";
 
 const SKILL_ROLES = ["builder", "debugger", "tester", "reviewer", "researcher"] as const;
 type Role = typeof SKILL_ROLES[number];
-const TTL = 30 * 24 * 60 * 60 * 1000;
+
 
 /** Record observations, not agent-generated instructions or source text.
  * A self-reported success is evidence of a report, not verified correctness. */
@@ -12,7 +13,7 @@ export async function recordSkillObservations(reports: SubagentResult[], ctx: To
   for (const r of reports.slice(0, 5)) {
     if (!SKILL_ROLES.includes(r.role as Role)) continue;
     const observation = { role: r.role, at: ctx.now, ok: r.ok === true, reported_done: r.report?.done === true, reported_checks: Math.min(40, r.report?.checks?.length ?? 0) };
-    await s.put(["skill_observations", r.role, crypto.randomUUID()], observation, TTL);
+    await s.put(["skill_observations", r.role, crypto.randomUUID()], observation, operationalNumber("KONO_SKILL_OBSERVATION_RETENTION_MS"));
     await updateRoleSkill(r, ctx);
   }
 }

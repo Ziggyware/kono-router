@@ -1,3 +1,4 @@
+import { operationalNumber } from "../operational-settings.ts";
 import { DEFAULT_BUILDER_MODEL_ID } from "../../constants.ts";
 import type { ForgedToolDef, Json } from "../../types.ts";
 import { clamp as clampNum } from "../../math.ts";
@@ -62,7 +63,7 @@ export const VARIANT_SKILLS = new Map<string, ToolSkillRecord>();
 export const COMPILED = new Map<string, (args: Json, ctx: ToolContext) => Promise<unknown>>();
 let speciationHydratedAt = 0;
 let speciationRefresh: Promise<void> | null = null;
-const SPECIATION_TTL_MS = 30_000;
+
 
 async function refreshSpeciation(): Promise<void> {
   const lineages = new Map<string, ToolLineage>();
@@ -91,7 +92,7 @@ export function hydrateSpeciation(force = false): Promise<void> {
     .catch((e) => console.error("speciation refresh:", e))
     .finally(() => { speciationRefresh = null; }));
   if (force || (LINEAGES.size === 0 && VARIANTS.size === 0)) return refresh();
-  if (Date.now() - speciationHydratedAt >= SPECIATION_TTL_MS) refresh().catch((e) => console.error("speciation refresh:", e));
+  if (Date.now() - speciationHydratedAt >= operationalNumber("KONO_SPECIATION_REFRESH_MS")) refresh().catch((e) => console.error("speciation refresh:", e));
   return Promise.resolve();
 }
 

@@ -1,3 +1,4 @@
+import { operationalNumber } from "./engine/operational-settings.ts";
 // kv-store.ts — external KV backend for state.ts, backed by libSQL (Turso).
 //
 // Why this exists: Deno KV only lives where the Deno runtime hosts it. On a
@@ -61,7 +62,7 @@ async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
     } catch (err) {
       lastErr = err;
       if (attempt < RETRY_DELAYS_MS.length) {
-        await new Promise((r) => setTimeout(r, RETRY_DELAYS_MS[attempt]));
+        await new Promise((r) => setTimeout(r, operationalNumber(`KONO_SQL_RETRY${attempt + 1}_MS`)));
       }
     }
   }

@@ -1,3 +1,4 @@
+import { operationalNumber } from "../engine/operational-settings.ts";
 // routes/traces.ts — Traces route registrations extracted from main.ts.
 // main.ts calls registerTraces() at the position of this area's first route, preserving registration order.
 
@@ -31,7 +32,7 @@ honoApp.get("/v1/traces/live", requireAdmin, (c) => {
       };
       send(": live\n\n");
       const unsubscribe = subscribe((e) => send(`data: ${JSON.stringify(e)}\n\n`));
-      const hb = setInterval(() => send(": hb\n\n"), 15_000);
+      const hb = setInterval(() => send(": hb\n\n"), operationalNumber("KONO_TRACE_HEARTBEAT_MS"));
       stop = () => {
         clearInterval(hb);
         unsubscribe();

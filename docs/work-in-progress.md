@@ -192,3 +192,34 @@ The opt-in `durable_workflow_*` journal persists plans and step claims in config
 - Browser SSE handles split CRLF and UTF-8 and closes at DONE. Added mocked UI,
   byte-offset and server live-text regression coverage. Real browser/provider
   verification remains outstanding; buffered API responses remain buffered.
+
+## Tool simplification and timing/output controls — 2026-12-10
+
+- [x] Audit canonical tools/aliases; canonicalize and deduplicate schema exposure
+  for all vendor formats, preserve distinct tools and review-only features.
+- [x] Simplify file operation guidance; add fs_update aliases without another
+  implementation, true append alias semantics, exact byte pages with hashes,
+  write dry-run/syntax-safe mode/no-op detection, and reject mixed patch formats.
+- [x] Add independent device output visibility/expansion and server per-call,
+  per-round/interim capture controls; keep escaped tool results in main chat.
+- [x] Expose grouped tool execution/argument duration controls and operational
+  network/verification/host/retry/cache timing settings with defaults, units,
+  ranges, dependencies, atomic validation, search and nonpersistent admin edits.
+- [x] Add 50 browser timing preferences, isolated-frame propagation, defaults-only
+  reference generator, and source timing audit. Preserve architecture limits.
+- [ ] Platform cron rescheduling, some policy-derived/legacy timing values and
+  live browser/provider testing remain out of scope for this pass; see
+  tool-settings-audit.md for explicit exceptions rather than assuming every
+  time-related literal has become editable.
+
+## JSON-string object arguments — 2026-12-10
+
+- Tool coercion JSON-parses strings where a schema expects an object, including
+  nested fields and array items. Removed the separate three-wrapper decoding
+  cap in favor of the existing bounded schema-depth ceiling (24); repeatedly
+  serialized provider payloads no longer remain strings after three parses.
+- Added root/nested/item and fs_update execution regressions, invalid-JSON/wrong
+  container rejection, strict-validator behavior and ordinary-string preservation.
+  Strict coerce:false validation remains strict; tool execution uses coercion.
+- No live provider transcript was supplied for this instance; regression coverage
+  confirms the reproduced repeated-serialization path, not a deployed diagnosis.

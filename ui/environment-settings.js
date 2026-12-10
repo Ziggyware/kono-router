@@ -4,13 +4,29 @@
   const form = document.querySelector('#environment-form');
   const fields = document.querySelector('#environment-fields');
   const status = document.querySelector('#environment-status');
+  const filter = document.createElement('input');
+  filter.type = 'search'; filter.placeholder = 'Find a setting by purpose, tool or variable';
+  filter.setAttribute('aria-label', 'Filter server settings');
+  fields.before(filter); filter.hidden = true;
+  filter.addEventListener('input', () => {
+    const query = filter.value.trim().toLowerCase();
+    for (const section of fields.children) {
+      let matches = 0;
+      for (const row of section.querySelectorAll('.setrow')) {
+        row.hidden = !row.textContent.toLowerCase().includes(query);
+        if (!row.hidden) matches++;
+      }
+      section.hidden = matches === 0;
+      if (query && matches) section.open = true;
+    }
+  });
   let snapshot = null, identity = '', busy = false;
   const controls = new Map();
   // Bind the form to the exact authenticated endpoint/identity. Never fall back
   // to another router for privileged writes.
   const currentIdentity = () => JSON.stringify(creds());
   function render(data) {
-    snapshot = data;
+    snapshot = data; filter.hidden = false; filter.value = "";
     fields.replaceChildren(); controls.clear();
     for (const group of [...new Set(data.settings.map((rule) => rule.group))]) {
       const section = document.createElement('details');
@@ -23,7 +39,7 @@
         const label = document.createElement('label'); label.className = 'lbl';
         label.htmlFor = `env-${rule.name}`; label.textContent = rule.label;
         const hint = document.createElement('small'); hint.id = `${label.htmlFor}-help`;
-        hint.textContent = `${rule.description} Integer ${rule.min}–${rule.max} ${rule.unit}. Default: ${rule.default}. Source: ${rule.source}. Variable: ${rule.name}.`;
+        hint.textContent = `${rule.description} Integer ${rule.min}–${rule.max} ${rule.unit}. Default: ${rule.default}. Source: ${rule.source}. Variable: ${rule.name}.${rule.dependsOn?.length ? ` Related controls: ${rule.dependsOn.join(", ")}.` : ""}`;
         copy.append(label, hint);
         const input = document.createElement('input');
         input.id = label.htmlFor; input.type = 'number'; input.min = rule.min;
@@ -55,7 +71,7 @@
   }
   load.addEventListener('click', async () => {
     if (busy) return;
-    form.hidden = true; fields.replaceChildren(); controls.clear(); snapshot = null;
+    form.hidden = true; filter.hidden = true; fields.replaceChildren(); controls.clear(); snapshot = null;
     if (!creds().admin) { status.textContent = 'Save an admin secret under Connection first.'; return; }
     lock(true); status.textContent = 'Authenticating…';
     const requestedIdentity = currentIdentity();

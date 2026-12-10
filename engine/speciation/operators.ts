@@ -1,3 +1,4 @@
+import { operationalNumber } from "../operational-settings.ts";
 import type { Json } from "../../types.ts";
 import { TOOL_SKILLS, honoApp } from "../../state.ts";
 import { skillSummary } from "../../tools.ts";
@@ -139,7 +140,7 @@ async function mutateWithModel(prompt: string): Promise<string | null> {
         ],
         stream: false,
       }),
-      signal: AbortSignal.timeout(180_000),
+      signal: AbortSignal.timeout(operationalNumber("KONO_SPECIATION_GENERATE_MS")),
     }));
     const j = await res.json().catch(() => null) as Json | null;
     const choices = (j?.choices as Json[] | undefined) ?? [];

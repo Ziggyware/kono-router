@@ -103,7 +103,7 @@ function kitOnSend(text, isBuilder = false, opts = {}) {
   kitSync();
 }
 
-function kitOnBusy() { kitSync(); if (!chatCtl) setTimeout(kitSync, 400); }
+function kitOnBusy() { kitSync(); if (!chatCtl) setTimeout(kitSync, (globalThis.konoTiming?.('timing_workspace_kit_1') ?? 400)); }
 
 function kitOnToolActivity(tools, touched) {
   const names = (tools || []).map((t) => `${t.name || "tool"}${t.ok === false ? " ✗" : ""}`).filter(Boolean);

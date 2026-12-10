@@ -1,3 +1,4 @@
+import { operationalNumber } from "../engine/operational-settings.ts";
 // Agent compiler: retrieve → K plan samples → MBR → DAG
 // execution → join (finish | replan). One planner round trip replaces
 // the `depth` sequential round trips ReAct needs for the same DAG.
@@ -22,7 +23,7 @@ export async function compile(o: CompileOptions): Promise<CompileResult> {
   const samples = clampInt(o.samples, 1, TEMPS.length, 3);
   const maxRounds = clampInt(o.rounds, 1, 3, 2);
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(new Error("compile budget exhausted")), clampInt(o.budgetMs, 1_000, 600_000, 120_000));
+  const timer = setTimeout(() => ctrl.abort(new Error("compile budget exhausted")), clampInt(o.budgetMs, 1_000, 600_000, operationalNumber("KONO_COMPILER_BUDGET_MS")));
   o.signal?.addEventListener("abort", () => ctrl.abort(o.signal!.reason), { once: true });
   const tools = retrieveTools(o.question, { k: clampInt(o.k, 1, 40, 12), admin: o.admin ?? false, explicit: o.tools, fallback: o.fallbackTools ?? [] });
   const catalog = tools.map(signatureLine);

@@ -1,6 +1,7 @@
+import { operationalNumber } from "./engine/operational-settings.ts";
 // hydrate.ts — extracted from main.ts to keep shared state/hydration acyclic.
-import { IMAGE_BLOCK_KV, KV_PREFIX, L1_TTL_MS, TOOL_SKILL_TTL_MS } from "./engine/core.ts";
-import { FORGED_TOOL_PREFIX, FORGED_TTL_MS, LEARN_ARM_CELL_PREFIX, LEARN_CELL_PREFIX, LEARN_TTL_MS, LESSON_PREFIX, TOOL_SKILL_PREFIX } from "./constants.ts";
+import { IMAGE_BLOCK_KV, KV_PREFIX} from "./engine/core.ts";
+import { FORGED_TOOL_PREFIX,  LEARN_ARM_CELL_PREFIX, LEARN_CELL_PREFIX,  LESSON_PREFIX, TOOL_SKILL_PREFIX } from "./constants.ts";
 import { registerForgedTool } from "./engine/mesh/forged.ts";
 import { DEFAULT_STRATEGY_ARMS, estimateShrinkageKappa } from "./learning.ts";
 import type { Lesson, StrategyArm } from "./learning.ts";
@@ -17,7 +18,7 @@ let l1Refresh: Promise<Map<string, MeshModelRecord>> | null = null;
 export function hydrateL1Cache(force = false): Promise<Map<string, MeshModelRecord>> {
   const refresh = () => (l1Refresh ??= refreshL1Cache(force).finally(() => (l1Refresh = null)));
   if (force || L1_CACHE.size === 0) return refresh();
-  if (Date.now() - l1LastHydrated >= L1_TTL_MS) refresh().catch((e) => console.error("L1 refresh:", e));
+  if (Date.now() - l1LastHydrated >= operationalNumber("KONO_L1_REFRESH_MS")) refresh().catch((e) => console.error("L1 refresh:", e));
   return Promise.resolve(L1_CACHE);
 }
 
@@ -69,7 +70,7 @@ async function refreshToolSkills(force: boolean): Promise<Map<string, ToolSkillR
 export function hydrateToolSkills(force = false): Promise<Map<string, ToolSkillRecord>> {
   const refresh = () => (toolSkillRefresh ??= refreshToolSkills(force).finally(() => (toolSkillRefresh = null)));
   if (force || TOOL_SKILLS.size === 0) return refresh();
-  if (Date.now() - toolSkillsHydratedAt >= TOOL_SKILL_TTL_MS) refresh().catch((e) => console.error("tool skill refresh:", e));
+  if (Date.now() - toolSkillsHydratedAt >= operationalNumber("KONO_SKILL_REFRESH_MS")) refresh().catch((e) => console.error("tool skill refresh:", e));
   return Promise.resolve(TOOL_SKILLS);
 }
 
@@ -117,7 +118,7 @@ async function refreshLearning(force: boolean): Promise<void> {
 export function hydrateLearning(force = false): Promise<void> {
   const refresh = () => (learnRefresh ??= refreshLearning(force).finally(() => (learnRefresh = null)));
   if (force || !learnHydratedOnce) return refresh();
-  if (Date.now() - learnHydratedAt >= LEARN_TTL_MS) refresh().catch((e) => console.error("learning refresh:", e));
+  if (Date.now() - learnHydratedAt >= operationalNumber("KONO_LEARNING_REFRESH_MS")) refresh().catch((e) => console.error("learning refresh:", e));
   return Promise.resolve();
 }
 
@@ -125,7 +126,7 @@ let kappaCache = { at: 0, value: 8 };
 
 export function learningKappa(): number {
   const now = Date.now();
-  if (now - kappaCache.at < LEARN_TTL_MS) return kappaCache.value;
+  if (now - kappaCache.at < operationalNumber("KONO_LEARNING_REFRESH_MS")) return kappaCache.value;
   const samples = [...LEARNING_CELLS.values()]
     .filter((c) => c.scope === "global")
     .map((c) => ({ successes: c.rewardSum, trials: c.pulls }));
@@ -160,7 +161,7 @@ export function hydrateForgedTools(force = false): Promise<void> {
     .catch((e) => console.error("forged tool refresh:", e))
     .finally(() => { forgedRefresh = null; }));
   if (force || FORGED_TOOLS.size === 0) return refresh();
-  if (Date.now() - forgedHydratedAt >= FORGED_TTL_MS) refresh().catch((e) => console.error("forged tool refresh:", e));
+  if (Date.now() - forgedHydratedAt >= operationalNumber("KONO_FORGED_REFRESH_MS")) refresh().catch((e) => console.error("forged tool refresh:", e));
   return Promise.resolve();
 }
 

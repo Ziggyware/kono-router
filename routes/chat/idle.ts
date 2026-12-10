@@ -1,8 +1,10 @@
+import { operationalNumber } from "../../engine/operational-settings.ts";
 /** Transport liveness never extends the request deadline. */
 import { clamp as clampNum } from "../../math.ts";
 import type { ChatLifetime } from "./lifetime.ts";
 
 export const HEARTBEAT_MS = 5_000;
+export const routingHeartbeatMs = () => operationalNumber("KONO_ROUTING_HEARTBEAT_MS");
 export const idleMs = () => clampNum(Number((Deno.env.get("KONO_IDLE_MS") ?? Deno.env.get("NOKEY_IDLE_MS"))) || 15_000, 50, 60_000);
 
 export function requestError(signal?: AbortSignal) {

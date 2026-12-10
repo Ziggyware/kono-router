@@ -124,7 +124,7 @@ fgpEl.addEventListener("input", () => {
     const s = fgpParse();
     if (s && fgpCompatible(s)) { if (fgpMode !== "controls") fgpSetMode("controls"); fgpRenderRows(s); }
     else if (s) fgpSetMode("advanced");
-  }, 350);
+  }, (globalThis.konoTiming?.('timing_library_forge_1') ?? 350));
 });
 $("#fgp-rows").addEventListener("input", fgpCollect);
 $("#fgp-rows").addEventListener("change", fgpCollect);

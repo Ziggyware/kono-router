@@ -17,7 +17,7 @@ async function pixelCapture() {
     video = document.createElement('video'); video.muted = true; video.srcObject = stream;
     await video.play();
     await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(new Error('Capture frame timed out')), 4000);
+      const timer = setTimeout(() => reject(new Error('Capture frame timed out')), (globalThis.konoTiming?.('timing_pixel_capture_1') ?? 4000));
       const done = () => { clearTimeout(timer); resolve(); };
       if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(done); else requestAnimationFrame(done);
     });

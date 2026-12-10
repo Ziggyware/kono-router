@@ -1,3 +1,4 @@
+import { operationalNumber } from "../engine/operational-settings.ts";
 // routes/images.ts — Images route registrations extracted from main.ts.
 // main.ts calls registerImages() at the position of this area's first route, preserving registration order.
 
@@ -30,7 +31,7 @@ export async function generateViaOpenAIImages(url: string, headers: Record<strin
     method: "POST",
     headers: { ...Object.fromEntries(buildRotatedHeaders(headers)), "content-type": "application/json" },
     body: JSON.stringify({ model, prompt, n: 1, size }),
-    signal: AbortSignal.timeout(60000),
+    signal: AbortSignal.timeout(operationalNumber("KONO_IMAGE_OPENAI_MS")),
   });
   if (!res.ok) throw new Error(`images HTTP ${res.status}`);
   const j = await res.json().catch(() => null) as Json | null;
@@ -80,7 +81,7 @@ export async function generateViaPollinations(
 ): Promise<string> {
   const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}` +
     `?width=${width}&height=${height}&seed=${seed}&model=${upstreamModel}&nologo=true`;
-  const res = await fetch(url, { signal: AbortSignal.timeout(45000) });
+  const res = await fetch(url, { signal: AbortSignal.timeout(operationalNumber("KONO_IMAGE_POLLINATIONS_MS")) });
   if (!res.ok) throw new Error(`Pollinations image HTTP ${res.status}`);
   // Drain the body so the generation completes server-side; the returned URL
   // is seed-stable, so the client fetch renders the same image. A JSON/text
@@ -105,7 +106,7 @@ export async function generateViaHorde(
   const steps = Math.round(clampNum(options.steps ?? IMAGE_GENERATION_DEFAULTS.steps, 1, 50));
   const cfgScale = clampNum(options.cfgScale ?? IMAGE_GENERATION_DEFAULTS.cfgScale, 0, 30);
   const samplerName = String(options.samplerName ?? IMAGE_GENERATION_DEFAULTS.samplerName).trim().slice(0, 48) || IMAGE_GENERATION_DEFAULTS.samplerName;
-  const budgetMs = Math.round(clampNum(options.budgetMs ?? 45000, 1_000, 120_000));
+  const budgetMs = Math.round(clampNum(options.budgetMs ?? operationalNumber("KONO_IMAGE_HORDE_BUDGET_MS"), 1_000, 120_000));
   const submit = await fetch("https://stablehorde.net/api/v2/generate/async", {
     method: "POST",
     headers: { "content-type": "application/json", apikey: "0000000000" },
@@ -115,7 +116,7 @@ export async function generateViaHorde(
       models: ["stable_diffusion"],
       slow_workers: true,
     }),
-    signal: AbortSignal.timeout(30000),
+    signal: AbortSignal.timeout(operationalNumber("KONO_IMAGE_JOB_SUBMIT_MS")),
   });
   if (!submit.ok) throw new Error(`AI Horde submit HTTP ${submit.status}`);
   const job = await submit.json();
@@ -123,15 +124,15 @@ export async function generateViaHorde(
   if (!jobId) throw new Error("AI Horde submit returned no job id");
   const deadline = Date.now() + budgetMs;
   while (Date.now() < deadline) {
-    await new Promise((r) => setTimeout(r, 4000));
+    await new Promise((r) => setTimeout(r, operationalNumber("KONO_IMAGE_RETRY_WAIT_MS")));
     const chkRes = await fetch(`https://stablehorde.net/api/v2/generate/check/${jobId}`, {
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(operationalNumber("KONO_IMAGE_JOB_STATUS_MS")),
     });
     const chk = await chkRes.json();
     if (chk.faulted) throw new Error("AI Horde job faulted");
     if (chk.done) {
       const stRes = await fetch(`https://stablehorde.net/api/v2/generate/status/${jobId}`, {
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(operationalNumber("KONO_IMAGE_JOB_STATUS_MS")),
       });
       const st = await stRes.json();
       const img = st?.generations?.[0]?.img;
@@ -216,7 +217,7 @@ honoApp.post("/v1/images/generations", async (c) => {
   // Full-chain sweep rounds: a transient upstream failure is retried after the
   // whole chain was reviewed once, so one bad provider never ends the request.
   const ROUNDS = 3;
-  const DEADLINE_MS = 150_000;
+  const DEADLINE_MS = operationalNumber("KONO_IMAGE_TOTAL_MS");
   const deadline = Date.now() + DEADLINE_MS;
   const errors: string[] = [];
   const data: Array<{ url?: string; b64_json?: string }> = [];
@@ -251,7 +252,7 @@ honoApp.post("/v1/images/generations", async (c) => {
         }
       }
       if (!url && round < ROUNDS - 1 && Date.now() < deadline) {
-        await new Promise((r) => setTimeout(r, 1500)); // brief pause, then review every provider again
+        await new Promise((r) => setTimeout(r, operationalNumber("KONO_IMAGE_SWEEP_WAIT_MS"))); // brief pause, then review every provider again
       }
     }
     if (!url) {
@@ -265,7 +266,7 @@ honoApp.post("/v1/images/generations", async (c) => {
         if (url.startsWith("data:")) {
           data.push({ b64_json: url.split(",")[1] ?? "" });
         } else {
-          const imgRes = await fetch(url, { signal: AbortSignal.timeout(30000) });
+          const imgRes = await fetch(url, { signal: AbortSignal.timeout(operationalNumber("KONO_IMAGE_DOWNLOAD_MS")) });
           if (!imgRes.ok) throw new Error(`Image fetch HTTP ${imgRes.status}`);
           data.push({ b64_json: bytesToBase64(await imgRes.arrayBuffer()) });
         }

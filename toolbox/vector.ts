@@ -1,3 +1,4 @@
+import { operationalNumber } from "../engine/operational-settings.ts";
 // Embeddings without a key. `hash-384` is a signed feature-hashing projection of
 // word unigrams, word bigrams and character 4-grams — deterministic, ~5µs per KB,
 // and honest about what it is: lexical-semantic, not a neural encoder. If the
@@ -20,7 +21,7 @@ async function remoteEmbed(texts: string[]): Promise<{ vectors: number[][]; mode
       method: "POST",
       headers: { "content-type": "application/json", ...(key ? { authorization: `Bearer ${key}` } : {}) },
       body: JSON.stringify({ model, input: texts }),
-      signal: AbortSignal.timeout(20_000),
+      signal: AbortSignal.timeout(operationalNumber("KONO_EMBED_REQUEST_MS")),
     });
     if (!res.ok) throw new Error(String(res.status));
     const data = await res.json() as { data?: Array<{ embedding: number[] }> };

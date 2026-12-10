@@ -1,3 +1,4 @@
+import { operationalNumber } from "../../engine/operational-settings.ts";
 import type { Json, ToolContext } from "../types.ts";
 import { decodeEntities, oneLine, stripTags } from "../util.ts";
 import { httpFetch } from "./fetch.ts";
@@ -48,7 +49,7 @@ function snippetAfter(html: string, from: number, to: number): string {
 async function searchDDG(query: string, limit: number, ctx: ToolContext): Promise<Hit[]> {
   const body = new URLSearchParams({ q: query, kl: "us-en" }).toString();
   const res = await httpFetch("https://html.duckduckgo.com/html/", {
-    method: "POST", body, headers: { "content-type": "application/x-www-form-urlencoded" }, timeoutMs: 12_000, cacheMs: 0,
+    method: "POST", body, headers: { "content-type": "application/x-www-form-urlencoded" }, timeoutMs: operationalNumber("KONO_WEB_SEARCH_FETCH_MS"), cacheMs: 0,
   }, ctx);
   if (res.status >= 400) throw new Error(`duckduckgo ${res.status}`);
   const html = new TextDecoder().decode(res.body);
@@ -63,7 +64,7 @@ async function searchDDG(query: string, limit: number, ctx: ToolContext): Promis
 }
 
 async function searchDDGLite(query: string, limit: number, ctx: ToolContext): Promise<Hit[]> {
-  const res = await httpFetch(`https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(query)}`, { timeoutMs: 12_000, cacheMs: 0 }, ctx);
+  const res = await httpFetch(`https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(query)}`, { timeoutMs: operationalNumber("KONO_WEB_SEARCH_FETCH_MS"), cacheMs: 0 }, ctx);
   if (res.status >= 400) throw new Error(`ddg-lite ${res.status}`);
   const html = new TextDecoder().decode(res.body);
   const anchors = anchorsWithClass(html, "result-link");
@@ -77,7 +78,7 @@ async function searchDDGLite(query: string, limit: number, ctx: ToolContext): Pr
 }
 
 async function searchMojeek(query: string, limit: number, ctx: ToolContext): Promise<Hit[]> {
-  const res = await httpFetch(`https://www.mojeek.com/search?q=${encodeURIComponent(query)}`, { timeoutMs: 12_000, cacheMs: 0 }, ctx);
+  const res = await httpFetch(`https://www.mojeek.com/search?q=${encodeURIComponent(query)}`, { timeoutMs: operationalNumber("KONO_WEB_SEARCH_FETCH_MS"), cacheMs: 0 }, ctx);
   if (res.status >= 400) throw new Error(`mojeek ${res.status}`);
   const html = new TextDecoder().decode(res.body);
   const anchors = anchorsWithClass(html, "ob");
@@ -92,7 +93,7 @@ async function searchMojeek(query: string, limit: number, ctx: ToolContext): Pro
 
 async function searchWikipedia(query: string, limit: number, ctx: ToolContext): Promise<Hit[]> {
   const url = `https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=${Math.min(limit, 20)}&srsearch=${encodeURIComponent(query)}`;
-  const res = await httpFetch(url, { timeoutMs: 10_000 }, ctx);
+  const res = await httpFetch(url, { timeoutMs: operationalNumber("KONO_WEB_SEARCH_FALLBACK_MS") }, ctx);
   if (res.status >= 400) throw new Error(`wikipedia ${res.status}`);
   const data = JSON.parse(new TextDecoder().decode(res.body)) as Json;
   const rows = ((data.query as Json | undefined)?.search as Json[] | undefined) ?? [];

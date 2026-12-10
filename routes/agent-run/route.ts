@@ -1,3 +1,4 @@
+import { operationalNumber } from "../../engine/operational-settings.ts";
 import { DEFAULT_AGENT_MODEL_ID } from "../../constants.ts";
 import { SSE_HEADERS, honoApp, kv } from "../../state.ts";
 import { DegradedError, internalChat, parsePlan, parseVerdict, toolName } from "./internal.ts";
@@ -197,7 +198,7 @@ export function registerAgentRun() {
           }
         };
         const sendEvent = (ev: Record<string, unknown>) => send(`data: ${JSON.stringify(ev)}\n\n`);
-        const hb = setInterval(() => send(": hb\n\n"), 15_000);
+        const hb = setInterval(() => send(": hb\n\n"), operationalNumber("KONO_AGENT_HEARTBEAT_MS"));
         stop = () => {
           clearInterval(hb);
           ac.abort();

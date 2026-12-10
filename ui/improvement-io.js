@@ -38,7 +38,7 @@ function improvementValidate(job, after) {
       worker.onerror = (e) => { e.preventDefault(); done(new Error('Candidate validation unavailable')); };
       worker.onmessage = ({ data }) => done(data.ok === true ? null : new Error(data.error || 'Candidate failed validation'));
       job.abort.signal.addEventListener('abort', canceled, { once: true });
-      timer = setTimeout(() => done(new Error('Candidate validation timed out')), 15000);
+      timer = setTimeout(() => done(new Error('Candidate validation timed out')), (globalThis.konoTiming?.('timing_improvement_io_1') ?? 15000));
       worker.postMessage({ path: job.path, before: job.source, after });
     } catch (e) { done(e); }
   });

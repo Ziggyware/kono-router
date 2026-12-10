@@ -3,7 +3,7 @@
 // streaming or the workspace is open, runs every case in its own hidden
 // sandboxed frame (the visible preview is untouched) and posts the results.
 // The agent below is serialised into each test frame.
-function wspTestAgent() {
+function wspTestAgent(timing = {}) {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const fmt = (v) => { try { return typeof v === "string" ? JSON.stringify(v) : JSON.stringify(v) ?? String(v); } catch { return String(v); } };
   const eq = (a, b) => {
@@ -51,7 +51,7 @@ function wspTestAgent() {
     for (const t of tests) {
       const t0 = performance.now();
       try {
-        await Promise.race([Promise.resolve().then(t.fn), sleep(5000).then(() => { throw new Error("timed out after 5 s"); })]);
+        await Promise.race([Promise.resolve().then(t.fn), sleep(timing.unit ?? 5000).then(() => { throw new Error(`timed out after ${timing.unit ?? 5000} ms`); })]);
         out.push({ name: t.name, ok: true, ms: Math.round(performance.now() - t0) });
       } catch (e) {
         out.push({ name: t.name, ok: false, ms: Math.round(performance.now() - t0), message: String((e && e.message) || e).slice(0, 600) });
@@ -69,7 +69,7 @@ function wspTestAgent() {
     for (;;) {
       try { last = await check(); if (last === true) return true; } catch (e) { last = String(e.message || e); }
       if (performance.now() >= end) throw new Error(typeof last === "string" ? last : "timed out");
-      await sleep(50);
+      await sleep(timing.poll ?? 50);
     }
   }
   async function need(sel, ms) {
@@ -150,7 +150,7 @@ function wspTestAgent() {
   async function runSteps(steps) {
     for (let i = 0; i < steps.length; i++) {
       const s = steps[i];
-      try { await step(s, 2000); }
+      try { await step(s, timing.step ?? 2000); }
       catch (e) {
         const sel = s.click ?? s.dblclick ?? s.type ?? s.on ?? s.select ?? s.check ?? s.wait_for ?? s.expect;
         const el = typeof sel === "string" ? $(sel) : null;
@@ -168,7 +168,10 @@ function wspTestAgent() {
     parent.postMessage(Object.assign({ __wsp_test_result: d.id }, out), "*");
   });
 }
-const WSP_TEST_AGENT = "<scr" + "ipt>(" + wspTestAgent.toString() + ")();</scr" + "ipt>";
+function wspTestAgentScript() {
+  const timing = {unit:(globalThis.konoTiming?.('timing_test_unit') ?? 5000),poll:(globalThis.konoTiming?.('timing_test_poll') ?? 50),step:(globalThis.konoTiming?.('timing_test_step') ?? 2000)};
+  return "<scr" + "ipt>(" + wspTestAgent.toString() + ")(" + JSON.stringify(timing) + ");</scr" + "ipt>";
+}
 
 async function wspTestDoc(c, diags) {
   if (c.kind === "unit") {
@@ -205,7 +208,7 @@ async function wspRunCase(c, id) {
   if (errors.some((e) => e.kind === "transpile")) {
     return { name: c.name, kind: c.kind, ok: false, ms: Math.round(performance.now() - t0), failure: { message: errors.find((e) => e.kind === "transpile").message }, errors: errors.slice(0, 20) };
   }
-  doc = doc.replace(SBX_BRIDGE, () => SBX_BRIDGE + WSP_TEST_AGENT);
+  doc = doc.replace(SBX_BRIDGE, () => SBX_BRIDGE + wspTestAgentScript());
   const fr = document.createElement("iframe");
   fr.setAttribute("sandbox", "allow-scripts allow-forms");
   fr.setAttribute("aria-hidden", "true");
@@ -228,11 +231,11 @@ async function wspRunCase(c, id) {
     const loaded = new Promise((r) => fr.addEventListener("load", r, { once: true }));
     fr.srcdoc = doc;
     document.body.appendChild(fr);
-    await Promise.race([loaded, new Promise((r) => setTimeout(r, 10000))]);
-    await new Promise((r) => setTimeout(r, 400)); // first render and effects settle
+    await Promise.race([loaded, new Promise((r) => setTimeout(r, (globalThis.konoTiming?.('timing_workspace_runner_1') ?? 10000)))]);
+    await new Promise((r) => setTimeout(r, (globalThis.konoTiming?.('timing_workspace_runner_2') ?? 400))); // first render and effects settle
     fr.contentWindow.postMessage({ __wsp_test: 1, id, kind: c.kind, steps: c.steps }, "*");
-    const out = await Promise.race([result, new Promise((r) => setTimeout(() => r({ ok: false, failure: { message: "the test did not finish within 20 s (a step hung, or the page never loaded the test agent)" } }), 20000))]);
-    await new Promise((r) => setTimeout(r, 150)); // let errors raised by the last step arrive
+    const out = await Promise.race([result, new Promise((r) => setTimeout(() => r({ ok: false, failure: { message: "the test did not finish before the configured result deadline (a step hung, or the page never loaded the test agent)" } }), (globalThis.konoTiming?.('timing_workspace_runner_3') ?? 20000)))]);
+    await new Promise((r) => setTimeout(r, (globalThis.konoTiming?.('timing_workspace_runner_4') ?? 150))); // let errors raised by the last step arrive
     const fatal = errors.filter((e) => e.kind === "exception" || e.kind === "rejection" || e.kind === "resource" || e.kind === "transpile");
     const ok = Boolean(out.ok) && fatal.length === 0;
     const failure = out.failure ?? (fatal.length ? { message: "uncaught error while testing: " + fatal[0].message } : undefined);
@@ -274,7 +277,7 @@ async function wspRunnerTick(force = false) {
   wsp.jobBusy = true;
   try {
     let taken;
-    try { taken = (await wsExec("app_runner", { op: "take", wait_ms: 20000 })) ?? {}; wsp.runnerOk = true; }
+    try { taken = (await wsExec("app_runner", { op: "take", wait_ms: (globalThis.konoTiming?.('timing_runner_wait') ?? 20000) })) ?? {}; wsp.runnerOk = true; }
     catch (e) { if (/40[13]|admin/i.test(e.message)) wsp.runnerOk = false; throw e; }
     if (taken.job) {
       let result;
@@ -288,11 +291,11 @@ async function wspRunnerTick(force = false) {
     } else {
       wsp.nextTakeAt = Date.now() + 4000;
     }
-  } catch { wsp.nextTakeAt = Date.now() + 5000; /* router unreachable or not admin: back off */ }
+  } catch { wsp.nextTakeAt = Date.now() + (globalThis.konoTiming?.('timing_runner_backoff') ?? 5000); /* router unreachable or not admin: back off */ }
   finally { wsp.jobBusy = false; }
 }
-setInterval(wspRunnerTick, 900);
-setTimeout(() => wspRunnerTick(true), 1500);
+setInterval(wspRunnerTick, (globalThis.konoTiming?.('timing_workspace_runner_5') ?? 900));
+setTimeout(() => wspRunnerTick(true), (globalThis.konoTiming?.('timing_workspace_runner_6') ?? 1500));
 
 function wspLog(d) {
   const body = $("#wsp-con-b");

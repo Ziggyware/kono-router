@@ -1,3 +1,4 @@
+import { operationalNumber } from "../../engine/operational-settings.ts";
 /** Workspace test runner & build gate — see toolbox/testing/*.ts. */
 
 import { readAll } from "../files.ts";
@@ -20,10 +21,10 @@ export interface TestJob { id: string; sig: string; at: number; taken?: number; 
 export interface TestSummary { sig: string; at: number; passed: number; failed: number; failures: string[] }
 
 // Long-polls refresh the heartbeat while held; idle browsers re-take within ~4 s.
-const RUNNER_FRESH_MS = 15_000;
+
 export async function runnerHeartbeatFresh(s: S): Promise<boolean> {
   const hb = await s.get<{ at: number }>(["app", "runner"]);
-  return Boolean(hb && Date.now() - hb.at < RUNNER_FRESH_MS);
+  return Boolean(hb && Date.now() - hb.at < operationalNumber("KONO_RUNNER_FRESH_MS"));
 }
 export function touchRunner(s: S): Promise<void> {
   return s.put(["app", "runner"], { at: Date.now() }, 60_000);

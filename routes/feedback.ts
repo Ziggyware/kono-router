@@ -1,5 +1,6 @@
+import { operationalNumber } from "../engine/operational-settings.ts";
 import { gradeReward, failureSignature } from "../learning.ts";
-import { honoApp, kv, LEARN_DECISION_PREFIX, DECISION_TTL_MS } from "../state.ts";
+import { honoApp, kv, LEARN_DECISION_PREFIX } from "../state.ts";
 import type { Json, StoredDecision, PendingDecision } from "../types.ts";
 import { recordLearningReward, writeLesson } from "../engine/learning.ts";
 import { logErr } from "../util.ts";
@@ -31,7 +32,7 @@ export function registerFeedback() {
     const entry = await kv.get<StoredDecision>([LEARN_DECISION_PREFIX, traceId]);
     const d = entry.value;
     if (!d) return c.json({ error: { message: "no decision recorded for that trace id" } }, 404);
-    if (Date.now() - d.ts > FEEDBACK_TTL_MS) {
+    if (Date.now() - d.ts > operationalNumber("KONO_FEEDBACK_MAX_AGE_MS")) {
       return c.json({ applied: false, reason: "feedback window expired", trace_id: traceId });
     }
     if (d.feedbackApplied) {
@@ -64,7 +65,7 @@ export function registerFeedback() {
     if (signalName === "thumbs_down") {
       writeLesson(d.taskClass, failureSignature("feedback", "thumbs_down")).catch(logErr);
     }
-    await kv.set([LEARN_DECISION_PREFIX, traceId], { ...d, reward: graded.reward, feedbackApplied: true }, { expireIn: DECISION_TTL_MS }).catch(logErr);
+    await kv.set([LEARN_DECISION_PREFIX, traceId], { ...d, reward: graded.reward, feedbackApplied: true }, { expireIn: operationalNumber("KONO_DECISION_RETENTION_MS") }).catch(logErr);
     return c.json({ applied: true, trace_id: traceId, reward: graded.reward, task_class: d.taskClass, tuple: d.tupleId, arm: d.action });
   });
 

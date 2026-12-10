@@ -1,3 +1,4 @@
+import { operationalNumber } from "../operational-settings.ts";
 import { TOOL_SKILL_PREFIX } from "../../constants.ts";
 export { TOOL_SKILL_PREFIX };
 /** Upstream dispatch, wire hygiene and SSE parsing — see engine/dispatch/*.ts. */
@@ -30,7 +31,7 @@ export async function atomicUpdateToolSkill(
       TOOL_SKILLS.set(tool, updated);
       return;
     }
-    await new Promise((r) => setTimeout(r, 10 * (attempt + 1) + Math.random() * 15));
+    await new Promise((r) => setTimeout(r, operationalNumber("KONO_CAS_RETRY_BASE_MS") * (attempt + 1) + Math.random() * operationalNumber("KONO_CAS_RETRY_JITTER_MS")));
   }
   console.warn(`[tools] skill CAS gave up for ${tool} after ${maxRetries} attempts`);
 }

@@ -97,7 +97,7 @@ document.addEventListener('click', async (event) => {
   if (['previous', 'next'].includes(action)) return improvementRun('history', r.cursor + (action === 'previous' ? -1 : 1));
   if (action === 'export') {
     const url = URL.createObjectURL(new Blob([JSON.stringify(r, null, 2)], { type: 'application/json' }));
-    const a = document.createElement('a'); a.href = url; a.download = 'improvement-history.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const a = document.createElement('a'); a.href = url; a.download = 'improvement-history.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), (globalThis.konoTiming?.('timing_improvement_view_1') ?? 1000));
   }
   const key = improvementView.key;
   if (action === 'clear') confirmDialog('Permanently clear local history and recovery snapshots? Current saved files are kept. Export history first.', async () => {

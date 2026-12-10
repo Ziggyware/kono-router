@@ -1,3 +1,4 @@
+import { operationalNumber } from "../operational-settings.ts";
 import type { Json } from "../../types.ts";
 import { kv } from "../../state.ts";
 import { emptyToolSkill, observeToolSkill, skillSummary } from "../../tools.ts";
@@ -25,7 +26,7 @@ async function atomicVariantSkill(
     const updated = mutator(entry.value ?? emptyToolSkill(variantId, now));
     const res = await kv.atomic().set(key, updated).commit();
     if (res.ok) { VARIANT_SKILLS.set(variantId, updated); return; }
-    await new Promise((r) => setTimeout(r, 10 * (attempt + 1) + Math.random() * 15));
+    await new Promise((r) => setTimeout(r, operationalNumber("KONO_CAS_RETRY_BASE_MS") * (attempt + 1) + Math.random() * operationalNumber("KONO_CAS_RETRY_JITTER_MS")));
   }
 }
 

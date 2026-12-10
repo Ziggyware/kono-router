@@ -153,7 +153,7 @@ fileSheet?.addEventListener("click", async (e) => {
     wspBuild();
     return;
   }
-  if (act === "ai") { closeSheets(); wspEdit(p); setTimeout(() => kitAskAboutFile(), 120); return; }
+  if (act === "ai") { closeSheets(); wspEdit(p); setTimeout(() => kitAskAboutFile(), (globalThis.konoTiming?.('timing_workspace_kit_harvest_1') ?? 120)); return; }
   if (act === "copypath") { closeSheets(); copyText(p); return; }
   if (act === "download") { closeSheets(); wspDownload(p); return; }
   if (act === "newfile") {

@@ -93,7 +93,7 @@ $("#wsp-tree")?.addEventListener("pointerdown", (e) => {
   const b = e.target.closest(".tr");
   holdFired = false;
   clearTimeout(holdTimer);
-  if (b) holdTimer = setTimeout(() => { holdFired = true; kitFileMenu(b.dataset.p); }, 480);
+  if (b) holdTimer = setTimeout(() => { holdFired = true; kitFileMenu(b.dataset.p); }, (globalThis.konoTiming?.('timing_workspace_kit_wiring_1') ?? 480));
 });
 for (const ev of ["pointerup", "pointercancel", "pointermove"]) $("#wsp-tree")?.addEventListener(ev, () => clearTimeout(holdTimer), { passive: true });
 $("#wsp-tree")?.addEventListener("click", (e) => { if (holdFired) { e.stopImmediatePropagation(); e.preventDefault(); holdFired = false; } }, true);

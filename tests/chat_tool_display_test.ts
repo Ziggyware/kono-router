@@ -37,3 +37,15 @@ Deno.test("chat tool rendering shows escaped responses and assistant messages, i
   assert(!tc.html.includes("<img") && !tc.html.includes("<script>"));
   assert(source.includes('<div class="tcalls"></div><div class="md"></div>'));
 });
+Deno.test("local tool output preferences hide content and bound expanded or collapsed responses", async () => {
+  const source = await Deno.readTextFile('ui/chat-render.js');
+  const start = source.indexOf('  const executed ='), end = source.indexOf('  const foot =', start);
+  const render = new Function('preferences','k','tc','esc','ms','renderToolDiffHtml',source.slice(start,end));
+  const tc={html:'',insertAdjacentHTML(_where:string,html:string){this.html+=html;}};
+  render({toolOutputChars:0},{executed:[{name:'fs_read',ok:true,result:'PRIVATE'}]},tc,String,()=>'',()=> '');
+  assert(tc.html.includes('Response hidden') && !tc.html.includes('PRIVATE'));
+  tc.html='';
+  render({toolOutputChars:3,toolOutputExpanded:false},{executed:[{name:'fs_read',ok:true,result:'abcdef'}]},tc,String,()=>'',()=> '');
+  assert(tc.html.includes('Response · truncated') && tc.html.includes('abc') && !tc.html.includes('abcdef'));
+  assert(tc.html.includes('<details class="tc-result">'));
+});

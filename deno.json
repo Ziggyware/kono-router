@@ -8,7 +8,9 @@
     "test": "deno test --unstable-kv -A tests/",
     "index": "deno run -A code-index/cli.ts build",
     "index:check": "deno run -A code-index/cli.ts check",
-    "idx": "deno run -A code-index/cli.ts"
+    "idx": "deno run -A code-index/cli.ts",
+    "timing:audit": "deno run -A scripts/audit-timings.ts",
+    "settings:docs": "deno run -A scripts/settings-reference.ts"
   },
   "unstable": [
     "kv",

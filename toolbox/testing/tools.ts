@@ -1,3 +1,4 @@
+import { operationalNumber } from "../../engine/operational-settings.ts";
 import { allManifests, workspaceSig } from "../files.ts";
 import { store } from "../store.ts";
 import type { Json, ToolSpec } from "../types.ts";
@@ -39,7 +40,7 @@ export const testingTools: ToolSpec[] = [
       const deadline = Math.min(ctx.deadlineMs - 1000, performance.now() + timeout + 4000);
       let result: { results?: CaseResult[]; error?: string } | null = null;
       while (!result && performance.now() < deadline && !ctx.signal.aborted) {
-        await new Promise((r) => setTimeout(r, 300));
+        await new Promise((r) => setTimeout(r, operationalNumber("KONO_TEST_RESULT_POLL_MS")));
         result = await s.get(["app", "result", job.id]);
         // Nobody picked the job up within a few seconds: no dashboard is running tests.
         if (!result && performance.now() > deadline - timeout && !(await s.get<TestJob>(["app", "jobs", job.id]))?.taken && !(await runnerAlive(s, ctx.caps))) break;
@@ -93,7 +94,7 @@ export const testingTools: ToolSpec[] = [
           const probe = await takeProbe(s);
           if (probe) return { job: null, probe };
           if (performance.now() >= until || ctx.signal.aborted) return { job: null };
-          await new Promise((r) => setTimeout(r, 750));
+          await new Promise((r) => setTimeout(r, operationalNumber("KONO_RUNNER_TAKE_POLL_MS")));
           // Keep the liveness heartbeat fresh for the whole hold (previously a
           // 20 s hold outlived the 10 s window and runnerAlive flapped false).
           if (performance.now() - lastHb >= 1500) { await touchRunner(s); lastHb = performance.now(); }

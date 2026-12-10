@@ -1,3 +1,4 @@
+import { operationalNumber } from "./operational-settings.ts";
 // engine/registry.ts — service-JSON registry machinery, extracted from engine/providers.ts.
 
 import type { ProviderSpec, CompletionOptions, ServiceJsonRegistry, ServiceJsonEndpoint } from "../types.ts";
@@ -258,7 +259,7 @@ export function makeServiceJsonProvider(endpoint: ServiceJsonEndpoint, validatio
         return [{ id: defaultModel, context: 128000 }];
       }
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 5000);
+      const timer = setTimeout(() => ctrl.abort(), operationalNumber("KONO_REGISTRY_FETCH_MS"));
       try {
         const res = await fetch(targetUrl, {
           method: "GET",

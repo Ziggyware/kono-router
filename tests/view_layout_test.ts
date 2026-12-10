@@ -149,7 +149,7 @@ Deno.test("saving status clears quickly only when durability is known and warnin
   for (const value of [undefined, null, {}, { persistent: false }, { persistent: true, warning: "host volume uncertain" }]) {
     assert(!autoDismiss(value), `unknown, volatile, or warned status must remain: ${JSON.stringify(value)}`);
   }
-  assert(boot.includes('setTimeout(() => banner.remove(), 8000)'), "routine notice should leave after eight seconds");
+  assert(boot.includes("setTimeout(() => banner.remove(), (globalThis.konoTiming?.('timing_boot_2') ?? 8000))"), "routine notice should leave after eight seconds");
   assert(boot.includes('aria-label", "Dismiss saving status"') && boot.includes('close.addEventListener("click", () => banner.remove()'), "every notice must have a keyboard-accessible explicit dismiss action");
   assert(!boot.includes("banner.innerHTML"), "server-provided storage warnings must be inserted as text, not parsed HTML");
 });

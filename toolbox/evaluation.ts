@@ -1,3 +1,4 @@
+import { operationalNumber } from "../engine/operational-settings.ts";
 import type { Json, ToolSpec } from "./types.ts";
 
 /** Explicit assertions over supplied outputs; never executes user code or a model. */
@@ -75,7 +76,7 @@ evaluationTools.push({
     const results:Array<{name:string;passed:boolean;execution_ok:boolean;checks:unknown[]}> = [];
     for (const row of cases) {
       if(ctx.signal.aborted) throw ctx.signal.reason ?? new Error('Evaluation cancelled');
-      const timeoutMs=Math.max(1,Math.min(120_000,Math.floor(ctx.deadlineMs-performance.now())));
+      const timeoutMs=Math.max(1,Math.min(operationalNumber("KONO_EVALUATION_CASE_MS"),Math.floor(ctx.deadlineMs-performance.now())));
       try {
         const result=await ctx.caps.subagent({role:'reviewer',task:row.task,...(row.model?{model:row.model}:{}),timeoutMs},AbortSignal.any([ctx.signal,AbortSignal.timeout(timeoutMs)]));
         if (typeof result.content !== 'string' || result.content.length > 16000) throw new Error('Agent output missing or over evaluation limit');

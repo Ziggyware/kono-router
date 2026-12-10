@@ -1,10 +1,13 @@
+import { operationalRules, operationalStartup } from "./operational-settings.ts";
 /** Safe, live-read environment settings. Never enumerate the process environment. */
 import { timeoutSetting } from "./dispatch/timeouts.ts";
 
-type Rule = { name: string; label: string; description: string; group: string; default: number; min: number; max: number; unit: string; legacy?: string };
+type Rule = { name: string; label: string; description: string; group: string; default: number; min: number; max: number; unit: string; dependsOn?: string[]; legacy?: string };
 const rules: Rule[] = [];
 function add(name: string, label: string, description: string, fallback: number, max = 1_800_000, min = 1, group = "Upstream", legacy?: string) {
-  rules.push({ name, label, description, group, default: fallback, min, max, unit: "ms", legacy });
+  const mode = /_(FAST|SMART|CODE|REASONING)_MS$/.exec(name)?.[1];
+  const dependsOn = mode ? [`KONO_CHAT_TIMEOUT_${mode}_MS`, `KONO_CHAT_KILL_FLOOR_${mode}_MS`, `KONO_CHAT_KILL_CEIL_${mode}_MS`, "KONO_UPSTREAM_FIRST_TOKEN_MS"].filter((x) => x !== name) : undefined;
+  rules.push({ name, label, description, group, default: fallback, min, max, unit: "ms", legacy, dependsOn });
 }
 add("KONO_UPSTREAM_FIRST_TOKEN_MS", "First-token deadline", "Connect, headers and validated first tokens combined, per wire-negotiation attempt.", 20_000);
 add("KONO_UPSTREAM_READ_IDLE_MS", "Response read idle", "Maximum silence during an outstanding upstream byte read after first-token commitment. Incoming bytes (including heartbeats) reset it; parser buffering is not network silence. First-token and global deadlines still apply.", 15_000);
@@ -29,12 +32,13 @@ function effective(rule: Rule, raw: string | undefined): number {
   if (rule.name === "KONO_STRICT_ERRORS") return (raw ?? Deno.env.get(rule.legacy!)) === "1" ? 1 : 0;
   if (rule.name === "KONO_IDLE_MS") return Math.max(rule.min, Math.min(rule.max, Number(raw ?? Deno.env.get(rule.legacy!)) || rule.default));
   const n = raw?.trim() ? Number(raw) : NaN;
-  return Number.isFinite(n) && n > 0 ? Math.min(rule.max, Math.max(rule.min, Math.round(n))) : rule.default;
+  return Number.isFinite(n) && n >= rule.min ? Math.min(rule.max, Math.max(rule.min, Math.round(n))) : rule.default;
 }
+function allRules(): Rule[] { return [...rules, ...operationalRules()]; }
 export function runtimeSettingsSnapshot() {
   return {
     revision, scope: "process", persistent: false,
-    settings: rules.map((rule) => ({ ...rule, legacy: undefined,
+    settings: allRules().map((rule) => ({ ...rule, legacy: undefined,
       value: rule.name.includes("_KILL_CEIL_") ? Math.max(timeoutSetting(rule.name.replace("_CEIL_", "_FLOOR_"), rules.find((r) => r.name === rule.name.replace("_CEIL_", "_FLOOR_"))!.default), effective(rule, Deno.env.get(rule.name))) : effective(rule, Deno.env.get(rule.name)),
       source: changed.has(rule.name) ? "runtime" : Deno.env.get(rule.name) !== undefined || rule.legacy && Deno.env.get(rule.legacy) !== undefined ? "deployment" : "default",
     })),
@@ -46,13 +50,14 @@ export function updateRuntimeSettings(input: unknown) {
   const { revision: expected, values } = input as { revision?: unknown; values?: unknown };
   if (expected !== revision) throw new Error("Settings changed; reload before applying.");
   if (!values || typeof values !== "object" || Array.isArray(values)) throw new Error("values must be an object.");
+  const rules = allRules();
   const entries = Object.entries(values);
   if (!entries.length || entries.length > rules.length) throw new Error("Provide at least one supported setting.");
   const next = new Map(rules.map((rule) => [rule.name, Deno.env.get(rule.name)]));
   for (const [name, value] of entries) {
     const rule = rules.find((r) => r.name === name);
     if (!rule) throw new Error("Unsupported environment setting.");
-    if (value === null) next.set(name, initial.get(name));
+    if (value === null) next.set(name, initial.has(name) ? initial.get(name) : operationalStartup(name));
     else {
       if (typeof value !== "number" || !Number.isSafeInteger(value) || value < rule.min || value > rule.max) throw new Error(`${name}: use an integer from ${rule.min} to ${rule.max} (${rule.unit}).`);
       next.set(name, String(value));
@@ -62,6 +67,21 @@ export function updateRuntimeSettings(input: unknown) {
     const floor = rules.find((r) => r.name === `KONO_CHAT_KILL_FLOOR_${mode}_MS`)!;
     const ceil = rules.find((r) => r.name === `KONO_CHAT_KILL_CEIL_${mode}_MS`)!;
     if (effective(floor, next.get(floor.name)) > effective(ceil, next.get(ceil.name))) throw new Error(`${mode}: attempt floor must not exceed ceiling.`);
+  }
+  const callRule = rules.find((r) => r.name === "KONO_CHAT_TOOL_RESULT_CHARS")!;
+  const roundRule = rules.find((r) => r.name === "KONO_CHAT_TOOL_ROUND_CHARS")!;
+  if (effective(callRule, next.get(callRule.name)) > effective(roundRule, next.get(roundRule.name))) throw new Error("Tool output: per-call display must not exceed the per-round budget.");
+  for (const rule of rules.filter((r) => r.name.startsWith("KONO_TOOL_") && r.name.endsWith("_DEFAULT"))) {
+    const ceiling = rules.find((r) => r.name === rule.name.replace(/_DEFAULT$/, "_MAXIMUM"));
+    if (ceiling && effective(rule, next.get(rule.name)) > effective(ceiling, next.get(ceiling.name))) throw new Error(`${rule.label}: default must not exceed its ceiling; update both together.`);
+  }
+  for (const [lower, upper] of [["KONO_PROBE_MAX_AGE_MS", "KONO_PROBE_RETENTION_MS"], ["KONO_FEEDBACK_MAX_AGE_MS", "KONO_DECISION_RETENTION_MS"], ["KONO_WORKFLOW_STEP_MS", "KONO_WORKFLOW_STALE_MS"]]) {
+    const lo = rules.find((r) => r.name === lower)!; const hi = rules.find((r) => r.name === upper)!;
+    if (effective(lo, next.get(lower)) > effective(hi, next.get(upper))) throw new Error(`${lower} must not exceed ${upper}; update dependent settings together.`);
+  }
+  for (const rule of rules.filter((r) => r.name.startsWith("KONO_CHAT_HEDGE_") && r.name.endsWith("_MIN_MS"))) {
+    const max = rules.find((r) => r.name === rule.name.replace(/_MIN_MS$/, "_MAX_MS"))!;
+    if (effective(rule, next.get(rule.name)) > effective(max, next.get(max.name))) throw new Error(`${rule.name}: hedge minimum must not exceed maximum.`);
   }
   const previous = new Map(entries.map(([name]) => [name, Deno.env.get(name)]));
   const set = (name: string, value: string | undefined) => value === undefined ? Deno.env.delete(name) : Deno.env.set(name, value);

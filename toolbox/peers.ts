@@ -1,3 +1,4 @@
+import { operationalNumber } from "../engine/operational-settings.ts";
 import type { Json, ToolContext, ToolSpec } from "./types.ts";
 
 type Peer = { name: string; protocol: "mcp" | "a2a"; url: string; token_env?: string; mcp_session?: boolean };
@@ -90,7 +91,7 @@ async function callPeer(peer: Peer, method: string, params: Json, ctx: ToolConte
     headers.authorization = "Bearer " + token;
   }
   const fetcher = ctx.caps?.fetch ?? fetch;
-  const signal = AbortSignal.any([ctx.signal, AbortSignal.timeout(20000)]);
+  const signal = AbortSignal.any([ctx.signal, AbortSignal.timeout(operationalNumber("KONO_PEER_REQUEST_MS"))]);
   let session = "";
   const post = async (rpcMethod: string, rpcParams: Json, notify = false): Promise<{ result?: unknown; session?: string }> => {
     const id = crypto.randomUUID();
@@ -137,7 +138,7 @@ async function callPeer(peer: Peer, method: string, params: Json, ctx: ToolConte
   } finally {
     if (session) {
       // Best effort cleanup; do not mask the original result or retry side effects.
-      try { const response = await fetcher(peer.url, { method: "DELETE", headers, redirect: "manual", signal: AbortSignal.timeout(2000) }); await response.body?.cancel(); } catch { /* session expires server-side */ }
+      try { const response = await fetcher(peer.url, { method: "DELETE", headers, redirect: "manual", signal: AbortSignal.timeout(operationalNumber("KONO_PEER_CLEANUP_MS")) }); await response.body?.cancel(); } catch { /* session expires server-side */ }
     }
   }
 }

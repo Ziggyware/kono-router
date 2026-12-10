@@ -71,7 +71,7 @@ let toastT = 0;
 function toast(msg, bad = false) {
   const t = $("#toast");
   t.textContent = msg; t.className = bad ? "no" : ""; t.hidden = false;
-  clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, bad ? 6000 : 3000);
+  clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, bad ? (globalThis.konoTiming?.('timing_toast_error') ?? 6000) : (globalThis.konoTiming?.('timing_toast_success') ?? 3000));
 }
 
 // ---------- requests ----------

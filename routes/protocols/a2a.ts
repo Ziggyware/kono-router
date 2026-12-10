@@ -1,6 +1,7 @@
+import { operationalNumber } from "../../engine/operational-settings.ts";
 import { DEFAULT_MODEL_ID } from "../../constants.ts";
 import { SSE_HEADERS, kv } from "../../state.ts";
-import { DAY_MS, TASK_KEY, TERMINAL_STATES, authGate, internalCall, isDegraded, isNotification, ownerKey, parseRpc, rpcErr, rpcOk } from "./shared.ts";
+import { TASK_KEY, TERMINAL_STATES, authGate, internalCall, isDegraded, isNotification, ownerKey, parseRpc, rpcErr, rpcOk } from "./shared.ts";
 import type { Ctx, Json } from "./shared.ts";
 
 // ---------------------------------------------------------------------------
@@ -27,7 +28,7 @@ const RUNNERS = new Map<string, AbortController>();
 
 async function persistTask(task: AgentTask): Promise<void> {
   task.updatedAt = Date.now();
-  await kv.set([TASK_KEY, task.id], task, { expireIn: DAY_MS });
+  await kv.set([TASK_KEY, task.id], task, { expireIn: operationalNumber("KONO_PROTOCOL_RETENTION_MS") });
 }
 
 async function loadTask(id: string): Promise<AgentTask | null> {
@@ -230,7 +231,7 @@ function a2aResubscribe(c: Ctx, rpc: Json, task: AgentTask): Response {
         send(last, false);
         const deadline = Date.now() + 600_000; // 10 min cap
         while (!stopped && Date.now() < deadline) {
-          await new Promise((r) => setTimeout(r, 1000));
+          await new Promise((r) => setTimeout(r, operationalNumber("KONO_PROTOCOL_TASK_POLL_MS")));
           if (stopped) break;
           const cur = await loadTask(task.id).catch(() => null);
           if (!cur) { send("failed", true); close(); return; }

@@ -1,3 +1,4 @@
+import { operationalNumber } from "./operational-settings.ts";
 import { LEARN_CELL_PREFIX, LEARN_ARM_CELL_PREFIX, LESSON_PREFIX, LEARN_TTL_MS } from "../constants.ts";
 export { LEARN_CELL_PREFIX, LEARN_ARM_CELL_PREFIX, LESSON_PREFIX, LEARN_TTL_MS };
 // engine/learning.ts — learning subsystem, partitioned from engine.ts (originally main.ts).
@@ -62,7 +63,7 @@ export async function casLearn<T>(key: Deno.KvKey, seed: () => T, mutator: (cur:
     const updated = mutator(entry.value ?? seed());
     const res = await kv.atomic().check(entry).set(key, updated).commit();
     if (res.ok) return updated;
-    await new Promise((r) => setTimeout(r, 10 * (attempt + 1) + Math.random() * 10));
+    await new Promise((r) => setTimeout(r, operationalNumber("KONO_CAS_RETRY_BASE_MS") * (attempt + 1) + Math.random() * Math.min(10, operationalNumber("KONO_CAS_RETRY_JITTER_MS"))));
   }
   return null;
 }
@@ -297,9 +298,9 @@ export async function recordTupleFailure(tupleId: string, errMsg: string): Promi
     const state = PROVIDER_BREAKER.get(pid) || { fails: 0, openUntil: 0 };
     state.fails += 1;
     if (state.fails >= BREAKER_FAIL_THRESHOLD) {
-      state.openUntil = now + BREAKER_OPEN_MS;
+      state.openUntil = now + operationalNumber("KONO_PROVIDER_BREAKER_OPEN_MS");
       state.fails = 0;
-      console.warn(`provider breaker OPEN for ${pid} (${BREAKER_OPEN_MS / 1000}s)`);
+      console.warn(`provider breaker OPEN for ${pid} (${operationalNumber("KONO_PROVIDER_BREAKER_OPEN_MS") / 1000}s)`);
     }
     PROVIDER_BREAKER.set(pid, state);
   }

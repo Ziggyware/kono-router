@@ -1563,3 +1563,14 @@ label. Real ids arrive in both shapes (`community/<owner>/<model>`,
   (8 cases). Note: no Deno in the sandbox, so the suite was run under node with
   a `Deno.test` shim against the same `index.html` slice — 8/8; the new cases
   fail against the pre-change renderer.
+
+## 2026-12-10 — Tool usability and operational settings
+
+- Canonical alias-aware vendor schemas; simpler file help, checked byte pages,
+  write previews/no-op handling, opt-in syntax safety, true append alias and
+  unambiguous update formats.
+- Main-chat output visibility/expansion and configurable bounded display copies.
+- Grouped, documented execution/argument/network/host/store/browser timings with
+  atomic server validation and preserved admin/endpoint safeguards.
+- Defaults reference and source audit generators; coverage exceptions documented
+  in docs/tool-settings-audit.md. No review-only features removed.

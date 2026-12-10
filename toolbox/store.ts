@@ -1,3 +1,4 @@
+import { operationalNumber } from "../engine/operational-settings.ts";
 // Storage façade. Tools never touch Deno.Kv directly: they get a Store, which
 // is either the durable KV namespace for this tenant or an in-isolate map.
 // Values are chunked, so a 1MB file does not run into KV's 64KiB value limit.
@@ -221,6 +222,23 @@ export async function cacheGet<T>(s: Store, key: string[], maxAgeMs: number, ttl
   return entry.value;
 }
 
-export async function cachePut<T>(s: Store, key: string[], value: T, ttlMs = 3_600_000): Promise<void> {
+export async function cachePut<T>(s: Store, key: string[], value: T, ttlMs = operationalNumber("KONO_STORE_CACHE_MS")): Promise<void> {
   await s.put(key, { at: Date.now(), value }, ttlMs);
+}
+
+/** Half-open byte range; fetch only the chunks intersecting the requested page. */
+export async function getBytesRange(s: Store, base: string[], chunks: number, start: number, end: number): Promise<Uint8Array> {
+  if (end <= start) return new Uint8Array();
+  const first = Math.floor(start / CHUNK), last = Math.min(chunks, Math.ceil(end / CHUNK));
+  const parts: Uint8Array[] = [];
+  for (let at = first; at < last; at += RANGE_READ_BATCH) {
+    const values = await Promise.all(Array.from({ length: Math.min(RANGE_READ_BATCH, last - at) }, (_, i) => s.get<string>([...base, 'c', String(at + i)])));
+    for (let i = 0; i < values.length; i++) {
+      if (values[i] === null) throw new Error('file changed during range read; read it again');
+      const chunk = decodeChunk(values[i]!);
+      const offset = (at + i) * CHUNK;
+      parts.push(chunk.subarray(Math.max(0, start - offset), Math.min(chunk.length, end - offset)));
+    }
+  }
+  return joinBytes(parts);
 }

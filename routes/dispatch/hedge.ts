@@ -1,3 +1,4 @@
+import { operationalNumber, registerOperational } from "../../engine/operational-settings.ts";
 import { timeoutSetting } from "../../engine/dispatch/timeouts.ts";
 /** Chat hedged dispatch, tool-call guard/grading and degraded responses — see routes/dispatch/*.ts. */
 
@@ -79,6 +80,19 @@ export const SWEEP_POLICY: HedgePolicy = {
 
 
 
+// Keep tier/mode dependencies together; ceilings remain bounded by existing caps.
+for (const mode of ["fast", "smart", "code", "reasoning"] as const) {
+  for (const [tier, base] of [[1,HEDGE[mode]],[2,ESCALATION_POLICY],[3,WIDE_POLICY],[4,SWEEP_POLICY]] as const) {
+    for (const bound of ["MIN", "MAX"] as const) registerOperational({
+      name: `KONO_CHAT_HEDGE_TIER${tier}_${mode.toUpperCase()}_${bound}_MS`,
+      label: `Tier ${tier} hedge ${bound === "MIN" ? "minimum" : "maximum"} delay`, group: mode.toUpperCase(),
+      description: `Bound on adaptive delay before launching another parallel candidate in tier ${tier}. Smaller values spend more provider requests to reduce tail latency. Minimum must not exceed maximum; tier/global budgets and concurrency limits remain authoritative.`,
+      default: bound === "MIN" ? base.hedgeMinMs : base.hedgeMaxMs, min: 1, max: 8000, unit: "ms",
+      dependsOn: [`KONO_CHAT_HEDGE_TIER${tier}_${mode.toUpperCase()}_${bound === "MIN" ? "MAX" : "MIN"}_MS`, `KONO_CHAT_TIER${tier}_${mode.toUpperCase()}_MS`],
+    });
+  }
+}
+
 /** Portable AbortSignal.any: a tier can be cut without killing the request. */
 export function combineSignals(a: AbortSignal, b: AbortSignal): AbortSignal {
   return AbortSignal.any([a, b]);
@@ -106,7 +120,11 @@ export async function hedgedDispatch(
 ): Promise<Dispatched> {
   const base = policyOverride ?? HEDGE[mode];
   const floor = timeoutSetting(`KONO_CHAT_KILL_FLOOR_${mode.toUpperCase()}_MS`, Math.min(base.killFloorMs, mode === "reasoning" ? 20_000 : 6_000));
-  const policy = { ...base, killFloorMs: floor, killCeilMs: Math.max(floor,
+  const tier = policyOverride === ESCALATION_POLICY ? 2 : policyOverride === WIDE_POLICY ? 3 : policyOverride === SWEEP_POLICY ? 4 : 1;
+  const hedgePrefix = `KONO_CHAT_HEDGE_TIER${tier}_${mode.toUpperCase()}`;
+  const customPolicy = policyOverride && ![ESCALATION_POLICY, WIDE_POLICY, SWEEP_POLICY, HEDGE[mode]].includes(policyOverride);
+  const hedgeMinMs = customPolicy ? base.hedgeMinMs : operationalNumber(`${hedgePrefix}_MIN_MS`);
+  const policy = { ...base, hedgeMinMs, hedgeMaxMs: Math.max(hedgeMinMs, customPolicy ? base.hedgeMaxMs : operationalNumber(`${hedgePrefix}_MAX_MS`)), killFloorMs: floor, killCeilMs: Math.max(floor,
     timeoutSetting(`KONO_CHAT_KILL_CEIL_${mode.toUpperCase()}_MS`, mode === "reasoning" ? 45_000 : 15_000)) };
 
   const pending = order.filter((c) => !tried.has(c.tupleId)).slice(0, maxAttempts);

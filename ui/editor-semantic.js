@@ -78,7 +78,7 @@ function editorAttach(ed, path) {
         status.textContent = 'Local analysis unavailable or timed out. Edit to retry.';
         globalThis.wspSemanticDockUpdate?.({ path, status: status.textContent, detail: '' });
       };
-      deadline = setTimeout(fail, 15000);
+      deadline = setTimeout(fail, (globalThis.konoTiming?.('timing_editor_semantic_2') ?? 15000));
       try {
         status.textContent = 'Loading local imports…';
         let project;
@@ -97,7 +97,7 @@ function editorAttach(ed, path) {
         };
         busy = true; worker.postMessage({ id, path, source, files: project.files });
       } catch { clearTimeout(deadline); status.textContent = 'Syntax only: workers unavailable. Edit to retry.'; globalThis.wspSemanticDockUpdate?.({ path, status: status.textContent, detail: '' }); stop(); }
-    }, 180);
+    }, (globalThis.konoTiming?.('timing_editor_semantic_1') ?? 180));
   };
   toggle.addEventListener('click', () => {
     enabled = !enabled; store.set('editor.semantic.enabled', enabled); updateControls();
