@@ -941,6 +941,25 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           </form>
         </section>
 
+        <section class="setgroup" id="settings-specific" aria-labelledby="specific-title">
+          <div class="setgroup-h"><div><b id="specific-title">Specific endpoints · Admin</b><small>Test first, prefer in order, fall back only when enabled</small></div></div>
+          <p class="dim">Requires ADMIN_SECRET and KONO_SPECIFIC_ENDPOINT_HOSTS (comma-separated allowed hostnames) on the server. Keys are held in server memory only, never saved by this form. Settings are process-local and lost on restart. Probes can incur provider usage.</p>
+          <button type="button" class="btn q" id="specific-load">Authenticate &amp; load routing</button>
+          <p id="specific-status" role="status" aria-live="polite"></p>
+          <div id="specific-controls" hidden>
+            <label class="setrow"><span>specific_endpoint · Use validated specific endpoints first</span><input type="checkbox" id="specific-enabled"></label>
+            <label class="setrow"><span>use_existing_system_when_specific_exhausted · Allow existing-server fallback</span><input type="checkbox" id="specific-fallback"></label>
+            <button type="button" class="btn q" id="specific-save">Apply routing policy</button>
+            <div id="specific-list"></div>
+            <form id="specific-add" autocomplete="off">
+              <label class="setrow"><span>Exact chat completions URL</span><input id="specific-url" type="url" required placeholder="https://provider.example/v1/chat/completions" autocomplete="off"></label>
+              <label class="setrow"><span>Provider model ID</span><input id="specific-model" required maxlength="200" autocomplete="off"></label>
+              <label class="setrow"><span>API key (not saved in this browser)</span><input id="specific-key" type="password" required autocomplete="off" maxlength="4096"></label>
+              <button class="btn" type="submit">Test &amp; add endpoint/key/model</button>
+            </form>
+          </div>
+        </section>
+
         <div class="setgroup" id="settings-data">
           <div class="setgroup-h"><svg aria-hidden="true"><use href="#i-file"/></svg>
             <div><b>Data</b><small>Export, import and clear</small></div>
@@ -1401,6 +1420,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/improvement-loop.js"></script>
 <script src="/ui/preferences-view.js"></script>
 <script src="/ui/environment-settings.js"></script>
+<script src="/ui/specific-endpoints.js"></script>
 <script src="/ui/boot.js"></script>
 </body>
 </html>

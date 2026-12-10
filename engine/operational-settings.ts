@@ -28,6 +28,8 @@ function ms(name: string, label: string, description: string, value: number, min
   registerOperational({ name: `KONO_${name}_MS`, label, description, default: value, min, max, group, unit: 'ms', dependsOn });
 }
 for (const [name, label, description, value, min, max, group] of [
+  ['SPECIFIC_PROBE', 'Specific endpoint admission probe', 'First usable-token probe deadline before a configured endpoint/key/model can be added. Probe output is discarded; success does not prove tool or vision capability.', 10000, 100, 60000, 'Routing · Specific endpoints'],
+  ['SPECIFIC_ATTEMPT', 'Specific endpoint attempt', 'First-token attempt budget for each admitted specific endpoint before trying the next configured pair. Global and upstream deadlines may end it earlier.', 20000, 100, 180000, 'Routing · Specific endpoints'],
   ['CHAT_STATUS_INTERVAL', 'Chat deadline status interval', 'SSE deadline snapshots during quiet waits. Countdown telemetry only; never resets progress or upstream deadlines. Buffered JSON has no intermediate status frames.', 2000, 250, 10000, 'Transport'],
   ['ROUTING_HEARTBEAT', 'Routing progress heartbeat', 'Interval between routing-attempt comments while no candidate has committed. Transport liveness only; does not extend generation or first-token deadlines.', 5000, 50, 60000, 'Transport'],
   ['TRACE_HEARTBEAT', 'Trace stream heartbeat', 'Keepalive interval for the admin trace event stream; existing connections retain their scheduled interval.', 15000, 1000, 60000, 'Transport'],
