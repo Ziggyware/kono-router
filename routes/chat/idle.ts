@@ -13,17 +13,24 @@ export function requestError(signal?: AbortSignal) {
   return { error: { message: timeout ? "Request deadline exceeded." : "Request cancelled.", type: timeout ? "timeout" : "cancelled" } };
 }
 
-export async function* keepalive(src: AsyncGenerator<string>, idle: number, lifetime?: ChatLifetime): AsyncGenerator<string> {
+export async function* keepalive(src: AsyncGenerator<string>, idle: number, lifetime?: ChatLifetime, telemetry?: () => string): AsyncGenerator<string> {
   let next = src.next();
+  let nextStatusAt = performance.now() + (telemetry ? operationalNumber("KONO_CHAT_STATUS_INTERVAL_MS") : idle);
   // Attach a rejection handler even if cancellation happens between pulls.
   void next.catch(() => {});
   try {
     for (;;) {
+      if (telemetry && performance.now() >= nextStatusAt) {
+        lifetime?.signal.throwIfAborted();
+        nextStatusAt = performance.now() + operationalNumber("KONO_CHAT_STATUS_INTERVAL_MS");
+        yield telemetry();
+        continue;
+      }
       let quiet: ReturnType<typeof setTimeout> | undefined;
       try {
-        const poll = () => Promise.race([next, new Promise<null>((res) => quiet = setTimeout(() => res(null), idle))]);
+        const poll = () => Promise.race([next, new Promise<null>((res) => quiet = setTimeout(() => res(null), telemetry ? Math.min(idle, Math.max(1, nextStatusAt - performance.now())) : idle))]);
         const r = lifetime ? await lifetime.wait(poll) : await poll();
-        if (r === null) { yield ": keepalive\n\n"; continue; }
+        if (r === null) { if (telemetry) nextStatusAt = performance.now() + operationalNumber("KONO_CHAT_STATUS_INTERVAL_MS"); yield ": keepalive\n\n" + (telemetry ? telemetry() : ""); continue; }
         if (r.done) return;
         yield r.value;
         next = src.next();

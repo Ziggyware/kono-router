@@ -32,6 +32,8 @@ Generated with `deno task timing:audit --markdown`. This is a review inventory, 
 | engine/dispatch/upstream.ts:45 | timer | operationalNumber("KONO_UPSTREAM_ERROR_BODY_MS") |
 | engine/dispatch/upstream.ts:79 | timer | timeoutSetting("KONO_UPSTREAM_FIRST_TOKEN_MS", 20_000) |
 | engine/dispatch/upstream.ts:139 | timer | timeoutSetting("KONO_UPSTREAM_READ_IDLE_MS", 30_000) |
+| engine/dispatch/upstream.ts:140 | duration | budget_ms: readMonitor.budgetMs |
+| engine/dispatch/upstream.ts:140 | duration | remaining_ms: readMonitor.pendingSince === undefined ? null : Math.max(0, Math.round(readMonitor.budgetMs - (performance.now() - readMonitor.pendingSince))) |
 | engine/learning.ts:66 | timer | setTimeout(r, operationalNumber("KONO_CAS_RETRY_BASE_MS") * (attempt + 1) + Math.random() * Math.min(10, operationalNumber("KONO_CAS_RETRY_JITTER_MS"))) |
 | engine/learning.ts:66 | timer | operationalNumber("KONO_CAS_RETRY_BASE_MS") |
 | engine/learning.ts:66 | timer | operationalNumber("KONO_CAS_RETRY_JITTER_MS") |
@@ -110,6 +112,7 @@ Generated with `deno task timing:audit --markdown`. This is a review inventory, 
 | routes/agent-run/route.ts:201 | timer | setInterval(() => send(": hb\n\n"), operationalNumber("KONO_AGENT_HEARTBEAT_MS")) |
 | routes/agent-run/route.ts:201 | timer | operationalNumber("KONO_AGENT_HEARTBEAT_MS") |
 | routes/chat-learning.ts:69 | timer | operationalNumber("KONO_DECISION_RETENTION_MS") |
+| routes/chat.ts:51 | duration | global_remaining_ms: Math.round(lifetime.remainingMs) |
 | routes/chat/buffered.ts:234 | duration | ttft_ms: res.ttftMs |
 | routes/chat/buffered.ts:235 | duration | total_ms: res.totalMs |
 | routes/chat/buffered.ts:265 | duration | observed_ttft_ms: res.ttftMs |
@@ -128,19 +131,22 @@ Generated with `deno task timing:audit --markdown`. This is a review inventory, 
 | routes/chat/idle.ts:6 | duration | HEARTBEAT_MS = 5_000 |
 | routes/chat/idle.ts:7 | timer | operationalNumber("KONO_ROUTING_HEARTBEAT_MS") |
 | routes/chat/idle.ts:12 | duration | timeout = String(signal?.reason).includes("TIMEOUT") |
-| routes/chat/idle.ts:24 | duration | poll = () => Promise.race([next, new Promise<null>((res) => quiet = setTimeout(() => res(null), idle))]) |
-| routes/chat/idle.ts:24 | timer | setTimeout(() => res(null), idle) |
-| routes/chat/idle.ts:76 | timer | setTimeout(() => res(undefined), idle) |
-| routes/chat/idle.ts:94 | timer | setInterval(() => send(" "), idle) |
+| routes/chat/idle.ts:18 | timer | operationalNumber("KONO_CHAT_STATUS_INTERVAL_MS") |
+| routes/chat/idle.ts:25 | timer | operationalNumber("KONO_CHAT_STATUS_INTERVAL_MS") |
+| routes/chat/idle.ts:31 | duration | poll = () => Promise.race([next, new Promise<null>((res) => quiet = setTimeout(() => res(null), telemetry ? Math.min(idle, Math.max(1, nextStatusAt - performance.now())) : idle))]) |
+| routes/chat/idle.ts:31 | timer | setTimeout(() => res(null), telemetry ? Math.min(idle, Math.max(1, nextStatusAt - performance.now())) : idle) |
+| routes/chat/idle.ts:33 | timer | operationalNumber("KONO_CHAT_STATUS_INTERVAL_MS") |
+| routes/chat/idle.ts:83 | timer | setTimeout(() => res(undefined), idle) |
+| routes/chat/idle.ts:101 | timer | setInterval(() => send(" "), idle) |
 | routes/chat/lifetime.ts:5 | timer | timeoutSetting('KONO_CHAT_TIMEOUT_${mode.toUpperCase()}_MS', mode === "reasoning" ? 900_000 : 600_000) |
 | routes/chat/lifetime.ts:37 | timer | setTimeout(() => this.abort(error), this.remainingMs) |
 | routes/chat/lifetime.ts:81 | timer | setTimeout(() => { resolve(null); local.abort(new Error("PREFLIGHT_LIMIT")); }, ms) |
 | routes/chat/setup.ts:147 | duration | deadlineMs: Date.now() + operationalNumber("KONO_PREFLIGHT_SPECIALIST_MS") |
 | routes/chat/setup.ts:147 | timer | operationalNumber("KONO_PREFLIGHT_SPECIALIST_MS") |
-| routes/chat/stream.ts:42 | timer | setTimeout(() => res(undefined), routingHeartbeatMs()) |
-| routes/chat/stream.ts:62 | duration | ttft_ms: up.ttftMs |
-| routes/chat/stream.ts:297 | duration | ttft_ms: up.ttftMs |
-| routes/chat/stream.ts:298 | duration | total_ms: totalMs |
+| routes/chat/stream.ts:43 | timer | setTimeout(() => res(undefined), routingHeartbeatMs()) |
+| routes/chat/stream.ts:64 | duration | ttft_ms: up.ttftMs |
+| routes/chat/stream.ts:300 | duration | ttft_ms: up.ttftMs |
+| routes/chat/stream.ts:301 | duration | total_ms: totalMs |
 | routes/chat/tool-display.ts:7 | timer | operationalNumber("KONO_CHAT_TOOL_ROUND_CHARS") |
 | routes/chat/tool-display.ts:8 | timer | operationalNumber("KONO_CHAT_TOOL_RESULT_CHARS") |
 | routes/chat/tool-display.ts:9 | timer | operationalNumber("KONO_CHAT_ASSISTANT_INTERIM_CHARS") |
@@ -333,7 +339,8 @@ Generated with `deno task timing:audit --markdown`. This is a review inventory, 
 | ui/boot.js:4 | timer | setTimeout(() => { if (wsp.open && wspSupported()) wspShow(true); else { wsp.open = false; globalThis.wspKit?.boot?.(); } }, 0) |
 | ui/boot.js:12 | timer | setInterval(() => { if (!document.hidden) ping().catch(() => {}); }, (globalThis.konoTiming?.('timing_boot_1') ?? 60_000)) |
 | ui/boot.js:53 | timer | setTimeout(() => banner.remove(), (globalThis.konoTiming?.('timing_boot_2') ?? 8000)) |
-| ui/chat-complete.js:81 | timer | setInterval(() => { if (epoch !== chatGeneration \|\| !k.live) { clearInterval(activityTimer); return; } const node = el.querySelector('.chat-activity'); if (node) node.textContent = chatActivityText(activity, performance.now()); }, (globalThis.konoTiming?.('timing_chat_complete_1') ?? 1000)) |
+| ui/chat-complete.js:82 | timer | setInterval(() => { if (epoch !== chatGeneration \|\| !k.live) { clearInterval(activityTimer); return; } const node = el.querySelector('.chat-activity'); if (node) node.textContent = chatActivityText(activity, performance.now()); }, (globalThis.konoTiming?.('timing_chat_complete_1') ?? 1000)) |
+| ui/chat-deadlines.js:5 | duration | age = Math.max(0, now - snapshot.at) |
 | ui/chat-parallel.js:66 | timer | setInterval(() => { if (epoch === chatGeneration) renderParJobs(jobs); }, (globalThis.konoTiming?.('timing_chat_parallel_1') ?? 500)) |
 | ui/chat-persistence.js:68 | timer | setTimeout(() => putConv(copy), (globalThis.konoTiming?.('timing_chat_persistence_1') ?? 600)) |
 | ui/core-markdown.js:151 | timer | setTimeout(() => { button.classList.remove("copied"); if (prior) button.setAttribute("aria-label", prior); }, (globalThis.konoTiming?.('timing_core_markdown_1') ?? 1800)) |
@@ -355,7 +362,7 @@ Generated with `deno task timing:audit --markdown`. This is a review inventory, 
 | ui/media.js:49 | timer | setTimeout(r, ms) |
 | ui/models-picker.js:43 | timer | setTimeout(() => { if (!$(".model-picker").contains(document.activeElement)) closeModelResults(); }, 0) |
 | ui/pixel-capture.js:20 | timer | setTimeout(() => reject(new Error('Capture frame timed out')), (globalThis.konoTiming?.('timing_pixel_capture_1') ?? 4000)) |
-| ui/preferences.js:79 | duration | timeout: { label: "Other request timeout (seconds)", hint: "Total time limit for non-chat requests.", default: 120, min: 10, max: 300 } |
+| ui/preferences.js:83 | duration | timeout: { label: "Other request timeout (seconds)", hint: "Total time limit for non-chat requests.", default: 120, min: 10, max: 300 } |
 | ui/tools-examples.js:101 | duration | age: "36" |
 | ui/tools-examples.js:104 | duration | age: { type: "integer" } |
 | ui/tools-examples.js:197 | duration | wait_ms: 6000 |
@@ -373,13 +380,13 @@ Generated with `deno task timing:audit --markdown`. This is a review inventory, 
 | ui/workspace-console.js:161 | timer | setTimeout(() => wspCheck(), wsp.chkDelay ?? (globalThis.konoTiming?.('timing_check_delay') ?? 600)) |
 | ui/workspace-console.js:197 | timer | setTimeout(r, wsp.settleMs ?? (globalThis.konoTiming?.('timing_preview_settle') ?? 900)) |
 | ui/workspace-console.js:278 | timer | setTimeout(() => { if (!inp.value.trim()) { inp.value = draft; store.set("draft", draft); autosize(inp); } }, 0) |
-| ui/workspace-kit-harvest.js:156 | timer | setTimeout(() => kitAskAboutFile(), (globalThis.konoTiming?.('timing_workspace_kit_harvest_1') ?? 120)) |
+| ui/workspace-kit-harvest.js:194 | timer | setTimeout(() => kitAskAboutFile(), (globalThis.konoTiming?.('timing_workspace_kit_harvest_1') ?? 120)) |
 | ui/workspace-kit-recipes.js:29 | timer | setTimeout(() => { kit.pendingEval.delete(id); replAppend("err", "✕ evaluation timed out — reload the preview and try again"); resolve(); }, (globalThis.konoTiming?.('timing_workspace_kit_recipes_1') ?? 4000)) |
 | ui/workspace-kit-tools.js:47 | duration | wait_ms: (globalThis.konoTiming?.('timing_manual_debug_wait') ?? 4000) |
 | ui/workspace-kit-tools.js:62 | duration | poll = setInterval(() => wspRunnerTick(true), (globalThis.konoTiming?.('timing_workspace_kit_tools_1') ?? 1200)) |
 | ui/workspace-kit-tools.js:62 | timer | setInterval(() => wspRunnerTick(true), (globalThis.konoTiming?.('timing_workspace_kit_tools_1') ?? 1200)) |
 | ui/workspace-kit-tools.js:64 | duration | timeout_ms: 30000 |
-| ui/workspace-kit-tools.js:273 | timer | setTimeout(() => $("#gh-repo")?.scrollIntoView({ block: "center", behavior: "smooth" }), (globalThis.konoTiming?.('timing_workspace_kit_tools_2') ?? 250)) |
+| ui/workspace-kit-tools.js:275 | timer | setTimeout(() => $("#gh-repo")?.scrollIntoView({ block: "center", behavior: "smooth" }), (globalThis.konoTiming?.('timing_workspace_kit_tools_2') ?? 250)) |
 | ui/workspace-kit-wiring.js:96 | timer | setTimeout(() => { holdFired = true; kitFileMenu(b.dataset.p); }, (globalThis.konoTiming?.('timing_workspace_kit_wiring_1') ?? 480)) |
 | ui/workspace-kit.js:106 | timer | setTimeout(kitSync, (globalThis.konoTiming?.('timing_workspace_kit_1') ?? 400)) |
 | ui/workspace-layout.js:121 | timer | setTimeout(() => h.removeEventListener("click", swallow, { capture: true }), 0) |

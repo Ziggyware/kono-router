@@ -136,7 +136,9 @@ async function openUpstreamInner(
   const declared = Array.isArray(payload.tools)
     ? new Set((payload.tools as Json[]).map((t) => normalizeToolName(String(((t?.function ?? t) as Json)?.name ?? ""))).filter(Boolean))
     : null;
-  const refined = refineDeltas(parseDeltas(readIdleBody(res.body, signal, abort, timeoutSetting("KONO_UPSTREAM_READ_IDLE_MS", 30_000), committed)));
+  const readMonitor: import("./read-idle.ts").ReadIdleMonitor = { budgetMs: timeoutSetting("KONO_UPSTREAM_READ_IDLE_MS", 30_000), bytes: 0 };
+  const readStatus = () => ({ budget_ms: readMonitor.budgetMs, remaining_ms: readMonitor.pendingSince === undefined ? null : Math.max(0, Math.round(readMonitor.budgetMs - (performance.now() - readMonitor.pendingSince))), bytes: readMonitor.bytes });
+  const refined = refineDeltas(parseDeltas(readIdleBody(res.body, signal, abort, readMonitor.budgetMs, committed, readMonitor)));
   const lifted = declared?.size ? liftTextToolCalls(refined, declared) : refined;
   // Guard the tail too: a model that opens with prose and then dumps an
   // unfenced HTML document or raw HTTP header block is cut off before any of
@@ -205,7 +207,7 @@ async function openUpstreamInner(
       break;
     }
   }
-  return { t0, ttftMs: ttftMs || Math.round(performance.now() - t0), head, tail };
+  return { t0, ttftMs: ttftMs || Math.round(performance.now() - t0), head, tail, readStatus };
 }
 
 

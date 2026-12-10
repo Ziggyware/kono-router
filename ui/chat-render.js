@@ -187,6 +187,11 @@ function paint(el, m, i) {
   if (live && k.trace) meta.push(`<button data-act="trace" data-tr="${esc(k.trace)}" title="View trace (requires admin access)">trace</button>`);
   if (k.tuple) meta.push(`<b title="${esc(k.provider ?? "")}">${esc(k.tuple)}</b>`);
   $(".meta", el).innerHTML = meta.join("");
+  let communications = el.querySelector('.chat-communications');
+  if (preferences.communicationLog && k.communications?.length) {
+    if (!communications) { communications = document.createElement('div'); communications.className = 'chat-communications'; $('.meta', el).after(communications); }
+    communications.innerHTML = `<small>System activity</small><ol>${k.communications.slice(-8).map(event => `<li><time>${esc(String(event.seconds))}s</time> ${esc(event.label)}</li>`).join('')}</ol>`;
+  } else communications?.remove();
   const rs = $("details.rs", el);
   if (m.reasoning_content) {
     rs.hidden = false;
@@ -239,6 +244,7 @@ function paint(el, m, i) {
   }).join("");
   if (executed) tc.insertAdjacentHTML("beforeend", executed);
   const foot = [];
+  if (k.timeoutHelp) foot.push(`<span class="warn">${esc(k.timeoutHelp)}</span>`);
   if (k.error) foot.push(`<span class="err">${esc(k.error)}</span>`);
   if (!live) {
     if (k.ttft) foot.push(`ttft ${ms(k.ttft)}`);

@@ -1,7 +1,9 @@
 /** Time only outstanding network reads, not parser buffering or downstream pauses. */
 import { withReadDeadline } from "./timeouts.ts";
 
-export function readIdleBody(body: ReadableStream<Uint8Array>, signal: AbortSignal, abort: (error: Error) => void, ms: number, active: () => boolean = () => true): ReadableStream<Uint8Array> {
+export interface ReadIdleMonitor { pendingSince?: number; budgetMs: number; bytes: number }
+
+export function readIdleBody(body: ReadableStream<Uint8Array>, signal: AbortSignal, abort: (error: Error) => void, ms: number, active: () => boolean = () => true, monitor?: ReadIdleMonitor): ReadableStream<Uint8Array> {
   const reader = body.getReader();
   const cancel = () => { void reader.cancel(signal.reason).catch(() => {}); };
   if (signal.aborted) cancel();
@@ -10,7 +12,12 @@ export function readIdleBody(body: ReadableStream<Uint8Array>, signal: AbortSign
     try {
       for (;;) {
         signal.throwIfAborted();
-        const r = active() ? await withReadDeadline(reader.read(), ms, abort, "READ_IDLE") : await reader.read();
+        const timed = active();
+        if (monitor) monitor.pendingSince = timed ? performance.now() : undefined;
+        let r: ReadableStreamReadResult<Uint8Array>;
+        try { r = timed ? await withReadDeadline(reader.read(), ms, abort, "READ_IDLE") : await reader.read(); }
+        finally { if (monitor) monitor.pendingSince = undefined; }
+        if (monitor && r.value) monitor.bytes += r.value.length;
         signal.throwIfAborted();
         if (r.done) return;
         yield r.value;

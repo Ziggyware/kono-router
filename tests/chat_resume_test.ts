@@ -29,7 +29,7 @@ Deno.test('UI SSE streams split CRLF and unicode before EOF and cancels at DONE'
   assert(cancelled, 'DONE must cancel even when upstream does not close');
 });
 Deno.test('deadline recovery is bounded, cancellation-aware and does not replay tools', () => {
-  assert(ui.includes('retries >= 2') && ui.includes('controller.signal.aborted || epoch !== chatGeneration'));
+  assert(ui.includes('retries < 2') && ui.includes('controller.signal.aborted || epoch !== chatGeneration'));
   assert(ui.includes('tools: [], kono_tools: false, kono_builder: false, tool_choice: "none", kono_gate: "off"'));
-  assert(ui.includes('!m.content || m.tool_calls?.length'));
+  assert(ui.includes('m.tool_calls?.length || k.executed?.length') && ui.includes('epoch !== chatGeneration || hasTools'));
 });
