@@ -1,5 +1,8 @@
 // The schema owns defaults, validation and settings controls.
 const PREFERENCES = Object.freeze({
+  ...(globalThis.KONO_UI_TIMINGS ?? {}),
+  toolOutputChars: { group: "tool-output", label: "Visible tool response characters per call", hint: "0 hides tool response content (status/errors remain). Integer 0–64000; default 4000. Applies to stored and incoming cards, but cannot reveal text omitted by the server per-call/per-round display budgets. Does not delete saved/exported results or change model history.", default: 4000, min: 0, max: 64000 },
+  toolOutputExpanded: { group: "tool-output", label: "Expand tool responses automatically", hint: "Show response text directly in the transcript, or keep it in a collapsible Response section. Output may contain private workspace data.", default: true },
   send: { label: "Send message", choices: { enter: "Enter", modifier: "Ctrl / ⌘ + Enter" }, default: "enter" },
   drafts: { label: "Save drafts on this device", hint: "Turning off removes the saved draft, not the text in the composer.", default: true },
   scroll: { label: "Follow incoming answers", hint: "Only follows while you are near the end of the conversation.", default: true },
@@ -99,3 +102,5 @@ function appendMessageTime(el, message) {
   time.textContent = date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   el.append(time);
 }
+
+globalThis.konoTiming = (name) => preferences[name] ?? PREFERENCES[name]?.default;

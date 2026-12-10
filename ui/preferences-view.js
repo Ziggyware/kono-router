@@ -1,4 +1,5 @@
 const preferenceFields = $("#preference-fields");
+const operationalPreferenceGroups = new Map();
 for (const [key, rule] of Object.entries(PREFERENCES)) {
   const row = document.createElement("label");
   row.className = "setrow";
@@ -29,9 +30,21 @@ for (const [key, rule] of Object.entries(PREFERENCES)) {
     preferences = parsePreferences({ ...preferences, [key]: value });
     persistPreferences(rule.group);
     applyPreferences();
+    if (rule.group === "tool-output") for (const article of $$("#thread > article[data-i]")) {
+      const i = Number(article.dataset.i); if (conv.messages[i]) paint(article, conv.messages[i], i);
+    }
   });
   row.append(copy, input);
-  (rule.group === "appearance" ? $("#appearance-preference-fields") : rule.group === "components" ? $("#component-preference-fields") : rule.group === "source" ? $("#source-preference-fields") : rule.group === "editor" ? $("#editor-preference-fields") : preferenceFields).append(row);
+  if (rule.group === 'tool-output' || rule.group?.startsWith('timing:')) {
+    if (!operationalPreferenceGroups.has(rule.group)) {
+      const section = document.createElement('details');
+      const heading = document.createElement('summary');
+      heading.textContent = rule.group === 'tool-output' ? 'Chat · Tool output' : 'Browser timing · ' + rule.group.slice(7);
+      section.append(heading); preferenceFields.append(section);
+      operationalPreferenceGroups.set(rule.group, section);
+    }
+    operationalPreferenceGroups.get(rule.group).append(row);
+  } else (rule.group === "appearance" ? $("#appearance-preference-fields") : rule.group === "components" ? $("#component-preference-fields") : rule.group === "source" ? $("#source-preference-fields") : rule.group === "editor" ? $("#editor-preference-fields") : preferenceFields).append(row);
 }
 function persistPreferences(group) {
   const saved = store.set("preferences", preferences);

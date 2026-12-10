@@ -1,6 +1,7 @@
+import { operationalNumber } from "../../engine/operational-settings.ts";
 import { DEFAULT_MODEL_ID } from "../../constants.ts";
 import { SSE_HEADERS, honoApp, kv } from "../../state.ts";
-import { DAY_MS, RESPONSE_KEY, handleAgentCard, internalCall, isDegraded, ownerKey, rpcErr } from "./shared.ts";
+import { RESPONSE_KEY, handleAgentCard, internalCall, isDegraded, ownerKey, rpcErr } from "./shared.ts";
 import type { Ctx, Json } from "./shared.ts";
 import { handleMcp } from "./mcp.ts";
 import { handleA2a } from "./a2a.ts";
@@ -99,7 +100,7 @@ async function handleResponses(c: Ctx): Promise<Response> {
   }
   const actual = typeof j?.model === "string" ? j.model : model;
   const chain = [...messages, { role: "assistant", content: text }];
-  await kv.set([RESPONSE_KEY, id], { owner, messages: chain, createdAt: Date.now() }, { expireIn: DAY_MS });
+  await kv.set([RESPONSE_KEY, id], { owner, messages: chain, createdAt: Date.now() }, { expireIn: operationalNumber("KONO_PROTOCOL_RETENTION_MS") });
   return c.json(responsesObject(id, itemId, "completed", actual, text, prevId), 200);
 }
 
@@ -174,7 +175,7 @@ function responsesStream(c: Ctx, chatBody: Json, messages: Json[], model: string
             const doneObj = responsesObject(id, itemId, "completed", actual, full, prevId);
             send(`event: response.completed\ndata: ${JSON.stringify({ type: "response.completed", response: doneObj })}\n\n`);
             const chain = [...messages, { role: "assistant", content: full }];
-            await kv.set([RESPONSE_KEY, id], { owner, messages: chain, createdAt: Date.now() }, { expireIn: DAY_MS });
+            await kv.set([RESPONSE_KEY, id], { owner, messages: chain, createdAt: Date.now() }, { expireIn: operationalNumber("KONO_PROTOCOL_RETENTION_MS") });
           }
         } finally {
           stop();

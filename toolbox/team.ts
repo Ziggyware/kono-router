@@ -1,3 +1,4 @@
+import { operationalNumber } from "../engine/operational-settings.ts";
 // Multi-agent work: one call fans a job out to specialised sub-agents that run
 // concurrently, each a complete tool-using agent loop in the same session (so
 // they share the workspace), and returns every agent's report. The kernel
@@ -155,7 +156,7 @@ export const teamTools: ToolSpec[] = [
       // One wall clock per agent, plus the caller's cancellation.
       const runOne = async (a: (typeof agents)[number]): Promise<SubagentResult> => {
         ctx.event?.("agent_team.agent", { role: a.role, phase: "start" });
-        const ms = 300_000;
+        const ms = operationalNumber("KONO_TEAM_AGENT_MS");
         const timeout = AbortSignal.timeout(ms);
         const anyFn = (AbortSignal as unknown as { any?: (s: AbortSignal[]) => AbortSignal }).any;
         const signal = anyFn ? anyFn([ctx.signal, timeout]) : timeout;

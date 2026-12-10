@@ -1,3 +1,4 @@
+import { operationalNumber } from "../operational-settings.ts";
 import { readIdleBody } from "./read-idle.ts";
 import { timeoutSetting, withReadDeadline } from "./timeouts.ts";
 import type { CompletionResult, Delta, Json, ToolCallDelta, UpstreamStream } from "../../types.ts";
@@ -41,7 +42,7 @@ export async function readBoundedErrorBody(res: Response, maxBytes = MAX_ERROR_B
     const bytes = await Promise.race([
       read(),
       new Promise<Uint8Array>((resolve) => {
-        timer = setTimeout(() => { void reader.cancel().catch(() => {}); resolve(new Uint8Array(0)); }, 1_500);
+        timer = setTimeout(() => { void reader.cancel().catch(() => {}); resolve(new Uint8Array(0)); }, operationalNumber("KONO_UPSTREAM_ERROR_BODY_MS"));
       }),
     ]);
     return new TextDecoder("utf-8", { fatal: false }).decode(bytes);

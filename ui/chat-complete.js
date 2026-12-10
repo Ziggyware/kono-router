@@ -13,9 +13,10 @@ function chatActivityText(activity, now) {
   const elapsed = Math.max(0, Math.floor((now - activity.started) / 1000));
   const quiet = Math.max(0, Math.floor((now - activity.progressAt) / 1000));
   const signal = Math.max(0, Math.floor((now - activity.signalAt) / 1000));
+  const stallSeconds = (globalThis.konoTiming?.('timing_progress_stall') ?? 15000) / 1000;
   const detail = activity.buffered ? 'buffered response; intermediate progress unavailable' :
-    quiet >= 15 ? (signal < 15 ? `no progress update for ${quiet}s; connection receiving data` : `no data or progress update for ${signal}s`) : '';
-  return `${activity.phase} · ${elapsed}s elapsed${detail ? ` · ${detail}${elapsed >= 15 ? ' · Stop to cancel' : ''}` : ''}`;
+    quiet >= stallSeconds ? (signal < stallSeconds ? `no progress update for ${quiet}s; connection receiving data` : `no data or progress update for ${signal}s`) : '';
+  return `${activity.phase} · ${elapsed}s elapsed${detail ? ` · ${detail}${elapsed >= stallSeconds ? ' · Stop to cancel' : ''}` : ''}`;
 }
 
 function busy(on) { $("#csend").hidden = on; $("#cstop").hidden = !on; globalThis.wspKit?.onBusy?.(on); }
@@ -81,7 +82,7 @@ async function complete() {
     if (epoch !== chatGeneration || !k.live) { clearInterval(activityTimer); return; }
     const node = el.querySelector('.chat-activity');
     if (node) node.textContent = chatActivityText(activity, performance.now());
-  }, 1000);
+  }, (globalThis.konoTiming?.('timing_chat_complete_1') ?? 1000));
   let frame = 0;
   const repaint = () => { if (frame) return; frame = requestAnimationFrame(() => { frame = 0; const stick = nearBottom(); paint(el, m, i); if (stick) thread.scrollTop = thread.scrollHeight; }); };
   const controller = new AbortController();
@@ -229,7 +230,7 @@ async function complete() {
         if (j.provider) k.provider = j.provider;
         if (j.choices?.[0]?.finish_reason) k.finish = j.choices[0].finish_reason;
         if (j.kono) { k.tuple = j.kono.tuple_id ?? k.tuple; k.degraded ||= j.kono.degraded === true; k.rounds = j.kono.tool_rounds ?? k.rounds; }
-        if (performance.now() - streamSaveAt > 5000) { streamSaveAt = performance.now(); saveConv(); }
+        if (performance.now() - streamSaveAt > (globalThis.konoTiming?.('timing_stream_save') ?? 5000)) { streamSaveAt = performance.now(); saveConv(); }
         repaint();
       }
       if (!sawDone && !controller.signal.aborted && epoch === chatGeneration) throw new Error('The chat stream ended unexpectedly before completion; the response may be incomplete. Retry if needed.');

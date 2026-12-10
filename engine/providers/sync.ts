@@ -1,3 +1,4 @@
+import { operationalNumber } from "../operational-settings.ts";
 import { IMAGE_CATALOG, perEndpointSyncGate } from "../../constants.ts";
 import type { MeshModelRecord, ProviderSpec } from "../../types.ts";
 import { L1_CACHE, VIRTUAL_TUPLES, kv } from "../../state.ts";
@@ -142,7 +143,7 @@ export async function runSyncProviderTask(task: SyncProviderTask): Promise<void>
   if (!force && last > 0 && Date.now() - last < 6 * 3600 * 1000) return;
 
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 5500);
+  const timer = setTimeout(() => ctrl.abort(), operationalNumber("KONO_PROVIDER_SYNC_MS"));
   try {
     const discovered = await provider.discoverModels(ctrl.signal).catch((err) => {
       console.error(`sync discovery failed for ${provider.id}:`, err);

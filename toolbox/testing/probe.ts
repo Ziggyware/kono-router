@@ -1,3 +1,4 @@
+import { operationalNumber } from "../../engine/operational-settings.ts";
 /** On-demand runtime probes: app_debug and buildGate ask the connected
  *  dashboard browser to build & run the current workspace files even when its
  *  preview panel is hidden, using the same app_runner long-poll as app_test. */
@@ -15,14 +16,14 @@ const PROBE_KEY = ["app", "probe"];
 export async function requestProbe(s: Store, req: { sig: string; page?: string }): Promise<void> {
   if (!req.sig) return;
   const value: ProbeRequest = { sig: req.sig, ...(req.page ? { page: req.page.slice(0, 300) } : {}), at: Date.now() };
-  await s.put(PROBE_KEY, value, 60_000);
+  await s.put(PROBE_KEY, value, operationalNumber("KONO_PROBE_RETENTION_MS"));
 }
 
 /** Hand a pending probe to the dashboard runner (test jobs take priority). */
 export async function takeProbe(s: Store): Promise<ProbeRequest | null> {
   const p = await s.get<ProbeRequest>(PROBE_KEY);
   if (!p?.sig) return null;
-  if (Date.now() - p.at > 45_000) { await s.del(PROBE_KEY); return null; }
+  if (Date.now() - p.at > operationalNumber("KONO_PROBE_MAX_AGE_MS")) { await s.del(PROBE_KEY); return null; }
   await s.del(PROBE_KEY);
   return p;
 }
@@ -51,12 +52,12 @@ export async function waitForRuntimeReport<T extends RuntimeReportView>(
   let lastNudge = performance.now();
   let lastHb = lastNudge;
   while (performance.now() < until && !opts.signal?.aborted) {
-    await new Promise((r) => setTimeout(r, 250));
+    await new Promise((r) => setTimeout(r, operationalNumber("KONO_PROBE_RESULT_POLL_MS")));
     [sig, report] = await Promise.all([getSig(), getReport()]);
     if (!sig || satisfied(report, sig)) return report;
     const now = performance.now();
-    if (now - lastNudge >= 1000) { await requestProbe(s, { sig }); lastNudge = now; }
-    if (now - lastHb >= 2000) {
+    if (now - lastNudge >= operationalNumber("KONO_PROBE_NUDGE_MS")) { await requestProbe(s, { sig }); lastNudge = now; }
+    if (now - lastHb >= operationalNumber("KONO_PROBE_HEARTBEAT_CHECK_MS")) {
       // caps.runner is a request-start promise; only a fresh heartbeat proves
       // the tab is still around to answer.
       if (!(await runnerHeartbeatFresh(s))) break;

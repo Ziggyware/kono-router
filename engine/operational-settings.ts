@@ -1,0 +1,107 @@
+/** Non-secret operational controls. Consumers read these when starting new work. */
+export interface OperationalRule {
+  name: string; label: string; description: string; group: string;
+  default: number; min: number; max: number; unit: string; dependsOn?: string[];
+}
+const rules = new Map<string, OperationalRule>();
+const startup = new Map<string, string | undefined>();
+export function registerOperational(rule: OperationalRule) {
+  if (rules.has(rule.name)) return;
+  rules.set(rule.name, rule); startup.set(rule.name, Deno.env.get(rule.name));
+}
+export function operationalRules() { return [...rules.values()]; }
+export function operationalStartup(name: string) { return startup.get(name); }
+export function operationalNumber(name: string): number {
+  const rule = rules.get(name);
+  if (!rule) throw new Error(`Unknown operational setting: ${name}`);
+  const raw = Deno.env.get(name);
+  const n = raw?.trim() ? Number(raw) : NaN;
+  return Number.isFinite(n) && n >= rule.min ? Math.max(rule.min, Math.min(rule.max, Math.round(n))) : rule.default;
+}
+export const toolTimeoutKey = (name: string) => `KONO_TOOL_${name.toUpperCase()}_TIMEOUT_MS`;
+export function registerToolTimeout(name: string, fallback: number) {
+  registerOperational({ name: toolTimeoutKey(name), label: `${name} execution deadline`, group: `Tool · ${name}`,
+    description: `Wall-clock limit for one ${name} execution, including waits. Explicit per-request timeout overrides this default; caller cancellation and the remaining chat deadline can end it earlier. Does not roll back side effects. Increase only when this tool legitimately needs longer.`,
+    default: fallback, min: 1, max: 900_000, unit: 'ms', dependsOn: ['KONO_CHAT_TIMEOUT_FAST_MS', 'KONO_CHAT_TIMEOUT_SMART_MS', 'KONO_CHAT_TIMEOUT_CODE_MS', 'KONO_CHAT_TIMEOUT_REASONING_MS'] });
+}
+function ms(name: string, label: string, description: string, value: number, min: number, max: number, group: string, dependsOn?: string[]) {
+  registerOperational({ name: `KONO_${name}_MS`, label, description, default: value, min, max, group, unit: 'ms', dependsOn });
+}
+for (const [name, label, description, value, min, max, group] of [
+  ['ROUTING_HEARTBEAT', 'Routing progress heartbeat', 'Interval between routing-attempt comments while no candidate has committed. Transport liveness only; does not extend generation or first-token deadlines.', 5000, 50, 60000, 'Transport'],
+  ['TRACE_HEARTBEAT', 'Trace stream heartbeat', 'Keepalive interval for the admin trace event stream; existing connections retain their scheduled interval.', 15000, 1000, 60000, 'Transport'],
+  ['AGENT_HEARTBEAT', 'Agent stream heartbeat', 'Keepalive interval for agent-run event streams. Does not extend the agent deadline.', 15000, 1000, 60000, 'Transport'],
+  ['UPSTREAM_ERROR_BODY', 'Error body read cap', 'Maximum time spent reading an upstream HTTP error body for diagnosis. Shorter values reduce failure latency but may omit useful diagnostics.', 1500, 50, 10000, 'Upstream'],
+  ['REGISTRY_FETCH', 'Registry discovery request', 'Deadline for a single registry discovery fetch; not a chat generation deadline.', 5000, 100, 60000, 'Discovery'],
+  ['PROVIDER_SYNC', 'Provider catalog request', 'Deadline for each provider synchronization request. Changes apply to the next request.', 5500, 100, 120000, 'Discovery'],
+  ['CANDIDATE_PROBE', 'Candidate model probe', 'Maximum duration of the candidate discovery probe; long values can delay discovery sweeps.', 110000, 100, 300000, 'Discovery'],
+  ['CANDIDATE_AUDIT', 'Candidate audit request', 'Deadline for a provider candidate audit request; independent of interactive chat caps.', 45000, 100, 180000, 'Discovery'],
+  ['EMBED_REQUEST', 'Embedding request', 'Deadline for remote embeddings; the enclosing tool execution deadline may expire sooner.', 20000, 100, 120000, 'Retrieval'],
+  ['TEST_RESULT_POLL', 'Test result poll interval', 'Delay between server checks for a queued browser test result. Lower values increase store traffic; the test deadline remains authoritative.', 300, 20, 2000, 'Verification · Browser runner'],
+  ['RUNNER_TAKE_POLL', 'Runner job poll interval', 'Delay between checks inside the runner long-poll handler; bounded by caller wait_ms.', 750, 20, 2000, 'Verification · Browser runner'],
+  ['PROBE_RESULT_POLL', 'Runtime probe result poll', 'Delay between server checks for a fresh browser runtime report; app_debug wait_ms remains the total limit.', 250, 20, 2000, 'Verification · Browser runner'],
+  ['PROTOCOL_TASK_POLL', 'Protocol task poll', 'Delay between task status checks for agent protocol requests. Smaller values increase database reads.', 1000, 50, 10000, 'Protocols'],
+  ['IMAGE_RETRY_WAIT', 'Image retry delay', 'Pause between image generation retry attempts; charged to the total image request budget.', 4000, 50, 30000, 'Images'],
+  ['IMAGE_SWEEP_WAIT', 'Image provider sweep delay', 'Pause before another full image-provider sweep; charged to the total image request budget.', 1500, 50, 30000, 'Images'],
+  ['PREFLIGHT_SPECIALIST', 'Specialist preflight cap', 'Time cap for optional specialist context lookup during chat setup; expiration skips optional context, never resets the chat deadline.', 1800, 50, 10000, 'Chat · Optional context'],
+  ['PEER_REQUEST', 'Peer tool request', 'Deadline for one peer tool request. Parent tool cancellation can terminate it earlier.', 20000, 100, 120000, 'Tools · Peers'],
+  ['PEER_CLEANUP', 'Peer session cleanup', 'Best-effort remote session deletion cap. Failure is ignored because the session also expires remotely.', 2000, 100, 10000, 'Tools · Peers'],
+  ['IMAGE_OPENAI', 'OpenAI image attempt', 'Deadline per OpenAI-compatible image generation attempt; charged to the image request total.', 60000, 100, 150000, 'Images'],
+  ['IMAGE_POLLINATIONS', 'Pollinations image attempt', 'Deadline per Pollinations generation request; charged to the image request total.', 45000, 100, 150000, 'Images'],
+  ['IMAGE_JOB_SUBMIT', 'Image job submit', 'Deadline for submitting a queued image job; does not include subsequent status polling.', 30000, 100, 60000, 'Images'],
+  ['IMAGE_JOB_STATUS', 'Image job status', 'Deadline per queued image status/result poll. Retry waits and the total request cap still apply.', 15000, 100, 60000, 'Images'],
+  ['IMAGE_DOWNLOAD', 'Generated image download', 'Deadline to download generated image bytes after the provider returns a URL.', 30000, 100, 120000, 'Images'],
+  ['IMAGE_TOTAL', 'Image request total budget', 'Wall-clock budget for provider sweeps and retries. A provider attempt already in flight also has its own deadline.', 150000, 1000, 150000, 'Images'],
+  ['SPECIATION_GENERATE', 'Generated tool proposal', 'Maximum duration of a tool-generation proposal request; not the proposal validation budget.', 180000, 1000, 180000, 'Tools · Generation'],
+  ['WORKFLOW_STEP', 'Workflow step budget', 'Maximum budget for one workflow sub-agent, also capped by remaining parent tool time. Lowering does not alter previously recorded runs.', 300000, 100, 300000, 'Tools · Agents'],
+  ['EVALUATION_CASE', 'Evaluation case budget', 'Maximum budget for one evaluation sub-agent; parent tool time can expire sooner.', 120000, 100, 120000, 'Tools · Verification'],
+  ['WORKFLOW_STALE', 'Workflow stale threshold', 'Age since the latest workflow update after which status is possibly stale, not proof of failure. Keep above the workflow step budget plus expected store/network grace.', 330000, 1000, 900000, 'Tools · Agents'],
+  ['RUNNER_FRESH', 'Browser runner freshness', 'Maximum heartbeat age for treating a browser runner as alive. Keep above browser runner polling plus expected network jitter.', 15000, 1000, 60000, 'Verification · Browser runner'],
+  ['WEB_REQUEST', 'Web fetch request', 'Default per-fetch network timeout inside web tools. Explicit HTTP tool timeout_ms overrides this; the enclosing tool deadline may expire sooner.', 20000, 250, 120000, 'Tools · Web'],
+  ['WEB_SEARCH_FETCH', 'Web search request', 'Per-request timeout for search engines and search result enrichment; the overall web_search tool deadline remains authoritative.', 12000, 250, 30000, 'Tools · Web'],
+  ['WEB_SEARCH_FALLBACK', 'Search fallback request', 'Per-request timeout for the fallback search source.', 10000, 250, 30000, 'Tools · Web'],
+  ['CAS_RETRY_BASE', 'Store CAS retry backoff', 'Base delay multiplied by retry attempt for optimistic store conflicts. Retries remain bounded; unrelated request deadlines still apply.', 10, 1, 1000, 'Store · Retry'],
+  ['CAS_RETRY_JITTER', 'Store CAS retry jitter', 'Upper bound of random jitter added to optimistic store retry delays to avoid synchronized retries.', 15, 1, 1000, 'Store · Retry'],
+
+  ['TEAM_AGENT', 'Team member budget', 'Maximum budget per team member including the optional reviewer. Parent cancellation still applies; independent members may run concurrently.', 300000, 100, 300000, 'Tools · Agents'],
+  ['PROBE_NUDGE', 'Probe re-request interval', 'How often an app_debug waiter refreshes the requested browser probe while waiting for a current report.', 1000, 50, 10000, 'Verification · Browser runner'],
+  ['PROBE_HEARTBEAT_CHECK', 'Probe heartbeat check', 'How often an app_debug waiter verifies the browser is still alive. Keep below the runner freshness threshold.', 2000, 50, 10000, 'Verification · Browser runner'],
+  ['PROBE_RETENTION', 'Pending probe retention', 'TTL of a newly requested browser probe. Existing stored TTLs are not rewritten. Keep above probe maximum age.', 60000, 1000, 60000, 'Verification · Browser runner'],
+  ['PROBE_MAX_AGE', 'Pending probe maximum age', 'Discard probe requests older than this instead of running stale work. Keep at or below probe retention.', 45000, 1000, 60000, 'Verification · Browser runner'],
+  ['CHECKPOINT_RETENTION', 'Workspace checkpoint retention', 'TTL of newly written checkpoint data and metadata. Existing TTLs do not change; lowering this reduces the recovery window. Does not delete current workspace files.', 604800000, 60000, 604800000, 'Store · Retention'],
+  ['SKILL_OBSERVATION_RETENTION', 'Skill observation retention', 'TTL of newly recorded skill observations; existing records keep their expiration. Lower values reduce historical evidence.', 2592000000, 60000, 2592000000, 'Store · Retention'],
+  ['PROTOCOL_RETENTION', 'Protocol response/task retention', 'TTL for newly persisted protocol tasks and response chains. Existing records are not rewritten; expiration makes old response IDs unavailable.', 86400000, 60000, 86400000, 'Store · Retention'],
+  ['DECISION_RETENTION', 'Learning decision retention', 'TTL of newly saved learning decisions and feedback updates. Existing decisions keep their expiration.', 604800000, 60000, 604800000, 'Store · Retention'],
+  ['FEEDBACK_MAX_AGE', 'Feedback acceptance window', 'Maximum age of a learning decision that may receive feedback. Must not exceed decision retention.', 86400000, 1000, 604800000, 'Store · Retention'],
+  ['WEB_CACHE', 'Default web cache lifetime', 'TTL for cacheable web fetches without an explicit cache setting. 0 disables caching of new fetches; existing entries keep their expiration.', 900000, 0, 86400000, 'Tools · Web'],
+  ['L1_REFRESH', 'Router cache refresh age', 'Age after which the in-process routing cache refreshes in the background. Not data deletion or a request timeout.', 15000, 100, 300000, 'Store · Cache freshness'],
+  ['SKILL_REFRESH', 'Tool skill refresh age', 'Age before rehydrating shared tool skill records. Shorter values increase store reads.', 30000, 100, 300000, 'Store · Cache freshness'],
+  ['LEARNING_REFRESH', 'Learning refresh age', 'Age before rehydrating learning cells and cached learning parameters. Shorter values increase store reads.', 30000, 100, 300000, 'Store · Cache freshness'],
+  ['FORGED_REFRESH', 'Forged tool refresh age', 'Age before rehydrating forged tool definitions. New definitions may take this long to appear in another process.', 30000, 100, 300000, 'Store · Cache freshness'],
+  ['SPECIATION_REFRESH', 'Tool variant refresh age', 'Age before rehydrating tool variant definitions. Not the individual probe deadline.', 30000, 100, 300000, 'Store · Cache freshness'],
+  ['PROVIDER_BREAKER_OPEN', 'Provider breaker cooldown', 'Pause before a failed provider is tried again. Changing this affects newly opened breakers, not existing open-until timestamps.', 300000, 1000, 1800000, 'Discovery'],
+  ['SPECIATION_PROBE', 'Tool variant probe deadline', 'Wall-clock cap per generated tool probe. Probe expectations max_ms may impose a stricter acceptance threshold.', 2000, 100, 30000, 'Tools · Generation'],
+
+  ['HOST_FAST_BUDGET', 'Host fast budget', 'Default total host pipeline budget when the caller omits budgetMs. Separate from the chat route deadline; explicit caller budgets remain bounded by the host limit.', 60000, 2000, 1800000, 'Host · Budgets'],
+  ['HOST_SMART_BUDGET', 'Host smart budget', 'Default total host pipeline budget in smart mode. Covers planning, chunks and synthesis; caller budgetMs overrides it.', 180000, 2000, 1800000, 'Host · Budgets'],
+  ['HOST_CODE_BUDGET', 'Host code budget', 'Default total host pipeline budget in code mode. Covers planning, chunks and synthesis; caller budgetMs overrides it.', 300000, 2000, 1800000, 'Host · Budgets'],
+  ['HOST_REASONING_BUDGET', 'Host reasoning budget', 'Default total host pipeline budget in reasoning mode. Covers planning, chunks and synthesis; caller budgetMs overrides it.', 600000, 2000, 1800000, 'Host · Budgets'],
+  ['HOST_CHUNK', 'Host chunk deadline', 'Default per-chunk execution cap for the host pipeline. Explicit request limits override it within the fixed host safety ceiling; remaining host budget can expire earlier.', 45000, 500, 900000, 'Host · Budgets'],
+  ['HOST_TOOL', 'Host tool deadline', 'Default tool execution cap in the host pipeline; explicit request limits and parent cancellation still apply.', 30000, 100, 900000, 'Host · Budgets'],
+  ['HOST_PLAN_MINIMUM', 'Host planner minimum budget', 'Skip optional decomposition when the available planner budget is below this floor; prevents spending the whole request on an infeasible planning call.', 1200, 100, 10000, 'Host · Budgets'],
+  ['IMAGE_HORDE_BUDGET', 'Horde queued image budget', 'Default polling budget after submitting a Horde image job; explicit budgetMs can override it within the existing 120000ms maximum.', 45000, 1000, 120000, 'Images'],
+  ['STORE_CACHE', 'Generic tool cache lifetime', 'Default TTL when a tool cache write omits ttlMs. Existing entries retain their previous expiration.', 3600000, 1000, 86400000, 'Store · Cache freshness'],
+
+  ['COMPILER_BUDGET', 'Agent compiler budget', 'Default total budget for agent compiler planning and execution when budgetMs is omitted. Caller values remain limited to 1000–600000ms.', 120000, 1000, 600000, 'Host · Compiler'],
+  ['SQL_RETRY1', 'External KV retry 1', 'Delay before the first external SQL/KV transport retry. Four retries maximum; does not change optimistic CAS retry rules.', 100, 1, 10000, 'Store · External KV retries'],
+  ['SQL_RETRY2', 'External KV retry 2', 'Delay before the second external SQL/KV transport retry. New retries read live values.', 300, 1, 10000, 'Store · External KV retries'],
+  ['SQL_RETRY3', 'External KV retry 3', 'Delay before the third external SQL/KV transport retry. Higher values trade longer request waits for recovery time.', 700, 1, 10000, 'Store · External KV retries'],
+  ['SQL_RETRY4', 'External KV retry 4', 'Delay before the fourth and last external SQL/KV transport retry. Exhaustion still returns the store error.', 1500, 1, 10000, 'Store · External KV retries'],
+
+] as const) ms(name, label, description, value, min, max, group);
+registerOperational({name:'KONO_TOOL_RESULT_BYTES', label:'Actual tool result budget', description:'Maximum serialized bytes returned by one tool to the model/API. Separate from chat display limits. Explicit per-call maxResultBytes overrides this within the fixed 1 MiB safety ceiling. Large results may be truncated; use bounded file pages.', default:65536, min:256, max:1048576, group:'Chat · Tool output', unit:'bytes'});
+for (const rule of [
+  {name:'KONO_CHAT_TOOL_RESULT_CHARS',label:'Tool response display per call',description:'Maximum UTF-16 characters copied into chat metadata for each tool response. 0 hides response content, not status/errors. Truncation is labeled. Does not change the actual tool result sent to the model. Saved/exported chats retain already captured output; reducing this is not data erasure.',default:4000,min:0,max:64000,group:'Chat · Tool output',unit:'characters',dependsOn:['KONO_CHAT_TOOL_ROUND_CHARS']},
+  {name:'KONO_CHAT_TOOL_ROUND_CHARS',label:'Tool response display per round',description:'Combined response-character budget across one tool round, consumed in call order. Later calls may show truncated/empty display copies. Must be at least the per-call budget. Limits chat metadata size, not actual model results.',default:16000,min:0,max:256000,group:'Chat · Tool output',unit:'characters',dependsOn:['KONO_CHAT_TOOL_RESULT_CHARS']},
+  {name:'KONO_CHAT_ASSISTANT_INTERIM_CHARS',label:'Intermediate assistant display',description:'Maximum characters retained for an intermediate assistant message attached to a quiet tool round. 0 omits this display copy. Already-streamed assistant text is not duplicated. Actual model messages are unchanged.',default:8000,min:0,max:64000,group:'Chat · Tool output',unit:'characters'},
+] satisfies OperationalRule[]) registerOperational(rule);

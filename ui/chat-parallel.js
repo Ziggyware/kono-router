@@ -63,7 +63,7 @@ async function runParallel() {
   $("#par-title").textContent = `Parallel run — ${models.length} models, one prompt`;
   const jobs = models.map((model) => ({ model, status: "running", t0: Date.now(), ms: 0, content: "", error: "" }));
   renderParJobs(jobs);
-  const timer = setInterval(() => { if (epoch === chatGeneration) renderParJobs(jobs); }, 500);
+  const timer = setInterval(() => { if (epoch === chatGeneration) renderParJobs(jobs); }, (globalThis.konoTiming?.('timing_chat_parallel_1') ?? 500));
   const sys = $("#psys").value.trim();
   const messages = [...(sys ? [{ role: "system", content: sys }] : []), ...wireHistory(conv.messages)];
   await Promise.allSettled(jobs.map(async (j) => {

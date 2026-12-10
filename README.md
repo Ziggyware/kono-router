@@ -497,7 +497,7 @@ before the final answer. This works for SSE and buffered chat. Running cards
 show that a response is pending; older saved calls without result data say
 that the response is unavailable rather than showing arguments as a result.
 
-Display copies are capped at 4000 characters per tool result and 16000 result
+Display copies default to a cap of 4000 characters per tool result and 16000 result
 characters per round; intermediate assistant text is capped at 8000 characters.
 Truncation is explicitly marked. These limits do not change actual tool results
 or the server-side model conversation. Display metadata is saved with the chat,
@@ -524,3 +524,33 @@ assembled and validated. The browser accepts split CRLF/UTF-8 SSE chunks and
 stops reading at `[DONE]`, without waiting for the connection to close.
 Buffered mode remains intentionally buffered. Automatic deadline continuation
 is dashboard behavior; API clients still receive the terminal timeout event.
+
+### Tool simplification, file pages and timing settings
+
+See [the tool/settings guide](docs/tool-settings-audit.md) for the read →
+create/replace → patch workflow, byte-range paging, safe write previews,
+compatibility aliases and output-visibility controls. Alias requests now emit
+one canonical model-facing schema rather than losing or duplicating choices;
+no distinct review-only capabilities were removed.
+
+Settings → Preferences includes local chat-output amount/expansion and grouped
+browser timing controls. Settings → Server environment includes searchable,
+authenticated tool execution deadlines, duration-argument defaults/lowerable
+ceilings, network/verification/host/cache/retry controls and output-capture
+budgets. Every control declares units, defaults, ranges and effects; dependent
+values are grouped and invalid server transactions change nothing. Runtime
+edits remain nonpersistent and process-local.
+
+The [complete declared settings reference](docs/tool-settings-reference.md) and
+[source timing inventory](docs/timing-sites.md) document coverage and fixed
+policy exceptions. Run `deno task settings:docs` to regenerate defaults-only
+reference docs; `deno task timing:audit` audits timing source sites. Platform
+cron schedules, semantic time units and some policy-derived values are not
+advertised as live-editable; the guide explicitly lists remaining scope.
+
+Tool arguments that arrive as JSON strings where an object is expected are
+JSON-decoded before normal tool schema validation, including nested fields and
+array items. Repeated serialization uses the existing bounded schema-depth
+ceiling instead of a separate three-wrapper limit. Invalid JSON, wrong container
+shapes and missing required fields are still rejected; ordinary string-valued
+fields are not parsed. Explicit strict `coerce:false` validation stays strict.

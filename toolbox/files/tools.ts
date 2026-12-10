@@ -7,7 +7,7 @@ import { applyEdits } from "../edit.ts";
 import type { Edit } from "../edit.ts";
 import { store } from "../store.ts";
 import type { Json, ToolSpec } from "../types.ts";
-import { base64ToBytes, globToRegex, normalizePath, text, truncate, utf8 } from "../util.ts";
+import { base64ToBytes, contentId, globToRegex, normalizePath, text, truncate, utf8 } from "../util.ts";
 import { MAX_FILE, QUOTA_BYTES, allManifests, applyHunks, diagnosticFields, lineDiff, manifest, precondition, putFile, quickCheck, quota, readAll, removeFile, workspaceSig } from "./store.ts";
 import type { Manifest } from "./store.ts";
 
@@ -18,12 +18,14 @@ export const fileTools: ToolSpec[] = [
     kind: "files",
     aliases: ["write_file", "save_file", "create_file", "append_file"],
     description:
-      "Create, overwrite or append a file in the durable workspace. Parent directories are implicit. Returns byte count, line count and SHA-256 — keep the hash if you intend to patch the file later.",
+      "Create or replace a workspace file; mode=append appends exact bytes. Parent directories are implicit. Use expect_sha256=\"new\" to create only, or a hash from fs_read to refuse stale writes. dry_run previews without writing; syntax_safe optionally refuses syntax errors. Unchanged bytes are a no-op. Returns bytes, lines, SHA-256 and diagnostics. Prefer fs_patch for existing-file edits.",
     parameters: {
       type: "object",
       properties: {
         path: { type: "string" },
         content: { type: "string", description: "File content (or base64 when encoding=base64)." },
+        dry_run: { type: "boolean", default: false, description: "Preview byte count, hash, diff and syntax diagnostics without changing files, timestamps or quota." },
+        syntax_safe: { type: "boolean", default: false, description: "Refuse a text write with syntax errors. Opt-in for compatibility; dry_run always previews diagnostics." },
         mode: { type: "string", enum: ["write", "append"], default: "write" },
         encoding: { type: "string", enum: ["utf8", "base64"], default: "utf8" },
         expect_sha256: { type: "string", description: "Write only if the file still has this hash (from fs_read/fs_write); \"new\" means it must not exist yet." },
@@ -43,12 +45,23 @@ export const fileTools: ToolSpec[] = [
         ? (() => { const out = new Uint8Array(prior.length + incoming.length); out.set(prior); out.set(incoming, prior.length); return out; })()
         : incoming;
       if (merged.length > MAX_FILE) throw new Error(`file exceeds ${MAX_FILE} bytes`);
+      const decoded = new TextDecoder().decode(merged);
+      const diags = await quickCheck(s, path, decoded);
+      if (args.syntax_safe === true && args.dry_run !== true && (diags ?? []).some((d) => d.severity === "error" && ["syntax", "json", "css"].includes(d.source))) throw new Error("write would introduce syntax errors; nothing written. Use dry_run to inspect diagnostics.");
+      const sha256 = await contentId(merged);
+      const changed = !existing || existing.sha !== sha256;
+      const preview = { path, changed, created: !existing, bytes: merged.length, sha256, previous_sha256: existing?.sha ?? null,
+        diff: truncate(lineDiff(text(prior).split("\n"), decoded.split("\n")), 6000), ...diagnosticFields(diags, decoded) };
+      if (args.dry_run === true) return { ...preview, dry_run: true };
+      if (!changed) return { ...preview, lines: existing!.lines, mime: existing!.mime, total_workspace_bytes: (await quota(s)).bytes };
+      ctx.signal.throwIfAborted();
+      precondition(path, args.expect_sha256, await manifest(s, path));
       const { manifest: entry, created } = await putFile(s, path, merged);
       const body = entry.binary ? null : text(merged);
       return {
-        path, created, bytes: entry.bytes, lines: entry.lines, sha256: entry.sha,
+        path, created, changed: true, previous_sha256: existing?.sha ?? null, bytes: entry.bytes, lines: entry.lines, sha256: entry.sha,
         mime: entry.mime, total_workspace_bytes: (await quota(s)).bytes,
-        ...(body === null ? {} : diagnosticFields(await quickCheck(s, path, body), body)),
+        ...(body === null ? {} : diagnosticFields(diags, body)),
       };
     },
   },
@@ -140,10 +153,9 @@ export const fileTools: ToolSpec[] = [
   {
     name: "fs_patch",
     kind: "files",
-    aliases: ["patch", "edit_file", "apply_patch", "str_replace", "modify_file"],
+    aliases: ["fs_update", "update_file", "patch", "edit_file", "apply_patch", "str_replace", "modify_file"],
     description:
-      "Update one existing workspace file using either `edits` or `patch`. `edits` must be an array of JSON objects, never plain-language strings: use `{old,new}` for small text replacements or `{start_line,end_line,new}` with expect_sha256 for line ranges. Exact and whitespace-only matches are preferred; a unique high-confidence near-match may be merged while preserving unrelated changes. Ambiguous or conflicting anchors are refused. For multi-line changes, put a unified diff string with @@ hunks in `patch`, not in `edits`; hunk line numbers are hints and unique content is searched across the file. If an anchor is missing, re-read the current path and rebuild the edit from exact current text; do not retry the same stale anchor. Pass a fresh expect_sha256 from fs_read to refuse a stale write. Atomic: nothing is written unless every edit/hunk applies, and a new syntax error is refused unless force=true. Returns an applied summary, resulting diff, new sha256, and syntax diagnostics.",
-
+      "Update one existing text file. Choose exactly one format: edits:[{old,new}] for literal replacements, edits:[{start_line,end_line,new}] for 1-based inclusive line edits, or patch for a unified diff with @@ hunks. Read first and pass expect_sha256; line edits require it. All edits must apply; missing, ambiguous or conflicting anchors write nothing. dry_run previews the diff. Newly introduced syntax errors are refused unless force=true. Returns applied edits, diff, diagnostics and the new hash. fs_update is an alias, not another tool.",
     parameters: {
       type: "object",
       properties: {
@@ -184,6 +196,7 @@ export const fileTools: ToolSpec[] = [
       let after = before;
       const applied: Json[] = [];
 
+      if (Array.isArray(args.edits) && args.edits.length > 0 && typeof args.patch === "string" && args.patch.trim()) throw new Error("choose edits or patch, not both");
       if (Array.isArray(args.edits) && args.edits.length > 0) {
         const edits = (args.edits as Json[]).map((raw, i): Edit => {
           if (raw.start_line !== undefined || raw.end_line !== undefined) {
@@ -216,6 +229,8 @@ export const fileTools: ToolSpec[] = [
         }
       }
       if (args.dry_run === true) return { path, changed: true, dry_run: true, applied, diff: truncate(diff, 6000), ...diagnosticFields(diags, after) };
+      ctx.signal.throwIfAborted();
+      precondition(path, args.expect_sha256, await manifest(s, path));
       const { manifest: entry } = await putFile(s, path, utf8(after));
       return { path, changed: true, bytes: entry.bytes, lines: entry.lines, sha256: entry.sha, applied, diff: truncate(diff, 6000), ...diagnosticFields(diags, after) };
     },

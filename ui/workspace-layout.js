@@ -300,7 +300,7 @@ $("#ws-dl")?.addEventListener("click", () => {
   a.href = URL.createObjectURL(new Blob([$("#ws-editor").value], { type: "text/plain" }));
   a.download = wsCur.split("/").pop() || "file.txt";
   a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  setTimeout(() => URL.revokeObjectURL(a.href), (globalThis.konoTiming?.('timing_workspace_layout_1') ?? 4000));
 });
 $("#ws-del")?.addEventListener("click", async () => {
   if (!wsCur) return;

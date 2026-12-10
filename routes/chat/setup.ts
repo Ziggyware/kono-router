@@ -1,3 +1,4 @@
+import { operationalNumber } from "../../engine/operational-settings.ts";
 import { optionalPreflight } from "./lifetime.ts";
 /** Normalize chat requests, prepare routing context/budgets, and configure dispatch. */
 import { DEFAULT_MODEL_ID, DEFAULT_TEMPERATURE } from "../../constants.ts";
@@ -143,7 +144,7 @@ if (autoTools && agentRounds > 0 && body.kono_preamble !== false) {
             const rag = await optionalPreflight(state.lifetime, 1800, (signal) => retrieveWorkspaceRagContext({
                 signal,
                 now: Date.now(),
-                deadlineMs: Date.now() + 1800,
+                deadlineMs: Date.now() + operationalNumber("KONO_PREFLIGHT_SPECIALIST_MS"),
                 locals: {},
                 caps: { kv, namespace: toolNamespace(c) },
               } as any, {

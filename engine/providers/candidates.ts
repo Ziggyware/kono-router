@@ -1,3 +1,4 @@
+import { operationalNumber } from "../operational-settings.ts";
 import { PROVIDER_BREAKER } from "../../constants.ts";
 import { ensureCatalogSynced } from "../../catalog-sync.ts";
 import { hydrateL1Cache, hydrateLearning } from "../../hydrate.ts";
@@ -205,7 +206,7 @@ export async function runCanaryProbeOnTopCandidates(limit: number = 4, mode: Rou
       if (!provider || !provider.isConfigured()) return null;
 
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 110000);
+      const timer = setTimeout(() => ctrl.abort(), operationalNumber("KONO_CANDIDATE_PROBE_MS"));
       try {
         const res = await collectUpstream(await provider.executeCompletion(cand.modelId, probePrompt, ctrl.signal));
         const passed = /\b451\b/.test(res.content.trim());
@@ -273,7 +274,7 @@ export async function runResurrectionProbe(
       continue;
     }
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 45000);
+    const timer = setTimeout(() => ctrl.abort(), operationalNumber("KONO_CANDIDATE_AUDIT_MS"));
     try {
       const res = await collectUpstream(await provider.executeCompletion(r.model_id, probePrompt, ctrl.signal));
       const passed = /\b451\b/.test(res.content.trim());

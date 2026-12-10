@@ -148,7 +148,7 @@ async function copyText(text, button) {
       const prior = button.getAttribute("aria-label");
       button.classList.add("copied");
       button.setAttribute("aria-label", "Copied to clipboard");
-      setTimeout(() => { button.classList.remove("copied"); if (prior) button.setAttribute("aria-label", prior); }, 1800);
+      setTimeout(() => { button.classList.remove("copied"); if (prior) button.setAttribute("aria-label", prior); }, (globalThis.konoTiming?.('timing_core_markdown_1') ?? 1800));
     }
     toast("Copied to clipboard");
   } catch (err) { toast(`Copy failed: ${err.message}`, true); }

@@ -71,7 +71,7 @@ function wspConBadge() {
   if (wspHasFindings() && wsp.autofix && !chatCtl && !wsp.holdFix) {
     // Debounce so a build's runtime errors and ws_check results land together
     // before composing the fix prompt.
-    wsp.fixTimer = setTimeout(wspAutoFix, wsp.fixDelay ?? 700);
+    wsp.fixTimer = setTimeout(wspAutoFix, wsp.fixDelay ?? (globalThis.konoTiming?.('timing_autofix_delay') ?? 700));
   }
   globalThis.wspKit?.onConsole?.();
 }
@@ -144,7 +144,7 @@ function wspRecord(d, loc) {
 }
 // The run's outcome goes to the router once the app settles, stamped with the
 // workspace sig it was built from; app_debug compares it against the current one.
-function wspReportSoon() { clearTimeout(wsp.repTimer); wsp.repTimer = setTimeout(wspReport, wsp.repDelay ?? 1500); }
+function wspReportSoon() { clearTimeout(wsp.repTimer); wsp.repTimer = setTimeout(wspReport, wsp.repDelay ?? (globalThis.konoTiming?.('timing_report_delay') ?? 1500)); }
 function wspReport(run = wsp.run) {
   if (!run || !run.sig) return Promise.resolve();
   if (run.reporting) return run.reporting;
@@ -158,7 +158,7 @@ function wspReport(run = wsp.run) {
   return run.reporting;
 }
 // Static diagnostics for the files just built, listed under the runtime output.
-function wspCheckSoon() { clearTimeout(wsp.chkTimer); wsp.chkTimer = setTimeout(() => wspCheck(), wsp.chkDelay ?? 600); }
+function wspCheckSoon() { clearTimeout(wsp.chkTimer); wsp.chkTimer = setTimeout(() => wspCheck(), wsp.chkDelay ?? (globalThis.konoTiming?.('timing_check_delay') ?? 600)); }
 // One check per run: a wspCheckSoon timer overlapping wspRunSettled shares the
 // same promise instead of running ws_check twice and double-logging [check] rows.
 function wspCheck(run = wsp.run) {
@@ -194,7 +194,7 @@ function wspGoto(loc) {
 // report have all landed — what probes and kitOnTurnDone await (no fixed timers).
 async function wspRunSettled(run) {
   if (!run || wsp.run !== run) return run;
-  if (run.built) await Promise.all([run.loaded, new Promise((r) => setTimeout(r, wsp.settleMs ?? 900))]);
+  if (run.built) await Promise.all([run.loaded, new Promise((r) => setTimeout(r, wsp.settleMs ?? (globalThis.konoTiming?.('timing_preview_settle') ?? 900)))]);
   if (wsp.run !== run) return run;
   clearTimeout(wsp.repTimer); clearTimeout(wsp.chkTimer);
   await Promise.all([wspCheck(), wspReport()]);

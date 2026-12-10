@@ -1,3 +1,4 @@
+import { operationalNumber } from "../engine/operational-settings.ts";
 // routes/chat-learning.ts — Learning-loop glue extracted from routes/chat.ts.
 // Strategy-arm loading, decision persistence, reward finalization, and the
 // deterministic math/JSON answer verifiers used by the chat route.
@@ -9,7 +10,7 @@ import { evaluate as evaluateCalc } from "../toolbox/calc.ts";
 import { parseToolArguments } from "../tools.ts";
 import { hydrateLearning } from "../hydrate.ts";
 import type { PendingDecision, StoredDecision, ScoredCandidate, Json } from "../types.ts";
-import { ARM_DEFS, ARM_CELLS, kv, LEARN_DECISION_PREFIX, DECISION_TTL_MS, L1_CACHE } from "../state.ts";
+import { ARM_DEFS, ARM_CELLS, kv, LEARN_DECISION_PREFIX, L1_CACHE } from "../state.ts";
 import { logErr } from "../util.ts";
 import { contextualPosterior, recordLearningReward } from "../engine/learning.ts";
 
@@ -65,7 +66,7 @@ export async function saveDecision(d: PendingDecision, reward: number | null): P
     tenant: d.tenant,
     reward,
   };
-  await kv.set([LEARN_DECISION_PREFIX, d.traceId], rec, { expireIn: DECISION_TTL_MS }).catch(logErr);
+  await kv.set([LEARN_DECISION_PREFIX, d.traceId], rec, { expireIn: operationalNumber("KONO_DECISION_RETENTION_MS") }).catch(logErr);
 }
 
 

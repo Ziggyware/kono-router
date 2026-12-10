@@ -1,6 +1,7 @@
+import { effectiveToolParameters } from "../engine/tool-settings.ts";
 import { isPlainObject } from "../tools-text.ts";
 import type { Json } from "../tools-text.ts";
-import { getTool, listTools, normalizeToolName } from "./registry.ts";
+import { listTools, normalizeToolName, resolveTool } from "./registry.ts";
 
 // ---------------------------------------------------------------------------
 // 4. VENDOR PROJECTIONS — one registry, every wire format
@@ -118,20 +119,20 @@ export interface ToolProjectionOptions {
 /** Project the registry onto a vendor's tool-call wire format. */
 export function toToolSpecs(options: ToolProjectionOptions = {}): unknown[] {
   const flavor = options.flavor ?? "openai";
-  const wanted = options.names?.length ? new Set(options.names.map(normalizeToolName)) : null;
+  const wanted = options.names?.length ? new Set(options.names.map((name) => resolveTool(name).tool?.name ?? normalizeToolName(name))) : null;
   const tools = listTools().filter((t) => (options.includeAdmin ? true : !t.admin) && (!wanted || wanted.has(t.name)));
   switch (flavor) {
     case "anthropic":
-      return tools.map((t) => ({ name: t.name, description: t.description, input_schema: t.parameters }));
+      return tools.map((t) => ({ name: t.name, description: t.description, input_schema: effectiveToolParameters(t) }));
     case "gemini":
-      return [{ functionDeclarations: tools.map((t) => ({ name: t.name, description: t.description, parameters: toGeminiSchema(t.parameters) })) }];
+      return [{ functionDeclarations: tools.map((t) => ({ name: t.name, description: t.description, parameters: toGeminiSchema(effectiveToolParameters(t)) })) }];
     case "openai-strict":
       return tools.map((t) => ({
         type: "function",
-        function: { name: t.name, description: t.description, parameters: toStrictSchema(t.parameters), strict: true },
+        function: { name: t.name, description: t.description, parameters: toStrictSchema(effectiveToolParameters(t)), strict: true },
       }));
     default:
-      return tools.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.parameters } }));
+      return tools.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: effectiveToolParameters(t) } }));
   }
 }
 
@@ -164,7 +165,7 @@ export const TEAM_DISCIPLINE =
 
 
 export function toolPreamble(names?: string[]): string {
-  const tools = names?.length ? names.map((n) => getTool(n)?.name ?? normalizeToolName(n)) : listTools().filter((t) => !t.admin).map((t) => t.name);
+  const tools = names?.length ? [...new Set(names.map((n) => resolveTool(n).tool?.name ?? normalizeToolName(n)))] : listTools().filter((t) => !t.admin).map((t) => t.name);
   return [
     "You have server-side tools executed by the kono-router tool plane.",
     `Available: ${tools.join(", ")}.`,

@@ -1,7 +1,8 @@
+import { operationalNumber } from "../../engine/operational-settings.ts";
 import { cacheGet, cachePut, store } from "../store.ts";
 import type { ToolContext } from "../types.ts";
 import { utf8 } from "../util.ts";
-import { DEFAULT_CACHE_MS, guard, MAX_BYTES, UA } from "./ssrf.ts";
+import { guard, MAX_BYTES, UA } from "./ssrf.ts";
 
 // --- fetcher ----------------------------------------------------------------
 
@@ -85,11 +86,11 @@ export async function httpFetch(
   ctx: ToolContext,
 ): Promise<Fetched> {
   const started = performance.now();
-  const timeoutMs = opts.timeoutMs ?? 20_000;
+  const timeoutMs = opts.timeoutMs ?? operationalNumber("KONO_WEB_REQUEST_MS");
   const maxBytes = Math.min(opts.maxBytes ?? MAX_BYTES, 8 * 1024 * 1024);
   const doFetch = ctx.caps?.fetch ?? fetch;
   const method = (opts.method ?? "GET").toUpperCase();
-  const cacheMs = opts.cacheMs ?? DEFAULT_CACHE_MS;
+  const cacheMs = opts.cacheMs ?? operationalNumber("KONO_WEB_CACHE_MS");
   const cacheKey = [
     "http",
     method,

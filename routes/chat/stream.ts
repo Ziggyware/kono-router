@@ -12,7 +12,7 @@ import { degradedSse, executeOwnedToolCalls, gradeToolCalls, learnToolVerdict, t
 import type { Dispatched, ToolCallVerdict } from "../chat-dispatch.ts";
 import { finalizeLearning } from "../chat-learning.ts";
 import type { Context } from "hono";
-import { HEARTBEAT_MS } from "./idle.ts";
+import { routingHeartbeatMs } from "./idle.ts";
 import { partitionToolCalls } from "../../tools.ts";
 import type { ChatSetup } from "./setup.ts";
 import type { ChatRequestState } from "./state.ts";
@@ -38,7 +38,7 @@ try {
           while (true) {
             let hb: ReturnType<typeof setTimeout> | undefined;
             try {
-              r = await state.lifetime.wait(() => Promise.race([settled, new Promise<undefined>((res) => hb = setTimeout(() => res(undefined), HEARTBEAT_MS))]));
+              r = await state.lifetime.wait(() => Promise.race([settled, new Promise<undefined>((res) => hb = setTimeout(() => res(undefined), routingHeartbeatMs()))]));
             } finally { clearTimeout(hb); }
             if (r) break;
             yield `: routing attempts=${tried.size} round=${toolRound}\n\n`;

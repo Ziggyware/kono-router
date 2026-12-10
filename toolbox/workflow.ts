@@ -1,3 +1,4 @@
+import { operationalNumber } from "../engine/operational-settings.ts";
 // Bounded, in-request DAG orchestration over the existing scoped subagent runner.
 import type { Json, SubagentResult, ToolSpec } from "./types.ts";
 import { TEAM_ROLES } from "./team.ts";
@@ -5,7 +6,7 @@ import { recordSkillObservations } from "./skills.ts";
 import { store } from "./store.ts";
 
 export type Step = { id: string; role: string; task: string; depends_on: string[]; model?: string };
-const WORKFLOW_SUSPECT_MS = 330_000; // One 300s step deadline plus grace; not proof of failure.
+
 
 type Outcome = { id: string; status: "done" | "failed" | "blocked"; reason?: string; report?: SubagentResult };
 
@@ -75,7 +76,7 @@ export const workflowTools: ToolSpec[] = [{
       const wave = await Promise.all(ready.map(async (step): Promise<Outcome> => {
         ctx.event?.("agent_workflow.step", { id: step.id, role: step.role, phase: "start" });
         try {
-          const timeoutMs = Math.max(1, Math.min(300_000, Math.floor(ctx.deadlineMs - performance.now())));
+          const timeoutMs = Math.max(1, Math.min(operationalNumber("KONO_WORKFLOW_STEP_MS"), Math.floor(ctx.deadlineMs - performance.now())));
           const signal = AbortSignal.any([ctx.signal, AbortSignal.timeout(timeoutMs)]);
           const summaries = step.depends_on.map(id => {
             const report = results.get(id)?.report?.report;
@@ -116,8 +117,8 @@ export const workflowTools: ToolSpec[] = [{
     const run = await store(ctx.caps).get<{ status: string; updated?: number }>(["workflow_run", args.run_id]);
     if (!run) throw new Error("Workflow record not found or expired");
     const age = typeof run.updated === "number" && Number.isFinite(run.updated) ? Date.now() - run.updated : null;
-    const freshness = run.status !== "running" ? "terminal" : age === null || age < 0 ? "unknown" : age > WORKFLOW_SUSPECT_MS ? "possibly_stale" : "recent";
-    return { run, freshness, last_update_age_ms: age === null || age < 0 ? null : age, stale_after_ms: WORKFLOW_SUSPECT_MS,
+    const freshness = run.status !== "running" ? "terminal" : age === null || age < 0 ? "unknown" : age > operationalNumber("KONO_WORKFLOW_STALE_MS") ? "possibly_stale" : "recent";
+    return { run, freshness, last_update_age_ms: age === null || age < 0 ? null : age, stale_after_ms: operationalNumber("KONO_WORKFLOW_STALE_MS"),
       limitation: "A recent record does not prove execution is alive; a possibly stale record does not prove it stopped. No automatic retry, resume, rollback, or independent verification is provided." };
   },
 }];

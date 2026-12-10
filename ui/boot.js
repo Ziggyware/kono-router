@@ -9,7 +9,7 @@ foldMount();
 go(location.hash.slice(1) || "chat");
 connState(null);
 ping().catch(() => {});
-setInterval(() => { if (!document.hidden) ping().catch(() => {}); }, 60_000);
+setInterval(() => { if (!document.hidden) ping().catch(() => {}); }, (globalThis.konoTiming?.('timing_boot_1') ?? 60_000));
 req("/v1/models").then((d) => { catalog = d.data ?? []; renderModelList(catalog); updateModelHint(); }).catch(() => {});
 restoreConvFromServer();
 // Keep volatile-storage warnings visible, but let routine status confirmations
@@ -50,7 +50,7 @@ req("/v1/storage/status").then((d) => {
   close.addEventListener("click", () => banner.remove(), { once: true });
   banner.append(copy, close);
   document.body.prepend(banner);
-  if (storageBannerAutoDismiss(storage)) setTimeout(() => banner.remove(), 8000);
+  if (storageBannerAutoDismiss(storage)) setTimeout(() => banner.remove(), (globalThis.konoTiming?.('timing_boot_2') ?? 8000));
 }).catch((e) => {
   console.warn("Could not confirm persistence status:", e.message);
 });

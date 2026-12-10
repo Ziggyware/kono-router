@@ -172,7 +172,7 @@ async function wspBuildOnce(pageOverride = "") {
     run.loaded = new Promise((r) => {
       let done = false;
       const fin = () => { if (!done) { done = true; clearTimeout(cap); r(); } };
-      const cap = setTimeout(fin, wsp.loadCapMs ?? 2500);
+      const cap = setTimeout(fin, wsp.loadCapMs ?? (globalThis.konoTiming?.('timing_preview_load') ?? 2500));
       frame.addEventListener("load", fin, { once: true });
     });
     frame.srcdoc = out;
@@ -190,7 +190,7 @@ async function wspBuildOnce(pageOverride = "") {
     stat.classList.add("err");
   }
 }
-const wspSchedule = () => { clearTimeout(wsp.timer); wsp.timer = setTimeout(wspBuild, 350); };
+const wspSchedule = () => { clearTimeout(wsp.timer); wsp.timer = setTimeout(wspBuild, (globalThis.konoTiming?.('timing_workspace_prelude_1') ?? 350)); };
 // The current page assembled without rendering it (pop-out while the preview is hidden).
 async function wspDocNow() {
   const page = wsp.page || wspEntry();

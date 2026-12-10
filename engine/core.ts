@@ -1,3 +1,4 @@
+import { operationalNumber } from "./operational-settings.ts";
 // engine/core.ts — core subsystem, partitioned from engine.ts (originally main.ts).
 
 import { encoder, IP_BUCKETS, MAX_BURST, REFILL_PER_SEC } from "../constants.ts";
@@ -38,7 +39,7 @@ export async function atomicUpdateModel(
       L1_CACHE.set(tupleId, updated);
       return;
     }
-    await new Promise((r) => setTimeout(r, 10 * (attempt + 1) + Math.random() * 15));
+    await new Promise((r) => setTimeout(r, operationalNumber("KONO_CAS_RETRY_BASE_MS") * (attempt + 1) + Math.random() * operationalNumber("KONO_CAS_RETRY_JITTER_MS")));
   }
 }
 

@@ -225,10 +225,14 @@ function paint(el, m, i) {
     const name = t.tool ?? t.name ?? "tool";
     const diff = renderToolDiffHtml(name, parsed ?? t.arguments ?? "");
     const raw = `<details class="tc-raw"${diff ? "" : " open"}><summary>${diff ? "raw args" : "arguments"}</summary><pre>${esc(args || "Arguments unavailable")}</pre></details>`;
-    let result = t.result;
+    const displayCap = typeof preferences !== 'undefined' ? preferences.toolOutputChars ?? 4000 : 4000;
+    const expanded = typeof preferences !== 'undefined' ? preferences.toolOutputExpanded !== false : true;
+    let result = typeof t.result === 'string' ? t.result.slice(0, displayCap) : t.result;
+    let displayTruncated = t.result_truncated || typeof t.result === 'string' && result.length < t.result.length;
     if (typeof result === 'string') { try { result = JSON.stringify(JSON.parse(result), null, 2); } catch { /* plain/truncated tool text */ } }
+    if (typeof result === "string") { displayTruncated ||= result.length > displayCap; result = result.slice(0, displayCap); }
     const response = typeof result === 'string'
-      ? `<details class="tc-result" open><summary>Response${t.result_truncated ? ' · truncated' : ''}</summary><pre class="tool-result-pre">${esc(result || '(empty response)')}</pre></details>`
+      ? displayCap === 0 || t.result_hidden ? '<div class="dim">Response hidden by output settings.</div>' : `<details class="tc-result"${expanded ? ' open' : ''}><summary>Response${displayTruncated ? ' · truncated' : ''}</summary><pre class="tool-result-pre">${esc(result || '(empty response)')}</pre></details>`
       : t.status === 'running' ? '<div class="dim">Waiting for tool response…</div>' : '<div class="dim">Response unavailable for this saved call.</div>';
     const interim = t.assistant_content ? `<div class="tool-interim"><div class="lbl">Assistant · round ${esc(t.round ?? '')}${t.assistant_truncated ? ' · truncated' : ''}</div><pre class="tool-result-pre">${esc(t.assistant_content)}</pre></div>` : '';
     return `${interim}<div class="tc"><div class="h"><b>${esc(name)}</b><span class="dim">${t.round ? `round ${esc(t.round)} · ` : ""}${esc(t.status ?? (t.ok ? "completed" : "failed"))}${Number.isFinite(t.ms) ? ` · ${ms(t.ms)}` : ""}</span></div>${diff}${raw}${response}${t.error ? `<div class="dim" style="padding:0 12px 8px">${esc(t.error)}</div>` : ""}</div>`;

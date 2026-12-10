@@ -1,7 +1,7 @@
-import { getBytesThroughLine, store } from "../store.ts";
+import { getBytesRange, getBytesThroughLine, store } from "../store.ts";
 import type { ToolSpec } from "../types.ts";
 import { bytesToBase64, normalizePath } from "../util.ts";
-import { decode, manifest, readAll } from "./store.ts";
+import { decode, manifest, precondition, readAll } from "./store.ts";
 
 const BASE64_OUTPUT_LIMIT = 400_000;
 
@@ -20,7 +20,7 @@ export const fsReadTool: ToolSpec = {
   aliases: ["read_file", "cat", "open_file", "file_read"],
   timeoutMs: 20_000,
   description:
-    "Read a file from the durable workspace. Supports line ranges (offset/limit) for large files and avoids loading the rest of the file when possible; reports size, line count and content hash so later patches can be verified. Binary files come back as base64.",
+    "Read a file from the durable workspace. Supports bounded exact byte pages (byte_offset/byte_length) or line ranges (offset/limit) for large files and avoids loading the rest of the file when possible; reports size, line count and content hash so later patches can be verified. Binary files come back as base64.",
   parameters: {
     type: "object",
     properties: {
@@ -41,6 +41,9 @@ export const fsReadTool: ToolSpec = {
         default: 2000,
         description: "Maximum lines to return.",
       },
+      byte_offset: { type: "integer", minimum: 0, description: "Zero-based raw byte offset. Selects byte paging instead of line paging. Follow next_byte_offset for exact continuation. Do not combine with offset/limit." },
+      byte_length: { type: "integer", minimum: 1, maximum: 262144, description: "Maximum raw bytes per byte page (1–262144; default 16384). Requires byte_offset. UTF-8 boundary splits use base64 in auto mode; decode and concatenate bytes, not base64 strings." },
+      expect_sha256: { type: "string", description: "Optional hash from the previous page; refuses a changed file before reading." },
       encoding: {
         type: "string",
         enum: ["auto", "utf8", "base64"],
@@ -55,7 +58,29 @@ export const fsReadTool: ToolSpec = {
     const path = normalizePath(String(args.path ?? ""));
     const m = await manifest(s, path);
     if (!m) throw new Error(`no such file: ${path}`);
+    precondition(path, args.expect_sha256, m);
     const encoding = String(args.encoding ?? "auto");
+    if (args.byte_length !== undefined && args.byte_offset === undefined) throw new Error("byte_length requires byte_offset");
+    if (args.byte_offset !== undefined) {
+      if (Number(args.offset ?? 1) !== 1 || Number(args.limit ?? 2000) !== 2000) throw new Error("choose byte_offset/byte_length or offset/limit, not both");
+      const start = Number(args.byte_offset), length = Number(args.byte_length ?? 16384);
+      if (!Number.isSafeInteger(start) || start < 0 || !Number.isSafeInteger(length) || length < 1 || length > 262144) throw new Error("invalid byte range");
+      const end = Math.min(m.bytes, start + length);
+      const bytes = await getBytesRange(s, ["fs", "b", path], m.chunks, Math.min(start, m.bytes), Math.max(Math.min(start, m.bytes), end));
+      if (bytes.length !== Math.max(0, end - start) || (await manifest(s, path))?.sha !== m.sha) throw new Error("file changed during read; restart paging with a fresh hash");
+      let content: string, outputEncoding = encoding;
+      if (encoding === "base64" || encoding === "auto" && m.binary) { content = bytesToBase64(bytes); outputEncoding = "base64"; }
+      else {
+        try { content = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes); outputEncoding = "utf8"; }
+        catch {
+          if (encoding === "utf8") throw new Error("byte page splits a UTF-8 character or contains invalid UTF-8; use encoding=base64 or align byte boundaries");
+          content = bytesToBase64(bytes); outputEncoding = "base64";
+        }
+      }
+      return { path, bytes: m.bytes, sha256: m.sha, mime: m.mime, encoding: outputEncoding, content,
+        start_byte: Math.min(start, m.bytes), end_byte: Math.max(Math.min(start, m.bytes), end),
+        next_byte_offset: end < m.bytes ? end : null, truncated: end < m.bytes, range_bytes: bytes.length };
+    }
     if (encoding === "base64" || (encoding === "auto" && m.binary)) {
       const bytes = await readAll(s, m);
       return {
@@ -111,6 +136,7 @@ export const fsReadTool: ToolSpec = {
       end_line: Math.min(lineCount, offset + slice.length - 1),
       sha256: m.sha,
       mtime: new Date(m.mtime).toISOString(),
+      next_offset: offset - 1 + slice.length < lineCount ? offset + slice.length : null,
       truncated: offset - 1 + slice.length < lineCount,
       content: slice.join("\n"),
     };

@@ -35,7 +35,7 @@ const reqBase = req;
 let inflight = 0, progTimer = 0;
 req = (...args) => {
   inflight++;
-  if (inflight === 1) progTimer = setTimeout(() => progBar.classList.add("on"), 240);
+  if (inflight === 1) progTimer = setTimeout(() => progBar.classList.add("on"), (globalThis.konoTiming?.('timing_ui2_1') ?? 240));
   return reqBase(...args).finally(() => {
     if (--inflight) return;
     clearTimeout(progTimer);

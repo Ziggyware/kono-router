@@ -273,7 +273,7 @@ $("#ws-zip")?.addEventListener("click", async () => {
     a.href = URL.createObjectURL(zipStore(files));
     a.download = "kono-workspace.zip";
     a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    setTimeout(() => URL.revokeObjectURL(a.href), (globalThis.konoTiming?.('timing_library_1') ?? 4000));
     toast(`downloaded ${files.length} file(s)`);
   } catch (e) { toast("zip failed: " + e.message, true); }
 });

@@ -187,7 +187,7 @@ async function wiRename() {
   try {
     const plan = await new Promise((resolve, reject) => {
       worker = new Worker('/ui/editor-refactor-worker.js');
-      timer = setTimeout(() => reject(new Error("Rename analysis timed out.")), 15000);
+      timer = setTimeout(() => reject(new Error("Rename analysis timed out.")), (globalThis.konoTiming?.('timing_workspace_analyze_1') ?? 15000));
       worker.onerror = () => reject(new Error("Rename analysis is unavailable."));
       worker.onmessage = ({ data }) => data.ok ? resolve(data.plan) : reject(new Error(data.error));
       worker.postMessage({ source, path, offset, newName: nw.trim() });
@@ -362,7 +362,7 @@ async function wspDownload(path) {
     a.href = URL.createObjectURL(blob);
     a.download = path.split("/").pop() || "file";
     a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    setTimeout(() => URL.revokeObjectURL(a.href), (globalThis.konoTiming?.('timing_workspace_analyze_2') ?? 4000));
   } catch (e) { toast("download failed: " + e.message, true); }
 }
 

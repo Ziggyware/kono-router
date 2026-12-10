@@ -211,14 +211,14 @@ const TOOL_PLANE_CORE = [
   "code_overview", "code_feature", "code_file", "code_query", "code_symbol", "code_routes", "code_split_plan", "code_dependencies", "code_tests", "code_audit", "code_cycles",
 ];
 const CLASS_TOOL_FOCUS: Record<string, string[]> = {
-  chat: [...TOOL_PLANE_CORE, "calculate", "time", "text", "data", "web_search", "web_fetch", "memory_search", "memory_recall"],
-  qa: [...TOOL_PLANE_CORE, "calculate", "time", "text", "data", "web_search", "web_fetch", "http_request", "rag_search", "memory_search", "memory_recall"],
+  chat: [...TOOL_PLANE_CORE, "calculate", "time", "text", "data", "web_search", "web_fetch", "memory_recall"],
+  qa: [...TOOL_PLANE_CORE, "calculate", "time", "text", "data", "web_search", "web_fetch", "http_request", "rag_search", "memory_recall"],
   math: [...TOOL_PLANE_CORE, "calculate", "data", "text", "time", "crypto"],
   json: [...TOOL_PLANE_CORE, "data", "text", "calculate", "http_request", "web_fetch", "time"],
   reasoning: [...TOOL_PLANE_CORE, "calculate", "text", "data", "web_search", "web_fetch", "memory_recall", "time"],
-  summarize: [...TOOL_PLANE_CORE, "text", "web_fetch", "web_search", "memory_recall", "memory_search", "calculate", "time"],
-  longform: [...TOOL_PLANE_CORE, "text", "memory_recall", "memory_search", "web_search", "calculate", "time"],
-  creative: [...TOOL_PLANE_CORE, "text", "memory_recall", "memory_search", "web_search", "calculate", "time"],
+  summarize: [...TOOL_PLANE_CORE, "text", "web_fetch", "web_search", "memory_recall", "calculate", "time"],
+  longform: [...TOOL_PLANE_CORE, "text", "memory_recall", "web_search", "calculate", "time"],
+  creative: [...TOOL_PLANE_CORE, "text", "memory_recall", "web_search", "calculate", "time"],
   multilingual: [...TOOL_PLANE_CORE, "text", "web_search", "web_fetch", "calculate", "time"],
   vision: [...TOOL_PLANE_CORE, "text", "data", "calculate", "time"],
 };

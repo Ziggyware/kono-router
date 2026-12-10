@@ -1,3 +1,4 @@
+import { operationalNumber } from "../../engine/operational-settings.ts";
 import { delBytes, getBytes, putBytes, store } from "../store.ts";
 import type { Json, ToolSpec } from "../types.ts";
 import { contentId, ulid } from "../util.ts";
@@ -5,7 +6,7 @@ import { QUOTA_BYTES, allManifests, putFile, readAll, removeFile, workspaceSig }
 import type { Manifest } from "./store.ts";
 
 interface WorkspaceSnapshot { id: string; label: string; sig: string; at: number; files: number; bytes: number }
-const SNAPSHOT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
 const MAX_SNAPSHOTS = 5;
 
 async function deleteSnapshot(s: ReturnType<typeof store>, id: string): Promise<void> {
@@ -30,11 +31,11 @@ export async function createSnapshot(s: ReturnType<typeof store>, label: string,
   for (const m of all) {
     const bytes = await readAll(s, m);
     if (await contentId(bytes) !== m.sha) throw new Error(`workspace changed while checkpointing ${m.path}; retry`);
-    const chunks = await putBytes(s, ["checkpoint", id, "data", m.path], bytes, SNAPSHOT_TTL_MS);
-    await s.put(["checkpoint", id, "files", m.path], { ...m, chunks }, SNAPSHOT_TTL_MS);
+    const chunks = await putBytes(s, ["checkpoint", id, "data", m.path], bytes, operationalNumber("KONO_CHECKPOINT_RETENTION_MS"));
+    await s.put(["checkpoint", id, "files", m.path], { ...m, chunks }, operationalNumber("KONO_CHECKPOINT_RETENTION_MS"));
   }
   if (await workspaceSig(s, await allManifests(s)) !== sig) throw new Error("workspace changed while checkpointing; retry");
-  await s.put(["checkpoint", "meta", id], snapshot, SNAPSHOT_TTL_MS);
+  await s.put(["checkpoint", "meta", id], snapshot, operationalNumber("KONO_CHECKPOINT_RETENTION_MS"));
   const existing = (await s.list<WorkspaceSnapshot>(["checkpoint", "meta"], { limit: 100 }))
     .map((x) => x.value).filter((x) => x?.id).sort((a, b) => b.at - a.at);
   const keep = new Set([id, protectedId].filter(Boolean));
@@ -105,7 +106,7 @@ export const checkpointTools: ToolSpec[] = [
     },
     run: async (args, ctx) => {
       const snapshot = await createSnapshot(store(ctx.caps), String(args.label ?? ""), ctx.now);
-      return { ...snapshot, expires_in_seconds: Math.floor(SNAPSHOT_TTL_MS / 1000) };
+      return { ...snapshot, expires_in_seconds: Math.floor(operationalNumber("KONO_CHECKPOINT_RETENTION_MS") / 1000) };
     },
   },
   {
@@ -116,7 +117,7 @@ export const checkpointTools: ToolSpec[] = [
     run: async (_args, ctx) => {
       const rows = await store(ctx.caps).list<WorkspaceSnapshot>(["checkpoint", "meta"], { limit: 100 });
       const checkpoints = rows.map((r) => r.value).filter((v) => v?.id).sort((a, b) => b.at - a.at);
-      return { checkpoints, expires_in_seconds: Math.floor(SNAPSHOT_TTL_MS / 1000) };
+      return { checkpoints, expires_in_seconds: Math.floor(operationalNumber("KONO_CHECKPOINT_RETENTION_MS") / 1000) };
     },
   },
   {

@@ -19,4 +19,4 @@ function improvementTick() {
   improvementRender();
 }
 // Safety monitoring only: this never starts a run.
-setInterval(improvementTick, 1000);
+setInterval(improvementTick, (globalThis.konoTiming?.('timing_improvement_loop_1') ?? 1000));

@@ -44,7 +44,7 @@ async function kitRuntimeDebug() {
   kitOut(koHead("Runtime debug", "Building the app and collecting live browser errors…") + `<div class="ko-loading"><i></i>Running preview probe + app_debug…</div>`);
   try {
     await wspProbe({ force: true });
-    const r = await wsExec("app_debug", { wait_ms: 4000 });
+    const r = await wsExec("app_debug", { wait_ms: (globalThis.konoTiming?.('timing_manual_debug_wait') ?? 4000) });
     const st = r.static?.diagnostics ?? [];
     wspAdoptStatic(st, r.sig);
     const rt = [...(r.runtime?.errors || []).map((e) => ({ ...e, severity: "error" })), ...(r.runtime?.warnings || []).map((e) => ({ ...e, severity: "warning" }))];
@@ -59,7 +59,7 @@ async function kitRunTests() {
   if (!wspEntry()) { kitOut(koHead("No entry point", "Add index.html or main.js before running browser tests.")); return; }
   kitOut(koHead("Browser tests", "Running every *.test.js and *.test.json in hidden sandboxes…") + `<div class="ko-loading"><i></i>Executing in this device's browser runner…</div>`);
   wspRunnerTick(true);
-  const poll = setInterval(() => wspRunnerTick(true), 1200);
+  const poll = setInterval(() => wspRunnerTick(true), (globalThis.konoTiming?.('timing_workspace_kit_tools_1') ?? 1200));
   try {
     const r = await wsExec("app_test", { all: true, timeout_ms: 30000 });
     if (r.status !== "ran") {
@@ -270,7 +270,7 @@ async function kitAction(act, id) {
   if (act === "builder") return openAppBuilder();
   if (act === "import") { $("#ws-import")?.click(); return; }
   if (act === "zip") { $("#ws-zip")?.click(); return; }
-  if (act === "github") { wsDrawerOpen(); setTimeout(() => $("#gh-repo")?.scrollIntoView({ block: "center", behavior: "smooth" }), 250); return; }
+  if (act === "github") { wsDrawerOpen(); setTimeout(() => $("#gh-repo")?.scrollIntoView({ block: "center", behavior: "smooth" }), (globalThis.konoTiming?.('timing_workspace_kit_tools_2') ?? 250)); return; }
   if (act === "saveconv") { $("#ws-save-conv")?.click(); return; }
   if (act === "harvest") return kitHarvestReply();
   if (act === "autodesktop") { store.set("wsp.autoDesktop", !store.get("wsp.autoDesktop", false)); renderKit(); return; }

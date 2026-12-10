@@ -1,7 +1,7 @@
 import { clamp } from "../math.ts";
 import { isPlainObject } from "../tools-text.ts";
 import type { Json } from "../tools-text.ts";
-import { MAX_NODES, asNumber, asString, cachedRegex, cloneJson } from "./helpers.ts";
+import { MAX_DEPTH, MAX_NODES, asNumber, asString, cachedRegex, cloneJson } from "./helpers.ts";
 import type { JsonValue } from "./helpers.ts";
 
 // ---------------------------------------------------------------------------
@@ -123,7 +123,9 @@ function parseContainerString(raw: string, wanted: "array" | "object"): unknown 
   let text = raw.trim();
   const fence = text.match(/^```(?:json|jsonc|javascript|js)?\s*([\s\S]*?)```$/i);
   if (fence?.[1]) text = fence[1].trim();
-  for (let depth = 0; depth < 3; depth++) {
+  // Providers can repeatedly serialize a nested object across tool rounds.
+  // Use the existing schema depth ceiling, not a separate three-wrapper cap.
+  for (let depth = 0; depth < MAX_DEPTH; depth++) {
     let parsed: unknown;
     try { parsed = JSON.parse(text); } catch { return undefined; }
     if (wanted === "array" && Array.isArray(parsed)) return parsed;

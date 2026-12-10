@@ -90,7 +90,7 @@ function wsWatch(on) {
     if (document.hidden || !chatCtl || wsRefreshFlight) return;
     if (!(wsDrawer?.classList.contains("open") || (wsp.open && current === "chat"))) return;
     wsRefresh(true);
-  }, 5000);
+  }, (globalThis.konoTiming?.('timing_workspace_1') ?? 5000));
   if (!on && wsWatchTimer && !wsp.open) { clearInterval(wsWatchTimer); wsWatchTimer = null; }
 }
 

@@ -1,3 +1,5 @@
+import { registerToolParameters } from "../engine/tool-settings.ts";
+import { registerToolTimeout } from "../engine/operational-settings.ts";
 import { modelSimilarity } from "../math.ts";
 import type { ToolSpec } from "../toolbox/types.ts";
 import type { JsonValue, SchemaIssue } from "../tools-schema.ts";
@@ -69,6 +71,8 @@ export function defineTool(spec: ToolSpec): ToolSpec {
 
 export function registerTool(spec: ToolSpec): ToolSpec {
   const tool = defineTool(spec);
+  registerToolParameters(tool);
+  if (!tool.dynamic) registerToolTimeout(tool.name, tool.timeoutMs ?? 4000);
   REGISTRY.set(tool.name, tool);
   ALIASES.set(tool.name, tool.name);
   SQUASHED.set(tool.name.replace(/_/g, ""), tool.name);

@@ -26,7 +26,7 @@ async function kitReplRun(expr) {
   if (!fr.srcdoc || !fr.contentWindow) { replAppend("err", "✕ preview did not load"); return; }
   const id = "e" + (++kit.replSeq);
   await new Promise((resolve) => {
-    const timer = setTimeout(() => { kit.pendingEval.delete(id); replAppend("err", "✕ evaluation timed out — reload the preview and try again"); resolve(); }, 4000);
+    const timer = setTimeout(() => { kit.pendingEval.delete(id); replAppend("err", "✕ evaluation timed out — reload the preview and try again"); resolve(); }, (globalThis.konoTiming?.('timing_workspace_kit_recipes_1') ?? 4000));
     kit.pendingEval.set(id, () => { clearTimeout(timer); resolve(); });
     fr.contentWindow.postMessage({ __wsp: "eval", id, expr: code }, "*");
   });

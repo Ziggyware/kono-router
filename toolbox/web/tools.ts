@@ -1,3 +1,4 @@
+import { operationalNumber } from "../../engine/operational-settings.ts";
 import { cacheGet, cachePut, store } from "../store.ts";
 import type { Json, ToolContext, ToolSpec } from "../types.ts";
 import { bytesToBase64, truncate } from "../util.ts";
@@ -115,7 +116,7 @@ export const webTools: ToolSpec[] = [
       for (let i = 0; i < wantPages && i < found.hits.length; i++) {
         const hit = found.hits[i] as Hit;
         try {
-          const res = await httpFetch(hit.url, { timeoutMs: 12_000 }, ctx);
+          const res = await httpFetch(hit.url, { timeoutMs: operationalNumber("KONO_WEB_SEARCH_FETCH_MS") }, ctx);
           const page = extractPage(new TextDecoder().decode(res.body), res.url);
           pages.push({
             url: res.url,
@@ -179,7 +180,7 @@ export const webTools: ToolSpec[] = [
       const maxChars = Math.min(Number(args.max_chars ?? 12_000), 60_000);
       const cacheMs = Math.min(Number(args.cache_seconds ?? 900), 86_400) *
         1000;
-      const res = await httpFetch(url, { cacheMs, timeoutMs: 20_000 }, ctx);
+      const res = await httpFetch(url, { cacheMs, timeoutMs: operationalNumber("KONO_WEB_REQUEST_MS") }, ctx);
       const raw = new TextDecoder().decode(res.body);
       const isJson = /json/i.test(res.contentType) ||
         (format === "json" && /^[\s]*[[{]/.test(raw));

@@ -1,3 +1,4 @@
+import { operationalNumber } from "../engine/operational-settings.ts";
 // host/decompose.ts — stage 3: ask the AI to break the request into tiny chunks,
 // then distrust the answer completely.
 //
@@ -36,7 +37,7 @@ const ID_RE = /^[a-z][a-z0-9_]{0,23}$/;
 const REF_RE = /\$\{?([a-z][a-z0-9_]{0,23})(?:[./][^}\s"',)]*)?\}?/g;
 const MAX_TITLE = 120;
 const MAX_PROMPT = 600;
-const MIN_PLAN_MS = 1_200;
+
 const PLANNER_MAX_TOKENS = 1_200;
 const REPAIR_ECHO_CHARS = 3_000;
 
@@ -337,10 +338,10 @@ export async function decompose(
   if (request.decompose === false) {
     return fallback("decompose.disabled", "caller disabled decomposition", "info");
   }
-  if (plannerBudgetMs < MIN_PLAN_MS) {
+  if (plannerBudgetMs < operationalNumber("KONO_HOST_PLAN_MINIMUM_MS")) {
     return fallback(
       "decompose.no_budget",
-      `planner budget ${Math.round(plannerBudgetMs)}ms is below the ${MIN_PLAN_MS}ms floor`,
+      `planner budget ${Math.round(plannerBudgetMs)}ms is below the ${operationalNumber("KONO_HOST_PLAN_MINIMUM_MS")}ms floor`,
       "info",
     );
   }

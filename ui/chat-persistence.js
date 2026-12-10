@@ -65,7 +65,7 @@ function saveConv() {
   if (!convLocalOk) convLocalOk = store.set("chat", persistedConv(true));
   if (!convLocalOk) noteSaveState();
   clearTimeout(convPutTimer);
-  convPutTimer = setTimeout(() => putConv(copy), 600);
+  convPutTimer = setTimeout(() => putConv(copy), (globalThis.konoTiming?.('timing_chat_persistence_1') ?? 600));
 }
 // A closing or hidden tab gets one last synchronous local write plus a
 // keepalive PUT — the debounced save alone would die with the page.

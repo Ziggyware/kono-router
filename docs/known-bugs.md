@@ -140,3 +140,30 @@ No real provider/browser reproduction has been performed.
 - Browser SSE handles split CRLF and UTF-8 and closes at DONE. Added mocked UI,
   byte-offset and server live-text regression coverage. Real browser/provider
   verification remains outstanding; buffered API responses remain buffered.
+
+## Tool/file and configuration notes — 2026-12-10
+
+- Fixed append_file resolving to overwrite mode; repaired/camel-case alias calls
+  now append as well. Fixed alias-only schema selections and duplicate requests
+  by canonicalizing projections. fs_patch now refuses ambiguous edits+patch input.
+- Exact byte pages expose continuation offsets and hash checks, use base64 rather
+  than corrupt split UTF-8, and bound storage reads. fs_write supports no-op and
+  dry-run operations with optional syntax refusal. Preconditions are not a
+  cross-process distributed file transaction; existing storage limits remain.
+- Added output visibility/capture budgets and grouped timing controls. Hidden
+  output is not erased/redacted from saved/exported chats. Browser/server scopes
+  and existing interval/TTL behavior are documented. Platform cron and remaining
+  policy exceptions are listed in tool-settings-audit.md; live browser/provider
+  verification remains outstanding.
+
+## JSON-string object arguments — 2026-12-10
+
+- Tool coercion JSON-parses strings where a schema expects an object, including
+  nested fields and array items. Removed the separate three-wrapper decoding
+  cap in favor of the existing bounded schema-depth ceiling (24); repeatedly
+  serialized provider payloads no longer remain strings after three parses.
+- Added root/nested/item and fs_update execution regressions, invalid-JSON/wrong
+  container rejection, strict-validator behavior and ordinary-string preservation.
+  Strict coerce:false validation remains strict; tool execution uses coercion.
+- No live provider transcript was supplied for this instance; regression coverage
+  confirms the reproduced repeated-serialization path, not a deployed diagnosis.
