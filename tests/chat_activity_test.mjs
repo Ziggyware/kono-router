@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';
 const source = await readFile('ui/chat-complete.js', 'utf8');
-const code = source.slice(0, source.indexOf('let autoToolTurns = 0;'));
+const deadlineSource = await readFile('ui/chat-deadlines.js', 'utf8');
+const code = deadlineSource + '\n' + source.slice(0, source.indexOf('let autoToolTurns = 0;'));
 function harness(frames, stream = true) {
   let clock = 0, interval, cleared = 0;
   const phases = [], nodes = new Map();
@@ -11,6 +12,7 @@ function harness(frames, stream = true) {
   nodes.set('#pstream', { checked: stream }); nodes.set('#pauto', { checked: false });
   nodes.set('#csend', {}); nodes.set('#cstop', {});
   const ctx = vm.createContext({
+    preferences: { deadlineWarningSeconds:10, idleContinuations:1 },
     performance: { now: () => clock }, Date, AbortController, TextEncoder, console,
     setInterval: fn => (interval = fn, 5), clearInterval: () => { cleared++; },
     requestAnimationFrame: () => 1, cancelAnimationFrame() {},
@@ -89,4 +91,34 @@ test('deadline continuation retains unicode prefix and disables tools in resumed
   assert.equal(requests[1].kono_builder, false);
   assert.equal(requests[1].kono_tools, false);
   assert.equal(requests[1].messages.at(-2).content, 'café 🌍');
+});
+
+test('read-idle timeout continues text once without enabling tools', async () => {
+  const h=harness([]), requests=[];
+  h.ctx.chatRequest=async(_url,options)=>{requests.push(options.body);return {headers:new Headers(),ok:true};};
+  h.ctx.sse=async function*(){
+    yield {data:JSON.stringify({choices:[{delta:{content:requests.length===1?'prefix':' suffix'}}]}),comment:''};
+    if(requests.length===1) yield {data:JSON.stringify({error:{message:'TIMEOUT_UPSTREAM_READ_IDLE: 30000ms'}}),comment:''};
+    else yield {data:'[DONE]',comment:''};
+  };
+  await h.ctx.complete();
+  assert.equal(requests.length,2);assert.equal(requests[1].tool_choice,'none');
+  assert.equal(h.ctx.conv.messages[0].content,'prefix suffix');
+  assert.equal(h.ctx.conv.messages[0]._m.error,undefined);
+});
+test('read-idle after executed tools stays partial and is never retried', async () => {
+  const status={type:'tool_round',stage:'completed',round:1,tools:[{name:'fs_write',ok:true}]};
+  const h=harness([{data:JSON.stringify({kono:status,choices:[]}),comment:''},
+    {data:JSON.stringify({choices:[{delta:{content:'partial'}}]}),comment:''},
+    {data:JSON.stringify({error:{message:'TIMEOUT_UPSTREAM_READ_IDLE: 30000ms'}}),comment:''}]);
+  let requests=0;h.ctx.chatRequest=async()=>{requests++;return {headers:new Headers(),ok:true};};
+  await h.ctx.complete();assert.equal(requests,1);
+  assert.equal(h.ctx.conv.messages[0]._m.partial,true);
+  assert.match(h.ctx.conv.messages[0]._m.timeoutHelp,/KONO_UPSTREAM_READ_IDLE_MS/);
+});
+test('deadline frames show liveness without resetting model progress',async()=>{
+ const h=harness([{data:JSON.stringify({kono:{type:'deadlines',global_remaining_ms:40000,read_idle:null},choices:[]}),comment:''},{data:'[DONE]',comment:''}]);
+ await h.ctx.complete();
+ assert.equal(h.ctx.conv.messages[0]._m.activity.progressAt,0);
+ assert.equal(h.ctx.conv.messages[0]._m.activity.deadlines.global_remaining_ms,40000);
 });

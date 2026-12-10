@@ -28,26 +28,26 @@
   --editor-bg:var(--editor-custom-background); --editor-fg:var(--editor-custom-text); --editor-key:var(--editor-custom-keyword);
   --editor-str:var(--editor-custom-string); --editor-num:var(--editor-custom-number); --editor-comment:var(--editor-custom-comment); --editor-fn:var(--editor-custom-function);
 }
-:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl { background:var(--editor-bg); color:var(--editor-fg); }
-:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed textarea.wi-ed.hl { caret-color:var(--editor-fg); }
-:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-token,
-:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-gap,
-:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-punctuation { color:var(--editor-fg); }
-:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-keyword,
-:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .hl-kw { color:var(--editor-key); }
-:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-string,
-:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .hl-str { color:var(--editor-str); background:none; }
-:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-number,
-:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .hl-num { color:var(--editor-num); background:none; }
-:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-literal,
-:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .hl-lit { color:var(--editor-key); background:none; }
-:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-comment,
-:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .hl-comm { color:var(--editor-comment); }
-:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .hl-fn,
-:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .hl-type { color:var(--editor-fn); }
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed .wi-hl { background:var(--editor-bg); color:var(--editor-fg); }
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed textarea.wi-ed.hl { caret-color:var(--editor-fg); }
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed .wi-hl .sem-token,
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed .wi-hl .sem-gap,
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed .wi-hl .sem-punctuation { color:var(--editor-fg); }
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed .wi-hl .sem-keyword,
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed .wi-hl .hl-kw { color:var(--editor-key); }
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed .wi-hl .sem-string,
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed .wi-hl .hl-str { color:var(--editor-str); background:none; }
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed .wi-hl .sem-number,
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed .wi-hl .hl-num { color:var(--editor-num); background:none; }
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed .wi-hl .sem-literal,
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed .wi-hl .hl-lit { color:var(--editor-key); background:none; }
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed .wi-hl .sem-comment,
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed .wi-hl .hl-comm { color:var(--editor-comment); }
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed .wi-hl .hl-fn,
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed .wi-hl .hl-type { color:var(--editor-fn); }
 
-:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-function,
-:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"]) #wsp-ed .wi-hl .sem-type { color:var(--editor-fn); }
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed .wi-hl .sem-function,
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed .wi-hl .sem-type { color:var(--editor-fn); }
 .sem-controls { display:inline-flex; align-items:center; gap:5px; flex-wrap:wrap; }
 .sem-controls label { display:inline-flex; align-items:center; gap:4px; color:var(--dim); font-size:11px; }
 .sem-controls select { color:var(--fg); background:var(--bg-2); border:1px solid var(--line-2); font:inherit; }
@@ -74,3 +74,35 @@
 .semantic-dock-head strong { flex:1; }
 .semantic-global-dock p { margin:4px 0; color:var(--dim); overflow-wrap:anywhere; }
 .semantic-global-dock output { display:block; overflow-wrap:anywhere; }
+
+/* Modern editor-only palettes. Token rules never change text geometry. */
+:root[data-editor-theme="aurora"] #wsp-ed {
+  --editor-bg:#0d1821; --editor-fg:#deedf2; --editor-key:#bfa5ff;
+  --editor-str:#8ce0c3; --editor-num:#ffcc99; --editor-comment:#8babb7; --editor-fn:#8fd8ff;
+}
+:root[data-editor-theme="tokyo"] #wsp-ed {
+  --editor-bg:#1a1b2b; --editor-fg:#d5ddff; --editor-key:#c7a6ff;
+  --editor-str:#afd98a; --editor-num:#ffb380; --editor-comment:#909cc2; --editor-fn:#91b8ff;
+}
+:root[data-editor-theme="graphite"] #wsp-ed {
+  --editor-bg:#181a1d; --editor-fg:#eceef2; --editor-key:#d5afff;
+  --editor-str:#adddb6; --editor-num:#f0c59a; --editor-comment:#9da7b5; --editor-fn:#a3ceff;
+}
+:root[data-editor-theme="paper"] #wsp-ed {
+  --editor-bg:#faf8f3; --editor-fg:#242d38; --editor-key:#7638a0;
+  --editor-str:#236642; --editor-num:#965019; --editor-comment:#606b75; --editor-fn:#185fa0;
+}
+:root:is([data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed {
+  background:var(--editor-bg); color:var(--editor-fg);
+}
+:root:is([data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed :is(.sem-panel, .wsp-symbar) {
+  background:color-mix(in srgb, var(--editor-bg) 94%, var(--editor-fg));
+  color:var(--editor-fg); border-color:color-mix(in srgb, var(--editor-fg) 20%, var(--editor-bg));
+}
+:root:is([data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed textarea.wi-ed:not(.hl) {
+  background:var(--editor-bg); color:var(--editor-fg); caret-color:var(--editor-fg);
+}
+.agentic-lanes { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:8px; margin:12px 0; }
+.agentic-lane { border:1px solid var(--line); border-radius:12px; padding:12px; background:var(--bg-2); }
+.agentic-lane strong { display:block; margin-bottom:5px; color:var(--fg); }
+.agentic-lane p { margin:0; color:var(--dim); font-size:12px; line-height:1.6; }

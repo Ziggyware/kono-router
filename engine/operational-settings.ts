@@ -28,6 +28,7 @@ function ms(name: string, label: string, description: string, value: number, min
   registerOperational({ name: `KONO_${name}_MS`, label, description, default: value, min, max, group, unit: 'ms', dependsOn });
 }
 for (const [name, label, description, value, min, max, group] of [
+  ['CHAT_STATUS_INTERVAL', 'Chat deadline status interval', 'SSE deadline snapshots during quiet waits. Countdown telemetry only; never resets progress or upstream deadlines. Buffered JSON has no intermediate status frames.', 2000, 250, 10000, 'Transport'],
   ['ROUTING_HEARTBEAT', 'Routing progress heartbeat', 'Interval between routing-attempt comments while no candidate has committed. Transport liveness only; does not extend generation or first-token deadlines.', 5000, 50, 60000, 'Transport'],
   ['TRACE_HEARTBEAT', 'Trace stream heartbeat', 'Keepalive interval for the admin trace event stream; existing connections retain their scheduled interval.', 15000, 1000, 60000, 'Transport'],
   ['AGENT_HEARTBEAT', 'Agent stream heartbeat', 'Keepalive interval for agent-run event streams. Does not extend the agent deadline.', 15000, 1000, 60000, 'Transport'],

@@ -48,7 +48,7 @@ honoApp.post("/v1/chat/completions", async (c) => {
   try {
     const setup = await lifetime.wait(() => prepareChatSetup(c, root, state));
     if (!state.wantsStream) return await runBufferedChat(setup, state, c);
-    return new Response(chatEventBody(keepalive(streamChatSse(setup, state, c), idleMs(), lifetime), lifetime), {
+    return new Response(chatEventBody(keepalive(streamChatSse(setup, state, c), idleMs(), lifetime, () => `data: ${JSON.stringify({ choices: [], kono: { type: "deadlines", global_remaining_ms: Math.round(lifetime.remainingMs), attempts: tried.size, read_idle: state.readStatus?.() ?? null } })}\n\n`), lifetime), {
       headers: { ...SSE_HEADERS, ...traceHeaders, "X-Kono-Endpoints": String(state.endpointsAvailable) },
     });
   } catch (err: unknown) {

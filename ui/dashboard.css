@@ -1691,3 +1691,8 @@ select.tool-form-in { background: var(--bg-3); color: var(--fg); }
 .tool-result-head { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px; font: 11px/1.4 var(--mono); }
 .tool-result-pre { margin:0; max-height:240px; overflow:auto; white-space:pre-wrap; font-size:11px; border:0; background:transparent; padding:0; }
 .msg.t .tc-diff { margin-top: 6px; }
+
+.chat-activity { white-space:normal; overflow-wrap:anywhere; line-height:1.6; }
+.chat-communications { padding:8px 12px; margin:6px 0 10px; border-left:2px solid var(--line); color:var(--dim); font:11px/1.6 var(--mono); }
+.chat-communications ol { list-style:none; margin:4px 0 0; padding:0; }
+.chat-communications time { color:var(--fg); font-variant-numeric:tabular-nums; }

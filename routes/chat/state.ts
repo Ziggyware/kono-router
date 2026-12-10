@@ -4,6 +4,7 @@ import type { Span } from "../../trace.ts";
 import type { DegradedOpts } from "../chat-dispatch.ts";
 
 export interface ChatRequestState {
+  readStatus?: import("../../types.ts").UpstreamStream["readStatus"];
   completionId: string;
   created: number;
   tried: Set<string>;

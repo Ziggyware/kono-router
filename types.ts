@@ -134,6 +134,7 @@ export interface Delta {
 }
 
 export interface UpstreamStream {
+  readStatus?: () => { budget_ms: number; remaining_ms: number | null; bytes: number };
   t0: number;
   ttftMs: number;
   head: Delta[];

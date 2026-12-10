@@ -3,6 +3,20 @@
 Status snapshot: 2026-12-10. Reliability batch on `arena/469f6e8e-kono-router`.
 This is a working backlog, not a release plan. Items are grounded in code inspection and the current docs (`docs/work-in-progress.md`, `docs/verification-audit.md`, route/engine/ui source).
 
+## Read-idle timeout visibility and recovery — 2026-12-10
+
+- [x] Add server-sourced global/read-idle countdowns and byte counts to quiet SSE waits; monitor only outstanding network reads, not downstream pauses or router heartbeats.
+- [x] Show approximate deadline warnings, stale/paused telemetry labels and a bounded phase timeline. Add server status interval and device warning/log/recovery preferences.
+- [x] Add bounded text-only read-idle continuation, blocking any turn that requested/executed tools. Keep failed partials excluded from future model context; explain the existing timeout setting rather than masking silence.
+- Remaining scope: per-attempt/tier and individual tool countdowns, buffered intermediate progress, preflight live telemetry, and real browser/provider outage verification. See [chat-deadline-visibility.md](chat-deadline-visibility.md).
+- Verification: full suite 540 passed / 0 failed / 22 ignored; typecheck, architecture, generated-index freshness, JS syntax and diff checks pass. Targeted UI orchestration/dispatch/telemetry integration: 40/0. No live browser/provider outage verification.
+
+## Modern editor + parallel refactor planning — 2026-12-10
+
+- [x] Add Aurora, Tokyo, Graphite and Paper editor palettes with tested ≥4.5:1 token contrast; preserve saved schemes and custom colors. Re-measure gutters on editor-theme changes.
+- [x] Add an explicit parallel-refactor plan preview with configurable 2/3 read-only review lanes, stale/dirty/busy/context guards, and single-coordinator implementation instructions. Reuse existing agent_team execution and draft staging; do not auto-send or claim a new transactional multi-writer engine.
+- See [editor-modernization.md](editor-modernization.md) for workflow, limitations and verification. Full suite: 532 passed / 0 failed / 22 ignored; typecheck, architecture, index freshness, JS syntax and diff checks pass. No live browser/provider verification claimed.
+
 ## Reply-file 20-item audit — 2026-12-10
 
 - [x] Complete the 20 bounded extraction/representation fixes listed in [reply-file-audit.md](reply-file-audit.md), using a shared pure helper object rather than duplicating fence/path rules.

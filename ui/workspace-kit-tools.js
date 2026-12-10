@@ -162,6 +162,7 @@ function renderKit() {
     ["wrap", "", "code", `Line wrap: ${wsp.wrap ? "on" : "off"}`, "Toggle editor soft wrap"],
     ["transpile", "", "code", "Transpile TS/JSX → JS", "Write compiled sibling .js file"],
     ["jump", "", "terminal", "Jump to line", "Scroll editor to a line number"],
+    ["parallel-refactor", "", "sparkles", "Parallel refactor review", "Read-only specialist lanes → one coordinated implementation"],
     ["askfile", "", "sparkles", "Ask AI about selection", "Explain or patch code at caret"],
   ].filter(([, , , t, d]) => (kit.cat === "all" || kit.cat === "edit") && match(t, d, "editor refactor format find"));
   const snipItems = SNIPPETS.filter((s) => (kit.cat === "all" || kit.cat === "snip") && match(s.title, s.lang, s.code.slice(0, 160)));
@@ -264,6 +265,7 @@ async function kitAction(act, id) {
     });
     return;
   }
+  if (act === "parallel-refactor") return editorAgenticReview();
   if (act === "askfile") return kitAskAboutFile();
   if (act.startsWith("tpl:")) return kitCreateTemplate(act.slice(4));
   if (act === "analyze") { wsDrawerOpen(); analyzeWorkspace(); return; }

@@ -33,6 +33,7 @@ const status = (payload: Json) =>
 try {
         yield `: trace ${root.traceId}\n\n`;
         for (;;) {
+          state.readStatus = undefined;
           yield status({ type: "activity", stage: "routing", round: toolRound, trace_id: root.traceId });
           const settled = dispatch().then((v) => ({ v }), (e: unknown) => ({ e }));
           let r: { v: Dispatched } | { e: unknown } | undefined;
@@ -55,6 +56,7 @@ try {
             return;
           }
           const { cand, up } = r.v;
+          state.readStatus = up.readStatus;
           if (stallForcedTools) {
             completionOptions.tool_choice = baseToolChoice;
             stallForcedTools = false;
@@ -118,6 +120,7 @@ try {
               generation.end("error", { error: errText(e).slice(0, 200) });
               throw e;
             } finally {
+              state.readStatus = undefined;
               generation.end("unset", { outcome: "interrupted" });
             }
             if (holdCalls && streamedCalls.size > 0) {

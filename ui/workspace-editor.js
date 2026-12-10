@@ -239,7 +239,7 @@ function editorLineNumbers(ed, wrap) {
   const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(sync) : null;
   resize?.observe(ed);
   const theme = typeof MutationObserver === 'function' ? new MutationObserver(sync) : null;
-  if (theme && document.documentElement) theme.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class', 'data-theme'] });
+  if (theme && document.documentElement) theme.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class', 'data-theme', 'data-editor-theme'] });
   theme?.observe(ed, { attributes: true, attributeFilter: ['style', 'class'] });
   document.fonts?.addEventListener('loadingdone', sync);
   ed.addEventListener('scroll', sync);

@@ -16,7 +16,8 @@ function chatActivityText(activity, now) {
   const stallSeconds = (globalThis.konoTiming?.('timing_progress_stall') ?? 15000) / 1000;
   const detail = activity.buffered ? 'buffered response; intermediate progress unavailable' :
     quiet >= stallSeconds ? (signal < stallSeconds ? `no progress update for ${quiet}s; connection receiving data` : `no data or progress update for ${signal}s`) : '';
-  return `${activity.phase} · ${elapsed}s elapsed${detail ? ` · ${detail}${elapsed >= stallSeconds ? ' · Stop to cancel' : ''}` : ''}`;
+  const deadlines = activity.buffered ? '' : ` · ${ChatDeadlineView.text(activity.deadlines, now, preferences.deadlineWarningSeconds)}`;
+  return `${activity.phase} · ${elapsed}s elapsed${detail ? ` · ${detail}${elapsed >= stallSeconds ? ' · Stop to cancel' : ''}` : ''}${deadlines}`;
 }
 
 function busy(on) { $("#csend").hidden = on; $("#cstop").hidden = !on; globalThis.wspKit?.onBusy?.(on); }
@@ -77,7 +78,7 @@ async function complete() {
   }
   const k = m._m, t0 = performance.now();
   const activity = k.activity = { phase: 'Connecting to router', started: t0, progressAt: t0, signalAt: t0, buffered: !stream };
-  const progress = (phase) => { activity.phase = phase; activity.progressAt = performance.now(); };
+  const progress = (phase) => { activity.phase = phase; activity.progressAt = performance.now(); ChatDeadlineView.record(k, phase, performance.now()); };
   const activityTimer = setInterval(() => {
     if (epoch !== chatGeneration || !k.live) { clearInterval(activityTimer); return; }
     const node = el.querySelector('.chat-activity');
@@ -162,6 +163,12 @@ async function complete() {
           repaint();
           continue;
         }
+        if (j.kono?.type === 'deadlines') {
+          activity.deadlines = { ...j.kono, at: performance.now() };
+          k.routing = j.kono.attempts ?? k.routing;
+          repaint(); // Transport status is not model progress; do not call progress().
+          continue;
+        }
         if (j.kono?.type === 'activity') {
           const phases = { routing: 'Routing to a model', collecting_tool_call: 'Receiving model tool request', checking: 'Checking whether verification is needed' };
           if (phases[j.kono.stage]) progress(phases[j.kono.stage]);
@@ -242,12 +249,15 @@ async function complete() {
       try { await attempt(resumeMessages, retries > 0); break; }
       catch (error) {
         // Never blindly replay tools: their side effects may already have happened.
-        if (controller.signal.aborted || epoch !== chatGeneration || retries >= 2 ||
-            !chatDeadlineError(error?.message) || !m.content || m.tool_calls?.length) throw error;
+        const hasTools = Boolean(m.tool_calls?.length || k.executed?.length);
+        const idleResume = ChatDeadlineView.canResumeIdle(error?.message, retries, preferences.idleContinuations, Boolean(m.content), hasTools);
+        if (controller.signal.aborted || epoch !== chatGeneration || hasTools ||
+            !(idleResume || (retries < 2 && chatDeadlineError(error?.message) && m.content))) throw error;
         k.deadlineContinuations = retries + 1;
         k.resumeByteOffset = new TextEncoder().encode(m.content).length;
         k.finish = null;
-        progress(`Deadline reached; continuing at byte ${k.resumeByteOffset}`);
+        progress(`${idleResume ? "Upstream went silent" : "Deadline reached"}; text-only continuation ${retries + 1} at byte ${k.resumeByteOffset}`);
+        activity.deadlines = null;
         repaint(); saveConv();
         resumeMessages = [...body.messages, { role: 'assistant', content: m.content },
           { role: 'user', content: `Continue exactly after the retained assistant text (${k.resumeByteOffset} UTF-8 bytes). Output only the missing suffix, without repeating text, adding a preamble, or reopening fences. Do not execute or repeat tools.` }];
@@ -264,6 +274,10 @@ async function complete() {
   } catch (e) {
     k.partial = Boolean(textOf(m.content).trim() || m.tool_calls?.length);
     const message = controller.signal.aborted || e?.name === "AbortError" ? "stopped" : (e?.message || "Chat request failed");
+    if (/TIMEOUT_UPSTREAM_READ_IDLE/.test(message)) {
+      progress('Upstream read-idle deadline reached');
+      k.timeoutHelp = 'The upstream stopped sending bytes. Router status frames do not extend this timer. Adjust KONO_UPSTREAM_READ_IDLE_MS in server settings if this provider needs longer; shorter request deadlines still apply. Text-only recovery is controlled by Read-idle text continuation attempts.';
+    }
     k.error = k.partial ? `Partial response — ${message}. Excluded from future model context.` : message;
   }
   clearInterval(activityTimer);
