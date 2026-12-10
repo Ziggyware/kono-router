@@ -1,35 +1,66 @@
 // ---- 6. harvest code blocks from the latest assistant reply (pure parser) ------
+// Shared, side-effect-free reply file parsing and path rules.
+const WspReplyCode = {
+  path(value) {
+    if (!value || /[\\:\x00-\x1f]/.test(value) || value.startsWith('/')) return null;
+    const parts = value.split('/');
+    if (parts.includes('..')) return null;
+    const clean = parts.filter(p => p && p !== '.').join('/');
+    return clean && /^[A-Za-z0-9_@./-]+$/.test(clean) ? clean : null;
+  },
+  label(before) {
+    const line = before.trimEnd().split(/\r?\n/).at(-1) || '';
+    const text = line.replace(/^\s*#{1,6}\s+/, '').replace(/\*\*/g, '').trim();
+    const value = text.replace(/\s*\([^)]*\)\s*:?$/, '').replace(/:$/, '').trim().replace(/^`([^`]+)`$/, '$1');
+    return /\.[A-Za-z0-9]+$/.test(value) || /^(?:Dockerfile|Makefile|LICENSE)$/.test(value) ? this.path(value) : null;
+  },
+  *blocks(source) {
+    const lines = source.match(/[^\n]*\n|[^\n]+$/g) || [];
+    let offset = 0, open = null;
+    for (const line of lines) {
+      const bare = line.replace(/\r?\n$/, '');
+      if (!open) {
+        const m = bare.match(/^ {0,3}(`{3,}|~{3,})([^\r\n]*)$/);
+        if (m && !(m[1][0] === '`' && m[2].includes('`'))) open = { fence:m[1], info:m[2].trim(), start:offset, body:offset + line.length };
+      } else {
+        const close = bare.match(/^ {0,3}(`+|~+)[ \t]*$/);
+        if (close && close[1][0] === open.fence[0] && close[1].length >= open.fence.length) {
+          yield { info:open.info, code:source.slice(open.body, offset), before:source.slice(0,open.start) };
+          open = null;
+        }
+      }
+      offset += line.length;
+    }
+  },
+  relative(from, to) {
+    const a = from.split('/').slice(0,-1), b = to.split('/');
+    while (a.length && b.length && a[0] === b[0]) { a.shift(); b.shift(); }
+    return '../'.repeat(a.length) + b.join('/');
+  },
+};
 function wspHarvestBlocks(markdown) {
-  const src = String(markdown || "");
-  const re = /```([^\n`]*)\n([\s\S]*?)```/g;
-  const out = [];
-  const used = new Set();
+  const src = String(markdown || ""), out = [], used = new Set();
   const dedupe = (p) => {
-    if (!used.has(p)) { used.add(p); return p; }
-    const dot = p.lastIndexOf(".");
-    const stem = dot > 0 ? p.slice(0, dot) : p, ext = dot > 0 ? p.slice(dot) : "";
-    let i = 2;
-    while (used.has(`${stem}-${i}${ext}`)) i++;
-    const next = `${stem}-${i}${ext}`; used.add(next); return next;
+    const slash = p.lastIndexOf('/'), dot = p.lastIndexOf('.');
+    const at = dot > slash ? dot : p.length;
+    let next = p, n = 2;
+    while (used.has(next)) next = `${p.slice(0,at)}-${n++}${p.slice(at)}`;
+    used.add(next); return next;
   };
-  let m, n = 0;
-  while ((m = re.exec(src))) {
-    const info = m[1].trim().toLowerCase();
-    const lang = info.split(/[\s:{"']/)[0] || "";
-    const code = m[2].replace(/\n$/, "");
+  let n = 0;
+  for (const block of WspReplyCode.blocks(src)) {
+    const info = block.info, lang = info.split(/[\s:{"']/)[0].toLowerCase() || '';
+    const code = block.code;
     if (!code.trim()) continue;
     n++;
-    const firstLine = code.split("\n", 1)[0].trim();
-    const commentName = firstLine.match(/^(?:\/\/|\/\*+|<!--|#)\s*(?:(?:file(?:name)?|path)\s*:\s*([A-Za-z0-9_@.-]+(?:\/[A-Za-z0-9_@.-]+)*\.[a-z0-9]+)|([A-Za-z0-9_@.-]+(?:\/[A-Za-z0-9_@.-]+)*\.(?:html?|css|m?js|jsx|tsx?|py|json|ya?ml|sql|sh|md|svg|toml)))\s*(?:\*+\/|-->)?\s*$/i);
-    const named = (commentName?.[1] || commentName?.[2])
-      || info.match(/(?:title=|file=)["']?([A-Za-z0-9_.-]+\.(?:html?|css|m?js|jsx|tsx?|py|json|ya?ml|sql|sh|md))["']?/)?.[1];
-    // A filename label immediately before a fence is common for tiny files
-    // such as `package.json` (1 line): followed by `{}`.
-    const before = src.slice(0, m.index).trimEnd();
-    const label = before.match(/(?:^|\n)[^\S\n]*`([^`\n]+\.[a-zA-Z0-9]+)`(?:[ \t]*\([^\n)]*\))?[ \t]*:[ \t]*$/);
-    const labelPath = label?.[1];
-    const safeLabel = labelPath && /^(?!\/)(?!.*(?:^|\/)\.\.(?:\/|$))[A-Za-z0-9_@./-]+$/.test(labelPath) ? labelPath : null;
-    let path = named || safeLabel;
+    const firstLine = code.split(/\r?\n/,1)[0].trim();
+    const comment = firstLine.match(/^(?:\/\/|\/\*+|<!--|#)\s*(?:(?:file(?:name)?|path)\s*:\s*)?([^\s]+?\.[a-z0-9]+)\s*(?:\*+\/|-->)?\s*$/i)?.[1];
+    const metadata = info.match(/(?:^|\s)(?:title|file)=(?:"([^"]+)"|'([^']+)'|([^\s]+))/i);
+    const supplied = comment || (metadata && (metadata[1] || metadata[2] || metadata[3]));
+    const named = WspReplyCode.path(supplied);
+    // Never turn an explicitly unsafe filename into a different saved file.
+    if (supplied && !named) continue;
+    let path = named || WspReplyCode.label(block.before);
     if (!path) {
       if (["html", "xml"].includes(lang) || /<!doctype html|<html[\s>]/i.test(code)) path = used.has("index.html") ? "page.html" : "index.html";
       else if (["css", "scss", "sass"].includes(lang)) path = "style.css";
@@ -46,20 +77,21 @@ function wspHarvestBlocks(markdown) {
       else if (["svg"].includes(lang) || /^<svg[\s>]/i.test(code.trim())) path = "asset.svg";
       else path = `snippet-${n}.txt`;
     }
-    out.push({ path: dedupe(path.replace(/^\.?\/+/, "")), content: code + "\n", lang });
+    out.push({ path: dedupe(path), content: code, lang });
   }
   // Single HTML + CSS/JS blocks without explicit tags get linked so the preview runs as one app.
   const html = out.find((b) => /\.html?$/i.test(b.path));
   if (html && out.length > 1) {
+    const hasScriptSource = /<script[^>]*\bsrc=/i.test(html.content);
     for (const b of out) {
       if (b === html) continue;
-      const ref = b.path.replace(/^.*\//, "");
+      const ref = WspReplyCode.relative(html.path, b.path);
       if (html.content.includes(ref)) continue;
       if (/\.m?js$/i.test(b.path) && out.some((o) => o !== b && /\.m?js$/i.test(o.path) && new RegExp(`(?:from|import)\\s*["'\`][^"'\`]*${ref.replace(/[.]/g, "\\.")}["'\`]`).test(o.content))) continue;
       if (/\.css$/i.test(b.path)) {
         const tag = `<link rel="stylesheet" href="${ref}">`;
         html.content = /<\/head>/i.test(html.content) ? html.content.replace(/<\/head>/i, `  ${tag}\n</head>`) : tag + "\n" + html.content;
-      } else if (/\.m?js$/i.test(b.path) && !/<script[^>]*\bsrc=/i.test(html.content)) {
+      } else if (/\.m?js$/i.test(b.path) && !hasScriptSource) {
         const mod = /\b(?:import|export)\b/.test(b.content) ? ' type="module"' : " defer";
         const tag = `<script${mod} src="${ref}"></script>`;
         html.content = /<\/body>/i.test(html.content) ? html.content.replace(/<\/body>/i, `  ${tag}\n</body>`) : html.content + "\n" + tag + "\n";

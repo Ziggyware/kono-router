@@ -76,3 +76,8 @@ Deno.test('binary files and empty files complete without line or base64 concaten
     assert(result.binary&&atob(result.content).length===bytes.length);
   }
 });
+Deno.test('20 full byte reads preserve the UTF-8 BOM instead of silently dropping it',async()=>{
+  const text='\ufeff{"name":"todo-ai-app"}',page=await fixture(new TextEncoder().encode(text));
+  const h=makeHarness(async(args)=>page(args));
+  assert((await h.wsReadFull('package.json')).content===text);
+});

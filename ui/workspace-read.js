@@ -45,7 +45,7 @@ function wsReadFull(path, initialPage) {
     if (actual !== sha) throw new Error(`File changed during read: ${path}; refresh before retrying`);
     checkScope();
     wsReadFailures.delete(key);
-    return { ...first, content: first.binary ? wspBytesBase64(bytes) : new TextDecoder('utf-8', { fatal: true }).decode(bytes),
+    return { ...first, content: first.binary ? wspBytesBase64(bytes) : new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes),
       encoding: first.binary ? 'base64' : 'utf8', truncated: false, next_byte_offset: null, range_bytes: total, end_byte: total };
   })();
   const flight = pending.finally(() => { if (wsReadFlights.get(key) === flight) wsReadFlights.delete(key); });
