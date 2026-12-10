@@ -5,11 +5,12 @@ const gallery = [];
 let mLoop = false, mBusy = false; // mLoop: "generate as many as possible until stopped"
 const savedMediaPrefs = store.get("mediaParams", {}) || {};
 function loadMediaPrefs() {
+  const savedParams = store.get("params", {}) || {};
   const size = $("#msize");
-  const sizeValue = savedMediaPrefs.size ?? KONO_CONFIG.images.size;
+  const sizeValue = savedMediaPrefs.size ?? savedParams["pimage-size"] ?? KONO_CONFIG.images.size;
   if ([...size.options].some((o) => o.value === sizeValue)) size.value = sizeValue;
   const count = $("#mn");
-  const countValue = String(savedMediaPrefs.count ?? KONO_CONFIG.images.count);
+  const countValue = String(savedMediaPrefs.count ?? savedParams["pimage-count"] ?? KONO_CONFIG.images.count);
   if ([...count.options].some((o) => o.value === countValue)) count.value = countValue;
   $("#msteps").value = String(savedMediaPrefs.steps ?? KONO_CONFIG.images.steps);
   $("#mcfg").value = String(savedMediaPrefs.cfgScale ?? KONO_CONFIG.images.cfgScale);

@@ -47,7 +47,17 @@ async function complete() {
     // router's own tool plane and the router runs the agent loop server-
     // side. The dashboard never forwards client tool definitions and never
     // asks the user to hand-feed tool results into the prompt.
-    ...($("#pauto").checked ? { tools: "auto", kono_rounds: settings.rounds, ...(wsp.runnerOk ? { kono_runner: true } : {}), ...(gateAlways ? { kono_gate: "always" } : {}) } : {}),
+    ...($("#pauto").checked ? {
+      tools: "auto",
+      kono_rounds: settings.rounds,
+      ...(settings.runner && wsp.runnerOk ? { kono_runner: true } : {}),
+      ...(gateAlways
+        ? { kono_gate: "always" }
+        : (settings.gate === "off" ? { kono_gate: "off" } : settings.gate === "always" ? { kono_gate: "always" } : {})),
+      ...(settings.gateRounds ? { kono_gate_rounds: settings.gateRounds } : {}),
+      // Feature hints: server uses these as policy controls when supported.
+      ...(settings.workspaceRag ? { kono_rag: true } : { kono_rag: false }),
+    } : {}),
   };
   gateAlways = false;
   if (breq) {

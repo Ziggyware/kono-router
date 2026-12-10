@@ -280,6 +280,7 @@ function wspRenderEditor(force = false) {
   ed.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); wspSaveFile(); }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && !e.altKey) { e.preventDefault(); globalThis.wspKit?.findUI?.(); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "h" && !e.altKey) { e.preventDefault(); globalThis.wspKit?.findUI?.({ replace: true }); }
     else if (e.key === "F3" && $("#wsp-find-bar")?._navigate) { e.preventDefault(); $("#wsp-find-bar")._navigate(e.shiftKey ? -1 : 1); }
     else if (e.key === "Escape" && $("#wsp-find-bar")) { e.preventDefault(); $("#wsp-find-bar").remove(); ed.focus(); }
     else if (e.key === "Tab" && !e.ctrlKey && !e.altKey) {
@@ -312,6 +313,7 @@ $("#wsp-ed").addEventListener("click", (e) => {
     if (!wsp.autofix) wsp.fixArmed = 0;
     const b = $("#wi-autofix");
     if (b) { b.setAttribute("aria-pressed", String(wsp.autofix)); b.textContent = `auto-fix ${wsp.autofix ? "on" : "off"}`; }
+    const p = $("#pauto-fix"); if (p) { p.checked = wsp.autofix; if (typeof saveParams === "function") saveParams(); }
     toast(wsp.autofix ? "auto-fix on — new build/runtime errors are sent to the fixer automatically" : "auto-fix off");
   }
 });

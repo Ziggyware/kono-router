@@ -107,6 +107,22 @@ function highlightCode(code, lang = "") {
     });
   }
 
+  const diffLike = ["diff", "patch", "udiff"].includes(lang) ||
+    (!lang && /^(?:diff --git|--- [^\n]+\n\+\+\+ |@@ -\d)/m.test(trimmed)) ||
+    (lang === "" && /^(?:[+-]|@@ |diff --git|index [0-9a-f]|--- |\+\+\+ )/m.test(trimmed) && /^(?:[+-]|@@ | |diff --git|index |--- |\+\+\+ |\\ No newline)/m.test(trimmed));
+  if (diffLike) {
+    return code.split('\n').map((line) => {
+      let cls = 'hl-diff-ctx';
+      if (/^(?:\+\+\+|---)/.test(line)) cls = 'hl-diff-meta';
+      else if (/^\+/.test(line)) cls = 'hl-diff-add';
+      else if (/^-/.test(line)) cls = 'hl-diff-del';
+      else if (/^@@/.test(line)) cls = 'hl-diff-hunk';
+      else if (/^(?:diff --git|index |new file mode|deleted file mode|similarity index|rename from|rename to|old mode|new mode)/.test(line)) cls = 'hl-diff-meta';
+      else if (/^\\ No newline at end of file/.test(line)) cls = 'hl-diff-meta';
+      return `<span class="hl-diff-line ${cls}">${escH(line)}</span>`;
+    }).join('\n');
+  }
+
   return escH(code);
 }
 
@@ -145,24 +161,32 @@ function postProcessCode(el, final) {
     const rawText = (code ?? pre).textContent;
     const lang = (code?.className || "").match(/language-([a-zA-Z0-9_-]+)/)?.[1] || "";
     const isApp = (lang === "html" || /<!doctype html|<html/i.test(rawText) || (rawText.includes("<canvas") && rawText.includes("<script")));
-    if (final && code && !code.dataset.hl) {
+    const diffLike = ["diff", "patch", "udiff"].includes(lang) || /^(?:diff --git|--- [^\n]+\n\+\+\+ |@@ -\d)/m.test(rawText);
+    if (code && !code.dataset.hl && (final || diffLike)) {
       try {
-        if (MD?.hljs) MD.hljs.highlightElement(code);
+        // Diffs get our line-level formatter even during streaming so +/-
+        // coloring appears live; other languages wait for final to avoid churn.
+        if (diffLike) code.innerHTML = highlightCode(rawText, lang);
+        else if (MD?.hljs) MD.hljs.highlightElement(code);
         else code.innerHTML = highlightCode(rawText, lang);
       } catch { code.innerHTML = highlightCode(rawText, lang); }
-      code.dataset.hl = 1;
+      if (final || diffLike) code.dataset.hl = final ? "1" : "stream";
+      if (diffLike) code.dataset.hlSrcLen = String(rawText.length);
+    } else if (code && diffLike && code.dataset.hl === "stream" && code.dataset.hlSrcLen !== String(rawText.length)) {
+      // Streaming diff grew: re-apply lightweight line coloring.
+      try { code.innerHTML = highlightCode(rawText, lang); code.dataset.hlSrcLen = String(rawText.length); } catch {}
     }
     const block = document.createElement("div");
-    block.className = "code-block";
-    block.innerHTML = `<div class="code-bar"><span class="lang"><span class="code-dot"></span>${esc(lang || "code")}</span><div class="actions">${isApp ? `<button class="btn q btn-run-app">▶ Run in Sandbox</button>` : ""}</div></div><div class="code-float"><button type="button" class="code-copy-icon" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button></div>`;
+    block.className = "code-block" + (diffLike ? " diff-block" : "");
+    block.innerHTML = `<div class="code-bar"><span class="lang"><span class="code-dot"></span>${esc(lang || (diffLike ? "diff" : "code"))}</span><div class="actions">${diffLike ? `<button class="btn q btn-copy-diff" title="Copy as patch/diff">Copy patch</button>` : ""}${isApp ? `<button class="btn q btn-run-app">▶ Run in Sandbox</button>` : ""}</div></div><div class="code-float"><button type="button" class="code-copy-icon" aria-label="Copy code" title="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg></button></div>`;
     pre.parentNode.insertBefore(block, pre);
     block.appendChild(pre);
     block._sbxRaw = rawText; block._sbxLang = lang;
     const foot = document.createElement("div");
     foot.className = "code-footer";
-    foot.innerHTML = `<button type="button" class="code-copy-bottom" aria-label="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg> Copy code</button>`;
+    foot.innerHTML = `<button type="button" class="code-copy-bottom" aria-label="Copy code"><svg aria-hidden="true"><use href="#i-copy"/></svg> ${diffLike ? "Copy patch" : "Copy code"}</button>`;
     block.appendChild(foot);
-    for (const btn of $$(".code-copy-icon, .code-copy-bottom", block)) btn.onclick = () => copyText(rawText, btn);
+    for (const btn of $$(".code-copy-icon, .code-copy-bottom, .btn-copy-diff", block)) btn.onclick = () => copyText(rawText, btn);
     const runBtn = $(".btn-run-app", block);
     if (runBtn) runBtn.onclick = () => launchAppSandbox(sbxAssemble(block), "Interactive App");
   }

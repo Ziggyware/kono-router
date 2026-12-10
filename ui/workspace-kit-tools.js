@@ -120,7 +120,13 @@ function kitQuickToolForm(name = "fs_grep") {
   };
 }
 const kitToolSendRow = () => `<div class="ko-foot"><button type="button" class="btn q" data-ko="sendres">${wsIcon("chat")} Use in agent chat</button><button type="button" class="btn q" data-ko="copyres">Copy JSON</button></div>`;
-const kitGrep = (q) => { if (wspIsMobile()) kitTab("tools"); else kitOpen(true); kitQuickToolForm("fs_grep"); $("#ko-tool-in").value = q; $("#ko-tool-form").requestSubmit(); };
+const kitGrep = (q) => {
+  // Open the unified find surface (workspace scope) so find-in-file and
+  // find-in-files share one UI. The server fs_grep tool remains available in
+  // the quick tool bar for raw regex/advanced cases.
+  openWorkspace(wsp.editing || null, wspIsMobile() ? "code" : undefined);
+  requestAnimationFrame(() => globalThis.wspKit?.findUI?.({ scope: "workspace", query: q || "", autoSearch: Boolean(q) }));
+};
 
 async function kitEnsureTools() {
   if (kit.toolsRequested || toolList.length) return;
@@ -149,7 +155,7 @@ function renderKit() {
 
   const aiItems = AI_RECIPES.filter((r) => (kit.cat === "all" || kit.cat === "ai") && match(r.title, r.desc, r.prompt));
   const editItems = [
-    ["find", "", "search", "Find in project", "Regex grep across all files"],
+    ["find", "", "search", "Find in files", "Unified find/replace across the current file and workspace"],
     ["format", "", "braces", "Format open file", "JSON, JS/TS, CSS & HTML indentation"],
     ["def", "", "chev-r", "Go to definition", "Symbol at the editor caret"],
     ["rename", "", "file", "Rename symbol", "Refactor across every file"],
@@ -205,6 +211,7 @@ async function kitAction(act, id) {
     if (wsp.autofix) { wsp.fixSig = ""; wspConBadge(); } // enabling evaluates existing errors and warnings right away
     const eb = $("#wi-autofix");
     if (eb) { eb.setAttribute("aria-pressed", String(wsp.autofix)); eb.textContent = `auto-fix ${wsp.autofix ? "on" : "off"}`; }
+    const p = $("#pauto-fix"); if (p) { p.checked = wsp.autofix; if (typeof saveParams === "function") saveParams(); }
     renderKit(); toast(`auto-fix ${wsp.autofix ? "on" : "off"}`); return;
   }
   if (act === "rebuild") { wsp.cache.clear(); await wsRefresh(true); kitTab("preview", { user: true }); wspBuild(); return; }
@@ -228,7 +235,7 @@ async function kitAction(act, id) {
     } else copyText(s.code);
     return;
   }
-  if (act === "find") return kitQuickToolForm("fs_grep");
+  if (act === "find") { openWorkspace(wsp.editing || null, wspIsMobile() ? "code" : undefined); return requestAnimationFrame(() => globalThis.wspKit?.findUI?.({ scope: "workspace", query: ($("#wi-ed") && wiWordAtCaret()) || "" , autoSearch: false })); }
   if (act === "format") { kitFormatEditor(); if (wspIsMobile()) kitTab("code"); return; }
   if (act === "def") { if (!wsp.editing) return toast("open a file and put the caret on a symbol", true); kitTab("code", { user: true }); $("#wi-ed")?.focus(); return wiGoDef(); }
   if (act === "rename") { if (!wsp.editing) return toast("open a file and put the caret on a symbol", true); kitTab("code", { user: true }); $("#wi-ed")?.focus(); return wiRename(); }
