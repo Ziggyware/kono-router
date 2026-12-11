@@ -10,7 +10,7 @@ const KONO_MODEL_LANES = Object.freeze({
 });
 const KONO_GENERATION_DEFAULTS = Object.freeze({
   temperature: 0.7,
-  automaticBudgetCap: 4096,
+  automaticBudgetCap: 16384,
   contextReserveTokens: 512,
   contextReserveRatio: 0.05,
   toolRounds: 16,

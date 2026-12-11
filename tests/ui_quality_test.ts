@@ -67,8 +67,8 @@ Deno.test("model budgets use the smallest exact context and never invent one", (
     "configured automatic cap is respected",
   );
   assert(
-    helpers.automaticBudget(8192, 9000) === 1,
-    "output stays positive if input is too long",
+    helpers.automaticBudget(8192, 9000) === 512,
+    "output budget floors at 512 instead of collapsing to 1 token in long conversations",
   );
 });
 Deno.test("token estimate accounts for conversation and tool schema", () => {

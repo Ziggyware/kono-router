@@ -12,7 +12,11 @@ function automaticBudget(context, estimatedInput, cap = KONO_CONFIG.generation.a
   if (!context) return undefined;
   const ceiling = Math.max(128, Math.min(32768, Math.round(Number(cap) || KONO_CONFIG.generation.automaticBudgetCap)));
   const reserve = Math.max(KONO_CONFIG.generation.contextReserveTokens, context * KONO_CONFIG.generation.contextReserveRatio);
-  return Math.max(1, Math.min(ceiling, Math.floor(context - estimatedInput - reserve)));
+  // Floor at 512 (not 1): in a long conversation the raw
+  // context-estimate-reserve can go <= 0 and previously produced a
+  // 1-token max_tokens, silently lobotomising the reply. 512 still
+  // fits most contexts; providers truncate/error only beyond them.
+  return Math.max(Math.min(512, ceiling), Math.min(ceiling, Math.floor(context - estimatedInput - reserve)));
 }
 function chatTokenBudget(messages, system) {
   const raw = $("#pmax").value.trim();

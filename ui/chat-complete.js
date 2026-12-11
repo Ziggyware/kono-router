@@ -279,6 +279,18 @@ async function complete() {
       k.finish = null;
       await attempt([...(sys ? [{ role: "system", content: sys }] : []), { role: "user", content: breq.prompt }, { role: "assistant", content: m.content ?? "" }, { role: "user", content: "Continue exactly where the output stopped. Do not repeat any content." }]);
     }
+    // Same length continuation for ordinary chat: a reply cut off at the
+    // output ceiling (common in code generation) continues in place,
+    // text-only, instead of ending mid-file. Bounded by the
+    // Deadline auto-continuations preference; never replays tools.
+    let lengthContinuations = 0;
+    while (!breq && !k.error && !controller.signal.aborted && epoch === chatGeneration && k.finish === "length" && m.content && !m.tool_calls?.length && lengthContinuations < (preferences.deadlineContinuations ?? 2)) {
+      lengthContinuations++;
+      k.deadlineContinuations = lengthContinuations;
+      k.finish = null;
+      progress(`Output limit reached; continuing (${lengthContinuations})`);
+      await attempt([...body.messages, { role: "assistant", content: m.content }, { role: "user", content: "Continue exactly where the output stopped. Output only the missing suffix, without repeating text or adding a preamble. Do not execute or repeat tools." }], true);
+    }
   } catch (e) {
     k.partial = Boolean(textOf(m.content).trim() || m.tool_calls?.length);
     const message = controller.signal.aborted || e?.name === "AbortError" ? "stopped" : (e?.message || "Chat request failed");

@@ -35,3 +35,10 @@ Deno.test('deadline recovery is bounded, cancellation-aware and does not replay 
   assert(ui.includes('tools: [], kono_tools: false, kono_builder: false, tool_choice: "none", kono_gate: "off"'));
   assert(ui.includes('m.tool_calls?.length || k.executed?.length') && ui.includes('epoch !== chatGeneration || hasTools'));
 });
+Deno.test('length-truncated replies continue in place; server never forces reasoning down', async () => {
+  assert(ui.includes('k.finish === "length"') && ui.includes('lengthContinuations'));
+  assert(ui.includes('Output limit reached; continuing'));
+  const setup = await Deno.readTextFile('routes/chat/setup.ts');
+  assert(!setup.includes('reasoning_effort = "low"'), 'workspace codegen must not force reasoning_effort=low');
+  assert(setup.includes('completionOptions.temperature === undefined'), 'bandit temperature delta must not override an explicit user temperature');
+});

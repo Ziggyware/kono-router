@@ -183,9 +183,12 @@ try {
 const completionOptions = buildCompletionOptions(body, artifactBudget, hasTools, declaredTools);
 const workspaceToolRequired = shouldRequireInitialTool(planeActive, stallArtifact, clientToolNames, body.tool_choice);
 if (workspaceToolRequired) completionOptions.tool_choice = "required";
-const workspaceEffortDefaulted = planeActive && stallArtifact && !completionOptions.reasoning_effort;
-if (workspaceEffortDefaulted) completionOptions.reasoning_effort = "low";
-if (!builder && learnCtx.arm.temperatureDelta !== 0) {
+// NOTE: unspecified reasoning_effort is deliberately NOT defaulted here.
+// Forcing "low" for workspace artifact requests (the old behaviour)
+// silently cut reasoning on exactly the multi-step code-generation
+// turns that need it most. Explicit caller effort is preserved;
+// otherwise the provider's own default applies.
+if (!builder && completionOptions.temperature === undefined && learnCtx.arm.temperatureDelta !== 0) {
       completionOptions.temperature = Number(
         clampNum((completionOptions.temperature ?? DEFAULT_TEMPERATURE) + learnCtx.arm.temperatureDelta, 0, 2).toFixed(2),
       );
@@ -211,7 +214,6 @@ root.set({
       auto_tools: autoTools?.length ?? 0,
       agent_rounds: agentRounds,
       workspace_tool_required: workspaceToolRequired,
-      workspace_reasoning_effort_defaulted: workspaceEffortDefaulted,
       parallel_tool_calls: completionOptions.parallel_tool_calls,
       vision: hasVisionPayload,
       endpoints: state.endpointsAvailable,

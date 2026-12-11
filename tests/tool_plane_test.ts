@@ -617,7 +617,7 @@ test("chat with tools:\"auto\" attaches built-ins, executes the calls and loops 
     if (seen.length !== 2) throw new Error(`expected exactly 2 upstream calls, saw ${seen.length}`);
     const first = seen[0];
     if (first.tool_choice !== "required") throw new Error(`workspace artifact did not require an initial tool call: ${JSON.stringify(first.tool_choice)}`);
-    if (first.reasoning_effort !== "low") throw new Error(`workspace reasoning effort default ${JSON.stringify(first.reasoning_effort)}`);
+    if (first.reasoning_effort !== undefined) throw new Error(`workspace must not force reasoning effort down to low: ${JSON.stringify(first.reasoning_effort)}`);
     const firstNames = (first.tools ?? []).map((t: any) => t.function?.name);
     if (!firstNames.includes("calculate") || !firstNames.includes("data")) {
       throw new Error(`auto tools not declared upstream: ${JSON.stringify(firstNames)}`);
