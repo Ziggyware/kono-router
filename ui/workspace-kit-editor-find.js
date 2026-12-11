@@ -75,9 +75,42 @@ function kitFindUI(config = {}) {
     // Typing should not move focus from the query; navigation selects in editor.
     if (dir) {
       ed.focus({ preventScroll: true }); ed.setSelectionRange(m.at, m.at + m.len);
-      const line = v.slice(0, m.at).split("\n").length;
-      const lh = parseFloat(getComputedStyle(ed).lineHeight) || 19;
-      ed.scrollTop = Math.max(0, (line - 4) * lh); ed.dispatchEvent(new Event("scroll"));
+      const style = getComputedStyle(ed);
+      const lh = parseFloat(style.lineHeight) || 19;
+      const padTop = parseFloat(style.paddingTop) || 0;
+      const padLeft = parseFloat(style.paddingLeft) || 0;
+      const padRight = parseFloat(style.paddingRight) || 0;
+      const wrapEl = ed.parentElement;
+      const row = wrapEl?.classList.contains("wrap") ? wrapEl.querySelectorAll(".wi-line-row")[v.slice(0, m.at).split("\n").length - 1] : null;
+      if (row) {
+        // Wrapped mode: logical-line math is wrong; use the mirror row's
+        // real (already scroll-adjusted) position.
+        const delta = row.getBoundingClientRect().top - ed.getBoundingClientRect().top;
+        ed.scrollTop = Math.max(0, ed.scrollTop + delta - padTop - 2 * lh);
+      } else {
+        const line = v.slice(0, m.at).split("\n").length;
+        ed.scrollTop = Math.max(0, padTop + (line - 4) * lh);
+      }
+      // Reveal horizontally too, measuring the column like completion does.
+      if (!wrapEl?.classList.contains("wrap")) {
+        const lineStart = v.lastIndexOf("\n", m.at - 1) + 1;
+        const colText = v.slice(lineStart, m.at);
+        const tabSize = Math.max(1, parseInt(style.tabSize) || 2);
+        let col = 0, expanded = "";
+        for (const ch of colText) {
+          if (ch === "\t") { const n = tabSize - (col % tabSize); expanded += " ".repeat(n); col += n; }
+          else { expanded += ch; col++; }
+        }
+        const ctx = document.createElement("canvas").getContext("2d");
+        if (ctx) {
+          ctx.font = `${style.fontStyle || "normal"} ${style.fontWeight || "400"} ${style.fontSize} ${style.fontFamily}`;
+          const caretX = padLeft + ctx.measureText(expanded).width;
+          if (caretX < ed.scrollLeft || caretX > ed.scrollLeft + ed.clientWidth - padRight) {
+            ed.scrollLeft = Math.max(0, caretX - padLeft - 40);
+          }
+        }
+      }
+      ed.dispatchEvent(new Event("scroll"));
     }
     status.textContent = currentScope() === 'workspace'
       ? `${total} match${total === 1 ? '' : 'es'} in current file. Search workspace to scan all files.`
@@ -104,8 +137,6 @@ function kitFindUI(config = {}) {
     if (!r.total) return;
     const m = kit.findMatches[kit.findIdx];
     if (!m) return;
-    // If current selection isn't on this match, jump to it first.
-    if (ed.selectionStart !== m.at || ed.selectionEnd !== m.at + m.len) { run(1); return; }
     const replacement = repl.value;
     ed.focus({ preventScroll: true });
     ed.setSelectionRange(m.at, m.at + m.len);

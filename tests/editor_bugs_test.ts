@@ -1,0 +1,127 @@
+import { readFile } from "node:fs/promises";
+
+function assert(value: unknown, message = "assertion failed"): asserts value {
+  if (!value) throw new Error(message);
+}
+function eq(actual: unknown, expected: unknown, message = "not equal") {
+  if (actual !== expected) throw new Error(`${message}: ${JSON.stringify(actual)} !== ${JSON.stringify(expected)}`);
+}
+
+const kitSrc = await readFile("ui/workspace-kit-editor.js", "utf8");
+const slice = kitSrc.slice(kitSrc.indexOf("// Replace the current selection"), kitSrc.indexOf("function kitFormatEditor()"));
+const load = (preferences: unknown) => new Function(
+  "preferences",
+  "document",
+  `${slice}; return { kitIndentUnit, kitIndent, kitAutoIndentEdit, jsonHasDuplicateKeys, wspFormatCode };`,
+)(preferences, { execCommand: undefined }) as {
+  kitIndentUnit: () => string;
+  kitIndent: (ed: FakeEd, outdent?: boolean) => boolean;
+  jsonHasDuplicateKeys: (src: string) => boolean;
+  wspFormatCode: (code: string, lang?: string) => { code: string; error?: string };
+};
+
+interface FakeEd {
+  value: string;
+  selectionStart: number;
+  selectionEnd: number;
+  focus: () => void;
+  setSelectionRange: (a: number, b?: number) => void;
+  setRangeText: (text: string, a: number, b: number, sel?: string) => void;
+  dispatchEvent: () => boolean;
+}
+function fakeEd(value: string, s: number, e = s): FakeEd {
+  const ed: FakeEd = {
+    value,
+    selectionStart: s,
+    selectionEnd: e,
+    focus() {},
+    setSelectionRange(a, b) { this.selectionStart = a; this.selectionEnd = b ?? a; },
+    setRangeText(text, a, b, sel) {
+      this.value = this.value.slice(0, a) + text + this.value.slice(b);
+      const caret = sel === "end" ? a + text.length : sel === "start" ? a : b;
+      this.selectionStart = this.selectionEnd = caret;
+    },
+    dispatchEvent() { return true; },
+  };
+  return ed;
+}
+
+Deno.test("editor bugs: indent unit follows the tab-size preference", () => {
+  eq(load(undefined).kitIndentUnit(), "  ", "default");
+  eq(load({ editorTabSize: 4, editorAutoIndent: true, editorAutoPairs: true }).kitIndentUnit(), "    ", "4 spaces");
+  assert(load({ editorTabSize: 99 }).kitIndentUnit().length === 8, "clamped to 8");
+  const k = load({ editorTabSize: 4 });
+  const ed = fakeEd("a\nb", 0, 3);
+  assert(k.kitIndent(ed, false), "multi-line indent handled");
+  eq(ed.value, "    a\n    b", "indent uses preference");
+});
+
+Deno.test("editor bugs: kitIndent excludes a line the selection only touches at column 0", () => {
+  const k = load(undefined);
+  const ed = fakeEd("a\nb\nc", 0, 2); // "a\n" — ends at start of line 2
+  assert(k.kitIndent(ed, false));
+  eq(ed.value, "  a\nb\nc", "line 2 untouched");
+});
+
+Deno.test("editor bugs: single-line outdent keeps a collapsed, shifted caret", () => {
+  const k = load(undefined);
+  const ed = fakeEd("    x = 1", 8);
+  assert(k.kitIndent(ed, true));
+  eq(ed.value, "  x = 1");
+  eq(ed.selectionStart, 6, "caret shifted by removed indent");
+  eq(ed.selectionEnd, 6, "caret stays collapsed (whole line was selected before)");
+});
+
+Deno.test("editor bugs: duplicate JSON keys are detected, formatting refuses to drop data", () => {
+  const k = load(undefined);
+  assert(k.jsonHasDuplicateKeys('{"a":1,"a":2}'), "top-level dup");
+  assert(k.jsonHasDuplicateKeys('{"a":{"x":1},"b":2,"b":3}'), "dup after nested object value");
+  assert(k.jsonHasDuplicateKeys('{"a":[1,{"x":1,"x":2}]}'), "nested dup");
+  assert(!k.jsonHasDuplicateKeys('{"a":"} not a brace","b":1}'), "brace in string is not structure");
+  assert(!k.jsonHasDuplicateKeys('{"a":1,"b":{"a":2}}'), "same key in different objects is fine");
+  const dup = k.wspFormatCode('{"a":1,"a":2}', "json");
+  assert(dup.error, "formatter reports duplicate keys");
+  eq(dup.code, '{"a":1,"a":2}', "source left unchanged");
+  eq(k.wspFormatCode('{"b":1,"a":2}', "json").code, '{\n  "b": 1,\n  "a": 2\n}\n', "normal JSON still formats");
+  assert(k.wspFormatCode("{bad", "json").error, "invalid JSON still errors");
+});
+
+Deno.test("editor bugs: overlay geometry is pinned identically on all three layers", async () => {
+  const css = await readFile("ui/editor-semantic.css", "utf8");
+  const rule = css.match(/#wsp-ed textarea\.wi-ed, #wsp-ed pre\.wi-hl, #wsp-ed pre\.wi-line-mirror \{([^}]*)\}/);
+  assert(rule, "geometry rule present");
+  for (const decl of ["letter-spacing:var(--editor-letter-spacing, normal)", "font-variant-ligatures:none", "font-kerning:none", "text-rendering:auto"]) {
+    assert(rule[1].includes(decl), `geometry rule pins ${decl}`);
+  }
+  const workspace = await readFile("ui/workspace.css", "utf8");
+  assert(workspace.includes("#wsp-ed .wi-hl-wrap textarea.wi-ed"), "mobile font rules outrank the later semantic rule");
+  assert(workspace.includes(".wi-hl-wrap.wrap .wi-hl { overflow-y: scroll; scrollbar-width: thin; }"), "wrap-mode highlight reserves the same scrollbar width");
+  const semanticJs = await readFile("ui/editor-semantic.js", "utf8");
+  assert(semanticJs.includes("editorMarkup(source, tokens, isHtml) + ' '"), "single-space sentinel, not an extra blank line");
+  assert(!semanticJs.includes("+ '\\n'"), "no trailing-newline sentinel remains");
+});
+
+Deno.test("editor bugs: mirror updates incrementally and compensates scrollbar width", async () => {
+  const src = await readFile("ui/workspace-editor.js", "utf8");
+  assert(src.includes("lines.length === rowEls.length"), "same-line-count patch path");
+  assert(src.includes("hlBasePad"), "scrollbar compensation present");
+  assert(src.includes("else wiFind();"), "Ctrl+F falls back when find UI is absent");
+  assert(src.includes('dispatchEvent(new Event("scroll"))'), "wrap toggle resyncs overlay scroll");
+  assert(src.includes("kitIndentUnit"), "Tab uses the preference indent unit");
+});
+
+Deno.test("editor bugs: completion measures caret with full typography and repositions on resize", async () => {
+  const src = await readFile("ui/editor-completion.js", "utf8");
+  assert(src.includes("'fontVariantLigatures'"), "ligatures copied to caret mirror");
+  assert(src.includes("'textRendering'"), "text-rendering copied to caret mirror");
+  assert(src.includes('document.execCommand("insertText"'), "accept preserves native undo");
+  assert(src.includes("addEventListener?.('resize', onResize)"), "popup follows caret on resize");
+  assert(src.includes("removeEventListener?.('resize', onResize)"), "resize listener cleaned up");
+});
+
+Deno.test("editor bugs: find reveals matches in wrap mode and replace-one actually replaces", async () => {
+  const src = await readFile("ui/workspace-kit-editor-find.js", "utf8");
+  assert(src.includes("row.getBoundingClientRect().top - ed.getBoundingClientRect().top"), "wrap-mode scroll uses mirror row geometry");
+  assert(src.includes("padTop"), "scroll math accounts for padding-top");
+  assert(!src.includes("run(1); return;"), "replace-one no longer jumps without replacing");
+});

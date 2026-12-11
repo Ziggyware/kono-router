@@ -25,7 +25,7 @@ const ready = () => page.waitForSelector('.sem-token[data-symbol]');
 try {
   await page.goto(origin); await open('sample.ts', source); await ready();
   assert.match(await page.locator('.sem-status').textContent(), /ES2022 and browser types/);
-  assert.equal(await page.locator('#wi-hl code').textContent(), source + '\n');
+  assert.equal(await page.locator('#wi-hl code').textContent(), source + ' ');
   assert.equal(await page.locator('#wi-hl img').count(), 0, 'source is inert text');
   const symbols = await page.locator('.sem-name').evaluateAll((els) => els.filter((e) => e.textContent === 'total').map((e) => e.dataset.symbol));
   assert.equal(symbols[0], symbols[1]); assert.equal(symbols[2], symbols[3]); assert.notEqual(symbols[0], symbols[2]);
@@ -42,7 +42,7 @@ try {
   await page.locator('.sem-toggle').click(); await ready();
   await page.locator('#wi-ed').fill('const oldName = 1;');
   await page.locator('#wi-ed').fill('const latestName = 2;'); await ready();
-  assert.equal(await page.locator('#wi-hl code').textContent(), 'const latestName = 2;\n');
+  assert.equal(await page.locator('#wi-hl code').textContent(), 'const latestName = 2; ');
   await page.locator('#wi-ed').fill('const broken =');
   await page.waitForFunction(() => document.querySelector('.sem-status').textContent.startsWith('Syntax only:'));
   assert.equal(await page.locator('.sem-token').count(), 0);

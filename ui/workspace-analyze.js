@@ -254,7 +254,8 @@ async function wspEdit(path, reload = false, at = null) {
     ed.focus();
     ed.setSelectionRange(start + Math.max(0, Math.min((at.col || 1) - 1, lines[n - 1].length)), start + lines[n - 1].length);
     const lh = parseFloat(getComputedStyle(ed).lineHeight) || 18;
-    ed.scrollTop = Math.max(0, (n - 4) * lh);
+    const padTop = parseFloat(getComputedStyle(ed).paddingTop) || 0;
+    ed.scrollTop = Math.max(0, padTop + (n - 4) * lh);
   });
 }
 async function wspSaveFile() {

@@ -49,6 +49,7 @@ function kitToggleComment(ed, path) {
   const v = ed.value;
   const ls = v.lastIndexOf("\n", s - 1) + 1;
   let le = v.indexOf("\n", e); if (le < 0) le = v.length;
+  if (e > ls && v[e - 1] === "\n") le = e - 1;
   const block = v.slice(ls, le);
   const lines = block.split("\n");
   const allMarked = lines.every((l) => !l.trim() || l.trimStart().startsWith(open.trim()));
@@ -61,7 +62,14 @@ function kitToggleComment(ed, path) {
     }
     return close ? open + l + close : l.replace(/^(\s*)/, "$1" + open);
   }).join("\n");
+  // edReplace replaces the current selection; widen it to the full block first.
+  ed.setSelectionRange(ls, le);
   edReplace(ed, next, ls, ls + next.length, true);
+}
+
+function kitIndentUnit() {
+  const n = typeof preferences !== "undefined" ? preferences.editorTabSize : 2;
+  return " ".repeat(Math.min(8, Math.max(1, n | 0)) || 2);
 }
 
 function kitIndent(ed, outdent = false) {
@@ -70,9 +78,19 @@ function kitIndent(ed, outdent = false) {
   if (!multi && !outdent) return false;
   const ls = v.lastIndexOf("\n", s - 1) + 1;
   let le = v.indexOf("\n", e); if (le < 0) le = v.length;
+  // A selection ending at column 0 does not include that line.
+  if (e > ls && v[e - 1] === "\n") le = e - 1;
+  const unit = kitIndentUnit();
   const block = v.slice(ls, le);
-  const next = block.split("\n").map((l) => outdent ? l.replace(/^(?:  |\t)/, "") : "  " + l).join("\n");
+  const next = block.split("\n").map((l) => outdent ? l.replace(new RegExp("^(?: {1," + unit.length + "}|\\t)"), "") : unit + l).join("\n");
+  // edReplace replaces the current selection; widen it to the full block first.
+  ed.setSelectionRange(ls, le);
   edReplace(ed, next, ls, ls + next.length, true);
+  if (!multi && outdent) {
+    // Single-line outdent: keep a collapsed caret, shifted by the removed indent.
+    const removed = Math.min(block.length - next.length, Math.max(0, s - ls));
+    ed.setSelectionRange(Math.max(ls, s - removed), Math.max(ls, s - removed));
+  }
   return true;
 }
 
@@ -87,7 +105,7 @@ function kitAutoIndentEdit(ed) {
   const before = v[s - 1] || "", after = v[s] || "";
   const opens = /[{([]\s*$/.test(line) || /:\s*$/.test(line) && !/:\s*\/\//.test(line);
   const pair = (before === "{" && after === "}") || (before === "[" && after === "]") || (before === "(" && after === ")");
-  const indent = base + (opens ? "  " : "");
+  const indent = base + (opens ? kitIndentUnit() : "");
   const text = pair ? `\n${indent}\n${base}` : `\n${indent}`;
   const caret = s + 1 + indent.length;
   edReplace(ed, text, caret, caret, false);
@@ -106,8 +124,15 @@ function kitEditorKeydown(e, ed) {
     const pairs = { "{": "}", "[": "]", "(": ")", "<": ">", '"': '"', "'": "'", "`": "`" };
     if (pairs[v[s - 1]] && pairs[v[s - 1]] === v[s]) {
       e.preventDefault();
-      ed.setRangeText("", s - 1, s + 1, "start");
-      ed.dispatchEvent(new Event("input", { bubbles: true }));
+      let ok = false;
+      if (typeof document.execCommand === "function") {
+        ed.setSelectionRange(s - 1, s + 1);
+        try { ok = document.execCommand("delete"); } catch { ok = false; }
+      }
+      if (!ok) {
+        ed.setRangeText("", s - 1, s + 1, "start");
+        ed.dispatchEvent(new Event("input", { bubbles: true }));
+      }
       return true;
     }
   }
@@ -132,12 +157,61 @@ function kitEditorKeydown(e, ed) {
 
 // Pure formatter: exact JSON; string/comment-aware brace formatting for JS/TS/CSS;
 // block-tag indentation for HTML that leaves <pre>/<script>/<style> bodies intact.
+// JSON.parse silently drops duplicate object keys; detect them with a
+// string-aware scan so formatting never loses data without telling the user.
+function jsonHasDuplicateKeys(src) {
+  const stack = [];
+  let i = 0;
+  const skipWs = () => { while (i < src.length && /[\s]/.test(src[i])) i++; };
+  const readString = () => {
+    let j = i + 1;
+    while (j < src.length) {
+      if (src[j] === "\\") { j += 2; continue; }
+      if (src[j] === '"') break;
+      j++;
+    }
+    const token = src.slice(i, j + 1);
+    i = j + 1;
+    try { return JSON.parse(token); } catch { return token; }
+  };
+  while (i < src.length) {
+    const ch = src[i];
+    if (/\s|,|:/.test(ch)) { i++; continue; }
+    if (ch === "{") { stack.push({ keys: new Set(), key: true }); i++; continue; }
+    if (ch === "[") { stack.push({ keys: null, key: false }); i++; continue; }
+    if (ch === "}" || ch === "]") {
+      stack.pop(); i++;
+      const parent = stack[stack.length - 1];
+      if (parent?.keys) parent.key = true;
+      continue;
+    }
+    if (ch === '"') {
+      const value = readString();
+      const top = stack[stack.length - 1];
+      if (top?.keys && top.key) {
+        if (top.keys.has(value)) return true;
+        top.keys.add(value); top.key = false;
+      } else if (top?.keys) top.key = true;
+      continue;
+    }
+    // Numbers/literals: consume the token, then (in an object) a value just ended.
+    while (i < src.length && !/[\s,\]}]/.test(src[i])) i++;
+    const top = stack[stack.length - 1];
+    if (top?.keys) top.key = true;
+  }
+  return false;
+}
+
 function wspFormatCode(text, lang = "") {
   const src = String(text || "").replace(/\r\n/g, "\n");
   const l = String(lang || "").toLowerCase();
   if (!src.trim()) return { code: src };
   if (l === "json" || (!l && /^[\[{]/.test(src.trim()))) {
-    try { return { code: JSON.stringify(JSON.parse(src), null, 2) + "\n" }; }
+    try {
+      const parsed = JSON.parse(src);
+      if (jsonHasDuplicateKeys(src)) return { code: src, error: "duplicate JSON keys would be dropped by formatting; left unchanged" };
+      return { code: JSON.stringify(parsed, null, 2) + "\n" };
+    }
     catch (e) { if (l === "json") return { code: src, error: e.message }; }
   }
   if (["js", "ts", "jsx", "tsx", "css"].includes(l)) {
@@ -260,8 +334,10 @@ function kitFormatEditor() {
   if (r.error) { toast("format: " + r.error, true); return; }
   if (r.code === ed.value) { toast("already formatted"); return; }
   const top = ed.scrollTop;
+  const caret = ed.selectionStart, caretEnd = ed.selectionEnd;
   let native = false;
-  if (document.activeElement === ed && typeof document.execCommand === "function") {
+  if (typeof document.execCommand === "function") {
+    ed.focus({ preventScroll: true });
     ed.setSelectionRange(0, ed.value.length);
     try { native = document.execCommand("insertText", false, r.code); } catch { native = false; }
   }
@@ -269,6 +345,8 @@ function kitFormatEditor() {
     ed.setRangeText(r.code, 0, ed.value.length, "start");
     ed.dispatchEvent(new Event("input", { bubbles: true }));
   }
+  // Formatting must not teleport the caret to the end (execCommand) or 0.
+  try { ed.setSelectionRange(Math.min(caret, r.code.length), Math.min(caretEnd, r.code.length)); } catch { /* detached */ }
   ed.scrollTop = top;
   toast("formatted " + wsp.editing);
 }

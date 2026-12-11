@@ -55,7 +55,7 @@ function editorAttach(ed, path) {
     detail.textContent = token?.detail || 'No token selected. Values requiring execution remain unknown.';
     globalThis.wspSemanticDockUpdate?.({ path, status: status.textContent, detail: detail.textContent });
   };
-  const fallback = () => { code.innerHTML = highlightCode(ed.value, langOf(path)) + '\n'; scroll(); };
+  const fallback = () => { code.innerHTML = highlightCode(ed.value, langOf(path)) + ' '; scroll(); };
   const stop = () => { worker?.terminate(); worker = null; busy = false; clearTimeout(deadline); };
   const sync = () => {
     if (source === ed.value) { scroll(); return; }
@@ -92,7 +92,7 @@ function editorAttach(ed, path) {
           clearTimeout(deadline); busy = false;
           tokens = data.tokens;
           status.textContent = data.status + (project.note ? ' ' + project.note : '');
-          if (tokens.length) code.innerHTML = editorMarkup(source, tokens, isHtml) + '\n';
+          if (tokens.length) code.innerHTML = editorMarkup(source, tokens, isHtml) + ' ';
           scroll(); inspect();
         };
         busy = true; worker.postMessage({ id, path, source, files: project.files });

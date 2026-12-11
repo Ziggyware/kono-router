@@ -189,7 +189,7 @@ Deno.test("studio assets & mobile CSS: load order, safe areas, scaling, no overf
     "env(safe-area-inset-bottom)",
     '#wsp-stage[data-scaled="1"] #wsp-frame',
     "scale(var(--vp-scale, 1))",
-    "#wsp-ed textarea.wi-ed, #wsp-ed pre.wi-hl",
+    "#wsp-ed .wi-hl-wrap textarea.wi-ed, #wsp-ed .wi-hl-wrap pre.wi-hl",
     "@media (prefers-reduced-motion: reduce)",
     'data-wtab="chat"',
   ]) {

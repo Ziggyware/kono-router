@@ -22,7 +22,7 @@ function editorCompletionAttach(ed, path) {
   const position = () => {
     if (typeof getComputedStyle !== 'function' || !wrap.getBoundingClientRect) return;
     const style = getComputedStyle(ed), mirror = document.createElement('div'), marker = document.createElement('span');
-    const props = ['fontFamily','fontSize','fontWeight','fontStyle','fontStretch','lineHeight','letterSpacing','wordSpacing','textTransform','textIndent','tabSize','paddingTop','paddingRight','paddingBottom','paddingLeft','borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth','boxSizing'];
+    const props = ['fontFamily','fontSize','fontWeight','fontStyle','fontStretch','fontVariantLigatures','fontKerning','textRendering','lineHeight','letterSpacing','wordSpacing','textTransform','textIndent','tabSize','paddingTop','paddingRight','paddingBottom','paddingLeft','borderTopWidth','borderRightWidth','borderBottomWidth','borderLeftWidth','boxSizing'];
     Object.assign(mirror.style, {position:'absolute', visibility:'hidden', pointerEvents:'none', left:'0', top:'0', width:ed.clientWidth + 'px', whiteSpace:style.whiteSpace, overflowWrap:style.overflowWrap, wordBreak:style.wordBreak});
     for (const prop of props) mirror.style[prop] = style[prop];
     mirror.textContent = ed.value.slice(0, ed.selectionStart); marker.textContent = '\u200b'; mirror.append(marker); wrap.append(mirror);
@@ -52,7 +52,13 @@ function editorCompletionAttach(ed, path) {
   const accept = (index) => {
     const item = items[index], snap = snapshot;
     if (!item || !snap || !ed.isConnected || ed.value !== snap.source || ed.selectionStart !== snap.offset || ed.selectionEnd !== snap.offset) { close(); return; }
-    close(); ed.focus({ preventScroll: true }); ed.setRangeText(item.name, snap.start, snap.end, 'end');
+    close(); ed.focus({ preventScroll: true });
+    let done = false;
+    if (typeof document.execCommand === "function") {
+      ed.setSelectionRange(snap.start, snap.end);
+      try { done = document.execCommand("insertText", false, item.name); } catch { done = false; }
+    }
+    if (!done) ed.setRangeText(item.name, snap.start, snap.end, 'end');
     applying = true;
     try { ed.dispatchEvent(new Event('input', { bubbles: true })); } finally { applying = false; }
   };
@@ -123,7 +129,9 @@ function editorCompletionAttach(ed, path) {
   list.addEventListener('scroll', more);
   const click = () => close();
   const scroll = () => { if (!box.hidden) position(); };
+  const onResize = () => { if (!box.hidden) position(); };
   ed.addEventListener('input', input); ed.addEventListener('keydown', keydown); ed.addEventListener('click', click); ed.addEventListener('scroll', scroll);
+  globalThis.addEventListener?.('resize', onResize);
   toggle.addEventListener('click', () => { enabled = !enabled; store.set('editor.completion.enabled', enabled); toggle.setAttribute('aria-pressed', String(enabled)); close(); });
-  return () => { close(); terminate(); list.removeEventListener('scroll', more); ed.removeEventListener('scroll', scroll); ed.removeEventListener('input', input); ed.removeEventListener('keydown', keydown); ed.removeEventListener('click', click); };
+  return () => { close(); terminate(); list.removeEventListener('scroll', more); ed.removeEventListener('scroll', scroll); ed.removeEventListener('input', input); ed.removeEventListener('keydown', keydown); ed.removeEventListener('click', click); globalThis.removeEventListener?.('resize', onResize); };
 }

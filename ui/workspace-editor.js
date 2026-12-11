@@ -204,21 +204,33 @@ if (savedLayout) $("#wsp-layout").value = savedLayout;
 // number stays beside its first visual row even when a long line wraps.
 function editorLineNumbers(ed, wrap) {
   const mirror = wrap.querySelector('.wi-line-mirror');
-  let source = null, digits = 1, gutter = 0;
+  let source = null, digits = 1, gutter = 0, rowEls = null, hlBasePad = undefined;
   const canvas = document.createElement('canvas');
   let context = null;
   try { context = canvas.getContext?.('2d') || null; } catch { /* use the conservative font-size fallback */ }
   const sync = () => {
     if (source !== ed.value) {
-      source = ed.value;
-      const lines = source.split('\n'), fragment = document.createDocumentFragment();
+      const next = ed.value;
+      const lines = next.split('\n');
       digits = String(lines.length).length;
-      lines.forEach((line, index) => {
-        const row = document.createElement('span');
-        row.className = 'wi-line-row'; row.dataset.line = String(index + 1);
-        row.textContent = line || '\u200b'; fragment.append(row);
-      });
-      mirror.replaceChildren(fragment);
+      if (rowEls && lines.length === rowEls.length) {
+        // Same line count: patch only rows whose text changed instead of
+        // rebuilding the mirror DOM subtree on every keystroke.
+        lines.forEach((line, index) => {
+          const text = line || '\u200b';
+          if (rowEls[index].textContent !== text) rowEls[index].textContent = text;
+        });
+      } else {
+        const fragment = document.createDocumentFragment();
+        rowEls = lines.map((line, index) => {
+          const row = document.createElement('span');
+          row.className = 'wi-line-row'; row.dataset.line = String(index + 1);
+          row.textContent = line || '\u200b'; fragment.append(row);
+          return row;
+        });
+        mirror.replaceChildren(fragment);
+      }
+      source = next;
     }
     // Measure the widest digit in the actual editor font, including custom
     // families. A size-based fallback is deliberately conservative when
@@ -235,6 +247,18 @@ function editorLineNumbers(ed, wrap) {
     if (width !== gutter) { gutter = width; wrap.style.setProperty('--wi-gutter-width', `${width}px`); }
     mirror.style.width = `${ed.clientWidth}px`;
     mirror.style.transform = `translateY(${-ed.scrollTop}px)`;
+    // The textarea's classic scrollbar narrows its client width, but the
+    // highlight <pre> (overflow hidden/scroll) may not reserve the same
+    // width, so wrapped lines broke at different columns. Widen the <pre>'s
+    // right padding by the difference so both layers wrap identically.
+    const hl = wrap.querySelector?.('.wi-hl');
+    if (hl && hl !== mirror) {
+      const sb = Math.max(0, (ed.offsetWidth || 0) - (ed.clientWidth || 0)) - Math.max(0, (hl.offsetWidth || 0) - (hl.clientWidth || 0));
+      if (sb > 0) {
+        if (hlBasePad === undefined) hlBasePad = typeof getComputedStyle === 'function' ? parseFloat(getComputedStyle(hl).paddingRight) : NaN;
+        if (Number.isFinite(hlBasePad)) hl.style.paddingRight = `${hlBasePad + sb}px`;
+      } else if (hlBasePad !== undefined) hl.style.paddingRight = '';
+    }
   };
   const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(sync) : null;
   resize?.observe(ed);
@@ -279,14 +303,18 @@ function wspRenderEditor(force = false) {
   ed.addEventListener("input", () => { wsp.buffer = ed.value; hlSync(); lines.sync(); if (!wsp.dirty) { wsp.dirty = true; wspRenderEditor(); } globalThis.wspKit?.onEditor?.(); });
   ed.addEventListener("keydown", (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); wspSaveFile(); }
-    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && !e.altKey) { e.preventDefault(); globalThis.wspKit?.findUI?.(); }
-    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "h" && !e.altKey) { e.preventDefault(); globalThis.wspKit?.findUI?.({ replace: true }); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && !e.altKey) { e.preventDefault(); if (globalThis.wspKit?.findUI) globalThis.wspKit.findUI(); else wiFind(); }
+    else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "h" && !e.altKey) { e.preventDefault(); if (globalThis.wspKit?.findUI) globalThis.wspKit.findUI({ replace: true }); else wiFind(true); }
     else if (e.key === "F3" && $("#wsp-find-bar")?._navigate) { e.preventDefault(); $("#wsp-find-bar")._navigate(e.shiftKey ? -1 : 1); }
     else if (e.key === "Escape" && $("#wsp-find-bar")) { e.preventDefault(); $("#wsp-find-bar").remove(); ed.focus(); }
     else if (e.key === "Tab" && !e.ctrlKey && !e.altKey) {
       e.preventDefault();
       if (globalThis.wspKit?.indent?.(ed, e.shiftKey)) return;
-      ed.setRangeText("  ", ed.selectionStart, ed.selectionEnd, "end"); ed.dispatchEvent(new Event("input"));
+      const unit = typeof kitIndentUnit === "function" ? kitIndentUnit() : "  ";
+      if (e.shiftKey) return;
+      // execCommand insertText keeps the native undo stack; setRangeText does not.
+      if (typeof edReplace === "function") edReplace(ed, unit, undefined, undefined, true);
+      else { ed.setRangeText(unit, ed.selectionStart, ed.selectionEnd, "end"); ed.dispatchEvent(new Event("input")); }
     }
     else if (globalThis.wspKit?.editorKeydown?.(e, ed)) { /* pair / auto-indent handled */ }
   });
@@ -305,6 +333,8 @@ $("#wsp-ed").addEventListener("click", (e) => {
     wsp.wrap = !wsp.wrap; store.set("wsp.wrap", wsp.wrap);
     $(".wi-hl-wrap", $("#wsp-ed"))?.classList.toggle("wrap", wsp.wrap);
     e.target.closest("[data-e]").setAttribute("aria-pressed", String(wsp.wrap));
+    // white-space change can leave stale scroll offsets on the overlay/mirror.
+    $("#wi-ed")?.dispatchEvent(new Event("scroll"));
   }
   else if (a === "ai") globalThis.wspKit?.askAboutFile?.();
   else if (a === "autofix") {

@@ -107,7 +107,7 @@ $("#wsp-ed")?.addEventListener("pointerdown", (e) => {
   if (!ed) return;
   haptic(4);
   if (sym === "undo" || sym === "redo") { ed.focus({ preventScroll: true }); try { document.execCommand(sym); } catch { toast(sym + " unavailable", true); } }
-  else if (sym === "tab") { if (!kitIndent(ed, false)) kitInsertToken(ed, "  "); }
+  else if (sym === "tab") { if (!kitIndent(ed, false)) kitInsertToken(ed, typeof kitIndentUnit === "function" ? kitIndentUnit() : "  "); }
   else if (sym === "untab") kitIndent(ed, true);
   else if (sym === "comment") kitToggleComment(ed, wsp.editing || "");
   else if (sym === "save") wspSaveFile();

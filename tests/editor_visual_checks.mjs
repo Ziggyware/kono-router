@@ -42,7 +42,7 @@ export async function checkEditorVisual(page, open) {
     const aligned = await page.evaluate(() => {
       const ed = document.querySelector('#wi-ed'), pre = document.querySelector('#wi-hl');
       const a = getComputedStyle(ed), b = getComputedStyle(pre);
-      return ed.scrollTop === pre.scrollTop && ed.scrollLeft === pre.scrollLeft && ['fontFamily', 'fontSize', 'lineHeight', 'padding', 'tabSize', 'letterSpacing'].every((key) => a[key] === b[key]);
+      return ed.scrollTop === pre.scrollTop && ed.scrollLeft === pre.scrollLeft && ['fontFamily', 'fontSize', 'lineHeight', 'padding', 'tabSize', 'letterSpacing', 'wordSpacing', 'fontVariantLigatures', 'fontKerning', 'textRendering'].every((key) => a[key] === b[key]);
     });
     assert(aligned, `${width}: overlay geometry and scroll`);
     assert.equal(await page.locator('.wi-line-mirror').evaluate((el) => getComputedStyle(el).transform), 'matrix(1, 0, 0, 1, 0, -130)');
@@ -52,7 +52,7 @@ export async function checkEditorVisual(page, open) {
     const geometry = await page.evaluate(() => {
       const ed = document.querySelector('#wi-ed'), rows = document.querySelectorAll('.wi-line-row'), mirror = document.querySelector('.wi-line-mirror');
       const a = getComputedStyle(ed), b = getComputedStyle(mirror);
-      return { first: rows[0].getBoundingClientRect().height, wrapped: rows[1].getBoundingClientRect().height, thirdTop: rows[2].getBoundingClientRect().top, secondBottom: rows[1].getBoundingClientRect().bottom, same: ['fontFamily', 'fontSize', 'lineHeight', 'padding', 'tabSize', 'letterSpacing'].every((key) => a[key] === b[key]) };
+      return { first: rows[0].getBoundingClientRect().height, wrapped: rows[1].getBoundingClientRect().height, thirdTop: rows[2].getBoundingClientRect().top, secondBottom: rows[1].getBoundingClientRect().bottom, same: ['fontFamily', 'fontSize', 'lineHeight', 'padding', 'tabSize', 'letterSpacing', 'wordSpacing', 'fontVariantLigatures', 'fontKerning', 'textRendering'].every((key) => a[key] === b[key]) };
     });
     assert(geometry.same && geometry.wrapped > geometry.first && Math.abs(geometry.thirdTop - geometry.secondBottom) < 1, `${width}: wrapped logical line geometry`);
     await page.locator('#wi-ed').fill('first\nsecond\n');
@@ -100,6 +100,6 @@ export async function checkEditorVisual(page, open) {
   await page.evaluate(() => { globalThis.Worker = class { constructor() { throw new Error('workers blocked'); } }; });
   await open('fallback.ts', 'const visible = 1;');
   await page.waitForFunction(() => document.querySelector('.sem-status').textContent.includes('workers unavailable'));
-  assert.equal(await page.locator('#wi-hl code').textContent(), 'const visible = 1;\n');
+  assert.equal(await page.locator('#wi-hl code').textContent(), 'const visible = 1; ');
   assert.equal(await page.inputValue('#wi-ed'), 'const visible = 1;');
 }

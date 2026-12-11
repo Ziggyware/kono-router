@@ -597,7 +597,7 @@ body.split-armed iframe { pointer-events: none; }
 .wi-line-row { display: block; position: relative; min-height: 1lh; }
 .wi-line-row::before { content: attr(data-line); position: absolute; right: calc(100% + var(--wi-code-padding)); width: var(--wi-gutter-width); box-sizing: border-box; padding-right: 5px; text-align: right; white-space: nowrap; color: var(--mid); }
 
-.wi-hl { border: 0; border-radius: 0; position: absolute; inset: 0; margin: 0; padding: 8px 10px; overflow: hidden; background: var(--bg-2); color: var(--fg); font: 400 12px/1.55 var(--mono); white-space: pre; pointer-events: none; tab-size: 2; }
+.wi-hl { border: 0; border-radius: 0; position: absolute; inset: 0; margin: 0; padding: 8px 10px; overflow: hidden; background: var(--bg-2); color: var(--fg); font: 400 12px/1.55 var(--mono); white-space: pre; pointer-events: none; tab-size: 2; font-variant-ligatures: none; letter-spacing: normal; }
 .wi-hl code { font: inherit; background: none; padding: 0; }
 textarea.wi-ed.hl { position: relative; z-index: 1; background: transparent; color: transparent; caret-color: var(--fg); }
 .wi-results { flex: none; max-height: 42%; overflow: auto; border-bottom: 1px solid var(--line); background: var(--bg); }
