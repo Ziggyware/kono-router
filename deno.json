@@ -10,6 +10,7 @@
     "index:check": "deno run -A code-index/cli.ts check",
     "idx": "deno run -A code-index/cli.ts",
     "timing:audit": "deno run -A scripts/audit-timings.ts",
+    "live:verify": "deno run -A scripts/live-verify.ts",
     "settings:docs": "deno run -A scripts/settings-reference.ts"
   },
   "unstable": [

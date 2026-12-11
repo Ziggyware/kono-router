@@ -327,3 +327,20 @@ This is a working backlog, not a release plan. Items are grounded in code inspec
 - [x] Clear model/key on provider selection to avoid carrying credentials across providers; document custom account URLs and probe requirements.
 - [x] Load model ids from the endpoint through the router (`POST /v1/admin/specific-endpoints/models`, `GET <base>/models`, bounded to 256 KiB / 500 ids / `KONO_SPECIFIC_MODELS_MS`) so the key stays server-side; the picker fills the still-editable model field and admits nothing.
 - [ ] Live-verify provider presets with the user's account/model/key combinations; URL suggestions are not validated preferred entries.
+
+## Live verification harness — 2026-12-10
+
+- [x] Add opt-in `scripts/live-verify.ts` (`deno task live:verify`): read-only
+  probes by default (health/models/storage/dashboard/OpenAPI); chat, stream,
+  images, MCP calls, A2A tasks and the admin specific-endpoints view each
+  behind an explicit `KONO_LIVE_*=1` flag. Degraded completions and
+  `still_processing` images are never counted as pass; skipped probes report
+  `skip`. Secrets/credential URLs are redacted from output. Offline coverage
+  in `tests/live_verify_test.ts` (7 tests). See [live-verification.md](live-verification.md).
+- [x] Recorded local run passes all 14 probes across flag-gated runs against
+  a locally started server with keyless upstreams (see runbook). A2A probe
+  uses `message/send` (not `tasks/send`) per `routes/protocols/a2a.ts:270`.
+- [ ] Still open (needs owner's deployment/accounts/devices, see runbook
+  manual checklist): deployed-instance run, your provider keys/presets,
+  Google Sheets live sync, the reported live `120s` deadline, Turso
+  restart-durability, Safari/Firefox/real-phone/assistive-tech checks.

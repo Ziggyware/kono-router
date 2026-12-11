@@ -38,6 +38,13 @@ upstream models, external services, permissions and browser tool transport.
 
 ## Still unverified or limited
 
+- An opt-in live harness now exists (`scripts/live-verify.ts`, `deno task
+  live:verify`, runbook in `live-verification.md`) and passed locally on
+  2026-12-10 against keyless upstreams for health/models/storage/dashboard/
+  OpenAPI/chat/stream/images/MCP/A2A/specific-endpoints probes. That does
+  **not** verify the deployed instance, your keys/accounts, Turso
+  restart-durability, or non-Chromium/real-device/assistive-tech use —
+  those remain below.
 - Live model providers, authentication, rate limits, real MCP/A2A peers, remote
   Turso/libSQL durability and provider failover were not exercised against live
   services. Most such tests use mocks. Eight external KV tests remain skipped.
