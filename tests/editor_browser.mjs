@@ -36,6 +36,20 @@ try {
   assert.match(await page.locator('.wi-status').textContent(), /Ln 1, Col 6/);
   assert.equal(await page.locator('.wi-adorn-box.is-occurrence').count(), 4, 'plain occurrences of total highlighted');
   assert((await page.locator('.wi-caret-line').boundingBox())?.height > 0, 'caret line shown');
+  // Toolbar dropdown: secondary actions live behind the ⋯ menu.
+  assert.equal(await page.locator('#wi-menu').isHidden(), true, 'menu starts hidden');
+  await page.locator('#wi-menu-btn').click();
+  assert.equal(await page.locator('#wi-menu').isVisible(), true, 'menu opens');
+  assert.equal(await page.locator('#wi-menu-btn').getAttribute('aria-expanded'), 'true');
+  await page.locator('#wi-menu [data-e="actions"]').click();
+  assert.equal(await page.locator('#wi-menu').isHidden(), true, 'menu closes after an action');
+  await page.waitForSelector('.wi-smart-menu');
+  assert.equal(await page.locator('.wi-smart-menu').isVisible(), true, 'smart actions menu opens from dropdown');
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('.wi-smart-menu').count(), 0, 'Escape closes smart menu');
+  await page.locator('#wi-menu-btn').click();
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#wi-menu').isHidden(), true, 'Escape closes dropdown');
   for (const theme of ['light', 'dark']) {
     await page.evaluate((t) => setTheme(t), theme);
     assert((await page.locator('.wi-hl .hl-kw').first().boundingBox()).width > 0);

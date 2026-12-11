@@ -77,11 +77,11 @@ function editorWordContext(src, tok) {
   if (next === ":" && (prev === "{" || prev === ",")) return "key";
   return "plain";
 }
-function editorWordAt(src, tokens, caret) {
+function editorWordAt(tokens, caret) {
   return tokens.find((t) => t.kind === "word" && t.start <= caret && caret <= t.end) || null;
 }
 function editorFindOccurrences(src, tokens, caret, cap = 200) {
-  const target = editorWordAt(src, tokens, caret);
+  const target = editorWordAt(tokens, caret);
   if (!target) return [];
   const ctx = editorWordContext(src, target);
   const out = [];
@@ -93,7 +93,7 @@ function editorFindOccurrences(src, tokens, caret, cap = 200) {
   }
   return out;
 }
-function editorBracketMatch(src, tokens, caret) {
+function editorBracketMatch(tokens, caret) {
   const brackets = tokens.filter((t) => t.kind === "bracket");
   const pairOf = { "(": ")", "[": "]", "{": "}", ")": "(", "]": "[", "}": "{" };
   const opens = { "(": 1, "[": 1, "{": 1 };
@@ -196,7 +196,7 @@ function editorEvaluateAt(src, tokens, caret) {
     return `string · ${inner.length} chars`;
   }
   if (tok && (tok.text === "[" || tok.text === "{")) {
-    const match = editorBracketMatch(src, tokens, tok.start);
+    const match = editorBracketMatch(tokens, tok.start);
     if (match) {
       // Count top-level commas: commas inside tokens (strings) don't count;
       // bracket tokens inside change depth as we walk gaps between tokens.

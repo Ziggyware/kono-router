@@ -89,3 +89,8 @@
 .wi-smart-menu button { text-align:left; border:0; background:none; color:var(--fg); font:12px/1.5 var(--sans); padding:5px 8px; border-radius:4px; cursor:pointer; }
 .wi-smart-menu button:hover:not(:disabled) { background:var(--acc-soft); }
 .wi-smart-menu button:disabled { color:var(--dim); cursor:default; }
+.wi-menu-wrap { position:relative; display:inline-flex; }
+.wi-menu { position:absolute; z-index:7; top:calc(100% + 4px); left:0; min-width:190px; display:flex; flex-direction:column; border:1px solid var(--line-2); border-radius:6px; box-shadow:0 6px 24px #0005; background:var(--bg-2); padding:4px; }
+.wi-menu[hidden] { display:none; }
+.wi-menu button { text-align:left; border:0; background:none; color:var(--fg); font:12px/1.5 var(--sans); padding:5px 8px; border-radius:4px; cursor:pointer; }
+.wi-menu button:hover, .wi-menu button:focus-visible { background:var(--acc-soft); }

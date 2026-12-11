@@ -226,6 +226,10 @@ export const LESSON_CORRECTIONS: Record<string, string> = {
   tool_not_declared: "Call only tools that are declared for this request; never invent a tool name.",
   feedback_thumbs_down: "The previous approach was rated down for this task class: be more careful, verify before answering, and keep the answer focused.",
   completion_error: "Prefer the simplest reliable path: answer directly, avoid speculative tool calls, and verify the final result.",
+  // --- Compounding Browser ESM / TSX / ws_check lessons ---
+  preview_module_cjs: "Pin esm.sh imports in an <script type=\"importmap\"> with ?external=react,react-dom,three (e.g. \"https://esm.sh/@react-three/fiber@8.17.10?external=react,react-dom,three\") so sub-dependencies share one ESM instance and never emit CommonJS require().",
+  preview_jsx_ts_syntax: "Never rewrite TSX/JSX to React.createElement or abandon the framework: either use JSDoc types (/** @type {...} */) in plain .js modules, or set data-presets=\"react,typescript\" on <script type=\"text/babel\" data-type=\"module\">.",
+  ws_check_html_script: "Never put TypeScript syntax (: Type, as Type, non-null !) inside a raw HTML <script type=\"module\"> — browsers reject TS tokens at runtime. Use JSDoc comments (/** @type {HTMLElement | null} */) to satisfy ws_check without breaking the browser.",
 };
 
 export function correctionFor(signature: string): string {

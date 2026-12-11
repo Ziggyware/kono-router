@@ -218,7 +218,7 @@ function wspRenderEditor(force = false) {
   const body = c?.binary
     ? (/^image\//.test(c.mime) ? `<img class="wi-img" alt="${esc(path)}" src="${wspDataUrl(c)}">` : `<div class="wi-hint">binary · ${esc(c.mime || "unknown type")}</div>`)
     : `<div class="wi-hl-wrap${wsp.wrap ? " wrap" : ""}"><div class="wi-gutter-bg" aria-hidden="true"></div><pre class="wi-line-mirror" aria-hidden="true"></pre><pre class="wi-hl" id="wi-hl" aria-hidden="true"><code></code></pre><textarea class="wi-ed hl" id="wi-ed" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Edit ${esc(path)}"></textarea></div>`;
-  pane.innerHTML = `<div class="wi-acts">${c?.binary ? "" : `<button type="button" data-e="save">save</button><button type="button" data-e="revert">revert</button><button type="button" data-e="find" title="Find in file or workspace (Ctrl/⌘+F)">find</button><button type="button" data-e="def" title="Go to definition of the symbol at the caret">go to def</button><button type="button" data-e="refs" title="Occurrences of the word at the caret in this file">references</button><button type="button" data-e="rename" title="Preview a semantic rename of a function-local JS/TS binding in this file">rename</button><button type="button" data-e="diag" title="Build-time (ws_check) and run-time diagnostics">diagnostics</button><button type="button" data-e="actions" aria-haspopup="menu" aria-expanded="false" title="Context actions for the caret or selection">actions</button><button type="button" data-e="wrap" aria-pressed="${wsp.wrap}" title="Toggle line wrap">wrap</button><button type="button" data-e="autofix" id="wi-autofix" aria-pressed="${wsp.autofix ? "true" : "false"}" title="Automatically fix errors when they appear">auto-fix ${wsp.autofix ? "on" : "off"}</button><button type="button" data-e="ai" title="Ask the agent about this file or selection">✦ ask AI</button>`}<span class="ed-path" title="${esc(path)}">${esc(path)}</span></div>${c?.binary ? "" : `<div class="wi-results" id="wi-results" hidden></div>`}${body}${c?.binary ? "" : (globalThis.wspKit?.editorBarHTML?.(path) ?? "")}`;
+  pane.innerHTML = `<div class="wi-acts">${c?.binary ? "" : `<button type="button" data-e="save">save</button><button type="button" data-e="revert">revert</button><div class="wi-menu-wrap"><button type="button" class="wi-menu-btn" id="wi-menu-btn" title="Editor actions" aria-haspopup="menu" aria-expanded="false" aria-controls="wi-menu">⋯</button><div class="wi-menu" id="wi-menu" role="menu" aria-label="Editor actions" hidden><button type="button" role="menuitem" data-e="find" title="Find in file or workspace (Ctrl/⌘+F)">find</button><button type="button" role="menuitem" data-e="def" title="Go to definition of the symbol at the caret">go to def</button><button type="button" role="menuitem" data-e="refs" title="Occurrences of the word at the caret in this file">references</button><button type="button" role="menuitem" data-e="rename" title="Preview a semantic rename of a function-local JS/TS binding in this file">rename</button><button type="button" role="menuitem" data-e="diag" title="Build-time (ws_check) and run-time diagnostics">diagnostics</button><button type="button" role="menuitem" data-e="actions" aria-haspopup="menu" aria-expanded="false" title="Context actions for the caret or selection">actions</button><button type="button" role="menuitem" data-e="wrap" aria-pressed="${wsp.wrap}" title="Toggle line wrap">wrap</button><button type="button" role="menuitem" data-e="autofix" id="wi-autofix" aria-pressed="${wsp.autofix ? "true" : "false"}" title="Automatically fix errors when they appear">auto-fix ${wsp.autofix ? "on" : "off"}</button><button type="button" role="menuitem" data-e="ai" title="Ask the agent about this file or selection">✦ ask AI</button></div></div>`}<span class="ed-path" title="${esc(path)}">${esc(path)}</span></div>${c?.binary ? "" : `<div class="wi-results" id="wi-results" hidden></div>`}${body}${c?.binary ? "" : (globalThis.wspKit?.editorBarHTML?.(path) ?? "")}`;
   const ed = $("#wi-ed");
   if (!ed) return;
   ed.value = wsp.buffer ?? c?.content ?? "";
@@ -227,13 +227,11 @@ function wspRenderEditor(force = false) {
   const lines = editorLineNumbers(ed, ed.parentElement);
   const adorn = editorAdornAttach(ed, path);
   const detachCompletion = editorCompletionAttach(ed, path);
-  detachEditor = () => { lines.detach(); detachCompletion(); adorn.detach(); };
   const hlSync = adorn.sync;
-  ed.addEventListener("scroll", hlSync);
   hlSync();
   globalThis.improvementUI?.(ed, path);
-  ed.addEventListener("input", () => { wsp.buffer = ed.value; hlSync(); lines.sync(); if (!wsp.dirty) { wsp.dirty = true; wspRenderEditor(); } globalThis.wspKit?.onEditor?.(); });
-  ed.addEventListener("keydown", (e) => {
+  const onEditorInput = () => { wsp.buffer = ed.value; hlSync(); lines.sync(); if (!wsp.dirty) { wsp.dirty = true; wspRenderEditor(); } globalThis.wspKit?.onEditor?.(); };
+  const onEditorKeydown = (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); wspSaveFile(); }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && !e.altKey) { e.preventDefault(); if (globalThis.wspKit?.findUI) globalThis.wspKit.findUI(); else wiFind(); }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "h" && !e.altKey) { e.preventDefault(); if (globalThis.wspKit?.findUI) globalThis.wspKit.findUI({ replace: true }); else wiFind(true); }
@@ -265,10 +263,10 @@ function wspRenderEditor(force = false) {
       else { ed.setRangeText(unit, ed.selectionStart, ed.selectionEnd, "end"); ed.dispatchEvent(new Event("input", { bubbles: true })); }
     }
     else if (globalThis.wspKit?.editorKeydown?.(e, ed)) { /* pair / auto-indent handled */ }
-  });
+  };
   // Smart paste: shift multi-line clipboard text so its relative indentation
   // lands correctly at the caret line, preserving the native undo stack.
-  ed.addEventListener("paste", (e) => {
+  const onEditorPaste = (e) => {
     const text = e.clipboardData?.getData("text/plain");
     if (!text || !text.includes("\n")) return;
     const v = ed.value, s = ed.selectionStart, en = ed.selectionEnd;
@@ -301,11 +299,34 @@ function wspRenderEditor(force = false) {
     if (inLeadingWs) ed.setSelectionRange(ls, en);
     if (typeof edReplace === "function") edReplace(ed, shifted, undefined, undefined, true);
     else { ed.setRangeText(shifted, ed.selectionStart, ed.selectionEnd, "end"); ed.dispatchEvent(new Event("input", { bubbles: true })); }
-  });
+  };
+  ed.addEventListener("scroll", hlSync);
+  ed.addEventListener("input", onEditorInput);
+  ed.addEventListener("keydown", onEditorKeydown);
+  ed.addEventListener("paste", onEditorPaste);
+  detachEditor = () => {
+    ed.removeEventListener("scroll", hlSync);
+    ed.removeEventListener("input", onEditorInput);
+    ed.removeEventListener("keydown", onEditorKeydown);
+    ed.removeEventListener("paste", onEditorPaste);
+    lines.detach(); detachCompletion(); adorn.detach();
+  };
 }
 $("#wsp-ed").addEventListener("click", (e) => {
+  const menuBtn = e.target.closest("#wi-menu-btn");
+  const menu = $("#wi-menu", $("#wsp-ed"));
+  const closeMenu = () => { if (menu) menu.hidden = true; $("#wi-menu-btn")?.setAttribute("aria-expanded", "false"); };
+  if (menuBtn && menu) {
+    const opening = menu.hidden;
+    menu.hidden = !opening;
+    menuBtn.setAttribute("aria-expanded", String(opening));
+    if (opening) menu.querySelector("[role='menuitem']")?.focus();
+    return;
+  }
+  if (menu && !menu.hidden && !e.target.closest(".wi-menu")) closeMenu();
   const a = e.target.closest("[data-e]")?.dataset.e;
   if (!a) return;
+  closeMenu();
   if (a === "save") wspSaveFile();
   else if (a === "revert") { wsp.dirty = false; wsp.buffer = null; wsp.stale = null; wspEdit(wsp.editing, true); }
   else if (a === "find") { if (globalThis.wspKit?.findUI) globalThis.wspKit.findUI(); else wiFind(); }
@@ -333,3 +354,13 @@ $("#wsp-ed").addEventListener("click", (e) => {
   }
 });
 
+$("#wsp-ed").addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  const menu = $("#wi-menu", $("#wsp-ed"));
+  if (menu && !menu.hidden) {
+    e.preventDefault(); e.stopPropagation();
+    menu.hidden = true;
+    $("#wi-menu-btn")?.setAttribute("aria-expanded", "false");
+    $("#wi-ed")?.focus({ preventScroll: true });
+  }
+}, true);

@@ -202,7 +202,7 @@ function editorAdornAttach(ed, path) {
     const { line, col } = editorLineCol(starts, caret);
 
     const items = [];
-    const match = ed.selectionStart === ed.selectionEnd ? editorBracketMatch(ed.value, tokens, caret) : null;
+    const match = ed.selectionStart === ed.selectionEnd ? editorBracketMatch(tokens, caret) : null;
     if (match) items.push({ start: match[0], end: match[0] + 1, cls: "is-match" }, { start: match[1], end: match[1] + 1, cls: "is-match" });
     for (const o of editorFindOccurrences(ed.value, tokens, ed.selectionStart)) items.push({ ...o, cls: "is-occurrence" });
     if (rulesEnabled() && typeof globalThis.editorRulesRun === "function") {

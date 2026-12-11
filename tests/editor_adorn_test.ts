@@ -15,7 +15,7 @@ vm.runInContext(await readFile("ui/editor-adorn.js", "utf8"), ctx);
 const api = ctx as unknown as {
   editorScanTokens: (s: string) => Array<{ start: number; end: number; kind: string; text: string }>;
   editorFindOccurrences: (s: string, t: unknown[], caret: number) => Array<{ start: number; end: number }>;
-  editorBracketMatch: (s: string, t: unknown[], caret: number) => [number, number] | null;
+  editorBracketMatch: (t: unknown[], caret: number) => [number, number] | null;
   editorEvaluateAt: (s: string, t: unknown[], caret: number) => string | null;
   editorWordOccurrences: (s: string, caret: number) => Array<{ start: number; end: number }>;
   editorRulesRun: (s: string, p: string, c?: object) => Array<{ rule: string; severity: string; message: string }>;
@@ -38,14 +38,14 @@ Deno.test("adorn: bracket matching skips strings and nests correctly", () => {
   const src = 'const s = "{";\nif (x) { f({ a: 1 }); }';
   const tokens = api.editorScanTokens(src);
   const open = src.lastIndexOf("{");
-  const m = api.editorBracketMatch(src, tokens, open);
+  const m = api.editorBracketMatch(tokens, open);
   assert(m, "outer brace matched");
   eq(m[0], open);
   eq(src[m[1]], "}");
   const inner = src.indexOf("{ a: 1 }");
-  const m2 = api.editorBracketMatch(src, tokens, inner);
+  const m2 = api.editorBracketMatch(tokens, inner);
   assert(m2 && src[m2[1]] === "}", "inner brace matched");
-  eq(api.editorBracketMatch(src, tokens, src.indexOf('"')), null, "bracket in string ignored");
+  eq(api.editorBracketMatch(tokens, src.indexOf('"')), null, "bracket in string ignored");
 });
 
 Deno.test("adorn: evaluated values without eval", () => {
