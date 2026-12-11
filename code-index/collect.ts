@@ -88,14 +88,16 @@ export async function collectRepo(root: string): Promise<{
   let openapiRoutes = new Set<string>();
   let openapiText = "";
   try {
-    openapiText = await Deno.readTextFile(join(root, "openapi.json"));
+    openapiText = (await Deno.readTextFile(join(root, "openapi.json"))).replace(/\r\n/g, "\n");
     openapiRoutes = parseOpenApiRoutes(openapiText);
   } catch { /* optional */ }
   const openapiHash = await sha256Hex(openapiText);
 
   const files: CollectedFile[] = [];
   for (const path of paths) {
-    const text = await Deno.readTextFile(join(root, path));
+    // Normalize line endings so byte counts, hashes and spans are identical
+    // for LF (Linux) and CRLF (Windows) checkouts of the same tree.
+    const text = (await Deno.readTextFile(join(root, path))).replace(/\r\n/g, "\n").replace(/\r(?!\n)/g, "\n");
     const generated = GENERATED_FILES.has(path);
     const classicIdx = uiLoadOrder.indexOf(path);
     files.push({

@@ -9,7 +9,7 @@ Deno.test("former 15 second timeout defaults are 30 seconds in server and browse
   }
   const source = await Deno.readTextFile("ui/timing-settings.js");
   const timings = new Function(`${source};return globalThis.KONO_UI_TIMINGS;`)();
-  for (const key of ["timing_editor_completion_1", "timing_editor_semantic_2", "timing_improvement_io_1", "timing_workspace_analyze_1"]) assert(timings[key].default===30000,key);
+  for (const key of ["timing_editor_completion_1", "timing_improvement_io_1", "timing_workspace_analyze_1"]) assert(timings[key].default===30000,key);
 });
 Deno.test("diff highlighting preserves genuine blank lines and copied text without block/newline double spacing", async () => {
   const source = await Deno.readTextFile("ui/core-markdown.js");

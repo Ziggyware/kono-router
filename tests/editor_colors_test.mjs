@@ -11,11 +11,14 @@ test('editor theme settings accept only safe colors and known schemes',()=>{
  for (const value of ['red','url(https://example.com)', '#fff', '#123456;', null, 1]) assert.equal(parsed({editorKeyword:value}).editorKeyword,'#c586c0');
  assert.equal(parsed({editorTheme:'unknown'}).editorTheme,'vscode');
 });
-test('semantic gap rendering colors comments but escapes source',async()=>{
- const c=vm.createContext({esc:s=>String(s).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]))});
- vm.runInContext(await readFile('ui/editor-semantic.js','utf8'),c);
- const out=vm.runInContext(`editorGapMarkup(' // <img onerror=alert(1)>\\n /* hi */')`,c);
- assert.match(out,/sem-comment/); assert.match(out,/&lt;img/); assert.doesNotMatch(out,/<img/);
+test('fallback highlighting colors comments but escapes source',async()=>{
+  const src=await readFile('ui/core-markdown.js','utf8');
+  const start=src.indexOf('function highlightCode(');
+  const body=src.slice(start, src.indexOf('\nfunction ', start+10));
+  const c=vm.createContext({});
+  vm.runInContext(body,c);
+  const out=vm.runInContext(`highlightCode(' // <img onerror=alert(1)>\\n /* hi */', 'js')`,c);
+  assert.match(out,/hl-comm/); assert.match(out,/&lt;img/); assert.doesNotMatch(out,/<img/);
 });
 
 test('interface and editor configuration validate independently',()=>{

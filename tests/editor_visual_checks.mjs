@@ -4,7 +4,7 @@ export async function checkEditorVisual(page, open) {
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await open('geometry.ts', source);
-    await page.waitForSelector('.sem-token[data-symbol]');
+    await page.waitForFunction(() => document.querySelector('#wi-hl code')?.textContent?.includes('let value0'));
     assert.equal(await page.locator('.wi-line-row').count(), source.split('\n').length);
     assert.equal(await page.locator('.wi-line-mirror').getAttribute('aria-hidden'), 'true');
     const gutter = await page.locator('.wi-line-row').first().evaluate((row) => {
@@ -30,11 +30,12 @@ export async function checkEditorVisual(page, open) {
         const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1;
         const ctx = canvas.getContext('2d');
         const rgb = (color) => { ctx.clearRect(0, 0, 1, 1); ctx.fillStyle = color; ctx.fillRect(0, 0, 1, 1); return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3); };
-        return [...pre.querySelectorAll('.sem-token')].map((el) => {
+        return [...pre.querySelectorAll('.wi-hl .hl-kw, .wi-hl .hl-str, .wi-hl .hl-num, .wi-hl .hl-comm, .wi-hl .hl-lit')].map((el) => {
           const style = getComputedStyle(el), bg = style.backgroundColor;
           return [rgb(style.color), rgb(bg === 'rgba(0, 0, 0, 0)' ? getComputedStyle(pre).backgroundColor : bg)];
         });
       });
+      assert(pairs.length > 0, `${theme}: fallback tokens present for contrast checks`);
       const lum = (rgb) => rgb.map((n) => n / 255).map((n) => n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4).reduce((sum, n, i) => sum + n * [0.2126, 0.7152, 0.0722][i], 0);
       for (const [a, b] of pairs) assert((Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05) >= 4.5, `${theme}: rendered token contrast`);
     }
@@ -47,7 +48,7 @@ export async function checkEditorVisual(page, open) {
     assert(aligned, `${width}: overlay geometry and scroll`);
     assert.equal(await page.locator('.wi-line-mirror').evaluate((el) => getComputedStyle(el).transform), 'matrix(1, 0, 0, 1, 0, -130)');
     await page.evaluate(() => { wsp.wrap = true; wspRenderEditor(true); });
-    await page.waitForSelector('.sem-token[data-symbol]');
+    await page.waitForFunction(() => document.querySelector('#wi-hl code')?.textContent?.includes('const label'));
     assert.equal(await page.locator('#wi-ed').evaluate((ed) => getComputedStyle(ed).whiteSpace), 'pre-wrap');
     const geometry = await page.evaluate(() => {
       const ed = document.querySelector('#wi-ed'), rows = document.querySelectorAll('.wi-line-row'), mirror = document.querySelector('.wi-line-mirror');
@@ -97,9 +98,8 @@ export async function checkEditorVisual(page, open) {
     }
   }
   await page.evaluate(() => { document.documentElement.style.removeProperty('--editor-font-family'); document.documentElement.style.removeProperty('--editor-font-size'); });
-  await page.evaluate(() => { globalThis.Worker = class { constructor() { throw new Error('workers blocked'); } }; });
   await open('fallback.ts', 'const visible = 1;');
-  await page.waitForFunction(() => document.querySelector('.sem-status').textContent.includes('workers unavailable'));
+  await page.waitForFunction(() => document.querySelector('#wi-hl code')?.textContent?.includes('const visible'));
   assert.equal(await page.locator('#wi-hl code').textContent(), 'const visible = 1; ');
   assert.equal(await page.inputValue('#wi-ed'), 'const visible = 1;');
 }

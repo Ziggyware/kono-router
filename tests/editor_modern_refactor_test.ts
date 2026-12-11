@@ -26,7 +26,7 @@ Deno.test('review UI never sends or overwrites buffers, and rejects context chan
  open();button.onclick();assert(staged.includes('agent_team'));
 });
 Deno.test('modern editor palettes have readable token contrast and preserve overlay geometry',async()=>{
- const css=await Deno.readTextFile('ui/editor-semantic.css');
+ const css=await Deno.readTextFile('ui/editor.css');
  const prefs=await Deno.readTextFile('ui/preferences.js');
  const luminance=(hex:string)=>{
   const c=hex.match(/\w\w/g)!.map(x=>parseInt(x,16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
@@ -43,5 +43,5 @@ Deno.test('modern editor palettes have readable token contrast and preserve over
   }
   assert(!/font|padding|line-height/.test(block),'palette must not change geometry');
  }
- assert((await Deno.readTextFile('ui/workspace-editor.js')).includes("'data-editor-theme'"));
+  assert((await Deno.readTextFile('ui/editor-adorn.js')).includes("'data-editor-theme'"));
 });

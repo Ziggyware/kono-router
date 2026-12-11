@@ -137,14 +137,6 @@ function wiWordAtCaret() {
   return v.slice(a, b);
 }
 async function wiGoDef() {
-  const semantic = globalThis.wspSemanticAtCaret?.();
-  if (semantic?.token.definition) {
-    const loc = semantic.token.definition;
-    if (loc.path === wsp.editing || wsFiles.some((f) => f.path === loc.path)) {
-      wiShowResults('semantic definition (loaded workspace snapshot)', [{ sev: 'log', text: `${loc.path}:${loc.line}:${loc.col}`, loc }]);
-      return;
-    }
-  }
   const w = wiWordAtCaret();
   if (!w) { toast("put the caret on a symbol first"); return; }
   const files = await wspAllText();
@@ -165,15 +157,20 @@ async function wiGoDef() {
   wiShowResults(`go to definition of “${w}” — ${rows.length} location${rows.length === 1 ? "" : "s"}`, rows.slice(0, 300));
 }
 function wiSemanticRefs() {
-  const ed = $("#wi-ed"), analysis = globalThis.wspSemanticAtCaret?.();
-  if (!ed || !analysis) { toast("Semantic references unavailable. Enable analysis and put the caret on a resolved symbol.", true); return; }
+  const ed = $("#wi-ed");
+  if (!ed) { toast("open a file first", true); return; }
   const path = wsp.editing, source = ed.value;
-  const rows = analysis.references.slice(0, 300).map((t) => {
-    const line = source.slice(0, t.start).split('\n').length;
-    const lineStart = source.lastIndexOf('\n', t.start - 1) + 1;
-    return { sev: 'log', text: `${path}:${line} · ${t.role} · ${source.slice(lineStart, source.indexOf('\n', t.start) < 0 ? source.length : source.indexOf('\n', t.start)).trim().slice(0, 140)}`, loc: { path, line, col: t.start - lineStart + 1 } };
+  const occurrences = globalThis.editorWordOccurrences?.(source, ed.selectionStart) ?? [];
+  if (!occurrences.length) { toast("put the caret on a word first", true); return; }
+  const word = source.slice(occurrences[0].start, occurrences[0].end);
+  const rows = occurrences.slice(0, 300).map((o) => {
+    const line = source.slice(0, o.start).split('\n').length;
+    const lineStart = source.lastIndexOf('\n', o.start - 1) + 1;
+    const lineEnd = source.indexOf('\n', o.start);
+    const text = source.slice(lineStart, lineEnd < 0 ? source.length : lineEnd).trim().slice(0, 140);
+    return { sev: 'log', text: `${path}:${line} · ${text}`, loc: { path, line, col: o.start - lineStart + 1 } };
   });
-  wiShowResults(`semantic references in open file — ${analysis.references.length} (maximum 300 shown)`, rows);
+  wiShowResults(`occurrences of “${word}” in open file — ${occurrences.length} (maximum 300 shown)`, rows);
 }
 async function wiRename() {
   const ed = $("#wi-ed"), path = wsp.editing;

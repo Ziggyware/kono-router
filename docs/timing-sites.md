@@ -355,8 +355,6 @@ Generated with `deno task timing:audit --markdown`. This is a review inventory, 
 | ui/core.js:135 | duration | timeout: false |
 | ui/editor-completion.js:13 | duration | deadline = null |
 | ui/editor-completion.js:76 | timer | setTimeout(() => failed('Suggestions timed out. Try again.'), (globalThis.konoTiming?.('timing_editor_completion_1') ?? 30000)) |
-| ui/editor-semantic.js:28 | duration | deadline |
-| ui/editor-semantic.js:81 | timer | setTimeout(fail, (globalThis.konoTiming?.('timing_editor_semantic_2') ?? 30000)) |
 | ui/improvement-io.js:41 | timer | setTimeout(() => done(new Error('Candidate validation timed out')), (globalThis.konoTiming?.('timing_improvement_io_1') ?? 30000)) |
 | ui/improvement-loop.js:22 | timer | setInterval(improvementTick, (globalThis.konoTiming?.('timing_improvement_loop_1') ?? 1000)) |
 | ui/improvement-view.js:38 | duration | wait = running ? '' : improvementWaitReason() |

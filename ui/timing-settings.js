@@ -64,22 +64,6 @@ globalThis.KONO_UI_TIMINGS = Object.freeze({
     "min": 1,
     "max": 300000
   },
-  "timing_editor_semantic_1": {
-    "group": "timing:editor semantic",
-    "label": "Semantic analysis debounce (ms)",
-    "hint": "Maximum wait before this browser operation times out. Other request/server deadlines may end it earlier. Used by ui/editor-semantic.js in editorAttach. Integer 1–10000 ms; default 180 ms. Device-local, independent of server settings.",
-    "default": 180,
-    "min": 1,
-    "max": 10000
-  },
-  "timing_editor_semantic_2": {
-    "group": "timing:editor semantic",
-    "label": "Semantic request deadline (ms)",
-    "hint": "Delay before the browser action runs. Lower values improve responsiveness but may run before rendering or background work settles. Used by ui/editor-semantic.js in editorAttach. Integer 1–300000 ms; default 30000 ms. Device-local, independent of server settings.",
-    "default": 30000,
-    "min": 1,
-    "max": 300000
-  },
   "timing_improvement_io_1": {
     "group": "timing:improvement io",
     "label": "Candidate validation deadline (ms)",

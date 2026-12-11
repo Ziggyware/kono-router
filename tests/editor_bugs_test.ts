@@ -87,7 +87,7 @@ Deno.test("editor bugs: duplicate JSON keys are detected, formatting refuses to 
 });
 
 Deno.test("editor bugs: overlay geometry is pinned identically on all three layers", async () => {
-  const css = await readFile("ui/editor-semantic.css", "utf8");
+  const css = await readFile("ui/editor.css", "utf8");
   const rule = css.match(/#wsp-ed textarea\.wi-ed, #wsp-ed pre\.wi-hl, #wsp-ed pre\.wi-line-mirror \{([^}]*)\}/);
   assert(rule, "geometry rule present");
   for (const decl of ["letter-spacing:var(--editor-letter-spacing, normal)", "font-variant-ligatures:none", "font-kerning:none", "text-rendering:auto"]) {
@@ -96,15 +96,16 @@ Deno.test("editor bugs: overlay geometry is pinned identically on all three laye
   const workspace = await readFile("ui/workspace.css", "utf8");
   assert(workspace.includes("#wsp-ed .wi-hl-wrap textarea.wi-ed"), "mobile font rules outrank the later semantic rule");
   assert(workspace.includes(".wi-hl-wrap.wrap .wi-hl { overflow-y: scroll; scrollbar-width: thin; }"), "wrap-mode highlight reserves the same scrollbar width");
-  const semanticJs = await readFile("ui/editor-semantic.js", "utf8");
-  assert(semanticJs.includes("editorMarkup(source, tokens, isHtml) + ' '"), "single-space sentinel, not an extra blank line");
-  assert(!semanticJs.includes("+ '\\n'"), "no trailing-newline sentinel remains");
+  const adornJs = await readFile("ui/editor-adorn.js", "utf8");
+  assert(adornJs.includes('highlightCode(ed.value, langOf(path)) + " "'), "single-space sentinel, not an extra blank line");
+  assert(!adornJs.includes("+ '\\n'"), "no trailing-newline sentinel remains");
 });
 
 Deno.test("editor bugs: mirror updates incrementally and compensates scrollbar width", async () => {
   const src = await readFile("ui/workspace-editor.js", "utf8");
-  assert(src.includes("lines.length === rowEls.length"), "same-line-count patch path");
-  assert(src.includes("hlBasePad"), "scrollbar compensation present");
+  const adornSrc = await readFile("ui/editor-adorn.js", "utf8");
+  assert(adornSrc.includes("lines.length === rowEls.length"), "same-line-count patch path");
+  assert(adornSrc.includes("hlBasePad"), "scrollbar compensation present");
   assert(src.includes("else wiFind();"), "Ctrl+F falls back when find UI is absent");
   assert(src.includes('dispatchEvent(new Event("scroll"))'), "wrap toggle resyncs overlay scroll");
   assert(src.includes("kitIndentUnit"), "Tab uses the preference indent unit");

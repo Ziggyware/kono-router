@@ -358,6 +358,6 @@ export function buildStats(data: Pick<CodeIndexData, "files" | "symbols" | "feat
     tests: data.testCases.length,
     over4096: files.filter((f) => f.bytes > 4096).length,
     over16384: files.filter((f) => f.bytes > 16384).length,
-    over80000: files.filter((f) => f.bytes > 80000).length,
+    over80000: files.filter((f) => f.bytes > 80000 && f.role !== "test").length,
   };
 }

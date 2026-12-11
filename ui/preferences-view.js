@@ -93,6 +93,9 @@ function applyPreferences() {
   root.style.setProperty('--editor-font-size', preferences.editorFontSize + 'px');
   root.style.setProperty('--editor-line-height', String(preferences.editorLineHeight / 100));
   root.style.setProperty('--editor-tab-size', String(preferences.editorTabSize));
+  root.dataset.editorAdorn = preferences.editorAdornments === false ? 'off' : 'on';
+  root.dataset.editorGuides = preferences.editorIndentGuides === false ? 'off' : 'on';
+  root.dataset.editorRules = preferences.editorRules === false ? 'off' : 'on';
   for (const [key, name] of Object.entries({editorChromeBackground:'background', editorChromeText:'text', editorChromeBorder:'border'})) {
     if (preferences.editorChromeCustom) root.style.setProperty('--editor-chrome-' + name, preferences[key]);
     else root.style.removeProperty('--editor-chrome-' + name);

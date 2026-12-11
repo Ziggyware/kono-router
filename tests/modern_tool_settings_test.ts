@@ -86,7 +86,7 @@ Deno.test('every server setting has meaningful metadata, units, ranges and uniqu
 Deno.test('browser timing controls have valid defaults and practical polling floors', async () => {
   const code=await Deno.readTextFile('ui/timing-settings.js');
   const rules=new Function(code+';return globalThis.KONO_UI_TIMINGS;')() as Record<string,{default:number;min:number;max:number;hint:string;label:string}>;
-  assert(Object.keys(rules).length===50);
+  assert(Object.keys(rules).length===48);
   for(const rule of Object.values(rules)) assert(Number.isInteger(rule.default)&&rule.min<=rule.default&&rule.default<=rule.max&&rule.hint.includes('default')&&rule.label.endsWith('(ms)'));
   assert(rules.timing_boot_1.min>=5000 && rules.timing_workspace_1.min>=500);
 });

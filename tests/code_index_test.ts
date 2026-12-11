@@ -4,6 +4,7 @@
  * load-order hazards, zero files over the 80 KB Val Town cap, byte-exact UTF-8 spans,
  * feature coverage, hybrid retrieval precision and ≤4 KB LLM response budgets).
  */
+import { fileURLToPath } from "node:url";
 import { collectRepo } from "../code-index/collect.ts";
 import { assembleIndex } from "../code-index/build.ts";
 import { buildEmbeddings, hybridSearch, quantizeVectors, dequantizeVectors } from "../code-index/embeddings.ts";
@@ -22,7 +23,7 @@ function assertEquals<T>(actual: T, expected: T, msg = "values differ"): void {
   if (a !== e) throw new Error(`${msg}: expected ${e.slice(0, 500)}, got ${a.slice(0, 500)}`);
 }
 
-const root = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
+const root = fileURLToPath(new URL("..", import.meta.url)).replace(/[\\/]$/, "");
 const enginePromise = (async () => {
   const build = assembleIndex(await collectRepo(root));
   const emb = buildEmbeddings(build.data, build.sources);
@@ -111,8 +112,8 @@ Deno.test("architecture: zero runtime import cycles, zero UI load-order hazards,
   const { data } = await enginePromise;
   assertEquals(data.cycles, [], `runtime import cycles must stay broken: ${JSON.stringify(data.cycles)}`);
   assertEquals(data.stats.over80000, 0, "no source file may exceed the 80 KB Val Town cap");
-  for (const required of ["ui/editor-project.js", "ui/editor-semantic.js", "ui/editor-semantic-dock.js", "ui/editor-completion.js"]) assert(data.uiLoadOrder.includes(required), `${required} must be loaded`);
-  assert(data.uiLoadOrder.indexOf("ui/editor-project.js") < data.uiLoadOrder.indexOf("ui/editor-semantic.js"), "shared project helper precedes semantic editor");
+  for (const required of ["ui/editor-project.js", "ui/editor-rules.js", "ui/editor-adorn.js", "ui/editor-completion.js"]) assert(data.uiLoadOrder.includes(required), `${required} must be loaded`);
+  assert(data.uiLoadOrder.indexOf("ui/editor-project.js") < data.uiLoadOrder.indexOf("ui/editor-adorn.js"), "shared project helper precedes adornments");
   assertEquals(data.uiLoadOrder[0], "ui/config.js", "shared UI defaults must load before application scripts");
   assertEquals(data.uiLoadOrder[data.uiLoadOrder.length - 1], "ui/boot.js");
   const hazards = data.uiLoadOrder.flatMap((p) => (data.files[p]?.evalOrderHazards ?? []).map((h) => `${p}: ${h}`));

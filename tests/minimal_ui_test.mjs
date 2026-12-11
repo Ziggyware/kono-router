@@ -39,16 +39,16 @@ test('preferences reject hostile persisted values and round-trip valid input', a
 });
 
 test('workspace keeps code and preview directly selectable and strips token identity bands', async () => {
-  const semantic = await readFile('ui/editor-semantic.js', 'utf8');
-  const semanticCss = await readFile('ui/editor-semantic.css', 'utf8');
+  const adorn = await readFile('ui/editor-adorn.js', 'utf8');
+  const editorCss = await readFile('ui/editor.css', 'utf8');
   const editor = await readFile('ui/workspace-editor.js', 'utf8');
   assert.match(html, /id="wsp-show-code"[^>]*aria-pressed=/);
   assert.match(html, /id="wsp-show-preview"[^>]*aria-pressed=/);
   assert.match(editor, /function wspChoosePane\(tab\)/);
   assert.match(editor, /wspChoosePane\("edit"\)/);
   assert.match(editor, /wspChoosePane\("preview"\)/);
-  assert.doesNotMatch(semantic, /Token bands|sem-band-/);
-  assert.doesNotMatch(semanticCss, /sem-band-|sem-identity|text-decoration-style/);
+  assert.doesNotMatch(adorn, /Token bands|sem-band-|sem-panel|editorAttach/);
+  assert.doesNotMatch(editorCss, /sem-band-|sem-identity|text-decoration-style|sem-panel|semantic-global-dock/);
 });
 
 test('chat history rail is hideable and GitHub sync guards branch and pull conflicts', async () => {

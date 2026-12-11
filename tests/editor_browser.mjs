@@ -21,37 +21,49 @@ async function open(path, text) {
     document.querySelector('#wsp').hidden = false; wspLayout(); wspRenderEditor(true);
   }, { path, text });
 }
-const ready = () => page.waitForSelector('.sem-token[data-symbol]');
+const ready = (needle) => page.waitForFunction((t) => document.querySelector('#wi-hl code')?.textContent?.includes(t), needle);
 try {
-  await page.goto(origin); await open('sample.ts', source); await ready();
-  assert.match(await page.locator('.sem-status').textContent(), /ES2022 and browser types/);
+  await page.goto(origin); await open('sample.ts', source); await ready('let total');
+  assert.equal(await page.locator('.sem-panel').count(), 0, 'semantic panel removed');
+  assert.equal(await page.locator('#semantic-global-dock').count(), 0, 'global dock removed');
   assert.equal(await page.locator('#wi-hl code').textContent(), source + ' ');
   assert.equal(await page.locator('#wi-hl img').count(), 0, 'source is inert text');
-  const symbols = await page.locator('.sem-name').evaluateAll((els) => els.filter((e) => e.textContent === 'total').map((e) => e.dataset.symbol));
-  assert.equal(symbols[0], symbols[1]); assert.equal(symbols[2], symbols[3]); assert.notEqual(symbols[0], symbols[2]);
   await page.locator('#wi-ed').evaluate((ed) => { ed.setSelectionRange(5, 5); ed.dispatchEvent(new Event('select')); });
-  assert.match(await page.locator('.sem-detail').textContent(), /type: number.*literal initializer: 12/);
+  assert.match(await page.locator('.wi-status').textContent(), /Ln 1, Col 6/);
+  assert.equal(await page.locator('.wi-adorn-box.is-occurrence').count(), 4, 'plain occurrences of total highlighted');
+  assert((await page.locator('.wi-caret-line').boundingBox())?.height > 0, 'caret line shown');
   for (const theme of ['light', 'dark']) {
     await page.evaluate((t) => setTheme(t), theme);
-    assert((await page.locator('.sem-name').first().boundingBox()).width > 0);
+    assert((await page.locator('.wi-hl .hl-kw').first().boundingBox()).width > 0);
   }
-  await page.locator('.sem-toggle').click();
-  assert.equal(await page.locator('.sem-panel').isHidden(), true);
-  await open('again.ts', source);
-  assert.equal(await page.locator('.sem-toggle').getAttribute('aria-pressed'), 'false');
-  await page.locator('.sem-toggle').click(); await ready();
   await page.locator('#wi-ed').fill('const oldName = 1;');
-  await page.locator('#wi-ed').fill('const latestName = 2;'); await ready();
+  await page.locator('#wi-ed').fill('const latestName = 2;'); await ready('latestName');
   assert.equal(await page.locator('#wi-hl code').textContent(), 'const latestName = 2; ');
   await page.locator('#wi-ed').fill('const broken =');
-  await page.waitForFunction(() => document.querySelector('.sem-status').textContent.startsWith('Syntax only:'));
-  assert.equal(await page.locator('.sem-token').count(), 0);
-  await open('example.py', 'value = 12');
-  assert.match(await page.locator('.sem-status').textContent(), /Syntax only/);
+  await ready('const broken');
+  assert((await page.locator('.wi-hl .hl-kw').count()) > 0, 'fallback highlight still renders incomplete code');
+  // Smart actions: duplicate line, then move a line down.
+  await page.locator('#wi-ed').fill('one\ntwo\nthree');
+  await page.locator('#wi-ed').evaluate((ed) => { ed.focus(); ed.setSelectionRange(1, 1); });
+  await page.keyboard.press('Control+Shift+D');
+  assert.equal(await page.inputValue('#wi-ed'), 'one\none\ntwo\nthree');
+  await page.locator('#wi-ed').evaluate((ed) => { ed.focus(); ed.setSelectionRange(9, 9); });
+  await page.keyboard.press('Alt+ArrowDown');
+  assert.equal(await page.inputValue('#wi-ed'), 'one\none\nthree\ntwo');
+  // Smart paste reindents later lines to the caret line's indent.
+  await page.locator('#wi-ed').fill('    x = 1');
+  await page.locator('#wi-ed').evaluate((ed) => {
+    ed.focus(); ed.setSelectionRange(ed.value.length, ed.value.length);
+    const ev = new Event('paste', { bubbles: true, cancelable: true });
+    Object.defineProperty(ev, 'clipboardData', { value: { getData: () => 'a\n  b\n    c' } });
+    ed.dispatchEvent(ev);
+  });
+  assert.equal(await page.inputValue('#wi-ed'), '    x = 1a\n      b\n        c');
+  await open('example.py', 'value = 12'); await ready('value = 12');
   await page.setViewportSize({ width: 390, height: 844 });
-  await open('phone.ts', source); await ready();
+  await open('phone.ts', source); await ready('let total');
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await checkEditorVisual(page, open);
   assert.deepEqual(errors, []);
-  console.log('semantic editor browser checks passed');
+  console.log('editor adornment browser checks passed');
 } finally { await browser.close(); }

@@ -200,103 +200,35 @@ $("#wsp-layout").addEventListener("change", () => {
 });
 const savedLayout = store.get("wsp.layout");
 if (savedLayout) $("#wsp-layout").value = savedLayout;
-// The transparent mirror wraps exactly like the editor, so each logical line's
-// number stays beside its first visual row even when a long line wraps.
-function editorLineNumbers(ed, wrap) {
-  const mirror = wrap.querySelector('.wi-line-mirror');
-  let source = null, digits = 1, gutter = 0, rowEls = null, hlBasePad = undefined;
-  const canvas = document.createElement('canvas');
-  let context = null;
-  try { context = canvas.getContext?.('2d') || null; } catch { /* use the conservative font-size fallback */ }
-  const sync = () => {
-    if (source !== ed.value) {
-      const next = ed.value;
-      const lines = next.split('\n');
-      digits = String(lines.length).length;
-      if (rowEls && lines.length === rowEls.length) {
-        // Same line count: patch only rows whose text changed instead of
-        // rebuilding the mirror DOM subtree on every keystroke.
-        lines.forEach((line, index) => {
-          const text = line || '\u200b';
-          if (rowEls[index].textContent !== text) rowEls[index].textContent = text;
-        });
-      } else {
-        const fragment = document.createDocumentFragment();
-        rowEls = lines.map((line, index) => {
-          const row = document.createElement('span');
-          row.className = 'wi-line-row'; row.dataset.line = String(index + 1);
-          row.textContent = line || '\u200b'; fragment.append(row);
-          return row;
-        });
-        mirror.replaceChildren(fragment);
-      }
-      source = next;
-    }
-    // Measure the widest digit in the actual editor font, including custom
-    // families. A size-based fallback is deliberately conservative when
-    // canvas is unavailable. Leave room on both sides of the longest number.
-    const style = typeof getComputedStyle === 'function' ? getComputedStyle(ed) : null;
-    const size = parseFloat(style?.fontSize) || 12;
-    let digitWidth = size;
-    if (context && style) {
-      context.font = `${style.fontStyle || 'normal'} ${style.fontWeight || '400'} ${size}px ${style.fontFamily || 'monospace'}`;
-      digitWidth = Math.max(...'0123456789'.split('').map((digit) => context.measureText(digit).width)) || size;
-    }
-    const spacing = Math.max(0, parseFloat(style?.letterSpacing) || 0);
-    const width = Math.ceil(digits * (digitWidth + spacing) + 12);
-    if (width !== gutter) { gutter = width; wrap.style.setProperty('--wi-gutter-width', `${width}px`); }
-    mirror.style.width = `${ed.clientWidth}px`;
-    mirror.style.transform = `translateY(${-ed.scrollTop}px)`;
-    // The textarea's classic scrollbar narrows its client width, but the
-    // highlight <pre> (overflow hidden/scroll) may not reserve the same
-    // width, so wrapped lines broke at different columns. Widen the <pre>'s
-    // right padding by the difference so both layers wrap identically.
-    const hl = wrap.querySelector?.('.wi-hl');
-    if (hl && hl !== mirror) {
-      const sb = Math.max(0, (ed.offsetWidth || 0) - (ed.clientWidth || 0)) - Math.max(0, (hl.offsetWidth || 0) - (hl.clientWidth || 0));
-      if (sb > 0) {
-        if (hlBasePad === undefined) hlBasePad = typeof getComputedStyle === 'function' ? parseFloat(getComputedStyle(hl).paddingRight) : NaN;
-        if (Number.isFinite(hlBasePad)) hl.style.paddingRight = `${hlBasePad + sb}px`;
-      } else if (hlBasePad !== undefined) hl.style.paddingRight = '';
-    }
-  };
-  const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(sync) : null;
-  resize?.observe(ed);
-  const theme = typeof MutationObserver === 'function' ? new MutationObserver(sync) : null;
-  if (theme && document.documentElement) theme.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class', 'data-theme', 'data-editor-theme'] });
-  theme?.observe(ed, { attributes: true, attributeFilter: ['style', 'class'] });
-  document.fonts?.addEventListener('loadingdone', sync);
-  ed.addEventListener('scroll', sync);
-  sync();
-  return { sync, detach: () => { resize?.disconnect(); theme?.disconnect(); document.fonts?.removeEventListener('loadingdone', sync); ed.removeEventListener('scroll', sync); } };
-}
+let detachEditor = () => {};
 function wspRenderEditor(force = false) {
   wspPanes();
   const pane = $("#wsp-ed");
   const path = wsp.editing;
   if (!path) {
-    editorDetach();
+    detachEditor();
     delete pane.dataset.path;
     pane.innerHTML = wspIsMobile() ? (globalThis.wspKit?.editorEmptyHTML?.() ?? "") : "";
     return;
   }
   if (!force && pane.dataset.path === path) return;
-  editorDetach();
+  detachEditor();
   pane.dataset.path = path;
   const c = wsp.cache.get(path);
   const body = c?.binary
     ? (/^image\//.test(c.mime) ? `<img class="wi-img" alt="${esc(path)}" src="${wspDataUrl(c)}">` : `<div class="wi-hint">binary · ${esc(c.mime || "unknown type")}</div>`)
     : `<div class="wi-hl-wrap${wsp.wrap ? " wrap" : ""}"><div class="wi-gutter-bg" aria-hidden="true"></div><pre class="wi-line-mirror" aria-hidden="true"></pre><pre class="wi-hl" id="wi-hl" aria-hidden="true"><code></code></pre><textarea class="wi-ed hl" id="wi-ed" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Edit ${esc(path)}"></textarea></div>`;
-  pane.innerHTML = `<div class="wi-acts">${c?.binary ? "" : `<button type="button" data-e="save">save</button><button type="button" data-e="revert">revert</button><button type="button" data-e="find" title="Find in file or workspace (Ctrl/⌘+F)">find</button><button type="button" data-e="def" title="Go to definition of the symbol at the caret">go to def</button><button type="button" data-e="refs" title="Find references to the resolved symbol in the open file">references</button><button type="button" data-e="rename" title="Preview a semantic rename of a function-local JS/TS binding in this file">rename</button><button type="button" data-e="diag" title="Build-time (ws_check) and run-time diagnostics">diagnostics</button><button type="button" data-e="wrap" aria-pressed="${wsp.wrap}" title="Toggle line wrap">wrap</button><button type="button" data-e="autofix" id="wi-autofix" aria-pressed="${wsp.autofix ? "true" : "false"}" title="Automatically fix errors when they appear">auto-fix ${wsp.autofix ? "on" : "off"}</button><button type="button" data-e="ai" title="Ask the agent about this file or selection">✦ ask AI</button>`}<span class="ed-path" title="${esc(path)}">${esc(path)}</span></div>${c?.binary ? "" : `<div class="wi-results" id="wi-results" hidden></div>`}${body}${c?.binary ? "" : (globalThis.wspKit?.editorBarHTML?.(path) ?? "")}`;
+  pane.innerHTML = `<div class="wi-acts">${c?.binary ? "" : `<button type="button" data-e="save">save</button><button type="button" data-e="revert">revert</button><button type="button" data-e="find" title="Find in file or workspace (Ctrl/⌘+F)">find</button><button type="button" data-e="def" title="Go to definition of the symbol at the caret">go to def</button><button type="button" data-e="refs" title="Occurrences of the word at the caret in this file">references</button><button type="button" data-e="rename" title="Preview a semantic rename of a function-local JS/TS binding in this file">rename</button><button type="button" data-e="diag" title="Build-time (ws_check) and run-time diagnostics">diagnostics</button><button type="button" data-e="actions" title="Context actions for the caret or selection">actions</button><button type="button" data-e="wrap" aria-pressed="${wsp.wrap}" title="Toggle line wrap">wrap</button><button type="button" data-e="autofix" id="wi-autofix" aria-pressed="${wsp.autofix ? "true" : "false"}" title="Automatically fix errors when they appear">auto-fix ${wsp.autofix ? "on" : "off"}</button><button type="button" data-e="ai" title="Ask the agent about this file or selection">✦ ask AI</button>`}<span class="ed-path" title="${esc(path)}">${esc(path)}</span></div>${c?.binary ? "" : `<div class="wi-results" id="wi-results" hidden></div>`}${body}${c?.binary ? "" : (globalThis.wspKit?.editorBarHTML?.(path) ?? "")}`;
   const ed = $("#wi-ed");
   if (!ed) return;
   ed.value = wsp.buffer ?? c?.content ?? "";
   // Syntax highlighting overlay: a highlighted <pre> sits behind a transparent
   // textarea; both scroll together so the highlight always matches the text.
   const lines = editorLineNumbers(ed, ed.parentElement);
-  const hlSync = editorAttach(ed, path);
-  const detachSemantic = editorDetach, detachCompletion = editorCompletionAttach(ed, path);
-  editorDetach = () => { lines.detach(); detachCompletion(); detachSemantic(); };
+  const adorn = editorAdornAttach(ed, path);
+  const detachCompletion = editorCompletionAttach(ed, path);
+  detachEditor = () => { lines.detach(); detachCompletion(); adorn.detach(); };
+  const hlSync = adorn.sync;
   ed.addEventListener("scroll", hlSync);
   hlSync();
   globalThis.improvementUI?.(ed, path);
@@ -312,11 +244,60 @@ function wspRenderEditor(force = false) {
       if (globalThis.wspKit?.indent?.(ed, e.shiftKey)) return;
       const unit = typeof kitIndentUnit === "function" ? kitIndentUnit() : "  ";
       if (e.shiftKey) return;
+      // Caret in leading whitespace: advance to the next tab stop.
+      if (ed.selectionStart === ed.selectionEnd) {
+        const v = ed.value, ls = v.lastIndexOf("\n", ed.selectionStart - 1) + 1;
+        const prefix = v.slice(ls, ed.selectionStart);
+        if (/^[ \t]*$/.test(prefix)) {
+          let col = 0;
+          for (const ch of prefix) col += ch === "\t" ? unit.length - (col % unit.length) : 1;
+          const ins = " ".repeat(unit.length - (col % unit.length));
+          if (typeof edReplace === "function") edReplace(ed, ins, undefined, undefined, true);
+          else { ed.setRangeText(ins, ed.selectionStart, ed.selectionEnd, "end"); ed.dispatchEvent(new Event("input")); }
+          return;
+        }
+      }
       // execCommand insertText keeps the native undo stack; setRangeText does not.
       if (typeof edReplace === "function") edReplace(ed, unit, undefined, undefined, true);
       else { ed.setRangeText(unit, ed.selectionStart, ed.selectionEnd, "end"); ed.dispatchEvent(new Event("input")); }
     }
     else if (globalThis.wspKit?.editorKeydown?.(e, ed)) { /* pair / auto-indent handled */ }
+  });
+  // Smart paste: shift multi-line clipboard text so its relative indentation
+  // lands correctly at the caret line, preserving the native undo stack.
+  ed.addEventListener("paste", (e) => {
+    const text = e.clipboardData?.getData("text/plain");
+    if (!text || !text.includes("\n")) return;
+    const v = ed.value, s = ed.selectionStart, en = ed.selectionEnd;
+    const ls = v.lastIndexOf("\n", s - 1) + 1;
+    const lineEndIdx = v.indexOf("\n", ls);
+    const lineText = v.slice(ls, lineEndIdx < 0 ? v.length : lineEndIdx);
+    const caretIndent = /^[ \t]*/.exec(lineText)[0];
+    const unitLen = typeof kitIndentUnit === "function" ? kitIndentUnit().length : 2;
+    const colOf = (ws) => { let c = 0; for (const ch of ws) c += ch === "\t" ? unitLen - (c % unitLen) : 1; return c; };
+    const pasted = text.replace(/\r\n?/g, "\n").split("\n");
+    const firstIndent = /^[ \t]*/.exec(pasted[0])[0];
+    const delta = colOf(caretIndent) - colOf(firstIndent);
+    const inLeadingWs = /^[ \t]*$/.test(v.slice(ls, s));
+    const shifted = pasted.map((l, idx) => {
+      if (idx === 0) return inLeadingWs ? caretIndent + l.slice(firstIndent.length) : l;
+      if (!l.trim()) return l;
+      if (delta > 0) return " ".repeat(delta) + l;
+      if (delta < 0) {
+        let remove = -delta, out = l, col = 0;
+        while (out && remove > 0 && /[ \t]/.test(out[0])) {
+          const w = out[0] === "\t" ? unitLen - (col % unitLen) : 1;
+          if (w > remove) break;
+          remove -= w; col += w; out = out.slice(1);
+        }
+        return out;
+      }
+      return l;
+    }).join("\n");
+    e.preventDefault();
+    if (inLeadingWs) ed.setSelectionRange(ls, en);
+    if (typeof edReplace === "function") edReplace(ed, shifted, undefined, undefined, true);
+    else { ed.setRangeText(shifted, ed.selectionStart, ed.selectionEnd, "end"); ed.dispatchEvent(new Event("input", { bubbles: true })); }
   });
 }
 $("#wsp-ed").addEventListener("click", (e) => {
@@ -337,6 +318,7 @@ $("#wsp-ed").addEventListener("click", (e) => {
     $("#wi-ed")?.dispatchEvent(new Event("scroll"));
   }
   else if (a === "ai") globalThis.wspKit?.askAboutFile?.();
+  else if (a === "actions") { const ed = $("#wi-ed"); if (ed) globalThis.kitSmartActions?.(ed, wsp.editing); }
   else if (a === "autofix") {
     wsp.autofix = !wsp.autofix;
     store.set("wsp.autofix", wsp.autofix);
