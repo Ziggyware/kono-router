@@ -35,6 +35,16 @@ test('modified files flash their filename background in the tree', async () => {
   assert.match(editor, /wsp\.flash\.has\(r\.path\) \? " flash"/);
 });
 
+test('editor textarea suppresses the focus outline vertical line', async () => {
+  const css = await readFile('ui/editor.css', 'utf8');
+  // The global :focus-visible accent outline lands on the textarea's left
+  // edge (gutter boundary) and reads as a stray line over the code.
+  assert.match(css, /#wsp-ed textarea\.wi-ed:focus-visible \{ outline: none !important; \}/);
+  // Indent guides are per-line segments, not a full-width repeating grid.
+  assert.match(css, /\.wi-guide \{ position:absolute; width:1px;/);
+  assert.doesNotMatch(css, /background-repeat:repeat-x/);
+});
+
 test('preferences reject hostile persisted values and round-trip valid input', async () => {
   const code = await readFile('ui/preferences.js', 'utf8');
   const context = vm.createContext({});

@@ -71,11 +71,17 @@
 .agentic-lane p { margin:0; color:var(--dim); font-size:12px; line-height:1.6; }
 
 /* ---------- adornments (overlay only; no text geometry) ---------- */
+/* The global :focus-visible 2px accent outline lands on the textarea's
+   left edge (the gutter boundary) and reads as a stray vertical line
+   drawn over the code. The custom editor surface shows focus via the
+   caret and caret-line instead, so suppress the native outline here. */
+#wsp-ed textarea.wi-ed:focus, #wsp-ed textarea.wi-ed:focus-visible { outline: none !important; }
 .wi-adorn { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:0; }
 .wi-adorn[hidden] { display:none; }
 .wi-caret-line { position:absolute; left:var(--wi-gutter-width); right:0; background:color-mix(in srgb, var(--acc) 10%, transparent); }
 .wi-adorn-moving { position:absolute; left:0; top:0; width:0; height:0; }
-.wi-indent-guides { position:absolute; left:0; top:0; background-image:linear-gradient(to right, transparent calc(100% - 1px), color-mix(in srgb, var(--dim) 35%, transparent) calc(100% - 1px)); background-repeat:repeat-x; }
+.wi-indent-guides { position:absolute; left:0; top:0; }
+.wi-guide { position:absolute; width:1px; background:color-mix(in srgb, var(--dim) 35%, transparent); }
 .wi-ruler { position:absolute; top:0; width:1px; background:color-mix(in srgb, var(--warn) 55%, transparent); }
 .wi-adorn-box { position:absolute; box-sizing:border-box; pointer-events:none; }
 .wi-adorn-box.is-match { background:color-mix(in srgb, var(--acc) 28%, transparent); outline:1px solid var(--acc); outline-offset:-1px; border-radius:2px; }

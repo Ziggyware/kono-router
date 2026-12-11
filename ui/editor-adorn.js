@@ -187,6 +187,55 @@ function editorAdornAttach(ed, path) {
     guides.style.height = `${h}px`;
     ruler.style.height = `${h}px`;
   };
+  let guidesKey = null;
+  // Indent guides are per-line segments inside leading whitespace only.
+  // (The previous full-width repeating gradient tiled lines across the
+  // whole editor, drawing vertical strokes through all the code.)
+  // Positions come from glyph rects, so they stay aligned under any
+  // font/tab-size/wrap; rebuilt only when source, scroll or metrics change.
+  const placeGuides = (tabSize, style) => {
+    const key = [ed.value, ed.scrollTop, ed.scrollLeft, ed.clientWidth, ed.clientHeight, tabSize, style.fontSize, style.fontFamily].join("\u0001");
+    if (key === guidesKey) return;
+    guidesKey = key;
+    const desired = [];
+    const src = ed.value;
+    const wrapped = wrap.classList.contains("wrap");
+    const rowH = wrap.querySelector(".wi-line-row")?.offsetHeight || parseFloat(style.lineHeight) || 19;
+    let first = 0, last = starts.length;
+    if (!wrapped && rowH > 0) {
+      first = Math.max(0, Math.floor(ed.scrollTop / rowH) - 2);
+      last = Math.min(starts.length, Math.ceil((ed.scrollTop + ed.clientHeight) / rowH) + 3);
+    }
+    for (let li = first; li < last && desired.length < 600; li++) {
+      const base = starts[li];
+      const lineEnd = li + 1 < starts.length ? starts[li + 1] - 1 : src.length;
+      const lineText = src.slice(base, lineEnd);
+      const indent = /^[ \t]*/.exec(lineText)[0];
+      if (!indent || !lineText.slice(indent.length).trim()) continue;
+      let col = 0;
+      const stops = [];
+      for (let ci = 0; ci < indent.length; ci++) {
+        const prevCol = col;
+        col += indent[ci] === "\t" ? tabSize - (col % tabSize) : 1;
+        for (let level = Math.ceil((prevCol + 1) / tabSize) * tabSize; level <= col; level += tabSize) stops.push(ci);
+      }
+      for (const ci of stops) {
+        const r = rangeRects(base + ci, base + ci + 1)[0];
+        if (r) desired.push({ x: r.x + r.w - 1, y: r.y, h: r.h });
+      }
+    }
+    while (guides.children.length < desired.length) {
+      const g = document.createElement("div");
+      g.className = "wi-guide";
+      guides.append(g);
+    }
+    [...guides.children].forEach((g, i) => {
+      const d = desired[i];
+      if (!d) { g.style.display = "none"; return; }
+      g.style.display = "";
+      g.style.left = `${d.x}px`; g.style.top = `${d.y}px`; g.style.height = `${d.h}px`;
+    });
+  };
   const redecorate = () => {
     if (disposed || !ed.isConnected) return;
     const on = enabled();
@@ -219,13 +268,16 @@ function editorAdornAttach(ed, path) {
     const tabSize = Math.max(1, parseInt(style.tabSize) || 2);
     const showGuides = pref("editorIndentGuides", true) !== false;
     guides.style.display = showGuides ? "" : "none";
-    if (showGuides) guides.style.backgroundSize = `${tabSize * cw}px 100%`;
+    if (showGuides) placeGuides(tabSize, style);
     // Preference 0 = off always wins; EditorConfig only replaces the default (80).
     const rulerPref = pref("editorRulerColumn", 80);
     const rulerCol = rulerPref === 0 ? 0 : (rulerPref === 80 && config.maxLineLength ? config.maxLineLength : rulerPref);
     ruler.style.display = rulerCol > 0 ? "" : "none";
     if (rulerCol > 0) {
-      ruler.style.left = `${(parseFloat(style.paddingLeft) || 0) + rulerCol * cw}px`;
+      // Text starts after the line-number gutter plus textarea padding;
+      // the moving layer's origin is the wrap's left edge (gutter start).
+      const gutterW = parseFloat(getComputedStyle(wrap).getPropertyValue("--wi-gutter-width")) || 0;
+      ruler.style.left = `${gutterW + (parseFloat(style.paddingLeft) || 0) + rulerCol * cw}px`;
       ruler.style.top = "0"; ruler.style.bottom = "0";
     }
     const evaluated = editorEvaluateAt(ed.value, tokens, caret);
@@ -247,6 +299,9 @@ function editorAdornAttach(ed, path) {
   const onScroll = () => {
     pre.scrollTop = ed.scrollTop; pre.scrollLeft = ed.scrollLeft;
     updateMoving(); updateCaretLine();
+    // Guides are culled to the viewport; rebuild (debounced) for the new range.
+    clearTimeout(debounce);
+    debounce = setTimeout(redecorate, 120);
   };
   const onCaret = () => redecorate();
   const onResize = () => redecorate();

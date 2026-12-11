@@ -150,7 +150,16 @@ async function refreshForgedTools(): Promise<void> {
   for (const def of fresh.values()) {
     const prev = FORGED_TOOLS.get(def.name);
     if (!prev || prev.updated_at !== def.updated_at) {
-      try { registerForgedTool(def); } catch (e) { console.error("forged tool register:", e); }
+      try { registerForgedTool(def); } catch (e) {
+        // Stale defs whose names later became reserved built-in aliases
+        // (list_files/read_file/write_file) — or whose code no longer
+        // compiles — can NEVER register. Purge them from KV with a
+        // one-line warning instead of retrying (and dumping a stack
+        // trace) on every hydration cycle forever.
+        const reason = String((e as Error)?.message ?? e).split("\n")[0];
+        console.warn(`forged tool "${def.name}" purged from KV (unregistrable): ${reason}`);
+        await kv.delete([FORGED_TOOL_PREFIX, def.name]).catch(() => {});
+      }
     }
   }
   forgedHydratedAt = Date.now();
@@ -160,8 +169,10 @@ export function hydrateForgedTools(force = false): Promise<void> {
   const refresh = () => (forgedRefresh ??= refreshForgedTools()
     .catch((e) => console.error("forged tool refresh:", e))
     .finally(() => { forgedRefresh = null; }));
-  if (force || FORGED_TOOLS.size === 0) return refresh();
-  if (Date.now() - forgedHydratedAt >= operationalNumber("KONO_FORGED_REFRESH_MS")) refresh().catch((e) => console.error("forged tool refresh:", e));
+  // Gate on the periodic interval only: the old size===0 shortcut
+  // re-refreshed (and re-failed) on every call whenever no forged tool
+  // was registered — e.g. a process whose only defs were purged above.
+  if (force || Date.now() - forgedHydratedAt >= operationalNumber("KONO_FORGED_REFRESH_MS")) return refresh();
   return Promise.resolve();
 }
 
