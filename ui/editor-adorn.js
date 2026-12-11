@@ -77,9 +77,8 @@ function editorAdornAttach(ed, path) {
   const caretLine = document.createElement("div"); caretLine.className = "wi-caret-line";
   const moving = document.createElement("div"); moving.className = "wi-adorn-moving";
   const guides = document.createElement("div"); guides.className = "wi-indent-guides";
-  const ruler = document.createElement("div"); ruler.className = "wi-ruler";
   const boxesEl = document.createElement("div"); boxesEl.className = "wi-adorn-boxes";
-  moving.append(guides, ruler, boxesEl);
+  moving.append(guides, boxesEl);
   layer.append(caretLine, moving);
   wrap.append(layer);
   const status = document.createElement("button");
@@ -174,8 +173,22 @@ function editorAdornAttach(ed, path) {
     const { index } = editorLineCol(starts, ed.selectionStart);
     const rows = wrap.querySelectorAll(".wi-line-row");
     rows.forEach((row, i) => row.classList.toggle("active", i === index));
+    if (!enabled()) { caretLine.style.display = "none"; return; }
+    // Position from the caret glyph's own rect in the highlight layer.
+    // Mirror-row offsets drift from the glyphs after wrapped lines
+    // (the mirror wraps at a slightly different width), which put this
+    // band on the wrong visual row in wrap mode.
+    const r = rangeRects(ed.selectionStart, ed.selectionStart + 1)[0]
+      || rangeRects(Math.max(0, ed.selectionStart - 1), ed.selectionStart)[0];
+    if (r) {
+      const lh = parseFloat(getComputedStyle(ed).lineHeight) || r.h;
+      caretLine.style.display = "";
+      caretLine.style.top = `${r.y - ed.scrollTop - Math.max(0, (lh - r.h) / 2)}px`;
+      caretLine.style.height = `${lh}px`;
+      return;
+    }
     const row = rows[index];
-    if (!row || !enabled()) { caretLine.style.display = "none"; return; }
+    if (!row) { caretLine.style.display = "none"; return; }
     caretLine.style.display = "";
     caretLine.style.top = `${row.offsetTop - ed.scrollTop}px`;
     caretLine.style.height = `${row.offsetHeight}px`;
@@ -185,7 +198,6 @@ function editorAdornAttach(ed, path) {
     const w = Math.max(ed.scrollWidth, ed.clientWidth), h = Math.max(ed.scrollHeight, ed.clientHeight);
     guides.style.width = `${w}px`;
     guides.style.height = `${h}px`;
-    ruler.style.height = `${h}px`;
   };
   let guidesKey = null;
   // Indent guides are per-line segments inside leading whitespace only.
@@ -269,17 +281,6 @@ function editorAdornAttach(ed, path) {
     const showGuides = pref("editorIndentGuides", true) !== false;
     guides.style.display = showGuides ? "" : "none";
     if (showGuides) placeGuides(tabSize, style);
-    // Preference 0 = off always wins; EditorConfig only replaces the default (80).
-    const rulerPref = pref("editorRulerColumn", 80);
-    const rulerCol = rulerPref === 0 ? 0 : (rulerPref === 80 && config.maxLineLength ? config.maxLineLength : rulerPref);
-    ruler.style.display = rulerCol > 0 ? "" : "none";
-    if (rulerCol > 0) {
-      // Text starts after the line-number gutter plus textarea padding;
-      // the moving layer's origin is the wrap's left edge (gutter start).
-      const gutterW = parseFloat(getComputedStyle(wrap).getPropertyValue("--wi-gutter-width")) || 0;
-      ruler.style.left = `${gutterW + (parseFloat(style.paddingLeft) || 0) + rulerCol * cw}px`;
-      ruler.style.top = "0"; ruler.style.bottom = "0";
-    }
     const evaluated = editorEvaluateAt(ed.value, tokens, caret);
     const selLen = ed.selectionEnd - ed.selectionStart;
     status.textContent = `Ln ${line}, Col ${col} · ${starts.length} lines${selLen ? ` · ${selLen} selected` : ""}${evaluated ? ` · ${evaluated}` : ""}${findings.length ? ` · ⚠ ${findings.length}` : ""}`;
@@ -324,7 +325,7 @@ function editorAdornAttach(ed, path) {
     else globalThis.toast?.(`${findings.length} editor rule finding(s) — see status readout`, true);
   });
 
-  // EditorConfig (bounded, silent): feeds ruler + indent-unit override.
+  // EditorConfig (bounded, silent): feeds rules + indent-unit override.
   (async () => {
     try {
       if (typeof wsFiles === "undefined" || typeof wspFetch !== "function" || typeof parseEditorConfig !== "function") return;

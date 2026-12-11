@@ -70,7 +70,6 @@ const PREFERENCES = Object.freeze({
   editorAutoIndent: { group: "editor", label: "Automatic indentation on Enter", default: true },
   editorAdornments: { group: "editor", label: "Editor adornments (caret line, bracket matching, word occurrences)", default: true },
   editorIndentGuides: { group: "editor", label: "Indent guides", default: true },
-  editorRulerColumn: { group: "editor", label: "Ruler column (0 = off)", default: 80, min: 0, max: 500 },
   editorRules: { group: "editor", label: "Editor rules (trailing whitespace, long lines, TODO markers)", hint: "Findings show as underlines in the editor and in the status readout.", default: true },
   editorPopupWidth: { group: "editor", label: "Suggestion popup width (px)", default: 330, min: 200, max: 600 },
   editorSuggestionCount: { group: "editor", label: "Suggestions loaded per page", hint: "Scroll or use arrow keys to load additional suggestions.", default: 40, min: 5, max: 40 },

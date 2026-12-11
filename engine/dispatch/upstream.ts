@@ -138,7 +138,7 @@ async function openUpstreamInner(
   const declared = Array.isArray(payload.tools)
     ? new Set((payload.tools as Json[]).map((t) => normalizeToolName(String(((t?.function ?? t) as Json)?.name ?? ""))).filter(Boolean))
     : null;
-  const readMonitor: import("./read-idle.ts").ReadIdleMonitor = { budgetMs: timeoutSetting("KONO_UPSTREAM_READ_IDLE_MS", 30_000), bytes: 0 };
+  const readMonitor: import("./read-idle.ts").ReadIdleMonitor = { budgetMs: timeoutSetting("KONO_UPSTREAM_READ_IDLE_MS", 120_000), bytes: 0 };
   const readStatus = () => ({ budget_ms: readMonitor.budgetMs, remaining_ms: readMonitor.pendingSince === undefined ? null : Math.max(0, Math.round(readMonitor.budgetMs - (performance.now() - readMonitor.pendingSince))), bytes: readMonitor.bytes });
   const refined = refineDeltas(parseDeltas(readIdleBody(res.body, signal, abort, readMonitor.budgetMs, committed, readMonitor)));
   const lifted = declared?.size ? liftTextToolCalls(refined, declared) : refined;

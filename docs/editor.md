@@ -16,9 +16,7 @@ With **Editor adornments** enabled (Settings → Code editor), the editor shows:
 - same-word occurrences, context-aware: a plain identifier matches plain
   uses, a `.property` matches properties, and an object `key` matches keys
   and plain uses (strings/comments excluded, capped at 200 boxes);
-- indent guides, and a ruler column (default 80; the
-  `editorRulerColumn` preference, where `0` turns it off and always wins
-  over EditorConfig);
+- indent guides;
 - a status readout (`Ln …, Col … · N lines`, selection size, a safely
   evaluated value for numeric expressions / known consts — computed by a
   small parser, never `eval` — string lengths, and array/object item
@@ -151,9 +149,9 @@ custom colors are not automatically contrast-checked.
 Settings → Appearance configures a custom interface palette independent
 of the editor. Settings → Code editor offers font size, line height,
 displayed tab width, suggestion delay/width/count, auto pairs/indent,
-adornments, indent guides, ruler column, and rules. Each section has its
+adornments, indent guides, and rules. Each section has its
 own reset. Settings are stored locally and validated. Displayed tab width
-changes the tab size used for guides/ruler/Tab stops.
+changes the tab size used for guides/Tab stops.
 
 Member completions trigger on `.` and continue after the first typed
 character. For large types, scroll the suggestion list or use arrow keys

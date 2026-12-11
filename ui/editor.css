@@ -82,7 +82,6 @@
 .wi-adorn-moving { position:absolute; left:0; top:0; width:0; height:0; }
 .wi-indent-guides { position:absolute; left:0; top:0; }
 .wi-guide { position:absolute; width:1px; background:color-mix(in srgb, var(--dim) 35%, transparent); }
-.wi-ruler { position:absolute; top:0; width:1px; background:color-mix(in srgb, var(--warn) 55%, transparent); }
 .wi-adorn-box { position:absolute; box-sizing:border-box; pointer-events:none; }
 .wi-adorn-box.is-match { background:color-mix(in srgb, var(--acc) 28%, transparent); outline:1px solid var(--acc); outline-offset:-1px; border-radius:2px; }
 .wi-adorn-box.is-occurrence { background:color-mix(in srgb, var(--acc) 14%, transparent); border-radius:2px; }

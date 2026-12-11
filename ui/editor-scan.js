@@ -2,7 +2,7 @@
 // word occurrences, and safe numeric evaluation (no eval). Loaded
 // before editor-adorn.js; editor-adorn.js owns the DOM overlay.
 // Editor adornments: caret line, bracket matching, context-aware word
-// occurrences, indent guides, ruler, evaluated values and a status readout.
+// occurrences, indent guides, evaluated values and a status readout.
 // Everything is overlay-only (absolutely positioned boxes synced to the
 // textarea scroll); no rule changes font, padding or text geometry, so the
 // caret stays exactly on the glyphs. Pure scanners are DOM-free for tests.
