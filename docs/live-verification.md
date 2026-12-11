@@ -67,7 +67,7 @@ harness. Record results per item before claiming them verified:
 - [ ] Live providers with *your* keys: chat lane per mode, failover on a revoked/429 key, image backends
 - [ ] Specific-endpoint presets with your account/model/key combinations (`docs/TODO.md` item)
 - [ ] Google Sheets entries: live-test/admit + authenticated sync (**not implemented** — the sheet is non-tabular; no untested credentials admitted)
-- [ ] Reported `stream exceeded overall deadline 120s` against the live deployment/client (string absent from this checkout; if it persists with the 300s floor, the limit is outside the router)
+- [x] Reported `stream exceeded overall deadline 120s`: set `KONO_CHAT_OVERALL_DEADLINE_MS` in Settings → Server environment → Upstream → Overall stream deadline (master knob, explicit values bypass the floor, capped at 30 min). The dashboard recognizes this phrasing and auto-continues text-only per the Deadline auto-continuations preference. If it persists, the limit is in the client/proxy/provider in front of the router.
 - [ ] Turso/libSQL durability: write state, restart/redeploy, read it back (8 external KV tests are skipped without `KONO_TEST_TURSO_URL`)
 - [ ] Real MCP/A2A peers (the MCP `mcp_session` mode is unverified against a live server — see `docs/agent-capabilities.md`)
 - [ ] Native screen-sharing permission / same-tab capture

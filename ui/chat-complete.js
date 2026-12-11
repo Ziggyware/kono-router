@@ -4,7 +4,7 @@ function chatAppendAt(text, suffix, byteOffset) {
   return text + suffix;
 }
 function chatDeadlineError(message) {
-  return /request deadline exceeded|TIMEOUT_GLOBAL/i.test(message || '');
+  return /request deadline exceeded|TIMEOUT_GLOBAL|overall deadline|stream exceeded/i.test(message || '');
 }
 // ---- completion ----
 // A heartbeat shows a connection is alive, not that the model or tool advanced.
@@ -253,16 +253,22 @@ async function complete() {
         // Never blindly replay tools: their side effects may already have happened.
         const hasTools = Boolean(m.tool_calls?.length || k.executed?.length);
         const idleResume = ChatDeadlineView.canResumeIdle(error?.message, retries, preferences.idleContinuations, Boolean(m.content), hasTools);
+        const deadlineResume = chatDeadlineError(error?.message) && retries < (preferences.deadlineContinuations ?? 2);
         if (controller.signal.aborted || epoch !== chatGeneration || hasTools ||
-            !(idleResume || (retries < 2 && chatDeadlineError(error?.message) && m.content))) throw error;
+            !(idleResume || deadlineResume)) throw error;
         k.deadlineContinuations = retries + 1;
         k.resumeByteOffset = new TextEncoder().encode(m.content).length;
         k.finish = null;
         progress(`${idleResume ? "Upstream went silent" : "Deadline reached"}; text-only continuation ${retries + 1} at byte ${k.resumeByteOffset}`);
         activity.deadlines = null;
         repaint(); saveConv();
-        resumeMessages = [...body.messages, { role: 'assistant', content: m.content },
-          { role: 'user', content: `Continue exactly after the retained assistant text (${k.resumeByteOffset} UTF-8 bytes). Output only the missing suffix, without repeating text, adding a preamble, or reopening fences. Do not execute or repeat tools.` }];
+        // Deadline with retained text continues the suffix; a deadline before
+        // any text arrived retries the same prompt text-only (tools stripped
+        // by attempt()'s continuing flag) instead of dying.
+        resumeMessages = m.content
+          ? [...body.messages, { role: 'assistant', content: m.content },
+            { role: 'user', content: `Continue exactly after the retained assistant text (${k.resumeByteOffset} UTF-8 bytes). Output only the missing suffix, without repeating text, adding a preamble, or reopening fences. Do not execute or repeat tools.` }]
+          : body.messages;
       }
     }
     if (controller.signal.aborted) throw controller.signal.reason;
@@ -279,6 +285,8 @@ async function complete() {
     if (/TIMEOUT_UPSTREAM_READ_IDLE/.test(message)) {
       progress('Upstream read-idle deadline reached');
       k.timeoutHelp = 'The upstream stopped sending bytes. Router status frames do not extend this timer. Adjust KONO_UPSTREAM_READ_IDLE_MS in server settings if this provider needs longer; shorter request deadlines still apply. Text-only recovery is controlled by Read-idle text continuation attempts.';
+    } else if (chatDeadlineError(message) && message !== "stopped") {
+      k.timeoutHelp = 'The overall stream deadline was reached. Raise it with KONO_CHAT_OVERALL_DEADLINE_MS (or the per-mode KONO_CHAT_TIMEOUT_<MODE>_MS) in Settings → Server environment, and control automatic text-only continuation with Deadline auto-continuations in Settings. A limit emitting this message outside the router (client/proxy) cannot be changed here.';
     }
     k.error = k.partial ? `Partial response — ${message}. Excluded from future model context.` : message;
   }

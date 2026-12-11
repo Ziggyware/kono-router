@@ -33,7 +33,7 @@ test('preferences reject hostile persisted values and round-trip valid input', a
   const valid = { ...defaults, timeout: 300, width: 'wide', send: 'modifier', drafts: false };
   assert.deepEqual(parse(valid), valid);
   assert.deepEqual(parse(parse(valid)), valid);
-  for (const timeout of [0, -1, 301, 1.5, '30', null]) assert.equal(parse({ timeout }).timeout, defaults.timeout);
+  for (const timeout of [0, -1, 1801, 1.5, '30', null]) assert.equal(parse({ timeout }).timeout, defaults.timeout);
   for (const timeout of [10, 300]) assert.equal(parse({ timeout }).timeout, timeout);
   assert(!Object.hasOwn(parse({ unknown: true, __proto__: {} }), 'unknown'));
 });

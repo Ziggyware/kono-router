@@ -385,6 +385,7 @@ or `REASONING`.
 | `KONO_UPSTREAM_FIRST_TOKEN_MS` | 20000 | Per wire-negotiation rung: connect, headers and validated first tokens combined; aborts the fetch |
 | `KONO_UPSTREAM_READ_IDLE_MS` | 30000 | Silence during an outstanding byte read after commit, including buffered collection; aborts the fetch. Bytes/heartbeats reset idle; parser buffering and downstream pauses do not count |
 | `KONO_CHAT_TIMEOUT_MODE_MS` | 900000 (all modes) | Total deadline from handler entry, including setup/preflight, tiers, tool rounds and retries |
+| `KONO_CHAT_OVERALL_DEADLINE_MS` | 0 (off) | Master total stream deadline for every mode; one knob instead of four. An explicit positive value is deliberate (bypasses the floor, still capped at 1800000) |
 | `KONO_CHAT_TIER1_MODE_MS` | FAST 10000; SMART/CODE 30000; REASONING 30000 | First-token tier budget |
 | `KONO_CHAT_TIER2_MODE_MS`, `KONO_CHAT_TIER3_MODE_MS`, `KONO_CHAT_TIER4_MODE_MS` | 10000; REASONING 20000 | Each subsequent first-token tier budget |
 | `KONO_CHAT_KILL_FLOOR_MODE_MS` | FAST 4000; SMART/CODE 6000; REASONING 20000 | Adaptive per-attempt floor (later tiers retain their smaller floor if applicable) |
@@ -409,7 +410,7 @@ reason/status reporting and cancellation of uncooperative tools remain follow-up
 
 ### Admin environment settings
 
-Settings → **Server environment** provides a validated editor for the 33
+Settings → **Server environment** provides a validated editor for the
 supported live-read variables: the upstream and per-mode chat deadlines above,
 heartbeat interval (`KONO_IDLE_MS`, integer 50–60000 ms), bench wait and
 `KONO_STRICT_ERRORS` (`0` or `1`). Save the matching admin secret under
@@ -512,35 +513,46 @@ and overridable by `KONO_CHAT_TIMEOUT_<MODE>_MS`. No mode deadline can be shorte
 than the **5-minute floor** (`KONO_CHAT_DEADLINE_FLOOR_MS`, default 300000), so a
 stale `120000` deployment or live override can no longer abort a stream at 120 s;
 the floor itself is adjustable up to 30 minutes.
-Change them in **Settings → Server environment → Authenticate & load settings →
-FAST / SMART / CODE / REASONING → Global generation deadline**. Set each mode
-used to `900000` and apply. Live edits require admin authentication, affect new
-requests on that server process, and do not persist across restarts. For a
-persistent deployment configuration, set:
+
+To change the overall stream deadline in one place, use the master setting
+**`KONO_CHAT_OVERALL_DEADLINE_MS`** (Settings → Server environment → Upstream →
+**Overall stream deadline**): any explicit positive value applies to every
+mode and, being deliberate, bypasses the floor (set it to `120000` only if you
+really want 120 s); `0` restores the per-mode deadlines. It is capped at
+1800000 ms (30 minutes). Change it in **Settings → Server environment →
+Authenticate & load settings**, or persistently in the deployment environment:
 
 ```sh
+KONO_CHAT_OVERALL_DEADLINE_MS=1800000
+# — or per mode —
 KONO_CHAT_TIMEOUT_FAST_MS=900000
 KONO_CHAT_TIMEOUT_SMART_MS=900000
 KONO_CHAT_TIMEOUT_CODE_MS=900000
 KONO_CHAT_TIMEOUT_REASONING_MS=900000
 ```
 
-Explicit overrides above the floor are honoured; shorter ones (such as `120000`)
-are raised to the floor and reported that way in the settings snapshot.
-First-token and read-idle deadlines are separate and unchanged.
+Live edits require admin authentication, affect new requests on that server
+process, and do not persist across restarts. Explicit per-mode overrides above
+the floor are honoured; shorter ones (such as `120000`) are raised to the floor
+and reported that way in the settings snapshot. First-token and read-idle
+deadlines are separate and unchanged.
 The exact message `stream exceeded overall deadline 120s` is not emitted by this
 checkout; if it persists after deployment and settings updates, check the client,
 proxy and upstream provider for a separate overall stream limit. Increasing this
-server deadline cannot override their limits.
+server deadline cannot override their limits. The dashboard recognizes that
+phrasing (and this server's `TIMEOUT_GLOBAL`) and auto-continues instead of
+dying — see below.
 
-The dashboard resumes a deadline-interrupted **text** response up to twice in
-the same assistant message. It retains the entire prefix, records its UTF-8
+The dashboard resumes a deadline-interrupted **text** response in the same
+assistant message, up to **Deadline auto-continuations** times (Settings,
+default 2, 0 disables). It retains the entire prefix, records its UTF-8
 byte offset and appends only new deltas without trimming or adding separators.
 The resume prompt asks for the missing suffix; this is a new model generation,
 not an upstream byte-range resume, so semantic non-repetition depends on the model.
 Resumed requests disable tools/build gates to avoid replaying side effects.
-Empty responses, client tool calls, cancellation and other failures are not
-blindly retried. The existing Stop action cancels the whole continuation chain.
+If the deadline struck before any text arrived, the dashboard instead retries
+the same prompt text-only. Client tool calls and cancellation are not blindly
+retried. The existing Stop action cancels the whole continuation chain.
 
 With streaming enabled, assistant text is forwarded immediately even when the
 same generation requests server-owned tools. Tool arguments remain held until

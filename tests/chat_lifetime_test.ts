@@ -1,4 +1,4 @@
-import { CHAT_DEADLINE_FLOOR_MS, ChatLifetime, chatTimeoutMs, optionalPreflight } from "../routes/chat/lifetime.ts";
+import { CHAT_DEADLINE_FLOOR_MS, ChatLifetime, chatOverallDeadlineMs, chatTimeoutMs, optionalPreflight } from "../routes/chat/lifetime.ts";
 import { chatEventBody, idleBuffered, keepalive } from "../routes/chat/idle.ts";
 function assert(value: unknown, message = "assertion failed"): asserts value { if (!value) throw new Error(message); }
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -177,5 +177,32 @@ Deno.test("the deadline floor itself stays configurable and a provisional deadli
     finally { life.dispose(); }
   } finally {
     if (original === undefined) Deno.env.delete("KONO_CHAT_DEADLINE_FLOOR_MS"); else Deno.env.set("KONO_CHAT_DEADLINE_FLOOR_MS", original);
+  }
+});
+
+Deno.test("overall stream deadline overrides every mode and honours explicit short values", () => {
+  const overall = Deno.env.get("KONO_CHAT_OVERALL_DEADLINE_MS");
+  const floor = Deno.env.get("KONO_CHAT_DEADLINE_FLOOR_MS");
+  const smart = Deno.env.get("KONO_CHAT_TIMEOUT_SMART_MS");
+  try {
+    Deno.env.delete("KONO_CHAT_OVERALL_DEADLINE_MS");
+    assert(chatOverallDeadlineMs() === 0, "unset overall means per-mode deadlines");
+    Deno.env.set("KONO_CHAT_TIMEOUT_SMART_MS", "600000");
+    assert(chatTimeoutMs("smart") === 600_000, "per-mode deadline applies without overall");
+    // One master knob for all modes; explicit intent bypasses the floor.
+    Deno.env.set("KONO_CHAT_OVERALL_DEADLINE_MS", "1800000");
+    for (const mode of ["fast", "smart", "code", "reasoning"] as const) assert(chatTimeoutMs(mode) === 1_800_000, `${mode} honours overall deadline`);
+    Deno.env.set("KONO_CHAT_OVERALL_DEADLINE_MS", "120000");
+    assert(chatTimeoutMs("fast") === 120_000, "explicit 120s overall is deliberate, not raised to the floor");
+    Deno.env.set("KONO_CHAT_OVERALL_DEADLINE_MS", "99999999");
+    assert(chatTimeoutMs("fast") === 1_800_000, "overall stays bounded by the thirty-minute ceiling");
+    Deno.env.set("KONO_CHAT_OVERALL_DEADLINE_MS", "0");
+    assert(chatTimeoutMs("smart") === 600_000, "0 restores per-mode deadlines");
+    Deno.env.set("KONO_CHAT_OVERALL_DEADLINE_MS", "invalid");
+    assert(chatTimeoutMs("smart") === 600_000, "invalid overall falls back to per-mode deadlines");
+  } finally {
+    if (overall === undefined) Deno.env.delete("KONO_CHAT_OVERALL_DEADLINE_MS"); else Deno.env.set("KONO_CHAT_OVERALL_DEADLINE_MS", overall);
+    if (floor === undefined) Deno.env.delete("KONO_CHAT_DEADLINE_FLOOR_MS"); else Deno.env.set("KONO_CHAT_DEADLINE_FLOOR_MS", floor);
+    if (smart === undefined) Deno.env.delete("KONO_CHAT_TIMEOUT_SMART_MS"); else Deno.env.set("KONO_CHAT_TIMEOUT_SMART_MS", smart);
   }
 });

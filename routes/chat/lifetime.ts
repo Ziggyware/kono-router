@@ -7,8 +7,16 @@ import { timeoutSetting } from "../../engine/dispatch/timeouts.ts";
  * deadlines themselves stay configurable up to the thirty-minute ceiling. */
 export const CHAT_DEADLINE_FLOOR_MS = 300_000;
 export const chatDeadlineFloorMs = () => timeoutSetting("KONO_CHAT_DEADLINE_FLOOR_MS", CHAT_DEADLINE_FLOOR_MS, 1_800_000);
-export const chatTimeoutMs = (mode: RoutingMode) =>
-  Math.min(1_800_000, Math.max(chatDeadlineFloorMs(), timeoutSetting(`KONO_CHAT_TIMEOUT_${mode.toUpperCase()}_MS`, 900_000)));
+/** Master overall stream deadline (the knob behind the reported "stream
+ * exceeded overall deadline" aborts). 0/unset = per-mode deadlines below.
+ * An explicit positive value is deliberate operator intent, so it wins
+ * over the stale-override floor; it stays capped at thirty minutes. */
+export const chatOverallDeadlineMs = () => timeoutSetting("KONO_CHAT_OVERALL_DEADLINE_MS", 0, 1_800_000);
+export const chatTimeoutMs = (mode: RoutingMode) => {
+  const overall = chatOverallDeadlineMs();
+  if (overall > 0) return overall;
+  return Math.min(1_800_000, Math.max(chatDeadlineFloorMs(), timeoutSetting(`KONO_CHAT_TIMEOUT_${mode.toUpperCase()}_MS`, 900_000)));
+};
 
 export class ChatLifetime {
   readonly master = new AbortController();

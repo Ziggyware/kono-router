@@ -10,6 +10,8 @@ Deno.test('continuation appends at UTF-8 byte offset without trimming or adding 
   try { helpers.chatAppendAt(prefix, suffix, prefix.length); } catch { rejected = true; }
   assert(rejected, 'UTF-16 length is not a UTF-8 byte offset');
   assert(helpers.chatDeadlineError('504 Request deadline exceeded.'));
+  assert(helpers.chatDeadlineError('stream exceeded overall deadline 120s'), 'external overall-deadline phrasing auto-continues');
+  assert(helpers.chatDeadlineError('TIMEOUT_GLOBAL: 900000ms total request deadline'));
   assert(!helpers.chatDeadlineError('Request cancelled.'));
 });
 Deno.test('UI SSE streams split CRLF and unicode before EOF and cancels at DONE', async () => {
@@ -29,7 +31,7 @@ Deno.test('UI SSE streams split CRLF and unicode before EOF and cancels at DONE'
   assert(cancelled, 'DONE must cancel even when upstream does not close');
 });
 Deno.test('deadline recovery is bounded, cancellation-aware and does not replay tools', () => {
-  assert(ui.includes('retries < 2') && ui.includes('controller.signal.aborted || epoch !== chatGeneration'));
+  assert(ui.includes('preferences.deadlineContinuations ?? 2') && ui.includes('controller.signal.aborted || epoch !== chatGeneration'));
   assert(ui.includes('tools: [], kono_tools: false, kono_builder: false, tool_choice: "none", kono_gate: "off"'));
   assert(ui.includes('m.tool_calls?.length || k.executed?.length') && ui.includes('epoch !== chatGeneration || hasTools'));
 });

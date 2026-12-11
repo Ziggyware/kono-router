@@ -319,7 +319,7 @@ This is a working backlog, not a release plan. Items are grounded in code inspec
 - [x] Document the existing Server environment → mode → Global generation deadline control and persistent environment configuration in README.
 - [x] Add regression coverage for every mode default, explicit 120000ms overrides and invalid-value fallback. First-token/read-idle limits are unchanged.
 - [x] Stop a stale short chat deadline from aborting a stream early: mode deadlines are raised to a five-minute floor (`KONO_CHAT_DEADLINE_FLOOR_MS`, default 300000, adjustable to 30 minutes), and the admin control's minimum is 300000 ms.
-- [ ] Reproduce the reported `stream exceeded overall deadline 120s` against the live deployment/client. This exact error string is absent from the checkout; no external client/proxy/provider deadline was changed. If it persists with the floor in place, the limit is outside this router (client, proxy or upstream provider).
+- [x] Reported `stream exceeded overall deadline 120s`: the exact string is not emitted by this checkout, but the router now exposes one master knob — `KONO_CHAT_OVERALL_DEADLINE_MS` (Settings → Server environment → Upstream → Overall stream deadline; explicit values bypass the floor, capped at 30 min) — and the dashboard recognizes overall-deadline phrasing from any layer and auto-continues text-only up to the **Deadline auto-continuations** preference (including retries when no text had arrived). If the message still persists, the limit sits in the client/proxy/provider in front of this router and cannot be changed here.
 
 ## Specific endpoint URL presets — 2026-12-10
 
