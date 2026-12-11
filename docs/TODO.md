@@ -86,7 +86,7 @@ This is a working backlog, not a release plan. Items are grounded in code inspec
 - [x] **Global timeout is extremely high** (`setup.ts`): 20 min smart/code, 30 min reasoning, 7.5 min fast. Expose as config and default to a safer interactive value.
 - [x] **openUpstreamAdaptive has no per-rung connect/header timeout** beyond the dispatch kill timer; a slow TLS/connect can consume most of the tier budget.
 - [ ] **Retry-after bench reset can sleep up to 60s repeatedly** (`BENCH_RESET_WAITS_MS` goes to 60s) — good for rate-limit recovery, bad for perceived stalls; needs user-visible status and cap.
-- [ ] **No UI-level “why is it slow?” breakdown** showing tier/attempt/wait state in real time (only “Routing · N attempts”).
+- [x] **UI-level “why is it slow?” breakdown**: SSE deadline frames now carry a server `routing` snapshot (phase/mode, tier 1–4 + label, tier budget/elapsed/remaining, candidates, last failure kind + sanitized message, bench-reset retry attempt/lifted/wait). Dashboard shows it in the deadline line and records tier-exhaustion/bench-retry labels in the communication timeline. Buffered JSON still has no intermediate frames.
 - [ ] **No request cancellation propagation audit** for all long-running tool/dispatch paths.
 
 ## P1 — RAG / retrieval (local)
@@ -236,8 +236,8 @@ This is a working backlog, not a release plan. Items are grounded in code inspec
 - [x] Label failed/stopped output as partial and exclude it and related tool
   replies from outgoing model history; preserve visible/stored text and avoid
   final builder harvesting of partial output.
-- [ ] Live tier/attempt/failure/retry/wait/remaining-time SSE metadata and compact
-  UI status remain the next coherent batch (not implemented here).
+- [x] Live tier/attempt/failure/retry/wait/remaining-time SSE metadata and compact
+  UI status: implemented via the `routing` snapshot in deadline frames (see P0 above).
 - [ ] Audit every adapter's ability to stop side effects, ingress middleware
   limits and CPU-bound work; request cancellation is not transactional rollback.
 - Tests and final verification counts are recorded in work-in-progress.md.

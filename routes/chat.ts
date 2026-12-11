@@ -48,7 +48,21 @@ honoApp.post("/v1/chat/completions", async (c) => {
   try {
     const setup = await lifetime.wait(() => prepareChatSetup(c, root, state));
     if (!state.wantsStream) return await runBufferedChat(setup, state, c);
-    return new Response(chatEventBody(keepalive(streamChatSse(setup, state, c), idleMs(), lifetime, () => `data: ${JSON.stringify({ choices: [], kono: { type: "deadlines", global_remaining_ms: Math.round(lifetime.remainingMs), attempts: tried.size, read_idle: state.readStatus?.() ?? null } })}\n\n`), lifetime), {
+    const routingSnapshot = () => {
+      const r = state.routing;
+      if (!r) return null;
+      const now = performance.now();
+      return {
+        phase: r.phase, mode: r.mode ?? null, tier: r.tier ?? null, tier_label: r.tierLabel ?? null,
+        tier_budget_ms: r.tierBudgetMs ?? null,
+        tier_elapsed_ms: r.tierStartedAt !== undefined ? Math.round(now - r.tierStartedAt) : null,
+        tier_remaining_ms: r.tierStartedAt !== undefined && r.tierBudgetMs !== undefined ? Math.max(0, Math.round(r.tierBudgetMs - (now - r.tierStartedAt))) : null,
+        candidates: r.candidates ?? null, winner: r.winner ?? null,
+        last_failure: r.lastFailure ? { kind: r.lastFailure.kind, message: sanitizeUpstreamError(r.lastFailure.message, 200), elapsed_ago_ms: Math.round(now - r.lastFailure.at) } : null,
+        bench_retry: r.benchRetry ? { attempt: r.benchRetry.attempt, lifted: r.benchRetry.lifted, wait_ms: r.benchRetry.waitMs, elapsed_ago_ms: Math.round(now - r.benchRetry.at) } : null,
+      };
+    };
+    return new Response(chatEventBody(keepalive(streamChatSse(setup, state, c), idleMs(), lifetime, () => `data: ${JSON.stringify({ choices: [], kono: { type: "deadlines", global_remaining_ms: Math.round(lifetime.remainingMs), attempts: tried.size, routing: routingSnapshot(), read_idle: state.readStatus?.() ?? null } })}\n\n`), lifetime), {
       headers: { ...SSE_HEADERS, ...traceHeaders, "X-Kono-Endpoints": String(state.endpointsAvailable) },
     });
   } catch (err: unknown) {

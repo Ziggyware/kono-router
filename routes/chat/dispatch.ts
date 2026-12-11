@@ -110,6 +110,7 @@ const dispatchOnce = async (): Promise<Dispatched> => {
           () => tierCtrl.abort(new Error(`TIER_BUDGET: ${tier.label} exceeded ${tier.budgetMs}ms`)),
           tier.budgetMs,
         );
+        state.routing = { ...state.routing, phase: "routing", mode, tier: i + 1, tierLabel: tier.label, tierBudgetMs: tier.budgetMs, tierStartedAt: performance.now(), candidates: candidates.length };
         const tierSpan = root.child("tier", { tier: i + 1, label: tier.label, candidates: candidates.length, budget_ms: tier.budgetMs });
         try {
           const won = await hedgedDispatch(
@@ -119,6 +120,7 @@ const dispatchOnce = async (): Promise<Dispatched> => {
           clearTimeout(tierDeadline);
           if (tier.allowRetried) for (const id of tierTried) tried.add(id);
           tierSpan.end("ok", { winner: won.cand.tupleId, attempted: tierTried.size });
+          if (state.routing) state.routing = { ...state.routing, phase: "streaming", winner: won.cand.tupleId };
           if (builder) stickyTupleId = won.cand.tupleId;
           return won;
         } catch (e) {
@@ -127,6 +129,7 @@ const dispatchOnce = async (): Promise<Dispatched> => {
           err = err ? preferFailure([err, e]) : e;
           state.lastErr = err;
           tierSpan.end("error", { attempted: tierTried.size, error: errText(e).slice(0, 200) });
+          { const f = classifyFailure(e); if (state.routing) state.routing = { ...state.routing, phase: "tier-exhausted", lastFailure: { kind: f.kind, message: f.message.slice(0, 200), at: performance.now() } }; }
           console.warn(`[race] tier ${i + 1} (${tier.label}) exhausted: ${errText(e)}`);
           if (master.signal.aborted) break;
         }
@@ -153,6 +156,7 @@ const dispatch = async (): Promise<Dispatched> => {
           if (lifted === 0 && (!rateLimited || attempt >= 1)) throw e;
           const waitMs = BENCH_RESET_WAITS_MS[attempt];
           root.event("bench_reset_retry", { attempt: attempt + 1, lifted, wait_ms: waitMs, error: text.slice(0, 160) });
+          if (state.routing) state.routing = { ...state.routing, phase: "bench-reset-retry", benchRetry: { attempt: attempt + 1, lifted, waitMs, at: performance.now() } };
           console.warn(`[race] ${rateLimited ? "rate-limit wall" : "benched catalog"}: lifted ${lifted} bench(es); retry ${attempt + 1}/${BENCH_RESET_WAITS_MS.length} in ${waitMs}ms`);
           tried.clear();
           await new Promise<void>((resolve) => {

@@ -12,6 +12,19 @@ Deno.test('deadline display counts down genuine server snapshots and marks stale
  assert(view.text({...snapshot,read_idle:{...snapshot.read_idle,remaining_ms:null}},1000).includes('paused'));
  assert(view.text(null,1000).includes('not received'));
 });
+Deno.test('routing snapshot surfaces tier, remaining tier budget, failure kind and bench retry',()=>{
+ const base={at:1000,global_remaining_ms:900000,read_idle:null};
+ const routing={phase:'routing',tier:2,tier_label:'cross-lane-proven',tier_remaining_ms:8000,last_failure:{kind:'rate_limit',message:'x',elapsed_ago_ms:100}};
+ const text=view.text({...base,routing},1000);
+ assert(text.includes('Routing: Tier 2/4 cross-lane-proven')&&text.includes('~8s tier left')&&text.includes('last failure: rate_limit'));
+ assert(view.routingLabel(routing)==='Routing tier 2: cross-lane-proven');
+ assert(view.routingLabel({...routing,phase:'tier-exhausted'})==='Tier 2 (cross-lane-proven) exhausted: rate_limit');
+ const bench={attempt:1,lifted:3,wait_ms:1000,elapsed_ago_ms:0};
+ assert(view.routingLabel({phase:'bench-reset-retry',bench_retry:bench})?.includes('Bench-reset retry 1 (3 lifted, 1s wait)'));
+ assert(view.routingLabel({phase:'routing',tier:1,tier_label:'mode-ranked',bench_retry:{...bench,elapsed_ago_ms:60000}})==='Routing tier 1: mode-ranked');
+ assert(view.routingLabel({phase:'ranking'})===null&&view.routingLabel(undefined)===null);
+ assert(view.text({...base,routing:{phase:'ranking'}},1000).includes('Routing: ranking'));
+});
 Deno.test('read-idle recovery is bounded, text-only, and never enabled for tool turns',()=>{
  assert(view.canResumeIdle('TIMEOUT_UPSTREAM_READ_IDLE: 30000ms',0,1,true,false));
  for(const args of [[1,1,true,false],[0,0,true,false],[0,1,false,false],[0,1,true,true]])assert(!view.canResumeIdle('TIMEOUT_UPSTREAM_READ_IDLE',...args));

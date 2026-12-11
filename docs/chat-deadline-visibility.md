@@ -11,7 +11,14 @@ heartbeats conceal upstream silence.
 
 Streaming responses display the current phase, elapsed time, a server-reported
 request deadline, upstream byte count and the read-idle countdown when that
-network timer is active. Countdown numbers are approximate snapshots, interpolated
+network timer is active. Deadline frames also carry a server `routing` snapshot
+(phase/mode, current tier 1–4 and label, tier budget/elapsed/remaining,
+candidate count, last failure kind with sanitized/truncated message, and any
+bench-reset retry attempt/lifted/wait); the dashboard appends it to the
+deadline line and records tier-exhaustion and bench-retry transitions in the
+communication timeline. Failure text is passed through upstream-error
+sanitization and capped at 200 chars; no provider headers or credentials are
+exposed. Countdown numbers are approximate snapshots, interpolated
 locally between frames. A paused read timer is labeled paused; a missing upstream
 timer is not treated as a first-token or tool deadline. Snapshots older than 15
 seconds are labeled stale instead of claiming the server has timed out.
@@ -51,7 +58,9 @@ guarantee against semantic repetition; the output remains visible for review.
 ## Limitations and verification
 
 Intermediate status is available for streaming responses, not buffered JSON.
-Routing reports attempt counts, not individual first-token/attempt/tier countdowns.
+Routing snapshots report the active tier and its remaining budget plus the
+last failure/bench-retry, but not per-candidate attempt countdowns within a
+tier or individual tool sub-operation deadlines.
 Tools show phase/status and the global countdown, not their internal sub-operation
 deadlines. Progress before response headers/preflight has no live server telemetry.
 Therefore this is not a claim of complete distributed tracing or visibility into

@@ -166,6 +166,8 @@ async function complete() {
         if (j.kono?.type === 'deadlines') {
           activity.deadlines = { ...j.kono, at: performance.now() };
           k.routing = j.kono.attempts ?? k.routing;
+          const rLabel = ChatDeadlineView.routingLabel(j.kono.routing);
+          if (rLabel && rLabel !== activity.lastRoutingLabel) { activity.lastRoutingLabel = rLabel; ChatDeadlineView.record(k, rLabel, performance.now()); }
           repaint(); // Transport status is not model progress; do not call progress().
           continue;
         }

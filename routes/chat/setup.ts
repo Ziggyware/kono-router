@@ -200,6 +200,7 @@ const mode: RoutingMode = reqModelLower.includes("auto")
       ? "reasoning"
       : "smart";
 state.lifetime.selectMode(mode);
+state.routing = { phase: "ranking", mode };
 root.set({
       "model.requested": state.reqModel,
       mode,
