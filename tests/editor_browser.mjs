@@ -36,6 +36,15 @@ try {
   assert.match(await page.locator('.wi-status').textContent(), /Ln 1, Col 6/);
   assert.equal(await page.locator('.wi-adorn-box.is-occurrence').count(), 4, 'plain occurrences of total highlighted');
   assert((await page.locator('.wi-caret-line').boundingBox())?.height > 0, 'caret line shown');
+  // A modified file flashes its filename background in the tree.
+  await page.evaluate(() => {
+    if (!wsFiles.some((f) => f.path === 'sample.ts')) wsFiles.push({ path: 'sample.ts', bytes: 10, mime: 'text/typescript' });
+    wsp.flash.add('sample.ts'); wspRenderTree();
+  });
+  assert.equal(await page.locator('.tr.flash .nm').count(), 1, 'changed file row flashes');
+  assert.equal(await page.locator('.tr.flash .nm').textContent(), 'sample.ts');
+  await page.evaluate(() => wspRenderTree());
+  assert.equal(await page.locator('.tr.flash').count(), 0, 'flash clears after the render that shows it');
   // Toolbar dropdown: secondary actions live behind the ⋯ menu.
   assert.equal(await page.locator('#wi-menu').isHidden(), true, 'menu starts hidden');
   await page.locator('#wi-menu-btn').click();

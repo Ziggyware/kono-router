@@ -568,8 +568,16 @@ body.split-armed iframe { pointer-events: none; }
 .tr[aria-selected="true"] .nm { color: var(--acc); }
 .tr .en { flex: none; color: var(--acc); }
 .tr .sz { margin-left: auto; padding-left: 8px; color: var(--dim); font-size: 10.5px; }
-.tr.flash { animation: trflash 1.4s ease-out; }
-@keyframes trflash { from { background: var(--acc-soft); } }
+.tr.flash .nm { border-radius: 3px; animation: trflash 1.4s ease-out; }
+@keyframes trflash {
+  0% { background: var(--acc); color: var(--acc-ink); }
+  35% { background: var(--acc-soft); }
+  60% { background: var(--acc); color: var(--acc-ink); }
+  100% { background: transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tr.flash .nm { animation: none; background: var(--acc-soft); }
+}
 .wi-h { flex: none; display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 10px; border-bottom: 1px solid var(--line); color: var(--fg); font-weight: 600; }
 .wi-h .p { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wi-h .dirty { color: var(--warn); }

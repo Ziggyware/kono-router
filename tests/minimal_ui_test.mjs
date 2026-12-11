@@ -21,6 +21,20 @@ test('workspace has one primary launcher instead of three duplicate entry points
   assert.equal([...html.matchAll(/aria-label="Open Workspace Studio"/g)].length, 1);
 });
 
+test('modified files flash their filename background in the tree', async () => {
+  const css = await readFile('ui/dashboard.css', 'utf8');
+  const layout = await readFile('ui/workspace-layout.js', 'utf8');
+  const editor = await readFile('ui/workspace-editor.js', 'utf8');
+  // The filename span (not the whole row) carries the flash animation.
+  assert.match(css, /\.tr\.flash \.nm \{[^}]*animation: trflash/);
+  assert.match(css, /@keyframes trflash \{[^}]*background: var\(--acc\)/);
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.tr\.flash \.nm \{ animation: none/);
+  // Change detection flags the file and every ancestor folder.
+  assert.match(layout, /wsp\.flash\.add\(p\)/);
+  assert.match(layout, /parts\.slice\(0, i\)\.join\("\/"\) \+ "\/"/);
+  assert.match(editor, /wsp\.flash\.has\(r\.path\) \? " flash"/);
+});
+
 test('preferences reject hostile persisted values and round-trip valid input', async () => {
   const code = await readFile('ui/preferences.js', 'utf8');
   const context = vm.createContext({});

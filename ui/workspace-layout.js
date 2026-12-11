@@ -6,6 +6,10 @@ function wspOnFiles() {
   if (sig !== wsp.sig) {
     if (wsp.sigs) for (const [p, s] of sigs) if (wsp.sigs.get(p) !== s) {
       wsp.flash.add(p);
+      // Flag ancestor folders too, so a change inside a collapsed
+      // directory still signals where it happened.
+      const parts = p.split("/");
+      for (let i = 1; i < parts.length; i++) wsp.flash.add(parts.slice(0, i).join("/") + "/");
       wsp.recent = [p, ...(wsp.recent || []).filter((x) => x !== p)].slice(0, 8);
       if (p === wsp.editing) { if (wsp.dirty) wsp.stale = p; else wsp.reloadEditor = true; }
     }
