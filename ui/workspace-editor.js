@@ -218,7 +218,7 @@ function wspRenderEditor(force = false) {
   const body = c?.binary
     ? (/^image\//.test(c.mime) ? `<img class="wi-img" alt="${esc(path)}" src="${wspDataUrl(c)}">` : `<div class="wi-hint">binary · ${esc(c.mime || "unknown type")}</div>`)
     : `<div class="wi-hl-wrap${wsp.wrap ? " wrap" : ""}"><div class="wi-gutter-bg" aria-hidden="true"></div><pre class="wi-line-mirror" aria-hidden="true"></pre><pre class="wi-hl" id="wi-hl" aria-hidden="true"><code></code></pre><textarea class="wi-ed hl" id="wi-ed" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Edit ${esc(path)}"></textarea></div>`;
-  pane.innerHTML = `<div class="wi-acts">${c?.binary ? "" : `<button type="button" data-e="save">save</button><button type="button" data-e="revert">revert</button><button type="button" data-e="find" title="Find in file or workspace (Ctrl/⌘+F)">find</button><button type="button" data-e="def" title="Go to definition of the symbol at the caret">go to def</button><button type="button" data-e="refs" title="Occurrences of the word at the caret in this file">references</button><button type="button" data-e="rename" title="Preview a semantic rename of a function-local JS/TS binding in this file">rename</button><button type="button" data-e="diag" title="Build-time (ws_check) and run-time diagnostics">diagnostics</button><button type="button" data-e="actions" title="Context actions for the caret or selection">actions</button><button type="button" data-e="wrap" aria-pressed="${wsp.wrap}" title="Toggle line wrap">wrap</button><button type="button" data-e="autofix" id="wi-autofix" aria-pressed="${wsp.autofix ? "true" : "false"}" title="Automatically fix errors when they appear">auto-fix ${wsp.autofix ? "on" : "off"}</button><button type="button" data-e="ai" title="Ask the agent about this file or selection">✦ ask AI</button>`}<span class="ed-path" title="${esc(path)}">${esc(path)}</span></div>${c?.binary ? "" : `<div class="wi-results" id="wi-results" hidden></div>`}${body}${c?.binary ? "" : (globalThis.wspKit?.editorBarHTML?.(path) ?? "")}`;
+  pane.innerHTML = `<div class="wi-acts">${c?.binary ? "" : `<button type="button" data-e="save">save</button><button type="button" data-e="revert">revert</button><button type="button" data-e="find" title="Find in file or workspace (Ctrl/⌘+F)">find</button><button type="button" data-e="def" title="Go to definition of the symbol at the caret">go to def</button><button type="button" data-e="refs" title="Occurrences of the word at the caret in this file">references</button><button type="button" data-e="rename" title="Preview a semantic rename of a function-local JS/TS binding in this file">rename</button><button type="button" data-e="diag" title="Build-time (ws_check) and run-time diagnostics">diagnostics</button><button type="button" data-e="actions" aria-haspopup="menu" aria-expanded="false" title="Context actions for the caret or selection">actions</button><button type="button" data-e="wrap" aria-pressed="${wsp.wrap}" title="Toggle line wrap">wrap</button><button type="button" data-e="autofix" id="wi-autofix" aria-pressed="${wsp.autofix ? "true" : "false"}" title="Automatically fix errors when they appear">auto-fix ${wsp.autofix ? "on" : "off"}</button><button type="button" data-e="ai" title="Ask the agent about this file or selection">✦ ask AI</button>`}<span class="ed-path" title="${esc(path)}">${esc(path)}</span></div>${c?.binary ? "" : `<div class="wi-results" id="wi-results" hidden></div>`}${body}${c?.binary ? "" : (globalThis.wspKit?.editorBarHTML?.(path) ?? "")}`;
   const ed = $("#wi-ed");
   if (!ed) return;
   ed.value = wsp.buffer ?? c?.content ?? "";
@@ -243,23 +243,26 @@ function wspRenderEditor(force = false) {
       e.preventDefault();
       if (globalThis.wspKit?.indent?.(ed, e.shiftKey)) return;
       const unit = typeof kitIndentUnit === "function" ? kitIndentUnit() : "  ";
-      if (e.shiftKey) return;
+      if (e.shiftKey) { if (typeof kitIndent === "function") kitIndent(ed, true); return; }
+      // A non-collapsed single-line selection is left alone rather than
+      // being replaced by one indent unit (multi-line goes via kitIndent).
+      if (ed.selectionStart !== ed.selectionEnd) return;
       // Caret in leading whitespace: advance to the next tab stop.
       if (ed.selectionStart === ed.selectionEnd) {
         const v = ed.value, ls = v.lastIndexOf("\n", ed.selectionStart - 1) + 1;
         const prefix = v.slice(ls, ed.selectionStart);
         if (/^[ \t]*$/.test(prefix)) {
-          let col = 0;
-          for (const ch of prefix) col += ch === "\t" ? unit.length - (col % unit.length) : 1;
-          const ins = " ".repeat(unit.length - (col % unit.length));
+          const tabSize = typeof kitTabSize === "function" ? kitTabSize() : unit.length;
+          const col = typeof kitTabColumn === "function" ? kitTabColumn(prefix) : prefix.length;
+          const ins = " ".repeat(tabSize - (col % tabSize));
           if (typeof edReplace === "function") edReplace(ed, ins, undefined, undefined, true);
-          else { ed.setRangeText(ins, ed.selectionStart, ed.selectionEnd, "end"); ed.dispatchEvent(new Event("input")); }
+          else { ed.setRangeText(ins, ed.selectionStart, ed.selectionEnd, "end"); ed.dispatchEvent(new Event("input", { bubbles: true })); }
           return;
         }
       }
       // execCommand insertText keeps the native undo stack; setRangeText does not.
       if (typeof edReplace === "function") edReplace(ed, unit, undefined, undefined, true);
-      else { ed.setRangeText(unit, ed.selectionStart, ed.selectionEnd, "end"); ed.dispatchEvent(new Event("input")); }
+      else { ed.setRangeText(unit, ed.selectionStart, ed.selectionEnd, "end"); ed.dispatchEvent(new Event("input", { bubbles: true })); }
     }
     else if (globalThis.wspKit?.editorKeydown?.(e, ed)) { /* pair / auto-indent handled */ }
   });
@@ -273,8 +276,8 @@ function wspRenderEditor(force = false) {
     const lineEndIdx = v.indexOf("\n", ls);
     const lineText = v.slice(ls, lineEndIdx < 0 ? v.length : lineEndIdx);
     const caretIndent = /^[ \t]*/.exec(lineText)[0];
-    const unitLen = typeof kitIndentUnit === "function" ? kitIndentUnit().length : 2;
-    const colOf = (ws) => { let c = 0; for (const ch of ws) c += ch === "\t" ? unitLen - (c % unitLen) : 1; return c; };
+    const unitLen = typeof kitTabSize === "function" ? kitTabSize() : 2;
+    const colOf = (ws) => typeof kitTabColumn === "function" ? kitTabColumn(ws) : ws.length;
     const pasted = text.replace(/\r\n?/g, "\n").split("\n");
     const firstIndent = /^[ \t]*/.exec(pasted[0])[0];
     const delta = colOf(caretIndent) - colOf(firstIndent);
@@ -287,7 +290,7 @@ function wspRenderEditor(force = false) {
         let remove = -delta, out = l, col = 0;
         while (out && remove > 0 && /[ \t]/.test(out[0])) {
           const w = out[0] === "\t" ? unitLen - (col % unitLen) : 1;
-          if (w > remove) break;
+          if (w > remove) { out = " ".repeat(w - remove) + out.slice(1); remove = 0; break; }
           remove -= w; col += w; out = out.slice(1);
         }
         return out;

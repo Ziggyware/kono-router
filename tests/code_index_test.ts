@@ -112,7 +112,7 @@ Deno.test("architecture: zero runtime import cycles, zero UI load-order hazards,
   const { data } = await enginePromise;
   assertEquals(data.cycles, [], `runtime import cycles must stay broken: ${JSON.stringify(data.cycles)}`);
   assertEquals(data.stats.over80000, 0, "no source file may exceed the 80 KB Val Town cap");
-  for (const required of ["ui/editor-project.js", "ui/editor-rules.js", "ui/editor-adorn.js", "ui/editor-completion.js"]) assert(data.uiLoadOrder.includes(required), `${required} must be loaded`);
+  for (const required of ["ui/editor-project.js", "ui/editor-rules.js", "ui/editor-scan.js", "ui/editor-adorn.js", "ui/editor-actions.js", "ui/editor-completion.js"]) assert(data.uiLoadOrder.includes(required), `${required} must be loaded`);
   assert(data.uiLoadOrder.indexOf("ui/editor-project.js") < data.uiLoadOrder.indexOf("ui/editor-adorn.js"), "shared project helper precedes adornments");
   assertEquals(data.uiLoadOrder[0], "ui/config.js", "shared UI defaults must load before application scripts");
   assertEquals(data.uiLoadOrder[data.uiLoadOrder.length - 1], "ui/boot.js");

@@ -74,6 +74,17 @@ function kitIndentUnit() {
   return " ".repeat(Math.min(8, Math.max(1, n | 0)) || 2);
 }
 
+function kitTabSize() {
+  const n = typeof preferences !== "undefined" ? preferences.editorTabSize : 2;
+  return Math.min(8, Math.max(1, n | 0)) || 2;
+}
+function kitTabColumn(ws) {
+  const tabSize = kitTabSize();
+  let c = 0;
+  for (const ch of String(ws)) c += ch === "\t" ? tabSize - (c % tabSize) : 1;
+  return c;
+}
+
 function kitIndent(ed, outdent = false) {
   const s = ed.selectionStart, e = ed.selectionEnd, v = ed.value;
   const multi = v.slice(s, e).includes("\n");
@@ -207,67 +218,6 @@ function kitMoveLines(ed, dir) {
   }
   return true;
 }
-function kitExtractToConst(ed) {
-  const s = ed.selectionStart, e = ed.selectionEnd;
-  if (s === e) { toast("select an expression to extract", true); return; }
-  const expr = ed.value.slice(s, e).trim().replace(/;$/, "").trim();
-  if (!expr) { toast("empty selection", true); return; }
-  const name = (window.prompt("Extract to const name:", "value") || "").trim();
-  if (!name) return;
-  if (!/^[\p{L}_$][\p{L}\p{N}_$]*$/u.test(name)) { toast("invalid identifier", true); return; }
-  const ls = ed.value.lastIndexOf("\n", s - 1) + 1;
-  const indent = /^[ \t]*/.exec(ed.value.slice(ls))[0];
-  const text = `const ${name} = ${expr};\n${indent}${name}`;
-  kitReplaceRange(ed, s, e, text, s + text.length);
-}
-function kitToggleQuotes(ed) {
-  const tok = globalThis.editorStringAt?.(ed.value, ed.selectionStart);
-  if (!tok) { toast("put the caret inside a string literal", true); return; }
-  const other = tok.quote === "'" ? '"' : "'";
-  const inner = ed.value.slice(tok.start + 1, tok.end - 1);
-  if (inner.includes(other) || inner.includes("\\")) { toast("string contains escapes or the other quote; not toggling", true); return; }
-  kitReplaceRange(ed, tok.start, tok.end, `${other}${inner}${other}`, tok.start + 1 + inner.length);
-}
-function kitWrapTry(ed, path) {
-  const s = ed.selectionStart, e = ed.selectionEnd;
-  if (s === e) { toast("select code to wrap", true); return; }
-  const ls = ed.value.lastIndexOf("\n", s - 1) + 1;
-  const indent = /^[ \t]*/.exec(ed.value.slice(ls))[0];
-  const unit = kitIndentUnit();
-  const body = ed.value.slice(s, e).split("\n").map((l) => l.trim() ? unit + l : l).join("\n");
-  const text = `try {\n${indent}${body}\n${indent}} catch (err) {\n${indent}${unit}// handle\n${indent}}`;
-  kitReplaceRange(ed, s, e, text, s + text.length);
-}
-function kitSmartActions(ed, path) {
-  document.querySelector(".wi-smart-menu")?.remove();
-  const menu = document.createElement("div");
-  menu.className = "wi-smart-menu";
-  menu.setAttribute("role", "menu");
-  menu.setAttribute("aria-label", "Editor actions");
-  const hasSel = ed.selectionStart !== ed.selectionEnd;
-  const isJs = /\.[cm]?[jt]sx?$/i.test(path || "");
-  const items = [
-    ["Extract selection to const", hasSel, () => kitExtractToConst(ed)],
-    ["Toggle quotes", true, () => kitToggleQuotes(ed)],
-    ["Wrap selection in try/catch", hasSel && isJs, () => kitWrapTry(ed, path)],
-    ["Duplicate line(s)", true, () => kitDuplicateLines(ed)],
-    ["Move line(s) up", true, () => kitMoveLines(ed, -1)],
-    ["Move line(s) down", true, () => kitMoveLines(ed, 1)],
-  ];
-  for (const [label, enabled, run] of items) {
-    const b = document.createElement("button");
-    b.type = "button"; b.textContent = label; b.disabled = !enabled;
-    b.addEventListener("click", () => { menu.remove(); ed.focus({ preventScroll: true }); run(); });
-    menu.append(b);
-  }
-  ed.parentElement.append(menu);
-  const close = (ev) => {
-    if (!menu.contains(ev.target)) { menu.remove(); document.removeEventListener("pointerdown", close, true); }
-  };
-  document.addEventListener("pointerdown", close, true);
-  menu.querySelector("button:not(:disabled)")?.focus();
-}
-globalThis.kitSmartActions = kitSmartActions;
 
 // Pure formatter: exact JSON; string/comment-aware brace formatting for JS/TS/CSS;
 // block-tag indentation for HTML that leaves <pre>/<script>/<style> bodies intact.

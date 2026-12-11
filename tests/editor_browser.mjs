@@ -1,6 +1,10 @@
-import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
 import { checkEditorVisual } from './editor_visual_checks.mjs';
+// playwright-core lives in tools/browser (repo node_modules is Deno-managed);
+// `deno task browser:editor` installs it there when missing.
+let chromium;
+try { ({ chromium } = await import('playwright-core')); }
+catch { ({ chromium } = await import(new URL('../tools/browser/node_modules/playwright-core/index.mjs', import.meta.url))); }
 const origin = process.env.KONO_UI_URL || 'http://127.0.0.1:8000';
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ['--no-sandbox'] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });

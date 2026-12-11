@@ -1,3 +1,24 @@
+## 2026-12-10 — Semantic editor replaced by local adornments; editor loose ends finished
+
+- The TypeScript-worker semantic inspector, global dock, and token bands are gone
+  (`editor-semantic*`, `editor-analysis`, `editor-token`, `editor-worker` deleted;
+  `editor-semantic.css` → `editor.css`). In their place: DOM-free scanners
+  (`ui/editor-scan.js` — tokenize, bracket matching, context-aware word occurrences,
+  safe numeric evaluation without `eval`), overlay adornments
+  (`ui/editor-adorn.js` — caret line, indent guides, ruler, `Ln/Col` status readout;
+  the line-number mirror moved here from `workspace-editor.js`), a local rules engine
+  (`ui/editor-rules.js` — trailing whitespace, long lines, mixed/tab indentation,
+  TODO markers, final newline, plus a bounded per-key `.editorconfig` subset), and
+  smart actions (`ui/editor-actions.js` — extract-to-const at statement boundaries,
+  toggle quotes, wrap try/catch, duplicate/move lines, smart paste).
+- Follow-up fixes: extract-to-const refuses mid-expression selections and duplicate
+  names; the actions menu closes correctly with Escape and arrow navigation;
+  EditorConfig specificity is per key; the ruler preference `0 = off` always wins;
+  zero-width findings render; preference toggles repaint immediately; the
+  `editorStringAt` global wrapper no longer recurses into itself.
+- `docs/editor.md` rewritten; browser editor checks now run via
+  `deno task browser:editor` (`scripts/browser-editor.ts`).
+
 ## 2026-12-10 — Model ids come from the server, and no chat stream dies at 120 s
 
 - **Specific endpoints: pick a model instead of guessing it.** The admin form's

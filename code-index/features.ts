@@ -155,9 +155,9 @@ export const FEATURE_RULES: FeatureRule[] = [
   {
     id: "workspace-vfs", title: "Workspace VFS Drawer, Editor, Preview & Runner",
     summary: "Durable workspace split pane: file/folder tree, create/rename/move, per-file static analysis, snapshots, live iframe preview host, console bridge, app_runner test execution and workspace watch polling.",
-    files: /^ui\/workspace(?:-[\w]+)?\.js$/,
-    sections: /durable workspace|file & folder tree|split pane|console|test runner|tree|inspector|editor column|source-code analysis|snapshots|layout|rename \/ move/i,
-    keywords: ["workspace", "vfs", "fs_list", "fs_write", "fs_grep", "sbx", "sandbox", "iframe", "srcdoc", "preview", "editor", "snapshot", "rename", "folder", "app_runner", "watch", "transpile"],
+    files: /^ui\/(?:workspace|editor-(?:scan|adorn|rules|actions|project|completion|agentic|refactor))(?:-[\w]+)?\.js$/,
+    sections: /durable workspace|file & folder tree|split pane|console|test runner|tree|inspector|editor column|source-code analysis|snapshots|layout|rename \/ move|adornment|smart actions/i,
+    keywords: ["workspace", "vfs", "fs_list", "fs_write", "fs_grep", "sbx", "sandbox", "iframe", "srcdoc", "preview", "editor", "snapshot", "rename", "folder", "app_runner", "watch", "transpile", "adornment", "editorconfig", "indent guides", "ruler"],
   },
   {
     id: "workspace-studio", title: "Workspace Studio Kit & App Builder",

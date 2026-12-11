@@ -16,8 +16,25 @@ export async function checkEditorVisual(page, open) {
     assert.equal(gutter.content, '"1"');
     assert(gutter.left >= gutter.gutterLeft - 1 && gutter.right <= gutter.textLeft + 1 && gutter.right > gutter.left, `${width}: first line number is inside the visible gutter: ${JSON.stringify(gutter)}`);
     assert.notEqual(gutter.color, gutter.background, `${width}: line number contrasts with gutter`);
-    await page.evaluate(() => document.documentElement.style.setProperty('--editor-font-size', '28px'));
-    await page.waitForFunction(() => parseFloat(document.querySelector('.wi-hl-wrap').style.getPropertyValue('--wi-gutter-width')) >= 40);
+    // Desktop honours --editor-font-size; the mobile stylesheet pins the
+    // editor at 13px !important (ui/workspace.css), so there we assert the
+    // gutter matches the pinned size instead of growing to 28px.
+    if (width > 600) {
+      await page.evaluate(() => document.documentElement.style.setProperty('--editor-font-size', '28px'));
+      try {
+        await page.waitForFunction(() => parseFloat(document.querySelector('.wi-hl-wrap').style.getPropertyValue('--wi-gutter-width')) >= 40);
+      } catch (e) {
+        const state = await page.evaluate(() => ({
+          gutter: document.querySelector('.wi-hl-wrap')?.style.getPropertyValue('--wi-gutter-width'),
+          fontSize: getComputedStyle(document.querySelector('#wi-ed')).fontSize,
+          rows: document.querySelectorAll('.wi-line-row').length,
+          hidden: document.querySelector('#wi-ed')?.offsetParent === null,
+        })).catch(() => ({}));
+        throw new Error(`${width}: gutter did not grow at 28px font: ${JSON.stringify(state)} (${e.message})`);
+      }
+    } else {
+      await page.waitForFunction(() => getComputedStyle(document.querySelector('#wi-ed')).fontSize === '13px');
+    }
     const largeFontGutter = await page.locator('.wi-line-row').first().evaluate((row) => {
       const wrap = row.closest('.wi-hl-wrap'), n = getComputedStyle(row, '::before'), r = row.getBoundingClientRect();
       return { left: r.right - parseFloat(n.right) - parseFloat(n.width), right: r.right - parseFloat(n.right), gutterLeft: wrap.getBoundingClientRect().left, textLeft: wrap.querySelector('.wi-ed').getBoundingClientRect().left };
@@ -75,6 +92,10 @@ export async function checkEditorVisual(page, open) {
       }, {family, size});
       await page.waitForFunction(({size, family}) => {
         const ed = document.querySelector('#wi-ed');
+        // Mobile pins size AND family via font shorthand !important
+        // (ui/workspace.css), so neither is asserted there; the metric
+        // checks below use the actual computed typography.
+        if (innerWidth <= 600) return true;
         return parseFloat(getComputedStyle(ed).fontSize) === size && getComputedStyle(ed).fontFamily.includes(family);
       }, {size, family});
       await page.locator('#wi-ed').evaluate((ed) => {

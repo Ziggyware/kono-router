@@ -1,7 +1,11 @@
 // Local code-rules engine for the editor: cheap, deterministic checks over
 // the open buffer (no worker, no network). Findings render as adornment
 // boxes and are listed from the status readout. Configuration comes from
-// the workspace .editorconfig when present (subset dialect, below).
+// the workspace .editorconfig when present (bounded subset dialect):
+// supported keys indent_style/indent_size/tab_width/max_line_length/
+// insert_final_newline/trim_trailing_whitespace; section specificity is
+// resolved per key. NOT supported: {a,b} brace globs (treated literally),
+// root=true cascading, nested .editorconfig files, `unset` values.
 function editorConfigGlobMatch(pattern, relPath) {
   const pat = pattern.trim();
   if (!pat || pat.startsWith("#")) return false;
@@ -24,7 +28,8 @@ function parseEditorConfig(text, targetPath) {
   const out = {};
   if (!text || !targetPath) return out;
   const rel = targetPath.replace(/^\//, "");
-  let section = null, bestScore = -1;
+  let section = null;
+  const bestByKey = {};
   const scoreOf = (pat) => (pat === "*" ? 0 : pat.includes("*") ? 1 : 2);
   for (const raw of String(text).split(/\r?\n/)) {
     const line = raw.trim();
@@ -35,9 +40,11 @@ function parseEditorConfig(text, targetPath) {
     if (!kv || section === null) continue;
     if (!editorConfigGlobMatch(section, rel)) continue;
     const score = scoreOf(section);
-    if (score < bestScore) continue;
-    bestScore = score;
     const key = kv[1].trim().toLowerCase(), value = kv[2].trim().toLowerCase();
+    // Per-key specificity: a specific section wins keys it sets, but a
+    // generic section still supplies keys the specific one never set.
+    if (score < (bestByKey[key] ?? -1)) continue;
+    bestByKey[key] = score;
     if (key === "indent_style" && (value === "tab" || value === "space")) out.indentStyle = value;
     else if (key === "indent_size") { const n = value === "tab" ? NaN : parseInt(value, 10); if (Number.isFinite(n)) out.indentSize = n; }
     else if (key === "tab_width") { const n = parseInt(value, 10); if (Number.isFinite(n)) out.tabWidth = n; }
@@ -65,7 +72,7 @@ function editorRulesRun(source, path, config = {}) {
     }
     const indent = /^[ \t]*/.exec(lineText)[0];
     if (indent.includes(" ") && indent.includes("\t")) {
-      findings.push({ start: base, end: base + indent.length, severity: "warning", rule: "mixed-indent", message: "mixed tabs and spaces in indentation" });
+      findings.push({ start: base, end: base + indent.length, severity: "error", rule: "mixed-indent", message: "mixed tabs and spaces in indentation" });
     }
     if (config.indentStyle === "space" && indent.includes("\t")) {
       findings.push({ start: base + indent.indexOf("\t"), end: base + indent.indexOf("\t") + 1, severity: "warning", rule: "tab-indentation", message: "tab indentation (EditorConfig prefers spaces)" });
@@ -78,7 +85,7 @@ function editorRulesRun(source, path, config = {}) {
   if (config.insertFinalNewline && text.length && !text.endsWith("\n")) {
     findings.push({ start: text.length, end: text.length, severity: "warning", rule: "missing-final-newline", message: "file does not end with a newline" });
   }
-  void path;
+  void path; // reserved for future per-file rules; current rules are path-independent
   return findings;
 }
 globalThis.editorRulesRun = editorRulesRun;

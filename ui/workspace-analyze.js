@@ -160,7 +160,7 @@ function wiSemanticRefs() {
   const ed = $("#wi-ed");
   if (!ed) { toast("open a file first", true); return; }
   const path = wsp.editing, source = ed.value;
-  const occurrences = globalThis.editorWordOccurrences?.(source, ed.selectionStart) ?? [];
+  const occurrences = globalThis.editorWordOccurrences?.(source, ed.selectionStart, 300) ?? [];
   if (!occurrences.length) { toast("put the caret on a word first", true); return; }
   const word = source.slice(occurrences[0].start, occurrences[0].end);
   const rows = occurrences.slice(0, 300).map((o) => {
@@ -287,6 +287,7 @@ async function wspAskApply() {
   const ask = wsp.ask;
   const v = ($("#wi-in")?.value ?? "").trim().replace(/^\/+/, "");
   if (!ask) return;
+  if (typeof ask.onApply === "function") { const cb = ask.onApply; wsp.ask = null; cb(v); return; }
   try {
     if (ask.kind === "newfile") {
       if (!v || v.endsWith("/")) { toast("name the file", true); return; }

@@ -10,6 +10,7 @@ function eq(actual: unknown, expected: unknown, message = "not equal") {
 
 const ctx = vm.createContext({ console });
 vm.runInContext(await readFile("ui/editor-rules.js", "utf8"), ctx);
+vm.runInContext(await readFile("ui/editor-scan.js", "utf8"), ctx);
 vm.runInContext(await readFile("ui/editor-adorn.js", "utf8"), ctx);
 const api = ctx as unknown as {
   editorScanTokens: (s: string) => Array<{ start: number; end: number; kind: string; text: string }>;
@@ -81,13 +82,17 @@ Deno.test("adorn: EditorConfig subset parsing picks the best section", () => {
   eq(api.parseEditorConfig(text, "src/a.py").indentSize, 4);
   eq(api.parseEditorConfig(text, "src/a.ts").maxLineLength, 100);
   eq(api.parseEditorConfig("[*.{js,ts}]\nindent_size = 3\n", "a.ts").indentSize, undefined, "brace globs unsupported → no match");
+  // Per-key specificity: generic section still supplies keys the specific one never set.
+  const reversed = api.parseEditorConfig("[*.ts]\nindent_size = 2\n\n[*]\nindent_size = 4\nmax_line_length = 100\n", "src/a.ts");
+  eq(reversed.indentSize, 2, "specific wins the key it sets");
+  eq(reversed.maxLineLength, 100, "generic supplies unset keys");
 });
 
 Deno.test("adorn: semantic panel fully removed from shipped UI", async () => {
   const html = await readFile("index.html", "utf8");
   assert(!html.includes("semantic-global-dock"), "dock HTML gone");
   assert(!html.includes("/ui/editor-semantic"), "old script/css refs gone");
-  assert(html.includes("/ui/editor-adorn.js") && html.includes("/ui/editor-rules.js"), "new layers loaded");
+  assert(html.includes("/ui/editor-adorn.js") && html.includes("/ui/editor-rules.js") && html.includes("/ui/editor-scan.js") && html.includes("/ui/editor-actions.js"), "new layers loaded");
   assert(html.includes("/ui/editor.css"), "renamed stylesheet loaded");
   const files = ["ui/editor-css", "ui/editor-adorn.js", "ui/editor-rules.js", "ui/workspace-editor.js", "ui/workspace-analyze.js", "ui/workspace-kit-editor.js"];
   for (const f of files) {
@@ -95,4 +100,55 @@ Deno.test("adorn: semantic panel fully removed from shipped UI", async () => {
     assert(!src.includes("wspSemanticAtCaret"), `${f} has no semantic caret consumer`);
     assert(!src.includes("sem-panel"), `${f} has no semantic panel`);
   }
+});
+
+Deno.test("actions: extract-to-const only at statement boundaries", async () => {
+  const kitSrc = await readFile("ui/workspace-kit-editor.js", "utf8");
+  const slice = kitSrc.slice(kitSrc.indexOf("// Replace the current selection"), kitSrc.indexOf("// Pure formatter:"));
+  const toasts: string[] = [];
+  class FakeEvent { constructor(public type: string) {} }
+  const ctx2 = vm.createContext({
+    console,
+    toast: (m: string) => toasts.push(m),
+    document: { execCommand: undefined },
+    Event: FakeEvent,
+    preferences: { editorTabSize: 2 },
+  }) as Record<string, unknown>;
+  vm.runInContext(slice, ctx2);
+  vm.runInContext(await readFile("ui/editor-scan.js", "utf8"), ctx2);
+  vm.runInContext(await readFile("ui/editor-actions.js", "utf8"), ctx2);
+  const run = vm.runInContext("({ kitCanExtract, kitExtractWithName, kitToggleQuotes, editorStringAt })", ctx2) as {
+    kitCanExtract: (ed: unknown) => boolean;
+    kitExtractWithName: (ed: unknown, name: string) => boolean;
+    kitToggleQuotes: (ed: unknown) => void;
+    editorStringAt: (s: string, c: number) => { start: number; end: number } | null;
+  };
+  const fake = (value: string, s: number, e: number) => ({
+    value, selectionStart: s, selectionEnd: e,
+    focus() {},
+    setSelectionRange(a: number, b?: number) { this.selectionStart = a; this.selectionEnd = b ?? a; },
+    setRangeText(text: string, a: number, b: number, sel?: string) {
+      this.value = this.value.slice(0, a) + text + this.value.slice(b);
+      const caret = sel === "end" ? a + text.length : a;
+      this.selectionStart = this.selectionEnd = caret;
+    },
+    dispatchEvent() { return true; },
+  });
+  // Mid-expression selection must refuse (would emit invalid code).
+  const mid = fake("x = a + b;", 4, 9);
+  eq(run.kitCanExtract(mid), false, "mid-expression not extractable");
+  eq(run.kitExtractWithName(mid, "sum"), false);
+  eq(mid.value, "x = a + b;", "unchanged after refusal");
+  // Whole statement at line start extracts cleanly.
+  const whole = fake("  a + b;", 2, 7);
+  eq(run.kitCanExtract(whole), true);
+  eq(run.kitExtractWithName(whole, "sum"), true);
+  eq(whole.value, "  const sum = a + b;\n  sum;");
+  // Duplicate const name refused.
+  const dup = fake("const sum = 1;\na + b;", 15, 20);
+  eq(run.kitExtractWithName(dup, "sum"), false, "duplicate name refused");
+  // Toggle quotes works with the caret on the opening quote.
+  const str = fake("const s = 'hi';", 10, 10);
+  run.kitToggleQuotes(str);
+  eq(str.value, 'const s = "hi";', "boundary caret toggles quotes");
 });
