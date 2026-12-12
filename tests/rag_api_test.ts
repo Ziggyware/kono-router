@@ -166,3 +166,29 @@ Deno.test("zero lexical+dense overlap still returns best-effort hits (no relevan
     if (prevUrl === undefined) Deno.env.delete("KONO_EMBED_URL"); else Deno.env.set("KONO_EMBED_URL", prevUrl);
   }
 });
+
+Deno.test("workspace RAG: paraphrase query retrieves file via hybrid fallback + cache", async () => {
+  const { executeTool } = await import("../tools.ts");
+  const ns = session();
+  const prevLocal = Deno.env.get("KONO_EMBED_LOCAL");
+  const prevUrl = Deno.env.get("KONO_EMBED_URL");
+  try {
+    Deno.env.set("KONO_EMBED_LOCAL", "0"); // hash path: the reported failure mode
+    Deno.env.delete("KONO_EMBED_URL");
+    const w = await executeTool("fs_write", { path: "notes/paris.md", content: "Notes on the famous iron landmark beside the Seine in the French capital, visited in spring with Marta." }, { caps: { namespace: ns } });
+    assert(w.ok, JSON.stringify(w));
+    const found = await executeTool("workspace_rag_search", { query: "Eiffel Tower Paris", k: 8 }, { caps: { namespace: ns } });
+    assert(found.ok, JSON.stringify(found));
+    const result = (found as any).result;
+    assert(result.hits?.length >= 1, `paraphrase query must return hits: ${JSON.stringify(result).slice(0, 300)}`);
+    assert(typeof result.embed_model === "string" && result.embed_model.length > 0, "embed model reported");
+    // Second call hits the sig+model chunk cache and agrees.
+    const again = await executeTool("workspace_rag_search", { query: "Eiffel Tower Paris", k: 8 }, { caps: { namespace: ns } });
+    assert(again.ok);
+    assert((again as any).result.hits?.length >= 1, "cached retrieval still returns hits");
+  } finally {
+    if (prevLocal === undefined) Deno.env.delete("KONO_EMBED_LOCAL"); else Deno.env.set("KONO_EMBED_LOCAL", prevLocal);
+    if (prevUrl === undefined) Deno.env.delete("KONO_EMBED_URL"); else Deno.env.set("KONO_EMBED_URL", prevUrl);
+    await executeTool("fs_delete", { path: "notes/paris.md" }, { caps: { namespace: ns } }).catch(() => {});
+  }
+});

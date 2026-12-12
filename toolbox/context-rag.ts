@@ -2,17 +2,22 @@
  * Local RAG retrieval for workspace source code, file structures, tool calls,
  * and chat context.
  *
- * No external vector DB: chunks are embedded with the local hash-384 projector
- * (or a configured remote embed endpoint through toolbox/vector.ts), scored with
- * hybrid BM25 + cosine, fused with RRF, and diversified with MMR.
+ * No external vector DB: chunks are embedded through the shared embedding
+ * chain (configured remote endpoint → local neural MiniLM → hash-384, see
+ * toolbox/vector.ts embedTexts), scored with hybrid BM25 + cosine, fused
+ * with RRF, and diversified with MMR. Workspace file chunks are cached in
+ * KV keyed by workspace signature + embedder model, so repeat requests
+ * only re-embed the ephemeral chat/tool pieces.
  */
 import { store } from "./store.ts";
 import { allManifests, readAll, workspaceSig } from "./files.ts";
 import { text, truncate } from "./util.ts";
-import { bm25, chunkText, cosineI8, dequantize, embed, hybridRelevance, mmrOrder, quantize } from "./vec.ts";
+import { bm25, chunkText, cosineI8, dequantize, hybridRelevance, mmrOrder, quantize } from "./vec.ts";
+import { embedTexts } from "./vector.ts";
 import type { Json, ToolContext, ToolSpec } from "./types.ts";
 
 type RagChunk = { id: string; source: string; kind: "file" | "structure" | "chat" | "tool" | "note"; text: string; vec: string; ord: number; path?: string };
+type RagPiece = Omit<RagChunk, "vec">;
 
 const MAX_FILES = 160;
 const MAX_FILE_BYTES = 200_000;
@@ -20,6 +25,7 @@ const MAX_TOTAL_BYTES = 1_500_000;
 const MAX_CHUNKS = 1200;
 const MAX_CHAT_MESSAGES = 40;
 const MAX_TOOL_CALLS = 60;
+const CACHE_TTL_MS = 3_600_000;
 
 function norm(v: number[]): number[] {
   const m = Math.max(...v, 1e-9);
@@ -45,7 +51,7 @@ function structureDoc(manifests: Array<{ path: string; bytes: number; lines: num
   ].join("\n");
 }
 
-function chunkSource(source: string, kind: RagChunk["kind"], body: string, out: RagChunk[], meta: { path?: string } = {}) {
+function chunkSource(source: string, kind: RagChunk["kind"], body: string, out: RagPiece[], meta: { path?: string } = {}) {
   const pieces = chunkText(body, 1000, 120);
   for (const [ord, piece] of pieces.entries()) {
     if (out.length >= MAX_CHUNKS) break;
@@ -54,19 +60,24 @@ function chunkSource(source: string, kind: RagChunk["kind"], body: string, out: 
       source,
       kind,
       text: piece,
-      vec: quantize(embed(piece)),
       ord,
       ...(meta.path ? { path: meta.path } : {}),
     });
   }
 }
 
-async function buildWorkspaceChunks(ctx: ToolContext): Promise<{ sig: string; chunks: RagChunk[]; filesIndexed: number; totalBytes: number }> {
+async function embedPieces(pieces: RagPiece[]): Promise<RagChunk[]> {
+  if (pieces.length === 0) return [];
+  const { vectors } = await embedTexts(pieces.map((p) => p.text));
+  return pieces.map((p, i) => ({ ...p, vec: quantize(vectors[i]) }));
+}
+
+async function buildWorkspacePieces(ctx: ToolContext): Promise<{ sig: string; pieces: RagPiece[]; filesIndexed: number; totalBytes: number }> {
   const s = store(ctx.caps);
   const all = await allManifests(s);
   const sig = await workspaceSig(s, all);
-  const chunks: RagChunk[] = [];
-  chunkSource("workspace://structure", "structure", structureDoc(all), chunks);
+  const pieces: RagPiece[] = [];
+  chunkSource("workspace://structure", "structure", structureDoc(all), pieces);
 
   // Prefer source-like text files, but include any small text file.
   const textLike = all.filter((m) => !m.binary && m.bytes <= MAX_FILE_BYTES);
@@ -84,13 +95,13 @@ async function buildWorkspaceChunks(ctx: ToolContext): Promise<{ sig: string; ch
     if (!body.trim()) continue;
     totalBytes += m.bytes;
     filesIndexed++;
-    chunkSource(m.path, "file", `FILE ${m.path}\n${body}`, chunks, { path: m.path });
-    if (chunks.length >= MAX_CHUNKS) break;
+    chunkSource(m.path, "file", `FILE ${m.path}\n${body}`, pieces, { path: m.path });
+    if (pieces.length >= MAX_CHUNKS) break;
   }
-  return { sig, chunks, filesIndexed, totalBytes };
+  return { sig, pieces, filesIndexed, totalBytes };
 }
 
-function chatChunks(messages: unknown, out: RagChunk[]) {
+function chatChunks(messages: unknown, out: RagPiece[]) {
   const arr = Array.isArray(messages) ? messages : [];
   for (const [i, raw] of arr.slice(-MAX_CHAT_MESSAGES).entries()) {
     if (!raw || typeof raw !== "object") continue;
@@ -113,7 +124,7 @@ function chatChunks(messages: unknown, out: RagChunk[]) {
   }
 }
 
-function toolCallChunks(toolCalls: unknown, out: RagChunk[]) {
+function toolCallChunks(toolCalls: unknown, out: RagPiece[]) {
   const arr = Array.isArray(toolCalls) ? toolCalls : [];
   for (const [i, raw] of arr.slice(-MAX_TOOL_CALLS).entries()) {
     if (!raw || typeof raw !== "object") continue;
@@ -127,15 +138,22 @@ function toolCallChunks(toolCalls: unknown, out: RagChunk[]) {
   }
 }
 
-function searchChunks(chunks: RagChunk[], query: string, opts: { k?: number; budgetChars?: number; perHitChars?: number } = {}) {
+function searchChunks(chunks: RagChunk[], query: string, qvec: Int8Array, opts: { k?: number; budgetChars?: number; perHitChars?: number } = {}) {
   const q = query.trim();
   if (!q) return { hits: [] as Json[], usedChars: 0 };
-  const qvec = dequantize(quantize(embed(q)));
   const lexical = bm25(q, chunks);
-  const dense = chunks.map((c) => cosineI8(qvec, dequantize(c.vec)));
+  // Raw cosine; -1 marks dimension mismatch (chunk embedded by another
+  // model) so hybridRelevance maps it to zero dense signal.
+  const dense = chunks.map((c) => {
+    const cv = dequantize(c.vec);
+    return cv.length === qvec.length ? cosineI8(qvec, cv) : -1;
+  });
   const relevance = hybridRelevance(lexical, dense);
   const k = Math.max(1, Math.min(30, Number(opts.k ?? 8)));
-  const order = mmrOrder(relevance, chunks.map((c) => dequantize(c.vec)), k, 0.7);
+  const order = mmrOrder(relevance, chunks.map((c) => {
+    const cv = dequantize(c.vec);
+    return cv.length === qvec.length ? cv : new Int8Array(qvec.length);
+  }), k, 0.7);
   const budget = Math.max(200, Math.min(40_000, Number(opts.budgetChars ?? 6000)));
   const perHit = Math.max(100, Math.min(4000, Number(opts.perHitChars ?? 900)));
   let used = 0;
@@ -159,16 +177,30 @@ export async function retrieveWorkspaceRagContext(ctx: ToolContext, args: {
   toolCalls?: unknown;
 }): Promise<Json> {
   const started = performance.now();
-  const { sig, chunks, filesIndexed, totalBytes } = await buildWorkspaceChunks(ctx);
-  if (args.includeStructure !== false && !chunks.some((c) => c.kind === "structure")) {
-    // structure already added
+  const query = String(args.query ?? "");
+  // Embed the query first: its model selects the cache namespace, so a
+  // cache built under a different embedder is never reused by mistake.
+  const qEmb = await embedTexts([query]);
+  const qvec = dequantize(quantize(qEmb.vectors[0]));
+  const { sig, pieces, filesIndexed, totalBytes } = await buildWorkspacePieces(ctx);
+  const s = store(ctx.caps);
+  const cacheKey = ["ragws", sig, qEmb.model];
+  let chunks: RagChunk[] | null = null;
+  const cached = await s.get<{ chunks: RagChunk[] }>(cacheKey).catch(() => null);
+  if (cached?.chunks?.length) chunks = cached.chunks;
+  if (!chunks) {
+    chunks = await embedPieces(pieces);
+    await s.put(cacheKey, { chunks }, CACHE_TTL_MS).catch(() => {});
   }
-  chatChunks(args.chat, chunks);
-  toolCallChunks(args.toolCalls, chunks);
-  const { hits, usedChars } = searchChunks(chunks, String(args.query ?? ""), { k: args.k, budgetChars: args.budgetChars });
+  const ephemeral: RagPiece[] = [];
+  chatChunks(args.chat, ephemeral);
+  toolCallChunks(args.toolCalls, ephemeral);
+  if (ephemeral.length) chunks = [...chunks, ...await embedPieces(ephemeral)];
+  const { hits, usedChars } = searchChunks(chunks, query, qvec, { k: args.k, budgetChars: args.budgetChars });
   return {
     ok: true,
     query: args.query,
+    embed_model: qEmb.model,
     workspace_sig: sig,
     files_indexed: filesIndexed,
     indexed_bytes: totalBytes,
@@ -187,7 +219,7 @@ export const contextRagTools: ToolSpec[] = [
     kind: "rag",
     aliases: ["rag_workspace", "search_workspace_context", "local_rag_search", "codebase_search"],
     description:
-      "Local RAG retrieval over the current workspace. Indexes source code, file structure, and optionally chat context/tool calls, then returns the most relevant chunks using hybrid lexical + hash-vector retrieval (RRF + MMR). Use it before making changes to find the right files, symbols, prior tool results, and conversation context without dumping the whole codebase into the prompt.",
+      "Local RAG retrieval over the current workspace. Indexes source code, file structure, and optionally chat context/tool calls, then returns the most relevant chunks using hybrid lexical + neural embedding retrieval (RRF + MMR; embedder chain: remote endpoint → local MiniLM → hash-384). Use it before making changes to find the right files, symbols, prior tool results, and conversation context without dumping the whole codebase into the prompt.",
     timeoutMs: 30_000,
     parameters: {
       type: "object",

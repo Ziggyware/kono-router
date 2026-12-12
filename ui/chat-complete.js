@@ -163,6 +163,12 @@ async function complete() {
           repaint();
           continue;
         }
+        if (j.kono?.type === 'checkpoint' || j.kono?.type === 'resume') {
+          // Durable run id: saved with the message for reattach after reload.
+          k.runId = j.kono.runId ?? j.kono.run_id;
+          k.checkpointSeq = j.kono.seq;
+          continue;
+        }
         if (j.kono?.type === 'deadlines') {
           activity.deadlines = { ...j.kono, at: performance.now() };
           k.routing = j.kono.attempts ?? k.routing;
@@ -254,7 +260,7 @@ async function complete() {
         const hasTools = Boolean(m.tool_calls?.length || k.executed?.length);
         const idleResume = ChatDeadlineView.canResumeIdle(error?.message, retries, preferences.idleContinuations, Boolean(m.content), hasTools);
         const deadlineResume = chatDeadlineError(error?.message) && retries < (preferences.deadlineContinuations ?? 2);
-        // Deadline/gateway salvage: earlier executed tools are fine
+        // Salvage: earlier executed tools are fine
         // (continuation is text-only); only a pending tool call blocks.
         const pendingTools = Boolean(m.tool_calls?.length);
         if (controller.signal.aborted || epoch !== chatGeneration ||
@@ -283,15 +289,13 @@ async function complete() {
       k.finish = null;
       await attempt([...(sys ? [{ role: "system", content: sys }] : []), { role: "user", content: breq.prompt }, { role: "assistant", content: m.content ?? "" }, { role: "user", content: "Continue exactly where the output stopped. Do not repeat any content." }]);
     }
-    // Length continuation for ordinary chat (was builder-only): a reply
-    // cut at the output ceiling continues text-only, bounded by the
-    // Deadline auto-continuations preference; never replays tools.
+    // Length continuation for ordinary chat (was builder-only), text-only.
     let lengthContinuations = 0;
     while (!breq && !k.error && !controller.signal.aborted && epoch === chatGeneration && k.finish === "length" && m.content && !m.tool_calls?.length && lengthContinuations < (preferences.deadlineContinuations ?? 2)) {
       lengthContinuations++;
       k.deadlineContinuations = lengthContinuations;
       k.finish = null;
-      progress(`Output limit reached; continuing (${lengthContinuations})`);
+      progress(`Output limit; continuing (${lengthContinuations})`);
       await attempt([...body.messages, { role: "assistant", content: m.content }, { role: "user", content: "Continue exactly where the output stopped. Output only the missing suffix, without repeating text or adding a preamble. Do not execute or repeat tools." }], true);
     }
   } catch (e) {
@@ -327,6 +331,7 @@ async function complete() {
   paint(el, m, i);
   if (stick) thread.scrollTop = thread.scrollHeight;
   saveConv(); updateModelHint();
+  globalThis.refreshRunsBanner?.();
   if (k.degraded) toast(degradedHeadline(k), true);
   // Files the agent wrote this turn show up in the workspace without waiting for the poll.
   const probePromise = k.touched ? wspProbe() : (wsp.open ? wsRefresh(true) : null);

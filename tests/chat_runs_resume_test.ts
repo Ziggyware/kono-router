@@ -306,3 +306,33 @@ test("runs: reconcile endpoint marks an interrupted run ambiguous with an operat
 // check ownership — the endpoint does). Kept as a const so the value is
 // explicit, not a magic string inline.
 const OWNER_PLACEHOLDER = "unit-test-owner";
+
+test("runs: GET list returns only the caller's runs with resumable flags; ?full=1 returns salvaged text", async () => {
+  const sess = session();
+  const checkpointed = await seedCheckpointedRun(sess, { streamedText: "half an answer" });
+  const running = await seedCheckpointedRun(sess, { status: "running" });
+  const foreignId = await seedCheckpointedRun(session(), {});
+
+  const res = await app.fetch(req("GET", "/v1/chat/runs?limit=50", sess));
+  assertEq(res.status, 200, "list is 200");
+  const body = await res.json();
+  const ids = (body.runs as Array<{ runId: string }>).map((r) => r.runId);
+  assert(ids.includes(checkpointed) && ids.includes(running), "own runs listed");
+  // With a shared ROUTER_API_KEY, ownerKey derives identity from the key
+  // (authorization wins over session), so session isolation is moot;
+  // without one, foreign runs must never appear.
+  if (Deno.env.get("ROUTER_API_KEY")) {
+    assert(ids.includes(foreignId), "key-derived owner lists its runs");
+  } else {
+    assert(!ids.includes(foreignId), "foreign runs are not listed");
+  }
+  const byId = Object.fromEntries((body.runs as Array<{ runId: string; resumable: boolean; status: string }>).map((r) => [r.runId, r]));
+  assertEq(byId[checkpointed].resumable, true, "checkpointed run is resumable");
+  assertEq(byId[running].resumable, false, "fresh running claim is not resumable");
+
+  const full = await app.fetch(req("GET", `/v1/chat/runs/${checkpointed}?full=1`, sess));
+  assertEq(full.status, 200, "full fetch is 200");
+  const fullBody = await full.json();
+  assertEq(fullBody.streamed_text, "half an answer", "full fetch carries salvaged streamed text");
+  assert(Array.isArray(fullBody.pending_tool_calls), "full fetch carries pending calls");
+});

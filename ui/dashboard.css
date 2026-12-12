@@ -1715,5 +1715,9 @@ select.tool-form-in { background: var(--bg-3); color: var(--fg); }
 .chat-communications summary { cursor:pointer; color:var(--fg); }
 .chat-communications summary time { color:var(--dim); }
 .chat-communications[open] summary { margin-bottom:2px; }
+.runs-banner-card { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; padding:10px 14px; margin:6px 0 10px; }
+.runs-banner-head { display:flex; flex-wrap:wrap; gap:4px 12px; align-items:baseline; margin-right:auto; }
+.runs-banner-title { font-weight:700; color:var(--fg); }
+.runs-banner-actions { display:flex; gap:6px; }
 .chat-communications ol { list-style:none; margin:4px 0 0; padding:0; max-height:190px; overflow-y:auto; }
 .chat-communications time { color:var(--fg); font-variant-numeric:tabular-nums; }

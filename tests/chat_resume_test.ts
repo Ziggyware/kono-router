@@ -22,11 +22,11 @@ import {
   effectiveTurnBudget,
   isLengthFinish,
   loadRunCheckpoint,
-  resumeMessages,
   saveRunCheckpoint,
   shouldContinueAsNewTurn,
   utf8ByteLength,
 } from "../routes/chat/checkpoint.ts";
+import { resumeMessages } from "../routes/chat/checkpoint-resume.ts";
 
 function assert(ok: unknown, message = "assertion failed"): asserts ok {
   if (!ok) throw new Error(message);
@@ -158,4 +158,13 @@ test("disconnect mid-run then resume: executed work is restored verbatim, the pa
   assertEq(cp!.seenCalls, ["call_0_0"], "call-guard seen map survives — the tool is not re-executed");
   assertEq(pending, [{ id: "call_1_0", name: "fs_write", arguments: "{}", round: 1, state: "pending" }], "pending call stays pending");
   assert((messages as any[]).every((m) => !(m.role === "tool" && m.tool_call_id === "call_1_0")), "no fabricated result for the pending call");
+});
+
+Deno.test('dashboard captures checkpoint run ids and refreshes the reattach banner', async () => {
+  assert(ui.includes("k.runId = j.kono.runId ?? j.kono.run_id"), 'run id captured from checkpoint frames');
+  assert(ui.includes('globalThis.refreshRunsBanner?.()'), 'banner refreshes after each turn');
+  const banner = await Deno.readTextFile('ui/runs-banner.js');
+  assert(banner.includes('/v1/chat/runs?status=checkpointed,running'), 'banner discovers resumable runs');
+  assert(banner.includes('/resume'), 'banner resumes via the runs endpoint');
+  assert(banner.includes("full=1"), 'banner seeds salvaged text from the full checkpoint');
 });

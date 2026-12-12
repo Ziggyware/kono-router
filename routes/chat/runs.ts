@@ -36,7 +36,7 @@
  *   response.
  */
 import { DEFAULT_MODEL_ID } from "../../constants.ts";
-import { honoApp } from "../../state.ts";
+import { honoApp, kv } from "../../state.ts";
 import {
   checkpointPersistence,
   checkpointSseFrame,
@@ -45,6 +45,8 @@ import {
   utf8ByteLength,
 } from "./checkpoint.ts";
 import { claimRunCheckpoint, reconcileRunCheckpoint, resumeMessages } from "./checkpoint-resume.ts";
+import { isManifest, loadRunCheckpoint, manifestToSummary, RUN_CHECKPOINT_KEY } from "./checkpoint-store.ts";
+import type { Manifest } from "./checkpoint-store.ts";
 import type { PendingToolCall, RunCheckpoint } from "./checkpoint.ts";
 import { ownerKey } from "../protocols/shared.ts";
 
@@ -203,6 +205,35 @@ async function internalResumeCall(c: Ctx, runId: string, claim: string, toolRoun
 }
 
 export function registerChatRuns() {
+  // Discovery for the dashboard reattach banner: the caller's own runs,
+  // most recently updated first, each flagged resumable (checkpointed,
+  // or running with a stale claim nobody plausibly still holds).
+  honoApp.get("/v1/chat/runs", async (c) => {
+    const owner = await ownerKey(c);
+    const limit = Math.min(50, Math.max(1, Math.floor(Number(c.req.query("limit")) || 20)));
+    const statusFilter = (c.req.query("status") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+    const manifests: Manifest[] = [];
+    for await (const entry of kv.list({ prefix: [RUN_CHECKPOINT_KEY] }, { limit: 500 })) {
+      if (isManifest(entry.value)) manifests.push(entry.value);
+    }
+    const now = Date.now();
+    const runs = manifests
+      .filter((m) => m.owner === owner)
+      .filter((m) => statusFilter.length === 0 || statusFilter.includes(m.status))
+      .sort((a, b) => b.updatedAt - a.updatedAt)
+      .slice(0, limit)
+      .map((m) => ({
+        ...manifestToSummary(m),
+        resumable: m.status === "checkpointed" || (m.status === "running" && now - m.updatedAt >= 60_000),
+      }));
+    return c.json({
+      runs,
+      count: runs.length,
+      persistent: checkpointPersistence().persistent,
+      storage: checkpointPersistence(),
+    }, 200, JSON_HEADERS);
+  });
+
   honoApp.get("/v1/chat/runs/:id", async (c) => {
     const id = c.req.param("id");
     const summary = await loadRunSummary(id);
@@ -210,11 +241,20 @@ export function registerChatRuns() {
     if (!summary || summary.owner !== owner) {
       return c.json({ error: { message: "Run not found", code: "run_not_found" } }, 404, JSON_HEADERS);
     }
-    return c.json({
+    const body: Record<string, unknown> = {
       run: summary,
       persistent: checkpointPersistence().persistent,
       storage: checkpointPersistence(),
-    }, 200, JSON_HEADERS);
+    };
+    if (c.req.query("full") === "1") {
+      const cp = await loadRunCheckpoint(id);
+      if (cp && cp.owner === owner) {
+        body.streamed_text = cp.streamedText;
+        body.pending_tool_calls = cp.pendingToolCalls;
+        body.messages = cp.messages;
+      }
+    }
+    return c.json(body, 200, JSON_HEADERS);
   });
 
   honoApp.post("/v1/chat/runs/:id/resume", async (c) => {
