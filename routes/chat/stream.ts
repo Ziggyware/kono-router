@@ -1,7 +1,7 @@
 import { toolRoundDisplay } from "./tool-display.ts";
 /** SSE (stream=true) chat generator: trace frame, quiet tool-round draining,
  *  anti-pause continuations, verification, graded learning and [DONE]. */
-import { isAdminContext, sanitizeUpstreamError, toolCaps } from "../../engine/dispatch.ts";
+import { isAdminContext, toolCaps } from "../../engine/dispatch.ts";
 import { recordTupleFailure, recordTupleSuccess } from "../../engine/learning.ts";
 import { detectStall, nextStallTurn } from "../../engine/stall.ts";
 import { shouldExposeReasoning, unusableCompletionMessage } from "../../engine/dispatch/reasoning.ts";
@@ -23,7 +23,7 @@ import {
 } from "./checkpoint.ts";
 import { checkpointTurn } from "./checkpoint-resume.ts";
 import type { PendingToolCall, RunStatus } from "./checkpoint.ts";
-import { gatewayCutoffDisposition } from "../../engine/dispatch/failure.ts";
+import { enrichedDispatchFailure, emptyCompletionTerminal, handleTailError } from "./idle.ts";
 import type { ChatSetup } from "./setup.ts";
 import type { ChatRequestState } from "./state.ts";
 
@@ -36,6 +36,9 @@ let readLoopStopped = false;
 let stallRounds = 0;
 let stallForcedTools = false;
 let lengthTurns = 0;
+/** Packet C per-run counters. */
+let midstreamFailovers = 0;
+let emptyCompletions = 0;
 let streamToolVerdict: ToolCallVerdict | null = null;
 /** Tool call ids already executed this run (call-guard seen map, serialized into the checkpoint). */
 const seenCalls = new Set<string>();
@@ -104,16 +107,20 @@ try {
             yield `: routing attempts=${tried.size} round=${toolRound}\n\n`;
           }
           if ("e" in r) {
-            endDegraded(r.e);
+            // Enrich first so routing facts travel in the degraded 200 SSE.
+            const { error, frame } = enrichedDispatchFailure(r.e, {
+              provider: state.routing?.winner,
+              tuple: state.routing?.winner,
+              tier: state.routing?.tier,
+              attempts: tried.size,
+            });
+            endDegraded(error);
             ok = true;
-            if (strictErrors()) {
-              yield `data: ${JSON.stringify({ error: { message: sanitizeUpstreamError(errText(r.e), 500) } })}\n\ndata: [DONE]\n\n`;
-            } else {
-              yield degradedSse(degradedOpts(r.e));
-            }
+            yield strictErrors() ? `${frame}data: [DONE]\n\n` : degradedSse(degradedOpts(error));
             return;
           }
           const { cand, up } = r.v;
+          midstreamFailovers = 0;
           state.readStatus = up.readStatus;
           if (stallForcedTools) {
             completionOptions.tool_choice = baseToolChoice;
@@ -144,6 +151,8 @@ try {
             const out: Record<string, unknown> = {};
             if (d.reasoning && exposeReasoning) out.reasoning_content = d.reasoning;
             if (d.content) out.content = d.content;
+            // First usable output disarms the hard bound (reasoning alone is not usable).
+            if (d.content?.trim() || d.toolCalls) state.lifetime.markUsableOutput();
             if (d.toolCalls) {
               if (readLoopStopped) throw new Error("Repeated file-read loop stopped; model requested more tools despite the final-answer instruction.");
               if (!holdCalls) out.tool_calls = d.toolCalls;
@@ -249,6 +258,11 @@ try {
             if (unusable && !master.signal.aborted) {
               recordTupleFailure(cand.tupleId, unusable).catch(logErr);
               root.event("empty_completion_rejected", { tuple: cand.tupleId, reasoning_chars: reasoning.length });
+              emptyCompletions += 1;
+              const terminal = emptyCompletionTerminal(emptyCompletions, unusable,
+                { provider: cand.providerId, tuple: cand.tupleId, tier: state.routing?.tier, attempts: tried.size },
+                () => root.end("error", { tuple: cand.tupleId, error: "empty_completion_exhausted", content_chars: contentChars }));
+              if (terminal) { yield terminal; ok = true; return; }
               continue;
             }
             if (!toolCalls.size && !master.signal.aborted) {
@@ -408,25 +422,14 @@ try {
               reasoning_chars: reasoning.length,
             });
           } catch (e) {
-            if (!master.signal.aborted) recordTupleFailure(cand.tupleId, errText(e)).catch(logErr);
-            root.end("error", { tuple: cand.tupleId, error: errText(e).slice(0, 300), content_chars: contentChars });
-            // Gateway cutoff routing (failure.ts): pre-commit it is still
-            // failover-eligible; post-commit it checkpoints and resumes —
-            // never re-pay the full generation, never re-execute a tool.
-            const disposition = gatewayCutoffDisposition(e, {
-              streamedChars: streamedText.length,
-              toolRounds: toolRound,
-              toolsExecuted: seenCalls.size,
-            });
-            if (disposition === "resume") {
-              const saved = await checkpointNow("checkpointed", { streamedText, finishReason: "gateway_cutoff", force: true });
-              if (saved.ok) yield checkpointFrame("checkpoint", saved.seq, streamedText);
-              yield checkpointFrame("resume", state.checkpointSeq, streamedText, "checkpointed");
-              ok = true;
-              yield "data: [DONE]\n\n";
-              return;
-            }
-            yield `data: ${JSON.stringify({ error: { message: sanitizeUpstreamError(errText(e), 500) } })}\n\n`;
+            // Tail-error handling lives in idle.ts (handleTailError).
+            const handled = await handleTailError(e,
+              { streamedText, reasoning, streamedToolCalls: streamedCalls.size, toolRound, seenCalls: seenCalls.size },
+              midstreamFailovers, master.signal.aborted, cand, state.routing?.tier, tried.size,
+              { span: root, tuple: cand.tupleId, contentChars, save: checkpointNow, frame: checkpointFrame, checkpointSeq: state.checkpointSeq, streamedText });
+            if (handled === null) { midstreamFailovers += 1; continue; }
+            yield handled.frames;
+            if (handled.done) { ok = true; return; }
         }
           break;
         }

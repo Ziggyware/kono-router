@@ -13,7 +13,8 @@ import { degradedCompletion, executeOwnedToolCalls, gradeToolCalls, learnToolVer
 import type { ToolCallVerdict } from "../chat-dispatch.ts";
 import { finalizeLearning, verifyJsonAnswer, verifyMathAnswer } from "../chat-learning.ts";
 import type { Context } from "hono";
-import { idleBuffered } from "./idle.ts";
+import { idleBuffered, enrichChatError } from "./idle.ts";
+import { isUpstreamSilenceTimeout } from "../../engine/deadline.ts";
 import { MAX_TOOL_CALLS_PER_ROUND, capToolBatch, isLengthFinish, shouldContinueAsNewTurn, synthesizeCallId } from "./checkpoint.ts";
 import { checkpointTurn } from "./checkpoint-resume.ts";
 import type { PendingToolCall, RunStatus } from "./checkpoint.ts";
@@ -76,14 +77,19 @@ const buffered = async (): Promise<Response> => {
           const toolLog: Array<{ round: number; tool: string; arguments?: string; ok: boolean; ms: number; repaired: boolean; code?: string; error?: string; id?: string; result?: string; result_truncated?: boolean; assistant_content?: string; assistant_truncated?: boolean }> = [];
           for (;;) {
             let produced: { cand: ScoredCandidate; res: CompletionResult & { finish?: string } } | null = null;
+            let lastCand: ScoredCandidate | null = null;
             for (let round = 0; round < 2; round++) {
               const { cand, up } = await state.lifetime.wait(async () => (dispatch()));
+              lastCand = cand;
               const generation = root.child("generation", { tuple: cand.tupleId, round: toolRound, mode: "buffered" });
               try {
                 const res = await state.lifetime.wait(async () => (collectUpstream(up)));
                 generation.end("ok", { finish: res.finish });
                 recordTupleSuccess(cand.tupleId, res.ttftMs, res.totalMs, res.estTokens).catch(logErr);
                 produced = { cand, res };
+                // A completed generation is usable output: disarm the
+                // no-usable-output hard bound for this run.
+                state.lifetime.markUsableOutput();
                 break;
               } catch (e) {
                 generation.end("error", { error: errText(e).slice(0, 200) });
@@ -96,13 +102,30 @@ const buffered = async (): Promise<Response> => {
                 // (a tool already executed this run) it checkpoints and the
                 // client resumes via POST /v1/chat/runs/:id/resume — never
                 // re-pay the full generation, never re-execute a tool.
-                if (gatewayCutoffDisposition(e, { streamedChars: 0, toolRounds: toolRound, toolsExecuted: seenCalls.size }) === "resume") {
+                // TIMEOUT_UPSTREAM_SILENCE is routed the same way by
+                // prefix even before the upstream classifier names it.
+                const silence = isUpstreamSilenceTimeout(e);
+                const disposition = silence
+                  ? ((seenCalls.size > 0 || toolRound > 0) ? "resume" : "failover")
+                  : gatewayCutoffDisposition(e, { streamedChars: 0, toolRounds: toolRound, toolsExecuted: seenCalls.size });
+                if (disposition === "resume") {
                   await checkpointNow("checkpointed", { streamedText: "", finishReason: "gateway_cutoff", force: true });
                   throw new Error(`Gateway cutoff after tool work committed; run ${state.runId} checkpointed — resume it via POST /v1/chat/runs/${state.runId}/resume`);
                 }
               }
             }
-            if (!produced) throw state.lastErr ?? new Error("No endpoint completed a full generation");
+            if (!produced) {
+              // Enrich the terminal error with provider/tuple/tier/
+              // attempts/kind so the degraded response names the failure
+              // instead of carrying a bare upstream message.
+              const terminal = state.lastErr ?? new Error("No endpoint completed a full generation");
+              throw new Error(enrichChatError(terminal, {
+                provider: lastCand?.providerId,
+                tuple: lastCand?.tupleId,
+                tier: state.routing?.tier,
+                attempts: tried.size,
+              }).message);
+            }
             const { cand, res } = produced;
             // A forced tool call applies to exactly one generation.
             if (stallForcedTools) {

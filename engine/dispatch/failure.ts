@@ -240,6 +240,14 @@ export function classifyFailure(e: unknown): ClassifiedUpstreamFailure {
   if (/HEDGE_LOST|CLIENT_DISCONNECTED|ABORTED_BY_RACE|STREAM_CLOSED/i.test(raw) || (e instanceof Error && e.name === "AbortError")) {
     return makeFailure("aborted", 0, raw || "aborted", { breaker: false, penalize: false });
   }
+  const silence = /^TIMEOUT_UPSTREAM_SILENCE:\s*(\d+)ms/.exec(raw);
+  if (silence) {
+    // Post-commit silence-budget abort (Packet B): a timeout, routed like
+    // a gateway cutoff. The classified message keeps the frozen
+    // `TIMEOUT_UPSTREAM_SILENCE: <ms>ms` shape the chat layer matches on.
+    const f = makeFailure("timeout", 0, `Upstream silent for ${silence[1]}ms after commit`, { prefix: "TIMEOUT_UPSTREAM_SILENCE" });
+    return { ...f, message: `TIMEOUT_UPSTREAM_SILENCE: ${silence[1]}ms` };
+  }
   if (/^(?:TIMEOUT_FIRST_TOKEN|TIER_BUDGET|TIMEOUT)/.test(raw) || OVERALL_DEADLINE_RE.test(raw) || /aborted/i.test(raw)) {
     return makeFailure("timeout", 0, raw || "first-token timeout");
   }
@@ -332,76 +340,26 @@ export function preferFailure(errors: unknown[], fallback?: unknown): unknown {
   });
 }
 
-// ---- Per-credential health (never stores raw tokens) -----------------------
-
-interface KeyBench {
-  until: number;
-  kind: UpstreamFailureKind;
-}
-const KEY_BENCHES = new Map<string, KeyBench>();
-const MAX_KEY_BENCHES = 256;
-
-/** Non-reversible digest so credentials never appear in memory maps, logs or traces. */
-export function keyDigest(token: string): string {
-  let h1 = 0x811c9dc5;
-  let h2 = 0x01000193;
-  for (let i = 0; i < token.length; i++) {
-    const c = token.charCodeAt(i);
-    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
-    h2 = Math.imul(h2 ^ (c + i), 0x85ebca6b) >>> 0;
-  }
-  return `${h1.toString(16).padStart(8, "0")}${h2.toString(16).padStart(8, "0")}`;
-}
-
-export function extractBearerToken(headers: Record<string, string>): string | undefined {
-  for (const [k, v] of Object.entries(headers)) {
-    if (k.toLowerCase() === "authorization" && /^bearer\s+\S+/i.test(v)) return v.replace(/^bearer\s+/i, "").trim();
-  }
-  return undefined;
-}
-
-/** Sideline a rejected/quota-limited credential across every tuple that shares it. */
-export function noteBearerKeyFailure(headers: Record<string, string>, f: ClassifiedUpstreamFailure, now = Date.now()): void {
-  if (f.kind !== "auth" && f.kind !== "credits" && f.kind !== "rate_limit") return;
-  const token = extractBearerToken(headers);
-  // Ignore placeholder tokens hardcoded for keyless relays ("unused", "none", ...).
-  if (!token || token.length < 16) return;
-  const sec = f.kind === "auth" ? 1800 : f.kind === "credits" ? 900 : Math.max(30, f.retryAfterSec ?? 90);
-  if (KEY_BENCHES.size >= MAX_KEY_BENCHES) {
-    const oldest = KEY_BENCHES.keys().next().value;
-    if (oldest !== undefined) KEY_BENCHES.delete(oldest);
-  }
-  const d = keyDigest(token);
-  const until = now + sec * 1000;
-  const prev = KEY_BENCHES.get(d);
-  if (!prev || prev.until < until) KEY_BENCHES.set(d, { until, kind: f.kind });
-}
-
-/** Prefer healthy keys; if every key is cooling down, return the one expiring soonest. */
-export function selectHealthyKey(keys: string[], rand: () => number = Math.random, now = Date.now()): string | null {
-  const clean = [...new Set(keys.map((k) => k.trim()).filter(Boolean))];
-  if (!clean.length) return null;
-  const healthy = clean.filter((k) => (KEY_BENCHES.get(keyDigest(k))?.until ?? 0) <= now);
-  if (healthy.length) return healthy[Math.floor(rand() * healthy.length) % healthy.length];
-  let soonest = clean[0];
-  let soonestAt = Infinity;
-  for (const k of clean) {
-    const until = KEY_BENCHES.get(keyDigest(k))?.until ?? 0;
-    if (until < soonestAt) { soonestAt = until; soonest = k; }
-  }
-  return soonest;
-}
-
-export function clearKeyBenchesForTest(): void {
-  KEY_BENCHES.clear();
-}
+// Per-credential health lives in ./key-health.ts (split out: this file
+// must stay under the 24 KB cohesive ceiling enforced by
+// tests/code_index_test.ts); re-exported here so every import keeps working.
+export {
+  clearKeyBenchesForTest,
+  extractBearerToken,
+  keyDigest,
+  noteBearerKeyFailure,
+  selectHealthyKey,
+} from "./key-health.ts";
 
 /** True when the error is a gateway/overall-deadline cutoff: the upstream
  *  relay killed the stream at its own time limit ("stream exceeded overall
- *  deadline 120s", "the gateway's time limit"). */
+ *  deadline 120s", "the gateway's time limit"). A post-commit
+ *  silence-budget abort (TIMEOUT_UPSTREAM_SILENCE, Packet B) is the local
+ *  equivalent of a gateway cutoff and routes the same way. */
+const SILENCE_CUTOFF_RE = /^TIMEOUT_UPSTREAM_SILENCE:\s*\d+ms/;
 export function isGatewayCutoff(e: unknown): boolean {
   const raw = e instanceof Error ? e.message : String(e ?? "");
-  if (!OVERALL_DEADLINE_RE.test(raw)) return false;
+  if (!OVERALL_DEADLINE_RE.test(raw) && !SILENCE_CUTOFF_RE.test(raw)) return false;
   return classifyFailure(e).kind === "timeout";
 }
 

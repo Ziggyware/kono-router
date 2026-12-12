@@ -6,10 +6,11 @@
  *  budget; this module collapses the remaining duplicate knobs — the
  *  per-tier first-token budgets, the attempt kill floor/ceiling, the
  *  upstream first-token and stall-checkpoint budgets, the bench-reset waits,
- *  the specific-endpoint budgets, the per-tool operational timeouts and the
- *  preflight/error-body caps — into named getters with one canonical
- *  default each. Callers read a getter; they never name an env var or a
- *  default of their own. tests/deadline_authority_test.ts enforces this
+ *  the specific-endpoint budgets, the per-tool operational timeouts, the
+ *  preflight/error-body caps, and the fast-fail silence budget,
+ *  no-usable-output hard bound and checkpoint-save cap — into named
+ *  getters with one canonical default each. Callers read a getter; they
+ *  never name an env var or a default of their own. tests/deadline_authority_test.ts enforces this
  *  statically: no `timeoutSetting(` and no dispatch-timeout env literal
  *  outside this file (except the settings UI's metadata table in
  *  engine/runtime-settings.ts, which displays values the authority computes).
@@ -122,6 +123,60 @@ export function stallCheckpointMs(readEnv: EnvReader = liveEnv): number {
  *  A registry read, not an env read: the operational rule is the store. */
 export function upstreamErrorBodyMs(): number {
   return operationalNumber("KONO_UPSTREAM_ERROR_BODY_MS");
+}
+
+// --- Fast-fail (Packet C) -----------------------------------------------------
+// Ported from engine/dispatch/timeouts.ts (deleted by the unify landing):
+// these are the fast-fail knobs, and they live here so there is still
+// exactly one deadline authority — no second timeout surface.
+
+/** Upstream silence budget for a committed stream: how long a committed
+ *  upstream may go without emitting a byte before the tail read aborts
+ *  with TIMEOUT_UPSTREAM_SILENCE (classified as a timeout and
+ *  gateway-cutoff-routable). Default 30s: above the 20s first-token
+ *  timeout (a committed stream has already proven liveness once) and the
+ *  few-second inter-chunk gaps of healthy providers, below the 60s
+ *  stall-checkpoint interval and far below the ~120s external gateway
+ *  kill, so a dead relay is cut while resume is still cheap. */
+export const UPSTREAM_SILENCE_BUDGET_MS = 30_000;
+export function upstreamSilenceBudgetMs(readEnv: EnvReader = liveEnv): number {
+  return timeoutSettingFrom(readEnv, "KONO_UPSTREAM_SILENCE_BUDGET_MS", UPSTREAM_SILENCE_BUDGET_MS);
+}
+
+/** True when the error is the upstream silence-budget abort. Checked by
+ *  message prefix so the chat layer routes it correctly even if the
+ *  upstream layer's classifier has not yet been extended for it. */
+export function isUpstreamSilenceTimeout(e: unknown): boolean {
+  const raw = e instanceof Error ? e.message : String(e ?? "");
+  return raw.includes("TIMEOUT_UPSTREAM_SILENCE");
+}
+
+/** Hard bound for producing any usable output: a request that has
+ *  produced no usable output (no text, no tool call) within this long of
+ *  request start is ended with TIMEOUT_NO_USABLE_OUTPUT instead of being
+ *  left for the external ~120s gateway kill. Default 105s: below the
+ *  ~120s gateway kill with ~15s of margin for the error frame to flush,
+ *  above the sum of legitimate pre-commit tier budgets for the common
+ *  modes (fast 40s, smart/code 60s) and above the reasoning tier sum
+ *  (90s) plus setup overhead, so a reasoning run legitimately burning
+ *  every tier is not cut before tier 4's budget expires. */
+export const NO_USABLE_OUTPUT_HARD_BOUND_MS = 105_000;
+export function noUsableOutputHardBoundMs(readEnv: EnvReader = liveEnv): number {
+  return timeoutSettingFrom(readEnv, "KONO_NO_USABLE_OUTPUT_MS", NO_USABLE_OUTPUT_HARD_BOUND_MS);
+}
+
+/** Bound on one checkpoint save (fast-fail repair). A KV checkpoint save
+ *  is a few small writes that normally complete in milliseconds; under KV
+ *  lock contention it can stall indefinitely, and the resume path used to
+ *  await it with no timeout — the silence abort fired at ~150ms but the
+ *  response stayed open past 10s with nothing left to send. 3000ms is
+ *  orders of magnitude above a healthy save yet far below the 30s
+ *  upstream-silence budget and the 105s no-usable-output bound, so a
+ *  stalled save can never eat the window the client needs for a result
+ *  or a clear error. */
+export const CHECKPOINT_SAVE_TIMEOUT_MS = 3_000;
+export function checkpointSaveTimeoutMs(readEnv: EnvReader = liveEnv): number {
+  return timeoutSettingFrom(readEnv, "KONO_CHECKPOINT_SAVE_TIMEOUT_MS", CHECKPOINT_SAVE_TIMEOUT_MS);
 }
 
 // --- Attempt kill floor / ceiling -------------------------------------------

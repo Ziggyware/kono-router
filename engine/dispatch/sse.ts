@@ -1,6 +1,7 @@
 import type { Delta, Json, ToolCallDelta } from "../../types.ts";
 import { TEXT_CALL_OPENERS, normalizeToolName, parseTextToolCalls, resolveTool } from "../../tools.ts";
 import { classifyUpstreamHttpError, UpstreamFailureError } from "./failure.ts";
+import { isUndecidedWirePrefix, startsWithWireBlob } from "./wire.ts";
 
 export function firstString(...xs: unknown[]): string | undefined {
   for (const x of xs) {
@@ -280,6 +281,22 @@ export async function* parseDeltas(body: ReadableStream<Uint8Array>): AsyncGener
     if (mode === "unknown") {
       const head = buf.trimStart();
       if (!head) continue;
+      // First-chunk sniff: an HTML document or raw HTTP block is poison
+      // whatever the declared content-type said (missing, odd, or
+      // mislabeled as JSON/SSE). The sniff is anchored at the START of the
+      // body — a page dumped mid-stream or inside an SSE envelope is the
+      // tail's job, not this one. Reject before any delta is yielded so
+      // the failure lands inside the first-token window and tier/hedge
+      // failover replaces the candidate. A prefix that could still become
+      // a page is held (up to 512 bytes) instead of being decided as
+      // plain text and yielding a doctype line the next chunk turns into
+      // a page. A lone `<!DOCTYPE html>` snippet or `<think>` block is
+      // decidably not a page and flows through untouched.
+      const blob = startsWithWireBlob(buf);
+      if (blob) {
+        throw new Error(`POISON_SOFTBLOCK: Upstream ${blob === "html_document" ? "HTML page" : "raw HTTP headers"} instead of a completion`);
+      }
+      if (isUndecidedWirePrefix(buf) && buf.length < 512) continue;
       if (head[0] === "{" || head[0] === "[") mode = "json";
       else if (head.startsWith("data:") || head.startsWith("event:") || head.startsWith("id:") || head.startsWith(":")) mode = "sse";
       else if (buf.length >= 24 || head.includes("\n")) mode = "text";

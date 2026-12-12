@@ -4,6 +4,11 @@
 // (save + types + storage via checkpoint-store.ts) for cohesive size;
 // imports run one way (resume -> checkpoint/store), no cycle.
 import { KV_STORAGE_STATUS } from "../../state.ts";
+/** The checkpoint-save cap lives in the single deadline authority
+ *  (engine/deadline.ts); re-exported here so the import surface for the
+ *  resume path is unchanged. */
+import { CHECKPOINT_SAVE_TIMEOUT_MS, checkpointSaveTimeoutMs } from "../../engine/deadline.ts";
+export { CHECKPOINT_SAVE_TIMEOUT_MS, checkpointSaveTimeoutMs };
 import { loadRunCheckpoint } from "./checkpoint-store.ts";
 import { manifestToSummary, toManifest } from "./checkpoint-store.ts";
 import {
@@ -21,6 +26,27 @@ import type {
 
 function toSummary(cp: RunCheckpoint): CheckpointSummary {
   return manifestToSummary(toManifest(cp, "", 0));
+}
+
+/** Await a checkpoint save, giving up after the save timeout. Returns
+ * null on timeout; the save keeps running in the background (a late KV
+ * write is harmless — it may even persist the checkpoint) and the race
+ * holds a rejection handler on it, so a late failure can never surface
+ * as an unhandled rejection after we gave up. */
+export async function checkpointSaveWithTimeout<T>(save: Promise<T>): Promise<T | null> {
+  const ms = checkpointSaveTimeoutMs();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      save.then(
+        (value) => { clearTimeout(timer); return value as T | null; },
+        (err: unknown) => { clearTimeout(timer); throw err; },
+      ),
+      new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), ms); }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**
@@ -129,7 +155,11 @@ export async function checkpointTurn(args: {
       savedAtMs: args.lastSavedAtMs,
     };
   }
-  const result = await saveRunCheckpoint({
+  // The save itself is bounded (see CHECKPOINT_SAVE_TIMEOUT_MS): a KV
+  // store stalled behind lock contention must degrade to "save failed"
+  // instead of hanging the chat loop that awaited it.
+  const ms = checkpointSaveTimeoutMs();
+  const saved = await checkpointSaveWithTimeout(saveRunCheckpoint({
     runId: args.runId, owner: args.owner, claim: args.claim, model: args.model,
     status: args.status, messages: args.messages, toolRound: args.toolRound,
     streamedText: args.streamedText, tried: args.tried, seenCalls: args.seenCalls,
@@ -137,7 +167,19 @@ export async function checkpointTurn(args: {
     gateRounds: args.gateRounds, lengthTurns: args.lengthTurns,
     budgetRemainingMs: args.budgetRemainingMs, lastEventSeq: args.lastEventSeq,
     finishReason: args.finishReason,
-  });
+  }));
+  if (saved === null) {
+    return {
+      result: {
+        ok: false, runId: args.runId, seq: args.lastEventSeq,
+        persistent: KV_STORAGE_STATUS.persistent, status: args.status,
+        claim: args.claim,
+        reason: `checkpoint save timed out after ${ms}ms (KV store stalled)`,
+      },
+      savedAtMs: args.lastSavedAtMs,
+    };
+  }
+  const result = saved;
   return { result, savedAtMs: result.ok ? now : args.lastSavedAtMs };
 }
 

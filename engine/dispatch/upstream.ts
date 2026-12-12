@@ -1,4 +1,4 @@
-import { firstTokenMs, stallCheckpointMs, upstreamErrorBodyMs, withReadDeadline } from "../deadline.ts";
+import { firstTokenMs, stallCheckpointMs, upstreamErrorBodyMs, upstreamSilenceBudgetMs, withReadDeadline } from "../deadline.ts";
 import { readIdleBody } from "./read-idle.ts";
 import type { StallHandler, StallInfo } from "./read-idle.ts";
 import type { CompletionResult, Delta, Json, ToolCallDelta, UpstreamStream } from "../../types.ts";
@@ -6,12 +6,18 @@ import { UNIVERSAL_MODEL_ALIAS } from "../../state.ts";
 import { normalizeToolName } from "../../tools.ts";
 import { currentSpan } from "../../trace.ts";
 import { buildRotatedHeaders, errText, mergeToolCalls } from "../../util.ts";
-import { detectWireBlob, stripCodeForWireCheck, verifyCleanText } from "./wire.ts";
+import { detectWireBlob, isUnresolvedDocStartLine, stripCodeForWireCheck, verifyCleanText } from "./wire.ts";
 import { unusableCompletionMessage } from "./reasoning.ts";
 import { liftTextToolCalls, parseDeltas, refineDeltas } from "./sse.ts";
 import { classifyFailure, classifyUpstreamHttpError, isNegotiableClassified, noteBearerKeyFailure, UpstreamFailureError } from "./failure.ts";
 
-export interface UpstreamOptions { onStall?: StallHandler }
+export interface UpstreamOptions {
+  onStall?: StallHandler;
+  /** Post-commit silence budget (ms) for the tail read; unset reads the
+   *  KONO_UPSTREAM_SILENCE_BUDGET_MS env default (30s). Packet C passes
+   *  the lifetime's value through the hedge hooks. */
+  silenceBudgetMs?: number;
+}
 
 /** Per-attempt stall hooks, keyed by the attempt AbortSignal identity.
  * The signal is the only object that flows untouched from hedged dispatch
@@ -90,7 +96,10 @@ export async function openUpstream(
   let committed = false;
   try {
     const up = await withReadDeadline(
-      openUpstreamInner(url, headers, payload, ctrl.signal, stream, abort, () => committed, redirect, options?.onStall ?? stallHooks.get(signal)),
+      openUpstreamInner(url, headers, payload, ctrl.signal, stream, abort, () => committed, redirect, {
+        onStall: options?.onStall ?? stallHooks.get(signal),
+        silenceBudgetMs: options?.silenceBudgetMs,
+      }),
       firstTokenMs(), abort, "FIRST_TOKEN",
     );
     committed = true;
@@ -125,7 +134,7 @@ async function openUpstreamInner(
   abort: (error: Error) => void,
   committed: () => boolean,
   redirect: RequestRedirect,
-  onStall?: StallHandler,
+  options?: UpstreamOptions,
 ): Promise<UpstreamStream> {
   const t0 = performance.now();
   const res = await fetch(url, {
@@ -144,7 +153,11 @@ async function openUpstreamInner(
   }
 
   // A proxy login page, WAF challenge, or misconfigured relay often answers
-  // 200 text/html. Never let it enter the TTFT race as a model answer.
+  // 200 text/html. Never let it enter the TTFT race as a model answer. This
+  // header check is only the fast path for the honestly-labeled case: a
+  // missing, odd, or mislabeled content-type is NOT trusted — parseDeltas
+  // sniffs the first body bytes for a page whatever the header said, and
+  // the tail screens every chunk after that.
   const contentType = (res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
   if (contentType === "text/html" || contentType === "application/xhtml+xml") {
     const errBody = await readBoundedErrorBody(res);
@@ -155,29 +168,38 @@ async function openUpstreamInner(
     ? new Set((payload.tools as Json[]).map((t) => normalizeToolName(String(((t?.function ?? t) as Json)?.name ?? ""))).filter(Boolean))
     : null;
   // No read-idle kill: after first-token commitment, upstream silence is
-  // a stall, not a death. Every KONO_UPSTREAM_STALL_CHECKPOINT_MS (60s)
-  // without bytes emits a stall event and runs the checkpoint hook; the
-  // same read is then awaited again. The run ends only on client
-  // disconnect, the shared run wall budget, or a first-token failure.
+  // a stall, not a death — up to the post-commit silence budget
+  // (KONO_UPSTREAM_SILENCE_BUDGET_MS, default 30s; Packet C passes the
+  // lifetime's value through the hedge hooks). Every
+  // KONO_UPSTREAM_STALL_CHECKPOINT_MS (60s) without bytes emits a stall
+  // event and runs the checkpoint hook; the same read is then awaited
+  // again. Past the silence budget the read aborts with
+  // TIMEOUT_UPSTREAM_SILENCE (attempt-scoped: the attempt dies, the run
+  // resumes or fails over). The run ends only on client disconnect, the
+  // shared run wall budget, or a first-token failure.
   // Host-side truth: Render free-tier and upstream gateway limits still
   // exist outside this code and cannot be removed by a timer; a host-side
   // cut is handled by checkpoint+resume, not by killing the run here.
   const stallMs = stallCheckpointMs();
+  const silenceBudgetMs = options?.silenceBudgetMs ?? upstreamSilenceBudgetMs();
   const readMonitor: import("./read-idle.ts").ReadIdleMonitor = { budgetMs: stallMs, bytes: 0 };
   const readStatus = () => ({ budget_ms: readMonitor.budgetMs, remaining_ms: readMonitor.pendingSince === undefined ? null : Math.max(0, Math.round(readMonitor.budgetMs - (performance.now() - readMonitor.pendingSince))), bytes: readMonitor.bytes });
   const stallHandler = (info: StallInfo) => {
     currentSpan()?.event("upstream_stall", { stall_ms: info.stallMs, bytes: info.bytes, stalls: info.stalls });
-    return onStall?.(info);
+    return options?.onStall?.(info);
   };
-  const refined = refineDeltas(parseDeltas(readIdleBody(res.body, signal, abort, readMonitor.budgetMs, committed, readMonitor, stallHandler)));
+  const refined = refineDeltas(parseDeltas(readIdleBody(res.body, signal, abort, readMonitor.budgetMs, committed, readMonitor, stallHandler, { silenceBudgetMs })));
   const lifted = declared?.size ? liftTextToolCalls(refined, declared) : refined;
   // Guard the tail too: a model that opens with prose and then dumps an
   // unfenced HTML document or raw HTTP header block is cut off before any of
-  // that blob is yielded downstream. A trailing line-start document tag (e.g.
-  // `<!DOCTYPE html>\n` or `<ht`) is held for one chunk until the following
-  // text proves whether it is a page or a one-line snippet.
+  // that blob is yielded downstream. The poison check runs on EVERY chunk
+  // (detectWireBlob windows to the head + trailing 8KB internally, so a
+  // trickling dump is caught as soon as its tags complete, not 32 chars
+  // later). A trailing line-start document tag (e.g. `<!DOCTYPE html>\n`
+  // or `<ht`) — or a mid-line one in a single-line page (`<!DOCTYPE html><`)
+  // — is held for one chunk until the following text proves whether it is
+  // a page or a one-line snippet.
   let streamed = "";
-  let tailChecked = 0;
   let pending: Delta[] = [];
   const checkTail = () => {
     const blob = detectWireBlob(streamed);
@@ -187,18 +209,14 @@ async function openUpstreamInner(
   };
   const unresolvedDocStart = (s: string): boolean => {
     const stripped = stripCodeForWireCheck(s.slice(-2048)).replace(/[\r\n]+$/, "");
-    const line = stripped.slice(stripped.lastIndexOf("\n") + 1);
-    return /^ {0,3}<(?:!doctype\b[^>]*>?|\/?(?:html|head|body|meta|title|link|style|script|base|header|footer|form|iframe)\b[^>]*)$/i.test(line);
+    return isUnresolvedDocStartLine(stripped.slice(stripped.lastIndexOf("\n") + 1));
   };
   const tail = (async function* (): AsyncGenerator<Delta> {
     for await (const d of lifted) {
       if (d.content) {
         streamed += d.content;
-        if (d.content.includes("<") || streamed.length - tailChecked >= 32 || d.finish) {
-          tailChecked = streamed.length;
-          checkTail();
-        }
-        if (!d.finish && d.content.includes("<") && unresolvedDocStart(streamed)) {
+        checkTail();
+        if (!d.finish && unresolvedDocStart(streamed)) {
           pending.push(d);
           continue;
         }

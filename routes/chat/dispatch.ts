@@ -74,7 +74,12 @@ const tiers: Array<{
         budgetMs: tierBudgetMs(4, mode),
         pool: async () => {
           try {
-            return await allSweepCandidates(mode);
+            // The sweep re-attempts tuples tried in earlier tiers — but
+            // only those whose same-run failure was transient. A tuple
+            // that failed with auth / safety / bad-request / context
+            // errors will fail identically and is excluded, not retried.
+            const all = await allSweepCandidates(mode);
+            return all.filter((c) => !nonTransientFailed.has(c.tupleId));
           } catch (err) {
             console.error("[sweep] candidate build failed:", err);
             return [];
@@ -83,6 +88,30 @@ const tiers: Array<{
       },
     ];
 let stickyTupleId: string | null = null;
+/** Same-run failure causes, tracked per tuple from each tier's aggregated
+ * error. The tier error is the dominant kind across that tier's attempts,
+ * so this is an approximation, not per-attempt truth — but it is enough to
+ * separate "may work after a bench reset" from "will fail identically":
+ * transient kinds (rate limit / timeout / upstream / provider refusal)
+ * may be re-attempted once the benches lift; non-transient kinds (auth,
+ * safety, bad request, context length, credits, WAF, not found) never
+ * are. In particular the bench-reset retry below re-allows ONLY the
+ * transient set — a wholesale tried.clear() let tier 2 re-pick same-run
+ * failures and tier 4 re-attempt non-transient failures. */
+const transientFailed = new Set<string>();
+const nonTransientFailed = new Set<string>();
+const TRANSIENT_KINDS = new Set(["rate_limit", "timeout", "upstream", "provider_block"]);
+const noteTierFailures = (attempted: Set<string>, before: Set<string>, e: unknown) => {
+  const kind = classifyFailure(e).kind;
+  if (kind === "aborted") return;
+  const target = TRANSIENT_KINDS.has(kind) ? transientFailed : nonTransientFailed;
+  const other = TRANSIENT_KINDS.has(kind) ? nonTransientFailed : transientFailed;
+  for (const id of attempted) {
+    if (before.has(id)) continue;
+    target.add(id);
+    other.delete(id);
+  }
+};
 // Stall hook: upstream silence past KONO_UPSTREAM_STALL_CHECKPOINT_MS
 // checkpoints the run instead of killing it. The save runs under the
 // run's live claim (state.runClaim): a claimless save would mint a fresh
@@ -130,10 +159,19 @@ const dispatchOnce = async (): Promise<Dispatched> => {
         );
         state.routing = { ...state.routing, phase: "routing", mode, tier: i + 1, tierLabel: tier.label, tierBudgetMs: tier.budgetMs, tierStartedAt: performance.now(), candidates: candidates.length };
         const tierSpan = root.child("tier", { tier: i + 1, label: tier.label, candidates: candidates.length, budget_ms: tier.budgetMs });
+        let tierTriedBefore = new Set<string>();
         try {
+          // Silence budget (Packet C): the committed stream's upstream
+          // silence budget rides the hedge hooks into the upstream layer
+          // (readIdleBody `silenceBudgetMs` option, Packet B's interface:
+          // KONO_UPSTREAM_SILENCE_BUDGET_MS, default 30s, read from the
+          // lifetime at request start). HedgeHooks is structural, so the
+          // extra field flows untouched until the upstream layer reads it.
+          const hooks = { onStall, silenceBudgetMs: state.lifetime.silenceBudgetMs };
+          tierTriedBefore = new Set(tierTried);
           const won = await hedgedDispatch(
             candidates, mode, messages, completionOptions, tierSignal,
-            tierTried, tier.cap, tierSpan, tier.policy, { onStall },
+            tierTried, tier.cap, tierSpan, tier.policy, hooks,
           );
           clearTimeout(tierDeadline);
           if (tier.allowRetried) for (const id of tierTried) tried.add(id);
@@ -144,6 +182,7 @@ const dispatchOnce = async (): Promise<Dispatched> => {
         } catch (e) {
           clearTimeout(tierDeadline);
           if (tier.allowRetried) for (const id of tierTried) tried.add(id);
+          noteTierFailures(tierTried, tierTriedBefore, e);
           err = err ? preferFailure([err, e]) : e;
           state.lastErr = err;
           tierSpan.end("error", { attempted: tierTried.size, error: errText(e).slice(0, 200) });
@@ -173,10 +212,21 @@ const dispatch = async (): Promise<Dispatched> => {
             : 0;
           if (lifted === 0 && (!rateLimited || attempt >= 1)) throw e;
           const waitMs = BENCH_RESET_WAITS_MS[attempt];
-          root.event("bench_reset_retry", { attempt: attempt + 1, lifted, wait_ms: waitMs, error: text.slice(0, 160) });
+          // Bench-reset retry re-allows ONLY tuples whose same-run failure
+          // was transient (rate limit / timeout / upstream / provider
+          // refusal) — the ones the reset could actually have unbenched.
+          // Never tried.clear(): wholesale clearing let tier 2 re-pick
+          // same-run failures and tier 4 re-attempt non-transient
+          // failures (auth / safety / bad request) that fail identically.
+          // Non-transient failures stay in `tried` and stay excluded.
+          // With nothing re-allowed, a retry would exhaust identically.
+          let reallowed = 0;
+          for (const id of transientFailed) if (tried.delete(id)) reallowed++;
+          transientFailed.clear();
+          if (reallowed === 0) throw e;
+          root.event("bench_reset_retry", { attempt: attempt + 1, lifted, reallowed, wait_ms: waitMs, error: text.slice(0, 160) });
           if (state.routing) state.routing = { ...state.routing, phase: "bench-reset-retry", benchRetry: { attempt: attempt + 1, lifted, waitMs, at: performance.now() } };
-          console.warn(`[race] ${rateLimited ? "rate-limit wall" : "benched catalog"}: lifted ${lifted} bench(es); retry ${attempt + 1}/${BENCH_RESET_WAITS_MS.length} in ${waitMs}ms`);
-          tried.clear();
+          console.warn(`[race] ${rateLimited ? "rate-limit wall" : "benched catalog"}: lifted ${lifted} bench(es); re-allowed ${reallowed} transient failure(s); retry ${attempt + 1}/${BENCH_RESET_WAITS_MS.length} in ${waitMs}ms`);
           await new Promise<void>((resolve) => {
             const done = () => {
               clearTimeout(t);

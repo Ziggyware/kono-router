@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFile } from 'node:fs/promises';
 const source = await readFile('ui/chat-complete.js', 'utf8');
+const errorInfoSource = await readFile('ui/chat-error-info.js', 'utf8');
+const streamSource = await readFile('ui/chat-stream.js', 'utf8');
 const deadlineSource = await readFile('ui/chat-deadlines.js', 'utf8');
-const code = deadlineSource + '\n' + source.slice(0, source.indexOf('let autoToolTurns = 0;'));
+const code = errorInfoSource + '\n' + streamSource + '\n' + deadlineSource + '\n' + source.slice(0, source.indexOf('let autoToolTurns = 0;'));
 function harness(frames, stream = true) {
   let clock = 0, interval, cleared = 0;
   const phases = [], nodes = new Map();

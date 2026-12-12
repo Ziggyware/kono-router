@@ -26,6 +26,8 @@ import {
   shouldContinueAsNewTurn,
   utf8ByteLength,
 } from "../routes/chat/checkpoint.ts";
+// resumeMessages moved to checkpoint-resume.ts in the checkpoint split;
+// the old import path no longer exports it.
 import { resumeMessages } from "../routes/chat/checkpoint-resume.ts";
 
 function assert(ok: unknown, message = "assertion failed"): asserts ok {
@@ -161,7 +163,15 @@ test("disconnect mid-run then resume: executed work is restored verbatim, the pa
 });
 
 Deno.test('dashboard captures checkpoint run ids and refreshes the reattach banner', async () => {
-  assert(ui.includes("k.runId = j.kono.runId ?? j.kono.run_id"), 'run id captured from checkpoint frames');
+  // The stream loop lives in ui/chat-stream.js since the chat-complete.js
+  // split, and frame parsing in ui/chat-error-info.js (konoRunFrame): the
+  // run id is captured from checkpoint/resume frames in two halves — the
+  // frame parser reads both runId/run_id spellings, the stream loop stores
+  // the parsed id on the message. Pin both halves, not the old inline line.
+  const stream = await Deno.readTextFile('ui/chat-stream.js');
+  const errorInfo = await Deno.readTextFile('ui/chat-error-info.js');
+  assert(errorInfo.includes("kono.runId ?? kono.run_id"), 'run frame reads the run id from checkpoint frames');
+  assert(stream.includes("k.runId = runFrame.runId"), 'run id captured from checkpoint frames');
   assert(ui.includes('globalThis.refreshRunsBanner?.()'), 'banner refreshes after each turn');
   const banner = await Deno.readTextFile('ui/runs-banner.js');
   assert(banner.includes('/v1/chat/runs?status=checkpointed,running'), 'banner discovers resumable runs');

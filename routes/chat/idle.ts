@@ -1,4 +1,12 @@
 import { operationalNumber } from "../../engine/operational-settings.ts";
+import { classifyFailure, gatewayCutoffDisposition } from "../../engine/dispatch/failure.ts";
+import { isUpstreamSilenceTimeout } from "../../engine/deadline.ts";
+import { sanitizeUpstreamError } from "../../engine/dispatch/wire.ts";
+import { recordTupleFailure } from "../../engine/learning.ts";
+import { errText, logErr } from "../../util.ts";
+import type { RunStatus } from "./checkpoint.ts";
+import { checkpointSaveTimeoutMs, checkpointSaveWithTimeout } from "./checkpoint-resume.ts";
+import type { Span } from "../../trace.ts";
 /** Transport liveness never extends the run wall budget. */
 import { clamp as clampNum } from "../../math.ts";
 import type { ChatLifetime } from "./lifetime.ts";
@@ -14,8 +22,261 @@ export function requestError(signal?: AbortSignal) {
   // its one shared wall budget. Clients distinguish it from a timeout so
   // they never retry it as a transient failure.
   if (reason.includes("RUN_BUDGET_EXHAUSTED")) return { error: { message: "Run wall-time budget exhausted.", type: "budget" } };
+  // Hard bound (Packet C): no usable output within the bound of request start.
+  // The run is ended here so the client gets a structured error instead
+  // of a bare gateway disconnect at ~120s. The wall budget is untouched.
+  // The bound seconds are read from the abort reason (which names the ms),
+  // so an env override is reported honestly instead of hardcoding the default.
+  if (reason.includes("TIMEOUT_NO_USABLE_OUTPUT")) {
+    const m = reason.match(/within (\d+)ms/);
+    const secs = m ? Math.round(Number(m[1]) / 1000) : 105;
+    return { error: { message: `No usable output within the ${secs}s hard bound (the upstream gateway would have cut the request at ~120s).`, type: "timeout" } };
+  }
   const timeout = reason.includes("TIMEOUT");
   return { error: { message: timeout ? "Request deadline exceeded." : "Request cancelled.", type: timeout ? "timeout" : "cancelled" } };
+}
+
+/** Context for enriching a chat error frame. The shipped UI renders the
+ * error frame's message text only, so the provider, tuple, tier, attempt
+ * count and failure kind must appear IN the message text, not only in the
+ * structured fields. */
+export interface ChatErrorContext {
+  provider?: string;
+  tuple?: string;
+  tier?: number;
+  attempts?: number;
+}
+
+export interface EnrichedChatError {
+  /** Message text for the error frame (and the only part the shipped UI renders). */
+  message: string;
+  provider: string;
+  tuple: string;
+  tier: number | null;
+  attempts: number;
+  kind: string;
+}
+
+/** Build an enriched chat error: structured fields (provider, tuple, tier,
+ * attempts, kind) AND the same facts embedded in the message text. */
+export function enrichChatError(e: unknown, ctx: ChatErrorContext = {}): EnrichedChatError {
+  const f = classifyFailure(e);
+  const provider = ctx.provider ?? "unknown";
+  const tuple = ctx.tuple ?? "unknown";
+  const tier = ctx.tier ?? null;
+  const attempts = ctx.attempts ?? 0;
+  const detail = sanitizeUpstreamError(errTextOf(e), 200) || f.detail;
+  // The original error text leads so downstream classification (which keys
+  // on prefixes like TIMEOUT_ / HTTP_429) still sees it; the routing facts
+  // follow in brackets, in the message text itself, because the shipped UI
+  // renders message text only.
+  const message =
+    `${detail} [provider ${provider} | tuple ${tuple} | tier ${tier ?? "?"} | attempts ${attempts} | kind ${f.kind}]`;
+  return { message, provider, tuple, tier, attempts, kind: f.kind };
+}
+
+function errTextOf(e: unknown): string {
+  return e instanceof Error ? e.message : String(e ?? "");
+}
+
+/** SSE error frame carrying both the enriched message text and the
+ * structured fields, so the UI (message text only) and machines (fields)
+ * both see provider/tuple/tier/attempts/kind. */
+export function enrichedErrorFrame(e: unknown, ctx: ChatErrorContext = {}): string {
+  const enriched = enrichChatError(e, ctx);
+  return `data: ${JSON.stringify({
+    error: {
+      message: enriched.message,
+      provider: enriched.provider,
+      tuple: enriched.tuple,
+      tier: enriched.tier,
+      attempts: enriched.attempts,
+      kind: enriched.kind,
+    },
+  })}\n\n`;
+}
+
+/** Tail-error routing state: anything the client already saw, or work
+ * that must not be replayed. */
+export interface StreamCommitState {
+  streamedText: string;
+  reasoning: string;
+  streamedToolCalls: number;
+  toolRound: number;
+  seenCalls: number;
+}
+
+/** Committed = streamed text, streamed reasoning, streamed tool calls
+ * (the client holds them even though they have not executed yet), or a
+ * tool round already executed. */
+export function isStreamCommitted(s: StreamCommitState): boolean {
+  return s.streamedText.length > 0 || s.reasoning.length > 0 ||
+    s.streamedToolCalls > 0 || s.toolRound > 0 || s.seenCalls > 0;
+}
+
+/** Packet C policy: mid-stream failover and empty-completion caps for the
+ * streaming chat loop (routes/chat/stream.ts). A mid-stream error with
+ * zero committed text re-enters dispatch once per generation, like the
+ * buffered path; the unusable/empty-completion re-dispatch loop ends
+ * after MAX_EMPTY_COMPLETIONS consecutive rejections with a clear error
+ * instead of looping forever. */
+export const MAX_MIDSTREAM_FAILOVERS = 1;
+export const MAX_EMPTY_COMPLETIONS = 3;
+
+export type TailErrorAction =
+  | { action: "resume" }
+  | { action: "failover" }
+  | { action: "error"; frame: string };
+
+/** Resolve a tail error to one action (routes/chat/stream.ts). "resume"
+ * checkpoints the partial text and resumes via the checkpoint+resume
+ * frames; "failover" re-enters dispatch once over the untried pool;
+ * "error" ends the run with the enriched error frame. */
+export function resolveTailError(
+  e: unknown,
+  s: StreamCommitState,
+  failoversUsed: number,
+  aborted: boolean,
+  ctx: ChatErrorContext,
+): TailErrorAction {
+  const disposition = tailErrorDisposition(e, s);
+  if (disposition === "resume") return { action: "resume" };
+  if (!aborted && failoversUsed < MAX_MIDSTREAM_FAILOVERS && !isStreamCommitted(s)) {
+    return { action: "failover" };
+  }
+  return { action: "error", frame: enrichedErrorFrame(e, ctx) };
+}
+
+/** Enrich a dispatch-exhaustion error: the enriched Error (its message
+ * carries the routing facts into the degraded response) and the
+ * strict-mode error frame for the same failure. */
+export function enrichedDispatchFailure(e: unknown, ctx: ChatErrorContext): { error: Error; frame: string } {
+  const enriched = enrichChatError(e, ctx);
+  return { error: new Error(enriched.message), frame: enrichedErrorFrame(e, ctx) };
+}
+
+/** What the streaming loop hands to handleTailError: the trace span and
+ * the per-generation facts it needs; the failure recording, trace ends
+ * and failover events happen here so the call site stays small. */
+export interface TailErrorSink {
+  span: Span;
+  tuple: string;
+  contentChars: number;
+  save: (status: RunStatus, snap: { streamedText: string; finishReason?: string; force?: boolean }) => Promise<{ ok: boolean; seq: number; reason?: string }>;
+  frame: (type: "checkpoint" | "resume", seq: number, streamedText: string, status?: RunStatus) => string;
+  /** Seq of the last checkpoint that actually persisted (0 when none has).
+   *  The resume branch falls back to it when the fresh save fails, so the
+   *  client resumes from real state instead of a save that never landed. */
+  checkpointSeq: number;
+  streamedText: string;
+}
+
+/** Handle a tail error end-to-end for the streaming loop. Returns null
+ * when the loop must re-dispatch (mid-stream failover, once per
+ * generation); otherwise the frames to yield, with `done` set when the
+ * run is over (resume: checkpoint+resume+[DONE]; error: the enriched
+ * error frame, and the loop then breaks to [DONE] itself). */
+export async function handleTailError(
+  e: unknown,
+  s: StreamCommitState,
+  failoversUsed: number,
+  aborted: boolean,
+  cand: { providerId: string; tupleId: string },
+  tier: number | undefined,
+  attempts: number,
+  sink: TailErrorSink,
+): Promise<{ frames: string; done: boolean } | null> {
+  const ctx: ChatErrorContext = { provider: cand.providerId, tuple: cand.tupleId, tier, attempts };
+  const outcome = resolveTailError(e, s, failoversUsed, aborted, ctx);
+  if (!aborted) recordTupleFailure(cand.tupleId, errText(e)).catch(logErr);
+  const errMsg = errText(e).slice(0, 300);
+  if (outcome.action === "resume") {
+    sink.span.end("error", { tuple: sink.tuple, error: errMsg, content_chars: sink.contentChars });
+    // The save is bounded (see CHECKPOINT_SAVE_TIMEOUT_MS in
+    // checkpoint-resume.ts): a KV store stalled behind lock contention
+    // must never hold this response open. A timed-out or failed save ends
+    // the run here, with the best state available — never a silent hang.
+    const saved = await checkpointSaveWithTimeout(
+      sink.save("checkpointed", { streamedText: sink.streamedText, finishReason: "gateway_cutoff", force: true }),
+    );
+    if (saved !== null && saved.ok) {
+      const frames = sink.frame("checkpoint", saved.seq, sink.streamedText) +
+        sink.frame("resume", saved.seq, sink.streamedText, "checkpointed") +
+        "data: [DONE]\n\n";
+      return { frames, done: true };
+    }
+    if (sink.checkpointSeq > 0) {
+      // Best effort: an earlier checkpoint did persist, and the client
+      // already holds the streamed text, so resume from the last real
+      // checkpoint seq even though this save did not land.
+      const frames = sink.frame("resume", sink.checkpointSeq, sink.streamedText, "checkpointed") +
+        "data: [DONE]\n\n";
+      return { frames, done: true };
+    }
+    // No checkpoint could be saved at all: say so plainly instead of
+    // claiming a resume point that does not exist. The original failure
+    // rides along so the client still sees what killed the stream. The
+    // loop yields [DONE] itself after an error frame (done: false).
+    const reason = saved === null
+      ? `checkpoint save timed out after ${checkpointSaveTimeoutMs()}ms (KV store stalled)`
+      : (saved.reason ?? "checkpoint save failed");
+    const saveError = new Error(`CHECKPOINT_SAVE_TIMEOUT: ${reason}; original failure: ${errMsg}`);
+    return { frames: enrichedErrorFrame(saveError, ctx), done: false };
+  }
+  if (outcome.action === "failover") {
+    sink.span.event("midstream_failover", { tuple: sink.tuple, attempt: failoversUsed + 1, error: errText(e).slice(0, 200) });
+    return null;
+  }
+  sink.span.end("error", { tuple: sink.tuple, error: errMsg, content_chars: sink.contentChars });
+  return { frames: outcome.frame, done: false };
+}
+
+export type TailDisposition = "resume" | "failover" | "fail";
+
+/** Route a tail error (routes/chat/stream.ts). Gateway-cutoff routing:
+ * pre-commit it is failover-eligible; post-commit it checkpoints and
+ * resumes — never re-pay the full generation, never re-execute a tool.
+ * TIMEOUT_UPSTREAM_SILENCE is routed the same way by prefix even before
+ * the upstream classifier names it. Anything that is not a gateway
+ * cutoff is "fail". */
+export function tailErrorDisposition(e: unknown, s: StreamCommitState): TailDisposition {
+  const committed = isStreamCommitted(s);
+  if (isUpstreamSilenceTimeout(e)) return committed ? "resume" : "failover";
+  return gatewayCutoffDisposition(e, {
+    streamedChars: s.streamedText.length + s.reasoning.length,
+    toolRounds: s.toolRound + (s.streamedToolCalls > 0 ? 1 : 0),
+    toolsExecuted: s.seenCalls,
+  });
+}
+
+/** The empty-completion cap error frame: after `count` consecutive
+ * unusable/empty completions the run ends with this clear, enriched
+ * error instead of re-dispatching forever. Returns null below the cap. */
+export function emptyCompletionExhaustedFrame(
+  count: number,
+  cap: number,
+  unusable: string,
+  ctx: ChatErrorContext,
+): string | null {
+  if (count < cap) return null;
+  return enrichedErrorFrame(
+    new Error(`EMPTY_COMPLETION_EXHAUSTED: upstream returned ${count} consecutive unusable/empty completions (${unusable})`),
+    ctx,
+  );
+}
+
+/** Terminal frames for a capped empty-completion run: the enriched error
+ * frame plus [DONE]. Returns null while the loop may continue. */
+export function emptyCompletionTerminal(
+  count: number,
+  unusable: string,
+  ctx: ChatErrorContext,
+  endError: () => void,
+): string | null {
+  const frame = emptyCompletionExhaustedFrame(count, MAX_EMPTY_COMPLETIONS, unusable, ctx);
+  if (!frame) return null;
+  endError();
+  return frame + "data: [DONE]\n\n";
 }
 
 export async function* keepalive(src: AsyncGenerator<string>, idle: number, lifetime?: ChatLifetime, telemetry?: () => string): AsyncGenerator<string> {

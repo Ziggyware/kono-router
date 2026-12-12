@@ -1,0 +1,146 @@
+// One SSE chat response streamed into the live assistant message.
+// Extracted verbatim from attempt() inside complete() in
+// ui/chat-complete.js (Packet D resume work): the body is unchanged
+// apart from the ctx parameter — the attempt's live state arrives as
+// one object instead of closing over complete(). Loaded before
+// ui/chat-complete.js; reads sse/cleanErrorText/hasRawHttpHeaders from
+// ui/core.js, ChatDeadlineView from ui/chat-deadlines.js, and
+// errorFrameInfo/konoRunFrame from ui/chat-error-info.js, all at call time.
+// One SSE response streamed into m. Returns the run id when the server
+// asks us to resume a checkpointed run, otherwise null. The resume
+// endpoint's own leading resume frame is informational only
+// (allowResume false): its content follows in the same stream.
+async function streamInto(res, allowResume, ctx) {
+  // Live state of the attempt() call that owns this stream, carried in
+  // one object so this consumer can live outside complete(): the message
+  // being streamed into (m), its metadata (k), the activity/progress
+  // callbacks, the byte-append helper, the abort signal, the degraded
+  // response header for this attempt, and the stream-save throttle
+  // (streamSave.at persists across resume calls within one attempt,
+  // exactly as the old closure variable did).
+  const { epoch, t0, activity, progress, repaint, append, signal, streamSave, degradedHeader, k, m } = ctx;
+let rs0 = 0, sawDone = false, pendingResume = null;
+for await (const { data, comment } of sse(res, signal)) {
+  if (epoch !== chatGeneration) return;
+  activity.signalAt = performance.now();
+  const hb = /routing attempts=(\d+)/.exec(comment);
+  if (hb) { if (k.routing !== Number(hb[1])) { k.routing = Number(hb[1]); progress(`Routing · ${k.routing} attempts`); } repaint(); }
+  if (data === "[DONE]") { sawDone = true; break; }
+  if (!data) continue;
+  const j = JSON.parse(data);
+  if (j.error) { k.errorInfo = errorFrameInfo(j); throw new Error(cleanErrorText(j.error.message) || "Chat stream failed"); }
+  if (degradedHeader || j.kono?.degraded === true) {
+    k.degraded = true;
+    k.provider = j.provider ?? k.provider;
+    k.attempts = j.kono?.attempts ?? j.kono?.endpoints_attempted ?? k.attempts;
+    k.failureKind = j.kono?.failure_kind ?? k.failureKind;
+    k.retryAfterSec = j.kono?.retry_after_sec ?? k.retryAfterSec;
+    k.endpoints = j.kono?.endpoints_available ?? k.endpoints;
+    k.errorInfo = errorFrameInfo(j);
+    const notice = j.choices?.[0]?.delta?.content;
+    if (notice) k.degradedNote = cleanErrorText((k.degradedNote ?? "") + notice, 700);
+    if (j.choices?.[0]?.finish_reason) k.finish = j.choices[0].finish_reason;
+    repaint();
+    continue;
+  }
+  // Checkpoint/resume bookkeeping: record the run id (and byte offset)
+  // so a cut-off turn can resume under the same run instead of
+  // replaying the prompt. A resume frame ends this stream: the run was
+  // checkpointed server-side after a gateway cutoff.
+  const runFrame = konoRunFrame(j);
+  if (runFrame) {
+    if (runFrame.runId) { k.runId = runFrame.runId; k.checkpointSeq = runFrame.seq; k.resumeByteOffset = runFrame.byteOffset; }
+    if (runFrame.type === "resume") {
+      if (!allowResume) { repaint(); continue; }
+      const runId = runFrame.runId || k.runId;
+      if (!runId) throw new Error("The router asked to resume a checkpointed run but sent no run id. Retry to continue.");
+      pendingResume = runId;
+      progress(`Run checkpointed after a gateway cutoff; resuming ${runId}`);
+      break;
+    }
+    repaint();
+    continue;
+  }
+  if (j.kono?.type === 'deadlines') {
+    activity.deadlines = { ...j.kono, at: performance.now() };
+    k.routing = j.kono.attempts ?? k.routing;
+    const rLabel = ChatDeadlineView.routingLabel(j.kono.routing);
+    if (rLabel && rLabel !== activity.lastRoutingLabel) { activity.lastRoutingLabel = rLabel; ChatDeadlineView.record(k, rLabel, performance.now()); }
+    repaint(); // Transport status is not model progress; do not call progress().
+    continue;
+  }
+  if (j.kono?.type === 'activity') {
+    const phases = { routing: 'Routing to a model', collecting_tool_call: 'Receiving model tool request', checking: 'Checking whether verification is needed' };
+    if (phases[j.kono.stage]) progress(phases[j.kono.stage]);
+    k.trace ||= j.kono.trace_id ?? '';
+    repaint();
+    continue;
+  }
+  // Router status frames carry bookkeeping only (empty choices): the
+  // plane ran a tool round itself and is about to re-dispatch.
+  if (j.kono?.type === "tool_round") {
+    k.rounds = j.kono.round;
+    const running = j.kono.stage === 'running';
+    progress(running ? `Running tool round ${j.kono.round}: ${(j.kono.tools ?? []).map(t => t.name).join(', ') || 'tools'}` : `Tool round ${j.kono.round} finished; waiting for model`);
+    k.toolRun = (j.kono.tools ?? []).map((t) => `${t.name}${t.status === "running" ? " …" : t.ok ? "" : " ✗"}`).join(", ");
+    k.executed ??= [];
+    for (const t of j.kono.tools ?? []) {
+      const entry = { ...t, tool: t.name, round: j.kono.round };
+      const at = k.executed.findIndex((old) => old.round === entry.round && ((old.id && old.id === entry.id) || (!old.id && old.name === entry.name && old.arguments === entry.arguments)));
+      if (at < 0) k.executed.push(entry); else k.executed[at] = entry;
+    }
+    const touched = (j.kono.tools ?? []).some((t) => WSP_TOUCH.test(t.name));
+    if (touched) { k.touched = true; wspProbe(); }
+    globalThis.wspKit?.onToolActivity?.(j.kono.tools ?? [], touched);
+    repaint();
+    continue;
+  }
+  // The router caught a paused answer ("Let me write the code now.") and is
+  // continuing the same response instead of returning the plan.
+  if (j.kono?.type === "continuation") {
+    progress('Continuing an incomplete response');
+    k.toolRun = `continuing round ${j.kono.round} (${j.kono.kind})`;
+    repaint();
+    continue;
+  }
+  // The router's build gate sent the agent back: show why, keep streaming.
+  if (j.kono?.type === "build_gate") {
+    const g = j.kono;
+    progress(`Verification found issues; continuing (round ${g.gate_round})`);
+    k.gate = g.gate_round;
+    k.toolRun = `build gate ${g.gate_round}: ` + [g.static_errors ? `${g.static_errors} static` : "", g.runtime_errors ? `${g.runtime_errors} runtime` : "", g.tests?.failed ? `${g.tests.failed} failing tests` : "", !g.static_errors && !g.runtime_errors && !g.tests ? "untested" : ""].filter(Boolean).join(", ") + " — continuing";
+    k.touched = true;
+    wspProbe();
+    globalThis.wspKit?.onGate?.(g);
+    repaint();
+    continue;
+  }
+  const d = j.choices?.[0]?.delta ?? {};
+  if (d.content || d.reasoning_content || d.tool_calls?.length) progress(d.content ? 'Receiving response' : d.tool_calls?.length ? 'Receiving tool request' : 'Receiving model reasoning');
+  if (!k.ttft && (d.content || d.reasoning_content || d.tool_calls)) k.ttft = performance.now() - t0;
+  if (d.reasoning_content) { m.reasoning_content = (m.reasoning_content ?? "") + d.reasoning_content; rs0 ||= performance.now(); }
+  if (d.content) {
+    append(d.content);
+    if (m.content.length <= 1024 && hasRawHttpHeaders(m.content)) {
+      m.content = ""; m.reasoning_content = ""; delete m.tool_calls;
+      throw new Error("Upstream sent raw HTTP headers instead of a completion");
+    }
+    if (rs0 && !k.rsMs) k.rsMs = performance.now() - rs0;
+  }
+  for (const t of d.tool_calls ?? []) {
+    m.tool_calls ??= [];
+    const c = m.tool_calls[t.index] ??= { id: t.id, type: t.type ?? "function", function: { name: "", arguments: "" } };
+    if (t.id) c.id = t.id;
+    c.function.name += t.function?.name ?? "";
+    c.function.arguments += t.function?.arguments ?? "";
+  }
+  if (j.provider) k.provider = j.provider;
+  if (j.choices?.[0]?.finish_reason) k.finish = j.choices[0].finish_reason;
+  if (j.kono) { k.tuple = j.kono.tuple_id ?? k.tuple; k.degraded ||= j.kono.degraded === true; k.rounds = j.kono.tool_rounds ?? k.rounds; }
+  if (performance.now() - streamSave.at > (globalThis.konoTiming?.('timing_stream_save') ?? 5000)) { streamSave.at = performance.now(); saveConv(); }
+  repaint();
+}
+if (pendingResume) return pendingResume;
+if (!sawDone && !signal.aborted && epoch === chatGeneration) throw new Error('The chat stream ended unexpectedly before completion; the response may be incomplete. Retry if needed.');
+return null;
+}

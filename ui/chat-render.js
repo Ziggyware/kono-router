@@ -71,8 +71,7 @@ function msgEl(m, i) {
 }
 function paint(el, m, i) {
   const k = m._m ?? {};
-  const live = Boolean(k.live);
-  const meta = [];
+  const live = Boolean(k.live);  const meta = [];
   if (k.degraded) meta.push(`<span class="warn">all endpoints failed · status only · not added to chat history</span>`);
   else if (live && k.activity) meta.push(`<span class="live chat-activity">${esc(chatActivityText(k.activity, performance.now()))}</span>`);
   else if (live) meta.push(`<span class="live">working</span>`);
@@ -95,12 +94,17 @@ function paint(el, m, i) {
     if (stick) rb.scrollTop = rb.scrollHeight;
   }
   const showNotice = Boolean(k.degraded && k.degradedNote && !textOf(m.content).trim());
+  const mdEl = $(".md", el);
   if (showNotice) {
     // Router status notices are rendered as escaped diagnostics, never markdown/HTML answers.
-    $(".md", el).innerHTML = `<div class="degraded-note">${esc(k.degradedNote)}</div>`;
+    mdEl.innerHTML = `<div class="degraded-note">${esc(k.degradedNote)}</div>`;
   } else {
-    renderMd($(".md", el), textOf(m.content), !live);
+    renderMd(mdEl, textOf(m.content), !live);
   }
+  // Hard-fail block: once the turn is over, the structured error rides in
+  // the body (with a Retry attached) next to the one-line foot summary.
+  const errBlock = live ? "" : errorBlockHtml(k);
+  if (errBlock) mdEl.insertAdjacentHTML("beforeend", errBlock);
   const tc = $(".tcalls", el);
   const tools = toolSectionHtml(m, i);
   tc.innerHTML = tools;
@@ -124,6 +128,55 @@ function paint(el, m, i) {
     if (textOf(m.content)) foot.push(`<button class="message-copy" data-act="copy" aria-label="Copy message"><svg aria-hidden="true"><use href="#i-copy"/></svg> Copy message</button>`);
   }
   $(".foot", el).innerHTML = foot.join(" · ");
+}
+// NOTE: paint()'s error-block helpers live here — directly after paint,
+// before renderThread — because tests/chat_transcript_timeline_test.ts
+// slices paint() out of the bundle by those two markers. Moving them
+// above paint() breaks the slice (errorBlockHtml is not defined).
+// Plain words for the router's failure kinds; the machine code rides alongside.
+const FAILURE_KIND_WORDS = {
+  content_policy: "Blocked by an upstream safety filter",
+  context_length: "The conversation exceeded the models' context window",
+  rate_limit: "Upstream rate limits were hit",
+  auth: "An upstream provider rejected its API key",
+  credits: "An upstream provider is out of credits or free allowance",
+  waf_challenge: "An upstream edge firewall challenged the request",
+  timeout: "The upstream request timed out",
+  aborted: "The connection was cut before the answer finished",
+  bad_request: "The request was rejected as invalid",
+  upstream: "The upstream model failed",
+};
+function failureKindWords(kind) {
+  if (!kind) return "";
+  return FAILURE_KIND_WORDS[kind] ?? String(kind).replace(/_/g, " ");
+}
+// Structured hard-fail block, rendered in the message body alongside the
+// existing .degraded-note pattern; the one-line foot summary stays as-is.
+// Shows what failed, how much was tried, how long it took, what was saved,
+// and a Retry attached to the block itself. User stops are not failures:
+// they render no block. Fields come from k.errorInfo (Packet C structured
+// frame, ui/chat-complete.js) with the live metadata as fallback.
+function errorBlockHtml(k) {
+  if (!k.error || k.error === "stopped" || (typeof k.error === "string" && k.error.startsWith("Partial response — stopped"))) return "";
+  const info = k.errorInfo ?? {};
+  const provider = info.provider || k.provider || "";
+  const tuple = info.tuple || k.tuple || "";
+  const tier = info.tier ?? "";
+  const attempts = info.attempts ?? k.attempts ?? null;
+  const endpoints = info.endpoints ?? k.endpoints ?? null;
+  const kind = info.kind || k.failureKind || "";
+  const code = info.code || "";
+  const rows = [];
+  if (provider || tuple) rows.push(["Failed", esc([provider, tuple].filter(Boolean).join(" · "))]);
+  const tried = [tier !== "" && tier !== null ? `tier ${tier}` : "", attempts !== null && attempts !== undefined ? `${attempts} attempt${attempts === 1 ? "" : "s"}` : "", endpoints !== null && endpoints !== undefined ? `across ${endpoints} endpoint${endpoints === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ");
+  if (tried) rows.push(["Tried", esc(tried)]);
+  const words = failureKindWords(kind);
+  if (words || code) rows.push(["Cause", [words ? esc(words) : "", code ? `<code>${esc(code)}</code>` : ""].filter(Boolean).join(" · ")]);
+  if (k.total) rows.push(["Wall time", esc(ms(k.total))]);
+  rows.push(["Saved", k.degraded ? "Nothing was added to chat history." : k.partial ? "Partial reply kept on screen, excluded from future model context." : "Nothing was saved to chat history."]);
+  // Reuses the .degraded-note diagnostic styling (no new CSS file touched);
+  // .error-block is the hook for tests and future styling.
+  return `<div class="degraded-note error-block"><b>Request failed</b>${rows.map(([dt, dd]) => `<div><span class="dim">${esc(dt)}:</span> ${dd}</div>`).join("")}<div><button data-act="retry">Retry</button> <span class="dim">re-sends the same prompt</span></div></div>`;
 }
 function renderThread() {
   // Answered tool results are painted inside their assistant turn, not as cards of their own.

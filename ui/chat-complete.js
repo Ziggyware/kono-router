@@ -23,6 +23,9 @@ function chatActivityText(activity, now) {
 function busy(on) { $("#csend").hidden = on; $("#cstop").hidden = !on; globalThis.wspKit?.onBusy?.(on); }
 // One-shot: the next reply runs the build gate even if it changes nothing (fix-errors).
 let gateAlways = false;
+// True only when the user pressed Stop for the current turn. A transport
+// AbortError must never be reported as "stopped" (see the catch in complete()).
+let userStopped = false;
 // App Builder's Generate (studio.js) sets this just before sendChat(): the
 // next complete() consumes it and runs as a builder request — fresh wire
 // context (the phased build prompt only), an explicit output budget, and
@@ -31,6 +34,7 @@ let gateAlways = false;
 let builderReq = null;
 async function complete() {
   const breq = builderReq; builderReq = null;
+  userStopped = false;
   const max = $("#pmax").value.trim();
   if (max && (!Number.isSafeInteger(Number(max)) || Number(max) < 1 || Number(max) > 32768)) { toast("max tokens must be a whole number from 1 to 32768", true); return; }
   let settings;
@@ -90,7 +94,10 @@ async function complete() {
   chatCtl = controller;
   busy(true);
   paint(el, m, i); // Show elapsed time even while waiting for response headers.
-  let streamSaveAt = 0;
+  // Throttle holder for the periodic saveConv() calls inside streamInto
+  // (ui/chat-stream.js): one holder per attempt() so resumes keep the
+  // same throttle instead of re-saving on the first resumed chunk.
+  const streamSave = { at: 0 };
   // One dispatch against the given wire messages, streamed into m. Split
   // out so a length-truncated builder reply continues into the SAME
   // message instead of starting a new one.
@@ -111,12 +118,13 @@ async function complete() {
     }
     if (!res.ok) {
       const j = await res.json().catch(() => ({}));
+      k.errorInfo = errorFrameInfo(j);
       throw new Error(res.status === 413 ? "Request too large. Reduce attachments or conversation size and try again." : `${res.status} ${cleanErrorText(j?.error?.message)}`.trim());
     }
     const degradedHeader = res.headers.get("x-kono-degraded") === "1";
     if (!stream) {
       const j = await res.json();
-      if (j.error) throw new Error(cleanErrorText(j.error.message) || "Chat request failed");
+      if (j.error) { k.errorInfo = errorFrameInfo(j); throw new Error(cleanErrorText(j.error.message) || "Chat request failed"); }
       const msg = j.choices?.[0]?.message ?? {};
       const degraded = degradedHeader || j.kono?.degraded === true;
       Object.assign(k, { ttft: j.telemetry?.observed_ttft_ms, finish: j.choices?.[0]?.finish_reason, tuple: j.kono?.tuple_id, provider: j.provider, degraded, attempts: j.kono?.attempts ?? j.kono?.endpoints_attempted, rounds: j.kono?.tool_rounds, executed: j.kono?.tools_executed });
@@ -126,6 +134,8 @@ async function complete() {
         k.degradedNote = cleanErrorText(msg.content, 700);
         k.failureKind = j.kono?.failure_kind ?? k.failureKind;
         k.retryAfterSec = j.kono?.retry_after_sec ?? k.retryAfterSec;
+        k.endpoints = j.kono?.endpoints_available ?? k.endpoints;
+        k.errorInfo = errorFrameInfo(j);
         return;
       }
       const prior = m.content ?? "";
@@ -141,114 +151,48 @@ async function complete() {
         globalThis.wspKit?.onToolActivity?.(j.kono.tools_executed, touched);
       }
     } else {
-      let rs0 = 0, sawDone = false;
-      for await (const { data, comment } of sse(res, controller.signal)) {
-        if (epoch !== chatGeneration) return;
-        activity.signalAt = performance.now();
-        const hb = /routing attempts=(\d+)/.exec(comment);
-        if (hb) { if (k.routing !== Number(hb[1])) { k.routing = Number(hb[1]); progress(`Routing · ${k.routing} attempts`); } repaint(); }
-        if (data === "[DONE]") { sawDone = true; break; }
-        if (!data) continue;
-        const j = JSON.parse(data);
-        if (j.error) throw new Error(cleanErrorText(j.error.message) || "Chat stream failed");
-        if (degradedHeader || j.kono?.degraded === true) {
-          k.degraded = true;
-          k.provider = j.provider ?? k.provider;
-          k.attempts = j.kono?.attempts ?? j.kono?.endpoints_attempted ?? k.attempts;
-          k.failureKind = j.kono?.failure_kind ?? k.failureKind;
-          k.retryAfterSec = j.kono?.retry_after_sec ?? k.retryAfterSec;
-          const notice = j.choices?.[0]?.delta?.content;
-          if (notice) k.degradedNote = cleanErrorText((k.degradedNote ?? "") + notice, 700);
-          if (j.choices?.[0]?.finish_reason) k.finish = j.choices[0].finish_reason;
-          repaint();
-          continue;
-        }
-        if (j.kono?.type === 'checkpoint' || j.kono?.type === 'resume') {
-          // Durable run id: saved with the message for reattach after reload.
-          k.runId = j.kono.runId ?? j.kono.run_id;
-          k.checkpointSeq = j.kono.seq;
-          continue;
-        }
-        if (j.kono?.type === 'deadlines') {
-          activity.deadlines = { ...j.kono, at: performance.now() };
-          k.routing = j.kono.attempts ?? k.routing;
-          const rLabel = ChatDeadlineView.routingLabel(j.kono.routing);
-          if (rLabel && rLabel !== activity.lastRoutingLabel) { activity.lastRoutingLabel = rLabel; ChatDeadlineView.record(k, rLabel, performance.now()); }
-          repaint(); // Transport status is not model progress; do not call progress().
-          continue;
-        }
-        if (j.kono?.type === 'activity') {
-          const phases = { routing: 'Routing to a model', collecting_tool_call: 'Receiving model tool request', checking: 'Checking whether verification is needed' };
-          if (phases[j.kono.stage]) progress(phases[j.kono.stage]);
-          k.trace ||= j.kono.trace_id ?? '';
-          repaint();
-          continue;
-        }
-        // Router status frames carry bookkeeping only (empty choices): the
-        // plane ran a tool round itself and is about to re-dispatch.
-        if (j.kono?.type === "tool_round") {
-          k.rounds = j.kono.round;
-          const running = j.kono.stage === 'running';
-          progress(running ? `Running tool round ${j.kono.round}: ${(j.kono.tools ?? []).map(t => t.name).join(', ') || 'tools'}` : `Tool round ${j.kono.round} finished; waiting for model`);
-          k.toolRun = (j.kono.tools ?? []).map((t) => `${t.name}${t.status === "running" ? " …" : t.ok ? "" : " ✗"}`).join(", ");
-          k.executed ??= [];
-          for (const t of j.kono.tools ?? []) {
-            const entry = { ...t, tool: t.name, round: j.kono.round };
-            const at = k.executed.findIndex((old) => old.round === entry.round && ((old.id && old.id === entry.id) || (!old.id && old.name === entry.name && old.arguments === entry.arguments)));
-            if (at < 0) k.executed.push(entry); else k.executed[at] = entry;
-          }
-          const touched = (j.kono.tools ?? []).some((t) => WSP_TOUCH.test(t.name));
-          if (touched) { k.touched = true; wspProbe(); }
-          globalThis.wspKit?.onToolActivity?.(j.kono.tools ?? [], touched);
-          repaint();
-          continue;
-        }
-        // The router caught a paused answer ("Let me write the code now.") and is
-        // continuing the same response instead of returning the plan.
-        if (j.kono?.type === "continuation") {
-          progress('Continuing an incomplete response');
-          k.toolRun = `continuing round ${j.kono.round} (${j.kono.kind})`;
-          repaint();
-          continue;
-        }
-        // The router's build gate sent the agent back: show why, keep streaming.
-        if (j.kono?.type === "build_gate") {
-          const g = j.kono;
-          progress(`Verification found issues; continuing (round ${g.gate_round})`);
-          k.gate = g.gate_round;
-          k.toolRun = `build gate ${g.gate_round}: ` + [g.static_errors ? `${g.static_errors} static` : "", g.runtime_errors ? `${g.runtime_errors} runtime` : "", g.tests?.failed ? `${g.tests.failed} failing tests` : "", !g.static_errors && !g.runtime_errors && !g.tests ? "untested" : ""].filter(Boolean).join(", ") + " — continuing";
-          k.touched = true;
-          wspProbe();
-          globalThis.wspKit?.onGate?.(g);
-          repaint();
-          continue;
-        }
-        const d = j.choices?.[0]?.delta ?? {};
-        if (d.content || d.reasoning_content || d.tool_calls?.length) progress(d.content ? 'Receiving response' : d.tool_calls?.length ? 'Receiving tool request' : 'Receiving model reasoning');
-        if (!k.ttft && (d.content || d.reasoning_content || d.tool_calls)) k.ttft = performance.now() - t0;
-        if (d.reasoning_content) { m.reasoning_content = (m.reasoning_content ?? "") + d.reasoning_content; rs0 ||= performance.now(); }
-        if (d.content) {
-          append(d.content);
-          if (m.content.length <= 1024 && hasRawHttpHeaders(m.content)) {
-            m.content = ""; m.reasoning_content = ""; delete m.tool_calls;
-            throw new Error("Upstream sent raw HTTP headers instead of a completion");
-          }
-          if (rs0 && !k.rsMs) k.rsMs = performance.now() - rs0;
-        }
-        for (const t of d.tool_calls ?? []) {
-          m.tool_calls ??= [];
-          const c = m.tool_calls[t.index] ??= { id: t.id, type: t.type ?? "function", function: { name: "", arguments: "" } };
-          if (t.id) c.id = t.id;
-          c.function.name += t.function?.name ?? "";
-          c.function.arguments += t.function?.arguments ?? "";
-        }
-        if (j.provider) k.provider = j.provider;
-        if (j.choices?.[0]?.finish_reason) k.finish = j.choices[0].finish_reason;
-        if (j.kono) { k.tuple = j.kono.tuple_id ?? k.tuple; k.degraded ||= j.kono.degraded === true; k.rounds = j.kono.tool_rounds ?? k.rounds; }
-        if (performance.now() - streamSaveAt > (globalThis.konoTiming?.('timing_stream_save') ?? 5000)) { streamSaveAt = performance.now(); saveConv(); }
+      // streamInto (ui/chat-stream.js) takes the attempt's live state as
+      // one object; see its header for what ctx carries.
+      const streamCtx = { epoch, t0, activity, progress, repaint, append, signal: controller.signal, streamSave, degradedHeader, k, m };
+      let pendingResume = await streamInto(res, true, streamCtx);
+      // A gateway cutoff checkpoints the run server-side; resume it under
+      // the same run id instead of replaying the prompt. Bounded by the
+      // Deadline auto-continuations preference, like client-side continuation.
+      // A failed resume surfaces its own error — never a silent partial turn.
+      let resumeRounds = 0;
+      while (pendingResume) {
+        const maxResumes = preferences.deadlineContinuations ?? 2;
+        if (resumeRounds >= maxResumes) throw new Error(maxResumes === 0
+          ? `Run ${pendingResume} was checkpointed after a gateway cutoff, but automatic resume is disabled (Deadline auto-continuations is 0 in Settings). Raise it to resume automatically, or press Retry.`
+          : `Run ${pendingResume} asked to resume again after ${maxResumes} resume attempt${maxResumes === 1 ? "" : "s"}. Press Retry to continue.`);
+        resumeRounds++;
+        k.resumeRounds = resumeRounds;
+        const runId = pendingResume;
+        pendingResume = null;
+        progress(`Resuming checkpointed run ${runId} (${resumeRounds}/${maxResumes})`);
         repaint();
+        let rres;
+        try {
+          rres = await chatRequest(`/v1/chat/runs/${encodeURIComponent(runId)}/resume`, { method: "POST", body: { stream: true }, signal: controller.signal, raw: true });
+        } catch (e) {
+          throw new Error(`Resume of run ${runId} failed: ${e?.message || e}`);
+        }
+        if (isHtmlResponse(rres)) { await rres.body?.cancel().catch(() => {}); throw new Error(`Resume of run ${runId} failed: router returned an HTML error page`); }
+        if (!rres.ok) { const rj = await rres.json().catch(() => ({})); throw new Error(`Resume of run ${runId} failed (HTTP ${rres.status}): ${cleanErrorText(rj?.error?.message) || "run resume failed"}`); }
+        if ((rres.headers.get("content-type") ?? "").includes("application/json")) {
+          const rj = await rres.json();
+          if (rj.error) throw new Error(`Resume of run ${runId} failed: ${cleanErrorText(rj.error.message)}`);
+          const msg = rj.choices?.[0]?.message ?? {};
+          if (msg.content) append(msg.content);
+          if (rj.choices?.[0]?.finish_reason) k.finish = rj.choices[0].finish_reason;
+          if (rj.provider) k.provider = rj.provider;
+          continue;
+        }
+        pendingResume = await streamInto(rres, false, streamCtx);
       }
-      if (!sawDone && !controller.signal.aborted && epoch === chatGeneration) throw new Error('The chat stream ended unexpectedly before completion; the response may be incomplete. Retry if needed.');
+      // streamInto returns undefined when a newer turn superseded this one;
+      // do not let the post-stream code below run for a dead turn.
+      if (epoch !== chatGeneration) return;
     }
   };
   try {
@@ -300,7 +244,13 @@ async function complete() {
     }
   } catch (e) {
     k.partial = Boolean(textOf(m.content).trim() || m.tool_calls?.length);
-    const message = controller.signal.aborted || e?.name === "AbortError" ? "stopped" : (e?.message || "Chat request failed");
+    // Only a real Stop press is "stopped". A transport AbortError (or a
+    // stream cut) is a connection failure, never a user action — and a
+    // server stall is never "stopped" either.
+    const aborted = controller.signal.aborted || e?.name === "AbortError";
+    const message = userStopped ? "stopped"
+      : aborted ? "Connection to the router was lost while streaming — the stream was cut before completion, not stopped by you. Retry to continue."
+      : (e?.message || "Chat request failed");
     if (/TIMEOUT_UPSTREAM_READ_IDLE/.test(message)) {
       progress('Upstream read-idle deadline reached');
       k.timeoutHelp = 'The upstream stopped sending bytes. Router status frames do not extend this timer. Adjust KONO_UPSTREAM_READ_IDLE_MS in server settings if this provider needs longer; shorter request deadlines still apply. Text-only recovery is controlled by Read-idle text continuation attempts.';
@@ -378,4 +328,4 @@ async function sendChat(opts = {}) {
   await complete();
 }
 $("#csend").onclick = sendChat;
-$("#cstop").onclick = () => chatCtl?.abort();
+$("#cstop").onclick = () => { userStopped = true; chatCtl?.abort(); };

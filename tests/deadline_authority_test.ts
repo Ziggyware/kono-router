@@ -175,6 +175,9 @@ const BANNED: Array<{ literal: string; allow: string[] }> = [
   { literal: "KONO_CHAT_DEADLINE_AUTO_CONTINUE_ROUNDS", allow: ["engine/deadline.ts", "engine/runtime-settings.ts"] },
   { literal: "KONO_UPSTREAM_ERROR_BODY_MS", allow: ["engine/deadline.ts"] },
   { literal: "KONO_PREFLIGHT_SPECIALIST_MS", allow: ["engine/deadline.ts"] },
+  { literal: "KONO_UPSTREAM_SILENCE_BUDGET_MS", allow: ["engine/deadline.ts"] },
+  { literal: "KONO_NO_USABLE_OUTPUT_MS", allow: ["engine/deadline.ts"] },
+  { literal: "KONO_CHECKPOINT_SAVE_TIMEOUT_MS", allow: ["engine/deadline.ts"] },
   { literal: "toolTimeoutKey(", allow: ["engine/deadline.ts", "engine/operational-settings.ts"] },
   { literal: "KONO_CHAT_HEDGE_TIER", allow: ["engine/deadline.ts", "routes/dispatch/hedge.ts"] },
 ];
