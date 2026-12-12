@@ -4,7 +4,7 @@ function chatAppendAt(text, suffix, byteOffset) {
   return text + suffix;
 }
 function chatDeadlineError(message) {
-  return /request deadline exceeded|TIMEOUT_GLOBAL|overall deadline|stream exceeded/i.test(message || '');
+  return /request deadline exceeded|TIMEOUT_GLOBAL|overall deadline|stream exceeded|gateway'?s? time limit|exceeded the gateway|response exceeded/i.test(message || '');
 }
 // ---- completion ----
 // A heartbeat shows a connection is alive, not that the model or tool advanced.
@@ -254,7 +254,13 @@ async function complete() {
         const hasTools = Boolean(m.tool_calls?.length || k.executed?.length);
         const idleResume = ChatDeadlineView.canResumeIdle(error?.message, retries, preferences.idleContinuations, Boolean(m.content), hasTools);
         const deadlineResume = chatDeadlineError(error?.message) && retries < (preferences.deadlineContinuations ?? 2);
-        if (controller.signal.aborted || epoch !== chatGeneration || hasTools ||
+        // Deadline/gateway salvage: tools executed in EARLIER rounds are
+        // fine (the continuation strips tools and asks only for the
+        // missing text suffix); only a pending tool call in the cut-off
+        // attempt itself blocks continuation, since its result is unknown.
+        const pendingTools = Boolean(m.tool_calls?.length);
+        if (controller.signal.aborted || epoch !== chatGeneration ||
+            (idleResume && hasTools) || (deadlineResume && pendingTools) ||
             !(idleResume || deadlineResume)) throw error;
         k.deadlineContinuations = retries + 1;
         k.resumeByteOffset = new TextEncoder().encode(m.content).length;

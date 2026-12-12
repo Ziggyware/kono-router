@@ -61,7 +61,7 @@ const AUTH_RE = /invalid (?:api[- ]?)?key|incorrect api key|api key (?:is )?(?:i
  *  reported "stream exceeded overall deadline 120s". These are timeouts:
  *  retryable against another candidate before commit, and recognised by
  *  the dashboard's text-only continuation after partial output. */
-const OVERALL_DEADLINE_RE = /overall deadline|stream exceeded|deadline exceeded/i;
+const OVERALL_DEADLINE_RE = /overall deadline|stream exceeded|deadline exceeded|gateway'?s? time limit|exceeded the gateway|response exceeded/i;
 
 function clampSec(n: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, Math.round(n)));

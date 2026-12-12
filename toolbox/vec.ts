@@ -179,6 +179,28 @@ export function rankOf(scores: number[]): number[] {
     .map((x) => x.i);
 }
 
+/** Hybrid relevance over lexical + dense scores. RRF over the positive
+ *  ranks is the primary fusion; when that yields no signal (zero lexical
+ *  overlap and clamped dense cosines at/near zero — the classic
+ *  paraphrase-query failure), fall back to a continuous blend of
+ *  max-normalised lexical score and the *unclamped* dense cosine mapped
+ *  from [-1,1] to [0,1], so tiny positive similarities still rank.
+ *  Always returns one finite score per document. */
+export function hybridRelevance(lexical: number[], dense: number[]): number[] {
+  const n = Math.max(lexical.length, dense.length);
+  const ranks = [rankOf(lexical), rankOf(dense.map((d) => Math.max(0, d)))];
+  const fused = rrf(ranks);
+  const relevance = new Array<number>(n).fill(0);
+  for (let i = 0; i < n; i++) relevance[i] = fused[i] ?? 0;
+  if (relevance.some((s) => s > 0)) return relevance;
+  const lexMax = Math.max(...lexical, 1e-9);
+  const mapped = dense.map((d) => Math.min(1, Math.max(0, (d + 1) / 2)));
+  const denseMax = Math.max(...mapped, 1e-9);
+  for (let i = 0; i < n; i++) relevance[i] = Math.max(0, lexical[i] ?? 0) / lexMax + (mapped[i] ?? 0) / denseMax;
+  const max = Math.max(...relevance, 1e-9);
+  return relevance.map((s) => s / max);
+}
+
 /** Maximal marginal relevance: relevance minus redundancy (Carbonell & Goldstein). */
 export function mmrOrder(
   relevance: number[],
@@ -186,7 +208,13 @@ export function mmrOrder(
   k: number,
   lambda = 0.7,
 ): number[] {
-  const pool = relevance.map((r, i) => i).filter((i) => relevance[i] > 0);
+  // Pool every candidate when relevance carries no signal at all (e.g. a
+  // paraphrase query with zero lexical overlap and near-zero dense cosine
+  // under the hash embedder): returning nothing ("cosine too low") is
+  // worse than a best-effort least-redundant ordering, and callers that
+  // pass a proper relevance array (see hybridRelevance) rarely hit this.
+  let pool = relevance.map((r, i) => i).filter((i) => relevance[i] > 0);
+  if (pool.length === 0) pool = relevance.map((_, i) => i);
   const picked: number[] = [];
   while (picked.length < k && pool.length > 0) {
     let bestAt = 0;

@@ -33,7 +33,7 @@ Deno.test('read-idle recovery is bounded, text-only, and never enabled for tool 
 Deno.test('communication phase history is deduplicated and bounded without model context',()=>{
  const meta={activity:{started:1000}} as any;
  for(let i=0;i<30;i++){view.record(meta,'phase '+i,1000+i*1000);view.record(meta,'phase '+i,1000+i*1000);}
- assert(meta.communications.length===24&&meta.communications[0].seconds===6);
+ assert(meta.communications.length===30&&meta.communications[0].seconds===0,'bounded at 200, deduped, oldest retained');
 });
 Deno.test('read monitor reports only outstanding network waits, counts bytes, and does not extend idle deadline',async()=>{
  const monitor:ReadIdleMonitor={budgetMs:80,bytes:0};

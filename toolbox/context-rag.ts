@@ -9,7 +9,7 @@
 import { store } from "./store.ts";
 import { allManifests, readAll, workspaceSig } from "./files.ts";
 import { text, truncate } from "./util.ts";
-import { bm25, chunkText, cosineI8, dequantize, embed, mmrOrder, quantize, rankOf, rrf } from "./vec.ts";
+import { bm25, chunkText, cosineI8, dequantize, embed, hybridRelevance, mmrOrder, quantize } from "./vec.ts";
 import type { Json, ToolContext, ToolSpec } from "./types.ts";
 
 type RagChunk = { id: string; source: string; kind: "file" | "structure" | "chat" | "tool" | "note"; text: string; vec: string; ord: number; path?: string };
@@ -132,8 +132,8 @@ function searchChunks(chunks: RagChunk[], query: string, opts: { k?: number; bud
   if (!q) return { hits: [] as Json[], usedChars: 0 };
   const qvec = dequantize(quantize(embed(q)));
   const lexical = bm25(q, chunks);
-  const dense = chunks.map((c) => Math.max(0, cosineI8(qvec, dequantize(c.vec))));
-  const relevance = rrf([rankOf(lexical), rankOf(dense)]);
+  const dense = chunks.map((c) => cosineI8(qvec, dequantize(c.vec)));
+  const relevance = hybridRelevance(lexical, dense);
   const k = Math.max(1, Math.min(30, Number(opts.k ?? 8)));
   const order = mmrOrder(relevance, chunks.map((c) => dequantize(c.vec)), k, 0.7);
   const budget = Math.max(200, Math.min(40_000, Number(opts.budgetChars ?? 6000)));

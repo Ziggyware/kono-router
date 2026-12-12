@@ -129,3 +129,40 @@ Deno.test("remote embedding endpoint upgrades RAG indexing and search; dimension
     if (embedModel === undefined) Deno.env.delete("KONO_EMBED_MODEL"); else Deno.env.set("KONO_EMBED_MODEL", embedModel);
   }
 });
+
+Deno.test("zero lexical+dense overlap still returns best-effort hits (no relevance gate)", async () => {
+  const { hybridRelevance, mmrOrder } = await import("../toolbox/vec.ts");
+  // Unit: all-zero lexical + tiny/negative dense cosines still rank.
+  const rel = hybridRelevance([0, 0, 0], [0.02, 0.41, -0.3]);
+  assert(rel[1] > rel[0] && rel[0] > rel[2], `fallback ranks by dense: ${rel.join(",")}`);
+  const order = mmrOrder(rel, [new Int8Array(4), new Int8Array(4), new Int8Array(4)], 2, 0.7);
+  assert(order[0] === 1, `mmr picks densest first: ${order.join(",")}`);
+  const empty = mmrOrder([0, 0], [new Int8Array(2), new Int8Array(2)], 2, 0.7);
+  assert(empty.length === 2, "all-zero relevance still returns candidates");
+
+  const prevLocal = Deno.env.get("KONO_EMBED_LOCAL");
+  const prevUrl = Deno.env.get("KONO_EMBED_URL");
+  try {
+    Deno.env.set("KONO_EMBED_LOCAL", "0");
+    Deno.env.delete("KONO_EMBED_URL");
+    const key = Deno.env.get("ROUTER_API_KEY");
+    const previous = globalThis.fetch;
+    void previous; void key;
+    const ns = session();
+    const indexed = await post("/v1/rag/index", {
+      collection: "notes",
+      docs: [
+        { id: "n1", text: "Notes on the famous iron landmark beside the Seine in the French capital, visited in spring with Marta.", source: "my-notes" },
+        { id: "n2", text: "Quantum widget calibration procedures and flux capacitor maintenance logs.", source: "lab" },
+        { id: "n3", text: "Sourdough starter care: feed daily with flour and water at room temperature.", source: "kitchen" },
+      ],
+    }, ns);
+    assert(indexed.status === 200, JSON.stringify(indexed.json));
+    const found = await post("/v1/rag/search", { collection: "notes", query: "Eiffel Tower Paris" }, ns);
+    assert(found.status === 200, JSON.stringify(found.json));
+    assert(found.json.hits?.length >= 1, "paraphrase query must return best-effort hits, not empty");
+  } finally {
+    if (prevLocal === undefined) Deno.env.delete("KONO_EMBED_LOCAL"); else Deno.env.set("KONO_EMBED_LOCAL", prevLocal);
+    if (prevUrl === undefined) Deno.env.delete("KONO_EMBED_URL"); else Deno.env.set("KONO_EMBED_URL", prevUrl);
+  }
+});

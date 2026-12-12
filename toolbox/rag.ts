@@ -12,10 +12,9 @@ import {
   chunkText,
   cosineI8,
   dequantize,
+  hybridRelevance,
   mmrOrder,
   quantize,
-  rankOf,
-  rrf,
 } from "./vec.ts";
 import { extractPage, httpFetch } from "./web.ts";
 import { embedTexts } from "./vector.ts";
@@ -370,14 +369,16 @@ export const ragTools: ToolSpec[] = [
       const lexical = bm25(query, chunks);
       const dense = chunks.map((c) => {
         const cv = dequantize(c.vec);
-        return cv.length === qvec.length ? Math.max(0, cosineI8(qvec, cv)) : 0;
+        // Raw cosine (negative allowed); -1 marks dimension mismatch so
+        // hybridRelevance's fallback maps it to zero dense signal.
+        return cv.length === qvec.length ? cosineI8(qvec, cv) : -1;
       });
       const lexicalNorm = normalize(lexical);
       const relevance = mode === "bm25"
         ? normalize(lexical)
         : mode === "vector"
         ? normalize(dense)
-        : rrf([rankOf(lexical), rankOf(dense)]);
+        : hybridRelevance(lexical, dense);
 
       const k = Math.max(1, Math.min(30, Number(args.k ?? 8)));
       const order = mmrOrder(

@@ -10,6 +10,7 @@ Deno.test('continuation appends at UTF-8 byte offset without trimming or adding 
   try { helpers.chatAppendAt(prefix, suffix, prefix.length); } catch { rejected = true; }
   assert(rejected, 'UTF-16 length is not a UTF-8 byte offset');
   assert(helpers.chatDeadlineError('504 Request deadline exceeded.'));
+  assert(helpers.chatDeadlineError("UPSTREAM_ERR: The response exceeded the gateway's time limit and was cut off."), 'gateway time-limit salvage');
   assert(helpers.chatDeadlineError('stream exceeded overall deadline 120s'), 'external overall-deadline phrasing auto-continues');
   assert(helpers.chatDeadlineError('TIMEOUT_GLOBAL: 900000ms total request deadline'));
   assert(!helpers.chatDeadlineError('Request cancelled.'));
@@ -33,7 +34,8 @@ Deno.test('UI SSE streams split CRLF and unicode before EOF and cancels at DONE'
 Deno.test('deadline recovery is bounded, cancellation-aware and does not replay tools', () => {
   assert(ui.includes('preferences.deadlineContinuations ?? 2') && ui.includes('controller.signal.aborted || epoch !== chatGeneration'));
   assert(ui.includes('tools: [], kono_tools: false, kono_builder: false, tool_choice: "none", kono_gate: "off"'));
-  assert(ui.includes('m.tool_calls?.length || k.executed?.length') && ui.includes('epoch !== chatGeneration || hasTools'));
+  assert(ui.includes('m.tool_calls?.length || k.executed?.length') && ui.includes('(idleResume && hasTools)') && ui.includes('epoch !== chatGeneration ||'));
+  assert(ui.includes('const pendingTools') && ui.includes('(deadlineResume && pendingTools)'), 'gateway/deadline salvage allows executed tools but not pending ones');
 });
 Deno.test('length-truncated replies continue in place; server never forces reasoning down', async () => {
   assert(ui.includes('k.finish === "length"') && ui.includes('lengthContinuations'));
@@ -41,4 +43,14 @@ Deno.test('length-truncated replies continue in place; server never forces reaso
   const setup = await Deno.readTextFile('routes/chat/setup.ts');
   assert(!setup.includes('reasoning_effort = "low"'), 'workspace codegen must not force reasoning_effort=low');
   assert(setup.includes('completionOptions.temperature === undefined'), 'bandit temperature delta must not override an explicit user temperature');
+});
+
+Deno.test('system activity renders as expandable timeline with all phases', async () => {
+  const render = await Deno.readTextFile('ui/chat-render.js');
+  assert(render.includes("document.createElement('details')") && render.includes("communications.className = 'chat-communications'"), 'timeline is a details element');
+  assert(render.includes('System activity ·'), 'summary names the phase count');
+  assert(render.includes('events.map(event =>'), 'all recorded phases listed, not just the last eight');
+  assert(render.includes('communications.dataset.touched'), 'manual toggle is remembered');
+  const deadlines = await Deno.readTextFile('ui/chat-deadlines.js');
+  assert(deadlines.includes('log.length > 200'), 'phase history retained up to 200 entries');
 });

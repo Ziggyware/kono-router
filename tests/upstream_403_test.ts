@@ -89,6 +89,10 @@ test("classifyUpstreamHttpError distinguishes moderation, WAF, quota, auth, cred
   assert(deadline.kind === "timeout", `overall-deadline relay error must classify as timeout: ${deadline.kind} (${deadline.message})`);
   const deadlineThrown = classifyFailure(new Error("stream exceeded overall deadline 120s"));
   assert(deadlineThrown.kind === "timeout", `thrown overall-deadline must classify as timeout: ${deadlineThrown.kind}`);
+  const gateway = classifyUpstreamHttpError(502, null, JSON.stringify({
+    error: { message: "The response exceeded the gateway's time limit and was cut off." },
+  }));
+  assert(gateway.kind === "timeout", `gateway time-limit must classify as timeout: ${gateway.kind} (${gateway.message})`);
 
   const bare = classifyUpstreamHttpError(403, null, JSON.stringify({ error: { code: 403, message: "Provider returned error" } }));
   assert(bare.kind === "provider_block" && bare.cooldownSec === 45 && !bare.countsTowardBreaker, `bare 403: ${bare.kind}`);

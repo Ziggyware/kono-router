@@ -81,8 +81,18 @@ function paint(el, m, i) {
   $(".meta", el).innerHTML = meta.join("");
   let communications = el.querySelector('.chat-communications');
   if (preferences.communicationLog && k.communications?.length) {
-    if (!communications) { communications = document.createElement('div'); communications.className = 'chat-communications'; $('.meta', el).after(communications); }
-    communications.innerHTML = `<small>System activity</small><ol>${k.communications.slice(-8).map(event => `<li><time>${esc(String(event.seconds))}s</time> ${esc(event.label)}</li>`).join('')}</ol>`;
+    if (!communications) {
+      communications = document.createElement('details');
+      communications.className = 'chat-communications';
+      communications.addEventListener('toggle', () => { communications.dataset.touched = '1'; });
+      $('.meta', el).after(communications);
+    }
+    const events = k.communications;
+    const last = events[events.length - 1];
+    // Expandable system-activity timeline: open while live (unless the
+    // user folded it), folded once done so completed answers stay clean.
+    communications.open = communications.dataset.touched ? communications.open : live;
+    communications.innerHTML = `<summary>System activity · ${events.length} phase${events.length === 1 ? '' : 's'} · ${esc(last.label)} <time>${esc(String(last.seconds))}s</time></summary><ol>${events.map(event => `<li><time>${esc(String(event.seconds))}s</time> ${esc(event.label)}</li>`).join('')}</ol>`;
   } else communications?.remove();
   const rs = $("details.rs", el);
   if (m.reasoning_content) {
