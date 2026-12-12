@@ -1,0 +1,129 @@
+/* =====================================================================
+   Intergalactic layer — deep-space look & feel, loaded LAST (after
+   ultra.css). Cosmic dressing only: no layout geometry, font metrics,
+   token colours or editor overlay rules change, so every geometry /
+   contrast contract in dashboard.css / minimal.css / editor.css /
+   ultra.css keeps holding. Primary buttons stay solid var(--acc)
+   (glow is box-shadow only); text-control rest border stays
+   var(--line-2); #cinput keeps its solid focus outline; the editor
+   textarea keeps outline:none (see editor.css).
+   ===================================================================== */
+
+/* ---------- deep-space backdrop (dark themes) ---------- */
+:root:not([data-theme="light"]) {
+  background-color: #03040c;
+}
+:root:not([data-theme="light"]) body {
+  background: transparent;
+}
+:root:not([data-theme="light"]) body::before,
+:root:not([data-theme="light"]) body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+/* Starfield: three depths of pinpoint stars drifting almost imperceptibly. */
+:root:not([data-theme="light"]) body::before {
+  background-image:
+    radial-gradient(1px 1px at 22px 34px, rgb(255 255 255 / .9), transparent 100%),
+    radial-gradient(1.5px 1.5px at 130px 90px, rgb(190 220 255 / .75), transparent 100%),
+    radial-gradient(1px 1px at 70px 150px, rgb(255 240 200 / .65), transparent 100%),
+    radial-gradient(2px 2px at 190px 210px, rgb(255 255 255 / .55), transparent 100%),
+    radial-gradient(1px 1px at 240px 60px, rgb(200 190 255 / .7), transparent 100%),
+    radial-gradient(1.5px 1.5px at 300px 170px, rgb(255 255 255 / .5), transparent 100%);
+  background-size: 340px 260px, 340px 260px, 340px 260px, 520px 380px, 520px 380px, 520px 380px;
+  animation: ig-stardrift 160s ease-in-out infinite alternate;
+}
+@keyframes ig-stardrift {
+  from { background-position: 0 0, 0 0, 0 0, 0 0, 0 0, 0 0; }
+  to { background-position: 46px 120px, 46px 120px, 46px 120px, -30px 70px, -30px 70px, -30px 70px; }
+}
+/* Nebula washes: violet / cyan / magenta gas clouds breathing slowly. */
+:root:not([data-theme="light"]) body::after {
+  background:
+    radial-gradient(620px 420px at 12% 8%, rgb(124 58 237 / .24), transparent 65%),
+    radial-gradient(720px 520px at 88% 82%, rgb(8 145 178 / .18), transparent 65%),
+    radial-gradient(520px 380px at 62% 28%, rgb(219 39 119 / .10), transparent 65%),
+    radial-gradient(900px 600px at 50% 115%, rgb(37 99 235 / .14), transparent 70%);
+  animation: ig-nebula 22s ease-in-out infinite alternate;
+}
+@keyframes ig-nebula {
+  from { opacity: .72; }
+  to { opacity: 1; }
+}
+/* Light themes get a faint daytime-cosmos wash instead of the void. */
+:root[data-theme="light"] body {
+  background-image:
+    radial-gradient(640px 420px at 10% 0%, rgb(124 58 237 / .07), transparent 65%),
+    radial-gradient(720px 520px at 92% 100%, rgb(8 145 178 / .06), transparent 65%);
+}
+
+/* ---------- glass surfaces ---------- */
+dialog,
+.sheet,
+.card,
+#toast,
+.cmenu {
+  background: color-mix(in srgb, var(--bg-2) 82%, transparent);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border-color: color-mix(in srgb, var(--acc-line) 45%, var(--line));
+  box-shadow: var(--shadow-lg), 0 0 34px -10px color-mix(in srgb, var(--acc) 38%, transparent);
+}
+.card { overflow: hidden; }
+
+/* ---------- luminous accents ---------- */
+.brand {
+  text-shadow: 0 0 18px color-mix(in srgb, var(--acc) 55%, transparent);
+}
+.btn.on,
+#csend {
+  box-shadow: 0 0 0 3px var(--acc-soft), 0 6px 22px -6px var(--acc), 0 0 26px -4px var(--acc-line);
+}
+.btn.on:hover,
+#csend:hover {
+  box-shadow: 0 0 0 3px var(--acc-soft), 0 8px 28px -6px var(--acc), 0 0 34px -2px var(--acc-line);
+}
+/* Text controls keep their rest border; focus gains a soft orbital glow
+   (the editor textarea is excluded — see editor.css outline rule). */
+input:not(#wi-ed):focus-visible,
+select:focus-visible,
+textarea:not(#wi-ed):focus-visible {
+  box-shadow: 0 0 0 3px var(--acc-soft), 0 0 18px -4px var(--acc-line);
+}
+/* Editor pane: hairline luminous frame, geometry untouched. */
+#wsp-ed {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--acc-line) 42%, transparent);
+}
+
+/* ---------- scrollbars & selection ---------- */
+html {
+  scrollbar-color: var(--acc-line) transparent;
+  scrollbar-width: thin;
+}
+*::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--acc-line), color-mix(in srgb, var(--violet) 55%, var(--acc-line)));
+  border-radius: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+::selection {
+  background: var(--acc);
+  color: var(--acc-ink);
+  text-shadow: 0 0 8px rgb(255 255 255 / .45);
+}
+
+/* ---------- motion preferences ---------- */
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-theme="light"]) body::before,
+  :root:not([data-theme="light"]) body::after {
+    animation: none;
+  }
+}
+:root[data-reduced="1"] body::before,
+:root[data-reduced="1"] body::after {
+  animation: none;
+}
