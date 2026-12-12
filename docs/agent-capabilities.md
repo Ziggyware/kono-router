@@ -38,7 +38,7 @@ A task with acceptance criteria cannot transition to `done` until each exact cri
 
 ## Verification
 
-`tests/tools_test.ts` covers text and binary restore, stale-signature refusal, removal of files added since a checkpoint, dependency readiness/cycle rejection, and acceptance-evidence gating. The full Deno toolbox suite must be run in a Deno-capable environment before release; this coding sandbox did not have Deno installed.
+`tests/tools_workspace_test.ts` covers text and binary restore, stale-signature refusal, removal of files added since a checkpoint, dependency readiness/cycle rejection, and acceptance-evidence gating. The full Deno toolbox suite must be run in a Deno-capable environment before release; this coding sandbox did not have Deno installed.
 
 ### Search result diversity
 

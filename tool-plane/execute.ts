@@ -173,7 +173,16 @@ export async function executeTool(name: string, rawArgs: unknown, options: Execu
   if (options.signal?.aborted) {
     return { ok: false, tool: null, code: "ABORTED", error: "tool execution cancelled before start", ms: elapsed() };
   }
-  const maxResultBytes = Math.max(256, positiveLimit(options.maxResultBytes, operationalNumber("KONO_TOOL_RESULT_BYTES"), MAX_RESULT_BYTES));
+  // Absent budget keeps the operational default; a provided-but-garbage
+  // budget (NaN/+Infinity/-Infinity) falls back to the bounded 64 KiB
+  // default instead of silently inheriting the larger operational cap.
+  const maxResultBytes = Math.max(256, positiveLimit(
+    options.maxResultBytes,
+    options.maxResultBytes === undefined
+      ? operationalNumber("KONO_TOOL_RESULT_BYTES")
+      : DEFAULT_MAX_RESULT_BYTES,
+    MAX_RESULT_BYTES,
+  ));
 
   const { tool, suggestions } = resolveTool(name);
   if (!tool) {

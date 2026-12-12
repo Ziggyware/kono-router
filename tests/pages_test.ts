@@ -19,6 +19,14 @@ Deno.test({ name: "admin, docs, openapi are served without auth", sanitizeResour
   }
 } });
 
+Deno.test("GET / serves the index page with a <main> landmark", async () => {
+  const res = await app.fetch(new Request("http://x/"));
+  assert(res.status === 200, `GET / -> ${res.status}`);
+  assert(res.headers.get("content-type")?.startsWith("text/html"), "GET / content-type");
+  const body = await res.text();
+  assert(body.includes("<main"), "index page must contain a <main> landmark");
+});
+
 Deno.test("openapi paths match registered routes", async () => {
   const spec = JSON.parse(await Deno.readTextFile("openapi.json"));
   const registered = new Set(

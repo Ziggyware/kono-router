@@ -406,6 +406,88 @@
         }
       }
     },
+    "/v1/chat/runs": {
+      "get": {
+        "tags": [
+          "inference"
+        ],
+        "operationId": "listChatRuns",
+        "summary": "List the caller's resumable chat runs",
+        "description": "The caller's own durable chat runs, most recently updated first, each flagged resumable (checkpointed, or running with a stale claim nobody plausibly still holds). A foreign owner's runs never appear. Query parameters: limit (1-50, default 20), status (comma-separated: checkpointed, running, completed, failed).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            },
+            "description": "Maximum runs to return."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated status filter: checkpointed, running, completed, failed."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The caller's runs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "runs": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/RunCheckpointSummary"
+                      }
+                    },
+                    "count": {
+                      "type": "integer"
+                    },
+                    "persistent": {
+                      "type": "boolean"
+                    },
+                    "storage": {
+                      "type": "object",
+                      "properties": {
+                        "persistent": {
+                          "type": "boolean"
+                        },
+                        "backend": {
+                          "type": "string"
+                        },
+                        "durability": {
+                          "type": "string"
+                        },
+                        "warning": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/chat/runs/{id}": {
       "get": {
         "tags": [

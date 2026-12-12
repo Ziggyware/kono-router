@@ -204,6 +204,41 @@ async function internalResumeCall(c: Ctx, runId: string, claim: string, toolRoun
   });
 }
 
+/**
+ * The caller's own run manifests, most recently updated first.
+ * Scans the whole checkpoint prefix with cursor pagination: the store holds
+ * one row per run with no owner in the key, so a single bounded fetch can
+ * miss the caller's runs once the store grows past the page size (a test
+ * suite seeding runs into a shared store proved this at ~1,300 rows).
+ * Pages arrive in key order, not time order, so no page can be skipped:
+ * the scan runs to exhaustion and then sorts. The store is small
+ * (hundreds to low thousands of manifests) and the scan is one list pass;
+ * correctness of "my runs are listed" beats saving a page fetch.
+ */
+export async function listOwnedRunManifests(
+  store: Deno.Kv,
+  owner: string,
+  statusFilter: string[],
+  limit: number,
+): Promise<Manifest[]> {
+  const manifests: Manifest[] = [];
+  let cursor: string | undefined;
+  for (;;) {
+    const iter = store.list({ prefix: [RUN_CHECKPOINT_KEY] }, { limit: 500, cursor });
+    for await (const entry of iter) {
+      if (isManifest(entry.value)) manifests.push(entry.value);
+    }
+    const next = (iter as unknown as { cursor?: string }).cursor;
+    if (!next || next === cursor) break;
+    cursor = next;
+  }
+  return manifests
+    .filter((m) => m.owner === owner)
+    .filter((m) => statusFilter.length === 0 || statusFilter.includes(m.status))
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .slice(0, limit);
+}
+
 export function registerChatRuns() {
   // Discovery for the dashboard reattach banner: the caller's own runs,
   // most recently updated first, each flagged resumable (checkpointed,
@@ -212,16 +247,9 @@ export function registerChatRuns() {
     const owner = await ownerKey(c);
     const limit = Math.min(50, Math.max(1, Math.floor(Number(c.req.query("limit")) || 20)));
     const statusFilter = (c.req.query("status") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-    const manifests: Manifest[] = [];
-    for await (const entry of kv.list({ prefix: [RUN_CHECKPOINT_KEY] }, { limit: 500 })) {
-      if (isManifest(entry.value)) manifests.push(entry.value);
-    }
+    const manifests = await listOwnedRunManifests(kv, owner, statusFilter, limit);
     const now = Date.now();
     const runs = manifests
-      .filter((m) => m.owner === owner)
-      .filter((m) => statusFilter.length === 0 || statusFilter.includes(m.status))
-      .sort((a, b) => b.updatedAt - a.updatedAt)
-      .slice(0, limit)
       .map((m) => ({
         ...manifestToSummary(m),
         resumable: m.status === "checkpointed" || (m.status === "running" && now - m.updatedAt >= 60_000),

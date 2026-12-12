@@ -116,19 +116,19 @@ Generated with `deno task timing:audit --markdown`. This is a review inventory, 
 | routes/agent-run/route.ts:201 | timer | setInterval(() => send(": hb\n\n"), operationalNumber("KONO_AGENT_HEARTBEAT_MS")) |
 | routes/agent-run/route.ts:201 | timer | operationalNumber("KONO_AGENT_HEARTBEAT_MS") |
 | routes/chat-learning.ts:69 | timer | operationalNumber("KONO_DECISION_RETENTION_MS") |
-| routes/chat.ts:81 | duration | tier_budget_ms: r.tierBudgetMs ?? null |
-| routes/chat.ts:82 | duration | tier_elapsed_ms: r.tierStartedAt !== undefined ? Math.round(now - r.tierStartedAt) : null |
-| routes/chat.ts:83 | duration | tier_remaining_ms: r.tierStartedAt !== undefined && r.tierBudgetMs !== undefined ? Math.max(0, Math.round(r.tierBudgetMs - (now - r.tierStartedAt))) : null |
-| routes/chat.ts:85 | duration | elapsed_ago_ms: Math.round(now - r.lastFailure.at) |
-| routes/chat.ts:86 | duration | wait_ms: r.benchRetry.waitMs |
-| routes/chat.ts:86 | duration | elapsed_ago_ms: Math.round(now - r.benchRetry.at) |
-| routes/chat.ts:89 | duration | global_remaining_ms: Math.round(lifetime.remainingMs) |
-| routes/chat/buffered.ts:316 | duration | ttft_ms: res.ttftMs |
-| routes/chat/buffered.ts:317 | duration | total_ms: res.totalMs |
-| routes/chat/buffered.ts:349 | duration | observed_ttft_ms: res.ttftMs |
-| routes/chat/buffered.ts:350 | duration | observed_total_ms: res.totalMs |
-| routes/chat/checkpoint.ts:44 | duration | RUN_CHECKPOINT_TTL_MS = 7 * 86_400_000 |
-| routes/chat/checkpoint.ts:50 | duration | RUN_CHECKPOINT_MIN_INTERVAL_MS = 5_000 |
+| routes/chat.ts:95 | duration | tier_budget_ms: r.tierBudgetMs ?? null |
+| routes/chat.ts:96 | duration | tier_elapsed_ms: r.tierStartedAt !== undefined ? Math.round(now - r.tierStartedAt) : null |
+| routes/chat.ts:97 | duration | tier_remaining_ms: r.tierStartedAt !== undefined && r.tierBudgetMs !== undefined ? Math.max(0, Math.round(r.tierBudgetMs - (now - r.tierStartedAt))) : null |
+| routes/chat.ts:99 | duration | elapsed_ago_ms: Math.round(now - r.lastFailure.at) |
+| routes/chat.ts:100 | duration | wait_ms: r.benchRetry.waitMs |
+| routes/chat.ts:100 | duration | elapsed_ago_ms: Math.round(now - r.benchRetry.at) |
+| routes/chat.ts:103 | duration | global_remaining_ms: Math.round(lifetime.remainingMs) |
+| routes/chat/buffered.ts:317 | duration | ttft_ms: res.ttftMs |
+| routes/chat/buffered.ts:318 | duration | total_ms: res.totalMs |
+| routes/chat/buffered.ts:350 | duration | observed_ttft_ms: res.ttftMs |
+| routes/chat/buffered.ts:351 | duration | observed_total_ms: res.totalMs |
+| routes/chat/checkpoint-store.ts:11 | duration | RUN_CHECKPOINT_TTL_MS = 7 * 86_400_000 |
+| routes/chat/checkpoint.ts:61 | duration | RUN_CHECKPOINT_MIN_INTERVAL_MS = 5_000 |
 | routes/chat/dispatch.ts:46 | timer | timeoutSetting('KONO_CHAT_TIER1_${mode.toUpperCase()}_MS', mode === "reasoning" ? 30_000 : mode === "fast" ? 10_000 : 30_000) |
 | routes/chat/dispatch.ts:52 | timer | timeoutSetting('KONO_CHAT_TIER2_${mode.toUpperCase()}_MS', mode === "reasoning" ? 20_000 : 10_000) |
 | routes/chat/dispatch.ts:66 | timer | timeoutSetting('KONO_CHAT_TIER3_${mode.toUpperCase()}_MS', mode === "reasoning" ? 20_000 : 10_000) |
@@ -218,12 +218,12 @@ Generated with `deno task timing:audit --markdown`. This is a review inventory, 
 | state.ts:125 | root-duration | export const DECISION_TTL_MS = 7 * 86_400_000; |
 | tool-plane/execute.ts:33 | duration | DEFAULT_TOOL_TIMEOUT_MS = 4_000 |
 | tool-plane/execute.ts:41 | duration | MAX_TOOL_TIMEOUT_MS = 900_000 |
-| tool-plane/execute.ts:176 | timer | operationalNumber("KONO_TOOL_RESULT_BYTES") |
-| tool-plane/execute.ts:232 | timer | operationalNumber(toolTimeoutKey(tool.name)) |
-| tool-plane/execute.ts:233 | duration | timeoutMs = positiveLimit(options.timeoutMs, toolTimeout, MAX_TOOL_TIMEOUT_MS) |
-| tool-plane/execute.ts:238 | timer | setTimeout(() => ctrl.abort(new Error("TOOL_TIMEOUT")), timeoutMs) |
-| tool-plane/execute.ts:242 | duration | deadlineMs: performance.now() + timeoutMs |
-| tool-plane/execute.ts:250 | duration | deadline = new Promise<never>((_resolve, reject) => { const abort = () => reject(ctrl.signal.reason ?? new Error("TOOL_TIMEOUT")); ctrl.signal.addEventListener("abort", abort, { once: true }); if (ctrl.signal.aborted) abort(); }) |
+| tool-plane/execute.ts:182 | timer | operationalNumber("KONO_TOOL_RESULT_BYTES") |
+| tool-plane/execute.ts:241 | timer | operationalNumber(toolTimeoutKey(tool.name)) |
+| tool-plane/execute.ts:242 | duration | timeoutMs = positiveLimit(options.timeoutMs, toolTimeout, MAX_TOOL_TIMEOUT_MS) |
+| tool-plane/execute.ts:247 | timer | setTimeout(() => ctrl.abort(new Error("TOOL_TIMEOUT")), timeoutMs) |
+| tool-plane/execute.ts:251 | duration | deadlineMs: performance.now() + timeoutMs |
+| tool-plane/execute.ts:259 | duration | deadline = new Promise<never>((_resolve, reject) => { const abort = () => reject(ctrl.signal.reason ?? new Error("TOOL_TIMEOUT")); ctrl.signal.addEventListener("abort", abort, { once: true }); if (ctrl.signal.aborted) abort(); }) |
 | tool-plane/skills.ts:96 | duration | mu_log_ms: Math.log(2) |
 | tool-plane/skills.ts:97 | duration | var_log_ms: 0.9 |
 | tool-plane/skills.ts:135 | duration | mu_log_ms: posterior.mu |

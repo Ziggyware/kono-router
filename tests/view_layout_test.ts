@@ -27,7 +27,6 @@ function elementSlice(src: string, start: number): string {
   if (!m) throw new Error("not an element start");
   const tag = m[1].toLowerCase();
   const re = new RegExp(`<${tag}\\b[^>]*>|</${tag}\\s*>`, "gi");
-  re.lastIndex = start;
   let depth = 0;
   for (const tok of src.slice(start).matchAll(re)) {
     if (tok[0].startsWith("</")) depth--;

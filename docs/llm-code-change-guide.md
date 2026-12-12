@@ -45,7 +45,7 @@ POST /v1/tools/execute
 | HTTP endpoint | `routes/<area>.ts`; route registration/middleware in `main.ts`; API contract in `openapi.json` when public |
 | Chat request or agent loop | `routes/chat.ts`, `routes/chat/{setup,buffered,stream,state,idle}.ts`, `routes/dispatch/*`, `engine/dispatch/*` |
 | Provider/model discovery or ranking | `engine/registry.ts`, `engine/providers/*`, `engine/ranking.ts`, `engine/core.ts` |
-| Add/change a built-in tool | `toolbox/<area>.ts` or `toolbox/<area>/*`; register/export through `toolbox/index.ts` and `tools.ts` as appropriate; test in `tests/tools_test.ts` |
+| Add/change a built-in tool | `toolbox/<area>.ts` or `toolbox/<area>/*`; register/export through `toolbox/index.ts` and `tools.ts` as appropriate; test in the matching `tests/tools_*_test.ts` area file |
 | Tool argument/schema/wire behavior | `tool-plane/{args,execute,registry,projections,partition}.ts`, `schema/{validate,repair,helpers}.ts`; vendor compatibility tests in `tests/tools_test.ts` |
 | Workspace files, edits, checks | `toolbox/files/{tools,store}.ts`, `toolbox/edit.ts`, `toolbox/check/*`, `toolbox/project.ts`; HTTP/UI dispatch in `routes/tools.ts` and `ui/workspace*.js` |
 | Persistence or session scope | `state.ts`, `kv-store.ts`, `toolbox/store.ts`, `routes/conversations.ts`, `util.ts` (`toolNamespace`) |

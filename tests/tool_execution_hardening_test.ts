@@ -140,6 +140,10 @@ Deno.test("non-finite runtime limits fall back to safe defaults", async () => {
     const result = await executeTool(name, {}, { timeoutMs: Number.NaN, maxResultBytes: Number.POSITIVE_INFINITY });
     assert(result.ok && result.truncated, "non-finite result budget must fall back to the bounded default");
     assert(result.bytes <= 64 * 1024, `result exceeded default byte cap: ${result.bytes}`);
+    // Absent budget is NOT garbage: it keeps the operational default
+    // (262,144), so the same 100 KB payload must pass un-truncated.
+    const noBudget = await executeTool(name, {}, { timeoutMs: 4_000 });
+    assert(noBudget.ok && !noBudget.truncated, "absent result budget must keep the operational default, not the 64 KiB fallback");
     const tiny = await executeTool(name, {}, { maxResultBytes: 1 });
     assert(tiny.ok && tiny.truncated && tiny.bytes <= 256, `tiny result cap was not bounded: ${tiny.ok ? tiny.bytes : tiny.error}`);
     assert(new TextEncoder().encode(JSON.stringify(tiny.result)).length <= 256, "returned JSON object exceeded its reported budget");
