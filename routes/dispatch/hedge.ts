@@ -1,5 +1,7 @@
 import { operationalNumber, registerOperational } from "../../engine/operational-settings.ts";
 import { timeoutSetting } from "../../engine/dispatch/timeouts.ts";
+import { registerUpstreamStallHook } from "../../engine/dispatch/upstream.ts";
+import type { StallHandler } from "../../engine/dispatch/read-idle.ts";
 /** Chat hedged dispatch, tool-call guard/grading and degraded responses — see routes/dispatch/*.ts. */
 
 import { recordTupleFailure } from "../../engine/learning.ts";
@@ -107,6 +109,8 @@ export interface Dispatched {
 
 
 
+export interface HedgeHooks { onStall?: StallHandler }
+
 export async function hedgedDispatch(
   order: ScoredCandidate[],
   mode: RoutingMode,
@@ -117,6 +121,7 @@ export async function hedgedDispatch(
   maxAttempts: number,
   span: Span,
   policyOverride?: HedgePolicy,
+  hooks?: HedgeHooks,
 ): Promise<Dispatched> {
   const base = policyOverride ?? HEDGE[mode];
   const floor = timeoutSetting(`KONO_CHAT_KILL_FLOOR_${mode.toUpperCase()}_MS`, Math.min(base.killFloorMs, mode === "reasoning" ? 20_000 : 6_000));
@@ -175,9 +180,19 @@ export async function hedgedDispatch(
       }
       hedgeDelayMs = Math.max(policy.hedgeMinMs, Math.min(plan.hedgeMs, altMedianMs));
       const killMs = plan.killMs;
+      // Per-attempt budget only: this killer bounds ONE provider's
+      // first-token wait, never the run. The run is bounded solely by the
+      // shared wall budget (KONO_RUN_WALL_BUDGET_MS); a slow provider is
+      // replaced by the next candidate, not by killing the run.
       const killer = setTimeout(() => ctrl.abort(new Error(`TIMEOUT_FIRST_TOKEN: ${killMs}ms`)), killMs);
+      // The stall hook is keyed by this attempt's signal identity: it is
+      // the only object that flows untouched into openUpstream, so the
+      // chat layer's checkpoint hook reaches the read loop without any
+      // provider file changing. Unregistered when the attempt settles.
+      const unregisterStallHook = hooks?.onStall ? registerUpstreamStallHook(ctrl.signal, hooks.onStall) : undefined;
       ctrl.signal.addEventListener("abort", () => {
         clearTimeout(killer);
+        unregisterStallHook?.();
         master.removeEventListener("abort", onMaster);
       }, { once: true });
       const attempt = span.child("attempt", {

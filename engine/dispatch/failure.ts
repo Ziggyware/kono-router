@@ -396,6 +396,36 @@ export function clearKeyBenchesForTest(): void {
   KEY_BENCHES.clear();
 }
 
+/** True when the error is a gateway/overall-deadline cutoff: the upstream
+ *  relay killed the stream at its own time limit ("stream exceeded overall
+ *  deadline 120s", "the gateway's time limit"). */
+export function isGatewayCutoff(e: unknown): boolean {
+  const raw = e instanceof Error ? e.message : String(e ?? "");
+  if (!OVERALL_DEADLINE_RE.test(raw)) return false;
+  return classifyFailure(e).kind === "timeout";
+}
+
+export type GatewayCutoffDisposition = "failover" | "resume" | "fail";
+
+/**
+ * Route a gateway cutoff. Pre-commit (no text committed, no tool
+ * executed) it is still failover-eligible: another candidate can retry
+ * the whole generation cheaply. Post-commit (any text committed or any
+ * tool executed) it must resume from the run checkpoint — never fail
+ * over and re-pay the full generation, and never re-execute completed
+ * tools. Anything that is not a gateway cutoff is "fail" (unchanged).
+ */
+export function gatewayCutoffDisposition(
+  e: unknown,
+  committed: { streamedChars?: number; toolRounds?: number; toolsExecuted?: number } | boolean,
+): GatewayCutoffDisposition {
+  if (!isGatewayCutoff(e)) return "fail";
+  const c = typeof committed === "boolean"
+    ? committed
+    : (committed.streamedChars ?? 0) > 0 || (committed.toolRounds ?? 0) > 0 || (committed.toolsExecuted ?? 0) > 0;
+  return c ? "resume" : "failover";
+}
+
 /** Short, user-facing remediation hint shown on degraded / failed chat turns. */
 export function failureAdvice(e: unknown): string {
   const f = classifyFailure(e);

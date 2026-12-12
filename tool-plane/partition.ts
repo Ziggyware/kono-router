@@ -24,8 +24,19 @@ export interface NormalizedToolCall {
 
 
 
-/** Normalise a completion's tool_calls into a stable, wire-safe shape. */
-export function normalizeToolCalls(calls: unknown[]): NormalizedToolCall[] {
+/** Deterministic call id when upstream omits one. Stable within a run
+ *  (`call_<toolRound>_<index>`) so a checkpoint can match a call to its
+ *  recorded result on resume. Random ids made resume matching impossible. */
+export function synthesizeCallId(toolRound: number, index: number): string {
+  return `call_${Math.max(0, Math.floor(toolRound))}_${Math.max(0, Math.floor(index))}`;
+}
+
+/** Normalise a completion's tool_calls into a stable, wire-safe shape.
+ *  `toolRound` is the run's current tool round; pass it so synthesized
+ *  ids are deterministic within the run (default 0 preserves the old
+ *  single-round shape). */
+export function normalizeToolCalls(calls: unknown[], opts: { toolRound?: number } = {}): NormalizedToolCall[] {
+  const toolRound = opts.toolRound ?? 0;
   const out: NormalizedToolCall[] = [];
   calls.forEach((raw, i) => {
     if (!isPlainObject(raw)) return;
@@ -36,7 +47,7 @@ export function normalizeToolCalls(calls: unknown[]): NormalizedToolCall[] {
     let args = fn.arguments;
     if (args === undefined || args === null) args = isPlainObject(fn.parameters) ? fn.parameters : {};
     out.push({
-      id: asString(raw.id) ?? `call_${i}_${Math.random().toString(36).slice(2, 10)}`,
+      id: asString(raw.id) ?? synthesizeCallId(toolRound, i),
       index: asNumber(raw.index) ?? i,
       name,
       arguments: typeof args === "string" ? args : safeStringify(args),
@@ -66,6 +77,9 @@ export interface PartitionOptions {
    *  stays the client's: the plane never hijacks a caller's own API, even when
    *  the model spells the name exactly like a built-in. */
   clientNames?: Iterable<string>;
+  /** Current tool round of the run; synthesized call ids are
+   *  `call_<toolRound>_<index>` so checkpoints can match them on resume. */
+  toolRound?: number;
 }
 
 
@@ -76,7 +90,7 @@ export function partitionToolCalls(calls: unknown[], options: PartitionOptions =
     const key = normalizeToolName(String(raw));
     if (key) shadowed.add(key);
   }
-  const normalized = normalizeToolCalls(calls);
+  const normalized = normalizeToolCalls(calls, { toolRound: options.toolRound ?? 0 });
   // Only a caller-declared name belongs to the caller. An undeclared name is a
   // hallucination: the plane executes it (UNKNOWN_TOOL + suggestions) so the
   // model self-corrects instead of the call landing on a human to answer.
