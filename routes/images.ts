@@ -3,7 +3,7 @@ import { operationalNumber } from "../engine/operational-settings.ts";
 // main.ts calls registerImages() at the position of this area's first route, preserving registration order.
 
 import { clamp as clampNum } from "../math.ts";
-import { startTrace } from "../trace.ts";
+import { startTrace, sessionHash } from "../trace.ts";
 import { IMAGE_GENERATION_DEFAULTS, IMAGE_STATS } from "../constants.ts";
 import type { Json } from "../types.ts";
 import { errText, logErr, buildRotatedHeaders } from "../util.ts";
@@ -194,7 +194,8 @@ honoApp.post("/v1/images/generations", async (c) => {
   const samplerName = typeof body.sampler_name === "string" ? body.sampler_name.trim().slice(0, 48) || IMAGE_GENERATION_DEFAULTS.samplerName : IMAGE_GENERATION_DEFAULTS.samplerName;
   const seed = typeof body.seed === "number" && Number.isSafeInteger(body.seed) && body.seed >= 0 && body.seed <= 2_147_483_647 ? body.seed : undefined;
   const wantB64 = String(body.response_format || "url") === "b64_json";
-  const root = startTrace("images.generations", { "model.requested": requestedModel, n, width, height, steps, cfg_scale: cfgScale, sampler_name: samplerName, ...(seed !== undefined ? { seed } : {}), b64: wantB64 }, c.req.header("traceparent"));
+  const session = await sessionHash(c);
+  const root = startTrace("images.generations", { "model.requested": requestedModel, n, width, height, steps, cfg_scale: cfgScale, sampler_name: samplerName, ...(seed !== undefined ? { seed } : {}), b64: wantB64, ...(session ? { session } : {}) }, c.req.header("traceparent"));
   root.io("request", body);
 
   // There is no placeholder image: a generation that no backend produced is

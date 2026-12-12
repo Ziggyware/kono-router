@@ -1,5 +1,5 @@
 import { DEFAULT_AGENT_MODEL_ID, MODEL_LANES } from "../constants.ts";
-import { startTrace } from "../trace.ts";
+import { startTrace, sessionHash } from "../trace.ts";
 import { compile } from "../compiler/index.ts";
 import type { Complete } from "../compiler/index.ts";
 import { defaultAutoToolNames } from "../tools.ts";
@@ -12,7 +12,8 @@ import { logErr, toolSkillsSnapshot, errText } from "../util.ts";
 export function registerCompile() {
 
   honoApp.post("/v1/agent/compile", async (c) => {
-    const root = startTrace("agent.compile", {}, c.req.header("traceparent"));
+    const session = await sessionHash(c);
+    const root = startTrace("agent.compile", { ...(session ? { session } : {}) }, c.req.header("traceparent"));
     const traceHeaders = { traceparent: root.traceparent };
     const input: unknown = await c.req.json().catch(() => null);
     if (!input || typeof input !== "object" || Array.isArray(input)) {

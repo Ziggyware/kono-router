@@ -1,158 +1,346 @@
 // =====================================================================
-// TRACES — live tail + span waterfall
+// TRACES — grouped list, inline inspector, live tail
 // =====================================================================
 const traces = new Map(); // id -> Map(spanId -> span)
 let tsel = null, tliveCtl = null, tdirty = false;
+const trMeta = new Map(); // id -> { session, newestUser } from the list payload
+const trSeqOfId = new Map(); // id -> insertion seq (deterministic tie-break)
+let trSeqNext = 1;
+const trOpen = new Map(); // row key -> expanded (JS-side only, never the DOM)
+const trGroupOpen = new Map(); // group key -> expanded (default true)
+const trRowState = new Map(); // row key -> { tab, span, focusId } per-row inspector state
+const trGroupEls = new Map(); // group key -> section element
+const trTurnEls = new Map(); // turn key -> turn element
+const trRowEls = new Map(); // row key -> row wrapper element
+let trLastGroups = null, trLastStructureKey = null;
 const OUT_COLOR = { won: "var(--acc)", failed: "var(--bad)", timeout: "var(--warn)", late: "var(--dim)", cancelled: "var(--line-2)" };
 const spanColor = (s) => OUT_COLOR[s.attrs.outcome] ?? (s.status === "error" ? "var(--bad)" : s.end === null ? "var(--blue)" : s.status === "ok" ? "var(--mid)" : "var(--dim)");
 function upsert(id, span) {
   let t = traces.get(id);
-  if (!t) { t = new Map(); traces.set(id, t); while (traces.size > 300) traces.delete(traces.keys().next().value); }
+  if (!t) {
+    t = new Map(); traces.set(id, t); trSeqOfId.set(id, trSeqNext++);
+    while (traces.size > 300) { const oldest = traces.keys().next().value; traces.delete(oldest); trMeta.delete(oldest); trSeqOfId.delete(oldest); }
+  }
   t.set(span.id, span);
   if (!tdirty && current === "traces") { tdirty = true; requestAnimationFrame(renderTraces); }
 }
 function rootOf(t) { for (const s of t.values()) if (!t.has(s.parent)) return s; }
-function renderTraces() {
-  tdirty = false;
-  const q = $("#trfilter").value.trim().toLowerCase(), errOnly = $("#terr").checked;
-  const rows = [];
-  for (const [id, t] of [...traces].reverse()) {
-    const r = rootOf(t); if (!r) continue;
-    if (errOnly && r.status !== "error") continue;
-    const tuple = r.attrs.tuple ?? "";
-    if (q && ![id, r.name, r.attrs["model.requested"], r.attrs.mode, tuple].join(" ").toLowerCase().includes(q)) continue;
-    const failed = [...t.values()].filter((s) => s.status === "error" && s.name === "attempt").length;
-    rows.push(`<div class="it" role="option" data-id="${id}" aria-current="${id === tsel}"><span class="dot" style="background:${spanColor(r)}"></span>
-      <div>${esc(r.name)} <span class="mid">${esc(r.attrs["model.requested"] ?? "")}</span> ${esc(r.attrs.mode ?? "")}<small>${esc(tuple || r.attrs.error || id)}</small></div>
-      <div style="text-align:right">${ms((r.end ?? Date.now()) - r.start)}<small>${t.size} spans ${failed ? `<span class="no">${failed}✗</span>` : ""}</small></div></div>`);
-  }
-  $("#tlist").innerHTML = rows.length ? rows.join("") : `<div class="trace-list-empty"><strong>${traces.size ? "No matching traces" : "No traces yet"}</strong><span>${traces.size ? "Try a different filter or turn off Errors only." : "Load recent traces or start live capture to follow new requests."}</span></div>`;
-  $("#tcount").textContent = `${rows.length}/${traces.size}`;
-  if (tsel) renderTraceDetail();
+
+// ---- traces grouping ----
+// Pure grouping + descriptor derivation for the traces list. No DOM access
+// here (only the esc/ms helpers passed in by the vm harness / globals in
+// the browser), so this slice is unit-testable via new Function.
+const TR_OTHER = "Other activity";
+const TR_DESC_MAX = 120;
+function trSpansOf(e) {
+  const s = e.spans;
+  if (!s) return [];
+  const arr = s instanceof Map ? [...s.values()] : s;
+  // Same keying as the live Map: a span re-arriving (reconnect replay)
+  // creates no second row.
+  const seen = new Set();
+  return arr.filter((sp) => { if (seen.has(sp.id)) return false; seen.add(sp.id); return true; });
 }
-// ---- detail pane: request / response / spans, highlighted JSON ----
-let ttab = "request", tspan = null;
-function traceIo(id) {
-  const t = traces.get(id);
-  // A selected tool span owns the exact arguments/result pair for that call;
-  // otherwise show the root HTTP request/response.
-  const selected = t?.get(tspan);
-  if (selected?.io) return selected.io;
-  for (const sp of t?.values() ?? []) if (sp.io) return sp.io;
+function trRootOfSpans(spans) {
+  const ids = new Set(spans.map((s) => s.id));
+  return spans.find((s) => !s.parent || !ids.has(s.parent)) ?? spans[0] ?? null;
+}
+function trFirstLine(text) {
+  const s = String(text ?? "").replace(/\r\n?/g, "\n");
+  for (const line of s.split("\n")) {
+    const t = line.trim().replace(/\s+/g, " ");
+    if (t) return t;
+  }
+  return "";
+}
+function trTrunc(t, n = TR_DESC_MAX) {
+  const s = String(t ?? "");
+  if (s.length <= n) return s;
+  return s.slice(0, n - 1).trimEnd() + "…";
+}
+function trLooksBase64(token) {
+  if (token.length < 64 || /\s/.test(token)) return false;
+  if (!/^[A-Za-z0-9+/=]+$/.test(token)) return false;
+  // Padding is a small fraction of a real blob (and of a repeated blob);
+  // a long run of only base64-alphabet characters is noise either way.
+  const pads = (token.match(/=/g) ?? []).length;
+  return pads / token.length <= 0.1;
+}
+function trParseJson(text) {
+  if (typeof text !== "string") return null;
+  const t = text.trim();
+  if (!t.startsWith("{") && !t.startsWith("[")) return null;
+  try { return JSON.parse(t); } catch { return null; }
+}
+function trContentText(content) {
+  if (typeof content === "string") return content;
+  if (Array.isArray(content)) return content.map((p) => typeof p === "string" ? p : (p?.text ?? p?.content ?? "")).filter(Boolean).join("\n");
+  return "";
+}
+function trJsonSummary(v) {
+  if (v === null || v === undefined) return "";
+  if (typeof v === "string") return trTextDescriptor(v);
+  if (typeof v === "number" || typeof v === "boolean") return String(v);
+  if (Array.isArray(v)) return `${v.length} item${v.length === 1 ? "" : "s"}`;
+  if (typeof v === "object") {
+    if (typeof v.error === "string" && v.error) return trTrunc(`error: ${trFirstLine(v.error)}`);
+    const keys = Object.keys(v);
+    if (!keys.length) return "{}";
+    return trTrunc(keys.join(", "));
+  }
+  return String(v);
+}
+function trTextDescriptor(text, fallback = "") {
+  const raw = String(text ?? "");
+  const first = trFirstLine(raw);
+  if (!first) return fallback ? String(fallback) : "";
+  const parsed = trParseJson(raw.trim());
+  if (parsed !== null) {
+    const sum = trJsonSummary(parsed);
+    return sum || (fallback ? String(fallback) : "");
+  }
+  if (trLooksBase64(first)) return `(base64 data, ${first.length} chars)`;
+  return trTrunc(first);
+}
+function trTraceIo(spans) {
+  const root = trRootOfSpans(spans);
+  if (root?.io) return root.io;
+  for (const s of spans) if (s.io) return s.io;
   return null;
 }
-let tdetailKey = "";
-function renderTraceDetail(force = false) {
-  const out = $("#trx-out"), t = traces.get(tsel);
-  const rr = t && rootOf(t), io = t && traceIo(tsel);
-  const spanKey = ["spans", "flame", "latency"].includes(ttab) ? [...(t?.values() ?? [])].map((x) => x.end ?? 0).join() : "";
-  const key = [tsel, ttab, tspan, t?.size, rr?.end, io?.request?.length, io?.response?.length, spanKey].join("|");
-  if (!force && key === tdetailKey) return;
-  tdetailKey = key;
-  for (const b of $$(".trx-tabs [data-tt]")) { const on = b.dataset.tt === ttab; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; }
-  if (!t) { out.innerHTML = `<div class="dim trx-empty">Select a trace above to inspect its request, response, and spans.</div>`; $("#trx-meta").textContent = ""; return; }
-  const r = rootOf(t);
-  $("#trx-meta").textContent = `${tsel.slice(0, 12)}… · ${r ? ms((r.end ?? Date.now()) - r.start) : ""} · ${t.size} spans`;
-  const json = (text) => `<pre><code>${highlightCode(text, "json")}</code></pre>`;
-  if (ttab === "flame" && typeof renderTraceFlame === "function") { renderTraceFlame(out, t, tsel); return; }
-  if (ttab === "latency" && typeof renderTraceLatency === "function") { renderTraceLatency(out, t, tsel); return; }
-  if (ttab === "spans") {
-    out.innerHTML = `<div class="wf" id="wf"></div>${tspan && t.get(tspan) ? json(JSON.stringify(t.get(tspan), null, 2)) : `<div class="dim trx-empty">select a span for its attributes and events</div>`}`;
-    renderWaterfall(tsel);
-    return;
+function trUserTextFromIo(io) {
+  if (!io?.request) return "";
+  const body = trParseJson(io.request);
+  const messages = body?.messages;
+  if (!Array.isArray(messages)) return "";
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (messages[i]?.role === "user") return trContentText(messages[i].content);
   }
-  const body = io?.[ttab];
-  out.innerHTML = body ? json(body)
-    : `<div class="dim trx-empty">${io ? `no ${ttab} recorded yet${r?.end === null ? " — still running" : ""}` : "this trace carries no bodies (recorded for chat completions, image generations and tool executions); see spans"}</div>`;
+  return "";
 }
-$(".trx-tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tt]"); if (b) { ttab = b.dataset.tt; renderTraceDetail(true); } });
-function selectTrace(id) {
-  tsel = id; tspan = null;
-  if (typeof tvFocusId !== "undefined") tvFocusId = null;
-  renderTraces();
-  $(`#tlist [data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest" });
-  // The live tail and the list carry spans; bodies arrive with the full trace.
-  if (!traceIo(id)) req("/v1/traces/" + id, { admin: true }).then((full) => { for (const sp of full.spans ?? []) upsert(id, sp); renderTraces(); }).catch(() => {});
+function trAssistantFromIo(io) {
+  if (!io?.response) return { content: "", toolNames: [] };
+  const body = trParseJson(io.response);
+  if (!body || typeof body !== "object") return { content: "", toolNames: [] };
+  const toolNames = Array.isArray(body.tool_calls)
+    ? body.tool_calls.map((c) => c?.function?.name ?? c?.name ?? "").filter(Boolean) : [];
+  return { content: trContentText(body.content ?? ""), toolNames };
 }
-$("#tlist").addEventListener("keydown", (e) => {
-  if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-  e.preventDefault();
-  const ids = $$("#tlist [data-id]").map((n) => n.dataset.id);
-  if (!ids.length) return;
-  const i = ids.indexOf(tsel);
-  selectTrace(ids[Math.max(0, Math.min(ids.length - 1, i < 0 ? 0 : i + (e.key === "ArrowDown" ? 1 : -1)))]);
-});
-const trxPref = { top: store.get("traces.top", 0.42) };
-const trxLayout = () => $("#trx").style.setProperty("--trx-top", (trxPref.top * 100).toFixed(2) + "%");
-trxLayout();
-splitter($("#trx-split"), {
-  axis: "y",
-  get: () => $("#tlist").getBoundingClientRect().height,
-  set: (px) => { trxPref.top = px / Math.max(1, $("#trx").clientHeight - 60); },
-  min: () => 60, max: () => Math.max(60, $("#trx").clientHeight - 140),
-  reset: () => { trxPref.top = 0.42; },
-  layout: trxLayout,
-  save: () => store.set("traces.top", trxPref.top),
-});
-function renderWaterfall(id) {
-  const t = traces.get(id); if (!t) return;
-  const allSpans = [...t.values()];
-  const crit = typeof vdagCriticalPath === "function" ? vdagCriticalPath(allSpans) : new Set();
-  const critSet = new Set(allSpans.filter((s) => crit.has(s.id)).map((s) => s.id));
-  const keep = typeof tvCritOnly !== "undefined" && tvCritOnly ? (s) => critSet.has(s.id) : () => true;
-  const spans = allSpans.filter(keep), root = spans.includes(rootOf(t)) ? rootOf(t) : undefined;
-  const t0 = Math.min(...spans.map((s) => s.start));
-  const t1 = Math.max(t0 + 1, ...spans.map((s) => s.end ?? Date.now()), ...spans.flatMap((s) => s.events.map((e) => e.t)));
-  const W = t1 - t0, kids = new Map(), visibleIds = new Set(spans.map((s) => s.id));
-  for (const s of spans) { const p = s === root || !visibleIds.has(s.parent) ? null : s.parent; kids.set(p, [...(kids.get(p) ?? []), s]); }
-  const order = [];
-  const walk = (p, d) => { for (const s of (kids.get(p) ?? []).sort((a, b) => a.start - b.start)) { order.push([s, d]); walk(s.id, d + 1); } };
-  walk(root ? null : "__none__", 0);
-  if (!root) for (const s of spans) if (!order.some(([x]) => x === s)) order.push([s, 0]);
-  const pct = (x) => ((x - t0) / W * 100).toFixed(3) + "%";
-  const bar = typeof tvWaterfallBar === "function" ? tvWaterfallBar(id, allSpans, critSet) : "";
-  $("#wf").innerHTML = bar + `<div class="ax"><div class="l">${esc(id)}</div><div><span>0</span><span>${ms(W / 2)}</span><span>${ms(W)}</span></div></div>` +
-    order.map(([s, d]) => {
-      const label = s.name === "attempt" ? (s.attrs.tuple ?? s.attrs.backend ?? "") : s.name === "tier" ? `${s.attrs.tier} ${s.attrs.label}` : s.name;
-      const tip = Object.entries(s.attrs).map(([k, v]) => `${k}=${v}`).join("\n");
-      const dur = (s.end ?? Date.now()) - s.start;
-      return `<div class="r" data-sid="${s.id}" data-crit="${critSet.has(s.id) ? 1 : 0}" aria-current="${s.id === tspan}" title="${esc(tip)}"><div class="l" style="padding-left:${8 + d * 12}px"><i>${esc(s.attrs.outcome ?? (s.end === null ? "…" : ""))} ${ms(dur)}</i>${critSet.has(s.id) ? '<b class="ok" title="in latest-ending child chain; not a causal critical path">◆</b> ' : ""} ${esc(label)}</div>
-        <div class="tr"><span class="b" style="left:${pct(s.start)};width:${(dur / W * 100).toFixed(3)}%;background:${spanColor(s)}"></span>${s.events.map((e) => `<span class="ev" style="left:${pct(e.t)}" title="${esc(e.name + " " + JSON.stringify(e.attrs ?? {}))}"></span>`).join("")}</div></div>`;
-    }).join("");
+function trToolDescriptor(sp) {
+  const name = sp.attrs?.name ?? sp.name ?? "tool";
+  const req = trParseJson(sp.io?.request);
+  const args = req?.arguments;
+  const parsedArgs = typeof args === "string" ? trParseJson(args) ?? args : args;
+  const res = trParseJson(sp.io?.response);
+  let detail = "";
+  if (parsedArgs && typeof parsedArgs === "object" && typeof parsedArgs.path === "string" && parsedArgs.path) {
+    detail = parsedArgs.path;
+  } else if (res && typeof res === "object") {
+    if (res.ok === false) detail = `error: ${trFirstLine(res.error ?? res.code ?? "failed")}`;
+    else if ("result" in res) detail = trJsonSummary(res.result);
+    else detail = trJsonSummary(res);
+  } else if (res !== null) detail = trTextDescriptor(res);
+  if (!detail) detail = parsedArgs && typeof parsedArgs === "object" ? trJsonSummary(parsedArgs) : "no result";
+  return trTrunc(`${name} — ${detail}`);
 }
-async function loadTraces() {
-  try {
-    const j = await req("/v1/traces?limit=60", { admin: true });
-    await Promise.all(j.data.reverse().map(async (s) => {
-      const full = await req("/v1/traces/" + s.id, { admin: true }).catch(() => null);
-      for (const sp of full?.spans ?? [s.root]) upsert(s.id, sp);
-    }));
-    renderTraces();
-  } catch (e) { toast("traces: " + e.message, true); }
+function trSessionOf(e) {
+  const root = trRootOfSpans(trSpansOf(e));
+  return root?.session ?? root?.attrs?.session ?? e.session ?? null;
 }
-async function toggleLive() {
-  const btn = $("#tlive");
-  if (tliveCtl) { tliveCtl.abort(); tliveCtl = null; btn.classList.remove("on"); btn.setAttribute("aria-pressed", "false"); return; }
-  tliveCtl = new AbortController(); btn.classList.add("on"); btn.setAttribute("aria-pressed", "true");
-  try {
-    const res = await fetch(apiBase() + "/v1/traces/live", { headers: headers(true, false), signal: tliveCtl.signal });
-    if (!res.ok) throw new Error(`${res.status} ${(await res.json().catch(() => ({})))?.error?.message ?? ""}`);
-    for await (const { data } of sse(res, tliveCtl.signal)) { if (data) { const e = JSON.parse(data); upsert(e.trace, e.span); } }
-  } catch (e) { if (e.name !== "AbortError") toast("live: " + netNote(e, apiBase() + "/v1/traces/live"), true); }
-  if (tliveCtl) toggleLive();
+function trRunIdOf(e) {
+  const root = trRootOfSpans(trSpansOf(e));
+  // T-S stamps the run id as a span attr named "run.id" (routes/chat.ts);
+  // older shapes used runId on the span / attrs / list entry — keep all.
+  return root?.runId ?? root?.attrs?.runId ?? root?.attrs?.["run.id"] ?? e.runId ?? null;
 }
-function openTrace(id) {
-  if (!id) return;
-  tsel = id; go("traces");
-  req("/v1/traces/" + id, { admin: true }).then((t) => { for (const s of t.spans) upsert(id, s); renderTraces(); })
-    .catch((e) => toast(creds().admin ? e.message : "traces need the admin secret (connection settings)", true));
+function trTraceHasError(e) {
+  return trSpansOf(e).some((s) => s.status === "error");
 }
-$("#tlive").onclick = toggleLive;
-$("#tload").onclick = loadTraces;
-$("#trfilter").oninput = renderTraces;
-$("#terr").onchange = renderTraces;
-$("#tlist").onclick = (ev) => { const it = ev.target.closest("[data-id]"); if (it) selectTrace(it.dataset.id); };
-$("#trx-out").addEventListener("click", (ev) => { const r = ev.target.closest("[data-sid]"); if (!r) return; tspan = r.dataset.sid; renderTraceDetail(); });
-enter.traces = () => { renderTraces(); if (!traces.size && creds().admin) loadTraces(); };
-cmd("toggle live traces", () => { go("traces"); toggleLive(); });
+function trRowsForTrace(e) {
+  const spans = trSpansOf(e);
+  const root = trRootOfSpans(spans);
+  const hasError = trTraceHasError(e);
+  const io = trTraceIo(spans);
+  const userText = trUserTextFromIo(io) || e.newestUser || "";
+  const session = trSessionOf(e);
+  const start = root?.start ?? e.start ?? 0;
+  const durLabel = root ? ms((root.end ?? Date.now()) - root.start) : "";
+  const toolSpans = spans.filter((s) => s.name === "tool")
+    .sort((a, b) => (b.start - a.start) || String(b.id).localeCompare(String(a.id)));
+  const toolRowFor = (s) => ({
+    key: `msg:${e.id}:tool:${s.id}`, type: "tool", label: s.attrs?.name ?? "tool",
+    descriptor: trToolDescriptor(s), traceId: e.id, spanId: s.id,
+    start: s.start, seq: e.seq ?? 0, error: s.status === "error", durLabel: ms((s.end ?? Date.now()) - s.start),
+  });
+  if (!session && !userText) {
+    // Non-chat trace (or unstamped): one trace row, plus its tool rows.
+    // An orphan span with no root yet renders as its own tool row.
+    if (root?.name === "tool") return { userRow: null, rows: toolSpans.map(toolRowFor), userText: "", error: hasError };
+    const tuple = root?.attrs?.tuple ?? "";
+    const rows = [{
+      key: `trace:${e.id}`, type: "trace", label: root?.name ?? "trace",
+      descriptor: trTextDescriptor(tuple || root?.attrs?.error || e.id, e.id),
+      traceId: e.id, spanId: root?.id ?? null, start, seq: e.seq ?? 0, error: hasError, durLabel,
+    }, ...toolSpans.map(toolRowFor)];
+    return { userRow: null, rows, userText: "", error: hasError };
+  }
+  const userRow = {
+    key: `user:${e.id}`, type: "user", label: "You",
+    descriptor: trTextDescriptor(userText, root?.name ?? e.id),
+    traceId: e.id, spanId: null, start, seq: e.seq ?? 0, error: hasError, durLabel,
+  };
+  const { content, toolNames } = trAssistantFromIo(io);
+  const toolNamesAll = [...new Set([...toolNames, ...toolSpans.map((s) => s.attrs?.name ?? "tool")])];
+  const assistantDesc = content
+    ? trTextDescriptor(content)
+    : toolNamesAll.length ? `tool calls: ${trTrunc(toolNamesAll.join(", "))}` : trTextDescriptor("", root?.name ?? e.id);
+  const rows = [{
+    key: `msg:${e.id}:assistant`, type: "assistant", label: "Assistant", descriptor: assistantDesc,
+    traceId: e.id, spanId: null, start, seq: e.seq ?? 0, error: hasError, durLabel,
+  }, ...toolSpans.map(toolRowFor)];
+  return { userRow, rows, userText, error: hasError };
+}
+function trGroupTraces(entries) {
+  const bySession = new Map();
+  const otherTurns = [];
+  for (const e of entries) {
+    const spans = trSpansOf(e);
+    if (!spans.length) continue;
+    const root = trRootOfSpans(spans);
+    const start = root?.start ?? e.start ?? 0;
+    const seq = e.seq ?? 0;
+    const session = trSessionOf(e);
+    const runId = trRunIdOf(e);
+    const part = trRowsForTrace(e);
+    const piece = { traceId: e.id, start, seq, userText: part.userText, userRow: part.userRow, rows: part.rows, error: part.error };
+    if (!session) {
+      otherTurns.push({ key: `trace:${e.id}`, runId: null, userText: null, userRow: null, rows: part.rows, traceIds: [e.id], start, seq, error: part.error });
+      continue;
+    }
+    let g = bySession.get(session);
+    if (!g) { g = { key: session, session, label: session.slice(0, 12), turns: [], start, seq, newestUser: "" }; bySession.set(session, g); }
+    const turnKey = runId ? `run:${runId}` : `trace:${e.id}`;
+    let turn = g.turns.find((t) => t.key === turnKey);
+    if (!turn) { turn = { key: turnKey, runId: runId ?? null, parts: [], traceIds: [], start, seq, error: false, userText: "", userRow: null, rows: [] }; g.turns.push(turn); }
+    turn.parts.push(piece);
+  }
+  const finishTurn = (turn) => {
+    const parts = [...turn.parts].sort((a, b) => (b.start - a.start) || (b.seq - a.seq));
+    turn.traceIds = parts.map((p) => p.traceId);
+    turn.rows = parts.flatMap((p) => p.rows);
+    turn.start = Math.max(...parts.map((p) => p.start));
+    turn.seq = Math.max(...parts.map((p) => p.seq));
+    turn.error = parts.some((p) => p.error);
+    const newest = parts.find((p) => p.userText) ?? parts[0];
+    turn.userText = newest?.userText ?? "";
+    turn.userRow = newest?.userRow ?? null;
+    delete turn.parts;
+    return turn;
+  };
+  const byNewest = (a, b) => (b.start - a.start) || (b.seq - a.seq);
+  const groups = [...bySession.values()].map((g) => {
+    g.turns = g.turns.map(finishTurn).sort(byNewest);
+    g.start = Math.max(...g.turns.map((t) => t.start));
+    g.seq = Math.max(...g.turns.map((t) => t.seq));
+    g.newestUser = g.turns[0]?.userText ?? "";
+    return g;
+  }).sort(byNewest);
+  otherTurns.sort(byNewest);
+  const other = {
+    key: TR_OTHER, session: null, label: TR_OTHER, turns: otherTurns,
+    start: otherTurns[0]?.start ?? 0, seq: otherTurns[0]?.seq ?? 0,
+    newestUser: "",
+  };
+  return { groups, other };
+}
+function trRowHtml(row, open) {
+  return `<button type="button" class="tr-row-btn tr-row-${esc(row.type)}" data-tr-row="${esc(row.key)}" data-tr-trace="${esc(row.traceId ?? "")}" data-state="${open ? "open" : "closed"}" aria-expanded="${open ? "true" : "false"}"><span class="tr-chev" aria-hidden="true">▸</span><span class="tr-badge">${esc(row.label ?? row.type)}</span><span class="tr-desc">${esc(row.descriptor ?? "")}</span>${row.error ? `<span class="tr-err" title="error in this trace">✗</span>` : ""}<span class="tr-dur">${esc(row.durLabel ?? "")}</span></button>`;
+}
+function trOpenGet(m, key) { return m.get(key) === true; }
+function trOpenSet(m, key, v) { if (v) m.set(key, true); else m.delete(key); }
+function trStructureKey(g, q, errOnly) {
+  const keys = [...g.groups, g.other].flatMap((gr) => [gr.key, ...gr.turns.flatMap((t) => [t.key, ...(t.userRow ? [t.userRow.key] : []), ...t.rows.map((r) => r.key)])]);
+  return [q, errOnly ? "err" : "all", ...keys].join("\n");
+}
+function trScrollAdjust(a) {
+  if (a.scrollTop <= 0) return 0;
+  if (a.scrollTop >= a.scrollHeight - a.clientHeight - 1) return Math.max(0, a.afterHeight - a.clientHeight);
+  return a.scrollTop + (a.afterHeight - a.scrollHeight);
+}
+function trFindRow(g, traceId) {
+  for (const gr of [...g.groups, g.other]) {
+    for (const t of gr.turns) {
+      if (!t.traceIds.includes(traceId)) continue;
+      const row = t.rows.find((r) => r.traceId === traceId) ?? t.rows[0];
+      return { groupKey: gr.key, turnKey: `turn:${gr.key}:${t.key}`, rowKey: row?.key ?? `trace:${traceId}` };
+    }
+  }
+  return null;
+}
+function trFilterGroups(g, q, errOnly) {
+  const needle = String(q ?? "").trim().toLowerCase();
+  const keepTurn = (gr, t) => {
+    if (errOnly && !t.error) return null;
+    let rows = t.rows;
+    if (errOnly) rows = rows.filter((r) => r.error);
+    if (!rows.length && t.rows.length) return null;
+    if (!needle) return { ...t, rows };
+    const hay = [t.userText, t.userRow?.descriptor ?? "", gr.key, ...rows.flatMap((r) => [r.label, r.type, r.descriptor, r.traceId])].join(" ").toLowerCase();
+    return hay.includes(needle) ? { ...t, rows } : null;
+  };
+  const groups = [];
+  let visibleRows = 0;
+  for (const gr of [...g.groups, g.other]) {
+    const turns = gr.turns.map((t) => keepTurn(gr, t)).filter(Boolean);
+    if (!turns.length) continue;
+    for (const t of turns) visibleRows += (t.userRow ? 1 : 0) + t.rows.length;
+    groups.push({ ...gr, turns });
+  }
+  return { groups, visibleRows };
+}
+// ---- end traces grouping ----
 
+// ---- traces styles (injected; tr- classes only, CSS variables only) ----
+(function trInjectStyles() {
+  if (document.getElementById("tr-style")) return;
+  document.head.insertAdjacentHTML("beforeend", `<style id="tr-style">
+.tr-group { border: 1px solid var(--line); border-radius: var(--r); background: var(--bg-2); margin-bottom: 8px; overflow: hidden; }
+.tr-group-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 8px 10px; border: 0; background: var(--surface); color: var(--fg); font: 600 12px var(--mono); text-align: left; cursor: pointer; }
+.tr-group-btn:hover { background: var(--bg); }
+.tr-group-btn .tr-chev { transition: transform 0.12s ease; }
+.tr-group-btn[data-state="open"] .tr-chev { transform: rotate(90deg); }
+.tr-group-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tr-group-meta { margin-left: auto; color: var(--dim); font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.tr-turns { padding: 6px; display: flex; flex-direction: column; gap: 6px; }
+.tr-group[data-state="closed"] .tr-turns { display: none; }
+.tr-turn { border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg); overflow: hidden; }
+.tr-turn[data-state="closed"] .tr-rows { display: none; }
+.tr-rows { padding: 0 6px 6px 18px; display: flex; flex-direction: column; gap: 4px; }
+.tr-row { min-width: 0; }
+.tr-row-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 7px 8px; border: 1px solid transparent; border-radius: var(--r-sm); background: none; color: var(--fg); font: 400 12px/1.4 var(--mono); text-align: left; cursor: pointer; }
+.tr-row-btn:hover { background: var(--surface); border-color: var(--line); }
+.tr-row-btn:focus-visible, .tr-group-btn:focus-visible, .tr-tabs button:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+.tr-row-btn .tr-chev { color: var(--dim); transition: transform 0.12s ease; flex: none; }
+.tr-row-btn[data-state="open"] .tr-chev { transform: rotate(90deg); color: var(--acc); }
+.tr-badge { flex: none; color: var(--acc); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+.tr-row-user .tr-badge { color: var(--blue); }
+.tr-row-tool .tr-badge { color: var(--vio); }
+.tr-row-trace .tr-badge { color: var(--mid); }
+.tr-desc { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tr-err { flex: none; color: var(--bad); }
+.tr-dur { flex: none; color: var(--dim); font-size: 11px; }
+.tr-body { margin: 0 6px 6px 26px; border-left: 2px solid var(--line-2); padding: 0 0 0 10px; min-width: 0; }
+.tr-tabs { display: flex; align-items: stretch; gap: 0; border-bottom: 1px solid var(--line); font: 400 11px var(--mono); flex-wrap: wrap; }
+.tr-tabs button { border: 0; border-right: 1px solid var(--line); background: none; color: var(--dim); padding: 6px 12px; cursor: pointer; font: inherit; letter-spacing: 0.08em; text-transform: uppercase; }
+.tr-tabs button:hover { color: var(--fg); }
+.tr-tabs button[aria-selected="true"] { color: var(--acc); box-shadow: inset 0 -2px var(--acc); }
+.tr-meta { align-self: center; padding: 0 10px; color: var(--dim); font-size: 11px; margin-left: auto; }
+.tr-out { min-width: 0; overflow: auto; }
+.tr-out pre { margin: 0; border: 0; border-radius: 0; background: none; padding: 10px 12px; font: 400 12px/1.55 var(--mono); white-space: pre-wrap; word-break: break-word; }
+.tr-empty { color: var(--dim); padding: 12px; }
+@media (max-width: 360px) { .tr-dur { display: none; } .tr-group-meta { display: none; } .tr-row-btn { font-size: 11px; } }
+</style>`);
+})();
+
+
+// Detail pane (inspector, live tail, entry points) lives in ui/traces-detail.js.

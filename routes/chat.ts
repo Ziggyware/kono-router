@@ -2,7 +2,7 @@
 import { ChatLifetime } from "./chat/lifetime.ts";
 import { chatEventBody, requestError } from "./chat/idle.ts";
 import { DEFAULT_MODEL_ID } from "../constants.ts";
-import { startTrace } from "../trace.ts";
+import { startTrace, sessionHash } from "../trace.ts";
 import { errText, strictErrors } from "../util.ts";
 import { sanitizeUpstreamError } from "../engine/dispatch.ts";
 import { SSE_HEADERS, honoApp } from "../state.ts";
@@ -46,7 +46,8 @@ honoApp.post("/v1/chat/completions", async (c) => {
     : undefined;
   const created = Math.floor(Date.now() / 1000);
   const tried = new Set<string>();
-  const root = startTrace("chat.completions", {}, c.req.header("traceparent"));
+  const session = await sessionHash(c);
+  const root = startTrace("chat.completions", { "run.id": runId, ...(session ? { session } : {}) }, c.req.header("traceparent"));
   const traceHeaders = { traceparent: root.traceparent };
   const degradedOpts = (err: unknown): DegradedOpts => ({
     id: completionId,

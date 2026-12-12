@@ -1,0 +1,243 @@
+// Transcript timeline: static rendering for the chat transcript —
+// groupTimelineEntries, the tl-* HTML builders, and timelineHtml.
+// Split out of ui/chat-render.js to stay under the 24 KB cohesive
+// ceiling; loaded right after it. Classic script: the functions are
+// called at paint time by ui/chat-render.js and the live slice, so load
+// order against the other slices only matters for the bundle markers,
+// not for evaluation.
+// ---- transcript timeline ----
+// The chat trace as a transcript: collapsed "Thought for N seconds" rows,
+// "Ran commands" rows per tool round, and per-call rows with COMMAND /
+// STDOUT panels and file-edit diffs. Grouping is pure (groupTimelineEntries);
+// rendering is incremental (paintTimeline): keyed row nodes are created
+// once, updated in place (textContent only) as frames arrive, and appended
+// — the card is never innerHTML-rebuilt per chunk, so streaming never loses
+// expanded state, focus, or scroll position, and completed rows are never
+// rebuilt. Display and persistence are separate: this runs on every paint,
+// never waiting on a save, a turn boundary, or stream end.
+const TL_RUN_RE = /^Running tool round (\d+):/;
+const TL_SEAM_RE = /^Tool round (\d+) finished; waiting for model/;
+
+/** Pure grouping of communications events + tool rows into transcript entries.
+ *  Entries, in chronological order:
+ *  {type:'thought', startSeconds, duration, lines} — duration null while live
+ *  {type:'commands', round, rows}
+ *  {type:'prose', text} — zero-duration thought lines, kept, never dropped. */
+function groupTimelineEntries(events, rows, live = false) {
+  const list = Array.isArray(events) ? events : [];
+  const byRound = new Map();
+  const nullRows = [];
+  for (const r of rows ?? []) {
+    if (r.round == null) nullRows.push(r);
+    else {
+      const arr = byRound.get(r.round) ?? [];
+      arr.push(r);
+      byRound.set(r.round, arr);
+    }
+  }
+  const runRounds = list.map((e) => TL_RUN_RE.exec(e.label)?.[1]).filter((x) => x != null).map(Number);
+  const lastRound = runRounds.length ? runRounds[runRounds.length - 1] : null;
+  const entries = [];
+  let thought = null;
+  let sawCommands = false;
+  const closeThought = (atSeconds) => {
+    if (!thought) return;
+    const duration = Math.max(0, atSeconds - thought.startSeconds);
+    if (duration === 0) {
+      // A thought that never got a second: its lines become top-level prose.
+      for (const line of thought.lines) entries.push({ type: "prose", text: line });
+    } else {
+      entries.push({ type: "thought", startSeconds: thought.startSeconds, duration, lines: thought.lines });
+    }
+    thought = null;
+  };
+  for (const event of list) {
+    const run = TL_RUN_RE.exec(event.label);
+    if (run) {
+      closeThought(event.seconds);
+      const round = Number(run[1]);
+      const entryRows = [...(byRound.get(round) ?? [])];
+      if (round === lastRound) entryRows.push(...nullRows);
+      entries.push({ type: "commands", round, rows: entryRows });
+      sawCommands = true;
+      continue;
+    }
+    if (TL_SEAM_RE.test(event.label)) {
+      // Seam: never rendered. It closes the round and opens the next thought.
+      closeThought(event.seconds);
+      thought = { startSeconds: event.seconds, lines: [] };
+      continue;
+    }
+    if (!thought) thought = { startSeconds: event.seconds, lines: [] };
+    thought.lines.push(event.label);
+  }
+  if (thought) {
+    if (live) {
+      entries.push({ type: "thought", startSeconds: thought.startSeconds, duration: null, lines: thought.lines });
+    } else if (list.length) {
+      closeThought(list[list.length - 1].seconds);
+    }
+  }
+  if (!sawCommands && (rows ?? []).length) {
+    entries.push({ type: "commands", round: null, rows: [...rows] });
+  }
+  entries.forEach((e, idx) => { e.index = idx; });
+  return entries;
+}
+
+function tlEntryKey(entry) {
+  if (entry.type === "thought") return `thought:${entry.startSeconds}`;
+  if (entry.type === "commands") return `round:${entry.round ?? "none"}`;
+  return `prose:${entry.index ?? 0}`;
+}
+function tlIsOpen(m, key, fallback) {
+  const open = m?._m?.tlOpen;
+  return open && key in open ? Boolean(open[key]) : fallback;
+}
+function tlSetOpen(m, key, open) {
+  const box = (m._m ??= {});
+  (box.tlOpen ??= {})[key] = Boolean(open);
+}
+function tlCopyRawFor(registry, key) {
+  return registry?.get(key) ?? null;
+}
+function tlThoughtLabel(entry, nowSeconds) {
+  if (entry.duration == null) {
+    const elapsed = Math.max(0, (nowSeconds ?? entry.startSeconds) - entry.startSeconds);
+    return elapsed >= 1 ? `Thinking… ${elapsed}s elapsed` : "Thinking…";
+  }
+  return `Thought for ${entry.duration} second${entry.duration === 1 ? "" : "s"}`;
+}
+function tlCallDur(row) {
+  return Number.isFinite(row.ms) && row.ms > 0 ? ms(row.ms) : "—";
+}
+function tlCallMark(row) {
+  if (row.running) return { cls: "", text: "…" };
+  if (row.ok === false) return { cls: "tl-bad", text: "✗" };
+  if (row.ok === true) return { cls: "tl-ok", text: "✓" };
+  return { cls: "", text: "" };
+}
+function tlCallLabel(row, info) {
+  if (info && info.kind !== "nochange" && info.diff) {
+    const stats = tlDiffStats(info.diff);
+    return `Edit ${info.path} +${stats.added} −${stats.removed} ×${stats.hunks}${info.truncated ? " (truncated)" : ""}`;
+  }
+  return `Used ${row.name}`;
+}
+/** STDOUT panel content by case. Never "No output" for a failure; never a
+ *  silent drop — truncation is labelled and the true length given when known. */
+function tlStdoutFor(row, cap) {
+  if (row.pending) return { text: "Waiting for result…", truncated: false, fullLength: 0 };
+  if (row.running) return { text: "Waiting for tool response…", truncated: false, fullLength: 0 };
+  if (row.ok === false && row.error) return { text: String(row.error), truncated: false, fullLength: 0 };
+  if (row.hidden || cap === 0) return { text: "Response hidden by output settings.", truncated: false, fullLength: 0 };
+  if (typeof row.response !== "string") return { text: "Response unavailable for this saved call.", truncated: false, fullLength: 0 };
+  if (row.ok === false) return { text: row.error || row.response || "Tool failed", truncated: false, fullLength: 0 };
+  if (row.response === "") return { text: "No output", truncated: false, fullLength: 0 };
+  const pretty = prettyToolText(row.response);
+  const clip = clipToolText(pretty, cap);
+  return { text: clip.text || "(empty response)", truncated: clip.truncated || row.resultTruncated, fullLength: pretty.length };
+}
+function tlToolsText(names) {
+  const joined = names.join(", ");
+  return joined.length > 60 ? joined.slice(0, 57) + "…" : joined;
+}
+function tlCommandPanelData(row, ctx, streaming) {
+  if (ctx.cap === 0) return { title: "COMMAND", text: "Request hidden by output settings.", copyKey: null, raw: null, partial: false };
+  const raw = typeof row.request === "string" ? row.request : prettyToolText(row.request);
+  const pretty = prettyToolText(row.request);
+  const clip = clipToolText(pretty, TOOL_ARG_CHARS);
+  const title = `COMMAND${streaming ? " · streaming" : ""}${clip.truncated ? " · truncated" : ""}`;
+  return { title, text: clip.text || "(no arguments)", copyKey: raw ? `${row.key}:command` : null, raw, partial: streaming };
+}
+function tlStdoutPanelData(row, ctx) {
+  const out = tlStdoutFor(row, ctx.cap);
+  let title = "STDOUT";
+  if (out.truncated) title += " · truncated";
+  if (out.truncated && !row.resultTruncated && out.fullLength > out.text.length) title += ` (${out.fullLength} chars)`;
+  const raw = typeof row.response === "string" && !row.hidden && ctx.cap !== 0 ? row.response : null;
+  return { title, text: out.text, copyKey: raw ? `${row.key}:stdout` : null, raw };
+}
+function tlPanelHtml(kind, data) {
+  return `<div class="tl-panel" data-tl-panel="${kind}"><div class="tl-panel-bar"><span class="tl-panel-title">${esc(data.title)}</span>${data.copyKey ? `<button type="button" class="tl-panel-copy" data-tl-copy="${esc(data.copyKey)}">Copy</button>` : ""}</div><pre${data.partial ? ` class="tl-partial"` : ""}>${esc(data.text)}</pre></div>`;
+}
+function tlCommandPanelHtml(row, ctx, streaming) {
+  const data = tlCommandPanelData(row, ctx, streaming);
+  if (data.copyKey && data.raw != null) ctx.registry?.set(data.copyKey, data.raw);
+  return tlPanelHtml("command", data);
+}
+function tlStdoutPanelHtml(row, ctx) {
+  const data = tlStdoutPanelData(row, ctx);
+  if (data.copyKey && data.raw != null) ctx.registry?.set(data.copyKey, data.raw);
+  return tlPanelHtml("stdout", data);
+}
+function tlDiffPanelHtml(row, info, ctx) {
+  const stats = tlDiffStats(info.diff);
+  ctx.registry?.set(`${row.key}:diff`, info.diff);
+  const bar = `<div class="tl-diff-bar"><span>${esc(info.path)}</span><span>+${stats.added} −${stats.removed}</span><button type="button" class="tl-panel-copy" data-tl-copy="${esc(row.key)}:diff">Copy patch</button></div>`;
+  const note = info.note ? `<div class="tl-thought-line">${esc(info.note)}</div>` : "";
+  return `<div class="tl-diff">${bar}${note}${tlDiffHtml(info.diff, { gutter: info.gutter, truncated: info.truncated, key: row.key })}</div>`;
+}
+function tlCallHtml(row, m, ctx, info) {
+  info ??= tlEditInfoForRow(row);
+  const key = `call:${row.key}`;
+  const open = tlIsOpen(m, key, row.pending === true);
+  const mark = tlCallMark(row);
+  const streaming = ctx.live && (row.running || row.pending);
+  const parts = [];
+  if (info && info.kind === "nochange") {
+    parts.push(`<div class="tl-panel" data-tl-panel="diff"><div class="tl-panel-bar"><span class="tl-panel-title">DIFF</span></div><div>No change</div></div>`);
+  } else if (info && info.diff) {
+    parts.push(tlDiffPanelHtml(row, info, ctx));
+  }
+  parts.push(tlCommandPanelHtml(row, ctx, streaming));
+  parts.push(tlStdoutPanelHtml(row, ctx));
+  return `<div class="tl-call${streaming ? " tl-running" : ""}"><button type="button" class="tl-call-btn${streaming ? " tl-running" : ""}" data-tl-key="${esc(key)}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-lbl">${esc(tlCallLabel(row, info))}</span><span${mark.cls ? ` class="${mark.cls}"` : ""}>${esc(mark.text)}</span><span class="tl-call-dur">${esc(tlCallDur(row))}</span></button><div class="tl-body"${open ? "" : " hidden"}>${parts.join("")}</div></div>`;
+}
+function tlEntryHtml(entry, m, ctx, isLast) {
+  if (entry.type === "prose") {
+    return `<div class="tl-entry" data-tl-key="prose:${entry.index ?? 0}"><div class="tl-thought-line">${esc(entry.text)}</div></div>`;
+  }
+  if (entry.type === "thought") {
+    const key = tlEntryKey(entry);
+    const open = tlIsOpen(m, key, ctx.live && isLast && entry.duration == null);
+    const running = ctx.live && entry.duration == null;
+    return `<div class="tl-entry"><button type="button" class="tl-row-btn${running ? " tl-running" : ""}" data-tl-key="${esc(key)}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-ico" aria-hidden="true"><svg aria-hidden="true"><use href="#i-sparkles"/></svg></span><span class="tl-lbl">${esc(tlThoughtLabel(entry, ctx.nowSeconds))}</span></button><div class="tl-body"${open ? "" : " hidden"}>${entry.lines.map((l) => `<div class="tl-thought-line">${esc(l)}</div>`).join("")}</div></div>`;
+  }
+  const key = tlEntryKey(entry);
+  const open = tlIsOpen(m, key, ctx.live && isLast);
+  const rows = entry.rows ?? [];
+  const running = ctx.live && rows.some((r) => r.running || r.pending);
+  const names = [...new Set(rows.map((r) => r.name))];
+  const totalMs = rows.reduce((s, r) => s + (Number.isFinite(r.ms) && r.ms > 0 ? r.ms : 0), 0);
+  const first = rows[0];
+  let prose = "";
+  if (first?.interim && ctx.cap !== 0) {
+    const clip = clipToolText(first.interim, Math.max(ctx.cap, TOOL_ARG_CHARS));
+    prose = `<div class="tl-thought-line" data-tl-prose>${esc(clip.text)}${clip.truncated || first.interimTruncated ? " · truncated" : ""}</div>`;
+  }
+  return `<div class="tl-entry"><button type="button" class="tl-row-btn${running ? " tl-running" : ""}" data-tl-key="${esc(key)}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-ico" aria-hidden="true"><svg aria-hidden="true"><use href="#i-terminal"/></svg></span><span class="tl-lbl">Ran commands</span><span class="tl-badge">${rows.length}</span><span class="tl-tools">${esc(tlToolsText(names))}</span><span class="tl-dur">${totalMs > 0 ? esc(ms(totalMs)) : "—"}</span>${entry.round != null ? `<span>round ${esc(entry.round)}</span>` : ""}</button><div class="tl-body"${open ? "" : " hidden"}>${prose}${rows.map((r) => tlCallHtml(r, m, ctx)).join("")}</div></div>`;
+}
+/** Full card as an HTML string, for tests only: live rendering never calls
+ *  this — paintTimeline builds keyed nodes via tlEntryHtml and reconciles
+ *  them in place per chunk instead of re-rendering the whole string. */
+function timelineHtml(m, i, prefs, registry, nowSeconds) {
+  const p = prefs ?? (typeof preferences !== "undefined" ? preferences : {});
+  if (!p.communicationLog) return "";
+  const k = m._m ?? {};
+  const events = k.communications ?? [];
+  if (!events.length) return "";
+  const rows = toolRowsFor(m, i);
+  const live = Boolean(k.live);
+  const entries = groupTimelineEntries(events, rows, live);
+  if (!entries.length) return "";
+  const ctx = {
+    cap: Number.isFinite(p.toolOutputChars) ? p.toolOutputChars : TOOL_ARG_CHARS,
+    registry: registry ?? null,
+    nowSeconds: nowSeconds ?? (events.length ? events[events.length - 1].seconds : 0),
+    live,
+  };
+  const lastIdx = entries.length - 1;
+  return `<div class="tl-card"><div class="tl-stack">${entries.map((e, idx) => tlEntryHtml(e, m, ctx, idx === lastIdx)).join("")}</div></div>`;
+}
+

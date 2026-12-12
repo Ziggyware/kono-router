@@ -12,7 +12,7 @@
 //   DELETE /v1/rag/collections/:name purge a collection (admin)
 
 import { honoApp } from "../state.ts";
-import { startTrace } from "../trace.ts";
+import { startTrace, sessionHash } from "../trace.ts";
 import { requireAdmin } from "../engine/core.ts";
 import { runTracedTool, toolCaps } from "../engine/dispatch.ts";
 import { store } from "../toolbox/store.ts";
@@ -24,7 +24,8 @@ const err = (c: Context, status: 400 | 502, message: string, type = "invalid_req
   c.json({ error: { message, type } }, status);
 
 async function runTool(c: Context, name: string, args: Json, timeoutMs?: number) {
-  const root = startTrace("rag.http", { tool: name }, c.req.header("traceparent"));
+  const session = await sessionHash(c);
+  const root = startTrace("rag.http", { tool: name, ...(session ? { session } : {}) }, c.req.header("traceparent"));
   const execution = await runTracedTool(c, root, { id: `${name}-http`, name, arguments: args }, { locals: {}, timeoutMs });
   root.end(execution.ok ? "ok" : "error", execution.ok ? {} : { error: String(execution.error).slice(0, 200) });
   return execution;

@@ -3,7 +3,7 @@
 
 import { listTools, defaultAutoToolNames, toToolSpecs, isStatefulTool, normalizeToolName } from "../tools.ts";
 import type { ToolFlavor } from "../tools.ts";
-import { startTrace } from "../trace.ts";
+import { startTrace, sessionHash } from "../trace.ts";
 import { clamp as clampNum } from "../math.ts";
 import { honoApp, KV_STORAGE_STATUS, TOOL_SKILLS, kv } from "../state.ts";
 import { hydrateToolSkills, hydrateForgedTools } from "../hydrate.ts";
@@ -114,7 +114,8 @@ honoApp.delete("/v1/tools/:name/parameter-defaults", requireAdmin, async (c) => 
 });
 
 honoApp.post("/v1/tools/execute", async (c) => {
-  const root = startTrace("tools.execute", {}, c.req.header("traceparent"));
+  const session = await sessionHash(c);
+  const root = startTrace("tools.execute", { ...(session ? { session } : {}) }, c.req.header("traceparent"));
   const traceHeaders = { traceparent: root.traceparent };
   try {
     const body = await c.req.json().catch(() => ({} as Json)) as Json;

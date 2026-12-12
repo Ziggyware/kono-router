@@ -1721,3 +1721,69 @@ select.tool-form-in { background: var(--bg-3); color: var(--fg); }
 .runs-banner-actions { display:flex; gap:6px; }
 .chat-communications ol { list-style:none; margin:4px 0 0; padding:0; max-height:190px; overflow-y:auto; }
 .chat-communications time { color:var(--fg); font-variant-numeric:tabular-nums; }
+
+/* Chat-transcript timeline (Packet S styles; markup by Packet R).
+   Rounded bordered card, vertical stack, plain button rows; expanding a row
+   reveals content indented behind a 2px rail. Only repo CSS variables. */
+.tl-card { border: 1px solid var(--line); border-radius: var(--r); background: var(--bg-2); min-width: 0; overflow: hidden; }
+.tl-stack { display: grid; gap: 6px; padding: 8px 10px; min-width: 0; }
+.tl-entry { min-width: 0; }
+button.tl-row-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 6px 8px; border: 0; border-radius: var(--r-sm); background: none; color: var(--mid); font: 400 12px/1.5 var(--sans); text-align: left; cursor: pointer; }
+button.tl-row-btn:hover { background: var(--surface); color: var(--fg); }
+.tl-chev { flex: none; color: var(--dim); font-size: 9px; line-height: 1; transition: transform .16s; }
+/* Chevron state lives on the button (data-state + aria-expanded), never on
+   .tl-entry, so both button kinds rotate on aria-expanded. */
+button.tl-row-btn[aria-expanded="true"] .tl-chev, button.tl-call-btn[aria-expanded="true"] .tl-chev { transform: rotate(90deg); }
+.tl-ico { flex: none; color: var(--dim); }
+.tl-lbl { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mid); }
+button.tl-row-btn:hover .tl-lbl { color: var(--fg); }
+.tl-badge { flex: none; color: var(--mid); background: var(--surface-2); border: 1px solid var(--line); border-radius: 99px; padding: 1px 7px; font: 400 10.5px/1.4 var(--mono); }
+.tl-tools { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); font: 400 11px/1.5 var(--mono); }
+.tl-dur { flex: none; margin-left: auto; color: var(--dim); font: 400 11px/1.5 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tl-body { display: grid; gap: 6px; margin: 2px 0 4px 14px; padding-left: 10px; border-left: 2px solid var(--line-2); min-width: 0; }
+/* Bodies hide via the `hidden` attribute on .tl-body itself (set in
+   chat-render.js); no [data-state] rule — data-state lives on the button. */
+.tl-thought-line { margin: 0; color: var(--mid); font: 400 11.5px/1.65 var(--mono); white-space: pre-wrap; word-break: break-word; }
+.tl-call { min-width: 0; }
+button.tl-call-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 4px 8px; border: 0; border-radius: var(--r-sm); background: none; color: var(--mid); font: 400 11px/1.5 var(--mono); text-align: left; cursor: pointer; }
+button.tl-call-btn:hover { background: var(--surface); color: var(--fg); }
+.tl-call-dur { flex: none; margin-left: auto; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tl-ok { flex: none; color: var(--ok); }
+.tl-bad { flex: none; color: var(--bad); }
+.tl-panel { border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg-3); overflow: hidden; min-width: 0; }
+.tl-panel-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 6px 12px; background: var(--surface-2); border-bottom: 1px solid var(--line); font-size: 11px; }
+.tl-panel-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); font: 600 10px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .06em; }
+.tl-panel-copy { flex: none; padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; background: none; color: var(--dim); font: 400 10.5px/1.6 var(--mono); cursor: pointer; }
+.tl-panel-copy:hover { color: var(--acc); border-color: var(--acc-line); }
+.tl-panel pre { margin: 0; padding: 8px 12px; max-height: 260px; overflow: auto; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; background: transparent; border: 0; border-radius: 0; font: 400 11px/1.55 var(--mono); color: var(--fg); }
+.tl-diff { border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg-3); overflow: hidden; min-width: 0; }
+.tl-diff-bar { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 12px; background: var(--surface-2); border-bottom: 1px solid var(--line-2); color: var(--mid); font: 400 11px/1.4 var(--mono); }
+.tl-diff-bar > span:first-child { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tl-diff-bar > span:nth-child(2) { flex: none; color: var(--dim); white-space: nowrap; }
+/* Gutter is a grid column outside <pre><code>: .hl-diff-line stays inline. */
+.tl-diff-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; min-width: 0; }
+.tl-gutter { min-width: 0; padding: 8px 8px 8px 12px; border-right: 1px solid var(--line); color: var(--dim); font: 400 11px/1.55 var(--mono); text-align: right; white-space: pre; user-select: none; }
+.tl-diff-grid pre { min-width: 0; margin: 0; padding: 8px 0; max-height: 320px; overflow: auto; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; background: transparent; border: 0; border-radius: 0; font: 400 11px/1.55 var(--mono); color: var(--fg); }
+.tl-diff .hl-diff-add { color: var(--ok); }
+.tl-diff .hl-diff-del { color: var(--bad); }
+.tl-diff .hl-diff-hunk { color: var(--vio); }
+.tl-hunk { display: block; width: 100%; padding: 4px 8px; border: 0; border-top: 1px solid var(--line); background: var(--surface); color: var(--vio); font: 400 11px/1.5 var(--mono); text-align: center; cursor: pointer; }
+.tl-hunk:hover { background: var(--surface-2); color: var(--fg); }
+/* In-progress rows read as LIVE: accent tint + accent edge + pulsing dot
+   + accent clock, distinct from completed rows. Reuses blink keyframes. */
+button.tl-row-btn.tl-running, button.tl-call-btn.tl-running { background: var(--acc-soft); box-shadow: inset 2px 0 0 var(--acc); }
+button.tl-row-btn.tl-running::before, button.tl-call-btn.tl-running::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 99px; background: var(--acc); animation: blink 1.1s steps(2) infinite; }
+.tl-running .tl-ico { color: var(--acc); }
+.tl-running .tl-dur, .tl-running .tl-call-dur { color: var(--acc); }
+.tl-running .tl-lbl { color: var(--fg); }
+/* Partial arguments: dim with a dotted underline and a "still coming" marker. */
+.tl-partial { color: var(--dim); border-bottom: 1px dotted var(--line-2); }
+.tl-partial::after { content: " …"; color: var(--acc); }
+@media (max-width: 600px) {
+  .tl-stack { padding: 6px 8px; }
+  .tl-body { margin-left: 8px; padding-left: 8px; }
+  button.tl-row-btn, button.tl-call-btn { padding-left: 6px; padding-right: 6px; }
+  .tl-panel pre { max-height: 200px; }
+  .tl-diff-grid pre { max-height: 240px; }
+}
+/* End chat-transcript timeline */

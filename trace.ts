@@ -17,6 +17,10 @@ export interface SpanRec {
   status: SpanStatus;
   attrs: Record<string, Attr>;
   events: Array<{ t: number; name: string; attrs?: Record<string, Attr> }>;
+  /** SHA-256 hex of the caller's session header value (never the raw value:
+   *  the raw session is bearer-ish and must not land in spans, attrs, or
+   *  OTel). Absent on spans that predate stamping and on unstamped traces. */
+  session?: string;
   /** Request/response bodies (JSON, capped), for the admin panel only: never exported to OTel. */
   io?: { request?: string; response?: string };
 }
@@ -54,7 +58,7 @@ function publish(type: TraceEvent["type"], trace: string, span: SpanRec) {
 
 export class Span {
   readonly rec: SpanRec;
-  constructor(readonly traceId: string, readonly otelSpan: OSpan, name: string, parent: string | null, attrs: Attrs) {
+  constructor(readonly traceId: string, readonly otelSpan: OSpan, name: string, parent: string | null, attrs: Attrs, session?: string) {
     const sc = otelSpan.spanContext();
     this.rec = {
       id: INVALID.test(sc.spanId) ? hex(8) : sc.spanId,
@@ -65,6 +69,7 @@ export class Span {
       status: "unset",
       attrs: clean(attrs),
       events: [],
+      ...(session !== undefined ? { session } : {}),
     };
     ring.get(traceId)?.spans.push(this.rec);
     publish("start", traceId, this.rec);
@@ -72,7 +77,7 @@ export class Span {
 
   child(name: string, attrs: Attrs = {}): Span {
     const ctx = otel.setSpan(context.active(), this.otelSpan);
-    return new Span(this.traceId, tracer.startSpan(name, { attributes: clean(attrs) }, ctx), name, this.rec.id, attrs);
+    return new Span(this.traceId, tracer.startSpan(name, { attributes: clean(attrs) }, ctx), name, this.rec.id, attrs, this.rec.session);
   }
 
   set(attrs: Attrs): this {
@@ -126,16 +131,51 @@ export class Span {
 
 const TRACEPARENT = /^00-([0-9a-f]{32})-([0-9a-f]{16})-[0-9a-f]{2}$/;
 
-/** Opens a root span. Joins the caller's W3C trace when OTel is off; OTel's own context wins otherwise. */
+/** Session header names, in priority order — the same chain toolNamespace() reads. */
+export const SESSION_HEADERS = ["x-kono-session", "x-nokey-session", "x-session-id"] as const;
+
+/**
+ * SHA-256 hex of the session header value, session-only (never auth — the
+ * auth-first ownerKey must NOT be used as the grouping key: one key plus two
+ * sessions would merge). Empty/missing session → undefined (no stamp).
+ * The RAW header value is hashed, exactly as sent: no normalisation or
+ * truncation, so distinct sessions can never collide into one group. The
+ * hash — never the raw value — is what reaches spans, attrs, and OTel.
+ */
+export async function sessionHash(
+  c: { req: { header(name: string): string | undefined } },
+): Promise<string | undefined> {
+  let raw = "";
+  for (const h of SESSION_HEADERS) {
+    const v = c.req.header(h);
+    if (v !== undefined && v !== "") {
+      raw = v;
+      break;
+    }
+  }
+  if (!raw) return undefined;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * Opens a root span. Joins the caller's W3C trace when OTel is off; OTel's own context wins otherwise.
+ * A `session` attr carries the session hash (see sessionHash): it is consumed
+ * here into the span's top-level `session` field and never forwarded to the
+ * OTel span or kept in `attrs`, so no session material — raw or hashed —
+ * leaks into the OTel attribute stream.
+ */
 export function startTrace(name: string, attrs: Attrs = {}, traceparent?: string | null): Span {
-  const o = tracer.startSpan(name, { attributes: clean(attrs) }, context.active());
+  const { session, ...rest } = attrs;
+  const stamp = typeof session === "string" && session !== "" ? session : undefined;
+  const o = tracer.startSpan(name, { attributes: clean(rest) }, context.active());
   const sc = o.spanContext();
   const inbound = traceparent ? TRACEPARENT.exec(traceparent.trim().toLowerCase()) : null;
   const traceId = !INVALID.test(sc.traceId) ? sc.traceId : inbound && !INVALID.test(inbound[1]) ? inbound[1] : hex(16);
   // A joined trace already in the ring keeps its spans (in-process sub-requests nest under their parent).
   if (!ring.has(traceId)) ring.set(traceId, { id: traceId, spans: [] });
   while (ring.size > RING_MAX) ring.delete(ring.keys().next().value!);
-  const span = new Span(traceId, o, name, inbound?.[2] ?? null, attrs);
+  const span = new Span(traceId, o, name, inbound?.[2] ?? null, rest, stamp);
   return span;
 }
 
@@ -145,12 +185,69 @@ export function getTrace(id: string): TraceRec | undefined {
   return ring.get(id);
 }
 
-export function listTraces(limit = 100): Array<{ id: string; root: SpanRec; spans: number; errors: number }> {
-  const out = [];
+const NEWEST_USER_MAX = 120;
+
+/** Text of one message's content: a plain string, or OpenAI content parts joined. */
+function messageText(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (Array.isArray(content)) {
+    return content
+      .map((p) => p && typeof p === "object" && typeof (p as { text?: unknown }).text === "string" ? (p as { text: string }).text : "")
+      .join("");
+  }
+  return "";
+}
+
+/**
+ * Newest user-message text for a trace, read off the root's stored request
+ * body (the ring holds full TraceRecs, so this costs no extra fetch).
+ * "" when the root has no request io, no messages, or no usable user text.
+ * Longer than 120 chars → first 120 chars + "…".
+ */
+export function newestUserOf(root: SpanRec): string {
+  try {
+    const req = root.io?.request;
+    if (!req) return "";
+    const parsed: unknown = JSON.parse(req);
+    const messages = (parsed as { messages?: unknown })?.messages;
+    if (!Array.isArray(messages)) return "";
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const m = messages[i] as { role?: unknown; content?: unknown };
+      if (m && typeof m === "object" && m.role === "user") {
+        const text = messageText(m.content).trim();
+        if (text) return text.length > NEWEST_USER_MAX ? text.slice(0, NEWEST_USER_MAX) + "…" : text;
+      }
+    }
+  } catch { /* unparsable io is not a user message */ }
+  return "";
+}
+
+export interface TraceListEntry {
+  id: string;
+  root: SpanRec;
+  spans: number;
+  errors: number;
+  /** Session hash of the trace's root ("" when the trace is unstamped). */
+  session: string;
+  /** Newest user-message text for the trace ("" when unavailable). */
+  newestUser: string;
+}
+
+export function listTraces(limit = 100): TraceListEntry[] {
+  const out: TraceListEntry[] = [];
   for (const t of [...ring.values()].reverse()) {
     if (out.length >= limit) break;
     const root = t.spans[0];
-    if (root) out.push({ id: t.id, root, spans: t.spans.length, errors: t.spans.filter((s) => s.status === "error").length });
+    if (root) {
+      out.push({
+        id: t.id,
+        root,
+        spans: t.spans.length,
+        errors: t.spans.filter((s) => s.status === "error").length,
+        session: root.session ?? "",
+        newestUser: newestUserOf(root),
+      });
+    }
   }
   return out;
 }

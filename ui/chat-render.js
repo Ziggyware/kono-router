@@ -79,21 +79,10 @@ function paint(el, m, i) {
   if (live && k.trace) meta.push(`<button data-act="trace" data-tr="${esc(k.trace)}" title="View trace (requires admin access)">trace</button>`);
   if (k.tuple) meta.push(`<b title="${esc(k.provider ?? "")}">${esc(k.tuple)}</b>`);
   $(".meta", el).innerHTML = meta.join("");
-  let communications = el.querySelector('.chat-communications');
-  if (preferences.communicationLog && k.communications?.length) {
-    if (!communications) {
-      communications = document.createElement('details');
-      communications.className = 'chat-communications';
-      communications.addEventListener('toggle', () => { communications.dataset.touched = '1'; });
-      $('.meta', el).after(communications);
-    }
-    const events = k.communications;
-    const last = events[events.length - 1];
-    // Expandable system-activity timeline: open while live (unless the
-    // user folded it), folded once done so completed answers stay clean.
-    communications.open = communications.dataset.touched ? communications.open : live;
-    communications.innerHTML = `<summary>System activity · ${events.length} phase${events.length === 1 ? '' : 's'} · ${esc(last.label)} <time>${esc(String(last.seconds))}s</time></summary><ol>${events.map(event => `<li><time>${esc(String(event.seconds))}s</time> ${esc(event.label)}</li>`).join('')}</ol>`;
-  } else communications?.remove();
+  // Transcript timeline: keyed row nodes updated in place per paint (see
+  // paintTimeline) — never an innerHTML rebuild of the card per chunk, so
+  // streaming never loses expanded state, focus, or scroll position.
+  paintTimeline(el, m, i);
   const rs = $("details.rs", el);
   if (m.reasoning_content) {
     rs.hidden = false;
@@ -212,6 +201,14 @@ function rsStrip(mix) {
   return `<span class="rstrip" aria-hidden="true">${["plan", "check", "doubt", "done", "q", ""].filter((c) => mix[c]).map((c) => `<i style="flex:${mix[c]};background:var(${RK_VAR[c]})"></i>`).join("")}</span>`;
 }
 thread.onclick = async (e) => {
+  // Timeline controls (row/call toggles, hunk expand, panel copy) update
+  // their node in place and never trigger a repaint.
+  const tlTarget = e.target.closest?.(".tl-row-btn, .tl-call-btn, .tl-hunk, .tl-panel-copy");
+  if (tlTarget) {
+    const art = tlTarget.closest("article");
+    const mm = art ? conv.messages[Number(art.dataset.i)] : null;
+    if (art && mm) { await tlHandleClick(art, mm, tlTarget); return; }
+  }
   const diffBtn = e.target.closest('.btn-copy-diff');
   if (diffBtn && !diffBtn.dataset.act) {
     const block = diffBtn.closest('.code-block, .tc-diff, .tc');
@@ -247,4 +244,5 @@ thread.onclick = async (e) => {
     saveConv(); renderThread(); complete();
   }
 };
+
 

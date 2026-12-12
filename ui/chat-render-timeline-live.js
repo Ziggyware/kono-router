@@ -1,0 +1,375 @@
+// Transcript timeline: incremental live rendering — keyed row nodes
+// updated in place per chunk (paintTimeline and the tlUpdate*/tlIndex*
+// helpers), so streamed content appears as it arrives without a full
+// re-render. Split out of ui/chat-render.js to stay under the 24 KB
+// cohesive ceiling; loaded right after ui/chat-render-timeline.js.
+// Classic script: called at paint/stream time by ui/chat-render.js.
+// ---- incremental timeline rendering (keyed nodes, in-place updates) ----
+function tlNodeKey(root) {
+  const btn = root.querySelector("[data-tl-key]");
+  if (btn) return btn.getAttribute("data-tl-key");
+  return root.getAttribute("data-tl-key");
+}
+function tlUnclassedSpan(btn) {
+  if (!btn) return null;
+  for (const child of btn.children ?? []) {
+    if (child.tagName === "SPAN" && !child.className) return child;
+  }
+  return null;
+}
+function tlMarkSpan(btn) {
+  if (!btn) return null;
+  for (const child of btn.children ?? []) {
+    if (child.tagName !== "SPAN") continue;
+    const cls = child.className;
+    if (cls === "tl-chev" || cls === "tl-lbl" || cls === "tl-call-dur") continue;
+    return child;
+  }
+  return null;
+}
+function tlIndexPanel(el) {
+  return { root: el, titleEl: el.querySelector(".tl-panel-title"), preEl: el.querySelector("pre"), barEl: el.querySelector(".tl-panel-bar") };
+}
+function tlIndexCall(root, key) {
+  const node = { key, kind: "call", root, diffText: null, panels: {} };
+  node.btn = root.querySelector(".tl-call-btn");
+  node.body = root.querySelector(".tl-body");
+  node.labelEl = node.btn ? node.btn.querySelector(".tl-lbl") : null;
+  node.markEl = tlMarkSpan(node.btn);
+  node.durEl = node.btn ? node.btn.querySelector(".tl-call-dur") : null;
+  if (node.body) {
+    for (const panel of node.body.querySelectorAll("[data-tl-panel]")) {
+      node.panels[panel.getAttribute("data-tl-panel")] = tlIndexPanel(panel);
+    }
+  }
+  return node;
+}
+function tlIndexNode(root, key, entry) {
+  const kind = entry.type;
+  const node = { key, kind, root, calls: new Map() };
+  if (kind === "prose") {
+    node.lineEl = root.querySelector(".tl-thought-line");
+    return node;
+  }
+  node.btn = root.querySelector(".tl-row-btn, .tl-call-btn");
+  node.body = root.querySelector(".tl-body");
+  node.labelEl = node.btn ? node.btn.querySelector(".tl-lbl") : null;
+  if (kind === "thought") {
+    node.lines = [...root.querySelectorAll(".tl-thought-line")];
+    return node;
+  }
+  node.badgeEl = node.btn ? node.btn.querySelector(".tl-badge") : null;
+  node.toolsEl = node.btn ? node.btn.querySelector(".tl-tools") : null;
+  node.durEl = node.btn ? node.btn.querySelector(".tl-dur") : null;
+  node.roundEl = tlUnclassedSpan(node.btn);
+  node.proseEl = node.body ? node.body.querySelector("[data-tl-prose]") : null;
+  const byKey = new Map((entry.rows ?? []).map((r) => [`call:${r.key}`, r]));
+  for (const callRoot of node.body ? [...node.body.querySelectorAll(".tl-call")] : []) {
+    const callBtn = callRoot.querySelector(".tl-call-btn");
+    const callKey = callBtn ? callBtn.getAttribute("data-tl-key") : null;
+    if (!callKey) continue;
+    const callNode = tlIndexCall(callRoot, callKey);
+    const row = byKey.get(callKey);
+    if (row) {
+      const info = tlEditInfoForRow(row);
+      callNode.diffText = info && info.diff ? info.diff : null;
+    }
+    node.calls.set(callKey, callNode);
+  }
+  return node;
+}
+function tlCreateNodeFromHtml(html) {
+  const tmp = document.createElement("div");
+  tmp.innerHTML = html;
+  return tmp.firstElementChild;
+}
+function tlCreateEntryNode(entry, m, ctx, isLast) {
+  const root = tlCreateNodeFromHtml(tlEntryHtml(entry, m, ctx, isLast));
+  return tlIndexNode(root, tlEntryKey(entry), entry);
+}
+function tlCreateCallNode(row, m, ctx) {
+  const info = tlEditInfoForRow(row);
+  const root = tlCreateNodeFromHtml(tlCallHtml(row, m, ctx, info));
+  const node = tlIndexCall(root, `call:${row.key}`);
+  node.diffText = info && info.diff ? info.diff : null;
+  return node;
+}
+/** Auto open/close for rows the reader has not touched (btn._tlUser marks
+ *  a manual toggle). A running entry stays open; a finished one folds
+ *  unless the reader opened it — the DOM state is never forced over them. */
+function tlApplyOpen(node, m, key, fallback) {
+  if (!node.btn || !node.body) return;
+  if (node.btn._tlUser) return;
+  const want = tlIsOpen(m, key, fallback);
+  const isOpen = node.btn.getAttribute("aria-expanded") === "true";
+  if (want === isOpen) return;
+  node.btn.setAttribute("aria-expanded", String(want));
+  node.btn.setAttribute("data-state", want ? "open" : "closed");
+  node.body.hidden = !want;
+}
+function tlUpdateInterim(node, entry, ctx) {
+  const first = entry.rows?.[0];
+  const interim = first?.interim;
+  const body = node.body;
+  if (!body) return;
+  if (interim && ctx.cap !== 0) {
+    const clip = clipToolText(interim, Math.max(ctx.cap, TOOL_ARG_CHARS));
+    const text = clip.text + (clip.truncated || first.interimTruncated ? " · truncated" : "");
+    if (!node.proseEl) {
+      const div = document.createElement("div");
+      div.className = "tl-thought-line";
+      div.setAttribute("data-tl-prose", "");
+      body.insertBefore(div, body.firstElementChild);
+      node.proseEl = div;
+    }
+    if (node.proseEl.textContent !== text) node.proseEl.textContent = text;
+  } else if (node.proseEl) {
+    node.proseEl.remove();
+    node.proseEl = null;
+  }
+}
+function tlUpdateCopyButton(panel, data) {
+  if (!panel.barEl) return;
+  let btn = panel.barEl.querySelector(".tl-panel-copy");
+  if (!data.copyKey) {
+    if (btn) btn.remove();
+    return;
+  }
+  if (!btn) {
+    btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "tl-panel-copy";
+    btn.textContent = "Copy";
+    panel.barEl.appendChild(btn);
+  }
+  if (btn.getAttribute("data-tl-copy") !== data.copyKey) btn.setAttribute("data-tl-copy", data.copyKey);
+}
+function tlUpdatePanel(node, kind, data, ctx) {
+  let panel = node.panels?.[kind];
+  if (!panel) {
+    const root = tlCreateNodeFromHtml(tlPanelHtml(kind, data));
+    if (!root) return;
+    if (kind === "stdout") node.body.appendChild(root);
+    else {
+      const after = node.body.querySelector('[data-tl-panel="stdout"]');
+      node.body.insertBefore(root, after);
+    }
+    panel = node.panels[kind] = tlIndexPanel(root);
+  }
+  if (panel.titleEl && panel.titleEl.textContent !== data.title) panel.titleEl.textContent = data.title;
+  if (panel.preEl && panel.preEl.textContent !== data.text) panel.preEl.textContent = data.text;
+  // Streaming arguments stay marked partial until the call finishes; the
+  // command panel is the only one that ever carries partial data.
+  if (panel.preEl) panel.preEl.classList.toggle("tl-partial", Boolean(data.partial));
+  tlUpdateCopyButton(panel, data);
+  if (data.copyKey && data.raw != null) ctx.registry?.set(data.copyKey, data.raw);
+  else if (data.copyKey) ctx.registry?.delete(data.copyKey);
+}
+function tlUpdateCallDiff(node, row, info, ctx) {
+  const body = node.body;
+  if (!body) return;
+  const diffEl = body.querySelector(".tl-diff");
+  const noChangeEl = body.querySelector('[data-tl-panel="diff"]');
+  if (info && info.kind === "nochange") {
+    if (diffEl) { diffEl.remove(); node.diffText = null; }
+    if (!noChangeEl) {
+      const el = tlCreateNodeFromHtml(`<div class="tl-panel" data-tl-panel="diff"><div class="tl-panel-bar"><span class="tl-panel-title">DIFF</span></div><div>No change</div></div>`);
+      if (el) body.insertBefore(el, body.firstElementChild);
+    }
+    return;
+  }
+  if (noChangeEl) noChangeEl.remove();
+  if (!info || !info.diff) {
+    if (diffEl) { diffEl.remove(); node.diffText = null; }
+    ctx.registry?.delete(`${row.key}:diff`);
+    return;
+  }
+  // The diff text is stable once a call finishes, so completed rows are
+  // never rebuilt; while streaming, a changed preview rebuilds just this panel.
+  if (diffEl && node.diffText === info.diff) return;
+  ctx.registry?.set(`${row.key}:diff`, info.diff);
+  const el = tlCreateNodeFromHtml(tlDiffPanelHtml(row, info, ctx));
+  if (!el) return;
+  if (diffEl) body.replaceChild(el, diffEl);
+  else body.insertBefore(el, body.firstElementChild);
+  node.diffText = info.diff;
+}
+function tlUpdateCall(node, row, m, ctx) {
+  const info = tlEditInfoForRow(row);
+  const label = tlCallLabel(row, info);
+  if (node.labelEl && node.labelEl.textContent !== label) node.labelEl.textContent = label;
+  const mark = tlCallMark(row);
+  if (node.markEl) {
+    if (node.markEl.textContent !== mark.text) node.markEl.textContent = mark.text;
+    if (node.markEl.className !== mark.cls) node.markEl.className = mark.cls;
+  }
+  const dur = tlCallDur(row);
+  if (node.durEl && node.durEl.textContent !== dur) node.durEl.textContent = dur;
+  const streaming = ctx.live && (row.running || row.pending);
+  // tl-running lives on the .tl-call div (asserted by the transcript tests)
+  // AND on the call button, which is what the live-treatment CSS targets.
+  node.root.classList.toggle("tl-running", streaming);
+  if (node.btn) node.btn.classList.toggle("tl-running", streaming);
+  tlUpdateCallDiff(node, row, info, ctx);
+  tlUpdatePanel(node, "command", tlCommandPanelData(row, ctx, streaming), ctx);
+  tlUpdatePanel(node, "stdout", tlStdoutPanelData(row, ctx), ctx);
+  tlApplyOpen(node, m, node.key, row.pending === true);
+}
+function tlUpdateEntry(node, entry, m, ctx, isLast) {
+  if (entry.type === "prose") {
+    if (node.lineEl && node.lineEl.textContent !== entry.text) node.lineEl.textContent = entry.text;
+    return;
+  }
+  if (entry.type === "thought") {
+    const label = tlThoughtLabel(entry, ctx.nowSeconds);
+    if (node.labelEl && node.labelEl.textContent !== label) node.labelEl.textContent = label;
+    if (node.btn) node.btn.classList.toggle("tl-running", ctx.live && entry.duration == null);
+    const body = node.body;
+    if (body) {
+      node.lines = node.lines ?? [];
+      entry.lines.forEach((text, idx) => {
+        let lineEl = node.lines[idx];
+        if (!lineEl) {
+          lineEl = document.createElement("div");
+          lineEl.className = "tl-thought-line";
+          body.appendChild(lineEl);
+          node.lines[idx] = lineEl;
+        }
+        if (lineEl.textContent !== text) lineEl.textContent = text;
+      });
+      while (node.lines.length > entry.lines.length) node.lines.pop().remove();
+    }
+    tlApplyOpen(node, m, node.key, ctx.live && isLast && entry.duration == null);
+    return;
+  }
+  const rows = entry.rows ?? [];
+  if (node.badgeEl && node.badgeEl.textContent !== String(rows.length)) node.badgeEl.textContent = String(rows.length);
+  const toolsText = tlToolsText([...new Set(rows.map((r) => r.name))]);
+  if (node.toolsEl && node.toolsEl.textContent !== toolsText) node.toolsEl.textContent = toolsText;
+  const totalMs = rows.reduce((s, r) => s + (Number.isFinite(r.ms) && r.ms > 0 ? r.ms : 0), 0);
+  const durText = totalMs > 0 ? ms(totalMs) : "—";
+  if (node.durEl && node.durEl.textContent !== durText) node.durEl.textContent = durText;
+  if (node.btn) node.btn.classList.toggle("tl-running", ctx.live && rows.some((r) => r.running || r.pending));
+  if (node.roundEl) {
+    const rt = `round ${entry.round ?? "—"}`;
+    if (node.roundEl.textContent !== rt) node.roundEl.textContent = rt;
+  }
+  tlUpdateInterim(node, entry, ctx);
+  const seenCalls = new Set();
+  rows.forEach((row, idx) => {
+    const callKey = `call:${row.key}`;
+    seenCalls.add(callKey);
+    let callNode = node.calls.get(callKey);
+    if (!callNode) {
+      callNode = tlCreateCallNode(row, m, ctx);
+      node.calls.set(callKey, callNode);
+    } else {
+      tlUpdateCall(callNode, row, m, ctx);
+    }
+    const offset = node.proseEl ? 1 : 0;
+    const at = node.body.children[idx + offset];
+    if (at !== callNode.root) node.body.insertBefore(callNode.root, at ?? null);
+  });
+  for (const [callKey, callNode] of [...node.calls]) {
+    if (!seenCalls.has(callKey)) { callNode.root.remove(); node.calls.delete(callKey); }
+  }
+  tlApplyOpen(node, m, node.key, ctx.live && isLast);
+}
+/** Incremental timeline paint. Entries are keyed (thought:<startSeconds> /
+ *  round:<n> / prose:<index> / call:<key>); nodes are created once, updated
+ *  in place, appended in order, and dropped when their entry disappears.
+ *  Never touches scrollTop; never rebuilds the card. */
+function paintTimeline(el, m, i) {
+  const k = m._m ?? {};
+  const p = typeof preferences !== "undefined" ? preferences : {};
+  const events = Array.isArray(k.communications) ? k.communications : [];
+  const live = Boolean(k.live);
+  const card = el.querySelector(".tl-card");
+  if (!p.communicationLog || !events.length) {
+    card?.remove();
+    if (el._tl) delete el._tl;
+    return;
+  }
+  const rows = toolRowsFor(m, i);
+  const entries = groupTimelineEntries(events, rows, live);
+  if (!entries.length) {
+    card?.remove();
+    if (el._tl) delete el._tl;
+    return;
+  }
+  const st = el._tl ??= { nodes: new Map(), raw: new Map() };
+  const nowSeconds = k.activity ? Math.max(0, Math.floor((performance.now() - k.activity.started) / 1000)) : events[events.length - 1].seconds;
+  const ctx = {
+    cap: Number.isFinite(p.toolOutputChars) ? p.toolOutputChars : TOOL_ARG_CHARS,
+    registry: st.raw,
+    nowSeconds,
+    live,
+  };
+  let stack = card?.querySelector(".tl-stack");
+  if (!card || !stack) {
+    const fresh = document.createElement("div");
+    fresh.className = "tl-card";
+    const stackEl = document.createElement("div");
+    stackEl.className = "tl-stack";
+    fresh.appendChild(stackEl);
+    const md = el.querySelector(".md");
+    if (md) el.insertBefore(fresh, md);
+    else el.appendChild(fresh);
+    stack = stackEl;
+  }
+  const lastIdx = entries.length - 1;
+  const seenKeys = new Set();
+  entries.forEach((entry, idx) => {
+    const key = tlEntryKey(entry);
+    seenKeys.add(key);
+    let node = st.nodes.get(key);
+    if (!node) {
+      node = tlCreateEntryNode(entry, m, ctx, idx === lastIdx);
+      st.nodes.set(key, node);
+    } else {
+      tlUpdateEntry(node, entry, m, ctx, idx === lastIdx);
+    }
+    const at = stack.children[idx];
+    if (at !== node.root) stack.insertBefore(node.root, at ?? null);
+  });
+  for (const child of [...stack.children]) {
+    const key = tlNodeKey(child);
+    if (key && !seenKeys.has(key)) {
+      child.remove();
+      st.nodes.delete(key);
+    }
+  }
+}
+/** Timeline click handling: in-place toggle / hunk expand / raw copy.
+ *  Copy reads the registry (exact raw bytes), never a neighbouring <pre>. */
+async function tlHandleClick(el, m, target) {
+  const st = el._tl;
+  const copyBtn = target.closest ? target.closest("[data-tl-copy]") : null;
+  if (copyBtn) {
+    const raw = tlCopyRawFor(st?.raw, copyBtn.getAttribute("data-tl-copy"));
+    if (raw != null) await copyText(raw, copyBtn);
+    return;
+  }
+  const hunk = target.closest ? target.closest(".tl-hunk") : null;
+  if (hunk) {
+    const id = hunk.getAttribute("data-tl-hunk");
+    const diff = hunk.closest(".tl-diff");
+    const open = hunk.getAttribute("aria-expanded") !== "true";
+    hunk.setAttribute("aria-expanded", String(open));
+    const n = hunk.getAttribute("data-tl-n");
+    if (n) hunk.textContent = open ? `Hide ${n} lines` : `… ${n} more lines`;
+    if (diff) for (const seg of diff.querySelectorAll(`pre[data-tl-hunk="${id}"]`)) seg.hidden = !open;
+    return;
+  }
+  const btn = target.closest ? target.closest(".tl-row-btn, .tl-call-btn") : null;
+  if (!btn) return;
+  const key = btn.getAttribute("data-tl-key");
+  const open = btn.getAttribute("aria-expanded") !== "true";
+  btn.setAttribute("aria-expanded", String(open));
+  btn.setAttribute("data-state", open ? "open" : "closed");
+  btn._tlUser = true; // the reader owns this row; paint must not re-fold it
+  const body = btn.nextElementSibling;
+  if (body) body.hidden = !open;
+  if (key) tlSetOpen(m, key, open);
+}
+// ---- end transcript timeline ----
