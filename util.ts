@@ -221,9 +221,11 @@ export function toolPlaneEnabled(): boolean {
 
 
 /** Server-side tool rounds per request. 0 = pure OpenAI passthrough.
- *  Default 8; a request may ask for more via `kono_rounds`, up to 32 —
+ *  Default 32; a request may ask for more via `kono_rounds`, up to 32 —
  *  deep agency is per-request, and the loop still ends the moment the
- *  model stops calling tools. KONO_TOOL_ROUNDS sets the default. */
+ *  model stops calling tools. KONO_TOOL_ROUNDS sets the default. Tool
+ *  rounds, like every continuation, draw from the one shared run wall
+ *  budget (KONO_RUN_WALL_BUDGET_MS); they never extend it. */
 export function maxToolRounds(requested?: unknown): number {
   const raw = Deno.env.get("KONO_TOOL_ROUNDS") ?? Deno.env.get("NOKEY_TOOL_ROUNDS");
   const env = raw === undefined || raw.trim() === "" ? 32 : Number(raw);

@@ -83,7 +83,12 @@ async function req(path, { method = "GET", admin = false, body, signal, raw = fa
   const url = abs ? path : base + path;
   const payload = body === undefined ? undefined : JSON.stringify(body); // outside the try: a circular body is a bug, not a network failure
   if (timeout) {
-    const deadline = AbortSignal.timeout(preferences.timeout * 1000);
+    // Generic requests share the server run wall budget
+    // (KONO_RUN_WALL_BUDGET_MS, 1800s by default): the browser must not
+    // impose a shorter wall clock than the server allows. The old 120s
+    // default killed long legitimate requests; the configured preference
+    // still applies when set, with the shared budget as the fallback.
+    const deadline = AbortSignal.timeout((preferences.timeout || 1800) * 1000);
     signal = signal ? AbortSignal.any([signal, deadline]) : deadline;
   }
   try {

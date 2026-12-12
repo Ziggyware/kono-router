@@ -14,6 +14,16 @@ import { finalizeLearning } from "../chat-learning.ts";
 import type { Context } from "hono";
 import { routingHeartbeatMs } from "./idle.ts";
 import { partitionToolCalls } from "../../tools.ts";
+import {
+  capToolBatch,
+  checkpointSseFrame,
+  checkpointTurn,
+  isLengthFinish,
+  shouldContinueAsNewTurn,
+  utf8ByteLength,
+} from "./checkpoint.ts";
+import type { PendingToolCall, RunStatus } from "./checkpoint.ts";
+import { gatewayCutoffDisposition } from "../../engine/dispatch/failure.ts";
 import type { ChatSetup } from "./setup.ts";
 import type { ChatRequestState } from "./state.ts";
 
@@ -21,11 +31,59 @@ export async function* streamChatSse(setup: ChatSetup, state: ChatRequestState, 
   const { artifactBudget, baseToolChoice, body, clientToolNames, completionId, completionOptions, created, declaredTools, degradedOpts, dispatch, endDegraded, learnCtx, master, messages, meta, planeActive, workspaceToolRequired, root, runGate, stallArtifact, stallMax, taskCtx, tried } = { ...setup, ...state };
 const exposeReasoning = shouldExposeReasoning(planeActive, stallArtifact);
 let ok = false;
-let toolRound = 0;
+let toolRound = state.resumedToolRound ?? 0;
 let readLoopStopped = false;
 let stallRounds = 0;
 let stallForcedTools = false;
+let lengthTurns = 0;
 let streamToolVerdict: ToolCallVerdict | null = null;
+/** Tool call ids already executed this run (call-guard seen map, serialized into the checkpoint). */
+const seenCalls = new Set<string>();
+/** Deferred (>32/round) calls: recorded as pending, never executed. */
+let pendingCalls: PendingToolCall[] = [];
+// The one checkpoint save path for this loop (checkpoint.ts owns the
+// shape, the 5s streaming throttle and the claim fencing).
+const checkpointNow = async (
+  status: RunStatus,
+  snap: { streamedText: string; finishReason?: string; force?: boolean },
+): Promise<{ ok: boolean; seq: number }> => {
+  const { result, savedAtMs } = await checkpointTurn({
+    runId: state.runId,
+    owner: state.owner,
+    claim: state.runClaim,
+    model: state.reqModel,
+    messages,
+    toolRound,
+    streamedText: snap.streamedText,
+    tried,
+    seenCalls,
+    pendingToolCalls: pendingCalls,
+    stallRounds,
+    gateRounds: setup.gateRoundsNow(),
+    lengthTurns,
+    budgetRemainingMs: Math.max(0, Math.round(state.lifetime.remainingMs)),
+    lastEventSeq: state.checkpointSeq,
+    status,
+    finishReason: snap.finishReason,
+    force: snap.force,
+    lastSavedAtMs: state.lastCheckpointSavedAt,
+  });
+  state.lastCheckpointSavedAt = savedAtMs;
+  if (result.ok) state.checkpointSeq = result.seq;
+  return { ok: result.ok, seq: result.seq };
+};
+const checkpointFrame = (type: "checkpoint" | "resume", seq: number, streamedText: string, status?: RunStatus) =>
+  checkpointSseFrame({
+    type,
+    runId: state.runId,
+    seq,
+    completionId,
+    created,
+    model: state.reqModel,
+    streamedTextByteOffset: utf8ByteLength(streamedText),
+    status,
+    pendingToolCalls: pendingCalls.length ? pendingCalls : undefined,
+  });
 // Empty-choice bookkeeping frames are not assistant output.
 const status = (payload: Json) =>
   `data: ${JSON.stringify({ id: completionId, object: "chat.completion.chunk", created,
@@ -135,17 +193,28 @@ try {
                 }
               }
               const roundSpan = root.child("tool_round", { round: toolRound + 1, calls: late.length, tuple: cand.tupleId, late: true });
-              if (partitionToolCalls(late, { clientNames: clientToolNames }).mine.length) yield status({
+              if (partitionToolCalls(late, { clientNames: clientToolNames, toolRound }).mine.length) yield status({
                 type: "tool_round",
                 round: toolRound + 1,
                 trace_id: root.traceId,
                 stage: "running",
                 tools: late.map((call) => ({ id: call.id, name: call.function?.name ?? "tool", arguments: call.function?.arguments ?? "", status: "running" })),
               });
-              const outcome = await state.lifetime.wait(async () => (executeOwnedToolCalls(late, { span: roundSpan, signal: master.signal, admin: isAdminContext(c), clientNames: clientToolNames, caps: toolCaps(c, state.reqModel, body.kono_runner === true) })));
+              // Tool-call batches stay <=32/round. The remainder is NOT
+              // dropped: it is recorded as pending in the checkpoint so
+              // the model re-decides it on the next round (fresh call
+              // ids), instead of the router silently losing the call.
+              const { batch: roundCalls, deferred } = capToolBatch(late);
+              pendingCalls = deferred.map((call) => ({
+                id: call.id, name: call.function?.name ?? "tool",
+                arguments: call.function?.arguments ?? "", round: toolRound + 1, state: "pending" as const,
+                note: "deferred: batch exceeded 32 calls per round",
+              }));
+              const outcome = await state.lifetime.wait(async () => (executeOwnedToolCalls(roundCalls, { span: roundSpan, signal: master.signal, admin: isAdminContext(c), clientNames: clientToolNames, caps: toolCaps(c, state.reqModel, body.kono_runner === true) })));
               if (outcome.loop) {
+                for (const call of roundCalls) seenCalls.add(call.id);
                 roundSpan.end("ok", { executed: outcome.executed.length, failures: outcome.executed.filter((e) => !e.ok).length });
-                messages.push({ role: "assistant", content: streamedText || null, tool_calls: late } as unknown as { role: string; content: unknown });
+                messages.push({ role: "assistant", content: streamedText || null, tool_calls: roundCalls } as unknown as { role: string; content: unknown });
                 for (const m of outcome.messages) messages.push(m);
                 toolRound += 1;
                 if (workspaceToolRequired && toolRound === 1) completionOptions.tool_choice = baseToolChoice;
@@ -162,8 +231,12 @@ try {
                   round: toolRound,
                   tuple: cand.tupleId,
                   trace_id: root.traceId,
-                  tools: toolRoundDisplay(outcome, late),
+                  tools: toolRoundDisplay(outcome, roundCalls),
                 });
+                // Checkpoint after every tool round, unthrottled: executed
+                // results are in messages[] verbatim and are never replayed.
+                const saved = await checkpointNow("running", { streamedText: "", force: true });
+                if (saved.ok) yield checkpointFrame("checkpoint", saved.seq, "");
                 continue;
               }
               roundSpan.end("ok", { executed: 0, reason: "tool calls belong to the client" });
@@ -234,6 +307,30 @@ try {
                 continue;
               }
             }
+            // Chunked turns: a turn ending on the per-turn output budget
+            // (finish "length") checkpoints and continues as a NEW turn
+            // under the same run id — it never extends the same response.
+            if (!toolCalls.size && isLengthFinish(finish) && shouldContinueAsNewTurn(finish, lengthTurns)) {
+              lengthTurns += 1;
+              const saved = await checkpointNow("running", { streamedText, finishReason: "length", force: true });
+              if (saved.ok) yield checkpointFrame("checkpoint", saved.seq, streamedText);
+              messages.push({ role: "assistant", content: streamedText || "(continuing)" });
+              messages.push({ role: "user", content: "Continue from exactly where you stopped; do not repeat what you already wrote." });
+              tried.delete(cand.tupleId);
+              yield status({
+                type: "continuation",
+                round: toolRound,
+                kind: "length",
+                confidence: 1,
+                last_line: streamedText.slice(-200),
+                trace_id: root.traceId,
+              });
+              continue;
+            }
+            // Streaming checkpoint (throttled to one per 5s) so a
+            // disconnect mid-turn still resumes at the exact byte offset.
+            const streamed = await checkpointNow("running", { streamedText });
+            if (streamed.ok) yield checkpointFrame("checkpoint", streamed.seq, streamedText);
             const finalStall = detectStall(streamedText, {
               finish,
               hasTools: planeActive,
@@ -248,12 +345,16 @@ try {
             }
             ok = true;
             const fin = finish ?? (toolCalls.size ? "tool_calls" : "stop");
+            const completed = await checkpointNow("completed", { streamedText, finishReason: fin, force: true });
+            if (completed.ok) state.checkpointSeq = completed.seq;
             root.io("response", { model: cand.modelId, provider: cand.providerId, finish: fin, content: streamedText, ...(reasoning ? { reasoning_content: reasoning } : {}), ...(streamedCalls.size ? { tool_calls: [...streamedCalls.values()] } : {}) });
             yield chunk({}, fin, {
               kono: {
                 ...meta(cand),
+                run_id: state.runId,
                 ...(toolRound > 0 ? { tool_rounds: toolRound } : {}),
                 ...(stallRounds > 0 ? { continuations: stallRounds } : {}),
+                ...(lengthTurns > 0 ? { length_turns: lengthTurns } : {}),
                 ...(finalStall.stalled ? { stalled: finalStall.kind } : {}),
                 ...(artifactBudget !== undefined ? { output_budget: artifactBudget } : {}),
               },
@@ -309,6 +410,22 @@ try {
           } catch (e) {
             if (!master.signal.aborted) recordTupleFailure(cand.tupleId, errText(e)).catch(logErr);
             root.end("error", { tuple: cand.tupleId, error: errText(e).slice(0, 300), content_chars: contentChars });
+            // Gateway cutoff routing (failure.ts): pre-commit it is still
+            // failover-eligible; post-commit it checkpoints and resumes —
+            // never re-pay the full generation, never re-execute a tool.
+            const disposition = gatewayCutoffDisposition(e, {
+              streamedChars: streamedText.length,
+              toolRounds: toolRound,
+              toolsExecuted: seenCalls.size,
+            });
+            if (disposition === "resume") {
+              const saved = await checkpointNow("checkpointed", { streamedText, finishReason: "gateway_cutoff", force: true });
+              if (saved.ok) yield checkpointFrame("checkpoint", saved.seq, streamedText);
+              yield checkpointFrame("resume", state.checkpointSeq, streamedText, "checkpointed");
+              ok = true;
+              yield "data: [DONE]\n\n";
+              return;
+            }
             yield `data: ${JSON.stringify({ error: { message: sanitizeUpstreamError(errText(e), 500) } })}\n\n`;
         }
           break;

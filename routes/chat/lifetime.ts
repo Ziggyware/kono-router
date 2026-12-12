@@ -1,86 +1,86 @@
-/** Request-scoped deadline and cooperative cancellation, independent of transport traffic. */
+/** Request-scoped wall budget and cooperative cancellation, independent of transport traffic.
+ *
+ * One shared wall budget per run (KONO_RUN_WALL_BUDGET_MS, 1800s default),
+ * measured from request start. It replaces the old spread of per-mode
+ * 900s deadlines, the five-minute floor, and the master overall deadline:
+ * stale 120s overrides can no longer kill a run, and no continuation —
+ * tool round, stall/gate continuation, or deadline auto-continuation —
+ * draws from any clock but this one. Auto-continue rounds still exist as
+ * configuration (default 2) but grant no fresh windows: the budget is the
+ * only clock, and when it is spent the run ends with RUN_BUDGET_EXHAUSTED
+ * (budget accounting) instead of a TIMEOUT_GLOBAL abort.
+ *
+ * Host-side truth: Render free-tier and upstream gateway limits still
+ * exist outside this code and cannot be removed by a timer. A host-side
+ * cut is handled by checkpoint+resume, not by killing the run here. */
 import type { RoutingMode } from "../../types.ts";
 import { timeoutSetting } from "../../engine/dispatch/timeouts.ts";
 
-/** Five minutes: the shortest chat stream any stale override may impose.
- * `KONO_CHAT_DEADLINE_FLOOR_MS` can lower or raise it deliberately; the mode
- * deadlines themselves stay configurable up to the thirty-minute ceiling. */
-export const CHAT_DEADLINE_FLOOR_MS = 300_000;
-export const chatDeadlineFloorMs = () => timeoutSetting("KONO_CHAT_DEADLINE_FLOOR_MS", CHAT_DEADLINE_FLOOR_MS, 1_800_000);
-/** Master overall stream deadline (the knob behind the reported "stream
- * exceeded overall deadline" aborts). 0/unset = per-mode deadlines below.
- * An explicit positive value is deliberate operator intent, so it wins
- * over the stale-override floor; it stays capped at thirty minutes. */
-export const chatOverallDeadlineMs = () => timeoutSetting("KONO_CHAT_OVERALL_DEADLINE_MS", 0, 1_800_000);
-export const chatTimeoutMs = (mode: RoutingMode) => {
-  const overall = chatOverallDeadlineMs();
-  if (overall > 0) return overall;
-  return Math.min(1_800_000, Math.max(chatDeadlineFloorMs(), timeoutSetting(`KONO_CHAT_TIMEOUT_${mode.toUpperCase()}_MS`, 900_000)));
-};
-/** How many extra overall-budget windows a stream auto-continues through
- *  instead of dying at the first deadline (default 2, 0 = abort at the
- *  first deadline as before). Each extension grants another full budget
- *  window on the same upstream request — no restart, no replay. */
+/** Thirty minutes: the single shared wall-time budget for a run, from
+ * request start through setup, dispatch, tool rounds and retries. */
+export const RUN_WALL_BUDGET_MS = 1_800_000;
+export const runWallBudgetMs = () => timeoutSetting("KONO_RUN_WALL_BUDGET_MS", RUN_WALL_BUDGET_MS, 1_800_000);
+/** How many deadline auto-continuations a run may consume. Retained as
+ * configuration (default 2); continuations draw from the shared wall
+ * budget and cannot extend it, so no fresh window is ever granted. */
 export const chatDeadlineAutoContinueRounds = (): number => {
   const raw = Deno.env.get("KONO_CHAT_DEADLINE_AUTO_CONTINUE_ROUNDS");
   const n = raw?.trim() ? Number(raw) : NaN;
   return Number.isFinite(n) ? Math.min(10, Math.max(0, Math.round(n))) : 2;
 };
+/** Deprecated aliases kept for import compatibility: there is one shared
+ * budget now, so every mode and every overall deadline resolves to it. */
+export const CHAT_DEADLINE_FLOOR_MS = 300_000;
+export const chatDeadlineFloorMs = () => runWallBudgetMs();
+export const chatOverallDeadlineMs = () => runWallBudgetMs();
+export const chatTimeoutMs = (_mode: RoutingMode) => runWallBudgetMs();
 
 export class ChatLifetime {
   readonly master = new AbortController();
   readonly startedAt = performance.now();
-  private windowStart = performance.now();
   private timer: ReturnType<typeof setTimeout> | undefined;
   private readonly disconnect: () => void;
   private disposed = false;
-  private budgetMs: number;
-  private extensionsLeft = chatDeadlineAutoContinueRounds();
+  /** Fixed at construction from the shared budget; never reset by mode
+   * selection or by any continuation. */
+  private readonly budgetMs: number;
+  private readonly extensionsAllowed = chatDeadlineAutoContinueRounds();
   private extensionsUsed = 0;
 
   constructor(private readonly client: AbortSignal) {
-    // Mode is unknown while parsing/preflighting. Use the largest configured
-    // mode cap, then charge all elapsed time to the resolved mode's budget.
-    this.budgetMs = Math.max(...(["fast", "smart", "code", "reasoning"] as const).map(chatTimeoutMs));
+    this.budgetMs = runWallBudgetMs();
     this.disconnect = () => this.abort(new Error("CLIENT_DISCONNECTED"));
     if (client.aborted) this.disconnect();
     else client.addEventListener("abort", this.disconnect, { once: true });
     this.arm();
   }
   get signal() { return this.master.signal; }
-  get remainingMs() { return Math.max(0, this.budgetMs - (performance.now() - this.windowStart)); }
-  /** How many deadline auto-continuations this request has consumed. */
+  /** Wall time left in the one shared budget, from request start. */
+  get remainingMs() { return Math.max(0, this.budgetMs - (performance.now() - this.startedAt)); }
+  /** The shared budget itself, for checkpoint accounting. */
+  get wallBudgetMs() { return this.budgetMs; }
+  get budgetExhausted() { return this.remainingMs <= 0; }
+  /** Auto-continuations consumed. Always 0 now: no continuation grants a
+   * fresh window — every continuation draws from the shared budget. */
   get deadlineExtensions() { return this.extensionsUsed; }
-  selectMode(mode: RoutingMode) {
-    this.signal.throwIfAborted();
-    this.budgetMs = chatTimeoutMs(mode);
-    this.arm();
+  /** Auto-continuation rounds configured for this run (default 2). */
+  get deadlineAutoContinueRounds() { return this.extensionsAllowed; }
+  /** Mode selection no longer changes the budget: elapsed setup time stays
+   * charged to the shared budget, and the clock is never restarted. */
+  selectMode(_mode: RoutingMode) {
     this.signal.throwIfAborted();
   }
-  private deadlineError(): Error {
+  private budgetExhaustedError(): Error {
     const suffix = this.extensionsUsed > 0 ? ` (after ${this.extensionsUsed} auto-continuation${this.extensionsUsed === 1 ? "" : "s"})` : "";
-    return new Error(`TIMEOUT_GLOBAL: ${this.budgetMs}ms total request deadline${suffix}`);
-  }
-  /** Consume one auto-continuation: start a fresh budget window on the
-   *  same request instead of aborting. Returns false when exhausted. */
-  private tryExtend(): boolean {
-    if (this.extensionsLeft <= 0) return false;
-    this.extensionsLeft--;
-    this.extensionsUsed++;
-    this.windowStart = performance.now();
-    return true;
+    return new Error(`RUN_BUDGET_EXHAUSTED: ${this.budgetMs}ms shared run wall budget${suffix}`);
   }
   private arm(): void {
     clearTimeout(this.timer);
     if (this.disposed || this.signal.aborted) return;
-    if (this.remainingMs <= 0) {
-      if (this.tryExtend()) return this.arm();
-      return this.abort(this.deadlineError());
-    }
+    if (this.remainingMs <= 0) return this.abort(this.budgetExhaustedError());
     this.timer = setTimeout(() => {
       if (this.disposed || this.signal.aborted) return;
-      if (this.tryExtend()) { this.arm(); return; }
-      this.abort(this.deadlineError());
+      this.abort(this.budgetExhaustedError());
     }, this.remainingMs);
   }
   abort(reason: unknown) {
