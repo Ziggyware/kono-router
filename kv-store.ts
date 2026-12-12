@@ -122,7 +122,11 @@ export async function createTursoKv(url: string, authToken?: string): Promise<De
           sql: `SELECT k, kj, v, ver FROM kono_kv WHERE k IN (${enc.map(() => "?").join(",")}) AND ${LIVE}`,
           args: [...enc, now()],
         });
-        const byEnc = new Map(rs.rows.map((r) => [String(r.k), r]));
+        // NOTE: libsql truncates returned TEXT at the first NUL, so the
+        // stored encoded key (which contains \0 separators) comes back
+        // truncated and can never be used to match rows. Re-encode from
+        // the JSON key column (kj, no NULs) instead — that always matches.
+        const byEnc = new Map(rs.rows.map((r) => [encodeKey(JSON.parse(String(r.kj)) as unknown[]), r]));
         for (let j = 0; j < chunk.length; j++) {
           const row = byEnc.get(enc[j]);
           out.push(row

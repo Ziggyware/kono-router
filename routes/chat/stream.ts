@@ -17,11 +17,11 @@ import { partitionToolCalls } from "../../tools.ts";
 import {
   capToolBatch,
   checkpointSseFrame,
-  checkpointTurn,
   isLengthFinish,
   shouldContinueAsNewTurn,
   utf8ByteLength,
 } from "./checkpoint.ts";
+import { checkpointTurn } from "./checkpoint-resume.ts";
 import type { PendingToolCall, RunStatus } from "./checkpoint.ts";
 import { gatewayCutoffDisposition } from "../../engine/dispatch/failure.ts";
 import type { ChatSetup } from "./setup.ts";

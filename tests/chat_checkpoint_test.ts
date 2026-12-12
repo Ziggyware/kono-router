@@ -13,17 +13,13 @@ import {
   checkpointDue,
   checkpointPersistence,
   checkpointSseFrame,
-  checkpointSummary,
-  checkpointTurn,
-  claimRunCheckpoint,
+
   effectiveTurnBudget,
   isLengthFinish,
   loadRunCheckpoint,
   loadRunSummary,
   MAX_LENGTH_TURNS,
   MAX_TOOL_CALLS_PER_ROUND,
-  reconcileRunCheckpoint,
-  resumeMessages,
   RUN_CHECKPOINT_CHUNK_BYTES,
   saveRunCheckpoint,
   shouldContinueAsNewTurn,
@@ -31,6 +27,7 @@ import {
   turnOutputBudget,
   utf8ByteLength,
 } from "../routes/chat/checkpoint.ts";
+import { checkpointSummary, checkpointTurn, claimRunCheckpoint, reconcileRunCheckpoint, resumeMessages } from "../routes/chat/checkpoint-resume.ts";
 import type { ChatRequestState } from "../routes/chat/state.ts";
 import { gatewayCutoffDisposition, isGatewayCutoff } from "../engine/dispatch/failure.ts";
 import { normalizeToolCalls, partitionToolCalls } from "../tool-plane/partition.ts";

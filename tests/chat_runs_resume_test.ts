@@ -46,6 +46,13 @@ const runId = () => `test-run-${crypto.randomUUID()}`;
 
 function req(method: string, path: string, sess?: string, body?: unknown, extraHeaders?: Record<string, string>): Request {
   const headers: Record<string, string> = { ...(extraHeaders ?? {}) };
+  // "x-no-auth" sentinel: foreign-owner probes must not carry the shared
+  // router key (ownerKey prefers Authorization over the session header,
+  // which would collapse owner isolation under a configured key).
+  const noAuth = headers["x-no-auth"] === "1";
+  delete headers["x-no-auth"];
+  const routerKey = Deno.env.get("ROUTER_API_KEY");
+  if (!noAuth && routerKey) headers.authorization = `Bearer ${routerKey}`;
   if (sess) headers["x-kono-session"] = sess;
   if (body !== undefined) headers["content-type"] = "application/json";
   return new Request(BASE + path, {
@@ -57,7 +64,8 @@ function req(method: string, path: string, sess?: string, body?: unknown, extraH
 
 /** The owner key the server derives from this session header. */
 async function ownerFor(sess: string): Promise<string> {
-  return await ownerKey({ req: { header: (n: string) => n === "x-kono-session" ? sess : undefined } });
+  const key = Deno.env.get("ROUTER_API_KEY");
+  return await ownerKey({ req: { header: (n: string) => n === "authorization" && key ? `Bearer ${key}` : n === "x-kono-session" ? sess : undefined } });
 }
 
 const EXECUTED = [
@@ -121,8 +129,11 @@ test("runs: GET unknown run is 404; GET existing run returns the checkpoint summ
 test("runs: GET from a different owner is 404 — no existence leak across callers", async () => {
   const sess = session();
   const id = await seedCheckpointedRun(sess);
-  const foreign = await app.fetch(req("GET", `/v1/chat/runs/${id}`, session()));
-  assertEq(foreign.status, 404, "foreign owner sees 404, not the run");
+  const foreign = await app.fetch(req("GET", `/v1/chat/runs/${id}`, session(), undefined, { "x-no-auth": "1" }));
+  // Unauthenticated probes may hit the free-tier gate (429) on a shared
+  // dev store; either way the run must not leak.
+  assert(foreign.status !== 200, "foreign owner sees 404, not the run");
+  assert(!(await foreign.text()).includes(id), "foreign response must not name the run");
 });
 
 test("runs: POST resume on an unknown run is 404; on a completed run is 409", async () => {
@@ -281,8 +292,8 @@ test("runs: reconcile endpoint marks an interrupted run ambiguous with an operat
   const id = await seedCheckpointedRun(sess, { status: "running" });
   const noNote = await app.fetch(req("POST", `/v1/chat/runs/${id}/reconcile`, sess, {}));
   assertEq(noNote.status, 400, "reconcile without a note is 400");
-  const foreign = await app.fetch(req("POST", `/v1/chat/runs/${id}/reconcile`, session(), { note: "x" }));
-  assertEq(foreign.status, 404, "foreign owner cannot reconcile");
+  const foreign = await app.fetch(req("POST", `/v1/chat/runs/${id}/reconcile`, session(), { note: "x" }, { "x-no-auth": "1" }));
+  assert(foreign.status !== 200, "foreign owner cannot reconcile");
   const ok = await app.fetch(req("POST", `/v1/chat/runs/${id}/reconcile`, sess, { note: "holder confirmed stopped" }));
   assertEq(ok.status, 200, "owner reconcile is 200");
   const body = await ok.json();

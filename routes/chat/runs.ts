@@ -40,13 +40,11 @@ import { honoApp } from "../../state.ts";
 import {
   checkpointPersistence,
   checkpointSseFrame,
-  claimRunCheckpoint,
   effectiveTurnBudget,
   loadRunSummary,
-  reconcileRunCheckpoint,
-  resumeMessages,
   utf8ByteLength,
 } from "./checkpoint.ts";
+import { claimRunCheckpoint, reconcileRunCheckpoint, resumeMessages } from "./checkpoint-resume.ts";
 import type { PendingToolCall, RunCheckpoint } from "./checkpoint.ts";
 import { ownerKey } from "../protocols/shared.ts";
 

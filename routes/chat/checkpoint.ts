@@ -38,13 +38,24 @@
  * the returned result object.
  */
 import { kv, KV_STORAGE_STATUS } from "../../state.ts";
+import {
+  isManifest,
+  loadPayload,
+  publishManifest,
+  RUN_CHECKPOINT_CHUNK_BYTES,
+  runKey,
+  toManifest,
+} from "./checkpoint-store.ts";
+export {
+  loadRunCheckpoint,
+  loadRunSummary,
+  manifestToSummary,
+  RUN_CHECKPOINT_CHUNK_BYTES,
+  RUN_CHECKPOINT_KEY,
+  RUN_CHECKPOINT_MAX_VALUE_BYTES,
+  RUN_CHECKPOINT_TTL_MS,
+} from "./checkpoint-store.ts";
 
-export const RUN_CHECKPOINT_KEY = "kono_run_v1";
-/** Same retention as agent_runs (routes/agent-run/route.ts). */
-export const RUN_CHECKPOINT_TTL_MS = 7 * 86_400_000;
-/** Chunk payloads well under the 64 KiB Deno KV value cap. */
-export const RUN_CHECKPOINT_CHUNK_BYTES = 30_000;
-export const RUN_CHECKPOINT_MAX_VALUE_BYTES = 60_000;
 /** At most one checkpoint write per 5s while streaming (tool-round,
  *  stall/deadline and pre-failover saves are always written). */
 export const RUN_CHECKPOINT_MIN_INTERVAL_MS = 5_000;
@@ -184,38 +195,6 @@ export interface CheckpointSummary {
   finishReason?: string;
 }
 
-type Manifest = {
-  chunkedRun: true;
-  version: 1;
-  runId: string;
-  owner: string;
-  claim: string | null;
-  status: RunStatus;
-  createdAt: number;
-  updatedAt: number;
-  generation: string;
-  chunks: number;
-  seq: number;
-  lastEventSeq: number;
-  model?: string;
-  toolRound: number;
-  messageCount: number;
-  streamedTextBytes: number;
-  pendingToolCalls: PendingToolCall[];
-  triedCount: number;
-  seenCallCount: number;
-  stallRounds: number;
-  gateRounds: number;
-  lengthTurns: number;
-  persistent: boolean;
-  ambiguous?: boolean;
-  ambiguousReason?: string;
-  finishReason?: string;
-};
-
-const runKey = (runId: string): Deno.KvKey => [RUN_CHECKPOINT_KEY, runId];
-const chunkKey = (runId: string, generation: string, i: number): Deno.KvKey =>
-  [RUN_CHECKPOINT_KEY, runId, "chunks", generation, i];
 
 export function utf8ByteLength(text: string): number {
   return new TextEncoder().encode(text).length;
@@ -318,76 +297,7 @@ export function checkpointSseFrame(opts: {
   return `data: ${JSON.stringify(payload)}\n\n`;
 }
 
-function isManifest(value: unknown): value is Manifest {
-  return !!value && typeof value === "object" &&
-    (value as Manifest).chunkedRun === true &&
-    (value as Manifest).version === 1;
-}
 
-async function removeChunks(runId: string, manifest: Manifest): Promise<void> {
-  await Promise.all(Array.from({ length: manifest.chunks }, (_, i) => kv.delete(chunkKey(runId, manifest.generation, i))));
-}
-
-function toManifest(cp: RunCheckpoint, generation: string, chunks: number): Manifest {
-  return {
-    chunkedRun: true,
-    version: 1,
-    runId: cp.runId,
-    owner: cp.owner,
-    claim: cp.claim,
-    status: cp.status,
-    createdAt: cp.createdAt,
-    updatedAt: cp.updatedAt,
-    generation,
-    chunks,
-    seq: cp.seq,
-    lastEventSeq: cp.lastEventSeq,
-    ...(cp.model ? { model: cp.model } : {}),
-    toolRound: cp.toolRound,
-    messageCount: cp.messages.length,
-    streamedTextBytes: cp.streamedTextByteOffset,
-    pendingToolCalls: cp.pendingToolCalls,
-    triedCount: cp.tried.length,
-    seenCallCount: cp.seenCalls.length,
-    stallRounds: cp.stallRounds,
-    gateRounds: cp.gateRounds,
-    lengthTurns: cp.lengthTurns,
-    persistent: cp.persistent,
-    ...(cp.ambiguous !== undefined ? { ambiguous: cp.ambiguous } : {}),
-    ...(cp.ambiguousReason ? { ambiguousReason: cp.ambiguousReason } : {}),
-    ...(cp.finishReason ? { finishReason: cp.finishReason } : {}),
-  };
-}
-
-export function manifestToSummary(m: Manifest): CheckpointSummary {
-  return {
-    runId: m.runId,
-    status: m.status,
-    owner: m.owner,
-    createdAt: m.createdAt,
-    updatedAt: m.updatedAt,
-    seq: m.seq,
-    lastEventSeq: m.lastEventSeq,
-    ...(m.model ? { model: m.model } : {}),
-    toolRound: m.toolRound,
-    messageCount: m.messageCount,
-    streamedTextBytes: m.streamedTextBytes,
-    pendingToolCalls: m.pendingToolCalls,
-    triedCount: m.triedCount,
-    seenCallCount: m.seenCallCount,
-    stallRounds: m.stallRounds,
-    gateRounds: m.gateRounds,
-    lengthTurns: m.lengthTurns,
-    persistent: m.persistent,
-    ...(m.ambiguous !== undefined ? { ambiguous: m.ambiguous } : {}),
-    ...(m.ambiguousReason ? { ambiguousReason: m.ambiguousReason } : {}),
-    ...(m.finishReason ? { finishReason: m.finishReason } : {}),
-  };
-}
-
-function toSummary(cp: RunCheckpoint): CheckpointSummary {
-  return manifestToSummary(toManifest(cp, "", 0));
-}
 
 /**
  * Persist a run checkpoint. Never throws; failures surface in the result.
@@ -495,40 +405,18 @@ export async function saveRunCheckpoint(input: CheckpointSaveInput): Promise<Che
     const generation = crypto.randomUUID();
     const chunkCount = Math.max(1, Math.ceil(bytes.length / RUN_CHECKPOINT_CHUNK_BYTES));
     const manifest = toManifest(cp, generation, chunkCount);
-    try {
-      for (let i = 0; i < chunkCount; i++) {
-        const part = bytes.subarray(i * RUN_CHECKPOINT_CHUNK_BYTES, (i + 1) * RUN_CHECKPOINT_CHUNK_BYTES);
-        let binary = "";
-        for (let j = 0; j < part.length; j += 0x8000) binary += String.fromCharCode(...part.subarray(j, j + 0x8000));
-        await kv.set(chunkKey(runId, generation, i), btoa(binary), { expireIn: RUN_CHECKPOINT_TTL_MS });
-      }
-      for (let attempt = 0; attempt < 10; attempt++) {
-        const current = await kv.get(runKey(runId));
-        // Re-check fencing against the live manifest, not the stale read:
-        // another holder may have claimed between our read and this swap.
-        // (Operator reconcile bypasses the fence — see forceReconcile.)
-        const live = isManifest(current.value) ? current.value : null;
-        if (!input.forceReconcile && live && live.claim && live.claim !== claim && live.status === "running" && Date.now() - live.updatedAt < 60_000) {
-          await removeChunks(runId, manifest);
-          return {
-            ok: false, runId, seq: live.seq, persistent: KV_STORAGE_STATUS.persistent,
-            status: live.status, claim: live.claim,
-            ambiguous: true, reason: "run claimed by another live holder; reconcile before overwriting",
-          };
-        }
-        const result = await kv.atomic().check(current).set(runKey(runId), manifest, { expireIn: RUN_CHECKPOINT_TTL_MS }).commit();
-        if (result.ok) {
-          if (prevManifest) await removeChunks(runId, prevManifest).catch(() => {});
-          return { ok: true, runId, seq: cp.seq, persistent: cp.persistent, status: cp.status, claim };
-        }
-      }
-      await removeChunks(runId, manifest);
-      return { ok: false, runId, seq: cp.seq, persistent: cp.persistent, status: cp.status, claim, reason: "checkpoint CAS conflict; retry" };
-    } catch (e) {
-      const current = (await kv.get(runKey(runId)).catch(() => null))?.value;
-      if (!isManifest(current) || current.generation !== generation) await removeChunks(runId, manifest).catch(() => {});
-      throw e;
+    const published = await publishManifest({ runId, manifest, bytes, claim, forceReconcile: input.forceReconcile, prevManifest });
+    if (published.ok) {
+      return { ok: true, runId, seq: cp.seq, persistent: cp.persistent, status: cp.status, claim };
     }
+    if (published.live) {
+      return {
+        ok: false, runId, seq: published.live.seq, persistent: KV_STORAGE_STATUS.persistent,
+        status: published.live.status, claim: published.live.claim,
+        ambiguous: true, reason: published.reason,
+      };
+    }
+    return { ok: false, runId, seq: cp.seq, persistent: cp.persistent, status: cp.status, claim, reason: published.reason };
   } catch (e) {
     console.error("[checkpoint] save failed:", e instanceof Error ? e.message : String(e));
     return {
@@ -539,159 +427,4 @@ export async function saveRunCheckpoint(input: CheckpointSaveInput): Promise<Che
   }
 }
 
-async function loadPayload(runId: string, manifest: Manifest): Promise<RunCheckpoint> {
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const value = (await kv.get(runKey(runId))).value;
-    const m = isManifest(value) ? value : manifest;
-    const parts: Deno.KvEntryMaybe<unknown>[] = [];
-    for (let i = 0; i < m.chunks; i += 10) {
-      parts.push(...await kv.getMany(Array.from({ length: Math.min(10, m.chunks - i) }, (_, j) => chunkKey(runId, m.generation, i + j))));
-    }
-    if (parts.every((part) => typeof part.value === "string")) {
-      const bytes = parts.map((part) => Uint8Array.from(atob(part.value as string), (ch) => ch.charCodeAt(0)));
-      const all = new Uint8Array(bytes.reduce((n, part) => n + part.length, 0));
-      let offset = 0;
-      for (const part of bytes) { all.set(part, offset); offset += part.length; }
-      const parsed = JSON.parse(new TextDecoder().decode(all)) as RunCheckpoint;
-      if (parsed && parsed.version === 1 && parsed.runId === runId) return parsed;
-      throw new Error("Checkpoint payload invalid");
-    }
-  }
-  throw new Error("Checkpoint storage is incomplete");
-}
 
-/** Load the full checkpoint payload, or null when no run exists. */
-export async function loadRunCheckpoint(runId: string): Promise<RunCheckpoint | null> {
-  const value = (await kv.get(runKey(runId))).value;
-  if (!isManifest(value)) return null;
-  return await loadPayload(runId, value);
-}
-
-/** Manifest-only summary (no payload read) for GET /v1/chat/runs/:id. */
-export async function loadRunSummary(runId: string): Promise<CheckpointSummary | null> {
-  const value = (await kv.get(runKey(runId))).value;
-  if (!isManifest(value)) return null;
-  return manifestToSummary(value);
-}
-
-/**
- * Claim a run for a new holder (resume). Refuses while another holder's
- * claim is live on a running run; returns the checkpoint with the new
- * claim, or null when the run does not exist.
- */
-export async function claimRunCheckpoint(runId: string, owner: string): Promise<{ checkpoint: RunCheckpoint; claim: string } | { ambiguous: true; reason: string } | null> {
-  const cp = await loadRunCheckpoint(runId);
-  if (!cp) return null;
-  if (cp.owner !== owner) return null; // indistinguishable from unknown — no existence leak
-  if (cp.claim && cp.status === "running" && cp.updatedAt > Date.now() - RUN_CHECKPOINT_TTL_MS) {
-    // A claim is only live while its holder is plausibly still running.
-    // A checkpointed/completed/failed run, or a stale running claim, is
-    // claimable; a fresh running claim is not — the old holder may still
-    // be executing side-effecting tools.
-    const fresh = Date.now() - cp.updatedAt < 60_000;
-    if (fresh) return { ambiguous: true, reason: "run is claimed by a live holder; wait or reconcile" };
-  }
-  const claim = crypto.randomUUID();
-  const saved = await saveRunCheckpoint({
-    runId, owner, claim,
-    status: cp.status === "completed" || cp.status === "failed" ? cp.status : "running",
-    messages: cp.messages, toolRound: cp.toolRound, streamedText: cp.streamedText,
-    tried: cp.tried, seenCalls: cp.seenCalls, pendingToolCalls: cp.pendingToolCalls,
-    stallRounds: cp.stallRounds, gateRounds: cp.gateRounds, lengthTurns: cp.lengthTurns,
-    lastEventSeq: cp.lastEventSeq, createdAt: cp.createdAt,
-  });
-  if (!saved.ok) return { ambiguous: true, reason: saved.reason ?? "claim failed" };
-  const reloaded = await loadRunCheckpoint(runId);
-  if (!reloaded) return null;
-  return { checkpoint: reloaded, claim };
-}
-
-/**
- * Operator reconciliation for an interrupted run (durable_workflow pattern):
- * only after verifying the old holder has stopped. Clears the live claim
- * and marks the run ambiguous with the operator's note, so the next resume
- * knows the outcome of in-flight work was unknowable.
- */
-export async function reconcileRunCheckpoint(runId: string, owner: string, note: string): Promise<RunCheckpoint | null> {
-  if (!note.trim() || note.length > 300) throw new Error("Reconciliation requires a note (1-300 chars)");
-  const cp = await loadRunCheckpoint(runId);
-  if (!cp || cp.owner !== owner) return null;
-  const saved = await saveRunCheckpoint({
-    runId, owner, claim: crypto.randomUUID(),
-    status: "checkpointed",
-    messages: cp.messages, toolRound: cp.toolRound, streamedText: cp.streamedText,
-    tried: cp.tried, seenCalls: cp.seenCalls,
-    pendingToolCalls: cp.pendingToolCalls.map((p) => ({ ...p, state: "ambiguous" as const })),
-    stallRounds: cp.stallRounds, gateRounds: cp.gateRounds, lengthTurns: cp.lengthTurns,
-    lastEventSeq: cp.lastEventSeq, createdAt: cp.createdAt,
-    ambiguous: true, ambiguousReason: `Operator reconciliation: ${note}`,
-    // Reconcile is the explicit override of a live claim — the only
-    // caller allowed to bypass the fence, and only with a recorded note.
-    forceReconcile: true,
-  });
-  if (!saved.ok) throw new Error(saved.reason ?? "reconcile failed");
-  return await loadRunCheckpoint(runId);
-}
-
-/** Messages safe to hand back to the model on resume: executed tool
- *  results verbatim; pending calls are NOT re-issued — they are returned
- *  separately so the caller can ask the model to re-decide them with fresh
- *  call ids, or mark the step ambiguous. */
-export function resumeMessages(cp: RunCheckpoint): { messages: unknown[]; pending: PendingToolCall[] } {
-  return { messages: structuredClone(cp.messages), pending: structuredClone(cp.pendingToolCalls) };
-}
-
-/**
- * The one save path both chat loops (stream + buffered) use, so they
- * cannot diverge. Tool-round, stall/deadline and pre-failover saves pass
- * force:true and always write; streaming saves are throttled to one per
- * 5s and return the previous saved-at timestamp when skipped.
- */
-export async function checkpointTurn(args: {
-  runId: string;
-  owner: string;
-  claim: string;
-  model: string;
-  messages: unknown[];
-  toolRound: number;
-  streamedText: string;
-  tried: Iterable<string>;
-  seenCalls?: Iterable<string>;
-  pendingToolCalls?: PendingToolCall[];
-  stallRounds: number;
-  gateRounds: number;
-  lengthTurns: number;
-  budgetRemainingMs?: number;
-  lastEventSeq: number;
-  status: RunStatus;
-  finishReason?: string;
-  force?: boolean;
-  lastSavedAtMs?: number;
-  nowMs?: number;
-}): Promise<{ result: CheckpointSaveResult; savedAtMs: number | undefined }> {
-  const now = args.nowMs ?? Date.now();
-  if (!args.force && !checkpointDue(args.lastSavedAtMs, now)) {
-    return {
-      result: {
-        ok: false, runId: args.runId, seq: args.lastEventSeq,
-        persistent: KV_STORAGE_STATUS.persistent, status: args.status,
-        claim: args.claim, reason: "throttled: at most one checkpoint per 5s while streaming",
-      },
-      savedAtMs: args.lastSavedAtMs,
-    };
-  }
-  const result = await saveRunCheckpoint({
-    runId: args.runId, owner: args.owner, claim: args.claim, model: args.model,
-    status: args.status, messages: args.messages, toolRound: args.toolRound,
-    streamedText: args.streamedText, tried: args.tried, seenCalls: args.seenCalls,
-    pendingToolCalls: args.pendingToolCalls, stallRounds: args.stallRounds,
-    gateRounds: args.gateRounds, lengthTurns: args.lengthTurns,
-    budgetRemainingMs: args.budgetRemainingMs, lastEventSeq: args.lastEventSeq,
-    finishReason: args.finishReason,
-  });
-  return { result, savedAtMs: result.ok ? now : args.lastSavedAtMs };
-}
-
-export function checkpointSummary(cp: RunCheckpoint): CheckpointSummary {
-  return toSummary(cp);
-}
