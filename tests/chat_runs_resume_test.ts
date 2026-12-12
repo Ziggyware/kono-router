@@ -239,14 +239,16 @@ test("runs: resume payload re-issues salvaged text and pending calls as re-decis
   assertEq(pending, [{ id: "call_1_0", name: "fs_write", arguments: "{}", round: 1, state: "pending" }], "pending calls ride along as re-decisions");
   assert((messages as any[]).every((m) => !(m.role === "tool" && m.tool_call_id === "call_1_0")), "no fabricated tool result for the pending call");
 
-  // The request builder used by the endpoint honours the per-turn budget.
+  // The request builder used by the endpoint honours the 79b7d04 contract:
+  // an explicit request is bounded only by the 32768 ceiling, never by
+  // the per-turn budget (the old clamp to 8192 was the resume-path bug).
   const built = resumeRequestMessages({
     messages: EXECUTED,
     streamedText: partial,
     pendingToolCalls: [],
     maxTokens: 100_000,
   });
-  assertEq(built.maxTokens, 8192, "resume maxTokens clamps to the per-turn budget");
+  assertEq(built.maxTokens, 32768, "resume maxTokens clamps an explicit request to the 32768 ceiling");
 });
 
 test("runs: a dangling tool_call with no result is sanitized, not replayed or fabricated", () => {

@@ -146,7 +146,7 @@ honoApp.post("/v1/tools/execute", async (c) => {
     let batchTail: Promise<unknown> = Promise.resolve();
     const results = await Promise.all(calls.map((call) => {
       const run = async () => {
-      const execution = await runTracedTool(c, root, call, { locals, timeoutMs });
+      const execution = await runTracedTool(c, root, call, { locals, timeoutMs, signal: c.req.raw.signal });
       return {
         id: call.id,
         name: execution.tool ?? call.name,

@@ -43,20 +43,10 @@ export function maxStallContinuations(requested?: unknown): number {
   return Math.max(0, Math.min(6, Math.round(want)));
 }
 
-/**
- * Output budget for a request that asks for an artifact. Most free relays
- * default to a few hundred output tokens, which is why a 900-line HTML demo
- * arrives as a 20-line fragment: the request never asked for more. This is the
- * default `max_tokens` the router sends when the caller sent none.
- * KONO_MAX_OUTPUT_TOKENS (default 8192, clamped to 64..65536; 0 disables the
- * floor and lets the provider default through).
- */
-export function artifactOutputTokens(): number {
-  const env = readEnvNumber("KONO_MAX_OUTPUT_TOKENS") ?? readEnvNumber("NOKEY_MAX_OUTPUT_TOKENS");
-  const want = env === undefined ? 16384 : env;
-  const clamped = Math.max(0, Math.min(65_536, Math.round(want)));
-  return clamped === 0 ? 0 : Math.max(64, clamped);
-}
+/** The artifact output budget lives in the single sampling policy
+ *  (engine/sampling.ts); the stall module re-exports it so its existing
+ *  importers (the stall barrel, routes/chat/setup.ts) keep working. */
+export { artifactOutputTokens } from "../sampling.ts";
 
 /** Decide whether to spend a round, and what to send. `null` = stop here. */
 export function nextStallTurn(

@@ -12,7 +12,7 @@ import { idleBuffered, idleMs, keepalive, HEARTBEAT_MS } from "./chat/idle.ts";
 import { prepareChatSetup } from "./chat/setup.ts";
 import { runBufferedChat } from "./chat/buffered.ts";
 import { streamChatSse } from "./chat/stream.ts";
-import { effectiveTurnBudget, turnOutputBudget } from "./chat/checkpoint.ts";
+import { resolveMaxTokens, turnOutputBudget } from "../engine/sampling.ts";
 import { ownerKey } from "./protocols/shared.ts";
 import type { ChatRequestState } from "./chat/state.ts";
 
@@ -82,7 +82,7 @@ honoApp.post("/v1/chat/completions", async (c) => {
     // continues as a NEW turn under the same run id; it never extends
     // one response.
     if (setup.completionOptions.max_tokens === undefined) {
-      setup.completionOptions.max_tokens = effectiveTurnBudget(undefined);
+      setup.completionOptions.max_tokens = resolveMaxTokens(undefined, turnOutputBudget());
     }
     state.turnBudgetTokens = setup.completionOptions.max_tokens ?? turnOutputBudget();
     if (!state.wantsStream) return await runBufferedChat(setup, state, c);

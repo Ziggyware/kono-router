@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { registerEnvironmentRoutes } from "../routes/environment.ts";
 import { runtimeSettingsSnapshot, updateRuntimeSettings } from "../engine/runtime-settings.ts";
-import { timeoutSetting } from "../engine/dispatch/timeouts.ts";
+import { timeoutSetting } from "../engine/deadline.ts";
 
 function assert(ok: unknown, message = "assertion failed"): asserts ok { if (!ok) throw new Error(message); }
 const key = "KONO_UPSTREAM_STALL_CHECKPOINT_MS";

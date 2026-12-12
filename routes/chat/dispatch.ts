@@ -1,5 +1,5 @@
 /** First-token tier escalation and bounded bench-reset retry policy. */
-import { timeoutSetting } from "../../engine/dispatch/timeouts.ts";
+import { benchResetWaitsMs, tierBudgetMs } from "../../engine/deadline.ts";
 import { classifyFailure, preferFailure } from "../../engine/dispatch/failure.ts";
 import { resetBenchedEndpoints } from "../../engine/learning.ts";
 import { allSweepCandidates } from "../../engine/providers.ts";
@@ -43,13 +43,13 @@ const tiers: Array<{
         label: "mode-ranked",
         cap: Math.round(clampNum(Number(Deno.env.get("MESH_RACE_TIER1_ATTEMPTS")) || 12, 1, 500)),
         pool: () => ranked.length ? Promise.resolve(ranked) : safeRanked(mode),
-        budgetMs: timeoutSetting(`KONO_CHAT_TIER1_${mode.toUpperCase()}_MS`, mode === "reasoning" ? 30_000 : mode === "fast" ? 10_000 : 30_000),
+        budgetMs: tierBudgetMs(1, mode),
       },
       {
         label: "cross-lane-proven",
         cap: 32,
         policy: ESCALATION_POLICY,
-        budgetMs: timeoutSetting(`KONO_CHAT_TIER2_${mode.toUpperCase()}_MS`, mode === "reasoning" ? 20_000 : 10_000),
+        budgetMs: tierBudgetMs(2, mode),
         pool: async () => {
           const proven: RankOptions = { includeCoolingDown: true, verifiedOnly: true };
           const lanes: RoutingMode[] = ["fast", "smart", "code", "reasoning"];
@@ -63,7 +63,7 @@ const tiers: Array<{
         label: "full-catalog",
         cap: 256,
         policy: WIDE_POLICY,
-        budgetMs: timeoutSetting(`KONO_CHAT_TIER3_${mode.toUpperCase()}_MS`, mode === "reasoning" ? 20_000 : 10_000),
+        budgetMs: tierBudgetMs(3, mode),
         pool: async () => untried(await safeRanked(mode, { unrestricted: true })),
       },
       {
@@ -71,7 +71,7 @@ const tiers: Array<{
         cap: 10_000,
         allowRetried: true,
         policy: SWEEP_POLICY,
-        budgetMs: timeoutSetting(`KONO_CHAT_TIER4_${mode.toUpperCase()}_MS`, mode === "reasoning" ? 20_000 : 10_000),
+        budgetMs: tierBudgetMs(4, mode),
         pool: async () => {
           try {
             return await allSweepCandidates(mode);
@@ -154,7 +154,7 @@ const dispatchOnce = async (): Promise<Dispatched> => {
       }
       throw err ?? new Error("All configured endpoints exhausted");
     };
-const BENCH_RESET_WAITS_MS = [timeoutSetting("KONO_CHAT_BENCH_WAIT_MS", 1_000, 10_000)];
+const BENCH_RESET_WAITS_MS = benchResetWaitsMs();
 const dispatch = async (): Promise<Dispatched> => {
       for (let attempt = 0; ; attempt++) {
         try {

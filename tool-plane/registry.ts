@@ -25,7 +25,7 @@ export interface ToolExecutionOk {
 export interface ToolExecutionErr {
   ok: false;
   tool: string | null;
-  code: "UNKNOWN_TOOL" | "ADMIN_REQUIRED" | "INVALID_ARGUMENTS" | "TOOL_ERROR" | "TIMEOUT" | "ABORTED" | "RESULT_TOO_LARGE" | "BATCH_LIMIT";
+  code: "UNKNOWN_TOOL" | "ADMIN_REQUIRED" | "INVALID_ARGUMENTS" | "TOOL_ERROR" | "TIMEOUT" | "ABORTED" | "RESULT_TOO_LARGE" | "BATCH_LIMIT" | "REPEATED_CALL";
   error: string;
   ms: number;
   strategy?: ParseStrategy;

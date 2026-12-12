@@ -1,0 +1,219 @@
+/** Single deadline authority: every timeout value in the chat/dispatch path
+ *  is computed here and only here.
+ *
+ *  The 120s bug happened because three timeouts disagreed (read-idle kill,
+ *  per-mode deadlines, generic request timeout). The slice unified the wall
+ *  budget; this module collapses the remaining duplicate knobs — the
+ *  per-tier first-token budgets, the attempt kill floor/ceiling, the
+ *  upstream first-token and stall-checkpoint budgets, the bench-reset waits,
+ *  the specific-endpoint budgets, the per-tool operational timeouts and the
+ *  preflight/error-body caps — into named getters with one canonical
+ *  default each. Callers read a getter; they never name an env var or a
+ *  default of their own. tests/deadline_authority_test.ts enforces this
+ *  statically: no `timeoutSetting(` and no dispatch-timeout env literal
+ *  outside this file (except the settings UI's metadata table in
+ *  engine/runtime-settings.ts, which displays values the authority computes).
+ *
+ *  Getters take an optional env reader (default: live Deno.env) so the
+ *  settings UI can validate a PROPOSED map without applying it, and so
+ *  tests can pin values without mutating process env. The reader is never
+ *  cached: every call re-reads, so a runtime settings update applies to
+ *  the next request.
+ *
+ *  Deliberately NOT here: transport keepalive (KONO_IDLE_MS — liveness,
+ *  not a deadline, and it never extends the wall budget), the image/host/
+ *  web/retention/poll operational timeouts (separate subsystems with their
+ *  own budgets), KONO_CHAT_REPEAT_READ_ROUNDS (rounds, not ms) and
+ *  KONO_TOOL_RESULT_BYTES (bytes, not ms). */
+import { operationalNumber, toolTimeoutKey } from "./operational-settings.ts";
+import type { RoutingMode } from "../types.ts";
+
+export type EnvReader = (name: string) => string | undefined;
+const liveEnv: EnvReader = (name) => Deno.env.get(name);
+
+/** Positive, bounded millisecond settings. Invalid values retain the default. */
+export function timeoutSettingFrom(readEnv: EnvReader, name: string, fallback: number, max = 1_800_000): number {
+  const raw = readEnv(name);
+  const n = raw?.trim() ? Number(raw) : NaN;
+  return Number.isFinite(n) && n > 0 ? Math.min(max, Math.max(1, Math.round(n))) : fallback;
+}
+
+export function timeoutSetting(name: string, fallback: number, max = 1_800_000): number {
+  return timeoutSettingFrom(liveEnv, name, fallback, max);
+}
+
+/** Bound a pending operation, including implementations that ignore AbortSignal. */
+export async function withReadDeadline<T>(pending: Promise<T>, ms: number, abort: (reason: Error) => void, phase: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([pending, new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        const error = new Error(`TIMEOUT_UPSTREAM_${phase}: ${ms}ms`);
+        abort(error);
+        reject(error);
+      }, ms);
+    })]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function positiveLimit(value: number | undefined, fallback: number, max: number): number {
+  return Number.isFinite(value) ? Math.max(1, Math.min(max, Math.round(value!))) : fallback;
+}
+
+// --- Shared run wall budget (the slice's one clock) -------------------------
+
+/** Thirty minutes: the single shared wall-time budget for a run, from
+ * request start through setup, dispatch, tool rounds and retries. */
+export const RUN_WALL_BUDGET_MS = 1_800_000;
+export function runWallBudgetMs(readEnv: EnvReader = liveEnv): number {
+  return timeoutSettingFrom(readEnv, "KONO_RUN_WALL_BUDGET_MS", RUN_WALL_BUDGET_MS, 1_800_000);
+}
+
+/** How many deadline auto-continuations a run may consume. Retained as
+ * configuration (default 2); continuations draw from the shared wall
+ * budget and cannot extend it, so no fresh window is ever granted. */
+export function chatDeadlineAutoContinueRounds(readEnv: EnvReader = liveEnv): number {
+  const raw = readEnv("KONO_CHAT_DEADLINE_AUTO_CONTINUE_ROUNDS");
+  const n = raw?.trim() ? Number(raw) : NaN;
+  return Number.isFinite(n) ? Math.min(10, Math.max(0, Math.round(n))) : 2;
+}
+
+// --- Routing tiers ----------------------------------------------------------
+
+const TIER_BUDGET_DEFAULTS: Record<number, Record<RoutingMode, number>> = {
+  1: { fast: 10_000, smart: 30_000, code: 30_000, reasoning: 30_000 },
+  2: { fast: 10_000, smart: 10_000, code: 10_000, reasoning: 20_000 },
+  3: { fast: 10_000, smart: 10_000, code: 10_000, reasoning: 20_000 },
+  4: { fast: 10_000, smart: 10_000, code: 10_000, reasoning: 20_000 },
+};
+
+/** Per-attempt first-token budget for one routing tier. A tier budget
+ *  bounds one tier's first-token race, never the run: the run is bounded
+ *  solely by the shared wall budget. */
+export function tierBudgetMs(tier: 1 | 2 | 3 | 4, mode: RoutingMode, readEnv: EnvReader = liveEnv): number {
+  return timeoutSettingFrom(readEnv, `KONO_CHAT_TIER${tier}_${mode.toUpperCase()}_MS`, TIER_BUDGET_DEFAULTS[tier][mode]);
+}
+
+/** Waits before the single allowed bench-reset recovery retry per dispatch.
+ *  One 1s wait today: the 10-retry doubling schedule from 1daf5be was cut to
+ *  one element before the slice, and this authority preserves that exactly
+ *  — it does not resurrect the old schedule. */
+export function benchResetWaitsMs(readEnv: EnvReader = liveEnv): number[] {
+  return [timeoutSettingFrom(readEnv, "KONO_CHAT_BENCH_WAIT_MS", 1_000, 10_000)];
+}
+
+// --- Upstream ----------------------------------------------------------------
+
+/** First-token deadline per wire-negotiation attempt. */
+export function firstTokenMs(readEnv: EnvReader = liveEnv): number {
+  return timeoutSettingFrom(readEnv, "KONO_UPSTREAM_FIRST_TOKEN_MS", 20_000);
+}
+
+/** Silence during an outstanding upstream byte read after first-token
+ *  commitment. A stall event fires and the run checkpoints — the stream
+ *  is NOT aborted. */
+export function stallCheckpointMs(readEnv: EnvReader = liveEnv): number {
+  return timeoutSettingFrom(readEnv, "KONO_UPSTREAM_STALL_CHECKPOINT_MS", 60_000);
+}
+
+/** Maximum time spent reading an upstream HTTP error body for diagnosis.
+ *  A registry read, not an env read: the operational rule is the store. */
+export function upstreamErrorBodyMs(): number {
+  return operationalNumber("KONO_UPSTREAM_ERROR_BODY_MS");
+}
+
+// --- Attempt kill floor / ceiling -------------------------------------------
+
+/** Mode cap on the kill floor default: the policy floor is never allowed
+ *  to exceed it (reasoning attempts get longer; everything else is 6s). */
+const KILL_FLOOR_MODE_CAP: Record<RoutingMode, number> = { fast: 6_000, smart: 6_000, code: 6_000, reasoning: 20_000 };
+const KILL_CEIL_DEFAULT: Record<RoutingMode, number> = { fast: 30_000, smart: 30_000, code: 30_000, reasoning: 45_000 };
+
+/** Adaptive first-token kill floor for one attempt. An env override wins;
+ *  otherwise the tier policy's floor, capped by the mode cap. */
+export function killFloorMs(mode: RoutingMode, policyKillFloorMs: number, readEnv: EnvReader = liveEnv): number {
+  return timeoutSettingFrom(
+    readEnv,
+    `KONO_CHAT_KILL_FLOOR_${mode.toUpperCase()}_MS`,
+    Math.min(policyKillFloorMs, KILL_FLOOR_MODE_CAP[mode]),
+  );
+}
+
+/** Adaptive first-token kill ceiling for one attempt. Never below the
+ *  floor that was just computed for the same attempt. */
+export function killCeilMs(mode: RoutingMode, floorMs: number, readEnv: EnvReader = liveEnv): number {
+  return Math.max(
+    floorMs,
+    timeoutSettingFrom(readEnv, `KONO_CHAT_KILL_CEIL_${mode.toUpperCase()}_MS`, KILL_CEIL_DEFAULT[mode]),
+  );
+}
+
+/** Floor/ceiling consistency check for the settings UI: returns an error
+ *  message when the proposed floor exceeds the proposed (raw, unfloored)
+ *  ceiling, else null. */
+export function checkKillFloorCeil(mode: RoutingMode, policyKillFloorMs: number, readEnv: EnvReader): string | null {
+  const floor = killFloorMs(mode, policyKillFloorMs, readEnv);
+  const ceil = timeoutSettingFrom(readEnv, `KONO_CHAT_KILL_CEIL_${mode.toUpperCase()}_MS`, KILL_CEIL_DEFAULT[mode]);
+  return floor > ceil ? `${mode.toUpperCase()}: attempt floor must not exceed ceiling.` : null;
+}
+
+// --- Hedge delays -----------------------------------------------------------
+
+/** Bound on the adaptive delay before launching another parallel candidate
+ *  in a tier. The operational rule (registered by routes/dispatch/hedge.ts
+ *  with the policy default) is the store; this is the only read site. */
+export function hedgeDelayMs(tier: 1 | 2 | 3 | 4, mode: RoutingMode, bound: "MIN" | "MAX"): number {
+  return operationalNumber(`KONO_CHAT_HEDGE_TIER${tier}_${mode.toUpperCase()}_${bound}_MS`);
+}
+
+// --- Specific endpoints -------------------------------------------------------
+
+/** First-token attempt budget for each admitted specific endpoint. */
+export function specificAttemptMs(readEnv: EnvReader = liveEnv): number {
+  return timeoutSettingFrom(readEnv, "KONO_SPECIFIC_ATTEMPT_MS", 20_000);
+}
+
+/** First usable-token probe deadline before a configured endpoint/key/model
+ *  can be added. */
+export function specificProbeMs(readEnv: EnvReader = liveEnv): number {
+  return timeoutSettingFrom(readEnv, "KONO_SPECIFIC_PROBE_MS", 10_000, 60_000);
+}
+
+/** Deadline for listing models on a specific endpoint. */
+export function specificModelsMs(readEnv: EnvReader = liveEnv): number {
+  return timeoutSettingFrom(readEnv, "KONO_SPECIFIC_MODELS_MS", 10_000, 60_000);
+}
+
+// --- Tool execution -----------------------------------------------------------
+
+export const DEFAULT_TOOL_TIMEOUT_MS = 4_000;
+export const MAX_TOOL_TIMEOUT_MS = 900_000;
+
+/** The per-tool execution deadline, resolved in one place: an explicit
+ *  per-call timeout overrides either way; otherwise a dynamic/forged tool
+ *  uses its own declared timeout_ms (4000ms when it declares none — dynamic
+ *  tools have no operational rule, so they must never reach the registry
+ *  read), and a built-in tool uses its operational registry default.
+ *  One call site: the executor reads its deadline here, never via
+ *  operationalNumber directly. */
+export function toolTimeoutMs(
+  name: string,
+  explicitMs?: number,
+  opts: { dynamic?: boolean; declaredMs?: number } = {},
+): number {
+  const base = opts.dynamic
+    ? positiveLimit(opts.declaredMs, DEFAULT_TOOL_TIMEOUT_MS, MAX_TOOL_TIMEOUT_MS)
+    : operationalNumber(toolTimeoutKey(name));
+  return positiveLimit(explicitMs, base, MAX_TOOL_TIMEOUT_MS);
+}
+
+// --- Optional context ---------------------------------------------------------
+
+/** Time cap for optional specialist context lookup during chat setup;
+ *  expiration skips optional context, never resets the chat deadline.
+ *  A registry read, not an env read: the operational rule is the store. */
+export function preflightSpecialistMs(): number {
+  return operationalNumber("KONO_PREFLIGHT_SPECIALIST_MS");
+}

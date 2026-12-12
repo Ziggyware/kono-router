@@ -31,16 +31,17 @@
  *   resumed turn checkpoints under the SAME run id, and x-kono-run-claim
  *   set so its saves pass the claim fence the resume just established.
  * - Each resumed turn still respects the per-turn output budget
- *   (effectiveTurnBudget); a "length" finish continues as a new turn
- *   under the same run id via the chat loops, never by extending one
- *   response.
+ *   (resolveMaxTokens from the single sampling policy, engine/sampling.ts:
+ *   the budget applies only when the caller did not request max_tokens);
+ *   a "length" finish continues as a new turn under the same run id via
+ *   the chat loops, never by extending one response.
  */
 import { DEFAULT_MODEL_ID } from "../../constants.ts";
+import { resolveMaxTokens, turnOutputBudget } from "../../engine/sampling.ts";
 import { honoApp, kv } from "../../state.ts";
 import {
   checkpointPersistence,
   checkpointSseFrame,
-  effectiveTurnBudget,
   loadRunSummary,
   utf8ByteLength,
 } from "./checkpoint.ts";
@@ -141,8 +142,10 @@ export function buildResumeMessages(cp: RunCheckpoint): ResumeMessages {
 
 /**
  * The resume request the endpoint sends upstream: the resume message list
- * plus a max_tokens clamped to the per-turn output budget (a turn never
- * exceeds KONO_TURN_OUTPUT_BUDGET_TOKENS, default 8192).
+ * plus max_tokens resolved by the single sampling policy (resolveMaxTokens,
+ * engine/sampling.ts): the per-turn output budget applies only when the
+ * caller did not request max_tokens — an explicit request is bounded only
+ * by the 32768 ceiling, never clamped to the budget (79b7d04).
  */
 export function resumeRequestMessages(opts: {
   messages: unknown[];
@@ -172,7 +175,7 @@ export function resumeRequestMessages(opts: {
     lastEventSeq: 0,
     persistent: true,
   });
-  return { messages, maxTokens: effectiveTurnBudget(opts.maxTokens) };
+  return { messages, maxTokens: resolveMaxTokens(opts.maxTokens, turnOutputBudget()) };
 }
 
 /** Internal continuation call: identity headers forwarded, caller IP pinned,
@@ -323,7 +326,7 @@ export function registerChatRuns() {
       model: cp.model ?? DEFAULT_MODEL_ID,
       messages,
       stream,
-      max_tokens: effectiveTurnBudget(requestedMax),
+      max_tokens: resolveMaxTokens(requestedMax, turnOutputBudget()),
     };
     const inner = await internalResumeCall(c, id, claim, cp.toolRound, completionBody);
     const created = Math.floor(Date.now() / 1000);

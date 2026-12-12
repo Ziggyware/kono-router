@@ -1,6 +1,7 @@
 import { operationalRules, operationalStartup } from "./operational-settings.ts";
 /** Safe, live-read environment settings. Never enumerate the process environment. */
-import { timeoutSetting } from "./dispatch/timeouts.ts";
+import { checkKillFloorCeil, killCeilMs, killFloorMs } from "./deadline.ts";
+import type { RoutingMode } from "../types.ts";
 
 type Rule = { name: string; label: string; description: string; group: string; default: number; min: number; max: number; unit: string; dependsOn?: string[]; legacy?: string };
 const rules: Rule[] = [];
@@ -40,11 +41,24 @@ function effective(rule: Rule, raw: string | undefined): number {
   return Number.isFinite(n) && n >= rule.min ? Math.min(rule.max, Math.max(rule.min, Math.round(n))) : rule.default;
 }
 function allRules(): Rule[] { return [...rules, ...operationalRules()]; }
+/** Kill floor/ceiling values, computed by the single deadline authority.
+ *  The rule table's own default IS the tier-1 effective floor (it equals
+ *  min(HEDGE[mode].killFloorMs, mode cap) for every mode), so passing it as
+ *  the policy floor reproduces the documented default while an env override
+ *  still wins. Returns undefined for rules that are not kill bounds. */
+function killBoundValue(rule: Rule): number | undefined {
+  const m = /_KILL_(FLOOR|CEIL)_(FAST|SMART|CODE|REASONING)_MS$/.exec(rule.name);
+  if (!m) return undefined;
+  const mode = m[2].toLowerCase() as RoutingMode;
+  if (m[1] === "FLOOR") return killFloorMs(mode, rule.default);
+  const floorRule = rules.find((r) => r.name === rule.name.replace("_CEIL_", "_FLOOR_"))!;
+  return killCeilMs(mode, killFloorMs(mode, floorRule.default));
+}
 export function runtimeSettingsSnapshot() {
   return {
     revision, scope: "process", persistent: false,
     settings: allRules().map((rule) => ({ ...rule, legacy: undefined,
-      value: rule.name.includes("_KILL_CEIL_") ? Math.max(timeoutSetting(rule.name.replace("_CEIL_", "_FLOOR_"), rules.find((r) => r.name === rule.name.replace("_CEIL_", "_FLOOR_"))!.default), effective(rule, Deno.env.get(rule.name))) : effective(rule, Deno.env.get(rule.name)),
+      value: killBoundValue(rule) ?? effective(rule, Deno.env.get(rule.name)),
       source: changed.has(rule.name) ? "runtime" : Deno.env.get(rule.name) !== undefined || rule.legacy && Deno.env.get(rule.legacy) !== undefined ? "deployment" : "default",
     })),
   };
@@ -70,8 +84,8 @@ export function updateRuntimeSettings(input: unknown) {
   }
   for (const mode of ["FAST", "SMART", "CODE", "REASONING"]) {
     const floor = rules.find((r) => r.name === `KONO_CHAT_KILL_FLOOR_${mode}_MS`)!;
-    const ceil = rules.find((r) => r.name === `KONO_CHAT_KILL_CEIL_${mode}_MS`)!;
-    if (effective(floor, next.get(floor.name)) > effective(ceil, next.get(ceil.name))) throw new Error(`${mode}: attempt floor must not exceed ceiling.`);
+    const err = checkKillFloorCeil(mode.toLowerCase() as RoutingMode, floor.default, (name) => next.get(name));
+    if (err) throw new Error(err);
   }
   const callRule = rules.find((r) => r.name === "KONO_CHAT_TOOL_RESULT_CHARS")!;
   const roundRule = rules.find((r) => r.name === "KONO_CHAT_TOOL_ROUND_CHARS")!;

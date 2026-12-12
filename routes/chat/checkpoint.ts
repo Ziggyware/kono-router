@@ -211,21 +211,19 @@ export function checkpointPersistence(): { persistent: boolean; backend: string;
   };
 }
 
-/** Per-turn output budget (tokens). New env KONO_TURN_OUTPUT_BUDGET_TOKENS,
- *  default 8192, clamped to 1..32768 (the max_tokens ceiling). */
-export function turnOutputBudget(): number {
-  const raw = Deno.env.get("KONO_TURN_OUTPUT_BUDGET_TOKENS");
-  const n = raw?.trim() ? Number(raw) : NaN;
-  if (!Number.isFinite(n)) return 8192;
-  return Math.max(1, Math.min(32_768, Math.round(n)));
-}
+/** Per-turn output budget (tokens): the single sampling policy owns it
+ *  (engine/sampling.ts); checkpoint reads it here. New env
+ *  KONO_TURN_OUTPUT_BUDGET_TOKENS, default 8192, clamped to 1..32768. */
+import { resolveMaxTokens, turnOutputBudget } from "../../engine/sampling.ts";
+export { turnOutputBudget };
 
-/** Clamp a requested max_tokens to the per-turn budget. A caller asking
- *  for less keeps the smaller value; a turn never exceeds the budget. */
+/** Resolve a requested max_tokens to the per-turn budget. The 79b7d04
+ *  contract: an explicit request is bounded ONLY by the 32768 ceiling
+ *  and otherwise reaches upstream verbatim; the budget applies ONLY when
+ *  the caller did not request max_tokens. (The old clamp to the budget
+ *  truncated an explicit 50000 to 8192 and broke the dispatch test.) */
 export function effectiveTurnBudget(requestedMaxTokens: number | undefined): number {
-  const budget = turnOutputBudget();
-  if (requestedMaxTokens === undefined) return budget;
-  return Math.max(1, Math.min(budget, Math.round(requestedMaxTokens)));
+  return resolveMaxTokens(requestedMaxTokens, turnOutputBudget());
 }
 
 export function isLengthFinish(finish: string | null | undefined): boolean {

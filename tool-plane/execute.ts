@@ -1,12 +1,13 @@
 import { effectiveToolParameters } from "../engine/tool-settings.ts";
-import { operationalNumber, toolTimeoutKey } from "../engine/operational-settings.ts";
+import { operationalNumber } from "../engine/operational-settings.ts";
+import { DEFAULT_TOOL_TIMEOUT_MS, MAX_TOOL_TIMEOUT_MS, toolTimeoutMs } from "../engine/deadline.ts";
+export { DEFAULT_TOOL_TIMEOUT_MS, MAX_TOOL_TIMEOUT_MS };
 import type { ToolCaps, ToolContext } from "../toolbox/types.ts";
 import { utf8Bytes } from "../tools-schema.ts";
 import type { JsonValue } from "../tools-schema.ts";
 import { isPlainObject } from "../tools-text.ts";
 import type { Json } from "../tools-text.ts";
 import { parseToolArguments } from "./args.ts";
-import type { ParseStrategy } from "./args.ts";
 import { normalizeToolName, resolveTool } from "./registry.ts";
 import type { ToolExecution } from "./registry.ts";
 
@@ -24,13 +25,13 @@ export interface ExecuteOptions {
   /** Presenting the admin secret unlocks `admin: true` tools. */
   admin?: boolean;
   event?: (name: string, attrs?: Json) => void;
-  /** Skip schema validation/coercion (used by trusted internal callers). */
+  /** Skip coercion/repair (used by trusted internal callers) — arguments are
+   *  still validated strictly against the schema; only lossless fixing is
+   *  skipped. A rawArgs call with a wrong-typed argument fails with
+   *  INVALID_ARGUMENTS exactly like a model-emitted one. */
   rawArgs?: boolean;
 }
 
-
-
-export const DEFAULT_TOOL_TIMEOUT_MS = 4_000;
 
 
 export const DEFAULT_MAX_RESULT_BYTES = 64 * 1024;
@@ -38,7 +39,6 @@ export const MAX_TOOL_CALLS_PER_BATCH = 32;
 export const MAX_PARALLEL_TOOL_CALLS = 8;
 
 const MAX_ARG_BYTES = 128 * 1024;
-const MAX_TOOL_TIMEOUT_MS = 900_000;
 const MAX_RESULT_BYTES = 1024 * 1024;
 
 function positiveLimit(value: number | undefined, fallback: number, max: number): number {
@@ -208,9 +208,10 @@ export async function executeTool(name: string, rawArgs: unknown, options: Execu
   }
 
   if (tool.argAliases) rawArgs = renameArgs(rawArgs, tool.argAliases);
-  const parsed = options.rawArgs && isPlainObject(rawArgs)
-    ? { ok: true, value: rawArgs as JsonValue, strategy: "native" as ParseStrategy, repaired: false, repairs: [], issues: [] }
-    : parseToolArguments(rawArgs, effectiveToolParameters(tool), { coerce: true });
+  // rawArgs skips only the repair ladder's coercion: the payload is still
+  // validated strictly against the schema, so a trusted caller cannot
+  // smuggle a wrong-typed argument past validation into a tool.
+  const parsed = parseToolArguments(rawArgs, effectiveToolParameters(tool), { coerce: !options.rawArgs });
   if (!parsed.ok || !isPlainObject(parsed.value)) {
     let error = parsed.error ?? "invalid arguments";
     if (tool.name === "fs_patch") {
@@ -238,8 +239,9 @@ export async function executeTool(name: string, rawArgs: unknown, options: Execu
   if (tool.name === "fs_write" && normalizeToolName(name).replace(/_/g, "") === "appendfile") parsed.value = { ...parsed.value, mode: "append" };
 
   // Per-tool deadlines are the default; an explicit caller timeout (timeout_ms) overrides it either way.
-  const toolTimeout = positiveLimit(tool.dynamic ? tool.timeoutMs : operationalNumber(toolTimeoutKey(tool.name)), DEFAULT_TOOL_TIMEOUT_MS, MAX_TOOL_TIMEOUT_MS);
-  const timeoutMs = positiveLimit(options.timeoutMs, toolTimeout, MAX_TOOL_TIMEOUT_MS);
+  // Resolved by the single deadline authority: dynamic tools carry their
+  // own declared timeout_ms, built-ins read the operational registry.
+  const timeoutMs = toolTimeoutMs(tool.name, options.timeoutMs, { dynamic: tool.dynamic, declaredMs: tool.timeoutMs });
   const ctrl = new AbortController();
   const onOuter = () => ctrl.abort(options.signal?.reason ?? new Error("CLIENT_DISCONNECTED"));
   options.signal?.addEventListener("abort", onOuter, { once: true });

@@ -1,6 +1,6 @@
 import { specificEndpoints } from "../../engine/specific-endpoints.ts";
 import { preferredDispatch } from "./specific.ts";
-import { operationalNumber } from "../../engine/operational-settings.ts";
+import { preflightSpecialistMs } from "../../engine/deadline.ts";
 import { optionalPreflight } from "./lifetime.ts";
 /** Normalize chat requests, prepare routing context/budgets, and configure dispatch. */
 import { DEFAULT_MODEL_ID, DEFAULT_TEMPERATURE } from "../../constants.ts";
@@ -8,7 +8,9 @@ import { isAdminContext, normalizeMessages, toolCaps } from "../../engine/dispat
 import { contextualPosterior } from "../../engine/learning.ts";
 import { PROVIDERS, activeProviderList, allSweepCandidates, getRankedCandidates } from "../../engine/providers.ts";
 import { withRequestPolicy } from "../../engine/request-policy.ts";
-import { artifactOutputTokens, maxStallContinuations, wantsArtifactRequest } from "../../engine/stall.ts";
+import { clampTemperature } from "../../engine/sampling.ts";
+import { maxStallContinuations, wantsArtifactRequest } from "../../engine/stall.ts";
+import { artifactOutputTokens } from "../../engine/sampling.ts";
 import { shouldRequireInitialTool } from "../../engine/dispatch/reasoning.ts";
 import { hydrateForgedTools, hydrateLearning, learningKappa } from "../../hydrate.ts";
 import { DEFAULT_STRATEGY_ARMS, PROMPT_VARIANTS, armsForClass, chooseThompson, classifyTask, decideCompute, effectivePosterior, emptyCell, rankLessons } from "../../learning.ts";
@@ -147,7 +149,7 @@ if (autoTools && agentRounds > 0 && body.kono_preamble !== false) {
             const rag = await optionalPreflight(state.lifetime, 1800, (signal) => retrieveWorkspaceRagContext({
                 signal,
                 now: Date.now(),
-                deadlineMs: Date.now() + operationalNumber("KONO_PREFLIGHT_SPECIALIST_MS"),
+                deadlineMs: Date.now() + preflightSpecialistMs(),
                 locals: {},
                 caps: { kv, namespace: toolNamespace(c) },
               } as any, {
@@ -190,7 +192,7 @@ if (workspaceToolRequired) completionOptions.tool_choice = "required";
 // otherwise the provider's own default applies.
 if (!builder && completionOptions.temperature === undefined && learnCtx.arm.temperatureDelta !== 0) {
       completionOptions.temperature = Number(
-        clampNum((completionOptions.temperature ?? DEFAULT_TEMPERATURE) + learnCtx.arm.temperatureDelta, 0, 2).toFixed(2),
+        clampTemperature((completionOptions.temperature ?? DEFAULT_TEMPERATURE) + learnCtx.arm.temperatureDelta).toFixed(2),
       );
     }
 const mode: RoutingMode = reqModelLower.includes("auto")

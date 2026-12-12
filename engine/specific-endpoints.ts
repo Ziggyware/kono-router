@@ -1,6 +1,6 @@
 /** Process-local, probe-gated preferred endpoints. Never serialize secret captures. */
 import { privateAddress } from '../toolbox/web/ssrf.ts';
-import { timeoutSetting } from './dispatch/timeouts.ts';
+import { specificModelsMs } from './deadline.ts';
 export interface SpecificEndpoint { id:string; endpoint:string; apiKey:string; model:string; verifiedAt:string }
 export interface SpecificPolicy { specific_endpoint:boolean; use_existing_system_when_specific_exhausted:boolean; endpoints:readonly SpecificEndpoint[] }
 /** Exact HTTPS /chat/completions URL on a deployment-allowlisted public host. */
@@ -58,7 +58,7 @@ export function modelIds(payload: unknown, limit=MODEL_LIST_LIMIT) {
 export async function fetchModelIds(target:{url:URL;apiKey:string}, fetchImpl:typeof fetch=fetch, signal?:AbortSignal) {
   const control=new AbortController();
   const combined=signal?AbortSignal.any([signal,control.signal]):control.signal;
-  const timer=setTimeout(()=>control.abort(new Error('TIMEOUT_MODELS')),timeoutSetting('KONO_SPECIFIC_MODELS_MS',10000,60000));
+  const timer=setTimeout(()=>control.abort(new Error('TIMEOUT_MODELS')),specificModelsMs());
   try{
     const response=await fetchImpl(target.url.href,{method:'GET',headers:{authorization:`Bearer ${target.apiKey}`,accept:'application/json'},redirect:'error',signal:combined});
     if(!response.ok){void response.body?.cancel().catch(()=>{});throw new Error('MODELS_UNAVAILABLE');}

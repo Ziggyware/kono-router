@@ -2,7 +2,7 @@ import { VALID_ROLES } from "../../constants.ts";
 import type { Json } from "../../types.ts";
 import { kv } from "../../state.ts";
 import type { SubagentTask } from "../../toolbox/types.ts";
-import { executeTool } from "../../tools.ts";
+import { executeTool, isStatefulTool, resolveTool } from "../../tools.ts";
 import type { ToolCaps, ToolExecution } from "../../tools.ts";
 import type { Span } from "../../trace.ts";
 import { logErr, toolNamespace, traceAttrs } from "../../util.ts";
@@ -11,6 +11,7 @@ import { runSubagent } from "../mesh.ts";
 import { runSpecialist } from "../mesh/specialist.ts";
 import type { Context } from "hono";
 import { recordToolExecution } from "./skills.ts";
+import { guardCheck, guardFor, guardRecord, repeatedCallError } from "../../tool-plane/guard.ts";
 
 /** Tool capabilities for a request: its session's store, and — one level deep
  *  only — the sub-agent runner behind agent_team. */
@@ -86,7 +87,13 @@ export function normalizeMessages(raw: unknown, promptFallback?: unknown): Array
 
 
 /** One direct tool execution: traced, executed with the caller's admin and
- *  session scope, and recorded (awaited, so a response's `totals` include it). */
+ *  session scope, and recorded (awaited, so a response's `totals` include it).
+ *  The shared per-request guard (tool-plane/guard.ts — the same state the
+ *  chat planner reads, keyed by the request signal) applies here too: an
+ *  identical call that already failed in this request is not executed again
+ *  (REPEATED_CALL), and a deterministic success replays without re-running
+ *  or double-counting skill telemetry. Callers that pass no signal
+ *  (compile, rag) get a throwaway guard and keep today's behavior. */
 export async function runTracedTool(
   c: Context,
   parent: Span,
@@ -98,15 +105,47 @@ export async function runTracedTool(
   // is admin-only and caps bodies; this links a call's exact arguments to its
   // result/error instead of forcing operators to infer it from parent events.
   span.io("request", { id: call.id, name: call.name, arguments: call.arguments });
-  const execution = await executeTool(call.name, call.arguments, {
-    admin: isAdminContext(c),
-    locals: o.locals,
-    caps: toolCaps(c),
-    timeoutMs: o.timeoutMs,
-    signal: o.signal,
-    now: Date.now(),
-    event: (name, attrs) => span.event(name, traceAttrs(attrs ?? {})),
-  });
+  const guard = o.signal ? guardFor(o.signal) : undefined;
+  let executed = true;
+  let execution: ToolExecution;
+  if (guard) {
+    const { tool } = resolveTool(call.name);
+    const decision = guardCheck(guard, call.name, call.arguments, tool?.deterministic ?? false);
+    if (decision.decision === "blocked") {
+      execution = {
+        ok: false,
+        tool: tool?.name ?? call.name,
+        code: "REPEATED_CALL",
+        error: repeatedCallError(call.name, decision.entry),
+        ms: 0,
+      };
+      executed = false;
+    } else if (decision.decision === "replay") {
+      execution = decision.entry.execution!;
+      executed = false;
+    } else {
+      execution = await executeTool(call.name, call.arguments, {
+        admin: isAdminContext(c),
+        locals: o.locals,
+        caps: toolCaps(c),
+        timeoutMs: o.timeoutMs,
+        signal: o.signal,
+        now: Date.now(),
+        event: (name, attrs) => span.event(name, traceAttrs(attrs ?? {})),
+      });
+      guardRecord(guard, call.name, call.arguments, execution, { stateful: isStatefulTool(call.name) });
+    }
+  } else {
+    execution = await executeTool(call.name, call.arguments, {
+      admin: isAdminContext(c),
+      locals: o.locals,
+      caps: toolCaps(c),
+      timeoutMs: o.timeoutMs,
+      signal: o.signal,
+      now: Date.now(),
+      event: (name, attrs) => span.event(name, traceAttrs(attrs ?? {})),
+    });
+  }
   span.io("response", execution.ok
     ? { ok: true, result: execution.result, repaired: execution.repaired, repairs: execution.repairs, truncated: execution.truncated }
     : { ok: false, code: execution.code, error: execution.error, issues: execution.issues });
@@ -118,8 +157,9 @@ export async function runTracedTool(
   });
   // app_runner is internal housekeeping (the dashboard's job pump), not a
   // model-chosen tool: its executions never enter skill telemetry, where
-  // polling would otherwise drown the real signal.
-  if ((execution.tool ?? call.name) !== "app_runner") {
+  // polling would otherwise drown the real signal. Blocked and replayed
+  // calls executed nothing, so they never enter telemetry either.
+  if (executed && (execution.tool ?? call.name) !== "app_runner") {
     await recordToolExecution(execution.tool ?? call.name, execution).catch(logErr);
   }
   return execution;

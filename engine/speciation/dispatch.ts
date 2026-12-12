@@ -4,6 +4,8 @@ import { kv } from "../../state.ts";
 import { emptyToolSkill, observeToolSkill, skillSummary } from "../../tools.ts";
 import type { ToolContext, ToolSkillRecord, ToolSkillSummary } from "../../tools.ts";
 import { errText } from "../../util.ts";
+import { isPlainObject } from "../../tools-text.ts";
+import { parseToolArguments } from "../../tool-plane/args.ts";
 import { compileForgedRun } from "../mesh.ts";
 import type { ToolVariantDef } from "./types.ts";
 import { COMPILED, LINEAGES, TOOL_LINEAGE_PREFIX, VARIANTS, VARIANT_SKILLS, VARIANT_SKILL_PREFIX, hydrateSpeciation, speciationConfig, speciationEnabled } from "./store.ts";
@@ -106,20 +108,68 @@ function compiledFor(def: ToolVariantDef): (args: Json, ctx: ToolContext) => Pro
 
 /** Execute a picked variant and record the outcome on *its* skill record.
  *  Errors propagate exactly like a champion error — the plane's handling
- *  (deadlines, error codes, canonical skill record) is untouched. */
+ *  (deadlines, error codes, canonical skill record) is untouched.
+ *
+ *  The variant runs through the same mechanics as the champion path
+ *  (tool-plane/execute.ts), not raw: arguments are validated against the
+ *  variant's own parameters with the same repair ladder, the variant's own
+ *  timeout_ms is enforced (never beyond the outer ctx deadline), and
+ *  failures are recorded with their real code (INVALID_ARGUMENTS / TIMEOUT /
+ *  TOOL_ERROR) so the evolution cycle can retire bad variants. */
 export async function runVariantExecution(def: ToolVariantDef, args: Json, ctx: ToolContext): Promise<unknown> {
   const t0 = performance.now();
+  const ms = () => Math.max(0, Math.round(performance.now() - t0));
+  // A variant declares its own contract: validate with the same ladder the
+  // champion path uses, so a variant that cannot accept the call fails fast
+  // instead of running on undeclared inputs.
+  const parsed = parseToolArguments(args, def.parameters ?? true, { coerce: true });
+  if (!parsed.ok || !isPlainObject(parsed.value)) {
+    const error = parsed.error ?? "invalid arguments";
+    void recordVariantObservation(def.variant_id, { ok: false, ms: ms(), error: error.slice(0, 200), code: "INVALID_ARGUMENTS" });
+    throw new Error(`INVALID_ARGUMENTS: variant ${def.variant_id} (${def.name}): ${error}`);
+  }
+  const validated = parsed.value as Json;
+  // The variant's own timeout, bounded by the outer deadline: a slow canary
+  // can no longer burn the whole tool timeout, and it can never extend the
+  // run past the deadline the caller already set.
+  const remainingOuter = Math.max(0, ctx.deadlineMs - performance.now());
+  const budgetMs = def.timeout_ms !== undefined
+    ? Math.min(Math.max(1, Math.round(def.timeout_ms)), remainingOuter)
+    : remainingOuter;
+  const ctrl = new AbortController();
+  const onOuter = () => ctrl.abort(ctx.signal.reason ?? new Error("ABORTED"));
+  ctx.signal.addEventListener("abort", onOuter, { once: true });
+  if (ctx.signal.aborted) onOuter();
+  const deadline = new Promise<never>((_resolve, reject) => {
+    const abort = () => reject(ctrl.signal.reason ?? new Error("TOOL_TIMEOUT"));
+    ctrl.signal.addEventListener("abort", abort, { once: true });
+    if (ctrl.signal.aborted) abort();
+  });
+  const timer = setTimeout(
+    () => ctrl.abort(new Error(`TOOL_TIMEOUT: variant ${def.variant_id} exceeded ${Math.max(1, Math.round(budgetMs))}ms`)),
+    Math.max(1, Math.round(budgetMs)),
+  );
   try {
-    const result = await compiledFor(def)(args, ctx);
-    void recordVariantObservation(def.variant_id, { ok: true, ms: Math.max(0, Math.round(performance.now() - t0)) });
+    const result = await Promise.race([
+      deadline,
+      compiledFor(def)(validated, { ...ctx, signal: ctrl.signal, deadlineMs: performance.now() + budgetMs }),
+    ]);
+    void recordVariantObservation(def.variant_id, { ok: true, ms: ms() });
     return result;
   } catch (err) {
+    const timedOut = ctrl.signal.aborted &&
+      /TOOL_TIMEOUT/.test(err instanceof Error ? err.message : String(err)) &&
+      !(err instanceof Error && /ABORTED|CLIENT_DISCONNECTED/i.test(err.message));
+    const code = timedOut ? "TIMEOUT" : "TOOL_ERROR";
     void recordVariantObservation(def.variant_id, {
       ok: false,
-      ms: Math.max(0, Math.round(performance.now() - t0)),
+      ms: ms(),
       error: errText(err).slice(0, 200),
-      code: "TOOL_ERROR",
+      code,
     });
     throw err;
+  } finally {
+    clearTimeout(timer);
+    ctx.signal.removeEventListener("abort", onOuter);
   }
 }

@@ -1,11 +1,12 @@
 import { clamp as clampNum } from "../../math.ts";
+import { optionalSamplingNumber } from "../../engine/sampling.ts";
 import type { CompletionOptions, Json } from "../../types.ts";
 
-export function optionalSamplingNumber(body: Json, key: string, min: number, max: number, integer = false): number | undefined {
-  const raw = body[key];
-  if (typeof raw !== "number" || !Number.isFinite(raw)) return undefined;
-  return clampNum(integer ? Math.round(raw) : raw, min, max);
-}
+// Sampling bounds live in the single policy module (engine/sampling.ts);
+// this file only applies them. The logit_bias per-entry clamp (-100..100)
+// stays here: it is a per-token validation rule, not a scalar sampling bound.
+
+export { optionalSamplingNumber } from "../../engine/sampling.ts";
 
 export function normalizeStopSequences(raw: unknown): string[] | undefined {
   const values = typeof raw === "string" ? [raw] : Array.isArray(raw) ? raw : [];
@@ -39,18 +40,18 @@ export function buildCompletionOptions(
 ): CompletionOptions {
   const requestedMaxTokens = typeof body.max_tokens === "number" ? body.max_tokens : body.max_completion_tokens;
   return {
-    temperature: optionalSamplingNumber(body, "temperature", 0, 2),
+    temperature: optionalSamplingNumber(body, "temperature"),
     max_tokens: typeof requestedMaxTokens === "number"
-      ? optionalSamplingNumber({ max_tokens: requestedMaxTokens }, "max_tokens", 1, 32_768, true)
+      ? optionalSamplingNumber({ max_tokens: requestedMaxTokens }, "max_tokens")
       : artifactBudget,
-    top_p: optionalSamplingNumber(body, "top_p", 0, 1),
-    top_k: optionalSamplingNumber(body, "top_k", 1, 500, true),
-    top_a: optionalSamplingNumber(body, "top_a", 0, 1),
-    min_p: optionalSamplingNumber(body, "min_p", 0, 1),
-    frequency_penalty: optionalSamplingNumber(body, "frequency_penalty", -2, 2),
-    presence_penalty: optionalSamplingNumber(body, "presence_penalty", -2, 2),
-    repetition_penalty: optionalSamplingNumber(body, "repetition_penalty", 0, 2),
-    seed: optionalSamplingNumber(body, "seed", 0, 2_147_483_647, true),
+    top_p: optionalSamplingNumber(body, "top_p"),
+    top_k: optionalSamplingNumber(body, "top_k"),
+    top_a: optionalSamplingNumber(body, "top_a"),
+    min_p: optionalSamplingNumber(body, "min_p"),
+    frequency_penalty: optionalSamplingNumber(body, "frequency_penalty"),
+    presence_penalty: optionalSamplingNumber(body, "presence_penalty"),
+    repetition_penalty: optionalSamplingNumber(body, "repetition_penalty"),
+    seed: optionalSamplingNumber(body, "seed"),
     stop: normalizeStopSequences(body.stop),
     logit_bias: normalizeLogitBias(body.logit_bias),
     reasoning_effort: typeof body.reasoning_effort === "string" ? body.reasoning_effort : undefined,

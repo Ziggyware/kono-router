@@ -3,7 +3,7 @@ import { openUpstream } from '../../engine/dispatch/upstream.ts';
 import { buildOptionalParams } from '../../engine/registry.ts';
 import { scoreRecord } from '../../engine/ranking.ts';
 import { syntheticRecord } from '../../engine/providers/candidates.ts';
-import { timeoutSetting } from '../../engine/dispatch/timeouts.ts';
+import { specificAttemptMs } from '../../engine/deadline.ts';
 import type { SpecificPolicy } from '../../engine/specific-endpoints.ts';
 import type { CompletionOptions, RoutingMode } from '../../types.ts';
 import type { Dispatched } from '../chat-dispatch.ts';
@@ -17,7 +17,7 @@ export function preferredDispatch(policy:SpecificPolicy, existing:()=>Promise<Di
       const providerId=`specific-${entry.id}`, tupleId=`${providerId}::${entry.model}`;
       const control=new AbortController();
       const combined=AbortSignal.any([signal,control.signal]);
-      const timer=setTimeout(()=>control.abort(new Error('Specific endpoint first-token budget exceeded.')),timeoutSetting('KONO_SPECIFIC_ATTEMPT_MS',20000));
+      const timer=setTimeout(()=>control.abort(new Error('Specific endpoint first-token budget exceeded.')),specificAttemptMs());
       tried.add(tupleId);event('specific_endpoint_attempt',{id:entry.id});
       try{
         const up=await openUpstream(entry.endpoint,{Authorization:`Bearer ${entry.apiKey}`},{model:entry.model,messages,...buildOptionalParams(options)},combined,true,'error');

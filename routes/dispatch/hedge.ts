@@ -1,5 +1,5 @@
-import { operationalNumber, registerOperational } from "../../engine/operational-settings.ts";
-import { timeoutSetting } from "../../engine/dispatch/timeouts.ts";
+import { registerOperational } from "../../engine/operational-settings.ts";
+import { hedgeDelayMs, killCeilMs, killFloorMs } from "../../engine/deadline.ts";
 import { registerUpstreamStallHook } from "../../engine/dispatch/upstream.ts";
 import type { StallHandler } from "../../engine/dispatch/read-idle.ts";
 /** Chat hedged dispatch, tool-call guard/grading and degraded responses — see routes/dispatch/*.ts. */
@@ -124,13 +124,11 @@ export async function hedgedDispatch(
   hooks?: HedgeHooks,
 ): Promise<Dispatched> {
   const base = policyOverride ?? HEDGE[mode];
-  const floor = timeoutSetting(`KONO_CHAT_KILL_FLOOR_${mode.toUpperCase()}_MS`, Math.min(base.killFloorMs, mode === "reasoning" ? 20_000 : 6_000));
+  const floor = killFloorMs(mode, base.killFloorMs);
   const tier = policyOverride === ESCALATION_POLICY ? 2 : policyOverride === WIDE_POLICY ? 3 : policyOverride === SWEEP_POLICY ? 4 : 1;
-  const hedgePrefix = `KONO_CHAT_HEDGE_TIER${tier}_${mode.toUpperCase()}`;
   const customPolicy = policyOverride && ![ESCALATION_POLICY, WIDE_POLICY, SWEEP_POLICY, HEDGE[mode]].includes(policyOverride);
-  const hedgeMinMs = customPolicy ? base.hedgeMinMs : operationalNumber(`${hedgePrefix}_MIN_MS`);
-  const policy = { ...base, hedgeMinMs, hedgeMaxMs: Math.max(hedgeMinMs, customPolicy ? base.hedgeMaxMs : operationalNumber(`${hedgePrefix}_MAX_MS`)), killFloorMs: floor, killCeilMs: Math.max(floor,
-    timeoutSetting(`KONO_CHAT_KILL_CEIL_${mode.toUpperCase()}_MS`, mode === "reasoning" ? 45_000 : 30_000)) };
+  const hedgeMinMs = customPolicy ? base.hedgeMinMs : hedgeDelayMs(tier, mode, "MIN");
+  const policy = { ...base, hedgeMinMs, hedgeMaxMs: Math.max(hedgeMinMs, customPolicy ? base.hedgeMaxMs : hedgeDelayMs(tier, mode, "MAX")), killFloorMs: floor, killCeilMs: killCeilMs(mode, floor) };
 
   const pending = order.filter((c) => !tried.has(c.tupleId)).slice(0, maxAttempts);
   // One in-flight attempt per provider: forces provider diversity and avoids self-inflicted 429s.
@@ -139,7 +137,7 @@ export async function hedgedDispatch(
   const attemptErrs: unknown[] = [];
   let settled = false;
   let hedgeTimer: ReturnType<typeof setTimeout> | undefined;
-  let hedgeDelayMs = policy.hedgeMinMs;
+  let hedgeDelay = policy.hedgeMinMs;
 
   return await new Promise<Dispatched>((resolve, reject) => {
     const onAbort = () => fail(master.reason);
@@ -178,7 +176,7 @@ export async function hedgedDispatch(
         const median = Math.exp(p.logTtftMu);
         if (median < altMedianMs) altMedianMs = median;
       }
-      hedgeDelayMs = Math.max(policy.hedgeMinMs, Math.min(plan.hedgeMs, altMedianMs));
+      hedgeDelay = Math.max(policy.hedgeMinMs, Math.min(plan.hedgeMs, altMedianMs));
       const killMs = plan.killMs;
       // Per-attempt budget only: this killer bounds ONE provider's
       // first-token wait, never the run. The run is bounded solely by the
@@ -199,7 +197,7 @@ export async function hedgedDispatch(
         tuple: cand.tupleId,
         provider: cand.providerId,
         model: cand.modelId,
-        hedge_ms: Math.round(hedgeDelayMs),
+        hedge_ms: Math.round(hedgeDelay),
         kill_ms: Math.round(killMs),
         p50_ms: Math.round(Math.exp(cand.logTtftMu)),
         reliability: cand.reliabilityDraw,
@@ -259,7 +257,7 @@ export async function hedgedDispatch(
         start(pending.splice(i, 1)[0]);
       }
       if (live.size === 0) return fail(preferFailure(attemptErrs, new Error("No candidate produced a valid first token")));
-      if (pending.length > 0) hedgeTimer = setTimeout(launch, hedgeDelayMs);
+      if (pending.length > 0) hedgeTimer = setTimeout(launch, hedgeDelay);
     };
 
     launch();

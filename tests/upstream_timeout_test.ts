@@ -1,5 +1,5 @@
 import { collectUpstream, openUpstream } from "../engine/dispatch/upstream.ts";
-import { timeoutSetting, withReadDeadline } from "../engine/dispatch/timeouts.ts";
+import { timeoutSetting, withReadDeadline } from "../engine/deadline.ts";
 
 function assert(ok: unknown, message = "assertion failed"): asserts ok {
   if (!ok) throw new Error(message);

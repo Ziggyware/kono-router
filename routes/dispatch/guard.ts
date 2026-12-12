@@ -8,6 +8,8 @@ import { executeToolCalls, isStatefulTool, listTools, partitionToolCalls, skillS
 import type { ToolCaps, ToolExecution } from "../../tools.ts";
 import type { Span } from "../../trace.ts";
 import { logErr, traceAttrs } from "../../util.ts";
+import { callKeyFor, guardCheck, guardFor, guardRecord, repeatedCallError } from "../../tool-plane/guard.ts";
+import type { GuardEntry } from "../../tool-plane/guard.ts";
 
 /** Look up a client-declared tool's schema so its arguments can be graded. */
 export function declaredToolSchema(declared: unknown[], name: string): unknown {
@@ -42,50 +44,11 @@ export interface ToolRoundOutcome {
 
 
 /** Execute a completion's tool calls when — and only when — the plane owns all
- *  of them. Client-declared tools are handed straight back to the caller. */
-// ---------------------------------------------------------------------------
-// Per-request call guard: identical-call memory for one agent request, keyed
-// by the request's AbortSignal (WeakMap — the state dies with the request).
-// Three rules make the loop smarter without changing any tool's contract:
-//  1. An exact repeat of a call that already FAILED, with no successful
-//     stateful call since (the world has not changed), is not executed again
-//     — the model gets an escalated REPEATED_CALL error instead of burning a
-//     round on a guaranteed-identical failure.
-//  2. An exact repeat of a SUCCESSFUL call to a tool declared `deterministic`
-//     replays the first result, until a stateful call succeeds and may have
-//     changed the world. Replays never double-count skill telemetry.
-//  3. Identical calls inside one round execute once; the twins share the
-//     outcome. And the third failure of the same tool in one request appends
-//     a router note carrying that tool's measured historical failure mode.
-// ---------------------------------------------------------------------------
-
-interface GuardEntry { ok: boolean; world: number; content?: string; error?: string; code?: string }
-interface CallGuard { readSignature?: string; readRounds: number; world: number; seen: Map<string, GuardEntry>; toolFailures: Map<string, number> }
-const CALL_GUARDS = new WeakMap<object, CallGuard>();
-
-function guardFor(signal?: AbortSignal): CallGuard {
-  if (!signal) return { readRounds: 0, world: 0, seen: new Map(), toolFailures: new Map() };
-  let g = CALL_GUARDS.get(signal);
-  if (!g) { g = { readRounds: 0, world: 0, seen: new Map(), toolFailures: new Map() }; CALL_GUARDS.set(signal, g); }
-  return g;
-}
-
-function stableArgsKey(value: unknown): string {
-  if (typeof value === "string") return value;
-  if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
-  if (Array.isArray(value)) return `[${value.map(stableArgsKey).join(",")}]`;
-  const obj = value as Record<string, unknown>;
-  return `{${Object.keys(obj).sort().map((k) => `${JSON.stringify(k)}:${stableArgsKey(obj[k])}`).join(",")}}`;
-}
-
-/** Canonical per-call key: JSON argument strings are parsed first, so the
- *  same call emitted with different key order still keys identically. */
-function callKeyFor(name: string, args: unknown): string {
-  let a = args;
-  if (typeof args === "string") { try { a = JSON.parse(args); } catch { /* keep the raw string */ } }
-  return `${name}\n${stableArgsKey(a)}`;
-}
-
+ *  of them. Client-declared tools are handed straight back to the caller.
+ *  Identical-call memory (REPEATED_CALL blocking, deterministic replay,
+ *  twin dedupe) is the shared guard in tool-plane/guard.ts — the same state
+ *  the REST entry (runTracedTool) reads and writes, keyed by the request
+ *  signal, so a fix to the guard applies identically at both entries. */
 export async function executeOwnedToolCalls(
   calls: unknown[],
   opts: { span?: Span; admin?: boolean; signal?: AbortSignal; now?: number; clientNames?: string[]; caps?: ToolCaps } = {},
@@ -114,10 +77,13 @@ export async function executeOwnedToolCalls(
     const key = callKeyFor(name, call.arguments);
     const twinOf = roundKeys.get(key);
     if (twinOf !== undefined) { plans.push({ kind: "twin", call, of: twinOf }); continue; }
-    const prev = guard.seen.get(key);
-    if (prev && prev.world === guard.world) {
-      if (!prev.ok) { plans.push({ kind: "blocked", call, entry: prev }); continue; }
-      if (specs.get(name)?.deterministic && prev.content !== undefined) { plans.push({ kind: "replay", call, content: prev.content }); continue; }
+    const decision = guardCheck(guard, name, call.arguments, specs.get(name)?.deterministic ?? false);
+    if (decision.decision === "blocked") { plans.push({ kind: "blocked", call, entry: decision.entry }); continue; }
+    if (decision.decision === "replay") {
+      const content = decision.entry.content
+        ?? (decision.entry.execution ? toolResultContent(decision.entry.execution) : JSON.stringify({ error: "tool execution was skipped" }));
+      plans.push({ kind: "replay", call, content });
+      continue;
     }
     roundKeys.set(key, call.id);
     plans.push({ kind: "run", call });
@@ -154,7 +120,7 @@ export async function executeOwnedToolCalls(
     }
     if (plan.kind === "blocked") {
       const content = JSON.stringify({
-        error: `This exact ${name} call already failed in this request (${plan.entry.code ?? "error"}: ${plan.entry.error ?? "unknown error"}). Nothing has changed since, so running it again would fail identically. Change the arguments, fix the cause first, or use a different approach.`,
+        error: repeatedCallError(name, plan.entry),
         code: "REPEATED_CALL",
       });
       messages.push({ role: "tool", tool_call_id: call.id, name: call.name, content });
@@ -173,20 +139,12 @@ export async function executeOwnedToolCalls(
     const execution: ToolExecution | undefined = result?.execution;
     let content = execution ? toolResultContent(execution) : JSON.stringify({ error: "tool execution was skipped" });
     if (execution) {
-      const key = callKeyFor(name, call.arguments);
-      if (execution.ok) {
-        guard.seen.set(key, { ok: true, world: guard.world, content });
-        if (isStatefulTool(name)) guard.world++; // the world may have changed: cached entries go stale
-      } else {
-        guard.seen.set(key, { ok: false, world: guard.world, error: execution.error.slice(0, 200), code: execution.code });
-        const fails = (guard.toolFailures.get(name) ?? 0) + 1;
-        guard.toolFailures.set(name, fails);
-        if (fails === 3) {
-          const rec = skills.get(name);
-          const summary = rec ? skillSummary(rec, Date.now()) : null;
-          const top = summary?.top_errors?.[0];
-          content += `\n[router] ${name} has failed 3 times in this request.${top ? ` Its most common measured failure is ${top.code} (×${top.count})${summary?.last_error ? ` — last: ${summary.last_error.slice(0, 120)}` : ""}.` : ""} Stop retrying the same approach: change the arguments materially, pick a different tool, or state the blocker.`;
-        }
+      const { failures } = guardRecord(guard, name, call.arguments, execution, { stateful: isStatefulTool(name), content });
+      if (!execution.ok && failures === 3) {
+        const rec = skills.get(name);
+        const summary = rec ? skillSummary(rec, Date.now()) : null;
+        const top = summary?.top_errors?.[0];
+        content += `\n[router] ${name} has failed 3 times in this request.${top ? ` Its most common measured failure is ${top.code} (×${top.count})${summary?.last_error ? ` — last: ${summary.last_error.slice(0, 120)}` : ""}.` : ""} Stop retrying the same approach: change the arguments materially, pick a different tool, or state the blocker.`;
       }
       executed.push({
         id: call.id,

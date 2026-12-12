@@ -1,7 +1,6 @@
-import { operationalNumber } from "../operational-settings.ts";
+import { firstTokenMs, stallCheckpointMs, upstreamErrorBodyMs, withReadDeadline } from "../deadline.ts";
 import { readIdleBody } from "./read-idle.ts";
 import type { StallHandler, StallInfo } from "./read-idle.ts";
-import { timeoutSetting, withReadDeadline } from "./timeouts.ts";
 import type { CompletionResult, Delta, Json, ToolCallDelta, UpstreamStream } from "../../types.ts";
 import { UNIVERSAL_MODEL_ALIAS } from "../../state.ts";
 import { normalizeToolName } from "../../tools.ts";
@@ -57,7 +56,7 @@ export async function readBoundedErrorBody(res: Response, maxBytes = MAX_ERROR_B
     const bytes = await Promise.race([
       read(),
       new Promise<Uint8Array>((resolve) => {
-        timer = setTimeout(() => { void reader.cancel().catch(() => {}); resolve(new Uint8Array(0)); }, operationalNumber("KONO_UPSTREAM_ERROR_BODY_MS"));
+        timer = setTimeout(() => { void reader.cancel().catch(() => {}); resolve(new Uint8Array(0)); }, upstreamErrorBodyMs());
       }),
     ]);
     return new TextDecoder("utf-8", { fatal: false }).decode(bytes);
@@ -92,7 +91,7 @@ export async function openUpstream(
   try {
     const up = await withReadDeadline(
       openUpstreamInner(url, headers, payload, ctrl.signal, stream, abort, () => committed, redirect, options?.onStall ?? stallHooks.get(signal)),
-      timeoutSetting("KONO_UPSTREAM_FIRST_TOKEN_MS", 20_000), abort, "FIRST_TOKEN",
+      firstTokenMs(), abort, "FIRST_TOKEN",
     );
     committed = true;
     const tail = up.tail;
@@ -163,7 +162,7 @@ async function openUpstreamInner(
   // Host-side truth: Render free-tier and upstream gateway limits still
   // exist outside this code and cannot be removed by a timer; a host-side
   // cut is handled by checkpoint+resume, not by killing the run here.
-  const stallMs = timeoutSetting("KONO_UPSTREAM_STALL_CHECKPOINT_MS", 60_000);
+  const stallMs = stallCheckpointMs();
   const readMonitor: import("./read-idle.ts").ReadIdleMonitor = { budgetMs: stallMs, bytes: 0 };
   const readStatus = () => ({ budget_ms: readMonitor.budgetMs, remaining_ms: readMonitor.pendingSince === undefined ? null : Math.max(0, Math.round(readMonitor.budgetMs - (performance.now() - readMonitor.pendingSince))), bytes: readMonitor.bytes });
   const stallHandler = (info: StallInfo) => {

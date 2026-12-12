@@ -100,7 +100,7 @@ test("gateway cutoff routes to resume post-commit and failover pre-commit — th
 
 test("per-turn output budget is respected and a length finish continues as a new turn", () => {
   assertEq(effectiveTurnBudget(undefined), 8192, "default per-turn budget is 8192");
-  assertEq(effectiveTurnBudget(100_000), 8192, "a request above the budget is clamped to it");
+  assertEq(effectiveTurnBudget(100_000), 32768, "a request above the budget clamps to the 32768 ceiling, not the budget (79b7d04)");
   assert(isLengthFinish("length"), '"length" is a length finish');
   assert(shouldContinueAsNewTurn("length", 0), "a length finish continues as a new turn");
   assert(!shouldContinueAsNewTurn("stop", 0), "a stop finish never continues");

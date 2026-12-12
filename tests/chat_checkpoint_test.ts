@@ -326,7 +326,7 @@ test("checkpoint: per-turn output budget defaults to 8192 and clamps to 1..32768
     assertEq(turnOutputBudget(), 8192, "default budget is 8192");
     assertEq(effectiveTurnBudget(undefined), 8192, "no requested max_tokens keeps the budget");
     assertEq(effectiveTurnBudget(4000), 4000, "a smaller request keeps the smaller value");
-    assertEq(effectiveTurnBudget(100_000), 8192, "a larger request is clamped to the budget");
+    assertEq(effectiveTurnBudget(100_000), 32768, "a larger request clamps to the 32768 ceiling, not the budget (79b7d04: the budget applies only when the caller did not request max_tokens)");
     Deno.env.set("KONO_TURN_OUTPUT_BUDGET_TOKENS", "999999");
     assertEq(turnOutputBudget(), 32768, "env budget clamps to the 32768 ceiling");
     Deno.env.set("KONO_TURN_OUTPUT_BUDGET_TOKENS", "0");

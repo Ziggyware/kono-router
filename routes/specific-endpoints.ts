@@ -3,7 +3,7 @@ import type { Hono } from 'hono';
 import { timingSafeCompare } from '../engine/core.ts';
 import { fetchModelIds, specificEndpoints, validateModelsInput } from '../engine/specific-endpoints.ts';
 import { openUpstream } from '../engine/dispatch/upstream.ts';
-import { timeoutSetting } from '../engine/dispatch/timeouts.ts';
+import { specificProbeMs } from '../engine/deadline.ts';
 export function registerSpecificEndpoints(app:Hono){
   const gate:Parameters<Hono['use']>[1]=async(c,next)=>{
     c.header('Cache-Control','no-store');
@@ -38,7 +38,7 @@ export function registerSpecificEndpoints(app:Hono){
       if(c.req.method==='DELETE')return c.json(specificEndpoints.remove(body));
       const result=await specificEndpoints.testAndAdd(body,async entry=>{
         const control=new AbortController();
-        const signal=AbortSignal.any([control.signal,c.req.raw.signal,AbortSignal.timeout(timeoutSetting('KONO_SPECIFIC_PROBE_MS',10000,60000))]);
+        const signal=AbortSignal.any([control.signal,c.req.raw.signal,AbortSignal.timeout(specificProbeMs())]);
         try{
           const up=await openUpstream(entry.endpoint,{Authorization:`Bearer ${entry.apiKey}`},{model:entry.model,messages:[{role:'user',content:'Write one short factual sentence about the purpose of software tests. Do not call tools.'}],max_tokens:128},signal,true,'error');
           // Admission proves a usable first-token commitment, not a benchmark or tool capability.

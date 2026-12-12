@@ -14,20 +14,11 @@
  * exist outside this code and cannot be removed by a timer. A host-side
  * cut is handled by checkpoint+resume, not by killing the run here. */
 import type { RoutingMode } from "../../types.ts";
-import { timeoutSetting } from "../../engine/dispatch/timeouts.ts";
-
-/** Thirty minutes: the single shared wall-time budget for a run, from
- * request start through setup, dispatch, tool rounds and retries. */
-export const RUN_WALL_BUDGET_MS = 1_800_000;
-export const runWallBudgetMs = () => timeoutSetting("KONO_RUN_WALL_BUDGET_MS", RUN_WALL_BUDGET_MS, 1_800_000);
-/** How many deadline auto-continuations a run may consume. Retained as
- * configuration (default 2); continuations draw from the shared wall
- * budget and cannot extend it, so no fresh window is ever granted. */
-export const chatDeadlineAutoContinueRounds = (): number => {
-  const raw = Deno.env.get("KONO_CHAT_DEADLINE_AUTO_CONTINUE_ROUNDS");
-  const n = raw?.trim() ? Number(raw) : NaN;
-  return Number.isFinite(n) ? Math.min(10, Math.max(0, Math.round(n))) : 2;
-};
+/** The wall budget, auto-continue rounds and their defaults live in the
+ *  single deadline authority (engine/deadline.ts); this module re-exports
+ *  the names its callers already use so the import surface is unchanged. */
+import { RUN_WALL_BUDGET_MS, chatDeadlineAutoContinueRounds, runWallBudgetMs } from "../../engine/deadline.ts";
+export { RUN_WALL_BUDGET_MS, chatDeadlineAutoContinueRounds, runWallBudgetMs };
 /** Deprecated aliases kept for import compatibility: there is one shared
  * budget now, so every mode and every overall deadline resolves to it. */
 export const CHAT_DEADLINE_FLOOR_MS = 300_000;
