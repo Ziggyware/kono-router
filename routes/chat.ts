@@ -73,11 +73,17 @@ honoApp.post("/v1/chat/completions", async (c) => {
   try {
     state.owner = await ownerKey(c);
     const setup = await lifetime.wait(() => prepareChatSetup(c, root, state));
-    // Chunked turns: each turn requests at most the per-turn output
-    // budget (KONO_TURN_OUTPUT_BUDGET_TOKENS, default 8192, clamped
-    // <= max_tokens 32768). A "length" finish checkpoints and continues
-    // as a NEW turn under the same run id; it never extends one response.
-    setup.completionOptions.max_tokens = effectiveTurnBudget(setup.completionOptions.max_tokens);
+    // Chunked turns: the per-turn output budget
+    // (KONO_TURN_OUTPUT_BUDGET_TOKENS, default 8192) is the DEFAULT when
+    // the caller did not request max_tokens. An explicit request is
+    // already bounded to 1..32768 by sampling and must reach upstream
+    // verbatim — clamping it to the turn budget would silently shrink
+    // what the caller asked for. A "length" finish checkpoints and
+    // continues as a NEW turn under the same run id; it never extends
+    // one response.
+    if (setup.completionOptions.max_tokens === undefined) {
+      setup.completionOptions.max_tokens = effectiveTurnBudget(undefined);
+    }
     state.turnBudgetTokens = setup.completionOptions.max_tokens ?? turnOutputBudget();
     if (!state.wantsStream) return await runBufferedChat(setup, state, c);
     const routingSnapshot = () => {

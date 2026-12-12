@@ -36,7 +36,7 @@
  *   response.
  */
 import { DEFAULT_MODEL_ID } from "../../constants.ts";
-import { honoApp, SSE_HEADERS } from "../../state.ts";
+import { honoApp } from "../../state.ts";
 import {
   checkpointPersistence,
   checkpointSseFrame,
