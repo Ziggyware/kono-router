@@ -226,8 +226,8 @@ export function toolPlaneEnabled(): boolean {
  *  model stops calling tools. KONO_TOOL_ROUNDS sets the default. */
 export function maxToolRounds(requested?: unknown): number {
   const raw = Deno.env.get("KONO_TOOL_ROUNDS") ?? Deno.env.get("NOKEY_TOOL_ROUNDS");
-  const env = raw === undefined || raw.trim() === "" ? 8 : Number(raw);
-  const base = Number.isFinite(env) ? env : 8;
+  const env = raw === undefined || raw.trim() === "" ? 32 : Number(raw);
+  const base = Number.isFinite(env) ? env : 32;
   const want = typeof requested === "number" && Number.isFinite(requested) ? requested : base;
   return Math.round(clampNum(want, 0, 32));
 }

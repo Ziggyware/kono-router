@@ -274,7 +274,7 @@ async function complete() {
     if (controller.signal.aborted) throw controller.signal.reason;
     // A builder reply that hit the output ceiling continues in place: the
     // model picks up from its own partial output, in the same message.
-    while (breq && !k.error && k.finish === "length" && breq.continuations < 2) {
+    while (breq && !k.error && k.finish === "length" && breq.continuations < 4) {
       breq.continuations++;
       k.finish = null;
       await attempt([...(sys ? [{ role: "system", content: sys }] : []), { role: "user", content: breq.prompt }, { role: "assistant", content: m.content ?? "" }, { role: "user", content: "Continue exactly where the output stopped. Do not repeat any content." }]);

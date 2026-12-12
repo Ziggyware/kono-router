@@ -13,14 +13,14 @@ import type {
 
 export const DEFAULT_LIMITS: RequestLimits = {
   maxMessages: 64,
-  maxRequestChars: 96_000,
-  maxMessageChars: 24_000,
-  maxModelCalls: 10,
-  maxChunks: 8,
+  maxRequestChars: 384_000,
+  maxMessageChars: 96_000,
+  maxModelCalls: 24,
+  maxChunks: 16,
   maxConcurrency: 4,
   maxChunkMs: 45_000,
   maxToolMs: 30_000,
-  maxChunkOutputChars: 8_000,
+  maxChunkOutputChars: 32_000,
   maxTools: 48,
 };
 

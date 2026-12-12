@@ -115,7 +115,7 @@ Set environment variables in the shell, container, or hosting platform. The proj
 | Variable | Default / behavior |
 | --- | --- |
 | `KONO_TOOLS` | Tool plane enabled unless set to `0`; `NOKEY_TOOLS` is a legacy alias. |
-| `KONO_TOOL_ROUNDS` | Default chat tool-round cap is `8`, clamped to `0–32`; a request can override it with `kono_rounds`. `NOKEY_TOOL_ROUNDS` is a legacy alias. |
+| `KONO_TOOL_ROUNDS` | Default chat tool-round cap is `32`, clamped to `0–32`; a request can override it with `kono_rounds`. `NOKEY_TOOL_ROUNDS` is a legacy alias. |
 | `KONO_IDLE_MS` | Chat transport heartbeat interval (not a generation deadline), default `15000` ms, clamped to `50–60000`. `NOKEY_IDLE_MS` is a legacy alias. |
 | `KONO_RATE_BURST` | Per-isolate token-bucket burst, default `120` requests; `NOKEY_RATE_BURST` is a legacy alias. |
 | `KONO_RATE_REFILL` | Per-isolate token-bucket refill, default `8` requests/second; `NOKEY_RATE_REFILL` is a legacy alias. |

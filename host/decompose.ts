@@ -36,7 +36,7 @@ import {
 const ID_RE = /^[a-z][a-z0-9_]{0,23}$/;
 const REF_RE = /\$\{?([a-z][a-z0-9_]{0,23})(?:[./][^}\s"',)]*)?\}?/g;
 const MAX_TITLE = 120;
-const MAX_PROMPT = 600;
+const MAX_PROMPT = 2000;
 
 const PLANNER_MAX_TOKENS = 1_200;
 const REPAIR_ECHO_CHARS = 3_000;
@@ -236,11 +236,11 @@ function plannerSystem(limits: RequestLimits): string {
     "You are the planning stage of a message router.",
     "Break the user's request into the smallest chunks that can run independently and in parallel.",
     `Rules:`,
-    `- 1 to ${limits.maxChunks} chunks. Prefer 2-4. One atomic question means exactly one answer chunk.`,
+    `- 1 to ${limits.maxChunks} chunks. Prefer 2-6; use more only for genuinely large multi-part work (e.g. one chunk per file/module when generating a multi-file program). One atomic question means exactly one answer chunk.`,
     `- Every id matches ${ID_RE.source}. Ids are unique and lowercase.`,
     `- Every chunk is kind "tool" or "answer".`,
     `- A "tool" chunk has "tool" (from the catalog) and "args" (an object). Use "$chunkId" or "$chunkId/path" inside args to read an earlier chunk's result.`,
-    `- An "answer" chunk has "prompt": one self-contained instruction, at most 300 characters. It must not restate the whole goal.`,
+    `- An "answer" chunk has "prompt": one self-contained instruction (include any interfaces, file paths and acceptance criteria the chunk needs; must not restate the whole goal). For code generation, state the exact file/module to produce and let later chunks depend on earlier ones via "needs".`,
     `- "needs" lists only ids of chunks earlier in the array. No cycles, no forward references.`,
     "Output JSON only, no prose, no code fences:",
     `{"rationale":"why this split","chunks":[{"id":"facts","title":"...","kind":"tool","tool":"...","args":{},"needs":[]},{"id":"draft","title":"...","kind":"answer","prompt":"...","needs":["facts"]}]}`,
@@ -248,7 +248,7 @@ function plannerSystem(limits: RequestLimits): string {
 }
 
 function plannerMessages(built: BuiltRequest, limits: RequestLimits): ChatMessage[] {
-  const goal = tailCap(goalText(built.request.messages, 4_000), 4_000).text;
+  const goal = tailCap(goalText(built.request.messages, 12_000), 12_000).text;
   const catalog = built.manifest.tools.declared.length > 0
     ? built.manifest.tools.declared
       .slice(0, 24)

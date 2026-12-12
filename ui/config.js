@@ -10,13 +10,13 @@ const KONO_MODEL_LANES = Object.freeze({
 });
 const KONO_GENERATION_DEFAULTS = Object.freeze({
   temperature: 0.7,
-  automaticBudgetCap: 16384,
+  automaticBudgetCap: 32768,
   contextReserveTokens: 512,
   contextReserveRatio: 0.05,
-  toolRounds: 16,
+  toolRounds: 32,
   continuationRounds: 2,
   builderTemperature: 0.2,
-  builderMaxTokens: 16384,
+  builderMaxTokens: 32768,
 });
 const KONO_IMAGE_DEFAULTS = Object.freeze({
   size: "1024x1024",

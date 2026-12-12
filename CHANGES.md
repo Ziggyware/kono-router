@@ -1,3 +1,23 @@
+## 2026-12-10 — Code generation capacity: bigger budgets, rounds, and planner limits
+
+- Dashboard automatic output cap 4096 → 32768 tokens and builder max tokens
+  16384 → 32768 (`ui/config.js`); default tool rounds 16 → 32 (the
+  validated maximum). Server `KONO_TOOL_ROUNDS` fallback 8 → 32 and the
+  artifact output floor (`KONO_MAX_OUTPUT_TOKENS` default) 8192 → 16384.
+- Actual tool-result budget (`KONO_TOOL_RESULT_BYTES`) 65536 → 262144 bytes
+  per call (display caps unchanged), so large files/tools reach the model
+  in fewer pages.
+- Host/agent orchestration defaults (`host/support.ts` DEFAULT_LIMITS):
+  maxRequestChars 96000 → 384000, maxMessageChars 24000 → 96000 (large
+  instructions/code are no longer middle-elided at 24k), maxModelCalls
+  10 → 24, maxChunks 8 → 16, maxChunkOutputChars 8000 → 32000.
+- Planner (`host/decompose.ts`): goal context cap 4000 → 12000 chars,
+  chunk prompt cap 600 → 2000 chars, and guidance now tells the planner
+  to split large code generation one file/module per chunk with explicit
+  interfaces and dependencies.
+- Builder length-continuations 2 → 4 (`ui/chat-complete.js`), so a single
+  Generate can emit roughly 5×32k tokens across continuations.
+
 ## 2026-12-10 — Semantic editor replaced by local adornments; editor loose ends finished
 
 - The TypeScript-worker semantic inspector, global dock, and token bands are gone

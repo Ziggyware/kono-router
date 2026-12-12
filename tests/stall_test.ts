@@ -360,7 +360,7 @@ test("the continuation for a promise resumes instead of restarting", () => {
 });
 
 test("an artifact request without a budget gets one, clamped by env", () => {
-  expectEqual(artifactOutputTokens(), 8192);
+  expectEqual(artifactOutputTokens(), 16384);
   const set = (v: string | undefined) => {
     const holder = globalThis as { process?: { env?: Record<string, string | undefined> } };
     if (!holder.process?.env) return false;
@@ -377,9 +377,9 @@ test("an artifact request without a budget gets one, clamped by env", () => {
     set("0");
     expectEqual(artifactOutputTokens(), 0, "0 disables the floor");
     set("nonsense");
-    expectEqual(artifactOutputTokens(), 8192);
+    expectEqual(artifactOutputTokens(), 16384);
     set(undefined);
-    expectEqual(artifactOutputTokens(), 8192);
+    expectEqual(artifactOutputTokens(), 16384);
   }
 });
 

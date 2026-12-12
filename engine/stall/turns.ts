@@ -53,7 +53,7 @@ export function maxStallContinuations(requested?: unknown): number {
  */
 export function artifactOutputTokens(): number {
   const env = readEnvNumber("KONO_MAX_OUTPUT_TOKENS") ?? readEnvNumber("NOKEY_MAX_OUTPUT_TOKENS");
-  const want = env === undefined ? 8192 : env;
+  const want = env === undefined ? 16384 : env;
   const clamped = Math.max(0, Math.min(65_536, Math.round(want)));
   return clamped === 0 ? 0 : Math.max(64, clamped);
 }
