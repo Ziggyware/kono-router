@@ -2088,6 +2088,367 @@
           }
         }
       }
+    },
+    "/v1/embeddings": {
+      "post": {
+        "tags": [
+          "rag"
+        ],
+        "operationId": "createEmbeddings",
+        "summary": "Create embeddings (OpenAI-compatible)",
+        "description": "Vectorises input text with the configured remote embedding endpoint (KONO_EMBED_URL) or the keyless local hash-384 embedder. Accepts a string or up to 64 strings; floats encoding only. Collections under the caller's x-kono-session namespace are unaffected (stateless).",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "input": {
+                    "description": "String or array of strings to embed (max 64).",
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    ]
+                  },
+                  "model": {
+                    "type": "string",
+                    "description": "Ignored except as a label; the deployment's configured embed model is reported in the response."
+                  },
+                  "encoding_format": {
+                    "type": "string",
+                    "enum": [
+                      "floats"
+                    ],
+                    "default": "floats"
+                  }
+                },
+                "required": [
+                  "input"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Embedding vectors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "object": {
+                      "type": "string",
+                      "example": "list"
+                    },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "object": {
+                            "type": "string",
+                            "example": "embedding"
+                          },
+                          "embedding": {
+                            "type": "array",
+                            "items": {
+                              "type": "number"
+                            }
+                          },
+                          "index": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
+                    "model": {
+                      "type": "string",
+                      "description": "hash-384 locally, or KONO_EMBED_MODEL when remote embeddings are configured."
+                    },
+                    "usage": {
+                      "type": "object",
+                      "properties": {
+                        "prompt_tokens": {
+                          "type": "integer"
+                        },
+                        "total_tokens": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/rag/index": {
+      "post": {
+        "tags": [
+          "rag"
+        ],
+        "operationId": "ragIndex",
+        "summary": "Index documents into a RAG collection",
+        "description": "Chunks documents by paragraph, embeds them content-addressed (re-indexing identical text is free), and stores them in the caller's session namespace (x-kono-session). Shares the rag_index tool implementation.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "collection": {
+                    "type": "string",
+                    "default": "default"
+                  },
+                  "docs": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "text": {
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "meta": {
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "text"
+                      ]
+                    }
+                  },
+                  "urls": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "chunk_chars": {
+                    "type": "integer",
+                    "minimum": 200,
+                    "maximum": 4000,
+                    "default": 1000
+                  },
+                  "overlap": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 500,
+                    "default": 120
+                  },
+                  "replace": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Indexing result with chunks_added, duplicates_skipped and embed_model"
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/rag/search": {
+      "post": {
+        "tags": [
+          "rag"
+        ],
+        "operationId": "ragSearch",
+        "summary": "Hybrid search a RAG collection",
+        "description": "BM25 + dense cosine fused with reciprocal rank fusion, diversified with MMR, packed into a character budget with source citations. Shares the rag_search tool implementation.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "query": {
+                    "type": "string"
+                  },
+                  "collection": {
+                    "type": "string",
+                    "default": "default"
+                  },
+                  "k": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 30,
+                    "default": 8
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "hybrid",
+                      "bm25",
+                      "vector"
+                    ],
+                    "default": "hybrid"
+                  },
+                  "budget_chars": {
+                    "type": "integer",
+                    "minimum": 200,
+                    "maximum": 40000,
+                    "default": 6000
+                  }
+                },
+                "required": [
+                  "query"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Hits with sources, scores and citations"
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/rag/collections": {
+      "get": {
+        "tags": [
+          "rag"
+        ],
+        "operationId": "ragCollections",
+        "summary": "List RAG collections (or inspect one)",
+        "description": "Without parameters lists collections with chunk/doc counts and embed model; ?collection=<name> also lists its documents.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "collection",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Collections with stats"
+          }
+        }
+      }
+    },
+    "/v1/rag/collections/{name}": {
+      "delete": {
+        "tags": [
+          "rag"
+        ],
+        "operationId": "ragDeleteCollection",
+        "summary": "Delete a RAG collection (admin)",
+        "description": "Purges all chunks and metadata for the collection in the caller's session namespace. Requires the admin secret (x-admin-secret) when ADMIN_SECRET is configured.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deleted chunk count"
+          },
+          "403": {
+            "description": "Admin secret required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

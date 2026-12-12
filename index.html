@@ -347,6 +347,30 @@
       <div class="fold-box" id="tkpis-fold" data-fold="top" data-fold-label="Tool metrics"><div class="kpis" id="tkpis"></div></div>
       <div id="td-viz" style="margin:10px 0"></div>
       <div class="tdash" id="tdash"></div>
+      <details class="rs" style="margin-top:16px" id="rag-panel-details">
+        <summary>Knowledge index (RAG) — collections, embeddings, search</summary>
+        <div class="rb" id="rag-panel">
+          <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
+            <label>Collection <input id="rag-coll" size="18" value="default" aria-label="RAG collection name"></label>
+            <button type="button" class="btn q" id="rag-refresh">collections</button>
+            <button type="button" class="btn q" id="rag-delete">delete collection</button>
+            <span class="dim" id="rag-meta"></span>
+          </div>
+          <div id="rag-collections" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"></div>
+          <label style="display:block;margin-top:6px">Text to index<textarea id="rag-text" rows="4" style="width:100%;margin-top:4px" placeholder="Paste a document, notes, or any text to make searchable…" aria-label="Text to index"></textarea></label>
+          <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:6px;align-items:center">
+            <input id="rag-url" size="42" placeholder="…or a URL to fetch and index" aria-label="URL to fetch and index">
+            <button type="button" class="btn q" id="rag-index">index text / URL</button>
+            <span class="dim" id="rag-index-status"></span>
+          </div>
+          <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center">
+            <input id="rag-query" size="42" placeholder="Search the knowledge index…" aria-label="RAG search query">
+            <button type="button" class="btn q" id="rag-search">search</button>
+            <span class="dim" id="rag-search-meta"></span>
+          </div>
+          <div id="rag-results" style="display:flex;flex-direction:column;gap:8px;margin-top:10px"></div>
+        </div>
+      </details>
       <details class="rs" style="margin-top:16px" id="all-tools-table-details" open>
         <summary>Registry — every tool (click a column header to sort)</summary>
         <div class="rb" style="padding:0">
@@ -1445,6 +1469,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/preferences-view.js"></script>
 <script src="/ui/environment-settings.js"></script>
 <script src="/ui/specific-endpoints.js"></script>
+<script src="/ui/rag-panel.js"></script>
 <script src="/ui/boot.js"></script>
 </body>
 </html>

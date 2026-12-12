@@ -11,7 +11,10 @@ import type { Json, ToolSpec } from "./types.ts";
 
 export const estimateTokens = (s: string): number => Math.ceil(s.length / 4);
 
-async function remoteEmbed(texts: string[]): Promise<{ vectors: number[][]; model: string } | null> {
+/** Embed texts with the configured remote endpoint (KONO_EMBED_URL), or
+ *  null when unconfigured/unreachable — callers fall back to local hash-384.
+ *  One request for the whole batch as given; batching is the caller's job. */
+export async function remoteEmbed(texts: string[]): Promise<{ vectors: number[][]; model: string } | null> {
   const url = (Deno.env.get("KONO_EMBED_URL") ?? Deno.env.get("NOKEY_EMBED_URL"));
   if (!url) return null;
   const model = (Deno.env.get("KONO_EMBED_MODEL") ?? Deno.env.get("NOKEY_EMBED_MODEL")) ?? "text-embedding-3-small";

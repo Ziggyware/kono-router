@@ -15,6 +15,7 @@ import { registerFeedback } from "./routes/feedback.ts";
 import { registerCompile } from "./routes/compile.ts";
 import { registerPages } from "./routes/pages.ts";
 import { registerToolsRoutes } from "./routes/tools.ts";
+import { registerRagRoutes } from "./routes/rag.ts";
 import { registerTraces } from "./routes/traces.ts";
 import { FREE_TIER_DAILY, honoApp } from "./state.ts";
 import { hydrateForgedTools } from "./hydrate.ts";
@@ -104,6 +105,8 @@ for (const [route, file, type] of [
 registerModels();
 
 registerToolsRoutes();
+
+registerRagRoutes();
 
 registerCompile();
 

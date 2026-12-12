@@ -19,6 +19,7 @@ import {
   rrf,
 } from "./vec.ts";
 import { extractPage, httpFetch } from "./web.ts";
+import { remoteEmbed } from "./vector.ts";
 import type { Json, ToolContext, ToolSpec } from "./types.ts";
 
 interface Chunk {
@@ -42,6 +43,7 @@ interface Collection {
   chunks: number;
   chars: number;
   searches: number;
+  embed_model?: string;
 }
 
 const MAX_CHUNKS = 5000;
@@ -51,7 +53,7 @@ const ragStore = (ctx: ToolContext) => store(ctx.caps);
 const collKey = (name: string): string[] => ["rag", "c", name];
 const chunkKey = (coll: string, id: string): string[] => ["rag", "d", coll, id];
 
-const validName = (raw: string): string => {
+export const validName = (raw: string): string => {
   const name = raw.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "-").slice(
     0,
     48,
@@ -241,10 +243,37 @@ export const ragTools: ToolSpec[] = [
         );
       }
 
+      // Embed with the configured remote endpoint when available (batched,
+      // one fallback decision for the whole write so a collection never
+      // silently mixes models mid-flight beyond a single failed batch),
+      // otherwise the keyless local hash-384 embedder.
+      const embedModels = new Set<string>();
+      const vecs: string[] = [];
+      {
+        let remoteOk = true;
+        for (let i = 0; i < pending.length; i += 64) {
+          const batch = pending.slice(i, i + 64);
+          let vectors: Float32Array[] | null = null;
+          if (remoteOk) {
+            const remote = await remoteEmbed(batch.map((b) => b.text));
+            if (remote) {
+              vectors = remote.vectors.map((v) => Float32Array.from(v));
+              embedModels.add(remote.model);
+            } else remoteOk = false;
+          }
+          if (!vectors) {
+            vectors = batch.map((b) => embed(b.text));
+            embedModels.add("hash-384");
+          }
+          for (const v of vectors) vecs.push(quantize(v));
+        }
+      }
+      const embedModel = embedModels.size === 1 ? [...embedModels][0] : embedModels.size > 1 ? "mixed" : "hash-384";
+
       if (replacing) {
         for (const c of existing) await s.del(chunkKey(coll, c.id));
       }
-      for (const item of pending) {
+      for (const [idx, item] of pending.entries()) {
         const chunk: Chunk = {
           id: item.id,
           coll,
@@ -252,7 +281,7 @@ export const ragTools: ToolSpec[] = [
           source: item.doc.source,
           ord: item.ord,
           text: item.text,
-          vec: quantize(embed(item.text)),
+          vec: vecs[idx],
           hash: item.id,
           at: Date.now(),
           ...(item.doc.meta ? { meta: item.doc.meta } : {}),
@@ -267,6 +296,7 @@ export const ragTools: ToolSpec[] = [
       const next: Collection = {
         ...meta,
         updated: Date.now(),
+        embed_model: embedModel,
         docs: new Set(stored.map((c) => c.doc)).size,
         chunks: count,
         chars: stored.reduce((sum, c) => sum + c.text.length, 0),
@@ -275,6 +305,7 @@ export const ragTools: ToolSpec[] = [
       ctx.event?.("rag.index", { collection: coll, added, duplicates });
       return {
         collection: coll,
+        embed_model: embedModel,
         documents: byDoc,
         chunks_added: added,
         duplicates_skipped: duplicates,
@@ -345,11 +376,17 @@ export const ragTools: ToolSpec[] = [
       }
 
       const mode = String(args.mode ?? "hybrid");
-      const qvec = dequantize(quantize(embed(query)));
+      // Same embedder selection as indexing: remote when configured,
+      // else local hash-384. Chunks embedded under a different model
+      // (different dimensions) score dense=0 instead of a bogus cosine.
+      const remoteQ = await remoteEmbed([query]);
+      const embedModel = remoteQ ? remoteQ.model : "hash-384";
+      const qvec = dequantize(quantize(remoteQ ? Float32Array.from(remoteQ.vectors[0]) : embed(query)));
       const lexical = bm25(query, chunks);
-      const dense = chunks.map((c) =>
-        Math.max(0, cosineI8(qvec, dequantize(c.vec)))
-      );
+      const dense = chunks.map((c) => {
+        const cv = dequantize(c.vec);
+        return cv.length === qvec.length ? Math.max(0, cosineI8(qvec, cv)) : 0;
+      });
       const lexicalNorm = normalize(lexical);
       const relevance = mode === "bm25"
         ? normalize(lexical)
@@ -360,7 +397,10 @@ export const ragTools: ToolSpec[] = [
       const k = Math.max(1, Math.min(30, Number(args.k ?? 8)));
       const order = mmrOrder(
         relevance,
-        chunks.map((c) => dequantize(c.vec)),
+        chunks.map((c) => {
+          const cv = dequantize(c.vec);
+          return cv.length === qvec.length ? cv : new Int8Array(qvec.length);
+        }),
         k,
         Math.max(0, Math.min(1, Number(args.mmr ?? 0.7))),
       );
@@ -401,6 +441,7 @@ export const ragTools: ToolSpec[] = [
       }).catch(() => {});
       return {
         collection: coll,
+        embed_model: embedModel,
         query,
         mode,
         scanned_chunks: chunks.length,
