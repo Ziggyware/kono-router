@@ -57,6 +57,11 @@ const RATE_RE = /rate.?limit|too many requests|insufficient_quota|quota (?:excee
 const CREDITS_RE = /insufficient (?:credits?|balance|funds?)|credits? or free allowance exhausted|payment required|out of credit|billing (?:limit|issue|required)|more tokens than you can afford|can only afford|max_tokens.*(?:free|credit|afford)|upgrade your plan|free tier (?:exhausted|limit reached)/i;
 const CONTEXT_RE = /context[_ ]?(?:length|window|limit)|maximum context|too many tokens|prompt is too long|input (?:is )?too long|exceeds? (?:the )?(?:maximum |model'?s )?(?:context|token|input)|reduce the (?:length|number of tokens)|tokens? exceed/i;
 const AUTH_RE = /invalid (?:api[- ]?)?key|incorrect api key|api key (?:is )?(?:invalid|expired|revoked|disabled|missing|required)|unauthorized|authentication (?:failed|error)|invalid (?:token|credentials)|token (?:expired|revoked)|permission denied|missing (?:scope|permission)|account (?:disabled|suspended|banned)|user not allowed/i;
+/** Overall-deadline aborts from an upstream relay/client layer — the
+ *  reported "stream exceeded overall deadline 120s". These are timeouts:
+ *  retryable against another candidate before commit, and recognised by
+ *  the dashboard's text-only continuation after partial output. */
+const OVERALL_DEADLINE_RE = /overall deadline|stream exceeded|deadline exceeded/i;
 
 function clampSec(n: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, Math.round(n)));
@@ -192,6 +197,9 @@ export function classifyUpstreamHttpError(
   if (CONTEXT_RE.test(hay)) {
     return makeFailure("context_length", effStatus || 400, `Conversation exceeds this model's context window${prov}`);
   }
+  if (effStatus === 408 || OVERALL_DEADLINE_RE.test(hay)) {
+    return makeFailure("timeout", effStatus || 408, `Upstream overall stream deadline exceeded${prov}`);
+  }
   if (effStatus === 401 || (effStatus === 403 && AUTH_RE.test(hay))) {
     return makeFailure("auth", effStatus, `Upstream authentication failed (key invalid, disabled, or missing permission)${prov}`);
   }
@@ -232,7 +240,7 @@ export function classifyFailure(e: unknown): ClassifiedUpstreamFailure {
   if (/HEDGE_LOST|CLIENT_DISCONNECTED|ABORTED_BY_RACE|STREAM_CLOSED/i.test(raw) || (e instanceof Error && e.name === "AbortError")) {
     return makeFailure("aborted", 0, raw || "aborted", { breaker: false, penalize: false });
   }
-  if (/^(?:TIMEOUT_FIRST_TOKEN|TIER_BUDGET|TIMEOUT)/.test(raw) || /aborted/i.test(raw)) {
+  if (/^(?:TIMEOUT_FIRST_TOKEN|TIER_BUDGET|TIMEOUT)/.test(raw) || OVERALL_DEADLINE_RE.test(raw) || /aborted/i.test(raw)) {
     return makeFailure("timeout", 0, raw || "first-token timeout");
   }
   const m = /^(HTTP|PROTOCOL_HTTP|UPSTREAM_ERR)_(\d{3}):?\s*(.*)$/s.exec(raw.trim());

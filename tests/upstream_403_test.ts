@@ -83,6 +83,13 @@ test("classifyUpstreamHttpError distinguishes moderation, WAF, quota, auth, cred
   }));
   assert(ctx.kind === "context_length" && !ctx.penalizesModel && ctx.cooldownSec === 0, `ctx: ${ctx.kind}`);
 
+  const deadline = classifyUpstreamHttpError(408, null, JSON.stringify({
+    error: { message: "stream exceeded overall deadline 120s" },
+  }));
+  assert(deadline.kind === "timeout", `overall-deadline relay error must classify as timeout: ${deadline.kind} (${deadline.message})`);
+  const deadlineThrown = classifyFailure(new Error("stream exceeded overall deadline 120s"));
+  assert(deadlineThrown.kind === "timeout", `thrown overall-deadline must classify as timeout: ${deadlineThrown.kind}`);
+
   const bare = classifyUpstreamHttpError(403, null, JSON.stringify({ error: { code: 403, message: "Provider returned error" } }));
   assert(bare.kind === "provider_block" && bare.cooldownSec === 45 && !bare.countsTowardBreaker, `bare 403: ${bare.kind}`);
 

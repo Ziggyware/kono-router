@@ -36,6 +36,11 @@ Deno.test("hung preflight obeys provisional deadline and cannot resume after lat
 }));
 
 Deno.test("resolved mode charges elapsed setup time, does not restart clock", () => budget(1000, async () => {
+  // Pin legacy semantics (0 auto-continuations): with extensions enabled
+  // an exhausted budget would auto-continue instead of aborting here.
+  const roundsKey = "KONO_CHAT_DEADLINE_AUTO_CONTINUE_ROUNDS";
+  const prevRounds = Deno.env.get(roundsKey);
+  Deno.env.set(roundsKey, "0");
   const life = new ChatLifetime(new AbortController().signal);
   try {
     await delay(25);
@@ -43,7 +48,10 @@ Deno.test("resolved mode charges elapsed setup time, does not restart clock", ()
     try { life.selectMode("fast"); throw new Error("unexpected success"); }
     catch (e) { assert(String(e).includes("TIMEOUT_GLOBAL")); }
     assert(life.signal.aborted);
-  } finally { life.dispose(); }
+  } finally {
+    life.dispose();
+    if (prevRounds === undefined) Deno.env.delete(roundsKey); else Deno.env.set(roundsKey, prevRounds);
+  }
 }));
 
 Deno.test("already-disconnected requests never start work; dispose removes client listener", async () => {
@@ -206,3 +214,36 @@ Deno.test("overall stream deadline overrides every mode and honours explicit sho
     if (smart === undefined) Deno.env.delete("KONO_CHAT_TIMEOUT_SMART_MS"); else Deno.env.set("KONO_CHAT_TIMEOUT_SMART_MS", smart);
   }
 });
+
+Deno.test("overall deadline auto-continues through extra budget windows instead of aborting", () =>
+  budget(80, async () => {
+    const roundsKey = "KONO_CHAT_DEADLINE_AUTO_CONTINUE_ROUNDS";
+    const overallKey = "KONO_CHAT_OVERALL_DEADLINE_MS";
+    const prevRounds = Deno.env.get(roundsKey), prevOverall = Deno.env.get(overallKey);
+    Deno.env.delete(overallKey);
+    try {
+      // Default 2 extensions: 80ms budget x3 windows.
+      Deno.env.delete(roundsKey);
+      const life = new ChatLifetime(new AbortController().signal);
+      try {
+        await delay(190);
+        assert(!life.signal.aborted, "stream must survive the first deadline via auto-continue");
+        assert(life.deadlineExtensions === 2, `expected 2 extensions consumed, got ${life.deadlineExtensions}`);
+        await delay(130);
+        assert(life.signal.aborted, "stream aborts once auto-continuations are exhausted");
+        assert(/TIMEOUT_GLOBAL: 80ms total request deadline \(after 2 auto-continuations\)/.test(String(life.signal.reason)), String(life.signal.reason));
+      } finally { life.dispose(); }
+
+      // 0 extensions: legacy abort at the first deadline.
+      Deno.env.set(roundsKey, "0");
+      const strict = new ChatLifetime(new AbortController().signal);
+      try {
+        await delay(130);
+        assert(strict.signal.aborted && strict.deadlineExtensions === 0, "rounds=0 aborts at the first deadline");
+        assert(/TIMEOUT_GLOBAL: 80ms total request deadline$/.test(String(strict.signal.reason)), String(strict.signal.reason));
+      } finally { strict.dispose(); }
+    } finally {
+      if (prevRounds === undefined) Deno.env.delete(roundsKey); else Deno.env.set(roundsKey, prevRounds);
+      if (prevOverall === undefined) Deno.env.delete(overallKey); else Deno.env.set(overallKey, prevOverall);
+    }
+  }));

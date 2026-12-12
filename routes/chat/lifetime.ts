@@ -17,14 +17,26 @@ export const chatTimeoutMs = (mode: RoutingMode) => {
   if (overall > 0) return overall;
   return Math.min(1_800_000, Math.max(chatDeadlineFloorMs(), timeoutSetting(`KONO_CHAT_TIMEOUT_${mode.toUpperCase()}_MS`, 900_000)));
 };
+/** How many extra overall-budget windows a stream auto-continues through
+ *  instead of dying at the first deadline (default 2, 0 = abort at the
+ *  first deadline as before). Each extension grants another full budget
+ *  window on the same upstream request — no restart, no replay. */
+export const chatDeadlineAutoContinueRounds = (): number => {
+  const raw = Deno.env.get("KONO_CHAT_DEADLINE_AUTO_CONTINUE_ROUNDS");
+  const n = raw?.trim() ? Number(raw) : NaN;
+  return Number.isFinite(n) ? Math.min(10, Math.max(0, Math.round(n))) : 2;
+};
 
 export class ChatLifetime {
   readonly master = new AbortController();
   readonly startedAt = performance.now();
+  private windowStart = performance.now();
   private timer: ReturnType<typeof setTimeout> | undefined;
   private readonly disconnect: () => void;
   private disposed = false;
   private budgetMs: number;
+  private extensionsLeft = chatDeadlineAutoContinueRounds();
+  private extensionsUsed = 0;
 
   constructor(private readonly client: AbortSignal) {
     // Mode is unknown while parsing/preflighting. Use the largest configured
@@ -36,19 +48,40 @@ export class ChatLifetime {
     this.arm();
   }
   get signal() { return this.master.signal; }
-  get remainingMs() { return Math.max(0, this.budgetMs - (performance.now() - this.startedAt)); }
+  get remainingMs() { return Math.max(0, this.budgetMs - (performance.now() - this.windowStart)); }
+  /** How many deadline auto-continuations this request has consumed. */
+  get deadlineExtensions() { return this.extensionsUsed; }
   selectMode(mode: RoutingMode) {
     this.signal.throwIfAborted();
     this.budgetMs = chatTimeoutMs(mode);
     this.arm();
     this.signal.throwIfAborted();
   }
-  private arm() {
+  private deadlineError(): Error {
+    const suffix = this.extensionsUsed > 0 ? ` (after ${this.extensionsUsed} auto-continuation${this.extensionsUsed === 1 ? "" : "s"})` : "";
+    return new Error(`TIMEOUT_GLOBAL: ${this.budgetMs}ms total request deadline${suffix}`);
+  }
+  /** Consume one auto-continuation: start a fresh budget window on the
+   *  same request instead of aborting. Returns false when exhausted. */
+  private tryExtend(): boolean {
+    if (this.extensionsLeft <= 0) return false;
+    this.extensionsLeft--;
+    this.extensionsUsed++;
+    this.windowStart = performance.now();
+    return true;
+  }
+  private arm(): void {
     clearTimeout(this.timer);
     if (this.disposed || this.signal.aborted) return;
-    const error = new Error(`TIMEOUT_GLOBAL: ${this.budgetMs}ms total request deadline`);
-    if (this.remainingMs <= 0) this.abort(error);
-    else this.timer = setTimeout(() => this.abort(error), this.remainingMs);
+    if (this.remainingMs <= 0) {
+      if (this.tryExtend()) return this.arm();
+      return this.abort(this.deadlineError());
+    }
+    this.timer = setTimeout(() => {
+      if (this.disposed || this.signal.aborted) return;
+      if (this.tryExtend()) { this.arm(); return; }
+      this.abort(this.deadlineError());
+    }, this.remainingMs);
   }
   abort(reason: unknown) {
     this.master.abort(reason);

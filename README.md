@@ -386,9 +386,10 @@ or `REASONING`.
 | Environment setting | Default | Scope |
 | --- | --- | --- |
 | `KONO_UPSTREAM_FIRST_TOKEN_MS` | 20000 | Per wire-negotiation rung: connect, headers and validated first tokens combined; aborts the fetch |
-| `KONO_UPSTREAM_READ_IDLE_MS` | 30000 | Silence during an outstanding byte read after commit, including buffered collection; aborts the fetch. Bytes/heartbeats reset idle; parser buffering and downstream pauses do not count |
+| `KONO_UPSTREAM_READ_IDLE_MS` | 120000 | Silence during an outstanding byte read after commit, including buffered collection; aborts the fetch. Bytes/heartbeats reset idle; parser buffering and downstream pauses do not count |
 | `KONO_CHAT_TIMEOUT_MODE_MS` | 900000 (all modes) | Total deadline from handler entry, including setup/preflight, tiers, tool rounds and retries |
 | `KONO_CHAT_OVERALL_DEADLINE_MS` | 0 (off) | Master total stream deadline for every mode; one knob instead of four. An explicit positive value is deliberate (bypasses the floor, still capped at 1800000) |
+| `KONO_CHAT_DEADLINE_AUTO_CONTINUE_ROUNDS` | 2 | Extra overall-budget windows granted automatically when the total deadline fires: the same stream continues on the same upstream request instead of aborting with `TIMEOUT_GLOBAL`. `0` aborts at the first deadline (legacy behaviour) |
 | `KONO_CHAT_TIER1_MODE_MS` | FAST 10000; SMART/CODE 30000; REASONING 30000 | First-token tier budget |
 | `KONO_CHAT_TIER2_MODE_MS`, `KONO_CHAT_TIER3_MODE_MS`, `KONO_CHAT_TIER4_MODE_MS` | 10000; REASONING 20000 | Each subsequent first-token tier budget |
 | `KONO_CHAT_KILL_FLOOR_MODE_MS` | FAST 4000; SMART/CODE 6000; REASONING 20000 | Adaptive per-attempt floor (later tiers retain their smaller floor if applicable) |
