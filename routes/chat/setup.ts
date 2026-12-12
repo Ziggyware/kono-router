@@ -152,8 +152,8 @@ if (autoTools && agentRounds > 0 && body.kono_preamble !== false) {
                 caps: { kv, namespace: toolNamespace(c) },
               } as any, {
                 query: ragQuery,
-                k: 6,
-                budgetChars: 3200,
+                k: 12,
+                budgetChars: 16000,
                 includeStructure: true,
                 chat: messages.slice(-12).map((m: any) => ({ role: m.role, name: m.name, content: typeof m.content === "string" ? m.content.slice(0, 700) : "" })),
               }));
@@ -161,7 +161,7 @@ if (autoTools && agentRounds > 0 && body.kono_preamble !== false) {
               const hits = (rag as any).hits as Array<any>;
               const ctxBlock = [
                 `[Local RAG context — workspace ${String((rag as any).workspace_sig || "").slice(0, 12)} · ${Number((rag as any).files_indexed || 0)} files indexed · ${Number((rag as any).indexed_chunks || 0)} chunks · query=${JSON.stringify(ragQuery.slice(0, 120))}]`,
-                ...hits.slice(0, 6).map((h, i) => `[${i + 1}] ${String(h.source ?? "")} (${String(h.kind ?? "")}, score ${String(h.score ?? "")})\n${String(h.text ?? "").slice(0, 900)}`),
+                ...hits.slice(0, 12).map((h, i) => `[${i + 1}] ${String(h.source ?? "")} (${String(h.kind ?? "")}, score ${String(h.score ?? "")})\n${String(h.text ?? "").slice(0, 2000)}`),
                 "Use this retrieved context when relevant. For precise edits, still read the exact file/symbol before changing it.",
               ].join("\n\n");
               messages.unshift({ role: "system", content: ctxBlock });

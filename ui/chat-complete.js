@@ -254,10 +254,8 @@ async function complete() {
         const hasTools = Boolean(m.tool_calls?.length || k.executed?.length);
         const idleResume = ChatDeadlineView.canResumeIdle(error?.message, retries, preferences.idleContinuations, Boolean(m.content), hasTools);
         const deadlineResume = chatDeadlineError(error?.message) && retries < (preferences.deadlineContinuations ?? 2);
-        // Deadline/gateway salvage: tools executed in EARLIER rounds are
-        // fine (the continuation strips tools and asks only for the
-        // missing text suffix); only a pending tool call in the cut-off
-        // attempt itself blocks continuation, since its result is unknown.
+        // Deadline/gateway salvage: earlier executed tools are fine
+        // (continuation is text-only); only a pending tool call blocks.
         const pendingTools = Boolean(m.tool_calls?.length);
         if (controller.signal.aborted || epoch !== chatGeneration ||
             (idleResume && hasTools) || (deadlineResume && pendingTools) ||
@@ -285,9 +283,8 @@ async function complete() {
       k.finish = null;
       await attempt([...(sys ? [{ role: "system", content: sys }] : []), { role: "user", content: breq.prompt }, { role: "assistant", content: m.content ?? "" }, { role: "user", content: "Continue exactly where the output stopped. Do not repeat any content." }]);
     }
-    // Same length continuation for ordinary chat: a reply cut off at the
-    // output ceiling (common in code generation) continues in place,
-    // text-only, instead of ending mid-file. Bounded by the
+    // Length continuation for ordinary chat (was builder-only): a reply
+    // cut at the output ceiling continues text-only, bounded by the
     // Deadline auto-continuations preference; never replays tools.
     let lengthContinuations = 0;
     while (!breq && !k.error && !controller.signal.aborted && epoch === chatGeneration && k.finish === "length" && m.content && !m.tool_calls?.length && lengthContinuations < (preferences.deadlineContinuations ?? 2)) {

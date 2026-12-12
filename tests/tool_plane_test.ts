@@ -877,11 +877,11 @@ test("KONO_TOOL_ROUNDS=0 turns the plane into pure OpenAI passthrough", async ()
     // Out-of-range and unparsable values are clamped, never trusted.
     await withEnv("KONO_TOOL_ROUNDS", "9999", async () => {
       const listing = await getJson("/v1/tools");
-      if (listing.agent.max_rounds !== 32) throw new Error(`clamp high ${listing.agent.max_rounds}`);
+      if (listing.agent.max_rounds !== 128) throw new Error(`clamp high ${listing.agent.max_rounds}`);
     });
     await withEnv("KONO_TOOL_ROUNDS", "not-a-number", async () => {
       const listing = await getJson("/v1/tools");
-      if (listing.agent.max_rounds !== 8) throw new Error(`default ${listing.agent.max_rounds}`);
+      if (listing.agent.max_rounds !== 32) throw new Error(`default ${listing.agent.max_rounds}`);
     });
   } finally {
     restoreMock();

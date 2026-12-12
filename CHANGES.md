@@ -1,3 +1,18 @@
+## 2026-12-10 — Large-application capacity: 128 tool rounds, deeper context, bigger plans
+
+- Tool-round ceiling 32 → 128 everywhere it was enforced: server
+  `maxToolRounds` clamp (`util.ts`), dashboard validation and input
+  (`ui/chat-render-settings.js`, `index.html#ptool-rounds`). A 50-file
+  build plus reads, patches and test/fix loops no longer exhausts rounds.
+- Chat RAG context injection (`routes/chat/setup.ts`): hits 6 → 12,
+  character budget 3200 → 16000, per-hit text 900 → 2000 chars, so the
+  model sees materially more of the existing codebase before editing.
+- Host/agent orchestration defaults: maxChunks 16 → 32, maxModelCalls
+  24 → 48 (already-raised request/message/output caps unchanged).
+- Scaffold builder directive now prescribes dependency-ordered writes
+  (shared types/contracts → core modules → entry points/UI), complete
+  files with no placeholder stubs, then ws_check + tests + fix loop.
+
 ## 2026-12-10 — Code generation capacity: bigger budgets, rounds, and planner limits
 
 - Dashboard automatic output cap 4096 → 32768 tokens and builder max tokens

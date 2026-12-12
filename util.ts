@@ -229,7 +229,7 @@ export function maxToolRounds(requested?: unknown): number {
   const env = raw === undefined || raw.trim() === "" ? 32 : Number(raw);
   const base = Number.isFinite(env) ? env : 32;
   const want = typeof requested === "number" && Number.isFinite(requested) ? requested : base;
-  return Math.round(clampNum(want, 0, 32));
+  return Math.round(clampNum(want, 0, 128));
 }
 
 

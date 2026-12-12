@@ -12,7 +12,7 @@ function generationSettings() {
   const rounds = Number($("#ptool-rounds").value);
   const continuations = Number($("#pcontinue-rounds").value);
   const budgetCap = Number($("#pbudget-cap").value);
-  if (!$("#ptool-rounds").value.trim() || !Number.isInteger(rounds) || rounds < 0 || rounds > 32) throw new Error("Tool rounds must be a whole number from 0 to 32");
+  if (!$("#ptool-rounds").value.trim() || !Number.isInteger(rounds) || rounds < 0 || rounds > 128) throw new Error("Tool rounds must be a whole number from 0 to 128");
   if (!$("#pcontinue-rounds").value.trim() || !Number.isInteger(continuations) || continuations < 0 || continuations > 6) throw new Error("Continuation rounds must be a whole number from 0 to 6");
   if (!Number.isInteger(budgetCap) || budgetCap < 128 || budgetCap > 32768) throw new Error("Automatic output cap must be a whole number from 128 to 32768");
 
