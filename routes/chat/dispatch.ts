@@ -8,6 +8,8 @@ import { errText } from "../../util.ts";
 import type { CompletionOptions, RankOptions, RoutingMode, ScoredCandidate } from "../../types.ts";
 import type { Span } from "../../trace.ts";
 import type { ChatRequestState } from "./state.ts";
+import { checkpointDue, saveRunCheckpoint } from "./checkpoint.ts";
+import type { StallHandler } from "../../engine/dispatch/read-idle.ts";
 import { ESCALATION_POLICY, SWEEP_POLICY, WIDE_POLICY, combineSignals, hedgedDispatch } from "../chat-dispatch.ts";
 import type { Dispatched, HedgePolicy } from "../chat-dispatch.ts";
 
@@ -81,6 +83,19 @@ const tiers: Array<{
       },
     ];
 let stickyTupleId: string | null = null;
+// Stall hook: upstream silence past KONO_UPSTREAM_STALL_CHECKPOINT_MS
+// checkpoints the run instead of killing it. The save runs under the
+// run's live claim (state.runClaim): a claimless save would mint a fresh
+// claim and fence out the chat loops' later saves as ambiguous. It is
+// throttled to the 5s checkpoint interval; the stall trace event still
+// fires on every interval. saveRunCheckpoint never throws, and the read
+// loop swallows hook errors regardless, so a failed save cannot break
+// the stream.
+const onStall: StallHandler = async () => {
+  if (!checkpointDue(state.lastCheckpointSavedAt)) return;
+  const result = await saveRunCheckpoint({ ...state, claim: state.runClaim, budgetRemainingMs: Math.round(state.lifetime.remainingMs) });
+  if (result.ok) state.lastCheckpointSavedAt = Date.now();
+};
 const dispatchOnce = async (): Promise<Dispatched> => {
       let err: unknown = null;
       for (const [i, tier] of tiers.entries()) {
@@ -104,6 +119,9 @@ const dispatchOnce = async (): Promise<Dispatched> => {
         const tierTried = tier.allowRetried ? new Set<string>() : tried;
         // Anytime control: every tier has a hard budget. When it expires only
         // THIS tier is cut (not the request), so escalation always progresses.
+        // Per-attempt budget only: a tier budget bounds one tier's
+        // first-token race (~10-30s), never the run. The run is bounded
+        // solely by the shared wall budget (KONO_RUN_WALL_BUDGET_MS).
         const tierCtrl = new AbortController();
         const tierSignal = combineSignals(master.signal, tierCtrl.signal);
         const tierDeadline = setTimeout(
@@ -115,7 +133,7 @@ const dispatchOnce = async (): Promise<Dispatched> => {
         try {
           const won = await hedgedDispatch(
             candidates, mode, messages, completionOptions, tierSignal,
-            tierTried, tier.cap, tierSpan, tier.policy,
+            tierTried, tier.cap, tierSpan, tier.policy, { onStall },
           );
           clearTimeout(tierDeadline);
           if (tier.allowRetried) for (const id of tierTried) tried.add(id);

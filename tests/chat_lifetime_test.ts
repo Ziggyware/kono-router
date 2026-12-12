@@ -1,27 +1,34 @@
-import { CHAT_DEADLINE_FLOOR_MS, ChatLifetime, chatOverallDeadlineMs, chatTimeoutMs, optionalPreflight } from "../routes/chat/lifetime.ts";
+import { ChatLifetime, chatDeadlineAutoContinueRounds, optionalPreflight, runWallBudgetMs } from "../routes/chat/lifetime.ts";
 import { chatEventBody, idleBuffered, keepalive } from "../routes/chat/idle.ts";
 function assert(value: unknown, message = "assertion failed"): asserts value { if (!value) throw new Error(message); }
 const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 async function budget(ms: number, test: () => Promise<void>) {
-  // Short budgets must stay reachable in tests: pin the five-minute floor to its minimum,
-  // then set every mode budget to the millisecond value the test asks for.
-  const keys = ["FAST", "SMART", "CODE", "REASONING"].map((m) => `KONO_CHAT_TIMEOUT_${m}_MS`);
-  const original = keys.map((k) => Deno.env.get(k)), floor = Deno.env.get("KONO_CHAT_DEADLINE_FLOOR_MS");
+  // One shared wall budget per run: pin it to the millisecond value the
+  // test asks for. No per-mode deadline, no floor, no fresh windows.
+  const key = "KONO_RUN_WALL_BUDGET_MS";
+  const original = Deno.env.get(key);
   try {
-    Deno.env.set("KONO_CHAT_DEADLINE_FLOOR_MS", "1");
-    for (const k of keys) Deno.env.set(k, String(ms));
+    Deno.env.set(key, String(ms));
     await test();
   } finally {
-    keys.forEach((k, i) => original[i] === undefined ? Deno.env.delete(k) : Deno.env.set(k, original[i]!));
-    if (floor === undefined) Deno.env.delete("KONO_CHAT_DEADLINE_FLOOR_MS"); else Deno.env.set("KONO_CHAT_DEADLINE_FLOOR_MS", floor);
+    if (original === undefined) Deno.env.delete(key); else Deno.env.set(key, original);
   }
 }
 async function rejected(work: Promise<unknown>, pattern: RegExp) {
   try { await work; throw new Error("unexpected success"); }
   catch (e) { assert(pattern.test(String(e)), String(e)); }
 }
+/** Poll until the lifetime aborts; returns the elapsed ms at abort. */
+async function abortAfterMs(life: ChatLifetime, timeoutMs = 500): Promise<number> {
+  const t0 = performance.now();
+  while (!life.signal.aborted) {
+    if (performance.now() - t0 > timeoutMs) throw new Error("lifetime did not abort in time");
+    await delay(5);
+  }
+  return performance.now() - t0;
+}
 
-Deno.test("hung preflight obeys provisional deadline and cannot resume after late completion", () => budget(20, async () => {
+Deno.test("hung preflight obeys the shared wall budget and cannot resume after late completion", () => budget(20, async () => {
   const life = new ChatLifetime(new AbortController().signal);
   let finish!: () => void, dispatched = false;
   const pending = new Promise<void>((r) => { finish = r; });
@@ -29,29 +36,35 @@ Deno.test("hung preflight obeys provisional deadline and cannot resume after lat
     await life.wait(() => pending);
     dispatched = true;
   };
-  await rejected(setup(), /TIMEOUT_GLOBAL/);
+  await rejected(setup(), /RUN_BUDGET_EXHAUSTED/);
+  assert(!/TIMEOUT_GLOBAL/.test(String(life.signal.reason)), "budget exhaustion is accounting, not a deadline abort");
   finish(); await Promise.resolve();
   assert(!dispatched && life.signal.aborted);
   life.dispose();
 }));
 
-Deno.test("resolved mode charges elapsed setup time, does not restart clock", () => budget(1000, async () => {
-  // Pin legacy semantics (0 auto-continuations): with extensions enabled
-  // an exhausted budget would auto-continue instead of aborting here.
-  const roundsKey = "KONO_CHAT_DEADLINE_AUTO_CONTINUE_ROUNDS";
-  const prevRounds = Deno.env.get(roundsKey);
-  Deno.env.set(roundsKey, "0");
+Deno.test("resolved mode charges elapsed setup time and never restarts the clock", () => budget(1000, async () => {
   const life = new ChatLifetime(new AbortController().signal);
   try {
     await delay(25);
-    Deno.env.set("KONO_CHAT_TIMEOUT_FAST_MS", "10");
+    life.selectMode("fast");
+    const remaining = life.remainingMs;
+    assert(remaining < 1000 && remaining > 900, `mode selection must charge elapsed time, remaining=${remaining}`);
+    life.selectMode("reasoning");
+    assert(life.remainingMs <= remaining, "a second mode selection must not reset the clock either");
+    assert(!life.signal.aborted);
+  } finally { life.dispose(); }
+}));
+
+Deno.test("setup time past the shared budget ends the run before mode selection", () => budget(20, async () => {
+  const life = new ChatLifetime(new AbortController().signal);
+  try {
+    await delay(30);
+    assert(life.signal.aborted, "budget spent during setup must end the run");
+    assert(/RUN_BUDGET_EXHAUSTED/.test(String(life.signal.reason)), String(life.signal.reason));
     try { life.selectMode("fast"); throw new Error("unexpected success"); }
-    catch (e) { assert(String(e).includes("TIMEOUT_GLOBAL")); }
-    assert(life.signal.aborted);
-  } finally {
-    life.dispose();
-    if (prevRounds === undefined) Deno.env.delete(roundsKey); else Deno.env.set(roundsKey, prevRounds);
-  }
+    catch (e) { assert(/RUN_BUDGET_EXHAUSTED/.test(String(e))); }
+  } finally { life.dispose(); }
 }));
 
 Deno.test("already-disconnected requests never start work; dispose removes client listener", async () => {
@@ -85,13 +98,13 @@ Deno.test("optional preflight cancels its local signal and clears its timer", as
   } finally { life.dispose(); }
 });
 
-Deno.test("keepalive does not extend timeout even when the source hangs", () => budget(20, async () => {
+Deno.test("keepalive does not extend the wall budget even when the source hangs", () => budget(20, async () => {
   const life = new ChatLifetime(new AbortController().signal);
   let finish!: () => void;
   async function* hung() { await new Promise<void>((r) => { finish = r; }); yield "late"; }
   let text = "";
   for await (const frame of keepalive(hung(), 5, life)) text += frame;
-  assert(text.includes(": keepalive") && text.includes('"type":"timeout"') && text.includes("[DONE]") && !text.includes("late"));
+  assert(text.includes(": keepalive") && text.includes('"type":"budget"') && text.includes("[DONE]") && !text.includes("late"));
   finish(); await Promise.resolve();
 }));
 
@@ -104,20 +117,20 @@ Deno.test("SSE body cancellation aborts immediately during pending source next",
   await reading; finish(); await Promise.resolve();
 });
 
-Deno.test("buffered whitespace terminates with JSON timeout for hung generation", () => budget(100, async () => {
+Deno.test("buffered whitespace terminates with JSON budget error for hung generation", () => budget(100, async () => {
   const original = Deno.env.get("KONO_IDLE_MS"); Deno.env.set("KONO_IDLE_MS", "50");
   const life = new ChatLifetime(new AbortController().signal);
   try {
     const response = await idleBuffered(new Promise(() => {}), () => { throw new Error("must not rerun generation"); }, {}, life);
     const text = await response.text();
-    assert(text.startsWith(" ") && JSON.parse(text).error.type === "timeout");
+    assert(text.startsWith(" ") && JSON.parse(text).error.type === "budget");
   } finally { life.dispose(); original === undefined ? Deno.env.delete("KONO_IDLE_MS") : Deno.env.set("KONO_IDLE_MS", original); }
 }));
 
-Deno.test("buffered early timeout is explicit 504 and successful results stay intact", () => budget(20, async () => {
+Deno.test("buffered early budget exhaustion is explicit 504 and successful results stay intact", () => budget(20, async () => {
   const life = new ChatLifetime(new AbortController().signal);
   const response = await idleBuffered(new Promise(() => {}), async () => new Response("wrong"), {}, life);
-  assert(response.status === 504 && (await response.json()).error.type === "timeout");
+  assert(response.status === 504 && (await response.json()).error.type === "budget");
   const success = new ChatLifetime(new AbortController().signal);
   const good = await idleBuffered(Promise.resolve(Response.json({ ok: true })), async () => new Response("wrong"), {}, success);
   assert((await good.json()).ok);
@@ -143,107 +156,57 @@ Deno.test("successful SSE completes without cancellation error and clears lifeti
   assert(text === "data: [DONE]\n\n" && life.signal.aborted);
 });
 
-Deno.test("all chat modes default to fifteen minutes and stale short overrides hit the five-minute floor", () => {
-  const floor = Deno.env.get("KONO_CHAT_DEADLINE_FLOOR_MS");
-  Deno.env.delete("KONO_CHAT_DEADLINE_FLOOR_MS");
+Deno.test("one shared wall budget replaces the per-mode deadlines: 1800s default, stale overrides inert", () => {
+  const budgetKey = "KONO_RUN_WALL_BUDGET_MS";
+  const before = Deno.env.get(budgetKey);
+  const stale = ["KONO_CHAT_TIMEOUT_FAST_MS", "KONO_CHAT_TIMEOUT_SMART_MS", "KONO_CHAT_TIMEOUT_CODE_MS", "KONO_CHAT_TIMEOUT_REASONING_MS", "KONO_CHAT_OVERALL_DEADLINE_MS", "KONO_CHAT_DEADLINE_FLOOR_MS"].map((k) => [k, Deno.env.get(k)] as const);
   try {
-    for (const mode of ["fast", "smart", "code", "reasoning"] as const) {
-      const key = `KONO_CHAT_TIMEOUT_${mode.toUpperCase()}_MS`;
-      const original = Deno.env.get(key);
-      try {
-        Deno.env.delete(key);
-        assert(chatTimeoutMs(mode) === 900_000, `${mode} default must be fifteen minutes`);
-        // A stale 120000 override produced the reported `overall deadline 120s`.
-        Deno.env.set(key, "120000");
-        assert(chatTimeoutMs(mode) === CHAT_DEADLINE_FLOOR_MS, "short overrides are raised to the five-minute floor");
-        Deno.env.set(key, "600000");
-        assert(chatTimeoutMs(mode) === 600_000, "explicit overrides above the floor remain effective");
-        Deno.env.set(key, "7200000");
-        assert(chatTimeoutMs(mode) === 1_800_000, "overrides stay bounded by the thirty-minute ceiling");
-        Deno.env.set(key, "invalid");
-        assert(chatTimeoutMs(mode) === 900_000, "invalid overrides retain the default");
-        Deno.env.set(key, "0");
-        assert(chatTimeoutMs(mode) === 900_000, "a non-positive value is not a deadline; the default applies");
-      } finally {
-        if (original === undefined) Deno.env.delete(key); else Deno.env.set(key, original);
-      }
-    }
-  } finally { if (floor !== undefined) Deno.env.set("KONO_CHAT_DEADLINE_FLOOR_MS", floor); }
-});
-
-Deno.test("the deadline floor itself stays configurable and a provisional deadline is never shorter", async () => {
-  const original = Deno.env.get("KONO_CHAT_DEADLINE_FLOOR_MS");
-  try {
-    Deno.env.set("KONO_CHAT_DEADLINE_FLOOR_MS", "1000");
-    const fast = Deno.env.get("KONO_CHAT_TIMEOUT_FAST_MS");
-    Deno.env.set("KONO_CHAT_TIMEOUT_FAST_MS", "100");
-    assert(chatTimeoutMs("fast") === 1000, "a raised floor wins over a shorter mode deadline");
-    if (fast === undefined) Deno.env.delete("KONO_CHAT_TIMEOUT_FAST_MS"); else Deno.env.set("KONO_CHAT_TIMEOUT_FAST_MS", fast);
-    // The provisional budget (largest mode cap) is bounded by the floor as well.
-    const life = new ChatLifetime(new AbortController().signal);
-    try { assert(life.remainingMs >= 1000, "provisional remaining budget must honour the floor"); }
-    finally { life.dispose(); }
+    Deno.env.delete(budgetKey);
+    assert(runWallBudgetMs() === 1_800_000, "shared wall budget defaults to thirty minutes");
+    // Stale per-mode / overall / floor overrides can no longer kill a run.
+    for (const [k] of stale) Deno.env.set(k, "120000");
+    assert(runWallBudgetMs() === 1_800_000, "a stale 120s override must not change the shared budget");
+    Deno.env.set(budgetKey, "600000");
+    assert(runWallBudgetMs() === 600_000, "an explicit budget below the default is honoured");
+    Deno.env.set(budgetKey, "7200000");
+    assert(runWallBudgetMs() === 1_800_000, "the budget stays bounded by the thirty-minute ceiling");
+    Deno.env.set(budgetKey, "invalid");
+    assert(runWallBudgetMs() === 1_800_000, "invalid budgets retain the default");
+    Deno.env.set(budgetKey, "0");
+    assert(runWallBudgetMs() === 1_800_000, "a non-positive value is not a budget; the default applies");
   } finally {
-    if (original === undefined) Deno.env.delete("KONO_CHAT_DEADLINE_FLOOR_MS"); else Deno.env.set("KONO_CHAT_DEADLINE_FLOOR_MS", original);
+    if (before === undefined) Deno.env.delete(budgetKey); else Deno.env.set(budgetKey, before);
+    for (const [k, v] of stale) { if (v === undefined) Deno.env.delete(k); else Deno.env.set(k, v); }
   }
 });
 
-Deno.test("overall stream deadline overrides every mode and honours explicit short values", () => {
-  const overall = Deno.env.get("KONO_CHAT_OVERALL_DEADLINE_MS");
-  const floor = Deno.env.get("KONO_CHAT_DEADLINE_FLOOR_MS");
-  const smart = Deno.env.get("KONO_CHAT_TIMEOUT_SMART_MS");
-  try {
-    Deno.env.delete("KONO_CHAT_OVERALL_DEADLINE_MS");
-    assert(chatOverallDeadlineMs() === 0, "unset overall means per-mode deadlines");
-    Deno.env.set("KONO_CHAT_TIMEOUT_SMART_MS", "600000");
-    assert(chatTimeoutMs("smart") === 600_000, "per-mode deadline applies without overall");
-    // One master knob for all modes; explicit intent bypasses the floor.
-    Deno.env.set("KONO_CHAT_OVERALL_DEADLINE_MS", "1800000");
-    for (const mode of ["fast", "smart", "code", "reasoning"] as const) assert(chatTimeoutMs(mode) === 1_800_000, `${mode} honours overall deadline`);
-    Deno.env.set("KONO_CHAT_OVERALL_DEADLINE_MS", "120000");
-    assert(chatTimeoutMs("fast") === 120_000, "explicit 120s overall is deliberate, not raised to the floor");
-    Deno.env.set("KONO_CHAT_OVERALL_DEADLINE_MS", "99999999");
-    assert(chatTimeoutMs("fast") === 1_800_000, "overall stays bounded by the thirty-minute ceiling");
-    Deno.env.set("KONO_CHAT_OVERALL_DEADLINE_MS", "0");
-    assert(chatTimeoutMs("smart") === 600_000, "0 restores per-mode deadlines");
-    Deno.env.set("KONO_CHAT_OVERALL_DEADLINE_MS", "invalid");
-    assert(chatTimeoutMs("smart") === 600_000, "invalid overall falls back to per-mode deadlines");
-  } finally {
-    if (overall === undefined) Deno.env.delete("KONO_CHAT_OVERALL_DEADLINE_MS"); else Deno.env.set("KONO_CHAT_OVERALL_DEADLINE_MS", overall);
-    if (floor === undefined) Deno.env.delete("KONO_CHAT_DEADLINE_FLOOR_MS"); else Deno.env.set("KONO_CHAT_DEADLINE_FLOOR_MS", floor);
-    if (smart === undefined) Deno.env.delete("KONO_CHAT_TIMEOUT_SMART_MS"); else Deno.env.set("KONO_CHAT_TIMEOUT_SMART_MS", smart);
-  }
-});
-
-Deno.test("overall deadline auto-continues through extra budget windows instead of aborting", () =>
+Deno.test("the shared budget caps total wall time across continuations: no stacking", () =>
   budget(80, async () => {
     const roundsKey = "KONO_CHAT_DEADLINE_AUTO_CONTINUE_ROUNDS";
-    const overallKey = "KONO_CHAT_OVERALL_DEADLINE_MS";
-    const prevRounds = Deno.env.get(roundsKey), prevOverall = Deno.env.get(overallKey);
-    Deno.env.delete(overallKey);
+    const prevRounds = Deno.env.get(roundsKey);
     try {
-      // Default 2 extensions: 80ms budget x3 windows.
+      // Default 2 auto-continuation rounds must NOT grant fresh windows:
+      // the run ends at ~80ms, not 80ms x 3 windows.
       Deno.env.delete(roundsKey);
+      assert(chatDeadlineAutoContinueRounds() === 2, "auto-continue rounds default to 2");
       const life = new ChatLifetime(new AbortController().signal);
       try {
-        await delay(190);
-        assert(!life.signal.aborted, "stream must survive the first deadline via auto-continue");
-        assert(life.deadlineExtensions === 2, `expected 2 extensions consumed, got ${life.deadlineExtensions}`);
-        await delay(130);
-        assert(life.signal.aborted, "stream aborts once auto-continuations are exhausted");
-        assert(/TIMEOUT_GLOBAL: 80ms total request deadline \(after 2 auto-continuations\)/.test(String(life.signal.reason)), String(life.signal.reason));
+        const elapsed = await abortAfterMs(life, 500);
+        assert(elapsed >= 60 && elapsed < 160, `run must end at the shared budget (~80ms), ended at ${elapsed}ms`);
+        assert(life.deadlineExtensions === 0, `no fresh windows may be granted, got ${life.deadlineExtensions}`);
+        assert(/RUN_BUDGET_EXHAUSTED: 80ms shared run wall budget/.test(String(life.signal.reason)), String(life.signal.reason));
       } finally { life.dispose(); }
 
-      // 0 extensions: legacy abort at the first deadline.
-      Deno.env.set(roundsKey, "0");
-      const strict = new ChatLifetime(new AbortController().signal);
+      // Even 5 rounds cannot extend the budget.
+      Deno.env.set(roundsKey, "5");
+      assert(chatDeadlineAutoContinueRounds() === 5);
+      const generous = new ChatLifetime(new AbortController().signal);
       try {
-        await delay(130);
-        assert(strict.signal.aborted && strict.deadlineExtensions === 0, "rounds=0 aborts at the first deadline");
-        assert(/TIMEOUT_GLOBAL: 80ms total request deadline$/.test(String(strict.signal.reason)), String(strict.signal.reason));
-      } finally { strict.dispose(); }
+        const elapsed = await abortAfterMs(generous, 500);
+        assert(elapsed >= 60 && elapsed < 160, `rounds=5 must not extend the budget, ended at ${elapsed}ms`);
+        assert(generous.deadlineExtensions === 0, "rounds=5 still grants no fresh windows");
+      } finally { generous.dispose(); }
     } finally {
       if (prevRounds === undefined) Deno.env.delete(roundsKey); else Deno.env.set(roundsKey, prevRounds);
-      if (prevOverall === undefined) Deno.env.delete(overallKey); else Deno.env.set(overallKey, prevOverall);
     }
   }));

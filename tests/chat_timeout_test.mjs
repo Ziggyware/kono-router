@@ -38,6 +38,13 @@ test('ordinary requests retain the configured total timeout',async()=>{
  try { await assert.rejects(ctx.req('/v1/models'),e=>e.name==='TimeoutError'); } finally { clearTimeout(keepAlive); }
 });
 
+test('generic request timeout defaults to the shared run wall budget (1800s), not the old 120s',async()=>{
+ const prefsSource=await readFile('ui/preferences.js','utf8');
+ const ctx=vm.createContext({globalThis:{},setTimeout,clearTimeout,Math,Date,Object});
+ vm.runInContext(prefsSource,ctx);
+ assert.equal(ctx.parsePreferences({}).timeout,1800);
+ assert.match(prefsSource,/KONO_RUN_WALL_BUDGET_MS/);
+});
 test('buffered JSON with whitespace keepalives survives long-running chat',async()=>{
  let timer,count=0;
  const ctx=make(async()=>new Response(new ReadableStream({start(c){timer=setInterval(()=>{ if (++count<5) c.enqueue(new TextEncoder().encode(' ')); else {clearInterval(timer); c.enqueue(new TextEncoder().encode('{"answer":"ok"}'));c.close()}},40)},cancel(){clearInterval(timer)}}),{headers:{'content-type':'application/json'}}));

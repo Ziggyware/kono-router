@@ -316,7 +316,7 @@
         },
         "responses": {
           "200": {
-            "description": "Completion. With stream=true, headers and a `: trace <id>` comment are sent immediately, `: routing` heartbeats follow every 5 s until an upstream commits, then chunks stream in real time: `delta.reasoning_content` (including leading inline <think> blocks), `delta.content`, `delta.tool_calls` (stable index; id and type on each call's first chunk). The final chunk carries `kono`. No response stays silent longer than KONO_IDLE_MS (default 15 s): streams send `: keepalive` comments whenever nothing else has been sent (a quiet upstream, a server-side tool round); buffered responses still unfinished at that point commit the 200 and send whitespace (valid before JSON) until the body is ready, so their timing headers move into `kono`/`telemetry`. Heartbeats never extend the total deadline. Once headers commit, deadline expiry terminates buffered whitespace with a JSON error envelope or SSE with an error frame followed by [DONE]. Error type is timeout and message is Request deadline exceeded. No transparent restart of visible output occurs.",
+            "description": "Completion. With stream=true, headers and a `: trace <id>` comment are sent immediately, `: routing` heartbeats follow every 5 s until an upstream commits, then chunks stream in real time: `delta.reasoning_content` (including leading inline <think> blocks), `delta.content`, `delta.tool_calls` (stable index; id and type on each call's first chunk). The final chunk carries `kono`. No response stays silent longer than KONO_IDLE_MS (default 15 s): streams send `: keepalive` comments whenever nothing else has been sent (a quiet upstream, a server-side tool round); buffered responses still unfinished at that point commit the 200 and send whitespace (valid before JSON) until the body is ready, so their timing headers move into `kono`/`telemetry`. Heartbeats never extend the total deadline. Once headers commit, deadline expiry terminates buffered whitespace with a JSON error envelope or SSE with an error frame followed by [DONE]. Error type is timeout and message is Request deadline exceeded. No transparent restart of visible output occurs. Every completion carries kono.run_id; streaming turns also emit kono:{type:\"checkpoint\"} frames (seq plus streamed_text_byte_offset) after each tool round and at most once per 5s while streaming, and a gateway cutoff after commit ends with a kono:{type:\"resume\"} frame — the run continues via POST /v1/chat/runs/{id}/resume. Each turn requests at most the per-turn output budget (KONO_TURN_OUTPUT_BUDGET_TOKENS, default 8192, clamped to max_tokens 32768); a turn ending on finish_reason \"length\" checkpoints and continues as a NEW turn under the same run id.",
             "headers": {
               "traceparent": {
                 "description": "W3C trace context of this request's root span",
@@ -395,6 +395,242 @@
           },
           "408": {
             "description": "Request cancelled during setup before response headers commit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/chat/runs/{id}": {
+      "get": {
+        "tags": [
+          "inference"
+        ],
+        "operationId": "getChatRun",
+        "summary": "Run checkpoint status and summary",
+        "description": "Manifest-only summary of a durable chat run checkpoint (no payload read). The caller must own the run (same Bearer/session identity as the run); a foreign owner gets 404, indistinguishable from an unknown run. `persistent` reports whether the checkpoint survives a restart on this host — when false the run is checkpointed in memory only and resume durability is not promised.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Run id (the `run_id` in chat completion `kono` metadata and in `kono:{type:\"checkpoint\"|\"resume\"}` SSE frames)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Checkpoint summary.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "run": {
+                      "$ref": "#/components/schemas/RunCheckpointSummary"
+                    },
+                    "persistent": {
+                      "type": "boolean"
+                    },
+                    "storage": {
+                      "type": "object",
+                      "properties": {
+                        "persistent": {
+                          "type": "boolean"
+                        },
+                        "backend": {
+                          "type": "string"
+                        },
+                        "durability": {
+                          "type": "string"
+                        },
+                        "warning": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Run not found (or not owned by the caller).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/chat/runs/{id}/resume": {
+      "post": {
+        "tags": [
+          "inference"
+        ],
+        "operationId": "resumeChatRun",
+        "summary": "Resume a checkpointed chat run (SSE, same run id)",
+        "description": "Claims the run and continues it as a server-sent-event stream under the SAME run id. Executed work is never replayed: the resumed turn re-sends the checkpointed messages verbatim, including executed tool results. A cut-off attempt's retained text is salvaged as the assistant's last word plus a continue nudge, and the stream opens with a `kono:{type:\"resume\",runId,seq,streamed_text_byte_offset}` frame so the client re-attaches at the exact UTF-8 byte offset. Pending tool calls (result unknown) are never re-executed and get no fabricated result — the model re-decides them with fresh call ids. A run held by a live holder is refused with 409 `run_claimed` (reconcile it explicitly first); a completed run is refused with 409 `run_completed`. Each resumed turn requests at most the per-turn output budget (KONO_TURN_OUTPUT_BUDGET_TOKENS, default 8192, clamped to max_tokens 32768); a turn ending on finish_reason \"length\" checkpoints and continues as a NEW turn under the same run id. With mode \"buffered\" the continuation returns JSON with `kono.resume` merged in instead of SSE.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRunResumeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resumed SSE stream (or buffered JSON when mode is \"buffered\"). The first frame is `kono:{type:\"resume\"}`; the stream then continues exactly like POST /v1/chat/completions with stream=true, including `kono:{type:\"checkpoint\"}` frames, and ends with `data: [DONE]`.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string",
+                  "description": "`data: <chat.completion.chunk>` frames, opening with a kono resume frame, terminated by `data: [DONE]`"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatCompletion"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Run not found (or not owned by the caller).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Run cannot be resumed: held by a live holder (`run_claimed`) or already completed (`run_completed`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/chat/runs/{id}/reconcile": {
+      "post": {
+        "tags": [
+          "inference"
+        ],
+        "operationId": "reconcileChatRun",
+        "summary": "Operator reconciliation for an interrupted run",
+        "description": "Explicit, noted override of a live claim: only after verifying the old holder has stopped. Clears the live claim, marks the run ambiguous with the operator's note, and marks its pending tool calls ambiguous, so the next resume knows the outcome of in-flight work was unknowable. The note (1-300 chars) is required and recorded.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "note"
+                ],
+                "properties": {
+                  "note": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 300,
+                    "description": "What was verified about the old holder (e.g. \"holder confirmed stopped\")."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Run reconciled; resumable.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "run": {
+                      "$ref": "#/components/schemas/RunCheckpointSummary"
+                    },
+                    "persistent": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing or invalid reconciliation note.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Run not found (or not owned by the caller).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3281,6 +3517,133 @@
               },
               "description": "One entry per executed call: round, tool name, ok, ms, repaired and any failure code/text"
             }
+          }
+        }
+      },
+      "RunCheckpointSummary": {
+        "type": "object",
+        "description": "Manifest-only summary of a durable chat run checkpoint. Payloads are chunked in KV (30KB rows) and never exposed here.",
+        "properties": {
+          "runId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "checkpointed",
+              "completed",
+              "failed"
+            ]
+          },
+          "owner": {
+            "type": "string",
+            "description": "sha256 of the caller's auth/session identity."
+          },
+          "createdAt": {
+            "type": "integer"
+          },
+          "updatedAt": {
+            "type": "integer"
+          },
+          "seq": {
+            "type": "integer",
+            "description": "Monotonic event sequence carried by kono checkpoint/resume SSE frames."
+          },
+          "lastEventSeq": {
+            "type": "integer"
+          },
+          "model": {
+            "type": "string"
+          },
+          "toolRound": {
+            "type": "integer"
+          },
+          "messageCount": {
+            "type": "integer"
+          },
+          "streamedTextBytes": {
+            "type": "integer",
+            "description": "UTF-8 byte offset of the in-progress assistant text — resume continues exactly here."
+          },
+          "pendingToolCalls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "arguments": {
+                  "type": "string"
+                },
+                "round": {
+                  "type": "integer"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "ambiguous"
+                  ],
+                  "description": "pending = result unknown, never re-executed blindly; ambiguous = interrupted with an unknowable outcome."
+                },
+                "note": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "triedCount": {
+            "type": "integer"
+          },
+          "seenCallCount": {
+            "type": "integer"
+          },
+          "stallRounds": {
+            "type": "integer"
+          },
+          "gateRounds": {
+            "type": "integer"
+          },
+          "lengthTurns": {
+            "type": "integer"
+          },
+          "persistent": {
+            "type": "boolean",
+            "description": "True only when the backend can survive a restart."
+          },
+          "ambiguous": {
+            "type": "boolean"
+          },
+          "ambiguousReason": {
+            "type": "string"
+          },
+          "finishReason": {
+            "type": "string"
+          }
+        }
+      },
+      "ChatRunResumeRequest": {
+        "type": "object",
+        "description": "Resume options. All fields optional.",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "stream",
+              "buffered"
+            ],
+            "default": "stream",
+            "description": "\"stream\" (default) continues as SSE under the same run id; \"buffered\" returns one JSON completion with kono.resume merged in."
+          },
+          "maxTokens": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Per-turn output budget for the resumed turn. Clamped to KONO_TURN_OUTPUT_BUDGET_TOKENS (default 8192, ceiling 32768)."
           }
         }
       },

@@ -1,13 +1,22 @@
 import { collectUpstream, openUpstream } from "../engine/dispatch/upstream.ts";
+import type { StallInfo } from "../engine/dispatch/read-idle.ts";
 const enc = new TextEncoder();
 const answer = "This response has enough validated plain text to commit the upstream race before its tail is read.";
 const frame = (delta: unknown, finish?: string) => `data: ${JSON.stringify({ choices: [{ delta, ...(finish ? { finish_reason: finish } : {}) }] })}\n\n`;
 function assert(ok: unknown, message = "assertion failed"): asserts ok { if (!ok) throw new Error(message); }
-async function mocked(test: (state: { controller: ReadableStreamDefaultController<Uint8Array>; signal: AbortSignal; cancelled: boolean }) => Promise<void>) {
+interface MockState {
+  controller: ReadableStreamDefaultController<Uint8Array>;
+  signal: AbortSignal;
+  cancelled: boolean;
+  stalls: number;
+  onStall: (info: StallInfo) => void;
+}
+async function mocked(test: (state: MockState) => Promise<void>) {
   const original = globalThis.fetch;
-  const keys = ["KONO_UPSTREAM_READ_IDLE_MS", "KONO_UPSTREAM_FIRST_TOKEN_MS"];
+  const keys = ["KONO_UPSTREAM_STALL_CHECKPOINT_MS", "KONO_UPSTREAM_FIRST_TOKEN_MS"];
   const before = keys.map((key) => Deno.env.get(key));
-  const state = {} as { controller: ReadableStreamDefaultController<Uint8Array>; signal: AbortSignal; cancelled: boolean };
+  const state = { stalls: 0 } as MockState;
+  state.onStall = () => { state.stalls++; };
   Deno.env.set(keys[0], "80"); Deno.env.set(keys[1], "2000");
   globalThis.fetch = ((_url: unknown, init?: RequestInit) => {
     state.signal = init!.signal!; state.cancelled = false;
@@ -49,17 +58,22 @@ Deno.test("active bytes hidden by tool-call parser buffering do not count as rea
   assert(result.toolCalls?.[0]?.function?.name === "fs_read", JSON.stringify(result));
 }));
 
-Deno.test("SSE heartbeats count as byte activity, but a later truly silent read still aborts", () => mocked(async (state) => {
-  const up = await openUpstream("https://example.invalid", {}, {}, new AbortController().signal);
-  const pending = collectUpstream(up).then(() => null, (error) => error);
+Deno.test("SSE heartbeats count as byte activity, and a later truly silent read stalls instead of aborting", () => mocked(async (state) => {
+  const up = await openUpstream("https://example.invalid", {}, {}, new AbortController().signal, true, "follow", { onStall: state.onStall });
+  const pending = collectUpstream(up);
   for (let i = 0; i < 6; i++) {
     state.controller.enqueue(enc.encode(": relay still processing\n\n"));
     await new Promise((r) => setTimeout(r, 25));
     assert(!state.signal.aborted, "active heartbeat bytes incorrectly timed out");
   }
-  const error = await pending;
-  assert(String(error).includes("TIMEOUT_UPSTREAM_READ_IDLE"), String(error));
-  assert(state.signal.aborted && state.cancelled);
+  // 120ms of silence: past the 80ms stall interval, the run stalls and
+  // checkpoints instead of dying with TIMEOUT_UPSTREAM_READ_IDLE.
+  await new Promise((r) => setTimeout(r, 120));
+  assert(state.stalls >= 1, `expected a stall checkpoint during silence, got ${state.stalls}`);
+  assert(!state.signal.aborted, "silence must stall, never abort");
+  state.controller.enqueue(enc.encode("data: [DONE]\n\n"));
+  const result = await pending;
+  assert(result.content === answer, JSON.stringify(result));
 }));
 
 Deno.test("downstream pause does not arm a read-idle watchdog", () => mocked(async (state) => {

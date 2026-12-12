@@ -27,12 +27,17 @@ Deno.test("timeout settings reject non-positive/invalid values and clamp", () =>
   } finally { Deno.env.delete(key); }
 });
 
-for (const phase of ["headers", "first-token", "tail"] as const) {
-  Deno.test(`upstream aborts stalled ${phase}`, async () => {
+const enc = new TextEncoder();
+const answer = "A useful answer with enough plain text to commit the upstream token race immediately.";
+const frame = (delta: unknown, finish?: string) => `data: ${JSON.stringify({ choices: [{ delta, ...(finish ? { finish_reason: finish } : {}) }] })}\n\n`;
+
+// First-token liveness is NOT the 120s issue: a stalled connect or a
+// provider that never emits a first token still aborts.
+for (const phase of ["headers", "first-token"] as const) {
+  Deno.test(`upstream aborts stalled ${phase} (first-token liveness)`, async () => {
     const original = globalThis.fetch;
     let signal: AbortSignal | undefined;
     Deno.env.set("KONO_UPSTREAM_FIRST_TOKEN_MS", "40");
-    Deno.env.set("KONO_UPSTREAM_READ_IDLE_MS", "20");
     globalThis.fetch = ((_url: unknown, init?: RequestInit) => {
       signal = init?.signal ?? undefined;
       if (phase === "headers") return new Promise((_resolve, reject) => {
@@ -40,7 +45,6 @@ for (const phase of ["headers", "first-token", "tail"] as const) {
       });
       const body = new ReadableStream<Uint8Array>({ start(ctrl) {
         signal!.addEventListener("abort", () => ctrl.error(signal!.reason), { once: true });
-        if (phase === "tail") ctrl.enqueue(new TextEncoder().encode(`data: ${JSON.stringify({ choices: [{ delta: { content: "A useful answer with enough plain text to commit the upstream token race immediately." } }] })}\n\n`));
       } });
       return Promise.resolve(new Response(body, { headers: { "content-type": "text/event-stream" } }));
     }) as typeof fetch;
@@ -53,10 +57,52 @@ for (const phase of ["headers", "first-token", "tail"] as const) {
     } finally {
       globalThis.fetch = original;
       Deno.env.delete("KONO_UPSTREAM_FIRST_TOKEN_MS");
-      Deno.env.delete("KONO_UPSTREAM_READ_IDLE_MS");
     }
   });
 }
+
+Deno.test("upstream silent past the old 120s kill window does NOT abort: it stalls, checkpoints, and resumes", async () => {
+  // Acceptance (a): the old read-idle kill aborted a healthy stream after
+  // 120s of upstream silence. Silence is now a stall, not a kill. Test
+  // scale: the 120s kill window is represented by a 30ms stall-checkpoint
+  // interval and 150ms of silence (5x the interval); the old code aborted
+  // ~20ms into that silence with TIMEOUT_UPSTREAM_READ_IDLE.
+  const original = globalThis.fetch;
+  let signal: AbortSignal | undefined;
+  let controller!: ReadableStreamDefaultController<Uint8Array>;
+  const stalls: Array<{ stallMs: number; bytes: number; stalls: number }> = [];
+  Deno.env.set("KONO_UPSTREAM_FIRST_TOKEN_MS", "2000");
+  Deno.env.set("KONO_UPSTREAM_STALL_CHECKPOINT_MS", "30");
+  globalThis.fetch = ((_url: unknown, init?: RequestInit) => {
+    signal = init?.signal ?? undefined;
+    return Promise.resolve(new Response(new ReadableStream<Uint8Array>({
+      start(c) {
+        controller = c;
+        signal!.addEventListener("abort", () => c.error(signal!.reason), { once: true });
+        c.enqueue(enc.encode(frame({ content: answer })));
+      },
+    }), { headers: { "content-type": "text/event-stream" } }));
+  }) as typeof fetch;
+  try {
+    const up = await openUpstream("https://example.invalid/chat", {}, {}, new AbortController().signal, true, "follow", {
+      onStall: (info) => { stalls.push(info); },
+    });
+    const pending = collectUpstream(up);
+    // 150ms of upstream silence: several stall checkpoints, zero aborts.
+    await new Promise((r) => setTimeout(r, 150));
+    assert(!signal!.aborted, "a silent upstream must not abort the run");
+    assert(stalls.length >= 3, `expected stall checkpoints during silence, got ${stalls.length}`);
+    assert(stalls.every((s) => s.stallMs === 30 && s.bytes > 0), "stall reports carry the interval and bytes so far");
+    controller.enqueue(enc.encode(frame({ content: " Continued after the silence." }, "stop")));
+    controller.enqueue(enc.encode("data: [DONE]\n\n"));
+    const result = await pending;
+    assert(result.content === answer + " Continued after the silence.", JSON.stringify(result.content));
+  } finally {
+    globalThis.fetch = original;
+    Deno.env.delete("KONO_UPSTREAM_FIRST_TOKEN_MS");
+    Deno.env.delete("KONO_UPSTREAM_STALL_CHECKPOINT_MS");
+  }
+});
 
 Deno.test("successful reads clear deadline timers and do not abort", async () => {
   let aborted = false;

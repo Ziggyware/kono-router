@@ -12,6 +12,8 @@ import { idleBuffered, idleMs, keepalive, HEARTBEAT_MS } from "./chat/idle.ts";
 import { prepareChatSetup } from "./chat/setup.ts";
 import { runBufferedChat } from "./chat/buffered.ts";
 import { streamChatSse } from "./chat/stream.ts";
+import { effectiveTurnBudget, turnOutputBudget } from "./chat/checkpoint.ts";
+import { ownerKey } from "./protocols/shared.ts";
 import type { ChatRequestState } from "./chat/state.ts";
 
 export type { ToolRoundOutcome, ToolCallVerdict } from "./chat-dispatch.ts";
@@ -20,7 +22,28 @@ export { HEARTBEAT_MS, idleMs, keepalive, idleBuffered };
 export function registerChat() {
 honoApp.post("/v1/chat/completions", async (c) => {
   const lifetime = new ChatLifetime(c.req.raw.signal);
-  const completionId = `chatcmpl-${crypto.randomUUID()}`;
+  // Persisted run id: a fresh UUID per new run, or the resumed run's id
+  // (x-kono-run-id, set by POST /v1/chat/runs/:id/resume). completionId
+  // derives from it so the checkpoint, SSE frames and the resumed turn
+  // all name the same run instead of a random id per request.
+  const headerRunId = (c.req.header("x-kono-run-id") ?? "").trim();
+  const headerRunIdValid = /^[A-Za-z0-9][A-Za-z0-9_-]{7,127}$/.test(headerRunId);
+  const runId = headerRunIdValid ? headerRunId : crypto.randomUUID();
+  const completionId = `chatcmpl-${runId}`;
+  // Claim continuity: the resume endpoint claims the run and forwards its
+  // claim here, so this turn's checkpoint saves pass the fence the resume
+  // established instead of being refused as a rival holder. The claim is a
+  // server-minted random UUID that is never exposed to clients (summaries
+  // omit it), so only the resumer that just claimed the run can present it.
+  const headerClaim = (c.req.header("x-kono-run-claim") ?? "").trim();
+  const runClaim = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(headerClaim) ? headerClaim : crypto.randomUUID();
+  // Resume seeding: the resume endpoint forwards the tool round the run had
+  // already reached, so synthesized call ids cannot collide with ids the
+  // previous holder issued. Ignored unless a run id was also forwarded.
+  const headerToolRound = Number(c.req.header("x-kono-resumed-tool-round") ?? "");
+  const resumedToolRound = headerRunIdValid && Number.isInteger(headerToolRound) && headerToolRound >= 0 && headerToolRound <= 1024
+    ? headerToolRound
+    : undefined;
   const created = Math.floor(Date.now() / 1000);
   const tried = new Set<string>();
   const root = startTrace("chat.completions", {}, c.req.header("traceparent"));
@@ -40,13 +63,22 @@ honoApp.post("/v1/chat/completions", async (c) => {
     root.end("error", { degraded: true, attempts: tried.size, error: errText(err).slice(0, 300) });
   };
   const state: ChatRequestState = {
-    completionId, created, tried, root, traceHeaders,
+    completionId, runId, owner: "anon", checkpointSeq: 0, lastCheckpointSavedAt: undefined,
+    turnBudgetTokens: turnOutputBudget(), runClaim, resumedToolRound,
+    created, tried, root, traceHeaders,
     reqModel: DEFAULT_MODEL_ID, wantsStream: false, endpointsAvailable: 0, lastErr: null, lifetime,
     degradedOpts, endDegraded,
   };
 
   try {
+    state.owner = await ownerKey(c);
     const setup = await lifetime.wait(() => prepareChatSetup(c, root, state));
+    // Chunked turns: each turn requests at most the per-turn output
+    // budget (KONO_TURN_OUTPUT_BUDGET_TOKENS, default 8192, clamped
+    // <= max_tokens 32768). A "length" finish checkpoints and continues
+    // as a NEW turn under the same run id; it never extends one response.
+    setup.completionOptions.max_tokens = effectiveTurnBudget(setup.completionOptions.max_tokens);
+    state.turnBudgetTokens = setup.completionOptions.max_tokens ?? turnOutputBudget();
     if (!state.wantsStream) return await runBufferedChat(setup, state, c);
     const routingSnapshot = () => {
       const r = state.routing;

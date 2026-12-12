@@ -19,21 +19,23 @@ Generated with `deno task timing:audit --markdown`. This is a review inventory, 
 | engine/core.ts:42 | timer | operationalNumber("KONO_CAS_RETRY_BASE_MS") |
 | engine/core.ts:42 | timer | operationalNumber("KONO_CAS_RETRY_JITTER_MS") |
 | engine/core.ts:71 | duration | TOOL_SKILL_TTL_MS = 30_000 |
-| engine/dispatch/failure.ts:128 | duration | cooldownSec = opts.cooldownSec ?? ({ content_policy: 0, context_length: 0, bad_request: 20, not_found: 120, rate_limit: clampSec(opts.retryAfterSec ?? 120, 5, 900), waf_challenge: 300, auth: 900, credits: 600, provider_block: 45, timeout: 60, upstream: 60, aborted: 0, } as const)[kind] |
-| engine/dispatch/failure.ts:138 | duration | timeout: 60 |
-| engine/dispatch/failure.ts:186 | duration | wait = retryAfterSec ? ' (retry in ~${retryAfterSec}s)' : "" |
-| engine/dispatch/failure.ts:275 | duration | timeout: 1 |
+| engine/dispatch/failure.ts:133 | duration | cooldownSec = opts.cooldownSec ?? ({ content_policy: 0, context_length: 0, bad_request: 20, not_found: 120, rate_limit: clampSec(opts.retryAfterSec ?? 120, 5, 900), waf_challenge: 300, auth: 900, credits: 600, provider_block: 45, timeout: 60, upstream: 60, aborted: 0, } as const)[kind] |
+| engine/dispatch/failure.ts:143 | duration | timeout: 60 |
+| engine/dispatch/failure.ts:191 | duration | wait = retryAfterSec ? ' (retry in ~${retryAfterSec}s)' : "" |
+| engine/dispatch/failure.ts:283 | duration | timeout: 1 |
 | engine/dispatch/normalize.ts:105 | duration | timeoutMs: o.timeoutMs |
+| engine/dispatch/read-idle.ts:43 | timer | setTimeout(() => resolve(true), ms) |
 | engine/dispatch/skills.ts:34 | timer | setTimeout(r, operationalNumber("KONO_CAS_RETRY_BASE_MS") * (attempt + 1) + Math.random() * operationalNumber("KONO_CAS_RETRY_JITTER_MS")) |
 | engine/dispatch/skills.ts:34 | timer | operationalNumber("KONO_CAS_RETRY_BASE_MS") |
 | engine/dispatch/skills.ts:34 | timer | operationalNumber("KONO_CAS_RETRY_JITTER_MS") |
 | engine/dispatch/timeouts.ts:13 | timer | setTimeout(() => { const error = new Error('TIMEOUT_UPSTREAM_${phase}: ${ms}ms'); abort(error); reject(error); }, ms) |
-| engine/dispatch/upstream.ts:45 | timer | setTimeout(() => { void reader.cancel().catch(() => {}); resolve(new Uint8Array(0)); }, operationalNumber("KONO_UPSTREAM_ERROR_BODY_MS")) |
-| engine/dispatch/upstream.ts:45 | timer | operationalNumber("KONO_UPSTREAM_ERROR_BODY_MS") |
-| engine/dispatch/upstream.ts:79 | timer | timeoutSetting("KONO_UPSTREAM_FIRST_TOKEN_MS", 20_000) |
-| engine/dispatch/upstream.ts:141 | timer | timeoutSetting("KONO_UPSTREAM_READ_IDLE_MS", 30_000) |
-| engine/dispatch/upstream.ts:142 | duration | budget_ms: readMonitor.budgetMs |
-| engine/dispatch/upstream.ts:142 | duration | remaining_ms: readMonitor.pendingSince === undefined ? null : Math.max(0, Math.round(readMonitor.budgetMs - (performance.now() - readMonitor.pendingSince))) |
+| engine/dispatch/upstream.ts:60 | timer | setTimeout(() => { void reader.cancel().catch(() => {}); resolve(new Uint8Array(0)); }, operationalNumber("KONO_UPSTREAM_ERROR_BODY_MS")) |
+| engine/dispatch/upstream.ts:60 | timer | operationalNumber("KONO_UPSTREAM_ERROR_BODY_MS") |
+| engine/dispatch/upstream.ts:95 | timer | timeoutSetting("KONO_UPSTREAM_FIRST_TOKEN_MS", 20_000) |
+| engine/dispatch/upstream.ts:166 | timer | timeoutSetting("KONO_UPSTREAM_STALL_CHECKPOINT_MS", 60_000) |
+| engine/dispatch/upstream.ts:168 | duration | budget_ms: readMonitor.budgetMs |
+| engine/dispatch/upstream.ts:168 | duration | remaining_ms: readMonitor.pendingSince === undefined ? null : Math.max(0, Math.round(readMonitor.budgetMs - (performance.now() - readMonitor.pendingSince))) |
+| engine/dispatch/upstream.ts:170 | duration | stall_ms: info.stallMs |
 | engine/learning.ts:66 | timer | setTimeout(r, operationalNumber("KONO_CAS_RETRY_BASE_MS") * (attempt + 1) + Math.random() * Math.min(10, operationalNumber("KONO_CAS_RETRY_JITTER_MS"))) |
 | engine/learning.ts:66 | timer | operationalNumber("KONO_CAS_RETRY_BASE_MS") |
 | engine/learning.ts:66 | timer | operationalNumber("KONO_CAS_RETRY_JITTER_MS") |
@@ -60,7 +62,7 @@ Generated with `deno task timing:audit --markdown`. This is a review inventory, 
 | engine/providers/sync.ts:146 | timer | operationalNumber("KONO_PROVIDER_SYNC_MS") |
 | engine/registry.ts:262 | timer | setTimeout(() => ctrl.abort(), operationalNumber("KONO_REGISTRY_FETCH_MS")) |
 | engine/registry.ts:262 | timer | operationalNumber("KONO_REGISTRY_FETCH_MS") |
-| engine/runtime-settings.ts:43 | timer | timeoutSetting(rule.name.replace("_CEIL_", "_FLOOR_"), rules.find((r) => r.name === rule.name.replace("_CEIL_", "_FLOOR_"))!.default) |
+| engine/runtime-settings.ts:47 | timer | timeoutSetting(rule.name.replace("_CEIL_", "_FLOOR_"), rules.find((r) => r.name === rule.name.replace("_CEIL_", "_FLOOR_"))!.default) |
 | engine/speciation/dispatch.ts:29 | timer | setTimeout(r, operationalNumber("KONO_CAS_RETRY_BASE_MS") * (attempt + 1) + Math.random() * operationalNumber("KONO_CAS_RETRY_JITTER_MS")) |
 | engine/speciation/dispatch.ts:29 | timer | operationalNumber("KONO_CAS_RETRY_BASE_MS") |
 | engine/speciation/dispatch.ts:29 | timer | operationalNumber("KONO_CAS_RETRY_JITTER_MS") |
@@ -101,79 +103,81 @@ Generated with `deno task timing:audit --markdown`. This is a review inventory, 
 | hydrate.ts:73 | root-duration | if (Date.now() - toolSkillsHydratedAt >= operationalNumber("KONO_SKILL_REFRESH_MS")) refresh().catch((e) => console.error("tool skill refresh:", e)); |
 | hydrate.ts:121 | root-duration | if (Date.now() - learnHydratedAt >= operationalNumber("KONO_LEARNING_REFRESH_MS")) refresh().catch((e) => console.error("learning refresh:", e)); |
 | hydrate.ts:129 | root-duration | if (now - kappaCache.at < operationalNumber("KONO_LEARNING_REFRESH_MS")) return kappaCache.value; |
-| hydrate.ts:164 | root-duration | if (Date.now() - forgedHydratedAt >= operationalNumber("KONO_FORGED_REFRESH_MS")) refresh().catch((e) => console.error("forged tool refresh:", e)); |
+| hydrate.ts:175 | root-duration | if (force \|\| Date.now() - forgedHydratedAt >= operationalNumber("KONO_FORGED_REFRESH_MS")) return refresh(); |
 | kv-store.ts:1 | root-duration | import { operationalNumber } from "./engine/operational-settings.ts"; |
 | kv-store.ts:56 | root-duration | const RETRY_DELAYS_MS = [100, 300, 700, 1500]; |
 | kv-store.ts:59 | root-duration | for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt++) { |
 | kv-store.ts:64 | root-duration | if (attempt < RETRY_DELAYS_MS.length) { |
 | kv-store.ts:65 | root-duration | await new Promise((r) => setTimeout(r, operationalNumber('KONO_SQL_RETRY${attempt + 1}_MS'))); |
-| main.ts:130 | root-duration | if (typeof Deno.cron === "function") { |
-| main.ts:131 | root-duration | Deno.cron("canary-probe", "*/30 * * * *", async () => { |
-| main.ts:134 | root-duration | Deno.cron("tail-resurrection", "*/10 * * * *", async () => { |
-| main.ts:137 | root-duration | Deno.cron("tool-evolution", "0 * * * *", async () => { |
+| main.ts:136 | root-duration | if (typeof Deno.cron === "function") { |
+| main.ts:137 | root-duration | Deno.cron("canary-probe", "*/30 * * * *", async () => { |
+| main.ts:140 | root-duration | Deno.cron("tail-resurrection", "*/10 * * * *", async () => { |
+| main.ts:143 | root-duration | Deno.cron("tool-evolution", "0 * * * *", async () => { |
 | routes/agent-run/route.ts:201 | timer | setInterval(() => send(": hb\n\n"), operationalNumber("KONO_AGENT_HEARTBEAT_MS")) |
 | routes/agent-run/route.ts:201 | timer | operationalNumber("KONO_AGENT_HEARTBEAT_MS") |
 | routes/chat-learning.ts:69 | timer | operationalNumber("KONO_DECISION_RETENTION_MS") |
-| routes/chat.ts:57 | duration | tier_budget_ms: r.tierBudgetMs ?? null |
-| routes/chat.ts:58 | duration | tier_elapsed_ms: r.tierStartedAt !== undefined ? Math.round(now - r.tierStartedAt) : null |
-| routes/chat.ts:59 | duration | tier_remaining_ms: r.tierStartedAt !== undefined && r.tierBudgetMs !== undefined ? Math.max(0, Math.round(r.tierBudgetMs - (now - r.tierStartedAt))) : null |
-| routes/chat.ts:61 | duration | elapsed_ago_ms: Math.round(now - r.lastFailure.at) |
-| routes/chat.ts:62 | duration | wait_ms: r.benchRetry.waitMs |
-| routes/chat.ts:62 | duration | elapsed_ago_ms: Math.round(now - r.benchRetry.at) |
-| routes/chat.ts:65 | duration | global_remaining_ms: Math.round(lifetime.remainingMs) |
-| routes/chat/buffered.ts:234 | duration | ttft_ms: res.ttftMs |
-| routes/chat/buffered.ts:235 | duration | total_ms: res.totalMs |
-| routes/chat/buffered.ts:265 | duration | observed_ttft_ms: res.ttftMs |
-| routes/chat/buffered.ts:266 | duration | observed_total_ms: res.totalMs |
-| routes/chat/dispatch.ts:44 | timer | timeoutSetting('KONO_CHAT_TIER1_${mode.toUpperCase()}_MS', mode === "reasoning" ? 30_000 : mode === "fast" ? 10_000 : 30_000) |
-| routes/chat/dispatch.ts:50 | timer | timeoutSetting('KONO_CHAT_TIER2_${mode.toUpperCase()}_MS', mode === "reasoning" ? 20_000 : 10_000) |
-| routes/chat/dispatch.ts:64 | timer | timeoutSetting('KONO_CHAT_TIER3_${mode.toUpperCase()}_MS', mode === "reasoning" ? 20_000 : 10_000) |
-| routes/chat/dispatch.ts:72 | timer | timeoutSetting('KONO_CHAT_TIER4_${mode.toUpperCase()}_MS', mode === "reasoning" ? 20_000 : 10_000) |
-| routes/chat/dispatch.ts:109 | timer | setTimeout( () => tierCtrl.abort(new Error('TIER_BUDGET: ${tier.label} exceeded ${tier.budgetMs}ms')), tier.budgetMs, ) |
-| routes/chat/dispatch.ts:114 | duration | budget_ms: tier.budgetMs |
-| routes/chat/dispatch.ts:139 | duration | BENCH_RESET_WAITS_MS = [timeoutSetting("KONO_CHAT_BENCH_WAIT_MS", 1_000, 10_000)] |
-| routes/chat/dispatch.ts:139 | timer | timeoutSetting("KONO_CHAT_BENCH_WAIT_MS", 1_000, 10_000) |
-| routes/chat/dispatch.ts:157 | duration | waitMs = BENCH_RESET_WAITS_MS[attempt] |
-| routes/chat/dispatch.ts:158 | duration | wait_ms: waitMs |
-| routes/chat/dispatch.ts:168 | timer | setTimeout(done, waitMs) |
+| routes/chat.ts:81 | duration | tier_budget_ms: r.tierBudgetMs ?? null |
+| routes/chat.ts:82 | duration | tier_elapsed_ms: r.tierStartedAt !== undefined ? Math.round(now - r.tierStartedAt) : null |
+| routes/chat.ts:83 | duration | tier_remaining_ms: r.tierStartedAt !== undefined && r.tierBudgetMs !== undefined ? Math.max(0, Math.round(r.tierBudgetMs - (now - r.tierStartedAt))) : null |
+| routes/chat.ts:85 | duration | elapsed_ago_ms: Math.round(now - r.lastFailure.at) |
+| routes/chat.ts:86 | duration | wait_ms: r.benchRetry.waitMs |
+| routes/chat.ts:86 | duration | elapsed_ago_ms: Math.round(now - r.benchRetry.at) |
+| routes/chat.ts:89 | duration | global_remaining_ms: Math.round(lifetime.remainingMs) |
+| routes/chat/buffered.ts:316 | duration | ttft_ms: res.ttftMs |
+| routes/chat/buffered.ts:317 | duration | total_ms: res.totalMs |
+| routes/chat/buffered.ts:349 | duration | observed_ttft_ms: res.ttftMs |
+| routes/chat/buffered.ts:350 | duration | observed_total_ms: res.totalMs |
+| routes/chat/checkpoint.ts:44 | duration | RUN_CHECKPOINT_TTL_MS = 7 * 86_400_000 |
+| routes/chat/checkpoint.ts:50 | duration | RUN_CHECKPOINT_MIN_INTERVAL_MS = 5_000 |
+| routes/chat/dispatch.ts:46 | timer | timeoutSetting('KONO_CHAT_TIER1_${mode.toUpperCase()}_MS', mode === "reasoning" ? 30_000 : mode === "fast" ? 10_000 : 30_000) |
+| routes/chat/dispatch.ts:52 | timer | timeoutSetting('KONO_CHAT_TIER2_${mode.toUpperCase()}_MS', mode === "reasoning" ? 20_000 : 10_000) |
+| routes/chat/dispatch.ts:66 | timer | timeoutSetting('KONO_CHAT_TIER3_${mode.toUpperCase()}_MS', mode === "reasoning" ? 20_000 : 10_000) |
+| routes/chat/dispatch.ts:74 | timer | timeoutSetting('KONO_CHAT_TIER4_${mode.toUpperCase()}_MS', mode === "reasoning" ? 20_000 : 10_000) |
+| routes/chat/dispatch.ts:127 | timer | setTimeout( () => tierCtrl.abort(new Error('TIER_BUDGET: ${tier.label} exceeded ${tier.budgetMs}ms')), tier.budgetMs, ) |
+| routes/chat/dispatch.ts:132 | duration | budget_ms: tier.budgetMs |
+| routes/chat/dispatch.ts:157 | duration | BENCH_RESET_WAITS_MS = [timeoutSetting("KONO_CHAT_BENCH_WAIT_MS", 1_000, 10_000)] |
+| routes/chat/dispatch.ts:157 | timer | timeoutSetting("KONO_CHAT_BENCH_WAIT_MS", 1_000, 10_000) |
+| routes/chat/dispatch.ts:175 | duration | waitMs = BENCH_RESET_WAITS_MS[attempt] |
+| routes/chat/dispatch.ts:176 | duration | wait_ms: waitMs |
+| routes/chat/dispatch.ts:186 | timer | setTimeout(done, waitMs) |
 | routes/chat/idle.ts:6 | duration | HEARTBEAT_MS = 5_000 |
 | routes/chat/idle.ts:7 | timer | operationalNumber("KONO_ROUTING_HEARTBEAT_MS") |
-| routes/chat/idle.ts:12 | duration | timeout = String(signal?.reason).includes("TIMEOUT") |
-| routes/chat/idle.ts:18 | timer | operationalNumber("KONO_CHAT_STATUS_INTERVAL_MS") |
-| routes/chat/idle.ts:25 | timer | operationalNumber("KONO_CHAT_STATUS_INTERVAL_MS") |
-| routes/chat/idle.ts:31 | duration | poll = () => Promise.race([next, new Promise<null>((res) => quiet = setTimeout(() => res(null), telemetry ? Math.min(idle, Math.max(1, nextStatusAt - performance.now())) : idle))]) |
-| routes/chat/idle.ts:31 | timer | setTimeout(() => res(null), telemetry ? Math.min(idle, Math.max(1, nextStatusAt - performance.now())) : idle) |
-| routes/chat/idle.ts:33 | timer | operationalNumber("KONO_CHAT_STATUS_INTERVAL_MS") |
-| routes/chat/idle.ts:83 | timer | setTimeout(() => res(undefined), idle) |
-| routes/chat/idle.ts:101 | timer | setInterval(() => send(" "), idle) |
-| routes/chat/lifetime.ts:8 | duration | CHAT_DEADLINE_FLOOR_MS = 300_000 |
-| routes/chat/lifetime.ts:9 | timer | timeoutSetting("KONO_CHAT_DEADLINE_FLOOR_MS", CHAT_DEADLINE_FLOOR_MS, 1_800_000) |
-| routes/chat/lifetime.ts:11 | timer | timeoutSetting('KONO_CHAT_TIMEOUT_${mode.toUpperCase()}_MS', 900_000) |
-| routes/chat/lifetime.ts:43 | timer | setTimeout(() => this.abort(error), this.remainingMs) |
-| routes/chat/lifetime.ts:87 | timer | setTimeout(() => { resolve(null); local.abort(new Error("PREFLIGHT_LIMIT")); }, ms) |
+| routes/chat/idle.ts:17 | duration | timeout = reason.includes("TIMEOUT") |
+| routes/chat/idle.ts:23 | timer | operationalNumber("KONO_CHAT_STATUS_INTERVAL_MS") |
+| routes/chat/idle.ts:30 | timer | operationalNumber("KONO_CHAT_STATUS_INTERVAL_MS") |
+| routes/chat/idle.ts:36 | duration | poll = () => Promise.race([next, new Promise<null>((res) => quiet = setTimeout(() => res(null), telemetry ? Math.min(idle, Math.max(1, nextStatusAt - performance.now())) : idle))]) |
+| routes/chat/idle.ts:36 | timer | setTimeout(() => res(null), telemetry ? Math.min(idle, Math.max(1, nextStatusAt - performance.now())) : idle) |
+| routes/chat/idle.ts:38 | timer | operationalNumber("KONO_CHAT_STATUS_INTERVAL_MS") |
+| routes/chat/idle.ts:88 | timer | setTimeout(() => res(undefined), idle) |
+| routes/chat/idle.ts:106 | timer | setInterval(() => send(" "), idle) |
+| routes/chat/lifetime.ts:21 | duration | RUN_WALL_BUDGET_MS = 1_800_000 |
+| routes/chat/lifetime.ts:22 | timer | timeoutSetting("KONO_RUN_WALL_BUDGET_MS", RUN_WALL_BUDGET_MS, 1_800_000) |
+| routes/chat/lifetime.ts:33 | duration | CHAT_DEADLINE_FLOOR_MS = 300_000 |
+| routes/chat/lifetime.ts:81 | timer | setTimeout(() => { if (this.disposed \|\| this.signal.aborted) return; this.abort(this.budgetExhaustedError()); }, this.remainingMs) |
+| routes/chat/lifetime.ts:128 | timer | setTimeout(() => { resolve(null); local.abort(new Error("PREFLIGHT_LIMIT")); }, ms) |
 | routes/chat/setup.ts:150 | duration | deadlineMs: Date.now() + operationalNumber("KONO_PREFLIGHT_SPECIALIST_MS") |
 | routes/chat/setup.ts:150 | timer | operationalNumber("KONO_PREFLIGHT_SPECIALIST_MS") |
 | routes/chat/specific.ts:20 | timer | setTimeout(()=>control.abort(new Error('Specific endpoint first-token budget exceeded.')),timeoutSetting('KONO_SPECIFIC_ATTEMPT_MS',20000)) |
 | routes/chat/specific.ts:20 | timer | timeoutSetting('KONO_SPECIFIC_ATTEMPT_MS',20000) |
-| routes/chat/stream.ts:43 | timer | setTimeout(() => res(undefined), routingHeartbeatMs()) |
-| routes/chat/stream.ts:64 | duration | ttft_ms: up.ttftMs |
-| routes/chat/stream.ts:300 | duration | ttft_ms: up.ttftMs |
-| routes/chat/stream.ts:301 | duration | total_ms: totalMs |
+| routes/chat/stream.ts:101 | timer | setTimeout(() => res(undefined), routingHeartbeatMs()) |
+| routes/chat/stream.ts:122 | duration | ttft_ms: up.ttftMs |
+| routes/chat/stream.ts:401 | duration | ttft_ms: up.ttftMs |
+| routes/chat/stream.ts:402 | duration | total_ms: totalMs |
 | routes/chat/tool-display.ts:7 | timer | operationalNumber("KONO_CHAT_TOOL_ROUND_CHARS") |
 | routes/chat/tool-display.ts:8 | timer | operationalNumber("KONO_CHAT_TOOL_RESULT_CHARS") |
 | routes/chat/tool-display.ts:9 | timer | operationalNumber("KONO_CHAT_ASSISTANT_INTERIM_CHARS") |
 | routes/dispatch/degraded.ts:39 | duration | retry_after_sec: f.retryAfterSec |
 | routes/dispatch/guard.ts:210 | timer | operationalNumber("KONO_CHAT_REPEAT_READ_ROUNDS") |
-| routes/dispatch/hedge.ts:122 | timer | timeoutSetting('KONO_CHAT_KILL_FLOOR_${mode.toUpperCase()}_MS', Math.min(base.killFloorMs, mode === "reasoning" ? 20_000 : 6_000)) |
-| routes/dispatch/hedge.ts:126 | timer | operationalNumber('${hedgePrefix}_MIN_MS') |
-| routes/dispatch/hedge.ts:127 | timer | operationalNumber('${hedgePrefix}_MAX_MS') |
-| routes/dispatch/hedge.ts:128 | timer | timeoutSetting('KONO_CHAT_KILL_CEIL_${mode.toUpperCase()}_MS', mode === "reasoning" ? 45_000 : 30_000) |
-| routes/dispatch/hedge.ts:178 | timer | setTimeout(() => ctrl.abort(new Error('TIMEOUT_FIRST_TOKEN: ${killMs}ms')), killMs) |
-| routes/dispatch/hedge.ts:187 | duration | hedge_ms: Math.round(hedgeDelayMs) |
-| routes/dispatch/hedge.ts:188 | duration | kill_ms: Math.round(killMs) |
-| routes/dispatch/hedge.ts:202 | duration | ttft_ms: up.ttftMs |
-| routes/dispatch/hedge.ts:209 | duration | ttft_ms: up.ttftMs |
-| routes/dispatch/hedge.ts:247 | timer | setTimeout(launch, hedgeDelayMs) |
+| routes/dispatch/hedge.ts:127 | timer | timeoutSetting('KONO_CHAT_KILL_FLOOR_${mode.toUpperCase()}_MS', Math.min(base.killFloorMs, mode === "reasoning" ? 20_000 : 6_000)) |
+| routes/dispatch/hedge.ts:131 | timer | operationalNumber('${hedgePrefix}_MIN_MS') |
+| routes/dispatch/hedge.ts:132 | timer | operationalNumber('${hedgePrefix}_MAX_MS') |
+| routes/dispatch/hedge.ts:133 | timer | timeoutSetting('KONO_CHAT_KILL_CEIL_${mode.toUpperCase()}_MS', mode === "reasoning" ? 45_000 : 30_000) |
+| routes/dispatch/hedge.ts:187 | timer | setTimeout(() => ctrl.abort(new Error('TIMEOUT_FIRST_TOKEN: ${killMs}ms')), killMs) |
+| routes/dispatch/hedge.ts:202 | duration | hedge_ms: Math.round(hedgeDelayMs) |
+| routes/dispatch/hedge.ts:203 | duration | kill_ms: Math.round(killMs) |
+| routes/dispatch/hedge.ts:217 | duration | ttft_ms: up.ttftMs |
+| routes/dispatch/hedge.ts:224 | duration | ttft_ms: up.ttftMs |
+| routes/dispatch/hedge.ts:262 | timer | setTimeout(launch, hedgeDelayMs) |
 | routes/feedback.ts:8 | duration | FEEDBACK_TTL_MS = 24 * 3_600_000 |
 | routes/feedback.ts:35 | timer | operationalNumber("KONO_FEEDBACK_MAX_AGE_MS") |
 | routes/feedback.ts:68 | timer | operationalNumber("KONO_DECISION_RETENTION_MS") |
@@ -274,6 +278,8 @@ Generated with `deno task timing:audit --markdown`. This is a review inventory, 
 | toolbox/files/tools.ts:173 | duration | timeoutMs: 30_000 |
 | toolbox/files/tools.ts:260 | duration | timeoutMs: 30_000 |
 | toolbox/files/tools.ts:300 | duration | timeoutMs: 30_000 |
+| toolbox/neural-embed.ts:38 | duration | timeoutMs = Math.max(1000, Number(Deno.env.get("KONO_EMBED_LOCAL_TIMEOUT_MS")) \|\| 60_000) |
+| toolbox/neural-embed.ts:56 | timer | setTimeout(() => resolve(null), timeoutMs) |
 | toolbox/peers.ts:94 | timer | AbortSignal.timeout(operationalNumber("KONO_PEER_REQUEST_MS")) |
 | toolbox/peers.ts:94 | timer | operationalNumber("KONO_PEER_REQUEST_MS") |
 | toolbox/peers.ts:141 | timer | AbortSignal.timeout(operationalNumber("KONO_PEER_CLEANUP_MS")) |
@@ -288,7 +294,7 @@ Generated with `deno task timing:audit --markdown`. This is a review inventory, 
 | toolbox/project.ts:249 | duration | deadlineMs: ctx.deadlineMs - 1500 |
 | toolbox/rag.ts:92 | duration | timeoutMs: 20_000 |
 | toolbox/rag.ts:116 | duration | timeoutMs: 60_000 |
-| toolbox/rag.ts:410 | duration | took_ms: Math.max(0, Math.round(performance.now() - started)) |
+| toolbox/rag.ts:437 | duration | took_ms: Math.max(0, Math.round(performance.now() - started)) |
 | toolbox/skills.ts:16 | timer | operationalNumber("KONO_SKILL_OBSERVATION_RETENTION_MS") |
 | toolbox/skills.ts:22 | duration | timeoutMs: 30000 |
 | toolbox/skills.ts:77 | duration | timeoutMs: 30000 |
@@ -320,9 +326,9 @@ Generated with `deno task timing:audit --markdown`. This is a review inventory, 
 | toolbox/testing/tools.ts:83 | duration | waitMs = Math.max(0, Math.min(25_000, Number(args.wait_ms ?? 0))) |
 | toolbox/testing/tools.ts:97 | timer | setTimeout(r, operationalNumber("KONO_RUNNER_TAKE_POLL_MS")) |
 | toolbox/testing/tools.ts:97 | timer | operationalNumber("KONO_RUNNER_TAKE_POLL_MS") |
-| toolbox/vector.ts:24 | timer | AbortSignal.timeout(operationalNumber("KONO_EMBED_REQUEST_MS")) |
-| toolbox/vector.ts:24 | timer | operationalNumber("KONO_EMBED_REQUEST_MS") |
-| toolbox/vector.ts:44 | duration | timeoutMs: 25_000 |
+| toolbox/vector.ts:28 | timer | AbortSignal.timeout(operationalNumber("KONO_EMBED_REQUEST_MS")) |
+| toolbox/vector.ts:28 | timer | operationalNumber("KONO_EMBED_REQUEST_MS") |
+| toolbox/vector.ts:61 | duration | timeoutMs: 25_000 |
 | toolbox/web/fetch.ts:31 | duration | timeout = AbortSignal.timeout(Math.max(250, timeoutMs)) |
 | toolbox/web/fetch.ts:31 | timer | AbortSignal.timeout(Math.max(250, timeoutMs)) |
 | toolbox/web/fetch.ts:89 | duration | timeoutMs = opts.timeoutMs ?? operationalNumber("KONO_WEB_REQUEST_MS") |
@@ -368,12 +374,13 @@ Generated with `deno task timing:audit --markdown`. This is a review inventory, 
 | ui/chat-persistence.js:68 | timer | setTimeout(() => putConv(copy), (globalThis.konoTiming?.('timing_chat_persistence_1') ?? 600)) |
 | ui/core-markdown.js:151 | timer | setTimeout(() => { button.classList.remove("copied"); if (prior) button.setAttribute("aria-label", prior); }, (globalThis.konoTiming?.('timing_core_markdown_1') ?? 1800)) |
 | ui/core.js:74 | timer | setTimeout(() => t.hidden = true, bad ? (globalThis.konoTiming?.('timing_toast_error') ?? 6000) : (globalThis.konoTiming?.('timing_toast_success') ?? 3000)) |
-| ui/core.js:86 | duration | deadline = AbortSignal.timeout(preferences.timeout * 1000) |
-| ui/core.js:86 | timer | AbortSignal.timeout(preferences.timeout * 1000) |
-| ui/core.js:131 | timer | setTimeout(() => idle.abort(error()), seconds * 1000) |
-| ui/core.js:135 | duration | timeout: false |
-| ui/editor-adorn.js:94 | duration | debounce = null |
-| ui/editor-adorn.js:245 | timer | setTimeout(redecorate, 120) |
+| ui/core.js:91 | duration | deadline = AbortSignal.timeout((preferences.timeout \|\| 1800) * 1000) |
+| ui/core.js:91 | timer | AbortSignal.timeout((preferences.timeout \|\| 1800) * 1000) |
+| ui/core.js:136 | timer | setTimeout(() => idle.abort(error()), seconds * 1000) |
+| ui/core.js:140 | duration | timeout: false |
+| ui/editor-adorn.js:93 | duration | debounce = null |
+| ui/editor-adorn.js:298 | timer | setTimeout(redecorate, 120) |
+| ui/editor-adorn.js:305 | timer | setTimeout(redecorate, 120) |
 | ui/editor-completion.js:13 | duration | deadline = null |
 | ui/editor-completion.js:82 | timer | setTimeout(() => failed('Suggestions timed out. Try again.'), (globalThis.konoTiming?.('timing_editor_completion_1') ?? 30000)) |
 | ui/improvement-io.js:41 | timer | setTimeout(() => done(new Error('Candidate validation timed out')), (globalThis.konoTiming?.('timing_improvement_io_1') ?? 30000)) |
@@ -385,7 +392,7 @@ Generated with `deno task timing:audit --markdown`. This is a review inventory, 
 | ui/media.js:49 | timer | setTimeout(r, ms) |
 | ui/models-picker.js:43 | timer | setTimeout(() => { if (!$(".model-picker").contains(document.activeElement)) closeModelResults(); }, 0) |
 | ui/pixel-capture.js:20 | timer | setTimeout(() => reject(new Error('Capture frame timed out')), (globalThis.konoTiming?.('timing_pixel_capture_1') ?? 4000)) |
-| ui/preferences.js:88 | duration | timeout: { label: "Other request timeout (seconds)", hint: "Total time limit for non-chat requests.", default: 120, min: 10, max: 300 } |
+| ui/preferences.js:88 | duration | timeout: { label: "Other request timeout (seconds)", hint: "Total time limit for non-chat requests. Matches the server shared run wall budget (KONO_RUN_WALL_BUDGET_MS, 1800s by default) so the browser never kills a request the server would still run. Chat streams use the inactivity timeout below instead of a wall clock.", default: 1800, min: 10, max: 1800 } |
 | ui/tools-examples.js:101 | duration | age: "36" |
 | ui/tools-examples.js:104 | duration | age: { type: "integer" } |
 | ui/tools-examples.js:197 | duration | wait_ms: 6000 |
@@ -412,8 +419,8 @@ Generated with `deno task timing:audit --markdown`. This is a review inventory, 
 | ui/workspace-kit-tools.js:275 | timer | setTimeout(() => $("#gh-repo")?.scrollIntoView({ block: "center", behavior: "smooth" }), (globalThis.konoTiming?.('timing_workspace_kit_tools_2') ?? 250)) |
 | ui/workspace-kit-wiring.js:96 | timer | setTimeout(() => { holdFired = true; kitFileMenu(b.dataset.p); }, (globalThis.konoTiming?.('timing_workspace_kit_wiring_1') ?? 480)) |
 | ui/workspace-kit.js:106 | timer | setTimeout(kitSync, (globalThis.konoTiming?.('timing_workspace_kit_1') ?? 400)) |
-| ui/workspace-layout.js:121 | timer | setTimeout(() => h.removeEventListener("click", swallow, { capture: true }), 0) |
-| ui/workspace-layout.js:303 | timer | setTimeout(() => URL.revokeObjectURL(a.href), (globalThis.konoTiming?.('timing_workspace_layout_1') ?? 4000)) |
+| ui/workspace-layout.js:125 | timer | setTimeout(() => h.removeEventListener("click", swallow, { capture: true }), 0) |
+| ui/workspace-layout.js:307 | timer | setTimeout(() => URL.revokeObjectURL(a.href), (globalThis.konoTiming?.('timing_workspace_layout_1') ?? 4000)) |
 | ui/workspace-prelude.js:175 | timer | setTimeout(fin, wsp.loadCapMs ?? (globalThis.konoTiming?.('timing_preview_load') ?? 2500)) |
 | ui/workspace-prelude.js:193 | timer | setTimeout(wspBuild, (globalThis.konoTiming?.('timing_workspace_prelude_1') ?? 350)) |
 | ui/workspace-runner.js:7 | timer | setTimeout(r, ms) |

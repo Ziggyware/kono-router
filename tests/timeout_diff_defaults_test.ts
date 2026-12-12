@@ -7,9 +7,12 @@ Deno.test("former 15 second timeout defaults are 30 seconds in server and browse
     const setting = settings.find(s=>s.name===key);
     assert(setting?.default === 30000, `${key}: ${setting?.default}`);
   }
-  // Read-idle defaults to 120s: reasoning providers pause longer than
-  // 30s between chunks, which used to abort healthy responses early.
-  assert(settings.find(s=>s.name==="KONO_UPSTREAM_READ_IDLE_MS")?.default === 120000, "read-idle default must be 120s");
+  // The 120s read-idle kill is gone: upstream silence is a stall
+  // checkpoint, not an abort. Stall and wall-budget defaults:
+  assert(settings.find(s=>s.name==="KONO_UPSTREAM_READ_IDLE_MS") === undefined, "the read-idle kill setting must be removed");
+  assert(settings.find(s=>s.name==="KONO_UPSTREAM_STALL_CHECKPOINT_MS")?.default === 60000, "stall checkpoint default must be 60s");
+  assert(settings.find(s=>s.name==="KONO_RUN_WALL_BUDGET_MS")?.default === 1800000, "shared wall budget default must be 1800s");
+  assert(settings.find(s=>s.name==="KONO_CHAT_TIMEOUT_FAST_MS") === undefined, "per-mode deadlines are replaced by the shared budget");
   const source = await Deno.readTextFile("ui/timing-settings.js");
   const timings = new Function(`${source};return globalThis.KONO_UI_TIMINGS;`)();
   for (const key of ["timing_editor_completion_1", "timing_improvement_io_1", "timing_workspace_analyze_1"]) assert(timings[key].default===30000,key);

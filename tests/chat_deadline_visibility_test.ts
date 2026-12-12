@@ -1,5 +1,5 @@
 import { readIdleBody } from '../engine/dispatch/read-idle.ts';
-import type { ReadIdleMonitor } from '../engine/dispatch/read-idle.ts';
+import type { ReadIdleMonitor, StallInfo } from '../engine/dispatch/read-idle.ts';
 import { keepalive } from '../routes/chat/idle.ts';
 function assert(ok:unknown,message='assertion failed'): asserts ok {if(!ok)throw new Error(message);}
 const source=await Deno.readTextFile('ui/chat-deadlines.js');
@@ -35,22 +35,33 @@ Deno.test('communication phase history is deduplicated and bounded without model
  for(let i=0;i<30;i++){view.record(meta,'phase '+i,1000+i*1000);view.record(meta,'phase '+i,1000+i*1000);}
  assert(meta.communications.length===30&&meta.communications[0].seconds===0,'bounded at 200, deduped, oldest retained');
 });
-Deno.test('read monitor reports only outstanding network waits, counts bytes, and does not extend idle deadline',async()=>{
+Deno.test('read monitor reports only outstanding network waits, counts bytes, and stalls instead of killing the stream',async()=>{
  const monitor:ReadIdleMonitor={budgetMs:80,bytes:0};
  let controller!:ReadableStreamDefaultController<Uint8Array>;
  const input=new ReadableStream<Uint8Array>({start(c){controller=c;}},{highWaterMark:0});
  let aborted=false;
- const reader=readIdleBody(input,new AbortController().signal,()=>{aborted=true;},80,()=>true,monitor).getReader();
+ const stalls:StallInfo[]=[];
+ const reader=readIdleBody(input,new AbortController().signal,()=>{aborted=true;},80,()=>true,monitor,(info)=>{stalls.push(info);}).getReader();
  const first=reader.read();await new Promise(r=>setTimeout(r,0));
  assert(monitor.pendingSince!==undefined);
  controller.enqueue(new Uint8Array([1,2,3]));await first;
- assert(monitor.pendingSince===undefined&&monitor.bytes===3);
+ // Bytes counted; pendingSince stays set while the yielded chunk is
+ // suspended in the generator and is cleared on the next pull/cancel.
+ assert(monitor.bytes===3);
  const second=reader.read();
- // Polling telemetry does not renew the deadline.
- const sample=setInterval(()=>{void monitor.pendingSince;},5);
- try {await second;throw new Error('expected timeout');}catch(e){assert(String(e).includes('TIMEOUT_UPSTREAM_READ_IDLE'));}
- finally {clearInterval(sample);}
- assert(aborted&&monitor.pendingSince===undefined);
+ let settled=false;void second.then(()=>{settled=true;},()=>{settled=true;});
+ // Silence past the stall interval fires the stall hook (checkpoint point)
+ // and the same outstanding read is re-awaited: no abort, no timeout kill.
+ await new Promise(r=>setTimeout(r,250));
+ assert(stalls.length>=1&&monitor.stalls===stalls.length&&stalls[0].stallMs===80&&stalls[0].bytes===3);
+ assert(!aborted&&!settled);
+ // Late bytes still resume the same read — the stream survives the stall.
+ controller.enqueue(new Uint8Array([4,5]));
+ const chunk=await second;
+ assert(!chunk.done&&chunk.value?.length===2&&(monitor.bytes as number)===5);
+ assert(!aborted);
+ await reader.cancel();
+ assert(monitor.pendingSince===undefined);
 });
 Deno.test('quiet SSE waits publish deadline frames without pulling the source twice',async()=>{
  let finish!:(v:IteratorResult<string>)=>void,pulls=0;

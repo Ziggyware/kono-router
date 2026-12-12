@@ -1,5 +1,6 @@
 import { operationalNumber } from "../operational-settings.ts";
 import { readIdleBody } from "./read-idle.ts";
+import type { StallHandler, StallInfo } from "./read-idle.ts";
 import { timeoutSetting, withReadDeadline } from "./timeouts.ts";
 import type { CompletionResult, Delta, Json, ToolCallDelta, UpstreamStream } from "../../types.ts";
 import { UNIVERSAL_MODEL_ALIAS } from "../../state.ts";
@@ -10,6 +11,20 @@ import { detectWireBlob, stripCodeForWireCheck, verifyCleanText } from "./wire.t
 import { unusableCompletionMessage } from "./reasoning.ts";
 import { liftTextToolCalls, parseDeltas, refineDeltas } from "./sse.ts";
 import { classifyFailure, classifyUpstreamHttpError, isNegotiableClassified, noteBearerKeyFailure, UpstreamFailureError } from "./failure.ts";
+
+export interface UpstreamOptions { onStall?: StallHandler }
+
+/** Per-attempt stall hooks, keyed by the attempt AbortSignal identity.
+ * The signal is the only object that flows untouched from hedged dispatch
+ * through the provider's executeCompletion into openUpstream, so the chat
+ * layer registers its checkpoint hook here without touching any provider
+ * file. Entries die with their signal (WeakMap); unregistered attempts
+ * keep the default behaviour (trace event only). */
+const stallHooks = new WeakMap<AbortSignal, StallHandler>();
+export function registerUpstreamStallHook(signal: AbortSignal, handler: StallHandler): () => void {
+  stallHooks.set(signal, handler);
+  return () => { if (stallHooks.get(signal) === handler) stallHooks.delete(signal); };
+}
 
 const MAX_ERROR_BODY_BYTES = 8_192;
 
@@ -65,6 +80,7 @@ export const COMMIT_CHARS = 64;
 export async function openUpstream(
   url: string, headers: Record<string, string>, payload: Record<string, unknown>,
   signal: AbortSignal, stream = true, redirect: RequestRedirect = "follow",
+  options?: UpstreamOptions,
 ): Promise<UpstreamStream> {
   const ctrl = new AbortController();
   const forward = () => ctrl.abort(signal.reason);
@@ -75,7 +91,7 @@ export async function openUpstream(
   let committed = false;
   try {
     const up = await withReadDeadline(
-      openUpstreamInner(url, headers, payload, ctrl.signal, stream, abort, () => committed, redirect),
+      openUpstreamInner(url, headers, payload, ctrl.signal, stream, abort, () => committed, redirect, options?.onStall ?? stallHooks.get(signal)),
       timeoutSetting("KONO_UPSTREAM_FIRST_TOKEN_MS", 20_000), abort, "FIRST_TOKEN",
     );
     committed = true;
@@ -110,6 +126,7 @@ async function openUpstreamInner(
   abort: (error: Error) => void,
   committed: () => boolean,
   redirect: RequestRedirect,
+  onStall?: StallHandler,
 ): Promise<UpstreamStream> {
   const t0 = performance.now();
   const res = await fetch(url, {
@@ -138,9 +155,22 @@ async function openUpstreamInner(
   const declared = Array.isArray(payload.tools)
     ? new Set((payload.tools as Json[]).map((t) => normalizeToolName(String(((t?.function ?? t) as Json)?.name ?? ""))).filter(Boolean))
     : null;
-  const readMonitor: import("./read-idle.ts").ReadIdleMonitor = { budgetMs: timeoutSetting("KONO_UPSTREAM_READ_IDLE_MS", 120_000), bytes: 0 };
+  // No read-idle kill: after first-token commitment, upstream silence is
+  // a stall, not a death. Every KONO_UPSTREAM_STALL_CHECKPOINT_MS (60s)
+  // without bytes emits a stall event and runs the checkpoint hook; the
+  // same read is then awaited again. The run ends only on client
+  // disconnect, the shared run wall budget, or a first-token failure.
+  // Host-side truth: Render free-tier and upstream gateway limits still
+  // exist outside this code and cannot be removed by a timer; a host-side
+  // cut is handled by checkpoint+resume, not by killing the run here.
+  const stallMs = timeoutSetting("KONO_UPSTREAM_STALL_CHECKPOINT_MS", 60_000);
+  const readMonitor: import("./read-idle.ts").ReadIdleMonitor = { budgetMs: stallMs, bytes: 0 };
   const readStatus = () => ({ budget_ms: readMonitor.budgetMs, remaining_ms: readMonitor.pendingSince === undefined ? null : Math.max(0, Math.round(readMonitor.budgetMs - (performance.now() - readMonitor.pendingSince))), bytes: readMonitor.bytes });
-  const refined = refineDeltas(parseDeltas(readIdleBody(res.body, signal, abort, readMonitor.budgetMs, committed, readMonitor)));
+  const stallHandler = (info: StallInfo) => {
+    currentSpan()?.event("upstream_stall", { stall_ms: info.stallMs, bytes: info.bytes, stalls: info.stalls });
+    return onStall?.(info);
+  };
+  const refined = refineDeltas(parseDeltas(readIdleBody(res.body, signal, abort, readMonitor.budgetMs, committed, readMonitor, stallHandler)));
   const lifted = declared?.size ? liftTextToolCalls(refined, declared) : refined;
   // Guard the tail too: a model that opens with prose and then dumps an
   // unfenced HTML document or raw HTTP header block is cut off before any of
@@ -233,6 +263,7 @@ export async function openUpstreamAdaptive(
   headers: Record<string, string>,
   payload: Record<string, unknown>,
   signal: AbortSignal,
+  options?: UpstreamOptions,
 ): Promise<UpstreamStream> {
   const model = String(payload.model ?? "");
   const messages = payload.messages;
@@ -253,7 +284,7 @@ export async function openUpstreamAdaptive(
   for (let i = 0; i < rungs.length; i++) {
     if (signal.aborted) throw signal.reason ?? new Error("ABORTED_BY_RACE");
     try {
-      return await openUpstream(url, headers, rungs[i].p, signal, rungs[i].stream);
+      return await openUpstream(url, headers, rungs[i].p, signal, rungs[i].stream, "follow", options);
     } catch (e) {
       lastErr = e;
       noteBearerKeyFailure(headers, classifyFailure(e));

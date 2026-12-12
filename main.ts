@@ -9,6 +9,7 @@ import { registerAgentRun } from "./routes/agent-run.ts";
 import { registerModels } from "./routes/models.ts";
 import { registerEnvironmentRoutes } from "./routes/environment.ts";
 import { registerChat } from "./routes/chat.ts";
+import { registerChatRuns } from "./routes/chat/runs.ts";
 import { registerConversations } from "./routes/conversations.ts";
 import { registerImages } from "./routes/images.ts";
 import { registerFeedback } from "./routes/feedback.ts";
@@ -117,6 +118,8 @@ registerConversations();
 registerAgentRun();
 
 registerChat();
+
+registerChatRuns();
 
 registerImages();
 

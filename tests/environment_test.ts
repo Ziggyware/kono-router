@@ -4,7 +4,7 @@ import { runtimeSettingsSnapshot, updateRuntimeSettings } from "../engine/runtim
 import { timeoutSetting } from "../engine/dispatch/timeouts.ts";
 
 function assert(ok: unknown, message = "assertion failed"): asserts ok { if (!ok) throw new Error(message); }
-const key = "KONO_UPSTREAM_READ_IDLE_MS";
+const key = "KONO_UPSTREAM_STALL_CHECKPOINT_MS";
 function revision() { return runtimeSettingsSnapshot().revision; }
 function fails(values: unknown) {
   const before = Deno.env.get(key);

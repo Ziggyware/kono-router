@@ -1,5 +1,5 @@
 import { operationalNumber } from "../../engine/operational-settings.ts";
-/** Transport liveness never extends the request deadline. */
+/** Transport liveness never extends the run wall budget. */
 import { clamp as clampNum } from "../../math.ts";
 import type { ChatLifetime } from "./lifetime.ts";
 
@@ -9,7 +9,12 @@ export const idleMs = () => clampNum(Number((Deno.env.get("KONO_IDLE_MS") ?? Den
 
 export function requestError(signal?: AbortSignal) {
   if (!signal?.aborted) return { error: { message: "Chat response failed.", type: "upstream" } };
-  const timeout = String(signal?.reason).includes("TIMEOUT");
+  const reason = String(signal?.reason);
+  // Budget exhaustion is accounting, not a timeout error: the run spent
+  // its one shared wall budget. Clients distinguish it from a timeout so
+  // they never retry it as a transient failure.
+  if (reason.includes("RUN_BUDGET_EXHAUSTED")) return { error: { message: "Run wall-time budget exhausted.", type: "budget" } };
+  const timeout = reason.includes("TIMEOUT");
   return { error: { message: timeout ? "Request deadline exceeded." : "Request cancelled.", type: timeout ? "timeout" : "cancelled" } };
 }
 

@@ -1,0 +1,347 @@
+/**
+ * routes/chat/runs.ts — run resume / re-attach endpoints.
+ *
+ *   GET  /v1/chat/runs/:id/resume     (status + checkpoint summary)
+ *   POST /v1/chat/runs/:id/resume     (claim the run, continue it as SSE under the SAME run id)
+ *   POST /v1/chat/runs/:id/reconcile  (operator reconciliation for a live-claimed run)
+ *
+ * Auth is the same Bearer/free-tier gate as chat: the /v1/* middleware in
+ * main.ts already applies to these routes, so nothing extra is enforced
+ * here beyond per-run ownership (ownerKey, routes/protocols/shared.ts).
+ * A foreign owner sees 404 — indistinguishable from an unknown run.
+ *
+ * Resume semantics (the durable-checkpoint contract):
+ * - The run is claimed first (claimRunCheckpoint). A live holder's run
+ *   refuses with 409 `run_claimed`; a completed run refuses with 409
+ *   `run_completed`. Nothing is overwritten silently.
+ * - Executed work is never replayed: the resume payload carries messages[]
+ *   verbatim, including executed tool results. Pending calls (result
+ *   unknown) are never re-executed and no tool result is fabricated for
+ *   them — a dangling assistant tool_calls block is stripped from the
+ *   payload and the call is recorded pending so the model re-decides it
+ *   with a fresh call id.
+ * - A cut-off attempt's retained text is salvaged, never discarded: the
+ *   checkpoint's streamedText becomes the assistant's last word, followed
+ *   by a continue nudge, and the resume SSE frame carries its exact
+ *   UTF-8 byte offset so the client re-attaches there.
+ * - The continuation runs through the normal chat pipeline as an internal
+ *   call (honoApp.request, mirroring routes/protocols/shared.ts
+ *   internalCall: identity headers forwarded, x-forwarded-for pinned to
+ *   the caller, x-kono-depth bumped) with x-kono-run-id set so the
+ *   resumed turn checkpoints under the SAME run id, and x-kono-run-claim
+ *   set so its saves pass the claim fence the resume just established.
+ * - Each resumed turn still respects the per-turn output budget
+ *   (effectiveTurnBudget); a "length" finish continues as a new turn
+ *   under the same run id via the chat loops, never by extending one
+ *   response.
+ */
+import { DEFAULT_MODEL_ID } from "../../constants.ts";
+import { honoApp, SSE_HEADERS } from "../../state.ts";
+import {
+  checkpointPersistence,
+  checkpointSseFrame,
+  claimRunCheckpoint,
+  effectiveTurnBudget,
+  loadRunSummary,
+  reconcileRunCheckpoint,
+  resumeMessages,
+  utf8ByteLength,
+} from "./checkpoint.ts";
+import type { PendingToolCall, RunCheckpoint } from "./checkpoint.ts";
+import { ownerKey } from "../protocols/shared.ts";
+
+const JSON_HEADERS = { "Content-Type": "application/json" };
+
+export interface ResumeMessages {
+  messages: unknown[];
+  pending: PendingToolCall[];
+  byteOffset: number;
+}
+
+type AnyMessage = Record<string, unknown>;
+
+/** True when an assistant message's tool_calls have no tool result after them. */
+function danglingCalls(messages: unknown[]): PendingToolCall[] {
+  const out: PendingToolCall[] = [];
+  const list = messages as AnyMessage[];
+  for (let i = 0; i < list.length; i++) {
+    const m = list[i];
+    if (m?.role !== "assistant" || !Array.isArray(m.tool_calls)) continue;
+    const resultIds = new Set(
+      list.slice(i + 1).filter((x) => x?.role === "tool").map((x) => String(x.tool_call_id ?? "")),
+    );
+    for (const raw of m.tool_calls as AnyMessage[]) {
+      const id = String(raw?.id ?? "");
+      if (!id || resultIds.has(id)) continue;
+      out.push({
+        id,
+        name: String((raw.function as AnyMessage)?.name ?? raw?.name ?? "tool"),
+        arguments: typeof (raw.function as AnyMessage)?.arguments === "string"
+          ? String((raw.function as AnyMessage).arguments)
+          : "",
+        round: 0,
+        state: "pending",
+        note: "interrupted: call issued but no result was recorded; re-decide with a fresh call id",
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * Build the message list a resumed turn sends upstream.
+ *
+ * - Executed history verbatim (tool results included).
+ * - Dangling tool_calls (no result recorded) are stripped from the payload
+ *   and recorded pending — never re-executed, never given a fabricated result.
+ * - Pending calls are described in a system note so the model re-decides
+ *   them with fresh call ids instead of assuming they ran.
+ * - Salvaged streamedText becomes the assistant's last word, followed by
+ *   a continue nudge — the resume's starting text, never discarded.
+ */
+export function buildResumeMessages(cp: RunCheckpoint): ResumeMessages {
+  const { messages: verbatim, pending: recorded } = resumeMessages(cp);
+  const messages = verbatim as AnyMessage[];
+  const dangling = danglingCalls(messages);
+  const pending: PendingToolCall[] = [...recorded, ...dangling];
+  const danglingIds = new Set(dangling.map((p) => p.id));
+  // Strip dangling tool_calls from assistant messages (checkpoint stays verbatim).
+  for (const m of messages) {
+    if (m?.role !== "assistant" || !Array.isArray(m.tool_calls)) continue;
+    const kept = (m.tool_calls as AnyMessage[]).filter((t) => !danglingIds.has(String(t?.id ?? "")));
+    if (kept.length === 0) delete m.tool_calls;
+    else m.tool_calls = kept;
+  }
+  if (pending.length > 0) {
+    messages.push({
+      role: "system",
+      content: "Interrupted tool calls — their results are UNKNOWN, never assume they ran, and never re-issue them with the same call id:\n" +
+        pending.map((p) => `- ${p.name} (${p.id}): re-decide this call with a fresh call id, or continue without it.`).join("\n"),
+    });
+  }
+  if (cp.streamedText) {
+    messages.push({ role: "assistant", content: cp.streamedText });
+    messages.push({
+      role: "user",
+      content: "Continue from exactly where you stopped; do not repeat what you already wrote.",
+    });
+  } else if (pending.length === 0) {
+    messages.push({
+      role: "user",
+      content: "Continue the previous turn from the last checkpoint; do not repeat completed work.",
+    });
+  } else {
+    messages.push({
+      role: "user",
+      content: "The previous attempt was interrupted before the pending tool calls returned. Re-decide them, or continue the answer without them.",
+    });
+  }
+  return { messages, pending, byteOffset: utf8ByteLength(cp.streamedText) };
+}
+
+/**
+ * The resume request the endpoint sends upstream: the resume message list
+ * plus a max_tokens clamped to the per-turn output budget (a turn never
+ * exceeds KONO_TURN_OUTPUT_BUDGET_TOKENS, default 8192).
+ */
+export function resumeRequestMessages(opts: {
+  messages: unknown[];
+  streamedText: string;
+  pendingToolCalls: PendingToolCall[];
+  maxTokens?: number;
+}): { messages: unknown[]; maxTokens: number } {
+  const { messages } = buildResumeMessages({
+    version: 1,
+    runId: "",
+    owner: "",
+    claim: null,
+    status: "checkpointed",
+    createdAt: 0,
+    updatedAt: 0,
+    seq: 0,
+    messages: opts.messages,
+    toolRound: 0,
+    streamedText: opts.streamedText,
+    streamedTextByteOffset: utf8ByteLength(opts.streamedText),
+    tried: [],
+    seenCalls: [],
+    pendingToolCalls: opts.pendingToolCalls,
+    stallRounds: 0,
+    gateRounds: 0,
+    lengthTurns: 0,
+    lastEventSeq: 0,
+    persistent: true,
+  });
+  return { messages, maxTokens: effectiveTurnBudget(opts.maxTokens) };
+}
+
+/** Internal continuation call: identity headers forwarded, caller IP pinned,
+ *  depth bumped (internalCall pattern), plus the run id and claim so the
+ *  resumed turn checkpoints under the same run and passes its fence. */
+// deno-lint-ignore no-explicit-any
+type Ctx = any;
+
+async function internalResumeCall(c: Ctx, runId: string, claim: string, toolRound: number, body: unknown): Promise<Response> {
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  for (const h of ["authorization", "x-admin-secret", "x-kono-session", "x-session-id", "traceparent"]) {
+    const v = c.req.header(h);
+    if (v) headers[h] = v;
+  }
+  headers["x-forwarded-for"] = c.req.header("cf-connecting-ip") ||
+    c.req.header("x-forwarded-for")?.split(",")[0].trim() || "127.0.0.1";
+  headers["x-kono-depth"] = String((parseInt(c.req.header("x-kono-depth") || c.req.header("x-nokey-depth") || "0", 10) || 0) + 1);
+  headers["x-kono-run-id"] = runId;
+  headers["x-kono-run-claim"] = claim;
+  // Seed the resumed turn's tool round so synthesized call ids
+  // (`call_<round>_<index>`) cannot collide with ids the previous holder
+  // already issued and checkpointed.
+  headers["x-kono-resumed-tool-round"] = String(Math.max(0, Math.floor(toolRound)));
+  return await honoApp.request("/v1/chat/completions", {
+    method: "POST",
+    headers,
+    body: JSON.stringify(body),
+    signal: c.req.raw.signal,
+  });
+}
+
+export function registerChatRuns() {
+  honoApp.get("/v1/chat/runs/:id", async (c) => {
+    const id = c.req.param("id");
+    const summary = await loadRunSummary(id);
+    const owner = await ownerKey(c);
+    if (!summary || summary.owner !== owner) {
+      return c.json({ error: { message: "Run not found", code: "run_not_found" } }, 404, JSON_HEADERS);
+    }
+    return c.json({
+      run: summary,
+      persistent: checkpointPersistence().persistent,
+      storage: checkpointPersistence(),
+    }, 200, JSON_HEADERS);
+  });
+
+  honoApp.post("/v1/chat/runs/:id/resume", async (c) => {
+    const id = c.req.param("id");
+    const owner = await ownerKey(c);
+    const body = await c.req.json().catch(() => ({})) as {
+      mode?: unknown;
+      maxTokens?: unknown;
+      max_tokens?: unknown;
+      stream?: unknown;
+    };
+    const claimed = await claimRunCheckpoint(id, owner);
+    if (claimed === null) {
+      return c.json({ error: { message: "Run not found", code: "run_not_found" } }, 404, JSON_HEADERS);
+    }
+    if ("ambiguous" in claimed) {
+      return c.json({
+        error: { message: claimed.reason, code: "run_claimed" },
+        hint: "The run is held by a live holder. Wait for it to checkpoint, or reconcile it explicitly via POST /v1/chat/runs/:id/reconcile with a note.",
+      }, 409, JSON_HEADERS);
+    }
+    const { checkpoint: cp, claim } = claimed;
+    if (cp.status === "completed") {
+      const summary = await loadRunSummary(id);
+      return c.json({
+        error: { message: "Run already completed", code: "run_completed" },
+        run: summary,
+      }, 409, JSON_HEADERS);
+    }
+    const { messages, pending, byteOffset } = buildResumeMessages(cp);
+    const requestedMax = typeof body.maxTokens === "number"
+      ? body.maxTokens
+      : typeof body.max_tokens === "number"
+      ? body.max_tokens
+      : undefined;
+    const stream = body.mode === "buffered" || body.stream === false ? false : true;
+    const completionBody = {
+      model: cp.model ?? DEFAULT_MODEL_ID,
+      messages,
+      stream,
+      max_tokens: effectiveTurnBudget(requestedMax),
+    };
+    const inner = await internalResumeCall(c, id, claim, cp.toolRound, completionBody);
+    const created = Math.floor(Date.now() / 1000);
+    const resumeFrame = checkpointSseFrame({
+      type: "resume",
+      runId: id,
+      seq: cp.seq,
+      completionId: `chatcmpl-${id}`,
+      created,
+      model: cp.model ?? DEFAULT_MODEL_ID,
+      streamedTextByteOffset: byteOffset,
+      status: "checkpointed",
+      pendingToolCalls: pending.length ? pending : undefined,
+    });
+    const resumeInfo = {
+      run_id: id,
+      seq: cp.seq,
+      resumed_from_byte_offset: byteOffset,
+      pending_tool_calls: pending,
+      persistent: checkpointPersistence().persistent,
+    };
+    if (!stream) {
+      // Buffered continuation: merge the resume marker into the JSON body.
+      const text = await inner.text().catch(() => "");
+      try {
+        const parsed = JSON.parse(text) as Record<string, unknown>;
+        const kono = (parsed.kono && typeof parsed.kono === "object" ? parsed.kono : {}) as Record<string, unknown>;
+        parsed.kono = { ...kono, resume: resumeInfo };
+        return c.json(parsed, inner.status as 200, JSON_HEADERS);
+      } catch {
+        return new Response(text, { status: inner.status, headers: JSON_HEADERS });
+      }
+    }
+    const contentType = inner.headers.get("content-type") ?? "";
+    if (inner.status !== 200 || !inner.body || !contentType.includes("text/event-stream")) {
+      // The continuation did not come back as SSE (degraded JSON, 429,
+      // 401…): pass it through untouched rather than faking a stream.
+      return new Response(inner.body, { status: inner.status, headers: inner.headers });
+    }
+    const encoder = new TextEncoder();
+    const reader = inner.body.getReader();
+    const streamBody = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode(resumeFrame));
+        const pump = (): Promise<void> =>
+          reader.read().then(({ done, value }) => {
+            if (done) {
+              controller.close();
+              return;
+            }
+            controller.enqueue(value);
+            return pump();
+          }).catch((e) => controller.error(e));
+        void pump();
+      },
+      cancel() {
+        reader.cancel().catch(() => {});
+      },
+    });
+    const headers = new Headers(inner.headers);
+    headers.set("content-type", "text/event-stream");
+    return new Response(streamBody, { status: 200, headers });
+  });
+
+  honoApp.post("/v1/chat/runs/:id/reconcile", async (c) => {
+    const id = c.req.param("id");
+    const owner = await ownerKey(c);
+    const body = await c.req.json().catch(() => ({})) as { note?: unknown };
+    const note = typeof body.note === "string" ? body.note : "";
+    if (!note.trim() || note.length > 300) {
+      return c.json({
+        error: { message: "Reconciliation requires a note (1-300 chars)", code: "reconcile_note_required" },
+      }, 400, JSON_HEADERS);
+    }
+    let reconciled: RunCheckpoint | null;
+    try {
+      reconciled = await reconcileRunCheckpoint(id, owner, note);
+    } catch (e) {
+      return c.json({ error: { message: e instanceof Error ? e.message : String(e), code: "reconcile_failed" } }, 400, JSON_HEADERS);
+    }
+    if (!reconciled) {
+      return c.json({ error: { message: "Run not found", code: "run_not_found" } }, 404, JSON_HEADERS);
+    }
+    const summary = await loadRunSummary(id);
+    return c.json({ ok: true, run: summary ?? undefined, persistent: checkpointPersistence().persistent }, 200, JSON_HEADERS);
+  });
+}

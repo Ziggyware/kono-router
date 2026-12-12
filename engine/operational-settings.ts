@@ -22,7 +22,7 @@ export const toolTimeoutKey = (name: string) => `KONO_TOOL_${name.toUpperCase()}
 export function registerToolTimeout(name: string, fallback: number) {
   registerOperational({ name: toolTimeoutKey(name), label: `${name} execution deadline`, group: `Tool · ${name}`,
     description: `Wall-clock limit for one ${name} execution, including waits. Explicit per-request timeout overrides this default; caller cancellation and the remaining chat deadline can end it earlier. Does not roll back side effects. Increase only when this tool legitimately needs longer.`,
-    default: fallback, min: 1, max: 900_000, unit: 'ms', dependsOn: ['KONO_CHAT_TIMEOUT_FAST_MS', 'KONO_CHAT_TIMEOUT_SMART_MS', 'KONO_CHAT_TIMEOUT_CODE_MS', 'KONO_CHAT_TIMEOUT_REASONING_MS'] });
+    default: fallback, min: 1, max: 900_000, unit: 'ms', dependsOn: ['KONO_RUN_WALL_BUDGET_MS'] });
 }
 function ms(name: string, label: string, description: string, value: number, min: number, max: number, group: string, dependsOn?: string[]) {
   registerOperational({ name: `KONO_${name}_MS`, label, description, default: value, min, max, group, unit: 'ms', dependsOn });

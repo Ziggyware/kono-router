@@ -6,19 +6,21 @@ type Rule = { name: string; label: string; description: string; group: string; d
 const rules: Rule[] = [];
 function add(name: string, label: string, description: string, fallback: number, max = 1_800_000, min = 1, group = "Upstream", legacy?: string) {
   const mode = /_(FAST|SMART|CODE|REASONING)_MS$/.exec(name)?.[1];
-  const dependsOn = mode ? [`KONO_CHAT_TIMEOUT_${mode}_MS`, `KONO_CHAT_KILL_FLOOR_${mode}_MS`, `KONO_CHAT_KILL_CEIL_${mode}_MS`, "KONO_UPSTREAM_FIRST_TOKEN_MS"].filter((x) => x !== name) : undefined;
+  const dependsOn = mode ? [`KONO_RUN_WALL_BUDGET_MS`, "KONO_UPSTREAM_FIRST_TOKEN_MS"].filter((x) => x !== name) : undefined;
   rules.push({ name, label, description, group, default: fallback, min, max, unit: "ms", legacy, dependsOn });
 }
 add("KONO_UPSTREAM_FIRST_TOKEN_MS", "First-token deadline", "Connect, headers and validated first tokens combined, per wire-negotiation attempt.", 20_000);
-add("KONO_UPSTREAM_READ_IDLE_MS", "Response read idle", "Maximum silence during an outstanding upstream byte read after first-token commitment. Incoming bytes (including heartbeats) reset it; parser buffering is not network silence. First-token and global deadlines still apply. Default 120s: reasoning providers routinely pause longer than 30s between chunks while thinking, which previously aborted healthy responses.", 120_000);
+add("KONO_UPSTREAM_STALL_CHECKPOINT_MS", "Upstream stall checkpoint", "Silence during an outstanding upstream byte read after first-token commitment. When no bytes arrive for this long, a stall event fires and the run checkpoints — the stream is NOT aborted. Incoming bytes (including heartbeats) reset it; parser buffering is not network silence. First-token and the shared run wall budget still apply. Host-side Render/upstream gateway limits still exist outside this code and are handled by checkpoint+resume, not by a timer.", 60_000);
+add("KONO_RUN_WALL_BUDGET_MS", "Shared run wall budget", "One wall-time budget for a run, from request start through setup, dispatch, tool rounds and retries. Replaces the old per-mode 900s deadlines, the deadline floor and the master overall deadline: stale 120s overrides can no longer kill a run. Tool rounds, stall/gate continuations and deadline auto-continuations all draw from this one budget; none extends it.", 1_800_000);
 add("KONO_IDLE_MS", "Transport heartbeat interval", "Keepalive/whitespace interval, not a generation deadline. Does not reset upstream timeouts.", 15_000, 60_000, 50, "Transport", "NOKEY_IDLE_MS");
-add("KONO_CHAT_DEADLINE_FLOOR_MS", "Chat deadline floor", "Configured global generation deadlines below this value are raised to it, so a stale 120000 override cannot abort a stream early. Applies to every routing mode; five minutes by default.", 300_000, 1_800_000, 1, "Upstream");
-add("KONO_CHAT_OVERALL_DEADLINE_MS", "Overall stream deadline", "Master total deadline for every chat mode, including setup, dispatch, tool rounds and retries. 0 uses the per-mode KONO_CHAT_TIMEOUT_<MODE>_MS deadlines. An explicit positive value is deliberate and bypasses the deadline floor (so it can be set to 120000 if that is really wanted), capped at thirty minutes. Change this one setting instead of four mode deadlines.", 0, 1_800_000, 0, "Upstream");
-add("KONO_CHAT_DEADLINE_AUTO_CONTINUE_ROUNDS", "Deadline auto-continuations", "Extra overall-deadline budget windows granted automatically when the total request deadline fires: the same stream continues on the same upstream request instead of aborting, up to this many extensions. 0 aborts at the first deadline (legacy behaviour). Applies to every client, streaming and buffered.", 2, 10, 0, "Upstream");
+add("KONO_CHAT_DEADLINE_AUTO_CONTINUE_ROUNDS", "Deadline auto-continuations", "Extra deadline auto-continuations a run may consume. They draw from the shared run wall budget (KONO_RUN_WALL_BUDGET_MS) and cannot extend it: no continuation grants a fresh budget window. 0 disables auto-continuation. Applies to every client, streaming and buffered.", 2, 10, 0, "Upstream");
 add("KONO_CHAT_BENCH_WAIT_MS", "Bench retry wait", "Wait before the single allowed bench-reset recovery retry per dispatch.", 1_000, 10_000);
 for (const mode of ["FAST", "SMART", "CODE", "REASONING"]) {
   const reasoning = mode === "REASONING", fast = mode === "FAST";
-  add(`KONO_CHAT_TIMEOUT_${mode}_MS`, "Global generation deadline", "Total deadline from chat handler entry, including setup, dispatch, tool rounds and retries. Auto mode starts provisionally with the largest mode cap; elapsed time is charged when resolved. Minimum 300000 ms: lower values are raised to the five-minute floor so a stale 120000 override cannot abort a stream early.", 900_000, 1_800_000, 300_000, mode);
+  // No per-mode KONO_CHAT_TIMEOUT_<MODE>_MS: the one shared run wall
+  // budget (KONO_RUN_WALL_BUDGET_MS) covers every mode. Tier first-token
+  // budgets and attempt kill floor/ceiling below are per-attempt bounds,
+  // not run budgets, and stay.
   for (let tier = 1; tier <= 4; tier++) {
     add(`KONO_CHAT_TIER${tier}_${mode}_MS`, `Tier ${tier} first-token budget`, "Maximum time for this routing tier. The shortest upstream, attempt, tier or global deadline wins.", tier === 1 ? reasoning ? 30_000 : fast ? 10_000 : 30_000 : reasoning ? 20_000 : 10_000, 1_800_000, 1, mode);
   }
