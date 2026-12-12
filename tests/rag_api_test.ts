@@ -30,7 +30,7 @@ Deno.test("POST /v1/embeddings returns OpenAI-shaped vectors (local hash-384 def
   const ns = session();
   const one = await post("/v1/embeddings", { input: "hello quantum widgets" }, ns);
   assert(one.status === 200, JSON.stringify(one.json));
-  assert(one.json.object === "list" && one.json.model === "hash-384");
+  assert(one.json.object === "list" && typeof one.json.model === "string" && (one.json.model === "hash-384" || one.json.model.includes("MiniLM")), `model: ${one.json.model}`);
   assert(Array.isArray(one.json.data) && one.json.data.length === 1);
   assert(one.json.data[0].object === "embedding" && one.json.data[0].index === 0);
   assert(Array.isArray(one.json.data[0].embedding) && one.json.data[0].embedding.length === 384, "hash-384 dims");
@@ -56,11 +56,11 @@ Deno.test("RAG REST roundtrip: index, search, list, delete", async () => {
   }, ns);
   assert(indexed.status === 200, JSON.stringify(indexed.json));
   assert(indexed.json.collection === "widgets" && indexed.json.chunks_added > 0);
-  assert(indexed.json.embed_model === "hash-384", `local model recorded: ${indexed.json.embed_model}`);
+  assert(typeof indexed.json.embed_model === "string" && indexed.json.embed_model.length > 0, `local model recorded: ${indexed.json.embed_model}`);
 
   const found = await post("/v1/rag/search", { collection: "widgets", query: "quantum widgets flux capacitors" }, ns);
   assert(found.status === 200, JSON.stringify(found.json));
-  assert(found.json.embed_model === "hash-384");
+  assert(found.json.embed_model === indexed.json.embed_model, "search uses the same embedder as indexing");
   assert(found.json.hits?.length >= 1 && found.json.hits[0].source === "manual/widget.txt", JSON.stringify(found.json.hits));
   assert(found.json.citations?.length >= 1);
 
@@ -119,7 +119,7 @@ Deno.test("remote embedding endpoint upgrades RAG indexing and search; dimension
       collection: "mixed1",
       docs: [{ id: "m1", text: "Plasma conduits stabilize warp coil output during surge loads.", source: "local.txt" }],
     }, ns);
-    assert(local.json.embed_model === "hash-384");
+    assert(local.json.embed_model !== "mock-embed-1", "local embedder used when remote unset");
     Deno.env.set("KONO_EMBED_URL", "https://embed.invalid/v1/embeddings");
     const lexical = await post("/v1/rag/search", { collection: "mixed1", query: "plasma conduits warp coil" }, ns);
     assert(lexical.status === 200 && lexical.json.hits?.length >= 1, `lexical fallback: ${JSON.stringify(lexical.json)}`);

@@ -2096,7 +2096,7 @@
         ],
         "operationId": "createEmbeddings",
         "summary": "Create embeddings (OpenAI-compatible)",
-        "description": "Vectorises input text with the configured remote embedding endpoint (KONO_EMBED_URL) or the keyless local hash-384 embedder. Accepts a string or up to 64 strings; floats encoding only. Collections under the caller's x-kono-session namespace are unaffected (stateless).",
+        "description": "Vectorises input text with the configured remote embedding endpoint (KONO_EMBED_URL), else the local neural MiniLM ONNX model installed at runtime (~23 MB), else the keyless hash-384 embedder. Accepts a string or up to 64 strings; floats encoding only. Collections under the caller's x-kono-session namespace are unaffected (stateless).",
         "security": [
           {
             "bearerAuth": []

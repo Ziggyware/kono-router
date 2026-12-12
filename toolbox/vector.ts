@@ -7,6 +7,7 @@ import { operationalNumber } from "../engine/operational-settings.ts";
 
 import { truncate } from "./util.ts";
 import { cosineI8, embed, quantize } from "./vec.ts";
+import { neuralEmbed } from "./neural-embed.ts";
 import type { Json, ToolSpec } from "./types.ts";
 
 export const estimateTokens = (s: string): number => Math.ceil(s.length / 4);
@@ -37,13 +38,26 @@ export async function remoteEmbed(texts: string[]): Promise<{ vectors: number[][
 
 const asList = (v: unknown): string[] => (Array.isArray(v) ? v : [v]).map((x) => String(x ?? "")).slice(0, 64);
 
+/** The one embedding chain every surface shares: configured remote
+ *  endpoint (KONO_EMBED_URL) → local neural model (MiniLM by default,
+ *  toolbox/neural-embed.ts) → keyless hash-384. Always returns vectors
+ *  in the same length as `texts` (empty strings hash to zero vectors
+ *  locally; remote/neural paths embed them as given). */
+export async function embedTexts(texts: string[]): Promise<{ vectors: Float32Array[]; model: string }> {
+  const remote = await remoteEmbed(texts);
+  if (remote) return { vectors: remote.vectors.map((v) => Float32Array.from(v)), model: remote.model };
+  const neural = await neuralEmbed(texts);
+  if (neural) return neural;
+  return { vectors: texts.map((t) => embed(t)), model: "hash-384" };
+}
+
 export const embedTools: ToolSpec[] = [
   {
     name: "embed",
     kind: "vector",
     aliases: ["embeddings", "vectorize", "semantic_similarity", "cosine"],
     description:
-      "Turn text into vectors and measure semantic closeness. Default model `hash-384` is keyless, deterministic and instant (word + bigram + char-4gram projection); set KONO_EMBED_URL to use a neural endpoint instead. Use `compare_to` to get cosine scores without dragging raw vectors through context.",
+      "Turn text into vectors and measure semantic closeness. Embedding chain: KONO_EMBED_URL remote endpoint if configured, else the local neural model (MiniLM-L6 ONNX, downloaded once to KONO_EMBED_CACHE_DIR and run in-process; set KONO_EMBED_LOCAL=0 to skip), else the keyless deterministic hash-384 projector. Use `compare_to` to get cosine scores without dragging raw vectors through context.",
     timeoutMs: 25_000,
     parameters: {
       type: "object",
@@ -62,9 +76,7 @@ export const embedTools: ToolSpec[] = [
       const inputs = texts.filter((t) => t.trim());
       if (inputs.length === 0) throw new Error("text is empty");
       const all = [...texts, ...compares];
-      const remote = await remoteEmbed(all);
-      const model = remote ? remote.model : "hash-384";
-      const vectors = remote ? remote.vectors.map((v) => Float32Array.from(v)) : all.map((t) => embed(t));
+      const { vectors, model } = await embedTexts(all);
       const quantized = vectors.map((v) => quantize(v));
       const compareOffset = texts.length;
 

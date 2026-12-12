@@ -14,3 +14,6 @@ vendor/
 # Generated agent code-index cache (rebuilt by `deno task index`)
 .code-index/
 
+# Local neural embedding model cache (downloaded at runtime, ~23 MB)
+.cache/
+

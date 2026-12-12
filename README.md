@@ -107,8 +107,11 @@ Set environment variables in the shell, container, or hosting platform. The proj
 | `ADMIN_SECRET` | Optional admin guard value sent as `x-admin-secret`. It protects admin-only operations when configured. Set it in any publicly reachable deployment; with no secret configured, the guard middleware does not require one. |
 | `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` | Optional remote libSQL/Turso storage. The compatible aliases `KONO_TURSO_URL` / `KONO_TURSO_TOKEN` are also accepted. |
 | `OPENROUTER_API_KEY` / `OPENROUTER_API_KEYS` | Optional OpenRouter credential(s); multiple keys can be comma-separated and are selected with key-health tracking. |
-| `KONO_EMBED_URL` | Optional OpenAI-compatible embeddings endpoint. Without it, vector tools use the deterministic local `hash-384` feature-hashing encoder. |
+| `KONO_EMBED_URL` | Optional OpenAI-compatible embeddings endpoint. Without it, vector tools use the local neural embedder below, then the deterministic local `hash-384` feature-hashing encoder as final fallback. |
 | `KONO_EMBED_MODEL` / `KONO_EMBED_KEY` | Optional remote embedding model and bearer key; model defaults to `text-embedding-3-small` when a remote URL is configured. `NOKEY_EMBED_*` aliases are retained for compatibility. |
+| `KONO_EMBED_LOCAL` | Local neural embeddings: `1` (default) loads a small ONNX sentence-transformer at runtime, `0` disables it (hash-384 only). |
+| `KONO_EMBED_LOCAL_MODEL` | Local model id (default `Xenova/all-MiniLM-L6-v2`, 384 dims, ~23 MB quantized). Any Hugging Face `feature-extraction` model works, e.g. `Xenova/bge-small-en-v1.5`. Inserted between the remote endpoint and hash-384 in the embedding chain. |
+| `KONO_EMBED_CACHE_DIR` | Where the local model downloads/installs itself on first use (default `<repo>/.cache/transformers`, ~23 MB, gitignored). Also `KONO_EMBED_LOCAL_TIMEOUT_MS` bounds first load (default 60000). |
 
 ### Routing and tool tuning
 

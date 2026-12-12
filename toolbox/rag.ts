@@ -12,14 +12,13 @@ import {
   chunkText,
   cosineI8,
   dequantize,
-  embed,
   mmrOrder,
   quantize,
   rankOf,
   rrf,
 } from "./vec.ts";
 import { extractPage, httpFetch } from "./web.ts";
-import { remoteEmbed } from "./vector.ts";
+import { embedTexts } from "./vector.ts";
 import type { Json, ToolContext, ToolSpec } from "./types.ts";
 
 interface Chunk {
@@ -243,30 +242,16 @@ export const ragTools: ToolSpec[] = [
         );
       }
 
-      // Embed with the configured remote endpoint when available (batched,
-      // one fallback decision for the whole write so a collection never
-      // silently mixes models mid-flight beyond a single failed batch),
-      // otherwise the keyless local hash-384 embedder.
+      // Embed via the shared chain (remote endpoint → local neural
+      // MiniLM → hash-384), batched; the collection records which
+      // model(s) produced its vectors.
       const embedModels = new Set<string>();
       const vecs: string[] = [];
-      {
-        let remoteOk = true;
-        for (let i = 0; i < pending.length; i += 64) {
-          const batch = pending.slice(i, i + 64);
-          let vectors: Float32Array[] | null = null;
-          if (remoteOk) {
-            const remote = await remoteEmbed(batch.map((b) => b.text));
-            if (remote) {
-              vectors = remote.vectors.map((v) => Float32Array.from(v));
-              embedModels.add(remote.model);
-            } else remoteOk = false;
-          }
-          if (!vectors) {
-            vectors = batch.map((b) => embed(b.text));
-            embedModels.add("hash-384");
-          }
-          for (const v of vectors) vecs.push(quantize(v));
-        }
+      for (let i = 0; i < pending.length; i += 64) {
+        const batch = pending.slice(i, i + 64);
+        const { vectors, model } = await embedTexts(batch.map((b) => b.text));
+        embedModels.add(model);
+        for (const v of vectors) vecs.push(quantize(v));
       }
       const embedModel = embedModels.size === 1 ? [...embedModels][0] : embedModels.size > 1 ? "mixed" : "hash-384";
 
@@ -376,12 +361,12 @@ export const ragTools: ToolSpec[] = [
       }
 
       const mode = String(args.mode ?? "hybrid");
-      // Same embedder selection as indexing: remote when configured,
-      // else local hash-384. Chunks embedded under a different model
-      // (different dimensions) score dense=0 instead of a bogus cosine.
-      const remoteQ = await remoteEmbed([query]);
-      const embedModel = remoteQ ? remoteQ.model : "hash-384";
-      const qvec = dequantize(quantize(remoteQ ? Float32Array.from(remoteQ.vectors[0]) : embed(query)));
+      // Same embedder selection as indexing (remote → local neural →
+      // hash-384). Chunks embedded under a different model (different
+      // dimensions) score dense=0 instead of a bogus cosine.
+      const embedded = await embedTexts([query]);
+      const embedModel = embedded.model;
+      const qvec = dequantize(quantize(embedded.vectors[0]));
       const lexical = bm25(query, chunks);
       const dense = chunks.map((c) => {
         const cv = dequantize(c.vec);
