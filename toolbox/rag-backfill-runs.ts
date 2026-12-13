@@ -18,6 +18,7 @@ import { buildChatChunks, buildToolChunk } from "./rag-ingest.ts";
 import type { RagChunk } from "./rag-schema.ts";
 import {
   isBackfillDeadlineError,
+  isBackfillTimeoutError,
   nextWithBackfillDeadline,
 } from "./rag-backfill-deadline.ts";
 import {
@@ -274,6 +275,7 @@ async function runChatSourceInner(
   const namespace = runner.record.namespace;
   const ownerHash = runner.record.ownerHash;
   const iterator = runs[Symbol.asyncIterator]();
+  let stopHeartbeat: (() => void) | undefined;
   while (runner.remaining() > 0 && stats.scanned < runner.maxRuns) {
     const next = await nextWithBackfillDeadline(
       iterator,
@@ -284,6 +286,8 @@ async function runChatSourceInner(
     if (next.done) break;
     const run = next.value;
     stats.scanned++;
+    stopHeartbeat?.();
+    stopHeartbeat = runner.heartbeat("chat", stats, run.runId);
     // Save scanned BEFORE loading/embedding this run (forced for the
     // first run): a slow first checkpoint must not leave the job
     // record at scanned 0 while work is visibly under way.
@@ -300,7 +304,7 @@ async function runChatSourceInner(
         runner.readTimeoutMs,
       );
     } catch (e) {
-      if (isBackfillDeadlineError(e)) throw e;
+      if (isBackfillDeadlineError(e) && !isBackfillTimeoutError(e)) throw e;
       stats.errors.push(`run ${run.runId}: ${String((e as Error)?.message ?? e).slice(0, 200)}`);
       await runner.progress("chat", stats);
       continue;
@@ -311,7 +315,7 @@ async function runChatSourceInner(
     }
     let drafts: RagChunk[];
     try {
-      drafts = await runner.bounded("build chat chunks", () => buildChatChunks({
+      drafts = await runner.bounded(`build chat chunks run ${run.runId}`, () => buildChatChunks({
         namespace,
         runId: run.runId,
         ownerHash: run.owner,
@@ -319,9 +323,9 @@ async function runChatSourceInner(
           const f = flattenMessageContent(m);
           return f ?? { role: "user", content: "" };
         }).filter((m) => m.content.trim()),
-      }));
+      }), runner.runTimeoutMs);
     } catch (e) {
-      if (isBackfillDeadlineError(e)) throw e;
+      if (isBackfillDeadlineError(e) && !isBackfillTimeoutError(e)) throw e;
       stats.errors.push(`run ${run.runId}: ${String((e as Error)?.message ?? e).slice(0, 200)}`);
       await runner.progress("chat", stats);
       continue;
@@ -333,6 +337,7 @@ async function runChatSourceInner(
     if (res.failed > 0) stats.errors.push(`run ${run.runId}: ${res.failed} chunks failed to index`);
     await runner.progress("chat", stats);
   }
+  stopHeartbeat?.();
   return stats;
 }
 
@@ -344,6 +349,7 @@ async function runToolSourceInner(
   const namespace = runner.record.namespace;
   const ownerHash = runner.record.ownerHash;
   const iterator = runs[Symbol.asyncIterator]();
+  let stopHeartbeat: (() => void) | undefined;
   while (runner.remaining() > 0 && stats.scanned < runner.maxRuns) {
     const next = await nextWithBackfillDeadline(
       iterator,
@@ -354,6 +360,8 @@ async function runToolSourceInner(
     if (next.done) break;
     const run = next.value;
     stats.scanned++;
+    stopHeartbeat?.();
+    stopHeartbeat = runner.heartbeat("tool", stats, run.runId);
     await runner.progress("tool", stats, stats.scanned === 1);
     if (ownerHash && run.owner !== ownerHash) {
       await runner.progress("tool", stats);
@@ -367,7 +375,7 @@ async function runToolSourceInner(
         runner.readTimeoutMs,
       );
     } catch (e) {
-      if (isBackfillDeadlineError(e)) throw e;
+      if (isBackfillDeadlineError(e) && !isBackfillTimeoutError(e)) throw e;
       stats.errors.push(`run ${run.runId}: ${String((e as Error)?.message ?? e).slice(0, 200)}`);
       await runner.progress("tool", stats);
       continue;
@@ -381,16 +389,16 @@ async function runToolSourceInner(
     for (const { call, result } of calls) {
       runner.checkDeadline("build tool chunks");
       try {
-        const chunk = await runner.bounded("build tool chunks", () => buildToolChunk({
+        const chunk = await runner.bounded(`build tool chunks run ${run.runId}`, () => buildToolChunk({
           namespace,
           runId: run.runId,
           ownerHash: run.owner,
           call,
           result,
-        }));
+        }), runner.runTimeoutMs);
         if (chunk) drafts.push(chunk);
       } catch (e) {
-        if (isBackfillDeadlineError(e)) throw e;
+        if (isBackfillDeadlineError(e) && !isBackfillTimeoutError(e)) throw e;
         stats.errors.push(`run ${run.runId}: ${String((e as Error)?.message ?? e).slice(0, 200)}`);
       }
     }
@@ -401,6 +409,7 @@ async function runToolSourceInner(
     if (res.failed > 0) stats.errors.push(`run ${run.runId}: ${res.failed} chunks failed to index`);
     await runner.progress("tool", stats);
   }
+  stopHeartbeat?.();
   return stats;
 }
 

@@ -15,6 +15,7 @@ import {
 import { listChunksScoped, MAX_CHUNKS, putRagChunk } from "./rag.ts";
 import {
   isBackfillDeadlineError,
+  isBackfillTimeoutError,
   throwIfAborted,
   withBackfillDeadline,
 } from "./rag-backfill-deadline.ts";
@@ -297,6 +298,11 @@ export interface RagIngesterOptions {
   /** Job deadline: flush checks/races it between list, embed, and
    *  write batches so expired work stops instead of writing late. */
   signal?: AbortSignal;
+  /** Per-operation budget for list/embed/write steps inside flush
+   *  (backfill jobs). Without it those steps raced only the job signal:
+   *  one hung embed/list/write froze the job with progress frozen
+   *  (Dec 13 stall). A timed-out step fails its batch, never the job. */
+  opTimeoutMs?: number;
 }
 
 export interface RagIngester {
@@ -340,7 +346,9 @@ export function createRagIngester(
   let flushing: Promise<RagIngestStats> | null = null;
 
   const bounded = async <T>(label: string, op: () => Promise<T>): Promise<T> =>
-    options.signal ? await withBackfillDeadline(options.signal, label, op) : await op();
+    options.signal
+      ? await withBackfillDeadline(options.signal, label, op, options.opTimeoutMs)
+      : await op();
   const ctxFor = (namespace: string): ToolContext => ({
     signal: options.signal ?? AbortSignal.timeout(30_000),
     now: Date.now(),
@@ -437,9 +445,10 @@ export function createRagIngester(
     async flush(): Promise<RagIngestStats> {
       if (flushing) return flushing;
       flushing = (async (): Promise<RagIngestStats> => {
+       const total = zeroStats();
+       while (queue.length > 0) {
         const result = zeroStats();
         const jobs = queue.splice(0, queue.length);
-        if (jobs.length === 0) return result;
         // Build drafts (content-addressed ids). A job that fails to build,
         // or yields nothing, is dropped — never retried, never thrown.
         const drafts: RagChunk[] = [];
@@ -469,7 +478,7 @@ export function createRagIngester(
           { namespace: string; coll: string; chunks: RagChunk[] }
         >();
         for (const d of drafts) {
-          const key = `${d.scope.namespace} ${d.coll}`;
+          const key = `${d.scope.namespace}\0${d.coll}`;
           const g = groups.get(key) ??
             { namespace: d.scope.namespace, coll: d.coll, chunks: [] };
           g.chunks.push(d);
@@ -489,7 +498,7 @@ export function createRagIngester(
                 () => listChunksScoped(ctx, coll, namespace),
               );
             } catch (e) {
-              if (isBackfillDeadlineError(e)) throw e;
+              if (isBackfillDeadlineError(e) && !isBackfillTimeoutError(e)) throw e;
               // Listing failure: nothing is embedded or written for this group.
               result.failed += chunks.length;
               continue;
@@ -542,32 +551,46 @@ export function createRagIngester(
               }
             }
           } catch (e) {
-            if (isBackfillDeadlineError(e)) throw e;
+            if (isBackfillDeadlineError(e) && !isBackfillTimeoutError(e)) throw e;
             // Embedder failure: nothing half-written, queue drained.
             result.failed += fitting.length;
             continue;
           }
-          for (const chunk of ready) {
-            try {
-              if (options.signal) throwIfAborted(options.signal, "write backfill chunks");
-              await bounded("write backfill chunks", () => putRagChunk(ctx, chunk));
-              result.indexed++;
-              if (options.cacheExisting) {
-                cached.ids.add(chunk.id);
-                cached.count++;
+          // Bounded-concurrency writes: sequential per-chunk round trips
+          // to a remote store made one large run look frozen.
+          let writeIdx = 0;
+          const writeOne = async (): Promise<void> => {
+            while (writeIdx < ready.length) {
+              const chunk = ready[writeIdx++];
+              try {
+                if (options.signal) throwIfAborted(options.signal, "write backfill chunks");
+                await bounded("write backfill chunks", () => putRagChunk(ctx, chunk));
+                result.indexed++;
+                if (options.cacheExisting) {
+                  cached.ids.add(chunk.id);
+                  cached.count++;
+                }
+              } catch (e) {
+                if (isBackfillDeadlineError(e) && !isBackfillTimeoutError(e)) throw e;
+                result.failed++;
               }
-            } catch (e) {
-              if (isBackfillDeadlineError(e)) throw e;
-              result.failed++;
             }
-          }
+          };
+          await Promise.all(
+            Array.from({ length: Math.min(8, ready.length) }, writeOne),
+          );
         }
         totals.indexed += result.indexed;
         totals.dropped += result.dropped;
         totals.duplicatesSkipped += result.duplicatesSkipped;
         totals.failed += result.failed;
-        result.queued = queue.length;
-        return result;
+        total.indexed += result.indexed;
+        total.dropped += result.dropped;
+        total.duplicatesSkipped += result.duplicatesSkipped;
+        total.failed += result.failed;
+       }
+        total.queued = queue.length;
+        return total;
       })();
       try {
         return await flushing;

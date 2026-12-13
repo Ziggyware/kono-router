@@ -17,7 +17,7 @@ import { collectionForKind, type RagChunk } from "./rag-schema.ts";
 import { store } from "./store.ts";
 import { allManifests, readAll } from "./files/store.ts";
 import type { CodeIndexData } from "../code-index/types.ts";
-import { isBackfillDeadlineError } from "./rag-backfill-deadline.ts";
+import { isBackfillDeadlineError, isBackfillTimeoutError } from "./rag-backfill-deadline.ts";
 import {
   EMPTY_STATS,
   type BackfillSourceStats,
@@ -77,7 +77,10 @@ export async function runWorkspaceKind(
     byFile.set(fp, entry);
   }
   const decode = new TextDecoder("utf-8");
+  let stopHeartbeat: (() => void) | undefined;
   for (const m of files) {
+    stopHeartbeat?.();
+    stopHeartbeat = runner.heartbeat(kind === "code" ? "code" : "docs", stats, m.path);
     if (runner.remaining() <= 0 || stats.scanned >= runner.maxFiles) break;
     runner.checkDeadline(`scan workspace ${kind} files`);
     stats.scanned++;
@@ -96,7 +99,7 @@ export async function runWorkspaceKind(
         runner.readTimeoutMs,
       ));
     } catch (e) {
-      if (isBackfillDeadlineError(e)) throw e;
+      if (isBackfillDeadlineError(e) && !isBackfillTimeoutError(e)) throw e;
       stats.errors.push(`${m.path}: ${String((e as Error)?.message ?? e).slice(0, 200)}`);
       await runner.progress(kind === "code" ? "code" : "docs", stats);
       continue;
@@ -147,11 +150,12 @@ export async function runWorkspaceKind(
         drafts = await runner.bounded(
           `build workspace doc chunks ${m.path}`,
           () => buildDocChunks({ namespace, path: m.path, text, fileSha: m.sha }),
+          runner.runTimeoutMs,
         );
       }
       runner.checkDeadline(`build workspace ${kind} chunks`);
     } catch (e) {
-      if (isBackfillDeadlineError(e)) throw e;
+      if (isBackfillDeadlineError(e) && !isBackfillTimeoutError(e)) throw e;
       stats.errors.push(`${m.path}: ${String((e as Error)?.message ?? e).slice(0, 200)}`);
       await runner.progress(kind === "code" ? "code" : "docs", stats);
       continue;
@@ -178,7 +182,7 @@ export async function runWorkspaceKind(
             runner.readTimeoutMs,
           );
         } catch (e) {
-          if (isBackfillDeadlineError(e)) throw e;
+          if (isBackfillDeadlineError(e) && !isBackfillTimeoutError(e)) throw e;
           stats.errors.push(`${m.path}: stale chunk ${id.slice(0, 8)} not removed: ${String((e as Error)?.message ?? e).slice(0, 120)}`);
         }
       }
@@ -186,6 +190,7 @@ export async function runWorkspaceKind(
     record.files_indexed++;
     await runner.progress(kind === "code" ? "code" : "docs", stats);
   }
+  stopHeartbeat?.();
   if (stats.scanned >= runner.maxFiles && files.length > stats.scanned) {
     runner.boundedStop = true;
   }
@@ -212,6 +217,7 @@ export async function runRepoCodeSource(
   const chunks = await runner.bounded(
     "build repo code chunks",
     () => buildCodeChunksFromIndex(data, namespace, { files }),
+    Math.max(runner.runTimeoutMs, 120_000),
   );
   const existing = await runner.bounded(
     "list existing rag-code chunks",

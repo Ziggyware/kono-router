@@ -57,6 +57,9 @@ export interface BackfillProgress {
   indexed: number;
   chunks: number;
   dupes: number;
+  /** Unit of work in flight (run id / file path), heartbeat-saved so a
+   *  slow unit is visible live instead of a frozen record. */
+  current?: string;
   updated_at: number;
 }
 
@@ -108,6 +111,10 @@ export interface BackfillOptions {
   /** Per-read timeout for store listings/loads (default 30s). The job
    *  AbortSignal always applies on top of this. */
   readTimeoutMs?: number;
+  /** Per-run load+chunk+emit budget (default: readTimeoutMs, 30s).
+   *  A run that exceeds it is skipped and named in job errors; one
+   *  poison run never stalls or kills the job. */
+  runTimeoutMs?: number;
   /** Minimum interval between intra-source progress saves (default 1s;
    *  0 saves every progress call). */
   progressIntervalMs?: number;
@@ -157,6 +164,7 @@ export interface Runner {
   maxRuns: number;
   pageSize: number;
   readTimeoutMs: number;
+  runTimeoutMs: number;
   boundedStop: boolean;
   /** Set by the chat/tool source while it consumes the run stream:
    *  called with the cumulative listed-manifest count after every
@@ -174,7 +182,15 @@ export interface Runner {
     source: BackfillSource,
     stats: BackfillSourceStats,
     force?: boolean,
+    current?: string,
   ): Promise<void>;
+  /** Force-save progress every ~2s while a unit of work runs, with the
+   *  unit named in progress.current. Returns the stop function. */
+  heartbeat(
+    source: BackfillSource,
+    stats: BackfillSourceStats,
+    current: string,
+  ): () => void;
   emit(drafts: RagChunk[]): Promise<{ indexed: number; dupes: number; failed: number }>;
 }
 

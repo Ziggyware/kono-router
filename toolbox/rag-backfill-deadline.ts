@@ -30,6 +30,17 @@ export function isBackfillDeadlineError(
     (error instanceof Error && error.name === "BackfillDeadlineError");
 }
 
+/** A per-operation timeout (timeoutMs set) is recoverable: the caller
+ *  records it and skips that unit of work. A bare deadline error means
+ *  the JOB signal expired and must propagate. Confusing the two either
+ *  killed the whole job on one slow run or froze it on an unbounded
+ *  step (Dec 13 stall). */
+export function isBackfillTimeoutError(
+  error: unknown,
+): error is BackfillDeadlineError {
+  return isBackfillDeadlineError(error) && error.timeoutMs !== undefined;
+}
+
 export function throwIfAborted(signal: AbortSignal, label: string): void {
   if (signal.aborted) throw new BackfillDeadlineError(label);
 }

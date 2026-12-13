@@ -292,11 +292,20 @@ function makeRunner(
   // backfilled chunks (Packet 3 fix, proven by the HTTP backfill test).
   // It also gets the job signal so a deadline stops embed/write work
   // between batches instead of only abandoning the await.
+  const runTimeoutMs = Math.max(
+    1,
+    Math.floor(opts.runTimeoutMs ?? readTimeoutMs) || readTimeoutMs,
+  );
   const ingester = createRagIngester({
     embed: recordingEmbed,
     caps: ctx.caps,
     signal: ctx.signal,
     cacheExisting: true,
+    // Every list/embed/write step inside flush gets the per-read
+    // budget; small embed batches keep one slow batch from looking
+    // like a frozen job and bound the work a timeout abandons.
+    opTimeoutMs: readTimeoutMs,
+    batchSize: 16,
   });
   let lastProgressSave = 0;
   const runner: Runner = {
@@ -309,6 +318,7 @@ function makeRunner(
     maxRuns,
     pageSize,
     readTimeoutMs,
+    runTimeoutMs,
     boundedStop: false,
     model: () => lastModel,
     remaining() {
@@ -320,7 +330,7 @@ function makeRunner(
     bounded(label, operation, timeoutMs) {
       return withBackfillDeadline(ctx.signal, label, operation, timeoutMs);
     },
-    async progress(source, stats, force = false) {
+    async progress(source, stats, force = false, current?: string) {
       record.current_source = source;
       record.progress = {
         source,
@@ -329,6 +339,7 @@ function makeRunner(
         indexed: stats.indexed,
         chunks: stats.chunks,
         dupes: stats.dupes,
+        ...(current ? { current } : {}),
         updated_at: Date.now(),
       };
       if (lastModel !== "unknown") record.embed_model = lastModel;
@@ -340,6 +351,22 @@ function makeRunner(
       lastProgressSave = now;
       await saveJob(ctx, record, readTimeoutMs);
     },
+    heartbeat(source, stats, current) {
+      // A slow unit of work must be visible live: force-save progress
+      // (naming the unit) every 2s until stopped. Save failures are
+      // swallowed here — the unit's own bounded steps surface errors.
+      let saving = false;
+      const timer = setInterval(() => {
+        if (saving) return;
+        saving = true;
+        runner.progress(source, stats, true, current)
+          .catch(() => {})
+          .finally(() => {
+            saving = false;
+          });
+      }, 2_000);
+      return () => clearInterval(timer);
+    },
     async emit(drafts) {
       runner.checkDeadline("index backfill chunks");
       const room = runner.remaining();
@@ -349,19 +376,39 @@ function makeRunner(
       }
       const slice = drafts.slice(0, room);
       if (slice.length < drafts.length) runner.boundedStop = true;
-      ingester.ingestDrafts(slice);
-      const stats = await runner.bounded(
-        "index backfill chunks",
-        () => ingester.flush(),
-      );
-      record.chunks_added += stats.indexed;
-      record.dupes_skipped += stats.duplicatesSkipped;
-      if (runner.remaining() <= 0) runner.boundedStop = true;
-      return {
-        indexed: stats.indexed,
-        dupes: stats.duplicatesSkipped,
-        failed: stats.failed,
-      };
+      // Emit in small slices, each flush under a labelled timeout:
+      // the old single unbounded flush (list/embed/write racing only
+      // the job signal) is what froze the live job at scanned=1.
+      const total = { indexed: 0, dupes: 0, failed: 0 };
+      for (let i = 0; i < slice.length; i += 32) {
+        runner.checkDeadline("index backfill chunks");
+        ingester.ingestDrafts(slice.slice(i, i + 32));
+        try {
+          const stats = await runner.bounded(
+            "index backfill chunks",
+            () => ingester.flush(),
+            runTimeoutMs,
+          );
+          total.indexed += stats.indexed;
+          total.dupes += stats.duplicatesSkipped;
+          total.failed += stats.failed;
+          record.chunks_added += stats.indexed;
+          record.dupes_skipped += stats.duplicatesSkipped;
+        } catch (e) {
+          if (isBackfillDeadlineError(e) && e.timeoutMs === undefined) throw e;
+          // Timed-out slice: count its chunks failed and move on; the
+          // ingester's own sub-step timeouts drain the abandoned work.
+          total.failed += Math.min(32, slice.length - i);
+          if (!isBackfillDeadlineError(e)) {
+            total.failed += 0; // non-deadline flush errors count the same
+          }
+        }
+        if (runner.remaining() <= 0) {
+          runner.boundedStop = true;
+          break;
+        }
+      }
+      return total;
     },
   };
   return runner;
@@ -394,6 +441,7 @@ async function runTraceSource(runner: Runner): Promise<BackfillSourceStats> {
       const chunk = await runner.bounded(
         "build trace chunks",
         () => traceSpanToChunk(span, t.id, namespace),
+        runner.runTimeoutMs,
       );
       if (chunk) drafts.push(chunk);
     }
@@ -450,7 +498,7 @@ async function runCatalogSource(runner: Runner): Promise<BackfillSourceStats> {
       source: `catalog:${row.provider}`,
       links: {},
       meta: { provider: row.provider, modelCount: row.models.length },
-    })));
+    }), runner.runTimeoutMs));
     if (drafts.length >= Math.min(64, runner.remaining())) await flushDrafts();
   }
   await flushDrafts();
@@ -501,7 +549,7 @@ async function runSkillsSource(runner: Runner): Promise<BackfillSourceStats> {
       source: `skill:${rec.tool}`,
       links: {},
       meta: { tool: rec.tool, calls: rec.calls, errors: rec.errors },
-    })));
+    }), runner.runTimeoutMs));
     if (drafts.length >= Math.min(64, runner.remaining())) await flushDrafts();
   }
   await flushDrafts();
