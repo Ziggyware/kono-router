@@ -6,7 +6,7 @@
  */
 import { fileURLToPath } from "node:url";
 import { hybridSearch, quantizeVectors, dequantizeVectors } from "../code-index/embeddings.ts";
-import { renderFileCard, renderMarkdownIndex, renderOverview, renderQueryHits, renderSymbolBrief } from "../code-index/render.ts";
+import { renderFileCard, renderOverview, renderQueryHits, renderSymbolBrief } from "../code-index/render.ts";
 import { callIndexTool } from "../code-index/mcp.ts";
 import { loadEngine } from "../code-index/cache.ts";
 import { codeIndexTools } from "../toolbox/code_index.ts";
@@ -306,9 +306,17 @@ Deno.test("cli: index:check exits 1 on stale CODE_INDEX.md and --json respects b
   }
 });
 
-Deno.test("code index: committed CODE_INDEX.md is fresh for current sources", async () => {
+Deno.test("code index: committed CODE_INDEX.md + shards are fresh for current sources", async () => {
   const { data } = await enginePromise;
+  const { renderIndexShards } = await import("../code-index/shards.ts");
   const normalize = (s: string) => s.replace(/\*\*Commit:\*\* `[^`]+`/, "**Commit:** `<any>`");
-  const onDisk = await Deno.readTextFile(new URL("../CODE_INDEX.md", import.meta.url));
-  assertEquals(normalize(onDisk), normalize(renderMarkdownIndex(data)), "CODE_INDEX.md is stale — run `deno task index`");
+  for (const shard of renderIndexShards(data)) {
+    let onDisk = "";
+    try {
+      onDisk = await Deno.readTextFile(new URL("../" + shard.path, import.meta.url));
+    } catch { /* missing shard */ }
+    const expected = shard.path === "CODE_INDEX.md" ? normalize(shard.content) : shard.content;
+    const actual = shard.path === "CODE_INDEX.md" ? normalize(onDisk) : onDisk;
+    assertEquals(actual, expected, `${shard.path} is stale or missing — run \`deno task index\``);
+  }
 });

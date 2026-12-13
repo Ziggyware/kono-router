@@ -32,6 +32,11 @@ import {
   type BackfillSource,
 } from "../toolbox/rag-backfill.ts";
 import { reindexCollection } from "../toolbox/rag-reindex.ts";
+import {
+  claimBackfillRun,
+  isBackfillRunActive,
+  releaseBackfillRun,
+} from "../toolbox/rag-backfill-boot.ts";
 import { ensureRagAutoFlush, setRagIngestCaps } from "../toolbox/rag-ingest.ts";
 import { startRagTraceSink } from "../toolbox/rag-trace-sink.ts";
 import { kv } from "../state.ts";
@@ -150,10 +155,12 @@ export function registerRagRoutes() {
 
   // --- Packet 3 backfill / reindex ---------------------------------------
   // Jobs run async after the response: POST returns { job_id, status }
-  // immediately; GET /v1/rag/jobs/:id polls progress. The in-memory
-  // registry prevents the same job running twice (resume while running
-  // is a 409). Job records persist in the caller's namespace store.
-  const runningJobs = new Map<string, Promise<unknown>>();
+  // immediately; GET /v1/rag/jobs/:id polls progress. The shared
+  // in-process registry (toolbox/rag-backfill-boot.ts) prevents the same
+  // job running twice — resume while running is a 409, and the boot
+  // sweep's auto-resume claims through the same registry so a manual
+  // resume and a sweep resume can never double-start. Job records
+  // persist in the caller's namespace store.
   const jobCtx = (c: Context): ToolContext => {
     const caps = toolCaps(c);
     return {
@@ -165,18 +172,17 @@ export function registerRagRoutes() {
     };
   };
   const runJobInBackground = (c: Context, jobId: string) => {
+    if (!claimBackfillRun(jobId)) return null;
     const ctx = jobCtx(c);
     const namespace = ctx.caps?.namespace ?? "shared";
-    const p = runBackfillJob(ctx, jobId, {
+    return runBackfillJob(ctx, jobId, {
       namespace,
       repoRoot: Deno.cwd(),
     }).catch((e) => {
       console.error(`rag backfill ${jobId} failed:`, e);
     }).finally(() => {
-      runningJobs.delete(jobId);
+      releaseBackfillRun(jobId);
     });
-    runningJobs.set(jobId, p);
-    return p;
   };
 
   honoApp.post("/v1/rag/backfill", requireAdmin, async (c) => {
@@ -187,7 +193,7 @@ export function registerRagRoutes() {
       const existing = await getBackfillJob(ctx, body.resume_job_id);
       if (!existing) return c.json({ error: { message: `unknown backfill job ${body.resume_job_id}`, type: "not_found" } }, 404);
       if (existing.status === "done") return c.json(existing as unknown as Json);
-      if (runningJobs.has(existing.job_id)) {
+      if (isBackfillRunActive(existing.job_id)) {
         return c.json({ error: { message: `backfill job ${existing.job_id} is already running`, type: "conflict" } }, 409);
       }
       void runJobInBackground(c, existing.job_id);

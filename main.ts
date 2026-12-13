@@ -18,8 +18,9 @@ import { registerPages } from "./routes/pages.ts";
 import { registerToolsRoutes } from "./routes/tools.ts";
 import { registerRagRoutes } from "./routes/rag.ts";
 import { registerTraces } from "./routes/traces.ts";
-import { FREE_TIER_DAILY, honoApp } from "./state.ts";
+import { FREE_TIER_DAILY, honoApp, kv } from "./state.ts";
 import { hydrateForgedTools } from "./hydrate.ts";
+import { startBackfillBootSweep } from "./toolbox/rag-backfill-boot.ts";
 import { bearerToken, isDelegationTokenFormat, validateDelegation, verifyDelegationMac } from "./engine/mesh/delegation.ts";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
@@ -36,6 +37,11 @@ export { app };
 registerMeshTools();
 
 hydrateForgedTools(true).catch((e) => console.error("forged tool boot hydrate:", e));
+
+// Redeploy survival (Packet G): auto-resume backfill jobs orphaned in
+// "running" state by the previous process. Fire-and-forget and
+// fail-safe — a broken job record never blocks boot.
+void startBackfillBootSweep(kv);
 
 honoApp.use("*", cors({ origin: "*", exposeHeaders: ["traceparent", "Server-Timing", "X-Kono-Attempts", "X-Kono-Endpoints", "X-Kono-Degraded", "X-Kono-Free-Tier"] }));
 

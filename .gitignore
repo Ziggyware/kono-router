@@ -17,3 +17,7 @@ vendor/
 # Local neural embedding model cache (downloaded at runtime, ~23 MB)
 .cache/
 
+
+# checkin tooling outputs (scripts/checkin.ts)
+checkin-manifest.bin
+checkin-verify.json

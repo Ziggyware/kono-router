@@ -1,11 +1,12 @@
 /** Gitignored .code-index/ cache: index.json + Int8 vectors.bin + BM25 postings; auto-rebuilds when stale. */
 import { join } from "node:path";
-import { assembleIndex, computeFingerprint, sourceMapFromCollected, type BuildOutput } from "./build.ts";
+import { CACHE_DIR, computeFingerprint, sourceMapFromCollected, type BuildOutput } from "./build.ts";
+import { assembleIncremental } from "./incremental.ts";
 import { collectRepo } from "./collect.ts";
 import { buildEmbeddings, dequantizeVectors, DIM, quantizeVectors, type EmbeddingsIndex } from "./embeddings.ts";
 import type { CodeIndexData, EmbeddingMeta } from "./types.ts";
 
-export const CACHE_DIR = ".code-index";
+export { CACHE_DIR };
 
 interface CachePayload {
   index: CodeIndexData;
@@ -136,7 +137,10 @@ async function loadEngineOnce(
       return engine;
     }
   }
-  const build = assembleIndex(collected);
+  // Incremental: unchanged files reuse cached ASTs (byte-identical output).
+  const { build } = await assembleIncremental(root, collected, {
+    persist: opts.persist !== false,
+  });
   const emb = buildEmbeddings(build.data, sources);
   // A read-only deployment can still serve a correct live build; persistence is only an optimization.
   if (opts.persist !== false) {

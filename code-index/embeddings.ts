@@ -13,6 +13,7 @@ import { FEATURE_RULES } from "./features.ts";
 import { sliceUtf8, type SourceMap } from "./utf8.ts";
 
 const RULE_KEYWORDS = new Map(FEATURE_RULES.map((r) => [r.id, r.keywords.join(" ")]));
+const testCaseMaps = new WeakMap<CodeIndexData, Map<string, CodeIndexData["testCases"][number]>>();
 
 export const DIM = 512;
 // Every row is L2-normalised, so max|v_d| <= 1: scale 127 is the largest fixed int8 scale
@@ -34,7 +35,19 @@ export function splitIdentifiers(text: string): string[] {
     .filter((w) => w.length >= 2 && !STOP.has(w) && !/^\d+$/.test(w));
 }
 
+// Pure-function memo: the same words recur across thousands of docs
+// (Packet G profile — stemming/token hashing dominated buildEmbeddings).
+const stemCache = new Map<string, string>();
 export function stemWord(w: string): string {
+  const hit = stemCache.get(w);
+  if (hit !== undefined) return hit;
+  const out = stemWordUncached(w);
+  if (stemCache.size > 100_000) stemCache.clear();
+  stemCache.set(w, out);
+  return out;
+}
+
+function stemWordUncached(w: string): string {
   if (w.length < 4) return w;
   if (/ies$/.test(w) && w.length >= 5) return w.slice(0, -3) + "y";
   if (/tion$/.test(w) && w.length >= 7) return w.slice(0, -3); // promotion -> promot
@@ -146,7 +159,17 @@ export function docText(
     pushText(feat.symbols.slice(0, 24).map((id) => nameOf(id)).join(" "), 1.1);
   } else if (docId.startsWith("test:")) {
     const key = docId.slice(5);
-    const tc = data.testCases.find((t) => `${t.file} :: ${t.name}` === key);
+    // Per-data lookup map: a linear find per test doc was O(tests^2).
+    let byKey = testCaseMaps.get(data);
+    if (!byKey) {
+      byKey = new Map();
+      for (const t of data.testCases) {
+        const k = `${t.file} :: ${t.name}`;
+        if (!byKey.has(k)) byKey.set(k, t); // first wins, like Array.find
+      }
+      testCaseMaps.set(data, byKey);
+    }
+    const tc = byKey.get(key);
     if (!tc) return out;
     pushText(`${tc.file} ${tc.name}`, 2);
     const sym = data.symbols[tc.symbolId];
@@ -159,7 +182,17 @@ export function docText(
   return out;
 }
 
+const hashCache = new Map<string, number>();
 function hash32(str: string): number {
+  const hit = hashCache.get(str);
+  if (hit !== undefined) return hit;
+  const out = hash32Uncached(str);
+  if (hashCache.size > 200_000) hashCache.clear();
+  hashCache.set(str, out);
+  return out;
+}
+
+function hash32Uncached(str: string): number {
   let h = 0x811c9dc5;
   for (let i = 0; i < str.length; i++) {
     h ^= str.charCodeAt(i);
@@ -208,7 +241,8 @@ export function buildEmbeddings(data: CodeIndexData, sources: SourceMap): Embedd
     docTokens.push(tf);
     let len = 0;
     for (const [tok, w] of tf) {
-      if (/^[wbs]:/.test(tok)) {
+      const c0 = tok.charCodeAt(0);
+      if (tok.charCodeAt(1) === 58 && (c0 === 119 || c0 === 98 || c0 === 115)) { // w: b: s:
         len += w; // BM25 length norm over the same w:/s:/b: term space BM25 scores
         const p = postings.get(tok) ?? [];
         p.push(di); postings.set(tok, p);
@@ -246,11 +280,17 @@ export function buildEmbeddings(data: CodeIndexData, sources: SourceMap): Embedd
     const s = data.symbols[id.slice(4)];
     const neighbors = [...s.calls, ...s.callers].map((c) => rowOf.get(`sym:${c}`)).filter((x): x is number => x !== undefined).slice(0, 12);
     if (!neighbors.length) return;
-    for (let d = 0; d < DIM; d++) {
-      let acc = 0;
-      for (const ni of neighbors) acc += rawVecs[ni][d];
-      out[d] = 0.84 * rawVecs[di][d] + 0.16 * (acc / neighbors.length);
+    // Neighbor-major accumulation: per-dimension additions happen in the
+    // same order as the dimension-major form, so floats are identical,
+    // but the inner loop is a straight typed-array sweep (Packet G).
+    const acc = new Float64Array(DIM);
+    for (const ni of neighbors) {
+      const nv = rawVecs[ni];
+      for (let d = 0; d < DIM; d++) acc[d] += nv[d];
     }
+    const own = rawVecs[di];
+    const n = neighbors.length;
+    for (let d = 0; d < DIM; d++) out[d] = 0.84 * own[d] + 0.16 * (acc[d] / n);
     l2(out);
   });
 

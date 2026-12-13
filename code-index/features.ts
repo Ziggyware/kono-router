@@ -185,6 +185,13 @@ export const FEATURE_RULES: FeatureRule[] = [
 
 const splitWords = (s: string): string[] => s.toLowerCase().replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2);
 
+// Keyword lowercase forms are invariant per rule; computing them inside
+// the symbol x rule loop cost ~1.3M toLowerCase calls per build (Packet G
+// profile). Precompute once — matching semantics are unchanged.
+const RULE_KEYWORDS_LOWER = new Map(
+  FEATURE_RULES.map((r) => [r.id, r.keywords.map((k) => k.toLowerCase())]),
+);
+
 export function assignFeatures(
   files: Record<string, FileRecord>,
   symbols: Record<string, SymbolRecord>,
@@ -223,17 +230,18 @@ export function assignFeatures(
       if (r.sections && s.section && r.sections.test(s.section)) { w += 3; why ||= `section "${s.section}"`; }
       if (r.symbols && r.symbols.test(s.name)) { w += 4.5; why = "symbol rule"; }
       let kw = 0;
-      for (const k of r.keywords) {
-        const kl = k.toLowerCase();
+      for (const kl of RULE_KEYWORDS_LOWER.get(r.id)!) {
         if (haystack.includes(kl)) kw += words.has(kl) || kl.includes(" ") || kl.includes("_") ? 1.1 : 0.7;
       }
       w += Math.min(3.5, kw);
-      if (kw > 0 && !why) why = `keywords (${r.keywords.filter((k) => haystack.includes(k.toLowerCase())).slice(0, 3).join(", ")})`;
+      if (kw > 0 && !why) why = `keywords (${r.keywords.filter((k, i) => haystack.includes(RULE_KEYWORDS_LOWER.get(r.id)![i])).slice(0, 3).join(", ")})`;
       if (w >= 3.5) addW(s.id, r.id, w, why);
     }
   }
 
   // One-hop call-graph propagation: unowned helpers inherit their callers'/callees' dominant feature.
+  const callerSets = new Map<string, Set<string>>();
+  for (const s of Object.values(symbols)) callerSets.set(s.id, new Set(s.callers));
   for (let pass = 0; pass < 2; pass++) {
     for (const s of Object.values(symbols)) {
       if (s.kind === "effect" && s.tests.length === 0) continue;
@@ -244,7 +252,7 @@ export function assignFeatures(
         const om = weights.get(otherId);
         if (!om) continue;
         for (const [feat, w] of om) {
-          if (w >= 4.5) addW(s.id, feat, w * decay * 0.5, s.callers.includes(otherId) ? `called by ${symbols[otherId]?.name}` : `calls ${symbols[otherId]?.name}`);
+          if (w >= 4.5) addW(s.id, feat, w * decay * 0.5, callerSets.get(s.id)!.has(otherId) ? `called by ${symbols[otherId]?.name}` : `calls ${symbols[otherId]?.name}`);
         }
       }
     }
@@ -272,6 +280,13 @@ export function assignFeatures(
   }
 
   // Map individual test cases via called symbols, routes and suite imports.
+  // Route -> first handler symbol, precomputed: the per-test linear find
+  // over all symbols was O(tests x symbols) (Packet G profile).
+  const routeHandler = new Map<string, SymbolRecord>();
+  for (const h of Object.values(symbols)) {
+    if (h.kind !== "route") continue;
+    for (const r of h.routes) if (!routeHandler.has(r)) routeHandler.set(r, h);
+  }
   const testCases: TestCaseRecord[] = [];
   for (const s of Object.values(symbols)) {
     if (files[s.file]?.role !== "test" || s.tests.length === 0) continue;
@@ -279,7 +294,7 @@ export function assignFeatures(
     const bump = (feat: string, w: number) => tw.set(feat, (tw.get(feat) ?? 0) + w);
     for (const callee of s.calls) for (const feat of symbols[callee]?.features ?? []) bump(feat, 2);
     for (const r of s.routes) {
-      const hit = Object.values(symbols).find((h) => h.kind === "route" && h.routes.includes(r));
+      const hit = routeHandler.get(r);
       for (const feat of hit?.features ?? []) bump(feat, 2.5);
     }
     for (const imp of files[s.file].imports) for (const feat of files[imp.from]?.features ?? []) bump(feat, 0.5);
@@ -298,8 +313,10 @@ export function assignFeatures(
   }
 
   const features: Record<string, FeatureRecord> = {};
+  const allFiles = Object.values(files);
+  const allSymbols = Object.values(symbols);
   for (const rule of FEATURE_RULES) {
-    const frefs = Object.values(files)
+    const frefs = allFiles
       .filter((f) => !f.generated && f.role !== "test" && (weights.get(f.path)?.get(rule.id) ?? 0) >= 2.5)
       .map((f) => ({
         path: f.path,
@@ -307,7 +324,7 @@ export function assignFeatures(
         role: fileRuleHits.get(f.path)?.has(rule.id) ? "primary module" : reasons.get(f.path)?.get(rule.id) ?? "supporting symbols",
       }))
       .sort((a, b) => b.weight - a.weight || a.path.localeCompare(b.path));
-    const syms = Object.values(symbols)
+    const syms = allSymbols
       .filter((s) => s.features.includes(rule.id) && (weights.get(s.id)?.get(rule.id) ?? 0) >= 3.5 && files[s.file]?.role !== "test" && !files[s.file]?.generated)
       .sort((a, b) => (weights.get(b.id)?.get(rule.id) ?? 0) - (weights.get(a.id)?.get(rule.id) ?? 0) || a.file.localeCompare(b.file))
       .map((s) => s.id);

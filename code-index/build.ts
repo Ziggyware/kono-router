@@ -7,6 +7,9 @@ import { SPLIT_HISTORY } from "./split-plan.ts";
 import type { CodeIndexData, RouteRecord } from "./types.ts";
 import { toSourceMap, type SourceMap } from "./utf8.ts";
 
+/** Gitignored local index cache directory (index.json, vectors, AST cache). */
+export const CACHE_DIR = ".code-index";
+
 export interface BuildOutput {
   data: CodeIndexData;
   sources: SourceMap;
@@ -18,7 +21,7 @@ export function sourceMapFromCollected(files: CollectedFile[]): SourceMap {
 
 export const INDEX_RULES_VERSION = "4";
 
-const RULE_FILES = ["ast.ts", "collect.ts", "graph.ts", "features.ts", "embeddings.ts", "split-plan.ts", "build.ts", "render.ts", "types.ts", "utf8.ts"];
+const RULE_FILES = ["ast.ts", "collect.ts", "graph.ts", "features.ts", "embeddings.ts", "split-plan.ts", "build.ts", "render.ts", "types.ts", "utf8.ts", "incremental.ts", "shards.ts"];
 
 let cachedRulesDigest: string | null = null;
 
@@ -50,8 +53,12 @@ export function computeFingerprint(files: Array<{ path: string; hash: string }>,
 
 export function assembleIndex(
   collected: { files: CollectedFile[]; uiLoadOrder: string[]; openapiRoutes: Set<string>; openapiHash: string; commit: string },
+  prebuiltAsts?: ReturnType<typeof extractAst>[],
 ): BuildOutput {
-  const asts = collected.files.map(extractAst);
+  // Incremental builds pass cached ASTs for unchanged files (see
+  // incremental.ts); graph/features then run identically either way, so
+  // output is byte-identical to a full rescan of the same tree.
+  const asts = prebuiltAsts ?? collected.files.map(extractAst);
   const { files, symbols, cycles } = buildGraph(asts, collected.uiLoadOrder);
   const { features, testCases } = assignFeatures(files, symbols);
 

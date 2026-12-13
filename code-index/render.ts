@@ -3,17 +3,17 @@ import type { CodeIndexData, FeatureRecord, FileRecord, QueryHit, SymbolRecord }
 import { recommendSplits } from "./split-plan.ts";
 import { clipUtf8 } from "./utf8.ts";
 
-const kb = (b: number) => b >= 1024 ? `${(b / 1024).toFixed(1)} KB` : `${b} B`;
-const escCell = (s: string) => s.replace(/\|/g, "\\|").replace(/\n/g, " ").trim();
+export const kb = (b: number) => b >= 1024 ? `${(b / 1024).toFixed(1)} KB` : `${b} B`;
+export const escCell = (s: string) => s.replace(/\|/g, "\\|").replace(/\n/g, " ").trim();
 const shortSym = (id: string) => id.slice(id.indexOf("#") + 1);
 
-function callList(s: SymbolRecord, data: CodeIndexData, max = 6): string {
+export function callList(s: SymbolRecord, data: CodeIndexData, max = 6): string {
   return s.calls.slice(0, max).map((id) => data.symbols[id]?.name ?? shortSym(id)).join(", ") + (s.calls.length > max ? ` +${s.calls.length - max}` : "");
 }
-function callerList(s: SymbolRecord, data: CodeIndexData, max = 5): string {
+export function callerList(s: SymbolRecord, data: CodeIndexData, max = 5): string {
   return s.callers.slice(0, max).map((id) => `${data.symbols[id]?.name ?? shortSym(id)}${data.symbols[id]?.file !== s.file ? ` (${data.symbols[id]?.file})` : ""}`).join(", ") + (s.callers.length > max ? ` +${s.callers.length - max}` : "");
 }
-function externalCaptures(s: SymbolRecord): string {
+export function externalCaptures(s: SymbolRecord): string {
   return s.captureRefs
     .filter((r) => !r.target.startsWith(`${s.file}#`))
     .map((r) => r.target.startsWith("unresolved:") ? `?${r.name}` : r.name)
@@ -21,7 +21,7 @@ function externalCaptures(s: SymbolRecord): string {
     .slice(0, 8).join(", ");
 }
 
-const LAYER_ORDER = ["entry", "state", "util", "route", "engine", "tool-plane", "toolbox", "compiler", "host", "ui", "index-tool", "test", "artifact"] as const;
+export const LAYER_ORDER = ["entry", "state", "util", "route", "engine", "tool-plane", "toolbox", "compiler", "host", "ui", "index-tool", "test", "artifact"] as const;
 
 export function renderMarkdownIndex(data: CodeIndexData): string {
   const out: string[] = [];
@@ -169,7 +169,7 @@ export function renderMarkdownIndex(data: CodeIndexData): string {
   return out.join("\n");
 }
 
-function renderFeatureSection(ft: FeatureRecord, data: CodeIndexData, compact: boolean): string {
+export function renderFeatureSection(ft: FeatureRecord, data: CodeIndexData, compact: boolean): string {
   const out: string[] = [];
   out.push(`${compact ? "##" : "###"} ${compact ? "" : `<a id="feature-${ft.id}"></a>`}${ft.title} (\`${ft.id}\`)`, ``);
   out.push(ft.summary, ``);
@@ -192,7 +192,7 @@ function renderFeatureSection(ft: FeatureRecord, data: CodeIndexData, compact: b
     const list = (compact ? syms.slice(0, 8) : syms).map((s) => `\`${s.name}\` (L${s.startLine}–${s.endLine})`).join(", ");
     out.push(`  - \`${file}\`: ${list}${compact && syms.length > 8 ? ` +${syms.length - 8} more` : ""}`);
   }
-  if (compact && entries.length > 8) out.push(`  - … +${entries.length - 8} more files (see CODE_INDEX.md §3 \`#feature-${ft.id}\`)`);
+  if (compact && entries.length > 8) out.push(`  - … +${entries.length - 8} more files (see CODE_INDEX/features/${ft.id}.md)`);
   out.push(`- **Tests (${ft.tests.length}):**`);
   for (const t of (compact ? ft.tests.slice(0, 10) : ft.tests)) out.push(`  - \`${t}\``);
   if (compact && ft.tests.length > 10) out.push(`  - … +${ft.tests.length - 10} more`);

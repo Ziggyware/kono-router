@@ -1,8 +1,8 @@
 /**
  * Agent CLI for the Kono code index + local embeddings engine.
  *
- *   deno task index                        rebuild CODE_INDEX.md + .code-index/ cache
- *   deno task index:check                  verify CODE_INDEX.md is fresh for current sources
+ *   deno task index                        rebuild CODE_INDEX.md + CODE_INDEX/ shards + .code-index/ cache (incremental AST cache)
+ *   deno task index:check                  verify root + shards are fresh for current sources
  *   deno task idx overview                 ≤4 KB repo + feature summary
  *   deno task idx query "<text>" [--source] [--k 6] [--kinds symbol,file,feature,test]
  *   deno task idx feature <id|description> feature → files, functions, routes, tests
@@ -13,12 +13,13 @@
  *   deno task idx split-plan [file]        call-graph coupling per section for files >16 KB
  *   deno task idx mcp                      stdio MCP server exposing the index as agent tools
  */
-import { join } from "node:path";
-import { buildIndexFromDisk } from "./build.ts";
+import { dirname, join } from "node:path";
 import { saveCache, loadEngine, type LoadedEngine } from "./cache.ts";
+import { buildIndexIncremental } from "./incremental.ts";
+import { renderIndexShards, type IndexShard } from "./shards.ts";
 import { buildEmbeddings, hybridSearch } from "./embeddings.ts";
 import {
-  renderComponentMap, renderFeatureBrief, renderFileCard, renderMarkdownIndex, renderOverview, renderQueryHits, renderSymbolBrief,
+  renderComponentMap, renderFeatureBrief, renderFileCard, renderOverview, renderQueryHits, renderSymbolBrief,
 } from "./render.ts";
 import { analyzeSplitCandidate, recommendSplits } from "./split-plan.ts";
 import { FEATURE_RULES } from "./features.ts";
@@ -71,6 +72,51 @@ function emit(text: string, asJson: boolean, payload?: unknown, maxBytes = 4096)
 
 function normalizeCommitLine(md: string): string {
   return md.replace(/\*\*Commit:\*\* `[^`]+`/, "**Commit:** `<any>`");
+}
+
+/** Existing shard files under CODE_INDEX/ (repo-relative, .md only). */
+async function listShardFiles(root: string): Promise<string[]> {
+  const out: string[] = [];
+  const walk = async (dir: string, rel: string): Promise<void> => {
+    let entries: Deno.DirEntry[];
+    try {
+      entries = [];
+      for await (const e of Deno.readDir(dir)) entries.push(e);
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      const childRel = rel ? `${rel}/${e.name}` : e.name;
+      if (e.isDirectory) await walk(join(dir, e.name), childRel);
+      else if (e.isFile && e.name.endsWith(".md")) out.push(`CODE_INDEX/${childRel}`);
+    }
+  };
+  await walk(join(root, "CODE_INDEX"), "");
+  return out.sort();
+}
+
+/** Write only shards whose content changed; delete stale shard files.
+ *  Returns the changed paths so checkin payloads stay visible. */
+async function writeShards(root: string, shards: IndexShard[]): Promise<{ changed: string[]; removed: string[] }> {
+  const changed: string[] = [];
+  for (const shard of shards) {
+    const target = join(root, shard.path);
+    let existing: string | null = null;
+    try { existing = await Deno.readTextFile(target); } catch { /* new shard */ }
+    if (existing === shard.content) continue;
+    await Deno.mkdir(dirname(target), { recursive: true });
+    await Deno.writeTextFile(target, shard.content);
+    changed.push(shard.path);
+  }
+  const expected = new Set(shards.map((s) => s.path));
+  const removed: string[] = [];
+  for (const path of await listShardFiles(root)) {
+    if (!expected.has(path)) {
+      await Deno.remove(join(root, path)).catch(() => undefined);
+      removed.push(path);
+    }
+  }
+  return { changed, removed };
 }
 
 function renderRoutes(engine: LoadedEngine, filter: string, maxBytes: number): string {
@@ -136,16 +182,28 @@ export async function runCli(argv: string[]): Promise<number> {
   }
 
   if (cmd === "build") {
-    const build = await buildIndexFromDisk(root);
-    const emb = buildEmbeddings(build.data, build.sources);
-    const md = renderMarkdownIndex(build.data);
+    const { build, stats: inc } = await buildIndexIncremental(root);
+    const shards = renderIndexShards(build.data);
     const map = renderComponentMap(build.data);
-    await Deno.writeTextFile(join(root, "CODE_INDEX.md"), md);
-    await Deno.writeTextFile(join(root, "component-map.json"), map);
-    await saveCache(root, build, emb);
+    const { changed, removed } = await writeShards(root, shards);
+    let existingMap: string | null = null;
+    try { existingMap = await Deno.readTextFile(join(root, "component-map.json")); } catch { /* new */ }
+    if (existingMap !== map) await Deno.writeTextFile(join(root, "component-map.json"), map);
+    // No shard changed => fingerprint unchanged => embeddings identical.
+    // Skip the rebuild + multi-MB cache rewrite when a cache already
+    // exists (loadEngine rebuilds a corrupt one on demand anyway).
+    const cachePresent = await Deno.stat(join(root, ".code-index", "index.json"))
+      .then(() => true).catch(() => false);
+    const emb = changed.length === 0 && cachePresent
+      ? null
+      : buildEmbeddings(build.data, build.sources);
+    if (emb) await saveCache(root, build, emb);
     const s = build.data.stats;
-    emit(`Indexed ${s.sourceFiles} source files (${s.symbols} symbols, ${s.callables} callables, ${s.features} features, ${s.routes} routes, ${s.tests} tests) -> CODE_INDEX.md (${byteLength(md)} B) + component-map.json (${byteLength(map)} B) + .code-index/ (${emb.meta.totalDocs} embedding docs x ${emb.meta.dim}d) [fingerprint ${build.data.fingerprint}]`,
-      flags.json, { stats: s, fingerprint: build.data.fingerprint, markdownBytes: byteLength(md), embeddingDocs: emb.meta.totalDocs });
+    const shardBytes = shards.reduce((n, sh) => n + byteLength(sh.content), 0);
+    const changedBytes = shards.filter((sh) => changed.includes(sh.path))
+      .reduce((n, sh) => n + byteLength(sh.content), 0);
+    emit(`Indexed ${s.sourceFiles} source files (${s.symbols} symbols, ${s.callables} callables, ${s.features} features, ${s.routes} routes, ${s.tests} tests; AST cache ${inc.cacheHits}/${inc.files} hits) -> CODE_INDEX.md + ${shards.length - 1} shards (${shardBytes} B total, ${changed.length} changed = ${changedBytes} B to push${removed.length ? `, removed ${removed.join(", ")}` : ""}) + component-map.json (${byteLength(map)} B) + .code-index/ (${emb ? `${emb.meta.totalDocs} embedding docs x ${emb.meta.dim}d` : "unchanged, cache kept"}) [fingerprint ${build.data.fingerprint}]`,
+      flags.json, { stats: s, fingerprint: build.data.fingerprint, shardBytes, changedShards: changed, changedBytes, removedShards: removed, astCache: inc, embeddingDocs: emb?.meta.totalDocs ?? null });
     return 0;
   }
 
@@ -154,16 +212,26 @@ export async function runCli(argv: string[]): Promise<number> {
     // cache only avoids repeating AST/embedding work to render the same
     // expected documents. persist:false keeps check read-only.
     const engine = await loadEngine(root, { persist: false });
-    const build = { data: engine.data };
-    const expected = normalizeCommitLine(renderMarkdownIndex(build.data));
-    let actual = "";
-    try { actual = normalizeCommitLine(await Deno.readTextFile(join(root, "CODE_INDEX.md"))); } catch { /* missing */ }
-    const expectedMap = renderComponentMap(build.data);
+    const shards = renderIndexShards(engine.data);
+    const stale: string[] = [];
+    for (const shard of shards) {
+      let actual = "";
+      try { actual = await Deno.readTextFile(join(root, shard.path)); } catch { /* missing */ }
+      const expected = shard.path === "CODE_INDEX.md" ? normalizeCommitLine(shard.content) : shard.content;
+      const got = shard.path === "CODE_INDEX.md" ? normalizeCommitLine(actual) : actual;
+      if (expected !== got) stale.push(shard.path);
+    }
+    const expectedPaths = new Set(shards.map((s) => s.path));
+    for (const path of await listShardFiles(root)) {
+      if (!expectedPaths.has(path)) stale.push(`${path} (stale shard file)`);
+    }
+    const expectedMap = renderComponentMap(engine.data);
     let actualMap = "";
     try { actualMap = await Deno.readTextFile(join(root, "component-map.json")); } catch { /* missing */ }
-    const ok = expected === actual && expectedMap === actualMap;
-    emit(ok ? `CODE_INDEX.md + component-map.json are fresh (fingerprint ${build.data.fingerprint}).` : `CODE_INDEX.md or component-map.json is stale or missing (expected fingerprint ${build.data.fingerprint}). Run: deno task index`,
-      flags.json, { ok, fingerprint: build.data.fingerprint });
+    if (expectedMap !== actualMap) stale.push("component-map.json");
+    const ok = stale.length === 0;
+    emit(ok ? `CODE_INDEX.md + ${shards.length - 1} shards + component-map.json are fresh (fingerprint ${engine.data.fingerprint}).` : `Stale or missing: ${stale.join(", ")} (expected fingerprint ${engine.data.fingerprint}). Run: deno task index`,
+      flags.json, { ok, fingerprint: engine.data.fingerprint, stale });
     return ok ? 0 : 1;
   }
 

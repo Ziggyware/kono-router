@@ -123,6 +123,12 @@ export interface BackfillOptions {
   workspaceManifests?: () => Promise<Manifest[]>;
 }
 
+/** Global KV index of backfill jobs: [prefix, jobId] -> { namespace }.
+ *  Job records live in per-namespace stores; this index lets the boot
+ *  sweep (toolbox/rag-backfill-boot.ts) find orphaned "running" jobs
+ *  after a redeploy without scanning every tenant key. */
+export const BACKFILL_JOB_INDEX_PREFIX = "rag-backfill-job-index";
+
 export const DEFAULT_MAX_CHUNKS = 1000;
 export const DEFAULT_MAX_FILES = 200;
 export const DEFAULT_MAX_RUNS = 500;

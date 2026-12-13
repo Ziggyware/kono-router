@@ -51,6 +51,7 @@ import {
   withBackfillDeadline,
 } from "./rag-backfill-deadline.ts";
 import {
+  BACKFILL_JOB_INDEX_PREFIX,
   BACKFILL_SOURCES,
   DEFAULT_BACKFILL_PAGE_SIZE,
   DEFAULT_BACKFILL_PROGRESS_INTERVAL_MS,
@@ -155,6 +156,15 @@ export async function createBackfillJob(
     () => jobStore(ctx).put(JOB_KEY(record.job_id), record),
     opts.readTimeoutMs ?? DEFAULT_BACKFILL_READ_TIMEOUT_MS,
   );
+  // Global index entry for the boot sweep (Packet G): without it an
+  // orphaned "running" record is invisible after a redeploy. Best-effort:
+  // the job still runs now if this write fails, it just won't auto-resume.
+  if (ctx.caps?.kv) {
+    await ctx.caps.kv.set(
+      [BACKFILL_JOB_INDEX_PREFIX, record.job_id],
+      { namespace: record.namespace, created_at: record.created_at },
+    ).catch((e) => console.error(`rag backfill ${record.job_id} index write failed:`, e));
+  }
   return record;
 }
 
