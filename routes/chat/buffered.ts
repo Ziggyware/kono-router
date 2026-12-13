@@ -173,7 +173,7 @@ const buffered = async (): Promise<Response> => {
                 arguments: call.function?.arguments ?? "", round: toolRound + 1, state: "pending" as const,
                 note: "deferred: batch exceeded 32 calls per round",
               }));
-              const outcome = await state.lifetime.wait(async () => (executeOwnedToolCalls(roundCalls, { span: roundSpan, signal: master.signal, admin: isAdminContext(c), clientNames: clientToolNames, caps: toolCaps(c, state.reqModel, body.kono_runner === true) })));
+              const outcome = await state.lifetime.wait(async () => (executeOwnedToolCalls(roundCalls, { span: roundSpan, signal: master.signal, admin: isAdminContext(c), clientNames: clientToolNames, caps: toolCaps(c, state.reqModel, body.kono_runner === true), declaredTools })));
               if (outcome.loop) {
                 for (const call of roundCalls) seenCalls.add(call.id);
                 toolLog.push(...toolRoundDisplay(outcome, res.toolCalls ?? [], res.content).map((entry) => ({ ...entry, round: toolRound + 1 })));

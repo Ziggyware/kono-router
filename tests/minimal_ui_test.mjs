@@ -51,14 +51,14 @@ test('preferences reject hostile persisted values and round-trip valid input', a
   vm.runInContext(code, context);
   const parse = (value) => JSON.parse(vm.runInContext(`JSON.stringify(parsePreferences(${JSON.stringify(value)}))`, context));
   const defaults = parse(null);
-  for (const value of [null, [], '', 5, { timeout: -1, width: 'url(evil)', send: 'bad', drafts: 'true' }]) {
+  for (const value of [null, [], '', 5, { deadlineWarningSeconds: -1, width: 'url(evil)', send: 'bad', drafts: 'true' }]) {
     assert.deepEqual(parse(value), defaults);
   }
-  const valid = { ...defaults, timeout: 300, width: 'wide', send: 'modifier', drafts: false };
+  const valid = { ...defaults, deadlineWarningSeconds: 30, width: 'wide', send: 'modifier', drafts: false };
   assert.deepEqual(parse(valid), valid);
   assert.deepEqual(parse(parse(valid)), valid);
-  for (const timeout of [0, -1, 1801, 1.5, '30', null]) assert.equal(parse({ timeout }).timeout, defaults.timeout);
-  for (const timeout of [10, 300]) assert.equal(parse({ timeout }).timeout, timeout);
+  for (const seconds of [0, -1, 121, 1.5, '30', null]) assert.equal(parse({ deadlineWarningSeconds: seconds }).deadlineWarningSeconds, defaults.deadlineWarningSeconds);
+  for (const seconds of [10, 30]) assert.equal(parse({ deadlineWarningSeconds: seconds }).deadlineWarningSeconds, seconds);
   assert(!Object.hasOwn(parse({ unknown: true, __proto__: {} }), 'unknown'));
 });
 

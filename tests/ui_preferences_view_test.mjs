@@ -14,7 +14,7 @@ function fixture() {
       addEventListener(type, fn) { this.handlers[type] = fn; }, reportValidity() { return true; },
     };
   }
-  for (const id of ['preference-fields','appearance-preference-fields','component-preference-fields','editor-preference-fields','source-preference-fields','preference-status','source-preference-status','appearance-preference-status','component-preference-status','editor-preference-status','cinput','send-hint','reset-appearance-preferences','reset-component-preferences','reset-editor-preferences','reset-preferences']) nodes.set('#'+id,node());
+  for (const id of ['preference-fields','how-preference-fields','appearance-preference-fields','component-preference-fields','editor-preference-fields','source-preference-fields','preference-status','source-preference-status','appearance-preference-status','component-preference-status','editor-preference-status','cinput','send-hint','reset-appearance-preferences','reset-component-preferences','reset-editor-preferences','reset-preferences']) nodes.set('#'+id,node());
   const root = { dataset: {}, style: { setProperty(k,v){vars.set(k,v)}, removeProperty(k){vars.delete(k)} } };
   const ctx = vm.createContext({document:{documentElement:root,createElement:node}, Option:class {constructor(label,value){this.label=label;this.value=value}}, $:s=>nodes.get(s), $$:()=>[], store:{set:(_k,v)=>{saved.push(JSON.parse(JSON.stringify(v)));return true},del(){}}, conv:{messages:[]} });
   vm.runInContext(schema,ctx); vm.runInContext('let preferences = parsePreferences(null);',ctx); vm.runInContext(view,ctx);

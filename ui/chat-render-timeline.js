@@ -86,9 +86,27 @@ function groupTimelineEntries(events, rows, live = false) {
 }
 
 function tlEntryKey(entry) {
+  if (entry.type === "mode") return "mode";
   if (entry.type === "thought") return `thought:${entry.startSeconds}`;
   if (entry.type === "commands") return `round:${entry.round ?? "none"}`;
   return `prose:${entry.index ?? 0}`;
+}
+/** A refused tool call: the server (Packet B) refuses an undeclared tool
+ *  with TOOL_NOT_DECLARED. Until that check lands, a fake refusal with the
+ *  same shape exercises the same row. */
+function tlRefusalFor(row) {
+  if (row.ok !== false) return null;
+  const text = [row.error, typeof row.response === "string" ? row.response : ""].filter(Boolean).join(" ");
+  const match = /TOOL_NOT_DECLARED(?::\s*([^\n]*))?/.exec(text);
+  if (!match) return null;
+  return { tool: row.name, reason: (match[1] || "not in this turn's declared tool set").trim() };
+}
+function tlModeLabels(m) {
+  const k = m?._m ?? {};
+  if (k.modeLabels?.length) return k.modeLabels.join(" → ");
+  const ids = k.modes ?? [];
+  if (!ids.length) return "this turn's modes";
+  return ids.map((id) => (typeof TASK_MODES !== "undefined" && TASK_MODES[id] ? TASK_MODES[id].label : id)).join(" → ");
 }
 function tlIsOpen(m, key, fallback) {
   const open = m?._m?.tlOpen;
@@ -184,6 +202,8 @@ function tlCallHtml(row, m, ctx, info) {
   const open = tlIsOpen(m, key, row.pending === true);
   const mark = tlCallMark(row);
   const streaming = ctx.live && (row.running || row.pending);
+  const refusal = tlRefusalFor(row);
+  const blocked = refusal ? `<div class="tl-thought-line" data-tl-blocked>Blocked by ${esc(tlModeLabels(m))}: ${esc(refusal.reason)}</div>` : "";
   const parts = [];
   if (info && info.kind === "nochange") {
     parts.push(`<div class="tl-panel" data-tl-panel="diff"><div class="tl-panel-bar"><span class="tl-panel-title">DIFF</span></div><div>No change</div></div>`);
@@ -192,9 +212,12 @@ function tlCallHtml(row, m, ctx, info) {
   }
   parts.push(tlCommandPanelHtml(row, ctx, streaming));
   parts.push(tlStdoutPanelHtml(row, ctx));
-  return `<div class="tl-call${streaming ? " tl-running" : ""}"><button type="button" class="tl-call-btn${streaming ? " tl-running" : ""}" data-tl-key="${esc(key)}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-lbl">${esc(tlCallLabel(row, info))}</span><span${mark.cls ? ` class="${mark.cls}"` : ""}>${esc(mark.text)}</span><span class="tl-call-dur">${esc(tlCallDur(row))}</span></button><div class="tl-body"${open ? "" : " hidden"}>${parts.join("")}</div></div>`;
+  return `<div class="tl-call${streaming ? " tl-running" : ""}"><button type="button" class="tl-call-btn${streaming ? " tl-running" : ""}" data-tl-key="${esc(key)}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-lbl">${esc(tlCallLabel(row, info))}</span><span${mark.cls ? ` class="${mark.cls}"` : ""}>${esc(mark.text)}</span><span class="tl-call-dur">${esc(tlCallDur(row))}</span></button>${blocked}<div class="tl-body"${open ? "" : " hidden"}>${parts.join("")}</div></div>`;
 }
 function tlEntryHtml(entry, m, ctx, isLast) {
+  if (entry.type === "mode") {
+    return `<div class="tl-entry" data-tl-key="mode"><div class="tl-thought-line">${esc(entry.text)}</div></div>`;
+  }
   if (entry.type === "prose") {
     return `<div class="tl-entry" data-tl-key="prose:${entry.index ?? 0}"><div class="tl-thought-line">${esc(entry.text)}</div></div>`;
   }
@@ -230,6 +253,9 @@ function timelineHtml(m, i, prefs, registry, nowSeconds) {
   const rows = toolRowsFor(m, i);
   const live = Boolean(k.live);
   const entries = groupTimelineEntries(events, rows, live);
+  // The Mode row is prepended AFTER the pure grouping (which existing
+  // tests depend on): selected modes in order + the derived summary.
+  if (k.modes?.length && k.modeSummary) entries.unshift({ type: "mode", text: k.modeSummary, index: -1 });
   if (!entries.length) return "";
   const ctx = {
     cap: Number.isFinite(p.toolOutputChars) ? p.toolOutputChars : TOOL_ARG_CHARS,

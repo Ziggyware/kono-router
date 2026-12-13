@@ -18,19 +18,23 @@ function automaticBudget(context, estimatedInput, cap = KONO_CONFIG.generation.a
   // fits most contexts; providers truncate/error only beyond them.
   return Math.max(Math.min(512, ceiling), Math.min(ceiling, Math.floor(context - estimatedInput - reserve)));
 }
-function chatTokenBudget(messages, system) {
+function chatTokenBudget(messages, system, cap = KONO_CONFIG.generation.automaticBudgetCap) {
   const raw = $("#pmax").value.trim();
   if (raw) return Number(raw);
-  const cap = Number($("#pbudget-cap")?.value || KONO_CONFIG.generation.automaticBudgetCap);
-  return automaticBudget(modelContext(catalog, $("#pmodel").value.trim()), estimatePromptTokens(messages, system, ""), cap);
+  return automaticBudget(modelContext(catalog, $("#cmodel").value.trim()), estimatePromptTokens(messages, system, ""), cap);
+}
+// The automatic output cap comes from the work style (§5), not a control.
+function currentAutoCap() {
+  if (typeof deriveSettings === "function" && typeof readSelectedModes === "function" && typeof overridesFromSelections === "function" && typeof currentBehaviorSelections === "function") {
+    return deriveSettings(readSelectedModes(), overridesFromSelections(readSelectedModes(), currentBehaviorSelections())).autoCap;
+  }
+  return KONO_CONFIG.generation.automaticBudgetCap;
 }
 function updateModelHint() {
-  const id = $("#pmodel").value.trim(), context = modelContext(catalog, id);
-  const cm = $("#cmodel"); if (cm && cm.value !== $("#pmodel").value) cm.value = $("#pmodel").value;
+  const id = $("#cmodel").value.trim(), context = modelContext(catalog, id);
   const draft = $("#cinput").value.trim();
   const estimated = estimatePromptTokens(draft ? [...conv.messages, { role: "user", content: draft }] : conv.messages, $("#psys").value, "");
-  const cap = Number($("#pbudget-cap")?.value || KONO_CONFIG.generation.automaticBudgetCap);
-  const budget = automaticBudget(context, estimated, cap);
+  const budget = automaticBudget(context, estimated, currentAutoCap());
   $("#model-hint").textContent = context ? `Estimated context: ${kfmt(context)} tokens · capabilities and context may vary by provider.` : "Context unknown for this ID or lane. Capability metadata is estimated.";
   const raw = $("#pmax").value.trim();
   let note = raw ? `Manual output limit: ${raw} tokens.` : budget ? `Auto output budget: up to ${budget} tokens.` : "Auto: provider decides the output limit.";

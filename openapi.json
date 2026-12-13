@@ -79,6 +79,23 @@
         }
       }
     },
+    "/component-map.json": {
+      "get": {
+        "tags": [
+          "pages"
+        ],
+        "summary": "Generated component map (code-index features + file-to-feature mapping) for per-component mode customization.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "component-map.json as application/json."
+          },
+          "404": {
+            "description": "Component map file unavailable (run `deno task index`)."
+          }
+        }
+      }
+    },
     "/health": {
       "get": {
         "tags": [

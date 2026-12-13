@@ -32,6 +32,7 @@ import type { ChatRequestState } from "./state.ts";
 import { clientToolNamesFrom } from "./tool-names.ts";
 import { userTextContext } from "./request-text.ts";
 import { buildCompletionOptions } from "./sampling.ts";
+import { acceptanceChecks, hasVerifierFor, turnLogLine } from "./turn-meta.ts";
 import { retrieveWorkspaceRagContext } from "../../toolbox/context-rag.ts";
 
 export async function prepareChatSetup(c: Context, root: Span, state: ChatRequestState) {
@@ -39,7 +40,7 @@ export async function prepareChatSetup(c: Context, root: Span, state: ChatReques
   const specificPolicy = specificEndpoints.capture();
   const master = state.lifetime.master;
 const body = await state.lifetime.wait(async () => (c.req.json().catch(() => ({} as Json)))) as Json;
-for (const k of ["tools", "rounds", "builder", "gate", "gate_rounds", "runner", "tests", "preamble", "continue", "continue_rounds"]) {
+for (const k of ["tools", "rounds", "builder", "gate", "gate_rounds", "runner", "tests", "preamble", "continue", "continue_rounds", "modes"]) {
       const legacy = `nokey_${k}`;
       if (body[`kono_${k}`] === undefined && body[legacy] !== undefined) body[`kono_${k}`] = body[legacy];
     }
@@ -51,6 +52,14 @@ state.wantsStream = Boolean(body.stream);
 // Explicit lanes can be budgeted before any asynchronous hydration. Auto mode
 // retains the provisional cap until inference below; elapsed time is never reset.
 if (!reqModelLower.includes("auto")) state.lifetime.selectMode(reqModelLower.includes("fast") ? "fast" : reqModelLower.includes("code") ? "code" : /reason|think/.test(reqModelLower) ? "reasoning" : "smart");
+const modes = (Array.isArray(body.kono_modes) ? body.kono_modes : []).filter((m): m is string => typeof m === "string");
+// Packet C: the active code-index feature for this turn, as detected by the
+// client from the files in play. It is a label for logging only — the
+// effective modes already arrived in kono_modes, and the declared-set
+// enforcement below applies to those modes, so a read-only component turn
+// is enforced exactly like a read-only global turn. Capped and trimmed;
+// anything unparseable reads as "" (no component).
+const component = typeof body.kono_component === "string" ? body.kono_component.trim().slice(0, 80) : "";
 const clientTools = Array.isArray(body.tools) ? (body.tools as unknown[]) : [];
 const builder = body.kono_builder === true;
 let autoRequest = body.tools === "auto" || body.tools === true
@@ -96,9 +105,8 @@ const artifactBudget = artifactFloor > 0 &&
         typeof body.max_completion_tokens !== "number"
       ? artifactFloor
       : undefined;
-const hasTests = Array.isArray(body.kono_tests) && body.kono_tests.length > 0;
-const hasVerifier = taskCtx.taskClass === "math" || taskCtx.taskClass === "json" ||
-      taskCtx.taskClass === "tool" || (taskCtx.taskClass === "code" && hasTests);
+const testChecks = acceptanceChecks(body.kono_tests);
+const hasVerifier = hasVerifierFor(taskCtx.taskClass, body.kono_tests);
 await state.lifetime.wait(async () => (hydrateLearning().catch(logErr)));
 const armDefs = await state.lifetime.wait(async () => (loadStrategyArms().catch(() => DEFAULT_STRATEGY_ARMS)));
 const armCands: BanditCandidate[] = armsForClass(armDefs, taskCtx.taskClass, hasVerifier).map((a) => {
@@ -119,6 +127,19 @@ if (injectedLessons.length > 0) {
         role: "system",
         content: "Lessons learned from verified failures on similar tasks:\n" +
           injectedLessons.map((l) => `- ${l.correction}`).join("\n"),
+      });
+    }
+// Acceptance checks (Packet B): the checks are the turn's criteria, so the
+// model must see them to write tests for them — and the build gate then
+// requires those tests to pass. The gate itself cannot verify NAMED checks
+// (it only knows the workspace's test reports), so the checks ride the
+// prompt + the hasVerifier escalation, never a gate parameter. Do not
+// present the textarea as per-check verification: the enforced part is
+// "tests exist and pass", the per-check coverage is model-mediated.
+if (testChecks.length > 0) {
+      messages.unshift({
+        role: "system",
+        content: `[Acceptance checks for this turn]\n${testChecks.map((c) => `- ${c}`).join("\n")}\nWrite tests covering each check and run them; the build gate requires the tests to pass before answering.`,
       });
     }
 const learnCtx: LearnCtx = {
@@ -318,6 +339,42 @@ const runGate = async (round: number, waitRuntimeMs: number): Promise<GateVerdic
       root.event("build_gate", { pass: false, gate_round: gateRounds, static_errors: Number(v.summary.static_errors ?? 0), runtime_errors: Number(v.summary.runtime_errors ?? 0) });
       return v;
     };
+
+  // Server mode logging (Packet B): trace root span attrs + one log line per
+  // turn, so the operator can see WHY the turn behaved the way it did —
+  // modes, merged rounds/gate, read-only-ness, preamble/RAG/tests — next to
+  // the timeline's Mode row, not buried.
+  const gateLabel = gateOff ? "off" : body.kono_gate === "always" ? "always" : "auto";
+  const readOnlyTurn = autoTools ? !autoTools.includes("fs_write") : false;
+  root.set({
+    "kono.modes": modes.join(","),
+    "kono.component": component || "none",
+    "kono.has_verifier": hasVerifier,
+    "kono.derived.rounds": agentRounds,
+    "kono.derived.gate": gateLabel,
+    "kono.derived.gate_rounds": gateMax,
+    "kono.derived.tools": declaredTools.length,
+    "kono.derived.readonly": readOnlyTurn,
+    "kono.derived.preamble": body.kono_preamble !== false,
+    "kono.derived.rag": body.kono_rag !== false,
+    "kono.derived.tests": testChecks.length,
+  });
+  console.log(turnLogLine({
+    modes,
+    component,
+    rounds: agentRounds,
+    gate: gateLabel,
+    gateRounds: gateMax,
+    continueOn: body.kono_continue !== false,
+    tools: declaredTools.length,
+    readonly: readOnlyTurn,
+    preamble: body.kono_preamble !== false,
+    rag: body.kono_rag !== false,
+    tests: testChecks.length,
+    hasVerifier,
+    compute: learnCtx.compute.mode,
+    traceId: root.traceId,
+  }));
 
   return {
     body,

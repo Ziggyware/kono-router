@@ -234,6 +234,22 @@ honoApp.get("/CHANGES.md", (c) => {
   });
 });
 
+// Component map for per-component mode customization (Packet C): the
+// generated component-map.json (emitted by `deno task index` alongside
+// CODE_INDEX.md) lists the app's real components — the code-index
+// features, discovered from the codebase — so the settings panel never
+// needs a hand-typed component list. Same precedent as /CHANGES.md.
+honoApp.get("/component-map.json", (c) => {
+  const body = loadTextFile("component-map.json");
+  if (body === null) return c.notFound();
+  return new Response(body, {
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-cache",
+    },
+  });
+});
+
 // Legacy admin links lead to the retained chat view.
 honoApp.get("/admin", (c) => c.redirect("/#chat", 301));
 

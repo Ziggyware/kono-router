@@ -30,6 +30,11 @@ export interface ExecuteOptions {
    *  skipped. A rawArgs call with a wrong-typed argument fails with
    *  INVALID_ARGUMENTS exactly like a model-emitted one. */
   rawArgs?: boolean;
+  /** Declared tool set for this turn (canonical names). When present, a call
+   *  naming a tool outside the set is refused with TOOL_NOT_DECLARED before
+   *  any argument work runs — the execution-level half of read-only modes.
+   *  Absent means no enforcement (REST/compile callers keep today's behavior). */
+  declared?: Iterable<string>;
 }
 
 
@@ -200,6 +205,21 @@ export async function executeTool(name: string, rawArgs: unknown, options: Execu
   }
   if (tool.admin && !options.admin) {
     return { ok: false, tool: tool.name, code: "ADMIN_REQUIRED", error: `${tool.name} requires the admin secret`, ms: elapsed() };
+  }
+  // Execution-level declared-set enforcement (Packet B): the model was only
+  // shown the declared tools, so a call outside that set — a hallucinated
+  // write in a read-only turn, a stale name, a phase-2 tool in a phase-1
+  // turn — is refused here, before arguments are even validated. Unknown
+  // names never reach this point (UNKNOWN_TOOL above); aliases resolve to
+  // their canonical name first, so the check compares canonical to canonical.
+  if (options.declared !== undefined) {
+    const allowed = new Set([...options.declared].map((n) => normalizeToolName(n)));
+    if (!allowed.has(normalizeToolName(tool.name))) {
+      const error = `TOOL_NOT_DECLARED: ${tool.name} is not in this turn's declared tool set`;
+      console.log(`[tools] ${error} (declared ${allowed.size} tools)`);
+      options.event?.("tool_not_declared", { tool: tool.name });
+      return { ok: false, tool: tool.name, code: "TOOL_NOT_DECLARED", error, ms: elapsed() };
+    }
   }
 
   const argBytes = utf8Bytes(typeof rawArgs === "string" ? rawArgs : safeStringify(rawArgs, MAX_ARG_BYTES + 1));

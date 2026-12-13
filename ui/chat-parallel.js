@@ -12,7 +12,7 @@ function parallelModels(n) {
 }
 function parLetter(i) { return String.fromCharCode(65 + i); }
 
-async function parFetch(model, messages, rounds = Number($("#ptool-rounds")?.value || KONO_CONFIG.generation.toolRounds)) {
+async function parFetch(model, messages, rounds = (typeof deriveSettings === "function" ? deriveSettings(readSelectedModes(), overridesFromSelections(readSelectedModes(), currentBehaviorSelections())).rounds : KONO_CONFIG.generation.toolRounds)) {
   const body = { model, messages, stream: false, ...(rounds > 0 && $("#pauto")?.checked ? { tools: "auto", kono_rounds: rounds } : {}) };
   const d = await req("/v1/chat/completions", { method: "POST", body });
   if (d.error) throw new Error(cleanErrorText(d.error.message) || "request failed");

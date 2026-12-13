@@ -8,14 +8,14 @@ function optionalSamplingNumber(id, label, min, max, integer = false) {
   }
   return value;
 }
+// The single read path for "learning from feedback" — the feedback handlers
+// in chat-render.js call this instead of reading the DOM directly, so a
+// click never throws on invalid sampling input.
+function learningEnabled() {
+  const el = $("#plearning");
+  return el ? el.checked : true;
+}
 function generationSettings() {
-  const rounds = Number($("#ptool-rounds").value);
-  const continuations = Number($("#pcontinue-rounds").value);
-  const budgetCap = Number($("#pbudget-cap").value);
-  if (!$("#ptool-rounds").value.trim() || !Number.isInteger(rounds) || rounds < 0 || rounds > 128) throw new Error("Tool rounds must be a whole number from 0 to 128");
-  if (!$("#pcontinue-rounds").value.trim() || !Number.isInteger(continuations) || continuations < 0 || continuations > 6) throw new Error("Continuation rounds must be a whole number from 0 to 6");
-  if (!Number.isInteger(budgetCap) || budgetCap < 128 || budgetCap > 32768) throw new Error("Automatic output cap must be a whole number from 128 to 32768");
-
   const sampling = {};
   const numeric = [
     ["ptop-p", "Top-p", 0, 1, false, "top_p"],
@@ -75,22 +75,74 @@ function generationSettings() {
 
   const builderTemperature = optionalSamplingNumber("p-builder-temperature", "Builder temperature", 0, 2);
   const builderTokens = optionalSamplingNumber("p-builder-max-tokens", "Builder max tokens", 1, 32768, true);
-  const gate = ($("#pgate")?.value || "auto");
-  const gateRoundsRaw = Number($("#pgate-rounds")?.value || KONO_CONFIG.chatParams["pgate-rounds"] || 6);
-  const gateRounds = Number.isInteger(gateRoundsRaw) ? Math.max(1, Math.min(12, gateRoundsRaw)) : 6;
+  // Workspace brief (Packet B): the server already honors kono_preamble;
+  // the toggle only decides whether the client sends kono_preamble:false.
+  const preambleEl = $("#ppreamble");
+  const preamble = preambleEl ? preambleEl.checked : true;
+  // Acceptance checks (Packet B): one per line, trimmed, empties dropped,
+  // capped at 20 — the same cleaning the server applies, so client and
+  // server never disagree about what counts as a check.
+  const testsEl = $("#ptests");
+  const tests = testsEl ? testsEl.value.split(/\r?\n/).map((s) => s.trim()).filter(Boolean).slice(0, 20) : [];
+  // Behavior + modes (§5/§6): one derivation from (selected modes in order
+  // + behavior-select overrides). The derived values ARE the request's —
+  // rounds, cap, continuations, gate, gate rounds, display detail all come
+  // from here, never from a numeric control.
+  // Per-component modes (Packet C): when this turn touches a component
+  // that has modes assigned, those component modes REPLACE the global
+  // modes — override, never union. The behavior selects customize the
+  // GLOBAL modes only, so a component turn applies its modes' merged
+  // behavior exactly, with no select overrides on top of it.
+  const globalModes = typeof readSelectedModes === "function" ? readSelectedModes() : ["build"];
+  const storedComponentModes = typeof readComponentModes === "function" ? readComponentModes() : {};
+  const detectedComponent = typeof detectActiveComponent === "function" && typeof currentDetectionInput === "function"
+    ? detectActiveComponent(currentDetectionInput())
+    : null;
+  const effective = typeof effectiveModesForTurn === "function"
+    ? effectiveModesForTurn({ globalModes, componentModes: storedComponentModes, component: detectedComponent })
+    : { modes: globalModes, component: null };
+  const modes = effective.modes;
+  const componentLabel = effective.component && typeof componentTitle === "function" && typeof getComponentMapSync === "function"
+    ? componentTitle(getComponentMapSync(), effective.component)
+    : null;
+  const derived = typeof deriveSettings === "function"
+    ? deriveSettings(modes, effective.component ? {} : overridesFromSelections(modes, currentBehaviorSelections()), undefined, componentLabel ? { componentLabel } : undefined)
+    : { modes: ["build"], modeLabels: ["Expand/Build"], tools: "full", toolNames: null, workStyle: "thorough", rounds: 32, autoCap: 32768, continueRounds: 2, verify: "standard", gate: "auto", gateRounds: 6, keepWorking: true, kono_continue: true, showMe: "standard", toolOutputChars: 4000, toolCallsExpanded: false, toolOutputExpanded: false, directive: "", summary: "", custom: false, conflicts: [] };
   return {
     sampling,
-    kono_continue: $("#pcontinue").checked,
-    kono_continue_rounds: continuations,
-    rounds,
+    model: $("#cmodel").value.trim() || KONO_CONFIG.models.auto,
+    kono_continue: derived.kono_continue,
+    kono_continue_rounds: derived.continueRounds,
+    rounds: derived.rounds,
+    autoCap: derived.autoCap,
     builderTemperature: builderTemperature ?? KONO_CONFIG.generation.builderTemperature,
     builderTokens: builderTokens ?? KONO_CONFIG.generation.builderMaxTokens,
-    gate: ["auto", "always", "off"].includes(gate) ? gate : "auto",
-    gateRounds,
+    gate: derived.gate,
+    gateRounds: derived.gateRounds,
     runner: $("#prunner") ? $("#prunner").checked : true,
-    learning: $("#plearning") ? $("#plearning").checked : true,
+    learning: learningEnabled(),
     workspaceRag: $("#pworkspace-rag") ? $("#pworkspace-rag").checked : true,
-    showDiffs: $("#pshow-diffs") ? $("#pshow-diffs").checked : true,
+    preamble,
+    tests,
+    showDiffs: true, // diffs render unconditionally; there is no toggle
+    component: effective.component,
+    componentLabel,
+    modes: derived.modes,
+    modeLabels: derived.modeLabels,
+    tools: derived.tools,
+    toolNames: derived.toolNames,
+    readOnly: derived.tools === "readonly",
+    workStyle: derived.workStyle,
+    verify: derived.verify,
+    keepWorking: derived.keepWorking,
+    showMe: derived.showMe,
+    toolOutputChars: derived.toolOutputChars,
+    toolCallsExpanded: derived.toolCallsExpanded,
+    toolOutputExpanded: derived.toolOutputExpanded,
+    directive: derived.directive,
+    summary: derived.summary,
+    custom: derived.custom,
+    conflicts: derived.conflicts,
   };
 }
 

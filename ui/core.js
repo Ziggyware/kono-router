@@ -86,9 +86,9 @@ async function req(path, { method = "GET", admin = false, body, signal, raw = fa
     // Generic requests share the server run wall budget
     // (KONO_RUN_WALL_BUDGET_MS, 1800s by default): the browser must not
     // impose a shorter wall clock than the server allows. The old 120s
-    // default killed long legitimate requests; the configured preference
-    // still applies when set, with the shared budget as the fallback.
-    const deadline = AbortSignal.timeout((preferences.timeout || 1800) * 1000);
+    // default killed long legitimate requests. This is a fixed constant, not
+    // a setting — the old timeout preference is gone.
+    const deadline = AbortSignal.timeout(1800 * 1000);
     signal = signal ? AbortSignal.any([signal, deadline]) : deadline;
   }
   try {
@@ -128,10 +128,13 @@ async function req(path, { method = "GET", admin = false, body, signal, raw = fa
 // not wall-clock duration; each response chunk (including keepalives) resets it.
 // This wrapper never retries a timed-out request: tools may have side effects.
 async function chatRequest(path, options = {}) {
-  const seconds = preferences.chatIdleTimeout;
+  // Fixed 180s silence guard — not a setting, not an env var. Each chunk
+  // (including keepalives) resets it; 180s of silence means the connection
+  // stalled.
+  const seconds = 180;
   const idle = new AbortController();
   const signal = options.signal ? AbortSignal.any([options.signal, idle.signal]) : idle.signal;
-  const error = () => new DOMException(`Chat received no data for ${seconds} seconds. Check the router connection or increase Chat inactivity timeout in Settings.`, 'TimeoutError');
+  const error = () => new DOMException("Chat received no data for 180 seconds (inactivity timeout). The connection may have stalled — retry to continue.", "TimeoutError");
   let timer, closed = false;
   const arm = () => { clearTimeout(timer); if (!closed) timer = setTimeout(() => idle.abort(error()), seconds * 1000); };
   const finish = () => { closed = true; clearTimeout(timer); };

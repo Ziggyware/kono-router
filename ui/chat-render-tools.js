@@ -149,8 +149,10 @@ function toolRowsFor(m, i) {
 }
 
 /** One tool call: a summary line that opens into its request and response. */
-function toolRowHtml(row, open, cap) {
+function toolRowHtml(row, open, cap, m) {
   const meta = [row.round ? `round ${esc(row.round)}` : "", esc(row.status), Number.isFinite(row.ms) ? ms(row.ms) : ""].filter(Boolean).join(" · ");
+  const refusal = typeof tlRefusalFor === "function" ? tlRefusalFor(row) : null;
+  const blocked = refusal && m ? `<span class="dim err">Blocked by ${esc(tlModeLabels(m))}: ${esc(refusal.reason)}</span>` : "";
   const body = [];
   // row.diff is the real server diff (raw text); render it like a preview.
   const diff = row.diff ? renderRawDiffHtml(row.diff, row.serverPath || row.name) : renderToolDiffHtml(row.name, row.request);
@@ -176,7 +178,7 @@ function toolRowHtml(row, open, cap) {
     body.push(`<div class="tc-lbl">response${result.truncated || row.resultTruncated ? " · truncated" : ""}</div><pre class="tc-pre">${esc(result.text || "(empty response)")}</pre>`);
   }
   if (row.error) body.push(`<div class="tc-note err">${esc(row.error)}</div>`);
-  return `<details class="tc" data-tc="${esc(row.key)}"${open ? " open" : ""}><summary><b>${esc(row.name)}</b><span class="dim">${meta}</span></summary><div class="tc-body">${body.join("")}</div></details>`;
+  return `<details class="tc" data-tc="${esc(row.key)}"${open ? " open" : ""}><summary><b>${esc(row.name)}</b><span class="dim">${meta}</span>${blocked}</summary><div class="tc-body">${body.join("")}</div></details>`;
 }
 
 /** The whole tool section of one assistant turn (empty string when it called nothing). */
@@ -194,7 +196,7 @@ function toolSectionHtml(m, i, prefs) {
   const failed = rows.filter((r) => r.ok === false).length;
   const tail = running ? `${running} running` : failed ? `${failed} failed` : "";
   // A call the dashboard still has to answer opens itself so its result box is reachable.
-  const list = rows.map((row) => toolRowHtml(row, k.tcRows?.[row.key] ?? (row.pending || rowsOpen), cap)).join("");
+  const list = rows.map((row) => toolRowHtml(row, k.tcRows?.[row.key] ?? (row.pending || rowsOpen), cap, m)).join("");
   const answer = pending
     ? `<div class="row"><button class="btn" data-act="results">send ${rows.length} result${rows.length > 1 ? "s" : ""}</button></div>`
     : "";

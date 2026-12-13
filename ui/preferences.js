@@ -4,8 +4,7 @@ const PREFERENCES = Object.freeze({
   toolOutputChars: { group: "tool-output", label: "Visible tool response characters per call", hint: "0 hides tool request and response bodies (status/errors remain). Integer 0–64000; default 4000. Applies to stored and incoming cards, but cannot reveal text omitted by the server per-call/per-round display budgets. Does not delete saved/exported results or change model history.", default: 4000, min: 0, max: 64000 },
   toolCallsExpanded: { group: "tool-output", label: "Expand tool calls automatically", hint: "Tool calls stay folded under the response that produced them. Turn this on to open the whole list by default. Output may contain private workspace data.", default: false },
   toolOutputExpanded: { group: "tool-output", label: "Expand each tool call automatically", hint: "Open every request/response row inside the tool list instead of one click per call. Off keeps the list to one summary line per call.", default: false },
-  idleContinuations: { label: "Read-idle text continuation attempts", hint: "0 disables recovery. Continues retained text after upstream silence; never automatically continues turns that requested or ran tools. Can incur model usage and does not guarantee a seamless suffix.", default: 1, min: 0, max: 2 },
-  deadlineContinuations: { label: "Deadline auto-continuations", hint: "0 disables. When the server run wall budget ends a reply, automatically continue it text-only in the same message (retained prefix, or a fresh text-only retry when nothing arrived yet). Never replays tool calls. Bounded by the server shared run wall budget (KONO_RUN_WALL_BUDGET_MS).", default: 2, min: 0, max: 10 },
+  deadlineContinuations: { group: "how-it-works", label: "Auto-continue after the answer is cut short", hint: "0 disables. When the server run wall budget ends a reply, automatically continue it text-only in the same message (retained prefix, or a fresh text-only retry when nothing arrived yet). Never replays tool calls. Bounded by the server shared run wall budget (KONO_RUN_WALL_BUDGET_MS).", default: 2, min: 0, max: 10 },
   deadlineWarningSeconds: { label: "Deadline warning threshold (seconds)", hint: "Warn when a server-reported countdown is this close. Display only; does not extend any deadline.", default: 10, min: 1, max: 120 },
   communicationLog: { label: "Show system communication timeline", hint: "Show the latest eight phase changes below each assistant response. No hidden reasoning or secret request headers are exposed.", default: true },
   send: { label: "Send message", choices: { enter: "Enter", modifier: "Ctrl / ⌘ + Enter" }, default: "enter" },
@@ -84,8 +83,10 @@ const PREFERENCES = Object.freeze({
   editorPopupCustom: { group: "editor", label: "Use custom suggestion colors", default: false },
   improve: { group: "source", label: "Continuous source boosting", hint: "Automatically boosts the configured file, folder or workspace with bounded, statically checked changes. Uses model requests. Never replaces unsaved edits. Off by default.", default: false },
   improveInterval: { group: "source", label: "Idle interval (seconds)", hint: "At most three attempts per file before explicit Resume. Hidden tabs and closed workspaces do not start runs.", default: 120, min: 30, max: 3600 },
-  chatIdleTimeout: { label: "Chat inactivity timeout (seconds)", hint: "Only times out after no response data or keepalive; Stop cancels immediately. Other router and network timeouts may still apply.", default: 180, min: 30, max: 1800 },
-  timeout: { label: "Other request timeout (seconds)", hint: "Total time limit for non-chat requests. Matches the server shared run wall budget (KONO_RUN_WALL_BUDGET_MS, 1800s by default) so the browser never kills a request the server would still run. Chat streams use the inactivity timeout below instead of a wall clock.", default: 1800, min: 10, max: 1800 },
+  // Chat streams use a fixed 180s silence guard and other requests share
+  // the server's 1800s wall budget — neither is a setting anymore. The two
+  // keys below were deleted (timeout, chatIdleTimeout); old stored values
+  // are dropped by parsePreferences because the schema no longer lists them.
 });
 function parsePreferences(input) {
   const source = input && typeof input === "object" && !Array.isArray(input) ? input : {};

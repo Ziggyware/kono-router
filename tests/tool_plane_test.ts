@@ -259,12 +259,16 @@ test("the agent loop keeps going for several rounds and stops at the round cap",
   const seen: any[] = [];
   // A model that never stops calling tools must be cut off by the round cap,
   // and the cut-off has to look like an ordinary tool_calls completion.
-  installMock(scripted(good, () => toolCallCompletion("crypto", '{"op":"id","id_kind":"ulid"}'), seen));
+  // The forced call uses calculate: it is in every class focus set, so it is
+  // declared for this turn — forcing a tool outside the declared set (the
+  // old crypto call) is now refused with TOOL_NOT_DECLARED instead of
+  // executing, which is the declared-set enforcement doing its job.
+  installMock(scripted(good, () => toolCallCompletion("calculate", '{"expression":"6*7"}'), seen));
   try {
     await withEnv("KONO_TOOL_ROUNDS", "2", async () => {
       const res = await app.fetch(chatRequest({
         model: "free:smart", stream: false, tools: "auto",
-        messages: [{ role: "user", content: "keep generating ids" }],
+        messages: [{ role: "user", content: "keep multiplying 6 by 7" }],
       }));
       const data = await asJson(res);
       if (data.kono?.degraded === true) throw new Error(`degraded: ${JSON.stringify(data.kono)}`);
@@ -275,7 +279,7 @@ test("the agent loop keeps going for several rounds and stops at the round cap",
       if (seen.length !== 3) throw new Error(`upstream calls ${seen.length}`);
       const lastToolMsg = seen[2].messages.filter((m: any) => m.role === "tool");
       if (lastToolMsg.length !== 2) throw new Error(`tool turns in round 3: ${lastToolMsg.length}`);
-      if (!String(lastToolMsg[1].content).match(/[0-9A-Z]{26}/)) throw new Error(`ulid not returned: ${lastToolMsg[1].content}`);
+      if (!String(lastToolMsg[1].content).includes("42")) throw new Error(`calculate result not returned: ${lastToolMsg[1].content}`);
     });
   } finally {
     restoreMock();

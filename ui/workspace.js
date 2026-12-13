@@ -77,10 +77,10 @@ function diffWsFiles(next) {
 // refresh. Stops when all sheets close.
 // Split-pane state; layout and preferences persist, selection and build state do not.
 const wsp = Object.assign({ open: false, entry: "", live: true, vp: "auto", chat: 0.44, tree: 260, treeH: 0.58, con: 160 }, store.get("wsp", {}),
-  { tab: "preview", mtab: "files", filter: "", recent: [], sel: null, editing: null, dirty: false, buffer: null, stale: null, ask: null, page: "", doc: "", cache: new Map(), sig: "", sigs: null, flash: new Set(), rows: [], logs: 0, errs: 0, warns: 0, timer: 0, building: false, queued: false, reloadEditor: false, autofix: false, fixArmed: 0 });
+  { tab: "preview", mtab: "files", filter: "", recent: [], sel: null, editing: null, dirty: false, buffer: null, stale: null, ask: null, page: "", doc: "", cache: new Map(), sig: "", sigs: null, flash: new Set(), rows: [], logs: 0, errs: 0, warns: 0, timer: 0, building: false, queued: false, reloadEditor: false, autofix: true, fixArmed: 0 });
 wsp.wrap = Boolean(store.get("wsp.wrap"));
 wsp.collapsed = new Set(Array.isArray(wsp.collapsed) ? wsp.collapsed : []);
-wsp.autofix = Boolean(store.get("wsp.autofix"));
+wsp.autofix = Boolean(store.get("wsp.autofix", true));
 let wsWatchTimer = null;
 let wsRefreshFlight = null;
 function wsWatch(on) {

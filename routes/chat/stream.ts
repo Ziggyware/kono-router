@@ -219,7 +219,7 @@ try {
                 arguments: call.function?.arguments ?? "", round: toolRound + 1, state: "pending" as const,
                 note: "deferred: batch exceeded 32 calls per round",
               }));
-              const outcome = await state.lifetime.wait(async () => (executeOwnedToolCalls(roundCalls, { span: roundSpan, signal: master.signal, admin: isAdminContext(c), clientNames: clientToolNames, caps: toolCaps(c, state.reqModel, body.kono_runner === true) })));
+              const outcome = await state.lifetime.wait(async () => (executeOwnedToolCalls(roundCalls, { span: roundSpan, signal: master.signal, admin: isAdminContext(c), clientNames: clientToolNames, caps: toolCaps(c, state.reqModel, body.kono_runner === true), declaredTools })));
               if (outcome.loop) {
                 for (const call of roundCalls) seenCalls.add(call.id);
                 roundSpan.end("ok", { executed: outcome.executed.length, failures: outcome.executed.filter((e) => !e.ok).length });

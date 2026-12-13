@@ -29,9 +29,6 @@ const ChatDeadlineView = Object.freeze({
     }
     return parts.join(' · ');
   },
-  canResumeIdle(message, retries, limit, hasText, hasTools) {
-    return /TIMEOUT_UPSTREAM_READ_IDLE/.test(message || '') && retries < limit && hasText && !hasTools;
-  },
   routingLabel(r) {
     if (!r) return null;
     if (r.bench_retry && r.bench_retry.elapsed_ago_ms < r.bench_retry.wait_ms + 5000) return `Bench-reset retry ${r.bench_retry.attempt} (${r.bench_retry.lifted} lifted, ${Math.ceil(r.bench_retry.wait_ms / 1000)}s wait)`;

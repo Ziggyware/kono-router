@@ -18,7 +18,7 @@ import { buildIndexFromDisk } from "./build.ts";
 import { saveCache, loadEngine, type LoadedEngine } from "./cache.ts";
 import { buildEmbeddings, hybridSearch } from "./embeddings.ts";
 import {
-  renderFeatureBrief, renderFileCard, renderMarkdownIndex, renderOverview, renderQueryHits, renderSymbolBrief,
+  renderComponentMap, renderFeatureBrief, renderFileCard, renderMarkdownIndex, renderOverview, renderQueryHits, renderSymbolBrief,
 } from "./render.ts";
 import { analyzeSplitCandidate, recommendSplits } from "./split-plan.ts";
 import { FEATURE_RULES } from "./features.ts";
@@ -139,10 +139,12 @@ export async function runCli(argv: string[]): Promise<number> {
     const build = await buildIndexFromDisk(root);
     const emb = buildEmbeddings(build.data, build.sources);
     const md = renderMarkdownIndex(build.data);
+    const map = renderComponentMap(build.data);
     await Deno.writeTextFile(join(root, "CODE_INDEX.md"), md);
+    await Deno.writeTextFile(join(root, "component-map.json"), map);
     await saveCache(root, build, emb);
     const s = build.data.stats;
-    emit(`Indexed ${s.sourceFiles} source files (${s.symbols} symbols, ${s.callables} callables, ${s.features} features, ${s.routes} routes, ${s.tests} tests) -> CODE_INDEX.md (${byteLength(md)} B) + .code-index/ (${emb.meta.totalDocs} embedding docs x ${emb.meta.dim}d) [fingerprint ${build.data.fingerprint}]`,
+    emit(`Indexed ${s.sourceFiles} source files (${s.symbols} symbols, ${s.callables} callables, ${s.features} features, ${s.routes} routes, ${s.tests} tests) -> CODE_INDEX.md (${byteLength(md)} B) + component-map.json (${byteLength(map)} B) + .code-index/ (${emb.meta.totalDocs} embedding docs x ${emb.meta.dim}d) [fingerprint ${build.data.fingerprint}]`,
       flags.json, { stats: s, fingerprint: build.data.fingerprint, markdownBytes: byteLength(md), embeddingDocs: emb.meta.totalDocs });
     return 0;
   }
@@ -152,8 +154,11 @@ export async function runCli(argv: string[]): Promise<number> {
     const expected = normalizeCommitLine(renderMarkdownIndex(build.data));
     let actual = "";
     try { actual = normalizeCommitLine(await Deno.readTextFile(join(root, "CODE_INDEX.md"))); } catch { /* missing */ }
-    const ok = expected === actual;
-    emit(ok ? `CODE_INDEX.md is fresh (fingerprint ${build.data.fingerprint}).` : `CODE_INDEX.md is stale or missing (expected fingerprint ${build.data.fingerprint}). Run: deno task index`,
+    const expectedMap = renderComponentMap(build.data);
+    let actualMap = "";
+    try { actualMap = await Deno.readTextFile(join(root, "component-map.json")); } catch { /* missing */ }
+    const ok = expected === actual && expectedMap === actualMap;
+    emit(ok ? `CODE_INDEX.md + component-map.json are fresh (fingerprint ${build.data.fingerprint}).` : `CODE_INDEX.md or component-map.json is stale or missing (expected fingerprint ${build.data.fingerprint}). Run: deno task index`,
       flags.json, { ok, fingerprint: build.data.fingerprint });
     return ok ? 0 : 1;
   }

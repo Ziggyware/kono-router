@@ -1,4 +1,11 @@
-const modelInput = $("#pmodel"), modelResults = $("#model-results");
+// The model browser in Settings is driven by the composer #cmodel — the
+// single model source. There is no #pmodel anymore: picking a result sets
+// #cmodel (persisted under the "cmodel" store key, not a PARAM) and the
+// capability/context filters narrow the list. The results list is a plain
+// browser, not a dropdown anchored to the input, so there is no
+// focus/keydown/aria-expanded wiring.
+const modelInput = $("#cmodel"), modelResults = $("#model-results");
+modelInput.value = store.get("cmodel", modelInput.value || KONO_CONFIG.models.auto);
 let modelMatches = [], modelIndex = -1, modelSearch = "";
 function showModelResults(query = modelSearch) {
   modelSearch = query;
@@ -17,29 +24,22 @@ function showModelResults(query = modelSearch) {
   modelMatches = [...unique.values()].slice(0, 80);
   modelIndex = -1;
   modelResults.innerHTML = modelMatches.length ? modelMatches.map((m, i) => `<button type="button" class="model-option" role="option" aria-selected="false" data-model-index="${i}">${esc(m.id)}<small>${esc(m.owned_by || "router")} · ${m.context_window ? esc(kfmt(Number(m.context_window))) + " context" : "context unknown"}${caps(m) ? " · " + esc(caps(m)) : ""}</small></button>`).join("") : '<div class="model-hint" style="padding:12px">No matches. You can still enter a custom model ID.</div>';
-  modelResults.hidden = false; modelInput.setAttribute("aria-expanded", "true");
+  modelResults.hidden = false;
 }
-function closeModelResults() { modelResults.hidden = true; modelInput.setAttribute("aria-expanded", "false"); modelInput.removeAttribute("aria-activedescendant"); }
+function closeModelResults() { modelResults.hidden = true; }
 function chooseModel(index) {
   if (!modelMatches[index]) return;
-  modelInput.value = modelMatches[index].id; saveParams(); updateModelHint(); modelInput.focus(); closeModelResults();
+  modelInput.value = modelMatches[index].id;
+  store.set("cmodel", modelInput.value);
+  updateModelHint();
+  modelInput.focus();
+  closeModelResults();
 }
 modelInput.addEventListener("focus", () => showModelResults(""));
-modelInput.addEventListener("input", () => { updateModelHint(); showModelResults(modelInput.value); });
-modelInput.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !modelResults.hidden) { closeModelResults(); e.stopPropagation(); }
-  else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-    e.preventDefault(); if (modelResults.hidden) showModelResults("");
-    if (!modelMatches.length) return;
-    modelIndex = Math.max(0, Math.min(modelMatches.length - 1, modelIndex + (e.key === "ArrowDown" ? 1 : -1)));
-    const options = $$("[role=option]", modelResults); options.forEach((el, i) => { el.setAttribute("aria-selected", String(i === modelIndex)); el.id = `model-option-${i}`; });
-    modelInput.setAttribute("aria-activedescendant", `model-option-${modelIndex}`); options[modelIndex]?.scrollIntoView({ block: "nearest" });
-  } else if (e.key === "Enter" && !modelResults.hidden && modelIndex >= 0) { e.preventDefault(); chooseModel(modelIndex); }
-});
+modelInput.addEventListener("input", () => { store.set("cmodel", modelInput.value); updateModelHint(); showModelResults(modelInput.value); });
 modelResults.addEventListener("mousedown", (e) => e.preventDefault());
 modelResults.addEventListener("click", (e) => { const option = e.target.closest("[data-model-index]"); if (option) chooseModel(Number(option.dataset.modelIndex)); });
 for (const id of ["model-cap", "model-context"]) $("#" + id).addEventListener("change", () => showModelResults());
 document.addEventListener("click", (e) => { if (!e.target.closest(".model-picker")) closeModelResults(); });
-$(".model-picker").addEventListener("focusout", () => setTimeout(() => { if (!$(".model-picker").contains(document.activeElement)) closeModelResults(); }, 0));
-for (const id of ["pmax", "pbudget-cap", "psys", "cinput"]) $("#" + id).addEventListener("input", updateModelHint);
+for (const id of ["pmax", "psys", "cinput"]) $("#" + id).addEventListener("input", updateModelHint);
 updateModelHint();

@@ -292,3 +292,31 @@ export function renderQueryHits(hits: QueryHit[], query: string, maxBytes = 4096
 export function renderCacheJson(data: CodeIndexData, meta: unknown): string {
   return JSON.stringify({ index: data, embeddings: meta });
 }
+
+/** Component map for per-component mode customization (Packet C).
+ *  Committed as component-map.json and served at GET /component-map.json:
+ *  the settings panel lists the app's real components — the 22 index
+ *  features, discovered from the codebase, never hand-typed — and the
+ *  client maps a file path to its feature. `features[].files` are the
+ *  feature's member files (strongest first); `fileFeatures` covers every
+ *  file the index assigns to at least one feature (first listed wins).
+ *  Files with no feature fall back to directory-prefix matching on the
+ *  client. The fingerprint pins the map to the same index build as
+ *  CODE_INDEX.md, so `deno task index:check` can verify both. */
+export function renderComponentMap(data: CodeIndexData): string {
+  const features = Object.values(data.features).map((f) => ({
+    id: f.id,
+    title: f.title,
+    files: f.files.map((ref) => ref.path),
+  }));
+  const fileFeatures: Record<string, string[]> = {};
+  for (const [path, file] of Object.entries(data.files)) {
+    if (file.features.length > 0) fileFeatures[path] = [...file.features];
+  }
+  return JSON.stringify({
+    fingerprint: data.fingerprint,
+    generatedBy: "deno task index (code-index/cli.ts)",
+    features,
+    fileFeatures,
+  });
+}

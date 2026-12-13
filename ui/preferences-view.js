@@ -1,6 +1,11 @@
 const preferenceFields = $("#preference-fields");
-const operationalPreferenceGroups = new Map();
+// Not rendered as separate controls: the 48 timing_* keys are a defaults
+// table only (konoTiming() fallbacks), and the tool-output display keys are
+// owned by the Show-me behavior choice (synced into preferences by
+// syncShowMeToPreferences in ui/task-modes.js).
+const UNRENDERED_PREFERENCE_KEYS = new Set(["toolOutputChars", "toolCallsExpanded", "toolOutputExpanded"]);
 for (const [key, rule] of Object.entries(PREFERENCES)) {
+  if (key.startsWith("timing_") || UNRENDERED_PREFERENCE_KEYS.has(key)) continue;
   const row = document.createElement("label");
   row.className = "setrow";
   if (key === "improve" || key === "improveInterval") row.hidden = true; // Legacy settings no longer schedule runs.
@@ -35,16 +40,7 @@ for (const [key, rule] of Object.entries(PREFERENCES)) {
     }
   });
   row.append(copy, input);
-  if (rule.group === 'tool-output' || rule.group?.startsWith('timing:')) {
-    if (!operationalPreferenceGroups.has(rule.group)) {
-      const section = document.createElement('details');
-      const heading = document.createElement('summary');
-      heading.textContent = rule.group === 'tool-output' ? 'Chat · Tool output' : 'Browser timing · ' + rule.group.slice(7);
-      section.append(heading); preferenceFields.append(section);
-      operationalPreferenceGroups.set(rule.group, section);
-    }
-    operationalPreferenceGroups.get(rule.group).append(row);
-  } else (rule.group === "appearance" ? $("#appearance-preference-fields") : rule.group === "components" ? $("#component-preference-fields") : rule.group === "source" ? $("#source-preference-fields") : rule.group === "editor" ? $("#editor-preference-fields") : preferenceFields).append(row);
+  (rule.group === "how-it-works" ? $("#how-preference-fields") : rule.group === "appearance" ? $("#appearance-preference-fields") : rule.group === "components" ? $("#component-preference-fields") : rule.group === "source" ? $("#source-preference-fields") : rule.group === "editor" ? $("#editor-preference-fields") : preferenceFields).append(row);
 }
 function persistPreferences(group) {
   const saved = store.set("preferences", preferences);
@@ -55,6 +51,7 @@ function applyPreferences() {
   globalThis.improvementSettings?.();
   for (const key of Object.keys(PREFERENCES)) {
     const input = $(`#pref-${key}`);
+    if (!input) continue; // unrendered keys (timing_*, show-me display) have no control
     if (input.type === "checkbox") input.checked = preferences[key];
     else input.value = preferences[key];
   }

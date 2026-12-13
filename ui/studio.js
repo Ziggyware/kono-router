@@ -219,7 +219,8 @@ $("#btn-generate-app")?.addEventListener("click", async () => {
   ].filter(Boolean).join("\n");
   recordBuildDecision(mode, technique, tech, goal);
 
-  $("#pmodel").value = KONO_CONFIG.models.code;
+  $("#cmodel").value = KONO_CONFIG.models.code;
+  store.set("cmodel", KONO_CONFIG.models.code);
   // Builder request: complete() sends the phased prompt as a fresh wire
   // context with an explicit budget and kono_builder set; the thread
   // itself records only the goal, in short display form.

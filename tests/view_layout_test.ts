@@ -125,7 +125,7 @@ Deno.test("settings drawer, changelog route, mobile sandbox", () => {
 Deno.test("high-use settings and controls expose meaningful accessible names and state", () => {
   for (const [id, name] of [
     ["set-reduced", "Reduce motion"],
-    ["pmodel", "Default model"], ["ptemp", "Temperature"], ["pmax", "Maximum output tokens"],
+    ["cmodel", "Model for this chat"], ["ptemp", "Temperature"], ["pmax", "Maximum output tokens"],
     ["peffort", "Reasoning effort"], ["psys", "System prompt"], ["pstream", "Stream responses"],
     ["pauto", "Enable router tools"], ["set-curl", "Router URL"], ["set-ckey", "Router API key"],
     ["set-cadm", "Admin secret"], ["builder-presets", "Application idea preset"], ["builder-prompt", "Application goal"],

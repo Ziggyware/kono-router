@@ -106,11 +106,11 @@ Deno.test("settings exposes generation defaults and grouped, navigable preferenc
     );
   }
   assert(
-    html.includes('id="pbudget-cap"') && html.includes('id="p-reset-defaults"'),
-    "the automatic token budget and reset affordance must be configurable",
+    html.includes('id="pwork-style"') && html.includes('id="p-reset-defaults"'),
+    "the work-style behavior choice and reset affordance must be configurable",
   );
   assert(
-    chat.includes('"pbudget-cap"') &&
+    chat.includes('"pwork-style"') &&
       chat.includes("KONO_CONFIG.chatParams[id]"),
     "chat settings are initialized and persisted from the shared defaults",
   );

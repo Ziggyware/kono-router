@@ -280,7 +280,7 @@ thread.onclick = async (e) => {
     const tr = m._m?.trace;
     if (!tr) return;
     m._m.feedback = signal; saveConv(); paint(el, m, i);
-    if ($("#plearning") && !$("#plearning").checked) { toast("feedback saved locally (learning disabled in settings)"); return; }
+    if (typeof learningEnabled === "function" ? !learningEnabled() : false) { toast("feedback saved locally (learning disabled in settings)"); return; }
     req("/v1/feedback", { method: "POST", body: { trace_id: tr, signal } })
       .then((r) => toast(r.applied ? "feedback recorded — the router learned from it" : `feedback not applied (${r.reason ?? "rejected"})`))
       .catch((err) => toast(`feedback failed: ${err.message}`, true));
@@ -289,7 +289,7 @@ thread.onclick = async (e) => {
     if (chatCtl) return;
     // Retrying an answer is an implicit negative for the decision behind it.
     const lastA = [...conv.messages].reverse().find((x) => x.role === "assistant" && x._m?.trace);
-    if (lastA && (!$("#plearning") || $("#plearning").checked)) req("/v1/feedback", { method: "POST", body: { trace_id: lastA._m.trace, signal: "regenerate" } }).catch(() => {});
+    if (lastA && (typeof learningEnabled === "function" ? learningEnabled() : true)) req("/v1/feedback", { method: "POST", body: { trace_id: lastA._m.trace, signal: "regenerate" } }).catch(() => {});
     while (conv.messages.length && conv.messages.at(-1).role !== "user" && conv.messages.at(-1).role !== "tool") conv.messages.pop();
     saveConv(); renderThread(); complete();
   } else if (b.dataset.act === "results") {

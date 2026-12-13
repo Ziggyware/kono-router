@@ -47,7 +47,7 @@ function tlIndexCall(root, key) {
 function tlIndexNode(root, key, entry) {
   const kind = entry.type;
   const node = { key, kind, root, calls: new Map() };
-  if (kind === "prose") {
+  if (kind === "prose" || kind === "mode") {
     node.lineEl = root.querySelector(".tl-thought-line");
     return node;
   }
@@ -205,6 +205,22 @@ function tlUpdateCall(node, row, m, ctx) {
   }
   const dur = tlCallDur(row);
   if (node.durEl && node.durEl.textContent !== dur) node.durEl.textContent = dur;
+  // The blocked-action line sits between the call button and the
+  // collapsible body so it stays visible without expanding the call.
+  const refusal = tlRefusalFor(row);
+  const blockedText = refusal ? `Blocked by ${tlModeLabels(m)}: ${refusal.reason}` : null;
+  let blockedEl = node.root.querySelector("[data-tl-blocked]");
+  if (blockedText) {
+    if (!blockedEl) {
+      blockedEl = document.createElement("div");
+      blockedEl.className = "tl-thought-line";
+      blockedEl.setAttribute("data-tl-blocked", "");
+      node.root.insertBefore(blockedEl, node.body);
+    }
+    if (blockedEl.textContent !== blockedText) blockedEl.textContent = blockedText;
+  } else if (blockedEl) {
+    blockedEl.remove();
+  }
   const streaming = ctx.live && (row.running || row.pending);
   // tl-running lives on the .tl-call div (asserted by the transcript tests)
   // AND on the call button, which is what the live-treatment CSS targets.
@@ -216,7 +232,7 @@ function tlUpdateCall(node, row, m, ctx) {
   tlApplyOpen(node, m, node.key, row.pending === true);
 }
 function tlUpdateEntry(node, entry, m, ctx, isLast) {
-  if (entry.type === "prose") {
+  if (entry.type === "prose" || entry.type === "mode") {
     if (node.lineEl && node.lineEl.textContent !== entry.text) node.lineEl.textContent = entry.text;
     return;
   }
@@ -292,6 +308,7 @@ function paintTimeline(el, m, i) {
   }
   const rows = toolRowsFor(m, i);
   const entries = groupTimelineEntries(events, rows, live);
+  if (k.modes?.length && k.modeSummary) entries.unshift({ type: "mode", text: k.modeSummary, index: -1 });
   if (!entries.length) {
     card?.remove();
     if (el._tl) delete el._tl;

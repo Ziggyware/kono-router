@@ -48,27 +48,37 @@ async function complete() {
   const sys = $("#psys").value.trim();
   const stream = $("#pstream").checked;
   const body = {
-    model: $("#pmodel").value.trim() || KONO_CONFIG.models.auto,
-    messages: [...(sys ? [{ role: "system", content: sys }] : []), ...wireHistory(conv.messages.slice(0, i))],
+    model: settings.model,
+    messages: [...(sys ? [{ role: "system", content: sys }] : []), ...(settings.directive ? [{ role: "system", content: settings.directive }] : []), ...wireHistory(conv.messages.slice(0, i))],
     temperature: Number($("#ptemp").value),
     ...settings.sampling,
     kono_continue: settings.kono_continue,
     kono_continue_rounds: settings.kono_continue_rounds,
-    max_tokens: chatTokenBudget(conv.messages.slice(0, i), sys),
+    kono_modes: settings.modes,
+    ...(settings.component ? { kono_component: settings.component } : {}),
+    kono_preamble: settings.preamble,
+    ...(settings.tests?.length ? { kono_tests: settings.tests } : {}),
+    max_tokens: chatTokenBudget(conv.messages.slice(0, i), sys, settings.autoCap),
     stream,
     ...($("#peffort").value ? { reasoning_effort: $("#peffort").value } : {}),
-    // Tools are supplied behind the scenes: tools:"auto" attaches the
-    // router's own tool plane and the router runs the agent loop server-
-    // side. The dashboard never forwards client tool definitions and never
-    // asks the user to hand-feed tool results into the prompt.
+    // Tools are supplied behind the scenes and the router runs the agent
+    // loop server-side. The dashboard never forwards client tool
+    // definitions and never asks the user to hand-feed tool results into
+    // the prompt. Read-only modes send the restricted kono_tools list and
+    // MUST NOT send tools:"auto" (that would override it) or a tools
+    // array (client tools merge in).
     ...($("#pauto").checked ? {
-      tools: "auto",
-      kono_rounds: settings.rounds,
-      ...(settings.runner && wsp.runnerOk ? { kono_runner: true } : {}),
-      ...(gateAlways
-        ? { kono_gate: "always" }
-        : (settings.gate === "off" ? { kono_gate: "off" } : settings.gate === "always" ? { kono_gate: "always" } : {})),
-      ...(settings.gateRounds ? { kono_gate_rounds: settings.gateRounds } : {}),
+      ...(settings.readOnly
+        ? { kono_tools: settings.toolNames, kono_rounds: settings.rounds, kono_gate: "off" }
+        : {
+          tools: "auto",
+          kono_rounds: settings.rounds,
+          ...(settings.runner && wsp.runnerOk ? { kono_runner: true } : {}),
+          ...(gateAlways
+            ? { kono_gate: "always" }
+            : (settings.gate === "off" ? { kono_gate: "off" } : settings.gate === "always" ? { kono_gate: "always" } : {})),
+          ...(settings.gateRounds ? { kono_gate_rounds: settings.gateRounds } : {}),
+        }),
       // Feature hints: server uses these as policy controls when supported.
       ...(settings.workspaceRag ? { kono_rag: true } : { kono_rag: false }),
     } : {}),
@@ -81,6 +91,9 @@ async function complete() {
     body.messages = [...(sys ? [{ role: "system", content: sys }] : []), { role: "user", content: breq.prompt }];
   }
   const k = m._m, t0 = performance.now();
+  k.modes = settings.modes;
+  k.modeLabels = settings.modeLabels;
+  k.modeSummary = settings.summary;
   const activity = k.activity = { phase: 'Connecting to router', started: t0, progressAt: t0, signalAt: t0, buffered: !stream };
   const progress = (phase) => { activity.phase = phase; activity.progressAt = performance.now(); ChatDeadlineView.record(k, phase, performance.now()); };
   const activityTimer = setInterval(() => {
@@ -201,19 +214,16 @@ async function complete() {
       try { await attempt(resumeMessages, retries > 0); break; }
       catch (error) {
         // Never blindly replay tools: their side effects may already have happened.
-        const hasTools = Boolean(m.tool_calls?.length || k.executed?.length);
-        const idleResume = ChatDeadlineView.canResumeIdle(error?.message, retries, preferences.idleContinuations, Boolean(m.content), hasTools);
         const deadlineResume = chatDeadlineError(error?.message) && retries < (preferences.deadlineContinuations ?? 2);
         // Salvage: earlier executed tools are fine
         // (continuation is text-only); only a pending tool call blocks.
         const pendingTools = Boolean(m.tool_calls?.length);
         if (controller.signal.aborted || epoch !== chatGeneration ||
-            (idleResume && hasTools) || (deadlineResume && pendingTools) ||
-            !(idleResume || deadlineResume)) throw error;
+            (deadlineResume && pendingTools) || !deadlineResume) throw error;
         k.deadlineContinuations = retries + 1;
         k.resumeByteOffset = new TextEncoder().encode(m.content).length;
         k.finish = null;
-        progress(`${idleResume ? "Upstream went silent" : "Deadline reached"}; text-only continuation ${retries + 1} at byte ${k.resumeByteOffset}`);
+        progress(`Deadline reached; text-only continuation ${retries + 1} at byte ${k.resumeByteOffset}`);
         activity.deadlines = null;
         repaint(); saveConv();
         // Deadline with retained text continues the suffix; a deadline before
@@ -251,11 +261,11 @@ async function complete() {
     const message = userStopped ? "stopped"
       : aborted ? "Connection to the router was lost while streaming — the stream was cut before completion, not stopped by you. Retry to continue."
       : (e?.message || "Chat request failed");
-    if (/TIMEOUT_UPSTREAM_READ_IDLE/.test(message)) {
-      progress('Upstream read-idle deadline reached');
-      k.timeoutHelp = 'The upstream stopped sending bytes. Router status frames do not extend this timer. Adjust KONO_UPSTREAM_READ_IDLE_MS in server settings if this provider needs longer; shorter request deadlines still apply. Text-only recovery is controlled by Read-idle text continuation attempts.';
-    } else if (chatDeadlineError(message) && message !== "stopped") {
-      k.timeoutHelp = 'The overall stream deadline was reached. Raise it with KONO_CHAT_OVERALL_DEADLINE_MS (or the per-mode KONO_CHAT_TIMEOUT_<MODE>_MS) in Settings → Server environment, and control automatic text-only continuation with Deadline auto-continuations in Settings. A limit emitting this message outside the router (client/proxy) cannot be changed here.';
+    // No read-idle branch: its help text pointed at env vars and settings
+    // the revamp removed (see the revamp test "timeoutHelp names no dead
+    // env vars" — a read-idle error carries no timeoutHelp at all).
+    if (chatDeadlineError(message) && message !== "stopped") {
+      k.timeoutHelp = 'The server run wall budget ended this reply (KONO_RUN_WALL_BUDGET_MS). It usually continues on its own — see "Auto-continue after the answer is cut short" in Settings. The budget lives on the server, not in this browser.';
     }
     k.error = k.partial ? `Partial response — ${message}. Excluded from future model context.` : message;
   }

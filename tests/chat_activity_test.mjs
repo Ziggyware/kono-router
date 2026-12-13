@@ -10,16 +10,16 @@ const code = errorInfoSource + '\n' + streamSource + '\n' + deadlineSource + '\n
 function harness(frames, stream = true) {
   let clock = 0, interval, cleared = 0;
   const phases = [], nodes = new Map();
-  for (const [id, value] of Object.entries({ '#pmax':'', '#psys':'', '#pmodel':'', '#ptemp':'0.5', '#peffort':'' })) nodes.set(id, { value });
+  for (const [id, value] of Object.entries({ '#pmax':'', '#psys':'', '#cmodel':'', '#ptemp':'0.5', '#peffort':'' })) nodes.set(id, { value });
   nodes.set('#pstream', { checked: stream }); nodes.set('#pauto', { checked: false });
   nodes.set('#csend', {}); nodes.set('#cstop', {});
   const ctx = vm.createContext({
-    preferences: { deadlineWarningSeconds:10, idleContinuations:1 },
+    preferences: { deadlineWarningSeconds:10 },
     performance: { now: () => clock }, Date, AbortController, TextEncoder, console,
     setInterval: fn => (interval = fn, 5), clearInterval: () => { cleared++; },
     requestAnimationFrame: () => 1, cancelAnimationFrame() {},
     $: selector => nodes.get(selector), conv: { messages: [] }, chatGeneration: 1, chatCtl: null,
-    generationSettings: () => ({ sampling:{}, rounds:0 }), KONO_CONFIG: { models:{auto:'auto'} },
+    generationSettings: () => ({ sampling:{}, rounds:0, model:'auto' }), KONO_CONFIG: { models:{auto:'auto'} },
     msgEl: () => ({ querySelector: () => null }), thread: { append(){}, scrollTop:0, scrollHeight:0 },
     wireHistory: a => a, chatTokenBudget: () => 100, wsp: {runnerOk:false, open:false},
     chatRequest: async () => ({ headers: new Headers(), ok:true, json: async () => ({choices:[{message:{content:'buffered'},finish_reason:'stop'}]}) }),
@@ -95,18 +95,18 @@ test('deadline continuation retains unicode prefix and disables tools in resumed
   assert.equal(requests[1].messages.at(-2).content, 'café 🌍');
 });
 
-test('read-idle timeout continues text once without enabling tools', async () => {
+test('read-idle timeout ends the turn partial: no idle auto-continuation, no help text', async () => {
   const h=harness([]), requests=[];
   h.ctx.chatRequest=async(_url,options)=>{requests.push(options.body);return {headers:new Headers(),ok:true};};
   h.ctx.sse=async function*(){
-    yield {data:JSON.stringify({choices:[{delta:{content:requests.length===1?'prefix':' suffix'}}]}),comment:''};
-    if(requests.length===1) yield {data:JSON.stringify({error:{message:'TIMEOUT_UPSTREAM_READ_IDLE: 30000ms'}}),comment:''};
-    else yield {data:'[DONE]',comment:''};
+    yield {data:JSON.stringify({choices:[{delta:{content:'prefix'}}]}),comment:''};
+    yield {data:JSON.stringify({error:{message:'TIMEOUT_UPSTREAM_READ_IDLE: 30000ms'}}),comment:''};
   };
   await h.ctx.complete();
-  assert.equal(requests.length,2);assert.equal(requests[1].tool_choice,'none');
-  assert.equal(h.ctx.conv.messages[0].content,'prefix suffix');
-  assert.equal(h.ctx.conv.messages[0]._m.error,undefined);
+  assert.equal(requests.length,1, 'a read-idle error must not auto-continue');
+  assert.equal(h.ctx.conv.messages[0].content,'prefix');
+  assert.equal(h.ctx.conv.messages[0]._m.partial,true);
+  assert.equal(h.ctx.conv.messages[0]._m.timeoutHelp, undefined, 'no dead-env-var help text is attached to a read-idle error');
 });
 test('read-idle after executed tools stays partial and is never retried', async () => {
   const status={type:'tool_round',stage:'completed',round:1,tools:[{name:'fs_write',ok:true}]};
@@ -116,7 +116,8 @@ test('read-idle after executed tools stays partial and is never retried', async 
   let requests=0;h.ctx.chatRequest=async()=>{requests++;return {headers:new Headers(),ok:true};};
   await h.ctx.complete();assert.equal(requests,1);
   assert.equal(h.ctx.conv.messages[0]._m.partial,true);
-  assert.match(h.ctx.conv.messages[0]._m.timeoutHelp,/KONO_UPSTREAM_READ_IDLE_MS/);
+  assert.equal(h.ctx.conv.messages[0]._m.timeoutHelp, undefined);
+  assert.doesNotMatch(h.ctx.conv.messages[0]._m.error, /KONO_UPSTREAM_READ_IDLE_MS/);
 });
 test('deadline frames show liveness without resetting model progress',async()=>{
  const h=harness([{data:JSON.stringify({kono:{type:'deadlines',global_remaining_ms:40000,read_idle:null},choices:[]}),comment:''},{data:'[DONE]',comment:''}]);

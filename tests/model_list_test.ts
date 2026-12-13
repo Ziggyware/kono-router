@@ -15,7 +15,7 @@ Deno.test("server and browser defaults agree on model lanes and chat generation"
   for (const [name, id] of Object.entries(MODEL_LANES)) {
     if (KONO_CONFIG.models[name] !== id) throw new Error(`browser model lane ${name} drifted from server: ${KONO_CONFIG.models[name]} != ${id}`);
   }
-  if (KONO_CONFIG.chatParams.pmodel !== DEFAULT_MODEL_ID) throw new Error("browser default model differs from the server default");
+  if (KONO_CONFIG.models.auto !== DEFAULT_MODEL_ID) throw new Error("browser default model differs from the server default");
   if (Number(KONO_CONFIG.chatParams.ptemp) !== DEFAULT_TEMPERATURE) throw new Error("browser default temperature differs from the server default");
   for (const [key, value] of Object.entries(IMAGE_GENERATION_DEFAULTS)) {
     if (KONO_CONFIG.images[key] !== value) throw new Error(`browser image default ${key} differs from the server default`);

@@ -33,14 +33,14 @@ try {
   await page.check('#pref-timestamps');
   await page.uncheck('#pref-drafts');
   await page.uncheck('#pref-spellcheck');
-  await page.fill('#pref-timeout', '300');
-  await page.locator('#pref-timeout').press('Tab');
+  await page.fill('#pref-deadlineWarningSeconds', '30');
+  await page.locator('#pref-deadlineWarningSeconds').press('Tab');
   await page.uncheck('#pstream');
-  await page.fill('#pref-timeout', '-1');
-  await page.locator('#pref-timeout').press('Tab');
-  assert.equal(await page.evaluate(() => preferences.timeout), 300);
+  await page.fill('#pref-deadlineWarningSeconds', '-1');
+  await page.locator('#pref-deadlineWarningSeconds').press('Tab');
+  assert.equal(await page.evaluate(() => preferences.deadlineWarningSeconds), 30);
   await page.reload();
-  assert.equal(await page.inputValue('#pref-timeout'), '300');
+  assert.equal(await page.inputValue('#pref-deadlineWarningSeconds'), '30');
   assert.equal(await page.inputValue('#pref-width'), 'wide');
   assert.equal(await page.evaluate(() => document.querySelector('#cinput').spellcheck), false);
   await page.evaluate(() => closeSettings());
@@ -60,7 +60,7 @@ try {
     catch (error) { return { failed: error.name === 'TimeoutError', observed }; }
     finally { AbortSignal.timeout = native; }
   });
-  assert.deepEqual(timeout, { failed: true, observed: 300000 });
+  assert.deepEqual(timeout, { failed: true, observed: 1800000 });
   for (const width of [1440, 768, 390]) {
     await page.setViewportSize({ width, height: 900 });
     for (const view of ['chat', 'media', 'tools', 'traces']) {
@@ -77,7 +77,7 @@ try {
   }
   await page.evaluate(() => localStorage.setItem('nk.preferences', '{malformed'));
   await page.reload();
-  assert.equal(await page.inputValue('#pref-timeout'), '120');
+  assert.equal(await page.inputValue('#pref-deadlineWarningSeconds'), '10');
   assert.notEqual(await page.locator('#csend').evaluate((el) => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
   assert.deepEqual(errors, []);
   await page.evaluate(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw Error(); }; persistPreferences(); Storage.prototype.setItem = set; });

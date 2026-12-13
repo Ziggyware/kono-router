@@ -4,7 +4,7 @@
 const conv = store.get("chat", { messages: [] });
 let attachments = [];
 let chatCtl = null;
-const PARAMS = ["pmodel", "ptemp", "pmax", "peffort", "psys", "pstream", "pauto", "ptop-p", "pfrequency-penalty", "ppresence-penalty", "prepetition-penalty", "ptop-k", "ptop-a", "pmin-p", "pseed", "pstop", "pformat", "plogit-bias", "pparallel-tools", "ptool-choice", "preasoning", "ptool-rounds", "pcontinue", "pcontinue-rounds", "ptext-size", "pcode-wrap", "pbudget-cap", "p-builder-temperature", "p-builder-max-tokens", "pgate", "pgate-rounds", "prunner", "plearning", "pworkspace-rag", "pshow-diffs", "pauto-fix", "pimage-size", "pimage-count"];
+const PARAMS = ["ptemp", "pmax", "peffort", "psys", "pstream", "pauto", "ptop-p", "pfrequency-penalty", "ppresence-penalty", "prepetition-penalty", "ptop-k", "ptop-a", "pmin-p", "pseed", "pstop", "pformat", "plogit-bias", "pparallel-tools", "ptool-choice", "preasoning", "pwork-style", "pkeep-working", "pverify", "pshow-me", "ptext-size", "pcode-wrap", "p-builder-temperature", "p-builder-max-tokens", "prunner", "plearning", "pworkspace-rag", "ppreamble", "ptests", "pauto-fix", "pimage-size", "pimage-count"];
 let chatGeneration = 0;
 let densityPref = store.get("density") === "compact" ? "compact" : "comfortable";
 let reducedPref = store.get("reduced") === true;
@@ -64,7 +64,7 @@ function prefillConnection() {
   $("#set-cstat").textContent = "";
 }
 function exportChat() {
-  const blob = new Blob([JSON.stringify({ model: $("#pmodel").value, system: $("#psys").value, messages: conv.messages.map((m) => ({ ...wire(m), ...(m.reasoning_content ? { reasoning_content: m.reasoning_content } : {}) })) }, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify({ model: $("#cmodel").value, system: $("#psys").value, messages: conv.messages.map((m) => ({ ...wire(m), ...(m.reasoning_content ? { reasoning_content: m.reasoning_content } : {}) })) }, null, 2)], { type: "application/json" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `kono-chat-${Date.now()}.json`; a.click(); URL.revokeObjectURL(a.href);
 }
 function confirmDialog(msg, ok, label = "Clear all") {
@@ -101,17 +101,30 @@ function applyChatPreferences() {
   document.documentElement.dataset.chatSize = $("#ptext-size").value;
   document.documentElement.dataset.codeWrap = $("#pcode-wrap").checked ? "1" : "0";
 }
+let prevAutoFix = $("#pauto-fix")?.checked ?? true;
 function saveParams() {
   const p = {};
   for (const id of PARAMS) { const el = $("#" + id); if (!el) continue; p[id] = el.type === "checkbox" ? el.checked : el.value; }
   store.set("params", p);
   applyChatPreferences();
   if (typeof wsp === "object" && p["pauto-fix"] !== undefined) {
-    wsp.autofix = Boolean(p["pauto-fix"]);
-    store.set("wsp.autofix", wsp.autofix);
-    const eb = document.getElementById("wi-autofix");
-    if (eb) { eb.setAttribute("aria-pressed", String(wsp.autofix)); eb.textContent = `auto-fix ${wsp.autofix ? "on" : "off"}`; }
+    const now = Boolean(p["pauto-fix"]);
+    wsp.autofix = now;
+    store.set("wsp.autofix", now);
+    // Enabling via Settings evaluates existing errors right away (what the
+    // old workspace-kit duplicate used to do — the Settings toggle is now
+    // the only auto-fix control).
+    if (prevAutoFix === false && now && typeof wsp === "object") {
+      wsp.fixSig = "";
+      wsp.autoChain = 0;
+      wsp.chainWarned = false;
+      if (typeof wspConBadge === "function") wspConBadge();
+    }
+    prevAutoFix = now;
   }
+  // Behavior selects / mode summary stay live on any param change.
+  if (typeof renderModePicker === "function") renderModePicker();
+  if (typeof syncShowMeToPreferences === "function") syncShowMeToPreferences();
 }
 for (const id of PARAMS) {
   const el = $("#" + id);

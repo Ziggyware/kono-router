@@ -98,7 +98,7 @@ export async function runTracedTool(
   c: Context,
   parent: Span,
   call: { id: string; name: string; arguments: unknown },
-  o: { locals: Json; timeoutMs?: number; signal?: AbortSignal },
+  o: { locals: Json; timeoutMs?: number; signal?: AbortSignal; declared?: Iterable<string> },
 ): Promise<ToolExecution> {
   const span = parent.child("tool", { name: call.name, id: call.id });
   // Keep one inspectable request/response pair per tool span. The trace panel
@@ -131,9 +131,17 @@ export async function runTracedTool(
         timeoutMs: o.timeoutMs,
         signal: o.signal,
         now: Date.now(),
+        declared: o.declared,
         event: (name, attrs) => span.event(name, traceAttrs(attrs ?? {})),
       });
-      guardRecord(guard, call.name, call.arguments, execution, { stateful: isStatefulTool(call.name) });
+      // A declared-set refusal executed nothing: it must not be recorded as
+      // a guard failure (an identical retry would otherwise escalate to
+      // REPEATED_CALL instead of repeating the honest refusal). Every other
+      // outcome records exactly as before — successes included, or
+      // deterministic replay loses its record.
+      if (execution.ok || execution.code !== "TOOL_NOT_DECLARED") {
+        guardRecord(guard, call.name, call.arguments, execution, { stateful: isStatefulTool(call.name) });
+      }
     }
   } else {
     execution = await executeTool(call.name, call.arguments, {
@@ -143,9 +151,12 @@ export async function runTracedTool(
       timeoutMs: o.timeoutMs,
       signal: o.signal,
       now: Date.now(),
+      declared: o.declared,
       event: (name, attrs) => span.event(name, traceAttrs(attrs ?? {})),
     });
   }
+  // A refused call executed nothing, so it never enters skill telemetry either.
+  if (!execution.ok && execution.code === "TOOL_NOT_DECLARED") executed = false;
   span.io("response", execution.ok
     ? { ok: true, result: execution.result, repaired: execution.repaired, repairs: execution.repairs, truncated: execution.truncated }
     : { ok: false, code: execution.code, error: execution.error, issues: execution.issues });

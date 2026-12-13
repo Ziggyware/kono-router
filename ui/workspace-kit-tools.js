@@ -149,7 +149,6 @@ function renderKit() {
     ["debug", "bug", "bug", "Runtime debug", "Live exceptions + code excerpts"],
     ["test", "check", "check", "Run browser tests", `${liveWsFiles().filter((f) => /\.test\./.test(f.path)).length} test file(s) in workspace`],
     ["fix", "sparkles", "sparkles", "Fix errors & warnings with AI", wspHasFindings() ? `${wspErrorCount()} error(s) · ${wspWarningCount()} warning(s) ready to review` : "Send diagnostics to the agent"],
-    ["autofix", "toggle", "wand", `Auto-fix: ${wsp.autofix ? "on" : "off"}`, "Automatically fix new build errors and reviewable warnings"],
     ["rebuild", "refresh", "refresh", "Rebuild preview", "Clear cache & re-run entry point"],
   ].filter(([, , , t, d]) => (kit.cat === "all" || kit.cat === "verify") && match(t, d, "verify check debug test"));
 
@@ -206,15 +205,6 @@ async function kitAction(act, id) {
   if (act === "debug") return kitRuntimeDebug();
   if (act === "test") return kitRunTests();
   if (act === "fix") { if (wspHasFindings()) return wspFix(); return kitRuntimeDebug(); }
-  if (act === "autofix") {
-    wsp.autofix = !wsp.autofix; store.set("wsp.autofix", wsp.autofix);
-    clearTimeout(wsp.fixTimer); wsp.fixArmed = 0; wsp.autoChain = 0; wsp.chainWarned = false;
-    if (wsp.autofix) { wsp.fixSig = ""; wspConBadge(); } // enabling evaluates existing errors and warnings right away
-    const eb = $("#wi-autofix");
-    if (eb) { eb.setAttribute("aria-pressed", String(wsp.autofix)); eb.textContent = `auto-fix ${wsp.autofix ? "on" : "off"}`; }
-    const p = $("#pauto-fix"); if (p) { p.checked = wsp.autofix; if (typeof saveParams === "function") saveParams(); }
-    renderKit(); toast(`auto-fix ${wsp.autofix ? "on" : "off"}`); return;
-  }
   if (act === "rebuild") { wsp.cache.clear(); wsReadFailures.clear(); await wsRefresh(true); kitTab("preview", { user: true }); wspBuild(); return; }
   if (act === "qtool") return kitQuickToolForm("fs_grep");
   if (act === "plane") return openChatToolsDrawer(id);

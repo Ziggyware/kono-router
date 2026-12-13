@@ -158,7 +158,7 @@
               <button role="menuitem" id="cparallel-run" data-cm="parallel">Compare models</button>
             </div>
           </div>
-          <label class="cmodel-wrap" title="Model for this chat — the same setting as in Settings"><span>model</span><input id="cmodel" list="modellist" autocomplete="off" spellcheck="false" aria-label="Model for this chat"></label>
+          <label class="cmodel-wrap" title="Model for this chat"><span>model</span><input id="cmodel" list="modellist" autocomplete="off" spellcheck="false" aria-label="Model for this chat"></label>
           <button class="btn q" id="cexpand" type="button" title="Expand editor mode" aria-label="Expand editor" aria-pressed="false"><svg aria-hidden="true"><use href="#i-expand"/></svg></button>
           <button class="btn q" id="cside" title="Settings" aria-label="Open settings"><svg aria-hidden="true"><use href="#i-sliders"/></svg></button>
         </div>
@@ -654,18 +654,56 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
       </div>
       <div class="sheet-b">
         <nav class="settings-nav" aria-label="Settings sections">
-          <button type="button" data-settings-target="settings-appearance" aria-current="location">Appearance</button>
-          <button type="button" data-settings-target="settings-behavior">Conversation</button>
+          <button type="button" data-settings-target="settings-task-modes" aria-current="location">Task modes</button>
+          <button type="button" data-settings-target="settings-appearance">Appearance</button>
+          <button type="button" data-settings-target="settings-behavior">Display</button>
           <button type="button" data-settings-target="settings-components">Interface components</button>
           <button type="button" data-settings-target="settings-editor">Code editor</button>
           <button type="button" data-settings-target="settings-source">Source boosting</button>
-          <button type="button" data-settings-target="settings-generation">Generation</button>
-          <button type="button" data-settings-target="settings-ai-features">AI features</button>
+          <button type="button" data-settings-target="settings-generation">Code generation</button>
+          <button type="button" data-settings-target="settings-code-improvement">Code improvement</button>
           <button type="button" data-settings-target="settings-connection">Connection</button>
           <button type="button" data-settings-target="settings-environment">Server environment</button>
           <button type="button" data-settings-target="settings-data">Data</button>
           <button type="button" data-settings-target="settings-about">About</button>
         </nav>
+        <div class="setgroup" id="settings-task-modes">
+          <div class="setgroup-h"><svg aria-hidden="true"><use href="#i-sparkles"/></svg>
+            <div><b>Task modes</b><small>Pick one or more — the behavior below follows the modes, in the order you pick them</small></div>
+          </div>
+          <div id="mode-picker" role="group" aria-label="Task modes">
+            <button type="button" class="chip" data-mode="build" aria-pressed="true">Expand/Build</button>
+            <button type="button" class="chip" data-mode="find" aria-pressed="false">Find bugs</button>
+            <button type="button" class="chip" data-mode="fix" aria-pressed="false">Fix bugs</button>
+            <button type="button" class="chip" data-mode="tests" aria-pressed="false">Make tests</button>
+            <button type="button" class="chip" data-mode="review" aria-pressed="false">Review</button>
+            <button type="button" class="chip" data-mode="refactor" aria-pressed="false">Refactor</button>
+            <button type="button" class="chip" data-mode="improve" aria-pressed="false">Improve</button>
+            <button type="button" class="chip" data-mode="explain" aria-pressed="false">Explain/Debug</button>
+            <button type="button" class="chip" data-mode="optimize" aria-pressed="false">Optimize</button>
+            <button type="button" class="chip" data-mode="document" aria-pressed="false">Document</button>
+            <button type="button" class="chip" data-mode="plan" aria-pressed="false">Plan</button>
+            <button type="button" class="chip" data-mode="secure" aria-pressed="false">Secure</button>
+            <button type="button" class="chip" data-mode="cleanup" aria-pressed="false">Clean up</button>
+            <button type="button" class="chip" data-mode="migrate" aria-pressed="false">Migrate</button>
+            <button type="button" class="chip" data-mode="design" aria-pressed="false">Design</button>
+            <button type="button" class="chip" data-mode="gather" aria-pressed="false">Gather requirements</button>
+          </div>
+          <div class="model-hint"><span id="mode-summary"></span><span id="mode-custom" hidden> · Custom</span></div>
+        </div>
+        <div class="setgroup" id="settings-component-modes">
+          <div class="setgroup-h"><svg aria-hidden="true"><use href="#i-grid"/></svg>
+            <div><b>Modes per component</b><small>When your message works on a component, its modes apply instead of the global modes above. No component, or no assignment, means the global modes apply. Components come from the code index — never a list you type.</small></div>
+          </div>
+          <div class="setrow">
+            <div><div class="lbl">Component</div><div class="dim">Pick a component, then pick its modes below</div></div>
+            <select id="component-select" aria-label="Component"><option value="">Loading components…</option></select>
+          </div>
+          <div id="component-mode-picker" role="group" aria-label="Modes for the selected component"></div>
+          <div class="model-hint"><span id="component-mode-summary"></span></div>
+          <div class="model-hint"><span id="component-active-hint"></span></div>
+          <div id="component-assignments" aria-label="Components with assigned modes"></div>
+        </div>
         <div class="setgroup" id="settings-appearance">
           <div class="setgroup-h"><svg aria-hidden="true"><use href="#i-moon"/></svg>
             <div><b>Appearance</b><small>Theme, density, motion</small></div>
@@ -693,8 +731,16 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
         </div>
 
         <div class="setgroup" id="settings-behavior">
-          <div class="setgroup-h"><div><b>Conversation</b><small>Saved on this device, separate from generation options</small></div></div>
+          <div class="setgroup-h"><div><b>Display</b><small>Saved on this device, separate from generation options</small></div></div>
           <div id="preference-fields"></div>
+          <div class="setrow">
+            <div><div class="lbl">Chat text size</div><div class="dim">Adjust message readability</div></div>
+            <select id="ptext-size" aria-label="Chat text size"><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option></select>
+          </div>
+          <div class="setrow">
+            <div><div class="lbl">Wrap code lines</div><div class="dim">Wrap long lines instead of scrolling sideways</div></div>
+            <div class="toggle"><input type="checkbox" id="pcode-wrap" aria-label="Wrap code lines"><div class="thumb"></div></div>
+          </div>
           <button class="btn q" id="reset-preferences" type="button">Restore preference defaults</button>
           <p id="preference-status" role="status" class="dim"></p>
         </div>
@@ -718,14 +764,35 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           <p class="improvement-status dim" role="status">Off</p>
           <p class="dim">Requires browser history storage and complete static checks. Existing file hash guards protect stale writes; this is not a transactional multi-file operation. Static checks do not prove behavior or performance. Export history and use version control for backups.</p>
         </div>
+        <div class="setgroup" id="settings-how-it-works">
+          <div class="setgroup-h"><svg aria-hidden="true"><use href="#i-sliders"/></svg>
+            <div><b>How it works</b><small>Behavior choices — the router derives the low-level settings from these</small></div>
+          </div>
+          <div class="setrow">
+            <div><div class="lbl">Work style</div><div class="dim">How deep the agent goes: quick for small answers, thorough for most work, deep for hard problems</div></div>
+            <select id="pwork-style" aria-label="Work style"><option value="quick">Quick</option><option value="thorough" selected>Thorough</option><option value="deep">Deep</option></select>
+          </div>
+          <div class="setrow">
+            <div><div class="lbl">Keep working</div><div class="dim">On: the agent keeps going until the answer is done. Off: it stops and asks instead.</div></div>
+            <div class="toggle"><input type="checkbox" id="pkeep-working" aria-label="Keep working" checked><div class="thumb"></div></div>
+          </div>
+          <div class="setrow">
+            <div><div class="lbl">Verify</div><div class="dim">How hard the build is checked before you see it: light skips the gate, standard checks when relevant, strict always checks</div></div>
+            <select id="pverify" aria-label="Verify"><option value="light">Light</option><option value="standard" selected>Standard</option><option value="strict">Strict</option></select>
+          </div>
+          <div class="setrow">
+            <div><div class="lbl">Show me</div><div class="dim">How much tool detail to show: concise hides most of it, verbose shows everything</div></div>
+            <select id="pshow-me" aria-label="Show me"><option value="concise">Concise</option><option value="standard" selected>Standard</option><option value="verbose">Verbose</option></select>
+          </div>
+          <div id="how-preference-fields"></div>
+        </div>
         <div class="setgroup settings-generation" id="settings-generation">
           <div class="setgroup-h"><svg aria-hidden="true"><use href="#i-sliders"/></svg>
-            <div><b>Model &amp; generation</b><small>Defaults for new chat messages</small></div>
+            <div><b>Code generation</b><small>Defaults for new chat messages</small></div>
           </div>
           <div class="model-picker">
             <div class="setrow">
-              <div><div class="lbl">Default model</div><div class="dim">Any router-compatible ID or lane</div></div>
-              <div class="field"><input id="pmodel" autocomplete="off" list="modellist" aria-label="Default model" role="combobox" aria-autocomplete="list" aria-controls="model-results"></div>
+              <div><div class="lbl">Model browser</div><div class="dim">Filter and pick the model for this chat — the composer model above is the single source</div></div>
             </div>
             <div class="model-filter"><select id="model-cap" aria-label="Filter by capability"><option value="">Any capability</option><option value="reasoning">Reasoning</option><option value="vision">Vision</option><option value="code">Code</option></select><select id="model-context" aria-label="Minimum context window"><option value="0">Any context</option><option value="8192">8k+ context</option><option value="32768">32k+ context</option><option value="65536">64k+ context</option><option value="128000">128k+ context</option></select></div>
             <div id="model-results" class="model-results" role="listbox" aria-label="Matching models" hidden></div>
@@ -737,33 +804,29 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
             <input id="ptemp" type="range" min="0" max="2" step="0.05" aria-label="Temperature">
           </div>
           <div class="setrow">
-            <div><div class="lbl">Top-p sampling</div><div class="dim">Empty uses the provider default</div></div>
-            <input id="ptop-p" type="number" min="0" max="1" step="0.05" placeholder="default" aria-label="Top-p sampling">
-          </div>
-          <div class="setrow">
-            <div><div class="lbl">Repetition penalty</div><div class="dim">1.0 is neutral; empty uses the provider default</div></div>
-            <input id="prepetition-penalty" type="number" min="0" max="2" step="0.05" placeholder="default" aria-label="Repetition penalty">
-          </div>
-          <div class="setrow">
-            <div><div class="lbl">Frequency penalty</div><div class="dim">Discourage tokens already used often (−2 to 2)</div></div>
-            <input id="pfrequency-penalty" type="number" min="-2" max="2" step="0.05" placeholder="default" aria-label="Frequency penalty">
-          </div>
-          <div class="setrow">
-            <div><div class="lbl">Presence penalty</div><div class="dim">Encourage new topics (−2 to 2)</div></div>
-            <input id="ppresence-penalty" type="number" min="-2" max="2" step="0.05" placeholder="default" aria-label="Presence penalty">
-          </div>
-          <div class="setrow">
-            <div><div class="lbl">Max output tokens</div><div class="dim">Empty = use the automatic budget</div></div>
+            <div><div class="lbl">Max output tokens (empty = follow work style)</div><div class="dim">A per-reply override; empty follows the work style above</div></div>
             <input id="pmax" type="number" min="1" max="32768" step="1" placeholder="auto" aria-label="Maximum output tokens" aria-describedby="token-hint">
           </div>
-          <div class="setrow">
-            <div><div class="lbl">Automatic output cap</div><div class="dim">Upper limit when a context window is known</div></div>
-            <input id="pbudget-cap" type="number" min="128" max="32768" step="128" aria-label="Automatic output token cap" aria-describedby="token-hint">
-          </div>
           <div id="token-hint" class="model-hint" aria-live="polite">Auto uses a conservative budget when context is known.</div>
-          <details class="settings-advanced">
+          <details class="settings-advanced" id="settings-sampling">
             <summary>Advanced sampling and request options</summary>
             <div class="settings-advanced-body">
+              <div class="setrow">
+                <div><div class="lbl">Top-p sampling</div><div class="dim">Empty uses the provider default</div></div>
+                <input id="ptop-p" type="number" min="0" max="1" step="0.05" placeholder="default" aria-label="Top-p sampling">
+              </div>
+              <div class="setrow">
+                <div><div class="lbl">Repetition penalty</div><div class="dim">1.0 is neutral; empty uses the provider default</div></div>
+                <input id="prepetition-penalty" type="number" min="0" max="2" step="0.05" placeholder="default" aria-label="Repetition penalty">
+              </div>
+              <div class="setrow">
+                <div><div class="lbl">Frequency penalty</div><div class="dim">Discourage tokens already used often (−2 to 2)</div></div>
+                <input id="pfrequency-penalty" type="number" min="-2" max="2" step="0.05" placeholder="default" aria-label="Frequency penalty">
+              </div>
+              <div class="setrow">
+                <div><div class="lbl">Presence penalty</div><div class="dim">Encourage new topics (−2 to 2)</div></div>
+                <input id="ppresence-penalty" type="number" min="-2" max="2" step="0.05" placeholder="default" aria-label="Presence penalty">
+              </div>
               <div class="setrow">
                 <div><div class="lbl">Top-k</div><div class="dim">Keep the top K token candidates (1–500)</div></div>
                 <input id="ptop-k" type="number" min="1" max="500" step="1" placeholder="default" aria-label="Top-k sampling">
@@ -833,47 +896,15 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
             <div><div class="lbl">Router tools</div><div class="dim">Tools are supplied by the router behind the scenes — its full tool plane (web, files, vector memory + RAG, forge) runs in a server-side agent loop. Nothing to paste, prompt or hand-feed.</div></div>
             <div class="toggle"><input type="checkbox" id="pauto" aria-label="Enable router tools"><div class="thumb"></div></div>
           </div>
-          <div class="setrow">
-            <div><div class="lbl">Tool rounds</div><div class="dim">Maximum router tool iterations (0–32)</div></div>
-            <input id="ptool-rounds" type="number" min="0" max="128" step="1" aria-label="Tool rounds">
-          </div>
-          <div class="setrow">
-            <div><div class="lbl">Continue incomplete answers</div><div class="dim">Retry when the model stops before finishing</div></div>
-            <div class="toggle"><input type="checkbox" id="pcontinue" aria-label="Continue incomplete answers"><div class="thumb"></div></div>
-          </div>
-          <div class="setrow">
-            <div><div class="lbl">Continuation rounds</div><div class="dim">Extra attempts (0–6)</div></div>
-            <input id="pcontinue-rounds" type="number" min="0" max="6" step="1" aria-label="Continuation rounds">
-          </div>
-          <div class="setrow">
-            <div><div class="lbl">Chat text size</div><div class="dim">Adjust message readability</div></div>
-            <select id="ptext-size" aria-label="Chat text size"><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option></select>
-          </div>
-          <div class="setrow">
-            <div><div class="lbl">Wrap code lines</div><div class="dim">Wrap long lines instead of scrolling sideways</div></div>
-            <div class="toggle"><input type="checkbox" id="pcode-wrap" aria-label="Wrap code lines"><div class="thumb"></div></div>
-          </div>
           <div class="row settings-actions">
             <button class="btn q" id="p-reset-defaults" type="button">Restore generation defaults</button>
             <button class="btn q" id="cexport" type="button">Export chat</button>
           </div>
         </div>
 
-        <div class="setgroup" id="settings-ai-features">
+        <div class="setgroup" id="settings-code-improvement">
           <div class="setgroup-h"><svg aria-hidden="true"><use href="#i-cpu"/></svg>
-            <div><b>AI features</b><small>Configure routing, tools, retrieval, verification, and media</small></div>
-          </div>
-          <div class="setrow">
-            <div><div class="lbl">Build verification gate</div><div class="dim">After code changes, the router can run static/runtime checks and ask the model to fix failures. <code>auto</code> runs when relevant; <code>always</code> forces it; <code>off</code> disables it.</div></div>
-            <select id="pgate" aria-label="Build verification gate">
-              <option value="auto">auto</option>
-              <option value="always">always</option>
-              <option value="off">off</option>
-            </select>
-          </div>
-          <div class="setrow">
-            <div><div class="lbl">Gate rounds</div><div class="dim">Maximum verification/fix rounds when the build gate is active (1–12)</div></div>
-            <input id="pgate-rounds" type="number" min="1" max="12" step="1" aria-label="Build gate rounds">
+            <div><b>Code improvement</b><small>Retrieval, learning, verification runner, and auto-fix</small></div>
           </div>
           <div class="setrow">
             <div><div class="lbl">Local browser runner</div><div class="dim">Allow the router to use this browser's sandbox runner for local tool execution and verification when available</div></div>
@@ -888,12 +919,16 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
             <div class="toggle"><input type="checkbox" id="pworkspace-rag" aria-label="Enable local RAG workspace context"><div class="thumb"></div></div>
           </div>
           <div class="setrow">
-            <div><div class="lbl">Diff previews for file updates</div><div class="dim">Show live unified-diff previews (green <code>+</code> / red <code>-</code>) for tool-driven file edits and patches</div></div>
-            <div class="toggle"><input type="checkbox" id="pshow-diffs" aria-label="Show diff previews for file updates"><div class="thumb"></div></div>
+            <div><div class="lbl">Include workspace brief</div><div class="dim">Tell the model what project exists, what the preview runs and what is broken, before it answers</div></div>
+            <div class="toggle"><input type="checkbox" id="ppreamble" aria-label="Include workspace brief" checked><div class="thumb"></div></div>
           </div>
           <div class="setrow">
             <div><div class="lbl">Auto-fix workspace errors</div><div class="dim">Automatically ask the agent to fix detected build/runtime errors in the workspace</div></div>
             <div class="toggle"><input type="checkbox" id="pauto-fix" aria-label="Enable workspace auto-fix"><div class="thumb"></div></div>
+          </div>
+          <div class="setrow">
+            <div><div class="lbl">Acceptance checks</div><div class="dim">One check per line. The agent is asked to cover each with tests; the build gate requires the tests to exist and pass before you see the result.</div></div>
+            <textarea id="ptests" rows="3" placeholder="Clicking Save shows a toast&#10;Empty name is rejected" aria-label="Acceptance checks"></textarea>
           </div>
           <details class="settings-advanced">
             <summary class="settings-advanced-summary"><span>Image generation defaults</span><small>Default size and count for Media</small></summary>
@@ -1381,6 +1416,8 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/viz-charts-extra.js"></script>
 <script src="/ui/viz-dag.js"></script>
 <script src="/ui/chat.js"></script>
+    <script src="/ui/task-modes.js"></script>
+    <script src="/ui/task-modes-components.js"></script>
 <script src="/ui/chat-persistence.js"></script>
 <script src="/ui/chat-render.js"></script>
 <script src="/ui/chat-render-timeline.js"></script>

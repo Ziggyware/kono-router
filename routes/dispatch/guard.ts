@@ -4,7 +4,7 @@ import { recordToolExecution } from "../../engine/dispatch.ts";
 import { hydrateToolSkills } from "../../hydrate.ts";
 import type { Json } from "../../types.ts";
 import { TOOL_SKILLS } from "../../state.ts";
-import { executeToolCalls, isStatefulTool, listTools, partitionToolCalls, skillSummary, toolResultContent } from "../../tools.ts";
+import { executeToolCalls, isStatefulTool, listTools, normalizeToolName, partitionToolCalls, skillSummary, toolResultContent } from "../../tools.ts";
 import type { ToolCaps, ToolExecution } from "../../tools.ts";
 import type { Span } from "../../trace.ts";
 import { logErr, traceAttrs } from "../../util.ts";
@@ -23,6 +23,23 @@ export function declaredToolSchema(declared: unknown[], name: string): unknown {
     }
   }
   return undefined;
+}
+
+
+
+/** The declared tool names for a turn, normalized for comparison. Same
+ *  name extraction as declaredToolSchema (a spec's function.name, or the
+ *  entry's own name for a bare declaration), so the enforcement set is
+ *  exactly the set the grader and the model were shown. */
+export function declaredToolNames(declared: unknown[]): Set<string> {
+  const names = new Set<string>();
+  for (const entry of declared ?? []) {
+    if (!entry || typeof entry !== "object") continue;
+    const holder = entry as Json;
+    const fn = (holder.function ?? holder) as Json;
+    if (typeof fn.name === "string" && fn.name) names.add(normalizeToolName(fn.name));
+  }
+  return names;
 }
 
 
@@ -51,7 +68,7 @@ export interface ToolRoundOutcome {
  *  signal, so a fix to the guard applies identically at both entries. */
 export async function executeOwnedToolCalls(
   calls: unknown[],
-  opts: { span?: Span; admin?: boolean; signal?: AbortSignal; now?: number; clientNames?: string[]; caps?: ToolCaps } = {},
+  opts: { span?: Span; admin?: boolean; signal?: AbortSignal; now?: number; clientNames?: string[]; caps?: ToolCaps; declaredTools?: unknown[] } = {},
 ): Promise<ToolRoundOutcome> {
   opts.signal?.throwIfAborted();
   const { mine } = partitionToolCalls(calls, { clientNames: opts.clientNames });
@@ -68,12 +85,23 @@ export async function executeOwnedToolCalls(
     | { kind: "run"; call: NormCall }
     | { kind: "replay"; call: NormCall; content: string }
     | { kind: "blocked"; call: NormCall; entry: GuardEntry }
+    | { kind: "not_declared"; call: NormCall }
     | { kind: "twin"; call: NormCall; of: string };
   const plans: Plan[] = [];
   const toRun: NormCall[] = [];
   const roundKeys = new Map<string, string>();
+  // Declared-set enforcement (Packet B): when the caller passes the turn's
+  // declared tools, a call resolving to a tool outside that set is refused
+  // here — before the guard, before execution — with TOOL_NOT_DECLARED.
+  // Unknown names are NOT refused here: they fall through to UNKNOWN_TOOL
+  // with its did-you-mean hint. No declaredTools means no enforcement.
+  const allowed = opts.declaredTools ? declaredToolNames(opts.declaredTools) : undefined;
   for (const call of mine) {
     const name = call.resolved ?? call.name;
+    if (allowed && call.resolved && !allowed.has(normalizeToolName(call.resolved))) {
+      plans.push({ kind: "not_declared", call });
+      continue;
+    }
     const key = callKeyFor(name, call.arguments);
     const twinOf = roundKeys.get(key);
     if (twinOf !== undefined) { plans.push({ kind: "twin", call, of: twinOf }); continue; }
@@ -99,6 +127,9 @@ export async function executeOwnedToolCalls(
         locals,
         signal: opts.signal,
         now: opts.now,
+        // Belt and braces: the planning loop already filtered undeclared
+        // calls, so this only fires if a future plan path forgets to.
+        ...(allowed ? { declared: allowed } : {}),
         event: (name, attrs) => opts.span?.event(name, traceAttrs(attrs ?? {})),
       },
     )
@@ -112,6 +143,20 @@ export async function executeOwnedToolCalls(
   for (const plan of plans) {
     const call = plan.call;
     const name = call.resolved ?? call.name;
+    if (plan.kind === "not_declared") {
+      // Refused before execution: no guard record, no telemetry, no
+      // 3-failure note — the model sees the refusal and can correct course.
+      // The code + error ride the tool message AND the executed entry, so
+      // the client timeline renders its "Blocked by <mode>" row from either.
+      const error = `TOOL_NOT_DECLARED: ${name} is not in this turn's declared tool set`;
+      const content = JSON.stringify({ error, code: "TOOL_NOT_DECLARED" });
+      messages.push({ role: "tool", tool_call_id: call.id, name: call.name, content });
+      contentById.set(call.id, content);
+      executed.push({ id: call.id, name, ok: false, ms: 0, repaired: false, error, code: "TOOL_NOT_DECLARED" });
+      console.log(`[tools] ${error} (declared ${allowed?.size ?? 0} tools)`);
+      opts.span?.event("tool_not_declared", { tool: name });
+      continue;
+    }
     if (plan.kind === "replay") {
       messages.push({ role: "tool", tool_call_id: call.id, name: call.name, content: plan.content });
       contentById.set(call.id, plan.content);

@@ -95,13 +95,14 @@ $("#ws-open-builder")?.addEventListener("click", () => openAppBuilder());
 $("#ws-open-studio")?.addEventListener("click", () => openWorkspace());
 cmd("workspace", () => openWorkspace(), "builder");
 
-// Model selector in the chat tab itself, two-way synced with Settings.
+// Model selector in the chat tab itself — the composer #cmodel is the
+// single model source (no Settings twin anymore). It persists under the
+// "cmodel" store key and updates the hint on change.
 const cmodelEl = $("#cmodel");
 if (cmodelEl) {
-  cmodelEl.value = $("#pmodel").value;
-  cmodelEl.addEventListener("input", () => { $("#pmodel").value = cmodelEl.value; saveParams(); });
-  cmodelEl.addEventListener("change", () => { if (!cmodelEl.value.trim()) cmodelEl.value = KONO_CONFIG.models.auto; $("#pmodel").value = cmodelEl.value; saveParams(); updateModelHint(); });
-  $("#pmodel").addEventListener("input", () => { if (cmodelEl.value !== $("#pmodel").value) cmodelEl.value = $("#pmodel").value; });
+  cmodelEl.value = store.get("cmodel", cmodelEl.value || KONO_CONFIG.models.auto);
+  cmodelEl.addEventListener("input", () => store.set("cmodel", cmodelEl.value));
+  cmodelEl.addEventListener("change", () => { if (!cmodelEl.value.trim()) cmodelEl.value = KONO_CONFIG.models.auto; store.set("cmodel", cmodelEl.value); updateModelHint(); });
 }
 const amodelEl = $("#amodel");
 if (amodelEl) {

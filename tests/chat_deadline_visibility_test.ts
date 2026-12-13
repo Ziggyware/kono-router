@@ -25,11 +25,6 @@ Deno.test('routing snapshot surfaces tier, remaining tier budget, failure kind a
  assert(view.routingLabel({phase:'ranking'})===null&&view.routingLabel(undefined)===null);
  assert(view.text({...base,routing:{phase:'ranking'}},1000).includes('Routing: ranking'));
 });
-Deno.test('read-idle recovery is bounded, text-only, and never enabled for tool turns',()=>{
- assert(view.canResumeIdle('TIMEOUT_UPSTREAM_READ_IDLE: 30000ms',0,1,true,false));
- for(const args of [[1,1,true,false],[0,0,true,false],[0,1,false,false],[0,1,true,true]])assert(!view.canResumeIdle('TIMEOUT_UPSTREAM_READ_IDLE',...args));
- assert(!view.canResumeIdle('Request cancelled',0,1,true,false));
-});
 Deno.test('communication phase history is deduplicated and bounded without model context',()=>{
  const meta={activity:{started:1000}} as any;
  for(let i=0;i<30;i++){view.record(meta,'phase '+i,1000+i*1000);view.record(meta,'phase '+i,1000+i*1000);}

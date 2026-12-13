@@ -361,10 +361,12 @@ testUi("toolkit wiring: static check -> Fix with AI, enabling autofix evaluates 
     await sleep(40);
     assert(h.chats.length === 1 && /TS2588|constant/.test(h.chats[0].messages.at(-1).content), `Fix with AI after static check must send diagnostics: ${JSON.stringify(h.chats[0]?.messages?.at(-1))}; toasts ${JSON.stringify(h.toasts)}; conversation ${JSON.stringify(h.run(`conv.messages`).slice(-1))}`);
 
-    // Enabling autofix with existing errors evaluates them.
+    // Enabling autofix with existing errors evaluates them — via the
+    // Settings toggle, now the only auto-fix control (the workspace-kit
+    // duplicate is gone).
     h.chats.length = 0;
-    h.run(`wsp.fixSig = ""; wsp.autofix = false;`);
-    h.run(`kitAction("autofix")`);
+    h.run(`wsp.fixSig = ""; document.querySelector("#pauto-fix").checked = false; document.querySelector("#pauto-fix").dispatchEvent(new Event("change", { bubbles: true }));`);
+    h.run(`document.querySelector("#pauto-fix").checked = true; document.querySelector("#pauto-fix").dispatchEvent(new Event("change", { bubbles: true }));`);
     for (let i = 0; i < 100 && h.chats.length === 0; i++) await sleep(10);
     assert(h.chats.length === 1, `enabling autofix with existing errors should trigger a fix evaluation`);
 
