@@ -103,49 +103,44 @@ function turn(opts: {
   return { m, messages };
 }
 
-Deno.test("timeline grouping: thought, commands, seam suppression, final thought", async () => {
+Deno.test("timeline grouping: status labels dropped, one work block per turn", async () => {
   const { m, messages } = turn({
     events: [ev(0, "Routing to a model"), ev(2, "Receiving model tool request"), ev(3, RUN1), ev(5, SEAM1), ev(6, "Receiving response")],
     executed: [{ id: "c1", name: "fs_read", tool: "fs_read", round: 1, ok: true, ms: 12, arguments: '{"path":"a.ts"}', result: "file text" }],
   });
   const api = await loadApi({ messages }, { communicationLog: true, toolOutputChars: 4000 });
   const entries = api.groupTimelineEntries(m._m.communications, api.toolRowsFor(m, 0));
-  eq(entries.length, 3, "entries");
-  eq(entries[0].type, "thought");
-  eq(entries[0].duration, 3);
-  assert((entries[0].lines as string[]).join("|") === "Routing to a model|Receiving model tool request", "thought lines");
-  eq(entries[1].type, "commands");
-  eq(entries[1].round, 1);
-  eq((entries[1].rows as unknown[]).length, 1);
-  eq(entries[2].type, "thought");
-  eq(entries[2].duration, 1);
+  eq(entries.length, 1, "one work entry");
+  eq(entries[0].type, "work");
+  eq((entries[0].rows as unknown[]).length, 1);
   const html = api.timelineHtml(m, 0, { communicationLog: true, toolOutputChars: 4000 });
-  assert(html.includes("Thought for 3 seconds"), "closed thought label");
-  assert(html.includes("Thought for 1 second"), "singular second");
-  assert(html.includes("Ran commands"), "commands label");
+  assert(!html.includes("Thought for"), "no thought rows");
+  assert(!html.includes("Routing to a model"), "routing label never rendered");
+  assert(!html.includes("Receiving model tool request"), "receiving label never rendered");
+  assert(!html.includes("Receiving response"), "receiving label never rendered");
+  assert(!html.includes("Ran commands"), "no Ran commands label");
+  assert(!html.includes("round 1"), "no round number");
+  assert(html.includes("fs_read"), "work block names the tool");
   assert(!html.includes("waiting for model"), "seam is never rendered");
-  assert(!html.includes("Thought for 0 seconds"), "never zero");
   assert(html.includes('<div class="tl-card">'), "card wrapper");
   assert(!html.includes("<details") && !html.includes("<summary") && !html.includes("<ol"), "no outer details/summary/ol");
 });
 
-Deno.test("timeline grouping: zero-duration thought merges into prose lines", async () => {
+Deno.test("timeline grouping: status-only thought renders nothing", async () => {
   const { m, messages } = turn({
     events: [ev(0, "Routing to a model"), ev(0, RUN1)],
     executed: [{ id: "c1", name: "fs_read", tool: "fs_read", round: 1, ok: true, ms: 5, arguments: "{}", result: "x" }],
   });
   const api = await loadApi({ messages }, { communicationLog: true, toolOutputChars: 4000 });
   const entries = api.groupTimelineEntries(m._m.communications, api.toolRowsFor(m, 0));
-  eq(entries.length, 2, "prose + commands");
-  eq(entries[0].type, "prose");
-  eq(entries[0].text, "Routing to a model");
-  eq(entries[1].type, "commands");
+  eq(entries.length, 1, "only the work entry");
+  eq(entries[0].type, "work");
   const html = api.timelineHtml(m, 0, { communicationLog: true, toolOutputChars: 4000 });
   assert(!html.includes("Thought for 0 seconds"), "never zero");
-  assert(html.includes("Routing to a model"), "prose line kept");
+  assert(!html.includes("Routing to a model"), "status line never rendered as prose");
 });
 
-Deno.test("timeline grouping: null-round rows attach to the most recent round; no round makes one unnumbered entry", async () => {
+Deno.test("timeline grouping: null-round rows join the one work block; no round makes one work entry", async () => {
   const { m, messages } = turn({
     events: [ev(0, "Running tool round 1: fs_read"), ev(2, "Tool round 1 finished; waiting for model"), ev(3, "Running tool round 2: fs_write")],
     executed: [
@@ -156,17 +151,15 @@ Deno.test("timeline grouping: null-round rows attach to the most recent round; n
   });
   const api = await loadApi({ messages }, { communicationLog: true, toolOutputChars: 4000 });
   const entries = api.groupTimelineEntries(m._m.communications, api.toolRowsFor(m, 0));
-  const cmds = entries.filter((e) => e.type === "commands");
-  eq(cmds.length, 2, "two commands entries");
-  eq((cmds[0].rows as Array<Record<string, any>>).map((r) => r.callId).join(","), "a", "round 1 keeps only its rows");
-  eq((cmds[1].rows as Array<Record<string, any>>).map((r) => r.callId).join(","), "b,p1", "null-round row attaches to most recent round");
+  eq(entries.length, 1, "one work entry");
+  eq(entries[0].type, "work");
+  eq((entries[0].rows as Array<Record<string, any>>).map((r) => r.callId).join(","), "a,b,p1", "all rows in order, null-round row included");
 
   const plain = turn({ events: [ev(0, "Routing to a model")], toolCalls: [{ id: "p1", function: { name: "fs_read", arguments: "{}" } }] });
   const api2 = await loadApi({ messages: plain.messages }, { communicationLog: true, toolOutputChars: 4000 });
   const entries2 = api2.groupTimelineEntries(plain.m._m.communications, api2.toolRowsFor(plain.m, 0));
-  const cmds2 = entries2.filter((e) => e.type === "commands");
-  eq(cmds2.length, 1, "one unnumbered entry");
-  eq(cmds2[0].round, null);
+  eq(entries2.length, 1, "one work entry");
+  eq(entries2[0].type, "work");
 });
 
 Deno.test("timeline: empty trace renders nothing; communicationLog off renders nothing", async () => {
@@ -178,22 +171,17 @@ Deno.test("timeline: empty trace renders nothing; communicationLog off renders n
   eq(api2.timelineHtml(withEvents.m, 0, { communicationLog: false, toolOutputChars: 4000 }), "");
 });
 
-Deno.test("timeline: running thought stays open as Thinking…; completed thought collapses", async () => {
+Deno.test("timeline: status-only turn renders nothing, live or done", async () => {
   const live = turn({ events: [ev(0, "Routing to a model"), ev(2, "Receiving model tool request")], live: true });
   const api = await loadApi({ messages: live.messages }, { communicationLog: true, toolOutputChars: 4000 });
   const entries = api.groupTimelineEntries(live.m._m.communications, api.toolRowsFor(live.m, 0), true);
-  eq(entries.length, 1);
-  eq(entries[0].duration, null, "live final thought has no duration");
+  eq(entries.length, 0, "status events alone are not entries");
   const html = api.timelineHtml(live.m, 0, { communicationLog: true, toolOutputChars: 4000 }, new Map(), 5);
-  assert(html.includes("Thinking…"), "running label");
-  assert(html.includes("5s elapsed"), "elapsed once >= 1s");
-  assert(html.includes('data-tl-key="thought:0" data-state="open" aria-expanded="true"'), "running entry open");
+  eq(html, "", "no card until there are words or work");
   const done = turn({ events: [ev(0, "Routing to a model"), ev(2, "Receiving model tool request")] });
   const api2 = await loadApi({ messages: done.messages }, { communicationLog: true, toolOutputChars: 4000 });
   const html2 = api2.timelineHtml(done.m, 0, { communicationLog: true, toolOutputChars: 4000 });
-  assert(html2.includes("Thought for 2 seconds"), "closed label");
-  assert(html2.includes('data-tl-key="thought:0" data-state="closed" aria-expanded="false"'), "completed entry collapsed");
-  assert(!html2.includes("Thinking…"), "no thinking label when done");
+  eq(html2, "", "completed status-only turn renders nothing");
 });
 
 Deno.test("timeline: aria-expanded syncs with data-state and user-open survives repaint", async () => {
@@ -205,24 +193,24 @@ Deno.test("timeline: aria-expanded syncs with data-state and user-open survives 
   const prefs = { communicationLog: true, toolOutputChars: 4000 };
   let html = api.timelineHtml(m, 0, prefs);
   const buttons = [...html.matchAll(/<button[^>]*class="tl-(?:row|call)-btn"[^>]*>/g)].map((x) => x[0]);
-  assert(buttons.length >= 3, `expected row+call buttons, got ${buttons.length}`);
+  assert(buttons.length >= 2, `expected work+call buttons, got ${buttons.length}`);
   for (const b of buttons) {
     assert(b.includes('type="button"'), `button type: ${b}`);
     const state = /data-state="(open|closed)"/.exec(b)?.[1];
     const expanded = /aria-expanded="(true|false)"/.exec(b)?.[1];
     eq(expanded, state === "open" ? "true" : "false", `aria-expanded sync: ${b}`);
   }
-  api.tlSetOpen(m, "thought:0", true);
-  assert(api.tlIsOpen(m, "thought:0", false) === true, "tlIsOpen reads m._m");
+  api.tlSetOpen(m, "work", true);
+  assert(api.tlIsOpen(m, "work", false) === true, "tlIsOpen reads m._m");
   html = api.timelineHtml(m, 0, prefs);
-  assert(html.includes('data-tl-key="thought:0" data-state="open" aria-expanded="true"'), "user-open survives repaint");
-  assert(html.includes('data-tl-key="round:1" data-state="closed" aria-expanded="false"'), "untouched entry stays closed");
-  api.tlSetOpen(m, "round:1", false);
+  assert(html.includes('data-tl-key="work" data-state="open" aria-expanded="true"'), "user-open survives repaint");
+  assert(html.includes('data-tl-key="call:c1" data-state="closed" aria-expanded="false"'), "untouched entry stays closed");
+  api.tlSetOpen(m, "work", false);
   html = api.timelineHtml(m, 0, prefs);
-  assert(html.includes('data-tl-key="round:1" data-state="closed"'), "manual close sticks");
+  assert(html.includes('data-tl-key="work" data-state="closed"'), "manual close sticks");
 });
 
-Deno.test("timeline: per-call rows show status marks and never 0ms", async () => {
+Deno.test("timeline: per-call rows show status marks and never show milliseconds", async () => {
   const { m, messages } = turn({
     events: [ev(0, RUN1)],
     executed: [
@@ -237,9 +225,9 @@ Deno.test("timeline: per-call rows show status marks and never 0ms", async () =>
   assert(html.includes('<span class="tl-ok">✓</span>'), "ok mark");
   assert(html.includes('<span class="tl-bad">✗</span>'), "fail mark");
   assert(html.includes("…"), "running mark");
-  assert(html.includes("12ms"), "positive ms shown");
+  assert(!html.includes("12ms"), "sub-second durations are not shown");
   assert(!html.includes("0ms"), "never 0ms");
-  assert(html.includes('<span class="tl-call-dur">—</span>'), "ms 0/null shows —");
+  assert(html.includes('<span class="tl-call-dur"></span>'), "sub-second durations show nothing");
   assert(html.includes("Used fs_read"), "plain call label");
 });
 
@@ -538,7 +526,7 @@ Deno.test("restore B1: save → load → restoreTimeline keeps real names, args,
   assert(html.includes("Used fs_read"), "real read name in the timeline");
   assert(html.includes("Edit b.ts +1 −0 ×1"), "write renders as a real edit row with its path");
   assert(!html.includes("Used tool"), "no anonymous Used tool row");
-  assert(html.includes("42ms") && html.includes("7ms"), "persisted durations shown");
+  assert(!html.includes("42ms") && !html.includes("7ms"), "sub-second durations are not shown");
   assert(html.includes("file text"), "real result shown");
   assert(!html.includes("Response unavailable for this saved call"), "no unavailable-result fallback");
   assert(!html.includes("(no arguments)"), "arguments present, not empty");
@@ -610,7 +598,7 @@ Deno.test("toolDiffPreview: headerless patch gets no gutter, @@ patch keeps it",
   assert(!html.includes("tl-gutter"), "headerless patch renders no gutter");
 });
 
-Deno.test("timeline grouping: literal 20-phase turn — 6 rounds, routing inside thoughts, seams never entries", async () => {
+Deno.test("timeline grouping: literal 20-phase turn — 6 rounds become one work block, routing never renders", async () => {
   const phases: Array<[number, string]> = [
     [3, "Waiting for router updates"],
     [3, "Routing to a model"],
@@ -645,27 +633,21 @@ Deno.test("timeline grouping: literal 20-phase turn — 6 rounds, routing inside
   const prefs = { communicationLog: true, toolOutputChars: 4000 };
   const api = await loadApi({ messages }, prefs);
   const entries = api.groupTimelineEntries(m._m.communications, api.toolRowsFor(m, 0));
-  eq(entries.length, 12, "6 thoughts + 6 commands");
-  const cmds = entries.filter((e) => e.type === "commands");
-  eq(cmds.length, 6, "six commands entries");
-  eq(cmds.map((e) => e.round).join(","), "1,2,3,4,5,6", "rounds in chronological order");
-  for (const c of cmds) eq((c.rows as unknown[]).length, 1, "one call per round");
-  eq((cmds[0].rows as Array<Record<string, any>>)[0].name, "app_debug", "round 1 ran app_debug");
-  for (let k = 1; k < 6; k++) eq((cmds[k].rows as Array<Record<string, any>>)[0].name, "fs_read", `round ${k + 1} ran fs_read`);
-  const thoughts = entries.filter((e) => e.type === "thought");
-  eq(thoughts.length, 6, "six thought entries");
-  eq(thoughts.map((e) => e.duration).join(","), "9,9,8,7,6,10", "thought durations from the pasted seconds");
-  eq((thoughts[0].lines as string[]).join("|"), "Waiting for router updates|Routing to a model|Routing tier 1: mode-ranked", "first thought keeps all three routing lines");
-  for (let k = 1; k < 6; k++) eq((thoughts[k].lines as string[]).join("|"), "Routing to a model", `thought ${k + 1} is the routing label alone`);
-  for (let k = 0; k < entries.length; k++) eq(entries[k].type, k % 2 === 0 ? "thought" : "commands", `entry ${k} alternates`);
-  assert(!entries.some((e) => ((e.lines as string[] | undefined) ?? []).some((l) => /waiting for model/.test(l))), "no seam line survives grouping");
+  eq(entries.length, 1, "one work entry");
+  eq(entries[0].type, "work");
+  const rows = entries[0].rows as Array<Record<string, any>>;
+  eq(rows.length, 6, "six calls in order");
+  eq(rows.map((r) => r.name).join(","), "app_debug,fs_read,fs_read,fs_read,fs_read,fs_read", "tools in chronological order");
   const html = api.timelineHtml(m, 0, prefs);
   assert(!html.includes("waiting for model"), "seam never rendered");
-  assert(!html.includes("Thought for 0 seconds"), "never zero");
-  assert(html.includes("Thought for 9 seconds") && html.includes("Thought for 10 seconds"), "thought labels");
+  assert(!html.includes("Thought for"), "no thought rows");
+  assert(!html.includes("Routing to a model") && !html.includes("Routing tier 1: mode-ranked"), "routing labels never rendered");
+  assert(!html.includes("Waiting for router updates"), "router-update label never rendered");
+  assert(!html.includes("Ran commands"), "no Ran commands label");
+  assert(!html.includes("round 1") && !html.includes("round 6"), "no round numbers");
   assert(html.includes("Used app_debug"), "round 1 tool name");
   eq((html.match(/Used fs_read/g) ?? []).length, 5, "five fs_read rows");
-  assert(html.includes("Routing to a model") && html.includes("Routing tier 1: mode-ranked"), "routing labels inside the enclosing thought");
+  assert(html.includes("app_debug") && html.includes("fs_read ×5"), "work block names the tools with counts");
 });
 
 // ---- Streaming harness: MiniDOM + vm-sliced paint() frames ----
@@ -946,7 +928,7 @@ function streamTurn() {
   return { m, conv, thread, article };
 }
 
-Deno.test("streaming: text tokens, partial tool args and thought elapsed appear mid-stream", async () => {
+Deno.test("streaming: text tokens and partial tool args appear mid-stream; status alone shows nothing", async () => {
   const clock = { now: 0 };
   const copies: string[] = [];
   const { m, conv, article } = streamTurn();
@@ -954,22 +936,16 @@ Deno.test("streaming: text tokens, partial tool args and thought elapsed appear 
   const md = () => article.querySelector(".md")!;
   const card = () => article.querySelector(".tl-card");
 
-  // Frame 0: thinking starts — a thought row exists immediately, no text yet.
+  // Frame 0: thinking starts — status labels are not content, so no timeline row exists yet.
   m._m.communications.push({ seconds: 0, label: "Routing to a model" });
   api.paint(article, m, 1);
-  assert(card(), "card exists at stream start");
-  const thoughtBtn = article.querySelector('[data-tl-key="thought:0"]') as MiniEl;
-  assert(thoughtBtn, "thought row created when its phase starts");
-  assert(thoughtBtn.textContent.includes("Thinking…"), "live thought label");
-  assert(!thoughtBtn.textContent.includes("elapsed"), "no elapsed before 1s");
+  assert(!card(), "no card while only status has happened");
 
-  // Frame 1 (t=2s): elapsed ticks live, same node, updated in place.
+  // Frame 1 (t=2s): still nothing — receiving labels are status too.
   clock.now = 2000;
   m._m.communications.push({ seconds: 2, label: "Receiving model tool request" });
   api.paint(article, m, 1);
-  const thoughtBtn2 = article.querySelector('[data-tl-key="thought:0"]') as MiniEl;
-  assert(thoughtBtn2 === thoughtBtn, "thought row updated in place, not rebuilt");
-  assert(thoughtBtn2.textContent.includes("2s elapsed"), `elapsed ticks live: ${thoughtBtn2.textContent}`);
+  assert(!card(), "still no card");
 
   // Frames 2–3: text tokens render live, token by token.
   m.content = "Hel";
@@ -1001,19 +977,19 @@ Deno.test("streaming: text tokens, partial tool args and thought elapsed appear 
   const cmdPre2 = callBtn2.closest(".tl-call")!.querySelector('[data-tl-panel="command"] pre') as MiniEl;
   assert(cmdPre2.textContent.includes('"a.ts"'), "completed arguments visible");
 
-  // Frame 6: the call finishes — marker clears, duration appears, node still identical.
+  // Frame 6: the call finishes — marker clears, node still identical, and the
+  // sub-second duration is not shown (milliseconds are not information).
   m._m.executed = [{ id: "c1", name: "fs_read", tool: "fs_read", round: 1, ok: true, ms: 42, arguments: '{"path":"a.ts"}', result: "file text" }];
   m._m.communications.push({ seconds: 5, label: "Tool round 1 finished; waiting for model" });
   api.paint(article, m, 1);
   const callBtn3 = article.querySelector('[data-tl-key="call:c1"]') as MiniEl;
   assert(callBtn3 === callBtn, "finished call is never rebuilt");
   assert(!callBtn3.closest(".tl-call")!.classList.contains("tl-running"), "in-progress marker clears on finish");
-  assert(callBtn3.textContent.includes("42ms"), "duration appears on finish");
+  assert(!callBtn3.textContent.includes("42ms"), "no millisecond duration on finish");
   const outPre = callBtn3.closest(".tl-call")!.querySelector('[data-tl-panel="stdout"] pre') as MiniEl;
   assert(outPre.textContent.includes("file text"), "result visible on finish");
-  // The thought closed: its elapsed time is frozen, not still ticking.
-  const thoughtBtn3 = article.querySelector('[data-tl-key="thought:0"]') as MiniEl;
-  assert(thoughtBtn3.textContent.includes("Thought for 3 seconds"), `closed thought frozen: ${thoughtBtn3.textContent}`);
+  const workBtn = article.querySelector('[data-tl-key="work"]') as MiniEl;
+  assert(workBtn.textContent.includes("fs_read"), "work block names its tool");
 });
 
 Deno.test("streaming: expanding a row mid-stream survives 5+ frames with content updated", async () => {
@@ -1025,14 +1001,14 @@ Deno.test("streaming: expanding a row mid-stream survives 5+ frames with content
   m._m.communications.push({ seconds: 1, label: "Running tool round 1: fs_read" });
   m.tool_calls = [{ id: "c1", type: "function", function: { name: "fs_read", arguments: '{"path":' } }];
   api.paint(article, m, 1);
-  // The thought row folded itself once the round opened; the reader expands it mid-stream.
-  const thoughtBtn = article.querySelector('[data-tl-key="thought:0"]') as MiniEl;
-  assert(thoughtBtn, "thought row exists mid-stream");
-  eq(thoughtBtn.getAttribute("aria-expanded"), "false", "thought folded once its round opened");
-  await api.tlHandleClick(article, m, thoughtBtn);
-  eq(thoughtBtn.getAttribute("aria-expanded"), "true", "expanded by the reader");
-  const body = thoughtBtn.nextElementSibling as MiniEl;
-  assert(body && !body.hidden, "body open after expand");
+  // The work row is open while live; the reader closes it mid-stream.
+  const workBtn = article.querySelector('[data-tl-key="work"]') as MiniEl;
+  assert(workBtn, "work row exists once the round starts");
+  eq(workBtn.getAttribute("aria-expanded"), "true", "work row open while live");
+  await api.tlHandleClick(article, m, workBtn);
+  eq(workBtn.getAttribute("aria-expanded"), "false", "closed by the reader");
+  const body = workBtn.nextElementSibling as MiniEl;
+  assert(body && body.hidden, "body closed after toggle");
   // Five more frames: more tokens, more arguments, another phase line.
   for (let f = 0; f < 5; f++) {
     clock.now += 1000;
@@ -1041,10 +1017,10 @@ Deno.test("streaming: expanding a row mid-stream survives 5+ frames with content
     if (f === 2) m._m.communications.push({ seconds: 4, label: "Receiving model tool request" });
     api.paint(article, m, 1);
   }
-  const thoughtBtn2 = article.querySelector('[data-tl-key="thought:0"]') as MiniEl;
-  assert(thoughtBtn2 === thoughtBtn, "expanded row is the same node after 5 frames");
-  eq(thoughtBtn2.getAttribute("aria-expanded"), "true", "still open after 5 frames");
-  assert(!(thoughtBtn2.nextElementSibling as MiniEl).hidden, "body still open after 5 frames");
+  const workBtn2 = article.querySelector('[data-tl-key="work"]') as MiniEl;
+  assert(workBtn2 === workBtn, "closed row is the same node after 5 frames");
+  eq(workBtn2.getAttribute("aria-expanded"), "false", "still closed after 5 frames");
+  assert((workBtn2.nextElementSibling as MiniEl).hidden, "body still closed after 5 frames");
   const callBtn = article.querySelector('[data-tl-key="call:c1"]') as MiniEl;
   const cmdPre = callBtn.closest(".tl-call")!.querySelector('[data-tl-panel="command"] pre') as MiniEl;
   assert(cmdPre.textContent.includes('"a4"'), "content kept updating inside the open row");
@@ -1058,13 +1034,15 @@ Deno.test("streaming: appends do not reset scroll position; completed rows are n
   const api = await loadStreamApi(conv, { communicationLog: true, toolOutputChars: 4000 }, clock, copies);
   m._m.communications.push({ seconds: 0, label: "Routing to a model" });
   api.paint(article, m, 1);
-  const thoughtBtn = article.querySelector('[data-tl-key="thought:0"]') as MiniEl;
+  assert(!article.querySelector(".tl-card"), "no card while only status has happened");
   eq(thread.scrollTop, 50, "scroll untouched by first paint");
   // A round starts, a call streams, text arrives — all appends.
   m._m.communications.push({ seconds: 1, label: "Running tool round 1: fs_read" });
   m.tool_calls = [{ id: "c1", type: "function", function: { name: "fs_read", arguments: "{}" } }];
   m.content = "some text";
   api.paint(article, m, 1);
+  const workBtn = article.querySelector('[data-tl-key="work"]') as MiniEl;
+  assert(workBtn, "work row appears with the round");
   eq(thread.scrollTop, 50, "scroll untouched by appends");
   // Finish the round and the turn.
   m._m.executed = [{ id: "c1", name: "fs_read", tool: "fs_read", round: 1, ok: true, ms: 7, arguments: "{}", result: "done" }];
@@ -1073,11 +1051,11 @@ Deno.test("streaming: appends do not reset scroll position; completed rows are n
   m.content = "some text, finished";
   api.paint(article, m, 1);
   const callBtn = article.querySelector('[data-tl-key="call:c1"]') as MiniEl;
-  const thoughtBtn2 = article.querySelector('[data-tl-key="thought:0"]') as MiniEl;
+  const workBtn2 = article.querySelector('[data-tl-key="work"]') as MiniEl;
   eq(thread.scrollTop, 50, "scroll untouched by completion");
   // Repaints after completion change nothing about the finished rows.
   for (let f = 0; f < 3; f++) api.paint(article, m, 1);
   assert(article.querySelector('[data-tl-key="call:c1"]') === callBtn, "completed call row never rebuilt");
-  assert(article.querySelector('[data-tl-key="thought:0"]') === thoughtBtn2, "completed thought never rebuilt");
-  assert(article.querySelector('[data-tl-key="thought:0"]') === thoughtBtn, "thought node stable across the whole turn");
+  assert(article.querySelector('[data-tl-key="work"]') === workBtn2, "completed work row never rebuilt");
+  assert(article.querySelector('[data-tl-key="work"]') === workBtn, "work node stable across the whole turn");
 });

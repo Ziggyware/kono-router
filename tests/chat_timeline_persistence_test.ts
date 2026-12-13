@@ -514,7 +514,7 @@ Deno.test("timeline displays live from memory and a mid-stream save leaves it un
   assert(tlStart > 0 && tlEnd > tlStart, "transcript timeline slice markers must exist");
   assert(paintStart > 0 && paintEnd > paintStart, "paint() must exist in the render bundle");
   const prefs = { communicationLog: true };
-  // Fixed clock: activity.started is 1000, so the live-thought elapsed label is deterministic.
+  // Fixed clock: activity.started is 1000, so the live render is deterministic.
   const clock = { now: 1000 };
   const msReal = (n: unknown) => !Number.isFinite(n as number) ? "—" : (n as number) >= 1000 ? ((n as number) / 1000).toFixed(2) + "s" : (n as number).toFixed(0) + "ms";
   const fReal = (n: number, d = 0) => Number.isFinite(n) ? n.toFixed(d) : "—";
@@ -536,14 +536,12 @@ Deno.test("timeline displays live from memory and a mid-stream save leaves it un
     const article = miniMessageEl();
     paint(article, m, 1);
     const card = article.querySelector(".tl-card");
-    const thoughtBtn = article.querySelector('[data-tl-key="thought:0"]');
-    const roundBtn = article.querySelector('[data-tl-key="round:1"]');
+    const workBtn = article.querySelector('[data-tl-key="work"]');
     const tcalls = article.querySelector(".tcalls");
     return {
       cardHtml: card?.outerHTML ?? "",
-      thoughtOpen: thoughtBtn?.getAttribute("aria-expanded") === "true",
-      roundOpen: roundBtn?.getAttribute("aria-expanded") === "true",
-      roundBodyHidden: (roundBtn?.nextElementSibling as MiniEl | null)?.hidden ?? true,
+      workOpen: workBtn?.getAttribute("aria-expanded") === "true",
+      workBodyHidden: (workBtn?.nextElementSibling as MiniEl | null)?.hidden ?? true,
       toolsHtml: tcalls?.innerHTML ?? "",
     };
   };
@@ -554,15 +552,14 @@ Deno.test("timeline displays live from memory and a mid-stream save leaves it un
   assert(!("timeline" in ((m._m as Msg) ?? {})), "nothing persisted yet");
   const before = render();
   assert(before.cardHtml.includes('<div class="tl-card">'), `timeline card renders live: ${before.cardHtml.slice(0, 200)}`);
-  assert(before.cardHtml.includes("Thought for 2 seconds"), "closed thought row labels its duration");
-  assert(before.cardHtml.includes("Connecting to router") && before.cardHtml.includes("Routing · 2 attempts"), "thought lines render live");
-  assert(before.cardHtml.includes("Ran commands") && before.cardHtml.includes("fs_read, fs_write"), "commands row renders live with its tool names");
+  assert(!before.cardHtml.includes("Thought for"), "no thought rows");
+  assert(!before.cardHtml.includes("Connecting to router") && !before.cardHtml.includes("Routing · 2 attempts"), "status labels never render");
+  assert(before.cardHtml.includes("fs_read · fs_write"), "work block names its tools");
   assert(before.cardHtml.includes("Used fs_read") && before.cardHtml.includes("Used fs_write"), "per-call rows render live");
-  assert(before.cardHtml.includes("42ms"), "finished call shows its duration");
+  assert(!before.cardHtml.includes("42ms"), "sub-second durations are not shown");
   assert(before.cardHtml.includes("✗"), "failed call is marked");
-  assert(!before.thoughtOpen, "finished thought row is folded");
-  assert(before.roundOpen, "live commands row is open while streaming");
-  assert(!before.roundBodyHidden, "live commands body is visible");
+  assert(before.workOpen, "live work block is open while streaming");
+  assert(!before.workBodyHidden, "live work body is visible");
   assert(before.toolsHtml.includes("2 tool calls") && before.toolsHtml.includes("fs_read") && before.toolsHtml.includes("fs_write"), "tool rows render live");
   assert(/<details class="tc-group"[^>]* open/.test(before.toolsHtml), "reader-opened tool group stays open");
   assert(/<details class="tc" data-tc="c1"[^>]* open/.test(before.toolsHtml), "reader-opened call row stays open");
@@ -579,8 +576,7 @@ Deno.test("timeline displays live from memory and a mid-stream save leaves it un
   const after = render();
   eq(after.cardHtml, before.cardHtml, "timeline rows identical after the mid-stream save");
   eq(after.toolsHtml, before.toolsHtml, "tool rows identical after the mid-stream save");
-  assert(after.roundOpen === before.roundOpen, "commands open state identical after the save");
-  assert(after.thoughtOpen === before.thoughtOpen, "thought open state identical after the save");
+  assert(after.workOpen === before.workOpen, "work open state identical after the save");
   api.saveConv();
   eq(render().cardHtml, before.cardHtml, "a second mid-stream save still changes nothing");
   eq(render().toolsHtml, before.toolsHtml, "a second mid-stream save still changes nothing");

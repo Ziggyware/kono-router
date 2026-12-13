@@ -10,13 +10,6 @@ function tlNodeKey(root) {
   if (btn) return btn.getAttribute("data-tl-key");
   return root.getAttribute("data-tl-key");
 }
-function tlUnclassedSpan(btn) {
-  if (!btn) return null;
-  for (const child of btn.children ?? []) {
-    if (child.tagName === "SPAN" && !child.className) return child;
-  }
-  return null;
-}
 function tlMarkSpan(btn) {
   if (!btn) return null;
   for (const child of btn.children ?? []) {
@@ -54,14 +47,7 @@ function tlIndexNode(root, key, entry) {
   node.btn = root.querySelector(".tl-row-btn, .tl-call-btn");
   node.body = root.querySelector(".tl-body");
   node.labelEl = node.btn ? node.btn.querySelector(".tl-lbl") : null;
-  if (kind === "thought") {
-    node.lines = [...root.querySelectorAll(".tl-thought-line")];
-    return node;
-  }
-  node.badgeEl = node.btn ? node.btn.querySelector(".tl-badge") : null;
-  node.toolsEl = node.btn ? node.btn.querySelector(".tl-tools") : null;
   node.durEl = node.btn ? node.btn.querySelector(".tl-dur") : null;
-  node.roundEl = tlUnclassedSpan(node.btn);
   node.proseEl = node.body ? node.body.querySelector("[data-tl-prose]") : null;
   const byKey = new Map((entry.rows ?? []).map((r) => [`call:${r.key}`, r]));
   for (const callRoot of node.body ? [...node.body.querySelectorAll(".tl-call")] : []) {
@@ -236,40 +222,15 @@ function tlUpdateEntry(node, entry, m, ctx, isLast) {
     if (node.lineEl && node.lineEl.textContent !== entry.text) node.lineEl.textContent = entry.text;
     return;
   }
-  if (entry.type === "thought") {
-    const label = tlThoughtLabel(entry, ctx.nowSeconds);
-    if (node.labelEl && node.labelEl.textContent !== label) node.labelEl.textContent = label;
-    if (node.btn) node.btn.classList.toggle("tl-running", ctx.live && entry.duration == null);
-    const body = node.body;
-    if (body) {
-      node.lines = node.lines ?? [];
-      entry.lines.forEach((text, idx) => {
-        let lineEl = node.lines[idx];
-        if (!lineEl) {
-          lineEl = document.createElement("div");
-          lineEl.className = "tl-thought-line";
-          body.appendChild(lineEl);
-          node.lines[idx] = lineEl;
-        }
-        if (lineEl.textContent !== text) lineEl.textContent = text;
-      });
-      while (node.lines.length > entry.lines.length) node.lines.pop().remove();
-    }
-    tlApplyOpen(node, m, node.key, ctx.live && isLast && entry.duration == null);
-    return;
-  }
+  // Work: the label names the tools (or the count when names are unknown),
+  // the duration is whole seconds only. No badge, no tool list, no round.
   const rows = entry.rows ?? [];
-  if (node.badgeEl && node.badgeEl.textContent !== String(rows.length)) node.badgeEl.textContent = String(rows.length);
-  const toolsText = tlToolsText([...new Set(rows.map((r) => r.name))]);
-  if (node.toolsEl && node.toolsEl.textContent !== toolsText) node.toolsEl.textContent = toolsText;
+  const label = tlWorkLabel(rows);
+  if (node.labelEl && node.labelEl.textContent !== label) node.labelEl.textContent = label;
   const totalMs = rows.reduce((s, r) => s + (Number.isFinite(r.ms) && r.ms > 0 ? r.ms : 0), 0);
-  const durText = totalMs > 0 ? ms(totalMs) : "—";
+  const durText = tlSeconds(totalMs);
   if (node.durEl && node.durEl.textContent !== durText) node.durEl.textContent = durText;
   if (node.btn) node.btn.classList.toggle("tl-running", ctx.live && rows.some((r) => r.running || r.pending));
-  if (node.roundEl) {
-    const rt = `round ${entry.round ?? "—"}`;
-    if (node.roundEl.textContent !== rt) node.roundEl.textContent = rt;
-  }
   tlUpdateInterim(node, entry, ctx);
   const seenCalls = new Set();
   rows.forEach((row, idx) => {
@@ -291,10 +252,10 @@ function tlUpdateEntry(node, entry, m, ctx, isLast) {
   }
   tlApplyOpen(node, m, node.key, ctx.live && isLast);
 }
-/** Incremental timeline paint. Entries are keyed (thought:<startSeconds> /
- *  round:<n> / prose:<index> / call:<key>); nodes are created once, updated
- *  in place, appended in order, and dropped when their entry disappears.
- *  Never touches scrollTop; never rebuilds the card. */
+/** Incremental timeline paint. Entries are keyed (work / prose:<index> /
+ *  call:<key>); nodes are created once, updated in place, appended in
+ *  order, and dropped when their entry disappears. Never touches
+ *  scrollTop; never rebuilds the card. */
 function paintTimeline(el, m, i) {
   const k = m._m ?? {};
   const p = typeof preferences !== "undefined" ? preferences : {};
