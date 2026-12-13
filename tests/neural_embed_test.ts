@@ -1,5 +1,5 @@
 import { embedTexts } from "../toolbox/vector.ts";
-import { neuralEmbed } from "../toolbox/neural-embed.ts";
+import { neuralEmbed, neuralEmbedCacheDir } from "../toolbox/neural-embed.ts";
 
 function assert(cond: unknown, msg = "assertion failed"): asserts cond {
   if (!cond) throw new Error(msg);
@@ -15,7 +15,11 @@ Deno.test("local neural embedder produces real semantic vectors (MiniLM), hash f
   const prevCache = Deno.env.get("KONO_EMBED_CACHE_DIR");
   const prevUrl = Deno.env.get("KONO_EMBED_URL");
   const prevModel = Deno.env.get("KONO_EMBED_MODEL");
-  const cacheDir = await Deno.makeTempDir({ prefix: "kono-embed-cache-" });
+  // Reuse the shared immutable model cache. A fresh temp cache forced a
+  // ~23 MB download on every suite run without testing anything extra:
+  // the assertions below still prove real MiniLM vectors and that the
+  // ONNX model is installed in this cache.
+  const cacheDir = prevCache ?? neuralEmbedCacheDir();
   try {
     Deno.env.set("KONO_EMBED_CACHE_DIR", cacheDir);
     Deno.env.delete("KONO_EMBED_URL");
@@ -61,6 +65,5 @@ Deno.test("local neural embedder produces real semantic vectors (MiniLM), hash f
     restore("KONO_EMBED_CACHE_DIR", prevCache);
     restore("KONO_EMBED_URL", prevUrl);
     restore("KONO_EMBED_MODEL", prevModel);
-    await Deno.remove(cacheDir, { recursive: true }).catch(() => {});
   }
 });

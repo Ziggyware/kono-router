@@ -81,21 +81,69 @@ export interface LoadedEngine {
   fromCache: boolean;
 }
 
-export async function loadEngine(root: string, opts: { rebuild?: boolean } = {}): Promise<LoadedEngine> {
+const lastEngineByRoot = new Map<string, { engine: LoadedEngine; cacheStamp: string }>();
+const engineLoadsInFlight = new Map<string, Promise<LoadedEngine>>();
+
+async function cacheStamp(root: string): Promise<string | null> {
+  try {
+    const dir = join(root, CACHE_DIR);
+    const [index, vectors] = await Promise.all([
+      Deno.stat(join(dir, "index.json")),
+      Deno.stat(join(dir, "vectors.bin")),
+    ]);
+    return `${index.mtime?.getTime() ?? 0}:${index.size}:${vectors.mtime?.getTime() ?? 0}:${vectors.size}`;
+  } catch {
+    return null;
+  }
+}
+
+export function loadEngine(
+  root: string,
+  opts: { rebuild?: boolean; persist?: boolean } = {},
+): Promise<LoadedEngine> {
+  const flightKey = `${root}\0${opts.rebuild ? "rebuild" : "cached"}\0${opts.persist === false ? "readonly" : "persist"}`;
+  const inFlight = engineLoadsInFlight.get(flightKey);
+  if (inFlight) return inFlight;
+  const load = loadEngineOnce(root, opts).finally(() => {
+    if (engineLoadsInFlight.get(flightKey) === load) {
+      engineLoadsInFlight.delete(flightKey);
+    }
+  });
+  engineLoadsInFlight.set(flightKey, load);
+  return load;
+}
+
+async function loadEngineOnce(
+  root: string,
+  opts: { rebuild?: boolean; persist?: boolean },
+): Promise<LoadedEngine> {
   // Hash current source bytes first: a fresh cache avoids TypeScript AST parsing and embedding work.
   const collected = await collectRepo(root);
   const fingerprint = computeFingerprint(collected.files, collected.uiLoadOrder, collected.openapiHash);
   const sources = sourceMapFromCollected(collected.files);
   if (!opts.rebuild) {
+    const last = lastEngineByRoot.get(root);
+    if (last?.engine.data.fingerprint === fingerprint && await cacheStamp(root) === last.cacheStamp) {
+      last.engine.data.commit = collected.commit;
+      return { ...last.engine, sources, fromCache: true };
+    }
     const cached = await tryLoadCache(root, fingerprint, sources);
     if (cached) {
       cached.data.commit = collected.commit;
-      return { data: cached.data, emb: cached, sources, fromCache: true };
+      const engine = { data: cached.data, emb: cached, sources, fromCache: true };
+      const stamp = await cacheStamp(root);
+      if (stamp) lastEngineByRoot.set(root, { engine, cacheStamp: stamp });
+      return engine;
     }
   }
   const build = assembleIndex(collected);
   const emb = buildEmbeddings(build.data, sources);
   // A read-only deployment can still serve a correct live build; persistence is only an optimization.
-  await saveCache(root, build, emb).catch(() => undefined);
-  return { data: build.data, emb, sources, fromCache: false };
+  if (opts.persist !== false) {
+    await saveCache(root, build, emb).catch(() => undefined);
+  }
+  const engine = { data: build.data, emb, sources, fromCache: false };
+  const stamp = opts.persist === false ? null : await cacheStamp(root);
+  if (stamp) lastEngineByRoot.set(root, { engine, cacheStamp: stamp });
+  return engine;
 }

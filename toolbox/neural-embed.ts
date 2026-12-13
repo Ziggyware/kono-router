@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 type Extractor = (texts: string[], opts: { pooling: string; normalize: boolean }) => Promise<{ data: Float32Array; dims: number[] }>;
 
 let extractorPromise: Promise<Extractor | null> | null = null;
+let extractorKey = "";
 let warned = false;
 
 export function neuralEmbedEnabled(): boolean {
@@ -28,13 +29,13 @@ export function neuralEmbedModelId(): string {
   return Deno.env.get("KONO_EMBED_LOCAL_MODEL")?.trim() || "Xenova/all-MiniLM-L6-v2";
 }
 
-function cacheDir(): string {
+export function neuralEmbedCacheDir(): string {
   const fromEnv = Deno.env.get("KONO_EMBED_CACHE_DIR")?.trim();
   if (fromEnv) return fromEnv;
   return fileURLToPath(new URL("../../../.cache/transformers/", import.meta.url));
 }
 
-async function loadExtractor(): Promise<Extractor | null> {
+async function loadExtractor(model: string, dir: string): Promise<Extractor | null> {
   const timeoutMs = Math.max(1000, Number(Deno.env.get("KONO_EMBED_LOCAL_TIMEOUT_MS")) || 60_000);
   const work = (async () => {
     const mod = await import("@huggingface/transformers");
@@ -45,11 +46,11 @@ async function loadExtractor(): Promise<Extractor | null> {
     env.useBrowserCache = false;
     env.useFSCache = true;
     env.allowLocalModels = false;
-    env.cacheDir = cacheDir();
+    env.cacheDir = dir;
     const pipeline = (mod as unknown as {
       pipeline: (task: string, model: string, opts: Record<string, unknown>) => Promise<Extractor>;
     }).pipeline;
-    return await pipeline("feature-extraction", neuralEmbedModelId(), { dtype: "q8" });
+    return await pipeline("feature-extraction", model, { dtype: "q8" });
   })();
   return await Promise.race([
     work,
@@ -58,8 +59,12 @@ async function loadExtractor(): Promise<Extractor | null> {
 }
 
 function getExtractor(): Promise<Extractor | null> {
-  if (!extractorPromise) {
-    extractorPromise = loadExtractor().catch((e) => {
+  const model = neuralEmbedModelId();
+  const dir = neuralEmbedCacheDir();
+  const key = `${model}\0${dir}`;
+  if (!extractorPromise || extractorKey !== key) {
+    extractorKey = key;
+    extractorPromise = loadExtractor(model, dir).catch((e) => {
       if (!warned) {
         warned = true;
         console.warn(`neural embedder unavailable (${String((e as Error)?.message ?? e).split("\n")[0]}); falling back to hash-384`);
@@ -72,7 +77,8 @@ function getExtractor(): Promise<Extractor | null> {
 
 /** Embed texts with the local neural model, or null when disabled,
  *  unavailable, or the first load exceeded its budget. A failed load
- *  is memoised for the process lifetime (one warning, no retries). */
+ *  is memoised for that model/cache configuration (one warning, no
+ *  retry loop); changing either setting loads the new configuration. */
 export async function neuralEmbed(texts: string[]): Promise<{ vectors: Float32Array[]; model: string } | null> {
   if (!neuralEmbedEnabled() || texts.length === 0) return null;
   const extractor = await getExtractor();

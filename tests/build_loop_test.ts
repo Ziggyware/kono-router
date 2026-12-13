@@ -41,9 +41,9 @@ Deno.test("app_test: a job round-trips through the browser runner and records th
   await run("fs_write", { path: "tests/count.test.json", content: JSON.stringify({ name: "counts", steps: [{ click: "#add" }, { expect: "#n", text: "1" }] }) }, caps);
   await run("fs_write", { path: "src/math.test.js", content: "test('adds', () => expect(1 + 1).toBe(2));" }, caps);
   const pending = run("app_test", { all: true, timeout_ms: 8000 }, caps);
-  // Simulated dashboard: take the job, report one failing UI case and passing unit tests.
-  let job = null;
-  for (let i = 0; i < 40 && !job; i++) { await new Promise((r) => setTimeout(r, 100)); job = (await run("app_runner", { op: "take" }, caps, true)).job; }
+  // Simulated dashboard: long-poll for the job instead of polling every
+  // 100ms, then report one failing UI case and passing unit tests.
+  const job = (await run("app_runner", { op: "take", wait_ms: 5000 }, caps, true)).job;
   assert(job && job.cases.length === 2 && job.cases[0].kind === "ui" && job.cases[1].kind === "unit" && job.cases[1].files[0] === "src/math.test.js", JSON.stringify(job));
   assert((await run("app_runner", { op: "take" }, caps, true)).job === null, "a taken job is not handed out twice");
   await run("app_runner", { op: "done", id: job.id, result: { results: [
@@ -126,7 +126,7 @@ Deno.test("app_runner take long-polls: a job queued mid-wait is handed out, an e
   await run("fs_write", { path: "index.html", content: "<p>hi</p>" }, caps);
   // Start a long-polling take, then queue a job while it is held.
   const takePromise = run("app_runner", { op: "take", wait_ms: 8000 }, caps, true);
-  await new Promise((r) => setTimeout(r, 600));
+  await new Promise((r) => setTimeout(r, 100));
   const pending = run("app_test", { steps: [{ expect: "p", text: "hi" }], timeout_ms: 8000 }, caps);
   const taken = await takePromise;
   assert(taken.job && taken.job.cases.length === 1, `long-poll should receive the queued job: ${JSON.stringify(taken).slice(0, 200)}`);
@@ -135,7 +135,7 @@ Deno.test("app_runner take long-polls: a job queued mid-wait is handed out, an e
   assert(r.status === "ran" && r.ok, JSON.stringify(r).slice(0, 200));
   // An empty long-poll waits roughly wait_ms, then returns null (not instantly).
   const t0 = performance.now();
-  const empty = await run("app_runner", { op: "take", wait_ms: 1200 }, caps, true);
+  const empty = await run("app_runner", { op: "take", wait_ms: 250 }, caps, true);
   const elapsed = performance.now() - t0;
-  assert(empty.job === null && elapsed >= 1000 && elapsed < 5000, `empty long-poll elapsed ${Math.round(elapsed)}ms`);
+  assert(empty.job === null && elapsed >= 200 && elapsed < 5000, `empty long-poll elapsed ${Math.round(elapsed)}ms`);
 });

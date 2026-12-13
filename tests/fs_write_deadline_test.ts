@@ -113,7 +113,7 @@ Deno.test("workspace file tools declare a storage-sized deadline, not the 4s gen
 Deno.test("chunked workspace storage overlaps its round trips", async () => {
   const { putFile, removeFile } = await import("../toolbox/files/store.ts");
   const { store } = await import("../toolbox/store.ts");
-  const { kv, stats } = fakeKv(120);
+  const { kv, stats } = fakeKv(20);
   const s = store({ namespace: `write-overlap-,${crypto.randomUUID()}`, kv });
   const bytes = new Uint8Array(1024 * 1024).fill(97); // 32 chunks
   const started = performance.now();
@@ -128,8 +128,8 @@ Deno.test("chunked workspace storage overlaps its round trips", async () => {
     `chunk writes must overlap, peak concurrency was ${stats.maxInFlight}`,
   );
   assert(
-    elapsed < 32 * 120,
-    `serializing 32 round trips of 120ms takes ${32 * 120}ms, which is what pushed writes past a 4s deadline; took ${elapsed.toFixed(0)}ms`,
+    elapsed < 32 * 20,
+    `serializing 32 round trips of 20ms takes ${32 * 20}ms, which is what pushed writes past a 4s deadline; took ${elapsed.toFixed(0)}ms`,
   );
 
   stats.maxInFlight = 0;

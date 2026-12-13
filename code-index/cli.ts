@@ -150,7 +150,11 @@ export async function runCli(argv: string[]): Promise<number> {
   }
 
   if (cmd === "check") {
-    const build = await buildIndexFromDisk(root);
+    // Freshness is still proven from current source hashes; a matching
+    // cache only avoids repeating AST/embedding work to render the same
+    // expected documents. persist:false keeps check read-only.
+    const engine = await loadEngine(root, { persist: false });
+    const build = { data: engine.data };
     const expected = normalizeCommitLine(renderMarkdownIndex(build.data));
     let actual = "";
     try { actual = normalizeCommitLine(await Deno.readTextFile(join(root, "CODE_INDEX.md"))); } catch { /* missing */ }

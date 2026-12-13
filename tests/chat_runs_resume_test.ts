@@ -160,6 +160,16 @@ test("runs: POST resume on a run held by a live holder is 409 ambiguous — no s
 });
 
 test("runs: kill-and-reattach — resume claims the run, salvages the cut-off text, and re-executes no tool", async () => {
+  // The resumed turn really dispatches. Mock every upstream dead so the
+  // test proves checkpoint salvage, not live-provider latency: with an
+  // isolated catalog this otherwise made real network attempts for ~28s.
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = ((_input: unknown, init?: RequestInit) =>
+    Promise.resolve(new Response(
+      JSON.stringify(init?.method === "POST" ? { error: { message: "upstream unavailable" } } : { data: [] }),
+      { status: init?.method === "POST" ? 503 : 200, headers: { "content-type": "application/json" } },
+    ))) as typeof fetch;
+  try {
   const sess = session();
   // Kill mid-run: one tool executed, partial text streamed, one call pending.
   const partial = "The config sets mode to fast, and 🌍";
@@ -200,6 +210,9 @@ test("runs: kill-and-reattach — resume claims the run, salvages the cut-off te
     (after!.messages as any[]).some((m) => m.role === "assistant" && m.content === partial);
   assert(salvageKept, "salvaged partial text survives the resumed turn (in-progress or promoted to history)");
   assertEq(after!.streamedTextByteOffset, utf8ByteLength(after!.streamedText), "byte offset always matches the stored text");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });
 
 test("runs: resume payload re-issues salvaged text and pending calls as re-decisions, never as executed work", () => {

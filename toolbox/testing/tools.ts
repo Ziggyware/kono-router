@@ -37,13 +37,17 @@ export const testingTools: ToolSpec[] = [
       const timeout = Math.max(5000, Math.min(60000, Number(args.timeout_ms ?? 30000)));
       const job: TestJob = { id: ulid(), sig, at: Date.now(), timeout_ms: timeout, cases };
       await s.put(["app", "jobs", job.id], job, 120_000);
-      const deadline = Math.min(ctx.deadlineMs - 1000, performance.now() + timeout + 4000);
+      const startedAt = performance.now();
+      const pickupGraceMs = operationalNumber("KONO_RUNNER_PICKUP_GRACE_MS");
+      const deadline = Math.min(ctx.deadlineMs - 1000, startedAt + timeout + 4000);
       let result: { results?: CaseResult[]; error?: string } | null = null;
       while (!result && performance.now() < deadline && !ctx.signal.aborted) {
         await new Promise((r) => setTimeout(r, operationalNumber("KONO_TEST_RESULT_POLL_MS")));
         result = await s.get(["app", "result", job.id]);
-        // Nobody picked the job up within a few seconds: no dashboard is running tests.
-        if (!result && performance.now() > deadline - timeout && !(await s.get<TestJob>(["app", "jobs", job.id]))?.taken && !(await runnerAlive(s, ctx.caps))) break;
+        // Nobody picked the job up within the pickup grace: no dashboard
+        // is running tests. Tests set the grace to 0; production keeps
+        // giving a just-opening dashboard time to appear.
+        if (!result && performance.now() - startedAt >= pickupGraceMs && !(await s.get<TestJob>(["app", "jobs", job.id]))?.taken && !(await runnerAlive(s, ctx.caps))) break;
       }
       if (!result) {
         await s.del(["app", "jobs", job.id]);

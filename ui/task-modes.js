@@ -155,7 +155,7 @@ const READONLY_TOOL_EXCLUSIONS = {
 };
 
 const READONLY_TOOLS = [
-  "ask_specialist", "calculate", "code_audit", "code_cycles", "code_dependencies",
+  "ask_specialist", "ask_user", "calculate", "code_audit", "code_cycles", "code_dependencies",
   "code_feature", "code_file", "code_overview", "code_query", "code_routes",
   "code_split_plan", "code_symbol", "code_tests", "crypto", "data",
   "durable_workflow_list", "durable_workflow_status", "embed", "eval_cases",

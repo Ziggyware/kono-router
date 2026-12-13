@@ -829,19 +829,19 @@ Deno.test("clipboard: undo preserves the remaining slot TTL", async () => {
     op: "set",
     slot: "timed",
     text: "first",
-    ttl_seconds: 1,
+    ttl_seconds: 0.2,
   }, { namespace: ns });
   await run("clipboard", {
     op: "append",
     slot: "timed",
     text: " second",
-    ttl_seconds: 1,
+    ttl_seconds: 0.2,
   }, { namespace: ns });
   const undone = await run("clipboard", { op: "undo", slot: "timed" }, {
     namespace: ns,
   });
   assert(undone.text === "first", "undo restores the prior revision");
-  await new Promise((resolve) => setTimeout(resolve, 1_200));
+  await new Promise((resolve) => setTimeout(resolve, 300));
   const expired = await run("clipboard", { op: "get", slot: "timed" }, {
     namespace: ns,
   });

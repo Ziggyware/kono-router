@@ -64,15 +64,18 @@ for (const phase of ["headers", "first-token"] as const) {
 Deno.test("upstream silent past the old 120s kill window does NOT abort: it stalls, checkpoints, and resumes", async () => {
   // Acceptance (a): the old read-idle kill aborted a healthy stream after
   // 120s of upstream silence. Silence is now a stall, not a kill. Test
-  // scale: the 120s kill window is represented by a 30ms stall-checkpoint
-  // interval and 150ms of silence (5x the interval); the old code aborted
-  // ~20ms into that silence with TIMEOUT_UPSTREAM_READ_IDLE.
+  // scale: the 120s kill window is represented by a 10ms stall-checkpoint
+  // interval. Wait for the stall events themselves, not a guessed sleep:
+  // timer coalescing under load made a fixed 150ms assertion flaky, while
+  // the event-driven wait finishes as soon as the third checkpoint lands.
   const original = globalThis.fetch;
   let signal: AbortSignal | undefined;
   let controller!: ReadableStreamDefaultController<Uint8Array>;
   const stalls: Array<{ stallMs: number; bytes: number; stalls: number }> = [];
+  let resolveStalls!: () => void;
+  const threeStalls = new Promise<void>((resolve) => { resolveStalls = resolve; });
   Deno.env.set("KONO_UPSTREAM_FIRST_TOKEN_MS", "2000");
-  Deno.env.set("KONO_UPSTREAM_STALL_CHECKPOINT_MS", "30");
+  Deno.env.set("KONO_UPSTREAM_STALL_CHECKPOINT_MS", "10");
   globalThis.fetch = ((_url: unknown, init?: RequestInit) => {
     signal = init?.signal ?? undefined;
     return Promise.resolve(new Response(new ReadableStream<Uint8Array>({
@@ -85,14 +88,21 @@ Deno.test("upstream silent past the old 120s kill window does NOT abort: it stal
   }) as typeof fetch;
   try {
     const up = await openUpstream("https://example.invalid/chat", {}, {}, new AbortController().signal, true, "follow", {
-      onStall: (info) => { stalls.push(info); },
+      onStall: (info) => {
+        stalls.push(info);
+        if (stalls.length >= 3) resolveStalls();
+      },
     });
     const pending = collectUpstream(up);
-    // 150ms of upstream silence: several stall checkpoints, zero aborts.
-    await new Promise((r) => setTimeout(r, 150));
+    await Promise.race([
+      threeStalls,
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error(`expected 3 stall checkpoints, got ${stalls.length}`)), 2_000)
+      ),
+    ]);
     assert(!signal!.aborted, "a silent upstream must not abort the run");
     assert(stalls.length >= 3, `expected stall checkpoints during silence, got ${stalls.length}`);
-    assert(stalls.every((s) => s.stallMs === 30 && s.bytes > 0), "stall reports carry the interval and bytes so far");
+    assert(stalls.every((s) => s.stallMs === 10 && s.bytes > 0), "stall reports carry the interval and bytes so far");
     controller.enqueue(enc.encode(frame({ content: " Continued after the silence." }, "stop")));
     controller.enqueue(enc.encode("data: [DONE]\n\n"));
     const result = await pending;

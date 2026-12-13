@@ -97,6 +97,17 @@ function createMemoryKv(): Deno.Kv {
   return api as unknown as Deno.Kv;
 }
 const kvSelection: { kv: Deno.Kv; backend: "turso" | "deno-kv" | "memory"; persistent: boolean; warning?: string } = await (async () => {
+  // Explicit local KV selection wins over hosted state. The test task uses
+  // :memory: so every test process starts isolated instead of inheriting
+  // years of checkpoints/catalog rows from the developer's default KV.
+  const kvPath = Deno.env.get("KONO_KV_PATH")?.trim();
+  if (kvPath) {
+    return {
+      kv: await Deno.openKv(kvPath),
+      backend: "deno-kv",
+      persistent: kvPath !== ":memory:",
+    };
+  }
   // External store first: with TURSO_DATABASE_URL (or KONO_TURSO_URL) set,
   // state lives in hosted libSQL and survives app-host replacement.
   const extUrl = Deno.env.get("TURSO_DATABASE_URL") ?? Deno.env.get("KONO_TURSO_URL");

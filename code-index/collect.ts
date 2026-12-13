@@ -63,15 +63,35 @@ async function walk(root: string, dir: string, out: string[]): Promise<void> {
   const entries: Deno.DirEntry[] = [];
   for await (const e of Deno.readDir(dir)) entries.push(e);
   entries.sort((a, b) => a.name.localeCompare(b.name));
+  const subdirs: string[] = [];
   for (const e of entries) {
     if (e.name.startsWith(".") && e.name !== ".well-known") continue;
     const full = join(dir, e.name);
     if (e.isDirectory) {
-      if (!SKIP_DIRS.has(e.name)) await walk(root, full, out);
+      if (!SKIP_DIRS.has(e.name)) subdirs.push(full);
     } else if (e.isFile && /\.(?:ts|js|mjs)$/.test(e.name) && !e.name.endsWith(".d.ts")) {
       out.push(relative(root, full).replace(/\\/g, "/"));
     }
   }
+  // Directory reads are independent. Final path order is restored by the
+  // caller, so parallel discovery cannot change index output.
+  await Promise.all(subdirs.map((subdir) => walk(root, subdir, out)));
+}
+
+async function mapBounded<T, R>(
+  items: T[],
+  limit: number,
+  fn: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (next < items.length) {
+      const index = next++;
+      out[index] = await fn(items[index], index);
+    }
+  }));
+  return out;
 }
 
 export async function collectRepo(root: string): Promise<{
@@ -82,41 +102,52 @@ export async function collectRepo(root: string): Promise<{
   commit: string;
 }> {
   const paths: string[] = [];
-  await walk(root, root, paths);
-  let uiLoadOrder: string[] = [];
-  try { uiLoadOrder = parseUiLoadOrder(await Deno.readTextFile(join(root, "index.html"))); } catch { /* no shell */ }
-  let openapiRoutes = new Set<string>();
-  let openapiText = "";
-  try {
-    openapiText = (await Deno.readTextFile(join(root, "openapi.json"))).replace(/\r\n/g, "\n");
-    openapiRoutes = parseOpenApiRoutes(openapiText);
-  } catch { /* optional */ }
+  const commitPromise = (async () => {
+    try {
+      const proc = await new Deno.Command("git", {
+        args: ["rev-parse", "--short", "HEAD"],
+        cwd: root,
+        stdout: "piped",
+        stderr: "null",
+      }).output();
+      return proc.success ? new TextDecoder().decode(proc.stdout).trim() : "unknown";
+    } catch {
+      return "unknown"; // git unavailable in stripped deploys
+    }
+  })();
+  const [uiLoadOrder, openapiText] = await Promise.all([
+    Deno.readTextFile(join(root, "index.html")).then(parseUiLoadOrder).catch(() => [] as string[]),
+    Deno.readTextFile(join(root, "openapi.json"))
+      .then((text) => text.replace(/\r\n/g, "\n"))
+      .catch(() => ""),
+    walk(root, root, paths),
+  ]);
+  paths.sort((a, b) => a.localeCompare(b));
+  const openapiRoutes = parseOpenApiRoutes(openapiText);
   const openapiHash = await sha256Hex(openapiText);
+  const classicIndex = new Map(uiLoadOrder.map((path, index) => [path, index]));
+  const encoder = new TextEncoder();
 
-  const files: CollectedFile[] = [];
-  for (const path of paths) {
+  // Reading and hashing ~500 files sequentially dominated every cache
+  // freshness check. Bounded parallelism preserves path order, hashes,
+  // byte counts, and spans exactly while overlapping filesystem work.
+  const files = await mapBounded(paths, 32, async (path): Promise<CollectedFile> => {
     // Normalize line endings so byte counts, hashes and spans are identical
     // for LF (Linux) and CRLF (Windows) checkouts of the same tree.
     const text = (await Deno.readTextFile(join(root, path))).replace(/\r\n/g, "\n").replace(/\r(?!\n)/g, "\n");
     const generated = GENERATED_FILES.has(path);
-    const classicIdx = uiLoadOrder.indexOf(path);
-    files.push({
+    const classicIdx = classicIndex.get(path) ?? -1;
+    return {
       path,
       text,
-      bytes: new TextEncoder().encode(text).length,
+      bytes: encoder.encode(text).length,
       lines: text.split("\n").length,
       hash: await sha256Hex(text),
       role: roleFor(path, generated),
       scope: classicIdx >= 0 ? "classic-script" : "esm",
       loadOrder: classicIdx >= 0 ? classicIdx : null,
       generated,
-    });
-  }
-  // Classic scripts first in load order inside ui/, everything else path-sorted; resolution uses loadOrder.
-  let commit = "unknown";
-  try {
-    const proc = new Deno.Command("git", { args: ["rev-parse", "--short", "HEAD"], cwd: root, stdout: "piped", stderr: "null" }).outputSync();
-    if (proc.success) commit = new TextDecoder().decode(proc.stdout).trim();
-  } catch { /* git unavailable in stripped deploys */ }
-  return { files, uiLoadOrder, openapiRoutes, openapiHash, commit };
+    };
+  });
+  return { files, uiLoadOrder, openapiRoutes, openapiHash, commit: await commitPromise };
 }

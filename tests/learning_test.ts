@@ -359,10 +359,14 @@ Deno.test("off-policy: IPS and DR are unbiased on a known logging policy", () =>
   });
   const alwaysA = (log: DecisionLog) => (log.action === "A" ? 1 : 0);
   const ips = ipsEstimate(logs, alwaysA);
-  const q = (action: string) => {
+  // Precompute the same per-action means once. Filtering all 20,000 logs
+  // inside every DR callback made this statistical fixture quadratic.
+  const means = new Map<string, number>();
+  for (const action of ["A", "B"]) {
     const mine = logs.filter((l) => l.action === action);
-    return mine.reduce((a, l) => a + l.reward, 0) / mine.length;
-  };
+    means.set(action, mine.reduce((a, l) => a + l.reward, 0) / mine.length);
+  }
+  const q = (action: string) => means.get(action)!;
   const dr = drEstimate(logs, alwaysA, (log) => q(log.action), () => q("A"));
   console.log(`    IPS ${ips.estimate} (ESS ${ips.effectiveSampleSize}), DR ${dr.estimate}; truth 0.6`);
   assert(near(ips.estimate, 0.6, 0.03), `IPS must be unbiased: ${ips.estimate}`);

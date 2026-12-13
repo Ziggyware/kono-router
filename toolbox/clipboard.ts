@@ -43,11 +43,11 @@ export const clipboardTools: ToolSpec[] = [
         },
         text: { type: "string", description: "Content for set/append." },
         ttl_seconds: {
-          type: "integer",
+          type: "number",
           minimum: 0,
           maximum: 2_592_000,
           default: 0,
-          description: "0 = never expires.",
+          description: "0 = never expires. Fractional seconds are allowed.",
         },
       },
       required: ["op"],

@@ -5,9 +5,7 @@
  * feature coverage, hybrid retrieval precision and ≤4 KB LLM response budgets).
  */
 import { fileURLToPath } from "node:url";
-import { collectRepo } from "../code-index/collect.ts";
-import { assembleIndex } from "../code-index/build.ts";
-import { buildEmbeddings, hybridSearch, quantizeVectors, dequantizeVectors } from "../code-index/embeddings.ts";
+import { hybridSearch, quantizeVectors, dequantizeVectors } from "../code-index/embeddings.ts";
 import { renderFileCard, renderMarkdownIndex, renderOverview, renderQueryHits, renderSymbolBrief } from "../code-index/render.ts";
 import { callIndexTool } from "../code-index/mcp.ts";
 import { loadEngine } from "../code-index/cache.ts";
@@ -24,11 +22,10 @@ function assertEquals<T>(actual: T, expected: T, msg = "values differ"): void {
 }
 
 const root = fileURLToPath(new URL("..", import.meta.url)).replace(/[\\/]$/, "");
-const enginePromise = (async () => {
-  const build = assembleIndex(await collectRepo(root));
-  const emb = buildEmbeddings(build.data, build.sources);
-  return { ...build, emb };
-})();
+// Share the fingerprint-verified cached engine with the registered-tool
+// tests below. A cold/stale cache still builds from source; a fresh cache
+// avoids repeating AST extraction and embedding construction every suite.
+const enginePromise = loadEngine(root);
 
 Deno.test("code index cache is fingerprint-verified and rebuilds only after source changes", async () => {
   const root = await Deno.makeTempDir({ prefix: "kono-code-index-" });

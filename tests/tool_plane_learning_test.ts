@@ -337,7 +337,7 @@ test("chat traffic teaches the winning tuple's tool posterior", async () => {
       : answerCompletion("valid"), seen));
   try {
     const first = await postJson("/v1/chat/completions", {
-      model: "free:smart", stream: false, tools: "auto",
+      model: "free:smart", stream: false, kono_tools: ["data"],
       messages: [{ role: "user", content: "validate this" }],
     });
     if (first.choices[0].message.content !== "valid") throw new Error(JSON.stringify(first.choices[0]));
@@ -356,7 +356,7 @@ test("chat traffic teaches the winning tuple's tool posterior", async () => {
     // request has to see it: that is the compounding part of the design.
     const later = await until(
       () => postJson("/v1/chat/completions", {
-        model: "free:smart", stream: false, tools: "auto",
+        model: "free:smart", stream: false, kono_tools: ["data"],
         messages: [{ role: "user", content: "validate this again" }],
       }),
       (d: any) => Number(d.telemetry?.tool_pulls ?? 0) >= 1 && Number(d.telemetry?.tool_competence ?? 0) > 0,

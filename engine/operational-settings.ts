@@ -42,6 +42,7 @@ for (const [name, label, description, value, min, max, group] of [
   ['EMBED_REQUEST', 'Embedding request', 'Deadline for remote embeddings; the enclosing tool execution deadline may expire sooner.', 20000, 100, 120000, 'Retrieval'],
   ['TEST_RESULT_POLL', 'Test result poll interval', 'Delay between server checks for a queued browser test result. Lower values increase store traffic; the test deadline remains authoritative.', 300, 20, 2000, 'Verification · Browser runner'],
   ['RUNNER_TAKE_POLL', 'Runner job poll interval', 'Delay between checks inside the runner long-poll handler; bounded by caller wait_ms.', 750, 20, 2000, 'Verification · Browser runner'],
+  ['RUNNER_PICKUP_GRACE', 'Browser runner pickup grace', 'How long app_test waits for a browser runner to pick up a queued job before reporting no_runner. 0 reports immediately when no runner is alive; the app_test timeout remains authoritative once a runner picks the job up.', 4000, 0, 30000, 'Verification · Browser runner'],
   ['PROBE_RESULT_POLL', 'Runtime probe result poll', 'Delay between server checks for a fresh browser runtime report; app_debug wait_ms remains the total limit.', 250, 20, 2000, 'Verification · Browser runner'],
   ['PROTOCOL_TASK_POLL', 'Protocol task poll', 'Delay between task status checks for agent protocol requests. Smaller values increase database reads.', 1000, 50, 10000, 'Protocols'],
   ['IMAGE_RETRY_WAIT', 'Image retry delay', 'Pause between image generation retry attempts; charged to the total image request budget.', 4000, 50, 30000, 'Images'],

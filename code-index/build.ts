@@ -20,14 +20,20 @@ export const INDEX_RULES_VERSION = "4";
 
 const RULE_FILES = ["ast.ts", "collect.ts", "graph.ts", "features.ts", "embeddings.ts", "split-plan.ts", "build.ts", "render.ts", "types.ts", "utf8.ts"];
 
-/** Hash of the extraction/embedding rules themselves so any rule edit auto-invalidates caches. */
+let cachedRulesDigest: string | null = null;
+
+/** Hash of the extraction/embedding rules themselves so any rule edit auto-invalidates caches.
+ *  Rule files cannot change inside a running process in a way the loaded
+ *  code would observe, so read them once instead of on every fingerprint. */
 function rulesDigest(): string {
+  if (cachedRulesDigest !== null) return cachedRulesDigest;
   const parts: string[] = [INDEX_RULES_VERSION];
   for (const name of RULE_FILES) {
     try { parts.push(name + ":" + Deno.readTextFileSync(new URL(name, import.meta.url))); }
     catch { parts.push(name + ":<unreadable>"); }
   }
-  return parts.join("\n");
+  cachedRulesDigest = parts.join("\n");
+  return cachedRulesDigest;
 }
 
 export function computeFingerprint(files: Array<{ path: string; hash: string }>, uiLoadOrder: string[], openapiHash: string): string {

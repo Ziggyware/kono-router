@@ -4,7 +4,7 @@ import type { MeshModelRecord, ProviderSpec } from "../../types.ts";
 import { L1_CACHE, VIRTUAL_TUPLES, kv } from "../../state.ts";
 import { analyzeModelCapabilities } from "../capabilities.ts";
 import { KV_PREFIX } from "../core.ts";
-import { serviceJsonProviderList } from "../registry.ts";
+import { providerModelHints, serviceJsonProviderList } from "../registry.ts";
 import { PROVIDERS } from "./catalog.ts";
 import { IMAGE_KV_PREFIX, isImageModelId } from "../../constants.ts";
 
@@ -125,6 +125,24 @@ export function seedVirtualRecords(provider: ProviderSpec, models: Array<{ id: s
       VIRTUAL_TUPLES.add(tupleId);
     }
   }
+}
+
+/** Seed routing immediately from the static provider/model hints already
+ *  shipped with the repo. Cold starts and isolated test processes therefore
+ *  do not block on discovering every provider before they can rank or sweep;
+ *  the normal catalog sync still runs behind this seed and replaces it with
+ *  discovered catalog rows. */
+export async function seedCatalogHints(): Promise<number> {
+  const [providers, hints] = await Promise.all([
+    serviceJsonProviderList().then((extra) => [...PROVIDERS, ...extra]),
+    providerModelHints(),
+  ]);
+  for (const provider of providers) {
+    if (!provider.isConfigured()) continue;
+    const models = hints.get(provider.id) ?? [];
+    if (models.length) seedVirtualRecords(provider, models.map((id) => ({ id })));
+  }
+  return L1_CACHE.size;
 }
 
 export async function runSyncProviderTask(task: SyncProviderTask): Promise<void> {

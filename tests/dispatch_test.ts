@@ -759,13 +759,13 @@ test("a silent committed stream emits keepalive comments and still completes", a
     return new Response(new ReadableStream<Uint8Array>({
       async start(ctrl) {
         ctrl.enqueue(encoder.encode(lines[0]));
-        await new Promise((r) => setTimeout(r, 700)); // upstream thinks silently
+        await new Promise((r) => setTimeout(r, 250)); // upstream thinks silently
         ctrl.enqueue(encoder.encode(lines[1] + lines[2]));
         ctrl.close();
       },
     }), { headers: { "content-type": "text/event-stream" } });
   }));
-  Deno.env.set("KONO_IDLE_MS", "150");
+  Deno.env.set("KONO_IDLE_MS", "50");
   try {
     const text = await (await app.fetch(chatCompletion({ model: "free:smart", messages: [{ role: "user", content: "hi" }], stream: true }))).text();
     const firstChunk = text.indexOf('"content"'), keep = text.indexOf(": keepalive"), last = text.lastIndexOf('"content"');
@@ -782,12 +782,12 @@ test("a slow buffered completion keeps the connection alive with leading whitesp
   installMock(healthyOnly(good, () =>
     new Response(new ReadableStream<Uint8Array>({
       async start(ctrl) {
-        await new Promise((r) => setTimeout(r, 700)); // whole generation before the first byte
+        await new Promise((r) => setTimeout(r, 250)); // whole generation before the first byte
         ctrl.enqueue(encoder.encode(JSON.stringify({ choices: [{ index: 0, message: { role: "assistant", content: LONG_ANSWER }, finish_reason: "stop" }] })));
         ctrl.close();
       },
     }), { headers: { "content-type": "application/json" } })));
-  Deno.env.set("KONO_IDLE_MS", "150");
+  Deno.env.set("KONO_IDLE_MS", "50");
   try {
     const res = await app.fetch(chatCompletion({ model: "free:smart", messages: [{ role: "user", content: "hi" }], stream: false }));
     if (res.status !== 200 || !res.headers.get("traceparent")) throw new Error("slow path headers");
