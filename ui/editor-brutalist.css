@@ -1,0 +1,65 @@
+/* Editor beautification overlay — loaded after editor.css.
+   The editor joins the Brutalist system: flat solid surfaces, hard 1px
+   borders, radius 0, no glass, no gradients, no shadows. Color in code is
+   semantic (the token palette), never decoration. Geometry is untouched:
+   no padding, border or font changes on tokens, the highlight layer, or
+   the gutter — the textarea and its overlay stay pixel-identical. */
+
+/* --- Flat chrome: popups, menus, lanes --- */
+#wsp-ed .editor-completion,
+#wsp-ed .wi-smart-menu,
+#wsp-ed .wi-menu,
+#wsp-ed .agentic-lane {
+  border-radius: 0;
+  box-shadow: none;
+}
+#wsp-ed .wi-smart-menu button,
+#wsp-ed .wi-menu button {
+  border-radius: 0;
+}
+#wsp-ed .editor-completion-list button {
+  border-radius: 0;
+}
+
+/* --- Editor surface: flat hard border, no rounding --- */
+#wsp-ed .wi-hl-wrap,
+#wsp-ed .wi-ed {
+  border-radius: 0;
+}
+
+/* --- Indent guides: hairlines, barely there --- */
+#wsp-ed .wi-guide {
+  background: color-mix(in srgb, var(--dim) 18%, transparent);
+}
+
+/* --- Comments recede: dimmer and italic --- */
+#wsp-ed .wi-hl .hl-comm {
+  font-style: italic;
+}
+
+/* --- Gutter: line numbers dim, current line strong --- */
+#wsp-ed .wi-line-mirror {
+  color: var(--dim);
+}
+#wsp-ed .wi-line-row.active::before {
+  color: var(--fg);
+}
+
+/* --- Editor toolbar: flat, hard borders --- */
+#wsp-ed .wi-acts button {
+  border-radius: 0;
+}
+
+/* --- Mobile: code you can actually read on a phone --- */
+@media (max-width: 600px) {
+  #wsp-ed textarea.wi-ed,
+  #wsp-ed pre.wi-hl,
+  #wsp-ed pre.wi-line-mirror {
+    font-size: 14px !important;
+    line-height: 1.6 !important;
+  }
+  #wsp-ed .wi-acts button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

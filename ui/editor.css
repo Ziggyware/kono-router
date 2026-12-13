@@ -4,12 +4,14 @@
 
 /* VS-inspired editor palettes are independent of the surrounding interface. */
 :root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"]) #wsp-ed {
-  --editor-bg:#1e1e1e; --editor-fg:#d4d4d4; --editor-key:#c586c0;
-  --editor-str:#ce9178; --editor-num:#b5cea8; --editor-comment:#6a9955; --editor-fn:#dcdcaa;
+  --editor-bg:#131316; --editor-fg:#e6e6e6; --editor-key:#c792ea;
+  --editor-str:#e2b06a; --editor-num:#7fd4c1; --editor-comment:#5f705f; --editor-fn:#e5d283;
+  --editor-type:#7fb5e8;
 }
 :root[data-editor-theme="vscode"][data-theme="light"] #wsp-ed, :root[data-editor-theme="vscodeLight"] #wsp-ed {
-  --editor-bg:#ffffff; --editor-fg:#1f1f1f; --editor-key:#af00db;
-  --editor-str:#a31515; --editor-num:#098658; --editor-comment:#008000; --editor-fn:#795e26;
+  --editor-bg:#fafaf8; --editor-fg:#1c1e21; --editor-key:#7a3db0;
+  --editor-str:#8a5a18; --editor-num:#0b7a5c; --editor-comment:#6a737d; --editor-fn:#8a6d1a;
+  --editor-type:#1f5fa8;
 }
 :root[data-editor-theme="custom"] #wsp-ed {
   --editor-bg:var(--editor-custom-background); --editor-fg:var(--editor-custom-text); --editor-key:var(--editor-custom-keyword);
@@ -22,8 +24,10 @@
 :root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed .wi-hl .hl-num { color:var(--editor-num); background:none; }
 :root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed .wi-hl .hl-lit { color:var(--editor-key); background:none; }
 :root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed .wi-hl .hl-comm { color:var(--editor-comment); }
-:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed .wi-hl .hl-fn,
-:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed .wi-hl .hl-type { color:var(--editor-fn); }
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed .wi-hl .hl-fn { color:var(--editor-fn); }
+/* Types get their own hue where the theme defines one; otherwise they fall
+   back to the function color, so older themes are unchanged. */
+:root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed .wi-hl .hl-type { color:var(--editor-type, var(--editor-fn)); }
 .editor-completion { position:absolute; z-index:5; left:0; top:0; width:min(330px, calc(100% - 20px)); max-height:45%; display:flex; flex-direction:column; border:1px solid var(--line-2); border-radius:6px; box-shadow:0 6px 24px #0005; background:var(--editor-popup-background, var(--bg-2)); color:var(--editor-popup-text, var(--fg)); }
 .editor-completion[hidden] { display:none; }
 .editor-completion-head { padding:7px 9px; color:var(--dim); font:11px/1.4 var(--sans); border-bottom:1px solid var(--line); }
