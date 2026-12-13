@@ -7,6 +7,32 @@ import { defaultAutoToolNames } from "../../tools.ts";
 import { logErr, maxToolRounds, strictErrors, toolPlaneTotals } from "../../util.ts";
 import { pickOpenRouterKey } from "../core.ts";
 import { activeProviderList, endpointCoverage, getRankedCandidates, hydrateImageCatalog } from "../providers.ts";
+import { responseCacheStats } from "../response-cache.ts";
+
+/**
+ * Lite /health for the UI's 60s connection ping: ~200 B instead of the
+ * full ~20 KB rankings document. Carries exactly what the ping reads
+ * (endpoint count, admin-guard state); full payload stays at /health.
+ */
+export async function buildHealthLite(): Promise<Json> {
+  const coverage = await endpointCoverage().catch(() => ({
+    configured_endpoints: 0,
+    catalog_tuples: L1_CACHE.size,
+  }));
+  return {
+    ok: true,
+    engine: "kono-sovereign-v6-asck2-toolbox",
+    security: {
+      auth_enabled: Boolean(Deno.env.get("ROUTER_API_KEY")),
+      admin_guard_enabled: Boolean(Deno.env.get("ADMIN_SECRET")?.trim()),
+    },
+    coverage: {
+      configured_endpoints: coverage.configured_endpoints,
+      catalog_tuples: coverage.catalog_tuples,
+    },
+    cache: { ...responseCacheStats },
+  };
+}
 
 /** The whole /health document, also served to models through `router_health`. */
 export async function buildHealthPayload(): Promise<Json> {

@@ -11,6 +11,7 @@
 //   GET    /v1/rag/collections       list collections / inspect one
 //   DELETE /v1/rag/collections/:name purge a collection (admin)
 
+import { bustResponseCache } from "../engine/response-cache.ts";
 import { honoApp } from "../state.ts";
 import { ownerKey } from "./protocols/shared.ts";
 import { startTrace, sessionHash } from "../trace.ts";
@@ -186,6 +187,7 @@ export function registerRagRoutes() {
   };
 
   honoApp.post("/v1/rag/backfill", requireAdmin, async (c) => {
+    bustResponseCache("/v1/rag/collections");
     const body = await c.req.json().catch(() => ({} as Json)) as Json;
     // Resume: re-run an interrupted job from its persisted cursor.
     if (typeof body.resume_job_id === "string" && body.resume_job_id) {
@@ -251,6 +253,7 @@ export function registerRagRoutes() {
   });
 
   honoApp.post("/v1/rag/collections/:name/reindex", requireAdmin, async (c) => {
+    bustResponseCache("/v1/rag/collections");
     let coll: string;
     try {
       coll = validName(c.req.param("name"));
@@ -301,6 +304,7 @@ export function registerRagRoutes() {
   });
 
   honoApp.post("/v1/rag/index", async (c) => {
+    bustResponseCache("/v1/rag/collections");
     const body = await c.req.json().catch(() => ({} as Json)) as Json;
     const execution = await runTool(c, "rag_index", body, 300_000);
     if (!execution.ok) return err(c, 400, String(execution.error));

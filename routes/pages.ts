@@ -3,8 +3,29 @@
 
 import { honoApp } from "../state.ts";
 import { loadTextFile } from "../engine/providers.ts";
-import { buildHealthPayload } from "../engine/mesh.ts";
+import { buildHealthLite, buildHealthPayload } from "../engine/mesh.ts";
 import { EDITOR_COMPILER_ASSET, EDITOR_LIBRARY_ASSET, EDITOR_DOM_LIBRARY_ASSET, EDITOR_BROWSER_LIBRARY_ASSET, editorCompilerAsset } from "./editor-assets.ts";
+import { contentHash } from "../engine/bandwidth.ts";
+
+// Version-stamp /ui/* references in index.html with the asset's content
+// hash (?v=…). The bandwidth middleware serves a matching stamp as
+// immutable for a year; a deploy changes the hash, hence the URL, so
+// the phone re-downloads only what actually changed.
+const stampCache = new Map<string, string>();
+function stampedIndex(): string | null {
+  const html = loadTextFile("index.html");
+  if (html === null) return null;
+  return html.replace(/(src|href)="\/ui\/([^"?]+)"/g, (whole, attr, file) => {
+    let stamp = stampCache.get(file);
+    if (!stamp) {
+      const body = loadTextFile("ui/" + file);
+      if (body === null) return whole;
+      stamp = contentHash(new TextEncoder().encode(body));
+      stampCache.set(file, stamp);
+    }
+    return `${attr}="/ui/${file}?v=${stamp}"`;
+  });
+}
 
 
 
@@ -194,7 +215,7 @@ honoApp.get("/forge-docs", (_c) => {
 
 
 honoApp.get("/", (_c) => {
-        return new Response(loadTextFile("index.html"), {
+        return new Response(stampedIndex(), {
           headers: {
             "Content-Type": "text/html; charset=utf-8",
             "Cache-Control": "no-cache",
@@ -254,5 +275,5 @@ honoApp.get("/component-map.json", (c) => {
 honoApp.get("/admin", (c) => c.redirect("/#chat", 301));
 
 
-honoApp.get("/health", async (c) => c.json(await buildHealthPayload()));
+honoApp.get("/health", async (c) => c.json(c.req.query("lite") ? await buildHealthLite() : await buildHealthPayload()));
 }

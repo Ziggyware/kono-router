@@ -23,7 +23,7 @@ function connState(ok, text) {
 }
 async function ping({ strict = false } = {}) {
   try {
-    health = await req("/health", { strict });
+    health = await req("/health?lite=1", { strict });
     connState(true, `${hostOf(apiBase())} · ${health.coverage?.configured_endpoints ?? "?"} endpoints`);
     return health;
   } catch (e) { connState(false, hostOf(strict ? creds().url : apiBase())); throw e; }

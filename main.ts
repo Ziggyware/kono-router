@@ -25,6 +25,8 @@ import { prewarmNeuralEmbed } from "./toolbox/neural-embed.ts";
 import { bearerToken, isDelegationTokenFormat, validateDelegation, verifyDelegationMac } from "./engine/mesh/delegation.ts";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
+import { bandwidthMiddleware } from "./engine/bandwidth.ts";
+import { responseCacheMiddleware, setCacheFetcher } from "./engine/response-cache.ts";
 
 // Backward-compatible re-exports (canonical homes are now leaf modules).
 export * from "./types.ts";
@@ -47,6 +49,13 @@ void startBackfillBootSweep(kv);
 // 60-second rule: prewarm the local embedder off the request path —
 // first RAG call must not wait on a ~23 MB model download/load.
 prewarmNeuralEmbed();
+
+// Outbound-bandwidth cuts first so every response passes through:
+// gzip + ETag/304 + cache headers (SSE untouched). Render Hobby
+// spins services down past 5 GB/mo without a card — bytes are budget.
+honoApp.use("*", bandwidthMiddleware);
+honoApp.use("*", responseCacheMiddleware);
+setCacheFetcher(async (req) => honoApp.fetch(req));
 
 honoApp.use("*", cors({ origin: "*", exposeHeaders: ["traceparent", "Server-Timing", "X-Kono-Attempts", "X-Kono-Endpoints", "X-Kono-Degraded", "X-Kono-Free-Tier"] }));
 

@@ -5,4 +5,4 @@ export { FORGED_CODE_MAX, FORGED_TOOL_PREFIX, FORGED_TTL_MS, compileForgedRun, f
 export { runSubagent } from "./mesh/subagent.ts";
 export { runSpecialist } from "./mesh/specialist.ts";
 export { registerMeshTools } from "./mesh/tools.ts";
-export { buildHealthPayload, buildModelList, openAIImageBackends } from "./mesh/status.ts";
+export { buildHealthLite, buildHealthPayload, buildModelList, openAIImageBackends } from "./mesh/status.ts";

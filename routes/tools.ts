@@ -1,6 +1,7 @@
 // routes/tools.ts — ToolsRoutes route registrations extracted from main.ts.
 // main.ts calls registerToolsRoutes() at the position of this area's first route, preserving registration order.
 
+import { bustResponseCache } from "../engine/response-cache.ts";
 import { listTools, defaultAutoToolNames, toToolSpecs, isStatefulTool, normalizeToolName } from "../tools.ts";
 import type { ToolFlavor } from "../tools.ts";
 import { startTrace, sessionHash } from "../trace.ts";
@@ -384,6 +385,7 @@ honoApp.get("/v1/tools/disabled", requireAdmin, async (c) => {
 
 honoApp.post("/v1/tools/:name/disable", requireAdmin, async (c) => {
   const result = await setToolDisabledDurable(c.req.param("name"), true);
+  bustResponseCache("/v1/tools");
   return result.ok
     ? c.json({ name: canonicalDisabledName(c.req.param("name")), disabled: true, durable: result.durable ?? true, ...(result.durable === false ? { warning: result.message } : {}) })
     : c.json({ error: { message: result.message ?? "unknown tool" } }, 404);
@@ -392,6 +394,7 @@ honoApp.post("/v1/tools/:name/disable", requireAdmin, async (c) => {
 
 honoApp.post("/v1/tools/:name/enable", requireAdmin, async (c) => {
   const result = await setToolDisabledDurable(c.req.param("name"), false);
+  bustResponseCache("/v1/tools");
   return result.ok
     ? c.json({ name: canonicalDisabledName(c.req.param("name")), disabled: false, durable: result.durable ?? true, ...(result.durable === false ? { warning: result.message } : {}) })
     : c.json({ error: { message: result.message ?? "unknown tool" } }, 404);
