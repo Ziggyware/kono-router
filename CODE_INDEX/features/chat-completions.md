@@ -232,7 +232,7 @@ OpenAI-compatible POST /v1/chat/completions (buffered JSON and SSE), message nor
   - `toolbox/ask-user.ts`: `normalizeAskUserArgs` (L54–101)
   - `compiler/index.ts`: `compile` (L21–108)
   - `engine/dispatch/read-idle.ts`: `readIdleBody` (L38–156)
-  - `main.ts`: `app` (L154–162)
+  - `main.ts`: `app` (L159–167)
   - `ui/boost-source.js`: `boostPlan` (L16–48)
   - `ui/builder-brief.js`: `builderBriefSaveDraft` (L30–35), `builderBriefOpen` (L36–43)
   - `compiler/sample.ts`: `samplePlans` (L13–34)

@@ -111,7 +111,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 26 files.
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `commands` | const | 2–2 | 13 | `commands = []` | `dashboard-shell` | — | ← cmd, palRender |
-| `cmd` | arrow | 3–3 | 66 | `cmd = (name, run, hint = "")` | `dashboard-shell` | commands | ← foldMount (ui/ui2-notches.js) |
+| `cmd` | arrow | 3–3 | 66 | `cmd = (name, run, hint = "")` | `dashboard-shell` | commands | ← main (scripts/test-shards.ts), foldMount (ui/ui2-notches.js) |
 | `palSel` | let | 4–4 | 10 | `palSel = 0` | `dashboard-shell` | — | — |
 | `palItems` | let | 4–4 | 13 | `palItems = []` | `dashboard-shell` | — | ← palRender |
 | `palRender` | function | 5–11 | 485 | `palRender()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | commands, palItems, $, esc | ← palOpen · uses: $, ?c, esc |

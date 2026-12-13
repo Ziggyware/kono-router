@@ -339,6 +339,15 @@ export async function runCheckin(opts: CheckinOptions): Promise<CheckinReport> {
     problems.push(`payload ${totalBytes} bytes exceeds total cap ${opts.maxTotalBytes} (--max-total-bytes)`);
   }
   if (!files.length && !problems.length) warnings.push("no changed files vs base — nothing to push");
+  // 60-second rule: payload is our only lever on push time (connector
+  // variance is not). Over 1 MiB, name the largest files so the cause
+  // is visible before the push, not after a slow one.
+  if (totalBytes > 1024 * 1024) {
+    const largest = [...files].sort((a, b) => b.bytes - a.bytes).slice(0, 5);
+    warnings.push(
+      `payload ${(totalBytes / 1048576).toFixed(2)} MiB exceeds the 1 MiB budget — largest: ${largest.map((f) => `${f.path} (${(f.bytes / 1024).toFixed(0)} KiB)`).join(", ")}`,
+    );
+  }
 
   const ok = problems.length === 0;
   let manifestPath: string | null = null;

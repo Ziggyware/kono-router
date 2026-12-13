@@ -21,6 +21,7 @@ import { registerTraces } from "./routes/traces.ts";
 import { FREE_TIER_DAILY, honoApp, kv } from "./state.ts";
 import { hydrateForgedTools } from "./hydrate.ts";
 import { startBackfillBootSweep } from "./toolbox/rag-backfill-boot.ts";
+import { prewarmNeuralEmbed } from "./toolbox/neural-embed.ts";
 import { bearerToken, isDelegationTokenFormat, validateDelegation, verifyDelegationMac } from "./engine/mesh/delegation.ts";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
@@ -42,6 +43,10 @@ hydrateForgedTools(true).catch((e) => console.error("forged tool boot hydrate:",
 // "running" state by the previous process. Fire-and-forget and
 // fail-safe — a broken job record never blocks boot.
 void startBackfillBootSweep(kv);
+
+// 60-second rule: prewarm the local embedder off the request path —
+// first RAG call must not wait on a ~23 MB model download/load.
+prewarmNeuralEmbed();
 
 honoApp.use("*", cors({ origin: "*", exposeHeaders: ["traceparent", "Server-Timing", "X-Kono-Attempts", "X-Kono-Endpoints", "X-Kono-Degraded", "X-Kono-Free-Tier"] }));
 

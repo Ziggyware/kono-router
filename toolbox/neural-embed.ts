@@ -79,6 +79,14 @@ function getExtractor(): Promise<Extractor | null> {
  *  unavailable, or the first load exceeded its budget. A failed load
  *  is memoised for that model/cache configuration (one warning, no
  *  retry loop); changing either setting loads the new configuration. */
+/** Boot prewarm (60-second rule): start the model download/load in the
+ *  background at process start so the first RAG request never eats the
+ *  first-load budget. Fire-and-forget; failure memoises to hash-384. */
+export function prewarmNeuralEmbed(): void {
+  if (!neuralEmbedEnabled()) return;
+  void getExtractor().catch(() => null);
+}
+
 export async function neuralEmbed(texts: string[]): Promise<{ vectors: Float32Array[]; model: string } | null> {
   if (!neuralEmbedEnabled() || texts.length === 0) return null;
   const extractor = await getExtractor();

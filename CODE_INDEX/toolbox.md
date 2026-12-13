@@ -43,7 +43,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 76 files.
 | `toolbox/memory.ts` | 216 | 5 | 0 | `toolbox-builtins` | Vector memory store & tools — see toolbox/memory/*.ts. Exports: `memoryTools` |
 | `toolbox/memory/rank.ts` | 4374 | 96 | 9 | `toolbox-builtins` | Vector memory store & tools — see toolbox/memory/*.ts. Exports: `MAX_MEMORIES, Memory, allMemories, containment, keyOf, memStore, parseLinks, rank`… |
 | `toolbox/memory/tools.ts` | 17984 | 521 | 0 | `toolbox-builtins` | — Exports: `memoryTools` |
-| `toolbox/neural-embed.ts` | 4452 | 102 | 6 | `toolbox-builtins` | Real neural embeddings executed locally at runtime: a small ONNX // sentence-transformer (default Xenova/all-MiniLM-L6-v2, 384 dims, // ~23 MB quantized) downloaded once from the Hugging Face hub into a // filesystem cache and run in-process via @huggingface/transformers // (ONNX Exports: `neuralEmbed, neuralEmbedCacheDir, neuralEmbedEnabled, neuralEmbedModelId` |
+| `toolbox/neural-embed.ts` | 4795 | 110 | 7 | `toolbox-builtins` | Real neural embeddings executed locally at runtime: a small ONNX // sentence-transformer (default Xenova/all-MiniLM-L6-v2, 384 dims, // ~23 MB quantized) downloaded once from the Hugging Face hub into a // filesystem cache and run in-process via @huggingface/transformers // (ONNX Exports: `neuralEmbed, neuralEmbedCacheDir, neuralEmbedEnabled, neuralEmbedModelId, prewarmNeuralEmbed` |
 | `toolbox/peers.ts` | 11175 | 169 | 4 | `toolbox-builtins`, `chat-completions` | — Exports: `parsePeerConfig, peerTools` |
 | `toolbox/pixels.ts` | 3269 | 36 | 2 | `toolbox-builtins` | — Exports: `PixelReport, parsePixels, pixelView` |
 | `toolbox/project.ts` | 18279 | 296 | 9 | `toolbox-builtins` | Project-level checking and live debugging for the workspace app. // // ws_check static diagnostics for every file (syntax, imports, exports, // HTML references, JSON, CSS) — what will fail before it runs. Exports: `RuntimeConsoleEntry, RuntimeIssue, RuntimeReport, latestReport, projectTools, workspaceBrief, workspaceSigFor` |
@@ -122,7 +122,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 76 files.
 | `Parser` | class | 132–200 | 2200 | `class Parser` | `toolbox-builtins` | — | — |
 | `Parser.#peek` | method | 136–136 | 53 | `#peek(): Tok \| undefined` | `toolbox-builtins` | — | ← Parser.#expr, Parser.#primary, Parser.#unary |
 | `Parser.#eat` | method | 137–143 | 249 | `#eat(v?: string): Tok` | `toolbox-builtins` | — | ← Parser.#primary |
-| `Parser.parse` | method | 144–148 | 151 | `parse(): Node` | `chat-completions`, `tool-plane-core`, `dashboard-shell` | Parser.#expr | ← tryLoadCache (code-index/cache.ts), parseOpenApiRoutes (code-index/collect.ts), loadAstCache (code-index/incremental.ts), startMcpServer (code-index/mcp.ts) +175 |
+| `Parser.parse` | method | 144–148 | 151 | `parse(): Node` | `chat-completions`, `tool-plane-core`, `dashboard-shell` | Parser.#expr | ← tryLoadCache (code-index/cache.ts), parseOpenApiRoutes (code-index/collect.ts), loadAstCache (code-index/incremental.ts), startMcpServer (code-index/mcp.ts) +176 |
 | `Parser.#expr` | method | 149–161 | 408 | `#expr(minPrec: number): Node` | `chat-completions`, `tool-plane-core`, `persistence` | Parser.#peek, Parser.#unary, RIGHT | ← Parser.#primary, Parser.#unary, Parser.parse |
 | `Parser.#unary` | method | 162–172 | 456 | `#unary(): Node` | `toolbox-builtins`, `chat-completions`, `tool-plane-core` | Parser.#expr, Parser.#peek, Parser.#primary | ← Parser.#expr |
 | `Parser.#primary` | method | 173–199 | 775 | `#primary(): Node` | `toolbox-builtins` | Parser.#eat, Parser.#expr, Parser.#peek | ← Parser.#unary |
@@ -516,7 +516,7 @@ _No top-level declarations (pure side-effect boot script)._
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `memoryTools` | const (exp) | 17–520 | 17595 | `memoryTools: ToolSpec[] = [ { name: "memory_write", kind: "memory", aliases: ["remember", "save_memory", "memory_ad…` | `toolbox-builtins` | — | — |
 
-### `toolbox/neural-embed.ts` (4.3 KB, 102 lines)
+### `toolbox/neural-embed.ts` (4.7 KB, 110 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -524,12 +524,13 @@ _No top-level declarations (pure side-effect boot script)._
 | `extractorPromise` | let | 20–20 | 57 | `extractorPromise: Promise<Extractor \| null> \| null = null` | `toolbox-builtins` | — | — |
 | `extractorKey` | let | 21–21 | 17 | `extractorKey = ""` | `toolbox-builtins` | — | — |
 | `warned` | let | 22–22 | 14 | `warned = false` | `toolbox-builtins` | — | — |
-| `neuralEmbedEnabled` | function (exp) | 24–26 | 100 | `neuralEmbedEnabled(): boolean` | `toolbox-builtins` | — | ← neuralEmbed |
+| `neuralEmbedEnabled` | function (exp) | 24–26 | 100 | `neuralEmbedEnabled(): boolean` | `toolbox-builtins` | — | ← neuralEmbed, prewarmNeuralEmbed |
 | `neuralEmbedModelId` | function (exp) | 28–30 | 134 | `neuralEmbedModelId(): string` | `toolbox-builtins` | — | ← getExtractor, neuralEmbed |
 | `neuralEmbedCacheDir` | function (exp) | 32–36 | 227 | `neuralEmbedCacheDir(): string` | `toolbox-builtins` | — | ← test: local neural embedder produces real semantic vectors (MiniLM), hash fallback when disabled (tests/neural_embed_test.ts), getExtractor · uses: fileURLToPath, ?meta |
 | `loadExtractor` | function (async) | 38–59 | 1038 | `async loadExtractor(model: string, dir: string): Promise<Extractor \| null>` | `toolbox-builtins` | — | ← getExtractor · uses: ?env |
-| `getExtractor` | function | 61–76 | 546 | `getExtractor(): Promise<Extractor \| null>` | `toolbox-builtins` | loadExtractor, neuralEmbedCacheDir, neuralEmbedModelId | ← neuralEmbed |
-| `neuralEmbed` | function (exp async) | 82–101 | 888 | `async neuralEmbed(texts: string[]): Promise<{ vectors: Float32Array[]; model: string } \| null>` | `toolbox-builtins` | getExtractor, neuralEmbedEnabled, neuralEmbedModelId | ← test: local neural embedder produces real semantic vectors (MiniLM), hash fallback when disabled (tests/neural_embed_test.ts), embedTexts (toolbox/vector.ts) |
+| `getExtractor` | function | 61–76 | 546 | `getExtractor(): Promise<Extractor \| null>` | `toolbox-builtins` | loadExtractor, neuralEmbedCacheDir, neuralEmbedModelId | ← neuralEmbed, prewarmNeuralEmbed |
+| `prewarmNeuralEmbed` | function (exp) | 85–88 | 124 | `prewarmNeuralEmbed(): void` | `toolbox-builtins` | getExtractor, neuralEmbedEnabled | — |
+| `neuralEmbed` | function (exp async) | 90–109 | 888 | `async neuralEmbed(texts: string[]): Promise<{ vectors: Float32Array[]; model: string } \| null>` | `toolbox-builtins` | getExtractor, neuralEmbedEnabled, neuralEmbedModelId | ← test: local neural embedder produces real semantic vectors (MiniLM), hash fallback when disabled (tests/neural_embed_test.ts), embedTexts (toolbox/vector.ts) |
 
 ### `toolbox/peers.ts` (10.9 KB, 169 lines)
 

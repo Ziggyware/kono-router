@@ -65,7 +65,7 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `routes/chat/lifetime.ts`: `ChatLifetime.wait` (L155–172), `ChatLifetime.markUsableOutput` (L93–98)
   - `routes/chat/idle.ts`: `routingHeartbeatMs` (L15–15), `handleTailError` (L179–232)
   - `routes/chat/checkpoint.ts`: `shouldContinueAsNewTurn` (L237–239), `isLengthFinish` (L230–232)
-  - `main.ts`: `app` (L154–162)
+  - `main.ts`: `app` (L159–167)
   - `engine/deadline.ts`: `preflightSpecialistMs` (L294–296)
   - `host/intake.ts`: `hostModeBudget` (L52–52)
   - `kv-store.ts`: `withRetry` (L110–123)

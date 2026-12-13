@@ -16,6 +16,7 @@ Dependency-free built-in tools across compute, web/files, memory, RAG, vector se
   - `toolbox/edit.ts` — primary module
   - `toolbox/files/store.ts` — primary module
   - `toolbox/memory/rank.ts` — primary module
+  - `toolbox/neural-embed.ts` — primary module
   - `toolbox/project.ts` — primary module
   - `toolbox/rag-backfill-boot.ts` — primary module
   - `toolbox/rag-backfill-runs.ts` — primary module
@@ -33,7 +34,6 @@ Dependency-free built-in tools across compute, web/files, memory, RAG, vector se
   - `toolbox/web/search.ts` — primary module
   - `toolbox/rag-fusion.ts` — primary module
   - `toolbox/calc.ts` — primary module
-  - `toolbox/neural-embed.ts` — primary module
   - `toolbox/durable-workflow.ts` — primary module
   - `toolbox/rag-backfill-deadline.ts` — primary module
   - `toolbox/skills.ts` — primary module
@@ -87,7 +87,7 @@ Dependency-free built-in tools across compute, web/files, memory, RAG, vector se
   - `toolbox/memory.ts` — primary module
   - `toolbox/testing.ts` — primary module
   - `toolbox/web.ts` — primary module
-- **Functions & symbols (741) by file:**
+- **Functions & symbols (742) by file:**
   - `toolbox/compute/text.ts`: `textTool` (L20–311)
   - `toolbox/context-rag.ts`: `retrieveWorkspaceRagContext` (L171–214), `searchChunks` (L141–169), `buildWorkspacePieces` (L75–102), `embedPieces` (L69–73), `toolCallChunks` (L127–139), `chatChunks` (L104–125), `chunkSource` (L54–67), `RagChunk` (L19–19), `RagPiece` (L20–20), `MAX_FILES` (L22–22), `MAX_FILE_BYTES` (L23–23), `MAX_TOTAL_BYTES` (L24–24), `MAX_CHUNKS` (L25–25), `MAX_CHAT_MESSAGES` (L26–26), `MAX_TOOL_CALLS` (L27–27), `CACHE_TTL_MS` (L28–28), `norm` (L30–33), `structureDoc` (L35–52), `contextRagTools` (L216–282)
   - `toolbox/files/store.ts`: `putFile` (L61–84), `workspaceSig` (L103–106), `readAll` (L48–50), `allManifests` (L95–98), `lineDiff` (L233–252), `quickCheck` (L117–138), `removeFile` (L86–93), `manifest` (L44–46), `decode` (L36–42), `precondition` (L149–160), `MAX_FILE` (L11–11), `QUOTA_BYTES` (L12–12), `MAX_FILES` (L13–13), `Manifest` (L15–24), `MIME` (L26–32), `mimeOf` (L34–34), `quota` (L52–54), `adjustQuota` (L56–59), `CHECKABLE` (L108–108), `QUICK_CHECK_BUDGET_MS` (L112–112), `diagnosticFields` (L140–147), `applyHunks` (L165–231)
@@ -110,11 +110,11 @@ Dependency-free built-in tools across compute, web/files, memory, RAG, vector se
   - `toolbox/web/fetch.ts`: `httpFetch` (L83–182), `signalFor` (L30–33), `headerObject` (L35–43), `readCapped` (L45–81), `Fetched` (L9–18), `FetchOpts` (L20–28)
   - `toolbox/web/search.ts`: `searchDDG` (L49–64), `searchDDGLite` (L66–78), `searchMojeek` (L80–92), `snippetAfter` (L43–47), `anchorsWithClass` (L32–41), `searchWikipedia` (L94–107), `cleanUrl` (L17–30), `Hit` (L9–15), `ENGINES` (L109–114), `diversifyHits` (L118–137), `search` (L140–167)
   - `toolbox/rag-backfill-runs.ts`: `streamRuns` (L141–193), `runToolSourceInner` (L339–405), `runChatSourceInner` (L269–337), `runToolSource` (L420–431), `runChatSource` (L407–418), `defaultListRuns` (L51–133), `wireListingProgress` (L252–267), `reconstructToolCalls` (L198–246), `LIST_NEXT_GRACE_MS` (L49–49)
-  - `toolbox/neural-embed.ts`: `neuralEmbed` (L82–101), `getExtractor` (L61–76), `neuralEmbedCacheDir` (L32–36), `neuralEmbedModelId` (L28–30), `neuralEmbedEnabled` (L24–26), `loadExtractor` (L38–59), `Extractor` (L18–18), `extractorPromise` (L20–20), `extractorKey` (L21–21), `warned` (L22–22)
   - `toolbox/rag-trace-sink.ts`: `startRagTraceSink` (L150–181), `buildTraceChunk` (L103–127), `traceSpanToChunk` (L132–140), `buildTraceSummary` (L82–101), `sketch` (L73–78), `shouldSampleTraceSpan` (L67–71), `TRACE_SINK_SAMPLE_RATE` (L28–28), `TRACE_SKETCH_CHARS` (L30–30), `TRACE_SUMMARY_MAX_CHARS` (L32–32), `TRACE_SINK_NAMESPACE` (L34–34), `TraceSummary` (L36–41), `RagTraceSinkStats` (L43–48), `RagTraceSinkOptions` (L50–54), `fnv1a` (L56–63), `stats` (L142–142), `unsubscribe` (L143–143), `activeNamespace` (L144–144), `activeRate` (L145–145), `stopRagTraceSink` (L183–193), `ragTraceSinkStats` (L195–197)
   - `toolbox/testing/probe.ts`: `waitForRuntimeReport` (L36–68), `requestProbe` (L16–20), `takeProbe` (L23–29), `ProbeRequest` (L9–9), `RuntimeReportView` (L10–10), `PROBE_KEY` (L12–12)
   - `toolbox/rag-backfill-types.ts`: `EMPTY_STATS` (L142–148), `BACKFILL_SOURCES` (L23–32), `BACKFILL_JOB_INDEX_PREFIX` (L130–130), `BackfillSource` (L13–21), `BackfillSourceStats` (L34–45), `BackfillPersistedOptions` (L47–51), `BackfillProgress` (L53–61), `BackfillJobRecord` (L63–88), `BackfillRun` (L90–94), `BackfillOptions` (L96–124), `DEFAULT_MAX_CHUNKS` (L132–132), `DEFAULT_MAX_FILES` (L133–133), `DEFAULT_MAX_RUNS` (L134–134), `DEFAULT_BACKFILL_PAGE_SIZE` (L135–135), `DEFAULT_BACKFILL_READ_TIMEOUT_MS` (L136–136), `DEFAULT_BACKFILL_PROGRESS_INTERVAL_MS` (L137–137), `BACKFILL_RUN_LIST_PAGE_SIZE` (L141–141), `Runner` (L150–179)
   - `routes/rag.ts`: `registerRagRoutes` (L142–425)
+  - `toolbox/neural-embed.ts`: `neuralEmbed` (L90–109), `getExtractor` (L61–76), `prewarmNeuralEmbed` (L85–88), `neuralEmbedModelId` (L28–30), `neuralEmbedEnabled` (L24–26), `neuralEmbedCacheDir` (L32–36), `loadExtractor` (L38–59), `Extractor` (L18–18), `extractorPromise` (L20–20), `extractorKey` (L21–21), `warned` (L22–22)
   - `toolbox/rag-backfill-boot.ts`: `sweepOrphanedBackfillJobs` (L138–254), `defaultResume` (L117–129), `claimBackfillRun` (L52–56), `releaseBackfillRun` (L58–60), `isBackfillRunActive` (L62–64), `startBackfillBootSweep` (L261–285), `BACKFILL_STALE_MS` (L41–41), `MAX_INDEX_SCAN` (L42–42), `MAX_CONCURRENT_RESUMES` (L43–43), `JOB_DEADLINE_MS` (L44–44), `activeRuns` (L50–50), `backfillLastActivity` (L69–75), `backfillRecordProblem` (L79–96), `BootSweepResult` (L98–106), `BootSweepOptions` (L108–115)
   - `toolbox/rag-reindex.ts`: `reindexCollection` (L61–134), `listCollectionChunks` (L31–42), `StoredChunk` (L18–24), `ReindexResult` (L44–53)
   - `toolbox/index.ts`: `registerToolbox` (L65–67), `toolboxTools` (L39–63), `ToolboxApi` (L29–37)

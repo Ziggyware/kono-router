@@ -24,7 +24,7 @@ Hono app assembly, CORS, body-size limits, constant-time admin guard, token-buck
   - `routes/environment.ts`: `registerEnvironmentRoutes` (L6–27)
   - `engine/mesh/status.ts`: `buildHealthPayload` (L12–87)
   - `routes/editor-assets.ts`: `editorCompilerAsset` (L23–43)
-  - `main.ts`: `smallBodyLimit` (L48–48), `largeBodyLimit` (L50–50), `app` (L154–162)
+  - `main.ts`: `smallBodyLimit` (L53–53), `largeBodyLimit` (L55–55), `app` (L159–167)
   - `host/support.ts`: `errText` (L144–147)
   - `constants.ts`: `encoder` (L31–31)
   - `engine/registry.ts`: `loadTextFile` (L164–171)
