@@ -2,6 +2,25 @@
    No padding, borders or font changes on tokens/adornments: textarea geometry is exact. */
 .wi-hl span { font-weight:400; font-style:normal; }
 
+/* Token colors always apply: these unthemed rules are the fallback when no
+   editor theme matches (fresh profile, "classic"), using the palette
+   variables when a theme defines them and a literal otherwise. The
+   theme-scoped rules below have higher specificity and win when they match. */
+#wsp-ed .wi-hl .hl-kw { color:var(--editor-key, #7a3db0); }
+#wsp-ed .wi-hl .hl-str { color:var(--editor-str, #8a5a18); background:none; }
+#wsp-ed .wi-hl .hl-num { color:var(--editor-num, #0b7a5c); background:none; }
+#wsp-ed .wi-hl .hl-lit { color:var(--editor-key, #7a3db0); background:none; }
+#wsp-ed .wi-hl .hl-comm { color:var(--editor-comment, #6a737d); }
+#wsp-ed .wi-hl .hl-fn { color:var(--editor-fn, #8a6d1a); }
+#wsp-ed .wi-hl .hl-type { color:var(--editor-type, var(--editor-fn, #1f5fa8)); }
+:root[data-theme="dark"] #wsp-ed .wi-hl .hl-kw { color:var(--editor-key, #c792ea); }
+:root[data-theme="dark"] #wsp-ed .wi-hl .hl-str { color:var(--editor-str, #e2b06a); }
+:root[data-theme="dark"] #wsp-ed .wi-hl .hl-num { color:var(--editor-num, #7fd4c1); }
+:root[data-theme="dark"] #wsp-ed .wi-hl .hl-lit { color:var(--editor-key, #c792ea); }
+:root[data-theme="dark"] #wsp-ed .wi-hl .hl-comm { color:var(--editor-comment, #5f705f); }
+:root[data-theme="dark"] #wsp-ed .wi-hl .hl-fn { color:var(--editor-fn, #e5d283); }
+:root[data-theme="dark"] #wsp-ed .wi-hl .hl-type { color:var(--editor-type, var(--editor-fn, #7fb5e8)); }
+
 /* VS-inspired editor palettes are independent of the surrounding interface. */
 :root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"]) #wsp-ed {
   --editor-bg:#131316; --editor-fg:#e6e6e6; --editor-key:#c792ea;

@@ -217,6 +217,16 @@
   min-width: 44px;
   border-radius: 0;
 }
+/* The fold notch is a 40x12 tab on the toolbar's edge, not a button: keep
+   it out of the 44px tap-target rule above, or it inflates and lands on
+   top of the model field, bisecting it. */
+#v-chat .chat .composer .pnotch {
+  min-height: 0;
+  min-width: 0;
+  width: 40px;
+  height: 12px;
+  border-radius: 0;
+}
 #v-chat .chat .composer-toolbar {
   gap: 8px;
 }
