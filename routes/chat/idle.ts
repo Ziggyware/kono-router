@@ -231,6 +231,29 @@ export async function handleTailError(
   return { frames: outcome.frame, done: false };
 }
 
+
+/** Outer safety net for streamChatSse: errors outside the generation try
+ *  (routing wait, dispatch bookkeeping, checkpoint machinery) used to
+ *  escape the generator and kill the stream with no terminal frame and
+ *  nothing saved. Checkpoint the partial progress (bounded, best-effort),
+ *  then end with a resume frame (when a checkpoint exists, so the client
+ *  auto-resumes) plus the real error. Caller yields [DONE] after. */
+export async function outerStreamErrorFrames(
+  e: unknown,
+  sink: TailErrorSink & { runId: string },
+): Promise<string> {
+  let seq = sink.checkpointSeq;
+  try {
+    const saved = await checkpointSaveWithTimeout(
+      sink.save("checkpointed", { streamedText: sink.streamedText, finishReason: "stream_error", force: true }),
+    );
+    if (saved !== null && saved.ok) seq = saved.seq;
+  } catch { /* checkpoint best-effort; error frame still goes out */ }
+  const resume = seq > 0 ? sink.frame("resume", seq, sink.streamedText, "checkpointed") : "";
+  const message = sanitizeUpstreamError(errText(e), 300) || "Chat stream failed.";
+  return resume + `data: ${JSON.stringify({ error: { message, type: "stream_error", run_id: sink.runId, checkpoint_seq: seq } })}\n\n`;
+}
+
 export type TailDisposition = "resume" | "failover" | "fail";
 
 /** Route a tail error (routes/chat/stream.ts). Gateway-cutoff routing:
@@ -304,9 +327,18 @@ export async function* keepalive(src: AsyncGenerator<string>, idle: number, life
       } finally { clearTimeout(quiet); }
     }
   } catch (error) {
-    if (!lifetime?.signal.aborted) throw error;
-    if (!String(lifetime.signal.reason).includes("CLIENT_DISCONNECTED")) {
-      yield `data: ${JSON.stringify(requestError(lifetime.signal))}\n\ndata: [DONE]\n\n`;
+    // NEVER end silently: an error escaping the generator (routing wait,
+    // checkpoint save, tail handling) used to rethrow here, killing the
+    // transport with no terminal frame — the client saw only "stream
+    // ended unexpectedly" and nothing was saved. Every termination now
+    // carries the real error in a terminal frame plus [DONE]; only a
+    // client disconnect ends without one (nobody is listening).
+    const reason = lifetime?.signal.aborted ? String(lifetime.signal.reason) : "";
+    if (!reason.includes("CLIENT_DISCONNECTED")) {
+      const payload = lifetime?.signal.aborted
+        ? requestError(lifetime.signal)
+        : { error: { message: sanitizeUpstreamError(errText(error), 300) || "Chat stream failed.", type: "stream_error" } };
+      yield `data: ${JSON.stringify(payload)}\n\ndata: [DONE]\n\n`;
     }
   } finally {
     lifetime?.abort(new Error("STREAM_CLOSED"));
@@ -330,7 +362,17 @@ export function chatEventBody(src: AsyncGenerator<string>, lifetime: ChatLifetim
         if (result.done) { closed = true; lifetime.dispose(); controller.close(); }
         else controller.enqueue(encoder.encode(result.value));
       } catch (error) {
-        if (!closed) { closed = true; controller.error(error); }
+        // Defense in depth (keepalive already frames errors): enqueue a
+        // terminal error frame + [DONE] and close cleanly instead of
+        // erroring the transport, which the client can only report as a
+        // silent cutoff.
+        if (!closed) {
+          closed = true;
+          try {
+            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: { message: sanitizeUpstreamError(errText(error), 300) || "Chat stream failed.", type: "stream_error" } })}\n\ndata: [DONE]\n\n`));
+            controller.close();
+          } catch { /* consumer already gone */ }
+        }
         lifetime.abort(new Error("STREAM_CLOSED")); lifetime.dispose();
       }
     },

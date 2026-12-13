@@ -21,7 +21,7 @@ import { checkpointTurn } from "./checkpoint-resume.ts";
 import type { PendingToolCall, RunStatus } from "./checkpoint.ts";
 import { deriveRunState } from "./state.ts";
 import { TurnUsageTracker } from "./usage.ts";
-import { enrichedDispatchFailure, emptyCompletionTerminal, handleTailError } from "./idle.ts";
+import { enrichedDispatchFailure, emptyCompletionTerminal, handleTailError, outerStreamErrorFrames } from "./idle.ts";
 import { runStreamToolRound } from "./stream-tools.ts";
 import { toolCallView } from "../../tool-plane/call-parser.ts";
 import type { ChatSetup } from "./setup.ts";
@@ -36,6 +36,7 @@ let readLoopStopped = false;
 let stallRounds = 0;
 let stallForcedTools = false;
 let lengthTurns = 0;
+let lastStreamedText = ""; // outer-catch checkpoint text
 /** Packet C per-run counters. */
 let midstreamFailovers = 0;
 let emptyCompletions = 0;
@@ -192,6 +193,7 @@ try {
             }
             contentChars += d.content?.trim() ? d.content.length : 0;
             streamedText += d.content ?? "";
+            lastStreamedText = streamedText;
             reasoning += d.reasoning ?? "";
             finish = d.finish ?? finish;
             if (Object.keys(out).length === 0) return null;
@@ -455,6 +457,14 @@ try {
           // while the interleaver is consuming this generator's final next().
           ok = true;
           yield "data: [DONE]\n\n";
+      } catch (e) {
+        // Outer safety net (idle.ts): checkpoint + resume/error frames.
+        if (!master.signal.aborted) {
+          root.end("error", { error: errText(e).slice(0, 300), tool_rounds: toolRound });
+          yield await outerStreamErrorFrames(e, { span: root, tuple: "", contentChars: lastStreamedText.length, save: checkpointNow, frame: checkpointFrame, checkpointSeq: state.checkpointSeq, streamedText: lastStreamedText, runId: state.runId });
+        }
+        ok = true;
+        yield "data: [DONE]\n\n";
       } finally {
         if (!ok) {
           master.abort(new Error("STREAM_CLOSED"));

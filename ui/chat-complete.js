@@ -38,7 +38,7 @@ let userStopped = false;
 // kono_builder for the server's deterministic builder policy. Length-
 // continuation state rides on the object; complete() clears the slot at once.
 let builderReq = null;
-async function complete() {
+async function complete(resumeRunId = null) {
   const breq = builderReq; builderReq = null;
   userStopped = false;
   const max = $("#pmax").value.trim();
@@ -131,7 +131,11 @@ async function complete() {
       m.content = chatAppendAt(m.content ?? '', text, offset);
       offset = new TextEncoder().encode(m.content).length;
     };
-    const res = await chatRequest("/v1/chat/completions", { method: "POST", body: { ...body, messages: wireMessages, ...(continuing ? { tools: [], kono_tools: false, kono_builder: false, tool_choice: "none", kono_gate: "off" } : {}) }, signal: controller.signal, raw: true });
+    // One-tap resume from the failure card: first attempt posts to the
+    // run-resume endpoint instead of replaying the prompt.
+    const res = resumeRunId && !continuing
+      ? await chatRequest(`/v1/chat/runs/${encodeURIComponent(resumeRunId)}/resume`, { method: "POST", body: { stream: true }, signal: controller.signal, raw: true })
+      : await chatRequest("/v1/chat/completions", { method: "POST", body: { ...body, messages: wireMessages, ...(continuing ? { tools: [], kono_tools: false, kono_builder: false, tool_choice: "none", kono_gate: "off" } : {}) }, signal: controller.signal, raw: true });
     activity.signalAt = performance.now();
     progress(stream ? 'Waiting for router updates' : 'Waiting for buffered response');
     repaint();
@@ -178,7 +182,7 @@ async function complete() {
       // streamInto (ui/chat-stream.js) takes the attempt's live state as
       // one object; see its header for what ctx carries.
       const streamCtx = { epoch, t0, activity, progress, repaint, append, signal: controller.signal, streamSave, degradedHeader, k, m };
-      let pendingResume = await streamInto(res, true, streamCtx);
+      let pendingResume = await streamInto(res, !resumeRunId, streamCtx);
       // A gateway cutoff checkpoints the run server-side; resume it under
       // the same run id instead of replaying the prompt. Bounded by the
       // Deadline auto-continuations preference, like client-side continuation.
@@ -196,24 +200,20 @@ async function complete() {
         progress(`Resuming checkpointed run ${runId} (${resumeRounds}/${maxResumes})`);
         repaint();
         let rres;
-        // 409 run_claimed: the server treats a run checkpointed <60s ago as still held. Poll with jitter until the claim lapses (bounded ~80s), abortable.
-        for (let claimWaits = 0; ; claimWaits++) {
-          try {
-            rres = await chatRequest(`/v1/chat/runs/${encodeURIComponent(runId)}/resume`, { method: "POST", body: { stream: true }, signal: controller.signal, raw: true });
-          } catch (e) {
-            throw new Error(`Resume of run ${runId} failed: ${e?.message || e}`);
-          }
-          if (rres.status !== 409 || claimWaits >= 5 || isHtmlResponse(rres)) break;
-          const peek = await rres.clone().json().catch(() => ({}));
-          if (peek?.error?.code !== "run_claimed") break;
-          await rres.body?.cancel().catch(() => {});
-          progress(`Run ${runId} still held by the cut connection; retrying resume (${claimWaits + 1}/5)`);
-          await new Promise((ok, no) => {
-            const id = setTimeout(ok, 15000 + Math.random() * 3000);
-            controller.signal.addEventListener("abort", () => { clearTimeout(id); no(controller.signal.reason); }, { once: true });
-          });
+        try {
+          rres = await chatRequest(`/v1/chat/runs/${encodeURIComponent(runId)}/resume`, { method: "POST", body: { stream: true }, signal: controller.signal, raw: true });
+        } catch (e) {
+          throw new Error(`Resume of run ${runId} failed: ${e?.message || e}`);
         }
         if (isHtmlResponse(rres)) { await rres.body?.cancel().catch(() => {}); throw new Error(`Resume of run ${runId} failed: router returned an HTML error page`); }
+        if (!rres.ok && rres.status === 409 && resumeRounds < maxResumes) {
+          // Dying stream may still hold the run claim; wait and re-resume
+          // through the bounded loop instead of failing the turn.
+          await rres.body?.cancel().catch(() => {});
+          await new Promise((r) => setTimeout(r, 2000));
+          pendingResume = runId;
+          continue;
+        }
         if (!rres.ok) { const rj = await rres.json().catch(() => ({})); throw new Error(`Resume of run ${runId} failed (HTTP ${rres.status}): ${cleanErrorText(rj?.error?.message) || "run resume failed"}`); }
         if ((rres.headers.get("content-type") ?? "").includes("application/json")) {
           const rj = await rres.json();
