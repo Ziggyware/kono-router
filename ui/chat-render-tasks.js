@@ -1,0 +1,305 @@
+// Chat tasks: the per-turn task-board snapshot for the transcript —
+// deriveTaskSnapshot folds this turn's task/workflow tool rows into one
+// tasks array, and taskEntryHtml renders it as a collapsed tl-entry.
+// The board itself is GLOBAL per tenant KV, never per-turn, so only this
+// turn's own tool calls are folded in; tasks from other conversations
+// can never leak in. A task completed before reload comes from the
+// persisted snapshot (ui/chat-persistence.js restores it onto m._m.tasks;
+// m._m.timeline.tasks is the same schema as a fallback), never invented.
+// Split out of the chat tasks/questions UI to stay under the 24 KB
+// cohesive ceiling; loaded after ui/chat-render-timeline-live.js and
+// before ui/chat-render-tools.js. Classic script: the functions are called
+// at paint time by the plumbing packet, so load order against the other
+// slices only matters for the bundle markers, not for evaluation.
+// ---- chat tasks (per-turn task snapshot) ----
+// Status vocabulary is EXACTLY the board enum from toolbox/task.ts —
+// never in_progress / waiting / cancelled. Workflow outcomes map onto
+// it: done→done, failed→blocked, blocked→blocked, running→active,
+// pending→pending. Durations are "—" when unknown, never invented:
+// task rows carry no ms, so every tl-dur here is "—".
+const TASK_STATUS_ORDER = { active: 0, pending: 1, blocked: 2, done: 3 };
+const TASK_ROW_NAMES = new Set(["task", "todo", "plan", "task_board", "checklist"]);
+const TASK_CAP = 50;
+const TASK_EVIDENCE_CHARS = 200;
+const TASK_TITLE_CHARS = 400;
+const TASK_DERIVED_TITLE_CHARS = 120;
+
+function taskIsStatus(s) {
+  // TASK_STATUSES is owned by ui/chat-persistence.js (loaded before this
+  // slice in the bundle); resolve it there, with a standalone fallback
+  // for slices loaded alone (e.g. the chat_tasks tests). typeof on an
+  // undeclared identifier is safe. Do NOT redeclare it here: a second
+  // top-level const in the same global scope throws at load time.
+  const statuses = typeof TASK_STATUSES !== "undefined" ? TASK_STATUSES : new Set(["pending", "active", "blocked", "done"]);
+  return typeof s === "string" && statuses.has(s);
+}
+function taskClipEvidence(value) {
+  const s = String(value ?? "").trim();
+  return s.length > TASK_EVIDENCE_CHARS ? s.slice(0, TASK_EVIDENCE_CHARS) : s;
+}
+/** Assignment text (workflow step / team agent task) as a title: first
+ *  line squashed to one line, capped. The id itself is the fallback —
+ *  real data, never an invented title. */
+function taskTitleFromText(text, fallback) {
+  const s = typeof text === "string" ? text.replace(/\s+/g, " ").trim() : "";
+  if (!s) return fallback;
+  return s.length > TASK_DERIVED_TITLE_CHARS ? s.slice(0, TASK_DERIVED_TITLE_CHARS - 1) + "…" : s;
+}
+function taskParseJson(value) {
+  if (value == null) return null;
+  if (typeof value === "object") return value;
+  if (typeof value !== "string") return null;
+  try {
+    const p = JSON.parse(value);
+    return p && typeof p === "object" ? p : null;
+  } catch {
+    return null;
+  }
+}
+/** One board task object ({id, title, status, verification?...}) as a
+ *  snapshot entry, or null when it carries no usable id/title/status. */
+function taskBoardEntry(t) {
+  if (!t || typeof t !== "object") return null;
+  if (typeof t.id !== "string" || !t.id) return null;
+  if (typeof t.title !== "string" || !t.title) return null;
+  if (!taskIsStatus(t.status)) return null;
+  const entry = { id: t.id, title: t.title.slice(0, TASK_TITLE_CHARS), status: t.status };
+  const ver = Array.isArray(t.verification) ? t.verification : null;
+  const first = ver?.find((v) => v && typeof v.evidence === "string" && v.evidence.trim());
+  if (first) entry.evidence = taskClipEvidence(first.evidence);
+  return entry;
+}
+/** Merge one entry into the snapshot at seq. Latest seq wins, with one
+ *  guard: a task that reached done never regresses to a non-terminal
+ *  status (done→active/pending is a stale frame, not a reopen). Terminal
+ *  →terminal (done↔blocked) and any non-terminal move still apply. */
+function taskUpsert(map, entry, seq) {
+  const prev = map.get(entry.id);
+  if (prev && prev.status === "done" && entry.status !== "done" && entry.status !== "blocked") return prev;
+  const next = { ...entry, seq };
+  if (!next.evidence && prev?.evidence) next.evidence = prev.evidence;
+  map.set(entry.id, next);
+  return next;
+}
+/** task/todo/plan/task_board/checklist rows: add/update upsert one task,
+ *  list refreshes the tasks it names (unlisted tasks stay — a list hides
+ *  done tasks unless include_done, so absence is not a deletion), clear
+ *  drops the tasks of the cleared status (done by default). */
+function taskFoldBoard(map, res, req, seq) {
+  const op = typeof res.op === "string"
+    ? res.op
+    : res.added ? "add" : res.updated ? "update" : Array.isArray(res.tasks) ? "list" : typeof req?.op === "string" ? req.op : "";
+  if (op === "add") {
+    const e = taskBoardEntry(res.added);
+    if (e) taskUpsert(map, e, seq);
+    return;
+  }
+  if (op === "update") {
+    const e = taskBoardEntry(res.updated);
+    if (e) taskUpsert(map, e, seq);
+    return;
+  }
+  if (op === "list" && Array.isArray(res.tasks)) {
+    for (const t of res.tasks) {
+      const e = taskBoardEntry(t);
+      if (e) taskUpsert(map, e, seq);
+    }
+    return;
+  }
+  if (op === "clear") {
+    const status = taskIsStatus(req?.status) ? req.status : "done";
+    for (const [id, t] of [...map]) if (t.status === status) map.delete(id);
+  }
+}
+/** Evidence for a team-settled blocked step: the agent's error, else its
+ *  first open item, else the bare failure flag — all from the response. */
+function taskTeamBlockEvidence(rep) {
+  if (!rep) return null;
+  if (typeof rep.error === "string" && rep.error.trim()) return taskClipEvidence(rep.error);
+  const open = Array.isArray(rep.report?.open) ? rep.report.open.find((x) => typeof x === "string" && x.trim()) : null;
+  if (open) return taskClipEvidence(open);
+  if (rep.ok === false) return "agent reported failure";
+  return null;
+}
+/** agent_team rows: settled steps carry the board id + final status.
+ *  Titles come from the board snapshot when known, else the assignment
+ *  text the team call itself carried in its request args, else the id. */
+function taskFoldTeam(map, res, req, seq) {
+  const textById = new Map();
+  for (const a of Array.isArray(req?.agents) ? req.agents : []) {
+    if (a && typeof a.task_id === "string" && typeof a.task === "string") textById.set(a.task_id, a.task);
+  }
+  const reportById = new Map();
+  for (const r of Array.isArray(res.reports) ? res.reports : []) {
+    if (r && typeof r.taskId === "string") reportById.set(r.taskId, r);
+  }
+  for (const s of Array.isArray(res.settled) ? res.settled : []) {
+    if (!s || typeof s.id !== "string" || !taskIsStatus(s.status)) continue;
+    const prev = map.get(s.id);
+    const rep = reportById.get(s.id);
+    const entry = { id: s.id, title: prev?.title ?? taskTitleFromText(textById.get(s.id), s.id), status: s.status };
+    if (s.status === "blocked") {
+      const ev = taskTeamBlockEvidence(rep);
+      if (ev) entry.evidence = ev;
+    } else if (s.status === "done") {
+      const checks = Array.isArray(rep?.report?.checks) ? rep.report.checks : null;
+      const first = checks?.find((c) => typeof c === "string" && c.trim());
+      if (first) entry.evidence = taskClipEvidence(first);
+    }
+    taskUpsert(map, entry, seq);
+  }
+}
+/** agent_workflow rows: step outcomes {id, status, reason?, report?}.
+ *  Titles come from the request args' step task text, else the id. */
+function taskFoldWorkflow(map, res, req, seq) {
+  const textById = new Map();
+  for (const s of Array.isArray(req?.steps) ? req.steps : []) {
+    if (s && typeof s.id === "string" && typeof s.task === "string") textById.set(s.id, s.task);
+  }
+  for (const s of Array.isArray(res.steps) ? res.steps : []) {
+    if (!s || typeof s.id !== "string" || typeof s.status !== "string") continue;
+    const status = s.status === "done" ? "done" : s.status === "failed" || s.status === "blocked" ? "blocked" : null;
+    if (!status) continue;
+    const prev = map.get(s.id);
+    const entry = { id: s.id, title: prev?.title ?? taskTitleFromText(textById.get(s.id), s.id), status };
+    if (status === "blocked" && typeof s.reason === "string" && s.reason.trim()) entry.evidence = taskClipEvidence(s.reason);
+    else if (status === "done") {
+      const checks = Array.isArray(s.report?.report?.checks) ? s.report.report.checks : null;
+      const first = checks?.find((c) => typeof c === "string" && c.trim());
+      if (first) entry.evidence = taskClipEvidence(first);
+    }
+    taskUpsert(map, entry, seq);
+  }
+}
+/** workflow_status rows: the stored run record {run: {steps: [{id, role,
+ *  status}]}} with run-record statuses pending|running|done|failed. */
+function taskFoldWorkflowStatus(map, res, _req, seq) {
+  const steps = Array.isArray(res.run?.steps) ? res.run.steps : null;
+  if (!steps) return;
+  for (const s of steps) {
+    if (!s || typeof s.id !== "string" || typeof s.status !== "string") continue;
+    const status = s.status === "done" ? "done" : s.status === "running" ? "active" : s.status === "failed" ? "blocked" : s.status === "pending" ? "pending" : null;
+    if (!status) continue;
+    const prev = map.get(s.id);
+    taskUpsert(map, { id: s.id, title: prev?.title ?? s.id, status }, seq);
+  }
+}
+/** durable_workflow_* rows: create/status/continue/reconcile all return
+ *  {run: {steps: [{id, role, depends_on, state, attempts, reason?,
+ *  summary?}]}} with states pending|running|done|failed|blocked; list
+ *  returns {runs: [{id, states: [{id, state}]}]}. Step task text comes
+ *  from the create call's request args when this turn carries it. */
+function taskFoldDurable(map, res, req, seq) {
+  const textById = new Map();
+  for (const s of Array.isArray(req?.steps) ? req.steps : []) {
+    if (s && typeof s.id === "string" && typeof s.task === "string") textById.set(s.id, s.task);
+  }
+  const foldState = (id, state, reason) => {
+    if (typeof id !== "string" || typeof state !== "string") return;
+    const status = state === "done" ? "done" : state === "running" ? "active" : state === "failed" || state === "blocked" ? "blocked" : state === "pending" ? "pending" : null;
+    if (!status) return;
+    const prev = map.get(id);
+    const entry = { id, title: prev?.title ?? taskTitleFromText(textById.get(id), id), status };
+    if (typeof reason === "string" && reason.trim()) entry.evidence = taskClipEvidence(reason);
+    taskUpsert(map, entry, seq);
+  };
+  if (res.run && Array.isArray(res.run.steps)) {
+    for (const s of res.run.steps) foldState(s?.id, s?.state, s?.reason);
+    return;
+  }
+  if (Array.isArray(res.runs)) {
+    for (const r of res.runs) {
+      if (!r || !Array.isArray(r.states)) continue;
+      for (const s of r.states) foldState(s?.id, s?.state, null);
+    }
+  }
+}
+/** The per-turn task snapshot: [{id, title, status, seq, evidence?}],
+ *  status-ordered (active, pending, blocked, done), capped at 50.
+ *  Base is the persisted snapshot when present — m._m.tasks (restored by
+ *  ui/chat-persistence.js) else m._m.timeline.tasks — then this turn's
+ *  tool rows fold on top in order. No row, no task: nothing is invented,
+ *  and a failed call (ok === false) or an unparseable response changes
+ *  nothing. Rows still running or waiting carry no result yet and fold
+ *  nothing; the live slice re-derives as their results arrive. */
+function deriveTaskSnapshot(m, i) {
+  const map = new Map();
+  let nextSeq = 0;
+  const stored = Array.isArray(m?._m?.tasks) ? m._m.tasks : Array.isArray(m?._m?.timeline?.tasks) ? m._m.timeline.tasks : null;
+  if (stored) {
+    for (const t of stored) {
+      if (!t || typeof t !== "object") continue;
+      if (typeof t.id !== "string" || !t.id) continue;
+      if (typeof t.title !== "string" || !t.title) continue;
+      if (!taskIsStatus(t.status)) continue;
+      const seq = Number.isFinite(t.seq) ? Math.floor(t.seq) : nextSeq;
+      const entry = { id: t.id, title: t.title.slice(0, TASK_TITLE_CHARS), status: t.status, seq };
+      if (typeof t.evidence === "string" && t.evidence) entry.evidence = taskClipEvidence(t.evidence);
+      map.set(t.id, entry);
+      nextSeq = Math.max(nextSeq, seq + 1);
+    }
+  }
+  const rows = typeof toolRowsFor === "function" ? toolRowsFor(m, i) : [];
+  for (const row of rows) {
+    const seq = nextSeq++;
+    if (!row || row.ok === false) continue;
+    const res = taskParseJson(row.response);
+    if (!res) continue;
+    const req = taskParseJson(row.request);
+    const name = typeof row.name === "string" ? row.name : "";
+    if (TASK_ROW_NAMES.has(name)) taskFoldBoard(map, res, req, seq);
+    else if (name === "agent_team") taskFoldTeam(map, res, req, seq);
+    else if (name === "agent_workflow") taskFoldWorkflow(map, res, req, seq);
+    else if (name === "workflow_status") taskFoldWorkflowStatus(map, res, req, seq);
+    else if (name.startsWith("durable_workflow_")) taskFoldDurable(map, res, req, seq);
+  }
+  return [...map.values()]
+    .sort((a, b) => TASK_STATUS_ORDER[a.status] - TASK_STATUS_ORDER[b.status] || a.seq - b.seq)
+    .slice(0, TASK_CAP);
+}
+function taskStatusMark(status) {
+  if (status === "active") return "● running";
+  if (status === "done") return "✓ done";
+  if (status === "blocked") return "✗ blocked";
+  return "○ queued";
+}
+function taskRowClass(status) {
+  return ["tl-task", status === "done" ? "tl-task-done" : "", status === "blocked" ? "tl-task-blocked" : "", status === "active" ? "tl-running" : ""].filter(Boolean).join(" ");
+}
+/** One task row. The title is .tl-lbl so a done task strikes through
+ *  per dashboard.css; the status span is .tl-task-status (its colour
+ *  comes from the row's state class). Every
+ *  string is esc()aped — board titles and workflow text are
+ *  model-generated and untrusted. No duration span: task durations are
+ *  not measured, and the transcript shows no placeholder for them. */
+function taskRowHtml(task) {
+  const ev = task.evidence ? `<span class="tl-task-evidence">${esc(task.evidence)}</span>` : "";
+  return `<div class="${taskRowClass(task.status)}" data-task-id="${esc(task.id)}" data-task-seq="${esc(task.seq)}" data-task-status="${esc(task.status)}"><span class="tl-task-status">${esc(taskStatusMark(task.status))}</span><span class="tl-lbl">${esc(task.title)}</span>${ev}</div>`;
+}
+function taskCountsText(tasks) {
+  const counts = { active: 0, pending: 0, blocked: 0, done: 0 };
+  for (const t of tasks ?? []) if (taskIsStatus(t?.status)) counts[t.status]++;
+  return ["active", "pending", "blocked", "done"].filter((s) => counts[s] > 0).map((s) => `${counts[s]} ${s}`).join(" · ");
+}
+/** The tasks entry: a collapsed tl-entry reusing the timeline row
+ *  treatment (tl-row-btn, tl-chev, tl-lbl, the counts summary, tl-body).
+ *  No count badge and no duration placeholder — the counts text is the
+ *  summary, exactly as the work block's label names its tools. Collapsed
+ *  by default; the reader's open/closed choice lives on m._m via
+ *  tlIsOpen. Empty string when there is nothing to show — no invented
+ *  section. */
+function taskEntryHtml(tasks, m, ctx) {
+  const list = Array.isArray(tasks) ? tasks : [];
+  if (!list.length) return "";
+  // The plumbing key is tasks:<messageIndex> (see tlEntryKey in
+  // ui/chat-render-timeline.js); emit it here too so two turns with
+  // tasks never share one bare key and one open/closed state. Only
+  // when ctx carries no messageIndex (direct renderer calls, tests)
+  // fall back to the bare "tasks" key.
+  const key = Number.isFinite(ctx?.messageIndex) ? `tasks:${ctx.messageIndex}` : "tasks";
+  const open = typeof tlIsOpen === "function" ? tlIsOpen(m, key, false) : false;
+  const running = list.some((t) => t.status === "active");
+  const counts = taskCountsText(list);
+  return `<div class="tl-entry" data-tl-key="${key}"><button type="button" class="tl-row-btn${running ? " tl-running" : ""}" data-tl-key="${key}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-lbl">Tasks</span>${counts ? `<span class="tl-tools">${esc(counts)}</span>` : ""}</button><div class="tl-body"${open ? "" : " hidden"}><div class="tl-task-list">${list.map(taskRowHtml).join("")}</div></div></div>`;
+}
+// ---- end chat tasks ----

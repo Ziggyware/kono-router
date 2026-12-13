@@ -1,7 +1,9 @@
 // Transcript timeline: static rendering for the chat transcript —
 // groupTimelineEntries, the tl-* HTML builders, and timelineHtml.
 // Split out of ui/chat-render.js to stay under the 24 KB cohesive
-// ceiling; loaded right after it. Classic script: the functions are
+// ceiling; loaded right after it. The tasks/questions entry builders
+// (tlTasksExtra et al.) live in ui/chat-render-timeline-entries.js,
+// loaded immediately after this file. Classic script: the functions are
 // called at paint time by ui/chat-render.js and the live slice, so load
 // order against the other slices only matters for the bundle markers,
 // not for evaluation.
@@ -35,8 +37,14 @@ const TL_STATUS_RE = /^(Connecting to router|Routing( to a model| tier \d+:.*| �
  *    implementation detail and are never shown.
  *  {type:'prose', text} — a surviving communication line (anything that is
  *    not machine status). Thought rows are gone: what the agent "thought"
- *    shows in its words and its work, not in routing status. */
-function groupTimelineEntries(events, rows, live = false) {
+ *    shows in its words and its work, not in routing status.
+ *  {type:'tasks', messageIndex, tasks:[{id,title,status,seq,evidence?}]} —
+ *    one entry per message holding that turn's task list.
+ *  {type:'question', question:{id,text,options?,status,answer?,seq,answerSeq?}} —
+ *    one entry per ask_user call. Tasks/questions sit immediately after
+ *    the work block (see tlInsertTasksQuestions); `extra` (tlTasksExtra)
+ *    carries the pre-built lists and the message index. */
+function groupTimelineEntries(events, rows, live = false, extra = null) {
   const list = Array.isArray(events) ? events : [];
   const byRound = new Map();
   const nullRows = [];
@@ -105,13 +113,21 @@ function groupTimelineEntries(events, rows, live = false) {
     }
     merged.push(e);
   }
-  merged.forEach((e, idx) => { e.index = idx; });
-  return merged;
+  // Tasks/questions ride along after the work block. Guarded: a harness
+  // that loads this slice without the entries slice groups exactly as
+  // before, with no tasks/question entries invented.
+  const withTQ = typeof tlInsertTasksQuestions === "function" && typeof tlTasksQuestions === "function"
+    ? tlInsertTasksQuestions(merged, tlTasksQuestions(extra))
+    : merged;
+  withTQ.forEach((e, idx) => { e.index = idx; });
+  return withTQ;
 }
 
 function tlEntryKey(entry) {
   if (entry.type === "mode") return "mode";
   if (entry.type === "work") return "work";
+  if (entry.type === "tasks") return `tasks:${entry.messageIndex ?? 0}`;
+  if (entry.type === "question") return `question:${entry.question?.id ?? "?"}`;
   return `prose:${entry.index ?? 0}`;
 }
 /** A refused tool call: the server (Packet B) refuses an undeclared tool
@@ -250,6 +266,35 @@ function tlCallHtml(row, m, ctx, info) {
   parts.push(tlStdoutPanelHtml(row, ctx));
   return `<div class="tl-call${streaming ? " tl-running" : ""}"><button type="button" class="tl-call-btn${streaming ? " tl-running" : ""}" data-tl-key="${esc(key)}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-lbl">${esc(tlCallLabel(row, info))}</span><span${mark.cls ? ` class="${mark.cls}"` : ""}>${esc(mark.text)}</span><span class="tl-call-dur">${esc(tlCallDur(row))}</span></button>${blocked}<div class="tl-body"${open ? "" : " hidden"}>${parts.join("")}</div></div>`;
 }
+/** Minimal tasks/question rows, used only when the feature slices are
+ *  absent: the timeline never breaks, and the data still shows. The
+ *  shipped renderers (taskEntryHtml / questionEntryHtml) own the real
+ *  cards; question options render as plain text here — read-only, like
+ *  the cards themselves (no wait-for-human mechanism exists yet). */
+function tlTasksFallbackLabel(entry) {
+  const done = entry.tasks.filter((t) => t.status === "done").length;
+  return `Tasks · ${done}/${entry.tasks.length} done`;
+}
+function tlTasksFallbackHtml(entry, m, ctx, isLast) {
+  const key = tlEntryKey(entry);
+  const open = tlIsOpen(m, key, ctx.live && isLast);
+  const lines = entry.tasks.map((t) => `<div class="tl-thought-line" data-tl-task="${esc(t.id)}">${esc(t.title)} — ${esc(t.status)}</div>`).join("");
+  return `<div class="tl-entry"><button type="button" class="tl-row-btn" data-tl-key="${esc(key)}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-lbl">${esc(tlTasksFallbackLabel(entry))}</span></button><div class="tl-body"${open ? "" : " hidden"}>${lines}</div></div>`;
+}
+function tlQuestionFallbackLabel(entry) {
+  const q = entry.question;
+  const text = q.text.length > 80 ? q.text.slice(0, 77) + "…" : q.text;
+  return `Question: ${text || "(no question text)"}`;
+}
+function tlQuestionFallbackHtml(entry, m, ctx, isLast) {
+  const key = tlEntryKey(entry);
+  const open = tlIsOpen(m, key, ctx.live && isLast);
+  const q = entry.question;
+  const lines = [`<div class="tl-thought-line">${esc(q.text)}</div>`];
+  if (q.options?.length) lines.push(`<div class="tl-thought-line">${esc(q.options.join(" · "))}</div>`);
+  if (q.answer != null) lines.push(`<div class="tl-thought-line">Answer: ${esc(String(q.answer))}</div>`);
+  return `<div class="tl-entry"><button type="button" class="tl-row-btn" data-tl-key="${esc(key)}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-lbl">${esc(tlQuestionFallbackLabel(entry))}</span></button><div class="tl-body"${open ? "" : " hidden"}>${lines.join("")}</div></div>`;
+}
 function tlEntryHtml(entry, m, ctx, isLast) {
   if (entry.type === "mode") {
     return `<div class="tl-entry" data-tl-key="mode"><div class="tl-thought-line">${esc(entry.text)}</div></div>`;
@@ -257,7 +302,15 @@ function tlEntryHtml(entry, m, ctx, isLast) {
   if (entry.type === "prose") {
     return `<div class="tl-entry" data-tl-key="prose:${entry.index ?? 0}"><div class="tl-thought-line">${esc(entry.text)}</div></div>`;
   }
-  // Work: the only other type groupTimelineEntries produces. One block per
+  if (entry.type === "tasks") {
+    if (typeof taskEntryHtml === "function") return taskEntryHtml(entry.tasks, m, ctx);
+    return tlTasksFallbackHtml(entry, m, ctx, isLast);
+  }
+  if (entry.type === "question") {
+    if (typeof questionEntryHtml === "function") return questionEntryHtml(entry.question, m, ctx);
+    return tlQuestionFallbackHtml(entry, m, ctx, isLast);
+  }
+  // Work: the remaining type groupTimelineEntries produces. One block per
   // turn, labelled with what it did (tool names, not "Ran commands"), a
   // whole-seconds duration only when it took a second or more, and nothing
   // else — no round number, no count badge, no "tool".
@@ -283,19 +336,24 @@ function timelineHtml(m, i, prefs, registry, nowSeconds) {
   if (!p.communicationLog) return "";
   const k = m._m ?? {};
   const events = k.communications ?? [];
-  if (!events.length) return "";
   const rows = toolRowsFor(m, i);
   const live = Boolean(k.live);
-  const entries = groupTimelineEntries(events, rows, live);
+  const extra = typeof tlTasksExtra === "function" ? tlTasksExtra(m, i) : null;
+  const entries = groupTimelineEntries(events, rows, live, extra);
   // The Mode row is prepended AFTER the pure grouping (which existing
   // tests depend on): selected modes in order + the derived summary.
   if (k.modes?.length && k.modeSummary) entries.unshift({ type: "mode", text: k.modeSummary, index: -1 });
   if (!entries.length) return "";
+  // A tasks/questions-only turn (no communications) still renders the
+  // card; a turn with neither communications nor tasks/questions — or
+  // only machine-status lines, which grouping drops — renders nothing.
+  if (!events.length && !entries.some((e) => e.type === "tasks" || e.type === "question")) return "";
   const ctx = {
     cap: Number.isFinite(p.toolOutputChars) ? p.toolOutputChars : TOOL_ARG_CHARS,
     registry: registry ?? null,
     nowSeconds: nowSeconds ?? (events.length ? events[events.length - 1].seconds : 0),
     live,
+    messageIndex: i,
   };
   const lastIdx = entries.length - 1;
   return `<div class="tl-card"><div class="tl-stack">${entries.map((e, idx) => tlEntryHtml(e, m, ctx, idx === lastIdx)).join("")}</div></div>`;

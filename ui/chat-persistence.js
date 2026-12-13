@@ -26,7 +26,17 @@ function capToolArgs(args) {
 // empty timeline and lost every per-call duration. Each message now also
 // saves an optional `_m.timeline`, present only when the data exists:
 //   { communications?: [{ label, seconds }...],        // as recorded, cap 200
-//     executed?: [{ id, ms, ok, status, round? }...] } // TIMING ONLY
+//     executed?: [{ id, ms, ok, status, round? }...],  // TIMING ONLY
+//     tasks?: [{ id, title, status, seq, evidence? }...], // cap 50 per turn
+//     questions?: [{ id, text, options?, status, answer?, seq, answerSeq? }...] } // cap 10
+// Tasks come from the `task` tool board (status is evidence-gated there);
+// questions arrive only as tool-call args + role:"tool" result JSON.
+// No raw tool results are duplicated here either: only the short summary
+// fields above (evidence ≤200 chars, question text ≤2000, answer ≤4000).
+// Both follow the same discipline as communications/executed: compact
+// summary only, live wins per field, stored carried forward when live is
+// absent, restore-only-when-undefined, idempotent re-summary, and absence
+// means "no section" — never an invented empty state.
 // Arguments and results are NOT duplicated here: they already persist via
 // `tool_calls` (args, capped at 4000 chars) and `role:"tool"` messages
 // (results, capped at 4000 chars), and the renderer joins timing to calls
@@ -69,6 +79,69 @@ function timelineCommunications(communications) {
   if (!Array.isArray(communications) || !communications.length) return undefined;
   return communications.slice(0, TIMELINE_COMMUNICATIONS_CAP);
 }
+// ---- tasks + questions summaries (Packet A) -------------------------------
+// Same discipline as the timing summary above: only the short summary
+// fields, caps enforced, over-long text truncated with STORE_MARK (capStr
+// is idempotent, so re-summarizing a stored snapshot is byte-identical),
+// entries with a missing id/title/text or an out-of-enum status are
+// dropped rather than repaired with an invented value. `seq` defaults to
+// the entry's source index when absent, so a first summary still has a
+// stable order and the stored copy re-summarizes identically.
+const TIMELINE_TASKS_CAP = 50;
+const TIMELINE_QUESTIONS_CAP = 10;
+const TASK_TITLE_CAP = 400;
+const TASK_EVIDENCE_CAP = 200;
+const QUESTION_TEXT_CAP = 2000;
+const QUESTION_OPTION_CAP = 200;
+const QUESTION_OPTIONS_CAP = 8;
+const QUESTION_ANSWER_CAP = 4000;
+const TASK_STATUSES = new Set(["pending", "active", "blocked", "done"]);
+const QUESTION_STATUSES = new Set(["open", "answered", "stale", "skipped"]);
+function timelineTasksSummary(tasks) {
+  if (!Array.isArray(tasks) || !tasks.length) return undefined;
+  const out = [];
+  for (let i = 0; i < tasks.length && out.length < TIMELINE_TASKS_CAP; i++) {
+    const t = tasks[i];
+    if (!t || typeof t !== "object") continue;
+    if (typeof t.id !== "string" || typeof t.title !== "string") continue;
+    if (!TASK_STATUSES.has(t.status)) continue;
+    const entry = {
+      id: t.id,
+      title: capStr(t.title, TASK_TITLE_CAP),
+      status: t.status,
+      seq: typeof t.seq === "number" && Number.isFinite(t.seq) ? t.seq : i,
+    };
+    if (typeof t.evidence === "string") entry.evidence = capStr(t.evidence, TASK_EVIDENCE_CAP);
+    out.push(entry);
+  }
+  return out.length ? out : undefined;
+}
+function timelineQuestionsSummary(questions) {
+  if (!Array.isArray(questions) || !questions.length) return undefined;
+  const out = [];
+  for (let i = 0; i < questions.length && out.length < TIMELINE_QUESTIONS_CAP; i++) {
+    const q = questions[i];
+    if (!q || typeof q !== "object") continue;
+    if (typeof q.id !== "string" || typeof q.text !== "string") continue;
+    if (!QUESTION_STATUSES.has(q.status)) continue;
+    const entry = { id: q.id, text: capStr(q.text, QUESTION_TEXT_CAP) };
+    if (Array.isArray(q.options)) {
+      const opts = [];
+      for (const o of q.options) {
+        if (typeof o !== "string") continue;
+        if (opts.length >= QUESTION_OPTIONS_CAP) break;
+        opts.push(capStr(o, QUESTION_OPTION_CAP));
+      }
+      if (opts.length) entry.options = opts;
+    }
+    entry.status = q.status;
+    if (typeof q.answer === "string") entry.answer = capStr(q.answer, QUESTION_ANSWER_CAP);
+    entry.seq = typeof q.seq === "number" && Number.isFinite(q.seq) ? q.seq : i;
+    if (typeof q.answerSeq === "number" && Number.isFinite(q.answerSeq)) entry.answerSeq = q.answerSeq;
+    out.push(entry);
+  }
+  return out.length ? out : undefined;
+}
 /** The `_m.timeline` to save for a message, or undefined when there is none. */
 function timelineSummary(m) {
   const k = m?._m ?? {};
@@ -79,8 +152,10 @@ function timelineSummary(m) {
   const stored = k.timeline && typeof k.timeline === "object" ? k.timeline : null;
   const communications = timelineCommunications(k.communications) ?? timelineCommunications(stored?.communications);
   const executed = timelineExecutedSummary(k.executed) ?? timelineExecutedSummary(stored?.executed);
-  if (!communications && !executed) return undefined;
-  return { ...(communications ? { communications } : {}), ...(executed ? { executed } : {}) };
+  const tasks = timelineTasksSummary(k.tasks) ?? timelineTasksSummary(stored?.tasks);
+  const questions = timelineQuestionsSummary(k.questions) ?? timelineQuestionsSummary(stored?.questions);
+  if (!communications && !executed && !tasks && !questions) return undefined;
+  return { ...(communications ? { communications } : {}), ...(executed ? { executed } : {}), ...(tasks ? { tasks } : {}), ...(questions ? { questions } : {}) };
 }
 /** Copy a persisted `_m.timeline` back onto the live `m._m` the renderer reads. */
 function restoreTimeline(m) {
@@ -89,6 +164,8 @@ function restoreTimeline(m) {
   if (!tl || typeof tl !== "object") return m;
   if (m._m.communications === undefined && Array.isArray(tl.communications)) m._m.communications = tl.communications;
   if (m._m.executed === undefined && Array.isArray(tl.executed)) m._m.executed = tl.executed;
+  if (m._m.tasks === undefined && Array.isArray(tl.tasks)) m._m.tasks = tl.tasks;
+  if (m._m.questions === undefined && Array.isArray(tl.questions)) m._m.questions = tl.questions;
   return m;
 }
 function restoreTimelines(messages) {

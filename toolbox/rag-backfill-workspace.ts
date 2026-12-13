@@ -17,8 +17,8 @@ import { collectionForKind, type RagChunk } from "./rag-schema.ts";
 import { store } from "./store.ts";
 import { allManifests, readAll } from "./files/store.ts";
 import type { CodeIndexData } from "../code-index/types.ts";
+import { isBackfillDeadlineError } from "./rag-backfill-deadline.ts";
 import {
-  DEFAULT_MAX_FILES,
   EMPTY_STATS,
   type BackfillSourceStats,
   type Runner,
@@ -50,14 +50,22 @@ export async function runWorkspaceKind(
   const ext = kind === "code" ? CODE_EXT : DOC_EXT;
   let manifests;
   try {
-    manifests = await allManifests(s);
+    manifests = await runner.bounded(
+      "list workspace files",
+      () => opts.workspaceManifests ? opts.workspaceManifests() : allManifests(s),
+      runner.readTimeoutMs,
+    );
   } catch (e) {
+    if (isBackfillDeadlineError(e)) throw e;
     stats.errors.push(`workspace list failed: ${String((e as Error)?.message ?? e).slice(0, 200)}`);
     return stats;
   }
   const files = manifests.filter((m) => !m.binary && ext.test(m.path));
-  const maxFiles = opts.maxFiles ?? DEFAULT_MAX_FILES;
-  const existing = await listChunksScoped(ctx, coll, namespace);
+  const existing = await runner.bounded(
+    `list existing ${coll} chunks`,
+    () => listChunksScoped(ctx, coll, namespace),
+    runner.readTimeoutMs,
+  );
   const byFile = new Map<string, FileEntry>();
   for (const c of existing) {
     const fp = c.links?.filePath ?? c.doc;
@@ -69,30 +77,37 @@ export async function runWorkspaceKind(
     byFile.set(fp, entry);
   }
   const decode = new TextDecoder("utf-8");
-  let filesDone = 0;
   for (const m of files) {
-    if (runner.remaining() <= 0 || filesDone >= maxFiles) break;
+    if (runner.remaining() <= 0 || stats.scanned >= runner.maxFiles) break;
+    runner.checkDeadline(`scan workspace ${kind} files`);
     stats.scanned++;
     record.files_scanned++;
     const entry = byFile.get(m.path);
     if (entry && entry.sha === m.sha && entry.ids.length > 0) {
       stats.dupes += entry.ids.length; // unchanged file: nothing to embed
-      filesDone++;
+      await runner.progress(kind === "code" ? "code" : "docs", stats);
       continue;
     }
     let text: string;
     try {
-      text = decode.decode(await readAll(s, m));
+      text = decode.decode(await runner.bounded(
+        `read workspace file ${m.path}`,
+        () => readAll(s, m),
+        runner.readTimeoutMs,
+      ));
     } catch (e) {
+      if (isBackfillDeadlineError(e)) throw e;
       stats.errors.push(`${m.path}: ${String((e as Error)?.message ?? e).slice(0, 200)}`);
+      await runner.progress(kind === "code" ? "code" : "docs", stats);
       continue;
     }
     if (!text.trim()) {
-      filesDone++;
+      await runner.progress(kind === "code" ? "code" : "docs", stats);
       continue;
     }
     let drafts: RagChunk[];
     try {
+      runner.checkDeadline(`build workspace ${kind} chunks`);
       if (kind === "code") {
         const symbols = extractSymbolsFromSource(m.path, text);
         const lines = text.split("\n").length;
@@ -129,10 +144,16 @@ export async function runWorkspaceKind(
           }
         }
       } else {
-        drafts = await buildDocChunks({ namespace, path: m.path, text, fileSha: m.sha });
+        drafts = await runner.bounded(
+          `build workspace doc chunks ${m.path}`,
+          () => buildDocChunks({ namespace, path: m.path, text, fileSha: m.sha }),
+        );
       }
+      runner.checkDeadline(`build workspace ${kind} chunks`);
     } catch (e) {
+      if (isBackfillDeadlineError(e)) throw e;
       stats.errors.push(`${m.path}: ${String((e as Error)?.message ?? e).slice(0, 200)}`);
+      await runner.progress(kind === "code" ? "code" : "docs", stats);
       continue;
     }
     // Flush fresh FIRST; delete stale only when every fresh draft is
@@ -143,7 +164,7 @@ export async function runWorkspaceKind(
     stats.dupes += res.dupes;
     if (res.failed > 0) {
       stats.errors.push(`${m.path}: ${res.failed} chunks failed to index; stale chunks kept`);
-      filesDone++;
+      await runner.progress(kind === "code" ? "code" : "docs", stats);
       continue;
     }
     if (res.indexed + res.dupes === drafts.length && entry) {
@@ -151,14 +172,22 @@ export async function runWorkspaceKind(
       for (const id of entry.ids) {
         if (freshIds.has(id)) continue;
         try {
-          await s.del(["rag", "d", coll, id]);
+          await runner.bounded(
+            `delete stale ${coll} chunk`,
+            () => s.del(["rag", "d", coll, id]),
+            runner.readTimeoutMs,
+          );
         } catch (e) {
+          if (isBackfillDeadlineError(e)) throw e;
           stats.errors.push(`${m.path}: stale chunk ${id.slice(0, 8)} not removed: ${String((e as Error)?.message ?? e).slice(0, 120)}`);
         }
       }
     }
     record.files_indexed++;
-    filesDone++;
+    await runner.progress(kind === "code" ? "code" : "docs", stats);
+  }
+  if (stats.scanned >= runner.maxFiles && files.length > stats.scanned) {
+    runner.boundedStop = true;
   }
   return stats;
 }
@@ -173,33 +202,68 @@ export async function runRepoCodeSource(
   const stats = EMPTY_STATS();
   const { ctx, record } = runner;
   const namespace = record.namespace;
-  const chunks = await buildCodeChunksFromIndex(data, namespace);
-  stats.scanned = new Set(chunks.map((c) => c.links?.filePath ?? c.doc)).size;
-  const existing = await listChunksScoped(ctx, "rag-code", namespace);
+  const allFiles = [...new Set(
+    Object.values(data.symbols).map((sym) => sym.file),
+  )].sort((a, b) => a.localeCompare(b));
+  const files = allFiles.slice(0, runner.maxFiles);
+  if (files.length < allFiles.length) runner.boundedStop = true;
+  stats.scanned = files.length;
+  record.files_scanned += files.length;
+  const chunks = await runner.bounded(
+    "build repo code chunks",
+    () => buildCodeChunksFromIndex(data, namespace, { files }),
+  );
+  const existing = await runner.bounded(
+    "list existing rag-code chunks",
+    () => listChunksScoped(ctx, "rag-code", namespace),
+    runner.readTimeoutMs,
+  );
   const fingerprinted = existing.filter((c) =>
     (c.meta as Record<string, unknown> | undefined)?.indexFingerprint === data.fingerprint
   );
-  if (chunks.length > 0 && fingerprinted.length === chunks.length) {
+  if (
+    files.length === allFiles.length && chunks.length > 0 &&
+    fingerprinted.length === chunks.length
+  ) {
     stats.dupes += chunks.length; // same fingerprint, same chunk count: done
+    await runner.progress("code", stats, true);
     return stats;
   }
-  const res = await runner.emit(chunks);
-  stats.indexed += res.indexed;
-  stats.chunks += res.indexed;
-  stats.dupes += res.dupes;
-  if (res.failed > 0) {
-    stats.errors.push(`repo index ${data.fingerprint}: ${res.failed} chunks failed; stale chunks kept`);
-    return stats;
+  // Emit in slices so progress/deadline checks land between batches
+  // instead of after one repo-sized flush.
+  let accounted = 0;
+  for (let i = 0; i < chunks.length; i += 64) {
+    if (runner.remaining() <= 0) {
+      runner.boundedStop = true;
+      break;
+    }
+    const res = await runner.emit(chunks.slice(i, i + 64));
+    stats.indexed += res.indexed;
+    stats.chunks += res.indexed;
+    stats.dupes += res.dupes;
+    accounted += res.indexed + res.dupes;
+    if (res.failed > 0) {
+      stats.errors.push(`repo index ${data.fingerprint}: ${res.failed} chunks failed; stale chunks kept`);
+      await runner.progress("code", stats, true);
+      return stats;
+    }
+    await runner.progress("code", stats);
   }
-  if (res.indexed + res.dupes === chunks.length) {
+  if (accounted < chunks.length) runner.boundedStop = true;
+  if (files.length === allFiles.length && accounted === chunks.length) {
     const freshIds = new Set(chunks.map((c) => c.id));
     const s = store(ctx.caps);
     for (const c of fingerprinted) {
       if (freshIds.has(c.id)) continue;
-      await s.del(["rag", "d", "rag-code", c.id]);
+      await runner.bounded(
+        "delete stale rag-code chunk",
+        () => s.del(["rag", "d", "rag-code", c.id]),
+        runner.readTimeoutMs,
+      );
     }
   }
   record.files_indexed += stats.scanned;
+  await runner.progress("code", stats, true);
   return stats;
 }
 

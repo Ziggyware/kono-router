@@ -5,14 +5,15 @@ import { listTools, defaultAutoToolNames, toToolSpecs, isStatefulTool, normalize
 import type { ToolFlavor } from "../tools.ts";
 import { startTrace, sessionHash } from "../trace.ts";
 import { clamp as clampNum } from "../math.ts";
-import { honoApp, KV_STORAGE_STATUS, TOOL_SKILLS, kv } from "../state.ts";
+import { honoApp, KV_STORAGE_STATUS, kv } from "../state.ts";
 import { hydrateToolSkills, hydrateForgedTools } from "../hydrate.ts";
 import type { Json } from "../types.ts";
-import { isAdminContext, runTracedTool } from "../engine/dispatch.ts";
+import { isAdminContext, runTracedTool, toolSkillRecordsFor } from "../engine/dispatch.ts";
 import { requireAdmin } from "../engine/core.ts";
 import { forgeTool, retireForgedTool } from "../engine/mesh.ts";
 import { lineageView, speciationOverview, runEvolutionCycle, promoteVariantManual, retireVariantById, setPin } from "../engine/speciation.ts";
 import { toolSkillsSnapshot, toolPlaneEnabled, maxToolRounds, toolNamespace, toolPlaneTotals, logErr, errText } from "../util.ts";
+import { refreshDisabledTools, isToolDisabled, setToolDisabledDurable, canonicalDisabledName } from "../tool-plane/disabled.ts";
 
 
 
@@ -26,6 +27,45 @@ import { toolSkillsSnapshot, toolPlaneEnabled, maxToolRounds, toolNamespace, too
 
 export const TOOL_FLAVORS = ["openai", "openai-strict", "anthropic", "gemini"] as const;
 
+/** Server-side cap for POST /v1/tools/execute `timeout_ms`: aligned with
+ *  the 30,000 ms maximum openapi.json documents for the execute request.
+ *  The request is clamped, never rejected; the applied value is reported
+ *  in the execute response so a caller can see the cap took effect. */
+export const TOOL_TIMEOUT_MAX_MS = 30_000;
+
+// ---------------------------------------------------------------------------
+// PER-TOOL DISABLE — the kill switch. A disabled tool is hidden from
+// GET /v1/tools (registry + wire projection) and refused by POST
+// /v1/tools/execute. State lives in the tool-plane/disabled.ts mirror
+// (in-memory set + KV rows under mesh_tool_disabled_v1, with a lineage
+// mirror for forged tools); the disable/enable routes below own the
+// durable write, this file only reads the mirror and filters/refuses.
+// ---------------------------------------------------------------------------
+
+/** Strip disabled tools from a vendor wire projection. Gemini nests its tools
+ *  inside one functionDeclarations object; the other flavors are flat. */
+function filterDisabledWire(tools: unknown[], flavor: ToolFlavor): unknown[] {
+  if (flavor === "gemini") {
+    return tools.map((entry) => {
+      const e = (entry ?? {}) as Json;
+      const decls = Array.isArray(e.functionDeclarations) ? e.functionDeclarations : [];
+      return {
+        ...e,
+        functionDeclarations: decls.filter((d) => {
+          const n = (d as Json)?.name;
+          return typeof n !== "string" || !isToolDisabled(n);
+        }),
+      };
+    });
+  }
+  return tools.filter((entry) => {
+    const e = (entry ?? {}) as Json;
+    const fn = e.function as Json | undefined;
+    const n = typeof e.name === "string" ? e.name : fn && typeof fn.name === "string" ? fn.name : null;
+    return n === null || !isToolDisabled(n);
+  });
+}
+
 export function registerToolsRoutes() {
 
 honoApp.get("/v1/storage/status", (c) => c.json({ storage: KV_STORAGE_STATUS }, 200, { "Cache-Control": "no-store" }));
@@ -34,11 +74,15 @@ honoApp.get("/v1/tools", async (c) => {
   const now = Date.now();
   await hydrateToolSkills().catch((err) => console.error("tool skill hydrate:", err));
   await hydrateForgedTools().catch((err) => console.error("forged tool hydrate:", err));
+  await refreshDisabledTools().catch(logErr);
   const admin = isAdminContext(c);
   const flavorRaw = (c.req.query("flavor") ?? "openai").toLowerCase();
   const flavor = (TOOL_FLAVORS.includes(flavorRaw as typeof TOOL_FLAVORS[number]) ? flavorRaw : "openai") as ToolFlavor;
   const withSchemas = c.req.query("schemas") !== "0";
-  const skills = toolSkillsSnapshot(now);
+  // Namespace-scoped view: built-ins + shared forges + this namespace's
+  // own forges. Another namespace's forged tools never appear here.
+  const ns = toolNamespace(c);
+  const skills = toolSkillsSnapshot(now, true, ns);
   // Admin overrides for per-parameter default values (tool-param-defaults KV).
   let defaultsByTool: Record<string, Record<string, unknown>> = {};
   if (admin) {
@@ -50,8 +94,9 @@ honoApp.get("/v1/tools", async (c) => {
       defaultsByTool[toolName][parameter] = entry.value;
     }
   }
-  const registry = listTools()
+  const registry = listTools(ns)
     .filter((t) => admin || !t.admin)
+    .filter((t) => !isToolDisabled(t.name))
     .map((t) => ({
       name: t.name,
       kind: t.kind,
@@ -68,13 +113,13 @@ honoApp.get("/v1/tools", async (c) => {
     object: "list",
     plane: "asck-t-v2",
     enabled: toolPlaneEnabled(),
-    agent: { max_rounds: maxToolRounds(), auto_tools: defaultAutoToolNames() },
-    session: { namespace: toolNamespace(c), scope_header: "x-kono-session", storage: KV_STORAGE_STATUS.backend, persistent: KV_STORAGE_STATUS.persistent, warning: KV_STORAGE_STATUS.warning },
+    agent: { max_rounds: maxToolRounds(), auto_tools: defaultAutoToolNames(ns) },
+    session: { namespace: ns, scope_header: "x-kono-session", storage: KV_STORAGE_STATUS.backend, persistent: KV_STORAGE_STATUS.persistent, warning: KV_STORAGE_STATUS.warning },
     count: registry.length,
     totals: toolPlaneTotals(now),
     data: registry,
     skills,
-    wire: { flavor, tools: toToolSpecs({ flavor, includeAdmin: admin }) },
+    wire: { flavor, tools: filterDisabledWire(toToolSpecs({ flavor, includeAdmin: admin, names: registry.map((t) => t.name), namespace: ns }), flavor) },
   });
 });
 
@@ -139,13 +184,32 @@ honoApp.post("/v1/tools/execute", async (c) => {
 
     await hydrateToolSkills().catch(logErr);
     await hydrateForgedTools().catch(logErr);
-    const locals: Json = { tool_skills: Object.fromEntries([...TOOL_SKILLS.entries()]) as Json };
-    const timeoutMs = body.timeout_ms === undefined ? undefined : Math.round(clampNum(Number(body.timeout_ms) || 4000, 50, 10_000_000));
+    await refreshDisabledTools().catch(logErr);
+    const locals: Json = { tool_skills: toolSkillRecordsFor(toolNamespace(c)) as Json };
+    // Clamped, never rejected: the openapi-documented execute max (30,000 ms)
+    // is the ceiling. The applied value is reported in the response below.
+    const requestedTimeout = body.timeout_ms === undefined ? undefined : Number(body.timeout_ms) || 4000;
+    const timeoutMs = requestedTimeout === undefined ? undefined : Math.round(clampNum(requestedTimeout, 50, TOOL_TIMEOUT_MAX_MS));
+    const timeoutClamped = requestedTimeout !== undefined && requestedTimeout > TOOL_TIMEOUT_MAX_MS;
 
     // Stateful calls run in order (write-then-read in one batch), pure ones in
     // parallel. The scheduler lives in the kernel so both entry points agree.
     let batchTail: Promise<unknown> = Promise.resolve();
     const results = await Promise.all(calls.map((call) => {
+      // Disabled tools are refused here, before any execution or skill
+      // telemetry — the refusal is the whole result for that call.
+      if (isToolDisabled(call.name)) {
+        return {
+          id: call.id,
+          name: call.name,
+          ok: false,
+          ms: 0,
+          error: `tool "${call.name}" is disabled`,
+          code: "TOOL_DISABLED",
+          suggestions: [],
+          issues: [],
+        };
+      }
       const run = async () => {
       const execution = await runTracedTool(c, root, call, { locals, timeoutMs, signal: c.req.raw.signal });
       return {
@@ -172,6 +236,8 @@ honoApp.post("/v1/tools/execute", async (c) => {
       count: results.length,
       ok,
       results,
+      timeout_ms: timeoutMs ?? null,
+      timeout_clamped: timeoutClamped,
       totals: toolPlaneTotals(),
       trace_id: root.traceId,
     }, 200, traceHeaders);
@@ -186,8 +252,11 @@ honoApp.post("/v1/tools/execute", async (c) => {
 honoApp.post("/v1/tools/forge", requireAdmin, async (c) => {
   const body = await c.req.json().catch(() => ({} as Json)) as Json;
   try {
-    const def = await forgeTool(body);
-    return c.json({ forged: def.name, kind: def.kind, description: def.description, parameters: def.parameters, admin: def.admin ?? false, dynamic: true, updated_at: def.updated_at, tools_total: listTools().length });
+    // The forging namespace comes from the admin's session header; absent
+    // header → the shared fallback, visible to every namespace.
+    const ns = toolNamespace(c);
+    const def = await forgeTool(body, "human", ns);
+    return c.json({ forged: def.name, namespace: def.namespace ?? "shared", kind: def.kind, description: def.description, parameters: def.parameters, admin: def.admin ?? false, dynamic: true, updated_at: def.updated_at, tools_total: listTools(ns).length });
   } catch (err) {
     return c.json({ error: { message: errText(err) } }, 400);
   }
@@ -195,7 +264,10 @@ honoApp.post("/v1/tools/forge", requireAdmin, async (c) => {
 
 
 honoApp.delete("/v1/tools/forge/:name", requireAdmin, async (c) => {
-  const gone = await retireForgedTool(c.req.param("name"));
+  // Admin forged-def management: the session namespace first, then the
+  // shared fallback. Pass the forging session header to retire a
+  // namespaced def.
+  const gone = await retireForgedTool(c.req.param("name"), toolNamespace(c));
   return gone
     ? c.json({ retired: normalizeToolName(c.req.param("name")) })
     : c.json({ error: { message: "not a forged tool" } }, 404);
@@ -241,5 +313,30 @@ honoApp.post("/v1/tools/:name/pin", requireAdmin, async (c) => {
   const pinned = body.pinned !== false;
   const ok = await setPin(c.req.param("name"), pinned);
   return ok ? c.json({ pinned }) : c.json({ error: { message: "no lineage for that tool" } }, 404);
+});
+
+
+// ---------------------------------------------------------------------------
+// PER-TOOL DISABLE — the kill switch. Admin only. A disabled tool is hidden
+// from GET /v1/tools and refused by POST /v1/tools/execute until enabled.
+// Idempotent: disabling an already-disabled tool (or enabling an enabled
+// one) still returns 200 with the resulting state. setToolDisabledDurable
+// already updates the loop-side mirror, so no separate setToolDisabled
+// call is needed here for zero-lag sync.
+// ---------------------------------------------------------------------------
+
+honoApp.post("/v1/tools/:name/disable", requireAdmin, async (c) => {
+  const result = await setToolDisabledDurable(c.req.param("name"), true);
+  return result.ok
+    ? c.json({ name: canonicalDisabledName(c.req.param("name")), disabled: true })
+    : c.json({ error: { message: result.message ?? "unknown tool" } }, 404);
+});
+
+
+honoApp.post("/v1/tools/:name/enable", requireAdmin, async (c) => {
+  const result = await setToolDisabledDurable(c.req.param("name"), false);
+  return result.ok
+    ? c.json({ name: canonicalDisabledName(c.req.param("name")), disabled: false })
+    : c.json({ error: { message: result.message ?? "unknown tool" } }, 404);
 });
 }

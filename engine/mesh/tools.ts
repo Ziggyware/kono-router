@@ -182,7 +182,7 @@ export function registerMeshTools(): void {
     run: (args, ctx) => {
       const skills = (ctx.locals.tool_skills ?? {}) as Record<string, ToolSkillRecord>;
       const kind = typeof args.kind === "string" ? args.kind.toLowerCase() : "";
-      const tools = listTools()
+      const tools = listTools(ctx?.caps?.namespace)
         .filter((t) => !t.admin && (!kind || t.kind === kind))
         .map((t) => {
           const record = skills[t.name];
@@ -196,8 +196,8 @@ export function registerMeshTools(): void {
             ...(record ? { skill: skillSummary(record, ctx.now, true) } : {}),
           };
         });
-      const out: Json = { count: tools.length, kinds: [...new Set(tools.map((t) => t.kind))], auto_tools: defaultAutoToolNames(), tools };
-      if (typeof args.flavor === "string") out[args.flavor.replace("-", "_")] = toToolSpecs({ flavor: args.flavor as ToolFlavor });
+      const out: Json = { count: tools.length, kinds: [...new Set(tools.map((t) => t.kind))], auto_tools: defaultAutoToolNames(ctx?.caps?.namespace), tools };
+      if (typeof args.flavor === "string") out[args.flavor.replace("-", "_")] = toToolSpecs({ flavor: args.flavor as ToolFlavor, namespace: ctx?.caps?.namespace });
       return out;
     },
   });
@@ -231,7 +231,7 @@ export function registerMeshTools(): void {
     kind: "mesh",
     dynamic: true,
     description:
-      "Create a NEW router tool on the fly — or replace one forged earlier — from a JavaScript function body. The tool persists, joins the registry and the auto tool set immediately, and is executed by the plane with schema validation and deadlines like any built-in. The body receives `args` (the validated arguments) and `api` ({ fetch, kv, namespace, signal, now, locals }); its return value is the tool result. Ambient globals (Deno, process, globalThis, Function) are unavailable inside the body.",
+      "Create a NEW router tool on the fly — or replace one forged earlier — from a JavaScript function body. The tool persists, joins the registry and the auto tool set immediately, and is executed by the plane with schema validation and deadlines like any built-in. The body receives `args` (the validated arguments) and `api` ({ fetch, kv, namespace, signal, now, locals }); its return value is the tool result. `api.kv` is scoped to this tool alone (`t:<namespace>:forged:<tool>` — other tools and the router's own keys are invisible), and `api.fetch` is SSRF-guarded (private addresses and non-HTTP schemes refused, redirects re-guarded). Ambient globals (Deno, process, globalThis, Function) are unavailable inside the body.",
     parameters: {
       type: "object",
       properties: {
@@ -247,9 +247,9 @@ export function registerMeshTools(): void {
       required: ["name", "description", "code"],
       additionalProperties: false,
     },
-    run: async (args) => {
-      const def = await forgeTool(args, "model");
-      return { forged: def.name, kind: def.kind, admin: def.admin ?? false, updated_at: def.updated_at, tools_total: listTools().length, note: "callable from the next tool round onward, and in every later request" };
+    run: async (args, ctx) => {
+      const def = await forgeTool(args, "model", ctx?.caps?.namespace);
+      return { forged: def.name, namespace: def.namespace ?? "shared", kind: def.kind, admin: def.admin ?? false, updated_at: def.updated_at, tools_total: listTools(ctx?.caps?.namespace).length, note: "callable from the next tool round onward, and in every later request" };
     },
   });
 

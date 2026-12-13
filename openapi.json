@@ -171,7 +171,7 @@
         ],
         "operationId": "listTools",
         "summary": "Executable tool registry with learned skill telemetry",
-        "description": "Every tool the plane can execute on a model's behalf, with its JSON Schema, aliases and learned skill record (Beta-Bernoulli success posterior, Wilson competence floor, Kalman-filtered p50/p95/p99 latency, repair rate and top error codes). `wire.tools` is the same registry projected onto a vendor tool-call format, ready to paste into a chat request. Admin-only tools are included when a valid `x-admin-secret` header is presented.",
+        "description": "Every tool the plane can execute on a model's behalf, with its JSON Schema, aliases and learned skill record (Beta-Bernoulli success posterior, Wilson competence floor, Kalman-filtered p50/p95/p99 latency, repair rate and top error codes). `wire.tools` is the same registry projected onto a vendor tool-call format, ready to paste into a chat request. Admin-only tools are included when a valid `x-admin-secret` header is presented. Tools disabled via POST /v1/tools/{name}/disable are hidden from both the registry and the wire projection until re-enabled.",
         "security": [
           {
             "bearerAuth": []
@@ -249,7 +249,7 @@
         ],
         "operationId": "executeTools",
         "summary": "Execute tool calls server-side",
-        "description": "Runs one call (`{name, arguments}`) or a batch (`{calls:[...]}`) and returns each result with the parse strategy and the repairs the argument ladder applied. Accepts OpenAI nesting (`function.name` / `function.arguments`) as well as flat `{name, arguments}`. Every execution updates the tool's skill memory, so direct calls teach the plane too. Tool failures are reported per-call with `ok:false` and a machine-readable `code`; requests over 5 MB are rejected with 413.",
+        "description": "Runs one call (`{name, arguments}`) or a batch (`{calls:[...]}`) and returns each result with the parse strategy and the repairs the argument ladder applied. Accepts OpenAI nesting (`function.name` / `function.arguments`) as well as flat `{name, arguments}`. Every execution updates the tool's skill memory, so direct calls teach the plane too. Tool failures are reported per-call with `ok:false` and a machine-readable `code`; requests over 5 MB are rejected with 413. `timeout_ms` is clamped server-side to 30,000 ms (the response reports the effective `timeout_ms` and `timeout_clamped`). A disabled tool is refused per-call with code `TOOL_DISABLED`.",
         "security": [
           {
             "bearerAuth": []
@@ -720,6 +720,108 @@
           },
           "400": {
             "description": "Missing or invalid reconciliation note.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Run not found (or not owned by the caller).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/chat/runs/{id}/patch-decision": {
+      "post": {
+        "tags": [
+          "inference"
+        ],
+        "operationId": "decideChatRunPatch",
+        "summary": "Apply or reject a held model-proposed patch",
+        "description": "Records the user's decision for one patch the streaming loop is holding (request sent with kono_patch_approval:true). The held fs_patch/fs_write call runs with dry_run first, the chat UI shows the diff with Apply / Reject, and this endpoint unblocks the loop: apply executes the patch for real, reject never executes it and the model gets a PATCH_REJECTED tool result. No decision within KONO_PATCH_DECISION_MS (default 120s) rejects safely. Owner-checked like the other run endpoints; a foreign owner gets 404.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "call_id",
+                  "decision"
+                ],
+                "properties": {
+                  "call_id": {
+                    "type": "string",
+                    "description": "Tool call id from the kono:{type:\"patch_proposal\"} SSE frame."
+                  },
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "apply",
+                      "reject"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Decision recorded; the held loop unblocks.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "run_id": {
+                      "type": "string"
+                    },
+                    "call_id": {
+                      "type": "string"
+                    },
+                    "decision": {
+                      "type": "string",
+                      "enum": [
+                        "apply",
+                        "reject"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing call_id or decision not apply|reject.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1316,6 +1418,64 @@
         "responses": {
           "200": {
             "description": "OK"
+          }
+        }
+      }
+    },
+    "/v1/tools/{name}/disable": {
+      "post": {
+        "tags": [
+          "tools"
+        ],
+        "summary": "Disable a tool: hidden from GET /v1/tools and refused by POST /v1/tools/execute until enabled (admin)",
+        "security": [
+          {
+            "bearerAuth": [],
+            "adminSecret": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolDisableState"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown tool"
+          }
+        }
+      }
+    },
+    "/v1/tools/{name}/enable": {
+      "post": {
+        "tags": [
+          "tools"
+        ],
+        "summary": "Re-enable a disabled tool (admin)",
+        "security": [
+          {
+            "bearerAuth": [],
+            "adminSecret": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolDisableState"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown tool"
           }
         }
       }
@@ -3655,8 +3815,8 @@
           "kono_rounds": {
             "type": "integer",
             "minimum": 0,
-            "maximum": 32,
-            "description": "Server-side agent rounds for tools:\"auto\" (default KONO_TOOL_ROUNDS, 8). The build gate extends it while it sends the agent back to work."
+            "maximum": 128,
+            "description": "Server-side agent rounds for tools:\"auto\" (default KONO_TOOL_ROUNDS, 32). The build gate extends it while it sends the agent back to work."
           },
           "kono_gate": {
             "oneOf": [
@@ -4672,7 +4832,8 @@
               "TOOL_ERROR",
               "TIMEOUT",
               "ABORTED",
-              "RESULT_TOO_LARGE"
+              "RESULT_TOO_LARGE",
+              "TOOL_DISABLED"
             ]
           },
           "suggestions": {
@@ -4739,6 +4900,15 @@
             "items": {
               "$ref": "#/components/schemas/ToolExecution"
             }
+          },
+          "timeout_ms": {
+            "type": "integer",
+            "description": "Effective per-call timeout applied to this request (null when no timeout_ms was sent, meaning each tool's own default). Requests above 30,000 ms are clamped to 30,000 ms; see timeout_clamped.",
+            "nullable": true
+          },
+          "timeout_clamped": {
+            "type": "boolean",
+            "description": "true when the requested timeout_ms exceeded the 30,000 ms server-side cap and was clamped down"
           },
           "totals": {
             "type": "object"
@@ -4825,6 +4995,18 @@
                 }
               }
             }
+          }
+        }
+      },
+      "ToolDisableState": {
+        "type": "object",
+        "description": "Resulting disable state after POST /v1/tools/{name}/disable or /enable. A disabled tool is hidden from GET /v1/tools (registry and wire projection) and refused by POST /v1/tools/execute with code TOOL_DISABLED until enabled.",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "disabled": {
+            "type": "boolean"
           }
         }
       }

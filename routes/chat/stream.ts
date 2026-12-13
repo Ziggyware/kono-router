@@ -1,21 +1,16 @@
-import { toolRoundDisplay } from "./tool-display.ts";
 /** SSE (stream=true) chat generator: trace frame, quiet tool-round draining,
  *  anti-pause continuations, verification, graded learning and [DONE]. */
-import { isAdminContext, toolCaps } from "../../engine/dispatch.ts";
 import { recordTupleFailure, recordTupleSuccess } from "../../engine/learning.ts";
 import { detectStall, nextStallTurn } from "../../engine/stall.ts";
 import { shouldExposeReasoning, unusableCompletionMessage } from "../../engine/dispatch/reasoning.ts";
 import type { RewardSignal } from "../../learning.ts";
 import type { Delta, Json, ToolCallDelta } from "../../types.ts";
 import { errText, logErr, mergeToolCalls, strictErrors, toolNamespace } from "../../util.ts";
-import { degradedSse, executeOwnedToolCalls, gradeToolCalls, learnToolVerdict, toolVerdictLessons } from "../chat-dispatch.ts";
-import type { Dispatched, ToolCallVerdict } from "../chat-dispatch.ts";
+import { degradedSse, gradeToolCalls, learnToolVerdict, toolVerdictLessons } from "../chat-dispatch.ts";import type { Dispatched, ToolCallVerdict } from "../chat-dispatch.ts";
 import { finalizeLearning } from "../chat-learning.ts";
 import type { Context } from "hono";
 import { routingHeartbeatMs } from "./idle.ts";
-import { partitionToolCalls } from "../../tools.ts";
 import {
-  capToolBatch,
   checkpointSseFrame,
   isLengthFinish,
   shouldContinueAsNewTurn,
@@ -23,7 +18,10 @@ import {
 } from "./checkpoint.ts";
 import { checkpointTurn } from "./checkpoint-resume.ts";
 import type { PendingToolCall, RunStatus } from "./checkpoint.ts";
+import { deriveRunState } from "./state.ts";
+import { TurnUsageTracker } from "./usage.ts";
 import { enrichedDispatchFailure, emptyCompletionTerminal, handleTailError } from "./idle.ts";
+import { runStreamToolRound } from "./stream-tools.ts";
 import type { ChatSetup } from "./setup.ts";
 import type { ChatRequestState } from "./state.ts";
 
@@ -88,14 +86,29 @@ const checkpointFrame = (type: "checkpoint" | "resume", seq: number, streamedTex
     status,
     pendingToolCalls: pendingCalls.length ? pendingCalls : undefined,
   });
+/** Per-turn token accounting (routes/chat/usage.ts): each generation bills
+ *  its prompt once; completion chars accumulate across rounds; provider
+ *  usage, when an upstream sends it, replaces the estimate. */
+const usageTracker = new TurnUsageTracker();
 // Empty-choice bookkeeping frames are not assistant output.
 const status = (payload: Json) =>
   `data: ${JSON.stringify({ id: completionId, object: "chat.completion.chunk", created,
-    model: state.reqModel, provider: "kono-router", kono: payload, choices: [] })}\n\n`;
+    model: state.reqModel, provider: "kono-router", kono: { ...payload, run_state: deriveRunState({
+      phase: state.runPhase,
+      routing: state.routing,
+      readIdleRemainingMs: state.readStatus?.().remaining_ms ?? null,
+      silenceBudgetMs: state.lifetime.silenceBudgetMs,
+      usableOutput: state.lifetime.usableOutputProduced,
+      now: performance.now(),
+    }) }, choices: [] })}\n\n`;
 try {
         yield `: trace ${root.traceId}\n\n`;
         for (;;) {
           state.readStatus = undefined;
+          state.runPhase = "routing";
+          // Each generation bills its prompt once: sum the prompt chars
+          // per generation for the per-turn token estimate.
+          usageTracker.addPrompt(messages);
           yield status({ type: "activity", stage: "routing", round: toolRound, trace_id: root.traceId });
           const settled = dispatch().then((v) => ({ v }), (e: unknown) => ({ e }));
           let r: { v: Dispatched } | { e: unknown } | undefined;
@@ -123,6 +136,7 @@ try {
           const { cand, up } = r.v;
           midstreamFailovers = 0;
           state.readStatus = up.readStatus;
+          state.runPhase = "waiting_upstream";
           if (stallForcedTools) {
             completionOptions.tool_choice = baseToolChoice;
             stallForcedTools = false;
@@ -154,6 +168,10 @@ try {
             if (d.content) out.content = d.content;
             // First usable output disarms the hard bound (reasoning alone is not usable).
             if (d.content?.trim() || d.toolCalls) state.lifetime.markUsableOutput();
+            if (state.lifetime.usableOutputProduced && state.runPhase !== "streaming") state.runPhase = "streaming";
+            // Token accounting: provider usage, when the upstream sends it,
+            // replaces the char estimate for that side (routes/chat/usage.ts).
+            usageTracker.addDelta(d);
             if (d.toolCalls) {
               if (readLoopStopped) throw new Error("Repeated file-read loop stopped; model requested more tools despite the final-answer instruction.");
               if (!holdCalls) out.tool_calls = d.toolCalls;
@@ -202,59 +220,23 @@ try {
                   toolVerdictLessons(verdict, taskCtx.taskClass);
                 }
               }
-              const roundSpan = root.child("tool_round", { round: toolRound + 1, calls: late.length, tuple: cand.tupleId, late: true });
-              if (partitionToolCalls(late, { clientNames: clientToolNames, toolRound }).mine.length) yield status({
-                type: "tool_round",
-                round: toolRound + 1,
-                trace_id: root.traceId,
-                stage: "running",
-                tools: late.map((call) => ({ id: call.id, name: call.function?.name ?? "tool", arguments: call.function?.arguments ?? "", status: "running" })),
+              // Tool-round execution lives in stream-tools.ts (this file sat
+              // 91 B under the 24 KB ceiling at base): it caps the batch, runs
+              // the patch hold gate, executes the router-owned calls and either
+              // loops the turn or hands the calls to the client.
+              const roundOut = await runStreamToolRound({
+                late, toolRound, streamedText, first, readLoopStopped,
+                state, setup, root, master, c, body, clientToolNames, declaredTools,
+                messages, seenCalls, pendingCalls, tried,
+                completionOptions, workspaceToolRequired, baseToolChoice, cand,
+                status, chunk, checkpointNow, checkpointFrame,
               });
-              // Tool-call batches stay <=32/round. The remainder is NOT
-              // dropped: it is recorded as pending in the checkpoint so
-              // the model re-decides it on the next round (fresh call
-              // ids), instead of the router silently losing the call.
-              const { batch: roundCalls, deferred } = capToolBatch(late);
-              pendingCalls = deferred.map((call) => ({
-                id: call.id, name: call.function?.name ?? "tool",
-                arguments: call.function?.arguments ?? "", round: toolRound + 1, state: "pending" as const,
-                note: "deferred: batch exceeded 32 calls per round",
-              }));
-              const outcome = await state.lifetime.wait(async () => (executeOwnedToolCalls(roundCalls, { span: roundSpan, signal: master.signal, admin: isAdminContext(c), clientNames: clientToolNames, runId: state.runId, caps: toolCaps(c, state.reqModel, body.kono_runner === true), declaredTools })));
-              if (outcome.loop) {
-                for (const call of roundCalls) seenCalls.add(call.id);
-                roundSpan.end("ok", { executed: outcome.executed.length, failures: outcome.executed.filter((e) => !e.ok).length });
-                messages.push({ role: "assistant", content: streamedText || null, tool_calls: roundCalls } as unknown as { role: string; content: unknown });
-                for (const m of outcome.messages) messages.push(m);
-                toolRound += 1;
-                if (workspaceToolRequired && toolRound === 1) completionOptions.tool_choice = baseToolChoice;
-                if (toolRound >= setup.agentRoundsNow() && clientToolNames.length === 0) completionOptions.tool_choice = "none";
-                if (outcome.readLoop) {
-                  readLoopStopped = true;
-                  completionOptions.tool_choice = "none";
-                  messages.push({ role: "system", content: "[router] Repeated identical file reads made no progress. The file contents are already in tool messages. Stop reading and answer now using those results; state any remaining blocker honestly." });
-                  root.event("read_loop_stopped", { round: toolRound });
-                }
-                tried.delete(cand.tupleId);
-                yield status({
-                  type: "tool_round",
-                  round: toolRound,
-                  tuple: cand.tupleId,
-                  trace_id: root.traceId,
-                  tools: toolRoundDisplay(outcome, roundCalls),
-                });
-                // Checkpoint after every tool round, unthrottled: executed
-                // results are in messages[] verbatim and are never replayed.
-                const saved = await checkpointNow("running", { streamedText: "", force: true });
-                if (saved.ok) yield checkpointFrame("checkpoint", saved.seq, "");
-                continue;
-              }
-              roundSpan.end("ok", { executed: 0, reason: "tool calls belong to the client" });
-              const handoff: Record<string, unknown> = { tool_calls: late };
-              if (first) handoff.role = "assistant";
-              first = false;
-              yield chunk(handoff, null);
-            }
+              for (const f of roundOut.frames) yield f;
+              pendingCalls = roundOut.pendingCalls;
+              toolRound = roundOut.toolRound;
+              readLoopStopped = roundOut.readLoopStopped;
+              first = roundOut.first;
+              if (roundOut.looped) continue;            }
             const unusable = unusableCompletionMessage(streamedText, [...streamedCalls.values()], reasoning);
             if (unusable && !master.signal.aborted) {
               recordTupleFailure(cand.tupleId, unusable).catch(logErr);
@@ -312,6 +294,7 @@ try {
                 continue;
               }
               yield status({ type: "activity", stage: "checking", round: toolRound, trace_id: root.traceId });
+              state.runPhase = "verifying";
               const gate = await state.lifetime.wait(async () => (runGate(toolRound, 8_000)));
               if (gate) {
                 messages.push({ role: "assistant", content: streamedText || "(continuing)" });
@@ -362,11 +345,17 @@ try {
             const fin = finish ?? (toolCalls.size ? "tool_calls" : "stop");
             const completed = await checkpointNow("completed", { streamedText, finishReason: fin, force: true });
             if (completed.ok) state.checkpointSeq = completed.seq;
+            state.runPhase = "done";
             root.io("response", { model: cand.modelId, provider: cand.providerId, finish: fin, content: streamedText, ...(reasoning ? { reasoning_content: reasoning } : {}), ...(streamedCalls.size ? { tool_calls: [...streamedCalls.values()] } : {}) });
             yield chunk({}, fin, {
               kono: {
                 ...meta(cand),
                 run_id: state.runId,
+                run_state: "done",
+                // Per-turn token estimate from real measured characters
+                // (provider usage when an upstream sent it); cost is
+                // unknown — no price source exists in-repo.
+                usage: usageTracker.final(),
                 ...(toolRound > 0 ? { tool_rounds: toolRound } : {}),
                 ...(stallRounds > 0 ? { continuations: stallRounds } : {}),
                 ...(lengthTurns > 0 ? { length_turns: lengthTurns } : {}),

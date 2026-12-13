@@ -2,8 +2,9 @@ import { DEFAULT_AGENT_MODEL_ID } from "../../constants.ts";
 import type { Json } from "../../types.ts";
 import { honoApp } from "../../state.ts";
 import type { SpecialistRequest, SpecialistResult } from "../../toolbox/types.ts";
-import { errText } from "../../util.ts";
+import { errText, toolNamespace } from "../../util.ts";
 import type { Context } from "hono";
+import { mintDelegation, revokeDelegation } from "./delegation.ts";
 
 function extractDeltaText(payload: string): string {
   if (!payload || payload === "[DONE]") return "";
@@ -21,6 +22,12 @@ function extractDeltaText(payload: string): string {
 /**
  * Ask a specialist AI a question. Uses an internal streaming chat completion so
  * the response is consumed as a text stream, then returns the accumulated text.
+ *
+ * Scoped delegation (Packet 2): same contract as runSubagent — the specialist
+ * call carries a freshly minted `kono_del_` token (caller's namespace, no
+ * tools, depth 1, no admin) instead of the caller's credentials, and the
+ * token is revoked in a `finally` when the call ends. Only the session
+ * headers are forwarded. A mint failure fails closed.
  */
 export async function runSpecialist(c: Context, req: SpecialistRequest, depth: number, defaultModel: string | undefined, signal: AbortSignal): Promise<SpecialistResult> {
   const t0 = performance.now();
@@ -29,8 +36,27 @@ export async function runSpecialist(c: Context, req: SpecialistRequest, depth: n
   if (!specialist) return { ok: false, specialist, prompt, response: "", ms: 0, error: "specialist is required" };
   if (!prompt) return { ok: false, specialist, prompt, response: "", ms: 0, error: "prompt is required" };
 
-  const headers = new Headers({ "content-type": "application/json", "x-kono-depth": String(depth) });
-  for (const h of ["x-kono-session", "x-session-id", "authorization", "x-admin-secret", "x-api-key", "x-forwarded-for"]) {
+  let token: string | undefined;
+  let minted = false;
+  try {
+    if (req.delegationToken) {
+      token = req.delegationToken;
+    } else {
+      token = (await mintDelegation({
+        namespace: toolNamespace(c),
+        roleToolList: [],
+        kind: "specialist",
+        role: specialist,
+        parentRunId: c.req.header("x-kono-run-id") || undefined,
+      })).token;
+      minted = true;
+    }
+  } catch (e) {
+    return { ok: false, specialist, prompt, response: "", ms: Math.round(performance.now() - t0), error: `delegation mint failed: ${errText(e).slice(0, 200)}` };
+  }
+
+  const headers = new Headers({ "content-type": "application/json", "x-kono-depth": String(depth), authorization: `Bearer ${token}` });
+  for (const h of ["x-kono-session", "x-session-id"]) {
     const v = c.req.header(h);
     if (v) headers.set(h, v);
   }
@@ -130,5 +156,9 @@ export async function runSpecialist(c: Context, req: SpecialistRequest, depth: n
     };
   } catch (e) {
     return { ok: false, specialist, prompt, response: "", ms: Math.round(performance.now() - t0), error: errText(e).slice(0, 300) };
+  } finally {
+    // Only revoke tokens this call minted; a caller-supplied token belongs
+    // to its owner.
+    if (minted && token) await revokeDelegation(token).catch(() => {});
   }
 }

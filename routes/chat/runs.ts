@@ -46,6 +46,7 @@ import {
   utf8ByteLength,
 } from "./checkpoint.ts";
 import { claimRunCheckpoint, reconcileRunCheckpoint, resumeMessages } from "./checkpoint-resume.ts";
+import { recordPatchDecision } from "./patch-gate.ts";
 import { isManifest, loadRunCheckpoint, manifestToSummary, RUN_CHECKPOINT_KEY } from "./checkpoint-store.ts";
 import type { Manifest } from "./checkpoint-store.ts";
 import type { PendingToolCall, RunCheckpoint } from "./checkpoint.ts";
@@ -389,6 +390,29 @@ export function registerChatRuns() {
     const headers = new Headers(inner.headers);
     headers.set("content-type", "text/event-stream");
     return new Response(streamBody, { status: 200, headers });
+  });
+
+  honoApp.post("/v1/chat/runs/:id/patch-decision", async (c) => {
+    const id = c.req.param("id");
+    const owner = await ownerKey(c);
+    const summary = await loadRunSummary(id);
+    if (!summary || summary.owner !== owner) {
+      return c.json({ error: { message: "Run not found", code: "run_not_found" } }, 404, JSON_HEADERS);
+    }
+    const body = await c.req.json().catch(() => ({})) as { call_id?: unknown; decision?: unknown };
+    const callId = typeof body.call_id === "string" ? body.call_id.trim() : "";
+    const decision = body.decision === "apply" || body.decision === "reject" ? body.decision : "";
+    if (!callId || callId.length > 200 || !decision) {
+      return c.json({
+        error: { message: "patch-decision requires call_id and decision (apply|reject)", code: "patch_decision_invalid" },
+      }, 400, JSON_HEADERS);
+    }
+    // The decision is what unblocks the held patch in the streaming loop
+    // (routes/chat/patch-gate.ts waitPatchDecision polls this KV record).
+    // A decision for an already-decided call is overwritten — the latest
+    // word wins, and the loop only reads it once.
+    await recordPatchDecision(id, callId, decision);
+    return c.json({ ok: true, run_id: id, call_id: callId, decision }, 200, JSON_HEADERS);
   });
 
   honoApp.post("/v1/chat/runs/:id/reconcile", async (c) => {

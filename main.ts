@@ -20,6 +20,7 @@ import { registerRagRoutes } from "./routes/rag.ts";
 import { registerTraces } from "./routes/traces.ts";
 import { FREE_TIER_DAILY, honoApp } from "./state.ts";
 import { hydrateForgedTools } from "./hydrate.ts";
+import { bearerToken, isDelegationTokenFormat, validateDelegation, verifyDelegationMac } from "./engine/mesh/delegation.ts";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 
@@ -56,6 +57,27 @@ honoApp.use("/v1/*", async (c, next) => {
   }
 
   const requiredKey = Deno.env.get("ROUTER_API_KEY");
+  // Scoped delegation (Packet 2): a valid delegation token is an alternative
+  // bearer. The MAC check proves the server minted the token (no KV row read
+  // here) and admits the request as a delegated principal, with no
+  // ROUTER_API_KEY needed; a forged token is a 401, like a wrong API key.
+  // For chat completions the KV row is checked here too, so a revoked or
+  // expired token 401s before any model or tool work runs — chat setup
+  // re-checks the row to build the scoped ToolCaps.
+  const delegationBearer = bearerToken(c);
+  if (delegationBearer && isDelegationTokenFormat(delegationBearer)) {
+    if (!(await verifyDelegationMac(delegationBearer).catch(() => false))) {
+      return c.json({ error: { message: "Unauthorized: invalid delegation token" } }, 401);
+    }
+    if (c.req.method === "POST" && c.req.path === "/v1/chat/completions") {
+      const rowCheck = await validateDelegation(delegationBearer);
+      if (!rowCheck.ok) {
+        return c.json({ error: { message: `Unauthorized: delegation token ${rowCheck.reason}` } }, 401);
+      }
+    }
+    await next();
+    return;
+  }
   if (requiredKey) {
     const authHeader = c.req.header("authorization") || "";
     const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";

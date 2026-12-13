@@ -25,7 +25,7 @@ export async function compile(o: CompileOptions): Promise<CompileResult> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(new Error("compile budget exhausted")), clampInt(o.budgetMs, 1_000, 600_000, operationalNumber("KONO_COMPILER_BUDGET_MS")));
   o.signal?.addEventListener("abort", () => ctrl.abort(o.signal!.reason), { once: true });
-  const tools = retrieveTools(o.question, { k: clampInt(o.k, 1, 40, 12), admin: o.admin ?? false, explicit: o.tools, fallback: o.fallbackTools ?? [] });
+  const tools = retrieveTools(o.question, { k: clampInt(o.k, 1, 40, 12), admin: o.admin ?? false, explicit: o.tools, fallback: o.fallbackTools ?? [], namespace: o.namespace });
   const catalog = tools.map(signatureLine);
   const results = new Map<string, unknown>();
   const toolOfPrior = new Map<string, string>();
@@ -41,7 +41,7 @@ export async function compile(o: CompileOptions): Promise<CompileResult> {
     for (let round = 0; round < maxRounds; round++) {
       const last = round === maxRounds - 1;
       const msgs = plannerMessages(o.question, catalog, observations, MAX_NODES);
-      const sampled = await samplePlans(o.complete, msgs, samples, new Set(results.keys()), (id) => toolOfPrior.get(id), ctrl.signal);
+      const sampled = await samplePlans(o.complete, msgs, samples, new Set(results.keys()), (id) => toolOfPrior.get(id), ctrl.signal, o.namespace);
       llm += samples;
       compilerTrips++;
       const { candidates } = sampled;

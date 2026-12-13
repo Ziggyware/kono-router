@@ -1,22 +1,9 @@
 // Chat + tool-call ingestion for the multi-signal RAG index (Packet 1).
-//
-// Fire-and-forget by design (D5): hooks enqueue synchronously and never
-// throw; a background batcher embeds via the shared chain
-// (toolbox/vector.ts embedTexts: remote → MiniLM → hash-384) and writes
-// per-kind collections. Indexing failures NEVER fail a chat turn, a tool
-// call, or a checkpoint save.
-//
-// Units (D3): one chat chunk per message, carrying its neighbours; one tool
-// chunk per call, ALWAYS with its result in the same unit. Secrets are
-// scrubbed at index time (D6); RAG output is never indexed (loop guard).
-//
-// Packet 3 wires the module-level hooks into the pipeline:
-//   ingestChatTurn({ runId, ownerHash, namespace, messages })
-//     -> routes/chat/checkpoint-resume.ts checkpointTurn()
-//   ingestToolCall({ namespace, runId, call, result })
-//     -> tool-plane/execute.ts executeToolCalls()
-// Both return void synchronously. Flush is explicit (flushRagIngest);
-// callers that want background indexing drive it on their own timer.
+// Fire-and-forget: hooks enqueue synchronously and never throw; a
+// background batcher embeds via the shared chain and writes per-kind
+// collections. One chat chunk per message; one tool chunk per call,
+// always with its result. Secrets are scrubbed; RAG output is never
+// indexed (loop guard).
 
 import {
   buildChunkDraft,
@@ -26,6 +13,11 @@ import {
   type RagChunk,
 } from "./rag-schema.ts";
 import { listChunksScoped, MAX_CHUNKS, putRagChunk } from "./rag.ts";
+import {
+  isBackfillDeadlineError,
+  throwIfAborted,
+  withBackfillDeadline,
+} from "./rag-backfill-deadline.ts";
 import { embedTexts } from "./vector.ts";
 import { quantize } from "./vec.ts";
 import type { ToolCaps, ToolContext } from "./types.ts";
@@ -293,14 +285,18 @@ export interface RagIngesterOptions {
    *  the queue is drained by flush(), and in a long test process nothing
    *  drains the shared ingester, so the bound is load-bearing. */
   maxQueued?: number;
-  /** Capabilities for the writer (default: none). The ONLY durable part
-   *  an ingester needs is the KV handle: without it the store facade
-   *  falls back to the in-isolate MEM map, which the search path (which
-   *  always goes through toolCaps, i.e. the durable KV) can never see.
-   *  Packet 3 fix, proven by the HTTP backfill test: a backfill job's
-   *  chunks landed in MEM and were invisible to search. Per-chunk
-   *  namespaces still come from the chunk scope, never from caps. */
+  /** Writer caps: the KV handle is the durable part; without it writes
+   *  land in the in-isolate MEM map search can never see. Per-chunk
+   *  namespaces still come from chunk scope, never from caps. */
   caps?: ToolCaps;
+  /** Cache existing chunk ids per collection across flushes (backfill
+   *  jobs): otherwise every per-run/per-file flush re-lists up to 5000
+   *  stored chunks just to dedupe. Off for the shared ingester, whose
+   *  cache could go stale across other writers/deletes. */
+  cacheExisting?: boolean;
+  /** Job deadline: flush checks/races it between list, embed, and
+   *  write batches so expired work stops instead of writing late. */
+  signal?: AbortSignal;
 }
 
 export interface RagIngester {
@@ -338,22 +334,20 @@ export function createRagIngester(
   const batchSize = options.batchSize ?? 64;
   const maxQueued = options.maxQueued ?? 5000;
   const queue: QueuedJob[] = [];
+  const existingCache = new Map<string, { ids: Set<string>; count: number }>();
   const totals = zeroStats();
   let timer: ReturnType<typeof setInterval> | undefined;
   let flushing: Promise<RagIngestStats> | null = null;
 
+  const bounded = async <T>(label: string, op: () => Promise<T>): Promise<T> =>
+    options.signal ? await withBackfillDeadline(options.signal, label, op) : await op();
   const ctxFor = (namespace: string): ToolContext => ({
-    signal: AbortSignal.timeout(30_000),
+    signal: options.signal ?? AbortSignal.timeout(30_000),
     now: Date.now(),
     deadlineMs: 30_000,
     locals: {},
-    // The KV handle comes from options.caps when given; without it the
-    // writer falls back to the in-isolate MEM map. NOTE: the module-level
-    // shared caps are NOT consulted here — only the shared ingester gets
-    // them, via setRagIngestCaps() recreating it. A per-job ingester
-    // created without caps must stay on MEM, or unit tests (and any
-    // caller that never asked for KV) would silently write to the
-    // server's durable store.
+    // KV handle from options.caps only; without it, MEM. Shared caps
+    // are never consulted here (setRagIngestCaps recreates that one).
     caps: {
       namespace,
       ...(options.caps?.kv ? { kv: options.caps.kv } : {}),
@@ -483,15 +477,30 @@ export function createRagIngester(
         }
         for (const { namespace, coll, chunks } of groups.values()) {
           const ctx = ctxFor(namespace);
-          let existing: Awaited<ReturnType<typeof listChunksScoped>>;
-          try {
-            existing = await listChunksScoped(ctx, coll, namespace);
-          } catch {
-            // Listing failure: nothing is embedded or written for this group.
-            result.failed += chunks.length;
-            continue;
+          const cacheKey = `${namespace}\n${coll}`;
+          let cached = options.cacheExisting
+            ? existingCache.get(cacheKey)
+            : undefined;
+          if (!cached) {
+            let existing: Awaited<ReturnType<typeof listChunksScoped>>;
+            try {
+              existing = await bounded(
+                `list existing ${coll} chunks`,
+                () => listChunksScoped(ctx, coll, namespace),
+              );
+            } catch (e) {
+              if (isBackfillDeadlineError(e)) throw e;
+              // Listing failure: nothing is embedded or written for this group.
+              result.failed += chunks.length;
+              continue;
+            }
+            cached = {
+              ids: new Set(existing.map((c) => c.id)),
+              count: existing.length,
+            };
+            if (options.cacheExisting) existingCache.set(cacheKey, cached);
           }
-          const known = new Set(existing.map((c) => c.id));
+          const known = new Set(cached.ids);
           const fresh: RagChunk[] = [];
           for (const d of chunks) {
             if (known.has(d.id)) result.duplicatesSkipped++;
@@ -502,7 +511,7 @@ export function createRagIngester(
           }
           // Ceiling is checked BEFORE embedding: overflow is dropped,
           // never partially embedded or written.
-          const room = Math.max(0, maxChunks - existing.length);
+          const room = Math.max(0, maxChunks - cached.count);
           const fitting = fresh.slice(0, room);
           result.dropped += fresh.length - fitting.length;
           if (fitting.length === 0) continue;
@@ -512,8 +521,9 @@ export function createRagIngester(
           try {
             for (let i = 0; i < fitting.length; i += batchSize) {
               const batch = fitting.slice(i, i + batchSize);
-              const { vectors, model } = await embed(
-                batch.map((d) => d.text),
+              const { vectors, model } = await bounded(
+                "embed backfill chunks",
+                () => embed(batch.map((d) => d.text)),
               );
               if (
                 !Array.isArray(vectors) || vectors.length !== batch.length
@@ -531,16 +541,23 @@ export function createRagIngester(
                 });
               }
             }
-          } catch {
+          } catch (e) {
+            if (isBackfillDeadlineError(e)) throw e;
             // Embedder failure: nothing half-written, queue drained.
             result.failed += fitting.length;
             continue;
           }
           for (const chunk of ready) {
             try {
-              await putRagChunk(ctx, chunk);
+              if (options.signal) throwIfAborted(options.signal, "write backfill chunks");
+              await bounded("write backfill chunks", () => putRagChunk(ctx, chunk));
               result.indexed++;
-            } catch {
+              if (options.cacheExisting) {
+                cached.ids.add(chunk.id);
+                cached.count++;
+              }
+            } catch (e) {
+              if (isBackfillDeadlineError(e)) throw e;
               result.failed++;
             }
           }
@@ -581,19 +598,12 @@ export function createRagIngester(
 }
 
 // --- module-level hooks (Packet 3 wiring) -----------------------------------
-
-// The shared ingester starts on the in-isolate MEM map; setRagIngestCaps()
-// (called once from registerRagRoutes at server startup) recreates it on
-// the durable KV. Without this the shared ingester writes to MEM and
-// search (KV-backed) never sees hook-indexed chunks. Recreation is safe
-// because startup runs before any traffic; every module-level function
-// below reads the current binding, including the auto-flush driver.
+// Shared ingester starts on MEM; setRagIngestCaps() at startup recreates
+// it on durable KV so hook-indexed chunks are visible to search.
 let sharedIngester = createRagIngester();
 
-/** Point the shared ingester at the durable KV. Idempotent; pass null to
- *  go back to the in-isolate MEM map (tests). Never throws. A queued but
- *  unflushed batch in the old ingester is dropped — call only at startup,
- *  before any hook fires. */
+/** Point the shared ingester at durable KV (null = MEM, tests). Call at
+ *  startup only; queued unflushed batches in the old one are dropped. */
 export function setRagIngestCaps(caps: ToolCaps | null): void {
   sharedIngester = createRagIngester(caps ? { caps } : {});
 }
@@ -638,11 +648,7 @@ export function ingestRagDrafts(drafts: RagChunk[]): void {
 }
 
 // --- shared-ingester auto-flush driver (Packet 3) ---------------------------
-// The hooks only enqueue; SOMETHING must drain the queue or nothing is
-// ever indexed. The driver is a single unref'd interval (it never keeps
-// the process alive and never trips Deno's test sanitizers), started once
-// from registerRagRoutes() at server startup. Idempotent: a second start
-// is a no-op. Tests that need a drain call flushRagIngest() directly.
+// Single unref'd interval draining the hook queue; idempotent.
 
 const DEFAULT_AUTO_FLUSH_MS = 30_000;
 let autoFlushTimer: ReturnType<typeof setInterval> | undefined;

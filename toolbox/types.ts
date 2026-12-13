@@ -19,6 +19,18 @@ export type ToolKind =
   | "crypto"
   | "mesh";
 
+/** Scope of a live delegation token (Packet 2). The token itself carries
+ *  only an id + MAC; the scope lives in its KV row. `depth` is always 1:
+ *  a delegated request never nests. */
+export interface DelegationScope {
+  tokenId: string;
+  namespace: string;
+  /** Canonical tool names the delegation may call. Empty = no tools. */
+  roleToolList: string[];
+  depth: number;
+  kind: "subagent" | "specialist";
+}
+
 /** Runtime capabilities. Everything a tool needs from the outside world is
  *  injected, which keeps every tool testable with a stub fetch and a memory
  *  store — and keeps the kernel free of ambient I/O. */
@@ -36,9 +48,16 @@ export interface ToolCaps {
   runner?: boolean;
   /** Ask a specialist AI a question (streaming internally) and return the text response. */
   specialist?: (req: SpecialistRequest, signal: AbortSignal) => Promise<SpecialistResult>;
+  /** Live delegation scope for this request, when it bears a valid token.
+   *  Absent for ordinary (non-delegated) requests. */
+  delegation?: DelegationScope;
+  /** Canonical tool names this request may execute. Set only for delegated
+   *  requests, from the token row's role list; the execution layer refuses
+   *  anything outside it. Absent means "no delegation scope". */
+  allowedTools?: string[];
 }
 
-export interface SubagentTask { role: string; task: string; model?: string; rounds?: number; /** Task-board id this agent owns; its status is settled from the report. */ taskId?: string; /** Wall-clock cap for this agent, ms. */ timeoutMs?: number }
+export interface SubagentTask { role: string; task: string; model?: string; rounds?: number; /** Task-board id this agent owns; its status is settled from the report. */ taskId?: string; /** Wall-clock cap for this agent, ms. */ timeoutMs?: number; /** Pre-minted delegation token to run under. When absent the runner mints a fresh token per delegation and revokes it when the run ends. */ delegationToken?: string }
 export interface SubagentReport {
   /** Workspace paths the agent changed (or read, for read-only roles). */
   files?: string[];
@@ -60,6 +79,8 @@ export interface SpecialistRequest {
   model?: string;
   /** Optional max tokens for the response. */
   maxTokens?: number;
+  /** Pre-minted delegation token to run under. When absent the runner mints a fresh token per delegation and revokes it when the call ends. */
+  delegationToken?: string;
 }
 export interface SpecialistResult {
   ok: boolean;

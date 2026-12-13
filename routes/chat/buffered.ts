@@ -1,7 +1,6 @@
-import { toolRoundDisplay } from "./tool-display.ts";
 /** Buffered (stream=false) chat execution: dispatch, build gate, tool rounds,
  *  anti-pause continuations, verification, graded learning and idle-bounded response. */
-import { collectUpstream, isAdminContext, sanitizeUpstreamError, toolCaps } from "../../engine/dispatch.ts";
+import { collectUpstream, sanitizeUpstreamError } from "../../engine/dispatch.ts";
 import { recordTupleFailure, recordTupleSuccess, writeLesson } from "../../engine/learning.ts";
 import { detectStall, nextStallTurn } from "../../engine/stall.ts";
 import { shouldExposeReasoning } from "../../engine/dispatch/reasoning.ts";
@@ -9,18 +8,19 @@ import { failureSignature } from "../../learning.ts";
 import type { RewardSignal } from "../../learning.ts";
 import type { CompletionResult, ScoredCandidate } from "../../types.ts";
 import { errText, logErr, strictErrors, toolNamespace } from "../../util.ts";
-import { degradedCompletion, executeOwnedToolCalls, gradeToolCalls, learnToolVerdict, toolVerdictLessons } from "../chat-dispatch.ts";
-import type { ToolCallVerdict } from "../chat-dispatch.ts";
+import { degradedCompletion, gradeToolCalls, learnToolVerdict, toolVerdictLessons } from "../chat-dispatch.ts";import type { ToolCallVerdict } from "../chat-dispatch.ts";
 import { finalizeLearning, verifyJsonAnswer, verifyMathAnswer } from "../chat-learning.ts";
 import type { Context } from "hono";
 import { idleBuffered, enrichChatError } from "./idle.ts";
 import { isUpstreamSilenceTimeout } from "../../engine/deadline.ts";
-import { MAX_TOOL_CALLS_PER_ROUND, capToolBatch, isLengthFinish, shouldContinueAsNewTurn, synthesizeCallId } from "./checkpoint.ts";
+import { isLengthFinish, shouldContinueAsNewTurn } from "./checkpoint.ts";
 import { checkpointTurn } from "./checkpoint-resume.ts";
 import type { PendingToolCall, RunStatus } from "./checkpoint.ts";
 import { gatewayCutoffDisposition } from "../../engine/dispatch/failure.ts";
 import type { ChatSetup } from "./setup.ts";
 import type { ChatRequestState } from "./state.ts";
+import { TurnUsageTracker } from "./usage.ts";
+import { runBufferedToolRound, type BufferedToolLogEntry } from "./buffered-tools.ts";
 
 export async function runBufferedChat(setup: ChatSetup, state: ChatRequestState, c: Context): Promise<Response> {
   const { artifactBudget, baseToolChoice, body, clientToolNames, completionId, completionOptions, created, declaredTools, degradedOpts, dispatch, endDegraded, learnCtx, master, messages, meta, mode, originalUserText, planeActive, workspaceToolRequired, root, runGate, stallArtifact, stallMax, taskCtx, traceHeaders, tried } = { ...setup, ...state };
@@ -38,6 +38,10 @@ const buffered = async (): Promise<Response> => {
           let stallForcedTools = false;
           let lengthTurns = 0;
           let a2aTaskDone = false;
+          /** Per-turn token accounting (routes/chat/usage.ts): each
+           *  generation bills its prompt once; completion chars accumulate
+           *  across rounds; provider usage replaces the estimate. */
+          const usageTracker = new TurnUsageTracker();
           /** Tool call ids already executed this run (call-guard seen map). */
           const seenCalls = new Set<string>();
           /** Deferred (>32/round) calls: recorded as pending, never executed. */
@@ -75,7 +79,7 @@ const buffered = async (): Promise<Response> => {
             return { ok: result.ok, seq: result.seq };
           };
           let lastToolVerdict: ToolCallVerdict | null = null;
-          const toolLog: Array<{ round: number; tool: string; arguments?: string; ok: boolean; ms: number; repaired: boolean; code?: string; error?: string; id?: string; result?: string; result_truncated?: boolean; assistant_content?: string; assistant_truncated?: boolean }> = [];
+          const toolLog: BufferedToolLogEntry[] = [];
           for (;;) {
             let produced: { cand: ScoredCandidate; res: CompletionResult & { finish?: string } } | null = null;
             let lastCand: ScoredCandidate | null = null;
@@ -88,6 +92,8 @@ const buffered = async (): Promise<Response> => {
                 generation.end("ok", { finish: res.finish });
                 recordTupleSuccess(cand.tupleId, res.ttftMs, res.totalMs, res.estTokens).catch(logErr);
                 produced = { cand, res };
+                usageTracker.addPrompt(messages);
+                usageTracker.addResult(res);
                 // A completed generation is usable output: disarm the
                 // no-usable-output hard bound for this run.
                 state.lifetime.markUsableOutput();
@@ -156,63 +162,22 @@ const buffered = async (): Promise<Response> => {
             const wantLoop = setup.agentRoundsNow() > 0 && toolRound < setup.agentRoundsNow() &&
               (res.toolCalls?.length ?? 0) > 0 && !master.signal.aborted;
             if (wantLoop) {
-              const roundSpan = root.child("tool_round", { round: toolRound + 1, calls: res.toolCalls!.length, tuple: cand.tupleId });
-              // Tool-call batches stay <=32/round. The remainder is recorded
-              // as pending in the checkpoint so the model re-decides it on
-              // the next round (fresh call ids), never silently lost.
-              // Upstream may omit call ids (ToolCallDelta.id is optional):
-              // synthesize deterministic ones here so the ids in messages[],
-              // the tool results and the checkpoint all agree on resume.
-              const { batch: batchRaw, deferred: deferredRaw } = capToolBatch(res.toolCalls!);
-              const roundCalls = batchRaw.map((call, i) => ({ ...call, id: call.id ?? synthesizeCallId(toolRound + 1, i) }));
-              const deferred = deferredRaw.map((call, i) => ({
-                ...call,
-                id: call.id ?? synthesizeCallId(toolRound + 1, MAX_TOOL_CALLS_PER_ROUND + i),
-              }));
-              pendingCalls = deferred.map((call) => ({
-                id: call.id, name: call.function?.name ?? "tool",
-                arguments: call.function?.arguments ?? "", round: toolRound + 1, state: "pending" as const,
-                note: "deferred: batch exceeded 32 calls per round",
-              }));
-              const outcome = await state.lifetime.wait(async () => (executeOwnedToolCalls(roundCalls, { span: roundSpan, signal: master.signal, admin: isAdminContext(c), clientNames: clientToolNames, runId: state.runId, caps: toolCaps(c, state.reqModel, body.kono_runner === true), declaredTools })));
-              if (outcome.loop) {
-                for (const call of roundCalls) seenCalls.add(call.id);
-                toolLog.push(...toolRoundDisplay(outcome, res.toolCalls ?? [], res.content).map((entry) => ({ ...entry, round: toolRound + 1 })));
-                roundSpan.end("ok", {
-                  executed: outcome.executed.length,
-                  failures: outcome.executed.filter((e) => !e.ok).length,
-                  tools: outcome.executed.map((e) => e.name).join(",").slice(0, 200),
-                });
-                if (outcome.messages.some((m) => m.name === "task" && /"status"\s*:\s*"done"/.test(String(m.content)))) a2aTaskDone = true;
-                // The conversation continues: assistant call, then one tool
-                // message per call, in order, exactly as the protocol requires.
-                messages.push({
-                  role: "assistant",
-                  content: res.content ? res.content : null,
-                  tool_calls: roundCalls,
-                } as unknown as { role: string; content: unknown });
-                for (const m of outcome.messages) messages.push(m);
-                toolRound += 1;
-                if (workspaceToolRequired && toolRound === 1) completionOptions.tool_choice = baseToolChoice;
-                // Budget spent and every tool is the router's: the last turn answers instead of handing calls to the user.
-                if (toolRound >= setup.agentRoundsNow() && clientToolNames.length === 0) completionOptions.tool_choice = "none";
-                if (outcome.readLoop) {
-                  readLoopStopped = true;
-                  completionOptions.tool_choice = "none";
-                  messages.push({ role: "system", content: "[router] Repeated identical file reads made no progress. The file contents are already in tool messages. Stop reading and answer now using those results; state any remaining blocker honestly." });
-                  root.event("read_loop_stopped", { round: toolRound });
-                }
-                // Keep the winner available for its own continuation; tuples that
-                // already failed this request stay excluded.
-                tried.delete(cand.tupleId);
-                root.event("tool_round_done", { round: toolRound, messages: messages.length });
-                // Checkpoint after every tool round, unthrottled: executed
-                // results are in messages[] verbatim and are never replayed.
-                await checkpointNow("running", { streamedText: "", force: true });
-                continue;
-              }
-              roundSpan.end("ok", { executed: 0, reason: "tool calls belong to the client" });
-            }
+              // Tool-round execution lives in buffered-tools.ts (this file sat
+              // 159 B under the 24 KB ceiling at base): it caps the batch,
+              // executes the router-owned calls and either loops the turn or
+              // leaves the calls for the client. Never gated — proposals need
+              // live SSE (see patch-gate.ts).
+              const roundOut = await runBufferedToolRound({
+                res, toolRound, readLoopStopped, cand, state, setup, root, master, c, body,
+                clientToolNames, declaredTools, messages, seenCalls, pendingCalls, toolLog,
+                tried, a2aTaskDone, completionOptions, workspaceToolRequired,
+                baseToolChoice, checkpointNow,
+              });
+              pendingCalls = roundOut.pendingCalls;
+              toolRound = roundOut.toolRound;
+              readLoopStopped = roundOut.readLoopStopped;
+              a2aTaskDone = roundOut.a2aTaskDone;
+              if (roundOut.looped) continue;            }
 
             if (!res.toolCalls?.length) {
               // ---- Anti-pause -------------------------------------------------
@@ -347,15 +312,20 @@ const buffered = async (): Promise<Response> => {
               content_chars: res.content.length,
               reasoning_chars: res.reasoningContent?.length ?? 0,
             });
+            // OpenAI-shaped usage: real provider numbers when an upstream
+            // sent them, char estimates otherwise (see usage.estimated).
+            const usage = usageTracker.final();
             return c.json({
               id: completionId,
               object: "chat.completion",
               created,
               model: cand.modelId,
               provider: cand.providerId,
+              usage: { prompt_tokens: usage.prompt_tokens, completion_tokens: usage.completion_tokens, total_tokens: usage.total_tokens },
               kono: {
                 ...meta(cand),
                 run_id: state.runId,
+                usage,
                 ...(toolRound > 0 ? { tool_rounds: toolRound, tools_executed: toolLog } : {}),
                 ...(stallRounds > 0 ? { continuations: stallRounds } : {}),
                 ...(lengthTurns > 0 ? { length_turns: lengthTurns } : {}),

@@ -82,6 +82,9 @@ function paint(el, m, i) {
   // paintTimeline) — never an innerHTML rebuild of the card per chunk, so
   // streaming never loses expanded state, focus, or scroll position.
   paintTimeline(el, m, i);
+  // Patch apply/reject cards: same keyed discipline, owned by
+  // ui/chat-patch-gate.js; a missing module (older bundle) skips silently.
+  if (typeof ChatPatchGate !== 'undefined') ChatPatchGate.paintPatchProposals(el, m);
   const rs = $("details.rs", el);
   if (m.reasoning_content) {
     rs.hidden = false;
@@ -118,6 +121,7 @@ function paint(el, m, i) {
     const gen = (k.total ?? 0) - (k.ttft ?? 0);
     if (k.chars && gen > 0) foot.push(`${f(k.chars / 4 / (gen / 1000), 0)} tok/s`);
     if (k.rounds) foot.push(`${esc(k.rounds)} tool round${Number(k.rounds) > 1 ? "s" : ""}${k.executed?.length ? ` · ${esc(k.executed.map((t) => t.tool).join(", "))}` : ""}`);
+    if (k.usage) foot.push(`${k.usage.estimated ? "~" : ""}${f(k.usage.total_tokens, 0)} tokens${k.usage.estimated ? " (est.)" : ""} · cost unknown`);
     if (k.finish) foot.push(esc(k.finish));
     if (k.trace) foot.push(`<button data-act="trace" data-tr="${esc(k.trace)}">trace</button>`);
     if (k.trace && m.content) {

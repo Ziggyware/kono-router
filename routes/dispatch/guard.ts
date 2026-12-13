@@ -1,6 +1,6 @@
 import { operationalNumber } from "../../engine/operational-settings.ts";
 import { contentId } from "../../toolbox/util.ts";
-import { recordToolExecution } from "../../engine/dispatch.ts";
+import { recordToolExecution, toolSkillRecordsFor } from "../../engine/dispatch.ts";
 import { hydrateToolSkills } from "../../hydrate.ts";
 import type { Json } from "../../types.ts";
 import { TOOL_SKILLS } from "../../state.ts";
@@ -71,14 +71,14 @@ export async function executeOwnedToolCalls(
   opts: { span?: Span; admin?: boolean; signal?: AbortSignal; now?: number; clientNames?: string[]; caps?: ToolCaps; declaredTools?: unknown[]; runId?: string } = {},
 ): Promise<ToolRoundOutcome> {
   opts.signal?.throwIfAborted();
-  const { mine } = partitionToolCalls(calls, { clientNames: opts.clientNames });
+  const { mine } = partitionToolCalls(calls, { clientNames: opts.clientNames, namespace: opts.caps?.namespace });
   if (mine.length === 0) return { loop: false, messages: [], executed: [] };
 
   const guard = guardFor(opts.signal);
   const skills = await hydrateToolSkills().catch(() => TOOL_SKILLS);
   opts.signal?.throwIfAborted();
-  const locals: Json = { tool_skills: Object.fromEntries([...skills.entries()]) as Json };
-  const specs = new Map(listTools().map((t) => [t.name, t]));
+  const locals: Json = { tool_skills: toolSkillRecordsFor(opts.caps?.namespace) as Json };
+  const specs = new Map(listTools(opts.caps?.namespace).map((t) => [t.name, t]));
 
   type NormCall = (typeof mine)[number];
   type Plan =
@@ -86,6 +86,7 @@ export async function executeOwnedToolCalls(
     | { kind: "replay"; call: NormCall; content: string }
     | { kind: "blocked"; call: NormCall; entry: GuardEntry }
     | { kind: "not_declared"; call: NormCall }
+    | { kind: "denied"; call: NormCall; reason: string }
     | { kind: "twin"; call: NormCall; of: string };
   const plans: Plan[] = [];
   const toRun: NormCall[] = [];
@@ -96,8 +97,20 @@ export async function executeOwnedToolCalls(
   // Unknown names are NOT refused here: they fall through to UNKNOWN_TOOL
   // with its did-you-mean hint. No declaredTools means no enforcement.
   const allowed = opts.declaredTools ? declaredToolNames(opts.declaredTools) : undefined;
+  // Delegation scope (Packet 2): when caps carry an allowed-tools set, a
+  // call outside it is refused here — before execution, replay, or the
+  // twin shortcut — so a delegated model can never run a tool its role was
+  // not granted, even one it was never declared. Absent caps mean an
+  // ordinary request: no scope applies.
+  const allowedTools = opts.caps?.allowedTools
+    ? new Set(opts.caps.allowedTools.map((n) => normalizeToolName(n)))
+    : null;
   for (const call of mine) {
     const name = call.resolved ?? call.name;
+    if (allowedTools && !allowedTools.has(normalizeToolName(name))) {
+      plans.push({ kind: "denied", call, reason: `tool "${name}" is outside this delegation's scope` });
+      continue;
+    }
     if (allowed && call.resolved && !allowed.has(normalizeToolName(call.resolved))) {
       plans.push({ kind: "not_declared", call });
       continue;
@@ -158,6 +171,13 @@ export async function executeOwnedToolCalls(
       opts.span?.event("tool_not_declared", { tool: name });
       continue;
     }
+    if (plan.kind === "denied") {
+      const content = JSON.stringify({ error: plan.reason, code: "DELEGATION_SCOPE" });
+      messages.push({ role: "tool", tool_call_id: call.id, name: call.name, content });
+      contentById.set(call.id, content);
+      executed.push({ id: call.id, name, ok: false, ms: 0, repaired: false, error: plan.reason.slice(0, 200), code: "DELEGATION_SCOPE" });
+      continue;
+    }
     if (plan.kind === "replay") {
       messages.push({ role: "tool", tool_call_id: call.id, name: call.name, content: plan.content });
       contentById.set(call.id, plan.content);
@@ -201,7 +221,7 @@ export async function executeOwnedToolCalls(
         ...(execution.ok ? {} : { error: execution.error.slice(0, 200), code: execution.code }),
       });
       // Skill memory compounds in the background; a KV hiccup never fails a request.
-      recordToolExecution(execution.tool ?? call.name, execution).catch(logErr);
+      recordToolExecution(execution.tool ?? call.name, execution, opts.caps?.namespace).catch(logErr);
     }
     messages.push({ role: "tool", tool_call_id: call.id, name: call.name, content });
     contentById.set(call.id, content);

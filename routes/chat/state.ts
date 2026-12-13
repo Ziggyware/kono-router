@@ -18,9 +18,77 @@ export interface RoutingStatus {
   benchRetry?: { attempt: number; lifted: number; waitMs: number; at: number };
 }
 
+/** One canonical run state for the chat UI's live status header, derived
+ *  server-side from data the server already has — never guessed client-side.
+ *
+ *  Priority is cause-first: a fresh retry explains the wait better than the
+ *  silence that accompanies it, and a stalled upstream explains it better
+ *  than "streaming". "stalled" means the upstream read has been pending for
+ *  over half the silence budget (a normal inter-chunk gap leaves most of
+ *  the budget unspent); the caller renders the seconds left from
+ *  readIdleRemainingMs. */
+export type RunState =
+  | "routing"
+  | "waiting_upstream"
+  | "streaming"
+  | "stalled"
+  | "retrying"
+  | "running_tools"
+  | "awaiting_patch"
+  | "verifying"
+  | "done";
+
+export interface RunStateInput {
+  phase?: string;
+  routing?: RoutingStatus;
+  /** Milliseconds left on the upstream silence budget, or null when no read is outstanding. */
+  readIdleRemainingMs?: number | null;
+  silenceBudgetMs?: number;
+  usableOutput: boolean;
+  /** performance.now() stamp, same clock as routing.at fields. */
+  now: number;
+}
+
+/** True when the routing snapshot reports a retry that is still in effect:
+ *  a bench-reset wait that has not yet elapsed, or a tier that just
+ *  exhausted and is moving to the next one. */
+export function isRetrying(r: RoutingStatus | undefined, now: number): boolean {
+  if (!r) return false;
+  if (r.phase === "tier-exhausted") return true;
+  const bench = r.benchRetry;
+  if (!bench) return false;
+  return now - bench.at < bench.waitMs + 5_000;
+}
+
+export function deriveRunState(input: RunStateInput): RunState {
+  const { phase, routing, readIdleRemainingMs, silenceBudgetMs, usableOutput, now } = input;
+  if (phase === "done") return "done";
+  if (isRetrying(routing, now)) return "retrying";
+  // Waiting on the user beats a stalled upstream: no upstream read is
+  // outstanding while a patch decision is pending, so the silence that
+  // accompanies the wait is not a stall.
+  if (phase === "awaiting_patch") return "awaiting_patch";
+  if (
+    readIdleRemainingMs !== null && readIdleRemainingMs !== undefined &&
+    silenceBudgetMs !== undefined && silenceBudgetMs > 0 &&
+    readIdleRemainingMs < silenceBudgetMs / 2
+  ) return "stalled";
+  if (phase === "running_tools") return "running_tools";
+  if (phase === "verifying") return "verifying";
+  if (usableOutput) return "streaming";
+  if (phase === "waiting_upstream") return "waiting_upstream";
+  return "routing";
+}
+
 export interface ChatRequestState {
   routing?: RoutingStatus;
   readStatus?: import("../../types.ts").UpstreamStream["readStatus"];
+  /** Loop phase the chat generator last reported: "routing" |
+   *  "waiting_upstream" | "streaming" | "running_tools" | "verifying" |
+   *  "done". The deadlines frame derives the user-visible run state from
+   *  this plus the routing snapshot and read-idle monitor — the client
+   *  renders it, never guesses it. */
+  runPhase?: string;
   completionId: string;
   /** Persisted run id for this chat run. completionId is `chatcmpl-<runId>`;
    *  a resume re-uses the same runId (via the x-kono-run-id header) so the

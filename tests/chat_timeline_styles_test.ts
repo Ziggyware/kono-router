@@ -19,6 +19,10 @@ const TL_CLASSES = [
   "tl-diff-bar", "tl-diff-grid", "tl-gutter", "tl-hunk",
   // Streaming addendum: rows Packet R marks in-progress.
   "tl-running", "tl-partial",
+  // Packet A (tasks + questions): task list rows and question cards.
+  "tl-task-list", "tl-task", "tl-task-status", "tl-task-done", "tl-task-blocked",
+  "tl-task-evidence", "tl-task-interrupted",
+  "tl-q-card", "tl-q-text", "tl-q-opts", "tl-q-opt", "tl-q-answer", "tl-q-status", "tl-q-stale",
 ];
 
 async function css(): Promise<string> {
@@ -259,7 +263,22 @@ const TIMELINE_FIXTURE = [
   `<div class="tl-call"><button class="tl-call-btn" data-state="closed" aria-expanded="false"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-bad">✕</span><span class="tl-lbl">write_file</span><span class="tl-call-dur">1s</span></button><div class="tl-body" hidden></div></div>`,
   `<div class="tl-panel"><div class="tl-panel-bar"><span class="tl-panel-title">COMMAND</span><button class="tl-panel-copy">Copy</button></div><pre>deno test -A</pre></div>`,
   `<div class="tl-diff"><div class="tl-diff-bar"><span>ui/x.ts</span><span>+12 −3</span><button class="tl-panel-copy">Copy</button></div><div class="tl-diff-grid"><div class="tl-gutter">1\n2</div><pre><code>+new line\n-old line</code></pre></div><button class="tl-hunk">… 5 more lines</button></div>`,
-  `</div></div></div></div>`,
+  `</div></div>`,
+  // Packet A: task list (running / done / blocked rows) + question cards
+  // (answered with quick options, stale) inside their own entry.
+  `<div class="tl-entry">`,
+  `<button class="tl-row-btn" data-state="open" aria-expanded="true"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-ico">✓</span><span class="tl-lbl">Tasks</span><span class="tl-tools">1 active · 1 blocked · 1 done</span></button>`,
+  `<div class="tl-body">`,
+  `<div class="tl-task-list">`,
+  `<div class="tl-task tl-running"><span class="tl-task-status">active</span><span class="tl-lbl">Wire the task board</span></div>`,
+  `<div class="tl-task tl-task-done"><span class="tl-task-status">done</span><span class="tl-lbl">Draft the schema</span></div>`,
+  `<div class="tl-task tl-task-blocked"><span class="tl-task-status">blocked</span><span class="tl-lbl">Wait for review</span><span class="tl-task-evidence">dependency incomplete: parser</span></div>`,
+  `<div class="tl-task tl-task-interrupted"><span class="tl-task-status">interrupted</span><span class="tl-lbl">Write the parser</span></div>`,
+  `</div>`,
+  `<div class="tl-q-card"><p class="tl-q-text">Which backend should the tasks read from?</p><div class="tl-q-opts"><span class="tl-q-opt">task board</span><span class="tl-q-opt">durable workflow</span></div><p class="tl-q-answer">task board</p><div class="tl-q-status dim">Answered</div></div>`,
+  `<div class="tl-q-card tl-q-stale"><p class="tl-q-text">Old question, superseded</p><div class="tl-q-status dim">No longer answerable here — reply in chat</div></div>`,
+  `</div></div>`,
+  `</div></div>`,
 ].join("");
 
 Deno.test("timeline: static fixture uses only styled classes and state attributes", async () => {

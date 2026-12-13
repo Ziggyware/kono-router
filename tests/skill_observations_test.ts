@@ -1,5 +1,6 @@
 import { executeTool } from "../tools.ts";
 import { recordSkillObservations } from "../toolbox/skills.ts";
+import { NamespaceDeniedError, store } from "../toolbox/store.ts";
 import type { ToolContext } from "../toolbox/types.ts";
 function assert(v:unknown,m:string):asserts v {if(!v) throw new Error(m);}
 Deno.test("skill profiles update from scoped observations without storing task content", async () => {
@@ -13,6 +14,13 @@ Deno.test("skill profiles update from scoped observations without storing task c
   assert(!JSON.stringify(data).includes("secret") && !JSON.stringify(data).includes("private check"),"no sensitive task data");
   const other=await executeTool("skill_catalog",{role:"tester"},{caps:{namespace:namespace+"-other"}});
   assert(other.ok && (other.result as {skills:Array<{observations:number}>}).skills[0].observations===0,"namespace isolation");
+  // Refusal, not silent-empty, for an actual cross-namespace access: the
+  // empty catalog above is a legitimate own-namespace read (that namespace
+  // has no observations), but addressing another namespace's keys directly
+  // is refused with NAMESPACE_DENIED.
+  let denied = false;
+  try { await store({ namespace: namespace + "-other" }).get([`t:${namespace}`, "role_skill", "tester"]); } catch (e) { denied = e instanceof NamespaceDeniedError; }
+  assert(denied, "cross-namespace store read refused");
 });
 Deno.test('role guidance is automatically applied, versioned, isolated and can roll back',async()=>{
  const namespace='skills-'+crypto.randomUUID(), caps={namespace};

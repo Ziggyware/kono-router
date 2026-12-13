@@ -8,9 +8,11 @@ import type { JsonValue } from "../tools-schema.ts";
 import { isPlainObject } from "../tools-text.ts";
 import type { Json } from "../tools-text.ts";
 import { parseToolArguments } from "./args.ts";
+import { isToolDisabled, refreshDisabledTools } from "./disabled.ts";
 import { normalizeToolName, resolveTool } from "./registry.ts";
 import type { ToolExecution } from "./registry.ts";
 import { ingestToolCall } from "../toolbox/rag-ingest.ts";
+import { NamespaceDeniedError, normalizeNamespace } from "../toolbox/store.ts";
 
 // ---------------------------------------------------------------------------
 // 5. EXECUTION SANDBOX
@@ -194,7 +196,18 @@ export async function executeTool(name: string, rawArgs: unknown, options: Execu
     MAX_RESULT_BYTES,
   ));
 
-  const { tool, suggestions } = resolveTool(name);
+  const namespace = normalizeNamespace(options.caps?.namespace);
+  const { tool, suggestions, namespaceDenied } = resolveTool(name, namespace);
+  if (namespaceDenied) {
+    return {
+      ok: false,
+      tool: normalizeToolName(name) || null,
+      code: "NAMESPACE_DENIED",
+      error: `tool "${String(name).slice(0, 64)}" exists in another namespace and is not visible in namespace "${namespace}"`,
+      ms: elapsed(),
+      suggestions,
+    };
+  }
   if (!tool) {
     // The nearest names go in the message too, not only in the structured
     // field: a model retrying from the text alone still gets the correction.
@@ -225,6 +238,16 @@ export async function executeTool(name: string, rawArgs: unknown, options: Execu
       options.event?.("tool_not_declared", { tool: tool.name });
       return { ok: false, tool: tool.name, code: "TOOL_NOT_DECLARED", error, ms: elapsed() };
     }
+  }
+
+  // Disabled tools are refused before any argument work or execution, so
+  // a model that somehow still names one (stale preamble, explicit
+  // request) gets a clear refusal instead of a run. The refresh is
+  // TTL-cached: after a cold start it costs a resolved promise, never a
+  // KV round-trip per call.
+  await refreshDisabledTools();
+  if (isToolDisabled(tool.name)) {
+    return { ok: false, tool: tool.name, code: "TOOL_DISABLED", error: `tool "${tool.name}" is disabled`, ms: elapsed() };
   }
 
   const argBytes = utf8Bytes(typeof rawArgs === "string" ? rawArgs : safeStringify(rawArgs, MAX_ARG_BYTES + 1));
@@ -309,6 +332,19 @@ export async function executeTool(name: string, rawArgs: unknown, options: Execu
     const reason = ctrl.signal.reason;
     const timedOut = aborted && (reason instanceof Error ? /TOOL_TIMEOUT/.test(reason.message) : true);
     const message = err instanceof Error ? err.message : String(err);
+    if (err instanceof NamespaceDeniedError) {
+      return {
+        ok: false,
+        tool: tool.name,
+        code: "NAMESPACE_DENIED",
+        error: message.slice(0, 400),
+        ms: elapsed(),
+        strategy: parsed.strategy,
+        repaired: parsed.repaired,
+        repairs: parsed.repairs,
+        issues: parsed.issues,
+      };
+    }
     return {
       ok: false,
       tool: tool.name,
@@ -339,9 +375,13 @@ const STATEFUL_TOOL = /^(?:fs_|memory_|rag_|ws_|app_|clipboard$|task$|agent_team
 
 
 /** True when a call reads or writes tenant state and must keep call order
- *  relative to other stateful calls in the same batch. */
+ *  relative to other stateful calls in the same batch. Forged (dynamic)
+ *  tools run operator code with kv/fetch access, so any of them may read or
+ *  write tenant state regardless of its name — resolve the name the same way
+ *  executeTool does, so the classification matches what will actually run. */
 export function isStatefulTool(name: string): boolean {
-  return STATEFUL_TOOL.test(normalizeToolName(name));
+  if (STATEFUL_TOOL.test(normalizeToolName(name))) return true;
+  return resolveTool(name).tool?.dynamic === true;
 }
 
 

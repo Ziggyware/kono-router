@@ -55,8 +55,31 @@ export function guardFor(signal?: AbortSignal): CallGuard {
   return g;
 }
 
+/** A string that is exactly a JSON number literal, e.g. "1" or "1.0". */
+const JSON_NUMBER_LITERAL = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/;
+
+/** One canonical spelling per number: non-finite numbers have no JSON
+ *  spelling, so they key as null (the same as JSON.stringify already did). */
+function canonicalNumber(value: number): string {
+  if (!Number.isFinite(value)) return "null";
+  return JSON.stringify(value) ?? "null";
+}
+
 function stableArgsKey(value: unknown): string {
-  if (typeof value === "string") return value;
+  if (typeof value === "string") {
+    // The repair ladder coerces a numeric string to its number, so "1",
+    // "1.0" and 1 are the same call to the guard — otherwise a model that
+    // retries a failure with a respelled number burns another round on a
+    // guaranteed-identical failure. Only exact JSON number literals
+    // collapse: "01" is not one, so it stays a distinct string, and strings
+    // are quoted so "true" never collides with the boolean true.
+    if (JSON_NUMBER_LITERAL.test(value)) {
+      const n = Number(value);
+      if (Number.isFinite(n)) return canonicalNumber(n);
+    }
+    return JSON.stringify(value);
+  }
+  if (typeof value === "number") return canonicalNumber(value);
   if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
   if (Array.isArray(value)) return `[${value.map(stableArgsKey).join(",")}]`;
   const obj = value as Record<string, unknown>;

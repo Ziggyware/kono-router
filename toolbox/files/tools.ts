@@ -1,4 +1,5 @@
 import { checkpointTools } from "./checkpoint.ts";
+import { replaceTools } from "./replace.ts";
 import { astFileTools } from "./ast-tools.ts";
 import { fsReadTool } from "./read.ts";
 import { excerpt } from "../check.ts";
@@ -328,5 +329,6 @@ export const fileTools: ToolSpec[] = [
     },
   },
   ...checkpointTools,
+  ...replaceTools,
   ...astFileTools,
 ];

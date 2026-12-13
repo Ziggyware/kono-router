@@ -38,12 +38,16 @@ export function bm25Rank(query: string, tools: readonly ToolSpec[]): Array<{ nam
     .sort((a, b) => b.score - a.score);
 }
 
-/** Explicit names always win; else BM25 top-k with positive score; else the fallback set. */
-export function retrieveTools(query: string, o: { k: number; admin: boolean; explicit?: string[]; fallback: string[] }): ToolSpec[] {
-  const pool = listTools().filter((t) => o.admin || !t.admin);
+/** Explicit names always win; else BM25 top-k with positive score; else the fallback set.
+ *  `namespace` scopes the pool and the name resolution to the caller's
+ *  namespace (local def, then the shared fallback): another namespace's
+ *  forged-tool descriptions never enter the planner's catalog. Absent,
+ *  the pool is the old global view. */
+export function retrieveTools(query: string, o: { k: number; admin: boolean; explicit?: string[]; fallback: string[]; namespace?: string }): ToolSpec[] {
+  const pool = listTools(o.namespace).filter((t) => o.admin || !t.admin);
   const pick = new Map<string, ToolSpec>();
   for (const name of o.explicit ?? []) {
-    const t = resolveTool(name).tool;
+    const t = resolveTool(name, o.namespace).tool;
     if (t && (o.admin || !t.admin)) pick.set(t.name, t);
   }
   if (pick.size === 0) {
@@ -54,7 +58,7 @@ export function retrieveTools(query: string, o: { k: number; admin: boolean; exp
   }
   if (pick.size === 0) {
     for (const name of o.fallback.slice(0, o.k)) {
-      const t = resolveTool(name).tool;
+      const t = resolveTool(name, o.namespace).tool;
       if (t && (o.admin || !t.admin)) pick.set(t.name, t);
     }
   }

@@ -1,12 +1,27 @@
 import type { ForgedToolDef } from "../../types.ts";
-import { FORGED_TOOLS, TOOL_SKILLS, kv } from "../../state.ts";
+import { FORGED_TOOLS, kv } from "../../state.ts";
+import { FORGED_TOOL_PREFIX } from "../../constants.ts";
 import { normalizeToolName, skillSummary } from "../../tools.ts";
 import type { ToolSkillSummary } from "../../tools.ts";
 import type { ToolLineage, ToolVariantDef } from "./types.ts";
-import { LINEAGES, VARIANTS, getLineage, hydrateSpeciation, saveLineage, saveVariant, speciationConfig, speciationEnabled } from "./store.ts";
+import { LINEAGES, VARIANTS, getLineage, hydrateSpeciation, lineageKey, saveLineage, saveVariant, speciationConfig, speciationEnabled } from "./store.ts";
 import type { SpeciationConfig } from "./store.ts";
+import { getToolSkillRecord } from "../dispatch/skills.ts";
+import { normalizeNamespace, SHARED_NAMESPACE } from "../../toolbox/store.ts";
 import { variantSkillSummary } from "./dispatch.ts";
 import { runGauntlet } from "./gauntlet.ts";
+
+/** Namespace a lineage belongs to, from its map key (bare name = shared).
+ *  Lineages carry no namespace field; the key is the record. */
+export function lineageNamespace(lin: ToolLineage): string {
+  for (const [key, value] of LINEAGES) {
+    if (value === lin) {
+      const sep = key.indexOf("\0");
+      return sep === -1 ? SHARED_NAMESPACE : key.slice(0, sep);
+    }
+  }
+  return SHARED_NAMESPACE;
+}
 
 // ---------------------------------------------------------------------------
 // Selection: promotion + retirement on measured evidence
@@ -28,15 +43,16 @@ export function promotionDecision(
   return { promote: true, reason: `competence ${can.competence} > champion ${champ.competence} on ${can.calls} calls` };
 }
 
-async function applyPromotion(lin: ToolLineage, winner: ToolVariantDef): Promise<void> {
+async function applyPromotion(lin: ToolLineage, winner: ToolVariantDef, namespace: string = SHARED_NAMESPACE): Promise<void> {
   const { registerForgedTool } = await import("../mesh.ts");
+  const ns = normalizeNamespace(namespace);
   const oldChamp = VARIANTS.get(lin.champion);
   if (oldChamp && oldChamp.variant_id !== winner.variant_id && oldChamp.status === "champion") {
     oldChamp.status = "canary"; // the deposed champion can win its seat back
-    await saveVariant(oldChamp);
+    await saveVariant(oldChamp, ns);
   }
   winner.status = "champion";
-  await saveVariant(winner);
+  await saveVariant(winner, ns);
   const def: ForgedToolDef = {
     name: winner.name,
     description: winner.description,
@@ -46,46 +62,49 @@ async function applyPromotion(lin: ToolLineage, winner: ToolVariantDef): Promise
     deterministic: winner.deterministic,
     admin: winner.admin,
     timeout_ms: winner.timeout_ms,
+    ...(ns !== SHARED_NAMESPACE ? { namespace: ns } : {}),
     created_at: winner.created_at,
     updated_at: Date.now(),
   };
-  await kv.set(["mesh_forged_tools_v1", winner.name], def);
-  FORGED_TOOLS.set(winner.name, def);
+  // Namespaced def key; the shared fallback keeps its legacy global key.
+  await kv.set(ns === SHARED_NAMESPACE ? [FORGED_TOOL_PREFIX, winner.name] : [FORGED_TOOL_PREFIX, ns, winner.name], def);
+  FORGED_TOOLS.set(ns === SHARED_NAMESPACE ? winner.name : `${ns}\0${winner.name}`, def);
   registerForgedTool(def);
   lin.champion = winner.variant_id;
-  await saveLineage(lin);
+  await saveLineage(lin, ns);
 }
 
 /** Evaluate one tool's population: retire proven losers, promote a proven
  *  winner. Returns human-readable actions taken. */
-export async function evaluateLineage(nameRaw: string): Promise<string[]> {
+export async function evaluateLineage(nameRaw: string, namespace: string = SHARED_NAMESPACE): Promise<string[]> {
   const actions: string[] = [];
   if (!speciationEnabled()) return actions;
   await hydrateSpeciation();
+  const ns = normalizeNamespace(namespace);
   const name = normalizeToolName(nameRaw);
-  const lin = LINEAGES.get(name);
+  const lin = LINEAGES.get(lineageKey(ns, name));
   if (!lin) return actions;
   const cfg = speciationConfig();
   const champDef = VARIANTS.get(lin.champion);
   if (!champDef) return actions;
-  const champSummary = variantSkillSummary(lin.champion);
+  const champSummary = variantSkillSummary(lin.champion, Date.now(), ns);
   // A fresh champion has no variant-keyed record yet; fall back to the
   // canonical tool record so a proven champion is not judged as a novice.
-  const canonRec = TOOL_SKILLS.get(name);
+  const canonRec = getToolSkillRecord(ns, name);
   const champEffective = champSummary.calls > 0 || !canonRec ? champSummary : skillSummary(canonRec, Date.now());
   for (const id of [...lin.variants]) {
     const v = VARIANTS.get(id);
     if (!v || v.status !== "canary") continue;
-    const s = variantSkillSummary(id);
+    const s = variantSkillSummary(id, Date.now(), ns);
     if (s.calls >= cfg.retireCalls && s.competence < champEffective.competence * 0.85) {
       v.status = "retired";
-      await saveVariant(v);
+      await saveVariant(v, ns);
       actions.push(`${name}: retired ${id} (competence ${s.competence} after ${s.calls} calls)`);
       continue;
     }
     const decision = promotionDecision(champEffective, s, cfg);
     if (decision.promote) {
-      await applyPromotion(lin, v);
+      await applyPromotion(lin, v, ns);
       actions.push(`${name}: promoted ${id} (${decision.reason})`);
       break; // one promotion per evaluation; the new champion resets the field
     }
@@ -94,10 +113,11 @@ export async function evaluateLineage(nameRaw: string): Promise<string[]> {
 }
 
 /** Manual promotion (admin): gauntlet first for shadows, thresholds waived. */
-export async function promoteVariantManual(nameRaw: string, variantId: string): Promise<{ ok: boolean; message: string }> {
+export async function promoteVariantManual(nameRaw: string, variantId: string, namespace: string = SHARED_NAMESPACE): Promise<{ ok: boolean; message: string }> {
   await hydrateSpeciation();
+  const ns = normalizeNamespace(namespace);
   const name = normalizeToolName(nameRaw);
-  const lin = LINEAGES.get(name);
+  const lin = LINEAGES.get(lineageKey(ns, name));
   const v = VARIANTS.get(variantId);
   if (!lin || !v || v.name !== name) return { ok: false, message: "variant not found" };
   if (v.status === "champion") return { ok: false, message: "already champion" };
@@ -107,25 +127,26 @@ export async function promoteVariantManual(nameRaw: string, variantId: string): 
     if (!g.pass) return { ok: false, message: `gauntlet failed: ${g.notes.join("; ")}` };
   }
   if (v.status === "retired") return { ok: false, message: "retired variants cannot promote" };
-  await applyPromotion(lin, v);
+  await applyPromotion(lin, v, ns);
   return { ok: true, message: `promoted ${variantId}` };
 }
 
-export async function retireVariantById(nameRaw: string, variantId: string): Promise<boolean> {
+export async function retireVariantById(nameRaw: string, variantId: string, namespace: string = SHARED_NAMESPACE): Promise<boolean> {
   await hydrateSpeciation();
+  const ns = normalizeNamespace(namespace);
   const name = normalizeToolName(nameRaw);
-  const lin = LINEAGES.get(name);
+  const lin = LINEAGES.get(lineageKey(ns, name));
   const v = VARIANTS.get(variantId);
   if (!lin || !v || v.name !== name || v.status === "champion") return false;
   v.status = "retired";
-  await saveVariant(v);
+  await saveVariant(v, ns);
   return true;
 }
 
-export async function setPin(nameRaw: string, pinned: boolean): Promise<boolean> {
-  const lin = await getLineage(nameRaw);
+export async function setPin(nameRaw: string, pinned: boolean, namespace: string = SHARED_NAMESPACE): Promise<boolean> {
+  const lin = await getLineage(nameRaw, namespace);
   if (!lin) return false;
   lin.pinned = pinned;
-  await saveLineage(lin);
+  await saveLineage(lin, namespace);
   return true;
 }

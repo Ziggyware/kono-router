@@ -3,6 +3,8 @@ import { asNumber, asString, validateJson } from "../tools-schema.ts";
 import { isPlainObject } from "../tools-text.ts";
 import type { Json } from "../tools-text.ts";
 import { getTool, listTools, normalizeToolName, registerTool, resolveTool } from "./registry.ts";
+import { normalizeNamespace, SHARED_NAMESPACE } from "../toolbox/store.ts";
+import { isToolDisabled } from "./disabled.ts";
 import { toToolSpecs } from "./projections.ts";
 import type { ToolFlavor } from "./projections.ts";
 import { safeStringify } from "./execute.ts";
@@ -34,16 +36,18 @@ export function synthesizeCallId(toolRound: number, index: number): string {
 /** Normalise a completion's tool_calls into a stable, wire-safe shape.
  *  `toolRound` is the run's current tool round; pass it so synthesized
  *  ids are deterministic within the run (default 0 preserves the old
- *  single-round shape). */
-export function normalizeToolCalls(calls: unknown[], opts: { toolRound?: number } = {}): NormalizedToolCall[] {
+ *  single-round shape). `namespace` scopes resolution: a call naming a
+ *  tool that exists only in another namespace is not the plane's. */
+export function normalizeToolCalls(calls: unknown[], opts: { toolRound?: number; namespace?: string } = {}): NormalizedToolCall[] {
   const toolRound = opts.toolRound ?? 0;
+  const namespace = normalizeNamespace(opts.namespace);
   const out: NormalizedToolCall[] = [];
   calls.forEach((raw, i) => {
     if (!isPlainObject(raw)) return;
     const fn = isPlainObject(raw.function) ? raw.function : raw;
     const name = asString(fn.name) ?? "";
     if (!name) return;
-    const resolved = resolveTool(name).tool?.name;
+    const resolved = resolveTool(name, namespace).tool?.name;
     let args = fn.arguments;
     if (args === undefined || args === null) args = isPlainObject(fn.parameters) ? fn.parameters : {};
     out.push({
@@ -80,6 +84,8 @@ export interface PartitionOptions {
   /** Current tool round of the run; synthesized call ids are
    *  `call_<toolRound>_<index>` so checkpoints can match them on resume. */
   toolRound?: number;
+  /** Namespace the calls resolve in (default "shared"). */
+  namespace?: string;
 }
 
 
@@ -90,7 +96,7 @@ export function partitionToolCalls(calls: unknown[], options: PartitionOptions =
     const key = normalizeToolName(String(raw));
     if (key) shadowed.add(key);
   }
-  const normalized = normalizeToolCalls(calls, { toolRound: options.toolRound ?? 0 });
+  const normalized = normalizeToolCalls(calls, { toolRound: options.toolRound ?? 0, namespace: options.namespace });
   // Only a caller-declared name belongs to the caller. An undeclared name is a
   // hallucination: the plane executes it (UNKNOWN_TOOL + suggestions) so the
   // model self-corrects instead of the call landing on a human to answer.
@@ -104,8 +110,11 @@ export function partitionToolCalls(calls: unknown[], options: PartitionOptions =
 
 
 
-/** Merge client-declared tools with the plane's built-ins, de-duplicated. */
-export function mergeToolDeclarations(clientTools: unknown[], options: { names?: string[]; flavor?: ToolFlavor } = {}): unknown[] {
+/** Merge client-declared tools with the plane's built-ins, de-duplicated.
+ *  `namespace` scopes the plane side of the merge: without it the
+ *  projection is the global view, with it only the namespace's own defs
+ *  (plus the shared fallback) are declared. */
+export function mergeToolDeclarations(clientTools: unknown[], options: { names?: string[]; flavor?: ToolFlavor; namespace?: string } = {}): unknown[] {
   const out: unknown[] = [];
   const seen = new Set<string>();
   const push = (name: string, spec: unknown) => {
@@ -122,7 +131,7 @@ export function mergeToolDeclarations(clientTools: unknown[], options: { names?:
     // A client tool that shadows a built-in wins: never hijack the caller's API.
     push(name, tool);
   }
-  for (const spec of toToolSpecs({ flavor: options.flavor ?? "openai", names: options.names })) {
+  for (const spec of toToolSpecs({ flavor: options.flavor ?? "openai", names: options.names, namespace: options.namespace })) {
     const s = spec as Json;
     const fn = isPlainObject(s.function) ? s.function : s;
     const name = asString(fn.name) ?? "";
@@ -196,11 +205,13 @@ export const DEFAULT_AUTO_TOOLS = [
 
 
 
-/** The default set, plus every forged tool: a tool created on the fly is
- *  pointless if the next request cannot see it. */
-export function defaultAutoToolNames(): string[] {
-  const forged = listTools().filter((t) => t.dynamic && !t.admin).map((t) => t.name);
-  return [...new Set([...DEFAULT_AUTO_TOOLS, ...forged])];
+/** The default set, plus every forged tool visible in this namespace: a
+ *  tool created on the fly is pointless if the next request cannot see it.
+ *  Forged tools from other namespaces are never advertised here, and
+ *  disabled tools are never offered, whatever the source. */
+export function defaultAutoToolNames(namespace: string = SHARED_NAMESPACE): string[] {
+  const forged = listTools(namespace).filter((t) => t.dynamic && !t.admin).map((t) => t.name);
+  return [...new Set([...DEFAULT_AUTO_TOOLS, ...forged])].filter((n) => !isToolDisabled(n));
 }
 
 
@@ -240,39 +251,46 @@ const CLASS_TOOL_FOCUS: Record<string, string[]> = {
 /** Shape a resolved auto set for a task class. `code` keeps the full set;
  *  `tool` keeps it and gains the mesh introspection tools, which the
  *  default set never exposed despite their model-facing descriptions. */
-export function autoToolsForClass(taskClass: string, all: string[]): string[] {
+export function autoToolsForClass(taskClass: string, all: string[], namespace: string = SHARED_NAMESPACE): string[] {
+  // Disabled tools are stripped before any class shaping: a disabled tool
+  // is never exposed, even to the tool-centric classes that keep the full set.
+  const usable = all.filter((n) => !isToolDisabled(n));
   if (taskClass === "tool") {
-    const extra = ["router_catalog", "router_capabilities"].filter((n) => getTool(n) && !all.includes(n));
-    return [...all, ...extra];
+    const extra = ["router_catalog", "router_capabilities"].filter((n) => getTool(n, namespace) && !usable.includes(n) && !isToolDisabled(n));
+    return [...usable, ...extra];
   }
   const focus = CLASS_TOOL_FOCUS[taskClass];
-  if (!focus) return all;
+  if (!focus) return usable;
   const keep = new Set([...focus, "memory_recall", "memory_write"]);
-  const dynamic = new Set(listTools().filter((t) => t.dynamic && !t.admin).map((t) => t.name));
-  return all.filter((n) => keep.has(n) || dynamic.has(n));
+  const dynamic = new Set(listTools(namespace).filter((t) => t.dynamic && !t.admin).map((t) => t.name));
+  return usable.filter((n) => keep.has(n) || dynamic.has(n));
 }
 
 
 
-export function resolveAutoToolNames(requested: unknown): string[] | null {
-  if (requested === true || requested === "auto" || requested === "*") return defaultAutoToolNames();
+export function resolveAutoToolNames(requested: unknown, namespace: string = SHARED_NAMESPACE): string[] | null {
+  if (requested === true || requested === "auto" || requested === "*") return defaultAutoToolNames(namespace);
   if (typeof requested === "string") {
     const parts = requested.split(/[,\s]+/).map((s) => s.trim()).filter(Boolean);
     if (parts.length === 0) return null;
     if (parts.length === 1 && ["auto", "*", "all", "true"].includes(parts[0].toLowerCase())) {
-      return parts[0].toLowerCase() === "all" ? listTools().filter((t) => !t.admin).map((t) => t.name) : defaultAutoToolNames();
+      if (parts[0].toLowerCase() !== "all") return defaultAutoToolNames(namespace);
+      const allUsable = listTools(namespace).filter((t) => !t.admin).map((t) => t.name).filter((n) => !isToolDisabled(n));
+      return allUsable.length > 0 ? allUsable : null;
     }
     const resolved: string[] = [];
     for (const part of parts) {
-      const tool = resolveTool(part).tool;
+      const tool = resolveTool(part, namespace).tool;
       if (tool && !tool.admin) resolved.push(tool.name);
     }
-    return resolved.length > 0 ? [...new Set(resolved)] : null;
+    const usable = [...new Set(resolved)].filter((n) => !isToolDisabled(n));
+    return usable.length > 0 ? usable : null;
   }
   if (Array.isArray(requested)) {
-    const resolved = requested.map((x) => (typeof x === "string" ? resolveTool(x).tool?.name : isPlainObject(x) ? getTool(String((x as Json).name ?? ""))?.name : undefined))
+    const resolved = requested.map((x) => (typeof x === "string" ? resolveTool(x, namespace).tool?.name : isPlainObject(x) ? getTool(String((x as Json).name ?? ""), namespace)?.name : undefined))
       .filter((x): x is string => Boolean(x));
-    return resolved.length > 0 ? [...new Set(resolved)] : null;
+    const usable = [...new Set(resolved)].filter((n) => !isToolDisabled(n));
+    return usable.length > 0 ? usable : null;
   }
   return null;
 }

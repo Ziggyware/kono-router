@@ -49,6 +49,9 @@ export interface CompileOptions {
   tools?: string[];
   admin?: boolean;
   fallbackTools?: string[];
+  /** Namespace the compiler retrieves and validates tools in (the
+   *  request's session namespace). Absent, the old global view. */
+  namespace?: string;
   estimateMs?: (tool: string) => number;
   budgetMs?: number;
   signal?: AbortSignal;

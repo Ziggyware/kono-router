@@ -3,6 +3,7 @@
 // (chat/tool) sources and the workspace (code/docs) sources all share
 // these — this module has no runtime imports from them, so no cycle.
 import type { CodeIndexData } from "../code-index/types.ts";
+import type { Manifest } from "./files/store.ts";
 import type { ToolSkillRecord } from "../tool-plane/skills.ts";
 import type { RunCheckpoint } from "../routes/chat/checkpoint.ts";
 import type { EmbedFn, RagIngester } from "./rag-ingest.ts";
@@ -39,12 +40,30 @@ export interface BackfillSourceStats {
   note?: string;
 }
 
+export interface BackfillPersistedOptions {
+  maxChunks?: number;
+  maxFiles?: number;
+  maxRuns?: number;
+}
+
+export interface BackfillProgress {
+  source: BackfillSource;
+  scanned: number;
+  indexed: number;
+  chunks: number;
+  dupes: number;
+  updated_at: number;
+}
+
 export interface BackfillJobRecord {
   job_id: string;
   status: "running" | "done" | "failed";
   namespace: string;
   sources: BackfillSource[];
   ownerHash?: string;
+  /** Caps chosen at creation. Persisted so the background runner and a
+   *  later resume enforce the same budget even when they pass no caps. */
+  options?: BackfillPersistedOptions;
   created_at: number;
   started_at: number;
   finished_at?: number;
@@ -57,6 +76,10 @@ export interface BackfillJobRecord {
   per_source: Partial<Record<BackfillSource, BackfillSourceStats>>;
   checkpoint: { next_source: number };
   bounded_stop?: boolean;
+  /** Intra-source progress: set at source start and throttled saves
+   *  while it runs, so a long source is observable before it finishes. */
+  current_source?: BackfillSource;
+  progress?: BackfillProgress;
 }
 
 export interface BackfillRun {
@@ -75,6 +98,14 @@ export interface BackfillOptions {
   maxFiles?: number;
   /** Max checkpoint runs scanned (default 500). */
   maxRuns?: number;
+  /** Runs/files processed between progress saves (default 25). */
+  pageSize?: number;
+  /** Per-read timeout for store listings/loads (default 30s). The job
+   *  AbortSignal always applies on top of this. */
+  readTimeoutMs?: number;
+  /** Minimum interval between intra-source progress saves (default 1s;
+   *  0 saves every progress call). */
+  progressIntervalMs?: number;
   embed?: EmbedFn;
   /** Repo root for the CODE_INDEX path (default: none — VFS only). */
   repoRoot?: string;
@@ -84,11 +115,15 @@ export interface BackfillOptions {
   listRuns?: () => Promise<BackfillRun[]> | AsyncIterable<BackfillRun>;
   catalogRows?: () => Promise<Array<{ provider: string; models: string[] }>>;
   skillRecords?: () => Promise<ToolSkillRecord[]>;
+  workspaceManifests?: () => Promise<Manifest[]>;
 }
 
 export const DEFAULT_MAX_CHUNKS = 1000;
 export const DEFAULT_MAX_FILES = 200;
 export const DEFAULT_MAX_RUNS = 500;
+export const DEFAULT_BACKFILL_PAGE_SIZE = 25;
+export const DEFAULT_BACKFILL_READ_TIMEOUT_MS = 30_000;
+export const DEFAULT_BACKFILL_PROGRESS_INTERVAL_MS = 1_000;
 export const EMPTY_STATS = (): BackfillSourceStats => ({
   scanned: 0,
   indexed: 0,
@@ -103,9 +138,24 @@ export interface Runner {
   opts: BackfillOptions;
   ingester: RagIngester;
   maxChunks: number;
+  maxFiles: number;
+  maxRuns: number;
+  pageSize: number;
+  readTimeoutMs: number;
   boundedStop: boolean;
   model(): string;
   remaining(): number;
+  checkDeadline(label: string): void;
+  bounded<T>(
+    label: string,
+    operation: () => Promise<T>,
+    timeoutMs?: number,
+  ): Promise<T>;
+  progress(
+    source: BackfillSource,
+    stats: BackfillSourceStats,
+    force?: boolean,
+  ): Promise<void>;
   emit(drafts: RagChunk[]): Promise<{ indexed: number; dupes: number; failed: number }>;
 }
 

@@ -17,6 +17,8 @@ function probeCtx(deadlineMs: number): ToolContext {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(new Error("PROBE_TIMEOUT")), deadlineMs);
   (timer as unknown as { unref?: () => void }).unref?.();
+  // Raw kv handle on purpose: compileForgedRun scopes it to
+  // `t:speciation-probe:forged:<tool>` before any probe code can touch it.
   return {
     signal: ctrl.signal,
     now: Date.now(),
@@ -82,7 +84,10 @@ export async function runGauntlet(candidate: ToolVariantDef, parent: ToolVariant
     return { pass: false, notes: ["no probes: a variant that cannot prove an effect cannot take live traffic"] };
   }
   const cfg = speciationConfig();
-  const run = compileForgedRun(candidate.code);
+  // Probes run through the same sandboxed api as live tools, scoped to the
+  // candidate's tool under the probe namespace — a probe can never read or
+  // poison the live tool's state, or phone home to a private host.
+  const run = compileForgedRun(candidate.code, candidate.name);
   for (const [i, probe] of probes.slice(0, 10).entries()) {
     const failure = await runProbe(run, probe, cfg.probeDeadlineMs);
     if (failure) return { pass: false, notes: [`probe ${i}: ${failure}`] };
@@ -92,7 +97,7 @@ export async function runGauntlet(candidate: ToolVariantDef, parent: ToolVariant
   // that is an improvement signal worth recording (not a rejection).
   if (parent && (candidate.operator === "rewrite" || candidate.operator === "harden")) {
     try {
-      const parentRun = compileForgedRun(parent.code);
+      const parentRun = compileForgedRun(parent.code, parent.name);
       for (const probe of probes.slice(0, 10)) {
         const failure = await runProbe(parentRun, probe, cfg.probeDeadlineMs);
         if (failure) { notes.push(`differential: parent fails a probe the candidate passes (${failure})`); break; }

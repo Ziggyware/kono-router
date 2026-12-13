@@ -5,6 +5,50 @@ import { operationalNumber } from "../engine/operational-settings.ts";
 
 import type { ToolCaps } from "./types.ts";
 
+export const SHARED_NAMESPACE = "shared";
+
+/** Canonical namespace form for DERIVED keys (registry entries, skill and
+ *  forged-def keys): the same folding `toolNamespace` applies at the HTTP
+ *  layer. Absent/blank → "shared". Deliberately NOT truncated: the 48-char
+ *  truncation lives only in `toolNamespace` (a documented known limitation
+ *  there), and truncating here would collide namespaces that differ past
+ *  48 chars — e.g. `workflow-log-<uuid>` / `workflow-log-<uuid>other`.
+ *  The store() prefix itself is NOT folded (see `namespace` below):
+ *  existing data and tests address raw KV by the verbatim namespace. */
+export function normalizeNamespace(raw?: string): string {
+  const n = (raw ?? "").trim().toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+  return n || SHARED_NAMESPACE;
+}
+
+/** Refusal for a cross-namespace access. Thrown by the store layer at key
+ *  construction and surfaced by the tool plane as
+ *  `{ok:false, code:"NAMESPACE_DENIED"}` — never a silent empty result. */
+export class NamespaceDeniedError extends Error {
+  readonly code = "NAMESPACE_DENIED" as const;
+  readonly namespace: string;
+  constructor(namespace: string, detail?: string) {
+    super(`access denied for namespace "${namespace}"${detail ? `: ${detail}` : ""}`);
+    this.name = "NamespaceDeniedError";
+    this.namespace = namespace;
+  }
+}
+
+/** A store key must be relative to the caller's own scope. A segment that
+ *  looks like an absolute/foreign namespace address (`t:<other>`) is
+ *  refused at key construction — enforcement here, never string-prefix
+ *  matching on read results. (Empty segments are allowed: the web fetch
+ *  cache legitimately keys on an empty body segment.) */
+export function validateStoreKey(key: readonly unknown[], scope: string): void {
+  for (const segment of key) {
+    if (typeof segment !== "string") {
+      throw new NamespaceDeniedError(scope, "store keys must be strings");
+    }
+    if (segment.startsWith("t:")) {
+      throw new NamespaceDeniedError(scope, `absolute namespace address "${segment}" is not addressable from a scoped store`);
+    }
+  }
+}
+
 export interface Store {
   get<T>(key: string[]): Promise<T | null>;
   put(key: string[], value: unknown, ttlMs?: number): Promise<void>;
@@ -13,7 +57,11 @@ export interface Store {
   list<T>(prefix: string[], opts?: { limit?: number; reverse?: boolean }): Promise<Array<{ key: string[]; value: T }>>;
 }
 
-export const namespace = (caps?: ToolCaps): string => caps?.namespace || "shared";
+/** The store prefix uses the namespace VERBATIM (pre-packet behaviour):
+ *  folding it would move existing data — raw KV is addressed by the
+ *  unfolded namespace everywhere (tests, forged runtime scopes, and the
+ *  data already in the shared KV). Blank → "shared". */
+export const namespace = (caps?: ToolCaps): string => caps?.namespace || SHARED_NAMESPACE;
 
 class MemStore implements Store {
   #map = new Map<string, { value: unknown; exp: number }>();
@@ -64,6 +112,20 @@ class MemStore implements Store {
     }
     return Promise.resolve(out);
   }
+  /** Owner of a key that lives under another tenant's prefix, if any:
+   *  `suffix` is the key below the `t:<namespace>` segment. Used only on
+   *  the miss path so a named resource that exists elsewhere is refused
+   *  with NAMESPACE_DENIED instead of a silent "not found". */
+  findForeignOwner(suffix: string[], ownPrefix: string): string | null {
+    for (const [k, v] of this.#map) {
+      if (!this.#live(v)) continue;
+      const parts = k.split(MemStore.#id).map(decodeURIComponent);
+      if (parts.length !== suffix.length + 1) continue;
+      if (parts[0] === ownPrefix || !parts[0].startsWith("t:")) continue;
+      if (suffix.every((s, i) => parts[i + 1] === s)) return parts[0].slice(2);
+    }
+    return null;
+  }
 }
 
 class KvStore implements Store {
@@ -112,10 +174,60 @@ class KvStore implements Store {
 
 const MEM = new MemStore();
 
-/** One store per tenant, always prefixed so tenants cannot address each other. */
+/** One store per tenant, always prefixed so tenants cannot address each
+ *  other — and every key is validated at construction time, so an
+ *  absolute/foreign-namespace address is refused, not silently re-scoped. */
 export function store(caps?: ToolCaps): Store {
-  if (!caps?.kv) return prefixStore(MEM, `t:${namespace(caps)}`);
-  return prefixStore(new KvStore(caps.kv), `t:${namespace(caps)}`);
+  const ns = namespace(caps);
+  const inner = !caps?.kv ? prefixStore(MEM, `t:${ns}`) : prefixStore(new KvStore(caps.kv), `t:${ns}`);
+  return {
+    get: async <T>(key: string[]) => { validateStoreKey(key, ns); return inner.get<T>(key); },
+    put: async (key, value, ttlMs) => { validateStoreKey(key, ns); return inner.put(key, value, ttlMs); },
+    update: async <T>(key: string[], change: (value: T | null) => T) => { validateStoreKey(key, ns); return inner.update<T>(key, change); },
+    del: async (key) => { validateStoreKey(key, ns); return inner.del(key); },
+    list: async <T>(key: string[], opts?: { limit?: number; reverse?: boolean }) => { validateStoreKey(key, ns); return inner.list<T>(key, opts); },
+  };
+}
+
+/** Explicit system scope: the unprefixed store for engine-internal global
+ *  reads (catalog/model/learning rows, forged-def and skill hydration).
+ *  There is no ambient bypass — a call site must import and call this by
+ *  name, so a global read is always a declared one. Never hand this to
+ *  tool code or a forged body. */
+export function systemStore(kv: Deno.Kv): Store {
+  return new KvStore(kv);
+}
+
+/** Owner namespace of a tenant-scoped key that exists under a *different*
+ *  namespace than the caller's, or null. Bounded scan, miss-path only:
+ *  callers use it to turn "not found" into an honest NAMESPACE_DENIED
+ *  when the resource provably belongs to someone else. The scan is ranged
+ *  to first-parts between "t:" and "u", so only tenant keys are visited
+ *  (global rows sort elsewhere); backends that ignore start/end (the
+ *  Turso adapter is prefix-only) still get a bounded full scan and may
+ *  miss — which degrades to a plain "not found", never to a leak. */
+const FOREIGN_SCAN_LIMIT = 2000;
+export async function findForeignOwner(caps: ToolCaps | undefined, suffix: string[]): Promise<string | null> {
+  const own = `t:${namespace(caps)}`;
+  if (caps?.kv) {
+    let n = 0;
+    for await (const entry of caps.kv.list({ start: ["t:"], end: ["u"] }, { limit: FOREIGN_SCAN_LIMIT })) {
+      if (++n > FOREIGN_SCAN_LIMIT) break;
+      const key = entry.key;
+      if (key.length !== suffix.length + 1) continue;
+      if (typeof key[0] !== "string" || key[0] === own || !key[0].startsWith("t:")) continue;
+      if (suffix.every((s, i) => key[i + 1] === s)) return key[0].slice(2);
+    }
+    return null;
+  }
+  return MEM.findForeignOwner(suffix, own);
+}
+
+/** Throw NamespaceDeniedError when a named resource exists in another
+ *  namespace. Named-resource tools call this on the miss path. */
+export async function throwIfForeign(caps: ToolCaps | undefined, suffix: string[]): Promise<void> {
+  const owner = await findForeignOwner(caps, suffix);
+  if (owner) throw new NamespaceDeniedError(owner, "resource exists in another namespace");
 }
 
 /** Scope any store under a prefix — used to give tools their own keyspace. */
@@ -127,6 +239,141 @@ export function prefixStore(inner: Store, ...prefix: string[]): Store {
     del: (key) => inner.del([...prefix, ...key]),
     list: <T>(key: string[], opts?: { limit?: number; reverse?: boolean }) => inner.list<T>([...prefix, ...key], opts),
   };
+}
+
+// --- scoped Deno.Kv ---------------------------------------------------------
+// prefixStore cannot express this: forged tools need the full Deno.Kv
+// surface (getMany, list cursors, atomic check/CAS) inside their scope, with
+// versionstamps preserved by delegating to the real KV. Every key the
+// caller sees is rewritten under `prefix` and every key it gets back has
+// the prefix stripped, so it can never address — or enumerate — anything
+// outside its scope. watch/enqueue cannot be scoped safely (a watch would
+// leak entries outside the scope; the memory/Turso backends lack them), so
+// they throw a clear error instead of silently dropping. close is a no-op:
+// a forged tool must never close the shared handle.
+
+const FORGED_SANDBOX_UNSUPPORTED = (name: string) =>
+  new Error(`Deno.Kv ${name}() is unsupported in the forged sandbox`);
+
+export function scopedKv(kv: Deno.Kv, prefix: Deno.KvKey): Deno.Kv {
+  const pre = [...prefix];
+  // NOTE (Packet 3): no key validation here. The forged api.kv surface
+  // contains by rewriting (Packet 1): an absolute-looking key is re-scoped
+  // under the tool's own prefix and reads null, and the Packet 1 tests pin
+  // exactly that. Refusal-at-construction lives in store(), the
+  // tool-plane Store — not on this raw-KV surface.
+  const rw = (key: Deno.KvKey): Deno.KvKey => [...pre, ...key];
+  const strip = <T>(entry: Deno.KvEntry<T>): Deno.KvEntry<T> => ({
+    ...entry,
+    key: (entry.key as Deno.KvKey).slice(pre.length),
+  });
+  const rewriteSelector = (selector: Deno.KvListSelector): Deno.KvListSelector => {
+    if ("prefix" in selector && selector.prefix !== undefined) return { prefix: rw(selector.prefix) };
+    if ("start" in selector && "end" in selector) return { start: rw(selector.start), end: rw(selector.end) };
+    return { prefix: rw([]) };
+  };
+
+  const api = {
+    async get<T>(key: Deno.KvKey, options?: { consistency?: Deno.KvConsistencyLevel }): Promise<Deno.KvEntryMaybe<T>> {
+      // Strip the prefix from the returned key: forged code that feeds the
+      // entry back into atomic().check() must see its own key, or the
+      // check would rewrite an already-prefixed key a second time.
+      const entry = await kv.get<T>(rw(key), options);
+      return strip(entry as Deno.KvEntry<T>) as unknown as Deno.KvEntryMaybe<T>;
+    },
+    async getMany(keys: readonly Deno.KvKey[], options?: { consistency?: Deno.KvConsistencyLevel }): Promise<Array<Deno.KvEntryMaybe<unknown>>> {
+      // Deno.Kv.getMany is typed as a mapped tuple over the key list; the
+      // scoped wrapper takes plain keys and delegates, casting the result.
+      const entries = await kv.getMany(keys.map(rw), options) as unknown as Array<Deno.KvEntryMaybe<unknown>>;
+      return entries.map((entry) => strip(entry as Deno.KvEntry<unknown>) as unknown as Deno.KvEntryMaybe<unknown>);
+    },
+    set(key: Deno.KvKey, value: unknown, options?: { expireIn?: number }): Promise<Deno.KvCommitResult> {
+      return kv.set(rw(key), value, options);
+    },
+    delete(key: Deno.KvKey): Promise<void> {
+      return kv.delete(rw(key));
+    },
+    list<T>(selector: Deno.KvListSelector, options?: Deno.KvListOptions): Deno.KvListIterator<T> {
+      const underlying = kv.list<T>(rewriteSelector(selector), options);
+      const mapped = {
+        async next(): Promise<IteratorResult<Deno.KvEntry<T>>> {
+          const r = await underlying.next();
+          if (r.done) return { done: true, value: undefined };
+          return { done: false, value: strip(r.value) };
+        },
+        [Symbol.asyncIterator]() {
+          return mapped;
+        },
+        get cursor(): string {
+          return underlying.cursor;
+        },
+      } as Deno.KvListIterator<T>;
+      // Delegate early-exit so the underlying scan can stop on break. The
+      // typed iterator does not declare return/throw (async generators have
+      // them at runtime), so go through an untyped view.
+      const anyUnderlying = underlying as unknown as Record<string, unknown>;
+      if (typeof anyUnderlying.return === "function") {
+        (mapped as unknown as Record<string, unknown>).return = (...args: unknown[]) =>
+          (anyUnderlying.return as (...a: unknown[]) => unknown)(...args);
+      }
+      if (typeof anyUnderlying.throw === "function") {
+        (mapped as unknown as Record<string, unknown>).throw = (...args: unknown[]) =>
+          (anyUnderlying.throw as (...a: unknown[]) => unknown)(...args);
+      }
+      return mapped;
+    },
+    atomic(): Deno.AtomicOperation {
+      const inner = kv.atomic();
+      const builder = {
+        check(entry: Deno.KvEntry<unknown>): Deno.AtomicOperation {
+          inner.check({ ...entry, key: rw(entry.key) });
+          return builder as unknown as Deno.AtomicOperation;
+        },
+        mutate(op: Deno.KvMutation): Deno.AtomicOperation {
+          if (typeof inner.mutate !== "function") throw FORGED_SANDBOX_UNSUPPORTED("atomic mutate");
+          inner.mutate({ ...op, key: rw(op.key) });
+          return builder as unknown as Deno.AtomicOperation;
+        },
+        set(key: Deno.KvKey, value: unknown, options?: { expireIn?: number }): Deno.AtomicOperation {
+              inner.set(rw(key), value, options);
+          return builder as unknown as Deno.AtomicOperation;
+        },
+        delete(key: Deno.KvKey): Deno.AtomicOperation {
+              inner.delete(rw(key));
+          return builder as unknown as Deno.AtomicOperation;
+        },
+        sum(key: Deno.KvKey, value: bigint): Deno.AtomicOperation {
+              if (typeof inner.sum !== "function") throw FORGED_SANDBOX_UNSUPPORTED("atomic sum");
+          inner.sum(rw(key), value);
+          return builder as unknown as Deno.AtomicOperation;
+        },
+        min(key: Deno.KvKey, value: bigint): Deno.AtomicOperation {
+              if (typeof inner.min !== "function") throw FORGED_SANDBOX_UNSUPPORTED("atomic min");
+          inner.min(rw(key), value);
+          return builder as unknown as Deno.AtomicOperation;
+        },
+        max(key: Deno.KvKey, value: bigint): Deno.AtomicOperation {
+              if (typeof inner.max !== "function") throw FORGED_SANDBOX_UNSUPPORTED("atomic max");
+          inner.max(rw(key), value);
+          return builder as unknown as Deno.AtomicOperation;
+        },
+        commit(): Promise<Deno.KvCommitResult | Deno.KvCommitError> {
+          return inner.commit();
+        },
+      };
+      return builder as unknown as Deno.AtomicOperation;
+    },
+    watch(): never {
+      throw FORGED_SANDBOX_UNSUPPORTED("watch");
+    },
+    enqueue(): never {
+      throw FORGED_SANDBOX_UNSUPPORTED("enqueue");
+    },
+    close(): void {
+      // No-op by design: the shared handle stays open.
+    },
+  };
+  return api as unknown as Deno.Kv;
 }
 
 // --- large values -----------------------------------------------------------

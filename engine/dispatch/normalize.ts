@@ -2,25 +2,36 @@ import { VALID_ROLES } from "../../constants.ts";
 import type { Json } from "../../types.ts";
 import { kv } from "../../state.ts";
 import type { SubagentTask } from "../../toolbox/types.ts";
-import { executeTool, isStatefulTool, resolveTool } from "../../tools.ts";
+import { executeTool, isStatefulTool, normalizeToolName, resolveTool } from "../../tools.ts";
 import type { ToolCaps, ToolExecution } from "../../tools.ts";
 import type { Span } from "../../trace.ts";
 import { logErr, toolNamespace, traceAttrs } from "../../util.ts";
 import { timingSafeCompare } from "../core.ts";
 import { runSubagent } from "../mesh.ts";
 import { runSpecialist } from "../mesh/specialist.ts";
+import { delegationScopeOf, inspectDelegation, isDelegationBearer, stashedDelegation } from "../mesh/delegation.ts";
 import type { Context } from "hono";
 import { recordToolExecution } from "./skills.ts";
 import { guardCheck, guardFor, guardRecord, repeatedCallError } from "../../tool-plane/guard.ts";
 
 /** Tool capabilities for a request: its session's store, and — one level deep
- *  only — the sub-agent runner behind agent_team. */
+ *  only — the sub-agent runner behind agent_team.
+ *
+ *  Scoped delegation (Packet 2): depth comes from the delegation token, never
+ *  from the `x-kono-depth` header alone. A request bearing a delegation token
+ *  is depth 1 even if the header claims 0, so it never gets `subagent` /
+ *  `specialist` injected. A validated row (stashed on the request by chat
+ *  setup or runTracedTool) additionally pins the granted namespace and the
+ *  role's tool list as `allowedTools`, which the execution layer enforces. */
 export function toolCaps(c: Context, model?: string, runner = false): ToolCaps {
-  const depth = Number(c.req.header("x-kono-depth") ?? c.req.header("x-nokey-depth") ?? 0) || 0;
+  const stash = stashedDelegation(c);
+  const delegated = stash !== undefined || isDelegationBearer(c);
+  const depth = stash?.depth ?? (delegated ? 1 : Number(c.req.header("x-kono-depth") ?? c.req.header("x-nokey-depth") ?? 0) || 0);
   return {
     kv,
-    namespace: toolNamespace(c),
+    namespace: stash?.namespace ?? toolNamespace(c),
     ...(runner ? { runner: true } : {}),
+    ...(stash ? { delegation: delegationScopeOf(stash), allowedTools: [...stash.roleToolList] } : {}),
     ...(depth < 1 ? { subagent: (t: SubagentTask, signal: AbortSignal) => runSubagent(c, t, depth + 1, model, runner, signal) } : {}),
     ...(depth < 1 ? { specialist: (req, signal) => runSpecialist(c, req, depth + 1, model, signal) } : {}),
   };
@@ -31,8 +42,14 @@ export function toolCaps(c: Context, model?: string, runner = false): ToolCaps {
 
 
 /** Admin context for tool routes: same semantics as the requireAdmin guard
- *  (an unset ADMIN_SECRET means the deployment has no admin tier at all). */
+ *  (an unset ADMIN_SECRET means the deployment has no admin tier at all).
+ *
+ *  Except for delegated requests, which are never admin: a delegation token
+ *  carries no admin scope and the admin secret is never forwarded into a
+ *  delegation. This holds even when ADMIN_SECRET is unset — delegation is
+ *  fail-closed where ordinary requests are fail-open. */
 export function isAdminContext(c: Context): boolean {
+  if (isDelegationBearer(c)) return false;
   const secret = Deno.env.get("ADMIN_SECRET");
   if (!secret) return true;
   const provided = c.req.header("x-admin-secret") || "";
@@ -93,7 +110,12 @@ export function normalizeMessages(raw: unknown, promptFallback?: unknown): Array
  *  identical call that already failed in this request is not executed again
  *  (REPEATED_CALL), and a deterministic success replays without re-running
  *  or double-counting skill telemetry. Callers that pass no signal
- *  (compile, rag) get a throwaway guard and keep today's behavior. */
+ *  (compile, rag) get a throwaway guard and keep today's behavior.
+ *
+ *  Delegated requests resolve their token row here (chat requests already
+ *  passed it in setup): a revoked/expired token refuses the call outright,
+ *  and a call to a tool outside the token's role list is refused with
+ *  DELEGATION_SCOPE instead of executing. */
 export async function runTracedTool(
   c: Context,
   parent: Span,
@@ -105,6 +127,36 @@ export async function runTracedTool(
   // is admin-only and caps bodies; this links a call's exact arguments to its
   // result/error instead of forcing operators to infer it from parent events.
   span.io("request", { id: call.id, name: call.name, arguments: call.arguments });
+  const inspection = await inspectDelegation(c);
+  if (inspection.status === "invalid") {
+    const refused: ToolExecution = {
+      ok: false,
+      tool: call.name,
+      code: "DELEGATION_REVOKED",
+      error: `Delegation token ${inspection.reason}`,
+      ms: 0,
+    };
+    span.io("response", { ok: false, code: refused.code, error: refused.error });
+    span.end("error", { ms: 0, code: refused.code });
+    return refused;
+  }
+  const caps = toolCaps(c);
+  if (caps.allowedTools) {
+    const canonical = resolveTool(call.name, caps.namespace).tool?.name ?? normalizeToolName(call.name);
+    const allowed = new Set(caps.allowedTools.map((n) => normalizeToolName(n)));
+    if (!allowed.has(normalizeToolName(canonical))) {
+      const refused: ToolExecution = {
+        ok: false,
+        tool: canonical,
+        code: "DELEGATION_SCOPE",
+        error: `tool "${canonical}" is outside this delegation's scope`,
+        ms: 0,
+      };
+      span.io("response", { ok: false, code: refused.code, error: refused.error });
+      span.end("error", { ms: 0, code: refused.code });
+      return refused;
+    }
+  }
   const guard = o.signal ? guardFor(o.signal) : undefined;
   let executed = true;
   let execution: ToolExecution;
@@ -127,7 +179,7 @@ export async function runTracedTool(
       execution = await executeTool(call.name, call.arguments, {
         admin: isAdminContext(c),
         locals: o.locals,
-        caps: toolCaps(c),
+        caps,
         timeoutMs: o.timeoutMs,
         signal: o.signal,
         now: Date.now(),
@@ -147,7 +199,7 @@ export async function runTracedTool(
     execution = await executeTool(call.name, call.arguments, {
       admin: isAdminContext(c),
       locals: o.locals,
-      caps: toolCaps(c),
+      caps,
       timeoutMs: o.timeoutMs,
       signal: o.signal,
       now: Date.now(),
@@ -171,7 +223,7 @@ export async function runTracedTool(
   // polling would otherwise drown the real signal. Blocked and replayed
   // calls executed nothing, so they never enter telemetry either.
   if (executed && (execution.tool ?? call.name) !== "app_runner") {
-    await recordToolExecution(execution.tool ?? call.name, execution).catch(logErr);
+    await recordToolExecution(execution.tool ?? call.name, execution, caps.namespace).catch(logErr);
   }
   return execution;
 }

@@ -122,3 +122,28 @@
 .wi-menu[hidden] { display:none; }
 .wi-menu button { text-align:left; border:0; background:none; color:var(--fg); font:12px/1.5 var(--sans); padding:5px 8px; border-radius:4px; cursor:pointer; }
 .wi-menu button:hover, .wi-menu button:focus-visible { background:var(--acc-soft); }
+
+/* Editor context menu + refactor preview: Brutalist, flat, radius 0,
+   monochrome with semantic color only in diffs, 44px touch targets. */
+.wi-ctx-menu { position:fixed; z-index:60; width:min(320px,92vw); max-height:80vh; overflow:auto; display:flex; flex-direction:column; border:1px solid var(--fg); border-radius:0; background:var(--bg-2); color:var(--fg); padding:0; }
+.wi-ctx-item { display:flex; align-items:center; gap:8px; width:100%; min-height:44px; text-align:left; border:0; border-bottom:1px solid var(--line-2); border-radius:0; background:none; color:var(--fg); font:13px/1.4 var(--sans); padding:8px 12px; cursor:pointer; }
+.wi-ctx-item:last-child { border-bottom:0; }
+.wi-ctx-item:hover:not(:disabled), .wi-ctx-item:focus-visible { background:var(--fg); color:var(--bg-2); outline:none; }
+.wi-ctx-item:disabled { color:var(--dim); cursor:default; }
+.wi-ctx-label { flex:1; }
+.wi-ctx-hint { color:var(--dim); font:11px var(--mono); }
+.wi-ctx-item:hover:not(:disabled) .wi-ctx-hint { color:inherit; }
+.wi-ctx-sub { display:flex; flex-direction:column; border-bottom:1px solid var(--line-2); background:var(--bg); }
+.wi-ctx-sub[hidden] { display:none; }
+.wi-ctx-sub .wi-ctx-item { padding-left:28px; }
+.wi-ctx-preview { position:fixed; z-index:61; left:50%; top:50%; transform:translate(-50%,-50%); width:min(720px,94vw); max-height:86vh; display:flex; flex-direction:column; border:1px solid var(--fg); border-radius:0; background:var(--bg-2); color:var(--fg); }
+.wi-ctx-prev-h { display:flex; flex-direction:column; gap:2px; padding:10px 12px; border-bottom:1px solid var(--fg); }
+.wi-ctx-prec { color:var(--dim); font-size:11.5px; }
+.wi-ctx-prev-body { overflow:auto; }
+.wi-ctx-file-h { padding:6px 12px; font:12px var(--mono); border-bottom:1px solid var(--line-2); background:var(--bg); position:sticky; top:0; }
+.wi-ctx-diffwrap { padding:4px 0; }
+.wi-ctx-diff { font:12px/1.5 var(--mono); white-space:pre-wrap; word-break:break-all; padding:0 12px; color:var(--dim); }
+.wi-ctx-diff.add { color:var(--ok, #2ea043); }
+.wi-ctx-diff.del { color:var(--bad, #e5534b); }
+.wi-ctx-prev-acts { display:flex; gap:8px; justify-content:flex-end; padding:10px 12px; border-top:1px solid var(--fg); }
+.wi-ctx-prev-acts .btn { min-height:44px; border-radius:0; }

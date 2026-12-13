@@ -106,18 +106,26 @@ into a void. Backfill jobs pass the request's caps explicitly.
 - `POST /v1/rag/backfill` (admin) — `{ sources, owner_hash?,
   max_chunks?, max_files? }` → `202 { job_id, status: "running" }`.
   Sources: `chat tool code docs trace eval catalog skills`. The job
-  runs in the background, persists its record after each source, and
-  is resumable: `POST /v1/rag/backfill { resume_job_id }` continues
-  from the persisted cursor (404 unknown, 409 if already running,
-  200 if already done). Bounded per run (default 1000 chunks, 5000
-  ceiling respected); a tiny budget stops the job with
-  `bounded_stop: true`. A failing source records errors and the job
-  continues, finishing `"done"` with errors — it never fails mid-list.
-  Backfill lands in the caller's namespace. A second run over the same
-  corpus is a free no-op (content-addressed dupes).
+  runs in the background, persists intra-source progress while a
+  source runs and its record after each source, and is resumable:
+  `POST /v1/rag/backfill { resume_job_id }` continues from the
+  persisted cursor (404 unknown, 409 if already running, 200 if
+  already done). Caps chosen at creation (`max_chunks`, `max_files`)
+  persist on the job record and bind the background run and any
+  resume. Sources stream/page their reads (checkpoint manifests are
+  range-paged past chunk subtrees, never collect-all), every store
+  read is per-read-timeout bounded, and the 30-minute job deadline is
+  observed between pages, loads, embeds, and writes: a deadline ends
+  the job `"failed"` with `bounded_stop: true`, partial source stats,
+  and the cursor still on the unfinished source. Other failing
+  sources record errors and the job continues. Backfill lands in the
+  caller's namespace. A second run over the same corpus is a free
+  no-op (content-addressed dupes). Collections listing includes the
+  per-kind `rag-*` collections with counts derived from stored chunks.
 - `GET /v1/rag/jobs/:id` (admin) — files scanned/indexed, chunks
   added, dupes skipped, errors, embed model, started/finished,
-  per-source breakdown, checkpoint cursor.
+  per-source breakdown, checkpoint cursor, persisted caps, and
+  `current_source`/`progress` while running.
 - `POST /v1/rag/collections/:name/reindex` (admin) — re-embeds every
   chunk of one collection under the current model, in place (same id),
   returning before/after counts + `dimension_mismatch_fixed`. This is

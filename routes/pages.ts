@@ -141,14 +141,14 @@ export const FORGE_DOCS_HTML = `<!DOCTYPE html>
   <table>
     <tr><th>in scope</th><th>what it is</th></tr>
     <tr><td><code>args</code></td><td>The arguments object, already validated against the parameters schema.</td></tr>
-    <tr><td><code>api.fetch</code></td><td>The router's fetch — call other APIs and return parsed results.</td></tr>
-    <tr><td><code>api.kv</code></td><td>The Deno KV handle from the call's capabilities, when present — durable storage for the tool.</td></tr>
+    <tr><td><code>api.fetch</code></td><td>The router's SSRF-guarded fetch — call other APIs and return parsed results. Private addresses, non-HTTP schemes and redirects to private addresses are refused; GET responses are cached in the tool's own keyspace.</td></tr>
+    <tr><td><code>api.kv</code></td><td>A Deno KV handle scoped to this tool alone (<code>t:&lt;namespace&gt;:forged:&lt;tool&gt;</code>) — durable storage the tool keeps across calls, invisible to every other tool. Full KV surface (get/set/delete/list/getMany/atomic with check/CAS); <code>watch</code>/<code>enqueue</code> are unsupported in the sandbox. Keys stored before scoping (raw top-level keys) are no longer visible.</td></tr>
     <tr><td><code>api.namespace</code></td><td>The caller's session namespace (from the <code>x-kono-session</code> header), so state can be scoped per user.</td></tr>
     <tr><td><code>api.signal</code></td><td>An AbortSignal that fires at the tool's deadline — pass it to fetch.</td></tr>
     <tr><td><code>api.now</code></td><td>Current time in milliseconds.</td></tr>
     <tr><td><code>api.locals</code></td><td>Router-injected data for the call (for example the tool-skill snapshot).</td></tr>
   </table>
-  <p>Whatever the body returns becomes the tool result (it is JSON-serialized; return plain data). Throwing an error fails the call with that message. The ambient globals <code>Deno</code>, <code>process</code>, <code>globalThis</code> and <code>Function</code> are shadowed inside the body — a forged tool gets the narrow <code>api</code> surface, not the whole server. Default deadline is 4 s per call (a forge may set <code>timeout_ms</code> between 100 and 30000). Mark a tool <code>deterministic: true</code> when it is a pure function of its arguments, and <code>admin: true</code> when executing it should require the admin secret.</p>
+  <p>Whatever the body returns becomes the tool result (it is JSON-serialized; return plain data). Throwing an error fails the call with that message. The ambient globals <code>Deno</code>, <code>process</code>, <code>globalThis</code> and <code>Function</code> are shadowed inside the body — a forged tool gets the narrow <code>api</code> surface, not the whole server. The <code>api</code> functions are hardened wrappers: <code>api.fetch.constructor</code> and <code>api.kv.*.constructor</code> cannot reach <code>Function</code> or <code>Deno</code>. Known limitation: <code>({}).constructor.constructor</code> inside forged code can still reach <code>Function</code> — that needs a real VM/worker sandbox. Default deadline is 4 s per call (a forge may set <code>timeout_ms</code> between 100 and 30000). Mark a tool <code>deterministic: true</code> when it is a pure function of its arguments, and <code>admin: true</code> when executing it should require the admin secret.</p>
 
   <h2>A complete example</h2>
   <pre><code>POST /v1/tools/forge   (admin secret required over HTTP)

@@ -53,6 +53,37 @@ export function keyPrefixRange(prefix: readonly unknown[]): { lo: string; hi: st
   return { lo, hi: lo.slice(0, -1) + "\u0001" };
 }
 
+export interface KvListSelector {
+  prefix?: readonly unknown[];
+  start?: readonly unknown[];
+  end?: readonly unknown[];
+  limit?: number;
+  reverse?: boolean;
+}
+
+/** Encoded [lo, hi) range for a Deno-KV-style list selector. Supports
+ *  prefix, start, and end so callers can page with a cursor and jump
+ *  over a subtree (e.g. checkpoint chunk rows below a manifest) instead
+ *  of downloading every value under a prefix in one query. */
+export function kvListRange(selector: KvListSelector = {}): { lo: string; hi: string } {
+  let lo = "";
+  let hi = "\uffff";
+  if (selector.prefix) {
+    const range = keyPrefixRange(selector.prefix);
+    lo = range.lo;
+    hi = range.hi;
+  }
+  if (selector.start) {
+    const start = encodeKey(selector.start);
+    if (start > lo) lo = start;
+  }
+  if (selector.end) {
+    const end = encodeKey(selector.end);
+    if (end < hi) hi = end;
+  }
+  return { lo, hi };
+}
+
 const RETRY_DELAYS_MS = [100, 300, 700, 1500];
 async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
   let lastErr: unknown;
@@ -139,20 +170,48 @@ export async function createTursoKv(url: string, authToken?: string): Promise<De
     set,
     delete: del,
     list: async function* (
-      selector: { prefix?: KvKey; limit?: number; reverse?: boolean },
-      options?: { limit?: number; reverse?: boolean },
+      selector: KvListSelector = {},
+      options?: { limit?: number; reverse?: boolean; batchSize?: number },
     ) {
-      const { lo, hi } = keyPrefixRange(selector?.prefix ?? []);
+      const { lo, hi } = kvListRange(selector ?? {});
       const reverse = options?.reverse ?? selector?.reverse;
       const rawLimit = options?.limit ?? selector?.limit;
       const dir = reverse ? "DESC" : "ASC";
       const limit = rawLimit && rawLimit > 0 ? Math.floor(rawLimit) : -1;
-      const rs = await exec({
-        sql: `SELECT kj, v, ver FROM kono_kv WHERE k >= ? AND k < ? AND ${LIVE} ORDER BY k ${dir} LIMIT ?`,
-        args: [lo, hi, now(), limit],
-      });
-      for (const row of rs.rows) {
-        yield { key: JSON.parse(String(row.kj)) as unknown[], value: JSON.parse(String(row.v)), versionstamp: String(row.ver) };
+      // Page the SQL range scan: one unbounded query would download
+      // every value under the prefix before the first yield (the live
+      // backfill hang: all checkpoint chunk payloads in one result).
+      const batchSize = Math.max(
+        1,
+        Math.min(1000, Math.floor(options?.batchSize ?? 100) || 100),
+      );
+      let cursorLo = lo;
+      let cursorHi = hi;
+      let remaining = limit;
+      while (remaining !== 0) {
+        const pageLimit = remaining > 0
+          ? Math.min(batchSize, remaining)
+          : batchSize;
+        const rs = await exec({
+          sql: `SELECT k, kj, v, ver FROM kono_kv WHERE k >= ? AND k < ? AND ${LIVE} ORDER BY k ${dir} LIMIT ?`,
+          args: [cursorLo, cursorHi, now(), pageLimit],
+        });
+        if (rs.rows.length === 0) break;
+        for (const row of rs.rows) {
+          yield { key: JSON.parse(String(row.kj)) as unknown[], value: JSON.parse(String(row.v)), versionstamp: String(row.ver) };
+        }
+        if (remaining > 0) remaining -= rs.rows.length;
+        if (rs.rows.length < pageLimit) break;
+        // Advance past the last row. The encoded key column can come
+        // back truncated at its first NUL, so re-encode from kj. The
+        // next cursor is the encoding plus one NUL: greater than the
+        // last key itself, still less than every descendant encoding
+        // (which extends the parent encoding), so nothing is skipped.
+        const lastKey = JSON.parse(String(rs.rows[rs.rows.length - 1].kj)) as unknown[];
+        const encoded = encodeKey(lastKey);
+        const next = encoded + "\u0000";
+        if (reverse) cursorHi = encoded;
+        else cursorLo = next;
       }
     },
     atomic: () => {

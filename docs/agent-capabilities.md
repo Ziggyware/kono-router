@@ -12,7 +12,7 @@ Implemented 2026-12-07. This document describes the new workspace safety and pla
 
 The expected signature and safety backup are **not a transaction or lock**. Concurrent writers can race the restore, a process may continue after a tool timeout, and storage failure can still leave partial files or prevent recovery. Stop other writers and use an external backup; inspect the workspace after failures. A pre-restore backup failure prevents the destructive phase. Snapshot validation is hash-based, but cannot guarantee a consistent snapshot against arbitrary concurrent writes.
 
-All three tools are available in the default automatic tool set and the tool-plane core. They are scoped through the existing tenant namespace; no snapshot is globally addressable.
+All three tools are available in the default automatic tool set and the tool-plane core. They are scoped through the enforced tenant namespace; no snapshot is globally addressable, and restoring a checkpoint that belongs to another namespace is refused with `NAMESPACE_DENIED` rather than silently reporting it missing.
 
 ## Acceptance evidence on task-board steps
 
@@ -69,7 +69,7 @@ This is a limited JSON-RPC bridge, not a complete MCP or A2A client: only the li
 
 ### Role observations and bounded automatic guidance
 
-`skill_catalog` summarizes namespace-scoped `agent_team` observations. Task text
+`skill_catalog` summarizes namespace-scoped `agent_team` observations, and tool skill records are namespaced per tenant: the same tool name in two namespaces has two independent skill records, and a cross-namespace access is refused with `NAMESPACE_DENIED` rather than silently returning empty. Task text
 is not stored and observations expire after 30 days. Counts are limited to a
 200-record store-order sample and reports are self-reported, not independent
 verification.

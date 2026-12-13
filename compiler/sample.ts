@@ -17,10 +17,11 @@ export async function samplePlans(
   prior: ReadonlySet<string>,
   priorTool: (id: string) => string | undefined,
   signal: AbortSignal,
+  namespace?: string,
 ): Promise<Sampled> {
   const settled = await Promise.allSettled(TEMPS.slice(0, samples).map((temperature, attempt) => complete(msgs, { temperature, max_tokens: 4000, signal, attempt })));
   const parsed = settled.map((s) => s.status === "fulfilled"
-    ? { model: s.value.model, ...parsePlan(s.value.content, prior) }
+    ? { model: s.value.model, ...parsePlan(s.value.content, prior, namespace) }
     : { model: undefined, ok: false, plan: undefined, errors: [`planner call failed: ${String((s.reason as Error)?.message ?? s.reason)}`] });
   const candidates: Candidate[] = parsed.map((p) => ({ model: p.model, ok: p.ok, nodes: p.plan?.nodes.length ?? 0, errors: p.errors.slice(0, 8) }));
   const valid = parsed.flatMap((p, i) => (p.ok && p.plan ? [{ plan: p.plan, i }] : []));

@@ -59,7 +59,7 @@ Deno.test('workflow records bounded status without task or report text and isola
  const state=await executeTool('workflow_status',{run_id:out.run_id},{caps});assert(state.ok,'status available');
  assert(!JSON.stringify(state.result).includes('secret'),'sensitive task and reports omitted');
  assert(JSON.stringify(state.result).includes('"status":"done"'),'done status persisted');
- const other=await executeTool('workflow_status',{run_id:out.run_id},{caps:{namespace:namespace+'other'}});assert(!other.ok,'namespace isolation');
+ const other=await executeTool('workflow_status',{run_id:out.run_id},{caps:{namespace:namespace+'other'}});assert(!other.ok && (other as {code?:string}).code==='NAMESPACE_DENIED','namespace isolation is a refusal, not a silent empty result');
 });
 
 Deno.test('workflow records running steps before execution and updates waves without exposing tasks', async () => {

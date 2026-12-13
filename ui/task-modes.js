@@ -145,6 +145,7 @@ const READONLY_TOOL_EXCLUSIONS = {
   // Vetted extras — mutations and durable writes the §6 list did not name.
   fs_delete: "deletes files",
   fs_move: "moves or renames files",
+  ws_replace: "search-and-replace across workspace files (writes)",
   clipboard: "durable clipboard with set/append/clear (writes)",
   task: "durable task board add/update/clear (writes)",
   rag_index: "writes documents and embeddings into a collection",
@@ -162,7 +163,7 @@ const READONLY_TOOLS = [
   "fs_semantic", "memory_graph", "memory_recall", "rag_collections", "rag_search",
   "skill_catalog", "skill_history", "text", "time", "web_fetch", "web_search",
   "workflow_status", "workspace_context_pack", "workspace_rag_search", "ws_check",
-  "ws_checkpoint", "ws_checkpoint_list",
+  "ws_checkpoint", "ws_checkpoint_diff", "ws_checkpoint_list",
 ];
 
 function deriveReadOnlyTools(registryNames) {

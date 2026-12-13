@@ -17,7 +17,13 @@ function chatActivityText(activity, now) {
   const detail = activity.buffered ? 'buffered response; intermediate progress unavailable' :
     quiet >= stallSeconds ? (signal < stallSeconds ? `no progress update for ${quiet}s; connection receiving data` : `no data or progress update for ${signal}s`) : '';
   const deadlines = activity.buffered ? '' : ` · ${ChatDeadlineView.text(activity.deadlines, now, preferences.deadlineWarningSeconds)}`;
-  return `${activity.phase} · ${elapsed}s elapsed${detail ? ` · ${detail}${elapsed >= stallSeconds ? ' · Stop to cancel' : ''}` : ''}${deadlines}`;
+  // The server-derived run state leads when a frame has arrived; otherwise
+  // the local activity phase stands (never a guessed state).
+  const stateLabel = activity.runState && typeof ChatDeadlineView.state === 'function'
+    ? ChatDeadlineView.state(activity.runState, activity.deadlines, now)
+    : null;
+  const lead = stateLabel ?? activity.phase;
+  return `${lead} · ${elapsed}s elapsed${detail ? ` · ${detail}${elapsed >= stallSeconds ? ' · Stop to cancel' : ''}` : ''}${deadlines}`;
 }
 
 function busy(on) { $("#csend").hidden = on; $("#cstop").hidden = !on; globalThis.wspKit?.onBusy?.(on); }
@@ -73,13 +79,15 @@ async function complete() {
         : {
           tools: "auto",
           kono_rounds: settings.rounds,
+          // Model-proposed file patches are held for Apply / Reject in the chat
+          // (routes/chat/patch-gate.ts); a decision timeout rejects safely.
+          kono_patch_approval: true,
           ...(settings.runner && wsp.runnerOk ? { kono_runner: true } : {}),
           ...(gateAlways
             ? { kono_gate: "always" }
             : (settings.gate === "off" ? { kono_gate: "off" } : settings.gate === "always" ? { kono_gate: "always" } : {})),
           ...(settings.gateRounds ? { kono_gate_rounds: settings.gateRounds } : {}),
-        }),
-      // Feature hints: server uses these as policy controls when supported.
+        }),      // Feature hints: server uses these as policy controls when supported.
       ...(settings.workspaceRag ? { kono_rag: true } : { kono_rag: false }),
     } : {}),
   };

@@ -1,6 +1,7 @@
 /** Agent protocol adapters (MCP / A2A / OpenAI Responses) — see routes/protocols/*.ts. */
 
 import { honoApp } from "../../state.ts";
+import { isDelegationTokenFormat, parseDelegationToken, verifyDelegationMacSync } from "../../engine/mesh/delegation.ts";
 
 // deno-lint-ignore no-explicit-any
 export type Ctx = any;
@@ -56,6 +57,13 @@ function timingSafeEqual(a: string, b: string): boolean {
 // Auth for /mcp and /a2a only, and only when ROUTER_API_KEY is configured:
 // no token at all → proceed anonymously (the forwarded IP's free tier pays
 // for internal /v1 calls); a token that is present but wrong → 401.
+//
+// Scoped delegation (Packet 2): a delegation token is an alternative bearer,
+// admitted on a sync MAC check against the cached server key. A token that
+// fails the MAC — or arrives before the server key has been loaded into
+// memory (no mint has happened yet in this process) — is a 401, like a wrong
+// API key. The KV row check happens downstream: chat setup, or the
+// tool-execute path.
 export function authGate(c: Ctx): Response | null {
   const key = Deno.env.get("ROUTER_API_KEY");
   if (!key) return null;
@@ -63,17 +71,39 @@ export function authGate(c: Ctx): Response | null {
   if (!auth) return null;
   const token = auth.startsWith("Bearer ") ? auth.slice("Bearer ".length) : auth;
   if (timingSafeEqual(token, key)) return null;
+  if (isDelegationTokenFormat(token)) {
+    if (verifyDelegationMacSync(token)) return null;
+    return new Response(JSON.stringify({ error: { message: "Unauthorized" } }), { status: 401, headers: JSON_HEADERS });
+  }
   return new Response(JSON.stringify({ error: { message: "Unauthorized" } }), { status: 401, headers: JSON_HEADERS });
+}
+
+async function shaHex(src: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(src));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 // Caller identity for task/response ownership: sha256 of the strongest
 // identity header present. Foreign-owned ids are indistinguishable from
 // unknown ids — no existence leak across callers.
+//
+// Delegated requests are owned by the shared session, not by the token: a
+// token is minted fresh per delegation, so hashing it would orphan every
+// task the sub-agent creates from its caller. The session header is the
+// workspace identity the delegation was scoped to; without one, the token
+// id itself is the owner (still deterministic per delegation).
 export async function ownerKey(c: Ctx): Promise<string> {
+  const auth = c.req.header("authorization") ?? "";
+  const bearer = auth.startsWith("Bearer ") ? auth.slice("Bearer ".length).trim() : auth.trim();
+  if (bearer && isDelegationTokenFormat(bearer)) {
+    const session = c.req.header("x-kono-session") || c.req.header("x-nokey-session") || c.req.header("x-session-id");
+    return await shaHex(session
+      ? `kono-delegation-session:${session}`
+      : `kono-delegation-token:${parseDelegationToken(bearer)?.tokenId ?? "unknown"}`);
+  }
   const src = c.req.header("authorization") || c.req.header("x-kono-session") || c.req.header("x-nokey-session") ||
     c.req.header("x-session-id") || "anon";
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(src));
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return await shaHex(src);
 }
 
 // ---------------------------------------------------------------------------

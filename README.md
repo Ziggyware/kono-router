@@ -295,6 +295,28 @@ Built-in families include:
 
 Tool operations that hold per-session data use the `x-kono-session` header (aliases are supported by the server). If an external caller omits it, the server uses a shared namespace, so supply a unique session/tenant value for isolation.
 
+### Namespace isolation
+
+Namespaces are an enforced boundary, not a prefix convention. The store
+validates every key at construction and refuses an absolute or
+foreign-namespace address (`t:<other>`) with `NAMESPACE_DENIED`; the tool
+registry resolves namespace-local tools first, then the shared fallback,
+and a tool that exists only in another namespace is refused with
+`NAMESPACE_DENIED` instead of "unknown tool". Forged tools are keyed by
+their forging namespace (from the admin's session header on
+`POST /v1/tools/forge`); pre-existing global forged tools remain the
+shared fallback visible to all namespaces, and a forge with no session
+header lands in "shared". Tool skill records are namespaced the same way.
+`GET /v1/tools` lists only the caller's namespace plus shared tools.
+Global rows (catalog, models, learning, lessons) and owner-keyed
+conversations/checkpoints are unaffected.
+
+The namespace is a self-asserted session header, not authenticated
+identity: the boundary guarantees isolation between distinct normalized
+namespaces, it does not authenticate who you are, so do not store
+sensitive information in shared memory — and do not rely on a namespace
+to keep a secret from someone who can present the same header.
+
 ## Agents and protocol adapters
 
 - **`POST /v1/agent/run`** performs a plan → parallel worker execution → verification → synthesis flow and can stream progress using the agent-run protocol.

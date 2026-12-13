@@ -2,6 +2,7 @@ import { effectiveToolParameters } from "../engine/tool-settings.ts";
 import { isPlainObject } from "../tools-text.ts";
 import type { Json } from "../tools-text.ts";
 import { listTools, normalizeToolName, resolveTool } from "./registry.ts";
+import { isToolDisabled } from "./disabled.ts";
 
 // ---------------------------------------------------------------------------
 // 4. VENDOR PROJECTIONS — one registry, every wire format
@@ -112,6 +113,12 @@ export interface ToolProjectionOptions {
   flavor?: ToolFlavor;
   names?: string[];
   includeAdmin?: boolean;
+  /** Namespace the projection resolves in. Absent keeps the pre-packet
+   *  global view (shared first, then alphabetical namespace) so callers
+   *  that pass no namespace keep working exactly as before. When given,
+   *  the projection applies the registry's local-then-shared rule: the
+   *  namespace's own def wins, other namespaces' defs never appear. */
+  namespace?: string;
 }
 
 
@@ -119,8 +126,9 @@ export interface ToolProjectionOptions {
 /** Project the registry onto a vendor's tool-call wire format. */
 export function toToolSpecs(options: ToolProjectionOptions = {}): unknown[] {
   const flavor = options.flavor ?? "openai";
-  const wanted = options.names?.length ? new Set(options.names.map((name) => resolveTool(name).tool?.name ?? normalizeToolName(name))) : null;
-  const tools = listTools().filter((t) => (options.includeAdmin ? true : !t.admin) && (!wanted || wanted.has(t.name)));
+  const namespace = options.namespace;
+  const wanted = options.names?.length ? new Set(options.names.map((name) => resolveTool(name, namespace).tool?.name ?? normalizeToolName(name))) : null;
+  const tools = listTools(namespace).filter((t) => (options.includeAdmin ? true : !t.admin) && (!wanted || wanted.has(t.name)));
   switch (flavor) {
     case "anthropic":
       return tools.map((t) => ({ name: t.name, description: t.description, input_schema: effectiveToolParameters(t) }));
@@ -166,7 +174,8 @@ export const TEAM_DISCIPLINE =
 
 
 export function toolPreamble(names?: string[]): string {
-  const tools = names?.length ? [...new Set(names.map((n) => resolveTool(n).tool?.name ?? normalizeToolName(n)))] : listTools().filter((t) => !t.admin).map((t) => t.name);
+  const tools = (names?.length ? [...new Set(names.map((n) => resolveTool(n).tool?.name ?? normalizeToolName(n)))] : listTools().filter((t) => !t.admin).map((t) => t.name))
+    .filter((n) => !isToolDisabled(n));
   return [
     "You have server-side tools executed by the kono-router tool plane.",
     `Available: ${tools.join(", ")}.`,

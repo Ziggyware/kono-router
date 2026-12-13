@@ -735,6 +735,11 @@ Deno.test("workspace checkpoints restore bytes only after explicit current-signa
   assert(listed.checkpoints.some((c: any) => c.id === restored.safety_checkpoint && c.sig === changed.sig), "automatic safety checkpoint is listed");
   const isolated = await run("ws_checkpoint_list", {}, { namespace: `${ns}-other` });
   assert(isolated.checkpoints.length === 0, "checkpoint list remains tenant-scoped");
+  // Refusal, not silent-empty: naming another namespace's checkpoint is
+  // denied with NAMESPACE_DENIED (the empty list above is a legitimate
+  // own-namespace read — the other namespace simply has no checkpoints).
+  const foreignRestore = await executeTool("ws_restore", { id: checkpoint.id, expect_sig: changed.sig }, { caps: { namespace: `${ns}-other` } });
+  assert(!foreignRestore.ok && (foreignRestore as { code?: string }).code === "NAMESPACE_DENIED", `cross-namespace restore refused: ${JSON.stringify(foreignRestore)}`);
   assert(
     (await run("fs_read", { path: "src/a.txt" }, { namespace: ns })).content ===
       "before\n",

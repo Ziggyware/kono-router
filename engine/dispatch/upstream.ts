@@ -321,11 +321,13 @@ export async function collectUpstream(up: UpstreamStream): Promise<CompletionRes
   let content = "";
   let rawReasoning = "";
   let finish: string | undefined;
+  let providerUsage: { prompt_tokens?: number; completion_tokens?: number } | undefined;
   const tools = new Map<number, ToolCallDelta>();
   const take = (d: Delta) => {
     content += d.content ?? "";
     rawReasoning += d.reasoning ?? "";
     if (d.toolCalls) mergeToolCalls(tools, d.toolCalls);
+    if (d.usage) providerUsage = d.usage;
     finish = d.finish ?? finish;
   };
   up.head.forEach(take);
@@ -347,5 +349,6 @@ export async function collectUpstream(up: UpstreamStream): Promise<CompletionRes
     ttftMs: up.ttftMs,
     totalMs: Math.max(up.ttftMs + 1, Math.round(performance.now() - up.t0)),
     estTokens: Math.max(1, Math.ceil((content.length + (reasoningContent?.length ?? 0)) / 4)),
+    ...(providerUsage ? { providerUsage } : {}),
   };
 }

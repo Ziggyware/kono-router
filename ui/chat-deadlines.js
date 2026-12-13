@@ -36,6 +36,44 @@ const ChatDeadlineView = Object.freeze({
     if (r.tier && r.phase === 'routing') return `Routing tier ${r.tier}: ${r.tier_label}`;
     return null;
   },
+  // One-line plain-words label for the server-derived run state
+  // (routes/chat/state.ts deriveRunState). The state and its cause come
+  // from the server; this only words them. Unknown or absent states render
+  // nothing — never a guessed label. `snapshot` is the latest deadlines
+  // frame (routing + read_idle); `now` is performance.now().
+  state(runState, snapshot, now) {
+    if (!runState || typeof runState !== 'string') return null;
+    const age = snapshot && Number.isFinite(snapshot.at) ? Math.max(0, now - snapshot.at) : 0;
+    const r = snapshot?.routing;
+    switch (runState) {
+      case 'routing':
+        return r?.tier ? `Routing · Tier ${r.tier}/4 ${r.tier_label || ''}`.trim() : 'Routing to a model';
+      case 'waiting_upstream':
+        return 'Waiting for the first token';
+      case 'streaming':
+        return 'Receiving response';
+      case 'stalled': {
+        const rem = snapshot?.read_idle?.remaining_ms;
+        if (!Number.isFinite(rem)) return 'Stalled — upstream silent';
+        return `Stalled — upstream silent, ~${Math.max(0, Math.ceil((rem - age) / 1000))}s of silence budget left`;
+      }
+      case 'retrying': {
+        if (r?.last_failure) return `Retrying on the next tier — ${r.last_failure.kind}`;
+        if (r?.bench_retry) return `Retrying — bench-reset retry ${r.bench_retry.attempt}`;
+        return 'Retrying on the next tier';
+      }
+      case 'running_tools':
+        return 'Running tools';
+      case 'awaiting_patch':
+        return 'Waiting for your patch decision';
+      case 'verifying':
+        return 'Verifying the build';
+      case 'done':
+        return 'Done';
+      default:
+        return null;
+    }
+  },
   record(meta, label, now) {
     const log = meta.communications ||= [];
     if (log.at(-1)?.label !== label) log.push({ label, seconds: Math.max(0, Math.floor((now - meta.activity.started) / 1000)) });

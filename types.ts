@@ -83,6 +83,12 @@ export interface ForgedToolDef {
   deterministic?: boolean;
   admin?: boolean;
   timeout_ms?: number;
+  /** Forging namespace. Absent (or "shared") = the shared fallback: the
+   *  def lives under the legacy global key and is visible to every
+   *  namespace. A namespaced def lives under its own key and is visible
+   *  only there. The namespace is self-asserted (session header), not
+   *  authenticated identity — see docs/request-policy.md. */
+  namespace?: string;
   created_at: number;
   updated_at: number;
 }
@@ -96,6 +102,10 @@ export interface CompletionResult {
   ttftMs: number;
   totalMs: number;
   estTokens: number;
+  /** Provider-reported usage when an upstream chunk carried it; absent
+   *  when no chunk did (the common case — most providers only send it
+   *  when asked). routes/chat/usage.ts falls back to char estimates. */
+  providerUsage?: { prompt_tokens?: number; completion_tokens?: number };
 }
 
 export interface CompletionOptions {
@@ -131,6 +141,10 @@ export interface Delta {
   reasoning?: string;
   toolCalls?: ToolCallDelta[];
   finish?: string;
+  /** Provider-reported token usage when an upstream chunk carries it
+   *  (OpenAI `usage` object, snake_case or camelCase). Absent on most
+   *  chunks: providers only send it when asked or on the final chunk. */
+  usage?: { prompt_tokens?: number; completion_tokens?: number };
 }
 
 export interface UpstreamStream {

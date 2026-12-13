@@ -43,12 +43,39 @@ function createMemoryKv(): Deno.Kv {
     getMany: async (keys: readonly unknown[][]) => Promise.all(keys.map((k) => get(k))),
     set,
     delete: del,
-    list: async function* (selector: { prefix?: readonly unknown[]; limit?: number }) {
+    list: async function* (
+      selector: {
+        prefix?: readonly unknown[];
+        start?: readonly unknown[];
+        end?: readonly unknown[];
+        limit?: number;
+        reverse?: boolean;
+      } = {},
+      options?: { limit?: number; reverse?: boolean },
+    ) {
+      // Element-wise key ordering (a parent key sorts before its
+      // descendants), matching Deno KV / the Turso adapter. JSON-string
+      // ordering got that backwards, which broke cursor paging here.
+      const part = (v: unknown) => typeof v === "string" ? v : JSON.stringify(v) ?? "";
+      const cmp = (a: readonly unknown[], b: readonly unknown[]): number => {
+        for (let i = 0; i < Math.min(a.length, b.length); i++) {
+          const x = part(a[i]), y = part(b[i]);
+          if (x !== y) return x < y ? -1 : 1;
+        }
+        return a.length - b.length;
+      };
       const prefix = selector?.prefix ?? [];
-      const rows = [...store.values()].filter((e) => live(e.key) && prefix.every((p, i) => JSON.stringify(e.key[i]) === JSON.stringify(p)));
-      rows.sort((a, b) => ser(a.key) < ser(b.key) ? -1 : 1);
+      const rows = [...store.values()].filter((e) =>
+        live(e.key) &&
+        prefix.every((p, i) => JSON.stringify(e.key[i]) === JSON.stringify(p)) &&
+        (!selector?.start || cmp(e.key, selector.start) >= 0) &&
+        (!selector?.end || cmp(e.key, selector.end) < 0)
+      );
+      rows.sort((a, b) => cmp(a.key, b.key));
+      if (options?.reverse ?? selector?.reverse) rows.reverse();
+      const limit = options?.limit ?? selector?.limit;
       let n = 0;
-      for (const e of rows) { if (selector?.limit && ++n > selector.limit) break; yield { key: [...e.key], value: e.value, versionstamp: e.stamp }; }
+      for (const e of rows) { if (limit && ++n > limit) break; yield { key: [...e.key], value: e.value, versionstamp: e.stamp }; }
     },
     atomic: () => {
       const checks: Array<{ key: readonly unknown[]; versionstamp: string | null }> = [];
@@ -113,6 +140,10 @@ export const L1_CACHE = new Map<string, MeshModelRecord>();
 export const VIRTUAL_TUPLES = new Set<string>();
 
 
+/** Tool skill records, keyed `<namespace>\0<tool>` (Packet 3). Legacy
+ *  global rows (`[mesh_tool_skills_v1, tool]`) read as "shared". Never key
+ *  this map by bare tool name: two namespaces' records for the same tool
+ *  are different records. */
 export const TOOL_SKILLS = new Map<string, ToolSkillRecord>();
 
 
@@ -144,6 +175,9 @@ export const ARM_DEFS = new Map<string, StrategyArm>();
 export const LESSONS = new Map<string, Lesson>();
 
 
+/** Forged tool defs, keyed by name for the shared fallback and
+ *  `<namespace>\0<name>` for namespaced defs (Packet 3). A namespaced def
+ *  shadows the shared def of the same name in its own namespace only. */
 export const FORGED_TOOLS = new Map<string, ForgedToolDef>();
 
 

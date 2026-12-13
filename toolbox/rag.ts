@@ -18,7 +18,11 @@ import {
 } from "./vec.ts";
 import { extractPage, httpFetch } from "./web.ts";
 import { embedTexts } from "./vector.ts";
-import { assertRagChunk, validateScope } from "./rag-schema.ts";
+import {
+  assertRagChunk,
+  RAG_KIND_COLLECTIONS,
+  validateScope,
+} from "./rag-schema.ts";
 import type { RagKind, RagLinks, RagScope } from "./rag-schema.ts";
 import type { Json, ToolContext, ToolSpec } from "./types.ts";
 
@@ -113,6 +117,43 @@ export async function listChunksScoped(
   if (ctxNamespace !== ns) return [];
   const chunks = await allChunks(ctx, coll);
   return chunks.filter((c) => c.scope?.namespace === ns);
+}
+
+const KIND_COLLECTION_NAMES = new Set(Object.values(RAG_KIND_COLLECTIONS));
+
+/** Real collection counts derived from stored chunks. Backfill writes
+ *  per-kind collections (rag-chat, rag-docs, …) without creating the
+ *  user-collection metadata row rag_index maintains, so a metadata-only
+ *  listing hid every backfilled collection. Kind chunks are scope-
+ *  filtered to the caller's namespace, matching search. */
+function deriveCollection(
+  ctx: ToolContext,
+  name: string,
+  chunks: Chunk[],
+  meta?: Collection,
+): Collection {
+  const namespace = ctx.caps?.namespace ?? "shared";
+  const scoped = KIND_COLLECTION_NAMES.has(name)
+    ? chunks.filter((c) => c.scope?.namespace === namespace)
+    : chunks;
+  const docs = new Set(scoped.map((c) => c.doc));
+  const newest = scoped.reduce<Chunk | undefined>(
+    (best, c) => !best || c.at > best.at ? c : best,
+    undefined,
+  );
+  return {
+    name,
+    created: meta?.created ??
+      (scoped.length ? Math.min(...scoped.map((c) => c.at)) : Date.now()),
+    updated: newest?.at ?? meta?.updated ?? Date.now(),
+    docs: docs.size,
+    chunks: scoped.length,
+    chars: scoped.reduce((n, c) => n + c.text.length, 0),
+    searches: meta?.searches ?? 0,
+    ...((newest?.embed_model ?? meta?.embed_model)
+      ? { embed_model: newest?.embed_model ?? meta?.embed_model }
+      : {}),
+  };
 }
 
 /** Store one fully-embedded RAG chunk (schema-level writer for the
@@ -513,15 +554,13 @@ export const ragTools: ToolSpec[] = [
       if (typeof args.collection === "string" && args.collection.trim()) {
         const coll = validName(args.collection);
         const meta = await getCollection(ctx, coll);
+        const all = await allChunks(ctx, coll);
+        const derived = deriveCollection(ctx, coll, all, meta);
         const docs = new Map<
           string,
           { source: string; chunks: number; chars: number }
         >();
-        for (
-          const c of await allChunks(ctx, coll).then((cs) =>
-            cs.slice(0, Number(args.limit ?? 50) * 20)
-          )
-        ) {
+        for (const c of all.slice(0, Number(args.limit ?? 50) * 20)) {
           const entry = docs.get(c.doc) ??
             { source: c.source, chunks: 0, chars: 0 };
           entry.chunks++;
@@ -530,14 +569,29 @@ export const ragTools: ToolSpec[] = [
         }
         return {
           collection: coll,
-          ...meta,
+          ...derived,
           documents: [...docs.entries()].slice(0, Number(args.limit ?? 50)).map(
             ([id, v]) => ({ id, ...v }),
           ),
         };
       }
       const rows = await s.list<Collection>(["rag", "c"], { limit: 200 });
-      const collections = rows.map((r) => r.value).filter(Boolean).sort((
+      const byName = new Map<string, Collection>();
+      for (const row of rows) {
+        if (row.value?.name) byName.set(row.value.name, row.value);
+      }
+      // Merge in the per-kind backfill collections with counts derived
+      // from their stored chunks (they have no metadata row).
+      await Promise.all(
+        [...KIND_COLLECTION_NAMES].map(async (name) => {
+          const chunks = await allChunks(ctx, name);
+          const derived = deriveCollection(ctx, name, chunks, byName.get(name));
+          if (derived.chunks > 0 || byName.has(name)) {
+            byName.set(name, derived);
+          }
+        }),
+      );
+      const collections = [...byName.values()].sort((
         a,
         b,
       ) => b.updated - a.updated).map((c) => ({

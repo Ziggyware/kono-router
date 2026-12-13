@@ -60,8 +60,23 @@ export function extractJsonDelta(data: unknown): Delta | null {
   const finish = typeof choice?.finish_reason === "string"
     ? choice.finish_reason
     : typeof obj.finish_reason === "string" ? obj.finish_reason : undefined;
-  if (!content && !reasoning && !toolCalls && !finish) return null;
-  return { content, reasoning, toolCalls, finish };
+  // Provider usage, when the upstream sends it (OpenAI `usage` object;
+  // camelCase accepted too). It rides on the final chunk when present and
+  // is the only non-estimated token count the chat path ever sees.
+  const rawUsage = (obj.usage ?? null) as Json | null;
+  const usageNum = (v: unknown): number | undefined =>
+    typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.floor(v) : undefined;
+  const usage = rawUsage && typeof rawUsage === "object" ? {
+    ...(usageNum(rawUsage.prompt_tokens ?? rawUsage.promptTokens) !== undefined
+      ? { prompt_tokens: usageNum(rawUsage.prompt_tokens ?? rawUsage.promptTokens)! }
+      : {}),
+    ...(usageNum(rawUsage.completion_tokens ?? rawUsage.completionTokens) !== undefined
+      ? { completion_tokens: usageNum(rawUsage.completion_tokens ?? rawUsage.completionTokens)! }
+      : {}),
+  } : undefined;
+  const hasUsage = usage !== undefined && (usage.prompt_tokens !== undefined || usage.completion_tokens !== undefined);
+  if (!content && !reasoning && !toolCalls && !finish && !hasUsage) return null;
+  return { content, reasoning, toolCalls, finish, ...(hasUsage ? { usage } : {}) };
 }
 
 
@@ -190,7 +205,7 @@ export async function* refineDeltas(src: AsyncIterable<Delta>): AsyncGenerator<D
     }
     out.content = content || undefined;
     out.reasoning = (out.reasoning ?? "") + reasoning || undefined;
-    if (out.content || out.reasoning || out.toolCalls || out.finish) yield out;
+    if (out.content || out.reasoning || out.toolCalls || out.finish || out.usage) yield out;
   }
   if (buf) yield phase === "think" ? { reasoning: buf } : { content: buf };
 }
@@ -233,7 +248,7 @@ export async function* liftTextToolCalls(src: AsyncIterable<Delta>, declared: Se
         pass.content = text || undefined;
       } else held = text;
     }
-    if (pass.content || pass.reasoning || pass.toolCalls || pass.finish) yield pass;
+    if (pass.content || pass.reasoning || pass.toolCalls || pass.finish || pass.usage) yield pass;
   }
   if (!holding) { if (held) yield { content: held }; return; }
   const parsed = parseTextToolCalls(held);

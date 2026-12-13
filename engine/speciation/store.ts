@@ -4,6 +4,7 @@ import type { ForgedToolDef, Json } from "../../types.ts";
 import { clamp as clampNum } from "../../math.ts";
 import { kv } from "../../state.ts";
 import { normalizeToolName } from "../../tools.ts";
+import { normalizeNamespace, SHARED_NAMESPACE } from "../../toolbox/store.ts";
 import type { ToolContext, ToolSkillRecord } from "../../tools.ts";
 import type { ToolLineage, ToolVariantDef } from "./types.ts";
 
@@ -65,10 +66,37 @@ let speciationHydratedAt = 0;
 let speciationRefresh: Promise<void> | null = null;
 
 
+// Lineages are keyed by bare tool name for the shared fallback (the
+// pre-packet shape, so existing shared lookups keep working) and
+// `<namespace>\0<tool>` for namespaced tools; KV keys are
+// `[prefix, namespace, name]` (legacy `[prefix, name]` rows read as
+// "shared"). Variants are keyed by their globally-unique variant_id in
+// memory; their KV keys carry the namespace too. Variant skill records
+// are keyed likewise (see dispatch.ts).
+export function lineageKey(namespace: string | undefined, name: string): string {
+  const ns = normalizeNamespace(namespace);
+  return ns === SHARED_NAMESPACE ? normalizeToolName(name) : `${ns}\0${normalizeToolName(name)}`;
+}
+export function lineageKvKey(namespace: string | undefined, name: string): string[] {
+  const ns = normalizeNamespace(namespace);
+  return ns === SHARED_NAMESPACE ? [TOOL_LINEAGE_PREFIX, normalizeToolName(name)] : [TOOL_LINEAGE_PREFIX, ns, normalizeToolName(name)];
+}
+export function variantKvKey(namespace: string | undefined, name: string, variantId: string): string[] {
+  const ns = normalizeNamespace(namespace);
+  return ns === SHARED_NAMESPACE ? [TOOL_VARIANT_PREFIX, normalizeToolName(name), variantId] : [TOOL_VARIANT_PREFIX, ns, normalizeToolName(name), variantId];
+}
+export function variantSkillKey(namespace: string | undefined, variantId: string): string {
+  const ns = normalizeNamespace(namespace);
+  return ns === SHARED_NAMESPACE ? variantId : `${ns}\0${variantId}`;
+}
+
 async function refreshSpeciation(): Promise<void> {
   const lineages = new Map<string, ToolLineage>();
   for await (const entry of kv.list<ToolLineage>({ prefix: [TOOL_LINEAGE_PREFIX] })) {
-    if (entry.value && typeof entry.value.name === "string") lineages.set(entry.value.name, entry.value);
+    if (entry.value && typeof entry.value.name === "string") {
+      const ns = entry.key.length >= 3 ? String(entry.key[1]) : SHARED_NAMESPACE;
+      lineages.set(lineageKey(ns, entry.value.name), entry.value);
+    }
   }
   const variants = new Map<string, ToolVariantDef>();
   for await (const entry of kv.list<ToolVariantDef>({ prefix: [TOOL_VARIANT_PREFIX] })) {
@@ -76,7 +104,10 @@ async function refreshSpeciation(): Promise<void> {
   }
   const skills = new Map<string, ToolSkillRecord>();
   for await (const entry of kv.list<ToolSkillRecord>({ prefix: [VARIANT_SKILL_PREFIX] })) {
-    if (entry.value && typeof entry.value.tool === "string") skills.set(entry.value.tool, entry.value);
+    if (entry.value && typeof entry.value.tool === "string") {
+      const ns = entry.key.length >= 3 ? String(entry.key[1]) : SHARED_NAMESPACE;
+      skills.set(variantSkillKey(ns, entry.value.tool), entry.value);
+    }
   }
   LINEAGES.clear(); for (const [k, v] of lineages) LINEAGES.set(k, v);
   VARIANTS.clear(); for (const [k, v] of variants) VARIANTS.set(k, v);
@@ -100,23 +131,23 @@ export function hydrateSpeciation(force = false): Promise<void> {
 // Persistence helpers
 // ---------------------------------------------------------------------------
 
-export async function saveLineage(lin: ToolLineage): Promise<void> {
+export async function saveLineage(lin: ToolLineage, namespace: string = SHARED_NAMESPACE): Promise<void> {
   lin.updated_at = Date.now();
-  LINEAGES.set(lin.name, lin);
-  await kv.set([TOOL_LINEAGE_PREFIX, lin.name], lin);
+  LINEAGES.set(lineageKey(namespace, lin.name), lin);
+  await kv.set(lineageKvKey(namespace, lin.name), lin);
 }
 
-export async function saveVariant(def: ToolVariantDef): Promise<void> {
+export async function saveVariant(def: ToolVariantDef, namespace: string = SHARED_NAMESPACE): Promise<void> {
   def.updated_at = Date.now();
   VARIANTS.set(def.variant_id, def);
   COMPILED.delete(def.variant_id);
-  await kv.set([TOOL_VARIANT_PREFIX, def.name, def.variant_id], def);
+  await kv.set(variantKvKey(namespace, def.name, def.variant_id), def);
 }
 
-export async function getLineage(nameRaw: string): Promise<ToolLineage | null> {
+export async function getLineage(nameRaw: string, namespace: string = SHARED_NAMESPACE): Promise<ToolLineage | null> {
   const name = normalizeToolName(nameRaw);
   await hydrateSpeciation();
-  return LINEAGES.get(name) ?? null;
+  return LINEAGES.get(lineageKey(namespace, name)) ?? null;
 }
 
 export function getVariant(variantId: string): ToolVariantDef | null {
@@ -153,7 +184,8 @@ function defToVariant(def: ForgedToolDef, fields: Partial<ToolVariantDef>): Tool
 /** Snapshot the current champion def as generation 0, if no lineage exists. */
 export async function ensureLineage(def: ForgedToolDef): Promise<ToolLineage> {
   await hydrateSpeciation();
-  const existing = LINEAGES.get(def.name);
+  const ns = normalizeNamespace(def.namespace);
+  const existing = LINEAGES.get(lineageKey(ns, def.name));
   if (existing) return existing;
   const gen0 = defToVariant(def, { generation: 0, operator: "original", status: "champion" });
   const lin: ToolLineage = {
@@ -163,8 +195,8 @@ export async function ensureLineage(def: ForgedToolDef): Promise<ToolLineage> {
     pinned: false,
     updated_at: Date.now(),
   };
-  await saveVariant(gen0);
-  await saveLineage(lin);
+  await saveVariant(gen0, ns);
+  await saveLineage(lin, ns);
   return lin;
 }
 
@@ -174,33 +206,38 @@ export async function ensureLineage(def: ForgedToolDef): Promise<ToolLineage> {
 export async function recordManualVariant(def: ForgedToolDef, origin: "human" | "model"): Promise<void> {
   if (!speciationEnabled() || def.admin) return;
   await hydrateSpeciation();
-  const lin = LINEAGES.get(def.name);
+  const ns = normalizeNamespace(def.namespace);
+  const lin = LINEAGES.get(lineageKey(ns, def.name));
   if (!lin) { await ensureLineage(def); return; }
   const champ = VARIANTS.get(lin.champion);
   if (champ && champ.code === def.code && champ.description === def.description) return; // same def, nothing new
   const generation = Math.max(0, ...lin.variants.map((id) => VARIANTS.get(id)?.generation ?? 0)) + 1;
   const manual = defToVariant(def, { generation, operator: "manual", origin, status: "champion", parent_id: lin.champion });
-  if (champ && champ.status === "champion") { champ.status = "retired"; await saveVariant(champ); }
-  await saveVariant(manual);
+  if (champ && champ.status === "champion") { champ.status = "retired"; await saveVariant(champ, ns); }
+  await saveVariant(manual, ns);
   lin.champion = manual.variant_id;
   lin.variants.push(manual.variant_id);
-  await saveLineage(lin);
+  await saveLineage(lin, ns);
 }
 
 /** Called by retireForgedTool: the only path that deletes lineage. */
-export async function cleanupLineage(nameRaw: string): Promise<void> {
+export async function cleanupLineage(nameRaw: string, namespace: string = SHARED_NAMESPACE): Promise<void> {
   const name = normalizeToolName(nameRaw);
   await hydrateSpeciation();
-  const lin = LINEAGES.get(name);
+  const ns = normalizeNamespace(namespace);
+  const lin = LINEAGES.get(lineageKey(ns, name));
   if (lin) {
     for (const id of lin.variants) {
       VARIANTS.delete(id);
       COMPILED.delete(id);
-      await kv.delete([TOOL_VARIANT_PREFIX, name, id]).catch(() => undefined);
+      await kv.delete(variantKvKey(ns, name, id)).catch(() => undefined);
+      await kv.delete(variantKvKey(SHARED_NAMESPACE, name, id)).catch(() => undefined);
       await kv.delete([VARIANT_SKILL_PREFIX, id]).catch(() => undefined);
+      await kv.delete([VARIANT_SKILL_PREFIX, ns, id]).catch(() => undefined);
+      VARIANT_SKILLS.delete(variantSkillKey(ns, id));
       VARIANT_SKILLS.delete(id);
     }
-    LINEAGES.delete(name);
+    LINEAGES.delete(lineageKey(ns, name));
   }
-  await kv.delete([TOOL_LINEAGE_PREFIX, name]).catch(() => undefined);
+  await kv.delete(lineageKvKey(ns, name)).catch(() => undefined);
 }

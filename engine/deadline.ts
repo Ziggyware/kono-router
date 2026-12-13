@@ -179,6 +179,17 @@ export function checkpointSaveTimeoutMs(readEnv: EnvReader = liveEnv): number {
   return timeoutSettingFrom(readEnv, "KONO_CHECKPOINT_SAVE_TIMEOUT_MS", CHECKPOINT_SAVE_TIMEOUT_MS);
 }
 
+/** How long a held model-proposed patch waits for the user's apply/reject
+ *  decision before the gate rejects it safely (routes/chat/patch-gate.ts).
+ *  Default 120s: long enough for a reader to scan a diff, far below the
+ *  1800s run wall budget, and a timeout is a REJECT — a patch never lands
+ *  on silence. The client is told the wait is bounded; the server never
+ *  blocks a run past this waiting on a human. */
+export const PATCH_DECISION_TIMEOUT_MS = 120_000;
+export function patchDecisionMs(readEnv: EnvReader = liveEnv): number {
+  return timeoutSettingFrom(readEnv, "KONO_PATCH_DECISION_MS", PATCH_DECISION_TIMEOUT_MS, 600_000);
+}
+
 // --- Attempt kill floor / ceiling -------------------------------------------
 
 /** Mode cap on the kill floor default: the policy floor is never allowed

@@ -3,11 +3,11 @@ import { startTrace, sessionHash } from "../trace.ts";
 import { compile } from "../compiler/index.ts";
 import type { Complete } from "../compiler/index.ts";
 import { defaultAutoToolNames } from "../tools.ts";
-import { honoApp, TOOL_SKILLS } from "../state.ts";
+import { honoApp } from "../state.ts";
 import { hydrateToolSkills, hydrateForgedTools } from "../hydrate.ts";
 import type { Json } from "../types.ts";
-import { normalizeMessages, runTracedTool, isAdminContext } from "../engine/dispatch.ts";
-import { logErr, toolSkillsSnapshot, errText } from "../util.ts";
+import { normalizeMessages, runTracedTool, isAdminContext, toolSkillRecordsFor } from "../engine/dispatch.ts";
+import { logErr, toolNamespace, toolSkillsSnapshot, errText } from "../util.ts";
 
 export function registerCompile() {
 
@@ -56,7 +56,7 @@ export function registerCompile() {
     await hydrateToolSkills().catch(logErr);
     await hydrateForgedTools().catch(logErr);
     const skills = toolSkillsSnapshot();
-    const locals: Json = { tool_skills: Object.fromEntries([...TOOL_SKILLS.entries()]) as Json };
+    const locals: Json = { tool_skills: toolSkillRecordsFor(toolNamespace(c)) as Json };
     let seq = 0;
     try {
       const out = await compile({
@@ -72,7 +72,8 @@ export function registerCompile() {
         k: body.k as number | undefined,
         tools: Array.isArray(body.tools) ? body.tools.filter((t): t is string => typeof t === "string") : undefined,
         admin: isAdminContext(c),
-        fallbackTools: defaultAutoToolNames(),
+        fallbackTools: defaultAutoToolNames(toolNamespace(c)),
+        namespace: toolNamespace(c),
         estimateMs: (tool) => (skills[tool]?.calls ? Math.max(1, skills[tool].p50_ms) : 50),
         budgetMs: body.budget_ms as number | undefined,
         signal: c.req.raw.signal,

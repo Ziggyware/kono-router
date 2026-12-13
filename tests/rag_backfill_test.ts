@@ -442,7 +442,10 @@ Deno.test("rag backfill HTTP: POST starts a job, GET polls it to done", async ()
   await putFile(ks, "docs/guide.md", new TextEncoder().encode(
     "# Guide\n\n## Quokka ledger\n\nThe quokka ledger backfill runbook lives here.\n",
   ));
-  const started = await httpPost("/v1/rag/backfill", { sources: ["docs"] }, namespace);
+  await putFile(ks, "docs/second.md", new TextEncoder().encode(
+    "# Second\n\nA second document proves the HTTP chunk cap binds.\n",
+  ));
+  const started = await httpPost("/v1/rag/backfill", { sources: ["docs"], max_chunks: 1 }, namespace);
   assert(started.status === 202, `backfill starts with 202, got ${started.status}: ${JSON.stringify(started.json)}`);
   assert(typeof started.json.job_id === "string" && started.json.status === "running", "job_id + running status returned");
   const jobId = started.json.job_id as string;
@@ -457,6 +460,8 @@ Deno.test("rag backfill HTTP: POST starts a job, GET polls it to done", async ()
   }
   assert(job !== null && job.status === "done", `job finishes done, got ${JSON.stringify(job)}`);
   assert((job.per_source?.docs?.indexed ?? 0) >= 1, `docs source indexed via HTTP, got ${JSON.stringify(job.per_source)}`);
+  assert(job.chunks_added === 1, `HTTP max_chunks cap enforced, got ${job.chunks_added}`);
+  assert(job.options?.maxChunks === 1, "HTTP cap persisted on the job record");
   const docsCtx: ToolContext = {
     signal: AbortSignal.timeout(30_000),
     now: Date.now(),
@@ -465,7 +470,7 @@ Deno.test("rag backfill HTTP: POST starts a job, GET polls it to done", async ()
     caps: { namespace, kv },
   };
   const docs = await listChunksScoped(docsCtx, "rag-docs", namespace);
-  assert(docs.some((c) => c.text.includes("Quokka ledger")), "backfilled doc chunk readable afterwards");
+  assert(docs.length === 1, "the one capped doc chunk is readable afterwards");
 
   const unknown = await httpGet("/v1/rag/jobs/does-not-exist", namespace);
   assert(unknown.status === 404, "unknown job is 404");

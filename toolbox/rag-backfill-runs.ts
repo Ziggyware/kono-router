@@ -16,46 +16,105 @@ import { flattenMessageContent } from "../routes/chat/checkpoint-resume.ts";
 import { buildChatChunks, buildToolChunk } from "./rag-ingest.ts";
 import type { RagChunk } from "./rag-schema.ts";
 import {
-  DEFAULT_MAX_RUNS,
+  isBackfillDeadlineError,
+  nextWithBackfillDeadline,
+} from "./rag-backfill-deadline.ts";
+import {
   EMPTY_STATS,
-  type BackfillOptions,
   type BackfillRun,
   type BackfillSourceStats,
   type Runner,
 } from "./rag-backfill-types.ts";
 
-async function* defaultListRuns(): AsyncIterable<BackfillRun> {
-  for await (const e of kv.list<Manifest>({ prefix: [RUN_CHECKPOINT_KEY] })) {
-    if (e.key.length !== 2) continue; // chunk rows live below the manifest
-    if (!isManifest(e.value)) continue;
-    const runId = String(e.key[1]);
-    const owner = e.value.owner;
+/** Stream checkpoint manifests one at a time, jumping over each run's
+ *  chunk subtree with a range start. The old prefix list downloaded
+ *  every chunk payload under the prefix before yielding anything —
+ *  on Turso that single query is what hung the live backfill. Each
+ *  list call here returns at most one manifest value. */
+async function* defaultListRuns(runner: Runner): AsyncIterable<BackfillRun> {
+  let start: string[] = [RUN_CHECKPOINT_KEY];
+  for (;;) {
+    const entry = await runner.bounded(
+      "list checkpoint runs",
+      async () => {
+        for await (
+          const e of kv.list<Manifest>(
+            { prefix: [RUN_CHECKPOINT_KEY], start },
+            { limit: 1 },
+          )
+        ) {
+          return e;
+        }
+        return null;
+      },
+      runner.readTimeoutMs,
+    );
+    if (!entry || entry.key[0] !== RUN_CHECKPOINT_KEY) return;
+    const runId = String(entry.key[1] ?? "");
+    if (!runId) return;
+    // Next scan starts after this run's whole subtree (manifest +
+    // chunk rows), wherever this entry sat inside it.
+    start = [RUN_CHECKPOINT_KEY, runId, "\uffff"];
+    if (entry.key.length !== 2 || !isManifest(entry.value)) continue;
+    const owner = entry.value.owner;
     yield { runId, owner, load: () => loadRunCheckpoint(runId) };
   }
 }
 
 // --- chat + tool sources (from stored run checkpoints) ------------------------
 
-export async function collectRuns(opts: BackfillOptions): Promise<BackfillRun[]> {
-  const runs: BackfillRun[] = [];
-  const maxRuns = opts.maxRuns ?? DEFAULT_MAX_RUNS;
-  if (opts.listRuns) {
-    const listed = await opts.listRuns();
+/** Paginated run stream: descriptors are produced (and, by the source
+ *  loops, processed and emitted) incrementally, capped at maxRuns,
+ *  with every listing step deadline-bounded. Nothing collects the
+ *  whole run set before the first chunk can land. */
+export async function* streamRuns(
+  runner: Runner,
+): AsyncIterable<BackfillRun> {
+  let produced = 0;
+  const take = (): boolean => produced < runner.maxRuns;
+  if (runner.opts.listRuns) {
+    const listed = await runner.bounded(
+      "list checkpoint runs",
+      () => Promise.resolve(runner.opts.listRuns!()),
+      runner.readTimeoutMs,
+    );
     if (Symbol.asyncIterator in Object(listed)) {
-      for await (const r of listed as AsyncIterable<BackfillRun>) {
-        runs.push(r);
-        if (runs.length >= maxRuns) break;
+      const iterator = (listed as AsyncIterable<BackfillRun>)[
+        Symbol.asyncIterator
+      ]();
+      while (take()) {
+        const next = await nextWithBackfillDeadline(
+          iterator,
+          runner.ctx.signal,
+          "list checkpoint runs",
+          runner.readTimeoutMs,
+        );
+        if (next.done) return;
+        produced++;
+        yield next.value;
       }
-    } else {
-      runs.push(...(listed as BackfillRun[]).slice(0, maxRuns));
+      return;
     }
-    return runs;
+    for (const run of listed as BackfillRun[]) {
+      if (!take()) return;
+      runner.checkDeadline("list checkpoint runs");
+      produced++;
+      yield run;
+    }
+    return;
   }
-  for await (const r of defaultListRuns()) {
-    runs.push(r);
-    if (runs.length >= maxRuns) break;
+  const iterator = defaultListRuns(runner)[Symbol.asyncIterator]();
+  while (take()) {
+    const next = await nextWithBackfillDeadline(
+      iterator,
+      runner.ctx.signal,
+      "list checkpoint runs",
+      runner.readTimeoutMs,
+    );
+    if (next.done) return;
+    produced++;
+    yield next.value;
   }
-  return runs;
 }
 
 /** Reconstruct tool calls from checkpoint messages: assistant tool_calls
@@ -108,29 +167,46 @@ export function reconstructToolCalls(
 
 export async function runChatSource(
   runner: Runner,
-  runs: BackfillRun[],
+  runs: AsyncIterable<BackfillRun>,
 ): Promise<BackfillSourceStats> {
   const stats = EMPTY_STATS();
   const namespace = runner.record.namespace;
   const ownerHash = runner.record.ownerHash;
-  for (const run of runs) {
-    if (runner.remaining() <= 0) break;
+  const iterator = runs[Symbol.asyncIterator]();
+  while (runner.remaining() > 0 && stats.scanned < runner.maxRuns) {
+    const next = await nextWithBackfillDeadline(
+      iterator,
+      runner.ctx.signal,
+      "list checkpoint runs",
+      runner.readTimeoutMs,
+    );
+    if (next.done) break;
+    const run = next.value;
+    stats.scanned++;
     if (ownerHash && run.owner !== ownerHash) {
-      stats.scanned++;
+      await runner.progress("chat", stats);
       continue; // another owner's run: counted, never indexed (D1)
     }
-    stats.scanned++;
     let cp: RunCheckpoint | null;
     try {
-      cp = await run.load();
+      cp = await runner.bounded(
+        `load checkpoint run ${run.runId}`,
+        () => run.load(),
+        runner.readTimeoutMs,
+      );
     } catch (e) {
+      if (isBackfillDeadlineError(e)) throw e;
       stats.errors.push(`run ${run.runId}: ${String((e as Error)?.message ?? e).slice(0, 200)}`);
+      await runner.progress("chat", stats);
       continue;
     }
-    if (!cp || !Array.isArray(cp.messages)) continue;
+    if (!cp || !Array.isArray(cp.messages)) {
+      await runner.progress("chat", stats);
+      continue;
+    }
     let drafts: RagChunk[];
     try {
-      drafts = await buildChatChunks({
+      drafts = await runner.bounded("build chat chunks", () => buildChatChunks({
         namespace,
         runId: run.runId,
         ownerHash: run.owner,
@@ -138,9 +214,11 @@ export async function runChatSource(
           const f = flattenMessageContent(m);
           return f ?? { role: "user", content: "" };
         }).filter((m) => m.content.trim()),
-      });
+      }));
     } catch (e) {
+      if (isBackfillDeadlineError(e)) throw e;
       stats.errors.push(`run ${run.runId}: ${String((e as Error)?.message ?? e).slice(0, 200)}`);
+      await runner.progress("chat", stats);
       continue;
     }
     const res = await runner.emit(drafts);
@@ -148,45 +226,65 @@ export async function runChatSource(
     stats.chunks += res.indexed;
     stats.dupes += res.dupes;
     if (res.failed > 0) stats.errors.push(`run ${run.runId}: ${res.failed} chunks failed to index`);
+    await runner.progress("chat", stats);
   }
   return stats;
 }
 
 export async function runToolSource(
   runner: Runner,
-  runs: BackfillRun[],
+  runs: AsyncIterable<BackfillRun>,
 ): Promise<BackfillSourceStats> {
   const stats = EMPTY_STATS();
   const namespace = runner.record.namespace;
   const ownerHash = runner.record.ownerHash;
-  for (const run of runs) {
-    if (runner.remaining() <= 0) break;
+  const iterator = runs[Symbol.asyncIterator]();
+  while (runner.remaining() > 0 && stats.scanned < runner.maxRuns) {
+    const next = await nextWithBackfillDeadline(
+      iterator,
+      runner.ctx.signal,
+      "list checkpoint runs",
+      runner.readTimeoutMs,
+    );
+    if (next.done) break;
+    const run = next.value;
+    stats.scanned++;
     if (ownerHash && run.owner !== ownerHash) {
-      stats.scanned++;
+      await runner.progress("tool", stats);
       continue;
     }
-    stats.scanned++;
     let cp: RunCheckpoint | null;
     try {
-      cp = await run.load();
+      cp = await runner.bounded(
+        `load checkpoint run ${run.runId}`,
+        () => run.load(),
+        runner.readTimeoutMs,
+      );
     } catch (e) {
+      if (isBackfillDeadlineError(e)) throw e;
       stats.errors.push(`run ${run.runId}: ${String((e as Error)?.message ?? e).slice(0, 200)}`);
+      await runner.progress("tool", stats);
       continue;
     }
-    if (!cp || !Array.isArray(cp.messages)) continue;
+    if (!cp || !Array.isArray(cp.messages)) {
+      await runner.progress("tool", stats);
+      continue;
+    }
     const calls = reconstructToolCalls(cp.messages);
     const drafts: RagChunk[] = [];
     for (const { call, result } of calls) {
+      runner.checkDeadline("build tool chunks");
       try {
-        const chunk = await buildToolChunk({
+        const chunk = await runner.bounded("build tool chunks", () => buildToolChunk({
           namespace,
           runId: run.runId,
           ownerHash: run.owner,
           call,
           result,
-        });
+        }));
         if (chunk) drafts.push(chunk);
       } catch (e) {
+        if (isBackfillDeadlineError(e)) throw e;
         stats.errors.push(`run ${run.runId}: ${String((e as Error)?.message ?? e).slice(0, 200)}`);
       }
     }
@@ -195,6 +293,7 @@ export async function runToolSource(
     stats.chunks += res.indexed;
     stats.dupes += res.dupes;
     if (res.failed > 0) stats.errors.push(`run ${run.runId}: ${res.failed} chunks failed to index`);
+    await runner.progress("tool", stats);
   }
   return stats;
 }

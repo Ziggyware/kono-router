@@ -1,8 +1,8 @@
 import { operationalNumber } from "../../engine/operational-settings.ts";
-import { delBytes, getBytes, putBytes, store } from "../store.ts";
+import { delBytes, getBytes, putBytes, store, throwIfForeign } from "../store.ts";
 import type { Json, ToolSpec } from "../types.ts";
-import { contentId, ulid } from "../util.ts";
-import { QUOTA_BYTES, allManifests, putFile, readAll, removeFile, workspaceSig } from "./store.ts";
+import { contentId, text, truncate, ulid } from "../util.ts";
+import { QUOTA_BYTES, allManifests, lineDiff, putFile, readAll, removeFile, workspaceSig } from "./store.ts";
 import type { Manifest } from "./store.ts";
 
 interface WorkspaceSnapshot { id: string; label: string; sig: string; at: number; files: number; bytes: number }
@@ -92,6 +92,54 @@ export async function restoreSnapshot(s: ReturnType<typeof store>, id: string, e
   }
 }
 
+export interface SnapshotFileDiff {
+  path: string;
+  status: "added" | "removed" | "modified";
+  bytes_a?: number;
+  bytes_b?: number;
+  /** Unified diff for modified text files (same lineDiff fs_patch shows); omitted for binary files and when includeDiffs is false. */
+  diff?: string;
+}
+
+/** Compare two snapshots by path + SHA: added / removed / modified, with a
+ *  unified diff per modified text file. Read-only — nothing is restored.
+ *  Binary files report the status without a diff. */
+export async function diffSnapshots(
+  s: ReturnType<typeof store>,
+  idA: string,
+  idB: string,
+  includeDiffs = true,
+): Promise<{ id_a: string; id_b: string; files: SnapshotFileDiff[] }> {
+  const metaA = await s.get<WorkspaceSnapshot>(["checkpoint", "meta", idA]);
+  if (!metaA) throw new Error(`checkpoint not found or expired: ${idA}`);
+  const metaB = await s.get<WorkspaceSnapshot>(["checkpoint", "meta", idB]);
+  if (!metaB) throw new Error(`checkpoint not found or expired: ${idB}`);
+  const rowsA = await s.list<Manifest>(["checkpoint", idA, "files"], { limit: 2000 });
+  const rowsB = await s.list<Manifest>(["checkpoint", idB, "files"], { limit: 2000 });
+  const mapA = new Map<string, Manifest>();
+  const mapB = new Map<string, Manifest>();
+  for (const r of rowsA) { const p = String(r.key[0] ?? ""); if (p && r.value) mapA.set(p, r.value); }
+  for (const r of rowsB) { const p = String(r.key[0] ?? ""); if (p && r.value) mapB.set(p, r.value); }
+  const files: SnapshotFileDiff[] = [];
+  const paths = [...new Set([...mapA.keys(), ...mapB.keys()])].sort();
+  for (const path of paths) {
+    const a = mapA.get(path);
+    const b = mapB.get(path);
+    if (a && !b) { files.push({ path, status: "removed", bytes_a: a.bytes }); continue; }
+    if (!a && b) { files.push({ path, status: "added", bytes_b: b.bytes }); continue; }
+    if (!a || !b) continue;
+    if (a.sha === b.sha) continue;
+    const entry: SnapshotFileDiff = { path, status: "modified", bytes_a: a.bytes, bytes_b: b.bytes };
+    if (includeDiffs && !a.binary && !b.binary) {
+      const before = text(await getBytes(s, ["checkpoint", idA, "data", path], a.chunks));
+      const after = text(await getBytes(s, ["checkpoint", idB, "data", path], b.chunks));
+      entry.diff = truncate(lineDiff(before.split("\n"), after.split("\n")), 6000);
+    }
+    files.push(entry);
+  }
+  return { id_a: idA, id_b: idB, files };
+}
+
 export const checkpointTools: ToolSpec[] = [
   {
     name: "ws_checkpoint",
@@ -122,6 +170,24 @@ export const checkpointTools: ToolSpec[] = [
     },
   },
   {
+    name: "ws_checkpoint_diff",
+    kind: "files",
+    aliases: ["workspace_checkpoint_diff", "checkpoint_diff"],
+    timeoutMs: 30_000,
+    description: "Compare two workspace checkpoints (ws_checkpoint ids): files added, removed or modified, with unified diffs for modified text files. Read-only — nothing is restored or changed.",
+    parameters: {
+      type: "object",
+      properties: {
+        id_a: { type: "string", description: "Older checkpoint id from ws_checkpoint_list." },
+        id_b: { type: "string", description: "Newer checkpoint id from ws_checkpoint_list." },
+        include_diffs: { type: "boolean", default: true, description: "Include unified diffs for modified text files; false lists statuses only." },
+      },
+      required: ["id_a", "id_b"],
+      additionalProperties: false,
+    },
+    run: async (args, ctx) => diffSnapshots(store(ctx.caps), String(args.id_a ?? ""), String(args.id_b ?? ""), args.include_diffs !== false),
+  },
+  {
     name: "ws_restore",
     kind: "files",
     aliases: ["workspace_restore", "workspace_rollback"],
@@ -137,6 +203,13 @@ export const checkpointTools: ToolSpec[] = [
       required: ["id", "expect_sig"],
       additionalProperties: false,
     },
-    run: async (args, ctx) => restoreSnapshot(store(ctx.caps), String(args.id ?? ""), String(args.expect_sig ?? ""), args.without_backup === true),
+    run: async (args, ctx) => {
+      const s = store(ctx.caps);
+      const id = String(args.id ?? "");
+      // Refusal, not silent-empty: a checkpoint that exists in another
+      // namespace is denied with NAMESPACE_DENIED instead of "not found".
+      if (!(await s.get(["checkpoint", "meta", id]))) await throwIfForeign(ctx.caps, ["checkpoint", "meta", id]);
+      return restoreSnapshot(s, id, String(args.expect_sig ?? ""), args.without_backup === true);
+    },
   },
 ];

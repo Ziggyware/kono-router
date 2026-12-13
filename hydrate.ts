@@ -2,11 +2,12 @@ import { operationalNumber } from "./engine/operational-settings.ts";
 // hydrate.ts — extracted from main.ts to keep shared state/hydration acyclic.
 import { IMAGE_BLOCK_KV, KV_PREFIX} from "./engine/core.ts";
 import { FORGED_TOOL_PREFIX,  LEARN_ARM_CELL_PREFIX, LEARN_CELL_PREFIX,  LESSON_PREFIX, TOOL_SKILL_PREFIX } from "./constants.ts";
-import { registerForgedTool } from "./engine/mesh/forged.ts";
+import { registerForgedTool, forgedMapKey, forgedKvKey, forgedNamespace } from "./engine/mesh/forged.ts";
 import { DEFAULT_STRATEGY_ARMS, estimateShrinkageKappa } from "./learning.ts";
 import type { Lesson, StrategyArm } from "./learning.ts";
 import { ARM_CELLS, ARM_DEFS, FORGED_TOOLS, IMAGE_BLOCKED, L1_CACHE, LEARNING_CELLS, LEARN_ARM_DEF_PREFIX, LESSONS, TOOL_SKILLS, VIRTUAL_TUPLES, kv } from "./state.ts";
 import { unregisterTool } from "./tools.ts";
+import { systemStore } from "./toolbox/store.ts";
 import type { ToolSkillRecord } from "./tools.ts";
 import type { ArmCellRecord, ForgedToolDef, LearningCellRecord, MeshModelRecord } from "./types.ts";
 import { armCellKey, learnCellKey } from "./util.ts";
@@ -56,8 +57,13 @@ let toolSkillRefresh: Promise<Map<string, ToolSkillRecord>> | null = null;
 async function refreshToolSkills(force: boolean): Promise<Map<string, ToolSkillRecord>> {
   const now = Date.now();
   const fresh = new Map<string, ToolSkillRecord>();
-  for await (const entry of kv.list<ToolSkillRecord>({ prefix: [TOOL_SKILL_PREFIX] })) {
-    if (entry.value?.tool) fresh.set(entry.value.tool, entry.value);
+  // Explicit system scope: skill rows are global KV rows, read across
+  // namespaces by the hydrator only. A legacy 2-part key reads as
+  // "shared"; a 3-part key carries its namespace.
+  for (const entry of await systemStore(kv).list<ToolSkillRecord>([TOOL_SKILL_PREFIX])) {
+    if (!entry.value?.tool) continue;
+    const ns = entry.key.length >= 2 ? String(entry.key[0]) : "shared";
+    fresh.set(ns === "shared" ? entry.value.tool : `${ns}\0${entry.value.tool}`, entry.value);
   }
   if (fresh.size > 0 || force) {
     TOOL_SKILLS.clear();
@@ -140,15 +146,26 @@ let forgedRefresh: Promise<void> | null = null;
 
 async function refreshForgedTools(): Promise<void> {
   const fresh = new Map<string, ForgedToolDef>();
-  for await (const entry of kv.list<ForgedToolDef>({ prefix: [FORGED_TOOL_PREFIX] })) {
+  // Explicit system scope: forged defs are global KV rows, read across
+  // namespaces by the hydrator only. A legacy 2-part key is the shared
+  // fallback; a 3-part key carries its namespace (the def's own
+  // `namespace` field wins when present).
+  for (const entry of await systemStore(kv).list<ForgedToolDef>([FORGED_TOOL_PREFIX])) {
     const def = entry.value;
-    if (def && typeof def.name === "string" && typeof def.code === "string") fresh.set(def.name, def);
+    if (def && typeof def.name === "string" && typeof def.code === "string") {
+      const ns = def.namespace ?? (entry.key.length >= 2 ? String(entry.key[0]) : "shared");
+      fresh.set(forgedMapKey(ns, def.name), { ...def, ...(ns === "shared" ? {} : { namespace: ns }) });
+    }
   }
   for (const name of [...FORGED_TOOLS.keys()]) {
-    if (!fresh.has(name)) { FORGED_TOOLS.delete(name); unregisterTool(name); }
+    if (!fresh.has(name)) {
+      const def = FORGED_TOOLS.get(name);
+      FORGED_TOOLS.delete(name);
+      if (def) unregisterTool(def.name, forgedNamespace(def));
+    }
   }
   for (const def of fresh.values()) {
-    const prev = FORGED_TOOLS.get(def.name);
+    const prev = FORGED_TOOLS.get(forgedMapKey(forgedNamespace(def), def.name));
     if (!prev || prev.updated_at !== def.updated_at) {
       try { registerForgedTool(def); } catch (e) {
         // Stale defs whose names later became reserved built-in aliases
@@ -158,7 +175,7 @@ async function refreshForgedTools(): Promise<void> {
         // trace) on every hydration cycle forever.
         const reason = String((e as Error)?.message ?? e).split("\n")[0];
         console.warn(`forged tool "${def.name}" purged from KV (unregistrable): ${reason}`);
-        await kv.delete([FORGED_TOOL_PREFIX, def.name]).catch(() => {});
+        await kv.delete(forgedKvKey(forgedNamespace(def), def.name)).catch(() => {});
       }
     }
   }

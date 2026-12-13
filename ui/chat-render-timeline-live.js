@@ -37,11 +37,50 @@ function tlIndexCall(root, key) {
   }
   return node;
 }
+/** Normalise the DOM key of a feature-rendered entry node to the
+ *  plumbing-owned entry key. A renderer that emits a different key (the
+ *  shipped tasks renderer emits bare "tasks") would otherwise make the
+ *  keyed sweep drop and recreate the node on every paint, breaking node
+ *  identity and manual toggles. A no-op when the renderer already agrees. */
+function tlNormalizeEntryKey(root, key) {
+  if (!root || typeof root.getAttribute !== "function") return;
+  if (root.getAttribute("data-tl-key") && root.getAttribute("data-tl-key") !== key) root.setAttribute("data-tl-key", key);
+  const btn = typeof root.querySelector === "function" ? root.querySelector("[data-tl-key]") : null;
+  if (btn && btn.getAttribute("data-tl-key") !== key) btn.setAttribute("data-tl-key", key);
+}
 function tlIndexNode(root, key, entry) {
   const kind = entry.type;
   const node = { key, kind, root, calls: new Map() };
   if (kind === "prose" || kind === "mode") {
     node.lineEl = root.querySelector(".tl-thought-line");
+    return node;
+  }
+  if (kind === "tasks") {
+    // The tasks updater needs the row index (listEl + per-row nodes) that
+    // only the tasks slice knows how to build: delegate indexing to it
+    // when loaded. The plumbing owns the entry key, so the node key and
+    // the DOM data-tl-key are normalised to it here.
+    if (typeof tlIndexTasksNode === "function") {
+      const indexed = tlIndexTasksNode(root);
+      indexed.key = key;
+      tlNormalizeEntryKey(root, key);
+      return indexed;
+    }
+    tlNormalizeEntryKey(root, key);
+    node.btn = root.querySelector(".tl-row-btn");
+    node.body = root.querySelector(".tl-body");
+    node.labelEl = node.btn ? node.btn.querySelector(".tl-lbl") : null;
+    return node;
+  }
+  if (kind === "question") {
+    // Question cards carry no toggle button; the updater works off
+    // node.root. Normalise the key the same way (a no-op for the shipped
+    // renderer, which already emits question:<toolCallId>). The fallback
+    // row does have a button/body/label, indexed for its updater.
+    tlNormalizeEntryKey(root, key);
+    node.btn = root.querySelector(".tl-row-btn");
+    node.body = root.querySelector(".tl-body");
+    node.labelEl = node.btn ? node.btn.querySelector(".tl-lbl") : null;
     return node;
   }
   node.btn = root.querySelector(".tl-row-btn, .tl-call-btn");
@@ -217,9 +256,81 @@ function tlUpdateCall(node, row, m, ctx) {
   tlUpdatePanel(node, "stdout", tlStdoutPanelData(row, ctx), ctx);
   tlApplyOpen(node, m, node.key, row.pending === true);
 }
+/** Fallback in-place updates when the feature slices are absent: label
+ *  textContent and per-line textContent only — the node is never rebuilt,
+ *  and tlApplyOpen (called by the caller) never overrides a manual toggle. */
+function tlUpdateTasksFallback(node, entry) {
+  if (node.labelEl) {
+    const label = tlTasksFallbackLabel(entry);
+    if (node.labelEl.textContent !== label) node.labelEl.textContent = label;
+  }
+  const body = node.body;
+  if (!body) return;
+  const lines = [...body.querySelectorAll("[data-tl-task]")];
+  entry.tasks.forEach((t, idx) => {
+    const text = `${t.title} — ${t.status}`;
+    let line = lines[idx];
+    if (!line) {
+      line = document.createElement("div");
+      line.className = "tl-thought-line";
+      line.setAttribute("data-tl-task", t.id);
+      body.appendChild(line);
+      lines[idx] = line;
+    }
+    if (line.textContent !== text) line.textContent = text;
+  });
+  while (lines.length > entry.tasks.length) lines.pop().remove();
+}
+function tlUpdateQuestionFallback(node, entry) {
+  const q = entry.question;
+  if (node.labelEl) {
+    const label = tlQuestionFallbackLabel(entry);
+    if (node.labelEl.textContent !== label) node.labelEl.textContent = label;
+  }
+  const body = node.body;
+  if (!body) return;
+  const texts = [q.text];
+  if (q.options?.length) texts.push(q.options.join(" · "));
+  if (q.answer != null) texts.push(`Answer: ${String(q.answer)}`);
+  const lines = [...body.querySelectorAll(".tl-thought-line")];
+  texts.forEach((text, idx) => {
+    let line = lines[idx];
+    if (!line) {
+      line = document.createElement("div");
+      line.className = "tl-thought-line";
+      body.appendChild(line);
+      lines[idx] = line;
+    }
+    if (line.textContent !== text) line.textContent = text;
+  });
+  while (lines.length > texts.length) lines.pop().remove();
+}
 function tlUpdateEntry(node, entry, m, ctx, isLast) {
   if (entry.type === "prose" || entry.type === "mode") {
     if (node.lineEl && node.lineEl.textContent !== entry.text) node.lineEl.textContent = entry.text;
+    return;
+  }
+  if (entry.type === "tasks") {
+    // Feature updater when its slice is loaded; the fallback only ever
+    // touches textContent. Either way the node is never rebuilt and a
+    // manual toggle (btn._tlUser) survives via tlApplyOpen.
+    if (typeof tlUpdateTasks === "function") tlUpdateTasks(node, entry, m);
+    else tlUpdateTasksFallback(node, entry);
+    tlApplyOpen(node, m, node.key, ctx.live && isLast);
+    return;
+  }
+  if (entry.type === "question") {
+    // The question updater reads question fields (id/text/status/answer)
+    // off its second argument — it takes the question object, not the
+    // timeline entry wrapper (the tasks updater, by contrast, reads
+    // entry.tasks off the wrapper). Passing the wrapper would blank the
+    // card text and force status open. It likewise takes the CARD element
+    // as its node — its own tests call tlUpdateQuestion(card, question, m)
+    // — so it receives node.root here, while the tasks updater receives
+    // the indexed node (it needs listEl + the per-row index on it).
+    if (typeof tlUpdateQuestion === "function") tlUpdateQuestion(node.root ?? node, entry.question, m);
+    else tlUpdateQuestionFallback(node, entry);
+    tlApplyOpen(node, m, node.key, ctx.live && isLast);
     return;
   }
   // Work: the label names the tools (or the count when names are unknown),
@@ -253,35 +364,40 @@ function tlUpdateEntry(node, entry, m, ctx, isLast) {
   tlApplyOpen(node, m, node.key, ctx.live && isLast);
 }
 /** Incremental timeline paint. Entries are keyed (work / prose:<index> /
- *  call:<key>); nodes are created once, updated in place, appended in
- *  order, and dropped when their entry disappears. Never touches
- *  scrollTop; never rebuilds the card. */
+ *  tasks:<messageIndex> / question:<toolCallId> / call:<key>); nodes are
+ *  created once, updated in place, appended in order, and dropped when
+ *  their entry disappears. Never touches scrollTop; never rebuilds the
+ *  card. */
 function paintTimeline(el, m, i) {
   const k = m._m ?? {};
   const p = typeof preferences !== "undefined" ? preferences : {};
   const events = Array.isArray(k.communications) ? k.communications : [];
   const live = Boolean(k.live);
   const card = el.querySelector(".tl-card");
-  if (!p.communicationLog || !events.length) {
+  if (!p.communicationLog) {
     card?.remove();
     if (el._tl) delete el._tl;
     return;
   }
   const rows = toolRowsFor(m, i);
-  const entries = groupTimelineEntries(events, rows, live);
+  const extra = typeof tlTasksExtra === "function" ? tlTasksExtra(m, i) : null;
+  const entries = groupTimelineEntries(events, rows, live, extra);
   if (k.modes?.length && k.modeSummary) entries.unshift({ type: "mode", text: k.modeSummary, index: -1 });
-  if (!entries.length) {
+  // A tasks/questions-only turn still renders the card; without
+  // communications AND without tasks/questions there is nothing to show.
+  if (!entries.length || (!events.length && !entries.some((e) => e.type === "tasks" || e.type === "question"))) {
     card?.remove();
     if (el._tl) delete el._tl;
     return;
   }
   const st = el._tl ??= { nodes: new Map(), raw: new Map() };
-  const nowSeconds = k.activity ? Math.max(0, Math.floor((performance.now() - k.activity.started) / 1000)) : events[events.length - 1].seconds;
+  const nowSeconds = k.activity ? Math.max(0, Math.floor((performance.now() - k.activity.started) / 1000)) : (events.length ? events[events.length - 1].seconds : 0);
   const ctx = {
     cap: Number.isFinite(p.toolOutputChars) ? p.toolOutputChars : TOOL_ARG_CHARS,
     registry: st.raw,
     nowSeconds,
     live,
+    messageIndex: i,
   };
   let stack = card?.querySelector(".tl-stack");
   if (!card || !stack) {

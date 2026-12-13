@@ -28,8 +28,10 @@ function isPlanShape(v: unknown): boolean {
   return list !== null && list.every(isNode);
 }
 
-/** Parses a planner reply into a validated, topologically ordered DAG. `prior` = ids with results from earlier rounds. */
-export function parsePlan(raw: string, prior: ReadonlySet<string>): PlanParse {
+/** Parses a planner reply into a validated, topologically ordered DAG. `prior` = ids with results from earlier rounds.
+ *  `namespace` scopes tool resolution (and the schema each node is validated against) to the caller's namespace;
+ *  absent, resolution keeps the old shared-scope view. */
+export function parsePlan(raw: string, prior: ReadonlySet<string>, namespace?: string): PlanParse {
   const v = lastJson(raw, isPlanShape);
   if (v === undefined) return { ok: false, errors: [`no JSON plan in reply: ${JSON.stringify(stripThinking(raw).slice(0, 160))}`] };
   const list = Array.isArray(v) ? v : listOf(v as Json);
@@ -41,7 +43,7 @@ export function parsePlan(raw: string, prior: ReadonlySet<string>): PlanParse {
     const name = str(e.tool ?? fn.name) ?? "";
     let args: unknown = e.args ?? e.arguments ?? fn.arguments ?? e.parameters ?? {};
     if (typeof args === "string") args = parseToolArguments(args).value;
-    const { tool, suggestions } = resolveTool(name);
+    const { tool, suggestions } = resolveTool(name, namespace);
     if (!ID_RE.test(id)) errors.push(`${id}: invalid id`);
     if (!tool) errors.push(`${id}: unknown tool "${name}"${suggestions.length ? ` (did you mean ${suggestions.map((s) => s.name).join(", ")}?)` : ""}`);
     if (!isObj(args)) errors.push(`${id}: args must be an object`);

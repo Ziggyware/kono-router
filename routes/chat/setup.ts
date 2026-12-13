@@ -15,7 +15,7 @@ import { shouldRequireInitialTool } from "../../engine/dispatch/reasoning.ts";
 import { hydrateForgedTools, hydrateLearning, learningKappa } from "../../hydrate.ts";
 import { DEFAULT_STRATEGY_ARMS, PROMPT_VARIANTS, armsForClass, chooseThompson, classifyTask, decideCompute, effectivePosterior, emptyCell, rankLessons } from "../../learning.ts";
 import type { BanditCandidate } from "../../learning.ts";
-import { clamp as clampNum, modelSimilarity } from "../../math.ts";
+import { clamp as clampNum } from "../../math.ts";
 import { ARM_CELLS, L1_CACHE, LESSONS, kv } from "../../state.ts";
 import { workspaceBrief, workspaceSigFor } from "../../toolbox/project.ts";
 import { buildGate } from "../../toolbox/testing.ts";
@@ -34,11 +34,27 @@ import { userTextContext } from "./request-text.ts";
 import { buildCompletionOptions } from "./sampling.ts";
 import { acceptanceChecks, hasVerifierFor, turnLogLine } from "./turn-meta.ts";
 import { retrieveWorkspaceRagContext } from "../../toolbox/context-rag.ts";
+import { DelegationError, inspectDelegation } from "../../engine/mesh/delegation.ts";
+import { reorderRankedCandidates } from "./setup-ranking.ts";
 
 export async function prepareChatSetup(c: Context, root: Span, state: ChatRequestState) {
   const { tried } = state;
   const specificPolicy = specificEndpoints.capture();
   const master = state.lifetime.master;
+  // Scoped delegation (Packet 2): a request bearing a delegation token is
+  // validated here (MAC + KV row) and its stored scope drives the rest of
+  // setup — depth, the declared tool set, and the tenant namespace. The /v1
+  // gate already 401s a bad token for this route; this is the authoritative
+  // scope build, and it throws for a token revoked between gate and setup
+  // so no model or tool work runs under it. The validated row is stashed on
+  // the request for the sync toolCaps calls in the agent loop.
+  const delegation = await state.lifetime.wait(() => inspectDelegation(c));
+  if (delegation.status === "invalid") throw new DelegationError(delegation.reason);
+  const delegationRow = delegation.status === "valid" ? delegation.row : null;
+  const headerDepth = Number(c.req.header("x-kono-depth") ?? c.req.header("x-nokey-depth") ?? 0) || 0;
+  // Depth comes from the token, never from the header alone: a delegated
+  // request is depth 1 even when x-kono-depth claims 0.
+  const effectiveDepth = delegationRow?.depth ?? headerDepth;
 const body = await state.lifetime.wait(async () => (c.req.json().catch(() => ({} as Json)))) as Json;
 for (const k of ["tools", "rounds", "builder", "gate", "gate_rounds", "runner", "tests", "preamble", "continue", "continue_rounds", "modes"]) {
       const legacy = `nokey_${k}`;
@@ -67,7 +83,14 @@ let autoRequest = body.tools === "auto" || body.tools === true
       : body.kono_tools ?? c.req.header("x-kono-tools") ?? c.req.header("x-nokey-tools") ?? undefined;
 if (builder && autoRequest === undefined && clientTools.length === 0) autoRequest = "auto";
 if (toolPlaneEnabled()) await state.lifetime.wait(async () => (hydrateForgedTools().catch(logErr)));
-let autoTools = toolPlaneEnabled() ? resolveAutoToolNames(autoRequest)?.filter((n) => !(n === "agent_team" || n === "agent_workflow") || !(Number(c.req.header("x-kono-depth") ?? c.req.header("x-nokey-depth") ?? 0) >= 1)) ?? null : null;
+// The tenant namespace drives tool declaration: a delegated request
+// declares in its token's namespace, anything else in the session's.
+const tenant = delegationRow?.namespace ?? toolNamespace(c);
+let autoTools = toolPlaneEnabled() ? resolveAutoToolNames(autoRequest, tenant)?.filter((n) => !(n === "agent_team" || n === "agent_workflow") || !(effectiveDepth >= 1)) ?? null : null;
+// A delegated request may only declare tools in its token row's role list:
+// a replayed token asking for `tools: "auto"` (or naming tools outright)
+// cannot widen the scope the mint granted.
+if (autoTools && delegationRow) autoTools = autoTools.filter((n) => delegationRow.roleToolList.includes(n));
 if (autoTools && !builder && (autoRequest === "auto" || autoRequest === true || autoRequest === "*")) {
       const earlyCtx = classifyTask({
         messages,
@@ -76,18 +99,17 @@ if (autoTools && !builder && (autoRequest === "auto" || autoRequest === true || 
         responseFormat: body.response_format,
         reasoningEffort: typeof body.reasoning_effort === "string" ? body.reasoning_effort : undefined,
       });
-      autoTools = autoToolsForClass(earlyCtx.taskClass, autoTools);
+      autoTools = autoToolsForClass(earlyCtx.taskClass, autoTools, tenant);
     }
-const declaredTools = autoTools ? mergeToolDeclarations(clientTools, { names: autoTools }) : clientTools;
+const declaredTools = autoTools ? mergeToolDeclarations(clientTools, { names: autoTools, namespace: tenant }) : clientTools;
 if (autoTools && isAdminContext(c)) {
       if (!autoTools.includes("retire_tool")) autoTools.push("retire_tool");
-      declaredTools.push(...(toToolSpecs({ names: ["retire_tool"], includeAdmin: true }) as Json[]));
+      declaredTools.push(...(toToolSpecs({ names: ["retire_tool"], includeAdmin: true, namespace: tenant }) as Json[]));
     }
 const hasTools = declaredTools.length > 0;
 const clientToolNames = clientToolNamesFrom(clientTools);
 const roundsRequest = builder && typeof body.kono_rounds !== "number" ? 24 : body.kono_rounds;
 let agentRounds = autoTools ? maxToolRounds(roundsRequest) : 0;
-const tenant = toolNamespace(c);
 const taskCtx = classifyTask({
       messages,
       hasTools,
@@ -262,33 +284,9 @@ let ranked = specificPolicy.specific_endpoint ? [] : await state.lifetime.wait(a
 if (!specificPolicy.specific_endpoint && ranked.length === 0 && hasVisionPayload) ranked = await state.lifetime.wait(async () => (getRankedCandidates(mode, builder, hasVisionPayload, { toolAware }).catch(() => [])));
 if (!specificPolicy.specific_endpoint && ranked.length === 0) ranked = await state.lifetime.wait(async () => (safeRanked(mode, { unrestricted: true })));
 if (!specificPolicy.specific_endpoint && ranked.length === 0) ranked = await state.lifetime.wait(async () => (allSweepCandidates(mode).catch(() => [])));
-const isVirtualModel = reqModelLower.startsWith("free:") || reqModelLower.startsWith("kono-image");
-let nearMatches = 0;
-if (!isVirtualModel && ranked.length > 1) {
-      // Treat provider-qualified ids (e.g. company/model-name) as aliases for
-      // their model name in the chat picker. Put every exact-name endpoint
-      // first so a failed request can fall through to another provider serving
-      // the same model before trying a merely similar model.
-      const modelName = (id: string) => id.toLowerCase().split("/").filter(Boolean).at(-1) ?? id.toLowerCase();
-      const requestedName = modelName(reqModelLower);
-      const scored = ranked.map((cand, i) => ({
-        cand,
-        i,
-        exactName: modelName(cand.modelId) === requestedName,
-        sim: Math.max(
-          modelSimilarity(reqModelLower, cand.modelId.toLowerCase()),
-          modelSimilarity(reqModelLower, cand.tupleId.toLowerCase()),
-          modelSimilarity(requestedName, modelName(cand.modelId)),
-        ),
-      }));
-      const exact = scored.filter((x) => x.exactName).map((x) => x.cand);
-      const near = scored.filter((x) => !x.exactName && x.sim >= 0.30)
-        .sort((a, b) => b.sim - a.sim || a.i - b.i)
-        .map((x) => x.cand);
-      const rest = scored.filter((x) => !x.exactName && x.sim < 0.30).map((x) => x.cand);
-      nearMatches = exact.length + near.length;
-      ranked = [...exact, ...near, ...rest];
-    }
+const reordered = reorderRankedCandidates(ranked, reqModelLower);
+ranked = reordered.ranked;
+const nearMatches = reordered.nearMatches;
 rankSpan.end("ok", { candidates: ranked.length, near_matches: nearMatches, head: ranked[0]?.tupleId });
 {
       const headRec = ranked[0] ? L1_CACHE.get(ranked[0].tupleId) : undefined;
@@ -327,7 +325,7 @@ const gateSinceAt = Date.now();
 const runGate = async (round: number, waitRuntimeMs: number): Promise<GateVerdict | null> => {
       if (!gateMax || gateRounds >= gateMax || master.signal.aborted) return null;
       // Sub-agents answer for their own part; testing the whole app is the lead agent's (or a tester's) job.
-      const v = await state.lifetime.wait(async () => (buildGate(gateCaps, { startSig, force: body.kono_gate === "always", tests: !(Number(c.req.header("x-kono-depth") ?? c.req.header("x-nokey-depth") ?? 0) >= 1), waitRuntimeMs, attempt: gateRounds, sinceAt: gateSinceAt, signal: master.signal })
+      const v = await state.lifetime.wait(async () => (buildGate(gateCaps, { startSig, force: body.kono_gate === "always", tests: !(effectiveDepth >= 1), waitRuntimeMs, attempt: gateRounds, sinceAt: gateSinceAt, signal: master.signal })
         .catch((e) => { root.event("build_gate_error", { error: errText(e).slice(0, 200) }); return null; })));
       if (!v || v.done) {
         if (v && v.summary.reason !== "unchanged" && v.summary.reason !== "empty") root.event("build_gate", { pass: true, rounds: gateRounds });

@@ -1,7 +1,7 @@
 import { operationalNumber } from "../engine/operational-settings.ts";
 // Opt-in restartable journal, not a background worker or exactly-once system.
 import type { SubagentReport, ToolContext, ToolSpec } from "./types.ts";
-import { store } from "./store.ts";
+import { store, throwIfForeign } from "./store.ts";
 import { TEAM_ROLES } from "./team.ts";
 import { parseSteps, type Step } from "./workflow.ts";
 
@@ -13,7 +13,12 @@ const requireKv = (ctx: ToolContext) => { if (!ctx.caps?.kv) throw new Error("Du
 const runId = (value: unknown) => { if (typeof value !== "string" || !ID.test(value)) throw new Error("Invalid workflow run id"); return value; };
 const getRun = async (ctx: ToolContext, id: string): Promise<Run> => {
   const run = await requireKv(ctx).get<Run>(key(id));
-  if (!run || run.version !== 1 || run.id !== id || !Array.isArray(run.steps)) throw new Error("Durable workflow not found or invalid");
+  if (!run || run.version !== 1 || run.id !== id || !Array.isArray(run.steps)) {
+    // Refusal, not silent-empty: a run that exists in another namespace
+    // is denied with NAMESPACE_DENIED instead of "not found".
+    if (!run) await throwIfForeign(ctx.caps, key(id));
+    throw new Error("Durable workflow not found or invalid");
+  }
   return run;
 };
 const view = (run: Run) => ({ id: run.id, created: run.created, updated: run.updated, owner_active_or_uncertain: Boolean(run.owner), steps: run.steps.map(({id, role, depends_on, state, attempts, reason, summary}) => ({id, role, depends_on, state, attempts, ...(reason ? {reason} : {}), ...(summary ? {summary} : {})})) });
@@ -27,7 +32,12 @@ function trimReport(report?: SubagentReport): SubagentReport {
   return { done: report?.done === true, files: trim(report?.files), checks: trim(report?.checks), open: trim(report?.open) };
 }
 async function change(ctx: ToolContext, id: string, fn: (run: Run) => void): Promise<Run> {
-  return await requireKv(ctx).update<Run>(key(id), (current) => {
+  const s = requireKv(ctx);
+  if (!(await s.get<Run>(key(id)))) {
+    await throwIfForeign(ctx.caps, key(id));
+    throw new Error("Durable workflow not found or invalid");
+  }
+  return await s.update<Run>(key(id), (current) => {
     if (!current || current.version !== 1 || current.id !== id) throw new Error("Durable workflow not found or invalid");
     const run = structuredClone(current); fn(run); run.updated = Date.now();
     if (new TextEncoder().encode(JSON.stringify(run)).length > 60_000) throw new Error("Workflow record exceeds storage limit; no state change recorded");

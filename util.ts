@@ -29,10 +29,20 @@ export function tupleGlobalPosterior(r: MeshModelRecord, now: number): { alpha: 
 
 
 
-/** Learned telemetry for every registered tool, exposed on /v1/tools + /health. */
-export function toolSkillsSnapshot(now = Date.now(), deterministic = true): Record<string, ToolSkillSummary> {
+/** Learned telemetry for every registered tool, exposed on /v1/tools + /health.
+ *  Scoped to a namespace: the shared records plus that namespace's own
+ *  records (namespaced wins on a name collision). The L1 map keys shared
+ *  records by bare tool name and namespaced ones as `<ns>\0<tool>`. */
+export function toolSkillsSnapshot(now = Date.now(), deterministic = true, namespace = "shared"): Record<string, ToolSkillSummary> {
   const out: Record<string, ToolSkillSummary> = {};
-  for (const [tool, record] of TOOL_SKILLS) out[tool] = skillSummary(record, now, deterministic);
+  const prefix = `${namespace}\0`;
+  for (const [key, record] of TOOL_SKILLS) {
+    if (key.includes("\0")) {
+      if (namespace !== "shared" && key.startsWith(prefix)) out[key.slice(prefix.length)] = skillSummary(record, now, deterministic);
+    } else {
+      out[key] = skillSummary(record, now, deterministic);
+    }
+  }
   return out;
 }
 

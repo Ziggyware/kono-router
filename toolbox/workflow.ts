@@ -3,7 +3,7 @@ import { operationalNumber } from "../engine/operational-settings.ts";
 import type { Json, SubagentResult, ToolSpec } from "./types.ts";
 import { TEAM_ROLES } from "./team.ts";
 import { recordSkillObservations } from "./skills.ts";
-import { store } from "./store.ts";
+import { store, throwIfForeign } from "./store.ts";
 
 export type Step = { id: string; role: string; task: string; depends_on: string[]; model?: string };
 
@@ -115,7 +115,12 @@ export const workflowTools: ToolSpec[] = [{
   run: async (args, ctx) => {
     if (typeof args.run_id !== "string" || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(args.run_id)) throw new Error("Invalid workflow run id");
     const run = await store(ctx.caps).get<{ status: string; updated?: number }>(["workflow_run", args.run_id]);
-    if (!run) throw new Error("Workflow record not found or expired");
+    if (!run) {
+      // Refusal, not silent-empty: a run that exists in another namespace
+      // is denied with NAMESPACE_DENIED instead of "not found".
+      await throwIfForeign(ctx.caps, ["workflow_run", args.run_id]);
+      throw new Error("Workflow record not found or expired");
+    }
     const age = typeof run.updated === "number" && Number.isFinite(run.updated) ? Date.now() - run.updated : null;
     const freshness = run.status !== "running" ? "terminal" : age === null || age < 0 ? "unknown" : age > operationalNumber("KONO_WORKFLOW_STALE_MS") ? "possibly_stale" : "recent";
     return { run, freshness, last_update_age_ms: age === null || age < 0 ? null : age, stale_after_ms: operationalNumber("KONO_WORKFLOW_STALE_MS"),

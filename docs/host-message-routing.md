@@ -3858,6 +3858,28 @@ async function internalChat(
 }
 
 // ---------------------------------------------------------------------------
+// Scoped delegation (2026-12-12, Packet 2) — supersedes the forwarding
+// described above for sub-agent and specialist calls ONLY.
+//
+// `runSubagent` / `runSpecialist` no longer forward the caller's credentials
+// (`authorization`, `x-admin-secret`, `x-api-key`, `x-forwarded-for`).
+// Each delegation mints a fresh `kono_del_<tokenId>.<mac>` token
+// (`engine/mesh/delegation.ts`): HMAC-SHA256 over a KV-persisted server key,
+// scope (caller's namespace, the role's tool list, depth 1, no admin) in a
+// KV row with a 3600s TTL, revoked in a `finally` when the delegation ends.
+// The sub-agent request carries the token as its Bearer plus only the
+// session headers (`x-kono-session` / `x-session-id`). The `/v1/*` gate
+// admits the token on its MAC; chat setup row-checks it and builds the
+// scoped ToolCaps (declared tools intersected with the role list, depth
+// from the token, never from the `x-kono-depth` header alone).
+//
+// `internalCall` / `internalChat` / `internalResumeCall` above are
+// UNCHANGED: they still forward whatever headers are present. After this
+// packet the delegated calls that flow through them carry the token, not
+// raw credentials, so the leak class shrinks without touching those paths.
+// ---------------------------------------------------------------------------
+
+// ---------------------------------------------------------------------------
 // Small parsing helpers. Model output is untrusted text: a bad plan falls
 // back to "just do the goal", a bad verdict counts as a pass — a formatting
 // slip by one sub-call must never fail the whole run.

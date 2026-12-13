@@ -81,6 +81,14 @@
   background: var(--bg-2);
   box-shadow: none;
 }
+/* Patch apply/reject cards join the same flat system; state color stays
+   semantic (dashboard.css .patch-state). */
+#v-chat .chat .patch-card,
+#v-chat .chat .patch-diff,
+#v-chat .chat .patch-actions button {
+  border-radius: 0;
+  box-shadow: none;
+}
 #v-chat .chat .tl-stack {
   gap: 2px;
   padding: 4px 6px;

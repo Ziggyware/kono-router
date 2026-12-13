@@ -227,6 +227,7 @@ function wspRenderEditor(force = false) {
   const lines = editorLineNumbers(ed, ed.parentElement);
   const adorn = editorAdornAttach(ed, path);
   const detachCompletion = editorCompletionAttach(ed, path);
+  const detachCtxMenu = globalThis.editorCtxAttach?.(ed, path) ?? (() => {});
   const hlSync = adorn.sync;
   hlSync();
   globalThis.improvementUI?.(ed, path);
@@ -309,7 +310,7 @@ function wspRenderEditor(force = false) {
     ed.removeEventListener("input", onEditorInput);
     ed.removeEventListener("keydown", onEditorKeydown);
     ed.removeEventListener("paste", onEditorPaste);
-    lines.detach(); detachCompletion(); adorn.detach();
+    lines.detach(); detachCompletion(); detachCtxMenu(); adorn.detach();
   };
 }
 $("#wsp-ed").addEventListener("click", (e) => {

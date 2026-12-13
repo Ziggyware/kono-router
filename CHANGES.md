@@ -12,6 +12,322 @@
 - Scaffold builder directive now prescribes dependency-ordered writes
   (shared types/contracts → core modules → entry points/UI), complete
   files with no placeholder stubs, then ws_check + tests + fix loop.
+## 2026-12-12 — Scope remaining tool listings to the caller's namespace (router_capabilities + audit)
+
+Same leak class as the wire-projection fix (d4c0951): the wire projection was
+scoped, but the listings were not. `router_capabilities` built its `tools`
+listing from the global `listTools()`, so a caller in one namespace saw
+another namespace's forged-tool descriptions (and its forged tool names in
+`auto_tools`); `forge_tool` reported the global `tools_total`. The audit of
+every no-namespace `listTools()` / `resolveTool()` call site found two more
+live listings: the agent compiler (`retrieveTools` BM25-indexes descriptions
+into the planner's catalog and `parsePlan` validates args against the resolved
+schema) and the per-request call guard (deterministic-replay flag read from
+the global listing, so another namespace's deterministic def could replay
+this namespace's non-deterministic tool).
+
+- **Listing (`engine/mesh/tools.ts`).** `router_capabilities` lists from
+  `listTools(ctx?.caps?.namespace)` with `defaultAutoToolNames` scoped the
+  same way; `forge_tool` reports the scoped `tools_total`. No-namespace
+  callers keep the old global view.
+- **Guard (`routes/dispatch/guard.ts`).** The deterministic-replay spec map
+  is built from `listTools(opts.caps?.namespace)`.
+- **Compiler (`compiler/retrieve.ts`, `plan.ts`, `sample.ts`, `index.ts`,
+  `types.ts`, `routes/compile.ts`).** `CompileOptions.namespace` threads the
+  request's session namespace through `retrieveTools` (pool + explicit /
+  fallback resolution) and `samplePlans` → `parsePlan`; the compile route
+  passes `toolNamespace(c)` and scopes `fallbackTools` the same way.
+  All parameters are optional; absent, every site keeps the old global view.
+- **Audited and safe as-is (no change).** `routes/dispatch/verdict.ts`
+  (its `normalizeToolCalls` defaults to shared scope, so the global find can
+  only ever return the shared def); `engine/dispatch/sse.ts` (`owns()` only
+  tests membership in the already-namespaced declared set, reads nothing from
+  the resolved tool); `engine/mesh/forged.ts` (`assertForgedNameAvailable`
+  reads non-dynamic built-ins only, identical in every namespace view);
+  `tool-plane/projections.ts` `toolPreamble` no-names branch (names only, and
+  no production caller invokes it without names); `util.ts`
+  `toolPlaneTotals` and `engine/mesh/status.ts` auto-tools count (counts
+  only, no names or descriptions). `routes/tools.ts`, `tool-plane/partition.ts`,
+  `tool-plane/projections.ts` `toToolSpecs` and `tool-plane/execute.ts` were
+  already scoped. Store-layer enforcement, registry keying, the
+  shared-fallback rule and delegation logic are unchanged.
+- **Tests.** `tests/namespace_isolation_test.ts` gains three tests, all
+  written first and observed failing: `router_capabilities` shows only the
+  caller's def (plus scoped `tools_total` and the flavour projection),
+  compiler retrieval / plan parsing resolve in the caller's namespace, and
+  deterministic replay uses the caller's def. Full suite: 623 passed /
+  5 failed / 22 ignored — the 5 are the deterministic pre-existing failures
+  reproduced identically on the base commit (code_index size ceiling,
+  tool_execution_hardening non-finite limits, tool_plane x2, view_layout).
+
+## 2026-12-12 — Fix wire projection namespace leak: thread tenant namespace through toToolSpecs
+
+Reviewer-blocker on Packet 3: the store and registry were namespace-scoped,
+but the wire projection was not. `toToolSpecs` used the global `listTools()`
+and `resolveTool(name)` with no namespace, so a same-name forged tool in
+another namespace won the projection by sort order (shared first, then
+alphabetical namespace). With `leakprobe` forged in both `alpha_ns` and
+`beta_ns`, `listTools("beta_ns")` correctly returned BETA's def while
+`toToolSpecs({names: ["leakprobe"]})` returned ALPHA's description and
+parameters — another namespace's tool, on the wire for `GET /v1/tools` and
+chat `declaredTools`.
+
+- **Projection (`tool-plane/projections.ts`).** `toToolSpecs` takes an
+  optional `namespace`. When given, listing and name resolution use the
+  registry's local-then-shared rule: the namespace's own def wins, other
+  namespaces' defs never appear, the shared fallback stays visible to
+  namespaces without their own def. When absent, behaviour is exactly the
+  old global view, so un-updated callers keep working.
+- **Merge (`tool-plane/partition.ts`).** `mergeToolDeclarations` threads
+  the namespace through to `toToolSpecs`.
+- **Call sites.** `GET /v1/tools` passes the caller's session namespace;
+  chat setup passes the tenant namespace (delegation token's, else the
+  session's) into `resolveAutoToolNames`, `autoToolsForClass`,
+  `mergeToolDeclarations` and the admin `retire_tool` projection, so a
+  namespaced forged tool is both declared in chat and projected as its own
+  def; `router_capabilities` passes the caller's `ctx.caps.namespace` for
+  its wire-projection flavour. Store-layer enforcement, registry keying
+  and the shared-fallback rule are unchanged — projection-only fix.
+- **Test.** `tests/namespace_isolation_test.ts` forges the same name in two
+  namespaces over a shared def and asserts each namespace's listing and
+  projection shows its own description and parameters, the fallback
+  namespace sees the shared def, the no-namespace call keeps the global
+  view, and `GET /v1/tools` as beta returns BETA's def in both `data` and
+  `wire.tools`.
+
+## 2026-12-12 — Real namespace isolation: store-layer enforcement, namespaced tool lookup and skills
+
+Namespaces used to be a string prefix and a convention: `toolbox/store.ts`
+`store()` prefixed keys with `t:<namespace>`, the tool registry was one
+global map, forged defs lived under one global key, and tool-skill records
+lived under global `[mesh_tool_skills_v1, tool]`. A tool in one namespace
+could read another's state whenever a caller stopped behaving. The prefix
+convention stays as the naming scheme; enforcement no longer depends on
+callers behaving.
+
+- **Refusal, not silent-empty.** A cross-namespace access is refused with
+  a clear error: tool level `{ok:false, code:"NAMESPACE_DENIED", error:
+  "..."}`. Named-resource tools (`workflow_status`,
+  `durable_workflow_status`, `ws_restore`) probe the miss path with a
+  bounded foreign-owner scan and return `NAMESPACE_DENIED` when the
+  resource provably belongs to another namespace; a genuinely missing
+  resource still returns "not found". List operations over your own
+  namespace (`ws_checkpoint_list`, `skill_catalog`) still return empty
+  when that namespace has nothing — that is a legitimate own-namespace
+  read, not a cross-namespace access.
+- **Store layer (`toolbox/store.ts`).** `store()` validates every key at
+  construction: a segment that looks like an absolute/foreign namespace
+  address (`t:<other>`) is refused with `NamespaceDeniedError` (code
+  `NAMESPACE_DENIED`). `systemStore(kv)` is the explicit, declared
+  system scope for engine-internal global reads (hydration); there is no
+  ambient bypass, and admin routes that need cross-namespace access use
+  it per route. The forged `api.kv` surface keeps its Packet 1 contract
+  (absolute-looking keys are re-scoped and read null) — its tests pin
+  that, so refusal lives in `store()`, not in `scopedKv`.
+- **Tool registry (`tool-plane/registry.ts`).** Keyed by
+  `<namespace>\0<canonical name>`; built-ins live under "shared" and are
+  visible everywhere. Lookup order is namespace-local first, then the
+  shared fallback. `resolveTool` reports `namespaceDenied` when a name
+  exists only in another namespace, and `executeTool` turns that into
+  `NAMESPACE_DENIED`. `listTools(namespace)`, `defaultAutoToolNames(ns)`,
+  `autoToolsForClass(..., ns)` and `resolveAutoToolNames(..., ns)` only
+  advertise the caller's namespace plus shared.
+- **Forged tools (`engine/mesh/forged.ts`, `types.ts`).** New forges are
+  namespace-keyed `[mesh_forged_tools_v1, namespace, name]` with the
+  namespace taken from the forging admin's session header
+  (`POST /v1/tools/forge` records it; `GET /v1/tools` lists only the
+  caller's namespace plus shared). Pre-existing global defs
+  `[mesh_forged_tools_v1, name]` stay exactly as they are and remain the
+  shared fallback visible to all — no migration, no purge, no rewrite. A
+  tool forged with no session header lands in "shared". `ForgedToolDef`
+  gains an optional `namespace` field (absent = shared).
+- **Tool skills (`engine/dispatch/skills.ts`).** `atomicUpdateToolSkill`
+  keys are `[mesh_tool_skills_v1, namespace, tool]` (legacy global rows
+  read as "shared" at read time, no rewrite); the `TOOL_SKILLS` L1 map is
+  keyed likewise — bare tool name for shared records (the pre-packet
+  shape, so existing shared lookups keep working), `<ns>\0<tool>` for
+  namespaced ones. Variant skills follow the same rule under variant id +
+  namespace (`engine/speciation/dispatch.ts`, `store.ts`, `select.ts`:
+  lineage/variant keys carry the namespace, legacy keys read as shared).
+- **Global-by-design rows untouched:** `mesh_catalog_v1`,
+  `mesh_models_v5_2`, `mesh_learning_*`, `mesh_lessons_v1`. Conversations
+  and checkpoints (owner-keyed) are untouched.
+- **Known limitations (documented, not fixed here).** The namespace is a
+  self-asserted session header, not authenticated identity; the boundary
+  guarantees isolation between distinct normalized namespaces, it does
+  not authenticate identity. `normalizeToolName` collisions
+  (case/punctuation folding, the 48-char truncation in `toolNamespace`)
+  still apply. The store prefix itself is verbatim (folding it would move
+  existing data); the 48-char truncation lives only at the HTTP header
+  layer. The foreign-owner probe is a bounded scan (2000 entries, ranged
+  to `t:` keys on Deno KV); backends that ignore start/end ranges may
+  miss, which degrades to plain "not found", never to a leak.
+- **Tests.** New `tests/namespace_isolation_test.ts` (5 tests): same tool
+  name resolves independently per namespace; direct cross-namespace
+  `store()` access refused; forged tool invisible cross-namespace except
+  the shared fallback; namespaced skill records; global rows unaffected
+  and prior state resumes. Silent-empty tests updated to the refusal
+  shape: `tests/workflow_test.ts` (`workflow_status` now asserts
+  `NAMESPACE_DENIED`), `tests/durable_workflow_test.ts` (same),
+  `tests/tools_test.ts` (`ws_restore` of another namespace's checkpoint
+  asserts `NAMESPACE_DENIED`; the empty `ws_checkpoint_list` stays — it
+  is a legitimate own-namespace read), `tests/skill_observations_test.ts`
+  (direct cross-namespace `store()` read asserts `NAMESPACE_DENIED`;
+  the empty `skill_catalog` stays for the same reason).
+
+## 2026-12-12 — Scoped delegation: minted per-delegation tokens replace credential forwarding
+
+- Sub-agent forwarding no longer passes the caller's credentials verbatim.
+  `engine/mesh/subagent.ts` `runSubagent` and `engine/mesh/specialist.ts`
+  `runSpecialist` used to forward `x-kono-session`, `x-session-id`,
+  `authorization`, `x-admin-secret`, `x-api-key`, `x-forwarded-for` with
+  only `x-kono-depth` bumped — any sub-agent (or model exfiltrating those
+  headers) held the caller's full credentials, including the admin secret.
+  Each delegation now mints a fresh token (`engine/mesh/delegation.ts`,
+  new) and carries that token as the Bearer instead. Only the session
+  headers (`x-kono-session` / `x-session-id` — the workspace identity the
+  delegation is explicitly scoped to) are forwarded.
+- Token format: `kono_del_<tokenId>.<macHex>`. `tokenId` is 16 crypto-random
+  bytes, base64url; the MAC is HMAC-SHA256(serverKey, tokenId), hex. Scope
+  is stored in a KV row, never in the token — nothing to tamper with. KV
+  row `[delegation_tokens_v1, tokenId]`: `{ tokenId, namespace, roleToolList,
+  depth: 1, createdAt, expiresAt, status: live|revoked, kind, role?,
+  parentRunId? }`, TTL 3600s. Minted fresh per delegation, revoked
+  explicitly when the delegation ends — success, failure, or parent abort
+  (revoke in a `finally` in `runSubagent`/`runSpecialist`; a caller-supplied
+  token is never revoked by the runner).
+- Server key: 32 random bytes, persisted in KV at first mint if absent
+  (atomic create-if-absent), cached in memory. It is INDEPENDENT of
+  `ADMIN_SECRET` (`ADMIN_SECRET` may be unset — that must not weaken this).
+  If KV is unavailable the key and rows live in memory only, so revocation
+  does not survive a restart; that bound is documented in the module, not
+  silently assumed.
+- Validation is two-stage. (1) The HTTP gate does a MAC check only — it
+  proves the server minted the token and lets the request in as a delegated
+  principal with no `ROUTER_API_KEY` needed (`main.ts` `/v1/*` gate;
+  `routes/protocols/shared.ts` `authGate` for `/mcp` and `/a2a`, sync MAC
+  against the cached key). (2) Chat setup does the async row check (row
+  live + unexpired) and builds the scoped `ToolCaps` from the token's
+  stored scope (`routes/chat/setup.ts`); a missing/expired/revoked row is a
+  401. The gate also row-checks `POST /v1/chat/completions` so a revoked
+  token 401s before any model or tool work — chat setup re-checks the row
+  to build the scope, which closes the revoke-between-gate-and-setup race
+  (a throw there fails the request without running tools, though it
+  surfaces as a degraded response rather than a 401 because the chat
+  handler cannot return a 401 from setup — see below). Direct
+  `/v1/tools/execute` calls resolve the row in `runTracedTool` and refuse
+  with `DELEGATION_REVOKED`. In-flight calls after revocation may finish;
+  NEW requests with a revoked token are refused.
+- Scope: namespace = the caller's namespace (the shared-workspace behavior
+  pinned by `tests/tool_plane_test.ts:1347` — a sub-agent write is visible
+  to the caller — keeps working); tool subset = the role's tool list
+  (`toolsForRole`); session scope = the same session. Admin scope is
+  STRIPPED: `isAdminContext` returns false for any delegation-token bearer
+  (even when `ADMIN_SECRET` is unset — delegation is fail-closed where
+  ordinary requests are fail-open), the registry hides admin tools from
+  delegated listings, `retire_tool` is never injected, and admin routes
+  still require `x-admin-secret`, which a delegation never carries. Admin
+  forged tools therefore break inside sub-agents; that is accepted and
+  documented. Scope is enforced at three layers: setup intersects the
+  declared tools with the row's role list, the agent loop refuses
+  out-of-scope calls with `DELEGATION_SCOPE` (`routes/dispatch/guard.ts`),
+  and `runTracedTool` refuses them on the direct execute path.
+- Depth: the token carries depth=1. `toolCaps` takes depth from the token,
+  never from the `x-kono-depth` header alone — a delegated request never
+  gets `subagent`/`specialist` injected, even with a spoofed depth header
+  — and the build gate's test pass is skipped for delegated requests.
+  `ownerKey` for a token-bearing request derives from the shared session
+  header (falling back to the token id), so tasks a sub-agent creates stay
+  owned under the caller's session instead of being orphaned under a
+  single-use token.
+- Replay bound: a token replayed after revocation/expiry is rejected
+  (tested). A live token replayed while the delegation runs is bounded by
+  design — narrow role scope, no admin, no nesting, 3600s TTL — rather
+  than bound to in-process transport; no attempt is made to bind the token
+  to a connection. The token never appears in traces/logs: no trace or log
+  call in this repo captures request headers (`root.io` records only the
+  JSON body, which never carries the token), verified for this packet.
+- OUT OF SCOPE, unchanged: `internalCall` / `internalChat` /
+  `internalResumeCall` forwarding — they keep forwarding whatever headers
+  are present. After this packet, delegated calls carry the token, not raw
+  credentials, so the leak class shrinks without touching those paths.
+- Out-of-scope files touched (coordinator sign-off requested): the
+  execution layer had no delegation-scope enforcement point — declared
+  tools are graded, not enforced, at execution — so the `DELEGATION_SCOPE`
+  refusal needed a small additive branch in `routes/dispatch/guard.ts`
+  (`executeOwnedToolCalls`, denied-plan branch; no behavior change when
+  `caps.allowedTools` is absent) and two codes added to the
+  `ToolExecutionErr` union in `tool-plane/registry.ts`
+  (`DELEGATION_SCOPE`, `DELEGATION_REVOKED`).
+- Known limitation: a token revoked between the `/v1` gate's row check and
+  chat setup's row check is refused before any tool runs, but the chat
+  handler renders that refusal as a degraded response, not a 401
+  (`routes/chat.ts` cannot return a 401 from setup). The common case —
+  token already revoked when the request arrives — 401s at the gate.
+- `tests/delegation_token_test.ts` (new, 9 tests): mint/validate/tamper/
+  revoke round-trip; sub-agent write visible to the caller with the token
+  (not credentials) on the internal request; delegated admin route (403)
+  and admin tool refused; out-of-scope tool refused at declaration and
+  execution (and never lands); token dead after the delegation ends, both
+  by direct revoke and by replaying a token captured from a real team run;
+  tampered token 401s; depth-1 enforced against a spoofed header; a
+  specialist token admitted on streaming chat; revoked token refused at
+  `/v1/tools/execute`.
+
+## 2026-12-12 — Sandbox forged tools: scoped per-tool KV + SSRF-guarded fetch + api hardening
+
+- Forged tools no longer get the raw shared KV or an unguarded fetch
+  (`engine/mesh/forged.ts` `compileForgedRun`, now `compileForgedRun(code, toolName)`).
+  Definitions stay global — only runtime state is sandboxed.
+- `api.kv` is now a scoped Deno KV handle (`toolbox/store.ts` `scopedKv`,
+  new; `prefixStore` cannot express atomic/check/CAS, so the helper wraps
+  the raw handle directly): keyspace `t:<caller-namespace>:forged:<toolName>`
+  (one key part, matching the `store()` `t:<namespace>` convention). Full KV
+  surface inside the scope — get/set/delete/list/getMany/atomic incl.
+  `check()` with keys rewritten under the prefix — so versionstamp/CAS
+  semantics are preserved by delegating to the real KV; `get`/`getMany`/
+  `list` strip the prefix from returned keys so entries fed back into
+  `check()` are not double-prefixed. List supports prefix and start/end
+  selectors, limit/reverse/cursor (cursor delegates to the underlying
+  iterator). `watch`/`enqueue` throw `Deno.Kv …() is unsupported in the
+  forged sandbox`; `close` is a no-op so a tool cannot close the shared
+  handle. Atomic `sum`/`min`/`max`/`mutate` delegate when the backend
+  supports them and throw the same clear error when it does not (the
+  memory and Turso backends have check/set/delete/commit only).
+- `api.fetch` now goes through the same SSRF guard every other tool uses
+  (`toolbox/web/fetch.ts` `httpFetch`: `guard()` + redirect re-guard,
+  private-network blocking, non-HTTP refusal), with GET caching landing in
+  the tool's own keyspace via a scoped namespace. The result is wrapped
+  back into a `Response`, so forged code keeps the fetch-like surface.
+  No guarded fetch was installed globally in toolCaps — this packet is
+  forged-api only. Out of scope, named as follow-ups: `toolbox/peers.ts`
+  `peer_rpc` and `engine/specific-endpoints.ts` raw-fetch paths.
+- Function-surface hardening: every function on `api` (fetch, all kv
+  methods, atomic builder methods, list-iterator methods, event) is a
+  frozen null-prototype wrapper with an explicitly undefined `constructor`,
+  and the `api` object itself is frozen with a null prototype — so
+  `api.fetch.constructor("return Deno")()` and the `api.kv.*.constructor`
+  equivalents throw instead of yielding `Deno`/`process`/`Function`.
+- Speciation variants (`engine/speciation/dispatch.ts` `compiledFor`) and
+  gauntlet probes (`engine/speciation/gauntlet.ts`, namespace
+  `speciation-probe`) run through the same sandboxed api, scoped to the
+  tool they belong to — a probe can never read or poison the live tool's
+  state.
+- Breaking change, intended: forged tools that relied on raw top-level
+  keys now see empty scoped state. No migration — definitions are
+  untouched, runtime state just starts fresh inside the scope.
+- Known limitation (needs a real VM/worker sandbox, not this packet):
+  `({}).constructor.constructor` inside forged code can still reach
+  `Function`, as can `.constructor` on any exposed class instance (e.g.
+  `api.signal`). Documented in the forge docs (`routes/pages.ts`) and here.
+- `forge_tool` description (`engine/mesh/tools.ts`) and the `/forge-docs`
+  copy table updated for the scoped kv / guarded fetch. `index.html`
+  Forge-tab copy was left alone — it never promised raw kv/fetch.
+- Tests: `tests/forged_sandbox_test.ts` (9 tests — per-tool persistence,
+  cross-tool isolation, scope escape via list/get, SSRF refusals incl.
+  302-to-private redirect, public fetch + scoped cache, atomic/CAS/
+  getMany/list cursor, `.constructor` escape attempts, probe-vs-live
+  scoping).
 
 ## 2026-12-10 — Code generation capacity: bigger budgets, rounds, and planner limits
 
@@ -127,6 +443,35 @@
 
 - Workflow snapshots now show scheduled running steps before each wave and report the age and uncertainty of old running records. Stale detection is advisory: it neither proves failure nor retries or modifies work.
 - Cancellation observed after the final wave is recorded as cancelled rather than success. Status remains best-effort and in-request execution is not durable; side effects are not rolled back.
+
+# Tool-usage improvement round — 2026-12-07
+
+## 2026-12-07 — Tool usage: guard normalization, no silent drops, execute timeout cap, per-tool disable, spec drift test
+
+- REPEATED_CALL guard normalization: the per-request call guard now treats
+  repeats consistently across the dispatch paths, so a model that retries the
+  exact call that already failed gets the escalated REPEATED_CALL error
+  instead of a re-execution (or a different verdict depending on the path).
+- No more silent drops past the batch cap: calls beyond the /v1/tools/execute
+  batch cap are reported back to the caller instead of being silently
+  discarded, so a model can see what did not run and retry it.
+- Server-side timeout cap on POST /v1/tools/execute: a client-supplied
+  timeout is clamped server-side, so one request cannot hold a worker
+  indefinitely.
+- Per-tool disable admin routes: an admin can disable a tool plane-wide
+  without redeploying; disabled tools are hidden from the registry and
+  refuse execution with a machine-readable error.
+- OpenAPI drift test (tests/openapi_drift_test.ts): the static openapi.json
+  is now diffed against the live registry and routes — $ref resolution,
+  ToolSpec field shape and counts from GET /v1/tools, the flavor enum
+  against the live wire projections, and the kono_rounds bounds/default
+  against maxToolRounds(). The suite fails if a tool or route changes
+  without a matching spec update.
+- Docs correction: the builder-profile note in CHANGES.md said "tool rounds
+  default to 24" — that was the builder-profile override, not the router
+  default (util.ts maxToolRounds, openapi.json kono_rounds; since raised
+  to a 32 default with a 128 ceiling).
+
 
 ## Configurable generation defaults and resilient workspace edits — 2026-12-07
 
@@ -401,7 +746,9 @@ temperature delta, the request temperature reaches the upstream as
 sent; tier-1 ranking is deterministic (posterior means, no UCB/Gumbel
 noise) and verified-only; the winning tuple is moved to the head of
 every later dispatch in the request; the build gate is forced on
-(budget 10) even if the client disabled it; tool rounds default to 24;
+(budget 10) even if the client disabled it; tool rounds default to 32
+(the builder profile sets 24 when the client sends no
+`kono_rounds`);
 and builder implies the tool plane (`tools: "auto"`) when the client
 sent none, so the fs_*-first preamble always applies.
 

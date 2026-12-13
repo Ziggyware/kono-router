@@ -45,20 +45,32 @@ import { traceSpanToChunk } from "./rag-trace-sink.ts";
 import { embedTexts } from "./vector.ts";
 import { store } from "./store.ts";
 import {
+  isBackfillDeadlineError,
+  nextWithBackfillDeadline,
+  throwIfAborted,
+  withBackfillDeadline,
+} from "./rag-backfill-deadline.ts";
+import {
   BACKFILL_SOURCES,
+  DEFAULT_BACKFILL_PAGE_SIZE,
+  DEFAULT_BACKFILL_PROGRESS_INTERVAL_MS,
+  DEFAULT_BACKFILL_READ_TIMEOUT_MS,
   DEFAULT_MAX_CHUNKS,
+  DEFAULT_MAX_FILES,
+  DEFAULT_MAX_RUNS,
   EMPTY_STATS,
   type BackfillJobRecord,
   type BackfillOptions,
+  type BackfillPersistedOptions,
   type BackfillRun,
   type BackfillSource,
   type BackfillSourceStats,
   type Runner,
 } from "./rag-backfill-types.ts";
 import {
-  collectRuns,
   runChatSource,
   runToolSource,
+  streamRuns,
 } from "./rag-backfill-runs.ts";
 import {
   loadRepoIndex,
@@ -82,6 +94,34 @@ function jobStore(ctx: ToolContext) {
   return store(ctx.caps);
 }
 
+function normalizeCap(value: number | undefined): number | undefined {
+  if (value === undefined || !Number.isFinite(value)) return undefined;
+  return Math.max(0, Math.floor(value));
+}
+
+function persistedOptions(opts: BackfillOptions): BackfillPersistedOptions {
+  const options: BackfillPersistedOptions = {};
+  const maxChunks = normalizeCap(opts.maxChunks);
+  const maxFiles = normalizeCap(opts.maxFiles);
+  const maxRuns = normalizeCap(opts.maxRuns);
+  if (maxChunks !== undefined) options.maxChunks = maxChunks;
+  if (maxFiles !== undefined) options.maxFiles = maxFiles;
+  if (maxRuns !== undefined) options.maxRuns = maxRuns;
+  return options;
+}
+
+/** Effective caps: the persisted creation caps bind every later run;
+ *  a runtime cap can only narrow them, never widen a resumed job. */
+function effectiveCap(
+  persisted: number | undefined,
+  runtime: number | undefined,
+  fallback: number,
+): number {
+  const caps = [normalizeCap(persisted), normalizeCap(runtime)]
+    .filter((v): v is number => v !== undefined);
+  return caps.length ? Math.min(...caps) : fallback;
+}
+
 export async function createBackfillJob(
   ctx: ToolContext,
   opts: BackfillOptions,
@@ -90,12 +130,14 @@ export async function createBackfillJob(
     (BACKFILL_SOURCES as string[]).includes(s)
   );
   if (sources.length === 0) throw new Error("at least one backfill source is required");
+  const options = persistedOptions(opts);
   const record: BackfillJobRecord = {
     job_id: crypto.randomUUID(),
     status: "running",
     namespace: opts.namespace,
     sources,
     ...(opts.ownerHash ? { ownerHash: opts.ownerHash } : {}),
+    ...(Object.keys(options).length ? { options } : {}),
     created_at: Date.now(),
     started_at: Date.now(),
     embed_model: "pending",
@@ -107,7 +149,12 @@ export async function createBackfillJob(
     per_source: {},
     checkpoint: { next_source: 0 },
   };
-  await jobStore(ctx).put(JOB_KEY(record.job_id), record);
+  await withBackfillDeadline(
+    ctx.signal,
+    "create backfill job",
+    () => jobStore(ctx).put(JOB_KEY(record.job_id), record),
+    opts.readTimeoutMs ?? DEFAULT_BACKFILL_READ_TIMEOUT_MS,
+  );
   return record;
 }
 
@@ -115,18 +162,47 @@ export async function getBackfillJob(
   ctx: ToolContext,
   jobId: string,
 ): Promise<BackfillJobRecord | null> {
-  return await jobStore(ctx).get<BackfillJobRecord>(JOB_KEY(jobId));
+  return await withBackfillDeadline(
+    ctx.signal,
+    "load backfill job",
+    () => jobStore(ctx).get<BackfillJobRecord>(JOB_KEY(jobId)),
+    DEFAULT_BACKFILL_READ_TIMEOUT_MS,
+  );
 }
 
-async function saveJob(ctx: ToolContext, record: BackfillJobRecord): Promise<void> {
-  await jobStore(ctx).put(JOB_KEY(record.job_id), record);
+async function saveJob(
+  ctx: ToolContext,
+  record: BackfillJobRecord,
+  timeoutMs = DEFAULT_BACKFILL_READ_TIMEOUT_MS,
+): Promise<void> {
+  await withBackfillDeadline(
+    ctx.signal,
+    "save backfill job progress",
+    () => jobStore(ctx).put(JOB_KEY(record.job_id), record),
+    timeoutMs,
+  );
 }
 
 // --- default durable-source listings -----------------------------------------
 
-async function defaultCatalogRows(): Promise<Array<{ provider: string; models: string[] }>> {
+async function defaultCatalogRows(
+  runner: Runner,
+): Promise<Array<{ provider: string; models: string[] }>> {
   const rows: Array<{ provider: string; models: string[] }> = [];
-  for await (const e of kv.list<{ models?: Array<{ id: string }> }>({ prefix: [CATALOG_KV_PREFIX] })) {
+  const limit = Math.max(runner.maxChunks, runner.pageSize);
+  const iterator = kv.list<{ models?: Array<{ id: string }> }>(
+    { prefix: [CATALOG_KV_PREFIX] },
+    { limit, batchSize: runner.pageSize },
+  )[Symbol.asyncIterator]();
+  while (rows.length < limit) {
+    const next = await nextWithBackfillDeadline(
+      iterator,
+      runner.ctx.signal,
+      "list catalog providers",
+      runner.readTimeoutMs,
+    );
+    if (next.done) break;
+    const e = next.value;
     const models = Array.isArray(e.value?.models)
       ? e.value.models.map((m) => m.id).filter((id) => typeof id === "string")
       : [];
@@ -135,9 +211,22 @@ async function defaultCatalogRows(): Promise<Array<{ provider: string; models: s
   return rows;
 }
 
-async function defaultSkillRecords(): Promise<ToolSkillRecord[]> {
+async function defaultSkillRecords(runner: Runner): Promise<ToolSkillRecord[]> {
   const records: ToolSkillRecord[] = [];
-  for await (const e of kv.list<ToolSkillRecord>({ prefix: [TOOL_SKILL_PREFIX] })) {
+  const limit = Math.max(runner.maxChunks, runner.pageSize);
+  const iterator = kv.list<ToolSkillRecord>(
+    { prefix: [TOOL_SKILL_PREFIX] },
+    { limit, batchSize: runner.pageSize },
+  )[Symbol.asyncIterator]();
+  while (records.length < limit) {
+    const next = await nextWithBackfillDeadline(
+      iterator,
+      runner.ctx.signal,
+      "list tool skill records",
+      runner.readTimeoutMs,
+    );
+    if (next.done) break;
+    const e = next.value;
     if (e.value && typeof e.value.tool === "string") records.push(e.value);
   }
   return records;
@@ -159,36 +248,105 @@ function makeRunner(
     lastModel = res.model;
     return res;
   };
+  const maxChunks = effectiveCap(
+    record.options?.maxChunks,
+    opts.maxChunks,
+    DEFAULT_MAX_CHUNKS,
+  );
+  const maxFiles = effectiveCap(
+    record.options?.maxFiles,
+    opts.maxFiles,
+    DEFAULT_MAX_FILES,
+  );
+  const maxRuns = effectiveCap(
+    record.options?.maxRuns,
+    opts.maxRuns,
+    DEFAULT_MAX_RUNS,
+  );
+  const pageSize = Math.max(
+    1,
+    Math.floor(opts.pageSize ?? DEFAULT_BACKFILL_PAGE_SIZE) ||
+      DEFAULT_BACKFILL_PAGE_SIZE,
+  );
+  const readTimeoutMs = Math.max(
+    1,
+    Math.floor(opts.readTimeoutMs ?? DEFAULT_BACKFILL_READ_TIMEOUT_MS) ||
+      DEFAULT_BACKFILL_READ_TIMEOUT_MS,
+  );
+  const progressIntervalMs = Math.max(
+    0,
+    Math.floor(
+      opts.progressIntervalMs ?? DEFAULT_BACKFILL_PROGRESS_INTERVAL_MS,
+    ) || 0,
+  );
   // The ingester gets the job's caps (notably the KV handle): without
   // them it writes to the in-isolate MEM map and search never sees the
   // backfilled chunks (Packet 3 fix, proven by the HTTP backfill test).
-  const ingester = createRagIngester({ embed: recordingEmbed, caps: ctx.caps });
-  const maxChunks = opts.maxChunks ?? DEFAULT_MAX_CHUNKS;
+  // It also gets the job signal so a deadline stops embed/write work
+  // between batches instead of only abandoning the await.
+  const ingester = createRagIngester({
+    embed: recordingEmbed,
+    caps: ctx.caps,
+    signal: ctx.signal,
+    cacheExisting: true,
+  });
+  let lastProgressSave = 0;
   const runner: Runner = {
     ctx,
     record,
     opts,
     ingester,
     maxChunks,
+    maxFiles,
+    maxRuns,
+    pageSize,
+    readTimeoutMs,
     boundedStop: false,
     model: () => lastModel,
     remaining() {
       return Math.max(0, maxChunks - record.chunks_added);
     },
+    checkDeadline(label) {
+      throwIfAborted(ctx.signal, label);
+    },
+    bounded(label, operation, timeoutMs) {
+      return withBackfillDeadline(ctx.signal, label, operation, timeoutMs);
+    },
+    async progress(source, stats, force = false) {
+      record.current_source = source;
+      record.progress = {
+        source,
+        scanned: stats.scanned,
+        indexed: stats.indexed,
+        chunks: stats.chunks,
+        dupes: stats.dupes,
+        updated_at: Date.now(),
+      };
+      if (lastModel !== "unknown") record.embed_model = lastModel;
+      const now = Date.now();
+      if (
+        !force && progressIntervalMs > 0 &&
+        now - lastProgressSave < progressIntervalMs
+      ) return;
+      lastProgressSave = now;
+      await saveJob(ctx, record, readTimeoutMs);
+    },
     async emit(drafts) {
+      runner.checkDeadline("index backfill chunks");
       const room = runner.remaining();
       if (room <= 0 || drafts.length === 0) {
+        if (room <= 0 && drafts.length > 0) runner.boundedStop = true;
         return { indexed: 0, dupes: 0, failed: 0 };
       }
       const slice = drafts.slice(0, room);
+      if (slice.length < drafts.length) runner.boundedStop = true;
       ingester.ingestDrafts(slice);
-      const stats = await ingester.flush();
+      const stats = await runner.bounded(
+        "index backfill chunks",
+        () => ingester.flush(),
+      );
       record.chunks_added += stats.indexed;
       record.dupes_skipped += stats.duplicatesSkipped;
-      if (stats.indexed + stats.duplicatesSkipped < slice.length) {
-        // Some drafts neither indexed nor deduped: embedder/write failure.
-        // They are NOT retried in this run; the source records the loss.
-      }
       if (runner.remaining() <= 0) runner.boundedStop = true;
       return {
         indexed: stats.indexed,
@@ -218,12 +376,16 @@ async function runTraceSource(runner: Runner): Promise<BackfillSourceStats> {
   // listTraces reports counts only — the spans come from getTrace().
   for (const t of listTraces(256)) {
     if (runner.remaining() <= 0) break;
+    runner.checkDeadline("scan trace ring");
     const rec = getTrace(t.id);
     if (!rec) continue;
     const drafts: RagChunk[] = [];
     for (const span of rec.spans) {
       if (span.name !== "tool") continue;
-      const chunk = await traceSpanToChunk(span, t.id, namespace);
+      const chunk = await runner.bounded(
+        "build trace chunks",
+        () => traceSpanToChunk(span, t.id, namespace),
+      );
       if (chunk) drafts.push(chunk);
     }
     if (drafts.length === 0) continue;
@@ -233,6 +395,7 @@ async function runTraceSource(runner: Runner): Promise<BackfillSourceStats> {
     stats.chunks += res.indexed;
     stats.dupes += res.dupes;
     if (res.failed > 0) stats.errors.push(`trace ${rec.id.slice(0, 8)}: ${res.failed} chunks failed`);
+    await runner.progress("trace", stats);
   }
   return stats;
 }
@@ -243,16 +406,34 @@ async function runCatalogSource(runner: Runner): Promise<BackfillSourceStats> {
   let rows: Array<{ provider: string; models: string[] }>;
   try {
     rows = runner.opts.catalogRows
-      ? await runner.opts.catalogRows()
-      : await defaultCatalogRows();
+      ? await runner.bounded(
+        "list catalog providers",
+        () => runner.opts.catalogRows!(),
+        runner.readTimeoutMs,
+      )
+      : await defaultCatalogRows(runner);
   } catch (e) {
+    if (isBackfillDeadlineError(e)) throw e;
     stats.errors.push(`catalog list failed: ${String((e as Error)?.message ?? e).slice(0, 200)}`);
     return stats;
   }
-  const drafts: RagChunk[] = [];
+  let drafts: RagChunk[] = [];
+  const flushDrafts = async () => {
+    if (drafts.length === 0) return;
+    const batch = drafts;
+    drafts = [];
+    const res = await runner.emit(batch);
+    stats.indexed += res.indexed;
+    stats.chunks += res.indexed;
+    stats.dupes += res.dupes;
+    if (res.failed > 0) stats.errors.push(`${res.failed} catalog chunks failed to index`);
+    await runner.progress("catalog", stats);
+  };
   for (const row of rows) {
+    if (runner.remaining() <= 0) break;
+    runner.checkDeadline("build catalog chunks");
     stats.scanned++;
-    drafts.push(await buildChunkDraft({
+    drafts.push(await runner.bounded("build catalog chunks", () => buildChunkDraft({
       kind: "doc",
       namespace,
       text: `catalog provider ${row.provider} — models (${row.models.length}): ${row.models.slice(0, 40).join(", ")}`,
@@ -260,13 +441,10 @@ async function runCatalogSource(runner: Runner): Promise<BackfillSourceStats> {
       source: `catalog:${row.provider}`,
       links: {},
       meta: { provider: row.provider, modelCount: row.models.length },
-    }));
+    })));
+    if (drafts.length >= Math.min(64, runner.remaining())) await flushDrafts();
   }
-  const res = await runner.emit(drafts);
-  stats.indexed += res.indexed;
-  stats.chunks += res.indexed;
-  stats.dupes += res.dupes;
-  if (res.failed > 0) stats.errors.push(`${res.failed} catalog chunks failed to index`);
+  await flushDrafts();
   return stats;
 }
 
@@ -276,18 +454,36 @@ async function runSkillsSource(runner: Runner): Promise<BackfillSourceStats> {
   let records: ToolSkillRecord[];
   try {
     records = runner.opts.skillRecords
-      ? await runner.opts.skillRecords()
-      : await defaultSkillRecords();
+      ? await runner.bounded(
+        "list tool skill records",
+        () => runner.opts.skillRecords!(),
+        runner.readTimeoutMs,
+      )
+      : await defaultSkillRecords(runner);
   } catch (e) {
+    if (isBackfillDeadlineError(e)) throw e;
     stats.errors.push(`skills list failed: ${String((e as Error)?.message ?? e).slice(0, 200)}`);
     return stats;
   }
-  const drafts: RagChunk[] = [];
+  let drafts: RagChunk[] = [];
+  const flushDrafts = async () => {
+    if (drafts.length === 0) return;
+    const batch = drafts;
+    drafts = [];
+    const res = await runner.emit(batch);
+    stats.indexed += res.indexed;
+    stats.chunks += res.indexed;
+    stats.dupes += res.dupes;
+    if (res.failed > 0) stats.errors.push(`${res.failed} skill chunks failed to index`);
+    await runner.progress("skills", stats);
+  };
   for (const rec of records) {
+    if (runner.remaining() <= 0) break;
+    runner.checkDeadline("build skill chunks");
     stats.scanned++;
     const total = Math.max(1, rec.calls);
     const okRate = ((rec.calls - rec.errors) / total * 100).toFixed(1);
-    drafts.push(await buildChunkDraft({
+    drafts.push(await runner.bounded("build skill chunks", () => buildChunkDraft({
       kind: "doc",
       namespace,
       text: `tool skill ${rec.tool} — ${rec.calls} calls, ${rec.errors} errors (${okRate}% ok), ${rec.repairs} repairs` +
@@ -296,13 +492,10 @@ async function runSkillsSource(runner: Runner): Promise<BackfillSourceStats> {
       source: `skill:${rec.tool}`,
       links: {},
       meta: { tool: rec.tool, calls: rec.calls, errors: rec.errors },
-    }));
+    })));
+    if (drafts.length >= Math.min(64, runner.remaining())) await flushDrafts();
   }
-  const res = await runner.emit(drafts);
-  stats.indexed += res.indexed;
-  stats.chunks += res.indexed;
-  stats.dupes += res.dupes;
-  if (res.failed > 0) stats.errors.push(`${res.failed} skill chunks failed to index`);
+  await flushDrafts();
   return stats;
 }
 
@@ -310,8 +503,10 @@ async function runSkillsSource(runner: Runner): Promise<BackfillSourceStats> {
 
 /** Run a job from its persisted checkpoint cursor to completion. Safe to
  *  call twice: sources already past the cursor are skipped, and
- *  re-indexing is content-addressed (dupes). Never throws: a job-level
- *  failure is recorded on the record with status "failed". */
+ *  re-indexing is content-addressed (dupes). A deadline/per-read timeout
+ *  ends the job "failed" with bounded_stop, partial source stats, and
+ *  the cursor still on the unfinished source so resume retries it.
+ *  Never throws for a job-level failure: it is recorded on the record. */
 export async function runBackfillJob(
   ctx: ToolContext,
   jobId: string,
@@ -320,35 +515,70 @@ export async function runBackfillJob(
   const record = await getBackfillJob(ctx, jobId);
   if (!record) throw new Error(`unknown backfill job ${jobId}`);
   if (record.status === "done") return record;
-  const runner = makeRunner(ctx, record, opts);
-  const runsCache: { runs: BackfillRun[] | null } = { runs: null };
-  const getRuns = async (): Promise<BackfillRun[]> => {
-    if (runsCache.runs === null) runsCache.runs = await collectRuns(opts);
-    return runsCache.runs;
+  const effectiveOpts: BackfillOptions = {
+    ...opts,
+    namespace: record.namespace,
+    ...(record.ownerHash ? { ownerHash: record.ownerHash } : {}),
   };
+  const runner = makeRunner(ctx, record, effectiveOpts);
+  record.status = "running";
+  record.started_at = Date.now();
+  delete record.finished_at;
+  delete record.bounded_stop;
+
+  // Chat and tool share one descriptor stream. Descriptors (not
+  // checkpoint payloads) are cached as they stream so the tool source
+  // replays them instead of listing the store a second time.
+  const runCache: BackfillRun[] = [];
+  let runCacheComplete = false;
+  async function* runStream(): AsyncIterable<BackfillRun> {
+    if (runCacheComplete) {
+      yield* runCache;
+      return;
+    }
+    for await (const run of streamRuns(runner)) {
+      runCache.push(run);
+      yield run;
+    }
+    runCacheComplete = true;
+  }
+
+  let deadlineFailed = false;
   try {
     for (let i = record.checkpoint.next_source; i < record.sources.length; i++) {
       const source = record.sources[i];
+      runner.checkDeadline(`start backfill source ${source}`);
       if (runner.remaining() <= 0) {
         runner.boundedStop = true;
         break;
       }
+      await runner.progress(source, EMPTY_STATS(), true);
       let stats: BackfillSourceStats;
       try {
         switch (source) {
           case "chat":
-            stats = await runChatSource(runner, await getRuns());
+            stats = await runChatSource(runner, runStream());
+            if (runCache.length >= runner.maxRuns) runCacheComplete = true;
             break;
           case "tool":
-            stats = await runToolSource(runner, await getRuns());
+            stats = await runToolSource(runner, runStream());
+            if (runCache.length >= runner.maxRuns) runCacheComplete = true;
             break;
           case "code": {
             stats = await runWorkspaceKind(runner, "code");
             // Repo index second, same source (VFS files + CODE_INDEX data).
-            const data = opts.codeIndexData ?? (opts.repoRoot ? await loadRepoIndex(opts.repoRoot).catch((e) => {
-              stats.errors.push(`repo index load failed: ${String((e as Error)?.message ?? e).slice(0, 200)}`);
-              return null;
-            }) : null);
+            const data = effectiveOpts.codeIndexData ??
+              (effectiveOpts.repoRoot
+                ? await runner.bounded(
+                  "load repo code index",
+                  () => loadRepoIndex(effectiveOpts.repoRoot!),
+                  Math.max(runner.readTimeoutMs, 120_000),
+                ).catch((e) => {
+                  if (isBackfillDeadlineError(e)) throw e;
+                  stats.errors.push(`repo index load failed: ${String((e as Error)?.message ?? e).slice(0, 200)}`);
+                  return null;
+                })
+                : null);
             if (data) {
               const repoStats = await runRepoCodeSource(runner, data);
               stats.scanned += repoStats.scanned;
@@ -381,26 +611,62 @@ export async function runBackfillJob(
             stats = { ...EMPTY_STATS(), errors: [`unknown source ${String(source)}`] };
         }
       } catch (e) {
+        if (isBackfillDeadlineError(e)) {
+          const partial = record.progress?.source === source
+            ? record.progress
+            : undefined;
+          stats = {
+            scanned: partial?.scanned ?? 0,
+            indexed: partial?.indexed ?? 0,
+            chunks: partial?.chunks ?? 0,
+            dupes: partial?.dupes ?? 0,
+            errors: [e.message],
+          };
+          noteSource(record, source, stats);
+          runner.boundedStop = true;
+          deadlineFailed = true;
+          break;
+        }
         stats = { ...EMPTY_STATS(), errors: [`${source}: ${String((e as Error)?.message ?? e).slice(0, 200)}`] };
       }
       noteSource(record, source, stats);
       record.checkpoint.next_source = i + 1;
-      await saveJob(ctx, record);
+      await runner.progress(source, stats, true);
     }
   } catch (e) {
-    record.status = "failed";
-    record.errors.push(`job failed: ${String((e as Error)?.message ?? e).slice(0, 300)}`);
+    if (isBackfillDeadlineError(e)) {
+      deadlineFailed = true;
+      runner.boundedStop = true;
+      record.errors.push(e.message);
+    } else {
+      record.status = "failed";
+      record.errors.push(`job failed: ${String((e as Error)?.message ?? e).slice(0, 300)}`);
+    }
   }
-  record.status = record.status === "failed" ? "failed" : "done";
+  record.status = deadlineFailed || record.status === "failed"
+    ? "failed"
+    : "done";
   record.finished_at = Date.now();
   record.bounded_stop = runner.boundedStop || undefined;
-  record.embed_model = runner.model();
-  await saveJob(ctx, record);
+  if (runner.model() !== "unknown") record.embed_model = runner.model();
+  delete record.current_source;
+  try {
+    // Final save gets its own short budget: the job signal may already
+    // be expired, and the failed/bounded record still has to land.
+    await withBackfillDeadline(
+      new AbortController().signal,
+      "save finished backfill job",
+      () => jobStore(ctx).put(JOB_KEY(record.job_id), record),
+      5_000,
+    );
+  } catch (e) {
+    console.error(`rag backfill ${record.job_id} final save failed:`, e);
+  }
   return record;
 }
 
 /** Resume an interrupted job: identical to running it — the persisted
- *  cursor skips finished sources. */
+ *  cursor skips finished sources, and persisted caps still bind. */
 export async function resumeBackfillJob(
   ctx: ToolContext,
   jobId: string,

@@ -128,12 +128,12 @@ Main moved six times on Dec 12 and Render auto-deploys main. Landings, all zero-
 
 ## P1 — Find / editor workflow
 
-- [ ] **Workspace replace across files** (safe preview + apply) not implemented; only in-file replace exists.
+- [x] **Workspace replace across files** (safe preview + apply) — DONE on branch `chat-visibility-control` (visibility-and-control packet): `ws_replace` tool (`toolbox/files/replace.ts`) — dry_run previews every match with before/after lines, apply needs explicit `match_ids` or `apply_all:true` plus the preview's `expect_sig` (refused on workspace change; per-file SHA re-checked), literal by default, `regex:true` expands `$1`. 5 tests in `tests/workspace_replace_test.ts`. Runnable from the tools workbench (form built from its schema) and by the agent in chat. Find-panel "replace in results" review UI still pending (see next line).
 - [ ] **No “replace in results” review UI** (select matches/files before applying).
 - [ ] **Search results are not grouped by file / collapsible**.
 - [ ] **No search history / saved queries**.
 - [ ] **No “open all results” / quickfix list**.
-- [ ] **Regex replacement supports literal replacement only** (no `$1` capture UX / explicit toggle).
+- [ ] **Regex replacement supports literal replacement only** (no `$1` capture UX / explicit toggle) — server side now done: `ws_replace` has `regex:true` with `$1` expansion (`chat-visibility-control` branch); the find-panel toggle/UX is still missing.
 - [ ] **Workspace search scans from in-memory cache + fs_list**; no server-side streaming/indexed search for very large workspaces.
 - [ ] **Find bar does not highlight matches inside the editor gutter/overview**.
 - [ ] **No find-in-diff / find-in-console / find-in-tool-output**.
@@ -146,7 +146,7 @@ Main moved six times on Dec 12 and Render auto-deploys main. Landings, all zero-
 - [ ] **No live diff for streaming partial `patch` strings** (JSON must parse first). Consider tolerant partial parsing.
 - [ ] **Tool result diff rendering depends on `diff` field**; normalize across tools.
 - [ ] **No side-by-side diff view** (unified only).
-- [ ] **No “apply/reject” UI for model-proposed patches** (agent executes directly).
+- [x] **No “apply/reject” UI for model-proposed patches** (agent executes directly) — DONE on branch `chat-visibility-control` (visibility-and-control packet): real hold gate in `routes/chat/patch-gate.ts` — streaming chat previews `fs_patch`/`fs_write` calls with `dry_run`, shows the diff with Apply/Reject in the transcript (`ui/chat-patch-gate.js`, reusing the timeline diff rendering), executes only on Apply, never on Reject, decision logged visibly. Opt-in only (`kono_patch_approval: true`, sent when dashboard tools:auto is on); decision endpoint `POST /v1/chat/runs/:id/patch-decision` (owner-checked); 120 s decision wait (env `KONO_PATCH_DECISION_MS`, max 600 s), timeout = reject. 14 tests (`tests/chat_patch_gate_test.ts`, `tests/chat_patch_decision_endpoint_test.ts`). Honest gaps: buffered (non-streaming) path never gates; `fs_patch_symbol` has no dry_run preview so it is out of the gate.
 - [ ] **Tool calls panel is dense on mobile**; needs progressive disclosure.
 - [ ] **No per-tool execution audit timeline** (only cards in chat).
 - [ ] **Runner/browser-tool status is subtle**; failures can look like stalls.
@@ -165,19 +165,19 @@ Main moved six times on Dec 12 and Render auto-deploys main. Landings, all zero-
 
 ## P2 — Chat / streaming
 
-- [ ] **No explicit “stalled / retrying / next tier” state machine in UI**; users see elapsed time but not cause.
+- [x] **No explicit “stalled / retrying / next tier” state machine in UI**; users see elapsed time but not cause — DONE on branch `chat-visibility-control` (visibility-and-control packet): server derives `run_state` (`routes/chat/state.ts:deriveRunState` — routing / waiting_upstream / streaming / running_tools / verifying / awaiting_patch / stalled / retrying / done) from the real routing snapshot, deadline frames and silence budget, emitted on every status + keepalive frame; the live status header shows the state with its cause (`ui/chat-deadlines.js`). 10 tests in `tests/chat_run_state_test.ts`.
 - [ ] **Streaming rendering re-renders whole message HTML on each frame** (`paint()` via `innerHTML`) — can jank on large messages.
 - [ ] **Diff blocks are re-highlighted during stream** (good) but no incremental line append.
 - [ ] **No copy-as-patch for whole assistant message** (only code blocks / tool diffs).
 - [ ] **No “show raw SSE / debug stream” toggle**.
 - [ ] **Reasoning/tool activity and answer can be hard to distinguish on long runs**.
 - [ ] **No persistent cancel confirmation / partial-result marker** beyond “stopped”.
-- [ ] **No token/cost estimate**.
+- [x] **No token/cost estimate** — DONE on branch `chat-visibility-control` (visibility-and-control packet): per-turn usage in `routes/chat/usage.ts` — upstream `usage` frames are now captured (`engine/dispatch/sse.ts`, `upstream.ts`) and replace the 4-chars-per-token estimate where the provider reports it; otherwise the footer shows `~N tokens (est.)`. Cost is honestly `unknown` — no provider price table exists anywhere in the repo, so no price is invented. 5 tests in `tests/chat_turn_usage_test.ts`.
 
 ## P2 — Workspace / builder
 
 - [ ] **Auto-fix has chain caps but limited explainability** (why it fired / why it stopped).
-- [ ] **No diff view between workspace checkpoints** in UI.
+- [x] **No diff view between workspace checkpoints** in UI — DONE (server tool) on branch `chat-visibility-control` (visibility-and-control packet): `ws_checkpoint_diff` tool (`toolbox/files/checkpoint.ts:diffSnapshots`) — added/removed/modified files with unified diffs for modified text files, read-only. 3 tests in `tests/workspace_checkpoint_diff_test.ts`. Runnable from the tools workbench and by the agent in chat; no dedicated checkpoint-picker panel was built (none existed to extend).
 - [ ] **No git status/commit UI** despite being in a git repo.
 - [ ] **Workspace file structure RAG index is not shown** to the user.
 - [ ] **No “index workspace now” action / status indicator**.

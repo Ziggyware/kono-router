@@ -29,6 +29,9 @@ for await (const { data, comment } of sse(res, signal)) {
   if (!data) continue;
   const j = JSON.parse(data);
   if (j.error) { k.errorInfo = errorFrameInfo(j); throw new Error(cleanErrorText(j.error.message) || "Chat stream failed"); }
+  // Every kono frame may carry the server-derived run state; the status
+  // header renders it (ui/chat-deadlines.js state()), never guesses it.
+  if (j.kono?.run_state && typeof j.kono.run_state === 'string') activity.runState = j.kono.run_state;
   if (degradedHeader || j.kono?.degraded === true) {
     k.degraded = true;
     k.provider = j.provider ?? k.provider;
@@ -67,6 +70,22 @@ for await (const { data, comment } of sse(res, signal)) {
     const rLabel = ChatDeadlineView.routingLabel(j.kono.routing);
     if (rLabel && rLabel !== activity.lastRoutingLabel) { activity.lastRoutingLabel = rLabel; ChatDeadlineView.record(k, rLabel, performance.now()); }
     repaint(); // Transport status is not model progress; do not call progress().
+    continue;
+  }
+  // A held model-proposed patch: show the diff with Apply / Reject. The
+  // decision is posted by ui/chat-patch-gate.js; the server unblocks the
+  // held tool round when it lands (or rejects on timeout).
+  if (j.kono?.type === 'patch_proposal') {
+    if (typeof ChatPatchGate !== 'undefined') ChatPatchGate.onProposal(m, j.kono);
+    if (j.kono.run_id) k.runId = j.kono.run_id;
+    progress('Patch proposed — waiting for your decision');
+    repaint();
+    continue;
+  }
+  if (j.kono?.type === 'patch_decision') {
+    if (typeof ChatPatchGate !== 'undefined') ChatPatchGate.onDecision(m, j.kono);
+    progress(j.kono.timed_out ? 'Patch decision timed out — rejected' : (j.kono.decision === 'apply' ? 'Patch applied' : 'Patch rejected'));
+    repaint();
     continue;
   }
   if (j.kono?.type === 'activity') {
@@ -136,7 +155,7 @@ for await (const { data, comment } of sse(res, signal)) {
   }
   if (j.provider) k.provider = j.provider;
   if (j.choices?.[0]?.finish_reason) k.finish = j.choices[0].finish_reason;
-  if (j.kono) { k.tuple = j.kono.tuple_id ?? k.tuple; k.degraded ||= j.kono.degraded === true; k.rounds = j.kono.tool_rounds ?? k.rounds; }
+  if (j.kono) { k.tuple = j.kono.tuple_id ?? k.tuple; k.degraded ||= j.kono.degraded === true; k.rounds = j.kono.tool_rounds ?? k.rounds; if (j.kono.usage) k.usage = j.kono.usage; }
   if (performance.now() - streamSave.at > (globalThis.konoTiming?.('timing_stream_save') ?? 5000)) { streamSave.at = performance.now(); saveConv(); }
   repaint();
 }

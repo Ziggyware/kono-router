@@ -1,0 +1,119 @@
+// Chat tasks: incremental live rendering — keyed task rows updated in
+// place per paint (tlUpdateTasks and the tlIndexTasksNode /
+// tlCreateTasksNode helpers), so streamed status changes appear as they
+// arrive without a full re-render, without losing expanded state, focus,
+// or scroll position. Split out of ui/chat-render-tasks.js to stay under
+// the 24 KB cohesive ceiling; loaded right after it. Classic script:
+// called at paint/stream time by the plumbing packet.
+// ---- incremental tasks rendering (keyed rows, in-place updates) ----
+// Frames carry seq; convergence is monotonic: a frame with a lower seq
+// than the row already shows is stale and ignored, and a task that
+// reached done never regresses to active/pending — a later done→active
+// frame is stale, not a reopen. A task still non-terminal when the turn
+// ends (stream aborts, user stops, deadline) renders as interrupted —
+// never done, never still-running forever. Status text/classes only;
+// node identity is preserved and innerHTML is never rebuilt.
+function tlTasksNodeFromHtml(html) {
+  const tmp = document.createElement("div");
+  tmp.innerHTML = html;
+  return tmp.firstElementChild;
+}
+function tlIndexTaskRow(root) {
+  const node = {
+    root,
+    statusEl: root.querySelector(".tl-task-status"),
+    titleEl: root.querySelector(".tl-lbl"),
+    evidenceEl: root.querySelector(".tl-task-evidence"),
+    seq: Number(root.getAttribute("data-task-seq")) || 0,
+    status: root.getAttribute("data-task-status") || "pending",
+  };
+  return node;
+}
+function tlIndexTasksNode(root) {
+  const node = { key: "tasks", kind: "tasks", root, rows: new Map() };
+  node.btn = root.querySelector(".tl-row-btn");
+  node.body = root.querySelector(".tl-body");
+  node.countsEl = node.btn ? node.btn.querySelector(".tl-tools") : null;
+  node.listEl = root.querySelector(".tl-task-list");
+  if (node.listEl) {
+    for (const rowRoot of [...node.listEl.querySelectorAll(".tl-task")]) {
+      const id = rowRoot.getAttribute("data-task-id");
+      if (id) node.rows.set(id, tlIndexTaskRow(rowRoot));
+    }
+  }
+  return node;
+}
+function tlCreateTasksNode(tasks, m, ctx) {
+  const root = tlTasksNodeFromHtml(taskEntryHtml(tasks, m, ctx));
+  return root ? tlIndexTasksNode(root) : null;
+}
+/** Apply one task's state to its row, in place. Returns false when the
+ *  frame is stale (lower seq) or would regress done→active/pending. */
+function tlUpdateTaskRow(rowNode, task, interrupted) {
+  const incomingSeq = Number.isFinite(task.seq) ? task.seq : 0;
+  if (incomingSeq < rowNode.seq) return false;
+  if (rowNode.status === "done" && task.status !== "done" && task.status !== "blocked") return false;
+  rowNode.seq = incomingSeq;
+  const isInterrupted = interrupted && (task.status === "active" || task.status === "pending");
+  const status = isInterrupted ? "interrupted" : task.status;
+  const mark = status === "interrupted" ? "○ interrupted" : taskStatusMark(task.status);
+  if (rowNode.statusEl && rowNode.statusEl.textContent !== mark) rowNode.statusEl.textContent = mark;
+  if (rowNode.titleEl && rowNode.titleEl.textContent !== task.title) rowNode.titleEl.textContent = task.title;
+  const rowCls = ["tl-task", task.status === "done" ? "tl-task-done" : "", task.status === "blocked" ? "tl-task-blocked" : "", task.status === "active" && !isInterrupted ? "tl-running" : "", isInterrupted ? "tl-task-interrupted" : ""].filter(Boolean).join(" ");
+  if (rowNode.root.className !== rowCls) rowNode.root.className = rowCls;
+  rowNode.root.setAttribute("data-task-seq", String(incomingSeq));
+  rowNode.root.setAttribute("data-task-status", task.status);
+  rowNode.status = task.status;
+  const evidence = typeof task.evidence === "string" && task.evidence ? task.evidence : null;
+  if (evidence) {
+    if (!rowNode.evidenceEl) {
+      const span = document.createElement("span");
+      span.className = "tl-task-evidence";
+      span.textContent = evidence;
+      rowNode.root.appendChild(span);
+      rowNode.evidenceEl = span;
+    } else if (rowNode.evidenceEl.textContent !== evidence) {
+      rowNode.evidenceEl.textContent = evidence;
+    }
+  } else if (rowNode.evidenceEl) {
+    rowNode.evidenceEl.remove();
+    rowNode.evidenceEl = null;
+  }
+  return true;
+}
+/** In-place update of a tasks node from a fresh snapshot entry
+ *  {type:"tasks", tasks:[{id,title,status,seq,evidence?}], interrupted?}.
+ *  Header counts, row statuses, titles, and evidence update as text;
+ *  rows are appended/removed/reordered without rebuilding the node, and
+ *  open/closed state and scroll position are never touched here. */
+function tlUpdateTasks(node, entry, m) {
+  if (!node || !node.root || !node.listEl) return;
+  const tasks = Array.isArray(entry?.tasks) ? entry.tasks : [];
+  const interrupted = entry?.interrupted === true;
+  const counts = taskCountsText(tasks);
+  if (node.countsEl && node.countsEl.textContent !== counts) node.countsEl.textContent = counts;
+  const running = tasks.some((t) => t.status === "active" && !interrupted);
+  if (node.btn) node.btn.classList.toggle("tl-running", running);
+  const seen = new Set();
+  tasks.forEach((task, idx) => {
+    if (!task || typeof task.id !== "string" || !taskIsStatus(task.status)) return;
+    seen.add(task.id);
+    let rowNode = node.rows.get(task.id);
+    if (!rowNode) {
+      const root = tlTasksNodeFromHtml(taskRowHtml(task));
+      if (!root) return;
+      rowNode = tlIndexTaskRow(root);
+      node.rows.set(task.id, rowNode);
+    }
+    tlUpdateTaskRow(rowNode, task, interrupted);
+    const at = node.listEl.children[idx];
+    if (at !== rowNode.root) node.listEl.insertBefore(rowNode.root, at ?? null);
+  });
+  for (const [id, rowNode] of [...node.rows]) {
+    if (!seen.has(id)) {
+      rowNode.root.remove();
+      node.rows.delete(id);
+    }
+  }
+}
+// ---- end incremental tasks rendering ----

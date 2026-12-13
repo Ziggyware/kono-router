@@ -20,7 +20,7 @@ Deno.test("durable workflow persists across KV reopen, executes dependencies and
   await executeTool("durable_workflow_continue",{run_id:id},{caps});assert(calls.length===2,"completed work never reruns");
   const status=value(await executeTool("durable_workflow_status",{run_id:id},{caps}));
   assert(!JSON.stringify(status).includes("Perform assigned") && !JSON.stringify(status).includes("private raw report"),"task and raw content not in status");
-  const isolated=await executeTool("durable_workflow_status",{run_id:id},{caps:{kv,namespace:namespace+"other"}}); assert(!isolated.ok,"tenant isolated");
+  const isolated=await executeTool("durable_workflow_status",{run_id:id},{caps:{kv,namespace:namespace+"other"}}); assert(!isolated.ok && (isolated as {code?:string}).code==="NAMESPACE_DENIED","tenant isolated by refusal, not silent empty");
   const listed=value(await executeTool("durable_workflow_list",{}, {caps}));assert(listed.runs.some((r:any)=>r.id===id),"discoverable");
   assert(!(await executeTool("durable_workflow_delete",{run_id:id},{caps})).ok,"deletion requires admin");
   assert((await executeTool("durable_workflow_delete",{run_id:id},{caps,admin:true})).ok,"delete works");
