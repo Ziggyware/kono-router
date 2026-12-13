@@ -105,6 +105,30 @@
   font-size: 11px;
   font-variant-numeric: tabular-nums;
 }
+/* Timeline icons: the renderer emits a bare <svg><use/></svg> with no
+   width or height, and no stylesheet ever sized .tl-ico svg — so the
+   browser renders the 24x24 symbols at the 300x150 replaced-element
+   default, with default black fill. That is the giant black square
+   (terminal) and giant black star (sparkles) swallowing the chat on
+   mobile. Pin them to the icon system's 14px stroked size. */
+#v-chat .chat .tl-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+#v-chat .chat .tl-ico svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 #v-chat .chat .tl-panel {
   border-radius: 0;
   border: 1px solid var(--line-2);
