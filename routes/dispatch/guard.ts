@@ -68,7 +68,7 @@ export interface ToolRoundOutcome {
  *  signal, so a fix to the guard applies identically at both entries. */
 export async function executeOwnedToolCalls(
   calls: unknown[],
-  opts: { span?: Span; admin?: boolean; signal?: AbortSignal; now?: number; clientNames?: string[]; caps?: ToolCaps; declaredTools?: unknown[] } = {},
+  opts: { span?: Span; admin?: boolean; signal?: AbortSignal; now?: number; clientNames?: string[]; caps?: ToolCaps; declaredTools?: unknown[]; runId?: string } = {},
 ): Promise<ToolRoundOutcome> {
   opts.signal?.throwIfAborted();
   const { mine } = partitionToolCalls(calls, { clientNames: opts.clientNames });
@@ -130,6 +130,7 @@ export async function executeOwnedToolCalls(
         // Belt and braces: the planning loop already filtered undeclared
         // calls, so this only fires if a future plan path forgets to.
         ...(allowed ? { declared: allowed } : {}),
+        runId: opts.runId,
         event: (name, attrs) => opts.span?.event(name, traceAttrs(attrs ?? {})),
       },
     )

@@ -130,15 +130,48 @@ Deno.test("remote embedding endpoint upgrades RAG indexing and search; dimension
   }
 });
 
-Deno.test("zero lexical+dense overlap still returns best-effort hits (no relevance gate)", async () => {
-  const { hybridRelevance, mmrOrder } = await import("../toolbox/vec.ts");
-  // Unit: all-zero lexical + tiny/negative dense cosines still rank.
-  const rel = hybridRelevance([0, 0, 0], [0.02, 0.41, -0.3]);
-  assert(rel[1] > rel[0] && rel[0] > rel[2], `fallback ranks by dense: ${rel.join(",")}`);
-  const order = mmrOrder(rel, [new Int8Array(4), new Int8Array(4), new Int8Array(4)], 2, 0.7);
-  assert(order[0] === 1, `mmr picks densest first: ${order.join(",")}`);
-  const empty = mmrOrder([0, 0], [new Int8Array(2), new Int8Array(2)], 2, 0.7);
-  assert(empty.length === 2, "all-zero relevance still returns candidates");
+Deno.test("below-threshold queries return no hits (relevance gate replaces best-effort)", async () => {
+  // REWRITTEN (Packet 2) from the old no-gate contract, quoted here so the
+  // change is explicit, not a silent deletion. Old test name:
+  //   "zero lexical+dense overlap still returns best-effort hits (no relevance gate)"
+  // Old unit assertions (retired — they asserted the no-gate behavior):
+  //   const rel = hybridRelevance([0, 0, 0], [0.02, 0.41, -0.3]);
+  //   assert(rel[1] > rel[0] && rel[0] > rel[2], `fallback ranks by dense: ${rel.join(",")}`);
+  //   const order = mmrOrder(rel, [new Int8Array(4), new Int8Array(4), new Int8Array(4)], 2, 0.7);
+  //   assert(order[0] === 1, `mmr picks densest first: ${order.join(",")}`);
+  //   const empty = mmrOrder([0, 0], [new Int8Array(2), new Int8Array(2)], 2, 0.7);
+  //   assert(empty.length === 2, "all-zero relevance still returns candidates");
+  // Old HTTP assertion (retired):
+  //   assert(found.json.hits?.length >= 1, "paraphrase query must return best-effort hits, not empty");
+  // New contract: the fusion gate (toolbox/rag-fusion.ts) returns only
+  // above-threshold hits. The 0.41 dense paraphrase still survives the
+  // hash-384 floor (0.10); 0.02 noise and all-zero evidence return nothing.
+  // Monotonic dense ordering is preserved among the survivors.
+  const { fuseAndRank } = await import("../toolbox/rag-fusion.ts");
+  const ranked = fuseAndRank({
+    lexical: [0, 0, 0],
+    dense: [0.02, 0.41, -0.3],
+    at: [1000, 1000, 1000],
+    model: "hash-384",
+    mode: "hybrid",
+  });
+  assert(ranked.length === 1 && ranked[0].index === 1, `only the above-floor paraphrase survives: ${JSON.stringify(ranked)}`);
+  const ordered = fuseAndRank({
+    lexical: [0, 0, 0],
+    dense: [0.5, 0.3, 0.15],
+    at: [1000, 1000, 1000],
+    model: "hash-384",
+    mode: "hybrid",
+  });
+  assert(ordered.map((h) => h.index).join(",") === "0,1,2", `dense order preserved among survivors: ${ordered.map((h) => h.index)}`);
+  const empty = fuseAndRank({
+    lexical: [0, 0],
+    dense: [0, 0],
+    at: [1000, 1000],
+    model: "hash-384",
+    mode: "hybrid",
+  });
+  assert(empty.length === 0, "all-zero relevance returns zero hits under the gate");
 
   const prevLocal = Deno.env.get("KONO_EMBED_LOCAL");
   const prevUrl = Deno.env.get("KONO_EMBED_URL");
@@ -158,9 +191,28 @@ Deno.test("zero lexical+dense overlap still returns best-effort hits (no relevan
       ],
     }, ns);
     assert(indexed.status === 200, JSON.stringify(indexed.json));
+    // Zero-overlap paraphrase under hash-384: max cosine ~0.0, below the
+    // 0.10 floor — gated to zero hits (was: best-effort hits, not empty).
     const found = await post("/v1/rag/search", { collection: "notes", query: "Eiffel Tower Paris" }, ns);
     assert(found.status === 200, JSON.stringify(found.json));
-    assert(found.json.hits?.length >= 1, "paraphrase query must return best-effort hits, not empty");
+    assert(found.json.hits?.length === 0, `below-threshold paraphrase returns no hits: ${JSON.stringify(found.json.hits)}`);
+    assert(found.json.gated === true, "response is marked gated");
+    assert(typeof found.json.threshold?.dense_floor === "number", "threshold calibration reported");
+    // Control: a query with real lexical signal still returns hits — the
+    // gate starves noise, not matches.
+    const control = await post("/v1/rag/search", { collection: "notes", query: "quantum widget calibration flux capacitor" }, ns);
+    assert(control.status === 200 && control.json.hits?.length >= 1, `real match still returned: ${JSON.stringify(control.json.hits)}`);
+    // New Packet 2 params: kind selection runs the multi-kind orchestrator
+    // (rag-chat is empty in this namespace, so no hits — but the gated
+    // shape and the kind echo prove the branch ran).
+    const kinds = await post("/v1/rag/search", { collection: "notes", query: "quantum widget", kinds: ["chat"], mode: "hybrid" }, ns);
+    assert(kinds.status === 200, JSON.stringify(kinds.json));
+    assert(kinds.json.gated === true && kinds.json.hits?.length === 0, `kind search is gated: ${JSON.stringify(kinds.json).slice(0, 300)}`);
+    assert(Array.isArray(kinds.json.kinds) && kinds.json.kinds.includes("chat"), "kinds echoed");
+    // Invalid params are rejected, not silently ignored.
+    assert((await post("/v1/rag/search", { query: "x", kinds: ["nope"] }, ns)).status === 400, "unknown kind rejected");
+    assert((await post("/v1/rag/search", { query: "x", filters: { bogus: 1 } }, ns)).status === 400, "unknown filter rejected");
+    assert((await post("/v1/rag/search", { query: "x", threshold: 2 }, ns)).status === 400, "out-of-range threshold rejected");
   } finally {
     if (prevLocal === undefined) Deno.env.delete("KONO_EMBED_LOCAL"); else Deno.env.set("KONO_EMBED_LOCAL", prevLocal);
     if (prevUrl === undefined) Deno.env.delete("KONO_EMBED_URL"); else Deno.env.set("KONO_EMBED_URL", prevUrl);

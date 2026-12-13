@@ -214,6 +214,52 @@ Batch calls can be sent as `{ "calls": [...] }` (at most 16 calls per request). 
 
 Routes marked **admin-guarded** require `x-admin-secret` when `ADMIN_SECRET` is configured; when that secret is unset, the guard does not require a credential. The router API key and admin secret are separate controls.
 
+### Filling the knowledge index after deploy (RAG backfill)
+
+A fresh deploy starts with an **empty** knowledge index: nothing is
+searchable until it is indexed. Automatic indexing (chat checkpoints,
+tool calls, sampled trace spans) covers everything from deploy onward,
+but history — past conversations, the workspace, the catalog, learned
+skills — needs one backfill run. Full reference: [docs/rag.md](docs/rag.md).
+
+1. **Start the job** (admin; replace the host and secret):
+   ```bash
+   curl -X POST https://kono-router.onrender.com/v1/rag/backfill \
+     -H 'Content-Type: application/json' \
+     -H "x-admin-secret: $ADMIN_SECRET" \
+     -H 'x-kono-session: shared' \
+     -d '{"sources":["chat","tool","code","docs","trace","eval","catalog","skills"]}'
+   ```
+   The sources run in that order. `chat`/`tool` are scoped to the
+   caller's own owner hash by default, so a backfill never ingests
+   another owner's conversations; pass `owner_hash` explicitly only to
+   scope to a different owner. The response is `202 { job_id,
+   status: "running" }` — the job runs in the background.
+2. **Watch progress** by polling the job (or the dashboard RAG panel,
+   which polls it for you):
+   ```bash
+   curl https://kono-router.onrender.com/v1/rag/jobs/<job_id> \
+     -H "x-admin-secret: $ADMIN_SECRET" -H 'x-kono-session: shared'
+   ```
+   Each source reports scanned/indexed/chunks/dupes/errors; the record
+   is persisted after every source, so a restart resumes cleanly.
+3. **"Done" looks like** `"status": "done"` with `errors: []`,
+   `chunks_added` > 0 for the sources that had anything to index, and
+   `embed_model` naming the model that embedded them (`eval` always
+   reports 0 — there is no durable eval store yet). `GET
+   /v1/rag/collections` should then show `rag-chat`, `rag-tool`,
+   `rag-code`, `rag-docs`, `rag-trace` with chunks; a second identical
+   run is a free no-op (all dupes).
+4. **If a job is interrupted**, resume it instead of starting over:
+   `POST /v1/rag/backfill {"resume_job_id": "<job_id>"}` continues
+   from the persisted cursor. A job that finished with errors can be
+   re-run; already-indexed chunks dedupe.
+5. **If a collection's model goes stale** (its `embed_model` differs
+   from the model the server now uses), repair it with `POST
+   /v1/rag/collections/<name>/reindex` — the dashboard shows a warning
+   with a one-click reindex for exactly this case.
+
+
 ## Routing and model lanes
 
 `constants.ts` is the server source for virtual lane IDs and route defaults; `ui/config.js` holds browser defaults and is tested against those constants.

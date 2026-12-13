@@ -10,6 +10,7 @@ import type { Json } from "../tools-text.ts";
 import { parseToolArguments } from "./args.ts";
 import { normalizeToolName, resolveTool } from "./registry.ts";
 import type { ToolExecution } from "./registry.ts";
+import { ingestToolCall } from "../toolbox/rag-ingest.ts";
 
 // ---------------------------------------------------------------------------
 // 5. EXECUTION SANDBOX
@@ -35,6 +36,10 @@ export interface ExecuteOptions {
    *  any argument work runs — the execution-level half of read-only modes.
    *  Absent means no enforcement (REST/compile callers keep today's behavior). */
   declared?: Iterable<string>;
+  /** Run the batch belongs to (chat run id). When present, each executed
+   *  call is indexed for RAG (Packet 3 hook, fire-and-forget); without
+   *  it the hook skips indexing — there is no run to link the call to. */
+  runId?: string;
 }
 
 
@@ -365,6 +370,34 @@ export async function executeToolCalls(
     const run = async () => {
       const execution = await executeTool(name, call.arguments, options);
       results[index] = { id: call.id, name: execution.tool ?? (normalizeToolName(name) || name), execution };
+      // RAG hook (Packet 3): index the call + its result as one unit.
+      // Fire-and-forget — ingestToolCall only enqueues and never throws,
+      // and a dead embedder must never fail the call. Skipped without a
+      // runId (nothing to link the call to) and for BATCH_LIMIT pseudo
+      // results (a batch-shape artifact, not a tool outcome). Result text
+      // comes from toolResultContent(), already capped at 64 KiB.
+      if (options.runId && !("code" in execution && execution.code === "BATCH_LIMIT")) {
+        try {
+          const code = "code" in execution ? execution.code : undefined;
+          ingestToolCall({
+            namespace: options.caps?.namespace ?? "shared",
+            runId: options.runId,
+            call: {
+              id: call.id,
+              name: results[index]!.name,
+              arguments: call.arguments,
+            },
+            result: {
+              ok: execution.ok,
+              text: toolResultContent(execution),
+              ms: execution.ms,
+              ...(code ? { code } : {}),
+            },
+          });
+        } catch {
+          // Indexing must never fail a tool call.
+        }
+      }
     };
     if (!isStatefulTool(name)) await run();
     else {

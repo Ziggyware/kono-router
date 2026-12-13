@@ -366,6 +366,23 @@
             <span class="dim" id="rag-index-status"></span>
           </div>
           <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center">
+            <fieldset style="border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:0">
+              <legend class="dim">Backfill sources</legend>
+              <label><input type="checkbox" class="rag-bf-src" value="chat" checked> chat</label>
+              <label><input type="checkbox" class="rag-bf-src" value="tool" checked> tool</label>
+              <label><input type="checkbox" class="rag-bf-src" value="code" checked> code</label>
+              <label><input type="checkbox" class="rag-bf-src" value="docs" checked> docs</label>
+              <label><input type="checkbox" class="rag-bf-src" value="trace" checked> trace</label>
+              <label><input type="checkbox" class="rag-bf-src" value="eval" checked> eval</label>
+              <label><input type="checkbox" class="rag-bf-src" value="catalog" checked> catalog</label>
+              <label><input type="checkbox" class="rag-bf-src" value="skills" checked> skills</label>
+            </fieldset>
+            <button type="button" class="btn q" id="rag-backfill">run backfill</button>
+            <span class="dim" id="rag-backfill-status"></span>
+          </div>
+          <div class="dim" id="rag-backfill-summary" style="margin-top:6px"></div>
+          <div class="dim" id="rag-model-warning" style="margin-top:6px"></div>
+          <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center">
             <input id="rag-query" size="42" placeholder="Search the knowledge index…" aria-label="RAG search query">
             <button type="button" class="btn q" id="rag-search">search</button>
             <span class="dim" id="rag-search-meta"></span>

@@ -7,7 +7,7 @@ import { detectStall, nextStallTurn } from "../../engine/stall.ts";
 import { shouldExposeReasoning, unusableCompletionMessage } from "../../engine/dispatch/reasoning.ts";
 import type { RewardSignal } from "../../learning.ts";
 import type { Delta, Json, ToolCallDelta } from "../../types.ts";
-import { errText, logErr, mergeToolCalls, strictErrors } from "../../util.ts";
+import { errText, logErr, mergeToolCalls, strictErrors, toolNamespace } from "../../util.ts";
 import { degradedSse, executeOwnedToolCalls, gradeToolCalls, learnToolVerdict, toolVerdictLessons } from "../chat-dispatch.ts";
 import type { Dispatched, ToolCallVerdict } from "../chat-dispatch.ts";
 import { finalizeLearning } from "../chat-learning.ts";
@@ -70,6 +70,7 @@ const checkpointNow = async (
     finishReason: snap.finishReason,
     force: snap.force,
     lastSavedAtMs: state.lastCheckpointSavedAt,
+    namespace: toolNamespace(c),
   });
   state.lastCheckpointSavedAt = savedAtMs;
   if (result.ok) state.checkpointSeq = result.seq;
@@ -219,7 +220,7 @@ try {
                 arguments: call.function?.arguments ?? "", round: toolRound + 1, state: "pending" as const,
                 note: "deferred: batch exceeded 32 calls per round",
               }));
-              const outcome = await state.lifetime.wait(async () => (executeOwnedToolCalls(roundCalls, { span: roundSpan, signal: master.signal, admin: isAdminContext(c), clientNames: clientToolNames, caps: toolCaps(c, state.reqModel, body.kono_runner === true), declaredTools })));
+              const outcome = await state.lifetime.wait(async () => (executeOwnedToolCalls(roundCalls, { span: roundSpan, signal: master.signal, admin: isAdminContext(c), clientNames: clientToolNames, runId: state.runId, caps: toolCaps(c, state.reqModel, body.kono_runner === true), declaredTools })));
               if (outcome.loop) {
                 for (const call of roundCalls) seenCalls.add(call.id);
                 roundSpan.end("ok", { executed: outcome.executed.length, failures: outcome.executed.filter((e) => !e.ok).length });

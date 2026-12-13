@@ -205,9 +205,15 @@ export const errText = (e: unknown) => (e instanceof Error ? e.message : String(
 // ---------------------------------------------------------------------------
 
 /** Tenant/tool namespace: one header scopes files, memory, RAG and clipboard.
- *  Absent header → a shared namespace, never another tenant's. */
+ *  Absent header → a shared namespace, never another tenant's.
+ *  A context without a request (internal calls, minimal test stubs) also
+ *  resolves to "shared" rather than throwing — the checkpoint/tail-error
+ *  path must never crash on namespace resolution. */
 export function toolNamespace(c: Context): string {
-  const raw = c.req.header("x-kono-session") ?? c.req.header("x-nokey-session") ?? c.req.header("x-session-id") ?? "";
+  // NB: call header() as a method of req (req?.header?.(...)) — extracting
+  // it first would drop the `this` binding Hono's implementation needs.
+  const req = (c as unknown as { req?: { header?: (name: string) => string | undefined } } | null | undefined)?.req;
+  const raw = req?.header?.("x-kono-session") ?? req?.header?.("x-nokey-session") ?? req?.header?.("x-session-id") ?? "";
   return normalizeToolName(raw).slice(0, 48) || "shared";
 }
 

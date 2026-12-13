@@ -18,6 +18,8 @@ import {
 } from "./vec.ts";
 import { extractPage, httpFetch } from "./web.ts";
 import { embedTexts } from "./vector.ts";
+import { assertRagChunk, validateScope } from "./rag-schema.ts";
+import type { RagKind, RagLinks, RagScope } from "./rag-schema.ts";
 import type { Json, ToolContext, ToolSpec } from "./types.ts";
 
 interface Chunk {
@@ -31,6 +33,15 @@ interface Chunk {
   hash: string;
   at: number;
   meta?: Json;
+  /** Multi-signal schema (Packet 1): kind, scope and links are required
+   *  on every chunk the ingester writes; legacy `default`-collection
+   *  chunks predate them and stay readable without them. */
+  kind?: RagKind;
+  scope?: RagScope;
+  links?: RagLinks;
+  /** Embedder that produced `vec`; dims of `vec`. */
+  embed_model?: string;
+  dims?: number;
 }
 
 interface Collection {
@@ -44,7 +55,7 @@ interface Collection {
   embed_model?: string;
 }
 
-const MAX_CHUNKS = 5000;
+export const MAX_CHUNKS = 5000;
 const MAX_DOC_CHARS = 2_000_000;
 
 const ragStore = (ctx: ToolContext) => store(ctx.caps);
@@ -82,6 +93,46 @@ async function allChunks(ctx: ToolContext, coll: string): Promise<Chunk[]> {
   return rows.map((r) => r.value).filter((c) =>
     c && typeof c.text === "string"
   );
+}
+
+/** List the chunks of one collection that belong to `namespace`. Scope is
+ *  enforced at the RAG layer itself (D1): a missing namespace is refused;
+ *  a context whose tenant differs from the requested namespace sees
+ *  nothing (the store is tenant-prefixed too, so this is a second lock);
+ *  and stored chunks are filtered by their recorded scope, so a search
+ *  scoped to N never sees namespace M — even for chunks written before
+ *  scope existed, which carry no scope and are excluded. */
+export async function listChunksScoped(
+  ctx: ToolContext,
+  coll: string,
+  namespace: string,
+): Promise<Chunk[]> {
+  validateScope({ namespace });
+  const ns = namespace.trim();
+  const ctxNamespace = ctx.caps?.namespace ?? "shared";
+  if (ctxNamespace !== ns) return [];
+  const chunks = await allChunks(ctx, coll);
+  return chunks.filter((c) => c.scope?.namespace === ns);
+}
+
+/** Store one fully-embedded RAG chunk (schema-level writer for the
+ *  ingester in toolbox/rag-ingest.ts). Refuses drafts (embed pending) and
+ *  scope-less chunks, and refuses to write a chunk under a context whose
+ *  tenant is not the chunk's namespace — the writer never invents scope
+ *  or strands a chunk in another tenant's keyspace. */
+export async function putRagChunk(
+  ctx: ToolContext,
+  chunk: Chunk,
+): Promise<void> {
+  assertRagChunk(chunk);
+  const ns = chunk.scope.namespace;
+  const ctxNamespace = ctx.caps?.namespace ?? "shared";
+  if (ctxNamespace !== ns) {
+    throw new Error(
+      `RAG chunk namespace "${ns}" does not match context namespace "${ctxNamespace}"`,
+    );
+  }
+  await ragStore(ctx).put(chunkKey(chunk.coll, chunk.id), chunk);
 }
 
 /** Fetch and read a URL as ingestion source. */

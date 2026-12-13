@@ -16,6 +16,10 @@ import {
   RUN_CHECKPOINT_TTL_MS,
   saveRunCheckpoint,
 } from "./checkpoint.ts";
+import {
+  ingestChatTurn,
+  type ChatMessageInput,
+} from "../../toolbox/rag-ingest.ts";
 import type {
   CheckpointSaveResult,
   CheckpointSummary,
@@ -23,6 +27,118 @@ import type {
   RunCheckpoint,
   RunStatus,
 } from "./checkpoint.ts";
+
+// --- RAG indexing hook (Packet 3) -------------------------------------------
+// checkpointTurn() is the one save path both chat loops use, so it is the
+// one place a chat turn can be indexed without a second pipeline. The hook
+// is fire-and-forget: it only enqueues (Packet 1's ingester never throws),
+// and a dead embedder or bad input must never fail a turn or a save.
+//
+// Packet 1 skipped non-string message content; the wiring here FLATTENS
+// it first: OpenAI part arrays join their text parts, assistant tool_calls
+// render as `tool_calls: name(args)`, image/audio parts are dropped
+// (nothing textual to index). RAG output is never re-indexed: the ingester
+// drops it via its origin/text loop guard.
+
+export interface FlattenedChatMessage {
+  role: string;
+  content: string;
+  origin?: string;
+}
+
+const MAX_TOOL_CALL_ARGS_CHARS = 500;
+
+/** Flatten one checkpoint message to indexable text, or null when it
+ *  carries nothing textual (blank content, image-only parts). */
+export function flattenMessageContent(
+  message: unknown,
+): FlattenedChatMessage | null {
+  if (!message || typeof message !== "object") return null;
+  const m = message as Record<string, unknown>;
+  const role = typeof m.role === "string" && m.role ? m.role : "user";
+  const origin = typeof m.origin === "string" ? m.origin : undefined;
+  const content = m.content;
+  let text = "";
+  if (typeof content === "string") {
+    text = content;
+  } else if (Array.isArray(content)) {
+    const parts: string[] = [];
+    for (const part of content) {
+      if (!part || typeof part !== "object") continue;
+      const p = part as Record<string, unknown>;
+      if (p.type === "text" && typeof p.text === "string") parts.push(p.text);
+      else if (p.type === "refusal" && typeof p.refusal === "string") {
+        parts.push(p.refusal);
+      }
+      // image_url / input_audio / file parts carry no indexable text.
+    }
+    text = parts.join("");
+  } else if (content !== null && content !== undefined) {
+    text = String(content);
+  }
+  if (!text.trim()) {
+    // Assistant messages with tool_calls and no text still name the call:
+    // render `tool_calls: name(args), name(args)`.
+    const calls = m.tool_calls;
+    if (Array.isArray(calls) && calls.length > 0) {
+      const rendered: string[] = [];
+      for (const call of calls) {
+        if (!call || typeof call !== "object") continue;
+        const fn = (call as Record<string, unknown>).function as
+          | Record<string, unknown>
+          | undefined;
+        const name = typeof fn?.name === "string"
+          ? fn.name
+          : typeof (call as Record<string, unknown>).name === "string"
+          ? String((call as Record<string, unknown>).name)
+          : "unknown";
+        const args = typeof fn?.arguments === "string" ? fn.arguments : "";
+        rendered.push(
+          `${name}(${args.slice(0, MAX_TOOL_CALL_ARGS_CHARS)})`,
+        );
+      }
+      if (rendered.length > 0) text = `tool_calls: ${rendered.join(", ")}`;
+    }
+  }
+  if (!text.trim()) return null;
+  return { role, content: text, ...(origin ? { origin } : {}) };
+}
+
+/** Enqueue one saved turn for RAG indexing. Fire-and-forget: returns void
+ *  synchronously, never throws. Messages are flattened first (see above);
+ *  namespace defaults to "shared" (the request's toolNamespace when the
+ *  caller passes it); ownerHash is the conversation owner's hash for
+ *  audit (D1 — never a key by itself). */
+export function hookCheckpointTurnForRag(args: {
+  namespace?: string;
+  runId: string;
+  ownerHash?: string;
+  conversationId?: string;
+  messages: unknown[];
+}): void {
+  try {
+    if (!args || typeof args !== "object") return;
+    if (typeof args.runId !== "string" || !args.runId) return;
+    if (!Array.isArray(args.messages) || args.messages.length === 0) return;
+    const flattened: ChatMessageInput[] = [];
+    for (const m of args.messages) {
+      const f = flattenMessageContent(m);
+      if (f) flattened.push(f);
+    }
+    if (flattened.length === 0) return;
+    ingestChatTurn({
+      namespace: args.namespace?.trim() || "shared",
+      runId: args.runId,
+      ...(args.ownerHash ? { ownerHash: args.ownerHash } : {}),
+      ...(args.conversationId
+        ? { conversationId: args.conversationId }
+        : {}),
+      messages: flattened,
+    });
+  } catch {
+    // Indexing must never fail a turn or a checkpoint save.
+  }
+}
 
 function toSummary(cp: RunCheckpoint): CheckpointSummary {
   return manifestToSummary(toManifest(cp, "", 0));
@@ -143,6 +259,12 @@ export async function checkpointTurn(args: {
   force?: boolean;
   lastSavedAtMs?: number;
   nowMs?: number;
+  /** Tool namespace the turn ran in (x-kono-session); defaults to
+   *  "shared" for RAG scoping when the caller does not pass it. */
+  namespace?: string;
+  /** Conversation id when the caller knows it (chat loops do not track
+   *  one today, so this is usually absent — runId links the turn). */
+  conversationId?: string;
 }): Promise<{ result: CheckpointSaveResult; savedAtMs: number | undefined }> {
   const now = args.nowMs ?? Date.now();
   if (!args.force && !checkpointDue(args.lastSavedAtMs, now)) {
@@ -180,6 +302,19 @@ export async function checkpointTurn(args: {
     };
   }
   const result = saved;
+  // Index the turn only once it is durably saved: a failed save must not
+  // index messages the checkpoint does not hold, and the throttled path
+  // above returns early (the next real save indexes the fuller history —
+  // content-addressed ids make re-indexing free). Fire-and-forget.
+  if (result.ok) {
+    hookCheckpointTurnForRag({
+      namespace: args.namespace,
+      runId: args.runId,
+      ownerHash: args.owner,
+      conversationId: args.conversationId,
+      messages: args.messages,
+    });
+  }
   return { result, savedAtMs: result.ok ? now : args.lastSavedAtMs };
 }
 

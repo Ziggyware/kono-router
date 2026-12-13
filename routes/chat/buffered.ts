@@ -8,7 +8,7 @@ import { shouldExposeReasoning } from "../../engine/dispatch/reasoning.ts";
 import { failureSignature } from "../../learning.ts";
 import type { RewardSignal } from "../../learning.ts";
 import type { CompletionResult, ScoredCandidate } from "../../types.ts";
-import { errText, logErr, strictErrors } from "../../util.ts";
+import { errText, logErr, strictErrors, toolNamespace } from "../../util.ts";
 import { degradedCompletion, executeOwnedToolCalls, gradeToolCalls, learnToolVerdict, toolVerdictLessons } from "../chat-dispatch.ts";
 import type { ToolCallVerdict } from "../chat-dispatch.ts";
 import { finalizeLearning, verifyJsonAnswer, verifyMathAnswer } from "../chat-learning.ts";
@@ -68,6 +68,7 @@ const buffered = async (): Promise<Response> => {
               finishReason: snap.finishReason,
               force: snap.force,
               lastSavedAtMs: state.lastCheckpointSavedAt,
+              namespace: toolNamespace(c),
             });
             state.lastCheckpointSavedAt = savedAtMs;
             if (result.ok) state.checkpointSeq = result.seq;
@@ -173,7 +174,7 @@ const buffered = async (): Promise<Response> => {
                 arguments: call.function?.arguments ?? "", round: toolRound + 1, state: "pending" as const,
                 note: "deferred: batch exceeded 32 calls per round",
               }));
-              const outcome = await state.lifetime.wait(async () => (executeOwnedToolCalls(roundCalls, { span: roundSpan, signal: master.signal, admin: isAdminContext(c), clientNames: clientToolNames, caps: toolCaps(c, state.reqModel, body.kono_runner === true), declaredTools })));
+              const outcome = await state.lifetime.wait(async () => (executeOwnedToolCalls(roundCalls, { span: roundSpan, signal: master.signal, admin: isAdminContext(c), clientNames: clientToolNames, runId: state.runId, caps: toolCaps(c, state.reqModel, body.kono_runner === true), declaredTools })));
               if (outcome.loop) {
                 for (const call of roundCalls) seenCalls.add(call.id);
                 toolLog.push(...toolRoundDisplay(outcome, res.toolCalls ?? [], res.content).map((entry) => ({ ...entry, round: toolRound + 1 })));

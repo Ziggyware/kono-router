@@ -2641,7 +2641,7 @@
         ],
         "operationId": "ragSearch",
         "summary": "Hybrid search a RAG collection",
-        "description": "BM25 + dense cosine fused with reciprocal rank fusion, diversified with MMR, packed into a character budget with source citations. Shares the rag_search tool implementation.",
+        "description": "BM25 + dense cosine fused with reciprocal rank fusion, diversified with MMR, packed into a character budget with source citations. Results below the per-embedder relevance threshold are withheld (gated) — the search never returns best-effort hits. Pass kinds/filters to search the multi-kind rag-* collections (chat, tool, code, doc, trace, eval) with metadata filtering instead of one named collection. Shares the rag_search tool implementation for single-collection search.",
         "security": [
           {
             "bearerAuth": []
@@ -2675,6 +2675,87 @@
                       "vector"
                     ],
                     "default": "hybrid"
+                  },
+                  "kinds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "chat",
+                        "tool",
+                        "code",
+                        "doc",
+                        "trace",
+                        "eval"
+                      ]
+                    },
+                    "description": "Kind collections to search (rag-chat, rag-tool, rag-code, rag-docs, rag-trace, rag-eval). When present, the multi-kind orchestrator runs and the collection field is ignored."
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "chat",
+                      "tool",
+                      "code",
+                      "doc",
+                      "trace",
+                      "eval"
+                    ],
+                    "description": "Singular alias for kinds with one entry."
+                  },
+                  "filters": {
+                    "type": "object",
+                    "description": "Metadata filters (ANDed): kind, conversation, tool name, file path, symbol, success/failure, error kind, time range.",
+                    "properties": {
+                      "kinds": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "chat",
+                            "tool",
+                            "code",
+                            "doc",
+                            "trace",
+                            "eval"
+                          ]
+                        }
+                      },
+                      "conversationId": {
+                        "type": "string"
+                      },
+                      "toolName": {
+                        "type": "string"
+                      },
+                      "filePath": {
+                        "type": "string",
+                        "description": "Exact file path, or a directory prefix such as toolbox/."
+                      },
+                      "symbol": {
+                        "type": "string"
+                      },
+                      "success": {
+                        "type": "boolean"
+                      },
+                      "errorKind": {
+                        "type": "string"
+                      },
+                      "from": {
+                        "type": "integer",
+                        "description": "Epoch-ms lower bound (inclusive)."
+                      },
+                      "to": {
+                        "type": "integer",
+                        "description": "Epoch-ms upper bound (inclusive)."
+                      }
+                    },
+                    "additionalProperties": false
+                  },
+                  "threshold": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Explicit dense-cosine floor, overriding the per-embedder calibration (hash-384 0.10, MiniLM/remote 0.20)."
                   },
                   "budget_chars": {
                     "type": "integer",
@@ -2774,6 +2855,221 @@
           },
           "403": {
             "description": "Admin secret required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/rag/collections/{name}/reindex": {
+      "post": {
+        "tags": [
+          "rag"
+        ],
+        "operationId": "ragReindexCollection",
+        "summary": "Re-embed a RAG collection under the current model (admin)",
+        "description": "Re-embeds every chunk of the named collection with the current embedder and rewrites it in place (same content-addressed id, new vector). This is the repair path for silent lexical-only degradation: chunks whose dims do not match the current model score dense = -1. Returns before/after counts plus dimension_mismatch_fixed. Requires the admin secret (x-admin-secret) when ADMIN_SECRET is configured.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Before/after counts, reembedded total and dimension mismatches fixed"
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin secret required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/rag/backfill": {
+      "post": {
+        "tags": [
+          "rag"
+        ],
+        "operationId": "ragBackfill",
+        "summary": "Start an async RAG backfill job (admin)",
+        "description": "Indexes the kind collections (rag-chat, rag-tool, rag-code, rag-docs, rag-trace, rag-eval) from durable sources into the caller's session namespace. Runs async: returns 202 with job_id immediately; poll GET /v1/rag/jobs/{id} for progress. Sources run in order and checkpoint after each one, so a job can be resumed with resume_job_id. Chat/tool sources gate runs by owner_hash (another owner's runs are counted, never indexed). Bounded per run by max_chunks (default 1000 new chunks) and max_files (default 200). Requires the admin secret (x-admin-secret) when ADMIN_SECRET is configured.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "sources": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "chat",
+                        "tool",
+                        "code",
+                        "docs",
+                        "trace",
+                        "eval",
+                        "catalog",
+                        "skills"
+                      ]
+                    },
+                    "description": "Sources to backfill, in order. Defaults to all eight."
+                  },
+                  "owner_hash": {
+                    "type": "string",
+                    "description": "Only index checkpoint runs owned by this hash (chat/tool sources). Defaults to the caller's own owner hash (sha256 of the auth/session header), so a backfill never ingests another owner's conversations; pass an explicit hash to scope to a different owner."
+                  },
+                  "max_chunks": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5000,
+                    "default": 1000,
+                    "description": "New-chunk budget for this run."
+                  },
+                  "max_files": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1000,
+                    "default": 200,
+                    "description": "Files scanned per VFS source."
+                  },
+                  "collection": {
+                    "type": "string",
+                    "description": "Accepted but ignored: backfill always writes the per-kind rag-* collections, never a named collection."
+                  },
+                  "resume_job_id": {
+                    "type": "string",
+                    "description": "Resume an interrupted job from its persisted checkpoint cursor instead of starting a new one."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Job started: job_id and running status"
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin secret required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown job to resume",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Job already running",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/rag/jobs/{id}": {
+      "get": {
+        "tags": [
+          "rag"
+        ],
+        "operationId": "ragBackfillJob",
+        "summary": "Poll a RAG backfill job (admin)",
+        "description": "Returns the job record: status, per-source counts (files scanned/indexed, chunks added, dupes skipped, errors), embed model, checkpoint cursor and finished time. Requires the admin secret (x-admin-secret) when ADMIN_SECRET is configured.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Job record with progress and per-source counts"
+          },
+          "403": {
+            "description": "Admin secret required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown job",
             "content": {
               "application/json": {
                 "schema": {
