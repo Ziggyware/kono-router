@@ -1,0 +1,45 @@
+/* Pen layer, loaded after tools-page.css. Additive: hand-inked sprite icons,
+   pen chevrons, springy section slides, staggered child reveals. Geometry,
+   tokens and contrast contracts of earlier layers are untouched. */
+:root { interpolate-size: allow-keywords; --pen-ease: cubic-bezier(.22, 1, .36, 1); --pen-spring: cubic-bezier(.34, 1.56, .64, 1); }
+
+/* Sprite icons only (never charts); three seeded wobble variants so no two neighbours match. Brand + welcome spark keep their glow. */
+:not(.brand, .wmark) > svg:has(> use[href^="#i-"]):not(.pen-off) { filter: url(#pen-a); stroke-linecap: round; stroke-linejoin: round; }
+:not(.brand, .wmark):nth-child(3n+2) > svg:has(> use[href^="#i-"]):not(.pen-off) { filter: url(#pen-b); }
+:not(.brand, .wmark):nth-child(3n) > svg:has(> use[href^="#i-"]):not(.pen-off) { filter: url(#pen-c); }
+
+/* Hand-drawn chevron: an imperfect stroke, springing between closed and open. */
+details > summary { cursor: pointer; }
+details:is(*, .rs, .tc-group) > summary::before,
+details[open]:is(*, .rs, .tc-group) > summary::before {
+  content: ""; display: inline-block; flex: none; width: 14px; height: 14px; margin-right: 8px; vertical-align: -2px;
+  font-size: 0; background: currentColor; transform: rotate(-90deg); transition: transform .45s var(--pen-spring);
+  -webkit-mask: var(--pen-chev) center / contain no-repeat; mask: var(--pen-chev) center / contain no-repeat;
+  --pen-chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 5.4c1.6.8 3.2 2.5 5 4.1 1.5-1.4 3.4-3.2 5.1-4.6' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+details[open]:is(*, .rs, .tc-group) > summary::before { transform: rotate(0); }
+details > summary::marker, details > summary::-webkit-details-marker { content: ""; display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Strokes redraw themselves on hover and when a section opens. */
+  :is(.icon-btn, .btn, .wsp-icon-btn, summary):hover svg,
+  details[open] > summary svg { animation: pen-in .6s ease-out; }
+  @keyframes pen-in { from { stroke-dasharray: 90; stroke-dashoffset: 90; } to { stroke-dasharray: 90; stroke-dashoffset: 0; } }
+
+  /* Slide: height eases open and shut; falls back to an instant toggle where ::details-content is unsupported. */
+  @supports selector(::details-content) {
+    details::details-content { height: 0; overflow: clip; opacity: 0; transition: height .42s var(--pen-ease), opacity .42s ease, content-visibility .42s allow-discrete; }
+    details[open]::details-content { height: auto; opacity: 1; }
+  }
+
+  /* Sub-animations: children rise in a staggered cascade, grandchildren trail them. */
+  details[open] > :not(summary) { animation: pen-rise .55s var(--pen-ease) backwards; }
+  details[open] > :not(summary) > * { animation: pen-rise .5s var(--pen-ease) backwards; animation-delay: .12s; }
+  details[open] > :not(summary):nth-child(3), details[open] > :not(summary):nth-child(3) > * { animation-delay: .1s; }
+  details[open] > :not(summary):nth-child(4), details[open] > :not(summary):nth-child(4) > * { animation-delay: .16s; }
+  details[open] > :not(summary):nth-child(n+5), details[open] > :not(summary):nth-child(n+5) > * { animation-delay: .22s; }
+  details[open] > :not(summary) > :nth-child(2) { animation-delay: .17s; }
+  details[open] > :not(summary) > :nth-child(3) { animation-delay: .22s; }
+  details[open] > :not(summary) > :nth-child(n+4) { animation-delay: .27s; }
+  @keyframes pen-rise { from { opacity: 0; transform: translateY(10px) rotate(-.3deg); } to { opacity: 1; transform: none; } }
+}

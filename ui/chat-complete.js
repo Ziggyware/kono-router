@@ -196,10 +196,22 @@ async function complete() {
         progress(`Resuming checkpointed run ${runId} (${resumeRounds}/${maxResumes})`);
         repaint();
         let rres;
-        try {
-          rres = await chatRequest(`/v1/chat/runs/${encodeURIComponent(runId)}/resume`, { method: "POST", body: { stream: true }, signal: controller.signal, raw: true });
-        } catch (e) {
-          throw new Error(`Resume of run ${runId} failed: ${e?.message || e}`);
+        // 409 run_claimed: the server treats a run checkpointed <60s ago as still held. Poll with jitter until the claim lapses (bounded ~80s), abortable.
+        for (let claimWaits = 0; ; claimWaits++) {
+          try {
+            rres = await chatRequest(`/v1/chat/runs/${encodeURIComponent(runId)}/resume`, { method: "POST", body: { stream: true }, signal: controller.signal, raw: true });
+          } catch (e) {
+            throw new Error(`Resume of run ${runId} failed: ${e?.message || e}`);
+          }
+          if (rres.status !== 409 || claimWaits >= 5 || isHtmlResponse(rres)) break;
+          const peek = await rres.clone().json().catch(() => ({}));
+          if (peek?.error?.code !== "run_claimed") break;
+          await rres.body?.cancel().catch(() => {});
+          progress(`Run ${runId} still held by the cut connection; retrying resume (${claimWaits + 1}/5)`);
+          await new Promise((ok, no) => {
+            const id = setTimeout(ok, 15000 + Math.random() * 3000);
+            controller.signal.addEventListener("abort", () => { clearTimeout(id); no(controller.signal.reason); }, { once: true });
+          });
         }
         if (isHtmlResponse(rres)) { await rres.body?.cancel().catch(() => {}); throw new Error(`Resume of run ${runId} failed: router returned an HTML error page`); }
         if (!rres.ok) { const rj = await rres.json().catch(() => ({})); throw new Error(`Resume of run ${runId} failed (HTTP ${rres.status}): ${cleanErrorText(rj?.error?.message) || "run resume failed"}`); }
