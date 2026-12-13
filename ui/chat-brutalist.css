@@ -1,0 +1,270 @@
+/* =====================================================================
+   kono-router · chat brutalist overlay
+   Professional Brutalist minimalist chat. Stark type, hard borders,
+   flat surfaces, no glass, no gradients, no soft shadows, no rounding.
+   Color only where it means something: ok / bad / warn / running keep
+   their semantic colors; everything else is monochrome.
+   Loaded last; overrides dashboard.css for the chat column only.
+   The conversation is primary; event rows are secondary and compact.
+   ===================================================================== */
+
+/* --- 1. Flat monochrome variables, chat column only ------------------ */
+#v-chat .chat {
+  --surface: var(--bg-2);
+  --surface-2: var(--bg-3);
+  --surface-3: var(--bg-3);
+  --line: var(--line-2);
+  --r: 0;
+  --r-sm: 0;
+  --r-lg: 0;
+  --shadow: none;
+  --shadow-lg: none;
+  --acc: var(--fg);
+  --acc-ink: var(--bg);
+  --acc-soft: transparent;
+  --acc-line: var(--line-2);
+  --tap: 44px;
+  overflow-x: clip;
+}
+
+/* --- 2. Base type: prose is the primary content ---------------------- */
+#v-chat .chat .msg {
+  max-width: 880px;
+  margin-bottom: 20px;
+  padding: 0 20px;
+  min-width: 0;
+}
+#v-chat .chat .msg.a .md {
+  font-size: 1rem;
+  line-height: 1.7;
+}
+#v-chat .chat .msg.a .md h1,
+#v-chat .chat .msg.a .md h2,
+#v-chat .chat .msg.a .md h3 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+#v-chat .chat .msg.a .md blockquote {
+  background: transparent;
+  border-left: 3px solid var(--fg);
+  border-radius: 0;
+  padding: 6px 12px;
+}
+#v-chat .chat .msg.a .md code {
+  font-size: 0.875em;
+}
+#v-chat .chat .msg.a .md pre,
+#v-chat .chat .msg.a .md pre code {
+  border-radius: 0;
+}
+#v-chat .chat .msg.u .body {
+  background: var(--bg-2);
+  border: 1px solid var(--line-2);
+  border-radius: 0;
+  box-shadow: none;
+}
+#v-chat .chat .msg.u .u-avatar {
+  border-radius: 0;
+  background: var(--fg);
+  color: var(--bg);
+}
+#v-chat .chat .msg .body {
+  border-radius: 0;
+}
+
+/* --- 3. Events: subordinate, compact, dense -------------------------- */
+/* Event rows carry less visual weight than the prose. Tighter spacing,
+   smaller type, flat 1px borders, no rounding, no shadow. */
+#v-chat .chat .tl-card {
+  border: 1px solid var(--line-2);
+  border-radius: 0;
+  background: var(--bg-2);
+  box-shadow: none;
+}
+#v-chat .chat .tl-stack {
+  gap: 2px;
+  padding: 4px 6px;
+}
+#v-chat .chat button.tl-row-btn,
+#v-chat .chat button.tl-call-btn {
+  min-height: 32px;
+  padding: 4px 6px;
+  border-radius: 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+#v-chat .chat button.tl-row-btn:hover,
+#v-chat .chat button.tl-call-btn:hover {
+  background: var(--bg-3);
+}
+#v-chat .chat .tl-lbl {
+  font-size: 12px;
+}
+#v-chat .chat .tl-dur,
+#v-chat .chat .tl-call-dur {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+#v-chat .chat .tl-panel {
+  border-radius: 0;
+  border: 1px solid var(--line-2);
+  background: var(--bg);
+}
+#v-chat .chat .tl-panel pre,
+#v-chat .chat .tl-panel code,
+#v-chat .chat .tl-diff pre {
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-x: auto;
+  max-width: 100%;
+}
+#v-chat .chat .tl-diff {
+  border-radius: 0;
+}
+#v-chat .chat .tl-diff-bar {
+  border-radius: 0;
+}
+#v-chat .chat .tl-hunk {
+  border-radius: 0;
+}
+/* Semantic color stays: ok / bad / warn / running mean something. */
+#v-chat .chat .tl-ok { color: var(--ok); }
+#v-chat .chat .tl-bad { color: var(--bad); }
+#v-chat .chat .tl-running { color: var(--warn); }
+
+/* Communications log: same treatment, denser. */
+#v-chat .chat .chat-communications {
+  padding: 6px 10px;
+  margin: 4px 0 8px;
+  border-left: 2px solid var(--line-2);
+  font-size: 11px;
+  line-height: 1.5;
+}
+#v-chat .chat .chat-communications ol {
+  max-height: 160px;
+}
+
+/* Tool-result bodies inside messages. */
+#v-chat .chat .msg.t .body.tool-result {
+  border: 1px solid var(--line-2);
+  border-radius: 0;
+  background: var(--bg-2);
+  padding: 8px 10px;
+}
+
+/* --- 4. Topbar: flat, hard border ------------------------------------ */
+#v-chat .chat .chat-topbar {
+  background: var(--bg);
+  border-bottom: 1px solid var(--line-2);
+  box-shadow: none;
+  min-height: 52px;
+  padding: 8px 16px;
+}
+#v-chat .chat .chat-topbar-icon {
+  border-radius: 0;
+  border: 1px solid var(--line-2);
+  background: var(--bg-2);
+  color: var(--fg);
+}
+#v-chat .chat .chat-topbar-title b {
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+/* --- 5. Composer: flat, thumb-usable, no iOS zoom -------------------- */
+#v-chat .chat .composer {
+  background: var(--bg);
+  border-top: 1px solid var(--line-2);
+  padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+}
+#v-chat .chat .composer .wrapc {
+  border: 1px solid var(--line-2);
+  border-radius: 0;
+  background: var(--bg-2);
+  box-shadow: none;
+}
+#v-chat .chat .composer #cinput {
+  font-size: 16px;
+  line-height: 1.5;
+}
+#v-chat .chat .composer button,
+#v-chat .chat .composer .btn {
+  min-height: 44px;
+  min-width: 44px;
+  border-radius: 0;
+}
+#v-chat .chat .composer-toolbar {
+  gap: 8px;
+}
+#v-chat .chat .composer-toolbar .btn {
+  border: 1px solid var(--line-2);
+  border-radius: 0;
+  background: var(--bg-2);
+}
+
+/* --- 6. Controls inside chat: flat, hard borders, real tap targets --- */
+#v-chat .chat .btn,
+#v-chat .chat .icon-btn {
+  border-radius: 0;
+  border: 1px solid var(--line-2);
+  background: var(--bg-2);
+  box-shadow: none;
+}
+#v-chat .chat .btn {
+  min-height: 44px;
+}
+#v-chat .chat .icon-btn {
+  min-height: 44px;
+  min-width: 44px;
+}
+#v-chat .chat .chat-rail .btn {
+  min-height: 44px;
+}
+#v-chat .chat input,
+#v-chat .chat select,
+#v-chat .chat textarea {
+  border-radius: 0;
+}
+
+/* --- 7. Mobile: full-bleed, no page overflow, events stay compact ---- */
+@media (max-width: 600px) {
+  #v-chat .chat .msg {
+    padding: 0 12px;
+    margin-bottom: 16px;
+  }
+  #v-chat .chat .msg.a .md {
+    font-size: 1rem;
+  }
+  #v-chat .chat .msg.u .body {
+    max-width: 94%;
+  }
+  #v-chat .chat .composer {
+    padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+  #v-chat .chat .chat-topbar {
+    padding: 6px 12px;
+    min-height: 48px;
+  }
+  #v-chat .chat .tl-stack {
+    padding: 4px;
+  }
+  #v-chat .chat button.tl-row-btn,
+  #v-chat .chat button.tl-call-btn {
+    min-height: 32px;
+    padding: 4px;
+  }
+  #v-chat .chat .chat-communications {
+    padding: 6px 8px;
+  }
+}
+
+/* --- 8. High DPI: crisp 1px borders, no blur ------------------------- */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+  #v-chat .chat .tl-card,
+  #v-chat .chat .msg.u .body,
+  #v-chat .chat .composer .wrapc,
+  #v-chat .chat .btn,
+  #v-chat .chat .icon-btn {
+    border-width: 1px;
+  }
+}
