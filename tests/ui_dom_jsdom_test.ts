@@ -17,7 +17,7 @@
 // path exists yet — that seam belongs to the packet building it): these
 // tests assert rendering only, including that no submittable control
 // exists on a card.
-import { loadJsdom } from "./jsdom_harness.ts";
+import { loadJsdom, readUiSource } from "./jsdom_harness.ts";
 import { readUiBundle } from "./ui_src.ts";
 
 const jsdom = loadJsdom();
@@ -49,7 +49,7 @@ async function makeEditor(opts: {
   diagnostics?: Array<Record<string, unknown>>; fakeTimers?: boolean;
 } = {}): Promise<EditorHarness> {
   const { JSDOM } = jsdom;
-  const css = await Deno.readTextFile(new URL("../ui/editor.css", import.meta.url));
+  const css = await readUiSource("ui/editor.css");
   const dom = new JSDOM(
     `<!doctype html><head><style>${css}</style></head><body><textarea id="ed"></textarea></body>`,
     { url: "https://router.test/", runScripts: "outside-only", pretendToBeVisual: true },
@@ -71,7 +71,7 @@ async function makeEditor(opts: {
     w.__timers = timers;
   }
   for (const f of ["editor-scan", "editor-ctx-core", "editor-ctx-gen", "editor-ctx-nav", "editor-ctx-menu"]) {
-    w.eval(await Deno.readTextFile(new URL(`../ui/${f}.js`, import.meta.url)));
+    w.eval(await readUiSource(`ui/${f}.js`));
   }
   const ed = doc.getElementById("ed");
   ed.value = opts.value ?? "export function greet(name) {\n  return 'hi ' + name;\n}\n";
@@ -485,4 +485,100 @@ testUi("transcript: live repaint updates tasks + answered question in place (nod
   eq(card.querySelector(".tl-q-answer")?.textContent, "Yes", "answer line inside the card");
   assert(card.querySelector(".tl-q-status").textContent.includes("Answered"), "answered status line");
   assert(!card.querySelector("button, input, textarea"), "answered card still has no submittable control");
+});
+
+testUi("runs banner: pending question reattaches after reload as the tappable gate card", async () => {
+  const { JSDOM } = jsdom;
+  const dom = new JSDOM(`<!doctype html><body><div id="thread"></div></body>`, {
+    url: "https://router.test/", runScripts: "outside-only", pretendToBeVisual: true,
+  });
+  const w = dom.window, doc = w.document;
+  try {
+    w.store = { get: (_k: string, d: unknown) => d, set: () => {} };
+    w.toast = () => {};
+    const asked: string[] = [];
+    w.req = async (path: string) => {
+      asked.push(path);
+      if (path.startsWith("/v1/chat/runs?")) {
+        // Running + not yet stale: not resumable, but waiting on a human.
+        return { runs: [{ runId: "run-q1", resumable: false, toolRound: 2, messageCount: 5, streamedTextBytes: 100, updatedAt: Date.now() }] };
+      }
+      if (path === "/v1/chat/runs/run-q1/questions") {
+        return { run_id: "run-q1", questions: [{ call_id: "call-1", question: "Deploy now?", options: ["Yes", "No"], kind: "choice", status: "pending", expires_at: Date.now() + 240_000, timeout_ms: 240_000 }] };
+      }
+      throw new Error(`unexpected req ${path}`);
+    };
+    const answers: any[] = [];
+    w.chatRequest = async (path: string, opts: any) => {
+      answers.push({ path, body: opts.body });
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    };
+    const gate = await Deno.readTextFile(new URL("../ui/chat-question-gate.js", import.meta.url));
+    const banner = await Deno.readTextFile(new URL("../ui/runs-banner.js", import.meta.url));
+    w.eval(`${gate}\n${banner}`);
+    await new Promise((r) => setTimeout(r, 20));
+    const card = doc.querySelector('[data-run="run-q1"]');
+    assert(card, "banner card for the waiting run");
+    eq(card.querySelector(".runs-banner-title")?.textContent, "Waiting for your answer");
+    const q = card.querySelector(".q-card");
+    assert(q, "same gate card reattached in the banner");
+    eq(q.querySelector(".q-text")?.textContent, "Deploy now?");
+    const resume = [...card.querySelectorAll(".runs-banner-actions button")].find((b: any) => b.textContent === "Resume");
+    eq(resume.disabled, true, "resume disabled while question pending");
+    const yes = [...q.querySelectorAll(".q-opt")].find((b: any) => b.textContent === "Yes");
+    assert(yes && !yes.disabled, "option tappable");
+    yes.click();
+    await new Promise((r) => setTimeout(r, 20));
+    eq(answers.length, 1, "one answer posted");
+    eq(answers[0].path, "/v1/chat/runs/run-q1/question-answer");
+    eq(answers[0].body.call_id, "call-1");
+    eq(answers[0].body.answer, "Yes");
+    eq(q.getAttribute("data-q-state"), "answered", "card settles answered");
+    eq(resume.disabled, false, "resume enabled after answering");
+    assert(asked.includes("/v1/chat/runs/run-q1/questions"), "reattach listing fetched");
+  } finally { dom.window.close(); }
+});
+
+testUi("ctx menu: long-press suppresses native selection/callout only during the hold", async () => {
+  const h = await makeEditor({ fakeTimers: true, sel: [16, 21] }); // "greet" selected
+  const timers: Map<number, { cb: () => void; delay: number }> = h.w.__timers;
+  const byDelay = (d: number) => [...timers.entries()].find(([, t]) => t.delay === d);
+  const fire = (d: number) => { const t = byDelay(d); assert(t, `${d}ms timer armed`); timers.delete(t![0]); t![1].cb(); };
+  const selectStart = () => {
+    const ev = new h.w.Event("selectstart", { bubbles: true, cancelable: true });
+    h.ed.dispatchEvent(ev);
+    return ev;
+  };
+  try {
+    // Quick tap: suppression never arms, selection untouched.
+    h.pointer(h.ed, "pointerdown", "touch", 10, 10);
+    h.pointer(h.ed, "pointerup", "touch", 10, 10);
+    assert(!byDelay(250) && !h.ed.classList.contains("wi-ctx-pressing"), "quick tap never suppresses");
+    eq(selectStart().defaultPrevented, false, "selectstart free outside a hold");
+    // Still hold: 250ms arms suppression before the 550ms menu.
+    h.pointer(h.ed, "pointerdown", "touch", 10, 10);
+    fire(250);
+    assert(h.ed.classList.contains("wi-ctx-pressing"), "pressing class on during hold");
+    eq(h.w.getComputedStyle(h.ed).userSelect, "none", "user-select none during hold (editor.css)");
+    const css = await Deno.readTextFile(new URL("../ui/editor.css", import.meta.url));
+    assert(css.includes("-webkit-touch-callout:none"), "callout suppressed in CSS");
+    eq(selectStart().defaultPrevented, true, "selectstart swallowed during hold");
+    // Native gesture overwrites the selection with a word; menu restores it.
+    h.ed.setSelectionRange(0, 6);
+    fire(550);
+    assert(h.menu(), "long-press menu opens");
+    eq(h.ed.selectionStart, 16, "prior selection restored (start)");
+    eq(h.ed.selectionEnd, 21, "prior selection restored (end)");
+    // Lifting the finger ends suppression; normal selection resumes.
+    h.pointer(h.ed, "pointerup", "touch", 10, 10);
+    assert(!h.ed.classList.contains("wi-ctx-pressing"), "pressing class off after pointerup");
+    eq(selectStart().defaultPrevented, false, "selectstart free again after hold");
+    // Move beyond slop (scroll/drag-select) also ends suppression.
+    h.pointer(h.ed, "pointerdown", "touch", 10, 10);
+    fire(250);
+    assert(h.ed.classList.contains("wi-ctx-pressing"), "pressing again");
+    h.pointer(h.ed, "pointermove", "touch", 40, 10);
+    assert(!h.ed.classList.contains("wi-ctx-pressing"), "move ends suppression");
+    assert(!byDelay(550), "move cancels menu timer");
+  } finally { h.detach(); h.dom.window.close(); }
 });

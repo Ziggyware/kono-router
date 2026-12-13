@@ -73,16 +73,33 @@ test("runPlan: independent nodes overlap, data flows, failures skip only depende
     { id: "n6", tool: "cc_wait", args: { ms: 1, value: "$n5" } },
   ]), none);
   assert(p.ok, p.errors.join());
-  const { executeTool } = await import("../tools.ts");
   const results = new Map<string, unknown>();
+  // Deterministic overlap proof (no wall-clock makespan assert, which
+  // flaked under load): n1..n3 block on a barrier that only releases
+  // once all three are concurrently in flight. Sequential scheduling
+  // would deadlock, caught by the guard timeout below.
+  let inFlight = 0, maxInFlight = 0, release!: () => void;
+  const barrier = new Promise<void>((r) => { release = r; });
+  const exec = async (_t: string, a: any) => {
+    if (typeof a.ms !== "number") return { ok: false, error: "ms must be a number", code: "BAD_ARGS", ms: 1 };
+    if (a.ms === 60) {
+      inFlight++; maxInFlight = Math.max(maxInFlight, inFlight);
+      if (inFlight === 3) release();
+      await Promise.race([barrier, sleep(5_000).then(() => { throw new Error("independent nodes never overlapped"); })]);
+      inFlight--;
+    }
+    return { ok: true, result: { value: a.value ?? null }, ms: a.ms };
+  };
   const { runs, metrics } = await runPlan(p.plan!, results, {
-    exec: async (t, a) => { const x = await executeTool(t, a); return x.ok ? { ok: true, result: x.result, ms: x.ms } : { ok: false, error: x.error, code: x.code, ms: x.ms }; },
-    concurrency: 4, estimateMs: () => 10, stateful: () => false, signal: new AbortController().signal,
+    exec, concurrency: 4, estimateMs: () => 10, stateful: () => false, signal: new AbortController().signal,
   });
   const by = Object.fromEntries(runs.map((r) => [r.id, r]));
   assert(JSON.stringify((by.n4.result as any).value) === "[1,2]", JSON.stringify(by.n4));
   assert(by.n5.status === "error" && by.n6.status === "skipped" && by.n3.status === "ok", JSON.stringify(runs.map((r) => r.status)));
-  assert(metrics.makespan_ms < 150 && metrics.parallelism > 1.8 && metrics.depth === 2, JSON.stringify(metrics));
+  assert(maxInFlight === 3, `expected 3 independent nodes in flight at once, saw ${maxInFlight}`);
+  // metrics.parallelism/makespan_ms are wall-clock derived; overlap is
+  // proven by the barrier above, so only the structural depth is asserted.
+  assert(metrics.depth === 2, JSON.stringify(metrics));
 });
 
 test("retrieval: BM25 ranks the relevant tool first", () => {

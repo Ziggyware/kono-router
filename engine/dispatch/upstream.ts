@@ -31,6 +31,16 @@ export function registerUpstreamStallHook(signal: AbortSignal, handler: StallHan
   return () => { if (stallHooks.get(signal) === handler) stallHooks.delete(signal); };
 }
 
+/** Per-request silence budget, keyed by attempt signal like the stall
+ *  hook: hedged dispatch registers the lifetime's value (mode-aware,
+ *  F3) so it actually reaches readIdleBody instead of the upstream
+ *  layer silently falling back to the env default. */
+const silenceBudgets = new WeakMap<AbortSignal, number>();
+export function registerUpstreamSilenceBudget(signal: AbortSignal, ms: number): () => void {
+  silenceBudgets.set(signal, ms);
+  return () => { if (silenceBudgets.get(signal) === ms) silenceBudgets.delete(signal); };
+}
+
 const MAX_ERROR_BODY_BYTES = 8_192;
 
 /** Read a bounded prefix of an upstream error body without letting a trickled body stall failover. */
@@ -98,7 +108,7 @@ export async function openUpstream(
     const up = await withReadDeadline(
       openUpstreamInner(url, headers, payload, ctrl.signal, stream, abort, () => committed, redirect, {
         onStall: options?.onStall ?? stallHooks.get(signal),
-        silenceBudgetMs: options?.silenceBudgetMs,
+        silenceBudgetMs: options?.silenceBudgetMs ?? silenceBudgets.get(signal),
       }),
       firstTokenMs(), abort, "FIRST_TOKEN",
     );

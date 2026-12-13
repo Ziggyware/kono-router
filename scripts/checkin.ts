@@ -353,7 +353,8 @@ export async function runCheckin(opts: CheckinOptions): Promise<CheckinReport> {
   let manifestPath: string | null = null;
   let verifyPath: string | null = null;
   if (ok && files.length) {
-    // NUL-separated, no trailing newline: exactly what push-files consumes.
+    // NUL-delimited and NUL-terminated: push-files rejects a manifest
+    // without the trailing NUL (verified against the real CLI 2026-12-13).
     await Deno.writeFile(opts.manifestOut, new TextEncoder().encode(files.map((f) => f.path).join("\0") + "\0"));
     manifestPath = opts.manifestOut;
     await Deno.writeTextFile(opts.verifyOut, JSON.stringify({

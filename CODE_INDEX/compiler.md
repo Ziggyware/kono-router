@@ -27,7 +27,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 10 files.
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `clampInt` | arrow | 17–17 | 153 | `clampInt = (v: unknown, lo: number, hi: number, d: number)` | `agent-compiler` | — | ← compile |
 | `isVerdict` | arrow | 19–19 | 105 | `isVerdict = (v: unknown)` | `agent-compiler` | isObj | uses: isObj |
-| `compile` | function (exp async) | 21–108 | 3999 | `async compile(o: CompileOptions): Promise<CompileResult>` | `agent-compiler`, `tool-plane-core`, `chat-completions` | clampInt, lastJson, stripThinking, joinerMessages, plannerMessages, retrieveTools +8 | ← POST /v1/agent/compile (routes/compile.ts), registerCompile (routes/compile.ts), test: compile: invalid plan → replan → parallel execution → grounded answer (tests/compiler_test.ts) · uses: MAX_NODES, TEMPS, ?c, isObj, isStatefulTool, joinerMessages, lastJson, observe |
+| `compile` | function (exp async) | 21–108 | 3999 | `async compile(o: CompileOptions): Promise<CompileResult>` | `agent-compiler`, `chat-completions`, `tool-plane-core` | clampInt, lastJson, stripThinking, joinerMessages, plannerMessages, retrieveTools +8 | ← POST /v1/agent/compile (routes/compile.ts), registerCompile (routes/compile.ts), test: compile: invalid plan → replan → parallel execution → grounded answer (tests/compiler_test.ts) · uses: MAX_NODES, TEMPS, ?c, isObj, isStatefulTool, joinerMessages, lastJson, observe |
 
 ### `compiler/json.ts` (2.1 KB, 57 lines)
 
@@ -36,7 +36,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 10 files.
 | `MAX_STARTS` | const | 6–6 | 16 | `MAX_STARTS = 256` | `agent-compiler` | — | — |
 | `closeAt` | function | 8–26 | 532 | `closeAt(s: string, start: number): number` | `agent-compiler` | — | ← lastJson |
 | `stripThinking` | function (exp) | 28–30 | 135 | `stripThinking(text: string): string` | `agent-compiler` | — | ← compile (compiler/index.ts), lastJson, parsePlan (compiler/plan.ts) |
-| `lastJson` | function (exp) | 33–56 | 1091 | `lastJson(text: string, accept: (v: unknown) => boolean): unknown` | `agent-compiler`, `tool-plane-core` | closeAt, stripThinking, parseToolArguments, Parser.parse | ← compile (compiler/index.ts), parsePlan (compiler/plan.ts) · uses: parseToolArguments |
+| `lastJson` | function (exp) | 33–56 | 1091 | `lastJson(text: string, accept: (v: unknown) => boolean): unknown` | `agent-compiler`, `tool-plane-core`, `chat-completions` | closeAt, stripThinking, parseToolArguments, Parser.parse | ← compile (compiler/index.ts), parsePlan (compiler/plan.ts) · uses: parseToolArguments |
 
 ### `compiler/mbr.ts` (2.6 KB, 56 lines)
 

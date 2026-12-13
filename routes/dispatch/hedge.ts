@@ -1,6 +1,6 @@
 import { registerOperational } from "../../engine/operational-settings.ts";
 import { hedgeDelayMs, killCeilMs, killFloorMs } from "../../engine/deadline.ts";
-import { registerUpstreamStallHook } from "../../engine/dispatch/upstream.ts";
+import { registerUpstreamSilenceBudget, registerUpstreamStallHook } from "../../engine/dispatch/upstream.ts";
 import type { StallHandler } from "../../engine/dispatch/read-idle.ts";
 /** Chat hedged dispatch, tool-call guard/grading and degraded responses — see routes/dispatch/*.ts. */
 
@@ -109,7 +109,10 @@ export interface Dispatched {
 
 
 
-export interface HedgeHooks { onStall?: StallHandler }
+/** Per-request hooks forwarded to each attempt's upstream open:
+ *  the stall checkpoint hook and the lifetime's silence budget
+ *  (both keyed by attempt signal in engine/dispatch/upstream.ts). */
+export interface HedgeHooks { onStall?: StallHandler; silenceBudgetMs?: number }
 
 export async function hedgedDispatch(
   order: ScoredCandidate[],
@@ -188,9 +191,12 @@ export async function hedgedDispatch(
       // chat layer's checkpoint hook reaches the read loop without any
       // provider file changing. Unregistered when the attempt settles.
       const unregisterStallHook = hooks?.onStall ? registerUpstreamStallHook(ctrl.signal, hooks.onStall) : undefined;
+      const unregisterSilenceBudget = hooks?.silenceBudgetMs !== undefined
+        ? registerUpstreamSilenceBudget(ctrl.signal, hooks.silenceBudgetMs) : undefined;
       ctrl.signal.addEventListener("abort", () => {
         clearTimeout(killer);
         unregisterStallHook?.();
+        unregisterSilenceBudget?.();
         master.removeEventListener("abort", onMaster);
       }, { once: true });
       const attempt = span.child("attempt", {

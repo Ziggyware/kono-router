@@ -9,36 +9,36 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 TypeScript-AST symbol/route/feature extractor, classic-script load-order and SCC cycle analyser, local feature-hashing + BM25 hybrid embeddings, budgeted ≤4 KB LLM slice CLI and generated CODE_INDEX.md.
 
 - **Entry points:** `deno task index`, `deno task idx query <text>`, `deno task idx symbol <id>`
-- **Related features:** `tool-plane-core`, `chat-completions`, `workspace-studio`, `shared-contracts`, `agent-orchestration`
+- **Related features:** `workspace-studio`, `chat-completions`, `tool-plane-core`, `shared-contracts`, `agent-orchestration`
 - **Files (15):**
   - `code-index/build.ts` — primary module
   - `code-index/cli.ts` — primary module
   - `code-index/embeddings.ts` — primary module
   - `code-index/mcp.ts` — primary module
   - `code-index/render.ts` — primary module
-  - `code-index/utf8.ts` — primary module
   - `code-index/shards.ts` — primary module
+  - `code-index/utf8.ts` — primary module
   - `code-index/incremental.ts` — primary module
   - `code-index/cache.ts` — primary module
   - `code-index/types.ts` — primary module
   - `code-index/collect.ts` — primary module
   - `code-index/features.ts` — primary module
-  - `code-index/graph.ts` — primary module
   - `code-index/ast.ts` — primary module
+  - `code-index/graph.ts` — primary module
   - `code-index/split-plan.ts` — primary module
-- **Functions & symbols (171) by file:**
+- **Functions & symbols (177) by file:**
   - `code-index/cache.ts`: `loadEngineOnce` (L117–153), `loadEngine` (L101–115), `saveCache` (L25–38), `tryLoadCache` (L40–76), `lastEngineByRoot` (L85–85), `cacheStamp` (L88–99), `CachePayload` (L11–16), `sha256Hex` (L18–23), `LoadedEngine` (L78–83), `engineLoadsInFlight` (L86–86)
   - `code-index/cli.ts`: `runCli` (L176–276), `renderSplitPlan` (L143–158), `emit` (L56–71), `featureBriefViaEmbeddings` (L160–174), `renderRoutes` (L122–127), `renderCycles` (L129–141), `writeShards` (L100–120), `listShardFiles` (L78–96), `parseArgs` (L35–54), `normalizeCommitLine` (L73–75), `ParsedArgs` (L29–33)
   - `code-index/embeddings.ts`: `docText` (L101–183), `hybridSearch` (L368–496), `buildEmbeddings` (L224–302), `docTermFreq` (L500–511), `lexicalTokens` (L69–90), `attachSource` (L517–538), `queryVector` (L322–331), `docIdOf` (L513–515), `hitFromDoc` (L333–366), `splitIdentifiers` (L29–36), `stemWordUncached` (L50–67), `tfCache` (L499–499), `dequantizeVectors` (L310–320), `stemWord` (L41–48), `RULE_KEYWORDS` (L15–15), `hash32` (L186–193), `l2` (L207–213), `quantizeVectors` (L304–308), `hash32Uncached` (L195–205), `testCaseMaps` (L16–16), `stringLits` (L92–99), `stemCache` (L40–40), `EmbeddingsIndex` (L215–222), `DIM` (L18–18), `QUANT_SCALE` (L21–21), `STOP` (L22–25), `WeightedToken` (L27–27), `hashCache` (L185–185)
-  - `code-index/mcp.ts`: `callIndexTool` (L217–268), `startMcpServer` (L270–313), `str` (L82–82), `codeDependencies` (L91–139), `codeTests` (L141–179), `codeCycles` (L205–215), `codeAudit` (L181–203), `byteBudget` (L79–79), `integerArg` (L80–81), `resolveIndexedFile` (L84–89), `TOOLS` (L9–75), `JsonRpcRequest` (L77–77)
-  - `code-index/render.ts`: `renderOverview` (L202–217), `renderSymbolBrief` (L250–277), `renderFileCard` (L227–248), `renderQueryHits` (L279–289), `renderFeatureBrief` (L219–225), `renderFeatureSection` (L172–200), `renderComponentMap` (L306–322), `renderMarkdownIndex` (L26–170), `kb` (L6–6), `callList` (L10–12), `callerList` (L13–15), `externalCaptures` (L16–22), `escCell` (L7–7), `shortSym` (L8–8), `LAYER_ORDER` (L24–24), `renderCacheJson` (L292–294)
+  - `code-index/mcp.ts`: `callIndexTool` (L227–278), `startMcpServer` (L280–323), `str` (L82–82), `codeDependencies` (L91–139), `codeTests` (L141–189), `codeCycles` (L215–225), `codeAudit` (L191–213), `byteBudget` (L79–79), `integerArg` (L80–81), `resolveIndexedFile` (L84–89), `TOOLS` (L9–75), `JsonRpcRequest` (L77–77)
+  - `code-index/render.ts`: `renderOverview` (L202–217), `renderFeatureBrief` (L219–225), `renderSymbolBrief` (L250–277), `renderFileCard` (L227–248), `renderQueryHits` (L279–289), `renderMarkdownIndex` (L26–170), `renderComponentMap` (L306–322), `renderFeatureSection` (L172–200), `kb` (L6–6), `escCell` (L7–7), `callList` (L10–12), `callerList` (L13–15), `externalCaptures` (L16–22), `shortSym` (L8–8), `LAYER_ORDER` (L24–24), `renderCacheJson` (L292–294)
+  - `code-index/shards.ts`: `renderIndexShards` (L454–469), `rootShard` (L358–451), `featureShards` (L258–356), `splitDirShard` (L199–227), `byteLen` (L144–144), `dirShards` (L229–252), `dirShard` (L165–197), `shardKeyOf` (L150–153), `groupByPrefix` (L155–163), `symbolTables` (L81–100), `shardDirOf` (L52–55), `orderedFiles` (L57–64), `uiGlobalsSection` (L102–117), `testIndexSection` (L119–135), `encoder` (L143–143), `fileTable` (L66–79), `IndexShard` (L43–47), `GENERATED_NOTE` (L49–50), `MAX_SHARD_BYTES` (L141–141)
+  - `code-index/split-plan.ts`: `recommendSplits` (L131–136), `analyzeSplitCandidate` (L59–129), `SPLIT_HISTORY` (L5–38), `SectionCluster` (L40–48), `SplitAdvice` (L50–57)
   - `code-index/utf8.ts`: `sliceUtf8` (L18–28), `clipUtf8` (L31–39), `byteLength` (L13–15), `encoder` (L2–2), `toSourceMap` (L7–11), `decoder` (L3–3), `SourceMap` (L5–5)
   - `code-index/build.ts`: `assembleIndex` (L54–103), `computeFingerprint` (L42–52), `buildIndexFromDisk` (L114–117), `featuresByRouteFallback` (L105–112), `sourceMapFromCollected` (L18–20), `RULE_FILES` (L24–24), `rulesDigest` (L31–40), `CACHE_DIR` (L11–11), `BuildOutput` (L13–16), `INDEX_RULES_VERSION` (L22–22), `cachedRulesDigest` (L26–26)
   - `code-index/incremental.ts`: `buildIndexIncremental` (L129–135), `assembleIncremental` (L86–126), `loadAstCache` (L66–79), `AST_RULE_FILES` (L26–26), `astRulesFingerprint` (L28–50), `AST_CACHE_FILE` (L52–52), `cachedAstRules` (L27–27), `AstCachePayload` (L54–58), `IncrementalStats` (L60–64)
-  - `code-index/split-plan.ts`: `recommendSplits` (L131–136), `analyzeSplitCandidate` (L59–129), `SPLIT_HISTORY` (L5–38), `SectionCluster` (L40–48), `SplitAdvice` (L50–57)
   - `code-index/collect.ts`: `collectRepo` (L97–153), `GENERATED_FILES` (L6–6), `sha256Hex` (L20–23), `roleFor` (L25–39), `parseOpenApiRoutes` (L49–60), `walk` (L62–79), `mapBounded` (L81–95), `SKIP_DIRS` (L5–5), `CollectedFile` (L8–18), `parseUiLoadOrder` (L41–47)
   - `code-index/features.ts`: `assignFeatures` (L195–361), `buildStats` (L363–380), `RULE_KEYWORDS_LOWER` (L191–193), `FEATURE_RULES` (L15–184), `splitWords` (L186–186), `FeatureRule` (L4–13)
-  - `code-index/shards.ts`: `renderIndexShards` (L296–323), `rootShard` (L211–293), `dirShards` (L169–209), `symbolTables` (L73–92), `shardDirOf` (L44–47), `orderedFiles` (L49–56), `dirShard` (L129–161), `IndexShard` (L35–39), `GENERATED_NOTE` (L41–42), `fileTable` (L58–71), `uiGlobalsSection` (L94–109), `testIndexSection` (L111–127), `MAX_DIR_SHARD_BYTES` (L167–167)
   - `code-index/graph.ts`: `buildGraph` (L80–273), `dedupePairs` (L275–279), `runtimeCycles` (L48–72), `isBuiltin` (L35–37), `resolveLocal` (L39–45), `BUILTINS` (L6–33), `GraphResult` (L74–78)
   - `code-index/types.ts`: `SymbolKind` (L3–5), `SymbolRecord` (L18–41), `FeatureFileRef` (L83–87), `FeatureRecord` (L89–99), `EmbeddingMeta` (L144–152), `FileRole` (L7–9), `SourceSpan` (L11–16), `ImportEdge` (L43–48), `FileRecord` (L50–73), `TestCaseRecord` (L75–81), `RouteRecord` (L101–110), `RepoStats` (L112–125), `CodeIndexData` (L127–142), `QueryHit` (L154–168)
   - `code-index/ast.ts`: `extractAst` (L132–509), `AstFileResult` (L10–15), `HTTP_METHODS` (L6–6), `TOOL_NAME_RE` (L7–7), `MAX_DOC` (L8–8), `byteTable` (L18–33), `cleanComment` (L35–45), `summarizeFile` (L47–56), `parseSections` (L58–87), `bindingNames` (L89–98), `oneLine` (L100–103), `signatureOf` (L105–130)

@@ -166,7 +166,17 @@ function codeTests(engine: LoadedEngine, args: Record<string, unknown>, budget: 
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
-  }).sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line).slice(0, 80);
+  }).sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
+  // Round-robin across files: a plain file-sorted list lets early-alphabet
+  // files fill the whole byte budget, hiding later files entirely.
+  {
+    const byFile = new Map<string, typeof cases>();
+    for (const c of cases) byFile.set(c.file, [...(byFile.get(c.file) ?? []), c]);
+    const queues = [...byFile.values()];
+    cases = [];
+    for (let i = 0; cases.length < 80 && queues.some((q) => q.length > i); i++)
+      for (const q of queues) if (q[i] && cases.length < 80) cases.push(q[i]);
+  }
   const matched = [
     ...features.map((feature) => `feature ${feature.id} — ${feature.title}`),
     ...(filePath ? [`file ${filePath}`] : []),

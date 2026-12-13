@@ -9,10 +9,10 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 5 files.
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
 | `#3 ui/preferences.js` | 13403 | 117 | 4 | `dashboard-shell` | The schema owns defaults, validation and settings controls. Provides globals: `PREFERENCES, appendMessageTime, messageCreated, parsePreferences` |
-| `#67 ui/pixel-sampling.js` | 3742 | 47 | 8 | `dashboard-shell` | — Provides globals: `PIXEL_IDLE_AT, pixelContext, pixelImage, pixelImageInfo, pixelLast, pixelOwner, pixelOwnerKey, pixelPanelHTML`… |
-| `#68 ui/pixel-capture.js` | 4707 | 56 | 2 | — | — Provides globals: `pixelBusy, pixelCapture, pixelHandle, pixelUpload` |
-| `#69 ui/pixel-events.js` | 1655 | 32 | 1 | — | — Provides globals: `pixelFailure` |
-| `#106 ui/preferences-view.js` | 9319 | 128 | 2 | `dashboard-shell` | Not rendered as separate controls: the 48 timing_* keys are a defaults Provides globals: `UNRENDERED_PREFERENCE_KEYS, applyPreferences, persistPreferences, preferenceFields` |
+| `#63 ui/pixel-sampling.js` | 3742 | 47 | 8 | `dashboard-shell` | — Provides globals: `PIXEL_IDLE_AT, pixelContext, pixelImage, pixelImageInfo, pixelLast, pixelOwner, pixelOwnerKey, pixelPanelHTML`… |
+| `#64 ui/pixel-capture.js` | 4707 | 56 | 2 | — | — Provides globals: `pixelBusy, pixelCapture, pixelHandle, pixelUpload` |
+| `#65 ui/pixel-events.js` | 1655 | 32 | 1 | — | — Provides globals: `pixelFailure` |
+| `#102 ui/preferences-view.js` | 9319 | 128 | 2 | `dashboard-shell` | Not rendered as separate controls: the 48 timing_* keys are a defaults Provides globals: `UNRENDERED_PREFERENCE_KEYS, applyPreferences, persistPreferences, preferenceFields` |
 
 ## Symbols
 

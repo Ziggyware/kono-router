@@ -20,6 +20,12 @@ async function streamInto(res, allowResume, ctx) {
   // exactly as the old closure variable did).
   const { epoch, t0, activity, progress, repaint, append, signal, streamSave, degradedHeader, k, m } = ctx;
 let rs0 = 0, sawDone = false, pendingResume = null;
+// F6: on a resumed stream (allowResume false) only the endpoint's
+// LEADING resume frame is informational. A second resume frame means
+// the resumed turn was cut off again — surface it as pendingResume so
+// the caller's bounded resume loop re-resumes or errors, instead of
+// swallowing it and ending the turn silently on [DONE].
+let sawLeadingResume = false;
 for await (const { data, comment } of sse(res, signal)) {
   if (epoch !== chatGeneration) return;
   activity.signalAt = performance.now();
@@ -54,7 +60,7 @@ for await (const { data, comment } of sse(res, signal)) {
   if (runFrame) {
     if (runFrame.runId) { k.runId = runFrame.runId; k.checkpointSeq = runFrame.seq; k.resumeByteOffset = runFrame.byteOffset; }
     if (runFrame.type === "resume") {
-      if (!allowResume) { repaint(); continue; }
+      if (!allowResume && !sawLeadingResume) { sawLeadingResume = true; repaint(); continue; }
       const runId = runFrame.runId || k.runId;
       if (!runId) throw new Error("The router asked to resume a checkpointed run but sent no run id. Retry to continue.");
       pendingResume = runId;

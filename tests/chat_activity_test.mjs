@@ -125,3 +125,31 @@ test('deadline frames show liveness without resetting model progress',async()=>{
  assert.equal(h.ctx.conv.messages[0]._m.activity.progressAt,0);
  assert.equal(h.ctx.conv.messages[0]._m.activity.deadlines.global_remaining_ms,40000);
 });
+
+test('F6: second cutoff during a resume surfaces instead of ending silently', async () => {
+  // Resumed stream: leading resume frame (informational), partial text,
+  // then ANOTHER resume frame (second cutoff) + [DONE]. streamInto must
+  // return the run id so the caller's bounded resume loop acts, not null.
+  const resume = seq => ({data: JSON.stringify({kono:{type:'resume',run_id:'run-1',seq,streamed_text_byte_offset:0},choices:[]}),comment:''});
+  const frames = [resume(3),
+    {data: JSON.stringify({choices:[{delta:{content:'more text'}}]}),comment:''},
+    resume(4), {data:'[DONE]',comment:''}];
+  const h = harness([]);
+  h.ctx.sse = async function* () { for (const f of frames) yield f; };
+  const k = {}, m = {content:''};
+  const ctx = { epoch:1, t0:0, activity:{}, progress(){}, repaint(){},
+    append(t){ m.content += t; }, signal:new AbortController().signal,
+    streamSave:{at:0}, degradedHeader:null, k, m };
+  const pending = await h.ctx.streamInto({}, false, ctx);
+  assert.equal(pending, 'run-1', 'second resume frame must surface as pendingResume');
+  assert.equal(m.content, 'more text');
+  // Leading frame alone (normal resumed completion) still returns null.
+  const h2 = harness([]);
+  h2.ctx.sse = async function* () { yield resume(3);
+    yield {data: JSON.stringify({choices:[{delta:{content:'done'},finish_reason:'stop'}]}),comment:''};
+    yield {data:'[DONE]',comment:''}; };
+  const m2 = {content:''};
+  const pending2 = await h2.ctx.streamInto({}, false, {...ctx, k:{}, m:m2, append(t){ m2.content += t; }});
+  assert.equal(pending2, null);
+  assert.equal(m2.content, 'done');
+});

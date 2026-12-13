@@ -219,9 +219,9 @@ Covers: `tool-plane-core`, `speciation`, `chat-completions`, `toolbox-builtins`
 
 ### `tests/build_loop_test.ts` (6 tests)
 
-Covers: `tool-plane-core`, `chat-completions`, `persistence`, `toolbox-builtins`, `agent-loop`, `speciation`
+Covers: `toolbox-builtins`, `tool-plane-core`, `chat-completions`, `agent-loop`, `speciation`
 
-- L20 `UI test files: cases, arrays and { cases }, with step validation` → `tool-plane-core`, `chat-completions`, `persistence`
+- L20 `UI test files: cases, arrays and { cases }, with step validation` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
 - L38 `app_test: a job round-trips through the browser runner and records the outcome` → `toolbox-builtins`, `tool-plane-core`, `agent-loop`
 - L66 `app_test: with no browser runner it says so instead of hanging` → `tool-plane-core`, `toolbox-builtins`, `speciation`
 - L76 `build gate: static → runtime → tests → untested → done` → `agent-loop`, `toolbox-builtins`, `tool-plane-core`

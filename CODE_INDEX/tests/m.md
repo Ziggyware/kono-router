@@ -132,7 +132,7 @@ Covers: `tool-plane-core`, `chat-completions`, `speciation`, `learning-kernel`, 
 
 - L14 `byte pages preserve binary/unicode bytes, hash continuation and EOF` → `tool-plane-core`, `chat-completions`, `speciation`
 - L36 `write previews, syntax-safe writes, no-op writes and append alias preserve files` → `tool-plane-core`, `chat-completions`, `speciation`
-- L48 `aliases expose one canonical schema and update reuses patch implementation` → `tool-plane-core`, `speciation`, `chat-completions`
+- L48 `aliases expose one canonical schema and update reuses patch implementation` → `tool-plane-core`, `chat-completions`, `speciation`
 - L55 `tool argument time defaults and ceilings are live, validated atomically and projected` → `tool-plane-core`, `learning-kernel`, `shared-contracts`
 - L67 `tool output visibility and per-round budgets change live without mutating model results` → `tool-plane-core`, `chat-completions`, `shared-contracts`
 - L77 `every server setting has meaningful metadata, units, ranges and unique keys` → —

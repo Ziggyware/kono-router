@@ -165,6 +165,45 @@ Deno.test({
   },
 });
 
+Deno.test({
+  name: "GET /v1/tools/disabled enumerates disabled tools for re-enable (admin only)",
+  sanitizeOps: false,
+  sanitizeResources: false,
+  fn: async () => {
+    registerProbe();
+    try {
+      await withEnv("ADMIN_SECRET", ADMIN_SECRET, async () => {
+        const before = await call("GET", "/v1/tools/disabled", undefined, ADMIN);
+        assert(before.status === 200, `disabled list -> ${before.status}`);
+        assert(!before.data.names.includes(PROBE), "probe listed before disable");
+        await call("POST", `/v1/tools/${PROBE}/disable`, {}, ADMIN);
+        const listed = await call("GET", "/v1/tools/disabled", undefined, ADMIN);
+        assert(listed.status === 200 && listed.data.count === listed.data.data.length, "count matches data");
+        const row = listed.data.data.find((t: any) => t.name === PROBE);
+        assert(row && row.disabled === true && row.known === true, `probe row wrong: ${JSON.stringify(row)}`);
+        assert(row.kind === "compute" && typeof row.description === "string" && row.description.length > 0, "metadata present");
+        assert(typeof row.disabled_at === "number", "disabled_at from KV row");
+        assert(listed.data.names.includes(PROBE), "names carries the re-enable list");
+        const noSecret = await call("GET", "/v1/tools/disabled");
+        assert(noSecret.status === 403, `disabled list without secret -> ${noSecret.status}`);
+        // Stale row: tool retired while disabled stays listed (known:false)
+        // and enable clears it instead of 404ing forever.
+        unregisterTool(PROBE);
+        const stale = await call("GET", "/v1/tools/disabled", undefined, ADMIN);
+        const staleRow = stale.data.data.find((t: any) => t.name === PROBE);
+        assert(staleRow && staleRow.known === false && staleRow.kind === null, `stale row wrong: ${JSON.stringify(staleRow)}`);
+        const cleared = await call("POST", `/v1/tools/${PROBE}/enable`, {}, ADMIN);
+        assert(cleared.status === 200 && cleared.data.disabled === false, `stale enable -> ${cleared.status}`);
+        const after = await call("GET", "/v1/tools/disabled", undefined, ADMIN);
+        assert(!after.data.names.includes(PROBE), "stale row cleared");
+        registerProbe();
+      });
+    } finally {
+      await cleanupProbe();
+    }
+  },
+});
+
 test("include_disabled=1 is admin-only: disabled tools listed marked, wire still hides them", async () => {
   registerProbe();
   try {

@@ -6,6 +6,18 @@ function editorCtxAttach(ed, path) {
   ed.dataset.ctxMenu = "1";
   const core = globalThis.ctxCore;
   let menuEl = null, pressTimer = null, suppressTimer = null, suppressClick = false, startX = 0, startY = 0;
+  // Android long-press: the native word-selection handles + callout
+  // race the 550ms menu timer. A still hold arms suppression at 250ms
+  // (before the native ~500ms gesture, after quick taps/double-taps
+  // are already over): .wi-ctx-pressing kills user-select/callout,
+  // selectstart is swallowed, and a pre-existing selection the native
+  // gesture overwrote is restored when the menu opens. Moving >12px
+  // (scroll/drag-select) or lifting the finger ends suppression, so
+  // normal selection is untouched. On-device handles remain a
+  // residual: jsdom cannot prove Android Chrome honours this.
+  let holdTimer = null, pressSel = null;
+  const endPress = () => { clearTimeout(holdTimer); holdTimer = null; ed.classList.remove("wi-ctx-pressing"); };
+  const onSelectStart = (e) => { if (ed.classList.contains("wi-ctx-pressing")) e.preventDefault(); };
 
   const closeMenu = (refocus = true) => {
     if (!menuEl) return;
@@ -17,6 +29,7 @@ function editorCtxAttach(ed, path) {
 
   function openMenu(x, y, model) {
     clearTimeout(pressTimer); // native contextmenu: long-press timer must not re-open
+    clearTimeout(holdTimer); // suppression class, if already on, ends on pointerup
     closeMenu(false);
     menuEl = document.createElement("div");
     menuEl.className = "wi-ctx-menu"; menuEl.setAttribute("role", "menu");
@@ -54,8 +67,17 @@ function editorCtxAttach(ed, path) {
   const onPointerDown = (e) => {
     if (e.pointerType === "mouse") return;
     startX = e.clientX; startY = e.clientY;
+    pressSel = [ed.selectionStart, ed.selectionEnd];
     clearTimeout(pressTimer);
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(() => ed.classList.add("wi-ctx-pressing"), 250);
     pressTimer = setTimeout(() => {
+      // Restore a real prior selection the native gesture replaced;
+      // a caret-only snapshot keeps whatever word native selected.
+      if (pressSel && pressSel[0] !== pressSel[1] &&
+          (ed.selectionStart !== pressSel[0] || ed.selectionEnd !== pressSel[1])) {
+        try { ed.setSelectionRange(pressSel[0], pressSel[1]); } catch { /* detached */ }
+      }
       // Swallow Android's post-long-press contextmenu, but only briefly:
       // a stale flag must not eat the next real right-click.
       suppressClick = true;
@@ -65,9 +87,9 @@ function editorCtxAttach(ed, path) {
     }, 550);
   };
   const onPointerMove = (e) => {
-    if (Math.hypot(e.clientX - startX, e.clientY - startY) > 12) clearTimeout(pressTimer);
+    if (Math.hypot(e.clientX - startX, e.clientY - startY) > 12) { clearTimeout(pressTimer); endPress(); }
   };
-  const onPointerUp = () => clearTimeout(pressTimer);
+  const onPointerUp = () => { clearTimeout(pressTimer); endPress(); };
   const onKey = (e) => {
     if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) {
       e.preventDefault();
@@ -77,6 +99,7 @@ function editorCtxAttach(ed, path) {
     else if (e.key === "F12") { e.preventDefault(); runAction("def"); }
   };
   ed.addEventListener("contextmenu", onContextMenu);
+  ed.addEventListener("selectstart", onSelectStart);
   ed.addEventListener("pointerdown", onPointerDown);
   ed.addEventListener("pointermove", onPointerMove);
   ed.addEventListener("pointerup", onPointerUp);
@@ -351,9 +374,10 @@ function editorCtxAttach(ed, path) {
     else toast("agent composer unavailable", true);
   }
   return () => {
-    clearTimeout(pressTimer); clearTimeout(suppressTimer);
+    clearTimeout(pressTimer); clearTimeout(suppressTimer); endPress();
     closeMenu(false);
     ed.removeEventListener("contextmenu", onContextMenu);
+    ed.removeEventListener("selectstart", onSelectStart);
     ed.removeEventListener("pointerdown", onPointerDown);
     ed.removeEventListener("pointermove", onPointerMove);
     ed.removeEventListener("pointerup", onPointerUp);

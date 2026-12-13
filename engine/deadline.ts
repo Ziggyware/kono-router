@@ -143,6 +143,27 @@ export function upstreamSilenceBudgetMs(readEnv: EnvReader = liveEnv): number {
   return timeoutSettingFrom(readEnv, "KONO_UPSTREAM_SILENCE_BUDGET_MS", UPSTREAM_SILENCE_BUDGET_MS);
 }
 
+/** F3: a reasoning-mode upstream may legitimately think silently
+ *  post-commit far longer than 30s (its first-token kill floor is
+ *  already 90s). Reasoning mode therefore defaults to a 90s silence
+ *  budget — still below the ~120s gateway kill, and the 60s stall
+ *  checkpoint fires first. Precedence: reasoning-specific env, then
+ *  the global env (an explicit operator setting always wins over the
+ *  mode default), then the mode default. */
+export const UPSTREAM_SILENCE_BUDGET_REASONING_MS = 90_000;
+export function upstreamSilenceBudgetMsForMode(mode: RoutingMode, readEnv: EnvReader = liveEnv): number {
+  if (mode !== "reasoning") return upstreamSilenceBudgetMs(readEnv);
+  const specific = readEnv("KONO_UPSTREAM_SILENCE_BUDGET_REASONING_MS");
+  if (specific?.trim() && Number.isFinite(Number(specific)) && Number(specific) > 0) {
+    return timeoutSettingFrom(readEnv, "KONO_UPSTREAM_SILENCE_BUDGET_REASONING_MS", UPSTREAM_SILENCE_BUDGET_REASONING_MS);
+  }
+  const global = readEnv("KONO_UPSTREAM_SILENCE_BUDGET_MS");
+  if (global?.trim() && Number.isFinite(Number(global)) && Number(global) > 0) {
+    return upstreamSilenceBudgetMs(readEnv);
+  }
+  return UPSTREAM_SILENCE_BUDGET_REASONING_MS;
+}
+
 /** True when the error is the upstream silence-budget abort. Checked by
  *  message prefix so the chat layer routes it correctly even if the
  *  upstream layer's classifier has not yet been extended for it. */

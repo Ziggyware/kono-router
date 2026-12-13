@@ -218,9 +218,14 @@ function toolRowHtml(row, open, cap, m) {
 }
 
 /** The whole tool section of one assistant turn (empty string when it called nothing). */
-function toolSectionHtml(m, i, prefs) {
+function toolSectionHtml(m, i, prefs, opts) {
   const p = prefs ?? (typeof preferences !== "undefined" ? preferences : {});
-  const rows = toolRowsFor(m, i);
+  // onlyPending: beside a rendered timeline, the legacy section exists
+  // solely for client-owned calls still awaiting an answer (their
+  // textarea lives here) — completed rows already show in the
+  // timeline and must not duplicate.
+  const allRows = toolRowsFor(m, i);
+  const rows = opts?.onlyPending ? allRows.filter((r) => r.pending) : allRows;
   if (!rows.length) return "";
   const k = m._m ?? {};
   const cap = Number.isFinite(p.toolOutputChars) ? p.toolOutputChars : TOOL_ARG_CHARS;

@@ -17,9 +17,9 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 15 files.
 | `code-index/features.ts` | 26072 | 381 | 3 | `code-index` | Feature catalog + rule/lexical/call-graph assignment of symbols, files, routes, and tests. Exports: `FEATURE_RULES, FeatureRule, assignFeatures, buildStats` |
 | `code-index/graph.ts` | 14625 | 280 | 5 | `code-index` | Resolves imports (incl. barrels), classic-script globals, call graphs, load-order deps, and SCC cycles. Exports: `GraphResult, buildGraph, isBuiltin, resolveLocal, runtimeCycles` |
 | `code-index/incremental.ts` | 5260 | 136 | 4 | `code-index` | Incremental index build (Packet G): per-file AST cache. Full regen re-ran the TypeScript AST extractor over all 526 files (~4-6s of the ~10-20s regen) even when a packet touched five files. Exports: `AST_CACHE_FILE, IncrementalStats, assembleIncremental, buildIndexIncremental` |
-| `code-index/mcp.ts` | 19110 | 314 | 10 | `code-index` | Minimal stdio MCP server (newline-delimited JSON-RPC 2.0) exposing the code index to LLM agents. Exports: `callIndexTool, startMcpServer` |
+| `code-index/mcp.ts` | 19600 | 324 | 10 | `code-index` | Minimal stdio MCP server (newline-delimited JSON-RPC 2.0) exposing the code index to LLM agents. Exports: `callIndexTool, startMcpServer` |
 | `code-index/render.ts` | 20858 | 323 | 15 | `code-index` | Renders CODE_INDEX.md and byte-budgeted agent briefs (overview / feature / file / symbol / routes / split-plan). Exports: `LAYER_ORDER, callList, callerList, escCell, externalCaptures, kb, renderCacheJson, renderComponentMap`… |
-| `code-index/shards.ts` | 15615 | 324 | 10 | `code-index` | Sharded CODE_INDEX rendering (Packet G). The monolithic CODE_INDEX.md was 2.37 MB and churned on every integration: each snapshot push re-uploaded all of it (~15% of the 16 MiB cap, ~1s/file connector cost) even when a packet touched five files. Exports: `IndexShard, renderIndexShards, shardDirOf` |
+| `code-index/shards.ts` | 21957 | 470 | 15 | `code-index` | Sharded CODE_INDEX rendering (Packet G). The monolithic CODE_INDEX.md was 2.37 MB and churned on every integration: each snapshot push re-uploaded all of it (~15% of the 16 MiB cap, ~1s/file connector cost) even when a packet touched five files. Exports: `IndexShard, MAX_SHARD_BYTES, renderIndexShards, shardDirOf, shardKeyOf` |
 | `code-index/split-plan.ts` | 13353 | 137 | 2 | `code-index` | Split history + call-graph coupling analysis that recommends low-coupling functional split seams. Exports: `SPLIT_HISTORY, SectionCluster, SplitAdvice, analyzeSplitCandidate, recommendSplits` |
 | `code-index/types.ts` | 5445 | 169 | 0 | `code-index` | Shared data model for the Kono code index + local agentic embeddings engine. Exports: `CodeIndexData, EmbeddingMeta, FeatureFileRef, FeatureRecord, FileRecord, FileRole, ImportEdge, QueryHit`… |
 | `code-index/utf8.ts` | 1653 | 40 | 4 | `code-index` | Exact UTF-8 byte-bounded slicing for source spans and LLM context budgets. Exports: `SourceMap, byteLength, clipUtf8, sliceUtf8, toSourceMap` |
@@ -41,7 +41,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 15 files.
 | `bindingNames` | function | 89–98 | 434 | `bindingNames(name: ts.BindingName \| ts.EntityName \| undefined, into: Set<string>): void` | `code-index` | — | ← extractAst · uses: ts |
 | `oneLine` | function | 100–103 | 198 | `oneLine(s: string, max = 180): string` | `code-index` | — | ← signatureOf |
 | `signatureOf` | function | 105–130 | 1878 | `signatureOf(node: ts.Node, sf: ts.SourceFile): string` | `code-index` | oneLine | ← extractAst · uses: ?a, ?h, ?m, ?p, ?t, ts |
-| `extractAst` | function (exp) | 132–509 | 19903 | `extractAst(input: CollectedFile): AstFileResult` | `tool-plane-core`, `code-index` | HTTP_METHODS, TOOL_NAME_RE, bindingNames, byteTable, cleanComment, parseSections +5 | ← assembleIncremental (code-index/incremental.ts) · uses: ?a, ?a0, ?b, ?between, ?callees, ?captures, ?clause, ?cur |
+| `extractAst` | function (exp) | 132–509 | 19903 | `extractAst(input: CollectedFile): AstFileResult` | `code-index`, `tool-plane-core` | HTTP_METHODS, TOOL_NAME_RE, bindingNames, byteTable, cleanComment, parseSections +5 | ← assembleIncremental (code-index/incremental.ts) · uses: ?a, ?a0, ?b, ?between, ?callees, ?captures, ?clause, ?cur |
 
 ### `code-index/build.ts` (5.4 KB, 118 lines)
 
@@ -175,7 +175,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 15 files.
 | `assembleIncremental` | function (exp async) | 86–126 | 1665 | `async assembleIncremental(root: string, collected: Awaited<ReturnType<typeof collectRepo>>, opts: { persist?: boolean } = {}): Promise<{ build: BuildOutput; stats: IncrementalStat…` | `code-index` | extractAst, assembleIndex, astRulesFingerprint, loadAstCache | ← loadEngineOnce (code-index/cache.ts), buildIndexIncremental · uses: CACHE_DIR, assembleIndex, ?cached, extractAst, ?file, join |
 | `buildIndexIncremental` | function (exp async) | 129–135 | 264 | `async buildIndexIncremental(root: string, opts: { persist?: boolean } = {}): Promise<{ build: BuildOutput; stats: IncrementalStats }>` | `code-index` | collectRepo, assembleIncremental | ← runCli (code-index/cli.ts), test: index: incremental shards are byte-identical to full regen (tests/checkin_packet_g_test.ts) · uses: collectRepo |
 
-### `code-index/mcp.ts` (18.7 KB, 314 lines)
+### `code-index/mcp.ts` (19.1 KB, 324 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -186,11 +186,11 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 15 files.
 | `str` | arrow | 82–82 | 59 | `str = (v: unknown, d = "")` | `code-index` | — | ← callIndexTool, codeAudit, codeDependencies, codeTests +1 |
 | `resolveIndexedFile` | function | 84–89 | 322 | `resolveIndexedFile(data: LoadedEngine["data"], input: string): string \| null` | `code-index`, `workspace-studio` | WspReplyCode.path | ← codeDependencies, codeTests · uses: path |
 | `codeDependencies` | function | 91–139 | 2857 | `codeDependencies(engine: LoadedEngine, args: Record<string, unknown>, budget: number): string` | `code-index`, `workspace-studio` | resolveIndexedFile, str, clipUtf8, WspReplyCode.path | ← callIndexTool · uses: clipUtf8, path |
-| `codeTests` | function | 141–179 | 2680 | `codeTests(engine: LoadedEngine, args: Record<string, unknown>, budget: number): string` | `code-index` | resolveIndexedFile, str, clipUtf8 | ← callIndexTool · uses: ?a, ?b, clipUtf8, ?feature, ?test |
-| `codeAudit` | function | 181–203 | 1569 | `codeAudit(engine: LoadedEngine, args: Record<string, unknown>, budget: number): string` | `code-index` | str, clipUtf8 | ← callIndexTool · uses: clipUtf8 |
-| `codeCycles` | function | 205–215 | 588 | `codeCycles(engine: LoadedEngine, budget: number): string` | `code-index` | clipUtf8 | ← callIndexTool · uses: clipUtf8, ?cycle, ?file |
-| `callIndexTool` | function (exp async) | 217–268 | 3284 | `async callIndexTool(engine: LoadedEngine, name: string, args: Record<string, unknown>): Promise<string>` | `code-index` | hybridSearch, byteBudget, codeAudit, codeCycles, codeDependencies, codeTests +11 | ← startMcpServer, test: agent briefs: overview, file, symbol, query --source and MCP tools respect ≤4096 UTF-8 bytes (tests/code_index_test.ts), test: code index tools resolve exact symbols/routes and stay within 4 KiB (tests/code_index_test.ts) · uses: ?a, analyzeSplitCandidate, ?c, clipUtf8, ?e, f, hybridSearch, ?r |
-| `startMcpServer` | function (exp async) | 270–313 | 2456 | `async startMcpServer(initial: LoadedEngine): Promise<void>` | `code-index` | loadEngine, callIndexTool, str, Parser.parse | ← runCli (code-index/cli.ts) · uses: loadEngine |
+| `codeTests` | function | 141–189 | 3170 | `codeTests(engine: LoadedEngine, args: Record<string, unknown>, budget: number): string` | `code-index` | resolveIndexedFile, str, clipUtf8 | ← callIndexTool · uses: ?a, ?b, clipUtf8, ?feature, ?test |
+| `codeAudit` | function | 191–213 | 1569 | `codeAudit(engine: LoadedEngine, args: Record<string, unknown>, budget: number): string` | `code-index` | str, clipUtf8 | ← callIndexTool · uses: clipUtf8 |
+| `codeCycles` | function | 215–225 | 588 | `codeCycles(engine: LoadedEngine, budget: number): string` | `code-index` | clipUtf8 | ← callIndexTool · uses: clipUtf8, ?cycle, ?file |
+| `callIndexTool` | function (exp async) | 227–278 | 3284 | `async callIndexTool(engine: LoadedEngine, name: string, args: Record<string, unknown>): Promise<string>` | `code-index` | hybridSearch, byteBudget, codeAudit, codeCycles, codeDependencies, codeTests +11 | ← startMcpServer, test: agent briefs: overview, file, symbol, query --source and MCP tools respect ≤4096 UTF-8 bytes (tests/code_index_test.ts), test: code index tools resolve exact symbols/routes and stay within 4 KiB (tests/code_index_test.ts) · uses: ?a, analyzeSplitCandidate, ?c, clipUtf8, ?e, f, hybridSearch, ?r |
+| `startMcpServer` | function (exp async) | 280–323 | 2456 | `async startMcpServer(initial: LoadedEngine): Promise<void>` | `code-index` | loadEngine, callIndexTool, str, Parser.parse | ← runCli (code-index/cli.ts) · uses: loadEngine |
 
 ### `code-index/render.ts` (20.4 KB, 323 lines)
 
@@ -204,7 +204,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 15 files.
 | `externalCaptures` | function (exp) | 16–22 | 289 | `externalCaptures(s: SymbolRecord): string` | `code-index` | — | ← renderMarkdownIndex, symbolTables (code-index/shards.ts) · uses: ?a, ?r |
 | `LAYER_ORDER` | const (exp) | 24–24 | 153 | `LAYER_ORDER = ["entry", "state", "util", "route", "engine", "tool-plane", "toolbox", "compiler", "host"…` | `code-index` | — | ← renderMarkdownIndex, orderedFiles (code-index/shards.ts) |
 | `renderMarkdownIndex` | function (exp) | 26–170 | 9968 | `renderMarkdownIndex(data: CodeIndexData): string` | `code-index` | LAYER_ORDER, callList, callerList, escCell, externalCaptures, kb +2 | uses: ?b, recommendSplits, ?testCases, ?x, ?y |
-| `renderFeatureSection` | function (exp) | 172–200 | 1752 | `renderFeatureSection(ft: FeatureRecord, data: CodeIndexData, compact: boolean): string` | `code-index` | — | ← renderFeatureBrief, renderMarkdownIndex, renderIndexShards (code-index/shards.ts) · uses: ?s |
+| `renderFeatureSection` | function (exp) | 172–200 | 1752 | `renderFeatureSection(ft: FeatureRecord, data: CodeIndexData, compact: boolean): string` | `code-index` | — | ← renderFeatureBrief, renderMarkdownIndex, featureShards (code-index/shards.ts) · uses: ?s |
 | `renderOverview` | function (exp) | 202–217 | 863 | `renderOverview(data: CodeIndexData, maxBytes = 4096): string` | `code-index` | kb, clipUtf8 | ← runCli (code-index/cli.ts), callIndexTool (code-index/mcp.ts), test: agent briefs: overview, file, symbol, query --source and MCP tools respect ≤4096 UTF-8 bytes (tests/code_index_test.ts) · uses: clipUtf8, f |
 | `renderFeatureBrief` | function (exp) | 219–225 | 532 | `renderFeatureBrief(data: CodeIndexData, idOrQuery: string, maxBytes = 4096): string` | `code-index` | renderFeatureSection, clipUtf8 | ← featureBriefViaEmbeddings (code-index/cli.ts), callIndexTool (code-index/mcp.ts) · uses: clipUtf8, f, ?x |
 | `renderFileCard` | function (exp) | 227–248 | 1825 | `renderFileCard(data: CodeIndexData, path: string, maxBytes = 4096): string` | `code-index` | clipUtf8 | ← runCli (code-index/cli.ts), callIndexTool (code-index/mcp.ts), test: agent briefs: overview, file, symbol, query --source and MCP tools respect ≤4096 UTF-8 bytes (tests/code_index_test.ts) · uses: ?c, clipUtf8, ?i, ?s, ?x |
@@ -213,23 +213,29 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 15 files.
 | `renderCacheJson` | function (exp) | 292–294 | 139 | `renderCacheJson(data: CodeIndexData, meta: unknown): string` | `code-index` | — | — |
 | `renderComponentMap` | function (exp) | 306–322 | 559 | `renderComponentMap(data: CodeIndexData): string` | `code-index` | — | ← runCli (code-index/cli.ts), test: index: incremental shards are byte-identical to full regen (tests/checkin_packet_g_test.ts) · uses: f, ?ref |
 
-### `code-index/shards.ts` (15.2 KB, 324 lines)
+### `code-index/shards.ts` (21.4 KB, 470 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `IndexShard` | interface (exp) | 35–39 | 143 | `interface IndexShard` | `code-index` | — | — |
-| `GENERATED_NOTE` | const | 41–42 | 128 | `GENERATED_NOTE = "<!-- GENERATED by `deno task index` (code-index/cli.ts). Do not hand-edit; edit sources …` | `code-index` | — | — |
-| `shardDirOf` | function (exp) | 44–47 | 143 | `shardDirOf(path: string): string` | `workspace-studio`, `code-index` | WspReplyCode.path | ← renderIndexShards |
-| `orderedFiles` | function | 49–56 | 407 | `orderedFiles(data: CodeIndexData): FileRecord[]` | `code-index` | LAYER_ORDER | ← renderIndexShards · uses: LAYER_ORDER, ?a, ?b, f |
-| `fileTable` | function | 58–71 | 894 | `fileTable(files: FileRecord[]): string[]` | `code-index` | escCell | ← dirShard · uses: escCell |
-| `symbolTables` | function | 73–92 | 1270 | `symbolTables(files: FileRecord[], data: CodeIndexData): string[]` | `code-index` | callList, callerList, escCell, externalCaptures, kb | ← dirShard · uses: callList, callerList, escCell, externalCaptures, kb |
-| `uiGlobalsSection` | function | 94–109 | 1138 | `uiGlobalsSection(data: CodeIndexData): string[]` | `code-index` | escCell | ← dirShards · uses: ?c, escCell |
-| `testIndexSection` | function | 111–127 | 836 | `testIndexSection(data: CodeIndexData, onlyFiles?: Set<string>): string[]` | `code-index` | — | ← dirShards · uses: ?testCases |
-| `dirShard` | function | 129–161 | 802 | `dirShard(dir: string, files: FileRecord[], data: CodeIndexData, opts: { letter?: string; extras?: string[] } = {}): IndexShard` | `code-index` | fileTable, symbolTables | ← dirShards |
-| `MAX_DIR_SHARD_BYTES` | const | 167–167 | 32 | `MAX_DIR_SHARD_BYTES = 256 * 1024` | `code-index` | — | — |
-| `dirShards` | function | 169–209 | 1391 | `dirShards(dir: string, files: FileRecord[], data: CodeIndexData): IndexShard[]` | `code-index` | dirShard, testIndexSection, uiGlobalsSection | ← renderIndexShards |
-| `rootShard` | function | 211–293 | 5701 | `rootShard(data: CodeIndexData, shards: IndexShard[]): IndexShard` | `code-index` | escCell, kb, recommendSplits | ← renderIndexShards · uses: escCell, f, kb, recommendSplits, ?x, ?y |
-| `renderIndexShards` | function (exp) | 296–323 | 873 | `renderIndexShards(data: CodeIndexData): IndexShard[]` | `code-index` | renderFeatureSection, dirShards, orderedFiles, rootShard, shardDirOf | ← runCli (code-index/cli.ts), test: index: incremental shards are byte-identical to full regen (tests/checkin_packet_g_test.ts) · uses: renderFeatureSection |
+| `IndexShard` | interface (exp) | 43–47 | 143 | `interface IndexShard` | `code-index` | — | — |
+| `GENERATED_NOTE` | const | 49–50 | 128 | `GENERATED_NOTE = "<!-- GENERATED by `deno task index` (code-index/cli.ts). Do not hand-edit; edit sources …` | `code-index` | — | — |
+| `shardDirOf` | function (exp) | 52–55 | 143 | `shardDirOf(path: string): string` | `code-index`, `workspace-studio` | WspReplyCode.path | ← renderIndexShards |
+| `orderedFiles` | function | 57–64 | 407 | `orderedFiles(data: CodeIndexData): FileRecord[]` | `code-index` | LAYER_ORDER | ← renderIndexShards · uses: LAYER_ORDER, ?a, ?b, f |
+| `fileTable` | function | 66–79 | 894 | `fileTable(files: FileRecord[]): string[]` | `code-index` | escCell | ← dirShard · uses: escCell |
+| `symbolTables` | function | 81–100 | 1270 | `symbolTables(files: FileRecord[], data: CodeIndexData): string[]` | `code-index` | callList, callerList, escCell, externalCaptures, kb | ← dirShard · uses: callList, callerList, escCell, externalCaptures, kb |
+| `uiGlobalsSection` | function | 102–117 | 1138 | `uiGlobalsSection(data: CodeIndexData): string[]` | `code-index` | escCell | ← dirShards · uses: ?c, escCell |
+| `testIndexSection` | function | 119–135 | 836 | `testIndexSection(data: CodeIndexData, onlyFiles?: Set<string>): string[]` | `code-index` | — | ← splitDirShard · uses: ?testCases |
+| `MAX_SHARD_BYTES` | const (exp) | 141–141 | 27 | `MAX_SHARD_BYTES = 48 * 1024` | `code-index` | — | — |
+| `encoder` | const | 143–143 | 27 | `encoder = new TextEncoder()` | `code-index` | — | ← byteLen |
+| `byteLen` | arrow | 144–144 | 49 | `byteLen = (s: string)` | `code-index` | encoder | ← featureShards, rootShard, splitDirShard |
+| `shardKeyOf` | function (exp) | 150–153 | 168 | `shardKeyOf(path: string): string` | `code-index`, `workspace-studio` | WspReplyCode.path | ← featureShards, splitDirShard |
+| `groupByPrefix` | function | 155–163 | 350 | `groupByPrefix(items: T[], keyOf: (item: T) => string, depth: number): Map<string, T[]>` | `code-index` | — | ← featureShards, splitDirShard |
+| `dirShard` | function | 165–197 | 818 | `dirShard(dir: string, files: FileRecord[], data: CodeIndexData, opts: { prefix?: string; extras?: string[] } = {}): IndexShard` | `code-index` | fileTable, symbolTables | ← dirShards, splitDirShard |
+| `splitDirShard` | function | 199–227 | 998 | `splitDirShard(dir: string, files: FileRecord[], data: CodeIndexData, depth: number): IndexShard[]` | `code-index` | byteLen, dirShard, groupByPrefix, shardKeyOf, testIndexSection | ← dirShards · uses: f |
+| `dirShards` | function | 229–252 | 783 | `dirShards(dir: string, files: FileRecord[], data: CodeIndexData): IndexShard[]` | `code-index` | dirShard, splitDirShard, uiGlobalsSection | ← renderIndexShards |
+| `featureShards` | function | 258–356 | 3829 | `featureShards(ft: FeatureRecord, data: CodeIndexData): IndexShard[]` | `code-index` | renderFeatureSection, byteLen, groupByPrefix, shardKeyOf | ← renderIndexShards · uses: ?group, ?groups, ?i, renderFeatureSection, ?s, ?shard |
+| `rootShard` | function | 358–451 | 6372 | `rootShard(data: CodeIndexData, shards: IndexShard[]): IndexShard` | `code-index` | escCell, kb, byteLen, recommendSplits | ← renderIndexShards · uses: escCell, f, kb, recommendSplits, ?x, ?y |
+| `renderIndexShards` | function (exp) | 454–469 | 568 | `renderIndexShards(data: CodeIndexData): IndexShard[]` | `code-index` | dirShards, featureShards, orderedFiles, rootShard, shardDirOf | ← runCli (code-index/cli.ts), test: index: incremental shards are byte-identical to full regen (tests/checkin_packet_g_test.ts) |
 
 ### `code-index/split-plan.ts` (13.0 KB, 137 lines)
 

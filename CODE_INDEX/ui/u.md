@@ -8,9 +8,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#54 ui/ui2.js` | 7959 | 174 | 11 | `dashboard-shell` | // UI v2 — theme, mobile shell, responsive tables, request progress // Provides globals: `FOCUSABLE, MQ_MOBILE, REDUCED, THEME_SEQ, VIEW_META, closeSheets, cvar, cycleTheme`… |
-| `#55 ui/ui2-nav.js` | 7527 | 177 | 9 | `dashboard-shell` | — Provides globals: `PRIMARY, activeCustomOverlay, annotate, booted, canVT, goBase, jumpBtn, jumpState`… |
-| `#56 ui/ui2-notches.js` | 8802 | 182 | 12 | `dashboard-shell` | // One mechanism for every collapsible control panel. A panel declares the side // it sits on (data-fold), its name (data-fold-label) and optionally the // splitter beside it (data-fold-split = prev\|next), hidden while folded. Provides globals: `askNotch, closeNotch, foldKey, foldMount, foldSet, foldToggle, folds, mountNotches`… |
+| `#50 ui/ui2.js` | 7959 | 174 | 11 | `dashboard-shell` | // UI v2 — theme, mobile shell, responsive tables, request progress // Provides globals: `FOCUSABLE, MQ_MOBILE, REDUCED, THEME_SEQ, VIEW_META, closeSheets, cvar, cycleTheme`… |
+| `#51 ui/ui2-nav.js` | 7527 | 177 | 9 | `dashboard-shell` | — Provides globals: `PRIMARY, activeCustomOverlay, annotate, booted, canVT, goBase, jumpBtn, jumpState`… |
+| `#52 ui/ui2-notches.js` | 8802 | 182 | 12 | `dashboard-shell` | // One mechanism for every collapsible control panel. A panel declares the side // it sits on (data-fold), its name (data-fold-label) and optionally the // splitter beside it (data-fold-split = prev\|next), hidden while folded. Provides globals: `askNotch, closeNotch, foldKey, foldMount, foldSet, foldToggle, folds, mountNotches`… |
 
 ## Symbols
 

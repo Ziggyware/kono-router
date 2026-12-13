@@ -31,7 +31,7 @@ export { RUN_WALL_BUDGET_MS, chatDeadlineAutoContinueRounds, runWallBudgetMs };
  *  budget to the upstream layer's readIdleBody silenceBudgetMs option.
  *  Env KONO_UPSTREAM_SILENCE_BUDGET_MS (default 30s) and
  *  KONO_NO_USABLE_OUTPUT_MS (default 105s). */
-import { NO_USABLE_OUTPUT_HARD_BOUND_MS, noUsableOutputHardBoundMs, upstreamSilenceBudgetMs } from "../../engine/deadline.ts";
+import { NO_USABLE_OUTPUT_HARD_BOUND_MS, noUsableOutputHardBoundMs, upstreamSilenceBudgetMs, upstreamSilenceBudgetMsForMode } from "../../engine/deadline.ts";
 /** Re-exported from the single authority in engine/deadline.ts — the
  *  value must never be duplicated here (two literals for one bound is
  *  how the 120s bug happened). */
@@ -56,7 +56,7 @@ export class ChatLifetime {
   /** Upstream silence budget for committed streams, fixed at construction
    * from KONO_UPSTREAM_SILENCE_BUDGET_MS (default 30s). The chat path
    * hands it to dispatch, which passes it to the upstream layer. */
-  private readonly silenceBudgetMsValue: number;
+  private silenceBudgetMsValue: number;
   /** Hard bound for producing any usable output, fixed at construction
    * from KONO_NO_USABLE_OUTPUT_MS (default 105s) and capped at the wall
    * budget. Fires only while no usable output has been produced. */
@@ -103,8 +103,11 @@ export class ChatLifetime {
   get deadlineAutoContinueRounds() { return this.extensionsAllowed; }
   /** Mode selection no longer changes the budget: elapsed setup time stays
    * charged to the shared budget, and the clock is never restarted. */
-  selectMode(_mode: RoutingMode) {
+  selectMode(mode: RoutingMode) {
     this.signal.throwIfAborted();
+    // F3: reasoning mode gets its longer silence budget (deadline.ts
+    // owns the value + env precedence); other modes keep the global.
+    this.silenceBudgetMsValue = upstreamSilenceBudgetMsForMode(mode);
   }
   private budgetExhaustedError(): Error {
     const suffix = this.extensionsUsed > 0 ? ` (after ${this.extensionsUsed} auto-continuation${this.extensionsUsed === 1 ? "" : "s"})` : "";

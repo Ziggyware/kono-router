@@ -8,7 +8,7 @@
 //
 // Run: deno test --unstable-kv -A tests/chat_settings_packet_c_test.ts
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
-import { loadJsdom } from "./jsdom_harness.ts";
+import { createSharedUiHarness, loadJsdom } from "./jsdom_harness.ts";
 import vm from "node:vm";
 import { app } from "../main.ts";
 import { turnLogLine } from "../routes/chat/turn-meta.ts";
@@ -355,42 +355,29 @@ const UI_SLICES = [
   "ui/preferences-view.js",
 ];
 
-async function makeComponentHarness() {
-  const { JSDOM } = jsdom;
-  const dom = new JSDOM(html, { url: "https://router.test/", runScripts: "outside-only", pretendToBeVisual: true });
-  const w = dom.window as any;
-  const { TextEncoder, TextDecoder } = await import("node:util");
-  w.TextEncoder = TextEncoder;
-  w.TextDecoder = TextDecoder;
-  w.Response = globalThis.Response;
-  w.Request = globalThis.Request;
-  w.Headers = globalThis.Headers;
-  w.AbortController = globalThis.AbortController;
-  w.AbortSignal = globalThis.AbortSignal;
-  if (!w.crypto?.randomUUID) Object.defineProperty(w, "crypto", { value: globalThis.crypto, configurable: true });
-  w.matchMedia = () => ({ matches: false, media: "", addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
-  w.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
-  w.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
-  w.Element.prototype.scrollIntoView = function () {};
-  w.fetch = async (url: string) => {
+// Shared window + reset (tests/jsdom_harness.ts): fresh JSDOM + slice
+// eval per test cost seconds each. The component map is fetched once at
+// boot; reset restores storage/form state and repaints both pickers.
+const makeComponentHarness = createSharedUiHarness(jsdom, {
+  html,
+  slices: UI_SLICES,
+  fetch: async (url) => {
     if (String(url).includes("component-map.json")) {
       return new Response(JSON.stringify(COMPONENT_MAP), { status: 200, headers: { "content-type": "application/json" } });
     }
     return new Response(JSON.stringify({ data: [] }), { status: 200, headers: { "content-type": "application/json" } });
-  };
-  const ctx = dom.getInternalVMContext();
-  for (const p of UI_SLICES) {
-    const src = await read(p);
-    vm.runInContext(src, ctx, { filename: p });
-  }
-  // The components module fetches the map on init; let the microtask run.
-  await new Promise((r) => setTimeout(r, 0));
-  await new Promise((r) => setTimeout(r, 0));
-  const run = (expr: string) => vm.runInContext(expr, ctx);
-  const doc = w.document;
-  const close = () => dom.window.close();
-  return { dom, w, ctx, run, doc, close };
-}
+  },
+  resetScript: `
+    preferences = parsePreferences(store.get("preferences"));
+    conv.messages = [];
+    for (const k of Object.keys(conv)) if (k !== "messages") delete conv[k];
+    lastSyncedShowMe = null;
+    renderModePicker();
+    syncShowMeToPreferences();
+    componentSelectChoice = null;
+    renderComponentSection();
+  `,
+});
 
 testUi("packet C panel: component select populates, modes persist per component", async () => {
   const h = await makeComponentHarness();

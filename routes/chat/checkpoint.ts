@@ -38,6 +38,7 @@
  * the returned result object.
  */
 import { kv, KV_STORAGE_STATUS } from "../../state.ts";
+import type { ToolCallDelta } from "../../types.ts";
 import { synthesizeCallId } from "../../tool-plane/call-parser.ts";
 import {
   isManifest,
@@ -247,6 +248,25 @@ export function checkpointDue(lastSavedAtMs: number | undefined, nowMs = Date.no
 /** Deterministic call id when upstream omits one — canonical home is
  *  tool-plane/call-parser.ts; re-exported for existing importers. */
 export { synthesizeCallId };
+
+/** F10: streamed-but-unexecuted tool calls as pending checkpoint
+ *  entries. Id policy matches the stream handoff (`t.id ?? call_<index>`)
+ *  so the checkpoint names the call the client already saw. Arguments
+ *  may be partial if the cutoff landed mid-call — pending semantics
+ *  (re-decide with a fresh id, never re-execute) make that safe. */
+export function streamedToolCallsToPending(
+  calls: Iterable<ToolCallDelta>,
+  round: number,
+): PendingToolCall[] {
+  return [...calls].sort((a, b) => a.index - b.index).map((t) => ({
+    id: t.id ?? `call_${t.index}`,
+    name: t.function?.name || "tool",
+    arguments: t.function?.arguments ?? "",
+    round: round + 1,
+    state: "pending" as const,
+    note: "streamed but not executed before cutoff; arguments may be partial — re-decide with a fresh call id",
+  }));
+}
 
 /** Split a tool-call batch to the per-round cap. The remainder is NOT
  *  dropped: callers record it as pendingToolCalls so the model can

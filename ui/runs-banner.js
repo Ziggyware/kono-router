@@ -88,12 +88,30 @@
     } catch (e) { toast(String(e?.message || e), true); }
   }
 
+  // Wait-for-human reattach: a run suspended on an ask_user question
+  // (status running, checkpointed prefix) must re-show its tappable
+  // card after a reload, even before the run counts as stale/resumable.
+  // The reattach listing is GET /v1/chat/runs/:id/questions; pending
+  // questions render through the same ChatQuestionGate card as the
+  // live stream. Resume stays disabled while a question is pending
+  // (the server 409s question_pending); answering enables it.
+  async function pendingQuestions(run) {
+    if (typeof ChatQuestionGate === "undefined") return [];
+    try {
+      const data = await req(`/v1/chat/runs/${encodeURIComponent(run.runId)}/questions`);
+      return (Array.isArray(data.questions) ? data.questions : [])
+        .filter((q) => q.status === "pending" && (q.timeout_ms ?? 1) > 0);
+    } catch { return []; }
+  }
+
   async function refreshRunsBanner() {
     try {
       const data = await req("/v1/chat/runs?status=checkpointed,running&limit=10");
       const skip = new Set(dismissed());
-      const runs = (Array.isArray(data.runs) ? data.runs : []).filter((r) => r.resumable && !skip.has(r.runId));
-      banner.replaceChildren(...runs.map((run) => {
+      const candidates = (Array.isArray(data.runs) ? data.runs : []).filter((r) => !skip.has(r.runId));
+      const withQuestions = await Promise.all(candidates.map(async (run) => ({ run, questions: await pendingQuestions(run) })));
+      const runs = withQuestions.filter(({ run, questions }) => run.resumable || questions.length > 0);
+      banner.replaceChildren(...runs.map(({ run, questions }) => {
         const card = document.createElement("div");
         card.className = "card runs-banner-card";
         card.dataset.run = run.runId;
@@ -101,7 +119,7 @@
         head.className = "runs-banner-head";
         const title = document.createElement("span");
         title.className = "runs-banner-title";
-        title.textContent = "Interrupted run";
+        title.textContent = questions.length ? "Waiting for your answer" : "Interrupted run";
         const meta = document.createElement("span");
         meta.className = "dim";
         meta.textContent = `round ${run.toolRound ?? 0} · ${run.messageCount ?? 0} msgs · ${Math.max(0, Math.round((run.streamedTextBytes ?? 0) / 1024))} KB streamed · ${age(run.updatedAt)} ago${run.ambiguous ? " · ambiguous" : ""}`;
@@ -114,12 +132,31 @@
           b.addEventListener("click", fn);
           return b;
         };
+        const resumeBtn = mk("Resume", () => resumeRun(run, card));
         actions.append(
-          mk("Resume", () => resumeRun(run, card)),
+          resumeBtn,
           mk("Reconcile", () => reconcileRun(run)),
           mk("Dismiss", () => { dismiss(run.runId); card.remove(); if (!banner.querySelector("[data-run]")) banner.hidden = true; }),
         );
         card.append(head, actions);
+        if (questions.length) {
+          const host = document.createElement("div");
+          host.className = "runs-banner-question";
+          card.append(host);
+          // Synthetic message carrying the live-question entries; the
+          // gate paints/answers exactly as on the streaming message.
+          const m = { role: "assistant", content: "", _m: {} };
+          for (const q of questions) ChatQuestionGate.onQuestion(m, { run_id: run.runId, question: q });
+          const syncResume = () => {
+            const pending = (m._m.liveQuestions ?? []).some((e) => e.state === "pending" || e.state === "sending");
+            resumeBtn.disabled = pending;
+            resumeBtn.title = pending ? "Answer the question first, then resume" : "";
+            if (!pending) title.textContent = "Interrupted run";
+          };
+          m._m.onQuestionSettled = () => { ChatQuestionGate.paintQuestions(host, m); syncResume(); };
+          ChatQuestionGate.paintQuestions(host, m);
+          syncResume();
+        }
         return card;
       }));
       banner.hidden = runs.length === 0;

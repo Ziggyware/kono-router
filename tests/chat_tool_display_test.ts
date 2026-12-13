@@ -118,10 +118,42 @@ function loadToolRender(slice: string) {
   };
   // The section reads the global conversation when it looks up saved tool results.
   return {
-    toolSectionHtml: (m: unknown, i: number, prefs: Record<string, unknown>, conversation?: { messages: unknown[] }) =>
-      build(conversation ?? { messages: [] }, prefs).toolSectionHtml(m, i, prefs),
+    toolSectionHtml: (m: unknown, i: number, prefs: Record<string, unknown>, conversation?: { messages: unknown[] }, opts?: Record<string, unknown>) =>
+      (build(conversation ?? { messages: [] }, prefs).toolSectionHtml as any)(m, i, prefs, opts),
     toolRowsFor: (m: unknown, i: number) => build({ messages: [] }, {}).toolRowsFor(m, i),
     nestedToolIndices: (conversation: { messages: Array<Record<string, unknown>> }) => build(conversation, {}).nestedToolIndices(conversation),
     toolResultsFor: (i: number) => build({ messages: [] }, {}).toolResultsFor(i),
   };
 }
+
+Deno.test("legacy .tcalls beside the timeline shows only pending client calls (no duplication)", async () => {
+  const source = await readUiBundle("ui/chat-render.js");
+  const start = source.indexOf("// ---- tool calls (nested under the response) ----");
+  const end = source.indexOf("// ---- end tool calls ----", start);
+  const api = loadToolRender(source.slice(start, end));
+  // One executed row (already in the timeline) + one pending client call.
+  const msg = {
+    role: "assistant", content: "",
+    tool_calls: [{ id: "p1", function: { name: "fs_write", arguments: "{}" } }],
+    _m: { executed: [{ id: "e1", name: "fs_read", ok: true, arguments: "{}", result: "done-result" }] },
+  };
+  const full = api.toolSectionHtml(msg, 0, {});
+  assert(full.includes("fs_read") && full.includes("fs_write"));
+  const only = api.toolSectionHtml(msg, 0, {}, undefined, { onlyPending: true });
+  assert(only.includes('textarea data-id="p1"'));
+  assert(only.includes("send 1 result"));
+  assert(!only.includes("fs_read") && !only.includes("done-result"));
+  // paint() wires onlyPending exactly when the timeline is shown.
+  assert(source.includes("{ onlyPending: true }"));
+});
+
+Deno.test("tl-/tr- collapsibles share the kono-collapse primitive classes", async () => {
+  for (const f of ["ui/chat-render-timeline.js", "ui/chat-render-tasks.js", "ui/traces.js", "ui/traces-detail.js"]) {
+    const src = await Deno.readTextFile(f);
+    assert(src.includes("kono-collapse-btn"));
+    assert(src.includes("kono-collapse-chev"));
+    if (f !== "ui/traces.js") assert(src.includes("kono-collapse-body"));
+  }
+  const css = await Deno.readTextFile("ui/dashboard.css");
+  assert(css.includes('.kono-collapse-btn[aria-expanded="true"] .kono-collapse-chev'));
+});

@@ -10,6 +10,7 @@ import vm from "node:vm";
 import { TextDecoder, TextEncoder } from "node:util";
 import { transform } from "sucrase";
 import { checkProject } from "../toolbox/check.ts";
+import { contentId } from "../toolbox/util.ts";
 import { uiScriptOrder } from "./ui_src.ts";
 
 function assert(cond: unknown, msg: string): asserts cond {
@@ -70,7 +71,9 @@ async function makeHarness(initial: Record<string, string> = {}): Promise<Harnes
   w.structuredClone = globalThis.structuredClone;
   if (typeof w.URL.createObjectURL !== "function") w.URL.createObjectURL = () => "blob:jsdom-stub";
   if (typeof w.URL.revokeObjectURL !== "function") w.URL.revokeObjectURL = () => {};
-  if (!w.crypto?.randomUUID) Object.defineProperty(w, "crypto", { value: globalThis.crypto, configurable: true });
+  // jsdom's crypto has randomUUID but no subtle; wsReadFull verifies the
+  // contentId via crypto.subtle.digest, so require subtle too.
+  if (!w.crypto?.randomUUID || !w.crypto?.subtle) Object.defineProperty(w, "crypto", { value: globalThis.crypto, configurable: true });
   w.matchMedia = (q: string) => ({ matches: /max-width:\s*899px/.test(q) ? Boolean(w.__mobile) : false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
   w.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
   w.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
@@ -96,7 +99,20 @@ async function makeHarness(initial: Record<string, string> = {}): Promise<Harnes
       case "fs_read": {
         const content = files.get(args.path);
         if (content === undefined) return { ok: false, error: "not found" };
-        return { path: args.path, content, truncated: false, sha256: await sha(content), mime: "text/plain" };
+        // Mirror the real fs_read (toolbox/files/read.ts): wsReadFull requires
+        // the paged base64 protocol — bytes/sha256(contentId)/encoding/
+        // start_byte/end_byte/range_bytes/next_byte_offset/truncated.
+        const bytes = new TextEncoder().encode(content);
+        const sha256 = await contentId(bytes);
+        if (args.expect_sha256 && args.expect_sha256 !== sha256) return { ok: false, error: "changed since read" };
+        if (args.byte_offset !== undefined) {
+          const start = Math.min(args.byte_offset, bytes.length);
+          const end = Math.min(bytes.length, start + (args.byte_length ?? 16384));
+          let raw = "";
+          for (const b of bytes.subarray(start, end)) raw += String.fromCharCode(b);
+          return { path: args.path, bytes: bytes.length, sha256, binary: false, mime: "text/plain", encoding: "base64", content: btoa(raw), start_byte: start, end_byte: end, range_bytes: end - start, next_byte_offset: end < bytes.length ? end : null, truncated: end < bytes.length };
+        }
+        return { path: args.path, content, bytes: bytes.length, truncated: false, sha256, mime: "text/plain" };
       }
       case "fs_write":
         files.set(args.path, String(args.content ?? "")); version++; await computeSig();

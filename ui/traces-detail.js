@@ -29,7 +29,7 @@ function trGroupHtml(g) {
   const head = g.session
     ? `<span class="tr-group-label">Conversation · ${esc(g.label)}…</span><span class="tr-group-meta">${turns} turn${turns === 1 ? "" : "s"} · ${esc(trTrunc(g.newestUser || "no user message yet"))}</span>`
     : `<span class="tr-group-label">${esc(g.label)}</span><span class="tr-group-meta">${turns} trace${turns === 1 ? "" : "s"}</span>`;
-  return `<section class="tr-group" data-tr-groupwrap="${esc(g.key)}" data-state="open"><button type="button" class="tr-group-btn" data-tr-group-toggle="${esc(g.key)}" data-state="open" aria-expanded="true"><span class="tr-chev" aria-hidden="true">▸</span>${head}</button><div class="tr-turns"></div></section>`;
+  return `<section class="tr-group" data-tr-groupwrap="${esc(g.key)}" data-state="open"><button type="button" class="tr-group-btn kono-collapse-btn" data-tr-group-toggle="${esc(g.key)}" data-state="open" aria-expanded="true"><span class="tr-chev kono-collapse-chev" aria-hidden="true">▸</span>${head}</button><div class="tr-turns"></div></section>`;
 }
 function trTurnHtml(t, groupKey) {
   const turnKey = `turn:${groupKey}:${t.key}`;
@@ -39,7 +39,7 @@ function trTurnHtml(t, groupKey) {
 }
 function trRowWrapHtml(row) {
   const open = trOpenGet(trOpen, row.key);
-  return `<div class="tr-row" data-tr-rowwrap="${esc(row.key)}" data-tr-trace="${esc(row.traceId ?? "")}">${trRowHtml(row, open)}<div class="tr-body" ${open ? "" : "hidden"}></div></div>`;
+  return `<div class="tr-row" data-tr-rowwrap="${esc(row.key)}" data-tr-trace="${esc(row.traceId ?? "")}">${trRowHtml(row, open)}<div class="tr-body kono-collapse-body" ${open ? "" : "hidden"}></div></div>`;
 }
 function trUpdateGroupHead(sec, g) {
   const btn = sec.querySelector("[data-tr-group-toggle]");

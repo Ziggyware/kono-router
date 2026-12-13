@@ -64,9 +64,9 @@ Covers: `pages-security`, `chat-completions`, `dashboard-shell`, `tool-plane-cor
 
 ### `tests/peer_bridge_test.ts` (4 tests)
 
-Covers: `chat-completions`, `tool-plane-core`, `persistence`, `speciation`, `dashboard-shell`
+Covers: `chat-completions`, `tool-plane-core`, `toolbox-builtins`, `speciation`, `dashboard-shell`
 
-- L4 `peer config allows only explicit endpoints and token env names` → `chat-completions`, `tool-plane-core`, `persistence`
+- L4 `peer config allows only explicit endpoints and token env names` → `chat-completions`, `tool-plane-core`, `toolbox-builtins`
 - L11 `admin peer bridge uses configured endpoint and verifies RPC identity` → `tool-plane-core`, `chat-completions`, `speciation`
 - L42 `configured MCP session initializes, calls, and cleans up even on errors` → `tool-plane-core`, `chat-completions`, `dashboard-shell`
 - L70 `MCP streamable HTTP accepts bounded events and stops at the RPC result` → `chat-completions`, `tool-plane-core`, `speciation`

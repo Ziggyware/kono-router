@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `tests/ui_dom_jsdom_test.ts` | 26733 | 489 | 7 | — | deno-lint-ignore-file no-explicit-any // [ui] DOM verification pass (Packet E): the editor context-menu DOM layer // (ui/editor-ctx-nav.js + ui/editor-ctx-menu.js over the pure model in // ui/editor-ctx-core.js / ui/editor-ctx-gen.js) and the tasks/questions // transcript renderi |
+| `tests/ui_dom_jsdom_test.ts` | 32202 | 585 | 7 | — | deno-lint-ignore-file no-explicit-any // [ui] DOM verification pass (Packet E): the editor context-menu DOM layer // (ui/editor-ctx-nav.js + ui/editor-ctx-menu.js over the pure model in // ui/editor-ctx-core.js / ui/editor-ctx-gen.js) and the tasks/questions // transcript renderi |
 | `tests/ui_preferences_view_test.mjs` | 3633 | 40 | 1 | — | — |
 | `tests/ui_quality_test.ts` | 11303 | 298 | 1 | `chat-completions` | Exercise the same budget helpers used by the workspace, not a copy. |
 | `tests/ui_src.ts` | 1424 | 30 | 3 | — | Reads a logical dashboard classic-script bundle (`ui/chat.js`, `ui/workspace-kit.js`, …) by concatenating its physical slices (`ui/<name>.js` + `ui/<name>-<part>.js`) in the exact `<script src="/ui/...">` order declared in `index.html`. Raw-source assertions and section-marker sl Exports: `readUiBundle, uiBundleSlices, uiScriptOrder` |
@@ -18,7 +18,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 
 ## Symbols
 
-### `tests/ui_dom_jsdom_test.ts` (26.1 KB, 489 lines)
+### `tests/ui_dom_jsdom_test.ts` (31.4 KB, 585 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 | `testUi` | arrow | 31–32 | 162 | `testUi = (name: string, fn: () => void \| Promise<void>)` | — | — | — |
 | `esc` | arrow | 34–35 | 153 | `esc = (v: unknown)` | — | — | — |
 | `EditorHarness` | type | 38–45 | 382 | `type EditorHarness = { dom: any; w: any; doc: any; ed: any; detach: () => void; toasts: string[]; formatted: () => number; menu: () => any;…` | — | — | — |
-| `makeEditor` | function (async) | 47–102 | 2803 | `async makeEditor(opts: { path?: string; value?: string; sel?: [number, number]; diagnostics?: Array<Record<string, unknown>>; fakeTimers?: boolean; } = {}): Promise<EditorHarness>` | `workspace-vfs`, `workspace-studio`, `chat-completions` | FakeEl.focus, editorCtxAttach | uses: ?el, ?meta |
+| `makeEditor` | function (async) | 47–102 | 2735 | `async makeEditor(opts: { path?: string; value?: string; sel?: [number, number]; diagnostics?: Array<Record<string, unknown>>; fakeTimers?: boolean; } = {}): Promise<EditorHarness>` | `workspace-vfs`, `workspace-studio`, `chat-completions` | FakeEl.focus, readUiSource, editorCtxAttach | uses: ?el, readUiSource |
 | `loadTranscript` | function (async) | 336–369 | 2071 | `async loadTranscript(document: any, conv: any)` | — | assert, readUiBundle | uses: ?meta, readUiBundle, ?src |
 | `transcriptFixture` | function | 371–405 | 1556 | `transcriptFixture()` | — | — | — |
 
@@ -156,9 +156,9 @@ Covers: `upstream-dispatch`, `learning-kernel`, `chat-completions`, `routing-mes
 
 ### `tests/upstream_idle_regression_test.ts` (3 tests)
 
-Covers: `upstream-dispatch`, `routing-mesh`, `tool-plane-core`, `chat-completions`
+Covers: `upstream-dispatch`, `routing-mesh`, `wire-hygiene`, `chat-completions`
 
-- L47 `active bytes hidden by tool-call parser buffering do not count as read idle` → `upstream-dispatch`, `routing-mesh`, `tool-plane-core`
+- L47 `active bytes hidden by tool-call parser buffering do not count as read idle` → `upstream-dispatch`, `routing-mesh`, `wire-hygiene`
 - L61 `SSE heartbeats count as byte activity, and a later truly silent read stalls instead of aborting` → `upstream-dispatch`, `routing-mesh`, `chat-completions`
 - L79 `downstream pause does not arm a read-idle watchdog` → `upstream-dispatch`, `routing-mesh`, `chat-completions`
 

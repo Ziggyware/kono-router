@@ -20,7 +20,7 @@ Evolves forged-tool variants (harden, specialize, param, LLM rewrite) through pr
   - `engine/speciation/types.ts` — primary module
   - `engine/mesh/forged.ts` — primary feature of compileForgedRun
   - `engine/speciation.ts` — primary module
-- **Functions & symbols (120) by file:**
+- **Functions & symbols (119) by file:**
   - `engine/mesh/forged.ts`: `registerForgedTool` (L310–341), `forgeTool` (L351–357), `retireForgedTool` (L368–380), `validateForgedDef` (L273–304), `forgedMapKey` (L25–28), `forgedKvKey` (L38–41), `compileForgedRun` (L247–259), `getForgedDef` (L31–33)
   - `engine/speciation/dispatch.ts`: `atomicVariantSkill` (L25–44), `variantSkillSummary` (L59–62), `pickVariant` (L84–111), `runVariantExecution` (L135–192), `sampleArgPattern` (L70–78), `recordVariantObservation` (L46–57), `compiledFor` (L113–122), `variantSkillKvKey` (L20–23)
   - `engine/speciation/gauntlet.ts`: `runGauntlet` (L66–108), `admitVariant` (L112–123), `runProbe` (L42–64), `probeCtx` (L16–30), `resultPathValue` (L32–40), `GauntletResult` (L14–14)
@@ -28,26 +28,24 @@ Evolves forged-tool variants (harden, specialize, param, LLM rewrite) through pr
   - `engine/speciation/select.ts`: `applyPromotion` (L46–75), `evaluateLineage` (L79–113), `promoteVariantManual` (L116–132), `retireVariantById` (L134–144), `setPin` (L146–152), `promotionDecision` (L33–44), `lineageNamespace` (L16–24)
   - `engine/speciation/store.ts`: `speciationConfig` (L40–51), `speciationEnabled` (L53–55), `LINEAGES` (L61–61), `VARIANTS` (L62–62), `VARIANT_SKILLS` (L63–63), `lineageKey` (L76–79), `lineageKvKey` (L80–83), `variantSkillKey` (L88–91), `refreshSpeciation` (L93–116), `hydrateSpeciation` (L121–128), `saveLineage` (L134–138), `saveVariant` (L140–145), `getLineage` (L147–151), `ensureLineage` (L185–201), `recordManualVariant` (L206–221), `cleanupLineage` (L224–243), `defToVariant` (L161–182), `getVariant` (L153–155), `variantKvKey` (L84–87), `COMPILED` (L64–64), `variantIdFor` (L157–159), `envNum` (L33–37), `TOOL_VARIANT_PREFIX` (L15–15), `TOOL_LINEAGE_PREFIX` (L16–16), `VARIANT_SKILL_PREFIX` (L17–17), `EVOLUTION_PREFIX` (L18–18), `SpeciationConfig` (L20–29), `speciationHydratedAt` (L65–65), `speciationRefresh` (L66–66)
   - `engine/speciation/views.ts`: `lineageView` (L16–50), `speciationOverview` (L52–70), `runEvolutionCycle` (L93–139), `selectTargets` (L76–91)
-  - `routes/tools.ts`: `registerToolsRoutes` (L70–352), `GET /v1/tools/:name/lineage` (L295–298), `POST /v1/tools/:name/variants/:variant_id/retire` (L313–316), `POST /v1/tools/:name/evolve` (L301–304), `GET /v1/tools/speciation` (L290–292), `POST /v1/tools/:name/variants/:variant_id/promote` (L307–310), `DELETE /v1/tools/forge/:name` (L274–282)
+  - `routes/tools.ts`: `registerToolsRoutes` (L70–399), `GET /v1/tools/:name/lineage` (L301–304), `POST /v1/tools/:name/variants/:variant_id/retire` (L319–322), `POST /v1/tools/:name/evolve` (L307–310), `GET /v1/tools/speciation` (L296–298), `POST /v1/tools/:name/variants/:variant_id/promote` (L313–316), `DELETE /v1/tools/forge/:name` (L280–288)
   - `tool-plane/registry.ts`: `normalizeToolName` (L73–75), `resolveTool` (L210–250), `getTool` (L199–202), `registerTool` (L87–103), `listTools` (L154–177), `unregisterTool` (L113–139), `defineTool` (L79–83), `toolNamespaceOf` (L180–187), `toolExistsInAnyNamespace` (L191–195)
   - `toolbox/store.ts`: `normalizeNamespace` (L18–21)
-  - `tool-plane/disabled.ts`: `setToolDisabledDurable` (L153–191), `refreshDisabledTools` (L107–114), `isToolDisabled` (L126–128), `canonicalDisabledName` (L118–120), `refreshDisabledToolsFromKv` (L71–100)
+  - `tool-plane/disabled.ts`: `setToolDisabledDurable` (L159–201), `refreshDisabledTools` (L107–114), `isToolDisabled` (L126–128), `canonicalDisabledName` (L118–120), `refreshDisabledToolsFromKv` (L71–100), `listDisabledTools` (L204–206)
   - `tool-plane/skills.ts`: `skillSummary` (L166–190), `emptyToolSkill` (L88–103)
   - `state.ts`: `FORGED_TOOLS` (L193–193), `TOOL_SKILLS` (L159–159)
   - `tool-plane/execute.ts`: `executeTool` (L182–366), `isStatefulTool` (L385–388)
   - `engine/mesh/tools.ts`: `registerMeshTools` (L18–294)
   - `util.ts`: `toolSkillsSnapshot` (L36–47), `toolPlaneTotals` (L51–62)
   - `engine/dispatch/skills.ts`: `atomicUpdateToolSkill` (L58–83), `toolSkillRecordsFor` (L37–49), `getToolSkillRecord` (L29–31)
-  - `toolbox/rag-backfill.ts`: `defaultCatalogRows` (L198–222), `defaultSkillRecords` (L224–243)
+  - `toolbox/rag-backfill.ts`: `defaultCatalogRows` (L196–220), `defaultSkillRecords` (L222–241)
   - `engine/speciation/types.ts`: `VariantStatus` (L20–20), `VariantOperator` (L19–19), `ProbeCase` (L9–17), `ToolVariantDef` (L22–41), `ToolLineage` (L43–53), `EvolutionReport` (L55–60)
-  - `tool-plane/projections.ts`: `toToolSpecs` (L127–145)
   - `tool-plane/partition.ts`: `defaultAutoToolNames` (L205–208)
   - `hydrate.ts`: `hydrateForgedTools` (L185–194)
   - `tools-text.ts`: `isPlainObject` (L10–12)
   - `tool-plane/call-parser.ts`: `parseStructuredToolCall` (L123–182)
-  - `ui/tools-speciation.js`: `tvizCatColor` (L7–10)
   - `ui/viz-dag.js`: `VDAG_STATUS_COLOR` (L13–13)
-- **Tests (109):**
+- **Tests (110):**
   - `tests/admin_fail_closed_test.ts :: KV write failure still applies in-process and reports durable: false`
   - `tests/admin_fail_closed_test.ts :: a KV refresh never clobbers an in-process disable/enable`
   - `tests/admin_fail_closed_test.ts :: admin routes fail closed when ADMIN_SECRET is unset, empty, or whitespace`
@@ -128,6 +126,7 @@ Evolves forged-tool variants (harden, specialize, param, LLM rewrite) through pr
   - `tests/tool_object_string_test.ts :: file patch executes JSON-stringified edit objects instead of returning expected object got string`
   - `tests/tool_plane_gate_test.ts :: call guard: identical failures blocked, deterministic results replayed, world changes invalidate`
   - `tests/tool_plane_registry_test.ts :: execution stays bounded: deadlines are enforced and oversized inputs are clamped`
+  - `tests/tool_usage_admin_test.ts :: GET /v1/tools/disabled enumerates disabled tools for re-enable (admin only)`
   - `tests/tool_usage_disable_loop_test.ts :: disabled tool is absent from the auto set / preamble / class shaping`
   - `tests/tool_usage_disable_loop_test.ts :: refreshDisabledTools hydrates the loop set from KV and drops re-enabled tools`
   - `tests/tool_usage_disable_loop_test.ts :: setToolDisabled rejects unknown tools`

@@ -15,7 +15,7 @@ Rejects proxy HTML pages, raw HTTP header dumps, failure envelopes and low-entro
 - **Functions & symbols (32) by file:**
   - `engine/dispatch/wire.ts`: `stripCodeForWireCheck` (L122–149), `detectWireBlob` (L213–253), `sanitizeUpstreamError` (L258–266), `verifyCleanText` (L268–286), `POISON_REGEX` (L1–2), `computeShannonEntropy` (L8–22), `startsWithWireBlob` (L180–208), `isUnresolvedDocStartLine` (L52–77), `DOC_START_OPENERS` (L35–39), `isUndecidedWirePrefix` (L88–117), `hasPageAdjacency` (L154–172), `WireBlobKind` (L28–28)
   - `routes/dispatch/degraded.ts`: `degradationMessage` (L5–12), `degradedMeta` (L29–42), `degradedSse` (L47–63), `degradedCompletion` (L67–82), `DegradedOpts` (L16–25)
-  - `engine/dispatch/upstream.ts`: `openUpstreamInner` (L128–260)
+  - `engine/dispatch/upstream.ts`: `openUpstreamInner` (L138–270)
   - `ui/chat-persistence.js`: `wireHistory` (L284–287), `isRouterStatusMsg` (L282–283)
   - `ui/core.js`: `cleanErrorText` (L184–190), `isHtmlResponse` (L174–177), `hasRawHttpHeaders` (L179–182)
   - `engine/dispatch/failure.ts`: `classifyFailure` (L234–272), `makeFailure` (L123–161), `failureAdvice` (L388–399)
@@ -24,7 +24,7 @@ Rejects proxy HTML pages, raw HTTP header dumps, failure envelopes and low-entro
   - `routes/chat/idle.ts`: `enrichChatError` (L62–76)
   - `ui/chat-error-info.js`: `errorFrameInfo` (L33–53)
   - `engine/dispatch/sse.ts`: `parseDeltas` (L286–360)
-- **Tests (25):**
+- **Tests (29):**
   - `tests/boost_upstream_test.mjs :: invalid model JSON produces a helpful error without echoing response text`
   - `tests/boost_upstream_test.mjs :: valid response still creates a bounded exact-anchor proposal`
   - `tests/chat_fastfail_test.ts :: Packet C enriched frame: structured fields and the bracketed message text agree`
@@ -42,11 +42,15 @@ Rejects proxy HTML pages, raw HTTP header dumps, failure envelopes and low-entro
   - `tests/chat_questions_test.ts :: deriveQuestions: two calls stay distinct by call id; exact join only`
   - `tests/chat_questions_test.ts :: questionEntryHtml: escapes model output; statuses render distinctly`
   - `tests/chat_questions_test.ts :: wireHistory: an answer stored only in _m never reaches the model`
+  - `tests/dispatch_test.ts :: reasoning-only completions are rejected rather than surfaced as assistant content`
   - `tests/request_policy_test.ts :: only the upstream diagnostic is rejected, not legitimate TODO text`
   - `tests/ui_quality_test.ts :: UI markdown escapes unfenced HTML and chat keeps degraded/wire bodies out of history`
   - `tests/ui_quality_test.ts :: UI wire helpers reject HTML responses and raw HTTP headers without false positives`
   - `tests/upstream_403_test.ts :: preferFailure surfaces the dominant real cause instead of the slowest last-finishing error`
+  - `tests/upstream_idle_regression_test.ts :: active bytes hidden by tool-call parser buffering do not count as read idle`
   - `tests/wire_guard_test.ts :: detectWireBlob flags HTTP wire dumps and HTML documents, not code or prose`
   - `tests/wire_guard_test.ts :: mid-stream HTML dump after clean prose is cut before any tag is yielded`
+  - `tests/wire_guard_test.ts :: openUpstream rejects HTML/HTTP upstreams before committing any head tokens`
+  - `tests/wire_guard_test.ts :: plain-text and fenced-HTML upstreams still complete byte-for-byte`
   - `tests/wire_guard_test.ts :: upstream errors and degraded notices never carry HTML tags or header blocks`
   - `tests/workspace_studio_test.ts :: studio harvest: splits reply code blocks and wires html/css/js together`

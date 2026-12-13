@@ -163,7 +163,9 @@ Deno.test("registered code tools execute with freshness and byte-bounded results
     assert(byteLength(result) <= 4096, `${name} output exceeds 4 KiB`);
     assert(/Index: stale=(?:true|false); fingerprint=[a-f0-9]{16}/.test(result), `${name} must disclose cache freshness and fingerprint`);
     if (name === "code_dependencies") assert(result.includes("routes/models.ts imports engine/"), `dependency graph missing local edges: ${result}`);
-    if (name === "code_tests") assert(result.includes("tests/dispatch_test.ts:"), `feature test lookup missed linked tests: ${result}`);
+    // dispatch_test.ts no longer carries wire-hygiene-tagged cases; the
+    // canonical linked file is wire_guard_test.ts.
+    if (name === "code_tests") assert(result.includes("tests/wire_guard_test.ts:"), `feature test lookup missed linked tests: ${result}`);
     if (name === "code_audit") assert(result.includes("Files examined: 1; findings:"), `scoped audit ignored its path: ${result}`);
   }
 });
@@ -277,7 +279,10 @@ Deno.test("cli: index:check exits 1 on stale CODE_INDEX.md and --json respects b
   const origLog = console.log;
   console.log = (...args: unknown[]) => { lines.push(args.map(String).join(" ")); };
   try {
-    assertEquals(await runCli(["check", "--root", root]), 0, "fresh check should exit 0");
+    // NOTE: no fresh-check against the real repo here — committed-index
+    // freshness is the dedicated drift test below; duplicating it made
+    // any source edit fail two tests. The temp fixture below covers the
+    // CLI exit codes deterministically.
     lines.length = 0;
     await runCli(["routes", "--root", root, "--json", "--max-bytes", "2048"]);
     assertEquals(lines.length, 1);
@@ -308,7 +313,7 @@ Deno.test("cli: index:check exits 1 on stale CODE_INDEX.md and --json respects b
 
 Deno.test("code index: committed CODE_INDEX.md + shards are fresh for current sources", async () => {
   const { data } = await enginePromise;
-  const { renderIndexShards } = await import("../code-index/shards.ts");
+  const { MAX_SHARD_BYTES, renderIndexShards } = await import("../code-index/shards.ts");
   const normalize = (s: string) => s.replace(/\*\*Commit:\*\* `[^`]+`/, "**Commit:** `<any>`");
   for (const shard of renderIndexShards(data)) {
     let onDisk = "";
@@ -318,5 +323,9 @@ Deno.test("code index: committed CODE_INDEX.md + shards are fresh for current so
     const expected = shard.path === "CODE_INDEX.md" ? normalize(shard.content) : shard.content;
     const actual = shard.path === "CODE_INDEX.md" ? normalize(onDisk) : onDisk;
     assertEquals(actual, expected, `${shard.path} is stale or missing — run \`deno task index\``);
+    if (shard.path !== "CODE_INDEX.md") {
+      assert(new TextEncoder().encode(shard.content).length <= MAX_SHARD_BYTES,
+        `${shard.path} exceeds the ${MAX_SHARD_BYTES}-byte shard cap`);
+    }
   }
 });

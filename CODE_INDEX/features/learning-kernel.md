@@ -42,9 +42,9 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `math/bandit.ts`: `discountedPosterior` (L42–55), `wilsonLowerBound` (L59–70), `sampleBeta` (L29–33), `gumbelNoise` (L81–84), `ucbBonus` (L73–77), `decorrelatedJitter` (L122–126), `sampleGamma` (L8–27), `modelSimilarity` (L103–119), `BetaPosterior` (L35–38), `normalizeModelId` (L90–92), `trigramSet` (L94–99)
   - `math/stats.ts`: `clamp` (L64–66), `normalQuantile` (L133–174), `logNormalQuantileMs` (L183–186), `kalmanObserve` (L226–243), `predictiveSigma` (L247–255), `hedgePlan` (L300–320), `stalenessHours` (L219–222), `normalCdf` (L126–130), `predictiveQuantileMs` (L257–265), `conditionalSurvival` (L190–198), `gammaPHalfPair` (L75–112), `erfcPos` (L116–119), `erf` (L121–124), `logNormalSf` (L177–180), `INV_SQRT_2` (L61–61), `KALMAN_Q` (L215–215), `KalmanState` (L204–211), `KALMAN_R` (L216–216), `KALMAN_MAX_STALE_H` (L217–217), `SQRT_2PI` (L62–62), `LOG_SQRT_PI` (L68–68), `FPMIN` (L69–69), `HedgePlanOptions` (L271–286), `HedgePlan` (L288–294)
   - `routes/chat-learning.ts`: `finalizeLearning` (L75–115), `saveDecision` (L51–70), `verifyMathAnswer` (L121–136), `verifyJsonAnswer` (L142–161), `armGlobalPosterior` (L24–33), `loadStrategyArms` (L17–20), `LearnCtx` (L37–47)
-  - `routes/chat/buffered.ts`: `runBufferedChat` (L25–374)
+  - `routes/chat/buffered.ts`: `runBufferedChat` (L25–377)
   - `routes/chat/setup.ts`: `prepareChatSetup` (L40–412)
-  - `routes/chat/stream.ts`: `streamChatSse` (L29–444)
+  - `routes/chat/stream.ts`: `streamChatSse` (L30–464)
   - `routes/dispatch/verdict.ts`: `learnToolVerdict` (L63–74), `toolVerdictLessons` (L82–91)
   - `routes/feedback.ts`: `registerFeedback` (L18–72), `POST /v1/feedback` (L20–70), `FEEDBACK_TTL_MS` (L8–8), `FEEDBACK_VALUES` (L10–16)
   - `state.ts`: `kv` (L133–133), `LESSONS` (L187–187), `L1_CACHE` (L144–144), `LEARNING_CELLS` (L178–178), `ARM_CELLS` (L181–181)
@@ -62,11 +62,11 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `routes/chat/usage.ts`: `TurnUsageTracker.addPrompt` (L85–87), `TurnUsageTracker.final` (L103–105), `TurnUsageTracker.addResult` (L97–101)
   - `routes/chat/turn-meta.ts`: `hasVerifierFor` (L21–24), `acceptanceChecks` (L10–12), `turnLogLine` (L31–49)
   - `toolbox/testing/probe.ts`: `waitForRuntimeReport` (L36–68), `requestProbe` (L16–20), `takeProbe` (L23–29)
-  - `routes/chat/lifetime.ts`: `ChatLifetime.wait` (L155–172), `ChatLifetime.markUsableOutput` (L93–98)
+  - `routes/chat/lifetime.ts`: `ChatLifetime.wait` (L158–175), `ChatLifetime.markUsableOutput` (L93–98)
   - `routes/chat/idle.ts`: `routingHeartbeatMs` (L15–15), `handleTailError` (L179–232)
-  - `routes/chat/checkpoint.ts`: `shouldContinueAsNewTurn` (L237–239), `isLengthFinish` (L230–232)
+  - `routes/chat/checkpoint.ts`: `shouldContinueAsNewTurn` (L238–240), `isLengthFinish` (L231–233)
   - `main.ts`: `app` (L159–167)
-  - `engine/deadline.ts`: `preflightSpecialistMs` (L294–296)
+  - `engine/deadline.ts`: `preflightSpecialistMs` (L315–317)
   - `host/intake.ts`: `hostModeBudget` (L52–52)
   - `kv-store.ts`: `withRetry` (L110–123)
   - `routes/images.ts`: `generateViaHorde` (L100–144)
@@ -79,7 +79,7 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `routes/protocols/a2a.ts`: `persistTask` (L29–32)
   - `routes/protocols/responses.ts`: `handleResponses` (L66–105)
   - `routes/chat/checkpoint-resume.ts`: `checkpointTurn` (L245–323)
-- **Tests (134):**
+- **Tests (138):**
   - `tests/agent_protocols_test.ts :: GET /.well-known/agent-card.json advertises KONO and its skills`
   - `tests/agent_protocols_test.ts :: MCP batch array body is rejected with -32600`
   - `tests/agent_protocols_test.ts :: MCP malformed JSON is rejected with -32700`
@@ -91,6 +91,10 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `tests/chat_builder_test.ts :: builder profile: no strategy arm is applied and tools are implied`
   - `tests/chat_checkpoint_test.ts :: checkpoint: per-turn output budget defaults to 8192 and clamps to 1..32768`
   - `tests/chat_checkpoint_test.ts :: checkpoint: streaming saves throttle to one per 5s; tool-round/stall saves are forced`
+  - `tests/chat_fastfail_followups_test.ts :: F10: cutoff mid-tool-call checkpoints the call as pending`
+  - `tests/chat_fastfail_followups_test.ts :: F4: empty completions count consecutively — usable output resets the cap`
+  - `tests/chat_fastfail_followups_test.ts :: F7: real checkpointNow adapter propagates the save-failure reason`
+  - `tests/chat_fastfail_followups_test.ts :: F8: dispatch exhaustion labels provider, not the tuple id`
   - `tests/chat_fastfail_packet_c_test.ts :: empty-completion re-dispatch is capped at 3 with a clear enriched error`
   - `tests/chat_fastfail_packet_c_test.ts :: first usable output disarms the hard bound; the wall budget still governs`
   - `tests/chat_fastfail_packet_c_test.ts :: isUpstreamSilenceTimeout matches only the silence-budget abort`

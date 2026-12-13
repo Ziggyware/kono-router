@@ -8,19 +8,27 @@
  *    CODE_INDEX.md                  root: stats, usage, feature map,
  *                                   shard table, routes, cycles (~30 KB)
  *    CODE_INDEX/<dir>.md            per-directory file + symbol tables
- *                                   (ui shard adds globals/load order,
- *                                   tests shard adds the test index)
- *    CODE_INDEX/features/<id>.md    one file per feature section
+ *    CODE_INDEX/<dir>/<prefix>.md   same, split by filename prefix when
+ *                                   the directory shard exceeds the cap
+ *                                   (ui adds a globals/load-order shard,
+ *                                   tests shards add the test index)
+ *    CODE_INDEX/features/<id>.md    one file per feature section, split
+ *                                   into features/<id>/<prefix>.md symbol
+ *                                   + test sub-shards over the cap
  *
  *  Only shards whose content actually changed differ on disk, so a
- *  typical packet push carries the root plus 2-4 small shards instead
- *  of 2.37 MB. Shards carry NO global fingerprint (it would churn every
+ *  typical packet push carries the root plus a few ≤48 KiB shards
+ *  instead of 2.37 MB (measured: a 5-file touch across toolbox/tests/
+ *  engine/routes/ui changed 954 KB of shards at the old 256 KiB dir
+ *  cap). Prefix assignment depends only on the file's basename, so
+ *  adding or editing a file churns exactly its own prefix shard.
+ *  Shards carry NO global fingerprint (it would churn every
  *  shard every regen); the root carries the fingerprint and each
  *  shard's byte size, and `index:check` verifies every shard byte-for-
  *  byte against a fresh render. All information from the monolith is
  *  preserved; renderMarkdownIndex remains for compatibility.
  */
-import type { CodeIndexData, FileRecord } from "./types.ts";
+import type { CodeIndexData, FeatureRecord, FileRecord, SymbolRecord } from "./types.ts";
 import {
   callerList,
   callList,
@@ -126,17 +134,45 @@ function testIndexSection(data: CodeIndexData, onlyFiles?: Set<string>): string[
   return out;
 }
 
+/** Shard size cap: a shard over this splits by filename prefix (then
+ *  longer prefixes) until every piece fits or holds a single file.
+ *  48 KiB keeps a few-file packet's regenerated shards in the tens of
+ *  KB while shard count (and the root shard table) stays modest. */
+export const MAX_SHARD_BYTES = 48 * 1024;
+
+const encoder = new TextEncoder();
+const byteLen = (s: string) => encoder.encode(s).length;
+
+/** Stable split key: alphanumerics of the basename, lowercased
+ *  ("chat_settings_revamp_test.ts" -> "chatsettingsrevamptestts").
+ *  Depends only on the path, never on neighbours, so an edit churns
+ *  exactly one prefix shard at each level. */
+export function shardKeyOf(path: string): string {
+  const base = path.slice(path.lastIndexOf("/") + 1);
+  return base.toLowerCase().replace(/[^a-z0-9]/g, "") || "_";
+}
+
+function groupByPrefix<T>(items: T[], keyOf: (item: T) => string, depth: number): Map<string, T[]> {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const prefix = keyOf(item).slice(0, depth).padEnd(depth, "_");
+    if (!groups.has(prefix)) groups.set(prefix, []);
+    groups.get(prefix)!.push(item);
+  }
+  return groups;
+}
+
 function dirShard(
   dir: string,
   files: FileRecord[],
   data: CodeIndexData,
-  opts: { letter?: string; extras?: string[] } = {},
+  opts: { prefix?: string; extras?: string[] } = {},
 ): IndexShard {
-  const depth = opts.letter ? "../.." : "..";
-  const label = dir === "_root"
+  const depth = opts.prefix ? "../.." : "..";
+  const label = dir === "_root" && !opts.prefix
     ? "repo root files"
-    : opts.letter
-    ? `${dir}/${opts.letter}*`
+    : opts.prefix
+    ? `${dir}/${opts.prefix}*`
     : `${dir}/`;
   const out: string[] = [
     `# Code index — ${label}`,
@@ -155,62 +191,172 @@ function dirShard(
     ...(opts.extras ?? []),
   ];
   return {
-    path: opts.letter ? `CODE_INDEX/${dir}/${opts.letter}.md` : `CODE_INDEX/${dir}.md`,
+    path: opts.prefix ? `CODE_INDEX/${dir}/${opts.prefix}.md` : `CODE_INDEX/${dir}.md`,
     content: out.join("\n"),
   };
 }
 
-/** Dirs whose rendered shard exceeds this split by filename letter, so a
- *  packet touching two test files does not re-upload a ~900 KB tests
- *  shard (tests/ and ui/ today). Letter assignment depends only on the
- *  path, so adding a file churns exactly one letter shard. */
-const MAX_DIR_SHARD_BYTES = 256 * 1024;
+function splitDirShard(
+  dir: string,
+  files: FileRecord[],
+  data: CodeIndexData,
+  depth: number,
+): IndexShard[] {
+  const extras = dir === "tests"
+    ? testIndexSection(data, new Set(files.map((f) => f.path)))
+    : [];
+  const shard = dirShard(dir, files, data, {
+    prefix: depth ? shardKeyOf(files[0].path).slice(0, depth).padEnd(depth, "_") : undefined,
+    extras,
+  });
+  if (byteLen(shard.content) <= MAX_SHARD_BYTES || files.length <= 1 || depth >= 24) {
+    return [shard];
+  }
+  // Skip prefix levels every file shares (tests/cha* are all chat*):
+  // keep deepening until the group actually separates.
+  let next = depth + 1;
+  let groups = groupByPrefix(files, (f) => shardKeyOf(f.path), next);
+  while (groups.size <= 1 && next < 24) {
+    next++;
+    groups = groupByPrefix(files, (f) => shardKeyOf(f.path), next);
+  }
+  if (groups.size <= 1) return [shard];
+  return [...groups.keys()].sort().flatMap((prefix) =>
+    splitDirShard(dir, groups.get(prefix)!, data, next)
+  );
+}
 
 function dirShards(dir: string, files: FileRecord[], data: CodeIndexData): IndexShard[] {
-  const extras = dir === "ui"
-    ? uiGlobalsSection(data)
-    : dir === "tests"
-    ? testIndexSection(data)
-    : [];
-  const single = dirShard(dir, files, data, { extras });
-  if (new TextEncoder().encode(single.content).length <= MAX_DIR_SHARD_BYTES) {
-    return [single];
-  }
-  const byLetter = new Map<string, FileRecord[]>();
-  for (const f of files) {
-    const base = f.path.slice(f.path.lastIndexOf("/") + 1);
-    const letter = /^[a-z]/i.test(base) ? base[0].toLowerCase() : "_";
-    if (!byLetter.has(letter)) byLetter.set(letter, []);
-    byLetter.get(letter)!.push(f);
-  }
-  const shards: IndexShard[] = [];
-  for (const letter of [...byLetter.keys()].sort()) {
-    const letterFiles = byLetter.get(letter)!;
-    const letterExtras = dir === "tests"
-      ? testIndexSection(data, new Set(letterFiles.map((f) => f.path)))
-      : [];
-    shards.push(dirShard(dir, letterFiles, data, { letter, extras: letterExtras }));
-  }
+  const shards = splitDirShard(dir, files, data, 0);
   if (dir === "ui") {
-    shards.push({
-      path: "CODE_INDEX/ui/globals.md",
-      content: [
-        `# Code index — ui globals & load order`,
-        ``,
-        GENERATED_NOTE,
-        ``,
-        `Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).`,
-        ``,
-        ...uiGlobalsSection(data),
-      ].join("\n"),
-    });
+    // Globals/load-order is its own shard once ui/ splits; inline only
+    // if ui/ ever shrinks back to a single shard.
+    if (shards.length > 1) {
+      shards.push({
+        path: "CODE_INDEX/ui/globals.md",
+        content: [
+          `# Code index — ui globals & load order`,
+          ``,
+          GENERATED_NOTE,
+          ``,
+          `Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).`,
+          ``,
+          ...uiGlobalsSection(data),
+        ].join("\n"),
+      });
+    } else {
+      shards[0] = dirShard(dir, files, data, { extras: uiGlobalsSection(data) });
+    }
   }
   return shards;
 }
 
+/** Feature shards: single file while it fits; over the cap the symbol
+ *  groups and test entries move to features/<id>/<prefix>.md sub-shards
+ *  keyed by the owning file's basename prefix (same stable rule as dir
+ *  shards), leaving the main shard as header + file list + links. */
+function featureShards(ft: FeatureRecord, data: CodeIndexData): IndexShard[] {
+  const single: IndexShard = {
+    path: `CODE_INDEX/features/${ft.id}.md`,
+    content: [
+      `# Feature — ${ft.title} (\`${ft.id}\`)`,
+      ``,
+      GENERATED_NOTE,
+      ``,
+      `Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).`,
+      ``,
+      renderFeatureSection(ft, data, false),
+      ``,
+    ].join("\n"),
+  };
+  if (byteLen(single.content) <= MAX_SHARD_BYTES) return [single];
+
+  const byFile = new Map<string, SymbolRecord[]>();
+  for (const sid of ft.symbols) {
+    const sym = data.symbols[sid];
+    if (!sym) continue;
+    if (!byFile.has(sym.file)) byFile.set(sym.file, []);
+    byFile.get(sym.file)!.push(sym);
+  }
+  type Item = { key: string; lines: string[]; symbols: number; tests: number };
+  const items: Item[] = [];
+  for (const [file, syms] of byFile) {
+    items.push({
+      key: shardKeyOf(file),
+      lines: [`  - \`${file}\`: ${syms.map((s) => `\`${s.name}\` (L${s.startLine}–${s.endLine})`).join(", ")}`],
+      symbols: syms.length,
+      tests: 0,
+    });
+  }
+  for (const t of ft.tests) {
+    items.push({
+      key: shardKeyOf(t.split(" :: ")[0]),
+      lines: [`  - \`${t}\``],
+      symbols: 0,
+      tests: 1,
+    });
+  }
+  const renderSub = (group: Item[], prefix: string): IndexShard => ({
+    path: `CODE_INDEX/features/${ft.id}/${prefix}.md`,
+    content: [
+      `# Feature — ${ft.title} (\`${ft.id}\`) — files \`${prefix}*\``,
+      ``,
+      GENERATED_NOTE,
+      ``,
+      `Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [\`${ft.id}.md\`](../${ft.id}.md).`,
+      ``,
+      `- **Functions & symbols (${group.reduce((n, i) => n + i.symbols, 0)}) by file:**`,
+      ...group.filter((i) => i.symbols).flatMap((i) => i.lines),
+      `- **Tests (${group.reduce((n, i) => n + i.tests, 0)}):**`,
+      ...group.filter((i) => i.tests).flatMap((i) => i.lines),
+      ``,
+    ].join("\n"),
+  });
+  const split = (group: Item[], depth: number): IndexShard[] => {
+    const prefix = group[0].key.slice(0, depth).padEnd(depth, "_");
+    const shard = renderSub(group, prefix);
+    if (byteLen(shard.content) <= MAX_SHARD_BYTES || group.length <= 1 || depth >= 24) return [shard];
+    let next = depth + 1;
+    let groups = groupByPrefix(group, (i) => i.key, next);
+    while (groups.size <= 1 && next < 24) {
+      next++;
+      groups = groupByPrefix(group, (i) => i.key, next);
+    }
+    if (groups.size <= 1) return [shard];
+    return [...groups.keys()].sort().flatMap((p) => split(groups.get(p)!, next));
+  };
+  const subs = [...groupByPrefix(items, (i) => i.key, 1).keys()].sort()
+    .flatMap((p) => split(groupByPrefix(items, (i) => i.key, 1).get(p)!, 1));
+
+  const main: string[] = [
+    `# Feature — ${ft.title} (\`${ft.id}\`)`,
+    ``,
+    GENERATED_NOTE,
+    ``,
+    `Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).`,
+    ``,
+    `### <a id="feature-${ft.id}"></a>${ft.title} (\`${ft.id}\`)`,
+    ``,
+    ft.summary,
+    ``,
+  ];
+  if (ft.entryPoints.length) main.push(`- **Entry points:** ${ft.entryPoints.map((e) => `\`${e}\``).join(", ")}`);
+  if (ft.related.length) main.push(`- **Related features:** ${ft.related.map((r) => `\`${r}\``).join(", ")}`);
+  main.push(`- **Files (${ft.files.length}):**`);
+  for (const f of ft.files) main.push(`  - \`${f.path}\` — ${f.role}`);
+  main.push(
+    `- **Functions & symbols (${ft.symbols.length}) and tests (${ft.tests.length})** are split by file-name prefix so a small change only re-uploads one sub-shard:`,
+  );
+  for (const sub of subs) {
+    const name = sub.path.slice(sub.path.lastIndexOf("/") + 1);
+    main.push(`  - [\`${name}\`](${ft.id}/${name}) — ${byteLen(sub.content)} bytes`);
+  }
+  main.push(``);
+  return [{ path: single.path, content: main.join("\n") }, ...subs];
+}
+
 function rootShard(data: CodeIndexData, shards: IndexShard[]): IndexShard {
   const s = data.stats;
-  const encoder = new TextEncoder();
   const out: string[] = [];
   out.push(`# Kono Router — LLM Code Index`, ``);
   out.push(`<!-- GENERATED by \`deno task index\` (code-index/cli.ts). Do not hand-edit; edit sources and regenerate. fingerprint: ${data.fingerprint} -->`);
@@ -218,7 +364,7 @@ function rootShard(data: CodeIndexData, shards: IndexShard[]): IndexShard {
   out.push(`- **Symbols:** ${s.symbols} total (${s.callables} callables) · **Features:** ${s.features} · **HTTP routes:** ${s.routes} · **Test cases:** ${s.tests}`);
   out.push(`- **Size budget:** ${s.over80000} files > 80 KB (Val Town cap) · ${s.over16384} files > 16 KB · ${s.over4096} files > 4 KB`);
   out.push(``);
-  out.push(`This root file is the map; per-directory file/symbol tables live in \`CODE_INDEX/<dir>.md\` shards and per-feature sections in \`CODE_INDEX/features/<id>.md\`, so a small change only re-uploads the shards it touched.`, ``);
+  out.push(`This root file is the map; per-directory file/symbol tables live in \`CODE_INDEX/<dir>.md\` shards (split into \`CODE_INDEX/<dir>/<prefix>.md\` over 48 KiB) and per-feature sections in \`CODE_INDEX/features/<id>.md\` (likewise split), so a small change only re-uploads the few small shards it touched.`, ``);
 
   out.push(`## 0. How an LLM agent uses this index`, ``);
   out.push(`Every command below defaults to a **≤ 4,096 UTF-8 byte** response so an agent never has to load a whole monolith to find or read one function:`, ``);
@@ -248,10 +394,22 @@ function rootShard(data: CodeIndexData, shards: IndexShard[]): IndexShard {
   out.push(``);
 
   out.push(`## 2. Index shards`, ``);
-  out.push(`| Shard | Bytes |`);
-  out.push(`| --- | ---: |`);
+  out.push(`Shards are capped at 48 KiB (split by file-name prefix), so a small change re-uploads only the few shards it touched.`, ``);
+  out.push(`| Directory | Shards | Bytes |`);
+  out.push(`| --- | --- | ---: |`);
+  const byShardDir = new Map<string, IndexShard[]>();
   for (const shard of shards) {
-    out.push(`| [\`${shard.path}\`](${shard.path}) | ${encoder.encode(shard.content).length} |`);
+    const dir = shard.path.slice(0, shard.path.lastIndexOf("/"));
+    if (!byShardDir.has(dir)) byShardDir.set(dir, []);
+    byShardDir.get(dir)!.push(shard);
+  }
+  for (const [dir, group] of byShardDir) {
+    const links = group.map((shard) => {
+      const name = shard.path.slice(shard.path.lastIndexOf("/") + 1);
+      return `[${name}](${shard.path})`;
+    }).join(" · ");
+    const bytes = group.reduce((n, shard) => n + byteLen(shard.content), 0);
+    out.push(`| \`${dir}/\` | ${links} | ${bytes} |`);
   }
   out.push(``);
 
@@ -305,19 +463,7 @@ export function renderIndexShards(data: CodeIndexData): IndexShard[] {
     shards.push(...dirShards(dir, byDir.get(dir)!, data));
   }
   for (const ft of Object.values(data.features)) {
-    shards.push({
-      path: `CODE_INDEX/features/${ft.id}.md`,
-      content: [
-        `# Feature — ${ft.title} (\`${ft.id}\`)`,
-        ``,
-        GENERATED_NOTE,
-        ``,
-        `Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).`,
-        ``,
-        renderFeatureSection(ft, data, false),
-        ``,
-      ].join("\n"),
-    });
+    shards.push(...featureShards(ft, data));
   }
   return [rootShard(data, shards), ...shards];
 }

@@ -37,15 +37,15 @@ Native keyless providers plus services.json discovery, L1 catalog hydration/sync
   - `engine/ranking.ts`: `scoreRecord` (L78–176), `totalCatalogPulls` (L182–186), `interleaveByProvider` (L26–47), `IQ_POPULATION_MEAN` (L67–67), `breakerProviderId` (L53–55), `IQ_CREDIBILITY_FLOOR` (L73–73)
   - `engine/registry.ts`: `serviceJsonProviderList` (L17–24), `buildProviderIdFromEndpointName` (L194–202), `makeServiceJsonProvider` (L241–305), `loadServiceJsonRegistry` (L316–352), `serviceJsonProviders` (L356–375), `providerModelHints` (L379–409), `loadTextFile` (L164–171), `validateServiceJsonProvider` (L226–235), `discoverServiceJsonPath` (L177–188), `parseServiceJsonRegistry` (L87–145), `buildOptionalParams` (L30–52), `authHeadersForEndpoint` (L208–220), `isFileReadable` (L151–158), `SERVICE_JSON_REGISTRY` (L312–312), `serviceJsonProvidersPromise` (L354–354), `OPENROUTER_OCT2026_FREE_FALLBACK` (L59–79), `serviceJsonLoadError` (L314–314), `modelHintsCache` (L377–377)
   - `hydrate.ts`: `hydrateL1Cache` (L19–24), `hydrateLearning` (L124–129), `refreshL1Cache` (L26–51), `learningKappa` (L133–141)
-  - `routes/chat/lifetime.ts`: `ChatLifetime.abort` (L146–152), `optionalPreflight` (L184–199), `ChatLifetime.dispose` (L173–180)
+  - `routes/chat/lifetime.ts`: `ChatLifetime.abort` (L149–155), `optionalPreflight` (L187–202), `ChatLifetime.dispose` (L176–183)
   - `routes/chat/specific.ts`: `preferredDispatch` (L10–37)
   - `ui/models.js`: `catalog` (L2–2), `LANE_IDS` (L6–6)
   - `util.ts`: `classifyPromptIntent` (L127–154), `isEndpointConfigured` (L164–172), `extractMessageText` (L93–123), `maxToolRounds` (L235–241)
   - `engine/core.ts`: `atomicUpdateModel` (L24–44), `isServiceJsonFile` (L133–137), `atomicUpdateModelOrCreate` (L51–66), `NATIVE_MODEL_HINTS` (L153–158), `freeTierConsume` (L164–174), `requireAdmin` (L185–195), `IMAGE_BLOCK_KV` (L200–200)
   - `engine/providers/catalog-rows.ts`: `loadCatalogRows` (L20–41), `hydrateImageCatalog` (L43–51), `catalogRowCache` (L16–16), `CATALOG_KV_PREFIX` (L5–5), `CatalogRow` (L9–14), `catalogRowsLoaded` (L18–18), `DISCOVERY_META_PREFIX` (L7–7)
   - `engine/learning.ts`: `resetBenchedEndpoints` (L263–280), `recordTupleFailure` (L282–326), `recordTupleSuccess` (L216–252), `contextualPosterior` (L43–53)
-  - `routes/dispatch/hedge.ts`: `hedgedDispatch` (L114–265)
-  - `routes/chat/dispatch.ts`: `createChatDispatch` (L16–245)
+  - `routes/dispatch/hedge.ts`: `hedgedDispatch` (L117–271)
+  - `routes/chat/dispatch.ts`: `createChatDispatch` (L16–243)
   - `learning/context.ts`: `classifyTask` (L140–202)
   - `state.ts`: `L1_CACHE` (L144–144), `VIRTUAL_TUPLES` (L152–152), `IMAGE_MODELS` (L233–237)
   - `routes/chat/setup-ranking.ts`: `reorderRankedCandidates` (L12–40)
@@ -62,18 +62,21 @@ Native keyless providers plus services.json discovery, L1 catalog hydration/sync
   - `tool-plane/skills.ts`: `toolRoutingBonus` (L235–247), `tupleToolCompetence` (L252–257)
   - `routes/chat/tool-names.ts`: `clientToolNamesFrom` (L4–10)
   - `routes/chat-learning.ts`: `loadStrategyArms` (L17–20)
-  - `engine/deadline.ts`: `preflightSpecialistMs` (L294–296)
+  - `engine/deadline.ts`: `preflightSpecialistMs` (L315–317)
   - `routes/pages.ts`: `GET /` (L196–204), `GET /ui/:file` (L208–223), `GET /component-map.json` (L242–251), `registerPages` (L178–258)
-  - `engine/dispatch/upstream.ts`: `collectUpstream` (L320–354)
+  - `engine/dispatch/upstream.ts`: `collectUpstream` (L330–364)
   - `routes/agent-run/route.ts`: `POST /v1/agent/run` (L120–262)
   - `routes/protocols/a2a.ts`: `handleA2a` (L262–299)
   - `ui/improvement-db.js`: `improvementStore` (L22–36)
-- **Tests (76):**
+- **Tests (79):**
   - `tests/boost_comparison_test.mjs :: cancellation during model request refunds the interrupted attempt`
   - `tests/boost_upstream_test.mjs :: user cancellation remains cancellation, not an upstream failure`
   - `tests/chat_builder_test.ts :: builder profile: deterministic scoring is a pure function of the record`
   - `tests/chat_deadline_visibility_test.ts :: quiet SSE waits publish deadline frames without pulling the source twice`
   - `tests/chat_deadline_visibility_test.ts :: read monitor reports only outstanding network waits, counts bytes, and stalls instead of killing the stream`
+  - `tests/chat_fastfail_followups_test.ts :: F3: reasoning mode defaults to 90s silence budget; explicit env wins`
+  - `tests/chat_fastfail_followups_test.ts :: F8: dispatch exhaustion labels provider, not the tuple id`
+  - `tests/chat_fastfail_followups_test.ts :: silence forward: registered per-attempt budget reaches readIdleBody`
   - `tests/chat_fastfail_packet_c_test.ts :: first usable output disarms the hard bound; the wall budget still governs`
   - `tests/chat_fastfail_packet_c_test.ts :: hard bound aborts a run with no usable output as a timeout, not budget exhaustion`
   - `tests/chat_fastfail_packet_c_test.ts :: hard bound is capped at the wall budget`

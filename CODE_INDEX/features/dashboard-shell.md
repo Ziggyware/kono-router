@@ -9,8 +9,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 Shell markup, markdown/highlight pipeline, view routing, docked drawers and focus/Escape accessibility, theme, connection fallback, validated conversation preferences, model budgets and AI field notches.
 
 - **Entry points:** `GET /ui/:file`, `GET /v1/rag/collections`, `GET /v1/rag/jobs/:id`, `GET /v1/traces`, `GET /v1/traces/:id`, `POST /v1/admin/specific-endpoints/models`, `POST /v1/embeddings`, `POST /v1/rag/collections/:name/reindex`, `POST /v1/rag/index`, `POST /v1/tools/:name/evolve`, `PUT /v1/admin/environment`
-- **Related features:** `chat-completions`, `workspace-vfs`, `tool-plane-core`, `workspace-studio`, `learning-kernel`
-- **Files (19):**
+- **Related features:** `chat-completions`, `workspace-vfs`, `workspace-studio`, `tool-plane-core`, `learning-kernel`
+- **Files (21):**
   - `ui/core.js` — primary module
   - `ui/models-budget.js` — primary module
   - `ui/ui2-nav.js` — primary module
@@ -28,12 +28,13 @@ Shell markup, markdown/highlight pipeline, view routing, docked drawers and focu
   - `ui/tools-speciation.js` — primary feature of spRenderLineage
   - `ui/pixel-sampling.js` — primary feature of pixelOwnerKey
   - `ui/traces-detail.js` — primary feature of openTrace
+  - `ui/viz-frame.js` — primary feature of vizFmtMs
   - `ui/traces-viz.js` — primary feature of tvSpanInspector
   - `ui/improvement-view.js` — primary feature of improvementRenderComparison
-- **Functions & symbols (270) by file:**
-  - `toolbox/calc.ts`: `Parser.parse` (L144–148)
-  - `ui/core-markdown.js`: `postProcessCode` (L157–193), `renderMd` (L195–224), `highlightCode` (L2–127), `copyText` (L143–155), `mdlib` (L129–139), `MD` (L140–140)
-  - `ui/core.js`: `$` (L2–2), `$$` (L3–3), `esc` (L4–4), `store` (L8–12), `creds` (L28–28), `apiBase` (L35–35), `netNote` (L46–50), `headers` (L60–67), `toast` (L71–75), `req` (L78–126), `sessionId` (L54–59), `cleanErrorText` (L184–190), `hostOf` (L36–36), `sse` (L193–222), `chatRequest` (L130–171), `kfmt` (L7–7), `netErr` (L41–43), `isNetFail` (L38–38), `isHtmlResponse` (L174–177), `ms` (L6–6), `store.get` (L9–9), `forceOriginFor` (L34–34), `hasRawHttpHeaders` (L179–182), `originOf` (L37–37), `f` (L5–5), `newSessionId` (L53–53), `store.set` (L10–10), `store.del` (L11–11), `preferences` (L14–14), `ORIGIN` (L27–27), `toastT` (L70–70)
+  - `ui/viz.js` — primary feature of vizEsc
+- **Functions & symbols (264) by file:**
+  - `ui/core-markdown.js`: `postProcessCode` (L157–193), `renderMd` (L195–224), `copyText` (L143–155), `highlightCode` (L2–127), `mdlib` (L129–139), `MD` (L140–140)
+  - `ui/core.js`: `$` (L2–2), `$$` (L3–3), `esc` (L4–4), `store` (L8–12), `creds` (L28–28), `apiBase` (L35–35), `netNote` (L46–50), `headers` (L60–67), `toast` (L71–75), `req` (L78–126), `sessionId` (L54–59), `cleanErrorText` (L184–190), `hostOf` (L36–36), `sse` (L193–222), `chatRequest` (L130–171), `kfmt` (L7–7), `netErr` (L41–43), `isNetFail` (L38–38), `isHtmlResponse` (L174–177), `store.get` (L9–9), `forceOriginFor` (L34–34), `ms` (L6–6), `hasRawHttpHeaders` (L179–182), `originOf` (L37–37), `f` (L5–5), `newSessionId` (L53–53), `store.set` (L10–10), `store.del` (L11–11), `preferences` (L14–14), `ORIGIN` (L27–27), `toastT` (L70–70)
   - `ui/editor-agentic.js`: `editorAgenticReview` (L15–27)
   - `ui/library.js`: `loadConversation` (L62–73), `refreshConvList` (L36–40), `localLib` (L6–6), `convListMerged` (L7–15)
   - `ui/models-budget.js`: `chatTokenBudget` (L21–25), `updateModelHint` (L33–43), `automaticBudget` (L11–20), `modelContext` (L2–5), `estimatePromptTokens` (L6–10), `currentAutoCap` (L27–32)
@@ -41,30 +42,28 @@ Shell markup, markdown/highlight pipeline, view routing, docked drawers and focu
   - `ui/preferences-view.js`: `applyPreferences` (L50–114), `persistPreferences` (L45–49), `UNRENDERED_PREFERENCE_KEYS` (L6–6), `preferenceFields` (L1–1)
   - `ui/preferences.js`: `globalThis.konoTiming` (L116–116), `appendMessageTime` (L105–114), `messageCreated` (L101–104), `PREFERENCES` (L2–90), `parsePreferences` (L91–100)
   - `ui/studio.js`: `runChatTool` (L35–60)
-  - `ui/tools-examples.js`: `loadTools` (L516–534)
-  - `ui/tools-speciation.js`: `spEnsureShell` (L60–99), `loadSpeciation` (L109–148), `spEvolve` (L278–287), `spPromote` (L298–309), `spPin` (L289–296), `spRetire` (L311–319), `spRenderLineage` (L169–267), `spRenderKpis` (L150–167), `spRenderCycles` (L269–276)
-  - `ui/tools-table.js`: `runToolCall` (L81–118), `selectWorkbenchTool` (L130–141)
-  - `ui/tools-workbench.js`: `renderActiveTool` (L17–59), `renderExamples` (L63–72), `buildToolFormControls` (L82–241), `collectFormValuesForSend` (L277–302), `loadToolParamDefaults` (L6–15)
-  - `ui/traces-detail.js`: `toggleLive` (L324–334), `openTrace` (L335–351), `renderTraces` (L130–145), `enter.traces` (L411–411), `loadTraces` (L311–323), `trRenderRowInspector` (L189–239), `trEnsureDetail` (L176–183)
+  - `ui/tools-speciation.js`: `spEnsureShell` (L7–46), `loadSpeciation` (L56–95), `spEvolve` (L225–234), `spPromote` (L245–256), `spPin` (L236–243), `spRetire` (L258–266), `spRenderLineage` (L116–214), `spRenderKpis` (L97–114), `spGate` (L48–54), `spRenderCycles` (L216–223)
+  - `ui/tools.js`: `loadTools` (L67–83), `renderTools` (L123–154), `enter.tools` (L224–224), `tpToggle` (L186–198), `tpRun` (L156–184)
+  - `ui/traces-detail.js`: `toggleLive` (L324–334), `openTrace` (L335–351), `renderTraces` (L130–145), `enter.traces` (L411–411), `loadTraces` (L311–323), `trEnsureDetail` (L176–183), `trRenderRowInspector` (L189–239)
   - `ui/ui2-nav.js`: `syncNav` (L5–20), `trapOverlayTab` (L129–139), `activeCustomOverlay` (L126–128), `openKeys` (L121–125), `PRIMARY` (L2–2), `navEl` (L3–3), `navFit` (L4–4), `goBase` (L21–21), `booted` (L22–22), `vt` (L22–22), `canVT` (L23–23), `annotate` (L68–81), `scanQueued` (L82–82), `threadEl` (L99–99), `jumpBtn` (L99–99), `jumpState` (L109–112), `jumpBtn.onclick` (L114–117)
   - `ui/ui2-notches.js`: `foldSet` (L31–45), `foldMount` (L47–66), `openNotch` (L108–128), `askNotch` (L135–166), `tipShow` (L16–29), `mountNotches` (L89–102), `foldToggle` (L46–46), `foldKey` (L15–15), `notchLabel` (L104–106), `closeNotch` (L130–133), `tipHide` (L30–30), `notchTip` (L11–11), `notchHostFor` (L76–87), `folds` (L10–10), `notchField` (L74–74), `notchReplacement` (L74–74)
   - `ui/ui2.js`: `paintTheme` (L12–24), `cycleTheme` (L25–30), `openSheet` (L79–87), `closeSheets` (L88–97), `side.onclick` (L102–121), `refreshOverlays` (L61–65), `focusOverlay` (L70–73), `VIEW_META` (L47–52), `restoreOverlayFocus` (L74–78), `THEME_SEQ` (L9–9), `cvar` (L6–6), `themeResolved` (L11–11), `rememberOverlayTrigger` (L66–69), `REDUCED` (L4–4), `MQ_MOBILE` (L5–5), `themePref` (L10–10), `scrim` (L58–58), `moreSheet` (L58–58), `FOCUSABLE` (L59–59), `overlayReturnFocus` (L60–60), `progBar` (L33–33), `reqBase` (L34–34), `inflight` (L35–35), `progTimer` (L35–35), `side` (L58–58)
   - `ui/workspace-kit-editor.js`: `stagePrompt` (L435–458)
   - `ui/workspace-kit.js`: `kitTab` (L242–291), `kitOnViewport` (L218–229)
   - `ui/library-intel.js`: `openWorkspace` (L73–82), `wsDrawerOpen` (L85–91)
-  - `ui/viz.js`: `vizEsc` (L8–8), `vizColor` (L94–98), `vizClamp` (L9–9)
+  - `ui/viz.js`: `vizEsc` (L8–8), `vizClamp` (L9–9)
   - `ui/workspace-kit-harvest.js`: `kitSheetPrompt` (L158–175), `WspReplyCode.label` (L11–16)
   - `ui/core-shell.js`: `go` (L6–14), `connState` (L20–23), `ping` (L24–30), `VIEWS` (L2–2), `enter` (L3–3), `leave` (L4–4), `current` (L5–5), `health` (L19–19)
+  - `toolbox/calc.ts`: `Parser.parse` (L144–148)
   - `ui/media.js`: `enter.media` (L135–149), `genOnce` (L53–91)
   - `ui/models.js`: `renderModelList` (L56–61), `groupedModels` (L31–55), `catalog` (L2–2), `LANE_IDS` (L6–6), `LANE_GROUP` (L7–7), `IMAGE_GROUP` (L7–7), `leafModelName` (L13–18), `routePreference` (L21–21), `cleanVendor` (L23–23), `modelVendor` (L24–30)
-  - `ui/traces-viz.js`: `tvSpanInspector` (L30–48), `renderTraceFlame` (L57–92)
   - `ui/improvement-view.js`: `improvementRefresh` (L67–81), `improvementRender` (L35–66), `improvementRenderComparison` (L11–33)
   - `ui/pixel-sampling.js`: `pixelRender` (L40–43), `pixelPublish` (L33–39), `pixelOwnerKey` (L3–3), `pixelContext` (L28–31)
+  - `ui/traces-viz.js`: `tvSpanInspector` (L30–48), `renderTraceFlame` (L57–92)
   - `ui/editor-adorn.js`: `editorAdornAttach` (L71–363)
-  - `ui/viz-frame.js`: `vizCard` (L179–264), `vizFmtPct` (L26–26), `vizFmtMs` (L24–24)
-  - `ui/tools-dashboard.js`: `showToolsTab` (L3–16)
   - `ui/core-layout.js`: `palOpen` (L12–12), `palRender` (L5–11), `cmd` (L3–3), `palClose` (L13–13), `palRun` (L14–14), `commands` (L2–2), `palSel` (L4–4), `palItems` (L4–4), `armSplit` (L37–40), `dragShield` (L41–58), `splitter` (L61–80)
   - `ui/improvement-data.js`: `improvementKey` (L33–33)
+  - `ui/viz-frame.js`: `vizFmtMs` (L24–24), `vizFmtPct` (L26–26)
   - `ui/boost-view.js`: `boostRenderRun` (L26–40), `boostActivityRender` (L44–59)
   - `ui/task-modes-components.js`: `loadComponentMap` (L204–224)
   - `ui/improvement.js`: `improvementJob` (L9–14), `improvementRunLocked` (L15–128)
@@ -77,14 +76,12 @@ Shell markup, markdown/highlight pipeline, view routing, docked drawers and focu
   - `ui/boost-prompt.js`: `improvementRequest` (L11–33)
   - `ui/chat-complete.js`: `complete` (L41–320), `answerToolCalls` (L322–335)
   - `ui/chat.js`: `closeSettings` (L53–60), `openChangelog` (L77–84)
-  - `ui/chat-render.js`: `thread.onclick` (L268–311), `msgEl` (L9–71), `paint` (L72–143), `renderThread` (L193–198)
+  - `ui/chat-render.js`: `thread.onclick` (L269–312), `msgEl` (L9–71), `paint` (L72–144), `renderThread` (L194–199)
   - `ui/workspace-read.js`: `wsReadScope` (L7–7)
   - `engine/mesh/specialist.ts`: `runSpecialist` (L32–164)
   - `engine/mesh/subagent.ts`: `runSubagent` (L27–100)
   - `routes/agent-run/internal.ts`: `internalChat` (L64–110)
-  - `ui/tools.js`: `pct` (L394–396)
-  - `ui/chat-stream.js`: `streamInto` (L13–182)
-  - `ui/viz-charts.js`: `vcPareto` (L164–228), `vcForest` (L100–161)
+  - `ui/chat-stream.js`: `streamInto` (L13–188)
   - `routes/rag.ts`: `POST /v1/embeddings` (L271–301), `POST /v1/rag/index` (L303–308), `POST /v1/rag/search` (L310–397), `GET /v1/rag/collections` (L399–408), `runTool` (L134–140), `POST /v1/rag/backfill` (L188–245), `GET /v1/rag/jobs/:id` (L247–251), `POST /v1/rag/collections/:name/reindex` (L253–266), `DELETE /v1/rag/collections/:name` (L410–424)
   - `ui/workspace-preview.js`: `wspFetch` (L24–56)
   - `ui/workspace-kit-status.js`: `kitSync` (L9–68)
@@ -94,20 +91,22 @@ Shell markup, markdown/highlight pipeline, view routing, docked drawers and focu
   - `routes/environment.ts`: `registerEnvironmentRoutes` (L6–27), `PUT /v1/admin/environment` (L17–26)
   - `routes/pages.ts`: `GET /ui/:file` (L208–223)
   - `routes/specific-endpoints.ts`: `POST /v1/admin/specific-endpoints/models` (L19–31)
-  - `routes/tools.ts`: `POST /v1/tools/:name/evolve` (L301–304), `POST /v1/tools/:name/variants/:variant_id/promote` (L307–310), `POST /v1/tools/:name/pin` (L319–324)
+  - `routes/tools.ts`: `POST /v1/tools/:name/evolve` (L307–310), `POST /v1/tools/:name/variants/:variant_id/promote` (L313–316), `POST /v1/tools/:name/pin` (L325–330)
   - `ui/chat-parallel.js`: `parFetch` (L15–24)
   - `ui/chat-render-diff.js`: `renderRawDiffHtml` (L130–133), `tlDiffSegmentHtml` (L221–229)
-  - `ui/chat-render-settings.js`: `generationSettings` (L18–147)
   - `ui/boost-run.js`: `boostStart` (L17–50)
   - `routes/chat/runs.ts`: `registerChatRuns` (L305–529), `POST /v1/chat/runs/:id/resume` (L352–482)
   - `ui/chat-persistence.js`: `putConv` (L228–234)
+  - `ui/chat-render-settings.js`: `generationSettings` (L18–147)
+  - `ui/viz-charts.js`: `vcForest` (L100–161), `vcPareto` (L164–228)
   - `ui/viz-dag.js`: `vdagOpColor` (L14–14), `vdagLineage` (L18–161)
-  - `toolbox/rag-backfill.ts`: `getBackfillJob` (L171–181)
+  - `toolbox/rag-backfill.ts`: `getBackfillJob` (L169–179)
   - `ui/boot.js`: `storageBannerAutoDismiss` (L17–19)
-- **Tests (132):**
+- **Tests (133):**
   - `tests/agent_protocols_test.ts :: POST /v1/agent/run with stream:true streams RUN_STARTED to exactly one terminal event`
   - `tests/boost_upstream_test.mjs :: invalid model JSON produces a helpful error without echoing response text`
   - `tests/boost_upstream_test.mjs :: valid response still creates a bounded exact-anchor proposal`
+  - `tests/chat_activity_test.mjs :: F6: second cutoff during a resume surfaces instead of ending silently`
   - `tests/chat_activity_test.mjs :: activity distinguishes heartbeats, stalled progress, disconnected data and buffered mode`
   - `tests/chat_activity_test.mjs :: activity follows actual tool and model stages, and detects incomplete streams`
   - `tests/chat_activity_test.mjs :: completed stream succeeds and clears its timer`

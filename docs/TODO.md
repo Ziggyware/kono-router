@@ -1,6 +1,6 @@
 # Kono Router — TODO (missing & incomplete features)
 
-Status snapshot: 2026-12-13, main @ `fb5aef9`. Render auto-deploys main; the owner is KONO's only user.
+Status snapshot: 2026-12-13 evening, main @ `0629642` (finish packets `3deaad9`, check-in speed `d1c9b08`, 60-second rule `0629642`). Render auto-deploys main; the owner is KONO's only user.
 This is a working backlog, not a release plan. Items are grounded in code inspection and the current docs (`docs/work-in-progress.md`, `docs/verification-audit.md`, route/engine/ui source).
 
 ## Dec 13, 2026 — landings and in-flight work
@@ -19,21 +19,21 @@ Landed on main (newest last in the chain below; `fb5aef9` is the current head):
 
 In flight in parallel packets (coordinator finalizes wording at integration):
 
-- [ ] **Wait-for-human question cards** — tappable answers that actually hold the agent loop (the shipped cards were read-only; no wait-for-human mechanism existed).
-- [ ] **Backfill listing batching** — finish the at-scale source-read fix so the live backfill completes.
-- [ ] **Admin fail-closed + instant disable** — `requireAdmin` currently fails open when `ADMIN_SECRET` is unset; close it. Disable propagation is KV with a 30s TTL mirror today; make it instant. NOTE: README lines 107 and 215 still describe the fail-open guard — update them in the same change that lands fail-closed.
-- [ ] **Canonical tool-call parser** — one parser for the five tool-call dialects.
-- [ ] **jsdom verification pass** — settle the [ui] tests that only run with jsdom installed (see BUG below).
+- [x] **Wait-for-human question cards** — landed `3deaad9` (ask_user suspend/resume, tappable card, timeout, restart-safe). tappable answers that actually hold the agent loop (the shipped cards were read-only; no wait-for-human mechanism existed).
+- [x] **Backfill listing batching** — landed `3deaad9` (100-row pages, progress during listing; live job resumed on new code). finish the at-scale source-read fix so the live backfill completes.
+- [x] **Admin fail-closed + instant disable** — landed `3deaad9`. `requireAdmin` currently fails open when `ADMIN_SECRET` is unset; close it. Disable propagation is KV with a 30s TTL mirror today; make it instant. NOTE: README lines 107 and 215 still describe the fail-open guard — update them in the same change that lands fail-closed.
+- [x] **Canonical tool-call parser** — landed `3deaad9` (tool-plane/call-parser.ts, five dialects). one parser for the five tool-call dialects.
+- [x] **jsdom verification pass** — landed `3deaad9` (jsdom devDependency, DOM tests, six menu bugs fixed). settle the [ui] tests that only run with jsdom installed (see BUG below).
 
 Remaining after those packets:
 
-- [ ] **Live backfill completion + counts** — run the admin backfill on the live host and record per-collection chunk counts (chat/code/tool were genuinely empty at last check; a skills-only backfill added 63 docs chunks).
-- [ ] **Dashboard admin wiring confirmation** — confirm the KONO Router Dashboard artifact's admin disable/enable panel calls the real `POST /v1/tools/:name/disable|enable` endpoints with `x-admin-secret` (it was console-side only before the tool-usage port). Note: a disabled tool is hidden from `GET /v1/tools` even for admins, so the panel must remember disabled names itself (or by name entry) to offer re-enable — there is no list-disabled endpoint.
-- [ ] **Editor color visual confirmation on device** — beautified color editor checked on the owner's phone, not just in tests.
-- [ ] **Android long-press check** — editor context menu via long-press on Android.
-- [ ] **Dev-host `ADMIN_SECRET`** — set it on the dev instance (it runs with no admin tier while unset; mandatory once fail-closed lands).
-- [ ] **Turso database-scoped token** — the pasted org-level token 401s; mint a database-scoped token, revoke the org token, and confirm cleanup/state persistence.
-- [ ] **Virtuoso build loop decision** — build the Dec 7 ultra-quality prompt into KONO or not; awaiting the owner's call.
+- [ ] **Live backfill completion + counts** — BLOCKED-ON-OPERATION: job resumed on fixed code 2026-12-13 evening, listing progressing; record counts when it finishes.
+- [x] **Dashboard admin wiring** — server side done 2026-12-13: `GET /v1/tools/disabled` (admin) enumerates disabled tools; tools page rebuilt with Off filter + re-enable (`882581e`).
+- [ ] **Editor color visual confirmation on device** — BLOCKED-ON-USER: open any file in the editor on your phone and confirm colors look right.
+- [ ] **Android long-press check** — suppression shipped 2026-12-13 (jsdom-verified); BLOCKED-ON-USER: long-press in the editor on your phone, confirm no native selection handles fight the menu.
+- [ ] **Dev-host `ADMIN_SECRET`** — BLOCKED-ON-USER: set ADMIN_SECRET in the dev instance env (fail-closed is live; no admin tier until set).
+- [ ] **Turso database-scoped token** — BLOCKED-ON-USER: mint a database-scoped token in Turso, set it in Render, revoke the pasted org token.
+- [ ] **Virtuoso build loop decision** — BLOCKED-ON-USER: build the Dec 7 ultra-quality prompt into KONO or not.
 
 ## Dec 12, 2026 — landings and in-flight work
 
@@ -50,13 +50,13 @@ Main moved six times on Dec 12 and Render auto-deploys main. Landings, all zero-
 - [x] **Security boundaries** — landed in the six-packet integration @ `a70ac47`; residual globalThis `this` in forged bodies still needs a VM.
 - [x] **Tool-usage port** — landed in the six-packet integration @ `a70ac47` (`POST /v1/tools/:name/disable|enable`); instant propagation and dashboard wiring confirmation are open above.
 - [ ] **Verify the live host serves the Dec 12–13 landings** (Render auto-deploys main; live backfill + counts are the concrete check, above). Main host flapping + counter persistence still open (see BUG below).
-- [ ] **Fast-fail follow-ups**: F3 30s silence budget can misfire on a legitimately silent reasoner (env-tunable); F4 `emptyCompletions` counts cumulative, not consecutive; F6 second cutoff during a resume ends the turn silently; F7 save-failure reason dropped by real `checkpointNow` adapters; F8 dispatch-exhaustion path mislabels provider as tuple id; F10 streamed-but-unexecuted tool calls aren't checkpointed; per-request `silenceBudgetMs` forward into `hedge.ts`.
-- [ ] **Timeline follow-ups**: full-result fetch-back for reloaded turns (capped copy labeled truncated); `.tcalls` legacy tool section duplication; unify `tl-`/`tr-` collapsible classes.
+- [x] **Fast-fail follow-ups** — done on branch `todo-fastfail` (not yet pushed): F3 reasoning-mode silence budget defaults to 90s (`KONO_UPSTREAM_SILENCE_BUDGET_REASONING_MS`; explicit global env still wins); F4 `emptyCompletions` is consecutive (usable output/tool round resets); F6 second cutoff during a resume surfaces via `pendingResume` (only the leading resume frame is informational); F7 `checkpointNow` adapters propagate the save-failure reason; F8 dispatch exhaustion labels the real provider (`winnerProvider`); F10 streamed-but-unexecuted tool calls checkpoint as pending (re-decide, never re-execute); per-request `silenceBudgetMs` forwarded through `hedge.ts` per attempt signal into `openUpstream`.
+- [x] **Timeline follow-ups** — .tcalls pending-only + unified collapsible classes 2026-12-13; full-result fetch-back remains under P1 tool/agent UX.
 - [ ] **Still unbuilt**: one conversation store; parallel operations; live host hardening; test-store isolation (shared default Deno KV accumulating 1,297 checkpoints — a real flake source). (Canonical tool-call parser, instant disable, admin fail-closed, jsdom pass, and the virtuoso-loop decision moved to Dec 13 in-flight/remaining above; test speed landed @ `fb5aef9`, though the two load-sensitive timing tests can still flake under contention.)
 - [ ] **BUG** Main host flaps (health check timeouts, "server failure detected" alerts) and counters reset on restart. Make /health stable and persist counters.
-- [ ] **BUG** Two wall-clock-sensitive tests flake ~1 per contended full-suite run (`tests/upstream_timeout_test.ts:64`, `tests/workspace_autofix_server_test.ts:217`) — both pass in isolation and flake identically on clean main under load.
-- [ ] **BUG** 7 [ui] workspace tests only RUN when jsdom is installed in /tmp/tools — they fail identically at base (pre-existing); mechanism unproven, `--unsafe-proto` does not clear them. Dec 13 jsdom verification pass (above) owns the fix-or-ignore decision.
-- [ ] **BUG** CODE_INDEX.md goes stale and fails its own freshness check. Structural ask: generate it at check time instead of committing a snapshot.
+- [x] **BUG** Two wall-clock-sensitive tests flake ~1 per contended full-suite run (`tests/upstream_timeout_test.ts:64`, `tests/workspace_autofix_server_test.ts:217`) — both pass in isolation and flake identically on clean main under load.
+- [x] **BUG** 7 [ui] workspace tests — FIXED (todo-tests): harness fs_read mock predated the paged base64 protocol and jsdom crypto lacks subtle; mock now mirrors toolbox/files/read.ts with real contentId.
+- [ ] **BUG** CODE_INDEX.md goes stale after any source edit until `deno task index` (freshness test is the drift signal; regen in the same change). Structural ask remains: generate at check time instead of committing a snapshot.
 - [ ] **BUG** /tmp is a 512M tmpfs and fills during contended suite runs; durable_workflow tests then fail "database or disk is full".
 
 ## Specific endpoint/key preference — 2026-12-10

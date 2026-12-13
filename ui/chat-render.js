@@ -117,7 +117,8 @@ function paint(el, m, i) {
   // wait-for-human in the timeline). Rendering both duplicated every row.
   const rows = toolRowsFor(m, i);
   const timelineShown = Boolean(el.querySelector(".tl-card"));
-  const tools = !timelineShown || rows.some((r) => r.pending) ? toolSectionHtml(m, i) : "";
+  const tools = !timelineShown ? toolSectionHtml(m, i)
+    : rows.some((r) => r.pending) ? toolSectionHtml(m, i, undefined, { onlyPending: true }) : "";
   tc.innerHTML = tools;
   tc.hidden = !tools;
   const foot = [];

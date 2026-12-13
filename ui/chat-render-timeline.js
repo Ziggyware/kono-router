@@ -293,7 +293,7 @@ function tlCallHtml(row, m, ctx, info) {
   parts.push(tlPanelHtmlFor("error", tlErrorPanelData(row), ctx));
   const missing = typeof toolMissingNote === "function" ? toolMissingNote(row) : "";
   if (missing) parts.push(`<div class="tl-thought-line" data-tl-missing>${esc(missing)}</div>`);
-  return `<div class="tl-call${streaming ? " tl-running" : ""}"><button type="button" class="tl-call-btn${streaming ? " tl-running" : ""}" data-tl-key="${esc(key)}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-lbl">${esc(tlCallLabel(row, info))}</span><span${mark.cls ? ` class="${mark.cls}"` : ""}>${esc(mark.text)}</span><span class="tl-call-dur">${esc(tlCallDur(row))}</span></button>${blocked}<div class="tl-body"${open ? "" : " hidden"}>${parts.join("")}</div></div>`;
+  return `<div class="tl-call${streaming ? " tl-running" : ""}"><button type="button" class="tl-call-btn kono-collapse-btn${streaming ? " tl-running" : ""}" data-tl-key="${esc(key)}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-lbl">${esc(tlCallLabel(row, info))}</span><span${mark.cls ? ` class="${mark.cls}"` : ""}>${esc(mark.text)}</span><span class="tl-call-dur">${esc(tlCallDur(row))}</span></button>${blocked}<div class="tl-body kono-collapse-body"${open ? "" : " hidden"}>${parts.join("")}</div></div>`;
 }
 /** Minimal tasks/question rows, used only when the feature slices are
  *  absent: the timeline never breaks, and the data still shows. The
@@ -308,7 +308,7 @@ function tlTasksFallbackHtml(entry, m, ctx, isLast) {
   const key = tlEntryKey(entry);
   const open = tlIsOpen(m, key, ctx.live && isLast);
   const lines = entry.tasks.map((t) => `<div class="tl-thought-line" data-tl-task="${esc(t.id)}">${esc(t.title)} — ${esc(t.status)}</div>`).join("");
-  return `<div class="tl-entry"><button type="button" class="tl-row-btn" data-tl-key="${esc(key)}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-lbl">${esc(tlTasksFallbackLabel(entry))}</span></button><div class="tl-body"${open ? "" : " hidden"}>${lines}</div></div>`;
+  return `<div class="tl-entry"><button type="button" class="tl-row-btn kono-collapse-btn" data-tl-key="${esc(key)}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-lbl">${esc(tlTasksFallbackLabel(entry))}</span></button><div class="tl-body kono-collapse-body"${open ? "" : " hidden"}>${lines}</div></div>`;
 }
 function tlQuestionFallbackLabel(entry) {
   const q = entry.question;
@@ -322,7 +322,7 @@ function tlQuestionFallbackHtml(entry, m, ctx, isLast) {
   const lines = [`<div class="tl-thought-line">${esc(q.text)}</div>`];
   if (q.options?.length) lines.push(`<div class="tl-thought-line">${esc(q.options.join(" · "))}</div>`);
   if (q.answer != null) lines.push(`<div class="tl-thought-line">Answer: ${esc(String(q.answer))}</div>`);
-  return `<div class="tl-entry"><button type="button" class="tl-row-btn" data-tl-key="${esc(key)}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-lbl">${esc(tlQuestionFallbackLabel(entry))}</span></button><div class="tl-body"${open ? "" : " hidden"}>${lines.join("")}</div></div>`;
+  return `<div class="tl-entry"><button type="button" class="tl-row-btn kono-collapse-btn" data-tl-key="${esc(key)}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-lbl">${esc(tlQuestionFallbackLabel(entry))}</span></button><div class="tl-body kono-collapse-body"${open ? "" : " hidden"}>${lines.join("")}</div></div>`;
 }
 function tlEntryHtml(entry, m, ctx, isLast) {
   if (entry.type === "mode") {
@@ -355,7 +355,7 @@ function tlEntryHtml(entry, m, ctx, isLast) {
     const clip = clipToolText(first.interim, Math.max(ctx.cap, TOOL_ARG_CHARS));
     prose = `<div class="tl-thought-line" data-tl-prose>${esc(clip.text)}${clip.truncated || first.interimTruncated ? " · truncated" : ""}</div>`;
   }
-  return `<div class="tl-entry"><button type="button" class="tl-row-btn${running ? " tl-running" : ""}" data-tl-key="${esc(key)}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-ico" aria-hidden="true"><svg aria-hidden="true"><use href="#i-terminal"/></svg></span><span class="tl-lbl">${esc(tlWorkLabel(rows))}</span><span class="tl-dur">${esc(dur)}</span></button><div class="tl-body"${open ? "" : " hidden"}>${prose}${rows.map((r) => tlCallHtml(r, m, ctx)).join("")}</div></div>`;
+  return `<div class="tl-entry"><button type="button" class="tl-row-btn kono-collapse-btn${running ? " tl-running" : ""}" data-tl-key="${esc(key)}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-ico" aria-hidden="true"><svg aria-hidden="true"><use href="#i-terminal"/></svg></span><span class="tl-lbl">${esc(tlWorkLabel(rows))}</span><span class="tl-dur">${esc(dur)}</span></button><div class="tl-body kono-collapse-body"${open ? "" : " hidden"}>${prose}${rows.map((r) => tlCallHtml(r, m, ctx)).join("")}</div></div>`;
 }
 /** Full card as an HTML string, for tests only: live rendering never calls
  *  this — paintTimeline builds keyed nodes via tlEntryHtml and reconciles

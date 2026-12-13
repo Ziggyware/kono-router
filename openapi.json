@@ -171,7 +171,7 @@
         ],
         "operationId": "listTools",
         "summary": "Executable tool registry with learned skill telemetry",
-        "description": "Every tool the plane can execute on a model's behalf, with its JSON Schema, aliases and learned skill record (Beta-Bernoulli success posterior, Wilson competence floor, Kalman-filtered p50/p95/p99 latency, repair rate and top error codes). `wire.tools` is the same registry projected onto a vendor tool-call format, ready to paste into a chat request. Admin-only tools are included when a valid `x-admin-secret` header is presented. Tools disabled via POST /v1/tools/{name}/disable are hidden from both the registry and the wire projection until re-enabled.",
+        "description": "Every tool the plane can execute on a model's behalf, with its JSON Schema, aliases and learned skill record (Beta-Bernoulli success posterior, Wilson competence floor, Kalman-filtered p50/p95/p99 latency, repair rate and top error codes). `wire.tools` is the same registry projected onto a vendor tool-call format, ready to paste into a chat request. Admin-only tools are included when a valid `x-admin-secret` header is presented. Tools disabled via POST /v1/tools/{name}/disable are hidden from both the registry and the wire projection until re-enabled. Admins enumerate the disabled set via GET /v1/tools/disabled.",
         "security": [
           {
             "bearerAuth": []
@@ -1476,6 +1476,36 @@
           },
           "404": {
             "description": "Unknown tool"
+          }
+        }
+      }
+    },
+    "/v1/tools/disabled": {
+      "get": {
+        "tags": [
+          "tools"
+        ],
+        "summary": "List disabled tools with metadata (admin) — disabled tools are hidden from GET /v1/tools, so this is how a dashboard enumerates them to offer re-enable",
+        "description": "Returns every name in the disabled set, sorted, with registry metadata where the tool still exists. A name whose tool no longer exists (e.g. a forged tool retired while disabled) is listed with known:false; POST /v1/tools/{name}/enable clears such a stale row. disabled_at is the KV write timestamp, or null when the disable is in-process only / the KV read failed.",
+        "security": [
+          {
+            "bearerAuth": [],
+            "adminSecret": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisabledToolList"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin secret required"
           }
         }
       }
@@ -5126,6 +5156,83 @@
           },
           "warning": {
             "type": "string"
+          }
+        }
+      },
+      "DisabledToolList": {
+        "type": "object",
+        "description": "The disabled-tool set from GET /v1/tools/disabled (admin).",
+        "properties": {
+          "object": {
+            "type": "string",
+            "enum": [
+              "list"
+            ]
+          },
+          "count": {
+            "type": "integer"
+          },
+          "names": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Disabled canonical names, sorted — the re-enable list."
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "disabled": {
+                  "type": "boolean",
+                  "enum": [
+                    true
+                  ]
+                },
+                "known": {
+                  "type": "boolean",
+                  "description": "False when no registered tool has this name anymore (stale row; enable clears it)."
+                },
+                "kind": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "description": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "aliases": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "deterministic": {
+                  "type": "boolean"
+                },
+                "admin": {
+                  "type": "boolean"
+                },
+                "dynamic": {
+                  "type": "boolean"
+                },
+                "disabled_at": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ],
+                  "description": "Epoch ms of the durable disable write, or null if unknown/in-process only."
+                }
+              }
+            }
           }
         }
       }

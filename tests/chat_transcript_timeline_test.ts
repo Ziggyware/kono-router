@@ -192,7 +192,7 @@ Deno.test("timeline: aria-expanded syncs with data-state and user-open survives 
   const api = await loadApi({ messages }, { communicationLog: true, toolOutputChars: 4000 });
   const prefs = { communicationLog: true, toolOutputChars: 4000 };
   let html = api.timelineHtml(m, 0, prefs);
-  const buttons = [...html.matchAll(/<button[^>]*class="tl-(?:row|call)-btn"[^>]*>/g)].map((x) => x[0]);
+  const buttons = [...html.matchAll(/<button[^>]*class="tl-(?:row|call)-btn[^"]*"[^>]*>/g)].map((x) => x[0]);
   assert(buttons.length >= 2, `expected work+call buttons, got ${buttons.length}`);
   for (const b of buttons) {
     assert(b.includes('type="button"'), `button type: ${b}`);

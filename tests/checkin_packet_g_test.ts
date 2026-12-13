@@ -24,7 +24,7 @@ import {
 import { store } from "../toolbox/store.ts";
 import { buildIndexFromDisk } from "../code-index/build.ts";
 import { buildIndexIncremental } from "../code-index/incremental.ts";
-import { renderIndexShards } from "../code-index/shards.ts";
+import { MAX_SHARD_BYTES, renderIndexShards } from "../code-index/shards.ts";
 import { renderComponentMap } from "../code-index/render.ts";
 import type { ToolContext } from "../toolbox/types.ts";
 
@@ -74,9 +74,9 @@ Deno.test("checkin: manifest + verify list from worktree diff, blob SHAs match g
     assertEquals(report.totals.fileCount, 2);
     assert(report.totals.totalBytes > 0);
     assertEquals(report.totals.estimatedPushSeconds, 72);
-    // Manifest is exactly NUL-separated paths, no trailing newline.
+    // Manifest is NUL-delimited and NUL-terminated (push-files requires it).
     const manifest = await Deno.readFile(join(dir, "checkin-manifest.bin"));
-    assertEquals(new TextDecoder().decode(manifest), "a.ts\0new.ts");
+    assertEquals(new TextDecoder().decode(manifest), "a.ts\0new.ts\0");
     // Blob SHAs match git's own hashing.
     for (const f of report.files) {
       const expected = (await git(dir, "hash-object", f.path)).trim();
@@ -357,7 +357,13 @@ Deno.test("index: incremental shards are byte-identical to full regen", async ()
     for (const shard of shards.slice(1)) {
       assert(!shard.content.includes(full2.data.fingerprint), `${shard.path} must not carry global fingerprint`);
     }
-    assert(shards.some((s) => s.path === "CODE_INDEX/engine.md"), "engine shard");
+    assert(shards.some((s) => s.path === "CODE_INDEX/engine.md" || s.path.startsWith("CODE_INDEX/engine/")), "engine shard");
+    // Fine-grained shards: nothing over the cap, so a few-file change
+    // regenerates only small shards (was 954 KB for a 5-file touch).
+    for (const shard of shards.slice(1)) {
+      assert(new TextEncoder().encode(shard.content).length <= MAX_SHARD_BYTES,
+        `${shard.path} exceeds shard cap`);
+    }
     assert(shards.some((s) => s.path === "CODE_INDEX/ui.md" || s.path.startsWith("CODE_INDEX/ui/")), "ui shard");
     assert(shards.some((s) => s.path.startsWith("CODE_INDEX/features/")), "feature shards");
   } finally {

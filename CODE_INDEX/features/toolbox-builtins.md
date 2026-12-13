@@ -9,8 +9,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 Dependency-free built-in tools across compute, web/files, memory, RAG, vector search, clipboard, tasks, calculator, JSONPath, editing, project/workspace server tools, static checks, semantic search, store, team and testing.
 
 - **Entry points:** `DELETE /v1/rag/collections/:name`, `GET /v1/rag/collections`, `GET /v1/rag/jobs/:id`, `POST /v1/embeddings`, `POST /v1/rag/backfill`, `POST /v1/rag/collections/:name/reindex`, `POST /v1/rag/index`, `POST /v1/rag/search`
-- **Related features:** `chat-completions`, `tool-plane-core`, `learning-kernel`, `workspace-studio`, `agent-compiler`
+- **Related features:** `chat-completions`, `tool-plane-core`, `learning-kernel`, `agent-compiler`, `workspace-studio`
 - **Files (76):**
+  - `toolbox/calc.ts` — primary module
   - `toolbox/check/syntax.ts` — primary module
   - `toolbox/context-rag.ts` — primary module
   - `toolbox/edit.ts` — primary module
@@ -33,7 +34,6 @@ Dependency-free built-in tools across compute, web/files, memory, RAG, vector se
   - `toolbox/vec.ts` — primary module
   - `toolbox/web/search.ts` — primary module
   - `toolbox/rag-fusion.ts` — primary module
-  - `toolbox/calc.ts` — primary module
   - `toolbox/durable-workflow.ts` — primary module
   - `toolbox/rag-backfill-deadline.ts` — primary module
   - `toolbox/skills.ts` — primary module
@@ -49,13 +49,13 @@ Dependency-free built-in tools across compute, web/files, memory, RAG, vector se
   - `toolbox/files/checkpoint.ts` — primary module
   - `toolbox/web/fetch.ts` — primary module
   - `toolbox/compute/crypto.ts` — primary module
+  - `toolbox/compute/time.ts` — primary module
   - `toolbox/files/ast-tools.ts` — primary module
   - `toolbox/testing/probe.ts` — primary module
   - `toolbox/jsonpath.ts` — primary module
   - `toolbox/code_index.ts` — primary module
   - `toolbox/rag-reindex.ts` — primary module
   - `toolbox/files/replace.ts` — primary module
-  - `toolbox/compute/time.ts` — primary module
   - `toolbox/task.ts` — primary module
   - `toolbox/team.ts` — primary module
   - `toolbox/index.ts` — primary module
@@ -66,12 +66,12 @@ Dependency-free built-in tools across compute, web/files, memory, RAG, vector se
   - `toolbox/peers.ts` — primary module
   - `toolbox/testing/gate.ts` — primary module
   - `toolbox/workflow.ts` — primary module
+  - `toolbox/check/project.ts` — primary module
   - `toolbox/pixels.ts` — primary module
   - `toolbox/compute/tools.ts` — primary module
   - `toolbox/compute/data.ts` — primary module
-  - `toolbox/check/project.ts` — primary module
-  - `toolbox/workspace-semantic.ts` — primary module
   - `toolbox/compute/calculate.ts` — primary module
+  - `toolbox/workspace-semantic.ts` — primary module
   - `toolbox/compute/crypto-tool.ts` — primary module
   - `toolbox/compute/time-tool.ts` — primary module
   - `toolbox/files/tools.ts` — primary module
@@ -87,15 +87,16 @@ Dependency-free built-in tools across compute, web/files, memory, RAG, vector se
   - `toolbox/memory.ts` — primary module
   - `toolbox/testing.ts` — primary module
   - `toolbox/web.ts` — primary module
-- **Functions & symbols (742) by file:**
+- **Functions & symbols (748) by file:**
   - `toolbox/compute/text.ts`: `textTool` (L20–311)
   - `toolbox/context-rag.ts`: `retrieveWorkspaceRagContext` (L171–214), `searchChunks` (L141–169), `buildWorkspacePieces` (L75–102), `embedPieces` (L69–73), `toolCallChunks` (L127–139), `chatChunks` (L104–125), `chunkSource` (L54–67), `RagChunk` (L19–19), `RagPiece` (L20–20), `MAX_FILES` (L22–22), `MAX_FILE_BYTES` (L23–23), `MAX_TOTAL_BYTES` (L24–24), `MAX_CHUNKS` (L25–25), `MAX_CHAT_MESSAGES` (L26–26), `MAX_TOOL_CALLS` (L27–27), `CACHE_TTL_MS` (L28–28), `norm` (L30–33), `structureDoc` (L35–52), `contextRagTools` (L216–282)
   - `toolbox/files/store.ts`: `putFile` (L61–84), `workspaceSig` (L103–106), `readAll` (L48–50), `allManifests` (L95–98), `lineDiff` (L233–252), `quickCheck` (L117–138), `removeFile` (L86–93), `manifest` (L44–46), `decode` (L36–42), `precondition` (L149–160), `MAX_FILE` (L11–11), `QUOTA_BYTES` (L12–12), `MAX_FILES` (L13–13), `Manifest` (L15–24), `MIME` (L26–32), `mimeOf` (L34–34), `quota` (L52–54), `adjustQuota` (L56–59), `CHECKABLE` (L108–108), `QUICK_CHECK_BUDGET_MS` (L112–112), `diagnosticFields` (L140–147), `applyHunks` (L165–231)
   - `toolbox/memory/rank.ts`: `rank` (L74–95), `memStore` (L29–29), `allMemories` (L32–36), `contentTokens` (L46–48), `containment` (L49–55), `recency` (L38–38), `parseLinks` (L63–71), `Link` (L8–8), `Memory` (L9–24), `MAX_MEMORIES` (L26–26), `HALF_LIFE_DAYS` (L27–27), `keyOf` (L30–30), `STOP` (L45–45), `tagsOf` (L57–61)
   - `toolbox/project.ts`: `workspaceBrief` (L117–147), `workspaceSigFor` (L107–109), `loadFiles` (L31–37), `located` (L63–83), `runCheck` (L90–105), `latestReport` (L111–113), `issue` (L39–52), `consoleEntry` (L54–61), `S` (L24–24), `MAX_CHECK_BYTES` (L25–25), `RuntimeIssue` (L27–27), `RuntimeConsoleEntry` (L28–28), `RuntimeReport` (L29–29), `compact` (L85–88), `projectTools` (L149–295)
   - `toolbox/rag-backfill-deadline.ts`: `isBackfillDeadlineError` (L26–31), `nextWithBackfillDeadline` (L75–98), `withBackfillDeadline` (L40–70), `throwIfAborted` (L33–35), `BackfillDeadlineError` (L10–24)
+  - `toolbox/rag-backfill-runs.ts`: `runToolSourceInner` (L339–405), `streamRuns` (L141–193), `runChatSourceInner` (L269–337), `runToolSource` (L420–431), `runChatSource` (L407–418), `defaultListRuns` (L51–133), `wireListingProgress` (L252–267), `reconstructToolCalls` (L198–246), `LIST_NEXT_GRACE_MS` (L49–49)
   - `toolbox/rag-backfill-workspace.ts`: `runWorkspaceKind` (L41–193), `runRepoCodeSource` (L198–268), `loadRepoIndex` (L271–275), `CODE_EXT` (L29–29), `DOC_EXT` (L30–30), `FileEntry` (L32–36)
-  - `toolbox/rag-backfill.ts`: `createBackfillJob` (L126–169), `getBackfillJob` (L171–181), `saveJob` (L183–194), `makeRunner` (L247–370), `runBackfillJob` (L521–678), `runCatalogSource` (L414–460), `runSkillsSource` (L462–511), `jobStore` (L94–96), `runTraceSource` (L383–412), `runBackfillJob.runStream` (L545–555), `JOB_KEY` (L93–93), `defaultCatalogRows` (L198–222), `defaultSkillRecords` (L224–243), `resumeBackfillJob` (L682–688), `noteSource` (L372–379), `effectiveCap` (L116–124), `persistedOptions` (L103–112), `normalizeCap` (L98–101)
+  - `toolbox/rag-backfill.ts`: `createBackfillJob` (L124–167), `getBackfillJob` (L169–179), `saveJob` (L181–192), `makeRunner` (L245–368), `runBackfillJob` (L519–676), `runCatalogSource` (L412–458), `runSkillsSource` (L460–509), `jobStore` (L92–94), `runTraceSource` (L381–410), `runBackfillJob.runStream` (L543–553), `JOB_KEY` (L91–91), `defaultCatalogRows` (L196–220), `defaultSkillRecords` (L222–241), `resumeBackfillJob` (L680–686), `noteSource` (L370–377), `effectiveCap` (L114–122), `persistedOptions` (L101–110), `normalizeCap` (L96–99)
   - `toolbox/rag-code.ts`: `indexWorkspaceKind` (L474–545), `buildCodeChunk` (L75–134), `indexWorkspaceCode` (L550–592), `buildDocChunks` (L407–441), `indexWorkspaceDocs` (L596–608), `indexRepoCodeFromIndex` (L626–677), `buildCodeChunksFromIndex` (L141–172), `extractSymbolsFromSource` (L314–350), `requireCtxNamespace` (L464–472), `indexRepoCode` (L681–689), `splitDocSections` (L362–393), `docstringAbove` (L221–246), `declarationEnd` (L252–310), `CODE_EXT` (L43–43), `DOC_EXT` (L44–44), `MAX_BODY_CHARS` (L45–45), `MAX_SECTION_CHARS` (L46–46), `CodeChunkInput` (L50–69), `ExtractedSymbol` (L176–184), `DeclPattern` (L186–189), `DECLARATIONS` (L193–218), `DocSection` (L354–358), `DocChunkInput` (L395–403), `IndexWorkspaceOptions` (L445–451), `IndexWorkspaceResult` (L453–462), `IndexRepoResult` (L612–620)
   - `toolbox/rag-ingest.ts`: `buildChatChunks` (L95–143), `buildToolChunk` (L205–260), `createRagIngester` (L329–598), `ingestChatTurn` (L617–619), `setRagIngestCaps` (L607–609), `ingestToolCall` (L625–627), `scrubSecrets` (L37–49), `zeroStats` (L321–327), `ensureRagAutoFlush` (L656–669), `renderToolArgs` (L175–184), `RAG_TOOL_NAMES` (L149–153), `deriveErrorKind` (L186–200), `redactValue` (L160–173), `ingestRagDrafts` (L641–648), `EmbedFn` (L264–266), `BEARER_TOKEN` (L27–27), `BARE_TOKEN` (L28–29), `SECRET_KEY_VALUE` (L30–31), `SECRET_KEY` (L32–33), `ChatMessageInput` (L53–57), `ChatTurnInput` (L59–65), `ToolCallInput` (L67–72), `ToolResultInput` (L74–79), `ToolCallIngestInput` (L81–88), `SENSITIVE_TOOL_NAME` (L157–158), `RagIngestStats` (L268–274), `RagIngesterOptions` (L276–300), `RagIngester` (L302–313), `QueuedJob` (L315–319), `sharedIngester` (L603–603), `ragIngestStats` (L629–631), `flushRagIngest` (L634–636), `DEFAULT_AUTO_FLUSH_MS` (L653–653), `autoFlushTimer` (L654–654), `stopRagAutoFlush` (L671–676)
   - `toolbox/rag-retrieval.ts`: `searchRagKinds` (L227–347), `RagSearchFilters` (L49–61), `RagRetrievalOptions` (L63–83), `RagHit` (L85–101), `RagRetrievalResult` (L103–118), `metaStr` (L120–123), `metaBool` (L124–127), `matchesFilters` (L130–168), `expandHit` (L173–225)
@@ -103,13 +104,12 @@ Dependency-free built-in tools across compute, web/files, memory, RAG, vector se
   - `toolbox/rag.ts`: `listChunksScoped` (L109–120), `putRagChunk` (L164–177), `ragStore` (L65–65), `allChunks` (L93–100), `getCollection` (L78–91), `chunkKey` (L67–67), `ragTools` (L195–609), `validName` (L69–76), `deriveCollection` (L129–157), `readUrl` (L180–193), `KIND_COLLECTION_NAMES` (L122–122), `collKey` (L66–66), `Chunk` (L29–49), `Collection` (L51–60), `MAX_CHUNKS` (L62–62), `MAX_DOC_CHARS` (L63–63), `normalize` (L611–614)
   - `toolbox/store.ts`: `store` (L180–190), `getBytes` (L422–435), `delBytes` (L467–474), `putBytes` (L389–402), `prefixStore` (L234–242), `throwIfForeign` (L228–231), `validateStoreKey` (L41–50), `namespace` (L64–64), `findForeignOwner` (L210–224), `getBytesThroughLine` (L438–465), `cacheGet` (L477–483), `cachePut` (L485–487), `getBytesRange` (L490–504), `SHARED_NAMESPACE` (L8–8), `normalizeNamespace` (L18–21), `NamespaceDeniedError` (L26–34), `Store` (L52–58), `MemStore` (L66–129), `MemStore.#key` (L70–72), `MemStore.#live` (L73–75), `MemStore.get` (L76–83), `MemStore.update` (L84–89), `MemStore.put` (L90–97), `MemStore.del` (L98–101), `MemStore.list` (L102–114), `MemStore.findForeignOwner` (L119–128), `KvStore` (L131–173), `KvStore.get` (L136–141), `KvStore.update` (L142–149), `KvStore.put` (L150–152), `KvStore.del` (L153–155), `KvStore.list` (L156–172), `MEM` (L175–175), `systemStore` (L197–199), `FOREIGN_SCAN_LIMIT` (L209–209), `FORGED_SANDBOX_UNSUPPORTED` (L255–256), `scopedKv` (L258–377), `CHUNK` (L383–383), `CHUNK_WRITE_BATCH` (L387–387), `CHUNK_READ_BATCH` (L404–404), `RANGE_READ_BATCH` (L405–405), `decodeChunk` (L407–412), `joinBytes` (L414–419)
   - `toolbox/testing/gate.ts`: `buildGate` (L30–128), `GateVerdict` (L10–10), `GateOptions` (L11–21)
-  - `toolbox/util.ts`: `text` (L37–37), `contentId` (L84–86), `truncate` (L126–126), `oneLine` (L129–129), `bytesToBase64` (L39–45), `isObj` (L8–10), `tokenize` (L152–162), `utf8` (L36–36), `unb64url` (L55–55), `getPath` (L285–292), `dice` (L196–202), `b64url` (L54–54), `base64ToBytes` (L47–52), `sha256` (L74–77), `normalizePath` (L253–269), `setPath` (L294–304), `flatten` (L306–314), `stripTags` (L333–333), `objectsToCsv` (L237–241), `bytesToHex` (L338–338), `ulid` (L93–100), `bufferSource` (L58–59), `sha256Hex` (L79–81), `toCsv` (L228–234), `csvToObjects` (L243–248), `uuidv7` (L103–114), `nanoid` (L117–122), `stem` (L138–148), `globToRegex` (L271–282), `fromHex` (L67–72), `dec` (L34–34), `trigrams` (L189–194), `clamp` (L6–6), `str` (L11–11), `num` (L12–12), `bool` (L13–13), `arr` (L14–14), `canonical` (L17–29), `enc` (L33–33), `hex` (L61–65), `CROCKFORD` (L90–90), `NANO` (L116–116), `slug` (L131–133), `distance` (L165–182), `ratio` (L184–187), `parseCsv` (L206–226), `HTML_ENTITIES` (L318–321), `decodeEntities` (L323–331), `escapeHtml` (L335–336)
+  - `toolbox/util.ts`: `text` (L37–37), `contentId` (L84–86), `truncate` (L126–126), `oneLine` (L129–129), `bytesToBase64` (L39–45), `isObj` (L8–10), `tokenize` (L152–162), `utf8` (L36–36), `unb64url` (L55–55), `getPath` (L285–292), `dice` (L196–202), `b64url` (L54–54), `base64ToBytes` (L47–52), `sha256` (L74–77), `normalizePath` (L253–269), `setPath` (L294–304), `flatten` (L306–314), `stripTags` (L333–333), `objectsToCsv` (L237–241), `bytesToHex` (L338–338), `ulid` (L93–100), `bufferSource` (L58–59), `toCsv` (L228–234), `csvToObjects` (L243–248), `sha256Hex` (L79–81), `uuidv7` (L103–114), `nanoid` (L117–122), `stem` (L138–148), `globToRegex` (L271–282), `fromHex` (L67–72), `dec` (L34–34), `trigrams` (L189–194), `clamp` (L6–6), `str` (L11–11), `num` (L12–12), `bool` (L13–13), `arr` (L14–14), `canonical` (L17–29), `enc` (L33–33), `hex` (L61–65), `CROCKFORD` (L90–90), `NANO` (L116–116), `slug` (L131–133), `distance` (L165–182), `ratio` (L184–187), `parseCsv` (L206–226), `HTML_ENTITIES` (L318–321), `decodeEntities` (L323–331), `escapeHtml` (L335–336)
   - `toolbox/vec.ts`: `embed` (L34–58), `quantize` (L65–74), `dequantize` (L76–78), `cosineI8` (L80–90), `bm25` (L114–151), `mmrOrder` (L205–238), `rrf` (L156–171), `rankOf` (L174–180), `quantizeBytes` (L95–98), `hybridRelevance` (L189–202), `cachedTokens` (L103–110), `chunkText` (L244–296), `addFeature` (L26–31), `summarize` (L299–323), `toI8` (L92–93), `TOKEN_CACHE` (L102–102), `fnv` (L16–24), `DIM` (L7–7)
   - `toolbox/vector.ts`: `embedTexts` (L46–52), `remoteEmbed` (L18–37), `decode` (L117–117), `embedTools` (L54–114), `estimateTokens` (L13–13), `asList` (L39–39)
   - `toolbox/web/extract.ts`: `extractPage` (L80–115), `toMarkdown` (L28–67), `mainRegion` (L18–25), `attr` (L5–8), `absolutize` (L10–16), `Page` (L69–78)
   - `toolbox/web/fetch.ts`: `httpFetch` (L83–182), `signalFor` (L30–33), `headerObject` (L35–43), `readCapped` (L45–81), `Fetched` (L9–18), `FetchOpts` (L20–28)
-  - `toolbox/web/search.ts`: `searchDDG` (L49–64), `searchDDGLite` (L66–78), `searchMojeek` (L80–92), `snippetAfter` (L43–47), `anchorsWithClass` (L32–41), `searchWikipedia` (L94–107), `cleanUrl` (L17–30), `Hit` (L9–15), `ENGINES` (L109–114), `diversifyHits` (L118–137), `search` (L140–167)
-  - `toolbox/rag-backfill-runs.ts`: `streamRuns` (L141–193), `runToolSourceInner` (L339–405), `runChatSourceInner` (L269–337), `runToolSource` (L420–431), `runChatSource` (L407–418), `defaultListRuns` (L51–133), `wireListingProgress` (L252–267), `reconstructToolCalls` (L198–246), `LIST_NEXT_GRACE_MS` (L49–49)
+  - `toolbox/web/search.ts`: `searchDDG` (L49–64), `searchDDGLite` (L66–78), `searchMojeek` (L80–92), `snippetAfter` (L43–47), `searchWikipedia` (L94–107), `anchorsWithClass` (L32–41), `cleanUrl` (L17–30), `Hit` (L9–15), `ENGINES` (L109–114), `diversifyHits` (L118–137), `search` (L140–167)
   - `toolbox/rag-trace-sink.ts`: `startRagTraceSink` (L150–181), `buildTraceChunk` (L103–127), `traceSpanToChunk` (L132–140), `buildTraceSummary` (L82–101), `sketch` (L73–78), `shouldSampleTraceSpan` (L67–71), `TRACE_SINK_SAMPLE_RATE` (L28–28), `TRACE_SKETCH_CHARS` (L30–30), `TRACE_SUMMARY_MAX_CHARS` (L32–32), `TRACE_SINK_NAMESPACE` (L34–34), `TraceSummary` (L36–41), `RagTraceSinkStats` (L43–48), `RagTraceSinkOptions` (L50–54), `fnv1a` (L56–63), `stats` (L142–142), `unsubscribe` (L143–143), `activeNamespace` (L144–144), `activeRate` (L145–145), `stopRagTraceSink` (L183–193), `ragTraceSinkStats` (L195–197)
   - `toolbox/testing/probe.ts`: `waitForRuntimeReport` (L36–68), `requestProbe` (L16–20), `takeProbe` (L23–29), `ProbeRequest` (L9–9), `RuntimeReportView` (L10–10), `PROBE_KEY` (L12–12)
   - `toolbox/rag-backfill-types.ts`: `EMPTY_STATS` (L142–148), `BACKFILL_SOURCES` (L23–32), `BACKFILL_JOB_INDEX_PREFIX` (L130–130), `BackfillSource` (L13–21), `BackfillSourceStats` (L34–45), `BackfillPersistedOptions` (L47–51), `BackfillProgress` (L53–61), `BackfillJobRecord` (L63–88), `BackfillRun` (L90–94), `BackfillOptions` (L96–124), `DEFAULT_MAX_CHUNKS` (L132–132), `DEFAULT_MAX_FILES` (L133–133), `DEFAULT_MAX_RUNS` (L134–134), `DEFAULT_BACKFILL_PAGE_SIZE` (L135–135), `DEFAULT_BACKFILL_READ_TIMEOUT_MS` (L136–136), `DEFAULT_BACKFILL_PROGRESS_INTERVAL_MS` (L137–137), `BACKFILL_RUN_LIST_PAGE_SIZE` (L141–141), `Runner` (L150–179)
@@ -117,25 +117,27 @@ Dependency-free built-in tools across compute, web/files, memory, RAG, vector se
   - `toolbox/neural-embed.ts`: `neuralEmbed` (L90–109), `getExtractor` (L61–76), `prewarmNeuralEmbed` (L85–88), `neuralEmbedModelId` (L28–30), `neuralEmbedEnabled` (L24–26), `neuralEmbedCacheDir` (L32–36), `loadExtractor` (L38–59), `Extractor` (L18–18), `extractorPromise` (L20–20), `extractorKey` (L21–21), `warned` (L22–22)
   - `toolbox/rag-backfill-boot.ts`: `sweepOrphanedBackfillJobs` (L138–254), `defaultResume` (L117–129), `claimBackfillRun` (L52–56), `releaseBackfillRun` (L58–60), `isBackfillRunActive` (L62–64), `startBackfillBootSweep` (L261–285), `BACKFILL_STALE_MS` (L41–41), `MAX_INDEX_SCAN` (L42–42), `MAX_CONCURRENT_RESUMES` (L43–43), `JOB_DEADLINE_MS` (L44–44), `activeRuns` (L50–50), `backfillLastActivity` (L69–75), `backfillRecordProblem` (L79–96), `BootSweepResult` (L98–106), `BootSweepOptions` (L108–115)
   - `toolbox/rag-reindex.ts`: `reindexCollection` (L61–134), `listCollectionChunks` (L31–42), `StoredChunk` (L18–24), `ReindexResult` (L44–53)
+  - `toolbox/testing/cases.ts`: `collectCases` (L80–95), `runnerAlive` (L32–35), `runnerHeartbeatFresh` (L25–28), `live` (L11–11), `UI_TEST` (L13–13), `UNIT_TEST` (L14–14), `latestTests` (L131–133), `parseUiFile` (L69–78), `summarize` (L99–112), `fitResult` (L115–129), `S` (L10–10), `ACTIONS` (L15–15), `UiCase` (L17–17), `UnitCase` (L18–18), `TestCase` (L19–19), `TestJob` (L20–20), `TestSummary` (L21–21), `touchRunner` (L29–31), `checkSteps` (L37–66), `CaseResult` (L97–97)
   - `toolbox/index.ts`: `registerToolbox` (L65–67), `toolboxTools` (L39–63), `ToolboxApi` (L29–37)
   - `toolbox/web/ssrf.ts`: `guard` (L95–130), `privateAddress` (L51–88), `RESERVED_TLD` (L93–93), `UA` (L5–6), `MAX_BYTES` (L7–7), `DEFAULT_CACHE_MS` (L8–8), `PRIVATE_V4` (L12–20), `ipv6Parts` (L22–49)
-  - `toolbox/testing/cases.ts`: `collectCases` (L80–95), `runnerAlive` (L32–35), `runnerHeartbeatFresh` (L25–28), `live` (L11–11), `UI_TEST` (L13–13), `UNIT_TEST` (L14–14), `latestTests` (L131–133), `summarize` (L99–112), `fitResult` (L115–129), `S` (L10–10), `ACTIONS` (L15–15), `UiCase` (L17–17), `UnitCase` (L18–18), `TestCase` (L19–19), `TestJob` (L20–20), `TestSummary` (L21–21), `touchRunner` (L29–31), `checkSteps` (L37–66), `CaseResult` (L97–97)
-  - `toolbox/rag-fusion.ts`: `fuseAndRank` (L158–203), `passesGate` (L60–77), `denseFloorFor` (L41–45), `fusedScores` (L89–99), `HASH_384_DENSE_FLOOR` (L35–35), `RetrievalMode` (L32–32), `NEURAL_DENSE_FLOOR` (L36–36), `GateEvidence` (L47–52), `normalize` (L80–83), `RERANK_WEIGHTS` (L103–107), `rerankScore` (L111–123), `FusedHit` (L125–133), `FuseInput` (L135–153), `dedupScored` (L207–216)
   - `toolbox/compute/tools.ts`: `computeTools` (L10–18)
+  - `toolbox/rag-fusion.ts`: `fuseAndRank` (L158–203), `passesGate` (L60–77), `denseFloorFor` (L41–45), `fusedScores` (L89–99), `HASH_384_DENSE_FLOOR` (L35–35), `RetrievalMode` (L32–32), `NEURAL_DENSE_FLOOR` (L36–36), `GateEvidence` (L47–52), `normalize` (L80–83), `RERANK_WEIGHTS` (L103–107), `rerankScore` (L111–123), `FusedHit` (L125–133), `FuseInput` (L135–153), `dedupScored` (L207–216)
+  - `toolbox/compute/data.ts`: `dataTool` (L7–151)
   - `toolbox/skills.ts`: `updateRoleSkill` (L55–69), `recordSkillObservations` (L11–19), `activeRoleSkill` (L70–75), `SKILL_ROLES` (L5–5), `Role` (L6–6), `skillTools` (L21–37), `GUIDANCE` (L40–44), `GuidanceId` (L45–45), `SkillVersion` (L46–46), `SkillState` (L47–47), `isRole` (L48–48), `validState` (L49–54)
   - `toolbox/task.ts`: `tasks` (L32–32), `taskTools` (L34–379), `Status` (L10–10), `ORDER` (L11–16), `Task` (L18–30)
   - `toolbox/web/tools.ts`: `cacheStore` (L13–13), `webTools` (L15–358), `isPrivateProbe` (L361–361)
-  - `toolbox/compute/data.ts`: `dataTool` (L7–151)
-  - `toolbox/compute/crypto.ts`: `jwtSign` (L82–93), `encodeValue` (L103–120), `hmac` (L24–43), `b64url` (L45–49), `jwtDecode` (L51–80), `decodeValue` (L122–154), `HASHES` (L13–22), `ENTITY_MAP` (L95–101)
-  - `toolbox/files/checkpoint.ts`: `diffSnapshots` (L107–141), `restoreSnapshot` (L50–93), `createSnapshot` (L22–48), `WorkspaceSnapshot` (L8–8), `MAX_SNAPSHOTS` (L10–10), `deleteSnapshot` (L12–20), `SnapshotFileDiff` (L95–102), `checkpointTools` (L143–215)
   - `toolbox/compute/calculate.ts`: `calculateTool` (L6–52)
+  - `toolbox/check/syntax.ts`: `jsonCheck` (L61–70), `cssCheck` (L74–89), `exportsOf` (L116–143), `importsOf` (L155–192), `resolvePath` (L197–200), `findFile` (L201–206), `JS_RE` (L19–19), `EXTS` (L21–21), `NODE_ONLY` (L23–23), `position` (L39–43), `syntaxCheck` (L47–59), `stripComments` (L93–110), `isUrl` (L194–194), `detectEntry` (L209–214), `nearest` (L216–225), `htmlRefs` (L228–237), `Diagnostic` (L10–17), `RUN_RE` (L20–20), `INDEX` (L22–22), `Transform` (L25–25), `Sucrase` (L26–26), `sucrase` (L27–27), `loadSucrase` (L28–28), `transformsFor` (L30–36), `ModuleShape` (L112–112), `ImportRef` (L145–153), `HtmlRef` (L227–227)
+  - `toolbox/compute/crypto.ts`: `jwtSign` (L82–93), `encodeValue` (L103–120), `jwtDecode` (L51–80), `hmac` (L24–43), `b64url` (L45–49), `decodeValue` (L122–154), `HASHES` (L13–22), `ENTITY_MAP` (L95–101)
+  - `toolbox/peers.ts`: `callPeer` (L85–144), `parsePeerConfig` (L11–30), `readRpcEvents` (L53–83), `Peer` (L4–4), `ALLOWED` (L5–8), `readBounded` (L32–48), `peerTools` (L146–168)
+  - `toolbox/compute/time.ts`: `parseInstant` (L95–113), `guessEpoch` (L115–121), `parseDuration` (L40–72), `humanize` (L74–93), `zoneInfo` (L123–159), `offsetLabel` (L161–167), `UNIT_MS` (L5–38)
+  - `toolbox/check/project.ts`: `checkProject` (L14–143), `CheckResult` (L4–11), `excerpt` (L146–153)
+  - `toolbox/files/checkpoint.ts`: `diffSnapshots` (L107–141), `restoreSnapshot` (L50–93), `createSnapshot` (L22–48), `WorkspaceSnapshot` (L8–8), `MAX_SNAPSHOTS` (L10–10), `deleteSnapshot` (L12–20), `SnapshotFileDiff` (L95–102), `checkpointTools` (L143–215)
   - `toolbox/clipboard.ts`: `slots` (L22–22), `clipboardTools` (L24–162), `MAX_CHARS` (L10–10), `HISTORY` (L11–11), `Slot` (L13–20)
   - `toolbox/durable-workflow.ts`: `requireKv` (L12–12), `getRun` (L14–23), `change` (L34–46), `Item` (L8–8), `Run` (L9–9), `ID` (L10–10), `key` (L11–11), `runId` (L13–13), `view` (L24–24), `boundedText` (L25–29), `trimReport` (L30–33), `owned` (L47–47), `stepSchema` (L48–48), `idProp` (L49–49), `durableWorkflowTools` (L51–162)
   - `toolbox/files/read.ts`: `fsReadTool.run` (L56–143), `fsReadTool` (L17–144), `BASE64_OUTPUT_LIMIT` (L6–6), `encodeBinary` (L8–15)
-  - `toolbox/check/syntax.ts`: `jsonCheck` (L61–70), `cssCheck` (L74–89), `exportsOf` (L116–143), `importsOf` (L155–192), `resolvePath` (L197–200), `findFile` (L201–206), `JS_RE` (L19–19), `EXTS` (L21–21), `NODE_ONLY` (L23–23), `position` (L39–43), `syntaxCheck` (L47–59), `stripComments` (L93–110), `isUrl` (L194–194), `detectEntry` (L209–214), `nearest` (L216–225), `htmlRefs` (L228–237), `Diagnostic` (L10–17), `RUN_RE` (L20–20), `INDEX` (L22–22), `Transform` (L25–25), `Sucrase` (L26–26), `sucrase` (L27–27), `loadSucrase` (L28–28), `transformsFor` (L30–36), `ModuleShape` (L112–112), `ImportRef` (L145–153), `HtmlRef` (L227–227)
+  - `toolbox/calc.ts`: `Parser.#primary` (L173–199), `Parser.#unary` (L162–172), `Parser.#expr` (L149–161), `evaluate` (L209–267), `Node` (L7–12), `Tok` (L14–14), `BIN_PREC` (L16–22), `RIGHT` (L23–23), `CONSTANTS` (L25–28), `gcd` (L30–34), `factorial` (L36–42), `Fn` (L44–44), `functions` (L46–90), `lex` (L92–130), `Parser` (L132–200), `Parser.#peek` (L136–136), `Parser.#eat` (L137–143), `AST_CACHE` (L202–202), `EvalOptions` (L204–207), `formatNumber` (L270–275), `StatsOptions` (L279–282), `statistics` (L284–352)
   - `toolbox/compute/crypto-tool.ts`: `cryptoTool` (L23–177)
-  - `toolbox/check/project.ts`: `checkProject` (L14–143), `CheckResult` (L4–11), `excerpt` (L146–153)
-  - `toolbox/compute/time.ts`: `parseInstant` (L95–113), `guessEpoch` (L115–121), `parseDuration` (L40–72), `humanize` (L74–93), `zoneInfo` (L123–159), `offsetLabel` (L161–167), `UNIT_MS` (L5–38)
   - `toolbox/files/replace.ts`: `scanMatches` (L58–99), `WS_REPLACE_MAX_MATCHES` (L20–20), `WsReplaceMatch` (L22–32), `escapeLiteral` (L34–36), `expandReplacement` (L39–47), `ScanOpts` (L49–56), `replaceTools` (L101–228)
   - `toolbox/jsonpath.ts`: `apply` (L132–188), `query` (L191–198), `descend` (L118–130), `Step` (L7–17), `CACHE` (L19–19), `MAX_DEPTH` (L20–20), `MAX_MATCHES` (L21–21), `compile` (L23–116)
   - `toolbox/compute/time-tool.ts`: `timeTool` (L5–72)
@@ -150,12 +152,10 @@ Dependency-free built-in tools across compute, web/files, memory, RAG, vector se
   - `host/ledger.ts`: `Ledger.emit` (L65–103)
   - `tool-plane/execute.ts`: `STATEFUL_TOOL` (L376–376)
   - `toolbox/ask-user.ts`: `ASK_USER_QUESTION_MAX` (L20–20), `ASK_USER_OPTIONS_MAX` (L21–21), `ASK_USER_OPTION_MAX` (L22–22), `AskUserKind` (L24–24), `AskUserArgs` (L26–30), `AskUserAck` (L32–40), `KINDS` (L42–42), `isRecord` (L44–45), `normalizeAskUserArgs` (L54–101), `askUserAck` (L104–114), `askUserTool` (L116–146), `askUserTool.run` (L145–145), `askUserTools` (L148–148)
-  - `toolbox/calc.ts`: `Node` (L7–12), `Tok` (L14–14), `BIN_PREC` (L16–22), `RIGHT` (L23–23), `CONSTANTS` (L25–28), `gcd` (L30–34), `factorial` (L36–42), `Fn` (L44–44), `functions` (L46–90), `lex` (L92–130), `Parser` (L132–200), `Parser.#peek` (L136–136), `Parser.#eat` (L137–143), `Parser.#unary` (L162–172), `Parser.#primary` (L173–199), `AST_CACHE` (L202–202), `EvalOptions` (L204–207), `formatNumber` (L270–275), `StatsOptions` (L279–282), `statistics` (L284–352)
   - `toolbox/code_index.ts`: `MAX_OUTPUT_BYTES` (L4–4), `stringArg` (L5–6), `outputBudgetArg` (L7–10), `searchBudget` (L11–11), `queryIndex` (L13–26), `outputSchema` (L28–30), `boundedOutput` (L31–31), `codeIndexTools` (L33–164)
   - `toolbox/edit-eol.ts`: `replaceLineEndingAnchor` (L3–17)
   - `toolbox/evaluation.ts`: `evaluationTools` (L5–51)
   - `toolbox/files/ast-tools.ts`: `CODE_FILE` (L16–16), `MAX_REF_FILES` (L17–17), `MAX_REF_BYTES` (L18–18), `MAX_REF_RESULTS` (L19–19), `classify` (L21–44), `indentOf` (L45–48), `indentPayload` (L49–60), `clipUtf8` (L61–77), `astFileTools` (L79–488)
-  - `toolbox/peers.ts`: `Peer` (L4–4), `ALLOWED` (L5–8), `readBounded` (L32–48), `peerTools` (L146–168)
   - `toolbox/pixels.ts`: `PixelReport` (L1–11), `parsePixels` (L12–30), `pixelView` (L31–35)
   - `toolbox/semantic.ts`: `TS` (L14–14), `TS_VERSION` (L15–15), `ROOT_LIBS` (L16–16), `BUG_CODES` (L19–32), `TYPE_CODES` (L34–34), `tsP` (L36–36), `libText` (L37–37), `libsP` (L38–38), `libFiles` (L39–39), `readLibText` (L41–52), `fetchLib` (L53–58), `loadLibs` (L59–66), `SemanticResult` (L68–68), `semanticCheck` (L72–152)
   - `toolbox/specialist.ts`: `specialistTools` (L8–88)
@@ -163,10 +163,11 @@ Dependency-free built-in tools across compute, web/files, memory, RAG, vector se
   - `toolbox/workspace-semantic.ts`: `CODE` (L8–8), `semanticTools` (L9–63)
   - `ui/task-modes.js`: `READONLY_TOOL_EXCLUSIONS` (L125–155)
   - `ui/workspace-console.js`: `WSP_TOUCH` (L294–294)
-- **Tests (162):**
+- **Tests (164):**
   - `tests/anchor_short_file_test.ts :: EOL recovery rejects duplicate anchors and supports explicit replace_all`
   - `tests/anchor_short_file_test.ts :: literal anchors recover symmetric and mixed line endings without trimming replacement`
   - `tests/boost_workspace_test.ts :: pixel reports validate RGBA/coordinates, derive hex and retain stale/unverified provenance`
+  - `tests/build_loop_test.ts :: UI test files: cases, arrays and { cases }, with step validation`
   - `tests/build_loop_test.ts :: app_runner take long-polls: a job queued mid-wait is handed out, an empty wait returns null`
   - `tests/build_loop_test.ts :: app_test: a job round-trips through the browser runner and records the outcome`
   - `tests/build_loop_test.ts :: app_test: with no browser runner it says so instead of hanging`
@@ -196,6 +197,7 @@ Dependency-free built-in tools across compute, web/files, memory, RAG, vector se
   - `tests/execution_protocol_test.ts :: the verification brief carries what the builders reported`
   - `tests/namespace_isolation_test.ts :: namespace isolation: direct cross-namespace KV access through store() is refused`
   - `tests/neural_embed_test.ts :: local neural embedder produces real semantic vectors (MiniLM), hash fallback when disabled`
+  - `tests/peer_bridge_test.ts :: peer config allows only explicit endpoints and token env names`
   - `tests/rag_backfill_fix_test.ts :: rag backfill fix: KV range start can jump a checkpoint chunk subtree`
   - `tests/rag_backfill_fix_test.ts :: rag backfill fix: caps persist on the job and bind a run that does not repeat them`
   - `tests/rag_backfill_fix_test.ts :: rag backfill fix: collections listing includes backfilled kind collections`

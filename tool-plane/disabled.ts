@@ -134,7 +134,13 @@ export function isToolDisabled(name: string): boolean {
  *  admin routes use setToolDisabledDurable instead. */
 export function setToolDisabled(name: string, disabled: boolean): boolean {
   const canonical = canonicalDisabledName(name);
-  if (!canonical || !getTool(canonical)) return false;
+  if (!canonical) return false;
+  // Enabling a name that is in the disabled set always works, even if
+  // the tool itself is gone (a forged tool retired while disabled):
+  // otherwise the stale disabled row could never be cleared and would
+  // silently disable a future tool reusing the name. Disabling an
+  // unknown tool stays a refusal (the route's 404).
+  if (!getTool(canonical) && (disabled || !DISABLED_TOOLS.has(canonical))) return false;
   applyLocal(canonical, disabled, false);
   return true;
 }
@@ -156,7 +162,11 @@ export async function setToolDisabledDurable(
   store: Pick<Deno.Kv, "set" | "delete"> = kv,
 ): Promise<{ ok: boolean; durable?: boolean; message?: string }> {
   const canonical = canonicalDisabledName(name);
-  if (!canonical || !getTool(canonical)) return { ok: false, message: `unknown tool "${String(name).slice(0, 64)}"` };
+  // Same stale-row rule as setToolDisabled: enable clears a disabled
+  // name whose tool no longer exists; disable of an unknown tool 404s.
+  if (!canonical || (!getTool(canonical) && (disabled || !DISABLED_TOOLS.has(canonical)))) {
+    return { ok: false, message: `unknown tool "${String(name).slice(0, 64)}"` };
+  }
   const override = applyLocal(canonical, disabled, false);
   let durable = true;
   const write = (DURABLE_WRITES.get(canonical) ?? Promise.resolve()).then(async () => {

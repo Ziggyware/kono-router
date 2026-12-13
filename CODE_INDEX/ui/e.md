@@ -8,22 +8,22 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 16 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#57 ui/editor-project.js` | 7884 | 143 | 6 | `workspace-vfs` | Shared, bounded virtual project helpers. They only inspect the supplied workspace; // imports and tsconfig never cause filesystem or network access. Provides globals: `editorHtmlScan, editorHtmlScript, editorHtmlTypes, editorProjectFile, editorProjectOptions, editorProjectSelect` |
-| `#58 ui/editor-rules.js` | 4977 | 93 | 3 | `workspace-vfs` | Local code-rules engine for the editor: cheap, deterministic checks over // the open buffer (no worker, no network). Findings render as adornment // boxes and are listed from the status readout. Provides globals: `editorConfigGlobMatch, editorRulesRun, parseEditorConfig` |
-| `#59 ui/editor-scan.js` | 10775 | 264 | 19 | `workspace-vfs` | Pure DOM-free editor scanners: tokenization, bracket matching, // word occurrences, and safe numeric evaluation (no eval). Loaded // before editor-adorn.js; editor-adorn.js owns the DOM overlay. Provides globals: `editorBracketMatch, editorConstValues, editorEvalNumeric, editorEvaluateAt, editorFindOccurrences, editorFormatNumber, editorLineCol, editorLineStarts`… |
-| `#60 ui/editor-adorn.js` | 17919 | 364 | 2 | `workspace-vfs` | The transparent mirror wraps exactly like the editor, so each logical line's // number stays beside its first visual row even when a long line wraps. Provides globals: `editorAdornAttach, editorLineNumbers` |
-| `#61 ui/editor-actions.js` | 6092 | 114 | 6 | `workspace-vfs` | Editor smart actions (context transforms): extract-to-const, // toggle quotes, wrap try/catch, and the actions menu. Line // duplicate/move stays in workspace-kit-editor.js with its keybindings. Provides globals: `kitCanExtract, kitExtractToConst, kitExtractWithName, kitSmartActions, kitToggleQuotes, kitWrapTry` |
-| `#62 ui/editor-ctx-core.js` | 17021 | 314 | 23 | `workspace-vfs` | Pure, DOM-free core for the editor context menu: symbol context, // name-based (context-filtered) navigation, and multi-file refactor // plans. Every mutating plan carries the expected content hash of each // touched file; applying verifies ALL hashes before any write, so a // pl Provides globals: `CTX_DEF_RE, CTX_KEYWORDS, ctxBodySpan, ctxCallHierarchy, ctxDefinitions, ctxDiffLines, ctxHash, ctxImplementations`… |
-| `#63 ui/editor-ctx-gen.js` | 13975 | 233 | 8 | `workspace-vfs` | Editor context menu, part 2: signature/move/generate/implement/ // surround plans and the pure menu model. Loaded after editor-ctx-core.js; // shares its helpers via global scope (classic scripts). Provides globals: `ctxClassInfo, ctxMenuModel, ctxPlanChangeSignature, ctxPlanGenerate, ctxPlanImplement, ctxPlanMoveToFile, ctxPlanSurround, ctxRelativeImport` |
-| `#64 ui/editor-ctx-nav.js` | 3926 | 74 | 2 | — | Editor context menu DOM layer: item/submenu rendering and keyboard // navigation, split from editor-ctx-menu.js to stay under the 24 KB // cohesive ceiling; loaded immediately before it. The menu slice owns // open/close, actions, and the preview dialog; this slice only builds // Provides globals: `ctxMenuKey, ctxMenuRender` |
-| `#65 ui/editor-ctx-menu.js` | 21181 | 366 | 8 | `workspace-vfs` | Editor context menu (right-click / long-press / Shift+F10): renders the // pure model from editor-ctx-core.js, dispatches actions, owns the // multi-file preview/apply dialog (hash-verified, rollback on failure). Provides globals: `editorCtxAttach` |
-| `#66 ui/editor-completion.js` | 12132 | 138 | 1 | `workspace-vfs` | Local, bounded IntelliSense-style suggestions; no source leaves the browser. Provides globals: `editorCompletionAttach` |
-| `#87 ui/editor-agentic.js` | 3747 | 28 | 1 | `workspace-vfs` | An explicit, inspectable orchestration brief, not an automatic background job. Provides globals: `EditorRefactorPlan, editorAgenticReview` |
+| `#53 ui/editor-project.js` | 7884 | 143 | 6 | `workspace-vfs` | Shared, bounded virtual project helpers. They only inspect the supplied workspace; // imports and tsconfig never cause filesystem or network access. Provides globals: `editorHtmlScan, editorHtmlScript, editorHtmlTypes, editorProjectFile, editorProjectOptions, editorProjectSelect` |
+| `#54 ui/editor-rules.js` | 4977 | 93 | 3 | `workspace-vfs` | Local code-rules engine for the editor: cheap, deterministic checks over // the open buffer (no worker, no network). Findings render as adornment // boxes and are listed from the status readout. Provides globals: `editorConfigGlobMatch, editorRulesRun, parseEditorConfig` |
+| `#55 ui/editor-scan.js` | 10775 | 264 | 19 | `workspace-vfs` | Pure DOM-free editor scanners: tokenization, bracket matching, // word occurrences, and safe numeric evaluation (no eval). Loaded // before editor-adorn.js; editor-adorn.js owns the DOM overlay. Provides globals: `editorBracketMatch, editorConstValues, editorEvalNumeric, editorEvaluateAt, editorFindOccurrences, editorFormatNumber, editorLineCol, editorLineStarts`… |
+| `#56 ui/editor-adorn.js` | 17919 | 364 | 2 | `workspace-vfs` | The transparent mirror wraps exactly like the editor, so each logical line's // number stays beside its first visual row even when a long line wraps. Provides globals: `editorAdornAttach, editorLineNumbers` |
+| `#57 ui/editor-actions.js` | 6092 | 114 | 6 | `workspace-vfs` | Editor smart actions (context transforms): extract-to-const, // toggle quotes, wrap try/catch, and the actions menu. Line // duplicate/move stays in workspace-kit-editor.js with its keybindings. Provides globals: `kitCanExtract, kitExtractToConst, kitExtractWithName, kitSmartActions, kitToggleQuotes, kitWrapTry` |
+| `#60 ui/editor-ctx-nav.js` | 3926 | 74 | 2 | — | Editor context menu DOM layer: item/submenu rendering and keyboard // navigation, split from editor-ctx-menu.js to stay under the 24 KB // cohesive ceiling; loaded immediately before it. The menu slice owns // open/close, actions, and the preview dialog; this slice only builds // Provides globals: `ctxMenuKey, ctxMenuRender` |
+| `#83 ui/editor-agentic.js` | 3747 | 28 | 1 | `workspace-vfs` | An explicit, inspectable orchestration brief, not an automatic background job. Provides globals: `EditorRefactorPlan, editorAgenticReview` |
 | `ui/editor-completion-analysis.js` | 4964 | 61 | 1 | `workspace-vfs` | Worker-only TypeScript completion on a bounded, in-memory workspace snapshot. // Reuse the service and document registry across edits; versions invalidate only changed files. |
 | `ui/editor-completion-worker.js` | 1103 | 16 | 2 | `workspace-vfs` | Source stays in this worker; only same-origin compiler assets are loaded. |
+| `#58 ui/editor-ctx-core.js` | 17021 | 314 | 23 | `workspace-vfs` | Pure, DOM-free core for the editor context menu: symbol context, // name-based (context-filtered) navigation, and multi-file refactor // plans. Every mutating plan carries the expected content hash of each // touched file; applying verifies ALL hashes before any write, so a // pl Provides globals: `CTX_DEF_RE, CTX_KEYWORDS, ctxBodySpan, ctxCallHierarchy, ctxDefinitions, ctxDiffLines, ctxHash, ctxImplementations`… |
+| `#59 ui/editor-ctx-gen.js` | 13975 | 233 | 8 | `workspace-vfs` | Editor context menu, part 2: signature/move/generate/implement/ // surround plans and the pure menu model. Loaded after editor-ctx-core.js; // shares its helpers via global scope (classic scripts). Provides globals: `ctxClassInfo, ctxMenuModel, ctxPlanChangeSignature, ctxPlanGenerate, ctxPlanImplement, ctxPlanMoveToFile, ctxPlanSurround, ctxRelativeImport` |
+| `#61 ui/editor-ctx-menu.js` | 22818 | 390 | 8 | `workspace-vfs` | Editor context menu (right-click / long-press / Shift+F10): renders the // pure model from editor-ctx-core.js, dispatches actions, owns the // multi-file preview/apply dialog (hash-verified, rollback on failure). Provides globals: `editorCtxAttach` |
+| `#62 ui/editor-completion.js` | 12132 | 138 | 1 | `workspace-vfs` | Local, bounded IntelliSense-style suggestions; no source leaves the browser. Provides globals: `editorCompletionAttach` |
 | `ui/editor-refactor-worker.js` | 409 | 7 | 1 | `workspace-vfs` | The source stays in this same-origin worker; no network calls carry code. |
 | `ui/editor-refactor.js` | 4929 | 72 | 1 | `workspace-vfs` | Conservative, single-file TypeScript language-service rename. No I/O. |
-| `#107 ui/environment-settings.js` | 6144 | 110 | 0 | — | Admin environment editor. Values and credentials are never copied to local storage. |
+| `#103 ui/environment-settings.js` | 6144 | 110 | 0 | — | Admin environment editor. Values and credentials are never copied to local storage. |
 
 ## Symbols
 
@@ -88,6 +88,36 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 16 files.
 | `kitWrapTry` | function | 51–60 | 537 | `kitWrapTry(ed)` | `workspace-vfs`, `chat-completions`, `workspace-studio` | toast | ← kitSmartActions · uses: ?kitIndentUnit, ?kitReplaceRange, ?l, toast |
 | `kitSmartActions` | function | 61–112 | 2427 | `kitSmartActions(ed, path)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | FakeEl.focus, kitCanExtract, kitExtractToConst, kitToggleQuotes, kitWrapTry | uses: ?buttons, ?ev, ?kitDuplicateLines, ?kitMoveLines, ?next |
 
+### `ui/editor-ctx-nav.js` (3.8 KB, 74 lines)
+
+| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
+| --- | --- | --- | ---: | --- | --- | --- | --- |
+| `ctxMenuRender` | function | 8–35 | 1474 | `ctxMenuRender(items, container, onLeaf)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | FakeEl.focus | uses: ?p, ?s |
+| `ctxMenuKey` | function | 36–72 | 1894 | `ctxMenuKey(e, menuEl, closeMenu)` | `workspace-vfs`, `chat-completions`, `workspace-studio` | FakeEl.click, FakeEl.focus | uses: ?b |
+
+### `ui/editor-agentic.js` (3.7 KB, 28 lines)
+
+| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
+| --- | --- | --- | ---: | --- | --- | --- | --- |
+| `EditorRefactorPlan` | const | 2–14 | 2365 | `EditorRefactorPlan = Object.freeze({ lanes: Object.freeze([ Object.freeze({ title:'Correctness', task:'Review …` | `workspace-vfs`, `workspace-studio`, `chat-completions` | — | ← editorAgenticReview |
+| `editorAgenticReview` | function | 15–27 | 1291 | `editorAgenticReview()` | `workspace-vfs`, `workspace-studio`, `dashboard-shell` | $, esc, toast, EditorRefactorPlan, stagePrompt, wsReadScope | ← kitAction (ui/workspace-kit-tools.js) · uses: $, chatCtl, esc, ?kitOut, ?koHead, ?lane, preferences, stagePrompt |
+
+### `ui/editor-completion-analysis.js` (4.8 KB, 61 lines)
+
+| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
+| --- | --- | --- | ---: | --- | --- | --- | --- |
+| `completionProject` | let | 3–3 | 24 | `completionProject = null` | `workspace-vfs` | — | — |
+| `completeEditor` | function | 4–60 | 4755 | `completeEditor(source, path, offset, files = {}, library = null)` | `workspace-vfs` | current, editorHtmlScript, editorHtmlTypes, editorProjectOptions | uses: ?e, editorHtmlScript, editorHtmlTypes, editorProjectOptions, ?ts |
+
+### `ui/editor-completion-worker.js` (1.1 KB, 16 lines)
+
+| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
+| --- | --- | --- | ---: | --- | --- | --- | --- |
+| `loadLibrary` | arrow | 3–3 | 87 | `loadLibrary = (url)` | `workspace-vfs` | — | uses: ?r |
+| `completionLibrary` | const | 4–4 | 232 | `completionLibrary = loadLibrary('/ui/editor-lib.browser-5.9.3.d.ts').then(async browser => browser ? { browse…` | `workspace-vfs` | — | — |
+| `latest` | let | 5–5 | 10 | `latest = 0` | `workspace-vfs` | — | — |
+| `self.onmessage` | method (async) | 6–15 | 563 | `self.onmessage = async ({ data }) => { if (!Number.isSafeInteger(data?.id)) return; latest = data.id; try { const library = await completionLibrary; if (data.id !== latest) return…` | `workspace-vfs` | — | uses: ?completeEditor |
+
 ### `ui/editor-ctx-core.js` (16.6 KB, 314 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
@@ -131,54 +161,24 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 16 files.
 | `ctxPlanSurround` | function | 147–164 | 997 | `ctxPlanSurround(files, path, selStart, selEnd, wrapper)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | ctxIndentOf, ctxPlan | ← editorCtxAttach (ui/editor-ctx-menu.js), editorCtxAttach.runAction (ui/editor-ctx-menu.js) · uses: ctxIndentOf, ctxPlan, ?l |
 | `ctxMenuModel` | function | 166–224 | 2960 | `ctxMenuModel(ctx)` | `workspace-vfs`, `workspace-studio` | — | ← test: ctx menu: model is context-aware (symbol, selection, language) (tests/editor_ctx_menu_test.ts), editorCtxAttach (ui/editor-ctx-menu.js) |
 
-### `ui/editor-ctx-nav.js` (3.8 KB, 74 lines)
+### `ui/editor-ctx-menu.js` (22.3 KB, 390 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `ctxMenuRender` | function | 8–35 | 1474 | `ctxMenuRender(items, container, onLeaf)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | FakeEl.focus | uses: ?p, ?s |
-| `ctxMenuKey` | function | 36–72 | 1894 | `ctxMenuKey(e, menuEl, closeMenu)` | `workspace-vfs`, `chat-completions`, `workspace-studio` | FakeEl.click, FakeEl.focus | uses: ?b |
-
-### `ui/editor-ctx-menu.js` (20.7 KB, 366 lines)
-
-| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
-| --- | --- | --- | ---: | --- | --- | --- | --- |
-| `editorCtxAttach` | function | 4–364 | 20918 | `editorCtxAttach(ed, path)` | `workspace-vfs`, `chat-completions`, `workspace-studio` | FakeEl.focus, current, esc, toast, kitExtractToConst, ctxCallHierarchy +30 | ← makeEditor (tests/ui_dom_jsdom_test.ts), wspRenderEditor (ui/workspace-editor.js) · uses: ?after, ?b, ?box, ?content, current, ?d, ?defs, ?dflt |
-| `editorCtxAttach.openMenu` | function | 18–32 | 887 | `openMenu(x, y, model)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | FakeEl.focus, editorCtxAttach.runAction | ← editorCtxAttach, editorCtxAttach.quickFixMenu · uses: ?closeMenu, ?menuEl, ?onOutside, ?pressTimer |
-| `editorCtxAttach.menuContext` | function | 33–45 | 531 | `menuContext()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | ctxLang, ctxLineCol, ctxSymbolAt, editorRulesRun | ← editorCtxAttach · uses: ?core, ?ed, f, path |
-| `editorCtxAttach.previewPlan` | function | 87–110 | 1680 | `previewPlan(plan)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | FakeEl.focus, esc, editorCtxAttach.applyPlan | ← editorCtxAttach · uses: ?d, ?e, ?ed, esc, f |
-| `editorCtxAttach.applyPlan` | function (async) | 111–148 | 1977 | `async applyPlan(plan)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | current, toast, ctxVerifyPlan | ← editorCtxAttach, editorCtxAttach.previewPlan · uses: ?core, ?ed, path, toast, ?wsExec, ?wsReadFull, ?wsp |
-| `editorCtxAttach.runAction` | function (async) | 158–301 | 8532 | `async runAction(id)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | toast, kitExtractToConst, ctxCallHierarchy, ctxDefinitions, ctxImplementations, ctxLineCol +16 | ← editorCtxAttach, editorCtxAttach.openMenu · uses: ?core, ?ed, ?filesWithBuffer, ?kitReplaceRange, ?locRow, path, ?planOrToast, ?showRows |
-| `editorCtxAttach.quickFixMenu` | function | 302–336 | 2307 | `quickFixMenu(caret, sym)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | toast, ctxDefinitions, ctxLang, ctxLineCol, ctxPlan, ctxRelativeImport +2 | ← editorCtxAttach, editorCtxAttach.runAction · uses: ?after, ?b, ?core, ?d, ?defs, ?ed, ?filesWithBuffer, ?id |
-| `editorCtxAttach.aiAction` | function | 337–352 | 1734 | `aiAction(id, sym)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | toast, ctxLineCol | ← editorCtxAttach, editorCtxAttach.runAction · uses: ?core, ?ed, path, ?stagePrompt, toast |
+| `editorCtxAttach` | function | 4–388 | 22555 | `editorCtxAttach(ed, path)` | `workspace-vfs`, `chat-completions`, `workspace-studio` | FakeEl.focus, current, esc, toast, kitExtractToConst, ctxCallHierarchy +30 | ← makeEditor (tests/ui_dom_jsdom_test.ts), wspRenderEditor (ui/workspace-editor.js) · uses: ?after, ?b, ?box, ?content, current, ?d, ?defs, ?dflt |
+| `editorCtxAttach.openMenu` | function | 30–45 | 971 | `openMenu(x, y, model)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | FakeEl.focus, editorCtxAttach.runAction | ← editorCtxAttach, editorCtxAttach.quickFixMenu · uses: ?closeMenu, ?holdTimer, ?menuEl, ?onOutside, ?pressTimer |
+| `editorCtxAttach.menuContext` | function | 46–58 | 531 | `menuContext()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | ctxLang, ctxLineCol, ctxSymbolAt, editorRulesRun | ← editorCtxAttach · uses: ?core, ?ed, f, path |
+| `editorCtxAttach.previewPlan` | function | 110–133 | 1680 | `previewPlan(plan)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | FakeEl.focus, esc, editorCtxAttach.applyPlan | ← editorCtxAttach · uses: ?d, ?e, ?ed, esc, f |
+| `editorCtxAttach.applyPlan` | function (async) | 134–171 | 1977 | `async applyPlan(plan)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | current, toast, ctxVerifyPlan | ← editorCtxAttach, editorCtxAttach.previewPlan · uses: ?core, ?ed, path, toast, ?wsExec, ?wsReadFull, ?wsp |
+| `editorCtxAttach.runAction` | function (async) | 181–324 | 8532 | `async runAction(id)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | toast, kitExtractToConst, ctxCallHierarchy, ctxDefinitions, ctxImplementations, ctxLineCol +16 | ← editorCtxAttach, editorCtxAttach.openMenu · uses: ?core, ?ed, ?filesWithBuffer, ?kitReplaceRange, ?locRow, path, ?planOrToast, ?showRows |
+| `editorCtxAttach.quickFixMenu` | function | 325–359 | 2307 | `quickFixMenu(caret, sym)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | toast, ctxDefinitions, ctxLang, ctxLineCol, ctxPlan, ctxRelativeImport +2 | ← editorCtxAttach, editorCtxAttach.runAction · uses: ?after, ?b, ?core, ?d, ?defs, ?ed, ?filesWithBuffer, ?id |
+| `editorCtxAttach.aiAction` | function | 360–375 | 1734 | `aiAction(id, sym)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | toast, ctxLineCol | ← editorCtxAttach, editorCtxAttach.runAction · uses: ?core, ?ed, path, ?stagePrompt, toast |
 
 ### `ui/editor-completion.js` (11.8 KB, 138 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `editorCompletionAttach` | function | 2–137 | 12051 | `editorCompletionAttach(ed, path)` | `workspace-vfs`, `chat-completions`, `workspace-studio` | FakeEl.focus, $, store, editorProjectSelect, globalThis.konoTiming | ← test: typing a member and accepting a replacement connects editor UI to real TypeScript analysis (tests/editor_completion_integration_test.ts), test: completion inserts selected suggestion and discards stale responses (tests/editor_completion_ui_test.mjs), test: configured suggestion limit is applied without losing truncation indication (tests/editor_completion_ui_test.mjs), wspRenderEditor (ui/workspace-editor.js) · uses: $, ?button, ?c, ?data, ?e, editorProjectSelect, ?event, f |
-
-### `ui/editor-agentic.js` (3.7 KB, 28 lines)
-
-| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
-| --- | --- | --- | ---: | --- | --- | --- | --- |
-| `EditorRefactorPlan` | const | 2–14 | 2365 | `EditorRefactorPlan = Object.freeze({ lanes: Object.freeze([ Object.freeze({ title:'Correctness', task:'Review …` | `workspace-vfs`, `workspace-studio`, `chat-completions` | — | ← editorAgenticReview |
-| `editorAgenticReview` | function | 15–27 | 1291 | `editorAgenticReview()` | `workspace-vfs`, `workspace-studio`, `dashboard-shell` | $, esc, toast, EditorRefactorPlan, stagePrompt, wsReadScope | ← kitAction (ui/workspace-kit-tools.js) · uses: $, chatCtl, esc, ?kitOut, ?koHead, ?lane, preferences, stagePrompt |
-
-### `ui/editor-completion-analysis.js` (4.8 KB, 61 lines)
-
-| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
-| --- | --- | --- | ---: | --- | --- | --- | --- |
-| `completionProject` | let | 3–3 | 24 | `completionProject = null` | `workspace-vfs` | — | — |
-| `completeEditor` | function | 4–60 | 4755 | `completeEditor(source, path, offset, files = {}, library = null)` | `workspace-vfs` | current, editorHtmlScript, editorHtmlTypes, editorProjectOptions | uses: ?e, editorHtmlScript, editorHtmlTypes, editorProjectOptions, ?ts |
-
-### `ui/editor-completion-worker.js` (1.1 KB, 16 lines)
-
-| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
-| --- | --- | --- | ---: | --- | --- | --- | --- |
-| `loadLibrary` | arrow | 3–3 | 87 | `loadLibrary = (url)` | `workspace-vfs` | — | uses: ?r |
-| `completionLibrary` | const | 4–4 | 232 | `completionLibrary = loadLibrary('/ui/editor-lib.browser-5.9.3.d.ts').then(async browser => browser ? { browse…` | `workspace-vfs` | — | — |
-| `latest` | let | 5–5 | 10 | `latest = 0` | `workspace-vfs` | — | — |
-| `self.onmessage` | method (async) | 6–15 | 563 | `self.onmessage = async ({ data }) => { if (!Number.isSafeInteger(data?.id)) return; latest = data.id; try { const library = await completionLibrary; if (data.id !== latest) return…` | `workspace-vfs` | — | uses: ?completeEditor |
 
 ### `ui/editor-refactor-worker.js` (409 B, 7 lines)
 

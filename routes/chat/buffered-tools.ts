@@ -70,7 +70,7 @@ export async function runBufferedToolRound(opts: {
   completionOptions: ChatSetup["completionOptions"];
   workspaceToolRequired: boolean;
   baseToolChoice: unknown;
-  checkpointNow: (status: RunStatus, snap: { streamedText: string; finishReason?: string; force?: boolean }) => Promise<{ ok: boolean; seq: number }>;
+  checkpointNow: (status: RunStatus, snap: { streamedText: string; finishReason?: string; force?: boolean }) => Promise<{ ok: boolean; seq: number; reason?: string }>;
 }): Promise<BufferedToolRoundResult> {
   const { cand, clientToolNames, completionOptions, master, res, root, state, setup } = opts;
   let { a2aTaskDone, pendingCalls, toolRound } = opts;

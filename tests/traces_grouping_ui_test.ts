@@ -5,9 +5,8 @@
 // requirements (no wholesale rebuild on span events, flame lazy on expand,
 // inspector rehouse, CSS injection, index.html markup) are asserted from
 // the shipped source text.
-import { loadJsdom } from "./jsdom_harness.ts";
-import vm from "node:vm";
-import { readUiBundle } from "./ui_src.ts";
+import { createSharedUiHarness, loadJsdom } from "./jsdom_harness.ts";
+import { readUiBundle, uiBundleSlices } from "./ui_src.ts";
 
 function assert(ok: unknown, message = "assertion failed"): asserts ok {
   if (!ok) throw new Error(message);
@@ -413,34 +412,38 @@ Deno.test("live tail + styles: no wholesale rebuild on span events; tr- CSS inje
 // jsdom is a devDependency: run `deno install` first (see tests/jsdom_harness.ts).
 const jsdomMod = loadJsdom();
 
-// deno-lint-ignore no-explicit-any
-async function makeTracesDomHarness(): Promise<{ dom: any; w: any; run: (expr: string) => any; close: () => void }> {
-  const { JSDOM } = jsdomMod;
-  const html = await Deno.readTextFile(new URL("../index.html", import.meta.url));
-  const dom = new JSDOM(html, { url: "https://router.test/", runScripts: "outside-only", pretendToBeVisual: true });
-  const w = dom.window as any;
-  w.CSS = w.CSS || {};
-  w.CSS.escape = (s: string) => String(s).replace(/[^a-zA-Z0-9_-]/g, (c) => "\\" + c);
-  w.$ = (sel: string) => w.document.querySelector(sel);
-  w.$$ = (sel: string) => [...w.document.querySelectorAll(sel)];
-  w.esc = (v: unknown) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-  w.ms = (n: unknown) => !Number.isFinite(n as number) ? "—" : (n as number) >= 1000 ? ((n as number) / 1000).toFixed(2) + "s" : (n as number).toFixed(0) + "ms";
-  w.highlightCode = (t: string) => w.esc(t);
-  w.req = async () => ({});
-  w.toast = () => {};
-  w.vizOnTheme = () => {}; // ui/viz-frame.js, loaded before traces in index.html but not in this bundle
-  w.go = () => {};
-  w.cmd = () => {};
-  w.enter = {};
-  w.current = "traces";
-  w.apiBase = () => "";
-  w.headers = () => ({});
-  w.creds = () => ({});
-  const ctx = dom.getInternalVMContext();
-  const src = await readUiBundle("ui/traces.js");
-  vm.runInContext(src, ctx, { filename: "ui/traces.js" });
-  return { dom, w, run: (expr: string) => vm.runInContext(expr, ctx), close: () => dom.window.close() };
-}
+// Shared window + reset (tests/jsdom_harness.ts). The seed appends row
+// DOM and fills the traces/row maps, so resetScript undoes exactly that.
+const tracesHtml = await Deno.readTextFile(new URL("../index.html", import.meta.url));
+const makeTracesDomHarness = createSharedUiHarness(jsdomMod, {
+  html: tracesHtml,
+  slices: uiBundleSlices(tracesHtml, "ui/traces.js"),
+  setup: (w) => {
+    w.CSS = w.CSS || {};
+    w.CSS.escape = (s: string) => String(s).replace(/[^a-zA-Z0-9_-]/g, (c) => "\\" + c);
+    w.$ = (sel: string) => w.document.querySelector(sel);
+    w.$$ = (sel: string) => [...w.document.querySelectorAll(sel)];
+    w.esc = (v: unknown) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    w.ms = (n: unknown) => !Number.isFinite(n as number) ? "—" : (n as number) >= 1000 ? ((n as number) / 1000).toFixed(2) + "s" : (n as number).toFixed(0) + "ms";
+    w.highlightCode = (t: string) => w.esc(t);
+    w.req = async () => ({});
+    w.toast = () => {};
+    w.vizOnTheme = () => {}; // ui/viz-frame.js, loaded before traces in index.html but not in this bundle
+    w.go = () => {};
+    w.cmd = () => {};
+    w.enter = {};
+    w.current = "traces";
+    w.apiBase = () => "";
+    w.headers = () => ({});
+    w.creds = () => ({});
+  },
+  resetScript: `
+    traces.clear();
+    trRowEls.clear();
+    document.querySelector("#tlist").innerHTML = "";
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  `,
+});
 
 const SEED_ROW_KEY = "msg:trace-abc123:assistant";
 

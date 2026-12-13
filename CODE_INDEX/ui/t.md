@@ -11,15 +11,15 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 12 files.
 | `#2 ui/timing-settings.js` | 21153 | 388 | 0 | — | Browser timing controls. See docs/tool-settings-audit.md. |
 | `#14 ui/task-modes.js` | 21047 | 426 | 14 | `chat-completions` | Task modes + behavior choices (§5 behaviors, §6 modes). // // ONE module owns it all: the behavior tables, the 16-mode table, // mergeModes() / deriveSettings() / overridesFromSelections(), the read-only // tool-list derivation, and the thin DOM wiring (picker, summary, show-me / Provides globals: `READONLY_TOOLS, READONLY_TOOL_EXCLUSIONS, SHOW_ME_LEVELS, TASK_MODES, VERIFY_LEVELS, VERIFY_STRICTNESS, WORK_DEPTH, WORK_STYLES`… |
 | `#15 ui/task-modes-components.js` | 15825 | 386 | 24 | `chat-completions` | Per-component mode customization (Packet C). // // Components are the app's real features — the 22 code-index features, // discovered from the generated component-map.json (emitted by // `deno task index` alongside CODE_INDEX.md, served at // GET /component-map.json). Provides globals: `REPO_PATH_RE, activeWorkspaceFile, clearComponentModes, collectPathsFromArgs, componentForPath, componentMapCache, componentMapPromise, componentSelectChoice`… |
-| `#40 ui/tools.js` | 10975 | 397 | 1 | `tool-plane-core` | // TOOLS — the ASCK-T tool plane: registry, learned skill, live runner // Provides globals: `TOOL_EXAMPLES, TOOL_SEEDS, activeTool, currentToolCat, pct, toolAgent, toolEnabled, toolList`… |
-| `#41 ui/tools-examples.js` | 13918 | 535 | 3 | `tool-plane-core` | Several loadable examples per tool, each exercising a different capability. // Ordered so stateful sequences (fs, clipboard, memory, rag, task) run top to bottom. Provides globals: `CAT_COLOR, TOOL_EXAMPLE_SETS, exIdx, exRuns, exTool, exampleArgs, loadTools, toolCategoryOf` |
-| `#42 ui/tools-workbench.js` | 21076 | 440 | 10 | `tool-plane-core` | Admin overrides for per-parameter default values on a tool: // tool name -> { parameter: value }. Loaded from the router when a tool // is inspected and written back through the Admin defaults editor. Provides globals: `aceProposal, buildToolFormControls, collectFormValues, collectFormValuesForSend, loadExample, loadToolParamDefaults, openAceEditor, renderActiveTool`… |
-| `#43 ui/tools-table.js` | 10302 | 228 | 3 | `tool-plane-core` | — Provides globals: `lastToolRun, renderTools, runToolCall, selectWorkbenchTool` |
-| `#44 ui/tools-dashboard.js` | 4430 | 60 | 3 | `tool-plane-core` | — Provides globals: `renderToolDashboard, showToolsTab, ttabCur` |
-| `#45 ui/tools-speciation.js` | 17533 | 320 | 12 | `tool-plane-core`, `dashboard-shell` | // TOOLS · research dashboard plots + Evolution (speciation) laboratory // lineage DAG · competence × p95 Pareto · promote / retire / pin / evolve // Provides globals: `loadSpeciation, renderToolViz, spBusy, spEnsureShell, spEvolve, spGate, spLineage, spOverview`… |
-| `#51 ui/traces.js` | 18230 | 347 | 28 | `observability` | // TRACES — grouped list, inline inspector, live tail // Provides globals: `OUT_COLOR, TR_DESC_MAX, TR_OTHER, rootOf, spanColor, tdirty, tliveCtl, trAssistantFromIo`… |
-| `#52 ui/traces-detail.js` | 21577 | 413 | 26 | `chat-completions`, `observability`, `dashboard-shell`, `workspace-vfs` | Trace detail pane: rendering for expanded rows — the rehoused // inspector (spans, timings, waterfall/latency tabs), live tail // reconciliation, and the open/toggle/load entry points. // Split out of ui/traces.js to stay under the 24 KB cohesive ceiling; // loaded right after it Provides globals: `loadTraces, openTrace, renderTraceDetail, renderTraces, renderWaterfall, toggleLive, trEl, trEnsureDetail`… |
-| `#53 ui/traces-viz.js` | 10531 | 199 | 5 | `dashboard-shell` | // TRACES · research views: self-time icicle flamegraph + per-conversation // span-kind latency distributions & critical-path waterfall. // The inspector lives inside expanded trace rows (see ui/traces.js); // there is no bottom detail pane any more. Provides globals: `renderTraceFlame, renderTraceLatency, tvAggregateByKindIn, tvCritOnly, tvFocusId, tvSpanInspector, tvVizSeq, tvWaterfallBar` |
+| `#40 ui/tools.js` | 10912 | 225 | 11 | `tool-plane-core` | // TOOLS PAGE — one list, no subtabs (2026-12-13 cleanup). // Answers in seconds: what exists, what's on/off, what actually gets // used, find one fast. Provides globals: `TOOL_EXAMPLES, TOOL_SEEDS, TP_GROUPS, exampleArgs, loadTools, renderTools, toolAgent, toolCategoryOf`… |
+| `#41 ui/tools-speciation.js` | 15121 | 267 | 10 | `tool-plane-core`, `dashboard-shell` | // TOOLS · Evolution (speciation) laboratory — collapsed disclosure on // the Tools page: lineage DAG · promote / retire / pin / evolve // Provides globals: `loadSpeciation, spEnsureShell, spEvolve, spGate, spPin, spPromote, spRenderCycles, spRenderKpis`… |
+| `#47 ui/traces.js` | 18267 | 347 | 28 | `observability` | // TRACES — grouped list, inline inspector, live tail // Provides globals: `OUT_COLOR, TR_DESC_MAX, TR_OTHER, rootOf, spanColor, tdirty, tliveCtl, trAssistantFromIo`… |
+| `#48 ui/traces-detail.js` | 21633 | 413 | 26 | `chat-completions`, `observability`, `dashboard-shell`, `workspace-vfs` | Trace detail pane: rendering for expanded rows — the rehoused // inspector (spans, timings, waterfall/latency tabs), live tail // reconciliation, and the open/toggle/load entry points. // Split out of ui/traces.js to stay under the 24 KB cohesive ceiling; // loaded right after it Provides globals: `loadTraces, openTrace, renderTraceDetail, renderTraces, renderWaterfall, toggleLive, trEl, trEnsureDetail`… |
+| `#49 ui/traces-viz.js` | 10531 | 199 | 5 | `dashboard-shell` | // TRACES · research views: self-time icicle flamegraph + per-conversation // span-kind latency distributions & critical-path waterfall. // The inspector lives inside expanded trace rows (see ui/traces.js); // there is no bottom detail pane any more. Provides globals: `renderTraceFlame, renderTraceLatency, tvAggregateByKindIn, tvCritOnly, tvFocusId, tvSpanInspector, tvVizSeq, tvWaterfallBar` |
+| `ui/tools-dashboard.js` | 175 | 4 | 0 | `tool-plane-core` | Cut 2026-12-13: Tools page cleanup. The page is ui/tools.js now; // this file is no longer loaded and is kept only as a tombstone // (snapshot pushes cannot delete files). |
+| `ui/tools-examples.js` | 175 | 4 | 0 | `tool-plane-core` | Cut 2026-12-13: Tools page cleanup. The page is ui/tools.js now; // this file is no longer loaded and is kept only as a tombstone // (snapshot pushes cannot delete files). |
+| `ui/tools-table.js` | 175 | 4 | 0 | `tool-plane-core` | Cut 2026-12-13: Tools page cleanup. The page is ui/tools.js now; // this file is no longer loaded and is kept only as a tombstone // (snapshot pushes cannot delete files). |
+| `ui/tools-workbench.js` | 175 | 4 | 0 | `tool-plane-core` | Cut 2026-12-13: Tools page cleanup. The page is ui/tools.js now; // this file is no longer loaded and is kept only as a tombstone // (snapshot pushes cannot delete files). |
 
 ## Symbols
 
@@ -88,95 +88,46 @@ _No top-level declarations (pure side-effect boot script)._
 | `toggleComponentMode` | function | 340–352 | 416 | `toggleComponentMode(id)` | `chat-completions`, `workspace-studio`, `workspace-vfs` | store, readComponentModes, renderComponentSection, selectedComponentId | ← initComponentModes · uses: TASK_MODES, store |
 | `initComponentModes` | function | 354–383 | 1018 | `initComponentModes()` | `chat-completions`, `workspace-studio`, `workspace-vfs` | $, clearComponentModes, loadComponentMap, renderComponentSection, toggleComponentMode | uses: $, ?btn, ?e |
 
-### `ui/tools.js` (10.7 KB, 397 lines)
+### `ui/tools.js` (10.7 KB, 225 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `toolList` | let | 4–4 | 13 | `toolList = []` | `tool-plane-core`, `workspace-studio`, `chat-completions` | — | ← openChatToolsDrawer (ui/studio.js), updateChatToolDrawerFields (ui/studio.js), renderToolDashboard (ui/tools-dashboard.js), exampleArgs (ui/tools-examples.js) +4 |
-| `toolSkills` | let | 5–5 | 15 | `toolSkills = {}` | `tool-plane-core` | — | — |
-| `toolTotals` | let | 6–6 | 15 | `toolTotals = {}` | `tool-plane-core` | — | — |
-| `toolAgent` | let | 7–7 | 14 | `toolAgent = {}` | `tool-plane-core` | — | — |
-| `toolWire` | let | 8–8 | 42 | `toolWire = { flavor: "openai", tools: [] }` | `tool-plane-core` | — | — |
-| `toolPlane` | let | 9–9 | 23 | `toolPlane = "asck-t-v2"` | `tool-plane-core` | — | — |
-| `toolEnabled` | let | 10–10 | 18 | `toolEnabled = true` | `tool-plane-core` | — | — |
-| `toolOpen` | let | 11–11 | 15 | `toolOpen = null` | `tool-plane-core` | — | — |
-| `tsort` | let | 12–12 | 27 | `tsort = { k: "name", d: 1 }` | `tool-plane-core` | — | — |
-| `activeTool` | let | 13–13 | 17 | `activeTool = null` | `tool-plane-core` | — | — |
-| `currentToolCat` | let | 13–13 | 22 | `currentToolCat = "all"` | `tool-plane-core` | — | — |
-| `toolMode` | let | 13–13 | 17 | `toolMode = "form"` | `tool-plane-core` | — | — |
-| `TOOL_SEEDS` | const | 15–65 | 1836 | `TOOL_SEEDS = { calculate: { expression: "(23*19)+14" }, data: { op: "query", data: { a: { b: [10, 20, …` | `tool-plane-core` | — | — |
-| `TOOL_EXAMPLES` | const | 67–392 | 8516 | `TOOL_EXAMPLES = { calculate: { title: "Exact arithmetic & functions", request: { expression: "(23 * 19) +…` | `tool-plane-core` | — | — |
-| `pct` | arrow | 394–396 | 89 | `pct = (v)` | `tool-plane-core`, `chat-completions`, `dashboard-shell` | — | ← renderToolDashboard (ui/tools-dashboard.js), renderTools (ui/tools-table.js), renderActiveTool (ui/tools-workbench.js), renderWaterfall (ui/traces-detail.js) |
+| `toolList` | let | 13–13 | 13 | `toolList = []` | `workspace-studio`, `tool-plane-core`, `workspace-vfs` | — | ← openChatToolsDrawer (ui/studio.js), updateChatToolDrawerFields (ui/studio.js), exampleArgs, renderTools +2 |
+| `toolSkills` | let | 13–13 | 15 | `toolSkills = {}` | `tool-plane-core` | — | — |
+| `toolTotals` | let | 13–13 | 15 | `toolTotals = {}` | `tool-plane-core` | — | — |
+| `toolAgent` | let | 13–13 | 14 | `toolAgent = {}` | `tool-plane-core` | — | — |
+| `toolEnabled` | let | 14–14 | 18 | `toolEnabled = true` | `tool-plane-core` | — | — |
+| `tpFilter` | let | 15–15 | 16 | `tpFilter = "all"` | `tool-plane-core` | — | — |
+| `tpOpen` | let | 16–16 | 13 | `tpOpen = null` | `tool-plane-core` | — | — |
+| `TOOL_EXAMPLES` | const | 18–18 | 18 | `TOOL_EXAMPLES = {}` | `tool-plane-core` | — | — |
+| `TOOL_SEEDS` | const | 19–29 | 418 | `TOOL_SEEDS = { calculate: { expression: "(23*19)+14" }, time: { op: "now" }, web_search: { query: "den…` | `tool-plane-core` | — | — |
+| `toolCategoryOf` | function | 31–40 | 533 | `toolCategoryOf(t)` | `tool-plane-core`, `chat-completions`, `dashboard-shell` | — | ← renderTools |
+| `TP_GROUPS` | const | 41–44 | 186 | `TP_GROUPS = [ ["compute", "Compute"], ["data", "Data / text"], ["system", "System / files"], ["web", …` | `tool-plane-core`, `chat-completions`, `dashboard-shell` | — | ← renderTools |
+| `exampleArgs` | function | 46–65 | 895 | `exampleArgs(name)` | `tool-plane-core`, `workspace-studio`, `workspace-vfs` | toolList | ← updateChatToolDrawerFields (ui/studio.js), tpDetail · uses: ?x |
+| `loadTools` | function (async) | 67–83 | 648 | `async loadTools()` | `tool-plane-core`, `workspace-studio`, `dashboard-shell` | $, esc, req, toast, renderTools | ← openChatToolsDrawer (ui/studio.js), enter.tools, tpRun, tpToggle +1 · uses: $, esc, req, toast |
+| `tpCalls` | arrow | 85–85 | 47 | `tpCalls = (t)` | `tool-plane-core`, `chat-completions`, `dashboard-shell` | — | ← renderTools, tpVisible |
+| `tpPct` | arrow | 86–86 | 70 | `tpPct = (n)` | `tool-plane-core` | — | ← tpDetail |
+| `tpVisible` | function | 88–97 | 434 | `tpVisible()` | `tool-plane-core`, `workspace-studio`, `chat-completions` | $, toolList, tpCalls | ← renderTools · uses: $, ?t |
+| `tpDetail` | function | 99–121 | 1885 | `tpDetail(t)` | `tool-plane-core`, `chat-completions`, `workspace-studio` | esc, ms, exampleArgs, tpPct | ← renderTools · uses: ?e, esc, ms, ?sch |
+| `renderTools` | function | 123–154 | 1625 | `renderTools()` | `tool-plane-core`, `workspace-studio`, `dashboard-shell` | $, $$, esc, TP_GROUPS, toolCategoryOf, toolList +3 | ← enter.tools, loadTools · uses: $, $$, ?a, esc, ?inGroup, ?t |
+| `tpRun` | function (async) | 156–184 | 1494 | `async tpRun(row, t)` | `tool-plane-core`, `chat-completions`, `dashboard-shell` | Parser.parse, ms, req, loadTools | uses: ms, req |
+| `tpToggle` | function (async) | 186–198 | 591 | `async tpToggle(row, t)` | `chat-completions`, `tool-plane-core`, `dashboard-shell` | req, toast, loadTools | uses: req, toast |
+| `enter.tools` | method | 224–224 | 79 | `enter.tools = () => { if (!toolList.length) loadTools(); else renderTools(); };` | `tool-plane-core`, `chat-completions`, `dashboard-shell` | loadTools, renderTools | ← extractAst (code-index/ast.ts), compile (compiler/index.ts), bm25Rank (compiler/retrieve.ts), refineDeltas (engine/dispatch/sse.ts) +10 |
 
-### `ui/tools-examples.js` (13.6 KB, 535 lines)
-
-| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
-| --- | --- | --- | ---: | --- | --- | --- | --- |
-| `TOOL_EXAMPLE_SETS` | const | 3–457 | 11396 | `TOOL_EXAMPLE_SETS = { calculate: [ { title: "Precedence", args: { expression: "(23*19)+14" } }, { title: "Fun…` | `tool-plane-core` | — | — |
-| `exIdx` | let | 459–459 | 9 | `exIdx = 0` | `tool-plane-core` | — | — |
-| `exTool` | let | 459–459 | 11 | `exTool = ""` | `tool-plane-core` | — | — |
-| `exRuns` | const | 460–460 | 18 | `exRuns = new Map()` | `tool-plane-core` | — | ← renderExamples (ui/tools-workbench.js) |
-| `exampleArgs` | function | 461–493 | 998 | `exampleArgs(name)` | `tool-plane-core`, `workspace-studio`, `chat-completions` | toolList | ← updateChatToolDrawerFields (ui/studio.js), buildToolFormControls (ui/tools-workbench.js), loadExample (ui/tools-workbench.js), renderActiveTool (ui/tools-workbench.js) +1 · uses: TOOL_EXAMPLES, TOOL_SEEDS, ?t, toolList |
-| `CAT_COLOR` | const | 495–502 | 126 | `CAT_COLOR = { compute: "--blue", data: "--vio", system: "--warn", web: "--ok", memory: "--vio", route…` | `tool-plane-core` | — | — |
-| `toolCategoryOf` | function | 503–514 | 520 | `toolCategoryOf(t)` | `tool-plane-core`, `chat-completions` | — | ← renderToolDashboard (ui/tools-dashboard.js), renderToolViz (ui/tools-speciation.js), renderTools (ui/tools-table.js) |
-| `loadTools` | function (async) | 516–534 | 577 | `async loadTools()` | `tool-plane-core`, `workspace-studio`, `dashboard-shell` | $, req, toast | ← openChatToolsDrawer (ui/studio.js), enter.tools (ui/tools-dashboard.js), runToolCall (ui/tools-table.js), kitEnsureTools (ui/workspace-kit-tools.js) · uses: $, activeTool, ?renderTools, req, toast, toolAgent, toolEnabled, toolList |
-
-### `ui/tools-workbench.js` (20.6 KB, 440 lines)
+### `ui/tools-speciation.js` (14.8 KB, 267 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `toolParamDefaults` | let | 4–4 | 22 | `toolParamDefaults = {}` | `tool-plane-core` | — | — |
-| `loadToolParamDefaults` | function (async) | 6–15 | 272 | `async loadToolParamDefaults(name)` | `tool-plane-core`, `chat-completions`, `dashboard-shell` | req | ← renderActiveTool · uses: req |
-| `renderActiveTool` | function | 17–59 | 2005 | `renderActiveTool(t)` | `tool-plane-core`, `chat-completions`, `dashboard-shell` | highlightCode, $, ms, exampleArgs, buildToolFormControls, loadToolParamDefaults +3 | ← renderToolViz (ui/tools-speciation.js), renderTools (ui/tools-table.js), selectWorkbenchTool (ui/tools-table.js) · uses: $, activeTool, exIdx, exTool, exampleArgs, highlightCode, ms, pct |
-| `renderExamples` | function | 63–72 | 875 | `renderExamples(t)` | `tool-plane-core`, `chat-completions`, `dashboard-shell` | highlightCode, $, esc, exRuns, exampleArgs | ← loadExample, renderActiveTool · uses: $, TOOL_EXAMPLES, TOOL_EXAMPLE_SETS, ?e, esc, exIdx, exRuns, exampleArgs |
-| `loadExample` | function | 73–79 | 212 | `loadExample(i)` | `tool-plane-core`, `chat-completions`, `workspace-studio` | $, exampleArgs, buildToolFormControls, renderExamples | uses: $, activeTool, exIdx, exampleArgs |
-| `buildToolFormControls` | function | 82–241 | 7870 | `buildToolFormControls(t)` | `tool-plane-core`, `dashboard-shell`, `chat-completions` | Parser.parse, $, esc, exampleArgs, collectFormValues, syncToArgsFromForm | ← loadExample, renderActiveTool · uses: $, ?curVal, ?desc, esc, exampleArgs, ?group, ?inputEl, ?labelRow |
-| `syncToArgsFromForm` | function | 243–246 | 123 | `syncToArgsFromForm(t)` | `tool-plane-core`, `chat-completions`, `workspace-studio` | $, collectFormValues | ← buildToolFormControls · uses: $ |
-| `collectFormValues` | function | 251–272 | 799 | `collectFormValues(t)` | `tool-plane-core`, `chat-completions`, `workspace-studio` | Parser.parse, $ | ← buildToolFormControls, syncToArgsFromForm · uses: $ |
-| `collectFormValuesForSend` | function | 277–302 | 987 | `collectFormValuesForSend(t)` | `tool-plane-core`, `chat-completions`, `dashboard-shell` | Parser.parse, $ | ← runToolCall (ui/tools-table.js) · uses: $ |
-| `renderAdminDefaults` | function | 306–332 | 1552 | `renderAdminDefaults(t)` | `chat-completions`, `workspace-studio`, `workspace-vfs` | $, esc | ← renderActiveTool · uses: $, esc, ?p |
-| `aceProposal` | let | 361–361 | 18 | `aceProposal = null` | `tool-plane-core` | — | — |
-| `openAceEditor` | function | 363–376 | 713 | `openAceEditor(t)` | `tool-plane-core`, `chat-completions`, `workspace-studio` | $ | uses: $ |
-
-### `ui/tools-table.js` (10.1 KB, 228 lines)
-
-| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
-| --- | --- | --- | ---: | --- | --- | --- | --- |
-| `renderTools` | function | 1–78 | 4112 | `renderTools()` | `tool-plane-core`, `chat-completions`, `workspace-studio` | $, esc, ms, toolCategoryOf, renderActiveTool, pct +1 | ← enter.tools (ui/tools-dashboard.js), renderToolViz (ui/tools-speciation.js) · uses: $, CAT_COLOR, activeTool, currentToolCat, esc, ms, pct, renderActiveTool |
-| `lastToolRun` | let | 80–80 | 18 | `lastToolRun = null` | `tool-plane-core` | — | — |
-| `runToolCall` | function (async) | 81–118 | 1893 | `async runToolCall()` | `tool-plane-core`, `chat-completions`, `dashboard-shell` | Parser.parse, highlightCode, $, esc, ms, req +3 | uses: $, activeTool, collectFormValuesForSend, esc, highlightCode, loadTools, ms, req |
-| `selectWorkbenchTool` | function | 130–141 | 520 | `selectWorkbenchTool(card)` | `tool-plane-core`, `dashboard-shell`, `chat-completions` | $, $$, renderActiveTool, toolList | uses: $, $$, renderActiveTool, ?t, toolList |
-
-### `ui/tools-dashboard.js` (4.3 KB, 60 lines)
-
-| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
-| --- | --- | --- | ---: | --- | --- | --- | --- |
-| `ttabCur` | let | 2–2 | 41 | `ttabCur = store.get("tools.tab", "tools")` | `tool-plane-core` | — | — |
-| `showToolsTab` | function | 3–16 | 635 | `showToolsTab(name)` | `chat-completions`, `tool-plane-core`, `dashboard-shell` | $, $$, store, renderToolDashboard | ← enter.tools, renderToolViz (ui/tools-speciation.js) · uses: $, $$, ?foldSet, ?loadSpeciation, store |
-| `renderToolDashboard` | function | 20–51 | 3153 | `renderToolDashboard()` | `tool-plane-core`, `chat-completions`, `workspace-studio` | $, esc, ms, toolCategoryOf, pct, toolList | ← showToolsTab · uses: $, CAT_COLOR, ?a, ?b, esc, ?list, ms, pct |
-| `enter.tools` | method | 58–58 | 102 | `enter.tools = () => { showToolsTab(ttabCur); if (!toolList.length) loadTools(); else renderTools(); };` | `tool-plane-core`, `chat-completions`, `upstream-dispatch` | showToolsTab, loadTools, renderTools | ← extractAst (code-index/ast.ts), compile (compiler/index.ts), bm25Rank (compiler/retrieve.ts), refineDeltas (engine/dispatch/sse.ts) +10 · uses: loadTools, renderTools, toolList |
-
-### `ui/tools-speciation.js` (17.1 KB, 320 lines)
-
-| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
-| --- | --- | --- | ---: | --- | --- | --- | --- |
-| `tvizCatColor` | arrow | 7–10 | 163 | `tvizCatColor = (cat, i = 0)` | `tool-plane-core`, `speciation` | vizColor, vizToken | ← renderToolViz · uses: CAT_COLOR, vizColor, vizToken |
-| `renderToolViz` | function | 13–53 | 1901 | `renderToolViz()` | `tool-plane-core`, `chat-completions`, `workspace-studio` | $, showToolsTab, toolCategoryOf, tvizCatColor, renderTools, renderActiveTool +4 | uses: $, ?p, ?r, renderActiveTool, renderTools, ?s, showToolsTab, ?t |
-| `spOverview` | let | 58–58 | 17 | `spOverview = null` | `tool-plane-core` | — | — |
-| `spLineage` | let | 58–58 | 16 | `spLineage = null` | `tool-plane-core` | — | — |
-| `spToolName` | let | 58–58 | 15 | `spToolName = ""` | `tool-plane-core` | — | — |
-| `spVarId` | let | 58–58 | 12 | `spVarId = ""` | `tool-plane-core` | — | — |
-| `spBusy` | let | 58–58 | 14 | `spBusy = false` | `tool-plane-core` | — | — |
-| `spEnsureShell` | function | 60–99 | 2251 | `spEnsureShell()` | `tool-plane-core`, `dashboard-shell`, `chat-completions` | $, loadSpeciation, spEvolve, spPin, spPromote, spRenderLineage +2 | ← loadSpeciation · uses: $, ?b, current, ?e, ttabCur, vizOnTheme |
-| `spGate` | function | 101–107 | 467 | `spGate(msg)` | `chat-completions`, `tool-plane-core`, `workspace-vfs` | FakeEl.click, $, vizEsc | ← loadSpeciation · uses: $, vizEsc |
-| `loadSpeciation` | function (async) | 109–148 | 1976 | `async loadSpeciation(force = false)` | `tool-plane-core`, `dashboard-shell`, `chat-completions` | $, creds, req, enter.tools, spEnsureShell, spGate +4 | ← spEnsureShell, spEvolve, spPin, spPromote +1 · uses: $, creds, health, req, ?t, ?v, vizEsc |
-| `spRenderKpis` | function | 150–167 | 1405 | `spRenderKpis(ov)` | `tool-plane-core`, `chat-completions`, `dashboard-shell` | $, enter.tools, vizFmtMs, vizFmtPct, vizEsc | ← loadSpeciation · uses: $, KONO_CONFIG, ?t, ?v, vizEsc, vizFmtMs, vizFmtPct |
-| `spRenderLineage` | function | 169–267 | 5976 | `spRenderLineage()` | `dashboard-shell`, `tool-plane-core`, `chat-completions` | highlightCode, $, vcForest, vcPareto, vdagLineage, vdagOpColor +4 | ← loadSpeciation, spEnsureShell · uses: $, ?b, ?e, highlightCode, ?p, ?r, vcForest, vcPareto |
-| `spRenderCycles` | function | 269–276 | 686 | `spRenderCycles(ov)` | `tool-plane-core`, `chat-completions`, `dashboard-shell` | $, vizEsc | ← loadSpeciation · uses: $, ?c, vizEsc |
-| `spEvolve` | function (async) | 278–287 | 588 | `async spEvolve()` | `tool-plane-core`, `dashboard-shell`, `chat-completions` | $, req, toast, loadSpeciation | ← spEnsureShell · uses: $, req, toast |
-| `spPin` | function (async) | 289–296 | 388 | `async spPin()` | `tool-plane-core`, `chat-completions`, `dashboard-shell` | req, toast, loadSpeciation | ← spEnsureShell · uses: req, toast |
-| `spPromote` | function (async) | 298–309 | 657 | `async spPromote(vid)` | `dashboard-shell`, `chat-completions`, `tool-plane-core` | apiBase, headers, toast, loadSpeciation | ← spEnsureShell · uses: apiBase, headers, toast |
-| `spRetire` | function (async) | 311–319 | 399 | `async spRetire(vid)` | `tool-plane-core`, `chat-completions`, `dashboard-shell` | req, toast, loadSpeciation | ← spEnsureShell · uses: req, toast |
+| `spEnsureShell` | function | 7–46 | 2251 | `spEnsureShell()` | `tool-plane-core`, `dashboard-shell`, `chat-completions` | $, loadSpeciation, spEvolve, spPin, spPromote, spRenderLineage +2 | ← loadSpeciation · uses: $, ?b, current, ?e, ?spLineage, ?spToolName, ?spVarId, ?ttabCur |
+| `spGate` | function | 48–54 | 467 | `spGate(msg)` | `chat-completions`, `workspace-vfs`, `dashboard-shell` | FakeEl.click, $, vizEsc | ← loadSpeciation · uses: $, vizEsc |
+| `loadSpeciation` | function (async) | 56–95 | 1976 | `async loadSpeciation(force = false)` | `tool-plane-core`, `dashboard-shell`, `chat-completions` | $, creds, req, spEnsureShell, spGate, spRenderCycles +4 | ← spEnsureShell, spEvolve, spPin, spPromote +1 · uses: $, creds, health, req, ?spBusy, ?spLineage, ?spOverview, ?spToolName |
+| `spRenderKpis` | function | 97–114 | 1405 | `spRenderKpis(ov)` | `tool-plane-core`, `chat-completions`, `dashboard-shell` | $, enter.tools, vizFmtMs, vizFmtPct, vizEsc | ← loadSpeciation · uses: $, KONO_CONFIG, ?spLineage, ?t, ?v, vizEsc, vizFmtMs, vizFmtPct |
+| `spRenderLineage` | function | 116–214 | 5976 | `spRenderLineage()` | `dashboard-shell`, `chat-completions`, `tool-plane-core` | highlightCode, $, vcForest, vcPareto, vdagLineage, vdagOpColor +4 | ← loadSpeciation, spEnsureShell · uses: $, ?b, ?e, highlightCode, ?p, ?r, ?spLineage, ?spVarId |
+| `spRenderCycles` | function | 216–223 | 686 | `spRenderCycles(ov)` | `tool-plane-core`, `chat-completions`, `dashboard-shell` | $, vizEsc | ← loadSpeciation · uses: $, ?c, vizEsc |
+| `spEvolve` | function (async) | 225–234 | 588 | `async spEvolve()` | `tool-plane-core`, `dashboard-shell`, `chat-completions` | $, req, toast, loadSpeciation | ← spEnsureShell · uses: $, req, ?spToolName, toast |
+| `spPin` | function (async) | 236–243 | 388 | `async spPin()` | `tool-plane-core`, `chat-completions`, `dashboard-shell` | req, toast, loadSpeciation | ← spEnsureShell · uses: req, ?spLineage, toast |
+| `spPromote` | function (async) | 245–256 | 657 | `async spPromote(vid)` | `dashboard-shell`, `chat-completions`, `tool-plane-core` | apiBase, headers, toast, loadSpeciation | ← spEnsureShell · uses: apiBase, headers, ?spLineage, ?spVarId, toast |
+| `spRetire` | function (async) | 258–266 | 399 | `async spRetire(vid)` | `tool-plane-core`, `chat-completions`, `dashboard-shell` | req, toast, loadSpeciation | ← spEnsureShell · uses: req, ?spLineage, ?spVarId, toast |
 
 ### `ui/traces.js` (17.8 KB, 347 lines)
 
@@ -198,9 +149,9 @@ _No top-level declarations (pure side-effect boot script)._
 | `trLastGroups` | let | 15–15 | 19 | `trLastGroups = null` | `observability` | — | — |
 | `trLastStructureKey` | let | 15–15 | 25 | `trLastStructureKey = null` | `observability` | — | — |
 | `OUT_COLOR` | const | 16–16 | 127 | `OUT_COLOR = { won: "var(--acc)", failed: "var(--bad)", timeout: "var(--warn)", late: "var(--dim)", ca…` | `observability` | — | — |
-| `spanColor` | arrow | 17–17 | 169 | `spanColor = (s)` | `observability`, `chat-completions` | — | ← renderWaterfall (ui/traces-detail.js) |
+| `spanColor` | arrow | 17–17 | 169 | `spanColor = (s)` | `observability` | — | ← renderWaterfall (ui/traces-detail.js) |
 | `upsert` | function | 18–26 | 409 | `upsert(id, span)` | `observability`, `chat-completions`, `dashboard-shell` | trMeta, trSeqOfId, traces | ← loadTraces (ui/traces-detail.js), openTrace (ui/traces-detail.js), toggleLive (ui/traces-detail.js), trEnsureDetail (ui/traces-detail.js) · uses: current, ?renderTraces |
-| `rootOf` | function | 27–27 | 82 | `rootOf(t)` | `observability`, `chat-completions`, `workspace-vfs` | — | ← renderWaterfall (ui/traces-detail.js), trEntries (ui/traces-detail.js), trRenderRowInspector (ui/traces-detail.js), wspAssemble (ui/workspace-preview.js) |
+| `rootOf` | function | 27–27 | 82 | `rootOf(t)` | `observability`, `workspace-vfs`, `chat-completions` | — | ← renderWaterfall (ui/traces-detail.js), trEntries (ui/traces-detail.js), trRenderRowInspector (ui/traces-detail.js), wspAssemble (ui/workspace-preview.js) |
 | `TR_OTHER` | const | 33–33 | 27 | `TR_OTHER = "Other activity"` | `observability` | — | — |
 | `TR_DESC_MAX` | const | 34–34 | 17 | `TR_DESC_MAX = 120` | `observability` | — | — |
 | `trSpansOf` | function | 35–43 | 346 | `trSpansOf(e)` | `observability` | — | ← trGroupTraces, trRowsForTrace, trRunIdOf, trSessionOf +1 · uses: ?sp |
@@ -221,7 +172,7 @@ _No top-level declarations (pure side-effect boot script)._
 | `trTraceHasError` | function | 156–158 | 88 | `trTraceHasError(e)` | `observability` | trSpansOf | ← test: filter/count: match shows the whole group; count is visible rows / total traces (tests/traces_grouping_ui_test.ts), trRowsForTrace · uses: ?s |
 | `trRowsForTrace` | function | 159–202 | 2407 | `trRowsForTrace(e)` | `observability`, `chat-completions` | ms, trAssistantFromIo, trRootOfSpans, trSessionOf, trSpansOf, trTextDescriptor +5 | ← test: descriptors: assistant tool-only turn; tool rows use path then result first line (tests/traces_grouping_ui_test.ts), test: live tail: reconnect replay dedups; orphan span waits in Other until its root arrives (tests/traces_grouping_ui_test.ts), test: ordering: newest user message first; messages newest first within a turn; seq breaks timestamp ties (tests/traces_grouping_ui_test.ts), test: rows: user text from last user message; group header uses list newestUser without a fetch (tests/traces_grouping_ui_test.ts) +1 · uses: ?a, ?b, ms, ?s |
 | `trGroupTraces` | function | 203–255 | 2413 | `trGroupTraces(entries)` | `observability` | trRootOfSpans, trRowsForTrace, trRunIdOf, trSessionOf, trSpansOf | ← test: expand/collapse: real button rows, aria-expanded sync, state in a JS Map survives refresh (tests/traces_grouping_ui_test.ts), test: filter/count: match shows the whole group; count is visible rows / total traces (tests/traces_grouping_ui_test.ts), test: grouping: resumed run stamped as attrs['run.id'] (T-S) merges into one turn (tests/traces_grouping_ui_test.ts), test: grouping: runId resume merges into one turn under the same user message (tests/traces_grouping_ui_test.ts) +6 · uses: ?a, ?b, ?newest, ?p, ?parts, ?t |
-| `trRowHtml` | function | 256–258 | 578 | `trRowHtml(row, open)` | `chat-completions`, `workspace-studio`, `workspace-vfs` | esc | ← test: expand/collapse: real button rows, aria-expanded sync, state in a JS Map survives refresh (tests/traces_grouping_ui_test.ts), trRowWrapHtml (ui/traces-detail.js), trTurnHtml (ui/traces-detail.js), trUpdateRowButton (ui/traces-detail.js) · uses: esc |
+| `trRowHtml` | function | 256–258 | 615 | `trRowHtml(row, open)` | `chat-completions`, `workspace-studio`, `workspace-vfs` | esc | ← test: expand/collapse: real button rows, aria-expanded sync, state in a JS Map survives refresh (tests/traces_grouping_ui_test.ts), trRowWrapHtml (ui/traces-detail.js), trTurnHtml (ui/traces-detail.js), trUpdateRowButton (ui/traces-detail.js) · uses: esc |
 | `trOpenGet` | function | 259–259 | 58 | `trOpenGet(m, key)` | `observability`, `chat-completions`, `workspace-vfs` | — | ← test: expand/collapse: real button rows, aria-expanded sync, state in a JS Map survives refresh (tests/traces_grouping_ui_test.ts), trReconcileRows (ui/traces-detail.js), trReconcileTurns (ui/traces-detail.js), trRowWrapHtml (ui/traces-detail.js) +4 |
 | `trOpenSet` | function | 260–260 | 78 | `trOpenSet(m, key, v)` | `observability`, `chat-completions`, `dashboard-shell` | — | ← test: expand/collapse: real button rows, aria-expanded sync, state in a JS Map survives refresh (tests/traces_grouping_ui_test.ts), openTrace (ui/traces-detail.js), trToggleRow (ui/traces-detail.js), trToggleTurn (ui/traces-detail.js) |
 | `trStructureKey` | function | 261–264 | 271 | `trStructureKey(g, q, errOnly)` | `observability`, `chat-completions`, `dashboard-shell` | — | ← test: expand/collapse: real button rows, aria-expanded sync, state in a JS Map survives refresh (tests/traces_grouping_ui_test.ts), renderTraces (ui/traces-detail.js) · uses: ?gr, ?r, ?t |
@@ -236,9 +187,9 @@ _No top-level declarations (pure side-effect boot script)._
 | `traceIo` | function | 9–13 | 130 | `traceIo(id)` | `observability` | traces | ← trEnsureDetail, trRenderRowInspector · uses: traces |
 | `trEntries` | function | 14–21 | 316 | `trEntries()` | `observability` | rootOf, trMeta, trSeqOfId | ← renderTraces · uses: rootOf, trMeta, trSeqOfId, traces |
 | `trEl` | function | 22–26 | 144 | `trEl(html)` | — | — | ← trReconcileRows, trReconcileTurns, trRenderList, trUpdateRowButton |
-| `trGroupHtml` | function | 27–33 | 744 | `trGroupHtml(g)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | esc, trTrunc | ← trRenderList · uses: esc, trTrunc |
+| `trGroupHtml` | function | 27–33 | 781 | `trGroupHtml(g)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | esc, trTrunc | ← trRenderList · uses: esc, trTrunc |
 | `trTurnHtml` | function | 34–39 | 434 | `trTurnHtml(t, groupKey)` | `chat-completions`, `workspace-studio`, `workspace-vfs` | esc, trOpenGet, trRowHtml | ← trReconcileTurns · uses: esc, trOpen, trOpenGet, trRowHtml |
-| `trRowWrapHtml` | function | 40–43 | 263 | `trRowWrapHtml(row)` | `chat-completions`, `workspace-studio`, `workspace-vfs` | esc, trOpenGet, trRowHtml | ← trReconcileRows · uses: esc, trOpen, trOpenGet, trRowHtml |
+| `trRowWrapHtml` | function | 40–43 | 282 | `trRowWrapHtml(row)` | `chat-completions`, `workspace-studio`, `workspace-vfs` | esc, trOpenGet, trRowHtml | ← trReconcileRows · uses: esc, trOpen, trOpenGet, trRowHtml |
 | `trUpdateGroupHead` | function | 44–53 | 599 | `trUpdateGroupHead(sec, g)` | `observability` | trGroupOpen, trTrunc | ← trRenderList · uses: trGroupOpen, trTrunc |
 | `trUpdateRowButton` | function | 54–65 | 487 | `trUpdateRowButton(wrap, row)` | — | trEl, trRenderRowInspector, trOpenGet, trRowHtml | ← trReconcileRows, trReconcileTurns · uses: trOpen, trOpenGet, trRowHtml |
 | `trReconcileTurns` | function | 66–87 | 863 | `trReconcileTurns(sec, g)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | trEl, trReconcileRows, trTurnHtml, trUpdateRowButton, trOpenGet, trTurnEls | ← trRenderList · uses: trOpen, trOpenGet, trTurnEls |
@@ -249,13 +200,13 @@ _No top-level declarations (pure side-effect boot script)._
 | `trFetching` | const | 175–175 | 22 | `trFetching = new Set()` | — | — | ← trEnsureDetail |
 | `trEnsureDetail` | function | 176–183 | 331 | `trEnsureDetail(traceId)` | `chat-completions`, `observability`, `dashboard-shell` | req, renderTraces, trFetching, traceIo, upsert | ← trToggleRow, trToggleTurn · uses: ?full, req, upsert |
 | `trRowStateFor` | function | 184–188 | 177 | `trRowStateFor(rowKey)` | `observability` | trRowState | ← trRenderRowInspector · uses: trRowState |
-| `trRenderRowInspector` | function | 189–239 | 3235 | `trRenderRowInspector(rowKey, force = false)` | `chat-completions`, `dashboard-shell`, `workspace-vfs` | FakeEl.focus, highlightCode, esc, ms, renderWaterfall, trRowStateFor +5 | ← openTrace, trPatchRows, trReconcileRows, trRerenderOpenInspectors +2 · uses: esc, highlightCode, ms, ?renderTraceFlame, ?renderTraceLatency, rootOf, trRowEls, traces |
+| `trRenderRowInspector` | function | 189–239 | 3235 | `trRenderRowInspector(rowKey, force = false)` | `chat-completions`, `observability`, `dashboard-shell` | FakeEl.focus, highlightCode, esc, ms, renderWaterfall, trRowStateFor +5 | ← openTrace, trPatchRows, trReconcileRows, trRerenderOpenInspectors +2 · uses: esc, highlightCode, ms, ?renderTraceFlame, ?renderTraceLatency, rootOf, trRowEls, traces |
 | `trScopeTraces` | function | 240–248 | 362 | `trScopeTraces(traceId)` | `observability`, `chat-completions`, `workspace-vfs` | traces | ← trRenderRowInspector · uses: trLastGroups, traces |
 | `trRerenderOpenInspectors` | function | 249–251 | 135 | `trRerenderOpenInspectors()` | `observability`, `chat-completions`, `workspace-vfs` | trRenderRowInspector, trOpen, trRowEls | ← renderTraceDetail · uses: trOpen, trRowEls |
 | `renderTraceDetail` | function | 255–255 | 73 | `renderTraceDetail(force = false)` | — | trRerenderOpenInspectors | — |
 | `trToggleRow` | function | 256–268 | 481 | `trToggleRow(rowKey, traceId)` | `observability`, `chat-completions`, `workspace-vfs` | trEnsureDetail, trRenderRowInspector, trOpenGet, trOpenSet, trRowEls | uses: trOpen, trOpenGet, trOpenSet, trRowEls |
 | `trToggleTurn` | function | 269–283 | 557 | `trToggleTurn(turnKey)` | `observability`, `chat-completions`, `dashboard-shell` | trEnsureDetail, trOpenGet, trOpenSet, trTurnEls | uses: trOpen, trOpenGet, trOpenSet, trTurnEls |
-| `renderWaterfall` | function | 284–310 | 2589 | `renderWaterfall(id, host, st)` | `chat-completions`, `observability`, `workspace-vfs` | FakeEl.walk, esc, ms, pct, rootOf, spanColor +2 | ← trRenderRowInspector · uses: ?a, ?b, ?e, esc, ms, rootOf, spanColor, traces |
+| `renderWaterfall` | function | 284–310 | 2589 | `renderWaterfall(id, host, st)` | `chat-completions`, `observability`, `workspace-vfs` | FakeEl.walk, esc, ms, rootOf, spanColor, traces +1 | ← trRenderRowInspector · uses: ?a, ?b, ?e, esc, ms, rootOf, spanColor, traces |
 | `loadTraces` | function (async) | 311–323 | 588 | `async loadTraces()` | `chat-completions`, `dashboard-shell`, `observability` | req, toast, renderTraces, trMeta, upsert | ← enter.traces · uses: req, toast, trMeta, upsert |
 | `toggleLive` | function (async) | 324–334 | 811 | `async toggleLive()` | `chat-completions`, `dashboard-shell`, `workspace-vfs` | ChatLifetime.abort, Parser.parse, $, apiBase, headers, netNote +4 | uses: $, apiBase, headers, netNote, sse, tliveCtl, toast, upsert |
 | `openTrace` | function | 335–351 | 707 | `openTrace(id)` | `dashboard-shell`, `chat-completions`, `observability` | go, creds, req, toast, renderTraces, trRenderRowInspector +4 | uses: creds, ?e, ?found, go, req, ?t, toast, trFindRow |
@@ -268,8 +219,24 @@ _No top-level declarations (pure side-effect boot script)._
 | `tvCritOnly` | let | 9–9 | 18 | `tvCritOnly = false` | — | — | — |
 | `tvFocusId` | let | 10–10 | 16 | `tvFocusId = null` | — | — | — |
 | `tvVizSeq` | let | 11–11 | 12 | `tvVizSeq = 0` | — | — | — |
-| `tvSpanInspector` | function | 30–48 | 1389 | `tvSpanInspector(hostSel, span, treeNode, crit)` | `dashboard-shell`, `chat-completions`, `workspace-vfs` | highlightCode, $, vizFmtMs, vizFmtPct, vizEsc | ← renderTraceFlame · uses: $, highlightCode, vizEsc, vizFmtMs, vizFmtPct |
-| `renderTraceFlame` | function | 57–92 | 1990 | `renderTraceFlame(out, t, id, st)` | `dashboard-shell`, `chat-completions`, `workspace-vfs` | $, tvSpanInspector, vdagCriticalPath, vdagFlamegraph, vdagSpanTree | uses: $, ?b, vdagCriticalPath, vdagFlamegraph, vdagSpanTree |
+| `tvSpanInspector` | function | 30–48 | 1389 | `tvSpanInspector(hostSel, span, treeNode, crit)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | highlightCode, $, vizFmtMs, vizFmtPct, vizEsc | ← renderTraceFlame · uses: $, highlightCode, vizEsc, vizFmtMs, vizFmtPct |
+| `renderTraceFlame` | function | 57–92 | 1990 | `renderTraceFlame(out, t, id, st)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, tvSpanInspector, vdagCriticalPath, vdagFlamegraph, vdagSpanTree | uses: $, ?b, vdagCriticalPath, vdagFlamegraph, vdagSpanTree |
 | `tvAggregateByKindIn` | function | 100–126 | 1088 | `tvAggregateByKindIn(scopeTraces)` | — | — | ← renderTraceLatency · uses: ?arr, ?b |
 | `renderTraceLatency` | function | 128–177 | 2743 | `renderTraceLatency(out, t, id, scopeTraces)` | `chat-completions`, `workspace-vfs`, `workspace-studio` | $, toast, renderTraces, tvAggregateByKindIn, vcDumbbell, vdagSpanHistogram +2 | uses: $, ?k, ?r, renderTraces, ?s, toast, vcDumbbell, vdagSpanHistogram |
 | `tvWaterfallBar` | function | 180–191 | 729 | `tvWaterfallBar(id, spans, crit)` | — | vdagSpanTree, vizFmtMs | uses: ?node, vdagSpanTree, vizFmtMs |
+
+### `ui/tools-dashboard.js` (175 B, 4 lines)
+
+_No top-level declarations (pure side-effect boot script)._
+
+### `ui/tools-examples.js` (175 B, 4 lines)
+
+_No top-level declarations (pure side-effect boot script)._
+
+### `ui/tools-table.js` (175 B, 4 lines)
+
+_No top-level declarations (pure side-effect boot script)._
+
+### `ui/tools-workbench.js` (175 B, 4 lines)
+
+_No top-level declarations (pure side-effect boot script)._

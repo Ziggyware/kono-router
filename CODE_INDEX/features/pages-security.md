@@ -29,7 +29,7 @@ Hono app assembly, CORS, body-size limits, constant-time admin guard, token-buck
   - `constants.ts`: `encoder` (L31–31)
   - `engine/registry.ts`: `loadTextFile` (L164–171)
   - `engine/mesh/delegation.ts`: `isDelegationBearer` (L285–288)
-- **Tests (107):**
+- **Tests (108):**
   - `tests/admin_fail_closed_test.ts :: admin routes fail closed when ADMIN_SECRET is unset, empty, or whitespace`
   - `tests/admin_fail_closed_test.ts :: wrong secret is refused, correct secret is allowed, refusal leaks nothing`
   - `tests/agent_protocols_test.ts :: GET /.well-known/agent-card.json advertises KONO and its skills`
@@ -129,6 +129,7 @@ Hono app assembly, CORS, body-size limits, constant-time admin guard, token-buck
   - `tests/tool_plane_test.ts :: a round mixing built-in and client calls is handed back whole, never half-executed`
   - `tests/tool_plane_test.ts :: repaired tool arguments still execute and are attributed to the round`
   - `tests/tool_plane_test.ts :: the agent loop keeps going for several rounds and stops at the round cap`
+  - `tests/tool_usage_admin_test.ts :: include_disabled=1 is admin-only: disabled tools listed marked, wire still hides them`
   - `tests/tool_usage_admin_test.ts :: non-admin callers get 403 on disable/enable`
   - `tests/traces_grouping_test.ts :: agent.compile traces carry the hash with a session header and nothing without`
   - `tests/traces_grouping_test.ts :: images.generations traces carry the hash with a session header and nothing without`

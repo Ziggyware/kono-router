@@ -135,6 +135,7 @@ const ChatQuestionGate = (() => {
         lockCard(card);
         try { await answer(m, entry.callId, { answer: option }); }
         catch (e) { if (typeof toast === 'function') toast(`Answer failed: ${e?.message || e}`, true); }
+        finally { m._m?.onQuestionSettled?.(entry); }
       });
       opts.appendChild(btn);
     }
@@ -161,6 +162,7 @@ const ChatQuestionGate = (() => {
       lockCard(card);
       try { await answer(m, entry.callId, { answer: value }); }
       catch (e) { if (typeof toast === 'function') toast(`Answer failed: ${e?.message || e}`, true); }
+      finally { m._m?.onQuestionSettled?.(entry); }
     };
     send.addEventListener('click', submitFree);
     input.addEventListener('keydown', (e) => {
@@ -174,6 +176,7 @@ const ChatQuestionGate = (() => {
       lockCard(card);
       try { await answer(m, entry.callId, { skipped: true }); }
       catch (e) { if (typeof toast === 'function') toast(`Skip failed: ${e?.message || e}`, true); }
+      finally { m._m?.onQuestionSettled?.(entry); }
     });
     free.appendChild(input);
     free.appendChild(send);

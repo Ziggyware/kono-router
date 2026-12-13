@@ -84,7 +84,7 @@ export async function* runStreamToolRound(opts: {
   cand: ScoredCandidate;
   status: (payload: Json) => string;
   chunk: (delta: Record<string, unknown>, finish: string | null, extra?: Json) => string;
-  checkpointNow: (status: RunStatus, snap: { streamedText: string; finishReason?: string; force?: boolean }) => Promise<{ ok: boolean; seq: number }>;
+  checkpointNow: (status: RunStatus, snap: { streamedText: string; finishReason?: string; force?: boolean }) => Promise<{ ok: boolean; seq: number; reason?: string }>;
   checkpointFrame: (type: "checkpoint" | "resume", seq: number, streamedText: string, status?: RunStatus) => string;
 }): AsyncGenerator<string, StreamToolRoundResult> {
   const { cand, clientToolNames, completionOptions, master, root, state, setup } = opts;

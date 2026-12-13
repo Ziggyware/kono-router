@@ -161,12 +161,10 @@ const dispatchOnce = async (): Promise<Dispatched> => {
         const tierSpan = root.child("tier", { tier: i + 1, label: tier.label, candidates: candidates.length, budget_ms: tier.budgetMs });
         let tierTriedBefore = new Set<string>();
         try {
-          // Silence budget (Packet C): the committed stream's upstream
-          // silence budget rides the hedge hooks into the upstream layer
-          // (readIdleBody `silenceBudgetMs` option, Packet B's interface:
-          // KONO_UPSTREAM_SILENCE_BUDGET_MS, default 30s, read from the
-          // lifetime at request start). HedgeHooks is structural, so the
-          // extra field flows untouched until the upstream layer reads it.
+          // Silence budget: the lifetime's per-request value (mode-aware,
+          // F3) rides HedgeHooks.silenceBudgetMs; hedge.ts registers it
+          // per attempt signal so openUpstream forwards it to
+          // readIdleBody instead of falling back to the env default.
           const hooks = { onStall, silenceBudgetMs: state.lifetime.silenceBudgetMs };
           tierTriedBefore = new Set(tierTried);
           const won = await hedgedDispatch(
@@ -176,7 +174,7 @@ const dispatchOnce = async (): Promise<Dispatched> => {
           clearTimeout(tierDeadline);
           if (tier.allowRetried) for (const id of tierTried) tried.add(id);
           tierSpan.end("ok", { winner: won.cand.tupleId, attempted: tierTried.size });
-          if (state.routing) state.routing = { ...state.routing, phase: "streaming", winner: won.cand.tupleId };
+          if (state.routing) state.routing = { ...state.routing, phase: "streaming", winner: won.cand.tupleId, winnerProvider: won.cand.providerId };
           if (builder) stickyTupleId = won.cand.tupleId;
           return won;
         } catch (e) {

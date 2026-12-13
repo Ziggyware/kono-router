@@ -254,7 +254,7 @@ function trGroupTraces(entries) {
   return { groups, other };
 }
 function trRowHtml(row, open) {
-  return `<button type="button" class="tr-row-btn tr-row-${esc(row.type)}" data-tr-row="${esc(row.key)}" data-tr-trace="${esc(row.traceId ?? "")}" data-state="${open ? "open" : "closed"}" aria-expanded="${open ? "true" : "false"}"><span class="tr-chev" aria-hidden="true">▸</span><span class="tr-badge">${esc(row.label ?? row.type)}</span><span class="tr-desc">${esc(row.descriptor ?? "")}</span>${row.error ? `<span class="tr-err" title="error in this trace">✗</span>` : ""}<span class="tr-dur">${esc(row.durLabel ?? "")}</span></button>`;
+  return `<button type="button" class="tr-row-btn kono-collapse-btn tr-row-${esc(row.type)}" data-tr-row="${esc(row.key)}" data-tr-trace="${esc(row.traceId ?? "")}" data-state="${open ? "open" : "closed"}" aria-expanded="${open ? "true" : "false"}"><span class="tr-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tr-badge">${esc(row.label ?? row.type)}</span><span class="tr-desc">${esc(row.descriptor ?? "")}</span>${row.error ? `<span class="tr-err" title="error in this trace">✗</span>` : ""}<span class="tr-dur">${esc(row.durLabel ?? "")}</span></button>`;
 }
 function trOpenGet(m, key) { return m.get(key) === true; }
 function trOpenSet(m, key, v) { if (v) m.set(key, true); else m.delete(key); }

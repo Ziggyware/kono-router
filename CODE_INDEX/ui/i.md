@@ -8,13 +8,13 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 8 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#95 ui/improvement-data.js` | 4172 | 49 | 5 | — | Untrusted model output is data: exact anchors only, no scripts/tool calls. Provides globals: `improvementAppendVersion, improvementHash, improvementKey, improvementProposal, improvementRecord` |
-| `#96 ui/improvement-db.js` | 3191 | 62 | 6 | `chat-completions` | Each history update uses an IndexedDB revision check to avoid lost updates // between tabs. Source snapshots are local to this browser, not cloud backup. Provides globals: `improvementClear, improvementDB, improvementDatabase, improvementExclusive, improvementLoad, improvementRun, improvementStore` |
-| `#97 ui/improvement-io.js` | 3738 | 50 | 7 | — | — Provides globals: `improvementCheck, improvementCurrent, improvementDiagnosticsValid, improvementFresh, improvementRegressed, improvementTool, improvementValidate` |
-| `#98 ui/improvement-commit.js` | 4938 | 85 | 3 | — | Persist the recovery journal BEFORE any server write. Writes and rollback // use the existing file-tool hash preconditions; they are not a transaction. Provides globals: `improvementCommit, improvementPublish, improvementRecover` |
-| `#99 ui/improvement.js` | 9523 | 129 | 4 | — | — Provides globals: `improvement, improvementJob, improvementRunLocked, improvementStage` |
-| `#100 ui/improvement-view.js` | 8705 | 107 | 5 | `chat-completions`, `dashboard-shell` | Exact line-oriented replacement diff: common prefix/suffix are retained; Provides globals: `improvementComparisonDiff, improvementRefresh, improvementRender, improvementRenderComparison, improvementView` |
-| `#105 ui/improvement-loop.js` | 1322 | 23 | 3 | — | Boost is explicitly started by the user; legacy automatic preferences are ignored. Provides globals: `improvementPreferences, improvementTick, improvementWaitReason` |
+| `#91 ui/improvement-data.js` | 4172 | 49 | 5 | — | Untrusted model output is data: exact anchors only, no scripts/tool calls. Provides globals: `improvementAppendVersion, improvementHash, improvementKey, improvementProposal, improvementRecord` |
+| `#92 ui/improvement-db.js` | 3191 | 62 | 6 | `chat-completions` | Each history update uses an IndexedDB revision check to avoid lost updates // between tabs. Source snapshots are local to this browser, not cloud backup. Provides globals: `improvementClear, improvementDB, improvementDatabase, improvementExclusive, improvementLoad, improvementRun, improvementStore` |
+| `#93 ui/improvement-io.js` | 3738 | 50 | 7 | — | — Provides globals: `improvementCheck, improvementCurrent, improvementDiagnosticsValid, improvementFresh, improvementRegressed, improvementTool, improvementValidate` |
+| `#94 ui/improvement-commit.js` | 4938 | 85 | 3 | — | Persist the recovery journal BEFORE any server write. Writes and rollback // use the existing file-tool hash preconditions; they are not a transaction. Provides globals: `improvementCommit, improvementPublish, improvementRecover` |
+| `#95 ui/improvement.js` | 9523 | 129 | 4 | — | — Provides globals: `improvement, improvementJob, improvementRunLocked, improvementStage` |
+| `#96 ui/improvement-view.js` | 8705 | 107 | 5 | `chat-completions`, `dashboard-shell` | Exact line-oriented replacement diff: common prefix/suffix are retained; Provides globals: `improvementComparisonDiff, improvementRefresh, improvementRender, improvementRenderComparison, improvementView` |
+| `#101 ui/improvement-loop.js` | 1322 | 23 | 3 | — | Boost is explicitly started by the user; legacy automatic preferences are ignored. Provides globals: `improvementPreferences, improvementTick, improvementWaitReason` |
 | `ui/improvement-worker.js` | 2089 | 28 | 1 | — | Retain a handler on the early fetch rejection until a request arrives. |
 
 ## Symbols

@@ -1719,6 +1719,8 @@ select.tool-form-in { background: var(--bg-3); color: var(--fg); }
 .runs-banner-head { display:flex; flex-wrap:wrap; gap:4px 12px; align-items:baseline; margin-right:auto; }
 .runs-banner-title { font-weight:700; color:var(--fg); }
 .runs-banner-actions { display:flex; gap:6px; }
+.runs-banner-actions button { min-height:44px; }
+.runs-banner-question { flex:1 1 100%; min-width:0; }
 .chat-communications ol { list-style:none; margin:4px 0 0; padding:0; max-height:190px; overflow-y:auto; }
 .chat-communications time { color:var(--fg); font-variant-numeric:tabular-nums; }
 
@@ -1859,3 +1861,13 @@ button.tl-row-btn.tl-running::before, button.tl-call-btn.tl-running::before { co
   .tl-diff-grid pre { max-height: 240px; }
 }
 /* End chat-transcript timeline */
+
+/* Shared collapsible primitive: chat timeline (tl-*) and traces (tr-*)
+   rows both carry kono-collapse-* alongside their legacy classes, so
+   chevron/body behaviour is defined once. Legacy classes remain the
+   per-surface styling hooks. */
+.kono-collapse-btn { min-width:0; }
+.kono-collapse-chev { flex:none; transition:transform .16s; }
+.kono-collapse-btn[aria-expanded="true"] .kono-collapse-chev { transform:rotate(90deg); }
+.kono-collapse-body { min-width:0; }
+.kono-collapse-body[hidden] { display:none; }

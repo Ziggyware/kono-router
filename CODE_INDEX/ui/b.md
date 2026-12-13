@@ -8,15 +8,15 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 9 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#46 ui/builder-brief.js` | 5820 | 84 | 9 | — | Project brief: local draft per chat; workspace persistence is explicit. Provides globals: `BUILDER_BRIEF_FIELDS, BUILDER_BRIEF_LIMIT, BUILDER_BRIEF_PATH, builderBriefCurrent, builderBriefEmpty, builderBriefKey, builderBriefOpen, builderBriefPrompt`… |
-| `#92 ui/boost-config.js` | 4485 | 51 | 3 | — | — Provides globals: `BOOST_DEFAULT, BOOST_PRESETS, BOOST_SOURCE, BOOST_WEIGHTS, boostConfig, boostGlob, boostMatches, boostParse` |
-| `#93 ui/boost-profiles.js` | 2689 | 40 | 5 | `chat-completions` | — Provides globals: `boostDownload, boostImport, boostProfiles, boostSaveConfig, boostSaveProfile` |
-| `#94 ui/boost-prompt.js` | 4153 | 34 | 3 | — | — Provides globals: `boostInstructions, boostUpstreamError, improvementRequest` |
-| `#101 ui/boost-source.js` | 4479 | 49 | 4 | — | — Provides globals: `boostFileJob, boostFresh, boostPlan, boostValidate` |
-| `#102 ui/boost-run.js` | 5745 | 73 | 6 | — | — Provides globals: `boostResetBudgets, boostRunKey, boostRuns, boostSaveRun, boostSession, boostStart, boostStop` |
-| `#103 ui/boost-view.js` | 6512 | 65 | 4 | — | — Provides globals: `boostActivityRender, boostRenderConfig, boostRenderProfiles, boostRenderRun` |
-| `#104 ui/boost-events.js` | 5213 | 87 | 4 | `workspace-studio` | — Provides globals: `boostNotice, boostReadForm` |
-| `#111 ui/boot.js` | 3122 | 57 | 1 | `dashboard-shell` | BOOT // Provides globals: `storageBannerAutoDismiss` |
+| `#42 ui/builder-brief.js` | 5820 | 84 | 9 | — | Project brief: local draft per chat; workspace persistence is explicit. Provides globals: `BUILDER_BRIEF_FIELDS, BUILDER_BRIEF_LIMIT, BUILDER_BRIEF_PATH, builderBriefCurrent, builderBriefEmpty, builderBriefKey, builderBriefOpen, builderBriefPrompt`… |
+| `#88 ui/boost-config.js` | 4485 | 51 | 3 | — | — Provides globals: `BOOST_DEFAULT, BOOST_PRESETS, BOOST_SOURCE, BOOST_WEIGHTS, boostConfig, boostGlob, boostMatches, boostParse` |
+| `#89 ui/boost-profiles.js` | 2689 | 40 | 5 | `chat-completions` | — Provides globals: `boostDownload, boostImport, boostProfiles, boostSaveConfig, boostSaveProfile` |
+| `#90 ui/boost-prompt.js` | 4153 | 34 | 3 | — | — Provides globals: `boostInstructions, boostUpstreamError, improvementRequest` |
+| `#97 ui/boost-source.js` | 4479 | 49 | 4 | — | — Provides globals: `boostFileJob, boostFresh, boostPlan, boostValidate` |
+| `#98 ui/boost-run.js` | 5745 | 73 | 6 | — | — Provides globals: `boostResetBudgets, boostRunKey, boostRuns, boostSaveRun, boostSession, boostStart, boostStop` |
+| `#99 ui/boost-view.js` | 6512 | 65 | 4 | — | — Provides globals: `boostActivityRender, boostRenderConfig, boostRenderProfiles, boostRenderRun` |
+| `#100 ui/boost-events.js` | 5213 | 87 | 4 | `workspace-studio` | — Provides globals: `boostNotice, boostReadForm` |
+| `#107 ui/boot.js` | 3122 | 57 | 1 | `dashboard-shell` | BOOT // Provides globals: `storageBannerAutoDismiss` |
 
 ## Symbols
 

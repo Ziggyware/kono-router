@@ -7,7 +7,7 @@
 // core.js, generationSettings + complete()), and a JSDOM harness driving
 // the real settings markup + real UI slices for panel behaviour.
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
-import { loadJsdom } from "./jsdom_harness.ts";
+import { createSharedUiHarness, loadJsdom } from "./jsdom_harness.ts";
 import vm from "node:vm";
 import { listTools } from "../tools.ts";
 
@@ -700,38 +700,22 @@ const UI_SLICES = [
   "ui/preferences-view.js",
 ];
 
-async function makeUiHarness() {
-  const { JSDOM } = jsdom;
-  const dom = new JSDOM(html, { url: "https://router.test/", runScripts: "outside-only", pretendToBeVisual: true });
-  const w = dom.window as any;
-  const { TextEncoder, TextDecoder } = await import("node:util");
-  w.TextEncoder = TextEncoder;
-  w.TextDecoder = TextDecoder;
-  w.Response = globalThis.Response;
-  w.Request = globalThis.Request;
-  w.Headers = globalThis.Headers;
-  w.AbortController = globalThis.AbortController;
-  w.AbortSignal = globalThis.AbortSignal;
-  if (!w.crypto?.randomUUID) Object.defineProperty(w, "crypto", { value: globalThis.crypto, configurable: true });
-  w.matchMedia = () => ({ matches: false, media: "", addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
-  w.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
-  w.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
-  w.Element.prototype.scrollIntoView = function () {};
-  const fetchCalls: unknown[] = [];
-  w.fetch = async () => {
-    fetchCalls.push(1);
-    return new Response(JSON.stringify({ data: [] }), { status: 200, headers: { "content-type": "application/json" } });
-  };
-  const ctx = dom.getInternalVMContext();
-  for (const p of UI_SLICES) {
-    const src = await read(p);
-    vm.runInContext(src, ctx, { filename: p });
-  }
-  const run = (expr: string) => vm.runInContext(expr, ctx);
-  const doc = w.document;
-  const close = () => dom.window.close();
-  return { dom, w, ctx, run, doc, fetchCalls, close };
-}
+// Shared window + reset (tests/jsdom_harness.ts): fresh JSDOM + slice
+// eval per test cost ~3s each here. Reset restores storage/form state
+// from the post-boot snapshot; the script below resets the in-memory
+// caches a snapshot cannot see and repaints picker + summary.
+const makeUiHarness = createSharedUiHarness(jsdom, {
+  html,
+  slices: UI_SLICES,
+  resetScript: `
+    preferences = parsePreferences(store.get("preferences"));
+    conv.messages = [];
+    for (const k of Object.keys(conv)) if (k !== "messages") delete conv[k];
+    lastSyncedShowMe = null;
+    renderModePicker();
+    syncShowMeToPreferences();
+  `,
+});
 
 testUi("revamp panel: task-mode picker with 16 buttons, default Expand/Build, behavior selects with defaults", async () => {
   const h = await makeUiHarness();

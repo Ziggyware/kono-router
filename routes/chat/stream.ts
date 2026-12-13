@@ -12,6 +12,7 @@ import type { Context } from "hono";
 import { routingHeartbeatMs } from "./idle.ts";
 import {
   checkpointSseFrame,
+  streamedToolCallsToPending,
   isLengthFinish,
   shouldContinueAsNewTurn,
   utf8ByteLength,
@@ -43,12 +44,17 @@ let streamToolVerdict: ToolCallVerdict | null = null;
 const seenCalls = new Set<string>();
 /** Deferred (>32/round) calls: recorded as pending, never executed. */
 let pendingCalls: PendingToolCall[] = [];
+/** F10: tool calls streamed this generation but not yet executed/handed
+ *  off. Checkpointed as pending (re-decide on resume, never re-execute)
+ *  so a cutoff mid-tool-call does not lose them; cleared once the round
+ *  executes/loops or the calls are handed to the client. */
+let inFlightCalls: PendingToolCall[] = [];
 // The one checkpoint save path for this loop (checkpoint.ts owns the
 // shape, the 5s streaming throttle and the claim fencing).
 const checkpointNow = async (
   status: RunStatus,
   snap: { streamedText: string; finishReason?: string; force?: boolean },
-): Promise<{ ok: boolean; seq: number }> => {
+): Promise<{ ok: boolean; seq: number; reason?: string }> => {
   const { result, savedAtMs } = await checkpointTurn({
     runId: state.runId,
     owner: state.owner,
@@ -59,7 +65,9 @@ const checkpointNow = async (
     streamedText: snap.streamedText,
     tried,
     seenCalls,
-    pendingToolCalls: pendingCalls,
+    // F10: deferred + streamed-but-unexecuted calls, deduped by id
+    // (in-flight wins: it carries the freshest streamed arguments).
+    pendingToolCalls: [...new Map([...pendingCalls, ...inFlightCalls].map((p) => [p.id, p])).values()],
     stallRounds,
     gateRounds: setup.gateRoundsNow(),
     lengthTurns,
@@ -73,7 +81,8 @@ const checkpointNow = async (
   });
   state.lastCheckpointSavedAt = savedAtMs;
   if (result.ok) state.checkpointSeq = result.seq;
-  return { ok: result.ok, seq: result.seq };
+  // F7: propagate the save-failure reason (handleTailError surfaces it).
+  return { ok: result.ok, seq: result.seq, reason: result.reason };
 };
 const checkpointFrame = (type: "checkpoint" | "resume", seq: number, streamedText: string, status?: RunStatus) =>
   checkpointSseFrame({
@@ -124,7 +133,8 @@ try {
           if ("e" in r) {
             // Enrich first so routing facts travel in the degraded 200 SSE.
             const { error, frame } = enrichedDispatchFailure(r.e, {
-              provider: state.routing?.winner,
+              // F8: winner is a tuple id; provider is its own field.
+              provider: state.routing?.winnerProvider,
               tuple: state.routing?.winner,
               tier: state.routing?.tier,
               attempts: tried.size,
@@ -178,6 +188,7 @@ try {
               if (!holdCalls) out.tool_calls = d.toolCalls;
               mergeToolCalls(streamedCalls, d.toolCalls);
               for (const t of d.toolCalls) toolCalls.add(t.index);
+              inFlightCalls = streamedToolCallsToPending(streamedCalls.values(), toolRound);
             }
             contentChars += d.content?.trim() ? d.content.length : 0;
             streamedText += d.content ?? "";
@@ -241,6 +252,10 @@ try {
               while (!roundStep.done) { yield roundStep.value; roundStep = await roundGen.next(); }
               const roundOut = roundStep.value;
               pendingCalls = roundOut.pendingCalls;
+              // Round executed (loop) or calls handed to client: no
+              // longer streamed-but-unexecuted. Deferred stay pending.
+              inFlightCalls = [];
+              emptyCompletions = 0; // F4: a tool round is usable output.
               toolRound = roundOut.toolRound;
               readLoopStopped = roundOut.readLoopStopped;
               first = roundOut.first;
@@ -256,6 +271,11 @@ try {
               if (terminal) { yield terminal; ok = true; return; }
               continue;
             }
+            // F4: consecutive, not cumulative — usable output resets.
+            emptyCompletions = 0;
+            // Generation finished without a tool round: any streamed
+            // calls are handed to the client in the final chunk.
+            inFlightCalls = [];
             if (!toolCalls.size && !master.signal.aborted) {
               // ---- Anti-pause -------------------------------------------------
               // The answer is still streaming, so the continuation is appended

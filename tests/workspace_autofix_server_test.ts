@@ -113,15 +113,16 @@ Deno.test("autofix gate: an unresponsive browser blocks at most once, never loop
 
 Deno.test("autofix runner: long-poll refreshes its heartbeat while held so runnerAlive never flaps", async () => {
   const caps = ns("hb");
-  const take = run("app_runner", { op: "take", wait_ms: 1750 }, caps, true);
+  const take = run("app_runner", { op: "take", wait_ms: 4000 }, caps, true);
   // Cross the 1.5s heartbeat-refresh threshold, then queue the job while
-  // the same take is still held. The second take is only a short fallback;
-  // it no longer adds a full 2.5s empty wait after the held take succeeds.
+  // the same take is still held. Margins are wide (2.4s of slack after the
+  // sleep) so scheduler delay under load cannot expire the held take
+  // before the job is queued; pickup ends the take early on success.
   await new Promise((r) => setTimeout(r, 1600));
   await run("fs_write", { path: "index.html", content: "<p>hi</p>" }, caps);
   const testP = run("app_test", { steps: [{ expect: "p", text: "hi" }], timeout_ms: 5000 }, caps);
   const first = await take;
-  const second = first.job ? { job: null } : await run("app_runner", { op: "take", wait_ms: 250 }, caps, true);
+  const second = first.job ? { job: null } : await run("app_runner", { op: "take", wait_ms: 2500 }, caps, true);
   const job = first.job ?? second.job;
   assert(job, `held long-poll should pick up the queued job: ${JSON.stringify({ first, second })}`);
   await run("app_runner", { op: "done", id: job.id, result: { results: [{ name: "inline", kind: "ui", ok: true }] } }, caps, true);

@@ -22,11 +22,9 @@
 //   flushed first; stale chunk ids are deleted only after the flush
 //   accounts for every fresh draft (indexed + dupes). A dead embedder
 //   leaves the stale chunks in place as the fallback.
-// - A source that fails records its error and the job continues with the
-//   next source; the job finishes "done" with errors listed, never
-//   "failed" halfway through the source list (an operator re-runs it).
-// - Eval has NO durable store (evals are computed on the fly): the source
-//   reports zero with an explanatory note, never silently.
+// - A failing source records its error and the job continues; it finishes
+//   "done" with errors listed, never "failed" halfway (operator re-runs).
+// - Eval has NO durable store: reports zero with a note, never silently.
 
 import { kv } from "../state.ts";
 import { getTrace, listTraces } from "../trace.ts";

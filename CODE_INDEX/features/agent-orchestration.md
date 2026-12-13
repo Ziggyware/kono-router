@@ -37,13 +37,13 @@ Decompose requests into typed contracts, execute chunk DAGs with memory/ports ad
   - `host/ledger.ts`: `Ledger.emit` (L65–103), `Ledger.span` (L105–127), `Ledger.addNote` (L141–144), `Ledger.bump` (L129–131), `Ledger.elapsed` (L61–63), `Ledger.counters` (L133–135), `Ledger.summarize` (L146–160), `Ledger` (L37–161), `Ledger.droppedEvents` (L137–139), `LedgerInit` (L17–22), `SpanHandle` (L26–29), `MAX_EVENTS` (L33–33), `CounterName` (L35–35)
   - `host/support.ts`: `clampInt` (L31–33), `isRecord` (L35–37), `note` (L39–46), `preview` (L64–67), `tailCap` (L82–85), `safeStringify` (L127–135), `errText` (L144–147), `goalText` (L260–267), `withDeadline` (L205–227), `byteLen` (L50–52), `abortable` (L176–201), `digest` (L55–62), `clampNum` (L27–29), `shortId` (L249–251), `isAbort` (L137–142), `newTraceparent` (L253–257), `extractJson` (L89–125), `elide` (L71–80), `sleep` (L149–172), `raceSoft` (L231–246), `encoder` (L48–48), `DEFAULT_LIMITS` (L14–25)
   - `routes/agent-run/route.ts`: `registerAgentRun` (L119–263), `POST /v1/agent/run` (L120–262), `executeRun` (L12–108), `persistRun` (L111–113)
-  - `routes/chat/lifetime.ts`: `ChatLifetime.abort` (L146–152), `ChatLifetime.signal` (L78–78), `ChatLifetime.dispose` (L173–180), `optionalPreflight` (L184–199)
+  - `routes/chat/lifetime.ts`: `ChatLifetime.abort` (L149–155), `ChatLifetime.signal` (L78–78), `ChatLifetime.dispose` (L176–183), `optionalPreflight` (L187–202)
   - `routes/agent-run/internal.ts`: `toolName` (L163–165), `internalChat` (L64–110), `parsePlan` (L134–148), `parseVerdict` (L150–161), `ChatMessage` (L9–9), `ToolExec` (L11–11), `ChatResult` (L13–18), `Subtask` (L20–20), `Step` (L22–27), `RunState` (L29–33), `Hooks` (L35–38), `ChatCtx` (L41–46), `DegradedError` (L49–55), `extractJson` (L118–132)
   - `host/contracts.ts`: `Json` (L17–17), `CallPurpose` (L194–194), `PlanSource` (L340–340), `StageName` (L387–394), `ChunkKind` (L322–322), `Chunk` (L324–338), `ChunkPlan` (L342–354), `TaskClass` (L26–33), `Severity` (L53–53), `Note` (L57–62), `HostContext` (L64–73), `ToolDecl` (L75–80), `SamplingParams` (L82–100), `RequestLimits` (L102–123), `ToolsRequest` (L125–125), `HostRequest` (L127–154), `ChunkStatus` (L360–360), `ChunkResult` (L362–374), `Assembled` (L376–381), `Role` (L19–19), `RoutingMode` (L23–23), `ToolCall` (L35–39), `ChatMessage` (L41–47), `CandidateRef` (L160–172), `RankQuery` (L174–182), `CandidatePort` (L184–188), `ModelCall` (L196–214), `ModelReply` (L216–226), `ModelPort` (L228–230), `ToolResult` (L236–244), `ToolRunOptions` (L246–250), `ToolPort` (L252–256), `PromptContributor` (L262–271), `ToolSelection` (L277–282), `PromptPart` (L284–289), `BudgetSplit` (L291–296), `BuildManifest` (L298–309), `BuiltRequest` (L311–316), `Phase` (L396–396), `HostEvent` (L398–415), `EventSink` (L417–417), `StageSummary` (L419–424), `RouteReport` (L430–451), `HostResponse` (L453–459), `Clock` (L465–467), `IdSource` (L469–471), `HostPorts` (L473–481), `HostRouter` (L483–488)
   - `ui/core.js`: `chatRequest` (L130–171)
   - `toolbox/rag-backfill-runs.ts`: `runChatSourceInner` (L269–337), `runToolSourceInner` (L339–405)
   - `toolbox/rag-backfill-workspace.ts`: `runWorkspaceKind` (L41–193), `runRepoCodeSource` (L198–268)
-  - `toolbox/rag-backfill.ts`: `runTraceSource` (L383–412), `runCatalogSource` (L414–460), `runSkillsSource` (L462–511)
+  - `toolbox/rag-backfill.ts`: `runTraceSource` (L381–410), `runCatalogSource` (L412–458), `runSkillsSource` (L460–509)
   - `ui/chat-complete.js`: `complete` (L41–320)
   - `ui/workspace-kit-harvest.js`: `WspReplyCode.blocks` (L17–34)
   - `scripts/live-verify.ts`: `fetchText` (L199–206), `fetchStreamText` (L208–226)
@@ -51,7 +51,7 @@ Decompose requests into typed contracts, execute chunk DAGs with memory/ports ad
   - `ui/improvement-loop.js`: `improvementTick` (L16–20)
   - `routes/protocols/a2a.ts`: `runTask` (L55–108), `a2aSendStream` (L158–203)
   - `toolbox/vec.ts`: `embed` (L34–58)
-- **Tests (77):**
+- **Tests (78):**
   - `tests/boost_comparison_test.mjs :: cancellation during model request refunds the interrupted attempt`
   - `tests/boost_upstream_test.mjs :: user cancellation remains cancellation, not an upstream failure`
   - `tests/chat_activity_test.mjs :: activity follows actual tool and model stages, and detects incomplete streams`
@@ -61,6 +61,7 @@ Decompose requests into typed contracts, execute chunk DAGs with memory/ports ad
   - `tests/chat_activity_test.mjs :: read-idle after executed tools stays partial and is never retried`
   - `tests/chat_activity_test.mjs :: read-idle timeout ends the turn partial: no idle auto-continuation, no help text`
   - `tests/chat_ask_user_gate_test.ts :: ui: dashboard opts in and never auto-executes ask_user`
+  - `tests/chat_fastfail_followups_test.ts :: F3: reasoning mode defaults to 90s silence budget; explicit env wins`
   - `tests/chat_fastfail_packet_c_test.ts :: hard bound aborts a run with no usable output as a timeout, not budget exhaustion`
   - `tests/chat_fastfail_packet_c_test.ts :: hard bound is capped at the wall budget`
   - `tests/chat_fastfail_packet_c_test.ts :: requestError names the hard bound as a timeout, distinct from budget exhaustion`

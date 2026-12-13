@@ -300,6 +300,6 @@ function taskEntryHtml(tasks, m, ctx) {
   const open = typeof tlIsOpen === "function" ? tlIsOpen(m, key, false) : false;
   const running = list.some((t) => t.status === "active");
   const counts = taskCountsText(list);
-  return `<div class="tl-entry" data-tl-key="${key}"><button type="button" class="tl-row-btn${running ? " tl-running" : ""}" data-tl-key="${key}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-lbl">Tasks</span>${counts ? `<span class="tl-tools">${esc(counts)}</span>` : ""}</button><div class="tl-body"${open ? "" : " hidden"}><div class="tl-task-list">${list.map(taskRowHtml).join("")}</div></div></div>`;
+  return `<div class="tl-entry" data-tl-key="${key}"><button type="button" class="tl-row-btn kono-collapse-btn${running ? " tl-running" : ""}" data-tl-key="${key}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-lbl">Tasks</span>${counts ? `<span class="tl-tools">${esc(counts)}</span>` : ""}</button><div class="tl-body kono-collapse-body"${open ? "" : " hidden"}><div class="tl-task-list">${list.map(taskRowHtml).join("")}</div></div></div>`;
 }
 // ---- end chat tasks ----

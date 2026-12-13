@@ -14,7 +14,7 @@ import { requireAdmin } from "../engine/core.ts";
 import { forgeTool, retireForgedTool } from "../engine/mesh.ts";
 import { lineageView, speciationOverview, runEvolutionCycle, promoteVariantManual, retireVariantById, setPin } from "../engine/speciation.ts";
 import { toolSkillsSnapshot, toolPlaneEnabled, maxToolRounds, toolNamespace, toolPlaneTotals, logErr, errText } from "../util.ts";
-import { refreshDisabledTools, isToolDisabled, setToolDisabledDurable, canonicalDisabledName } from "../tool-plane/disabled.ts";
+import { refreshDisabledTools, isToolDisabled, setToolDisabledDurable, canonicalDisabledName, listDisabledTools, DISABLED_TOOL_PREFIX } from "../tool-plane/disabled.ts";
 
 
 
@@ -340,6 +340,47 @@ honoApp.post("/v1/tools/:name/pin", requireAdmin, async (c) => {
 // means the KV write failed and the change is in-process only. Peer
 // instances converge on their next KV refresh (≤30 s), not instantly.
 // ---------------------------------------------------------------------------
+
+// Enumerate the disabled set. Without this a disabled tool vanished
+// from GET /v1/tools with no way to discover it again — the dashboard
+// had to remember names itself to offer re-enable. Admin only (the
+// list reveals admin/forged tool metadata GET /v1/tools hides from
+// non-admins). A name whose tool no longer exists (forged tool retired
+// while disabled) is still listed with `known: false` so the stale row
+// is visible — and POST /v1/tools/:name/enable clears it.
+honoApp.get("/v1/tools/disabled", requireAdmin, async (c) => {
+  await hydrateForgedTools().catch(logErr);
+  await refreshDisabledTools().catch(logErr);
+  const disabledAt = new Map<string, number>();
+  try {
+    for await (const entry of kv.list<{ name?: unknown; disabled_at?: unknown }>({ prefix: [DISABLED_TOOL_PREFIX] })) {
+      if (typeof entry.value?.name === "string" && typeof entry.value.disabled_at === "number") {
+        disabledAt.set(canonicalDisabledName(entry.value.name), entry.value.disabled_at);
+      }
+    }
+  } catch (err) {
+    // disabled_at is metadata, not enforcement: a KV read failure still
+    // lists the in-process set, just without timestamps.
+    console.error("disabled tool list KV read:", err);
+  }
+  const byName = new Map(listTools().map((t) => [t.name, t]));
+  const data = listDisabledTools().map((name) => {
+    const t = byName.get(name);
+    return {
+      name,
+      disabled: true,
+      known: Boolean(t),
+      kind: t?.kind ?? null,
+      description: t?.description ?? null,
+      aliases: t?.aliases ?? [],
+      deterministic: t?.deterministic ?? false,
+      admin: t?.admin ?? false,
+      dynamic: t?.dynamic ?? false,
+      disabled_at: disabledAt.get(name) ?? null,
+    };
+  });
+  return c.json({ object: "list", count: data.length, names: data.map((t) => t.name), data });
+});
 
 honoApp.post("/v1/tools/:name/disable", requireAdmin, async (c) => {
   const result = await setToolDisabledDurable(c.req.param("name"), true);

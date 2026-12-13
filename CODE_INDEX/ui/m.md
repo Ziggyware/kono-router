@@ -9,8 +9,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 4 files.
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
 | `#36 ui/media.js` | 8303 | 153 | 9 | `images`, `chat-completions` | // MEDIA // Provides globals: `gallery, genMedia, genOnce, imageSettings, loadMediaPrefs, mBusy, mLoop, mediaModelsLoaded`… |
-| `#37 ui/models.js` | 3538 | 62 | 6 | `dashboard-shell`, `routing-mesh` | Model choices shared by chat and generation settings. Provides globals: `IMAGE_GROUP, LANE_GROUP, LANE_IDS, catalog, cleanVendor, groupedModels, leafModelName, modelVendor`… |
 | `#38 ui/models-budget.js` | 3300 | 44 | 6 | `dashboard-shell` | Use the smallest advertised context; provider metadata is only a hint. Provides globals: `automaticBudget, chatTokenBudget, currentAutoCap, estimatePromptTokens, modelContext, updateModelHint` |
+| `#37 ui/models.js` | 3538 | 62 | 6 | `dashboard-shell`, `routing-mesh` | Model choices shared by chat and generation settings. Provides globals: `IMAGE_GROUP, LANE_GROUP, LANE_IDS, catalog, cleanVendor, groupedModels, leafModelName, modelVendor`… |
 | `#39 ui/models-picker.js` | 3065 | 46 | 3 | `dashboard-shell` | The model browser in Settings is driven by the composer #cmodel — the // single model source. There is no #pmodel anymore: picking a result sets // #cmodel (persisted under the "cmodel" store key, not a PARAM) and the // capability/context filters narrow the list. Provides globals: `chooseModel, closeModelResults, modelIndex, modelInput, modelMatches, modelResults, modelSearch, showModelResults` |
 
 ## Symbols
@@ -34,6 +34,17 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 4 files.
 | `mediaModelsLoaded` | let | 134–134 | 25 | `mediaModelsLoaded = false` | `images` | — | — |
 | `enter.media` | method (async) | 135–149 | 840 | `enter.media = async () => { if (mediaModelsLoaded) return; try { const all = (await req("/v1/models")).data ?? []; const img = all.filter((m) => String(m.owned_by).startsWith("kon…` | `chat-completions`, `dashboard-shell`, `workspace-vfs` | $, esc, req | ← test: generation settings expose and assemble common sampling controls (tests/ui_quality_test.ts) · uses: $, esc, ?id, ?ids, req |
 
+### `ui/models-budget.js` (3.2 KB, 44 lines)
+
+| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
+| --- | --- | --- | ---: | --- | --- | --- | --- |
+| `modelContext` | function | 2–5 | 228 | `modelContext(models, id)` | `dashboard-shell` | — | ← test: model budgets use the smallest exact context and never invent one (tests/ui_quality_test.ts), chatTokenBudget, updateModelHint · uses: ?m |
+| `estimatePromptTokens` | function | 6–10 | 365 | `estimatePromptTokens(messages, system, toolsText = "")` | `dashboard-shell`, `chat-completions` | textOf, wire | ← test: token estimate accounts for conversation and tool schema (tests/ui_quality_test.ts), chatTokenBudget, updateModelHint · uses: ?m, textOf, wire |
+| `automaticBudget` | function | 11–20 | 755 | `automaticBudget(context, estimatedInput, cap = KONO_CONFIG.generation.automaticBudgetCap)` | `dashboard-shell` | — | ← test: model budgets use the smallest exact context and never invent one (tests/ui_quality_test.ts), chatTokenBudget, updateModelHint · uses: KONO_CONFIG |
+| `chatTokenBudget` | function | 21–25 | 290 | `chatTokenBudget(messages, system, cap = KONO_CONFIG.generation.automaticBudgetCap)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, automaticBudget, estimatePromptTokens, modelContext | uses: $, catalog |
+| `currentAutoCap` | function | 27–32 | 405 | `currentAutoCap()` | `dashboard-shell`, `chat-completions` | currentBehaviorSelections, deriveSettings, overridesFromSelections, readSelectedModes | ← updateModelHint · uses: KONO_CONFIG, currentBehaviorSelections, deriveSettings, overridesFromSelections, readSelectedModes |
+| `updateModelHint` | function | 33–43 | 1101 | `updateModelHint()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, kfmt, automaticBudget, currentAutoCap, estimatePromptTokens, modelContext | ← loadConversation (ui/library.js), chooseModel (ui/models-picker.js) · uses: $, catalog, conv, kfmt |
+
 ### `ui/models.js` (3.5 KB, 62 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
@@ -48,17 +59,6 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 4 files.
 | `modelVendor` | arrow | 24–30 | 255 | `modelVendor = (m)` | `dashboard-shell` | cleanVendor | ← groupedModels |
 | `groupedModels` | function | 31–55 | 1487 | `groupedModels(models)` | `dashboard-shell` | LANE_IDS, leafModelName, modelVendor, routePreference | ← test: model list: a bare model:modifier id groups with its base name (tests/model_list_test.ts), test: model list: lanes and image lead, providers follow alphabetically (tests/model_list_test.ts), test: model list: one option per routable id, whatever provider serves it (tests/model_list_test.ts), test: model list: provider/subprovider/model:modifier groups on the bare model name (tests/model_list_test.ts) +4 · uses: ?a, ?b, ?g, ?it |
 | `renderModelList` | function | 56–61 | 343 | `renderModelList(models)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, esc, groupedModels | ← test: model list: rendered options carry a grouped label (tests/model_list_test.ts) · uses: $, esc, ?items |
-
-### `ui/models-budget.js` (3.2 KB, 44 lines)
-
-| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
-| --- | --- | --- | ---: | --- | --- | --- | --- |
-| `modelContext` | function | 2–5 | 228 | `modelContext(models, id)` | `dashboard-shell` | — | ← test: model budgets use the smallest exact context and never invent one (tests/ui_quality_test.ts), chatTokenBudget, updateModelHint · uses: ?m |
-| `estimatePromptTokens` | function | 6–10 | 365 | `estimatePromptTokens(messages, system, toolsText = "")` | `dashboard-shell`, `chat-completions` | textOf, wire | ← test: token estimate accounts for conversation and tool schema (tests/ui_quality_test.ts), chatTokenBudget, updateModelHint · uses: ?m, textOf, wire |
-| `automaticBudget` | function | 11–20 | 755 | `automaticBudget(context, estimatedInput, cap = KONO_CONFIG.generation.automaticBudgetCap)` | `dashboard-shell` | — | ← test: model budgets use the smallest exact context and never invent one (tests/ui_quality_test.ts), chatTokenBudget, updateModelHint · uses: KONO_CONFIG |
-| `chatTokenBudget` | function | 21–25 | 290 | `chatTokenBudget(messages, system, cap = KONO_CONFIG.generation.automaticBudgetCap)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, automaticBudget, estimatePromptTokens, modelContext | uses: $, catalog |
-| `currentAutoCap` | function | 27–32 | 405 | `currentAutoCap()` | `dashboard-shell`, `chat-completions` | currentBehaviorSelections, deriveSettings, overridesFromSelections, readSelectedModes | ← updateModelHint · uses: KONO_CONFIG, currentBehaviorSelections, deriveSettings, overridesFromSelections, readSelectedModes |
-| `updateModelHint` | function | 33–43 | 1101 | `updateModelHint()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, kfmt, automaticBudget, currentAutoCap, estimatePromptTokens, modelContext | ← loadConversation (ui/library.js), chooseModel (ui/models-picker.js) · uses: $, catalog, conv, kfmt |
 
 ### `ui/models-picker.js` (3.0 KB, 46 lines)
 

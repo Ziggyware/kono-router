@@ -20,7 +20,7 @@ Canonical interfaces/types, runtime constants and breaker/cache maps, stale-whil
   - `tool-plane/helpers.ts`: `Lru.clear` (L36–38)
   - `catalog-sync.ts`: `ensureCatalogSynced` (L22–39), `startBackgroundCatalogSync` (L8–20), `lastSyncCheckMemory` (L5–5), `catalogSyncInFlight` (L6–6)
   - `routes/compile.ts`: `POST /v1/agent/compile` (L14–88)
-  - `routes/tools.ts`: `GET /v1/tools` (L74–125), `POST /v1/tools/execute` (L162–256)
+  - `routes/tools.ts`: `GET /v1/tools` (L74–131), `POST /v1/tools/execute` (L168–262), `GET /v1/tools/disabled` (L351–383)
   - `toolbox/testing/probe.ts`: `waitForRuntimeReport` (L36–68), `requestProbe` (L16–20), `takeProbe` (L23–29)
   - `routes/chat-learning.ts`: `loadStrategyArms` (L17–20), `saveDecision` (L51–70)
   - `engine/providers/candidates.ts`: `getRankedCandidates` (L17–57), `runResurrectionProbe` (L251–299), `endpointCoverage` (L146–188)
@@ -33,7 +33,6 @@ Canonical interfaces/types, runtime constants and breaker/cache maps, stale-whil
   - `routes/chat/idle.ts`: `routingHeartbeatMs` (L15–15)
   - `routes/images.ts`: `generateViaPollinations` (L75–96), `generateViaHorde` (L100–144), `POST /v1/images/generations` (L180–330)
   - `toolbox/files/checkpoint.ts`: `createSnapshot` (L22–48)
-  - `toolbox/peers.ts`: `callPeer` (L85–144)
   - `toolbox/skills.ts`: `recordSkillObservations` (L11–19)
   - `toolbox/testing/cases.ts`: `runnerHeartbeatFresh` (L25–28)
   - `state.ts`: `IMAGE_BLOCKED` (L242–242), `LEARNING_CELLS` (L178–178), `ARM_CELLS` (L181–181), `LESSONS` (L187–187)
@@ -49,7 +48,7 @@ Canonical interfaces/types, runtime constants and breaker/cache maps, stale-whil
   - `toolbox/vector.ts`: `remoteEmbed` (L18–37)
   - `toolbox/web/fetch.ts`: `httpFetch` (L83–182)
   - `toolbox/web/search.ts`: `searchDDG` (L49–64), `searchDDGLite` (L66–78), `searchMojeek` (L80–92)
-  - `engine/deadline.ts`: `preflightSpecialistMs` (L294–296)
+  - `engine/deadline.ts`: `preflightSpecialistMs` (L315–317)
   - `types.ts`: `MeshModelRecord` (L4–40), `LearningCellRecord` (L42–46), `ArmCellRecord` (L48–51), `StoredDecision` (L53–59), `PendingDecision` (L61–75), `ForgedToolDef` (L77–94), `RoutingMode` (L96–96), `CompletionResult` (L98–109), `CompletionOptions` (L111–130), `ToolCallDelta` (L132–137), `Delta` (L139–148), `UpstreamStream` (L150–156), `ProviderSpec` (L158–174), `Json` (L176–176), `ServiceJsonEndpoint` (L178–191), `ServiceJsonRegistry` (L193–198), `ScoredCandidate` (L200–223), `RankOptions` (L225–237)
 - **Tests (21):**
   - `tests/chat_deadline_visibility_test.ts :: quiet SSE waits publish deadline frames without pulling the source twice`

@@ -14,6 +14,8 @@ export interface RoutingStatus {
   tierStartedAt?: number;
   candidates?: number;
   winner?: string;
+  /** Provider of the winning tuple (F8: winner alone is a tuple id). */
+  winnerProvider?: string;
   lastFailure?: { kind: string; message: string; at: number };
   benchRetry?: { attempt: number; lifted: number; waitMs: number; at: number };
 }

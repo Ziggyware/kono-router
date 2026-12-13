@@ -8,15 +8,28 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `tests/jsdom_harness.ts` | 962 | 28 | 1 | — | Shared jsdom loader for the [ui] DOM tests. // // jsdom is a declared devDependency (package.json, pinned by deno.lock); // `deno install` materializes it into node_modules, and that pinned copy // is preferred so every [ui] test runs the same DOM implementation. Exports: `loadJsdom` |
+| `tests/jsdom_harness.ts` | 8743 | 237 | 9 | — | Shared jsdom loader + harness-with-reset for the [ui] DOM tests. // // jsdom is a declared devDependency (package.json, pinned by deno.lock); // `deno install` materializes it into node_modules, and that pinned copy // is preferred so every [ui] test runs the same DOM implementat Exports: `SharedUiHarness, SharedUiHarnessOptions, compiledUiScript, createSharedUiHarness, loadJsdom, readUiSource, runUiSlices` |
 
 ## Symbols
 
-### `tests/jsdom_harness.ts` (962 B, 28 lines)
+### `tests/jsdom_harness.ts` (8.5 KB, 237 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `cached` | let | 13–13 | 23 | `cached: any \| undefined` | — | — | — |
-| `loadJsdom` | function (exp) | 15–27 | 291 | `loadJsdom(): any` | — | — | uses: createRequire, ?meta |
+| `cached` | let | 38–38 | 23 | `cached: any \| undefined` | — | — | — |
+| `loadJsdom` | function (exp) | 40–52 | 291 | `loadJsdom(): any` | — | — | uses: createRequire, ?meta |
+| `sourceCache` | const | 59–59 | 48 | `sourceCache = new Map<string, Promise<string>>()` | — | — | ← readUiSource |
+| `readUiSource` | function (exp) | 60–67 | 231 | `readUiSource(path: string): Promise<string>` | — | sourceCache | ← compiledUiScript, makeEditor (tests/ui_dom_jsdom_test.ts) · uses: ?meta |
+| `scriptCache` | const | 69–69 | 51 | `scriptCache = new Map<string, Promise<vm.Script>>()` | — | — | ← compiledUiScript |
+| `compiledUiScript` | function (exp) | 70–77 | 253 | `compiledUiScript(path: string): Promise<vm.Script>` | — | readUiSource, scriptCache | ← runUiSlices · uses: vm |
+| `runUiSlices` | function (exp async) | 79–81 | 164 | `async runUiSlices(ctx: vm.Context, paths: string[]): Promise<void>` | — | compiledUiScript | ← createSharedUiHarness |
+| `SharedUiHarness` | interface (exp) | 85–93 | 165 | `interface SharedUiHarness` | — | — | — |
+| `SharedUiHarnessOptions` | interface (exp) | 95–106 | 516 | `interface SharedUiHarnessOptions` | — | — | — |
+| `defaultFetch` | arrow | 108–112 | 142 | `defaultFetch = ()` | — | — | — |
+| `installWindowStubs` | function | 114–137 | 893 | `installWindowStubs(w: any, fetchImpl: (url: string) => Promise<Response> \| Response): void` | — | — | ← createSharedUiHarness |
+| `Snapshot` | interface | 139–143 | 140 | `interface Snapshot` | — | — | — |
+| `takeSnapshot` | function | 145–159 | 527 | `takeSnapshot(w: any): Snapshot` | — | — | ← createSharedUiHarness · uses: ?el |
+| `restoreSnapshot` | function | 161–174 | 628 | `restoreSnapshot(w: any, snap: Snapshot): void` | — | Lru.clear | ← createSharedUiHarness · uses: ?el, ?saved |
+| `createSharedUiHarness` | function (exp) | 181–236 | 1777 | `createSharedUiHarness(jsdom: any, opts: SharedUiHarnessOptions): () => Promise<SharedUiHarness>` | — | installWindowStubs, restoreSnapshot, runUiSlices, takeSnapshot | uses: ?dom, ?fetchCalls, ?harness, vm, ?w |
 
 ## Test suite index

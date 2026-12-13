@@ -51,7 +51,7 @@ const buffered = async (): Promise<Response> => {
           const checkpointNow = async (
             status: RunStatus,
             snap: { streamedText: string; finishReason?: string; force?: boolean },
-          ): Promise<{ ok: boolean; seq: number }> => {
+          ): Promise<{ ok: boolean; seq: number; reason?: string }> => {
             const { result, savedAtMs } = await checkpointTurn({
               runId: state.runId,
               owner: state.owner,
@@ -76,7 +76,8 @@ const buffered = async (): Promise<Response> => {
             });
             state.lastCheckpointSavedAt = savedAtMs;
             if (result.ok) state.checkpointSeq = result.seq;
-            return { ok: result.ok, seq: result.seq };
+            // F7: propagate the save-failure reason to callers.
+            return { ok: result.ok, seq: result.seq, reason: result.reason };
           };
           let lastToolVerdict: ToolCallVerdict | null = null;
           const toolLog: BufferedToolLogEntry[] = [];
@@ -116,8 +117,10 @@ const buffered = async (): Promise<Response> => {
                   ? ((seenCalls.size > 0 || toolRound > 0) ? "resume" : "failover")
                   : gatewayCutoffDisposition(e, { streamedChars: 0, toolRounds: toolRound, toolsExecuted: seenCalls.size });
                 if (disposition === "resume") {
-                  await checkpointNow("checkpointed", { streamedText: "", finishReason: "gateway_cutoff", force: true });
-                  throw new Error(`Gateway cutoff after tool work committed; run ${state.runId} checkpointed — resume it via POST /v1/chat/runs/${state.runId}/resume`);
+                  const cutSave = await checkpointNow("checkpointed", { streamedText: "", finishReason: "gateway_cutoff", force: true });
+                  throw new Error(cutSave.ok
+                    ? `Gateway cutoff after tool work committed; run ${state.runId} checkpointed — resume it via POST /v1/chat/runs/${state.runId}/resume`
+                    : `Gateway cutoff after tool work committed; checkpoint save failed for run ${state.runId}: ${cutSave.reason ?? "unknown save failure"}`);
                 }
               }
             }

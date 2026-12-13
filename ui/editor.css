@@ -147,3 +147,7 @@
 .wi-ctx-diff.del { color:var(--bad, #e5534b); }
 .wi-ctx-prev-acts { display:flex; gap:8px; justify-content:flex-end; padding:10px 12px; border-top:1px solid var(--fg); }
 .wi-ctx-prev-acts .btn { min-height:44px; border-radius:0; }
+/* Long-press suppression window (ui/editor-ctx-menu.js): only while a
+   touch hold is arming the context menu — native selection handles and
+   the iOS/Android callout stay down; removed on move/up/cancel. */
+textarea.wi-ctx-pressing { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
