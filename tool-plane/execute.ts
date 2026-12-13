@@ -242,9 +242,12 @@ export async function executeTool(name: string, rawArgs: unknown, options: Execu
 
   // Disabled tools are refused before any argument work or execution, so
   // a model that somehow still names one (stale preamble, explicit
-  // request) gets a clear refusal instead of a run. The refresh is
+  // request) gets a clear refusal instead of a run. The check reads the
+  // shared in-process set on every dispatch, so a disable/enable served
+  // by this instance applies to the very next call — no TTL wait. The
+  // refresh only reconciles peer-instance/restart state from KV and is
   // TTL-cached: after a cold start it costs a resolved promise, never a
-  // KV round-trip per call.
+  // KV round-trip per call, and it never clobbers a local change.
   await refreshDisabledTools();
   if (isToolDisabled(tool.name)) {
     return { ok: false, tool: tool.name, code: "TOOL_DISABLED", error: `tool "${tool.name}" is disabled`, ms: elapsed() };

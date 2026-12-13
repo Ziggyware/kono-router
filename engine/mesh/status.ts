@@ -64,7 +64,7 @@ export async function buildHealthPayload(): Promise<Json> {
     },
     security: {
       auth_enabled: Boolean(Deno.env.get("ROUTER_API_KEY")),
-      admin_guard_enabled: Boolean(Deno.env.get("ADMIN_SECRET")),
+      admin_guard_enabled: Boolean(Deno.env.get("ADMIN_SECRET")?.trim()),
       openrouter_free_enabled: Boolean(pickOpenRouterKey()),
       l1_cache_entries: L1_CACHE.size,
       service_json_load_error: serviceJsonLoadError,

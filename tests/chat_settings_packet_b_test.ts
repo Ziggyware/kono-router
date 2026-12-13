@@ -407,8 +407,8 @@ test("packet B e2e: a read-only turn refuses an undeclared fs_write while a decl
     assertEquals(attrs["kono.derived.rounds"], 4, "derived rounds 4");
     assertEquals(attrs["kono.derived.gate"], "off", "read-only turn derives gate off");
     assertEquals(attrs["kono.derived.readonly"], true, "read-only turn is marked readonly");
-    // Three tools were declared; an admin context adds retire_tool, so the
-    // count is env-dependent (3 without the admin secret, 4 with it unset).
+    // Three tools were declared; a presented admin secret would add
+    // retire_tool, so the count is env-dependent (3 here, 4 for an admin).
     assert((attrs["kono.derived.tools"] as number) >= 3, `at least the three declared tools: ${JSON.stringify(attrs)}`);
     const upstreamNames = ((seen[0].tools ?? []) as any[]).map((t) => t.function?.name);
     for (const n of ["fs_read", "calculate", "web_search"]) {

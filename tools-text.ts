@@ -234,6 +234,12 @@ export const TEXT_CALL_OPENERS = ["<tool_call>", "<function=", "<function_calls>
 
 export interface TextToolCall { name: string; arguments: Record<string, unknown> }
 
+/** The text dialects, named once here so the canonical parser
+ *  (tool-plane/call-parser.ts) can tag every lifted call with its origin. */
+export type TextDialect = "hermes-json" | "function-xml" | "attributed-xml" | "bar-token";
+
+export interface DetailedTextToolCall extends TextToolCall { dialect: TextDialect }
+
 
 
 // ---- the <|tool_call> dialect -------------------------------------------------
@@ -247,8 +253,8 @@ export interface TextToolCall { name: string; arguments: Record<string, unknown>
 
 export const BAR_STRING_DELIM = '<|"|>';
 
-export function parseBarToolCalls(text: string): { calls: TextToolCall[]; spans: Array<[number, number]> } {
-  const calls: TextToolCall[] = [];
+export function parseBarToolCalls(text: string): { calls: DetailedTextToolCall[]; spans: Array<[number, number]> } {
+  const calls: DetailedTextToolCall[] = [];
   const spans: Array<[number, number]> = [];
   const opener = /<\|tool_call\|?>/gi;
   for (let m; (m = opener.exec(text));) {
@@ -289,7 +295,7 @@ export function parseBarToolCalls(text: string): { calls: TextToolCall[]; spans:
     let spanEnd = blobEnd;
     const tail = /^\s*<\|\/tool_call\|?>/.exec(text.slice(spanEnd, spanEnd + 24));
     if (tail) spanEnd += tail[0].length;
-    calls.push({ name, arguments: args as Record<string, unknown> });
+    calls.push({ name, arguments: args as Record<string, unknown>, dialect: "bar-token" });
     spans.push([m.index, spanEnd]);
     opener.lastIndex = spanEnd;
   }
@@ -308,8 +314,10 @@ export function textArgValue(raw: string): unknown {
 
 
 
-/** Parse every text-format call in `text`; null when none parse. `rest` is the prose outside them. */
-export function parseTextToolCalls(text: string): { calls: TextToolCall[]; rest: string } | null {
+/** Parse every text-format call in `text`, each tagged with its dialect;
+ *  null when none parse. `rest` is the prose outside them. This is the
+ *  text adapter behind the canonical parser (tool-plane/call-parser.ts). */
+export function parseTextToolCallsDetailed(text: string): { calls: DetailedTextToolCall[]; rest: string } | null {
   // The <|tool_call> dialect is extracted first and its spans blanked
   // (length-preserving, so every index below still lines up); the XML/JSON
   // forms then run over what remains.
@@ -320,7 +328,7 @@ export function parseTextToolCalls(text: string): { calls: TextToolCall[]; rest:
     for (const [s, e] of bar.spans) for (let i = s; i < e; i++) if (chars[i] !== "\n") chars[i] = " ";
     working = chars.join("");
   }
-  const positioned: Array<{ at: number; call: TextToolCall }> = bar.calls.map((call, k) => ({ at: bar.spans[k][0], call }));
+  const positioned: Array<{ at: number; call: DetailedTextToolCall }> = bar.calls.map((call, k) => ({ at: bar.spans[k][0], call }));
   const block = /<tool_call>\s*([\s\S]*?)\s*(?:<\/tool_call>|$)|<function=([^>\s]+)>\s*([\s\S]*?)\s*(?:<\/function>|(?=<function=)|$)|<function_calls>\s*([\s\S]*?)\s*(?:<\/function_calls>|$)|<function\s([^>]*?)>\s*([\s\S]*?)\s*(?:<\/function>|$)|<invoke\s([^>]*?)>\s*([\s\S]*?)\s*(?:<\/invoke>|$)/gi;
   let rest = "";
   let last = 0;
@@ -344,6 +352,16 @@ export function parseTextToolCalls(text: string): { calls: TextToolCall[]; rest:
 
 
 
+/** Compat shape for existing callers/tests: same parse, dialect tag stripped.
+ *  New code should go through parseToolCalls in tool-plane/call-parser.ts. */
+export function parseTextToolCalls(text: string): { calls: TextToolCall[]; rest: string } | null {
+  const detailed = parseTextToolCallsDetailed(text);
+  if (!detailed) return null;
+  return { calls: detailed.calls.map(({ name, arguments: args }) => ({ name, arguments: args })), rest: detailed.rest };
+}
+
+
+
 export function tagAttr(attrs: string, key: string): string {
   const m = attrs.match(new RegExp(`${key}\\s*=\\s*"([^"]*)"|${key}\\s*=\\s*'([^']*)'|${key}\\s*=\\s*([^\\s>]+)`, "i"));
   return (m?.[1] ?? m?.[2] ?? m?.[3] ?? "").trim();
@@ -351,22 +369,22 @@ export function tagAttr(attrs: string, key: string): string {
 
 
 
-export function parseInvokeList(body: string): TextToolCall[] {
-  const out: TextToolCall[] = [];
+export function parseInvokeList(body: string): DetailedTextToolCall[] {
+  const out: DetailedTextToolCall[] = [];
   for (const m of body.matchAll(/<invoke\s([^>]*?)>\s*([\s\S]*?)\s*(?:<\/invoke>|$)/gi)) out.push(...parseInvokeBody(m[1], m[2]));
   return out;
 }
 
 
 
-export function parseInvokeBody(attrs: string, body: string): TextToolCall[] {
+export function parseInvokeBody(attrs: string, body: string): DetailedTextToolCall[] {
   const name = tagAttr(attrs, "name");
   return name ? parseAttributedBody(name, attrs, body) : [];
 }
 
 
 
-export function parseElementBody(attrs: string, body: string): TextToolCall[] {
+export function parseElementBody(attrs: string, body: string): DetailedTextToolCall[] {
   const name = tagAttr(attrs, "name");
   return name ? parseAttributedBody(name, attrs, body) : [];
 }
@@ -376,33 +394,33 @@ export function parseElementBody(attrs: string, body: string): TextToolCall[] {
 // Shared tail for the attribute forms: an `arguments` attribute holding a
 // JSON object wins when the body yields nothing; otherwise the body is
 // parameters or a JSON object, exactly like the <function=NAME> form.
-export function parseAttributedBody(name: string, attrs: string, body: string): TextToolCall[] {
+export function parseAttributedBody(name: string, attrs: string, body: string): DetailedTextToolCall[] {
   if (body.trim()) {
-    const fromBody = parseFunctionBody(name, body);
+    const fromBody = parseFunctionBody(name, body, "attributed-xml");
     if (fromBody.length) return fromBody;
   }
   const raw = tagAttr(attrs, "arguments");
   if (raw) {
-    try { const j = JSON.parse(raw); if (isPlainObject(j)) return [{ name, arguments: j as Record<string, unknown> }]; } catch { /* not JSON */ }
+    try { const j = JSON.parse(raw); if (isPlainObject(j)) return [{ name, arguments: j as Record<string, unknown>, dialect: "attributed-xml" }]; } catch { /* not JSON */ }
   }
-  return parseFunctionBody(name, body);
+  return parseFunctionBody(name, body, "attributed-xml");
 }
 
 
 
-export function parseCallBody(body: string): TextToolCall[] {
+export function parseCallBody(body: string): DetailedTextToolCall[] {
   const fn = body.match(/^<function=([^>\s]+)>\s*([\s\S]*?)\s*(?:<\/function>\s*)?$/i);
   if (fn) return parseFunctionBody(fn[1], fn[2]);
   try {
     const j = JSON.parse(body);
-    const one = (o: Record<string, unknown>): TextToolCall | null => {
+    const one = (o: Record<string, unknown>): DetailedTextToolCall | null => {
       const name = typeof o.name === "string" ? o.name : typeof (o.function as Json)?.name === "string" ? String((o.function as Json).name) : "";
       let args = o.arguments ?? o.parameters ?? (o.function as Json)?.arguments ?? {};
       if (typeof args === "string") { try { args = JSON.parse(args); } catch { return null; } }
-      return name && isPlainObject(args) ? { name, arguments: args as Record<string, unknown> } : null;
+      return name && isPlainObject(args) ? { name, arguments: args as Record<string, unknown>, dialect: "hermes-json" } : null;
     };
     const list = (Array.isArray(j) ? j : [j]).filter(isPlainObject).map(one);
-    return list.every(Boolean) ? (list as TextToolCall[]) : [];
+    return list.every(Boolean) ? (list as DetailedTextToolCall[]) : [];
   } catch {
     return [];
   }
@@ -410,11 +428,11 @@ export function parseCallBody(body: string): TextToolCall[] {
 
 
 
-export function parseFunctionBody(name: string, body: string): TextToolCall[] {
+export function parseFunctionBody(name: string, body: string, dialect: TextDialect = "function-xml"): DetailedTextToolCall[] {
   const params = [...body.matchAll(/<parameter\s*(?:=\s*([^>\s]+)|name\s*=\s*"([^"]+)"|name\s*=\s*'([^']+)'|name\s*=\s*([^>\s]+))\s*>([\s\S]*?)(?=<\/parameter>|<parameter[\s=>]|<\/function>|<\/tool_call>|<\/invoke>|$)(?:<\/parameter>)?/gi)]
     .map((p) => [p[1] ?? p[2] ?? p[3] ?? p[4], p[5]] as const);
-  if (params.length) return [{ name, arguments: Object.fromEntries(params.map(([k, v]) => [k, textArgValue(v)])) }];
+  if (params.length) return [{ name, arguments: Object.fromEntries(params.map(([k, v]) => [k, textArgValue(v)])), dialect }];
   const trimmed = body.trim();
-  if (!trimmed) return [{ name, arguments: {} }];
-  try { const j = JSON.parse(trimmed); return isPlainObject(j) ? [{ name, arguments: j }] : []; } catch { return []; }
+  if (!trimmed) return [{ name, arguments: {}, dialect }];
+  try { const j = JSON.parse(trimmed); return isPlainObject(j) ? [{ name, arguments: j, dialect }] : []; } catch { return []; }
 }

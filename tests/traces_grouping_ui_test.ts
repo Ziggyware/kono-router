@@ -5,7 +5,7 @@
 // requirements (no wholesale rebuild on span events, flame lazy on expand,
 // inspector rehouse, CSS injection, index.html markup) are asserted from
 // the shipped source text.
-import { createRequire } from "node:module";
+import { loadJsdom } from "./jsdom_harness.ts";
 import vm from "node:vm";
 import { readUiBundle } from "./ui_src.ts";
 
@@ -410,14 +410,8 @@ Deno.test("live tail + styles: no wholesale rebuild on span events; tr- CSS inje
 // Real DOM/focus assertions for the inspector tab switch: the real ui/traces.js
 // runs inside JSDOM + node:vm against the real index.html markup, with the
 // app globals it needs stubbed on the window.
-// Run with jsdom available: npm install --prefix /tmp/tools --no-save jsdom@25
-// deno-lint-ignore no-explicit-any
-let jsdomMod: any = null;
-try {
-  jsdomMod = createRequire("/tmp/tools/package.json")("jsdom");
-} catch {
-  try { jsdomMod = createRequire(import.meta.url)("jsdom"); } catch { /* optional local dep */ }
-}
+// jsdom is a devDependency: run `deno install` first (see tests/jsdom_harness.ts).
+const jsdomMod = loadJsdom();
 
 // deno-lint-ignore no-explicit-any
 async function makeTracesDomHarness(): Promise<{ dom: any; w: any; run: (expr: string) => any; close: () => void }> {
@@ -434,6 +428,7 @@ async function makeTracesDomHarness(): Promise<{ dom: any; w: any; run: (expr: s
   w.highlightCode = (t: string) => w.esc(t);
   w.req = async () => ({});
   w.toast = () => {};
+  w.vizOnTheme = () => {}; // ui/viz-frame.js, loaded before traces in index.html but not in this bundle
   w.go = () => {};
   w.cmd = () => {};
   w.enter = {};

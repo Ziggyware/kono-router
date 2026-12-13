@@ -24,6 +24,7 @@ import type {
   ToolsRequest,
 } from "./contracts.ts";
 import type { Ledger } from "./ledger.ts";
+import { canonicalArgumentsText, parseStructuredToolCalls } from "../tool-plane/call-parser.ts";
 import {
   DEFAULT_LIMITS,
   clampInt,
@@ -104,20 +105,18 @@ function flattenContent(content: unknown): { text: string; images: number } {
 
 function normalizeToolCalls(raw: unknown): ToolCall[] | undefined {
   if (!Array.isArray(raw)) return undefined;
-  const out: ToolCall[] = [];
-  for (const item of raw) {
-    if (!isRecord(item)) continue;
-    const fn = isRecord(item.function) ? item.function : item;
-    const name = typeof fn.name === "string" ? fn.name.trim() : "";
-    if (!name) continue;
-    const args =
-      typeof fn.arguments === "string" ? fn.arguments : JSON.stringify(fn.arguments ?? {});
-    out.push({
-      id: typeof item.id === "string" && item.id ? item.id : `call_${shortId()}`,
-      type: "function",
-      function: { name, arguments: args },
-    });
-  }
+  // Canonical native-dialect parse with intake's policy: names trimmed,
+  // nameless calls dropped, arguments read from function.arguments only
+  // (no parameters fallback at this layer), random id when upstream
+  // omitted one (intake history is not checkpoint-matched).
+  const out = parseStructuredToolCalls(raw, {
+    trimName: true,
+    argumentKeys: ["function.arguments"],
+  }).map((call) => ({
+    id: call.id ? call.id : `call_${shortId()}`,
+    type: "function" as const,
+    function: { name: call.name, arguments: canonicalArgumentsText(call) },
+  }));
   return out.length > 0 ? out : undefined;
 }
 

@@ -15,6 +15,7 @@ import { executeOwnedToolCalls } from "../chat-dispatch.ts";
 import { MAX_TOOL_CALLS_PER_ROUND, capToolBatch, synthesizeCallId } from "./checkpoint.ts";
 import type { PendingToolCall, RunStatus } from "./checkpoint.ts";
 import { toolRoundDisplay } from "./tool-display.ts";
+import { toolCallView } from "../../tool-plane/call-parser.ts";
 import type { ChatSetup } from "./setup.ts";
 import type { ChatRequestState } from "./state.ts";
 
@@ -33,6 +34,9 @@ export interface BufferedToolLogEntry {
   result_truncated?: boolean;
   assistant_content?: string;
   assistant_truncated?: boolean;
+  thinking?: string;
+  thinking_truncated?: boolean;
+  name?: string;
 }
 
 export interface BufferedToolRoundResult {
@@ -85,14 +89,13 @@ export async function runBufferedToolRound(opts: {
     id: call.id ?? synthesizeCallId(toolRound + 1, MAX_TOOL_CALLS_PER_ROUND + i),
   }));
   pendingCalls = deferred.map((call) => ({
-    id: call.id, name: call.function?.name ?? "tool",
-    arguments: call.function?.arguments ?? "", round: toolRound + 1, state: "pending" as const,
+    ...toolCallView(call), id: call.id, round: toolRound + 1, state: "pending" as const,
     note: "deferred: batch exceeded 32 calls per round",
   }));
   const outcome = await state.lifetime.wait(async () => (executeOwnedToolCalls(roundCalls, { span: roundSpan, signal: master.signal, admin: isAdminContext(opts.c), clientNames: clientToolNames, runId: state.runId, caps: toolCaps(opts.c, state.reqModel, (opts.body as Record<string, unknown>).kono_runner === true), declaredTools: opts.declaredTools })));
   if (outcome.loop) {
     for (const call of roundCalls) opts.seenCalls.add(call.id);
-    opts.toolLog.push(...toolRoundDisplay(outcome, res.toolCalls ?? [], res.content).map((entry) => ({ ...entry, round: toolRound + 1 })));
+    opts.toolLog.push(...toolRoundDisplay(outcome, res.toolCalls ?? [], res.content, res.reasoningContent ?? "").map((entry) => ({ ...entry, round: toolRound + 1 })));
     roundSpan.end("ok", {
       executed: outcome.executed.length,
       failures: outcome.executed.filter((e) => !e.ok).length,

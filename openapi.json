@@ -2305,7 +2305,7 @@
             "adminSecret": []
           }
         ],
-        "description": "Requires a nonempty server ADMIN_SECRET and matching x-admin-secret, even when legacy admin routes allow unauthenticated access. Excludes credentials, URLs, arbitrary variables and startup-only options. Runtime changes affect only this process and are lost on restart. Deployment environment is not modified.",
+        "description": "Requires a nonempty server ADMIN_SECRET and matching x-admin-secret, admin routes are fail-closed without a server secret. Excludes credentials, URLs, arbitrary variables and startup-only options. Runtime changes affect only this process and are lost on restart. Deployment environment is not modified.",
         "operationId": "getRuntimeEnvironment",
         "summary": "Read allowlisted live environment settings",
         "responses": {
@@ -2361,7 +2361,7 @@
             "adminSecret": []
           }
         ],
-        "description": "Requires a nonempty server ADMIN_SECRET and matching x-admin-secret, even when legacy admin routes allow unauthenticated access. Excludes credentials, URLs, arbitrary variables and startup-only options. Runtime changes affect only this process and are lost on restart. Deployment environment is not modified.",
+        "description": "Requires a nonempty server ADMIN_SECRET and matching x-admin-secret, admin routes are fail-closed without a server secret. Excludes credentials, URLs, arbitrary variables and startup-only options. Runtime changes affect only this process and are lost on restart. Deployment environment is not modified.",
         "operationId": "updateRuntimeEnvironment",
         "summary": "Apply validated non-secret process environment changes",
         "requestBody": {
@@ -2993,7 +2993,7 @@
         ],
         "operationId": "ragDeleteCollection",
         "summary": "Delete a RAG collection (admin)",
-        "description": "Purges all chunks and metadata for the collection in the caller's session namespace. Requires the admin secret (x-admin-secret) when ADMIN_SECRET is configured.",
+        "description": "Purges all chunks and metadata for the collection in the caller's session namespace. Requires a configured ADMIN_SECRET and matching x-admin-secret; admin routes are disabled (403) when ADMIN_SECRET is unset.",
         "security": [
           {
             "bearerAuth": []
@@ -3033,7 +3033,7 @@
         ],
         "operationId": "ragReindexCollection",
         "summary": "Re-embed a RAG collection under the current model (admin)",
-        "description": "Re-embeds every chunk of the named collection with the current embedder and rewrites it in place (same content-addressed id, new vector). This is the repair path for silent lexical-only degradation: chunks whose dims do not match the current model score dense = -1. Returns before/after counts plus dimension_mismatch_fixed. Requires the admin secret (x-admin-secret) when ADMIN_SECRET is configured.",
+        "description": "Re-embeds every chunk of the named collection with the current embedder and rewrites it in place (same content-addressed id, new vector). This is the repair path for silent lexical-only degradation: chunks whose dims do not match the current model score dense = -1. Returns before/after counts plus dimension_mismatch_fixed. Requires a configured ADMIN_SECRET and matching x-admin-secret; admin routes are disabled (403) when ADMIN_SECRET is unset.",
         "security": [
           {
             "bearerAuth": []
@@ -3083,7 +3083,7 @@
         ],
         "operationId": "ragBackfill",
         "summary": "Start an async RAG backfill job (admin)",
-        "description": "Indexes the kind collections (rag-chat, rag-tool, rag-code, rag-docs, rag-trace, rag-eval) from durable sources into the caller's session namespace. Runs async: returns 202 with job_id immediately; poll GET /v1/rag/jobs/{id} for progress. Sources run in order and checkpoint after each one, so a job can be resumed with resume_job_id. Chat/tool sources gate runs by owner_hash (another owner's runs are counted, never indexed). Bounded per run by max_chunks (default 1000 new chunks) and max_files (default 200). Requires the admin secret (x-admin-secret) when ADMIN_SECRET is configured.",
+        "description": "Indexes the kind collections (rag-chat, rag-tool, rag-code, rag-docs, rag-trace, rag-eval) from durable sources into the caller's session namespace. Runs async: returns 202 with job_id immediately; poll GET /v1/rag/jobs/{id} for progress. Sources run in order and checkpoint after each one, so a job can be resumed with resume_job_id. Chat/tool sources gate runs by owner_hash (another owner's runs are counted, never indexed). Bounded per run by max_chunks (default 1000 new chunks) and max_files (default 200). Requires a configured ADMIN_SECRET and matching x-admin-secret; admin routes are disabled (403) when ADMIN_SECRET is unset.",
         "security": [
           {
             "bearerAuth": []
@@ -3198,7 +3198,7 @@
         ],
         "operationId": "ragBackfillJob",
         "summary": "Poll a RAG backfill job (admin)",
-        "description": "Returns the job record: status, per-source counts (files scanned/indexed, chunks added, dupes skipped, errors), embed model, checkpoint cursor and finished time. Requires the admin secret (x-admin-secret) when ADMIN_SECRET is configured.",
+        "description": "Returns the job record: status, per-source counts (files scanned/indexed, chunks added, dupes skipped, errors), embed model, checkpoint cursor and finished time. Requires a configured ADMIN_SECRET and matching x-admin-secret; admin routes are disabled (403) when ADMIN_SECRET is unset.",
         "security": [
           {
             "bearerAuth": []
@@ -3237,6 +3237,118 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/v1/chat/runs/{id}/question-answer": {
+      "post": {
+        "tags": [
+          "inference"
+        ],
+        "operationId": "answerChatRunQuestion",
+        "summary": "Answer a held ask_user question",
+        "description": "Resolves one ask_user question the streaming loop is holding (request sent with kono_ask_user:true). The question arrives as a kono:{type:\"question\"} SSE frame; answering (or skipped:true) unblocks the suspended run with the outcome as the ask_user tool result. Resolution is exactly once: a duplicate/stale answer is 409 question_already_resolved, an answer after KONO_ASK_USER_MS (default 300s) is 409 question_expired and the model receives a timed_out result. Owner-checked; a foreign owner gets 404.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "call_id"
+                ],
+                "properties": {
+                  "call_id": {
+                    "type": "string",
+                    "description": "Tool call id from the question SSE frame."
+                  },
+                  "answer": {
+                    "type": "string",
+                    "maxLength": 4000
+                  },
+                  "skipped": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Run or question not found (foreign owners see 404)."
+          },
+          "409": {
+            "description": "Question already resolved or expired."
+          }
+        }
+      }
+    },
+    "/v1/chat/runs/{id}/questions": {
+      "get": {
+        "tags": [
+          "inference"
+        ],
+        "operationId": "listChatRunQuestions",
+        "summary": "List a run's ask_user questions",
+        "description": "Reattach listing for wait-for-human questions: pending questions can be re-shown after a reload or restart, resolved ones carry their outcome. Expired pending questions resolve to timed_out. Owner-checked; a foreign owner gets 404.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Run or question not found (foreign owners see 404)."
+          },
+          "409": {
+            "description": "Question already resolved or expired."
           }
         }
       }
@@ -5000,13 +5112,20 @@
       },
       "ToolDisableState": {
         "type": "object",
-        "description": "Resulting disable state after POST /v1/tools/{name}/disable or /enable. A disabled tool is hidden from GET /v1/tools (registry and wire projection) and refused by POST /v1/tools/execute with code TOOL_DISABLED until enabled.",
+        "description": "Resulting disable state after POST /v1/tools/{name}/disable or /enable. Applies instantly in the serving instance (the agent loop checks on every dispatch) and writes through to KV; peer instances converge within 30 s. A disabled tool is hidden from GET /v1/tools (registry and wire projection) and refused by POST /v1/tools/execute with code TOOL_DISABLED until enabled.",
         "properties": {
           "name": {
             "type": "string"
           },
           "disabled": {
             "type": "boolean"
+          },
+          "durable": {
+            "type": "boolean",
+            "description": "False when the KV write-through failed: the change applies in-process only and will not survive restart or reach other instances (see warning)."
+          },
+          "warning": {
+            "type": "string"
           }
         }
       }

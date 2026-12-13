@@ -190,6 +190,17 @@ export function patchDecisionMs(readEnv: EnvReader = liveEnv): number {
   return timeoutSettingFrom(readEnv, "KONO_PATCH_DECISION_MS", PATCH_DECISION_TIMEOUT_MS, 600_000);
 }
 
+/** How long an ask_user question waits for the human's answer before the
+ *  run resumes with an explicit timed-out tool result
+ *  (routes/chat/ask-user-gate.ts). Default 300s: a person may need to
+ *  read, think, or switch back to the phone; still far below the 1800s
+ *  run wall budget, and the wait NEVER hangs forever — expiry is a real
+ *  tool result the model must plan around, not silence. */
+export const ASK_USER_TIMEOUT_MS = 300_000;
+export function askUserMs(readEnv: EnvReader = liveEnv): number {
+  return timeoutSettingFrom(readEnv, "KONO_ASK_USER_MS", ASK_USER_TIMEOUT_MS, 900_000);
+}
+
 // --- Attempt kill floor / ceiling -------------------------------------------
 
 /** Mode cap on the kill floor default: the policy floor is never allowed

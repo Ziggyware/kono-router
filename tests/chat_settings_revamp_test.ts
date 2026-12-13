@@ -7,7 +7,7 @@
 // core.js, generationSettings + complete()), and a JSDOM harness driving
 // the real settings markup + real UI slices for panel behaviour.
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
-import { createRequire } from "node:module";
+import { loadJsdom } from "./jsdom_harness.ts";
 import vm from "node:vm";
 import { listTools } from "../tools.ts";
 
@@ -675,12 +675,7 @@ Deno.test("revamp: heartbeats reset the 180s silence guard; a stalled body abort
 
 // ---- JSDOM harness: the real settings markup + real UI slices ----
 
-let jsdom: any = null;
-try {
-  jsdom = createRequire("/tmp/tools/package.json")("jsdom");
-} catch {
-  try { jsdom = createRequire(import.meta.url)("jsdom"); } catch { /* optional local dep */ }
-}
+const jsdom = loadJsdom();
 const testUi = (name: string, fn: () => void | Promise<void>) =>
   Deno.test({ name: `[ui] ${name}`, ignore: !jsdom, sanitizeOps: false, sanitizeResources: false, fn });
 

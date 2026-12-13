@@ -20,6 +20,7 @@ import {
   ingestChatTurn,
   type ChatMessageInput,
 } from "../../toolbox/rag-ingest.ts";
+import { parseStructuredToolCall } from "../../tool-plane/call-parser.ts";
 import type {
   CheckpointSaveResult,
   CheckpointSummary,
@@ -82,19 +83,22 @@ export function flattenMessageContent(
     const calls = m.tool_calls;
     if (Array.isArray(calls) && calls.length > 0) {
       const rendered: string[] = [];
-      for (const call of calls) {
-        if (!call || typeof call !== "object") continue;
-        const fn = (call as Record<string, unknown>).function as
-          | Record<string, unknown>
-          | undefined;
-        const name = typeof fn?.name === "string"
-          ? fn.name
-          : typeof (call as Record<string, unknown>).name === "string"
-          ? String((call as Record<string, unknown>).name)
-          : "unknown";
-        const args = typeof fn?.arguments === "string" ? fn.arguments : "";
+      for (const rawCall of calls) {
+        // Canonical native-dialect parse, render policy: first string name
+        // (nested, then flat), "unknown" when neither, arguments as text.
+        const call = parseStructuredToolCall(rawCall, {
+          requirePlainObject: false,
+          requireName: false,
+          nameKeys: ["nested-function.name", "name"],
+          nameSelection: "first-string",
+          nameFallback: "unknown",
+          argumentKeys: ["nested-function.arguments"],
+          defaultArguments: "",
+        });
+        if (!call) continue;
+        const args = typeof call.arguments === "string" ? call.arguments : "";
         rendered.push(
-          `${name}(${args.slice(0, MAX_TOOL_CALL_ARGS_CHARS)})`,
+          `${call.name}(${args.slice(0, MAX_TOOL_CALL_ARGS_CHARS)})`,
         );
       }
       if (rendered.length > 0) text = `tool_calls: ${rendered.join(", ")}`;

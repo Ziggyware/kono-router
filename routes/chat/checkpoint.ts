@@ -38,6 +38,7 @@
  * the returned result object.
  */
 import { kv, KV_STORAGE_STATUS } from "../../state.ts";
+import { synthesizeCallId } from "../../tool-plane/call-parser.ts";
 import {
   isManifest,
   loadPayload,
@@ -243,11 +244,9 @@ export function checkpointDue(lastSavedAtMs: number | undefined, nowMs = Date.no
   return nowMs - lastSavedAtMs >= RUN_CHECKPOINT_MIN_INTERVAL_MS;
 }
 
-/** Deterministic call id when upstream omits one. Stable within a run,
- *  so resume can match a call to its recorded result. */
-export function synthesizeCallId(toolRound: number, index: number): string {
-  return `call_${Math.max(0, Math.floor(toolRound))}_${Math.max(0, Math.floor(index))}`;
-}
+/** Deterministic call id when upstream omits one — canonical home is
+ *  tool-plane/call-parser.ts; re-exported for existing importers. */
+export { synthesizeCallId };
 
 /** Split a tool-call batch to the per-round cap. The remainder is NOT
  *  dropped: callers record it as pendingToolCalls so the model can

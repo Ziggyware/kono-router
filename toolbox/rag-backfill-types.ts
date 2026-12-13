@@ -32,6 +32,10 @@ export const BACKFILL_SOURCES: BackfillSource[] = [
 ];
 
 export interface BackfillSourceStats {
+  /** Valid run manifests discovered by listing so far (chat/tool).
+   *  Runs ahead of `scanned` by up to one listing page, so listing
+   *  progress is visible before processing catches up. */
+  listed?: number;
   scanned: number;
   indexed: number;
   chunks: number;
@@ -48,6 +52,7 @@ export interface BackfillPersistedOptions {
 
 export interface BackfillProgress {
   source: BackfillSource;
+  listed?: number;
   scanned: number;
   indexed: number;
   chunks: number;
@@ -124,6 +129,10 @@ export const DEFAULT_MAX_RUNS = 500;
 export const DEFAULT_BACKFILL_PAGE_SIZE = 25;
 export const DEFAULT_BACKFILL_READ_TIMEOUT_MS = 30_000;
 export const DEFAULT_BACKFILL_PROGRESS_INTERVAL_MS = 1_000;
+/** Manifests fetched per checkpoint-listing query. One page query
+ *  replaces the old one-query-per-run-subtree scan (~1,297 sequential
+ *  round trips on the live store, with no progress saved meanwhile). */
+export const BACKFILL_RUN_LIST_PAGE_SIZE = 100;
 export const EMPTY_STATS = (): BackfillSourceStats => ({
   scanned: 0,
   indexed: 0,
@@ -143,6 +152,10 @@ export interface Runner {
   pageSize: number;
   readTimeoutMs: number;
   boundedStop: boolean;
+  /** Set by the chat/tool source while it consumes the run stream:
+   *  called with the cumulative listed-manifest count after every
+   *  listing page, before that page's runs are processed. */
+  onRunsListed?: (listed: number) => Promise<void>;
   model(): string;
   remaining(): number;
   checkDeadline(label: string): void;

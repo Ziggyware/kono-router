@@ -51,7 +51,7 @@ function createMemoryKv(): Deno.Kv {
         limit?: number;
         reverse?: boolean;
       } = {},
-      options?: { limit?: number; reverse?: boolean },
+      options?: { limit?: number; reverse?: boolean; keyLength?: number },
     ) {
       // Element-wise key ordering (a parent key sorts before its
       // descendants), matching Deno KV / the Turso adapter. JSON-string
@@ -67,6 +67,7 @@ function createMemoryKv(): Deno.Kv {
       const prefix = selector?.prefix ?? [];
       const rows = [...store.values()].filter((e) =>
         live(e.key) &&
+        (!options?.keyLength || e.key.length === options.keyLength) &&
         prefix.every((p, i) => JSON.stringify(e.key[i]) === JSON.stringify(p)) &&
         (!selector?.start || cmp(e.key, selector.start) >= 0) &&
         (!selector?.end || cmp(e.key, selector.end) < 0)

@@ -2,7 +2,9 @@
 
 // Public barrel for tools.ts — split along functional seams. Import surface is unchanged.
 export { repairJsonText, TEXT_CALL_OPENERS, parseTextToolCalls } from "./tools-text.ts";
-export type { Json, TextToolCall } from "./tools-text.ts";
+export type { DetailedTextToolCall, Json, TextDialect, TextToolCall } from "./tools-text.ts";
+export { canonicalArgumentsText, mergeToolCalls, parseStructuredToolCall, parseStructuredToolCalls, parseTextToolCallsCanonical, parseToolCalls, synthesizeCallId, toolCallView, toOpenAiToolCall, wireToolCall } from "./tool-plane/call-parser.ts";
+export type { CallArgumentKey, CallNameKey, CanonicalToolCall, ParseStructuredOptions, ParsedToolCalls, ToolCallDialect } from "./tool-plane/call-parser.ts";
 export { cloneJson, utf8Bytes, validateJson } from "./tools-schema.ts";
 export type { JsonValue, SchemaIssue, ValidateOptions, ValidationResult } from "./tools-schema.ts";
 export type { ToolCaps, ToolContext, ToolKind, ToolSpec } from "./toolbox/types.ts";

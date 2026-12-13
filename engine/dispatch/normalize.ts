@@ -13,6 +13,7 @@ import { delegationScopeOf, inspectDelegation, isDelegationBearer, stashedDelega
 import type { Context } from "hono";
 import { recordToolExecution } from "./skills.ts";
 import { guardCheck, guardFor, guardRecord, repeatedCallError } from "../../tool-plane/guard.ts";
+import { wireToolCall } from "../../tool-plane/call-parser.ts";
 
 /** Tool capabilities for a request: its session's store, and — one level deep
  *  only — the sub-agent runner behind agent_team.
@@ -41,17 +42,19 @@ export function toolCaps(c: Context, model?: string, runner = false): ToolCaps {
 
 
 
-/** Admin context for tool routes: same semantics as the requireAdmin guard
- *  (an unset ADMIN_SECRET means the deployment has no admin tier at all).
+/** Admin context for tool routes: same fail-closed semantics as the
+ *  requireAdmin guard. An unset/empty ADMIN_SECRET means the deployment
+ *  has no admin tier at all — admin tools stay hidden and refuse to
+ *  execute, and no request is treated as admin. Non-admin tools and
+ *  routes are unaffected.
  *
- *  Except for delegated requests, which are never admin: a delegation token
+ *  Delegated requests are likewise never admin: a delegation token
  *  carries no admin scope and the admin secret is never forwarded into a
- *  delegation. This holds even when ADMIN_SECRET is unset — delegation is
- *  fail-closed where ordinary requests are fail-open. */
+ *  delegation. */
 export function isAdminContext(c: Context): boolean {
   if (isDelegationBearer(c)) return false;
   const secret = Deno.env.get("ADMIN_SECRET");
-  if (!secret) return true;
+  if (!secret?.trim()) return false;
   const provided = c.req.header("x-admin-secret") || "";
   return Boolean(provided) && timingSafeCompare(provided, secret);
 }
@@ -79,10 +82,7 @@ export function normalizeMessages(raw: unknown, promptFallback?: unknown): Array
       const msg: { role: string; content: unknown } & Json = { role, content: typeof content === "string" ? content : content ?? "" };
       // Tool round-trips: every tool result must still pair with its assistant call.
       if (Array.isArray(m.tool_calls) && m.tool_calls.length > 0) {
-        msg.tool_calls = (m.tool_calls as Json[]).map((t) => {
-          const fn = (t.function ?? {}) as Json;
-          return { ...t, type: t.type ?? "function", function: { ...fn, arguments: typeof fn.arguments === "string" ? fn.arguments : JSON.stringify(fn.arguments ?? {}) } };
-        });
+        msg.tool_calls = (m.tool_calls as Json[]).map(wireToolCall);
         if (msg.content === "") msg.content = null;
       }
       if (typeof m.tool_call_id === "string") msg.tool_call_id = m.tool_call_id;

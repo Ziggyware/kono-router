@@ -123,7 +123,7 @@ Deno.test("ctx: inline, organize imports, signature, move-to-file plans", () => 
 
 Deno.test("ctx: menu assets are wired and geometry-safe", async () => {
   const html = await readFile("index.html", "utf8");
-  for (const s of ["/ui/editor-ctx-core.js", "/ui/editor-ctx-gen.js", "/ui/editor-ctx-menu.js"]) {
+  for (const s of ["/ui/editor-ctx-core.js", "/ui/editor-ctx-gen.js", "/ui/editor-ctx-nav.js", "/ui/editor-ctx-menu.js"]) {
     assert(html.includes(s), `${s} loaded`);
   }
   const menu = await readFile("ui/editor-ctx-menu.js", "utf8");

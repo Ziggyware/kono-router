@@ -1746,6 +1746,28 @@ select.tool-form-in { background: var(--bg-3); color: var(--fg); }
 .patch-actions button[data-decide="apply"] { border-color: var(--ok); color: var(--ok); }
 .patch-actions button[data-decide="reject"] { border-color: var(--bad); color: var(--bad); }
 .patch-actions button:disabled { opacity: .5; cursor: default; }
+/* Tappable ask_user question cards (wait-for-human; markup by
+   ui/chat-question-gate.js). Flat hard borders, monochrome, semantic
+   state color only, 44px tap targets, mobile-first wrap. */
+.q-gate { display: grid; gap: 8px; margin: 6px 0; min-width: 0; }
+.q-card { border: 1px solid var(--line); border-radius: 0; background: var(--bg-2); min-width: 0; overflow: hidden; }
+.q-head { display: flex; align-items: center; gap: 8px; padding: 6px 10px; min-width: 0; }
+.q-title { flex: 1 1 auto; min-width: 0; color: var(--mid); font: 600 11px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .06em; }
+.q-state { flex: none; color: var(--acc); font: 600 11px/1.5 var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.q-card[data-q-state="answered"] .q-state { color: var(--ok); }
+.q-card[data-q-state="skipped"] .q-state, .q-card[data-q-state="timed_out"] .q-state { color: var(--bad); }
+.q-text { margin: 0; padding: 0 10px 8px; color: var(--fg); font: 400 13px/1.55 var(--sans); white-space: pre-wrap; word-break: break-word; }
+.q-opts { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 10px 8px; min-width: 0; }
+.q-opts[hidden], .q-free[hidden], .q-answer[hidden] { display: none; }
+.q-opt { flex: 1 1 auto; min-height: 44px; min-width: 44px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 0; background: var(--surface); color: var(--fg); font: 600 13px/1.4 var(--sans); cursor: pointer; word-break: break-word; }
+.q-opt:hover:not(:disabled), .q-send:hover:not(:disabled), .q-skip:hover:not(:disabled) { border-color: var(--acc); }
+.q-opt:focus-visible, .q-send:focus-visible, .q-skip:focus-visible, .q-input:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+.q-answer { margin: 0; padding: 0 10px 8px; color: var(--ok); font: 400 12.5px/1.55 var(--sans); white-space: pre-wrap; word-break: break-word; }
+.q-free { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 10px 10px; min-width: 0; }
+.q-input { flex: 1 1 160px; min-height: 44px; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 0; background: var(--bg-3); color: var(--fg); font: 400 13px/1.4 var(--sans); }
+.q-send, .q-skip { flex: none; min-height: 44px; min-width: 44px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 0; background: var(--surface); color: var(--fg); font: 600 12.5px/1.4 var(--sans); cursor: pointer; }
+.q-skip { color: var(--dim); }
+.q-card button:disabled, .q-input:disabled { opacity: .5; cursor: default; }
 .tl-stack { display: grid; gap: 6px; padding: 8px 10px; min-width: 0; }
 .tl-entry { min-width: 0; }
 button.tl-row-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 6px 8px; border: 0; border-radius: var(--r-sm); background: none; color: var(--mid); font: 400 12px/1.5 var(--sans); text-align: left; cursor: pointer; }

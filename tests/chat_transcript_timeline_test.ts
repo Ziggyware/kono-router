@@ -278,7 +278,7 @@ Deno.test("timeline stdout cases: empty, failed, hidden, running, unanswered, pe
   t = mk([{ id: "e", name: "fs_read", tool: "fs_read", round: 1, ok: true, arguments: "{}", result: "PRIVATE" }]);
   api = await loadApi({ messages: t.messages }, prefs);
   html = api.timelineHtml(t.m, 0, { communicationLog: true, toolOutputChars: 0 });
-  assert(html.includes("Response hidden by output settings."), "hidden note");
+  assert(html.includes("Result hidden by output settings."), "hidden note");
   assert(!html.includes("PRIVATE"), "hidden body not leaked");
   t = mk([{ id: "e", name: "fs_read", tool: "fs_read", round: 1, status: "running", arguments: "{}" }]);
   api = await loadApi({ messages: t.messages }, prefs);
@@ -287,7 +287,8 @@ Deno.test("timeline stdout cases: empty, failed, hidden, running, unanswered, pe
   t = mk([{ id: "e", name: "fs_read", tool: "fs_read", round: 1, ok: true, arguments: "{}" }]);
   api = await loadApi({ messages: t.messages }, prefs);
   html = api.timelineHtml(t.m, 0, prefs);
-  assert(html.includes("Response unavailable for this saved call."), "unanswered saved call");
+  assert(html.includes("Not saved for this call: result."), "unanswered saved call labelled honestly");
+  assert(!html.includes("Response unavailable for this saved call."), "no fake unavailable box");
   t = mk([], [{ id: "p1", function: { name: "fs_write", arguments: "{}" } }]);
   api = await loadApi({ messages: t.messages }, prefs);
   html = api.timelineHtml(t.m, 0, prefs);
@@ -312,7 +313,7 @@ Deno.test("timeline edit rows: fs_patch real server diff, counts recount from re
   assert(html.includes("Edit a.ts +3 −2 ×1"), `edit label with recounted stats: ${stripTags(html).slice(0, 400)}`);
   assert(html.includes('<div class="tl-diff">'), "diff panel present");
   assert(html.includes("Copy patch"), "copy patch button");
-  assert(html.indexOf("tl-diff") < html.indexOf("COMMAND"), "diff panel first, then command");
+  assert(html.indexOf("tl-diff") < html.indexOf("PARAMETERS"), "diff panel first, then parameters");
   const registry = new Map<string, string>();
   api.timelineHtml(m, 0, { communicationLog: true, toolOutputChars: 4000 }, registry);
   eq(registry.get("c1:diff"), diff, "diff copy is raw");
@@ -498,17 +499,17 @@ Deno.test("restore B1: save → load → restoreTimeline keeps real names, args,
   };
   const { api: persistApi } = loadPersistence(persistSrc, liveConv);
   const saved = persistApi.persistedConv();
-  // The stored summary is timing-only: no names, arguments, or results.
+  // The stored record is the full display record: name, arguments, result.
   const storedExec = (saved.messages[0] as Record<string, any>)._m.timeline.executed as Array<Record<string, any>>;
-  eq(storedExec.length, 2, "two timing rows stored");
-  for (const e of storedExec) assert(!("name" in e || "tool" in e || "arguments" in e || "result" in e), "stored summary stays timing-only");
+  eq(storedExec.length, 2, "two executed rows stored");
+  eq(storedExec.map((e) => e.name).join(","), "fs_read,fs_write", "names stored");
+  assert(storedExec[0].arguments.includes("a.ts") && storedExec[0].result === "file text", "args and result stored");
   // Load: a fresh conversation built from the saved payload hydrates at boot.
   const loaded = JSON.parse(JSON.stringify(saved.messages)) as Array<Record<string, any>>;
   loadPersistence(persistSrc, { messages: loaded, savedAt: 0 });
   const m = loaded[0];
-  // The restored executed rows are still timing-only summaries...
   eq((m._m.executed as Array<Record<string, any>>).map((e) => e.id).join(","), "c1,c2");
-  assert(!("name" in (m._m.executed as Array<Record<string, any>>)[0]), "restored summary has no name");
+  eq((m._m.executed as Array<Record<string, any>>)[0].name, "fs_read", "restored record carries the name");
   // ...but the renderer joins them back to the real calls.
   const prefs = { communicationLog: true, toolOutputChars: 4000 };
   const api = await loadApi({ messages: loaded }, prefs);
@@ -526,7 +527,7 @@ Deno.test("restore B1: save → load → restoreTimeline keeps real names, args,
   assert(html.includes("Used fs_read"), "real read name in the timeline");
   assert(html.includes("Edit b.ts +1 −0 ×1"), "write renders as a real edit row with its path");
   assert(!html.includes("Used tool"), "no anonymous Used tool row");
-  assert(!html.includes("42ms") && !html.includes("7ms"), "sub-second durations are not shown");
+  assert(html.includes("42 ms") && html.includes("7 ms"), "exact ms in the expanded detail");
   assert(html.includes("file text"), "real result shown");
   assert(!html.includes("Response unavailable for this saved call"), "no unavailable-result fallback");
   assert(!html.includes("(no arguments)"), "arguments present, not empty");

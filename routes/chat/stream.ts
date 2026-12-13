@@ -22,6 +22,7 @@ import { deriveRunState } from "./state.ts";
 import { TurnUsageTracker } from "./usage.ts";
 import { enrichedDispatchFailure, emptyCompletionTerminal, handleTailError } from "./idle.ts";
 import { runStreamToolRound } from "./stream-tools.ts";
+import { toolCallView } from "../../tool-plane/call-parser.ts";
 import type { ChatSetup } from "./setup.ts";
 import type { ChatRequestState } from "./state.ts";
 
@@ -211,7 +212,10 @@ try {
             }
             if (holdCalls && streamedCalls.size > 0) {
               const late = [...streamedCalls.values()].sort((a, b) => a.index - b.index)
-                .map((t) => ({ id: t.id ?? `call_${t.index}`, type: "function", function: { name: t.function?.name ?? "", arguments: t.function?.arguments ?? "" } }));
+                .map((t) => {
+                  const view = toolCallView(t, "");
+                  return { id: t.id ?? `call_${t.index}`, type: "function", function: { name: view.name, arguments: view.arguments } };
+                });
               if (declaredTools.length > 0) {
                 const verdict = gradeToolCalls(late, declaredTools, completionOptions.tool_choice);
                 streamToolVerdict = verdict;
@@ -224,14 +228,18 @@ try {
               // 91 B under the 24 KB ceiling at base): it caps the batch, runs
               // the patch hold gate, executes the router-owned calls and either
               // loops the turn or hands the calls to the client.
-              const roundOut = await runStreamToolRound({
-                late, toolRound, streamedText, first, readLoopStopped,
+              // Frames stream out as produced: a held patch/question card
+              // must reach the UI while the round waits for the human.
+              const roundGen = runStreamToolRound({
+                late, toolRound, streamedText, reasoning, first, readLoopStopped,
                 state, setup, root, master, c, body, clientToolNames, declaredTools,
                 messages, seenCalls, pendingCalls, tried,
                 completionOptions, workspaceToolRequired, baseToolChoice, cand,
                 status, chunk, checkpointNow, checkpointFrame,
               });
-              for (const f of roundOut.frames) yield f;
+              let roundStep = await roundGen.next();
+              while (!roundStep.done) { yield roundStep.value; roundStep = await roundGen.next(); }
+              const roundOut = roundStep.value;
               pendingCalls = roundOut.pendingCalls;
               toolRound = roundOut.toolRound;
               readLoopStopped = roundOut.readLoopStopped;

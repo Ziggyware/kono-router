@@ -37,6 +37,7 @@ function tlQuestionBufferSize() { return tlQuestionAnswerBuffer.size; }
 function tlQuestionStatusText(entry) {
   if (entry.status === "answered") return "Answered";
   if (entry.status === "skipped") return "Skipped by the user";
+  if (entry.status === "timed_out") return "Timed out — no answer";
   if (entry.status === "stale") return "No longer answerable here — reply in chat";
   return "Awaiting reply — answer in chat";
 }
@@ -75,7 +76,7 @@ function tlUpdateQuestion(node, entry, m) {
     tlQuestionAnswerBuffer.delete(id);
   }
   // Stale is one-way against `open` only: a recorded answer un-stales.
-  const status = effective.status === "answered" || effective.status === "skipped" ? effective.status
+  const status = effective.status === "answered" || effective.status === "skipped" || effective.status === "timed_out" ? effective.status
     : (effective.status === "stale" || wasStale) ? "stale" : "open";
   if (typeof card.setAttribute === "function") card.setAttribute("data-q-status", status);
   if (typeof card.classList?.toggle === "function") card.classList.toggle("tl-q-stale", status === "stale");

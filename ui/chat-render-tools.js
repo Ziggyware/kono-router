@@ -69,13 +69,13 @@ function _toolServerInfo(text) {
 }
 
 /** Tool calls of one assistant turn, in order, as plain data.
- *  Restored turns carry timing-only `_m.executed` summaries (see
- *  ui/chat-persistence.js): a summary row has id/ms/ok/status/round and
- *  NOTHING else, so it must never shadow the matching `m.tool_calls`
- *  entry or the answered `role:"tool"` message. Names/arguments come from
- *  `tool_calls` by id when the executed row lacks them, the response from
- *  the answered tool message when the row carries no result; the duration
- *  always comes from the summary. */
+ *  Executed rows carry the full display record (name, arguments, result,
+ *  error, ms, thinking — see ui/chat-persistence.js). Legacy timing-only
+ *  rows (id/ms/ok/status/round, nothing else) are reconstructed by joining
+ *  `m.tool_calls` (name/arguments) and the answered `role:"tool"` messages
+ *  (result, and the name they were saved with) by call id. Whatever still
+ *  cannot be reconstructed stays null/"" so the renderer can label it
+ *  honestly instead of inventing a generic call. */
 function toolRowsFor(m, i) {
   const k = m._m ?? {};
   const answered = new Map();
@@ -84,6 +84,11 @@ function toolRowsFor(m, i) {
   for (let j = i + 1; j < conv.messages.length && conv.messages[j].role === "tool"; j++) {
     const msg = conv.messages[j];
     if (msg.tool_call_id) answeredById.set(msg.tool_call_id, textOf(msg.content));
+  }
+  const nameById = new Map();
+  for (let j = i + 1; j < conv.messages.length && conv.messages[j].role === "tool"; j++) {
+    const msg = conv.messages[j];
+    if (msg.tool_call_id && msg.name) nameById.set(msg.tool_call_id, msg.name);
   }
   const tcById = new Map();
   for (const t of m.tool_calls ?? []) if (t?.id) tcById.set(t.id, t);
@@ -101,11 +106,17 @@ function toolRowsFor(m, i) {
     const tc = t.id ? tcById.get(t.id) : undefined;
     const info = _toolServerInfo(ansText ?? (typeof t.result === "string" ? t.result : ""));
     const failed = t.ok === false || t.status === "failed";
+    // Legacy failed rows may carry no error field; the answered result
+    // JSON usually does. Surface it rather than showing a bare failure.
+    let error = t.error;
+    if (!error && failed) {
+      try { const p = JSON.parse(ansText ?? (typeof t.result === "string" ? t.result : "")); if (p && typeof p.error === "string") error = p.error; } catch { /* not JSON */ }
+    }
     rows.push({
       key: toolKey(t, j),
       callId: t.id ?? "",
-      name: t.tool ?? t.name ?? tc?.function?.name ?? tc?.name ?? "tool",
-      request: t.arguments ?? t.function?.arguments ?? tc?.function?.arguments ?? "",
+      name: t.tool ?? t.name ?? tc?.function?.name ?? tc?.name ?? (t.id ? nameById.get(t.id) : undefined) ?? "",
+      request: t.arguments ?? t.function?.arguments ?? tc?.function?.arguments ?? null,
       response: t.result != null ? (typeof t.result === "string" ? t.result : prettyToolText(t.result)) : (ansText ?? null),
       resultTruncated: Boolean(t.result_truncated),
       hidden: Boolean(t.result_hidden),
@@ -114,7 +125,10 @@ function toolRowsFor(m, i) {
       running,
       round: t.round,
       ms: t.ms,
-      error: t.error,
+      error,
+      code: t.code,
+      thinking: typeof t.thinking === "string" && t.thinking ? t.thinking : null,
+      thinkingTruncated: Boolean(t.thinking_truncated),
       interim: t.assistant_content,
       interimTruncated: Boolean(t.assistant_truncated),
       pending: false,
@@ -133,14 +147,17 @@ function toolRowsFor(m, i) {
     rows.push({
       key: toolKey(t, rows.length + j),
       callId: t.id ?? "",
-      name: t.function?.name ?? t.name ?? "tool",
-      request: t.function?.arguments ?? "",
+      name: t.function?.name ?? t.name ?? (t.id ? nameById.get(t.id) : undefined) ?? "",
+      request: t.function?.arguments ?? null,
       response: known ?? null,
       status: known == null ? "waiting" : "completed",
       ok: known == null ? null : true,
       pending: known == null,
       round: null,
       ms: null,
+      error: undefined,
+      thinking: null,
+      thinkingTruncated: false,
       ...info,
       diff: info.serverDiff && info.serverChanged !== false ? info.serverDiff : undefined,
     });
@@ -148,37 +165,56 @@ function toolRowsFor(m, i) {
   return rows;
 }
 
-/** One tool call: a summary line that opens into its request and response. */
+/** What a legacy saved row could not reconstruct, as one honest line. */
+function toolMissingNote(row) {
+  if (row.running || row.pending) return "";
+  const missing = [];
+  if (!row.name) missing.push("tool name");
+  if (row.request == null) missing.push("parameters");
+  if (typeof row.response !== "string" && !row.error) missing.push("result");
+  return missing.length ? `Not saved for this call: ${missing.join(", ")}.` : "";
+}
+
+/** One tool call: name, duration, and — expanded — thinking, parameters,
+ *  result, and error. This is the fallback section (timeline off, or a
+ *  pending client call to answer); the timeline renders the same fields. */
 function toolRowHtml(row, open, cap, m) {
-  const meta = [row.round ? `round ${esc(row.round)}` : "", esc(row.status), Number.isFinite(row.ms) ? ms(row.ms) : ""].filter(Boolean).join(" · ");
+  const meta = [esc(row.status), Number.isFinite(row.ms) ? `${Math.round(row.ms)} ms` : ""].filter(Boolean).join(" · ");
   const refusal = typeof tlRefusalFor === "function" ? tlRefusalFor(row) : null;
   const blocked = refusal && m ? `<span class="dim err">Blocked by ${esc(tlModeLabels(m))}: ${esc(refusal.reason)}</span>` : "";
   const body = [];
-  // row.diff is the real server diff (raw text); render it like a preview.
   const diff = row.diff ? renderRawDiffHtml(row.diff, row.serverPath || row.name) : renderToolDiffHtml(row.name, row.request);
   if (diff) body.push(diff);
-  // "0 characters" hides the bodies, request included: a write call carries the file text.
+  if (row.thinking && cap !== 0) {
+    const clip = clipToolText(row.thinking, Math.max(cap, TOOL_ARG_CHARS));
+    body.push(`<div class="tc-lbl">thinking${row.thinkingTruncated || clip.truncated ? " · truncated" : ""}</div><pre class="tc-pre tc-thinking">${esc(clip.text)}</pre>`);
+  }
   if (row.interim && cap !== 0) {
     const clip = clipToolText(row.interim, Math.max(cap, TOOL_ARG_CHARS));
     body.push(`<div class="tc-lbl">assistant${row.interimTruncated || clip.truncated ? " · truncated" : ""}</div><pre class="tc-pre">${esc(clip.text)}</pre>`);
   }
-  if (cap === 0) body.push('<div class="tc-lbl">request</div><div class="tc-note">Request hidden by output settings.</div>');
-  else {
+  if (cap === 0) body.push('<div class="tc-lbl">parameters</div><div class="tc-note">Parameters hidden by output settings.</div>');
+  else if (row.request != null) {
     const request = clipToolText(prettyToolText(row.request), TOOL_ARG_CHARS);
-    body.push(`<div class="tc-lbl">request${request.truncated ? " · truncated" : ""}</div><pre class="tc-pre">${esc(request.text || "(no arguments)")}</pre>`);
+    body.push(`<div class="tc-lbl">parameters${request.truncated ? " · truncated" : ""}</div><pre class="tc-pre">${esc(request.text || "No parameters.")}</pre>`);
   }
   if (row.pending) {
-    body.push(`<div class="tc-lbl">response</div><textarea data-id="${esc(row.callId || row.key)}" data-name="${esc(row.name)}" aria-label="Result for ${esc(row.name)}" placeholder="result"></textarea>`);
-  } else if (typeof row.response !== "string") {
-    body.push(`<div class="tc-note">${row.running ? "Waiting for tool response…" : "Response unavailable for this saved call."}</div>`);
-  } else if (row.hidden || cap === 0) {
-    body.push('<div class="tc-lbl">response</div><div class="tc-note">Response hidden by output settings.</div>');
-  } else {
-    const result = clipToolText(prettyToolText(row.response), cap);
-    body.push(`<div class="tc-lbl">response${result.truncated || row.resultTruncated ? " · truncated" : ""}</div><pre class="tc-pre">${esc(result.text || "(empty response)")}</pre>`);
+    body.push(`<div class="tc-lbl">result</div><textarea data-id="${esc(row.callId || row.key)}" data-name="${esc(row.name)}" aria-label="Result for ${esc(row.name)}" placeholder="result"></textarea>`);
+  } else if (row.running) {
+    body.push('<div class="tc-note">Waiting for tool response…</div>');
+  } else if (typeof row.response === "string") {
+    if (row.hidden || cap === 0) body.push('<div class="tc-lbl">result</div><div class="tc-note">Result hidden by output settings.</div>');
+    else {
+      const result = clipToolText(prettyToolText(row.response), cap);
+      body.push(`<div class="tc-lbl">result${result.truncated || row.resultTruncated ? " · truncated" : ""}</div><pre class="tc-pre">${esc(result.text || "No output.")}</pre>`);
+    }
   }
-  if (row.error) body.push(`<div class="tc-note err">${esc(row.error)}</div>`);
-  return `<details class="tc" data-tc="${esc(row.key)}"${open ? " open" : ""}><summary><b>${esc(row.name)}</b><span class="dim">${meta}</span>${blocked}</summary><div class="tc-body">${body.join("")}</div></details>`;
+  if (row.error) body.push(`<div class="tc-lbl err">error</div><pre class="tc-pre err">${esc(row.error)}</pre>`);
+  const missing = toolMissingNote(row);
+  if (missing) body.push(`<div class="tc-note">${esc(missing)}</div>`);
+  const label = row.name || "Tool call (name not saved)";
+  const mark = row.running ? "…" : row.ok === false ? "✗" : row.ok === true ? "✓" : "";
+  return `<details class="tc" data-tc="${esc(row.key)}"${open ? " open" : ""}><summary><b>${esc(label)}</b><span class="${row.ok === false ? "err" : "dim"}">${esc(mark)}</span><span class="dim">${meta}</span>${blocked}</summary><div class="tc-body">${body.join("")}</div></details>`;
 }
 
 /** The whole tool section of one assistant turn (empty string when it called nothing). */
@@ -191,7 +227,7 @@ function toolSectionHtml(m, i, prefs) {
   const pending = rows.some((r) => r.pending);
   const groupOpen = k.tcOpen ?? (pending || p.toolCallsExpanded === true);
   const rowsOpen = p.toolOutputExpanded === true;
-  const names = [...new Set(rows.map((r) => r.name))];
+  const names = [...new Set(rows.map((r) => r.name).filter(Boolean))];
   const running = rows.filter((r) => r.running).length;
   const failed = rows.filter((r) => r.ok === false).length;
   const tail = running ? `${running} running` : failed ? `${failed} failed` : "";
@@ -200,6 +236,6 @@ function toolSectionHtml(m, i, prefs) {
   const answer = pending
     ? `<div class="row"><button class="btn" data-act="results">send ${rows.length} result${rows.length > 1 ? "s" : ""}</button></div>`
     : "";
-  return `<details class="tc-group" data-tools="${rows.length}"${groupOpen ? " open" : ""}><summary><span class="tcg-count">${rows.length} tool call${rows.length === 1 ? "" : "s"}</span><span class="dim">${esc(names.join(", "))}</span>${tail ? `<span class="dim ${failed ? "err" : ""}">${esc(tail)}</span>` : ""}</summary><div class="tc-list">${list}${answer}</div></details>`;
+  return `<details class="tc-group" data-tools="${rows.length}"${groupOpen ? " open" : ""}><summary><span class="tcg-count">${rows.length} tool call${rows.length === 1 ? "" : "s"}</span><span class="dim">${esc(names.join(", ") || "names not saved")}</span>${tail ? `<span class="dim ${failed ? "err" : ""}">${esc(tail)}</span>` : ""}</summary><div class="tc-list">${list}${answer}</div></details>`;
 }
 // ---- end tool calls ----

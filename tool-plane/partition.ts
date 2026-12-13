@@ -1,5 +1,6 @@
 import { registerToolbox } from "../toolbox/index.ts";
-import { asNumber, asString, validateJson } from "../tools-schema.ts";
+import { asString, validateJson } from "../tools-schema.ts";
+import { canonicalArgumentsText, parseStructuredToolCalls, synthesizeCallId } from "./call-parser.ts";
 import { isPlainObject } from "../tools-text.ts";
 import type { Json } from "../tools-text.ts";
 import { getTool, listTools, normalizeToolName, registerTool, resolveTool } from "./registry.ts";
@@ -26,40 +27,32 @@ export interface NormalizedToolCall {
 
 
 
-/** Deterministic call id when upstream omits one. Stable within a run
- *  (`call_<toolRound>_<index>`) so a checkpoint can match a call to its
- *  recorded result on resume. Random ids made resume matching impossible. */
-export function synthesizeCallId(toolRound: number, index: number): string {
-  return `call_${Math.max(0, Math.floor(toolRound))}_${Math.max(0, Math.floor(index))}`;
-}
+/** Deterministic call id when upstream omits one — canonical home is
+ *  call-parser.ts; re-exported here for existing importers. */
+export { synthesizeCallId };
 
 /** Normalise a completion's tool_calls into a stable, wire-safe shape.
- *  `toolRound` is the run's current tool round; pass it so synthesized
- *  ids are deterministic within the run (default 0 preserves the old
- *  single-round shape). `namespace` scopes resolution: a call naming a
- *  tool that exists only in another namespace is not the plane's. */
+ *  Parsing is the canonical parser's (call-parser.ts, native dialect,
+ *  default policy = this function's historical semantics); this layer adds
+ *  registry resolution and wire-safe argument text. `toolRound` is the
+ *  run's current tool round; pass it so synthesized ids are deterministic
+ *  within the run (default 0 preserves the old single-round shape).
+ *  `namespace` scopes resolution: a call naming a tool that exists only in
+ *  another namespace is not the plane's. */
 export function normalizeToolCalls(calls: unknown[], opts: { toolRound?: number; namespace?: string } = {}): NormalizedToolCall[] {
   const toolRound = opts.toolRound ?? 0;
   const namespace = normalizeNamespace(opts.namespace);
-  const out: NormalizedToolCall[] = [];
-  calls.forEach((raw, i) => {
-    if (!isPlainObject(raw)) return;
-    const fn = isPlainObject(raw.function) ? raw.function : raw;
-    const name = asString(fn.name) ?? "";
-    if (!name) return;
-    const resolved = resolveTool(name, namespace).tool?.name;
-    let args = fn.arguments;
-    if (args === undefined || args === null) args = isPlainObject(fn.parameters) ? fn.parameters : {};
-    out.push({
-      id: asString(raw.id) ?? synthesizeCallId(toolRound, i),
-      index: asNumber(raw.index) ?? i,
-      name,
-      arguments: typeof args === "string" ? args : safeStringify(args),
+  return parseStructuredToolCalls(calls, { toolRound }).map((call) => {
+    const resolved = resolveTool(call.name, namespace).tool?.name;
+    return {
+      id: call.id ?? synthesizeCallId(toolRound, call.position),
+      index: call.index,
+      name: call.name,
+      arguments: canonicalArgumentsText(call, safeStringify),
       builtin: Boolean(resolved),
       resolved,
-    });
+    };
   });
-  return out;
 }
 
 

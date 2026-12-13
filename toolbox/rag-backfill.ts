@@ -316,6 +316,7 @@ function makeRunner(
       record.current_source = source;
       record.progress = {
         source,
+        listed: Math.max(stats.listed ?? 0, stats.scanned),
         scanned: stats.scanned,
         indexed: stats.indexed,
         chunks: stats.chunks,
@@ -616,6 +617,7 @@ export async function runBackfillJob(
             ? record.progress
             : undefined;
           stats = {
+            listed: partial?.listed ?? partial?.scanned ?? 0,
             scanned: partial?.scanned ?? 0,
             indexed: partial?.indexed ?? 0,
             chunks: partial?.chunks ?? 0,

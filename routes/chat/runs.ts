@@ -47,10 +47,18 @@ import {
 } from "./checkpoint.ts";
 import { claimRunCheckpoint, reconcileRunCheckpoint, resumeMessages } from "./checkpoint-resume.ts";
 import { recordPatchDecision } from "./patch-gate.ts";
+import {
+  expireQuestion,
+  listRunQuestions,
+  questionResultContent,
+  type QuestionRecord,
+} from "./ask-user-gate.ts";
+import { publicQuestion, registerQuestionEndpoints } from "./question-endpoints.ts";
 import { isManifest, loadRunCheckpoint, manifestToSummary, RUN_CHECKPOINT_KEY } from "./checkpoint-store.ts";
 import type { Manifest } from "./checkpoint-store.ts";
 import type { PendingToolCall, RunCheckpoint } from "./checkpoint.ts";
 import { ownerKey } from "../protocols/shared.ts";
+import { parseStructuredToolCall } from "../../tool-plane/call-parser.ts";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 
@@ -73,14 +81,24 @@ function danglingCalls(messages: unknown[]): PendingToolCall[] {
       list.slice(i + 1).filter((x) => x?.role === "tool").map((x) => String(x.tool_call_id ?? "")),
     );
     for (const raw of m.tool_calls as AnyMessage[]) {
-      const id = String(raw?.id ?? "");
+      // Canonical native-dialect parse, dangling-scan policy: ids and names
+      // stringified, name falls back to "tool", arguments render as text.
+      const call = parseStructuredToolCall(raw, {
+        requirePlainObject: false,
+        requireName: false,
+        stringifyId: true,
+        stringifyName: true,
+        nameKeys: ["nested-function.name", "name"],
+        nameFallback: "tool",
+        argumentKeys: ["nested-function.arguments"],
+        defaultArguments: "",
+      });
+      const id = call?.id ?? "";
       if (!id || resultIds.has(id)) continue;
       out.push({
         id,
-        name: String((raw.function as AnyMessage)?.name ?? raw?.name ?? "tool"),
-        arguments: typeof (raw.function as AnyMessage)?.arguments === "string"
-          ? String((raw.function as AnyMessage).arguments)
-          : "",
+        name: call!.name,
+        arguments: typeof call!.arguments === "string" ? call!.arguments : "",
         round: 0,
         state: "pending",
         note: "interrupted: call issued but no result was recorded; re-decide with a fresh call id",
@@ -101,18 +119,59 @@ function danglingCalls(messages: unknown[]): PendingToolCall[] {
  * - Salvaged streamedText becomes the assistant's last word, followed by
  *   a continue nudge — the resume's starting text, never discarded.
  */
-export function buildResumeMessages(cp: RunCheckpoint): ResumeMessages {
+export function buildResumeMessages(
+  cp: RunCheckpoint,
+  resolvedQuestions?: Map<string, QuestionRecord>,
+): ResumeMessages {
   const { messages: verbatim, pending: recorded } = resumeMessages(cp);
   const messages = verbatim as AnyMessage[];
   const dangling = danglingCalls(messages);
-  const pending: PendingToolCall[] = [...recorded, ...dangling];
-  const danglingIds = new Set(dangling.map((p) => p.id));
+  // A dangling ask_user call whose question already resolved (answered,
+  // skipped, or timed out — possibly after a restart killed the waiting
+  // loop) is NOT pending and NOT fabricated: the persisted outcome is
+  // injected as its tool result against the exact call id, exactly once.
+  const injected = new Map<string, QuestionRecord>();
+  for (const p of dangling) {
+    const record = resolvedQuestions?.get(p.id);
+    if (record && record.status !== "pending" && p.name === "ask_user") {
+      injected.set(p.id, record);
+    }
+  }
+  const pending: PendingToolCall[] = [
+    ...recorded.filter((p) => !injected.has(p.id)),
+    ...dangling.filter((p) => !injected.has(p.id)),
+  ];
+  const danglingIds = new Set(
+    dangling.filter((p) => !injected.has(p.id)).map((p) => p.id),
+  );
   // Strip dangling tool_calls from assistant messages (checkpoint stays verbatim).
   for (const m of messages) {
     if (m?.role !== "assistant" || !Array.isArray(m.tool_calls)) continue;
     const kept = (m.tool_calls as AnyMessage[]).filter((t) => !danglingIds.has(String(t?.id ?? "")));
     if (kept.length === 0) delete m.tool_calls;
     else m.tool_calls = kept;
+  }
+  // Inject resolved question outcomes directly after their assistant
+  // message, keeping the tool block contiguous and exactly joined.
+  if (injected.size > 0) {
+    const withResults: AnyMessage[] = [];
+    for (const m of messages) {
+      withResults.push(m);
+      if (m?.role !== "assistant" || !Array.isArray(m.tool_calls)) continue;
+      for (const t of m.tool_calls as AnyMessage[]) {
+        const record = injected.get(String(t?.id ?? ""));
+        if (record) {
+          withResults.push({
+            role: "tool",
+            tool_call_id: record.callId,
+            name: "ask_user",
+            content: questionResultContent(record),
+          });
+        }
+      }
+    }
+    messages.length = 0;
+    messages.push(...withResults);
   }
   if (pending.length > 0) {
     messages.push({
@@ -244,6 +303,7 @@ export async function listOwnedRunManifests(
 }
 
 export function registerChatRuns() {
+  registerQuestionEndpoints();
   // Discovery for the dashboard reattach banner: the caller's own runs,
   // most recently updated first, each flagged resumable (checkpointed,
   // or running with a stale claim nobody plausibly still holds).
@@ -298,6 +358,32 @@ export function registerChatRuns() {
       max_tokens?: unknown;
       stream?: unknown;
     };
+    // Wait-for-human: a still-answerable question blocks resume BEFORE
+    // any claim — the run is suspended on the human, not interrupted,
+    // and claiming it would double-run the turn. The 409 carries the
+    // question so the UI can re-show the card (e.g. after a restart or
+    // reload); answer it, then resume injects the outcome. Expired
+    // pending questions resolve to timed_out here so resume proceeds
+    // with that explicit result instead of hanging on a dead question.
+    const summary0 = await loadRunSummary(id);
+    if (!summary0 || summary0.owner !== owner) {
+      return c.json({ error: { message: "Run not found", code: "run_not_found" } }, 404, JSON_HEADERS);
+    }
+    let questions = await listRunQuestions(id);
+    if (summary0.status !== "completed") {
+      const live = questions.filter((q) => q.status === "pending" && Date.now() < q.expiresAt);
+      if (live.length > 0) {
+        return c.json({
+          error: { message: "Run is waiting for your answer", code: "question_pending" },
+          questions: live.map(publicQuestion),
+          hint: "Answer via POST /v1/chat/runs/:id/question-answer, then resume.",
+        }, 409, JSON_HEADERS);
+      }
+      for (const q of questions) {
+        if (q.status === "pending") await expireQuestion(id, q.callId);
+      }
+      questions = await listRunQuestions(id);
+    }
     const claimed = await claimRunCheckpoint(id, owner);
     if (claimed === null) {
       return c.json({ error: { message: "Run not found", code: "run_not_found" } }, 404, JSON_HEADERS);
@@ -316,7 +402,10 @@ export function registerChatRuns() {
         run: summary,
       }, 409, JSON_HEADERS);
     }
-    const { messages, pending, byteOffset } = buildResumeMessages(cp);
+    const { messages, pending, byteOffset } = buildResumeMessages(
+      cp,
+      new Map(questions.map((q) => [q.callId, q])),
+    );
     const requestedMax = typeof body.maxTokens === "number"
       ? body.maxTokens
       : typeof body.max_tokens === "number"

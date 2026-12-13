@@ -1,5 +1,6 @@
 import type { Delta, Json, ToolCallDelta } from "../../types.ts";
-import { TEXT_CALL_OPENERS, normalizeToolName, parseTextToolCalls, resolveTool } from "../../tools.ts";
+import { normalizeToolName, resolveTool } from "../../tools.ts";
+import { parseToolCalls, TEXT_CALL_OPENERS, toOpenAiToolCall } from "../../tool-plane/call-parser.ts";
 import { classifyUpstreamHttpError, UpstreamFailureError } from "./failure.ts";
 import { isUndecidedWirePrefix, startsWithWireBlob } from "./wire.ts";
 
@@ -214,7 +215,7 @@ export async function* refineDeltas(src: AsyncIterable<Delta>): AsyncGenerator<D
 
 
 
-// Lifts text-format tool calls (see parseTextToolCalls) into structured
+// Lifts text-format tool calls (canonical parser, text dialects) into structured
 // deltas when the request declared tools. Content streams through until an
 // opener appears; from there it is held to the end and parsed. Calls naming a
 // declared tool (directly or by alias) become tool_calls with finish
@@ -251,15 +252,13 @@ export async function* liftTextToolCalls(src: AsyncIterable<Delta>, declared: Se
     if (pass.content || pass.reasoning || pass.toolCalls || pass.finish || pass.usage) yield pass;
   }
   if (!holding) { if (held) yield { content: held }; return; }
-  const parsed = parseTextToolCalls(held);
+  const parsed = parseToolCalls(held);
   if (!parsed || !parsed.calls.every((c) => owns(c.name))) { yield { content: held, finish }; return; }
   if (parsed.rest) yield { content: parsed.rest };
   yield {
-    toolCalls: parsed.calls.map((c, i) => ({
+    toolCalls: parsed.calls.map((c, i) => toOpenAiToolCall(c, {
       index: nextIndex + i,
       id: `call_${crypto.randomUUID().replace(/-/g, "").slice(0, 24)}`,
-      type: "function",
-      function: { name: c.name, arguments: JSON.stringify(c.arguments) },
     })),
     finish: "tool_calls",
   };

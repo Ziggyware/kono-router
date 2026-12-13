@@ -88,6 +88,23 @@ for await (const { data, comment } of sse(res, signal)) {
     repaint();
     continue;
   }
+  // A held ask_user question: show the tappable card; the run is
+  // suspended server-side until the answer lands (or it times out).
+  if (j.kono?.type === 'question') {
+    if (typeof ChatQuestionGate !== 'undefined') ChatQuestionGate.onQuestion(m, j.kono);
+    if (j.kono.run_id) k.runId = j.kono.run_id;
+    progress('Question — waiting for your answer');
+    repaint();
+    continue;
+  }
+  if (j.kono?.type === 'question_result') {
+    if (typeof ChatQuestionGate !== 'undefined') ChatQuestionGate.onResult(m, j.kono);
+    progress(j.kono.status === 'answered' ? 'Answer received; continuing'
+      : j.kono.status === 'skipped' ? 'Question skipped; continuing'
+      : 'Question timed out; continuing without an answer');
+    repaint();
+    continue;
+  }
   if (j.kono?.type === 'activity') {
     const phases = { routing: 'Routing to a model', collecting_tool_call: 'Receiving model tool request', checking: 'Checking whether verification is needed' };
     if (phases[j.kono.stage]) progress(phases[j.kono.stage]);

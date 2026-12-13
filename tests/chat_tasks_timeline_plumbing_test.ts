@@ -14,17 +14,13 @@
 // The two timeline slices are loaded directly by file path (not
 // readUiBundle): the four feature slices registered in index.html did not
 // exist when this file was written, and readUiBundle would fail reading
-// them. The live tests run on a real jsdom document ([ui] tests, ignored
-// when jsdom is absent, like the other [ui] workspace tests).
-import { createRequire } from "node:module";
+// them. The live tests run on a real jsdom document ([ui] tests; jsdom is
+// a devDependency loaded via tests/jsdom_harness.ts, ignored only when
+// dependencies were never installed).
+import { loadJsdom } from "./jsdom_harness.ts";
 import { readUiBundle } from "./ui_src.ts";
 
-let jsdom: any = null;
-try {
-  jsdom = createRequire("/tmp/tools/package.json")("jsdom");
-} catch {
-  /* jsdom optional: live tests are ignored without it */
-}
+const jsdom = loadJsdom();
 
 function assert(ok: unknown, message = "assertion failed"): asserts ok {
   if (!ok) throw new Error(message);

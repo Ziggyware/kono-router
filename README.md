@@ -104,7 +104,7 @@ Set environment variables in the shell, container, or hosting platform. The proj
 | --- | --- |
 | `PORT` | `8000`. HTTP listen port; container platforms can supply their assigned port. |
 | `ROUTER_API_KEY` | Optional bearer-token gate for `/v1/*`. When configured, a valid `Authorization: Bearer …` token bypasses the 50-requests/day/IP free allowance; requests still pass through the per-isolate rate limiter. No token uses the free allowance, and an invalid supplied token returns `401`. When unset, this auth gate is not enabled. |
-| `ADMIN_SECRET` | Optional admin guard value sent as `x-admin-secret`. It protects admin-only operations when configured. Set it in any publicly reachable deployment; with no secret configured, the guard middleware does not require one. |
+| `ADMIN_SECRET` | Admin guard value sent as `x-admin-secret`. **Fail-closed:** admin routes and admin tools require it, and with no secret configured (unset/empty) they refuse every request — there is no open admin tier. Non-admin routes are unaffected. Set it on every host that needs admin access, including the dev host; a host without it simply has no admin surface. |
 | `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` | Optional remote libSQL/Turso storage. The compatible aliases `KONO_TURSO_URL` / `KONO_TURSO_TOKEN` are also accepted. |
 | `OPENROUTER_API_KEY` / `OPENROUTER_API_KEYS` | Optional OpenRouter credential(s); multiple keys can be comma-separated and are selected with key-health tracking. |
 | `KONO_EMBED_URL` | Optional OpenAI-compatible embeddings endpoint. Without it, vector tools use the local neural embedder below, then the deterministic local `hash-384` feature-hashing encoder as final fallback. |
@@ -212,7 +212,9 @@ Batch calls can be sent as `{ "calls": [...] }` (at most 16 calls per request). 
 | Conversations | `GET/PUT /v1/conversations/current`, `GET/POST /v1/conversations`, `GET/DELETE /v1/conversations/{id}` |
 | Dashboard and docs | `/`, `/ui/{file}`, `/pricing`, `/docs`, `/openapi.json`, `/forge-docs`, `/CHANGES.md` |
 
-Routes marked **admin-guarded** require `x-admin-secret` when `ADMIN_SECRET` is configured; when that secret is unset, the guard does not require a credential. The router API key and admin secret are separate controls.
+Routes marked **admin-guarded** require a configured `ADMIN_SECRET` plus a matching `x-admin-secret` header. The guard is fail-closed: when `ADMIN_SECRET` is unset or empty on the server, admin routes refuse with `403` ("Admin routes are disabled: configure ADMIN_SECRET on the server.") and admin tools stay hidden and refuse to execute. This applies to every deployment, including the dev host — set `ADMIN_SECRET` there too if you need forge/speciation/traces/RAG-backfill/tool-disable or the dashboard's admin panels on it. Non-admin routes (chat, models, ordinary tools) work without it. The router API key and admin secret are separate controls; `KONO_ADMIN_KEY` is not read anywhere.
+
+Per-tool disable (`POST /v1/tools/{name}/disable|enable`, admin-guarded) applies instantly in the instance that serves the request: the agent loop checks the shared in-process set on every tool dispatch, so the next call is refused with `TOOL_DISABLED` (or runs again after enable) with no TTL wait. The change also writes through to KV for restart persistence; if that write fails the response says `durable: false` and the change is in-process only. Other instances are **not** instant — they converge on their next KV refresh, at most 30 seconds later.
 
 ### Filling the knowledge index after deploy (RAG backfill)
 
@@ -341,7 +343,7 @@ The routing/learning system combines candidate evidence and adaptive statistics 
 
 ### Traces and health
 
-Requests create trace/span records with routing decisions, tool events, and timing. `traceparent` is accepted and propagated; spans are mirrored to the OpenTelemetry API. An isolate-local ring retains up to 256 recent traces for the dashboard and trace API. Request/response bodies are capped at 32,000 characters in that local trace record and are not exported to OpenTelemetry. Trace inspection and live SSE tail endpoints are admin-guarded; treat captured request/response data as sensitive and configure `ADMIN_SECRET` on public deployments. `/health` reports runtime, storage/auth configuration, provider/catalog coverage, and lane health; `/v1/storage/status` reports persistence durability explicitly. Where `Deno.cron` is available, the server schedules canary probes every 30 minutes, resurrection probes every 10 minutes, and tool evolution hourly (the evolution cycle honors the speciation kill switch).
+Requests create trace/span records with routing decisions, tool events, and timing. `traceparent` is accepted and propagated; spans are mirrored to the OpenTelemetry API. An isolate-local ring retains up to 256 recent traces for the dashboard and trace API. Request/response bodies are capped at 32,000 characters in that local trace record and are not exported to OpenTelemetry. Trace inspection and live SSE tail endpoints are admin-guarded (fail-closed without a configured `ADMIN_SECRET`); treat captured request/response data as sensitive. `/health` reports runtime, storage/auth configuration, provider/catalog coverage, and lane health; `/v1/storage/status` reports persistence durability explicitly. Where `Deno.cron` is available, the server schedules canary probes every 30 minutes, resurrection probes every 10 minutes, and tool evolution hourly (the evolution cycle honors the speciation kill switch).
 
 ## Dashboard
 
@@ -423,7 +425,7 @@ Tests that exercise live provider availability can be environment-dependent; use
 
   Add Turso variables to the container environment when you need remote durable storage.
 - For durable state on ephemeral hosts, configure Turso. Deno KV is persistent where the host provides it; process-memory fallback is not.
-- Set `ROUTER_API_KEY` and `ADMIN_SECRET` on a public deployment. Keep them server-side; do not put the admin secret into a public web bundle. The dashboard stores connection credentials in browser local storage, so only enter secrets on trusted devices.
+- Set `ROUTER_API_KEY` and `ADMIN_SECRET` on a public deployment — and `ADMIN_SECRET` on the dev host too, or its admin routes/tools stay disabled (fail-closed). Keep them server-side; do not put the admin secret into a public web bundle. The dashboard stores connection credentials in browser local storage, so only enter secrets on trusted devices.
 - CORS is configured for `*`; deployments that require a narrower origin policy should adjust the middleware in `main.ts`.
 - The per-isolate token bucket defaults to a burst of 120 and refill of 8 requests/second. When a router API key is configured, unauthenticated requests also consume the 50/day/IP free allowance.
 - The main server task runs with Deno's `-A` permissions. Review the container/runtime trust boundary and environment secrets before deploying it with broad filesystem/network permissions.
@@ -491,7 +493,7 @@ units, range, default, effective value and source. Changes require confirmation.
 
 The corresponding endpoints are `GET` and `PUT /v1/admin/environment`. Both
 require a nonempty configured `ADMIN_SECRET` plus a matching `x-admin-secret`;
-unlike legacy admin routes, they are **disabled** without a server secret.
+like every admin route, they are **disabled** without a server secret.
 Normal router API authorization/rate limiting still applies. Responses are
 `Cache-Control: no-store`. No arbitrary environment enumeration is performed.
 Credentials, provider/admin keys, embedding URLs and startup-only variables

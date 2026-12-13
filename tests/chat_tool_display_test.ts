@@ -49,8 +49,8 @@ Deno.test("chat tool rendering nests escaped requests and responses under the an
   const html = api.toolSectionHtml({ ...m, _m: m._m }, 1, {});
   if (!html.includes('<details class="tc-group" data-tools="2"')) throw new Error(`missing tool group: ${html.slice(0, 240)}`);
   assert(html.includes("2 tool calls") && html.includes("fs_read, empty"));
-  assert(html.includes("assistant · truncated") && html.includes("response · truncated") && html.includes("(empty response)"));
-  assert(html.includes("request") && html.includes("&quot;path&quot;: &quot;a.ts&quot;"));
+  assert(html.includes("assistant · truncated") && html.includes("result · truncated") && html.includes("No output."));
+  assert(html.includes("parameters") && html.includes("&quot;path&quot;: &quot;a.ts&quot;"));
   assert(!html.includes("<img") && !html.includes("<script>"));
   // Nothing opens until the reader asks: the answer stays the only visible thing.
   assert(!/<details class="tc-group"[^>]* open/.test(html) && !/<details class="tc"[^>]* open/.test(html));
@@ -99,9 +99,9 @@ Deno.test("local tool output preferences hide content and bound the rendered res
   const api = loadToolRender(source.slice(start, end));
   const msg = { role: "assistant", content: "", tool_calls: [], _m: { executed: [{ name: "fs_read", ok: true, arguments: '{"path":"secret.txt"}', result: "PRIVATE" }] } };
   const hidden = api.toolSectionHtml(msg, 0, { toolOutputChars: 0 });
-  assert(hidden.includes("Response hidden by output settings.") && !hidden.includes("PRIVATE") && !hidden.includes("secret.txt"));
+  assert(hidden.includes("Result hidden by output settings.") && !hidden.includes("PRIVATE") && !hidden.includes("secret.txt"));
   const clipped = api.toolSectionHtml(msg, 0, { toolOutputChars: 3 });
-  assert(clipped.includes("response · truncated") && clipped.includes(">PRI<") && !clipped.includes("PRIVATE"));
+  assert(clipped.includes("result · truncated") && clipped.includes(">PRI<") && !clipped.includes("PRIVATE"));
 });
 
 function loadToolRender(slice: string) {

@@ -75,13 +75,16 @@ async function complete() {
     // array (client tools merge in).
     ...($("#pauto").checked ? {
       ...(settings.readOnly
-        ? { kono_tools: settings.toolNames, kono_rounds: settings.rounds, kono_gate: "off" }
+        ? { kono_tools: settings.toolNames, kono_rounds: settings.rounds, kono_gate: "off", kono_ask_user: true }
         : {
           tools: "auto",
           kono_rounds: settings.rounds,
           // Model-proposed file patches are held for Apply / Reject in the chat
           // (routes/chat/patch-gate.ts); a decision timeout rejects safely.
           kono_patch_approval: true,
+          // ask_user suspends the run on a tappable question card
+          // (routes/chat/ask-user-gate.ts); never auto-answered below.
+          kono_ask_user: true,
           ...(settings.runner && wsp.runnerOk ? { kono_runner: true } : {}),
           ...(gateAlways
             ? { kono_gate: "always" }
@@ -305,7 +308,10 @@ async function complete() {
   const probePromise = k.touched ? wspProbe() : (wsp.open ? wsRefresh(true) : null);
   if (!degradedOnly && !k.partial) globalThis.wspKit?.onTurnDone?.(k, m, probePromise);
   // The dashboard declares no client tools: any call reaching it is the router's, so run it — never ask.
-  if (!k.error && m.tool_calls?.length && !answeredIds(i).size && autoToolTurns++ < 4) {
+  // Exception: ask_user is the human's to answer, never auto-executed;
+  // a held question resolves through its card, not /v1/tools/execute.
+  const autoCalls = (m.tool_calls ?? []).filter((t) => (t.function?.name ?? t.name) !== 'ask_user');
+  if (!k.error && autoCalls.length && !answeredIds(i).size && autoToolTurns++ < 4) {
     // Hold auto-fix while client tool answers lead straight into another completion.
     if (typeof wsp === "object") wsp.holdFix = true;
     try { await probePromise; await answerToolCalls(m); }
@@ -316,9 +322,11 @@ let autoToolTurns = 0;
 async function answerToolCalls(m) {
   const epoch = chatGeneration;
   try {
-    const d = await req("/v1/tools/execute", { method: "POST", admin: true, body: { calls: m.tool_calls } });
+    const calls = (m.tool_calls ?? []).filter((t) => (t.function?.name ?? t.name) !== 'ask_user');
+    if (!calls.length) return;
+    const d = await req("/v1/tools/execute", { method: "POST", admin: true, body: { calls } });
     if (epoch !== chatGeneration) return;
-    m.tool_calls.forEach((t, j) => {
+    calls.forEach((t, j) => {
       const r = d.results?.[j] ?? {};
       conv.messages.push({ role: "tool", tool_call_id: t.id, name: t.function?.name ?? "", content: JSON.stringify(r.ok ? r.result : { error: r.error || r.code || "tool failed" }) });
     });

@@ -3,9 +3,9 @@
  *  scripts (36 slices in index.html order) inside JSDOM + node:vm, backed by the
  *  real project checker and real sucrase transpiler.
  *
- *  Run with jsdom available: npm install --prefix /tmp/tools --no-save jsdom@25
+ *  jsdom is a devDependency: run `deno install` first (see tests/jsdom_harness.ts).
  */
-import { createRequire } from "node:module";
+import { loadJsdom } from "./jsdom_harness.ts";
 import vm from "node:vm";
 import { TextDecoder, TextEncoder } from "node:util";
 import { transform } from "sucrase";
@@ -21,12 +21,7 @@ const sha = async (s: string) => {
   return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 };
 
-let jsdom: any = null;
-try {
-  jsdom = createRequire("/tmp/tools/package.json")("jsdom");
-} catch {
-  try { jsdom = createRequire(import.meta.url)("jsdom"); } catch { /* optional local dep */ }
-}
+const jsdom = loadJsdom();
 
 const html = await Deno.readTextFile(new URL("../index.html", import.meta.url));
 const ORDER = uiScriptOrder(html).filter((p) => !/\/(viz|catalog-harvester|lanes|tools-|community|traces|learning|ops|architect|plugins|media|boot)/.test(p));
@@ -65,6 +60,16 @@ async function makeHarness(initial: Record<string, string> = {}): Promise<Harnes
   w.Headers = globalThis.Headers;
   w.AbortController = globalThis.AbortController;
   w.AbortSignal = globalThis.AbortSignal;
+  w.ReadableStream = globalThis.ReadableStream;
+  w.WritableStream = globalThis.WritableStream;
+  w.TransformStream = globalThis.TransformStream;
+  w.TextDecoderStream = globalThis.TextDecoderStream;
+  w.TextEncoderStream = globalThis.TextEncoderStream;
+  w.Blob = globalThis.Blob;
+  w.File = globalThis.File;
+  w.structuredClone = globalThis.structuredClone;
+  if (typeof w.URL.createObjectURL !== "function") w.URL.createObjectURL = () => "blob:jsdom-stub";
+  if (typeof w.URL.revokeObjectURL !== "function") w.URL.revokeObjectURL = () => {};
   if (!w.crypto?.randomUUID) Object.defineProperty(w, "crypto", { value: globalThis.crypto, configurable: true });
   w.matchMedia = (q: string) => ({ matches: /max-width:\s*899px/.test(q) ? Boolean(w.__mobile) : false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
   w.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };

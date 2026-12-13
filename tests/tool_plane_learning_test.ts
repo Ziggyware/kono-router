@@ -387,8 +387,14 @@ test("tool rounds and direct executions are traced inside the request trace", as
     const traceId = data.kono?.trace_id;
     if (!traceId) throw new Error("no trace id");
 
-    const adminSecret = Deno.env.get("ADMIN_SECRET");
-    const adminHeaders: Record<string, string> = adminSecret ? { "x-admin-secret": adminSecret } : {};
+    // router_trace is admin-only and the guard is fail-closed: pin a
+    // test secret when the ambient environment has none.
+    let adminSecret = Deno.env.get("ADMIN_SECRET");
+    if (!adminSecret?.trim()) {
+      adminSecret = "tool-plane-learning-test-admin";
+      Deno.env.set("ADMIN_SECRET", adminSecret);
+    }
+    const adminHeaders: Record<string, string> = { "x-admin-secret": adminSecret };
     const viaTrace = await execute(
       { name: "router_trace", arguments: { trace_id: traceId } },
       adminHeaders,

@@ -125,6 +125,25 @@ Deno.test({ name: "kv-store: prefix list order, limit, reverse, isolation", igno
   kv.close();
 }});
 
+Deno.test({ name: "kv-store: list keyLength returns only that key depth (manifest paging)", ignore: skip, fn: async () => {
+  const kv = await freshKv();
+  await kv.set([RUN, "depth", "run-a"], "manifest-a");
+  await kv.set([RUN, "depth", "run-a", "chunks", "g", 0], "chunk payload");
+  await kv.set([RUN, "depth", "run-b"], "manifest-b");
+  await kv.set([RUN, "depth", "run-b", "chunks", "g", 0], "chunk payload");
+  const keys: string[] = [];
+  // deno-lint-ignore no-explicit-any
+  for await (const e of kv.list({ prefix: [RUN, "depth"] }, { limit: 100, keyLength: 3 } as any)) {
+    keys.push(JSON.stringify(e.key));
+  }
+  assertEq(
+    keys,
+    [JSON.stringify([RUN, "depth", "run-a"]), JSON.stringify([RUN, "depth", "run-b"])],
+    "only depth-3 manifest rows, chunk payloads filtered server-side",
+  );
+  kv.close();
+}});
+
 Deno.test({ name: "kv-store: TTL expiry reads as absent and frees the key for CAS-create", ignore: skip, fn: async () => {
   const kv = await freshKv();
   const k = [RUN, "ttl"];

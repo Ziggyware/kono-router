@@ -1,25 +1,19 @@
-// ask_user — record a structured question for the user.
+// ask_user — ask the user a structured question and wait for the answer.
 //
-// STEP-1 FINDING (Packet D): there is NO working wait-for-human mechanism
-// for a registered builtin tool, so this tool does NOT wait for an answer.
-// The only client-ownership marker is per-request: `partitionToolCalls`
-// treats a call as the client's iff the caller declared the name in the
-// request body's `tools` array (`routes/chat/setup.ts` → `clientToolNames`,
-// `tool-plane/partition.ts`). The dashboard sends `tools:"auto"` (never an
-// array), so nothing is ever the client's — and `ui/chat-complete.js`
-// auto-answers ANY `m.tool_calls` via POST /v1/tools/execute before a
-// human could tap anything (that file is 19 bytes under the 24 KB ceiling
-// and cannot be touched by this packet). A registered `run()` therefore
-// cannot block for a human: it records the question and returns at once.
+// Wait-for-human (Packet A): when the caller opts in (`kono_ask_user:
+// true`, sent by the dashboard) on a streaming chat turn, the stream loop
+// holds this call instead of executing it: the question is persisted
+// (routes/chat/ask-user-gate.ts), shown as a tappable card, and the run
+// suspends until the user answers, skips, or the question times out
+// (default 300s). The tool result then carries the real outcome
+// ({answered:true, answer} / {skipped:true} / {timed_out:true}).
 //
-// Honest contract of this tool, stated in its description so the model
-// cannot mistake the result for a reply: the result confirms the question
-// was recorded and carries `answer: null`. The model MUST also ask the
-// question in its reply text and wait for the user's next message; the
-// dashboard renders the recorded call post-hoc as a question card
-// (ui/chat-render-questions.js), joined to any tool result by tool_call_id.
-// Interactive answering (tappable options, Skip, free text) needs a
-// follow-up packet that owns the dashboard request + auto-answer path.
+// Without the opt-in (API clients, buffered turns, direct
+// POST /v1/tools/execute) there is no live card to answer, so `run()`
+// keeps the honest record-only contract: it records the question and
+// returns at once with `answer: null`; the model must also ask in its
+// reply text and wait for the user's next message. Never mistake that
+// acknowledgement for a reply.
 
 import type { Json, ToolSpec } from "./types.ts";
 
@@ -124,7 +118,7 @@ export const askUserTool: ToolSpec = {
   kind: "task",
   deterministic: true,
   description:
-    "Record a structured question for the user when you genuinely cannot proceed without their input (a choice between options, a confirmation, or free-text information). This call returns immediately and the user has NOT answered yet — the result only confirms the question was recorded, with answer null. Ask the same question in your reply text and wait for the user's next message; never treat this result as their answer.",
+    "Ask the user a structured question when you genuinely cannot proceed without their input (a choice between options, a confirmation, or free-text information). In the dashboard this suspends the run and shows a tappable question card; the result carries the user's actual answer, or an explicit skipped/timed_out outcome — plan around a non-answer, never treat it as approval. Where no live card exists the result is a record-only acknowledgement with answer null: then ask the same question in your reply text and wait for the user's next message.",
   parameters: {
     type: "object",
     properties: {
@@ -137,7 +131,7 @@ export const askUserTool: ToolSpec = {
         type: "array",
         maxItems: ASK_USER_OPTIONS_MAX,
         items: { type: "string", maxLength: ASK_USER_OPTION_MAX },
-        description: "Read-only display chips (at most 8) shown on the question card; the user answers by replying in chat, not by tapping an option. Omit for a free-text question.",
+        description: "Tappable answer options (at most 8) shown on the question card; the user may also type a free-text answer or skip. Omit for a free-text question.",
       },
       kind: {
         type: "string",

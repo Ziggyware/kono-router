@@ -19,45 +19,35 @@ function capToolArgs(args) {
   } catch { /* not JSON: cap the raw string below */ }
   return capStr(args, 4000);
 }
-// ---- timeline persistence (Packet P) ----------------------------------------
-// The transcript timeline (System-activity phases + per-call tool timing)
-// used to live only in `m._m.communications` / `m._m.executed`, which
-// persistedConv() dropped — a reloaded or resumed conversation rendered an
-// empty timeline and lost every per-call duration. Each message now also
-// saves an optional `_m.timeline`, present only when the data exists:
-//   { communications?: [{ label, seconds }...],        // as recorded, cap 200
-//     executed?: [{ id, ms, ok, status, round? }...],  // TIMING ONLY
-//     tasks?: [{ id, title, status, seq, evidence? }...], // cap 50 per turn
-//     questions?: [{ id, text, options?, status, answer?, seq, answerSeq? }...] } // cap 10
-// Tasks come from the `task` tool board (status is evidence-gated there);
-// questions arrive only as tool-call args + role:"tool" result JSON.
-// No raw tool results are duplicated here either: only the short summary
-// fields above (evidence ≤200 chars, question text ≤2000, answer ≤4000).
-// Both follow the same discipline as communications/executed: compact
-// summary only, live wins per field, stored carried forward when live is
-// absent, restore-only-when-undefined, idempotent re-summary, and absence
-// means "no section" — never an invented empty state.
-// Arguments and results are NOT duplicated here: they already persist via
-// `tool_calls` (args, capped at 4000 chars) and `role:"tool"` messages
-// (results, capped at 4000 chars), and the renderer joins timing to calls
-// by `id`. `ms` is the router-measured value when the router ran the call;
-// replayed/blocked/deduped calls carry the router's fake `ms: 0`, and calls
-// the dashboard still has to answer never appear here (`ms` would be null
-// — they live in `m.tool_calls` only). Nothing here replays or re-executes:
-// restore only copies stored rows back onto `m._m` for the renderer.
-//
-// FALLBACK CONTRACT (for the renderer's Packet R): a loaded turn with NO
-// persisted timeline degrades honestly — command rows are derived from
-// `m.tool_calls` + `role:"tool"` messages with durations shown as "—",
-// and no Thought rows are reconstructed (no gaps were stored). Durations
-// are never invented. Per-entry open state is session-only (`tcOpen` etc.)
-// and is deliberately NOT persisted. No redaction step exists anywhere in
-// this pipeline; the timeline shows what `.tcalls` already shows.
+// ---- timeline persistence (Packet P, full record Packet H) ----------------
+// The transcript timeline used to live only in `m._m.communications` /
+// `m._m.executed`, which persistedConv() dropped; Packet P persisted a
+// TIMING-ONLY executed summary and relied on the renderer joining by id
+// to `m.tool_calls` + `role:"tool"` messages. That join cannot work for
+// router-executed rounds: those calls/results never enter the client
+// conversation (only client-owned calls do), so saved rows rendered as
+// generic "Call" with "(no arguments)" / "Response unavailable".
+// Packet H persists the FULL display record per executed call:
+//   { id, ms, ok, status, round?, name?, arguments?, result?,
+//     result_truncated?, result_hidden?, error?, code?, thinking?,
+//     thinking_truncated?, assistant_content?, assistant_truncated? }
+// Text fields are capped (arguments via capToolArgs, result/thinking/
+// interim at 4000 chars, error at 2000) with STORE_MARK / *_truncated
+// markers — truncation is honest, never a silent drop of name/args/
+// duration/error. `m.reasoning_content` (final-round thinking) also
+// persists now, capped at 20000 chars; it used to be dropped entirely.
+// Tasks/questions summaries keep their Packet A discipline below.
+// Restore only copies stored rows back onto `m._m` for the renderer;
+// nothing here replays or re-executes. Legacy timing-only rows still
+// load: the renderer reconstructs what it can from tool_calls/tool
+// messages and labels the rest honestly in one line.
 // The server conversation store (`routes/conversations.ts`) holds the client
 // payload verbatim — it validates only that each message has a string role
 // — so `_m.timeline` passes through untouched, localStorage and server alike.
 const TIMELINE_COMMUNICATIONS_CAP = 200;
-/** Reduce live `k.executed` rows to a timing-only summary, one per call. */
+const EXECUTED_TEXT_CAP = 4000;
+const EXECUTED_ERROR_CAP = 2000;
+/** Reduce live `k.executed` rows to the full persisted display record. */
 function timelineExecutedSummary(executed) {
   if (!Array.isArray(executed) || !executed.length) return undefined;
   const out = [];
@@ -71,6 +61,28 @@ function timelineExecutedSummary(executed) {
       status,
     };
     if (typeof t.round === "number" && Number.isFinite(t.round)) entry.round = t.round;
+    const name = typeof t.name === "string" && t.name ? t.name : (typeof t.tool === "string" && t.tool ? t.tool : "");
+    if (name) entry.name = name;
+    const args = t.arguments ?? t.function?.arguments;
+    if (typeof args === "string") entry.arguments = capToolArgs(args);
+    else if (args != null) { try { entry.arguments = capToolArgs(JSON.stringify(args)); } catch { /* unserializable args: omit, renderer labels it */ } }
+    if (typeof t.result === "string") {
+      entry.result = capStr(t.result, EXECUTED_TEXT_CAP);
+      if (t.result_truncated || entry.result.length !== t.result.length) entry.result_truncated = true;
+    } else if (t.result != null) {
+      try { entry.result = capStr(JSON.stringify(t.result), EXECUTED_TEXT_CAP); if (t.result_truncated) entry.result_truncated = true; } catch { /* omit */ }
+    }
+    if (t.result_hidden) entry.result_hidden = true;
+    if (typeof t.error === "string" && t.error) entry.error = capStr(t.error, EXECUTED_ERROR_CAP);
+    if (typeof t.code === "string" && t.code) entry.code = t.code;
+    if (typeof t.thinking === "string" && t.thinking) {
+      entry.thinking = capStr(t.thinking, EXECUTED_TEXT_CAP);
+      if (t.thinking_truncated || entry.thinking.length !== t.thinking.length) entry.thinking_truncated = true;
+    }
+    if (typeof t.assistant_content === "string" && t.assistant_content) {
+      entry.assistant_content = capStr(t.assistant_content, EXECUTED_TEXT_CAP);
+      if (t.assistant_truncated || entry.assistant_content.length !== t.assistant_content.length) entry.assistant_truncated = true;
+    }
     out.push(entry);
   }
   return out.length ? out : undefined;
@@ -193,6 +205,7 @@ function persistedConv(lean = false) {
         if (m.tool_call_id) o.tool_call_id = m.tool_call_id;
         if (m.name) o.name = m.name;
       }
+      if (typeof m.reasoning_content === "string" && m.reasoning_content) o.reasoning_content = capStr(m.reasoning_content, lean ? 4000 : 20000);
       if (m.tool_calls?.length) o.tool_calls = m.tool_calls.map((t) => ({ ...t, function: t.function ? { ...t.function, arguments: capToolArgs(t.function.arguments) } : t.function }));
       const created = messageCreated(m);
       const tl = timelineSummary(m);

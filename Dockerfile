@@ -11,7 +11,9 @@ COPY . .
 # "nodeModulesDir": "auto" in deno.json) materializes the npm packages
 # in Deno's own node_modules layout — a bare `deno cache` leaves the
 # image one foreign node_modules away from a resolution failure.
-RUN rm -rf node_modules && deno install
+# --prod: jsdom and other devDependencies are test-only and stay out of
+# the runtime image.
+RUN rm -rf node_modules && deno install --prod
 
 # The app binds $PORT when the host assigns one, else 8000 (main.ts).
 CMD ["deno", "task", "start"]

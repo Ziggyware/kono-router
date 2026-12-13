@@ -162,6 +162,12 @@
 /* Semantic color stays: ok / bad / warn / running mean something. */
 #v-chat .chat .tl-ok { color: var(--ok); }
 #v-chat .chat .tl-bad { color: var(--bad); }
+#v-chat .chat .tl-panel.tl-error { border-color: var(--bad); }
+#v-chat .chat .tl-panel.tl-error .tl-panel-title,
+#v-chat .chat .tl-panel.tl-error pre { color: var(--bad); }
+/* Thinking is shown but subordinate to prose and to the call itself. */
+#v-chat .chat .tl-panel.tl-thinking pre,
+#v-chat .chat .tc-pre.tc-thinking { color: var(--dim); }
 #v-chat .chat .tl-running { color: var(--warn); }
 
 /* Communications log: same treatment, denser. */

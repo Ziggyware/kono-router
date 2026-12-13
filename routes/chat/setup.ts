@@ -106,6 +106,14 @@ if (autoTools && isAdminContext(c)) {
       if (!autoTools.includes("retire_tool")) autoTools.push("retire_tool");
       declaredTools.push(...(toToolSpecs({ names: ["retire_tool"], includeAdmin: true, namespace: tenant }) as Json[]));
     }
+// Wait-for-human opt-in (kono_ask_user): declare ask_user (not in the
+// auto set) so the model can call it in full-auto mode; read-only
+// kono_tools lists already carry it. Delegated scope still bounds it.
+if (autoTools && body.kono_ask_user === true && !autoTools.includes("ask_user") &&
+    (!delegationRow || delegationRow.roleToolList.includes("ask_user"))) {
+  autoTools.push("ask_user");
+  declaredTools.push(...(toToolSpecs({ names: ["ask_user"], namespace: tenant }) as Json[]));
+}
 const hasTools = declaredTools.length > 0;
 const clientToolNames = clientToolNamesFrom(clientTools);
 const roundsRequest = builder && typeof body.kono_rounds !== "number" ? 24 : body.kono_rounds;

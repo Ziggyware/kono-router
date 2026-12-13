@@ -61,6 +61,28 @@ export interface KvListSelector {
   reverse?: boolean;
 }
 
+export interface KvListOptions {
+  limit?: number;
+  reverse?: boolean;
+  batchSize?: number;
+  /** Exact key depth to return. Lets a caller page only the manifest
+   *  rows of a subtree (depth 2) without downloading every chunk
+   *  payload below them (depth 5) — the filter runs server-side on
+   *  the JSON key column. Backends that ignore this option stay
+   *  correct as long as the caller also filters by key length. */
+  keyLength?: number;
+}
+
+const LIVE_SQL = "(exp IS NULL OR exp > ?)";
+
+/** One page of a list range scan. Exported so tests can pin the
+ *  keyLength filter without a live libSQL server. */
+export function kvListPageSql(dir: "ASC" | "DESC", keyLength?: number): string {
+  return `SELECT k, kj, v, ver FROM kono_kv WHERE k >= ? AND k < ? AND ${LIVE_SQL}` +
+    (keyLength ? " AND json_array_length(kj) = ?" : "") +
+    ` ORDER BY k ${dir} LIMIT ?`;
+}
+
 /** Encoded [lo, hi) range for a Deno-KV-style list selector. Supports
  *  prefix, start, and end so callers can page with a cursor and jump
  *  over a subtree (e.g. checkpoint chunk rows below a manifest) instead
@@ -117,7 +139,7 @@ export async function createTursoKv(url: string, authToken?: string): Promise<De
   );
 
   const now = () => Date.now();
-  const LIVE = "(exp IS NULL OR exp > ?)";
+  const LIVE = LIVE_SQL;
 
   const get = async (key: KvKey) => {
     const rs = await exec({
@@ -171,12 +193,15 @@ export async function createTursoKv(url: string, authToken?: string): Promise<De
     delete: del,
     list: async function* (
       selector: KvListSelector = {},
-      options?: { limit?: number; reverse?: boolean; batchSize?: number },
+      options?: KvListOptions,
     ) {
       const { lo, hi } = kvListRange(selector ?? {});
       const reverse = options?.reverse ?? selector?.reverse;
       const rawLimit = options?.limit ?? selector?.limit;
       const dir = reverse ? "DESC" : "ASC";
+      const keyLength = options?.keyLength && options.keyLength > 0
+        ? Math.floor(options.keyLength)
+        : undefined;
       const limit = rawLimit && rawLimit > 0 ? Math.floor(rawLimit) : -1;
       // Page the SQL range scan: one unbounded query would download
       // every value under the prefix before the first yield (the live
@@ -193,8 +218,14 @@ export async function createTursoKv(url: string, authToken?: string): Promise<De
           ? Math.min(batchSize, remaining)
           : batchSize;
         const rs = await exec({
-          sql: `SELECT k, kj, v, ver FROM kono_kv WHERE k >= ? AND k < ? AND ${LIVE} ORDER BY k ${dir} LIMIT ?`,
-          args: [cursorLo, cursorHi, now(), pageLimit],
+          sql: kvListPageSql(dir, keyLength),
+          args: [
+            cursorLo,
+            cursorHi,
+            now(),
+            ...(keyLength ? [keyLength] : []),
+            pageLimit,
+          ],
         });
         if (rs.rows.length === 0) break;
         for (const row of rs.rows) {

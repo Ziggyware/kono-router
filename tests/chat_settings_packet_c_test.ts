@@ -8,7 +8,7 @@
 //
 // Run: deno test --unstable-kv -A tests/chat_settings_packet_c_test.ts
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
-import { createRequire } from "node:module";
+import { loadJsdom } from "./jsdom_harness.ts";
 import vm from "node:vm";
 import { app } from "../main.ts";
 import { turnLogLine } from "../routes/chat/turn-meta.ts";
@@ -329,12 +329,7 @@ Deno.test("packet C: panel has a per-component section stating the override rule
 
 // ---- JSDOM harness: the real panel + real UI slices ----
 
-let jsdom: any = null;
-try {
-  jsdom = createRequire("/tmp/tools/package.json")("jsdom");
-} catch {
-  try { jsdom = createRequire(import.meta.url)("jsdom"); } catch { /* optional local dep */ }
-}
+const jsdom = loadJsdom();
 const testUi = (name: string, fn: () => void | Promise<void>) =>
   Deno.test({ name: `[ui] ${name}`, ignore: !jsdom, sanitizeOps: false, sanitizeResources: false, fn });
 

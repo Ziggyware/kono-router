@@ -6,7 +6,7 @@ const PREFERENCES = Object.freeze({
   toolOutputExpanded: { group: "tool-output", label: "Expand each tool call automatically", hint: "Open every request/response row inside the tool list instead of one click per call. Off keeps the list to one summary line per call.", default: false },
   deadlineContinuations: { group: "how-it-works", label: "Auto-continue after the answer is cut short", hint: "0 disables. When the server run wall budget ends a reply, automatically continue it text-only in the same message (retained prefix, or a fresh text-only retry when nothing arrived yet). Never replays tool calls. Bounded by the server shared run wall budget (KONO_RUN_WALL_BUDGET_MS).", default: 2, min: 0, max: 10 },
   deadlineWarningSeconds: { label: "Deadline warning threshold (seconds)", hint: "Warn when a server-reported countdown is this close. Display only; does not extend any deadline.", default: 10, min: 1, max: 120 },
-  communicationLog: { label: "Show system communication timeline", hint: "Show the latest eight phase changes below each assistant response. No hidden reasoning or secret request headers are exposed.", default: true },
+  communicationLog: { label: "Show system communication timeline", hint: "Show each turn's work below the answer: tool name, parameters, duration, result, errors, and the model's thinking.", default: true },
   send: { label: "Send message", choices: { enter: "Enter", modifier: "Ctrl / ⌘ + Enter" }, default: "enter" },
   drafts: { label: "Save drafts on this device", hint: "Turning off removes the saved draft, not the text in the composer.", default: true },
   scroll: { label: "Follow incoming answers", hint: "Only follows while you are near the end of the conversation.", default: true },

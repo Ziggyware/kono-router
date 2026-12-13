@@ -177,13 +177,19 @@ export async function freeTierConsume(ip: string): Promise<number> {
 
 
 
+/** Admin guard, fail-closed: with no ADMIN_SECRET configured (unset, empty,
+ *  or whitespace-only) every admin route refuses — an unconfigured
+ *  deployment has no admin tier, never an open one. Non-admin routes do
+ *  not pass through here and are unaffected. The refusal names the missing
+ *  configuration only; it never echoes a secret or the supplied header. */
 export const requireAdmin: MiddlewareHandler = async (c, next) => {
   const adminSecret = Deno.env.get("ADMIN_SECRET");
-  if (adminSecret) {
-    const provided = c.req.header("x-admin-secret") || "";
-    if (!provided || !timingSafeCompare(provided, adminSecret)) {
-      return c.json({ error: { message: "Forbidden: Invalid x-admin-secret" } }, 403);
-    }
+  if (!adminSecret?.trim()) {
+    return c.json({ error: { message: "Admin routes are disabled: configure ADMIN_SECRET on the server." } }, 403);
+  }
+  const provided = c.req.header("x-admin-secret") || "";
+  if (!provided || !timingSafeCompare(provided, adminSecret)) {
+    return c.json({ error: { message: "Forbidden: Invalid x-admin-secret" } }, 403);
   }
   await next();
 };

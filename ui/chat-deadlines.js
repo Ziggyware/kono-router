@@ -66,6 +66,8 @@ const ChatDeadlineView = Object.freeze({
         return 'Running tools';
       case 'awaiting_patch':
         return 'Waiting for your patch decision';
+      case 'awaiting_answer':
+        return 'Waiting for your answer';
       case 'verifying':
         return 'Verifying the build';
       case 'done':

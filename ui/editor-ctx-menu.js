@@ -1,14 +1,11 @@
-// Editor context menu (right-click / long-press / Shift+F10): renders
-// the pure model from editor-ctx-core.js, dispatches actions, and owns
-// the multi-file preview/apply dialog. Mutating refactors always
-// preview every touched file; apply re-reads targets, verifies all
-// content hashes before the first write, writes with expect_sha256,
-// and rolls back already-written files if a later write fails.
+// Editor context menu (right-click / long-press / Shift+F10): renders the
+// pure model from editor-ctx-core.js, dispatches actions, owns the
+// multi-file preview/apply dialog (hash-verified, rollback on failure).
 function editorCtxAttach(ed, path) {
   if (!ed || ed.dataset.ctxMenu) return () => {};
   ed.dataset.ctxMenu = "1";
   const core = globalThis.ctxCore;
-  let menuEl = null, pressTimer = null, suppressClick = false, startX = 0, startY = 0;
+  let menuEl = null, pressTimer = null, suppressTimer = null, suppressClick = false, startX = 0, startY = 0;
 
   const closeMenu = (refocus = true) => {
     if (!menuEl) return;
@@ -18,63 +15,20 @@ function editorCtxAttach(ed, path) {
   };
   const onOutside = (e) => { if (menuEl && !menuEl.contains(e.target)) closeMenu(false); };
 
-  function renderItems(items, container, depth) {
-    for (const it of items) {
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "wi-ctx-item"; b.setAttribute("role", "menuitem");
-      b.disabled = !it.enabled;
-      b.innerHTML = `<span class="wi-ctx-label"></span>${it.hint ? `<span class="wi-ctx-hint"></span>` : ""}${it.children ? `<span class="wi-ctx-arrow" aria-hidden="true">▸</span>` : ""}`;
-      b.querySelector(".wi-ctx-label").textContent = it.label;
-      if (it.hint) b.querySelector(".wi-ctx-hint").textContent = it.hint;
-      if (it.children) b.setAttribute("aria-haspopup", "menu");
-      container.append(b);
-      if (it.children) {
-        const sub = document.createElement("div");
-        sub.className = "wi-ctx-sub"; sub.setAttribute("role", "menu"); sub.hidden = true;
-        renderItems(it.children, sub, depth + 1);
-        container.append(sub);
-        b.addEventListener("click", () => {
-          const open = sub.hidden;
-          container.querySelectorAll(":scope > .wi-ctx-sub").forEach((s) => { s.hidden = true; });
-          sub.hidden = !open;
-          b.setAttribute("aria-expanded", String(open));
-          if (open) sub.querySelector("button:not(:disabled)")?.focus();
-        });
-      } else {
-        b.addEventListener("click", () => { const id = it.id; closeMenu(false); runAction(id); });
-      }
-    }
-  }
   function openMenu(x, y, model) {
+    clearTimeout(pressTimer); // native contextmenu: long-press timer must not re-open
     closeMenu(false);
     menuEl = document.createElement("div");
     menuEl.className = "wi-ctx-menu"; menuEl.setAttribute("role", "menu");
     menuEl.setAttribute("aria-label", "Editor context menu");
-    renderItems(model, menuEl, 0);
+    globalThis.ctxMenuDom.render(model, menuEl, (id) => { closeMenu(false); runAction(id); });
     document.body.append(menuEl);
     const w = menuEl.offsetWidth, h = menuEl.offsetHeight;
     menuEl.style.left = `${Math.max(4, Math.min(x, innerWidth - w - 4))}px`;
     menuEl.style.top = `${Math.max(4, Math.min(y, innerHeight - h - 4))}px`;
     document.addEventListener("pointerdown", onOutside, true);
-    menuEl.addEventListener("keydown", onMenuKey);
+    menuEl.addEventListener("keydown", (e) => globalThis.ctxMenuDom.key(e, menuEl, closeMenu));
     menuEl.querySelector("button:not(:disabled)")?.focus();
-  }
-  function onMenuKey(e) {
-    const buttons = [...menuEl.querySelectorAll("button:not(:disabled)")].filter((b) => b.offsetParent !== null);
-    const idx = buttons.indexOf(document.activeElement);
-    if (e.key === "Escape") { e.preventDefault(); closeMenu(true); }
-    else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      buttons[(idx + (e.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length]?.focus();
-    } else if (e.key === "ArrowRight") { e.preventDefault(); document.activeElement?.click(); }
-    else if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      const sub = document.activeElement?.closest(".wi-ctx-sub");
-      if (sub) { sub.hidden = true; sub.previousElementSibling?.focus(); }
-    } else if (/^[a-z]$/i.test(e.key)) {
-      const hit = buttons.find((b) => b.textContent.trim().toLowerCase().startsWith(e.key.toLowerCase()));
-      hit?.focus();
-    }
   }
   function menuContext() {
     const caret = ed.selectionStart;
@@ -101,7 +55,14 @@ function editorCtxAttach(ed, path) {
     if (e.pointerType === "mouse") return;
     startX = e.clientX; startY = e.clientY;
     clearTimeout(pressTimer);
-    pressTimer = setTimeout(() => { suppressClick = true; openAt(startX, startY); }, 550);
+    pressTimer = setTimeout(() => {
+      // Swallow Android's post-long-press contextmenu, but only briefly:
+      // a stale flag must not eat the next real right-click.
+      suppressClick = true;
+      clearTimeout(suppressTimer);
+      suppressTimer = setTimeout(() => { suppressClick = false; }, 700);
+      openAt(startX, startY);
+    }, 550);
   };
   const onPointerMove = (e) => {
     if (Math.hypot(e.clientX - startX, e.clientY - startY) > 12) clearTimeout(pressTimer);
@@ -390,6 +351,7 @@ function editorCtxAttach(ed, path) {
     else toast("agent composer unavailable", true);
   }
   return () => {
+    clearTimeout(pressTimer); clearTimeout(suppressTimer);
     closeMenu(false);
     ed.removeEventListener("contextmenu", onContextMenu);
     ed.removeEventListener("pointerdown", onPointerDown);

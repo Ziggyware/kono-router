@@ -61,7 +61,7 @@ function liveAssistantMessage(): Msg {
   };
 }
 
-Deno.test("timeline round-trips through save and load with timing only, no duplication", async () => {
+Deno.test("timeline round-trips through save and load with the full tool record, no duplication", async () => {
   const source = await readUiBundle("ui/chat-persistence");
   const conv = {
     messages: [
@@ -77,14 +77,13 @@ Deno.test("timeline round-trips through save and load with timing only, no dupli
   const tl = am._m.timeline as Msg;
   assert(tl, "assistant message must persist _m.timeline");
   eq(tl.communications, conv.messages[1]._m.communications, "communications persist as recorded");
-  assert(tl.executed.length === 3, `expected 3 timing rows, got ${tl.executed.length}`);
-  // Timing-only: exactly id/ms/ok/status/round — no args, results, names, errors.
-  const allowed = new Set(["id", "ms", "ok", "status", "round"]);
-  for (const e of tl.executed) {
-    assert(Object.keys(e).every((k) => allowed.has(k)), `timing row carries extra keys: ${Object.keys(e).join(",")}`);
-    assert(!("arguments" in e || "result" in e || "assistant_content" in e || "name" in e || "tool" in e || "error" in e));
-  }
-  eq(Object.keys(tl.executed[0]).sort(), ["id", "ms", "ok", "round", "status"], "full row has all five keys");
+  assert(tl.executed.length === 3, `expected 3 executed rows, got ${tl.executed.length}`);
+  // Full record: name, arguments, result, error, interim prose all persist.
+  eq(tl.executed[0].name, "fs_read", "name persists");
+  assert(tl.executed[0].arguments.includes("index.html"), "arguments persist");
+  assert(tl.executed[0].result.includes("<html>"), "result persists");
+  eq(tl.executed[0].assistant_content, "I will inspect the file.", "interim prose persists");
+  eq(tl.executed[1].error, "denied", "error persists");
   eq([tl.executed[0].id, tl.executed[0].ms, tl.executed[0].ok, tl.executed[0].status, tl.executed[0].round], ["c1", 42, true, "completed", 1]);
   eq([tl.executed[1].id, tl.executed[1].ms, tl.executed[1].ok, tl.executed[1].status], ["c2", 0, false, "failed"], "replayed/failed call keeps its fake ms:0");
   eq([tl.executed[2].id, tl.executed[2].ms, tl.executed[2].ok, tl.executed[2].status], ["c3", null, true, "completed"], "call without a measurement persists ms:null, never invented");
@@ -97,7 +96,7 @@ Deno.test("timeline round-trips through save and load with timing only, no dupli
   const { api: api2 } = loadPersistence(source, conv2);
   const loaded = conv2.messages[1] as Msg;
   eq(loaded._m.communications, conv.messages[1]._m.communications, "load restores communications onto _m");
-  eq(loaded._m.executed, tl.executed, "load restores the executed timing summary onto _m");
+  eq(loaded._m.executed, tl.executed, "load restores the executed record onto _m");
   // Second save: identical timeline, nothing duplicated, nothing replayed.
   const saved2 = api2.persistedConv();
   eq((saved2.messages[1] as Msg)._m.timeline, tl, "save→load→save is idempotent");
@@ -144,7 +143,7 @@ Deno.test("caps unchanged: 4000-char args/content caps still apply with a timeli
   const args = JSON.parse(am.tool_calls[0].function.arguments) as Msg;
   assert(args.content.length === 4000 + "…[trimmed for storage]".length, "oversized arg values are still capped");
   assert((saved.messages[1] as Msg).content.length === 4000 + "…[trimmed for storage]".length, "oversized tool results are still capped");
-  assert(am._m.timeline.executed[0].ms === 7 && !("arguments" in am._m.timeline.executed[0]) && !("result" in am._m.timeline.executed[0]), "timeline stays timing-only under the caps");
+  assert(am._m.timeline.executed[0].ms === 7 && am._m.timeline.executed[0].result.length === 4000 + "…[trimmed for storage]".length && am._m.timeline.executed[0].result_truncated === true, "full record persists, capped with honest markers");
 });
 
 Deno.test("communications cap 200 enforced at save", async () => {
@@ -560,10 +559,9 @@ Deno.test("timeline displays live from memory and a mid-stream save leaves it un
   assert(before.cardHtml.includes("✗"), "failed call is marked");
   assert(before.workOpen, "live work block is open while streaming");
   assert(!before.workBodyHidden, "live work body is visible");
-  assert(before.toolsHtml.includes("2 tool calls") && before.toolsHtml.includes("fs_read") && before.toolsHtml.includes("fs_write"), "tool rows render live");
-  assert(/<details class="tc-group"[^>]* open/.test(before.toolsHtml), "reader-opened tool group stays open");
-  assert(/<details class="tc" data-tc="c1"[^>]* open/.test(before.toolsHtml), "reader-opened call row stays open");
-  assert(!/<details class="tc" data-tc="c2"[^>]* open/.test(before.toolsHtml), "reader-closed call row stays closed");
+  // Packet H: the timeline is the one tool display — the legacy .tcalls
+  // section stays empty while the card renders (no pending client call).
+  eq(before.toolsHtml, "", "legacy tool section suppressed beside the timeline");
   const liveSnapshot = JSON.stringify({ c: m._m.communications, e: m._m.executed, o: m._m.tcOpen, r: m._m.tcRows });
 
   // 2. A save mid-stream (debounced PUT never fires in the harness) must not

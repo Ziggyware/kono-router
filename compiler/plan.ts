@@ -1,6 +1,7 @@
 // Plan grammar (LLMCompiler, Kim et al. 2023): a DAG of tool calls whose
 // arguments reference upstream results (see refs.ts).
 import { parseToolArguments, resolveTool, validateJson } from "../tools.ts";
+import { parseStructuredToolCall } from "../tool-plane/call-parser.ts";
 import { arr, isObj, str } from "../toolbox/util.ts";
 import { ID_RE, walkRefs } from "./refs.ts";
 import { lastJson, stripThinking } from "./json.ts";
@@ -39,9 +40,18 @@ export function parsePlan(raw: string, prior: ReadonlySet<string>, namespace?: s
   const errors: string[] = [];
   const drafts = list.filter(isObj).map((e, i) => {
     const id = str(e.id) ?? `n${i + 1}`;
-    const fn = isObj(e.function) ? e.function : e;
-    const name = str(e.tool ?? fn.name) ?? "";
-    let args: unknown = e.args ?? e.arguments ?? fn.arguments ?? e.parameters ?? {};
+    // Canonical native-dialect parse with the plan grammar's policy:
+    // `tool` outranks function.name, args/arguments/parameters all count,
+    // and a nameless node is kept so it errors precisely below.
+    const call = parseStructuredToolCall(e, {
+      index: i,
+      requireName: false,
+      nameKeys: ["tool", "function.name"],
+      argumentKeys: ["args", "arguments", "function.arguments", "parameters"],
+      parametersObjectOnly: false,
+    })!;
+    const name = call.name;
+    let args: unknown = call.arguments;
     if (typeof args === "string") args = parseToolArguments(args).value;
     const { tool, suggestions } = resolveTool(name, namespace);
     if (!ID_RE.test(id)) errors.push(`${id}: invalid id`);

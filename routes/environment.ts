@@ -7,7 +7,7 @@ export function registerEnvironmentRoutes(app: Hono) {
   app.use("/v1/admin/environment", async (c, next) => {
     c.header("Cache-Control", "no-store");
     const secret = Deno.env.get("ADMIN_SECRET");
-    // Deliberately stricter than legacy admin routes, which allow unset secrets.
+    // Same fail-closed rule as requireAdmin: no configured secret, no admin tier.
     if (!secret?.trim()) return c.json({ error: { message: "Environment editor disabled: configure ADMIN_SECRET on the server." } }, 403);
     const supplied = c.req.header("x-admin-secret") ?? "";
     if (!supplied || !timingSafeCompare(supplied, secret)) return c.json({ error: { message: "Admin authentication required." } }, 401);

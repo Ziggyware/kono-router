@@ -85,6 +85,8 @@ function paint(el, m, i) {
   // Patch apply/reject cards: same keyed discipline, owned by
   // ui/chat-patch-gate.js; a missing module (older bundle) skips silently.
   if (typeof ChatPatchGate !== 'undefined') ChatPatchGate.paintPatchProposals(el, m);
+  // Tappable ask_user cards: same keyed discipline, ui/chat-question-gate.js.
+  if (typeof ChatQuestionGate !== 'undefined') ChatQuestionGate.paintQuestions(el, m);
   const rs = $("details.rs", el);
   if (m.reasoning_content) {
     rs.hidden = false;
@@ -109,7 +111,13 @@ function paint(el, m, i) {
   const errBlock = live ? "" : errorBlockHtml(k);
   if (errBlock) mdEl.insertAdjacentHTML("beforeend", errBlock);
   const tc = $(".tcalls", el);
-  const tools = toolSectionHtml(m, i);
+  // The timeline is the one tool display. The legacy .tcalls section only
+  // renders when the timeline is off/absent, or when a client-owned call
+  // is still pending — its answer textarea lives there (Packet A owns
+  // wait-for-human in the timeline). Rendering both duplicated every row.
+  const rows = toolRowsFor(m, i);
+  const timelineShown = Boolean(el.querySelector(".tl-card"));
+  const tools = !timelineShown || rows.some((r) => r.pending) ? toolSectionHtml(m, i) : "";
   tc.innerHTML = tools;
   tc.hidden = !tools;
   const foot = [];

@@ -9,6 +9,7 @@ import { honoApp, KV_STORAGE_STATUS, kv } from "../state.ts";
 import { hydrateToolSkills, hydrateForgedTools } from "../hydrate.ts";
 import type { Json } from "../types.ts";
 import { isAdminContext, runTracedTool, toolSkillRecordsFor } from "../engine/dispatch.ts";
+import { parseStructuredToolCall } from "../tool-plane/call-parser.ts";
 import { requireAdmin } from "../engine/core.ts";
 import { forgeTool, retireForgedTool } from "../engine/mesh.ts";
 import { lineageView, speciationOverview, runEvolutionCycle, promoteVariantManual, retireVariantById, setPin } from "../engine/speciation.ts";
@@ -36,10 +37,10 @@ export const TOOL_TIMEOUT_MAX_MS = 30_000;
 // ---------------------------------------------------------------------------
 // PER-TOOL DISABLE — the kill switch. A disabled tool is hidden from
 // GET /v1/tools (registry + wire projection) and refused by POST
-// /v1/tools/execute. State lives in the tool-plane/disabled.ts mirror
-// (in-memory set + KV rows under mesh_tool_disabled_v1, with a lineage
-// mirror for forged tools); the disable/enable routes below own the
-// durable write, this file only reads the mirror and filters/refuses.
+// /v1/tools/execute. State lives in tool-plane/disabled.ts (shared
+// in-process set, applied instantly, + KV write-through under
+// mesh_tool_disabled_v1, with a lineage mirror for forged tools); this
+// file reads that set and filters/refuses.
 // ---------------------------------------------------------------------------
 
 /** Strip disabled tools from a vendor wire projection. Gemini nests its tools
@@ -170,15 +171,22 @@ honoApp.post("/v1/tools/execute", async (c) => {
       .filter((entry) => entry && typeof entry === "object")
       .slice(0, 16)
       .map((entry, i) => {
-        const e = entry as Json;
-        const fn = (e.function ?? e) as Json;
-        const args = fn.arguments ?? e.arguments ?? e.args ?? {};
+        // Canonical native-dialect parse with the direct-execute policy:
+        // OpenAI nests name/arguments under `function`; Anthropic and
+        // direct callers put them at the top level (name/tool, args).
+        // Nameless entries are kept so execution answers UNKNOWN_TOOL.
+        const call = parseStructuredToolCall(entry, {
+          index: i,
+          requirePlainObject: false,
+          requireName: false,
+          stringifyName: true,
+          nameKeys: ["function.name", "name", "tool"],
+          argumentKeys: ["function.arguments", "arguments", "args"],
+        })!;
         return {
-          id: typeof e.id === "string" && e.id ? e.id : `call_${i}`,
-          // OpenAI nests name/arguments under `function`; Anthropic and direct
-          // callers put them at the top level. Accept both.
-          name: String(fn.name ?? e.name ?? e.tool ?? ""),
-          arguments: args,
+          id: call.id ? call.id : `call_${i}`,
+          name: call.name,
+          arguments: call.arguments,
         };
       });
 
@@ -320,15 +328,17 @@ honoApp.post("/v1/tools/:name/pin", requireAdmin, async (c) => {
 // PER-TOOL DISABLE — the kill switch. Admin only. A disabled tool is hidden
 // from GET /v1/tools and refused by POST /v1/tools/execute until enabled.
 // Idempotent: disabling an already-disabled tool (or enabling an enabled
-// one) still returns 200 with the resulting state. setToolDisabledDurable
-// already updates the loop-side mirror, so no separate setToolDisabled
-// call is needed here for zero-lag sync.
+// one) still returns 200 with the resulting state. The change applies to
+// the shared in-process set synchronously (instant for this instance's
+// agent loop) and writes through to KV; `durable: false` in the response
+// means the KV write failed and the change is in-process only. Peer
+// instances converge on their next KV refresh (≤30 s), not instantly.
 // ---------------------------------------------------------------------------
 
 honoApp.post("/v1/tools/:name/disable", requireAdmin, async (c) => {
   const result = await setToolDisabledDurable(c.req.param("name"), true);
   return result.ok
-    ? c.json({ name: canonicalDisabledName(c.req.param("name")), disabled: true })
+    ? c.json({ name: canonicalDisabledName(c.req.param("name")), disabled: true, durable: result.durable ?? true, ...(result.durable === false ? { warning: result.message } : {}) })
     : c.json({ error: { message: result.message ?? "unknown tool" } }, 404);
 });
 
@@ -336,7 +346,7 @@ honoApp.post("/v1/tools/:name/disable", requireAdmin, async (c) => {
 honoApp.post("/v1/tools/:name/enable", requireAdmin, async (c) => {
   const result = await setToolDisabledDurable(c.req.param("name"), false);
   return result.ok
-    ? c.json({ name: canonicalDisabledName(c.req.param("name")), disabled: false })
+    ? c.json({ name: canonicalDisabledName(c.req.param("name")), disabled: false, durable: result.durable ?? true, ...(result.durable === false ? { warning: result.message } : {}) })
     : c.json({ error: { message: result.message ?? "unknown tool" } }, 404);
 });
 }

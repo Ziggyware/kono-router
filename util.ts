@@ -6,7 +6,7 @@ import { skillSummary, listTools, normalizeToolName } from "./tools.ts";
 import type { ToolSkillSummary } from "./tools.ts";
 import type { Context } from "hono";
 import type { Attrs } from "./trace.ts";
-import type { MeshModelRecord, RoutingMode, ToolCallDelta, ServiceJsonEndpoint, Json } from "./types.ts";
+import type { MeshModelRecord, RoutingMode, ServiceJsonEndpoint, Json } from "./types.ts";
 import { TOOL_SKILLS } from "./state.ts";
 
 
@@ -155,19 +155,9 @@ export function classifyPromptIntent(
 
 
 
-export function mergeToolCalls(acc: Map<number, ToolCallDelta>, deltas: ToolCallDelta[]): void {
-  for (const t of deltas) {
-    const cur = acc.get(t.index);
-    if (!cur) {
-      acc.set(t.index, { ...t, function: { name: t.function?.name, arguments: t.function?.arguments ?? "" } });
-      continue;
-    }
-    if (t.id) cur.id = t.id;
-    if (t.type) cur.type = t.type;
-    if (t.function?.name) cur.function!.name = t.function.name;
-    cur.function!.arguments = (cur.function!.arguments ?? "") + (t.function?.arguments ?? "");
-  }
-}
+/** Streaming delta accumulation — canonical home is
+ *  tool-plane/call-parser.ts; re-exported for existing importers. */
+export { mergeToolCalls } from "./tool-plane/call-parser.ts";
 
 
 

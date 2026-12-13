@@ -409,8 +409,14 @@ const authHeaders = (): Record<string, string> => {
   return key ? { authorization: `Bearer ${key}` } : {};
 };
 const adminHeaders = (): Record<string, string> => {
-  const secret = Deno.env.get("ADMIN_SECRET");
-  return secret ? { "x-admin-secret": secret } : {};
+  // Admin routes are fail-closed: pin a test secret when the ambient
+  // environment has none, instead of relying on an open admin tier.
+  let secret = Deno.env.get("ADMIN_SECRET");
+  if (!secret?.trim()) {
+    secret = "rag-backfill-test-admin";
+    Deno.env.set("ADMIN_SECRET", secret);
+  }
+  return { "x-admin-secret": secret };
 };
 async function httpPost(path: string, body: unknown, ns: string) {
   const res = await app.fetch(new Request(`http://router.test${path}`, {

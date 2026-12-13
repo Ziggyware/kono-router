@@ -35,6 +35,7 @@ export type RunState =
   | "retrying"
   | "running_tools"
   | "awaiting_patch"
+  | "awaiting_answer"
   | "verifying"
   | "done";
 
@@ -65,9 +66,10 @@ export function deriveRunState(input: RunStateInput): RunState {
   if (phase === "done") return "done";
   if (isRetrying(routing, now)) return "retrying";
   // Waiting on the user beats a stalled upstream: no upstream read is
-  // outstanding while a patch decision is pending, so the silence that
-  // accompanies the wait is not a stall.
+  // outstanding while a patch decision or an ask_user answer is pending,
+  // so the silence that accompanies the wait is not a stall.
   if (phase === "awaiting_patch") return "awaiting_patch";
+  if (phase === "awaiting_answer") return "awaiting_answer";
   if (
     readIdleRemainingMs !== null && readIdleRemainingMs !== undefined &&
     silenceBudgetMs !== undefined && silenceBudgetMs > 0 &&

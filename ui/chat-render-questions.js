@@ -67,6 +67,7 @@ function parseAskUserResult(raw) {
   else return null;
   if (!o || typeof o !== "object" || Array.isArray(o)) return null;
   if (o.skipped === true) return { skipped: true };
+  if (o.timed_out === true) return { timedOut: true };
   if (typeof o.answer === "string" && o.answer.trim()) {
     return { answer: o.answer.slice(0, QUESTION_ANSWER_MAX) };
   }
@@ -82,6 +83,7 @@ function questionIsAskUser(t) {
 function questionStatusText(entry) {
   if (entry.status === "answered") return "Answered";
   if (entry.status === "skipped") return "Skipped by the user";
+  if (entry.status === "timed_out") return "Timed out — no answer";
   if (entry.status === "stale") return "No longer answerable here — reply in chat";
   return "Awaiting reply — answer in chat";
 }
@@ -123,6 +125,7 @@ function deriveQuestions(m, i, messages) {
     const entry = { id, text: args.text, ...(args.options ? { options: args.options } : {}), status: "open", seq: entries.length };
     if (parsed?.answer !== undefined) { entry.status = "answered"; entry.answer = parsed.answer; entry.answerSeq = res.index; }
     else if (parsed?.skipped) { entry.status = "skipped"; entry.answerSeq = res.index; }
+    else if (parsed?.timedOut) { entry.status = "timed_out"; entry.answerSeq = res.index; }
     else {
       // Live wins; a stored answer for the same id survives when the live
       // result is only the record-only acknowledgement.
@@ -166,7 +169,7 @@ function deriveQuestions(m, i, messages) {
 function questionEntryHtml(question, m, ctx) {
   const q = question ?? {};
   const id = typeof q.id === "string" ? q.id : "";
-  const status = q.status === "answered" || q.status === "skipped" || q.status === "stale" ? q.status : "open";
+  const status = q.status === "answered" || q.status === "skipped" || q.status === "timed_out" || q.status === "stale" ? q.status : "open";
   const stale = status === "stale";
   const opts = Array.isArray(q.options) ? q.options.filter((x) => typeof x === "string" && x.trim()).slice(0, QUESTION_OPTIONS_MAX) : [];
   const parts = [`<p class="tl-q-text">${esc(typeof q.text === "string" ? q.text : "")}</p>`];

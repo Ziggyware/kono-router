@@ -69,10 +69,16 @@ Deno.test("RAG REST roundtrip: index, search, list, delete", async () => {
   const one = await get("/v1/rag/collections?collection=widgets", ns);
   assert(one.json.collection === "widgets" && one.json.documents?.length === 2);
 
-  const adminSecret = Deno.env.get("ADMIN_SECRET");
+  // Collection delete is admin-guarded and fail-closed: pin a test
+  // secret when the ambient environment has none.
+  let adminSecret = Deno.env.get("ADMIN_SECRET");
+  if (!adminSecret?.trim()) {
+    adminSecret = "rag-api-test-admin";
+    Deno.env.set("ADMIN_SECRET", adminSecret);
+  }
   const del = await app.fetch(new Request("http://router.test/v1/rag/collections/widgets", {
     method: "DELETE",
-    headers: { "x-kono-session": ns, ...authHeaders(), ...(adminSecret ? { "x-admin-secret": adminSecret } : {}) },
+    headers: { "x-kono-session": ns, ...authHeaders(), "x-admin-secret": adminSecret },
   }));
   const delJson = await del.json() as Record<string, any>;
   assert(del.status === 200 && delJson.ok === true && delJson.deleted_chunks > 0, JSON.stringify(delJson));

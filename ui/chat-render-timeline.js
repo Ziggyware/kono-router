@@ -1,5 +1,8 @@
 // Transcript timeline: static rendering for the chat transcript —
 // groupTimelineEntries, the tl-* HTML builders, and timelineHtml.
+// Each call row shows the tool name and whole-seconds duration; expanded
+// it shows the model's thinking for the round, the parameters, the
+// result, any error (semantic color), and the exact duration in ms.
 // Split out of ui/chat-render.js to stay under the 24 KB cohesive
 // ceiling; loaded right after it. The tasks/questions entry builders
 // (tlTasksExtra et al.) live in ui/chat-render-timeline-entries.js,
@@ -9,10 +12,10 @@
 // not for evaluation.
 // ---- transcript timeline ----
 // The chat trace as a transcript: ONE collapsed work block per turn
-// naming the tools it used, and per-call rows with COMMAND / STDOUT
-// panels and file-edit diffs. No "Thought for N seconds" rows, no
-// routing status, no milliseconds, no round numbers — what the agent
-// thought shows in its words and its work, not in the router's plumbing.
+// naming the tools it used, and per-call rows with THINKING /
+// PARAMETERS / RESULT / ERROR panels and file-edit diffs. No "Thought
+// for N seconds" summary rows, no routing status, no round numbers;
+// thinking itself is shown, subordinate and collapsible with the call.
 // Grouping is pure (groupTimelineEntries); rendering is incremental
 // (paintTimeline): keyed row nodes are created once, updated in place
 // (textContent only) as frames arrive, and appended — the card is never
@@ -174,8 +177,8 @@ function tlWorkLabel(rows) {
   const counts = new Map();
   let unknown = 0;
   for (const r of rows ?? []) {
-    const n = r.name ?? "tool";
-    if (n === "tool") unknown++;
+    const n = r.name ?? "";
+    if (!n) unknown++;
     else counts.set(n, (counts.get(n) ?? 0) + 1);
   }
   const parts = [...counts.entries()].map(([n, c]) => (c > 1 ? `${n} ×${c}` : n));
@@ -195,51 +198,71 @@ function tlCallLabel(row, info) {
     const stats = tlDiffStats(info.diff);
     return `Edit ${info.path} +${stats.added} −${stats.removed} ×${stats.hunks}${info.truncated ? " (truncated)" : ""}`;
   }
-  // A restored turn that lost the name says "Call", never the fake "tool".
-  return row.name === "tool" ? "Call" : `Used ${row.name}`;
+  // A legacy saved call whose name was never stored says so plainly.
+  return row.name ? `Used ${row.name}` : "Tool call (name not saved)";
 }
-/** STDOUT panel content by case. Never "No output" for a failure; never a
- *  silent drop — truncation is labelled and the true length given when known. */
+/** RESULT panel content by case, or null when there is no result to show
+ *  (legacy saved call: the honest one-line note covers it, no fake box).
+ *  Never "No output" for a failure; truncation is labelled with the true
+ *  length when known. Errors get their own panel (tlErrorPanelData). */
 function tlStdoutFor(row, cap) {
   if (row.pending) return { text: "Waiting for result…", truncated: false, fullLength: 0 };
   if (row.running) return { text: "Waiting for tool response…", truncated: false, fullLength: 0 };
-  if (row.ok === false && row.error) return { text: String(row.error), truncated: false, fullLength: 0 };
-  if (row.hidden || cap === 0) return { text: "Response hidden by output settings.", truncated: false, fullLength: 0 };
-  if (typeof row.response !== "string") return { text: "Response unavailable for this saved call.", truncated: false, fullLength: 0 };
-  if (row.ok === false) return { text: row.error || row.response || "Tool failed", truncated: false, fullLength: 0 };
+  if (row.hidden || cap === 0) return { text: "Result hidden by output settings.", truncated: false, fullLength: 0 };
+  if (typeof row.response !== "string") return null;
   if (row.response === "") return { text: "No output", truncated: false, fullLength: 0 };
   const pretty = prettyToolText(row.response);
   const clip = clipToolText(pretty, cap);
-  return { text: clip.text || "(empty response)", truncated: clip.truncated || row.resultTruncated, fullLength: pretty.length };
+  return { text: clip.text || "No output", truncated: clip.truncated || row.resultTruncated, fullLength: pretty.length };
 }
 function tlCommandPanelData(row, ctx, streaming) {
-  if (ctx.cap === 0) return { title: "COMMAND", text: "Request hidden by output settings.", copyKey: null, raw: null, partial: false };
+  if (ctx.cap === 0) return { title: "PARAMETERS", text: "Parameters hidden by output settings.", copyKey: null, raw: null, partial: false };
+  if (row.request == null) return null; // legacy: not saved, no fake box
   const raw = typeof row.request === "string" ? row.request : prettyToolText(row.request);
   const pretty = prettyToolText(row.request);
   const clip = clipToolText(pretty, TOOL_ARG_CHARS);
-  const title = `COMMAND${streaming ? " · streaming" : ""}${clip.truncated ? " · truncated" : ""}`;
-  return { title, text: clip.text || "(no arguments)", copyKey: raw ? `${row.key}:command` : null, raw, partial: streaming };
+  const title = `PARAMETERS${streaming ? " · streaming" : ""}${clip.truncated ? " · truncated" : ""}`;
+  return { title, text: clip.text || "No parameters.", copyKey: raw ? `${row.key}:command` : null, raw, partial: streaming };
 }
 function tlStdoutPanelData(row, ctx) {
   const out = tlStdoutFor(row, ctx.cap);
-  let title = "STDOUT";
+  if (!out) return null;
+  let title = "RESULT";
   if (out.truncated) title += " · truncated";
   if (out.truncated && !row.resultTruncated && out.fullLength > out.text.length) title += ` (${out.fullLength} chars)`;
   const raw = typeof row.response === "string" && !row.hidden && ctx.cap !== 0 ? row.response : null;
   return { title, text: out.text, copyKey: raw ? `${row.key}:stdout` : null, raw };
 }
+function tlThinkingPanelData(row, ctx) {
+  if (!row.thinking || ctx.cap === 0) return null;
+  const clip = clipToolText(row.thinking, Math.max(ctx.cap, TOOL_ARG_CHARS));
+  return { title: `THINKING${row.thinkingTruncated || clip.truncated ? " · truncated" : ""}`, text: clip.text, copyKey: `${row.key}:thinking`, raw: row.thinking, cls: "tl-thinking" };
+}
+function tlErrorPanelData(row) {
+  if (!row.error) return null;
+  return { title: "ERROR", text: String(row.error), copyKey: null, raw: null, cls: "tl-error" };
+}
+/** Exact duration + status line for the expanded call (row shows seconds). */
+function tlCallMetaText(row) {
+  const parts = [];
+  if (Number.isFinite(row.ms)) parts.push(`${Math.round(row.ms)} ms`);
+  if (row.status && row.status !== "completed") parts.push(row.status);
+  if (row.code) parts.push(row.code);
+  return parts.join(" · ");
+}
 function tlPanelHtml(kind, data) {
-  return `<div class="tl-panel" data-tl-panel="${kind}"><div class="tl-panel-bar"><span class="tl-panel-title">${esc(data.title)}</span>${data.copyKey ? `<button type="button" class="tl-panel-copy" data-tl-copy="${esc(data.copyKey)}">Copy</button>` : ""}</div><pre${data.partial ? ` class="tl-partial"` : ""}>${esc(data.text)}</pre></div>`;
+  return `<div class="tl-panel${data.cls ? ` ${data.cls}` : ""}" data-tl-panel="${kind}"><div class="tl-panel-bar"><span class="tl-panel-title">${esc(data.title)}</span>${data.copyKey ? `<button type="button" class="tl-panel-copy" data-tl-copy="${esc(data.copyKey)}">Copy</button>` : ""}</div><pre${data.partial ? ` class="tl-partial"` : ""}>${esc(data.text)}</pre></div>`;
+}
+function tlPanelHtmlFor(kind, data, ctx) {
+  if (!data) return "";
+  if (data.copyKey && data.raw != null) ctx.registry?.set(data.copyKey, data.raw);
+  return tlPanelHtml(kind, data);
 }
 function tlCommandPanelHtml(row, ctx, streaming) {
-  const data = tlCommandPanelData(row, ctx, streaming);
-  if (data.copyKey && data.raw != null) ctx.registry?.set(data.copyKey, data.raw);
-  return tlPanelHtml("command", data);
+  return tlPanelHtmlFor("command", tlCommandPanelData(row, ctx, streaming), ctx);
 }
 function tlStdoutPanelHtml(row, ctx) {
-  const data = tlStdoutPanelData(row, ctx);
-  if (data.copyKey && data.raw != null) ctx.registry?.set(data.copyKey, data.raw);
-  return tlPanelHtml("stdout", data);
+  return tlPanelHtmlFor("stdout", tlStdoutPanelData(row, ctx), ctx);
 }
 function tlDiffPanelHtml(row, info, ctx) {
   const stats = tlDiffStats(info.diff);
@@ -262,8 +285,14 @@ function tlCallHtml(row, m, ctx, info) {
   } else if (info && info.diff) {
     parts.push(tlDiffPanelHtml(row, info, ctx));
   }
+  const meta = tlCallMetaText(row);
+  if (meta) parts.push(`<div class="tl-thought-line" data-tl-meta>${esc(meta)}</div>`);
+  parts.push(tlPanelHtmlFor("thinking", tlThinkingPanelData(row, ctx), ctx));
   parts.push(tlCommandPanelHtml(row, ctx, streaming));
   parts.push(tlStdoutPanelHtml(row, ctx));
+  parts.push(tlPanelHtmlFor("error", tlErrorPanelData(row), ctx));
+  const missing = typeof toolMissingNote === "function" ? toolMissingNote(row) : "";
+  if (missing) parts.push(`<div class="tl-thought-line" data-tl-missing>${esc(missing)}</div>`);
   return `<div class="tl-call${streaming ? " tl-running" : ""}"><button type="button" class="tl-call-btn${streaming ? " tl-running" : ""}" data-tl-key="${esc(key)}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-lbl">${esc(tlCallLabel(row, info))}</span><span${mark.cls ? ` class="${mark.cls}"` : ""}>${esc(mark.text)}</span><span class="tl-call-dur">${esc(tlCallDur(row))}</span></button>${blocked}<div class="tl-body"${open ? "" : " hidden"}>${parts.join("")}</div></div>`;
 }
 /** Minimal tasks/question rows, used only when the feature slices are

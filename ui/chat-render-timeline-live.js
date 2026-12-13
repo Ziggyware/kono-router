@@ -169,16 +169,23 @@ function tlUpdateCopyButton(panel, data) {
   }
   if (btn.getAttribute("data-tl-copy") !== data.copyKey) btn.setAttribute("data-tl-copy", data.copyKey);
 }
+const TL_PANEL_ORDER = ["thinking", "command", "stdout", "error"];
 function tlUpdatePanel(node, kind, data, ctx) {
   let panel = node.panels?.[kind];
+  if (!data) {
+    // Nothing to show (e.g. legacy row, parameters never saved): no fake box.
+    if (panel) { panel.root.remove(); delete node.panels[kind]; }
+    return;
+  }
   if (!panel) {
     const root = tlCreateNodeFromHtml(tlPanelHtml(kind, data));
     if (!root) return;
-    if (kind === "stdout") node.body.appendChild(root);
-    else {
-      const after = node.body.querySelector('[data-tl-panel="stdout"]');
-      node.body.insertBefore(root, after);
-    }
+    // Insert in canonical panel order relative to the panels present.
+    const later = TL_PANEL_ORDER.slice(TL_PANEL_ORDER.indexOf(kind) + 1);
+    let anchor = null;
+    for (const k of later) { anchor = node.body.querySelector(`[data-tl-panel="${k}"]`); if (anchor) break; }
+    if (anchor) node.body.insertBefore(root, anchor);
+    else node.body.appendChild(root);
     panel = node.panels[kind] = tlIndexPanel(root);
   }
   if (panel.titleEl && panel.titleEl.textContent !== data.title) panel.titleEl.textContent = data.title;
@@ -252,8 +259,24 @@ function tlUpdateCall(node, row, m, ctx) {
   node.root.classList.toggle("tl-running", streaming);
   if (node.btn) node.btn.classList.toggle("tl-running", streaming);
   tlUpdateCallDiff(node, row, info, ctx);
+  tlUpdatePanel(node, "thinking", tlThinkingPanelData(row, ctx), ctx);
   tlUpdatePanel(node, "command", tlCommandPanelData(row, ctx, streaming), ctx);
   tlUpdatePanel(node, "stdout", tlStdoutPanelData(row, ctx), ctx);
+  tlUpdatePanel(node, "error", tlErrorPanelData(row), ctx);
+  // Exact-ms meta line + honest legacy note, kept in sync in place.
+  for (const [attr, text] of [["data-tl-meta", tlCallMetaText(row)], ["data-tl-missing", typeof toolMissingNote === "function" ? toolMissingNote(row) : ""]]) {
+    let line = node.body.querySelector(`[${attr}]`);
+    if (text) {
+      if (!line) {
+        line = document.createElement("div");
+        line.className = "tl-thought-line";
+        line.setAttribute(attr, "");
+        if (attr === "data-tl-meta") node.body.insertBefore(line, node.body.querySelector("[data-tl-panel]"));
+        else node.body.appendChild(line);
+      }
+      if (line.textContent !== text) line.textContent = text;
+    } else if (line) line.remove();
+  }
   tlApplyOpen(node, m, node.key, row.pending === true);
 }
 /** Fallback in-place updates when the feature slices are absent: label
@@ -385,7 +408,7 @@ function paintTimeline(el, m, i) {
   if (k.modes?.length && k.modeSummary) entries.unshift({ type: "mode", text: k.modeSummary, index: -1 });
   // A tasks/questions-only turn still renders the card; without
   // communications AND without tasks/questions there is nothing to show.
-  if (!entries.length || (!events.length && !entries.some((e) => e.type === "tasks" || e.type === "question"))) {
+  if (!entries.length || (!events.length && !rows.length && !entries.some((e) => e.type === "tasks" || e.type === "question"))) {
     card?.remove();
     if (el._tl) delete el._tl;
     return;

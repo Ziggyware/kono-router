@@ -282,10 +282,12 @@ test("GET /v1/tools hides admin tools unless the deployment's admin secret is pr
       if (!admin.wire.tools.some((t: any) => t.function?.name === "router_trace")) throw new Error("admin projection missing");
     });
 
-    // With no admin tier configured at all, mesh tools are ordinary tools.
+    // Fail-closed: with no ADMIN_SECRET configured there is no admin
+    // tier, so admin tools stay hidden even though nothing can unlock them.
     await withEnv("ADMIN_SECRET", undefined, async () => {
       const data = await getJson("/v1/tools");
-      if (!data.data.some((t: any) => t.name === "router_trace")) throw new Error("no admin tier but tool hidden");
+      if (data.data.some((t: any) => t.name === "router_trace")) throw new Error("admin tool published with no admin tier configured");
+      if (data.wire.tools.some((t: any) => t.function?.name === "router_trace")) throw new Error("admin tool projected with no admin tier configured");
     });
   } finally {
     restoreMock();
@@ -317,8 +319,8 @@ test("POST /v1/tools/execute runs built-ins and reports the repair ladder it use
     if (!(r.ms >= 0) || !(r.bytes > 0)) throw new Error(`telemetry ${JSON.stringify(r)}`);
     if (data.trace_id?.length !== 32) throw new Error(`trace_id ${data.trace_id}`);
     if (!(data.totals.calls >= 1)) throw new Error(`totals ${JSON.stringify(data.totals)}`);
-    await withEnv("ADMIN_SECRET", undefined, async () => {
-      const trace = await getJson(`/v1/traces/${data.trace_id}`);
+    await withEnv("ADMIN_SECRET", "s3cret", async () => {
+      const trace = await getJson(`/v1/traces/${data.trace_id}`, { "x-admin-secret": "s3cret" });
       const toolSpan = trace.spans?.find((span: any) => span.name === "tool" && span.attrs?.name === "calculate");
       if (!toolSpan?.io?.request || !toolSpan?.io?.response) throw new Error(`tool trace must link exact arguments and result: ${JSON.stringify(toolSpan)}`);
       if (!String(toolSpan.io.request).includes("2^10 + 1") || !String(toolSpan.io.response).includes("1025")) throw new Error(`trace IO mismatch: ${JSON.stringify(toolSpan.io)}`);

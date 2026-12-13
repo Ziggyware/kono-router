@@ -136,7 +136,14 @@ test("POST /v1/agent/compile runs end to end through the mesh", async () => {
     const j: any = await res.json();
     assert(res.status === 200 && j.answer === "451", JSON.stringify(j).slice(0, 600));
     assert((j.rounds[0].runs[0].result as any).value === 451 && j.rounds[0].consensus === 1, JSON.stringify(j.rounds[0]));
-    const tr: any = await (await app.fetch(new Request(`https://router.test/v1/traces/${j.trace_id}`, { headers: AUTH }))).json();
+    const prevAdmin = Deno.env.get("ADMIN_SECRET");
+    Deno.env.set("ADMIN_SECRET", "compiler-test-admin");
+    let tr: any;
+    try {
+      tr = await (await app.fetch(new Request(`https://router.test/v1/traces/${j.trace_id}`, { headers: { ...AUTH, "x-admin-secret": "compiler-test-admin" } }))).json();
+    } finally {
+      if (prevAdmin === undefined) Deno.env.delete("ADMIN_SECRET"); else Deno.env.set("ADMIN_SECRET", prevAdmin);
+    }
     assert(JSON.stringify(tr).includes("chat.completions"), "sub-requests nest in the compile trace");
   } finally {
     globalThis.fetch = realFetch;
