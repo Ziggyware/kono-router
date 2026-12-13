@@ -101,6 +101,23 @@ Deno.test("editor bugs: overlay geometry is pinned identically on all three laye
   assert(!adornJs.includes("+ '\\n'"), "no trailing-newline sentinel remains");
 });
 
+Deno.test("editor bugs: brutalist overlay never paints the line mirror or italicizes tokens", async () => {
+  const css = await readFile("ui/editor-brutalist.css", "utf8");
+  // The mirror holds a full transparent copy of the text; coloring the
+  // element (instead of its ::before numbers) paints that copy over the
+  // code, and it sticks while the colored layer pans horizontally.
+  for (const block of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const selector = block[1].trim();
+    if (selector.includes(".wi-line-mirror") && !selector.includes("::before")) {
+      assert(!/(^|[;\s])color\s*:/.test(block[2]), `mirror rule must not set color: ${selector}`);
+    }
+    if (selector.includes(".hl-comm")) {
+      assert(!block[2].includes("font-style"), "comments recede by color only, geometry stays identical");
+    }
+  }
+  assert(css.includes("#wsp-ed .wi-line-row::before"), "gutter numbers colored via ::before");
+});
+
 Deno.test("editor bugs: mirror updates incrementally and compensates scrollbar width", async () => {
   const src = await readFile("ui/workspace-editor.js", "utf8");
   const adornSrc = await readFile("ui/editor-adorn.js", "utf8");

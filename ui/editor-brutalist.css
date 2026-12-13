@@ -32,13 +32,17 @@
   background: color-mix(in srgb, var(--dim) 18%, transparent);
 }
 
-/* --- Comments recede: dimmer and italic --- */
-#wsp-ed .wi-hl .hl-comm {
-  font-style: italic;
-}
+/* Comments recede by color alone (editor.css palette). No italic: the
+   highlight layer must stay pixel-identical to the textarea, and the
+   base rule forces font-style:normal on token spans for that reason. */
 
-/* --- Gutter: line numbers dim, current line strong --- */
-#wsp-ed .wi-line-mirror {
+/* --- Gutter: line numbers dim, current line strong ---
+   The numbers are ::before content. The mirror element itself holds a
+   full transparent copy of the text (so wrapping matches the editor)
+   and must stay color:transparent — coloring the mirror paints that
+   copy over the code, and since the mirror never translates
+   horizontally, the painted copy sticks while the colored layer pans. */
+#wsp-ed .wi-line-row::before {
   color: var(--dim);
 }
 #wsp-ed .wi-line-row.active::before {
