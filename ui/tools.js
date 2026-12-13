@@ -1,396 +1,224 @@
 // =====================================================================
-// TOOLS — the ASCK-T tool plane: registry, learned skill, live runner
+// TOOLS PAGE — one list, no subtabs (2026-12-13 cleanup).
+// Answers in seconds: what exists, what's on/off, what actually gets
+// used, find one fast. Tap a row for detail: stats, parameters, run it,
+// disable/enable. Forge / Evolution / RAG live in collapsed disclosures
+// at the bottom of index.html (their own scripts); everything else the
+// old page had — dashboard charts, registry table, wire flavors,
+// category tabs, form workbench, examples, schema viewer, admin
+// defaults, AI code editor — was cut as duplicate or never used.
+// Globals kept for other slices: toolList, loadTools, TOOL_EXAMPLES,
+// exampleArgs, toolSkills, toolCategoryOf (speciation viz).
 // =====================================================================
-let toolList = [],
-  toolSkills = {},
-  toolTotals = {},
-  toolAgent = {},
-  toolWire = { flavor: "openai", tools: [] };
-let toolPlane = "asck-t-v2",
-  toolEnabled = true,
-  toolOpen = null,
-  tsort = { k: "name", d: 1 };
-let activeTool = null, currentToolCat = "all", toolMode = "form";
+let toolList = [], toolSkills = {}, toolTotals = {}, toolAgent = {};
+let toolEnabled = true;
+let tpFilter = "all"; // all | used | unused | off
+let tpOpen = null; // expanded tool name
 
+const TOOL_EXAMPLES = {};
 const TOOL_SEEDS = {
   calculate: { expression: "(23*19)+14" },
-  data: { op: "query", data: { a: { b: [10, 20, 30] } }, path: "$.a.b[1]" },
-  text: {
-    op: "similarity",
-    text: "gpt-4o-mini",
-    candidates: ["gpt-4o", "claude-3-5-sonnet", "gpt-4o-mini-2024"],
-  },
   time: { op: "now" },
-  crypto: { op: "digest", algorithm: "sha-256", data: "kono-router" },
   web_search: { query: "deno kv", limit: 3 },
   web_fetch: { url: "https://example.com" },
-  http_request: { method: "GET", url: "https://api.github.com/zen" },
-  fs_write: {
-    path: "notes.md",
-    content: "# Notes\nwritten by the tool plane\n",
-  },
-  fs_read: { path: "notes.md" },
   fs_list: { path: "" },
   fs_grep: { pattern: "tool" },
-  fs_patch: { path: "notes.md", edits: [{ old: "plane", new: "plane v2" }] },
-  fs_delete: { path: "notes.md" },
-  clipboard: { op: "set", slot: "draft", text: "hello clipboard" },
-  task: { op: "add", title: "ship ASCK-T v2", priority: 1 },
-  memory_write: {
-    text: "The user prefers TypeScript.",
-    tags: ["user"],
-    importance: 0.8,
-  },
   memory_recall: { query: "what does the user prefer?", k: 3 },
-  memory_forget: { query: "typescript" },
-  memory_graph: { limit: 10 },
-  rag_index: {
-    collection: "default",
-    docs: [{
-      id: "n",
-      source: "notes",
-      text: "The router fuses BM25 with dense vectors.",
-    }],
-  },
   rag_search: { collection: "default", query: "how are vectors fused?", k: 3 },
-  rag_collections: { collection: "default" },
-  embed: { text: "retrieval augmented generation" },
-  router_capabilities: {},
-  router_catalog: { mode: "tools", limit: 5 },
   router_health: { section: "tool_plane" },
-  router_models: { filter: "free:", limit: 10 },
-  router_endpoints: { limit: 5 },
-  router_lane: { prompt: "write a python function", with_tools: true },
-  router_trace: { limit: 5 },
 };
 
-const TOOL_EXAMPLES = {
-  calculate: {
-    title: "Exact arithmetic & functions",
-    request: { expression: "(23 * 19) + 14 / (2.5 - 0.5)" },
-    response: {
-      ok: true,
-      result: 444,
-      expression: "(23 * 19) + 14 / (2.5 - 0.5)",
-      ms: 0.8,
-    },
-  },
-  data: {
-    title: "JSONPath Query & Projection",
-    request: {
-      op: "query",
-      data: {
-        users: [{ id: 1, name: "Ada", role: "admin" }, {
-          id: 2,
-          name: "Alan",
-          role: "developer",
-        }],
-      },
-      path: "$.users[?(@.role == 'admin')].name",
-    },
-    response: { ok: true, matches: ["Ada"], count: 1 },
-  },
-  text: {
-    title: "Semantic & string similarity ranking",
-    request: {
-      op: "similarity",
-      text: "fast inference router",
-      candidates: [
-        "high speed llm gateway",
-        "database migration script",
-        "realtime text router",
-      ],
-    },
-    response: {
-      ok: true,
-      best: "high speed llm gateway",
-      score: 0.84,
-      ranked: [{ candidate: "high speed llm gateway", score: 0.84 }],
-    },
-  },
-  time: {
-    title: "Current timestamp with IANA timezone",
-    request: { op: "now", zone: "America/New_York" },
-    response: {
-      ok: true,
-      iso: "2026-11-04T12:00:00-05:00",
-      epoch_ms: 1793800800000,
-      zone: "America/New_York",
-    },
-  },
-  crypto: {
-    title: "Cryptographic hash digest",
-    request: { op: "digest", algorithm: "sha-256", data: "kono-router-asck" },
-    response: {
-      ok: true,
-      algorithm: "sha-256",
-      digest:
-        "b5d4045c3f466fa91fe2cc6abe79232a1a57cdf104f7a26e716e0a1e2789df78",
-      bytes: 32,
-    },
-  },
-  web_search: {
-    title: "Search the web with rank fusion",
-    request: { query: "modern web components 2026", limit: 3 },
-    response: {
-      ok: true,
-      query: "modern web components 2026",
-      count: 3,
-      results: [{
-        title: "Web Components in 2026",
-        url: "https://developer.mozilla.org",
-        snippet: "Modern declarative custom elements with shadow DOM...",
-      }],
-    },
-  },
-  web_fetch: {
-    title: "Fetch readable content as clean Markdown",
-    request: { url: "https://example.com" },
-    response: {
-      ok: true,
-      status: 200,
-      markdown:
-        "# Example Domain\nThis domain is for use in illustrative examples.",
-      bytes: 1256,
-    },
-  },
-  http_request: {
-    title: "Execute arbitrary HTTP request",
-    request: { method: "GET", url: "https://api.github.com/zen" },
-    response: { ok: true, status: 200, data: "Design for failure." },
-  },
-  fs_write: {
-    title: "Write sandboxed file to virtual filesystem",
-    request: {
-      path: "app.config.json",
-      content: '{\n  "theme": "ocean",\n  "telemetry": true\n}',
-    },
-    response: { ok: true, path: "app.config.json", bytes: 49, created: true },
-  },
-  fs_read: {
-    title: "Read sandboxed file from virtual filesystem",
-    request: { path: "app.config.json" },
-    response: {
-      ok: true,
-      path: "app.config.json",
-      content: '{\n  "theme": "ocean",\n  "telemetry": true\n}',
-      bytes: 49,
-    },
-  },
-  fs_list: {
-    title: "List sandboxed files",
-    request: { path: "" },
-    response: {
-      ok: true,
-      files: [{
-        path: "app.config.json",
-        bytes: 49,
-        updated: "2026-11-04T12:00:00Z",
-      }],
-    },
-  },
-  fs_grep: {
-    title: "Search inside virtual filesystem files",
-    request: { pattern: "telemetry" },
-    response: {
-      ok: true,
-      matches: [{
-        file: "app.config.json",
-        line: 3,
-        text: '  "telemetry": true',
-      }],
-    },
-  },
-  fs_patch: {
-    title: "Atomic find-and-replace patch",
-    request: {
-      path: "app.config.json",
-      edits: [{ old: '"ocean"', new: '"violet"' }],
-    },
-    response: { ok: true, path: "app.config.json", applied: 1, bytes: 50 },
-  },
-  fs_delete: {
-    title: "Delete file from virtual filesystem",
-    request: { path: "app.config.json" },
-    response: { ok: true, deleted: "app.config.json" },
-  },
-  clipboard: {
-    title: "Store text in named clipboard slot",
-    request: {
-      op: "set",
-      slot: "prompt_draft",
-      content: "Build a responsive Kanban board app",
-    },
-    response: { ok: true, slot: "prompt_draft", bytes: 34, revision: 1 },
-  },
-  task: {
-    title: "Add a task to the durable task board",
-    request: {
-      op: "add",
-      title: "Revamp Tools Tab and add People Chat",
-      priority: 1,
-    },
-    response: { ok: true, task_id: "tsk-001", status: "todo", priority: 1 },
-  },
-  memory_write: {
-    title: "Record durable semantic memory fact",
-    request: {
-      text: "User prefers Preact components with Tailwind CSS.",
-      tags: ["preferences", "frontend"],
-      importance: 0.9,
-    },
-    response: { ok: true, id: "mem-01", importance: 0.9, indexed: true },
-  },
-  memory_recall: {
-    title: "Recall relevant semantic memories",
-    request: { query: "What frontend stack does the user prefer?", k: 3 },
-    response: {
-      ok: true,
-      memories: [{
-        text: "User prefers Preact components with Tailwind CSS.",
-        score: 0.94,
-      }],
-      count: 1,
-    },
-  },
-  memory_forget: {
-    title: "Forget memories by query match",
-    request: { query: "outdated stack" },
-    response: { ok: true, forgotten: 0 },
-  },
-  memory_graph: {
-    title: "Inspect memory entity knowledge graph",
-    request: { limit: 10 },
-    response: {
-      ok: true,
-      nodes: 4,
-      edges: 6,
-      entities: ["User", "Preact", "Tailwind CSS"],
-    },
-  },
-  rag_index: {
-    title: "Index document into RAG collection",
-    request: {
-      collection: "default",
-      docs: [{
-        id: "guide",
-        source: "readme.md",
-        text:
-          "The ASCK tool plane executes built-ins with self-repair ladders.",
-      }],
-    },
-    response: { ok: true, collection: "default", indexed: 1, total_chunks: 1 },
-  },
-  rag_search: {
-    title: "Hybrid vector and BM25 RAG search",
-    request: {
-      collection: "default",
-      query: "repair ladders in tool plane",
-      k: 3,
-    },
-    response: {
-      ok: true,
-      hits: [{
-        id: "guide",
-        score: 0.91,
-        text:
-          "The ASCK tool plane executes built-ins with self-repair ladders.",
-      }],
-    },
-  },
-  rag_collections: {
-    title: "List available RAG collections",
-    request: { collection: "default" },
-    response: {
-      ok: true,
-      collections: ["default"],
-      stats: { default: { chunks: 1 } },
-    },
-  },
-  embed: {
-    title: "Generate dense semantic embedding vector",
-    request: { text: "Bayesian optimal stopping and lane scoring" },
-    response: {
-      ok: true,
-      dimensions: 128,
-      vector: [0.038, -0.092, 0.141, -0.021],
-    },
-  },
-  router_capabilities: {
-    title: "Inspect router engine capabilities",
-    request: {},
-    response: {
-      ok: true,
-      engine: "kono-router v6",
-      kernel: "asck-t-v2",
-      models: 140,
-      endpoints: 102,
-    },
-  },
-  router_catalog: {
-    title: "Inspect model catalog by mode",
-    request: { mode: "tools", limit: 5 },
-    response: {
-      ok: true,
-      mode: "tools",
-      lane: "free:tools",
-      count: 5,
-      candidates: ["qwen-2.5-coder-32b", "llama-3.3-70b"],
-    },
-  },
-  router_health: {
-    title: "Router health and subsystem telemetry",
-    request: { section: "tool_plane" },
-    response: {
-      ok: true,
-      status: "healthy",
-      tool_plane: "asck-t-v2",
-      agent_loop: true,
-    },
-  },
-  router_models: {
-    title: "Filter registered model catalog",
-    request: { filter: "free:", limit: 5 },
-    response: {
-      ok: true,
-      returned: 5,
-      total: 140,
-      data: [{ id: "free:fast" }, { id: "free:smart" }, { id: "free:code" }],
-    },
-  },
-  router_endpoints: {
-    title: "List configured upstream endpoints",
-    request: { limit: 5 },
-    response: {
-      ok: true,
-      count: 5,
-      endpoints: [{ name: "Pollinations", status: "ok" }],
-    },
-  },
-  router_lane: {
-    title: "Predict optimal lane for prompt",
-    request: {
-      prompt: "write a python function to compute fibonacci",
-      with_tools: false,
-    },
-    response: {
-      ok: true,
-      lane: "free:code",
-      confidence: 0.92,
-      suggested_model: "qwen-2.5-coder-32b",
-    },
-  },
-  router_trace: {
-    title: "Inspect recent routing traces",
-    request: { limit: 5 },
-    response: {
-      ok: true,
-      returned: 5,
-      traces: [{ id: "tr-01", model: "free:fast", outcome: "won", ms: 420 }],
-    },
-  },
-};
+function toolCategoryOf(t) {
+  const n = t.name, k = t.kind || "";
+  if (["calculate", "crypto", "time"].includes(n) || k.includes("compute")) return "compute";
+  if (["data", "text", "embed"].includes(n)) return "data";
+  if (n.startsWith("fs_") || ["clipboard", "task"].includes(n)) return "system";
+  if (n.startsWith("web_") || n.startsWith("http_")) return "web";
+  if (n.startsWith("memory_") || n.startsWith("rag_")) return "memory";
+  if (n.startsWith("router_")) return "router";
+  return t.dynamic ? "forged" : "compute";
+}
+const TP_GROUPS = [
+  ["compute", "Compute"], ["data", "Data / text"], ["system", "System / files"],
+  ["web", "Web"], ["memory", "Memory / RAG"], ["router", "Router"], ["forged", "Forged"],
+];
 
-const pct = (
-  v,
-) => (v === null || v === undefined ? "\u2014" : `${(v * 100).toFixed(1)}%`);
+function exampleArgs(name) {
+  const t = toolList.find((x) => x.name === name);
+  const base = { ...(TOOL_SEEDS[name] ?? {}) };
+  if (!Object.keys(base).length) {
+    const props = t?.parameters?.properties ?? {};
+    const required = t?.parameters?.required ?? [];
+    for (const k of (required.length ? required : Object.keys(props).slice(0, 1))) {
+      const sch = props[k] ?? {};
+      const type = Array.isArray(sch.type) ? sch.type[0] : sch.type;
+      base[k] = sch.default !== undefined ? sch.default
+        : sch.enum ? sch.enum[0]
+        : type === "integer" || type === "number" ? 1
+        : type === "boolean" ? false
+        : type === "array" ? [] : type === "object" ? {} : "";
+    }
+  }
+  // Admin parameter defaults still seed the run box (the defaults editor
+  // UI was cut; the API + stored defaults keep working).
+  return { ...base, ...(t?.parameterDefaults ?? {}) };
+}
+
+async function loadTools() {
+  try {
+    // include_disabled is admin-only server-side: without it disabled
+    // tools vanish from the listing and could never be re-enabled here.
+    const d = await req("/v1/tools?include_disabled=1", { admin: true });
+    toolList = d.data ?? [];
+    toolSkills = d.skills ?? {};
+    toolTotals = d.totals ?? {};
+    toolAgent = d.agent ?? {};
+    toolEnabled = d.enabled !== false;
+    renderTools();
+  } catch (e) {
+    toast("tools: " + e.message, true);
+    const el = $("#tp-list");
+    if (el && !toolList.length) el.innerHTML = `<div class="tp-empty">Could not load tools: ${esc(e.message)}</div>`;
+  }
+}
+
+const tpCalls = (t) => toolSkills[t.name]?.calls ?? 0;
+const tpPct = (n) => Number.isFinite(n) ? (n * 100).toFixed(0) + "%" : "—";
+
+function tpVisible() {
+  const q = ($("#tp-q")?.value ?? "").trim().toLowerCase();
+  return toolList.filter((t) => {
+    if (tpFilter === "used" && !tpCalls(t)) return false;
+    if (tpFilter === "unused" && tpCalls(t)) return false;
+    if (tpFilter === "off" && !t.disabled) return false;
+    if (q && ![t.name, t.kind, t.description, ...(t.aliases ?? [])].join(" ").toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+function tpDetail(t) {
+  const s = toolSkills[t.name];
+  const props = t.parameters?.properties ?? {};
+  const required = new Set(t.parameters?.required ?? []);
+  const params = Object.entries(props).map(([name, sch]) => {
+    const type = Array.isArray(sch?.type) ? sch.type.join("|") : sch?.type ?? "any";
+    return `<div class="tp-param"><code>${esc(name)}${required.has(name) ? "*" : ""}</code><span>${esc(type)}</span><span class="tp-dim">${esc(sch?.description ?? "")}</span></div>`;
+  }).join("");
+  const errs = (s?.top_errors ?? []).map((e) => `${esc(e.code)} ×${e.count}`).join(" · ");
+  const tags = [t.kind, t.admin ? "admin" : "", t.dynamic ? "forged" : "", t.deterministic ? "pure" : ""].filter(Boolean).join(" · ");
+  return `<div class="tp-detail" data-detail="${esc(t.name)}">
+    <p class="tp-desc">${esc(t.description || "")}</p>
+    <div class="tp-stats">${esc(tags)}${s?.calls ? ` — ${s.calls} calls · ${tpPct(s.success_rate)} ok · p50 ${ms(s.p50_ms)} · p95 ${ms(s.p95_ms)}${s.errors ? ` · ${s.errors} errors` : ""}` : " — never called"}${errs ? `<br><span class="tp-err">${errs}</span>` : ""}${s?.last_error ? `<br><span class="tp-err">last: ${esc(s.last_error)}</span>` : ""}</div>
+    ${params ? `<div class="tp-params">${params}</div>` : ""}
+    <label class="tp-run-lbl">Arguments (JSON)<textarea class="tp-args" rows="3" spellcheck="false" aria-label="Arguments for ${esc(t.name)}">${esc(JSON.stringify(exampleArgs(t.name), null, 2))}</textarea></label>
+    <div class="tp-actions">
+      <button type="button" class="tp-btn tp-run" data-act="run" ${t.disabled ? "disabled" : ""}>Run</button>
+      <button type="button" class="tp-btn ${t.disabled ? "tp-on" : "tp-off"}" data-act="toggle">${t.disabled ? "Enable" : "Disable"}</button>
+      <span class="tp-stat" role="status"></span>
+    </div>
+    <pre class="tp-out" hidden></pre>
+  </div>`;
+}
+
+function renderTools() {
+  const list = $("#tp-list");
+  if (!list) return;
+  const off = toolList.filter((t) => t.disabled).length;
+  const used = toolList.filter((t) => tpCalls(t)).length;
+  $("#tp-sum").textContent =
+    `${toolList.length} tools · ${used} used · ${off} off · ${toolTotals.calls ?? 0} calls${toolEnabled ? "" : " · PLANE OFF"}`;
+  for (const b of $$("#tp-chips button")) b.setAttribute("aria-pressed", String(b.dataset.f === tpFilter));
+  const rows = tpVisible();
+  if (!rows.length) {
+    list.innerHTML = `<div class="tp-empty">${toolList.length ? "No tools match." : "Loading…"}</div>`;
+    return;
+  }
+  // Most-used first inside each group: what actually gets used floats up.
+  list.innerHTML = TP_GROUPS.map(([cat, label]) => {
+    const inGroup = rows.filter((t) => toolCategoryOf(t) === cat)
+      .sort((a, b) => tpCalls(b) - tpCalls(a) || a.name.localeCompare(b.name));
+    if (!inGroup.length) return "";
+    return `<div class="tp-group">${label}</div>` + inGroup.map((t) => {
+      const open = tpOpen === t.name;
+      return `<div class="tp-row${t.disabled ? " is-off" : ""}${open ? " is-open" : ""}" data-tool="${esc(t.name)}">
+        <button type="button" class="tp-head" aria-expanded="${open}">
+          <span class="tp-name">${esc(t.name)}</span>
+          <span class="tp-purpose">${esc(t.description || "")}</span>
+          <span class="tp-calls">${tpCalls(t) || ""}</span>
+          <span class="tp-state ${t.disabled ? "off" : "on"}">${t.disabled ? "OFF" : "ON"}</span>
+        </button>
+        ${open ? tpDetail(t) : ""}
+      </div>`;
+    }).join("");
+  }).join("");
+}
+
+async function tpRun(row, t) {
+  const stat = row.querySelector(".tp-stat");
+  const out = row.querySelector(".tp-out");
+  let args;
+  try { args = JSON.parse(row.querySelector(".tp-args").value || "{}"); }
+  catch (e) { stat.textContent = "bad JSON: " + e.message; return; }
+  stat.textContent = "running…";
+  try {
+    const d = await req("/v1/tools/execute", { method: "POST", admin: true, body: { name: t.name, arguments: args } });
+    const r = d.results?.[0] ?? {};
+    stat.textContent = r.ok ? `ok · ${ms(r.ms)}` : `${r.code ?? "error"} · ${ms(r.ms)}`;
+    stat.className = "tp-stat " + (r.ok ? "ok" : "bad");
+    out.hidden = false;
+    out.textContent = JSON.stringify(r.ok ? r.result : { error: r.error, code: r.code, issues: r.issues ?? [] }, null, 2).slice(0, 40000);
+    // Refresh usage counts without wiping the output just shown.
+    const shown = { text: out.textContent, stat: stat.textContent, cls: stat.className, args: row.querySelector(".tp-args").value };
+    await loadTools();
+    const fresh = [...document.querySelectorAll(".tp-row")].find((r) => r.dataset.tool === t.name);
+    if (fresh) {
+      const fo = fresh.querySelector(".tp-out"), fs = fresh.querySelector(".tp-stat");
+      fo.hidden = false; fo.textContent = shown.text;
+      fs.textContent = shown.stat; fs.className = shown.cls;
+      fresh.querySelector(".tp-args").value = shown.args;
+    }
+  } catch (e) {
+    stat.textContent = "error: " + e.message;
+    stat.className = "tp-stat bad";
+  }
+}
+
+async function tpToggle(row, t) {
+  const stat = row.querySelector(".tp-stat");
+  stat.textContent = t.disabled ? "enabling…" : "disabling…";
+  try {
+    const d = await req(`/v1/tools/${encodeURIComponent(t.name)}/${t.disabled ? "enable" : "disable"}`,
+      { method: "POST", admin: true, body: {} });
+    toast(`${t.name} ${d.disabled ? "disabled" : "enabled"}${d.durable === false ? " (not durable: " + (d.warning ?? "") + ")" : ""}`, d.durable === false);
+    await loadTools();
+  } catch (e) {
+    stat.textContent = "error: " + e.message;
+    stat.className = "tp-stat bad";
+  }
+}
+
+$("#tp-q")?.addEventListener("input", renderTools);
+$("#tp-reload")?.addEventListener("click", loadTools);
+$("#tp-chips")?.addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-f]");
+  if (b) { tpFilter = b.dataset.f; renderTools(); }
+});
+$("#tp-list")?.addEventListener("click", (e) => {
+  const row = e.target.closest(".tp-row");
+  if (!row) return;
+  const t = toolList.find((x) => x.name === row.dataset.tool);
+  if (!t) return;
+  const act = e.target.closest("[data-act]")?.dataset.act;
+  if (act === "run") return tpRun(row, t);
+  if (act === "toggle") return tpToggle(row, t);
+  if (e.target.closest(".tp-head")) {
+    tpOpen = tpOpen === t.name ? null : t.name;
+    renderTools();
+  }
+});
+// Evolution loads lazily, only when its disclosure is opened.
+$("#tp-evo")?.addEventListener("toggle", (e) => {
+  if (e.target.open && typeof loadSpeciation === "function") loadSpeciation();
+});
+
+enter.tools = () => { if (!toolList.length) loadTools(); else renderTools(); };

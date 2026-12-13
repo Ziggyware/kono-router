@@ -95,9 +95,14 @@ honoApp.get("/v1/tools", async (c) => {
       defaultsByTool[toolName][parameter] = entry.value;
     }
   }
+  // Admin-only escape hatch for the Tools page: ?include_disabled=1
+  // lists disabled tools too (marked disabled:true) so they stay
+  // visible and re-enableable. Default listing and the wire
+  // projection keep hiding them, admin included.
+  const includeDisabled = admin && c.req.query("include_disabled") === "1";
   const registry = listTools(ns)
     .filter((t) => admin || !t.admin)
-    .filter((t) => !isToolDisabled(t.name))
+    .filter((t) => includeDisabled || !isToolDisabled(t.name))
     .map((t) => ({
       name: t.name,
       kind: t.kind,
@@ -106,6 +111,7 @@ honoApp.get("/v1/tools", async (c) => {
       deterministic: t.deterministic ?? false,
       admin: t.admin ?? false,
       dynamic: t.dynamic ?? false,
+      ...(includeDisabled ? { disabled: isToolDisabled(t.name) } : {}),
       ...(withSchemas ? { parameters: t.parameters } : {}),
       ...(admin ? { parameterDefaults: defaultsByTool[t.name] ?? {} } : {}),
       skill: skills[t.name] ?? null,

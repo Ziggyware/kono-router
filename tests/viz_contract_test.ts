@@ -137,7 +137,7 @@ Deno.test("viz slices are wired in dependency order, exist, and stay under 24 Ki
   assert(pos("viz-charts.js") < pos("viz-charts-extra.js"), "viz-charts precedes viz-charts-extra");
   assert(pos("viz-dag.js") < pos("traces-viz.js") && pos("viz-dag.js") < pos("tools-speciation.js"), "viz-dag precedes DAG consumers");
   assert(html.includes('<link rel="stylesheet" href="/ui/viz.css">'), "viz.css linked");
-  for (const id of ["td-viz", "tpage-evolution"]) {
+  for (const id of ["tpage-evolution"]) {
     assert(html.includes(`id="${id}"`), `missing mount #${id}`);
   }
   for (const sym of ["i-download", "i-image"]) assert(html.includes(`<symbol id="${sym}"`), `missing icon #${sym}`);

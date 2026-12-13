@@ -1,61 +1,8 @@
 // =====================================================================
-// TOOLS · research dashboard plots + Evolution (speciation) laboratory
-//         lineage DAG · competence × p95 Pareto · promote / retire / pin / evolve
+// TOOLS · Evolution (speciation) laboratory — collapsed disclosure on
+//         the Tools page: lineage DAG · promote / retire / pin / evolve
 // =====================================================================
 "use strict";
-
-const tvizCatColor = (cat, i = 0) => {
-  const tok = CAT_COLOR[cat] === "--vio" ? "--violet" : CAT_COLOR[cat];
-  return tok ? vizToken(tok, vizColor(i)) : vizColor(i);
-};
-
-/** Research plots on the Tools dashboard tab (above the legacy summary cards). */
-function renderToolViz() {
-  const host = $("#td-viz");
-  if (!host || !toolList.length) return;
-  const used = toolList.map((t) => ({ t, s: toolSkills[t.name], cat: toolCategoryOf(t) })).filter((r) => r.s?.calls);
-  const cats = [...new Set(used.map((r) => r.cat))];
-  vcPareto({
-    host,
-    title: "Tool fleet Pareto frontier — p95 latency vs competence",
-    sub: "minimize p95 wall time · maximize learned competence · click a point to open the tool workbench",
-    points: used.filter((r) => (r.s.p95_ms ?? 0) > 0).map((r, i) => ({
-      id: r.t.name,
-      label: r.t.name,
-      short: r.t.name.length > 16 ? r.t.name.slice(0, 15) + "…" : r.t.name,
-      x: r.s.p95_ms,
-      y: r.s.competence,
-      r: 4 + Math.min(6, Math.log10(Math.max(1, r.s.calls)) * 2),
-      color: tvizCatColor(r.cat, cats.indexOf(r.cat)),
-      raw: r,
-    })),
-    xLabel: "p95 execution latency (log ms)",
-    yLabel: "learned competence",
-    yDomain: [0, 1],
-    onSelect: (p) => {
-      const t = toolList.find((x) => x.name === p.id);
-      if (t) { showToolsTab("tools"); renderActiveTool(t); renderTools(); }
-    },
-    tipRows: (p) => {
-      const { s, cat } = p.raw;
-      return [
-        ["category", cat], ["competence", vizFmtPct(s.competence)],
-        ["success rate", `${vizFmtPct(s.success_rate)} (${s.calls} calls)`],
-        ["p50 / p95", `${vizFmtMs(s.p50_ms)} / ${vizFmtMs(s.p95_ms)}`],
-        ...(s.last_error ? [["last error", String(s.last_error).slice(0, 70)]] : []),
-      ];
-    },
-    height: 230,
-    emptyText: "execute tools to populate the competence × latency frontier",
-    cols: [{ key: "name", label: "tool" }, { key: "calls", label: "calls" }, { key: "competence", label: "competence" }, { key: "success_rate", label: "success" }, { key: "p50_ms", label: "p50_ms" }, { key: "p95_ms", label: "p95_ms" }],
-    rows: used.map((r) => ({ name: r.t.name, ...r.s })),
-  });
-}
-
-vizOnTheme(() => { if (current === "tools" && ttabCur === "dashboard" && toolList.length) renderToolViz(); });
-
-// ---- Evolution (speciation) state ----
-let spOverview = null, spLineage = null, spToolName = "", spVarId = "", spBusy = false;
 
 function spEnsureShell() {
   const root = $("#tpage-evolution");

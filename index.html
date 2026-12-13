@@ -29,6 +29,7 @@
 <link rel="stylesheet" href="/ui/ultra.css">
 <link rel="stylesheet" href="/ui/intergalactic.css">
 <link rel="stylesheet" href="/ui/chat-brutalist.css">
+<link rel="stylesheet" href="/ui/tools-page.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -337,250 +338,19 @@
 
 
   <section class="view" id="v-tools" hidden>
-    <div class="view-heading tools-heading"><div><span class="view-eyebrow">YOUR TOOLKIT</span><h1>Tools &amp; capabilities</h1><p>Explore, configure, and run the tools available to your agents.</p></div><span class="view-heading-icon" aria-hidden="true"><svg><use href="#i-tool"/></svg></span></div>
-    <div class="ttabs" role="tablist" aria-label="Tools sections">
-      <button role="tab" id="ttab-dashboard" data-ttab="dashboard" aria-controls="tpage-dashboard" aria-selected="false" tabindex="-1">Dashboard</button>
-      <button role="tab" id="ttab-tools" data-ttab="tools" aria-controls="tpage-tools" aria-selected="true">Tools</button>
-      <button role="tab" id="ttab-forge" data-ttab="forge" aria-controls="tpage-forge" aria-selected="false" tabindex="-1">Forge</button>
-      <button role="tab" id="ttab-evolution" data-ttab="evolution" aria-controls="tpage-evolution" aria-selected="false" tabindex="-1">Evolution</button>
-      <span class="grow"></span><span class="dim" id="tstat"></span>
-    </div>
-    <div data-tpage="dashboard" id="tpage-dashboard" role="tabpanel" aria-labelledby="ttab-dashboard" hidden>
-      <div class="fold-box" id="tkpis-fold" data-fold="top" data-fold-label="Tool metrics"><div class="kpis" id="tkpis"></div></div>
-      <div id="td-viz" style="margin:10px 0"></div>
-      <div class="tdash" id="tdash"></div>
-      <details class="rs" style="margin-top:16px" id="rag-panel-details">
-        <summary>Knowledge index (RAG) — collections, embeddings, search</summary>
-        <div class="rb" id="rag-panel">
-          <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
-            <label>Collection <input id="rag-coll" size="18" value="default" aria-label="RAG collection name"></label>
-            <button type="button" class="btn q" id="rag-refresh">collections</button>
-            <button type="button" class="btn q" id="rag-delete">delete collection</button>
-            <span class="dim" id="rag-meta"></span>
-          </div>
-          <div id="rag-collections" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"></div>
-          <label style="display:block;margin-top:6px">Text to index<textarea id="rag-text" rows="4" style="width:100%;margin-top:4px" placeholder="Paste a document, notes, or any text to make searchable…" aria-label="Text to index"></textarea></label>
-          <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:6px;align-items:center">
-            <input id="rag-url" size="42" placeholder="…or a URL to fetch and index" aria-label="URL to fetch and index">
-            <button type="button" class="btn q" id="rag-index">index text / URL</button>
-            <span class="dim" id="rag-index-status"></span>
-          </div>
-          <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center">
-            <fieldset style="border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:0">
-              <legend class="dim">Backfill sources</legend>
-              <label><input type="checkbox" class="rag-bf-src" value="chat" checked> chat</label>
-              <label><input type="checkbox" class="rag-bf-src" value="tool" checked> tool</label>
-              <label><input type="checkbox" class="rag-bf-src" value="code" checked> code</label>
-              <label><input type="checkbox" class="rag-bf-src" value="docs" checked> docs</label>
-              <label><input type="checkbox" class="rag-bf-src" value="trace" checked> trace</label>
-              <label><input type="checkbox" class="rag-bf-src" value="eval" checked> eval</label>
-              <label><input type="checkbox" class="rag-bf-src" value="catalog" checked> catalog</label>
-              <label><input type="checkbox" class="rag-bf-src" value="skills" checked> skills</label>
-            </fieldset>
-            <button type="button" class="btn q" id="rag-backfill">run backfill</button>
-            <span class="dim" id="rag-backfill-status"></span>
-          </div>
-          <div class="dim" id="rag-backfill-summary" style="margin-top:6px"></div>
-          <div class="dim" id="rag-model-warning" style="margin-top:6px"></div>
-          <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center">
-            <input id="rag-query" size="42" placeholder="Search the knowledge index…" aria-label="RAG search query">
-            <button type="button" class="btn q" id="rag-search">search</button>
-            <span class="dim" id="rag-search-meta"></span>
-          </div>
-          <div id="rag-results" style="display:flex;flex-direction:column;gap:8px;margin-top:10px"></div>
-        </div>
-      </details>
-      <details class="rs" style="margin-top:16px" id="all-tools-table-details" open>
-        <summary>Registry — every tool (click a column header to sort)</summary>
-        <div class="rb" style="padding:0">
-          <table>
-            <thead><tr>
-              <th class="l" data-k="name">tool</th><th class="l" data-k="kind">kind</th><th data-k="calls">calls</th>
-              <th data-k="competence">competence</th><th data-k="p50">p50</th><th data-k="p95">p95</th>
-              <th data-k="repair">repair%</th><th class="l">flags</th>
-            </tr></thead>
-            <tbody id="ttb"></tbody>
-          </table>
-        </div>
-      </details>
-    </div>
-    <div data-tpage="tools" id="tpage-tools" role="tabpanel" aria-labelledby="ttab-tools">
-    <div class="row" style="margin-bottom:12px;gap:10px">
-      <input id="tfilter" size="24" placeholder="Filter tools by name, kind, desc…" aria-label="Filter tools">
-      <select id="tflavor" aria-label="Vendor wire format">
-        <option value="openai">openai</option>
-        <option value="openai-strict">openai-strict</option>
-        <option value="anthropic">anthropic</option>
-        <option value="gemini">gemini</option>
-      </select>
-      <button class="btn q" id="treload">reload</button>
-      <button class="btn q" id="twire">copy wire</button>
-    </div>
-    <!-- Tool explorer and workbench -->
-    <div class="tools-layout">
-      <!-- Left: Tools Explorer Sidebar -->
-      <aside class="tools-sidebar" id="tools-side" data-fold="left" data-fold-label="Tool list">
-        <div class="tools-cat-tabs" id="tool-cats">
-          <button class="tools-cat-btn active" data-cat="all">All</button>
-          <button class="tools-cat-btn" data-cat="compute">Compute</button>
-          <button class="tools-cat-btn" data-cat="data">Data/Text</button>
-          <button class="tools-cat-btn" data-cat="system">System/Files</button>
-          <button class="tools-cat-btn" data-cat="web">Web/Network</button>
-          <button class="tools-cat-btn" data-cat="memory">Memory/RAG</button>
-          <button class="tools-cat-btn" data-cat="router">Router</button>
-        </div>
-        <div class="tool-list-wrap" id="tool-list-items"></div>
-      </aside>
-
-      <!-- Right: Active Tool Test Console & Workbench -->
-      <section class="tool-workbench" id="tool-workbench" aria-label="Tool workbench">
-        <div class="wb-head">
-          <div class="wb-title-row">
-            <div class="wb-title">
-              <span id="wb-tool-name">calculate</span>
-              <span class="badge" id="wb-tool-kind">compute</span>
-              <span class="badge adm" id="wb-tool-admin" hidden>admin</span>
-              <span class="badge" id="wb-tool-pure" style="border-color:var(--ok);color:var(--ok)" hidden>pure</span>
-            </div>
-            <div class="wb-kpis" id="wb-skill-chips"></div>
-          </div>
-          <div class="wb-desc" id="wb-tool-desc">Evaluates a mathematical expression or statistical batch.</div>
-          <div class="wb-aliases" id="wb-tool-aliases" hidden></div>
-        </div>
-
-        <!-- Mode Switcher: Form Controls vs Raw JSON -->
-        <div class="wb-mode-bar">
-          <div class="mode-switch" role="group" aria-label="Tool argument editor mode">
-            <button class="mode-switch-btn active" id="btn-mode-form" aria-pressed="true">Form</button>
-            <button class="mode-switch-btn" id="btn-mode-raw" aria-pressed="false">JSON</button>
-          </div>
-          <div class="row" style="gap:6px">
-            <button class="btn q" id="wb-btn-example" title="Load working example request">Load example</button>
-            <button class="btn q" id="wb-btn-reset" title="Reset arguments to default">Reset</button>
-            <button class="btn q" id="wb-btn-copyargs" title="Copy JSON payload">Copy arguments</button>
-            <button class="btn q" id="wb-btn-admin-defaults" style="display:none" title="Set admin default values for parameters">Admin defaults</button>
-            <button class="btn" id="wb-btn-ai-editor" style="display:none" title="AI-assisted code editor for this tool">✦ AI code editor</button>
-          </div>
-        </div>
-
-        <!-- Dynamic User Input Form Controls -->
-        <div id="tool-form-view">
-          <div class="tool-form-grid" id="tool-form-controls"></div>
-        </div>
-
-        <!-- Raw JSON Editor View -->
-        <div id="tool-raw-view" hidden>
-          <div style="display:grid;gap:6px">
-            <div class="row" style="justify-content:space-between">
-              <span class="lbl">Arguments JSON</span>
-              <span class="dim" id="json-valid-stat" style="font-size:11px">Valid JSON</span>
-            </div>
-            <input id="trname" placeholder="tool name, e.g. calculate" aria-label="Tool name" spellcheck="false" hidden>
-            <textarea id="trargs" data-notch data-notch-label="Tool arguments (JSON)" data-notch-context="The JSON arguments object for the tool selected in the workbench. It must be valid JSON and match the tool parameter schema shown above. Ask the AI to build arguments for a goal in plain words, or to fix a JSON syntax error." rows="6" spellcheck="false" class="tool-form-in" style="font-family:var(--mono);line-height:1.5" aria-label="Tool arguments (JSON)">{}</textarea>
-          </div>
-        </div>
-
-        <!-- Curated Example Requests & Responses -->
-        <div class="examples-card" id="wb-examples-box">
-          <div class="examples-card-head">
-            <span class="lbl">Examples</span>
-            <div class="row" style="gap:6px">
-              <button class="btn q" id="btn-run-example" style="font-size:11px;padding:2px 8px">▶ Run selected</button>
-            </div>
-          </div>
-          <div class="ex-chips" id="ex-chips" role="listbox" aria-label="Examples for this tool"></div>
-          <div class="examples-split">
-            <div class="example-pane">
-              <div class="example-pane-title"><span>Example Request</span><span class="dim" id="ex-req-hint">JSON</span></div>
-              <pre class="wrap" id="ex-req-code" style="padding:8px 10px;margin:0;background:var(--bg-3)"><code>{}</code></pre>
-            </div>
-            <div class="example-pane">
-              <div class="example-pane-title"><span>Response</span><span class="dim" id="ex-res-hint">expected</span></div>
-              <pre class="wrap" id="ex-res-code" style="padding:8px 10px;margin:0;background:var(--bg-3)"><code>{}</code></pre>
-            </div>
-          </div>
-        </div>
-
-        <!-- Execution Action & Output -->
-        <div class="wb-exec-bar">
-          <button class="btn" id="trgo" style="min-width:130px;font-weight:600">Execute Tool</button>
-          <span class="dim" style="font-size:11.5px"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
-          <span class="grow"></span>
-          <div id="trstat" class="row" style="gap:6px"></div>
-        </div>
-
-        <div class="wb-out-box" id="wb-out-container">
-          <div class="wb-out-header">
-            <span class="lbl">Execution Output</span>
-            <div class="row" style="gap:6px">
-              <button class="btn q" id="btn-copy-out" style="font-size:11px;padding:2px 8px">Copy Output</button>
-              <button class="btn q" id="btn-clear-out" style="font-size:11px;padding:2px 8px">Clear</button>
-            </div>
-          </div>
-          <div class="wb-out-content" id="trout">(Run a tool call to view the live execution response)</div>
-        </div>
-
-        <!-- Collapsible Schema Details -->
-        <details class="rs" id="wb-schema-details">
-          <summary>JSON Schema Parameters</summary>
-          <div class="rb"><pre id="wb-schema-code" style="background:transparent;border:0;padding:0">{}</pre></div>
-        </details>
-
-        <!-- Admin default values per parameter (admin tools only) -->
-        <div class="examples-card" id="wb-admin-defaults" hidden style="margin-top:12px">
-          <div class="examples-card-head">
-            <span class="lbl">Admin default values</span>
-            <span class="grow"></span>
-            <span class="dim" id="wb-ad-stat" style="font-size:11px"></span>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:6px;padding:10px 12px" id="wb-admin-defaults-list"></div>
-        </div>
-      </section>
-    </div>
-    </div>
-
-    <!-- AI-assisted code editor dialog (admin action) -->
-    <dialog id="ai-code-editor" aria-labelledby="ace-title">
-      <div class="ace-header">
-        <div><div class="lbl" id="ace-title">✦ AI code editor</div><div class="dim" id="ace-tool" style="font-size:12px"></div></div>
-        <button class="btn q" id="ace-close" style="font-size:11px">Close</button>
+    <div class="tp-wrap">
+      <div class="tp-top"><h1>Tools</h1><span id="tp-sum">loading…</span><button type="button" id="tp-reload" aria-label="Reload tools">↻</button></div>
+      <input id="tp-q" type="search" placeholder="Search tools…" autocomplete="off" spellcheck="false" aria-label="Search tools">
+      <div id="tp-chips" role="group" aria-label="Filter tools">
+        <button type="button" data-f="all" aria-pressed="true">All</button>
+        <button type="button" data-f="used" aria-pressed="false">Used</button>
+        <button type="button" data-f="unused" aria-pressed="false">Unused</button>
+        <button type="button" data-f="off" aria-pressed="false">Off</button>
       </div>
-      <div class="ace-body">
-        <div class="row" style="gap:8px">
-          <div style="flex:1"><div class="lbl">Name</div><input id="ace-name" class="tool-form-in" placeholder="tool name — e.g. word_count"></div>
-          <div style="flex:1"><div class="lbl">Kind</div><input id="ace-kind" class="tool-form-in" value="compute"></div>
-        </div>
-        <div class="row" style="gap:8px">
-          <div style="flex:1"><div class="lbl">Description</div><input id="ace-desc" class="tool-form-in" placeholder="what the tool does"></div>
-          <div><div class="lbl">Admin</div><input type="checkbox" id="ace-admin" style="accent-color:var(--acc)"></div>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:6px">
-          <div class="lbl">Parameters (JSON Schema)</div>
-          <textarea id="ace-params" rows="4" class="tool-form-in" style="font-family:var(--mono);font-size:12px">{ "type": "object", "properties": {} }</textarea>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:6px">
-          <div class="lbl">Code (JavaScript function body)</div>
-          <textarea id="ace-code" rows="8" class="tool-form-in" style="font-family:var(--mono);font-size:12px">// args is validated against the parameters schema\nreturn { ok: true };</textarea>
-        </div>
-        <div style="display:flex;flex-direction:column;gap:6px">
-          <div class="lbl">Ask the AI to write or refactor the tool</div>
-          <div class="row" style="gap:6px">
-            <input id="ace-prompt" class="tool-form-in" placeholder="e.g. fetch a URL, extract titles, return them as an array">
-            <button class="btn" id="ace-ask">Ask AI</button>
-          </div>
-          <div id="ace-proposal" style="border:1px solid var(--line);background:var(--bg-3);border-radius:var(--r-sm);padding:10px;font-family:var(--mono);font-size:12px;max-height:220px;overflow:auto;display:none"></div>
-        </div>
-        <div class="row" style="gap:8px">
-          <button class="btn q" id="ace-apply-proposal" style="font-size:11px">Apply proposal to code</button>
-          <button class="btn" id="ace-forge">Forge / save tool</button>
-          <button class="btn q" id="ace-link-chat" style="font-size:11px">Link to chat</button>
-        </div>
-        <div id="ace-stat" class="dim" style="font-size:11px"></div>
-      </div>
-    </dialog>
-    <div data-tpage="forge" id="tpage-forge" role="tabpanel" aria-labelledby="ttab-forge" hidden>
-    <!-- Forge a tool: the router creates its own tools on the fly (admin) -->
-    <div class="examples-card" id="forge-card" style="margin-bottom:12px">
+      <div id="tp-list"></div>
+      <div class="tp-more">
+        <details id="tp-forge"><summary>Forge a tool</summary>
+<div class="examples-card" id="forge-card" style="margin-bottom:12px">
       <div class="examples-card-head">
         <span class="lbl">🔨 Forge a tool</span>
         <span class="grow"></span>
@@ -638,8 +408,55 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
         </div>
       </div>
     </div>
+        </details>
+        <details id="tp-rag"><summary>Knowledge index (RAG)</summary>
+<details class="rs" style="margin-top:16px" id="rag-panel-details">
+        <summary>Knowledge index (RAG) — collections, embeddings, search</summary>
+        <div class="rb" id="rag-panel">
+          <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
+            <label>Collection <input id="rag-coll" size="18" value="default" aria-label="RAG collection name"></label>
+            <button type="button" class="btn q" id="rag-refresh">collections</button>
+            <button type="button" class="btn q" id="rag-delete">delete collection</button>
+            <span class="dim" id="rag-meta"></span>
+          </div>
+          <div id="rag-collections" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"></div>
+          <label style="display:block;margin-top:6px">Text to index<textarea id="rag-text" rows="4" style="width:100%;margin-top:4px" placeholder="Paste a document, notes, or any text to make searchable…" aria-label="Text to index"></textarea></label>
+          <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:6px;align-items:center">
+            <input id="rag-url" size="42" placeholder="…or a URL to fetch and index" aria-label="URL to fetch and index">
+            <button type="button" class="btn q" id="rag-index">index text / URL</button>
+            <span class="dim" id="rag-index-status"></span>
+          </div>
+          <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center">
+            <fieldset style="border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:0">
+              <legend class="dim">Backfill sources</legend>
+              <label><input type="checkbox" class="rag-bf-src" value="chat" checked> chat</label>
+              <label><input type="checkbox" class="rag-bf-src" value="tool" checked> tool</label>
+              <label><input type="checkbox" class="rag-bf-src" value="code" checked> code</label>
+              <label><input type="checkbox" class="rag-bf-src" value="docs" checked> docs</label>
+              <label><input type="checkbox" class="rag-bf-src" value="trace" checked> trace</label>
+              <label><input type="checkbox" class="rag-bf-src" value="eval" checked> eval</label>
+              <label><input type="checkbox" class="rag-bf-src" value="catalog" checked> catalog</label>
+              <label><input type="checkbox" class="rag-bf-src" value="skills" checked> skills</label>
+            </fieldset>
+            <button type="button" class="btn q" id="rag-backfill">run backfill</button>
+            <span class="dim" id="rag-backfill-status"></span>
+          </div>
+          <div class="dim" id="rag-backfill-summary" style="margin-top:6px"></div>
+          <div class="dim" id="rag-model-warning" style="margin-top:6px"></div>
+          <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center">
+            <input id="rag-query" size="42" placeholder="Search the knowledge index…" aria-label="RAG search query">
+            <button type="button" class="btn q" id="rag-search">search</button>
+            <span class="dim" id="rag-search-meta"></span>
+          </div>
+          <div id="rag-results" style="display:flex;flex-direction:column;gap:8px;margin-top:10px"></div>
+        </div>
+      </details>
+        </details>
+        <details id="tp-evo"><summary>Evolution</summary>
+          <div id="tpage-evolution"></div>
+        </details>
+      </div>
     </div>
-    <div data-tpage="evolution" id="tpage-evolution" role="tabpanel" aria-labelledby="ttab-evolution" hidden></div>
   </section>
 
 
@@ -1462,10 +1279,6 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/models-budget.js"></script>
 <script src="/ui/models-picker.js"></script>
 <script src="/ui/tools.js"></script>
-<script src="/ui/tools-examples.js"></script>
-<script src="/ui/tools-workbench.js"></script>
-<script src="/ui/tools-table.js"></script>
-<script src="/ui/tools-dashboard.js"></script>
 <script src="/ui/tools-speciation.js"></script>
 <script src="/ui/builder-brief.js"></script>
 <script src="/ui/studio.js"></script>

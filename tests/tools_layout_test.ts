@@ -1,23 +1,39 @@
-/** Source contracts; real browser scrolling/focus validation remains required. */
+/** Source contracts for the cleaned-up Tools page (2026-12-13):
+ *  one list, no subtabs, no workbench. Real browser validation remains
+ *  required for scrolling/focus. */
 const html = await Deno.readTextFile(new URL("../index.html", import.meta.url));
 const css = await Deno.readTextFile(new URL("../ui/modern.css", import.meta.url));
 const base = await Deno.readTextFile(new URL("../ui/dashboard.css", import.meta.url));
+const pageCss = await Deno.readTextFile(new URL("../ui/tools-page.css", import.meta.url));
 function assert(value: unknown, message: string): asserts value {
   if (!value) throw new Error(message);
 }
-Deno.test("AI tool editor is hidden when closed and only flex when open", () => {
-  const tag = html.match(/<dialog\b[^>]*id="ai-code-editor"[^>]*>/)?.[0] ?? "";
-  assert(tag && !/style=|\sopen(?:\s|>|=)/.test(tag), "no unconditional display or open attribute");
-  assert(tag.includes('aria-labelledby="ace-title"') && html.includes('id="ace-title"'), "dialog has accessible title");
-  assert(/#ai-code-editor:not\(\[open\]\)\s*\{\s*display:none/.test(css), "closed dialog hidden");
-  assert(/#ai-code-editor\[open\]\s*\{[^}]*display:flex/.test(css), "open dialog has flex layout");
-  assert(/\.ace-body\s*\{[^}]*min-height:0;[^}]*overflow:auto/.test(css), "dialog body can shrink and scroll");
-  assert(/\.ace-header\s*\{[^}]*flex:none/.test(css), "close action stays outside scrolling body");
+Deno.test("tools page is one list: search, filter chips, rows, demoted disclosures", () => {
+  const start = html.indexOf('<section class="view" id="v-tools"');
+  const vtools = html.slice(start, html.indexOf('id="v-traces"', start));
+  for (const id of ["tp-q", "tp-chips", "tp-list", "tp-sum", "tp-reload", "tp-forge", "tp-rag", "tp-evo"]) {
+    assert(vtools.includes(`id="${id}"`), `tools page missing #${id}`);
+  }
+  // Cut surfaces must not creep back.
+  for (const gone of ["data-ttab", "data-tpage=\"dashboard\"", "ai-code-editor", "tool-workbench", "tflavor", "twire", "tkpis", "tdash", "tool-cats", "btn-mode-form"]) {
+    assert(!vtools.includes(gone), `cut surface still present: ${gone}`);
+  }
+  // Kept capabilities stay reachable inside collapsed disclosures.
+  for (const id of ["fg-go", "rag-backfill", "tpage-evolution"]) {
+    assert(vtools.includes(`id="${id}"`), `kept capability missing #${id}`);
+  }
+  assert(!/<details[^>]*\bopen\b/.test(vtools.split("tp-more")[1] ?? ""), "disclosures start collapsed");
 });
-Deno.test("page and tool navigation stay outside scrolling content", () => {
-  assert(/body\s*\{\s*height:100vh;\s*height:100dvh/.test(css), "dynamic viewport fallback");
+Deno.test("tools page rows and controls are 44px Brutalist targets", () => {
+  assert(/#v-tools \.tp-head \{[^}]*min-height: 52px/.test(pageCss), "row head is a thumb target");
+  assert(/#v-tools #tp-chips button \{[^}]*min-height: 44px/.test(pageCss), "filter chips are 44px");
+  assert(/#v-tools \.tp-btn \{[^}]*min-height: 44px/.test(pageCss), "detail actions are 44px");
+  assert(/#v-tools \.tp-state\.off \{ color: var\(--bad\)/.test(pageCss), "off state is semantic color only");
+  assert(html.includes('<link rel="stylesheet" href="/ui/tools-page.css">'), "tools-page.css is loaded");
+});
+Deno.test("page navigation stays outside scrolling content", () => {
+  assert(/body\s*\{[^}]*height:100dvh/.test(css) || /height:100vh;\s*height:100dvh/.test(css), "dynamic viewport fallback");
   assert(/\.view\s*\{[^}]*overflow: auto/.test(base), "page content has its own scroll container");
   assert(/main\s*\{[^}]*min-height: 0/.test(base), "page container can shrink below content");
-  assert(/#v-tools > \.ttabs\s*\{[^}]*position:sticky; top:0;[^}]*overflow-x:auto/.test(css), "tool tabs remain accessible and scroll horizontally");
   assert(html.indexOf("<header") < html.indexOf("<main"), "global header outside main scroller");
 });

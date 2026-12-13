@@ -164,3 +164,25 @@ Deno.test({
     }
   },
 });
+
+test("include_disabled=1 is admin-only: disabled tools listed marked, wire still hides them", async () => {
+  registerProbe();
+  try {
+    await withEnv("ADMIN_SECRET", ADMIN_SECRET, async () => {
+      await call("POST", `/v1/tools/${PROBE}/disable`, {}, ADMIN);
+      const adminList = await call("GET", "/v1/tools?include_disabled=1", undefined, ADMIN);
+      const row = adminList.data.data.find((t: any) => t.name === PROBE);
+      assert(row && row.disabled === true, "admin include_disabled must list the tool marked disabled");
+      assert(!adminList.data.wire.tools.some((t: any) => t.function?.name === PROBE),
+        "wire projection must still hide disabled tools");
+      const anonList = await call("GET", "/v1/tools?include_disabled=1");
+      assert(!anonList.data.data.some((t: any) => t.name === PROBE),
+        "non-admin include_disabled must not reveal disabled tools");
+      const plain = await call("GET", "/v1/tools", undefined, ADMIN);
+      assert(!plain.data.data.some((t: any) => t.name === PROBE),
+        "default admin listing still hides disabled tools");
+    });
+  } finally {
+    await cleanupProbe();
+  }
+});

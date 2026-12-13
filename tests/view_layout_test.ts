@@ -59,28 +59,17 @@ Deno.test("sheets are non-dialog modal sections with explicit docked geometry", 
   assert(fullZ > scrimZ && scrimZ > 0, `.sheet-full z-index (${fullZ}) must sit above #scrim (${scrimZ})`);
 });
 
-Deno.test("single <main> landmark and one Tools tabpanel per tab", () => {
+Deno.test("single <main> landmark and one-list Tools page (no subtabs)", () => {
   const opens = [...html.matchAll(/<main\b/gi)].length;
   const closes = [...html.matchAll(/<\/main\s*>/gi)].length;
   assert(opens === 1 && closes === 1, `expected exactly one <main> landmark, saw ${opens}/${closes}`);
   const vtools = elementSlice(html, html.indexOf('<section class="view" id="v-tools"'));
-  assert(!/<main\b/i.test(vtools), "tool workbench must not nest a second <main>");
-  const pages = [...vtools.matchAll(/<div\b[^>]*\bdata-tpage="([^"]+)"[^>]*>/g)];
-  assert(pages.length === 4, `expected 4 Tools tabpanels, saw ${pages.length}`);
-  const names = pages.map((m) => m[1]).sort();
-  assert(JSON.stringify(names) === '["dashboard","evolution","forge","tools"]', `unexpected Tools tabpanels: ${names}`);
-  for (const m of pages) {
-    assert(/\brole="tabpanel"/.test(m[0]), `tabpanel ${m[1]} needs role="tabpanel"`);
-    const lbl = /\baria-labelledby="([^"]+)"/.exec(m[0])?.[1];
-    assert(lbl && vtools.includes(`id="${lbl}"`) && vtools.includes(`data-ttab="${m[1]}"`), `tabpanel ${m[1]} aria-labelledby must match its tab`);
+  assert(!/<main\b/i.test(vtools), "tools page must not nest a second <main>");
+  assert(!vtools.includes("data-ttab"), "tools subtabs were cut 2026-12-13");
+  for (const id of ["tp-q", "tp-chips", "tp-list", "tp-forge", "tp-rag", "tp-evo"]) {
+    assert(vtools.includes(`id="${id}"`), `tools page missing #${id}`);
   }
-  const dashPanel = elementSlice(vtools, vtools.lastIndexOf("<div", vtools.indexOf('data-tpage="dashboard"')));
-  assert(dashPanel.includes('id="tdash"') && dashPanel.includes('id="all-tools-table-details"'), "dashboard panel holds stats and registry table together");
-  const toolsPanel = elementSlice(vtools, vtools.lastIndexOf("<div", vtools.indexOf('data-tpage="tools"')));
-  assert(toolsPanel.includes('id="tfilter"') && toolsPanel.includes('class="tools-layout"'), "tools panel holds filter and workbench together");
-  const registryClick = /\$\("#ttb"\)\.onclick\s*=\s*\(ev\)\s*=>\s*\{([\s\S]*?)\n\};/.exec(toolsJs)?.[1] ?? "";
-  assert(registryClick.includes('showToolsTab("tools")'), "registry row click must switch to the Tools tab before scrolling to the workbench");
-  assert(toolsJs.includes("b.tabIndex = on ? 0 : -1;"), "Tools tabs maintain roving tabindex");
+  assert(toolsJs.includes("include_disabled=1"), "tools page must list disabled tools so they can be re-enabled");
 });
 
 Deno.test("brand home button routes without dead clicks or history spam", () => {
@@ -133,9 +122,8 @@ Deno.test("high-use settings and controls expose meaningful accessible names and
     const tag = new RegExp(`<[^>]+\\bid="${id}"[^>]*>`).exec(html)?.[0] ?? "";
     assert(tag.includes(`aria-label="${name}"`), `${id} must have a descriptive accessible name: ${tag}`);
   }
-  assert(html.includes('role="group" aria-label="Tool argument editor mode"'), "form/raw editor toggle needs a named group");
-  assert(html.includes('id="btn-mode-form" aria-pressed="true"') && html.includes('id="btn-mode-raw" aria-pressed="false"'), "editor mode must expose its initial selected state");
-  assert(toolsJs.includes('$("#btn-mode-raw").setAttribute("aria-pressed", "true")') && toolsJs.includes('$("#btn-mode-form").setAttribute("aria-pressed", "false")'), "editor mode state must stay synchronized when changed");
+  assert(html.includes('id="tp-q"') && html.includes('aria-label="Search tools"'), "tool search needs an accessible name");
+  assert(html.includes('role="group" aria-label="Filter tools"'), "tool filter chips need a named group");
 });
 
 Deno.test("saving status clears quickly only when durability is known and warnings stay dismissible", async () => {
