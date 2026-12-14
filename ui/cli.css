@@ -189,3 +189,6 @@ body { margin:0; }
 textarea#cinput { line-height:1.55; }
 #cli-drop { display:block !important; min-height:120px; }
 #cli-drop-body { max-height:320px; font-size:14px; }
+/* Failures persist, successes fade */
+#thread .sr-row:not(.is-err) { opacity:.75; }
+#thread .is-err { opacity:1; font-weight:600; }
