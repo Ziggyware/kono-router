@@ -1,6 +1,13 @@
 /** First-token tier escalation and bounded bench-reset retry policy. */
 import { benchResetWaitsMs, tierBudgetMs } from "../../engine/deadline.ts";
 import { classifyFailure, preferFailure } from "../../engine/dispatch/failure.ts";
+import {
+  attemptsFromError,
+  isRetryableElsewhere,
+  ProvidersExhaustedError,
+  providerExhaustionDeadlineMs,
+  type ProviderAttempt,
+} from "../../engine/dispatch/exhaustion.ts";
 import { resetBenchedEndpoints } from "../../engine/learning.ts";
 import { allSweepCandidates } from "../../engine/providers.ts";
 import { clamp as clampNum } from "../../math.ts";
@@ -47,7 +54,7 @@ const tiers: Array<{
       },
       {
         label: "cross-lane-proven",
-        cap: 32,
+        cap: 256,
         policy: ESCALATION_POLICY,
         budgetMs: tierBudgetMs(2, mode),
         pool: async () => {
@@ -61,7 +68,7 @@ const tiers: Array<{
       },
       {
         label: "full-catalog",
-        cap: 256,
+        cap: 10_000,
         policy: WIDE_POLICY,
         budgetMs: tierBudgetMs(3, mode),
         pool: async () => untried(await safeRanked(mode, { unrestricted: true })),
@@ -99,6 +106,9 @@ let stickyTupleId: string | null = null;
  * transient set — a wholesale tried.clear() let tier 2 re-pick same-run
  * failures and tier 4 re-attempt non-transient failures. */
 const transientFailed = new Set<string>();
+/** Every provider attempt this dispatch made, across tiers and waves —
+ *  the exhaustion error names them all; no bare upstream error surfaces. */
+const attemptLedger: ProviderAttempt[] = [];
 const nonTransientFailed = new Set<string>();
 const TRANSIENT_KINDS = new Set(["rate_limit", "timeout", "upstream", "provider_block"]);
 const noteTierFailures = (attempted: Set<string>, before: Set<string>, e: unknown) => {
@@ -136,6 +146,7 @@ const onStall: StallHandler = async () => {
 };
 const dispatchOnce = async (): Promise<Dispatched> => {
       let err: unknown = null;
+      const exhaustionDeadline = performance.now() + providerExhaustionDeadlineMs();
       for (const [i, tier] of tiers.entries()) {
         if (master.signal.aborted) throw master.signal.reason;
         let candidates: ScoredCandidate[] = [];
@@ -160,12 +171,7 @@ const dispatchOnce = async (): Promise<Dispatched> => {
         // Per-attempt budget only: a tier budget bounds one tier's
         // first-token race (~10-30s), never the run. The run is bounded
         // solely by the shared wall budget (KONO_RUN_WALL_BUDGET_MS).
-        const tierCtrl = new AbortController();
-        const tierSignal = combineSignals(master.signal, tierCtrl.signal);
-        const tierDeadline = setTimeout(
-          () => tierCtrl.abort(new Error(`TIER_BUDGET: ${tier.label} exceeded ${tier.budgetMs}ms`)),
-          tier.budgetMs,
-        );
+        // Per-wave budget timers are created in the wave loop below.
         state.routing = { ...state.routing, phase: "routing", mode, tier: i + 1, tierLabel: tier.label, tierBudgetMs: tier.budgetMs, tierStartedAt: performance.now(), candidates: candidates.length };
         const tierSpan = root.child("tier", { tier: i + 1, label: tier.label, candidates: candidates.length, budget_ms: tier.budgetMs });
         let tierTriedBefore = new Set<string>();
@@ -176,19 +182,63 @@ const dispatchOnce = async (): Promise<Dispatched> => {
           // readIdleBody instead of falling back to the env default.
           const hooks = { onStall, silenceBudgetMs: state.lifetime.silenceBudgetMs };
           tierTriedBefore = new Set(tierTried);
-          const won = await hedgedDispatch(
-            candidates, mode, messages, completionOptions, tierSignal,
-            tierTried, tier.cap, tierSpan, tier.policy, hooks,
-          );
-          clearTimeout(tierDeadline);
+          // Exhaustive sweep waves: a tier budget expiring (or a wave
+          // failing) never ends the search while sweep candidates remain
+          // unlaunched. Waves repeat over the unattempted remainder until
+          // every candidate was attempted, the exhaustion deadline hits,
+          // or the client goes away. Earlier tiers are single waves —
+          // the sweep behind them is the guarantee.
+          let won: Dispatched | undefined;
+          let waveErr: unknown = null;
+          for (;;) {
+            const remaining = tier.allowRetried
+              ? candidates.filter((cand) => !tierTried.has(cand.tupleId))
+              : candidates;
+            if (!remaining.length) break;
+            const waveCtrl = new AbortController();
+            const waveSignal = combineSignals(master.signal, waveCtrl.signal);
+            const waveDeadline = setTimeout(
+              () => waveCtrl.abort(new Error(`TIER_BUDGET: ${tier.label} exceeded ${tier.budgetMs}ms`)),
+              tier.budgetMs,
+            );
+            try {
+              won = await hedgedDispatch(
+                remaining, mode, messages, completionOptions, waveSignal,
+                tierTried, tier.cap, tierSpan, tier.policy, hooks,
+              );
+              clearTimeout(waveDeadline);
+              break;
+            } catch (e) {
+              clearTimeout(waveDeadline);
+              waveErr = e;
+              attemptLedger.push(...attemptsFromError(e, i + 1));
+              noteTierFailures(tierTried, tierTriedBefore, e);
+              tierTriedBefore = new Set(tierTried);
+              if (!tier.allowRetried || master.signal.aborted) throw e;
+              const left = candidates.filter((cand) => !tierTried.has(cand.tupleId));
+              if (!left.length) throw e;
+              if (performance.now() >= exhaustionDeadline) {
+                throw new ProvidersExhaustedError(attemptLedger, {
+                  deadlineHit: true,
+                  untriedProviders: [...new Set(left.map((cand) => cand.providerId))],
+                });
+              }
+              root.event("provider_exhaustion_wave", {
+                tier: i + 1, label: tier.label, attempted: tierTried.size,
+                remaining: left.length, error: errText(e).slice(0, 160),
+              });
+              if (state.routing) state.routing = { ...state.routing, phase: "tier-exhausted", lastFailure: { kind: classifyFailure(e).kind, message: `trying remaining providers (${left.length} candidates left)`, at: performance.now() } };
+            }
+          }
+          if (!won) throw waveErr ?? new Error("All configured endpoints exhausted");
           if (tier.allowRetried) for (const id of tierTried) tried.add(id);
           tierSpan.end("ok", { winner: won.cand.tupleId, attempted: tierTried.size });
           if (state.routing) state.routing = { ...state.routing, phase: "streaming", winner: won.cand.tupleId, winnerProvider: won.cand.providerId };
           if (builder) stickyTupleId = won.cand.tupleId;
           return won;
         } catch (e) {
-          clearTimeout(tierDeadline);
           if (tier.allowRetried) for (const id of tierTried) tried.add(id);
+          if (!tier.allowRetried) attemptLedger.push(...attemptsFromError(e, i + 1));
           noteTierFailures(tierTried, tierTriedBefore, e);
           err = err ? preferFailure([err, e]) : e;
           state.lastErr = err;
@@ -198,7 +248,11 @@ const dispatchOnce = async (): Promise<Dispatched> => {
           if (master.signal.aborted) break;
         }
       }
-      throw err ?? new Error("All configured endpoints exhausted");
+      if (master.signal.aborted) throw err ?? master.signal.reason;
+      // Every tier and sweep wave ran: this is the ONLY point an upstream
+      // error may surface, as one structured exhaustion error naming
+      // every provider tried and its failure class.
+      throw new ProvidersExhaustedError(attemptLedger);
     };
 const BENCH_RESET_WAITS_MS = benchResetWaitsMs();
 const dispatch = async (): Promise<Dispatched> => {
@@ -209,9 +263,12 @@ const dispatch = async (): Promise<Dispatched> => {
           if (master.signal.aborted || attempt >= BENCH_RESET_WAITS_MS.length) throw e;
           const text = errText(e);
           const failure = classifyFailure(e);
-          // Safety blocks / context overflow / bad auth will fail identically on every
-          // retry of the same conversation — surface the real reason immediately.
-          if (!failure.penalizesModel || ["auth", "bad_request", "waf_challenge"].includes(failure.kind)) throw e;
+          // No failure kind is terminal here: auth / safety / context /
+          // bad-request are properties of the providers already tried,
+          // not of the ones a bench reset may reopen. The retry below
+          // still only re-allows transient failures and throws the
+          // structured exhaustion error when nothing can be re-allowed.
+          if (!isRetryableElsewhere(e)) throw e;
           const rateLimited = failure.kind === "rate_limit" || /429|rate.?limit|too many requests/i.test(text);
           const catalogBenched = /All configured endpoints exhausted/i.test(text);
           const lifted = rateLimited || catalogBenched

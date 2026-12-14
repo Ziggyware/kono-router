@@ -139,6 +139,15 @@ for await (const { data, comment } of sse(res, signal)) {
   }
   // The router caught a paused answer ("Let me write the code now.") and is
   // continuing the same response instead of returning the plan.
+  // Provider failover progress: the router is walking providers and
+  // will not surface an error until every one was tried.
+  if (j.kono?.type === "failover") {
+    progress(j.kono.message || `provider ${j.kono.provider} failed (${j.kono.kind}), trying next provider`);
+    k.toolRun = `failover ${j.kono.failovers ?? ""}: ${j.kono.provider} (${j.kono.kind}) → next provider`.trim();
+    k.failovers = j.kono.failovers ?? k.failovers;
+    repaint();
+    continue;
+  }
   if (j.kono?.type === "continuation") {
     progress('Continuing an incomplete response');
     k.toolRun = `continuing round ${j.kono.round} (${j.kono.kind})`;

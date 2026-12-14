@@ -137,7 +137,7 @@ export async function hedgedDispatch(
   // One in-flight attempt per provider: forces provider diversity and avoids self-inflicted 429s.
   const busy = new Set<string>();
   const live = new Set<AbortController>();
-  const attemptErrs: Array<{ tupleId: string; cause: unknown }> = [];
+  const attemptErrs: Array<{ tupleId: string; providerId: string; modelId: string; cause: unknown }> = [];
   let settled = false;
   let hedgeTimer: ReturnType<typeof setTimeout> | undefined;
   let hedgeDelay = policy.hedgeMinMs;
@@ -147,6 +147,17 @@ export async function hedgedDispatch(
     const fail = (e: unknown) => {
       if (settled) return;
       settled = true;
+      // Exhaustion bookkeeping rides every failure (incl. tier-budget
+      // aborts): which providers were attempted, and which candidates
+      // were never launched, so the caller can run another wave instead
+      // of surfacing an error while untried providers remain.
+      try {
+        const err = e as { tupleFailures?: unknown; untriedTuples?: unknown };
+        if (err && typeof err === "object") {
+          if (!Array.isArray(err.tupleFailures)) Object.defineProperty(err, "tupleFailures", { value: attemptErrs, enumerable: false });
+          Object.defineProperty(err, "untriedTuples", { value: pending.map((c) => c.tupleId), enumerable: false });
+        }
+      } catch { /* aggregate error still usable without it */ }
       master.removeEventListener("abort", onAbort);
       clearTimeout(hedgeTimer);
       for (const ctrl of live) ctrl.abort(new Error("HEDGE_LOST"));
@@ -239,7 +250,7 @@ export async function hedgedDispatch(
             return;
           }
           const cause = ctrl.signal.aborted ? ctrl.signal.reason : err;
-          attemptErrs.push({ tupleId: cand.tupleId, cause });
+          attemptErrs.push({ tupleId: cand.tupleId, providerId: cand.providerId, modelId: cand.modelId, cause });
           attempt.end("error", {
             outcome: /TIMEOUT/.test(errText(cause)) ? "timeout" : "failed",
             error: errText(cause).slice(0, 200),

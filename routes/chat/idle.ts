@@ -1,5 +1,10 @@
 import { operationalNumber } from "../../engine/operational-settings.ts";
-import { classifyFailure, gatewayCutoffDisposition } from "../../engine/dispatch/failure.ts";
+import { classifyFailure } from "../../engine/dispatch/failure.ts";
+import {
+  isProvidersExhausted,
+  isRetryableElsewhere,
+  type ProviderAttempt,
+} from "../../engine/dispatch/exhaustion.ts";
 import { isUpstreamSilenceTimeout } from "../../engine/deadline.ts";
 import { sanitizeUpstreamError } from "../../engine/dispatch/wire.ts";
 import { recordTupleFailure } from "../../engine/learning.ts";
@@ -45,6 +50,8 @@ export interface ChatErrorContext {
   tuple?: string;
   tier?: number;
   attempts?: number;
+  /** Per-provider attempts from a ProvidersExhaustedError, when present. */
+  providerAttempts?: ProviderAttempt[];
 }
 
 export interface EnrichedChatError {
@@ -55,6 +62,9 @@ export interface EnrichedChatError {
   tier: number | null;
   attempts: number;
   kind: string;
+  /** True only when every provider was tried (or the deadline hit). */
+  exhausted: boolean;
+  providerAttempts: ProviderAttempt[];
 }
 
 /** Build an enriched chat error: structured fields (provider, tuple, tier,
@@ -64,7 +74,9 @@ export function enrichChatError(e: unknown, ctx: ChatErrorContext = {}): Enriche
   const provider = ctx.provider ?? "unknown";
   const tuple = ctx.tuple ?? "unknown";
   const tier = ctx.tier ?? null;
-  const attempts = ctx.attempts ?? 0;
+  const providerAttempts = ctx.providerAttempts ??
+    (isProvidersExhausted(e) ? e.attempts : []);
+  const attempts = ctx.attempts ?? (providerAttempts.length || 0);
   const detail = sanitizeUpstreamError(errTextOf(e), 200) || f.detail;
   // The original error text leads so downstream classification (which keys
   // on prefixes like TIMEOUT_ / HTTP_429) still sees it; the routing facts
@@ -72,7 +84,11 @@ export function enrichChatError(e: unknown, ctx: ChatErrorContext = {}): Enriche
   // renders message text only.
   const message =
     `${detail} [provider ${provider} | tuple ${tuple} | tier ${tier ?? "?"} | attempts ${attempts} | kind ${f.kind}]`;
-  return { message, provider, tuple, tier, attempts, kind: f.kind };
+  return {
+    message, provider, tuple, tier, attempts, kind: f.kind,
+    exhausted: isProvidersExhausted(e),
+    providerAttempts,
+  };
 }
 
 function errTextOf(e: unknown): string {
@@ -92,6 +108,10 @@ export function enrichedErrorFrame(e: unknown, ctx: ChatErrorContext = {}): stri
       tier: enriched.tier,
       attempts: enriched.attempts,
       kind: enriched.kind,
+      exhausted: enriched.exhausted,
+      ...(enriched.providerAttempts.length
+        ? { provider_attempts: enriched.providerAttempts }
+        : {}),
     },
   })}\n\n`;
 }
@@ -120,12 +140,18 @@ export function isStreamCommitted(s: StreamCommitState): boolean {
  * buffered path; the unusable/empty-completion re-dispatch loop ends
  * after MAX_EMPTY_COMPLETIONS consecutive rejections with a clear error
  * instead of looping forever. */
-export const MAX_MIDSTREAM_FAILOVERS = 1;
-export const MAX_EMPTY_COMPLETIONS = 3;
-/** Rate-limit tail errors get more pre-commit failovers: each one is a
- *  different server/model, and a 429 before any committed text costs the
- *  client nothing to retry elsewhere. */
-export const MAX_RATE_LIMIT_FAILOVERS = 3;
+function failoverCap(envName: string, fallback: number): number {
+  const raw = Deno.env.get(envName);
+  const n = raw?.trim() ? Number(raw) : NaN;
+  return Number.isFinite(n) && n >= 0 ? Math.min(100_000, Math.round(n)) : fallback;
+}
+/** Try ALL providers before any error: these caps are loop guards set
+ *  far past the configured provider count, not failover budgets. The
+ *  real bound is candidate exhaustion — dispatch throws the structured
+ *  ProvidersExhaustedError when no untried provider remains. */
+export const MAX_MIDSTREAM_FAILOVERS = failoverCap("KONO_MAX_MIDSTREAM_FAILOVERS", 512);
+export const MAX_EMPTY_COMPLETIONS = failoverCap("KONO_MAX_EMPTY_COMPLETIONS", 512);
+export const MAX_RATE_LIMIT_FAILOVERS = failoverCap("KONO_MAX_RATE_LIMIT_FAILOVERS", 512);
 
 export type TailErrorAction =
   | { action: "resume" }
@@ -146,7 +172,7 @@ export function resolveTailError(
   const disposition = tailErrorDisposition(e, s);
   if (disposition === "resume") return { action: "resume" };
   const cap = classifyFailure(e).kind === "rate_limit" ? MAX_RATE_LIMIT_FAILOVERS : MAX_MIDSTREAM_FAILOVERS;
-  if (!aborted && failoversUsed < cap && !isStreamCommitted(s)) {
+  if (!aborted && failoversUsed < cap && !isStreamCommitted(s) && isRetryableElsewhere(e)) {
     return { action: "failover" };
   }
   return { action: "error", frame: enrichedErrorFrame(e, ctx) };
@@ -157,7 +183,16 @@ export function resolveTailError(
  * strict-mode error frame for the same failure. */
 export function enrichedDispatchFailure(e: unknown, ctx: ChatErrorContext): { error: Error; frame: string } {
   const enriched = enrichChatError(e, ctx);
-  return { error: new Error(enriched.message), frame: enrichedErrorFrame(e, ctx) };
+  const error = new Error(enriched.message);
+  // Preserve the structured exhaustion payload across enrichment so the
+  // degraded/strict surfaces can name every provider tried.
+  if (isProvidersExhausted(e)) {
+    Object.assign(error, {
+      code: e.code, attempts: e.attempts, deadlineHit: e.deadlineHit,
+      untriedProviders: e.untriedProviders,
+    });
+  }
+  return { error, frame: enrichedErrorFrame(e, ctx) };
 }
 
 /** What the streaming loop hands to handleTailError: the trace span and
@@ -283,15 +318,16 @@ export type TailDisposition = "resume" | "failover" | "fail";
 export function tailErrorDisposition(e: unknown, s: StreamCommitState): TailDisposition {
   const committed = isStreamCommitted(s);
   if (isUpstreamSilenceTimeout(e)) return committed ? "resume" : "failover";
-  // A mid-stream rate limit is not terminal: pre-commit it fails over to
-  // another server/model; post-commit it checkpoints and resumes there
-  // instead of ending the run with a bare HTTP_429 error frame.
-  if (classifyFailure(e).kind === "rate_limit") return committed ? "resume" : "failover";
-  return gatewayCutoffDisposition(e, {
-    streamedChars: s.streamedText.length + s.reasoning.length,
-    toolRounds: s.toolRound + (s.streamedToolCalls > 0 ? 1 : 0),
-    toolsExecuted: s.seenCalls,
-  });
+  // No upstream failure class is terminal mid-stream: 429, 5xx, auth,
+  // credits, WAF, content policy, context length, bad request, provider
+  // refusal and malformed streams are all properties of the provider
+  // that just failed. Pre-commit the generation fails over to the next
+  // provider; post-commit it checkpoints and resumes there — partial
+  // text preserved, completed tools never re-executed (checkpoint
+  // seen-calls), and the tried-tuple exclusion walks the provider list
+  // until dispatch itself reports exhaustion. Only a client abort fails.
+  if (isRetryableElsewhere(e)) return committed ? "resume" : "failover";
+  return "fail";
 }
 
 /** The empty-completion cap error frame: after `count` consecutive

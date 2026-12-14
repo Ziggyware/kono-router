@@ -6,7 +6,7 @@
 function firstStr(...values) { for (const v of values) if (v !== undefined && v !== null && v !== "") return v; return ""; }
 // Machine error codes the router embeds in failure text (Packet C also
 // ships them as structured fields; the text match is the fallback).
-const ERROR_CODE_RE = /\b(POISON_[A-Z_]+|UPSTREAM_ERR|TIMEOUT_[A-Z_]+|HTTP_\d{3}|PROTOCOL_[A-Z0-9_]+|STREAM_CLOSED|EMPTY_COMPLETION_EXHAUSTED)\b/;
+const ERROR_CODE_RE = /\b(PROVIDERS_EXHAUSTED|POISON_[A-Z_]+|UPSTREAM_ERR|TIMEOUT_[A-Z_]+|HTTP_\d{3}|PROTOCOL_[A-Z0-9_]+|STREAM_CLOSED|EMPTY_COMPLETION_EXHAUSTED)\b/;
 // Packet C embeds the same routing facts in the message text:
 // "[provider X | tuple Y | tier Z | attempts N | kind K]".
 const ERROR_BRACKET_RE = /\[provider ([^\]|]+) \| tuple ([^\]|]+) \| tier ([^\]|?]+) \| attempts (\d+) \| kind ([^\]]+)\]/;
@@ -49,6 +49,11 @@ function errorFrameInfo(j) {
     tier: tierRaw === "?" || tierRaw === "unknown" ? "" : tierRaw,
     attempts: typeof attemptsRaw === "number" && Number.isFinite(attemptsRaw) ? attemptsRaw : null,
     endpoints: typeof endpointsRaw === "number" && Number.isFinite(endpointsRaw) ? endpointsRaw : null,
+    exhausted: err.exhausted === true || kono.exhausted === true,
+    providerAttempts: Array.isArray(err.provider_attempts) ? err.provider_attempts
+      : Array.isArray(kono.provider_attempts) ? kono.provider_attempts : [],
+    providersTried: Array.isArray(err.providers_tried) ? err.providers_tried
+      : Array.isArray(kono.providers_tried) ? kono.providers_tried : [],
   };
 }
 // Checkpoint/resume bookkeeping frames (routes/chat/checkpoint.ts): the run

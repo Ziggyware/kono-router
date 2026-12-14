@@ -1,6 +1,7 @@
 /** SSE (stream=true) chat generator: trace frame, quiet tool-round draining,
  *  anti-pause continuations, verification, graded learning and [DONE]. */
 import { recordTupleFailure, recordTupleSuccess } from "../../engine/learning.ts";
+import { classifyFailure } from "../../engine/dispatch/failure.ts";
 import { detectStall, nextStallTurn } from "../../engine/stall.ts";
 import { shouldExposeReasoning, unusableCompletionMessage } from "../../engine/dispatch/reasoning.ts";
 import type { RewardSignal } from "../../learning.ts";
@@ -420,7 +421,23 @@ try {
               { streamedText, reasoning, streamedToolCalls: streamedCalls.size, toolRound, seenCalls: seenCalls.size },
               midstreamFailovers, master.signal.aborted, cand, state.routing?.tier, tried.size,
               { span: root, tuple: cand.tupleId, contentChars, save: checkpointNow, frame: checkpointFrame, checkpointSeq: state.checkpointSeq, streamedText });
-            if (handled === null) { midstreamFailovers += 1; continue; }
+            if (handled === null) {
+              midstreamFailovers += 1;
+              // Honest failover progress: name the provider that failed
+              // and that the next provider is being tried — never a
+              // silent stall, never an error while providers remain.
+              yield status({
+                type: "failover",
+                provider: cand.providerId,
+                model: cand.modelId,
+                kind: classifyFailure(e).kind,
+                message: `provider ${cand.providerId} failed (${classifyFailure(e).kind}), trying next provider`,
+                failovers: midstreamFailovers,
+                attempts: tried.size,
+                trace_id: root.traceId,
+              });
+              continue;
+            }
             yield handled.frames;
             if (handled.done) { ok = true; return; }
         }

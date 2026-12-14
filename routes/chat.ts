@@ -13,6 +13,7 @@ import { prepareChatSetup } from "./chat/setup.ts";
 import { runBufferedChat } from "./chat/buffered.ts";
 import { streamChatSse } from "./chat/stream.ts";
 import { deriveRunState } from "./chat/state.ts";
+import { isProvidersExhausted } from "../engine/dispatch/exhaustion.ts";
 import { resolveMaxTokens, turnOutputBudget } from "../engine/sampling.ts";
 import { ownerKey } from "./protocols/shared.ts";
 import type { ChatRequestState } from "./chat/state.ts";
@@ -59,6 +60,9 @@ honoApp.post("/v1/chat/completions", async (c) => {
     lastErr: errText(err),
     stream: state.wantsStream,
     traceId: root.traceId,
+    ...(isProvidersExhausted(err)
+      ? { providerAttempts: err.attempts, deadlineHit: err.deadlineHit }
+      : {}),
   });
   const endDegraded = (err: unknown) => {
     console.error(`[chat] exhausted all tiers (${tried.size} attempts across ${state.endpointsAvailable} endpoints):`, errText(err));
@@ -113,7 +117,7 @@ honoApp.post("/v1/chat/completions", async (c) => {
     if (interrupted) return c.json(requestError(lifetime.signal), String(lifetime.signal.reason).includes("TIMEOUT") ? 504 : 408, traceHeaders);
     // Opt-out for operators who prefer the legacy hard failure while debugging.
     if (strictErrors()) {
-      return c.json({ error: { message: sanitizeUpstreamError(errText(err), 500) } }, 502, traceHeaders);
+      return c.json({ error: { message: sanitizeUpstreamError(errText(err), 2000), ...(isProvidersExhausted(err) ? { code: err.code, exhausted: true, provider_attempts: err.attempts, providers_tried: err.providers, deadline_hit: err.deadlineHit } : {}) } }, 502, traceHeaders);
     }
     return degradedCompletion(c, degradedOpts(err), traceHeaders);
   }

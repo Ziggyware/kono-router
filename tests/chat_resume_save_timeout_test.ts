@@ -191,7 +191,9 @@ test("slow-but-under-timeout resume save still checkpoints and resumes normally"
 });
 
 test("terminal tail error marks the checkpoint failed so the run leaves the resumable banner", async () => {
-  // A non-cutoff error after committed work used to end the stream
+  // Try-all-providers: upstream errors (HTTP_500 included) now resume
+  // post-commit; the remaining terminal tail error is a client
+  // disconnect. It used to end the stream
   // without any terminal save: the last "running" checkpoint stayed
   // stale-but-resumable in GET /v1/chat/runs for the 7-day KV TTL, so
   // every failed attempt piled up its own "Interrupted run" card.
@@ -204,12 +206,12 @@ test("terminal tail error marks the checkpoint failed so the run leaves the resu
     },
   });
   const r = await raceSettle(
-    handleTailError(new Error("HTTP_500: upstream exploded"), COMMITTED, 1, true, CAND, 1, 1, sink),
+    handleTailError(new Error("CLIENT_DISCONNECTED"), COMMITTED, 1, true, CAND, 1, 1, sink),
     2000,
   );
   assert(r.settled && !r.error, `handleTailError did not terminate: ${r.error}`);
   assert(r.value?.done === false, "error outcome keeps done:false (loop yields [DONE] itself)");
-  assert(r.value?.frames.includes("HTTP_500"), `error frame carries the failure: ${JSON.stringify(r.value?.frames)}`);
+  assert(r.value?.frames.includes("CLIENT_DISCONNECTED"), `error frame carries the failure: ${JSON.stringify(r.value?.frames)}`);
   assert(
     saved.some((s) => s.status === "failed" && s.force === true),
     `terminal save must mark the run failed (force), got ${JSON.stringify(saved)}`,
@@ -225,6 +227,6 @@ test("terminal tail error marks the checkpoint failed so the run leaves the resu
       return { ok: true, seq: 1 };
     },
   });
-  await handleTailError(new Error("HTTP_500: upstream exploded"), COMMITTED, 1, true, CAND, 1, 1, sink2);
+  await handleTailError(new Error("CLIENT_DISCONNECTED"), COMMITTED, 1, true, CAND, 1, 1, sink2);
   assert(saved2.length === 0, `no terminal save when nothing was ever checkpointed, got ${JSON.stringify(saved2)}`);
 });

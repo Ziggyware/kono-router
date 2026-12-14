@@ -34,11 +34,12 @@ export function preferredDispatch(policy:SpecificPolicy, existing:()=>Promise<Di
         event('specific_endpoint_exhausted',{id:entry.id});
       }finally{clearTimeout(timer);}
     }
-    // A rate-limited specific endpoint is never terminal: fall through to
-    // the existing catalog (a different server/model) even when the policy
-    // otherwise disables fallback — the caller asked for a completion, not
-    // for one specific host's quota wall.
-    if(policy.use_existing_system_when_specific_exhausted||sawRateLimit){event('specific_endpoint_fallback',{});return existing();}
-    throw new Error('Specific endpoints exhausted; fallback to existing servers is disabled.');
+    // Specific endpoints are a preference tier, never a terminal wall:
+    // try ALL providers before returning any error. Whatever class the
+    // specific failures were (rate limit, auth, 5xx, timeout), the
+    // existing catalog gets its turn before anything surfaces.
+    void sawRateLimit;
+    event('specific_endpoint_fallback',{});
+    return existing();
   };
 }

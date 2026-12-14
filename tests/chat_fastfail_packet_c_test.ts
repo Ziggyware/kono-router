@@ -12,7 +12,7 @@
  *    message text (the shipped UI renders text only) and as fields
  *  - tail abort with committed text checkpoints + resumes, never errors
  *  - mid-stream error with zero committed text fails over once
- *  - empty-completion re-dispatch is capped with a clear error
+ *  - empty completions fail over across providers (try-all directive)
  *
  * Run: deno test --unstable-kv -A tests/chat_fastfail_packet_c_test.ts
  */
@@ -64,16 +64,16 @@ test("silence budget defaults to 30s, honours env, rejects invalid values", () =
   }
 });
 
-test("hard bound defaults to 105s, honours env, rejects invalid values", () => {
+test("hard bound defaults to 900s (try-all-providers), honours env, rejects invalid values", () => {
   withEnv("KONO_NO_USABLE_OUTPUT_MS", undefined, () => {
-    assert(noUsableOutputHardBoundMs() === 105_000, `default must be 105000, got ${noUsableOutputHardBoundMs()}`);
+    assert(noUsableOutputHardBoundMs() === 900_000, `default must be 900000, got ${noUsableOutputHardBoundMs()}`);
   });
   withEnv("KONO_NO_USABLE_OUTPUT_MS", "45000", () => {
     assert(noUsableOutputHardBoundMs() === 45_000);
   });
   for (const bad of ["", "0", "-1", "NaN"]) {
     withEnv("KONO_NO_USABLE_OUTPUT_MS", bad, () => {
-      assert(noUsableOutputHardBoundMs() === 105_000, `invalid ${JSON.stringify(bad)} must keep the default`);
+      assert(noUsableOutputHardBoundMs() === 900_000, `invalid ${JSON.stringify(bad)} must keep the default`);
     });
   }
 });
@@ -347,14 +347,16 @@ test("mid-stream error with zero committed text fails over once, then succeeds",
   assert(!out.includes('"error"'), `failover must not surface an error frame, got: ${out.slice(0, 400)}`);
 });
 
-test("empty-completion re-dispatch is capped at 3 with a clear enriched error", async () => {
+test("empty completions fail over across providers past the old cap of 3, then succeed", async () => {
+  // Try ALL providers: an empty completion is one provider's failure,
+  // not a terminal error. Four empties (past the old Packet C cap of 3)
+  // still re-dispatch; the fifth provider's answer reaches the client.
+  const answer = "A complete answer with enough plain text to finish cleanly and finally stop here.";
   const empty = () => ({ cand: candA, up: fakeUp([], []) });
-  const h = makeHarness([empty(), empty(), empty(), empty(), empty()]);
+  const h = makeHarness([empty(), empty(), empty(), empty(), { cand: candB, up: fakeUp([{ content: answer }], [{ finish: "stop" }]) }]);
   const out = await h.collect();
-  assert(h.dispatchCalls() === 3, `must stop after 3 empty completions, dispatched ${h.dispatchCalls()} times`);
-  assert(out.includes("EMPTY_COMPLETION_EXHAUSTED"), `must name the cap, got: ${out.slice(0, 600)}`);
-  for (const fact of ["prov-a", "prov-a/model-x", "tier 1", "attempts", "kind"]) {
-    assert(out.includes(fact), `cap error must name ${JSON.stringify(fact)}: ${out.slice(0, 600)}`);
-  }
-  assert(out.includes("data: [DONE]"), "the capped error still terminates the transport");
+  assert(h.dispatchCalls() === 5, `must keep trying providers, dispatched ${h.dispatchCalls()} times`);
+  assert(out.includes(answer), "the successful generation must reach the client");
+  assert(!out.includes("EMPTY_COMPLETION_EXHAUSTED"), `no cap error while providers remain: ${out.slice(0, 600)}`);
+  assert(out.includes("data: [DONE]"));
 });

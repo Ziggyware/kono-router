@@ -1,13 +1,22 @@
 import { classifyFailure, failureAdvice, sanitizeUpstreamError } from "../../engine/dispatch.ts";
 import { SSE_HEADERS } from "../../state.ts";
 import type { Context } from "hono";
+import { summarizeAttempts, type ProviderAttempt } from "../../engine/dispatch/exhaustion.ts";
 
-export function degradationMessage(attempts: number, endpoints: number, lastErr: string): string {
+export function degradationMessage(
+  attempts: number,
+  endpoints: number,
+  lastErr: string,
+  providerAttempts?: ProviderAttempt[],
+): string {
   const f = classifyFailure(lastErr);
   const cleanErr = sanitizeUpstreamError(lastErr, 200);
   const tail = cleanErr ? ` Cause: ${cleanErr}.` : "";
-  return `[kono-router] No upstream model endpoint returned a valid completion for this request ` +
-    `(${attempts} dispatch attempts across ${endpoints} configured endpoints).${tail} ` +
+  const tried = providerAttempts?.length
+    ? ` Providers tried: ${summarizeAttempts(providerAttempts)}.`
+    : "";
+  return `[kono-router] Every provider was tried and none returned a valid completion for this request ` +
+    `(${attempts} dispatch attempts across ${endpoints} configured endpoints).${tail}${tried} ` +
     `${failureAdvice(f)} Live coverage: GET /health.`;
 }
 
@@ -22,6 +31,9 @@ export interface DegradedOpts {
   lastErr: string;
   stream: boolean;
   traceId: string;
+  /** Every provider attempted before this error surfaced, when known. */
+  providerAttempts?: ProviderAttempt[];
+  deadlineHit?: boolean;
 }
 
 
@@ -35,6 +47,14 @@ export function degradedMeta(o: DegradedOpts) {
     attempts: o.attempts,
     requested_model: o.requestedModel,
     reason: "all_upstreams_failed",
+    exhausted: true,
+    ...(o.providerAttempts?.length
+      ? {
+        providers_tried: [...new Set(o.providerAttempts.map((a) => a.providerId))],
+        provider_attempts: o.providerAttempts,
+      }
+      : {}),
+    ...(o.deadlineHit ? { deadline_hit: true } : {}),
     failure_kind: f.kind,
     ...(f.retryAfterSec !== undefined ? { retry_after_sec: f.retryAfterSec } : {}),
     trace_id: o.traceId,
@@ -57,7 +77,7 @@ export function degradedSse(o: DegradedOpts): string {
       choices: [{ index: 0, delta, finish_reason: finish }],
     })}\n\n`;
   return frame({ role: "assistant" }, null) +
-    frame({ content: degradationMessage(o.attempts, o.endpoints, o.lastErr) }, null) +
+    frame({ content: degradationMessage(o.attempts, o.endpoints, o.lastErr, o.providerAttempts) }, null) +
     frame({}, "stop") +
     "data: [DONE]\n\n";
 }
@@ -75,7 +95,7 @@ export function degradedCompletion(c: Context, o: DegradedOpts, headers: Record<
     kono: degradedMeta(o),
     choices: [{
       index: 0,
-      message: { role: "assistant", content: degradationMessage(o.attempts, o.endpoints, o.lastErr) },
+      message: { role: "assistant", content: degradationMessage(o.attempts, o.endpoints, o.lastErr, o.providerAttempts) },
       finish_reason: "stop",
     }],
   }, 200, { ...headers, "X-Kono-Degraded": "1" });

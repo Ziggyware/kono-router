@@ -175,13 +175,11 @@ export function isUpstreamSilenceTimeout(e: unknown): boolean {
 /** Hard bound for producing any usable output: a request that has
  *  produced no usable output (no text, no tool call) within this long of
  *  request start is ended with TIMEOUT_NO_USABLE_OUTPUT instead of being
- *  left for the external ~120s gateway kill. Default 105s: below the
- *  ~120s gateway kill with ~15s of margin for the error frame to flush,
- *  above the sum of legitimate pre-commit tier budgets for the common
- *  modes (fast 40s, smart/code 60s) and above the reasoning tier sum
- *  (90s) plus setup overhead, so a reasoning run legitimately burning
- *  every tier is not cut before tier 4's budget expires. */
-export const NO_USABLE_OUTPUT_HARD_BOUND_MS = 105_000;
+ *  left for the external ~120s gateway kill. Default 900s, matching the provider-exhaustion deadline: try ALL
+ *  providers before any error. SSE keepalives / buffered idle spaces
+ *  hold the transport open, so the old ~120s gateway-kill rationale no
+ *  longer justifies cutting a run that is still walking providers. */
+export const NO_USABLE_OUTPUT_HARD_BOUND_MS = 900_000;
 export function noUsableOutputHardBoundMs(readEnv: EnvReader = liveEnv): number {
   return timeoutSettingFrom(readEnv, "KONO_NO_USABLE_OUTPUT_MS", NO_USABLE_OUTPUT_HARD_BOUND_MS);
 }
@@ -192,7 +190,7 @@ export function noUsableOutputHardBoundMs(readEnv: EnvReader = liveEnv): number 
  *  await it with no timeout — the silence abort fired at ~150ms but the
  *  response stayed open past 10s with nothing left to send. 3000ms is
  *  orders of magnitude above a healthy save yet far below the 30s
- *  upstream-silence budget and the 105s no-usable-output bound, so a
+ *  upstream-silence budget and the no-usable-output bound, so a
  *  stalled save can never eat the window the client needs for a result
  *  or a clear error. */
 export const CHECKPOINT_SAVE_TIMEOUT_MS = 3_000;

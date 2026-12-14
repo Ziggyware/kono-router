@@ -17,7 +17,8 @@ import { isLengthFinish, shouldContinueAsNewTurn } from "./checkpoint.ts";
 import { checkpointTurn } from "./checkpoint-resume.ts";
 import { registerActiveRun } from "./resume-guard.ts";
 import type { PendingToolCall, RunStatus } from "./checkpoint.ts";
-import { gatewayCutoffDisposition, classifyFailure } from "../../engine/dispatch/failure.ts";
+import { gatewayCutoffDisposition } from "../../engine/dispatch/failure.ts";
+import { isProvidersExhausted, isRetryableElsewhere } from "../../engine/dispatch/exhaustion.ts";
 import type { ChatSetup } from "./setup.ts";
 import type { ChatRequestState } from "./state.ts";
 import { TurnUsageTracker } from "./usage.ts";
@@ -89,7 +90,15 @@ const buffered = async (): Promise<Response> => {
           for (;;) {
             let produced: { cand: ScoredCandidate; res: CompletionResult & { finish?: string } } | null = null;
             let lastCand: ScoredCandidate | null = null;
-            for (let round = 0; round < 4; round++) {
+            // Try ALL providers: generation failovers continue until a
+            // generation completes or dispatch itself throws the
+            // structured exhaustion error. The cap is a loop guard far
+            // past the provider count (env-tunable), not a budget.
+            const maxGenerationFailovers = (() => {
+              const n = Number(Deno.env.get("KONO_MAX_GENERATION_FAILOVERS"));
+              return Number.isFinite(n) && n >= 0 ? Math.min(100_000, Math.round(n)) : 512;
+            })();
+            for (let round = 0; round <= maxGenerationFailovers; round++) {
               const { cand, up } = await state.lifetime.wait(async () => (dispatch()));
               lastCand = cand;
               const generation = root.child("generation", { tuple: cand.tupleId, round: toolRound, mode: "buffered" });
@@ -127,14 +136,14 @@ const buffered = async (): Promise<Response> => {
                     ? `Gateway cutoff after tool work committed; run ${state.runId} checkpointed — resume it via POST /v1/chat/runs/${state.runId}/resume`
                     : `Gateway cutoff after tool work committed; checkpoint save failed for run ${state.runId}: ${cutSave.reason ?? "unknown save failure"}`);
                 }
-                // Transient generation failures (rate limit above all) get
-                // fresh dispatches over the untried pool — each round is a
-                // different server/model — instead of surfacing the first
-                // 429/503 to the caller. Non-transient kinds fail fast after
-                // the second generation, as before.
-                const genKind = classifyFailure(e).kind;
-                const transientGen = genKind === "rate_limit" || genKind === "upstream" || genKind === "timeout" || genKind === "provider_block";
-                if (!transientGen && round >= 1) break;
+                // Every generation failure class gets fresh dispatches
+                // over the untried pool — each round is a different
+                // server/model. Auth, content policy, context length and
+                // bad-request failures belong to the provider that just
+                // failed, not to the next one; surfacing any of them
+                // before the pool is exhausted violates try-all. Only a
+                // client abort stops the loop.
+                if (!isRetryableElsewhere(e)) break;
               }
             }
             if (!produced) {
@@ -395,7 +404,9 @@ const buffered = async (): Promise<Response> => {
 try {
 return await idleBuffered(buffered(), async (e) => {
         endDegraded(e);
-        return strictErrors() ? c.json({ error: { message: sanitizeUpstreamError(errText(e), 500) } }, 502) : degradedCompletion(c, degradedOpts(e), {});
+        return strictErrors()
+          ? c.json({ error: { message: sanitizeUpstreamError(errText(e), 2000), ...(isProvidersExhausted(e) ? { code: e.code, exhausted: true, provider_attempts: e.attempts, providers_tried: e.providers, deadline_hit: e.deadlineHit } : {}) } }, 502)
+          : degradedCompletion(c, degradedOpts(e), {});
       }, { ...traceHeaders, "X-Kono-Endpoints": String(state.endpointsAvailable) }, state.lifetime);
 } finally {
   unregisterDrain();

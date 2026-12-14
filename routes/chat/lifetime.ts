@@ -15,7 +15,7 @@
  * cut is handled by checkpoint+resume, not by killing the run here.
  *
  * Packet C adds one separate, shorter guard alongside the wall budget: the
- * no-usable-output hard bound (KONO_NO_USABLE_OUTPUT_MS, default 105s). It
+ * no-usable-output hard bound (KONO_NO_USABLE_OUTPUT_MS, default 900s). It
  * fires only while the run has produced no usable output at all, and is
  * disarmed by the first usable token. It never replaces or shortens the
  * 1800s wall budget, which still governs runs that are producing. */
@@ -30,7 +30,7 @@ export { RUN_WALL_BUDGET_MS, chatDeadlineAutoContinueRounds, runWallBudgetMs };
  *  from there and hands them to dispatch, which passes the silence
  *  budget to the upstream layer's readIdleBody silenceBudgetMs option.
  *  Env KONO_UPSTREAM_SILENCE_BUDGET_MS (default 30s) and
- *  KONO_NO_USABLE_OUTPUT_MS (default 105s). */
+ *  KONO_NO_USABLE_OUTPUT_MS (default 900s). */
 import { NO_USABLE_OUTPUT_HARD_BOUND_MS, noUsableOutputHardBoundMs, upstreamSilenceBudgetMs, upstreamSilenceBudgetMsForMode } from "../../engine/deadline.ts";
 /** Re-exported from the single authority in engine/deadline.ts — the
  *  value must never be duplicated here (two literals for one bound is
@@ -58,7 +58,7 @@ export class ChatLifetime {
    * hands it to dispatch, which passes it to the upstream layer. */
   private silenceBudgetMsValue: number;
   /** Hard bound for producing any usable output, fixed at construction
-   * from KONO_NO_USABLE_OUTPUT_MS (default 105s) and capped at the wall
+   * from KONO_NO_USABLE_OUTPUT_MS (default 900s) and capped at the wall
    * budget. Fires only while no usable output has been produced. */
   private readonly hardBoundMsValue: number;
   private usableOutput = false;
