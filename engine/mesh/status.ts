@@ -6,6 +6,8 @@ import { IMAGE_BLOCKED, IMAGE_MODELS, L1_CACHE } from "../../state.ts";
 import { defaultAutoToolNames } from "../../tools.ts";
 import { logErr, maxToolRounds, strictErrors, toolPlaneTotals } from "../../util.ts";
 import { pickOpenRouterKey } from "../core.ts";
+import { governorStatus, maybeUnloadEmbedder } from "../memory-governor.ts";
+import { unloadNeuralEmbed } from "../../toolbox/neural-embed.ts";
 import { adminConfigured, warmAdminPassword } from "../admin-password.ts";
 import { activeProviderList, endpointCoverage, getRankedCandidates, hydrateImageCatalog } from "../providers.ts";
 import { responseCacheStatus } from "../response-cache.ts";
@@ -16,6 +18,7 @@ import { responseCacheStatus } from "../response-cache.ts";
  * (endpoint count, admin-guard state); full payload stays at /health.
  */
 export async function buildHealthLite(): Promise<Json> {
+  maybeUnloadEmbedder(unloadNeuralEmbed); // shed ONNX resident under pressure
   await warmAdminPassword();
   const coverage = await endpointCoverage().catch(() => ({
     configured_endpoints: 0,
@@ -33,6 +36,7 @@ export async function buildHealthLite(): Promise<Json> {
       catalog_tuples: coverage.catalog_tuples,
     },
     cache: responseCacheStatus(),
+    memory: governorStatus(),
     memory_mb: Math.round(Deno.memoryUsage().rss / 1048576),
   };
 }

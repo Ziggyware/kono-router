@@ -28,6 +28,7 @@
  */
 import type { Context, Next } from "hono";
 import { contentHash } from "./bandwidth.ts";
+import { cacheAllowed } from "./memory-governor.ts";
 
 interface Entry {
   body: Uint8Array;
@@ -169,7 +170,7 @@ function cacheKey(c: Context): string {
 
 export async function responseCacheMiddleware(c: Context, next: Next): Promise<void> {
   const ttl = c.req.method === "GET" ? TTL_MS[c.req.path] : undefined;
-  if (!ttl || c.req.header("x-kono-cache-bypass")) return next();
+  if (!ttl || c.req.header("x-kono-cache-bypass") || !cacheAllowed()) return next(); // memory governor sheds cache under pressure
 
   const key = cacheKey(c);
   const disabled = cacheDisabledFor(c.req.path);

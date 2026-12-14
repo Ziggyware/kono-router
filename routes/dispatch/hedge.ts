@@ -6,6 +6,7 @@ import type { StallHandler } from "../../engine/dispatch/read-idle.ts";
 
 import { recordHedgeLoss, recordTupleFailure } from "../../engine/learning.ts";
 import { hedgeTopK } from "../../engine/provider-intel.ts";
+import { governedTopK } from "../../engine/memory-governor.ts";
 import { shapeFromDeltas, type ShapeVerdict } from "../../engine/dispatch/shape.ts";
 import { resolveProviderById } from "../../engine/providers.ts";
 import type { CompletionOptions, RoutingMode, ScoredCandidate, UpstreamStream } from "../../types.ts";
@@ -165,7 +166,7 @@ export async function hedgedDispatch(
   // (KONO_HEDGE_TOP_K, default 3); first correct-shape token wins.
   // Later waves keep the staggered hedge; exhaustion is unchanged —
   // hedging reorders launches, it never truncates the candidate list.
-  const topK = policy.burst ? policy.maxInflight : Math.min(hedgeTopK(), policy.maxInflight);
+  const topK = governedTopK(policy.burst ? policy.maxInflight : Math.min(hedgeTopK(), policy.maxInflight));
   let launched = 0;
   const attemptErrs: Array<{ tupleId: string; providerId: string; modelId: string; cause: unknown }> = [];
   let settled = false;

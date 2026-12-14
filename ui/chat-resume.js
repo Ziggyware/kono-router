@@ -152,6 +152,8 @@ async function konoResumeFetch(opts) {
     if (res) await res.body?.cancel().catch(() => {});
     const waitMs = cause === "claimed"
       ? Math.max(15000, konoResumeBackoffMs(attempt - 1, retryAfterSec, rand))
+      : cause === "rate-limit"
+      ? Math.max(60000, konoResumeBackoffMs(attempt - 1, retryAfterSec, rand)) // edge 429: hard backoff
       : konoResumeBackoffMs(attempt - 1, retryAfterSec, rand);
     const hostDown = cause === "host-restart" || cause === "rate-limit";
     // Park check uses effective elapsed (host-down waits excluded,
@@ -168,7 +170,7 @@ async function konoResumeFetch(opts) {
     if (signal?.aborted) throw signal.reason;
     // Health gate: after a host restart, do not spend a resume attempt
     // until lite health answers — poll within the remaining window.
-    if (cause === "host-restart" && healthProbe) {
+    if ((cause === "host-restart" || cause === "rate-limit" || cause === "server") && healthProbe) {
       while (!(await healthProbe().catch(() => false))) {
         // The gate is bounded by the same window (exclusion capped):
         // a host that never comes back parks, never loops forever.

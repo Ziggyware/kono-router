@@ -399,3 +399,7 @@
 @media (prefers-reduced-motion: reduce) {
   #v-chat .chat .tl-panel-btn .tl-chev { transition: none; }
 }
+/* Chevron + label never stack: one row, label truncates. */
+#v-chat .chat button.tl-row-btn, #v-chat .chat button.tl-call-btn, #v-chat .chat .tl-mode-line { flex-wrap: nowrap; }
+#v-chat .chat .tl-chev { flex: none; }
+#v-chat .chat .tl-lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
