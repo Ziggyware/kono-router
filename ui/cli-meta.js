@@ -68,3 +68,18 @@
     if (e.key === "Enter" && e.isComposing) e.stopImmediatePropagation();
   }, true);
 })();
+// Implemented from the 100: causal chain, attention queue, age tint.
+(function implemented() {
+  const composer = document.querySelector(".composer");
+  if (!composer) return;
+  const el = document.createElement("div");
+  el.id = "cli-chain";
+  composer.prepend(el);
+  setInterval(() => {
+    const chain = [...document.querySelectorAll("#thread .sr-row")].slice(-5)
+      .map((n) => (n.textContent || "").trim().slice(0, 28)).join(" → ");
+    const errs = document.querySelectorAll("#thread .is-err").length;
+    el.textContent = (chain ? `chain: ${chain}` : "") + (errs ? ` · ⚠ ${errs} errors` : "");
+    el.style.display = el.textContent ? "block" : "none";
+  }, 3000);
+})();

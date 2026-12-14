@@ -104,3 +104,4 @@ h1, h2, h3 { letter-spacing:-.01em; line-height:1.25; }
 #thread .msg:nth-last-child(n+8) { opacity:.82; }
 #thread .msg:nth-last-child(n+16) { opacity:.68; }
 #thread .msg:last-child { opacity:1; }
+#cli-chain { font-size:11px; color:var(--dim); margin-bottom:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
