@@ -113,3 +113,28 @@
 setInterval(() => document.querySelectorAll("#thread .msg .body").forEach((b) => {
   if (!(b.textContent || "").trim()) b.style.display = "none";
 }), 1000);
+// Hyperdense telemetry line: every field color-coded.
+(function hyper() {
+  const composer = document.querySelector(".composer");
+  if (!composer) return;
+  const el = document.createElement("div");
+  el.id = "cli-hyper";
+  composer.prepend(el);
+  const paint = async () => {
+    try {
+      const h = await (await fetch("/health?lite=1")).json();
+      const t = h.telemetry || {}, c = h.cache || {};
+      el.innerHTML =
+        `<span class=d>ep</span> <span class=g>${h.coverage?.configured_endpoints}</span> ` +
+        `<span class=d>cat</span> <span class=o>${h.coverage?.catalog_tuples}</span> ` +
+        `<span class=d>mem</span> <span class=g>${h.memory_mb}MB</span> ` +
+        `<span class=d>heap</span> <span class=o>${h.heap_mb}MB</span> ` +
+        `<span class=d>up</span> <span class=o>${h.uptime_s}s</span> ` +
+        `<span class=d>tools</span> <span class=g>✓${t.tool_calls}</span> <span class=r>✗${t.tool_errors}</span> ` +
+        `<span class=d>repair</span> <span class=v>${t.tool_repairs}</span> ` +
+        `<span class=d>cache</span> <span class=g>${c.hits}h</span>/<span class=o>${c.misses}m</span> ` +
+        `<span class=d>prov</span> <span class=g>${t.providers_active}</span>`;
+    } catch {}
+  };
+  paint(); setInterval(paint, 15000);
+})();
