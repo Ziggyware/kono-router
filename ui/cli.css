@@ -172,3 +172,5 @@ header, .topbar { border-bottom:1px solid var(--line); }
 #thread .msg.u .body { background:transparent !important; border:0 !important; padding:2px 0 !important; }
 #thread .msg.u .message-copy { display:none; }
 #thread .msg.u:hover .message-copy { display:inline-block; }
+#thread .msg .body:empty { display:none !important; }
+#thread .msg .meta { display:none !important; }
