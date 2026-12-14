@@ -61,3 +61,10 @@
   input.addEventListener("input", () => localStorage.setItem("kono-draft", input.value));
   document.querySelector("#csend")?.addEventListener("click", () => localStorage.removeItem("kono-draft"));
 })();
+// Enter-to-send guard: ignore IME composition sends.
+(function imeGuard() {
+  const input = document.querySelector("#cinput");
+  input?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.isComposing) e.stopImmediatePropagation();
+  }, true);
+})();
