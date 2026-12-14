@@ -192,3 +192,8 @@ textarea#cinput { line-height:1.55; }
 /* Failures persist, successes fade */
 #thread .sr-row:not(.is-err) { opacity:.75; }
 #thread .is-err { opacity:1; font-weight:600; }
+/* Usability */
+button, [role="button"] { cursor:pointer; }
+button:disabled { opacity:.45; cursor:not-allowed; }
+input, textarea, select { font-size:16px; }
+@media (max-width:900px) { button { min-height:44px; } }
