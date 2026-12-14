@@ -97,6 +97,56 @@ const StreamRows = (() => {
     span.classList.add("sr-fresh");
   }
 
+  // Attention budget: failures are summarized, not enumerated. Only the
+  // winner (or the leading live stream) gets a full row; every failed/
+  // lost/aborted attempt folds into one collapsed summary row that
+  // expands on tap. 14 attempts read as 2 rows, not 14.
+  function failureSummary(rows) {
+    const counts = new Map();
+    for (const r of rows) {
+      const kind = r.kind || (r.state === "aborted" ? "aborted" : "failed");
+      counts.set(kind, (counts.get(kind) ?? 0) + 1);
+    }
+    const parts = [...counts.entries()].sort((a, b) => b[1] - a[1])
+      .map(([kind, n]) => (n > 1 ? `${kind}×${n}` : kind));
+    return `${rows.length} provider${rows.length === 1 ? "" : "s"} failed (${parts.join(", ")})`;
+  }
+  const isFailure = (r) => r.state === "failed" || r.state === "lost" || r.state === "aborted";
+
+  function paintRow(box, row, m, k) {
+    let node = [...box.children].find((n) => n.dataset.sr === row.id);
+    if (!node) {
+      node = document.createElement("div");
+      node.className = "sr-row";
+      node.dataset.sr = row.id;
+      node.innerHTML =
+        `<span class="sr-chev" aria-hidden="true">▸</span>` +
+        `<span class="sr-provider"></span>` +
+        `<span class="sr-val sr-head"></span><span class="sr-sep"> ... </span>` +
+        `<span class="sr-val sr-tail"></span><span class="sr-sep">    </span>` +
+        `<span class="sr-val sr-name"></span><span class="sr-val sr-count"></span>` +
+        `<span class="sr-outcome"></span>`;
+      box.appendChild(node);
+    }
+    node.style.setProperty("--sr-pastel", `hsl(${hueFor(row)} 90% 80%)`);
+    node.dataset.state = row.state;
+    node.classList.toggle("sr-winner", row.state === "winner");
+    node.classList.toggle("sr-dim", isFailure(row));
+    node.title = `${row.provider} · ${row.model} · ${row.state}${row.kind ? ` (${row.kind})` : ""}`;
+    const { relativePath, name } = nameParts(row, m, k);
+    setSpan(node.querySelector(".sr-provider"), `${row.provider} `);
+    setSpan(node.querySelector(".sr-head"), row.head ?? "");
+    setSpan(node.querySelector(".sr-tail"), row.tail ?? "");
+    setSpan(node.querySelector(".sr-name"), `${relativePath}${name}`);
+    setSpan(node.querySelector(".sr-count"), `:(${row.chars ?? 0})`);
+    const outcome = row.state === "winner" ? " ✓"
+      : row.state === "failed" ? ` ✗ ${row.kind || "failed"}`
+      : row.state === "lost" ? ` ✗ ${row.kind || "aborted"}`
+      : row.state === "aborted" ? " ✗ aborted" : "";
+    setSpan(node.querySelector(".sr-outcome"), outcome);
+    return node;
+  }
+
   function paint(el, m, k) {
     const rows = k?.streamRows ?? [];
     let box = el.querySelector(":scope > .stream-rows");
@@ -109,43 +159,47 @@ const StreamRows = (() => {
       if (meta) meta.after(box); else el.prepend(box);
     }
     box.hidden = false;
-    const seen = new Set();
-    for (const row of rows) {
-      seen.add(row.id);
-      let node = [...box.children].find((n) => n.dataset.sr === row.id);
-      if (!node) {
-        node = document.createElement("div");
-        node.className = "sr-row";
-        node.dataset.sr = row.id;
-        node.innerHTML =
-          `<span class="sr-provider"></span>` +
-          `<span class="sr-val sr-head"></span><span class="sr-sep"> ... </span>` +
-          `<span class="sr-val sr-tail"></span><span class="sr-sep">    </span>` +
-          `<span class="sr-val sr-name"></span><span class="sr-val sr-count"></span>` +
-          `<span class="sr-outcome"></span>`;
-        box.appendChild(node);
+    const failures = rows.filter(isFailure);
+    const live = rows.filter((r) => !isFailure(r));
+    // One signal row: the winner if decided, else the stream furthest
+    // along. Other live racers are machinery until one wins.
+    const signal = live.find((r) => r.state === "winner")
+      ?? [...live].sort((a, b) => (b.chars ?? 0) - (a.chars ?? 0))[0]
+      ?? null;
+    const expanded = box.dataset.srExpanded === "1";
+    const visible = new Set();
+    if (signal) visible.add(paintRow(box, signal, m, k).dataset.sr);
+    // Collapsed failure summary (expandable). Only when failures exist
+    // and there is a signal row to protect; if everything failed, the
+    // summary IS the signal and stays expandable the same way.
+    let summary = box.querySelector(":scope > .sr-summary");
+    if (failures.length) {
+      if (!summary) {
+        summary = document.createElement("button");
+        summary.type = "button";
+        summary.className = "sr-summary";
+        summary.addEventListener("click", () => {
+          box.dataset.srExpanded = box.dataset.srExpanded === "1" ? "" : "1";
+          paint(el, m, k);
+        });
+        box.appendChild(summary);
       }
-      node.style.setProperty("--sr-pastel", `hsl(${hueFor(row)} 90% 80%)`);
-      node.dataset.state = row.state;
-      node.classList.toggle("sr-winner", row.state === "winner");
-      node.classList.toggle("sr-dim", row.state === "failed" || row.state === "lost" || row.state === "aborted");
-      node.title = `${row.provider} · ${row.model} · ${row.state}${row.kind ? ` (${row.kind})` : ""}`;
-      const { relativePath, name } = nameParts(row, m, k);
-      setSpan(node.querySelector(".sr-provider"), `${row.provider} `);
-      setSpan(node.querySelector(".sr-head"), row.head ?? "");
-      setSpan(node.querySelector(".sr-tail"), row.tail ?? "");
-      setSpan(node.querySelector(".sr-name"), `${relativePath}${name}`);
-      setSpan(node.querySelector(".sr-count"), `:(${row.chars ?? 0})`);
-      const outcome = row.state === "winner" ? " ✓"
-        : row.state === "failed" ? ` ✗ ${row.kind || "failed"}`
-        : row.state === "lost" ? ` ✗ ${row.kind || "aborted"}`
-        : row.state === "aborted" ? " ✗ aborted" : "";
-      setSpan(node.querySelector(".sr-outcome"), outcome);
-    }
+      summary.setAttribute("aria-expanded", String(expanded));
+      summary.textContent = `${expanded ? "▾" : "▸"} ${failureSummary(failures)}`;
+      summary.hidden = false;
+      if (expanded) for (const row of failures) visible.add(paintRow(box, row, m, k).dataset.sr);
+    } else if (summary) summary.hidden = true;
     for (const node of [...box.children]) {
-      if (!seen.has(node.dataset.sr)) node.remove();
+      if (node.classList.contains("sr-summary")) continue;
+      if (!visible.has(node.dataset.sr)) node.remove();
     }
+    // Signal first, summary under it, expanded failures last.
+    if (signal) {
+      const node = box.querySelector(`[data-sr="${signal.id}"]`);
+      if (node && box.firstChild !== node) box.prepend(node);
+    }
+    if (summary && !summary.hidden && signal) summary.after(...[...box.children].filter((n) => n.classList.contains("sr-dim")));
   }
 
-  return { format, nameParts, fileTarget, onFrame, paint };
+  return { format, nameParts, fileTarget, onFrame, paint, failureSummary };
 })();

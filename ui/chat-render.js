@@ -73,10 +73,8 @@ function paint(el, m, i) {
   const k = m._m ?? {};
   const live = Boolean(k.live);  const meta = [];
   if (k.degraded) meta.push(`<span class="warn">all endpoints failed · status only · not added to chat history</span>`);
-  else if (live && k.activity) meta.push(`<span class="live chat-activity">${esc(chatActivityText(k.activity, performance.now()))}</span>`);
+  else if (live && k.activity) meta.push(`<span class="live chat-activity" title="${esc(typeof chatActivityDetail === "function" ? chatActivityDetail(k.activity, performance.now()) : "")}">${esc(chatActivityText(k.activity, performance.now()))}</span>`);
   else if (live) meta.push(`<span class="live">working</span>`);
-  if (live && k.trace) meta.push(`<button data-act="trace" data-tr="${esc(k.trace)}" title="View trace (requires admin access)">trace</button>`);
-  if (k.tuple) meta.push(`<b title="${esc(k.provider ?? "")}">${esc(k.tuple)}</b>`);
   $(".meta", el).innerHTML = meta.join("");
   // Transcript timeline: keyed row nodes updated in place per paint (see
   // paintTimeline) — never an innerHTML rebuild of the card per chunk, so
@@ -91,8 +89,9 @@ function paint(el, m, i) {
   const rs = $("details.rs", el);
   if (m.reasoning_content) {
     rs.hidden = false;
-    // Open while thinking, folded once the answer streams; a manual toggle owns it for the rest of the turn.
-    if (live && !k.rsTouched) rsSet(rs, k, !m.content);
+    // Collapsed by default: thinking is evidence, prose is primary.
+    // A manual toggle owns it for the rest of the turn.
+    if (live && !k.rsTouched) rsSet(rs, k, false);
     const rb = $(".rb", rs), stick = rb.scrollHeight - rb.scrollTop - rb.clientHeight < 40;
     const r = rsRender(rb, m.reasoning_content, !live);
     const thinking = live && !m.content;
@@ -126,20 +125,23 @@ function paint(el, m, i) {
   if (k.timeoutHelp) foot.push(`<span class="warn">${esc(k.timeoutHelp)}</span>`);
   if (k.error) foot.push(`<span class="err">${esc(k.error)}</span>`);
   if (!live) {
-    if (k.ttft) foot.push(`ttft ${ms(k.ttft)}`);
-    if (k.total) foot.push(`total ${ms(k.total)}`);
+    const stats = [];
+    if (k.ttft) stats.push(`ttft ${ms(k.ttft)}`);
+    if (k.total) stats.push(`total ${ms(k.total)}`);
     const gen = (k.total ?? 0) - (k.ttft ?? 0);
-    if (k.chars && gen > 0) foot.push(`${f(k.chars / 4 / (gen / 1000), 0)} tok/s`);
-    if (k.rounds) foot.push(`${esc(k.rounds)} tool round${Number(k.rounds) > 1 ? "s" : ""}${k.executed?.length ? ` · ${esc(k.executed.map((t) => t.tool).join(", "))}` : ""}`);
-    if (k.usage) foot.push(`${k.usage.estimated ? "~" : ""}${f(k.usage.total_tokens, 0)} tokens${k.usage.estimated ? " (est.)" : ""} · cost unknown`);
-    if (k.finish) foot.push(esc(k.finish));
+    if (k.chars && gen > 0) stats.push(`${f(k.chars / 4 / (gen / 1000), 0)} tok/s`);
+    if (k.rounds) stats.push(`${k.rounds} tool round${Number(k.rounds) > 1 ? "s" : ""}`);
+    if (k.usage) stats.push(`${k.usage.estimated ? "~" : ""}${f(k.usage.total_tokens, 0)} tokens${k.usage.estimated ? " (est.)" : ""} · cost unknown`);
+    if (k.finish) stats.push(k.finish);
+    if (k.tuple) foot.push(`<span class="foot-model" title="${esc([k.provider, ...stats].filter(Boolean).join(" · "))}">model ${esc(k.tuple)}</span>`);
+    else if (stats.length) foot.push(`<span title="${esc(stats.join(" · "))}">details</span>`);
     if (k.trace) foot.push(`<button data-act="trace" data-tr="${esc(k.trace)}">trace</button>`);
     if (k.trace && m.content) {
       foot.push(`<button data-act="fb-up" data-on="${k.feedback === "thumbs_up" ? 1 : 0}" title="good answer — teach the router">👍</button>`);
       foot.push(`<button data-act="fb-down" data-on="${k.feedback === "thumbs_down" ? 1 : 0}" title="bad answer — teach the router">👎</button>`);
     }
     if (i === conv.messages.length - 1 || (k.degraded && !textOf(m.content) && i >= conv.messages.length)) foot.push(`<button data-act="retry">retry</button>`);
-    if (textOf(m.content)) foot.push(`<button class="message-copy" data-act="copy" aria-label="Copy message"><svg aria-hidden="true"><use href="#i-copy"/></svg> Copy message</button>`);
+    if (textOf(m.content)) foot.push(`<button class="message-copy" data-act="copy" aria-label="Copy message">copy</button>`);
   }
   $(".foot", el).innerHTML = foot.join(" · ");
 }
@@ -275,7 +277,7 @@ function rsStrip(mix) {
 thread.onclick = async (e) => {
   // Timeline controls (row/call toggles, hunk expand, panel copy) update
   // their node in place and never trigger a repaint.
-  const tlTarget = e.target.closest?.(".tl-row-btn, .tl-call-btn, .tl-hunk, .tl-panel-copy");
+  const tlTarget = e.target.closest?.(".tl-row-btn, .tl-call-btn, .tl-hunk, .tl-panel-copy, .tl-panel-btn");
   if (tlTarget) {
     const art = tlTarget.closest("article");
     const mm = art ? conv.messages[Number(art.dataset.i)] : null;

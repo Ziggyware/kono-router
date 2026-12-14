@@ -353,3 +353,49 @@
 @media (prefers-reduced-motion: reduce) {
   #v-chat .chat .sr-fresh { animation: none; }
 }
+
+/* --- Attention budget: prose primary, machinery quiet --- */
+/* One quiet status line; telemetry lives in its title. */
+#v-chat .chat .meta { font-size: 11px; color: var(--dim); margin: 0 0 2px; }
+#v-chat .chat .meta:empty { display: none; }
+#v-chat .chat .meta .live { border: 0; background: none; padding: 0; color: var(--dim); }
+#v-chat .chat .msg.a .md { font-size: 16px; line-height: 1.65; color: var(--fg); }
+/* Stream rows: signal row + collapsed failure summary. */
+#v-chat .chat .sr-chev { color: var(--dim); margin-right: 6px; }
+#v-chat .chat .sr-summary {
+  display: block; min-height: 44px; padding: 4px 0; border: 0; background: none;
+  color: var(--dim); font: 400 11px/1.5 var(--mono); text-align: left; cursor: pointer;
+}
+#v-chat .chat .sr-summary:hover { color: var(--fg); }
+#v-chat .chat .sr-dim { margin-left: 18px; }
+/* Mode: quiet one-line row. */
+#v-chat .chat .tl-mode-line {
+  display: flex; gap: 8px; align-items: baseline; min-height: 32px;
+  color: var(--dim); font: 400 11px/1.5 var(--mono); padding: 4px 8px;
+}
+/* Panels: collapsed evidence, indented under their call. */
+#v-chat .chat .tl-panel { border: 0; border-left: 2px solid var(--line-2); background: none; margin-left: 10px; }
+#v-chat .chat .tl-panel-bar { background: none; border-bottom: 0; padding: 0 4px; min-height: 44px; }
+#v-chat .chat .tl-panel-btn {
+  display: flex; gap: 8px; align-items: center; flex: 1 1 auto; min-width: 0;
+  min-height: 44px; padding: 4px; border: 0; background: none; cursor: pointer; text-align: left;
+}
+#v-chat .chat .tl-panel-btn .tl-chev { color: var(--dim); transition: transform .15s; }
+#v-chat .chat .tl-panel-btn[aria-expanded="true"] .tl-chev { transform: rotate(90deg); }
+#v-chat .chat .tl-panel pre { margin-left: 18px; padding: 4px 8px 8px; color: var(--mid); }
+#v-chat .chat .tl-panel.tl-error { border-left-color: var(--bad); }
+#v-chat .chat .tl-panel.tl-thinking { border-left-color: var(--line); }
+/* Errors scannable: red mark + label, detail indented under it. */
+#v-chat .chat .tl-call:has(.tl-bad) > .tl-call-btn .tl-lbl { color: var(--fg); }
+/* Footer: one quiet line, never wraps into a stats wall. */
+#v-chat .chat .foot {
+  display: flex; gap: 14px; align-items: center; flex-wrap: nowrap;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  color: var(--dim); font: 400 11px/1.5 var(--mono); margin-top: 6px;
+}
+#v-chat .chat .foot button { min-height: 44px; padding: 4px 2px; border: 0; background: none; color: var(--dim); font: inherit; cursor: pointer; }
+#v-chat .chat .foot button:hover { color: var(--fg); }
+#v-chat .chat .message-time { color: var(--dim); font: 400 11px/1.5 var(--mono); }
+@media (prefers-reduced-motion: reduce) {
+  #v-chat .chat .tl-panel-btn .tl-chev { transition: none; }
+}

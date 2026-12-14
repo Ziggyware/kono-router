@@ -16,12 +16,19 @@ function chatActivityText(activity, now) {
   const stallSeconds = (globalThis.konoTiming?.('timing_progress_stall') ?? 15000) / 1000;
   const detail = activity.buffered ? 'buffered response; intermediate progress unavailable' :
     quiet >= stallSeconds ? (signal < stallSeconds ? `no progress update for ${quiet}s; connection receiving data` : `no data or progress update for ${signal}s`) : '';
-  const deadlines = activity.buffered ? '' : ` · ${ChatDeadlineView.text(activity.deadlines, now, preferences.deadlineWarningSeconds)}`;
   const stateLabel = activity.runState && typeof ChatDeadlineView.state === 'function'
     ? ChatDeadlineView.state(activity.runState, activity.deadlines, now)
     : null;
   const lead = stateLabel ?? activity.phase;
-  return `${lead} · ${elapsed}s elapsed${detail ? ` · ${detail}${elapsed >= stallSeconds ? ' · Stop to cancel' : ''}` : ''}${deadlines}`;
+  // Attention budget: the status line says what is happening and for how
+  // long — nothing else. Deadline/tier/timer telemetry is machinery; it
+  // lives in chatActivityDetail (the line's title), not on screen.
+  return `${lead} · ${elapsed}s${detail ? ` · ${detail}` : ''}`;
+}
+// Full telemetry for the status line's title/expand: one fact, one place.
+function chatActivityDetail(activity, now) {
+  if (!activity || activity.buffered) return '';
+  return ChatDeadlineView.text(activity.deadlines, now, preferences.deadlineWarningSeconds);
 }
 
 function busy(on) { $("#csend").hidden = on; $("#cstop").hidden = !on; globalThis.wspKit?.onBusy?.(on); }

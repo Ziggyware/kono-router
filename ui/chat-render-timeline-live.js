@@ -1,9 +1,4 @@
-// Transcript timeline: incremental live rendering — keyed row nodes
-// updated in place per chunk (paintTimeline and the tlUpdate*/tlIndex*
-// helpers), so streamed content appears as it arrives without a full
-// re-render. Split out of ui/chat-render.js to stay under the 24 KB
 // cohesive ceiling; loaded right after ui/chat-render-timeline.js.
-// Classic script: called at paint/stream time by ui/chat-render.js.
 // ---- incremental timeline rendering (keyed nodes, in-place updates) ----
 function tlNodeKey(root) {
   const btn = root.querySelector("[data-tl-key]");
@@ -167,7 +162,10 @@ function tlUpdateWorkThinking(node, entry, ctx) {
 }
 function tlUpdateInterim(node, entry, ctx) {
   const first = entry.rows?.[0];
-  const interim = first?.interim;
+  const interimRaw = first?.interim;
+  const interim = interimRaw && first?.thinking &&
+    (first.thinking.includes(interimRaw.slice(0, 120)) || interimRaw.includes(first.thinking.slice(0, 120)))
+    ? null : interimRaw;
   const body = node.body;
   if (!body) return;
   if (interim && ctx.cap !== 0) {
@@ -514,6 +512,14 @@ async function tlHandleClick(el, m, target) {
     const n = hunk.getAttribute("data-tl-n");
     if (n) hunk.textContent = open ? `Hide ${n} lines` : `… ${n} more lines`;
     if (diff) for (const seg of diff.querySelectorAll(`pre[data-tl-hunk="${id}"]`)) seg.hidden = !open;
+    return;
+  }
+  const panelBtn = target.closest ? target.closest(".tl-panel-btn") : null;
+  if (panelBtn) {
+    const open = panelBtn.getAttribute("aria-expanded") !== "true";
+    panelBtn.setAttribute("aria-expanded", String(open));
+    const pre = panelBtn.closest(".tl-panel")?.querySelector("pre");
+    if (pre) pre.hidden = !open;
     return;
   }
   const btn = target.closest ? target.closest(".tl-row-btn, .tl-call-btn") : null;

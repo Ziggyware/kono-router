@@ -103,7 +103,7 @@ testUi("changed values get pastel .sr-fresh, unchanged keep settled color", asyn
   dom.window.close();
 });
 
-testUi("winner marked, loser dimmed with failure class, counts never regress", async () => {
+testUi("winner marked, loser summarized then dimmed on expand, counts never regress", async () => {
   const { dom, api, el } = await loadRows();
   const k: any = {};
   const m: any = { content: "" };
@@ -115,8 +115,12 @@ testUi("winner marked, loser dimmed with failure class, counts never regress", a
   api.onFrame(k, { type: "stream_attempt", attempt_id: "b#2", provider: "provB", model: "m2", state: "streaming", chars: 0, head: "", tail: "", descriptor: "code" });
   api.onFrame(k, { type: "stream_attempt", attempt_id: "b#2", provider: "provB", model: "m2", state: "winner", chars: 900, head: "function", tail: "return streamRows(rows);", descriptor: "code" });
   api.paint(el, m, k);
-  const rows = el.querySelectorAll(".sr-row");
-  eq(rows.length, 2);
+  // Attention budget: loser folds into the collapsed summary until tapped.
+  eq(el.querySelectorAll(".sr-row").length, 1, "only winner enumerated");
+  const summary = el.querySelector(".sr-summary");
+  assert(summary.textContent.includes("1 provider failed (wrong_shape)"), summary.textContent);
+  summary.click();
+  eq(el.querySelectorAll(".sr-row").length, 2, "summary expands to the loser row");
   const loser = el.querySelector('[data-sr="a#1"]');
   const winner = el.querySelector('[data-sr="b#2"]');
   assert(loser.classList.contains("sr-dim"), "loser dimmed");

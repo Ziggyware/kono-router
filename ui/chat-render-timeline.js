@@ -1,21 +1,7 @@
-// Transcript timeline: static rendering for the chat transcript —
-// groupTimelineEntries, the tl-* HTML builders, and timelineHtml.
-// Each call row shows the tool name and whole-seconds duration; expanded
-// it shows the model's thinking for the round, the parameters, the
-// result, any error (semantic color), and the exact duration in ms.
-// Split out of ui/chat-render.js to stay under the 24 KB cohesive
 // ceiling; loaded right after it. The tasks/questions entry builders
-// (tlTasksExtra et al.) live in ui/chat-render-timeline-entries.js,
-// loaded immediately after this file. Classic script: the functions are
-// called at paint time by ui/chat-render.js and the live slice, so load
-// order against the other slices only matters for the bundle markers,
 // not for evaluation.
 // ---- transcript timeline ----
-// The chat trace as a transcript: one collapsed work block PER ROUND,
-// in chronological order — the round's thinking first, its tool calls
-// under it, then the next round's thinking and calls. Rounds are an
 // implementation detail and are never shown as numbers.
-// Grouping is pure (groupTimelineEntries); rendering is incremental
 // (paintTimeline): keyed row nodes are created once, updated in place
 // (textContent only) as frames arrive, and appended — the card is never
 // innerHTML-rebuilt per chunk, so streaming never loses expanded state,
@@ -253,7 +239,9 @@ function tlCallMetaText(row) {
   return parts.join(" · ");
 }
 function tlPanelHtml(kind, data) {
-  return `<div class="tl-panel${data.cls ? ` ${data.cls}` : ""}" data-tl-panel="${kind}"><div class="tl-panel-bar"><span class="tl-panel-title">${esc(data.title)}</span>${data.copyKey ? `<button type="button" class="tl-panel-copy" data-tl-copy="${esc(data.copyKey)}">Copy</button>` : ""}</div><pre${data.partial ? ` class="tl-partial"` : ""}>${esc(data.text)}</pre></div>`;
+  // Collapsed by default: THINKING / PARAMETERS / RESULT are evidence,
+  // not the answer. The bar is the toggle; Copy rides inside the bar.
+  return `<div class="tl-panel${data.cls ? ` ${data.cls}` : ""}" data-tl-panel="${kind}"><div class="tl-panel-bar"><button type="button" class="tl-panel-btn" aria-expanded="false"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-panel-title">${esc(data.title)}</span></button>${data.copyKey ? `<button type="button" class="tl-panel-copy" data-tl-copy="${esc(data.copyKey)}">Copy</button>` : ""}</div><pre${data.partial ? ` class="tl-partial"` : ""} hidden>${esc(data.text)}</pre></div>`;
 }
 function tlPanelHtmlFor(kind, data, ctx) {
   if (!data) return "";
@@ -328,7 +316,7 @@ function tlQuestionFallbackHtml(entry, m, ctx, isLast) {
 }
 function tlEntryHtml(entry, m, ctx, isLast) {
   if (entry.type === "mode") {
-    return `<div class="tl-entry" data-tl-key="mode"><div class="tl-thought-line">${esc(entry.text)}</div></div>`;
+    return `<div class="tl-entry tl-mode" data-tl-key="mode"><div class="tl-mode-line"><span class="tl-chev" aria-hidden="true">▸</span><span>${esc(entry.text)}</span></div></div>`;
   }
   if (entry.type === "prose") {
     return `<div class="tl-entry" data-tl-key="prose:${entry.index ?? 0}"><div class="tl-thought-line">${esc(entry.text)}</div></div>`;
@@ -360,7 +348,9 @@ function tlEntryHtml(entry, m, ctx, isLast) {
     head += `<div class="tl-round-thinking">${tlPanelHtmlFor("thinking", tlThinkingPanelData(first, ctx), ctx)}</div>`;
   }
   let prose = "";
-  if (first?.interim && ctx.cap !== 0) {
+  const interimDup = first?.interim && first?.thinking &&
+    (first.thinking.includes(first.interim.slice(0, 120)) || first.interim.includes(first.thinking.slice(0, 120)));
+  if (first?.interim && ctx.cap !== 0 && !interimDup) {
     const clip = clipToolText(first.interim, Math.max(ctx.cap, TOOL_ARG_CHARS));
     prose = `<div class="tl-thought-line" data-tl-prose>${esc(clip.text)}${clip.truncated || first.interimTruncated ? " · truncated" : ""}</div>`;
   }
