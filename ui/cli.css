@@ -141,3 +141,5 @@ body { padding:0 !important; }
 #cli-infobar { margin:0 0 6px; }
 .ib-cell { border:0; border-left:1px solid var(--line); padding:2px 9px; }
 .ib-cell:first-child { border-left:0; padding-left:0; }
+#cli-health-dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-left:8px; background:#7ee787; vertical-align:middle; }
+.msg-meta { float:right; font:10px/1.5 var(--mono); color:var(--dim); opacity:.7; }
