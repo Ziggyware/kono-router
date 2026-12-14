@@ -199,3 +199,11 @@ input, textarea, select { font-size:16px; }
 @media (max-width:900px) { button { min-height:44px; } }
 #cli-drop-summary { font:11px/1.6 var(--mono); color:#ffa657; margin-top:6px; }
 #cli-infobar, .ib-cell { display:none !important; }
+/* === Novel UI: attention-engineered console ===
+   One dominant element per region. Silence when healthy.
+   Information where its subject lives. */
+:root { --acc:#7ee787; --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+body { background:#050607; color:#d6deeb; font-family:var(--mono); }
+#thread .msg { background:transparent; }
+.composer { background:#0a0d0f; border-top:1px solid #1c2128; }
+#cli-drop { background:#0a0d0f; }
