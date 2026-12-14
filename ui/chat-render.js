@@ -338,6 +338,7 @@ function paintTextView(el, m, k, live) {
   let wrap = el.querySelector(":scope > .text-view");
   if (!text.trim()) { if (wrap) wrap.hidden = true; return; }
   const mdEl = $(".md", el);
+  if (wrap && !wrap.querySelector(".tv-title")) { wrap.remove(); el.querySelector(":scope > .tv-tab")?.remove(); wrap = null; }
   if (!wrap) {
     wrap = document.createElement("div");
     wrap.className = "text-view";
@@ -362,9 +363,12 @@ function paintTextView(el, m, k, live) {
     : state === "collapsed" ? "collapsed"
     : live ? "five" : "collapsed";
   el.dataset.textView = mode;
-  const title = wrap.querySelector(".tv-title");
+  const title = el.querySelector(":scope > .text-view .tv-title") ?? wrap.querySelector(".tv-title");
   const firstLine = text.trim().split("\n")[0].slice(0, 120);
-  title.textContent = `${mode === "collapsed" ? "▸" : "▾"} ${firstLine} (${text.length})`;
-  title.setAttribute("aria-expanded", String(mode !== "collapsed"));
-  wrap.querySelector(".tv-tab").textContent = mode === "expanded" ? "⌃ collapse" : "⌄ expand";
+  if (title) {
+    title.textContent = `${mode === "collapsed" ? "▸" : "▾"} ${firstLine} (${text.length})`;
+    title.setAttribute("aria-expanded", String(mode !== "collapsed"));
+  }
+  const tab = el.querySelector(":scope > .tv-tab");
+  if (tab) tab.textContent = mode === "expanded" ? "⌃ collapse" : "⌄ expand";
 }
