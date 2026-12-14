@@ -268,7 +268,15 @@ try {
               const terminal = emptyCompletionTerminal(emptyCompletions, unusable,
                 { provider: cand.providerId, tuple: cand.tupleId, tier: state.routing?.tier, attempts: tried.size },
                 () => root.end("error", { tuple: cand.tupleId, error: "empty_completion_exhausted", content_chars: contentChars }));
-              if (terminal) { yield terminal; ok = true; return; }
+              if (terminal) {
+                // exhaustion is terminal too: retire the checkpoint as
+                // failed (see handleTailError) instead of leaving the
+                // last "running" save resumable in the banner.
+                if (state.checkpointSeq > 0) {
+                  await checkpointNow("failed", { streamedText, finishReason: "error", force: true }).catch(() => null);
+                }
+                yield terminal; ok = true; return;
+              }
               continue;
             }
             // F4: consecutive, not cumulative — usable output resets.

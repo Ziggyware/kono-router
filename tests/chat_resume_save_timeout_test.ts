@@ -189,3 +189,42 @@ test("slow-but-under-timeout resume save still checkpoints and resumes normally"
     restoreEnv(before);
   }
 });
+
+test("terminal tail error marks the checkpoint failed so the run leaves the resumable banner", async () => {
+  // A non-cutoff error after committed work used to end the stream
+  // without any terminal save: the last "running" checkpoint stayed
+  // stale-but-resumable in GET /v1/chat/runs for the 7-day KV TTL, so
+  // every failed attempt piled up its own "Interrupted run" card.
+  const saved: Array<{ status: string; force?: boolean }> = [];
+  const sink = fakeSink({
+    checkpointSeq: 3,
+    save: async (status, snap) => {
+      saved.push({ status, force: snap.force });
+      return { ok: true, seq: 4 };
+    },
+  });
+  const r = await raceSettle(
+    handleTailError(new Error("HTTP_500: upstream exploded"), COMMITTED, 1, true, CAND, 1, 1, sink),
+    2000,
+  );
+  assert(r.settled && !r.error, `handleTailError did not terminate: ${r.error}`);
+  assert(r.value?.done === false, "error outcome keeps done:false (loop yields [DONE] itself)");
+  assert(r.value?.frames.includes("HTTP_500"), `error frame carries the failure: ${JSON.stringify(r.value?.frames)}`);
+  assert(
+    saved.some((s) => s.status === "failed" && s.force === true),
+    `terminal save must mark the run failed (force), got ${JSON.stringify(saved)}`,
+  );
+
+  // No checkpoint ever persisted (checkpointSeq 0): nothing to retire,
+  // and no junk manifest should be minted for a pre-first-save failure.
+  const saved2: string[] = [];
+  const sink2 = fakeSink({
+    checkpointSeq: 0,
+    save: async (status) => {
+      saved2.push(status);
+      return { ok: true, seq: 1 };
+    },
+  });
+  await handleTailError(new Error("HTTP_500: upstream exploded"), COMMITTED, 1, true, CAND, 1, 1, sink2);
+  assert(saved2.length === 0, `no terminal save when nothing was ever checkpointed, got ${JSON.stringify(saved2)}`);
+});

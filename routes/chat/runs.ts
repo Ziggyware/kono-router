@@ -302,6 +302,36 @@ export async function listOwnedRunManifests(
     .slice(0, limit);
 }
 
+/**
+ * Collapse identical resumable payloads, newest first wins. During an
+ * outage every retry of the same prompt checkpointed a byte-identical
+ * run (same messages, same salvaged text, same pending calls), and the
+ * reattach banner showed one indistinguishable card per attempt —
+ * evicting genuinely different interrupted runs from its page. Only
+ * checkpointed/running runs dedupe (completed history is never
+ * collapsed); an unreadable payload keeps its own entry rather than
+ * risking a false collapse.
+ */
+async function dedupeResumableManifests(manifests: Manifest[]): Promise<Manifest[]> {
+  const seen = new Set<string>();
+  const out: Manifest[] = [];
+  for (const m of manifests) {
+    if (m.status !== "checkpointed" && m.status !== "running") { out.push(m); continue; }
+    const cp = await loadRunCheckpoint(m.runId).catch(() => null);
+    if (!cp) { out.push(m); continue; }
+    // Status is part of the key: a live "running" holder and a
+    // "checkpointed" run with the same payload are different lifecycle
+    // states, not duplicates of each other.
+    const raw = JSON.stringify([m.status, cp.messages, cp.streamedText, cp.pendingToolCalls]);
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
+    const key = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(m);
+  }
+  return out;
+}
+
 export function registerChatRuns() {
   registerQuestionEndpoints();
   // Discovery for the dashboard reattach banner: the caller's own runs,
@@ -311,7 +341,12 @@ export function registerChatRuns() {
     const owner = await ownerKey(c);
     const limit = Math.min(50, Math.max(1, Math.floor(Number(c.req.query("limit")) || 20)));
     const statusFilter = (c.req.query("status") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-    const manifests = await listOwnedRunManifests(kv, owner, statusFilter, limit);
+    // Fetch a wider newest-first window than the page size so identical
+    // resumable retries can collapse (see dedupeResumableManifests)
+    // without shrinking the page; bounded to keep payload loads cheap.
+    const fetchLimit = Math.min(200, Math.max(limit * 4, 40));
+    const fetched = await listOwnedRunManifests(kv, owner, statusFilter, fetchLimit);
+    const manifests = (await dedupeResumableManifests(fetched)).slice(0, limit);
     const now = Date.now();
     const runs = manifests
       .map((m) => ({

@@ -25,6 +25,8 @@ import {
   utf8ByteLength,
 } from "../routes/chat/checkpoint.ts";
 import { claimRunCheckpoint, releaseRunClaim } from "../routes/chat/checkpoint-resume.ts";
+import { checkRateLimit } from "../engine/core.ts";
+import { MAX_BURST } from "../constants.ts";
 import { ownerKey } from "../routes/protocols/shared.ts";
 
 const assert = (cond: unknown, msg: string) => {
@@ -326,7 +328,10 @@ const OWNER_PLACEHOLDER = "unit-test-owner";
 test("runs: GET list returns only the caller's runs with resumable flags; ?full=1 returns salvaged text", async () => {
   const sess = session();
   const checkpointed = await seedCheckpointedRun(sess, { streamedText: "half an answer" });
-  const running = await seedCheckpointedRun(sess, { status: "running" });
+  // Distinct payload: with a shared ROUTER_API_KEY the store (and owner)
+  // is shared across test files, and byte-identical resumable payloads
+  // now dedupe in the list — fixtures must not collide by accident.
+  const running = await seedCheckpointedRun(sess, { status: "running", streamedText: "running holder fixture" });
   const foreignId = await seedCheckpointedRun(session(), {});
 
   const res = await app.fetch(req("GET", "/v1/chat/runs?limit=50", sess));
@@ -351,6 +356,75 @@ test("runs: GET list returns only the caller's runs with resumable flags; ?full=
   const fullBody = await full.json();
   assertEq(fullBody.streamed_text, "half an answer", "full fetch carries salvaged streamed text");
   assert(Array.isArray(fullBody.pending_tool_calls), "full fetch carries pending calls");
+});
+
+test("runs: list dedupes identical resumable payloads (retry pile collapses to the newest)", async () => {
+  // During an outage every retry of the same prompt checkpointed an
+  // identical run (same messages, same salvaged text), and the banner
+  // showed one indistinguishable card per attempt, evicting genuinely
+  // different interrupted runs. The list keeps only the newest run per
+  // identical resumable payload.
+  const sess = session();
+  const distinct = await seedCheckpointedRun(sess, { streamedText: "a genuinely different cut-off answer" });
+  const dup1 = await seedCheckpointedRun(sess, { streamedText: "cut off mid-answer" });
+  const dup2 = await seedCheckpointedRun(sess, { streamedText: "cut off mid-answer" });
+  const dup3 = await seedCheckpointedRun(sess, { streamedText: "cut off mid-answer" });
+
+  const res = await app.fetch(req("GET", "/v1/chat/runs?status=checkpointed,running&limit=10", sess));
+  assertEq(res.status, 200, "list is 200");
+  const body = await res.json();
+  const ids = (body.runs as Array<{ runId: string }>).map((r) => r.runId);
+  assert(ids.includes(distinct), "distinct run is listed");
+  assert(ids.includes(dup3), "newest identical run is listed");
+  assert(!ids.includes(dup1) && !ids.includes(dup2), "older identical duplicates are collapsed");
+});
+
+test("ratelimit: kono's own authenticated traffic never sees the edge bucket; forged internal claims still do", async () => {
+  // The burst bucket used to run before auth, so the owner's own
+  // dashboard/resume traffic (charged twice: outer resume + inner
+  // continuation) could empty it mid-run and surface a 429
+  // "Rate limit exceeded on edge isolate" to the owner. Valid router
+  // key / admin secret and claim-verified internal continuations now
+  // bypass kono's own limiting; anonymous requests still hit it.
+  const before = Deno.env.get("ROUTER_API_KEY");
+  Deno.env.set("ROUTER_API_KEY", "ratelimit-test-key");
+  try {
+    const ip = `203.0.113.${Math.floor(Math.random() * 200) + 1}`;
+    for (let i = 0; i < MAX_BURST + 5; i++) checkRateLimit(ip);
+    assert(checkRateLimit(ip) === false, "bucket is exhausted for the test IP");
+
+    const anon = await app.fetch(new Request("https://router.test/v1/chat/runs", {
+      headers: { "cf-connecting-ip": ip },
+    }));
+    assertEq(anon.status, 429, "anonymous request still hits the exhausted bucket");
+
+    const authed = await app.fetch(new Request("https://router.test/v1/chat/runs", {
+      headers: { "cf-connecting-ip": ip, authorization: "Bearer ratelimit-test-key" },
+    }));
+    assertEq(authed.status, 200, "valid router key bypasses kono's own rate limit");
+
+    const sess = session();
+    const id = await seedCheckpointedRun(sess);
+    // Re-exhaust right before the forged request: the bucket refills
+    // at 8/s, so seeding time alone would refill it.
+    for (let i = 0; i < MAX_BURST + 5; i++) checkRateLimit(ip);
+    assert(checkRateLimit(ip) === false, "bucket re-exhausted for the forged-claim probe");
+    const forged = await app.fetch(new Request("https://router.test/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "cf-connecting-ip": ip,
+        "content-type": "application/json",
+        "x-kono-run-id": id,
+        "x-kono-run-claim": crypto.randomUUID(),
+        "x-kono-depth": "1",
+      },
+      body: JSON.stringify({ model: "free:auto", stream: false, messages: [{ role: "user", content: "hi" }] }),
+    }));
+    assertEq(forged.status, 429, "forged internal-continuation claim does not mint a rate-limit exemption");
+  } finally {
+    if (before === undefined) Deno.env.delete("ROUTER_API_KEY");
+    else Deno.env.set("ROUTER_API_KEY", before);
+  }
 });
 
 test("runs: a failed resume claim can be released so an immediate retry is not locked out for 60s", async () => {

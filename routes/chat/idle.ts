@@ -228,6 +228,19 @@ export async function handleTailError(
     return null;
   }
   sink.span.end("error", { tuple: sink.tuple, error: errMsg, content_chars: sink.contentChars });
+  // Terminal save: a non-cutoff error ends the run for good, so retire
+  // its checkpoint as "failed". Without this the last "running" save
+  // (e.g. the tool-round checkpoint) stays stale-but-resumable in the
+  // reattach banner for the full 7-day KV TTL — every failed attempt
+  // during an outage piled up another indistinguishable card there.
+  // Only when a checkpoint actually persisted (seq > 0): a failure
+  // before the first save has no manifest to retire and must not mint
+  // junk rows. Bounded like the resume save above; best-effort.
+  if (sink.checkpointSeq > 0) {
+    await checkpointSaveWithTimeout(
+      sink.save("failed", { streamedText: sink.streamedText, finishReason: "error", force: true }),
+    ).catch(() => null);
+  }
   return { frames: outcome.frame, done: false };
 }
 

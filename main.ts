@@ -19,6 +19,7 @@ import { registerToolsRoutes } from "./routes/tools.ts";
 import { registerRagRoutes } from "./routes/rag.ts";
 import { registerTraces } from "./routes/traces.ts";
 import { FREE_TIER_DAILY, honoApp, kv } from "./state.ts";
+import { isManifest, runKey } from "./routes/chat/checkpoint-store.ts";
 import { hydrateForgedTools } from "./hydrate.ts";
 import { startBackfillBootSweep } from "./toolbox/rag-backfill-boot.ts";
 import { prewarmNeuralEmbed } from "./toolbox/neural-embed.ts";
@@ -69,12 +70,25 @@ honoApp.use("*", (c, next) => {
   return (large ? largeBodyLimit : smallBodyLimit)(c, next);
 });
 
+/**
+ * Genuine internal continuation: a resume's inner chat call carries the
+ * server-minted run claim the resume endpoint just established
+ * (x-kono-run-claim, never exposed to clients). It counts only when it
+ * matches the claim stored in the run's checkpoint manifest — a forged
+ * header pair cannot mint the exemption. Such calls are kono calling
+ * itself on the owner's behalf, not new anonymous traffic.
+ */
+async function isGenuineInternalContinuation(c: { req: { header: (n: string) => string | undefined } }): Promise<boolean> {
+  const runId = (c.req.header("x-kono-run-id") ?? "").trim();
+  const claim = (c.req.header("x-kono-run-claim") ?? "").trim();
+  if (!runId || !claim) return false;
+  const entry = await kv.get(runKey(runId)).catch(() => null);
+  return !!entry && isManifest(entry.value) && entry.value.claim === claim;
+}
+
 honoApp.use("/v1/*", async (c, next) => {
   const ip = c.req.header("cf-connecting-ip") || c.req.header("x-forwarded-for")?.split(",")[0].trim() ||
     (c.env as Deno.ServeHandlerInfo<Deno.NetAddr> | undefined)?.remoteAddr?.hostname || "anon";
-  if (!checkRateLimit(ip)) {
-    return c.json({ error: { message: "Rate limit exceeded on edge isolate" } }, 429);
-  }
 
   const requiredKey = Deno.env.get("ROUTER_API_KEY");
   // Scoped delegation (Packet 2): a valid delegation token is an alternative
@@ -85,6 +99,7 @@ honoApp.use("/v1/*", async (c, next) => {
   // expired token 401s before any model or tool work runs — chat setup
   // re-checks the row to build the scoped ToolCaps.
   const delegationBearer = bearerToken(c);
+  let delegated = false;
   if (delegationBearer && isDelegationTokenFormat(delegationBearer)) {
     if (!(await verifyDelegationMac(delegationBearer).catch(() => false))) {
       return c.json({ error: { message: "Unauthorized: invalid delegation token" } }, 401);
@@ -95,19 +110,39 @@ honoApp.use("/v1/*", async (c, next) => {
         return c.json({ error: { message: `Unauthorized: delegation token ${rowCheck.reason}` } }, 401);
       }
     }
+    delegated = true;
+  }
+
+  const authHeader = c.req.header("authorization") || "";
+  const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  const keyValid = !!requiredKey && !!token && timingSafeCompare(token, requiredKey);
+  if (requiredKey && token && !keyValid && !delegated) {
+    return c.json({ error: { message: "Unauthorized: Invalid ROUTER_API_KEY" } }, 401);
+  }
+  const adminSecret = Deno.env.get("ADMIN_SECRET")?.trim();
+  const adminHeader = c.req.header("x-admin-secret") ?? "";
+  const adminValid = !!adminSecret && !!adminHeader && timingSafeCompare(adminHeader, adminSecret);
+
+  // Kono never rate-limits itself: authenticated owners (router key,
+  // admin secret, valid delegation) and genuine internal continuations
+  // (a resume's inner call, claim-verified above) skip both the burst
+  // bucket and the free-tier counter. Previously the bucket ran before
+  // auth, so the owner's own dashboard/resume traffic — charged twice,
+  // once for the outer resume and again for its inner continuation —
+  // could empty the bucket mid-run and surface "Rate limit exceeded on
+  // edge isolate" (429) to the owner. Anonymous traffic keeps both
+  // limits, charged once per user action.
+  const selfCall = delegated || keyValid || adminValid || await isGenuineInternalContinuation(c);
+  if (selfCall) {
     await next();
     return;
   }
+
+  if (!checkRateLimit(ip)) {
+    return c.json({ error: { message: "Rate limit exceeded on edge isolate" } }, 429);
+  }
+
   if (requiredKey) {
-    const authHeader = c.req.header("authorization") || "";
-    const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
-    if (token && timingSafeCompare(token, requiredKey)) {
-      await next();
-      return;
-    }
-    if (token) {
-      return c.json({ error: { message: "Unauthorized: Invalid ROUTER_API_KEY" } }, 401);
-    }
     // No key at all → free tier: 50 requests/day per IP, then a 429 that
     // explains how to go unlimited.
     const used = await freeTierConsume(ip).catch(() => 0);

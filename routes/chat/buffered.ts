@@ -125,6 +125,15 @@ const buffered = async (): Promise<Response> => {
               }
             }
             if (!produced) {
+              // Terminal failure: retire any checkpoint this run saved
+              // (e.g. at a tool round) as "failed" before throwing, or
+              // it lingers stale-but-resumable in the reattach banner
+              // for the 7-day KV TTL. No save yet (seq 0) = no manifest
+              // to retire; the gateway-cutoff branch above already
+              // saved "checkpointed" and never reaches here.
+              if (state.checkpointSeq > 0) {
+                await checkpointNow("failed", { streamedText: "", finishReason: "error", force: true }).catch(() => null);
+              }
               // Enrich the terminal error with provider/tuple/tier/
               // attempts/kind so the degraded response names the failure
               // instead of carrying a bare upstream message.
