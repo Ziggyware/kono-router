@@ -58,7 +58,7 @@ function konoPurposeFor(method, path) {
 // values redacted (a key must never ride into a toast or a paste).
 function konoSafePath(path) {
   let p = String(path ?? "");
-  try { const u = new URL(p); p = u.pathname + u.search; } catch { /* already a path */ }
+  try { const u = new URL(p, location.origin); p = u.pathname + u.search; } catch { /* already a path */ }
   return p.replace(/([?&][^=&#]*(?:key|token|secret|password|auth)[^=&#]*=)[^&#]*/gi, "$1<redacted>");
 }
 // UTF-8 encode/decode with fallbacks (jsdom/old engines lack the
