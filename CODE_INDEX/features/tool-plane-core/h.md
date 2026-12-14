@@ -4,8 +4,11 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
-- **Functions & symbols (18) by file:**
+- **Functions & symbols (20) by file:**
   - `schema/helpers.ts`: `utf8Bytes` (L75–77), `cloneJson` (L43–52), `asString` (L30–32), `cachedRegex` (L59–71), `asNumber` (L36–38), `REGEX_CACHE` (L56–56), `JsonValue` (L6–12), `MAX_DEPTH` (L20–20), `MAX_NODES` (L26–26)
-  - `hydrate.ts`: `hydrateForgedTools` (L185–194), `hydrateToolSkills` (L76–81), `refreshForgedTools` (L147–183)
+  - `hydrate.ts`: `hydrateForgedTools` (L185–194), `hydrateToolSkills` (L76–81), `refreshForgedTools` (L147–183), `hydrateLearning` (L124–129), `learningKappa` (L133–141)
   - `tool-plane/helpers.ts`: `Lru.clear` (L36–38), `Lru` (L14–39), `asBool` (L7–9), `Lru.get` (L17–24), `Lru.set` (L25–32), `Lru.size` (L33–35)
-- **Tests (0):**
+- **Tests (3):**
+  - `tests/host_routing_test.ts :: dependency cycles are impossible: needs may only point backwards`
+  - `tests/host_routing_test.ts :: intake tames a hostile body and records every change`
+  - `tests/host_routing_test.ts :: tool args may only read earlier chunks`

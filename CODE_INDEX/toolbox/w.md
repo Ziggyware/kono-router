@@ -9,8 +9,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
 | `toolbox/web.ts` | 542 | 11 | 0 | `toolbox-builtins` | Web toolbox (SSRF-safe fetch, readable extraction, keyless search) — see toolbox/web/*.ts. Exports: `Fetched, Hit, Page, extractPage, httpFetch, isPrivateProbe, search, toMarkdown`… |
-| `toolbox/workflow.ts` | 10324 | 130 | 1 | `toolbox-builtins` | Bounded, in-request DAG orchestration over the existing scoped subagent runner. Exports: `Step, parseSteps, workflowTools` |
-| `toolbox/workspace-semantic.ts` | 5369 | 64 | 0 | `toolbox-builtins` | Semantic symbol navigation over the caller's saved, tenant-scoped workspace. Exports: `semanticTools` |
+| `toolbox/workflow.ts` | 10346 | 130 | 1 | `toolbox-builtins` | Bounded, in-request DAG orchestration over the existing scoped subagent runner. Exports: `Step, parseSteps, workflowTools` |
+| `toolbox/workspace-semantic.ts` | 5391 | 64 | 0 | `toolbox-builtins` | Semantic symbol navigation over the caller's saved, tenant-scoped workspace. Exports: `semanticTools` |
 
 ## Symbols
 
@@ -25,11 +25,11 @@ _No top-level declarations (pure side-effect boot script)._
 | `Step` | type (exp) | 8–8 | 100 | `type Step = { id: string; role: string; task: string; depends_on: string[]; model?: string }` | `toolbox-builtins` | — | — |
 | `Outcome` | type | 11–11 | 111 | `type Outcome = { id: string; status: "done" \| "failed" \| "blocked"; reason?: string; report?: SubagentResult }` | `toolbox-builtins` | — | — |
 | `parseSteps` | function (exp) | 13–37 | 1900 | `parseSteps(input: unknown): Step[]` | `toolbox-builtins` | — | uses: TEAM_ROLES, ?deps, ?s, ?v |
-| `workflowTools` | const (exp) | 39–129 | 7823 | `workflowTools: ToolSpec[] = [{ name: "agent_workflow", kind: "task", timeoutMs: 900_000, description: "Run a bounded …` | `toolbox-builtins` | — | — |
+| `workflowTools` | const (exp) | 39–129 | 7845 | `workflowTools: ToolSpec[] = [{ name: "agent_workflow", kind: "task", timeoutMs: 900_000, description: "Run a bounded …` | `toolbox-builtins` | — | — |
 
-### `toolbox/workspace-semantic.ts` (5.2 KB, 64 lines)
+### `toolbox/workspace-semantic.ts` (5.3 KB, 64 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `CODE` | const | 8–8 | 34 | `CODE = /\.(?:[cm]?[jt]s\|[jt]sx)$/i` | `toolbox-builtins` | — | — |
-| `semanticTools` | const (exp) | 9–63 | 4996 | `semanticTools: ToolSpec[] = [{ name: "fs_semantic", kind: "files", timeoutMs: 60000, description: "Resolve the JS/TS …` | `toolbox-builtins` | — | — |
+| `semanticTools` | const (exp) | 9–63 | 5018 | `semanticTools: ToolSpec[] = [{ name: "fs_semantic", parallelizable: true, kind: "files", timeoutMs: 60000, descriptio…` | `toolbox-builtins` | — | — |

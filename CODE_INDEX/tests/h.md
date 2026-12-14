@@ -49,7 +49,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 ### `tests/host_routing_test.ts` (15 tests)
 
-Covers: `agent-orchestration`, `shared-contracts`, `learning-kernel`, `chat-completions`, `routing-mesh`, `workspace-studio`
+Covers: `agent-orchestration`, `shared-contracts`, `tool-plane-core`, `chat-completions`, `routing-mesh`, `workspace-studio`
 
 - L92 `per-message generation budget scales with long request budgets` → `agent-orchestration`
 - L101 `host report retention is bounded and evicts the oldest report` → `agent-orchestration`
@@ -57,12 +57,12 @@ Covers: `agent-orchestration`, `shared-contracts`, `learning-kernel`, `chat-comp
 - L138 `host sampling options survive intake into each answer model call` → `agent-orchestration`
 - L188 `a planner that answers in prose degrades to one chunk instead of failing` → `agent-orchestration`
 - L201 `a chunk that names an undeclared tool is rejected, the rest still run` → `agent-orchestration`
-- L221 `dependency cycles are impossible: needs may only point backwards` → `agent-orchestration`, `shared-contracts`, `learning-kernel`
-- L238 `tool args may only read earlier chunks` → `agent-orchestration`, `shared-contracts`, `learning-kernel`
+- L221 `dependency cycles are impossible: needs may only point backwards` → `agent-orchestration`, `shared-contracts`, `tool-plane-core`
+- L238 `tool args may only read earlier chunks` → `agent-orchestration`, `tool-plane-core`, `shared-contracts`
 - L253 `refs substitute whole values and inline text` → `agent-orchestration`
 - L272 `a dead tool fails its chunk, skips dependents, and never fabricates an answer` → `agent-orchestration`
 - L294 `an aborting caller gets an abort, not an answer` → `agent-orchestration`, `chat-completions`, `routing-mesh`
 - L306 `too little planner budget falls back before calling a model` → `agent-orchestration`, `workspace-studio`, `chat-completions`
-- L317 `intake tames a hostile body and records every change` → `agent-orchestration`
+- L317 `intake tames a hostile body and records every change` → `agent-orchestration`, `tool-plane-core`
 - L386 `a paused answer is continued inside the spine` → `agent-orchestration`
 - L410 `a promised-but-missing artifact is continued inside the spine` → `agent-orchestration`

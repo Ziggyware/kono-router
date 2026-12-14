@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `routes/chat/lifetime.ts`: `ChatLifetime.wait` (L158–175)
   - `host/ledger.ts`: `Ledger.elapsed` (L61–63), `Ledger.span` (L105–127)
   - `ui/library-forge.js`: `fgpParse` (L46–46), `fgpCoerceDefault` (L80–86)
-  - `engine/learning.ts`: `writeLesson` (L134–159)
+  - `engine/learning.ts`: `writeLesson` (L136–161)
 - **Tests (4):**
   - `tests/learning_test.ts :: exploration floor: no arm starves, propensities are logged honestly`
   - `tests/learning_test.ts :: shrinkage beats unpooled estimation on sparse cells (known truth)`

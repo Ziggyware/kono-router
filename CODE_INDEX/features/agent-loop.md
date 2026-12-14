@@ -20,7 +20,7 @@ Owned multi-round tool execution, late tool-call handling, paused-plan/truncatio
 - **Functions & symbols (66) by file:**
   - `engine/stall/detect.ts`: `detectStall` (L8–139)
   - `engine/stall/turns.ts`: `nextStallTurn` (L52–70), `stallNudge` (L8–36), `maxStallContinuations` (L39–44), `readEnvNumber` (L78–87), `stallSummary` (L73–76)
-  - `routes/dispatch/guard.ts`: `executeOwnedToolCalls` (L69–237), `declaredToolNames` (L34–43), `declaredToolSchema` (L15–26), `ToolRoundOutcome` (L51–59)
+  - `routes/dispatch/guard.ts`: `executeOwnedToolCalls` (L69–239), `declaredToolNames` (L34–43), `declaredToolSchema` (L15–26), `ToolRoundOutcome` (L51–59)
   - `routes/dispatch/verdict.ts`: `gradeToolCalls` (L27–58), `learnToolVerdict` (L63–74), `toolVerdictLessons` (L82–91), `ToolCallVerdict` (L9–16)
   - `toolbox/testing/gate.ts`: `buildGate` (L30–128), `GateVerdict` (L10–10), `GateOptions` (L11–21)
   - `engine/stall/signals.ts`: `WORK_VERB_RE` (L109–110), `DELIBERATION_RE` (L119–120), `PROMISE_RE` (L133–134), `ELISION_RE` (L137–138), `previewLine` (L144–147), `braceDelta` (L207–214), `INTENT_RE` (L105–106), `PERMISSION_RE` (L112–113), `BULLET_RE` (L122–122), `PLAN_HEADING_RE` (L124–125), `CLOSED_FENCE_RE` (L128–128), `TERMINAL_RE` (L130–130), `lastCodeBlock` (L155–161), `tailOf` (L216–219), `StallKind` (L40–49), `wantsArtifactRequest` (L150–152), `ARTIFACT_RE` (L141–142), `stripNonCode` (L166–204), `StallOptions` (L51–58), `StallVerdict` (L60–77), `StallState` (L79–82), `StallTurnOptions` (L84–91), `StallTurn` (L93–98)
@@ -36,15 +36,21 @@ Owned multi-round tool execution, late tool-call handling, paused-plan/truncatio
   - `toolbox/testing/cases.ts`: `live` (L11–11), `UI_TEST` (L13–13), `UNIT_TEST` (L14–14), `runnerAlive` (L32–35), `latestTests` (L131–133)
   - `tool-plane/guard.ts`: `guardFor` (L48–56), `callKeyFor` (L91–99), `guardCheck` (L109–117), `repeatedCallError` (L122–124), `guardRecord` (L131–155)
   - `util.ts`: `traceAttrs` (L246–253)
-- **Tests (68):**
+- **Tests (71):**
   - `tests/agent_read_loop_test.ts :: agent read-loop detection counts fresh identical results, not request IDs or alias spelling`
   - `tests/agent_read_loop_test.ts :: intervening work resets the read loop, and threshold is configurable`
   - `tests/build_loop_test.ts :: app_test: a job round-trips through the browser runner and records the outcome`
   - `tests/build_loop_test.ts :: build gate: static → runtime → tests → untested → done`
   - `tests/chat_builder_test.ts :: builder profile: kono_gate:false is ignored — the build gate still sends broken work back`
+  - `tests/chat_checkpoint_test.ts :: checkpoint: per-turn output budget defaults to 8192 and clamps to 1..32768`
   - `tests/chat_checkpoint_test.ts :: checkpoint: streaming saves throttle to one per 5s; tool-round/stall saves are forced`
   - `tests/chat_checkpoint_test.ts :: partition: omitted call ids synthesize deterministically — no Math.random in the id`
+  - `tests/chat_lifetime_test.ts :: buffered cancellation clears whitespace timer and consumes late rejection`
+  - `tests/chat_lifetime_test.ts :: buffered early budget exhaustion is explicit 504 and successful results stay intact`
+  - `tests/chat_lifetime_test.ts :: buffered whitespace terminates with JSON budget error for hung generation`
   - `tests/chat_patch_gate_test.ts :: patch gate: decision round-trip through KV, keyed by run and call`
+  - `tests/chat_resume_resilience_test.ts :: server: SIGTERM drain checkpoints every in-flight run, then exits`
+  - `tests/chat_resume_test.ts :: per-turn output budget is respected and a length finish continues as a new turn`
   - `tests/chat_settings_packet_b_test.ts :: packet B: declaredToolNames extracts spec names the way the grader does`
   - `tests/chat_settings_packet_b_test.ts :: packet B: executeOwnedToolCalls refuses an undeclared write in a batch while a declared call runs`
   - `tests/chat_settings_packet_b_test.ts :: packet B: executeOwnedToolCalls without a declared set keeps the old behavior`
@@ -84,6 +90,7 @@ Owned multi-round tool execution, late tool-call handling, paused-plan/truncatio
   - `tests/tool_execution_unified_test.ts :: INVALID_ARGUMENTS with repairs still carries already_auto_fixed`
   - `tests/tool_execution_unified_test.ts :: rawArgs validates strictly instead of skipping schema validation`
   - `tests/tool_execution_unified_test.ts :: unified guard: one guard state spans the chat entry and the REST entry`
+  - `tests/tool_parallel_test.ts :: marking: read-only built-ins parallelizable, mutating/dynamic not`
   - `tests/tool_plane_gate_test.ts :: call guard: identical failures blocked, deterministic results replayed, world changes invalidate`
   - `tests/tool_plane_registry_test.ts :: execution stays bounded: deadlines are enforced and oversized inputs are clamped`
   - `tests/tool_usage_admin_test.ts :: GET /v1/tools/disabled enumerates disabled tools for re-enable (admin only)`
@@ -99,9 +106,5 @@ Owned multi-round tool execution, late tool-call handling, paused-plan/truncatio
   - `tests/workspace_autofix_server_test.ts :: autofix probe: app_debug nudges the browser runner via app_runner take and waits for its report`
   - `tests/workspace_autofix_server_test.ts :: autofix runner: long-poll refreshes its heartbeat while held so runnerAlive never flaps`
   - `tests/workspace_autofix_server_test.ts :: autofix semantic: TS lib checks run with network disabled (no CDN dependency)`
-  - `tests/workspace_restore_recovery_test.ts :: backup storage failure leaves the workspace untouched`
-  - `tests/workspace_restore_recovery_test.ts :: partial restore exposes a safety id and a damaged workspace can be recovered`
-  - `tests/workspace_restore_recovery_test.ts :: restore creates a discoverable safety checkpoint and can undo a completed restore`
-  - `tests/workspace_restore_recovery_test.ts :: stale restore confirmation does not create backup or modify files`
   - `tests/workspace_test.ts :: checker: imports, exports, html refs, inline scripts, css`
   - `tests/workspace_test.ts :: semantic pass: const assignment, typos, undeclared names, inline scripts; DOM lookups stay quiet in JS`

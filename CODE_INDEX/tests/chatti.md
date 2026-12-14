@@ -109,10 +109,10 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `fakeClock` | function | 14–30 | 654 | `fakeClock()` | — | — | ← makeFake · uses: ?next, ?t |
 | `makeFake` | function | 31–35 | 199 | `makeFake(fetch, extra = {})` | — | fakeClock, make | ← test: idle before headers reports a clear timeout without retry, test: idle while receiving body aborts and identifies chat timeout, test: real HTTP stream resets inactivity and aborts a stalled body |
 | `test: active chat stream survives the general wall-clock timeout; heartbeats reset the idle clock` | effect (async) | 36–41 | 793 | `test('active chat stream survives the general wall-clock timeout; heartbeats reset the idle clock',async()=>{ let signal; const ctx=make(async (_url,opts)=>{signal=opts.signal;let…` | `chat-completions` | make, sleep, chatRequest | uses: assert, ?c, ?opts |
-| `test: idle before headers reports a clear timeout without retry` | effect (async) | 42–52 | 564 | `test('idle before headers reports a clear timeout without retry',async()=>{ let calls=0; const {ctx, clock} = makeFake((_u,{signal})=>{calls++;return new Promise((_,reject)=>signa…` | `chat-completions` | ChatLifetime.signal, makeFake, sleep, chatRequest | uses: assert, ?e, signal |
+| `test: idle before headers reports a clear timeout without retry` | effect (async) | 42–52 | 564 | `test('idle before headers reports a clear timeout without retry',async()=>{ let calls=0; const {ctx, clock} = makeFake((_u,{signal})=>{calls++;return new Promise((_,reject)=>signa…` | `chat-completions`, `dashboard-shell` | ChatLifetime.signal, makeFake, sleep, chatRequest | uses: assert, ?e, signal |
 | `test: idle while receiving body aborts and identifies chat timeout` | effect (async) | 53–62 | 586 | `test('idle while receiving body aborts and identifies chat timeout',async()=>{ let canceled=false; const {ctx, clock} = makeFake(async()=>new Response(new ReadableStream({start(c)…` | `chat-completions` | makeFake, sleep, chatRequest | uses: assert, ?c, ?e |
 | `test: user stop cancels a stalled response rather than being reported as a timeout` | effect (async) | 63–68 | 444 | `test('user stop cancels a stalled response rather than being reported as a timeout',async()=>{ let canceled=false; const ctx=make(async()=>new Response(new ReadableStream({cancel(…` | `chat-completions`, `routing-mesh`, `agent-orchestration` | ChatLifetime.abort, make, chatRequest | uses: assert, ?e |
-| `test: ordinary requests abort at the fixed 1800s wall clock` | effect (async) | 69–78 | 626 | `test('ordinary requests abort at the fixed 1800s wall clock',async()=>{ let capturedMs; const spyAbortSignal = { ...AbortSignal, timeout: (ms) => { capturedMs = ms; return AbortSi…` | `chat-completions`, `agent-orchestration`, `routing-mesh` | ChatLifetime.abort, ChatLifetime.signal, make, req | uses: assert, ?e, signal |
+| `test: ordinary requests abort at the fixed 1800s wall clock` | effect (async) | 69–78 | 626 | `test('ordinary requests abort at the fixed 1800s wall clock',async()=>{ let capturedMs; const spyAbortSignal = { ...AbortSignal, timeout: (ms) => { capturedMs = ms; return AbortSi…` | `chat-completions`, `dashboard-shell`, `agent-orchestration` | ChatLifetime.abort, ChatLifetime.signal, make, req | uses: assert, ?e, signal |
 | `test: the timeout preferences are gone; the wall clock is hardcoded, not configured` | effect (async) | 79–87 | 675 | `test('the timeout preferences are gone; the wall clock is hardcoded, not configured',async()=>{ const prefsSource=await readFile('ui/preferences.js','utf8'); const coreSource=awai…` | — | — | uses: assert, readFile |
 | `test: buffered JSON with whitespace keepalives survives long-running chat` | effect (async) | 88–92 | 543 | `test('buffered JSON with whitespace keepalives survives long-running chat',async()=>{ let timer,count=0; const ctx=make(async()=>new Response(new ReadableStream({start(c){timer=se…` | `chat-completions` | make, chatRequest | uses: assert, ?c |
 | `test: real HTTP stream resets inactivity and aborts a stalled body` | effect (async) | 93–110 | 1148 | `test('real HTTP stream resets inactivity and aborts a stalled body',async()=>{ const {createServer}=await import('node:http'); const server=createServer((req,res)=>{ res.writeHead…` | `chat-completions` | makeFake, sleep, chatRequest | uses: assert, ?e, req, ?res |
@@ -121,16 +121,16 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 
 ### `tests/chat_timeline_persistence_test.ts` (8 tests)
 
-Covers: `chat-completions`, `tool-plane-core`, `dashboard-shell`, `workspace-vfs`, `workspace-studio`
+Covers: `chat-completions`, `tool-plane-core`, `upstream-dispatch`, `dashboard-shell`, `workspace-studio`
 
-- L64 `timeline round-trips through save and load with the full tool record, no duplication` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
-- L106 `old payloads without a timeline load exactly as before` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
-- L130 `caps unchanged: 4000-char args/content caps still apply with a timeline present` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
+- L64 `timeline round-trips through save and load with the full tool record, no duplication` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L106 `old payloads without a timeline load exactly as before` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L130 `caps unchanged: 4000-char args/content caps still apply with a timeline present` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
 - L149 `communications cap 200 enforced at save` → `chat-completions`
-- L160 `stored timeline is carried forward when live fields are absent (library/import path)` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
-- L181 `live timeline data wins over a stored timeline; restore never clobbers live fields` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
+- L160 `stored timeline is carried forward when live fields are absent (library/import path)` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L181 `live timeline data wins over a stored timeline; restore never clobbers live fields` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
 - L209 `server conversation store passes _m.timeline through verbatim (no field filtering)` → `chat-completions`
-- L442 `timeline displays live from memory and a mid-stream save leaves it unchanged` → `chat-completions`, `workspace-vfs`, `workspace-studio`
+- L442 `timeline displays live from memory and a mid-stream save leaves it unchanged` → `chat-completions`, `dashboard-shell`, `workspace-studio`
 
 ### `tests/chat_timeline_styles_test.ts` (14 tests)
 
@@ -156,10 +156,10 @@ Covers: `workspace-studio`
 Covers: `chat-completions`, `dashboard-shell`, `agent-orchestration`, `upstream-dispatch`, `routing-mesh`
 
 - L36 `active chat stream survives the general wall-clock timeout; heartbeats reset the idle clock` → `chat-completions`, `dashboard-shell`, `agent-orchestration`
-- L42 `idle before headers reports a clear timeout without retry` → `chat-completions`, `agent-orchestration`, `upstream-dispatch`
+- L42 `idle before headers reports a clear timeout without retry` → `chat-completions`, `dashboard-shell`, `upstream-dispatch`
 - L53 `idle while receiving body aborts and identifies chat timeout` → `chat-completions`, `dashboard-shell`, `agent-orchestration`
 - L63 `user stop cancels a stalled response rather than being reported as a timeout` → `chat-completions`, `agent-orchestration`, `routing-mesh`
-- L69 `ordinary requests abort at the fixed 1800s wall clock` → `chat-completions`, `agent-orchestration`, `routing-mesh`
+- L69 `ordinary requests abort at the fixed 1800s wall clock` → `chat-completions`, `dashboard-shell`, `agent-orchestration`
 - L79 `the timeout preferences are gone; the wall clock is hardcoded, not configured` → —
 - L88 `buffered JSON with whitespace keepalives survives long-running chat` → `chat-completions`, `dashboard-shell`, `agent-orchestration`
 - L93 `real HTTP stream resets inactivity and aborts a stalled body` → `chat-completions`, `dashboard-shell`, `agent-orchestration`

@@ -43,7 +43,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 ### `tests/chat_checkpoint_test.ts` (16 tests)
 
-Covers: `chat-completions`, `persistence`, `tool-plane-core`, `upstream-dispatch`, `agent-loop`, `learning-kernel`, `dashboard-shell`
+Covers: `chat-completions`, `persistence`, `tool-plane-core`, `agent-loop`, `learning-kernel`, `upstream-dispatch`
 
 - L61 `checkpoint: append-only run state unions across saves — a resumed turn's empty sets never wipe the record` → `chat-completions`, `persistence`
 - L104 `checkpoint: saveRunCheckpoint accepts Packet A's stall call-site shape (ChatRequestState spread + claim + budgetRemainingMs)` → `chat-completions`, `persistence`
@@ -54,10 +54,10 @@ Covers: `chat-completions`, `persistence`, `tool-plane-core`, `upstream-dispatch
 - L250 `checkpoint: a checkpointed (interrupted) run is claimable by a new holder; wrong owner cannot claim` → `chat-completions`, `persistence`
 - L267 `checkpoint: a fresh running claim blocks resume; reconcile marks the run ambiguous explicitly` → `chat-completions`, `persistence`
 - L290 `checkpoint: resumeMessages returns executed results verbatim and pending calls separately` → `chat-completions`, `persistence`
-- L303 `checkpoint: streaming saves throttle to one per 5s; tool-round/stall saves are forced` → `chat-completions`, `upstream-dispatch`, `agent-loop`
-- L322 `checkpoint: per-turn output budget defaults to 8192 and clamps to 1..32768` → `chat-completions`, `upstream-dispatch`, `learning-kernel`
+- L303 `checkpoint: streaming saves throttle to one per 5s; tool-round/stall saves are forced` → `chat-completions`, `agent-loop`, `learning-kernel`
+- L322 `checkpoint: per-turn output budget defaults to 8192 and clamps to 1..32768` → `chat-completions`, `learning-kernel`, `agent-loop`
 - L347 `checkpoint: tool batches cap at 32 per round with the remainder deferred, never dropped` → `chat-completions`, `tool-plane-core`
-- L357 `checkpoint: SSE checkpoint/resume frames carry runId, seq and byte offset in the chat chunk envelope` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
+- L357 `checkpoint: SSE checkpoint/resume frames carry runId, seq and byte offset in the chat chunk envelope` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
 - L381 `failure: gateway-cutoff phrasing routes to resume post-commit and failover pre-commit` → `chat-completions`, `upstream-dispatch`
 - L396 `partition: omitted call ids synthesize deterministically — no Math.random in the id` → `tool-plane-core`, `chat-completions`, `agent-loop`
 - L411 `checkpoint: persistence report matches the live KV backend (never promises durability it lacks)` → `chat-completions`, `persistence`

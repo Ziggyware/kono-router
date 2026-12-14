@@ -30,7 +30,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `reqBase` | const | 34–34 | 13 | `reqBase = req` | `dashboard-shell` | — | — |
 | `inflight` | let | 35–35 | 12 | `inflight = 0` | `dashboard-shell` | — | — |
 | `progTimer` | let | 35–35 | 13 | `progTimer = 0` | `dashboard-shell` | — | — |
-| `VIEW_META` | const | 47–52 | 240 | `VIEW_META = [ ["chat", "Chat", "Stream completions", "#i-chat"], ["media", "Media", "Image generation…` | `dashboard-shell` | — | ← syncNav (ui/ui2-nav.js) |
+| `VIEW_META` | const | 47–52 | 240 | `VIEW_META = [ ["chat", "Chat", "Stream completions", "#i-chat"], ["media", "Media", "Image generation…` | `dashboard-shell` | — | — |
 | `scrim` | const | 58–58 | 19 | `scrim = $("#scrim")` | `dashboard-shell` | — | — |
 | `moreSheet` | const | 58–58 | 22 | `moreSheet = $("#more")` | `dashboard-shell` | — | — |
 | `side` | const | 58–58 | 17 | `side = $("#side")` | `dashboard-shell` | — | — |
@@ -41,7 +41,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `focusOverlay` | function | 70–73 | 195 | `focusOverlay(el)` | `dashboard-shell`, `workspace-studio`, `workspace-vfs` | FakeEl.focus | ← openSheet |
 | `restoreOverlayFocus` | function | 74–78 | 191 | `restoreOverlayFocus()` | `dashboard-shell`, `workspace-vfs`, `workspace-studio` | FakeEl.focus | ← closeSheets |
 | `openSheet` | function | 79–87 | 263 | `openSheet(el)` | `dashboard-shell`, `workspace-studio`, `workspace-vfs` | $, closeSheets, focusOverlay, refreshOverlays, rememberOverlayTrigger | ← wsDrawerOpen (ui/library-intel.js), kitFileMenu (ui/workspace-kit-harvest.js), kitSheetPrompt (ui/workspace-kit-harvest.js) · uses: $ |
-| `closeSheets` | function | 88–97 | 512 | `closeSheets({ restoreFocus = true } = {})` | `dashboard-shell`, `workspace-studio`, `chat-completions` | closeSettings, $$, refreshOverlays, restoreOverlayFocus | ← openWorkspace (ui/library-intel.js), loadConversation (ui/library.js), openSheet, stagePrompt (ui/workspace-kit-editor.js) +1 · uses: $$, closeSettings, ?wsWatch |
+| `closeSheets` | function | 88–97 | 512 | `closeSheets({ restoreFocus = true } = {})` | `dashboard-shell`, `chat-completions`, `workspace-studio` | closeSettings, $$, refreshOverlays, restoreOverlayFocus | ← openWorkspace (ui/library-intel.js), loadConversation (ui/library.js), openSheet, stagePrompt (ui/workspace-kit-editor.js) +1 · uses: $$, closeSettings, ?wsWatch |
 | `side.onclick` | method | 102–121 | 1003 | `side.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; if (b.closest("#model-results")) return; if (b.dataset.settingsTarget) { const target = document.getE…` | `dashboard-shell`, `chat-completions`, `workspace-vfs` | FakeEl.click, closeSettings, openChangelog, setDensity, setTheme, $ +1 | uses: $, $$, closeSettings, ?item, openChangelog, ?openKeys, setDensity, setTheme |
 
 ### `ui/ui2-nav.js` (7.4 KB, 177 lines)
@@ -51,20 +51,20 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `PRIMARY` | const | 2–2 | 55 | `PRIMARY = new Set(["chat", "media", "tools", "traces"])` | `dashboard-shell` | — | ← syncNav |
 | `navEl` | const | 3–3 | 17 | `navEl = $("#nav")` | `dashboard-shell` | — | ← syncNav |
 | `navFit` | arrow | 4–4 | 95 | `navFit = ()` | `dashboard-shell` | — | ← syncNav |
-| `syncNav` | function | 5–20 | 912 | `syncNav()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, $$, PRIMARY, navEl, navFit, VIEW_META | uses: $, $$, VIEW_META, current, ?wsp, ?wspIsMobile |
+| `syncNav` | function | 5–20 | 912 | `syncNav()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, $$, PRIMARY, navEl, navFit | uses: $, $$, current, ?wsp, ?wspIsMobile |
 | `goBase` | const | 21–21 | 11 | `goBase = go` | `dashboard-shell` | — | — |
 | `booted` | let | 22–22 | 14 | `booted = false` | `dashboard-shell` | — | — |
 | `vt` | let | 22–22 | 9 | `vt = null` | `dashboard-shell` | — | — |
-| `canVT` | arrow | 23–23 | 98 | `canVT = ()` | `dashboard-shell` | — | uses: MQ_MOBILE, REDUCED |
+| `canVT` | arrow | 23–23 | 98 | `canVT = ()` | `dashboard-shell` | — | — |
 | `annotate` | function | 68–81 | 526 | `annotate(root)` | `dashboard-shell` | — | uses: ?td, ?th |
 | `scanQueued` | let | 82–82 | 18 | `scanQueued = false` | `dashboard-shell` | — | — |
 | `threadEl` | const | 99–99 | 23 | `threadEl = $("#thread")` | `dashboard-shell` | — | ← jumpBtn.onclick |
 | `jumpBtn` | const | 99–99 | 20 | `jumpBtn = $("#jump")` | `dashboard-shell` | — | — |
 | `jumpState` | function | 109–112 | 153 | `jumpState()` | `dashboard-shell` | — | — |
-| `jumpBtn.onclick` | method | 114–117 | 156 | `jumpBtn.onclick = () => { threadEl.scrollTo({ top: threadEl.scrollHeight, behavior: REDUCED ? "auto" : "smooth" }); jumpBtn.classList.remove("show"); };` | `dashboard-shell` | threadEl | uses: REDUCED |
+| `jumpBtn.onclick` | method | 114–117 | 156 | `jumpBtn.onclick = () => { threadEl.scrollTo({ top: threadEl.scrollHeight, behavior: REDUCED ? "auto" : "smooth" }); jumpBtn.classList.remove("show"); };` | `dashboard-shell` | threadEl | — |
 | `openKeys` | function | 121–125 | 139 | `openKeys()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $ | uses: $ |
-| `activeCustomOverlay` | function | 126–128 | 118 | `activeCustomOverlay()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $ | ← trapOverlayTab · uses: $, side |
-| `trapOverlayTab` | function | 129–139 | 756 | `trapOverlayTab(e)` | `dashboard-shell`, `workspace-vfs`, `workspace-studio` | FakeEl.focus, $, activeCustomOverlay | uses: $, FOCUSABLE, ?el |
+| `activeCustomOverlay` | function | 126–128 | 118 | `activeCustomOverlay()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $ | ← trapOverlayTab · uses: $, ?side |
+| `trapOverlayTab` | function | 129–139 | 756 | `trapOverlayTab(e)` | `dashboard-shell`, `workspace-vfs`, `workspace-studio` | FakeEl.focus, $, activeCustomOverlay | uses: $, ?el |
 
 ### `ui/ui2-notches.js` (8.6 KB, 182 lines)
 
@@ -72,11 +72,11 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `folds` | const | 10–10 | 30 | `folds = store.get("folds", {})` | `dashboard-shell` | — | — |
 | `notchTip` | const | 11–11 | 77 | `notchTip = Object.assign(document.createElement("div"), { id: "pnotch-tip" })` | `dashboard-shell`, `workspace-studio` | — | ← foldSet, tipHide, tipShow |
-| `foldKey` | arrow | 15–15 | 42 | `foldKey = (p)` | `dashboard-shell`, `workspace-studio`, `workspace-vfs` | — | ← foldMount, foldSet |
-| `tipShow` | function | 16–29 | 904 | `tipShow(n)` | `dashboard-shell`, `workspace-studio`, `workspace-vfs` | notchTip | ← foldMount, foldSet |
+| `foldKey` | arrow | 15–15 | 42 | `foldKey = (p)` | `dashboard-shell`, `workspace-studio`, `chat-completions` | — | ← foldMount, foldSet |
+| `tipShow` | function | 16–29 | 904 | `tipShow(n)` | `dashboard-shell`, `workspace-studio`, `chat-completions` | notchTip | ← foldMount, foldSet |
 | `tipHide` | function | 30–30 | 85 | `tipHide()` | `dashboard-shell`, `workspace-studio` | notchTip | ← foldSet |
 | `foldSet` | function | 31–45 | 847 | `foldSet(p, folded, persist = true)` | `dashboard-shell`, `workspace-studio`, `workspace-vfs` | $, store, foldKey, notchTip, tipHide, tipShow | ← openWorkspace (ui/library-intel.js), foldMount, foldToggle, kitOnViewport (ui/workspace-kit.js) +2 · uses: $, store |
-| `foldToggle` | arrow | 46–46 | 63 | `foldToggle = (p)` | `dashboard-shell`, `workspace-studio`, `workspace-vfs` | foldSet | ← foldMount |
+| `foldToggle` | arrow | 46–46 | 63 | `foldToggle = (p)` | `dashboard-shell`, `workspace-studio`, `chat-completions` | foldSet | ← foldMount |
 | `foldMount` | function | 47–66 | 851 | `foldMount(root = document)` | `dashboard-shell`, `workspace-studio`, `chat-completions` | cmd, $, $$, foldKey, foldSet, foldToggle +2 | uses: $, $$, cmd |
 | `notchField` | let | 74–74 | 17 | `notchField = null` | `dashboard-shell` | — | — |
 | `notchReplacement` | let | 74–74 | 23 | `notchReplacement = null` | `dashboard-shell` | — | — |

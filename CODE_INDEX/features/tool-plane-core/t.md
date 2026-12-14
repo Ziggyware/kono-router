@@ -4,20 +4,21 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
-- **Functions & symbols (81) by file:**
+- **Functions & symbols (84) by file:**
   - `engine/mesh/tools.ts`: `registerMeshTools` (L18–294)
-  - `routes/tools.ts`: `TOOL_FLAVORS` (L30–30), `registerToolsRoutes` (L71–402), `GET /v1/tools` (L75–132), `POST /v1/tools/execute` (L169–263), `GET /v1/tools/disabled` (L352–384), `POST /v1/tools/forge` (L267–278), `filterDisabledWire` (L49–69), `DELETE /v1/tools/forge/:name` (L281–289), `POST /v1/tools/:name/disable` (L386–392), `POST /v1/tools/:name/enable` (L395–401), `POST /v1/tools/:name/evolve` (L308–311), `POST /v1/tools/:name/variants/:variant_id/promote` (L314–317), `GET /v1/tools/:name/parameter-defaults` (L138–146), `POST /v1/tools/:name/parameter-defaults` (L148–157), `DELETE /v1/tools/:name/parameter-defaults` (L159–167), `GET /v1/tools/:name/lineage` (L302–305), `POST /v1/tools/:name/pin` (L326–331), `TOOL_TIMEOUT_MAX_MS` (L36–36), `POST /v1/tools/:name/variants/:variant_id/retire` (L320–323), `GET /v1/tools/speciation` (L297–299), `GET /v1/storage/status` (L73–73)
+  - `routes/tools.ts`: `TOOL_FLAVORS` (L30–30), `registerToolsRoutes` (L71–404), `GET /v1/tools` (L75–133), `POST /v1/tools/execute` (L170–264), `GET /v1/tools/disabled` (L353–386), `POST /v1/tools/forge` (L268–279), `filterDisabledWire` (L49–69), `DELETE /v1/tools/forge/:name` (L282–290), `POST /v1/tools/:name/disable` (L388–394), `POST /v1/tools/:name/enable` (L397–403), `POST /v1/tools/:name/evolve` (L309–312), `POST /v1/tools/:name/variants/:variant_id/promote` (L315–318), `GET /v1/tools/:name/parameter-defaults` (L139–147), `POST /v1/tools/:name/parameter-defaults` (L149–158), `DELETE /v1/tools/:name/parameter-defaults` (L160–168), `GET /v1/tools/:name/lineage` (L303–306), `POST /v1/tools/:name/pin` (L327–332), `TOOL_TIMEOUT_MAX_MS` (L36–36), `POST /v1/tools/:name/variants/:variant_id/retire` (L321–324), `GET /v1/tools/speciation` (L298–300), `GET /v1/storage/status` (L73–73)
   - `tools-text.ts`: `isPlainObject` (L10–12), `repairJsonText` (L21–218), `parseBarToolCalls` (L256–303), `parseTextToolCallsDetailed` (L320–351), `parseTextToolCalls` (L357–361), `parseInvokeBody` (L380–383), `parseElementBody` (L387–390), `parseAttributedBody` (L397–407), `parseCallBody` (L411–427), `parseFunctionBody` (L431–438), `textArgValue` (L307–313), `tagAttr` (L365–368), `parseInvokeList` (L372–376), `TEXT_CALL_OPENERS` (L231–231), `BAR_STRING_DELIM` (L254–254), `Json` (L6–6), `TextToolCall` (L235–235), `TextDialect` (L239–239), `DetailedTextToolCall` (L241–241)
   - `trace.ts`: `sessionHash` (L145–159), `startTrace` (L168–180)
-  - `ui/tools-speciation.js`: `spEnsureShell` (L7–46), `loadSpeciation` (L56–95), `spEvolve` (L225–234), `spPin` (L236–243), `spRetire` (L258–266), `spPromote` (L245–256), `spRenderKpis` (L97–114), `spRenderLineage` (L116–214), `spRenderCycles` (L216–223)
-  - `ui/tools.js`: `loadTools` (L67–83), `renderTools` (L123–154), `tpRun` (L156–184), `enter.tools` (L224–224), `tpToggle` (L186–198), `tpVisible` (L88–97), `tpDetail` (L99–121), `toolList` (L13–13), `tpCalls` (L85–85), `exampleArgs` (L46–65), `toolCategoryOf` (L31–40), `TP_GROUPS` (L41–44), `toolSkills` (L13–13), `toolTotals` (L13–13), `toolAgent` (L13–13), `tpPct` (L86–86), `TOOL_EXAMPLES` (L18–18), `TOOL_SEEDS` (L19–29), `toolEnabled` (L14–14), `tpFilter` (L15–15), `tpOpen` (L16–16)
+  - `ui/tools-speciation.js`: `spEnsureShell` (L7–46), `loadSpeciation` (L56–95), `spEvolve` (L225–234), `spPin` (L236–243), `spRetire` (L258–266), `spPromote` (L245–256), `spRenderKpis` (L97–114), `spRenderLineage` (L116–214), `spGate` (L48–54), `spRenderCycles` (L216–223)
+  - `ui/tools.js`: `loadTools` (L67–83), `renderTools` (L123–154), `tpRun` (L156–184), `enter.tools` (L306–306), `tpToggle` (L186–198), `tpVisible` (L88–97), `tpAdminStatus` (L228–244), `tpDetail` (L99–121), `toolList` (L13–13), `tpCalls` (L85–85), `exampleArgs` (L46–65), `toolCategoryOf` (L31–40), `TP_GROUPS` (L41–44), `toolSkills` (L13–13), `toolTotals` (L13–13), `toolAgent` (L13–13), `tpPct` (L86–86), `TOOL_EXAMPLES` (L18–18), `TOOL_SEEDS` (L19–29), `toolEnabled` (L14–14), `tpFilter` (L15–15), `tpOpen` (L16–16)
   - `engine/tool-settings.ts`: `effectiveToolParameters` (L31–47), `registerToolParameters` (L6–30)
-  - `toolbox/team.ts`: `parseAgentReport` (L64–94), `toolsForRole` (L58–60)
   - `routes/chat/tool-display.ts`: `toolRoundDisplay` (L7–26)
+  - `toolbox/team.ts`: `parseAgentReport` (L64–94), `toolsForRole` (L58–60)
   - `toolbox/compute/time.ts`: `parseInstant` (L95–113)
   - `ui/task-modes-components.js`: `toolCallPaths` (L123–131)
   - `ui/traces.js`: `trParseJson` (L69–74)
-- **Tests (97):**
+  - `routes/traces.ts`: `registerTraces` (L10–57)
+- **Tests (104):**
   - `tests/tool_execution_hardening_test.ts :: argument salvage treats prototype-like keys as untrusted data`
   - `tests/tool_execution_hardening_test.ts :: native JSON arguments receive the same byte cap as serialized arguments`
   - `tests/tool_execution_hardening_test.ts :: non-finite runtime limits fall back to safe defaults`
@@ -37,6 +38,13 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/tool_object_string_test.ts :: JSON object strings decode at root, nested fields and array items across provider wrappers`
   - `tests/tool_object_string_test.ts :: file patch executes JSON-stringified edit objects instead of returning expected object got string`
   - `tests/tool_object_string_test.ts :: object decoding preserves strict validation, ordinary strings and invalid payload rejection`
+  - `tests/tool_parallel_test.ts :: KONO_TOOL_PARALLEL_MAX caps concurrency`
+  - `tests/tool_parallel_test.ts :: [ui] work label names parallel segments; call label carries parallel ×N`
+  - `tests/tool_parallel_test.ts :: marking: read-only built-ins parallelizable, mutating/dynamic not`
+  - `tests/tool_parallel_test.ts :: one parallel call failing does not cancel its batch-mates`
+  - `tests/tool_parallel_test.ts :: parallelizable calls overlap; results keep call order`
+  - `tests/tool_parallel_test.ts :: serial call is a barrier: nothing overlaps it, order preserved`
+  - `tests/tool_parallel_test.ts :: serial calls never overlap each other`
   - `tests/tool_plane_gate_test.ts :: agent_team runs sub-agents through the router in the caller's session, one level deep`
   - `tests/tool_plane_gate_test.ts :: call guard: identical failures blocked, deterministic results replayed, world changes invalidate`
   - `tests/tool_plane_gate_test.ts :: the build gate sends an agent that broke the workspace back to work until it is clean`

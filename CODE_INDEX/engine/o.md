@@ -8,12 +8,12 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `engine/operational-settings.ts` | 19129 | 113 | 7 | — | Non-secret operational controls. Consumers read these when starting new work. Exports: `OperationalRule, operationalNumber, operationalRules, operationalStartup, registerOperational, registerToolTimeout, toolTimeoutKey` |
+| `engine/operational-settings.ts` | 19520 | 114 | 7 | — | Non-secret operational controls. Consumers read these when starting new work. Exports: `OperationalRule, operationalNumber, operationalRules, operationalStartup, registerOperational, registerToolTimeout, toolTimeoutKey` |
 | `engine/speciation/operators.ts` | 9915 | 193 | 8 | `speciation` | Variation operators Exports: `hardenVariant, paramVariant, rewriteVariant, specializeShape, specializeVariant` |
 
 ## Symbols
 
-### `engine/operational-settings.ts` (18.7 KB, 113 lines)
+### `engine/operational-settings.ts` (19.1 KB, 114 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -23,7 +23,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | `registerOperational` | function (exp) | 8–11 | 177 | `registerOperational(rule: OperationalRule)` | — | rules, startup | ← ms, registerToolTimeout, registerToolParameters (engine/tool-settings.ts) |
 | `operationalRules` | function (exp) | 12–12 | 66 | `operationalRules()` | — | rules | ← allRules (engine/runtime-settings.ts) |
 | `operationalStartup` | function (exp) | 13–13 | 78 | `operationalStartup(name: string)` | — | startup | ← updateRuntimeSettings (engine/runtime-settings.ts) |
-| `operationalNumber` | function (exp) | 14–20 | 357 | `operationalNumber(name: string): number` | `learning-kernel`, `routing-mesh`, `shared-contracts` | rules | ← compile (compiler/index.ts), atomicUpdateModel (engine/core.ts), hedgeDelayMs (engine/deadline.ts), preflightSpecialistMs (engine/deadline.ts) +57 |
+| `operationalNumber` | function (exp) | 14–20 | 357 | `operationalNumber(name: string): number` | `learning-kernel`, `routing-mesh`, `shared-contracts` | rules | ← compile (compiler/index.ts), atomicUpdateModel (engine/core.ts), hedgeDelayMs (engine/deadline.ts), preflightSpecialistMs (engine/deadline.ts) +58 |
 | `toolTimeoutKey` | arrow (exp) | 21–21 | 79 | `toolTimeoutKey = (name: string)` | — | — | ← toolTimeoutMs (engine/deadline.ts), registerToolTimeout |
 | `registerToolTimeout` | function (exp) | 22–26 | 581 | `registerToolTimeout(name: string, fallback: number)` | `tool-plane-core` | registerOperational, toolTimeoutKey | ← registerTool (tool-plane/registry.ts) |
 | `ms` | function | 27–29 | 271 | `ms(name: string, label: string, description: string, value: number, min: number, max: number, group: string, dependsOn?: string[])` | — | registerOperational | — |
@@ -38,6 +38,6 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | `specializeVariant` | function (exp async) | 80–105 | 1689 | `async specializeVariant(parent: ToolVariantDef, lin: ToolLineage): Promise<ToolVariantDef \| null>` | `speciation` | baseVariant, extractJsonObject, mutateWithModel, specializeShape | ← runEvolutionCycle (engine/speciation/views.ts) |
 | `paramVariant` | function (exp) | 112–121 | 657 | `paramVariant(parent: ToolVariantDef): ToolVariantDef \| null` | `speciation` | variantSkillSummary, baseVariant | ← runEvolutionCycle (engine/speciation/views.ts) · uses: variantSkillSummary |
 | `MUTATOR_SYSTEM` | const | 123–127 | 734 | `MUTATOR_SYSTEM = "You are the mutation operator for a tool-evolution system. You receive one JavaScript to…` | `speciation` | — | — |
-| `mutateWithModel` | function (async) | 129–152 | 896 | `async mutateWithModel(prompt: string): Promise<string \| null>` | `speciation`, `shared-contracts`, `learning-kernel` | operationalNumber, speciationConfig, honoApp | ← rewriteVariant, specializeVariant · uses: honoApp, operationalNumber, speciationConfig |
+| `mutateWithModel` | function (async) | 129–152 | 896 | `async mutateWithModel(prompt: string): Promise<string \| null>` | `speciation`, `shared-contracts`, `tool-plane-core` | operationalNumber, speciationConfig, honoApp | ← rewriteVariant, specializeVariant · uses: honoApp, operationalNumber, speciationConfig |
 | `extractJsonObject` | function | 154–161 | 362 | `extractJsonObject(text: string): Json \| null` | `speciation` | Parser.parse | ← rewriteVariant, specializeVariant |
 | `rewriteVariant` | function (exp async) | 165–192 | 1627 | `async rewriteVariant(parent: ToolVariantDef): Promise<ToolVariantDef \| null>` | `speciation`, `tool-plane-core` | variantSkillSummary, baseVariant, extractJsonObject, mutateWithModel, TOOL_SKILLS, skillSummary | ← runEvolutionCycle (engine/speciation/views.ts) · uses: TOOL_SKILLS, ?e, skillSummary, variantSkillSummary |

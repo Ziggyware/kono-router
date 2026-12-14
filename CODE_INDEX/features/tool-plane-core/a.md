@@ -4,15 +4,18 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
-- **Functions & symbols (6) by file:**
+- **Functions & symbols (7) by file:**
   - `tool-plane/args.ts`: `parseToolArguments` (L102–187), `extractJsonCandidate` (L28–67), `salvageScalars` (L72–97), `ParseStrategy` (L10–10), `ParseArgsResult` (L14–23)
   - `code-index/ast.ts`: `extractAst` (L132–509)
-- **Tests (9):**
+  - `routes/protocols/a2a.ts`: `persistTask` (L29–32)
+- **Tests (11):**
   - `tests/admin_fail_closed_test.ts :: KV write failure still applies in-process and reports durable: false`
   - `tests/admin_fail_closed_test.ts :: a KV refresh never clobbers an in-process disable/enable`
   - `tests/admin_fail_closed_test.ts :: admin routes fail closed when ADMIN_SECRET is unset, empty, or whitespace`
   - `tests/admin_fail_closed_test.ts :: disable applies to the next agent-loop dispatch immediately; enable restores it; KV persists`
   - `tests/admin_fail_closed_test.ts :: wrong secret is refused, correct secret is allowed, refusal leaks nothing`
+  - `tests/admin_password_test.ts :: bootstrap: first password saves with router key, then unlocks admin routes`
+  - `tests/admin_password_test.ts :: env ADMIN_SECRET: trailing whitespace no longer rejects the correct password`
   - `tests/agent_protocols_test.ts :: MCP tools/call runs a deterministic offline tool (get_time)`
   - `tests/agent_protocols_test.ts :: MCP tools/list mirrors /v1/tools with input schemas`
   - `tests/agent_read_loop_test.ts :: agent read-loop detection counts fresh identical results, not request IDs or alias spelling`

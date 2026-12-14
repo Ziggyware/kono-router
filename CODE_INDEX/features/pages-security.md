@@ -8,31 +8,35 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 
 Hono app assembly, CORS, body-size limits, constant-time admin guard, token-bucket rate limiting, rotating upstream headers, shared utilities and public pages (/pricing, /docs, /admin, /CHANGES.md, /ui/*).
 
-- **Entry points:** `GET /`, `GET /pricing`, `GET /docs`, `GET /openapi.json`, `GET /CHANGES.md`, `GET /admin`, `GET /component-map.json`, `GET /forge-docs`, `GET /health`, `GET /ui/:file`, `GET /v1/admin/environment`, `PUT /v1/admin/environment`
-- **Related features:** `routing-mesh`, `chat-completions`, `dashboard-shell`, `tool-plane-core`, `upstream-dispatch`
-- **Files (4):**
+- **Entry points:** `GET /`, `GET /pricing`, `GET /docs`, `GET /openapi.json`, `GET /CHANGES.md`, `GET /admin`, `GET /component-map.json`, `GET /forge-docs`, `GET /health`, `GET /ui/:file`, `GET /v1/admin/password/status`, `POST /v1/admin/password`
+- **Related features:** `routing-mesh`, `chat-completions`, `dashboard-shell`, `tool-plane-core`, `persistence`
+- **Files (6):**
   - `routes/pages.ts` — primary module
   - `engine/core.ts` — primary module
   - `util.ts` — primary module
   - `main.ts` — primary module
-- **Functions & symbols (48) by file:**
-  - `routes/pages.ts`: `registerPages` (L199–279), `stampedIndex` (L15–28), `GET /CHANGES.md` (L247–256), `GET /` (L217–225), `stampCache` (L14–14), `GET /health` (L278–278), `GET /ui/:file` (L229–244), `GET /component-map.json` (L263–272), `PRICING_HTML` (L34–94), `FORGE_DOCS_HTML` (L98–197), `GET /pricing` (L202–206), `GET /forge-docs` (L209–213), `GET /admin` (L275–275)
-  - `engine/core.ts`: `requireAdmin` (L185–195), `timingSafeCompare` (L77–90), `NATIVE_MODEL_HINTS` (L153–158), `checkRateLimit` (L96–112), `KV_PREFIX` (L13–13), `L1_TTL_MS` (L18–18), `TOOL_SKILL_TTL_MS` (L71–71), `pickOpenRouterKey` (L118–121), `SERVICE_JSON_FILE` (L127–127), `isServiceJsonFile` (L133–137), `freeTierConsume` (L164–174), `IMAGE_BLOCK_KV` (L200–200)
-  - `util.ts`: `errText` (L179–179), `buildRotatedHeaders` (L74–86), `logErr` (L176–176), `toolPlaneTotals` (L51–62), `learnCellKey` (L14–14), `tupleGlobalPosterior` (L21–28), `DEFAULT_UPSTREAM_UA` (L66–66), `isEndpointConfigured` (L164–172), `traceAttrs` (L246–253)
+  - `engine/admin-password.ts` — primary feature of warmAdminPassword
+  - `routes/admin-password.ts` — primary feature of registerAdminPasswordRoutes
+- **Functions & symbols (51) by file:**
+  - `routes/pages.ts`: `registerPages` (L199–279), `stampedIndex` (L15–28), `GET /health` (L278–278), `GET /CHANGES.md` (L247–256), `GET /` (L217–225), `stampCache` (L14–14), `GET /ui/:file` (L229–244), `GET /component-map.json` (L263–272), `PRICING_HTML` (L34–94), `FORGE_DOCS_HTML` (L98–197), `GET /pricing` (L202–206), `GET /forge-docs` (L209–213), `GET /admin` (L275–275)
+  - `engine/core.ts`: `requireAdmin` (L189–199), `timingSafeCompare` (L78–91), `NATIVE_MODEL_HINTS` (L154–159), `checkRateLimit` (L97–113), `KV_PREFIX` (L14–14), `L1_TTL_MS` (L19–19), `TOOL_SKILL_TTL_MS` (L72–72), `pickOpenRouterKey` (L119–122), `SERVICE_JSON_FILE` (L128–128), `isServiceJsonFile` (L134–138), `freeTierConsume` (L165–175), `IMAGE_BLOCK_KV` (L204–204)
+  - `util.ts`: `buildRotatedHeaders` (L74–86), `logErr` (L176–176), `toolPlaneTotals` (L51–62), `learnCellKey` (L14–14), `tupleGlobalPosterior` (L21–28), `DEFAULT_UPSTREAM_UA` (L66–66), `isEndpointConfigured` (L164–172), `traceAttrs` (L246–253)
+  - `engine/mesh/status.ts`: `buildHealthLite` (L18–38), `buildHealthPayload` (L41–118)
+  - `routes/admin-password.ts`: `registerAdminPasswordRoutes` (L29–102), `POST /v1/admin/password` (L36–101)
+  - `engine/admin-password.ts`: `warmAdminPassword` (L70–84), `verifyAdminCredential` (L129–133), `adminConfigured` (L87–89)
   - `engine/dispatch/normalize.ts`: `isAdminContext` (L54–60)
   - `routes/images.ts`: `registerImages` (L146–331)
-  - `engine/mesh/status.ts`: `buildHealthLite` (L17–36), `buildHealthPayload` (L39–115)
   - `routes/editor-assets.ts`: `editorCompilerAsset` (L23–43)
-  - `routes/environment.ts`: `registerEnvironmentRoutes` (L6–27)
   - `engine/registry.ts`: `loadTextFile` (L164–171)
-  - `main.ts`: `smallBodyLimit` (L63–63), `largeBodyLimit` (L65–65), `app` (L213–221)
+  - `main.ts`: `smallBodyLimit` (L67–67), `largeBodyLimit` (L69–69), `app` (L231–239)
   - `host/support.ts`: `errText` (L144–147)
+  - `routes/environment.ts`: `registerEnvironmentRoutes` (L6–27)
   - `constants.ts`: `encoder` (L31–31)
-  - `engine/mesh/delegation.ts`: `isDelegationBearer` (L285–288)
   - `engine/bandwidth.ts`: `STATIC_PATHS` (L34–42)
-- **Tests (115):**
+- **Tests (116):**
   - `tests/admin_fail_closed_test.ts :: admin routes fail closed when ADMIN_SECRET is unset, empty, or whitespace`
   - `tests/admin_fail_closed_test.ts :: wrong secret is refused, correct secret is allowed, refusal leaks nothing`
+  - `tests/admin_password_test.ts :: env ADMIN_SECRET: trailing whitespace no longer rejects the correct password`
   - `tests/agent_protocols_test.ts :: GET /.well-known/agent-card.json advertises KONO and its skills`
   - `tests/agent_protocols_test.ts :: MCP batch array body is rejected with -32600`
   - `tests/agent_protocols_test.ts :: MCP malformed JSON is rejected with -32700`
@@ -56,6 +60,8 @@ Hono app assembly, CORS, body-size limits, constant-time admin guard, token-buck
   - `tests/chat_patch_decision_endpoint_test.ts :: patch-decision: unknown run is 404; foreign owner sees no run`
   - `tests/chat_questions_test.ts :: ask_user: POST /v1/tools/execute runs it server-side (record-only)`
   - `tests/chat_questions_test.ts :: ask_user: registered in the toolbox, listed to models, NOT in the auto set`
+  - `tests/chat_resume_resilience_test.ts :: server: duplicate concurrent resume = one execution, second 409 with state`
+  - `tests/chat_resume_resilience_test.ts :: server: router 429 carries reason JSON + Retry-After (never bare)`
   - `tests/chat_resume_save_timeout_test.ts :: failed (not hung) resume save with no checkpoint names the save reason`
   - `tests/chat_resume_save_timeout_test.ts :: hanging resume save with a prior checkpoint ends with a best-effort resume frame, not a hang`
   - `tests/chat_resume_save_timeout_test.ts :: hanging resume save with no checkpoint at all ends with a clear save-failure error, not a hang`
@@ -69,6 +75,7 @@ Hono app assembly, CORS, body-size limits, constant-time admin guard, token-buck
   - `tests/chat_runs_resume_test.ts :: runs: POST resume on an unknown run is 404; on a completed run is 409`
   - `tests/chat_runs_resume_test.ts :: runs: list dedupes identical resumable payloads (retry pile collapses to the newest)`
   - `tests/chat_runs_resume_test.ts :: runs: reconcile endpoint marks an interrupted run ambiguous with an operator note`
+  - `tests/chat_runs_resume_test.ts :: runs: resume after a cut tool round carries turn options and never fails bare (live 2026-12-13 502)`
   - `tests/chat_settings_packet_c_test.ts :: packet C: GET /component-map.json serves the generated map`
   - `tests/conversations_test.ts :: body limits: large tool requests reach the handler while other routes remain bounded`
   - `tests/conversations_test.ts :: conversations: PUT then GET current round-trips identical messages`
@@ -82,7 +89,6 @@ Hono app assembly, CORS, body-size limits, constant-time admin guard, token-buck
   - `tests/delegation_token_test.ts :: 2. delegated request cannot use admin routes or admin tools`
   - `tests/delegation_token_test.ts :: 5. tampered token is rejected at the gate`
   - `tests/delegation_token_test.ts :: 8. specialist delegation token is admitted for streaming chat`
-  - `tests/dispatch_test.ts :: AI Horde image options, including a fixed seed, reach the upstream payload`
   - `tests/dispatch_test.ts :: GET /health exposes coverage and the ASCK control kernel without throwing`
   - `tests/dispatch_test.ts :: GET /v1/models advertises model-agnostic routing`
   - `tests/dispatch_test.ts :: Pollinations receives the configured image seed and dimensions`
@@ -98,7 +104,6 @@ Hono app assembly, CORS, body-size limits, constant-time admin guard, token-buck
   - `tests/dispatch_test.ts :: malformed / empty bodies are normalised instead of 400ing`
   - `tests/dispatch_test.ts :: parallel tool calls without upstream indices stream as distinct indexed calls`
   - `tests/dispatch_test.ts :: plain-text upstream answers are accepted`
-  - `tests/dispatch_test.ts :: protocol negotiation: stream:true 400s fall through to a JSON completion`
   - `tests/dispatch_test.ts :: streaming degradation is a valid 200 SSE stream, not a 502`
   - `tests/dispatch_test.ts :: traces record attempts and protocol negotiation; admin guard and live tail work`
   - `tests/editor_completion_test.ts :: HTML ID inference updates with workspace edits and avoids conflicting tags`
@@ -132,15 +137,14 @@ Hono app assembly, CORS, body-size limits, constant-time admin guard, token-buck
   - `tests/tool_plane_registry_test.ts :: admin tools refuse to execute without the secret and run with it`
   - `tests/tool_plane_streaming_test.ts :: a streaming round whose calls belong to the client is emitted buffered, not dropped`
   - `tests/tool_plane_streaming_test.ts :: assistant text streams before a tool-bearing generation finishes`
-  - `tests/tool_plane_streaming_test.ts :: streamed client tool calls still arrive as indexed deltas with finish_reason tool_calls`
   - `tests/tool_plane_test.ts :: a failed tool call goes back to the model as a tool message, never as a request error`
   - `tests/tool_plane_test.ts :: a round mixing built-in and client calls is handed back whole, never half-executed`
   - `tests/tool_plane_test.ts :: repaired tool arguments still execute and are attributed to the round`
   - `tests/tool_plane_test.ts :: the agent loop keeps going for several rounds and stops at the round cap`
   - `tests/tool_usage_admin_test.ts :: include_disabled=1 is admin-only: disabled tools listed marked, wire still hides them`
   - `tests/tool_usage_admin_test.ts :: non-admin callers get 403 on disable/enable`
-  - `tests/traces_grouping_test.ts :: agent.compile traces carry the hash with a session header and nothing without`
   - `tests/traces_grouping_test.ts :: images.generations traces carry the hash with a session header and nothing without`
+  - `tests/traces_grouping_test.ts :: live SSE frames carry the session on child spans before any root-only view`
   - `tests/traces_grouping_test.ts :: rag.http traces carry the hash with a session header and nothing without`
   - `tests/traces_grouping_test.ts :: tools.execute traces carry the hash with a session header and nothing without`
   - `tests/upstream_403_test.ts :: buildRotatedHeaders sends an honest API client UA, preserves provider UA overrides and auth`

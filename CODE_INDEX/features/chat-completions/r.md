@@ -4,16 +4,19 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (55) by file:**
-  - `routes/chat/runs.ts`: `buildResumeMessages` (L123–197), `resumeRequestMessages` (L201–230), `registerChatRuns` (L307–588), `GET /v1/chat/runs` (L309–328), `GET /v1/chat/runs/:id` (L330–351), `POST /v1/chat/runs/:id/resume` (L353–541), `POST /v1/chat/runs/:id/patch-decision` (L543–564), `POST /v1/chat/runs/:id/reconcile` (L566–587), `dedupeResumableManifests` (L290–305), `listOwnedRunManifests` (L261–283), `internalResumeCall` (L237–255), `degradedResume` (L62–74), `boundedResumeStep` (L35–57), `danglingCalls` (L85–118), `RESUME_STEP_TIMEOUT_MS` (L34–34), `ResumeMessages` (L76–80), `AnyMessage` (L82–82), `JSON_HEADERS` (L30–30), `Ctx` (L235–235)
+- **Functions & symbols (68) by file:**
+  - `routes/chat/runs.ts`: `buildResumeMessages` (L78–152), `resumeRequestMessages` (L156–185), `registerChatRuns` (L237–540), `GET /v1/chat/runs` (L239–258), `GET /v1/chat/runs/:id` (L260–281), `POST /v1/chat/runs/:id/resume` (L283–493), `POST /v1/chat/runs/:id/patch-decision` (L495–516), `POST /v1/chat/runs/:id/reconcile` (L518–539), `dedupeResumableManifests` (L220–235), `listOwnedRunManifests` (L191–213), `danglingCalls` (L40–73), `ResumeMessages` (L31–35), `AnyMessage` (L37–37), `JSON_HEADERS` (L29–29)
   - `routes/protocols/responses.ts`: `handleResponses` (L66–105), `responsesStream` (L110–192), `registerAgentProtocols` (L194–201), `responsesObject` (L15–34), `POST /v1/responses` (L200–200), `responsesMessages` (L39–64), `POST /a2a` (L199–199), `DEGRADED_ERROR` (L36–36), `GET /.well-known/agent-card.json` (L195–195), `POST /mcp` (L196–196), `GET /mcp` (L197–198)
-  - `routes/rag.ts`: `registerRagRoutes` (L143–429), `POST /v1/rag/backfill` (L189–247), `POST /v1/rag/search` (L314–401), `DELETE /v1/rag/collections/:name` (L414–428)
+  - `routes/chat/resume-guard.ts`: `registerActiveRun` (L117–124), `internalResumeCall` (L60–78), `tryAcquireResumeLock` (L99–103), `boundedResumeStep` (L28–43), `resumeFailure` (L45–53), `activeRuns` (L112–112), `drainActiveRuns` (L132–147), `installDrainHandlers` (L153–176), `resumeLocks` (L80–80), `withResumeLock` (L84–95), `RESUME_STEP_TIMEOUT_MS` (L27–27), `resumeLockHeld` (L105–107), `JSON_HEADERS` (L22–22), `Ctx` (L58–58), `DrainFlush` (L111–111), `activeRunCount` (L126–128), `drainInstalled` (L149–149)
+  - `routes/rag.ts`: `registerRagRoutes` (L148–474), `POST /v1/rag/backfill` (L194–260), `POST /v1/rag/search` (L359–446), `DELETE /v1/rag/collections/:name` (L459–473)
   - `toolbox/rag-backfill-runs.ts`: `defaultListRuns` (L53–143), `streamRuns` (L151–203), `reconstructToolCalls` (L208–256)
-  - `toolbox/rag-backfill.ts`: `getBackfillJob` (L176–186), `runBackfillJob` (L502–698), `createBackfillJob` (L139–174)
+  - `toolbox/rag-backfill-jobs.ts`: `getBackfillJob` (L112–122), `createBackfillJob` (L75–110)
   - `toolbox/rag-backfill-memory.ts`: `createMemoryGuard` (L70–125)
-  - `routes/chat/request-text.ts`: `userTextContext` (L2–6)
+  - `toolbox/rag-backfill.ts`: `runBackfillJob` (L440–669)
   - `toolbox/rag-backfill-deadline.ts`: `withBackfillDeadline` (L57–99)
-  - `toolbox/rag-backfill-boot.ts`: `isBackfillRunActive` (L82–84)
+  - `routes/chat/request-text.ts`: `userTextContext` (L2–6)
+  - `toolbox/rag-backfill-boot.ts`: `isBackfillRunActive` (L86–88)
+  - `toolbox/rag-backfill-control.ts`: `clearBackfillControl` (L83–85)
   - `toolbox/rag-backfill-types.ts`: `BACKFILL_SOURCES` (L23–32)
   - `routes/agent-run/route.ts`: `registerAgentRun` (L119–263), `POST /v1/agent/run` (L120–262)
   - `engine/dispatch/read-idle.ts`: `readIdleBody` (L38–156)
@@ -23,7 +26,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `toolbox/rag-ingest.ts`: `ingestChatTurn` (L526–528)
   - `engine/dispatch/reasoning.ts`: `shouldExposeReasoning` (L5–7)
   - `toolbox/rag-chunk-build.ts`: `buildChatChunks` (L80–128)
-- **Tests (50):**
+- **Tests (58):**
   - `tests/rag_api_test.ts :: RAG REST roundtrip: index, search, list, delete`
   - `tests/rag_api_test.ts :: remote embedding endpoint upgrades RAG indexing and search; dimension mismatch degrades to lexical`
   - `tests/rag_backfill_fix_test.ts :: rag backfill fix: caps persist on the job and bind a run that does not repeat them`
@@ -41,6 +44,14 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/rag_backfill_listing_test.ts :: rag backfill listing: maxRuns cap stops after one batched page`
   - `tests/rag_backfill_memory_test.ts :: backfill job: heap guard pauses under pressure, job completes`
   - `tests/rag_backfill_memory_test.ts :: memory guard: shrink then pause then recover, slice adapts`
+  - `tests/rag_backfill_pause_test.ts :: [ui] rag panel: job row shows pause/resume/cancel wired to the endpoints`
+  - `tests/rag_backfill_pause_test.ts :: backfill HTTP: list finds the job; pause/cancel/resume semantics over the wire`
+  - `tests/rag_backfill_pause_test.ts :: backfill cancel: terminal — never runs again, pause refused`
+  - `tests/rag_backfill_pause_test.ts :: backfill pause: finds the job across session namespaces via the index`
+  - `tests/rag_backfill_pause_test.ts :: backfill pause: stops mid-job, checkpoint intact, resume continues to done`
+  - `tests/rag_backfill_pause_test.ts :: boot sweep: paused/cancelled are held, never resumed; stale running still resumes`
+  - `tests/rag_backfill_pause_test.ts :: yield-to-chat: embedding windows wait out active chat + idle tail, then proceed`
+  - `tests/rag_backfill_pause_test.ts :: yield-to-chat: pause during a yield stops the job instead of trapping it`
   - `tests/rag_backfill_stall_test.ts :: rag backfill: poison runs are skipped and named; healthy runs land; job completes`
   - `tests/rag_backfill_test.ts :: rag backfill HTTP: POST starts a job, GET polls it to done`
   - `tests/rag_backfill_test.ts :: rag backfill: a second run is a free no-op (content-addressed dupes)`

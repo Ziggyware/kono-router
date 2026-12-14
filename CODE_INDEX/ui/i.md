@@ -13,7 +13,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 8 files.
 | `#93 ui/improvement-io.js` | 3738 | 50 | 7 | — | — Provides globals: `improvementCheck, improvementCurrent, improvementDiagnosticsValid, improvementFresh, improvementRegressed, improvementTool, improvementValidate` |
 | `#94 ui/improvement-commit.js` | 4938 | 85 | 3 | — | Persist the recovery journal BEFORE any server write. Writes and rollback // use the existing file-tool hash preconditions; they are not a transaction. Provides globals: `improvementCommit, improvementPublish, improvementRecover` |
 | `#95 ui/improvement.js` | 9523 | 129 | 4 | — | — Provides globals: `improvement, improvementJob, improvementRunLocked, improvementStage` |
-| `#96 ui/improvement-view.js` | 8705 | 107 | 5 | `chat-completions`, `dashboard-shell` | Exact line-oriented replacement diff: common prefix/suffix are retained; Provides globals: `improvementComparisonDiff, improvementRefresh, improvementRender, improvementRenderComparison, improvementView` |
+| `#96 ui/improvement-view.js` | 8705 | 107 | 5 | `dashboard-shell` | Exact line-oriented replacement diff: common prefix/suffix are retained; Provides globals: `improvementComparisonDiff, improvementRefresh, improvementRender, improvementRenderComparison, improvementView` |
 | `#101 ui/improvement-loop.js` | 1322 | 23 | 3 | — | Boost is explicitly started by the user; legacy automatic preferences are ignored. Provides globals: `improvementPreferences, improvementTick, improvementWaitReason` |
 | `ui/improvement-worker.js` | 2089 | 28 | 1 | — | Retain a handler on the early fetch rejection until a request arrives. |
 
@@ -23,11 +23,11 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 8 files.
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `improvementProposal` | function | 2–17 | 1439 | `improvementProposal(raw, before, profile = null)` | `chat-completions`, `tool-plane-core`, `persistence` | Parser.parse | — |
-| `improvementHash` | function (async) | 18–21 | 263 | `async improvementHash(source)` | — | — | ← boostValidate (ui/boost-source.js), improvementCommit (ui/improvement-commit.js), improvementRecover (ui/improvement-commit.js), improvementCurrent (ui/improvement-io.js) +1 |
-| `improvementRecord` | function | 22–32 | 1561 | `improvementRecord(value)` | — | — | ← improvementClear (ui/improvement-db.js), improvementLoad (ui/improvement-db.js), improvementStore (ui/improvement-db.js) · uses: ?c, ?s |
-| `improvementKey` | arrow | 33–33 | 73 | `improvementKey = (path)` | `dashboard-shell`, `chat-completions`, `workspace-vfs` | apiBase, sessionId | ← fixture (tests/improvement_fixture.mjs), safetyChecks (tests/improvement_safety.mjs), improvementPublish (ui/improvement-commit.js), improvementRun (ui/improvement-db.js) +6 · uses: apiBase, sessionId |
-| `improvementAppendVersion` | function | 38–48 | 518 | `improvementAppendVersion(record, snapshot)` | — | — | ← improvementCommit (ui/improvement-commit.js), improvementRunLocked (ui/improvement.js) |
+| `improvementProposal` | function | 2–17 | 1439 | `improvementProposal(raw, before, profile = null)` | `chat-completions`, `tool-plane-core`, `upstream-dispatch` | Parser.parse | — |
+| `improvementHash` | function (async) | 18–21 | 263 | `async improvementHash(source)` | — | — | ← boostValidate (ui/boost-source.js) |
+| `improvementRecord` | function | 22–32 | 1561 | `improvementRecord(value)` | — | — | uses: ?c, ?s |
+| `improvementKey` | arrow | 33–33 | 73 | `improvementKey = (path)` | `chat-completions`, `dashboard-shell`, `workspace-vfs` | apiBase, sessionId | ← fixture (tests/improvement_fixture.mjs), safetyChecks (tests/improvement_safety.mjs), improvementTick (ui/improvement-loop.js) · uses: apiBase, sessionId |
+| `improvementAppendVersion` | function | 38–48 | 518 | `improvementAppendVersion(record, snapshot)` | — | — | — |
 
 ### `ui/improvement-db.js` (3.1 KB, 62 lines)
 
@@ -35,31 +35,31 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 8 files.
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `improvementDB` | let | 3–3 | 13 | `improvementDB` | — | — | — |
 | `improvementDatabase` | function | 4–13 | 597 | `improvementDatabase()` | — | — | ← improvementLoad, improvementStore · uses: ?request |
-| `improvementLoad` | function (async) | 14–21 | 403 | `async improvementLoad(key)` | `workspace-vfs` | improvementRecord, improvementDatabase | ← fixture (tests/improvement_fixture.mjs), boostResetBudgets (ui/boost-run.js), boostPlan (ui/boost-source.js), improvementCommit (ui/improvement-commit.js) +2 · uses: improvementRecord, ?request |
-| `improvementStore` | function (async) | 22–36 | 701 | `async improvementStore(key, record)` | `chat-completions`, `workspace-studio`, `routing-mesh` | ChatLifetime.abort, store, improvementRecord, improvementDatabase | ← safetyChecks (tests/improvement_safety.mjs), boostResetBudgets (ui/boost-run.js), improvementCommit (ui/improvement-commit.js), improvementRecover (ui/improvement-commit.js) +2 · uses: improvementRecord, ?read, store, ?tx |
-| `improvementExclusive` | function (async) | 38–47 | 584 | `async improvementExclusive(key, work)` | `chat-completions`, `tool-plane-core`, `persistence` | Parser.parse | ← boostResetBudgets (ui/boost-run.js), boostStart (ui/boost-run.js), improvementClear, improvementRun |
-| `improvementRun` | function (async) | 48–54 | 430 | `async improvementRun(action = 'improve', index = null)` | `chat-completions`, `workspace-vfs`, `dashboard-shell` | improvementKey, improvementExclusive | ← fixture (tests/improvement_fixture.mjs) · uses: ?improvement, improvementKey, ?improvementRender, ?improvementRunLocked, wsp |
-| `improvementClear` | function (async) | 55–61 | 293 | `async improvementClear(key, record)` | `chat-completions` | improvementRecord, improvementExclusive, improvementStore | uses: improvementRecord, ?next |
+| `improvementLoad` | function (async) | 14–21 | 403 | `async improvementLoad(key)` | — | improvementDatabase | ← fixture (tests/improvement_fixture.mjs), boostResetBudgets (ui/boost-run.js) · uses: ?improvementRecord, ?request |
+| `improvementStore` | function (async) | 22–36 | 701 | `async improvementStore(key, record)` | `chat-completions`, `workspace-studio`, `routing-mesh` | ChatLifetime.abort, store, improvementDatabase | ← safetyChecks (tests/improvement_safety.mjs), boostResetBudgets (ui/boost-run.js), improvementClear · uses: ?improvementRecord, ?read, store, ?tx |
+| `improvementExclusive` | function (async) | 38–47 | 584 | `async improvementExclusive(key, work)` | `chat-completions`, `tool-plane-core`, `upstream-dispatch` | Parser.parse | ← boostResetBudgets (ui/boost-run.js), boostStart (ui/boost-run.js), improvementClear, improvementRun |
+| `improvementRun` | function (async) | 48–54 | 430 | `async improvementRun(action = 'improve', index = null)` | `chat-completions` | improvementExclusive | ← fixture (tests/improvement_fixture.mjs) · uses: ?improvement, ?improvementKey, ?improvementRender, ?improvementRunLocked, wsp |
+| `improvementClear` | function (async) | 55–61 | 293 | `async improvementClear(key, record)` | `chat-completions` | improvementExclusive, improvementStore | uses: ?improvementRecord, ?next |
 
 ### `ui/improvement-io.js` (3.7 KB, 50 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `improvementFresh` | function | 1–4 | 453 | `improvementFresh(job, enabled = false)` | `dashboard-shell`, `chat-completions`, `workspace-vfs` | improvementKey | ← improvementCommit (ui/improvement-commit.js), improvementRecover (ui/improvement-commit.js), improvementRunLocked (ui/improvement.js) · uses: ?boostFresh, chatCtl, current, improvementKey, preferences, wsp |
-| `improvementTool` | function (async) | 5–11 | 454 | `async improvementTool(job, name, args)` | `dashboard-shell`, `chat-completions`, `tool-plane-core` | req, improvementKey | ← boostValidate (ui/boost-source.js), improvementCommit (ui/improvement-commit.js), improvementRecover (ui/improvement-commit.js), improvementCheck +1 · uses: improvementKey, req |
-| `improvementCurrent` | function (async) | 12–16 | 439 | `async improvementCurrent(job)` | — | improvementHash, improvementTool | ← improvementCommit (ui/improvement-commit.js), improvementRecover (ui/improvement-commit.js), improvementRunLocked (ui/improvement.js) · uses: improvementHash |
-| `improvementCheck` | function (async) | 17–24 | 478 | `async improvementCheck(job)` | — | improvementDiagnosticsValid, improvementTool | ← improvementCommit (ui/improvement-commit.js), improvementRunLocked (ui/improvement.js) |
-| `improvementRegressed` | function | 25–29 | 339 | `improvementRegressed(before, after)` | — | — | ← boostValidate (ui/boost-source.js), improvementCommit (ui/improvement-commit.js) · uses: ?d |
-| `improvementValidate` | function | 30–45 | 1032 | `improvementValidate(job, after)` | `chat-completions`, `workspace-vfs`, `workspace-studio` | globalThis.konoTiming | ← boostValidate (ui/boost-source.js) · uses: ?canceled, ?data, ?e, ?worker |
-| `improvementDiagnosticsValid` | function | 47–49 | 535 | `improvementDiagnosticsValid(r)` | — | — | ← boostValidate (ui/boost-source.js), improvementCheck · uses: ?d |
+| `improvementFresh` | function | 1–4 | 453 | `improvementFresh(job, enabled = false)` | — | — | uses: ?boostFresh, chatCtl, current, ?improvementKey, preferences, wsp |
+| `improvementTool` | function (async) | 5–11 | 454 | `async improvementTool(job, name, args)` | `dashboard-shell`, `tool-plane-core`, `chat-completions` | req | ← improvementCheck, improvementCurrent · uses: ?improvementKey, req |
+| `improvementCurrent` | function (async) | 12–16 | 439 | `async improvementCurrent(job)` | — | improvementTool | uses: ?improvementHash |
+| `improvementCheck` | function (async) | 17–24 | 478 | `async improvementCheck(job)` | — | improvementDiagnosticsValid, improvementTool | — |
+| `improvementRegressed` | function | 25–29 | 339 | `improvementRegressed(before, after)` | — | — | uses: ?d |
+| `improvementValidate` | function | 30–45 | 1032 | `improvementValidate(job, after)` | `chat-completions`, `workspace-vfs`, `workspace-studio` | globalThis.konoTiming | uses: ?canceled, ?data, ?e, ?worker |
+| `improvementDiagnosticsValid` | function | 47–49 | 535 | `improvementDiagnosticsValid(r)` | — | — | ← improvementCheck · uses: ?d |
 
 ### `ui/improvement-commit.js` (4.8 KB, 85 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `improvementCommit` | function (async) | 3–50 | 2759 | `async improvementCommit(job, record, target, baseline, cursor = null)` | — | improvementPublish, improvementAppendVersion, improvementHash, improvementLoad, improvementStore, improvementCheck +4 | ← improvementRunLocked (ui/improvement.js) · uses: improvementAppendVersion, improvementCheck, improvementCurrent, improvementFresh, improvementHash, improvementLoad, improvementRegressed, ?improvementStage |
-| `improvementPublish` | function | 51–65 | 889 | `improvementPublish(job, snapshot)` | `workspace-vfs` | improvementKey, wspPanes | ← improvementCommit, improvementRecover · uses: ?improvement, improvementKey, wsp, wspPanes |
-| `improvementRecover` | function (async) | 66–84 | 1132 | `async improvementRecover(job, record)` | — | improvementPublish, improvementHash, improvementStore, improvementCurrent, improvementFresh, improvementTool | ← improvementRunLocked (ui/improvement.js) · uses: improvementCurrent, improvementFresh, improvementHash, ?improvementRender, improvementStore, improvementTool |
+| `improvementCommit` | function (async) | 3–50 | 2759 | `async improvementCommit(job, record, target, baseline, cursor = null)` | — | improvementPublish | uses: ?improvementAppendVersion, ?improvementCheck, ?improvementCurrent, ?improvementFresh, ?improvementHash, ?improvementLoad, ?improvementRegressed, ?improvementStage |
+| `improvementPublish` | function | 51–65 | 889 | `improvementPublish(job, snapshot)` | `workspace-vfs` | wspPanes | ← improvementCommit, improvementRecover · uses: ?improvement, ?improvementKey, wsp, wspPanes |
+| `improvementRecover` | function (async) | 66–84 | 1132 | `async improvementRecover(job, record)` | — | improvementPublish | uses: ?improvementCurrent, ?improvementFresh, ?improvementHash, ?improvementRender, ?improvementStore, ?improvementTool |
 
 ### `ui/improvement.js` (9.3 KB, 129 lines)
 
@@ -68,8 +68,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 8 files.
 | `improvement` | const | 1–1 | 121 | `improvement = { job: null, applying: false, lastInput: Date.now(), next: 0, note: 'No passes scheduled'…` | — | — | — |
 | `globalThis.improvementSaving` | method | 2–2 | 70 | `globalThis.improvementSaving = () => Boolean(improvement.job?.saving);` | `workspace-vfs` | — | ← wspSaveFile (ui/workspace-analyze.js) |
 | `improvementStage` | function | 3–8 | 167 | `improvementStage(job, stage)` | — | — | ← improvementRunLocked · uses: ?boostRenderRun, ?improvementRender |
-| `improvementJob` | function | 9–14 | 562 | `improvementJob(options = {})` | `dashboard-shell`, `chat-completions`, `workspace-vfs` | BOOST_SOURCE, boostParse, $, apiBase, improvementKey | ← improvementRunLocked · uses: $, BOOST_SOURCE, apiBase, boostConfig, ?boostFileJob, boostParse, chatCtl, improvementKey |
-| `improvementRunLocked` | function (async) | 15–128 | 8591 | `async improvementRunLocked(action = 'improve', targetIndex = null, options = {})` | `workspace-vfs`, `chat-completions`, `dashboard-shell` | improvementRequest, improvementCommit, improvementRecover, improvementAppendVersion, improvementHash, improvementLoad +8 | ← boostStart (ui/boost-run.js) · uses: ?boostSession, ?boostValidate, ?c, ?d, improvementAppendVersion, improvementCheck, improvementCommit, improvementCurrent |
+| `improvementJob` | function | 9–14 | 562 | `improvementJob(options = {})` | `dashboard-shell`, `chat-completions`, `workspace-vfs` | BOOST_SOURCE, boostParse, $, apiBase | ← improvementRunLocked · uses: $, BOOST_SOURCE, apiBase, boostConfig, ?boostFileJob, boostParse, chatCtl, ?improvementKey |
+| `improvementRunLocked` | function (async) | 15–128 | 8591 | `async improvementRunLocked(action = 'improve', targetIndex = null, options = {})` | `workspace-vfs`, `dashboard-shell`, `workspace-studio` | improvementJob, improvementStage, wspProbe, wsRefresh | uses: ?boostSession, ?boostValidate, ?c, ?d, ?improvementAppendVersion, ?improvementCheck, ?improvementCommit, ?improvementCurrent |
 
 ### `ui/improvement-view.js` (8.5 KB, 107 lines)
 
@@ -78,17 +78,17 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 8 files.
 | `improvementComparisonDiff` | function | 4–10 | 453 | `improvementComparisonDiff(before, after)` | — | — | ← improvementRenderComparison |
 | `improvementRenderComparison` | function | 11–33 | 2108 | `improvementRenderComparison(record, running)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, improvementComparisonDiff | ← improvementRender · uses: $, ?button, ?c, ?diff, ?reason, ?section, ?title |
 | `improvementView` | let | 34–34 | 54 | `improvementView = { key: '', record: null, error: '' }` | — | — | — |
-| `improvementRender` | function | 35–66 | 2648 | `improvementRender()` | `chat-completions`, `dashboard-shell`, `workspace-studio` | $, $$, improvementRenderComparison | ← boostStart (ui/boost-run.js), boostStop (ui/boost-run.js), improvementPreferences (ui/improvement-loop.js), improvementTick (ui/improvement-loop.js) +1 · uses: $, $$, ?boostActivityRender, ?boostSession, improvement, ?improvementWaitReason |
-| `improvementRefresh` | function (async) | 67–81 | 561 | `async improvementRefresh()` | `dashboard-shell`, `chat-completions`, `workspace-vfs` | $, improvementKey, improvementLoad, improvementRender | ← globalThis.improvementUI · uses: $, improvementKey, improvementLoad, wsp |
-| `globalThis.improvementUI` | method | 82–89 | 1397 | `globalThis.improvementUI = (ed, path) => { if (improvementView.key !== improvementKey(path)) { improvement.blocked = false; improvement.lastInput = Date.now(); improvementView = {…` | `chat-completions`, `workspace-vfs`, `routing-mesh` | ChatLifetime.abort, improvementKey, improvementRefresh | ← wspRenderEditor (ui/workspace-editor.js) · uses: improvement, improvementKey |
+| `improvementRender` | function | 35–66 | 2648 | `improvementRender()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, $$, improvementRenderComparison | ← improvementRefresh · uses: $, $$, ?boostActivityRender, ?boostSession, ?improvement, ?improvementWaitReason |
+| `improvementRefresh` | function (async) | 67–81 | 561 | `async improvementRefresh()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, improvementRender | ← globalThis.improvementUI · uses: $, ?improvementKey, ?improvementLoad, wsp |
+| `globalThis.improvementUI` | method | 82–89 | 1397 | `globalThis.improvementUI = (ed, path) => { if (improvementView.key !== improvementKey(path)) { improvement.blocked = false; improvement.lastInput = Date.now(); improvementView = {…` | `chat-completions`, `workspace-vfs`, `routing-mesh` | ChatLifetime.abort, improvementRefresh | ← wspRenderEditor (ui/workspace-editor.js) · uses: ?improvement, ?improvementKey |
 
 ### `ui/improvement-loop.js` (1.3 KB, 23 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `improvementWaitReason` | function | 2–13 | 692 | `improvementWaitReason()` | — | — | uses: chatCtl, current, improvement, wsp |
-| `improvementPreferences` | function | 14–14 | 58 | `improvementPreferences()` | — | improvementRender | uses: improvementRender |
-| `improvementTick` | function | 16–20 | 280 | `improvementTick()` | `chat-completions`, `routing-mesh`, `agent-orchestration` | ChatLifetime.abort, improvementKey, improvementRender | ← safetyChecks (tests/improvement_safety.mjs) · uses: chatCtl, current, improvement, improvementKey, improvementRender, wsp |
+| `improvementPreferences` | function | 14–14 | 58 | `improvementPreferences()` | — | — | uses: ?improvementRender |
+| `improvementTick` | function | 16–20 | 280 | `improvementTick()` | `chat-completions`, `routing-mesh`, `agent-orchestration` | ChatLifetime.abort, improvementKey | ← safetyChecks (tests/improvement_safety.mjs) · uses: chatCtl, current, improvement, improvementKey, ?improvementRender, wsp |
 
 ### `ui/improvement-worker.js` (2.0 KB, 28 lines)
 

@@ -42,7 +42,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 ### `tests/chat_lifetime_test.ts` (16 tests)
 
-Covers: `chat-completions`, `routing-mesh`, `agent-orchestration`, `wire-hygiene`, `pages-security`, `dashboard-shell`, `learning-kernel`, `upstream-dispatch`
+Covers: `chat-completions`, `routing-mesh`, `agent-orchestration`, `wire-hygiene`, `tool-plane-core`, `pages-security`, `learning-kernel`, `agent-loop`
 
 - L31 `hung preflight obeys the shared wall budget and cannot resume after late completion` → `chat-completions`, `routing-mesh`, `agent-orchestration`
 - L46 `resolved mode charges elapsed setup time and never restarts the clock` → `chat-completions`, `routing-mesh`, `agent-orchestration`
@@ -50,13 +50,13 @@ Covers: `chat-completions`, `routing-mesh`, `agent-orchestration`, `wire-hygiene
 - L70 `already-disconnected requests never start work; dispose removes client listener` → `chat-completions`, `routing-mesh`, `agent-orchestration`
 - L79 `cancellation bounds an uncooperative tool and prevents a second round` → `chat-completions`, `agent-orchestration`, `routing-mesh`
 - L91 `optional preflight cancels its local signal and clears its timer` → `chat-completions`, `routing-mesh`, `agent-orchestration`
-- L101 `keepalive does not extend the wall budget even when the source hangs` → `chat-completions`, `wire-hygiene`, `routing-mesh`
+- L101 `keepalive does not extend the wall budget even when the source hangs` → `chat-completions`, `wire-hygiene`, `tool-plane-core`
 - L111 `SSE body cancellation aborts immediately during pending source next` → `chat-completions`, `wire-hygiene`, `pages-security`
-- L120 `buffered whitespace terminates with JSON budget error for hung generation` → `chat-completions`, `dashboard-shell`, `learning-kernel`
-- L130 `buffered early budget exhaustion is explicit 504 and successful results stay intact` → `chat-completions`, `learning-kernel`, `upstream-dispatch`
-- L139 `buffered cancellation clears whitespace timer and consumes late rejection` → `chat-completions`, `learning-kernel`, `upstream-dispatch`
+- L120 `buffered whitespace terminates with JSON budget error for hung generation` → `chat-completions`, `learning-kernel`, `agent-loop`
+- L130 `buffered early budget exhaustion is explicit 504 and successful results stay intact` → `chat-completions`, `learning-kernel`, `agent-loop`
+- L139 `buffered cancellation clears whitespace timer and consumes late rejection` → `chat-completions`, `learning-kernel`, `agent-loop`
 - L152 `successful SSE completes without cancellation error and clears lifetime` → `chat-completions`, `wire-hygiene`, `pages-security`
 - L159 `one shared wall budget replaces the per-mode deadlines: 1800s default, stale overrides inert` → `chat-completions`
 - L183 `the shared budget caps total wall time across continuations: no stacking` → `chat-completions`, `routing-mesh`, `agent-orchestration`
-- L219 `keepalive frames a generator error instead of ending silently` → `chat-completions`, `wire-hygiene`, `routing-mesh`
+- L219 `keepalive frames a generator error instead of ending silently` → `chat-completions`, `wire-hygiene`, `tool-plane-core`
 - L232 `chatEventBody closes with a terminal frame on source error` → `chat-completions`, `wire-hygiene`, `pages-security`

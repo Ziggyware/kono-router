@@ -10,7 +10,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | --- | ---: | ---: | ---: | --- | --- |
 | `toolbox/ask-user.ts` | 5931 | 149 | 4 | `toolbox-builtins` | ask_user — ask the user a structured question and wait for the answer. // // Wait-for-human (Packet A): when the caller opts in (`kono_ask_user: // true`, sent by the dashboard) on a streaming chat turn, the stream loop // holds this call instead of executing it: the question is  Exports: `ASK_USER_OPTIONS_MAX, ASK_USER_OPTION_MAX, ASK_USER_QUESTION_MAX, AskUserAck, AskUserArgs, AskUserKind, askUserAck, askUserTool`… |
 | `toolbox/files/ast-parse.ts` | 10065 | 328 | 10 | `toolbox-builtins` | — Exports: `Parsed, SymbolInfo, matches, parse, publicSymbol, readSource` |
-| `toolbox/files/ast-tools.ts` | 18014 | 489 | 4 | `toolbox-builtins` | — Exports: `astFileTools` |
+| `toolbox/files/ast-tools.ts` | 18080 | 489 | 4 | `toolbox-builtins` | — Exports: `astFileTools` |
 
 ## Symbols
 
@@ -52,7 +52,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `matches` | function (exp) | 309–313 | 192 | `matches(symbols: SymbolInfo[], selector: string): SymbolInfo[]` | `toolbox-builtins` | — | uses: ?s |
 | `readSource` | function (exp async) | 314–327 | 516 | `async readSource(s: ReturnType<typeof store>, path: string): Promise<{ manifest: Manifest; content: string }>` | `toolbox-builtins` | CODE_FILE, manifest, readAll, text | uses: manifest, readAll, text |
 
-### `toolbox/files/ast-tools.ts` (17.6 KB, 489 lines)
+### `toolbox/files/ast-tools.ts` (17.7 KB, 489 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -64,4 +64,4 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `indentOf` | function | 45–48 | 195 | `indentOf(textValue: string, pos: number): string` | `toolbox-builtins` | — | — |
 | `indentPayload` | function | 49–60 | 501 | `indentPayload(raw: string, base: string, eol: string): string` | `toolbox-builtins` | — | uses: ?l, ?line |
 | `clipUtf8` | function | 61–77 | 484 | `clipUtf8(value: string, maxBytes: number): { text: string; truncated: boolean }` | `toolbox-builtins` | — | — |
-| `astFileTools` | const (exp) | 79–488 | 15255 | `astFileTools: ToolSpec[] = [ { name: "fs_outline", kind: "files", aliases: ["file_outline", "outline_file", "fs_symb…` | `toolbox-builtins` | — | — |
+| `astFileTools` | const (exp) | 79–488 | 15321 | `astFileTools: ToolSpec[] = [ { name: "fs_outline", parallelizable: true, kind: "files", aliases: ["file_outline", "o…` | `toolbox-builtins` | — | — |

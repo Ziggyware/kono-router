@@ -187,15 +187,15 @@ Covers: `chat-completions`
 
 ### `tests/chat_tasks_questions_persistence_test.ts` (7 tests)
 
-Covers: `chat-completions`, `tool-plane-core`, `dashboard-shell`, `workspace-vfs`, `workspace-studio`
+Covers: `chat-completions`, `tool-plane-core`, `upstream-dispatch`, `workspace-studio`, `dashboard-shell`
 
-- L62 `tasks + questions round-trip through save and load with status, id and answer intact` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
-- L107 `old payloads without tasks or questions load exactly as before, no field invented` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
-- L141 `re-save of an already-summarised snapshot is byte-identical` → `chat-completions`, `workspace-vfs`, `tool-plane-core`
-- L184 `live tasks/questions win over a stored timeline; restore never clobbers live fields` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
-- L211 `caps enforced: 51st task and 11th question dropped, over-long text truncated with a marker` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
+- L62 `tasks + questions round-trip through save and load with status, id and answer intact` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L107 `old payloads without tasks or questions load exactly as before, no field invented` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L141 `re-save of an already-summarised snapshot is byte-identical` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L184 `live tasks/questions win over a stored timeline; restore never clobbers live fields` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L211 `caps enforced: 51st task and 11th question dropped, over-long text truncated with a marker` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
 - L247 `malformed entries are dropped, never repaired with an invented value` → `chat-completions`
-- L277 `mid-stream save during a task-status update leaves live display state identical` → `chat-completions`, `workspace-studio`, `workspace-vfs`
+- L277 `mid-stream save during a task-status update leaves live display state identical` → `chat-completions`, `workspace-studio`, `dashboard-shell`
 
 ### `tests/chat_tasks_test.ts` (15 tests)
 

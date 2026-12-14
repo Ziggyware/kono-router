@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
 | `tests/chat_fastfail_followups_test.ts` | 11835 | 232 | 10 | `chat-completions` | — |
-| `tests/chat_fastfail_packet_c_test.ts` | 15120 | 361 | 11 | `chat-completions` | — |
+| `tests/chat_fastfail_packet_c_test.ts` | 15388 | 363 | 11 | `chat-completions` | — |
 | `tests/chat_fastfail_test.ts` | 8258 | 159 | 3 | — | — |
 
 ## Symbols
@@ -38,16 +38,16 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `test: F10: streamedToolCallsToPending keeps client-seen ids and partial args` | effect | 205–212 | 506 | `test("F10: streamedToolCallsToPending keeps client-seen ids and partial args", () => { const pending = streamedToolCallsToPending([ { index: 1, function: { name: "fs_write", argum…` | `chat-completions` | streamedToolCallsToPending, assert | uses: streamedToolCallsToPending |
 | `test: F10: cutoff mid-tool-call checkpoints the call as pending` | effect (async) | 214–231 | 807 | `test("F10: cutoff mid-tool-call checkpoints the call as pending", async () => { const h = makeHarness([{ cand: candA, up: fakeUp( [{ toolCalls: [{ index: 0, id: "call_streamed_1",…` | `chat-completions` | loadRunCheckpoint, assert, fakeUp, makeHarness | uses: loadRunCheckpoint, ?x |
 
-### `tests/chat_fastfail_packet_c_test.ts` (14.8 KB, 361 lines)
+### `tests/chat_fastfail_packet_c_test.ts` (15.0 KB, 363 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `assert` | function | 32–34 | 111 | `assert(ok: unknown, message = "assertion failed"): asserts ok` | `chat-completions` | — | ← test: empty-completion re-dispatch is capped at 3 with a clear enriched error, test: enriched error names provider/tuple/tier/attempts/kind in the message text and as fields, test: first usable output disarms the hard bound; the wall budget still governs, test: hard bound aborts a run with no usable output as a timeout, not budget exhaustion +7 |
+| `assert` | function | 32–34 | 111 | `assert(ok: unknown, message = "assertion failed"): asserts ok` | `chat-completions` | — | ← test: empty completions fail over across providers past the old cap of 3, then succeed, test: enriched error names provider/tuple/tier/attempts/kind in the message text and as fields, test: first usable output disarms the hard bound; the wall budget still governs, test: hard bound aborts a run with no usable output as a timeout, not budget exhaustion +7 |
 | `delay` | arrow | 35–35 | 67 | `delay = (ms: number)` | — | — | ← test: first usable output disarms the hard bound; the wall budget still governs, test: hard bound aborts a run with no usable output as a timeout, not budget exhaustion |
 | `test` | arrow | 36–37 | 157 | `test = (name: string, fn: () => Promise<void> \| void)` | — | — | ← test: hard bound aborts a run with no usable output as a timeout, not budget exhaustion |
-| `withEnv` | function | 39–49 | 322 | `withEnv(key: string, value: string \| undefined, fn: () => void): void` | — | — | ← test: hard bound defaults to 105s, honours env, rejects invalid values, test: silence budget defaults to 30s, honours env, rejects invalid values |
+| `withEnv` | function | 39–49 | 322 | `withEnv(key: string, value: string \| undefined, fn: () => void): void` | — | — | ← test: hard bound defaults to 900s (try-all-providers), honours env, rejects invalid values, test: silence budget defaults to 30s, honours env, rejects invalid values |
 | `test: silence budget defaults to 30s, honours env, rejects invalid values` | effect | 53–65 | 608 | `test("silence budget defaults to 30s, honours env, rejects invalid values", () => { withEnv("KONO_UPSTREAM_SILENCE_BUDGET_MS", undefined, () => { assert(upstreamSilenceBudgetMs() …` | `chat-completions` | upstreamSilenceBudgetMs, assert, withEnv | uses: upstreamSilenceBudgetMs |
-| `test: hard bound defaults to 105s, honours env, rejects invalid values` | effect | 67–79 | 597 | `test("hard bound defaults to 105s, honours env, rejects invalid values", () => { withEnv("KONO_NO_USABLE_OUTPUT_MS", undefined, () => { assert(noUsableOutputHardBoundMs() === 105_…` | `chat-completions` | noUsableOutputHardBoundMs, assert, withEnv | uses: noUsableOutputHardBoundMs |
+| `test: hard bound defaults to 900s (try-all-providers), honours env, rejects invalid values` | effect | 67–79 | 617 | `test("hard bound defaults to 900s (try-all-providers), honours env, rejects invalid values", () => { withEnv("KONO_NO_USABLE_OUTPUT_MS", undefined, () => { assert(noUsableOutputHa…` | `chat-completions` | noUsableOutputHardBoundMs, assert, withEnv | uses: noUsableOutputHardBoundMs |
 | `test: isUpstreamSilenceTimeout matches only the silence-budget abort` | effect | 81–88 | 547 | `test("isUpstreamSilenceTimeout matches only the silence-budget abort", () => { assert(isUpstreamSilenceTimeout(new Error("TIMEOUT_UPSTREAM_SILENCE: 30000ms"))); assert(isUpstreamS…` | `chat-completions` | isUpstreamSilenceTimeout, assert | uses: isUpstreamSilenceTimeout |
 | `test: hard bound aborts a run with no usable output as a timeout, not budget exhaustion` | effect (async) | 92–122 | 1709 | `test("hard bound aborts a run with no usable output as a timeout, not budget exhaustion", async () => { const prevWall = Deno.env.get("KONO_RUN_WALL_BUDGET_MS"); const prevBound =…` | `chat-completions` | ChatLifetime.dispose, assert, delay, test | uses: ChatLifetime |
 | `test: first usable output disarms the hard bound; the wall budget still governs` | effect (async) | 124–148 | 1118 | `test("first usable output disarms the hard bound; the wall budget still governs", async () => { const prevWall = Deno.env.get("KONO_RUN_WALL_BUDGET_MS"); const prevBound = Deno.en…` | `chat-completions` | ChatLifetime.dispose, ChatLifetime.markUsableOutput, assert, delay | uses: ChatLifetime |
@@ -62,11 +62,11 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `fakeSpan.child` | method | 207–207 | 21 | `child: () => fakeSpan` | `chat-completions` | — | — |
 | `candA` | const | 210–210 | 79 | `candA = { tupleId: "prov-a/model-x", providerId: "prov-a", modelId: "model-x" }` | `chat-completions` | — | — |
 | `candB` | const | 211–211 | 79 | `candB = { tupleId: "prov-b/model-y", providerId: "prov-b", modelId: "model-y" }` | `chat-completions` | — | — |
-| `fakeUp` | function | 213–224 | 287 | `fakeUp(head: any[], tailDeltas: any[], tailErr?: Error): any` | `chat-completions` | — | ← test: empty-completion re-dispatch is capped at 3 with a clear enriched error, test: mid-stream error with zero committed text fails over once, then succeeds, test: tail abort on TIMEOUT_UPSTREAM_SILENCE with committed text resumes, never errors |
-| `makeHarness` | function | 226–319 | 2649 | `makeHarness(dispatchQueue: Array<any \| Error>)` | `chat-completions`, `learning-kernel` | ChatLifetime.dispose, streamChatSse | ← test: empty-completion re-dispatch is capped at 3 with a clear enriched error, test: mid-stream error with zero committed text fails over once, then succeeds, test: tail abort on TIMEOUT_UPSTREAM_SILENCE with committed text resumes, never errors · uses: ChatLifetime, ?next, streamChatSse |
+| `fakeUp` | function | 213–224 | 287 | `fakeUp(head: any[], tailDeltas: any[], tailErr?: Error): any` | `chat-completions` | — | ← test: empty completions fail over across providers past the old cap of 3, then succeed, test: mid-stream error with zero committed text fails over once, then succeeds, test: tail abort on TIMEOUT_UPSTREAM_SILENCE with committed text resumes, never errors |
+| `makeHarness` | function | 226–319 | 2649 | `makeHarness(dispatchQueue: Array<any \| Error>)` | `chat-completions`, `learning-kernel` | ChatLifetime.dispose, streamChatSse | ← test: empty completions fail over across providers past the old cap of 3, then succeed, test: mid-stream error with zero committed text fails over once, then succeeds, test: tail abort on TIMEOUT_UPSTREAM_SILENCE with committed text resumes, never errors · uses: ChatLifetime, ?next, streamChatSse |
 | `test: tail abort on TIMEOUT_UPSTREAM_SILENCE with committed text resumes, never errors` | effect (async) | 321–334 | 635 | `test("tail abort on TIMEOUT_UPSTREAM_SILENCE with committed text resumes, never errors", async () => { const h = makeHarness([{ cand: candA, up: fakeUp( [{ content: "Partial answe…` | `chat-completions` | assert, fakeUp, makeHarness | — |
 | `test: mid-stream error with zero committed text fails over once, then succeeds` | effect (async) | 336–348 | 932 | `test("mid-stream error with zero committed text fails over once, then succeeds", async () => { const answer = "A complete answer with enough plain text to finish cleanly and final…` | `chat-completions` | assert, fakeUp, makeHarness | — |
-| `test: empty-completion re-dispatch is capped at 3 with a clear enriched error` | effect (async) | 350–360 | 757 | `test("empty-completion re-dispatch is capped at 3 with a clear enriched error", async () => { const empty = () => ({ cand: candA, up: fakeUp([], []) }); const h = makeHarness([emp…` | `chat-completions` | assert, fakeUp, makeHarness | — |
+| `test: empty completions fail over across providers past the old cap of 3, then succeed` | effect (async) | 350–362 | 998 | `test("empty completions fail over across providers past the old cap of 3, then succeed", async () => { // Try ALL providers: an empty completion is one provider's failure, // not …` | `chat-completions` | assert, fakeUp, makeHarness | — |
 
 ### `tests/chat_fastfail_test.ts` (8.1 KB, 159 lines)
 
@@ -88,9 +88,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 
 ### `tests/chat_fastfail_followups_test.ts` (7 tests)
 
-Covers: `chat-completions`, `routing-mesh`, `agent-orchestration`, `upstream-dispatch`, `learning-kernel`, `persistence`
+Covers: `chat-completions`, `routing-mesh`, `upstream-dispatch`, `learning-kernel`, `persistence`
 
-- L37 `F3: reasoning mode defaults to 90s silence budget; explicit env wins` → `chat-completions`, `routing-mesh`, `agent-orchestration`
+- L37 `F3: reasoning mode defaults to 90s silence budget; explicit env wins` → `chat-completions`, `routing-mesh`, `upstream-dispatch`
 - L63 `silence forward: registered per-attempt budget reaches readIdleBody` → `upstream-dispatch`, `routing-mesh`, `chat-completions`
 - L152 `F4: empty completions count consecutively — usable output resets the cap` → `chat-completions`, `learning-kernel`, `upstream-dispatch`
 - L172 `F8: dispatch exhaustion labels provider, not the tuple id` → `chat-completions`, `routing-mesh`, `learning-kernel`
@@ -103,24 +103,24 @@ Covers: `chat-completions`, `routing-mesh`, `agent-orchestration`, `upstream-dis
 Covers: `chat-completions`, `upstream-dispatch`, `learning-kernel`, `routing-mesh`, `agent-orchestration`, `tool-plane-core`
 
 - L53 `silence budget defaults to 30s, honours env, rejects invalid values` → `chat-completions`, `upstream-dispatch`
-- L67 `hard bound defaults to 105s, honours env, rejects invalid values` → `chat-completions`
-- L81 `isUpstreamSilenceTimeout matches only the silence-budget abort` → `chat-completions`, `upstream-dispatch`, `learning-kernel`
+- L67 `hard bound defaults to 900s (try-all-providers), honours env, rejects invalid values` → `chat-completions`
+- L81 `isUpstreamSilenceTimeout matches only the silence-budget abort` → `chat-completions`, `learning-kernel`, `upstream-dispatch`
 - L92 `hard bound aborts a run with no usable output as a timeout, not budget exhaustion` → `chat-completions`, `routing-mesh`, `agent-orchestration`
 - L124 `first usable output disarms the hard bound; the wall budget still governs` → `chat-completions`, `learning-kernel`, `routing-mesh`
 - L150 `hard bound is capped at the wall budget` → `chat-completions`, `routing-mesh`, `agent-orchestration`
 - L172 `enriched error names provider/tuple/tier/attempts/kind in the message text and as fields` → `chat-completions`, `upstream-dispatch`, `tool-plane-core`
 - L188 `requestError names the hard bound as a timeout, distinct from budget exhaustion` → `chat-completions`, `routing-mesh`, `agent-orchestration`
-- L321 `tail abort on TIMEOUT_UPSTREAM_SILENCE with committed text resumes, never errors` → `chat-completions`, `learning-kernel`
+- L321 `tail abort on TIMEOUT_UPSTREAM_SILENCE with committed text resumes, never errors` → `chat-completions`, `learning-kernel`, `upstream-dispatch`
 - L336 `mid-stream error with zero committed text fails over once, then succeeds` → `chat-completions`, `learning-kernel`
-- L350 `empty-completion re-dispatch is capped at 3 with a clear enriched error` → `chat-completions`, `learning-kernel`
+- L350 `empty completions fail over across providers past the old cap of 3, then succeed` → `chat-completions`, `learning-kernel`
 
 ### `tests/chat_fastfail_test.ts` (6 tests)
 
-Covers: `chat-completions`, `wire-hygiene`, `dashboard-shell`, `tool-plane-core`
+Covers: `chat-completions`, `wire-hygiene`, `dashboard-shell`, `tool-plane-core`, `upstream-dispatch`
 
 - L42 `Packet C enriched frame: structured fields and the bracketed message text agree` → `chat-completions`, `wire-hygiene`, `dashboard-shell`
 - L81 `structured error fields win over message text when Packet C ships them` → `chat-completions`, `wire-hygiene`, `dashboard-shell`
 - L104 `message-text fallback recovers the machine code and kind (HTML poison case)` → `wire-hygiene`, `chat-completions`, `dashboard-shell`
 - L114 `message-text fallback recovers gateway-deadline and rate-limit kinds` → `chat-completions`, `dashboard-shell`, `wire-hygiene`
 - L127 `kono mirror supplies kind/attempts/endpoints when j.error is bare` → `chat-completions`, `wire-hygiene`, `dashboard-shell`
-- L137 `konoRunFrame reads checkpoint and resume frames, ignores anything else` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
+- L137 `konoRunFrame reads checkpoint and resume frames, ignores anything else` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`

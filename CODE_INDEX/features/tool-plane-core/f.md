@@ -4,8 +4,10 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
-- **Functions & symbols (9) by file:**
+- **Functions & symbols (12) by file:**
   - `engine/mesh/forged.ts`: `registerForgedTool` (L310–341), `forgeTool` (L351–357), `retireForgedTool` (L368–380), `validateForgedDef` (L273–304), `assertForgedNameAvailable` (L267–271), `forgedMapKey` (L25–28), `forgedKvKey` (L38–41), `getForgedDef` (L31–33), `forgedNamespace` (L44–46)
+  - `routes/feedback.ts`: `registerFeedback` (L18–72), `POST /v1/feedback` (L20–70)
+  - `toolbox/web/fetch.ts`: `httpFetch` (L83–182)
 - **Tests (16):**
   - `tests/forged_alias_test.ts :: forged tools cannot shadow built-in names or aliases, including persisted definitions`
   - `tests/forged_alias_test.ts :: hydration purges stale forged defs with reserved names instead of retrying forever`

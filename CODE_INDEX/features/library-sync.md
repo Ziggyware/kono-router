@@ -15,7 +15,7 @@ Browser-side snapshot library, restore/fork/export, Project & Sync drawer and Gi
   - `ui/library-intel.js` — primary module
 - **Functions & symbols (28) by file:**
   - `ui/library-forge.js`: `fgpRowHTML` (L61–71), `fgpCollect` (L88–108), `FGP_TYPES` (L42–42), `fgpRenderRows` (L73–78), `fgpCompatible` (L48–54), `fgpDefaultText` (L56–59), `fgpParse` (L46–46), `fgpCoerceDefault` (L80–86), `FORGE_EXAMPLES` (L28–41), `fgpMode` (L43–43), `fgpEl` (L44–44), `fgpSyncT` (L120–120)
-  - `ui/library.js`: `ghCfg` (L117–117), `ghLoad` (L119–119), `ghApi` (L134–139), `zipStore` (L241–261), `crc32` (L234–240), `convRemote` (L5–5), `ghRepoValid` (L121–121), `chatRail` (L74–74), `chatRailToggle` (L74–74), `ghPath` (L133–133), `b64encodeText` (L140–140), `b64decodeText` (L141–141)
+  - `ui/library.js`: `ghCfg` (L117–117), `ghApi` (L134–139), `ghLoad` (L119–119), `zipStore` (L241–261), `crc32` (L234–240), `convRemote` (L5–5), `ghRepoValid` (L121–121), `chatRail` (L74–74), `chatRailToggle` (L74–74), `ghPath` (L133–133), `b64encodeText` (L140–140), `b64decodeText` (L141–141)
   - `ui/library-intel.js`: `wsOpenAny` (L84–84), `cmodelEl` (L101–101), `amodelEl` (L107–107)
   - `ui/workspace.js`: `wsDrawer` (L8–8)
 - **Tests (4):**

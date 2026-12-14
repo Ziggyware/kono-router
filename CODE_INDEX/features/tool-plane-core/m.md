@@ -5,7 +5,7 @@
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
 - **Functions & symbols (0) by file:**
-- **Tests (14):**
+- **Tests (16):**
   - `tests/math_test.ts :: Kalman filter converges, tightens, and regains uncertainty when stale`
   - `tests/math_test.ts :: UCB / Wilson / Gumbel are well behaved`
   - `tests/math_test.ts :: decorrelated jitter stays inside its window`
@@ -16,7 +16,9 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/math_test.ts :: survival hedge plan: more alternatives hedge no later, bounds respected`
   - `tests/minimal_ui_test.mjs :: preferences reject hostile persisted values and round-trip valid input`
   - `tests/modern_tool_settings_test.ts :: aliases expose one canonical schema and update reuses patch implementation`
+  - `tests/modern_tool_settings_test.ts :: browser timing controls have valid defaults and practical polling floors`
   - `tests/modern_tool_settings_test.ts :: byte pages preserve binary/unicode bytes, hash continuation and EOF`
+  - `tests/modern_tool_settings_test.ts :: every server setting has meaningful metadata, units, ranges and unique keys`
   - `tests/modern_tool_settings_test.ts :: tool argument time defaults and ceilings are live, validated atomically and projected`
   - `tests/modern_tool_settings_test.ts :: tool output visibility and per-round budgets change live without mutating model results`
   - `tests/modern_tool_settings_test.ts :: write previews, syntax-safe writes, no-op writes and append alias preserve files`

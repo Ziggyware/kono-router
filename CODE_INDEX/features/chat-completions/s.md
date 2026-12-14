@@ -4,21 +4,22 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (50) by file:**
+- **Functions & symbols (62) by file:**
   - `engine/mesh/specialist.ts`: `runSpecialist` (L32–164)
   - `engine/mesh/subagent.ts`: `runSubagent` (L27–100)
   - `engine/sampling.ts`: `turnOutputBudget` (L35–40), `resolveMaxTokens` (L45–45)
-  - `routes/chat/setup.ts`: `prepareChatSetup` (L40–412), `ChatSetup` (L414–414)
-  - `routes/chat/specific.ts`: `preferredDispatch` (L11–44)
-  - `routes/chat/state.ts`: `deriveRunState` (L66–85), `RunState` (L32–42), `isRetrying` (L58–64), `RoutingStatus` (L8–21), `ChatRequestState` (L87–129), `RunStateInput` (L44–53)
+  - `routes/chat/setup.ts`: `prepareChatSetup` (L40–413), `ChatSetup` (L415–415)
+  - `routes/chat/specific.ts`: `preferredDispatch` (L12–46)
+  - `routes/chat/state.ts`: `deriveRunState` (L66–85), `RunState` (L32–42), `isRetrying` (L58–64), `RoutingStatus` (L8–21), `ChatRequestState` (L87–140), `RunStateInput` (L44–53)
   - `routes/chat/stream-tools.ts`: `runStreamToolRound` (L61–285), `StreamToolRoundResult` (L45–52), `RoundCall` (L54–54), `flat` (L55–59)
-  - `routes/chat/stream.ts`: `streamChatSse` (L30–439)
+  - `routes/chat/stream.ts`: `streamChatSse` (L33–468)
   - `routes/protocols/shared.ts`: `ownerKey` (L95–113), `internalCall` (L23–39), `isDegraded` (L43–45), `rpcErr` (L121–123), `parseRpc` (L127–138)
   - `state.ts`: `honoApp` (L207–207)
   - `ui/studio.js`: `runChatTool` (L35–60), `openChatToolsDrawer` (L5–16), `updateChatToolDrawerFields` (L17–24), `renderAppBuilderLists` (L104–133)
   - `routes/specific-endpoints.ts`: `registerSpecificEndpoints` (L7–55), `POST /v1/admin/specific-endpoints/models` (L19–31)
   - `ui/studio-debug.js`: `sbxRenderLog` (L65–96), `sbxSaveToWorkspace` (L9–33), `sbxParseStack` (L42–50)
   - `ui/studio-generate.js`: `renderBuildModes` (L19–30), `openFormModal` (L76–76)
+  - `routes/chat/stream-attempt.ts`: `startStreamAttempt` (L149–158), `hedgeAttemptPayload` (L113–137), `nextAttemptId` (L51–54), `StreamAttemptTracker.observe` (L75–80), `drainStreamAttempts` (L140–146), `StreamAttemptTracker.shouldEmit` (L84–90), `StreamAttemptTracker.payload` (L92–107), `StreamAttemptTracker` (L59–108), `StreamAttemptState` (L17–24), `StreamAttemptEvent` (L26–47), `attemptSeq` (L49–49)
   - `routes/chat/setup-ranking.ts`: `reorderRankedCandidates` (L12–40)
   - `routes/chat/sampling.ts`: `buildCompletionOptions` (L35–64), `normalizeStopSequences` (L11–16), `normalizeReasoningConfig` (L18–23), `normalizeLogitBias` (L25–33)
   - `engine/specific-endpoints.ts`: `SpecificEndpointRegistry.check` (L95–95), `fetchModelIds` (L58–72)
@@ -29,6 +30,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `engine/providers/sync.ts`: `runSyncProviderTask` (L148–186)
   - `toolbox/store.ts`: `store` (L197–207)
   - `ui/studio-transpile.js`: `launchAppSandbox` (L140–153)
+  - `engine/dispatch/shape.ts`: `ResponseShape` (L17–27)
 - **Tests (34):**
   - `tests/sampling_policy_test.ts :: sampling policy: artifact output floor keeps its env handling`
   - `tests/sampling_policy_test.ts :: sampling policy: buildCompletionOptions reads the policy, not its own bounds`

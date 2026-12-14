@@ -17,7 +17,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `cached` | let | 38–38 | 23 | `cached: any \| undefined` | — | — | — |
-| `loadJsdom` | function (exp) | 40–52 | 291 | `loadJsdom(): any` | — | — | uses: createRequire, ?meta |
+| `loadJsdom` | function (exp) | 40–52 | 291 | `loadJsdom(): any` | — | — | ← test: [ui] rag panel: job row shows pause/resume/cancel wired to the endpoints (tests/rag_backfill_pause_test.ts) · uses: createRequire, ?meta |
 | `sourceCache` | const | 59–59 | 48 | `sourceCache = new Map<string, Promise<string>>()` | — | — | ← readUiSource |
 | `readUiSource` | function (exp) | 60–67 | 231 | `readUiSource(path: string): Promise<string>` | — | sourceCache | ← compiledUiScript, makeEditor (tests/ui_dom_jsdom_test.ts) · uses: ?meta |
 | `scriptCache` | const | 69–69 | 51 | `scriptCache = new Map<string, Promise<vm.Script>>()` | — | — | ← compiledUiScript |

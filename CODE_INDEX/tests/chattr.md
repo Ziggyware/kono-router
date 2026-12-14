@@ -96,13 +96,13 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 ### `tests/chat_transcript_timeline_test.ts` (26 tests)
 
-Covers: `chat-completions`, `tool-plane-core`, `persistence`, `workspace-studio`, `workspace-vfs`, `dashboard-shell`
+Covers: `chat-completions`, `tool-plane-core`, `upstream-dispatch`, `workspace-studio`, `workspace-vfs`, `dashboard-shell`
 
-- L106 `timeline grouping: status labels dropped, one work block per turn` → `chat-completions`, `tool-plane-core`, `persistence`
-- L129 `timeline grouping: status-only thought renders nothing` → `chat-completions`, `tool-plane-core`, `persistence`
-- L143 `timeline grouping: null-round rows join the one work block; no round makes one work entry` → `chat-completions`, `tool-plane-core`, `persistence`
+- L106 `timeline grouping: status labels dropped, one work block per turn` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L129 `timeline grouping: status-only thought renders nothing` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L143 `timeline grouping: null-round rows join the one work block; no round makes one work entry` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
 - L166 `timeline: empty trace renders nothing; communicationLog off renders nothing` → `chat-completions`
-- L175 `timeline: status-only turn renders nothing, live or done` → `chat-completions`, `tool-plane-core`, `persistence`
+- L175 `timeline: status-only turn renders nothing, live or done` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
 - L188 `timeline: aria-expanded syncs with data-state and user-open survives repaint` → `chat-completions`
 - L214 `timeline: per-call rows show status marks and never show milliseconds` → `chat-completions`
 - L236 `timeline: interim prose renders at the top of the expanded commands entry` → `chat-completions`
@@ -117,10 +117,10 @@ Covers: `chat-completions`, `tool-plane-core`, `persistence`, `workspace-studio`
 - L426 `timeline diff stats recount from rendered lines, headers excluded` → —
 - L438 `_unifiedDiffFromEdit emits real hunk headers and counts` → `chat-completions`, `workspace-studio`, `workspace-vfs`
 - L456 `timeline keeps the existing tool section untouched` → `chat-completions`, `workspace-studio`, `workspace-vfs`
-- L474 `restore B1: save → load → restoreTimeline keeps real names, args, results with persisted durations` → `chat-completions`, `tool-plane-core`, `persistence`
-- L541 `legacy tool section renders the real server diff when available` → `chat-completions`, `tool-plane-core`, `persistence`
+- L474 `restore B1: save → load → restoreTimeline keeps real names, args, results with persisted durations` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L541 `legacy tool section renders the real server diff when available` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
 - L584 `toolDiffPreview: headerless patch gets no gutter, @@ patch keeps it` → `chat-completions`, `workspace-vfs`, `workspace-studio`
-- L604 `timeline grouping: literal 20-phase turn — 6 rounds become 6 chronological work blocks, routing never renders` → `chat-completions`, `tool-plane-core`, `persistence`
+- L604 `timeline grouping: literal 20-phase turn — 6 rounds become 6 chronological work blocks, routing never renders` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
 - L935 `streaming: text tokens and partial tool args appear mid-stream; status alone shows nothing` → `chat-completions`, `dashboard-shell`, `workspace-vfs`
 - L999 `streaming: expanding a row mid-stream survives 5+ frames with content updated` → `chat-completions`, `dashboard-shell`, `workspace-vfs`
 - L1034 `streaming: appends do not reset scroll position; completed rows are never rebuilt` → `chat-completions`, `dashboard-shell`, `workspace-vfs`

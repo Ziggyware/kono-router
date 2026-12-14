@@ -8,16 +8,16 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `toolbox/compute/data.ts` | 7624 | 152 | 1 | `toolbox-builtins` | computeTools: data tool specification. Exports: `dataTool` |
-| `toolbox/durable-workflow.ts` | 13185 | 163 | 9 | `toolbox-builtins` | Opt-in restartable journal, not a background worker or exactly-once system. Exports: `durableWorkflowTools` |
+| `toolbox/compute/data.ts` | 7646 | 152 | 1 | `toolbox-builtins` | computeTools: data tool specification. Exports: `dataTool` |
+| `toolbox/durable-workflow.ts` | 13229 | 163 | 9 | `toolbox-builtins` | Opt-in restartable journal, not a background worker or exactly-once system. Exports: `durableWorkflowTools` |
 
 ## Symbols
 
-### `toolbox/compute/data.ts` (7.4 KB, 152 lines)
+### `toolbox/compute/data.ts` (7.5 KB, 152 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `dataTool` | function (exp) | 7–151 | 7322 | `dataTool(api: ToolboxApi): ToolSpec` | `toolbox-builtins`, `chat-completions`, `tool-plane-core` | Parser.parse, csvToObjects, getPath, isObj, objectsToCsv, toCsv | ← computeTools (toolbox/compute/tools.ts) · uses: ?args, csvToObjects, ?flattenObj, getPath, ?hits, ?i, isObj, ?jsonQuery |
+| `dataTool` | function (exp) | 7–151 | 7344 | `dataTool(api: ToolboxApi): ToolSpec` | `toolbox-builtins`, `chat-completions`, `tool-plane-core` | Parser.parse, csvToObjects, getPath, isObj, objectsToCsv, toCsv | ← computeTools (toolbox/compute/tools.ts) · uses: ?args, csvToObjects, ?flattenObj, getPath, ?hits, ?i, isObj, ?jsonQuery |
 
 ### `toolbox/durable-workflow.ts` (12.9 KB, 163 lines)
 
@@ -37,4 +37,4 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | `owned` | function | 47–47 | 186 | `owned(run: Run, owner: string)` | `toolbox-builtins` | — | — |
 | `stepSchema` | const | 48–48 | 357 | `stepSchema = { type:"object", properties:{ id:{type:"string",minLength:1,maxLength:40}, role:{type:"st…` | `toolbox-builtins` | — | — |
 | `idProp` | const | 49–49 | 52 | `idProp = { type:"string",minLength:36,maxLength:36 }` | `toolbox-builtins` | — | — |
-| `durableWorkflowTools` | const (exp) | 51–162 | 9363 | `durableWorkflowTools: ToolSpec[] = [{ name: "durable_workflow_create", kind: "task", description: "Persist a validated workf…` | `toolbox-builtins` | — | — |
+| `durableWorkflowTools` | const (exp) | 51–162 | 9407 | `durableWorkflowTools: ToolSpec[] = [{ name: "durable_workflow_create", kind: "task", description: "Persist a validated workf…` | `toolbox-builtins` | — | — |

@@ -6,13 +6,13 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
 
 - **Functions & symbols (17) by file:**
   - `routes/chat/buffered-tools.ts`: `runBufferedToolRound` (L51–134), `BufferedToolLogEntry` (L23–40), `BufferedToolRoundResult` (L42–49)
-  - `routes/chat/buffered.ts`: `runBufferedChat` (L25–394)
+  - `routes/chat/buffered.ts`: `runBufferedChat` (L27–414)
   - `ui/boost-events.js`: `globalThis.boostConfigureScope` (L71–77)
   - `ui/boost-profiles.js`: `boostImport` (L22–35), `boostSaveConfig` (L9–14), `boostDownload` (L36–39)
-  - `ui/boost-view.js`: `boostRenderConfig` (L1–20), `boostRenderProfiles` (L21–25), `boostActivityRender` (L44–59)
   - `ui/boost-prompt.js`: `improvementRequest` (L11–33)
   - `ui/boost-run.js`: `boostStop` (L51–55)
   - `engine/bandwidth.ts`: `bandwidthMiddleware` (L74–142)
+  - `ui/boost-view.js`: `boostRenderConfig` (L1–20), `boostRenderProfiles` (L21–25), `boostActivityRender` (L44–59)
   - `ui/boost-source.js`: `boostPlan` (L16–48)
   - `ui/builder-brief.js`: `builderBriefSaveDraft` (L30–35), `builderBriefOpen` (L36–43)
 - **Tests (15):**

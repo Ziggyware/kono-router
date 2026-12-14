@@ -28,13 +28,13 @@ Evolves forged-tool variants (harden, specialize, param, LLM rewrite) through pr
   - `engine/speciation/select.ts`: `applyPromotion` (L46–75), `evaluateLineage` (L79–113), `promoteVariantManual` (L116–132), `retireVariantById` (L134–144), `setPin` (L146–152), `promotionDecision` (L33–44), `lineageNamespace` (L16–24)
   - `engine/speciation/store.ts`: `speciationConfig` (L40–51), `speciationEnabled` (L53–55), `LINEAGES` (L61–61), `VARIANTS` (L62–62), `VARIANT_SKILLS` (L63–63), `lineageKey` (L76–79), `lineageKvKey` (L80–83), `variantSkillKey` (L88–91), `refreshSpeciation` (L93–116), `hydrateSpeciation` (L121–128), `saveLineage` (L134–138), `saveVariant` (L140–145), `getLineage` (L147–151), `ensureLineage` (L185–201), `recordManualVariant` (L206–221), `cleanupLineage` (L224–243), `defToVariant` (L161–182), `getVariant` (L153–155), `variantKvKey` (L84–87), `COMPILED` (L64–64), `variantIdFor` (L157–159), `envNum` (L33–37), `TOOL_VARIANT_PREFIX` (L15–15), `TOOL_LINEAGE_PREFIX` (L16–16), `VARIANT_SKILL_PREFIX` (L17–17), `EVOLUTION_PREFIX` (L18–18), `SpeciationConfig` (L20–29), `speciationHydratedAt` (L65–65), `speciationRefresh` (L66–66)
   - `engine/speciation/views.ts`: `lineageView` (L16–50), `speciationOverview` (L52–70), `runEvolutionCycle` (L93–139), `selectTargets` (L76–91)
-  - `routes/tools.ts`: `registerToolsRoutes` (L71–402), `GET /v1/tools/:name/lineage` (L302–305), `POST /v1/tools/:name/variants/:variant_id/retire` (L320–323), `POST /v1/tools/:name/evolve` (L308–311), `GET /v1/tools/speciation` (L297–299), `POST /v1/tools/:name/variants/:variant_id/promote` (L314–317), `DELETE /v1/tools/forge/:name` (L281–289)
+  - `routes/tools.ts`: `registerToolsRoutes` (L71–404), `GET /v1/tools/:name/lineage` (L303–306), `POST /v1/tools/:name/variants/:variant_id/retire` (L321–324), `POST /v1/tools/:name/evolve` (L309–312), `GET /v1/tools/speciation` (L298–300), `POST /v1/tools/:name/variants/:variant_id/promote` (L315–318), `DELETE /v1/tools/forge/:name` (L282–290)
   - `tool-plane/registry.ts`: `normalizeToolName` (L73–75), `resolveTool` (L210–250), `getTool` (L199–202), `registerTool` (L87–103), `listTools` (L154–177), `unregisterTool` (L113–139), `defineTool` (L79–83), `toolNamespaceOf` (L180–187), `toolExistsInAnyNamespace` (L191–195)
   - `toolbox/store.ts`: `normalizeNamespace` (L18–21)
   - `tool-plane/disabled.ts`: `setToolDisabledDurable` (L159–201), `refreshDisabledTools` (L107–114), `isToolDisabled` (L126–128), `canonicalDisabledName` (L118–120), `refreshDisabledToolsFromKv` (L71–100), `listDisabledTools` (L204–206)
   - `tool-plane/skills.ts`: `skillSummary` (L166–190), `emptyToolSkill` (L88–103)
   - `state.ts`: `FORGED_TOOLS` (L193–193), `TOOL_SKILLS` (L159–159)
-  - `tool-plane/execute.ts`: `executeTool` (L182–366), `isStatefulTool` (L385–388)
+  - `tool-plane/execute.ts`: `executeTool` (L182–366), `isStatefulTool` (L391–394)
   - `engine/mesh/tools.ts`: `registerMeshTools` (L18–294)
   - `util.ts`: `toolSkillsSnapshot` (L36–47), `toolPlaneTotals` (L51–62)
   - `engine/dispatch/skills.ts`: `atomicUpdateToolSkill` (L58–83), `toolSkillRecordsFor` (L37–49), `getToolSkillRecord` (L29–31)
@@ -45,12 +45,13 @@ Evolves forged-tool variants (harden, specialize, param, LLM rewrite) through pr
   - `tools-text.ts`: `isPlainObject` (L10–12)
   - `tool-plane/call-parser.ts`: `parseStructuredToolCall` (L123–182)
   - `ui/viz-dag.js`: `VDAG_STATUS_COLOR` (L13–13)
-- **Tests (111):**
+- **Tests (119):**
   - `tests/admin_fail_closed_test.ts :: KV write failure still applies in-process and reports durable: false`
   - `tests/admin_fail_closed_test.ts :: a KV refresh never clobbers an in-process disable/enable`
   - `tests/admin_fail_closed_test.ts :: admin routes fail closed when ADMIN_SECRET is unset, empty, or whitespace`
   - `tests/admin_fail_closed_test.ts :: disable applies to the next agent-loop dispatch immediately; enable restores it; KV persists`
   - `tests/admin_fail_closed_test.ts :: wrong secret is refused, correct secret is allowed, refusal leaks nothing`
+  - `tests/admin_password_test.ts :: change requires the current password; wrong current changes nothing`
   - `tests/bandwidth_test.ts :: response cache hits, auth-scoped keys, bust works`
   - `tests/boost_workspace_test.ts :: ws_check candidate validates the real project without writes and refuses stale/hostile input`
   - `tests/build_loop_test.ts :: agent_team: runs sub-agents concurrently, reports each, and never nests`
@@ -64,6 +65,7 @@ Evolves forged-tool variants (harden, specialize, param, LLM rewrite) through pr
   - `tests/compute_tools_test.ts :: time: now, parse, add, diff and IANA zones`
   - `tests/durable_workflow_test.ts :: ambiguous step requires explicit admin reconciliation before retry`
   - `tests/durable_workflow_test.ts :: an interrupted claim remains uncertain after KV restart until reconciled`
+  - `tests/durable_workflow_test.ts :: cancellation during an agent call preserves an uncertain claim`
   - `tests/durable_workflow_test.ts :: concurrent continue and stale runner cannot overwrite reconciliation`
   - `tests/durable_workflow_test.ts :: durable workflow persists across KV reopen, executes dependencies and never repeats completed steps`
   - `tests/durable_workflow_test.ts :: failed branches block descendants and leave independent work runnable`
@@ -125,6 +127,12 @@ Evolves forged-tool variants (harden, specialize, param, LLM rewrite) through pr
   - `tests/tool_execution_unified_test.ts :: variant execution enforces the variant's own timeout without extending the outer deadline`
   - `tests/tool_execution_unified_test.ts :: variant execution validates args against the variant's own parameters`
   - `tests/tool_object_string_test.ts :: file patch executes JSON-stringified edit objects instead of returning expected object got string`
+  - `tests/tool_parallel_test.ts :: KONO_TOOL_PARALLEL_MAX caps concurrency`
+  - `tests/tool_parallel_test.ts :: marking: read-only built-ins parallelizable, mutating/dynamic not`
+  - `tests/tool_parallel_test.ts :: one parallel call failing does not cancel its batch-mates`
+  - `tests/tool_parallel_test.ts :: parallelizable calls overlap; results keep call order`
+  - `tests/tool_parallel_test.ts :: serial call is a barrier: nothing overlaps it, order preserved`
+  - `tests/tool_parallel_test.ts :: serial calls never overlap each other`
   - `tests/tool_plane_gate_test.ts :: call guard: identical failures blocked, deterministic results replayed, world changes invalidate`
   - `tests/tool_plane_registry_test.ts :: execution stays bounded: deadlines are enforced and oversized inputs are clamped`
   - `tests/tool_usage_admin_test.ts :: GET /v1/tools/disabled enumerates disabled tools for re-enable (admin only)`

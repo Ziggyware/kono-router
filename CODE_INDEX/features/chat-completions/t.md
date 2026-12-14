@@ -4,24 +4,24 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (85) by file:**
+- **Functions & symbols (87) by file:**
+  - `trace.ts`: `sessionHash` (L145–159), `startTrace` (L168–180)
   - `ui/task-modes-components.js`: `loadComponentMap` (L204–224), `renderComponentSection` (L280–338), `initComponentModes` (L354–383), `getComponentMapSync` (L194–202), `toggleComponentMode` (L340–352), `clearComponentModes` (L169–174), `currentDetectionInput` (L262–269), `readComponentModes` (L153–158), `setComponentModes` (L160–167), `detectActiveComponent` (L133–146), `selectedComponentId` (L275–278), `componentTitle` (L148–151), `toolCallPaths` (L123–131), `effectiveModesForTurn` (L180–187)
   - `ui/task-modes.js`: `renderModePicker` (L360–389), `setModes` (L391–395), `initTaskModes` (L412–423), `syncShowMeToPreferences` (L347–358), `deriveSettings` (L272–313), `readSelectedModes` (L338–340), `currentBehaviorSelections` (L329–336), `toggleMode` (L397–410), `overridesFromSelections` (L317–325), `normalizeModes` (L178–183)
   - `ui/tools-speciation.js`: `spEnsureShell` (L7–46), `loadSpeciation` (L56–95), `spEvolve` (L225–234), `spPin` (L236–243), `spPromote` (L245–256), `spRetire` (L258–266), `spGate` (L48–54), `spRenderLineage` (L116–214), `spRenderKpis` (L97–114), `spRenderCycles` (L216–223)
-  - `ui/tools.js`: `tpRun` (L156–184), `tpToggle` (L186–198), `enter.tools` (L224–224), `tpDetail` (L99–121), `tpVisible` (L88–97)
-  - `ui/traces-detail.js`: `renderTraces` (L130–145), `toggleLive` (L324–334), `openTrace` (L335–351), `trRenderRowInspector` (L189–239), `loadTraces` (L311–323), `enter.traces` (L411–411), `renderWaterfall` (L284–310), `trEnsureDetail` (L176–183), `trRenderList` (L105–129), `trGroupHtml` (L27–33), `trToggleRow` (L256–268), `trTurnHtml` (L34–39), `trRowWrapHtml` (L40–43), `trPatchRows` (L146–174), `trScopeTraces` (L240–248), `trRerenderOpenInspectors` (L249–251)
-  - `trace.ts`: `sessionHash` (L145–159), `startTrace` (L168–180)
+  - `ui/tools.js`: `tpRun` (L156–184), `tpToggle` (L186–198), `enter.tools` (L306–306), `tpAdminStatus` (L228–244), `tpDetail` (L99–121), `tpVisible` (L88–97)
+  - `ui/traces-detail.js`: `toggleLive` (L345–355), `openTrace` (L356–372), `trRenderRowInspector` (L200–260), `renderTraces` (L137–154), `loadTraces` (L332–344), `enter.traces` (L434–434), `renderWaterfall` (L305–331), `trEnsureDetail` (L187–194), `trRenderList` (L106–136), `trGroupHtml` (L27–32), `trToggleRow` (L277–289), `trTurnHtml` (L33–38), `trRowWrapHtml` (L39–42), `trScopeTraces` (L261–269), `trRerenderOpenInspectors` (L270–272), `trPatchRows` (L155–185)
   - `routes/chat/tool-display.ts`: `toolRoundDisplay` (L7–26)
-  - `ui/traces-viz.js`: `renderTraceLatency` (L128–177), `tvSpanInspector` (L30–48), `renderTraceFlame` (L57–92)
   - `routes/chat/turn-meta.ts`: `hasVerifierFor` (L21–24), `acceptanceChecks` (L10–12), `turnLogLine` (L31–49)
   - `toolbox/team.ts`: `parseAgentReport` (L64–94)
-  - `ui/traces.js`: `trRowHtml` (L256–258), `upsert` (L18–26), `trParseJson` (L69–74), `rootOf` (L27–27), `trOpenGet` (L259–259), `trOpenSet` (L260–260), `traces` (L4–4)
+  - `ui/traces-viz.js`: `renderTraceLatency` (L128–177), `tvSpanInspector` (L30–48), `renderTraceFlame` (L57–92)
+  - `ui/traces.js`: `upsert` (L18–26), `trRowHtml` (L354–357), `trParseJson` (L69–74), `trDescHtml` (L347–353), `rootOf` (L27–27), `trOpenGet` (L367–367), `trOpenSet` (L368–368), `traces` (L4–4)
   - `routes/chat/tool-names.ts`: `clientToolNamesFrom` (L4–10)
-  - `routes/tools.ts`: `registerToolsRoutes` (L71–402), `GET /v1/tools/:name/parameter-defaults` (L138–146), `POST /v1/tools/:name/parameter-defaults` (L148–157), `DELETE /v1/tools/:name/parameter-defaults` (L159–167), `GET /v1/tools` (L75–132), `POST /v1/tools/forge` (L267–278)
+  - `routes/tools.ts`: `registerToolsRoutes` (L71–404), `GET /v1/tools/:name/parameter-defaults` (L139–147), `POST /v1/tools/:name/parameter-defaults` (L149–158), `DELETE /v1/tools/:name/parameter-defaults` (L160–168), `GET /v1/tools` (L75–133), `POST /v1/tools/forge` (L268–279)
   - `toolbox/compute/time.ts`: `parseInstant` (L95–113)
   - `tools-text.ts`: `parseFunctionBody` (L431–438), `parseBarToolCalls` (L256–303), `textArgValue` (L307–313), `parseCallBody` (L411–427)
   - `engine/stall/turns.ts`: `nextStallTurn` (L52–70)
-- **Tests (72):**
+- **Tests (82):**
   - `tests/tool_execution_hardening_test.ts :: argument salvage treats prototype-like keys as untrusted data`
   - `tests/tool_execution_hardening_test.ts :: native JSON arguments receive the same byte cap as serialized arguments`
   - `tests/tool_execution_hardening_test.ts :: non-finite runtime limits fall back to safe defaults`
@@ -35,6 +35,11 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/tool_execution_unified_test.ts :: variant execution validates args against the variant's own parameters`
   - `tests/tool_object_string_test.ts :: JSON object strings decode at root, nested fields and array items across provider wrappers`
   - `tests/tool_object_string_test.ts :: file patch executes JSON-stringified edit objects instead of returning expected object got string`
+  - `tests/tool_parallel_test.ts :: KONO_TOOL_PARALLEL_MAX caps concurrency`
+  - `tests/tool_parallel_test.ts :: one parallel call failing does not cancel its batch-mates`
+  - `tests/tool_parallel_test.ts :: parallelizable calls overlap; results keep call order`
+  - `tests/tool_parallel_test.ts :: serial call is a barrier: nothing overlaps it, order preserved`
+  - `tests/tool_parallel_test.ts :: serial calls never overlap each other`
   - `tests/tool_plane_gate_test.ts :: agent_team runs sub-agents through the router in the caller's session, one level deep`
   - `tests/tool_plane_gate_test.ts :: the build gate sends an agent that broke the workspace back to work until it is clean`
   - `tests/tool_plane_learning_test.ts :: a streamed tool call that arrives after the head committed still runs in-plane`
@@ -84,11 +89,16 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/traces_grouping_test.ts :: run.id is stamped on chat roots and identical across a resumed run's two traces`
   - `tests/traces_grouping_test.ts :: tools.execute traces carry the hash with a session header and nothing without`
   - `tests/traces_grouping_test.ts :: x-nokey-session fallback hashes the same way; list newestUser truncates at 120 chars`
-  - `tests/traces_grouping_ui_test.ts :: descriptors: assistant tool-only turn; tool rows use path then result first line`
+  - `tests/traces_grouping_ui_test.ts :: descriptors: assistant tool-only turn; tool rows reuse chat labels`
+  - `tests/traces_grouping_ui_test.ts :: descriptors: conversation + turn headers aggregate model/duration/tools/outcome; counts header math`
+  - `tests/traces_grouping_ui_test.ts :: descriptors: task tool row says 'add 3 pending Run checks and tests until clean' with op colour + notes`
+  - `tests/traces_grouping_ui_test.ts :: descriptors: user/assistant/thinking/error/event rows built from stored fields, never bare type names`
   - `tests/traces_grouping_ui_test.ts :: expand/collapse: real button rows, aria-expanded sync, state in a JS Map survives refresh`
   - `tests/traces_grouping_ui_test.ts :: filter/count: match shows the whole group; count is visible rows / total traces`
+  - `tests/traces_grouping_ui_test.ts :: filter: type + tool-name search narrow rows; old persisted shapes still describe themselves`
   - `tests/traces_grouping_ui_test.ts :: inspector rehouse: source wires tabs + flame + latency inside expanded rows, no bottom pane`
   - `tests/traces_grouping_ui_test.ts :: inspector tabs: switching tabs keeps focus on the new tab button`
+  - `tests/traces_grouping_ui_test.ts :: layout: trace list fills available height, dense 44px rows, no 42% split`
   - `tests/traces_grouping_ui_test.ts :: live tail + styles: no wholesale rebuild on span events; tr- CSS injected from the slices`
   - `tests/traces_grouping_ui_test.ts :: live tail: reconnect replay dedups; orphan span waits in Other until its root arrives`
   - `tests/traces_grouping_ui_test.ts :: openTrace resolution: trace id resolves to its conversation / turn / row`

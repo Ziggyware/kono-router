@@ -4,19 +4,23 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
-- **Functions & symbols (31) by file:**
+- **Functions & symbols (35) by file:**
   - `tool-plane/partition.ts`: `normalizeToolCalls` (L42–56), `partitionToolCalls` (L86–102), `mergeToolDeclarations` (L110–134), `defaultAutoToolNames` (L205–208), `autoToolsForClass` (L247–260), `resolveAutoToolNames` (L264–289), `PartitionOptions` (L72–82), `TOOL_PLANE_CORE` (L226–230), `NormalizedToolCall` (L17–26), `ToolCallPartition` (L60–65), `DEFAULT_AUTO_TOOLS` (L141–197), `CLASS_TOOL_FOCUS` (L231–242)
-  - `tool-plane/projections.ts`: `toStrictSchema` (L17–71), `toToolSpecs` (L127–145), `toolPreamble` (L176–191), `toGeminiSchema` (L87–108), `ToolFlavor` (L11–11), `GEMINI_TYPE_MAP` (L75–83), `NO_NARRATION` (L164–165), `PLAN_DISCIPLINE` (L168–169), `ToolProjectionOptions` (L112–122), `WORKSPACE_DISCIPLINE` (L151–158), `TEAM_DISCIPLINE` (L171–172)
+  - `tool-plane/projections.ts`: `toStrictSchema` (L17–71), `toToolSpecs` (L127–145), `toolPreamble` (L176–192), `toGeminiSchema` (L87–108), `ToolFlavor` (L11–11), `GEMINI_TYPE_MAP` (L75–83), `NO_NARRATION` (L164–165), `PLAN_DISCIPLINE` (L168–169), `ToolProjectionOptions` (L112–122), `WORKSPACE_DISCIPLINE` (L151–158), `TEAM_DISCIPLINE` (L171–172)
+  - `toolbox/peers.ts`: `callPeer` (L85–144), `readRpcEvents` (L53–83), `parsePeerConfig` (L11–30)
   - `routes/chat/patch-gate.ts`: `previewPatchCalls` (L122–162)
   - `compiler/plan.ts`: `parsePlan` (L35–98)
-  - `toolbox/peers.ts`: `callPeer` (L85–144), `parsePeerConfig` (L11–30), `readRpcEvents` (L53–83)
+  - `toolbox/testing/probe.ts`: `waitForRuntimeReport` (L36–68), `requestProbe` (L16–20), `takeProbe` (L23–29)
   - `toolbox/project.ts`: `workspaceBrief` (L117–147)
+  - `ui/provider-scoreboard.js`: `loadProviderScoreboard` (L31–40)
   - `routes/pages.ts`: `GET /health` (L278–278)
   - `compiler/prompts.ts`: `observe` (L46–49)
-- **Tests (6):**
+- **Tests (8):**
   - `tests/pages_test.ts :: OpenAPI documents bounded chat and image-generation options`
   - `tests/pages_test.ts :: openapi paths match registered routes`
   - `tests/peer_bridge_test.ts :: MCP streamable HTTP accepts bounded events and stops at the RPC result`
   - `tests/peer_bridge_test.ts :: admin peer bridge uses configured endpoint and verifies RPC identity`
   - `tests/peer_bridge_test.ts :: configured MCP session initializes, calls, and cleans up even on errors`
   - `tests/peer_bridge_test.ts :: peer config allows only explicit endpoints and token env names`
+  - `tests/provider_exhaustion_test.ts :: exhaustion error frame carries provider_attempts + exhausted flag`
+  - `tests/provider_intel_test.ts :: shape classification: json/sse/text/tool ok; html/empty/malformed wrong`

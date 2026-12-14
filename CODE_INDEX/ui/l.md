@@ -24,14 +24,14 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `paintConvList` | function | 16–29 | 1031 | `paintConvList()` | `chat-completions`, `workspace-studio`, `workspace-vfs` | $, esc, convListMerged, paintChatRail | ← refreshConvList, renderWsConvs · uses: $, ?c, esc |
 | `paintChatRail` | function | 30–35 | 485 | `paintChatRail()` | `chat-completions`, `workspace-studio`, `workspace-vfs` | $, esc, convListMerged | ← paintConvList · uses: $, ?c, esc |
 | `refreshConvList` | function (async) | 36–40 | 166 | `async refreshConvList()` | `chat-completions`, `dashboard-shell`, `workspace-vfs` | req, paintConvList | ← renderWsConvs · uses: req |
-| `renderWsConvs` | function | 41–41 | 64 | `renderWsConvs()` | `chat-completions`, `workspace-vfs`, `workspace-studio` | paintConvList, refreshConvList | ← wsDrawerOpen (ui/library-intel.js) |
+| `renderWsConvs` | function | 41–41 | 64 | `renderWsConvs()` | `chat-completions`, `workspace-vfs`, `workspace-studio` | paintConvList, refreshConvList | — |
 | `loadConversation` | function (async) | 62–73 | 616 | `async loadConversation(id)` | `chat-completions`, `dashboard-shell`, `tool-plane-core` | Parser.parse, switchChatSession, saveConv, renderThread, go, req +4 | uses: ?c, closeSheets, conv, go, renderThread, req, saveConv, switchChatSession |
 | `chatRail` | const | 74–74 | 26 | `chatRail = $("#chat-rail")` | `library-sync` | — | — |
 | `chatRailToggle` | const | 74–74 | 39 | `chatRailToggle = $("#chat-rail-toggle")` | `library-sync` | — | ← closeMobileChatRail |
 | `closeMobileChatRail` | function | 75–82 | 366 | `closeMobileChatRail()` | `chat-completions`, `workspace-studio`, `workspace-vfs` | store, chatRailToggle | uses: store |
 | `ghCfg` | function | 117–117 | 85 | `ghCfg()` | `library-sync`, `chat-completions`, `workspace-studio` | store | ← ghApi, ghLoad · uses: store |
 | `ghSave` | function | 118–118 | 224 | `ghSave()` | `chat-completions`, `workspace-studio`, `workspace-vfs` | $, store | uses: $, store |
-| `ghLoad` | function | 119–119 | 224 | `ghLoad()` | `library-sync`, `workspace-studio`, `workspace-vfs` | $, ghCfg | ← wsDrawerOpen (ui/library-intel.js) · uses: $ |
+| `ghLoad` | function | 119–119 | 224 | `ghLoad()` | `library-sync`, `chat-completions`, `workspace-studio` | $, ghCfg | uses: $ |
 | `ghRepoValid` | arrow | 121–121 | 71 | `ghRepoValid = (repo)` | `library-sync` | — | — |
 | `ghPath` | arrow | 133–133 | 68 | `ghPath = (path)` | `workspace-studio`, `library-sync` | WspReplyCode.path | — |
 | `ghApi` | function (async) | 134–139 | 455 | `async ghApi(path, opts = {})` | `library-sync` | ghCfg | — |
@@ -45,9 +45,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `analyzeWorkspace` | function (async) | 6–67 | 4333 | `async analyzeWorkspace()` | `workspace-studio`, `chat-completions`, `workspace-vfs` | Parser.parse, $, esc, diffWsFiles, renderWsFiles, wsExec | ← kitAction (ui/workspace-kit-tools.js) · uses: $, diffWsFiles, esc, ?re, renderWsFiles, wsExec, wsFiles |
-| `openWorkspace` | function | 73–82 | 471 | `openWorkspace(path, tab)` | `workspace-studio`, `workspace-vfs`, `dashboard-shell` | go, $, foldSet, closeSheets, wspEdit, wspSelect +3 | ← wsOpenAny, stagePrompt (ui/workspace-kit-editor.js), kitAction (ui/workspace-kit-tools.js), kitGrep (ui/workspace-kit-tools.js) +1 · uses: $, closeSheets, foldSet, go, wsp, wspEdit, wspIsMobile, wspSelect |
-| `wsOpenAny` | arrow | 84–84 | 41 | `wsOpenAny = (path)` | `library-sync`, `workspace-studio`, `workspace-vfs` | openWorkspace | — |
-| `wsDrawerOpen` | function | 85–91 | 113 | `wsDrawerOpen()` | `workspace-studio`, `workspace-vfs`, `dashboard-shell` | ghLoad, renderWsConvs, openSheet, wsRefresh, wsWatch | ← kitAction (ui/workspace-kit-tools.js) · uses: ghLoad, openSheet, renderWsConvs, wsDrawer, wsRefresh, wsWatch |
+| `openWorkspace` | function | 73–82 | 471 | `openWorkspace(path, tab)` | `workspace-studio`, `dashboard-shell`, `chat-completions` | go, $, foldSet, closeSheets, WspReplyCode.path | ← wsOpenAny, stagePrompt (ui/workspace-kit-editor.js), kitAction (ui/workspace-kit-tools.js), kitGrep (ui/workspace-kit-tools.js) · uses: $, closeSheets, foldSet, go, wsp, ?wspEdit, ?wspIsMobile, ?wspSelect |
+| `wsOpenAny` | arrow | 84–84 | 41 | `wsOpenAny = (path)` | `library-sync`, `workspace-studio`, `dashboard-shell` | openWorkspace | — |
+| `wsDrawerOpen` | function | 85–91 | 113 | `wsDrawerOpen()` | `workspace-vfs`, `workspace-studio`, `dashboard-shell` | openSheet, wsRefresh, wsWatch | ← kitAction (ui/workspace-kit-tools.js) · uses: ?ghLoad, openSheet, ?renderWsConvs, wsDrawer, wsRefresh, wsWatch |
 | `cmodelEl` | const | 101–101 | 23 | `cmodelEl = $("#cmodel")` | `library-sync` | — | — |
 | `amodelEl` | const | 107–107 | 23 | `amodelEl = $("#amodel")` | `library-sync` | — | — |
 

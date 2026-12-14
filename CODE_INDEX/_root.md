@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 14 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `main.ts` | 11107 | 245 | 1 | `pages-security` | — Exports: `ToolCallVerdict, ToolRoundOutcome, app, default, ensureCatalogSynced, hydrateForgedTools, hydrateImageBlocks, hydrateL1Cache`… |
+| `main.ts` | 12313 | 266 | 1 | `pages-security` | — Exports: `ToolCallVerdict, ToolRoundOutcome, app, default, ensureCatalogSynced, hydrateForgedTools, hydrateImageBlocks, hydrateL1Cache`… |
 | `kv-store.ts` | 14121 | 337 | 9 | `persistence` | kv-store.ts — external KV backend for state.ts, backed by libSQL (Turso). Exports: `KvListOptions, KvListSelector, createTursoKv, encodeKey, keyPrefixRange, kvListPageSql, kvListRange, kvOpTimeoutMs`… |
 | `state.ts` | 10711 | 243 | 1 | `persistence`, `learning-kernel`, `images` | state.ts — shared runtime state extracted from main.ts (singletons, caches, registries). Exports: `ARM_CELLS, ARM_DEFS, DECISION_TTL_MS, FORGED_TOOLS, FREE_TIER_DAILY, IMAGE_BLOCKED, IMAGE_MODELS, KV_STORAGE_STATUS`… |
 | `catalog-sync.ts` | 1283 | 40 | 2 | `routing-mesh`, `shared-contracts` | catalog-sync.ts — extracted from main.ts to keep shared state/hydration acyclic. Exports: `ensureCatalogSynced` |
@@ -17,22 +17,22 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 14 files.
 | `learning.ts` | 1635 | 20 | 0 | `learning-kernel` | ASCK-L learning kernel public API — split into learning/*.ts by stage. Exports: `BanditCandidate, BanditChoice, BetaCell, ComputeDecision, ComputeMode, DEFAULT_STRATEGY_ARMS, DecisionLog, DecisionRecord`… |
 | `math.ts` | 706 | 8 | 0 | `learning-kernel` | Numerical primitives — see math/*.ts. Exports: `BetaPosterior, HedgePlan, HedgePlanOptions, INV_SQRT_2, KALMAN_MAX_STALE_H, KALMAN_Q, KALMAN_R, KalmanState`… |
 | `trace.ts` | 9759 | 259 | 20 | `observability` | Request tracing: one span tree per request, kept in an isolate-local ring // for the admin panel and mirrored to OpenTelemetry, which Deno Deploy // collects natively (no-op API when OTel is off, e.g. in tests). Exports: `Attr, Attrs, SESSION_HEADERS, Span, SpanRec, SpanStatus, TraceEvent, TraceListEntry`… |
-| `types.ts` | 6981 | 238 | 0 | `shared-contracts` | types.ts — extracted from main.ts to keep shared state/hydration acyclic. Exports: `ArmCellRecord, CompletionOptions, CompletionResult, Delta, ForgedToolDef, Json, LearningCellRecord, MeshModelRecord`… |
+| `types.ts` | 8034 | 262 | 0 | `shared-contracts` | types.ts — extracted from main.ts to keep shared state/hydration acyclic. Exports: `ArmCellRecord, CompletionOptions, CompletionResult, Delta, ForgedToolDef, Json, LearningCellRecord, MeshModelRecord`… |
 | `util.ts` | 10067 | 257 | 16 | `tool-plane-core`, `pages-security`, `routing-mesh`, `learning-kernel` | util.ts — shared helper functions extracted from main.ts. Exports: `DEFAULT_UPSTREAM_UA, armCellKey, buildRotatedHeaders, classifyPromptIntent, errText, extractMessageText, isEndpointConfigured, learnCellKey`… |
 | `tools-schema.ts` | 445 | 8 | 0 | `tool-plane-core` | JSON Schema subset & repair public API — see schema/*.ts. Exports: `JsonValue, SchemaIssue, ValidateOptions, ValidationResult, asNumber, asString, cloneJson, utf8Bytes`… |
 | `tools-text.ts` | 15566 | 439 | 13 | `tool-plane-core` | tools-text.ts — text tool-call parsing extracted from tools.ts. Exports: `BAR_STRING_DELIM, DetailedTextToolCall, Json, TEXT_CALL_OPENERS, TextDialect, TextToolCall, isPlainObject, parseAttributedBody`… |
-| `tools.ts` | 2555 | 23 | 0 | `tool-plane-core` | Tool plane public API — see tool-plane/*.ts for implementation modules. Exports: `CallArgumentKey, CallNameKey, CanonicalToolCall, DEFAULT_AUTO_TOOLS, DEFAULT_MAX_RESULT_BYTES, DEFAULT_TOOL_TIMEOUT_MS, DetailedTextToolCall, ExecuteOptions`… |
+| `tools.ts` | 2608 | 23 | 0 | `tool-plane-core` | Tool plane public API — see tool-plane/*.ts for implementation modules. Exports: `CallArgumentKey, CallNameKey, CanonicalToolCall, DEFAULT_AUTO_TOOLS, DEFAULT_MAX_RESULT_BYTES, DEFAULT_TOOL_TIMEOUT_MS, DetailedTextToolCall, ExecuteOptions`… |
 
 ## Symbols
 
-### `main.ts` (10.8 KB, 245 lines)
+### `main.ts` (12.0 KB, 266 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `smallBodyLimit` | const | 63–63 | 143 | `smallBodyLimit = bodyLimit({ maxSize: 512 * 1024, onError: (c) => c.json({ error: { message: "Request too …` | `pages-security` | — | — |
-| `largeBodyLimit` | const | 65–65 | 194 | `largeBodyLimit = bodyLimit({ maxSize: 5_000_000, onError: (c) => c.json({ error: { message: "Request too l…` | `pages-security` | — | — |
-| `isGenuineInternalContinuation` | function (async) | 81–87 | 429 | `async isGenuineInternalContinuation(c: { req: { header: (n: string) => string \| undefined } }): Promise<boolean>` | `chat-completions`, `persistence`, `dashboard-shell` | isManifest, runKey, kv, req | uses: isManifest, kv, runKey |
-| `app` | const | 213–221 | 234 | `app = Object.assign(honoApp, { config: { root: Deno.cwd(), basePath: "", mode: "production", },…` | `learning-kernel`, `chat-completions`, `pages-security` | — | ← req (scripts/chat-probe.ts), call (tests/admin_fail_closed_test.ts), rpc (tests/agent_protocols_test.ts), test: GET /.well-known/agent-card.json advertises KONO and its skills (tests/agent_protocols_test.ts) +138 |
+| `smallBodyLimit` | const | 67–67 | 143 | `smallBodyLimit = bodyLimit({ maxSize: 512 * 1024, onError: (c) => c.json({ error: { message: "Request too …` | `pages-security` | — | — |
+| `largeBodyLimit` | const | 69–69 | 194 | `largeBodyLimit = bodyLimit({ maxSize: 5_000_000, onError: (c) => c.json({ error: { message: "Request too l…` | `pages-security` | — | — |
+| `isGenuineInternalContinuation` | function (async) | 85–91 | 429 | `async isGenuineInternalContinuation(c: { req: { header: (n: string) => string \| undefined } }): Promise<boolean>` | `chat-completions`, `persistence`, `dashboard-shell` | isManifest, runKey, kv, req | uses: isManifest, kv, runKey |
+| `app` | const | 231–239 | 234 | `app = Object.assign(honoApp, { config: { root: Deno.cwd(), basePath: "", mode: "production", },…` | `learning-kernel`, `chat-completions`, `pages-security` | — | ← req (scripts/chat-probe.ts), call (tests/admin_fail_closed_test.ts), call (tests/admin_password_test.ts), rpc (tests/agent_protocols_test.ts) +142 |
 
 ### `kv-store.ts` (13.8 KB, 337 lines)
 
@@ -50,12 +50,12 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 14 files.
 | `kvOpTimeoutMs` | function (exp) | 121–124 | 168 | `kvOpTimeoutMs(): number` | `persistence` | — | ← timedKvFetch |
 | `timedKvFetch` | function (exp) | 126–135 | 300 | `timedKvFetch(input: string \| URL \| Request, init?: RequestInit): Promise<Response>` | `persistence` | kvOpTimeoutMs | — |
 | `isKvTimeoutError` | function | 137–140 | 154 | `isKvTimeoutError(err: unknown): boolean` | `persistence` | — | ← withRetry |
-| `withRetry` | function (async) | 142–159 | 685 | `async withRetry(fn: () => Promise<T>): Promise<T>` | `persistence`, `shared-contracts`, `learning-kernel` | operationalNumber, isKvTimeoutError | ← createTursoKv · uses: operationalNumber |
+| `withRetry` | function (async) | 142–159 | 685 | `async withRetry(fn: () => Promise<T>): Promise<T>` | `persistence`, `shared-contracts`, `tool-plane-core` | operationalNumber, isKvTimeoutError | ← createTursoKv · uses: operationalNumber |
 | `KvKey` | type | 161–161 | 32 | `type KvKey = readonly unknown[]` | `persistence` | — | — |
 | `EntryLike` | type | 162–162 | 61 | `type EntryLike = { key: KvKey; versionstamp: string \| null }` | `persistence` | — | — |
 | `SetOpts` | type | 163–163 | 37 | `type SetOpts = { expireIn?: number }` | `persistence` | — | — |
 | `UPSERT` | const | 165–168 | 201 | `UPSERT = `INSERT INTO kono_kv (k, kj, v, ver, exp) VALUES (?, ?, ?, 1, ?) ON CONFLICT(k) DO UPDATE…` | `persistence` | — | — |
-| `createTursoKv` | function (exp async) | 170–336 | 6968 | `async createTursoKv(url: string, authToken?: string): Promise<Deno.Kv>` | `persistence` | encodeKey, kvListPageSql, kvListRange, withRetry, Parser.parse | ← freshKv (tests/kv_store_test.ts) · uses: ?byEnc, ?c, ?checks, ?chunk, createClient, ?dels, ?enc, ?entry |
+| `createTursoKv` | function (exp async) | 170–336 | 6968 | `async createTursoKv(url: string, authToken?: string): Promise<Deno.Kv>` | `persistence`, `tool-plane-core` | encodeKey, kvListPageSql, kvListRange, withRetry, Parser.parse | ← freshKv (tests/kv_store_test.ts) · uses: ?byEnc, ?c, ?checks, ?chunk, createClient, ?dels, ?enc, ?entry |
 
 ### `state.ts` (10.5 KB, 243 lines)
 
@@ -64,7 +64,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 14 files.
 | `MemEntry` | type | 19–19 | 92 | `type MemEntry = { key: unknown[]; value: unknown; stamp: string; expiresAt: number \| null }` | `persistence` | — | — |
 | `createMemoryKv` | function | 20–99 | 3714 | `createMemoryKv(): Deno.Kv` | `persistence` | store | uses: ?a, ?b, ?c, ?checks, ?cur, ?e, ?entry, ?key |
 | `kvSelection` | const | 100–132 | 1866 | `kvSelection: { kv: Deno.Kv; backend: "turso" \| "deno-kv" \| "memory"; persistent: boolean; warning?: string } = await (async () => { // Explicit local KV selection wins over hosted…` | `persistence` | — | — |
-| `kv` | const (exp) | 133–133 | 28 | `kv: Deno.Kv = kvSelection.kv` | `persistence`, `learning-kernel`, `tool-plane-core` | — | ← atomicUpdateModel (engine/core.ts), atomicUpdateModelOrCreate (engine/core.ts), freeTierConsume (engine/core.ts), atomicUpdateToolSkill (engine/dispatch/skills.ts) +84 |
+| `kv` | const (exp) | 133–133 | 28 | `kv: Deno.Kv = kvSelection.kv` | `persistence`, `learning-kernel`, `tool-plane-core` | — | ← clearAdminPasswordForTest (engine/admin-password.ts), setAdminPassword (engine/admin-password.ts), warmAdminPassword (engine/admin-password.ts), loadFromKv (engine/arena-prior.ts) +90 |
 | `KV_STORAGE_STATUS` | const (exp) | 135–140 | 269 | `KV_STORAGE_STATUS = { backend: kvSelection.backend, persistent: kvSelection.persistent, durability: kvSelecti…` | `persistence` | — | — |
 | `L1_CACHE` | const (exp) | 144–144 | 45 | `L1_CACHE = new Map<string, MeshModelRecord>()` | `learning-kernel`, `persistence`, `routing-mesh` | — | ← atomicUpdateModel (engine/core.ts), atomicUpdateModelOrCreate (engine/core.ts), seedVirtualRecords (engine/providers/sync.ts), refreshL1Cache (hydrate.ts) +3 |
 | `VIRTUAL_TUPLES` | const (exp) | 152–152 | 34 | `VIRTUAL_TUPLES = new Set<string>()` | `persistence`, `routing-mesh`, `learning-kernel` | — | ← atomicUpdateModelOrCreate (engine/core.ts), seedVirtualRecords (engine/providers/sync.ts), refreshL1Cache (hydrate.ts) |
@@ -81,9 +81,9 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 14 files.
 | `FORGED_TOOLS` | const (exp) | 193–193 | 47 | `FORGED_TOOLS = new Map<string, ForgedToolDef>()` | `speciation`, `persistence`, `tool-plane-core` | — | ← getForgedDef (engine/mesh/forged.ts), registerForgedTool (engine/mesh/forged.ts), retireForgedTool (engine/mesh/forged.ts), admitVariant (engine/speciation/gauntlet.ts) +6 |
 | `UNIVERSAL_MODEL_ALIAS` | const (exp) | 199–199 | 37 | `UNIVERSAL_MODEL_ALIAS = "gpt-4o-mini"` | `persistence` | — | — |
 | `SSE_HEADERS` | const (exp) | 203–203 | 125 | `SSE_HEADERS = { "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache", "Conne…` | `persistence` | — | — |
-| `honoApp` | const (exp) | 207–207 | 20 | `honoApp = new Hono()` | `chat-completions`, `tool-plane-core`, `persistence` | — | ← runSpecialist (engine/mesh/specialist.ts), runSubagent (engine/mesh/subagent.ts), mutateWithModel (engine/speciation/operators.ts), internalChat (routes/agent-run/internal.ts) +17 |
+| `honoApp` | const (exp) | 207–207 | 20 | `honoApp = new Hono()` | `chat-completions`, `tool-plane-core`, `persistence` | — | ← runSpecialist (engine/mesh/specialist.ts), runSubagent (engine/mesh/subagent.ts), mutateWithModel (engine/speciation/operators.ts), internalChat (routes/agent-run/internal.ts) +18 |
 | `FREE_TIER_DAILY` | const (exp) | 219–219 | 20 | `FREE_TIER_DAILY = 50` | `persistence` | — | — |
-| `IMAGE_MODELS` | const (exp) | 233–237 | 254 | `IMAGE_MODELS = [ { id: "kono-image", provider: "pollinations", upstreamModel: "turbo" }, { id: "kono-ima…` | `images`, `routing-mesh`, `persistence` | — | ← buildModelList (engine/mesh/status.ts), POST /v1/images/generations (routes/images.ts), registerImages (routes/images.ts) |
+| `IMAGE_MODELS` | const (exp) | 233–237 | 254 | `IMAGE_MODELS = [ { id: "kono-image", provider: "pollinations", upstreamModel: "turbo" }, { id: "kono-ima…` | `images`, `routing-mesh`, `tool-plane-core` | — | ← buildModelList (engine/mesh/status.ts), POST /v1/images/generations (routes/images.ts), registerImages (routes/images.ts) |
 | `IMAGE_BLOCKED` | const (exp) | 242–242 | 33 | `IMAGE_BLOCKED = new Set<string>()` | `images`, `shared-contracts`, `persistence` | — | ← openAIImageBackends (engine/mesh/status.ts), hydrateImageBlocks (hydrate.ts), POST /v1/images/probe (routes/images.ts), noteImageOutcome (routes/images.ts) +1 |
 
 ### `catalog-sync.ts` (1.3 KB, 40 lines)
@@ -134,7 +134,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 14 files.
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `l1LastHydrated` | let | 15–15 | 18 | `l1LastHydrated = 0` | `shared-contracts` | — | — |
 | `l1Refresh` | let | 17–17 | 62 | `l1Refresh: Promise<Map<string, MeshModelRecord>> \| null = null` | `shared-contracts` | — | — |
-| `hydrateL1Cache` | function (exp) | 19–24 | 410 | `hydrateL1Cache(force = false): Promise<Map<string, MeshModelRecord>>` | `routing-mesh`, `shared-contracts`, `learning-kernel` | operationalNumber, refreshL1Cache | ← resetBenchedEndpoints (engine/learning.ts), allSweepCandidates (engine/providers/candidates.ts), endpointCoverage (engine/providers/candidates.ts), getRankedCandidates (engine/providers/candidates.ts) +1 · uses: L1_CACHE, operationalNumber |
+| `hydrateL1Cache` | function (exp) | 19–24 | 410 | `hydrateL1Cache(force = false): Promise<Map<string, MeshModelRecord>>` | `routing-mesh`, `shared-contracts`, `learning-kernel` | operationalNumber, refreshL1Cache | ← resetBenchedEndpoints (engine/learning.ts), allSweepCandidates (engine/providers/candidates.ts), endpointCoverage (engine/providers/candidates.ts), getRankedCandidates (engine/providers/candidates.ts) +3 · uses: L1_CACHE, operationalNumber |
 | `refreshL1Cache` | function (async) | 26–51 | 870 | `async refreshL1Cache(force: boolean): Promise<Map<string, MeshModelRecord>>` | `shared-contracts`, `persistence`, `routing-mesh` | L1_CACHE, VIRTUAL_TUPLES, kv, Lru.clear | ← hydrateL1Cache · uses: KV_PREFIX, L1_CACHE, VIRTUAL_TUPLES, kv |
 | `toolSkillsHydratedAt` | let | 53–53 | 24 | `toolSkillsHydratedAt = 0` | `shared-contracts` | — | — |
 | `toolSkillRefresh` | let | 55–55 | 69 | `toolSkillRefresh: Promise<Map<string, ToolSkillRecord>> \| null = null` | `shared-contracts` | — | — |
@@ -144,9 +144,9 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 14 files.
 | `learnHydratedOnce` | let | 85–85 | 25 | `learnHydratedOnce = false` | `shared-contracts` | — | — |
 | `learnRefresh` | let | 87–87 | 41 | `learnRefresh: Promise<void> \| null = null` | `shared-contracts` | — | — |
 | `refreshLearning` | function (async) | 89–122 | 1456 | `async refreshLearning(force: boolean): Promise<void>` | `persistence`, `shared-contracts`, `learning-kernel` | DEFAULT_STRATEGY_ARMS, ARM_CELLS, ARM_DEFS, LEARNING_CELLS, LESSONS, kv +3 | ← hydrateLearning · uses: ARM_CELLS, ARM_DEFS, DEFAULT_STRATEGY_ARMS, LEARNING_CELLS, LEARN_ARM_CELL_PREFIX, LEARN_ARM_DEF_PREFIX, LEARN_CELL_PREFIX, LESSONS |
-| `hydrateLearning` | function (exp) | 124–129 | 398 | `hydrateLearning(force = false): Promise<void>` | `shared-contracts`, `routing-mesh`, `learning-kernel` | operationalNumber, refreshLearning | ← getRankedCandidates (engine/providers/candidates.ts), loadStrategyArms (routes/chat-learning.ts), prepareChatSetup (routes/chat/setup.ts) · uses: operationalNumber |
+| `hydrateLearning` | function (exp) | 124–129 | 398 | `hydrateLearning(force = false): Promise<void>` | `shared-contracts`, `routing-mesh`, `tool-plane-core` | operationalNumber, refreshLearning | ← getRankedCandidates (engine/providers/candidates.ts), loadStrategyArms (routes/chat-learning.ts), prepareChatSetup (routes/chat/setup.ts) · uses: operationalNumber |
 | `kappaCache` | let | 131–131 | 32 | `kappaCache = { at: 0, value: 8 }` | `shared-contracts` | — | — |
-| `learningKappa` | function (exp) | 133–141 | 419 | `learningKappa(): number` | `shared-contracts`, `learning-kernel`, `routing-mesh` | operationalNumber, estimateShrinkageKappa, LEARNING_CELLS | ← contextualPosterior (engine/learning.ts), prepareChatSetup (routes/chat/setup.ts) · uses: LEARNING_CELLS, ?c, estimateShrinkageKappa, operationalNumber |
+| `learningKappa` | function (exp) | 133–141 | 419 | `learningKappa(): number` | `shared-contracts`, `learning-kernel`, `tool-plane-core` | operationalNumber, estimateShrinkageKappa, LEARNING_CELLS | ← contextualPosterior (engine/learning.ts), prepareChatSetup (routes/chat/setup.ts) · uses: LEARNING_CELLS, ?c, estimateShrinkageKappa, operationalNumber |
 | `forgedHydratedAt` | let | 143–143 | 20 | `forgedHydratedAt = 0` | `shared-contracts` | — | — |
 | `forgedRefresh` | let | 145–145 | 42 | `forgedRefresh: Promise<void> \| null = null` | `shared-contracts` | — | — |
 | `refreshForgedTools` | function (async) | 147–183 | 1851 | `async refreshForgedTools(): Promise<void>` | `tool-plane-core`, `shared-contracts`, `persistence` | forgedKvKey, forgedMapKey, forgedNamespace, registerForgedTool, FORGED_TOOLS, kv +2 | ← hydrateForgedTools · uses: FORGED_TOOLS, FORGED_TOOL_PREFIX, forgedKvKey, forgedMapKey, forgedNamespace, kv, registerForgedTool, systemStore |
@@ -194,7 +194,7 @@ _No top-level declarations (pure side-effect boot script)._
 | `Span.ms` | method (exp) | 127–129 | 75 | `get ms(): number { return (this.rec.end ?? now()) - this.rec.start; }` | `observability` | now | — |
 | `TRACEPARENT` | const | 132–132 | 62 | `TRACEPARENT = /^00-([0-9a-f]{32})-([0-9a-f]{16})-[0-9a-f]{2}$/` | `observability` | — | ← startTrace |
 | `SESSION_HEADERS` | const (exp) | 135–135 | 80 | `SESSION_HEADERS = ["x-kono-session", "x-nokey-session", "x-session-id"] as const` | `observability` | — | — |
-| `sessionHash` | function (exp async) | 145–159 | 498 | `async sessionHash(c: { req: { header(name: string): string \| undefined } }): Promise<string \| undefined>` | `observability`, `tool-plane-core`, `chat-completions` | req | ← POST /v1/chat/completions (routes/chat.ts), registerChat (routes/chat.ts), POST /v1/agent/compile (routes/compile.ts), registerCompile (routes/compile.ts) +5 · uses: ?b |
+| `sessionHash` | function (exp async) | 145–159 | 498 | `async sessionHash(c: { req: { header(name: string): string \| undefined } }): Promise<string \| undefined>` | `observability`, `chat-completions`, `tool-plane-core` | req | ← POST /v1/chat/completions (routes/chat.ts), registerChat (routes/chat.ts), POST /v1/agent/compile (routes/compile.ts), registerCompile (routes/compile.ts) +5 · uses: ?b |
 | `startTrace` | function (exp) | 168–180 | 889 | `startTrace(name: string, attrs: Attrs = {}, traceparent?: string \| null): Span` | `observability`, `tool-plane-core`, `chat-completions` | INVALID, Span.traceparent, TRACEPARENT, clean, hex, ring +1 | ← POST /v1/chat/completions (routes/chat.ts), registerChat (routes/chat.ts), POST /v1/agent/compile (routes/compile.ts), registerCompile (routes/compile.ts) +11 · uses: context |
 | `currentSpan` | arrow (exp) | 182–182 | 52 | `currentSpan = (): Span \| undefined` | `observability`, `upstream-dispatch`, `wire-hygiene` | als | ← openUpstreamAdaptive (engine/dispatch/upstream.ts), openUpstreamInner (engine/dispatch/upstream.ts) |
 | `getTrace` | function (exp) | 184–186 | 85 | `getTrace(id: string): TraceRec \| undefined` | `observability`, `tool-plane-core`, `routing-mesh` | ring | ← registerMeshTools (engine/mesh/tools.ts), GET /v1/traces/:id (routes/traces.ts), registerTraces (routes/traces.ts), rootAttrs (tests/chat_settings_packet_b_test.ts) +3 |
@@ -205,28 +205,28 @@ _No top-level declarations (pure side-effect boot script)._
 | `listTraces` | function (exp) | 236–253 | 487 | `listTraces(limit = 100): TraceListEntry[]` | `observability`, `tool-plane-core`, `routing-mesh` | newestUserOf, ring | ← registerMeshTools (engine/mesh/tools.ts), GET /v1/traces (routes/traces.ts), registerTraces (routes/traces.ts), runTraceSource (toolbox/rag-backfill-sources.ts) · uses: ?s |
 | `subscribe` | function (exp) | 255–258 | 132 | `subscribe(fn: (e: TraceEvent) => void): () => void` | `observability`, `toolbox-builtins` | subscribers | ← GET /v1/traces/live (routes/traces.ts), registerTraces (routes/traces.ts), startRagTraceSink (toolbox/rag-trace-sink.ts) |
 
-### `types.ts` (6.8 KB, 238 lines)
+### `types.ts` (7.8 KB, 262 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `MeshModelRecord` | interface (exp) | 4–40 | 1300 | `interface MeshModelRecord` | `shared-contracts` | — | — |
-| `LearningCellRecord` | interface (exp) | 42–46 | 118 | `interface LearningCellRecord` | `shared-contracts` | — | — |
-| `ArmCellRecord` | interface (exp) | 48–51 | 94 | `interface ArmCellRecord` | `shared-contracts` | — | — |
-| `StoredDecision` | interface (exp) | 53–59 | 198 | `interface StoredDecision` | `shared-contracts` | — | — |
-| `PendingDecision` | interface (exp) | 61–75 | 317 | `interface PendingDecision` | `shared-contracts` | — | — |
-| `ForgedToolDef` | interface (exp) | 77–94 | 609 | `interface ForgedToolDef` | `shared-contracts` | — | — |
-| `RoutingMode` | type (exp) | 96–96 | 66 | `type RoutingMode = "fast" \| "smart" \| "code" \| "reasoning"` | `shared-contracts` | — | — |
-| `CompletionResult` | interface (exp) | 98–109 | 472 | `interface CompletionResult` | `shared-contracts` | — | — |
-| `CompletionOptions` | interface (exp) | 111–130 | 491 | `interface CompletionOptions` | `shared-contracts` | — | — |
-| `ToolCallDelta` | interface (exp) | 132–137 | 135 | `interface ToolCallDelta` | `shared-contracts` | — | — |
-| `Delta` | interface (exp) | 139–148 | 399 | `interface Delta` | `shared-contracts` | — | — |
-| `UpstreamStream` | interface (exp) | 150–156 | 203 | `interface UpstreamStream` | `shared-contracts` | — | — |
-| `ProviderSpec` | interface (exp) | 158–174 | 616 | `interface ProviderSpec` | `shared-contracts` | — | — |
-| `Json` | type (exp) | 176–176 | 43 | `type Json = Record<string, unknown>` | `shared-contracts` | — | — |
-| `ServiceJsonEndpoint` | interface (exp) | 178–191 | 303 | `interface ServiceJsonEndpoint` | `shared-contracts` | — | — |
-| `ServiceJsonRegistry` | interface (exp) | 193–198 | 146 | `interface ServiceJsonRegistry` | `shared-contracts` | — | — |
-| `ScoredCandidate` | interface (exp) | 200–223 | 716 | `interface ScoredCandidate` | `shared-contracts` | — | — |
-| `RankOptions` | interface (exp) | 225–237 | 553 | `interface RankOptions` | `shared-contracts` | — | — |
+| `MeshModelRecord` | interface (exp) | 4–56 | 2064 | `interface MeshModelRecord` | `shared-contracts` | — | — |
+| `LearningCellRecord` | interface (exp) | 58–62 | 118 | `interface LearningCellRecord` | `shared-contracts` | — | — |
+| `ArmCellRecord` | interface (exp) | 64–67 | 94 | `interface ArmCellRecord` | `shared-contracts` | — | — |
+| `StoredDecision` | interface (exp) | 69–75 | 198 | `interface StoredDecision` | `shared-contracts` | — | — |
+| `PendingDecision` | interface (exp) | 77–91 | 317 | `interface PendingDecision` | `shared-contracts` | — | — |
+| `ForgedToolDef` | interface (exp) | 93–110 | 609 | `interface ForgedToolDef` | `shared-contracts` | — | — |
+| `RoutingMode` | type (exp) | 112–112 | 66 | `type RoutingMode = "fast" \| "smart" \| "code" \| "reasoning"` | `shared-contracts` | — | — |
+| `CompletionResult` | interface (exp) | 114–125 | 472 | `interface CompletionResult` | `shared-contracts` | — | — |
+| `CompletionOptions` | interface (exp) | 127–146 | 491 | `interface CompletionOptions` | `shared-contracts` | — | — |
+| `ToolCallDelta` | interface (exp) | 148–153 | 135 | `interface ToolCallDelta` | `shared-contracts` | — | — |
+| `Delta` | interface (exp) | 155–164 | 399 | `interface Delta` | `shared-contracts` | — | — |
+| `UpstreamStream` | interface (exp) | 166–172 | 203 | `interface UpstreamStream` | `shared-contracts` | — | — |
+| `ProviderSpec` | interface (exp) | 174–190 | 616 | `interface ProviderSpec` | `shared-contracts` | — | — |
+| `Json` | type (exp) | 192–192 | 43 | `type Json = Record<string, unknown>` | `shared-contracts` | — | — |
+| `ServiceJsonEndpoint` | interface (exp) | 194–207 | 303 | `interface ServiceJsonEndpoint` | `shared-contracts` | — | — |
+| `ServiceJsonRegistry` | interface (exp) | 209–214 | 146 | `interface ServiceJsonRegistry` | `shared-contracts` | — | — |
+| `ScoredCandidate` | interface (exp) | 216–247 | 1005 | `interface ScoredCandidate` | `shared-contracts` | — | — |
+| `RankOptions` | interface (exp) | 249–261 | 553 | `interface RankOptions` | `shared-contracts` | — | — |
 
 ### `util.ts` (9.8 KB, 257 lines)
 
@@ -243,7 +243,7 @@ _No top-level declarations (pure side-effect boot script)._
 | `classifyPromptIntent` | function (exp) | 127–154 | 952 | `classifyPromptIntent(messages: Array<{ role: string; content: unknown }>, hasTools = false, reasoningEffort?: string): RoutingMode` | `routing-mesh`, `tool-plane-core`, `learning-kernel` | extractMessageText | ← registerMeshTools (engine/mesh/tools.ts), prepareChatSetup (routes/chat/setup.ts) |
 | `isEndpointConfigured` | function (exp) | 164–172 | 380 | `isEndpointConfigured(endpoint: ServiceJsonEndpoint): boolean` | `routing-mesh`, `pages-security` | — | ← makeServiceJsonProvider (engine/registry.ts), providerModelHints (engine/registry.ts), serviceJsonProviders (engine/registry.ts), validateServiceJsonProvider (engine/registry.ts) |
 | `logErr` | arrow (exp) | 176–176 | 55 | `logErr = (e: unknown)` | `pages-security`, `learning-kernel` | — | ← writeLesson (engine/learning.ts) |
-| `errText` | arrow (exp) | 179–179 | 70 | `errText = (e: unknown)` | `chat-completions`, `tool-plane-core`, `pages-security` | — | ← openUpstreamAdaptive (engine/dispatch/upstream.ts), runSpecialist (engine/mesh/specialist.ts), runSubagent (engine/mesh/subagent.ts), runVariantExecution (engine/speciation/dispatch.ts) +22 |
+| `errText` | arrow (exp) | 179–179 | 70 | `errText = (e: unknown)` | `chat-completions`, `tool-plane-core`, `learning-kernel` | — | ← openUpstreamAdaptive (engine/dispatch/upstream.ts), runSpecialist (engine/mesh/specialist.ts), runSubagent (engine/mesh/subagent.ts), runVariantExecution (engine/speciation/dispatch.ts) +22 |
 | `toolNamespace` | function (exp) | 212–218 | 501 | `toolNamespace(c: Context): string` | `tool-plane-core`, `chat-completions`, `learning-kernel` | normalizeToolName, req | ← toolCaps (engine/dispatch/normalize.ts), runSpecialist (engine/mesh/specialist.ts), runSubagent (engine/mesh/subagent.ts), runBufferedChat (routes/chat/buffered.ts) +9 · uses: normalizeToolName |
 | `toolPlaneEnabled` | function (exp) | 223–225 | 125 | `toolPlaneEnabled(): boolean` | `tool-plane-core`, `chat-completions`, `shared-contracts` | — | ← prepareChatSetup (routes/chat/setup.ts), GET /v1/tools (routes/tools.ts), registerToolsRoutes (routes/tools.ts) |
 | `maxToolRounds` | function (exp) | 235–241 | 408 | `maxToolRounds(requested?: unknown): number` | `tool-plane-core`, `routing-mesh`, `chat-completions` | — | ← buildHealthPayload (engine/mesh/status.ts), prepareChatSetup (routes/chat/setup.ts), GET /v1/tools (routes/tools.ts), registerToolsRoutes (routes/tools.ts) +2 · uses: ?clampNum |
@@ -266,17 +266,17 @@ _No top-level declarations (pure side-effect boot script)._
 | `TextDialect` | type (exp) | 239–239 | 90 | `type TextDialect = "hermes-json" \| "function-xml" \| "attributed-xml" \| "bar-token"` | `tool-plane-core` | — | — |
 | `DetailedTextToolCall` | interface (exp) | 241–241 | 83 | `interface DetailedTextToolCall` | `tool-plane-core` | — | — |
 | `BAR_STRING_DELIM` | const (exp) | 254–254 | 26 | `BAR_STRING_DELIM = '<\|"\|>'` | `tool-plane-core` | — | — |
-| `parseBarToolCalls` | function (exp) | 256–303 | 2107 | `parseBarToolCalls(text: string): { calls: DetailedTextToolCall[]; spans: Array<[number, number]> }` | `tool-plane-core`, `chat-completions`, `persistence` | Parser.parse, isPlainObject, repairJsonText | ← parseTextToolCallsDetailed |
-| `textArgValue` | function (exp) | 307–313 | 281 | `textArgValue(raw: string): unknown` | `tool-plane-core`, `chat-completions`, `persistence` | Parser.parse | ← parseFunctionBody |
+| `parseBarToolCalls` | function (exp) | 256–303 | 2107 | `parseBarToolCalls(text: string): { calls: DetailedTextToolCall[]; spans: Array<[number, number]> }` | `tool-plane-core`, `chat-completions`, `upstream-dispatch` | Parser.parse, isPlainObject, repairJsonText | ← parseTextToolCallsDetailed |
+| `textArgValue` | function (exp) | 307–313 | 281 | `textArgValue(raw: string): unknown` | `tool-plane-core`, `chat-completions`, `upstream-dispatch` | Parser.parse | ← parseFunctionBody |
 | `parseTextToolCallsDetailed` | function (exp) | 320–351 | 1757 | `parseTextToolCallsDetailed(text: string): { calls: DetailedTextToolCall[]; rest: string } \| null` | `tool-plane-core` | parseBarToolCalls, parseCallBody, parseElementBody, parseFunctionBody, parseInvokeBody, parseInvokeList | ← parseTextToolCallsCanonical (tool-plane/call-parser.ts), parseTextToolCalls · uses: ?a, ?b, ?p |
 | `parseTextToolCalls` | function (exp) | 357–361 | 304 | `parseTextToolCalls(text: string): { calls: TextToolCall[]; rest: string } \| null` | `tool-plane-core` | parseTextToolCallsDetailed | ← test: canonical parser: compat shape + views + streaming accumulation (tests/call_parser_test.ts), test: text-format tool calls: <Function> element + <function_calls>/<invoke> forms (tests/tools_test.ts), test: text-format tool calls: <\|tool_call> dialect with <\|"\|> string delimiters (tests/tools_test.ts), test: text-format tool calls: Qwen3-Coder XML, Hermes JSON, bare <function=> (tests/tools_test.ts) |
 | `tagAttr` | function (exp) | 365–368 | 236 | `tagAttr(attrs: string, key: string): string` | `tool-plane-core` | — | ← parseAttributedBody, parseElementBody, parseInvokeBody |
 | `parseInvokeList` | function (exp) | 372–376 | 260 | `parseInvokeList(body: string): DetailedTextToolCall[]` | `tool-plane-core` | parseInvokeBody | ← parseTextToolCallsDetailed |
 | `parseInvokeBody` | function (exp) | 380–383 | 188 | `parseInvokeBody(attrs: string, body: string): DetailedTextToolCall[]` | `tool-plane-core` | parseAttributedBody, tagAttr | ← parseInvokeList, parseTextToolCallsDetailed |
 | `parseElementBody` | function (exp) | 387–390 | 189 | `parseElementBody(attrs: string, body: string): DetailedTextToolCall[]` | `tool-plane-core` | parseAttributedBody, tagAttr | ← parseTextToolCallsDetailed |
-| `parseAttributedBody` | function (exp) | 397–407 | 534 | `parseAttributedBody(name: string, attrs: string, body: string): DetailedTextToolCall[]` | `tool-plane-core`, `chat-completions`, `persistence` | Parser.parse, isPlainObject, parseFunctionBody, tagAttr | ← parseElementBody, parseInvokeBody |
-| `parseCallBody` | function (exp) | 411–427 | 973 | `parseCallBody(body: string): DetailedTextToolCall[]` | `tool-plane-core`, `chat-completions`, `persistence` | Parser.parse, isPlainObject, parseFunctionBody | ← parseTextToolCallsDetailed · uses: ?o |
-| `parseFunctionBody` | function (exp) | 431–438 | 777 | `parseFunctionBody(name: string, body: string, dialect: TextDialect = "function-xml"): DetailedTextToolCall[]` | `tool-plane-core`, `chat-completions`, `persistence` | Parser.parse, isPlainObject, textArgValue | ← parseAttributedBody, parseCallBody, parseTextToolCallsDetailed |
+| `parseAttributedBody` | function (exp) | 397–407 | 534 | `parseAttributedBody(name: string, attrs: string, body: string): DetailedTextToolCall[]` | `tool-plane-core`, `chat-completions`, `upstream-dispatch` | Parser.parse, isPlainObject, parseFunctionBody, tagAttr | ← parseElementBody, parseInvokeBody |
+| `parseCallBody` | function (exp) | 411–427 | 973 | `parseCallBody(body: string): DetailedTextToolCall[]` | `tool-plane-core`, `chat-completions`, `upstream-dispatch` | Parser.parse, isPlainObject, parseFunctionBody | ← parseTextToolCallsDetailed · uses: ?o |
+| `parseFunctionBody` | function (exp) | 431–438 | 777 | `parseFunctionBody(name: string, body: string, dialect: TextDialect = "function-xml"): DetailedTextToolCall[]` | `tool-plane-core`, `chat-completions`, `upstream-dispatch` | Parser.parse, isPlainObject, textArgValue | ← parseAttributedBody, parseCallBody, parseTextToolCallsDetailed |
 
 ### `tools.ts` (2.5 KB, 23 lines)
 

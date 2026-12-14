@@ -11,7 +11,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 4 files.
 | `engine/mesh/tools.ts` | 15878 | 295 | 1 | — | — Exports: `registerMeshTools` |
 | `engine/speciation/types.ts` | 1578 | 61 | 0 | `speciation` | Tool speciation (variants, gauntlet, operators, selection, evolution cycle) — see engine/speciation/*.ts. Exports: `EvolutionReport, ProbeCase, ToolLineage, ToolVariantDef, VariantOperator, VariantStatus` |
 | `engine/stall/turns.ts` | 3901 | 88 | 5 | `agent-loop` | the next turn Exports: `artifactOutputTokens, maxStallContinuations, nextStallTurn, stallNudge, stallSummary` |
-| `engine/tool-settings.ts` | 3365 | 48 | 2 | — | Live defaults and lowerable ceilings for declared tool duration arguments. Exports: `effectiveToolParameters, registerToolParameters` |
+| `engine/tool-settings.ts` | 3365 | 48 | 2 | `tool-plane-core` | Live defaults and lowerable ceilings for declared tool duration arguments. Exports: `effectiveToolParameters, registerToolParameters` |
 
 ## Symbols
 

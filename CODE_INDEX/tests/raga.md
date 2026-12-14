@@ -31,10 +31,10 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 ### `tests/rag_api_test.ts` (5 tests)
 
-Covers: `pages-security`, `learning-kernel`, `chat-completions`, `tool-plane-core`, `dashboard-shell`
+Covers: `pages-security`, `learning-kernel`, `chat-completions`, `tool-plane-core`, `upstream-dispatch`
 
 - L29 `POST /v1/embeddings returns OpenAI-shaped vectors (local hash-384 default)` → —
 - L48 `RAG REST roundtrip: index, search, list, delete` → `pages-security`, `learning-kernel`, `chat-completions`
-- L90 `remote embedding endpoint upgrades RAG indexing and search; dimension mismatch degrades to lexical` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
+- L90 `remote embedding endpoint upgrades RAG indexing and search; dimension mismatch degrades to lexical` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
 - L139 `below-threshold queries return no hits (relevance gate replaces best-effort)` → —
 - L228 `workspace RAG: paraphrase query retrieves file via hybrid fallback + cache` → —

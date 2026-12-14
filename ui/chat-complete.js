@@ -159,16 +159,18 @@ async function complete(resumeRunId = null) {
       try {
         res = await sendOnce();
       } catch (e) {
-        if (controller.signal.aborted || sendTries >= 5 || continuing || m.tool_calls?.length) throw e;
-        progress(`Connection failed sending the request; retrying send (${sendTries + 1}/5)…`);
+        if (controller.signal.aborted || sendTries >= 8 || continuing || m.tool_calls?.length) throw e;
+        progress(`Connection failed sending the request; retrying send (${sendTries + 1}/8)…`);
         repaint();
-        await sleepAbort(Math.min(15000, 1000 * 2 ** sendTries + Math.random() * 500));
+        await sleepAbort(Math.min(20000, 1000 * 2 ** sendTries + Math.random() * 500));
         continue;
       }
-      if (!TRANSIENT_HTTP.includes(res.status) || sendTries >= 5) break;
+      if (!TRANSIENT_HTTP.includes(res.status) || sendTries >= 8) break;
       const retryAfterSec = Number(res.headers.get("retry-after"));
+      const transientStatus = res.status;
       await res.body?.cancel().catch(() => {});
-      progress(`Router/host returned HTTP ${res.status} before generation; retrying send (${sendTries + 1}/5)…`);
+      res = null;
+      progress(`Router/host returned HTTP ${transientStatus} before generation; retrying send (${sendTries + 1}/8)…`);
       repaint();
       await sleepAbort(Math.min(30000, Math.max(Number.isFinite(retryAfterSec) && retryAfterSec > 0 ? retryAfterSec * 1000 : 0, 1000 * 2 ** sendTries + Math.random() * 500)));
     }

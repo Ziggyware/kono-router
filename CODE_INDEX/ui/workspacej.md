@@ -17,9 +17,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `wsDrawer` | const | 8–8 | 33 | `wsDrawer = $("#workspace-drawer")` | `workspace-vfs`, `library-sync` | — | — |
-| `wsFiles` | let | 9–9 | 12 | `wsFiles = []` | `workspace-vfs`, `workspace-studio`, `chat-completions` | — | ← wspAllText (ui/workspace-analyze.js), wspAskApply (ui/workspace-analyze.js), wspDelete (ui/workspace-analyze.js), wspEdit (ui/workspace-analyze.js) +14 |
+| `wsFiles` | let | 9–9 | 12 | `wsFiles = []` | `workspace-vfs`, `workspace-studio`, `chat-completions` | — | ← wspAllText (ui/workspace-analyze.js), wspAskApply (ui/workspace-analyze.js), wspDelete (ui/workspace-analyze.js), wspEdit (ui/workspace-analyze.js) +8 |
 | `wsCur` | let | 9–9 | 12 | `wsCur = null` | `workspace-vfs`, `workspace-studio` | — | ← wsRunProject (ui/workspace-layout.js) |
-| `wsExec` | function (async) | 11–16 | 271 | `async wsExec(name, args)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | req | ← analyzeWorkspace (ui/library-intel.js), wiDiagnostics (ui/workspace-analyze.js), wiWorkspaceFind (ui/workspace-analyze.js), wspAskApply (ui/workspace-analyze.js) +16 · uses: req |
+| `wsExec` | function (async) | 11–16 | 271 | `async wsExec(name, args)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | req | ← analyzeWorkspace (ui/library-intel.js), wiDiagnostics (ui/workspace-analyze.js), wiWorkspaceFind (ui/workspace-analyze.js), wspAskApply (ui/workspace-analyze.js) +11 · uses: req |
 | `buildFileTree` | function | 22–34 | 403 | `buildFileTree(files)` | `workspace-vfs` | — | ← wspRows (ui/workspace-editor.js), renderFileTrees |
 | `fileTreeHTML` | function | 35–41 | 754 | `fileTreeHTML(node)` | `workspace-vfs`, `chat-completions`, `workspace-studio` | esc | ← renderFileTrees · uses: ?a, ?b, esc, ?file |
 | `renderFileTrees` | function | 42–46 | 355 | `renderFileTrees()` | `workspace-vfs`, `chat-completions`, `workspace-studio` | $, buildFileTree, fileTreeHTML | ← renderWsFiles · uses: $ |
@@ -27,9 +27,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | `wsPrev` | let | 53–53 | 13 | `wsPrev = null` | `workspace-vfs` | — | ← diffWsFiles |
 | `wsActivity` | const | 54–54 | 15 | `wsActivity = []` | `workspace-vfs` | — | ← noteWsActivity |
 | `noteWsActivity` | function | 55–61 | 461 | `noteWsActivity(kind, path)` | `workspace-vfs`, `chat-completions`, `workspace-studio` | $, esc, wsActivity | ← diffWsFiles · uses: $, ?a, esc |
-| `diffWsFiles` | function | 62–73 | 551 | `diffWsFiles(next)` | `workspace-vfs`, `chat-completions`, `workspace-studio` | noteWsActivity, wsPrev | ← analyzeWorkspace (ui/library-intel.js), wsRefresh |
+| `diffWsFiles` | function | 62–73 | 551 | `diffWsFiles(next)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | noteWsActivity, wsPrev | ← analyzeWorkspace (ui/library-intel.js), wsRefresh |
 | `wsp` | const | 79–80 | 483 | `wsp = Object.assign({ open: false, entry: "", live: true, vp: "auto", chat: 0.44, tree: 260, tr…` | `workspace-vfs` | — | — |
 | `wsWatchTimer` | let | 84–84 | 19 | `wsWatchTimer = null` | `workspace-vfs` | — | — |
 | `wsRefreshFlight` | let | 85–85 | 22 | `wsRefreshFlight = null` | `workspace-vfs` | — | — |
 | `wsWatch` | function | 86–95 | 572 | `wsWatch(on)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | globalThis.konoTiming, wsRefresh | ← test: workspace watch polls only a visible workspace during streaming (tests/workspace_watch_test.ts), wsDrawerOpen (ui/library-intel.js), wspShow (ui/workspace-layout.js) · uses: chatCtl, current |
-| `wsRefresh` | function (async) | 97–131 | 1385 | `async wsRefresh(quiet = false)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | $, esc, sessionId, diffWsFiles, renderWsFiles, wsExec | ← test: workspace refresh coalesces overlapping work and runs a trailing refresh (tests/workspace_watch_test.ts), improvementRunLocked (ui/improvement.js), wsDrawerOpen (ui/library-intel.js), wspAskApply (ui/workspace-analyze.js) +10 · uses: $, ?box, ?e, esc, ?r, sessionId, ?wspOnFiles |
+| `wsRefresh` | function (async) | 97–131 | 1385 | `async wsRefresh(quiet = false)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | $, esc, sessionId, diffWsFiles, renderWsFiles, wsExec | ← test: workspace refresh coalesces overlapping work and runs a trailing refresh (tests/workspace_watch_test.ts), improvementRunLocked (ui/improvement.js), wsDrawerOpen (ui/library-intel.js), wspAskApply (ui/workspace-analyze.js) +8 · uses: $, ?box, ?e, esc, ?r, sessionId, ?wspOnFiles |

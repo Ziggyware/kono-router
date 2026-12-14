@@ -29,7 +29,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 5 files.
 | `selTechnique` | let | 87–87 | 39 | `selTechnique = DEFAULT_TECHNIQUES[0].id` | `workspace-studio` | — | — |
 | `selTech` | let | 88–88 | 36 | `selTech = DEFAULT_TECHNOLOGIES[0].id` | `workspace-studio` | — | — |
 | `appBuilderDrawer` | const | 90–90 | 43 | `appBuilderDrawer = $("#app-builder-drawer")` | `workspace-studio` | — | — |
-| `openAppBuilder` | function | 91–95 | 109 | `openAppBuilder()` | `workspace-studio` | builderBriefOpen, renderAppBuilderLists | ← kitAction (ui/workspace-kit-tools.js) · uses: builderBriefOpen, ?openSheet |
+| `openAppBuilder` | function | 91–95 | 109 | `openAppBuilder()` | `workspace-studio` | renderAppBuilderLists | ← kitAction (ui/workspace-kit-tools.js) · uses: ?builderBriefOpen, ?openSheet |
 | `getSavedTechniques` | function | 97–99 | 76 | `getSavedTechniques()` | `workspace-studio`, `chat-completions`, `workspace-vfs` | store | ← renderAppBuilderLists · uses: store |
 | `getSavedTechnologies` | function | 100–102 | 72 | `getSavedTechnologies()` | `workspace-studio`, `chat-completions`, `workspace-vfs` | store | ← renderAppBuilderLists · uses: store |
 | `renderAppBuilderLists` | function | 104–133 | 1219 | `renderAppBuilderLists()` | `workspace-studio`, `chat-completions`, `workspace-vfs` | $, esc, getSavedTechniques, getSavedTechnologies | ← openAppBuilder · uses: $, esc, ?t |
@@ -44,7 +44,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 5 files.
 | `recordBuildDecision` | function (async) | 41–68 | 1644 | `async recordBuildDecision(mode, technique, tech, goal)` | `workspace-studio` | — | uses: ?wsExec |
 | `openFormModal` | function | 76–76 | 82 | `openFormModal(sel)` | `workspace-studio`, `chat-completions`, `workspace-vfs` | $ | uses: $ |
 | `currentSandboxCode` | let | 156–156 | 23 | `currentSandboxCode = ""` | `workspace-studio` | — | — |
-| `currentSandboxDoc` | let | 157–157 | 22 | `currentSandboxDoc = ""` | `workspace-studio`, `chat-completions`, `workspace-vfs` | — | ← sbxRenderLog (ui/studio-debug.js) |
+| `currentSandboxDoc` | let | 157–157 | 22 | `currentSandboxDoc = ""` | `workspace-studio` | — | — |
 | `SBX_BRIDGE` | const | 163–176 | 1860 | `SBX_BRIDGE = `<scr${"ipt"}>(function(){ function fmt(a){ if (typeof a === "string") return a; if (a in…` | `workspace-studio`, `workspace-vfs` | — | — |
 
 ### `ui/studio-transpile.js` (8.8 KB, 155 lines)
@@ -56,21 +56,21 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 5 files.
 | `sbxTranspile` | function (async) | 20–29 | 670 | `async sbxTranspile(code, name, automatic = false)` | `workspace-studio`, `workspace-vfs` | loadTranspiler | ← sbxTranspileDoc, kitAction (ui/workspace-kit-tools.js), wspCompiled (ui/workspace-preview.js) |
 | `SBX_TS_TYPE` | const | 30–30 | 231 | `SBX_TS_TYPE = /\btype\s*=\s*(?:"(?:text\|application)\/(?:babel\|tsx?\|typescript\|jsx)(?:\s*;[^"]*)?"\|'(?:…` | `workspace-studio` | — | — |
 | `sbxTranspileDoc` | function (async) | 31–65 | 1947 | `async sbxTranspileDoc(doc)` | `workspace-studio`, `workspace-vfs` | sbxTranspile | ← launchAppSandbox, wspBuildOnce (ui/workspace-prelude.js), wspRunCase (ui/workspace-runner.js) |
-| `sbxWrap` | function | 67–75 | 514 | `sbxWrap(code)` | `workspace-studio`, `workspace-vfs` | — | ← launchAppSandbox, wspBuildOnce (ui/workspace-prelude.js), wspRunCase (ui/workspace-runner.js) · uses: SBX_BRIDGE |
+| `sbxWrap` | function | 67–75 | 514 | `sbxWrap(code)` | `workspace-studio`, `workspace-vfs` | — | ← launchAppSandbox, wspBuildOnce (ui/workspace-prelude.js), wspRunCase (ui/workspace-runner.js) |
 | `sbxBlockInfo` | function | 82–95 | 1010 | `sbxBlockInfo(block)` | `workspace-studio` | — | ← sbxAssemble |
 | `sbxAssemble` | function | 97–132 | 2032 | `sbxAssemble(clicked)` | `workspace-studio`, `dashboard-shell`, `chat-completions` | $$, sbxBlockInfo | uses: $$, ?c, ?href, ?i, ?j, ?srcAttr |
 | `sbxResetPlacement` | function | 134–138 | 212 | `sbxResetPlacement(modal)` | `workspace-studio` | — | ← launchAppSandbox |
-| `launchAppSandbox` | function (async) | 140–153 | 886 | `async launchAppSandbox(code, title = "Application Preview")` | `workspace-studio`, `workspace-vfs`, `chat-completions` | $, sbxResetPlacement, sbxTranspileDoc, sbxWrap | ← wsRunProject (ui/workspace-layout.js) · uses: $, currentSandboxCode, currentSandboxDoc, ?sbxRenderLog |
+| `launchAppSandbox` | function (async) | 140–153 | 886 | `async launchAppSandbox(code, title = "Application Preview")` | `workspace-studio`, `workspace-vfs`, `chat-completions` | $, sbxResetPlacement, sbxTranspileDoc, sbxWrap | ← wsRunProject (ui/workspace-layout.js) · uses: $, ?currentSandboxCode, ?currentSandboxDoc, ?sbxRenderLog |
 
 ### `ui/studio-debug.js` (8.4 KB, 178 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `sbxSaveToWorkspace` | function (async) | 9–33 | 1331 | `async sbxSaveToWorkspace()` | `workspace-studio`, `workspace-vfs`, `chat-completions` | $, toast | uses: $, ?body, currentSandboxCode, ?openWorkspace, toast, ?wsExec, ?wsRefresh |
+| `sbxSaveToWorkspace` | function (async) | 9–33 | 1331 | `async sbxSaveToWorkspace()` | `workspace-studio`, `workspace-vfs`, `chat-completions` | $, toast | uses: $, ?body, ?currentSandboxCode, ?openWorkspace, toast, ?wsExec, ?wsRefresh |
 | `sbxParseStack` | function | 42–50 | 396 | `sbxParseStack(stack)` | `workspace-studio`, `chat-completions` | — | ← sbxRenderLog |
 | `sbxOriginAt` | function | 51–57 | 216 | `sbxOriginAt(lines, lineNo)` | `workspace-studio` | — | ← sbxRenderLog |
 | `sbxContainingFn` | function | 58–64 | 418 | `sbxContainingFn(lines, lineNo)` | `workspace-studio` | — | ← sbxRenderLog |
-| `sbxRenderLog` | function | 65–96 | 1989 | `sbxRenderLog(d)` | `workspace-studio`, `chat-completions`, `workspace-vfs` | $, esc, sbxContainingFn, sbxOriginAt, sbxParseStack, currentSandboxDoc | uses: $, ?c, currentSandboxDoc, esc, f |
+| `sbxRenderLog` | function | 65–96 | 1989 | `sbxRenderLog(d)` | `workspace-studio`, `chat-completions`, `workspace-vfs` | $, esc, sbxContainingFn, sbxOriginAt, sbxParseStack | uses: $, ?c, ?currentSandboxDoc, esc, f |
 | `sbxModal` | const | 108–108 | 34 | `sbxModal = $("#app-sandbox-modal")` | `workspace-studio` | — | ← sbxDrag |
 | `sbxPin` | function | 109–119 | 344 | `sbxPin(modal)` | `workspace-studio` | — | ← sbxDrag |
 | `sbxDrag` | function | 120–140 | 858 | `sbxDrag(handle, onMove)` | `workspace-studio` | sbxModal, sbxPin | uses: ?e, ?ev |

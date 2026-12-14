@@ -8,28 +8,29 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 
 Canonical interfaces/types, runtime constants and breaker/cache maps, stale-while-revalidate KV hydrators (L1 catalog, tool skills, learning cells, forged tools, image blocks) and background catalog-sync scheduler extracted from main.ts so engine and routes form an acyclic graph.
 
-- **Related features:** `tool-plane-core`, `learning-kernel`, `routing-mesh`, `persistence`, `chat-completions`
+- **Related features:** `tool-plane-core`, `learning-kernel`, `persistence`, `routing-mesh`, `chat-completions`
 - **Files (4):**
   - `constants.ts` — primary module
   - `hydrate.ts` — primary module
   - `types.ts` — primary module
   - `catalog-sync.ts` — primary module
-- **Functions & symbols (117) by file:**
+- **Functions & symbols (116) by file:**
   - `engine/operational-settings.ts`: `operationalNumber` (L14–20)
   - `hydrate.ts`: `hydrateL1Cache` (L19–24), `hydrateToolSkills` (L76–81), `hydrateLearning` (L124–129), `hydrateForgedTools` (L185–194), `learningKappa` (L133–141), `hydrateImageBlocks` (L198–203), `refreshL1Cache` (L26–51), `refreshToolSkills` (L57–74), `refreshLearning` (L89–122), `refreshForgedTools` (L147–183), `l1LastHydrated` (L15–15), `toolSkillsHydratedAt` (L53–53), `learnHydratedAt` (L83–83), `learnHydratedOnce` (L85–85), `forgedHydratedAt` (L143–143), `imageBlockHydrated` (L196–196), `l1Refresh` (L17–17), `toolSkillRefresh` (L55–55), `learnRefresh` (L87–87), `kappaCache` (L131–131), `forgedRefresh` (L145–145)
   - `tool-plane/helpers.ts`: `Lru.clear` (L36–38)
   - `catalog-sync.ts`: `ensureCatalogSynced` (L22–39), `startBackgroundCatalogSync` (L8–20), `lastSyncCheckMemory` (L5–5), `catalogSyncInFlight` (L6–6)
-  - `routes/tools.ts`: `GET /v1/tools` (L75–132), `POST /v1/tools/execute` (L169–263), `GET /v1/tools/disabled` (L352–384)
+  - `routes/tools.ts`: `GET /v1/tools` (L75–133), `POST /v1/tools/execute` (L170–264), `GET /v1/tools/disabled` (L353–386)
   - `toolbox/testing/probe.ts`: `waitForRuntimeReport` (L36–68), `requestProbe` (L16–20), `takeProbe` (L23–29)
   - `routes/chat-learning.ts`: `loadStrategyArms` (L17–20), `saveDecision` (L51–70)
-  - `engine/providers/candidates.ts`: `getRankedCandidates` (L17–57), `runResurrectionProbe` (L251–299), `endpointCoverage` (L146–188)
-  - `engine/learning.ts`: `resetBenchedEndpoints` (L263–280)
+  - `engine/providers/candidates.ts`: `getRankedCandidates` (L30–68), `runResurrectionProbe` (L265–317), `endpointCoverage` (L156–198)
+  - `engine/learning.ts`: `resetBenchedEndpoints` (L269–286)
   - `toolbox/store.ts`: `systemStore` (L214–216)
   - `util.ts`: `toolPlaneEnabled` (L223–225), `armCellKey` (L17–17)
   - `engine/providers/sync.ts`: `runCatalogSyncBody` (L190–225)
+  - `routes/provider-scoreboard.ts`: `registerProviderScoreboard` (L14–56), `GET /v1/providers/scoreboard` (L15–55)
   - `host/intake.ts`: `hostModeBudget` (L52–52), `mergeLimits` (L247–266)
   - `kv-store.ts`: `withRetry` (L142–159)
-  - `routes/chat/idle.ts`: `routingHeartbeatMs` (L15–15)
+  - `routes/chat/idle.ts`: `routingHeartbeatMs` (L20–20)
   - `routes/images.ts`: `generateViaPollinations` (L75–96), `generateViaHorde` (L100–144)
   - `toolbox/files/checkpoint.ts`: `createSnapshot` (L22–48)
   - `toolbox/skills.ts`: `recordSkillObservations` (L11–19)
@@ -37,19 +38,17 @@ Canonical interfaces/types, runtime constants and breaker/cache maps, stale-whil
   - `state.ts`: `IMAGE_BLOCKED` (L242–242), `LEARNING_CELLS` (L178–178), `ARM_CELLS` (L181–181), `LESSONS` (L187–187)
   - `constants.ts`: `PROVIDER_BREAKER` (L41–41), `MODEL_LANES` (L5–12), `VIRTUAL_MODEL_IDS` (L13–13), `DEFAULT_MODEL_ID` (L14–14), `DEFAULT_AGENT_MODEL_ID` (L15–15), `DEFAULT_BUILDER_MODEL_ID` (L16–16), `DEFAULT_TEMPERATURE` (L17–17), `IMAGE_GENERATION_DEFAULTS` (L18–25), `FORGED_KINDS` (L27–27), `AsyncFunction` (L29–29), `encoder` (L31–31), `IP_BUCKETS` (L33–33), `MAX_BURST` (L35–35), `REFILL_PER_SEC` (L37–37), `perEndpointSyncGate` (L39–39), `VALID_ROLES` (L43–43), `IMAGE_CATALOG` (L45–45), `IMAGE_STATS` (L47–47), `IMAGE_KV_PREFIX` (L49–49), `IMAGE_MODEL_RE` (L51–51), `isImageModelId` (L53–55), `TOOL_SKILL_PREFIX` (L57–57), `LEARN_CELL_PREFIX` (L59–59), `LEARN_ARM_CELL_PREFIX` (L61–61), `LESSON_PREFIX` (L63–63), `LEARN_TTL_MS` (L65–65), `FORGED_TOOL_PREFIX` (L67–67), `FORGED_TTL_MS` (L69–69)
   - `tool-plane/disabled.ts`: `isToolDisabled` (L126–128)
-  - `engine/mesh/status.ts`: `openAIImageBackends` (L164–180)
+  - `engine/mesh/status.ts`: `openAIImageBackends` (L167–183)
   - `engine/speciation/operators.ts`: `mutateWithModel` (L129–152)
   - `engine/speciation/store.ts`: `hydrateSpeciation` (L121–128)
   - `engine/tool-settings.ts`: `effectiveToolParameters` (L31–47)
   - `routes/chat/tool-display.ts`: `toolRoundDisplay` (L7–26)
-  - `routes/feedback.ts`: `POST /v1/feedback` (L20–70)
-  - `routes/protocols/a2a.ts`: `persistTask` (L29–32), `a2aResubscribe` (L207–250)
+  - `routes/protocols/a2a.ts`: `a2aResubscribe` (L207–250)
   - `toolbox/vector.ts`: `remoteEmbed` (L18–37)
   - `toolbox/web/fetch.ts`: `httpFetch` (L83–182)
   - `toolbox/web/search.ts`: `searchDDG` (L49–64), `searchDDGLite` (L66–78), `searchMojeek` (L80–92)
-  - `engine/deadline.ts`: `preflightSpecialistMs` (L315–317)
-  - `types.ts`: `MeshModelRecord` (L4–40), `LearningCellRecord` (L42–46), `ArmCellRecord` (L48–51), `StoredDecision` (L53–59), `PendingDecision` (L61–75), `ForgedToolDef` (L77–94), `RoutingMode` (L96–96), `CompletionResult` (L98–109), `CompletionOptions` (L111–130), `ToolCallDelta` (L132–137), `Delta` (L139–148), `UpstreamStream` (L150–156), `ProviderSpec` (L158–174), `Json` (L176–176), `ServiceJsonEndpoint` (L178–191), `ServiceJsonRegistry` (L193–198), `ScoredCandidate` (L200–223), `RankOptions` (L225–237)
-- **Tests (23):**
+  - `types.ts`: `MeshModelRecord` (L4–56), `LearningCellRecord` (L58–62), `ArmCellRecord` (L64–67), `StoredDecision` (L69–75), `PendingDecision` (L77–91), `ForgedToolDef` (L93–110), `RoutingMode` (L112–112), `CompletionResult` (L114–125), `CompletionOptions` (L127–146), `ToolCallDelta` (L148–153), `Delta` (L155–164), `UpstreamStream` (L166–172), `ProviderSpec` (L174–190), `Json` (L192–192), `ServiceJsonEndpoint` (L194–207), `ServiceJsonRegistry` (L209–214), `ScoredCandidate` (L216–247), `RankOptions` (L249–261)
+- **Tests (16):**
   - `tests/chat_tool_display_test.ts :: display truncates large results with explicit markers without truncating model messages`
   - `tests/chat_tool_display_test.ts :: tool display joins actual results by id, preserves errors and assistant messages`
   - `tests/chat_tool_rows_full_record_test.ts :: packet H: server display rows carry the round's thinking`
@@ -66,10 +65,3 @@ Canonical interfaces/types, runtime constants and breaker/cache maps, stale-whil
   - `tests/rag_ingest_test.ts :: rag ingest: embedder failure never throws and never loses the queue contract`
   - `tests/rag_ingest_test.ts :: rag ingest: enqueue is synchronous, non-throwing, and never blocks`
   - `tests/tool_usage_disable_loop_test.ts :: setToolDisabled rejects unknown tools`
-  - `tests/workspace_read_loop_test.ts :: failed preview reads are not automatically retried until version changes or explicit reload`
-  - `tests/workspace_restore_recovery_test.ts :: backup storage failure leaves the workspace untouched`
-  - `tests/workspace_restore_recovery_test.ts :: partial restore exposes a safety id and a damaged workspace can be recovered`
-  - `tests/workspace_restore_recovery_test.ts :: restore creates a discoverable safety checkpoint and can undo a completed restore`
-  - `tests/workspace_restore_recovery_test.ts :: restore protects its target checkpoint during retention pruning`
-  - `tests/workspace_restore_recovery_test.ts :: safety checkpoint restore works with Deno KV`
-  - `tests/workspace_restore_recovery_test.ts :: stale restore confirmation does not create backup or modify files`

@@ -29,10 +29,10 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 ### `tests/chat_deadline_visibility_test.ts` (5 tests)
 
-Covers: `chat-completions`, `upstream-dispatch`, `routing-mesh`, `wire-hygiene`
+Covers: `chat-completions`, `upstream-dispatch`, `routing-mesh`, `wire-hygiene`, `tool-plane-core`
 
 - L7 `deadline display counts down genuine server snapshots and marks stale/paused states honestly` → —
 - L15 `routing snapshot surfaces tier, remaining tier budget, failure kind and bench retry` → —
 - L28 `communication phase history is deduplicated and bounded without model context` → —
 - L33 `read monitor reports only outstanding network waits, counts bytes, and stalls instead of killing the stream` → `chat-completions`, `upstream-dispatch`, `routing-mesh`
-- L61 `quiet SSE waits publish deadline frames without pulling the source twice` → `chat-completions`, `wire-hygiene`, `routing-mesh`
+- L61 `quiet SSE waits publish deadline frames without pulling the source twice` → `chat-completions`, `wire-hygiene`, `tool-plane-core`

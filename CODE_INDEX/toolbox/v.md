@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
 | `toolbox/vec.ts` | 11547 | 324 | 16 | `toolbox-builtins` | Retrieval core: a keyless embedder, int8 vector compression, BM25, reciprocal // rank fusion and MMR. Everything is deterministic and allocation-light so the // same code serves the `embed`, `memory_*` and `rag_*` tools. Exports: `DIM, bm25, chunkText, cosineI8, dequantize, embed, hybridRelevance, mmrOrder`… |
-| `toolbox/vector.ts` | 5633 | 118 | 5 | `toolbox-builtins` | Embeddings without a key. `hash-384` is a signed feature-hashing projection of Exports: `embedTexts, embedTools, estimateTokens, remoteEmbed` |
+| `toolbox/vector.ts` | 5655 | 118 | 5 | `toolbox-builtins` | Embeddings without a key. `hash-384` is a signed feature-hashing projection of Exports: `embedTexts, embedTools, estimateTokens, remoteEmbed` |
 
 ## Symbols
 
@@ -41,8 +41,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `estimateTokens` | arrow (exp) | 13–13 | 63 | `estimateTokens = (s: string): number` | `toolbox-builtins` | — | — |
-| `remoteEmbed` | function (exp async) | 18–37 | 1032 | `async remoteEmbed(texts: string[]): Promise<{ vectors: number[][]; model: string } \| null>` | `toolbox-builtins`, `shared-contracts`, `learning-kernel` | operationalNumber | ← embedTexts · uses: ?d, operationalNumber |
+| `remoteEmbed` | function (exp async) | 18–37 | 1032 | `async remoteEmbed(texts: string[]): Promise<{ vectors: number[][]; model: string } \| null>` | `toolbox-builtins`, `shared-contracts`, `tool-plane-core` | operationalNumber | ← embedTexts · uses: ?d, operationalNumber |
 | `asList` | arrow | 39–39 | 104 | `asList = (v: unknown): string[]` | `toolbox-builtins` | — | — |
 | `embedTexts` | function (exp async) | 46–52 | 394 | `async embedTexts(texts: string[]): Promise<{ vectors: Float32Array[]; model: string }>` | `toolbox-builtins` | neuralEmbed, embed, remoteEmbed | ← test: local neural embedder produces real semantic vectors (MiniLM), hash fallback when disabled (tests/neural_embed_test.ts), embedPieces (toolbox/context-rag.ts), retrieveWorkspaceRagContext (toolbox/context-rag.ts) · uses: embed, neuralEmbed |
-| `embedTools` | const (exp) | 54–114 | 2698 | `embedTools: ToolSpec[] = [ { name: "embed", kind: "vector", aliases: ["embeddings", "vectorize", "semantic_similar…` | `toolbox-builtins` | — | — |
+| `embedTools` | const (exp) | 54–114 | 2720 | `embedTools: ToolSpec[] = [ { name: "embed", parallelizable: true, kind: "vector", aliases: ["embeddings", "vectori…` | `toolbox-builtins` | — | — |
 | `decode` | arrow | 117–117 | 52 | `decode = (b64: string): Int8Array` | `toolbox-builtins` | dequantize | uses: dequantize |

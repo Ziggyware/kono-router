@@ -4,11 +4,11 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
-- **Functions & symbols (28) by file:**
+- **Functions & symbols (29) by file:**
   - `tool-plane/disabled.ts`: `DISABLED_TOOLS` (L41–41), `applyLocal` (L63–69), `refreshDisabledToolsFromKv` (L71–100), `refreshDisabledTools` (L107–114), `canonicalDisabledName` (L118–120), `isToolDisabled` (L126–128), `setToolDisabled` (L135–146), `setToolDisabledDurable` (L159–201), `listDisabledTools` (L204–206), `LOCAL_OVERRIDES` (L54–54), `DURABLE_WRITES` (L61–61), `DISABLED_TOOL_PREFIX` (L35–35), `DISABLED_TTL_MS` (L36–36), `LocalOverride` (L43–53), `overrideSeq` (L55–55), `disabledHydratedAt` (L57–57), `disabledRefresh` (L58–58)
   - `engine/mesh/delegation.ts`: `inspectDelegation` (L298–310), `isDelegationBearer` (L285–288), `stashedDelegation` (L318–320), `delegationScopeOf` (L322–330)
   - `engine/speciation/dispatch.ts`: `runVariantExecution` (L135–192), `variantSkillSummary` (L59–62), `atomicVariantSkill` (L25–44), `pickVariant` (L84–111), `recordVariantObservation` (L46–57)
-  - `engine/deadline.ts`: `toolTimeoutMs` (L299–308)
+  - `engine/deadline.ts`: `toolTimeoutMs` (L297–306), `preflightSpecialistMs` (L313–315)
   - `toolbox/compute/data.ts`: `dataTool` (L7–151)
 - **Tests (29):**
   - `tests/deadline_authority_test.ts :: deadline authority: per-tool timeout reads the operational registry once`

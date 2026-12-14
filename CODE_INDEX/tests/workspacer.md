@@ -65,12 +65,12 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 
 ### `tests/workspace_read_loop_test.ts` (7 tests)
 
-Covers: `workspace-vfs`, `workspace-studio`, `chat-completions`, `dashboard-shell`, `shared-contracts`, `tool-plane-core`
+Covers: `workspace-vfs`, `workspace-studio`, `chat-completions`, `tool-plane-core`
 
 - L25 `full reads concatenate exact bytes and share one in-flight sequence` → `workspace-vfs`, `workspace-studio`, `chat-completions`
 - L37 `truncated or non-advancing pages fail once instead of repeating the first page` → `workspace-vfs`, `workspace-studio`, `chat-completions`
-- L45 `overlapping preview consumers reuse batched first pages and do not refetch unchanged cached files` → `workspace-vfs`, `chat-completions`, `dashboard-shell`
-- L54 `failed preview reads are not automatically retried until version changes or explicit reload` → `workspace-vfs`, `shared-contracts`, `tool-plane-core`
+- L45 `overlapping preview consumers reuse batched first pages and do not refetch unchanged cached files` → `workspace-vfs`, `tool-plane-core`, `chat-completions`
+- L54 `failed preview reads are not automatically retried until version changes or explicit reload` → `tool-plane-core`, `chat-completions`, `workspace-vfs`
 - L64 `file hash changes and session changes abort reads without caching stale content` → `workspace-vfs`, `workspace-studio`, `chat-completions`
 - L72 `binary files and empty files complete without line or base64 concatenation damage` → `workspace-vfs`, `workspace-studio`, `chat-completions`
 - L79 `20 full byte reads preserve the UTF-8 BOM instead of silently dropping it` → `workspace-vfs`, `workspace-studio`, `chat-completions`
@@ -87,12 +87,12 @@ Covers: `tool-plane-core`, `workspace-vfs`, `speciation`, `chat-completions`
 
 ### `tests/workspace_restore_recovery_test.ts` (7 tests)
 
-Covers: `toolbox-builtins`, `agent-loop`, `shared-contracts`, `learning-kernel`, `tool-plane-core`, `chat-completions`
+Covers: `toolbox-builtins`, `tool-plane-core`, `chat-completions`
 
-- L8 `restore creates a discoverable safety checkpoint and can undo a completed restore` → `toolbox-builtins`, `agent-loop`, `shared-contracts`
-- L25 `partial restore exposes a safety id and a damaged workspace can be recovered` → `toolbox-builtins`, `agent-loop`, `shared-contracts`
-- L50 `stale restore confirmation does not create backup or modify files` → `toolbox-builtins`, `agent-loop`, `shared-contracts`
-- L62 `backup storage failure leaves the workspace untouched` → `toolbox-builtins`, `agent-loop`, `shared-contracts`
-- L79 `restore protects its target checkpoint during retention pruning` → `toolbox-builtins`, `shared-contracts`, `learning-kernel`
-- L91 `safety checkpoint restore works with Deno KV` → `toolbox-builtins`, `shared-contracts`, `learning-kernel`
+- L8 `restore creates a discoverable safety checkpoint and can undo a completed restore` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
+- L25 `partial restore exposes a safety id and a damaged workspace can be recovered` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
+- L50 `stale restore confirmation does not create backup or modify files` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
+- L62 `backup storage failure leaves the workspace untouched` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
+- L79 `restore protects its target checkpoint during retention pruning` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
+- L91 `safety checkpoint restore works with Deno KV` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
 - L105 `memory and KV listings return the same relative keys` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`

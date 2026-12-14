@@ -92,7 +92,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 8 files.
 | `summarize` | function (exp) | 189–193 | 294 | `summarize(results: ProbeResult[]): { pass: number; fail: number; warn: number; skip: number; exitCode: number }` | — | — | ← main, test: live-verify: summarize fails the run only on fail, never on skip/warn (tests/live_verify_test.ts) |
 | `fetchText` | function (async) | 199–206 | 375 | `async fetchText(url: string, init: RequestInit, timeoutMs: number): Promise<{ res: Response; text: string }>` | `chat-completions`, `routing-mesh`, `agent-orchestration` | ChatLifetime.abort | ← main |
 | `fetchStreamText` | function (async) | 208–226 | 765 | `async fetchStreamText(url: string, init: RequestInit, timeoutMs: number): Promise<string>` | `chat-completions`, `routing-mesh`, `agent-orchestration` | ChatLifetime.abort | ← main |
-| `main` | function (async) | 228–398 | 9974 | `async main(): Promise<number>` | `chat-completions`, `tool-plane-core`, `routing-mesh` | asRecord, classifyChat, classifyImages, classifySse, classifyStorage, fetchStreamText +8 | uses: ?a, ?b, ?body, ?c, ?coverage, ?data, ?err, ?ids |
+| `main` | function (async) | 228–398 | 9974 | `async main(): Promise<number>` | `chat-completions`, `tool-plane-core`, `upstream-dispatch` | asRecord, classifyChat, classifyImages, classifySse, classifyStorage, fetchStreamText +8 | uses: ?a, ?b, ?body, ?c, ?coverage, ?data, ?err, ?ids |
 | `main.probe` | function (async) | 240–248 | 435 | `async probe(name: string, run: () => Promise<ProbeResult>): Promise<void>` | `chat-completions` | sanitizeDetail | ← main · uses: ?results, ?secrets |
 
 ### `scripts/rag-p3-minilm-probe.ts` (1.4 KB, 34 lines)

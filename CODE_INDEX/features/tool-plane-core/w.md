@@ -4,9 +4,10 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
-- **Functions & symbols (2) by file:**
+- **Functions & symbols (3) by file:**
+  - `ui/workspace-preview.js`: `wspFetch` (L24–56)
   - `ui/workspace-kit-editor.js`: `jsonHasDuplicateKeys` (L226–267), `wspFormatCode` (L269–392)
-- **Tests (30):**
+- **Tests (37):**
   - `tests/workflow_test.ts :: workflow passes only bounded direct dependency reports as untrusted context`
   - `tests/workflow_test.ts :: workflow records bounded status without task or report text and isolates tenants`
   - `tests/workflow_test.ts :: workflow records running steps before execution and updates waves without exposing tasks`
@@ -26,12 +27,19 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/workspace_checkpoint_diff_test.ts :: checkpoint diff: identical checkpoints report no changes`
   - `tests/workspace_checkpoint_diff_test.ts :: checkpoint diff: unknown checkpoint id is an error, not an empty diff`
   - `tests/workspace_read_loop_test.ts :: failed preview reads are not automatically retried until version changes or explicit reload`
+  - `tests/workspace_read_loop_test.ts :: overlapping preview consumers reuse batched first pages and do not refetch unchanged cached files`
   - `tests/workspace_replace_test.ts :: workspace replace: a stale workspace signature refuses the apply`
   - `tests/workspace_replace_test.ts :: workspace replace: apply with explicit match_ids changes only those matches`
   - `tests/workspace_replace_test.ts :: workspace replace: apply without match_ids or apply_all is refused — no silent mass edit`
   - `tests/workspace_replace_test.ts :: workspace replace: dry_run previews every match and writes nothing`
   - `tests/workspace_replace_test.ts :: workspace replace: regex mode expands $1 captures; literal mode does not`
+  - `tests/workspace_restore_recovery_test.ts :: backup storage failure leaves the workspace untouched`
   - `tests/workspace_restore_recovery_test.ts :: memory and KV listings return the same relative keys`
+  - `tests/workspace_restore_recovery_test.ts :: partial restore exposes a safety id and a damaged workspace can be recovered`
+  - `tests/workspace_restore_recovery_test.ts :: restore creates a discoverable safety checkpoint and can undo a completed restore`
+  - `tests/workspace_restore_recovery_test.ts :: restore protects its target checkpoint during retention pruning`
+  - `tests/workspace_restore_recovery_test.ts :: safety checkpoint restore works with Deno KV`
+  - `tests/workspace_restore_recovery_test.ts :: stale restore confirmation does not create backup or modify files`
   - `tests/workspace_semantic_test.ts :: workspace semantic tool resolves imports and isolates shadowed references`
   - `tests/workspace_studio_test.ts :: studio formatter: JSON, JS strings/regexes, CSS and HTML stay valid`
   - `tests/workspace_test.ts :: app_debug: failed module-load reports include source imports for actionable diagnosis`

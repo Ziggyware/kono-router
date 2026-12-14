@@ -252,8 +252,33 @@ $("#tp-admin-save")?.addEventListener("click", async () => {
   if (next.length < 8) { stat.textContent = "Admin password is too short: use at least 8 characters."; stat.className = "no grow"; return; }
   if (curRow && !curRow.hidden && !current) { stat.textContent = "Enter the current admin password to change it."; stat.className = "no grow"; return; }
   stat.textContent = "saving…"; stat.className = "dim grow";
+  // Ride out host cold starts (empty 502/503 from the proxy while the
+  // instance wakes, CF 429 pages): those never reached the app, so the
+  // same body is safe to resend. After a network-level failure the save
+  // may have landed with its response lost — then current=next verifies
+  // against the just-saved password and re-setting it is a no-op.
+  let saved = false, lastErr = null, maybeLanded = false;
+  for (let saveTry = 0; saveTry < 6 && !saved; saveTry++) {
+    try {
+      await req("/v1/admin/password", { method: "POST", body: { current: maybeLanded ? next : current, next } });
+      saved = true;
+    } catch (e) {
+      lastErr = e;
+      const msg = e?.message ?? "";
+      const netFail = /^Cannot reach/.test(msg);
+      const transient = netFail || /^(408|425|429|500|502|503|504)\b/.test(msg);
+      if (!transient || saveTry >= 5) break;
+      if (netFail) maybeLanded = true;
+      stat.textContent = `Host unreachable/waking — retrying save (${saveTry + 1}/5)…`;
+      await new Promise((r) => setTimeout(r, [2000, 4000, 8000, 15000, 25000][saveTry]));
+    }
+  }
+  if (!saved) {
+    stat.textContent = lastErr?.message ?? "Save failed.";
+    stat.className = "no grow";
+    return;
+  }
   try {
-    await req("/v1/admin/password", { method: "POST", body: { current, next } });
     // Keep this browser's connection settings in step, then prove the
     // new password against an admin route before claiming success.
     const c = creds();

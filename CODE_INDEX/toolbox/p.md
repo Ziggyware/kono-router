@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 5 files.
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
 | `toolbox/check/project.ts` | 8712 | 154 | 2 | `toolbox-builtins` | — Exports: `CheckResult, checkProject, excerpt` |
-| `toolbox/peers.ts` | 11175 | 169 | 4 | `toolbox-builtins`, `chat-completions` | — Exports: `parsePeerConfig, peerTools` |
+| `toolbox/peers.ts` | 11197 | 169 | 4 | `toolbox-builtins`, `chat-completions` | — Exports: `parsePeerConfig, peerTools` |
 | `toolbox/pixels.ts` | 3269 | 36 | 2 | `toolbox-builtins` | — Exports: `PixelReport, parsePixels, pixelView` |
 | `toolbox/project.ts` | 18279 | 296 | 9 | `toolbox-builtins` | Project-level checking and live debugging for the workspace app. // // ws_check static diagnostics for every file (syntax, imports, exports, // HTML references, JSON, CSS) — what will fail before it runs. Exports: `RuntimeConsoleEntry, RuntimeIssue, RuntimeReport, latestReport, projectTools, workspaceBrief, workspaceSigFor` |
 | `toolbox/testing/probe.ts` | 3498 | 69 | 3 | `toolbox-builtins` | — Exports: `ProbeRequest, RuntimeReportView, requestProbe, takeProbe, waitForRuntimeReport` |
@@ -32,9 +32,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 5 files.
 | `ALLOWED` | const | 5–8 | 135 | `ALLOWED = { mcp: ["initialize", "tools/list", "tools/call", "ping"], a2a: ["message/send", "tasks/g…` | `toolbox-builtins`, `agent-protocols` | — | — |
 | `parsePeerConfig` | function (exp) | 11–30 | 1856 | `parsePeerConfig(raw: string \| undefined): Peer[]` | `chat-completions`, `tool-plane-core`, `toolbox-builtins` | Parser.parse | ← test: peer config allows only explicit endpoints and token env names (tests/peer_bridge_test.ts) · uses: ?p, ?url |
 | `readBounded` | function (async) | 32–48 | 684 | `async readBounded(res: Response, max: number): Promise<string>` | `toolbox-builtins` | — | ← callPeer |
-| `readRpcEvents` | function (async) | 53–83 | 1605 | `async readRpcEvents(res: Response, max: number): Promise<unknown>` | `chat-completions`, `tool-plane-core`, `toolbox-builtins` | Parser.parse | ← callPeer |
+| `readRpcEvents` | function (async) | 53–83 | 1605 | `async readRpcEvents(res: Response, max: number): Promise<unknown>` | `tool-plane-core`, `chat-completions`, `toolbox-builtins` | Parser.parse | ← callPeer |
 | `callPeer` | function (async) | 85–144 | 4477 | `async callPeer(peer: Peer, method: string, params: Json, ctx: ToolContext): Promise<Json>` | `chat-completions`, `tool-plane-core`, `toolbox-builtins` | operationalNumber, Parser.parse, readBounded, readRpcEvents, headers | uses: ?err, operationalNumber, ?rpc |
-| `peerTools` | const (exp) | 146–168 | 1846 | `peerTools: ToolSpec[] = [{ name: "peer_list", kind: "mesh", admin: true, description: "List operator-configured M…` | `toolbox-builtins` | — | — |
+| `peerTools` | const (exp) | 146–168 | 1868 | `peerTools: ToolSpec[] = [{ name: "peer_list", parallelizable: true, kind: "mesh", admin: true, description: "List…` | `toolbox-builtins` | — | — |
 
 ### `toolbox/pixels.ts` (3.2 KB, 36 lines)
 
@@ -71,6 +71,6 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 5 files.
 | `ProbeRequest` | interface (exp) | 9–9 | 72 | `interface ProbeRequest` | `toolbox-builtins` | — | — |
 | `RuntimeReportView` | interface (exp) | 10–10 | 62 | `interface RuntimeReportView` | `toolbox-builtins` | — | — |
 | `PROBE_KEY` | const | 12–12 | 28 | `PROBE_KEY = ["app", "probe"]` | `toolbox-builtins` | — | — |
-| `requestProbe` | function (exp async) | 16–20 | 322 | `async requestProbe(s: Store, req: { sig: string; page?: string }): Promise<void>` | `toolbox-builtins`, `shared-contracts`, `learning-kernel` | operationalNumber | ← waitForRuntimeReport · uses: operationalNumber |
-| `takeProbe` | function (exp async) | 23–29 | 302 | `async takeProbe(s: Store): Promise<ProbeRequest \| null>` | `shared-contracts`, `toolbox-builtins`, `learning-kernel` | operationalNumber | uses: operationalNumber |
-| `waitForRuntimeReport` | function (exp async) | 36–68 | 1624 | `async waitForRuntimeReport(s: Store, caps: ToolCaps \| undefined, getSig: () => Promise<string>, getReport: () => Promise<T \| null>, waitMs: number, opts: { deadlineMs?: number; si…` | `toolbox-builtins`, `shared-contracts`, `learning-kernel` | operationalNumber, runnerAlive, runnerHeartbeatFresh, requestProbe | ← buildGate (toolbox/testing/gate.ts) · uses: operationalNumber, ?r, runnerAlive, runnerHeartbeatFresh |
+| `requestProbe` | function (exp async) | 16–20 | 322 | `async requestProbe(s: Store, req: { sig: string; page?: string }): Promise<void>` | `toolbox-builtins`, `shared-contracts`, `tool-plane-core` | operationalNumber | ← waitForRuntimeReport · uses: operationalNumber |
+| `takeProbe` | function (exp async) | 23–29 | 302 | `async takeProbe(s: Store): Promise<ProbeRequest \| null>` | `shared-contracts`, `tool-plane-core`, `toolbox-builtins` | operationalNumber | uses: operationalNumber |
+| `waitForRuntimeReport` | function (exp async) | 36–68 | 1624 | `async waitForRuntimeReport(s: Store, caps: ToolCaps \| undefined, getSig: () => Promise<string>, getReport: () => Promise<T \| null>, waitMs: number, opts: { deadlineMs?: number; si…` | `toolbox-builtins`, `tool-plane-core`, `shared-contracts` | operationalNumber, runnerAlive, runnerHeartbeatFresh, requestProbe | ← buildGate (toolbox/testing/gate.ts) · uses: operationalNumber, ?r, runnerAlive, runnerHeartbeatFresh |

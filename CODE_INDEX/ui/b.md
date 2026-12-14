@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 9 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#42 ui/builder-brief.js` | 5820 | 84 | 9 | — | Project brief: local draft per chat; workspace persistence is explicit. Provides globals: `BUILDER_BRIEF_FIELDS, BUILDER_BRIEF_LIMIT, BUILDER_BRIEF_PATH, builderBriefCurrent, builderBriefEmpty, builderBriefKey, builderBriefOpen, builderBriefPrompt`… |
+| `#42 ui/builder-brief.js` | 5820 | 84 | 9 | `chat-completions` | Project brief: local draft per chat; workspace persistence is explicit. Provides globals: `BUILDER_BRIEF_FIELDS, BUILDER_BRIEF_LIMIT, BUILDER_BRIEF_PATH, builderBriefCurrent, builderBriefEmpty, builderBriefKey, builderBriefOpen, builderBriefPrompt`… |
 | `#88 ui/boost-config.js` | 4485 | 51 | 3 | — | — Provides globals: `BOOST_DEFAULT, BOOST_PRESETS, BOOST_SOURCE, BOOST_WEIGHTS, boostConfig, boostGlob, boostMatches, boostParse` |
 | `#89 ui/boost-profiles.js` | 2689 | 40 | 5 | `chat-completions` | — Provides globals: `boostDownload, boostImport, boostProfiles, boostSaveConfig, boostSaveProfile` |
 | `#90 ui/boost-prompt.js` | 4153 | 34 | 3 | — | — Provides globals: `boostInstructions, boostUpstreamError, improvementRequest` |
@@ -35,7 +35,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 9 files.
 | `builderBriefKey` | function | 24–24 | 62 | `builderBriefKey(id)` | — | — | ← builderBriefOpen, builderBriefSaveDraft |
 | `builderBriefStatus` | function | 25–29 | 161 | `builderBriefStatus(message, error = false)` | `chat-completions`, `workspace-studio`, `workspace-vfs` | $ | ← builderBriefOpen, builderBriefSaveDraft · uses: $ |
 | `builderBriefSaveDraft` | function | 30–35 | 529 | `builderBriefSaveDraft()` | `chat-completions`, `workspace-studio`, `workspace-vfs` | builderBriefCurrent, builderBriefKey, builderBriefStatus, sessionId, store | uses: sessionId, store |
-| `builderBriefOpen` | function | 36–43 | 513 | `builderBriefOpen()` | `workspace-studio`, `chat-completions`, `workspace-vfs` | builderBriefEmpty, builderBriefKey, builderBriefSet, builderBriefStatus, builderBriefValidate, sessionId +1 | ← openAppBuilder (ui/studio.js) · uses: sessionId, store |
+| `builderBriefOpen` | function | 36–43 | 513 | `builderBriefOpen()` | `chat-completions`, `workspace-studio`, `workspace-vfs` | builderBriefEmpty, builderBriefKey, builderBriefSet, builderBriefStatus, builderBriefValidate, sessionId +1 | uses: sessionId, store |
 | `builderBriefPrompt` | function | 44–51 | 1186 | `builderBriefPrompt(brief, planningOnly)` | — | BUILDER_BRIEF_FIELDS, builderBriefValidate | — |
 
 ### `ui/boost-config.js` (4.4 KB, 51 lines)
@@ -45,7 +45,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 9 files.
 | `BOOST_WEIGHTS` | const | 1–1 | 181 | `BOOST_WEIGHTS = Object.freeze({ correctness: 5, security: 5, modernization: 5, performance: 3, accessibil…` | — | — | — |
 | `BOOST_DEFAULT` | const | 2–2 | 284 | `BOOST_DEFAULT = Object.freeze({ version: 1, scope: 'file', path: '', include: '** node_modules vendor dis…` | — | — | — |
 | `BOOST_PRESETS` | const | 3–8 | 594 | `BOOST_PRESETS = Object.freeze({ 'Modern balanced': { weights: BOOST_WEIGHTS, target: 'existing', intensit…` | — | — | — |
-| `boostParse` | function | 9–20 | 1649 | `boostParse(raw)` | — | — | ← boostReadForm (ui/boost-events.js), boostImport (ui/boost-profiles.js), boostProfiles (ui/boost-profiles.js), boostSaveConfig (ui/boost-profiles.js) +5 |
+| `boostParse` | function | 9–20 | 1649 | `boostParse(raw)` | — | — | ← boostReadForm (ui/boost-events.js), boostRuns (ui/boost-run.js), boostStart (ui/boost-run.js), boostPlan (ui/boost-source.js) +1 |
 | `boostConfig` | let | 21–21 | 11 | `boostConfig` | — | — | — |
 | `boostGlob` | function | 23–42 | 1093 | `boostGlob(pattern, path)` | — | — | ← boostMatches |
 | `BOOST_SOURCE` | const | 43–43 | 57 | `BOOST_SOURCE = /\.(?:[cm]?[jt]s\|[jt]sx\|css\|html?\|json)$/i` | — | — | ← boostMatches, boostFileJob (ui/boost-source.js), improvementJob (ui/improvement.js) |
@@ -55,10 +55,10 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 9 files.
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `boostProfiles` | function | 1–8 | 521 | `boostProfiles()` | `chat-completions`, `workspace-studio` | boostParse, store | ← boostImport, boostSaveProfile, boostRenderProfiles (ui/boost-view.js) · uses: BOOST_PRESETS, boostParse, store |
-| `boostSaveConfig` | function | 9–14 | 209 | `boostSaveConfig(config)` | `chat-completions`, `workspace-studio`, `workspace-vfs` | boostParse, store | ← globalThis.boostConfigureScope (ui/boost-events.js) · uses: boostConfig, boostParse, store |
-| `boostSaveProfile` | function | 15–21 | 593 | `boostSaveProfile(name, config)` | `chat-completions`, `workspace-studio` | boostParse, boostProfiles, store | uses: BOOST_PRESETS, boostParse, store |
-| `boostImport` | function | 22–35 | 1022 | `boostImport(text)` | `chat-completions`, `tool-plane-core`, `workspace-studio` | Parser.parse, boostParse, boostProfiles, store | uses: BOOST_PRESETS, boostParse, store |
+| `boostProfiles` | function | 1–8 | 521 | `boostProfiles()` | `chat-completions`, `workspace-studio` | store | ← boostImport, boostSaveProfile, boostRenderProfiles (ui/boost-view.js) · uses: ?boostParse, store |
+| `boostSaveConfig` | function | 9–14 | 209 | `boostSaveConfig(config)` | `chat-completions`, `workspace-studio`, `workspace-vfs` | store | ← globalThis.boostConfigureScope (ui/boost-events.js) · uses: ?boostConfig, ?boostParse, store |
+| `boostSaveProfile` | function | 15–21 | 593 | `boostSaveProfile(name, config)` | `chat-completions`, `workspace-studio` | boostProfiles, store | uses: ?boostParse, store |
+| `boostImport` | function | 22–35 | 1022 | `boostImport(text)` | `chat-completions`, `tool-plane-core`, `workspace-studio` | Parser.parse, boostProfiles, store | uses: ?boostParse, store |
 | `boostDownload` | function | 36–39 | 339 | `boostDownload(name, value)` | `workspace-vfs`, `chat-completions`, `workspace-studio` | FakeEl.click, globalThis.konoTiming | — |
 
 ### `ui/boost-prompt.js` (4.1 KB, 34 lines)
@@ -67,16 +67,16 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 9 files.
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `boostInstructions` | function | 1–5 | 965 | `boostInstructions(c)` | — | — | ← improvementRequest |
 | `boostUpstreamError` | function | 6–10 | 137 | `boostUpstreamError(message)` | — | — | ← improvementRequest |
-| `improvementRequest` | function (async) | 11–33 | 3048 | `async improvementRequest(job, alternative = 0)` | `chat-completions`, `dashboard-shell`, `wire-hygiene` | boostInstructions, boostUpstreamError, $, chatRequest, cleanErrorText, isHtmlResponse | ← test: invalid model JSON produces a helpful error without echoing response text (tests/boost_upstream_test.mjs), test: user cancellation remains cancellation, not an upstream failure (tests/boost_upstream_test.mjs), test: valid response still creates a bounded exact-anchor proposal (tests/boost_upstream_test.mjs), improvementRunLocked (ui/improvement.js) · uses: $, chatRequest, cleanErrorText, ?improvementProposal, isHtmlResponse |
+| `improvementRequest` | function (async) | 11–33 | 3048 | `async improvementRequest(job, alternative = 0)` | `chat-completions`, `dashboard-shell`, `wire-hygiene` | boostInstructions, boostUpstreamError, $, chatRequest, cleanErrorText, isHtmlResponse | ← test: invalid model JSON produces a helpful error without echoing response text (tests/boost_upstream_test.mjs), test: user cancellation remains cancellation, not an upstream failure (tests/boost_upstream_test.mjs), test: valid response still creates a bounded exact-anchor proposal (tests/boost_upstream_test.mjs) · uses: $, chatRequest, cleanErrorText, ?improvementProposal, isHtmlResponse |
 
 ### `ui/boost-source.js` (4.4 KB, 49 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `boostFileJob` | function | 1–5 | 530 | `boostFileJob({ batch, path })` | `chat-completions`, `workspace-studio`, `workspace-vfs` | BOOST_SOURCE, $ | ← boostStart (ui/boost-run.js) · uses: $, BOOST_SOURCE, chatCtl, wsp |
-| `boostFresh` | function | 6–9 | 527 | `boostFresh(job)` | `dashboard-shell` | apiBase, sessionId | ← boostStart (ui/boost-run.js) · uses: apiBase, ?boostSession, chatCtl, current, improvement, preferences, sessionId, wsp |
-| `boostValidate` | function (async) | 10–15 | 794 | `async boostValidate(job, source, baseline, sha)` | — | improvementHash, improvementDiagnosticsValid, improvementRegressed, improvementTool, improvementValidate | uses: improvementDiagnosticsValid, improvementHash, improvementRegressed, improvementTool, improvementValidate |
-| `boostPlan` | function (async) | 16–48 | 2624 | `async boostPlan(config, includePaused = false)` | `dashboard-shell`, `chat-completions`, `tool-plane-core` | boostMatches, boostParse, apiBase, req, sessionId, improvementLoad | ← boostResetBudgets (ui/boost-run.js), boostStart (ui/boost-run.js) · uses: ?a, apiBase, ?b, boostMatches, boostParse, improvementLoad, req, sessionId |
+| `boostFileJob` | function | 1–5 | 530 | `boostFileJob({ batch, path })` | `chat-completions`, `workspace-studio`, `workspace-vfs` | BOOST_SOURCE, $ | uses: $, BOOST_SOURCE, chatCtl, wsp |
+| `boostFresh` | function | 6–9 | 527 | `boostFresh(job)` | `dashboard-shell` | apiBase, sessionId | uses: apiBase, ?boostSession, chatCtl, current, ?improvement, preferences, sessionId, wsp |
+| `boostValidate` | function (async) | 10–15 | 794 | `async boostValidate(job, source, baseline, sha)` | — | improvementHash | uses: ?improvementDiagnosticsValid, improvementHash, ?improvementRegressed, ?improvementTool, ?improvementValidate |
+| `boostPlan` | function (async) | 16–48 | 2624 | `async boostPlan(config, includePaused = false)` | `dashboard-shell`, `chat-completions`, `tool-plane-core` | boostMatches, boostParse, apiBase, req, sessionId | uses: ?a, apiBase, ?b, boostMatches, boostParse, ?improvementLoad, req, sessionId |
 
 ### `ui/boost-run.js` (5.6 KB, 73 lines)
 
@@ -84,20 +84,20 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 9 files.
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `boostSession` | let | 1–1 | 19 | `boostSession = null` | — | — | — |
 | `boostRunKey` | arrow | 2–2 | 106 | `boostRunKey = (base = apiBase(), session = sessionId())` | — | — | ← boostRuns, boostSaveRun |
-| `boostRuns` | function | 3–11 | 895 | `boostRuns(base, session)` | `chat-completions`, `workspace-studio` | boostParse, boostRunKey, store | ← boostSaveRun, boostRenderRun (ui/boost-view.js) · uses: boostParse, ?p, store, ?v |
+| `boostRuns` | function | 3–11 | 895 | `boostRuns(base, session)` | `chat-completions`, `workspace-studio` | boostParse, boostRunKey, store | ← boostSaveRun · uses: boostParse, ?p, store, ?v |
 | `boostSaveRun` | function | 12–16 | 411 | `boostSaveRun(b)` | `chat-completions`, `workspace-studio` | boostRunKey, boostRuns, store | ← boostStart · uses: ?r, store |
-| `boostStart` | function (async) | 17–50 | 2976 | `async boostStart({ config = boostConfig } = {})` | `dashboard-shell`, `workspace-vfs` | boostParse, boostSaveRun, boostFileJob, boostFresh, boostPlan, apiBase +4 | ← globalThis.boostOneShot (ui/boost-events.js) · uses: apiBase, boostFileJob, boostFresh, boostParse, boostPlan, ?boostRenderRun, chatCtl, current |
-| `boostStop` | function | 51–55 | 280 | `boostStop()` | `chat-completions`, `routing-mesh`, `agent-orchestration` | ChatLifetime.abort, improvementRender | ← safetyChecks (tests/improvement_safety.mjs) · uses: ?boostRenderRun, improvement, improvementRender |
-| `boostResetBudgets` | function (async) | 56–72 | 1039 | `async boostResetBudgets()` | `dashboard-shell`, `chat-completions` | boostPlan, apiBase, sessionId, improvementExclusive, improvementLoad, improvementStore | uses: apiBase, boostConfig, boostPlan, improvement, improvementExclusive, improvementLoad, improvementStore, ?record |
+| `boostStart` | function (async) | 17–50 | 2976 | `async boostStart({ config = boostConfig } = {})` | `dashboard-shell` | boostParse, boostSaveRun, apiBase, sessionId, improvementExclusive | uses: apiBase, ?boostFileJob, ?boostFresh, boostParse, ?boostPlan, ?boostRenderRun, chatCtl, current |
+| `boostStop` | function | 51–55 | 280 | `boostStop()` | `chat-completions`, `routing-mesh`, `agent-orchestration` | ChatLifetime.abort | ← safetyChecks (tests/improvement_safety.mjs) · uses: ?boostRenderRun, ?improvement, ?improvementRender |
+| `boostResetBudgets` | function (async) | 56–72 | 1039 | `async boostResetBudgets()` | `dashboard-shell`, `chat-completions` | apiBase, sessionId, improvementExclusive, improvementLoad, improvementStore | uses: apiBase, boostConfig, ?boostPlan, ?improvement, improvementExclusive, improvementLoad, improvementStore, ?record |
 
 ### `ui/boost-view.js` (6.4 KB, 65 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `boostRenderConfig` | function | 1–20 | 3502 | `boostRenderConfig()` | `workspace-studio`, `chat-completions`, `workspace-vfs` | boostRenderProfiles, boostRenderRun, $, esc | ← globalThis.boostConfigureScope (ui/boost-events.js) · uses: $, boostConfig, esc |
-| `boostRenderProfiles` | function | 21–25 | 301 | `boostRenderProfiles()` | `workspace-studio`, `chat-completions`, `workspace-vfs` | boostProfiles, $ | ← boostRenderConfig · uses: $, BOOST_PRESETS, boostProfiles |
-| `boostRenderRun` | function | 26–40 | 1018 | `boostRenderRun()` | `workspace-vfs`, `workspace-studio`, `dashboard-shell` | boostRuns, $, apiBase, sessionId, toast, wspEdit | ← boostRenderConfig · uses: $, apiBase, boostRuns, boostSession, sessionId, toast, wspEdit |
-| `boostActivityRender` | function | 44–59 | 1219 | `boostActivityRender(wait)` | `dashboard-shell`, `workspace-vfs`, `chat-completions` | $, apiBase, sessionId | uses: $, apiBase, boostSession, improvement, sessionId |
+| `boostRenderConfig` | function | 1–20 | 3502 | `boostRenderConfig()` | `chat-completions`, `workspace-studio`, `workspace-vfs` | boostRenderProfiles, boostRenderRun, $, esc | uses: $, boostConfig, esc |
+| `boostRenderProfiles` | function | 21–25 | 301 | `boostRenderProfiles()` | `chat-completions`, `workspace-studio`, `workspace-vfs` | boostProfiles, $ | ← boostRenderConfig · uses: $, BOOST_PRESETS, boostProfiles |
+| `boostRenderRun` | function | 26–40 | 1018 | `boostRenderRun()` | `workspace-vfs`, `dashboard-shell`, `workspace-studio` | $, apiBase, sessionId, toast, wspEdit | ← boostRenderConfig · uses: $, apiBase, ?boostRuns, ?boostSession, sessionId, toast, wspEdit |
+| `boostActivityRender` | function | 44–59 | 1219 | `boostActivityRender(wait)` | `dashboard-shell`, `workspace-vfs`, `chat-completions` | $, apiBase, sessionId | uses: $, apiBase, ?boostSession, ?improvement, sessionId |
 
 ### `ui/boost-events.js` (5.1 KB, 87 lines)
 
@@ -105,8 +105,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 9 files.
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `boostReadForm` | function | 1–12 | 593 | `boostReadForm()` | `dashboard-shell` | boostParse, $$ | uses: $$, boostConfig, boostParse |
 | `boostNotice` | arrow | 13–13 | 102 | `boostNotice = (message)` | `chat-completions`, `workspace-studio`, `workspace-vfs` | $ | uses: $ |
-| `globalThis.boostConfigureScope` | method | 71–77 | 373 | `globalThis.boostConfigureScope = (path = '') => { try { boostSaveConfig({ ...boostConfig, scope: path ? path.endsWith('/') ? 'folder' : 'file' : 'workspace', path: path.replace(/\…` | `workspace-studio`, `chat-completions`, `workspace-vfs` | FakeEl.click, boostSaveConfig, boostRenderConfig, openSettings, $, toast +1 | uses: $, boostConfig, boostRenderConfig, boostSaveConfig, openSettings, toast |
-| `globalThis.boostOneShot` | method (async) | 80–86 | 468 | `globalThis.boostOneShot = async (path = '') => { if (boostSession?.active \|\| improvement.job) { toast('A boost is already running.', true); return; } path = path \|\| wsp.sel \|\| wsp…` | `workspace-studio`, `workspace-vfs`, `chat-completions` | boostStart, toast, WspReplyCode.path | uses: boostConfig, boostSession, boostStart, improvement, toast, wsp |
+| `globalThis.boostConfigureScope` | method | 71–77 | 373 | `globalThis.boostConfigureScope = (path = '') => { try { boostSaveConfig({ ...boostConfig, scope: path ? path.endsWith('/') ? 'folder' : 'file' : 'workspace', path: path.replace(/\…` | `workspace-studio`, `chat-completions`, `workspace-vfs` | FakeEl.click, boostSaveConfig, openSettings, $, toast, WspReplyCode.path | uses: $, boostConfig, ?boostRenderConfig, boostSaveConfig, openSettings, toast |
+| `globalThis.boostOneShot` | method (async) | 80–86 | 468 | `globalThis.boostOneShot = async (path = '') => { if (boostSession?.active \|\| improvement.job) { toast('A boost is already running.', true); return; } path = path \|\| wsp.sel \|\| wsp…` | `workspace-studio`, `workspace-vfs`, `chat-completions` | toast, WspReplyCode.path | uses: boostConfig, ?boostSession, ?boostStart, ?improvement, toast, wsp |
 
 ### `ui/boot.js` (3.0 KB, 57 lines)
 

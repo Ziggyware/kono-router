@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `tests/wire_guard_test.ts` | 12570 | 214 | 5 | `wire-hygiene`, `upstream-dispatch` | — |
+| `tests/wire_guard_test.ts` | 12566 | 214 | 5 | `wire-hygiene`, `upstream-dispatch` | — |
 
 ## Symbols
 
@@ -28,7 +28,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | `test: openUpstream rejects HTML/HTTP upstreams before committing any head tokens` | effect (async) | 94–114 | 1316 | `test("openUpstream rejects HTML/HTTP upstreams before committing any head tokens", async () => { const cases: Array<[string, Response]> = [ ["200 text/html", new Response(HTML_PAG…` | `upstream-dispatch` | collectUpstream, openUpstream, assert, expectPoison, sse | uses: collectUpstream, ?d, ?leaked, openUpstream, ?up |
 | `test: mid-stream HTML dump after clean prose is cut before any tag is yielded` | effect (async) | 116–127 | 896 | `test("mid-stream HTML dump after clean prose is cut before any tag is yielded", async () => { const prose = "Here is a complete introductory explanation that passes the sixty-four…` | `upstream-dispatch`, `dashboard-shell` | openUpstream, assert, expectPoison, sse | uses: ?d, openUpstream |
 | `test: plain-text and fenced-HTML upstreams still complete byte-for-byte` | effect (async) | 129–146 | 1375 | `test("plain-text and fenced-HTML upstreams still complete byte-for-byte", async () => { const fenced = "Here is the complete page:\n```html\n" + HTML_PAGE + "\n```\n\nSave it as i…` | `upstream-dispatch` | collectUpstream, openUpstream, assert, jsonCompletion, sse | uses: collectUpstream, openUpstream |
-| `test: upstream errors and degraded notices never carry HTML tags or header blocks` | effect | 148–163 | 1013 | `test("upstream errors and degraded notices never carry HTML tags or header blocks", () => { for (const payload of [ { error: { message: "<html><body>Upstream broke</body></html>" …` | `wire-hygiene`, `upstream-dispatch` | extractJsonDelta, sanitizeUpstreamError, degradationMessage, assert, test | uses: degradationMessage, extractJsonDelta, sanitizeUpstreamError |
+| `test: upstream errors and degraded notices never carry HTML tags or header blocks` | effect | 148–163 | 1011 | `test("upstream errors and degraded notices never carry HTML tags or header blocks", () => { for (const payload of [ { error: { message: "<html><body>Upstream broke</body></html>" …` | `wire-hygiene`, `upstream-dispatch` | extractJsonDelta, sanitizeUpstreamError, degradationMessage, assert, test | uses: degradationMessage, extractJsonDelta, sanitizeUpstreamError |
 
 ## Test suite index
 

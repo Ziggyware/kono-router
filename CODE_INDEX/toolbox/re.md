@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `toolbox/files/read.ts` | 6307 | 145 | 2 | `toolbox-builtins` | — Exports: `fsReadTool` |
+| `toolbox/files/read.ts` | 6329 | 145 | 2 | `toolbox-builtins` | — Exports: `fsReadTool` |
 | `toolbox/files/replace.ts` | 10697 | 229 | 3 | `toolbox-builtins` | Workspace search-and-replace across files (visibility-and-control packet, stretch b). // // No silent mass edits, ever: // - dry_run previews every match (file, line, column, before/after line) // and writes nothing; // - applying requires an explicit selection — match_ids, or ap Exports: `WS_REPLACE_MAX_MATCHES, WsReplaceMatch, replaceTools` |
 
 ## Symbols
@@ -19,7 +19,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `BASE64_OUTPUT_LIMIT` | const | 6–6 | 29 | `BASE64_OUTPUT_LIMIT = 400_000` | `toolbox-builtins` | — | — |
 | `encodeBinary` | function | 8–15 | 229 | `encodeBinary(bytes: Uint8Array)` | `toolbox-builtins` | bytesToBase64 | ← fsReadTool.run · uses: bytesToBase64 |
-| `fsReadTool` | const (exp) | 17–144 | 5775 | `fsReadTool: ToolSpec = { name: "fs_read", kind: "files", aliases: ["read_file", "cat", "open_file", "file_read"]…` | `toolbox-builtins` | — | — |
+| `fsReadTool` | const (exp) | 17–144 | 5797 | `fsReadTool: ToolSpec = { name: "fs_read", parallelizable: true, kind: "files", aliases: ["read_file", "cat", "op…` | `toolbox-builtins` | — | — |
 | `fsReadTool.run` | method (exp async) | 56–143 | 4008 | `run: async (args, ctx) => { const s = store(ctx.caps); const path = normalizePath(String(args.path ?? "")); const m = await manifest(s, path); if (!m) throw new Error(`no such fil…` | `toolbox-builtins` | encodeBinary, decode, manifest, precondition, readAll, getBytesRange +4 | uses: bytesToBase64, decode, getBytesRange, getBytesThroughLine, manifest, normalizePath, precondition, readAll |
 
 ### `toolbox/files/replace.ts` (10.4 KB, 229 lines)

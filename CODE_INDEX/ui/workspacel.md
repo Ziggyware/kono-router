@@ -16,12 +16,12 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `wspOnFiles` | function | 2–24 | 1001 | `wspOnFiles()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | wspEdit, wspInspect, wspRenderTree, wspSchedule, wspSig, wsFiles | uses: f, wsFiles, wsp, wspEdit, wspInspect, wspRenderTree, wspSchedule, wspSig |
-| `wspIsMobile` | arrow | 27–27 | 60 | `wspIsMobile = ()` | `workspace-vfs`, `workspace-studio`, `dashboard-shell` | — | ← openWorkspace (ui/library-intel.js), kitSync (ui/workspace-kit-status.js), kitAction (ui/workspace-kit-tools.js), kitGrep (ui/workspace-kit-tools.js) +12 |
-| `wspSupported` | arrow | 28–28 | 35 | `wspSupported = ()` | `workspace-vfs`, `workspace-studio` | wspIsMobile | — |
-| `wspSave` | function | 29–33 | 374 | `wspSave()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | store, wspIsMobile | ← kitCreateTemplate (ui/workspace-kit-status.js), wspShow · uses: store, wsp |
-| `wspLayout` | function | 34–56 | 1248 | `wspLayout()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | $, $$, wspPanes, wspIsMobile | ← open (tests/editor_browser.mjs), fixture (tests/improvement_fixture.mjs), kitTab (ui/workspace-kit.js), wspShow · uses: $, $$, wsp, wspPanes |
-| `wspShow` | function | 57–81 | 834 | `wspShow(on)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | $, foldSet, wspInspect, wspRenderTree, wspIsMobile, wspLayout +4 | ← openWorkspace (ui/library-intel.js), kitMinimize (ui/workspace-kit.js), kitOnSession (ui/workspace-kit.js) · uses: $, current, foldSet, wsRefresh, wsWatch, wsp, wspBuild, wspInspect |
+| `wspOnFiles` | function | 2–24 | 1001 | `wspOnFiles()` | `workspace-vfs` | wspSig, wsFiles | uses: f, wsFiles, wsp, ?wspEdit, ?wspInspect, ?wspRenderTree, ?wspSchedule, wspSig |
+| `wspIsMobile` | arrow | 27–27 | 60 | `wspIsMobile = ()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | — | ← kitAction (ui/workspace-kit-tools.js), kitGrep (ui/workspace-kit-tools.js), wspLayout, wspSave +2 |
+| `wspSupported` | arrow | 28–28 | 35 | `wspSupported = ()` | `workspace-vfs` | wspIsMobile | — |
+| `wspSave` | function | 29–33 | 374 | `wspSave()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | store, wspIsMobile | ← wspShow · uses: store, wsp |
+| `wspLayout` | function | 34–56 | 1248 | `wspLayout()` | `workspace-vfs`, `chat-completions`, `dashboard-shell` | $, $$, wspIsMobile | ← open (tests/editor_browser.mjs), fixture (tests/improvement_fixture.mjs), wspShow · uses: $, $$, wsp, ?wspPanes |
+| `wspShow` | function | 57–81 | 834 | `wspShow(on)` | `workspace-vfs`, `workspace-studio`, `dashboard-shell` | $, foldSet, wspIsMobile, wspLayout, wspSave, wsRefresh +1 | uses: $, current, foldSet, wsRefresh, wsWatch, wsp, ?wspBuild, ?wspInspect |
 | `wspW` | arrow | 87–87 | 37 | `wspW = ()` | `workspace-vfs`, `chat-completions`, `workspace-studio` | $ | uses: $ |
 | `wsOpen` | function (async) | 144–164 | 751 | `async wsOpen(path)` | `workspace-vfs`, `chat-completions`, `workspace-studio` | $, wsReadFull, renderWsFiles | uses: $, renderWsFiles, wsCur, wsReadFull |
 | `wsRunProject` | function (async) | 246–298 | 2643 | `async wsRunProject()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | $, esc, toast, launchAppSandbox, wsCur, wsExec | uses: $, esc, launchAppSandbox, ?r, ?ref, toast, wsCur, wsExec |

@@ -4,27 +4,28 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
-- **Functions & symbols (57) by file:**
+- **Functions & symbols (60) by file:**
   - `routes/compile.ts`: `registerCompile` (L12–90), `POST /v1/agent/compile` (L14–88)
   - `tool-plane/call-parser.ts`: `parseStructuredToolCall` (L123–182), `parseStructuredToolCalls` (L187–194), `parseToolCalls` (L230–248), `canonicalArgumentsText` (L257–262), `toOpenAiToolCall` (L266–276), `toolCallView` (L282–299), `synthesizeCallId` (L60–62), `mergeToolCalls` (L321–333), `parseTextToolCallsCanonical` (L208–225), `wireToolCall` (L305–315), `CallNameKey` (L71–71), `DEFAULT_ARGUMENT_KEYS` (L119–119), `ToolCallDialect` (L34–34), `CanonicalToolCall` (L36–53), `CallArgumentKey` (L74–80), `ParsedToolCalls` (L200–204), `ParseStructuredOptions` (L82–116), `DEFAULT_NAME_KEYS` (L118–118)
   - `toolbox/calc.ts`: `Parser.parse` (L144–148), `evaluate` (L209–267), `functions` (L46–90), `Parser.#expr` (L149–161), `statistics` (L284–352)
-  - `ui/core.js`: `req` (L78–126), `headers` (L60–67), `store.get` (L9–9), `ms` (L6–6)
+  - `ui/core.js`: `headers` (L60–67), `req` (L78–144), `store.get` (L9–9), `ms` (L6–6)
   - `schema/container-string.ts`: `repairContainer` (L60–66), `tryParse` (L94–99), `parseContainerString` (L104–120), `parseEmbeddedContainer` (L68–92), `strictParse` (L24–30), `UNMEANINGFUL_REPAIRS` (L21–21), `balancedRegion` (L34–52), `escapeJsonControls` (L6–16), `FENCE` (L101–101)
-  - `routes/chat-learning.ts`: `verifyJsonAnswer` (L142–161)
+  - `routes/chat-learning.ts`: `verifyJsonAnswer` (L142–161), `saveDecision` (L51–70)
   - `toolbox/compute/crypto.ts`: `jwtDecode` (L51–80)
-  - `toolbox/testing/cases.ts`: `parseUiFile` (L69–78)
+  - `toolbox/testing/cases.ts`: `parseUiFile` (L69–78), `runnerHeartbeatFresh` (L25–28)
   - `ui/chat-render-diff.js`: `_toolArgsObj` (L9–13)
   - `ui/chat-render-questions.js`: `parseAskUserArgs` (L47–60), `parseAskUserResult` (L63–75)
   - `ui/chat-render-tasks.js`: `taskParseJson` (L48–58)
   - `ui/chat-render-tool-labels.js`: `_descParse` (L16–21)
-  - `ui/chat-render-tools.js`: `prettyToolText` (L42–48), `_toolServerInfo` (L57–69), `toolRowsFor` (L79–166)
-  - `engine/providers/candidates.ts`: `getRankedCandidates` (L17–57), `endpointCoverage` (L146–188)
-  - `routes/chat.ts`: `registerChat` (L23–121), `POST /v1/chat/completions` (L24–120)
+  - `ui/chat-render-tools.js`: `prettyToolText` (L42–48), `_toolServerInfo` (L57–69), `toolRowsFor` (L79–170)
+  - `engine/providers/candidates.ts`: `getRankedCandidates` (L30–68), `endpointCoverage` (L156–198)
+  - `routes/chat.ts`: `registerChat` (L24–125), `POST /v1/chat/completions` (L25–124)
   - `toolbox/compute/calculate.ts`: `calculateTool` (L6–52)
   - `ui/chat-composer.js`: `enter.chat` (L96–96)
+  - `toolbox/files/checkpoint.ts`: `createSnapshot` (L22–48)
   - `ui/chat-render-settings.js`: `generationSettings` (L18–147)
-  - `engine/core.ts`: `requireAdmin` (L185–195)
-- **Tests (112):**
+  - `engine/core.ts`: `requireAdmin` (L189–199)
+- **Tests (115):**
   - `tests/call_parser_test.ts :: canonical parser: attributed-xml dialect (element + invoke)`
   - `tests/call_parser_test.ts :: canonical parser: bar-token dialect`
   - `tests/call_parser_test.ts :: canonical parser: compat shape + views + streaming accumulation`
@@ -50,8 +51,11 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/chat_checkpoint_test.ts :: checkpoint: save/restore round-trip preserves messages, tool results, byte offset and counters exactly`
   - `tests/chat_checkpoint_test.ts :: checkpoint: tool batches cap at 32 per round with the remainder deferred, never dropped`
   - `tests/chat_checkpoint_test.ts :: partition: omitted call ids synthesize deterministically — no Math.random in the id`
+  - `tests/chat_deadline_visibility_test.ts :: quiet SSE waits publish deadline frames without pulling the source twice`
   - `tests/chat_fastfail_packet_c_test.ts :: enriched error names provider/tuple/tier/attempts/kind in the message text and as fields`
   - `tests/chat_fastfail_test.ts :: konoRunFrame reads checkpoint and resume frames, ignores anything else`
+  - `tests/chat_lifetime_test.ts :: keepalive does not extend the wall budget even when the source hangs`
+  - `tests/chat_lifetime_test.ts :: keepalive frames a generator error instead of ending silently`
   - `tests/chat_patch_gate_test.ts :: patch gate: a preview that errors (bad anchor) is omitted so the call runs normally and surfaces its error`
   - `tests/chat_patch_gate_test.ts :: patch gate: fs_write preview for a new file reports created, writes nothing`
   - `tests/chat_patch_gate_test.ts :: patch gate: full flow — reject leaves the file untouched, apply lands the change`
@@ -93,7 +97,6 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/chat_settings_packet_c_test.ts :: packet C: toolCallPaths extracts file args from tool calls`
   - `tests/chat_settings_revamp_test.ts :: complete: derivation runs once even across a deadline continuation`
   - `tests/chat_settings_revamp_test.ts :: complete: read-only mode sends the restricted kono_tools list and no tools:'auto'`
-  - `tests/chat_settings_revamp_test.ts :: modes: Find+Fix yields union tools + strictest verify + deepest work style, directives in selection order`
   - `tests/chat_settings_revamp_test.ts :: packet B complete: modes, preamble and checks ride the request body`
   - `tests/chat_settings_revamp_test.ts :: packet B complete: preamble off sends kono_preamble:false; checks send as kono_tests`
   - `tests/chat_settings_revamp_test.ts :: revamp: read-only tool list is exactly the live registry minus the justified exclusions`
@@ -124,6 +127,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/checkin_packet_g_test.ts :: boot sweep: real resume runs an orphaned job to done from its cursor`
   - `tests/checkin_packet_g_test.ts :: boot sweep: stale running resumes, fresh/active untouched, corrupt/done/missing pruned`
   - `tests/checkin_packet_g_test.ts :: checkin: manifest + verify list from worktree diff, blob SHAs match git hash-object`
+  - `tests/code_index_test.ts :: cli: index:check exits 1 on stale CODE_INDEX.md and --json respects byte budget`
   - `tests/compiler_test.ts :: MBR: consensus plan wins regardless of node ids; outlier loses`
   - `tests/compiler_test.ts :: POST /v1/agent/compile runs end to end through the mesh`
   - `tests/compiler_test.ts :: compile: invalid plan → replan → parallel execution → grounded answer`

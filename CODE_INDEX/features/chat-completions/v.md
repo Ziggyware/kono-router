@@ -5,8 +5,8 @@
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
 - **Functions & symbols (15) by file:**
-  - `ui/viz.js`: `vizEsc` (L8–8), `vizColor` (L94–98), `vizToken` (L99–102)
   - `ui/viz-frame.js`: `vizCard` (L179–264), `vizExportPng` (L145–172), `vizFmtMs` (L24–24), `vizFmtPct` (L26–26), `vizDownload` (L134–140)
+  - `ui/viz.js`: `vizEsc` (L8–8), `vizColor` (L94–98), `vizToken` (L99–102)
   - `routes/dispatch/verdict.ts`: `gradeToolCalls` (L27–58), `learnToolVerdict` (L63–74), `toolVerdictLessons` (L82–91)
   - `ui/viz-dag.js`: `vdagCriticalPath` (L164–184), `vdagFlamegraph` (L220–311), `vdagSpanHistogram` (L314–355)
   - `ui/viz-charts-extra.js`: `vcDumbbell` (L175–213)

@@ -9,8 +9,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 OpenAI-compatible POST /v1/chat/completions (buffered JSON and SSE), message normalisation, idle keepalives, dashboard chat thread, composer, attachments and parallel model judging.
 
 - **Entry points:** `POST /v1/chat/completions`, `ui: complete()`, `ui: renderThread()`, `GET /v1/admin/specific-endpoints`, `GET /v1/chat/runs`, `GET /v1/chat/runs/:id`, `GET /v1/chat/runs/:id/questions`, `POST /v1/admin/specific-endpoints/models`, `POST /v1/chat/runs/:id/patch-decision`, `POST /v1/chat/runs/:id/question-answer`, `POST /v1/chat/runs/:id/reconcile`, `POST /v1/chat/runs/:id/resume`
-- **Related features:** `dashboard-shell`, `tool-plane-core`, `learning-kernel`, `workspace-vfs`, `upstream-dispatch`
-- **Files (56):**
+- **Related features:** `dashboard-shell`, `tool-plane-core`, `learning-kernel`, `upstream-dispatch`, `workspace-vfs`
+- **Files (61):**
   - `routes/chat/ask-user-gate.ts` — primary module
   - `routes/chat/checkpoint-resume.ts` — primary module
   - `routes/chat/checkpoint-store.ts` — primary module
@@ -18,7 +18,9 @@ OpenAI-compatible POST /v1/chat/completions (buffered JSON and SSE), message nor
   - `routes/chat/idle.ts` — primary module
   - `routes/chat/lifetime.ts` — primary module
   - `routes/chat/patch-gate.ts` — primary module
+  - `routes/chat/resume-guard.ts` — primary module
   - `routes/chat/runs.ts` — primary module
+  - `routes/chat/stream-attempt.ts` — primary module
   - `routes/chat/usage.ts` — primary module
   - `ui/chat-complete.js` — primary module
   - `ui/chat-composer.js` — primary module
@@ -29,9 +31,10 @@ OpenAI-compatible POST /v1/chat/completions (buffered JSON and SSE), message nor
   - `ui/task-modes-components.js` — primary feature of toolCallPaths
   - `ui/task-modes.js` — primary feature of normalizeModes
   - `ui/library.js` — primary feature of localLib
-  - `ui/traces-detail.js` — primary feature of trTurnHtml
   - `routes/chat/question-endpoints.ts` — primary module
+  - `ui/chat-resume.js` — primary module
   - `ui/core.js` — primary feature of f
+  - `ui/traces-detail.js` — primary feature of trTurnHtml
   - `routes/chat/state.ts` — primary module
   - `routes/protocols/responses.ts` — primary feature of responsesObject
   - `routes/chat/turn-meta.ts` — primary module
@@ -57,36 +60,38 @@ OpenAI-compatible POST /v1/chat/completions (buffered JSON and SSE), message nor
   - `ui/chat-render-timeline.js` — primary feature of groupTimelineEntries
   - `util.ts` — primary feature of errText
   - `engine/deadline.ts` — primary feature of tierBudgetMs
+  - `engine/dispatch/exhaustion.ts` — primary feature of isRetryableElsewhere
   - `ui/improvement-db.js` — primary feature of improvementStore
-  - `toolbox/peers.ts` — primary feature of parsePeerConfig
   - `ui/chat-render-settings.js` — primary feature of optionalSamplingNumber
-  - `ui/improvement-view.js` — primary feature of improvementRender
+  - `ui/tools.js` — primary feature of tpToggle
   - `ui/boost-profiles.js` — primary feature of boostProfiles
-  - `toolbox/calc.ts` — primary feature of Parser.parse
   - `ui/chat-error-info.js` — primary feature of errorFrameInfo
+  - `toolbox/calc.ts` — primary feature of Parser.parse
   - `ui/chat-render-timeline-live.js` — primary feature of tlNodeKey
+  - `toolbox/peers.ts` — primary feature of parsePeerConfig
   - `engine/specific-endpoints.ts` — primary feature of fetchModelIds
   - `ui/chat-render-questions.js` — primary feature of parseAskUserArgs
-- **Functions & symbols (797) and tests (677)** are split by file-name prefix so a small change only re-uploads one sub-shard:
-  - [`a.md`](chat-completions/a.md) — 2167 bytes
+  - `ui/builder-brief.js` — primary feature of builderBriefCurrent
+- **Functions & symbols (818) and tests (725)** are split by file-name prefix so a small change only re-uploads one sub-shard:
+  - [`a.md`](chat-completions/a.md) — 2501 bytes
   - [`b.md`](chat-completions/b.md) — 2713 bytes
-  - [`c.md`](chat-completions/c.md) — 44803 bytes
-  - [`d.md`](chat-completions/d.md) — 5449 bytes
-  - [`e.md`](chat-completions/e.md) — 5777 bytes
-  - [`f.md`](chat-completions/f.md) — 2016 bytes
+  - [`c.md`](chat-completions/c.md) — 46378 bytes
+  - [`d.md`](chat-completions/d.md) — 5426 bytes
+  - [`e.md`](chat-completions/e.md) — 5633 bytes
+  - [`f.md`](chat-completions/f.md) — 1944 bytes
   - [`g.md`](chat-completions/g.md) — 476 bytes
-  - [`h.md`](chat-completions/h.md) — 648 bytes
-  - [`i.md`](chat-completions/i.md) — 2514 bytes
+  - [`h.md`](chat-completions/h.md) — 701 bytes
+  - [`i.md`](chat-completions/i.md) — 2435 bytes
   - [`k.md`](chat-completions/k.md) — 645 bytes
-  - [`l.md`](chat-completions/l.md) — 2472 bytes
+  - [`l.md`](chat-completions/l.md) — 2523 bytes
   - [`m.md`](chat-completions/m.md) — 1703 bytes
   - [`n.md`](chat-completions/n.md) — 1090 bytes
   - [`o.md`](chat-completions/o.md) — 926 bytes
-  - [`p.md`](chat-completions/p.md) — 2447 bytes
+  - [`p.md`](chat-completions/p.md) — 4061 bytes
   - [`q.md`](chat-completions/q.md) — 611 bytes
-  - [`r.md`](chat-completions/r.md) — 8371 bytes
-  - [`s.md`](chat-completions/s.md) — 5985 bytes
-  - [`t.md`](chat-completions/t.md) — 11717 bytes
+  - [`r.md`](chat-completions/r.md) — 9803 bytes
+  - [`s.md`](chat-completions/s.md) — 6475 bytes
+  - [`t.md`](chat-completions/t.md) — 12879 bytes
   - [`u.md`](chat-completions/u.md) — 3732 bytes
   - [`v.md`](chat-completions/v.md) — 1024 bytes
-  - [`w.md`](chat-completions/w.md) — 7040 bytes
+  - [`w.md`](chat-completions/w.md) — 7313 bytes

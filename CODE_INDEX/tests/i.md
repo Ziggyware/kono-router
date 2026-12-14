@@ -76,13 +76,13 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 6 files.
 
 ### `tests/improvement_data_test.mjs` (5 tests)
 
-Covers: `chat-completions`, `tool-plane-core`, `dashboard-shell`
+Covers: `chat-completions`, `tool-plane-core`, `upstream-dispatch`
 
 - L9 `improvement proposals use bounded, unique, exact replacements and preserve literal dollar signs` → `chat-completions`, `tool-plane-core`
 - L16 `history validates bounds and source hashes match workspace content ids` → —
 - L23 `source settings reject hostile or unbounded persisted values` → —
-- L30 `rolling history keeps the original and selected checkpoint while adding new versions` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
-- L43 `repeated appends remain bounded and retain the active and original checkpoints` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
+- L30 `rolling history keeps the original and selected checkpoint while adding new versions` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L43 `repeated appends remain bounded and retain the active and original checkpoints` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
 
 ### `tests/improvement_history_rollover_test.mjs` (2 tests)
 

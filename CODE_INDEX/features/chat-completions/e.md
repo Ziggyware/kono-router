@@ -4,20 +4,18 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (25) by file:**
+- **Functions & symbols (23) by file:**
+  - `engine/dispatch/exhaustion.ts`: `isRetryableElsewhere` (L48–50), `isProvidersExhausted` (L142–146)
+  - `ui/editor-agentic.js`: `editorAgenticReview` (L15–27)
   - `ui/editor-completion.js`: `editorCompletionAttach` (L2–137)
-  - `ui/editor-ctx-menu.js`: `editorCtxAttach` (L4–388), `editorCtxAttach.quickFixMenu` (L325–359), `editorCtxAttach.previewPlan` (L110–133), `editorCtxAttach.runAction` (L181–324), `editorCtxAttach.aiAction` (L360–375), `editorCtxAttach.applyPlan` (L134–171), `editorCtxAttach.openMenu` (L30–45), `editorCtxAttach.menuContext` (L46–58)
+  - `ui/editor-ctx-menu.js`: `editorCtxAttach` (L4–388), `editorCtxAttach.openMenu` (L30–45), `editorCtxAttach.previewPlan` (L110–133), `editorCtxAttach.quickFixMenu` (L325–359), `editorCtxAttach.applyPlan` (L134–171), `editorCtxAttach.runAction` (L181–324), `editorCtxAttach.aiAction` (L360–375), `editorCtxAttach.menuContext` (L46–58)
   - `ui/editor-adorn.js`: `editorAdornAttach` (L71–363)
-  - `tool-plane/execute.ts`: `executeTool` (L182–366), `executeToolCalls` (L392–461)
-  - `ui/editor-rules.js`: `editorRulesRun` (L57–90)
+  - `tool-plane/execute.ts`: `executeTool` (L182–366), `executeToolCalls` (L427–517)
   - `ui/editor-ctx-nav.js`: `ctxMenuKey` (L36–72), `ctxMenuRender` (L8–35)
+  - `ui/editor-rules.js`: `editorRulesRun` (L57–90)
   - `ui/editor-actions.js`: `kitExtractToConst` (L31–41), `kitSmartActions` (L61–112), `kitExtractWithName` (L16–30), `kitToggleQuotes` (L42–50), `kitWrapTry` (L51–60)
-  - `ui/editor-ctx-core.js`: `ctxLineCol` (L14–19), `ctxDefinitions` (L56–74), `ctxReferences` (L75–92), `ctxImplementations` (L93–105), `ctxCallHierarchy` (L129–157)
-- **Tests (42):**
+- **Tests (40):**
   - `tests/editor_adorn_test.ts :: actions: extract-to-const only at statement boundaries`
-  - `tests/editor_adorn_test.ts :: adorn: EditorConfig subset parsing picks the best section`
-  - `tests/editor_adorn_test.ts :: adorn: bracket matching skips strings and nests correctly`
-  - `tests/editor_adorn_test.ts :: adorn: evaluated values without eval`
   - `tests/editor_adorn_test.ts :: adorn: rules engine findings`
   - `tests/editor_adorn_test.ts :: adorn: semantic panel fully removed from shipped UI`
   - `tests/editor_bugs_test.ts :: editor bugs: duplicate JSON keys are detected, formatting refuses to drop data`
@@ -37,10 +35,11 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/editor_completion_test.ts :: unfiltered member completions include large APIs and replace identifier suffixes`
   - `tests/editor_completion_ui_test.mjs :: completion inserts selected suggestion and discards stale responses`
   - `tests/editor_completion_ui_test.mjs :: configured suggestion limit is applied without losing truncation indication`
-  - `tests/editor_ctx_menu_test.ts :: ctx: extract function captures free variables as parameters`
   - `tests/editor_ctx_menu_test.ts :: ctx: go to definition and references across files, strings/comments excluded`
   - `tests/editor_ctx_menu_test.ts :: ctx: inline, organize imports, signature, move-to-file plans`
   - `tests/editor_ctx_menu_test.ts :: ctx: rename previews every touched file and applies all-or-nothing`
+  - `tests/editor_line_numbers_test.mjs :: gutter measures the widest digit and reacts to font loading`
+  - `tests/editor_line_numbers_test.mjs :: line numbers track logical lines, trailing newline, scrolling and lifecycle`
   - `tests/editor_modern_refactor_test.ts :: parallel refactor plans use scoped read-only reviewers and a single verified writer`
   - `tests/editor_project_test.mjs :: bounded snapshot prioritizes imports and config over unrelated modules`
   - `tests/environment_test.ts :: runtime settings validate allowlist, integers, ranges and atomic cross-field changes`

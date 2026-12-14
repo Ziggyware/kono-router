@@ -4,27 +4,28 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
-- **Functions & symbols (61) by file:**
+- **Functions & symbols (67) by file:**
   - `engine/dispatch/skills.ts`: `toolSkillRecordsFor` (L37–49), `recordToolExecution` (L89–102), `atomicUpdateToolSkill` (L58–83)
   - `engine/mesh/specialist.ts`: `runSpecialist` (L32–164)
   - `engine/mesh/subagent.ts`: `runSubagent` (L27–100)
   - `math/stats.ts`: `clamp` (L64–66), `normalQuantile` (L133–174), `stalenessHours` (L219–222), `logNormalQuantileMs` (L183–186), `hedgePlan` (L300–320), `normalCdf` (L126–130), `gammaPHalfPair` (L75–112), `conditionalSurvival` (L190–198), `kalmanObserve` (L226–243), `predictiveSigma` (L247–255)
-  - `routes/chat/setup.ts`: `prepareChatSetup` (L40–412)
+  - `routes/chat/setup.ts`: `prepareChatSetup` (L40–413)
   - `routes/chat/stream-tools.ts`: `runStreamToolRound` (L61–285)
-  - `state.ts`: `kv` (L133–133), `honoApp` (L207–207), `FORGED_TOOLS` (L193–193)
+  - `state.ts`: `kv` (L133–133), `honoApp` (L207–207), `FORGED_TOOLS` (L193–193), `IMAGE_MODELS` (L233–237)
   - `tool-plane/skills.ts`: `toolQuantileMs` (L54–56), `emptyToolSkill` (L88–103), `observeToolSkill` (L118–142), `skillSummary` (L166–190), `observeToolLatency` (L33–43), `toolPredictiveSigma` (L47–50), `observeTupleToolStats` (L217–229), `toolRoutingBonus` (L235–247), `tupleToolCompetence` (L252–257), `roundMs` (L61–64), `TOOL_KALMAN_Q` (L12–12), `TOOL_KALMAN_R` (L15–15), `TOOL_LOG_MIN` (L18–18), `TOOL_LOG_MAX` (L21–21), `ToolSkillRecord` (L68–84), `ToolObservation` (L107–113), `ToolSkillSummary` (L146–162), `LatencyState` (L25–29), `TupleToolStats` (L198–204), `TupleToolObservation` (L208–213)
   - `toolbox/store.ts`: `normalizeNamespace` (L18–21), `store` (L197–207)
-  - `engine/mesh/status.ts`: `buildHealthPayload` (L39–115)
-  - `routes/chat/stream.ts`: `streamChatSse` (L30–439)
+  - `routes/chat/stream.ts`: `streamChatSse` (L33–468)
+  - `engine/mesh/status.ts`: `buildHealthPayload` (L41–118)
+  - `toolbox/skills.ts`: `recordSkillObservations` (L11–19)
+  - `toolbox/web/search.ts`: `searchWikipedia` (L94–107), `searchDDG` (L49–64), `searchDDGLite` (L66–78), `searchMojeek` (L80–92)
   - `engine/speciation/select.ts`: `evaluateLineage` (L79–113), `promoteVariantManual` (L116–132), `retireVariantById` (L134–144), `setPin` (L146–152)
   - `engine/dispatch/sse.ts`: `liftTextToolCalls` (L223–265)
-  - `engine/speciation/store.ts`: `cleanupLineage` (L224–243), `lineageKey` (L76–79), `hydrateSpeciation` (L121–128), `recordManualVariant` (L206–221), `variantSkillKey` (L88–91), `LINEAGES` (L61–61), `VARIANTS` (L62–62)
-  - `toolbox/skills.ts`: `recordSkillObservations` (L11–19)
+  - `engine/speciation/store.ts`: `cleanupLineage` (L224–243), `hydrateSpeciation` (L121–128), `lineageKey` (L76–79), `recordManualVariant` (L206–221), `variantSkillKey` (L88–91), `LINEAGES` (L61–61), `VARIANTS` (L62–62), `ensureLineage` (L185–201)
   - `toolbox/check/syntax.ts`: `jsonCheck` (L61–70)
-  - `toolbox/web/search.ts`: `searchWikipedia` (L94–107)
+  - `routes/specific-endpoints.ts`: `registerSpecificEndpoints` (L7–55)
   - `routes/chat/setup-ranking.ts`: `reorderRankedCandidates` (L12–40)
   - `toolbox/semantic.ts`: `loadLibs` (L59–66)
-- **Tests (8):**
+- **Tests (11):**
   - `tests/skill_observations_test.ts :: role guidance is automatically applied, versioned, isolated and can roll back`
   - `tests/skill_observations_test.ts :: role skill updates use atomic durable namespace updates`
   - `tests/skill_observations_test.ts :: skill profiles update from scoped observations without storing task content`
@@ -33,3 +34,6 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/speciation_test.ts :: kill switch + champion floor: pickVariant honors both`
   - `tests/speciation_test.ts :: lifecycle: forge → canary → measured promotion → retire`
   - `tests/speciation_test.ts :: promotionDecision: evidence floor, competence, latency gate`
+  - `tests/specific_endpoints_test.ts :: model discovery route is admin-gated, JSON-only and never returns the key`
+  - `tests/specific_endpoints_test.ts :: specific admin route is disabled without a configured secret and denies mismatched credentials`
+  - `tests/specific_endpoints_test.ts :: strict specific-only chat uses validated pair without contacting catalog servers (SSE and buffered)`

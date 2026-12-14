@@ -72,7 +72,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 4 files.
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `assert` | function | 6–6 | 107 | `assert(ok: unknown, message='assertion failed'): asserts ok` | — | — | ← test: aliases expose one canonical schema and update reuses patch implementation, test: browser timing controls have valid defaults and practical polling floors, test: byte pages preserve binary/unicode bytes, hash continuation and EOF, test: every server setting has meaningful metadata, units, ranges and unique keys +3 |
+| `assert` | function | 6–6 | 107 | `assert(ok: unknown, message='assertion failed'): asserts ok` | `tool-plane-core` | — | ← test: aliases expose one canonical schema and update reuses patch implementation, test: browser timing controls have valid defaults and practical polling floors, test: byte pages preserve binary/unicode bytes, hash continuation and EOF, test: every server setting has meaningful metadata, units, ranges and unique keys +3 |
 | `caps` | const | 7–7 | 53 | `caps = { namespace: 'modern-' + crypto.randomUUID() }` | — | — | — |
 | `run` | function (async) | 8–12 | 241 | `async run(name: string, args: unknown)` | `tool-plane-core` | executeTool | ← test: byte pages preserve binary/unicode bytes, hash continuation and EOF, test: write previews, syntax-safe writes, no-op writes and append alias preserve files · uses: executeTool |
 | `update` | arrow | 13–13 | 128 | `update = (values: Record<string, number \| null>)` | — | runtimeSettingsSnapshot, updateRuntimeSettings | ← test: tool argument time defaults and ceilings are live, validated atomically and projected, test: tool output visibility and per-round budgets change live without mutating model results · uses: runtimeSettingsSnapshot, updateRuntimeSettings |
@@ -80,7 +80,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 4 files.
 | `test: write previews, syntax-safe writes, no-op writes and append alias preserve files` | effect (async) | 36–47 | 1054 | `Deno.test('write previews, syntax-safe writes, no-op writes and append alias preserve files', async () => { const before = await run('fs_write',{path:'file.js',content:'const n = …` | `tool-plane-core` | assert, run, executeTool | uses: executeTool |
 | `test: aliases expose one canonical schema and update reuses patch implementation` | effect | 48–54 | 453 | `Deno.test('aliases expose one canonical schema and update reuses patch implementation', () => { assert(resolveTool('fs_update').tool === getTool('fs_patch')); for (const flavor of…` | `tool-plane-core` | assert, toToolSpecs, getTool, resolveTool | uses: getTool, resolveTool, toToolSpecs |
 | `test: tool argument time defaults and ceilings are live, validated atomically and projected` | effect | 55–66 | 745 | `Deno.test('tool argument time defaults and ceilings are live, validated atomically and projected', () => { const key='KONO_TOOL_APP_DEBUG_WAIT_MS_DEFAULT', max='KONO_TOOL_APP_DEBU…` | `tool-plane-core`, `shared-contracts`, `learning-kernel` | operationalNumber, effectiveToolParameters, assert, update, toToolSpecs, getTool | uses: effectiveToolParameters, getTool, operationalNumber, toToolSpecs |
-| `test: tool output visibility and per-round budgets change live without mutating model results` | effect | 67–76 | 735 | `Deno.test('tool output visibility and per-round budgets change live without mutating model results', () => { const a='KONO_CHAT_TOOL_RESULT_CHARS', b='KONO_CHAT_TOOL_ROUND_CHARS';…` | `chat-completions` | toolRoundDisplay, assert, update | uses: toolRoundDisplay |
+| `test: tool output visibility and per-round budgets change live without mutating model results` | effect | 67–76 | 735 | `Deno.test('tool output visibility and per-round budgets change live without mutating model results', () => { const a='KONO_CHAT_TOOL_RESULT_CHARS', b='KONO_CHAT_TOOL_ROUND_CHARS';…` | `chat-completions`, `tool-plane-core` | toolRoundDisplay, assert, update | uses: toolRoundDisplay |
 | `test: every server setting has meaningful metadata, units, ranges and unique keys` | effect | 77–85 | 637 | `Deno.test('every server setting has meaningful metadata, units, ranges and unique keys', () => { const settings=runtimeSettingsSnapshot().settings; assert(settings.length>100 && n…` | — | runtimeSettingsSnapshot, assert | uses: ?r, runtimeSettingsSnapshot |
 | `test: browser timing controls have valid defaults and practical polling floors` | effect (async) | 86–92 | 632 | `Deno.test('browser timing controls have valid defaults and practical polling floors', async () => { const code=await Deno.readTextFile('ui/timing-settings.js'); const rules=new Fu…` | — | assert | — |
 
@@ -101,13 +101,13 @@ Covers: `learning-kernel`, `tool-plane-core`, `routing-mesh`
 
 ### `tests/minimal_ui_test.mjs` (8 tests)
 
-Covers: `chat-completions`, `tool-plane-core`, `dashboard-shell`, `workspace-vfs`, `library-sync`
+Covers: `chat-completions`, `tool-plane-core`, `upstream-dispatch`, `workspace-vfs`, `library-sync`
 
 - L9 `removed views have no markup, navigation or loaded scripts` → —
 - L18 `workspace has one primary launcher instead of three duplicate entry points` → —
 - L24 `modified files flash their filename background in the tree` → —
 - L38 `editor textarea suppresses the focus outline vertical line` → —
-- L48 `preferences reject hostile persisted values and round-trip valid input` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
+- L48 `preferences reject hostile persisted values and round-trip valid input` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
 - L65 `workspace keeps code and preview directly selectable and strips token identity bands` → `workspace-vfs`
 - L78 `chat history rail is hideable and GitHub sync guards branch and pull conflicts` → `library-sync`
 - L89 `message timestamps admit only representable integer dates` → —
@@ -135,5 +135,5 @@ Covers: `tool-plane-core`, `chat-completions`, `speciation`, `learning-kernel`, 
 - L48 `aliases expose one canonical schema and update reuses patch implementation` → `tool-plane-core`, `chat-completions`, `speciation`
 - L55 `tool argument time defaults and ceilings are live, validated atomically and projected` → `tool-plane-core`, `learning-kernel`, `shared-contracts`
 - L67 `tool output visibility and per-round budgets change live without mutating model results` → `tool-plane-core`, `chat-completions`, `shared-contracts`
-- L77 `every server setting has meaningful metadata, units, ranges and unique keys` → —
-- L86 `browser timing controls have valid defaults and practical polling floors` → —
+- L77 `every server setting has meaningful metadata, units, ranges and unique keys` → `tool-plane-core`
+- L86 `browser timing controls have valid defaults and practical polling floors` → `tool-plane-core`

@@ -58,7 +58,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 5 files.
 | `vizDownload` | function | 134–140 | 387 | `vizDownload(filename, text, mime = "text/plain")` | `workspace-vfs`, `chat-completions`, `workspace-studio` | FakeEl.click, globalThis.konoTiming | ← vizCard, vizExportPng |
 | `vizToCsv` | function | 141–144 | 328 | `vizToCsv(cols, rows)` | — | — | ← vizCard · uses: ?c, ?s |
 | `vizExportPng` | function | 145–172 | 1660 | `vizExportPng(svg, slug)` | `workspace-vfs`, `chat-completions`, `workspace-studio` | FakeEl.click, toast, vizDownload, vizSvgEl, vizToken | ← vizCard · uses: ?a, ?cv, ?g, toast, vizToken |
-| `vizCard` | function | 179–264 | 5405 | `vizCard(opts)` | `chat-completions`, `workspace-vfs`, `workspace-studio` | $, vizDownload, vizExportPng, vizSvgEl, vizToCsv, vizUid +2 | ← vcCalibration (ui/viz-charts-extra.js), vcDumbbell (ui/viz-charts-extra.js), vcHeatmap (ui/viz-charts-extra.js), vcRegret (ui/viz-charts-extra.js) +6 · uses: $, ?ab, ?c, ?e, ?lb, ?mb, ?s, vizColor |
+| `vizCard` | function | 179–264 | 5405 | `vizCard(opts)` | `chat-completions`, `workspace-vfs`, `workspace-studio` | StreamAttemptTracker.observe, $, vizDownload, vizExportPng, vizSvgEl, vizToCsv +3 | ← vcCalibration (ui/viz-charts-extra.js), vcDumbbell (ui/viz-charts-extra.js), vcHeatmap (ui/viz-charts-extra.js), vcRegret (ui/viz-charts-extra.js) +6 · uses: $, ?ab, ?c, ?e, ?lb, ?mb, ?s, vizColor |
 | `vizCrosshair` | function | 267–287 | 1385 | `vizCrosshair(ctx, xScale, onMove, extraDots = [])` | — | vizHideTip, vizSvgEl, vizTipAt, vizClamp, vizToken | ← vcRegret (ui/viz-charts-extra.js), vcDensity (ui/viz-charts.js), vcPareto (ui/viz-charts.js) · uses: ?d, ?ev, ?rect, ?res, vizClamp, vizToken |
 
 ### `ui/viz-charts.js` (14.6 KB, 230 lines)

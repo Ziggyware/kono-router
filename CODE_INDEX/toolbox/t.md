@@ -8,18 +8,18 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 12 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `toolbox/compute/text.ts` | 10189 | 312 | 1 | `toolbox-builtins` | computeTools: text tool specification. Exports: `textTool` |
-| `toolbox/compute/time-tool.ts` | 3650 | 73 | 1 | `toolbox-builtins` | computeTools: time tool specification. Exports: `timeTool` |
+| `toolbox/compute/text.ts` | 10211 | 312 | 1 | `toolbox-builtins` | computeTools: text tool specification. Exports: `textTool` |
+| `toolbox/compute/time-tool.ts` | 3672 | 73 | 1 | `toolbox-builtins` | computeTools: time tool specification. Exports: `timeTool` |
 | `toolbox/compute/time.ts` | 4876 | 168 | 6 | `toolbox-builtins` | Compute toolbox (time, crypto, data transforms) — see toolbox/compute/*.ts. Exports: `guessEpoch, humanize, offsetLabel, parseDuration, parseInstant, zoneInfo` |
 | `toolbox/compute/tools.ts` | 546 | 19 | 1 | `toolbox-builtins` | Compute toolbox — one module per built-in tool specification. Exports: `computeTools` |
-| `toolbox/files/tools.ts` | 19471 | 335 | 0 | `toolbox-builtins` | — Exports: `fileTools` |
-| `toolbox/memory/tools.ts` | 17984 | 521 | 0 | `toolbox-builtins` | — Exports: `memoryTools` |
+| `toolbox/files/tools.ts` | 19515 | 335 | 0 | `toolbox-builtins` | — Exports: `fileTools` |
+| `toolbox/memory/tools.ts` | 18028 | 521 | 0 | `toolbox-builtins` | — Exports: `memoryTools` |
 | `toolbox/task.ts` | 13878 | 382 | 1 | `toolbox-builtins` | A durable task board. Agents that plan without externalising the plan drift; // this gives them one call to write the plan down, one to advance it, and one to // read it back after a context reset. Exports: `Json, taskTools` |
 | `toolbox/team.ts` | 17594 | 235 | 3 | `toolbox-builtins` | Multi-agent work: one call fans a job out to specialised sub-agents that run Exports: `REPORT_CONTRACT, ROLE_MODEL, ROLE_TOOLS, TEAM_ROLES, parseAgentReport, reviewBrief, teamTools, toolsForRole` |
 | `toolbox/testing.ts` | 516 | 9 | 0 | `toolbox-builtins` | Workspace test runner & build gate — see toolbox/testing/*.ts. Exports: `GateVerdict, TestCase, TestJob, TestSummary, UI_TEST, UNIT_TEST, UiCase, UnitCase`… |
 | `toolbox/testing/tools.ts` | 7564 | 117 | 0 | `toolbox-builtins` | — Exports: `testingTools` |
-| `toolbox/types.ts` | 5073 | 125 | 0 | `toolbox-builtins` | Toolbox contracts. Kept dependency-free so every tool module can import them // without touching the kernel (type-only imports are erased at runtime). Exports: `DelegationScope, Json, JsonValue, SpecialistRequest, SpecialistResult, SubagentReport, SubagentResult, SubagentTask`… |
-| `toolbox/web/tools.ts` | 12587 | 362 | 1 | `toolbox-builtins` | — Exports: `isPrivateProbe, webTools` |
+| `toolbox/types.ts` | 5684 | 134 | 0 | `toolbox-builtins` | Toolbox contracts. Kept dependency-free so every tool module can import them // without touching the kernel (type-only imports are erased at runtime). Exports: `DelegationScope, Json, JsonValue, SpecialistRequest, SpecialistResult, SubagentReport, SubagentResult, SubagentTask`… |
+| `toolbox/web/tools.ts` | 12631 | 362 | 1 | `toolbox-builtins` | — Exports: `isPrivateProbe, webTools` |
 
 ## Symbols
 
@@ -27,13 +27,13 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 12 files.
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `textTool` | function (exp) | 20–311 | 9837 | `textTool(): ToolSpec` | `toolbox-builtins` | lineDiff, dice, getPath, isObj, tokenize, truncate +4 | ← computeTools (toolbox/compute/tools.ts) · uses: ?a, ?after, ?args, ?b, ?before, ?c, ?candidates, cosineI8 |
+| `textTool` | function (exp) | 20–311 | 9859 | `textTool(): ToolSpec` | `toolbox-builtins` | lineDiff, dice, getPath, isObj, tokenize, truncate +4 | ← computeTools (toolbox/compute/tools.ts) · uses: ?a, ?after, ?args, ?b, ?before, ?c, ?candidates, cosineI8 |
 
 ### `toolbox/compute/time-tool.ts` (3.6 KB, 73 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `timeTool` | function (exp) | 5–72 | 3467 | `timeTool(): ToolSpec` | `toolbox-builtins` | humanize, offsetLabel, parseDuration, parseInstant, zoneInfo | ← computeTools (toolbox/compute/tools.ts) · uses: ?args, ?date, humanize, ?info, offsetLabel, parseDuration, parseInstant, zoneInfo |
+| `timeTool` | function (exp) | 5–72 | 3489 | `timeTool(): ToolSpec` | `toolbox-builtins` | humanize, offsetLabel, parseDuration, parseInstant, zoneInfo | ← computeTools (toolbox/compute/tools.ts) · uses: ?args, ?date, humanize, ?info, offsetLabel, parseDuration, parseInstant, zoneInfo |
 
 ### `toolbox/compute/time.ts` (4.8 KB, 168 lines)
 
@@ -53,17 +53,17 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 12 files.
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `computeTools` | function (exp) | 10–18 | 167 | `computeTools(api: ToolboxApi): ToolSpec[]` | `toolbox-builtins` | calculateTool, cryptoTool, dataTool, textTool, timeTool | uses: calculateTool, cryptoTool, dataTool, textTool, timeTool |
 
-### `toolbox/files/tools.ts` (19.0 KB, 335 lines)
+### `toolbox/files/tools.ts` (19.1 KB, 335 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `fileTools` | const (exp) | 15–334 | 18675 | `fileTools: ToolSpec[] = [ fsReadTool, { name: "fs_write", kind: "files", aliases: ["write_file", "save_file", "cr…` | `toolbox-builtins` | — | — |
+| `fileTools` | const (exp) | 15–334 | 18719 | `fileTools: ToolSpec[] = [ fsReadTool, { name: "fs_write", kind: "files", aliases: ["write_file", "save_file", "cr…` | `toolbox-builtins` | — | — |
 
 ### `toolbox/memory/tools.ts` (17.6 KB, 521 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `memoryTools` | const (exp) | 17–520 | 17595 | `memoryTools: ToolSpec[] = [ { name: "memory_write", kind: "memory", aliases: ["remember", "save_memory", "memory_ad…` | `toolbox-builtins` | — | — |
+| `memoryTools` | const (exp) | 17–520 | 17639 | `memoryTools: ToolSpec[] = [ { name: "memory_write", kind: "memory", aliases: ["remember", "save_memory", "memory_ad…` | `toolbox-builtins` | — | — |
 
 ### `toolbox/task.ts` (13.6 KB, 382 lines)
 
@@ -98,7 +98,7 @@ _No top-level declarations (pure side-effect boot script)._
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `testingTools` | const (exp) | 10–116 | 7088 | `testingTools: ToolSpec[] = [ { name: "app_test", kind: "files", aliases: ["test_app_ui", "run_tests", "e2e_test", "u…` | `toolbox-builtins` | — | — |
 
-### `toolbox/types.ts` (5.0 KB, 125 lines)
+### `toolbox/types.ts` (5.6 KB, 134 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -113,12 +113,12 @@ _No top-level declarations (pure side-effect boot script)._
 | `SpecialistRequest` | interface (exp) | 73–84 | 532 | `interface SpecialistRequest` | `toolbox-builtins` | — | — |
 | `SpecialistResult` | interface (exp) | 85–93 | 162 | `interface SpecialistResult` | `toolbox-builtins` | — | — |
 | `ToolContext` | interface (exp) | 95–104 | 305 | `interface ToolContext` | `toolbox-builtins` | — | — |
-| `ToolSpec` | interface (exp) | 106–124 | 756 | `interface ToolSpec` | `toolbox-builtins` | — | — |
+| `ToolSpec` | interface (exp) | 106–133 | 1367 | `interface ToolSpec` | `toolbox-builtins` | — | — |
 
 ### `toolbox/web/tools.ts` (12.3 KB, 362 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `cacheStore` | arrow | 13–13 | 50 | `cacheStore = (ctx: ToolContext)` | `toolbox-builtins` | store | uses: store |
-| `webTools` | const (exp) | 15–358 | 11862 | `webTools: ToolSpec[] = [ { name: "web_search", kind: "web", aliases: ["search_web", "google", "search", "browse_…` | `toolbox-builtins` | — | — |
+| `webTools` | const (exp) | 15–358 | 11906 | `webTools: ToolSpec[] = [ { name: "web_search", parallelizable: true, kind: "web", aliases: ["search_web", "googl…` | `toolbox-builtins` | — | — |
 | `isPrivateProbe` | const (exp) | 361–361 | 31 | `isPrivateProbe = privateAddress` | `toolbox-builtins` | — | ← test: isPrivateProbe matches the guard's address classes (tests/tools_test.ts) |

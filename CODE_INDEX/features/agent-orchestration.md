@@ -26,7 +26,7 @@ Decompose requests into typed contracts, execute chunk DAGs with memory/ports ad
   - `host/execute.ts` — primary module
   - `host/index.ts` — primary module
   - `routes/agent-run.ts` — primary module
-- **Functions & symbols (198) by file:**
+- **Functions & symbols (197) by file:**
   - `host/adapters/memory.ts`: `createMemoryPorts` (L114–198), `memoryPortsWithEvents` (L201–207), `defaultPlan` (L80–107), `catalogText` (L109–112), `DEFAULT_CANDIDATES` (L55–76), `MemoryPortsOptions` (L18–30), `BUILTIN_TOOLS` (L32–53)
   - `host/build.ts`: `buildRequest` (L183–311), `collectPrompt` (L108–158), `selectTools` (L62–99), `splitBudget` (L160–166), `dedupeCandidates` (L168–181), `budgetFor` (L314–316), `pickAuto` (L51–60), `CLASS_TOOL_HINTS` (L33–41), `FALLBACK_PREAMBLE` (L43–45), `LESSON_CHARS` (L47–47), `BRIEF_CHARS` (L48–48), `VARIANT_CHARS` (L49–49), `PromptBlock` (L101–106)
   - `host/decompose.ts`: `validatePlan` (L98–232), `plannerMessages` (L250–262), `decompose` (L306–474), `repairMessages` (L264–282), `refIds` (L51–65), `singleChunkPlan` (L284–304), `firstUnresolvedRef` (L67–72), `planPromptFor` (L477–479), `repairPromptFor` (L482–484), `ID_RE` (L36–36), `normalizeId` (L74–82), `plannerSystem` (L234–248), `PLANNER_MAX_TOKENS` (L41–41), `describePlan` (L487–495), `REF_RE` (L37–37), `MAX_TITLE` (L38–38), `MAX_PROMPT` (L39–39), `REPAIR_ECHO_CHARS` (L42–42), `PlanValidation` (L44–49)
@@ -37,13 +37,13 @@ Decompose requests into typed contracts, execute chunk DAGs with memory/ports ad
   - `host/ledger.ts`: `Ledger.emit` (L65–103), `Ledger.span` (L105–127), `Ledger.addNote` (L141–144), `Ledger.bump` (L129–131), `Ledger.elapsed` (L61–63), `Ledger.counters` (L133–135), `Ledger.summarize` (L146–160), `Ledger` (L37–161), `Ledger.droppedEvents` (L137–139), `LedgerInit` (L17–22), `SpanHandle` (L26–29), `MAX_EVENTS` (L33–33), `CounterName` (L35–35)
   - `host/support.ts`: `clampInt` (L31–33), `isRecord` (L35–37), `note` (L39–46), `preview` (L64–67), `tailCap` (L82–85), `safeStringify` (L127–135), `errText` (L144–147), `goalText` (L260–267), `withDeadline` (L205–227), `byteLen` (L50–52), `abortable` (L176–201), `digest` (L55–62), `clampNum` (L27–29), `shortId` (L249–251), `isAbort` (L137–142), `newTraceparent` (L253–257), `extractJson` (L89–125), `elide` (L71–80), `sleep` (L149–172), `raceSoft` (L231–246), `encoder` (L48–48), `DEFAULT_LIMITS` (L14–25)
   - `routes/agent-run/route.ts`: `registerAgentRun` (L119–263), `POST /v1/agent/run` (L120–262), `executeRun` (L12–108), `persistRun` (L111–113)
-  - `routes/chat/lifetime.ts`: `ChatLifetime.abort` (L149–155), `ChatLifetime.signal` (L78–78), `ChatLifetime.dispose` (L176–183), `optionalPreflight` (L187–202)
+  - `routes/chat/lifetime.ts`: `ChatLifetime.abort` (L149–155), `ChatLifetime.dispose` (L176–183), `optionalPreflight` (L187–202)
   - `routes/agent-run/internal.ts`: `toolName` (L163–165), `internalChat` (L64–110), `parsePlan` (L134–148), `parseVerdict` (L150–161), `ChatMessage` (L9–9), `ToolExec` (L11–11), `ChatResult` (L13–18), `Subtask` (L20–20), `Step` (L22–27), `RunState` (L29–33), `Hooks` (L35–38), `ChatCtx` (L41–46), `DegradedError` (L49–55), `extractJson` (L118–132)
   - `host/contracts.ts`: `Json` (L17–17), `CallPurpose` (L194–194), `PlanSource` (L340–340), `StageName` (L387–394), `ChunkKind` (L322–322), `Chunk` (L324–338), `ChunkPlan` (L342–354), `TaskClass` (L26–33), `Severity` (L53–53), `Note` (L57–62), `HostContext` (L64–73), `ToolDecl` (L75–80), `SamplingParams` (L82–100), `RequestLimits` (L102–123), `ToolsRequest` (L125–125), `HostRequest` (L127–154), `ChunkStatus` (L360–360), `ChunkResult` (L362–374), `Assembled` (L376–381), `Role` (L19–19), `RoutingMode` (L23–23), `ToolCall` (L35–39), `ChatMessage` (L41–47), `CandidateRef` (L160–172), `RankQuery` (L174–182), `CandidatePort` (L184–188), `ModelCall` (L196–214), `ModelReply` (L216–226), `ModelPort` (L228–230), `ToolResult` (L236–244), `ToolRunOptions` (L246–250), `ToolPort` (L252–256), `PromptContributor` (L262–271), `ToolSelection` (L277–282), `PromptPart` (L284–289), `BudgetSplit` (L291–296), `BuildManifest` (L298–309), `BuiltRequest` (L311–316), `Phase` (L396–396), `HostEvent` (L398–415), `EventSink` (L417–417), `StageSummary` (L419–424), `RouteReport` (L430–451), `HostResponse` (L453–459), `Clock` (L465–467), `IdSource` (L469–471), `HostPorts` (L473–481), `HostRouter` (L483–488)
-  - `ui/core.js`: `chatRequest` (L130–171)
+  - `ui/core.js`: `chatRequest` (L148–189)
   - `toolbox/rag-backfill-runs.ts`: `processChatRun` (L369–439), `processToolRun` (L487–555)
   - `toolbox/rag-backfill-sources.ts`: `runTraceSource` (L71–101), `runCatalogSource` (L103–149), `runSkillsSource` (L151–200)
-  - `ui/chat-complete.js`: `complete` (L40–348)
+  - `ui/chat-complete.js`: `complete` (L40–353)
   - `ui/workspace-kit-harvest.js`: `WspReplyCode.blocks` (L17–34)
   - `scripts/chat-probe.ts`: `req` (L13–25)
   - `scripts/live-verify.ts`: `fetchText` (L199–206), `fetchStreamText` (L208–226)
@@ -53,7 +53,7 @@ Decompose requests into typed contracts, execute chunk DAGs with memory/ports ad
   - `toolbox/rag-backfill-workspace.ts`: `runWorkspaceKind` (L41–206), `runRepoCodeSource` (L211–282)
   - `toolbox/rag-backfill-deadline.ts`: `withBackfillDeadline` (L57–99)
   - `toolbox/vec.ts`: `embed` (L34–58)
-- **Tests (91):**
+- **Tests (87):**
   - `tests/boost_comparison_test.mjs :: cancellation during model request refunds the interrupted attempt`
   - `tests/boost_upstream_test.mjs :: user cancellation remains cancellation, not an upstream failure`
   - `tests/chat_activity_test.mjs :: activity follows actual tool and model stages, and detects incomplete streams`
@@ -63,7 +63,6 @@ Decompose requests into typed contracts, execute chunk DAGs with memory/ports ad
   - `tests/chat_activity_test.mjs :: read-idle after executed tools stays partial and is never retried`
   - `tests/chat_activity_test.mjs :: read-idle timeout ends the turn partial: no idle auto-continuation, no help text`
   - `tests/chat_ask_user_gate_test.ts :: ui: dashboard opts in and never auto-executes ask_user`
-  - `tests/chat_fastfail_followups_test.ts :: F3: reasoning mode defaults to 90s silence budget; explicit env wins`
   - `tests/chat_fastfail_packet_c_test.ts :: hard bound aborts a run with no usable output as a timeout, not budget exhaustion`
   - `tests/chat_fastfail_packet_c_test.ts :: hard bound is capped at the wall budget`
   - `tests/chat_fastfail_packet_c_test.ts :: requestError names the hard bound as a timeout, distinct from budget exhaustion`
@@ -80,12 +79,10 @@ Decompose requests into typed contracts, execute chunk DAGs with memory/ports ad
   - `tests/chat_settings_revamp_test.ts :: revamp: req() aborts a hung non-chat request at the fixed 1800s wall clock`
   - `tests/chat_timeout_test.mjs :: active chat stream survives the general wall-clock timeout; heartbeats reset the idle clock`
   - `tests/chat_timeout_test.mjs :: buffered JSON with whitespace keepalives survives long-running chat`
-  - `tests/chat_timeout_test.mjs :: idle before headers reports a clear timeout without retry`
   - `tests/chat_timeout_test.mjs :: idle while receiving body aborts and identifies chat timeout`
   - `tests/chat_timeout_test.mjs :: ordinary requests abort at the fixed 1800s wall clock`
   - `tests/chat_timeout_test.mjs :: real HTTP stream resets inactivity and aborts a stalled body`
   - `tests/chat_timeout_test.mjs :: user stop cancels a stalled response rather than being reported as a timeout`
-  - `tests/durable_workflow_test.ts :: cancellation during an agent call preserves an uncertain claim`
   - `tests/execution_protocol_test.ts :: deliberation nudge names the action and forbids narration`
   - `tests/execution_protocol_test.ts :: finished work and real questions do not stall`
   - `tests/fs_write_deadline_test.ts :: chunked workspace storage overlaps its round trips`
@@ -120,7 +117,6 @@ Decompose requests into typed contracts, execute chunk DAGs with memory/ports ad
   - `tests/rag_backfill_test.ts :: rag backfill: changed files build fresh THEN swap (stale chunks survive a failed flush)`
   - `tests/rag_fusion_test.ts :: rag fusion: live hash-384 calibration — noise stays below the floor, paraphrase clears it`
   - `tests/request_policy_test.ts :: host applies policy to chunk and synthesis calls`
-  - `tests/specific_endpoints_test.ts :: disabled preference never calls specific endpoints and cancellation never falls back`
   - `tests/stall_test.ts :: a closed fence that stops mid-scope is a truncation stall`
   - `tests/stall_test.ts :: a colon-terminated heading with nothing under it is a stall`
   - `tests/stall_test.ts :: a complete artifact that ends with a plain closing note is not a stall`

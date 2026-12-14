@@ -79,7 +79,7 @@ Covers: `chat-completions`, `upstream-dispatch`, `routing-mesh`, `tool-plane-cor
 - L51 `deadline authority: shared wall budget defaults and env handling` → —
 - L72 `deadline authority: tier budgets match the old per-mode defaults` → `chat-completions`
 - L94 `deadline authority: upstream, stall, bench and specific-endpoint budgets` → `upstream-dispatch`, `chat-completions`, `routing-mesh`
-- L112 `deadline authority: kill floor/ceiling follow the policy floor and mode caps` → —
+- L112 `deadline authority: kill floor/ceiling follow the policy floor and mode caps` → `upstream-dispatch`
 - L135 `deadline authority: per-tool timeout reads the operational registry once` → `tool-plane-core`, `shared-contracts`
 - L193 `deadline authority: no second computation site for dispatch timeouts` → —
 

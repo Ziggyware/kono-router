@@ -4,8 +4,8 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
-- **Functions & symbols (16) by file:**
-  - `tool-plane/execute.ts`: `capResult` (L63–117), `clipUtf8` (L121–142), `safeStringify` (L144–162), `executeTool` (L182–366), `isStatefulTool` (L385–388), `executeToolCalls` (L392–461), `toolResultContent` (L466–481), `renameArgs` (L167–177), `STATEFUL_TOOL` (L376–376), `positiveLimit` (L56–58), `MAX_TOOL_CALLS_PER_BATCH` (L50–50), `MAX_PARALLEL_TOOL_CALLS` (L51–51), `ExecuteOptions` (L21–45), `DEFAULT_MAX_RESULT_BYTES` (L49–49), `MAX_ARG_BYTES` (L53–53), `MAX_RESULT_BYTES` (L54–54)
+- **Functions & symbols (20) by file:**
+  - `tool-plane/execute.ts`: `capResult` (L63–117), `clipUtf8` (L121–142), `safeStringify` (L144–162), `executeTool` (L182–366), `isStatefulTool` (L391–394), `isParallelizableTool` (L400–403), `executeToolCalls` (L427–517), `toolResultContent` (L522–537), `renameArgs` (L167–177), `STATEFUL_TOOL` (L383–383), `positiveLimit` (L56–58), `MAX_TOOL_CALLS_PER_BATCH` (L50–50), `MAX_PARALLEL_TOOL_CALLS` (L51–51), `ToolBatchMeta` (L407–414), `ToolCallResult` (L416–423), `ExecuteOptions` (L21–45), `DEFAULT_MAX_RESULT_BYTES` (L49–49), `MAX_ARG_BYTES` (L53–53), `MAX_RESULT_BYTES` (L54–54), `batchSeq` (L425–425)
 - **Tests (20):**
   - `tests/editor_bugs_test.ts :: editor bugs: duplicate JSON keys are detected, formatting refuses to drop data`
   - `tests/editor_colors_test.mjs :: editor theme settings accept only safe colors and known schemes`

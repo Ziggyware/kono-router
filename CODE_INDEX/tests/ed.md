@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 14 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `tests/editor_adorn_test.ts` | 8855 | 155 | 2 | `workspace-vfs` | — |
+| `tests/editor_adorn_test.ts` | 8855 | 155 | 2 | — | — |
 | `tests/editor_behavior_settings_test.mjs` | 1025 | 18 | 0 | — | — |
 | `tests/editor_browser.mjs` | 6390 | 97 | 2 | — | playwright-core lives in tools/browser (repo node_modules is Deno-managed); |
 | `tests/editor_bugs_test.ts` | 7856 | 146 | 4 | `workspace-studio` | — |
@@ -33,10 +33,10 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 14 files.
 | `eq` | function | 7–9 | 191 | `eq(actual: unknown, expected: unknown, message = "not equal")` | — | — | ← test: actions: extract-to-const only at statement boundaries, test: adorn: EditorConfig subset parsing picks the best section, test: adorn: bracket matching skips strings and nests correctly, test: adorn: evaluated values without eval +1 |
 | `ctx` | const | 11–11 | 35 | `ctx = vm.createContext({ console })` | — | — | — |
 | `api` | const | 15–23 | 684 | `api = ctx as unknown as { editorScanTokens: (s: string) => Array<{ start: number; end: number; …` | — | — | ← test: adorn: EditorConfig subset parsing picks the best section, test: adorn: bracket matching skips strings and nests correctly, test: adorn: evaluated values without eval, test: adorn: occurrence search is context-aware (property vs plain vs key) +1 |
-| `test: adorn: occurrence search is context-aware (property vs plain vs key)` | effect | 25–35 | 784 | `Deno.test("adorn: occurrence search is context-aware (property vs plain vs key)", () => { const src = "let total = 1;\nobj.total = 2;\nconst o = { total: 3 };\ntotal += 4;"; const…` | `workspace-vfs` | api, eq, globalThis.editorWordOccurrences | — |
+| `test: adorn: occurrence search is context-aware (property vs plain vs key)` | effect | 25–35 | 784 | `Deno.test("adorn: occurrence search is context-aware (property vs plain vs key)", () => { const src = "let total = 1;\nobj.total = 2;\nconst o = { total: 3 };\ntotal += 4;"; const…` | — | api, eq, globalThis.editorWordOccurrences | — |
 | `test: adorn: bracket matching skips strings and nests correctly` | effect | 37–49 | 589 | `Deno.test("adorn: bracket matching skips strings and nests correctly", () => { const src = 'const s = "{";\nif (x) { f({ a: 1 }); }'; const tokens = api.editorScanTokens(src); con…` | `workspace-vfs` | api, assert, eq, editorBracketMatch, editorScanTokens | — |
 | `test: adorn: evaluated values without eval` | effect | 51–62 | 827 | `Deno.test("adorn: evaluated values without eval", () => { const src = "const base = 6;\nlet y = base * 7;\nconst z = 2 * (3 + 4);"; const tokens = api.editorScanTokens(src); eq(ap…` | `workspace-vfs` | api, eq, editorEvaluateAt, editorScanTokens | — |
-| `test: adorn: rules engine findings` | effect | 64–77 | 959 | `Deno.test("adorn: rules engine findings", () => { const src = "const a = 1; \n// TODO: fix\nlet x = \"a very long line here\";\nend"; const findings = api.editorRulesRun(src, "a.t…` | `workspace-vfs` | api, assert, editorRulesRun | uses: f |
+| `test: adorn: rules engine findings` | effect | 64–77 | 959 | `Deno.test("adorn: rules engine findings", () => { const src = "const a = 1; \n// TODO: fix\nlet x = \"a very long line here\";\nend"; const findings = api.editorRulesRun(src, "a.t…` | — | api, assert, editorRulesRun | uses: f |
 | `test: adorn: EditorConfig subset parsing picks the best section` | effect | 79–89 | 843 | `Deno.test("adorn: EditorConfig subset parsing picks the best section", () => { const text = "[*]\nindent_size = 4\nmax_line_length = 100\n\n[*.ts]\nindent_size = 2\n"; eq(api.pars…` | `workspace-vfs` | api, eq, parseEditorConfig | — |
 | `test: adorn: semantic panel fully removed from shipped UI` | effect (async) | 91–103 | 972 | `Deno.test("adorn: semantic panel fully removed from shipped UI", async () => { const html = await readFile("index.html", "utf8"); assert(!html.includes("semantic-global-dock"), "d…` | — | assert, f | uses: readFile |
 | `test: actions: extract-to-const only at statement boundaries` | effect (async) | 105–154 | 2543 | `Deno.test("actions: extract-to-const only at statement boundaries", async () => { const kitSrc = await readFile("ui/workspace-kit-editor.js", "utf8"); const slice = kitSrc.slice(k…` | `workspace-vfs` | eq, kitCanExtract, kitExtractWithName, kitToggleQuotes | uses: ?a, ?b, readFile, ?sel, ?text, vm |
@@ -58,7 +58,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 14 files.
 | `page` | const | 10–10 | 98 | `page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' …` | — | — | ← open, ready |
 | `errors` | const | 11–11 | 11 | `errors = []` | — | — | — |
 | `source` | const | 19–19 | 141 | `source = 'let total = 12;\ntotal += 2;\nfunction add(total: number) { return total + 1; }\nconst m…` | — | — | — |
-| `open` | function (async) | 20–27 | 411 | `async open(path, text)` | `workspace-vfs`, `workspace-studio` | page, wspRenderEditor, wspLayout | uses: wsp, wspLayout, wspRenderEditor |
+| `open` | function (async) | 20–27 | 411 | `async open(path, text)` | `workspace-vfs` | page, wspRenderEditor, wspLayout | uses: wsp, wspLayout, wspRenderEditor |
 | `ready` | arrow | 28–28 | 120 | `ready = (needle)` | — | page | — |
 
 ### `tests/editor_bugs_test.ts` (7.7 KB, 146 lines)
@@ -196,19 +196,19 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 14 files.
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `checkEditorVisual` | function (exp async) | 2–126 | 10902 | `async checkEditorVisual(page, open)` | `workspace-vfs`, `chat-completions`, `workspace-studio` | setTheme, wspRenderEditor | uses: ?area, assert, ?box, ?canvas, ?ctx, ?ed, ?n, ?pre |
+| `checkEditorVisual` | function (exp async) | 2–126 | 10902 | `async checkEditorVisual(page, open)` | `workspace-vfs`, `chat-completions` | setTheme, wspRenderEditor | uses: ?area, assert, ?box, ?canvas, ?ctx, ?ed, ?n, ?pre |
 
 ## Test suite index
 
 ### `tests/editor_adorn_test.ts` (7 tests)
 
-Covers: `workspace-vfs`, `chat-completions`, `dashboard-shell`, `workspace-studio`
+Covers: `workspace-vfs`, `workspace-studio`, `chat-completions`, `dashboard-shell`
 
 - L25 `adorn: occurrence search is context-aware (property vs plain vs key)` → `workspace-vfs`
-- L37 `adorn: bracket matching skips strings and nests correctly` → `workspace-vfs`, `chat-completions`, `dashboard-shell`
-- L51 `adorn: evaluated values without eval` → `workspace-vfs`, `chat-completions`, `dashboard-shell`
+- L37 `adorn: bracket matching skips strings and nests correctly` → `workspace-vfs`
+- L51 `adorn: evaluated values without eval` → `workspace-vfs`
 - L64 `adorn: rules engine findings` → `workspace-vfs`, `workspace-studio`, `chat-completions`
-- L79 `adorn: EditorConfig subset parsing picks the best section` → `workspace-vfs`, `dashboard-shell`, `chat-completions`
+- L79 `adorn: EditorConfig subset parsing picks the best section` → `workspace-vfs`
 - L91 `adorn: semantic panel fully removed from shipped UI` → `chat-completions`, `dashboard-shell`, `workspace-vfs`
 - L105 `actions: extract-to-const only at statement boundaries` → `workspace-vfs`, `chat-completions`, `workspace-studio`
 
@@ -276,27 +276,27 @@ Covers: `chat-completions`, `workspace-vfs`, `workspace-studio`
 
 ### `tests/editor_ctx_menu_test.ts` (6 tests)
 
-Covers: `workspace-vfs`, `code-index`, `tool-plane-core`, `chat-completions`, `workspace-studio`
+Covers: `code-index`, `tool-plane-core`, `workspace-vfs`, `chat-completions`, `dashboard-shell`
 
-- L35 `ctx menu: model is context-aware (symbol, selection, language)` → `workspace-vfs`, `code-index`, `tool-plane-core`
-- L59 `ctx: go to definition and references across files, strings/comments excluded` → `chat-completions`, `workspace-vfs`, `workspace-studio`
-- L70 `ctx: rename previews every touched file and applies all-or-nothing` → `workspace-vfs`, `chat-completions`, `workspace-studio`
-- L92 `ctx: extract function captures free variables as parameters` → `workspace-vfs`, `workspace-studio`, `chat-completions`
-- L104 `ctx: inline, organize imports, signature, move-to-file plans` → `chat-completions`, `workspace-vfs`, `workspace-studio`
+- L35 `ctx menu: model is context-aware (symbol, selection, language)` → `code-index`, `tool-plane-core`, `workspace-vfs`
+- L59 `ctx: go to definition and references across files, strings/comments excluded` → `chat-completions`, `dashboard-shell`, `workspace-vfs`
+- L70 `ctx: rename previews every touched file and applies all-or-nothing` → `workspace-vfs`, `chat-completions`, `dashboard-shell`
+- L92 `ctx: extract function captures free variables as parameters` → —
+- L104 `ctx: inline, organize imports, signature, move-to-file plans` → `chat-completions`, `dashboard-shell`, `workspace-vfs`
 - L124 `ctx: menu assets are wired and geometry-safe` → —
 
 ### `tests/editor_line_numbers_test.mjs` (2 tests)
 
-Covers: `workspace-vfs`
+Covers: `workspace-vfs`, `chat-completions`
 
-- L7 `line numbers track logical lines, trailing newline, scrolling and lifecycle` → `workspace-vfs`
-- L29 `gutter measures the widest digit and reacts to font loading` → `workspace-vfs`
+- L7 `line numbers track logical lines, trailing newline, scrolling and lifecycle` → `workspace-vfs`, `chat-completions`
+- L29 `gutter measures the widest digit and reacts to font loading` → `workspace-vfs`, `chat-completions`
 
 ### `tests/editor_modern_refactor_test.ts` (3 tests)
 
-Covers: `chat-completions`, `tool-plane-core`, `dashboard-shell`
+Covers: `chat-completions`, `tool-plane-core`, `upstream-dispatch`
 
-- L4 `parallel refactor plans use scoped read-only reviewers and a single verified writer` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
+- L4 `parallel refactor plans use scoped read-only reviewers and a single verified writer` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
 - L18 `review UI never sends or overwrites buffers, and rejects context changes before staging` → —
 - L28 `modern editor palettes have readable token contrast and preserve overlay geometry` → —
 

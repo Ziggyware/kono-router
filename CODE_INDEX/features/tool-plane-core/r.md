@@ -4,25 +4,34 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
-- **Functions & symbols (54) by file:**
+- **Functions & symbols (59) by file:**
   - `schema/repair.ts`: `checkValue` (L231–553), `resolveRef` (L87–108), `coerceToType` (L123–208), `matchesType` (L222–227), `issue` (L76–82), `typeOf` (L212–218), `canonical` (L112–118), `SchemaIssue` (L12–19), `ValidateOptions` (L23–29), `ValidationResult` (L33–39), `SUPPORTED_FORMATS` (L43–54), `SchemaCtx` (L58–72)
   - `tool-plane/registry.ts`: `REGISTRY` (L51–51), `registryKey` (L57–57), `SQUASHED` (L67–67), `normalizeToolName` (L73–75), `registerTool` (L87–103), `unregisterTool` (L113–139), `pruneAliasIndexes` (L144–148), `listTools` (L154–177), `toolNamespaceOf` (L180–187), `toolExistsInAnyNamespace` (L191–195), `getTool` (L199–202), `resolveTool` (L210–250), `keyName` (L59–59), `ALIASES` (L62–62), `REGISTRY_NS` (L55–55), `defineTool` (L79–83), `registerTools` (L107–109), `keyNamespace` (L58–58), `ToolExecutionOk` (L9–22), `ToolExecutionErr` (L26–37), `ToolExecution` (L41–41)
-  - `routes/rag.ts`: `runTool` (L135–141), `registerRagRoutes` (L143–429), `POST /v1/rag/search` (L314–401), `POST /v1/rag/index` (L306–312), `DELETE /v1/rag/collections/:name` (L414–428), `POST /v1/embeddings` (L274–304), `GET /v1/rag/collections` (L403–412), `POST /v1/rag/backfill` (L189–247), `POST /v1/rag/collections/:name/reindex` (L255–269)
+  - `routes/rag.ts`: `runTool` (L140–146), `registerRagRoutes` (L148–474), `POST /v1/rag/search` (L359–446), `POST /v1/rag/index` (L351–357), `DELETE /v1/rag/collections/:name` (L459–473), `POST /v1/embeddings` (L319–349), `GET /v1/rag/collections` (L448–457), `POST /v1/rag/backfill` (L194–260), `POST /v1/rag/collections/:name/reindex` (L300–314)
   - `engine/response-cache.ts`: `bustResponseCache` (L57–64)
   - `toolbox/rag-backfill-runs.ts`: `reconstructToolCalls` (L208–256), `processToolRun` (L487–555)
   - `compiler/retrieve.ts`: `retrieveTools` (L46–66)
   - `toolbox/rag-ingest.ts`: `ingestToolCall` (L534–536)
+  - `routes/protocols/responses.ts`: `responsesStream` (L110–192), `handleResponses` (L66–105)
   - `toolbox/rag-fusion.ts`: `passesGate` (L60–77), `denseFloorFor` (L41–45)
   - `toolbox/rag-retrieval.ts`: `searchRagKinds` (L227–347)
   - `toolbox/rag.ts`: `validName` (L69–76)
-  - `toolbox/rag-backfill-boot.ts`: `isBackfillRunActive` (L82–84)
+  - `routes/agent-run/route.ts`: `POST /v1/agent/run` (L120–262), `registerAgentRun` (L119–263)
+  - `toolbox/rag-backfill-boot.ts`: `isBackfillRunActive` (L86–88)
+  - `toolbox/rag-backfill-control.ts`: `clearBackfillControl` (L83–85)
+  - `toolbox/rag-backfill-jobs.ts`: `getBackfillJob` (L112–122)
   - `toolbox/rag-backfill-types.ts`: `BACKFILL_SOURCES` (L23–32)
-  - `toolbox/rag-backfill.ts`: `getBackfillJob` (L176–186)
-- **Tests (36):**
+- **Tests (42):**
   - `tests/rag_api_test.ts :: remote embedding endpoint upgrades RAG indexing and search; dimension mismatch degrades to lexical`
   - `tests/rag_backfill_fix_test.ts :: rag backfill fix: hanging run page ends bounded, with intra-source progress persisted`
   - `tests/rag_backfill_hang_test.ts :: rag backfill: heartbeat advances progress while a unit hangs`
   - `tests/rag_backfill_memory_test.ts :: ingester: large synthetic source stays within in-flight caps`
+  - `tests/rag_backfill_pause_test.ts :: backfill HTTP: list finds the job; pause/cancel/resume semantics over the wire`
+  - `tests/rag_backfill_pause_test.ts :: backfill cancel: terminal — never runs again, pause refused`
+  - `tests/rag_backfill_pause_test.ts :: backfill pause: finds the job across session namespaces via the index`
+  - `tests/rag_backfill_pause_test.ts :: backfill pause: stops mid-job, checkpoint intact, resume continues to done`
+  - `tests/rag_backfill_pause_test.ts :: boot sweep: paused/cancelled are held, never resumed; stale running still resumes`
+  - `tests/rag_backfill_pause_test.ts :: yield-to-chat: pause during a yield stops the job instead of trapping it`
   - `tests/rag_backfill_test.ts :: rag backfill HTTP: POST starts a job, GET polls it to done`
   - `tests/rag_backfill_test.ts :: rag backfill: all sources land in the caller's namespace; other owners' runs are never indexed`
   - `tests/rag_backfill_test.ts :: rag backfill: resume continues from the persisted checkpoint cursor`

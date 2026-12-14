@@ -40,7 +40,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | `test: an arbitrary unknown requested model still completes via a healthy endpoint` | effect (async) | 190–214 | 1140 | `test("an arbitrary unknown requested model still completes via a healthy endpoint", async () => { const good = await pickHealthyUrl(); installMock((url, init) => { if (!init \|\| in…` | — | app, asJson, chatCompletion, installMock, jsonResponse, pickHealthyUrl +2 | uses: app, ?init |
 | `test: streaming success emits OpenAI chunks and [DONE]` | effect (async) | 216–237 | 1002 | `test("streaming success emits OpenAI chunks and [DONE]", async () => { const good = await pickHealthyUrl(); installMock((url, init) => { if (!init \|\| init.method !== "POST") retur…` | `chat-completions`, `dashboard-shell` | app, chatCompletion, installMock, jsonResponse, pickHealthyUrl, restoreMock +2 | uses: app, ?init |
 | `test: streaming degradation is a valid 200 SSE stream, not a 502` | effect (async) | 239–256 | 773 | `test("streaming degradation is a valid 200 SSE stream, not a 502", async () => { installMock(dead); try { const res = await app.fetch(chatCompletion({ model: "free:reasoning", mes…` | `chat-completions` | app, chatCompletion, installMock, restoreMock | uses: app |
-| `test: protocol negotiation: stream:true 400s fall through to a JSON completion` | effect (async) | 258–282 | 1118 | `test("protocol negotiation: stream:true 400s fall through to a JSON completion", async () => { const good = await pickHealthyUrl(); installMock((url, init) => { if (!init \|\| init.…` | `chat-completions`, `tool-plane-core` | app, asJson, chatCompletion, completionJson, installMock, jsonResponse +3 | uses: app, ?init, ?payload |
+| `test: protocol negotiation: stream:true 400s fall through to a JSON completion` | effect (async) | 258–282 | 1118 | `test("protocol negotiation: stream:true 400s fall through to a JSON completion", async () => { const good = await pickHealthyUrl(); installMock((url, init) => { if (!init \|\| init.…` | `chat-completions`, `tool-plane-core` | app, asJson, chatCompletion, completionJson, installMock, jsonResponse +3 | uses: app, ?init, payload |
 | `test: plain-text upstream answers are accepted` | effect (async) | 284–306 | 929 | `test("plain-text upstream answers are accepted", async () => { const good = await pickHealthyUrl(); installMock((url, init) => { if (!init \|\| init.method !== "POST") return jsonRe…` | — | app, asJson, chatCompletion, installMock, jsonResponse, pickHealthyUrl +1 | uses: app, ?init |
 | `test: malformed / empty bodies are normalised instead of 400ing` | effect (async) | 308–325 | 655 | `test("malformed / empty bodies are normalised instead of 400ing", async () => { installMock((_url, init) => { if (!init \|\| init.method !== "POST") return jsonResponse({ data: [] }…` | — | app, asJson, installMock, jsonResponse, restoreMock, sseResponse | uses: app, ?init |
 | `test: GET /v1/models advertises model-agnostic routing` | effect (async) | 327–341 | 616 | `test("GET /v1/models advertises model-agnostic routing", async () => { installMock(dead); try { const res = await app.fetch(new Request("https://router.test/v1/models")); if (res.…` | — | app, asJson, installMock, restoreMock | uses: app, ?m |
@@ -81,12 +81,12 @@ Covers: `upstream-dispatch`, `routing-mesh`, `wire-hygiene`, `library-sync`, `le
 - L190 `an arbitrary unknown requested model still completes via a healthy endpoint` → `pages-security`, `routing-mesh`, `learning-kernel`
 - L216 `streaming success emits OpenAI chunks and [DONE]` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
 - L239 `streaming degradation is a valid 200 SSE stream, not a 502` → `chat-completions`, `pages-security`, `learning-kernel`
-- L258 `protocol negotiation: stream:true 400s fall through to a JSON completion` → `chat-completions`, `tool-plane-core`, `pages-security`
+- L258 `protocol negotiation: stream:true 400s fall through to a JSON completion` → `chat-completions`, `upstream-dispatch`, `tool-plane-core`
 - L284 `plain-text upstream answers are accepted` → `chat-completions`, `pages-security`, `learning-kernel`
 - L308 `malformed / empty bodies are normalised instead of 400ing` → `pages-security`, `learning-kernel`, `chat-completions`
 - L327 `GET /v1/models advertises model-agnostic routing` → `pages-security`, `learning-kernel`, `chat-completions`
 - L343 `Pollinations receives the configured image seed and dimensions` → `pages-security`, `learning-kernel`, `chat-completions`
-- L369 `AI Horde image options, including a fixed seed, reach the upstream payload` → `chat-completions`, `tool-plane-core`, `pages-security`
+- L369 `AI Horde image options, including a fixed seed, reach the upstream payload` → `chat-completions`, `upstream-dispatch`, `tool-plane-core`
 - L411 `image generation under total outage reports still-processing, never a fake image` → `chat-completions`, `dashboard-shell`, `pages-security`
 - L437 `b64_json image requests also report still-processing under total image outage` → `images`, `pages-security`, `learning-kernel`
 - L506 `chat sampling options reach upstream providers and are bounded` → `chat-completions`, `pages-security`, `learning-kernel`
@@ -97,7 +97,7 @@ Covers: `upstream-dispatch`, `routing-mesh`, `wire-hygiene`, `library-sync`, `le
 - L695 `traces record attempts and protocol negotiation; admin guard and live tail work` → `chat-completions`, `tool-plane-core`, `pages-security`
 - L735 `concurrent streamed and buffered requests complete independently with distinct traces` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
 - L751 `a silent committed stream emits keepalive comments and still completes` → `chat-completions`, `pages-security`, `learning-kernel`
-- L780 `a slow buffered completion keeps the connection alive with leading whitespace and stays valid JSON` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
+- L780 `a slow buffered completion keeps the connection alive with leading whitespace and stays valid JSON` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
 - L824 `a paused plan is continued instead of being returned as the answer (buffered)` → `chat-completions`, `pages-security`, `learning-kernel`
 - L850 `a paused plan keeps the stream open and continues it in place (SSE)` → `chat-completions`, `tool-plane-core`, `pages-security`
 - L878 `kono_continue: false keeps the old pause behaviour and reports it` → `chat-completions`, `pages-security`, `learning-kernel`

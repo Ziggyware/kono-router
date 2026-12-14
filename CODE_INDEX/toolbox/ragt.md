@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
 | `toolbox/rag-trace-sink.ts` | 6897 | 198 | 9 | `toolbox-builtins` | Trace sink (Packet 3): subscribe to trace.ts span ends and index // SAMPLED, CAPPED span summaries into the rag-trace collection. // // What is indexed, and what deliberately is NOT: // - Only spans named "tool" (one per direct tool execution via // runTracedTool): tool name, out Exports: `RagTraceSinkOptions, RagTraceSinkStats, TRACE_SINK_NAMESPACE, TRACE_SINK_SAMPLE_RATE, TRACE_SKETCH_CHARS, TRACE_SUMMARY_MAX_CHARS, TraceSummary, buildTraceSummary`… |
-| `toolbox/rag.ts` | 22014 | 654 | 12 | `toolbox-builtins` | Retrieval-augmented generation over a durable, per-collection index. // // Index: paragraph-aware chunks, int8 embeddings, content-addressed ids (the // same paragraph indexed twice costs nothing). Exports: `MAX_CHUNKS, listChunkIdsScoped, listChunksScoped, putRagChunk, ragTools, validName` |
+| `toolbox/rag.ts` | 22058 | 654 | 12 | `toolbox-builtins` | Retrieval-augmented generation over a durable, per-collection index. // // Index: paragraph-aware chunks, int8 embeddings, content-addressed ids (the // same paragraph indexed twice costs nothing). Exports: `MAX_CHUNKS, listChunkIdsScoped, listChunksScoped, putRagChunk, ragTools, validName` |
 
 ## Symbols
 
@@ -58,5 +58,5 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | `deriveCollection` | function | 168–196 | 929 | `deriveCollection(ctx: ToolContext, name: string, chunks: Chunk[], meta?: Collection): Collection` | `toolbox-builtins` | KIND_COLLECTION_NAMES | uses: ?best, ?c |
 | `putRagChunk` | function (exp async) | 203–216 | 423 | `async putRagChunk(ctx: ToolContext, chunk: Chunk): Promise<void>` | `toolbox-builtins` | assertRagChunk, chunkKey, ragStore | ← seed (tests/rag_fusion_test.ts), createRagIngester (toolbox/rag-ingest.ts) · uses: assertRagChunk |
 | `readUrl` | function (async) | 219–232 | 517 | `async readUrl(url: string, ctx: ToolContext): Promise<{ text: string; title: string }>` | `toolbox-builtins` | extractPage, httpFetch | uses: extractPage, httpFetch |
-| `ragTools` | const (exp) | 234–648 | 14148 | `ragTools: ToolSpec[] = [ { name: "rag_index", kind: "rag", aliases: [ "index_documents", "add_to_index", "ingest…` | `toolbox-builtins` | — | ← test: rag backfill fix: collections listing includes backfilled kind collections (tests/rag_backfill_fix_test.ts) |
+| `ragTools` | const (exp) | 234–648 | 14192 | `ragTools: ToolSpec[] = [ { name: "rag_index", kind: "rag", aliases: [ "index_documents", "add_to_index", "ingest…` | `toolbox-builtins` | — | ← test: rag backfill fix: collections listing includes backfilled kind collections (tests/rag_backfill_fix_test.ts) |
 | `normalize` | function | 650–653 | 141 | `normalize(values: number[]): number[]` | `toolbox-builtins` | — | — |

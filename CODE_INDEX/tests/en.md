@@ -27,7 +27,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 ### `tests/environment_test.ts` (2 tests)
 
-Covers: `chat-completions`, `dashboard-shell`, `tool-plane-core`, `pages-security`
+Covers: `chat-completions`, `tool-plane-core`, `upstream-dispatch`, `dashboard-shell`, `pages-security`
 
-- L15 `runtime settings validate allowlist, integers, ranges and atomic cross-field changes` → `chat-completions`, `dashboard-shell`, `tool-plane-core`
+- L15 `runtime settings validate allowlist, integers, ranges and atomic cross-field changes` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
 - L35 `environment API requires explicitly configured admin, never returns secrets, and disables caching` → `dashboard-shell`, `pages-security`, `tool-plane-core`

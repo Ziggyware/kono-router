@@ -41,9 +41,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 4 files.
 | `modelContext` | function | 2–5 | 228 | `modelContext(models, id)` | `dashboard-shell` | — | ← test: model budgets use the smallest exact context and never invent one (tests/ui_quality_test.ts), chatTokenBudget, updateModelHint · uses: ?m |
 | `estimatePromptTokens` | function | 6–10 | 365 | `estimatePromptTokens(messages, system, toolsText = "")` | `dashboard-shell`, `chat-completions` | textOf, wire | ← test: token estimate accounts for conversation and tool schema (tests/ui_quality_test.ts), chatTokenBudget, updateModelHint · uses: ?m, textOf, wire |
 | `automaticBudget` | function | 11–20 | 755 | `automaticBudget(context, estimatedInput, cap = KONO_CONFIG.generation.automaticBudgetCap)` | `dashboard-shell` | — | ← test: model budgets use the smallest exact context and never invent one (tests/ui_quality_test.ts), chatTokenBudget, updateModelHint · uses: KONO_CONFIG |
-| `chatTokenBudget` | function | 21–25 | 290 | `chatTokenBudget(messages, system, cap = KONO_CONFIG.generation.automaticBudgetCap)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, automaticBudget, estimatePromptTokens, modelContext | uses: $, catalog |
+| `chatTokenBudget` | function | 21–25 | 290 | `chatTokenBudget(messages, system, cap = KONO_CONFIG.generation.automaticBudgetCap)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, automaticBudget, estimatePromptTokens, modelContext | uses: $, ?catalog |
 | `currentAutoCap` | function | 27–32 | 405 | `currentAutoCap()` | `dashboard-shell`, `chat-completions` | currentBehaviorSelections, deriveSettings, overridesFromSelections, readSelectedModes | ← updateModelHint · uses: KONO_CONFIG, currentBehaviorSelections, deriveSettings, overridesFromSelections, readSelectedModes |
-| `updateModelHint` | function | 33–43 | 1101 | `updateModelHint()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, kfmt, automaticBudget, currentAutoCap, estimatePromptTokens, modelContext | ← loadConversation (ui/library.js), chooseModel (ui/models-picker.js) · uses: $, catalog, conv, kfmt |
+| `updateModelHint` | function | 33–43 | 1101 | `updateModelHint()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, kfmt, automaticBudget, currentAutoCap, estimatePromptTokens, modelContext | ← loadConversation (ui/library.js) · uses: $, ?catalog, conv, kfmt |
 
 ### `ui/models-picker.js` (3.0 KB, 46 lines)
 
@@ -54,15 +54,15 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 4 files.
 | `modelMatches` | let | 9–9 | 17 | `modelMatches = []` | `dashboard-shell` | — | ← showModelResults |
 | `modelIndex` | let | 9–9 | 15 | `modelIndex = -1` | `dashboard-shell` | — | — |
 | `modelSearch` | let | 9–9 | 16 | `modelSearch = ""` | `dashboard-shell` | — | — |
-| `showModelResults` | function | 10–28 | 1378 | `showModelResults(query = modelSearch)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, esc, kfmt, modelMatches | uses: $, ?caps, catalog, esc, kfmt |
+| `showModelResults` | function | 10–28 | 1378 | `showModelResults(query = modelSearch)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, esc, kfmt, modelMatches | uses: $, ?caps, ?catalog, esc, kfmt |
 | `closeModelResults` | function | 29–29 | 60 | `closeModelResults()` | `dashboard-shell` | — | ← chooseModel |
-| `chooseModel` | function | 30–37 | 219 | `chooseModel(index)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | FakeEl.focus, store, updateModelHint, closeModelResults, modelInput | uses: store, updateModelHint |
+| `chooseModel` | function | 30–37 | 219 | `chooseModel(index)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | FakeEl.focus, store, closeModelResults, modelInput | uses: store, ?updateModelHint |
 
 ### `ui/models.js` (3.5 KB, 62 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `catalog` | let | 2–2 | 12 | `catalog = []` | `routing-mesh`, `dashboard-shell`, `agent-compiler` | — | ← plannerMessages (compiler/prompts.ts), allSweepCandidates (engine/providers/candidates.ts), endpointCoverage (engine/providers/candidates.ts), getRankedCandidates (engine/providers/candidates.ts) +2 |
+| `catalog` | let | 2–2 | 12 | `catalog = []` | `routing-mesh`, `dashboard-shell`, `shared-contracts` | — | ← plannerMessages (compiler/prompts.ts), allSweepCandidates (engine/providers/candidates.ts), endpointCoverage (engine/providers/candidates.ts), getRankedCandidates (engine/providers/candidates.ts) +4 |
 | `LANE_IDS` | const | 6–6 | 35 | `LANE_IDS = KONO_CONFIG.models.lanes` | `routing-mesh`, `dashboard-shell` | — | ← groupedModels, leafModelName |
 | `LANE_GROUP` | const | 7–7 | 20 | `LANE_GROUP = "lanes"` | `dashboard-shell` | — | — |
 | `IMAGE_GROUP` | const | 7–7 | 21 | `IMAGE_GROUP = "image"` | `dashboard-shell` | — | — |

@@ -91,6 +91,14 @@ async function req(path, { method = "GET", admin = false, body, signal, raw = fa
     const deadline = AbortSignal.timeout(1800 * 1000);
     signal = signal ? AbortSignal.any([signal, deadline]) : deadline;
   }
+  // GETs ride out host cold starts (empty 502/503 from the proxy while the
+  // instance wakes, CF 429 pages): retry transient statuses/network fails.
+  // Non-GETs never retry here — callers with idempotent semantics retry
+  // themselves (chat send loop, password save).
+  const TRANSIENT_GET = [408, 425, 429, 500, 502, 503, 504];
+  const retryableGet = method === "GET" && !raw;
+  const sleepBrief = (ms) => new Promise((ok, no) => { const id = setTimeout(ok, ms); signal?.addEventListener("abort", () => { clearTimeout(id); no(signal.reason); }, { once: true }); });
+  for (let attempt = 0; ; attempt++) {
   try {
     let res;
     try {
@@ -108,10 +116,19 @@ async function req(path, { method = "GET", admin = false, body, signal, raw = fa
         if (first) toast(`Router URL ${hostOf(base)} unreachable — using ${ORIGIN} instead`);
         return out;
       }
+      if (retryableGet && attempt < 4 && isNetFail(err)) {
+        await sleepBrief(Math.min(15000, 1000 * 2 ** attempt + Math.random() * 500));
+        continue;
+      }
       throw isNetFail(err) ? netErr(err, url) : err;
     }
     if (strict && forceOriginFor === creds().url) forceOriginFor = ""; // configured URL answered — disarm the fallback
     if (raw) return res;
+    if (retryableGet && TRANSIENT_GET.includes(res.status) && attempt < 4) {
+      await res.body?.cancel().catch(() => {});
+      await sleepBrief(Math.min(15000, 1000 * 2 ** attempt + Math.random() * 500));
+      continue;
+    }
     const text = await res.text();
     if (res.status === 413) throw new Error("Request too large. Reduce attachments or conversation size and try again.");
     let data;
@@ -122,6 +139,7 @@ async function req(path, { method = "GET", admin = false, body, signal, raw = fa
   } catch (err) {
     if (signal?.aborted) throw signal.reason ?? err;
     throw isNetFail(err) ? netErr(err, url) : err;
+  }
   }
 }
 // Chat can run through long reasoning/tool rounds. Its deadline measures silence,
