@@ -136,3 +136,5 @@ body { padding:0 !important; }
 .ib-err .ib-v { color:#f85149; }
 #cli-infobar { border:0; background:transparent; gap:8px; margin:4px 0 8px; }
 .ib-cell { background:transparent; border:1px solid var(--line); padding:5px 9px; }
+/* Integrated only: infobar + thinking grid. No HUD deck, no canvas. */
+#cli-hud, #cli-context, #cli-context-label { display:none !important; }
