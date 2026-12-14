@@ -66,3 +66,8 @@ textarea#cinput { line-height:1.55; }
 
 @media (max-width:900px) { button { min-height:44px; } }
 @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
+/* Layout rhythm */
+#thread, .composer { max-width:920px; margin-left:auto; margin-right:auto; width:100%; }
+#thread { padding:16px 20px; }
+.composer { padding:12px 20px 16px; }
+h1, h2, h3 { letter-spacing:-.01em; line-height:1.25; }
