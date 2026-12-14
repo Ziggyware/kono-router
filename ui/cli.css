@@ -151,3 +151,5 @@ a:hover, button:hover { color:var(--agent); }
 #thread .msg { display:block !important; }
 #thread .msg * { max-width:100%; }
 #thread .msg .bubble, #thread .msg [class*="bubble"] { margin:0 !important; float:none !important; }
+#thread .msg.user { display:flex !important; align-items:center; gap:8px; }
+#thread .msg.user .md { flex:1; }
