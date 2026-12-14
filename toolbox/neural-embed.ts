@@ -19,6 +19,14 @@
 //                                 adds ~190-260 MB RSS — on a 512 MB
 //                                 host it must not stay resident idle.
 //   KONO_EMBED_PREWARM=1          load at boot (default: lazy)
+//   KONO_EMBED_INFER_TIMEOUT_MS   per-batch inference budget (default
+//                                 30000). Inference had NO timeout: a
+//                                 hung ONNX call was only abandoned by
+//                                 callers' races while the zombie
+//                                 session poisoned every later batch
+//                                 (Dec 13 backfill hang). On timeout
+//                                 the session is disposed and the next
+//                                 call recreates it fresh.
 import { fileURLToPath } from "node:url";
 
 type Extractor = (texts: string[], opts: { pooling: string; normalize: boolean }) => Promise<{ data: Float32Array; dims: number[] }>;
@@ -29,6 +37,7 @@ let warned = false;
 let lastUsedAt = 0;
 let idleTimer: ReturnType<typeof setTimeout> | null = null;
 let unloadCount = 0;
+let testExtractor: Extractor | null | undefined;
 
 export function neuralEmbedLoaded(): boolean {
   return extractorPromise !== null;
@@ -44,6 +53,11 @@ function idleUnloadMs(): number {
  *  reclaimed. Next embed lazily reloads (model file is FS-cached). */
 export function unloadNeuralEmbed(): void {
   if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+  if (testExtractor !== undefined) {
+    testExtractor = undefined;
+    unloadCount++;
+    return;
+  }
   if (!extractorPromise) return;
   const p = extractorPromise;
   extractorPromise = null;
@@ -69,6 +83,21 @@ function armIdleUnload(): void {
 
 export function neuralEmbedEnabled(): boolean {
   return Deno.env.get("KONO_EMBED_LOCAL") !== "0";
+}
+
+export function neuralEmbedInferTimeoutMs(): number {
+  const v = Number(Deno.env.get("KONO_EMBED_INFER_TIMEOUT_MS"));
+  return Number.isFinite(v) && v >= 10 ? Math.floor(v) : 30_000;
+}
+
+/** Test seam: inject a fake extractor (hanging, failing, working)
+ *  without downloading a model. Pass null to restore real loading. */
+export function __setNeuralExtractorForTest(
+  extractor: Extractor | null,
+): void {
+  testExtractor = extractor ?? undefined;
+  extractorPromise = null;
+  extractorKey = "";
 }
 
 export function neuralEmbedModelId(): string {
@@ -98,13 +127,25 @@ async function loadExtractor(model: string, dir: string): Promise<Extractor | nu
     }).pipeline;
     return await pipeline("feature-extraction", model, { dtype: "q8" });
   })();
-  return await Promise.race([
+  const loaded = await Promise.race([
     work,
     new Promise<null>((resolve) => setTimeout(() => resolve(null), timeoutMs)),
   ]);
+  if (loaded === null) {
+    // Load budget exceeded: do not memoise the timeout as a permanent
+    // failure — clear the cached promise so the next call retries the
+    // (FS-cached) load under a fresh budget instead of hash-384 forever.
+    if (extractorKey === `${model}\0${dir}`) {
+      extractorPromise = null;
+      extractorKey = "";
+    }
+    void work.catch(() => {});
+  }
+  return loaded;
 }
 
 function getExtractor(): Promise<Extractor | null> {
+  if (testExtractor !== undefined) return Promise.resolve(testExtractor);
   const model = neuralEmbedModelId();
   const dir = neuralEmbedCacheDir();
   const key = `${model}\0${dir}`;
@@ -144,7 +185,19 @@ export async function neuralEmbed(texts: string[]): Promise<{ vectors: Float32Ar
   armIdleUnload();
   if (!extractor) return null;
   try {
-    const out = await extractor(texts, { pooling: "mean", normalize: true });
+    const inferMs = neuralEmbedInferTimeoutMs();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const out = await Promise.race([
+      extractor(texts, { pooling: "mean", normalize: true }),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error(`neural embed inference timed out after ${inferMs}ms`)),
+          inferMs,
+        );
+      }),
+    ]).finally(() => {
+      if (timer !== undefined) clearTimeout(timer);
+    });
     const dims = out.dims[1] ?? 0;
     if (!dims || out.data.length !== texts.length * dims) return null;
     const vectors: Float32Array[] = [];
@@ -155,7 +208,11 @@ export async function neuralEmbed(texts: string[]): Promise<{ vectors: Float32Ar
       warned = true;
       console.warn(`neural embed failed (${String((e as Error)?.message ?? e).split("\n")[0]}); falling back to hash-384`);
     }
-    extractorPromise = Promise.resolve(null);
+    // Dispose the session either way: after an inference timeout the
+    // zombie call may still churn in WASM, and reusing that session
+    // queues every later batch behind it. Next embed recreates fresh
+    // from the FS-cached model; this batch falls back to hash-384.
+    unloadNeuralEmbed();
     return null;
   }
 }

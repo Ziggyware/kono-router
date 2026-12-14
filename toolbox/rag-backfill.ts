@@ -4,29 +4,15 @@
 //   GET  /v1/rag/jobs/:id  -> progress + per-source counts
 //   POST /v1/rag/collections/:name/reindex -> re-embed under current model
 //
-// Design (RAG_CHANGE_MAP D1/D2/D5/D7):
-// - A job runs sources IN ORDER, one source at a time, persisting its
-//   record after every source — that persisted `checkpoint.next_source`
-//   is the resume cursor. A resume re-runs only the remaining sources.
-// - Backfill lands in the CALLER's namespace, never implicit shared.
-//   Chat/tool backfill additionally gates runs by ownerHash: without a
-//   matching owner the run is counted as skipped, never indexed.
-// - Bounded per run: maxChunks (default 1000) counts NEW chunks; drafts
-//   are sliced to the remaining budget before every flush, so a job can
-//   never overshoot. maxFiles (default 200) bounds the VFS scan. When
-//   the budget runs out the job finishes with bounded_stop: true.
-// - Single write path: every source feeds drafts to ONE RagIngester via
-//   ingestDrafts (Packet 1 batcher) — no second ingestion path.
-// - Build-then-swap for changed files (Packet 2's known limitation was
-//   delete-stale-BEFORE-building-fresh): fresh drafts are built AND
-//   flushed first; stale chunk ids are deleted only after the flush
-//   accounts for every fresh draft (indexed + dupes). A dead embedder
-//   leaves the stale chunks in place as the fallback.
-// - A failing source records its error and the job continues; it finishes
-//   "done" with errors listed, never "failed" halfway (operator re-runs).
-// - Eval has NO durable store: reports zero with a note, never silently.
+// Design (RAG_CHANGE_MAP D1/D2/D5/D7): sources IN ORDER; persisted
+// checkpoint.next_source is the resume cursor; caller's namespace,
+// ownerHash-gated chat/tool; bounded per run; one RagIngester; fresh
+// flushes before stale deletes; failing source records + continues.
+// Every await deadline-bounded; stall watchdog abandons units making
+// no progress; independent heartbeat keeps updated_at honest.
 
 import { kv } from "../state.ts";
+import type { RagChunk } from "./rag-schema.ts";
 import { unloadNeuralEmbed } from "./neural-embed.ts";
 import {
   createRagIngester,
@@ -42,15 +28,25 @@ import { embedTexts } from "./vector.ts";
 import { store } from "./store.ts";
 import {
   isBackfillDeadlineError,
+  isBackfillTimeoutError,
   throwIfAborted,
   withBackfillDeadline,
 } from "./rag-backfill-deadline.ts";
 import {
+  currentWatchdogEpoch,
+  progressSignature,
+  raceStall,
+  runInWatchdogEpoch,
+} from "./rag-backfill-watchdog.ts";
+import {
   BACKFILL_JOB_INDEX_PREFIX,
   BACKFILL_SOURCES,
+  DEFAULT_BACKFILL_HEARTBEAT_MS,
+  DEFAULT_BACKFILL_MAX_RUN_BYTES,
   DEFAULT_BACKFILL_PAGE_SIZE,
   DEFAULT_BACKFILL_PROGRESS_INTERVAL_MS,
   DEFAULT_BACKFILL_READ_TIMEOUT_MS,
+  DEFAULT_BACKFILL_WATCHDOG_MS,
   DEFAULT_MAX_CHUNKS,
   DEFAULT_MAX_FILES,
   DEFAULT_MAX_RUNS,
@@ -88,6 +84,29 @@ export { BACKFILL_SOURCES } from "./rag-backfill-types.ts";
 const JOB_KEY = (jobId: string): string[] => ["rag", "jobs", jobId];
 function jobStore(ctx: ToolContext) {
   return store(ctx.caps);
+}
+
+/** Boot-sweep index entry, best-effort + bounded. Written at create
+ *  AND on every run: jobs created before the index existed (live job
+ *  598600c8) were invisible to the sweep, so a process death orphaned
+ *  them as a frozen "running" record forever (Dec 13 hang). */
+async function ensureJobIndex(
+  ctx: ToolContext,
+  record: BackfillJobRecord,
+): Promise<void> {
+  if (!ctx.caps?.kv) return;
+  await withBackfillDeadline(
+    ctx.signal,
+    "index backfill job",
+    () =>
+      ctx.caps!.kv!.set(
+        [BACKFILL_JOB_INDEX_PREFIX, record.job_id],
+        { namespace: record.namespace, created_at: record.created_at },
+      ),
+    5_000,
+  ).catch((e) =>
+    console.error(`rag backfill ${record.job_id} index write failed:`, e)
+  );
 }
 
 function normalizeCap(value: number | undefined): number | undefined {
@@ -151,15 +170,7 @@ export async function createBackfillJob(
     () => jobStore(ctx).put(JOB_KEY(record.job_id), record),
     opts.readTimeoutMs ?? DEFAULT_BACKFILL_READ_TIMEOUT_MS,
   );
-  // Global index entry for the boot sweep (Packet G): without it an
-  // orphaned "running" record is invisible after a redeploy. Best-effort:
-  // the job still runs now if this write fails, it just won't auto-resume.
-  if (ctx.caps?.kv) {
-    await ctx.caps.kv.set(
-      [BACKFILL_JOB_INDEX_PREFIX, record.job_id],
-      { namespace: record.namespace, created_at: record.created_at },
-    ).catch((e) => console.error(`rag backfill ${record.job_id} index write failed:`, e));
-  }
+  await ensureJobIndex(ctx, record);
   return record;
 }
 
@@ -195,12 +206,24 @@ function makeRunner(
   record: BackfillJobRecord,
   opts: BackfillOptions,
 ): Runner {
-  // Wrap the embedder once so the job record can report the model that
-  // actually embedded its chunks (the ingester does not surface it).
+  const readTimeoutMs = Math.max(
+    1,
+    Math.floor(opts.readTimeoutMs ?? DEFAULT_BACKFILL_READ_TIMEOUT_MS) ||
+      DEFAULT_BACKFILL_READ_TIMEOUT_MS,
+  );
+  // Wrap the embedder to report the model that embedded the chunks.
+  // Hard timeout: on expiry the neural session is disposed/recreated
+  // — an abandoned ONNX inference must not poison later batches.
   const baseEmbed = opts.embed ?? embedTexts;
   let lastModel = "unknown";
   const recordingEmbed: EmbedFn = async (texts) => {
-    const res = await baseEmbed(texts);
+    const res = await withBackfillDeadline(
+      ctx.signal,
+      "embed backfill chunks",
+      () => baseEmbed(texts),
+      readTimeoutMs,
+      { onTimeout: () => unloadNeuralEmbed() },
+    );
     lastModel = res.model;
     return res;
   };
@@ -224,22 +247,14 @@ function makeRunner(
     Math.floor(opts.pageSize ?? DEFAULT_BACKFILL_PAGE_SIZE) ||
       DEFAULT_BACKFILL_PAGE_SIZE,
   );
-  const readTimeoutMs = Math.max(
-    1,
-    Math.floor(opts.readTimeoutMs ?? DEFAULT_BACKFILL_READ_TIMEOUT_MS) ||
-      DEFAULT_BACKFILL_READ_TIMEOUT_MS,
-  );
   const progressIntervalMs = Math.max(
     0,
     Math.floor(
       opts.progressIntervalMs ?? DEFAULT_BACKFILL_PROGRESS_INTERVAL_MS,
     ) || 0,
   );
-  // The ingester gets the job's caps (notably the KV handle): without
-  // them it writes to the in-isolate MEM map and search never sees the
-  // backfilled chunks (Packet 3 fix, proven by the HTTP backfill test).
-  // It also gets the job signal so a deadline stops embed/write work
-  // between batches instead of only abandoning the await.
+  // Ingester gets job caps (KV handle — else chunks land in MEM and
+  // search never sees them) and the job signal.
   const runTimeoutMs = Math.max(
     1,
     Math.floor(opts.runTimeoutMs ?? readTimeoutMs) || readTimeoutMs,
@@ -253,13 +268,32 @@ function makeRunner(
     caps: ctx.caps,
     signal: ctx.signal,
     cacheExisting: true,
-    // Every list/embed/write step inside flush gets the per-read
-    // budget; small embed batches keep one slow batch from looking
-    // like a frozen job and bound the work a timeout abandons.
     opTimeoutMs: readTimeoutMs,
     batchSize: 16,
   });
+  const watchdogMs = Math.max(
+    10,
+    Math.floor(opts.watchdogMs ?? DEFAULT_BACKFILL_WATCHDOG_MS) ||
+      DEFAULT_BACKFILL_WATCHDOG_MS,
+  );
+  const maxRunBytes = Math.max(
+    1024,
+    Math.floor(opts.maxRunBytes ?? DEFAULT_BACKFILL_MAX_RUN_BYTES) ||
+      DEFAULT_BACKFILL_MAX_RUN_BYTES,
+  );
+  const heartbeatMs = Math.max(
+    50,
+    Math.floor(opts.heartbeatMs ?? DEFAULT_BACKFILL_HEARTBEAT_MS) ||
+      DEFAULT_BACKFILL_HEARTBEAT_MS,
+  );
   let lastProgressSave = 0;
+  let lastSkipReason = "";
+  let heartbeatTimer: ReturnType<typeof setInterval> | undefined;
+  let heartbeatSaving = false;
+  let heartbeatCtx:
+    | { source: BackfillSource; stats: BackfillSourceStats; current?: string }
+    | undefined;
+  let lastProgress: { source: BackfillSource; stats: BackfillSourceStats } | undefined;
   const runner: Runner = {
     ctx,
     record,
@@ -271,6 +305,10 @@ function makeRunner(
     pageSize,
     readTimeoutMs,
     runTimeoutMs,
+    watchdogMs,
+    maxRunBytes,
+    epoch: 0,
+    watchdogSkips: 0,
     boundedStop: false,
     model: () => lastModel,
     remaining() {
@@ -283,6 +321,7 @@ function makeRunner(
       return withBackfillDeadline(ctx.signal, label, operation, timeoutMs);
     },
     async progress(source, stats, force = false, current?: string) {
+      lastProgress = { source, stats };
       record.current_source = source;
       record.progress = {
         source,
@@ -296,6 +335,10 @@ function makeRunner(
         memory_pressure: memoryGuard.state().pressure,
         updated_at: Date.now(),
       };
+      if (runner.watchdogSkips > 0) {
+        record.progress.watchdog_skips = runner.watchdogSkips;
+        if (lastSkipReason) record.progress.last_skip = lastSkipReason;
+      }
       if (lastModel !== "unknown") record.embed_model = lastModel;
       const now = Date.now();
       if (
@@ -303,25 +346,81 @@ function makeRunner(
         now - lastProgressSave < progressIntervalMs
       ) return;
       lastProgressSave = now;
-      await saveJob(ctx, record, readTimeoutMs);
+      try {
+        // Short bound + snapshot; a save timeout is recorded in
+        // progress.save_error, never fatal to the loop.
+        await saveJob(ctx, structuredClone(record), Math.min(readTimeoutMs, 5_000));
+        if (record.progress) delete record.progress.save_error;
+      } catch (e) {
+        if (isBackfillDeadlineError(e) && !isBackfillTimeoutError(e)) throw e;
+        if (record.progress) {
+          record.progress.save_error =
+            String((e as Error)?.message ?? e).slice(0, 200);
+        }
+      }
+    },
+    setHeartbeatContext(source, stats, current) {
+      heartbeatCtx = { source, stats, current };
+    },
+    startHeartbeat() {
+      // Independent timer: updated_at/memory_mb refresh even while
+      // a unit hangs; a frozen record means a dead process.
+      if (heartbeatTimer !== undefined) return;
+      heartbeatTimer = setInterval(() => {
+        if (!heartbeatCtx || heartbeatSaving) return;
+        heartbeatSaving = true;
+        // Freshest source-reported stats win over the placeholder.
+        const stats = lastProgress?.source === heartbeatCtx.source
+          ? lastProgress.stats
+          : heartbeatCtx.stats;
+        runner.progress(
+          heartbeatCtx.source,
+          stats,
+          true,
+          heartbeatCtx.current,
+        ).catch(() => {}).finally(() => {
+          heartbeatSaving = false;
+        });
+      }, heartbeatMs);
+    },
+    stopHeartbeat() {
+      if (heartbeatTimer !== undefined) clearInterval(heartbeatTimer);
+      heartbeatTimer = undefined;
+      heartbeatCtx = undefined;
     },
     heartbeat(source, stats, current) {
-      // A slow unit of work must be visible live: force-save progress
-      // (naming the unit) every 2s until stopped. Save failures are
-      // swallowed here — the unit's own bounded steps surface errors.
-      let saving = false;
-      const timer = setInterval(() => {
-        if (saving) return;
-        saving = true;
-        runner.progress(source, stats, true, current)
-          .catch(() => {})
-          .finally(() => {
-            saving = false;
-          });
-      }, 2_000);
-      return () => clearInterval(timer);
+      runner.setHeartbeatContext(source, stats, current);
+      runner.startHeartbeat();
+      return () => {
+        if (heartbeatCtx?.current === current) {
+          heartbeatCtx = { source, stats };
+        }
+      };
+    },
+    async guardItem(source, stats, label, fn, guardOpts) {
+      const epoch = runner.epoch;
+      const result = await raceStall({
+        label,
+        stallMs: guardOpts?.stallMs ?? watchdogMs,
+        signature: guardOpts?.signature ??
+          (() => progressSignature(stats, record.chunks_added)),
+        fn: () => runInWatchdogEpoch(epoch, fn),
+      });
+      if (!result.skipped) return { skipped: false, value: result.value };
+      // Abandon + epoch-fence the zombie unit's late writes.
+      runner.epoch++;
+      runner.watchdogSkips++;
+      lastSkipReason = result.reason;
+      stats.errors.push(`${label}: ${result.reason}; skipped`);
+      await runner.progress(source, stats, true).catch(() => {});
+      return { skipped: true };
     },
     async emit(drafts) {
+      const epoch = currentWatchdogEpoch();
+      if (epoch !== undefined && epoch !== runner.epoch) {
+        // Watchdog-abandoned unit finishing late: write nothing.
+        return { indexed: 0, dupes: 0, failed: drafts.length };
+      }
       runner.checkDeadline("index backfill chunks");
       const room = runner.remaining();
       if (room <= 0 || drafts.length === 0) {
@@ -330,15 +429,11 @@ function makeRunner(
       }
       const slice = drafts.slice(0, room);
       if (slice.length < drafts.length) runner.boundedStop = true;
-      // Emit in small slices, each flush under a labelled timeout:
-      // the old single unbounded flush (list/embed/write racing only
-      // the job signal) is what froze the live job at scanned=1.
+      // Small slices, each flush under a labelled timeout.
       const total = { indexed: 0, dupes: 0, failed: 0 };
       let i = 0;
       while (i < slice.length) {
         runner.checkDeadline("index backfill chunks");
-        // Heap guard: shrink the slice under pressure, pause/yield
-        // over the ceiling — the job slows, the host stays alive.
         const guard = await memoryGuard.relieve();
         const step = Math.min(guard.sliceSize, slice.length - i);
         ingester.ingestDrafts(slice.slice(i, i + step));
@@ -355,8 +450,9 @@ function makeRunner(
           record.dupes_skipped += stats.duplicatesSkipped;
         } catch (e) {
           if (isBackfillDeadlineError(e) && e.timeoutMs === undefined) throw e;
-          // Timed-out slice: count its chunks failed and move on; the
-          // ingester's own sub-step timeouts drain the abandoned work.
+          // Timed-out slice: failed + move on; abandon the flush
+          // singleton so the next slice starts fresh.
+          ingester.abandonFlush();
           total.failed += step;
           if (!isBackfillDeadlineError(e)) {
             total.failed += 0; // non-deadline flush errors count the same
@@ -374,6 +470,22 @@ function makeRunner(
   return runner;
 }
 
+function lastProgressStats(
+  record: BackfillJobRecord,
+  fallback: BackfillSourceStats,
+): BackfillSourceStats {
+  const p = record.progress;
+  if (!p) return fallback;
+  return {
+    listed: p.listed,
+    scanned: p.scanned,
+    indexed: p.indexed,
+    chunks: p.chunks,
+    dupes: p.dupes,
+    errors: fallback.errors,
+  };
+}
+
 function noteSource(
   record: BackfillJobRecord,
   source: BackfillSource,
@@ -385,12 +497,9 @@ function noteSource(
 
 // --- run / resume ---------------------------------------------------------------
 
-/** Run a job from its persisted checkpoint cursor to completion. Safe to
- *  call twice: sources already past the cursor are skipped, and
- *  re-indexing is content-addressed (dupes). A deadline/per-read timeout
- *  ends the job "failed" with bounded_stop, partial source stats, and
- *  the cursor still on the unfinished source so resume retries it.
- *  Never throws for a job-level failure: it is recorded on the record. */
+/** Run a job from its persisted cursor. Safe twice (content-addressed
+ *  dupes). Job-signal deadline ends it "failed" with the cursor on the
+ *  unfinished source; watchdog skips advance. Never throws job-level. */
 export async function runBackfillJob(
   ctx: ToolContext,
   jobId: string,
@@ -409,10 +518,11 @@ export async function runBackfillJob(
   record.started_at = Date.now();
   delete record.finished_at;
   delete record.bounded_stop;
+  await ensureJobIndex(ctx, record);
+  runner.startHeartbeat();
 
-  // Chat and tool share one descriptor stream. Descriptors (not
-  // checkpoint payloads) are cached as they stream so the tool source
-  // replays them instead of listing the store a second time.
+  // Chat/tool share one descriptor stream; descriptors cached so the
+  // tool source replays instead of listing twice.
   const runCache: BackfillRun[] = [];
   let runCacheComplete = false;
   async function* runStream(): AsyncIterable<BackfillRun> {
@@ -436,10 +546,18 @@ export async function runBackfillJob(
         runner.boundedStop = true;
         break;
       }
-      await runner.progress(source, EMPTY_STATS(), true);
+      const placeholder = EMPTY_STATS();
+      runner.setHeartbeatContext(source, placeholder);
+      await runner.progress(source, placeholder, true);
       let stats: BackfillSourceStats;
       try {
-        switch (source) {
+        const guarded = await runner.guardItem(
+          source,
+          placeholder,
+          `backfill source ${source}`,
+          async (): Promise<BackfillSourceStats> => {
+            let stats: BackfillSourceStats;
+            switch (source) {
           case "chat":
             stats = await runChatSource(runner, runStream());
             if (runCache.length >= runner.maxRuns) runCacheComplete = true;
@@ -493,6 +611,34 @@ export async function runBackfillJob(
             break;
           default:
             stats = { ...EMPTY_STATS(), errors: [`unknown source ${String(source)}`] };
+            }
+            return stats;
+          },
+          {
+            // Backstop (per-unit watchdogs fire first); longer than
+            // the bounded 120s repo-index load's silent stretch.
+            stallMs: Math.max(runner.watchdogMs * 3, 150_000),
+            signature: () =>
+              progressSignature(
+                lastProgressStats(record, placeholder),
+                record.chunks_added,
+              ),
+          },
+        );
+        if (guarded.skipped) {
+          const partial = record.progress?.source === source
+            ? record.progress
+            : undefined;
+          stats = {
+            listed: partial?.listed ?? partial?.scanned ?? 0,
+            scanned: partial?.scanned ?? 0,
+            indexed: partial?.indexed ?? 0,
+            chunks: partial?.chunks ?? 0,
+            dupes: partial?.dupes ?? 0,
+            errors: [`source ${source} abandoned by watchdog; advancing`],
+          };
+        } else {
+          stats = guarded.value!;
         }
       } catch (e) {
         if (isBackfillDeadlineError(e)) {
@@ -528,13 +674,12 @@ export async function runBackfillJob(
       record.errors.push(`job failed: ${String((e as Error)?.message ?? e).slice(0, 300)}`);
     }
   }
+  runner.stopHeartbeat();
   record.status = deadlineFailed || record.status === "failed"
     ? "failed"
     : "done";
   record.finished_at = Date.now();
-  // Embedder runtime is ~190-260 MB resident; a finished job must
-  // not leave it holding a 512 MB host (Dec 13 OOM restarts).
-  unloadNeuralEmbed();
+  unloadNeuralEmbed(); // ~190-260 MB resident; don't hold the host
   record.bounded_stop = runner.boundedStop || undefined;
   if (runner.model() !== "unknown") record.embed_model = runner.model();
   delete record.current_source;

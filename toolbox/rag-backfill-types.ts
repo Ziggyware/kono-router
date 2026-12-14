@@ -64,6 +64,14 @@ export interface BackfillProgress {
    *  memory pressure is visible live, never a silent OOM. */
   memory_mb?: number;
   memory_pressure?: "ok" | "shrink" | "pause";
+  /** Watchdog skips so far this job + the most recent skip reason:
+   *  a unit abandoned for making no progress is visible live, never
+   *  a silent freeze (Dec 13 hang). */
+  watchdog_skips?: number;
+  last_skip?: string;
+  /** Last progress-save failure, when saves are wedged but the job
+   *  loop is alive; cleared by the next landed save. */
+  save_error?: string;
   updated_at: number;
 }
 
@@ -98,6 +106,10 @@ export interface BackfillRun {
   runId: string;
   owner: string;
   load: () => Promise<RunCheckpoint | null>;
+  /** Estimated stored payload bytes (manifest chunks x chunk size),
+   *  when listing knows it: oversize runs are skipped BEFORE load,
+   *  never parsed whole into a 512 MB host. */
+  bytes?: number;
 }
 
 export interface BackfillOptions {
@@ -128,6 +140,18 @@ export interface BackfillOptions {
   memoryCeilingBytes?: number;
   /** Test seam: override the process-memory sampler. */
   memorySampler?: () => { rssBytes: number; heapUsedBytes: number };
+  /** Stall watchdog budget (default 90s): a unit/source whose
+   *  progress fields do not change for this long is abandoned,
+   *  recorded as a skip, and the job moves on. Test seam: small
+   *  values prove the watchdog without waiting out the default. */
+  watchdogMs?: number;
+  /** Per-run input byte cap (default 8 MiB): runs over it are
+   *  skipped and recorded, before load when listing knows the size. */
+  maxRunBytes?: number;
+  /** Independent heartbeat interval (default 2s): progress
+   *  updated_at/memory_mb refresh on this timer even while a unit
+   *  hangs, so a frozen record is diagnosable from outside. */
+  heartbeatMs?: number;
   embed?: EmbedFn;
   /** Repo root for the CODE_INDEX path (default: none — VFS only). */
   repoRoot?: string;
@@ -152,6 +176,9 @@ export const DEFAULT_MAX_RUNS = 500;
 export const DEFAULT_BACKFILL_PAGE_SIZE = 25;
 export const DEFAULT_BACKFILL_READ_TIMEOUT_MS = 30_000;
 export const DEFAULT_BACKFILL_PROGRESS_INTERVAL_MS = 1_000;
+export const DEFAULT_BACKFILL_WATCHDOG_MS = 90_000;
+export const DEFAULT_BACKFILL_MAX_RUN_BYTES = 8 * 1024 * 1024;
+export const DEFAULT_BACKFILL_HEARTBEAT_MS = 2_000;
 /** Manifests fetched per checkpoint-listing query. One page query
  *  replaces the old one-query-per-run-subtree scan (~1,297 sequential
  *  round trips on the live store, with no progress saved meanwhile). */
@@ -175,6 +202,12 @@ export interface Runner {
   pageSize: number;
   readTimeoutMs: number;
   runTimeoutMs: number;
+  watchdogMs: number;
+  maxRunBytes: number;
+  /** Watchdog epoch: bumped on every skip so abandoned work from a
+   *  stale epoch cannot emit/write late. */
+  epoch: number;
+  watchdogSkips: number;
   boundedStop: boolean;
   /** Set by the chat/tool source while it consumes the run stream:
    *  called with the cumulative listed-manifest count after every
@@ -201,6 +234,26 @@ export interface Runner {
     stats: BackfillSourceStats,
     current: string,
   ): () => void;
+  /** Point the job-level independent heartbeat at a source (the
+   *  per-unit heartbeat() refines `current`). The timer runs for the
+   *  whole job, independent of the source loop's awaits. */
+  setHeartbeatContext(
+    source: BackfillSource,
+    stats: BackfillSourceStats,
+    current?: string,
+  ): void;
+  startHeartbeat(): void;
+  stopHeartbeat(): void;
+  /** Run one unit under the stall watchdog: no progress-field change
+   *  for watchdogMs abandons it, records the skip in stats + job
+   *  progress, epoch-fences its late writes, and reports skipped. */
+  guardItem<T>(
+    source: BackfillSource,
+    stats: BackfillSourceStats,
+    label: string,
+    fn: () => Promise<T>,
+    opts?: { stallMs?: number; signature?: () => string },
+  ): Promise<{ skipped: boolean; value?: T }>;
   emit(drafts: RagChunk[]): Promise<{ indexed: number; dupes: number; failed: number }>;
 }
 

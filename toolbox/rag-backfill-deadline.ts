@@ -47,28 +47,46 @@ export function throwIfAborted(signal: AbortSignal, label: string): void {
 
 /** Race an operation against the job signal and an optional per-read
  *  timeout. The operation factory is only invoked after the pre-check,
- *  so an already-expired job starts no new store/embed work. */
+ *  so an already-expired job starts no new store/embed work.
+ *
+ *  The operation receives a combined AbortSignal (job signal OR this
+ *  op's timeout) so cancellable work — fetch, libSQL — actually stops
+ *  instead of being merely abandoned. `onTimeout` runs when the
+ *  per-op budget fires (e.g. recreate a poisoned embedder session);
+ *  it never runs for a job-signal abort. */
 export async function withBackfillDeadline<T>(
   signal: AbortSignal,
   label: string,
-  operation: () => Promise<T>,
+  operation: (signal: AbortSignal) => Promise<T>,
   timeoutMs?: number,
+  opts?: { onTimeout?: () => void },
 ): Promise<T> {
   throwIfAborted(signal, label);
   let timer: ReturnType<typeof setTimeout> | undefined;
   let onAbort: (() => void) | undefined;
+  const opAbort = new AbortController();
   try {
-    const racers: Array<Promise<T>> = [Promise.resolve().then(operation)];
+    const racers: Array<Promise<T>> = [
+      Promise.resolve().then(() => operation(opAbort.signal)),
+    ];
     racers.push(new Promise<never>((_, reject) => {
-      onAbort = () => reject(new BackfillDeadlineError(label));
+      onAbort = () => {
+        opAbort.abort();
+        reject(new BackfillDeadlineError(label));
+      };
       signal.addEventListener("abort", onAbort, { once: true });
     }));
     if (timeoutMs !== undefined && Number.isFinite(timeoutMs) && timeoutMs > 0) {
       racers.push(new Promise<never>((_, reject) => {
-        timer = setTimeout(
-          () => reject(new BackfillDeadlineError(label, Math.round(timeoutMs))),
-          timeoutMs,
-        );
+        timer = setTimeout(() => {
+          opAbort.abort();
+          try {
+            opts?.onTimeout?.();
+          } catch {
+            // Cleanup hooks never mask the timeout result.
+          }
+          reject(new BackfillDeadlineError(label, Math.round(timeoutMs)));
+        }, timeoutMs);
       }));
     }
     const value = await Promise.race(racers);

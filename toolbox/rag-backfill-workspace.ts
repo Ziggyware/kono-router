@@ -116,7 +116,9 @@ export async function runWorkspaceKind(
         const lines = text.split("\n").length;
         drafts = [];
         if (symbols.length === 0) {
-          drafts.push(await buildCodeChunk({
+          drafts.push(await runner.bounded(
+            `build workspace code chunks ${m.path}`,
+            () => buildCodeChunk({
             namespace,
             filePath: m.path,
             symbol: "(module)",
@@ -127,11 +129,15 @@ export async function runWorkspaceKind(
             lineStart: 1,
             lineEnd: Math.max(1, lines),
             fileSha: m.sha,
-          }));
+            }),
+            runner.runTimeoutMs,
+          ));
         } else {
           for (const sym of symbols) {
             const body = text.split("\n").slice(sym.lineStart - 1, sym.lineEnd).join("\n");
-            drafts.push(await buildCodeChunk({
+            drafts.push(await runner.bounded(
+              `build workspace code chunks ${m.path}`,
+              () => buildCodeChunk({
               namespace,
               filePath: m.path,
               symbol: sym.name,
@@ -143,7 +149,9 @@ export async function runWorkspaceKind(
               lineEnd: sym.lineEnd,
               exported: sym.exported,
               fileSha: m.sha,
-            }));
+              }),
+              runner.runTimeoutMs,
+            ));
           }
         }
       } else {
