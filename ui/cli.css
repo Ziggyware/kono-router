@@ -100,3 +100,7 @@ h1, h2, h3 { letter-spacing:-.01em; line-height:1.25; }
 #thread .tl-row, #thread .sr-row { display:flex; align-items:center; gap:8px; min-height:0; padding:4px 10px; }
 #thread .tl-row svg, #thread .sr-row svg, #thread .msg svg { width:16px; height:16px; flex:none; }
 #thread .msg .card, #thread .msg [class*="tool"] { min-height:0; }
+/* Decay fading: older messages dim */
+#thread .msg:nth-last-child(n+8) { opacity:.82; }
+#thread .msg:nth-last-child(n+16) { opacity:.68; }
+#thread .msg:last-child { opacity:1; }
