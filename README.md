@@ -377,6 +377,46 @@ UI scripts remain ordered in `index.html`; no bundler is required. `ui/config.js
 
 For a deeper generated map of features, source files, exports, routes, and tests, start at [`CODE_INDEX.md`](CODE_INDEX.md). It is generated—do not hand-edit it.
 
+## Test CLI (from your computer)
+
+`cli/kono.ts` is a zero-dependency Deno CLI for testing a KONO router
+from your own machine; `cli/kono.ps1` is the PowerShell wrapper.
+Zero config files — environment only: `KONO_URL` (default
+`https://kono-router.onrender.com`), `KONO_KEY`, `KONO_ADMIN_SECRET`
+(secrets are never printed). Every command accepts `--json`;
+transient 502/503/504/429 responses retry with backoff.
+
+Windows / PowerShell, one-time setup:
+
+```powershell
+irm https://deno.land/install.ps1 | iex   # if deno is not installed
+git clone https://github.com/Ziggyware/nokey-router.git
+cd nokey-router
+$env:KONO_KEY = "<router key>"
+$env:KONO_ADMIN_SECRET = "<admin secret>"
+.\cli\kono.ps1 health
+```
+
+To keep the keys across sessions, add the two `$env:` lines to your
+PowerShell profile (`notepad $PROFILE`). Then:
+
+```powershell
+.\cli\kono.ps1 chat "hello" --lane fast
+.\cli\kono.ps1 providers
+.\cli\kono.ps1 tools
+.\cli\kono.ps1 traces --limit 20
+.\cli\kono.ps1 rag
+.\cli\kono.ps1 rag pause
+.\cli\kono.ps1 test
+.\cli\kono.ps1 bench "say hello" --n 5
+```
+
+`chat` prints one provider stream row per attempt in the dashboard
+format (`first8 ... latest24    name:(total)`) plus failover events;
+`test` runs a smoke suite (health, models, chat round-trip, stream
+shape, tool call, admin status) and exits 1 on any failure. On any
+platform with Deno: `deno task kono health`.
+
 ## Development and tests
 
 ```sh
