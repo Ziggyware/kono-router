@@ -29,7 +29,7 @@ Deno.test("display truncates large results with explicit markers without truncat
 Deno.test("chat tool rendering nests escaped requests and responses under the answer", async () => {
   const source = await readUiBundle("ui/chat-render.js");
   const start = source.indexOf("// ---- tool calls (nested under the response) ----");
-  const end = source.indexOf("// ---- end tool calls ----", start);
+  const end = source.indexOf("// ---- end tool descriptors ----", start);
   assert(start > 0 && end > start);
   const api = loadToolRender(source.slice(start, end));
   const conv = {
@@ -69,7 +69,7 @@ Deno.test("chat tool rendering nests escaped requests and responses under the an
 Deno.test("tool groups and rows remember what the reader opened", async () => {
   const source = await readUiBundle("ui/chat-render.js");
   const start = source.indexOf("// ---- tool calls (nested under the response) ----");
-  const end = source.indexOf("// ---- end tool calls ----", start);
+  const end = source.indexOf("// ---- end tool descriptors ----", start);
   const api = loadToolRender(source.slice(start, end));
   const msg = { role: "assistant", content: "", tool_calls: [], _m: { executed: [{ id: "a", name: "fs_read", ok: true, result: "x" }] } };
   // Default: collapsed. Preferences can open the list, then the rows.
@@ -95,7 +95,7 @@ Deno.test("tool groups and rows remember what the reader opened", async () => {
 Deno.test("local tool output preferences hide content and bound the rendered response", async () => {
   const source = await readUiBundle("ui/chat-render.js");
   const start = source.indexOf("// ---- tool calls (nested under the response) ----");
-  const end = source.indexOf("// ---- end tool calls ----", start);
+  const end = source.indexOf("// ---- end tool descriptors ----", start);
   const api = loadToolRender(source.slice(start, end));
   const msg = { role: "assistant", content: "", tool_calls: [], _m: { executed: [{ name: "fs_read", ok: true, arguments: '{"path":"secret.txt"}', result: "PRIVATE" }] } };
   const hidden = api.toolSectionHtml(msg, 0, { toolOutputChars: 0 });
@@ -129,7 +129,7 @@ function loadToolRender(slice: string) {
 Deno.test("legacy .tcalls beside the timeline shows only pending client calls (no duplication)", async () => {
   const source = await readUiBundle("ui/chat-render.js");
   const start = source.indexOf("// ---- tool calls (nested under the response) ----");
-  const end = source.indexOf("// ---- end tool calls ----", start);
+  const end = source.indexOf("// ---- end tool descriptors ----", start);
   const api = loadToolRender(source.slice(start, end));
   // One executed row (already in the timeline) + one pending client call.
   const msg = {

@@ -42,6 +42,26 @@ export const BACKFILL_STALE_MS = 180_000;
 const MAX_INDEX_SCAN = 200;
 const MAX_CONCURRENT_RESUMES = 8;
 const JOB_DEADLINE_MS = 30 * 60_000;
+const SWEEP_OP_TIMEOUT_MS = 10_000;
+
+/** Hard-bound one sweep store op: a wedged KV must not hang boot or
+ *  the recheck chain (every backfill-path await is bounded). */
+async function sweepBounded<T>(label: string, op: () => Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      Promise.resolve().then(op),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error(`boot sweep ${label} timed out after ${SWEEP_OP_TIMEOUT_MS}ms`)),
+          SWEEP_OP_TIMEOUT_MS,
+        );
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
 
 // --- in-process run registry (shared by routes/rag.ts and the sweep) --------
 // One claim per job id per process: whoever claims first runs it; a
@@ -152,14 +172,18 @@ export async function sweepOrphanedBackfillJobs(
 
   let indexEntries: Array<{ key: Deno.KvKey; value: unknown }> = [];
   try {
-    for await (
-      const entry of opts.kv.list(
-        { prefix: [BACKFILL_JOB_INDEX_PREFIX] },
-        { limit: MAX_INDEX_SCAN },
-      )
-    ) {
-      indexEntries.push({ key: entry.key, value: entry.value });
-    }
+    indexEntries = await sweepBounded("index scan", async () => {
+      const out: Array<{ key: Deno.KvKey; value: unknown }> = [];
+      for await (
+        const entry of opts.kv.list(
+          { prefix: [BACKFILL_JOB_INDEX_PREFIX] },
+          { limit: MAX_INDEX_SCAN },
+        )
+      ) {
+        out.push({ key: entry.key, value: entry.value });
+      }
+      return out;
+    });
   } catch (e) {
     log(`rag backfill boot sweep: index scan failed, skipping (${String((e as Error)?.message ?? e).slice(0, 200)})`);
     return result;
@@ -176,15 +200,16 @@ export async function sweepOrphanedBackfillJobs(
       if (!namespace) {
         result.corrupt.push(jobId);
         log(`rag backfill boot sweep: index entry ${jobId} has no namespace, pruning`);
-        await opts.kv.delete(entry.key).catch(() => undefined);
+        await sweepBounded("prune index", () => opts.kv.delete(entry.key)).catch(() => undefined);
         continue;
       }
       const jobStore = store({ kv: opts.kv, namespace });
-      const record = await jobStore.get<BackfillJobRecord>(["rag", "jobs", jobId]);
+      const record = await sweepBounded("load job record", () =>
+        jobStore.get<BackfillJobRecord>(["rag", "jobs", jobId]));
 
       if (!record) {
         result.pruned.push(jobId);
-        await opts.kv.delete(entry.key).catch(() => undefined);
+        await sweepBounded("prune index", () => opts.kv.delete(entry.key)).catch(() => undefined);
         continue;
       }
       const problem = backfillRecordProblem(record);
@@ -194,19 +219,20 @@ export async function sweepOrphanedBackfillJobs(
         // Mark failed when the record is at least addressable, so GET
         // /v1/rag/jobs/:id stops reporting a phantom "running".
         if (typeof record.job_id === "string" && record.job_id === jobId) {
-          await jobStore.put(["rag", "jobs", jobId], {
+          await sweepBounded("mark corrupt failed", () =>
+            jobStore.put(["rag", "jobs", jobId], {
             ...record,
             status: "failed",
             finished_at: now,
             errors: [...(Array.isArray(record.errors) ? record.errors : []), `boot sweep: corrupt record (${problem})`],
-          }).catch(() => undefined);
+            })).catch(() => undefined);
         }
-        await opts.kv.delete(entry.key).catch(() => undefined);
+        await sweepBounded("prune index", () => opts.kv.delete(entry.key)).catch(() => undefined);
         continue;
       }
       if (record.status !== "running") {
         result.pruned.push(jobId);
-        await opts.kv.delete(entry.key).catch(() => undefined);
+        await sweepBounded("prune index", () => opts.kv.delete(entry.key)).catch(() => undefined);
         continue;
       }
       if (isBackfillRunActive(jobId)) {
@@ -270,16 +296,23 @@ export function startBackfillBootSweep(kv: Deno.Kv): Promise<BootSweepResult> {
       scanned: 0, resumed: [], pruned: [], fresh: [], corrupt: [], nextRecheckAt: null,
     } as BootSweepResult;
   });
-  void sweep.then((result) => {
-    if (result.nextRecheckAt === null) return;
+  // Chain rechecks: one recheck was not enough — a job fresh at boot
+  // (deploy overlap), resumed by the recheck, then orphaned again by
+  // another death had no further sweep watching it. Chain while any
+  // running job remains fresh, capped so the timer cannot live
+  // forever in a process that never sees the job finish.
+  const scheduleRecheck = (result: BootSweepResult, depth: number) => {
+    if (result.nextRecheckAt === null || depth >= 48) return;
     const delay = Math.max(1_000, result.nextRecheckAt - Date.now());
     const timer = setTimeout(() => {
-      void sweepOrphanedBackfillJobs({ kv }).catch((e) =>
-        console.error("rag backfill boot sweep recheck failed:", e)
-      );
+      void sweepOrphanedBackfillJobs({ kv })
+        .then((next) => scheduleRecheck(next, depth + 1))
+        .catch((e) =>
+          console.error("rag backfill boot sweep recheck failed:", e)
+        );
     }, delay);
-    // Never keep a CLI/test process alive just for the recheck.
     (timer as unknown as { unref?: () => void }).unref?.();
-  });
+  };
+  void sweep.then((result) => scheduleRecheck(result, 0));
   return sweep;
 }

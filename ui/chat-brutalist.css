@@ -162,6 +162,10 @@
 /* Semantic color stays: ok / bad / warn / running mean something. */
 #v-chat .chat .tl-ok { color: var(--ok); }
 #v-chat .chat .tl-bad { color: var(--bad); }
+#v-chat .chat .tl-op-ok { color: var(--ok); }
+#v-chat .chat .tl-op-warn { color: var(--warn); }
+#v-chat .chat .tl-op-bad { color: var(--bad); }
+#v-chat .chat .tl-op-info { color: var(--blue); }
 #v-chat .chat .tl-panel.tl-error { border-color: var(--bad); }
 #v-chat .chat .tl-panel.tl-error .tl-panel-title,
 #v-chat .chat .tl-panel.tl-error pre { color: var(--bad); }

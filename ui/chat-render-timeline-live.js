@@ -203,7 +203,7 @@ function tlUpdateCopyButton(panel, data) {
   }
   if (btn.getAttribute("data-tl-copy") !== data.copyKey) btn.setAttribute("data-tl-copy", data.copyKey);
 }
-const TL_PANEL_ORDER = ["thinking", "command", "stdout", "error"];
+const TL_PANEL_ORDER = ["thinking", "detail", "command", "stdout", "error"];
 function tlUpdatePanel(node, kind, data, ctx) {
   let panel = node.panels?.[kind];
   if (!data) {
@@ -262,8 +262,8 @@ function tlUpdateCallDiff(node, row, info, ctx) {
 }
 function tlUpdateCall(node, row, m, ctx) {
   const info = tlEditInfoForRow(row);
-  const label = tlCallLabel(row, info);
-  if (node.labelEl && node.labelEl.textContent !== label) node.labelEl.textContent = label;
+  const labelHtml = tlCallLabelHtml(row, info, ctx);
+  if (node.labelEl && node.labelEl.innerHTML !== labelHtml) node.labelEl.innerHTML = labelHtml;
   const mark = tlCallMark(row);
   if (node.markEl) {
     if (node.markEl.textContent !== mark.text) node.markEl.textContent = mark.text;
@@ -295,6 +295,7 @@ function tlUpdateCall(node, row, m, ctx) {
   tlUpdateCallDiff(node, row, info, ctx);
   // Thinking lives at the round level (hoisted above the round's calls in
   // tlUpdateWorkThinking), not inside each call row.
+  tlUpdatePanel(node, "detail", tlDetailPanelData(row, ctx), ctx);
   tlUpdatePanel(node, "command", tlCommandPanelData(row, ctx, streaming), ctx);
   tlUpdatePanel(node, "stdout", tlStdoutPanelData(row, ctx), ctx);
   tlUpdatePanel(node, "error", tlErrorPanelData(row), ctx);
@@ -394,8 +395,9 @@ function tlUpdateEntry(node, entry, m, ctx, isLast) {
   // Work: the label names the tools (or the count when names are unknown),
   // the duration is whole seconds only. No badge, no tool list, no round.
   const rows = entry.rows ?? [];
-  const label = tlWorkLabel(rows);
-  if (node.labelEl && node.labelEl.textContent !== label) node.labelEl.textContent = label;
+  const label = tlWorkLabel(rows, ctx);
+  const labelHtml = rows.length === 1 ? tlLabelHtml(label, rows[0], ctx) : esc(label);
+  if (node.labelEl && node.labelEl.innerHTML !== labelHtml) node.labelEl.innerHTML = labelHtml;
   const totalMs = rows.reduce((s, r) => s + (Number.isFinite(r.ms) && r.ms > 0 ? r.ms : 0), 0);
   const durText = tlSeconds(totalMs);
   if (node.durEl && node.durEl.textContent !== durText) node.durEl.textContent = durText;

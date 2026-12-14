@@ -157,7 +157,13 @@ function tlCallDur(row) {
 /** The work block's one-line summary: the tools it used, by name, with
  *  repeat counts — never the word "tool" on its own. When a restored turn
  *  genuinely lost the names, the count is the honest label. */
-function tlWorkLabel(rows) {
+function tlWorkLabel(rows, ctx) {
+  // One call in the round: the block label IS that call's descriptor —
+  // "add task (fix the parser…)", not a bare "task".
+  if ((rows ?? []).length === 1 && typeof toolDescriptor === "function") {
+    const d = toolDescriptor(rows[0], { hidden: ctx?.cap === 0 || rows[0].hidden });
+    return d.length > 90 ? d.slice(0, 87) + "…" : d;
+  }
   const counts = new Map();
   let unknown = 0;
   for (const r of rows ?? []) {
@@ -177,13 +183,18 @@ function tlCallMark(row) {
   if (row.ok === true) return { cls: "tl-ok", text: "✓" };
   return { cls: "", text: "" };
 }
-function tlCallLabel(row, info) {
+function tlCallLabel(row, info, ctx) {
   if (info && info.kind !== "nochange" && info.diff) {
     const stats = tlDiffStats(info.diff);
     return `Edit ${info.path} +${stats.added} −${stats.removed} ×${stats.hunks}${info.truncated ? " (truncated)" : ""}`;
   }
-  // A legacy saved call whose name was never stored says so plainly.
-  return row.name ? `Used ${row.name}` : "Tool call (name not saved)";
+  // Descriptive label from stored args/result (toolDescriptor in
+  // ui/chat-render-tools.js): "add task (fix the parser…)",
+  // "fs_list (src/) 12 folders, 34 files" — never "Used fs_list" and
+  // never a bare tool name. Computed at render, so persisted rows
+  // saved before descriptors existed improve on reload too.
+  if (typeof toolDescriptor === "function") return toolDescriptor(row, { hidden: ctx?.cap === 0 || row.hidden });
+  return row.name ? `${row.name} (details not loaded)` : "Tool call (name not saved)";
 }
 /** RESULT panel content by case, or null when there is no result to show
  *  (legacy saved call: the honest one-line note covers it, no fake box).
@@ -271,12 +282,13 @@ function tlCallHtml(row, m, ctx, info) {
   }
   const meta = tlCallMetaText(row);
   if (meta) parts.push(`<div class="tl-thought-line" data-tl-meta>${esc(meta)}</div>`);
+  if (typeof tlDetailPanelData === "function") parts.push(tlPanelHtmlFor("detail", tlDetailPanelData(row, ctx), ctx));
   parts.push(tlCommandPanelHtml(row, ctx, streaming));
   parts.push(tlStdoutPanelHtml(row, ctx));
   parts.push(tlPanelHtmlFor("error", tlErrorPanelData(row), ctx));
   const missing = typeof toolMissingNote === "function" ? toolMissingNote(row) : "";
   if (missing) parts.push(`<div class="tl-thought-line" data-tl-missing>${esc(missing)}</div>`);
-  return `<div class="tl-call${streaming ? " tl-running" : ""}"><button type="button" class="tl-call-btn kono-collapse-btn${streaming ? " tl-running" : ""}" data-tl-key="${esc(key)}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-lbl">${esc(tlCallLabel(row, info))}</span><span${mark.cls ? ` class="${mark.cls}"` : ""}>${esc(mark.text)}</span><span class="tl-call-dur">${esc(tlCallDur(row))}</span></button>${blocked}<div class="tl-body kono-collapse-body"${open ? "" : " hidden"}>${parts.join("")}</div></div>`;
+  return `<div class="tl-call${streaming ? " tl-running" : ""}"><button type="button" class="tl-call-btn kono-collapse-btn${streaming ? " tl-running" : ""}" data-tl-key="${esc(key)}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-lbl">${typeof tlCallLabelHtml === "function" ? tlCallLabelHtml(row, info, ctx) : esc(tlCallLabel(row, info, ctx))}</span><span${mark.cls ? ` class="${mark.cls}"` : ""}>${esc(mark.text)}</span><span class="tl-call-dur">${esc(tlCallDur(row))}</span></button>${blocked}<div class="tl-body kono-collapse-body"${open ? "" : " hidden"}>${parts.join("")}</div></div>`;
 }
 /** Minimal tasks/question rows, used only when the feature slices are
  *  absent: the timeline never breaks, and the data still shows. The
@@ -345,7 +357,7 @@ function tlEntryHtml(entry, m, ctx, isLast) {
     const clip = clipToolText(first.interim, Math.max(ctx.cap, TOOL_ARG_CHARS));
     prose = `<div class="tl-thought-line" data-tl-prose>${esc(clip.text)}${clip.truncated || first.interimTruncated ? " · truncated" : ""}</div>`;
   }
-  return `<div class="tl-entry"><button type="button" class="tl-row-btn kono-collapse-btn${running ? " tl-running" : ""}" data-tl-key="${esc(key)}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-ico" aria-hidden="true"><svg aria-hidden="true"><use href="#i-terminal"/></svg></span><span class="tl-lbl">${esc(tlWorkLabel(rows))}</span><span class="tl-dur">${esc(dur)}</span></button><div class="tl-body kono-collapse-body"${open ? "" : " hidden"}>${head}${prose}${rows.map((r) => tlCallHtml(r, m, ctx)).join("")}</div></div>`;
+  return `<div class="tl-entry"><button type="button" class="tl-row-btn kono-collapse-btn${running ? " tl-running" : ""}" data-tl-key="${esc(key)}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-ico" aria-hidden="true"><svg aria-hidden="true"><use href="#i-terminal"/></svg></span><span class="tl-lbl">${rows.length === 1 && typeof tlLabelHtml === "function" ? tlLabelHtml(tlWorkLabel(rows, ctx), rows[0], ctx) : esc(tlWorkLabel(rows, ctx))}</span><span class="tl-dur">${esc(dur)}</span></button><div class="tl-body kono-collapse-body"${open ? "" : " hidden"}>${head}${prose}${rows.map((r) => tlCallHtml(r, m, ctx)).join("")}</div></div>`;
 }
 /** Full card as an HTML string, for tests only: live rendering never calls
  *  this — paintTimeline builds keyed nodes via tlEntryHtml and reconciles

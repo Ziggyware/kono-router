@@ -501,7 +501,7 @@ Deno.test("timeline displays live from memory and a mid-stream save leaves it un
   // Combined into one vm function, as in tests/chat_transcript_timeline_test.ts,
   // so paint() sees the real timeline renderer.
   const toolStart = renderSrc.indexOf("// ---- tool calls (nested under the response) ----");
-  const toolEnd = renderSrc.indexOf("// ---- end tool calls ----", toolStart);
+  const toolEnd = renderSrc.indexOf("// ---- end tool descriptors ----", toolStart);
   const diffStart = renderSrc.indexOf("// ---- timeline diff ----");
   const diffEnd = renderSrc.indexOf("// ---- end timeline diff ----", diffStart);
   const tlStart = renderSrc.indexOf("// ---- transcript timeline ----");
@@ -554,7 +554,7 @@ Deno.test("timeline displays live from memory and a mid-stream save leaves it un
   assert(!before.cardHtml.includes("Thought for"), "no thought rows");
   assert(!before.cardHtml.includes("Connecting to router") && !before.cardHtml.includes("Routing · 2 attempts"), "status labels never render");
   assert(before.cardHtml.includes("fs_read · fs_write"), "work block names its tools");
-  assert(before.cardHtml.includes("Used fs_read") && before.cardHtml.includes("Used fs_write"), "per-call rows render live");
+  assert(before.cardHtml.includes("fs_read (index.html)") && before.cardHtml.includes("fs_write (out.txt) error: denied"), "per-call descriptors render live");
   assert(!before.cardHtml.includes("42ms"), "sub-second durations are not shown");
   assert(before.cardHtml.includes("✗"), "failed call is marked");
   assert(before.workOpen, "live work block is open while streaming");

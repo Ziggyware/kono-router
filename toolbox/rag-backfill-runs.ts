@@ -8,6 +8,7 @@ import { kv } from "../state.ts";
 import {
   isManifest,
   loadRunCheckpoint,
+  RUN_CHECKPOINT_CHUNK_BYTES,
   RUN_CHECKPOINT_KEY,
   type Manifest,
 } from "../routes/chat/checkpoint-store.ts";
@@ -109,7 +110,15 @@ async function* defaultListRuns(runner: Runner): AsyncIterable<BackfillRun> {
       seen.add(runId);
       if (listed + runs.length >= runner.maxRuns) continue;
       const owner = entry.value.owner;
-      runs.push({ runId, owner, load: () => loadRunCheckpoint(runId) });
+      runs.push({
+        runId,
+        owner,
+        load: () => loadRunCheckpoint(runId),
+        // Size known before load: oversize runs skip without ever
+        // downloading/parsing the whole payload into memory.
+        bytes: entry.value.chunks * RUN_CHECKPOINT_CHUNK_BYTES +
+          (entry.value.streamedTextBytes ?? 0),
+      });
     }
     if (!lastRunId) return;
     if (lastRunId === prevLastRunId && runs.length === 0) {
@@ -267,6 +276,50 @@ function wireListingProgress(
   };
 }
 
+/** Estimated in-memory bytes of a loaded checkpoint's messages,
+ *  counting with early exit past `cap` (never stringify the whole
+ *  run to measure it). Covers runs whose listing carried no size. */
+export function checkpointMessageBytes(
+  messages: unknown[],
+  cap: number,
+): number {
+  let bytes = 0;
+  for (const raw of messages) {
+    if (!raw || typeof raw !== "object") continue;
+    const m = raw as Record<string, unknown>;
+    const content = m.content;
+    if (typeof content === "string") bytes += content.length * 2;
+    else if (Array.isArray(content)) {
+      for (const part of content) {
+        const text = (part as Record<string, unknown>)?.text;
+        if (typeof text === "string") bytes += text.length * 2;
+      }
+    }
+    if (Array.isArray(m.tool_calls)) {
+      bytes += JSON.stringify(m.tool_calls).length * 2;
+    }
+    if (bytes > cap) return bytes;
+  }
+  return bytes;
+}
+
+/** Oversize gate shared by chat/tool: skip + record, never load or
+ *  parse an unbounded run on a 512 MB host. Returns true if skipped. */
+function skipOversize(
+  runner: Runner,
+  stats: BackfillSourceStats,
+  run: BackfillRun,
+  loadedBytes?: number,
+): boolean {
+  const bytes = loadedBytes ?? run.bytes;
+  if (bytes === undefined || bytes <= runner.maxRunBytes) return false;
+  stats.errors.push(
+    `run ${run.runId}: skipped, ~${Math.round(bytes / 1024)} KiB over ` +
+      `${Math.round(runner.maxRunBytes / 1024)} KiB per-run cap`,
+  );
+  return true;
+}
+
 async function runChatSourceInner(
   runner: Runner,
   runs: AsyncIterable<BackfillRun>,
@@ -276,6 +329,8 @@ async function runChatSourceInner(
   const ownerHash = runner.record.ownerHash;
   const iterator = runs[Symbol.asyncIterator]();
   let stopHeartbeat: (() => void) | undefined;
+  let watchdogStreak = 0;
+  try {
   while (runner.remaining() > 0 && stats.scanned < runner.maxRuns) {
     const next = await nextWithBackfillDeadline(
       iterator,
@@ -288,13 +343,47 @@ async function runChatSourceInner(
     stats.scanned++;
     stopHeartbeat?.();
     stopHeartbeat = runner.heartbeat("chat", stats, run.runId);
+    const guarded = await runner.guardItem(
+      "chat",
+      stats,
+      `run ${run.runId}`,
+      () => processChatRun(runner, stats, run, namespace, ownerHash),
+    );
+    if (guarded.skipped) {
+      watchdogStreak++;
+      if (watchdogStreak >= 3) {
+        stats.note =
+          "advanced after 3 consecutive watchdog skips (chat source)";
+        break;
+      }
+      continue;
+    }
+    watchdogStreak = 0;
+  }
+  } finally {
+    stopHeartbeat?.();
+  }
+  return stats;
+}
+
+async function processChatRun(
+  runner: Runner,
+  stats: BackfillSourceStats,
+  run: BackfillRun,
+  namespace: string,
+  ownerHash: string | undefined,
+): Promise<void> {
     // Save scanned BEFORE loading/embedding this run (forced for the
     // first run): a slow first checkpoint must not leave the job
     // record at scanned 0 while work is visibly under way.
     await runner.progress("chat", stats, stats.scanned === 1);
     if (ownerHash && run.owner !== ownerHash) {
       await runner.progress("chat", stats);
-      continue; // another owner's run: counted, never indexed (D1)
+      return; // another owner's run: counted, never indexed (D1)
+    }
+    if (skipOversize(runner, stats, run)) {
+      await runner.progress("chat", stats);
+      return;
     }
     let cp: RunCheckpoint | null;
     try {
@@ -307,11 +396,22 @@ async function runChatSourceInner(
       if (isBackfillDeadlineError(e) && !isBackfillTimeoutError(e)) throw e;
       stats.errors.push(`run ${run.runId}: ${String((e as Error)?.message ?? e).slice(0, 200)}`);
       await runner.progress("chat", stats);
-      continue;
+      return;
     }
     if (!cp || !Array.isArray(cp.messages)) {
       await runner.progress("chat", stats);
-      continue;
+      return;
+    }
+    if (
+      skipOversize(
+        runner,
+        stats,
+        run,
+        checkpointMessageBytes(cp.messages, runner.maxRunBytes),
+      )
+    ) {
+      await runner.progress("chat", stats);
+      return;
     }
     let drafts: RagChunk[];
     try {
@@ -328,7 +428,7 @@ async function runChatSourceInner(
       if (isBackfillDeadlineError(e) && !isBackfillTimeoutError(e)) throw e;
       stats.errors.push(`run ${run.runId}: ${String((e as Error)?.message ?? e).slice(0, 200)}`);
       await runner.progress("chat", stats);
-      continue;
+      return;
     }
     const res = await runner.emit(drafts);
     stats.indexed += res.indexed;
@@ -336,9 +436,6 @@ async function runChatSourceInner(
     stats.dupes += res.dupes;
     if (res.failed > 0) stats.errors.push(`run ${run.runId}: ${res.failed} chunks failed to index`);
     await runner.progress("chat", stats);
-  }
-  stopHeartbeat?.();
-  return stats;
 }
 
 async function runToolSourceInner(
@@ -350,6 +447,8 @@ async function runToolSourceInner(
   const ownerHash = runner.record.ownerHash;
   const iterator = runs[Symbol.asyncIterator]();
   let stopHeartbeat: (() => void) | undefined;
+  let watchdogStreak = 0;
+  try {
   while (runner.remaining() > 0 && stats.scanned < runner.maxRuns) {
     const next = await nextWithBackfillDeadline(
       iterator,
@@ -362,10 +461,44 @@ async function runToolSourceInner(
     stats.scanned++;
     stopHeartbeat?.();
     stopHeartbeat = runner.heartbeat("tool", stats, run.runId);
+    const guarded = await runner.guardItem(
+      "tool",
+      stats,
+      `run ${run.runId}`,
+      () => processToolRun(runner, stats, run, namespace, ownerHash),
+    );
+    if (guarded.skipped) {
+      watchdogStreak++;
+      if (watchdogStreak >= 3) {
+        stats.note =
+          "advanced after 3 consecutive watchdog skips (tool source)";
+        break;
+      }
+      continue;
+    }
+    watchdogStreak = 0;
+  }
+  } finally {
+    stopHeartbeat?.();
+  }
+  return stats;
+}
+
+async function processToolRun(
+  runner: Runner,
+  stats: BackfillSourceStats,
+  run: BackfillRun,
+  namespace: string,
+  ownerHash: string | undefined,
+): Promise<void> {
     await runner.progress("tool", stats, stats.scanned === 1);
     if (ownerHash && run.owner !== ownerHash) {
       await runner.progress("tool", stats);
-      continue;
+      return;
+    }
+    if (skipOversize(runner, stats, run)) {
+      await runner.progress("tool", stats);
+      return;
     }
     let cp: RunCheckpoint | null;
     try {
@@ -378,11 +511,22 @@ async function runToolSourceInner(
       if (isBackfillDeadlineError(e) && !isBackfillTimeoutError(e)) throw e;
       stats.errors.push(`run ${run.runId}: ${String((e as Error)?.message ?? e).slice(0, 200)}`);
       await runner.progress("tool", stats);
-      continue;
+      return;
     }
     if (!cp || !Array.isArray(cp.messages)) {
       await runner.progress("tool", stats);
-      continue;
+      return;
+    }
+    if (
+      skipOversize(
+        runner,
+        stats,
+        run,
+        checkpointMessageBytes(cp.messages, runner.maxRunBytes),
+      )
+    ) {
+      await runner.progress("tool", stats);
+      return;
     }
     const calls = reconstructToolCalls(cp.messages);
     const drafts: RagChunk[] = [];
@@ -408,9 +552,6 @@ async function runToolSourceInner(
     stats.dupes += res.dupes;
     if (res.failed > 0) stats.errors.push(`run ${run.runId}: ${res.failed} chunks failed to index`);
     await runner.progress("tool", stats);
-  }
-  stopHeartbeat?.();
-  return stats;
 }
 
 export async function runChatSource(

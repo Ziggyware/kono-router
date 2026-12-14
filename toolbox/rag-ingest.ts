@@ -105,6 +105,12 @@ export interface RagIngester {
    *  are embedded at write time, so callers never embed twice. */
   ingestDrafts(drafts: RagChunk[]): void;
   flush(): Promise<RagIngestStats>;
+  /** Abandon a flush the caller already timed out on: the next
+   *  flush() starts fresh instead of returning the same hung
+   *  promise forever (Dec 13 hang — one poisoned flush singleton
+   *  froze every later emit). The detached flush's totals are
+   *  discarded; queued jobs not yet windowed stay queued. */
+  abandonFlush(): void;
   stats(): RagIngestStats;
   startAutoFlush(intervalMs: number): void;
   stop(): void;
@@ -145,6 +151,7 @@ export function createRagIngester(
   const totals = zeroStats();
   let timer: ReturnType<typeof setInterval> | undefined;
   let flushing: Promise<RagIngestStats> | null = null;
+  let flushGeneration = 0;
 
   const bounded = async <T>(label: string, op: () => Promise<T>): Promise<T> =>
     options.signal
@@ -272,8 +279,14 @@ export function createRagIngester(
       }
     },
 
+    abandonFlush(): void {
+      flushGeneration++;
+      flushing = null;
+    },
+
     async flush(): Promise<RagIngestStats> {
       if (flushing) return flushing;
+      const generation = flushGeneration;
       flushing = (async (): Promise<RagIngestStats> => {
        const total = zeroStats();
        // Bounded windows end-to-end: never splice the whole queue or
@@ -306,12 +319,12 @@ export function createRagIngester(
               drafts.push(...(job.drafts ?? []));
             } else if (job.type === "chat") {
               drafts.push(
-                ...await buildChatChunks(job.input as ChatTurnInput),
+                ...await bounded("build ingest chat chunks", () =>
+                  buildChatChunks(job.input as ChatTurnInput)),
               );
             } else {
-              const chunk = await buildToolChunk(
-                job.input as ToolCallIngestInput,
-              );
+              const chunk = await bounded("build ingest tool chunk", () =>
+                buildToolChunk(job.input as ToolCallIngestInput));
               if (chunk) drafts.push(chunk);
               else result.dropped++;
             }
@@ -448,10 +461,14 @@ export function createRagIngester(
           fitting.length = 0;
         }
         groups.clear();
-        totals.indexed += result.indexed;
-        totals.dropped += result.dropped;
-        totals.duplicatesSkipped += result.duplicatesSkipped;
-        totals.failed += result.failed;
+        // An abandoned flush (caller timed out, generation bumped)
+        // must not merge its late totals over the fresh flush's.
+        if (generation === flushGeneration) {
+          totals.indexed += result.indexed;
+          totals.dropped += result.dropped;
+          totals.duplicatesSkipped += result.duplicatesSkipped;
+          totals.failed += result.failed;
+        }
         total.indexed += result.indexed;
         total.dropped += result.dropped;
         total.duplicatesSkipped += result.duplicatesSkipped;
@@ -460,10 +477,11 @@ export function createRagIngester(
         total.queued = queue.length;
         return total;
       })();
+      const mine = flushing;
       try {
-        return await flushing;
+        return await mine;
       } finally {
-        flushing = null;
+        if (flushing === mine) flushing = null;
       }
     },
 

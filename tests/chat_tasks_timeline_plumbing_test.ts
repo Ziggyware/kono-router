@@ -302,7 +302,7 @@ async function loadRealSlices(conv: { messages: unknown[] }): Promise<RealApi> {
   const { staticSrc } = await readSlices();
   const bundle = await readUiBundle("ui/chat-render.js");
   const toolsStart = bundle.indexOf("// ---- tool calls (nested under the response) ----");
-  const toolsEnd = bundle.indexOf("// ---- end tool calls ----", toolsStart);
+  const toolsEnd = bundle.indexOf("// ---- end tool descriptors ----", toolsStart);
   assert(toolsStart > 0 && toolsEnd > toolsStart, "tool calls slice markers missing");
   const tasksSrc = await Deno.readTextFile(new URL("../ui/chat-render-tasks.js", import.meta.url));
   const tasksStart = tasksSrc.indexOf("// ---- chat tasks (per-turn task snapshot) ----");

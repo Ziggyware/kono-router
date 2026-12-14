@@ -1794,6 +1794,13 @@ button.tl-call-btn:hover { background: var(--surface); color: var(--fg); }
 .tl-call-dur { flex: none; margin-left: auto; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tl-ok { flex: none; color: var(--ok); }
 .tl-bad { flex: none; color: var(--bad); }
+/* Descriptor op/verb, colour-coded by meaning: add/create/write green,
+   update/patch/move amber, clear/delete red, list/read/search blue. */
+.tl-op { font-weight: 700; }
+.tl-op-ok { color: var(--ok); }
+.tl-op-warn { color: var(--warn); }
+.tl-op-bad { color: var(--bad); }
+.tl-op-info { color: var(--blue); }
 .tl-panel { border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg-3); overflow: hidden; min-width: 0; }
 .tl-panel-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 6px 12px; background: var(--surface-2); border-bottom: 1px solid var(--line); font-size: 11px; }
 .tl-panel-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); font: 600 10px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .06em; }

@@ -112,6 +112,33 @@ export function kvListRange(selector: KvListSelector = {}): { lo: string; hi: st
 }
 
 const RETRY_DELAYS_MS = [100, 300, 700, 1500];
+
+/** Per-request hard timeout for libSQL HTTP. client.execute had no
+ *  abort of its own: a wedged request never threw, so withRetry never
+ *  engaged and callers' deadline races merely abandoned it while the
+ *  socket (and every progress save behind the same wedged path) hung
+ *  — Dec 13 backfill hang. Every request now aborts for real. */
+export function kvOpTimeoutMs(): number {
+  const v = Number(Deno.env.get("KONO_KV_OP_TIMEOUT_MS"));
+  return Number.isFinite(v) && v >= 100 ? Math.floor(v) : 15_000;
+}
+
+export function timedKvFetch(
+  input: string | URL | Request,
+  init?: RequestInit,
+): Promise<Response> {
+  const timeout = AbortSignal.timeout(kvOpTimeoutMs());
+  const signal = init?.signal
+    ? AbortSignal.any([init.signal, timeout])
+    : timeout;
+  return fetch(input, { ...init, signal });
+}
+
+function isKvTimeoutError(err: unknown): boolean {
+  const name = (err as Error)?.name ?? "";
+  return name === "TimeoutError" || name === "AbortError";
+}
+
 async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
   let lastErr: unknown;
   for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt++) {
@@ -119,6 +146,10 @@ async function withRetry<T>(fn: () => Promise<T>): Promise<T> {
       return await fn();
     } catch (err) {
       lastErr = err;
+      // A timeout already burned the full op budget; retrying it the
+      // full ladder multiplies a wedged store into minutes of hang.
+      // One retry for a timeout, full ladder for fast failures.
+      if (isKvTimeoutError(err) && attempt >= 1) throw err;
       if (attempt < RETRY_DELAYS_MS.length) {
         await new Promise((r) => setTimeout(r, operationalNumber(`KONO_SQL_RETRY${attempt + 1}_MS`)));
       }
@@ -137,7 +168,11 @@ const UPSERT =
    RETURNING ver`;
 
 export async function createTursoKv(url: string, authToken?: string): Promise<Deno.Kv> {
-  const client: Client = createClient(authToken ? { url, authToken } : { url });
+  const client: Client = createClient({
+    url,
+    ...(authToken ? { authToken } : {}),
+    fetch: timedKvFetch,
+  });
   const exec = (stmt: InStatement) => withRetry(() => client.execute(stmt));
   await exec(
     "CREATE TABLE IF NOT EXISTS kono_kv (k TEXT PRIMARY KEY, kj TEXT NOT NULL, v TEXT NOT NULL, ver INTEGER NOT NULL, exp INTEGER)",
