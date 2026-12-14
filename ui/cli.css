@@ -166,3 +166,9 @@ header, .topbar { border-bottom:1px solid var(--line); }
 #thread .msg.u { border-left:3px solid var(--human); display:flex; align-items:center; gap:8px; }
 #thread .msg.a { border-left:3px solid var(--agent); }
 #thread .msg.t { border-left:3px solid var(--tool); }
+/* User message: one line, no header/avatar/bubble */
+#thread .msg.u .u-header { display:none !important; }
+#thread .msg.u { display:block !important; background:transparent !important; }
+#thread .msg.u .body { background:transparent !important; border:0 !important; padding:2px 0 !important; }
+#thread .msg.u .message-copy { display:none; }
+#thread .msg.u:hover .message-copy { display:inline-block; }
