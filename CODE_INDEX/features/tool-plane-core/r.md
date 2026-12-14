@@ -4,20 +4,33 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
-- **Functions & symbols (48) by file:**
+- **Functions & symbols (55) by file:**
   - `schema/repair.ts`: `checkValue` (L231–553), `resolveRef` (L87–108), `coerceToType` (L123–208), `matchesType` (L222–227), `issue` (L76–82), `typeOf` (L212–218), `canonical` (L112–118), `SchemaIssue` (L12–19), `ValidateOptions` (L23–29), `ValidationResult` (L33–39), `SUPPORTED_FORMATS` (L43–54), `SchemaCtx` (L58–72)
   - `tool-plane/registry.ts`: `REGISTRY` (L51–51), `registryKey` (L57–57), `SQUASHED` (L67–67), `normalizeToolName` (L73–75), `registerTool` (L87–103), `unregisterTool` (L113–139), `pruneAliasIndexes` (L144–148), `listTools` (L154–177), `toolNamespaceOf` (L180–187), `toolExistsInAnyNamespace` (L191–195), `getTool` (L199–202), `resolveTool` (L210–250), `keyName` (L59–59), `ALIASES` (L62–62), `REGISTRY_NS` (L55–55), `defineTool` (L79–83), `registerTools` (L107–109), `keyNamespace` (L58–58), `ToolExecutionOk` (L9–22), `ToolExecutionErr` (L26–37), `ToolExecution` (L41–41)
-  - `routes/rag.ts`: `runTool` (L134–140), `registerRagRoutes` (L142–425), `POST /v1/rag/search` (L310–397), `DELETE /v1/rag/collections/:name` (L410–424), `POST /v1/embeddings` (L271–301), `POST /v1/rag/index` (L303–308), `GET /v1/rag/collections` (L399–408)
-  - `toolbox/rag-backfill-runs.ts`: `reconstructToolCalls` (L198–246), `runToolSourceInner` (L339–405)
+  - `routes/rag.ts`: `runTool` (L135–141), `registerRagRoutes` (L143–429), `POST /v1/rag/search` (L314–401), `POST /v1/rag/index` (L306–312), `DELETE /v1/rag/collections/:name` (L414–428), `POST /v1/embeddings` (L274–304), `GET /v1/rag/collections` (L403–412), `POST /v1/rag/backfill` (L189–247), `POST /v1/rag/collections/:name/reindex` (L255–269)
+  - `engine/response-cache.ts`: `bustResponseCache` (L45–51)
+  - `toolbox/rag-backfill-runs.ts`: `reconstructToolCalls` (L199–247), `runToolSourceInner` (L344–414)
+  - `toolbox/rag-backfill.ts`: `createBackfillJob` (L124–167), `getBackfillJob` (L169–179)
   - `compiler/retrieve.ts`: `retrieveTools` (L46–66)
-  - `toolbox/rag-ingest.ts`: `ingestToolCall` (L625–627)
-  - `toolbox/rag-fusion.ts`: `denseFloorFor` (L41–45), `passesGate` (L60–77)
+  - `toolbox/rag-ingest.ts`: `ingestToolCall` (L648–650)
+  - `toolbox/rag-fusion.ts`: `passesGate` (L60–77), `denseFloorFor` (L41–45)
   - `toolbox/rag-retrieval.ts`: `searchRagKinds` (L227–347)
   - `toolbox/rag.ts`: `validName` (L69–76)
-- **Tests (29):**
+  - `toolbox/rag-backfill-boot.ts`: `isBackfillRunActive` (L62–64)
+  - `toolbox/rag-backfill-types.ts`: `BACKFILL_SOURCES` (L23–32)
+- **Tests (38):**
   - `tests/rag_api_test.ts :: remote embedding endpoint upgrades RAG indexing and search; dimension mismatch degrades to lexical`
+  - `tests/rag_backfill_fix_test.ts :: rag backfill fix: caps persist on the job and bind a run that does not repeat them`
+  - `tests/rag_backfill_fix_test.ts :: rag backfill fix: collections listing includes backfilled kind collections`
+  - `tests/rag_backfill_fix_test.ts :: rag backfill fix: hanging run page ends bounded, with intra-source progress persisted`
+  - `tests/rag_backfill_fix_test.ts :: rag backfill fix: hanging workspace listing is deadline-bounded`
+  - `tests/rag_backfill_fix_test.ts :: rag backfill fix: persisted maxFiles binds the workspace scan`
+  - `tests/rag_backfill_stall_test.ts :: rag backfill: poison runs are skipped and named; healthy runs land; job completes`
   - `tests/rag_backfill_test.ts :: rag backfill HTTP: POST starts a job, GET polls it to done`
+  - `tests/rag_backfill_test.ts :: rag backfill: a second run is a free no-op (content-addressed dupes)`
   - `tests/rag_backfill_test.ts :: rag backfill: all sources land in the caller's namespace; other owners' runs are never indexed`
+  - `tests/rag_backfill_test.ts :: rag backfill: changed files build fresh THEN swap (stale chunks survive a failed flush)`
+  - `tests/rag_backfill_test.ts :: rag backfill: resume continues from the persisted checkpoint cursor`
   - `tests/rag_backfill_test.ts :: rag reindex: re-embeds every chunk under the current model and reports mismatches fixed`
   - `tests/rag_capacity_test.ts :: rag index enforces its chunk ceiling without partially adding overflow`
   - `tests/rag_code_test.ts :: rag code: workspace docs indexing writes sectioned doc chunks and skips unchanged docs`

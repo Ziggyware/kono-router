@@ -40,7 +40,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 ### `tests/chat_lifetime_test.ts` (14 tests)
 
-Covers: `chat-completions`, `routing-mesh`, `agent-orchestration`, `shared-contracts`, `dashboard-shell`, `learning-kernel`, `agent-loop`
+Covers: `chat-completions`, `routing-mesh`, `agent-orchestration`, `shared-contracts`, `dashboard-shell`, `learning-kernel`, `upstream-dispatch`
 
 - L31 `hung preflight obeys the shared wall budget and cannot resume after late completion` → `chat-completions`, `routing-mesh`, `agent-orchestration`
 - L46 `resolved mode charges elapsed setup time and never restarts the clock` → `chat-completions`, `routing-mesh`, `agent-orchestration`
@@ -51,8 +51,8 @@ Covers: `chat-completions`, `routing-mesh`, `agent-orchestration`, `shared-contr
 - L101 `keepalive does not extend the wall budget even when the source hangs` → `chat-completions`, `routing-mesh`, `shared-contracts`
 - L111 `SSE body cancellation aborts immediately during pending source next` → `chat-completions`, `routing-mesh`, `shared-contracts`
 - L120 `buffered whitespace terminates with JSON budget error for hung generation` → `chat-completions`, `dashboard-shell`, `learning-kernel`
-- L130 `buffered early budget exhaustion is explicit 504 and successful results stay intact` → `chat-completions`, `learning-kernel`, `agent-loop`
-- L139 `buffered cancellation clears whitespace timer and consumes late rejection` → `chat-completions`, `learning-kernel`, `agent-loop`
+- L130 `buffered early budget exhaustion is explicit 504 and successful results stay intact` → `chat-completions`, `learning-kernel`, `upstream-dispatch`
+- L139 `buffered cancellation clears whitespace timer and consumes late rejection` → `chat-completions`, `learning-kernel`, `upstream-dispatch`
 - L152 `successful SSE completes without cancellation error and clears lifetime` → `chat-completions`, `routing-mesh`, `shared-contracts`
 - L159 `one shared wall budget replaces the per-mode deadlines: 1800s default, stale overrides inert` → `chat-completions`
 - L183 `the shared budget caps total wall time across continuations: no stacking` → `chat-completions`, `routing-mesh`, `agent-orchestration`

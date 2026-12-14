@@ -23,7 +23,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `ui/chat-composer.js`: `enter.chat` (L96–96)
   - `ui/chat-render-settings.js`: `generationSettings` (L18–147)
   - `engine/core.ts`: `requireAdmin` (L185–195)
-- **Tests (111):**
+- **Tests (112):**
   - `tests/call_parser_test.ts :: canonical parser: attributed-xml dialect (element + invoke)`
   - `tests/call_parser_test.ts :: canonical parser: bar-token dialect`
   - `tests/call_parser_test.ts :: canonical parser: compat shape + views + streaming accumulation`
@@ -114,7 +114,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/chat_tool_rows_full_record_test.ts :: packet H: server display rows carry the round's thinking`
   - `tests/chat_transcript_timeline_test.ts :: legacy tool section renders the real server diff when available`
   - `tests/chat_transcript_timeline_test.ts :: restore B1: save → load → restoreTimeline keeps real names, args, results with persisted durations`
-  - `tests/chat_transcript_timeline_test.ts :: timeline grouping: literal 20-phase turn — 6 rounds become one work block, routing never renders`
+  - `tests/chat_transcript_timeline_test.ts :: timeline grouping: literal 20-phase turn — 6 rounds become 6 chronological work blocks, routing never renders`
   - `tests/chat_transcript_timeline_test.ts :: timeline grouping: null-round rows join the one work block; no round makes one work entry`
   - `tests/chat_transcript_timeline_test.ts :: timeline grouping: status labels dropped, one work block per turn`
   - `tests/chat_transcript_timeline_test.ts :: timeline grouping: status-only thought renders nothing`
@@ -122,6 +122,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/checkin_packet_g_test.ts :: boot sweep: real resume runs an orphaned job to done from its cursor`
   - `tests/checkin_packet_g_test.ts :: boot sweep: stale running resumes, fresh/active untouched, corrupt/done/missing pruned`
   - `tests/checkin_packet_g_test.ts :: checkin: manifest + verify list from worktree diff, blob SHAs match git hash-object`
+  - `tests/checkin_packet_g_test.ts :: createBackfillJob writes the boot-sweep index entry`
   - `tests/compiler_test.ts :: MBR: consensus plan wins regardless of node ids; outlier loses`
   - `tests/compiler_test.ts :: POST /v1/agent/compile runs end to end through the mesh`
   - `tests/compiler_test.ts :: compile: invalid plan → replan → parallel execution → grounded answer`

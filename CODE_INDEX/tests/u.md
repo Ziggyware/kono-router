@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `tests/ui_dom_jsdom_test.ts` | 32202 | 585 | 7 | — | deno-lint-ignore-file no-explicit-any // [ui] DOM verification pass (Packet E): the editor context-menu DOM layer // (ui/editor-ctx-nav.js + ui/editor-ctx-menu.js over the pure model in // ui/editor-ctx-core.js / ui/editor-ctx-gen.js) and the tasks/questions // transcript renderi |
+| `tests/ui_dom_jsdom_test.ts` | 32227 | 585 | 7 | — | deno-lint-ignore-file no-explicit-any // [ui] DOM verification pass (Packet E): the editor context-menu DOM layer // (ui/editor-ctx-nav.js + ui/editor-ctx-menu.js over the pure model in // ui/editor-ctx-core.js / ui/editor-ctx-gen.js) and the tasks/questions // transcript renderi |
 | `tests/ui_preferences_view_test.mjs` | 3633 | 40 | 1 | — | — |
 | `tests/ui_quality_test.ts` | 11303 | 298 | 1 | `chat-completions` | Exercise the same budget helpers used by the workspace, not a copy. |
 | `tests/ui_src.ts` | 1424 | 30 | 3 | — | Reads a logical dashboard classic-script bundle (`ui/chat.js`, `ui/workspace-kit.js`, …) by concatenating its physical slices (`ui/<name>.js` + `ui/<name>-<part>.js`) in the exact `<script src="/ui/...">` order declared in `index.html`. Raw-source assertions and section-marker sl Exports: `readUiBundle, uiBundleSlices, uiScriptOrder` |
@@ -18,7 +18,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 
 ## Symbols
 
-### `tests/ui_dom_jsdom_test.ts` (31.4 KB, 585 lines)
+### `tests/ui_dom_jsdom_test.ts` (31.5 KB, 585 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -79,11 +79,11 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 | `realFetch` | const | 40–40 | 28 | `realFetch = globalThis.fetch` | — | — | — |
 | `jsonRes` | arrow | 42–43 | 190 | `jsonRes = (body: unknown, status = 200, headers: Record<string, string> = {})` | — | — | ← test: end-to-end: moderation 403 wall degrades with content_policy + remediation and leaves endpoints unbenched for the next turn, test: openUpstreamAdaptive reads the error body and does NOT amplify 403/429 across 5 negotiation rungs, test: openUpstreamAdaptive still negotiates genuine wire-shape 400 rejections to non-stream JSON |
 | `sseRes` | function | 45–49 | 351 | `sseRes(text: string): Response` | — | — | ← test: end-to-end: moderation 403 wall degrades with content_policy + remediation and leaves endpoints unbenched for the next turn |
-| `test: classifyUpstreamHttpError distinguishes moderation, WAF, quota, auth, credits, context and bare 403` | effect | 51–112 | 4326 | `test("classifyUpstreamHttpError distinguishes moderation, WAF, quota, auth, credits, context and bare 403", () => { const mod = classifyUpstreamHttpError(403, null, JSON.stringify…` | `upstream-dispatch` | classifyFailure, classifyUpstreamHttpError, assert, test | uses: classifyFailure, classifyUpstreamHttpError |
+| `test: classifyUpstreamHttpError distinguishes moderation, WAF, quota, auth, credits, context and bare 403` | effect | 51–112 | 4326 | `test("classifyUpstreamHttpError distinguishes moderation, WAF, quota, auth, credits, context and bare 403", () => { const mod = classifyUpstreamHttpError(403, null, JSON.stringify…` | `upstream-dispatch`, `chat-completions` | classifyFailure, classifyUpstreamHttpError, assert, test | uses: classifyFailure, classifyUpstreamHttpError |
 | `test: openUpstreamAdaptive reads the error body and does NOT amplify 403/429 across 5 negotiation rungs` | effect (async) | 114–143 | 1650 | `test("openUpstreamAdaptive reads the error body and does NOT amplify 403/429 across 5 negotiation rungs", async () => { let calls = 0; globalThis.fetch = (() => { calls++; return …` | `upstream-dispatch` | isNegotiableFailure, openUpstreamAdaptive, assert, jsonRes | uses: UpstreamFailureError, isNegotiableFailure, openUpstreamAdaptive |
 | `test: openUpstreamAdaptive still negotiates genuine wire-shape 400 rejections to non-stream JSON` | effect (async) | 145–161 | 1145 | `test("openUpstreamAdaptive still negotiates genuine wire-shape 400 rejections to non-stream JSON", async () => { const shapes: Array<{ stream: boolean }> = []; globalThis.fetch = …` | `upstream-dispatch`, `chat-completions`, `tool-plane-core` | openUpstreamAdaptive, assert, jsonRes, Parser.parse | uses: ?init, openUpstreamAdaptive, ?p, ?s |
 | `test: readBoundedErrorBody caps huge error pages and never stalls` | effect (async) | 163–167 | 313 | `test("readBoundedErrorBody caps huge error pages and never stalls", async () => { const huge = new Response("<html><body>" + "x".repeat(64_000) + "</body></html>", { status: 403 }…` | `upstream-dispatch` | readBoundedErrorBody, assert | uses: readBoundedErrorBody |
-| `test: preferFailure surfaces the dominant real cause instead of the slowest last-finishing error` | effect | 169–188 | 1275 | `test("preferFailure surfaces the dominant real cause instead of the slowest last-finishing error", () => { const errs = [ new Error("HTTP_429: Rate limit / anonymous quota exhaust…` | `upstream-dispatch` | classifyFailure, failureAdvice, preferFailure, assert, test | uses: classifyFailure, failureAdvice, preferFailure |
+| `test: preferFailure surfaces the dominant real cause instead of the slowest last-finishing error` | effect | 169–188 | 1275 | `test("preferFailure surfaces the dominant real cause instead of the slowest last-finishing error", () => { const errs = [ new Error("HTTP_429: Rate limit / anonymous quota exhaust…` | `upstream-dispatch`, `chat-completions` | classifyFailure, failureAdvice, preferFailure, assert, test | uses: classifyFailure, failureAdvice, preferFailure |
 | `test: recordTupleFailure: moderation 403 neither benches the model nor trips the provider breaker; 429 honors Retry-After` | effect (async) | 190–225 | 2166 | `test("recordTupleFailure: moderation 403 neither benches the model nor trips the provider breaker; 429 honors Retry-After", async () => { const idMod = "openrouter::test/moderatio…` | `learning-kernel`, `persistence`, `routing-mesh` | PROVIDER_BREAKER, recordTupleFailure, L1_CACHE, kv, assert, test | uses: KV_PREFIX, L1_CACHE, PROVIDER_BREAKER, kv, recordTupleFailure |
 | `test: revoked OpenRouter key is sidelined across all tuples and OPENROUTER_API_KEY + OPENROUTER_API_KEYS are merged` | effect | 227–250 | 1570 | `test("revoked OpenRouter key is sidelined across all tuples and OPENROUTER_API_KEY + OPENROUTER_API_KEYS are merged", () => { clearKeyBenchesForTest(); const dead = "sk-or-v1-dead…` | `upstream-dispatch` | pickOpenRouterKey, classifyUpstreamHttpError, clearKeyBenchesForTest, keyDigest, noteBearerKeyFailure, selectHealthyKey +1 | uses: classifyUpstreamHttpError, clearKeyBenchesForTest, keyDigest, noteBearerKeyFailure, pickOpenRouterKey, selectHealthyKey |
 | `test: buildRotatedHeaders sends an honest API client UA, preserves provider UA overrides and auth` | effect | 252–264 | 866 | `test("buildRotatedHeaders sends an honest API client UA, preserves provider UA overrides and auth", () => { const prev = Deno.env.get("KONO_UPSTREAM_UA"); Deno.env.delete("KONO_UP…` | `pages-security` | assert, test, buildRotatedHeaders | uses: DEFAULT_UPSTREAM_UA, buildRotatedHeaders |
@@ -141,13 +141,13 @@ Covers: `dashboard-shell`, `chat-completions`, `tool-plane-core`, `workspace-vfs
 
 ### `tests/upstream_403_test.ts` (10 tests)
 
-Covers: `upstream-dispatch`, `learning-kernel`, `chat-completions`, `routing-mesh`, `pages-security`, `wire-hygiene`, `persistence`
+Covers: `upstream-dispatch`, `chat-completions`, `learning-kernel`, `pages-security`, `routing-mesh`, `persistence`
 
-- L51 `classifyUpstreamHttpError distinguishes moderation, WAF, quota, auth, credits, context and bare 403` → `upstream-dispatch`, `learning-kernel`, `chat-completions`
-- L114 `openUpstreamAdaptive reads the error body and does NOT amplify 403/429 across 5 negotiation rungs` → `upstream-dispatch`, `learning-kernel`, `routing-mesh`
+- L51 `classifyUpstreamHttpError distinguishes moderation, WAF, quota, auth, credits, context and bare 403` → `upstream-dispatch`, `chat-completions`, `learning-kernel`
+- L114 `openUpstreamAdaptive reads the error body and does NOT amplify 403/429 across 5 negotiation rungs` → `upstream-dispatch`, `chat-completions`, `learning-kernel`
 - L145 `openUpstreamAdaptive still negotiates genuine wire-shape 400 rejections to non-stream JSON` → `upstream-dispatch`, `chat-completions`, `learning-kernel`
 - L163 `readBoundedErrorBody caps huge error pages and never stalls` → `upstream-dispatch`, `learning-kernel`, `pages-security`
-- L169 `preferFailure surfaces the dominant real cause instead of the slowest last-finishing error` → `upstream-dispatch`, `learning-kernel`, `wire-hygiene`
+- L169 `preferFailure surfaces the dominant real cause instead of the slowest last-finishing error` → `upstream-dispatch`, `chat-completions`, `learning-kernel`
 - L190 `recordTupleFailure: moderation 403 neither benches the model nor trips the provider breaker; 429 honors Retry-After` → `learning-kernel`, `routing-mesh`, `persistence`
 - L227 `revoked OpenRouter key is sidelined across all tuples and OPENROUTER_API_KEY + OPENROUTER_API_KEYS are merged` → `upstream-dispatch`, `pages-security`, `learning-kernel`
 - L252 `buildRotatedHeaders sends an honest API client UA, preserves provider UA overrides and auth` → `upstream-dispatch`, `learning-kernel`, `pages-security`

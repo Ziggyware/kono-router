@@ -404,7 +404,7 @@ function transcriptFixture() {
   return { m, conv };
 }
 
-testUi("transcript: one work block, then tasks, then question card; no badges/durations/status rows", async () => {
+testUi("transcript: per-round work blocks, then tasks, then question card; no badges/durations/status rows", async () => {
   const document = new jsdom.JSDOM("<!doctype html><body></body>").window.document;
   const { m, conv } = transcriptFixture();
   const api = await loadTranscript(document, conv);
@@ -418,8 +418,8 @@ testUi("transcript: one work block, then tasks, then question card; no badges/du
     el.querySelector(".tl-q-card") || el.classList.contains("tl-q-card") ? "question"
     : el.querySelector('[data-tl-key^="tasks:"]') ? "tasks"
     : el.textContent.includes("fs_read") || el.querySelector(".tl-row-btn") ? "work" : el.className);
-  eq(JSON.stringify(kinds), JSON.stringify(["work", "tasks", "question"]), `entry order: ${kinds}`);
-  eq(article.querySelectorAll(".tl-stack > .tl-entry").length, 2, "exactly work + tasks entries (question is a card)");
+  eq(JSON.stringify(kinds), JSON.stringify(["work", "work", "work", "tasks", "question"]), `entry order: ${kinds}`);
+  eq(article.querySelectorAll(".tl-stack > .tl-entry").length, 4, "exactly 3 work + tasks entries (question is a card)");
   // No badges, no duration placeholders on tasks/question, no status rows.
   assert(!article.querySelector('[data-tl-key^="tasks:"] .tl-dur'), "tasks row has no duration");
   assert(!article.querySelector(".tl-q-card .tl-dur"), "question card has no duration");

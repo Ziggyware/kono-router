@@ -5,8 +5,8 @@
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
 - **Functions & symbols (5) by file:**
+  - `engine/dispatch/failure.ts`: `classifyFailure` (L234–272), `preferFailure` (L301–341), `gatewayCutoffDisposition` (L376–385)
   - `routes/feedback.ts`: `registerFeedback` (L18–72), `POST /v1/feedback` (L20–70)
-  - `engine/dispatch/failure.ts`: `preferFailure` (L301–341), `classifyFailure` (L234–272), `gatewayCutoffDisposition` (L376–385)
 - **Tests (11):**
   - `tests/fastfail_repro_test.ts :: fastfail (a): single-line HTML page trickled mid-stream is poison within seconds of arrival`
   - `tests/fastfail_repro_test.ts :: fastfail (b): committed stream silent past KONO_UPSTREAM_SILENCE_BUDGET_MS aborts with TIMEOUT_UPSTREAM_SILENCE`

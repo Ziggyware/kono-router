@@ -4,13 +4,14 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
-- **Functions & symbols (30) by file:**
+- **Functions & symbols (31) by file:**
   - `tool-plane/partition.ts`: `normalizeToolCalls` (L42–56), `partitionToolCalls` (L86–102), `mergeToolDeclarations` (L110–134), `defaultAutoToolNames` (L205–208), `autoToolsForClass` (L247–260), `resolveAutoToolNames` (L264–289), `PartitionOptions` (L72–82), `TOOL_PLANE_CORE` (L226–230), `NormalizedToolCall` (L17–26), `ToolCallPartition` (L60–65), `DEFAULT_AUTO_TOOLS` (L141–197), `CLASS_TOOL_FOCUS` (L231–242)
   - `tool-plane/projections.ts`: `toStrictSchema` (L17–71), `toToolSpecs` (L127–145), `toolPreamble` (L176–191), `toGeminiSchema` (L87–108), `ToolFlavor` (L11–11), `GEMINI_TYPE_MAP` (L75–83), `NO_NARRATION` (L164–165), `PLAN_DISCIPLINE` (L168–169), `ToolProjectionOptions` (L112–122), `WORKSPACE_DISCIPLINE` (L151–158), `TEAM_DISCIPLINE` (L171–172)
   - `routes/chat/patch-gate.ts`: `previewPatchCalls` (L122–162)
   - `compiler/plan.ts`: `parsePlan` (L35–98)
   - `toolbox/peers.ts`: `callPeer` (L85–144), `parsePeerConfig` (L11–30), `readRpcEvents` (L53–83)
   - `toolbox/project.ts`: `workspaceBrief` (L117–147)
+  - `routes/pages.ts`: `GET /health` (L278–278)
   - `compiler/prompts.ts`: `observe` (L46–49)
 - **Tests (6):**
   - `tests/pages_test.ts :: OpenAPI documents bounded chat and image-generation options`

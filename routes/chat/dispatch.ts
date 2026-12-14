@@ -102,15 +102,24 @@ const transientFailed = new Set<string>();
 const nonTransientFailed = new Set<string>();
 const TRANSIENT_KINDS = new Set(["rate_limit", "timeout", "upstream", "provider_block"]);
 const noteTierFailures = (attempted: Set<string>, before: Set<string>, e: unknown) => {
-  const kind = classifyFailure(e).kind;
-  if (kind === "aborted") return;
-  const target = TRANSIENT_KINDS.has(kind) ? transientFailed : nonTransientFailed;
-  const other = TRANSIENT_KINDS.has(kind) ? nonTransientFailed : transientFailed;
-  for (const id of attempted) {
-    if (before.has(id)) continue;
-    target.add(id);
-    other.delete(id);
+  const note = (tupleId: string, kind: string) => {
+    if (kind === "aborted") return;
+    const target = TRANSIENT_KINDS.has(kind) ? transientFailed : nonTransientFailed;
+    const other = TRANSIENT_KINDS.has(kind) ? nonTransientFailed : transientFailed;
+    target.add(tupleId);
+    other.delete(tupleId);
+  };
+  // Per-tuple kinds from the hedge race (routes/dispatch/hedge.ts): a tuple
+  // that 429'd stays transient even when the tier's dominant kind was auth —
+  // the aggregate-only classification benched it as non-transient, so the
+  // sweep and bench-reset retry never gave it (or a different model) a chance.
+  const perTuple = (e as { tupleFailures?: Array<{ tupleId: string; cause: unknown }> } | null)?.tupleFailures;
+  if (Array.isArray(perTuple) && perTuple.length) {
+    for (const f of perTuple) note(f.tupleId, classifyFailure(f.cause).kind);
+    return;
   }
+  const kind = classifyFailure(e).kind;
+  for (const id of attempted) if (!before.has(id)) note(id, kind);
 };
 // Stall hook: upstream silence past KONO_UPSTREAM_STALL_CHECKPOINT_MS
 // checkpoints the run instead of killing it. The save runs under the

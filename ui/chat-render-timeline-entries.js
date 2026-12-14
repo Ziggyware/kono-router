@@ -73,14 +73,15 @@ function tlTasksQuestions(extra) {
   return out;
 }
 /** Insert tasks/question entries into the grouped entries: immediately
- *  after the turn's one work block, in placement order — the task list
- *  and question cards are products of calls inside that block, so they
- *  read as its outcome, before any closing prose. A turn with no work
+ *  after the turn's LAST work block, in placement order — the task list
+ *  and question cards are products of calls across the turn's rounds, so
+ *  they read as its outcome, before any closing prose. A turn with no work
  *  block (tasks/questions only) takes them at the end. Existing entry
- *  order is otherwise untouched. */
+ *  order is otherwise untouched. Work blocks are per-round now. */
 function tlInsertTasksQuestions(entries, extraEntries) {
   if (!extraEntries.length) return entries;
-  const workIdx = entries.findIndex((e) => e.type === "work");
+  let workIdx = -1;
+  entries.forEach((e, idx) => { if (e.type === "work") workIdx = idx; });
   if (workIdx < 0) return [...entries, ...extraEntries];
   return [...entries.slice(0, workIdx + 1), ...extraEntries, ...entries.slice(workIdx + 1)];
 }

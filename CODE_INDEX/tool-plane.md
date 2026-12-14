@@ -123,7 +123,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 10 files.
 | `Lru.get` | method | 17–24 | 179 | `get(key: K): V \| undefined` | `tool-plane-core` | — | — |
 | `Lru.set` | method | 25–32 | 265 | `set(key: K, value: V): void` | `tool-plane-core` | — | — |
 | `Lru.size` | method | 33–35 | 51 | `get size(): number { return this.#map.size; }` | `tool-plane-core` | — | ← fitResult (toolbox/testing/cases.ts) |
-| `Lru.clear` | method | 36–38 | 42 | `clear(): void` | `shared-contracts`, `tool-plane-core`, `workspace-vfs` | — | ← extractAst (code-index/ast.ts), hash32 (code-index/embeddings.ts), stemWord (code-index/embeddings.ts), checkRateLimit (engine/core.ts) +24 |
+| `Lru.clear` | method | 36–38 | 42 | `clear(): void` | `shared-contracts`, `tool-plane-core`, `workspace-vfs` | — | ← extractAst (code-index/ast.ts), hash32 (code-index/embeddings.ts), stemWord (code-index/embeddings.ts), gzipBytes (engine/bandwidth.ts) +26 |
 
 ### `tool-plane/partition.ts` (12.9 KB, 300 lines)
 

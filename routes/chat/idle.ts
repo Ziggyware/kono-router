@@ -122,6 +122,10 @@ export function isStreamCommitted(s: StreamCommitState): boolean {
  * instead of looping forever. */
 export const MAX_MIDSTREAM_FAILOVERS = 1;
 export const MAX_EMPTY_COMPLETIONS = 3;
+/** Rate-limit tail errors get more pre-commit failovers: each one is a
+ *  different server/model, and a 429 before any committed text costs the
+ *  client nothing to retry elsewhere. */
+export const MAX_RATE_LIMIT_FAILOVERS = 3;
 
 export type TailErrorAction =
   | { action: "resume" }
@@ -141,7 +145,8 @@ export function resolveTailError(
 ): TailErrorAction {
   const disposition = tailErrorDisposition(e, s);
   if (disposition === "resume") return { action: "resume" };
-  if (!aborted && failoversUsed < MAX_MIDSTREAM_FAILOVERS && !isStreamCommitted(s)) {
+  const cap = classifyFailure(e).kind === "rate_limit" ? MAX_RATE_LIMIT_FAILOVERS : MAX_MIDSTREAM_FAILOVERS;
+  if (!aborted && failoversUsed < cap && !isStreamCommitted(s)) {
     return { action: "failover" };
   }
   return { action: "error", frame: enrichedErrorFrame(e, ctx) };
@@ -255,6 +260,10 @@ export type TailDisposition = "resume" | "failover" | "fail";
 export function tailErrorDisposition(e: unknown, s: StreamCommitState): TailDisposition {
   const committed = isStreamCommitted(s);
   if (isUpstreamSilenceTimeout(e)) return committed ? "resume" : "failover";
+  // A mid-stream rate limit is not terminal: pre-commit it fails over to
+  // another server/model; post-commit it checkpoints and resumes there
+  // instead of ending the run with a bare HTTP_429 error frame.
+  if (classifyFailure(e).kind === "rate_limit") return committed ? "resume" : "failover";
   return gatewayCutoffDisposition(e, {
     streamedChars: s.streamedText.length + s.reasoning.length,
     toolRounds: s.toolRound + (s.streamedToolCalls > 0 ? 1 : 0),

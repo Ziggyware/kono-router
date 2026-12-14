@@ -16,7 +16,7 @@ import { isUpstreamSilenceTimeout } from "../../engine/deadline.ts";
 import { isLengthFinish, shouldContinueAsNewTurn } from "./checkpoint.ts";
 import { checkpointTurn } from "./checkpoint-resume.ts";
 import type { PendingToolCall, RunStatus } from "./checkpoint.ts";
-import { gatewayCutoffDisposition } from "../../engine/dispatch/failure.ts";
+import { gatewayCutoffDisposition, classifyFailure } from "../../engine/dispatch/failure.ts";
 import type { ChatSetup } from "./setup.ts";
 import type { ChatRequestState } from "./state.ts";
 import { TurnUsageTracker } from "./usage.ts";
@@ -84,7 +84,7 @@ const buffered = async (): Promise<Response> => {
           for (;;) {
             let produced: { cand: ScoredCandidate; res: CompletionResult & { finish?: string } } | null = null;
             let lastCand: ScoredCandidate | null = null;
-            for (let round = 0; round < 2; round++) {
+            for (let round = 0; round < 4; round++) {
               const { cand, up } = await state.lifetime.wait(async () => (dispatch()));
               lastCand = cand;
               const generation = root.child("generation", { tuple: cand.tupleId, round: toolRound, mode: "buffered" });
@@ -122,6 +122,14 @@ const buffered = async (): Promise<Response> => {
                     ? `Gateway cutoff after tool work committed; run ${state.runId} checkpointed — resume it via POST /v1/chat/runs/${state.runId}/resume`
                     : `Gateway cutoff after tool work committed; checkpoint save failed for run ${state.runId}: ${cutSave.reason ?? "unknown save failure"}`);
                 }
+                // Transient generation failures (rate limit above all) get
+                // fresh dispatches over the untried pool — each round is a
+                // different server/model — instead of surfacing the first
+                // 429/503 to the caller. Non-transient kinds fail fast after
+                // the second generation, as before.
+                const genKind = classifyFailure(e).kind;
+                const transientGen = genKind === "rate_limit" || genKind === "upstream" || genKind === "timeout" || genKind === "provider_block";
+                if (!transientGen && round >= 1) break;
               }
             }
             if (!produced) {

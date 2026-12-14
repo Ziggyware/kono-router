@@ -20,11 +20,11 @@ Rejects proxy HTML pages, raw HTTP header dumps, failure envelopes and low-entro
   - `ui/core.js`: `cleanErrorText` (L184–190), `isHtmlResponse` (L174–177), `hasRawHttpHeaders` (L179–182)
   - `engine/dispatch/failure.ts`: `classifyFailure` (L234–272), `makeFailure` (L123–161), `failureAdvice` (L388–399)
   - `routes/chat.ts`: `registerChat` (L23–121), `POST /v1/chat/completions` (L24–120)
-  - `ui/boost-prompt.js`: `improvementRequest` (L11–33)
   - `routes/chat/idle.ts`: `enrichChatError` (L62–76)
+  - `ui/boost-prompt.js`: `improvementRequest` (L11–33)
   - `ui/chat-error-info.js`: `errorFrameInfo` (L33–53)
   - `engine/dispatch/sse.ts`: `parseDeltas` (L286–360)
-- **Tests (29):**
+- **Tests (28):**
   - `tests/boost_upstream_test.mjs :: invalid model JSON produces a helpful error without echoing response text`
   - `tests/boost_upstream_test.mjs :: valid response still creates a bounded exact-anchor proposal`
   - `tests/chat_fastfail_test.ts :: Packet C enriched frame: structured fields and the bracketed message text agree`
@@ -46,7 +46,6 @@ Rejects proxy HTML pages, raw HTTP header dumps, failure envelopes and low-entro
   - `tests/request_policy_test.ts :: only the upstream diagnostic is rejected, not legitimate TODO text`
   - `tests/ui_quality_test.ts :: UI markdown escapes unfenced HTML and chat keeps degraded/wire bodies out of history`
   - `tests/ui_quality_test.ts :: UI wire helpers reject HTML responses and raw HTTP headers without false positives`
-  - `tests/upstream_403_test.ts :: preferFailure surfaces the dominant real cause instead of the slowest last-finishing error`
   - `tests/upstream_idle_regression_test.ts :: active bytes hidden by tool-call parser buffering do not count as read idle`
   - `tests/wire_guard_test.ts :: detectWireBlob flags HTTP wire dumps and HTML documents, not code or prose`
   - `tests/wire_guard_test.ts :: mid-stream HTML dump after clean prose is cut before any tag is yielded`

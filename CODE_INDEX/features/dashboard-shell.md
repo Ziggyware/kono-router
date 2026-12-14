@@ -8,9 +8,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 
 Shell markup, markdown/highlight pipeline, view routing, docked drawers and focus/Escape accessibility, theme, connection fallback, validated conversation preferences, model budgets and AI field notches.
 
-- **Entry points:** `GET /ui/:file`, `GET /v1/rag/collections`, `GET /v1/rag/jobs/:id`, `GET /v1/traces`, `GET /v1/traces/:id`, `POST /v1/admin/specific-endpoints/models`, `POST /v1/embeddings`, `POST /v1/rag/collections/:name/reindex`, `POST /v1/rag/index`, `POST /v1/tools/:name/evolve`, `PUT /v1/admin/environment`
+- **Entry points:** `GET /health`, `GET /v1/rag/collections`, `GET /v1/rag/jobs/:id`, `GET /v1/traces`, `GET /v1/traces/:id`, `POST /v1/admin/specific-endpoints/models`, `POST /v1/embeddings`, `POST /v1/tools/:name/evolve`, `PUT /v1/admin/environment`
 - **Related features:** `chat-completions`, `workspace-vfs`, `workspace-studio`, `tool-plane-core`, `learning-kernel`
-- **Files (21):**
+- **Files (22):**
   - `ui/core.js` — primary module
   - `ui/models-budget.js` — primary module
   - `ui/ui2-nav.js` — primary module
@@ -24,17 +24,18 @@ Shell markup, markdown/highlight pipeline, view routing, docked drawers and focu
   - `ui/preferences-view.js` — primary module
   - `ui/preferences.js` — primary module
   - `ui/boot.js` — primary module
-  - `routes/rag.ts` — primary feature of GET /v1/rag/jobs/:id
   - `ui/tools-speciation.js` — primary feature of spRenderLineage
   - `ui/pixel-sampling.js` — primary feature of pixelOwnerKey
   - `ui/traces-detail.js` — primary feature of openTrace
   - `ui/viz-frame.js` — primary feature of vizFmtMs
   - `ui/traces-viz.js` — primary feature of tvSpanInspector
   - `ui/improvement-view.js` — primary feature of improvementRenderComparison
+  - `engine/response-cache.ts` — primary feature of cacheKey
   - `ui/viz.js` — primary feature of vizEsc
-- **Functions & symbols (264) by file:**
+  - `routes/rag.ts` — primary feature of GET /v1/rag/jobs/:id
+- **Functions & symbols (268) by file:**
   - `ui/core-markdown.js`: `postProcessCode` (L157–193), `renderMd` (L195–224), `copyText` (L143–155), `highlightCode` (L2–127), `mdlib` (L129–139), `MD` (L140–140)
-  - `ui/core.js`: `$` (L2–2), `$$` (L3–3), `esc` (L4–4), `store` (L8–12), `creds` (L28–28), `apiBase` (L35–35), `netNote` (L46–50), `headers` (L60–67), `toast` (L71–75), `req` (L78–126), `sessionId` (L54–59), `cleanErrorText` (L184–190), `hostOf` (L36–36), `sse` (L193–222), `chatRequest` (L130–171), `kfmt` (L7–7), `netErr` (L41–43), `isNetFail` (L38–38), `isHtmlResponse` (L174–177), `store.get` (L9–9), `forceOriginFor` (L34–34), `ms` (L6–6), `hasRawHttpHeaders` (L179–182), `originOf` (L37–37), `f` (L5–5), `newSessionId` (L53–53), `store.set` (L10–10), `store.del` (L11–11), `preferences` (L14–14), `ORIGIN` (L27–27), `toastT` (L70–70)
+  - `ui/core.js`: `$` (L2–2), `$$` (L3–3), `esc` (L4–4), `store` (L8–12), `creds` (L28–28), `apiBase` (L35–35), `netNote` (L46–50), `headers` (L60–67), `toast` (L71–75), `req` (L78–126), `sessionId` (L54–59), `cleanErrorText` (L184–190), `sse` (L193–222), `hostOf` (L36–36), `chatRequest` (L130–171), `kfmt` (L7–7), `netErr` (L41–43), `isNetFail` (L38–38), `isHtmlResponse` (L174–177), `store.get` (L9–9), `forceOriginFor` (L34–34), `ms` (L6–6), `hasRawHttpHeaders` (L179–182), `originOf` (L37–37), `f` (L5–5), `newSessionId` (L53–53), `store.set` (L10–10), `store.del` (L11–11), `preferences` (L14–14), `ORIGIN` (L27–27), `toastT` (L70–70)
   - `ui/editor-agentic.js`: `editorAgenticReview` (L15–27)
   - `ui/library.js`: `loadConversation` (L62–73), `refreshConvList` (L36–40), `localLib` (L6–6), `convListMerged` (L7–15)
   - `ui/models-budget.js`: `chatTokenBudget` (L21–25), `updateModelHint` (L33–43), `automaticBudget` (L11–20), `modelContext` (L2–5), `estimatePromptTokens` (L6–10), `currentAutoCap` (L27–32)
@@ -74,36 +75,42 @@ Shell markup, markdown/highlight pipeline, view routing, docked drawers and focu
   - `ui/workspace-layout.js`: `wspIsMobile` (L27–27)
   - `ui/boost-source.js`: `boostPlan` (L16–48)
   - `ui/boost-prompt.js`: `improvementRequest` (L11–33)
-  - `ui/chat-complete.js`: `complete` (L41–320), `answerToolCalls` (L322–335)
+  - `ui/chat-complete.js`: `complete` (L37–345), `answerToolCalls` (L347–360)
   - `ui/chat.js`: `closeSettings` (L53–60), `openChangelog` (L77–84)
   - `ui/chat-render.js`: `thread.onclick` (L269–312), `msgEl` (L9–71), `paint` (L72–144), `renderThread` (L194–199)
   - `ui/workspace-read.js`: `wsReadScope` (L7–7)
+  - `engine/bandwidth.ts`: `bandwidthMiddleware` (L74–142)
   - `engine/mesh/specialist.ts`: `runSpecialist` (L32–164)
   - `engine/mesh/subagent.ts`: `runSubagent` (L27–100)
   - `routes/agent-run/internal.ts`: `internalChat` (L64–110)
-  - `ui/chat-stream.js`: `streamInto` (L13–188)
-  - `routes/rag.ts`: `POST /v1/embeddings` (L271–301), `POST /v1/rag/index` (L303–308), `POST /v1/rag/search` (L310–397), `GET /v1/rag/collections` (L399–408), `runTool` (L134–140), `POST /v1/rag/backfill` (L188–245), `GET /v1/rag/jobs/:id` (L247–251), `POST /v1/rag/collections/:name/reindex` (L253–266), `DELETE /v1/rag/collections/:name` (L410–424)
+  - `ui/chat-stream.js`: `streamInto` (L13–192)
+  - `engine/response-cache.ts`: `responseCacheMiddleware` (L61–104), `cacheKey` (L53–59)
+  - `routes/rag.ts`: `POST /v1/embeddings` (L274–304), `POST /v1/rag/index` (L306–312), `POST /v1/rag/search` (L314–401), `GET /v1/rag/collections` (L403–412), `runTool` (L135–141), `GET /v1/rag/jobs/:id` (L249–253), `POST /v1/rag/collections/:name/reindex` (L255–269), `DELETE /v1/rag/collections/:name` (L414–428)
   - `ui/workspace-preview.js`: `wspFetch` (L24–56)
   - `ui/workspace-kit-status.js`: `kitSync` (L9–68)
   - `ui/task-modes.js`: `syncShowMeToPreferences` (L347–358), `currentBehaviorSelections` (L329–336)
   - `compiler/retrieve.ts`: `signatureLine` (L76–82)
   - `engine/mesh/delegation.ts`: `bearerToken` (L279–283)
+  - `main.ts`: `isGenuineInternalContinuation` (L81–87)
   - `routes/environment.ts`: `registerEnvironmentRoutes` (L6–27), `PUT /v1/admin/environment` (L17–26)
-  - `routes/pages.ts`: `GET /ui/:file` (L208–223)
+  - `routes/pages.ts`: `GET /ui/:file` (L229–244), `GET /health` (L278–278)
   - `routes/specific-endpoints.ts`: `POST /v1/admin/specific-endpoints/models` (L19–31)
-  - `routes/tools.ts`: `POST /v1/tools/:name/evolve` (L307–310), `POST /v1/tools/:name/variants/:variant_id/promote` (L313–316), `POST /v1/tools/:name/pin` (L325–330)
+  - `routes/tools.ts`: `POST /v1/tools/:name/evolve` (L308–311), `POST /v1/tools/:name/variants/:variant_id/promote` (L314–317), `POST /v1/tools/:name/pin` (L326–331)
   - `ui/chat-parallel.js`: `parFetch` (L15–24)
   - `ui/chat-render-diff.js`: `renderRawDiffHtml` (L130–133), `tlDiffSegmentHtml` (L221–229)
   - `ui/boost-run.js`: `boostStart` (L17–50)
-  - `routes/chat/runs.ts`: `registerChatRuns` (L305–529), `POST /v1/chat/runs/:id/resume` (L352–482)
+  - `routes/chat/runs.ts`: `registerChatRuns` (L289–554), `POST /v1/chat/runs/:id/resume` (L341–507)
   - `ui/chat-persistence.js`: `putConv` (L228–234)
   - `ui/chat-render-settings.js`: `generationSettings` (L18–147)
   - `ui/viz-charts.js`: `vcForest` (L100–161), `vcPareto` (L164–228)
   - `ui/viz-dag.js`: `vdagOpColor` (L14–14), `vdagLineage` (L18–161)
-  - `toolbox/rag-backfill.ts`: `getBackfillJob` (L169–179)
+  - `scripts/chat-probe.ts`: `show` (L5–12)
   - `ui/boot.js`: `storageBannerAutoDismiss` (L17–19)
-- **Tests (133):**
+- **Tests (137):**
   - `tests/agent_protocols_test.ts :: POST /v1/agent/run with stream:true streams RUN_STARTED to exactly one terminal event`
+  - `tests/bandwidth_test.ts :: ETag revalidation returns 304 with no body`
+  - `tests/bandwidth_test.ts :: gzip shrinks compressible bodies, SSE untouched`
+  - `tests/bandwidth_test.ts :: version-stamped ui asset is immutable, unstamped revalidates`
   - `tests/boost_upstream_test.mjs :: invalid model JSON produces a helpful error without echoing response text`
   - `tests/boost_upstream_test.mjs :: valid response still creates a bounded exact-anchor proposal`
   - `tests/chat_activity_test.mjs :: F6: second cutoff during a resume surfaces instead of ending silently`
@@ -137,6 +144,7 @@ Shell markup, markdown/highlight pipeline, view routing, docked drawers and focu
   - `tests/chat_runs_resume_test.ts :: runs: POST resume on a run held by a live holder is 409 ambiguous — no silent takeover`
   - `tests/chat_runs_resume_test.ts :: runs: POST resume on an unknown run is 404; on a completed run is 409`
   - `tests/chat_runs_resume_test.ts :: runs: kill-and-reattach — resume claims the run, salvages the cut-off text, and re-executes no tool`
+  - `tests/chat_runs_resume_test.ts :: runs: list dedupes identical resumable payloads (retry pile collapses to the newest)`
   - `tests/chat_runs_resume_test.ts :: runs: reconcile endpoint marks an interrupted run ambiguous with an operator note`
   - `tests/chat_settings_packet_c_test.ts :: packet C: GET /component-map.json serves the generated map`
   - `tests/chat_settings_packet_c_test.ts :: packet C: component-map.json is generated from the index and covers the repo`

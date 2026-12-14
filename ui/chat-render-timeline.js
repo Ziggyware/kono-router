@@ -11,11 +11,10 @@
 // order against the other slices only matters for the bundle markers,
 // not for evaluation.
 // ---- transcript timeline ----
-// The chat trace as a transcript: ONE collapsed work block per turn
-// naming the tools it used, and per-call rows with THINKING /
-// PARAMETERS / RESULT / ERROR panels and file-edit diffs. No "Thought
-// for N seconds" summary rows, no routing status, no round numbers;
-// thinking itself is shown, subordinate and collapsible with the call.
+// The chat trace as a transcript: one collapsed work block PER ROUND,
+// in chronological order — the round's thinking first, its tool calls
+// under it, then the next round's thinking and calls. Rounds are an
+// implementation detail and are never shown as numbers.
 // Grouping is pure (groupTimelineEntries); rendering is incremental
 // (paintTimeline): keyed row nodes are created once, updated in place
 // (textContent only) as frames arrive, and appended — the card is never
@@ -34,10 +33,10 @@ const TL_SEAM_RE = /^Tool round (\d+) finished; waiting for model/;
 const TL_STATUS_RE = /^(Connecting to router|Routing( to a model| tier \d+:.*| · \d+ attempts?)|Receiving (model )?(tool request|response|reasoning)|Checking whether verification is needed|Waiting for router updates|Continuing an incomplete response|Verification found issues; continuing \(round \d+\)|Run checkpointed after a gateway cutoff; resuming .*)$/;
 
 /** Pure grouping of communications events + tool rows into transcript entries.
- *  Entries, in chronological order:
- *  {type:'work', rows} — ONE block per turn: every tool call the turn made,
- *    in order, no matter how many rounds it took. Rounds are an
- *    implementation detail and are never shown.
+ * Entries, in chronological order:
+ *  {type:'work', round, rows} — one block per tool round, at its
+ *    chronological position: prose (thinking) before it, the round's
+ *    calls under it, then the next round's prose/work follows.
  *  {type:'prose', text} — a surviving communication line (anything that is
  *    not machine status). Thought rows are gone: what the agent "thought"
  *    shows in its words and its work, not in routing status.
@@ -78,7 +77,7 @@ function groupTimelineEntries(events, rows, live = false, extra = null) {
       const round = Number(run[1]);
       const entryRows = [...(byRound.get(round) ?? [])];
       if (round === lastRound) entryRows.push(...nullRows);
-      entries.push({ type: "commands", round, rows: entryRows });
+      entries.push({ type: "work", round, rows: entryRows });
       sawCommands = true;
       continue;
     }
@@ -94,28 +93,13 @@ function groupTimelineEntries(events, rows, live = false, extra = null) {
   }
   if (thought) closeThought();
   if (!sawCommands && (rows ?? []).length) {
-    entries.push({ type: "commands", round: null, rows: [...rows] });
+    entries.push({ type: "work", round: null, rows: [...rows] });
   }
-  // One work block per turn: every commands entry folds into a single
-  // "work" entry holding all the turn's calls in order, at the position
-  // of the first commands entry. Prose lines keep their order around it.
-  // The `live` flag no longer changes the shape: a live turn with only
-  // status events renders nothing until it has words or work to show.
+  // Per-round work blocks stay at their chronological positions: thinking
+  // (prose) → that round's calls → next thinking → next round's calls.
+  // The `live` flag no longer changes the shape.
   void live;
-  const workRows = [];
-  for (const e of entries) if (e.type === "commands") workRows.push(...(e.rows ?? []));
-  const merged = [];
-  let workPushed = false;
-  for (const e of entries) {
-    if (e.type === "commands") {
-      if (!workPushed && workRows.length) {
-        merged.push({ type: "work", rows: workRows });
-        workPushed = true;
-      }
-      continue;
-    }
-    merged.push(e);
-  }
+  const merged = entries;
   // Tasks/questions ride along after the work block. Guarded: a harness
   // that loads this slice without the entries slice groups exactly as
   // before, with no tasks/question entries invented.
@@ -128,7 +112,7 @@ function groupTimelineEntries(events, rows, live = false, extra = null) {
 
 function tlEntryKey(entry) {
   if (entry.type === "mode") return "mode";
-  if (entry.type === "work") return "work";
+  if (entry.type === "work") return `work:${entry.round ?? "turn"}`;
   if (entry.type === "tasks") return `tasks:${entry.messageIndex ?? 0}`;
   if (entry.type === "question") return `question:${entry.question?.id ?? "?"}`;
   return `prose:${entry.index ?? 0}`;
@@ -287,7 +271,6 @@ function tlCallHtml(row, m, ctx, info) {
   }
   const meta = tlCallMetaText(row);
   if (meta) parts.push(`<div class="tl-thought-line" data-tl-meta>${esc(meta)}</div>`);
-  parts.push(tlPanelHtmlFor("thinking", tlThinkingPanelData(row, ctx), ctx));
   parts.push(tlCommandPanelHtml(row, ctx, streaming));
   parts.push(tlStdoutPanelHtml(row, ctx));
   parts.push(tlPanelHtmlFor("error", tlErrorPanelData(row), ctx));
@@ -339,10 +322,10 @@ function tlEntryHtml(entry, m, ctx, isLast) {
     if (typeof questionEntryHtml === "function") return questionEntryHtml(entry.question, m, ctx);
     return tlQuestionFallbackHtml(entry, m, ctx, isLast);
   }
-  // Work: the remaining type groupTimelineEntries produces. One block per
-  // turn, labelled with what it did (tool names, not "Ran commands"), a
-  // whole-seconds duration only when it took a second or more, and nothing
-  // else — no round number, no count badge, no "tool".
+  // Work: one block per round, at its chronological position. The round's
+  // thinking panel heads the body, then its calls. The label names the
+  // tools (or the count when names are unknown), whole-seconds duration
+  // only. No badge, no round number, no "tool".
   const key = tlEntryKey(entry);
   const open = tlIsOpen(m, key, ctx.live && isLast);
   const rows = entry.rows ?? [];
@@ -350,12 +333,19 @@ function tlEntryHtml(entry, m, ctx, isLast) {
   const totalMs = rows.reduce((s, r) => s + (Number.isFinite(r.ms) && r.ms > 0 ? r.ms : 0), 0);
   const dur = tlSeconds(totalMs);
   const first = rows[0];
+  // The round's thinking block goes FIRST, above the tool calls it
+  // produced (the server attaches one round's reasoning to its first
+  // call row). Interim assistant prose follows, then the calls.
+  let head = "";
+  if (first?.thinking && ctx.cap !== 0) {
+    head += `<div class="tl-round-thinking">${tlPanelHtmlFor("thinking", tlThinkingPanelData(first, ctx), ctx)}</div>`;
+  }
   let prose = "";
   if (first?.interim && ctx.cap !== 0) {
     const clip = clipToolText(first.interim, Math.max(ctx.cap, TOOL_ARG_CHARS));
     prose = `<div class="tl-thought-line" data-tl-prose>${esc(clip.text)}${clip.truncated || first.interimTruncated ? " · truncated" : ""}</div>`;
   }
-  return `<div class="tl-entry"><button type="button" class="tl-row-btn kono-collapse-btn${running ? " tl-running" : ""}" data-tl-key="${esc(key)}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-ico" aria-hidden="true"><svg aria-hidden="true"><use href="#i-terminal"/></svg></span><span class="tl-lbl">${esc(tlWorkLabel(rows))}</span><span class="tl-dur">${esc(dur)}</span></button><div class="tl-body kono-collapse-body"${open ? "" : " hidden"}>${prose}${rows.map((r) => tlCallHtml(r, m, ctx)).join("")}</div></div>`;
+  return `<div class="tl-entry"><button type="button" class="tl-row-btn kono-collapse-btn${running ? " tl-running" : ""}" data-tl-key="${esc(key)}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-ico" aria-hidden="true"><svg aria-hidden="true"><use href="#i-terminal"/></svg></span><span class="tl-lbl">${esc(tlWorkLabel(rows))}</span><span class="tl-dur">${esc(dur)}</span></button><div class="tl-body kono-collapse-body"${open ? "" : " hidden"}>${head}${prose}${rows.map((r) => tlCallHtml(r, m, ctx)).join("")}</div></div>`;
 }
 /** Full card as an HTML string, for tests only: live rendering never calls
  *  this — paintTimeline builds keyed nodes via tlEntryHtml and reconciles

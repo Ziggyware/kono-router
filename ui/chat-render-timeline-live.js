@@ -88,6 +88,9 @@ function tlIndexNode(root, key, entry) {
   node.labelEl = node.btn ? node.btn.querySelector(".tl-lbl") : null;
   node.durEl = node.btn ? node.btn.querySelector(".tl-dur") : null;
   node.proseEl = node.body ? node.body.querySelector("[data-tl-prose]") : null;
+  node.thinkingEl = node.body ? node.body.querySelector(".tl-round-thinking") : null;
+  const thinkingPanelRoot = node.thinkingEl?.children?.[0];
+  node.thinkingPanel = thinkingPanelRoot ? tlIndexPanel(thinkingPanelRoot) : null;
   const byKey = new Map((entry.rows ?? []).map((r) => [`call:${r.key}`, r]));
   for (const callRoot of node.body ? [...node.body.querySelectorAll(".tl-call")] : []) {
     const callBtn = callRoot.querySelector(".tl-call-btn");
@@ -132,6 +135,36 @@ function tlApplyOpen(node, m, key, fallback) {
   node.btn.setAttribute("data-state", want ? "open" : "closed");
   node.body.hidden = !want;
 }
+/** The round's thinking panel heads the work body, above its calls:
+ *  created/updated/removed in place as the round's reasoning arrives. */
+function tlUpdateWorkThinking(node, entry, ctx) {
+  const body = node.body;
+  if (!body) return;
+  const first = entry.rows?.[0];
+  const data = first ? tlThinkingPanelData(first, ctx) : null;
+  if (!data) {
+    if (node.thinkingEl) { node.thinkingEl.remove(); node.thinkingEl = null; node.thinkingPanel = null; }
+    return;
+  }
+  if (!node.thinkingEl) {
+    const wrap = document.createElement("div");
+    wrap.className = "tl-round-thinking";
+    body.insertBefore(wrap, body.firstElementChild);
+    node.thinkingEl = wrap;
+  }
+  if (!node.thinkingPanel) {
+    const root = tlCreateNodeFromHtml(tlPanelHtml("thinking", data));
+    if (!root) return;
+    node.thinkingEl.appendChild(root);
+    node.thinkingPanel = tlIndexPanel(root);
+    if (data.copyKey && data.raw != null) ctx.registry?.set(data.copyKey, data.raw);
+    return;
+  }
+  const panel = node.thinkingPanel;
+  if (panel.titleEl && panel.titleEl.textContent !== data.title) panel.titleEl.textContent = data.title;
+  if (panel.preEl && panel.preEl.textContent !== data.text) panel.preEl.textContent = data.text;
+  tlUpdateCopyButton(panel, data);
+}
 function tlUpdateInterim(node, entry, ctx) {
   const first = entry.rows?.[0];
   const interim = first?.interim;
@@ -144,7 +177,8 @@ function tlUpdateInterim(node, entry, ctx) {
       const div = document.createElement("div");
       div.className = "tl-thought-line";
       div.setAttribute("data-tl-prose", "");
-      body.insertBefore(div, body.firstElementChild);
+      const anchor = node.thinkingEl ? (node.thinkingEl.nextSibling ?? null) : body.firstElementChild;
+      body.insertBefore(div, anchor);
       node.proseEl = div;
     }
     if (node.proseEl.textContent !== text) node.proseEl.textContent = text;
@@ -259,7 +293,8 @@ function tlUpdateCall(node, row, m, ctx) {
   node.root.classList.toggle("tl-running", streaming);
   if (node.btn) node.btn.classList.toggle("tl-running", streaming);
   tlUpdateCallDiff(node, row, info, ctx);
-  tlUpdatePanel(node, "thinking", tlThinkingPanelData(row, ctx), ctx);
+  // Thinking lives at the round level (hoisted above the round's calls in
+  // tlUpdateWorkThinking), not inside each call row.
   tlUpdatePanel(node, "command", tlCommandPanelData(row, ctx, streaming), ctx);
   tlUpdatePanel(node, "stdout", tlStdoutPanelData(row, ctx), ctx);
   tlUpdatePanel(node, "error", tlErrorPanelData(row), ctx);
@@ -365,6 +400,7 @@ function tlUpdateEntry(node, entry, m, ctx, isLast) {
   const durText = tlSeconds(totalMs);
   if (node.durEl && node.durEl.textContent !== durText) node.durEl.textContent = durText;
   if (node.btn) node.btn.classList.toggle("tl-running", ctx.live && rows.some((r) => r.running || r.pending));
+  tlUpdateWorkThinking(node, entry, ctx);
   tlUpdateInterim(node, entry, ctx);
   const seenCalls = new Set();
   rows.forEach((row, idx) => {
@@ -377,7 +413,7 @@ function tlUpdateEntry(node, entry, m, ctx, isLast) {
     } else {
       tlUpdateCall(callNode, row, m, ctx);
     }
-    const offset = node.proseEl ? 1 : 0;
+    const offset = (node.thinkingEl ? 1 : 0) + (node.proseEl ? 1 : 0);
     const at = node.body.children[idx + offset];
     if (at !== callNode.root) node.body.insertBefore(callNode.root, at ?? null);
   });

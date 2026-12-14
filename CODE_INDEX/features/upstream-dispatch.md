@@ -22,27 +22,31 @@ TTFT racing, hedged upstream opens, self-sniffing SSE/JSON/plain-text delta deco
   - `engine/dispatch.ts` — primary module
   - `engine/dispatch/normalize.ts` — primary module
   - `engine/dispatch/wire.ts` — primary module
-- **Functions & symbols (105) by file:**
-  - `engine/dispatch/failure.ts`: `classifyUpstreamHttpError` (L164–221), `classifyFailure` (L234–272), `isGatewayCutoff` (L360–364), `OVERALL_DEADLINE_RE` (L64–64), `makeFailure` (L123–161), `failureAdvice` (L388–399), `parseRetryAfterSec` (L70–77), `isNegotiableClassified` (L275–278), `preferFailure` (L301–341), `gatewayCutoffDisposition` (L376–385), `unwrapUpstreamErrorBody` (L80–116), `isClassified` (L229–232), `CONTEXT_RE` (L58–58), `clampSec` (L66–68), `SILENCE_CUTOFF_RE` (L359–359), `WAF_RE` (L54–54), `POLICY_RE` (L55–55), `RATE_RE` (L56–56), `CREDITS_RE` (L57–57), `AUTH_RE` (L59–59), `statusCodeOf` (L118–121), `UpstreamFailureKind` (L18–30), `ClassifiedUpstreamFailure` (L32–43), `UpstreamFailureError` (L45–52), `ALL_KINDS` (L224–227), `KIND_PRIORITY` (L280–293), `GatewayCutoffDisposition` (L366–366)
+- **Functions & symbols (114) by file:**
+  - `engine/dispatch/failure.ts`: `classifyUpstreamHttpError` (L164–221), `classifyFailure` (L234–272), `isGatewayCutoff` (L360–364), `OVERALL_DEADLINE_RE` (L64–64), `makeFailure` (L123–161), `failureAdvice` (L388–399), `parseRetryAfterSec` (L70–77), `isNegotiableClassified` (L275–278), `gatewayCutoffDisposition` (L376–385), `preferFailure` (L301–341), `unwrapUpstreamErrorBody` (L80–116), `isClassified` (L229–232), `CONTEXT_RE` (L58–58), `clampSec` (L66–68), `SILENCE_CUTOFF_RE` (L359–359), `WAF_RE` (L54–54), `POLICY_RE` (L55–55), `RATE_RE` (L56–56), `CREDITS_RE` (L57–57), `AUTH_RE` (L59–59), `statusCodeOf` (L118–121), `UpstreamFailureKind` (L18–30), `ClassifiedUpstreamFailure` (L32–43), `UpstreamFailureError` (L45–52), `ALL_KINDS` (L224–227), `KIND_PRIORITY` (L280–293), `GatewayCutoffDisposition` (L366–366)
   - `engine/dispatch/sse.ts`: `extractJsonDelta` (L30–81), `sseLineDelta` (L87–99), `refineDeltas` (L135–212), `parseDeltas` (L286–360), `liftTextToolCalls` (L223–265), `partialTagSuffix` (L117–122), `firstString` (L7–21), `THINK_OPEN` (L105–105), `decodeBytes` (L273–281), `THINK_CLOSE` (L110–110)
   - `engine/dispatch/upstream.ts`: `openUpstream` (L95–136), `openUpstreamInner` (L138–270), `isNegotiableFailure` (L276–278), `openUpstreamAdaptive` (L288–323), `collectUpstream` (L330–364), `stallHooks` (L28–28), `silenceBudgets` (L38–38), `registerUpstreamSilenceBudget` (L39–42), `readBoundedErrorBody` (L47–84), `registerUpstreamStallHook` (L29–32), `UpstreamOptions` (L14–20), `MAX_ERROR_BODY_BYTES` (L44–44), `COMMIT_CHARS` (L87–87)
-  - `routes/dispatch/hedge.ts`: `hedgedDispatch` (L117–271), `HedgePolicy` (L24–32), `combineSignals` (L99–101), `HedgeHooks` (L115–115), `SWEEP_POLICY` (L73–81), `HEDGE` (L36–41), `ESCALATION_POLICY` (L46–54), `WIDE_POLICY` (L59–67), `Dispatched` (L105–108)
+  - `routes/chat/buffered.ts`: `runBufferedChat` (L25–394)
+  - `routes/dispatch/hedge.ts`: `hedgedDispatch` (L117–282), `HedgePolicy` (L24–32), `combineSignals` (L99–101), `HedgeHooks` (L115–115), `SWEEP_POLICY` (L73–81), `HEDGE` (L36–41), `ESCALATION_POLICY` (L46–54), `WIDE_POLICY` (L59–67), `Dispatched` (L105–108)
   - `engine/dispatch/wire.ts`: `verifyCleanText` (L268–286), `detectWireBlob` (L213–253), `sanitizeUpstreamError` (L258–266), `stripCodeForWireCheck` (L122–149), `startsWithWireBlob` (L180–208), `isUnresolvedDocStartLine` (L52–77), `isUndecidedWirePrefix` (L88–117), `DOC_START_OPENERS` (L35–39), `POISON_REGEX` (L1–2), `computeShannonEntropy` (L8–22), `hasPageAdjacency` (L154–172), `WireBlobKind` (L28–28)
   - `engine/dispatch/key-health.ts`: `noteBearerKeyFailure` (L41–55), `selectHealthyKey` (L58–70), `keyDigest` (L22–31), `KEY_BENCHES` (L18–18), `extractBearerToken` (L33–38), `clearKeyBenchesForTest` (L72–74), `KeyBench` (L14–17), `MAX_KEY_BENCHES` (L19–19)
+  - `routes/chat/specific.ts`: `preferredDispatch` (L11–44)
   - `engine/dispatch/reasoning.ts`: `unusableCompletionMessage` (L27–32), `hasUsableCompletion` (L20–24), `shouldExposeReasoning` (L5–7), `shouldRequireInitialTool` (L10–17)
   - `tool-plane/registry.ts`: `normalizeToolName` (L73–75), `resolveTool` (L210–250)
   - `tool-plane/call-parser.ts`: `mergeToolCalls` (L321–333)
   - `routes/specific-endpoints.ts`: `registerSpecificEndpoints` (L7–55)
+  - `routes/chat/idle.ts`: `enrichChatError` (L62–76), `tailErrorDisposition` (L260–272)
   - `engine/dispatch/read-idle.ts`: `readIdleBody` (L38–156), `StallInfo` (L28–28), `StallHandler` (L29–29), `ReadIdleOptions` (L34–34), `ReadIdleMonitor` (L36–36)
-  - `routes/chat/idle.ts`: `enrichChatError` (L62–76)
   - `trace.ts`: `currentSpan` (L182–182)
   - `routes/dispatch/degraded.ts`: `degradationMessage` (L5–12)
-  - `routes/chat/dispatch.ts`: `createChatDispatch` (L16–243)
-  - `routes/chat/lifetime.ts`: `ChatLifetime.signal` (L78–78)
+  - `routes/chat/lifetime.ts`: `ChatLifetime.signal` (L78–78), `ChatLifetime.markUsableOutput` (L93–98)
+  - `routes/chat/dispatch.ts`: `createChatDispatch` (L16–252)
   - `engine/deadline.ts`: `withReadDeadline` (L47–60), `firstTokenMs` (L111–113)
   - `engine/dispatch/normalize.ts`: `runTracedTool` (L119–229), `toolCaps` (L27–39)
+  - `routes/chat/usage.ts`: `TurnUsageTracker.addPrompt` (L85–87), `TurnUsageTracker.final` (L103–105), `TurnUsageTracker.addResult` (L97–101)
   - `engine/dispatch/skills.ts`: `recordToolExecution` (L89–102), `toolSkillKey` (L15–18), `toolSkillKvKey` (L22–25), `getToolSkillRecord` (L29–31)
-- **Tests (55):**
+  - `routes/chat/checkpoint.ts`: `isLengthFinish` (L231–233), `shouldContinueAsNewTurn` (L238–240)
+- **Tests (65):**
   - `tests/call_parser_test.ts :: canonical parser: attributed-xml dialect (element + invoke)`
   - `tests/call_parser_test.ts :: canonical parser: bar-token dialect`
   - `tests/call_parser_test.ts :: canonical parser: compat shape + views + streaming accumulation`
@@ -50,14 +54,23 @@ TTFT racing, hedged upstream opens, self-sniffing SSE/JSON/plain-text delta deco
   - `tests/call_parser_test.ts :: canonical parser: hermes-json dialect`
   - `tests/call_parser_test.ts :: canonical parser: mixed dialects in one prose block, order preserved`
   - `tests/call_parser_test.ts :: canonical parser: native dialect (nested, flat, parameters fallback)`
+  - `tests/chat_checkpoint_test.ts :: checkpoint: per-turn output budget defaults to 8192 and clamps to 1..32768`
+  - `tests/chat_checkpoint_test.ts :: checkpoint: streaming saves throttle to one per 5s; tool-round/stall saves are forced`
   - `tests/chat_checkpoint_test.ts :: failure: gateway-cutoff phrasing routes to resume post-commit and failover pre-commit`
   - `tests/chat_deadline_visibility_test.ts :: read monitor reports only outstanding network waits, counts bytes, and stalls instead of killing the stream`
+  - `tests/chat_fastfail_followups_test.ts :: F4: empty completions count consecutively — usable output resets the cap`
   - `tests/chat_fastfail_followups_test.ts :: silence forward: registered per-attempt budget reaches readIdleBody`
   - `tests/chat_fastfail_packet_c_test.ts :: enriched error names provider/tuple/tier/attempts/kind in the message text and as fields`
+  - `tests/chat_fastfail_packet_c_test.ts :: isUpstreamSilenceTimeout matches only the silence-budget abort`
   - `tests/chat_fastfail_packet_c_test.ts :: silence budget defaults to 30s, honours env, rejects invalid values`
+  - `tests/chat_lifetime_test.ts :: buffered cancellation clears whitespace timer and consumes late rejection`
+  - `tests/chat_lifetime_test.ts :: buffered early budget exhaustion is explicit 504 and successful results stay intact`
   - `tests/chat_resume_test.ts :: disconnect mid-run then resume: executed work is restored verbatim, the partial is salvaged, nothing replays`
   - `tests/chat_resume_test.ts :: gateway cutoff routes to resume post-commit and failover pre-commit — the same phrasing the UI classifies`
+  - `tests/chat_resume_test.ts :: per-turn output budget is respected and a length finish continues as a new turn`
   - `tests/chat_timeout_test.mjs :: idle before headers reports a clear timeout without retry`
+  - `tests/chat_turn_usage_test.ts :: turn usage: tracker bills each generation's prompt once and accumulates completion`
+  - `tests/chat_turn_usage_test.ts :: turn usage: tracker lets provider usage replace the estimate, and buffered results accumulate`
   - `tests/chat_turn_usage_test.ts :: turn usage: upstream usage chunks are parsed, not dropped — including usage-only chunks`
   - `tests/deadline_authority_test.ts :: deadline authority: upstream, stall, bench and specific-endpoint budgets`
   - `tests/delegation_token_test.ts :: 6. depth-1 enforced: delegated request cannot spawn sub-agents, even with a spoofed depth header`
@@ -77,6 +90,7 @@ TTFT racing, hedged upstream opens, self-sniffing SSE/JSON/plain-text delta deco
   - `tests/request_policy_test.ts :: only the upstream diagnostic is rejected, not legitimate TODO text`
   - `tests/specific_endpoints_test.ts :: model discovery route is admin-gated, JSON-only and never returns the key`
   - `tests/specific_endpoints_test.ts :: specific admin route is disabled without a configured secret and denies mismatched credentials`
+  - `tests/specific_endpoints_test.ts :: specific tier tries pairs in order, falls back only after all fail, and never leaks keys`
   - `tests/specific_endpoints_test.ts :: strict specific-only chat uses validated pair without contacting catalog servers (SSE and buffered)`
   - `tests/upstream_403_test.ts :: UI paints k.degradedNote in the message card and produces kind-specific headlines`
   - `tests/upstream_403_test.ts :: buildRotatedHeaders sends an honest API client UA, preserves provider UA overrides and auth`

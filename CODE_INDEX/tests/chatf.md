@@ -88,11 +88,11 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 
 ### `tests/chat_fastfail_followups_test.ts` (7 tests)
 
-Covers: `chat-completions`, `routing-mesh`, `agent-orchestration`, `upstream-dispatch`, `learning-kernel`, `agent-loop`, `persistence`
+Covers: `chat-completions`, `routing-mesh`, `agent-orchestration`, `upstream-dispatch`, `learning-kernel`, `persistence`
 
 - L37 `F3: reasoning mode defaults to 90s silence budget; explicit env wins` → `chat-completions`, `routing-mesh`, `agent-orchestration`
 - L63 `silence forward: registered per-attempt budget reaches readIdleBody` → `upstream-dispatch`, `routing-mesh`, `chat-completions`
-- L152 `F4: empty completions count consecutively — usable output resets the cap` → `chat-completions`, `learning-kernel`, `agent-loop`
+- L152 `F4: empty completions count consecutively — usable output resets the cap` → `chat-completions`, `learning-kernel`, `upstream-dispatch`
 - L172 `F8: dispatch exhaustion labels provider, not the tuple id` → `chat-completions`, `routing-mesh`, `learning-kernel`
 - L183 `F7: real checkpointNow adapter propagates the save-failure reason` → `chat-completions`, `persistence`, `learning-kernel`
 - L205 `F10: streamedToolCallsToPending keeps client-seen ids and partial args` → `chat-completions`
@@ -104,7 +104,7 @@ Covers: `chat-completions`, `upstream-dispatch`, `learning-kernel`, `routing-mes
 
 - L53 `silence budget defaults to 30s, honours env, rejects invalid values` → `chat-completions`, `upstream-dispatch`
 - L67 `hard bound defaults to 105s, honours env, rejects invalid values` → `chat-completions`
-- L81 `isUpstreamSilenceTimeout matches only the silence-budget abort` → `chat-completions`, `learning-kernel`
+- L81 `isUpstreamSilenceTimeout matches only the silence-budget abort` → `chat-completions`, `upstream-dispatch`, `learning-kernel`
 - L92 `hard bound aborts a run with no usable output as a timeout, not budget exhaustion` → `chat-completions`, `routing-mesh`, `agent-orchestration`
 - L124 `first usable output disarms the hard bound; the wall budget still governs` → `chat-completions`, `learning-kernel`, `routing-mesh`
 - L150 `hard bound is capped at the wall budget` → `chat-completions`, `routing-mesh`, `agent-orchestration`

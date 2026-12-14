@@ -16,7 +16,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 9 files.
 | `#98 ui/boost-run.js` | 5745 | 73 | 6 | — | — Provides globals: `boostResetBudgets, boostRunKey, boostRuns, boostSaveRun, boostSession, boostStart, boostStop` |
 | `#99 ui/boost-view.js` | 6512 | 65 | 4 | — | — Provides globals: `boostActivityRender, boostRenderConfig, boostRenderProfiles, boostRenderRun` |
 | `#100 ui/boost-events.js` | 5213 | 87 | 4 | `workspace-studio` | — Provides globals: `boostNotice, boostReadForm` |
-| `#107 ui/boot.js` | 3122 | 57 | 1 | `dashboard-shell` | BOOT // Provides globals: `storageBannerAutoDismiss` |
+| `#108 ui/boot.js` | 3122 | 57 | 1 | `dashboard-shell` | BOOT // Provides globals: `storageBannerAutoDismiss` |
 
 ## Symbols
 

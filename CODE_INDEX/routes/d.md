@@ -8,23 +8,23 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `routes/chat/dispatch.ts` | 13025 | 244 | 1 | `chat-completions` | First-token tier escalation and bounded bench-reset retry policy. Exports: `createChatDispatch` |
+| `routes/chat/dispatch.ts` | 13665 | 253 | 1 | `chat-completions` | First-token tier escalation and bounded bench-reset retry policy. Exports: `createChatDispatch` |
 | `routes/dispatch/degraded.ts` | 2665 | 83 | 4 | `wire-hygiene` | — Exports: `DegradedOpts, degradationMessage, degradedCompletion, degradedMeta, degradedSse` |
 
 ## Symbols
 
-### `routes/chat/dispatch.ts` (12.7 KB, 244 lines)
+### `routes/chat/dispatch.ts` (13.3 KB, 253 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `createChatDispatch` | function (exp) | 16–243 | 12049 | `createChatDispatch({ mode, ranked, safeRanked, builder, messages, completionOptions, master, tried, root, state }: { mode: RoutingMode; ranked: ScoredCandidate[]; safeRanked: (mod…` | `chat-completions`, `routing-mesh`, `upstream-dispatch` | benchResetWaitsMs, tierBudgetMs, classifyFailure, preferFailure, resetBenchedEndpoints, allSweepCandidates +8 | ← prepareChatSetup (routes/chat/setup.ts) · uses: ESCALATION_POLICY, SWEEP_POLICY, WIDE_POLICY, ?all, allSweepCandidates, ?before, benchResetWaitsMs, ?c |
+| `createChatDispatch` | function (exp) | 16–252 | 12689 | `createChatDispatch({ mode, ranked, safeRanked, builder, messages, completionOptions, master, tried, root, state }: { mode: RoutingMode; ranked: ScoredCandidate[]; safeRanked: (mod…` | `chat-completions`, `routing-mesh`, `upstream-dispatch` | benchResetWaitsMs, tierBudgetMs, classifyFailure, preferFailure, resetBenchedEndpoints, allSweepCandidates +8 | ← prepareChatSetup (routes/chat/setup.ts) · uses: ESCALATION_POLICY, SWEEP_POLICY, WIDE_POLICY, ?all, allSweepCandidates, ?before, benchResetWaitsMs, ?c |
 
 ### `routes/dispatch/degraded.ts` (2.6 KB, 83 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `degradationMessage` | function (exp) | 5–12 | 494 | `degradationMessage(attempts: number, endpoints: number, lastErr: string): string` | `wire-hygiene`, `upstream-dispatch` | classifyFailure, failureAdvice, sanitizeUpstreamError | ← degradedCompletion, degradedSse, test: UI paints k.degradedNote in the message card and produces kind-specific headlines (tests/upstream_403_test.ts), test: upstream errors and degraded notices never carry HTML tags or header blocks (tests/wire_guard_test.ts) · uses: classifyFailure, failureAdvice, sanitizeUpstreamError |
+| `degradationMessage` | function (exp) | 5–12 | 494 | `degradationMessage(attempts: number, endpoints: number, lastErr: string): string` | `wire-hygiene`, `upstream-dispatch`, `chat-completions` | classifyFailure, failureAdvice, sanitizeUpstreamError | ← degradedCompletion, degradedSse, test: UI paints k.degradedNote in the message card and produces kind-specific headlines (tests/upstream_403_test.ts), test: upstream errors and degraded notices never carry HTML tags or header blocks (tests/wire_guard_test.ts) · uses: classifyFailure, failureAdvice, sanitizeUpstreamError |
 | `DegradedOpts` | interface (exp) | 16–25 | 190 | `interface DegradedOpts` | `wire-hygiene` | — | — |
-| `degradedMeta` | function (exp) | 29–42 | 436 | `degradedMeta(o: DegradedOpts)` | `wire-hygiene`, `upstream-dispatch` | classifyFailure | ← degradedCompletion, degradedSse · uses: classifyFailure |
+| `degradedMeta` | function (exp) | 29–42 | 436 | `degradedMeta(o: DegradedOpts)` | `wire-hygiene`, `upstream-dispatch`, `chat-completions` | classifyFailure | ← degradedCompletion, degradedSse · uses: classifyFailure |
 | `degradedSse` | function (exp) | 47–63 | 610 | `degradedSse(o: DegradedOpts): string` | `wire-hygiene`, `chat-completions`, `learning-kernel` | degradationMessage, degradedMeta | ← streamChatSse (routes/chat/stream.ts), degradedCompletion |
-| `degradedCompletion` | function (exp) | 67–82 | 640 | `degradedCompletion(c: Context, o: DegradedOpts, headers: Record<string, string>): Response` | `wire-hygiene`, `chat-completions`, `learning-kernel` | degradationMessage, degradedMeta, degradedSse | ← POST /v1/chat/completions (routes/chat.ts), registerChat (routes/chat.ts), runBufferedChat (routes/chat/buffered.ts) · uses: SSE_HEADERS |
+| `degradedCompletion` | function (exp) | 67–82 | 640 | `degradedCompletion(c: Context, o: DegradedOpts, headers: Record<string, string>): Response` | `wire-hygiene`, `chat-completions`, `upstream-dispatch` | degradationMessage, degradedMeta, degradedSse | ← POST /v1/chat/completions (routes/chat.ts), registerChat (routes/chat.ts), runBufferedChat (routes/chat/buffered.ts) · uses: SSE_HEADERS |

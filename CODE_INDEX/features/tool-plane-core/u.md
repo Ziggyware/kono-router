@@ -4,9 +4,9 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
-- **Functions & symbols (12) by file:**
+- **Functions & symbols (13) by file:**
   - `util.ts`: `toolSkillsSnapshot` (L36–47), `toolPlaneTotals` (L51–62), `errText` (L179–179), `toolNamespace` (L212–218), `maxToolRounds` (L235–241), `toolPlaneEnabled` (L223–225), `classifyPromptIntent` (L127–154), `extractMessageText` (L93–123), `traceAttrs` (L246–253), `strictErrors` (L256–256)
-  - `toolbox/util.ts`: `contentId` (L84–86), `bytesToBase64` (L39–45)
+  - `toolbox/util.ts`: `contentId` (L84–86), `truncate` (L126–126), `bytesToBase64` (L39–45)
 - **Tests (3):**
   - `tests/ui_preferences_view_test.mjs :: settings reject malformed persisted color, choices and bounds`
   - `tests/ui_quality_test.ts :: settings exposes generation defaults and grouped, navigable preferences`

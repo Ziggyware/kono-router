@@ -137,7 +137,7 @@ export async function hedgedDispatch(
   // One in-flight attempt per provider: forces provider diversity and avoids self-inflicted 429s.
   const busy = new Set<string>();
   const live = new Set<AbortController>();
-  const attemptErrs: unknown[] = [];
+  const attemptErrs: Array<{ tupleId: string; cause: unknown }> = [];
   let settled = false;
   let hedgeTimer: ReturnType<typeof setTimeout> | undefined;
   let hedgeDelay = policy.hedgeMinMs;
@@ -239,7 +239,7 @@ export async function hedgedDispatch(
             return;
           }
           const cause = ctrl.signal.aborted ? ctrl.signal.reason : err;
-          attemptErrs.push(cause);
+          attemptErrs.push({ tupleId: cand.tupleId, cause });
           attempt.end("error", {
             outcome: /TIMEOUT/.test(errText(cause)) ? "timeout" : "failed",
             error: errText(cause).slice(0, 200),
@@ -262,7 +262,18 @@ export async function hedgedDispatch(
         if (i < 0) break;
         start(pending.splice(i, 1)[0]);
       }
-      if (live.size === 0) return fail(preferFailure(attemptErrs, new Error("No candidate produced a valid first token")));
+      if (live.size === 0) {
+        const failure = preferFailure(attemptErrs.map((a) => a.cause), new Error("No candidate produced a valid first token"));
+        // Per-tuple failure kinds ride the aggregated error so tier logic
+        // can tell a rate-limited tuple (retryable on another server/model)
+        // from one that failed auth/not_found in the same tier — classifying
+        // the whole tier by its dominant kind mis-benched 429'd tuples as
+        // non-transient and they were never re-tried.
+        try {
+          Object.defineProperty(failure, "tupleFailures", { value: attemptErrs, enumerable: false });
+        } catch { /* aggregate error still usable without it */ }
+        return fail(failure);
+      }
       if (pending.length > 0) hedgeTimer = setTimeout(launch, hedgeDelay);
     };
 

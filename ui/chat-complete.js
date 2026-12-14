@@ -29,14 +29,10 @@ function chatActivityText(activity, now) {
 function busy(on) { $("#csend").hidden = on; $("#cstop").hidden = !on; globalThis.wspKit?.onBusy?.(on); }
 // One-shot: the next reply runs the build gate even if it changes nothing (fix-errors).
 let gateAlways = false;
-// True only when the user pressed Stop for the current turn. A transport
-// AbortError must never be reported as "stopped" (see the catch in complete()).
+// True only when the user pressed Stop for the current turn.
 let userStopped = false;
-// App Builder's Generate (studio.js) sets this just before sendChat(): the
-// next complete() consumes it and runs as a builder request — fresh wire
-// context (the phased build prompt only), an explicit output budget, and
-// kono_builder for the server's deterministic builder policy. Length-
-// continuation state rides on the object; complete() clears the slot at once.
+// builderReq: studio's Generate sets this just before sendChat(); the next
+// complete() consumes it as a builder request and clears the slot at once.
 let builderReq = null;
 async function complete() {
   const breq = builderReq; builderReq = null;
@@ -67,12 +63,8 @@ async function complete() {
     max_tokens: chatTokenBudget(conv.messages.slice(0, i), sys, settings.autoCap),
     stream,
     ...($("#peffort").value ? { reasoning_effort: $("#peffort").value } : {}),
-    // Tools are supplied behind the scenes and the router runs the agent
-    // loop server-side. The dashboard never forwards client tool
-    // definitions and never asks the user to hand-feed tool results into
-    // the prompt. Read-only modes send the restricted kono_tools list and
-    // MUST NOT send tools:"auto" (that would override it) or a tools
-    // array (client tools merge in).
+    // Router runs the agent loop server-side; read-only modes send the
+    // restricted kono_tools list and must not send tools:"auto".
     ...($("#pauto").checked ? {
       ...(settings.readOnly
         ? { kono_tools: settings.toolNames, kono_rounds: settings.rounds, kono_gate: "off", kono_ask_user: true }
@@ -118,9 +110,7 @@ async function complete() {
   chatCtl = controller;
   busy(true);
   paint(el, m, i); // Show elapsed time even while waiting for response headers.
-  // Throttle holder for the periodic saveConv() calls inside streamInto
-  // (ui/chat-stream.js): one holder per attempt() so resumes keep the
-  // same throttle instead of re-saving on the first resumed chunk.
+  // Periodic saveConv() throttle holder for streamInto (one per attempt).
   const streamSave = { at: 0 };
   // One dispatch against the given wire messages, streamed into m. Split
   // out so a length-truncated builder reply continues into the SAME
@@ -131,7 +121,30 @@ async function complete() {
       m.content = chatAppendAt(m.content ?? '', text, offset);
       offset = new TextEncoder().encode(m.content).length;
     };
-    const res = await chatRequest("/v1/chat/completions", { method: "POST", body: { ...body, messages: wireMessages, ...(continuing ? { tools: [], kono_tools: false, kono_builder: false, tool_choice: "none", kono_gate: "off" } : {}) }, signal: controller.signal, raw: true });
+    // Transient HTTP errors / send failures before any response headers
+    // mean the host rejected or never received the request (e.g. a cold
+    // start 503) — resend with backoff instead of failing the turn.
+    // An HTTP error response is safe to retry: generation never started.
+    const TRANSIENT_HTTP = [408, 425, 429, 500, 502, 503, 504];
+    const sleepAbort = (ms) => new Promise((ok, no) => { const id = setTimeout(ok, ms); controller.signal.addEventListener("abort", () => { clearTimeout(id); no(controller.signal.reason); }, { once: true }); });
+    let res;
+    for (let sendTries = 0; ; sendTries++) {
+      try {
+        res = await chatRequest("/v1/chat/completions", { method: "POST", body: { ...body, messages: wireMessages, ...(continuing ? { tools: [], kono_tools: false, kono_builder: false, tool_choice: "none", kono_gate: "off" } : {}) }, signal: controller.signal, raw: true });
+      } catch (e) {
+        if (controller.signal.aborted || sendTries >= 5 || continuing || m.tool_calls?.length) throw e;
+        progress(`Connection failed sending the request; retrying send (${sendTries + 1}/5)…`);
+        repaint();
+        await sleepAbort(Math.min(15000, 1000 * 2 ** sendTries + Math.random() * 500));
+        continue;
+      }
+      if (!TRANSIENT_HTTP.includes(res.status) || sendTries >= 5) break;
+      const retryAfterSec = Number(res.headers.get("retry-after"));
+      await res.body?.cancel().catch(() => {});
+      progress(`Router/host returned HTTP ${res.status} before generation; retrying send (${sendTries + 1}/5)…`);
+      repaint();
+      await sleepAbort(Math.min(30000, Math.max(Number.isFinite(retryAfterSec) && retryAfterSec > 0 ? retryAfterSec * 1000 : 0, 1000 * 2 ** sendTries + Math.random() * 500)));
+    }
     activity.signalAt = performance.now();
     progress(stream ? 'Waiting for router updates' : 'Waiting for buffered response');
     repaint();
@@ -153,8 +166,7 @@ async function complete() {
       const degraded = degradedHeader || j.kono?.degraded === true;
       Object.assign(k, { ttft: j.telemetry?.observed_ttft_ms, finish: j.choices?.[0]?.finish_reason, tuple: j.kono?.tuple_id, provider: j.provider, degraded, attempts: j.kono?.attempts ?? j.kono?.endpoints_attempted, rounds: j.kono?.tool_rounds, executed: j.kono?.tools_executed });
       if (degraded) {
-        // A degraded body is a router status notice, never a model answer:
-        // keep it out of m.content so it is neither rendered as an answer nor replayed.
+        // Degraded body is a status notice, never a model answer: keep out of m.content.
         k.degradedNote = cleanErrorText(msg.content, 700);
         k.failureKind = j.kono?.failure_kind ?? k.failureKind;
         k.retryAfterSec = j.kono?.retry_after_sec ?? k.retryAfterSec;
@@ -179,10 +191,8 @@ async function complete() {
       // one object; see its header for what ctx carries.
       const streamCtx = { epoch, t0, activity, progress, repaint, append, signal: controller.signal, streamSave, degradedHeader, k, m };
       let pendingResume = await streamInto(res, true, streamCtx);
-      // A gateway cutoff checkpoints the run server-side; resume it under
-      // the same run id instead of replaying the prompt. Bounded by the
-      // Deadline auto-continuations preference, like client-side continuation.
-      // A failed resume surfaces its own error — never a silent partial turn.
+      // Gateway cutoff → resume under the same run id (bounded by the
+      // auto-continuations preference); a failed resume errors, no silent partial.
       let resumeRounds = 0;
       while (pendingResume) {
         const maxResumes = preferences.deadlineContinuations ?? 2;
@@ -196,12 +206,8 @@ async function complete() {
         progress(`Resuming checkpointed run ${runId} (${resumeRounds}/${maxResumes})`);
         repaint();
         let rres;
-        // Transient resume failures (gateway 502/503, host/upstream 429,
-        // network cut) are retryable: the checkpoint is saved server-side
-        // and the failed claim is released there, so waiting out the
-        // rate-limit window and re-claiming continues the same run — no
-        // prompt replay. 409 run_claimed polls until the old holder's
-        // claim lapses. Bounded: 5 waits, abortable, Retry-After honored.
+        // Transient resume failures are retryable: the checkpoint is saved
+        // and the failed claim released, so re-claiming continues the run.
         const resumeSleep = (ms) => new Promise((ok, no) => {
           const id = setTimeout(ok, ms);
           controller.signal.addEventListener("abort", () => { clearTimeout(id); no(controller.signal.reason); }, { once: true });
@@ -251,8 +257,6 @@ async function complete() {
         }
         pendingResume = await streamInto(rres, false, streamCtx);
       }
-      // streamInto returns undefined when a newer turn superseded this one;
-      // do not let the post-stream code below run for a dead turn.
       if (epoch !== chatGeneration) return;
     }
   };
@@ -263,8 +267,6 @@ async function complete() {
       catch (error) {
         // Never blindly replay tools: their side effects may already have happened.
         const deadlineResume = chatDeadlineError(error?.message) && retries < (preferences.deadlineContinuations ?? 2);
-        // Salvage: earlier executed tools are fine
-        // (continuation is text-only); only a pending tool call blocks.
         const pendingTools = Boolean(m.tool_calls?.length);
         if (controller.signal.aborted || epoch !== chatGeneration ||
             (deadlineResume && pendingTools) || !deadlineResume) throw error;
@@ -274,9 +276,6 @@ async function complete() {
         progress(`Deadline reached; text-only continuation ${retries + 1} at byte ${k.resumeByteOffset}`);
         activity.deadlines = null;
         repaint(); saveConv();
-        // Deadline with retained text continues the suffix; a deadline before
-        // any text arrived retries the same prompt text-only (tools stripped
-        // by attempt()'s continuing flag) instead of dying.
         resumeMessages = m.content
           ? [...body.messages, { role: 'assistant', content: m.content },
             { role: 'user', content: `Continue exactly after the retained assistant text (${k.resumeByteOffset} UTF-8 bytes). Output only the missing suffix, without repeating text, adding a preamble, or reopening fences. Do not execute or repeat tools.` }]
@@ -284,14 +283,13 @@ async function complete() {
       }
     }
     if (controller.signal.aborted) throw controller.signal.reason;
-    // A builder reply that hit the output ceiling continues in place: the
-    // model picks up from its own partial output, in the same message.
+    // Length-truncated builder replies continue in place, same message.
     while (breq && !k.error && k.finish === "length" && breq.continuations < 4) {
       breq.continuations++;
       k.finish = null;
       await attempt([...(sys ? [{ role: "system", content: sys }] : []), { role: "user", content: breq.prompt }, { role: "assistant", content: m.content ?? "" }, { role: "user", content: "Continue exactly where the output stopped. Do not repeat any content." }]);
     }
-    // Length continuation for ordinary chat (was builder-only), text-only.
+    // Length continuation for ordinary chat: text-only, same message.
     let lengthContinuations = 0;
     while (!breq && !k.error && !controller.signal.aborted && epoch === chatGeneration && k.finish === "length" && m.content && !m.tool_calls?.length && lengthContinuations < (preferences.deadlineContinuations ?? 2)) {
       lengthContinuations++;
@@ -302,16 +300,11 @@ async function complete() {
     }
   } catch (e) {
     k.partial = Boolean(textOf(m.content).trim() || m.tool_calls?.length);
-    // Only a real Stop press is "stopped". A transport AbortError (or a
-    // stream cut) is a connection failure, never a user action — and a
-    // server stall is never "stopped" either.
+    // Only a real Stop press is "stopped"; transport aborts are failures.
     const aborted = controller.signal.aborted || e?.name === "AbortError";
     const message = userStopped ? "stopped"
       : aborted ? "Connection to the router was lost while streaming — the stream was cut before completion, not stopped by you. Retry to continue."
       : (e?.message || "Chat request failed");
-    // No read-idle branch: its help text pointed at env vars and settings
-    // the revamp removed (see the revamp test "timeoutHelp names no dead
-    // env vars" — a read-idle error carries no timeoutHelp at all).
     if (chatDeadlineError(message) && message !== "stopped") {
       k.timeoutHelp = 'The server run wall budget ended this reply (KONO_RUN_WALL_BUDGET_MS). It usually continues on its own — see "Auto-continue after the answer is cut short" in Settings. The budget lives on the server, not in this browser.';
     }
@@ -322,9 +315,7 @@ async function complete() {
   const degradedOnly = Boolean(k.degraded) && !textOf(m.content).trim() && !m.tool_calls?.length;
   if (degradedOnly) {
     k.error ||= degradedHeadline(k);
-    // Drop the empty placeholder from conversation history so the status notice
-    // is never saved or sent back to a model as a prior assistant turn. The
-    // painted card stays on screen with a working retry button.
+    // Keep the status notice out of conversation history / future context.
     if (conv.messages[i] === m) conv.messages.splice(i, 1);
     m.content = "";
     m.reasoning_content = "";
@@ -341,12 +332,9 @@ async function complete() {
   saveConv(); updateModelHint();
   globalThis.refreshRunsBanner?.();
   if (k.degraded) toast(degradedHeadline(k), true);
-  // Files the agent wrote this turn show up in the workspace without waiting for the poll.
   const probePromise = k.touched ? wspProbe() : (wsp.open ? wsRefresh(true) : null);
   if (!degradedOnly && !k.partial) globalThis.wspKit?.onTurnDone?.(k, m, probePromise);
-  // The dashboard declares no client tools: any call reaching it is the router's, so run it — never ask.
-  // Exception: ask_user is the human's to answer, never auto-executed;
-  // a held question resolves through its card, not /v1/tools/execute.
+  // Router-owned calls auto-execute; ask_user never does (its card owns it).
   const autoCalls = (m.tool_calls ?? []).filter((t) => (t.function?.name ?? t.name) !== 'ask_user');
   if (!k.error && autoCalls.length && !answeredIds(i).size && autoToolTurns++ < 4) {
     // Hold auto-fix while client tool answers lead straight into another completion.

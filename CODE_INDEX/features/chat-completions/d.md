@@ -5,7 +5,7 @@
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
 - **Functions & symbols (11) by file:**
-  - `routes/chat/dispatch.ts`: `createChatDispatch` (L16–243)
+  - `routes/chat/dispatch.ts`: `createChatDispatch` (L16–252)
   - `routes/dispatch/degraded.ts`: `degradedCompletion` (L67–82)
   - `tool-plane/disabled.ts`: `setToolDisabledDurable` (L159–201), `refreshDisabledTools` (L107–114)
   - `toolbox/compute/data.ts`: `dataTool` (L7–151)

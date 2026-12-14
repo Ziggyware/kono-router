@@ -86,7 +86,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 8 files.
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `WspReplyCode` | const | 3–40 | 1723 | `WspReplyCode = { path(value) { if (!value \|\| /[\\:\x00-\x1f]/.test(value) \|\| value.startsWith('/')) retu…` | `workspace-studio` | — | ← wspHarvestBlocks |
-| `WspReplyCode.path` | method | 4–10 | 315 | `path(value)` | `workspace-studio`, `workspace-vfs`, `chat-completions` | — | ← roleFor (code-index/collect.ts), codeDependencies (code-index/mcp.ts), resolveIndexedFile (code-index/mcp.ts), shardDirOf (code-index/shards.ts) +35 |
+| `WspReplyCode.path` | method | 4–10 | 315 | `path(value)` | `workspace-studio`, `workspace-vfs`, `chat-completions` | — | ← roleFor (code-index/collect.ts), codeDependencies (code-index/mcp.ts), resolveIndexedFile (code-index/mcp.ts), shardDirOf (code-index/shards.ts) +37 |
 | `WspReplyCode.label` | method | 11–16 | 393 | `label(before)` | `workspace-studio`, `workspace-vfs`, `dashboard-shell` | WspReplyCode.path | ← createSnapshot (toolbox/files/checkpoint.ts), foldMount (ui/ui2-notches.js), wspHarvestBlocks |
 | `WspReplyCode.blocks` | method (gen) | 17–34 | 770 | `*blocks(source)` | `workspace-studio`, `agent-orchestration`, `dashboard-shell` | — | ← buildRequest (host/build.ts), collectPrompt (host/build.ts), test: studio harvest: splits reply code blocks and wires html/css/js together (tests/workspace_studio_test.ts), toMarkdown (toolbox/web/extract.ts) +2 |
 | `WspReplyCode.relative` | method | 35–39 | 211 | `relative(from, to)` | `workspace-studio` | — | ← walk (code-index/collect.ts), wspHarvestBlocks |

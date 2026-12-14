@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
 | `routes/chat/patch-gate.ts` | 9271 | 212 | 10 | `chat-completions` | Apply/reject hold gate for model-proposed patches (visibility-and-control packet). Today the agent executes fs_patch/fs_write the moment the model emits them. Exports: `PATCH_DECISION_TTL_MS, PATCH_GATE_TOOLS, PatchCall, PatchDecision, PatchProposal, isPatchGateTool, mergeGatedOutcome, partitionPatchCalls`… |
-| `routes/pages.ts` | 13745 | 259 | 9 | `pages-security` | routes/pages.ts — Pages route registrations extracted from main.ts. // main.ts calls registerPages() at the position of this area's first route, preserving registration order. Exports: `FORGE_DOCS_HTML, PRICING_HTML, registerPages` |
+| `routes/pages.ts` | 14660 | 280 | 10 | `pages-security` | routes/pages.ts — Pages route registrations extracted from main.ts. // main.ts calls registerPages() at the position of this area's first route, preserving registration order. Exports: `FORGE_DOCS_HTML, PRICING_HTML, registerPages` |
 
 ## Symbols
 
@@ -33,18 +33,20 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | `patchRejectionContent` | function (exp) | 166–171 | 338 | `patchRejectionContent(name: string, path: string): string` | `chat-completions` | — | ← mergeGatedOutcome, test: patch gate: full flow — reject leaves the file untouched, apply lands the change (tests/chat_patch_gate_test.ts) |
 | `mergeGatedOutcome` | function (exp) | 177–211 | 1432 | `mergeGatedOutcome(outcome: ToolRoundOutcome, roundCalls: Array<{ id: string; name: string; arguments: string }>, decisions: Map<string, PatchDecision>): ToolRoundOutcome` | `chat-completions`, `tool-plane-core` | patchRejectionContent, Parser.parse | ← runStreamToolRound (routes/chat/stream-tools.ts), test: patch gate: merge splices rejections back in call order with PATCH_REJECTED (tests/chat_patch_gate_test.ts) · uses: ?e |
 
-### `routes/pages.ts` (13.4 KB, 259 lines)
+### `routes/pages.ts` (14.3 KB, 280 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `PRICING_HTML` | const (exp) | 13–73 | 2406 | `PRICING_HTML = `<!DOCTYPE html> <html lang="en"> <head> <meta charset="utf-8"> <meta name="viewport" con…` | `pages-security` | — | — |
-| `FORGE_DOCS_HTML` | const (exp) | 77–176 | 8077 | `FORGE_DOCS_HTML = `<!DOCTYPE html> <html lang="en"> <head> <meta charset="utf-8"> <meta name="viewport" con…` | `pages-security` | — | — |
-| `registerPages` | function (exp) | 178–258 | 2731 | `registerPages()` | `pages-security`, `routing-mesh`, `tool-plane-core` | buildHealthPayload, loadTextFile, editorCompilerAsset, honoApp, req | uses: EDITOR_BROWSER_LIBRARY_ASSET, EDITOR_COMPILER_ASSET, EDITOR_DOM_LIBRARY_ASSET, EDITOR_LIBRARY_ASSET, buildHealthPayload, ?c, editorCompilerAsset, ?file |
-| `GET /pricing` | route | 181–185 | 170 | `honoApp.get("/pricing", …)` | `pages-security` | — | — |
-| `GET /forge-docs` | route | 188–192 | 176 | `honoApp.get("/forge-docs", …)` | `pages-security` | — | — |
-| `GET /` | route | 196–204 | 270 | `honoApp.get("/", …)` | `routing-mesh`, `pages-security` | loadTextFile | uses: loadTextFile |
-| `GET /ui/:file` | route | 208–223 | 737 | `honoApp.get("/ui/:file", …)` | `dashboard-shell`, `pages-security`, `routing-mesh` | loadTextFile, editorCompilerAsset, req | uses: EDITOR_BROWSER_LIBRARY_ASSET, EDITOR_COMPILER_ASSET, EDITOR_DOM_LIBRARY_ASSET, EDITOR_LIBRARY_ASSET, editorCompilerAsset, loadTextFile |
-| `GET /CHANGES.md` | route | 226–235 | 270 | `honoApp.get("/CHANGES.md", …)` | `pages-security`, `routing-mesh` | loadTextFile | uses: loadTextFile |
-| `GET /component-map.json` | route | 242–251 | 289 | `honoApp.get("/component-map.json", …)` | `routing-mesh`, `pages-security` | loadTextFile | uses: loadTextFile |
-| `GET /admin` | route | 254–254 | 55 | `honoApp.get("/admin", …)` | `pages-security` | — | — |
-| `GET /health` | route (async) | 257–257 | 71 | `honoApp.get("/health", …)` | `pages-security`, `routing-mesh`, `tool-plane-core` | buildHealthPayload | uses: buildHealthPayload |
+| `stampCache` | const | 14–14 | 38 | `stampCache = new Map<string, string>()` | `pages-security` | — | ← stampedIndex |
+| `stampedIndex` | function | 15–28 | 493 | `stampedIndex(): string \| null` | `pages-security`, `routing-mesh` | contentHash, loadTextFile, stampCache | ← GET /, registerPages · uses: contentHash, loadTextFile |
+| `PRICING_HTML` | const (exp) | 34–94 | 2406 | `PRICING_HTML = `<!DOCTYPE html> <html lang="en"> <head> <meta charset="utf-8"> <meta name="viewport" con…` | `pages-security` | — | — |
+| `FORGE_DOCS_HTML` | const (exp) | 98–197 | 8077 | `FORGE_DOCS_HTML = `<!DOCTYPE html> <html lang="en"> <head> <meta charset="utf-8"> <meta name="viewport" con…` | `pages-security` | — | — |
+| `registerPages` | function (exp) | 199–279 | 2767 | `registerPages()` | `pages-security`, `routing-mesh`, `tool-plane-core` | buildHealthLite, buildHealthPayload, loadTextFile, editorCompilerAsset, stampedIndex, honoApp +1 | uses: EDITOR_BROWSER_LIBRARY_ASSET, EDITOR_COMPILER_ASSET, EDITOR_DOM_LIBRARY_ASSET, EDITOR_LIBRARY_ASSET, buildHealthLite, buildHealthPayload, ?c, editorCompilerAsset |
+| `GET /pricing` | route | 202–206 | 170 | `honoApp.get("/pricing", …)` | `pages-security` | — | — |
+| `GET /forge-docs` | route | 209–213 | 176 | `honoApp.get("/forge-docs", …)` | `pages-security` | — | — |
+| `GET /` | route | 217–225 | 258 | `honoApp.get("/", …)` | `pages-security` | stampedIndex | — |
+| `GET /ui/:file` | route | 229–244 | 737 | `honoApp.get("/ui/:file", …)` | `pages-security`, `dashboard-shell`, `routing-mesh` | loadTextFile, editorCompilerAsset, req | uses: EDITOR_BROWSER_LIBRARY_ASSET, EDITOR_COMPILER_ASSET, EDITOR_DOM_LIBRARY_ASSET, EDITOR_LIBRARY_ASSET, editorCompilerAsset, loadTextFile |
+| `GET /CHANGES.md` | route | 247–256 | 270 | `honoApp.get("/CHANGES.md", …)` | `pages-security`, `routing-mesh` | loadTextFile | uses: loadTextFile |
+| `GET /component-map.json` | route | 263–272 | 289 | `honoApp.get("/component-map.json", …)` | `pages-security`, `routing-mesh` | loadTextFile | uses: loadTextFile |
+| `GET /admin` | route | 275–275 | 55 | `honoApp.get("/admin", …)` | `pages-security` | — | — |
+| `GET /health` | route (async) | 278–278 | 119 | `honoApp.get("/health", …)` | `tool-plane-core`, `pages-security`, `dashboard-shell` | buildHealthLite, buildHealthPayload, req | uses: buildHealthLite, buildHealthPayload |

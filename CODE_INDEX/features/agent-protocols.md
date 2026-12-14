@@ -20,12 +20,13 @@ Adapters over in-process dispatch: Model Context Protocol (/mcp), Agent-to-Agent
   - `routes/protocols/a2a.ts`: `runTask` (L55–108), `prepareSend` (L113–146), `a2aSend` (L148–154), `loadOwnedTask` (L254–260), `handleA2a` (L262–299), `loadTask` (L34–37), `persistTask` (L29–32), `a2aResubscribe` (L207–250), `a2aSendStream` (L158–203), `publicTask` (L39–50), `RUNNERS` (L27–27), `AgentTask` (L13–25)
   - `routes/protocols/mcp.ts`: `handleMcp` (L9–57)
   - `routes/protocols/responses.ts`: `handleResponses` (L66–105), `registerAgentProtocols` (L194–201), `responsesStream` (L110–192), `POST /mcp` (L196–196), `POST /a2a` (L199–199), `GET /mcp` (L197–198), `GET /.well-known/agent-card.json` (L195–195), `responsesObject` (L15–34), `POST /v1/responses` (L200–200), `responsesMessages` (L39–64), `DEGRADED_ERROR` (L36–36)
-  - `routes/protocols/shared.ts`: `internalCall` (L23–39), `ownerKey` (L95–107), `rpcOk` (L112–114), `rpcErr` (L115–117), `parseRpc` (L121–132), `authGate` (L67–79), `isNotification` (L137–139), `TERMINAL_STATES` (L14–14), `isDegraded` (L43–45), `handleAgentCard` (L144–162), `timingSafeEqual` (L48–55), `shaHex` (L81–84), `Ctx` (L7–7), `Json` (L9–9), `DAY_MS` (L11–11), `TASK_KEY` (L12–12), `RESPONSE_KEY` (L13–13), `JSON_HEADERS` (L15–15)
+  - `routes/protocols/shared.ts`: `internalCall` (L23–39), `ownerKey` (L95–113), `rpcOk` (L118–120), `rpcErr` (L121–123), `parseRpc` (L127–138), `authGate` (L67–79), `isNotification` (L143–145), `TERMINAL_STATES` (L14–14), `isDegraded` (L43–45), `handleAgentCard` (L150–168), `timingSafeEqual` (L48–55), `shaHex` (L81–84), `Ctx` (L7–7), `Json` (L9–9), `DAY_MS` (L11–11), `TASK_KEY` (L12–12), `RESPONSE_KEY` (L13–13), `JSON_HEADERS` (L15–15)
   - `engine/mesh/delegation.ts`: `isDelegationTokenFormat` (L158–160)
-  - `routes/rag.ts`: `POST /v1/rag/backfill` (L188–245)
+  - `routes/rag.ts`: `POST /v1/rag/backfill` (L189–247)
   - `toolbox/peers.ts`: `ALLOWED` (L5–8)
-- **Tests (4):**
+- **Tests (5):**
   - `tests/agent_protocols_test.ts :: GET /.well-known/agent-card.json advertises KONO and its skills`
   - `tests/agent_protocols_test.ts :: MCP initialize negotiates protocol 2025-03-26 and names the server kono`
   - `tests/agent_protocols_test.ts :: MCP notification (tools/call without id) returns 202 and is not executed`
   - `tests/agent_protocols_test.ts :: MCP tools/list mirrors /v1/tools with input schemas`
+  - `tests/chat_runs_resume_test.ts :: runs: a failed resume claim can be released so an immediate retry is not locked out for 60s`

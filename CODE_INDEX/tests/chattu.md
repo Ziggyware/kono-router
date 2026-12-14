@@ -29,12 +29,12 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 ### `tests/chat_turn_usage_test.ts` (7 tests)
 
-Covers: `chat-completions`, `learning-kernel`, `agent-loop`, `upstream-dispatch`
+Covers: `chat-completions`, `learning-kernel`, `upstream-dispatch`
 
 - L26 `turn usage: the estimator is chars/4, the same rule the learning path uses` → `chat-completions`
 - L34 `turn usage: prompt size is the real serialized request the model saw` → `chat-completions`
 - L40 `turn usage: estimate labels itself estimated and cost unknown` → `chat-completions`
 - L50 `turn usage: provider usage replaces the estimate for the side it covers` → `chat-completions`
-- L69 `turn usage: tracker bills each generation's prompt once and accumulates completion` → `chat-completions`, `learning-kernel`, `agent-loop`
-- L83 `turn usage: tracker lets provider usage replace the estimate, and buffered results accumulate` → `chat-completions`, `learning-kernel`, `agent-loop`
+- L69 `turn usage: tracker bills each generation's prompt once and accumulates completion` → `chat-completions`, `learning-kernel`, `upstream-dispatch`
+- L83 `turn usage: tracker lets provider usage replace the estimate, and buffered results accumulate` → `chat-completions`, `learning-kernel`, `upstream-dispatch`
 - L98 `turn usage: upstream usage chunks are parsed, not dropped — including usage-only chunks` → `chat-completions`, `upstream-dispatch`

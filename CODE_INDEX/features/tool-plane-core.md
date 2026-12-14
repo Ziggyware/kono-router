@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 
 First-class tool registry, vendor wire projections (OpenAI/Anthropic/Gemini), graded argument-repair ladder, JSON Schema 2020-12 validation/coercion, text tool-call parsing, sandboxed execution, call partitioning and tool skill memory.
 
-- **Entry points:** `POST /v1/tools/execute`, `GET /v1/tools`, `executeToolCalls()`, `validateJson()`, `DELETE /v1/rag/collections/:name`, `DELETE /v1/tools/:name/parameter-defaults`, `DELETE /v1/tools/forge/:name`, `GET /v1/storage/status`, `GET /v1/tools/:name/lineage`, `GET /v1/tools/:name/parameter-defaults`, `GET /v1/tools/disabled`, `GET /v1/tools/speciation`
+- **Entry points:** `POST /v1/tools/execute`, `GET /v1/tools`, `executeToolCalls()`, `validateJson()`, `DELETE /v1/rag/collections/:name`, `DELETE /v1/tools/:name/parameter-defaults`, `DELETE /v1/tools/forge/:name`, `GET /health`, `GET /v1/storage/status`, `GET /v1/tools/:name/lineage`, `GET /v1/tools/:name/parameter-defaults`, `GET /v1/tools/disabled`
 - **Related features:** `chat-completions`, `speciation`, `dashboard-shell`, `toolbox-builtins`, `learning-kernel`
 - **Files (32):**
   - `routes/tools.ts` — primary module
@@ -31,9 +31,9 @@ First-class tool registry, vendor wire projections (OpenAI/Anthropic/Gemini), gr
   - `engine/mesh/forged.ts` — primary feature of forgedMapKey
   - `tool-plane/helpers.ts` — primary module
   - `engine/dispatch/normalize.ts` — primary feature of toolCaps
+  - `routes/rag.ts` — primary feature of runTool
   - `schema/validate.ts` — primary module
   - `engine/dispatch/skills.ts` — primary feature of toolSkillRecordsFor
-  - `routes/rag.ts` — primary feature of runTool
   - `routes/compile.ts` — primary feature of registerCompile
   - `engine/mesh/delegation.ts` — primary feature of isDelegationBearer
   - `tools-schema.ts` — primary module
@@ -43,10 +43,10 @@ First-class tool registry, vendor wire projections (OpenAI/Anthropic/Gemini), gr
   - `ui/tools-table.js` — primary module
   - `ui/tools-workbench.js` — primary module
   - `routes/dispatch/guard.ts` — primary feature of declaredToolNames
-- **Functions & symbols (422) and tests (409)** are split by file-name prefix so a small change only re-uploads one sub-shard:
+- **Functions & symbols (431) and tests (423)** are split by file-name prefix so a small change only re-uploads one sub-shard:
   - [`a.md`](tool-plane-core/a.md) — 1632 bytes
-  - [`b.md`](tool-plane-core/b.md) — 1986 bytes
-  - [`c.md`](tool-plane-core/c.md) — 15572 bytes
+  - [`b.md`](tool-plane-core/b.md) — 2320 bytes
+  - [`c.md`](tool-plane-core/c.md) — 15677 bytes
   - [`d.md`](tool-plane-core/d.md) — 4611 bytes
   - [`e.md`](tool-plane-core/e.md) — 3014 bytes
   - [`f.md`](tool-plane-core/f.md) — 2535 bytes
@@ -58,10 +58,10 @@ First-class tool registry, vendor wire projections (OpenAI/Anthropic/Gemini), gr
   - [`m.md`](tool-plane-core/m.md) — 1792 bytes
   - [`n.md`](tool-plane-core/n.md) — 2142 bytes
   - [`o.md`](tool-plane-core/o.md) — 1087 bytes
-  - [`p.md`](tool-plane-core/p.md) — 2102 bytes
-  - [`r.md`](tool-plane-core/r.md) — 5257 bytes
-  - [`s.md`](tool-plane-core/s.md) — 3576 bytes
+  - [`p.md`](tool-plane-core/p.md) — 2152 bytes
+  - [`r.md`](tool-plane-core/r.md) — 6671 bytes
+  - [`s.md`](tool-plane-core/s.md) — 3577 bytes
   - [`t.md`](tool-plane-core/t.md) — 14109 bytes
-  - [`u.md`](tool-plane-core/u.md) — 1097 bytes
+  - [`u.md`](tool-plane-core/u.md) — 1122 bytes
   - [`v.md`](tool-plane-core/v.md) — 986 bytes
   - [`w.md`](tool-plane-core/w.md) — 4021 bytes

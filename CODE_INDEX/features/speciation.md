@@ -28,7 +28,7 @@ Evolves forged-tool variants (harden, specialize, param, LLM rewrite) through pr
   - `engine/speciation/select.ts`: `applyPromotion` (L46–75), `evaluateLineage` (L79–113), `promoteVariantManual` (L116–132), `retireVariantById` (L134–144), `setPin` (L146–152), `promotionDecision` (L33–44), `lineageNamespace` (L16–24)
   - `engine/speciation/store.ts`: `speciationConfig` (L40–51), `speciationEnabled` (L53–55), `LINEAGES` (L61–61), `VARIANTS` (L62–62), `VARIANT_SKILLS` (L63–63), `lineageKey` (L76–79), `lineageKvKey` (L80–83), `variantSkillKey` (L88–91), `refreshSpeciation` (L93–116), `hydrateSpeciation` (L121–128), `saveLineage` (L134–138), `saveVariant` (L140–145), `getLineage` (L147–151), `ensureLineage` (L185–201), `recordManualVariant` (L206–221), `cleanupLineage` (L224–243), `defToVariant` (L161–182), `getVariant` (L153–155), `variantKvKey` (L84–87), `COMPILED` (L64–64), `variantIdFor` (L157–159), `envNum` (L33–37), `TOOL_VARIANT_PREFIX` (L15–15), `TOOL_LINEAGE_PREFIX` (L16–16), `VARIANT_SKILL_PREFIX` (L17–17), `EVOLUTION_PREFIX` (L18–18), `SpeciationConfig` (L20–29), `speciationHydratedAt` (L65–65), `speciationRefresh` (L66–66)
   - `engine/speciation/views.ts`: `lineageView` (L16–50), `speciationOverview` (L52–70), `runEvolutionCycle` (L93–139), `selectTargets` (L76–91)
-  - `routes/tools.ts`: `registerToolsRoutes` (L70–399), `GET /v1/tools/:name/lineage` (L301–304), `POST /v1/tools/:name/variants/:variant_id/retire` (L319–322), `POST /v1/tools/:name/evolve` (L307–310), `GET /v1/tools/speciation` (L296–298), `POST /v1/tools/:name/variants/:variant_id/promote` (L313–316), `DELETE /v1/tools/forge/:name` (L280–288)
+  - `routes/tools.ts`: `registerToolsRoutes` (L71–402), `GET /v1/tools/:name/lineage` (L302–305), `POST /v1/tools/:name/variants/:variant_id/retire` (L320–323), `POST /v1/tools/:name/evolve` (L308–311), `GET /v1/tools/speciation` (L297–299), `POST /v1/tools/:name/variants/:variant_id/promote` (L314–317), `DELETE /v1/tools/forge/:name` (L281–289)
   - `tool-plane/registry.ts`: `normalizeToolName` (L73–75), `resolveTool` (L210–250), `getTool` (L199–202), `registerTool` (L87–103), `listTools` (L154–177), `unregisterTool` (L113–139), `defineTool` (L79–83), `toolNamespaceOf` (L180–187), `toolExistsInAnyNamespace` (L191–195)
   - `toolbox/store.ts`: `normalizeNamespace` (L18–21)
   - `tool-plane/disabled.ts`: `setToolDisabledDurable` (L159–201), `refreshDisabledTools` (L107–114), `isToolDisabled` (L126–128), `canonicalDisabledName` (L118–120), `refreshDisabledToolsFromKv` (L71–100), `listDisabledTools` (L204–206)
@@ -45,12 +45,13 @@ Evolves forged-tool variants (harden, specialize, param, LLM rewrite) through pr
   - `tools-text.ts`: `isPlainObject` (L10–12)
   - `tool-plane/call-parser.ts`: `parseStructuredToolCall` (L123–182)
   - `ui/viz-dag.js`: `VDAG_STATUS_COLOR` (L13–13)
-- **Tests (110):**
+- **Tests (111):**
   - `tests/admin_fail_closed_test.ts :: KV write failure still applies in-process and reports durable: false`
   - `tests/admin_fail_closed_test.ts :: a KV refresh never clobbers an in-process disable/enable`
   - `tests/admin_fail_closed_test.ts :: admin routes fail closed when ADMIN_SECRET is unset, empty, or whitespace`
   - `tests/admin_fail_closed_test.ts :: disable applies to the next agent-loop dispatch immediately; enable restores it; KV persists`
   - `tests/admin_fail_closed_test.ts :: wrong secret is refused, correct secret is allowed, refusal leaks nothing`
+  - `tests/bandwidth_test.ts :: response cache hits, auth-scoped keys, bust works`
   - `tests/boost_workspace_test.ts :: ws_check candidate validates the real project without writes and refuses stale/hostile input`
   - `tests/build_loop_test.ts :: agent_team: runs sub-agents concurrently, reports each, and never nests`
   - `tests/build_loop_test.ts :: app_test: with no browser runner it says so instead of hanging`

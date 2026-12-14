@@ -8,11 +8,11 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `routes/dispatch/hedge.ts` | 11684 | 272 | 2 | `upstream-dispatch` | — Exports: `Dispatched, ESCALATION_POLICY, HEDGE, HedgeHooks, HedgePolicy, SWEEP_POLICY, WIDE_POLICY, combineSignals`… |
+| `routes/dispatch/hedge.ts` | 12359 | 283 | 2 | `upstream-dispatch` | — Exports: `Dispatched, ESCALATION_POLICY, HEDGE, HedgeHooks, HedgePolicy, SWEEP_POLICY, WIDE_POLICY, combineSignals`… |
 
 ## Symbols
 
-### `routes/dispatch/hedge.ts` (11.4 KB, 272 lines)
+### `routes/dispatch/hedge.ts` (12.1 KB, 283 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -24,4 +24,4 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | `combineSignals` | function (exp) | 99–101 | 113 | `combineSignals(a: AbortSignal, b: AbortSignal): AbortSignal` | `upstream-dispatch`, `chat-completions` | — | ← createChatDispatch (routes/chat/dispatch.ts) |
 | `Dispatched` | interface (exp) | 105–108 | 78 | `interface Dispatched` | `upstream-dispatch` | — | — |
 | `HedgeHooks` | interface (exp) | 115–115 | 80 | `interface HedgeHooks` | `upstream-dispatch` | — | — |
-| `hedgedDispatch` | function (exp async) | 117–271 | 6842 | `async hedgedDispatch(order: ScoredCandidate[], mode: RoutingMode, messages: Array<{ role: string; content: unknown }>, options: CompletionOptions, master: AbortSignal, tried: Set<…` | `chat-completions`, `upstream-dispatch`, `routing-mesh` | hedgeDelayMs, killCeilMs, killFloorMs, preferFailure, registerUpstreamSilenceBudget, registerUpstreamStallHook +7 | ← createChatDispatch (routes/chat/dispatch.ts) · uses: ?attempt, ?c, ?cand, ?ctrl, errText, ?fail, hedgeDelayMs, hedgePlan |
+| `hedgedDispatch` | function (exp async) | 117–282 | 7517 | `async hedgedDispatch(order: ScoredCandidate[], mode: RoutingMode, messages: Array<{ role: string; content: unknown }>, options: CompletionOptions, master: AbortSignal, tried: Set<…` | `chat-completions`, `upstream-dispatch`, `routing-mesh` | hedgeDelayMs, killCeilMs, killFloorMs, preferFailure, registerUpstreamSilenceBudget, registerUpstreamStallHook +7 | ← createChatDispatch (routes/chat/dispatch.ts) · uses: ?a, ?attempt, ?c, ?cand, ?ctrl, errText, ?fail, hedgeDelayMs |

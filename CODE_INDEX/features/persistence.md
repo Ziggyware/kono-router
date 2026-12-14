@@ -20,15 +20,16 @@ Storage selection (Turso/libSQL external store → Deno KV → in-memory fallbac
   - `state.ts`: `kv` (L133–133), `honoApp` (L207–207), `L1_CACHE` (L144–144), `VIRTUAL_TUPLES` (L152–152), `ARM_CELLS` (L181–181), `LESSONS` (L187–187), `LEARNING_CELLS` (L178–178), `ARM_DEFS` (L184–184), `kvSelection` (L100–132), `KV_STORAGE_STATUS` (L135–140), `FORGED_TOOLS` (L193–193), `TOOL_SKILLS` (L159–159), `MemEntry` (L19–19), `createMemoryKv` (L20–99), `LEARN_ARM_DEF_PREFIX` (L162–162), `LEARN_DECISION_PREFIX` (L165–165), `DECISION_TTL_MS` (L168–168), `TENANT_EVIDENCE_MIN` (L171–171), `MAX_LEARN_CELLS` (L174–174), `UNIVERSAL_MODEL_ALIAS` (L199–199), `SSE_HEADERS` (L203–203), `FREE_TIER_DAILY` (L219–219), `IMAGE_BLOCKED` (L242–242), `IMAGE_MODELS` (L233–237)
   - `engine/core.ts`: `atomicUpdateModelOrCreate` (L51–66), `atomicUpdateModel` (L24–44), `freeTierConsume` (L164–174)
   - `hydrate.ts`: `refreshLearning` (L89–122), `refreshL1Cache` (L26–51), `refreshForgedTools` (L147–183)
-  - `toolbox/rag-backfill.ts`: `createBackfillJob` (L124–167), `defaultCatalogRows` (L196–220), `defaultSkillRecords` (L222–241)
   - `engine/dispatch/skills.ts`: `atomicUpdateToolSkill` (L58–83)
+  - `toolbox/rag-backfill.ts`: `defaultCatalogRows` (L196–220), `defaultSkillRecords` (L222–241)
   - `engine/specific-endpoints.ts`: `SpecificEndpointRegistry.check` (L95–95)
-  - `routes/tools.ts`: `GET /v1/tools/:name/parameter-defaults` (L137–145), `POST /v1/tools/:name/parameter-defaults` (L147–156), `DELETE /v1/tools/:name/parameter-defaults` (L158–166)
+  - `main.ts`: `isGenuineInternalContinuation` (L81–87)
+  - `routes/tools.ts`: `GET /v1/tools/:name/parameter-defaults` (L138–146), `POST /v1/tools/:name/parameter-defaults` (L148–157), `DELETE /v1/tools/:name/parameter-defaults` (L159–167)
   - `toolbox/team.ts`: `parseAgentReport` (L64–94)
   - `routes/feedback.ts`: `registerFeedback` (L18–72)
   - `engine/providers/sync.ts`: `seedVirtualRecords` (L85–128)
   - `tool-plane/disabled.ts`: `refreshDisabledToolsFromKv` (L71–100)
-  - `toolbox/rag-backfill-runs.ts`: `defaultListRuns` (L51–133)
+  - `toolbox/rag-backfill-runs.ts`: `defaultListRuns` (L52–134)
   - `engine/learning.ts`: `compactLearningCells` (L166–177)
   - `engine/mesh/forged.ts`: `retireForgedTool` (L368–380), `forgeTool` (L351–357)
   - `engine/speciation/views.ts`: `runEvolutionCycle` (L93–139), `selectTargets` (L76–91)
@@ -46,7 +47,7 @@ Storage selection (Turso/libSQL external store → Deno KV → in-memory fallbac
   - `ui/traces.js`: `trParseJson` (L69–74)
   - `routes/chat/ask-user-gate.ts`: `openQuestion` (L122–153)
   - `learning/thompson.ts`: `DEFAULT_STRATEGY_ARMS` (L118–124)
-- **Tests (82):**
+- **Tests (73):**
   - `tests/admin_fail_closed_test.ts :: a KV refresh never clobbers an in-process disable/enable`
   - `tests/admin_fail_closed_test.ts :: disable applies to the next agent-loop dispatch immediately; enable restores it; KV persists`
   - `tests/chat_ask_user_gate_test.ts :: ask gate: answering an expired pending question marks it timed_out`
@@ -75,14 +76,14 @@ Storage selection (Turso/libSQL external store → Deno KV → in-memory fallbac
   - `tests/chat_patch_gate_test.ts :: patch gate: full flow — reject leaves the file untouched, apply lands the change`
   - `tests/chat_patch_gate_test.ts :: patch gate: wait returns a recorded decision; no decision times out as reject`
   - `tests/chat_resume_test.ts :: disconnect mid-run then resume: executed work is restored verbatim, the partial is salvaged, nothing replays`
+  - `tests/chat_runs_resume_test.ts :: runs: a failed resume claim can be released so an immediate retry is not locked out for 60s`
   - `tests/chat_transcript_timeline_test.ts :: legacy tool section renders the real server diff when available`
   - `tests/chat_transcript_timeline_test.ts :: restore B1: save → load → restoreTimeline keeps real names, args, results with persisted durations`
-  - `tests/chat_transcript_timeline_test.ts :: timeline grouping: literal 20-phase turn — 6 rounds become one work block, routing never renders`
+  - `tests/chat_transcript_timeline_test.ts :: timeline grouping: literal 20-phase turn — 6 rounds become 6 chronological work blocks, routing never renders`
   - `tests/chat_transcript_timeline_test.ts :: timeline grouping: null-round rows join the one work block; no round makes one work entry`
   - `tests/chat_transcript_timeline_test.ts :: timeline grouping: status labels dropped, one work block per turn`
   - `tests/chat_transcript_timeline_test.ts :: timeline grouping: status-only thought renders nothing`
   - `tests/chat_transcript_timeline_test.ts :: timeline: status-only turn renders nothing, live or done`
-  - `tests/checkin_packet_g_test.ts :: createBackfillJob writes the boot-sweep index entry`
   - `tests/durable_workflow_test.ts :: durable workflow persists across KV reopen, executes dependencies and never repeats completed steps`
   - `tests/forged_alias_test.ts :: forged tools cannot shadow built-in names or aliases, including persisted definitions`
   - `tests/forged_alias_test.ts :: hydration purges stale forged defs with reserved names instead of retrying forever`
@@ -112,19 +113,10 @@ Storage selection (Turso/libSQL external store → Deno KV → in-memory fallbac
   - `tests/namespace_isolation_test.ts :: namespace isolation: tool skill records are namespaced`
   - `tests/namespace_isolation_test.ts :: namespace isolation: wire projection shows each namespace its own forged def`
   - `tests/rag_backfill_fix_test.ts :: rag backfill fix: KV range start can jump a checkpoint chunk subtree`
-  - `tests/rag_backfill_fix_test.ts :: rag backfill fix: caps persist on the job and bind a run that does not repeat them`
-  - `tests/rag_backfill_fix_test.ts :: rag backfill fix: collections listing includes backfilled kind collections`
-  - `tests/rag_backfill_fix_test.ts :: rag backfill fix: hanging run page ends bounded, with intra-source progress persisted`
-  - `tests/rag_backfill_fix_test.ts :: rag backfill fix: hanging workspace listing is deadline-bounded`
-  - `tests/rag_backfill_fix_test.ts :: rag backfill fix: persisted maxFiles binds the workspace scan`
   - `tests/rag_backfill_listing_test.ts :: rag backfill listing: Turso page SQL filters key depth server-side`
   - `tests/rag_backfill_listing_test.ts :: rag backfill listing: a slow page times out into the job errors, bounded`
   - `tests/rag_backfill_listing_test.ts :: rag backfill listing: hundreds of runs page in batches with visible progress and exact counts`
   - `tests/rag_backfill_listing_test.ts :: rag backfill listing: maxRuns cap stops after one batched page`
-  - `tests/rag_backfill_test.ts :: rag backfill: a second run is a free no-op (content-addressed dupes)`
-  - `tests/rag_backfill_test.ts :: rag backfill: bounded per run — a tiny chunk budget stops the job with bounded_stop`
-  - `tests/rag_backfill_test.ts :: rag backfill: changed files build fresh THEN swap (stale chunks survive a failed flush)`
-  - `tests/rag_backfill_test.ts :: rag backfill: resume continues from the persisted checkpoint cursor`
   - `tests/speciation_test.ts :: kill switch + champion floor: pickVariant honors both`
   - `tests/speciation_test.ts :: lifecycle: forge → canary → measured promotion → retire`
   - `tests/tool_usage_disable_loop_test.ts :: refreshDisabledTools hydrates the loop set from KV and drops re-enabled tools`

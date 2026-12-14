@@ -164,13 +164,13 @@ const tasksList = [
 const questionsList = [{ id: "call-q1", text: "Deploy now?", options: ["Yes", "No"], status: "open", seq: 0 }];
 const types = (entries: Array<Record<string, any>>) => entries.map((e) => e.type).join(",");
 
-Deno.test("grouping: tasks entry sits after the turn's one work block", async () => {
+Deno.test("grouping: tasks entry sits after the turn's work blocks", async () => {
   const { staticSrc } = await readSlices();
   const api = loadStatic(staticSrc);
   const events = [ev(0, "Routing to a model"), ev(2, "Running tool round 1: task"), ev(5, "Running tool round 2: fs_read")];
   const entries = api.groupTimelineEntries(events, [taskRow(), fsRow()], false, { messageIndex: 3, tasks: tasksList });
-  eq(types(entries), "work,tasks", `entry order: ${JSON.stringify(entries.map((e) => e.type))}`);
-  const tasks = entries[1];
+  eq(types(entries), "work,work,tasks", `entry order: ${JSON.stringify(entries.map((e) => e.type))}`);
+  const tasks = entries[2];
   eq(api.tlEntryKey(tasks), "tasks:3", "tasks key carries the message index");
   eq(tasks.tasks.length, 2, "one tasks entry holds the whole turn list");
   eq(tasks.tasks[0].id, "t1");
@@ -184,9 +184,9 @@ Deno.test("grouping: question entry sits after the work block; the ack is NOT an
   const api = loadStatic(staticSrc);
   const events = [ev(0, "Thinking"), ev(2, "Running tool round 1: fs_read"), ev(5, "Running tool round 2: ask_user")];
   const entries = api.groupTimelineEntries(events, [fsRow({ round: 1 }), askRow()], false, { messageIndex: 1, questions: questionsList });
-  eq(types(entries), "prose,work,question");
-  const q = entries[2].question;
-  eq(api.tlEntryKey(entries[2]), "question:call-q1", "question key is the stable tool call id");
+  eq(types(entries), "prose,work,work,question");
+  const q = entries[3].question;
+  eq(api.tlEntryKey(entries[3]), "question:call-q1", "question key is the stable tool call id");
   eq(q.text, "Deploy now?");
   eq(q.options.join(","), "Yes,No");
   eq(q.status, "open", "record-only acknowledgement leaves the question open");
@@ -196,10 +196,10 @@ Deno.test("grouping: question entry sits after the work block; the ack is NOT an
     false,
     { messageIndex: 1, questions: [{ ...questionsList[0], status: "answered", answer: "Yes", answerSeq: 4 }] },
   );
-  eq(answered[2].question.status, "answered");
-  eq(answered[2].question.answer, "Yes");
-  eq(answered[2].question.answerSeq, 4);
-  eq(api.tlEntryKey(answered[2]), "question:call-q1", "key is unchanged once answered");
+  eq(answered[3].question.status, "answered");
+  eq(answered[3].question.answer, "Yes");
+  eq(answered[3].question.answerSeq, 4);
+  eq(api.tlEntryKey(answered[3]), "question:call-q1", "key is unchanged once answered");
 });
 
 Deno.test("grouping: no lists, no entries — nothing is invented from rows alone", async () => {
@@ -208,7 +208,7 @@ Deno.test("grouping: no lists, no entries — nothing is invented from rows alon
   const events = [ev(1, "Running tool round 1: task"), ev(3, "Running tool round 2: ask_user")];
   const entries = api.groupTimelineEntries(events, [taskRow(), askRow()], false, { messageIndex: 0 });
   assert(!entries.some((e) => e.type === "tasks" || e.type === "question"), "rows alone produce no tasks/question entries");
-  eq(types(entries), "work", "both rounds fold into one work block");
+  eq(types(entries), "work,work", "one work block per round, chronological");
 });
 
 Deno.test("grouping: keys are stable across regroups and collision-proof", async () => {
@@ -241,11 +241,11 @@ Deno.test("grouping: a stale round on a list item is stripped; placement follows
     questions: [{ id: "call-q9", text: "From state?", status: "open", seq: 0, round: 1 }],
   };
   const entries = api.groupTimelineEntries(events, [fsRow({ round: 1 }), fsRow({ round: 2 })], false, extra);
-  eq(types(entries), "work,tasks,question", "tasks then questions after the work block, stale rounds ignored");
-  eq(entries[2].question.text, "From state?");
-  assert(!("round" in entries[2].question), "stale round never lands on the question shape");
-  eq(entries[1].tasks[0].title, "From state");
-  assert(!("round" in entries[1].tasks[0]), "stale round never lands on the task shape");
+  eq(types(entries), "work,work,tasks,question", "tasks then questions after the work blocks, stale rounds ignored");
+  eq(entries[3].question.text, "From state?");
+  assert(!("round" in entries[3].question), "stale round never lands on the question shape");
+  eq(entries[2].tasks[0].title, "From state");
+  assert(!("round" in entries[2].tasks[0]), "stale round never lands on the task shape");
 });
 
 Deno.test("tlTasksExtra: derivation functions win; stored snapshots are the fallback; a throwing derivation never kills the card", async () => {

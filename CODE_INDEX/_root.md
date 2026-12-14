@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 14 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `main.ts` | 7942 | 191 | 0 | `pages-security` | — Exports: `ToolCallVerdict, ToolRoundOutcome, app, default, ensureCatalogSynced, hydrateForgedTools, hydrateImageBlocks, hydrateL1Cache`… |
+| `main.ts` | 11107 | 245 | 1 | `pages-security` | — Exports: `ToolCallVerdict, ToolRoundOutcome, app, default, ensureCatalogSynced, hydrateForgedTools, hydrateImageBlocks, hydrateL1Cache`… |
 | `kv-store.ts` | 12458 | 297 | 6 | `persistence` | kv-store.ts — external KV backend for state.ts, backed by libSQL (Turso). Exports: `KvListOptions, KvListSelector, createTursoKv, encodeKey, keyPrefixRange, kvListPageSql, kvListRange` |
 | `state.ts` | 10711 | 243 | 1 | `persistence`, `learning-kernel`, `images` | state.ts — shared runtime state extracted from main.ts (singletons, caches, registries). Exports: `ARM_CELLS, ARM_DEFS, DECISION_TTL_MS, FORGED_TOOLS, FREE_TIER_DAILY, IMAGE_BLOCKED, IMAGE_MODELS, KV_STORAGE_STATUS`… |
 | `catalog-sync.ts` | 1283 | 40 | 2 | `routing-mesh`, `shared-contracts` | catalog-sync.ts — extracted from main.ts to keep shared state/hydration acyclic. Exports: `ensureCatalogSynced` |
@@ -25,13 +25,14 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 14 files.
 
 ## Symbols
 
-### `main.ts` (7.8 KB, 191 lines)
+### `main.ts` (10.8 KB, 245 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `smallBodyLimit` | const | 53–53 | 143 | `smallBodyLimit = bodyLimit({ maxSize: 512 * 1024, onError: (c) => c.json({ error: { message: "Request too …` | `pages-security` | — | — |
-| `largeBodyLimit` | const | 55–55 | 194 | `largeBodyLimit = bodyLimit({ maxSize: 5_000_000, onError: (c) => c.json({ error: { message: "Request too l…` | `pages-security` | — | — |
-| `app` | const | 159–167 | 234 | `app = Object.assign(honoApp, { config: { root: Deno.cwd(), basePath: "", mode: "production", },…` | `learning-kernel`, `chat-completions`, `pages-security` | — | ← call (tests/admin_fail_closed_test.ts), rpc (tests/agent_protocols_test.ts), test: GET /.well-known/agent-card.json advertises KONO and its skills (tests/agent_protocols_test.ts), test: MCP batch array body is rejected with -32600 (tests/agent_protocols_test.ts) +134 |
+| `smallBodyLimit` | const | 63–63 | 143 | `smallBodyLimit = bodyLimit({ maxSize: 512 * 1024, onError: (c) => c.json({ error: { message: "Request too …` | `pages-security` | — | — |
+| `largeBodyLimit` | const | 65–65 | 194 | `largeBodyLimit = bodyLimit({ maxSize: 5_000_000, onError: (c) => c.json({ error: { message: "Request too l…` | `pages-security` | — | — |
+| `isGenuineInternalContinuation` | function (async) | 81–87 | 429 | `async isGenuineInternalContinuation(c: { req: { header: (n: string) => string \| undefined } }): Promise<boolean>` | `chat-completions`, `persistence`, `dashboard-shell` | isManifest, runKey, kv, req | uses: isManifest, kv, runKey |
+| `app` | const | 213–221 | 234 | `app = Object.assign(honoApp, { config: { root: Deno.cwd(), basePath: "", mode: "production", },…` | `learning-kernel`, `chat-completions`, `pages-security` | — | ← req (scripts/chat-probe.ts), call (tests/admin_fail_closed_test.ts), rpc (tests/agent_protocols_test.ts), test: GET /.well-known/agent-card.json advertises KONO and its skills (tests/agent_protocols_test.ts) +137 |
 
 ### `kv-store.ts` (12.2 KB, 297 lines)
 
@@ -60,7 +61,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 14 files.
 | `MemEntry` | type | 19–19 | 92 | `type MemEntry = { key: unknown[]; value: unknown; stamp: string; expiresAt: number \| null }` | `persistence` | — | — |
 | `createMemoryKv` | function | 20–99 | 3714 | `createMemoryKv(): Deno.Kv` | `persistence` | store | uses: ?a, ?b, ?c, ?checks, ?cur, ?e, ?entry, ?key |
 | `kvSelection` | const | 100–132 | 1866 | `kvSelection: { kv: Deno.Kv; backend: "turso" \| "deno-kv" \| "memory"; persistent: boolean; warning?: string } = await (async () => { // Explicit local KV selection wins over hosted…` | `persistence` | — | — |
-| `kv` | const (exp) | 133–133 | 28 | `kv: Deno.Kv = kvSelection.kv` | `persistence`, `learning-kernel`, `tool-plane-core` | — | ← atomicUpdateModel (engine/core.ts), atomicUpdateModelOrCreate (engine/core.ts), freeTierConsume (engine/core.ts), atomicUpdateToolSkill (engine/dispatch/skills.ts) +84 |
+| `kv` | const (exp) | 133–133 | 28 | `kv: Deno.Kv = kvSelection.kv` | `persistence`, `learning-kernel`, `tool-plane-core` | — | ← atomicUpdateModel (engine/core.ts), atomicUpdateModelOrCreate (engine/core.ts), freeTierConsume (engine/core.ts), atomicUpdateToolSkill (engine/dispatch/skills.ts) +85 |
 | `KV_STORAGE_STATUS` | const (exp) | 135–140 | 269 | `KV_STORAGE_STATUS = { backend: kvSelection.backend, persistent: kvSelection.persistent, durability: kvSelecti…` | `persistence` | — | — |
 | `L1_CACHE` | const (exp) | 144–144 | 45 | `L1_CACHE = new Map<string, MeshModelRecord>()` | `learning-kernel`, `persistence`, `routing-mesh` | — | ← atomicUpdateModel (engine/core.ts), atomicUpdateModelOrCreate (engine/core.ts), seedVirtualRecords (engine/providers/sync.ts), refreshL1Cache (hydrate.ts) +3 |
 | `VIRTUAL_TUPLES` | const (exp) | 152–152 | 34 | `VIRTUAL_TUPLES = new Set<string>()` | `persistence`, `routing-mesh`, `learning-kernel` | — | ← atomicUpdateModelOrCreate (engine/core.ts), seedVirtualRecords (engine/providers/sync.ts), refreshL1Cache (hydrate.ts) |

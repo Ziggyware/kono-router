@@ -339,14 +339,9 @@ test("runs: GET list returns only the caller's runs with resumable flags; ?full=
   const body = await res.json();
   const ids = (body.runs as Array<{ runId: string }>).map((r) => r.runId);
   assert(ids.includes(checkpointed) && ids.includes(running), "own runs listed");
-  // With a shared ROUTER_API_KEY, ownerKey derives identity from the key
-  // (authorization wins over session), so session isolation is moot;
-  // without one, foreign runs must never appear.
-  if (Deno.env.get("ROUTER_API_KEY")) {
-    assert(ids.includes(foreignId), "key-derived owner lists its runs");
-  } else {
-    assert(!ids.includes(foreignId), "foreign runs are not listed");
-  }
+  // Owner identity is session-derived (routes/protocols/shared.ts):
+  // foreign runs must never appear, key or no key.
+  assert(!ids.includes(foreignId), "foreign runs are not listed");
   const byId = Object.fromEntries((body.runs as Array<{ runId: string; resumable: boolean; status: string }>).map((r) => [r.runId, r]));
   assertEq(byId[checkpointed].resumable, true, "checkpointed run is resumable");
   assertEq(byId[running].resumable, false, "fresh running claim is not resumable");
@@ -379,13 +374,11 @@ test("runs: list dedupes identical resumable payloads (retry pile collapses to t
   assert(!ids.includes(dup1) && !ids.includes(dup2), "older identical duplicates are collapsed");
 });
 
-test("ratelimit: kono's own authenticated traffic never sees the edge bucket; forged internal claims still do", async () => {
-  // The burst bucket used to run before auth, so the owner's own
-  // dashboard/resume traffic (charged twice: outer resume + inner
-  // continuation) could empty it mid-run and surface a 429
-  // "Rate limit exceeded on edge isolate" to the owner. Valid router
-  // key / admin secret and claim-verified internal continuations now
-  // bypass kono's own limiting; anonymous requests still hit it.
+test("ratelimit: kono never rate-limits chat traffic; other routes keep the bucket", async () => {
+  // Chat completions and run resumes are exempt from kono's own burst
+  // bucket for every caller: a 429 there can never be answered by trying
+  // a different model, and upstream rate limits are handled inside
+  // dispatch by failing over. Other /v1 routes keep the bucket.
   const before = Deno.env.get("ROUTER_API_KEY");
   Deno.env.set("ROUTER_API_KEY", "ratelimit-test-key");
   try {
@@ -420,7 +413,7 @@ test("ratelimit: kono's own authenticated traffic never sees the edge bucket; fo
       },
       body: JSON.stringify({ model: "free:auto", stream: false, messages: [{ role: "user", content: "hi" }] }),
     }));
-    assertEq(forged.status, 429, "forged internal-continuation claim does not mint a rate-limit exemption");
+    assert(forged.status !== 429, "chat completions never surface kono's own rate limit (429)");
   } finally {
     if (before === undefined) Deno.env.delete("ROUTER_API_KEY");
     else Deno.env.set("ROUTER_API_KEY", before);

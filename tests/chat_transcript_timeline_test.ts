@@ -151,9 +151,10 @@ Deno.test("timeline grouping: null-round rows join the one work block; no round 
   });
   const api = await loadApi({ messages }, { communicationLog: true, toolOutputChars: 4000 });
   const entries = api.groupTimelineEntries(m._m.communications, api.toolRowsFor(m, 0));
-  eq(entries.length, 1, "one work entry");
+  eq(entries.length, 2, "one work entry per round (null-round row joins the last round)");
   eq(entries[0].type, "work");
-  eq((entries[0].rows as Array<Record<string, any>>).map((r) => r.callId).join(","), "a,b,p1", "all rows in order, null-round row included");
+  eq((entries[0].rows as Array<Record<string, any>>).map((r) => r.callId).join(","), "a", "round 1 rows");
+  eq((entries[1].rows as Array<Record<string, any>>).map((r) => r.callId).join(","), "b,p1", "round 2 rows in order, null-round row included");
 
   const plain = turn({ events: [ev(0, "Routing to a model")], toolCalls: [{ id: "p1", function: { name: "fs_read", arguments: "{}" } }] });
   const api2 = await loadApi({ messages: plain.messages }, { communicationLog: true, toolOutputChars: 4000 });
@@ -200,14 +201,14 @@ Deno.test("timeline: aria-expanded syncs with data-state and user-open survives 
     const expanded = /aria-expanded="(true|false)"/.exec(b)?.[1];
     eq(expanded, state === "open" ? "true" : "false", `aria-expanded sync: ${b}`);
   }
-  api.tlSetOpen(m, "work", true);
-  assert(api.tlIsOpen(m, "work", false) === true, "tlIsOpen reads m._m");
+  api.tlSetOpen(m, "work:1", true);
+  assert(api.tlIsOpen(m, "work:1", false) === true, "tlIsOpen reads m._m");
   html = api.timelineHtml(m, 0, prefs);
-  assert(html.includes('data-tl-key="work" data-state="open" aria-expanded="true"'), "user-open survives repaint");
+  assert(html.includes('data-tl-key="work:1" data-state="open" aria-expanded="true"'), "user-open survives repaint");
   assert(html.includes('data-tl-key="call:c1" data-state="closed" aria-expanded="false"'), "untouched entry stays closed");
-  api.tlSetOpen(m, "work", false);
+  api.tlSetOpen(m, "work:1", false);
   html = api.timelineHtml(m, 0, prefs);
-  assert(html.includes('data-tl-key="work" data-state="closed"'), "manual close sticks");
+  assert(html.includes('data-tl-key="work:1" data-state="closed"'), "manual close sticks");
 });
 
 Deno.test("timeline: per-call rows show status marks and never show milliseconds", async () => {
@@ -599,7 +600,7 @@ Deno.test("toolDiffPreview: headerless patch gets no gutter, @@ patch keeps it",
   assert(!html.includes("tl-gutter"), "headerless patch renders no gutter");
 });
 
-Deno.test("timeline grouping: literal 20-phase turn — 6 rounds become one work block, routing never renders", async () => {
+Deno.test("timeline grouping: literal 20-phase turn — 6 rounds become 6 chronological work blocks, routing never renders", async () => {
   const phases: Array<[number, string]> = [
     [3, "Waiting for router updates"],
     [3, "Routing to a model"],
@@ -634,9 +635,10 @@ Deno.test("timeline grouping: literal 20-phase turn — 6 rounds become one work
   const prefs = { communicationLog: true, toolOutputChars: 4000 };
   const api = await loadApi({ messages }, prefs);
   const entries = api.groupTimelineEntries(m._m.communications, api.toolRowsFor(m, 0));
-  eq(entries.length, 1, "one work entry");
-  eq(entries[0].type, "work");
-  const rows = entries[0].rows as Array<Record<string, any>>;
+  eq(entries.length, 6, "one work entry per round, chronological");
+  assert(entries.every((e) => e.type === "work"), "every entry is a work block");
+  eq(entries.map((e) => (e as unknown as { round: number }).round).join(","), "1,2,3,4,5,6", "rounds in order");
+  const rows = entries.flatMap((e) => e.rows as Array<Record<string, any>>);
   eq(rows.length, 6, "six calls in order");
   eq(rows.map((r) => r.name).join(","), "app_debug,fs_read,fs_read,fs_read,fs_read,fs_read", "tools in chronological order");
   const html = api.timelineHtml(m, 0, prefs);
@@ -648,7 +650,7 @@ Deno.test("timeline grouping: literal 20-phase turn — 6 rounds become one work
   assert(!html.includes("round 1") && !html.includes("round 6"), "no round numbers");
   assert(html.includes("Used app_debug"), "round 1 tool name");
   eq((html.match(/Used fs_read/g) ?? []).length, 5, "five fs_read rows");
-  assert(html.includes("app_debug") && html.includes("fs_read ×5"), "work block names the tools with counts");
+  assert(html.includes("app_debug") && html.includes("fs_read"), "per-round work blocks name their tools");
 });
 
 // ---- Streaming harness: MiniDOM + vm-sliced paint() frames ----
@@ -989,7 +991,7 @@ Deno.test("streaming: text tokens and partial tool args appear mid-stream; statu
   assert(!callBtn3.textContent.includes("42ms"), "no millisecond duration on finish");
   const outPre = callBtn3.closest(".tl-call")!.querySelector('[data-tl-panel="stdout"] pre') as MiniEl;
   assert(outPre.textContent.includes("file text"), "result visible on finish");
-  const workBtn = article.querySelector('[data-tl-key="work"]') as MiniEl;
+  const workBtn = article.querySelector('[data-tl-key="work:1"]') as MiniEl;
   assert(workBtn.textContent.includes("fs_read"), "work block names its tool");
 });
 
@@ -1003,7 +1005,7 @@ Deno.test("streaming: expanding a row mid-stream survives 5+ frames with content
   m.tool_calls = [{ id: "c1", type: "function", function: { name: "fs_read", arguments: '{"path":' } }];
   api.paint(article, m, 1);
   // The work row is open while live; the reader closes it mid-stream.
-  const workBtn = article.querySelector('[data-tl-key="work"]') as MiniEl;
+  const workBtn = article.querySelector('[data-tl-key="work:1"]') as MiniEl;
   assert(workBtn, "work row exists once the round starts");
   eq(workBtn.getAttribute("aria-expanded"), "true", "work row open while live");
   await api.tlHandleClick(article, m, workBtn);
@@ -1018,7 +1020,7 @@ Deno.test("streaming: expanding a row mid-stream survives 5+ frames with content
     if (f === 2) m._m.communications.push({ seconds: 4, label: "Receiving model tool request" });
     api.paint(article, m, 1);
   }
-  const workBtn2 = article.querySelector('[data-tl-key="work"]') as MiniEl;
+  const workBtn2 = article.querySelector('[data-tl-key="work:1"]') as MiniEl;
   assert(workBtn2 === workBtn, "closed row is the same node after 5 frames");
   eq(workBtn2.getAttribute("aria-expanded"), "false", "still closed after 5 frames");
   assert((workBtn2.nextElementSibling as MiniEl).hidden, "body still closed after 5 frames");
@@ -1042,7 +1044,7 @@ Deno.test("streaming: appends do not reset scroll position; completed rows are n
   m.tool_calls = [{ id: "c1", type: "function", function: { name: "fs_read", arguments: "{}" } }];
   m.content = "some text";
   api.paint(article, m, 1);
-  const workBtn = article.querySelector('[data-tl-key="work"]') as MiniEl;
+  const workBtn = article.querySelector('[data-tl-key="work:1"]') as MiniEl;
   assert(workBtn, "work row appears with the round");
   eq(thread.scrollTop, 50, "scroll untouched by appends");
   // Finish the round and the turn.
@@ -1052,11 +1054,11 @@ Deno.test("streaming: appends do not reset scroll position; completed rows are n
   m.content = "some text, finished";
   api.paint(article, m, 1);
   const callBtn = article.querySelector('[data-tl-key="call:c1"]') as MiniEl;
-  const workBtn2 = article.querySelector('[data-tl-key="work"]') as MiniEl;
+  const workBtn2 = article.querySelector('[data-tl-key="work:1"]') as MiniEl;
   eq(thread.scrollTop, 50, "scroll untouched by completion");
   // Repaints after completion change nothing about the finished rows.
   for (let f = 0; f < 3; f++) api.paint(article, m, 1);
   assert(article.querySelector('[data-tl-key="call:c1"]') === callBtn, "completed call row never rebuilt");
-  assert(article.querySelector('[data-tl-key="work"]') === workBtn2, "completed work row never rebuilt");
-  assert(article.querySelector('[data-tl-key="work"]') === workBtn, "work node stable across the whole turn");
+  assert(article.querySelector('[data-tl-key="work:1"]') === workBtn2, "completed work row never rebuilt");
+  assert(article.querySelector('[data-tl-key="work:1"]') === workBtn, "work node stable across the whole turn");
 });

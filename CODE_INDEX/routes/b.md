@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
 | `routes/chat/buffered-tools.ts` | 6897 | 135 | 1 | `chat-completions` | Buffered tool-round execution, extracted from routes/chat/buffered.ts // (which sat 159 B under the 24 KB cohesive ceiling at base): cap the batch, // synthesize missing call ids, execute the router-owned calls, and either // loop the turn (tool results back to the model) or leav Exports: `BufferedToolLogEntry, BufferedToolRoundResult, runBufferedToolRound` |
-| `routes/chat/buffered.ts` | 21410 | 378 | 1 | `chat-completions` | Buffered (stream=false) chat execution: dispatch, build gate, tool rounds, anti-pause continuations, verification, graded learning and idle-bounded response. Exports: `runBufferedChat` |
+| `routes/chat/buffered.ts` | 22650 | 395 | 1 | `chat-completions` | Buffered (stream=false) chat execution: dispatch, build gate, tool rounds, anti-pause continuations, verification, graded learning and idle-bounded response. Exports: `runBufferedChat` |
 
 ## Symbols
 
@@ -21,8 +21,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | `BufferedToolRoundResult` | interface (exp) | 42–49 | 287 | `interface BufferedToolRoundResult` | `chat-completions` | — | — |
 | `runBufferedToolRound` | function (exp async) | 51–134 | 4903 | `async runBufferedToolRound(opts: { res: CompletionResult & { finish?: string }; toolRound: number; readLoopStopped: boolean; cand: ScoredCandidate; state: ChatRequestState; setup:…` | `chat-completions`, `tool-plane-core`, `agent-loop` | isAdminContext, toolCaps, capToolBatch, ChatLifetime.wait, toolRoundDisplay, executeOwnedToolCalls +1 | ← runBufferedChat (routes/chat/buffered.ts) · uses: MAX_TOOL_CALLS_PER_ROUND, capToolBatch, ?e, executeOwnedToolCalls, isAdminContext, ?synthesizeCallId, toolCallView, toolCaps |
 
-### `routes/chat/buffered.ts` (20.9 KB, 378 lines)
+### `routes/chat/buffered.ts` (22.1 KB, 395 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `runBufferedChat` | function (exp async) | 25–377 | 19721 | `async runBufferedChat(setup: ChatSetup, state: ChatRequestState, c: Context): Promise<Response>` | `chat-completions`, `learning-kernel`, `agent-loop` | isUpstreamSilenceTimeout, gatewayCutoffDisposition, shouldExposeReasoning, collectUpstream, sanitizeUpstreamError, recordTupleFailure +26 | ← POST /v1/chat/completions (routes/chat.ts), registerChat (routes/chat.ts) · uses: TurnUsageTracker, ?cand, checkpointTurn, collectUpstream, ?cutSave, degradedCompletion, detectStall, enrichChatError |
+| `runBufferedChat` | function (exp async) | 25–394 | 20944 | `async runBufferedChat(setup: ChatSetup, state: ChatRequestState, c: Context): Promise<Response>` | `chat-completions`, `upstream-dispatch`, `learning-kernel` | isUpstreamSilenceTimeout, classifyFailure, gatewayCutoffDisposition, shouldExposeReasoning, collectUpstream, sanitizeUpstreamError +27 | ← POST /v1/chat/completions (routes/chat.ts), registerChat (routes/chat.ts) · uses: TurnUsageTracker, ?cand, checkpointTurn, classifyFailure, collectUpstream, ?cutSave, degradedCompletion, detectStall |

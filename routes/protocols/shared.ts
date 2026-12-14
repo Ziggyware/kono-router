@@ -101,8 +101,14 @@ export async function ownerKey(c: Ctx): Promise<string> {
       ? `kono-delegation-session:${session}`
       : `kono-delegation-token:${parseDelegationToken(bearer)?.tokenId ?? "unknown"}`);
   }
-  const src = c.req.header("authorization") || c.req.header("x-kono-session") || c.req.header("x-nokey-session") ||
-    c.req.header("x-session-id") || "anon";
+  // Session first: the dashboard sends both the router key and its
+  // per-browser session id, and runs/questions must be owned by the
+  // session — otherwise every browser holding the shared key hashes to
+  // one owner and can answer/resume another browser's runs. Clients
+  // without a session header (plain API-key callers) keep bearer ownership.
+  const session = c.req.header("x-kono-session") || c.req.header("x-nokey-session") || c.req.header("x-session-id");
+  if (session) return await shaHex(`kono-session:${session}`);
+  const src = c.req.header("authorization") || "anon";
   return await shaHex(src);
 }
 

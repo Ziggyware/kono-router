@@ -17,7 +17,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `toolbox/team.ts`: `parseAgentReport` (L64–94)
   - `ui/traces.js`: `trRowHtml` (L256–258), `upsert` (L18–26), `trParseJson` (L69–74), `rootOf` (L27–27), `trOpenGet` (L259–259), `trOpenSet` (L260–260), `traces` (L4–4)
   - `routes/chat/tool-names.ts`: `clientToolNamesFrom` (L4–10)
-  - `routes/tools.ts`: `registerToolsRoutes` (L70–399), `GET /v1/tools/:name/parameter-defaults` (L137–145), `POST /v1/tools/:name/parameter-defaults` (L147–156), `DELETE /v1/tools/:name/parameter-defaults` (L158–166), `GET /v1/tools` (L74–131), `POST /v1/tools/forge` (L266–277)
+  - `routes/tools.ts`: `registerToolsRoutes` (L71–402), `GET /v1/tools/:name/parameter-defaults` (L138–146), `POST /v1/tools/:name/parameter-defaults` (L148–157), `DELETE /v1/tools/:name/parameter-defaults` (L159–167), `GET /v1/tools` (L75–132), `POST /v1/tools/forge` (L267–278)
   - `toolbox/compute/time.ts`: `parseInstant` (L95–113)
   - `tools-text.ts`: `parseFunctionBody` (L431–438), `parseBarToolCalls` (L256–303), `textArgValue` (L307–313), `parseCallBody` (L411–427)
   - `engine/stall/turns.ts`: `nextStallTurn` (L52–70)

@@ -535,7 +535,7 @@ Deno.test("timeline displays live from memory and a mid-stream save leaves it un
     const article = miniMessageEl();
     paint(article, m, 1);
     const card = article.querySelector(".tl-card");
-    const workBtn = article.querySelector('[data-tl-key="work"]');
+    const workBtn = article.querySelector('[data-tl-key="work:1"]');
     const tcalls = article.querySelector(".tcalls");
     return {
       cardHtml: card?.outerHTML ?? "",

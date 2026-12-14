@@ -390,7 +390,7 @@ export function failureAdvice(e: unknown): string {
   switch (f.kind) {
     case "content_policy": return "This conversation was blocked by an upstream safety filter. Start a new chat or rephrase the recent messages.";
     case "context_length": return "This conversation is longer than the available models' context window. Start a new chat or attach fewer files.";
-    case "rate_limit": return `Upstream free-tier / anonymous rate limits were hit.${f.retryAfterSec ? ` Retry in ~${f.retryAfterSec}s.` : " The router is backing off and retrying benched endpoints."}`;
+    case "rate_limit": return "Every configured endpoint was rate-limited on this request; the router already retried across servers and models. Retrying sends the request out again rather than waiting on one host's quota.";
     case "auth": return "An upstream provider rejected its API key. Check provider credentials or remove dead keys from rotation.";
     case "credits": return "An upstream provider is out of credits or free allowance. Check provider billing or rely on free models.";
     case "waf_challenge": return "An upstream edge firewall challenged automated traffic from this server IP; other providers will be preferred.";

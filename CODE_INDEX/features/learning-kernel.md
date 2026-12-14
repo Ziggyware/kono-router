@@ -30,7 +30,7 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `learning.ts` — primary module
   - `math.ts` — primary module
   - `tool-plane/skills.ts` — primary feature of toolRoutingBonus
-- **Functions & symbols (196) by file:**
+- **Functions & symbols (195) by file:**
   - `engine/core.ts`: `atomicUpdateModelOrCreate` (L51–66), `atomicUpdateModel` (L24–44)
   - `engine/learning.ts`: `contextualPosterior` (L43–53), `updateLearnCell` (L75–85), `updateArmCell` (L91–101), `writeLesson` (L134–159), `recordLearningReward` (L184–196), `recordTupleSuccess` (L216–252), `recordTupleFailure` (L282–326), `updateLessonEfficacy` (L107–112), `modelSeedFor` (L21–24), `lessonIdFor` (L118–126), `casLearn` (L60–69), `compactLearningCells` (L166–177), `resetBenchedEndpoints` (L263–280), `scopeFor` (L31–37), `BREAKER_FAIL_THRESHOLD` (L201–201), `BREAKER_OPEN_MS` (L206–206)
   - `engine/operational-settings.ts`: `operationalNumber` (L14–20)
@@ -42,9 +42,9 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `math/bandit.ts`: `discountedPosterior` (L42–55), `wilsonLowerBound` (L59–70), `sampleBeta` (L29–33), `gumbelNoise` (L81–84), `ucbBonus` (L73–77), `decorrelatedJitter` (L122–126), `sampleGamma` (L8–27), `modelSimilarity` (L103–119), `BetaPosterior` (L35–38), `normalizeModelId` (L90–92), `trigramSet` (L94–99)
   - `math/stats.ts`: `clamp` (L64–66), `normalQuantile` (L133–174), `logNormalQuantileMs` (L183–186), `kalmanObserve` (L226–243), `predictiveSigma` (L247–255), `hedgePlan` (L300–320), `stalenessHours` (L219–222), `normalCdf` (L126–130), `predictiveQuantileMs` (L257–265), `conditionalSurvival` (L190–198), `gammaPHalfPair` (L75–112), `erfcPos` (L116–119), `erf` (L121–124), `logNormalSf` (L177–180), `INV_SQRT_2` (L61–61), `KALMAN_Q` (L215–215), `KalmanState` (L204–211), `KALMAN_R` (L216–216), `KALMAN_MAX_STALE_H` (L217–217), `SQRT_2PI` (L62–62), `LOG_SQRT_PI` (L68–68), `FPMIN` (L69–69), `HedgePlanOptions` (L271–286), `HedgePlan` (L288–294)
   - `routes/chat-learning.ts`: `finalizeLearning` (L75–115), `saveDecision` (L51–70), `verifyMathAnswer` (L121–136), `verifyJsonAnswer` (L142–161), `armGlobalPosterior` (L24–33), `loadStrategyArms` (L17–20), `LearnCtx` (L37–47)
-  - `routes/chat/buffered.ts`: `runBufferedChat` (L25–377)
+  - `routes/chat/buffered.ts`: `runBufferedChat` (L25–394)
   - `routes/chat/setup.ts`: `prepareChatSetup` (L40–412)
-  - `routes/chat/stream.ts`: `streamChatSse` (L30–464)
+  - `routes/chat/stream.ts`: `streamChatSse` (L30–459)
   - `routes/dispatch/verdict.ts`: `learnToolVerdict` (L63–74), `toolVerdictLessons` (L82–91)
   - `routes/feedback.ts`: `registerFeedback` (L18–72), `POST /v1/feedback` (L20–70), `FEEDBACK_TTL_MS` (L8–8), `FEEDBACK_VALUES` (L10–16)
   - `state.ts`: `kv` (L133–133), `LESSONS` (L187–187), `L1_CACHE` (L144–144), `LEARNING_CELLS` (L178–178), `ARM_CELLS` (L181–181)
@@ -56,16 +56,15 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `constants.ts`: `PROVIDER_BREAKER` (L41–41)
   - `learning/reporting.ts`: `rewardPerExtraToken` (L71–77), `pruneCells` (L80–84), `calibrationBuckets` (L48–67), `regretCurve` (L20–27), `fitRegretExponent` (L31–45), `DecisionRecord` (L10–16)
   - `toolbox/calc.ts`: `functions` (L46–90), `statistics` (L284–352)
-  - `routes/chat/specific.ts`: `preferredDispatch` (L10–37)
   - `engine/providers/candidates.ts`: `runCanaryProbeOnTopCandidates` (L194–239), `runResurrectionProbe` (L251–299), `syntheticRecord` (L63–90)
   - `hydrate.ts`: `learningKappa` (L133–141), `hydrateL1Cache` (L19–24), `hydrateLearning` (L124–129)
   - `routes/chat/usage.ts`: `TurnUsageTracker.addPrompt` (L85–87), `TurnUsageTracker.final` (L103–105), `TurnUsageTracker.addResult` (L97–101)
   - `routes/chat/turn-meta.ts`: `hasVerifierFor` (L21–24), `acceptanceChecks` (L10–12), `turnLogLine` (L31–49)
   - `toolbox/testing/probe.ts`: `waitForRuntimeReport` (L36–68), `requestProbe` (L16–20), `takeProbe` (L23–29)
   - `routes/chat/lifetime.ts`: `ChatLifetime.wait` (L158–175), `ChatLifetime.markUsableOutput` (L93–98)
-  - `routes/chat/idle.ts`: `routingHeartbeatMs` (L15–15), `handleTailError` (L179–232)
+  - `routes/chat/idle.ts`: `routingHeartbeatMs` (L15–15), `handleTailError` (L184–250)
   - `routes/chat/checkpoint.ts`: `shouldContinueAsNewTurn` (L238–240), `isLengthFinish` (L231–233)
-  - `main.ts`: `app` (L159–167)
+  - `main.ts`: `app` (L213–221)
   - `engine/deadline.ts`: `preflightSpecialistMs` (L315–317)
   - `host/intake.ts`: `hostModeBudget` (L52–52)
   - `kv-store.ts`: `withRetry` (L110–123)
@@ -78,7 +77,7 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `engine/speciation/dispatch.ts`: `atomicVariantSkill` (L25–44)
   - `routes/protocols/a2a.ts`: `persistTask` (L29–32)
   - `routes/protocols/responses.ts`: `handleResponses` (L66–105)
-  - `routes/chat/checkpoint-resume.ts`: `checkpointTurn` (L245–323)
+  - `routes/chat/checkpoint-resume.ts`: `checkpointTurn` (L278–356)
 - **Tests (138):**
   - `tests/agent_protocols_test.ts :: GET /.well-known/agent-card.json advertises KONO and its skills`
   - `tests/agent_protocols_test.ts :: MCP batch array body is rejected with -32600`
@@ -90,7 +89,6 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `tests/chat_builder_test.ts :: builder profile: deterministic scoring is a pure function of the record`
   - `tests/chat_builder_test.ts :: builder profile: no strategy arm is applied and tools are implied`
   - `tests/chat_checkpoint_test.ts :: checkpoint: per-turn output budget defaults to 8192 and clamps to 1..32768`
-  - `tests/chat_checkpoint_test.ts :: checkpoint: streaming saves throttle to one per 5s; tool-round/stall saves are forced`
   - `tests/chat_fastfail_followups_test.ts :: F10: cutoff mid-tool-call checkpoints the call as pending`
   - `tests/chat_fastfail_followups_test.ts :: F4: empty completions count consecutively — usable output resets the cap`
   - `tests/chat_fastfail_followups_test.ts :: F7: real checkpointNow adapter propagates the save-failure reason`
@@ -108,7 +106,9 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `tests/chat_resume_save_timeout_test.ts :: hanging resume save with a prior checkpoint ends with a best-effort resume frame, not a hang`
   - `tests/chat_resume_save_timeout_test.ts :: hanging resume save with no checkpoint at all ends with a clear save-failure error, not a hang`
   - `tests/chat_resume_save_timeout_test.ts :: slow-but-under-timeout resume save still checkpoints and resumes normally`
+  - `tests/chat_resume_save_timeout_test.ts :: terminal tail error marks the checkpoint failed so the run leaves the resumable banner`
   - `tests/chat_resume_test.ts :: per-turn output budget is respected and a length finish continues as a new turn`
+  - `tests/chat_runs_resume_test.ts :: ratelimit: kono never rate-limits chat traffic; other routes keep the bucket`
   - `tests/chat_settings_packet_b_test.ts :: packet B e2e (stream): a read-only turn refuses an undeclared fs_write in the SSE tool_round frame`
   - `tests/chat_settings_packet_b_test.ts :: packet B e2e: a read-only turn refuses an undeclared fs_write while a declared calculate runs`
   - `tests/chat_settings_packet_b_test.ts :: packet B e2e: kono_preamble:true keeps the tool preamble in the upstream messages`
@@ -186,7 +186,6 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `tests/sampling_policy_test.ts :: sampling policy: buildCompletionOptions reads the policy, not its own bounds`
   - `tests/sampling_policy_test.ts :: sampling policy: every numeric sampling bound lives in the policy`
   - `tests/specific_endpoints_test.ts :: specific registry probes before admission, rejects leaks/invalid settings and concurrent changes`
-  - `tests/specific_endpoints_test.ts :: specific tier tries pairs in order, falls back only after all fail, and never leaks keys`
   - `tests/tool_execution_hardening_test.ts :: request helper extraction preserves client tool names and bounded user context`
   - `tests/tool_plane_learning_test.ts :: GET /health publishes the tool plane and a tool-ranked best-of list`
   - `tests/tool_plane_learning_test.ts :: a streamed tool call that arrives after the head committed still runs in-plane`

@@ -180,8 +180,7 @@ try {
             // First usable output disarms the hard bound (reasoning alone is not usable).
             if (d.content?.trim() || d.toolCalls) state.lifetime.markUsableOutput();
             if (state.lifetime.usableOutputProduced && state.runPhase !== "streaming") state.runPhase = "streaming";
-            // Token accounting: provider usage, when the upstream sends it,
-            // replaces the char estimate for that side (routes/chat/usage.ts).
+            // Token accounting: provider usage replaces the char estimate.
             usageTracker.addDelta(d);
             if (d.toolCalls) {
               if (readLoopStopped) throw new Error("Repeated file-read loop stopped; model requested more tools despite the final-answer instruction.");
@@ -200,9 +199,7 @@ try {
             return chunk(out, null);
           };
           try {
-            // Attempt spans end at the first usable token, not at stream completion.
-            // Include downstream backpressure in this wall-clock interval; it is not
-            // a measurement of provider compute time alone.
+            // Attempt spans end at first usable token (incl. backpressure).
             const generation = root.child("generation", { tuple: cand.tupleId, round: toolRound, mode: "stream" });
             try {
               for (const d of up.head) {
@@ -235,12 +232,9 @@ try {
                   toolVerdictLessons(verdict, taskCtx.taskClass);
                 }
               }
-              // Tool-round execution lives in stream-tools.ts (this file sat
-              // 91 B under the 24 KB ceiling at base): it caps the batch, runs
-              // the patch hold gate, executes the router-owned calls and either
-              // loops the turn or hands the calls to the client.
-              // Frames stream out as produced: a held patch/question card
-              // must reach the UI while the round waits for the human.
+              // Tool-round execution in stream-tools.ts: caps the batch,
+              // holds patches, executes owned calls or hands them to client.
+              // Frames stream as produced (patch/question cards reach UI live).
               const roundGen = runStreamToolRound({
                 late, toolRound, streamedText, reasoning, first, readLoopStopped,
                 state, setup, root, master, c, body, clientToolNames, declaredTools,
@@ -285,10 +279,7 @@ try {
             // calls are handed to the client in the final chunk.
             inFlightCalls = [];
             if (!toolCalls.size && !master.signal.aborted) {
-              // ---- Anti-pause -------------------------------------------------
-              // The answer is still streaming, so the continuation is appended
-              // to the same response: a blank line, a status frame, then the
-              // model's actual work. The client never sees a half-turn.
+              // ---- Anti-pause: continuation appends to the same response. ----
               const stall = detectStall(streamedText, {
                 finish,
                 hasTools: planeActive,
@@ -341,9 +332,7 @@ try {
                 continue;
               }
             }
-            // Chunked turns: a turn ending on the per-turn output budget
-            // (finish "length") checkpoints and continues as a NEW turn
-            // under the same run id — it never extends the same response.
+            // Chunked turns: "length" checkpoints, continues as a NEW turn.
             if (!toolCalls.size && isLengthFinish(finish) && shouldContinueAsNewTurn(finish, lengthTurns)) {
               lengthTurns += 1;
               const saved = await checkpointNow("running", { streamedText, finishReason: "length", force: true });
@@ -361,8 +350,7 @@ try {
               });
               continue;
             }
-            // Streaming checkpoint (throttled to one per 5s) so a
-            // disconnect mid-turn still resumes at the exact byte offset.
+            // Streaming checkpoint (5s throttle) for mid-turn disconnects.
             const streamed = await checkpointNow("running", { streamedText });
             if (streamed.ok) yield checkpointFrame("checkpoint", streamed.seq, streamedText);
             const finalStall = detectStall(streamedText, {
@@ -402,8 +390,7 @@ try {
             const totalMs = Math.max(up.ttftMs + 1, Math.round(performance.now() - up.t0));
             recordTupleSuccess(cand.tupleId, up.ttftMs, totalMs, Math.max(1, Math.ceil((contentChars + reasoning.length) / 4))).catch(logErr);
             if (declaredTools.length > 0 && streamedCalls.size > 0) {
-              // Streaming traffic teaches the mesh too: grade the reassembled
-              // calls exactly as the buffered path does.
+              // Streaming traffic teaches the mesh (grade like buffered).
               const calls = [...streamedCalls.values()].sort((a, b) => a.index - b.index);
               const verdict = gradeToolCalls(calls, declaredTools, completionOptions.tool_choice);
               streamToolVerdict = verdict;

@@ -4,20 +4,20 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (227) by file:**
+- **Functions & symbols (230) by file:**
   - `routes/chat.ts`: `registerChat` (L23–121), `POST /v1/chat/completions` (L24–120)
-  - `routes/chat/checkpoint-resume.ts`: `checkpointTurn` (L245–323), `claimRunCheckpoint` (L177–202), `reconcileRunCheckpoint` (L210–229), `hookCheckpointTurnForRag` (L116–145), `checkpointSaveWithTimeout` (L156–170), `resumeMessages` (L235–237), `checkpointSummary` (L325–327), `flattenMessageContent` (L54–109), `FlattenedChatMessage` (L44–48), `toSummary` (L147–149), `MAX_TOOL_CALL_ARGS_CHARS` (L50–50)
+  - `routes/chat/checkpoint-resume.ts`: `checkpointTurn` (L278–356), `claimRunCheckpoint` (L177–202), `releaseRunClaim` (L219–235), `reconcileRunCheckpoint` (L243–262), `hookCheckpointTurnForRag` (L116–145), `checkpointSaveWithTimeout` (L156–170), `resumeMessages` (L268–270), `checkpointSummary` (L358–360), `flattenMessageContent` (L54–109), `FlattenedChatMessage` (L44–48), `toSummary` (L147–149), `MAX_TOOL_CALL_ARGS_CHARS` (L50–50)
   - `routes/chat/checkpoint-store.ts`: `runKey` (L45–45), `isManifest` (L49–53), `publishManifest` (L122–161), `loadPayload` (L163–182), `loadRunCheckpoint` (L185–189), `loadRunSummary` (L192–196), `manifestToSummary` (L90–114), `removeChunks` (L55–57), `toManifest` (L59–88), `chunkKey` (L46–47), `RUN_CHECKPOINT_CHUNK_BYTES` (L13–13), `Manifest` (L16–43), `RUN_CHECKPOINT_KEY` (L9–9), `RUN_CHECKPOINT_TTL_MS` (L11–11), `RUN_CHECKPOINT_MAX_VALUE_BYTES` (L14–14), `PublishResult` (L116–116)
   - `routes/chat/checkpoint.ts`: `utf8ByteLength` (L201–203), `checkpointPersistence` (L207–214), `shouldContinueAsNewTurn` (L238–240), `saveRunCheckpoint` (L327–445), `isLengthFinish` (L231–233), `checkpointSseFrame` (L284–315), `effectiveTurnBudget` (L227–229), `checkpointDue` (L243–246), `capToolBatch` (L274–279), `streamedToolCallsToPending` (L257–269), `CheckpointSaveInput` (L124–162), `RUN_CHECKPOINT_MIN_INTERVAL_MS` (L63–63), `MAX_LENGTH_TURNS` (L66–66), `MAX_TOOL_CALLS_PER_ROUND` (L68–68), `RunStatus` (L70–70), `PendingToolCall` (L72–82), `RunCheckpoint` (L84–120), `CheckpointSaveResult` (L164–174), `CheckpointSummary` (L176–198)
   - `toolbox/calc.ts`: `Parser.parse` (L144–148), `evaluate` (L209–267), `Parser.#expr` (L149–161)
-  - `ui/chat-complete.js`: `busy` (L29–29), `complete` (L41–320), `answerToolCalls` (L322–335), `sendChat` (L336–355), `chatActivityText` (L11–27), `chatAppendAt` (L2–5), `chatDeadlineError` (L6–8), `userStopped` (L34–34), `builderReq` (L40–40), `gateAlways` (L31–31), `autoToolTurns` (L321–321)
+  - `ui/chat-complete.js`: `busy` (L29–29), `complete` (L37–345), `answerToolCalls` (L347–360), `sendChat` (L361–380), `chatActivityText` (L11–27), `chatAppendAt` (L2–5), `chatDeadlineError` (L6–8), `userStopped` (L33–33), `builderReq` (L36–36), `gateAlways` (L31–31), `autoToolTurns` (L346–346)
   - `ui/chat-composer.js`: `cmenuOpen` (L3–7), `uploadFiles` (L23–42), `renderAttach` (L46–48), `switchChatSession` (L65–77), `newChat` (L78–92), `enter.chat` (L96–96), `addFiles` (L50–57), `cmenuBtn.onclick` (L8–8), `cmenuBtn` (L2–2), `chatView` (L60–60), `cmenu` (L2–2)
   - `ui/chat-deadlines.js`: `ChatDeadlineView` (L2–84)
   - `ui/chat-parallel.js`: `parLetter` (L13–13), `parFetch` (L15–24), `renderParJobs` (L26–36), `runParallel` (L48–86), `judgeParAnswers` (L88–109), `adoptParAnswer` (L111–120), `presentParChoices` (L122–151), `autosize` (L169–178), `cinLayout` (L218–218), `parallelModels` (L9–12), `updateInputStats` (L156–167), `parKind` (L38–42), `parHtmlCode` (L43–46), `cinH` (L217–217), `parRunning` (L7–7)
   - `ui/chat-persistence.js`: `capToolArgs` (L10–21), `timelineSummary` (L158–171), `restoreTimelines` (L183–187), `persistedConv` (L193–216), `putConv` (L228–234), `saveConv` (L235–246), `flushConv` (L249–255), `restoreConvFromServer` (L259–270), `textOf` (L278–278), `wireHistory` (L284–287), `capStr` (L9–9), `noteSaveState` (L222–227), `timelineExecutedSummary` (L51–89), `restoreTimeline` (L173–182), `timelineTasksSummary` (L112–130), `timelineQuestionsSummary` (L131–156), `degradedHeadline` (L290–301), `isRouterStatusMsg` (L282–283), `STORE_MARK` (L8–8), `wire` (L271–277), `timelineCommunications` (L90–93), `TIMELINE_COMMUNICATIONS_CAP` (L47–47), `TASK_STATUSES` (L110–110), `QUESTION_STATUSES` (L111–111), `EXECUTED_TEXT_CAP` (L48–48), `EXECUTED_ERROR_CAP` (L49–49), `TIMELINE_TASKS_CAP` (L102–102), `TIMELINE_QUESTIONS_CAP` (L103–103), `TASK_TITLE_CAP` (L104–104), `TASK_EVIDENCE_CAP` (L105–105), `QUESTION_TEXT_CAP` (L106–106), `QUESTION_OPTION_CAP` (L107–107), `QUESTION_OPTIONS_CAP` (L108–108), `QUESTION_ANSWER_CAP` (L109–109), `convLocalOk` (L217–217), `convServerOk` (L218–218), `convSaveToastShown` (L219–219), `convSaveError` (L220–220), `convPutTimer` (L221–221)
   - `ui/chat-render-settings.js`: `generationSettings` (L18–147), `optionalSamplingNumber` (L2–10), `learningEnabled` (L14–17)
   - `ui/chat-render.js`: `msgEl` (L9–71), `paint` (L72–144), `errorBlockHtml` (L172–193), `renderThread` (L194–199), `thread.onclick` (L269–312), `thread` (L2–2), `rsRender` (L242–263), `rsSet` (L214–214), `rsPieces` (L226–239), `nearBottom` (L3–3), `answeredIds` (L4–8), `rsStrip` (L264–268), `failureKindWords` (L162–165), `FAILURE_KIND_WORDS` (L150–161), `rkClass` (L224–224), `RK` (L217–222), `RK_VAR` (L223–223), `RS_PIECE` (L225–225)
-  - `ui/chat-stream.js`: `streamInto` (L13–188)
+  - `ui/chat-stream.js`: `streamInto` (L13–192)
   - `ui/chat.js`: `openSettings` (L38–52), `refreshAppearanceChips` (L27–30), `attachments` (L5–5), `saveParams` (L105–128), `closeSettings` (L53–60), `setTheme` (L11–14), `exportChat` (L66–69), `prefillConnection` (L61–65), `openChangelog` (L77–84), `applyStoredAppearance` (L31–37), `chatCtl` (L6–6), `setDensity` (L15–21), `applyChatPreferences` (L100–103), `setReduced` (L22–26), `confirmDialog` (L70–76), `conv` (L4–4), `PARAMS` (L7–7), `chatGeneration` (L8–8), `densityPref` (L9–9), `reducedPref` (L10–10), `prevAutoFix` (L104–104)
   - `ui/core.js`: `$` (L2–2), `$$` (L3–3), `esc` (L4–4), `store` (L8–12), `headers` (L60–67), `toast` (L71–75), `req` (L78–126), `chatRequest` (L130–171), `cleanErrorText` (L184–190), `sessionId` (L54–59), `creds` (L28–28), `ms` (L6–6), `apiBase` (L35–35), `f` (L5–5), `hasRawHttpHeaders` (L179–182), `kfmt` (L7–7), `netNote` (L46–50), `newSessionId` (L53–53), `isHtmlResponse` (L174–177), `store.get` (L9–9), `sse` (L193–222)
   - `ui/chat-error-info.js`: `errorFrameInfo` (L33–53), `konoRunFrame` (L58–67)
@@ -25,10 +25,11 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `ui/chat-render-tools.js`: `toolSectionHtml` (L221–245), `toolRowsFor` (L79–166), `prettyToolText` (L42–48), `_toolServerInfo` (L57–69), `toolRowHtml` (L181–218)
   - `tool-plane/call-parser.ts`: `toolCallView` (L282–299), `parseStructuredToolCall` (L123–182)
   - `routes/compile.ts`: `registerCompile` (L12–90)
-  - `ui/chat-render-timeline-live.js`: `tlNodeKey` (L8–12), `paintTimeline` (L394–459)
+  - `ui/chat-render-timeline-live.js`: `tlNodeKey` (L8–12), `paintTimeline` (L430–495)
   - `ui/chat-patch-gate.js`: `ChatPatchGate` (L14–169)
   - `ui/chat-question-gate.js`: `ChatQuestionGate` (L18–239)
   - `routes/chat-learning.ts`: `verifyJsonAnswer` (L142–161), `finalizeLearning` (L75–115)
+  - `scripts/chat-probe.ts`: `req` (L13–25)
   - `toolbox/compute/crypto.ts`: `jwtDecode` (L51–80)
   - `toolbox/testing/cases.ts`: `parseUiFile` (L69–78)
   - `ui/chat-render-diff.js`: `_toolArgsObj` (L9–13), `toolDiffPreview` (L81–128)
@@ -38,8 +39,9 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `host/contracts.ts`: `CallPurpose` (L194–194), `ModelCall` (L196–214), `ModelReply` (L216–226), `ModelPort` (L228–230)
   - `ui/chat-render-tasks-live.js`: `tlTasksNodeFromHtml` (L16–20)
   - `toolbox/context-rag.ts`: `retrieveWorkspaceRagContext` (L171–214)
+  - `engine/providers/candidates.ts`: `runCanaryProbeOnTopCandidates` (L194–239)
   - `routes/conversations.ts`: `registerConversations` (L142–212)
-- **Tests (305):**
+- **Tests (309):**
   - `tests/call_parser_test.ts :: canonical parser: compat shape + views + streaming accumulation`
   - `tests/call_parser_test.ts :: canonical parser: native malformed, empty, duplicate`
   - `tests/call_parser_test.ts :: canonical parser: per-site policies preserve historical readings`
@@ -161,6 +163,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/chat_resume_save_timeout_test.ts :: hanging resume save with no checkpoint at all ends with a clear save-failure error, not a hang`
   - `tests/chat_resume_save_timeout_test.ts :: resume save timeout defaults to 3000ms, honours env, rejects invalid values`
   - `tests/chat_resume_save_timeout_test.ts :: slow-but-under-timeout resume save still checkpoints and resumes normally`
+  - `tests/chat_resume_save_timeout_test.ts :: terminal tail error marks the checkpoint failed so the run leaves the resumable banner`
   - `tests/chat_resume_test.ts :: UI SSE streams split CRLF and unicode before EOF and cancels at DONE`
   - `tests/chat_resume_test.ts :: checkpoint and resume SSE frames parse and carry the same run, seq and byte offset`
   - `tests/chat_resume_test.ts :: continuation appends at UTF-8 byte offset without trimming or adding separators`
@@ -179,13 +182,16 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/chat_run_state_test.ts :: run state: tool rounds and verification are their own states`
   - `tests/chat_run_state_test.ts :: run state: waiting on a patch decision is its own state, not a stall`
   - `tests/chat_runs_list_pagination_test.ts :: runs list finds the caller's newest runs past a 500-row store`
+  - `tests/chat_runs_resume_test.ts :: ratelimit: kono never rate-limits chat traffic; other routes keep the bucket`
   - `tests/chat_runs_resume_test.ts :: runs: GET from a different owner is 404 — no existence leak across callers`
   - `tests/chat_runs_resume_test.ts :: runs: GET list returns only the caller's runs with resumable flags; ?full=1 returns salvaged text`
   - `tests/chat_runs_resume_test.ts :: runs: GET unknown run is 404; GET existing run returns the checkpoint summary`
   - `tests/chat_runs_resume_test.ts :: runs: POST resume on a run held by a live holder is 409 ambiguous — no silent takeover`
   - `tests/chat_runs_resume_test.ts :: runs: POST resume on an unknown run is 404; on a completed run is 409`
   - `tests/chat_runs_resume_test.ts :: runs: a dangling tool_call with no result is sanitized, not replayed or fabricated`
+  - `tests/chat_runs_resume_test.ts :: runs: a failed resume claim can be released so an immediate retry is not locked out for 60s`
   - `tests/chat_runs_resume_test.ts :: runs: kill-and-reattach — resume claims the run, salvages the cut-off text, and re-executes no tool`
+  - `tests/chat_runs_resume_test.ts :: runs: list dedupes identical resumable payloads (retry pile collapses to the newest)`
   - `tests/chat_runs_resume_test.ts :: runs: reconcile endpoint marks an interrupted run ambiguous with an operator note`
   - `tests/chat_runs_resume_test.ts :: runs: resume payload re-issues salvaged text and pending calls as re-decisions, never as executed work`
   - `tests/chat_settings_packet_b_test.ts :: packet B e2e (stream): a read-only turn refuses an undeclared fs_write in the SSE tool_round frame`
@@ -263,7 +269,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/chat_tasks_timeline_plumbing_test.ts :: grouping: keys are stable across regroups and collision-proof`
   - `tests/chat_tasks_timeline_plumbing_test.ts :: grouping: no lists, no entries — nothing is invented from rows alone`
   - `tests/chat_tasks_timeline_plumbing_test.ts :: grouping: question entry sits after the work block; the ack is NOT an answer`
-  - `tests/chat_tasks_timeline_plumbing_test.ts :: grouping: tasks entry sits after the turn's one work block`
+  - `tests/chat_tasks_timeline_plumbing_test.ts :: grouping: tasks entry sits after the turn's work blocks`
   - `tests/chat_tasks_timeline_plumbing_test.ts :: plumbing: painting a live turn writes the derived lists onto m._m so persistedConv saves them`
   - `tests/chat_tasks_timeline_plumbing_test.ts :: routing: tlEntryHtml calls the feature renderers when present, with (tasks|question, m, ctx)`
   - `tests/chat_tasks_timeline_plumbing_test.ts :: routing: tlEntryHtml falls back to a minimal row when the feature slices are absent`
@@ -307,7 +313,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/chat_transcript_timeline_test.ts :: timeline edit rows: fs_patch real server diff, counts recount from rendered lines`
   - `tests/chat_transcript_timeline_test.ts :: timeline edit rows: fs_write create vs overwrite labels`
   - `tests/chat_transcript_timeline_test.ts :: timeline edit rows: patch args without a server diff are an honest preview`
-  - `tests/chat_transcript_timeline_test.ts :: timeline grouping: literal 20-phase turn — 6 rounds become one work block, routing never renders`
+  - `tests/chat_transcript_timeline_test.ts :: timeline grouping: literal 20-phase turn — 6 rounds become 6 chronological work blocks, routing never renders`
   - `tests/chat_transcript_timeline_test.ts :: timeline grouping: null-round rows join the one work block; no round makes one work entry`
   - `tests/chat_transcript_timeline_test.ts :: timeline grouping: status labels dropped, one work block per turn`
   - `tests/chat_transcript_timeline_test.ts :: timeline grouping: status-only thought renders nothing`

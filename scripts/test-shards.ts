@@ -32,7 +32,11 @@ const SUITE_ENV: Record<string, string> = {
   KONO_PROVIDER_SYNC_MS: "100",
 };
 
-const root = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
+// URL pathname keeps a leading slash on Windows file URLs ("/C:/…");
+// strip it so fs paths resolve on win32 as well as POSIX.
+const root = decodeURIComponent(new URL("..", import.meta.url).pathname)
+  .replace(/^\/([A-Za-z]:)/, "$1")
+  .replace(/\/$/, "");
 
 async function listTestFiles(): Promise<string[]> {
   const files: string[] = [];
@@ -135,8 +139,9 @@ async function main(): Promise<void> {
         l.includes("FAILED") || l.trimStart().startsWith("failures:")
       );
       if (failLines.length) console.log(failLines.join("\n"));
-      await Deno.writeTextFile(`/tmp/kono-shard-${i}.log`, text);
-      console.log(`full shard log: /tmp/kono-shard-${i}.log`);
+      const logPath = `${root}/.cache/kono-shard-${i}.log`;
+      await Deno.writeTextFile(logPath, text);
+      console.log(`full shard log: ${logPath}`);
     }
     return out.code;
   });

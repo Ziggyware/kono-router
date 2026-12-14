@@ -23,7 +23,7 @@ Mobile/desktop Studio kit: programming-intent auto-open, dock/panel switching, l
   - `ui/workspace-kit-wiring.js` — primary module
   - `ui/library-intel.js` — primary feature of analyzeWorkspace
   - `ui/boost-events.js` — primary feature of globalThis.boostConfigureScope
-- **Functions & symbols (397) by file:**
+- **Functions & symbols (399) by file:**
   - `ui/core.js`: `esc` (L4–4), `store` (L8–12), `toast` (L71–75), `$$` (L3–3)
   - `ui/editor-agentic.js`: `editorAgenticReview` (L15–27)
   - `ui/editor-completion.js`: `editorCompletionAttach` (L2–137)
@@ -71,7 +71,7 @@ Mobile/desktop Studio kit: programming-intent auto-open, dock/panel switching, l
   - `ui/workspace-kit-wiring.js`: `swipeTargetOk` (L175–180), `SWIPE_PANELS` (L174–174), `swipe` (L173–173), `holdTimer` (L90–90), `holdFired` (L90–90)
   - `ui/editor-ctx-core.js`: `ctxCallHierarchy` (L129–157), `ctxLineCol` (L14–19), `ctxTypeHierarchy` (L158–168), `ctxPlanRename` (L202–225), `ctxReferences` (L75–92), `ctxImplementations` (L93–105), `ctxDefinitions` (L56–74), `ctxPlanInlineVariable` (L262–281), `ctxSymbolAt` (L42–54), `ctxTypeOf` (L106–117), `ctxPlanExtractFunction` (L230–261), `ctxPlanOrganizeImports` (L282–313), `ctxVerifyPlan` (L192–200), `ctxLang` (L20–28), `ctxPlan` (L181–189)
   - `ui/task-modes-components.js`: `initComponentModes` (L354–383), `selectedComponentId` (L275–278), `setComponentModes` (L160–167), `clearComponentModes` (L169–174), `loadComponentMap` (L204–224), `toggleComponentMode` (L340–352), `renderComponentSection` (L280–338), `readComponentModes` (L153–158), `getComponentMapSync` (L194–202)
-  - `ui/chat-complete.js`: `sendChat` (L336–355)
+  - `ui/chat-complete.js`: `sendChat` (L361–380)
   - `ui/editor-actions.js`: `kitExtractToConst` (L31–41), `kitSmartActions` (L61–112), `kitExtractWithName` (L16–30), `kitToggleQuotes` (L42–50), `kitWrapTry` (L51–60)
   - `ui/chat-composer.js`: `newChat` (L78–92), `uploadFiles` (L23–42), `cmenuOpen` (L3–7)
   - `ui/editor-ctx-nav.js`: `ctxMenuKey` (L36–72), `ctxMenuRender` (L8–35)
@@ -81,6 +81,7 @@ Mobile/desktop Studio kit: programming-intent auto-open, dock/panel switching, l
   - `ui/library-forge.js`: `fgpSetMode` (L110–118), `fgpRowHTML` (L61–71)
   - `ui/pixel-events.js`: `pixelFailure` (L18–24)
   - `ui/pixel-sampling.js`: `pixelPanelHTML` (L44–46)
+  - `engine/bandwidth.ts`: `bandwidthMiddleware` (L74–142), `isStaticPath` (L44–46)
   - `toolbox/check/project.ts`: `checkProject` (L14–143)
   - `toolbox/util.ts`: `getPath` (L285–292), `setPath` (L294–304)
   - `ui/models-budget.js`: `updateModelHint` (L33–43)
@@ -109,7 +110,7 @@ Mobile/desktop Studio kit: programming-intent auto-open, dock/panel switching, l
   - `ui/core-shell.js`: `current` (L5–5)
   - `ui/viz-charts-extra.js`: `vcDumbbell` (L175–213)
   - `ui/viz-dag.js`: `vdagSpanHistogram` (L314–355)
-  - `ui/chat-stream.js`: `streamInto` (L13–188)
+  - `ui/chat-stream.js`: `streamInto` (L13–192)
 - **Tests (98):**
   - `tests/anchor_short_file_test.ts :: reply harvesting includes tiny single-line files and their adjacent filenames`
   - `tests/builder_brief_test.mjs :: delayed load never overwrites edits or another chat`

@@ -4,12 +4,12 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (49) by file:**
-  - `routes/chat/runs.ts`: `buildResumeMessages` (L122–201), `resumeRequestMessages` (L210–239), `registerChatRuns` (L305–529), `GET /v1/chat/runs` (L310–327), `GET /v1/chat/runs/:id` (L329–350), `POST /v1/chat/runs/:id/resume` (L352–482), `POST /v1/chat/runs/:id/patch-decision` (L484–505), `POST /v1/chat/runs/:id/reconcile` (L507–528), `listOwnedRunManifests` (L281–303), `internalResumeCall` (L247–268), `danglingCalls` (L74–109), `ResumeMessages` (L65–69), `AnyMessage` (L71–71), `Ctx` (L245–245), `JSON_HEADERS` (L63–63)
+- **Functions & symbols (50) by file:**
+  - `routes/chat/runs.ts`: `buildResumeMessages` (L94–173), `resumeRequestMessages` (L177–206), `registerChatRuns` (L289–554), `GET /v1/chat/runs` (L294–316), `GET /v1/chat/runs/:id` (L318–339), `POST /v1/chat/runs/:id/resume` (L341–507), `POST /v1/chat/runs/:id/patch-decision` (L509–530), `POST /v1/chat/runs/:id/reconcile` (L532–553), `dedupeResumableManifests` (L269–287), `listOwnedRunManifests` (L240–262), `internalResumeCall` (L213–234), `danglingCalls` (L54–89), `ResumeMessages` (L45–49), `AnyMessage` (L51–51), `JSON_HEADERS` (L43–43), `Ctx` (L211–211)
   - `routes/protocols/responses.ts`: `handleResponses` (L66–105), `responsesStream` (L110–192), `registerAgentProtocols` (L194–201), `responsesObject` (L15–34), `POST /v1/responses` (L200–200), `responsesMessages` (L39–64), `POST /a2a` (L199–199), `DEGRADED_ERROR` (L36–36), `GET /.well-known/agent-card.json` (L195–195), `POST /mcp` (L196–196), `GET /mcp` (L197–198)
-  - `toolbox/rag-backfill.ts`: `createBackfillJob` (L124–167), `getBackfillJob` (L169–179), `runBackfillJob` (L519–676)
-  - `routes/rag.ts`: `registerRagRoutes` (L142–425), `POST /v1/rag/backfill` (L188–245), `POST /v1/rag/search` (L310–397), `DELETE /v1/rag/collections/:name` (L410–424)
-  - `toolbox/rag-backfill-runs.ts`: `defaultListRuns` (L51–133), `streamRuns` (L141–193), `reconstructToolCalls` (L198–246)
+  - `toolbox/rag-backfill.ts`: `createBackfillJob` (L124–167), `getBackfillJob` (L169–179), `runBackfillJob` (L567–724)
+  - `routes/rag.ts`: `registerRagRoutes` (L143–429), `POST /v1/rag/backfill` (L189–247), `POST /v1/rag/search` (L314–401), `DELETE /v1/rag/collections/:name` (L414–428)
+  - `toolbox/rag-backfill-runs.ts`: `defaultListRuns` (L52–134), `streamRuns` (L142–194), `reconstructToolCalls` (L199–247)
   - `routes/chat/request-text.ts`: `userTextContext` (L2–6)
   - `toolbox/rag-backfill-boot.ts`: `isBackfillRunActive` (L62–64)
   - `toolbox/rag-backfill-types.ts`: `BACKFILL_SOURCES` (L23–32)
@@ -18,9 +18,9 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `toolbox/rag-fusion.ts`: `denseFloorFor` (L41–45), `passesGate` (L60–77)
   - `toolbox/rag-retrieval.ts`: `searchRagKinds` (L227–347)
   - `toolbox/rag.ts`: `validName` (L69–76)
-  - `toolbox/rag-ingest.ts`: `ingestChatTurn` (L617–619), `buildChatChunks` (L95–143)
+  - `toolbox/rag-ingest.ts`: `ingestChatTurn` (L640–642), `buildChatChunks` (L96–144)
   - `engine/dispatch/reasoning.ts`: `shouldExposeReasoning` (L5–7)
-- **Tests (46):**
+- **Tests (47):**
   - `tests/rag_api_test.ts :: RAG REST roundtrip: index, search, list, delete`
   - `tests/rag_api_test.ts :: remote embedding endpoint upgrades RAG indexing and search; dimension mismatch degrades to lexical`
   - `tests/rag_backfill_fix_test.ts :: rag backfill fix: caps persist on the job and bind a run that does not repeat them`
@@ -31,6 +31,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/rag_backfill_listing_test.ts :: rag backfill listing: a slow page times out into the job errors, bounded`
   - `tests/rag_backfill_listing_test.ts :: rag backfill listing: hundreds of runs page in batches with visible progress and exact counts`
   - `tests/rag_backfill_listing_test.ts :: rag backfill listing: maxRuns cap stops after one batched page`
+  - `tests/rag_backfill_stall_test.ts :: rag backfill: poison runs are skipped and named; healthy runs land; job completes`
   - `tests/rag_backfill_test.ts :: rag backfill HTTP: POST starts a job, GET polls it to done`
   - `tests/rag_backfill_test.ts :: rag backfill: a second run is a free no-op (content-addressed dupes)`
   - `tests/rag_backfill_test.ts :: rag backfill: all sources land in the caller's namespace; other owners' runs are never indexed`

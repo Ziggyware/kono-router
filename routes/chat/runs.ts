@@ -1,40 +1,20 @@
 /**
  * routes/chat/runs.ts — run resume / re-attach endpoints.
- *
  *   GET  /v1/chat/runs/:id/resume     (status + checkpoint summary)
- *   POST /v1/chat/runs/:id/resume     (claim the run, continue it as SSE under the SAME run id)
+ *   POST /v1/chat/runs/:id/resume     (claim the run, continue it under the SAME run id)
  *   POST /v1/chat/runs/:id/reconcile  (operator reconciliation for a live-claimed run)
- *
- * Auth is the same Bearer/free-tier gate as chat: the /v1/* middleware in
- * main.ts already applies to these routes, so nothing extra is enforced
- * here beyond per-run ownership (ownerKey, routes/protocols/shared.ts).
- * A foreign owner sees 404 — indistinguishable from an unknown run.
- *
- * Resume semantics (the durable-checkpoint contract):
- * - The run is claimed first (claimRunCheckpoint). A live holder's run
- *   refuses with 409 `run_claimed`; a completed run refuses with 409
- *   `run_completed`. Nothing is overwritten silently.
- * - Executed work is never replayed: the resume payload carries messages[]
- *   verbatim, including executed tool results. Pending calls (result
- *   unknown) are never re-executed and no tool result is fabricated for
- *   them — a dangling assistant tool_calls block is stripped from the
- *   payload and the call is recorded pending so the model re-decides it
- *   with a fresh call id.
- * - A cut-off attempt's retained text is salvaged, never discarded: the
- *   checkpoint's streamedText becomes the assistant's last word, followed
- *   by a continue nudge, and the resume SSE frame carries its exact
- *   UTF-8 byte offset so the client re-attaches there.
- * - The continuation runs through the normal chat pipeline as an internal
- *   call (honoApp.request, mirroring routes/protocols/shared.ts
- *   internalCall: identity headers forwarded, x-forwarded-for pinned to
- *   the caller, x-kono-depth bumped) with x-kono-run-id set so the
- *   resumed turn checkpoints under the SAME run id, and x-kono-run-claim
- *   set so its saves pass the claim fence the resume just established.
- * - Each resumed turn still respects the per-turn output budget
- *   (resolveMaxTokens from the single sampling policy, engine/sampling.ts:
- *   the budget applies only when the caller did not request max_tokens);
- *   a "length" finish continues as a new turn under the same run id via
- *   the chat loops, never by extending one response.
+ * Per-run ownership via ownerKey; a foreign owner sees 404 (no existence leak).
+ * Resume semantics: claim first (live holder → 409 run_claimed; completed →
+ * 409 run_completed); executed work is never replayed (messages verbatim,
+ * tool results included); pending calls are never re-executed or fabricated
+ * (dangling tool_calls stripped, recorded pending for re-decision); salvaged
+ * streamedText becomes the assistant's last word plus a continue nudge, with
+ * its UTF-8 byte offset in the resume SSE frame. The continuation runs as an
+ * internal chat call carrying x-kono-run-id/-claim so checkpoints save under
+ * the same run and pass the claim fence. Per-turn output budget via
+ * resolveMaxTokens (engine/sampling.ts): applies only when the caller did
+ * not request max_tokens; "length" continues as a new turn, never by
+ * extending one response. Full contract: docs/chat-live-observation.md.
  */
 import { DEFAULT_MODEL_ID } from "../../constants.ts";
 import { resolveMaxTokens, turnOutputBudget } from "../../engine/sampling.ts";
@@ -108,17 +88,9 @@ function danglingCalls(messages: unknown[]): PendingToolCall[] {
   return out;
 }
 
-/**
- * Build the message list a resumed turn sends upstream.
- *
- * - Executed history verbatim (tool results included).
- * - Dangling tool_calls (no result recorded) are stripped from the payload
- *   and recorded pending — never re-executed, never given a fabricated result.
- * - Pending calls are described in a system note so the model re-decides
- *   them with fresh call ids instead of assuming they ran.
- * - Salvaged streamedText becomes the assistant's last word, followed by
- *   a continue nudge — the resume's starting text, never discarded.
- */
+/** Messages for a resumed turn: executed history verbatim; dangling calls
+ *  stripped + recorded pending; resolved ask_user outcomes injected;
+ *  salvaged streamedText plus a continue nudge. See header contract. */
 export function buildResumeMessages(
   cp: RunCheckpoint,
   resolvedQuestions?: Map<string, QuestionRecord>,
@@ -200,13 +172,8 @@ export function buildResumeMessages(
   return { messages, pending, byteOffset: utf8ByteLength(cp.streamedText) };
 }
 
-/**
- * The resume request the endpoint sends upstream: the resume message list
- * plus max_tokens resolved by the single sampling policy (resolveMaxTokens,
- * engine/sampling.ts): the per-turn output budget applies only when the
- * caller did not request max_tokens — an explicit request is bounded only
- * by the 32768 ceiling, never clamped to the budget (79b7d04).
- */
+/** Resume request upstream: buildResumeMessages plus max_tokens via the
+ *  single sampling policy (budget only when caller sent none). */
 export function resumeRequestMessages(opts: {
   messages: unknown[];
   streamedText: string;
@@ -238,9 +205,8 @@ export function resumeRequestMessages(opts: {
   return { messages, maxTokens: resolveMaxTokens(opts.maxTokens, turnOutputBudget()) };
 }
 
-/** Internal continuation call: identity headers forwarded, caller IP pinned,
- *  depth bumped (internalCall pattern), plus the run id and claim so the
- *  resumed turn checkpoints under the same run and passes its fence. */
+/** Internal continuation call: identity headers forwarded, caller IP
+ *  pinned, depth bumped, plus run id/claim/tool-round seed. */
 // deno-lint-ignore no-explicit-any
 type Ctx = any;
 
@@ -268,15 +234,8 @@ async function internalResumeCall(c: Ctx, runId: string, claim: string, toolRoun
 }
 
 /**
- * The caller's own run manifests, most recently updated first.
- * Scans the whole checkpoint prefix with cursor pagination: the store holds
- * one row per run with no owner in the key, so a single bounded fetch can
- * miss the caller's runs once the store grows past the page size (a test
- * suite seeding runs into a shared store proved this at ~1,300 rows).
- * Pages arrive in key order, not time order, so no page can be skipped:
- * the scan runs to exhaustion and then sorts. The store is small
- * (hundreds to low thousands of manifests) and the scan is one list pass;
- * correctness of "my runs are listed" beats saving a page fetch.
+ * The caller's own run manifests, newest first. Scans the whole checkpoint
+ * prefix (no owner in the key, so no page can be skipped), then sorts.
  */
 export async function listOwnedRunManifests(
   store: Deno.Kv,
@@ -303,14 +262,9 @@ export async function listOwnedRunManifests(
 }
 
 /**
- * Collapse identical resumable payloads, newest first wins. During an
- * outage every retry of the same prompt checkpointed a byte-identical
- * run (same messages, same salvaged text, same pending calls), and the
- * reattach banner showed one indistinguishable card per attempt —
- * evicting genuinely different interrupted runs from its page. Only
- * checkpointed/running runs dedupe (completed history is never
- * collapsed); an unreadable payload keeps its own entry rather than
- * risking a false collapse.
+ * Collapse identical resumable payloads, newest first wins (retry pileups
+ * during an outage checkpointed byte-identical runs). Only
+ * checkpointed/running runs dedupe; unreadable payloads keep their entry.
  */
 async function dedupeResumableManifests(manifests: Manifest[]): Promise<Manifest[]> {
   const seen = new Set<string>();
@@ -465,6 +419,17 @@ export function registerChatRuns() {
         error: { message: `Resume continuation failed: ${e instanceof Error ? e.message : String(e)}`, code: "resume_failed" },
         hint: "The checkpoint is saved; retrying the resume continues from the last tool round, no replay.",
       }, 502, JSON_HEADERS);
+    }
+    // A transient inner status (429/502/503/504 — typically the checkpoint's
+    // pinned model/endpoint is rate-limited) is never passed straight to
+    // the client: retry the continuation once on the auto lane, i.e. a
+    // different server/model, under the same claim. A rejected inner call
+    // saved no progress (seq-guarded claim release below still applies if
+    // the retry also fails before saving).
+    if ([429, 502, 503, 504].includes(inner.status)) {
+      await inner.body?.cancel().catch(() => {});
+      const retry = await internalResumeCall(c, id, claim, cp.toolRound, { ...completionBody, model: DEFAULT_MODEL_ID }).catch(() => null);
+      if (retry) inner = retry;
     }
     const created = Math.floor(Date.now() / 1000);
     const resumeFrame = checkpointSseFrame({

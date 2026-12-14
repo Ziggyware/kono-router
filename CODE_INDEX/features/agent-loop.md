@@ -17,13 +17,12 @@ Owned multi-round tool execution, late tool-call handling, paused-plan/truncatio
   - `toolbox/testing/gate.ts` — primary module
   - `routes/dispatch/verdict.ts` — primary module
   - `engine/stall.ts` — primary module
-- **Functions & symbols (69) by file:**
+- **Functions & symbols (66) by file:**
   - `engine/stall/detect.ts`: `detectStall` (L8–139)
   - `engine/stall/turns.ts`: `nextStallTurn` (L52–70), `stallNudge` (L8–36), `maxStallContinuations` (L39–44), `readEnvNumber` (L78–87), `stallSummary` (L73–76)
   - `routes/dispatch/guard.ts`: `executeOwnedToolCalls` (L69–237), `declaredToolNames` (L34–43), `declaredToolSchema` (L15–26), `ToolRoundOutcome` (L51–59)
   - `routes/dispatch/verdict.ts`: `gradeToolCalls` (L27–58), `learnToolVerdict` (L63–74), `toolVerdictLessons` (L82–91), `ToolCallVerdict` (L9–16)
   - `toolbox/testing/gate.ts`: `buildGate` (L30–128), `GateVerdict` (L10–10), `GateOptions` (L11–21)
-  - `routes/chat/buffered.ts`: `runBufferedChat` (L25–377)
   - `engine/stall/signals.ts`: `WORK_VERB_RE` (L109–110), `DELIBERATION_RE` (L119–120), `PROMISE_RE` (L133–134), `ELISION_RE` (L137–138), `previewLine` (L144–147), `braceDelta` (L207–214), `INTENT_RE` (L105–106), `PERMISSION_RE` (L112–113), `BULLET_RE` (L122–122), `PLAN_HEADING_RE` (L124–125), `CLOSED_FENCE_RE` (L128–128), `TERMINAL_RE` (L130–130), `lastCodeBlock` (L155–161), `tailOf` (L216–219), `StallKind` (L40–49), `wantsArtifactRequest` (L150–152), `ARTIFACT_RE` (L141–142), `stripNonCode` (L166–204), `StallOptions` (L51–58), `StallVerdict` (L60–77), `StallState` (L79–82), `StallTurnOptions` (L84–91), `StallTurn` (L93–98)
   - `host/execute/plan.ts`: `executePlan` (L9–560)
   - `toolbox/project.ts`: `workspaceSigFor` (L107–109), `latestReport` (L111–113)
@@ -35,23 +34,17 @@ Owned multi-round tool execution, late tool-call handling, paused-plan/truncatio
   - `toolbox/check/project.ts`: `checkProject` (L14–143)
   - `toolbox/files/store.ts`: `readAll` (L48–50), `allManifests` (L95–98), `workspaceSig` (L103–106)
   - `toolbox/testing/cases.ts`: `live` (L11–11), `UI_TEST` (L13–13), `UNIT_TEST` (L14–14), `runnerAlive` (L32–35), `latestTests` (L131–133)
-  - `routes/chat/usage.ts`: `TurnUsageTracker.addPrompt` (L85–87), `TurnUsageTracker.final` (L103–105)
   - `tool-plane/guard.ts`: `guardFor` (L48–56), `callKeyFor` (L91–99), `guardCheck` (L109–117), `repeatedCallError` (L122–124), `guardRecord` (L131–155)
   - `util.ts`: `traceAttrs` (L246–253)
-- **Tests (75):**
+- **Tests (68):**
   - `tests/agent_read_loop_test.ts :: agent read-loop detection counts fresh identical results, not request IDs or alias spelling`
   - `tests/agent_read_loop_test.ts :: intervening work resets the read loop, and threshold is configurable`
   - `tests/build_loop_test.ts :: app_test: a job round-trips through the browser runner and records the outcome`
   - `tests/build_loop_test.ts :: build gate: static → runtime → tests → untested → done`
   - `tests/chat_builder_test.ts :: builder profile: kono_gate:false is ignored — the build gate still sends broken work back`
-  - `tests/chat_checkpoint_test.ts :: checkpoint: per-turn output budget defaults to 8192 and clamps to 1..32768`
   - `tests/chat_checkpoint_test.ts :: checkpoint: streaming saves throttle to one per 5s; tool-round/stall saves are forced`
   - `tests/chat_checkpoint_test.ts :: partition: omitted call ids synthesize deterministically — no Math.random in the id`
-  - `tests/chat_fastfail_followups_test.ts :: F4: empty completions count consecutively — usable output resets the cap`
-  - `tests/chat_lifetime_test.ts :: buffered cancellation clears whitespace timer and consumes late rejection`
-  - `tests/chat_lifetime_test.ts :: buffered early budget exhaustion is explicit 504 and successful results stay intact`
   - `tests/chat_patch_gate_test.ts :: patch gate: decision round-trip through KV, keyed by run and call`
-  - `tests/chat_resume_test.ts :: per-turn output budget is respected and a length finish continues as a new turn`
   - `tests/chat_settings_packet_b_test.ts :: packet B: declaredToolNames extracts spec names the way the grader does`
   - `tests/chat_settings_packet_b_test.ts :: packet B: executeOwnedToolCalls refuses an undeclared write in a batch while a declared call runs`
   - `tests/chat_settings_packet_b_test.ts :: packet B: executeOwnedToolCalls without a declared set keeps the old behavior`
@@ -59,8 +52,6 @@ Owned multi-round tool execution, late tool-call handling, paused-plan/truncatio
   - `tests/chat_settings_packet_b_test.ts :: packet B: runTracedTool refuses an undeclared call and never escalates it to REPEATED_CALL`
   - `tests/chat_settings_revamp_test.ts :: complete: full mode sends tools:'auto' with derived rounds/gate and no restriction list`
   - `tests/chat_tool_cancellation_test.ts :: tool cancelled between scheduling and run never starts its side effect`
-  - `tests/chat_turn_usage_test.ts :: turn usage: tracker bills each generation's prompt once and accumulates completion`
-  - `tests/chat_turn_usage_test.ts :: turn usage: tracker lets provider usage replace the estimate, and buffered results accumulate`
   - `tests/execution_protocol_test.ts :: a turn that ends deliberating is a stall with tools forced`
   - `tests/execution_protocol_test.ts :: deliberation nudge names the action and forbids narration`
   - `tests/execution_protocol_test.ts :: finished work and real questions do not stall`

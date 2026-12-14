@@ -11,11 +11,11 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 9 files.
 | `routes/chat/sampling.ts` | 3071 | 65 | 4 | `chat-completions` | Sampling bounds live in the single policy module (engine/sampling.ts); Exports: `buildCompletionOptions, normalizeLogitBias, normalizeReasoningConfig, normalizeStopSequences, optionalSamplingNumber` |
 | `routes/chat/setup-ranking.ts` | 1753 | 41 | 1 | `chat-completions` | — Exports: `reorderRankedCandidates` |
 | `routes/chat/setup.ts` | 23930 | 415 | 1 | `chat-completions` | — Exports: `ChatSetup, prepareChatSetup` |
-| `routes/chat/specific.ts` | 2422 | 38 | 1 | `chat-completions` | Preferred endpoint tier. A snapshot never mixes configured keys with catalog hosts. Exports: `preferredDispatch` |
+| `routes/chat/specific.ts` | 2874 | 45 | 1 | `chat-completions` | Preferred endpoint tier. A snapshot never mixes configured keys with catalog hosts. Exports: `preferredDispatch` |
 | `routes/chat/state.ts` | 5267 | 130 | 2 | `chat-completions` | Mutable request-scoped state shared across chat setup, buffered and SSE stages. Exports: `ChatRequestState, RoutingStatus, RunState, RunStateInput, deriveRunState, isRetrying` |
 | `routes/chat/stream-tools.ts` | 14058 | 286 | 2 | `chat-completions` | Streaming tool-round execution, extracted from routes/chat/stream.ts // (which sat 91 B under the 24 KB cohesive ceiling at base): cap the batch, // run the patch hold gate and the ask_user wait-for-human gate, execute // the router-owned calls, and either loop the turn (tool res Exports: `StreamToolRoundResult, runStreamToolRound` |
-| `routes/chat/stream.ts` | 24499 | 465 | 1 | `chat-completions` | SSE (stream=true) chat generator: trace frame, quiet tool-round draining, anti-pause continuations, verification, graded learning and [DONE]. Exports: `streamChatSse` |
-| `routes/protocols/shared.ts` | 8489 | 163 | 11 | `agent-protocols` | Agent protocol adapters (MCP / A2A / OpenAI Responses) — see routes/protocols/*.ts. Exports: `Ctx, DAY_MS, Json, RESPONSE_KEY, TASK_KEY, TERMINAL_STATES, authGate, handleAgentCard`… |
+| `routes/chat/stream.ts` | 23959 | 460 | 1 | `chat-completions` | SSE (stream=true) chat generator: trace frame, quiet tool-round draining, anti-pause continuations, verification, graded learning and [DONE]. Exports: `streamChatSse` |
+| `routes/protocols/shared.ts` | 8921 | 169 | 11 | `agent-protocols` | Agent protocol adapters (MCP / A2A / OpenAI Responses) — see routes/protocols/*.ts. Exports: `Ctx, DAY_MS, Json, RESPONSE_KEY, TASK_KEY, TERMINAL_STATES, authGate, handleAgentCard`… |
 | `routes/specific-endpoints.ts` | 3572 | 56 | 3 | — | Secret-writing admin route: stricter than legacy admin auth when unset. Exports: `registerSpecificEndpoints` |
 
 ## Symbols
@@ -42,11 +42,11 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 9 files.
 | `prepareChatSetup` | function (exp async) | 40–412 | 21049 | `async prepareChatSetup(c: Context, root: Span, state: ChatRequestState)` | `chat-completions`, `tool-plane-core`, `learning-kernel` | preflightSpecialistMs, isAdminContext, normalizeMessages, toolCaps, shouldRequireInitialTool, contextualPosterior +56 | ← POST /v1/chat/completions (routes/chat.ts), registerChat (routes/chat.ts) · uses: ARM_CELLS, DEFAULT_MODEL_ID, DEFAULT_STRATEGY_ARMS, DEFAULT_TEMPERATURE, DelegationError, L1_CACHE, LESSONS, PROMPT_VARIANTS |
 | `ChatSetup` | type (exp) | 414–414 | 69 | `type ChatSetup = Awaited<ReturnType<typeof prepareChatSetup>>` | `chat-completions` | — | — |
 
-### `routes/chat/specific.ts` (2.4 KB, 38 lines)
+### `routes/chat/specific.ts` (2.8 KB, 45 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `preferredDispatch` | function (exp) | 10–37 | 1812 | `preferredDispatch(policy:SpecificPolicy, existing:()=>Promise<Dispatched>, mode:RoutingMode, messages:Array<{role:string;content:unknown}>, options:CompletionOptions, signal:Abort…` | `chat-completions`, `routing-mesh`, `learning-kernel` | specificAttemptMs, openUpstream, syntheticRecord, scoreRecord, buildOptionalParams, ChatLifetime.abort +1 | ← prepareChatSetup (routes/chat/setup.ts), test: disabled preference never calls specific endpoints and cancellation never falls back (tests/specific_endpoints_test.ts), test: specific tier tries pairs in order, falls back only after all fail, and never leaks keys (tests/specific_endpoints_test.ts) · uses: buildOptionalParams, ?control, ?entry, openUpstream, scoreRecord, specificAttemptMs, syntheticRecord |
+| `preferredDispatch` | function (exp) | 11–44 | 2196 | `preferredDispatch(policy:SpecificPolicy, existing:()=>Promise<Dispatched>, mode:RoutingMode, messages:Array<{role:string;content:unknown}>, options:CompletionOptions, signal:Abort…` | `chat-completions`, `routing-mesh`, `upstream-dispatch` | specificAttemptMs, classifyFailure, openUpstream, syntheticRecord, scoreRecord, buildOptionalParams +2 | ← prepareChatSetup (routes/chat/setup.ts), test: disabled preference never calls specific endpoints and cancellation never falls back (tests/specific_endpoints_test.ts), test: specific tier tries pairs in order, falls back only after all fail, and never leaks keys (tests/specific_endpoints_test.ts) · uses: buildOptionalParams, classifyFailure, ?control, ?entry, openUpstream, scoreRecord, specificAttemptMs, syntheticRecord |
 
 ### `routes/chat/state.ts` (5.1 KB, 130 lines)
 
@@ -68,13 +68,13 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 9 files.
 | `flat` | arrow | 55–59 | 132 | `flat = (call: RoundCall)` | `chat-completions` | — | — |
 | `runStreamToolRound` | function (exp async gen) | 61–285 | 11649 | `async *runStreamToolRound(opts: { late: RoundCall[]; toolRound: number; streamedText: string; reasoning?: string; first: boolean; readLoopStopped: boolean; state: ChatRequestState…` | `chat-completions`, `tool-plane-core`, `agent-loop` | patchDecisionMs, isAdminContext, toolCaps, askUserGateEnabled, isAskUserCall, mergeQuestionOutcome +14 | ← streamChatSse (routes/chat/stream.ts) · uses: askUserGateEnabled, capToolBatch, declaredToolNames, executeOwnedToolCalls, isAdminContext, isAskUserCall, mergeGatedOutcome, mergeQuestionOutcome |
 
-### `routes/chat/stream.ts` (23.9 KB, 465 lines)
+### `routes/chat/stream.ts` (23.4 KB, 460 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `streamChatSse` | function (exp async gen) | 30–464 | 22880 | `async *streamChatSse(setup: ChatSetup, state: ChatRequestState, c: Context): AsyncGenerator<string>` | `chat-completions`, `learning-kernel`, `tool-plane-core` | shouldExposeReasoning, unusableCompletionMessage, recordTupleFailure, recordTupleSuccess, detectStall, nextStallTurn +29 | ← POST /v1/chat/completions (routes/chat.ts), registerChat (routes/chat.ts), makeHarness (tests/chat_fastfail_followups_test.ts), makeHarness (tests/chat_fastfail_packet_c_test.ts) · uses: TurnUsageTracker, ?a, ?b, checkpointSseFrame, checkpointTurn, degradedSse, deriveRunState, detectStall |
+| `streamChatSse` | function (exp async gen) | 30–459 | 22340 | `async *streamChatSse(setup: ChatSetup, state: ChatRequestState, c: Context): AsyncGenerator<string>` | `chat-completions`, `learning-kernel`, `tool-plane-core` | shouldExposeReasoning, unusableCompletionMessage, recordTupleFailure, recordTupleSuccess, detectStall, nextStallTurn +29 | ← POST /v1/chat/completions (routes/chat.ts), registerChat (routes/chat.ts), makeHarness (tests/chat_fastfail_followups_test.ts), makeHarness (tests/chat_fastfail_packet_c_test.ts) · uses: TurnUsageTracker, ?a, ?b, checkpointSseFrame, checkpointTurn, degradedSse, deriveRunState, detectStall |
 
-### `routes/protocols/shared.ts` (8.3 KB, 163 lines)
+### `routes/protocols/shared.ts` (8.7 KB, 169 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -90,12 +90,12 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 9 files.
 | `timingSafeEqual` | function | 48–55 | 304 | `timingSafeEqual(a: string, b: string): boolean` | `agent-protocols` | — | ← authGate |
 | `authGate` | function (exp) | 67–79 | 663 | `authGate(c: Ctx): Response \| null` | `agent-protocols`, `chat-completions`, `dashboard-shell` | isDelegationTokenFormat, verifyDelegationMacSync, timingSafeEqual, req | ← handleA2a (routes/protocols/a2a.ts), handleMcp (routes/protocols/mcp.ts) · uses: isDelegationTokenFormat, verifyDelegationMacSync |
 | `shaHex` | function (async) | 81–84 | 233 | `async shaHex(src: string): Promise<string>` | `agent-protocols`, `chat-completions` | — | ← ownerKey · uses: ?b |
-| `ownerKey` | function (exp async) | 95–107 | 735 | `async ownerKey(c: Ctx): Promise<string>` | `agent-protocols`, `chat-completions`, `dashboard-shell` | isDelegationTokenFormat, parseDelegationToken, shaHex, req | ← POST /v1/chat/completions (routes/chat.ts), registerChat (routes/chat.ts), GET /v1/chat/runs/:id/questions (routes/chat/question-endpoints.ts), POST /v1/chat/runs/:id/question-answer (routes/chat/question-endpoints.ts) +15 · uses: isDelegationTokenFormat, parseDelegationToken |
-| `rpcOk` | function (exp) | 112–114 | 188 | `rpcOk(id: unknown, result: unknown): Response` | `agent-protocols` | — | ← a2aSend (routes/protocols/a2a.ts), handleA2a (routes/protocols/a2a.ts), handleMcp (routes/protocols/mcp.ts) |
-| `rpcErr` | function (exp) | 115–117 | 230 | `rpcErr(id: unknown, code: number, message: string, status = 200): Response` | `agent-protocols`, `chat-completions` | — | ← handleA2a (routes/protocols/a2a.ts), loadOwnedTask (routes/protocols/a2a.ts), prepareSend (routes/protocols/a2a.ts), handleMcp (routes/protocols/mcp.ts) +3 |
-| `parseRpc` | function (exp async) | 121–132 | 538 | `async parseRpc(c: Ctx): Promise<{ rpc: Json } \| { error: Response }>` | `agent-protocols`, `chat-completions` | rpcErr, Parser.parse | ← handleA2a (routes/protocols/a2a.ts), handleMcp (routes/protocols/mcp.ts) |
-| `isNotification` | function (exp) | 137–139 | 103 | `isNotification(rpc: Json): boolean` | `agent-protocols` | — | ← handleA2a (routes/protocols/a2a.ts), handleMcp (routes/protocols/mcp.ts) |
-| `handleAgentCard` | function (exp) | 144–162 | 1115 | `handleAgentCard(c: Ctx): Response` | `agent-protocols`, `chat-completions` | — | ← GET /.well-known/agent-card.json (routes/protocols/responses.ts), registerAgentProtocols (routes/protocols/responses.ts) |
+| `ownerKey` | function (exp async) | 95–113 | 1167 | `async ownerKey(c: Ctx): Promise<string>` | `agent-protocols`, `chat-completions`, `dashboard-shell` | isDelegationTokenFormat, parseDelegationToken, shaHex, req | ← POST /v1/chat/completions (routes/chat.ts), registerChat (routes/chat.ts), GET /v1/chat/runs/:id/questions (routes/chat/question-endpoints.ts), POST /v1/chat/runs/:id/question-answer (routes/chat/question-endpoints.ts) +15 · uses: isDelegationTokenFormat, parseDelegationToken |
+| `rpcOk` | function (exp) | 118–120 | 188 | `rpcOk(id: unknown, result: unknown): Response` | `agent-protocols` | — | ← a2aSend (routes/protocols/a2a.ts), handleA2a (routes/protocols/a2a.ts), handleMcp (routes/protocols/mcp.ts) |
+| `rpcErr` | function (exp) | 121–123 | 230 | `rpcErr(id: unknown, code: number, message: string, status = 200): Response` | `agent-protocols`, `chat-completions` | — | ← handleA2a (routes/protocols/a2a.ts), loadOwnedTask (routes/protocols/a2a.ts), prepareSend (routes/protocols/a2a.ts), handleMcp (routes/protocols/mcp.ts) +3 |
+| `parseRpc` | function (exp async) | 127–138 | 538 | `async parseRpc(c: Ctx): Promise<{ rpc: Json } \| { error: Response }>` | `agent-protocols`, `chat-completions` | rpcErr, Parser.parse | ← handleA2a (routes/protocols/a2a.ts), handleMcp (routes/protocols/mcp.ts) |
+| `isNotification` | function (exp) | 143–145 | 103 | `isNotification(rpc: Json): boolean` | `agent-protocols` | — | ← handleA2a (routes/protocols/a2a.ts), handleMcp (routes/protocols/mcp.ts) |
+| `handleAgentCard` | function (exp) | 150–168 | 1115 | `handleAgentCard(c: Ctx): Response` | `agent-protocols`, `chat-completions` | — | ← GET /.well-known/agent-card.json (routes/protocols/responses.ts), registerAgentProtocols (routes/protocols/responses.ts) |
 
 ### `routes/specific-endpoints.ts` (3.5 KB, 56 lines)
 

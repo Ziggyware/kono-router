@@ -9,27 +9,28 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 Hono app assembly, CORS, body-size limits, constant-time admin guard, token-bucket rate limiting, rotating upstream headers, shared utilities and public pages (/pricing, /docs, /admin, /CHANGES.md, /ui/*).
 
 - **Entry points:** `GET /`, `GET /pricing`, `GET /docs`, `GET /openapi.json`, `GET /CHANGES.md`, `GET /admin`, `GET /component-map.json`, `GET /forge-docs`, `GET /health`, `GET /ui/:file`, `GET /v1/admin/environment`, `PUT /v1/admin/environment`
-- **Related features:** `chat-completions`, `routing-mesh`, `dashboard-shell`, `upstream-dispatch`, `tool-plane-core`
+- **Related features:** `routing-mesh`, `chat-completions`, `dashboard-shell`, `tool-plane-core`, `upstream-dispatch`
 - **Files (4):**
-  - `engine/core.ts` — primary module
   - `routes/pages.ts` — primary module
+  - `engine/core.ts` — primary module
   - `util.ts` — primary module
   - `main.ts` — primary module
-- **Functions & symbols (44) by file:**
+- **Functions & symbols (48) by file:**
+  - `routes/pages.ts`: `registerPages` (L199–279), `stampedIndex` (L15–28), `GET /CHANGES.md` (L247–256), `GET /` (L217–225), `stampCache` (L14–14), `GET /health` (L278–278), `GET /ui/:file` (L229–244), `GET /component-map.json` (L263–272), `PRICING_HTML` (L34–94), `FORGE_DOCS_HTML` (L98–197), `GET /pricing` (L202–206), `GET /forge-docs` (L209–213), `GET /admin` (L275–275)
   - `engine/core.ts`: `requireAdmin` (L185–195), `timingSafeCompare` (L77–90), `NATIVE_MODEL_HINTS` (L153–158), `checkRateLimit` (L96–112), `KV_PREFIX` (L13–13), `L1_TTL_MS` (L18–18), `TOOL_SKILL_TTL_MS` (L71–71), `pickOpenRouterKey` (L118–121), `SERVICE_JSON_FILE` (L127–127), `isServiceJsonFile` (L133–137), `freeTierConsume` (L164–174), `IMAGE_BLOCK_KV` (L200–200)
-  - `routes/pages.ts`: `registerPages` (L178–258), `GET /CHANGES.md` (L226–235), `GET /ui/:file` (L208–223), `GET /health` (L257–257), `PRICING_HTML` (L13–73), `FORGE_DOCS_HTML` (L77–176), `GET /pricing` (L181–185), `GET /forge-docs` (L188–192), `GET /admin` (L254–254), `GET /component-map.json` (L242–251), `GET /` (L196–204)
   - `util.ts`: `errText` (L179–179), `buildRotatedHeaders` (L74–86), `logErr` (L176–176), `toolPlaneTotals` (L51–62), `learnCellKey` (L14–14), `tupleGlobalPosterior` (L21–28), `DEFAULT_UPSTREAM_UA` (L66–66), `isEndpointConfigured` (L164–172), `traceAttrs` (L246–253)
   - `engine/dispatch/normalize.ts`: `isAdminContext` (L54–60)
   - `routes/images.ts`: `registerImages` (L146–331)
-  - `routes/environment.ts`: `registerEnvironmentRoutes` (L6–27)
-  - `engine/mesh/status.ts`: `buildHealthPayload` (L12–87)
+  - `engine/mesh/status.ts`: `buildHealthLite` (L17–35), `buildHealthPayload` (L38–113)
   - `routes/editor-assets.ts`: `editorCompilerAsset` (L23–43)
-  - `main.ts`: `smallBodyLimit` (L53–53), `largeBodyLimit` (L55–55), `app` (L159–167)
+  - `routes/environment.ts`: `registerEnvironmentRoutes` (L6–27)
+  - `engine/registry.ts`: `loadTextFile` (L164–171)
+  - `main.ts`: `smallBodyLimit` (L63–63), `largeBodyLimit` (L65–65), `app` (L213–221)
   - `host/support.ts`: `errText` (L144–147)
   - `constants.ts`: `encoder` (L31–31)
-  - `engine/registry.ts`: `loadTextFile` (L164–171)
   - `engine/mesh/delegation.ts`: `isDelegationBearer` (L285–288)
-- **Tests (108):**
+  - `engine/bandwidth.ts`: `STATIC_PATHS` (L34–42)
+- **Tests (111):**
   - `tests/admin_fail_closed_test.ts :: admin routes fail closed when ADMIN_SECRET is unset, empty, or whitespace`
   - `tests/admin_fail_closed_test.ts :: wrong secret is refused, correct secret is allowed, refusal leaks nothing`
   - `tests/agent_protocols_test.ts :: GET /.well-known/agent-card.json advertises KONO and its skills`
@@ -55,11 +56,14 @@ Hono app assembly, CORS, body-size limits, constant-time admin guard, token-buck
   - `tests/chat_resume_save_timeout_test.ts :: hanging resume save with a prior checkpoint ends with a best-effort resume frame, not a hang`
   - `tests/chat_resume_save_timeout_test.ts :: hanging resume save with no checkpoint at all ends with a clear save-failure error, not a hang`
   - `tests/chat_resume_save_timeout_test.ts :: slow-but-under-timeout resume save still checkpoints and resumes normally`
+  - `tests/chat_resume_save_timeout_test.ts :: terminal tail error marks the checkpoint failed so the run leaves the resumable banner`
+  - `tests/chat_runs_resume_test.ts :: ratelimit: kono never rate-limits chat traffic; other routes keep the bucket`
   - `tests/chat_runs_resume_test.ts :: runs: GET from a different owner is 404 — no existence leak across callers`
   - `tests/chat_runs_resume_test.ts :: runs: GET list returns only the caller's runs with resumable flags; ?full=1 returns salvaged text`
   - `tests/chat_runs_resume_test.ts :: runs: GET unknown run is 404; GET existing run returns the checkpoint summary`
   - `tests/chat_runs_resume_test.ts :: runs: POST resume on a run held by a live holder is 409 ambiguous — no silent takeover`
   - `tests/chat_runs_resume_test.ts :: runs: POST resume on an unknown run is 404; on a completed run is 409`
+  - `tests/chat_runs_resume_test.ts :: runs: list dedupes identical resumable payloads (retry pile collapses to the newest)`
   - `tests/chat_runs_resume_test.ts :: runs: reconcile endpoint marks an interrupted run ambiguous with an operator note`
   - `tests/chat_settings_packet_c_test.ts :: packet C: GET /component-map.json serves the generated map`
   - `tests/conversations_test.ts :: body limits: large tool requests reach the handler while other routes remain bounded`

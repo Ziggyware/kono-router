@@ -8,10 +8,10 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `engine/mesh.ts` | 620 | 9 | 0 | — | Mesh tools, forged tools, subagents and health/model projections — see engine/mesh/*.ts. Exports: `FORGED_CODE_MAX, FORGED_TOOL_PREFIX, FORGED_TTL_MS, buildHealthPayload, buildModelList, compileForgedRun, forgeTool, openAIImageBackends`… |
+| `engine/mesh.ts` | 637 | 9 | 0 | — | Mesh tools, forged tools, subagents and health/model projections — see engine/mesh/*.ts. Exports: `FORGED_CODE_MAX, FORGED_TOOL_PREFIX, FORGED_TTL_MS, buildHealthLite, buildHealthPayload, buildModelList, compileForgedRun, forgeTool`… |
 
 ## Symbols
 
-### `engine/mesh.ts` (620 B, 9 lines)
+### `engine/mesh.ts` (637 B, 9 lines)
 
 _No top-level declarations (pure side-effect boot script)._

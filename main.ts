@@ -124,15 +124,25 @@ honoApp.use("/v1/*", async (c, next) => {
   const adminValid = !!adminSecret && !!adminHeader && timingSafeCompare(adminHeader, adminSecret);
 
   // Kono never rate-limits itself: authenticated owners (router key,
-  // admin secret, valid delegation) and genuine internal continuations
-  // (a resume's inner call, claim-verified above) skip both the burst
-  // bucket and the free-tier counter. Previously the bucket ran before
+  // admin secret, valid delegation), genuine internal continuations
+  // (a resume's inner call, claim-verified above) — and chat traffic
+  // itself — skip both the burst bucket and the free-tier counter.
+  // Chat is exempt for every caller: a 429 here can never be answered
+  // by trying a different model, and the dashboard's own polling/resume
+  // retries drain the shared bucket mid-conversation, surfacing a bare
+  // "Rate limit exceeded" instead of a completion (reported repeatedly).
+  // Upstream rate limits are handled inside dispatch by failing over to
+  // another endpoint/model; abuse pressure on chat is bounded by the
+  // run wall budget and the upstream sweep cost, not by a 429. Other
+  // /v1 routes keep both limits. Previously the bucket ran before
   // auth, so the owner's own dashboard/resume traffic — charged twice,
   // once for the outer resume and again for its inner continuation —
   // could empty the bucket mid-run and surface "Rate limit exceeded on
-  // edge isolate" (429) to the owner. Anonymous traffic keeps both
-  // limits, charged once per user action.
-  const selfCall = delegated || keyValid || adminValid || await isGenuineInternalContinuation(c);
+  // edge isolate" (429) to the owner. Anonymous traffic elsewhere
+  // keeps both limits, charged once per user action.
+  const chatTraffic = c.req.method === "POST" &&
+    (c.req.path === "/v1/chat/completions" || c.req.path.startsWith("/v1/chat/runs/"));
+  const selfCall = delegated || keyValid || adminValid || chatTraffic || await isGenuineInternalContinuation(c);
   if (selfCall) {
     await next();
     return;

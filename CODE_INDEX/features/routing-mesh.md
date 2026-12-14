@@ -8,8 +8,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 
 Native keyless providers plus services.json discovery, L1 catalog hydration/sync, capability profiling, Pareto/Thompson candidate scoring, provider breakers, canary and resurrection probes.
 
-- **Entry points:** `GET /v1/models`, `GET /`, `GET /component-map.json`, `GET /health`
-- **Related features:** `learning-kernel`, `chat-completions`, `tool-plane-core`, `shared-contracts`, `persistence`
+- **Entry points:** `GET /v1/models`, `GET /health`
+- **Related features:** `learning-kernel`, `chat-completions`, `tool-plane-core`, `pages-security`, `shared-contracts`
 - **Files (14):**
   - `engine/providers/candidates.ts` — primary module
   - `engine/providers/sync.ts` — primary module
@@ -25,10 +25,10 @@ Native keyless providers plus services.json discovery, L1 catalog hydration/sync
   - `engine/mesh/status.ts` — primary feature of buildHealthPayload
   - `engine/core.ts` — primary feature of atomicUpdateModel
   - `ui/models.js` — primary feature of catalog
-- **Functions & symbols (119) by file:**
+- **Functions & symbols (120) by file:**
   - `catalog-sync.ts`: `ensureCatalogSynced` (L22–39), `startBackgroundCatalogSync` (L8–20), `catalogSyncInFlight` (L6–6), `lastSyncCheckMemory` (L5–5)
   - `engine/capabilities.ts`: `analyzeModelCapabilities` (L18–105), `ModelCapabilityProfile` (L7–12)
-  - `engine/mesh/status.ts`: `buildHealthPayload` (L12–87), `buildModelList` (L94–131), `openAIImageBackends` (L136–152)
+  - `engine/mesh/status.ts`: `buildHealthPayload` (L38–113), `buildModelList` (L120–157), `openAIImageBackends` (L162–178), `buildHealthLite` (L17–35)
   - `engine/mesh/tools.ts`: `registerMeshTools` (L18–294)
   - `engine/operational-settings.ts`: `operationalNumber` (L14–20)
   - `engine/providers/candidates.ts`: `getRankedCandidates` (L17–57), `syntheticRecord` (L63–90), `allSweepCandidates` (L99–139), `endpointCoverage` (L146–188), `runCanaryProbeOnTopCandidates` (L194–239), `runResurrectionProbe` (L251–299)
@@ -38,20 +38,21 @@ Native keyless providers plus services.json discovery, L1 catalog hydration/sync
   - `engine/registry.ts`: `serviceJsonProviderList` (L17–24), `buildProviderIdFromEndpointName` (L194–202), `makeServiceJsonProvider` (L241–305), `loadServiceJsonRegistry` (L316–352), `serviceJsonProviders` (L356–375), `providerModelHints` (L379–409), `loadTextFile` (L164–171), `validateServiceJsonProvider` (L226–235), `discoverServiceJsonPath` (L177–188), `parseServiceJsonRegistry` (L87–145), `buildOptionalParams` (L30–52), `authHeadersForEndpoint` (L208–220), `isFileReadable` (L151–158), `SERVICE_JSON_REGISTRY` (L312–312), `serviceJsonProvidersPromise` (L354–354), `OPENROUTER_OCT2026_FREE_FALLBACK` (L59–79), `serviceJsonLoadError` (L314–314), `modelHintsCache` (L377–377)
   - `hydrate.ts`: `hydrateL1Cache` (L19–24), `hydrateLearning` (L124–129), `refreshL1Cache` (L26–51), `learningKappa` (L133–141)
   - `routes/chat/lifetime.ts`: `ChatLifetime.abort` (L149–155), `optionalPreflight` (L187–202), `ChatLifetime.dispose` (L176–183)
-  - `routes/chat/specific.ts`: `preferredDispatch` (L10–37)
+  - `routes/chat/specific.ts`: `preferredDispatch` (L11–44)
   - `ui/models.js`: `catalog` (L2–2), `LANE_IDS` (L6–6)
   - `util.ts`: `classifyPromptIntent` (L127–154), `isEndpointConfigured` (L164–172), `extractMessageText` (L93–123), `maxToolRounds` (L235–241)
   - `engine/core.ts`: `atomicUpdateModel` (L24–44), `isServiceJsonFile` (L133–137), `atomicUpdateModelOrCreate` (L51–66), `NATIVE_MODEL_HINTS` (L153–158), `freeTierConsume` (L164–174), `requireAdmin` (L185–195), `IMAGE_BLOCK_KV` (L200–200)
   - `engine/providers/catalog-rows.ts`: `loadCatalogRows` (L20–41), `hydrateImageCatalog` (L43–51), `catalogRowCache` (L16–16), `CATALOG_KV_PREFIX` (L5–5), `CatalogRow` (L9–14), `catalogRowsLoaded` (L18–18), `DISCOVERY_META_PREFIX` (L7–7)
   - `engine/learning.ts`: `resetBenchedEndpoints` (L263–280), `recordTupleFailure` (L282–326), `recordTupleSuccess` (L216–252), `contextualPosterior` (L43–53)
-  - `routes/dispatch/hedge.ts`: `hedgedDispatch` (L117–271)
-  - `routes/chat/dispatch.ts`: `createChatDispatch` (L16–243)
+  - `routes/dispatch/hedge.ts`: `hedgedDispatch` (L117–282)
+  - `routes/chat/dispatch.ts`: `createChatDispatch` (L16–252)
   - `learning/context.ts`: `classifyTask` (L140–202)
   - `state.ts`: `L1_CACHE` (L144–144), `VIRTUAL_TUPLES` (L152–152), `IMAGE_MODELS` (L233–237)
   - `routes/chat/setup-ranking.ts`: `reorderRankedCandidates` (L12–40)
   - `tool-plane/projections.ts`: `toToolSpecs` (L127–145)
   - `learning/thompson.ts`: `chooseThompson` (L28–73), `thompsonPropensity` (L77–98), `BanditCandidate` (L10–15)
   - `routes/specific-endpoints.ts`: `registerSpecificEndpoints` (L7–55)
+  - `scripts/chat-probe.ts`: `req` (L13–25)
   - `scripts/live-verify.ts`: `fetchText` (L199–206), `fetchStreamText` (L208–226)
   - `ui/boost-run.js`: `boostStop` (L51–55)
   - `ui/improvement-loop.js`: `improvementTick` (L16–20)
@@ -63,12 +64,12 @@ Native keyless providers plus services.json discovery, L1 catalog hydration/sync
   - `routes/chat/tool-names.ts`: `clientToolNamesFrom` (L4–10)
   - `routes/chat-learning.ts`: `loadStrategyArms` (L17–20)
   - `engine/deadline.ts`: `preflightSpecialistMs` (L315–317)
-  - `routes/pages.ts`: `GET /` (L196–204), `GET /ui/:file` (L208–223), `GET /component-map.json` (L242–251), `registerPages` (L178–258)
+  - `routes/pages.ts`: `GET /ui/:file` (L229–244), `GET /component-map.json` (L263–272), `registerPages` (L199–279)
   - `engine/dispatch/upstream.ts`: `collectUpstream` (L330–364)
   - `routes/agent-run/route.ts`: `POST /v1/agent/run` (L120–262)
   - `routes/protocols/a2a.ts`: `handleA2a` (L262–299)
   - `ui/improvement-db.js`: `improvementStore` (L22–36)
-- **Tests (79):**
+- **Tests (78):**
   - `tests/boost_comparison_test.mjs :: cancellation during model request refunds the interrupted attempt`
   - `tests/boost_upstream_test.mjs :: user cancellation remains cancellation, not an upstream failure`
   - `tests/chat_builder_test.ts :: builder profile: deterministic scoring is a pure function of the record`
@@ -136,7 +137,6 @@ Native keyless providers plus services.json discovery, L1 catalog hydration/sync
   - `tests/specific_endpoints_test.ts :: strict specific-only chat uses validated pair without contacting catalog servers (SSE and buffered)`
   - `tests/tool_plane_learning_test.ts :: GET /health publishes the tool plane and a tool-ranked best-of list`
   - `tests/tool_plane_registry_test.ts :: GET /v1/tools publishes the executable registry, aliases and vendor wire shapes`
-  - `tests/upstream_403_test.ts :: openUpstreamAdaptive reads the error body and does NOT amplify 403/429 across 5 negotiation rungs`
   - `tests/upstream_403_test.ts :: recordTupleFailure: moderation 403 neither benches the model nor trips the provider breaker; 429 honors Retry-After`
   - `tests/upstream_idle_regression_test.ts :: SSE heartbeats count as byte activity, and a later truly silent read stalls instead of aborting`
   - `tests/upstream_idle_regression_test.ts :: active bytes hidden by tool-call parser buffering do not count as read idle`

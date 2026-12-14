@@ -11,7 +11,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `ui/ui2-notches.js`: `foldMount` (L47–66), `askNotch` (L135–166), `closeNotch` (L130–133)
   - `ui/ui2-nav.js`: `syncNav` (L5–20), `openKeys` (L121–125), `activeCustomOverlay` (L126–128)
   - `engine/dispatch/upstream.ts`: `openUpstream` (L95–136)
-- **Tests (18):**
+- **Tests (20):**
   - `tests/ui_preferences_view_test.mjs :: settings change live, validate, persist and reset by group`
   - `tests/ui_preferences_view_test.mjs :: settings reject malformed persisted color, choices and bounds`
   - `tests/ui_quality_test.ts :: RAG tool seeds and interactive examples use the default collection`
@@ -24,7 +24,9 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/upstream_403_test.ts :: UI paints k.degradedNote in the message card and produces kind-specific headlines`
   - `tests/upstream_403_test.ts :: classifyUpstreamHttpError distinguishes moderation, WAF, quota, auth, credits, context and bare 403`
   - `tests/upstream_403_test.ts :: end-to-end: moderation 403 wall degrades with content_policy + remediation and leaves endpoints unbenched for the next turn`
+  - `tests/upstream_403_test.ts :: openUpstreamAdaptive reads the error body and does NOT amplify 403/429 across 5 negotiation rungs`
   - `tests/upstream_403_test.ts :: openUpstreamAdaptive still negotiates genuine wire-shape 400 rejections to non-stream JSON`
+  - `tests/upstream_403_test.ts :: preferFailure surfaces the dominant real cause instead of the slowest last-finishing error`
   - `tests/upstream_idle_regression_test.ts :: SSE heartbeats count as byte activity, and a later truly silent read stalls instead of aborting`
   - `tests/upstream_idle_regression_test.ts :: downstream pause does not arm a read-idle watchdog`
   - `tests/upstream_timeout_test.ts :: deadline aborts a pending read with a classified timeout reason`
