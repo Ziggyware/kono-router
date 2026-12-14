@@ -34,6 +34,11 @@ import {
 } from "../toolbox/rag-backfill.ts";
 import { reindexCollection } from "../toolbox/rag-reindex.ts";
 import {
+  clearBackfillControl,
+  controlBackfillJob,
+} from "../toolbox/rag-backfill-control.ts";
+import { listBackfillJobs } from "../toolbox/rag-backfill-jobs.ts";
+import {
   claimBackfillRun,
   isBackfillRunActive,
   releaseBackfillRun,
@@ -195,6 +200,14 @@ export function registerRagRoutes() {
       const existing = await getBackfillJob(ctx, body.resume_job_id);
       if (!existing) return c.json({ error: { message: `unknown backfill job ${body.resume_job_id}`, type: "not_found" } }, 404);
       if (existing.status === "done") return c.json(existing as unknown as Json);
+      // Cancel is terminal: resume is refused, never silently revived.
+      if (existing.status === "cancelled") {
+        return c.json({ error: { message: `backfill job ${existing.job_id} is cancelled (terminal)`, type: "conflict" } }, 409);
+      }
+      // Resuming a paused job clears the operator stop (runBackfillJob
+      // also clears it; doing it here closes the race with a pause
+      // that landed after the record was read).
+      if (existing.status === "paused") clearBackfillControl(existing.job_id);
       if (isBackfillRunActive(existing.job_id)) {
         return c.json({ error: { message: `backfill job ${existing.job_id} is already running`, type: "conflict" } }, 409);
       }
@@ -246,11 +259,43 @@ export function registerRagRoutes() {
     return c.json({ job_id: job.job_id, status: "running", namespace, sources: job.sources }, 202);
   });
 
+  // Recent jobs in the caller's namespace (dashboard job row: find +
+  // pause a job this page session did not start).
+  honoApp.get("/v1/rag/jobs", requireAdmin, async (c) => {
+    const ctx = jobCtx(c);
+    const namespace = ctx.caps?.namespace ?? "shared";
+    const limit = Number(c.req.query("limit"));
+    const jobs = await listBackfillJobs(
+      ctx,
+      namespace,
+      Number.isFinite(limit) && limit > 0 ? Math.round(limit) : 10,
+    );
+    return c.json({ jobs: jobs as unknown as Json[] });
+  });
+
   honoApp.get("/v1/rag/jobs/:id", requireAdmin, async (c) => {
     const job = await getBackfillJob(jobCtx(c), c.req.param("id"));
     if (!job) return c.json({ error: { message: "unknown backfill job", type: "not_found" } }, 404);
     return c.json(job as unknown as Json);
   });
+
+  // Operator stop (Dec 13: "Pause the backfill so chat gets the
+  // host"). Pause preserves the checkpoint and unloads the embedder;
+  // resume via POST /v1/rag/backfill { resume_job_id }. Cancel is
+  // terminal. Both persist immediately, so the boot sweep can never
+  // resurrect a stopped job after a restart.
+  for (const kind of ["pause", "cancel"] as const) {
+    honoApp.post(`/v1/rag/jobs/:id/${kind}`, requireAdmin, async (c) => {
+      const result = await controlBackfillJob(jobCtx(c), c.req.param("id"), kind);
+      if (!result.ok) {
+        return c.json(
+          { error: { message: result.message, type: result.status === 404 ? "not_found" : "conflict" } },
+          result.status,
+        );
+      }
+      return c.json(result.record as unknown as Json);
+    });
+  }
 
   honoApp.post("/v1/rag/collections/:name/reindex", requireAdmin, async (c) => {
     bustResponseCache("/v1/rag/collections");

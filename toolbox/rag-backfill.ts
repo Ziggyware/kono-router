@@ -2,6 +2,7 @@
 //
 //   POST /v1/rag/backfill  -> async job { job_id, status }
 //   GET  /v1/rag/jobs/:id  -> progress + per-source counts
+//   POST /v1/rag/jobs/:id/pause|cancel -> operator stop (control.ts)
 //   POST /v1/rag/collections/:name/reindex -> re-embed under current model
 //
 // Design (RAG_CHANGE_MAP D1/D2/D5/D7): sources IN ORDER; persisted
@@ -11,7 +12,6 @@
 // Every await deadline-bounded; stall watchdog abandons units making
 // no progress; independent heartbeat keeps updated_at honest.
 
-import { kv } from "../state.ts";
 import { unloadNeuralEmbed } from "./neural-embed.ts";
 import {
   createRagIngester,
@@ -19,12 +19,21 @@ import {
 } from "./rag-ingest.ts";
 import { createMemoryGuard } from "./rag-backfill-memory.ts";
 import {
+  applyBackfillControlStop,
+  backfillChatIdleMs,
+  backfillYieldToChatEnabled,
+  clearBackfillControl,
+  isBackfillControlError,
+  throwIfBackfillControl,
+  waitForChatIdle,
+  type BackfillControlKind,
+} from "./rag-backfill-control.ts";
+import {
   runCatalogSource,
   runSkillsSource,
   runTraceSource,
 } from "./rag-backfill-sources.ts";
 import { embedTexts } from "./vector.ts";
-import { store } from "./store.ts";
 import {
   isBackfillDeadlineError,
   isBackfillTimeoutError,
@@ -38,7 +47,6 @@ import {
   runInWatchdogEpoch,
 } from "./rag-backfill-watchdog.ts";
 import {
-  BACKFILL_JOB_INDEX_PREFIX,
   BACKFILL_SOURCES,
   DEFAULT_BACKFILL_HEARTBEAT_MS,
   DEFAULT_BACKFILL_MAX_RUN_BYTES,
@@ -52,7 +60,6 @@ import {
   EMPTY_STATS,
   type BackfillJobRecord,
   type BackfillOptions,
-  type BackfillPersistedOptions,
   type BackfillRun,
   type BackfillSource,
   type BackfillSourceStats,
@@ -79,124 +86,15 @@ export type {
   BackfillSourceStats,
 } from "./rag-backfill-types.ts";
 export { BACKFILL_SOURCES } from "./rag-backfill-types.ts";
-
-const JOB_KEY = (jobId: string): string[] => ["rag", "jobs", jobId];
-function jobStore(ctx: ToolContext) {
-  return store(ctx.caps);
-}
-
-/** Boot-sweep index entry, best-effort + bounded. Written at create
- *  AND on every run: jobs created before the index existed (live job
- *  598600c8) were invisible to the sweep, so a process death orphaned
- *  them as a frozen "running" record forever (Dec 13 hang). */
-async function ensureJobIndex(
-  ctx: ToolContext,
-  record: BackfillJobRecord,
-): Promise<void> {
-  if (!ctx.caps?.kv) return;
-  await withBackfillDeadline(
-    ctx.signal,
-    "index backfill job",
-    () =>
-      ctx.caps!.kv!.set(
-        [BACKFILL_JOB_INDEX_PREFIX, record.job_id],
-        { namespace: record.namespace, created_at: record.created_at },
-      ),
-    5_000,
-  ).catch((e) =>
-    console.error(`rag backfill ${record.job_id} index write failed:`, e)
-  );
-}
-
-function normalizeCap(value: number | undefined): number | undefined {
-  if (value === undefined || !Number.isFinite(value)) return undefined;
-  return Math.max(0, Math.floor(value));
-}
-
-function persistedOptions(opts: BackfillOptions): BackfillPersistedOptions {
-  const options: BackfillPersistedOptions = {};
-  const maxChunks = normalizeCap(opts.maxChunks);
-  const maxFiles = normalizeCap(opts.maxFiles);
-  const maxRuns = normalizeCap(opts.maxRuns);
-  if (maxChunks !== undefined) options.maxChunks = maxChunks;
-  if (maxFiles !== undefined) options.maxFiles = maxFiles;
-  if (maxRuns !== undefined) options.maxRuns = maxRuns;
-  return options;
-}
-
-/** Effective caps: the persisted creation caps bind every later run;
- *  a runtime cap can only narrow them, never widen a resumed job. */
-function effectiveCap(
-  persisted: number | undefined,
-  runtime: number | undefined,
-  fallback: number,
-): number {
-  const caps = [normalizeCap(persisted), normalizeCap(runtime)]
-    .filter((v): v is number => v !== undefined);
-  return caps.length ? Math.min(...caps) : fallback;
-}
-
-export async function createBackfillJob(
-  ctx: ToolContext,
-  opts: BackfillOptions,
-): Promise<BackfillJobRecord> {
-  const sources = (opts.sources ?? BACKFILL_SOURCES).filter((s) =>
-    (BACKFILL_SOURCES as string[]).includes(s)
-  );
-  if (sources.length === 0) throw new Error("at least one backfill source is required");
-  const options = persistedOptions(opts);
-  const record: BackfillJobRecord = {
-    job_id: crypto.randomUUID(),
-    status: "running",
-    namespace: opts.namespace,
-    sources,
-    ...(opts.ownerHash ? { ownerHash: opts.ownerHash } : {}),
-    ...(Object.keys(options).length ? { options } : {}),
-    created_at: Date.now(),
-    started_at: Date.now(),
-    embed_model: "pending",
-    files_scanned: 0,
-    files_indexed: 0,
-    chunks_added: 0,
-    dupes_skipped: 0,
-    errors: [],
-    per_source: {},
-    checkpoint: { next_source: 0 },
-  };
-  await withBackfillDeadline(
-    ctx.signal,
-    "create backfill job",
-    () => jobStore(ctx).put(JOB_KEY(record.job_id), record),
-    opts.readTimeoutMs ?? DEFAULT_BACKFILL_READ_TIMEOUT_MS,
-  );
-  await ensureJobIndex(ctx, record);
-  return record;
-}
-
-export async function getBackfillJob(
-  ctx: ToolContext,
-  jobId: string,
-): Promise<BackfillJobRecord | null> {
-  return await withBackfillDeadline(
-    ctx.signal,
-    "load backfill job",
-    () => jobStore(ctx).get<BackfillJobRecord>(JOB_KEY(jobId)),
-    DEFAULT_BACKFILL_READ_TIMEOUT_MS,
-  );
-}
-
-async function saveJob(
-  ctx: ToolContext,
-  record: BackfillJobRecord,
-  timeoutMs = DEFAULT_BACKFILL_READ_TIMEOUT_MS,
-): Promise<void> {
-  await withBackfillDeadline(
-    ctx.signal,
-    "save backfill job progress",
-    () => jobStore(ctx).put(JOB_KEY(record.job_id), record),
-    timeoutMs,
-  );
-}
+export { createBackfillJob, getBackfillJob } from "./rag-backfill-jobs.ts";
+import {
+  effectiveCap,
+  ensureJobIndex,
+  getBackfillJob,
+  jobStore,
+  JOB_KEY,
+  saveJob,
+} from "./rag-backfill-jobs.ts";
 
 // --- job runner ---------------------------------------------------------------
 
@@ -309,6 +207,36 @@ function makeRunner(
     epoch: 0,
     watchdogSkips: 0,
     boundedStop: false,
+    yieldTicks: 0,
+    yieldingToChat: false,
+    checkControl() {
+      throwIfBackfillControl(record.job_id);
+    },
+    async yieldGate() {
+      runner.checkControl();
+      if (!backfillYieldToChatEnabled(opts.yieldToChat)) return;
+      const waited = await waitForChatIdle({
+        jobId: record.job_id,
+        signal: ctx.signal,
+        idleMs: backfillChatIdleMs(opts.chatIdleMs),
+        pollMs: opts.yieldPollMs,
+        isChatActive: opts.chatActive,
+        lastChatEndedAt: opts.lastChatEndedAt,
+        // Chat gets the host, embedder included: drop the resident
+        // model for the wait; the next window lazily reloads it.
+        onYieldStart: () => {
+          runner.yieldingToChat = true;
+          unloadNeuralEmbed();
+        },
+        onYieldTick: () => {
+          runner.yieldTicks++;
+        },
+      }).finally(() => {
+        runner.yieldingToChat = false;
+      });
+      if (waited && record.progress) delete record.progress.yielding_to_chat;
+      runner.checkControl();
+    },
     model: () => lastModel,
     remaining() {
       return Math.max(0, maxChunks - record.chunks_added);
@@ -321,6 +249,7 @@ function makeRunner(
     },
     async progress(source, stats, force = false, current?: string) {
       lastProgress = { source, stats };
+      runner.lastStats = { source, stats };
       record.current_source = source;
       record.progress = {
         source,
@@ -332,6 +261,7 @@ function makeRunner(
         ...(current ? { current } : {}),
         memory_mb: Math.round(memoryGuard.state().reading.rssBytes / 1048576),
         memory_pressure: memoryGuard.state().pressure,
+        ...(runner.yieldingToChat ? { yielding_to_chat: true } : {}),
         updated_at: Date.now(),
       };
       if (runner.watchdogSkips > 0) {
@@ -339,6 +269,11 @@ function makeRunner(
         if (lastSkipReason) record.progress.last_skip = lastSkipReason;
       }
       if (lastModel !== "unknown") record.embed_model = lastModel;
+      // Operator stop lands between items: progress is called per
+      // item/window by every source, so this is the loop checkpoint.
+      // Throwing BEFORE the save also stops a heartbeat save from
+      // overwriting the persisted paused/cancelled status.
+      runner.checkControl();
       const now = Date.now();
       if (
         !force && progressIntervalMs > 0 &&
@@ -402,7 +337,7 @@ function makeRunner(
         label,
         stallMs: guardOpts?.stallMs ?? watchdogMs,
         signature: guardOpts?.signature ??
-          (() => progressSignature(stats, record.chunks_added)),
+          (() => `${progressSignature(stats, record.chunks_added)}/${runner.yieldTicks}`),
         fn: () => runInWatchdogEpoch(epoch, fn),
       });
       if (!result.skipped) return { skipped: false, value: result.value };
@@ -433,6 +368,8 @@ function makeRunner(
       let i = 0;
       while (i < slice.length) {
         runner.checkDeadline("index backfill chunks");
+        // Chat priority + operator stop, per embedding window.
+        await runner.yieldGate();
         const guard = await memoryGuard.relieve();
         const step = Math.min(guard.sliceSize, slice.length - i);
         ingester.ingestDrafts(slice.slice(i, i + step));
@@ -448,6 +385,7 @@ function makeRunner(
           record.chunks_added += stats.indexed;
           record.dupes_skipped += stats.duplicatesSkipped;
         } catch (e) {
+          if (isBackfillControlError(e)) throw e;
           if (isBackfillDeadlineError(e) && e.timeoutMs === undefined) throw e;
           // Timed-out slice: failed + move on; abandon the flush
           // singleton so the next slice starts fresh.
@@ -507,6 +445,12 @@ export async function runBackfillJob(
   const record = await getBackfillJob(ctx, jobId);
   if (!record) throw new Error(`unknown backfill job ${jobId}`);
   if (record.status === "done") return record;
+  // Cancel is terminal: never run again, whoever asks (boot sweep,
+  // manual resume, direct call). Checkpoint stays for inspection.
+  if (record.status === "cancelled") return record;
+  // Running a paused job IS the resume: clear the stale stop request
+  // so the loop checkpoint does not immediately re-stop it.
+  clearBackfillControl(jobId);
   const effectiveOpts: BackfillOptions = {
     ...opts,
     namespace: record.namespace,
@@ -516,6 +460,7 @@ export async function runBackfillJob(
   record.status = "running";
   record.started_at = Date.now();
   delete record.finished_at;
+  delete record.paused_at;
   delete record.bounded_stop;
   await ensureJobIndex(ctx, record);
   runner.startHeartbeat();
@@ -537,10 +482,12 @@ export async function runBackfillJob(
   }
 
   let deadlineFailed = false;
+  let controlStop: BackfillControlKind | null = null;
   try {
     for (let i = record.checkpoint.next_source; i < record.sources.length; i++) {
       const source = record.sources[i];
       runner.checkDeadline(`start backfill source ${source}`);
+      await runner.yieldGate();
       if (runner.remaining() <= 0) {
         runner.boundedStop = true;
         break;
@@ -618,10 +565,10 @@ export async function runBackfillJob(
             // the bounded 120s repo-index load's silent stretch.
             stallMs: Math.max(runner.watchdogMs * 3, 150_000),
             signature: () =>
-              progressSignature(
+              `${progressSignature(
                 lastProgressStats(record, placeholder),
                 record.chunks_added,
-              ),
+              )}/${runner.yieldTicks}`, 
           },
         );
         if (guarded.skipped) {
@@ -640,6 +587,19 @@ export async function runBackfillJob(
           stats = guarded.value!;
         }
       } catch (e) {
+        if (isBackfillControlError(e)) {
+          // Clean operator stop: cursor stays on this unfinished
+          // source, partial stats are noted, resume re-runs it
+          // (content-addressed dupes make the replay safe).
+          controlStop = e.kind;
+          const partial = runner.lastStats?.source === source
+            ? runner.lastStats.stats
+            : undefined;
+          if (partial && record.per_source[source] !== partial) {
+            noteSource(record, source, partial);
+          }
+          break;
+        }
         if (isBackfillDeadlineError(e)) {
           const partial = record.progress?.source === source
             ? record.progress
@@ -664,7 +624,9 @@ export async function runBackfillJob(
       await runner.progress(source, stats, true);
     }
   } catch (e) {
-    if (isBackfillDeadlineError(e)) {
+    if (isBackfillControlError(e)) {
+      controlStop = e.kind;
+    } else if (isBackfillDeadlineError(e)) {
       deadlineFailed = true;
       runner.boundedStop = true;
       record.errors.push(e.message);
@@ -674,14 +636,23 @@ export async function runBackfillJob(
     }
   }
   runner.stopHeartbeat();
-  record.status = deadlineFailed || record.status === "failed"
-    ? "failed"
-    : "done";
-  record.finished_at = Date.now();
-  unloadNeuralEmbed(); // ~190-260 MB resident; don't hold the host
-  record.bounded_stop = runner.boundedStop || undefined;
+  if (controlStop) {
+    applyBackfillControlStop(record, controlStop);
+  } else {
+    record.status = deadlineFailed || record.status === "failed"
+      ? "failed"
+      : "done";
+    record.finished_at = Date.now();
+    delete record.current_source;
+  }
+  // Pause/cancel/done/failed all release the host: ~190-260 MB
+  // resident embedder must not sit beside chat after a stop.
+  unloadNeuralEmbed();
+  record.bounded_stop = controlStop
+    ? undefined
+    : runner.boundedStop || undefined;
   if (runner.model() !== "unknown") record.embed_model = runner.model();
-  delete record.current_source;
+  clearBackfillControl(jobId);
   try {
     // Final save gets its own short budget: the job signal may already
     // be expired, and the failed/bounded record still has to land.

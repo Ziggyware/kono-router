@@ -70,63 +70,131 @@
     }
   }
 
-  // Backfill: POST starts an async job; poll the job endpoint until it
-  // is done/failed and render the last-run summary (files, chunks,
-  // dupes, model, duration) — never a raw JSON blob.
+  // Backfill job row: POST starts an async job; poll the job endpoint
+  // and render status + operator controls. Pause preserves the
+  // checkpoint (chat gets the host, embedder unloaded server-side);
+  // resume continues the unfinished source; cancel is terminal. The
+  // latest job is rediscovered from GET /v1/rag/jobs when the panel
+  // opens, so a job started before this page session (or before a
+  // redeploy) can still be paused from here.
   let backfillTimer = 0;
-  async function runBackfill() {
-    const btn = $id("rag-backfill");
+  let backfillJobId = "";
+  const TERMINAL = ["done", "failed", "cancelled"];
+
+  function renderBackfillJob(job) {
     const status = $id("rag-backfill-status");
     const summary = $id("rag-backfill-summary");
+    const pause = $id("rag-backfill-pause");
+    const resume = $id("rag-backfill-resume");
+    const cancel = $id("rag-backfill-cancel");
+    const run = $id("rag-backfill");
+    if (!job) {
+      if (pause) pause.hidden = true;
+      if (resume) resume.hidden = true;
+      if (cancel) cancel.hidden = true;
+      return;
+    }
+    backfillJobId = job.job_id || backfillJobId;
+    const prog = job.progress;
+    const progText = prog
+      ? ` · ${prog.source} scanned ${prog.scanned ?? 0}${prog.listed ? `/${prog.listed}` : ""} · ${job.chunks_added ?? 0} chunks${prog.yielding_to_chat ? " · yielded to chat" : ""}${prog.memory_mb ? ` · ${prog.memory_mb} MB` : ""}`
+      : ` · ${job.chunks_added ?? 0} chunks`;
+    if (status) status.textContent = `backfill ${job.status}${progText} · job ${String(backfillJobId).slice(0, 8)}`;
+    if (pause) pause.hidden = job.status !== "running";
+    if (resume) resume.hidden = !(job.status === "paused" || job.status === "failed");
+    if (cancel) cancel.hidden = !(job.status === "running" || job.status === "paused");
+    if (run) run.disabled = job.status === "running";
+    if (summary && TERMINAL.includes(job.status)) {
+      const perSource = Object.entries(job.per_source || {})
+        .map(([src, st]) => `${src}: ${st?.indexed ?? 0}/${st?.scanned ?? 0} indexed/scanned, ${st?.dupes ?? 0} dupes`).join(" · ");
+      summary.textContent = `backfill ${job.status} · ${job.chunks_added ?? 0} chunks · ${job.dupes_skipped ?? 0} dupes · model ${job.embed_model || "unknown"}${perSource ? ` — ${perSource}` : ""}${job.errors?.length ? ` · ${job.errors.length} errors (see job ${backfillJobId})` : ""}`;
+    }
+  }
+
+  function stopBackfillPolling() {
+    if (backfillTimer) clearInterval(backfillTimer);
+    backfillTimer = 0;
+  }
+
+  function pollBackfillJob() {
+    stopBackfillPolling();
+    const tick = async () => {
+      if (!backfillJobId) return;
+      try {
+        const job = await req(`/v1/rag/jobs/${encodeURIComponent(backfillJobId)}`, { admin: true });
+        renderBackfillJob(job);
+        if (TERMINAL.includes(job.status)) {
+          stopBackfillPolling();
+          refreshCollections();
+        }
+      } catch (e) {
+        stopBackfillPolling();
+        toast(String(e?.message || e), true);
+      }
+    };
+    backfillTimer = setInterval(tick, 2000);
+    tick();
+  }
+
+  async function refreshBackfillJob() {
+    try {
+      const data = await req("/v1/rag/jobs?limit=1", { admin: true });
+      const job = Array.isArray(data.jobs) ? data.jobs[0] : null;
+      if (!job) { renderBackfillJob(null); return; }
+      renderBackfillJob(job);
+      if (job.status === "running" || job.status === "paused") pollBackfillJob();
+    } catch {
+      // Admin credential not set yet: the job row stays empty until
+      // the operator configures it; run backfill surfaces the error.
+      renderBackfillJob(null);
+    }
+  }
+
+  async function runBackfill() {
     const sources = [...document.querySelectorAll(".rag-bf-src:checked")].map((el) => el.value);
     if (!sources.length) { toast("pick at least one backfill source", true); return; }
-    if (btn) btn.disabled = true;
+    const summary = $id("rag-backfill-summary");
     if (summary) summary.textContent = "";
     try {
       const started = await req("/v1/rag/backfill", { method: "POST", admin: true, body: { sources } });
-      const jobId = started.job_id;
-      if (!jobId) throw new Error("backfill did not return a job_id");
-      const t0 = Date.now();
-      if (status) status.textContent = "backfill running…";
-      await new Promise((resolve) => {
-        backfillTimer = setInterval(async () => {
-          try {
-            const job = await req(`/v1/rag/jobs/${encodeURIComponent(jobId)}`);
-            const doneSources = Object.entries(job.per_source || {})
-              .map(([s, st]) => `${s} ${st?.indexed ?? 0}/${st?.scanned ?? 0}`).join(" · ");
-            if (status) status.textContent = `backfill ${job.status}… ${Math.round((Date.now() - t0) / 1000)}s${doneSources ? ` · ${doneSources}` : ""}`;
-            if (job.status === "done" || job.status === "failed") {
-              clearInterval(backfillTimer);
-              if (summary) {
-                const secs = job.started_at && job.finished_at
-                  ? ((new Date(job.finished_at) - new Date(job.started_at)) / 1000).toFixed(1)
-                  : ((Date.now() - t0) / 1000).toFixed(1);
-                const perSource = Object.entries(job.per_source || {})
-                  .map(([s, st]) => `${s}: ${st?.files_indexed ?? st?.indexed ?? 0} files/chunks, ${st?.dupes ?? 0} dupes`).join(" · ");
-                summary.textContent = `${job.status === "done" ? "backfill done" : "backfill failed"} in ${secs}s · ${job.files_indexed ?? 0} files · ${job.chunks_added ?? 0} chunks · ${job.dupes_skipped ?? 0} dupes · model ${job.embed_model || "unknown"}${perSource ? ` — ${perSource}` : ""}${(job.errors?.length) ? ` · ${job.errors.length} errors (see job ${jobId})` : ""}`;
-              }
-              refreshCollections();
-              resolve();
-            }
-          } catch (e) {
-            clearInterval(backfillTimer);
-            if (status) status.textContent = "";
-            toast(String(e?.message || e), true);
-            resolve();
-          }
-        }, 2000);
-      });
+      if (!started.job_id) throw new Error("backfill did not return a job_id");
+      backfillJobId = started.job_id;
+      renderBackfillJob({ job_id: backfillJobId, status: "running", chunks_added: 0 });
+      pollBackfillJob();
     } catch (e) {
-      if (status) status.textContent = "";
       toast(String(e?.message || e), true);
     }
-    if (btn) btn.disabled = false;
   }
   $id("rag-backfill")?.addEventListener("click", runBackfill);
 
+  async function controlBackfill(kind) {
+    if (!backfillJobId) return;
+    try {
+      const job = await req(`/v1/rag/jobs/${encodeURIComponent(backfillJobId)}/${kind}`, { method: "POST", admin: true, body: {} });
+      renderBackfillJob(job);
+      toast(`backfill ${job.status}`);
+      if (TERMINAL.includes(job.status)) stopBackfillPolling();
+      else pollBackfillJob();
+    } catch (e) {
+      toast(String(e?.message || e), true);
+    }
+  }
+  $id("rag-backfill-pause")?.addEventListener("click", () => controlBackfill("pause"));
+  $id("rag-backfill-cancel")?.addEventListener("click", () => controlBackfill("cancel"));
+  $id("rag-backfill-resume")?.addEventListener("click", async () => {
+    if (!backfillJobId) return;
+    try {
+      const started = await req("/v1/rag/backfill", { method: "POST", admin: true, body: { resume_job_id: backfillJobId } });
+      renderBackfillJob({ job_id: backfillJobId, status: started.status || "running", chunks_added: 0 });
+      pollBackfillJob();
+    } catch (e) {
+      toast(String(e?.message || e), true);
+    }
+  });
+
   $id("rag-refresh")?.addEventListener("click", refreshCollections);
   document.querySelector("#rag-panel-details")?.addEventListener("toggle", (e) => {
-    if (e.target.open) refreshCollections();
+    if (e.target.open) { refreshCollections(); refreshBackfillJob(); }
   });
 
   $id("rag-delete")?.addEventListener("click", async () => {

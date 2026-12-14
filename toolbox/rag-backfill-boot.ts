@@ -27,6 +27,10 @@
 //
 // Only status "running" auto-resumes. "failed" is a deliberate bounded
 // stop (deadline/cap); auto-resuming it on every redeploy could loop.
+// "paused"/"cancelled" are operator stops (Dec 13: "Pause the backfill
+// so chat gets the host") — the sweep must NEVER resurrect them; they
+// are reported as held (paused stays indexed for the dashboard list,
+// cancelled is pruned).
 // Zero-config: on by default; KONO_BACKFILL_BOOT_RESUME=0 disables.
 
 import { store } from "./store.ts";
@@ -100,7 +104,10 @@ export function backfillRecordProblem(value: unknown): string | null {
   if (!value || typeof value !== "object") return "record is not an object";
   const r = value as Partial<BackfillJobRecord>;
   if (typeof r.job_id !== "string" || !r.job_id) return "missing job_id";
-  if (r.status !== "running" && r.status !== "done" && r.status !== "failed") {
+  if (
+    r.status !== "running" && r.status !== "paused" &&
+    r.status !== "cancelled" && r.status !== "done" && r.status !== "failed"
+  ) {
     return `unknown status ${String(r.status)}`;
   }
   if (typeof r.namespace !== "string" || !r.namespace) return "missing namespace";
@@ -118,6 +125,8 @@ export function backfillRecordProblem(value: unknown): string | null {
 export interface BootSweepResult {
   scanned: number;
   resumed: string[];
+  /** Paused/cancelled operator stops: pruned, never resumed. */
+  held: string[];
   pruned: string[];
   fresh: string[];
   corrupt: string[];
@@ -164,6 +173,7 @@ export async function sweepOrphanedBackfillJobs(
   const result: BootSweepResult = {
     scanned: 0,
     resumed: [],
+    held: [],
     pruned: [],
     fresh: [],
     corrupt: [],
@@ -231,6 +241,14 @@ export async function sweepOrphanedBackfillJobs(
         continue;
       }
       if (record.status !== "running") {
+        if (record.status === "paused" || record.status === "cancelled") {
+          result.held.push(jobId);
+          log(`rag backfill boot sweep: job ${jobId} is ${record.status} (operator stop); not resuming`);
+          // Paused stays indexed: the dashboard job list reads the
+          // index, and a paused job must remain findable/resumable
+          // after a restart. Cancelled is terminal; prune it.
+          if (record.status === "paused") continue;
+        }
         result.pruned.push(jobId);
         await sweepBounded("prune index", () => opts.kv.delete(entry.key)).catch(() => undefined);
         continue;
@@ -287,13 +305,13 @@ export async function sweepOrphanedBackfillJobs(
 export function startBackfillBootSweep(kv: Deno.Kv): Promise<BootSweepResult> {
   if (Deno.env.get("KONO_BACKFILL_BOOT_RESUME") === "0") {
     return Promise.resolve({
-      scanned: 0, resumed: [], pruned: [], fresh: [], corrupt: [], nextRecheckAt: null,
+      scanned: 0, resumed: [], held: [], pruned: [], fresh: [], corrupt: [], nextRecheckAt: null,
     });
   }
   const sweep = sweepOrphanedBackfillJobs({ kv }).catch((e) => {
     console.error("rag backfill boot sweep failed:", e);
     return {
-      scanned: 0, resumed: [], pruned: [], fresh: [], corrupt: [], nextRecheckAt: null,
+      scanned: 0, resumed: [], held: [], pruned: [], fresh: [], corrupt: [], nextRecheckAt: null,
     } as BootSweepResult;
   });
   // Chain rechecks: one recheck was not enough — a job fresh at boot

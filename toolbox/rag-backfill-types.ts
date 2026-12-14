@@ -72,12 +72,16 @@ export interface BackfillProgress {
   /** Last progress-save failure, when saves are wedged but the job
    *  loop is alive; cleared by the next landed save. */
   save_error?: string;
+  /** True while embedding windows are yielded to an active chat run
+   *  (chat-priority guard): the job is alive but deliberately idle so
+   *  chat gets the host. Cleared when the window proceeds. */
+  yielding_to_chat?: boolean;
   updated_at: number;
 }
 
 export interface BackfillJobRecord {
   job_id: string;
-  status: "running" | "done" | "failed";
+  status: "running" | "paused" | "cancelled" | "done" | "failed";
   namespace: string;
   sources: BackfillSource[];
   ownerHash?: string;
@@ -87,6 +91,10 @@ export interface BackfillJobRecord {
   created_at: number;
   started_at: number;
   finished_at?: number;
+  /** Operator pause stamp; status "paused" is never auto-resumed. */
+  paused_at?: number;
+  /** Operator cancel stamp; "cancelled" is terminal, never resumed. */
+  cancelled_at?: number;
   embed_model: string;
   files_scanned: number;
   files_indexed: number;
@@ -152,6 +160,17 @@ export interface BackfillOptions {
    *  updated_at/memory_mb refresh on this timer even while a unit
    *  hangs, so a frozen record is diagnosable from outside. */
   heartbeatMs?: number;
+  /** Chat-priority guard (default on, env KONO_BACKFILL_YIELD_TO_CHAT):
+   *  embedding windows wait while a chat run is active. */
+  yieldToChat?: boolean;
+  /** Idle tail after the last chat run before windows resume
+   *  (default 30s, env KONO_BACKFILL_CHAT_IDLE_MS). */
+  chatIdleMs?: number;
+  /** Yield poll interval (default 250ms). Test seam. */
+  yieldPollMs?: number;
+  /** Test seams: fake chat activity for the yield guard. */
+  chatActive?: () => boolean;
+  lastChatEndedAt?: () => number;
   embed?: EmbedFn;
   /** Repo root for the CODE_INDEX path (default: none — VFS only). */
   repoRoot?: string;
@@ -169,6 +188,9 @@ export interface BackfillOptions {
  *  sweep (toolbox/rag-backfill-boot.ts) find orphaned "running" jobs
  *  after a redeploy without scanning every tenant key. */
 export const BACKFILL_JOB_INDEX_PREFIX = "rag-backfill-job-index";
+
+/** Store key of one job record inside its namespace store. */
+export const BACKFILL_JOB_KEY = (jobId: string): string[] => ["rag", "jobs", jobId];
 
 export const DEFAULT_MAX_CHUNKS = 1000;
 export const DEFAULT_MAX_FILES = 200;
@@ -209,6 +231,16 @@ export interface Runner {
   epoch: number;
   watchdogSkips: number;
   boundedStop: boolean;
+  /** Yield polls so far; folded into watchdog signatures so a job
+   *  deliberately yielded to chat is never watchdog-skipped. */
+  yieldTicks: number;
+  yieldingToChat: boolean;
+  /** Freshest stats reported via progress(), for pause/cancel records. */
+  lastStats?: { source: BackfillSource; stats: BackfillSourceStats };
+  /** Throw BackfillControlError when pause/cancel was requested. */
+  checkControl(): void;
+  /** Chat-priority gate before an embedding window / source start. */
+  yieldGate(): Promise<void>;
   /** Set by the chat/tool source while it consumes the run stream:
    *  called with the cumulative listed-manifest count after every
    *  listing page, before that page's runs are processed. */

@@ -3271,6 +3271,206 @@
         }
       }
     },
+        "/v1/admin/password/status": {
+        "get": {
+          "tags": [
+            "admin"
+          ],
+          "operationId": "adminPasswordStatus",
+          "summary": "Admin password configuration status",
+          "description": "Returns { configured, source } for dashboard copy: whether an admin credential exists (ADMIN_SECRET env or a saved admin password) without revealing it.",
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Admin password status / updated"
+            }
+          }
+        }
+      },
+      "/v1/admin/password": {
+        "post": {
+          "tags": [
+            "admin"
+          ],
+          "operationId": "adminPasswordSet",
+          "summary": "Set or change the admin password",
+          "description": "Bootstrap (first password, when none is configured) or change the saved admin password (scrypt hash in KV). Changing requires the current credential in x-admin-secret.",
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Admin password status / updated"
+            }
+          }
+        }
+      },
+    "/v1/rag/jobs": {
+        "get": {
+          "tags": [
+            "rag"
+          ],
+          "operationId": "ragBackfillJobs",
+          "summary": "List recent RAG backfill jobs (admin)",
+          "description": "Returns recent backfill job records in the caller's namespace, newest first (limit query param, default 10). Lets a dashboard find and pause a job it did not start in this page session. Requires a configured ADMIN_SECRET and matching x-admin-secret; admin routes are disabled (403) when ADMIN_SECRET is unset.",
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "limit",
+              "in": "query",
+              "required": false,
+              "schema": {
+                "type": "integer"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Recent job records"
+            },
+            "403": {
+              "description": "Admin secret required",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/v1/rag/jobs/{id}/pause": {
+        "post": {
+          "tags": [
+            "rag"
+          ],
+          "operationId": "ragBackfillJobPause",
+          "summary": "Pause a RAG backfill job (admin)",
+          "description": "Operator stop: the runner halts between items/embedding windows, the checkpoint cursor stays on the unfinished source, and the embedder is unloaded so chat gets the host. Status persists as paused immediately and is never auto-resumed by the boot sweep; resume with POST /v1/rag/backfill {resume_job_id}. Idempotent when already paused; 409 when done/cancelled/failed. Requires a configured ADMIN_SECRET and matching x-admin-secret; admin routes are disabled (403) when ADMIN_SECRET is unset.",
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Updated job record"
+            },
+            "403": {
+              "description": "Admin secret required",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "Unknown job",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "Job state refuses this control",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "/v1/rag/jobs/{id}/cancel": {
+        "post": {
+          "tags": [
+            "rag"
+          ],
+          "operationId": "ragBackfillJobCancel",
+          "summary": "Cancel a RAG backfill job (admin)",
+          "description": "Terminal operator stop: like pause, but the job can never be resumed (manual resume is 409, boot sweep never revives it). The checkpoint and per-source counts stay on the record for inspection. Idempotent when already cancelled; 409 when done. Requires a configured ADMIN_SECRET and matching x-admin-secret; admin routes are disabled (403) when ADMIN_SECRET is unset.",
+          "security": [
+            {
+              "bearerAuth": []
+            }
+          ],
+          "parameters": [
+            {
+              "name": "id",
+              "in": "path",
+              "required": true,
+              "schema": {
+                "type": "string"
+              }
+            }
+          ],
+          "responses": {
+            "200": {
+              "description": "Updated job record"
+            },
+            "403": {
+              "description": "Admin secret required",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "404": {
+              "description": "Unknown job",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            },
+            "409": {
+              "description": "Job state refuses this control",
+              "content": {
+                "application/json": {
+                  "schema": {
+                    "$ref": "#/components/schemas/Error"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
     "/v1/chat/runs/{id}/question-answer": {
       "post": {
         "tags": [

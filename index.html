@@ -456,6 +456,9 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
               <label><input type="checkbox" class="rag-bf-src" value="skills" checked> skills</label>
             </fieldset>
             <button type="button" class="btn q" id="rag-backfill">run backfill</button>
+            <button type="button" class="btn q" id="rag-backfill-pause" hidden>pause</button>
+            <button type="button" class="btn q" id="rag-backfill-resume" hidden>resume</button>
+            <button type="button" class="btn q" id="rag-backfill-cancel" hidden>cancel</button>
             <span class="dim" id="rag-backfill-status"></span>
           </div>
           <div class="dim" id="rag-backfill-summary" style="margin-top:6px"></div>

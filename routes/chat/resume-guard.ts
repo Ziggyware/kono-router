@@ -17,6 +17,7 @@
  */
 
 import { honoApp } from "../../state.ts";
+import { trackChatRun } from "../../toolbox/chat-activity.ts";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 
@@ -110,11 +111,15 @@ export function resumeLockHeld(runId: string): boolean {
 type DrainFlush = () => Promise<unknown>;
 const activeRuns = new Map<string, DrainFlush>();
 
-/** Register an in-flight run's checkpoint flush. Returns unregister. */
+/** Register an in-flight run's checkpoint flush. Returns unregister.
+ *  Also feeds the chat-activity registry the backfill yield guard
+ *  reads, so embedding windows pause while chat owns the host. */
 export function registerActiveRun(runId: string, flush: DrainFlush): () => void {
   activeRuns.set(runId, flush);
+  const endChatRun = trackChatRun();
   return () => {
     if (activeRuns.get(runId) === flush) activeRuns.delete(runId);
+    endChatRun();
   };
 }
 
