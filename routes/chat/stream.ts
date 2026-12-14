@@ -26,6 +26,7 @@ import { TurnUsageTracker } from "./usage.ts";
 import { enrichedDispatchFailure, emptyCompletionTerminal, handleTailError, outerStreamErrorFrames } from "./idle.ts";
 import { runStreamToolRound } from "./stream-tools.ts";
 import { toolCallView } from "../../tool-plane/call-parser.ts";
+import { drainStreamAttempts, startStreamAttempt } from "./stream-attempt.ts";
 import type { ChatSetup } from "./setup.ts";
 import type { ChatRequestState } from "./state.ts";
 
@@ -43,14 +44,11 @@ let lastStreamedText = ""; // outer-catch checkpoint text
 let midstreamFailovers = 0;
 let emptyCompletions = 0;
 let streamToolVerdict: ToolCallVerdict | null = null;
-/** Tool call ids already executed this run (call-guard seen map, serialized into the checkpoint). */
+/** Tool call ids already executed this run (checkpointed). */
 const seenCalls = new Set<string>();
 /** Deferred (>32/round) calls: recorded as pending, never executed. */
 let pendingCalls: PendingToolCall[] = [];
-/** F10: tool calls streamed this generation but not yet executed/handed
- *  off. Checkpointed as pending (re-decide on resume, never re-execute)
- *  so a cutoff mid-tool-call does not lose them; cleared once the round
- *  executes/loops or the calls are handed to the client. */
+/** F10: in-flight tool calls, checkpointed as pending (never re-execute). */
 let inFlightCalls: PendingToolCall[] = [];
 const checkpointNow = async (
   status: RunStatus,
@@ -82,8 +80,7 @@ const checkpointNow = async (
   if (result.ok) state.checkpointSeq = result.seq;
   return { ok: result.ok, seq: result.seq, reason: result.reason };
 };
-// Deploy drain: SIGTERM checkpoints this run as resumable with the
-// latest streamed text instead of dying mid-round (resume-guard.ts).
+// Deploy drain: SIGTERM checkpoints this run (resume-guard.ts).
 const unregisterDrain = registerActiveRun(state.runId, () =>
   checkpointNow("checkpointed", { streamedText: lastStreamedText, finishReason: "deploy_drain", force: true }));
 const checkpointFrame = (type: "checkpoint" | "resume", seq: number, streamedText: string, status?: RunStatus) =>
@@ -98,9 +95,7 @@ const checkpointFrame = (type: "checkpoint" | "resume", seq: number, streamedTex
     status,
     pendingToolCalls: pendingCalls.length ? pendingCalls : undefined,
   });
-/** Per-turn token accounting (routes/chat/usage.ts): each generation bills
- *  its prompt once; completion chars accumulate across rounds; provider
- *  usage, when an upstream sends it, replaces the estimate. */
+/** Per-turn token accounting (routes/chat/usage.ts). */
 const usageTracker = new TurnUsageTracker();
 const status = (payload: Json) =>
   `data: ${JSON.stringify({ id: completionId, object: "chat.completion.chunk", created,
@@ -112,11 +107,13 @@ const status = (payload: Json) =>
       usableOutput: state.lifetime.usableOutputProduced,
       now: performance.now(),
     }) }, choices: [] })}\n\n`;
+const drainAttempts = () => drainStreamAttempts(state, status);
 try {
         yield `: trace ${root.traceId}\n\n`;
         for (;;) {
           state.readStatus = undefined;
           state.runPhase = "routing";
+          state.streamRound = toolRound;
           usageTracker.addPrompt(messages);
           yield status({ type: "activity", stage: "routing", round: toolRound, trace_id: root.traceId });
           const settled = dispatch().then((v) => ({ v }), (e: unknown) => ({ e }));
@@ -126,9 +123,11 @@ try {
             try {
               r = await state.lifetime.wait(() => Promise.race([settled, new Promise<undefined>((res) => hb = setTimeout(() => res(undefined), routingHeartbeatMs()))]));
             } finally { clearTimeout(hb); }
+            yield* drainAttempts();
             if (r) break;
             yield `: routing attempts=${tried.size} round=${toolRound}\n\n`;
           }
+          yield* drainAttempts();
           if ("e" in r) {
             const { error, frame } = enrichedDispatchFailure(r.e, {
               provider: state.routing?.winnerProvider,
@@ -150,6 +149,8 @@ try {
             stallForcedTools = false;
           }
           root.event("first_token", { tuple: cand.tupleId, ttft_ms: up.ttftMs, round: toolRound });
+          const attempt = startStreamAttempt(state, cand, toolRound);
+          yield status(attempt.payload("streaming"));
           const chunk = (delta: Record<string, unknown>, finish: string | null, extra: Json = {}) =>
             `data: ${JSON.stringify({
               id: completionId,
@@ -170,6 +171,8 @@ try {
           let finish: string | undefined;
           const holdCalls = setup.agentRoundsNow() > 0 && toolRound < setup.agentRoundsNow();
           const wire = (d: Delta): string | null => {
+            attempt.observe(d.content); attempt.observe(d.reasoning);
+            for (const t of d.toolCalls ?? []) { attempt.observe(t.function?.name); attempt.observe(t.function?.arguments); }
             const out: Record<string, unknown> = {};
             if (d.reasoning && exposeReasoning) out.reasoning_content = d.reasoning;
             if (d.content) out.content = d.content;
@@ -201,11 +204,14 @@ try {
               for (const d of up.head) {
                 const f = wire(d);
                 if (f) yield f;
+                if (attempt.shouldEmit()) yield status(attempt.payload("streaming"));
               }
               for await (const d of up.tail) {
                 const f = wire(d);
                 if (f) yield f;
+                if (attempt.shouldEmit()) yield status(attempt.payload("streaming"));
               }
+              yield status(attempt.payload("complete"));
               generation.end("ok", { finish });
             } catch (e) {
               generation.end("error", { error: errText(e).slice(0, 200) });
@@ -356,6 +362,7 @@ try {
             if (completed.ok) state.checkpointSeq = completed.seq;
             state.runPhase = "done";
             root.io("response", { model: cand.modelId, provider: cand.providerId, finish: fin, content: streamedText, ...(reasoning ? { reasoning_content: reasoning } : {}), ...(streamedCalls.size ? { tool_calls: [...streamedCalls.values()] } : {}) });
+            yield status(attempt.payload("winner"));
             yield chunk({}, fin, {
               kono: {
                 ...meta(cand),
@@ -423,9 +430,8 @@ try {
               { span: root, tuple: cand.tupleId, contentChars, save: checkpointNow, frame: checkpointFrame, checkpointSeq: state.checkpointSeq, streamedText });
             if (handled === null) {
               midstreamFailovers += 1;
-              // Honest failover progress: name the provider that failed
-              // and that the next provider is being tried — never a
-              // silent stall, never an error while providers remain.
+              // Honest failover progress: name the failed provider.
+              yield status(attempt.payload("failed", classifyFailure(e).kind));
               yield status({
                 type: "failover",
                 provider: cand.providerId,

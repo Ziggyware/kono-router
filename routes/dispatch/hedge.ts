@@ -12,7 +12,7 @@ import type { CompletionOptions, RoutingMode, ScoredCandidate, UpstreamStream } 
 import { hedgePlan } from "../../math.ts";
 import type { Span } from "../../trace.ts";
 import { errText, logErr } from "../../util.ts";
-import { preferFailure } from "../../engine/dispatch/failure.ts";
+import { classifyFailure, preferFailure } from "../../engine/dispatch/failure.ts";
 
 // ============================================================================
 // 7b. ADAPTIVE HEDGED FIRST-TOKEN DISPATCH (ASCK v1 / TAIL-AT-SCALE)
@@ -116,9 +116,19 @@ export interface Dispatched {
 /** Per-request hooks forwarded to each attempt's upstream open:
  *  the stall checkpoint hook and the lifetime's silence budget
  *  (both keyed by attempt signal in engine/dispatch/upstream.ts). */
+export interface HedgeAttemptEvent {
+  tupleId: string;
+  providerId: string;
+  modelId: string;
+  state: "running" | "failed" | "won" | "lost";
+  kind?: string;
+}
+
 export interface HedgeHooks {
   onStall?: StallHandler;
   silenceBudgetMs?: number;
+  /** Per-attempt lifecycle for the live provider stream rows. */
+  onAttempt?: (event: HedgeAttemptEvent) => void;
   /** Test seam: replace provider resolution/execution. */
   execute?: (cand: ScoredCandidate, signal: AbortSignal) => Promise<UpstreamStream>;
   /** Test seam: observe hedge losers (default: scoreboard write). */
@@ -148,6 +158,9 @@ export async function hedgedDispatch(
   // One in-flight attempt per provider: forces provider diversity and avoids self-inflicted 429s.
   const busy = new Set<string>();
   const live = new Map<AbortController, ScoredCandidate>();
+  const emitAttempt = (cand: ScoredCandidate, state: HedgeAttemptEvent["state"], kind?: string) => {
+    try { hooks?.onAttempt?.({ tupleId: cand.tupleId, providerId: cand.providerId, modelId: cand.modelId, state, kind }); } catch { /* display only */ }
+  };
   // Fast locate: race the top-K intel-scored candidates in parallel
   // (KONO_HEDGE_TOP_K, default 3); first correct-shape token wins.
   // Later waves keep the staggered hedge; exhaustion is unchanged —
@@ -177,7 +190,10 @@ export async function hedgedDispatch(
       } catch { /* aggregate error still usable without it */ }
       master.removeEventListener("abort", onAbort);
       clearTimeout(hedgeTimer);
-      for (const ctrl of live.keys()) ctrl.abort(new Error("HEDGE_LOST"));
+      for (const [ctrl, c] of live) {
+        emitAttempt(c, "lost", "aborted");
+        ctrl.abort(new Error("HEDGE_LOST"));
+      }
       reject(e);
     };
     master.addEventListener("abort", onAbort, { once: true });
@@ -191,6 +207,7 @@ export async function hedgedDispatch(
       live.set(ctrl, cand);
       launched++;
       busy.add(cand.providerId);
+      emitAttempt(cand, "running");
 
       const plan = hedgePlan({
         mu: cand.logTtftMu,
@@ -250,6 +267,7 @@ export async function hedgedDispatch(
           clearTimeout(killer);
           if (settled) {
             attempt.end("unset", { outcome: "late", ttft_ms: up.ttftMs });
+            emitAttempt(cand, "lost", "aborted");
             ctrl.abort(new Error("HEDGE_LOST"));
             master.removeEventListener("abort", onMaster);
             return;
@@ -258,9 +276,11 @@ export async function hedgedDispatch(
           master.removeEventListener("abort", onAbort);
           const shape = shapeFromDeltas(up.head);
           attempt.end("ok", { outcome: "won", ttft_ms: up.ttftMs, shape: shape.shape });
+          emitAttempt(cand, "won");
           clearTimeout(hedgeTimer);
           for (const [other, loser] of live) {
             if (other === ctrl) continue;
+            emitAttempt(loser, "lost", "aborted");
             other.abort(new Error("HEDGE_LOST"));
             // Losers are scored (latency evidence), not failed.
             if (hooks?.onHedgeLoss) hooks.onHedgeLoss(loser);
@@ -274,9 +294,11 @@ export async function hedgedDispatch(
           busy.delete(cand.providerId);
           if (settled || master.aborted) {
             attempt.end("unset", { outcome: "cancelled" });
+            emitAttempt(cand, "lost", "aborted");
             return;
           }
           const cause = ctrl.signal.aborted ? ctrl.signal.reason : err;
+          emitAttempt(cand, "failed", classifyFailure(cause).kind);
           attemptErrs.push({ tupleId: cand.tupleId, providerId: cand.providerId, modelId: cand.modelId, cause });
           attempt.end("error", {
             outcome: /TIMEOUT/.test(errText(cause)) ? "timeout" : "failed",

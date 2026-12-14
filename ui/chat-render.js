@@ -82,6 +82,7 @@ function paint(el, m, i) {
   // paintTimeline) — never an innerHTML rebuild of the card per chunk, so
   // streaming never loses expanded state, focus, or scroll position.
   paintTimeline(el, m, i);
+  if (typeof StreamRows !== 'undefined') StreamRows.paint(el, m, k);
   // Patch apply/reject cards: same keyed discipline, owned by
   // ui/chat-patch-gate.js; a missing module (older bundle) skips silently.
   if (typeof ChatPatchGate !== 'undefined') ChatPatchGate.paintPatchProposals(el, m);

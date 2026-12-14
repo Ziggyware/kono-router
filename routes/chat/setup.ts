@@ -311,6 +311,7 @@ rankSpan.end("ok", { candidates: ranked.length, near_matches: nearMatches, head:
       });
       root.set({ compute_mode: learnCtx.compute.mode, compute_reason: learnCtx.compute.reason });
     }
+state.streamDescriptor = taskCtx.taskClass;
 const existingDispatch = createChatDispatch({ mode, ranked, safeRanked, builder, messages, completionOptions, master, tried, root, state });
 const dispatch = preferredDispatch(specificPolicy, existingDispatch, mode, messages, completionOptions, master.signal, tried, (phase, data) => root.event(phase, data));
 const meta = (cand: ScoredCandidate) => ({

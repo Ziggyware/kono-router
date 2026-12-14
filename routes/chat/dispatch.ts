@@ -16,6 +16,7 @@ import type { CompletionOptions, RankOptions, RoutingMode, ScoredCandidate } fro
 import type { Span } from "../../trace.ts";
 import type { ChatRequestState } from "./state.ts";
 import { checkpointDue, saveRunCheckpoint } from "./checkpoint.ts";
+import { hedgeAttemptPayload, nextAttemptId } from "./stream-attempt.ts";
 import type { StallHandler } from "../../engine/dispatch/read-idle.ts";
 import { ESCALATION_POLICY, SWEEP_POLICY, WIDE_POLICY, combineSignals, hedgedDispatch } from "../chat-dispatch.ts";
 import type { Dispatched, HedgePolicy } from "../chat-dispatch.ts";
@@ -180,7 +181,30 @@ const dispatchOnce = async (): Promise<Dispatched> => {
           // F3) rides HedgeHooks.silenceBudgetMs; hedge.ts registers it
           // per attempt signal so openUpstream forwards it to
           // readIdleBody instead of falling back to the env default.
-          const hooks = { onStall, silenceBudgetMs: state.lifetime.silenceBudgetMs };
+          const hooks = {
+            onStall,
+            silenceBudgetMs: state.lifetime.silenceBudgetMs,
+            // Live provider stream rows: queue attempt lifecycle events;
+            // the SSE generator drains them into stream_attempt frames.
+            onAttempt: (e: { tupleId: string; providerId: string; modelId: string; state: "running" | "failed" | "won" | "lost"; kind?: string }) => {
+              state.streamAttemptIds ??= {};
+              if (e.state === "running" || !state.streamAttemptIds[e.tupleId]) {
+                state.streamAttemptIds[e.tupleId] = nextAttemptId(e.tupleId);
+              }
+              (state.streamAttemptEvents ??= []).push(hedgeAttemptPayload({
+                attemptId: state.streamAttemptIds[e.tupleId],
+                provider: e.providerId,
+                model: e.modelId,
+                tuple: e.tupleId,
+                state: e.state === "won" ? "streaming" : e.state,
+                round: state.streamRound ?? 0,
+                descriptor: state.streamDescriptor ?? "chat",
+                kind: e.kind,
+              }));
+              // Bound the queue: rows are display state, not a ledger.
+              if (state.streamAttemptEvents.length > 512) state.streamAttemptEvents.splice(0, state.streamAttemptEvents.length - 512);
+            },
+          };
           tierTriedBefore = new Set(tierTried);
           // Exhaustive sweep waves: a tier budget expiring (or a wave
           // failing) never ends the search while sweep candidates remain

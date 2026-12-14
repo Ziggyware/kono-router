@@ -148,6 +148,11 @@ for await (const { data, comment } of sse(res, signal)) {
     repaint();
     continue;
   }
+  if (j.kono?.type === "stream_attempt") {
+    if (typeof StreamRows !== 'undefined') StreamRows.onFrame(k, j.kono);
+    repaint();
+    continue;
+  }
   if (j.kono?.type === "continuation") {
     progress('Continuing an incomplete response');
     k.toolRun = `continuing round ${j.kono.round} (${j.kono.kind})`;

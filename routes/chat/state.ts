@@ -86,6 +86,17 @@ export function deriveRunState(input: RunStateInput): RunState {
 
 export interface ChatRequestState {
   routing?: RoutingStatus;
+  /** Per-provider stream attempt events queued by hedge dispatch,
+   *  drained by the SSE generator into stream_attempt frames
+   *  (routes/chat/stream-attempt.ts). */
+  streamAttemptEvents?: import("./stream-attempt.ts").StreamAttemptEvent[];
+  /** Single-word request descriptor (task class) for stream rows. */
+  streamDescriptor?: string;
+  /** Tool round dispatch is currently routing for (stream rows). */
+  streamRound?: number;
+  /** tupleId -> stream row attempt_id for the current dispatch, so the
+   *  winning generation's tracker updates the same row the hedge opened. */
+  streamAttemptIds?: Record<string, string>;
   readStatus?: import("../../types.ts").UpstreamStream["readStatus"];
   /** Loop phase the chat generator last reported: "routing" |
    *  "waiting_upstream" | "streaming" | "running_tools" | "verifying" |

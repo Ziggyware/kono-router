@@ -320,3 +320,36 @@
     border-width: 1px;
   }
 }
+
+/* --- Provider stream rows: pastel fresh values solidify to base --- */
+#v-chat .chat .stream-rows {
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1.5;
+  border-left: 3px solid var(--line-2);
+  padding: 2px 0 2px 8px;
+  margin: 4px 0 8px;
+  overflow-x: clip;
+}
+#v-chat .chat .sr-row {
+  height: 18px;
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--mid);
+  --sr-solid: var(--mid);
+}
+#v-chat .chat .sr-provider { color: var(--dim); }
+#v-chat .chat .sr-sep { color: var(--dim); }
+#v-chat .chat .sr-winner { color: var(--fg); --sr-solid: var(--fg); }
+#v-chat .chat .sr-winner .sr-outcome { color: var(--ok); }
+#v-chat .chat .sr-dim { opacity: .45; }
+#v-chat .chat .sr-dim .sr-outcome { color: var(--bad); }
+@keyframes sr-solidify {
+  from { color: var(--sr-pastel, #f6c9e8); }
+  to { color: var(--sr-solid); }
+}
+#v-chat .chat .sr-fresh { animation: sr-solidify 1.8s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) {
+  #v-chat .chat .sr-fresh { animation: none; }
+}
