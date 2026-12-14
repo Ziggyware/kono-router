@@ -138,3 +138,6 @@ body { padding:0 !important; }
 .ib-cell { background:transparent; border:1px solid var(--line); padding:5px 9px; }
 /* Integrated only: infobar + thinking grid. No HUD deck, no canvas. */
 #cli-hud, #cli-context, #cli-context-label { display:none !important; }
+#cli-infobar { margin:0 0 6px; }
+.ib-cell { border:0; border-left:1px solid var(--line); padding:2px 9px; }
+.ib-cell:first-child { border-left:0; padding-left:0; }

@@ -5,7 +5,7 @@
   if (!composer) return;
   const bar = document.createElement("div");
   bar.id = "cli-infobar";
-  composer.before(bar);
+  composer.prepend(bar);
   let h = null;
   const cell = (k, v, cls = "") => `<div class="ib-cell ${cls}"><span class="ib-k">${k}</span><span class="ib-v">${v}</span></div>`;
   function paint() {
