@@ -96,3 +96,9 @@ body { padding-top:24px; }
 #cli-drop-body { max-height:180px; overflow:auto; margin:4px 0 0; }
 #cli-drop.drop-expanded #cli-drop-body { max-height:420px; }
 .tk-kw { color:#ff7b72; } .tk-str { color:#a5d6ff; } .tk-num { color:#79c0ff; } .tk-type { color:#ffa657; }
+.rail-h { color:var(--acc); letter-spacing:1px; }
+.rail-err { color:#f85149; }
+.rail-user { color:#7ee787; }
+.rail-asst { color:#79c0ff; }
+.rail-num { color:#ffa657; }
+#cli-rail-left, #cli-rail-right { color:#c9d1d9; }
