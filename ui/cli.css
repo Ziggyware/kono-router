@@ -187,3 +187,5 @@ body { margin:0; }
 .msg img { max-width:100%; height:auto; }
 .msg a { word-break:break-word; }
 textarea#cinput { line-height:1.55; }
+#cli-drop { display:block !important; min-height:120px; }
+#cli-drop-body { max-height:320px; font-size:14px; }
