@@ -70,3 +70,20 @@
     bottom.textContent = `rows ${rows} · ${new Date().toLocaleTimeString()} · scroll ${Math.round(scrollY)} · page ${page}`;
   }, 2000);
 })();
+// Operator block: distance-to-failure + causal chain + attention queue.
+(function operatorBlock() {
+  const el = document.createElement("div");
+  el.id = "cli-operator";
+  document.body.append(el);
+  setInterval(async () => {
+    let h = null;
+    try { h = await (await fetch("/health?lite=1")).json(); } catch { /* keep */ }
+    const mem = h?.memory?.memory_mb ?? h?.memory_mb ?? 0;
+    const chain = [...document.querySelectorAll("#thread .sr-row")].slice(-6)
+      .map((n) => (n.textContent || "").trim().slice(0, 34)).join(" → ");
+    const errs = document.querySelectorAll("#thread .is-err").length;
+    el.innerHTML = `<span class="rail-h">[MARGIN]</span> mem ${512 - mem}MB headroom · ` +
+      `<span class="rail-h">[CHAIN]</span> ${chain || "idle"} · ` +
+      `<span class="${errs ? "rail-err" : "rail-h"}">[ATTENTION]</span> ${errs ? errs + " errors" : "clear"}`;
+  }, 5000);
+})();

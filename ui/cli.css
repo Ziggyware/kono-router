@@ -102,3 +102,5 @@ body { padding-top:24px; }
 .rail-asst { color:#79c0ff; }
 .rail-num { color:#ffa657; }
 #cli-rail-left, #cli-rail-right { color:#c9d1d9; }
+#cli-operator { position:fixed; left:140px; right:140px; bottom:20px; z-index:55; padding:3px 10px; font:10.5px/1.5 var(--mono); color:#c9d1d9; background:rgba(5,6,7,.9); border-top:1px solid var(--line); white-space:nowrap; overflow:hidden; pointer-events:none; }
+@media (max-width:900px) { #cli-operator { left:0; right:0; } }
