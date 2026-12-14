@@ -28,7 +28,7 @@ Canonical interfaces/types, runtime constants and breaker/cache maps, stale-whil
   - `util.ts`: `toolPlaneEnabled` (L223–225), `armCellKey` (L17–17)
   - `engine/providers/sync.ts`: `runCatalogSyncBody` (L190–225)
   - `host/intake.ts`: `hostModeBudget` (L52–52), `mergeLimits` (L247–266)
-  - `kv-store.ts`: `withRetry` (L115–128)
+  - `kv-store.ts`: `withRetry` (L142–159)
   - `routes/chat/idle.ts`: `routingHeartbeatMs` (L15–15)
   - `routes/images.ts`: `generateViaPollinations` (L75–96), `generateViaHorde` (L100–144)
   - `toolbox/files/checkpoint.ts`: `createSnapshot` (L22–48)

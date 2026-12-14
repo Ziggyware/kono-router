@@ -14,8 +14,8 @@ Storage selection (Turso/libSQL external store → Deno KV → in-memory fallbac
   - `kv-store.ts` — primary module
   - `routes/conversations.ts` — primary module
   - `state.ts` — primary module
-- **Functions & symbols (108) by file:**
-  - `kv-store.ts`: `createTursoKv` (L139–301), `kvListRange` (L95–112), `encodeKey` (L47–49), `keyPrefixRange` (L51–54), `kvListPageSql` (L85–89), `withRetry` (L115–128), `KvListSelector` (L56–62), `KvListOptions` (L64–79), `KvKey` (L130–130), `EntryLike` (L131–131), `UPSERT` (L134–137), `SEP` (L45–45), `LIVE_SQL` (L81–81), `RETRY_DELAYS_MS` (L114–114), `SetOpts` (L132–132)
+- **Functions & symbols (112) by file:**
+  - `kv-store.ts`: `createTursoKv` (L170–336), `kvListRange` (L95–112), `encodeKey` (L47–49), `keyPrefixRange` (L51–54), `withRetry` (L142–159), `kvListPageSql` (L85–89), `timedKvFetch` (L126–135), `kvOpTimeoutMs` (L121–124), `isKvTimeoutError` (L137–140), `KvListSelector` (L56–62), `KvListOptions` (L64–79), `KvKey` (L161–161), `EntryLike` (L162–162), `UPSERT` (L165–168), `SEP` (L45–45), `LIVE_SQL` (L81–81), `RETRY_DELAYS_MS` (L114–114), `SetOpts` (L163–163)
   - `routes/conversations.ts`: `json` (L29–31), `ownerKey` (L35–40), `removeChunks` (L77–79), `readConversation` (L80–99), `writeConversation` (L100–126), `deleteConversation` (L127–133), `registerConversations` (L142–212), `GET /v1/conversations/current` (L144–150), `PUT /v1/conversations/current` (L152–159), `POST /v1/conversations` (L168–193), `GET /v1/conversations/:id` (L195–201), `DELETE /v1/conversations/:id` (L203–211), `readIndex` (L137–140), `GET /v1/conversations` (L162–166), `readPayload` (L46–66), `chunkKey` (L73–73), `isManifest` (L74–76), `Manifest` (L71–71), `CHUNK_BYTES` (L72–72), `MAX_SNAPSHOTS` (L26–26), `Ctx` (L19–19), `Json` (L21–21), `CONV_KEY` (L23–23), `MAX_MESSAGES` (L24–24), `MAX_BODY_BYTES` (L25–25), `JSON_HEADERS` (L27–27), `LibIndexEntry` (L135–135)
   - `state.ts`: `kv` (L133–133), `honoApp` (L207–207), `L1_CACHE` (L144–144), `VIRTUAL_TUPLES` (L152–152), `ARM_CELLS` (L181–181), `LESSONS` (L187–187), `LEARNING_CELLS` (L178–178), `ARM_DEFS` (L184–184), `kvSelection` (L100–132), `KV_STORAGE_STATUS` (L135–140), `FORGED_TOOLS` (L193–193), `TOOL_SKILLS` (L159–159), `MemEntry` (L19–19), `createMemoryKv` (L20–99), `LEARN_ARM_DEF_PREFIX` (L162–162), `LEARN_DECISION_PREFIX` (L165–165), `DECISION_TTL_MS` (L168–168), `TENANT_EVIDENCE_MIN` (L171–171), `MAX_LEARN_CELLS` (L174–174), `UNIVERSAL_MODEL_ALIAS` (L199–199), `SSE_HEADERS` (L203–203), `FREE_TIER_DAILY` (L219–219), `IMAGE_BLOCKED` (L242–242), `IMAGE_MODELS` (L233–237)
   - `engine/core.ts`: `atomicUpdateModelOrCreate` (L51–66), `atomicUpdateModel` (L24–44), `freeTierConsume` (L164–174)
@@ -29,7 +29,7 @@ Storage selection (Turso/libSQL external store → Deno KV → in-memory fallbac
   - `routes/feedback.ts`: `registerFeedback` (L18–72)
   - `engine/providers/sync.ts`: `seedVirtualRecords` (L85–128)
   - `tool-plane/disabled.ts`: `refreshDisabledToolsFromKv` (L71–100)
-  - `toolbox/rag-backfill-runs.ts`: `defaultListRuns` (L52–134)
+  - `toolbox/rag-backfill-runs.ts`: `defaultListRuns` (L53–143)
   - `engine/learning.ts`: `compactLearningCells` (L166–177)
   - `engine/mesh/forged.ts`: `retireForgedTool` (L368–380), `forgeTool` (L351–357)
   - `engine/speciation/views.ts`: `runEvolutionCycle` (L93–139), `selectTargets` (L76–91)
@@ -40,6 +40,7 @@ Storage selection (Turso/libSQL external store → Deno KV → in-memory fallbac
   - `ui/chat-render-diff.js`: `_toolArgsObj` (L9–13)
   - `ui/chat-render-questions.js`: `parseAskUserArgs` (L47–60), `parseAskUserResult` (L63–75)
   - `ui/chat-render-tasks.js`: `taskParseJson` (L48–58)
+  - `ui/chat-render-tool-labels.js`: `_descParse` (L16–21)
   - `ui/chat-render-tools.js`: `prettyToolText` (L42–48), `_toolServerInfo` (L57–69)
   - `ui/improvement-data.js`: `improvementProposal` (L2–17)
   - `ui/improvement-db.js`: `improvementExclusive` (L38–47)

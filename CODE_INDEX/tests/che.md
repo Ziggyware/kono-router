@@ -44,5 +44,5 @@ Covers: `chat-completions`, `tool-plane-core`, `toolbox-builtins`, `code-index`
 - L143 `checkin: branch union pre-flights overlaps, dedupes identical changes` → `toolbox-builtins`, `code-index`
 - L211 `boot sweep: stale running resumes, fresh/active untouched, corrupt/done/missing pruned` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
 - L261 `boot sweep: real resume runs an orphaned job to done from its cursor` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
-- L284 `createBackfillJob writes the boot-sweep index entry` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
+- L284 `createBackfillJob writes the boot-sweep index entry` → `toolbox-builtins`, `chat-completions`, `code-index`
 - L304 `index: incremental shards are byte-identical to full regen` → `code-index`, `toolbox-builtins`

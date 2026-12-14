@@ -12,7 +12,6 @@
 // no progress; independent heartbeat keeps updated_at honest.
 
 import { kv } from "../state.ts";
-import type { RagChunk } from "./rag-schema.ts";
 import { unloadNeuralEmbed } from "./neural-embed.ts";
 import {
   createRagIngester,

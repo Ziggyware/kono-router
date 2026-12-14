@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 14 files.
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
 | `main.ts` | 11107 | 245 | 1 | `pages-security` | — Exports: `ToolCallVerdict, ToolRoundOutcome, app, default, ensureCatalogSynced, hydrateForgedTools, hydrateImageBlocks, hydrateL1Cache`… |
-| `kv-store.ts` | 12841 | 302 | 6 | `persistence` | kv-store.ts — external KV backend for state.ts, backed by libSQL (Turso). Exports: `KvListOptions, KvListSelector, createTursoKv, encodeKey, keyPrefixRange, kvListPageSql, kvListRange` |
+| `kv-store.ts` | 14121 | 337 | 9 | `persistence` | kv-store.ts — external KV backend for state.ts, backed by libSQL (Turso). Exports: `KvListOptions, KvListSelector, createTursoKv, encodeKey, keyPrefixRange, kvListPageSql, kvListRange, kvOpTimeoutMs`… |
 | `state.ts` | 10711 | 243 | 1 | `persistence`, `learning-kernel`, `images` | state.ts — shared runtime state extracted from main.ts (singletons, caches, registries). Exports: `ARM_CELLS, ARM_DEFS, DECISION_TTL_MS, FORGED_TOOLS, FREE_TIER_DAILY, IMAGE_BLOCKED, IMAGE_MODELS, KV_STORAGE_STATUS`… |
 | `catalog-sync.ts` | 1283 | 40 | 2 | `routing-mesh`, `shared-contracts` | catalog-sync.ts — extracted from main.ts to keep shared state/hydration acyclic. Exports: `ensureCatalogSynced` |
 | `constants.ts` | 2739 | 70 | 1 | `shared-contracts` | constants.ts — extracted from main.ts to keep shared state/hydration acyclic. Exports: `AsyncFunction, DEFAULT_AGENT_MODEL_ID, DEFAULT_BUILDER_MODEL_ID, DEFAULT_MODEL_ID, DEFAULT_TEMPERATURE, FORGED_KINDS, FORGED_TOOL_PREFIX, FORGED_TTL_MS`… |
@@ -34,7 +34,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 14 files.
 | `isGenuineInternalContinuation` | function (async) | 81–87 | 429 | `async isGenuineInternalContinuation(c: { req: { header: (n: string) => string \| undefined } }): Promise<boolean>` | `chat-completions`, `persistence`, `dashboard-shell` | isManifest, runKey, kv, req | uses: isManifest, kv, runKey |
 | `app` | const | 213–221 | 234 | `app = Object.assign(honoApp, { config: { root: Deno.cwd(), basePath: "", mode: "production", },…` | `learning-kernel`, `chat-completions`, `pages-security` | — | ← req (scripts/chat-probe.ts), call (tests/admin_fail_closed_test.ts), rpc (tests/agent_protocols_test.ts), test: GET /.well-known/agent-card.json advertises KONO and its skills (tests/agent_protocols_test.ts) +138 |
 
-### `kv-store.ts` (12.5 KB, 302 lines)
+### `kv-store.ts` (13.8 KB, 337 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -47,12 +47,15 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 14 files.
 | `kvListPageSql` | function (exp) | 85–89 | 310 | `kvListPageSql(dir: "ASC" \| "DESC", keyLength?: number, keysOnly?: boolean): string` | `persistence` | — | ← createTursoKv, test: rag backfill listing: Turso page SQL filters key depth server-side (tests/rag_backfill_listing_test.ts), test: keys-only listing never selects the value column (tests/rag_backfill_memory_test.ts) |
 | `kvListRange` | function (exp) | 95–112 | 465 | `kvListRange(selector: KvListSelector = {}): { lo: string; hi: string }` | `persistence` | encodeKey, keyPrefixRange | ← createTursoKv, test: rag backfill fix: KV range start can jump a checkpoint chunk subtree (tests/rag_backfill_fix_test.ts) |
 | `RETRY_DELAYS_MS` | const | 114–114 | 39 | `RETRY_DELAYS_MS = [100, 300, 700, 1500]` | `persistence` | — | — |
-| `withRetry` | function (async) | 115–128 | 421 | `async withRetry(fn: () => Promise<T>): Promise<T>` | `persistence`, `shared-contracts`, `learning-kernel` | operationalNumber | ← createTursoKv · uses: operationalNumber |
-| `KvKey` | type | 130–130 | 32 | `type KvKey = readonly unknown[]` | `persistence` | — | — |
-| `EntryLike` | type | 131–131 | 61 | `type EntryLike = { key: KvKey; versionstamp: string \| null }` | `persistence` | — | — |
-| `SetOpts` | type | 132–132 | 37 | `type SetOpts = { expireIn?: number }` | `persistence` | — | — |
-| `UPSERT` | const | 134–137 | 201 | `UPSERT = `INSERT INTO kono_kv (k, kj, v, ver, exp) VALUES (?, ?, ?, 1, ?) ON CONFLICT(k) DO UPDATE…` | `persistence` | — | — |
-| `createTursoKv` | function (exp async) | 139–301 | 6928 | `async createTursoKv(url: string, authToken?: string): Promise<Deno.Kv>` | `persistence` | encodeKey, kvListPageSql, kvListRange, withRetry, Parser.parse | ← freshKv (tests/kv_store_test.ts) · uses: ?byEnc, ?c, ?checks, ?chunk, createClient, ?dels, ?enc, ?entry |
+| `kvOpTimeoutMs` | function (exp) | 121–124 | 168 | `kvOpTimeoutMs(): number` | `persistence` | — | ← timedKvFetch |
+| `timedKvFetch` | function (exp) | 126–135 | 300 | `timedKvFetch(input: string \| URL \| Request, init?: RequestInit): Promise<Response>` | `persistence` | kvOpTimeoutMs | — |
+| `isKvTimeoutError` | function | 137–140 | 154 | `isKvTimeoutError(err: unknown): boolean` | `persistence` | — | ← withRetry |
+| `withRetry` | function (async) | 142–159 | 685 | `async withRetry(fn: () => Promise<T>): Promise<T>` | `persistence`, `shared-contracts`, `learning-kernel` | operationalNumber, isKvTimeoutError | ← createTursoKv · uses: operationalNumber |
+| `KvKey` | type | 161–161 | 32 | `type KvKey = readonly unknown[]` | `persistence` | — | — |
+| `EntryLike` | type | 162–162 | 61 | `type EntryLike = { key: KvKey; versionstamp: string \| null }` | `persistence` | — | — |
+| `SetOpts` | type | 163–163 | 37 | `type SetOpts = { expireIn?: number }` | `persistence` | — | — |
+| `UPSERT` | const | 165–168 | 201 | `UPSERT = `INSERT INTO kono_kv (k, kj, v, ver, exp) VALUES (?, ?, ?, 1, ?) ON CONFLICT(k) DO UPDATE…` | `persistence` | — | — |
+| `createTursoKv` | function (exp async) | 170–336 | 6968 | `async createTursoKv(url: string, authToken?: string): Promise<Deno.Kv>` | `persistence` | encodeKey, kvListPageSql, kvListRange, withRetry, Parser.parse | ← freshKv (tests/kv_store_test.ts) · uses: ?byEnc, ?c, ?checks, ?chunk, createClient, ?dels, ?enc, ?entry |
 
 ### `state.ts` (10.5 KB, 243 lines)
 
@@ -61,7 +64,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 14 files.
 | `MemEntry` | type | 19–19 | 92 | `type MemEntry = { key: unknown[]; value: unknown; stamp: string; expiresAt: number \| null }` | `persistence` | — | — |
 | `createMemoryKv` | function | 20–99 | 3714 | `createMemoryKv(): Deno.Kv` | `persistence` | store | uses: ?a, ?b, ?c, ?checks, ?cur, ?e, ?entry, ?key |
 | `kvSelection` | const | 100–132 | 1866 | `kvSelection: { kv: Deno.Kv; backend: "turso" \| "deno-kv" \| "memory"; persistent: boolean; warning?: string } = await (async () => { // Explicit local KV selection wins over hosted…` | `persistence` | — | — |
-| `kv` | const (exp) | 133–133 | 28 | `kv: Deno.Kv = kvSelection.kv` | `persistence`, `learning-kernel`, `tool-plane-core` | — | ← atomicUpdateModel (engine/core.ts), atomicUpdateModelOrCreate (engine/core.ts), freeTierConsume (engine/core.ts), atomicUpdateToolSkill (engine/dispatch/skills.ts) +85 |
+| `kv` | const (exp) | 133–133 | 28 | `kv: Deno.Kv = kvSelection.kv` | `persistence`, `learning-kernel`, `tool-plane-core` | — | ← atomicUpdateModel (engine/core.ts), atomicUpdateModelOrCreate (engine/core.ts), freeTierConsume (engine/core.ts), atomicUpdateToolSkill (engine/dispatch/skills.ts) +84 |
 | `KV_STORAGE_STATUS` | const (exp) | 135–140 | 269 | `KV_STORAGE_STATUS = { backend: kvSelection.backend, persistent: kvSelection.persistent, durability: kvSelecti…` | `persistence` | — | — |
 | `L1_CACHE` | const (exp) | 144–144 | 45 | `L1_CACHE = new Map<string, MeshModelRecord>()` | `learning-kernel`, `persistence`, `routing-mesh` | — | ← atomicUpdateModel (engine/core.ts), atomicUpdateModelOrCreate (engine/core.ts), seedVirtualRecords (engine/providers/sync.ts), refreshL1Cache (hydrate.ts) +3 |
 | `VIRTUAL_TUPLES` | const (exp) | 152–152 | 34 | `VIRTUAL_TUPLES = new Set<string>()` | `persistence`, `routing-mesh`, `learning-kernel` | — | ← atomicUpdateModelOrCreate (engine/core.ts), seedVirtualRecords (engine/providers/sync.ts), refreshL1Cache (hydrate.ts) |

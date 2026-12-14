@@ -38,7 +38,7 @@ Durable workspace split pane: file/folder tree, create/rename/move, per-file sta
   - `ui/workspace-kit-recipes.js` — primary feature of kitReplRun
   - `ui/viz-frame.js` — primary feature of vizDownload
   - `ui/traces-detail.js` — primary feature of trGroupHtml
-- **Functions & symbols (397) by file:**
+- **Functions & symbols (398) by file:**
   - `ui/boost-view.js`: `boostRenderRun` (L26–40), `boostRenderConfig` (L1–20), `boostRenderProfiles` (L21–25), `boostActivityRender` (L44–59)
   - `ui/core.js`: `sessionId` (L54–59), `apiBase` (L35–35), `creds` (L28–28), `f` (L5–5)
   - `ui/editor-actions.js`: `kitExtractWithName` (L16–30), `kitExtractToConst` (L31–41), `kitSmartActions` (L61–112), `kitToggleQuotes` (L42–50), `kitCanExtract` (L5–15), `kitWrapTry` (L51–60)
@@ -115,6 +115,7 @@ Durable workspace split pane: file/folder tree, create/rename/move, per-file sta
   - `ui/improvement-db.js`: `improvementRun` (L48–54)
   - `ui/viz-charts-extra.js`: `vcDumbbell` (L175–213)
   - `ui/viz-dag.js`: `vdagSpanHistogram` (L314–355)
+  - `ui/chat-render-tool-labels.js`: `toolDescriptor` (L82–180)
 - **Tests (88):**
   - `tests/builder_brief_test.mjs :: delayed load never overwrites edits or another chat`
   - `tests/builder_brief_test.mjs :: workspace save and load are explicit, validate data and preserve drafts on errors`

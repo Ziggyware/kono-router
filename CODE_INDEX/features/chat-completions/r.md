@@ -4,25 +4,26 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (54) by file:**
+- **Functions & symbols (55) by file:**
   - `routes/chat/runs.ts`: `buildResumeMessages` (L123–197), `resumeRequestMessages` (L201–230), `registerChatRuns` (L307–588), `GET /v1/chat/runs` (L309–328), `GET /v1/chat/runs/:id` (L330–351), `POST /v1/chat/runs/:id/resume` (L353–541), `POST /v1/chat/runs/:id/patch-decision` (L543–564), `POST /v1/chat/runs/:id/reconcile` (L566–587), `dedupeResumableManifests` (L290–305), `listOwnedRunManifests` (L261–283), `internalResumeCall` (L237–255), `degradedResume` (L62–74), `boundedResumeStep` (L35–57), `danglingCalls` (L85–118), `RESUME_STEP_TIMEOUT_MS` (L34–34), `ResumeMessages` (L76–80), `AnyMessage` (L82–82), `JSON_HEADERS` (L30–30), `Ctx` (L235–235)
   - `routes/protocols/responses.ts`: `handleResponses` (L66–105), `responsesStream` (L110–192), `registerAgentProtocols` (L194–201), `responsesObject` (L15–34), `POST /v1/responses` (L200–200), `responsesMessages` (L39–64), `POST /a2a` (L199–199), `DEGRADED_ERROR` (L36–36), `GET /.well-known/agent-card.json` (L195–195), `POST /mcp` (L196–196), `GET /mcp` (L197–198)
-  - `toolbox/rag-backfill.ts`: `createBackfillJob` (L121–164), `getBackfillJob` (L166–176), `runBackfillJob` (L394–554)
   - `routes/rag.ts`: `registerRagRoutes` (L143–429), `POST /v1/rag/backfill` (L189–247), `POST /v1/rag/search` (L314–401), `DELETE /v1/rag/collections/:name` (L414–428)
-  - `toolbox/rag-backfill-runs.ts`: `defaultListRuns` (L52–134), `streamRuns` (L142–194), `reconstructToolCalls` (L199–247)
+  - `toolbox/rag-backfill-runs.ts`: `defaultListRuns` (L53–143), `streamRuns` (L151–203), `reconstructToolCalls` (L208–256)
+  - `toolbox/rag-backfill.ts`: `getBackfillJob` (L176–186), `runBackfillJob` (L502–698), `createBackfillJob` (L139–174)
   - `toolbox/rag-backfill-memory.ts`: `createMemoryGuard` (L70–125)
   - `routes/chat/request-text.ts`: `userTextContext` (L2–6)
-  - `toolbox/rag-backfill-boot.ts`: `isBackfillRunActive` (L62–64)
+  - `toolbox/rag-backfill-deadline.ts`: `withBackfillDeadline` (L57–99)
+  - `toolbox/rag-backfill-boot.ts`: `isBackfillRunActive` (L82–84)
   - `toolbox/rag-backfill-types.ts`: `BACKFILL_SOURCES` (L23–32)
   - `routes/agent-run/route.ts`: `registerAgentRun` (L119–263), `POST /v1/agent/run` (L120–262)
   - `engine/dispatch/read-idle.ts`: `readIdleBody` (L38–156)
   - `toolbox/rag-fusion.ts`: `denseFloorFor` (L41–45), `passesGate` (L60–77)
   - `toolbox/rag-retrieval.ts`: `searchRagKinds` (L227–347)
   - `toolbox/rag.ts`: `validName` (L69–76)
-  - `toolbox/rag-ingest.ts`: `ingestChatTurn` (L508–510)
+  - `toolbox/rag-ingest.ts`: `ingestChatTurn` (L526–528)
   - `engine/dispatch/reasoning.ts`: `shouldExposeReasoning` (L5–7)
   - `toolbox/rag-chunk-build.ts`: `buildChatChunks` (L80–128)
-- **Tests (45):**
+- **Tests (50):**
   - `tests/rag_api_test.ts :: RAG REST roundtrip: index, search, list, delete`
   - `tests/rag_api_test.ts :: remote embedding endpoint upgrades RAG indexing and search; dimension mismatch degrades to lexical`
   - `tests/rag_backfill_fix_test.ts :: rag backfill fix: caps persist on the job and bind a run that does not repeat them`
@@ -30,6 +31,11 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/rag_backfill_fix_test.ts :: rag backfill fix: hanging run page ends bounded, with intra-source progress persisted`
   - `tests/rag_backfill_fix_test.ts :: rag backfill fix: hanging workspace listing is deadline-bounded`
   - `tests/rag_backfill_fix_test.ts :: rag backfill fix: persisted maxFiles binds the workspace scan`
+  - `tests/rag_backfill_hang_test.ts :: rag backfill: hanging KV load is watchdog-skipped and recorded; job continues`
+  - `tests/rag_backfill_hang_test.ts :: rag backfill: hanging embed batch times out; job continues and lands healthy runs`
+  - `tests/rag_backfill_hang_test.ts :: rag backfill: heartbeat advances progress while a unit hangs`
+  - `tests/rag_backfill_hang_test.ts :: rag backfill: oversize runs are skipped and recorded, never loaded whole`
+  - `tests/rag_backfill_hang_test.ts :: rag backfill: three consecutive watchdog skips advance the source`
   - `tests/rag_backfill_listing_test.ts :: rag backfill listing: a slow page times out into the job errors, bounded`
   - `tests/rag_backfill_listing_test.ts :: rag backfill listing: hundreds of runs page in batches with visible progress and exact counts`
   - `tests/rag_backfill_listing_test.ts :: rag backfill listing: maxRuns cap stops after one batched page`

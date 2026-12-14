@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `tests/chat_timeline_persistence_test.ts` | 30500 | 582 | 41 | `chat-completions` | Loads ui/chat-persistence.js as a classic script with stubbed browser |
+| `tests/chat_timeline_persistence_test.ts` | 30540 | 582 | 41 | `chat-completions` | Loads ui/chat-persistence.js as a classic script with stubbed browser |
 | `tests/chat_timeline_styles_test.ts` | 20656 | 400 | 6 | — | Chat-transcript timeline styles (Packet S). // Source-string acceptance tests on ui/dashboard.css: every class Packet R // emits must have a rule, the rules must use only repo CSS variables // (no hex literals), the rail / chevron / focus / truncation / narrow-screen // behaviour |
 | `tests/chat_timeout_test.mjs` | 7139 | 111 | 4 | `chat-completions` | Virtual clock: the silence guard in chatRequest uses the context's |
 
@@ -69,7 +69,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `matchesSelector` | function | 373–401 | 1041 | `matchesSelector(el: MiniEl, selector: string): boolean` | — | matchesCompound | ← MiniEl.closest, MiniEl.matches, MiniEl.querySelectorAll |
 | `parseHtml` | function | 402–430 | 1161 | `parseHtml(html: string, parent: MiniEl)` | — | decodeEntities | ← MiniEl.innerHTML |
 | `miniMessageEl` | function | 432–440 | 251 | `miniMessageEl(): MiniEl` | — | — | ← test: timeline displays live from memory and a mid-stream save leaves it unchanged |
-| `test: timeline displays live from memory and a mid-stream save leaves it unchanged` | effect (async) | 442–581 | 8341 | `Deno.test("timeline displays live from memory and a mid-stream save leaves it unchanged", async () => { const persistSrc = await readUiBundle("ui/chat-persistence"); const renderS…` | `chat-completions` | assert, eq, loadPersistence, miniMessageEl, readUiBundle, ChatDeadlineView +2 | uses: ?article, ?card, ?el, ?meta, ?n, ?r, readUiBundle, ?tcalls |
+| `test: timeline displays live from memory and a mid-stream save leaves it unchanged` | effect (async) | 442–581 | 8381 | `Deno.test("timeline displays live from memory and a mid-stream save leaves it unchanged", async () => { const persistSrc = await readUiBundle("ui/chat-persistence"); const renderS…` | `chat-completions` | assert, eq, loadPersistence, miniMessageEl, readUiBundle, ChatDeadlineView +2 | uses: ?article, ?card, ?el, ?meta, ?n, ?r, readUiBundle, ?tcalls |
 
 ### `tests/chat_timeline_styles_test.ts` (20.2 KB, 400 lines)
 

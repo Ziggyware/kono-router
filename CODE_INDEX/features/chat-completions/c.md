@@ -4,7 +4,7 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (232) by file:**
+- **Functions & symbols (234) by file:**
   - `routes/chat.ts`: `registerChat` (L23–121), `POST /v1/chat/completions` (L24–120)
   - `routes/chat/checkpoint-resume.ts`: `checkpointTurn` (L278–356), `claimRunCheckpoint` (L177–202), `releaseRunClaim` (L219–235), `reconcileRunCheckpoint` (L243–262), `checkpointSaveWithTimeout` (L156–170), `hookCheckpointTurnForRag` (L116–145), `resumeMessages` (L268–270), `checkpointSummary` (L358–360), `flattenMessageContent` (L54–109), `FlattenedChatMessage` (L44–48), `toSummary` (L147–149), `MAX_TOOL_CALL_ARGS_CHARS` (L50–50)
   - `routes/chat/checkpoint-store.ts`: `runKey` (L45–45), `isManifest` (L49–53), `publishManifest` (L122–161), `loadPayload` (L163–182), `loadRunCheckpoint` (L185–189), `loadRunSummary` (L192–196), `manifestToSummary` (L90–114), `removeChunks` (L55–57), `toManifest` (L59–88), `chunkKey` (L46–47), `RUN_CHECKPOINT_CHUNK_BYTES` (L13–13), `Manifest` (L16–43), `RUN_CHECKPOINT_KEY` (L9–9), `RUN_CHECKPOINT_TTL_MS` (L11–11), `RUN_CHECKPOINT_MAX_VALUE_BYTES` (L14–14), `PublishResult` (L116–116)
@@ -22,10 +22,10 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `ui/core.js`: `$` (L2–2), `$$` (L3–3), `esc` (L4–4), `store` (L8–12), `headers` (L60–67), `toast` (L71–75), `req` (L78–126), `chatRequest` (L130–171), `cleanErrorText` (L184–190), `sessionId` (L54–59), `creds` (L28–28), `ms` (L6–6), `apiBase` (L35–35), `f` (L5–5), `hasRawHttpHeaders` (L179–182), `kfmt` (L7–7), `netNote` (L46–50), `newSessionId` (L53–53), `isHtmlResponse` (L174–177), `store.get` (L9–9), `sse` (L193–222)
   - `ui/chat-error-info.js`: `errorFrameInfo` (L33–53), `konoRunFrame` (L58–67)
   - `ui/core-markdown.js`: `renderMd` (L195–224), `copyText` (L143–155), `highlightCode` (L2–127), `postProcessCode` (L157–193)
-  - `ui/chat-render-tools.js`: `toolSectionHtml` (L221–245), `toolRowsFor` (L79–166), `prettyToolText` (L42–48), `_toolServerInfo` (L57–69), `toolRowHtml` (L181–218)
+  - `ui/chat-render-tools.js`: `toolSectionHtml` (L222–246), `toolRowsFor` (L79–166), `prettyToolText` (L42–48), `_toolServerInfo` (L57–69), `toolRowHtml` (L181–219)
   - `tool-plane/call-parser.ts`: `toolCallView` (L282–299), `parseStructuredToolCall` (L123–182)
   - `routes/compile.ts`: `registerCompile` (L12–90), `POST /v1/agent/compile` (L14–88)
-  - `ui/chat-render-timeline-live.js`: `tlNodeKey` (L8–12), `paintTimeline` (L430–495)
+  - `ui/chat-render-timeline-live.js`: `paintTimeline` (L432–497), `tlNodeKey` (L8–12), `tlUpdateEntry` (L367–426)
   - `ui/chat-patch-gate.js`: `ChatPatchGate` (L14–169)
   - `ui/chat-question-gate.js`: `ChatQuestionGate` (L18–239)
   - `routes/chat-learning.ts`: `verifyJsonAnswer` (L142–161), `finalizeLearning` (L75–115)
@@ -35,6 +35,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `ui/chat-render-diff.js`: `_toolArgsObj` (L9–13), `toolDiffPreview` (L81–128)
   - `ui/chat-render-questions.js`: `parseAskUserArgs` (L47–60), `parseAskUserResult` (L63–75)
   - `ui/chat-render-tasks.js`: `taskParseJson` (L48–58)
+  - `ui/chat-render-tool-labels.js`: `_descParse` (L16–21)
   - `ui/core-layout.js`: `palRender` (L5–11)
   - `host/contracts.ts`: `CallPurpose` (L194–194), `ModelCall` (L196–214), `ModelReply` (L216–226), `ModelPort` (L228–230)
   - `ui/chat-render-tasks-live.js`: `tlTasksNodeFromHtml` (L16–20)

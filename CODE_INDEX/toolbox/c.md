@@ -40,7 +40,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 12 files.
 | `Parser` | class | 132–200 | 2200 | `class Parser` | `toolbox-builtins` | — | — |
 | `Parser.#peek` | method | 136–136 | 53 | `#peek(): Tok \| undefined` | `toolbox-builtins` | — | ← Parser.#expr, Parser.#primary, Parser.#unary |
 | `Parser.#eat` | method | 137–143 | 249 | `#eat(v?: string): Tok` | `toolbox-builtins` | — | ← Parser.#primary |
-| `Parser.parse` | method | 144–148 | 151 | `parse(): Node` | `chat-completions`, `tool-plane-core`, `dashboard-shell` | Parser.#expr | ← tryLoadCache (code-index/cache.ts), parseOpenApiRoutes (code-index/collect.ts), loadAstCache (code-index/incremental.ts), startMcpServer (code-index/mcp.ts) +174 |
+| `Parser.parse` | method | 144–148 | 151 | `parse(): Node` | `chat-completions`, `tool-plane-core`, `dashboard-shell` | Parser.#expr | ← tryLoadCache (code-index/cache.ts), parseOpenApiRoutes (code-index/collect.ts), loadAstCache (code-index/incremental.ts), startMcpServer (code-index/mcp.ts) +175 |
 | `Parser.#expr` | method | 149–161 | 408 | `#expr(minPrec: number): Node` | `chat-completions`, `tool-plane-core`, `toolbox-builtins` | Parser.#peek, Parser.#unary, RIGHT | ← Parser.#primary, Parser.#unary, Parser.parse |
 | `Parser.#unary` | method | 162–172 | 456 | `#unary(): Node` | `toolbox-builtins`, `chat-completions`, `tool-plane-core` | Parser.#expr, Parser.#peek, Parser.#primary | ← Parser.#expr |
 | `Parser.#primary` | method | 173–199 | 775 | `#primary(): Node` | `toolbox-builtins` | Parser.#eat, Parser.#expr, Parser.#peek | ← Parser.#unary |

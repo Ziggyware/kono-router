@@ -42,10 +42,11 @@ TypeScript-AST symbol/route/feature extractor, classic-script load-order and SCC
   - `code-index/graph.ts`: `buildGraph` (L80–273), `dedupePairs` (L275–279), `runtimeCycles` (L48–72), `isBuiltin` (L35–37), `resolveLocal` (L39–45), `BUILTINS` (L6–33), `GraphResult` (L74–78)
   - `code-index/types.ts`: `SymbolKind` (L3–5), `SymbolRecord` (L18–41), `FeatureFileRef` (L83–87), `FeatureRecord` (L89–99), `EmbeddingMeta` (L144–152), `FileRole` (L7–9), `SourceSpan` (L11–16), `ImportEdge` (L43–48), `FileRecord` (L50–73), `TestCaseRecord` (L75–81), `RouteRecord` (L101–110), `RepoStats` (L112–125), `CodeIndexData` (L127–142), `QueryHit` (L154–168)
   - `code-index/ast.ts`: `extractAst` (L132–509), `AstFileResult` (L10–15), `HTTP_METHODS` (L6–6), `TOOL_NAME_RE` (L7–7), `MAX_DOC` (L8–8), `byteTable` (L18–33), `cleanComment` (L35–45), `summarizeFile` (L47–56), `parseSections` (L58–87), `bindingNames` (L89–98), `oneLine` (L100–103), `signatureOf` (L105–130)
-- **Tests (22):**
+- **Tests (23):**
   - `tests/checkin_packet_g_test.ts :: checkin: branch union pre-flights overlaps, dedupes identical changes`
   - `tests/checkin_packet_g_test.ts :: checkin: invalid UTF-8 and .code-index paths are blocked`
   - `tests/checkin_packet_g_test.ts :: checkin: validation reports binary, workflow, oversize and deletion all at once`
+  - `tests/checkin_packet_g_test.ts :: createBackfillJob writes the boot-sweep index entry`
   - `tests/checkin_packet_g_test.ts :: index: incremental shards are byte-identical to full regen`
   - `tests/code_index_test.ts :: agent briefs: overview, file, symbol, query --source and MCP tools respect ≤4096 UTF-8 bytes`
   - `tests/code_index_test.ts :: architecture: zero runtime import cycles, zero UI load-order hazards, zero >80 KB files`

@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `tests/ui_dom_jsdom_test.ts` | 32227 | 585 | 7 | — | deno-lint-ignore-file no-explicit-any // [ui] DOM verification pass (Packet E): the editor context-menu DOM layer // (ui/editor-ctx-nav.js + ui/editor-ctx-menu.js over the pure model in // ui/editor-ctx-core.js / ui/editor-ctx-gen.js) and the tasks/questions // transcript renderi |
+| `tests/ui_dom_jsdom_test.ts` | 32233 | 585 | 7 | — | deno-lint-ignore-file no-explicit-any // [ui] DOM verification pass (Packet E): the editor context-menu DOM layer // (ui/editor-ctx-nav.js + ui/editor-ctx-menu.js over the pure model in // ui/editor-ctx-core.js / ui/editor-ctx-gen.js) and the tasks/questions // transcript renderi |
 | `tests/ui_preferences_view_test.mjs` | 3633 | 40 | 1 | — | — |
 | `tests/ui_quality_test.ts` | 11303 | 298 | 1 | `chat-completions` | Exercise the same budget helpers used by the workspace, not a copy. |
 | `tests/ui_src.ts` | 1424 | 30 | 3 | — | Reads a logical dashboard classic-script bundle (`ui/chat.js`, `ui/workspace-kit.js`, …) by concatenating its physical slices (`ui/<name>.js` + `ui/<name>-<part>.js`) in the exact `<script src="/ui/...">` order declared in `index.html`. Raw-source assertions and section-marker sl Exports: `readUiBundle, uiBundleSlices, uiScriptOrder` |
@@ -29,7 +29,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 | `esc` | arrow | 34–35 | 153 | `esc = (v: unknown)` | — | — | — |
 | `EditorHarness` | type | 38–45 | 382 | `type EditorHarness = { dom: any; w: any; doc: any; ed: any; detach: () => void; toasts: string[]; formatted: () => number; menu: () => any;…` | — | — | — |
 | `makeEditor` | function (async) | 47–102 | 2735 | `async makeEditor(opts: { path?: string; value?: string; sel?: [number, number]; diagnostics?: Array<Record<string, unknown>>; fakeTimers?: boolean; } = {}): Promise<EditorHarness>` | `workspace-vfs`, `workspace-studio`, `chat-completions` | FakeEl.focus, readUiSource, editorCtxAttach | uses: ?el, readUiSource |
-| `loadTranscript` | function (async) | 336–369 | 2071 | `async loadTranscript(document: any, conv: any)` | — | assert, readUiBundle | uses: ?meta, readUiBundle, ?src |
+| `loadTranscript` | function (async) | 336–369 | 2077 | `async loadTranscript(document: any, conv: any)` | — | assert, readUiBundle | uses: ?meta, readUiBundle, ?src |
 | `transcriptFixture` | function | 371–405 | 1556 | `transcriptFixture()` | — | — | — |
 
 ### `tests/ui_preferences_view_test.mjs` (3.5 KB, 40 lines)
@@ -68,7 +68,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `uiScriptOrder` | function (exp) | 8–10 | 161 | `uiScriptOrder(html: string): string[]` | — | — | ← uiBundleSlices, test: viz slices are wired in dependency order, exist, and stay under 24 KiB (tests/viz_contract_test.ts) |
 | `uiBundleSlices` | function (exp) | 12–22 | 573 | `uiBundleSlices(html: string, logical: string): string[]` | — | uiScriptOrder | ← readUiBundle |
-| `readUiBundle` | function (exp async) | 24–29 | 340 | `async readUiBundle(logical: string): Promise<string>` | `chat-completions` | uiBundleSlices | ← test: caps enforced: 51st task and 11th question dropped, over-long text truncated with a marker (tests/chat_tasks_questions_persistence_test.ts), test: live tasks/questions win over a stored timeline; restore never clobbers live fields (tests/chat_tasks_questions_persistence_test.ts), test: malformed entries are dropped, never repaired with an invented value (tests/chat_tasks_questions_persistence_test.ts), test: mid-stream save during a task-status update leaves live display state identical (tests/chat_tasks_questions_persistence_test.ts) +36 · uses: ?meta |
+| `readUiBundle` | function (exp async) | 24–29 | 340 | `async readUiBundle(logical: string): Promise<string>` | `chat-completions` | uiBundleSlices | ← test: caps enforced: 51st task and 11th question dropped, over-long text truncated with a marker (tests/chat_tasks_questions_persistence_test.ts), test: live tasks/questions win over a stored timeline; restore never clobbers live fields (tests/chat_tasks_questions_persistence_test.ts), test: malformed entries are dropped, never repaired with an invented value (tests/chat_tasks_questions_persistence_test.ts), test: mid-stream save during a task-status update leaves live display state identical (tests/chat_tasks_questions_persistence_test.ts) +37 · uses: ?meta |
 
 ### `tests/upstream_403_test.ts` (19.0 KB, 322 lines)
 

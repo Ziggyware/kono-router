@@ -67,7 +67,7 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `main.ts`: `app` (L213–221)
   - `engine/deadline.ts`: `preflightSpecialistMs` (L315–317)
   - `host/intake.ts`: `hostModeBudget` (L52–52)
-  - `kv-store.ts`: `withRetry` (L115–128)
+  - `kv-store.ts`: `withRetry` (L142–159)
   - `routes/images.ts`: `generateViaHorde` (L100–144)
   - `toolbox/files/checkpoint.ts`: `createSnapshot` (L22–48)
   - `toolbox/testing/cases.ts`: `runnerHeartbeatFresh` (L25–28)

@@ -10,8 +10,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 4 files.
 | --- | ---: | ---: | ---: | --- | --- |
 | `#36 ui/media.js` | 8303 | 153 | 9 | `images`, `chat-completions` | // MEDIA // Provides globals: `gallery, genMedia, genOnce, imageSettings, loadMediaPrefs, mBusy, mLoop, mediaModelsLoaded`… |
 | `#38 ui/models-budget.js` | 3300 | 44 | 6 | `dashboard-shell` | Use the smallest advertised context; provider metadata is only a hint. Provides globals: `automaticBudget, chatTokenBudget, currentAutoCap, estimatePromptTokens, modelContext, updateModelHint` |
-| `#37 ui/models.js` | 3538 | 62 | 6 | `dashboard-shell`, `routing-mesh` | Model choices shared by chat and generation settings. Provides globals: `IMAGE_GROUP, LANE_GROUP, LANE_IDS, catalog, cleanVendor, groupedModels, leafModelName, modelVendor`… |
 | `#39 ui/models-picker.js` | 3065 | 46 | 3 | `dashboard-shell` | The model browser in Settings is driven by the composer #cmodel — the // single model source. There is no #pmodel anymore: picking a result sets // #cmodel (persisted under the "cmodel" store key, not a PARAM) and the // capability/context filters narrow the list. Provides globals: `chooseModel, closeModelResults, modelIndex, modelInput, modelMatches, modelResults, modelSearch, showModelResults` |
+| `#37 ui/models.js` | 3538 | 62 | 6 | `dashboard-shell`, `routing-mesh` | Model choices shared by chat and generation settings. Provides globals: `IMAGE_GROUP, LANE_GROUP, LANE_IDS, catalog, cleanVendor, groupedModels, leafModelName, modelVendor`… |
 
 ## Symbols
 
@@ -45,6 +45,19 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 4 files.
 | `currentAutoCap` | function | 27–32 | 405 | `currentAutoCap()` | `dashboard-shell`, `chat-completions` | currentBehaviorSelections, deriveSettings, overridesFromSelections, readSelectedModes | ← updateModelHint · uses: KONO_CONFIG, currentBehaviorSelections, deriveSettings, overridesFromSelections, readSelectedModes |
 | `updateModelHint` | function | 33–43 | 1101 | `updateModelHint()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, kfmt, automaticBudget, currentAutoCap, estimatePromptTokens, modelContext | ← loadConversation (ui/library.js), chooseModel (ui/models-picker.js) · uses: $, catalog, conv, kfmt |
 
+### `ui/models-picker.js` (3.0 KB, 46 lines)
+
+| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
+| --- | --- | --- | ---: | --- | --- | --- | --- |
+| `modelInput` | const | 7–7 | 25 | `modelInput = $("#cmodel")` | `dashboard-shell` | — | ← chooseModel |
+| `modelResults` | const | 7–7 | 34 | `modelResults = $("#model-results")` | `dashboard-shell` | — | — |
+| `modelMatches` | let | 9–9 | 17 | `modelMatches = []` | `dashboard-shell` | — | ← showModelResults |
+| `modelIndex` | let | 9–9 | 15 | `modelIndex = -1` | `dashboard-shell` | — | — |
+| `modelSearch` | let | 9–9 | 16 | `modelSearch = ""` | `dashboard-shell` | — | — |
+| `showModelResults` | function | 10–28 | 1378 | `showModelResults(query = modelSearch)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, esc, kfmt, modelMatches | uses: $, ?caps, catalog, esc, kfmt |
+| `closeModelResults` | function | 29–29 | 60 | `closeModelResults()` | `dashboard-shell` | — | ← chooseModel |
+| `chooseModel` | function | 30–37 | 219 | `chooseModel(index)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | FakeEl.focus, store, updateModelHint, closeModelResults, modelInput | uses: store, updateModelHint |
+
 ### `ui/models.js` (3.5 KB, 62 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
@@ -59,16 +72,3 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 4 files.
 | `modelVendor` | arrow | 24–30 | 255 | `modelVendor = (m)` | `dashboard-shell` | cleanVendor | ← groupedModels |
 | `groupedModels` | function | 31–55 | 1487 | `groupedModels(models)` | `dashboard-shell` | LANE_IDS, leafModelName, modelVendor, routePreference | ← test: model list: a bare model:modifier id groups with its base name (tests/model_list_test.ts), test: model list: lanes and image lead, providers follow alphabetically (tests/model_list_test.ts), test: model list: one option per routable id, whatever provider serves it (tests/model_list_test.ts), test: model list: provider/subprovider/model:modifier groups on the bare model name (tests/model_list_test.ts) +4 · uses: ?a, ?b, ?g, ?it |
 | `renderModelList` | function | 56–61 | 343 | `renderModelList(models)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, esc, groupedModels | ← test: model list: rendered options carry a grouped label (tests/model_list_test.ts) · uses: $, esc, ?items |
-
-### `ui/models-picker.js` (3.0 KB, 46 lines)
-
-| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
-| --- | --- | --- | ---: | --- | --- | --- | --- |
-| `modelInput` | const | 7–7 | 25 | `modelInput = $("#cmodel")` | `dashboard-shell` | — | ← chooseModel |
-| `modelResults` | const | 7–7 | 34 | `modelResults = $("#model-results")` | `dashboard-shell` | — | — |
-| `modelMatches` | let | 9–9 | 17 | `modelMatches = []` | `dashboard-shell` | — | ← showModelResults |
-| `modelIndex` | let | 9–9 | 15 | `modelIndex = -1` | `dashboard-shell` | — | — |
-| `modelSearch` | let | 9–9 | 16 | `modelSearch = ""` | `dashboard-shell` | — | — |
-| `showModelResults` | function | 10–28 | 1378 | `showModelResults(query = modelSearch)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, esc, kfmt, modelMatches | uses: $, ?caps, catalog, esc, kfmt |
-| `closeModelResults` | function | 29–29 | 60 | `closeModelResults()` | `dashboard-shell` | — | ← chooseModel |
-| `chooseModel` | function | 30–37 | 219 | `chooseModel(index)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | FakeEl.focus, store, updateModelHint, closeModelResults, modelInput | uses: store, updateModelHint |

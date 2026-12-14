@@ -10,7 +10,7 @@ OpenAI-compatible POST /v1/chat/completions (buffered JSON and SSE), message nor
 
 - **Entry points:** `POST /v1/chat/completions`, `ui: complete()`, `ui: renderThread()`, `GET /v1/admin/specific-endpoints`, `GET /v1/chat/runs`, `GET /v1/chat/runs/:id`, `GET /v1/chat/runs/:id/questions`, `POST /v1/admin/specific-endpoints/models`, `POST /v1/chat/runs/:id/patch-decision`, `POST /v1/chat/runs/:id/question-answer`, `POST /v1/chat/runs/:id/reconcile`, `POST /v1/chat/runs/:id/resume`
 - **Related features:** `dashboard-shell`, `tool-plane-core`, `learning-kernel`, `workspace-vfs`, `upstream-dispatch`
-- **Files (55):**
+- **Files (56):**
   - `routes/chat/ask-user-gate.ts` — primary module
   - `routes/chat/checkpoint-resume.ts` — primary module
   - `routes/chat/checkpoint-store.ts` — primary module
@@ -54,9 +54,9 @@ OpenAI-compatible POST /v1/chat/completions (buffered JSON and SSE), message nor
   - `ui/media.js` — primary feature of loadMediaPrefs
   - `engine/sampling.ts` — primary feature of turnOutputBudget
   - `scripts/live-verify.ts` — primary feature of parseConfig
+  - `ui/chat-render-timeline.js` — primary feature of groupTimelineEntries
   - `util.ts` — primary feature of errText
   - `engine/deadline.ts` — primary feature of tierBudgetMs
-  - `ui/chat-render-timeline.js` — primary feature of groupTimelineEntries
   - `ui/improvement-db.js` — primary feature of improvementStore
   - `toolbox/peers.ts` — primary feature of parsePeerConfig
   - `ui/chat-render-settings.js` — primary feature of optionalSamplingNumber
@@ -64,12 +64,13 @@ OpenAI-compatible POST /v1/chat/completions (buffered JSON and SSE), message nor
   - `ui/boost-profiles.js` — primary feature of boostProfiles
   - `toolbox/calc.ts` — primary feature of Parser.parse
   - `ui/chat-error-info.js` — primary feature of errorFrameInfo
+  - `ui/chat-render-timeline-live.js` — primary feature of tlNodeKey
   - `engine/specific-endpoints.ts` — primary feature of fetchModelIds
   - `ui/chat-render-questions.js` — primary feature of parseAskUserArgs
-- **Functions & symbols (794) and tests (672)** are split by file-name prefix so a small change only re-uploads one sub-shard:
+- **Functions & symbols (797) and tests (677)** are split by file-name prefix so a small change only re-uploads one sub-shard:
   - [`a.md`](chat-completions/a.md) — 2167 bytes
   - [`b.md`](chat-completions/b.md) — 2713 bytes
-  - [`c.md`](chat-completions/c.md) — 44712 bytes
+  - [`c.md`](chat-completions/c.md) — 44803 bytes
   - [`d.md`](chat-completions/d.md) — 5449 bytes
   - [`e.md`](chat-completions/e.md) — 5777 bytes
   - [`f.md`](chat-completions/f.md) — 2016 bytes
@@ -83,7 +84,7 @@ OpenAI-compatible POST /v1/chat/completions (buffered JSON and SSE), message nor
   - [`o.md`](chat-completions/o.md) — 926 bytes
   - [`p.md`](chat-completions/p.md) — 2447 bytes
   - [`q.md`](chat-completions/q.md) — 611 bytes
-  - [`r.md`](chat-completions/r.md) — 7732 bytes
+  - [`r.md`](chat-completions/r.md) — 8371 bytes
   - [`s.md`](chat-completions/s.md) — 5985 bytes
   - [`t.md`](chat-completions/t.md) — 11717 bytes
   - [`u.md`](chat-completions/u.md) — 3732 bytes
