@@ -146,3 +146,5 @@ button, input, textarea, select { border-radius:0 !important; }
 table th { color:var(--dim); text-transform:uppercase; font-size:11px; letter-spacing:.08em; }
 a:hover, button:hover { color:var(--agent); }
 #thread .msg, #thread .msg:hover { opacity:1 !important; }
+#thread .msg.user { text-align:left; margin-left:0; max-width:100%; }
+#thread .msg:empty, #thread .bubble:empty { display:none; }
