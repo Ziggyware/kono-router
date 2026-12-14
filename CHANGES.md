@@ -1,3 +1,46 @@
+## 2026-12-13 evening – 2026-12-14 — Provider exhaustion/intelligence, parallel tools, park-don't-discard, CLI
+
+- **Try ALL providers before any error** (`c2f8faf`): exhaustion engine,
+  sweep waves over the unattempted remainder, every failure class
+  retryable-elsewhere, mid-stream checkpoint+continue, structured
+  exhaustion error naming every provider tried. Residual: up to 3
+  models/provider by default (`MESH_SWEEP_MODELS_PER_ENDPOINT`).
+- **Provider intelligence** (`e34ceb8`): `wrong_shape` failover (HTML-200
+  never surfaces), dynamic per-tuple scoreboard ordering, arena.ai prior
+  blend, hedged top-K first-correct-token race (`KONO_HEDGE_TOP_K`,
+  default 3), Tools-tab scoreboard.
+- **Provider stream display** (`abef2ce`):
+  `first8 ... latest24    relative_path+name:(total)` rows per attempt,
+  pastel solidify animation, winner/loser outcomes.
+- **Parallel tool execution** (`67aeb73`): `parallelizable` marking (39
+  read-only tools), segment scheduler with serial barriers, cap
+  `KONO_TOOL_PARALLEL_MAX`, `parallel xN` timeline grouping.
+- **Tool-row descriptors** (`5985090`): `add 3 pending <title>` + notes
+  panel, `fs_list (path) N folders, M files`, op color-coding.
+- **Resume resilience + trace view + admin password** (`f5488f3`):
+  health-gated backoff, park-not-fail, SIGTERM drain, idempotent resume;
+  full-height traces with chat descriptors; `POST /v1/admin/password`
+  bootstrap/change (scrypt KV).
+- **Backfill pause/cancel + chat yield** (`16cfb9f`):
+  `POST /v1/rag/jobs/:id/pause|cancel`, boot sweep holds paused, backfill
+  yields while chat is active. Live job paused at owner order.
+- **Backfill memory/hang fixes** (`d080b2b`, `4cbab96`, `42dbbbb`,
+  `9d5137d`): heap guard, lazy embedder (idle RSS 369 MB -> 115 MB),
+  hard timeouts + 90 s watchdog, orphan-proof job index.
+- **Bandwidth + cache** (`4611828`), **tools page** (`882581e`),
+  **stream silent-death** (`e927804`), **ultra-lavish UI** (`584d043`),
+  **resume-502** (`b7716cd`, `6116d68`), **never surface 429/503**
+  (`15f8504`, `e2ca018`), **cold-start ride-out** (`443b75f`).
+- **Fix all failing messages** (`e4c458a`): save&test health-gated retry
+  + cause messages, arena lookup 833 ms -> 11 ms, traces list
+  15.5 MB -> 93 KB, scoreboard write coalescing, regression suite 10/10.
+- **Remove all rate limiting** (`e2dd639`): no bucket/free-tier in the
+  `/v1` gate.
+- **Timeouts park, never discard** (`3d0c081`): patch decisions park
+  indefinitely by default, ask_user parks, `docs/timeouts.md` audit.
+- **Test CLI** (`27e9c2b`): `cli/kono.ts` + `cli/kono.ps1`
+  health/chat/providers/tools/traces/rag/test/bench, env-only secrets.
+
 ## 2026-12-10 — Large-application capacity: 128 tool rounds, deeper context, bigger plans
 
 - Tool-round ceiling 32 → 128 everywhere it was enforced: server

@@ -1,8 +1,38 @@
 # Known bugs and verification gaps
 
-Snapshot: 2026-12-10. This is the known set from the current investigation and
+Snapshot: 2026-12-14 (Dec 10 body below kept as history; reconciliation section first). This is the known set from the current investigation and
 suite, not a claim that every defect has been found. The complete unfinished
 feature/quality backlog remains in [TODO.md](TODO.md).
+
+
+## Reconciliation — Dec 13 evening to Dec 14, 2026 (main @ `27e9c2b`)
+
+Fixed since the Dec 10 snapshot (commit in parentheses):
+
+- Backfill freeze at listed:100/scanned:1 — unbounded embed/KV/flush awaits + orphan job (`42dbbbb`, `9d5137d`); memory-bound (`d080b2b`), baseline lazy embedder idle 369 MB -> 115 MB (`4cbab96`).
+- Resume 502/503/429 hammering — health-gated backoff, park-not-fail, SIGTERM drain (`f5488f3`, `b7716cd`, `15f8504`, `e2ca018`).
+- Stream silent death — terminal error frames + checkpoint/resume (`e927804`).
+- Generic tool labels ("task", "used fs_list") — per-tool descriptors (`5985090`); trace short screen/bare type names (`f5488f3`).
+- Admin password save bare "error" — real `POST /v1/admin/password`, named errors (`f5488f3`); fail-closed guard (`3deaad9`).
+- Disabled tools vanishing — `?include_disabled=1`, `GET /v1/tools/disabled` (`882581e`, `27195b5`).
+- HTML-200 surfaced as content — `wrong_shape` failover (`e34ceb8`).
+- Provider error before all tried — exhaustion engine (`c2f8faf`).
+- Save&test "Non-JSON response (HTTP 503)" — health-gated retry, cause messages (`e4c458a`); arena lookup 833 ms -> 11 ms; traces list 15.5 MB -> 93 KB (same commit).
+- Patch decision auto-reject on timeout — parks indefinitely by default (`3d0c081`).
+- Rate limiting in `/v1` gate removed (`e2dd639`); cold-start ride-out (`443b75f`).
+
+New residuals / known limitations:
+
+- Scoreboard write coalescing: 250 ms flush window (`e4c458a`) — process death inside it loses last observations (telemetry only).
+- Exhaustion tries up to 3 models/provider by default (`c2f8faf`, `MESH_SWEEP_MODELS_PER_ENDPOINT`); every provider attempted, not every catalog model.
+- Hedge top-K=3 triples initial fan-out (`e34ceb8`, `KONO_HEDGE_TOP_K` env-tunable to 1).
+- Abandoned WASM inference may burn CPU until it settles (`42dbbbb`); await freed, computation not killable.
+- Resume lock is per-instance (`f5488f3`); cross-instance duplicates meet the 60 s claim fence.
+- Buffered (non-streaming) path never patch-gates (`3d0c081` residual, unchanged).
+- Host flapping/counter resets on Render free tier persist; mitigated, not eliminated.
+- Pre-existing flakes: 2 backfill-hang timing + 1 tool_usage_admin disabled-enumeration reproduce on clean main; wall-clock tests flake under contention.
+- In flight: error diagnostics + tools unreadable-200 second-time cache bug + cache self-disable (packet running Dec 14).
+- Live backfill PAUSED at owner order (`16cfb9f`); completion counts outstanding.
 
 ## Fixed in the reliability / Tools layout PR
 

@@ -5,6 +5,22 @@ or deployment works. Tested on 2026-12-08 against the current branch with a
 local Deno server and headless Chromium. Automated fixtures generally stub
 upstream models, external services, permissions and browser tool transport.
 
+
+## Update — 2026-12-14 (main @ `27e9c2b`)
+
+Verification since the Dec 8 audit is per-packet targeted + adjacent suites
+with typecheck clean, recorded in each landing commit (see TODO.md ledger);
+full suite not run for most Dec 13–14 packets (owner check-in waivers).
+Named suites: failing-messages regression 10/10 (`e4c458a`), provider
+exhaustion 8/8 (`c2f8faf`), provider intel 8/8 (`e34ceb8`), parallel tools
+7/7 (`67aeb73`), timeouts park 5/5 (`3d0c081`), CLI 8/8 + live health
+probe (`27e9c2b`), stream rows 6/6 (`abef2ce`), backfill hang/pause seeded
+suites (`42dbbbb`, `16cfb9f`). Still unverified: editor color + Android
+long-press on device (blocked-on-user), live backfill completion (paused),
+suite under 60 s, 3 pre-existing flakes on clean main, host-flapping
+counters. Residuals: scoreboard 250 ms flush window, 3 models/provider
+exhaustion cap, hedge fan-out x3.
+
 ## Results
 
 - `deno task check`: passed before the final UI/test changes; the subsequent

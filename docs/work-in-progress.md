@@ -1,5 +1,20 @@
 # Current implementation progress
 
+## Snapshot — 2026-12-14 (main @ `27e9c2b`)
+
+Dec 13 evening–Dec 14 landings: tools page (`882581e`), bandwidth+cache
+(`4611828`), stream fix (`e927804`), lavish UI (`584d043`), resume-502
+(`b7716cd`), backfill memory/baseline/hang (`d080b2b`/`4cbab96`/`42dbbbb`),
+tool descriptors (`5985090`), resume+trace+admin password (`f5488f3`),
+backfill pause + chat yield (`16cfb9f`, live job PAUSED at owner order),
+parallel tools (`67aeb73`), try-all-providers (`c2f8faf`), provider
+intelligence (`e34ceb8`), stream display (`abef2ce`), fix-failing-messages
+(`e4c458a`), rate-limit removal (`e2dd639`), timeouts park (`3d0c081`),
+test CLI (`27e9c2b`). Full ledger + requests + ideas + open items:
+[TODO.md](TODO.md). In flight: error-diagnostics packet. The Dec 8 body
+below is history.
+
+
 This is a working status record, not a release certification. It describes the
 changes on the current working branch as of 2026-12-08.
 

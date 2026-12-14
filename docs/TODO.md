@@ -1,7 +1,156 @@
 # Kono Router — TODO (missing & incomplete features)
 
-Status snapshot: 2026-12-13 evening, main @ `0629642` (finish packets `3deaad9`, check-in speed `d1c9b08`, 60-second rule `0629642`). Render auto-deploys main; the owner is KONO's only user.
+Status snapshot: 2026-12-14 early, main @ `27e9c2b` (test CLI). Render auto-deploys main; the owner is KONO's only user. Previous snapshot was 2026-12-13 evening @ `0629642`; the Dec 13 evening–Dec 14 landings below supersede it.
 This is a working backlog, not a release plan. Items are grounded in code inspection and the current docs (`docs/work-in-progress.md`, `docs/verification-audit.md`, route/engine/ui source).
+
+
+
+## Index
+
+- [Dec 13 evening – Dec 14 landings, requests, ideas](#dec-13-evening--dec-14-2026--landings-requests-ideas)
+- [Exhaustive landing ledger Dec 12–14](#exhaustive-landing-ledger--dec-12-2026-to-dec-14-2026)
+- [Dec 13 landings and in-flight work](#dec-13-2026--landings-and-in-flight-work)
+- [Dec 12 landings and in-flight work](#dec-12-2026--landings-and-in-flight-work)
+- Backlog below: P0 reliability, P1 RAG/find/tool-UX/settings, P2 chat/workspace/observability, P3 cleanup, dated Dec 10 batches, verification checklists.
+- Standing rules (owner): 60-second rule (any step over 60 s is a design defect to refactor); proactive fixes/updates without waiting to be asked; check in ready work; try ALL providers before any error; timeouts park, never discard; descriptors everywhere (tool/provider/cache/error rows name the call); RAG + MiniLM are keepers; virtuoso quality, speed from parallelism not thinner verification (unless owner explicitly waives for a check-in).
+
+## Dec 13 evening – Dec 14, 2026 — landings, requests, ideas
+
+Landed on main (chronological; every hash verified in `git log origin/main`):
+
+- [x] **Tools page cleanup** — `882581e`. One page, search + All/Used/Unused/Off chips, tap-to-expand detail; admin `?include_disabled=1` so OFF tools stay visible/re-enableable.
+- [x] **Todo packet** — `27195b5`. Autofix/code_index root-cause fixes, shared jsdom harness, 48 KiB index shards, `GET /v1/tools/disabled`, question reattach UI, fast-fail follow-ups.
+- [x] **Backfill stall fix** — `9d5137d`. Per-run/per-op timeouts with skip+record, heartbeat progress, embed batch 16, write concurrency 8.
+- [x] **Bandwidth + response cache** — `4611828`. gzip (never SSE), ETag/304 + immutable version-stamped assets, 177-byte lite health ping, auth-scoped response cache with mutation busts.
+- [x] **Stream silent-death fix** — `e927804`. Terminal error frames + `[DONE]` everywhere, checkpoint + auto-resume, failure card shows real error + Resume.
+- [x] **Ultra-lavish UI** — `584d043`. Jewel-box brutalism overlay (`ui/lavish.css`), glass/gradient/motion on the Brutalist spine, zero assets.
+- [x] **Resume-502 fix** — `b7716cd` (+ `6116d68` dead-claim release). Bounded resume steps, JSON errors always, turn options preserved, client transient-retry.
+- [x] **Never surface 429/503** — `15f8504`, `e2ca018`. Fail over across endpoints/models; resume internal lane failover + degraded 200.
+- [x] **Backfill memory bound** — `d080b2b`. Heap guard (384 MB ceiling, shrink/pause), ids-only paged dedupe, windowed flush, byte-capped embed batches.
+- [x] **Baseline memory** — `4cbab96`. Embedder lazy by default (prewarm opt-in `KONO_EMBED_PREWARM=1`), idle unload + unload after backfill, response cache 8 MB byte cap, `memory_mb` on health; idle RSS 369 MB -> 115 MB.
+- [x] **Backfill hang watchdog** — `42dbbbb`. Hard timeouts+aborts on embed inference (session recreate), libSQL fetch, ingester flush abandon; 90 s watchdog skip+record, independent heartbeat, 8 MiB per-run cap, orphan-proof job index.
+- [x] **Tool-row descriptors** — `5985090`. `add 3 pending <title>` + notes panel, `fs_list (path) N folders, M files`, per-tool templates, op color-coding, descriptive fallback; computed at render so old transcripts improve.
+- [x] **Resume resilience + trace view + admin password** — `f5488f3`. Health-gated backoff resume, park-not-fail, SIGTERM drain, idempotent resume; full-height traces with chat descriptors; real `POST /v1/admin/password` (bootstrap/change, scrypt KV), Tools-tab disclosure.
+- [x] **Backfill pause/cancel + chat yield** — `16cfb9f`. `POST /v1/rag/jobs/:id/pause|cancel`, boot sweep holds paused, backfill yields while chat is active, RAG panel job controls. **Live backfill job is PAUSED at owner order (Dec 13 22:13 CST) — do not resume without his word.**
+- [x] **Parallel tool execution** — `67aeb73`. `parallelizable` marking (39 read-only tools), segment scheduler with serial barriers, cap `KONO_TOOL_PARALLEL_MAX`, `parallel xN` timeline grouping, model batching guidance.
+- [x] **Try ALL providers before any error** — `c2f8faf`. Exhaustion engine, sweep waves over the unattempted remainder, every failure class retryable-elsewhere, mid-stream checkpoint+continue, structured exhaustion error naming every provider tried. Residual: up to 3 models/provider by default (`MESH_SWEEP_MODELS_PER_ENDPOINT`).
+- [x] **Provider intelligence** — `e34ceb8`. `wrong_shape` failover (HTML-200 never surfaces), dynamic per-tuple scoreboard ordering, arena.ai prior blend, hedged top-K first-correct-token race (`KONO_HEDGE_TOP_K`, default 3 — triples initial fan-out, env-tunable to 1), Tools-tab scoreboard.
+- [x] **Provider stream display** — `abef2ce`. `first8 ... latest24    relative_path+name:(total)` rows per attempt, pastel solidify animation on changed values, winner/loser outcomes.
+- [x] **Cold-start ride-out** — `443b75f`. `req()` GET retry, idempotent password-save retry, chat send-loop fix.
+- [x] **Fix all failing messages** — `e4c458a`. Save&test health-gated retry + cause messages + save persists; arena indexed lookup 833 ms -> 11 ms; traces list 15.5 MB -> 93 KB; scoreboard write coalescing (250 ms flush window — process death inside it loses last observations); failing-messages regression suite 10/10.
+- [x] **Remove all rate limiting** — `e2dd639`. No bucket/free-tier in the `/v1` gate; clients retry through host-edge 429s.
+- [x] **Timeouts park, never discard** — `3d0c081`. Patch decisions park indefinitely by default (`KONO_PATCH_DECISION_MS`, 0 = never; persisted, exact resume restore, apply-once), ask_user parks, health-gate window accounting, `docs/timeouts.md` audit.
+- [x] **Test CLI** — `27e9c2b`. `cli/kono.ts` + `cli/kono.ps1`: health/chat/providers/tools/traces/rag/test/bench, env-only secrets, stream rows in owner format.
+
+Owner requests Dec 13–14, status:
+
+- [x] Descriptive tool rows; resume hammering; full-height traces; admin password save; pause backfill for chat; parallelizable tools; try-all-providers; right-shape provider + arena order; provider stream rows; save&test 503; failing-message tests + fixes; test CLI; no easy timeouts — all landed above.
+- [ ] **Error diagnostics** — IN FLIGHT (error-diagnostics packet): error/retry messages show the call (method/path/purpose/status/shape/latency/attempt/next); tools "unreadable response (HTTP 200)" second-time cache bug; tool errors show name + parameters + raw response/status; cache self-disable on cache errors + cache info + uncached fallthrough.
+
+Ideas (owner: "add all this to the todo list", Dec 14 03:00 CST). Build order: replay -> invariants + self-improvement -> branching runs; semantic cache when bandwidth/latency bites.
+
+Sensible tier:
+
+- [ ] One call ledger for everything (tool/provider/cache/HTTP, one descriptor grammar, pastel-solidify, expandable params + raw response).
+- [ ] Errors write their own regression tests (structured envelope -> seeded test stub; copy-diagnostics = file-as-test).
+- [ ] Cache verifies, not just disables (shape-checksum on serve, quarantine poisoned entries, per-route health score).
+- [ ] Resource governor (chat > interactive > background, enforced memory budget).
+- [ ] Runs as durable server-side state machine; browser/CLI/phone as attachable views.
+- [ ] Provider intel per task-class x shape, cost in score, Pareto frontier per lane.
+- [ ] `kono doctor` CLI center + smoke suite in CI.
+
+Real tier:
+
+- [ ] **Deterministic replay** (build first): record nondeterministic inputs, byte-exact run replay in CLI.
+- [ ] Live invariants enforced (try-all-providers, no bare errors, descriptors everywhere, park-don't-discard as runtime assertions + dashboard).
+- [ ] KONO improves KONO (trace failing-message detection -> regression test -> sandbox fix -> suite -> parked patch for owner decision).
+- [ ] Branching runs, best branch wins (strategy-level best-of-N, verifier pruning).
+- [ ] Semantic cache (embed request, serve near-duplicates from RAG with provenance).
+- [ ] Chaos shadow (injected 503/HTML-200/poisoned-cache/killed-stream against real code continuously).
+- [ ] Attention-budget UI (decisions + anomalies + progress; ledger one tap deep).
+
+Still open (carried, accurate as of this snapshot):
+
+- [ ] **Live backfill completion + counts** — PAUSED at owner order; resume only on his word, then record per-collection counts. Chat source was scanned 2/100 when paused; dedupe + yield guard protect chat on resume.
+- [ ] **Editor color visual confirmation** — BLOCKED-ON-USER (phone).
+- [ ] **Android long-press check** — BLOCKED-ON-USER (phone).
+- [ ] **Turso database-scoped token** — BLOCKED-ON-USER: mint database-scoped token, set in Render, revoke pasted org token.
+- [ ] **Virtuoso build loop decision** — BLOCKED-ON-USER (Dec 7 prompt).
+- [ ] **Suite under 60 s** — sharded runner landed (`0629642`) but wall time still ~124 s on the contended cell; CPU floor ~100 s.
+- [ ] **Index freshness** — CODE_INDEX goes stale after source edits; regen in the same change or generate at check time. Orphan coarse shards from snapshot pushes cannot be deleted by push-files.
+- [ ] **Host flapping + counters** — Render free-tier restarts/OOM and counter resets on restart still occur; health-gated resume + park-not-fail mitigate user impact, counters not yet persisted.
+- [ ] **Pre-existing flakes** — 3 adjacent failures reproduce on clean main (2 backfill-hang timing, 1 tool_usage_admin disabled-enumeration); timing tests flake under contention.
+
+
+## Exhaustive landing ledger — Dec 12, 2026 to Dec 14, 2026
+
+Every commit on `origin/main` in the window, chronological, generated from
+`git log` at this snapshot (63 commits; merges and "updating"
+commits included so nothing is summarized away). Checked = on main.
+
+- [x] 2026-12-11 22:14 `add62db` — Raise code-generation capacity: output budgets, rounds, host limits
+- [x] 2026-12-11 22:20 `2960f85` — Intergalactic look: starfield, nebula, glass and glow layer
+- [x] 2026-12-11 22:36 `db83e60` — Add RAG + embeddings HTTP API and dashboard panel
+- [x] 2026-12-11 22:47 `b4f7206` — Real local neural embeddings: MiniLM ONNX installed at runtime
+- [x] 2026-12-12 01:43 `9e13be6` — Fix 'stream exceeded overall deadline 120s': server-side auto-continue
+- [x] 2026-12-12 02:16 `4d92d47` — Salvage gateway-cutoff partials, fix zero-signal RAG, expandable activity timeline
+- [x] 2026-12-12 10:03 `16fa5a0` — Timeout+resume slice: remove 120s read-idle kill, shared 1800s wall budget, durable chat checkpoints, auto-resume, chunked turns
+- [x] 2026-12-12 10:07 `ca76358` — Large-app capacity: 128 tool rounds, deeper RAG context, bigger plans
+- [x] 2026-12-12 10:08 `3f700c8` — Merge timeout+resume slice with large-app capacity
+- [x] 2026-12-12 10:43 `da480f5` — Integrate timeout+resume slice: fix Turso getMany, split checkpoint.ts
+- [x] 2026-12-12 11:47 `4f8727c` — Tier 1: run reattach UX + neural workspace RAG with chunk cache
+- [x] 2026-12-12 13:00 `1d4acc5` — Cleanup round 1: fix remaining pre-existing failures at root cause, delete stale root tests, split oversized test files; fix runs-list pagination + document GET /v1/chat/runs
+- [x] 2026-12-12 13:01 `44923d2` — Cleanup round 1: delete stale root test main_test.ts (broken @std/assert import, run by nothing)
+- [x] 2026-12-12 13:09 `6cf1195` — Cleanup round 1: delete broken duplicate root tests.ts
+- [x] 2026-12-12 13:47 `f79a65b` — Unify-execution: one tool-execution pipeline (tool-plane/guard.ts), single deadline authority (engine/deadline.ts), single sampling policy (engine/sampling.ts); delete engine/dispatch/timeouts.ts
+- [x] 2026-12-12 13:47 `3eeb531` — Unify-execution: delete engine/dispatch/timeouts.ts (superseded by engine/deadline.ts, the single deadline authority)
+- [x] 2026-12-12 14:56 `e33084d` — Chat transcript timeline + grouped trace view: collapsed Thought/Ran-commands rows, per-call Used-Tool rows with COMMAND/STDOUT panels, file-edit diffs, live streaming, newest-first grouped traces with live tail; split oversized UI files to the 24 KB ceiling
+- [x] 2026-12-12 15:17 `0b6b96d` — Fast-fail upstream: 30s silence budget + 105s no-usable-output hard bound via the single deadline authority (engine/deadline.ts), first-chunk HTML sniff, per-chunk poison check, tail abort to checkpoint+resume; Packet C ported off deleted timeouts.ts
+- [x] 2026-12-12 15:18 `3778d69` — docs: Dec 12 status — slice, cleanup, unify, timeline, fast-fail landed; settings/tasks running; RAG queued; security held
+- [x] 2026-12-12 23:33 `e3d28c7` — Chat UI + settings revamp: 16 multi-select task modes with server-side read-only enforcement, per-turn mode logging, acceptance checks, per-component mode customization; timeout settings clutter removed (server is the single deadline authority)
+- [x] 2026-12-13 10:18 `ea766e1` — Chat Brutalist overlay: events scaled subordinate to prose, flat hard-border chat, mobile-first
+- [x] 2026-12-13 10:22 `b5e32be` — Fix timeline icons rendering at the 300x150 default size
+- [x] 2026-12-13 10:35 `332b31c` — Redesign the chat transcript: one work block per turn, no machine status
+- [x] 2026-12-13 11:06 `5cec1ce` — Beautify the code editor: refined palettes, split types, flat Brutalist chrome
+- [x] 2026-12-13 11:15 `1176d43` — Fix the composer notch overlap and make editor colors unconditional
+- [x] 2026-12-13 11:28 `7737363` — RAG expansion: six collections, BM25 + MiniLM fused retrieval, admin backfill
+- [x] 2026-12-13 15:30 `4decc2d` — fix(editor): line mirror stays transparent — gutter numbers colored via ::before
+- [x] 2026-12-13 15:44 `a70ac47` — Integrate six packets: security boundaries, tool-usage port, chat visibility/control, tasks/questions UI, RAG backfill fix, editor context menu
+- [x] 2026-12-13 16:04 `fb5aef9` — perf(tests): full suite 261s -> 93s, zero failures
+- [x] 2026-12-13 16:29 `3deaad9` — finish: wait-for-human, backfill listing, admin fail-closed + instant disable, canonical tool-call parser, jsdom DOM tests, transcript fidelity (tool/params/duration/results/errors/thinking), docs
+- [x] 2026-12-13 16:32 `d1c9b08` — checkin speed: scripted manifest+verify, sharded CODE_INDEX, incremental index, boot auto-resume for jobs, parallel tests, merge pre-flight
+- [x] 2026-12-13 16:45 `0629642` — 60-second rule: sharded test runner (type-check tax removed), embedder boot prewarm, checkin payload budget warning
+- [x] 2026-12-13 16:51 `882581e` — tools page: one page, search + All/Used/Unused/Off, tap-to-expand detail with stats/params/run/disable; cut dashboard/workbench/examples/schema-viewer chrome (-1976 lines); admin include_disabled listing
+- [x] 2026-12-13 17:20 `27195b5` — todo finish: autofix/code_index/compiler test root-cause fixes, shared jsdom harness (35s->4s), 48KiB index shards (-85% push payload), list-disabled endpoint, question reattach UI, fast-fail follow-ups, TODO to reality
+- [x] 2026-12-13 17:25 `9d5137d` — backfill stall fix: per-run/per-op timeouts with skip+record, heartbeat progress, embed batch 16 + write concurrency 8; one poison run can no longer freeze the job
+- [x] 2026-12-13 17:26 `4611828` — bandwidth: gzip + ETag/304 + immutable version-stamped assets, lite health ping (20KB->177B), auth-scoped response cache with mutation busts; UI reload 1.53MB->~200B repeat
+- [x] 2026-12-13 17:40 `ebaeaf0` — updating
+- [x] 2026-12-13 17:41 `e927804` — chat stream: no silent death — terminal error frames everywhere, checkpoint+auto-resume on failure, failure card shows real error with Resume
+- [x] 2026-12-13 17:57 `584d043` — ui: ultra lavish — jewel-box brutalism overlay (glass, gradient signature, motion), +4.8KB gzipped, zero assets
+- [x] 2026-12-13 18:36 `b7716cd` — resume: bounded pre-stream KV steps, JSON errors always, turn options preserved across resume, client transient-retry with backoff, clear host-429 message
+- [x] 2026-12-13 18:44 `6116d68` — resume: release dead claims on transient failure, client retries with backoff
+- [x] 2026-12-13 18:53 `d080b2b` — backfill memory bound: heap guard (384MB ceiling, shrink/pause), ids-only paged dedupe, windowed flush, byte-capped embed batches; no more OOM restarts from backfill
+- [x] 2026-12-13 19:08 `2fee706` — updating
+- [x] 2026-12-13 19:14 `4cbab96` — baseline memory: embedder lazy by default (prewarm opt-in), idle unload + unload after backfill, response cache 8MB byte cap, memory_mb on health; idle RSS 369MB -> 115MB
+- [x] 2026-12-13 19:39 `15f8504` — chat: never surface 429/503 — fail over across endpoints/models; per-round thinking/tools timeline; session-first ownership; Windows shard runner fix
+- [x] 2026-12-13 19:44 `a05c78e` — Merge remote-tracking branch 'origin/main'
+- [x] 2026-12-13 19:53 `42dbbbb` — backfill hang: hard timeouts+aborts on embed inference (session recreate), libSQL fetch, ingester flush abandon; 90s watchdog skip+record, independent heartbeat, 8MiB per-run cap, orphan-proof job index
+- [x] 2026-12-13 20:04 `5985090` — tool-row descriptors: add 3 pending <title> with notes panel, fs_list (path) N folders M files, per-tool templates, op color-coding, descriptive fallback; computed at render so old transcripts improve
+- [x] 2026-12-13 20:16 `e2ca018` — resume: never surface 429/502/503 to the client — internal lane failover + degraded 200
+- [x] 2026-12-13 20:16 `40875f8` — Merge remote-tracking branch 'origin/main'
+- [x] 2026-12-13 20:17 `efc8f0a` — rag-backfill: drop unused RagChunk import (merge follow-up); regenerate code index
+- [x] 2026-12-13 20:34 `f5488f3` — resume resilience + trace view + admin password (integrated): health-gated backoff resume, park-not-fail, SIGTERM drain, idempotent resume; full-height traces with chat descriptors; real admin password save (bootstrap/change, scrypt KV), tools-tab disclosure
+- [x] 2026-12-13 22:05 `16cfb9f` — backfill pause/cancel endpoints + boot sweep holds paused + chat-priority yield guard (backfill waits while chat active) + RAG panel job controls
+- [x] 2026-12-13 22:12 `67aeb73` — parallel tool execution: parallelizable marking (39 read-only tools), segment scheduler with serial barriers, cap KONO_TOOL_PARALLEL_MAX, parallel xN timeline grouping, model batching guidance
+- [x] 2026-12-14 00:15 `c2f8faf` — try ALL providers before any error: exhaustion engine, sweep waves over unattempted remainder, every failure class retryable-elsewhere, mid-stream checkpoint+continue, structured exhaustion error naming every provider tried
+- [x] 2026-12-14 00:31 `e34ceb8` — provider intelligence: wrong_shape failover (HTML-200 never surfaces), dynamic per-tuple scoreboard ordering, arena.ai prior blend, hedged top-K first-correct-token race, tools-tab scoreboard
+- [x] 2026-12-14 00:35 `abef2ce` — provider stream display: first8 ... latest24 relative_path+name:(total) rows per attempt, pastel solidify animation on changed values, winner/loser outcomes
+- [x] 2026-12-14 00:49 `443b75f` — ui: ride out host cold starts — req() GET retry, idempotent password-save retry, chat send-loop fix
+- [x] 2026-12-14 01:08 `e4c458a` — fix all failing messages: save&test health-gated retry + cause messages + save persists; arena indexed lookup 833ms->11ms; traces list 15.5MB->93KB; scoreboard write coalescing; failing-messages regression suite 10/10
+- [x] 2026-12-14 02:40 `e2dd639` — remove all rate limiting: no bucket/free-tier in the /v1 gate; clients retry through host-edge 429s
+- [x] 2026-12-14 02:45 `57ed929` — updating
+- [x] 2026-12-14 02:49 `3d0c081` — timeouts park, never discard: patch decisions park indefinitely by default (persisted, exact resume restore, apply-once), ask_user parks, health-gate window accounting, docs/timeouts.md audit
+- [x] 2026-12-14 02:55 `27e9c2b` — kono test CLI: health/chat/providers/tools/traces/rag/test/bench, PowerShell wrapper, env-only secrets, stream rows in user format
 
 ## Dec 13, 2026 — landings and in-flight work
 
@@ -21,13 +170,13 @@ In flight in parallel packets (coordinator finalizes wording at integration):
 
 - [x] **Wait-for-human question cards** — landed `3deaad9` (ask_user suspend/resume, tappable card, timeout, restart-safe). tappable answers that actually hold the agent loop (the shipped cards were read-only; no wait-for-human mechanism existed).
 - [x] **Backfill listing batching** — landed `3deaad9` (100-row pages, progress during listing; live job resumed on new code). finish the at-scale source-read fix so the live backfill completes.
-- [x] **Admin fail-closed + instant disable** — landed `3deaad9`. `requireAdmin` currently fails open when `ADMIN_SECRET` is unset; close it. Disable propagation is KV with a 30s TTL mirror today; make it instant. NOTE: README lines 107 and 215 still describe the fail-open guard — update them in the same change that lands fail-closed.
+- [x] **Admin fail-closed + instant disable** — landed `3deaad9`. `requireAdmin` currently fails open when `ADMIN_SECRET` is unset; close it. Disable propagation is KV with a 30s TTL mirror today; make it instant. README fail-open descriptions corrected (fail-closed documented; admin-password + pause endpoints added Dec 14 docs refresh).
 - [x] **Canonical tool-call parser** — landed `3deaad9` (tool-plane/call-parser.ts, five dialects). one parser for the five tool-call dialects.
 - [x] **jsdom verification pass** — landed `3deaad9` (jsdom devDependency, DOM tests, six menu bugs fixed). settle the [ui] tests that only run with jsdom installed (see BUG below).
 
 Remaining after those packets:
 
-- [ ] **Live backfill completion + counts** — BLOCKED-ON-OPERATION: job resumed on fixed code 2026-12-13 evening, listing progressing; record counts when it finishes.
+- [x] **Live backfill completion + counts** — superseded: job PAUSED at owner order Dec 13 22:13 CST (`16cfb9f`); see Dec 13 evening–Dec 14 section.
 - [x] **Dashboard admin wiring** — server side done 2026-12-13: `GET /v1/tools/disabled` (admin) enumerates disabled tools; tools page rebuilt with Off filter + re-enable (`882581e`).
 - [ ] **Editor color visual confirmation on device** — BLOCKED-ON-USER: open any file in the editor on your phone and confirm colors look right.
 - [ ] **Android long-press check** — suppression shipped 2026-12-13 (jsdom-verified); BLOCKED-ON-USER: long-press in the editor on your phone, confirm no native selection handles fight the menu.
@@ -52,7 +201,7 @@ Main moved six times on Dec 12 and Render auto-deploys main. Landings, all zero-
 - [ ] **Verify the live host serves the Dec 12–13 landings** (Render auto-deploys main; live backfill + counts are the concrete check, above). Main host flapping + counter persistence still open (see BUG below).
 - [x] **Fast-fail follow-ups** — done on branch `todo-fastfail` (not yet pushed): F3 reasoning-mode silence budget defaults to 90s (`KONO_UPSTREAM_SILENCE_BUDGET_REASONING_MS`; explicit global env still wins); F4 `emptyCompletions` is consecutive (usable output/tool round resets); F6 second cutoff during a resume surfaces via `pendingResume` (only the leading resume frame is informational); F7 `checkpointNow` adapters propagate the save-failure reason; F8 dispatch exhaustion labels the real provider (`winnerProvider`); F10 streamed-but-unexecuted tool calls checkpoint as pending (re-decide, never re-execute); per-request `silenceBudgetMs` forwarded through `hedge.ts` per attempt signal into `openUpstream`.
 - [x] **Timeline follow-ups** — .tcalls pending-only + unified collapsible classes 2026-12-13; full-result fetch-back remains under P1 tool/agent UX.
-- [ ] **Still unbuilt**: one conversation store; parallel operations; live host hardening; test-store isolation (shared default Deno KV accumulating 1,297 checkpoints — a real flake source). (Canonical tool-call parser, instant disable, admin fail-closed, jsdom pass, and the virtuoso-loop decision moved to Dec 13 in-flight/remaining above; test speed landed @ `fb5aef9`, though the two load-sensitive timing tests can still flake under contention.)
+- [ ] **Still unbuilt**: one conversation store; live host hardening; (parallel operations landed `67aeb73` Dec 13) test-store isolation (shared default Deno KV accumulating 1,297 checkpoints — a real flake source). (Canonical tool-call parser, instant disable, admin fail-closed, jsdom pass, and the virtuoso-loop decision moved to Dec 13 in-flight/remaining above; test speed landed @ `fb5aef9`, though the two load-sensitive timing tests can still flake under contention.)
 - [ ] **BUG** Main host flaps (health check timeouts, "server failure detected" alerts) and counters reset on restart. Make /health stable and persist counters.
 - [x] **BUG** Two wall-clock-sensitive tests flake ~1 per contended full-suite run (`tests/upstream_timeout_test.ts:64`, `tests/workspace_autofix_server_test.ts:217`) — both pass in isolation and flake identically on clean main under load.
 - [x] **BUG** 7 [ui] workspace tests — FIXED (todo-tests): harness fs_read mock predated the paged base64 protocol and jsdom crypto lacks subtle; mock now mirrors toolbox/files/read.ts with real contentId.
@@ -178,7 +327,7 @@ Main moved six times on Dec 12 and Render auto-deploys main. Landings, all zero-
 - [ ] **No live diff for streaming partial `patch` strings** (JSON must parse first). Consider tolerant partial parsing.
 - [ ] **Tool result diff rendering depends on `diff` field**; normalize across tools.
 - [ ] **No side-by-side diff view** (unified only).
-- [x] **No “apply/reject” UI for model-proposed patches** (agent executes directly) — DONE, on main @ `a70ac47` (visibility-and-control packet): real hold gate in `routes/chat/patch-gate.ts` — streaming chat previews `fs_patch`/`fs_write` calls with `dry_run`, shows the diff with Apply/Reject in the transcript (`ui/chat-patch-gate.js`, reusing the timeline diff rendering), executes only on Apply, never on Reject, decision logged visibly. Opt-in only (`kono_patch_approval: true`, sent when dashboard tools:auto is on); decision endpoint `POST /v1/chat/runs/:id/patch-decision` (owner-checked); 120 s decision wait (env `KONO_PATCH_DECISION_MS`, max 600 s), timeout = reject. 14 tests (`tests/chat_patch_gate_test.ts`, `tests/chat_patch_decision_endpoint_test.ts`). Honest gaps: buffered (non-streaming) path never gates; `fs_patch_symbol` has no dry_run preview so it is out of the gate.
+- [x] **No “apply/reject” UI for model-proposed patches** (agent executes directly) — DONE, on main @ `a70ac47` (visibility-and-control packet): real hold gate in `routes/chat/patch-gate.ts` — streaming chat previews `fs_patch`/`fs_write` calls with `dry_run`, shows the diff with Apply/Reject in the transcript (`ui/chat-patch-gate.js`, reusing the timeline diff rendering), executes only on Apply, never on Reject, decision logged visibly. Opt-in only (`kono_patch_approval: true`, sent when dashboard tools:auto is on); decision endpoint `POST /v1/chat/runs/:id/patch-decision` (owner-checked); decision wait originally 120 s timeout = reject; superseded Dec 14 `3d0c081`: parks indefinitely by default (`KONO_PATCH_DECISION_MS`, 0 = never). 14 tests (`tests/chat_patch_gate_test.ts`, `tests/chat_patch_decision_endpoint_test.ts`). Honest gaps: buffered (non-streaming) path never gates; `fs_patch_symbol` has no dry_run preview so it is out of the gate.
 - [ ] **Tool calls panel is dense on mobile**; needs progressive disclosure.
 - [ ] **No per-tool execution audit timeline** (only cards in chat).
 - [ ] **Runner/browser-tool status is subtle**; failures can look like stalls.
@@ -222,7 +371,7 @@ Main moved six times on Dec 12 and Render auto-deploys main. Landings, all zero-
 - [ ] **No per-feature telemetry dashboard** (RAG hit rate, stall causes, gate outcomes).
 - [ ] **Trace UI depends on admin secret** and is not friendly for ordinary debugging.
 - [ ] **No automated regression tests for streaming diff rendering, find UI, RAG injection, or stall budgets**.
-- [ ] **`docs/work-in-progress.md` is stale** relative to current fixes; needs refresh after verification.
+- [x] **`docs/work-in-progress.md` refreshed** Dec 14 docs refresh (snapshot section added; Dec 8 body kept as history).
 
 ## P3 — Cleanup / tech debt
 

@@ -214,6 +214,17 @@ Batch calls can be sent as `{ "calls": [...] }` (at most 16 calls per request). 
 
 Routes marked **admin-guarded** require a configured `ADMIN_SECRET` plus a matching `x-admin-secret` header. The guard is fail-closed: when `ADMIN_SECRET` is unset or empty on the server, admin routes refuse with `403` ("Admin routes are disabled: configure ADMIN_SECRET on the server.") and admin tools stay hidden and refuse to execute. This applies to every deployment, including the dev host — set `ADMIN_SECRET` there too if you need forge/speciation/traces/RAG-backfill/tool-disable or the dashboard's admin panels on it. Non-admin routes (chat, models, ordinary tools) work without it. The router API key and admin secret are separate controls; `KONO_ADMIN_KEY` is not read anywhere.
 
+Admin credential source of truth (`engine/admin-password.ts`): the env
+`ADMIN_SECRET` (trimmed centrally) **or** a saved admin password stored in KV
+as salted scrypt, never plaintext. `POST /v1/admin/password` bootstraps the
+first password when no credential exists (gated on the router API key when
+one is configured) and changes it with the current credential; the env
+secret keeps working alongside a saved password and takes precedence for
+recovery. `GET /v1/admin/password/status` reports the source only. The
+Tools tab has an Admin password disclosure that verifies before claiming
+success. Refusals name both remedies (configure `ADMIN_SECRET`, or set an
+admin password in the Tools tab).
+
 Per-tool disable (`POST /v1/tools/{name}/disable|enable`, admin-guarded) applies instantly in the instance that serves the request: the agent loop checks the shared in-process set on every tool dispatch, so the next call is refused with `TOOL_DISABLED` (or runs again after enable) with no TTL wait. The change also writes through to KV for restart persistence; if that write fails the response says `durable: false` and the change is in-process only. Other instances are **not** instant — they converge on their next KV refresh, at most 30 seconds later.
 
 ### Filling the knowledge index after deploy (RAG backfill)
@@ -256,7 +267,14 @@ skills — needs one backfill run. Full reference: [docs/rag.md](docs/rag.md).
    `POST /v1/rag/backfill {"resume_job_id": "<job_id>"}` continues
    from the persisted cursor. A job that finished with errors can be
    re-run; already-indexed chunks dedupe.
-5. **If a collection's model goes stale** (its `embed_model` differs
+5. **Pause/cancel**: `POST /v1/rag/jobs/<job_id>/pause` stops cleanly
+   between items/windows with the checkpoint preserved and the embedder
+   unloaded; the boot sweep never resumes a paused job, and resume via
+   `resume_job_id` clears the pause. `POST /v1/rag/jobs/<job_id>/cancel`
+   is terminal (checkpoint kept, never auto-resumed). `GET /v1/rag/jobs`
+   (admin) lists jobs. Backfill also yields automatically while a chat
+   run is active (`KONO_BACKFILL_YIELD_TO_CHAT`, default on).
+6. **If a collection's model goes stale** (its `embed_model` differs
    from the model the server now uses), repair it with `POST
    /v1/rag/collections/<name>/reindex` — the dashboard shows a warning
    with a one-click reindex for exactly this case.
