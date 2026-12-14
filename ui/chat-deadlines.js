@@ -78,7 +78,16 @@ const ChatDeadlineView = Object.freeze({
   },
   record(meta, label, now) {
     const log = meta.communications ||= [];
-    if (log.at(-1)?.label !== label) log.push({ label, seconds: Math.max(0, Math.floor((now - meta.activity.started) / 1000)) });
+    // Resume attempts mutate ONE line: consecutive resume/descriptor
+    // labels replace the previous entry instead of spamming rows.
+    const resumeish = /resum|stream cut/i.test(label);
+    const last = log.at(-1);
+    if (resumeish && last && /resum|stream cut/i.test(last.label)) {
+      last.label = label;
+      last.seconds = Math.max(0, Math.floor((now - meta.activity.started) / 1000));
+    } else if (last?.label !== label) {
+      log.push({ label, seconds: Math.max(0, Math.floor((now - meta.activity.started) / 1000)) });
+    }
     if (log.length > 200) log.splice(0, log.length - 200);
   },
 });
