@@ -362,6 +362,8 @@ export function emptyCompletionTerminal(
 
 export async function* keepalive(src: AsyncGenerator<string>, idle: number, lifetime?: ChatLifetime, telemetry?: () => string): AsyncGenerator<string> {
   let next = src.next();
+  const done = /(?:^|\n)data: \[DONE\]\n/; // JSON strings never hold a raw newline, so content cannot forge this
+  let terminated = false;
   let nextStatusAt = performance.now() + (telemetry ? operationalNumber("KONO_CHAT_STATUS_INTERVAL_MS") : idle);
   // Attach a rejection handler even if cancellation happens between pulls.
   void next.catch(() => {});
@@ -378,7 +380,8 @@ export async function* keepalive(src: AsyncGenerator<string>, idle: number, life
         const poll = () => Promise.race([next, new Promise<null>((res) => quiet = setTimeout(() => res(null), telemetry ? Math.min(idle, Math.max(1, nextStatusAt - performance.now())) : idle))]);
         const r = lifetime ? await lifetime.wait(poll) : await poll();
         if (r === null) { if (telemetry) nextStatusAt = performance.now() + operationalNumber("KONO_CHAT_STATUS_INTERVAL_MS"); yield ": keepalive\n\n" + (telemetry ? telemetry() : ""); continue; }
-        if (r.done) return;
+        if (r.done) { if (!terminated) throw new Error("Chat stream ended without a terminal frame."); return; }
+        if (done.test(r.value)) terminated = true;
         yield r.value;
         next = src.next();
         void next.catch(() => {});
