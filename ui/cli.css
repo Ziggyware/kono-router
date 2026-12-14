@@ -90,3 +90,6 @@ body { padding-top:24px; }
 #cli-databg { display:none !important; }
 #cli-context { inset:0 140px !important; }
 @media (max-width:900px) { #cli-context { inset:0 !important; } }
+#cli-drop { background:#0d1117; border:1px solid var(--line-2); }
+#cli-drop-body { font:13px/1.65 var(--mono); color:#c9d1d9; white-space:pre-wrap; }
+#cli-drop.drop-expanded #cli-drop-body { font-size:13px; max-height:220px; overflow:auto; }

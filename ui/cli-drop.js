@@ -26,7 +26,7 @@
   function feed(text) {
     const words = String(text || "").split(/\s+/).filter(Boolean);
     if (!words.length) return;
-    for (let i = 0; i < words.length; i += 6) chunks.push(words.slice(i, i + 6).join(" "));
+    for (let i = 0; i < words.length; i += 18) chunks.push(words.slice(i, i + 18).join(" "));
     if (chunks.length > 240) chunks = chunks.slice(-240);
     dock(); panel.hidden = false;
     clearTimeout(hideTimer);
@@ -37,19 +37,8 @@
     const c = chunks[idx % chunks.length];
     idx++;
     const body = panel.querySelector("#cli-drop-body");
-    body.innerHTML = "";
-    c.split(" ").forEach((w, i) => {
-      const s = document.createElement("span");
-      s.textContent = w + " ";
-      // Syntax-style coloring like the code editor.
-      s.style.color = /^(function|const|let|var|return|if|else|for|while|class|import|export)$/.test(w) ? "#ff7b72"
-        : /^["'`]/.test(w) ? "#a5d6ff"
-        : /^\d/.test(w) ? "#79c0ff"
-        : /^[A-Z]/.test(w) ? "#ffa657"
-        : COLORS[(idx + i) % COLORS.length];
-      body.append(s);
-    });
-  }, 420);
+    body.textContent = c;
+  }, 240);
   const thread = document.querySelector("#thread");
   if (thread) {
     let seen = "";
