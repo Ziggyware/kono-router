@@ -72,3 +72,7 @@ body { padding-bottom:26px; }
 #csend { background:var(--acc) !important; color:#050607 !important; border:1px solid var(--acc) !important; font-weight:700; }
 #csend:hover { background:#a5f3ae !important; color:#050607 !important; }
 #csend svg { stroke:#050607; fill:#050607; }
+#cli-drop { position:static; transform:none; width:auto; margin:6px 0; padding:8px 12px; background:#050607; border:1px solid var(--line-2); text-align:left; font:13px/1.6 var(--mono); }
+#cli-drop-toggle { background:transparent; border:0; color:var(--acc); font:12px/1.5 var(--mono); cursor:pointer; padding:0; }
+#cli-drop-body { font-size:15px; }
+#cli-drop.drop-expanded #cli-drop-body { font-size:18px; }
