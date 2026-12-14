@@ -76,3 +76,9 @@ body { padding-bottom:26px; }
 #cli-drop-toggle { background:transparent; border:0; color:var(--acc); font:12px/1.5 var(--mono); cursor:pointer; padding:0; }
 #cli-drop-body { font-size:15px; }
 #cli-drop.drop-expanded #cli-drop-body { font-size:18px; }
+#cli-rail-left, #cli-rail-right { position:fixed; top:28px; bottom:28px; width:118px; z-index:55; padding:8px; font:10.5px/1.65 var(--mono); color:var(--dim); white-space:pre-wrap; overflow:hidden; pointer-events:none; opacity:.85; }
+#cli-rail-left { left:0; border-right:1px solid var(--line); }
+#cli-rail-right { right:0; border-left:1px solid var(--line); text-align:right; }
+#cli-ticker { position:fixed; top:0; left:0; right:0; z-index:56; padding:3px 10px; font:11px/1.5 var(--mono); color:var(--acc); background:#050607; border-bottom:1px solid var(--line); white-space:nowrap; overflow:hidden; pointer-events:none; }
+@media (max-width:900px) { #cli-rail-left, #cli-rail-right { display:none; } }
+body { padding-top:24px; }
