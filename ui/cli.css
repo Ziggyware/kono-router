@@ -56,3 +56,9 @@ body { padding-bottom:26px; }
 }
 #cli-hud.hud-zoom { font-size:20px; padding:14px 16px; }
 #cli-hud { transition:font-size .3s ease-out, padding .3s ease-out, opacity .6s; }
+#cli-boot { position:fixed; top:0; left:0; right:0; z-index:70; padding:6px 12px; background:#050607; color:var(--acc); font:12px/1.5 var(--mono); border-bottom:1px solid var(--acc-line); transition:opacity .8s, transform .8s; }
+#cli-boot.boot-done { opacity:0; transform:translateY(-100%); pointer-events:none; }
+#cli-palette { position:fixed; left:50%; top:12%; transform:translateX(-50%); z-index:80; display:flex; gap:8px; align-items:center; width:min(560px,92vw); padding:12px 16px; background:#0a0b0d; border:1px solid var(--acc-line); font:14px/1.5 var(--mono); }
+#cli-palette[hidden] { display:none; }
+#cli-palette input { flex:1; background:transparent; border:0; outline:none; color:var(--fg); font:14px/1.5 var(--mono); caret-color:var(--acc); }
+#cli-palette-out { color:var(--dim); }
