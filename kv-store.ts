@@ -71,14 +71,19 @@ export interface KvListOptions {
    *  the JSON key column. Backends that ignore this option stay
    *  correct as long as the caller also filters by key length. */
   keyLength?: number;
+  /** Return keys only, values null: the SQL selects no value column,
+   *  so enumerating ids under a prefix never downloads payloads
+   *  (backfill existing-chunk dedupe on a 512 MB host). Backends that
+   *  ignore it stay correct; callers must not read values. */
+  keysOnly?: boolean;
 }
 
 const LIVE_SQL = "(exp IS NULL OR exp > ?)";
 
 /** One page of a list range scan. Exported so tests can pin the
  *  keyLength filter without a live libSQL server. */
-export function kvListPageSql(dir: "ASC" | "DESC", keyLength?: number): string {
-  return `SELECT k, kj, v, ver FROM kono_kv WHERE k >= ? AND k < ? AND ${LIVE_SQL}` +
+export function kvListPageSql(dir: "ASC" | "DESC", keyLength?: number, keysOnly?: boolean): string {
+  return `SELECT k, kj, ${keysOnly ? "NULL AS v" : "v"}, ver FROM kono_kv WHERE k >= ? AND k < ? AND ${LIVE_SQL}` +
     (keyLength ? " AND json_array_length(kj) = ?" : "") +
     ` ORDER BY k ${dir} LIMIT ?`;
 }
@@ -218,7 +223,7 @@ export async function createTursoKv(url: string, authToken?: string): Promise<De
           ? Math.min(batchSize, remaining)
           : batchSize;
         const rs = await exec({
-          sql: kvListPageSql(dir, keyLength),
+          sql: kvListPageSql(dir, keyLength, options?.keysOnly),
           args: [
             cursorLo,
             cursorHi,
@@ -229,7 +234,7 @@ export async function createTursoKv(url: string, authToken?: string): Promise<De
         });
         if (rs.rows.length === 0) break;
         for (const row of rs.rows) {
-          yield { key: JSON.parse(String(row.kj)) as unknown[], value: JSON.parse(String(row.v)), versionstamp: String(row.ver) };
+          yield { key: JSON.parse(String(row.kj)) as unknown[], value: row.v == null ? null : JSON.parse(String(row.v)), versionstamp: String(row.ver) };
         }
         if (remaining > 0) remaining -= rs.rows.length;
         if (rs.rows.length < pageLimit) break;

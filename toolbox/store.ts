@@ -49,12 +49,23 @@ export function validateStoreKey(key: readonly unknown[], scope: string): void {
   }
 }
 
+export interface StoreListOptions {
+  limit?: number;
+  reverse?: boolean;
+  /** Cursor: only keys at/after this suffix (relative to the list
+   *  prefix) are returned — paged scans never restart from zero. */
+  start?: string[];
+  /** Keys only, values null: enumerating ids must not download
+   *  payloads (backfill dedupe on a 512 MB host). */
+  keysOnly?: boolean;
+}
+
 export interface Store {
   get<T>(key: string[]): Promise<T | null>;
   put(key: string[], value: unknown, ttlMs?: number): Promise<void>;
   update<T>(key: string[], change: (value: T | null) => T): Promise<T>;
   del(key: string[]): Promise<void>;
-  list<T>(prefix: string[], opts?: { limit?: number; reverse?: boolean }): Promise<Array<{ key: string[]; value: T }>>;
+  list<T>(prefix: string[], opts?: StoreListOptions): Promise<Array<{ key: string[]; value: T }>>;
 }
 
 /** The store prefix uses the namespace VERBATIM (pre-packet behaviour):
@@ -99,15 +110,16 @@ class MemStore implements Store {
     this.#map.delete(this.#key(key));
     return Promise.resolve();
   }
-  list<T>(prefix: string[], opts: { limit?: number; reverse?: boolean } = {}): Promise<Array<{ key: string[]; value: T }>> {
+  list<T>(prefix: string[], opts: StoreListOptions = {}): Promise<Array<{ key: string[]; value: T }>> {
     const head = this.#key(prefix) + MemStore.#id;
+    const startHead = opts.start ? head + this.#key(opts.start) : undefined;
     const out: Array<{ key: string[]; value: T }> = [];
     const joined = [...this.#map.entries()]
-      .filter(([k, v]) => k.startsWith(head) && this.#live(v))
+      .filter(([k, v]) => k.startsWith(head) && (!startHead || k >= startHead) && this.#live(v))
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
     for (const [k, v] of opts.reverse ? joined.reverse() : joined) {
       const key = k.slice(head.length).split(MemStore.#id).map(decodeURIComponent);
-      out.push({ key, value: v.value as T });
+      out.push({ key, value: (opts.keysOnly ? null : v.value) as T });
       if (out.length >= (opts.limit ?? 1000)) break;
     }
     return Promise.resolve(out);
@@ -153,15 +165,20 @@ class KvStore implements Store {
   async del(key: string[]): Promise<void> {
     await this.#kv.delete(key);
   }
-  async list<T>(prefix: string[], opts: { limit?: number; reverse?: boolean } = {}): Promise<Array<{ key: string[]; value: T }>> {
+  async list<T>(prefix: string[], opts: StoreListOptions = {}): Promise<Array<{ key: string[]; value: T }>> {
     const out: Array<{ key: string[]; value: T }> = [];
-    for await (const entry of this.#kv.list<T>({ prefix }, {
+    const selector = opts.start
+      ? { prefix, start: [...prefix, ...opts.start] }
+      : { prefix };
+    for await (const entry of this.#kv.list<T>(selector, {
       // The prefix key itself can be present; fetch one extra so filtering it
       // does not reduce the number of descendant results.
       limit: (opts.limit ?? 1000) + 1,
       reverse: opts.reverse ?? false,
       consistency: "strong",
-    })) {
+      // Turso adapter extension; real Deno KV ignores unknown options.
+      keysOnly: opts.keysOnly ?? false,
+    } as Deno.KvListOptions)) {
       // Match MemStore: list returns the suffix below the requested prefix,
       // excluding a value stored exactly at the prefix itself.
       if (entry.key.length <= prefix.length) continue;
@@ -185,7 +202,7 @@ export function store(caps?: ToolCaps): Store {
     put: async (key, value, ttlMs) => { validateStoreKey(key, ns); return inner.put(key, value, ttlMs); },
     update: async <T>(key: string[], change: (value: T | null) => T) => { validateStoreKey(key, ns); return inner.update<T>(key, change); },
     del: async (key) => { validateStoreKey(key, ns); return inner.del(key); },
-    list: async <T>(key: string[], opts?: { limit?: number; reverse?: boolean }) => { validateStoreKey(key, ns); return inner.list<T>(key, opts); },
+    list: async <T>(key: string[], opts?: StoreListOptions) => { validateStoreKey(key, ns); return inner.list<T>(key, opts); },
   };
 }
 
@@ -237,7 +254,7 @@ export function prefixStore(inner: Store, ...prefix: string[]): Store {
     put: (key, value, ttlMs) => inner.put([...prefix, ...key], value, ttlMs),
     update: <T>(key: string[], change: (value: T | null) => T) => inner.update([...prefix, ...key], change),
     del: (key) => inner.del([...prefix, ...key]),
-    list: <T>(key: string[], opts?: { limit?: number; reverse?: boolean }) => inner.list<T>([...prefix, ...key], opts),
+    list: <T>(key: string[], opts?: StoreListOptions) => inner.list<T>([...prefix, ...key], opts),
   };
 }
 

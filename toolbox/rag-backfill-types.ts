@@ -60,6 +60,10 @@ export interface BackfillProgress {
   /** Unit of work in flight (run id / file path), heartbeat-saved so a
    *  slow unit is visible live instead of a frozen record. */
   current?: string;
+  /** Process memory at last progress save (MB RSS) + guard verdict:
+   *  memory pressure is visible live, never a silent OOM. */
+  memory_mb?: number;
+  memory_pressure?: "ok" | "shrink" | "pause";
   updated_at: number;
 }
 
@@ -118,6 +122,12 @@ export interface BackfillOptions {
   /** Minimum interval between intra-source progress saves (default 1s;
    *  0 saves every progress call). */
   progressIntervalMs?: number;
+  /** Heap-guard ceiling in bytes (default 384 MB RSS, env
+   *  KONO_BACKFILL_MEMORY_CEILING_MB): over it the job shrinks its
+   *  emit slice and pauses/yields instead of OOMing the host. */
+  memoryCeilingBytes?: number;
+  /** Test seam: override the process-memory sampler. */
+  memorySampler?: () => { rssBytes: number; heapUsedBytes: number };
   embed?: EmbedFn;
   /** Repo root for the CODE_INDEX path (default: none — VFS only). */
   repoRoot?: string;
