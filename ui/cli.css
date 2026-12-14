@@ -121,3 +121,5 @@ h1, h2, h3 { letter-spacing:-.01em; line-height:1.25; }
 section, .view, .panel, .card { padding:10px 14px !important; margin:6px 0 !important; }
 h1 { font-size:20px; margin:.3em 0; } h2 { font-size:16px; margin:.4em 0; } h3 { font-size:14px; margin:.4em 0; }
 p { margin:.4em 0; }
+#thread .msg { min-height:0 !important; padding:8px 4px !important; margin:0 !important; }
+#thread > * { margin-top:2px !important; margin-bottom:2px !important; }
