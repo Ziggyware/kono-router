@@ -30,7 +30,7 @@ type Api = {
 async function loadApi(conv: { messages: unknown[] }, prefs: Record<string, unknown>): Promise<Api> {
   const bundle = await readUiBundle("ui/chat-render.js");
   const toolsStart = bundle.indexOf("// ---- tool calls (nested under the response) ----");
-  const toolsEnd = bundle.indexOf("// ---- end tool calls ----", toolsStart);
+  const toolsEnd = bundle.indexOf("// ---- end tool descriptors ----", toolsStart);
   const diffStart = bundle.indexOf("// ---- timeline diff ----");
   const diffEnd = bundle.indexOf("// ---- end timeline diff ----", diffStart);
   const tlStart = bundle.indexOf("// ---- transcript timeline ----");
@@ -229,7 +229,8 @@ Deno.test("timeline: per-call rows show status marks and never show milliseconds
   assert(!html.includes("12ms"), "sub-second durations are not shown");
   assert(!html.includes("0ms"), "never 0ms");
   assert(html.includes('<span class="tl-call-dur"></span>'), "sub-second durations show nothing");
-  assert(html.includes("Used fs_read"), "plain call label");
+  assert(html.includes("fs_read (?)"), "descriptive call label, never Used X");
+  assert(!html.includes("Used "), "no Used X labels");
 });
 
 Deno.test("timeline: interim prose renders at the top of the expanded commands entry", async () => {
@@ -240,7 +241,7 @@ Deno.test("timeline: interim prose renders at the top of the expanded commands e
   const api = await loadApi({ messages }, { communicationLog: true, toolOutputChars: 4000 });
   const html = api.timelineHtml(m, 0, { communicationLog: true, toolOutputChars: 4000 });
   assert(html.includes("Let me check the file first."), "interim prose kept");
-  assert(html.indexOf("Let me check the file first.") < html.indexOf("Used fs_read"), "prose above the call list");
+  assert(html.indexOf("Let me check the file first.") < html.lastIndexOf("fs_read ("), "prose above the call row (block header carries the descriptor too)");
   eq(html.split("Let me check the file first.").length - 1, 1, "prose appears once");
 });
 
@@ -311,7 +312,7 @@ Deno.test("timeline edit rows: fs_patch real server diff, counts recount from re
   });
   const api = await loadApi({ messages }, { communicationLog: true, toolOutputChars: 4000 });
   const html = api.timelineHtml(m, 0, { communicationLog: true, toolOutputChars: 4000 });
-  assert(html.includes("Edit a.ts +3 −2 ×1"), `edit label with recounted stats: ${stripTags(html).slice(0, 400)}`);
+  assert(stripTags(html).includes("Edit a.ts +3 −2 ×1"), `edit label with recounted stats: ${stripTags(html).slice(0, 400)}`);
   assert(html.includes('<div class="tl-diff">'), "diff panel present");
   assert(html.includes("Copy patch"), "copy patch button");
   assert(html.indexOf("tl-diff") < html.indexOf("PARAMETERS"), "diff panel first, then parameters");
@@ -331,7 +332,7 @@ Deno.test("timeline edit rows: fs_write create vs overwrite labels", async () =>
   let api = await loadApi({ messages: t.messages }, prefs);
   let html = api.timelineHtml(t.m, 0, prefs);
   assert(html.includes("New file"), "created label");
-  assert(html.includes("Edit n.ts +3 −0 ×1"), "create counts all additions");
+  assert(stripTags(html).includes("Edit n.ts +3 −0 ×1"), "create counts all additions");
   t = turn({
     events: [ev(0, "Running tool round 1: fs_write")],
     executed: [{ id: "c1", name: "fs_write", tool: "fs_write", round: 1, ok: true, ms: 3, arguments: args, result: '{"ok":true}' }],
@@ -353,7 +354,7 @@ Deno.test("timeline edit rows: failed call and changed:false show no diff", asyn
   let api = await loadApi({ messages: t.messages }, prefs);
   let html = api.timelineHtml(t.m, 0, prefs);
   assert(!html.includes("tl-diff"), "failed edit has no diff panel");
-  assert(html.includes("Used fs_patch"), "failed edit is a plain row");
+  assert(html.includes("fs_patch (a.ts) error: no such file: a.ts"), "failed edit row describes path and error");
   assert(html.includes("no such file: a.ts"), "failure error shown");
   t = turn({
     events: [ev(0, "Running tool round 1: fs_patch")],
@@ -364,7 +365,7 @@ Deno.test("timeline edit rows: failed call and changed:false show no diff", asyn
   html = api.timelineHtml(t.m, 0, prefs);
   assert(html.includes("No change"), "changed:false state");
   assert(!html.includes("tl-diff"), "changed:false has no diff panel");
-  assert(html.includes("Used fs_patch"), "no-change edit is a plain row");
+  assert(html.includes("fs_patch (a.ts)"), "no-change edit row describes the path");
 });
 
 Deno.test("timeline edit rows: patch args without a server diff are an honest preview", async () => {
@@ -377,7 +378,7 @@ Deno.test("timeline edit rows: patch args without a server diff are an honest pr
   const api = await loadApi({ messages }, { communicationLog: true, toolOutputChars: 4000 });
   const html = api.timelineHtml(m, 0, { communicationLog: true, toolOutputChars: 4000 });
   assert(html.includes("Preview from request (result truncated)"), "preview honesty label");
-  assert(html.includes("Edit a.ts +1 −1 ×1"), "synthesised counts");
+  assert(stripTags(html).includes("Edit a.ts +1 −1 ×1"), "synthesised counts");
 });
 
 Deno.test("timeline diff: gutter present with real starts, omitted when truncated", async () => {
@@ -402,7 +403,7 @@ Deno.test("timeline diff: gutter present with real starts, omitted when truncate
   });
   const api2 = await loadApi({ messages: t.messages }, { communicationLog: true, toolOutputChars: 4000 });
   const html2 = api2.timelineHtml(t.m, 0, { communicationLog: true, toolOutputChars: 4000 });
-  assert(html2.includes("Edit a.ts +1 −1 ×1 (truncated)"), "truncated stats suffix");
+  assert(stripTags(html2).includes("Edit a.ts +1 −1 ×1 (truncated)"), "truncated stats suffix");
   assert(!html2.includes("tl-gutter"), "truncated row omits gutter");
 });
 
@@ -525,9 +526,9 @@ Deno.test("restore B1: save → load → restoreTimeline keeps real names, args,
   eq(rows[0].ms, 42, "duration comes from the persisted summary");
   eq(rows[1].ms, 7);
   const html = api.timelineHtml(m, 0, prefs);
-  assert(html.includes("Used fs_read"), "real read name in the timeline");
-  assert(html.includes("Edit b.ts +1 −0 ×1"), "write renders as a real edit row with its path");
-  assert(!html.includes("Used tool"), "no anonymous Used tool row");
+  assert(html.includes("fs_read (a.ts)"), "real read descriptor in the timeline");
+  assert(stripTags(html).includes("Edit b.ts +1 −0 ×1"), "write renders as a real edit row with its path");
+  assert(!html.includes("Used "), "no Used X rows at all");
   assert(html.includes("42 ms") && html.includes("7 ms"), "exact ms in the expanded detail");
   assert(html.includes("file text"), "real result shown");
   assert(!html.includes("Response unavailable for this saved call"), "no unavailable-result fallback");
@@ -596,7 +597,7 @@ Deno.test("toolDiffPreview: headerless patch gets no gutter, @@ patch keeps it",
   });
   const api2 = await loadApi({ messages }, { communicationLog: true, toolOutputChars: 4000 });
   const html = api2.timelineHtml(m, 0, { communicationLog: true, toolOutputChars: 4000 });
-  assert(html.includes("Edit a.ts"), "headerless patch still renders as an edit row");
+  assert(stripTags(html).includes("Edit a.ts"), "headerless patch still renders as an edit row");
   assert(!html.includes("tl-gutter"), "headerless patch renders no gutter");
 });
 
@@ -648,8 +649,8 @@ Deno.test("timeline grouping: literal 20-phase turn — 6 rounds become 6 chrono
   assert(!html.includes("Waiting for router updates"), "router-update label never rendered");
   assert(!html.includes("Ran commands"), "no Ran commands label");
   assert(!html.includes("round 1") && !html.includes("round 6"), "no round numbers");
-  assert(html.includes("Used app_debug"), "round 1 tool name");
-  eq((html.match(/Used fs_read/g) ?? []).length, 5, "five fs_read rows");
+  assert(html.includes("app_debug (ls)"), "round 1 descriptor names command");
+  eq((html.match(/fs_read \([a-e]\.ts\)/g) ?? []).length, 10, "five fs_read descriptors, block + call row each");
   assert(html.includes("app_debug") && html.includes("fs_read"), "per-round work blocks name their tools");
 });
 
@@ -874,7 +875,7 @@ type StreamApi = Api & {
 async function loadStreamApi(conv: { messages: unknown[] }, prefs: Record<string, unknown>, clock: { now: number }, copies: string[]) {
   const bundle = await readUiBundle("ui/chat-render.js");
   const toolsStart = bundle.indexOf("// ---- tool calls (nested under the response) ----");
-  const toolsEnd = bundle.indexOf("// ---- end tool calls ----", toolsStart);
+  const toolsEnd = bundle.indexOf("// ---- end tool descriptors ----", toolsStart);
   const diffStart = bundle.indexOf("// ---- timeline diff ----");
   const diffEnd = bundle.indexOf("// ---- end timeline diff ----", diffStart);
   const tlStart = bundle.indexOf("// ---- transcript timeline ----");

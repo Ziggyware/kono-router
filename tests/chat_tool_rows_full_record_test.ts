@@ -43,7 +43,7 @@ async function loadRender(conv: { messages: unknown[] }) {
     return bundle.slice(i, j);
   };
   const combined = [
-    slice("// ---- tool calls (nested under the response) ----", "// ---- end tool calls ----"),
+    slice("// ---- tool calls (nested under the response) ----", "// ---- end tool descriptors ----"),
     slice("// ---- timeline diff ----", "// ---- end timeline diff ----"),
     slice("// ---- transcript timeline ----", "// ---- end transcript timeline ----"),
   ].join("\n");
@@ -104,14 +104,14 @@ Deno.test("packet H: saved run renders name, parameters, duration, result, error
   loadPersistence(src, { messages: loaded, savedAt: 0 }).restoreTimelines(loaded);
   const api = await loadRender({ messages: loaded });
   const html = api.timelineHtml(loaded[0], 0, PREFS);
-  for (const want of ["Used fs_read", "Used fs_write", "THINKING", "I should read a.ts first",
+  for (const want of ["fs_read (a.ts)", "fs_write (b.ts) error: disk full", "THINKING", "I should read a.ts first",
     "PARAMETERS", "&quot;path&quot;: &quot;a.ts&quot;", "RESULT", "file text here",
     "ERROR", "disk full", "1234 ms", "56 ms", "1s"]) {
     assert(html.includes(want), `saved timeline shows ${want}`);
   }
   assert(!html.includes("(no arguments)"), "no fake empty parameters");
   assert(!html.includes("Response unavailable"), "no fake unavailable result");
-  assert(!/>Call</.test(html) && !html.includes("Used tool"), "no generic call row");
+  assert(!/>Call</.test(html) && !html.includes("Used "), "no generic call row");
   assert(html.includes("tl-error"), "error panel carries semantic class");
   // The fallback section (timeline off) shows the same six fields.
   const legacy = api.toolSectionHtml(loaded[0], 0, {});
@@ -133,7 +133,7 @@ Deno.test("packet H: legacy timing-only rows reconstruct from tool_calls + tool 
   const messages = [m, { role: "tool", tool_call_id: "c1", name: "fs_read", content: "old file text" }];
   const api = await loadRender({ messages });
   const html = api.timelineHtml(m, 0, PREFS);
-  assert(html.includes("Used fs_read") && html.includes("old.ts") && html.includes("old file text"), "name/params/result reconstructed");
+  assert(html.includes("fs_read (old.ts)") && html.includes("old file text"), "descriptor/params/result reconstructed");
   assert(html.includes("2500 ms"), "duration from the timing summary");
   assert(!html.includes("Not saved for this call"), "nothing missing after reconstruction");
 });

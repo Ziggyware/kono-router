@@ -212,9 +212,10 @@ function toolRowHtml(row, open, cap, m) {
   if (row.error) body.push(`<div class="tc-lbl err">error</div><pre class="tc-pre err">${esc(row.error)}</pre>`);
   const missing = toolMissingNote(row);
   if (missing) body.push(`<div class="tc-note">${esc(missing)}</div>`);
-  const label = row.name || "Tool call (name not saved)";
+  const label = toolDescriptor(row, { hidden: cap === 0 || row.hidden });
+  const labelHtml = typeof tlLabelHtml === "function" ? tlLabelHtml(label, row, { cap }) : esc(label);
   const mark = row.running ? "…" : row.ok === false ? "✗" : row.ok === true ? "✓" : "";
-  return `<details class="tc" data-tc="${esc(row.key)}"${open ? " open" : ""}><summary><b>${esc(label)}</b><span class="${row.ok === false ? "err" : "dim"}">${esc(mark)}</span><span class="dim">${meta}</span>${blocked}</summary><div class="tc-body">${body.join("")}</div></details>`;
+  return `<details class="tc" data-tc="${esc(row.key)}"${open ? " open" : ""}><summary><b>${labelHtml}</b><span class="${row.ok === false ? "err" : "dim"}">${esc(mark)}</span><span class="dim">${meta}</span>${blocked}</summary><div class="tc-body">${body.join("")}</div></details>`;
 }
 
 /** The whole tool section of one assistant turn (empty string when it called nothing). */

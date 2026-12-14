@@ -343,7 +343,7 @@ async function loadTranscript(document: any, conv: any) {
   };
   const bundle = await readUiBundle("ui/chat-render.js");
   const t0 = bundle.indexOf("// ---- tool calls (nested under the response) ----");
-  const t1 = bundle.indexOf("// ---- end tool calls ----", t0);
+  const t1 = bundle.indexOf("// ---- end tool descriptors ----", t0);
   assert(t0 > 0 && t1 > t0, "tool calls slice markers");
   const combined = [
     bundle.slice(t0, t1),
