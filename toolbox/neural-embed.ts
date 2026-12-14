@@ -13,7 +13,7 @@
 //   KONO_EMBED_CACHE_DIR          model cache directory
 //                                 (default <repo>/.cache/transformers)
 //   KONO_EMBED_LOCAL_TIMEOUT_MS   first-load budget (default 60000)
-//   KONO_EMBED_IDLE_UNLOAD_MS     unload after idle (default 300000;
+//   KONO_EMBED_IDLE_UNLOAD_MS     unload after idle (default 60000;
 //                                 0 = never). Measured Dec 13: the
 //                                 transformers/ONNX runtime + model
 //                                 adds ~190-260 MB RSS — on a 512 MB
@@ -47,7 +47,7 @@ export function neuralEmbedUnloadCount(): number {
 }
 function idleUnloadMs(): number {
   const v = Number(Deno.env.get("KONO_EMBED_IDLE_UNLOAD_MS"));
-  return Number.isFinite(v) && v >= 0 ? v : 300_000;
+  return Number.isFinite(v) && v >= 0 ? v : 60_000; // 512MB host: ONNX resident is the elephant, unload fast
 }
 /** Drop the extractor so the ONNX runtime/model memory can be
  *  reclaimed. Next embed lazily reloads (model file is FS-cached). */
