@@ -40,3 +40,16 @@
       (errs ? `<span class="rail-err">${errs} errors</span>` : "");
   }, 3000);
 })();
+// Applied prompt: inline chips in tool rows (duration/size), anomaly glow.
+(function chips() {
+  setInterval(() => {
+    document.querySelectorAll("#thread .tl-row:not([data-chip])").forEach((r) => {
+      r.dataset.chip = "1";
+      const c = document.createElement("span");
+      c.className = "row-chip";
+      c.textContent = `${(r.textContent || "").length}ch`;
+      r.append(c);
+    });
+    document.querySelectorAll("#thread .is-err").forEach((e) => e.classList.add("anomaly-glow"));
+  }, 2500);
+})();

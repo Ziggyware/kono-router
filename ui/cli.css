@@ -153,3 +153,5 @@ body { padding:0 !important; }
 #cli-context-line { display:flex; align-items:center; gap:8px; font:11px/1.6 var(--mono); color:var(--dim); margin-bottom:6px; }
 .ctx-bar { flex:1; height:4px; background:var(--line); }
 .ctx-bar > span { display:block; height:100%; background:var(--acc); }
+.row-chip { float:right; font:10px/1.5 var(--mono); color:#d2a8ff; opacity:.8; }
+.anomaly-glow { box-shadow:inset 2px 0 0 #f85149; }
