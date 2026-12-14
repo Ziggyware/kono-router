@@ -112,3 +112,5 @@ body { padding-top:24px; }
 #cli-drop-lanes { font:11px/1.5 var(--mono); color:var(--dim); margin:0; }
 #cli-drop-timeline, #cli-drop-heat { grid-column:1 / -1; font:12px/1.4 var(--mono); color:var(--acc); white-space:nowrap; overflow:hidden; }
 #cli-drop-modes { display:none; }
+#cli-detail { position:fixed; left:140px; right:140px; bottom:42px; z-index:54; padding:2px 10px; font:10.5px/1.5 var(--mono); color:var(--dim); white-space:nowrap; overflow:hidden; pointer-events:none; }
+@media (max-width:900px) { #cli-detail { left:0; right:0; } }

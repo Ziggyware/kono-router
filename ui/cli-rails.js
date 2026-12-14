@@ -87,3 +87,17 @@
       `<span class="${errs ? "rail-err" : "rail-h"}">[ATTENTION]</span> ${errs ? errs + " errors" : "clear"}`;
   }, 5000);
 })();
+// Detail layer: per-area deep fields rotating in right rail footer.
+(function detailLayer() {
+  const el = document.createElement("div");
+  el.id = "cli-detail";
+  document.body.append(el);
+  const areas = [
+    () => `[CHAT] msgs ${document.querySelectorAll("#thread .msg").length} user ${document.querySelectorAll("#thread .msg.user").length} asst ${document.querySelectorAll("#thread .msg:not(.user)").length}`,
+    () => `[TOOLS] rows ${document.querySelectorAll("#thread .tl-row").length} streams ${document.querySelectorAll("#thread .sr-row").length} errors ${document.querySelectorAll("#thread .is-err").length}`,
+    () => `[QUEUE] lanes ${[...document.querySelectorAll("#thread .msg")].slice(-5).map((n) => (n.textContent || "").length).join("/")}`,
+    () => `[CLIENT] heap ${performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) + "MB" : "?"} scroll ${Math.round(scrollY)}`,
+  ];
+  let i = 0;
+  setInterval(() => { el.textContent = areas[i++ % areas.length](); }, 3500);
+})();
