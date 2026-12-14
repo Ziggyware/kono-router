@@ -89,9 +89,13 @@ const StreamRows = (() => {
 
   // Set a span's text; if it changed since last frame, restart the
   // pastel -> solid fade. Unchanged spans keep their settled color.
-  function setSpan(span, text) {
+  // Only data-receiving values change color (user Dec 14 15:24 CST):
+  // head/tail/count pastel-fade on change; provider name and outcome
+  // (✗ auth/credits/…) stay static — a failure is not data arriving.
+  function setSpan(span, text, isData = false) {
     if (span.textContent === text) return;
     span.textContent = text;
+    if (!isData) return;
     span.classList.remove("sr-fresh");
     void span.offsetWidth; // restart animation
     span.classList.add("sr-fresh");
@@ -135,10 +139,10 @@ const StreamRows = (() => {
     node.title = `${row.provider} · ${row.model} · ${row.state}${row.kind ? ` (${row.kind})` : ""}`;
     const { relativePath, name } = nameParts(row, m, k);
     setSpan(node.querySelector(".sr-provider"), `${row.provider} `);
-    setSpan(node.querySelector(".sr-head"), row.head ?? "");
-    setSpan(node.querySelector(".sr-tail"), row.tail ?? "");
+    setSpan(node.querySelector(".sr-head"), row.head ?? "", true);
+    setSpan(node.querySelector(".sr-tail"), row.tail ?? "", true);
     setSpan(node.querySelector(".sr-name"), `${relativePath}${name}`);
-    setSpan(node.querySelector(".sr-count"), `:(${row.chars ?? 0})`);
+    setSpan(node.querySelector(".sr-count"), `:(${row.chars ?? 0})`, (row.chars ?? 0) > 0);
     const outcome = row.state === "winner" ? " ✓"
       : row.state === "failed" ? ` ✗ ${row.kind || "failed"}`
       : row.state === "lost" ? ` ✗ ${row.kind || "aborted"}`
