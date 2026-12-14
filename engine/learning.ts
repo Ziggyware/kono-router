@@ -5,7 +5,7 @@ export { LEARN_CELL_PREFIX, LEARN_ARM_CELL_PREFIX, LESSON_PREFIX, LEARN_TTL_MS }
 
 import { emptyCell, effectivePosterior, betaMean, observeCell, shouldPruneLesson, correctionFor, pruneCells } from "../learning.ts";
 import type { TaskClass, Lesson, GradedReward } from "../learning.ts";
-import { LEARNING_CELLS, TENANT_EVIDENCE_MIN, kv, ARM_CELLS, LESSONS, MAX_LEARN_CELLS } from "../state.ts";
+import { LEARNING_CELLS, TENANT_EVIDENCE_MIN, kv, ARM_CELLS, LESSONS, MAX_LEARN_CELLS, L1_CACHE } from "../state.ts";
 import { learnCellKey, tupleGlobalPosterior, armCellKey, logErr } from "../util.ts";
 import { learningKappa, hydrateL1Cache } from "../hydrate.ts";
 import { PROVIDER_BREAKER } from "../constants.ts";
@@ -215,6 +215,92 @@ export const BREAKER_OPEN_MS = 300000;
 // 7. ATOMIC TELEMETRY UPDATERS & CANARY VERIFICATION
 // ============================================================================
 
+// Scoreboard write coalescing (2026-12-14 host flapping): every hedged
+// attempt used to fire its own atomic KV CAS (get + commit + retries
+// against Turso) — top-K races, sweep waves (128 inflight) and hedge
+// losses turned one chat into dozens of simultaneous KV writes.
+// Observations now coalesce per tuple over a short window and flush
+// with bounded concurrency: one KV write per tuple per window, at most
+// FLUSH_CONCURRENCY writes in flight. L1 (the ordering cache) is
+// updated optimistically at enqueue so cooldowns/scores apply to the
+// next ranking immediately; the breaker already updates synchronously.
+// The returned promise resolves after the flush lands, preserving the
+// old await semantics for callers that check persistence.
+type TupleMutator = (r: MeshModelRecord) => MeshModelRecord;
+interface PendingTuple {
+  mutators: TupleMutator[];
+  create: boolean;
+  waiters: Array<{ resolve: () => void; reject: (e: unknown) => void }>;
+}
+const pendingTuples = new Map<string, PendingTuple>();
+let tupleFlushTimer: ReturnType<typeof setTimeout> | undefined;
+let tupleFlushInFlight: Promise<void> | null = null;
+export const tupleWriteStats = { enqueued: 0, coalesced: 0, writes: 0, flushes: 0 };
+const TUPLE_FLUSH_CONCURRENCY = 4;
+const TUPLE_FLUSH_MAX_TUPLES = 64;
+
+function tupleFlushMs(): number {
+  const n = Number(Deno.env.get("KONO_SCOREBOARD_FLUSH_MS"));
+  return Number.isFinite(n) && n >= 0 ? Math.min(10_000, n) : 250;
+}
+
+function enqueueTupleUpdate(tupleId: string, mutator: TupleMutator, create: boolean): Promise<void> {
+  tupleWriteStats.enqueued++;
+  // Optimistic L1: ordering sees the observation before KV lands.
+  const cached = L1_CACHE.get(tupleId);
+  if (cached) {
+    try { L1_CACHE.set(tupleId, mutator(cached)); } catch { /* flush replays it */ }
+  }
+  let pending = pendingTuples.get(tupleId);
+  if (pending) {
+    tupleWriteStats.coalesced++;
+    pending.mutators.push(mutator);
+    pending.create ||= create;
+  } else {
+    pending = { mutators: [mutator], create, waiters: [] };
+    pendingTuples.set(tupleId, pending);
+  }
+  const done = new Promise<void>((resolve, reject) => pending!.waiters.push({ resolve, reject }));
+  if (pendingTuples.size >= TUPLE_FLUSH_MAX_TUPLES) {
+    void flushTupleRecords();
+  } else if (!tupleFlushTimer) {
+    tupleFlushTimer = setTimeout(() => { tupleFlushTimer = undefined; void flushTupleRecords(); }, tupleFlushMs());
+  }
+  return done;
+}
+
+/** Flush coalesced tuple observations to KV, bounded concurrency.
+ *  Exported for tests/shutdown; safe to call concurrently. */
+export async function flushTupleRecords(): Promise<void> {
+  if (tupleFlushTimer) { clearTimeout(tupleFlushTimer); tupleFlushTimer = undefined; }
+  if (tupleFlushInFlight) return tupleFlushInFlight;
+  if (!pendingTuples.size) return;
+  tupleFlushInFlight = (async () => {
+    while (pendingTuples.size) {
+      tupleWriteStats.flushes++;
+      const batch = [...pendingTuples.entries()].slice(0, TUPLE_FLUSH_MAX_TUPLES);
+      for (const [id] of batch) pendingTuples.delete(id);
+      let i = 0;
+      const worker = async () => {
+        while (i < batch.length) {
+          const [tupleId, pending] = batch[i++];
+          const applyAll: TupleMutator = (r) => pending.mutators.reduce((acc, m) => m(acc), r);
+          try {
+            tupleWriteStats.writes++;
+            if (pending.create) await atomicUpdateModelOrCreate(tupleId, modelSeedFor(tupleId), applyAll, { optimistic: false });
+            else await atomicUpdateModel(tupleId, applyAll, 4, { optimistic: false });
+            for (const w of pending.waiters) w.resolve();
+          } catch (e) {
+            for (const w of pending.waiters) w.reject(e);
+          }
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(TUPLE_FLUSH_CONCURRENCY, batch.length) }, worker));
+    }
+  })().finally(() => { tupleFlushInFlight = null; });
+  return tupleFlushInFlight;
+}
+
 export async function recordTupleSuccess(
   tupleId: string,
   ttftMs: number,
@@ -227,7 +313,7 @@ export async function recordTupleSuccess(
   const observedTps = Math.min(800, Math.max(2, estTokens / streamDurationSec));
 
   const now = Date.now();
-  await atomicUpdateModelOrCreate(tupleId, modelSeedFor(tupleId), (r) => {
+  await enqueueTupleUpdate(tupleId, (r) => {
     // Bayesian state-space update (ASCK v1): the Kalman gain is the optimal
     // learning rate, and the posterior variance feeds the hedge/kill quantiles.
     const posterior = kalmanObserve({
@@ -254,7 +340,7 @@ export async function recordTupleSuccess(
       cooldown_until: 0,
       last_error: null,
     };
-  });
+  }, true);
 }
 
 
@@ -293,11 +379,11 @@ export async function recordTupleFailure(tupleId: string, errMsg: string): Promi
   // Record them for observability WITHOUT benching the model for 15 minutes,
   // poisoning its posterior, or tripping the provider circuit breaker.
   if (!f.penalizesModel) {
-    await atomicUpdateModelOrCreate(tupleId, modelSeedFor(tupleId), (r) => ({
+    await enqueueTupleUpdate(tupleId, (r) => ({
       ...r,
       ...applyIntelObservation(r, { ok: false, failureKind: f.kind, shape: shapeForFailureKind(f.kind, f.message) ?? undefined }, now),
       last_error: f.message.slice(0, 200),
-    }));
+    }), true);
     return;
   }
   const pid = breakerProviderId(tupleId);
@@ -314,7 +400,7 @@ export async function recordTupleFailure(tupleId: string, errMsg: string): Promi
   const baseSec = Math.max(1, f.cooldownSec);
   const betaCost = f.kind === "rate_limit" ? 0.4 : f.kind === "bad_request" ? 0.5 : f.kind === "wrong_shape" ? 2.0 : 1.5;
 
-  await atomicUpdateModelOrCreate(tupleId, modelSeedFor(tupleId), (r) => {
+  await enqueueTupleUpdate(tupleId, (r) => {
     const streak = r.failure_streak + 1;
     const backoffMultiplier = Math.min(8, Math.pow(1.5, streak - 1));
     // A Retry-After / quota cooldown must not be jittered below the server's own wait.
@@ -330,7 +416,7 @@ export async function recordTupleFailure(tupleId: string, errMsg: string): Promi
       ewma_ttft_ms: f.kind === "rate_limit" ? r.ewma_ttft_ms : Math.min(18000, r.ewma_ttft_ms * 1.4),
       last_error: f.message.slice(0, 200),
     };
-  });
+  }, true);
 }
 
 /** Hedge-race loser: aborted because a rival produced a correct-shape
@@ -338,8 +424,8 @@ export async function recordTupleFailure(tupleId: string, errMsg: string): Promi
  *  evidence only — no failure posterior, no cooldown, no breaker. */
 export async function recordHedgeLoss(tupleId: string): Promise<void> {
   const now = Date.now();
-  await atomicUpdateModel(tupleId, (r) => ({
+  await enqueueTupleUpdate(tupleId, (r) => ({
     ...r,
     ...applyIntelObservation(r, { ok: false, hedgeLoss: true }, now),
-  })).catch(() => {});
+  }), false).catch(() => {});
 }

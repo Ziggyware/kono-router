@@ -26,11 +26,14 @@ export async function atomicUpdateModel(
   tupleId: string,
   mutator: (current: MeshModelRecord) => MeshModelRecord,
   maxRetries = 4,
+  opts: { optimistic?: boolean } = {},
 ): Promise<void> {
   const key = [KV_PREFIX, tupleId];
   // Optimistic L1 write: concurrent requests on this isolate see cooldowns before the KV commit lands.
+  // The scoreboard coalescer already applied the mutator at enqueue and
+  // passes optimistic:false so it is not applied twice to L1.
   const cached = L1_CACHE.get(tupleId);
-  if (cached) L1_CACHE.set(tupleId, mutator(cached));
+  if (cached && opts.optimistic !== false) L1_CACHE.set(tupleId, mutator(cached));
   for (let attempt = 0; attempt < maxRetries; attempt++) {
     const entry = await kv.get<MeshModelRecord>(key);
     if (!entry.value) return;
@@ -53,11 +56,12 @@ export async function atomicUpdateModelOrCreate(
   tupleId: string,
   seed: () => MeshModelRecord,
   mutator: (current: MeshModelRecord) => MeshModelRecord,
+  opts: { optimistic?: boolean } = {},
 ): Promise<void> {
   const key = [KV_PREFIX, tupleId];
   const entry = await kv.get<MeshModelRecord>(key);
   if (entry.value) {
-    await atomicUpdateModel(tupleId, mutator);
+    await atomicUpdateModel(tupleId, mutator, 4, opts);
     return;
   }
   const created = mutator(seed());

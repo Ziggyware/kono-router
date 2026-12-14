@@ -122,18 +122,10 @@ side.onclick = (e) => {
 $("#set-reduced").addEventListener("input", (e) => setReduced(e.target.checked));
 $("#set-csave").onclick = async (e) => {
   e.preventDefault();
-  store.set("creds", { url: $("#set-curl").value.trim(), key: $("#set-ckey").value.trim(), admin: $("#set-cadm").value.trim() });
-  const st = $("#set-cstat"); st.textContent = "testing…"; st.className = "dim grow";
-  try {
-    // strict: probe the URL just saved as-is — a save test must not pass
-    // by silently falling back to the page origin.
-    await ping({ strict: true });
-    const checks = [];
-    try { await req("/v1/models", { strict: true }); checks.push("key ✓"); } catch (err) { checks.push("key ✗ " + err.message); }
-    if (creds().admin) { try { await req("/v1/traces?limit=1", { admin: true, strict: true }); checks.push("admin ✓"); } catch (err) { checks.push("admin ✗ " + err.message); } }
-    st.textContent = checks.join(" · ");
-    st.className = checks.some((c) => c.includes("✗")) ? "no grow" : "ok grow";
-  } catch (err) { st.textContent = err.message; st.className = "no grow"; }
+  // Shared save & test (ui/core-shell.js): persists first, health-gates,
+  // retries transient host states, cause-classed outcome.
+  await saveTestConnection($("#set-cstat"),
+    { url: $("#set-curl").value.trim(), key: $("#set-ckey").value.trim(), admin: $("#set-cadm").value.trim() });
 };
 $("#set-clear").onclick = () => { newChat(); closeSettings(); };
 $("#set-clearall").onclick = () => confirmDialog("Clear all stored data — chats, settings and drafts cannot be recovered.", () => {

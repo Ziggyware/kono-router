@@ -46,24 +46,48 @@ export function normalizeModelKey(modelId: string): string {
 
 const VARIANT_SUFFIXES = ["thinking", "high", "max", "xhigh", "preview", "latest", "instruct", "chat"];
 
+function stripVariant(s: string): string {
+  for (const suf of VARIANT_SUFFIXES) {
+    if (s.endsWith(suf) && s.length > suf.length + 3) return s.slice(0, -suf.length);
+  }
+  return s;
+}
+
+// Indexed lookup: candidate ordering calls this once per catalog tuple
+// (~4,600) per chat. The original linear scan re-normalized all ~500
+// arena names per call — measured 833ms of CPU per ordering, enough to
+// stall health checks on a 1.5-CPU host and flap the edge. Build the
+// normalized-key index once per prior (exact + variant-stripped, best
+// rank wins) and answer in O(1). Only {model, rank, rating} is ever
+// retained — the raw dataset rows are dropped at parse time.
+let indexCache: { prior: ArenaPrior; exact: Map<string, ArenaEntry>; variant: Map<string, ArenaEntry> } | null = null;
+
+function arenaIndex(prior: ArenaPrior) {
+  if (indexCache?.prior === prior) return indexCache;
+  const exact = new Map<string, ArenaEntry>();
+  const variant = new Map<string, ArenaEntry>();
+  for (const e of prior.entries) {
+    const ek = normalizeModelKey(e.model);
+    if (!ek) continue;
+    const prevExact = exact.get(ek);
+    if (!prevExact || e.rank < prevExact.rank) exact.set(ek, e);
+    const vk = stripVariant(ek);
+    const prevVariant = variant.get(vk);
+    if (!prevVariant || e.rank < prevVariant.rank) variant.set(vk, e);
+  }
+  indexCache = { prior, exact, variant };
+  return indexCache;
+}
+
 export function arenaLookup(prior: ArenaPrior | null, modelId: string): ArenaEntry | undefined {
   if (!prior?.entries.length) return undefined;
   const key = normalizeModelKey(modelId);
   if (!key) return undefined;
-  let best: ArenaEntry | undefined;
-  for (const e of prior.entries) {
-    const ek = normalizeModelKey(e.model);
-    if (ek === key) return e;
-    // Variant match: arena "claude-opus-4-6-thinking" vs router
-    // "claude-opus-4.6" (and vice versa) — strip known variant
-    // suffixes from both sides, keep the best-ranked match.
-    const strip = (s: string) => {
-      for (const suf of VARIANT_SUFFIXES) if (s.endsWith(suf) && s.length > suf.length + 3) return s.slice(0, -suf.length);
-      return s;
-    };
-    if (strip(ek) === strip(key) && (!best || e.rank < best.rank)) best = e;
-  }
-  return best;
+  const idx = arenaIndex(prior);
+  // Exact match wins; otherwise variant match: arena
+  // "claude-opus-4-6-thinking" vs router "claude-opus-4.6" (and vice
+  // versa) — strip known variant suffixes from both sides, best rank.
+  return idx.exact.get(key) ?? idx.variant.get(stripVariant(key));
 }
 
 export function parseArenaRows(payload: unknown): { entries: ArenaEntry[]; publishDate: string | null } {

@@ -75,8 +75,9 @@ export class StreamAttemptTracker {
   observe(text: string | undefined | null): void {
     if (!text) return;
     this.chars += text.length;
-    if (this.head.length < 8) this.head = (this.head + text).slice(0, 8);
-    this.tail = (this.tail + text).slice(-24);
+    if (this.head.length < 8) this.head = (this.head + text.slice(0, 8)).slice(0, 8);
+    // Never concat a whole delta just to keep 24 chars.
+    this.tail = text.length >= 24 ? text.slice(-24) : (this.tail + text).slice(-24);
   }
 
   /** Throttle progress frames: first token immediately, then at most

@@ -233,23 +233,52 @@ export interface TraceListEntry {
   newestUser: string;
 }
 
-export function listTraces(limit = 100): TraceListEntry[] {
+// List entries are summaries: the root copy drops io (request/response
+// bodies up to 32k chars each — limit=256 serialized to ~15MB and
+// +40MB transient RSS, measured 2026-12-14) and caps events. Full
+// bodies stay available per-trace via getTrace(). newestUser is
+// computed once per trace and cached on the record, so listing never
+// re-parses 32k request bodies.
+const newestUserCache = new WeakMap<TraceRec, string>();
+
+export interface TraceListResult {
+  entries: TraceListEntry[];
+  /** True when the time budget cut the scan short. */
+  partial: boolean;
+  total: number;
+}
+
+export function listTracesBounded(limit = 100, budgetMs = 250): TraceListResult {
   const out: TraceListEntry[] = [];
+  const started = performance.now();
+  let partial = false;
+  let scanned = 0;
   for (const t of [...ring.values()].reverse()) {
     if (out.length >= limit) break;
+    if ((++scanned & 15) === 0 && performance.now() - started > budgetMs) { partial = true; break; }
     const root = t.spans[0];
-    if (root) {
-      out.push({
-        id: t.id,
-        root,
-        spans: t.spans.length,
-        errors: t.spans.filter((s) => s.status === "error").length,
-        session: root.session ?? "",
-        newestUser: newestUserOf(root),
-      });
+    if (!root) continue;
+    let newestUser = newestUserCache.get(t);
+    if (newestUser === undefined) {
+      newestUser = newestUserOf(root);
+      // Only cache once the root ended; a live root may gain io later.
+      if (root.end !== null) newestUserCache.set(t, newestUser);
     }
+    const { io: _io, events, ...rootSummary } = root;
+    out.push({
+      id: t.id,
+      root: { ...rootSummary, events: events.slice(-20) },
+      spans: t.spans.length,
+      errors: t.spans.filter((s) => s.status === "error").length,
+      session: root.session ?? "",
+      newestUser,
+    });
   }
-  return out;
+  return { entries: out, partial, total: ring.size };
+}
+
+export function listTraces(limit = 100): TraceListEntry[] {
+  return listTracesBounded(limit).entries;
 }
 
 export function subscribe(fn: (e: TraceEvent) => void): () => void {

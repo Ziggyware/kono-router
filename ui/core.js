@@ -39,8 +39,23 @@ const isNetFail = (err) => err instanceof TypeError && err.name !== "AbortError"
 // fetch() rejected before any response existed: only the network layer
 // knows what happened, and its message alone names nothing actionable.
 function netErr(err, url) {
-  return new Error(`Cannot reach ${originOf(url)} (${err.message}) — check the Router URL in settings or that the server is running.`, { cause: err });
+  const e = new Error(`Cannot reach ${originOf(url)} (${err.message}) — check the Router URL in settings or that the server is running.`, { cause: err });
+  e.kind = "network"; e.status = 0;
+  return e;
 }
+// HTTP failure with machine-readable cause: status + kind
+// (host-restart | rate-limit | auth | html | non-json | http) so
+// callers can retry transient host states and phrase the next step.
+function httpErr(res, message, kind = "http") {
+  const e = new Error(message);
+  e.status = res.status; e.kind = kind;
+  const ra = Number(res.headers?.get?.("retry-after"));
+  if (Number.isFinite(ra) && ra > 0) e.retryAfterSec = ra;
+  return e;
+}
+const isTransientHostErr = (err) =>
+  ["host-restart", "rate-limit", "network"].includes(err?.kind) ||
+  [408, 425, 429, 500, 502, 503, 504].includes(err?.status);
 // Raw fetch() sites outside req() (keepalive save, live tail): arm the same
 // fallback as req() and return the decorated message for their failure note.
 function netNote(err, url) {
@@ -91,14 +106,6 @@ async function req(path, { method = "GET", admin = false, body, signal, raw = fa
     const deadline = AbortSignal.timeout(1800 * 1000);
     signal = signal ? AbortSignal.any([signal, deadline]) : deadline;
   }
-  // GETs ride out host cold starts (empty 502/503 from the proxy while the
-  // instance wakes, CF 429 pages): retry transient statuses/network fails.
-  // Non-GETs never retry here — callers with idempotent semantics retry
-  // themselves (chat send loop, password save).
-  const TRANSIENT_GET = [408, 425, 429, 500, 502, 503, 504];
-  const retryableGet = method === "GET" && !raw;
-  const sleepBrief = (ms) => new Promise((ok, no) => { const id = setTimeout(ok, ms); signal?.addEventListener("abort", () => { clearTimeout(id); no(signal.reason); }, { once: true }); });
-  for (let attempt = 0; ; attempt++) {
   try {
     let res;
     try {
@@ -116,30 +123,39 @@ async function req(path, { method = "GET", admin = false, body, signal, raw = fa
         if (first) toast(`Router URL ${hostOf(base)} unreachable — using ${ORIGIN} instead`);
         return out;
       }
-      if (retryableGet && attempt < 4 && isNetFail(err)) {
-        await sleepBrief(Math.min(15000, 1000 * 2 ** attempt + Math.random() * 500));
-        continue;
-      }
       throw isNetFail(err) ? netErr(err, url) : err;
     }
     if (strict && forceOriginFor === creds().url) forceOriginFor = ""; // configured URL answered — disarm the fallback
     if (raw) return res;
-    if (retryableGet && TRANSIENT_GET.includes(res.status) && attempt < 4) {
-      await res.body?.cancel().catch(() => {});
-      await sleepBrief(Math.min(15000, 1000 * 2 ** attempt + Math.random() * 500));
-      continue;
-    }
     const text = await res.text();
-    if (res.status === 413) throw new Error("Request too large. Reduce attachments or conversation size and try again.");
+    if (res.status === 413) throw httpErr(res, "Request too large. Reduce attachments or conversation size and try again.");
     let data;
     try { data = JSON.parse(text); }
-    catch { throw new Error(text.trimStart().startsWith("<") ? "Router URL returned HTML, not the API" : `Non-JSON response (HTTP ${res.status})`); }
-    if (!res.ok) throw new Error(`${res.status} ${cleanErrorText(data?.error?.message)}`.trim());
+    catch {
+      // A non-JSON body is the host edge (deploy restart / spin-up), a
+      // proxy login page, or a wrong URL — never the router's own error
+      // shape. Name the cause class; raw "Non-JSON response" tells the
+      // user nothing actionable (2026-12-14 save & test 503).
+      const html = text.trimStart().startsWith("<");
+      if ([502, 503, 504].includes(res.status)) {
+        throw httpErr(res, `Host restarting or spinning up (HTTP ${res.status}) — wait a few seconds and retry.`, "host-restart");
+      }
+      if (res.status === 429) throw httpErr(res, "Rate limited by the host edge (HTTP 429) — wait a few seconds and retry.", "rate-limit");
+      throw httpErr(res, html
+        ? "Router URL returned a web page, not the API — check the Router URL in settings."
+        : `Router returned an unreadable response (HTTP ${res.status}) — retry; if it persists, check the Router URL.`,
+      html ? "html" : "non-json");
+    }
+    if (!res.ok) {
+      const msg = cleanErrorText(data?.error?.message);
+      const kind = [401, 403].includes(res.status) ? "auth" : res.status === 429 ? "rate-limit"
+        : [502, 503, 504].includes(res.status) ? "host-restart" : "http";
+      throw httpErr(res, `${res.status} ${msg}`.trim(), kind);
+    }
     return data;
   } catch (err) {
     if (signal?.aborted) throw signal.reason ?? err;
     throw isNetFail(err) ? netErr(err, url) : err;
-  }
   }
 }
 // Chat can run through long reasoning/tool rounds. Its deadline measures silence,

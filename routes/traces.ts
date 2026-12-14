@@ -3,7 +3,7 @@ import { operationalNumber } from "../engine/operational-settings.ts";
 // main.ts calls registerTraces() at the position of this area's first route, preserving registration order.
 
 import { clamp as clampNum } from "../math.ts";
-import { listTraces, subscribe, getTrace } from "../trace.ts";
+import { listTracesBounded, subscribe, getTrace } from "../trace.ts";
 import { honoApp, SSE_HEADERS } from "../state.ts";
 import { requireAdmin } from "../engine/core.ts";
 
@@ -12,8 +12,17 @@ export function registerTraces() {
 
 // Isolate-local trace ring (Deno Deploy's OTel view aggregates all isolates).
 honoApp.get("/v1/traces", requireAdmin, (c) => {
-  const limit = Math.round(clampNum(Number(c.req.query("limit")) || 100, 1, 256));
-  return c.json({ object: "list", data: listTraces(limit) });
+  // Bounded: summaries only (no io bodies), limit capped, scan budgeted
+  // — this endpoint must answer in well under a second even with a
+  // full ring, or save & test's admin probe hangs behind it.
+  const limit = Math.round(clampNum(Number(c.req.query("limit")) || 60, 1, 100));
+  const { entries, partial, total } = listTracesBounded(limit);
+  return c.json({
+    object: "list",
+    data: entries,
+    total,
+    ...(partial ? { partial: true, note: "trace scan time budget hit; newest entries only" } : {}),
+  });
 });
 
 

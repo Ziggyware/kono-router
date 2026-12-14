@@ -194,6 +194,7 @@ export async function hedgedDispatch(
         emitAttempt(c, "lost", "aborted");
         ctrl.abort(new Error("HEDGE_LOST"));
       }
+      live.clear();
       reject(e);
     };
     master.addEventListener("abort", onAbort, { once: true });
@@ -269,6 +270,11 @@ export async function hedgedDispatch(
             attempt.end("unset", { outcome: "late", ttft_ms: up.ttftMs });
             emitAttempt(cand, "lost", "aborted");
             ctrl.abort(new Error("HEDGE_LOST"));
+            // Free the loser's buffers now: close its tail generator so
+            // the upstream body reader is cancelled, not left draining.
+            void up.tail.return(undefined as never).catch(() => {});
+            up.head.length = 0;
+            live.delete(ctrl);
             master.removeEventListener("abort", onMaster);
             return;
           }
@@ -286,6 +292,7 @@ export async function hedgedDispatch(
             if (hooks?.onHedgeLoss) hooks.onHedgeLoss(loser);
             else recordHedgeLoss(loser.tupleId).catch(logErr);
           }
+          live.clear();
           resolve({ cand, up, shape });
         }, (err) => {
           clearTimeout(killer);
