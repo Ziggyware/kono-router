@@ -215,7 +215,7 @@ export async function retrieveWorkspaceRagContext(ctx: ToolContext, args: {
 
 export const contextRagTools: ToolSpec[] = [
   {
-    name: "workspace_rag_search",
+    name: "workspace_rag_search", parallelizable: true,
     kind: "rag",
     aliases: ["rag_workspace", "search_workspace_context", "local_rag_search", "codebase_search"],
     description:
@@ -244,7 +244,7 @@ export const contextRagTools: ToolSpec[] = [
     }),
   },
   {
-    name: "workspace_context_pack",
+    name: "workspace_context_pack", parallelizable: true,
     kind: "rag",
     aliases: ["rag_context_pack", "project_context_pack", "local_context"],
     description:

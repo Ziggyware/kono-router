@@ -6,7 +6,7 @@ import { csvToObjects, flatten as flattenObj, getPath, isObj, objectsToCsv, toCs
 
 export function dataTool(api: ToolboxApi): ToolSpec {
   return {
-      name: "data",
+      name: "data", parallelizable: true,
       kind: "data",
       aliases: ["json", "json_query", "json_transform", "csv", "query_data"],
       deterministic: true,

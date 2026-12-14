@@ -22,7 +22,7 @@ import {
 
 export function cryptoTool(): ToolSpec {
   return {
-    name: "crypto",
+    name: "crypto", parallelizable: true,
     kind: "crypto",
     aliases: ["hash", "digest", "hmac", "uuid", "jwt", "encode", "base64"],
     deterministic: true,

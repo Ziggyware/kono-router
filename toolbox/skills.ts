@@ -19,7 +19,7 @@ export async function recordSkillObservations(reports: SubagentResult[], ctx: To
 }
 
 export const skillTools: ToolSpec[] = [{
-  name: "skill_catalog", kind: "memory", timeoutMs: 30000,
+  name: "skill_catalog", parallelizable: true, kind: "memory", timeoutMs: 30000,
   description: "Inspect automatically updated role skill observations from agent_team in the current namespace. Reports are self-reported and not independent verification. Does not execute instructions or actions.",
   parameters: { type: "object", properties: { role: { type: "string", enum: [...SKILL_ROLES] } }, additionalProperties: false },
   run: async (args: Json, ctx: ToolContext) => {

@@ -15,7 +15,7 @@ function encodeBinary(bytes: Uint8Array) {
 }
 
 export const fsReadTool: ToolSpec = {
-  name: "fs_read",
+  name: "fs_read", parallelizable: true,
   kind: "files",
   aliases: ["read_file", "cat", "open_file", "file_read"],
   timeoutMs: 20_000,

@@ -4,7 +4,7 @@ import { humanize, offsetLabel, parseDuration, parseInstant, zoneInfo } from "./
 
 export function timeTool(): ToolSpec {
   return {
-      name: "time",
+      name: "time", parallelizable: true,
       kind: "time",
       aliases: ["datetime", "clock", "date", "duration", "timezone"],
       deterministic: true,

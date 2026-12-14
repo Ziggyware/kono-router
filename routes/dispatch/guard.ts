@@ -55,7 +55,7 @@ export interface ToolRoundOutcome {
   readLoop?: boolean;
   /** `role:"tool"` messages to append, one per executed call, in call order. */
   messages: Array<{ role: string; content: unknown } & Json>;
-  executed: Array<{ id: string; name: string; ok: boolean; ms: number; repaired: boolean; error?: string; code?: string }>;
+  executed: Array<{ id: string; name: string; ok: boolean; ms: number; repaired: boolean; error?: string; code?: string; parallel_batch?: string; parallel_size?: number; started_at?: number; ended_at?: number }>;
 }
 
 
@@ -218,6 +218,8 @@ export async function executeOwnedToolCalls(
         ok: execution.ok,
         ms: execution.ms,
         repaired: execution.repaired ?? false,
+        ...(result?.batch ? { parallel_batch: result.batch.id, parallel_size: result.batch.size } : {}),
+        ...(result ? { started_at: result.started_at, ended_at: result.ended_at } : {}),
         ...(execution.ok ? {} : { error: execution.error.slice(0, 200), code: execution.code }),
       });
       // Skill memory compounds in the background; a KV hiccup never fails a request.

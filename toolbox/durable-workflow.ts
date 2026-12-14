@@ -61,12 +61,12 @@ export const durableWorkflowTools: ToolSpec[] = [{
     return {run:view(run), limitation:"Plan and bounded reports persist in tenant KV until explicitly deleted. Execution requires durable_workflow_continue; no background worker or exactly-once guarantee."};
   },
 }, {
-  name: "durable_workflow_status", kind: "task",
+  name: "durable_workflow_status", parallelizable: true, kind: "task",
   description: "Read persisted step state and bounded reports, without returning task text. A running step or owner may be alive or interrupted; this record does not prove liveness.",
   parameters:{type:"object",properties:{run_id:idProp},required:["run_id"],additionalProperties:false},
   run: async (args,ctx) => ({run:view(await getRun(ctx,runId(args.run_id))), limitation:"No liveness or correctness guarantee. A running step may still have side effects even after interruption."}),
 }, {
-  name: "durable_workflow_list", kind: "task",
+  name: "durable_workflow_list", parallelizable: true, kind: "task",
   description: "List up to 100 persisted workflow IDs and states in this tenant. Results do not include task text. List may be truncated; retain run IDs separately.",
   parameters:{type:"object",properties:{},additionalProperties:false},
   run:async (_args,ctx) => {

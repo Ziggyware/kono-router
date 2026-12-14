@@ -5,7 +5,7 @@ import { isObj } from "../util.ts";
 
 export function calculateTool(): ToolSpec {
   return {
-      name: "calculate",
+      name: "calculate", parallelizable: true,
       kind: "compute",
       aliases: ["math", "math.evaluate", "math_evaluate", "calculator", "eval", "arithmetic", "statistics", "stats"],
       deterministic: true,

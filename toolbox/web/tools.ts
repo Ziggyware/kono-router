@@ -14,7 +14,7 @@ const cacheStore = (ctx: ToolContext) => store(ctx.caps);
 
 export const webTools: ToolSpec[] = [
   {
-    name: "web_search",
+    name: "web_search", parallelizable: true,
     kind: "web",
     aliases: ["search_web", "google", "search", "browse_search"],
     description:
@@ -141,7 +141,7 @@ export const webTools: ToolSpec[] = [
     },
   },
   {
-    name: "web_fetch",
+    name: "web_fetch", parallelizable: true,
     kind: "web",
     aliases: ["fetch_url", "read_url", "browse", "url_to_markdown", "scrape"],
     description:

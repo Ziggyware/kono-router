@@ -75,6 +75,10 @@ function timelineExecutedSummary(executed) {
     if (t.result_hidden) entry.result_hidden = true;
     if (typeof t.error === "string" && t.error) entry.error = capStr(t.error, EXECUTED_ERROR_CAP);
     if (typeof t.code === "string" && t.code) entry.code = t.code;
+    if (typeof t.parallel_batch === "string" && t.parallel_batch) entry.parallel_batch = t.parallel_batch;
+    if (typeof t.parallel_size === "number" && t.parallel_size > 1) entry.parallel_size = t.parallel_size;
+    if (typeof t.started_at === "number") entry.started_at = t.started_at;
+    if (typeof t.ended_at === "number") entry.ended_at = t.ended_at;
     if (typeof t.thinking === "string" && t.thinking) {
       entry.thinking = capStr(t.thinking, EXECUTED_TEXT_CAP);
       if (t.thinking_truncated || entry.thinking.length !== t.thinking.length) entry.thinking_truncated = true;

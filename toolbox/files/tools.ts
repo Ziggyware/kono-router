@@ -78,7 +78,7 @@ export const fileTools: ToolSpec[] = [
     },
   },
   {
-    name: "fs_list",
+    name: "fs_list", parallelizable: true,
     kind: "files",
     aliases: ["list_files", "ls", "dir", "glob"],
     // Listing reads every manifest (and hashes them) over chunked KV storage.
@@ -110,7 +110,7 @@ export const fileTools: ToolSpec[] = [
     },
   },
   {
-    name: "fs_grep",
+    name: "fs_grep", parallelizable: true,
     kind: "files",
     aliases: ["grep", "search_files", "search_code", "rg"],
     // Scans file bodies from KV, one file after another.

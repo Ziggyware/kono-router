@@ -172,6 +172,10 @@ function tlWorkLabel(rows, ctx) {
     else counts.set(n, (counts.get(n) ?? 0) + 1);
   }
   const parts = [...counts.entries()].map(([n, c]) => (c > 1 ? `${n} ×${c}` : n));
+  // Concurrent segments are named honestly: "parallel ×3" per batch.
+  const batches = new Map();
+  for (const r of rows ?? []) if (r.parallelBatch) batches.set(r.parallelBatch, r.parallelSize ?? (batches.get(r.parallelBatch) ?? 0) + 1);
+  for (const size of batches.values()) if (size > 1) parts.push(`parallel ×${size}`);
   if (unknown) parts.push(`${unknown} call${unknown === 1 ? "" : "s"}`);
   if (!parts.length) return `${rows.length} call${rows.length === 1 ? "" : "s"}`;
   const joined = parts.join(" · ");
@@ -193,7 +197,10 @@ function tlCallLabel(row, info, ctx) {
   // "fs_list (src/) 12 folders, 34 files" — never "Used fs_list" and
   // never a bare tool name. Computed at render, so persisted rows
   // saved before descriptors existed improve on reload too.
-  if (typeof toolDescriptor === "function") return toolDescriptor(row, { hidden: ctx?.cap === 0 || row.hidden });
+  if (typeof toolDescriptor === "function") {
+    const d = toolDescriptor(row, { hidden: ctx?.cap === 0 || row.hidden });
+    return row.parallelBatch && row.parallelSize > 1 ? `${d} · parallel ×${row.parallelSize}` : d;
+  }
   return row.name ? `${row.name} (details not loaded)` : "Tool call (name not saved)";
 }
 /** RESULT panel content by case, or null when there is no result to show

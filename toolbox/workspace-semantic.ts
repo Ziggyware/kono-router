@@ -7,7 +7,7 @@ import type { ToolSpec } from "./types.ts";
 
 const CODE = /\.(?:[cm]?[jt]s|[jt]sx)$/i;
 export const semanticTools: ToolSpec[] = [{
-  name: "fs_semantic", kind: "files", timeoutMs: 60000,
+  name: "fs_semantic", parallelizable: true, kind: "files", timeoutMs: 60000,
   description: "Resolve the JS/TS symbol at a 1-based line and column in the saved tenant workspace using TypeScript. Returns type, definitions, and binding-aware references with a workspace signature. Bounded to 120 source files and 2 MB; no external dependencies, runtime values, unsaved buffers, or edits. Results may be incomplete for unresolved modules and dynamic usage.",
   parameters: { type: "object", required: ["path", "line", "column"], additionalProperties: false, properties: {
     path: { type: "string", minLength: 1, maxLength: 500 }, line: { type: "integer", minimum: 1 }, column: { type: "integer", minimum: 1 },

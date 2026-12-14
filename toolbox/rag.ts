@@ -431,7 +431,7 @@ export const ragTools: ToolSpec[] = [
     },
   },
   {
-    name: "rag_search",
+    name: "rag_search", parallelizable: true,
     kind: "rag",
     aliases: [
       "search_index",
@@ -572,7 +572,7 @@ export const ragTools: ToolSpec[] = [
     },
   },
   {
-    name: "rag_collections",
+    name: "rag_collections", parallelizable: true,
     kind: "rag",
     aliases: ["list_collections", "index_stats", "rag_stats"],
     description:

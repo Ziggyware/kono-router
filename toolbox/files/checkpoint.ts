@@ -158,7 +158,7 @@ export const checkpointTools: ToolSpec[] = [
     },
   },
   {
-    name: "ws_checkpoint_list",
+    name: "ws_checkpoint_list", parallelizable: true,
     kind: "files",
     timeoutMs: 20_000,
     description: "List available workspace checkpoints, including automatic pre-restore safety checkpoints, newest first. Contents are not returned. Checkpoints expire after seven days and retention is limited.",
@@ -170,7 +170,7 @@ export const checkpointTools: ToolSpec[] = [
     },
   },
   {
-    name: "ws_checkpoint_diff",
+    name: "ws_checkpoint_diff", parallelizable: true,
     kind: "files",
     aliases: ["workspace_checkpoint_diff", "checkpoint_diff"],
     timeoutMs: 30_000,

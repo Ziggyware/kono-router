@@ -179,7 +179,7 @@ export const memoryTools: ToolSpec[] = [
     },
   },
   {
-    name: "memory_recall",
+    name: "memory_recall", parallelizable: true,
     kind: "memory",
     aliases: ["recall", "search_memory", "remember_search", "memory_search"],
     description:
@@ -363,7 +363,7 @@ export const memoryTools: ToolSpec[] = [
     },
   },
   {
-    name: "memory_graph",
+    name: "memory_graph", parallelizable: true,
     kind: "memory",
     aliases: ["knowledge_graph", "memory_link", "graph"],
     description:

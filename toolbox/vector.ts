@@ -53,7 +53,7 @@ export async function embedTexts(texts: string[]): Promise<{ vectors: Float32Arr
 
 export const embedTools: ToolSpec[] = [
   {
-    name: "embed",
+    name: "embed", parallelizable: true,
     kind: "vector",
     aliases: ["embeddings", "vectorize", "semantic_similarity", "cosine"],
     description:

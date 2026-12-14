@@ -32,7 +32,7 @@ const boundedOutput = { type: "object", properties: outputSchema, additionalProp
 
 export const codeIndexTools: ToolSpec[] = [
   {
-    name: "code_overview",
+    name: "code_overview", parallelizable: true,
     kind: "data",
     description: "Show the repository and feature map: indexed files, callables, routes, tests and size budgets. Start here to orient before broad code changes.",
     parameters: { type: "object", properties: outputSchema, additionalProperties: false },
@@ -40,7 +40,7 @@ export const codeIndexTools: ToolSpec[] = [
     run: (args, ctx) => queryIndex("code_overview", args, ctx),
   },
   {
-    name: "code_feature",
+    name: "code_feature", parallelizable: true,
     kind: "data",
     description: "Describe a feature with its source files, implementing functions, HTTP entry points, related features and tests. Accepts a feature id or natural-language description.",
     parameters: {
@@ -51,7 +51,7 @@ export const codeIndexTools: ToolSpec[] = [
     run: (args, ctx) => queryIndex("code_feature", { ...args, feature: stringArg(args, "feature") }, ctx),
   },
   {
-    name: "code_file",
+    name: "code_file", parallelizable: true,
     kind: "data",
     description: "Inspect a file card: purpose, size, related features, imports/importers, UI globals and load-order hazards, sections, and symbols with exact line ranges.",
     parameters: {
@@ -62,7 +62,7 @@ export const codeIndexTools: ToolSpec[] = [
     run: (args, ctx) => queryIndex("code_file", { ...args, path: stringArg(args, "path") }, ctx),
   },
   {
-    name: "code_query",
+    name: "code_query", parallelizable: true,
     kind: "data",
     description: "Search this repository's indexed functions, files, features and tests. Returns exact file:line locations and compact source context; index freshness and fingerprint are explicit.",
     parameters: {
@@ -79,7 +79,7 @@ export const codeIndexTools: ToolSpec[] = [
     run: (args, ctx) => queryIndex("code_query", { ...args, query: stringArg(args, "query", 1000) }, ctx),
   },
   {
-    name: "code_symbol",
+    name: "code_symbol", parallelizable: true,
     kind: "data",
     description: "Find a symbol by exact name or file#name. Returns signature, exact file:line span, callers/callees and optionally source within a 4 KiB limit.",
     parameters: {
@@ -90,7 +90,7 @@ export const codeIndexTools: ToolSpec[] = [
     run: (args, ctx) => queryIndex("code_symbol", { ...args, symbol: stringArg(args, "symbol") }, ctx),
   },
   {
-    name: "code_routes",
+    name: "code_routes", parallelizable: true,
     kind: "data",
     description: "Map HTTP routes to handler file:line, owning feature, and OpenAPI parity. An empty filter lists all routes.",
     parameters: {
@@ -101,7 +101,7 @@ export const codeIndexTools: ToolSpec[] = [
     run: (args, ctx) => queryIndex("code_routes", { ...args, filter: stringArg(args, "filter", 300) }, ctx),
   },
   {
-    name: "code_split_plan",
+    name: "code_split_plan", parallelizable: true,
     kind: "data",
     description: "Analyze coupling and call-graph edges in large files to suggest safe splits, or rank repository files by split opportunity. Reports section-level dependencies, shared state and external consumers.",
     parameters: {
@@ -112,7 +112,7 @@ export const codeIndexTools: ToolSpec[] = [
     run: (args, ctx) => queryIndex("code_split_plan", { ...args, path: stringArg(args, "path") }, ctx),
   },
   {
-    name: "code_dependencies",
+    name: "code_dependencies", parallelizable: true,
     kind: "data",
     description: "Trace a file's local dependencies or dependents to a bounded depth; shows imported names and distinguishes runtime from type-only edges. Use it before risky refactors.",
     parameters: {
@@ -129,7 +129,7 @@ export const codeIndexTools: ToolSpec[] = [
     run: (args, ctx) => queryIndex("code_dependencies", { ...args, path: stringArg(args, "path") }, ctx),
   },
   {
-    name: "code_tests",
+    name: "code_tests", parallelizable: true,
     kind: "data",
     description: "Find indexed tests associated with a feature, source file, symbol, or test-name query. Feature-linked results are hints, not proof of direct coverage.",
     parameters: {
@@ -144,7 +144,7 @@ export const codeIndexTools: ToolSpec[] = [
     run: (args, ctx) => queryIndex("code_tests", { ...args, target: stringArg(args, "target") }, ctx),
   },
   {
-    name: "code_audit",
+    name: "code_audit", parallelizable: true,
     kind: "data",
     description: "Report indexed structural findings: unused imports, UI load-order hazards, runtime cycles, routes missing from OpenAPI, oversized files, and features without linked tests. Optional path scopes file-level checks.",
     parameters: {
@@ -154,7 +154,7 @@ export const codeIndexTools: ToolSpec[] = [
     run: (args, ctx) => queryIndex("code_audit", { ...args, path: stringArg(args, "path") }, ctx),
   },
   {
-    name: "code_cycles",
+    name: "code_cycles", parallelizable: true,
     kind: "data",
     description: "Report runtime import cycles and classic-script load-order hazards from the repository index.",
     parameters: boundedOutput,

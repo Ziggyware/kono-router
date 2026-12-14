@@ -144,7 +144,7 @@ async function callPeer(peer: Peer, method: string, params: Json, ctx: ToolConte
 }
 
 export const peerTools: ToolSpec[] = [{
-  name: "peer_list", kind: "mesh", admin: true,
+  name: "peer_list", parallelizable: true, kind: "mesh", admin: true,
   description: "List operator-configured MCP and A2A peers and supported methods. Does not contact the peers or expose endpoint URLs or credentials.",
   parameters: { type: "object", properties: {}, additionalProperties: false },
   run: () => ({ peers: parsePeerConfig(Deno.env.get("KONO_PROTOCOL_PEERS")).map((peer) => ({ name: peer.name, protocol: peer.protocol, methods: ALLOWED[peer.protocol] })) }),

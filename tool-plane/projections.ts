@@ -181,6 +181,7 @@ export function toolPreamble(names?: string[]): string {
     `Available: ${tools.join(", ")}.`,
     "Call them with a single valid JSON object of arguments; the router executes them and returns the result as a tool message.",
     "Prefer tools to guessing: web_search/web_fetch for current facts, fs_* for durable files, memory_* across conversations, rag_* for large documents, calculate/data/time/crypto for exact computation.",
+    "Batch independent read-only calls (web_search, web_fetch, fs_read, fs_list, fs_grep, rag_search, memory_recall, calculate) in ONE round — the router runs them in parallel. Never serialize independent searches or reads one per round; only sequence calls that depend on an earlier result or mutate state.",
     ...(tools.some((name) => name.startsWith("code_")) ? [
       "For saved workspace JS/TS bindings, use fs_semantic for type-aware definitions and references; check the workspace signature and limitations. For repository code questions, start with code_overview; use code_query for semantic search, code_feature for feature-to-code/test mapping, code_file for file structure, code_symbol for definitions and callers/callees, code_dependencies for import impact, code_tests for related test cases, code_routes for endpoint-to-handler mapping, code_split_plan for safe module boundaries, code_audit for indexed structural findings, and code_cycles for runtime/UI load-order hazards. Check index freshness and fingerprint before relying on cached results; feature-linked tests are hints, not proof of direct coverage.",
     ] : []),

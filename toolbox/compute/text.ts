@@ -19,7 +19,7 @@ import {
 
 export function textTool(): ToolSpec {
   return {
-    name: "text",
+    name: "text", parallelizable: true,
     kind: "text",
     aliases: [
       "text_tools",

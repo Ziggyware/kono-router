@@ -367,18 +367,24 @@ export async function executeTool(name: string, rawArgs: unknown, options: Execu
 
 
 
-/** Execute several calls at once (parallel tool calls), preserving order. */
-// Tools that read or write tenant state. A batch may legitimately be
-// `fs_write` then `fs_read` (or `memory_write` then `memory_recall`), so these
-// run in call order while purely functional calls stay parallel.
-// Workspace checks, app runs/tests and agent teams read (or write) the same
-// files, so a batch like fs_write + ws_check sees the write.
+/** Execute several calls in one round, preserving result order.
+ *
+ *  Scheduling: calls whose tool is marked `parallelizable` (read-only /
+ *  idempotent — see ToolSpec) run concurrently in segments, capped by
+ *  KONO_TOOL_PARALLEL_MAX. Every unmarked call is a SERIAL BARRIER: it
+ *  runs alone, after all earlier calls finished and before any later
+ *  call starts, so `fs_write` then `fs_read` (or `memory_write` then
+ *  `memory_recall`) still sees the write. Results are returned in
+ *  original call order regardless of completion order; one call's
+ *  error/timeout never cancels its batch-mates (executeTool already
+ *  isolates per-call failures into its result). */
+// Tools that read or write tenant state (guard bookkeeping: identical
+// stateful calls are never replayed from cache).
 const STATEFUL_TOOL = /^(?:fs_|memory_|rag_|ws_|app_|clipboard$|task$|agent_team$|agent_workflow$|durable_workflow_|eval_agents$)/;
 
 
 
-/** True when a call reads or writes tenant state and must keep call order
- *  relative to other stateful calls in the same batch. Forged (dynamic)
+/** True when a call reads or writes tenant state. Forged (dynamic)
  *  tools run operator code with kv/fetch access, so any of them may read or
  *  write tenant state regardless of its name — resolve the name the same way
  *  executeTool does, so the classification matches what will actually run. */
@@ -389,16 +395,45 @@ export function isStatefulTool(name: string): boolean {
 
 
 
+/** True when the resolved tool is marked parallelizable. Dynamic/forged
+ *  tools are never parallelizable, whatever their spec claims. */
+export function isParallelizableTool(name: string, namespace?: string): boolean {
+  const tool = resolveTool(name, namespace).tool;
+  return tool?.parallelizable === true && tool.dynamic !== true;
+}
+
+
+
+export interface ToolBatchMeta {
+  /** Shared by every call in one concurrent segment. */
+  id: string;
+  /** Calls in the segment (>1 only; serial calls carry no batch). */
+  size: number;
+  started_at: number;
+  ended_at: number;
+}
+
+export type ToolCallResult = {
+  id?: string;
+  name: string;
+  execution: ToolExecution;
+  batch?: ToolBatchMeta;
+  started_at: number;
+  ended_at: number;
+};
+
+let batchSeq = 0;
+
 export async function executeToolCalls(
   calls: Array<{ id?: string; name?: string; arguments?: unknown }>,
   options: ExecuteOptions = {},
-): Promise<Array<{ id?: string; name: string; execution: ToolExecution }>> {
-  let tail: Promise<unknown> = Promise.resolve();
-  let next = 0;
-  const results: Array<{ id?: string; name: string; execution: ToolExecution } | undefined> = new Array(calls.length);
-  const runOne = async (index: number): Promise<void> => {
+): Promise<ToolCallResult[]> {
+  const cap = Math.max(1, Math.min(MAX_TOOL_CALLS_PER_BATCH, operationalNumber("KONO_TOOL_PARALLEL_MAX")));
+  const results: Array<ToolCallResult | undefined> = new Array(calls.length);
+  const runOne = async (index: number, batch?: { id: string; size: number }): Promise<void> => {
     const call = calls[index];
     const name = call.name ?? "";
+    const started_at = Date.now();
     if (index >= MAX_TOOL_CALLS_PER_BATCH) {
       const execution: ToolExecution = {
         ok: false,
@@ -407,57 +442,78 @@ export async function executeToolCalls(
         error: `tool batch exceeds the ${MAX_TOOL_CALLS_PER_BATCH}-call limit`,
         ms: 0,
       };
-      results[index] = { id: call.id, name: execution.tool ?? name, execution };
+      results[index] = { id: call.id, name: execution.tool ?? name, execution, started_at, ended_at: started_at };
       return;
     }
-    const run = async () => {
-      const execution = await executeTool(name, call.arguments, options);
-      results[index] = { id: call.id, name: execution.tool ?? (normalizeToolName(name) || name), execution };
-      // RAG hook (Packet 3): index the call + its result as one unit.
-      // Fire-and-forget — ingestToolCall only enqueues and never throws,
-      // and a dead embedder must never fail the call. Skipped without a
-      // runId (nothing to link the call to) and for BATCH_LIMIT pseudo
-      // results (a batch-shape artifact, not a tool outcome). Result text
-      // comes from toolResultContent(), already capped at 64 KiB.
-      if (options.runId && !("code" in execution && execution.code === "BATCH_LIMIT")) {
-        try {
-          const code = "code" in execution ? execution.code : undefined;
-          ingestToolCall({
-            namespace: options.caps?.namespace ?? "shared",
-            runId: options.runId,
-            call: {
-              id: call.id,
-              name: results[index]!.name,
-              arguments: call.arguments,
-            },
-            result: {
-              ok: execution.ok,
-              text: toolResultContent(execution),
-              ms: execution.ms,
-              ...(code ? { code } : {}),
-            },
-          });
-        } catch {
-          // Indexing must never fail a tool call.
-        }
+    const execution = await executeTool(name, call.arguments, options);
+    const ended_at = Date.now();
+    results[index] = {
+      id: call.id,
+      name: execution.tool ?? (normalizeToolName(name) || name),
+      execution,
+      started_at,
+      ended_at,
+      ...(batch ? { batch: { ...batch, started_at, ended_at } } : {}),
+    };
+    // RAG hook (Packet 3): index the call + its result as one unit.
+    // Fire-and-forget — ingestToolCall only enqueues and never throws,
+    // and a dead embedder must never fail the call. Skipped without a
+    // runId (nothing to link the call to) and for BATCH_LIMIT pseudo
+    // results (a batch-shape artifact, not a tool outcome). Result text
+    // comes from toolResultContent(), already capped at 64 KiB.
+    if (options.runId && !("code" in execution && execution.code === "BATCH_LIMIT")) {
+      try {
+        const code = "code" in execution ? execution.code : undefined;
+        ingestToolCall({
+          namespace: options.caps?.namespace ?? "shared",
+          runId: options.runId,
+          call: { id: call.id, name: results[index]!.name, arguments: call.arguments },
+          result: {
+            ok: execution.ok,
+            text: toolResultContent(execution),
+            ms: execution.ms,
+            ...(code ? { code } : {}),
+          },
+        });
+      } catch {
+        // Indexing must never fail a tool call.
+      }
+    }
+  };
+  // Segment walk: maximal runs of parallelizable calls execute
+  // concurrently (worker pool at the cap); a serial call is a barrier
+  // awaited alone between segments.
+  let i = 0;
+  while (i < calls.length) {
+    if (!isParallelizableTool(calls[i].name ?? "", options.caps?.namespace)) {
+      await runOne(i);
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j < calls.length && isParallelizableTool(calls[j].name ?? "", options.caps?.namespace)) j++;
+    const size = j - i;
+    const batch = size > 1 ? { id: `pb-${++batchSeq}`, size } : undefined;
+    if (batch) {
+      options.event?.("tool_parallel_batch", {
+        batch_id: batch.id,
+        size,
+        cap,
+        tools: calls.slice(i, j).map((c) => normalizeToolName(c.name ?? "")).join(","),
+      });
+    }
+    let next = i;
+    const worker = async () => {
+      while (true) {
+        const index = next++;
+        if (index >= j) return;
+        await runOne(index, batch);
       }
     };
-    if (!isStatefulTool(name)) await run();
-    else {
-      const ordered = tail.then(run);
-      tail = ordered.catch(() => undefined);
-      await ordered;
-    }
-  };
-  const worker = async () => {
-    while (true) {
-      const index = next++;
-      if (index >= calls.length) return;
-      await runOne(index);
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(MAX_PARALLEL_TOOL_CALLS, calls.length) }, worker));
-  return results as Array<{ id?: string; name: string; execution: ToolExecution }>;
+    await Promise.all(Array.from({ length: Math.min(cap, size) }, worker));
+    i = j;
+  }
+  return results as ToolCallResult[];
 }
 
 

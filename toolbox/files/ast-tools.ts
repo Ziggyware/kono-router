@@ -78,7 +78,7 @@ function clipUtf8(
 
 export const astFileTools: ToolSpec[] = [
   {
-    name: "fs_outline",
+    name: "fs_outline", parallelizable: true,
     kind: "files",
     aliases: ["file_outline", "outline_file", "fs_symbols"],
     timeoutMs: 20_000,
@@ -168,7 +168,7 @@ export const astFileTools: ToolSpec[] = [
     },
   },
   {
-    name: "fs_read_symbol",
+    name: "fs_read_symbol", parallelizable: true,
     kind: "files",
     aliases: ["read_symbol", "fs_symbol_read"],
     timeoutMs: 30_000,
@@ -226,7 +226,7 @@ export const astFileTools: ToolSpec[] = [
     },
   },
   {
-    name: "fs_find_refs",
+    name: "fs_find_refs", parallelizable: true,
     kind: "files",
     aliases: ["find_references", "fs_refs"],
     timeoutMs: 30_000,

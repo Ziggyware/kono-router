@@ -115,6 +115,15 @@ export interface ToolSpec {
   argAliases?: Record<string, string>;
   /** Pure function of its arguments and the injected store — cacheable. */
   deterministic?: boolean;
+  /** Safe to run concurrently with other parallelizable calls in the same
+   *  round. MARKING RULE: mark only read-only / idempotent tools whose
+   *  result cannot depend on another call in the batch having run first
+   *  (web_search, fs_read, rag_search, calculate…). Anything that mutates
+   *  tenant state, depends on call order, or multiplexes read+write ops
+   *  behind one name (http_request, task, clipboard) stays unmarked and
+   *  acts as a serial barrier. Default false. Forged/dynamic tools are
+   *  never parallelizable — operator code may touch kv/fetch. */
+  parallelizable?: boolean;
   /** Requires the admin secret to execute over HTTP. */
   admin?: boolean;
   /** Created at runtime by the forge (persisted in KV, not from source). */
