@@ -277,15 +277,67 @@ $("#ws-zip")?.addEventListener("click", async () => {
     toast(`downloaded ${files.length} file(s)`);
   } catch (e) { toast("zip failed: " + e.message, true); }
 });
-$("#ws-import-btn")?.addEventListener("click", () => $("#ws-import").click());
-$("#ws-import")?.addEventListener("change", async (e) => {
-  const files = [...(e.target.files ?? [])];
-  e.target.value = "";
-  let done = 0;
-  for (const file of files) {
-    try { await wsExec("fs_write", { path: file.name, content: await file.text() }); done++; } catch { /* counted below */ }
+// Upload files, folders, and zip archives (user Dec 14). Zip is unpacked
+// in-browser (stored + deflate via DecompressionStream, no dependency);
+// folder uploads preserve relative paths.
+async function unzipEntries(file) {
+  const buf = new Uint8Array(await file.arrayBuffer());
+  const dv = new DataView(buf.buffer);
+  let eocd = -1;
+  for (let i = buf.length - 22; i >= 0; i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error("not a zip file");
+  const count = dv.getUint16(eocd + 10, true);
+  let off = dv.getUint32(eocd + 16, true);
+  const out = [];
+  for (let n = 0; n < count; n++) {
+    if (dv.getUint32(off, true) !== 0x02014b50) break;
+    const method = dv.getUint16(off + 10, true);
+    const size = dv.getUint32(off + 20, true);
+    const nameLen = dv.getUint16(off + 28, true);
+    const extraLen = dv.getUint16(off + 30, true);
+    const commentLen = dv.getUint16(off + 32, true);
+    const localOff = dv.getUint32(off + 42, true);
+    const name = new TextDecoder().decode(buf.subarray(off + 46, off + 46 + nameLen));
+    off += 46 + nameLen + extraLen + commentLen;
+    if (name.endsWith("/") || name.includes("__MACOSX")) continue;
+    const lNameLen = dv.getUint16(localOff + 26, true);
+    const lExtraLen = dv.getUint16(localOff + 28, true);
+    const dataStart = localOff + 30 + lNameLen + lExtraLen;
+    const comp = buf.subarray(dataStart, dataStart + size);
+    let bytes;
+    if (method === 0) bytes = comp;
+    else if (method === 8) {
+      const stream = new Blob([comp]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+    } else continue;
+    out.push({ path: name, text: new TextDecoder().decode(bytes) });
   }
-  toast(done ? `imported ${done} file(s) into the workspace` : "nothing imported", !done);
+  return out;
+}
+async function importUploads(files) {
+  let done = 0, failed = 0;
+  for (const file of files) {
+    try {
+      if (/\.zip$/i.test(file.name)) {
+        for (const entry of await unzipEntries(file)) {
+          try { await wsExec("fs_write", { path: entry.path, content: entry.text }); done++; } catch { failed++; }
+        }
+      } else {
+        await wsExec("fs_write", { path: file.webkitRelativePath || file.name, content: await file.text() });
+        done++;
+      }
+    } catch { failed++; }
+  }
+  toast(done ? `imported ${done} file(s)${failed ? `, ${failed} failed` : ""}` : "nothing imported", !done);
   wsRefresh();
-});
+}
+$("#ws-import-btn")?.addEventListener("click", () => $("#ws-import").click());
+$("#ws-import-dir-btn")?.addEventListener("click", () => $("#ws-import-dir").click());
+for (const id of ["#ws-import", "#ws-import-dir"]) {
+  $(id)?.addEventListener("change", async (e) => {
+    const files = [...(e.target.files ?? [])];
+    e.target.value = "";
+    if (files.length) await importUploads(files);
+  });
+}
 

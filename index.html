@@ -1195,8 +1195,10 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
         <div class="row" style="margin-bottom:6px"><span class="lbl">Local development</span></div>
         <div class="row" style="gap:8px">
           <button class="btn q" id="ws-zip">Download workspace (.zip)</button>
-          <button class="btn q" id="ws-import-btn">Import files…</button>
-          <input type="file" id="ws-import" multiple hidden>
+          <button class="btn q" id="ws-import-btn">Import files / zip…</button>
+          <button class="btn q" id="ws-import-dir-btn">Import folder…</button>
+          <input type="file" id="ws-import" multiple accept=".zip,application/zip,*/*" hidden>
+          <input type="file" id="ws-import-dir" webkitdirectory hidden>
         </div>
         <div class="dim" style="font-size:11.5px;margin-top:5px">Download the zip to develop locally, then import edited files back — or keep everything in sync through GitHub instead.</div>
       </div>
