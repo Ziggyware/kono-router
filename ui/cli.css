@@ -126,3 +126,5 @@ p { margin:.4em 0; }
 /* Inspiration cards compact */
 .prompt-icon svg, [class*="prompt"] svg { width:20px !important; height:20px !important; }
 button[data-p] { display:flex; align-items:center; gap:10px; width:100%; padding:10px 14px; margin:4px 0; border-radius:0; text-align:left; }
+/* Empty-state hero removed; chat fills screen */
+.empty-hero, .hero, [class*="inspiration"], [class*="thinking-space"] { display:none !important; }
