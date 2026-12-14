@@ -265,7 +265,7 @@ function editorAdornAttach(ed, path) {
     const items = [];
     const match = ed.selectionStart === ed.selectionEnd ? editorBracketMatch(tokens, caret) : null;
     if (match) items.push({ start: match[0], end: match[0] + 1, cls: "is-match" }, { start: match[1], end: match[1] + 1, cls: "is-match" });
-    for (const o of editorFindOccurrences(ed.value, tokens, ed.selectionStart)) items.push({ ...o, cls: "is-occurrence" });
+    // Occurrence boxes removed (user Dec 14): visual noise, no signal.
     if (rulesEnabled() && typeof globalThis.editorRulesRun === "function") {
       if (findingsSource !== ed.value || findingsConfig !== config) {
         findings = globalThis.editorRulesRun(ed.value, path, config);
@@ -278,7 +278,7 @@ function editorAdornAttach(ed, path) {
     const style = getComputedStyle(ed);
     const cw = charWidth(style);
     const tabSize = Math.max(1, parseInt(style.tabSize) || 2);
-    const showGuides = pref("editorIndentGuides", true) !== false;
+    const showGuides = pref("editorIndentGuides", false) === true; // off by default (user Dec 14)
     guides.style.display = showGuides ? "" : "none";
     if (showGuides) placeGuides(tabSize, style);
     const evaluated = editorEvaluateAt(ed.value, tokens, caret);

@@ -27,3 +27,12 @@ a { color:var(--acc); }
 #cli-hud .hud-body { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #cli-hud .hud-dots { color:var(--dim); letter-spacing:2px; }
 body { padding-bottom:26px; }
+/* Editor clean-up (user Dec 14): bright readable tokens on black,
+   no yellow dashes, no blue rectangles. */
+#wsp-ed { --editor-bg:#050607; --editor-fg:#e8eaed; --editor-key:#ff7b72; --editor-str:#a5d6ff; --editor-num:#79c0ff; --editor-comment:#8b949e; --editor-fn:#d2a8ff; --editor-type:#ffa657; }
+#wsp-ed .wi-hl { background:#050607 !important; color:#e8eaed !important; }
+.wi-guide { display:none !important; }
+.wi-adorn-box.is-occurrence { display:none !important; }
+.wi-adorn-box.is-match { background:transparent !important; outline:none !important; border-bottom:2px solid var(--acc); }
+.wi-adorn-box.is-diag-warning { border-bottom:1px solid #d29922 !important; }
+.wi-adorn-box.is-diag-error { border-bottom:1px solid #f85149 !important; }
