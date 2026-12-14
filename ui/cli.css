@@ -75,3 +75,9 @@ h1, h2, h3 { letter-spacing:-.01em; line-height:1.25; }
 #thread .msg { font-size:14.5px; }
 #thread .tl-row, #thread .sr-row { font-size:12px; color:var(--dim); padding:3px 10px; }
 #thread .msg p { margin:.4em 0; }
+/* Re-imagined chat: prose primary, machinery subordinate */
+#thread .msg { border-left:0; padding:14px 4px; }
+#thread .msg.user { color:#e8f5e9; }
+#thread .msg.user::before { content:"> "; color:var(--acc); font-weight:700; }
+#thread .msg:not(.user)::before { content:"$ "; color:var(--blue); font-weight:700; }
+#thread .tl-row, #thread .sr-row { margin-left:18px; border-left:1px solid var(--line); }
