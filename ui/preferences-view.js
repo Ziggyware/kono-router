@@ -40,12 +40,12 @@ for (const [key, rule] of Object.entries(PREFERENCES)) {
     }
   });
   row.append(copy, input);
-  (rule.group === "how-it-works" ? $("#how-preference-fields") : rule.group === "appearance" ? $("#appearance-preference-fields") : rule.group === "components" ? $("#component-preference-fields") : rule.group === "source" ? $("#source-preference-fields") : rule.group === "editor" ? $("#editor-preference-fields") : preferenceFields).append(row);
+  (rule.group === "how-it-works" ? $("#how-preference-fields") : rule.group === "appearance" ? $("#appearance-preference-fields") : rule.group === "components" ? $("#component-preference-fields") : rule.group === "source" ? $("#source-preference-fields") : rule.group === "editor" ? $("#editor-preference-fields") : preferenceFields)?.append(row);
 }
 function persistPreferences(group) {
   const saved = store.set("preferences", preferences);
   const status = { appearance: '#appearance-preference-status', components: '#component-preference-status', editor: '#editor-preference-status', source: '#source-preference-status' }[group] || '#preference-status';
-  $(status).textContent = saved ? "Saved on this device." : "Not saved: browser storage is unavailable. Changes apply until reload.";
+  const _st=$(status); if(_st) _st.textContent = saved ? "Saved on this device." : "Not saved: browser storage is unavailable. Changes apply until reload.";
 }
 function applyPreferences() {
   globalThis.improvementSettings?.();

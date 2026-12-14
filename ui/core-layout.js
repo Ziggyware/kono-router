@@ -59,6 +59,7 @@ function dragShield(axis, move, done, handle, pointerId) {
 // One splitter primitive: pointer drag (shielded), arrows
 // (shift = coarse), Home/End to the limits, double-click to the default.
 function splitter(handle, { axis, get, set, min, max, reset, layout = wspLayout, save = wspSave }) {
+  if (!handle) return;
   const apply = (v) => { set(Math.round(Math.min(max(), Math.max(min(), v)))); layout(); };
   handle.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;

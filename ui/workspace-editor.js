@@ -94,6 +94,7 @@ function wspSelect(path, { focus = false } = {}) {
 }
 function wspInspect() {
   const box = $("#wsp-insp");
+  if (!box) return;
   const sel = wsp.sel;
   const ask = wsp.ask ? `<div class="wi-row"><input id="wi-in" spellcheck="false" aria-label="${esc(wsp.ask.label)}" placeholder="${esc(wsp.ask.label)}" value="${esc(wsp.ask.value ?? "")}"><button id="wi-ok">${esc(wsp.ask.verb)}</button><button id="wi-no">cancel</button></div>` : "";
   if (!sel || (sel.endsWith("/") && !wsFiles.some((f) => f.path.startsWith(sel)))) {
