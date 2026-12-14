@@ -14,6 +14,9 @@ COPY . .
 # --prod: jsdom and other devDependencies are test-only and stay out of
 # the runtime image.
 RUN rm -rf node_modules && deno install --prod
+# Prebuild the code index so the first code_* tool call hits cache
+# instead of a 40s AST rebuild on the free-tier host.
+RUN deno task index || true
 
 # The app binds $PORT when the host assigns one, else 8000 (main.ts).
 CMD ["deno", "task", "start"]

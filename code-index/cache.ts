@@ -124,6 +124,13 @@ async function loadEngineOnce(
   const sources = sourceMapFromCollected(collected.files);
   if (!opts.rebuild) {
     const last = lastEngineByRoot.get(root);
+    // Stale-while-revalidate (user Dec 14: code_overview took 40s after
+    // a deploy): a fingerprint change never blocks the caller on a
+    // full AST rebuild — serve the last engine, rebuild in background.
+    if (last && last.engine.data.fingerprint !== fingerprint) {
+      void loadEngine(root, { rebuild: true }).catch(() => undefined);
+      return { ...last.engine, sources, fromCache: true };
+    }
     if (last?.engine.data.fingerprint === fingerprint && await cacheStamp(root) === last.cacheStamp) {
       last.engine.data.commit = collected.commit;
       return { ...last.engine, sources, fromCache: true };
