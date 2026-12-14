@@ -34,6 +34,7 @@ function wspRows() {
 const wspSize = (b) => b >= 1048576 ? (b / 1048576).toFixed(1) + "M" : b >= 1024 ? (b / 1024).toFixed(1) + "k" : b + "B";
 function wspRenderTree() {
   const tree = $("#wsp-tree");
+  if (!tree) return;
   const rows = wspRows();
   wsp.rows = rows;
   const entry = wspEntry();
@@ -46,7 +47,7 @@ function wspToggleDir(path, open) {
   if (open ?? wsp.collapsed.has(path)) wsp.collapsed.delete(path); else wsp.collapsed.add(path);
   wspSave(); wspRenderTree();
 }
-$("#wsp-tree").addEventListener("click", (e) => {
+$("#wsp-tree")?.addEventListener("click", (e) => {
   const menu = e.target.closest("[data-file-menu]");
   if (menu) { e.stopPropagation(); globalThis.wspKit?.fileMenu?.(menu.dataset.fileMenu); return; }
   const b = e.target.closest(".tr");
@@ -56,13 +57,13 @@ $("#wsp-tree").addEventListener("click", (e) => {
   if (wsp.sel === p || e.target.closest(".tw")) wspToggleDir(p);
   wspSelect(p);
 });
-$("#wsp-tree").addEventListener("contextmenu", (e) => {
+$("#wsp-tree")?.addEventListener("contextmenu", (e) => {
   const b = e.target.closest(".tr");
   if (!b) return;
   e.preventDefault();
   globalThis.wspKit?.fileMenu?.(b.dataset.p);
 });
-$("#wsp-tree").addEventListener("keydown", (e) => {
+$("#wsp-tree")?.addEventListener("keydown", (e) => {
   const rows = wsp.rows ?? [];
   if (!rows.length) return;
   const i = rows.findIndex((r) => r.path === wsp.sel);
@@ -180,19 +181,19 @@ function wspChoosePane(tab) {
 }
 $("#wsp-show-code")?.addEventListener("click", () => wspChoosePane("edit"));
 $("#wsp-show-preview")?.addEventListener("click", () => wspChoosePane("preview"));
-$("#wsp-tabs").addEventListener("click", (e) => {
+$("#wsp-tabs")?.addEventListener("click", (e) => {
   const t = e.target.closest("[data-t]")?.dataset.t;
   if (t === "close") wspCloseFile();
   else if (t) wspTab(t);
 });
-$("#wsp-tabs").addEventListener("keydown", (e) => {
+$("#wsp-tabs")?.addEventListener("keydown", (e) => {
   if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
   e.preventDefault();
   wspTab(wsp.tab === "preview" ? "edit" : "preview");
   $(`#wsp-tabs [aria-selected="true"]`)?.focus();
 });
 // Configurable split panel: tab / vertical / horizontal, persisted.
-$("#wsp-layout").addEventListener("change", () => {
+$("#wsp-layout")?.addEventListener("change", () => {
   store.set("wsp.layout", wspPaneMode());
   wspPanes();
   if (wspPreviewVisible()) wspBuild();
@@ -312,7 +313,7 @@ function wspRenderEditor(force = false) {
     lines.detach(); detachCompletion(); detachCtxMenu(); adorn.detach();
   };
 }
-$("#wsp-ed").addEventListener("click", (e) => {
+$("#wsp-ed")?.addEventListener("click", (e) => {
   const menuBtn = e.target.closest("#wi-menu-btn");
   const menu = $("#wi-menu", $("#wsp-ed"));
   const closeMenu = () => { if (menu) menu.hidden = true; $("#wi-menu-btn")?.setAttribute("aria-expanded", "false"); };
@@ -345,7 +346,7 @@ $("#wsp-ed").addEventListener("click", (e) => {
   else if (a === "actions") { const ed = $("#wi-ed"); if (ed) globalThis.kitSmartActions?.(ed, wsp.editing); }
 });
 
-$("#wsp-ed").addEventListener("keydown", (e) => {
+$("#wsp-ed")?.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   const menu = $("#wi-menu", $("#wsp-ed"));
   if (menu && !menu.hidden) {

@@ -128,7 +128,7 @@
   setInterval(() => {
     const msgs = document.querySelectorAll("#thread .msg");
     const last = msgs[msgs.length - 1];
-    if (last && panel.parentElement !== last) last.append(panel);
+    if (last && panel && panel.parentElement !== last) last.append(panel);
     if (body && !body.textContent && last) body.textContent = (last.textContent || "").slice(-2000);
   }, 1500);
 })();

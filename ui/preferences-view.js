@@ -119,7 +119,7 @@ for (const [id, group] of [['#reset-appearance-preferences', 'appearance'], ['#r
     preferences = parsePreferences(next); persistPreferences(group); applyPreferences();
   });
 }
-$("#reset-preferences").addEventListener("click", () => {
+$("#reset-preferences")?.addEventListener("click", () => {
   preferences = parsePreferences(null);
   persistPreferences();
   applyPreferences();

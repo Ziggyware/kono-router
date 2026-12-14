@@ -215,7 +215,7 @@ async function wiDiagnostics() {
   wiShowResults(`diagnostics — ${rows.length} item(s) · build-time + run-time`, rows.slice(0, 300));
   if (!rows.length) toast("clean: no build-time or run-time diagnostics");
 }
-$("#wsp-insp").addEventListener("click", (e) => {
+$("#wsp-insp")?.addEventListener("click", (e) => {
   if (e.target.id === "wi-ok") { wspAskApply(); return; }
   if (e.target.id === "wi-no") { wsp.ask = null; wspInspect(); return; }
   const a = e.target.closest("[data-a]")?.dataset.a;
