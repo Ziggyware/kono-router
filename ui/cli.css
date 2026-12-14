@@ -96,3 +96,7 @@ h1, h2, h3 { letter-spacing:-.01em; line-height:1.25; }
 [data-text-view="collapsed"] .md { display:none; }
 [data-text-view="expanded"] .md, .md { max-height:none; }
 .msg .md { display:block; color:var(--text); }
+/* Tool rows compact, no giant boxes */
+#thread .tl-row, #thread .sr-row { display:flex; align-items:center; gap:8px; min-height:0; padding:4px 10px; }
+#thread .tl-row svg, #thread .sr-row svg, #thread .msg svg { width:16px; height:16px; flex:none; }
+#thread .msg .card, #thread .msg [class*="tool"] { min-height:0; }
