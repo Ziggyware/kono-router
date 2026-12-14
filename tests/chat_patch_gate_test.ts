@@ -48,12 +48,16 @@ Deno.test("patch gate: only fs_patch/fs_write are held; reads and deletes are no
   assert(!isPatchGateTool("fs_move"));
 });
 
-Deno.test("patch gate: opt-in is explicit — only kono_patch_approval:true enables it", () => {
-  assert(patchGateEnabled({ kono_patch_approval: true }));
+Deno.test("patch gate: never asks by default — operator env + caller opt-in both required", () => {
+  assert(!patchGateEnabled({ kono_patch_approval: true }), "default: never ask");
+  Deno.env.set("KONO_PATCH_APPROVAL", "1");
+  try {
+    assert(patchGateEnabled({ kono_patch_approval: true }));
   assert(!patchGateEnabled({}));
   assert(!patchGateEnabled({ kono_patch_approval: false }));
-  assert(!patchGateEnabled({ kono_patch_approval: "yes" }));
-  assert(!patchGateEnabled(null));
+    assert(!patchGateEnabled({ kono_patch_approval: "yes" }));
+    assert(!patchGateEnabled(null));
+  } finally { Deno.env.delete("KONO_PATCH_APPROVAL"); }
 });
 
 Deno.test("patch gate: preview is a real dry_run — diff returned, file untouched", async () => {

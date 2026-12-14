@@ -1,0 +1,63 @@
+/* Linear-style single surface (user Dec 14 07:41 CST): one continuous
+   canvas, not separate frames. Frameless, hairline dividers only,
+   refined type, muted accent, semantic color only. Loaded last. */
+#v-chat {
+  --ln-bg: #08090a;
+  --ln-fg: #e6e7e9;
+  --ln-mid: #9a9da6;
+  --ln-dim: #62666f;
+  --ln-line: rgba(255,255,255,.07);
+  --ln-accent: #7c7cf4;
+  background: var(--ln-bg);
+  color: var(--ln-fg);
+  font-family: Inter, -apple-system, "Segoe UI", Roboto, sans-serif;
+  letter-spacing: -0.011em;
+}
+#v-chat .chat { background: transparent; }
+#v-chat .chat .msg {
+  border: 0; border-radius: 0; box-shadow: none; background: transparent;
+  border-bottom: 1px solid var(--ln-line);
+  padding: 18px 20px;
+}
+#v-chat .chat .tl-card,
+#v-chat .chat details.rs,
+#v-chat .chat .tl-panel,
+#v-chat .chat .degraded-note,
+#v-chat .chat .error-block {
+  border: 0; border-radius: 0; box-shadow: none; background: transparent;
+}
+#v-chat .chat .tl-panel { border-left: 1px solid var(--ln-line); }
+#v-chat .chat .md { font-size: 15px; line-height: 1.65; color: var(--ln-fg); }
+#v-chat .chat .meta, #v-chat .chat .foot {
+  color: var(--ln-dim); font-size: 11.5px; letter-spacing: .01em;
+}
+#v-chat .chat button.tl-row-btn,
+#v-chat .chat button.tl-call-btn,
+#v-chat .chat .sr-row,
+#v-chat .chat .sr-summary,
+#v-chat .chat .tv-title,
+#v-chat .chat .tv-tab {
+  border-radius: 6px; color: var(--ln-mid);
+  font-family: "SF Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 12px;
+}
+#v-chat .chat button.tl-row-btn:hover,
+#v-chat .chat button.tl-call-btn:hover,
+#v-chat .chat .sr-summary:hover,
+#v-chat .chat .tv-title:hover,
+#v-chat .chat .tv-tab:hover { background: rgba(255,255,255,.04); color: var(--ln-fg); }
+#v-chat .chat .tv-tab { border-top: 1px solid var(--ln-line); }
+#v-chat .chat a { color: var(--ln-accent); text-decoration: none; }
+#v-chat .chat a:hover { text-decoration: underline; }
+#v-chat .chat code, #v-chat .chat pre {
+  background: rgba(255,255,255,.04); border: 0; border-radius: 6px;
+}
+#v-chat .chat .tl-chev, #v-chat .chat .sr-chev { color: var(--ln-dim); }
+#v-chat .chat-topbar, #v-chat .chat-composer {
+  border: 0; border-bottom: 1px solid var(--ln-line);
+  background: transparent; box-shadow: none; backdrop-filter: none;
+}
+#v-chat .chat-composer { border-bottom: 0; border-top: 1px solid var(--ln-line); }
+@media (max-width: 640px) {
+  #v-chat .chat .msg { padding: 14px 14px; }
+}

@@ -12,7 +12,10 @@ Deno.test("lavish overlay loads after every other stylesheet", () => {
   assert(lavish > 0, "lavish.css is loaded");
   const sheets = [...html.matchAll(/<link rel="stylesheet" href="\/ui\/[^"]+">/g)];
   assert(sheets.length > 1, "other stylesheets exist");
-  assert(sheets[sheets.length - 1].index === lavish, "lavish.css is last");
+  // Linear single-surface (Dec 14) loads after lavish by design.
+  const linear = html.indexOf('<link rel="stylesheet" href="/ui/chat-linear.css">');
+  assert(linear > lavish, "chat-linear.css loads after lavish");
+  assert(sheets[sheets.length - 1].index === linear, "chat-linear.css is last");
 });
 Deno.test("lavish keeps tap targets, compact events, no sideways scroll", () => {
   assert(/#nav button \{[^}]*min-height: 44px/.test(css), "nav targets 44px");

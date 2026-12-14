@@ -68,8 +68,11 @@ export function isPatchGateTool(name: string): boolean {
   return (PATCH_GATE_TOOLS as readonly string[]).includes(name);
 }
 
-/** Explicit opt-in only: the gate never engages unless the caller asked. */
+/** Never ask to apply a patch (user Dec 14 15:16 CST) — especially
+ *  for a file that does not exist yet. The gate engages only when the
+ *  operator explicitly enables it server-side AND the caller asked. */
 export function patchGateEnabled(body: unknown): boolean {
+  if (Deno.env.get("KONO_PATCH_APPROVAL") !== "1") return false;
   return !!body && typeof body === "object" && (body as Record<string, unknown>).kono_patch_approval === true;
 }
 

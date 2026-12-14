@@ -81,7 +81,6 @@ async function complete(resumeRunId = null) {
         : {
           tools: "auto",
           kono_rounds: settings.rounds,
-          kono_patch_approval: true,
           kono_ask_user: true,
           ...(settings.runner && wsp.runnerOk ? { kono_runner: true } : {}),
           ...(gateAlways
