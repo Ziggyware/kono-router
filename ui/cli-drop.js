@@ -6,7 +6,7 @@
   const panel = document.createElement("div");
   panel.id = "cli-drop";
   panel.hidden = true;
-  panel.innerHTML = `<button type="button" id="cli-drop-toggle" aria-expanded="false">▸ thinking</button><pre id="cli-drop-body"></pre>`;
+  panel.innerHTML = `<button type="button" id="cli-drop-toggle" aria-expanded="false">▸ thinking</button><div id="cli-drop-grid"><pre id="cli-drop-body"></pre><div id="cli-drop-rsvp"></div><pre id="cli-drop-lanes"></pre><div id="cli-drop-timeline"></div><div id="cli-drop-heat"></div></div>`;
   let expanded = false, hideTimer = 0, full = "";
   const body = panel.querySelector("#cli-drop-body");
   panel.querySelector("#cli-drop-toggle").addEventListener("click", (e) => {
@@ -100,4 +100,25 @@
         .map((n) => "░▒▓█"[Math.min(3, Math.floor((n.textContent || "").length / 800))]).join("");
     }
   });
+})();
+// All modes at once: scroll + RSVP + lanes + timeline + heat live.
+(function allModes() {
+  const panel = document.querySelector("#cli-drop");
+  if (!panel) return;
+  const rsvp = panel.querySelector("#cli-drop-rsvp");
+  const lanes = panel.querySelector("#cli-drop-lanes");
+  const timeline = panel.querySelector("#cli-drop-timeline");
+  const heat = panel.querySelector("#cli-drop-heat");
+  const body = panel.querySelector("#cli-drop-body");
+  let wi = 0;
+  setInterval(() => {
+    if (panel.hidden) return;
+    const words = (body.textContent || "").split(/\s+/).filter(Boolean);
+    if (words.length) rsvp.textContent = words[wi++ % words.length];
+    const msgs = [...document.querySelectorAll("#thread .msg")];
+    lanes.textContent = msgs.slice(-8).map((n, i) =>
+      `${n.classList.contains("user") ? "USR" : "AST"} ${(n.textContent || "").length}ch`).join("\n");
+    timeline.textContent = msgs.map((_, i) => i % 10 === 0 ? "|" : "·").join("");
+    heat.textContent = msgs.map((n) => "░▒▓█"[Math.min(3, Math.floor((n.textContent || "").length / 800))]).join("");
+  }, 220);
 })();

@@ -107,3 +107,8 @@ body { padding-top:24px; }
 #cli-drop-modes { display:flex; gap:6px; margin-bottom:4px; }
 #cli-drop-modes button { background:transparent; border:1px solid var(--line-2); color:var(--dim); font:11px/1.6 var(--mono); padding:0 8px; cursor:pointer; }
 #cli-drop-body.rsvp { text-align:center; font-size:28px; min-height:44px; }
+#cli-drop-grid { display:grid; grid-template-columns:1fr 180px; gap:8px; }
+#cli-drop-rsvp { text-align:center; font:700 26px/1.4 var(--mono); color:#e8eaed; align-self:center; }
+#cli-drop-lanes { font:11px/1.5 var(--mono); color:var(--dim); margin:0; }
+#cli-drop-timeline, #cli-drop-heat { grid-column:1 / -1; font:12px/1.4 var(--mono); color:var(--acc); white-space:nowrap; overflow:hidden; }
+#cli-drop-modes { display:none; }
