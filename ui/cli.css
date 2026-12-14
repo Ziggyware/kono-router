@@ -139,3 +139,9 @@ button[data-p] { display:flex; align-items:center; gap:10px; width:100%; padding
 .composer { border-top:2px solid var(--agent); }
 #cli-transmission.live::before { content:"◉ "; }
 button, input, textarea, select { border-radius:0 !important; }
+/* All views, one system, complete */
+.wsp, .setgroup, .panel, .card, section { background:var(--panel); border:1px solid var(--line); border-radius:0 !important; }
+.wsp-tabs button[aria-selected="true"], .tab.active { border-bottom:2px solid var(--agent); color:var(--agent); }
+.setrow { border-bottom:1px solid var(--line); }
+table th { color:var(--dim); text-transform:uppercase; font-size:11px; letter-spacing:.08em; }
+a:hover, button:hover { color:var(--agent); }
