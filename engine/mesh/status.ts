@@ -38,6 +38,8 @@ export async function buildHealthLite(): Promise<Json> {
     cache: responseCacheStatus(),
     memory: governorStatus(),
     memory_mb: Math.round(Deno.memoryUsage().rss / 1048576),
+    heap_mb: Math.round(Deno.memoryUsage().heapUsed / 1048576),
+    uptime_s: Math.round(performance.now() / 1000),
   };
 }
 

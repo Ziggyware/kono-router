@@ -54,3 +54,5 @@ body { padding-bottom:26px; }
 @media (prefers-reduced-motion: reduce) {
   .cli-marquee, #cli-hud .hud-body, #thread .msg { animation:none !important; }
 }
+#cli-hud.hud-zoom { font-size:20px; padding:14px 16px; }
+#cli-hud { transition:font-size .3s ease-out, padding .3s ease-out, opacity .6s; }
