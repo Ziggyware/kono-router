@@ -170,3 +170,10 @@ a { color:#79c0ff; }
 ::-webkit-scrollbar-thumb { background:#30363d; }
 ::-webkit-scrollbar-track { background:#0d1117; }
 input, textarea { caret-color:var(--acc); }
+/* Batch 2 */
+code, pre { font-family:var(--mono); }
+pre { background:#0d1117; border:1px solid var(--line); padding:10px 12px; overflow:auto; }
+table { border-collapse:collapse; font-variant-numeric:tabular-nums; }
+td, th { border:1px solid var(--line); padding:4px 8px; }
+blockquote { border-left:3px solid var(--line-2); margin-left:0; padding-left:12px; color:var(--dim); }
+hr { border:0; border-top:1px solid var(--line); }
