@@ -159,3 +159,14 @@ body { padding:0 !important; }
 #thread, .composer, #cli-drop { font-variant-numeric: tabular-nums; }
 :focus-visible { outline:2px solid var(--acc); outline-offset:1px; }
 @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
+/* Batch: hierarchy, spacing, states */
+#thread .msg { padding:10px 12px; }
+#thread .msg.user { border-left:2px solid #7ee787; }
+#thread .msg:not(.user) { border-left:2px solid #79c0ff; }
+button { min-height:32px; }
+a { color:#79c0ff; }
+::selection { background:#1f6feb; color:#fff; }
+::-webkit-scrollbar { width:10px; height:10px; }
+::-webkit-scrollbar-thumb { background:#30363d; }
+::-webkit-scrollbar-track { background:#0d1117; }
+input, textarea { caret-color:var(--acc); }
