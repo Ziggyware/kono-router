@@ -82,3 +82,4 @@ body { padding-bottom:26px; }
 #cli-ticker { position:fixed; top:0; left:0; right:0; z-index:56; padding:3px 10px; font:11px/1.5 var(--mono); color:var(--acc); background:#050607; border-bottom:1px solid var(--line); white-space:nowrap; overflow:hidden; pointer-events:none; }
 @media (max-width:900px) { #cli-rail-left, #cli-rail-right { display:none; } }
 body { padding-top:24px; }
+#cli-rail-left, #cli-rail-right { width:132px; font-size:10px; line-height:1.55; }

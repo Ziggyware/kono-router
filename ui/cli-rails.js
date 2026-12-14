@@ -9,21 +9,36 @@
   function paint() {
     const mem = h?.memory?.memory_mb ?? h?.memory_mb ?? 0;
     const msgs = document.querySelectorAll("#thread .msg").length;
+    const tools = document.querySelectorAll("#thread .tl-row").length;
+    const streams = document.querySelectorAll("#thread .sr-row").length;
+    const errs = document.querySelectorAll("#thread .is-err, #thread .err").length;
     left.textContent = [
       "[POOL]", `${h?.coverage?.configured_endpoints ?? "?"} endpoints`,
-      `${h?.coverage?.catalog_tuples ?? "?"} tuples`, "",
+      `${h?.coverage?.catalog_tuples ?? "?"} tuples`,
+      `chat ${h?.coverage?.chat_endpoints ?? "?"}`, `img ${h?.coverage?.image_endpoints ?? "?"}`,
+      `tools ${h?.coverage?.tool_endpoints ?? "?"}`, "",
       "[CACHE]", `hit ${h?.cache?.hits ?? 0}`, `miss ${h?.cache?.misses ?? 0}`,
       gauge(h?.cache?.hits ?? 0, (h?.cache?.hits ?? 0) + (h?.cache?.misses ?? 0)),
-      `${Math.round((h?.cache?.bytesServed ?? 0) / 1024)}KB served`, "",
+      `${Math.round((h?.cache?.bytesServed ?? 0) / 1024)}KB served`,
+      `entries ${h?.cache?.entries ?? 0}`, "",
+      "[THREAD]", `${msgs} msgs`, `${tools} tool rows`, `${streams} streams`, `${errs} errors`, "",
       "[AUTH]", h?.security?.auth_enabled ? "on" : "off",
       "[ADMIN]", h?.security?.admin_guard_enabled ? "guarded" : "open",
+      "[MODE]", document.querySelector("[data-mode].on")?.textContent?.trim() ?? "auto",
     ].join("\n");
+    const perf = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : "?";
     right.textContent = [
       "[HOST]", `rss ${mem}MB`, gauge(mem, 512), `heap ${h?.heap_mb ?? "?"}MB`,
-      `up ${Math.floor((h?.uptime_s ?? 0) / 60)}m`, h?.memory?.level ?? "", "",
+      `headroom ${512 - mem}MB`, `up ${Math.floor((h?.uptime_s ?? 0) / 60)}m`,
+      h?.memory?.level ?? "", `governor ${h?.memory?.governor ?? "armed"}`, "",
+      "[CLIENT]", `js heap ${perf}MB`, `${innerWidth}×${innerHeight}`, `dpr ${devicePixelRatio}`,
+      navigator.onLine ? "online" : "offline",
+      `${navigator.hardwareConcurrency ?? "?"} cores`, "",
       "[SESSION]", `${msgs} msgs`, new Date().toLocaleTimeString(),
-      navigator.onLine ? "online" : "offline", "",
-      "[VIEW]", `${innerWidth}×${innerHeight}`, `dpr ${devicePixelRatio}`,
+      `scroll ${Math.round(scrollY)}px`,
+      `focus ${document.activeElement?.id || document.activeElement?.tagName || "-"}`, "",
+      "[STATE]", document.hidden ? "hidden" : "visible",
+      `tick ${tick}`, `health ${h ? "ok" : "?"}`,
     ].join("\n");
     const fields = [
       `mem ${mem}/512MB ${gauge(mem, 512, 20)}`,
