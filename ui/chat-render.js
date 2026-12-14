@@ -195,7 +195,7 @@ function errorBlockHtml(k) {
   // Reuses the .degraded-note diagnostic styling (no new CSS file touched);
   // .error-block is the hook for tests and future styling. A parked run
   // is not a failure — the heading says so.
-  return `<div class="degraded-note error-block"><b>${parked ? "Waiting to resume" : "Request failed"}</b>${rows.map(([dt, dd]) => `<div><span class="dim">${esc(dt)}:</span> ${dd}</div>`).join("")}<div>${canResume ? `<button data-act="resume-run">Resume</button> <span class="dim">continues from checkpoint</span> ` : ""}<button data-act="retry">Retry</button> <span class="dim">re-sends the same prompt</span></div></div>`;
+  return `<div class="degraded-note error-block"><b>${parked ? "Waiting to resume" : "Request failed"}</b>${rows.map(([dt, dd]) => `<div><span class="dim">${esc(dt)}:</span> ${dd}</div>`).join("")}${typeof konoDiagHtml === "function" ? konoDiagHtml(k.errorDiag) : ""}<div>${canResume ? `<button data-act="resume-run">Resume</button> <span class="dim">continues from checkpoint</span> ` : ""}<button data-act="retry">Retry</button> <span class="dim">re-sends the same prompt</span></div></div>`;
 }
 function renderThread() {
   // Answered tool results are painted inside their assistant turn, not as cards of their own.

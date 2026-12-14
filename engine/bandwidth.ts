@@ -102,7 +102,16 @@ export async function bandwidthMiddleware(c: Context, next: Next): Promise<void>
   headers.delete("content-length");
 
   if (cacheable) {
-    const etag = etagFor(bytes);
+    // The payload varies by encoding AND by caller (auth/admin/session
+    // scope /v1/tools): declare all of it on EVERY variant (identity,
+    // gzip, 304) or a browser cache can replay the wrong variant —
+    // e.g. a gzip body without its Content-Encoding on revalidation.
+    headers.set("vary", "Accept-Encoding, Authorization, x-admin-secret, x-kono-session");
+    c.header("Vary", "Accept-Encoding, Authorization, x-admin-secret, x-kono-session");
+    const alreadyGzip = bytes[0] === 0x1f && bytes[1] === 0x8b;
+    // Distinct ETag per encoding: one ETag for gzip+identity lets a
+    // conditional request 304 against the wrong stored variant.
+    const etag = wantsGzip && bytes.length >= 1024 ? etagFor(bytes).replace(/"$/, '-gz"') : etagFor(bytes);
     headers.set("etag", etag);
     const versioned = path.startsWith("/ui/") && c.req.query("v") === contentHash(bytes);
     c.header(
@@ -115,15 +124,27 @@ export async function bandwidthMiddleware(c: Context, next: Next): Promise<void>
     );
     c.header("ETag", etag);
     const inm = c.req.header("if-none-match");
-    if (inm && inm.split(",").map((s) => s.trim()).includes(etag)) {
+    if (!alreadyGzip && inm && inm.split(",").map((s) => s.trim()).includes(etag)) {
       headers.delete("content-type");
       c.res = new Response(null, { status: 304, headers });
       return;
     }
+    if (alreadyGzip) {
+      // Defense in depth: gzip bytes labeled as plain JSON (a cache
+      // entry poisoned before the refresh fix) get their true
+      // Content-Encoding instead of a second gzip layer.
+      headers.set("content-encoding", "gzip");
+      headers.set("content-length", String(bytes.length));
+      c.header("Content-Encoding", "gzip");
+      c.header("Content-Length", String(bytes.length));
+      c.res = new Response(bytes as BodyInit, { status: res.status, headers });
+      return;
+    }
     if (wantsGzip && bytes.length >= 1024) {
       const gz = await gzipBytes(etag, bytes);
+      headers.set("content-encoding", "gzip");
+      headers.set("content-length", String(gz.length));
       c.header("Content-Encoding", "gzip");
-      c.header("Vary", "Accept-Encoding");
       c.header("Content-Length", String(gz.length));
       c.res = new Response(gz as BodyInit, { status: res.status, headers });
       return;
@@ -132,8 +153,17 @@ export async function bandwidthMiddleware(c: Context, next: Next): Promise<void>
     return;
   }
 
+  if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
+    headers.set("content-encoding", "gzip");
+    c.header("Content-Encoding", "gzip");
+    c.header("Content-Length", String(bytes.length));
+    c.res = new Response(bytes as BodyInit, { status: res.status, headers });
+    return;
+  }
   if (wantsGzip && bytes.length >= 1024) {
     const gz = await gzipBytes(etagFor(bytes), bytes);
+    headers.set("content-encoding", "gzip");
+    headers.set("vary", "Accept-Encoding");
     c.header("Content-Encoding", "gzip");
     c.header("Vary", "Accept-Encoding");
     c.header("Content-Length", String(gz.length));

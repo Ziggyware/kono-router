@@ -37,9 +37,10 @@ async function loadShell(fetchFn: (url: string) => Promise<any>) {
   w.parsePreferences = () => ({});
   w.fetch = (url: string) => fetchFn(String(url));
   // One eval: const/function declarations don't persist across evals.
+  const diag = await Deno.readTextFile(new URL("../ui/error-diag.js", import.meta.url));
   const core = await Deno.readTextFile(new URL("../ui/core.js", import.meta.url));
   const shell = await Deno.readTextFile(new URL("../ui/core-shell.js", import.meta.url));
-  w.eval(core + "\n" + shell + "\nwindow.saveTestConnection = saveTestConnection;");
+  w.eval(diag + "\n" + core + "\n" + shell + "\nwindow.saveTestConnection = saveTestConnection;");
   return w;
 }
 const resp = (status: number, body: string, ct = "application/json") => ({

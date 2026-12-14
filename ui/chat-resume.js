@@ -86,6 +86,7 @@ async function konoResumeFetch(opts) {
     runId, send, healthProbe, onState,
     sleep, now = () => Date.now(), rand = Math.random,
     windowMs = KONO_RESUME_WINDOW_MS, signal,
+    purpose = "resume run", path = `/v1/chat/runs/${runId}/resume`,
   } = opts;
   const started = now();
   // Time spent waiting on a known-down host / edge 429 does not burn
@@ -98,6 +99,7 @@ async function konoResumeFetch(opts) {
   const elapsed = () => now() - started - excludedMs;
   let attempt = 0;
   let lastCause = "network";
+  const history = [];
   const wait = async (ms) => {
     if (sleep) return sleep(ms);
     return new Promise((ok, no) => {
@@ -109,6 +111,7 @@ async function konoResumeFetch(opts) {
     attempt++;
     let res = null;
     let sendError = null;
+    const attemptT0 = (typeof performance !== "undefined" ? performance.now() : now());
     try {
       res = await send();
     } catch (e) {
@@ -136,6 +139,15 @@ async function konoResumeFetch(opts) {
     }
     const cause = sendError ? "network" : konoResumeCause(res.status, html, code);
     lastCause = cause;
+    // Call descriptor facts for the progress line: what call, what
+    // came back (status/shape), how long it took (ui/error-diag.js).
+    const latencyMs = (typeof performance !== "undefined" ? performance.now() : now()) - attemptT0;
+    const shape = sendError ? "none" : html ? "html" : (typeof konoShapeFromHeaders === "function" ? konoShapeFromHeaders(res) : "json");
+    const diag = { purpose, method: "POST", path, status: res?.status ?? 0, shape,
+      bytes: Number(res?.headers?.get?.("content-length")) || undefined,
+      latencyMs, attempt, cause, explanation: konoResumeCauseWords(cause) };
+    history.push({ attempt, status: diag.status, shape, latencyMs, cause });
+    diag.history = [...history];
     const retryAfterSec = res ? Number(res.headers?.get?.("retry-after")) : NaN;
     if (res) await res.body?.cancel().catch(() => {});
     const waitMs = cause === "claimed"
@@ -145,10 +157,12 @@ async function konoResumeFetch(opts) {
     // Park check uses effective elapsed (host-down waits excluded,
     // capped): a flapping host gets up to 2x window, never infinity.
     if (elapsed() + (hostDown ? 0 : waitMs) > windowMs) {
-      onState?.({ state: "parked", runId, cause: lastCause, attempts: attempt });
-      throw new KonoResumeParked(runId, lastCause, attempt);
+      onState?.({ state: "parked", runId, cause: lastCause, attempts: attempt, diag });
+      const parkedErr = new KonoResumeParked(runId, lastCause, attempt);
+      parkedErr.diag = diag;
+      throw parkedErr;
     }
-    onState?.({ state: "resuming", runId, attempt, nextInMs: waitMs, cause });
+    onState?.({ state: "resuming", runId, attempt, nextInMs: waitMs, cause, diag: { ...diag, nextInMs: waitMs } });
     await wait(waitMs);
     if (hostDown) exclude(waitMs);
     if (signal?.aborted) throw signal.reason;
@@ -156,9 +170,17 @@ async function konoResumeFetch(opts) {
     // until lite health answers — poll within the remaining window.
     if (cause === "host-restart" && healthProbe) {
       while (!(await healthProbe().catch(() => false))) {
+        // The gate is bounded by the same window (exclusion capped):
+        // a host that never comes back parks, never loops forever.
+        if (elapsed() > windowMs) {
+          onState?.({ state: "parked", runId, cause: lastCause, attempts: attempt, diag });
+          const parkedErr = new KonoResumeParked(runId, lastCause, attempt);
+          parkedErr.diag = diag;
+          throw parkedErr;
+        }
         // Host still down: polling does not burn the park window.
         const probeWait = 5000;
-        onState?.({ state: "resuming", runId, attempt, nextInMs: probeWait, cause });
+        onState?.({ state: "resuming", runId, attempt, nextInMs: probeWait, cause, diag: { ...diag, nextInMs: probeWait } });
         await wait(probeWait);
         exclude(probeWait);
         if (signal?.aborted) throw signal.reason;

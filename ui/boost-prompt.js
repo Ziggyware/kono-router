@@ -18,11 +18,11 @@ async function improvementRequest(job, alternative = 0) {
     if (job.abort.signal.aborted) throw error;
     throw boostUpstreamError(error?.name === 'TimeoutError' ? error.message : 'Model connection failed. Check router connectivity and try again.');
   }
-  if (isHtmlResponse(response)) { await response.body?.cancel().catch(() => {}); throw boostUpstreamError('Router returned an HTML page instead of a model response; check Connection settings.'); }
+  if (isHtmlResponse(response)) { await response.body?.cancel().catch(() => {}); throw boostUpstreamError(konoDescribeCall(konoResponseDiag('improve file (model request)', 'POST', '/v1/chat/completions', response))); }
   let result;
   try { result = await response.json(); }
   catch (error) { if (job.abort.signal.aborted) throw error; throw boostUpstreamError(error?.name === 'TimeoutError' ? error.message : 'Router returned an invalid model response; check router health and try again.'); }
-  if (!response.ok || result?.error) throw boostUpstreamError(`Model request failed (HTTP ${response.status}): ${cleanErrorText(result?.error?.message) || 'check router health and try again.'}`);
+  if (!response.ok || result?.error) throw boostUpstreamError(konoDescribeCall(konoResponseDiag('improve file (model request)', 'POST', '/v1/chat/completions', response, { routerJson: result?.error !== undefined, code: result?.error?.code || '', routerMessage: cleanErrorText(result?.error?.message) || 'check router health and try again.' })));
   const content = result?.choices?.[0]?.message?.content;
   // A degraded router completion is HTTP 200, but its message is not a proposal.
   if (result?.kono?.degraded === true || (typeof content === 'string' && /^\s*\[kono-router\]\s+No upstream model endpoint returned a valid completion/i.test(content))) {

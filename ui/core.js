@@ -38,30 +38,53 @@ const originOf = (u) => { try { const x = new URL(u); return x.origin && x.origi
 const isNetFail = (err) => err instanceof TypeError && err.name !== "AbortError";
 // fetch() rejected before any response existed: only the network layer
 // knows what happened, and its message alone names nothing actionable.
-function netErr(err, url) {
-  const e = new Error(`Cannot reach ${originOf(url)} (${err.message}) — check the Router URL in settings or that the server is running.`, { cause: err });
-  e.kind = "network"; e.status = 0;
+// Every failure carries a diag (ui/error-diag.js) and its message IS
+// the call descriptor: purpose, method, path, what came back, cause.
+function diagError(diag, kind) {
+  const e = new Error(konoDescribeCall(diag));
+  e.kind = kind || diag.cause || "http";
+  e.status = diag.status || 0;
+  e.diag = diag;
+  if (diag.retryAfterSec) e.retryAfterSec = diag.retryAfterSec;
+  if (diag.code) e.code = diag.code;
   return e;
 }
-// HTTP failure with machine-readable cause: status + kind
-// (host-restart | rate-limit | auth | html | non-json | http) so
-// callers can retry transient host states and phrase the next step.
-function httpErr(res, message, kind = "http") {
-  const e = new Error(message);
-  e.status = res.status; e.kind = kind;
-  const ra = Number(res.headers?.get?.("retry-after"));
-  if (Number.isFinite(ra) && ra > 0) e.retryAfterSec = ra;
+function netErr(err, url, base = {}) {
+  const diag = { ...base, path: base.path || konoSafePath(url), host: hostOf(url),
+    status: 0, shape: "none", cause: "network",
+    explanation: `cannot reach ${originOf(url)} (${err.message}) — check the Router URL in settings or that the server is running` };
+  const e = diagError(diag, "network");
+  e.cause = err;
   return e;
+}
+// HTTP failure with machine-readable cause: status + kind so callers
+// can retry transient host states and phrase the next step.
+function httpErr(res, diag) {
+  const ra = Number(res?.headers?.get?.("retry-after"));
+  if (Number.isFinite(ra) && ra > 0 && !diag.retryAfterSec) diag.retryAfterSec = ra;
+  const [cause] = konoCauseFor(diag);
+  diag.cause = diag.cause || cause;
+  const kind = diag.cause === "auth" ? "auth"
+    : diag.cause === "rate-limit" ? "rate-limit"
+    : diag.cause === "host-restart" ? "host-restart"
+    : diag.shape === "html" ? "html"
+    : ["gzip", "truncated-json", "empty", "wrong-shape", "text", "binary"].includes(diag.shape) ? "non-json"
+    : "http";
+  return diagError(diag, kind);
 }
 const isTransientHostErr = (err) =>
   ["host-restart", "rate-limit", "network"].includes(err?.kind) ||
+  // Cache-shape failures on a GET are retryable: the retry bypasses
+  // the browser cache (cache:"reload"), which is where a 304/empty/
+  // gzip-mislabeled body usually lives (tools unreadable-200).
+  ["gzip-mislabeled", "empty-body", "truncated"].includes(err?.diag?.cause) ||
   [408, 425, 429, 500, 502, 503, 504].includes(err?.status);
 // Raw fetch() sites outside req() (keepalive save, live tail): arm the same
 // fallback as req() and return the decorated message for their failure note.
-function netNote(err, url) {
-  if (!isNetFail(err)) return err.message || "server unavailable";
+function netNote(err, url, base = {}) {
+  if (!isNetFail(err)) return err.diag ? err.message : (err.message || "server unavailable");
   if (apiBase() !== ORIGIN) forceOriginFor = creds().url;
-  return netErr(err, url).message;
+  return netErr(err, url, base).message;
 }
 // A per-chat session scopes files, memory, RAG, clipboard and conversation storage.
 // New chat rotates the namespace; saved snapshots retain their original session.
@@ -89,14 +112,40 @@ function toast(msg, bad = false) {
   clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, bad ? (globalThis.konoTiming?.('timing_toast_error') ?? 6000) : (globalThis.konoTiming?.('timing_toast_success') ?? 3000));
 }
 
+// Client cache self-disable: a cache-shape failure (gzip/empty/
+// truncated/wrong-shape body on a GET) disables the browser HTTP
+// cache for that route for the session; later calls use
+// cache:"no-store" and the retry proceeds without cache. Visible via
+// toast + konoCacheStatus(); konoCacheReenable() or reload re-enables.
+const clientCacheDisabled = new Map();
+globalThis.konoCacheStatus = () => ({ disabled_routes: [...clientCacheDisabled.values()] });
+globalThis.konoCacheReenable = (route) => route ? clientCacheDisabled.delete(route) : clientCacheDisabled.clear();
+function disableClientCache(diag) {
+  const route = diag.path.split("?")[0];
+  if (clientCacheDisabled.has(route)) return;
+  const info = { route, key: `${diag.method} ${diag.path}`, state: "served-from-cache-or-revalidated",
+    status: diag.status, shape: diag.shape, bytes: diag.bytes, error: diag.cause, at: new Date().toISOString() };
+  clientCacheDisabled.set(route, info);
+  diag.cache = info;
+  toast(`cache disabled for ${info.key} — served ${diag.shape}, ${diag.bytes ?? "?"} B, HTTP ${diag.status} (${diag.cause}); calling without cache, request continues`, true);
+}
+const serverCacheNoted = new Set();
+
 // ---------- requests ----------
-async function req(path, { method = "GET", admin = false, body, signal, raw = false, strict = false, timeout = true } = {}) {
+// opts.purpose: user's words for the call ("load tools"); inferred
+// from method+path when absent. opts.expect: key name or predicate the
+// parsed JSON must satisfy, else wrong-shape. opts.onRetry(diag):
+// progress hook fired before each GET retry wait, diag carries
+// attempt/maxAttempts/nextInMs for the descriptor.
+async function req(path, { method = "GET", admin = false, body, signal, raw = false, strict = false, timeout = true, purpose, expect, onRetry, retry = true } = {}) {
   // strict (Connection settings' test) always probes the configured URL as-is,
   // even when a fallback is armed for normal traffic.
   const base = strict ? creds().url : apiBase();
   const abs = /^https?:/.test(path);
   const url = abs ? path : base + path;
   const payload = body === undefined ? undefined : JSON.stringify(body); // outside the try: a circular body is a bug, not a network failure
+  const diagPath = konoSafePath(path);
+  const diagBase = { purpose: purpose || konoPurposeFor(method, diagPath), method, path: diagPath, host: hostOf(url) };
   if (timeout) {
     // Generic requests share the server run wall budget
     // (KONO_RUN_WALL_BUDGET_MS, 1800s by default): the browser must not
@@ -107,16 +156,24 @@ async function req(path, { method = "GET", admin = false, body, signal, raw = fa
     signal = signal ? AbortSignal.any([signal, deadline]) : deadline;
   }
   // GETs retry transient host states (cold-start proxy 502/503, edge 429,
-  // network): a 429/503 from the host in front of the router is never a
-  // terminal answer here — ride it out with backoff, Retry-After floored.
-  const retryableGet = method === "GET" && !raw;
+  // network, cache-shape failures): ride it out with backoff,
+  // Retry-After floored. Retries bypass the browser HTTP cache — a
+  // revalidated 304/gzip variant must never be served twice.
+  const retryableGet = method === "GET" && !raw && retry !== false;
   const GET_RETRY_BACKOFF_MS = [1000, 2000, 5000, 10000, 15000];
+  const maxAttempts = retryableGet ? GET_RETRY_BACKOFF_MS.length + 1 : 1;
   const sleepBrief = (ms) => new Promise((ok, no) => { const id = setTimeout(ok, ms); signal?.addEventListener("abort", () => { clearTimeout(id); no(signal.reason); }, { once: true }); });
+  const history = [];
   for (let attempt = 0; ; attempt++) {
+  const t0 = performance.now();
+  const hdrs = headers(admin);
+  const headersPresent = { Authorization: "Authorization" in hdrs, "x-admin-secret": "x-admin-secret" in hdrs, "Content-Type": "Content-Type" in hdrs, "x-kono-session": "x-kono-session" in hdrs };
   try {
     let res;
     try {
-      res = await fetch(url, { method, headers: headers(admin), body: payload, signal });
+      const cacheRoute = diagPath.split("?")[0];
+      res = await fetch(url, { method, headers: hdrs, body: payload, signal,
+        ...(clientCacheDisabled.has(cacheRoute) ? { cache: "no-store" } : attempt > 0 ? { cache: "reload" } : {}) });
     } catch (err) {
       if (signal?.aborted) throw signal.reason ?? err;
       // A custom Router URL that never answers would otherwise surface as the
@@ -126,48 +183,86 @@ async function req(path, { method = "GET", admin = false, body, signal, raw = fa
       if (isNetFail(err) && !strict && !abs && base !== ORIGIN) {
         const first = forceOriginFor !== creds().url; // concurrent boot requests all land here — toast once
         forceOriginFor = creds().url;
-        const out = await req(path, { method, admin, body, signal, raw, timeout });
+        const out = await req(path, { method, admin, body, signal, raw, timeout, purpose, expect, onRetry, retry });
         if (first) toast(`Router URL ${hostOf(base)} unreachable — using ${ORIGIN} instead`);
         return out;
       }
-      throw isNetFail(err) ? netErr(err, url) : err;
+      throw isNetFail(err)
+        ? netErr(err, url, { ...diagBase, headersPresent, latencyMs: performance.now() - t0, attempt: attempt + 1, maxAttempts, history })
+        : err;
     }
     if (strict && forceOriginFor === creds().url) forceOriginFor = ""; // configured URL answered — disarm the fallback
+    if (res.headers?.get?.("x-kono-cache") === "disabled" && !serverCacheNoted.has(diagPath)) {
+      serverCacheNoted.add(diagPath);
+      toast(`server cache disabled for ${method} ${diagPath} — ${res.headers.get("x-kono-cache-error") || "cache error"} (key ${res.headers.get("x-kono-cache-key") || "?"}); served without cache`, true);
+    }
     if (raw) return res;
-    const text = await res.text();
-    if (res.status === 413) throw httpErr(res, "Request too large. Reduce attachments or conversation size and try again.");
+    // Read bytes, not text: shape classification (html / truncated /
+    // empty / gzip-mislabeled) needs the first bytes, and a gzip body
+    // served without Content-Encoding — the tools unreadable-200 —
+    // can only be recovered from bytes.
+    let bytes;
+    if (typeof res.arrayBuffer === "function") bytes = new Uint8Array(await res.arrayBuffer());
+    else bytes = konoEncodeUtf8(await res.text());
+    const latencyMs = performance.now() - t0;
+    const contentType = res.headers?.get?.("content-type") ?? "";
+    let { shape, first } = konoClassifyShape(bytes, contentType);
+    if (shape === "gzip" && typeof DecompressionStream === "function") {
+      // Parser tolerance: mislabeled gzip (poisoned cache entry) is
+      // still the router's JSON underneath — unwrap and continue.
+      try {
+        const plain = new Uint8Array(await new Response(
+          new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer());
+        bytes = plain;
+        ({ shape, first } = konoClassifyShape(bytes, contentType));
+        if (shape === "json") shape = "json (gzip recovered)";
+      } catch { /* stays gzip; classified below */ }
+    }
+    const diag = { ...diagBase, headersPresent, status: res.status, shape, first,
+      bytes: bytes.length, contentType, latencyMs, attempt: attempt + 1, maxAttempts, history };
+    if (res.status === 204) return null;
     let data;
-    try { data = JSON.parse(text); }
+    try { data = JSON.parse(konoDecodeUtf8(bytes).replace(/^\uFEFF/, "")); }
     catch {
-      // A non-JSON body is the host edge (deploy restart / spin-up), a
-      // proxy login page, or a wrong URL — never the router's own error
-      // shape. Name the cause class; raw "Non-JSON response" tells the
-      // user nothing actionable (2026-12-14 save & test 503).
-      const html = text.trimStart().startsWith("<");
-      if ([502, 503, 504].includes(res.status)) {
-        throw httpErr(res, `Router unreachable (HTTP ${res.status}) after retries — the request never reached the router; check the Router URL in settings.`, "host-restart");
-      }
-      if (res.status === 429) throw httpErr(res, "Router unreachable (HTTP 429) after retries — the request never reached the router; check the Router URL in settings.", "rate-limit");
-      throw httpErr(res, html
-        ? "Router URL returned a web page, not the API — check the Router URL in settings."
-        : `Router returned an unreadable response (HTTP ${res.status}) — retry; if it persists, check the Router URL.`,
-      html ? "html" : "non-json");
+      // Non-JSON: host edge (deploy restart / spin-up), proxy page,
+      // wrong URL, or cache-shape failure — never the router's own
+      // error shape. Descriptor names shape + byte count + cause.
+      throw httpErr(res, diag);
     }
     if (!res.ok) {
-      const msg = cleanErrorText(data?.error?.message);
-      const kind = [401, 403].includes(res.status) ? "auth" : res.status === 429 ? "rate-limit"
-        : [502, 503, 504].includes(res.status) ? "host-restart" : "http";
-      throw httpErr(res, `${res.status} ${msg}`.trim(), kind);
+      // Router JSON error: {error:{message,code,cause,retryable,
+      // retry_after}} (engine/router-errors.ts). Its words ride in
+      // the descriptor; host-edge HTML never reaches this branch.
+      const errObj = (data && typeof data === "object" && data.error && typeof data.error === "object") ? data.error : {};
+      diag.routerJson = true;
+      diag.code = errObj.code || data?.code || "";
+      diag.retryable = errObj.retryable ?? data?.retryable;
+      diag.retryAfterSec = errObj.retry_after ?? errObj.retry_after_sec ?? data?.retry_after;
+      diag.routerMessage = cleanErrorText(errObj.message || (typeof data?.error === "string" ? data.error : ""));
+      if (res.status === 413 && !diag.routerMessage) diag.routerMessage = "Request too large. Reduce attachments or conversation size and try again.";
+      if (errObj.cause || data?.cause) diag.cause = errObj.cause || data.cause;
+      throw httpErr(res, diag);
+    }
+    if (expect !== undefined) {
+      const okShape = typeof expect === "function" ? expect(data)
+        : data && typeof data === "object" && expect in data;
+      if (!okShape) throw httpErr(res, { ...diag, shape: "wrong-shape" });
     }
     return data;
   } catch (err) {
     if (signal?.aborted) throw signal.reason ?? err;
+    if (err?.diag && method === "GET" && ["gzip-mislabeled", "empty-body", "truncated", "wrong-shape"].includes(err.diag.cause))
+      disableClientCache(err.diag);
+    if (err?.diag) history.push({ attempt: attempt + 1, status: err.diag.status, shape: err.diag.shape,
+      bytes: err.diag.bytes, latencyMs: err.diag.latencyMs, cause: err.diag.cause || err.kind });
     if (retryableGet && attempt < GET_RETRY_BACKOFF_MS.length && isTransientHostErr(err)) {
       const waitMs = Math.max(GET_RETRY_BACKOFF_MS[attempt], Math.min(30000, (err.retryAfterSec || 0) * 1000));
+      if (onRetry && err.diag) onRetry({ ...err.diag, nextInMs: waitMs, history: [...history] });
       await sleepBrief(waitMs);
       continue;
     }
-    throw isNetFail(err) ? netErr(err, url) : err;
+    if (err?.diag) { err.diag.history = history; err.message = konoDescribeCall(err.diag); }
+    throw isNetFail(err) ? netErr(err, url, diagBase) : err;
   }
   }
 }
@@ -181,7 +276,7 @@ async function chatRequest(path, options = {}) {
   const seconds = 180;
   const idle = new AbortController();
   const signal = options.signal ? AbortSignal.any([options.signal, idle.signal]) : idle.signal;
-  const error = () => new DOMException("Chat received no data for 180 seconds (inactivity timeout). The connection may have stalled — retry to continue.", "TimeoutError");
+  const error = () => new DOMException(konoDescribeCall({ purpose: options.purpose, method: options.method || "POST", path: konoSafePath(path), status: 0, shape: "sse", latencyMs: seconds * 1000, cause: "timeout", explanation: "no data for 180 seconds (inactivity timeout); the connection may have stalled — retry to continue" }), "TimeoutError");
   let timer, closed = false;
   const arm = () => { clearTimeout(timer); if (!closed) timer = setTimeout(() => idle.abort(error()), seconds * 1000); };
   const finish = () => { closed = true; clearTimeout(timer); };

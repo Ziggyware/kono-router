@@ -129,9 +129,10 @@ testUi("msg: 'Non-JSON response (HTTP 503)' — cause class, retry, save persist
       : mk(200, JSON.stringify({ ok: true, coverage: {} }));
     return mk(200, JSON.stringify({ data: [] }));
   };
+  const diag = await Deno.readTextFile(new URL("../ui/error-diag.js", import.meta.url));
   const core = await Deno.readTextFile(new URL("../ui/core.js", import.meta.url));
   const shell = await Deno.readTextFile(new URL("../ui/core-shell.js", import.meta.url));
-  w.eval(core + "\n" + shell + "\nwindow.saveTestConnection = saveTestConnection;");
+  w.eval(diag + "\n" + core + "\n" + shell + "\nwindow.saveTestConnection = saveTestConnection;");
   const st = w.document.querySelector("#cstat");
   await w.saveTestConnection(st, { url: "https://router.test", key: "k", admin: "" }, async () => {});
   assert(!st.textContent.includes("Non-JSON"), `no raw Non-JSON: ${st.textContent}`);

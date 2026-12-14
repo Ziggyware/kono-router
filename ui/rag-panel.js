@@ -50,7 +50,7 @@
 
   async function refreshCollections() {
     try {
-      const data = await req("/v1/rag/collections");
+      const data = await req("/v1/rag/collections", { expect: "collections" });
       const list = Array.isArray(data.collections) ? data.collections : [];
       collectionsBox.replaceChildren(...list.map((c) => {
         const b = document.createElement("button");

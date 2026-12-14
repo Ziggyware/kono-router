@@ -31,6 +31,7 @@ import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
 import { bandwidthMiddleware } from "./engine/bandwidth.ts";
 import { responseCacheMiddleware, setCacheFetcher } from "./engine/response-cache.ts";
+import { routerErrorMiddleware, routerErrorBody } from "./engine/router-errors.ts";
 
 // Backward-compatible re-exports (canonical homes are now leaf modules).
 export * from "./types.ts";
@@ -57,6 +58,9 @@ prewarmNeuralEmbed();
 // Outbound-bandwidth cuts first so every response passes through:
 // gzip + ETag/304 + cache headers (SSE untouched). Render Hobby
 // spins services down past 5 GB/mo without a card — bytes are budget.
+// Outermost: every router-generated error leaves as shaped JSON
+// {code, cause, retryable, retry_after?} (engine/router-errors.ts).
+honoApp.use("*", routerErrorMiddleware);
 honoApp.use("*", bandwidthMiddleware);
 honoApp.use("*", responseCacheMiddleware);
 setCacheFetcher(async (req) => honoApp.fetch(req));
@@ -153,6 +157,12 @@ registerChat();
 registerChatRuns();
 
 registerImages();
+
+honoApp.notFound((c) => c.json(routerErrorBody(404, `No route for ${c.req.method} ${c.req.path}`, "not_found"), 404));
+honoApp.onError((err, c) => {
+  console.error("unhandled route error:", err);
+  return c.json(routerErrorBody(500, "Router internal error — see server logs; retry, and report the call descriptor if it persists", "router_internal"), 500);
+});
 
 const app = Object.assign(honoApp, {
   config: {

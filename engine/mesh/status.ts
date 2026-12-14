@@ -8,7 +8,7 @@ import { logErr, maxToolRounds, strictErrors, toolPlaneTotals } from "../../util
 import { pickOpenRouterKey } from "../core.ts";
 import { adminConfigured, warmAdminPassword } from "../admin-password.ts";
 import { activeProviderList, endpointCoverage, getRankedCandidates, hydrateImageCatalog } from "../providers.ts";
-import { responseCacheStats } from "../response-cache.ts";
+import { responseCacheStatus } from "../response-cache.ts";
 
 /**
  * Lite /health for the UI's 60s connection ping: ~200 B instead of the
@@ -32,7 +32,7 @@ export async function buildHealthLite(): Promise<Json> {
       configured_endpoints: coverage.configured_endpoints,
       catalog_tuples: coverage.catalog_tuples,
     },
-    cache: { ...responseCacheStats },
+    cache: responseCacheStatus(),
     memory_mb: Math.round(Deno.memoryUsage().rss / 1048576),
   };
 }

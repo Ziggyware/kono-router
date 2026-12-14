@@ -232,9 +232,9 @@ function noteSaveState() {
 async function putConv(copy, keepalive = false) {
   try {
     const res = await fetch(apiBase() + "/v1/conversations/current", { method: "PUT", headers: headers(), body: JSON.stringify({ saved: copy.savedAt, messages: copy.messages }), ...(keepalive ? { keepalive: true } : {}) });
-    if (!res.ok) throw new Error(res.status === 413 ? "server request too large (5 MB limit)" : "server unavailable");
+    if (!res.ok) { const diag = konoResponseDiag("save conversation", "PUT", "/v1/conversations/current", res, { routerMessage: res.status === 413 ? "server request too large (5 MB limit)" : "" }); const e = new Error(konoDescribeCall(diag)); e.diag = diag; throw e; }
     convServerOk = true;
-  } catch (e) { convServerOk = false; convSaveError = netNote(e, apiBase() + "/v1/conversations/current"); noteSaveState(); }
+  } catch (e) { convServerOk = false; convSaveError = netNote(e, apiBase() + "/v1/conversations/current", { purpose: "save conversation", method: "PUT", path: "/v1/conversations/current" }); noteSaveState(); }
 }
 function saveConv() {
   // Normalize the in-memory turn first: a conversation opened through a

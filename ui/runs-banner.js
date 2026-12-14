@@ -41,7 +41,8 @@
       });
       if (!res.ok) {
         const j = await res.json().catch(() => ({}));
-        throw new Error(cleanErrorText(j?.error?.message) || `HTTP ${res.status}`);
+        const diag = konoResponseDiag("resume run", "POST", `/v1/chat/runs/${encodeURIComponent(run.runId)}/resume`, res, { routerJson: j?.error !== undefined, code: j?.error?.code || "", routerMessage: cleanErrorText(j?.error?.message) });
+        const e = new Error(konoDescribeCall(diag)); e.diag = diag; throw e;
       }
       for await (const { data } of sse(res, controller.signal)) {
         if (data === "[DONE]") break;

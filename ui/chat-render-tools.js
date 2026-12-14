@@ -213,7 +213,14 @@ function toolRowHtml(row, open, cap, m) {
       body.push(`<div class="tc-lbl">result${result.truncated || row.resultTruncated ? " · truncated" : ""}</div><pre class="tc-pre">${esc(result.text || "No output.")}</pre>`);
     }
   }
-  if (row.error) body.push(`<div class="tc-lbl err">error</div><pre class="tc-pre err">${esc(row.error)}</pre>`);
+  if (row.error || row.ok === false) {
+    const raw = typeof row.response === "string" && row.response ? row.response : (row.error ?? "");
+    const text = typeof konoToolErrorText === "function"
+      ? konoToolErrorText({ name: row.name, params: row.request, status: row.status, code: row.code, error: row.error, raw })
+      : `tool: ${row.name}\nstatus: ${row.status}\nerror: ${row.error ?? ""}`;
+    const clip = clipToolText(text, Math.max(cap, TOOL_ARG_CHARS));
+    body.push(`<div class="tc-lbl err">tool error${clip.truncated ? " · truncated" : ""}</div><pre class="tc-pre err">${esc(clip.text)}</pre>`);
+  }
   const missing = toolMissingNote(row);
   if (missing) body.push(`<div class="tc-note">${esc(missing)}</div>`);
   const label = toolDescriptor(row, { hidden: cap === 0 || row.hidden });

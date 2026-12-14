@@ -109,33 +109,24 @@ async function complete(resumeRunId = null) {
   chatCtl = controller;
   busy(true);
   paint(el, m, i); // Show elapsed time even while waiting for response headers.
-  // Periodic saveConv() throttle holder for streamInto (one per attempt).
   const streamSave = { at: 0 };
-  // attempt(): one dispatch streamed into m (split for continuations).
   const attempt = async (wireMessages, continuing = false) => {
     let offset = new TextEncoder().encode(m.content ?? '').length;
     const append = (text) => {
       m.content = chatAppendAt(m.content ?? '', text, offset);
       offset = new TextEncoder().encode(m.content).length;
     };
-    // One-tap resume from the failure card: first attempt posts to the
-    // run-resume endpoint instead of replaying the prompt (resumeRunId).
-    // Transient HTTP errors / send failures before any response headers
-    // mean the host rejected or never received the request (e.g. a cold
-    // start 503) — resend with backoff instead of failing the turn.
-    // An HTTP error response is safe to retry: generation never started.
+    // Transient send failures before headers: generation never started, resend.
     const sendOnce = () => resumeRunId && !continuing
       ? chatRequest(`/v1/chat/runs/${encodeURIComponent(resumeRunId)}/resume`, { method: "POST", body: resumeOptionsBody(body), signal: controller.signal, raw: true })
       : chatRequest("/v1/chat/completions", { method: "POST", body: { ...body, messages: wireMessages, ...(continuing ? { tools: [], kono_tools: false, kono_builder: false, tool_choice: "none", kono_gate: "off" } : {}) }, signal: controller.signal, raw: true });
     const TRANSIENT_HTTP = [408, 425, 429, 500, 502, 503, 504];
     const sleepAbort = (ms) => new Promise((ok, no) => { const id = setTimeout(ok, ms); controller.signal.addEventListener("abort", () => { clearTimeout(id); no(controller.signal.reason); }, { once: true }); });
-    // Resume resilience (ui/chat-resume.js): backoff schedule, health
-    // gate after host restarts, park after ~5 min instead of failing.
-    // onState drives the activity line AND the task panel (k.resumeState)
-    // so neither claims "running" while the run is only resuming/parked.
+    // Resume resilience (ui/chat-resume.js): onState drives activity + task panel.
     const resumeOnState = (runId) => (s) => {
       k.resumeState = { ...s, runId };
-      progress(s.state === "parked"
+      progress(s.diag ? konoDescribeCall(s.diag) + (s.state === "parked" ? "; checkpoint saved, parked — waiting to resume" : `; stream cut, resuming run ${runId}`)
+        : s.state === "parked"
         ? `Run ${runId} parked — waiting to resume (${konoResumeCauseWords(s.cause)}); checkpoint saved`
         : `Stream cut (${konoResumeCauseWords(s.cause)}); resuming run ${runId} — attempt ${s.attempt}, next try in ${Math.ceil(s.nextInMs / 1000)}s`);
       repaint();
@@ -155,39 +146,54 @@ async function complete(resumeRunId = null) {
       });
       k.resumeState = null;
     }
+    const sendPath = resumeRunId && !continuing ? `/v1/chat/runs/${encodeURIComponent(resumeRunId)}/resume` : "/v1/chat/completions";
+    const sendPurpose = resumeRunId && !continuing ? "resume run" : "send message";
+    k.diagHistory = [];
     for (let sendTries = 0; !res; sendTries++) {
+      const sendT0 = performance.now();
       try {
         res = await sendOnce();
       } catch (e) {
         if (controller.signal.aborted || sendTries >= 8 || continuing || m.tool_calls?.length) throw e;
-        progress(`Connection failed sending the request; retrying send (${sendTries + 1}/8)…`);
+        const waitMs = Math.min(20000, 1000 * 2 ** sendTries + Math.random() * 500);
+        const diag = { purpose: sendPurpose, method: "POST", path: sendPath, status: 0, shape: "none", latencyMs: performance.now() - sendT0, attempt: sendTries + 1, maxAttempts: 8, nextInMs: waitMs, cause: "network", explanation: `connection failed before any response (${e?.message || "network error"}); generation never started, retrying send` };
+        k.diagHistory.push({ attempt: sendTries + 1, status: 0, shape: "none", latencyMs: diag.latencyMs, cause: "network" });
+        k.errorDiag = { ...diag, history: [...k.diagHistory] };
+        progress(konoDescribeCall(diag));
         repaint();
-        await sleepAbort(Math.min(20000, 1000 * 2 ** sendTries + Math.random() * 500));
+        await sleepAbort(waitMs);
         continue;
       }
       if (!TRANSIENT_HTTP.includes(res.status) || sendTries >= 8) break;
       const retryAfterSec = Number(res.headers.get("retry-after"));
-      const transientStatus = res.status;
+      const waitMs = Math.min(30000, Math.max(Number.isFinite(retryAfterSec) && retryAfterSec > 0 ? retryAfterSec * 1000 : 0, 1000 * 2 ** sendTries + Math.random() * 500));
+      const diag = konoResponseDiag(sendPurpose, "POST", sendPath, res, { latencyMs: performance.now() - sendT0, attempt: sendTries + 1, maxAttempts: 8, nextInMs: waitMs });
+      const cause = konoCauseFor(diag)[0];
+      diag.cause = cause; diag.explanation = konoCauseFor(diag)[1] + "; retrying send";
+      k.diagHistory.push({ attempt: sendTries + 1, status: diag.status, shape: diag.shape, bytes: diag.bytes, latencyMs: diag.latencyMs, cause });
+      k.errorDiag = { ...diag, history: [...k.diagHistory] };
       await res.body?.cancel().catch(() => {});
       res = null;
-      progress(`Router/host returned HTTP ${transientStatus} before generation; retrying send (${sendTries + 1}/8)…`);
+      progress(konoDescribeCall(diag));
       repaint();
-      await sleepAbort(Math.min(30000, Math.max(Number.isFinite(retryAfterSec) && retryAfterSec > 0 ? retryAfterSec * 1000 : 0, 1000 * 2 ** sendTries + Math.random() * 500)));
+      await sleepAbort(waitMs);
     }
     activity.signalAt = performance.now();
     progress(stream ? 'Waiting for router updates' : 'Waiting for buffered response');
     repaint();
     k.trace = (res.headers.get("traceparent") ?? "").split("-")[1] ?? "";
     if (isHtmlResponse(res)) {
+      const diag = konoResponseDiag(sendPurpose, "POST", sendPath, res, { history: k.diagHistory });
+      k.errorDiag = diag;
       await res.body?.cancel().catch(() => {});
-      throw new Error(res.ok ? "Router URL returned an HTML page, not the chat API — check Connection settings"
-        : res.status === 429 ? "Rate limited (HTTP 429 from the host, before the router answered). Wait a minute and retry."
-        : `HTTP ${res.status}: router returned an HTML error page — likely a host restart; retry.`);
+      const e = new Error(konoDescribeCall(diag)); e.diag = diag; throw e;
     }
     if (!res.ok) {
       const j = await res.json().catch(() => ({}));
       k.errorInfo = errorFrameInfo(j);
-      throw new Error(res.status === 413 ? "Request too large. Reduce attachments or conversation size and try again." : `${res.status} ${cleanErrorText(j?.error?.message)}`.trim());
+      const diag = konoResponseDiag(sendPurpose, "POST", sendPath, res, { routerJson: true, code: j?.error?.code || j?.code || "", retryable: j?.error?.retryable ?? j?.retryable, retryAfterSec: j?.error?.retry_after ?? j?.retry_after, cause: j?.error?.cause || j?.cause, routerMessage: res.status === 413 ? "Request too large. Reduce attachments or conversation size and try again." : cleanErrorText(j?.error?.message), history: k.diagHistory });
+      k.errorDiag = diag;
+      const e = new Error(konoDescribeCall(diag)); e.diag = diag; throw e;
     }
     const degradedHeader = res.headers.get("x-kono-degraded") === "1";
     if (!stream) {
@@ -220,8 +226,7 @@ async function complete(resumeRunId = null) {
     } else {
       const streamCtx = { epoch, t0, activity, progress, repaint, append, signal: controller.signal, streamSave, degradedHeader, k, m };
       let pendingResume = await streamInto(res, !resumeRunId, streamCtx);
-      // Gateway cutoff → resume under the same run id (bounded by the
-      // auto-continuations preference); a failed resume errors, no silent partial.
+      // Gateway cutoff → resume under the same run id.
       let resumeRounds = 0;
       while (pendingResume) {
         const maxResumes = preferences.deadlineContinuations ?? 2;
@@ -234,11 +239,7 @@ async function complete(resumeRunId = null) {
         pendingResume = null;
         progress(`Resuming checkpointed run ${runId} (${resumeRounds}/${maxResumes})`);
         repaint();
-        // Transient resume failures (host deploy 502/503, edge 429,
-        // network, live claim) retry on the resilience schedule —
-        // 2s→5s→15s→30s→60s + jitter, Retry-After honored, lite-health
-        // gate after host restarts — and park after ~5 min with the
-        // checkpoint intact instead of failing the turn.
+        // Transient resume failures retry on the resilience schedule, then park.
         const rres = await konoResumeFetch({
           runId,
           send: () => chatRequest(`/v1/chat/runs/${encodeURIComponent(runId)}/resume`, { method: "POST", body: resumeOptionsBody(body), signal: controller.signal, raw: true }),
@@ -247,7 +248,7 @@ async function complete(resumeRunId = null) {
           signal: controller.signal,
         });
         k.resumeState = null;
-        if (!rres.ok) { const rj = await rres.json().catch(() => ({})); throw new Error(`Resume of run ${runId} failed (HTTP ${rres.status}): ${cleanErrorText(rj?.error?.message) || cleanErrorText(rj?.error?.code) || "no error detail from router — press Resume to retry"}`); }
+        if (!rres.ok) { const rj = await rres.json().catch(() => ({})); const diag = { purpose: "resume run", method: "POST", path: `/v1/chat/runs/${encodeURIComponent(runId)}/resume`, status: rres.status, shape: konoShapeFromHeaders(rres), routerJson: rj?.error !== undefined, code: rj?.error?.code || "", routerMessage: cleanErrorText(rj?.error?.message) || "no error detail from router — press Resume to retry" }; k.errorDiag = diag; const e = new Error(konoDescribeCall(diag)); e.diag = diag; throw e; }
         if ((rres.headers.get("content-type") ?? "").includes("application/json")) {
           const rj = await rres.json();
           if (rj.error) throw new Error(`Resume of run ${runId} failed: ${cleanErrorText(rj.error.message)}`);
@@ -318,6 +319,7 @@ async function complete(resumeRunId = null) {
       k.resumeState = { state: "parked", runId: e.runId, cause: e.cause, attempts: e.attempts };
       k.runId = e.runId;
     }
+    if (e?.diag) k.errorDiag = e.diag;
     k.partial = Boolean(textOf(m.content).trim() || m.tool_calls?.length);
     // Only a real Stop press is "stopped"; transport aborts are failures.
     const aborted = controller.signal.aborted || e?.name === "AbortError";
@@ -373,7 +375,7 @@ async function answerToolCalls(m) {
       const r = d.results?.[j] ?? {};
       conv.messages.push({ role: "tool", tool_call_id: t.id, name: t.function?.name ?? "", content: JSON.stringify(r.ok ? r.result : { error: r.error || r.code || "tool failed" }) });
     });
-  } catch (e) { toast(`tool run failed: ${e.message}`, true); return; }
+  } catch (e) { toast(e.message, true); return; }
   saveConv(); renderThread(); await complete();
 }
 async function sendChat(opts = {}) {

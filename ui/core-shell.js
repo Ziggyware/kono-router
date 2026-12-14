@@ -23,8 +23,11 @@ function connState(ok, text) {
 }
 async function ping({ strict = false } = {}) {
   try {
-    health = await req("/health?lite=1", { strict });
-    connState(true, `${hostOf(apiBase())} · ${health.coverage?.configured_endpoints ?? "?"} endpoints`);
+    health = await req("/health?lite=1", { strict, purpose: "check router health", retry: false });
+    const cacheOff = health.cache?.env_off ? " · cache off (env)"
+      : health.cache?.global_disabled ? " · CACHE DISABLED (systemic)"
+      : health.cache?.disabled_routes?.length ? ` · cache disabled: ${health.cache.disabled_routes.map((d) => d.route).join(", ")}` : "";
+    connState(true, `${hostOf(apiBase())} · ${health.coverage?.configured_endpoints ?? "?"} endpoints${cacheOff}`);
     return health;
   } catch (e) { connState(false, hostOf(strict ? creds().url : apiBase())); throw e; }
 }
@@ -41,12 +44,8 @@ $("#conn").onclick = () => {
 // Every outcome is phrased by cause class with the next step.
 const KONO_SAVE_TEST_BACKOFF_MS = [1000, 2000, 5000, 10000, 15000];
 function saveTestCause(err) {
-  if (err?.kind === "auth" || [401, 403].includes(err?.status)) return "auth rejected — check the key/secret";
-  if (err?.kind === "host-restart") return "host unreachable after retries — settings saved; check the Router URL";
-  if (err?.kind === "rate-limit") return "host busy — settings saved; still unreachable after retries, check the Router URL";
-  if (err?.kind === "network") return "router unreachable — check the Router URL; settings saved";
-  if (err?.kind === "html" || err?.kind === "non-json") return "URL answered with a web page, not the API — check the Router URL; settings saved";
-  return err?.message || "test failed — settings saved";
+  // The descriptor already names call, status/shape, cause, next step.
+  return (err?.message || "test failed") + " — settings saved";
 }
 async function saveTestRetry(label, st, fn, sleep = (ms) => new Promise((r) => setTimeout(r, ms))) {
   let lastErr;
@@ -56,7 +55,9 @@ async function saveTestRetry(label, st, fn, sleep = (ms) => new Promise((r) => s
       if (!isTransientHostErr(err) || attempt === KONO_SAVE_TEST_BACKOFF_MS.length) throw err;
       const wait = Math.max(KONO_SAVE_TEST_BACKOFF_MS[attempt],
         Math.min(30000, (err.retryAfterSec || 0) * 1000));
-      st.textContent = `saved · ${label}: ${saveTestCause(err)} — retrying test in ${Math.round(wait / 1000)}s (${attempt + 1}/${KONO_SAVE_TEST_BACKOFF_MS.length})…`;
+      st.textContent = "saved · " + (err.diag
+        ? konoDescribeCall({ ...err.diag, attempt: attempt + 1, maxAttempts: KONO_SAVE_TEST_BACKOFF_MS.length + 1, nextInMs: wait }) + "; retrying test"
+        : `${label}: ${saveTestCause(err)} — retrying test in ${Math.round(wait / 1000)}s (${attempt + 1}/${KONO_SAVE_TEST_BACKOFF_MS.length})…`);
       st.className = "dim grow";
       await sleep(wait);
     }
@@ -73,12 +74,12 @@ async function saveTestConnection(st, fields, sleep) {
     await saveTestRetry("health", st, () => ping({ strict: true }), sleep);
     const checks = [];
     try {
-      await saveTestRetry("key", st, () => req("/v1/models", { strict: true }), sleep);
+      await saveTestRetry("key", st, () => req("/v1/models", { strict: true, purpose: "test API key", retry: false }), sleep);
       checks.push("key ✓");
     } catch (err) { checks.push("key ✗ " + saveTestCause(err)); }
     if (creds().admin) {
       try {
-        await saveTestRetry("admin", st, () => req("/v1/traces?limit=1", { admin: true, strict: true }), sleep);
+        await saveTestRetry("admin", st, () => req("/v1/traces?limit=1", { admin: true, strict: true, purpose: "test admin secret", retry: false }), sleep);
         checks.push("admin ✓");
       } catch (err) { checks.push("admin ✗ " + saveTestCause(err)); }
     }

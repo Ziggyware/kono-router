@@ -68,7 +68,8 @@ async function loadTools() {
   try {
     // include_disabled is admin-only server-side: without it disabled
     // tools vanish from the listing and could never be re-enabled here.
-    const d = await req("/v1/tools?include_disabled=1", { admin: true });
+    const d = await req("/v1/tools?include_disabled=1", { admin: true, purpose: "load tools", expect: "data",
+      onRetry: (diag) => { const el = $("#tp-list"); if (el && !toolList.length) el.innerHTML = `<div class="tp-empty">${esc(konoDescribeCall(diag))}</div>`; } });
     toolList = d.data ?? [];
     toolSkills = d.skills ?? {};
     toolTotals = d.totals ?? {};
@@ -76,9 +77,9 @@ async function loadTools() {
     toolEnabled = d.enabled !== false;
     renderTools();
   } catch (e) {
-    toast("tools: " + e.message, true);
+    toast(e.message, true);
     const el = $("#tp-list");
-    if (el && !toolList.length) el.innerHTML = `<div class="tp-empty">Could not load tools: ${esc(e.message)}</div>`;
+    if (el && !toolList.length) el.innerHTML = `<div class="tp-empty">${esc(e.message)}${konoDiagHtml(e.diag)}</div>`;
   }
 }
 
@@ -161,12 +162,13 @@ async function tpRun(row, t) {
   catch (e) { stat.textContent = "bad JSON: " + e.message; return; }
   stat.textContent = "running…";
   try {
-    const d = await req("/v1/tools/execute", { method: "POST", admin: true, body: { name: t.name, arguments: args } });
+    const d = await req("/v1/tools/execute", { method: "POST", admin: true, purpose: `run tool ${t.name}`, body: { name: t.name, arguments: args } });
     const r = d.results?.[0] ?? {};
-    stat.textContent = r.ok ? `ok · ${ms(r.ms)}` : `${r.code ?? "error"} · ${ms(r.ms)}`;
+    stat.textContent = r.ok ? `ok · ${ms(r.ms)}` : `run tool ${t.name} POST /v1/tools/execute → 200 JSON (${ms(r.ms)}) — ${r.code ?? "tool-error"}: ${r.error || "tool failed"}`;
     stat.className = "tp-stat " + (r.ok ? "ok" : "bad");
     out.hidden = false;
-    out.textContent = JSON.stringify(r.ok ? r.result : { error: r.error, code: r.code, issues: r.issues ?? [] }, null, 2).slice(0, 40000);
+    out.textContent = (r.ok ? JSON.stringify(r.result, null, 2)
+      : konoToolErrorText({ name: t.name, params: args, status: "HTTP 200 (tool result)", code: r.code, error: r.error, raw: d })).slice(0, 40000);
     // Refresh usage counts without wiping the output just shown.
     const shown = { text: out.textContent, stat: stat.textContent, cls: stat.className, args: row.querySelector(".tp-args").value };
     await loadTools();
@@ -178,8 +180,12 @@ async function tpRun(row, t) {
       fresh.querySelector(".tp-args").value = shown.args;
     }
   } catch (e) {
-    stat.textContent = "error: " + e.message;
+    stat.textContent = e.message;
     stat.className = "tp-stat bad";
+    out.hidden = false;
+    out.textContent = konoToolErrorText({ name: t.name, params: args,
+      status: e.diag ? `HTTP ${e.diag.status} ${e.diag.shape}` : "(no response)",
+      code: e.code, error: e.message, raw: e.diag ? konoDiagText(e.diag) : String(e) }).slice(0, 40000);
   }
 }
 
@@ -192,7 +198,7 @@ async function tpToggle(row, t) {
     toast(`${t.name} ${d.disabled ? "disabled" : "enabled"}${d.durable === false ? " (not durable: " + (d.warning ?? "") + ")" : ""}`, d.durable === false);
     await loadTools();
   } catch (e) {
-    stat.textContent = "error: " + e.message;
+    stat.textContent = e.message;
     stat.className = "tp-stat bad";
   }
 }
@@ -239,7 +245,7 @@ async function tpAdminStatus() {
       ? "Admin password saved on the server."
       : "No admin password is set anywhere yet — admin actions are disabled. Set the first one here (your saved router API key authorizes it).";
   } catch (e) {
-    note.textContent = "Could not read admin configuration: " + e.message;
+    note.textContent = e.message;
   }
 }
 $("#tp-admin")?.addEventListener("toggle", (e) => { if (e.target.open) tpAdminStatus(); });
@@ -265,12 +271,14 @@ $("#tp-admin-save")?.addEventListener("click", async () => {
     } catch (e) {
       lastErr = e;
       const msg = e?.message ?? "";
-      const netFail = /^Cannot reach/.test(msg);
+      const netFail = e?.kind === "network" || /^Cannot reach/.test(msg);
       const transient = netFail || (typeof isTransientHostErr === "function" && isTransientHostErr(e)) || /^(408|425|429|500|502|503|504)\b/.test(msg);
       if (!transient || saveTry >= 5) break;
       if (netFail) maybeLanded = true;
-      stat.textContent = `Host unreachable/waking — retrying save (${saveTry + 1}/5)…`;
-      await new Promise((r) => setTimeout(r, [2000, 4000, 8000, 15000, 25000][saveTry]));
+      const waitMs = [2000, 4000, 8000, 15000, 25000][saveTry];
+      stat.textContent = e.diag ? konoDescribeCall({ ...e.diag, attempt: saveTry + 1, maxAttempts: 6, nextInMs: waitMs }) + "; retrying save"
+        : `Host unreachable/waking — retrying save (${saveTry + 1}/5)…`;
+      await new Promise((r) => setTimeout(r, waitMs));
     }
   }
   if (!saved) {
@@ -288,7 +296,7 @@ $("#tp-admin-save")?.addEventListener("click", async () => {
     $("#tp-admin-next").value = "";
     if ($("#tp-admin-current")) $("#tp-admin-current").value = "";
     try {
-      await req("/v1/traces?limit=1", { admin: true });
+      await req("/v1/traces?limit=1", { admin: true, purpose: "verify admin password" });
       stat.textContent = "Admin password saved and verified ✓";
       stat.className = "ok grow";
     } catch (e) {

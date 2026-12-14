@@ -331,7 +331,7 @@ function renderWaterfall(id, host, st) {
 }
 async function loadTraces() {
   try {
-    const j = await req("/v1/traces?limit=60", { admin: true });
+    const j = await req("/v1/traces?limit=60", { admin: true, purpose: "load traces", expect: "data" });
     // List only: the list payload carries session + newestUser for the group
     // headers, so no eager N+1 detail fetch. Full bodies arrive lazily when
     // a group/row is first expanded (trEnsureDetail).
@@ -340,7 +340,7 @@ async function loadTraces() {
       upsert(s.id, s.root);
     }
     renderTraces();
-  } catch (e) { toast("traces: " + e.message, true); }
+  } catch (e) { toast(e.message, true); }
 }
 async function toggleLive() {
   const btn = $("#tlive");
@@ -348,15 +348,15 @@ async function toggleLive() {
   tliveCtl = new AbortController(); btn.classList.add("on"); btn.setAttribute("aria-pressed", "true");
   try {
     const res = await fetch(apiBase() + "/v1/traces/live", { headers: headers(true, false), signal: tliveCtl.signal });
-    if (!res.ok) throw new Error(`${res.status} ${(await res.json().catch(() => ({})))?.error?.message ?? ""}`);
+    if (!res.ok) { const j = await res.json().catch(() => ({})); const diag = konoResponseDiag("stream live traces", "GET", "/v1/traces/live", res, { routerJson: j?.error !== undefined, code: j?.error?.code || "", routerMessage: cleanErrorText(j?.error?.message) }); const e = new Error(konoDescribeCall(diag)); e.diag = diag; throw e; }
     for await (const { data } of sse(res, tliveCtl.signal)) { if (data) { const e = JSON.parse(data); upsert(e.trace, e.span); } }
-  } catch (e) { if (e.name !== "AbortError") toast("live: " + netNote(e, apiBase() + "/v1/traces/live"), true); }
+  } catch (e) { if (e.name !== "AbortError") toast(netNote(e, apiBase() + "/v1/traces/live", { purpose: "stream live traces", method: "GET", path: "/v1/traces/live" }), true); }
   if (tliveCtl) toggleLive();
 }
 function openTrace(id) {
   if (!id) return;
   tsel = id; go("traces");
-  req("/v1/traces/" + id, { admin: true }).then((t) => {
+  req("/v1/traces/" + id, { admin: true, purpose: "load trace" }).then((t) => {
     for (const s of t.spans) upsert(id, s);
     renderTraces();
     const found = trLastGroups && trFindRow(trLastGroups, id);
