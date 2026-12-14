@@ -132,3 +132,19 @@
     if (body && !body.textContent && last) body.textContent = (last.textContent || "").slice(-2000);
   }, 1500);
 })();
+// Thinking summary line: top keywords from stream.
+(function summary() {
+  const panel = document.querySelector("#cli-drop");
+  if (!panel) return;
+  const el = document.createElement("div");
+  el.id = "cli-drop-summary";
+  panel.append(el);
+  setInterval(() => {
+    const text = panel.querySelector("#cli-drop-body")?.textContent || "";
+    const freq = {};
+    text.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/)
+      .filter((w) => w.length > 4).forEach((w) => freq[w] = (freq[w] || 0) + 1);
+    el.textContent = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 8)
+      .map(([w, n]) => `${w}×${n}`).join(" · ");
+  }, 3000);
+})();
