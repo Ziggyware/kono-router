@@ -161,3 +161,4 @@ a:hover, button:hover { color:var(--agent); }
 body { font-size:13.5px; }
 #thread .msg.assistant .md { font-size:14px; }
 header, .topbar { border-bottom:1px solid var(--line); }
+.wsp svg, .wsp img, footer svg { width:16px !important; height:16px !important; }
