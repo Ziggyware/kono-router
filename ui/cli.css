@@ -1,0 +1,29 @@
+/* CLI display (user Dec 14): the whole UI reads like a terminal.
+   Monospace, flat black, hairlines, no radius/shadow/glass, prompt
+   glyphs, semantic color only. Loaded last. */
+:root {
+  --bg:#050607; --bg-2:#0a0b0d; --bg-3:#0e1013;
+  --fg:#d7dae0; --mid:#9a9da6; --dim:#5f636d;
+  --line:rgba(255,255,255,.08); --line-2:rgba(255,255,255,.14);
+  --acc:#7ee787; --acc-soft:rgba(126,231,135,.12); --acc-line:rgba(126,231,135,.4);
+  --sans:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+  --mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,monospace;
+}
+* { border-radius:0 !important; box-shadow:none !important; backdrop-filter:none !important; }
+body { background:var(--bg); color:var(--fg); font-family:var(--mono); font-size:13px; letter-spacing:0; }
+button, input, textarea, select { font-family:var(--mono) !important; }
+button { background:transparent; border:1px solid var(--line-2); color:var(--mid); }
+button:hover { color:var(--acc); border-color:var(--acc-line); }
+.card, .msg, .tl-card, details.rs, .tl-panel { background:transparent !important; border:0 !important; border-bottom:1px solid var(--line) !important; }
+.msg[data-role="user"] .md::before { content:"> "; color:var(--acc); font-weight:700; }
+.msg[data-role="assistant"] .md::before { content:"$ "; color:var(--dim); }
+a { color:var(--acc); }
+::selection { background:rgba(126,231,135,.35); }
+::-webkit-scrollbar { width:8px; height:8px; }
+::-webkit-scrollbar-thumb { background:#26292f; }
+::-webkit-scrollbar-track { background:transparent; }
+#cli-hud { position:fixed; left:0; right:0; bottom:0; z-index:60; display:flex; gap:10px; align-items:center; padding:4px 10px; background:#050607; border-top:1px solid var(--line-2); font:11px/1.5 var(--mono); color:var(--mid); cursor:pointer; user-select:none; }
+#cli-hud .hud-name { color:var(--acc); font-weight:700; }
+#cli-hud .hud-body { flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#cli-hud .hud-dots { color:var(--dim); letter-spacing:2px; }
+body { padding-bottom:26px; }
