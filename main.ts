@@ -8,8 +8,11 @@ import { registerAgentProtocols } from "./routes/agent-protocols.ts";
 import { registerAgentRun } from "./routes/agent-run.ts";
 import { registerModels } from "./routes/models.ts";
 import { registerEnvironmentRoutes } from "./routes/environment.ts";
+import { registerAdminPasswordRoutes } from "./routes/admin-password.ts";
+import { verifyAdminCredentialSync, warmAdminPassword } from "./engine/admin-password.ts";
 import { registerChat } from "./routes/chat.ts";
 import { registerChatRuns } from "./routes/chat/runs.ts";
+import { installDrainHandlers } from "./routes/chat/resume-guard.ts";
 import { registerConversations } from "./routes/conversations.ts";
 import { registerImages } from "./routes/images.ts";
 import { registerFeedback } from "./routes/feedback.ts";
@@ -119,9 +122,8 @@ honoApp.use("/v1/*", async (c, next) => {
   if (requiredKey && token && !keyValid && !delegated) {
     return c.json({ error: { message: "Unauthorized: Invalid ROUTER_API_KEY" } }, 401);
   }
-  const adminSecret = Deno.env.get("ADMIN_SECRET")?.trim();
-  const adminHeader = c.req.header("x-admin-secret") ?? "";
-  const adminValid = !!adminSecret && !!adminHeader && timingSafeCompare(adminHeader, adminSecret);
+  // Env ADMIN_SECRET (trimmed centrally) or the saved admin password.
+  const adminValid = verifyAdminCredentialSync(c.req.header("x-admin-secret") ?? "");
 
   // Kono never rate-limits itself: authenticated owners (router key,
   // admin secret, valid delegation), genuine internal continuations
@@ -149,7 +151,14 @@ honoApp.use("/v1/*", async (c, next) => {
   }
 
   if (!checkRateLimit(ip)) {
-    return c.json({ error: { message: "Rate limit exceeded on edge isolate" } }, 429);
+    // Reason JSON + Retry-After, never bare: clients back off on the
+    // header instead of retry-storming the edge. (Chat/resume traffic
+    // never reaches here — exempt above.)
+    return c.json(
+      { error: { message: "Rate limit exceeded on edge isolate", code: "rate_limited", type: "burst_limit", retryable: true, retry_after_sec: 2 } },
+      429,
+      { "Retry-After": "2" },
+    );
   }
 
   if (requiredKey) {
@@ -157,14 +166,19 @@ honoApp.use("/v1/*", async (c, next) => {
     // explains how to go unlimited.
     const used = await freeTierConsume(ip).catch(() => 0);
     if (used > FREE_TIER_DAILY) {
+      const nowMs = Date.now();
+      const retryAfterSec = Math.max(60, Math.ceil((Date.UTC(new Date(nowMs).getUTCFullYear(), new Date(nowMs).getUTCMonth(), new Date(nowMs).getUTCDate() + 1) - nowMs) / 1000));
       return c.json({
         error: {
           message: "Free tier exhausted: 50 requests per day without an API key. Unlimited requests are $5/month — see /pricing or contact Michael Morton at ziggyware@gmail.com or +1-979-661-2553.",
+          code: "rate_limited",
           type: "free_tier_exhausted",
+          retryable: true,
+          retry_after_sec: retryAfterSec,
           limit: FREE_TIER_DAILY,
           pricing: "/pricing",
         },
-      }, 429);
+      }, 429, { "Retry-After": String(retryAfterSec) });
     }
     c.header("X-Kono-Free-Tier", `${FREE_TIER_DAILY - used} requests left today`);
   }
@@ -172,6 +186,8 @@ honoApp.use("/v1/*", async (c, next) => {
 });
 
 registerTraces();
+registerAdminPasswordRoutes(honoApp);
+void warmAdminPassword(); // saved-password record ready for sync guards
 registerEnvironmentRoutes(honoApp);
 registerSpecificEndpoints(honoApp);
 
@@ -233,6 +249,9 @@ if (typeof Deno.cron === "function") {
 }
 
 if (import.meta.main) {
+  // Deploy drain: SIGTERM checkpoints every in-flight run as resumable
+  // before exit (routes/chat/resume-guard.ts).
+  installDrainHandlers();
   // Container hosts (Render, Koyeb, Fly, …) assign the port via $PORT;
   // everywhere else the router keeps its long-standing default of 8000.
   const port = Number(Deno.env.get("PORT") ?? 8000);

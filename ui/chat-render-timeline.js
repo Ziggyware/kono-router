@@ -327,7 +327,7 @@ function tlEntryHtml(entry, m, ctx, isLast) {
     return `<div class="tl-entry" data-tl-key="prose:${entry.index ?? 0}"><div class="tl-thought-line">${esc(entry.text)}</div></div>`;
   }
   if (entry.type === "tasks") {
-    if (typeof taskEntryHtml === "function") return taskEntryHtml(entry.tasks, m, ctx);
+    if (typeof taskEntryHtml === "function") return taskEntryHtml(entry.tasks, m, entry.resumeState ? { ...ctx, resumeState: entry.resumeState } : ctx);
     return tlTasksFallbackHtml(entry, m, ctx, isLast);
   }
   if (entry.type === "question") {

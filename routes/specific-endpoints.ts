@@ -1,15 +1,15 @@
 /** Secret-writing admin route: stricter than legacy admin auth when unset. */
 import type { Hono } from 'hono';
-import { timingSafeCompare } from '../engine/core.ts';
+import { adminConfigured, verifyAdminCredential, warmAdminPassword } from '../engine/admin-password.ts';
 import { fetchModelIds, specificEndpoints, validateModelsInput } from '../engine/specific-endpoints.ts';
 import { openUpstream } from '../engine/dispatch/upstream.ts';
 import { specificProbeMs } from '../engine/deadline.ts';
 export function registerSpecificEndpoints(app:Hono){
   const gate:Parameters<Hono['use']>[1]=async(c,next)=>{
     c.header('Cache-Control','no-store');
-    const secret=Deno.env.get('ADMIN_SECRET');
-    if(!secret?.trim())return c.json({error:{message:'Configure ADMIN_SECRET to manage specific endpoints.'}},403);
-    if(!timingSafeCompare(c.req.header('x-admin-secret')??'',secret))return c.json({error:{message:'Admin authentication required.'}},401);
+    await warmAdminPassword();
+    if(!adminConfigured())return c.json({error:{message:'Configure ADMIN_SECRET on the server, or set an admin password in the Tools tab, to manage specific endpoints.'}},403);
+    if(!(await verifyAdminCredential(c.req.header('x-admin-secret')??'')))return c.json({error:{message:'Admin authentication required: admin password incorrect.'}},401);
     await next();
   };
   app.use('/v1/admin/specific-endpoints',gate);

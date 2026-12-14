@@ -118,31 +118,6 @@ function trUserTextFromIo(io) {
   }
   return "";
 }
-function trAssistantFromIo(io) {
-  if (!io?.response) return { content: "", toolNames: [] };
-  const body = trParseJson(io.response);
-  if (!body || typeof body !== "object") return { content: "", toolNames: [] };
-  const toolNames = Array.isArray(body.tool_calls)
-    ? body.tool_calls.map((c) => c?.function?.name ?? c?.name ?? "").filter(Boolean) : [];
-  return { content: trContentText(body.content ?? ""), toolNames };
-}
-function trToolDescriptor(sp) {
-  const name = sp.attrs?.name ?? sp.name ?? "tool";
-  const req = trParseJson(sp.io?.request);
-  const args = req?.arguments;
-  const parsedArgs = typeof args === "string" ? trParseJson(args) ?? args : args;
-  const res = trParseJson(sp.io?.response);
-  let detail = "";
-  if (parsedArgs && typeof parsedArgs === "object" && typeof parsedArgs.path === "string" && parsedArgs.path) {
-    detail = parsedArgs.path;
-  } else if (res && typeof res === "object") {
-    if (res.ok === false) detail = `error: ${trFirstLine(res.error ?? res.code ?? "failed")}`;
-    else if ("result" in res) detail = trJsonSummary(res.result);
-    else detail = trJsonSummary(res);
-  } else if (res !== null) detail = trTextDescriptor(res);
-  if (!detail) detail = parsedArgs && typeof parsedArgs === "object" ? trJsonSummary(parsedArgs) : "no result";
-  return trTrunc(`${name} — ${detail}`);
-}
 function trSessionOf(e) {
   const root = trRootOfSpans(trSpansOf(e));
   return root?.session ?? root?.attrs?.session ?? e.session ?? null;
@@ -165,39 +140,130 @@ function trRowsForTrace(e) {
   const session = trSessionOf(e);
   const start = root?.start ?? e.start ?? 0;
   const durLabel = root ? ms((root.end ?? Date.now()) - root.start) : "";
-  const toolSpans = spans.filter((s) => s.name === "tool")
-    .sort((a, b) => (b.start - a.start) || String(b.id).localeCompare(String(a.id)));
-  const toolRowFor = (s) => ({
-    key: `msg:${e.id}:tool:${s.id}`, type: "tool", label: s.attrs?.name ?? "tool",
-    descriptor: trToolDescriptor(s), traceId: e.id, spanId: s.id,
-    start: s.start, seq: e.seq ?? 0, error: s.status === "error", durLabel: ms((s.end ?? Date.now()) - s.start),
+  const outcome = root?.end == null ? "running" : hasError ? "error" : "ok";
+  const byNewest = (a, b) => (b.start - a.start) || String(b.key).localeCompare(String(a.key));
+  const toolSpans = spans.filter((s) => s.name === "tool");
+  const toolRowFor = (s) => {
+    const op = trToolOp(s);
+    const notes = typeof toolDetailText === "function" ? toolDetailText(trToolChatRow(s)) : null;
+    return {
+      key: `msg:${e.id}:tool:${s.id}`, type: "tool", label: s.attrs?.name ?? "tool", badge: "",
+      descriptor: trToolDescriptor(s), meta: s.attrs?.strategy ? String(s.attrs.strategy) : "",
+      op: op?.op ?? "", opCls: op?.cls ?? "", detail: notes ?? "",
+      traceId: e.id, spanId: s.id, start: s.start, seq: e.seq ?? 0,
+      error: s.status === "error", durLabel: ms((s.end ?? Date.now()) - s.start),
+    };
+  };
+  // Error rows: every failed span except tools (their descriptor already
+  // carries "error: …" inline) — class + message from stored attrs/io.
+  const errorRows = spans.filter((s) => s.status === "error" && s.name !== "tool").map((s) => {
+    const res = trParseJson(s.io?.response);
+    const msg = String(s.attrs?.error ?? res?.error ?? s.attrs?.code ?? res?.code ?? "failed");
+    const cls = trErrorClass(msg, s.attrs?.code ?? res?.code);
+    const where = s.attrs?.tuple ?? s.attrs?.backend ?? s.attrs?.provider ?? "";
+    return {
+      key: `msg:${e.id}:error:${s.id}`, type: "error", label: cls, badge: cls,
+      descriptor: trTrunc(`${s.name}${where ? ` (${where})` : ""} — ${trFirstLine(msg)}`, 160),
+      meta: trAttrsSummary(s.attrs, ["error", "tuple", "backend", "provider", "run.id", "session"]),
+      detail: JSON.stringify(s, null, 2),
+      traceId: e.id, spanId: s.id, start: s.start, seq: e.seq ?? 0, error: true,
+      durLabel: ms((s.end ?? Date.now()) - s.start),
+    };
   });
+  // Checkpoint/resume/stall/failover-style span events as their own rows.
+  const eventRows = spans.flatMap((s) => (s.events ?? [])
+    .filter((ev) => TR_EVENT_RE.test(String(ev.name ?? "")))
+    .map((ev, i) => ({
+      key: `msg:${e.id}:event:${s.id}:${ev.t}:${i}`, type: "event",
+      label: String(ev.name).replace(/_/g, " "), badge: "event",
+      descriptor: trEventDescriptor(ev),
+      meta: `+${ms(Math.max(0, (ev.t ?? s.start) - start))} · ${s.name}`,
+      detail: JSON.stringify({ span: s.name, spanId: s.id, event: ev }, null, 2),
+      traceId: e.id, spanId: s.id, start: ev.t ?? s.start, seq: e.seq ?? 0,
+      error: /fail|error|rejected|cutoff/i.test(String(ev.name)) || Boolean(ev.attrs?.error),
+      durLabel: "",
+    })));
+  // Root/generation/attempt often carry the same failure message;
+  // one error row per distinct message, newest span wins.
+  const seenErr = new Set();
+  const dedupedErrors = [...errorRows].sort(byNewest).filter((r) => {
+    const k = r.descriptor.split(" — ").pop().toLowerCase();
+    if (seenErr.has(k)) return false;
+    seenErr.add(k); return true;
+  });
+  const extraRows = [...toolSpans.map(toolRowFor), ...dedupedErrors, ...eventRows].sort(byNewest);
   if (!session && !userText) {
     // Non-chat trace (or unstamped): one trace row, plus its tool rows.
     // An orphan span with no root yet renders as its own tool row.
-    if (root?.name === "tool") return { userRow: null, rows: toolSpans.map(toolRowFor), userText: "", error: hasError };
-    const tuple = root?.attrs?.tuple ?? "";
+    if (root?.name === "tool") return { userRow: null, rows: extraRows, userText: "", error: hasError };
+    const a = root?.attrs ?? {};
+    const what = a.tuple ?? a["model.requested"] ?? a.tool ?? a.error ?? "";
     const rows = [{
-      key: `trace:${e.id}`, type: "trace", label: root?.name ?? "trace",
-      descriptor: trTextDescriptor(tuple || root?.attrs?.error || e.id, e.id),
+      key: `trace:${e.id}`, type: "trace", label: root?.name ?? "trace", badge: root?.name ?? "trace",
+      descriptor: trTrunc(trJoinMeta([
+        `${root?.name ?? "trace"}${what ? ` (${what})` : ""}`,
+        outcome === "running" ? "running" : outcome,
+        toolSpans.length ? trCount(toolSpans.length, "tool") : "",
+        trCount(spans.length, "span"),
+      ]), 160),
+      meta: trAttrsSummary(a, ["tuple", "run.id", "session"]),
+      detail: root ? JSON.stringify(root, null, 2) : "",
       traceId: e.id, spanId: root?.id ?? null, start, seq: e.seq ?? 0, error: hasError, durLabel,
-    }, ...toolSpans.map(toolRowFor)];
+      model: String(a.tuple ?? a["model.requested"] ?? ""), outcome, toolCount: toolSpans.length,
+    }, ...extraRows];
     return { userRow: null, rows, userText: "", error: hasError };
   }
+  const req = trRequestFacts(io);
+  const asst = trAssistantFromIo(io);
+  const model = asst.model || root?.attrs?.tuple || req.model || "";
   const userRow = {
-    key: `user:${e.id}`, type: "user", label: "You",
+    key: `user:${e.id}`, type: "user", label: "You", badge: "You",
     descriptor: trTextDescriptor(userText, root?.name ?? e.id),
-    traceId: e.id, spanId: null, start, seq: e.seq ?? 0, error: hasError, durLabel,
+    meta: trJoinMeta([
+      req.messages ? trCount(req.messages, "message") : "",
+      req.toolsOffered ? `${trCount(req.toolsOffered, "tool")} offered` : "",
+      req.model && req.model !== model ? req.model : "",
+    ]),
+    detail: userText, traceId: e.id, spanId: root?.id ?? null, start, seq: e.seq ?? 0,
+    error: hasError, durLabel, model: String(model), outcome, toolCount: toolSpans.length,
   };
-  const { content, toolNames } = trAssistantFromIo(io);
-  const toolNamesAll = [...new Set([...toolNames, ...toolSpans.map((s) => s.attrs?.name ?? "tool")])];
-  const assistantDesc = content
-    ? trTextDescriptor(content)
-    : toolNamesAll.length ? `tool calls: ${trTrunc(toolNamesAll.join(", "))}` : trTextDescriptor("", root?.name ?? e.id);
+  const toolNamesAll = [...new Set([...asst.toolNames, ...toolSpans.map((s) => s.attrs?.name ?? "tool")])];
+  const finish = asst.finish || root?.attrs?.finish || "";
+  const usage = asst.usage;
+  const tokens = usage ? (usage.total_tokens ?? ((usage.prompt_tokens ?? 0) + (usage.completion_tokens ?? 0)) ?? 0) : 0;
+  const assistantDesc = asst.content
+    ? trTextDescriptor(asst.content)
+    : toolNamesAll.length ? `called ${trTrunc(toolNamesAll.join(", "))}`
+    : outcome === "running" ? "generating…"
+    : hasError ? `failed${root?.attrs?.error ? `: ${trFirstLine(String(root.attrs.error))}` : ""}`
+    : trTextDescriptor("", root?.name ?? e.id);
   const rows = [{
-    key: `msg:${e.id}:assistant`, type: "assistant", label: "Assistant", descriptor: assistantDesc,
-    traceId: e.id, spanId: null, start, seq: e.seq ?? 0, error: hasError, durLabel,
-  }, ...toolSpans.map(toolRowFor)];
+    key: `msg:${e.id}:assistant`, type: "assistant", label: "Assistant",
+    badge: model ? trTrunc(String(model).split("/").pop(), 24) : "Assistant",
+    descriptor: assistantDesc,
+    meta: trJoinMeta([
+      asst.provider || root?.attrs?.provider || "",
+      finish ? `finish ${finish}` : outcome,
+      tokens ? `${tokens} tok` : root?.attrs?.content_chars ? `${root.attrs.content_chars} chars` : asst.content ? `${asst.content.length} chars` : "",
+      root?.attrs?.ttft_ms ? `ttft ${ms(root.attrs.ttft_ms)}` : "",
+      toolNamesAll.length ? trCount(toolNamesAll.length, "tool call") : "",
+      root?.attrs?.attempts > 1 ? trCount(root.attrs.attempts, "attempt") : "",
+    ]),
+    detail: asst.content, traceId: e.id, spanId: root?.id ?? null, start, seq: e.seq ?? 0,
+    error: hasError, durLabel, model: String(model), outcome, toolCount: toolSpans.length,
+  }];
+  const reasoning = asst.reasoning || "";
+  const reasoningChars = reasoning.length || Number(root?.attrs?.reasoning_chars ?? 0);
+  if (reasoning || reasoningChars) {
+    rows.push({
+      key: `msg:${e.id}:thinking`, type: "thinking", label: "Thinking", badge: "thinking",
+      descriptor: reasoning ? trTextDescriptor(reasoning) : `thought for ${durLabel || "—"}`,
+      meta: trJoinMeta([reasoningChars ? `${reasoningChars} chars` : "", model ? String(model) : ""]),
+      detail: reasoning, traceId: e.id, spanId: root?.id ?? null, start, seq: e.seq ?? 0,
+      error: false, durLabel: "",
+    });
+  }
+  rows.push(...extraRows);
   return { userRow, rows, userText, error: hasError };
 }
 function trGroupTraces(entries) {
@@ -234,6 +300,15 @@ function trGroupTraces(entries) {
     const newest = parts.find((p) => p.userText) ?? parts[0];
     turn.userText = newest?.userText ?? "";
     turn.userRow = newest?.userRow ?? null;
+    // Turn descriptor facts from the internal rows: model, duration,
+    // tool count, outcome — shown on the turn (user) header row.
+    const tools = turn.rows.filter((r) => r.type === "tool").length;
+    const errors = turn.rows.filter((r) => r.type === "error").length;
+    const model = turn.rows.find((r) => r.model)?.model ?? turn.userRow?.model ?? "";
+    const outcome = turn.rows.some((r) => r.outcome === "running") ? "running" : turn.error ? "error" : "ok";
+    turn.meta = trJoinMeta([model, turn.userRow?.durLabel, tools ? trCount(tools, "tool") : "", errors ? trCount(errors, "error") : "", outcome]);
+    turn.toolCount = tools; turn.errorCount = errors; turn.model = model; turn.outcome = outcome;
+    if (turn.userRow) turn.userRow = { ...turn.userRow, meta: trJoinMeta([turn.meta, turn.userRow.meta]) };
     delete turn.parts;
     return turn;
   };
@@ -243,24 +318,57 @@ function trGroupTraces(entries) {
     g.start = Math.max(...g.turns.map((t) => t.start));
     g.seq = Math.max(...g.turns.map((t) => t.seq));
     g.newestUser = g.turns[0]?.userText ?? "";
+    const tools = g.turns.reduce((n, t) => n + (t.toolCount ?? 0), 0);
+    const errors = g.turns.reduce((n, t) => n + (t.errorCount ?? 0), 0);
+    const models = [...new Set(g.turns.map((t) => t.model).filter(Boolean))];
+    g.descriptor = trTextDescriptor(g.newestUser, "no user message yet");
+    g.meta = trJoinMeta([trCount(g.turns.length, "turn"), tools ? trCount(tools, "tool") : "", errors ? trCount(errors, "error") : "", models.slice(0, 2).join(", ")]);
+    g.toolCount = tools; g.errorCount = errors;
     return g;
   }).sort(byNewest);
   otherTurns.sort(byNewest);
+  for (const t of otherTurns) {
+    t.toolCount = t.rows.filter((r) => r.type === "tool").length;
+    t.errorCount = t.rows.filter((r) => r.type === "error").length;
+    t.meta = trJoinMeta([t.rows[0]?.model ?? "", t.toolCount ? trCount(t.toolCount, "tool") : "", t.error ? "error" : ""]);
+  }
   const other = {
     key: TR_OTHER, session: null, label: TR_OTHER, turns: otherTurns,
     start: otherTurns[0]?.start ?? 0, seq: otherTurns[0]?.seq ?? 0,
     newestUser: "",
+    descriptor: otherTurns[0]?.rows[0]?.descriptor ?? "",
+    meta: trJoinMeta([trCount(otherTurns.length, "trace"),
+      otherTurns.reduce((n, t) => n + t.toolCount, 0) ? trCount(otherTurns.reduce((n, t) => n + t.toolCount, 0), "tool") : ""]),
+    toolCount: otherTurns.reduce((n, t) => n + t.toolCount, 0),
+    errorCount: otherTurns.reduce((n, t) => n + t.errorCount, 0),
   };
   return { groups, other };
 }
+function trDescHtml(row) {
+  const text = row.descriptor ?? "";
+  if (row.op && row.opCls && text.toLowerCase().startsWith(row.op.toLowerCase())) {
+    return `<span class="tl-op ${esc(row.opCls)}">${esc(text.slice(0, row.op.length))}</span>${esc(text.slice(row.op.length))}`;
+  }
+  return esc(text);
+}
 function trRowHtml(row, open) {
-  return `<button type="button" class="tr-row-btn kono-collapse-btn tr-row-${esc(row.type)}" data-tr-row="${esc(row.key)}" data-tr-trace="${esc(row.traceId ?? "")}" data-state="${open ? "open" : "closed"}" aria-expanded="${open ? "true" : "false"}"><span class="tr-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tr-badge">${esc(row.label ?? row.type)}</span><span class="tr-desc">${esc(row.descriptor ?? "")}</span>${row.error ? `<span class="tr-err" title="error in this trace">✗</span>` : ""}<span class="tr-dur">${esc(row.durLabel ?? "")}</span></button>`;
+  const badge = row.badge ?? row.label ?? row.type;
+  return `<button type="button" class="tr-row-btn kono-collapse-btn tr-row-${esc(row.type)}" data-tr-row="${esc(row.key)}" data-tr-trace="${esc(row.traceId ?? "")}" data-state="${open ? "open" : "closed"}" aria-expanded="${open ? "true" : "false"}"><span class="tr-chev kono-collapse-chev" aria-hidden="true">▸</span>${badge ? `<span class="tr-badge">${esc(badge)}</span>` : ""}<span class="tr-desc">${trDescHtml(row)}</span>${row.meta ? `<span class="tr-row-meta">${esc(row.meta)}</span>` : ""}${row.error ? `<span class="tr-err" title="error in this trace">✗</span>` : ""}<span class="tr-dur">${esc(row.durLabel ?? "")}</span></button>`;
+}
+function trCounts(groups) {
+  let turns = 0, tools = 0, errors = 0, rows = 0;
+  for (const g of groups) for (const t of g.turns) {
+    turns++; rows += (t.userRow ? 1 : 0) + t.rows.length;
+    tools += t.rows.filter((r) => r.type === "tool").length;
+    errors += t.rows.filter((r) => r.type === "error").length;
+  }
+  return { conversations: groups.filter((g) => g.session).length, turns, tools, errors, rows };
 }
 function trOpenGet(m, key) { return m.get(key) === true; }
 function trOpenSet(m, key, v) { if (v) m.set(key, true); else m.delete(key); }
-function trStructureKey(g, q, errOnly) {
+function trStructureKey(g, q, errOnly, type = "", limit = 0) {
   const keys = [...g.groups, g.other].flatMap((gr) => [gr.key, ...gr.turns.flatMap((t) => [t.key, ...(t.userRow ? [t.userRow.key] : []), ...t.rows.map((r) => r.key)])]);
-  return [q, errOnly ? "err" : "all", ...keys].join("\n");
+  return [q, errOnly ? "err" : "all", type, limit, ...keys].join("\n");
 }
 function trScrollAdjust(a) {
   if (a.scrollTop <= 0) return 0;
@@ -277,15 +385,17 @@ function trFindRow(g, traceId) {
   }
   return null;
 }
-function trFilterGroups(g, q, errOnly) {
+function trFilterGroups(g, q, errOnly, type = "") {
   const needle = String(q ?? "").trim().toLowerCase();
   const keepTurn = (gr, t) => {
     if (errOnly && !t.error) return null;
     let rows = t.rows;
     if (errOnly) rows = rows.filter((r) => r.error);
-    if (!rows.length && t.rows.length) return null;
+    if (type && type !== "user") rows = rows.filter((r) => r.type === type);
+    if (type === "user" && !t.userRow) return null;
+    if (!rows.length && t.rows.length && type !== "user") return null;
     if (!needle) return { ...t, rows };
-    const hay = [t.userText, t.userRow?.descriptor ?? "", gr.key, ...rows.flatMap((r) => [r.label, r.type, r.descriptor, r.traceId])].join(" ").toLowerCase();
+    const hay = [t.userText, t.userRow?.descriptor ?? "", t.userRow?.meta ?? "", gr.key, gr.descriptor ?? "", gr.meta ?? "", ...t.rows.flatMap((r) => [r.label, r.type, r.descriptor, r.meta ?? "", r.traceId])].join(" ").toLowerCase();
     return hay.includes(needle) ? { ...t, rows } : null;
   };
   const groups = [];
@@ -299,48 +409,5 @@ function trFilterGroups(g, q, errOnly) {
   return { groups, visibleRows };
 }
 // ---- end traces grouping ----
-
-// ---- traces styles (injected; tr- classes only, CSS variables only) ----
-(function trInjectStyles() {
-  if (document.getElementById("tr-style")) return;
-  document.head.insertAdjacentHTML("beforeend", `<style id="tr-style">
-.tr-group { border: 1px solid var(--line); border-radius: var(--r); background: var(--bg-2); margin-bottom: 8px; overflow: hidden; }
-.tr-group-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 8px 10px; border: 0; background: var(--surface); color: var(--fg); font: 600 12px var(--mono); text-align: left; cursor: pointer; }
-.tr-group-btn:hover { background: var(--bg); }
-.tr-group-btn .tr-chev { transition: transform 0.12s ease; }
-.tr-group-btn[data-state="open"] .tr-chev { transform: rotate(90deg); }
-.tr-group-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tr-group-meta { margin-left: auto; color: var(--dim); font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.tr-turns { padding: 6px; display: flex; flex-direction: column; gap: 6px; }
-.tr-group[data-state="closed"] .tr-turns { display: none; }
-.tr-turn { border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg); overflow: hidden; }
-.tr-turn[data-state="closed"] .tr-rows { display: none; }
-.tr-rows { padding: 0 6px 6px 18px; display: flex; flex-direction: column; gap: 4px; }
-.tr-row { min-width: 0; }
-.tr-row-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 7px 8px; border: 1px solid transparent; border-radius: var(--r-sm); background: none; color: var(--fg); font: 400 12px/1.4 var(--mono); text-align: left; cursor: pointer; }
-.tr-row-btn:hover { background: var(--surface); border-color: var(--line); }
-.tr-row-btn:focus-visible, .tr-group-btn:focus-visible, .tr-tabs button:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
-.tr-row-btn .tr-chev { color: var(--dim); transition: transform 0.12s ease; flex: none; }
-.tr-row-btn[data-state="open"] .tr-chev { transform: rotate(90deg); color: var(--acc); }
-.tr-badge { flex: none; color: var(--acc); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
-.tr-row-user .tr-badge { color: var(--blue); }
-.tr-row-tool .tr-badge { color: var(--vio); }
-.tr-row-trace .tr-badge { color: var(--mid); }
-.tr-desc { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tr-err { flex: none; color: var(--bad); }
-.tr-dur { flex: none; color: var(--dim); font-size: 11px; }
-.tr-body { margin: 0 6px 6px 26px; border-left: 2px solid var(--line-2); padding: 0 0 0 10px; min-width: 0; }
-.tr-tabs { display: flex; align-items: stretch; gap: 0; border-bottom: 1px solid var(--line); font: 400 11px var(--mono); flex-wrap: wrap; }
-.tr-tabs button { border: 0; border-right: 1px solid var(--line); background: none; color: var(--dim); padding: 6px 12px; cursor: pointer; font: inherit; letter-spacing: 0.08em; text-transform: uppercase; }
-.tr-tabs button:hover { color: var(--fg); }
-.tr-tabs button[aria-selected="true"] { color: var(--acc); box-shadow: inset 0 -2px var(--acc); }
-.tr-meta { align-self: center; padding: 0 10px; color: var(--dim); font-size: 11px; margin-left: auto; }
-.tr-out { min-width: 0; overflow: auto; }
-.tr-out pre { margin: 0; border: 0; border-radius: 0; background: none; padding: 10px 12px; font: 400 12px/1.55 var(--mono); white-space: pre-wrap; word-break: break-word; }
-.tr-empty { color: var(--dim); padding: 12px; }
-@media (max-width: 360px) { .tr-dur { display: none; } .tr-group-meta { display: none; } .tr-row-btn { font-size: 11px; } }
-</style>`);
-})();
-
 
 // Detail pane (inspector, live tail, entry points) lives in ui/traces-detail.js.

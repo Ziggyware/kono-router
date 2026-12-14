@@ -257,8 +257,23 @@ function deriveTaskSnapshot(m, i) {
     .sort((a, b) => TASK_STATUS_ORDER[a.status] - TASK_STATUS_ORDER[b.status] || a.seq - b.seq)
     .slice(0, TASK_CAP);
 }
-function taskStatusMark(status) {
-  if (status === "active") return "● running";
+/** Resume-state override for an active task's mark: while the run is
+ *  only resuming or parked, the panel must not claim "running". */
+function taskResumeMark(resumeState) {
+  if (resumeState?.state === "resuming") return "◌ resuming";
+  if (resumeState?.state === "parked") return "◌ parked";
+  return null;
+}
+function taskResumeCountsSuffix(resumeState) {
+  if (resumeState?.state === "resuming") {
+    const next = Number.isFinite(resumeState.nextInMs) ? `, next try in ${Math.ceil(resumeState.nextInMs / 1000)}s` : "";
+    return ` · resuming (attempt ${resumeState.attempt ?? "?"}${next})`;
+  }
+  if (resumeState?.state === "parked") return " · parked — waiting to resume";
+  return "";
+}
+function taskStatusMark(status, resumeState) {
+  if (status === "active") return taskResumeMark(resumeState) ?? "● running";
   if (status === "done") return "✓ done";
   if (status === "blocked") return "✗ blocked";
   return "○ queued";
@@ -272,9 +287,12 @@ function taskRowClass(status) {
  *  string is esc()aped — board titles and workflow text are
  *  model-generated and untrusted. No duration span: task durations are
  *  not measured, and the transcript shows no placeholder for them. */
-function taskRowHtml(task) {
+function taskRowHtml(task, resumeState) {
   const ev = task.evidence ? `<span class="tl-task-evidence">${esc(task.evidence)}</span>` : "";
-  return `<div class="${taskRowClass(task.status)}" data-task-id="${esc(task.id)}" data-task-seq="${esc(task.seq)}" data-task-status="${esc(task.status)}"><span class="tl-task-status">${esc(taskStatusMark(task.status))}</span><span class="tl-lbl">${esc(task.title)}</span>${ev}</div>`;
+  const cls = taskResumeMark(resumeState) && task.status === "active"
+    ? taskRowClass(task.status).replace(" tl-running", "")
+    : taskRowClass(task.status);
+  return `<div class="${cls}" data-task-id="${esc(task.id)}" data-task-seq="${esc(task.seq)}" data-task-status="${esc(task.status)}"><span class="tl-task-status">${esc(taskStatusMark(task.status, resumeState))}</span><span class="tl-lbl">${esc(task.title)}</span>${ev}</div>`;
 }
 function taskCountsText(tasks) {
   const counts = { active: 0, pending: 0, blocked: 0, done: 0 };
@@ -298,8 +316,9 @@ function taskEntryHtml(tasks, m, ctx) {
   // fall back to the bare "tasks" key.
   const key = Number.isFinite(ctx?.messageIndex) ? `tasks:${ctx.messageIndex}` : "tasks";
   const open = typeof tlIsOpen === "function" ? tlIsOpen(m, key, false) : false;
-  const running = list.some((t) => t.status === "active");
-  const counts = taskCountsText(list);
-  return `<div class="tl-entry" data-tl-key="${key}"><button type="button" class="tl-row-btn kono-collapse-btn${running ? " tl-running" : ""}" data-tl-key="${key}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-lbl">Tasks</span>${counts ? `<span class="tl-tools">${esc(counts)}</span>` : ""}</button><div class="tl-body kono-collapse-body"${open ? "" : " hidden"}><div class="tl-task-list">${list.map(taskRowHtml).join("")}</div></div></div>`;
+  const resumeState = ctx?.resumeState ?? m?._m?.resumeState ?? null;
+  const running = !taskResumeMark(resumeState) && list.some((t) => t.status === "active");
+  const counts = taskCountsText(list) + taskResumeCountsSuffix(resumeState);
+  return `<div class="tl-entry" data-tl-key="${key}"><button type="button" class="tl-row-btn kono-collapse-btn${running ? " tl-running" : ""}" data-tl-key="${key}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-lbl">Tasks</span>${counts ? `<span class="tl-tools">${esc(counts)}</span>` : ""}</button><div class="tl-body kono-collapse-body"${open ? "" : " hidden"}><div class="tl-task-list">${list.map((t) => taskRowHtml(t, resumeState)).join("")}</div></div></div>`;
 }
 // ---- end chat tasks ----

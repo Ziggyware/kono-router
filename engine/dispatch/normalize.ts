@@ -6,7 +6,7 @@ import { executeTool, isStatefulTool, normalizeToolName, resolveTool } from "../
 import type { ToolCaps, ToolExecution } from "../../tools.ts";
 import type { Span } from "../../trace.ts";
 import { logErr, toolNamespace, traceAttrs } from "../../util.ts";
-import { timingSafeCompare } from "../core.ts";
+import { verifyAdminCredentialSync, warmAdminPassword } from "../admin-password.ts";
 import { runSubagent } from "../mesh.ts";
 import { runSpecialist } from "../mesh/specialist.ts";
 import { delegationScopeOf, inspectDelegation, isDelegationBearer, stashedDelegation } from "../mesh/delegation.ts";
@@ -43,20 +43,20 @@ export function toolCaps(c: Context, model?: string, runner = false): ToolCaps {
 
 
 /** Admin context for tool routes: same fail-closed semantics as the
- *  requireAdmin guard. An unset/empty ADMIN_SECRET means the deployment
- *  has no admin tier at all — admin tools stay hidden and refuse to
- *  execute, and no request is treated as admin. Non-admin tools and
- *  routes are unaffected.
+ *  requireAdmin guard. No admin credential (env ADMIN_SECRET or saved
+ *  admin password) means the deployment has no admin tier at all —
+ *  admin tools stay hidden and refuse to execute, and no request is
+ *  treated as admin. Non-admin tools and routes are unaffected.
  *
  *  Delegated requests are likewise never admin: a delegation token
  *  carries no admin scope and the admin secret is never forwarded into a
  *  delegation. */
 export function isAdminContext(c: Context): boolean {
   if (isDelegationBearer(c)) return false;
-  const secret = Deno.env.get("ADMIN_SECRET");
-  if (!secret?.trim()) return false;
-  const provided = c.req.header("x-admin-secret") || "";
-  return Boolean(provided) && timingSafeCompare(provided, secret);
+  // Shared verification: trimmed env ADMIN_SECRET or the saved admin
+  // password (record warmed at boot / by admin routes; cold = closed).
+  void warmAdminPassword();
+  return verifyAdminCredentialSync(c.req.header("x-admin-secret") || "");
 }
 
 

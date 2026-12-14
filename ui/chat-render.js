@@ -188,11 +188,13 @@ function errorBlockHtml(k) {
   if (k.total) rows.push(["Wall time", esc(ms(k.total))]);
   const errText = info.message || (typeof k.error === "string" ? k.error : "");
   if (errText) rows.push(["Error", esc(errText.slice(0, 300))]);
-  const canResume = Boolean(k.runId && k.checkpointSeq);
-  rows.push(["Saved", canResume ? `Checkpoint saved (seq ${k.checkpointSeq}) — Resume continues from the last tool round, no replay.` : k.degraded ? "Nothing was added to chat history." : k.partial ? "Partial reply kept on screen, excluded from future model context." : "Nothing was saved to chat history."]);
+  const parked = Boolean(k.parkedResume?.runId);
+  const canResume = Boolean((k.runId && k.checkpointSeq) || parked);
+  rows.push(["Saved", parked ? "Checkpoint saved — this run is parked, waiting to resume. Resume continues from the last tool round, no replay." : canResume ? `Checkpoint saved (seq ${k.checkpointSeq}) — Resume continues from the last tool round, no replay.` : k.degraded ? "Nothing was added to chat history." : k.partial ? "Partial reply kept on screen, excluded from future model context." : "Nothing was saved to chat history."]);
   // Reuses the .degraded-note diagnostic styling (no new CSS file touched);
-  // .error-block is the hook for tests and future styling.
-  return `<div class="degraded-note error-block"><b>Request failed</b>${rows.map(([dt, dd]) => `<div><span class="dim">${esc(dt)}:</span> ${dd}</div>`).join("")}<div>${canResume ? `<button data-act="resume-run">Resume</button> <span class="dim">continues from checkpoint</span> ` : ""}<button data-act="retry">Retry</button> <span class="dim">re-sends the same prompt</span></div></div>`;
+  // .error-block is the hook for tests and future styling. A parked run
+  // is not a failure — the heading says so.
+  return `<div class="degraded-note error-block"><b>${parked ? "Waiting to resume" : "Request failed"}</b>${rows.map(([dt, dd]) => `<div><span class="dim">${esc(dt)}:</span> ${dd}</div>`).join("")}<div>${canResume ? `<button data-act="resume-run">Resume</button> <span class="dim">continues from checkpoint</span> ` : ""}<button data-act="retry">Retry</button> <span class="dim">re-sends the same prompt</span></div></div>`;
 }
 function renderThread() {
   // Answered tool results are painted inside their assistant turn, not as cards of their own.
@@ -303,7 +305,7 @@ thread.onclick = async (e) => {
   }
   else if (b.dataset.act === "resume-run") {
     if (chatCtl) return;
-    const runId = m._m?.runId;
+    const runId = m._m?.parkedResume?.runId || m._m?.runId;
     if (!runId) return;
     while (conv.messages.length && conv.messages.at(-1).role !== "user" && conv.messages.at(-1).role !== "tool") conv.messages.pop();
     saveConv(); renderThread(); complete(runId);

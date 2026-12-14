@@ -129,8 +129,33 @@ async function complete(resumeRunId = null) {
       : chatRequest("/v1/chat/completions", { method: "POST", body: { ...body, messages: wireMessages, ...(continuing ? { tools: [], kono_tools: false, kono_builder: false, tool_choice: "none", kono_gate: "off" } : {}) }, signal: controller.signal, raw: true });
     const TRANSIENT_HTTP = [408, 425, 429, 500, 502, 503, 504];
     const sleepAbort = (ms) => new Promise((ok, no) => { const id = setTimeout(ok, ms); controller.signal.addEventListener("abort", () => { clearTimeout(id); no(controller.signal.reason); }, { once: true }); });
+    // Resume resilience (ui/chat-resume.js): backoff schedule, health
+    // gate after host restarts, park after ~5 min instead of failing.
+    // onState drives the activity line AND the task panel (k.resumeState)
+    // so neither claims "running" while the run is only resuming/parked.
+    const resumeOnState = (runId) => (s) => {
+      k.resumeState = { ...s, runId };
+      progress(s.state === "parked"
+        ? `Run ${runId} parked — waiting to resume (${konoResumeCauseWords(s.cause)}); checkpoint saved`
+        : `Stream cut (${konoResumeCauseWords(s.cause)}); resuming run ${runId} — attempt ${s.attempt}, next try in ${Math.ceil(s.nextInMs / 1000)}s`);
+      repaint();
+    };
+    const resumeHealthProbe = async () => {
+      try {
+        const r = await req("/health?lite=1", { raw: true, signal: AbortSignal.timeout(10000) });
+        await r.body?.cancel().catch(() => {});
+        return r.ok;
+      } catch { return false; }
+    };
     let res;
-    for (let sendTries = 0; ; sendTries++) {
+    if (resumeRunId && !continuing && typeof konoResumeFetch === "function") {
+      res = await konoResumeFetch({
+        runId: resumeRunId, send: sendOnce, healthProbe: resumeHealthProbe,
+        onState: resumeOnState(resumeRunId), signal: controller.signal,
+      });
+      k.resumeState = null;
+    }
+    for (let sendTries = 0; !res; sendTries++) {
       try {
         res = await sendOnce();
       } catch (e) {
@@ -207,48 +232,19 @@ async function complete(resumeRunId = null) {
         pendingResume = null;
         progress(`Resuming checkpointed run ${runId} (${resumeRounds}/${maxResumes})`);
         repaint();
-        // Transient resume failures retry with backoff (checkpoint durable,
-        // failed claim released server-side): 5 waits, Retry-After honored.
-        let rres;
-        const resumeSleep = (ms) => new Promise((ok, no) => {
-          const id = setTimeout(ok, ms);
-          controller.signal.addEventListener("abort", () => { clearTimeout(id); no(controller.signal.reason); }, { once: true });
+        // Transient resume failures (host deploy 502/503, edge 429,
+        // network, live claim) retry on the resilience schedule —
+        // 2s→5s→15s→30s→60s + jitter, Retry-After honored, lite-health
+        // gate after host restarts — and park after ~5 min with the
+        // checkpoint intact instead of failing the turn.
+        const rres = await konoResumeFetch({
+          runId,
+          send: () => chatRequest(`/v1/chat/runs/${encodeURIComponent(runId)}/resume`, { method: "POST", body: resumeOptionsBody(body), signal: controller.signal, raw: true }),
+          healthProbe: resumeHealthProbe,
+          onState: resumeOnState(runId),
+          signal: controller.signal,
         });
-        const TRANSIENT = [408, 425, 429, 500, 502, 503, 504];
-        for (let resumeWaits = 0; ; resumeWaits++) {
-          try {
-            rres = await chatRequest(`/v1/chat/runs/${encodeURIComponent(runId)}/resume`, { method: "POST", body: resumeOptionsBody(body), signal: controller.signal, raw: true });
-          } catch (e) {
-            if (controller.signal.aborted || resumeWaits >= 5) {
-              throw new Error(`Resume of run ${runId} failed: ${e?.message || e}. Checkpoint saved — press Resume to continue from the last completed tool round.`);
-            }
-            progress(`Resume of run ${runId} hit a network error; retrying resume (${resumeWaits + 1}/5)…`);
-            repaint();
-            await resumeSleep(Math.min(30000, 5000 * (resumeWaits + 1) + Math.random() * 2000));
-            continue;
-          }
-          if (rres.ok) break;
-          const html = isHtmlResponse(rres);
-          if (!html && resumeWaits >= 5) break;
-          const peek = html ? {} : await rres.clone().json().catch(() => ({}));
-          const claimed = rres.status === 409 && peek?.error?.code === "run_claimed";
-          if (!html && !claimed && !TRANSIENT.includes(rres.status)) break;
-          await rres.body?.cancel().catch(() => {});
-          const retryAfterSec = Number(rres.headers.get("retry-after"));
-          const waitMs = claimed
-            ? 15000 + Math.random() * 3000
-            : Math.min(60000, Math.max(Number.isFinite(retryAfterSec) && retryAfterSec > 0 ? retryAfterSec * 1000 : 0, 5000 * (resumeWaits + 1) + Math.random() * 2000));
-          progress(claimed
-            ? `Run ${runId} still held by the cut connection; retrying resume (${resumeWaits + 1}/5)`
-            : rres.status === 429 && !html
-              ? `Rate limited; waiting to resume run ${runId} (${resumeWaits + 1}/5)…`
-              : `Resume of run ${runId} hit HTTP ${rres.status}; retrying (${resumeWaits + 1}/5)…`);
-          repaint();
-          await resumeSleep(waitMs);
-        }
-        if (isHtmlResponse(rres)) { await rres.body?.cancel().catch(() => {}); throw new Error(rres.status === 429
-          ? `Resume of run ${runId} is rate limited (HTTP 429 from the host). Wait a minute, then press Resume — the checkpoint is saved.`
-          : `Resume of run ${runId} failed: router returned an HTML error page (HTTP ${rres.status}) — likely a host restart; press Resume to try again.`); }
+        k.resumeState = null;
         if (!rres.ok) { const rj = await rres.json().catch(() => ({})); throw new Error(`Resume of run ${runId} failed (HTTP ${rres.status}): ${cleanErrorText(rj?.error?.message) || cleanErrorText(rj?.error?.code) || "no error detail from router — press Resume to retry"}`); }
         if ((rres.headers.get("content-type") ?? "").includes("application/json")) {
           const rj = await rres.json();
@@ -303,6 +299,13 @@ async function complete(resumeRunId = null) {
       await attempt([...body.messages, { role: "assistant", content: m.content }, { role: "user", content: "Continue exactly where the output stopped. Output only the missing suffix, without repeating text or adding a preamble. Do not execute or repeat tools." }], true);
     }
   } catch (e) {
+    if (e?.parked) {
+      // Parked, not failed: checkpoint durable, one-tap Resume on the
+      // failure card (k.parkedResume), task panel shows parked state.
+      k.parkedResume = { runId: e.runId, cause: e.cause };
+      k.resumeState = { state: "parked", runId: e.runId, cause: e.cause, attempts: e.attempts };
+      k.runId = e.runId;
+    }
     k.partial = Boolean(textOf(m.content).trim() || m.tool_calls?.length);
     // Only a real Stop press is "stopped"; transport aborts are failures.
     const aborted = controller.signal.aborted || e?.name === "AbortError";
@@ -312,7 +315,7 @@ async function complete(resumeRunId = null) {
     if (chatDeadlineError(message) && message !== "stopped") {
       k.timeoutHelp = 'The server run wall budget ended this reply (KONO_RUN_WALL_BUDGET_MS). It usually continues on its own — see "Auto-continue after the answer is cut short" in Settings. The budget lives on the server, not in this browser.';
     }
-    k.error = k.partial ? `Partial response — ${message}. Excluded from future model context.` : message;
+    k.error = e?.parked ? message : k.partial ? `Partial response — ${message}. Excluded from future model context.` : message;
   }
   clearInterval(activityTimer);
   if (epoch !== chatGeneration) return;

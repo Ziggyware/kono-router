@@ -49,17 +49,18 @@ function tlCreateTasksNode(tasks, m, ctx) {
 }
 /** Apply one task's state to its row, in place. Returns false when the
  *  frame is stale (lower seq) or would regress done→active/pending. */
-function tlUpdateTaskRow(rowNode, task, interrupted) {
+function tlUpdateTaskRow(rowNode, task, interrupted, resumeState) {
   const incomingSeq = Number.isFinite(task.seq) ? task.seq : 0;
   if (incomingSeq < rowNode.seq) return false;
   if (rowNode.status === "done" && task.status !== "done" && task.status !== "blocked") return false;
   rowNode.seq = incomingSeq;
   const isInterrupted = interrupted && (task.status === "active" || task.status === "pending");
   const status = isInterrupted ? "interrupted" : task.status;
-  const mark = status === "interrupted" ? "○ interrupted" : taskStatusMark(task.status);
+  const resumeMark = typeof taskResumeMark === "function" ? taskResumeMark(resumeState) : null;
+  const mark = status === "interrupted" ? "○ interrupted" : taskStatusMark(task.status, resumeState);
   if (rowNode.statusEl && rowNode.statusEl.textContent !== mark) rowNode.statusEl.textContent = mark;
   if (rowNode.titleEl && rowNode.titleEl.textContent !== task.title) rowNode.titleEl.textContent = task.title;
-  const rowCls = ["tl-task", task.status === "done" ? "tl-task-done" : "", task.status === "blocked" ? "tl-task-blocked" : "", task.status === "active" && !isInterrupted ? "tl-running" : "", isInterrupted ? "tl-task-interrupted" : ""].filter(Boolean).join(" ");
+  const rowCls = ["tl-task", task.status === "done" ? "tl-task-done" : "", task.status === "blocked" ? "tl-task-blocked" : "", task.status === "active" && !isInterrupted && !resumeMark ? "tl-running" : "", isInterrupted ? "tl-task-interrupted" : ""].filter(Boolean).join(" ");
   if (rowNode.root.className !== rowCls) rowNode.root.className = rowCls;
   rowNode.root.setAttribute("data-task-seq", String(incomingSeq));
   rowNode.root.setAttribute("data-task-status", task.status);
@@ -90,9 +91,11 @@ function tlUpdateTasks(node, entry, m) {
   if (!node || !node.root || !node.listEl) return;
   const tasks = Array.isArray(entry?.tasks) ? entry.tasks : [];
   const interrupted = entry?.interrupted === true;
-  const counts = taskCountsText(tasks);
+  const resumeState = entry?.resumeState ?? m?._m?.resumeState ?? null;
+  const counts = taskCountsText(tasks) + (typeof taskResumeCountsSuffix === "function" ? taskResumeCountsSuffix(resumeState) : "");
   if (node.countsEl && node.countsEl.textContent !== counts) node.countsEl.textContent = counts;
-  const running = tasks.some((t) => t.status === "active" && !interrupted);
+  const running = !(typeof taskResumeMark === "function" && taskResumeMark(resumeState)) &&
+    tasks.some((t) => t.status === "active" && !interrupted);
   if (node.btn) node.btn.classList.toggle("tl-running", running);
   const seen = new Set();
   tasks.forEach((task, idx) => {
@@ -100,12 +103,12 @@ function tlUpdateTasks(node, entry, m) {
     seen.add(task.id);
     let rowNode = node.rows.get(task.id);
     if (!rowNode) {
-      const root = tlTasksNodeFromHtml(taskRowHtml(task));
+      const root = tlTasksNodeFromHtml(taskRowHtml(task, resumeState));
       if (!root) return;
       rowNode = tlIndexTaskRow(root);
       node.rows.set(task.id, rowNode);
     }
-    tlUpdateTaskRow(rowNode, task, interrupted);
+    tlUpdateTaskRow(rowNode, task, interrupted, resumeState);
     const at = node.listEl.children[idx];
     if (at !== rowNode.root) node.listEl.insertBefore(rowNode.root, at ?? null);
   });

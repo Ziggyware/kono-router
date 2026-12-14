@@ -6,6 +6,7 @@ import type { MeshModelRecord } from "../types.ts";
 import { L1_CACHE, kv, UNIVERSAL_MODEL_ALIAS, VIRTUAL_TUPLES } from "../state.ts";
 import type { MiddlewareHandler } from "hono";
 import { selectHealthyKey } from "./dispatch/failure.ts";
+import { adminConfigured, verifyAdminCredential, warmAdminPassword } from "./admin-password.ts";
 
 
 
@@ -177,19 +178,22 @@ export async function freeTierConsume(ip: string): Promise<number> {
 
 
 
-/** Admin guard, fail-closed: with no ADMIN_SECRET configured (unset, empty,
- *  or whitespace-only) every admin route refuses — an unconfigured
- *  deployment has no admin tier, never an open one. Non-admin routes do
- *  not pass through here and are unaffected. The refusal names the missing
- *  configuration only; it never echoes a secret or the supplied header. */
+/** Admin guard, fail-closed: with no admin credential configured (no
+ *  ADMIN_SECRET in the environment and no admin password saved from the
+ *  Tools tab) every admin route refuses — an unconfigured deployment
+ *  has no admin tier, never an open one. Non-admin routes do not pass
+ *  through here and are unaffected. The refusal names the missing
+ *  configuration only; it never echoes a secret or the supplied
+ *  header. Verification (env trim, saved-password hash) lives in
+ *  engine/admin-password.ts — every guard shares it. */
 export const requireAdmin: MiddlewareHandler = async (c, next) => {
-  const adminSecret = Deno.env.get("ADMIN_SECRET");
-  if (!adminSecret?.trim()) {
-    return c.json({ error: { message: "Admin routes are disabled: configure ADMIN_SECRET on the server." } }, 403);
+  await warmAdminPassword();
+  if (!adminConfigured()) {
+    return c.json({ error: { message: "Admin routes are disabled: configure ADMIN_SECRET on the server, or set an admin password in the Tools tab." } }, 403);
   }
   const provided = c.req.header("x-admin-secret") || "";
-  if (!provided || !timingSafeCompare(provided, adminSecret)) {
-    return c.json({ error: { message: "Forbidden: Invalid x-admin-secret" } }, 403);
+  if (!(await verifyAdminCredential(provided))) {
+    return c.json({ error: { message: "Forbidden: admin password incorrect (x-admin-secret does not match the server's ADMIN_SECRET or saved admin password)" } }, 403);
   }
   await next();
 };

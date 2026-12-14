@@ -18,6 +18,7 @@ import {
   utf8ByteLength,
 } from "./checkpoint.ts";
 import { checkpointTurn } from "./checkpoint-resume.ts";
+import { registerActiveRun } from "./resume-guard.ts";
 import type { PendingToolCall, RunStatus } from "./checkpoint.ts";
 import { deriveRunState } from "./state.ts";
 import { TurnUsageTracker } from "./usage.ts";
@@ -80,6 +81,10 @@ const checkpointNow = async (
   if (result.ok) state.checkpointSeq = result.seq;
   return { ok: result.ok, seq: result.seq, reason: result.reason };
 };
+// Deploy drain: SIGTERM checkpoints this run as resumable with the
+// latest streamed text instead of dying mid-round (resume-guard.ts).
+const unregisterDrain = registerActiveRun(state.runId, () =>
+  checkpointNow("checkpointed", { streamedText: lastStreamedText, finishReason: "deploy_drain", force: true }));
 const checkpointFrame = (type: "checkpoint" | "resume", seq: number, streamedText: string, status?: RunStatus) =>
   checkpointSseFrame({
     type,
@@ -431,6 +436,7 @@ try {
         ok = true;
         yield "data: [DONE]\n\n";
       } finally {
+        unregisterDrain();
         if (!ok) {
           master.abort(new Error("STREAM_CLOSED"));
           root.end("error", { error: "stream closed before completion" });

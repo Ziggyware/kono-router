@@ -25,16 +25,15 @@ function trEl(html) {
   return tpl.content.firstElementChild;
 }
 function trGroupHtml(g) {
-  const turns = g.turns.length;
   const head = g.session
-    ? `<span class="tr-group-label">Conversation · ${esc(g.label)}…</span><span class="tr-group-meta">${turns} turn${turns === 1 ? "" : "s"} · ${esc(trTrunc(g.newestUser || "no user message yet"))}</span>`
-    : `<span class="tr-group-label">${esc(g.label)}</span><span class="tr-group-meta">${turns} trace${turns === 1 ? "" : "s"}</span>`;
+    ? `<span class="tr-group-label">Conversation · ${esc(g.label)}…</span><span class="tr-group-desc">${esc(g.descriptor || trTrunc(g.newestUser || "no user message yet"))}</span><span class="tr-group-meta">${esc(g.meta ?? "")}</span>`
+    : `<span class="tr-group-label">${esc(g.label)}</span><span class="tr-group-desc">${esc(g.descriptor ?? "")}</span><span class="tr-group-meta">${esc(g.meta ?? "")}</span>`;
   return `<section class="tr-group" data-tr-groupwrap="${esc(g.key)}" data-state="open"><button type="button" class="tr-group-btn kono-collapse-btn" data-tr-group-toggle="${esc(g.key)}" data-state="open" aria-expanded="true"><span class="tr-chev kono-collapse-chev" aria-hidden="true">▸</span>${head}</button><div class="tr-turns"></div></section>`;
 }
 function trTurnHtml(t, groupKey) {
   const turnKey = `turn:${groupKey}:${t.key}`;
   const open = trOpenGet(trOpen, turnKey);
-  const userBtn = t.userRow ? trRowHtml({ ...t.userRow, key: turnKey, label: "You" }, open).replace('data-tr-row=', 'data-tr-turn="1" data-tr-row=') : "";
+  const userBtn = t.userRow ? trRowHtml({ ...t.userRow, key: turnKey }, open).replace('data-tr-row=', 'data-tr-turn="1" data-tr-row=') : "";
   return `<div class="tr-turn" data-tr-turnwrap="${esc(turnKey)}" data-state="${open ? "open" : "closed"}">${userBtn}<div class="tr-rows"></div></div>`;
 }
 function trRowWrapHtml(row) {
@@ -48,8 +47,9 @@ function trUpdateGroupHead(sec, g) {
   btn.dataset.state = open ? "open" : "closed";
   btn.setAttribute("aria-expanded", String(open));
   const meta = sec.querySelector(".tr-group-meta");
-  if (meta && g.session) meta.textContent = `${g.turns.length} turn${g.turns.length === 1 ? "" : "s"} · ${trTrunc(g.newestUser || "no user message yet")}`;
-  else if (meta) meta.textContent = `${g.turns.length} trace${g.turns.length === 1 ? "" : "s"}`;
+  if (meta) meta.textContent = g.meta ?? "";
+  const desc = sec.querySelector(".tr-group-desc");
+  if (desc) desc.textContent = g.descriptor ?? "";
 }
 function trUpdateRowButton(wrap, row) {
   const btn = wrap.querySelector("[data-tr-row]");
@@ -78,7 +78,7 @@ function trReconcileTurns(sec, g) {
     else {
       const open = trOpenGet(trOpen, turnKey);
       el.dataset.state = open ? "open" : "closed";
-      if (t.userRow) trUpdateRowButton(el, { ...t.userRow, key: turnKey, label: "You" });
+      if (t.userRow) trUpdateRowButton(el, { ...t.userRow, key: turnKey });
     }
     host.insertBefore(el, prev ? prev.nextSibling : host.firstChild);
     trReconcileRows(el, t);
@@ -102,7 +102,8 @@ function trReconcileRows(turnEl, t) {
     prev = el;
   }
 }
-function trRenderList(groups) {
+let trRenderLimit = 40; // incremental render: newest groups first, "show more" grows it
+function trRenderList(groups, totalGroups = groups.length) {
   const list = $("#tlist");
   const before = { scrollTop: list.scrollTop, scrollHeight: list.scrollHeight, clientHeight: list.clientHeight };
   const activeKey = document.activeElement?.dataset?.trRow ?? null;
@@ -123,6 +124,12 @@ function trRenderList(groups) {
   } else {
     list.querySelector(".trace-list-empty")?.remove();
   }
+  let more = list.querySelector("[data-tr-more]");
+  if (totalGroups > groups.length) {
+    if (!more) { more = trEl(`<button type="button" class="tr-more" data-tr-more="1"></button>`); }
+    more.textContent = `Show more conversations (${groups.length} of ${totalGroups} shown)`;
+    list.appendChild(more);
+  } else more?.remove();
   const afterHeight = list.scrollHeight;
   list.scrollTop = trScrollAdjust({ ...before, afterHeight });
   if (activeKey) list.querySelector(`[data-tr-row="${CSS.escape(activeKey)}"]`)?.focus({ preventScroll: true });
@@ -130,10 +137,12 @@ function trRenderList(groups) {
 function renderTraces() {
   tdirty = false;
   const q = $("#trfilter").value.trim().toLowerCase(), errOnly = $("#terr").checked;
+  const type = $("#trtype")?.value ?? "";
   const grouped = trGroupTraces(trEntries());
-  const key = trStructureKey(grouped, q, errOnly);
-  const filtered = trFilterGroups(grouped, q, errOnly);
-  $("#tcount").textContent = `${filtered.visibleRows}/${traces.size}`;
+  const key = trStructureKey(grouped, q, errOnly, type, trRenderLimit);
+  const filtered = trFilterGroups(grouped, q, errOnly, type);
+  const c = trCounts(filtered.groups);
+  $("#tcount").textContent = `${c.conversations} conv · ${c.turns} turns · ${c.tools} tools · ${c.errors} errors · ${filtered.visibleRows} rows`;
   trLastGroups = grouped;
   if (key === trLastStructureKey && trLastGroups) {
     // Span-only updates: patch rows in place, never a wholesale rebuild.
@@ -141,14 +150,14 @@ function renderTraces() {
     return;
   }
   trLastStructureKey = key;
-  trRenderList(filtered.groups);
+  trRenderList(filtered.groups.slice(0, trRenderLimit), filtered.groups.length);
 }
 function trPatchRows(groups) {
   // Incremental DOM update keyed by trace/message id: durations, descriptors
   // and error marks refresh in place; no rows are created or destroyed here.
   const byKey = new Map();
   for (const g of groups) for (const t of g.turns) {
-    if (t.userRow) byKey.set(`turn:${g.key}:${t.key}`, { ...t.userRow, key: `turn:${g.key}:${t.key}`, label: "You" });
+    if (t.userRow) byKey.set(`turn:${g.key}:${t.key}`, { ...t.userRow, key: `turn:${g.key}:${t.key}` });
     for (const r of t.rows) byKey.set(r.key, r);
   }
   for (const [key, row] of byKey) {
@@ -157,7 +166,9 @@ function trPatchRows(groups) {
     const btn = wrap.querySelector?.("[data-tr-row]") ?? wrap;
     if (!btn) continue;
     const desc = btn.querySelector(".tr-desc");
-    if (desc && desc.textContent !== row.descriptor) desc.textContent = row.descriptor;
+    if (desc && desc.textContent !== row.descriptor) desc.innerHTML = trDescHtml(row);
+    const meta = btn.querySelector(".tr-row-meta");
+    if (meta && meta.textContent !== (row.meta ?? "")) meta.textContent = row.meta ?? "";
     const dur = btn.querySelector(".tr-dur");
     if (dur && dur.textContent !== (row.durLabel ?? "")) dur.textContent = row.durLabel ?? "";
     let err = btn.querySelector(".tr-err");
@@ -200,10 +211,20 @@ function trRenderRowInspector(rowKey, force = false) {
   // user keeps their place on every tab switch. Scoped to this row's body
   // so a tab focused in another row's inspector is never stolen.
   const focusedTab = body.contains(document.activeElement) ? document.activeElement?.dataset?.trTab ?? null : null;
+  const rowRec = trLastGroups ? [...trLastGroups.groups, trLastGroups.other]
+    .flatMap((g) => g.turns).flatMap((tn) => [...(tn.userRow ? [tn.userRow] : []), ...tn.rows])
+    .find((r2) => r2.key === rowKey) : null;
+  if (rowRec?.spanId && !st.span) st.span = rowRec.spanId;
   const r = t && rootOf(t);
   const meta = t ? `${traceId.slice(0, 12)}… · ${r ? ms((r.end ?? Date.now()) - r.start) : ""} · ${t.size} spans` : "";
   const tabs = ["request", "response", "spans", "flame", "latency"];
-  body.innerHTML = `<div class="tr-tabs" role="tablist" aria-label="Trace detail">${tabs.map((tb) => `<button type="button" role="tab" data-tr-tab="${tb}" data-tr-rowkey="${esc(rowKey)}" aria-selected="${st.tab === tb}">${tb === "flame" ? "flamegraph" : tb}</button>`).join("")}<span class="tr-meta">${esc(meta)}</span></div><div class="tr-out"></div>`;
+  const detailTitle = rowRec?.type === "thinking" ? "Thinking — full text"
+    : rowRec?.type === "tool" ? "Notes" : rowRec?.type === "error" ? "Error span — full record"
+    : rowRec?.type === "event" ? "Event — full record" : rowRec?.type === "assistant" ? "Assistant — full text"
+    : rowRec?.type === "user" ? "User message — full text" : "Full record";
+  const detailHtml = rowRec?.detail
+    ? `<div class="tr-detail"><div class="tr-detail-title">${esc(detailTitle)}</div><pre>${esc(rowRec.detail)}</pre></div>` : "";
+  body.innerHTML = `${detailHtml}<div class="tr-tabs" role="tablist" aria-label="Trace detail">${tabs.map((tb) => `<button type="button" role="tab" data-tr-tab="${tb}" data-tr-rowkey="${esc(rowKey)}" aria-selected="${st.tab === tb}">${tb === "flame" ? "flamegraph" : tb}</button>`).join("")}<span class="tr-meta">${esc(meta)}</span></div><div class="tr-out"></div>`;
   const out = body.querySelector(".tr-out");
   if (focusedTab) {
     const tabBtn = body.querySelector(`[data-tr-tab="${CSS.escape(focusedTab)}"]`);
@@ -353,7 +374,9 @@ $("#tlive").onclick = toggleLive;
 $("#tload").onclick = loadTraces;
 $("#trfilter").oninput = renderTraces;
 $("#terr").onchange = renderTraces;
+if ($("#trtype")) $("#trtype").onchange = () => { trRenderLimit = 40; renderTraces(); };
 $("#tlist").addEventListener("click", (ev) => {
+  if (ev.target.closest("[data-tr-more]")) { trRenderLimit += 40; trLastStructureKey = null; renderTraces(); return; }
   const groupBtn = ev.target.closest("[data-tr-group-toggle]");
   if (groupBtn) {
     const key = groupBtn.dataset.trGroupToggle;

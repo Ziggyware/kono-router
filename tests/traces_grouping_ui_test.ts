@@ -30,8 +30,12 @@ type Api = {
   trStructureKey: (g: Record<string, any>, q: string, errOnly: boolean) => string;
   trScrollAdjust: (a: { scrollTop: number; scrollHeight: number; clientHeight: number; afterHeight: number }) => number;
   trFindRow: (g: Record<string, any>, traceId: string) => { groupKey: string; turnKey: string; rowKey: string } | null;
-  trFilterGroups: (g: Record<string, any>, q: string, errOnly: boolean) => { groups: Array<Record<string, any>>; visibleRows: number };
+  trFilterGroups: (g: Record<string, any>, q: string, errOnly: boolean, type?: string) => { groups: Array<Record<string, any>>; visibleRows: number };
   trTraceHasError: (e: Record<string, any>) => boolean;
+  trCounts: (groups: Array<Record<string, any>>) => Record<string, number>;
+  trDescHtml: (row: Record<string, any>) => string;
+  trEventDescriptor: (ev: Record<string, any>) => string;
+  trErrorClass: (text: string, code?: string) => string;
   trSessionOf: (e: Record<string, any>) => string | null;
   trRunIdOf: (e: Record<string, any>) => string | null;
 };
@@ -45,7 +49,14 @@ async function loadApi(): Promise<Api> {
   assert(start > 0 && end > start, "traces grouping slice markers missing");
   const esc = (value: unknown) => String(value ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   const ms = (n: unknown) => !Number.isFinite(n as number) ? "—" : (n as number) >= 1000 ? ((n as number) / 1000).toFixed(2) + "s" : (n as number).toFixed(0) + "ms";
-  const fn = new Function("esc", "ms", `${bundle.slice(start, end)}; return { TR_OTHER, trFirstLine, trTrunc, trTextDescriptor, trJsonSummary, trToolDescriptor, trRowsForTrace, trGroupTraces, trRowHtml, trOpenGet, trOpenSet, trStructureKey, trScrollAdjust, trFindRow, trFilterGroups, trTraceHasError, trSessionOf, trRunIdOf };`);
+  // Descriptor helpers + the chat tool-label slice they reuse, loaded
+  // exactly as index.html orders them (labels before traces).
+  const labels = await Deno.readTextFile(new URL("../ui/chat-render-tool-labels.js", import.meta.url));
+  const lStart = labels.indexOf("// ---- tool descriptors ----");
+  const lEnd = labels.indexOf("// ---- end tool descriptors ----", lStart);
+  assert(lStart > 0 && lEnd > lStart, "tool descriptor slice markers missing");
+  const descriptors = await Deno.readTextFile(new URL("../ui/traces-descriptors.js", import.meta.url));
+  const fn = new Function("esc", "ms", `${labels.slice(lStart, lEnd)}\n${descriptors}\n${bundle.slice(start, end)}; return { TR_OTHER, trFirstLine, trTrunc, trTextDescriptor, trJsonSummary, trToolDescriptor, trRowsForTrace, trGroupTraces, trRowHtml, trOpenGet, trOpenSet, trStructureKey, trScrollAdjust, trFindRow, trFilterGroups, trTraceHasError, trSessionOf, trRunIdOf, trCounts, trDescHtml, trEventDescriptor, trErrorClass };`);
   cached = fn(esc, ms) as Api;
   return cached;
 }
@@ -215,7 +226,7 @@ Deno.test("descriptors: one line, ellipsis, never raw JSON first-lines or base64
   eq(api.trJsonSummary({ error: "boom failed" }), "error: boom failed", "error object summarised");
 });
 
-Deno.test("descriptors: assistant tool-only turn; tool rows use path then result first line", async () => {
+Deno.test("descriptors: assistant tool-only turn; tool rows reuse chat labels", async () => {
   const api = await loadApi();
   // Tool-only turn: assistant content empty, tool calls named.
   const e = chatEntry({
@@ -226,7 +237,7 @@ Deno.test("descriptors: assistant tool-only turn; tool rows use path then result
   const { rows } = api.trRowsForTrace(e);
   eq(rows[0].type, "assistant", "assistant row present even when content empty");
   assert(rows[0].descriptor.includes("fs_read"), `tool-only descriptor names the calls: ${rows[0].descriptor}`);
-  eq(rows[1].descriptor, "fs_read — src/a.ts", "tool descriptor uses args.path");
+  eq(rows[1].descriptor, "fs_read (src/a.ts) 18 B", "tool descriptor reuses chat label format");
   // Tool without a path: first line of the result.
   const e2 = entry({
     spans: [span({}), span({ id: "tool-2", parent: "s1", name: "tool", start: 1100, end: 1200, attrs: { name: "web_fetch", id: "c2" }, io: { request: JSON.stringify({ name: "web_fetch", arguments: { url: "https://x.test" } }), response: JSON.stringify({ ok: true, result: "page title\nmore text" }) } })],
@@ -234,7 +245,7 @@ Deno.test("descriptors: assistant tool-only turn; tool rows use path then result
   const r2 = api.trRowsForTrace(e2).rows;
   const toolRow = r2.find((r: any) => r.type === "tool");
   assert(toolRow, "tool row found");
-  eq(toolRow.descriptor, "web_fetch — page title", "result first line when no path");
+  assert(toolRow.descriptor.startsWith("web_fetch (https://x.test)"), `chat label names key arg: ${toolRow.descriptor}`);
   // Tool with a JSON-object result: key summary, not raw JSON.
   const e3 = entry({
     spans: [span({}), span({ id: "tool-3", parent: "s1", name: "tool", start: 1100, end: 1200, attrs: { name: "fs_list", id: "c3" }, io: { request: JSON.stringify({ name: "fs_list", arguments: {} }), response: JSON.stringify({ ok: true, result: { files: ["a", "b"], count: 2 } }) } })],
@@ -417,7 +428,7 @@ const jsdomMod = loadJsdom();
 const tracesHtml = await Deno.readTextFile(new URL("../index.html", import.meta.url));
 const makeTracesDomHarness = createSharedUiHarness(jsdomMod, {
   html: tracesHtml,
-  slices: uiBundleSlices(tracesHtml, "ui/traces.js"),
+  slices: ["ui/chat-render-tool-labels.js", ...uiBundleSlices(tracesHtml, "ui/traces.js")], // labels load before traces in index.html
   setup: (w) => {
     w.CSS = w.CSS || {};
     w.CSS.escape = (s: string) => String(s).replace(/[^a-zA-Z0-9_-]/g, (c) => "\\" + c);
@@ -526,6 +537,168 @@ Deno.test({
       assert(headerBtn, "row header button exists");
       eq(doc.activeElement, headerBtn, "focus falls back to the row header button, never <body>");
       assert(doc.activeElement !== doc.body, "focus is not left on <body>");
+    } finally {
+      h.close();
+    }
+  },
+});
+
+// ---- trace view rework (2026-12-13): descriptors from internal data ----
+
+Deno.test("descriptors: task tool row says 'add 3 pending Run checks and tests until clean' with op colour + notes", async () => {
+  const api = await loadApi();
+  const e = chatEntry({
+    spans: [span({ io: chatIo("plan it", "") }),
+      span({ id: "tool-1", parent: "s1", name: "tool", start: 1100, end: 1200, attrs: { name: "task", id: "c1" },
+        io: { request: JSON.stringify({ name: "task", arguments: { op: "add", id: 3, status: "pending", title: "Run checks and tests until clean", notes: "deno task check, then full suite" } }),
+              response: JSON.stringify({ ok: true, result: { op: "add", added: { id: 3, status: "pending", title: "Run checks and tests until clean" } } }) } }),
+      span({ id: "tool-2", parent: "s1", name: "tool", start: 1300, end: 1400, attrs: { name: "fs_list", id: "c2" },
+        io: { request: JSON.stringify({ name: "fs_list", arguments: { path: "src/" } }),
+              response: JSON.stringify({ ok: true, result: { dirs: ["a", "b"], files: ["x", "y", "z"] } }) } })],
+  });
+  const { rows } = api.trRowsForTrace(e);
+  const task = rows.find((r: any) => r.label === "task");
+  eq(task?.descriptor, "add 3 pending Run checks and tests until clean", "user's task example verbatim");
+  eq(task?.opCls, "tl-op-ok", "add is colour-coded create-green");
+  assert(String(task?.detail).includes("deno task check"), "notes ride in the detail panel");
+  const html = api.trRowHtml(task!, false);
+  assert(html.includes('class="tl-op tl-op-ok">add</span>'), `op coloured in row html: ${html}`);
+  assert(!html.includes("tr-badge"), "tool row has no redundant badge; descriptor leads");
+  const list = rows.find((r: any) => r.label === "fs_list");
+  eq(list?.descriptor, "fs_list (src/) 2 folders, 3 files", "fs_list chat label with counts");
+});
+
+Deno.test("descriptors: user/assistant/thinking/error/event rows built from stored fields, never bare type names", async () => {
+  const api = await loadApi();
+  const io = {
+    request: JSON.stringify({ model: "req-model", tools: [{}, {}], messages: [{ role: "system", content: "s" }, { role: "user", content: "fix the parser\nplease" }] }),
+    response: JSON.stringify({ model: "vendor/model-x", provider: "prov-a", finish: "tool_calls", content: "On it — patching now.", reasoning_content: "First inspect the lexer.\nThen patch.", usage: { prompt_tokens: 100, completion_tokens: 40, total_tokens: 140 }, tool_calls: [{ id: "c1", function: { name: "fs_read", arguments: "{}" } }] }),
+  };
+  const e = chatEntry({
+    spans: [span({ io, attrs: { tuple: "vendor/model-x", ttft_ms: 250, attempts: 2, content_chars: 21, reasoning_chars: 34 } }),
+      span({ id: "att-1", parent: "s1", name: "attempt", start: 1050, end: 1150, status: "error", attrs: { tuple: "vendor/model-y", error: "TimeoutError: upstream stalled" },
+        events: [{ t: 1100, name: "checkpoint_saved", attrs: { seq: 7, reason: "stall" } }, { t: 1120, name: "first_token", attrs: {} }] })],
+  });
+  const { userRow, rows } = api.trRowsForTrace(e);
+  eq(userRow?.descriptor, "fix the parser", "user row first-line preview");
+  assert(String(userRow?.meta).includes("2 messages") && String(userRow?.meta).includes("2 tools offered"), `user meta counts: ${userRow?.meta}`);
+  const asst = rows.find((r: any) => r.type === "assistant");
+  eq(asst?.descriptor, "On it — patching now.", "assistant preview");
+  eq(asst?.badge, "model-x", "assistant badge is the model, not a bare type");
+  assert(String(asst?.meta).includes("140 tok") && String(asst?.meta).includes("finish tool_calls") && String(asst?.meta).includes("1 tool call"), `assistant meta: ${asst?.meta}`);
+  const think = rows.find((r: any) => r.type === "thinking");
+  eq(think?.descriptor, "First inspect the lexer.", "thinking preview from reasoning_content");
+  assert(String(think?.detail).includes("Then patch."), "thinking detail is the full text");
+  const err = rows.find((r: any) => r.type === "error");
+  eq(err?.badge, "TimeoutError", "error class extracted");
+  assert(String(err?.descriptor).includes("attempt (vendor/model-y)") && String(err?.descriptor).includes("upstream stalled"), `error descriptor: ${err?.descriptor}`);
+  const ev = rows.find((r: any) => r.type === "event");
+  assert(String(ev?.descriptor).startsWith("checkpoint saved") && String(ev?.descriptor).includes("seq=7"), `checkpoint event row: ${ev?.descriptor}`);
+  assert(!rows.some((r: any) => r.descriptor.includes("first_token") || r.descriptor.includes("first token")), "routine events stay out of rows");
+  for (const r of rows) assert(!["tool", "message", "task", "assistant", "thinking", "error", "event"].includes(r.descriptor.trim().toLowerCase()), `never a bare type name: ${r.descriptor}`);
+});
+
+Deno.test("descriptors: conversation + turn headers aggregate model/duration/tools/outcome; counts header math", async () => {
+  const api = await loadApi();
+  const g = api.trGroupTraces([chatEntry({
+    spans: [span({ io: { request: JSON.stringify({ messages: [{ role: "user", content: "ship it" }] }), response: JSON.stringify({ model: "m/one", content: "done" }) }, attrs: { tuple: "m/one" } }),
+      span({ id: "tool-1", parent: "s1", name: "tool", start: 1100, end: 1200, attrs: { name: "fs_read", id: "c1" }, io: { request: JSON.stringify({ arguments: { path: "a.ts" } }), response: JSON.stringify({ ok: true, result: { lines: 9 } }) } })],
+  })]);
+  const grp = g.groups[0];
+  eq(grp.descriptor, "ship it", "conversation descriptor is newest user preview");
+  assert(String(grp.meta).includes("1 turn") && String(grp.meta).includes("1 tool") && String(grp.meta).includes("m/one"), `conversation meta: ${grp.meta}`);
+  const turn = grp.turns[0];
+  assert(String(turn.userRow?.meta).includes("m/one") && String(turn.userRow?.meta).includes("1.00s") && String(turn.userRow?.meta).includes("1 tool") && String(turn.userRow?.meta).includes("ok"), `turn header meta: ${turn.userRow?.meta}`);
+  const c = api.trCounts([grp, g.other].filter((x: any) => x.turns.length));
+  eq(c.conversations, 1, "counts conversations"); eq(c.turns, 1, "counts turns");
+  eq(c.tools, 1, "counts tools"); eq(c.errors, 0, "counts errors");
+});
+
+Deno.test("filter: type + tool-name search narrow rows; old persisted shapes still describe themselves", async () => {
+  const api = await loadApi();
+  // Old persisted trace: choices[] wrapper, stringified tool arguments,
+  // no session stamp on spans (list session only), no reasoning field.
+  const old = entry({
+    id: "t-old", session: "sess-old", start: 1000, seq: 1,
+    spans: [span({ io: { request: JSON.stringify({ messages: [{ role: "user", content: "legacy ask" }] }),
+      response: JSON.stringify({ model: "old/model", choices: [{ message: { content: "", tool_calls: [{ id: "c9", function: { name: "task", arguments: "{\"op\":\"add\",\"title\":\"Legacy task\"}" } }] }, finish_reason: "tool_calls" }] }) } }),
+      span({ id: "tool-9", parent: "s1", name: "tool", start: 1100, end: 1200, attrs: { name: "task", id: "c9" },
+        io: { request: JSON.stringify({ name: "task", arguments: "{\"op\":\"add\",\"id\":5,\"title\":\"Legacy task\"}" }),
+              response: JSON.stringify({ ok: true, result: { added: { id: 5, status: "pending", title: "Legacy task" } } }) } })],
+  });
+  const g = api.trGroupTraces([old]);
+  const rows = g.groups[0].turns[0].rows;
+  eq(rows.find((r: any) => r.type === "tool")?.descriptor, "add 5 pending Legacy task", "old persisted tool row improves on reload");
+  assert(String(rows[0].descriptor).includes("task"), "old assistant row names its calls");
+  const toolsOnly = api.trFilterGroups(g, "", false, "tool");
+  eq(toolsOnly.groups[0].turns[0].rows.length, 1, "type filter keeps only tool rows");
+  eq(toolsOnly.groups[0].turns[0].rows[0].type, "tool", "kept row is the tool");
+  const byToolName = api.trFilterGroups(g, "legacy task", false, "");
+  eq(byToolName.groups.length, 1, "text search matches descriptor text");
+  const noThinking = api.trFilterGroups(g, "", false, "thinking");
+  eq(noThinking.groups.length, 0, "type with no rows drops the turn");
+});
+
+Deno.test("layout: trace list fills available height, dense 44px rows, no 42% split", async () => {
+  const { traces, html } = await loadSources();
+  const css = await Deno.readTextFile(new URL("../ui/dashboard.css", import.meta.url));
+  assert(!css.includes("var(--trx-top, 42%)"), "42% split-pane height removed from dashboard.css");
+  assert(css.includes(".trx-top { flex: 1 1 auto; min-height: 0; }"), "list flexes to full height");
+  assert(html.includes('class="trx trx-full"') && html.includes("trx-fill"), "full-height classes on trace markup");
+  assert(html.includes('id="trtype"'), "row-type filter in markup");
+  assert(traces.includes("#v-traces .trx-top { flex: 1 1 auto; min-height: 0; }"), "injected full-height rule");
+  assert(traces.includes("max-height: none; height: 100%"), "list height is the container, not a cap");
+  assert(traces.includes(".tr-row-btn {") && traces.includes("min-height: 44px"), "44px tap targets");
+  assert(traces.includes("@media (max-width: 640px)"), "mobile full-bleed rules");
+  assert(traces.includes("data-tr-more") && traces.includes("trRenderLimit"), "incremental render with show-more");
+  assert(traces.includes("conv ·") && traces.includes("trCounts"), "counts header wired");
+  for (const f of ["ui/traces.js", "ui/traces-descriptors.js", "ui/traces-detail.js", "ui/traces-styles.js"]) {
+    const st = await Deno.stat(new URL(`../${f}`, import.meta.url));
+    assert(st.size < 24000, `${f} is ${st.size} B (24 KB cohesive ceiling)`);
+  }
+});
+
+Deno.test({
+  name: "jsdom render: grouped rows, counts header, full-height style, type filter",
+  ignore: !jsdomMod,
+  sanitizeOps: false,
+  sanitizeResources: false,
+  fn: async () => {
+    const h = await makeTracesDomHarness();
+    try {
+      h.run(`
+        traces.clear(); trMeta.clear(); trGroupEls.clear(); trTurnEls.clear(); trRowEls.clear();
+        trLastStructureKey = null; trRenderLimit = 40;
+        document.querySelector("#tlist").innerHTML = "";
+        document.querySelector("#trfilter").value = "";
+        document.querySelector("#terr").checked = false;
+        document.querySelector("#trtype").value = "";
+        var __io = { request: JSON.stringify({ messages: [{ role: "user", content: "fix the parser" }] }),
+                     response: JSON.stringify({ model: "m/one", content: "patched", reasoning_content: "inspect first" }) };
+        traces.set("trace-1", new Map([
+          ["s1", { id: "s1", parent: null, name: "chat.completions", start: 1000, end: 2000, status: "ok", events: [], attrs: { tuple: "m/one" }, session: "sess-abcdef123456", io: __io }],
+          ["tool-1", { id: "tool-1", parent: "s1", name: "tool", start: 1100, end: 1200, status: "ok", events: [], attrs: { name: "task", id: "c1" },
+            io: { request: JSON.stringify({ name: "task", arguments: { op: "add", id: 3, status: "pending", title: "Run checks and tests until clean", notes: "full suite" } }),
+                  response: JSON.stringify({ ok: true, result: { added: { id: 3, status: "pending", title: "Run checks and tests until clean" } } }) } }],
+        ]));
+        trSeqOfId.set("trace-1", 1);
+        renderTraces();
+      `);
+      const doc = h.w.document;
+      const text = doc.querySelector("#tlist")?.textContent ?? "";
+      assert(text.includes("fix the parser"), "user preview rendered");
+      assert(text.includes("add 3 pending Run checks and tests until clean"), `task descriptor rendered: ${text.slice(0, 300)}`);
+      assert(text.includes("inspect first"), "thinking row rendered");
+      assert(text.includes("1 turn") && text.includes("1 tool"), "conversation meta rendered");
+      eq(doc.querySelector("#tcount")?.textContent, "1 conv · 1 turns · 1 tools · 0 errors · 4 rows", "counts header");
+      const style = doc.querySelector("#tr-style")?.textContent ?? "";
+      assert(style.includes("#v-traces .trx-top { flex: 1 1 auto"), "full-height style injected in DOM");
+      assert(doc.querySelector(".trx-full") && doc.querySelector(".trx-fill"), "full-height layout classes present");
+      // Type filter narrows to tool rows only.
+      h.run(`document.querySelector("#trtype").value = "tool"; trLastStructureKey = null; renderTraces();`);
+      const filtered = doc.querySelector("#tlist")?.textContent ?? "";
+      assert(filtered.includes("add 3 pending"), "tool row survives type filter");
+      assert(!filtered.includes("inspect first"), "thinking row filtered out");
     } finally {
       h.close();
     }

@@ -221,4 +221,61 @@ $("#tp-evo")?.addEventListener("toggle", (e) => {
   if (e.target.open && typeof loadSpeciation === "function") loadSpeciation();
 });
 
+// ---------- Admin password (save/change, server-side hashed) ----------
+// Status names where the credential lives so the form asks for the
+// current password only when one exists; bootstrap (none anywhere)
+// needs the router API key saved under Connection instead.
+async function tpAdminStatus() {
+  const note = $("#tp-admin-note"), curRow = $("#tp-admin-current-row");
+  if (!note) return;
+  try {
+    const d = await req("/v1/admin/password/status");
+    if (curRow) curRow.hidden = !d.configured;
+    note.textContent = d.source === "environment"
+      ? "Admin is configured by the server's ADMIN_SECRET environment variable. Set a saved password here too, or change ADMIN_SECRET in your hosting environment."
+      : d.source === "both"
+      ? "Admin password saved on the server; the environment ADMIN_SECRET also works and takes precedence for recovery."
+      : d.source === "saved"
+      ? "Admin password saved on the server."
+      : "No admin password is set anywhere yet — admin actions are disabled. Set the first one here (your saved router API key authorizes it).";
+  } catch (e) {
+    note.textContent = "Could not read admin configuration: " + e.message;
+  }
+}
+$("#tp-admin")?.addEventListener("toggle", (e) => { if (e.target.open) tpAdminStatus(); });
+$("#tp-admin-save")?.addEventListener("click", async () => {
+  const stat = $("#tp-admin-stat");
+  const next = $("#tp-admin-next")?.value ?? "";
+  const current = $("#tp-admin-current")?.value ?? "";
+  const curRow = $("#tp-admin-current-row");
+  if (!next) { stat.textContent = "Enter a new admin password."; stat.className = "no grow"; return; }
+  if (next.length < 8) { stat.textContent = "Admin password is too short: use at least 8 characters."; stat.className = "no grow"; return; }
+  if (curRow && !curRow.hidden && !current) { stat.textContent = "Enter the current admin password to change it."; stat.className = "no grow"; return; }
+  stat.textContent = "saving…"; stat.className = "dim grow";
+  try {
+    await req("/v1/admin/password", { method: "POST", body: { current, next } });
+    // Keep this browser's connection settings in step, then prove the
+    // new password against an admin route before claiming success.
+    const c = creds();
+    store.set("creds", { url: c.url, key: c.key, admin: next });
+    if ($("#set-cadm")) $("#set-cadm").value = next;
+    if ($("#cadm")) $("#cadm").value = next;
+    $("#tp-admin-next").value = "";
+    if ($("#tp-admin-current")) $("#tp-admin-current").value = "";
+    try {
+      await req("/v1/traces?limit=1", { admin: true });
+      stat.textContent = "Admin password saved and verified ✓";
+      stat.className = "ok grow";
+    } catch (e) {
+      stat.textContent = "Saved, but verification failed: " + e.message;
+      stat.className = "no grow";
+    }
+    tpAdminStatus();
+    loadTools();
+  } catch (e) {
+    stat.textContent = e.message;
+    stat.className = "no grow";
+  }
+});
+
 enter.tools = () => { if (!toolList.length) loadTools(); else renderTools(); };

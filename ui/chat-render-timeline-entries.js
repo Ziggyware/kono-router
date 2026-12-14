@@ -66,7 +66,7 @@ function tlTasksQuestions(extra) {
   const messageIndex = Number.isFinite(ex.messageIndex) ? ex.messageIndex : 0;
   const out = [];
   const tasks = tlNormalizeTasks(ex.tasks);
-  if (tasks.length) out.push({ type: "tasks", messageIndex, tasks });
+  if (tasks.length) out.push({ type: "tasks", messageIndex, tasks, resumeState: ex.resumeState ?? null });
   for (const q of tlNormalizeQuestions(ex.questions)) {
     out.push({ type: "question", question: q });
   }
@@ -130,6 +130,6 @@ function tlTasksExtra(m, i) {
   } else if (questionsDerived && m && typeof m === "object") {
     (m._m ??= {}).questions = questions;
   }
-  return { messageIndex: i, tasks, questions };
+  return { messageIndex: i, tasks, questions, resumeState: k.resumeState ?? null };
 }
 // ---- end transcript timeline entries ----

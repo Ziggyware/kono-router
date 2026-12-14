@@ -15,6 +15,7 @@ import { idleBuffered, enrichChatError } from "./idle.ts";
 import { isUpstreamSilenceTimeout } from "../../engine/deadline.ts";
 import { isLengthFinish, shouldContinueAsNewTurn } from "./checkpoint.ts";
 import { checkpointTurn } from "./checkpoint-resume.ts";
+import { registerActiveRun } from "./resume-guard.ts";
 import type { PendingToolCall, RunStatus } from "./checkpoint.ts";
 import { gatewayCutoffDisposition, classifyFailure } from "../../engine/dispatch/failure.ts";
 import type { ChatSetup } from "./setup.ts";
@@ -25,6 +26,7 @@ import { runBufferedToolRound, type BufferedToolLogEntry } from "./buffered-tool
 export async function runBufferedChat(setup: ChatSetup, state: ChatRequestState, c: Context): Promise<Response> {
   const { artifactBudget, baseToolChoice, body, clientToolNames, completionId, completionOptions, created, declaredTools, degradedOpts, dispatch, endDegraded, learnCtx, master, messages, meta, mode, originalUserText, planeActive, workspaceToolRequired, root, runGate, stallArtifact, stallMax, taskCtx, traceHeaders, tried } = { ...setup, ...state };
 const exposeReasoning = shouldExposeReasoning(planeActive, stallArtifact);
+let unregisterDrain: () => void = () => {};
 const buffered = async (): Promise<Response> => {
           // Outer loop = server-side agent rounds (only when the plane supplied the
           // tools). Inner loop = the existing post-first-token failover: a
@@ -79,6 +81,9 @@ const buffered = async (): Promise<Response> => {
             // F7: propagate the save-failure reason to callers.
             return { ok: result.ok, seq: result.seq, reason: result.reason };
           };
+          // Deploy drain registration (see stream.ts / resume-guard.ts).
+          unregisterDrain = registerActiveRun(state.runId, () =>
+            checkpointNow("checkpointed", { streamedText: "", finishReason: "deploy_drain", force: true }));
           let lastToolVerdict: ToolCallVerdict | null = null;
           const toolLog: BufferedToolLogEntry[] = [];
           for (;;) {
@@ -387,8 +392,12 @@ const buffered = async (): Promise<Response> => {
             });
           }
       };
+try {
 return await idleBuffered(buffered(), async (e) => {
         endDegraded(e);
         return strictErrors() ? c.json({ error: { message: sanitizeUpstreamError(errText(e), 500) } }, 502) : degradedCompletion(c, degradedOpts(e), {});
       }, { ...traceHeaders, "X-Kono-Endpoints": String(state.endpointsAvailable) }, state.lifetime);
+} finally {
+  unregisterDrain();
+}
 }

@@ -350,6 +350,22 @@
       </div>
       <div id="tp-list"></div>
       <div class="tp-more">
+        <details id="tp-admin"><summary>Admin password</summary>
+          <div style="display:grid;gap:10px;padding:12px">
+            <p class="dim" id="tp-admin-note" style="margin:0">Checking admin configuration…</p>
+            <label id="tp-admin-current-row" hidden>Current admin password
+              <input id="tp-admin-current" type="password" autocomplete="current-password" style="width:100%" aria-label="Current admin password">
+            </label>
+            <label>New admin password
+              <input id="tp-admin-next" type="password" autocomplete="new-password" style="width:100%" aria-label="New admin password">
+            </label>
+            <div class="row" style="gap:8px;align-items:center">
+              <button type="button" class="btn" id="tp-admin-save">Save admin password</button>
+              <span class="dim grow" id="tp-admin-stat" role="status"></span>
+            </div>
+            <p class="dim" style="margin:0">The saved password is stored hashed on the server and unlocks admin actions here (disable/enable, forge, evolution, traces). If <code>ADMIN_SECRET</code> is set in the server environment it keeps working too and takes precedence for recovery — change that one in your hosting environment. Saving also stores the new password in this browser's connection settings.</p>
+          </div>
+        </details>
         <details id="tp-forge"><summary>Forge a tool</summary>
 <div class="examples-card" id="forge-card" style="margin-bottom:12px">
       <div class="examples-card-head">
@@ -463,15 +479,16 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 
 
   <section class="view full" id="v-traces" hidden>
-    <div class="trx" id="trx">
+    <div class="trx trx-full" id="trx">
       <div class="view-heading traces-heading"><div><span class="view-eyebrow">OBSERVABILITY</span><h1>Traces</h1><p>Follow requests and inspect what happened along the way.</p></div><span class="view-heading-icon" aria-hidden="true"><svg><use href="#i-pulse"/></svg></span></div>
       <div class="row trx-bar">
         <button class="btn" id="tlive" aria-pressed="false">Live</button><button class="btn q" id="tload">Load traces</button>
-        <input id="trfilter" size="28" aria-label="Filter traces" placeholder="Filter by model, tuple, mode, or ID">
+        <input id="trfilter" size="28" aria-label="Filter traces" placeholder="Filter by text, model, tool, or ID">
+        <select id="trtype" aria-label="Filter by row type"><option value="">All types</option><option value="user">User</option><option value="assistant">Assistant</option><option value="tool">Tools</option><option value="thinking">Thinking</option><option value="error">Errors</option><option value="event">Events</option><option value="trace">Traces</option></select>
         <label class="row" style="gap:4px"><input type="checkbox" id="terr"><span class="mid">Errors only</span></label>
         <span class="grow"></span><span class="dim" id="tcount"></span>
       </div>
-      <div class="trx-top fold-box" id="tlist-fold" data-fold="top" data-fold-label="Trace list" data-fold-split="next"><div class="tl" id="tlist" role="listbox" aria-label="Traces" tabindex="0"></div></div>
+      <div class="trx-top trx-fill fold-box" id="tlist-fold" data-fold="top" data-fold-label="Trace list" data-fold-split="next"><div class="tl" id="tlist" role="listbox" aria-label="Traces" tabindex="0"></div></div>
     </div>
   </section>
 
@@ -800,7 +817,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
             <div class="field"><input id="set-ckey" type="password" autocomplete="off" aria-label="Router API key"></div>
           </div>
           <div class="setrow">
-            <div><div class="lbl">Admin secret</div><div class="dim">Required to read request traces</div></div>
+            <div><div class="lbl">Admin secret</div><div class="dim">Required for traces and admin actions. Must match the server's <code>ADMIN_SECRET</code> environment variable or the admin password saved in the Tools tab; the environment value takes precedence for recovery.</div></div>
             <div class="field"><input id="set-cadm" type="password" autocomplete="off" aria-label="Admin secret"></div>
           </div>
           <div class="row" style="gap:8px">
@@ -1273,6 +1290,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/chat-patch-gate.js"></script>
 <script src="/ui/chat-question-gate.js"></script>
 <script src="/ui/chat-stream.js"></script>
+<script src="/ui/chat-resume.js"></script>
 <script src="/ui/chat-complete.js"></script>
 <script src="/ui/chat-parallel.js"></script>
 <script src="/ui/chat-composer.js"></script>
@@ -1288,8 +1306,10 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/studio-transpile.js"></script>
 <script src="/ui/studio-debug.js"></script>
 <script src="/ui/traces.js"></script>
+<script src="/ui/traces-descriptors.js"></script>
 <script src="/ui/traces-detail.js"></script>
 <script src="/ui/traces-viz.js"></script>
+<script src="/ui/traces-styles.js"></script>
 <script src="/ui/ui2.js"></script>
 <script src="/ui/ui2-nav.js"></script>
 <script src="/ui/ui2-notches.js"></script>

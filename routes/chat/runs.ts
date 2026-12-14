@@ -11,6 +11,7 @@ import {
   utf8ByteLength,
 } from "./checkpoint.ts";
 import { claimRunCheckpoint, reconcileRunCheckpoint, releaseRunClaim, resumeMessages } from "./checkpoint-resume.ts";
+import { boundedResumeStep, internalResumeCall, resumeFailure, tryAcquireResumeLock } from "./resume-guard.ts";
 import { recordPatchDecision } from "./patch-gate.ts";
 import {
   expireQuestion,
@@ -22,56 +23,10 @@ import { publicQuestion, registerQuestionEndpoints } from "./question-endpoints.
 import { isManifest, loadRunCheckpoint, manifestToSummary, RUN_CHECKPOINT_KEY } from "./checkpoint-store.ts";
 import type { Manifest } from "./checkpoint-store.ts";
 import type { PendingToolCall, RunCheckpoint } from "./checkpoint.ts";
-import { degradedCompletion, degradedSse } from "../chat-dispatch.ts";
-import { SSE_HEADERS } from "../../state.ts";
 import { ownerKey } from "../protocols/shared.ts";
 import { parseStructuredToolCall } from "../../tool-plane/call-parser.ts";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
-
-/** Bounded pre-stream step: internal retries ride out slow-KV weather
- *  instead of surfacing 502/503 to the client. Resolved null never retries. */
-const RESUME_STEP_TIMEOUT_MS = 10_000;
-async function boundedResumeStep<T>(label: string, op: () => Promise<T>): Promise<T> {
-  let lastErr: unknown;
-  for (let attempt = 0; attempt < 3; attempt++) {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    try {
-      return await Promise.race([
-        op(),
-        new Promise<never>((_, reject) => {
-          timer = setTimeout(
-            () => reject(new Error(`resume step "${label}" timed out after ${RESUME_STEP_TIMEOUT_MS}ms (checkpoint store slow or unreachable)`)),
-            RESUME_STEP_TIMEOUT_MS,
-          );
-        }),
-      ]);
-    } catch (e) {
-      lastErr = e;
-      if (attempt < 2) await new Promise((r) => setTimeout(r, 300 * (attempt + 1)));
-    } finally {
-      clearTimeout(timer);
-    }
-  }
-  throw lastErr;
-}
-
-/** Terminal resume failure as degraded 200 (SSE/JSON by mode): the client
- *  never sees a bare 429/502/503 from resume; Retry re-claims the run. */
-// deno-lint-ignore no-explicit-any
-function degradedResume(c: any, id: string, stream: boolean, err: unknown, model?: string): Response {
-  const message = err instanceof Error ? err.message : String(err);
-  return degradedCompletion(c, {
-    id: `chatcmpl-${id || "resume"}`,
-    created: Math.floor(Date.now() / 1000),
-    requestedModel: model ?? DEFAULT_MODEL_ID,
-    attempts: 0,
-    endpoints: 0,
-    lastErr: message,
-    stream,
-    traceId: "",
-  }, {});
-}
 
 export interface ResumeMessages {
   messages: unknown[];
@@ -229,31 +184,6 @@ export function resumeRequestMessages(opts: {
   return { messages, maxTokens: resolveMaxTokens(opts.maxTokens, turnOutputBudget()) };
 }
 
-/** Internal continuation call: identity headers forwarded, caller IP
- *  pinned, depth bumped, plus run id/claim/tool-round seed. */
-// deno-lint-ignore no-explicit-any
-type Ctx = any;
-
-async function internalResumeCall(c: Ctx, runId: string, claim: string, toolRound: number, body: unknown): Promise<Response> {
-  const headers: Record<string, string> = { "content-type": "application/json" };
-  for (const h of ["authorization", "x-admin-secret", "x-kono-session", "x-session-id", "traceparent"]) {
-    const v = c.req.header(h);
-    if (v) headers[h] = v;
-  }
-  headers["x-forwarded-for"] = c.req.header("cf-connecting-ip") ||
-    c.req.header("x-forwarded-for")?.split(",")[0].trim() || "127.0.0.1";
-  headers["x-kono-depth"] = String((parseInt(c.req.header("x-kono-depth") || c.req.header("x-nokey-depth") || "0", 10) || 0) + 1);
-  headers["x-kono-run-id"] = runId;
-  headers["x-kono-run-claim"] = claim;
-  headers["x-kono-resumed-tool-round"] = String(Math.max(0, Math.floor(toolRound)));
-  return await honoApp.request("/v1/chat/completions", {
-    method: "POST",
-    headers,
-    body: JSON.stringify(body),
-    signal: c.req.raw.signal,
-  });
-}
-
 /**
  * The caller's own run manifests, newest first. Scans the whole checkpoint
  * prefix (no owner in the key, so no page can be skipped), then sorts.
@@ -351,12 +281,9 @@ export function registerChatRuns() {
   });
 
   honoApp.post("/v1/chat/runs/:id/resume", async (c) => {
-    let wantStream = true;
-    let resumeId = "";
-    let resumeModel: string | undefined;
+    let releaseLock: (() => void) | null = null;
     try {
     const id = c.req.param("id");
-    resumeId = id;
     const owner = await ownerKey(c);
     const body = await c.req.json().catch(() => ({})) as {
       mode?: unknown;
@@ -364,16 +291,30 @@ export function registerChatRuns() {
       max_tokens?: unknown;
       stream?: unknown;
     };
+    // Idempotency: one resume execution per run. A duplicate/concurrent
+    // resume during the claim window gets 409 + state + Retry-After,
+    // never a second execution (the KV claim fence alone races: two
+    // resumes can both load "checkpointed" before either saves).
+    releaseLock = tryAcquireResumeLock(id);
+    if (!releaseLock) {
+      return c.json({
+        error: { message: "Run is already being resumed", code: "run_resuming", retryable: true, retry_after_sec: 5 },
+        run: { runId: id, status: "resuming" },
+        hint: "Another resume for this run is in flight; wait, then re-attach or retry.",
+      }, 409, { ...JSON_HEADERS, "Retry-After": "5" });
+    }
     // Wait-for-human: a live question blocks resume before any claim.
-    const summary0 = await boundedResumeStep("load run summary", () => loadRunSummary(id));
+    const summary0 = await boundedResumeStep("load run summary", loadRunSummary(id));
     if (!summary0 || summary0.owner !== owner) {
+      releaseLock(); releaseLock = null;
       return c.json({ error: { message: "Run not found", code: "run_not_found" } }, 404, JSON_HEADERS);
     }
-    let questions = await boundedResumeStep("list questions", () => listRunQuestions(id));
+    let questions = await boundedResumeStep("list questions", listRunQuestions(id));
     if (summary0.status !== "completed") {
       const live = questions.filter((q) => q.status === "pending" && Date.now() < q.expiresAt);
       if (live.length > 0) {
-        return c.json({
+        releaseLock(); releaseLock = null;
+      return c.json({
           error: { message: "Run is waiting for your answer", code: "question_pending" },
           questions: live.map(publicQuestion),
           hint: "Answer via POST /v1/chat/runs/:id/question-answer, then resume.",
@@ -382,19 +323,24 @@ export function registerChatRuns() {
       for (const q of questions) {
         if (q.status === "pending") await expireQuestion(id, q.callId);
       }
-      questions = await boundedResumeStep("list questions", () => listRunQuestions(id));
+      questions = await boundedResumeStep("list questions", listRunQuestions(id));
     }
-    const claimed = await boundedResumeStep("claim run", () => claimRunCheckpoint(id, owner));
+    const claimed = await boundedResumeStep("claim run", claimRunCheckpoint(id, owner));
     if (claimed === null) {
+      releaseLock(); releaseLock = null;
       return c.json({ error: { message: "Run not found", code: "run_not_found" } }, 404, JSON_HEADERS);
     }
     if ("ambiguous" in claimed) {
+      releaseLock(); releaseLock = null;
       return c.json({
-        error: { message: claimed.reason, code: "run_claimed" },
+        error: { message: claimed.reason, code: "run_claimed", retryable: true, retry_after_sec: 15 },
+        run: { runId: id, status: "running" },
         hint: "The run is held by a live holder. Wait for it to checkpoint, or reconcile it explicitly via POST /v1/chat/runs/:id/reconcile with a note.",
-      }, 409, JSON_HEADERS);
+      }, 409, { ...JSON_HEADERS, "Retry-After": "15" });
     }
     const { checkpoint: cp, claim } = claimed;
+    // Claim saved: the 60s live-claim fence now guards duplicates.
+    releaseLock(); releaseLock = null;
     if (cp.status === "completed") {
       const summary = await loadRunSummary(id);
       return c.json({
@@ -412,7 +358,7 @@ export function registerChatRuns() {
       ? body.max_tokens
       : undefined;
     const stream = body.mode === "buffered" || body.stream === false ? false : true;
-    wantStream = stream;
+    // Turn options ride the resume POST (checkpoint stores none).
     const carried: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(body as Record<string, unknown>)) {
       if (k.startsWith("kono_") || k === "tools" || k === "reasoning_effort" || k === "temperature") carried[k] = v;
@@ -424,26 +370,24 @@ export function registerChatRuns() {
       stream,
       max_tokens: resolveMaxTokens(requestedMax, turnOutputBudget()),
     };
-    resumeModel = completionBody.model;
-    // Inner failover: transient statuses/throws retry another lane, same claim.
-    let inner: Response | null = null;
-    let innerErr: unknown = null;
-    const laneModels = [...new Set([completionBody.model, DEFAULT_MODEL_ID])];
-    for (let lane = 0; lane < 3 && laneModels.length; lane++) {
-      const laneModel = laneModels[Math.min(lane, laneModels.length - 1)];
-      try {
-        inner = await internalResumeCall(c, id, claim, cp.toolRound, { ...completionBody, model: laneModel });
-      } catch (e) {
-        innerErr = e;
-        inner = null;
-      }
-      if (inner && ![429, 502, 503, 504].includes(inner.status)) break;
-      if (inner) await inner.body?.cancel().catch(() => {});
-      if (lane < 2) await new Promise((r) => setTimeout(r, 500 * (lane + 1)));
-    }
-    if (!inner) {
+    let inner: Response;
+    try {
+      inner = await internalResumeCall(c, id, claim, cp.toolRound, completionBody);
+    } catch (e) {
+      // The continuation never started — hand the claim straight back so
+      // the client's retry can re-claim immediately instead of hitting
+      // the 60s run_claimed fence behind a dead holder.
       await releaseRunClaim(id, owner, claim, cp.seq).catch(() => false);
-      return degradedResume(c, id, stream, innerErr ?? new Error("Resume continuation failed before generation started"), resumeModel);
+      return c.json({
+        error: { message: `Resume continuation failed: ${e instanceof Error ? e.message : String(e)}`, code: "resume_failed" },
+        hint: "The checkpoint is saved; retrying the resume continues from the last tool round, no replay.",
+      }, 502, JSON_HEADERS);
+    }
+    // Transient inner status: retry once on the auto lane, same claim.
+    if ([429, 502, 503, 504].includes(inner.status)) {
+      await inner.body?.cancel().catch(() => {});
+      const retry = await internalResumeCall(c, id, claim, cp.toolRound, { ...completionBody, model: DEFAULT_MODEL_ID }).catch(() => null);
+      if (retry) inner = retry;
     }
     const created = Math.floor(Date.now() / 1000);
     const resumeFrame = checkpointSseFrame({
@@ -465,51 +409,58 @@ export function registerChatRuns() {
       persistent: checkpointPersistence().persistent,
     };
     if (!stream) {
+      // Buffered continuation: merge the resume marker into the JSON body.
       if (inner.status !== 200) {
         await releaseRunClaim(id, owner, claim, cp.seq).catch(() => false);
-        const errText = await inner.text().catch(() => "");
-        const snippet = errText.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 240);
-        return degradedResume(c, id, false, new Error(snippet || `Resume continuation failed (HTTP ${inner.status})`), resumeModel);
       }
+      const retryAfter = inner.headers.get("retry-after");
       const text = await inner.text().catch(() => "");
       try {
         const parsed = JSON.parse(text) as Record<string, unknown>;
         const kono = (parsed.kono && typeof parsed.kono === "object" ? parsed.kono : {}) as Record<string, unknown>;
         parsed.kono = { ...kono, resume: resumeInfo };
-        return c.json(parsed, inner.status as 200, JSON_HEADERS);
+        return c.json(parsed, inner.status as 200, retryAfter ? { ...JSON_HEADERS, "Retry-After": retryAfter } : JSON_HEADERS);
       } catch {
-        return degradedResume(c, id, false, new Error("Resume continuation returned no JSON body"), resumeModel);
+        return new Response(text, { status: inner.status, headers: JSON_HEADERS });
       }
     }
     const contentType = inner.headers.get("content-type") ?? "";
     if (inner.status !== 200 || !inner.body || !contentType.includes("text/event-stream")) {
-      // Not SSE: exhausted transient → degraded 200; 200 JSON passes through.
+      // The continuation did not come back as SSE (degraded JSON, 429,
+      // 401…): pass JSON through, but never a bare/HTML body — the
+      // On a non-200 the turn never saved progress — release the claim
+      // (seq-guarded) so an immediate client retry can re-claim instead
+      // of waiting out the 60s live-claim fence.
       if (inner.status !== 200) {
         await releaseRunClaim(id, owner, claim, cp.seq).catch(() => false);
-        const errText = await inner.text().catch(() => "");
-        const snippet = errText.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 240);
-        const body = resumeFrame + degradedSse({
-          id: `chatcmpl-${id}`,
-          created,
-          requestedModel: resumeModel ?? DEFAULT_MODEL_ID,
-          attempts: 0,
-          endpoints: 0,
-          lastErr: snippet || `Resume continuation failed (HTTP ${inner.status})`,
-          stream: true,
-          traceId: "",
-        });
-        return new Response(body, { status: 200, headers: { ...SSE_HEADERS } });
       }
       const text = await inner.text().catch(() => "");
+      // A 429 from the continuation always carries Retry-After + reason
+      // JSON to the client — never bare, never HTML.
+      const innerRetryAfter = inner.headers.get("retry-after") ??
+        (inner.status === 429 ? "30" : null);
+      const passHeaders = innerRetryAfter
+        ? { ...JSON_HEADERS, "Retry-After": innerRetryAfter }
+        : JSON_HEADERS;
       try {
         const parsed = JSON.parse(text) as Record<string, unknown>;
         const err = parsed.error as Record<string, unknown> | undefined;
-        if (err && typeof err.message === "string" && err.message) {
-          return c.json(parsed, inner.status as 200, JSON_HEADERS);
+        if (inner.status === 200 || (err && typeof err.message === "string" && err.message)) {
+          if (inner.status === 429 && err) {
+            err.code = typeof err.code === "string" ? err.code : "rate_limited";
+            err.retryable = true;
+            err.retry_after_sec = Number(innerRetryAfter) || 30;
+          }
+          return c.json(parsed, inner.status as 200, passHeaders);
         }
         throw new Error("no error message");
       } catch {
-        return degradedResume(c, id, true, new Error("Resume continuation returned no SSE/JSON body"), resumeModel);
+        const snippet = text.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 240);
+        return c.json(
+          { error: { message: snippet || `Resume continuation failed (HTTP ${inner.status})`, code: inner.status === 429 ? "rate_limited" : "resume_continuation_failed", retryable: inner.status === 429 || inner.status >= 500, ...(inner.status === 429 ? { retry_after_sec: Number(innerRetryAfter) || 30 } : {}) } },
+          inner.status as 502,
+          passHeaders,
+        );
       }
     }
     const encoder = new TextEncoder();
@@ -536,7 +487,8 @@ export function registerChatRuns() {
     headers.set("content-type", "text/event-stream");
     return new Response(streamBody, { status: 200, headers });
     } catch (err) {
-      return degradedResume(c, resumeId, wantStream, err, resumeModel);
+      releaseLock?.();
+      return resumeFailure(c, err);
     }
   });
 

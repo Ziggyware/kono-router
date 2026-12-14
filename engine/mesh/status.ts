@@ -6,6 +6,7 @@ import { IMAGE_BLOCKED, IMAGE_MODELS, L1_CACHE } from "../../state.ts";
 import { defaultAutoToolNames } from "../../tools.ts";
 import { logErr, maxToolRounds, strictErrors, toolPlaneTotals } from "../../util.ts";
 import { pickOpenRouterKey } from "../core.ts";
+import { adminConfigured, warmAdminPassword } from "../admin-password.ts";
 import { activeProviderList, endpointCoverage, getRankedCandidates, hydrateImageCatalog } from "../providers.ts";
 import { responseCacheStats } from "../response-cache.ts";
 
@@ -15,6 +16,7 @@ import { responseCacheStats } from "../response-cache.ts";
  * (endpoint count, admin-guard state); full payload stays at /health.
  */
 export async function buildHealthLite(): Promise<Json> {
+  await warmAdminPassword();
   const coverage = await endpointCoverage().catch(() => ({
     configured_endpoints: 0,
     catalog_tuples: L1_CACHE.size,
@@ -24,7 +26,7 @@ export async function buildHealthLite(): Promise<Json> {
     engine: "kono-sovereign-v6-asck2-toolbox",
     security: {
       auth_enabled: Boolean(Deno.env.get("ROUTER_API_KEY")),
-      admin_guard_enabled: Boolean(Deno.env.get("ADMIN_SECRET")?.trim()),
+      admin_guard_enabled: adminConfigured(),
     },
     coverage: {
       configured_endpoints: coverage.configured_endpoints,
@@ -37,6 +39,7 @@ export async function buildHealthLite(): Promise<Json> {
 
 /** The whole /health document, also served to models through `router_health`. */
 export async function buildHealthPayload(): Promise<Json> {
+  await warmAdminPassword();
   const rankedProviders = new Set<string>();
   const safeRank = async (m: RoutingMode) => {
     try {
@@ -92,7 +95,7 @@ export async function buildHealthPayload(): Promise<Json> {
     },
     security: {
       auth_enabled: Boolean(Deno.env.get("ROUTER_API_KEY")),
-      admin_guard_enabled: Boolean(Deno.env.get("ADMIN_SECRET")?.trim()),
+      admin_guard_enabled: adminConfigured(),
       openrouter_free_enabled: Boolean(pickOpenRouterKey()),
       l1_cache_entries: L1_CACHE.size,
       service_json_load_error: serviceJsonLoadError,
