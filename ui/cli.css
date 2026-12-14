@@ -155,3 +155,7 @@ body { padding:0 !important; }
 .ctx-bar > span { display:block; height:100%; background:var(--acc); }
 .row-chip { float:right; font:10px/1.5 var(--mono); color:#d2a8ff; opacity:.8; }
 .anomaly-glow { box-shadow:inset 2px 0 0 #f85149; }
+/* Prompt improvements applied: tabular numerals, contrast, focus */
+#thread, .composer, #cli-drop { font-variant-numeric: tabular-nums; }
+:focus-visible { outline:2px solid var(--acc); outline-offset:1px; }
+@media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
