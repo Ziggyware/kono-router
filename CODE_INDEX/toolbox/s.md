@@ -93,7 +93,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 8 files.
 | `libFiles` | const | 39–39 | 37 | `libFiles = new Map<string, unknown>()` | `toolbox-builtins` | — | ← semanticCheck |
 | `readLibText` | function (async) | 41–52 | 733 | `async readLibText(name: string): Promise<string>` | `toolbox-builtins` | — | ← fetchLib · uses: ?meta |
 | `fetchLib` | function (async) | 53–58 | 283 | `async fetchLib(name: string): Promise<void>` | `toolbox-builtins` | libText, readLibText | — |
-| `loadLibs` | function | 59–66 | 220 | `loadLibs(): Promise<boolean>` | `tool-plane-core`, `toolbox-builtins`, `shared-contracts` | Lru.clear, ROOT_LIBS, libText | ← semanticCheck |
+| `loadLibs` | function | 59–66 | 220 | `loadLibs(): Promise<boolean>` | `chat-completions`, `tool-plane-core`, `toolbox-builtins` | Lru.clear, ROOT_LIBS, libText | ← semanticCheck |
 | `SemanticResult` | interface (exp) | 68–68 | 91 | `interface SemanticResult` | `toolbox-builtins` | — | — |
 | `semanticCheck` | function (exp async) | 72–152 | 4859 | `async semanticCheck(files: Map<string, string \| null>, opts: { skip?: Set<string> } = {}): Promise<SemanticResult>` | `toolbox-builtins` | BUG_CODES, TYPE_CODES, libFiles, libText, loadLibs, f | ← test: autofix semantic: TS lib checks run with network disabled (no CDN dependency) (tests/workspace_autofix_server_test.ts) · uses: f, ?s |
 

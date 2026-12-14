@@ -17,12 +17,12 @@ OpenTelemetry-compatible spans, trace tree persistence and live SSE tail, covera
   - `routes/traces.ts` — primary module
   - `routes/models.ts` — primary module
   - `routes/compile.ts` — primary module
-- **Functions & symbols (116) by file:**
-  - `routes/traces.ts`: `registerTraces` (L10–57), `GET /v1/traces` (L14–17), `GET /v1/traces/live` (L21–50), `GET /v1/traces/:id` (L53–56)
-  - `trace.ts`: `ring` (L37–37), `sessionHash` (L145–159), `startTrace` (L168–180), `getTrace` (L184–186), `listTraces` (L236–253), `subscribe` (L255–258), `Span.event` (L99–104), `clean` (L45–49), `Span.child` (L78–81), `currentSpan` (L182–182), `tracer` (L39–39), `publish` (L51–57), `als` (L40–40), `now` (L41–41), `Span.end` (L106–116), `Span.traceparent` (L123–125), `newestUserOf` (L207–223), `Span.set` (L83–88), `TRACEPARENT` (L132–132), `hex` (L42–42), `INVALID` (L43–43), `subscribers` (L38–38), `Span.run` (L119–121), `Span.io` (L91–97), `Span.ms` (L127–129), `messageText` (L191–199), `TraceEvent` (L33–33), `SpanStatus` (L9–9), `Span` (L59–130), `SpanRec` (L11–26), `TraceRec` (L28–31), `TraceListEntry` (L225–234), `Attr` (L7–7), `Attrs` (L8–8), `RING_MAX` (L35–35), `IO_MAX` (L36–36), `SESSION_HEADERS` (L135–135), `NEWEST_USER_MAX` (L188–188)
+- **Functions & symbols (119) by file:**
+  - `routes/traces.ts`: `registerTraces` (L10–66), `GET /v1/traces` (L14–26), `GET /v1/traces/live` (L30–59), `GET /v1/traces/:id` (L62–65)
+  - `trace.ts`: `sessionHash` (L145–159), `startTrace` (L168–180), `getTrace` (L184–186), `listTracesBounded` (L251–278), `subscribe` (L284–287), `Span.event` (L99–104), `listTraces` (L280–282), `clean` (L45–49), `ring` (L37–37), `Span.child` (L78–81), `currentSpan` (L182–182), `now` (L41–41), `tracer` (L39–39), `publish` (L51–57), `Span.end` (L106–116), `als` (L40–40), `Span.traceparent` (L123–125), `Span.set` (L83–88), `TRACEPARENT` (L132–132), `newestUserOf` (L207–223), `newestUserCache` (L242–242), `hex` (L42–42), `INVALID` (L43–43), `subscribers` (L38–38), `Span.run` (L119–121), `Span.ms` (L127–129), `Span.io` (L91–97), `messageText` (L191–199), `TraceEvent` (L33–33), `SpanStatus` (L9–9), `Span` (L59–130), `SpanRec` (L11–26), `TraceRec` (L28–31), `TraceListEntry` (L225–234), `TraceListResult` (L244–249), `Attr` (L7–7), `Attrs` (L8–8), `RING_MAX` (L35–35), `IO_MAX` (L36–36), `SESSION_HEADERS` (L135–135), `NEWEST_USER_MAX` (L188–188)
   - `ui/traces.js`: `upsert` (L18–26), `trSpansOf` (L35–43), `trTextDescriptor` (L93–104), `trRowsForTrace` (L134–268), `trGroupTraces` (L269–346), `trSessionOf` (L121–124), `trRowEls` (L14–14), `trRunIdOf` (L125–130), `trRootOfSpans` (L44–47), `traces` (L4–4), `rootOf` (L27–27), `trMeta` (L6–6), `trOpenGet` (L367–367), `trOpenSet` (L368–368), `trTraceIo` (L105–110), `trOpen` (L9–9), `trUserTextFromIo` (L111–120), `trTraceHasError` (L131–133), `trTurnEls` (L13–13), `trSeqOfId` (L7–7), `spanColor` (L17–17), `trDescHtml` (L347–353), `trRowState` (L11–11), `trJsonSummary` (L80–92), `trGroupOpen` (L10–10), `trStructureKey` (L369–372), `trRowHtml` (L354–357), `trFirstLine` (L48–55), `trTrunc` (L56–60), `trParseJson` (L69–74), `trFindRow` (L378–387), `tliveCtl` (L5–5), `trCounts` (L358–366), `trFilterGroups` (L388–410), `tsel` (L5–5), `tdirty` (L5–5), `trSeqNext` (L8–8), `trGroupEls` (L12–12), `trLastGroups` (L15–15), `trLastStructureKey` (L15–15), `OUT_COLOR` (L16–16), `TR_OTHER` (L33–33), `TR_DESC_MAX` (L34–34), `trLooksBase64` (L61–68), `trContentText` (L75–79), `trScrollAdjust` (L373–377)
+  - `ui/traces-detail.js`: `trPatchRows` (L155–185), `openTrace` (L356–372), `trRenderRowInspector` (L200–260), `trEnsureDetail` (L187–194), `trToggleRow` (L277–289), `trRerenderOpenInspectors` (L270–272), `renderWaterfall` (L305–331), `trEntries` (L14–21), `loadTraces` (L332–344), `trScopeTraces` (L261–269), `trToggleTurn` (L290–304), `traceIo` (L9–13), `trReconcileRows` (L88–104), `trRowStateFor` (L195–199)
   - `routes/compile.ts`: `registerCompile` (L12–90), `POST /v1/agent/compile` (L14–88)
-  - `ui/traces-detail.js`: `trPatchRows` (L155–185), `openTrace` (L356–372), `trRenderRowInspector` (L200–260), `trEnsureDetail` (L187–194), `trToggleRow` (L277–289), `trRerenderOpenInspectors` (L270–272), `renderWaterfall` (L305–331), `loadTraces` (L332–344), `trEntries` (L14–21), `trScopeTraces` (L261–269), `trToggleTurn` (L290–304), `traceIo` (L9–13), `trReconcileRows` (L88–104), `trRowStateFor` (L195–199)
   - `toolbox/rag-backfill-sources.ts`: `runTraceSource` (L71–101)
   - `routes/rag.ts`: `runTool` (L140–146)
   - `routes/models.ts`: `registerModels` (L4–6), `GET /v1/models` (L5–5)
@@ -42,13 +42,13 @@ OpenTelemetry-compatible spans, trace tree persistence and live SSE tail, covera
   - `tests/execution_protocol_test.ts :: every role tool name is a real builtin the plane can declare`
   - `tests/rag_quality_test.ts :: rag quality: trace sink samples deterministically and never stores full io bodies`
   - `tests/rag_quality_test.ts :: rag quality: trace sink subscribes and enqueues sampled tool spans`
+  - `tests/save_test_503_test.ts :: traces list bounded: summaries without io, partial under budget`
   - `tests/tool_execution_unified_test.ts :: unified guard: one guard state spans the chat entry and the REST entry`
   - `tests/tool_execution_unified_test.ts :: unified guard: runTracedTool blocks an identical repeat failure without re-executing`
   - `tests/tool_execution_unified_test.ts :: unified guard: runTracedTool replays a deterministic success without re-executing`
   - `tests/tool_plane_learning_test.ts :: GET /health publishes the tool plane and a tool-ranked best-of list`
   - `tests/tool_plane_learning_test.ts :: tool rounds and direct executions are traced inside the request trace`
   - `tests/tool_plane_registry_test.ts :: GET /v1/storage/status reports whether writes can survive a process restart`
-  - `tests/tool_plane_streaming_test.ts :: streaming holds owned tool calls, reports them in-band, then streams the answer`
   - `tests/traces_grouping_ui_test.ts :: descriptors: assistant tool-only turn; tool rows reuse chat labels`
   - `tests/traces_grouping_ui_test.ts :: descriptors: conversation + turn headers aggregate model/duration/tools/outcome; counts header math`
   - `tests/traces_grouping_ui_test.ts :: descriptors: one line, ellipsis, never raw JSON first-lines or base64 noise`

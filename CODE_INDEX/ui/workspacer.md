@@ -22,7 +22,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | `wsReadFailureScope` | let | 4–4 | 23 | `wsReadFailureScope = ""` | `workspace-vfs` | — | — |
 | `WS_READ_PAGE_BYTES` | const | 5–5 | 26 | `WS_READ_PAGE_BYTES = 16384` | `workspace-vfs` | — | — |
 | `WS_READ_MAX_BYTES` | const | 6–6 | 35 | `WS_READ_MAX_BYTES = 2 * 1024 * 1024` | `workspace-vfs` | — | — |
-| `wsReadScope` | arrow | 7–7 | 97 | `wsReadScope = ()` | `workspace-vfs`, `chat-completions`, `dashboard-shell` | creds, sessionId | ← editorAgenticReview (ui/editor-agentic.js), wsReadFull, wsReadKey · uses: creds, sessionId |
+| `wsReadScope` | arrow | 7–7 | 97 | `wsReadScope = ()` | `workspace-vfs`, `dashboard-shell`, `chat-completions` | creds, sessionId | ← editorAgenticReview (ui/editor-agentic.js), wsReadFull, wsReadKey · uses: creds, sessionId |
 | `wsReadKey` | arrow | 8–8 | 59 | `wsReadKey = (path)` | `workspace-vfs` | wsReadScope | ← wsReadFull |
 | `wsReadArgs` | arrow | 9–9 | 164 | `wsReadArgs = (path, offset = 0, sha)` | `workspace-vfs` | — | ← wsReadFull |
 | `wspBytesBase64` | function | 10–14 | 181 | `wspBytesBase64(bytes)` | `workspace-vfs` | — | ← wsReadFull |

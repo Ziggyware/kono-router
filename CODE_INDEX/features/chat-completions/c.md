@@ -4,7 +4,7 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (244) by file:**
+- **Functions & symbols (245) by file:**
   - `routes/chat.ts`: `registerChat` (L24–125), `POST /v1/chat/completions` (L25–124)
   - `routes/chat/checkpoint-resume.ts`: `checkpointTurn` (L278–356), `claimRunCheckpoint` (L177–202), `releaseRunClaim` (L219–235), `reconcileRunCheckpoint` (L243–262), `checkpointSaveWithTimeout` (L156–170), `hookCheckpointTurnForRag` (L116–145), `resumeMessages` (L268–270), `checkpointSummary` (L358–360), `flattenMessageContent` (L54–109), `FlattenedChatMessage` (L44–48), `toSummary` (L147–149), `MAX_TOOL_CALL_ARGS_CHARS` (L50–50)
   - `routes/chat/checkpoint-store.ts`: `runKey` (L45–45), `isManifest` (L49–53), `publishManifest` (L122–161), `loadPayload` (L163–182), `loadRunCheckpoint` (L185–189), `loadRunSummary` (L192–196), `manifestToSummary` (L90–114), `removeChunks` (L55–57), `toManifest` (L59–88), `chunkKey` (L46–47), `RUN_CHECKPOINT_CHUNK_BYTES` (L13–13), `Manifest` (L16–43), `RUN_CHECKPOINT_KEY` (L9–9), `RUN_CHECKPOINT_TTL_MS` (L11–11), `RUN_CHECKPOINT_MAX_VALUE_BYTES` (L14–14), `PublishResult` (L116–116)
@@ -20,7 +20,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `ui/chat-resume.js`: `konoResumeFetch` (L66–138), `konoResumeCauseWords` (L23–32), `KONO_RESUME_TRANSIENT` (L12–12), `konoResumeCause` (L15–22), `konoResumeBackoffMs` (L35–42), `KONO_RESUME_BACKOFF_MS` (L10–10), `KONO_RESUME_WINDOW_MS` (L11–11), `KonoResumeParked` (L43–52)
   - `ui/chat-stream.js`: `streamInto` (L13–209)
   - `ui/chat.js`: `openSettings` (L38–52), `refreshAppearanceChips` (L27–30), `attachments` (L5–5), `saveParams` (L105–128), `closeSettings` (L53–60), `setTheme` (L11–14), `prefillConnection` (L61–65), `exportChat` (L66–69), `openChangelog` (L77–84), `applyStoredAppearance` (L31–37), `chatCtl` (L6–6), `setDensity` (L15–21), `applyChatPreferences` (L100–103), `setReduced` (L22–26), `confirmDialog` (L70–76), `conv` (L4–4), `PARAMS` (L7–7), `chatGeneration` (L8–8), `densityPref` (L9–9), `reducedPref` (L10–10), `prevAutoFix` (L104–104)
-  - `ui/core.js`: `$` (L2–2), `$$` (L3–3), `esc` (L4–4), `store` (L8–12), `headers` (L60–67), `toast` (L71–75), `req` (L78–144), `chatRequest` (L148–189), `cleanErrorText` (L202–208), `sessionId` (L54–59), `creds` (L28–28), `ms` (L6–6), `apiBase` (L35–35), `isHtmlResponse` (L192–195), `f` (L5–5), `hasRawHttpHeaders` (L197–200), `kfmt` (L7–7), `netNote` (L46–50), `newSessionId` (L53–53), `sse` (L211–240), `store.get` (L9–9)
+  - `ui/core.js`: `$` (L2–2), `$$` (L3–3), `esc` (L4–4), `store` (L8–12), `headers` (L75–82), `toast` (L86–90), `req` (L93–173), `chatRequest` (L177–218), `cleanErrorText` (L231–237), `sessionId` (L69–74), `creds` (L28–28), `ms` (L6–6), `apiBase` (L35–35), `f` (L5–5), `isHtmlResponse` (L221–224), `hasRawHttpHeaders` (L226–229), `kfmt` (L7–7), `netNote` (L61–65), `newSessionId` (L68–68), `sse` (L240–269), `store.get` (L9–9)
   - `ui/chat-error-info.js`: `errorFrameInfo` (L33–58), `konoRunFrame` (L63–72)
   - `ui/core-markdown.js`: `renderMd` (L195–224), `copyText` (L143–155), `highlightCode` (L2–127), `postProcessCode` (L157–193)
   - `ui/chat-render-tools.js`: `toolSectionHtml` (L226–250), `toolRowsFor` (L79–170), `prettyToolText` (L42–48), `_toolServerInfo` (L57–69), `toolRowHtml` (L185–223)
@@ -44,6 +44,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `ui/chat-stream-rows.js`: `StreamRows` (L15–151)
   - `toolbox/context-rag.ts`: `retrieveWorkspaceRagContext` (L171–214)
   - `engine/providers/candidates.ts`: `runCanaryProbeOnTopCandidates` (L204–253)
+  - `ui/core-shell.js`: `saveTestConnection` (L66–93)
   - `routes/conversations.ts`: `registerConversations` (L142–212)
 - **Tests (322):**
   - `tests/call_parser_test.ts :: canonical parser: compat shape + views + streaming accumulation`
@@ -171,8 +172,8 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/chat_resume_resilience_test.ts :: resume client: parks after the window — checkpoint kept, state honest`
   - `tests/chat_resume_resilience_test.ts :: server: SIGTERM drain checkpoints every in-flight run, then exits`
   - `tests/chat_resume_resilience_test.ts :: server: duplicate concurrent resume = one execution, second 409 with state`
+  - `tests/chat_resume_resilience_test.ts :: server: kono never rate-limits — exhausted bucket still serves (no 429 anywhere)`
   - `tests/chat_resume_resilience_test.ts :: server: resume lock is exclusive per run and releases`
-  - `tests/chat_resume_resilience_test.ts :: server: router 429 carries reason JSON + Retry-After (never bare)`
   - `tests/chat_resume_save_timeout_test.ts :: failed (not hung) resume save with no checkpoint names the save reason`
   - `tests/chat_resume_save_timeout_test.ts :: hanging resume save with a prior checkpoint ends with a best-effort resume frame, not a hang`
   - `tests/chat_resume_save_timeout_test.ts :: hanging resume save with no checkpoint at all ends with a clear save-failure error, not a hang`
@@ -197,7 +198,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/chat_run_state_test.ts :: run state: tool rounds and verification are their own states`
   - `tests/chat_run_state_test.ts :: run state: waiting on a patch decision is its own state, not a stall`
   - `tests/chat_runs_list_pagination_test.ts :: runs list finds the caller's newest runs past a 500-row store`
-  - `tests/chat_runs_resume_test.ts :: ratelimit: kono never rate-limits chat traffic; other routes keep the bucket`
+  - `tests/chat_runs_resume_test.ts :: ratelimit: kono never rate-limits anything — exhausted bucket still serves anon + chat`
   - `tests/chat_runs_resume_test.ts :: runs: GET from a different owner is 404 — no existence leak across callers`
   - `tests/chat_runs_resume_test.ts :: runs: GET list returns only the caller's runs with resumable flags; ?full=1 returns salvaged text`
   - `tests/chat_runs_resume_test.ts :: runs: GET unknown run is 404; GET existing run returns the checkpoint summary`

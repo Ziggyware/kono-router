@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 
 Canonical interfaces/types, runtime constants and breaker/cache maps, stale-while-revalidate KV hydrators (L1 catalog, tool skills, learning cells, forged tools, image blocks) and background catalog-sync scheduler extracted from main.ts so engine and routes form an acyclic graph.
 
-- **Related features:** `tool-plane-core`, `learning-kernel`, `persistence`, `routing-mesh`, `chat-completions`
+- **Related features:** `tool-plane-core`, `learning-kernel`, `routing-mesh`, `chat-completions`, `persistence`
 - **Files (4):**
   - `constants.ts` — primary module
   - `hydrate.ts` — primary module
@@ -23,7 +23,7 @@ Canonical interfaces/types, runtime constants and breaker/cache maps, stale-whil
   - `toolbox/testing/probe.ts`: `waitForRuntimeReport` (L36–68), `requestProbe` (L16–20), `takeProbe` (L23–29)
   - `routes/chat-learning.ts`: `loadStrategyArms` (L17–20), `saveDecision` (L51–70)
   - `engine/providers/candidates.ts`: `getRankedCandidates` (L30–68), `runResurrectionProbe` (L265–317), `endpointCoverage` (L156–198)
-  - `engine/learning.ts`: `resetBenchedEndpoints` (L269–286)
+  - `engine/learning.ts`: `resetBenchedEndpoints` (L355–372)
   - `toolbox/store.ts`: `systemStore` (L214–216)
   - `util.ts`: `toolPlaneEnabled` (L223–225), `armCellKey` (L17–17)
   - `engine/providers/sync.ts`: `runCatalogSyncBody` (L190–225)
@@ -48,7 +48,7 @@ Canonical interfaces/types, runtime constants and breaker/cache maps, stale-whil
   - `toolbox/web/fetch.ts`: `httpFetch` (L83–182)
   - `toolbox/web/search.ts`: `searchDDG` (L49–64), `searchDDGLite` (L66–78), `searchMojeek` (L80–92)
   - `types.ts`: `MeshModelRecord` (L4–56), `LearningCellRecord` (L58–62), `ArmCellRecord` (L64–67), `StoredDecision` (L69–75), `PendingDecision` (L77–91), `ForgedToolDef` (L93–110), `RoutingMode` (L112–112), `CompletionResult` (L114–125), `CompletionOptions` (L127–146), `ToolCallDelta` (L148–153), `Delta` (L155–164), `UpstreamStream` (L166–172), `ProviderSpec` (L174–190), `Json` (L192–192), `ServiceJsonEndpoint` (L194–207), `ServiceJsonRegistry` (L209–214), `ScoredCandidate` (L216–247), `RankOptions` (L249–261)
-- **Tests (16):**
+- **Tests (10):**
   - `tests/chat_tool_display_test.ts :: display truncates large results with explicit markers without truncating model messages`
   - `tests/chat_tool_display_test.ts :: tool display joins actual results by id, preserves errors and assistant messages`
   - `tests/chat_tool_rows_full_record_test.ts :: packet H: server display rows carry the round's thinking`
@@ -58,10 +58,4 @@ Canonical interfaces/types, runtime constants and breaker/cache maps, stale-whil
   - `tests/learning_test.ts :: shrinkage beats unpooled estimation on sparse cells (known truth)`
   - `tests/modern_tool_settings_test.ts :: tool argument time defaults and ceilings are live, validated atomically and projected`
   - `tests/modern_tool_settings_test.ts :: tool output visibility and per-round budgets change live without mutating model results`
-  - `tests/rag_backfill_memory_test.ts :: ingester: large synthetic source stays within in-flight caps`
-  - `tests/rag_ingest_test.ts :: rag ingest: a search scoped to N never sees namespace M (scope enforcement)`
-  - `tests/rag_ingest_test.ts :: rag ingest: batcher embeds via the chain and writes per-kind collections`
-  - `tests/rag_ingest_test.ts :: rag ingest: ceiling is checked before embedding; overflow is dropped, never partial`
-  - `tests/rag_ingest_test.ts :: rag ingest: embedder failure never throws and never loses the queue contract`
-  - `tests/rag_ingest_test.ts :: rag ingest: enqueue is synchronous, non-throwing, and never blocks`
   - `tests/tool_usage_disable_loop_test.ts :: setToolDisabled rejects unknown tools`

@@ -116,11 +116,11 @@ Covers: `chat-completions`, `upstream-dispatch`, `learning-kernel`, `routing-mes
 
 ### `tests/chat_fastfail_test.ts` (6 tests)
 
-Covers: `chat-completions`, `wire-hygiene`, `dashboard-shell`, `tool-plane-core`, `upstream-dispatch`
+Covers: `chat-completions`, `wire-hygiene`, `dashboard-shell`, `tool-plane-core`
 
 - L42 `Packet C enriched frame: structured fields and the bracketed message text agree` → `chat-completions`, `wire-hygiene`, `dashboard-shell`
 - L81 `structured error fields win over message text when Packet C ships them` → `chat-completions`, `wire-hygiene`, `dashboard-shell`
 - L104 `message-text fallback recovers the machine code and kind (HTML poison case)` → `wire-hygiene`, `chat-completions`, `dashboard-shell`
 - L114 `message-text fallback recovers gateway-deadline and rate-limit kinds` → `chat-completions`, `dashboard-shell`, `wire-hygiene`
 - L127 `kono mirror supplies kind/attempts/endpoints when j.error is bare` → `chat-completions`, `wire-hygiene`, `dashboard-shell`
-- L137 `konoRunFrame reads checkpoint and resume frames, ignores anything else` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L137 `konoRunFrame reads checkpoint and resume frames, ignores anything else` → `chat-completions`, `tool-plane-core`, `dashboard-shell`

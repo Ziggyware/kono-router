@@ -9,39 +9,37 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 Storage selection (Turso/libSQL external store → Deno KV → in-memory fallback), packed catalog rows, chunked versioned conversation manifests, and session-scoped REST persistence.
 
 - **Entry points:** `GET /v1/conversations/current`, `PUT /v1/conversations/current`, `GET /v1/conversations`, `POST /v1/conversations`, `DELETE /v1/conversations/:id`, `GET /v1/conversations/:id`
-- **Related features:** `chat-completions`, `tool-plane-core`, `learning-kernel`, `speciation`, `toolbox-builtins`
+- **Related features:** `chat-completions`, `tool-plane-core`, `learning-kernel`, `speciation`, `routing-mesh`
 - **Files (3):**
   - `kv-store.ts` — primary module
   - `routes/conversations.ts` — primary module
   - `state.ts` — primary module
-- **Functions & symbols (105) by file:**
+- **Functions & symbols (103) by file:**
   - `kv-store.ts`: `createTursoKv` (L170–336), `kvListRange` (L95–112), `encodeKey` (L47–49), `keyPrefixRange` (L51–54), `withRetry` (L142–159), `kvListPageSql` (L85–89), `timedKvFetch` (L126–135), `kvOpTimeoutMs` (L121–124), `isKvTimeoutError` (L137–140), `KvListSelector` (L56–62), `KvListOptions` (L64–79), `KvKey` (L161–161), `EntryLike` (L162–162), `UPSERT` (L165–168), `SEP` (L45–45), `LIVE_SQL` (L81–81), `RETRY_DELAYS_MS` (L114–114), `SetOpts` (L163–163)
   - `routes/conversations.ts`: `json` (L29–31), `ownerKey` (L35–40), `removeChunks` (L77–79), `readConversation` (L80–99), `writeConversation` (L100–126), `deleteConversation` (L127–133), `registerConversations` (L142–212), `GET /v1/conversations/current` (L144–150), `PUT /v1/conversations/current` (L152–159), `POST /v1/conversations` (L168–193), `GET /v1/conversations/:id` (L195–201), `DELETE /v1/conversations/:id` (L203–211), `readIndex` (L137–140), `GET /v1/conversations` (L162–166), `readPayload` (L46–66), `chunkKey` (L73–73), `isManifest` (L74–76), `Manifest` (L71–71), `CHUNK_BYTES` (L72–72), `MAX_SNAPSHOTS` (L26–26), `Ctx` (L19–19), `Json` (L21–21), `CONV_KEY` (L23–23), `MAX_MESSAGES` (L24–24), `MAX_BODY_BYTES` (L25–25), `JSON_HEADERS` (L27–27), `LibIndexEntry` (L135–135)
   - `state.ts`: `kv` (L133–133), `honoApp` (L207–207), `L1_CACHE` (L144–144), `VIRTUAL_TUPLES` (L152–152), `ARM_CELLS` (L181–181), `LESSONS` (L187–187), `LEARNING_CELLS` (L178–178), `ARM_DEFS` (L184–184), `kvSelection` (L100–132), `KV_STORAGE_STATUS` (L135–140), `FORGED_TOOLS` (L193–193), `TOOL_SKILLS` (L159–159), `MemEntry` (L19–19), `createMemoryKv` (L20–99), `LEARN_ARM_DEF_PREFIX` (L162–162), `LEARN_DECISION_PREFIX` (L165–165), `DECISION_TTL_MS` (L168–168), `TENANT_EVIDENCE_MIN` (L171–171), `MAX_LEARN_CELLS` (L174–174), `UNIVERSAL_MODEL_ALIAS` (L199–199), `SSE_HEADERS` (L203–203), `FREE_TIER_DAILY` (L219–219), `IMAGE_BLOCKED` (L242–242)
-  - `engine/core.ts`: `atomicUpdateModelOrCreate` (L52–67), `atomicUpdateModel` (L25–45), `freeTierConsume` (L165–175)
+  - `engine/core.ts`: `atomicUpdateModelOrCreate` (L55–71), `atomicUpdateModel` (L25–48), `freeTierConsume` (L169–179)
   - `hydrate.ts`: `refreshLearning` (L89–122), `refreshL1Cache` (L26–51), `refreshForgedTools` (L147–183)
   - `engine/dispatch/skills.ts`: `atomicUpdateToolSkill` (L58–83)
   - `toolbox/rag-backfill-sources.ts`: `defaultCatalogRows` (L22–46), `defaultSkillRecords` (L48–67)
   - `engine/specific-endpoints.ts`: `SpecificEndpointRegistry.check` (L95–95)
-  - `main.ts`: `isGenuineInternalContinuation` (L85–91)
   - `routes/tools.ts`: `GET /v1/tools/:name/parameter-defaults` (L139–147), `POST /v1/tools/:name/parameter-defaults` (L149–158), `DELETE /v1/tools/:name/parameter-defaults` (L160–168)
   - `toolbox/team.ts`: `parseAgentReport` (L64–94)
   - `routes/feedback.ts`: `registerFeedback` (L18–72)
   - `engine/providers/sync.ts`: `seedVirtualRecords` (L85–128)
-  - `tool-plane/disabled.ts`: `refreshDisabledToolsFromKv` (L71–100)
   - `toolbox/rag-backfill-runs.ts`: `defaultListRuns` (L53–143)
   - `engine/learning.ts`: `compactLearningCells` (L168–179)
   - `engine/mesh/forged.ts`: `retireForgedTool` (L368–380), `forgeTool` (L351–357)
   - `engine/speciation/views.ts`: `runEvolutionCycle` (L93–139), `selectTargets` (L76–91)
   - `engine/admin-password.ts`: `warmAdminPassword` (L70–84), `setAdminPassword` (L140–154), `clearAdminPasswordForTest` (L157–162)
-  - `engine/arena-prior.ts`: `refreshArenaPrior` (L91–118), `loadFromKv` (L120–126)
+  - `engine/arena-prior.ts`: `refreshArenaPrior` (L115–142), `loadFromKv` (L144–150)
   - `engine/mesh/delegation.ts`: `ensureDelegationKey` (L102–133), `getRow` (L196–206), `putRow` (L208–218)
   - `engine/providers/catalog-rows.ts`: `loadCatalogRows` (L20–41)
   - `routes/chat/checkpoint-store.ts`: `removeChunks` (L55–57)
   - `routes/chat/patch-gate.ts`: `readPatchDecision` (L74–77)
   - `routes/chat/ask-user-gate.ts`: `openQuestion` (L122–153)
   - `learning/thompson.ts`: `DEFAULT_STRATEGY_ARMS` (L118–124)
-- **Tests (71):**
+- **Tests (72):**
   - `tests/admin_fail_closed_test.ts :: a KV refresh never clobbers an in-process disable/enable`
   - `tests/admin_fail_closed_test.ts :: disable applies to the next agent-loop dispatch immediately; enable restores it; KV persists`
   - `tests/admin_password_test.ts :: bootstrap: first password saves with router key, then unlocks admin routes`
@@ -74,6 +72,7 @@ Storage selection (Turso/libSQL external store → Deno KV → in-memory fallbac
   - `tests/chat_resume_test.ts :: disconnect mid-run then resume: executed work is restored verbatim, the partial is salvaged, nothing replays`
   - `tests/chat_runs_resume_test.ts :: runs: a failed resume claim can be released so an immediate retry is not locked out for 60s`
   - `tests/durable_workflow_test.ts :: durable workflow persists across KV reopen, executes dependencies and never repeats completed steps`
+  - `tests/failing_messages_regression_test.ts :: msg: admin password save bare 'error' — named errors, bootstrap + change work`
   - `tests/forged_alias_test.ts :: forged tools cannot shadow built-in names or aliases, including persisted definitions`
   - `tests/forged_alias_test.ts :: hydration purges stale forged defs with reserved names instead of retrying forever`
   - `tests/forged_sandbox_test.ts :: forged sandbox: SSRF guard refuses private addresses and non-HTTP schemes`

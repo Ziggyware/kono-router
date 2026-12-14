@@ -117,7 +117,7 @@ Covers: `chat-completions`, `tool-plane-core`, `upstream-dispatch`, `workspace-s
 - L426 `timeline diff stats recount from rendered lines, headers excluded` → —
 - L438 `_unifiedDiffFromEdit emits real hunk headers and counts` → `chat-completions`, `workspace-studio`, `workspace-vfs`
 - L456 `timeline keeps the existing tool section untouched` → `chat-completions`, `workspace-studio`, `workspace-vfs`
-- L474 `restore B1: save → load → restoreTimeline keeps real names, args, results with persisted durations` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L474 `restore B1: save → load → restoreTimeline keeps real names, args, results with persisted durations` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
 - L541 `legacy tool section renders the real server diff when available` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
 - L584 `toolDiffPreview: headerless patch gets no gutter, @@ patch keeps it` → `chat-completions`, `workspace-vfs`, `workspace-studio`
 - L604 `timeline grouping: literal 20-phase turn — 6 rounds become 6 chronological work blocks, routing never renders` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`

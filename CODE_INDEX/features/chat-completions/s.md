@@ -4,7 +4,7 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (62) by file:**
+- **Functions & symbols (63) by file:**
   - `engine/mesh/specialist.ts`: `runSpecialist` (L32–164)
   - `engine/mesh/subagent.ts`: `runSubagent` (L27–100)
   - `engine/sampling.ts`: `turnOutputBudget` (L35–40), `resolveMaxTokens` (L45–45)
@@ -19,7 +19,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `routes/specific-endpoints.ts`: `registerSpecificEndpoints` (L7–55), `POST /v1/admin/specific-endpoints/models` (L19–31)
   - `ui/studio-debug.js`: `sbxRenderLog` (L65–96), `sbxSaveToWorkspace` (L9–33), `sbxParseStack` (L42–50)
   - `ui/studio-generate.js`: `renderBuildModes` (L19–30), `openFormModal` (L76–76)
-  - `routes/chat/stream-attempt.ts`: `startStreamAttempt` (L149–158), `hedgeAttemptPayload` (L113–137), `nextAttemptId` (L51–54), `StreamAttemptTracker.observe` (L75–80), `drainStreamAttempts` (L140–146), `StreamAttemptTracker.shouldEmit` (L84–90), `StreamAttemptTracker.payload` (L92–107), `StreamAttemptTracker` (L59–108), `StreamAttemptState` (L17–24), `StreamAttemptEvent` (L26–47), `attemptSeq` (L49–49)
+  - `routes/chat/stream-attempt.ts`: `startStreamAttempt` (L150–159), `hedgeAttemptPayload` (L114–138), `nextAttemptId` (L51–54), `StreamAttemptTracker.observe` (L75–81), `drainStreamAttempts` (L141–147), `StreamAttemptTracker.shouldEmit` (L85–91), `StreamAttemptTracker.payload` (L93–108), `StreamAttemptTracker` (L59–109), `StreamAttemptState` (L17–24), `StreamAttemptEvent` (L26–47), `attemptSeq` (L49–49)
   - `routes/chat/setup-ranking.ts`: `reorderRankedCandidates` (L12–40)
   - `routes/chat/sampling.ts`: `buildCompletionOptions` (L35–64), `normalizeStopSequences` (L11–16), `normalizeReasoningConfig` (L18–23), `normalizeLogitBias` (L25–33)
   - `engine/specific-endpoints.ts`: `SpecificEndpointRegistry.check` (L95–95), `fetchModelIds` (L58–72)
@@ -28,16 +28,20 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `compiler/sample.ts`: `samplePlans` (L13–34)
   - `engine/dispatch/sse.ts`: `refineDeltas` (L135–212), `extractJsonDelta` (L30–81)
   - `engine/providers/sync.ts`: `runSyncProviderTask` (L148–186)
+  - `toolbox/semantic.ts`: `loadLibs` (L59–66)
   - `toolbox/store.ts`: `store` (L197–207)
   - `ui/studio-transpile.js`: `launchAppSandbox` (L140–153)
   - `engine/dispatch/shape.ts`: `ResponseShape` (L17–27)
-- **Tests (34):**
+- **Tests (37):**
   - `tests/sampling_policy_test.ts :: sampling policy: artifact output floor keeps its env handling`
   - `tests/sampling_policy_test.ts :: sampling policy: buildCompletionOptions reads the policy, not its own bounds`
   - `tests/sampling_policy_test.ts :: sampling policy: every numeric sampling bound lives in the policy`
   - `tests/sampling_policy_test.ts :: sampling policy: the 79b7d04 contract — explicit max_tokens is verbatim up to 32768`
   - `tests/sampling_policy_test.ts :: sampling policy: the resume path honors the same contract`
   - `tests/sampling_policy_test.ts :: sampling policy: turn budget env handling`
+  - `tests/save_test_503_test.ts :: arena lookup is indexed: exact + variant, 4600 lookups fast`
+  - `tests/save_test_503_test.ts :: scoreboard writes coalesce: burst on one tuple = one KV write`
+  - `tests/save_test_503_test.ts :: traces list bounded: summaries without io, partial under budget`
   - `tests/skill_observations_test.ts :: skill profiles update from scoped observations without storing task content`
   - `tests/skill_observations_test.ts :: workflow reports feed automatic role guidance`
   - `tests/specific_endpoints_test.ts :: disabled preference never calls specific endpoints and cancellation never falls back`

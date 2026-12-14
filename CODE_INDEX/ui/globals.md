@@ -13,9 +13,9 @@ Dashboard `ui/*.js` files are classic `<script>` tags sharing one global lexical
 | 1 | `ui/config.js` | 2382 | — | — | 0 |
 | 2 | `ui/timing-settings.js` | 21153 | — | — | 0 |
 | 3 | `ui/preferences.js` | 13403 | — | — | 0 |
-| 4 | `ui/core.js` | 12986 | `ui/preferences.js` | — | 0 |
+| 4 | `ui/core.js` | 14578 | `ui/preferences.js` | — | 0 |
 | 5 | `ui/core-markdown.js` | 13615 | — | $ ← ui/core.js, $$ ← ui/core.js, esc ← ui/core.js, toast ← ui/core.js | 0 |
-| 6 | `ui/core-shell.js` | 2553 | `ui/core.js` | $ ← ui/core.js, $$ ← ui/core.js, apiBase ← ui/core.js, creds ← ui/core.js, hostOf ← ui/core.js, req ← ui/core.js | 0 |
+| 6 | `ui/core-shell.js` | 4961 | `ui/core.js` | $ ← ui/core.js, $$ ← ui/core.js, apiBase ← ui/core.js, creds ← ui/core.js, hostOf ← ui/core.js, isTransientHostErr ← ui/core.js, req ← ui/core.js, store ← ui/core.js | 0 |
 | 7 | `ui/core-layout.js` | 4427 | `ui/core-shell.js`, `ui/core.js` | $ ← ui/core.js, esc ← ui/core.js | 0 |
 | 8 | `ui/viz.js` | 13544 | — | — | 0 |
 | 9 | `ui/viz-frame.js` | 17220 | — | $ ← ui/core.js, toast ← ui/core.js, vizClamp ← ui/viz.js, vizColor ← ui/viz.js, vizEsc ← ui/viz.js, vizToken ← ui/viz.js | 0 |
@@ -25,7 +25,7 @@ Dashboard `ui/*.js` files are classic `<script>` tags sharing one global lexical
 | 13 | `ui/chat.js` | 6933 | `ui/config.js`, `ui/core.js` | $ ← ui/core.js, $$ ← ui/core.js, creds ← ui/core.js, store ← ui/core.js, toast ← ui/core.js | 0 |
 | 14 | `ui/task-modes.js` | 21047 | — | saveParams ← ui/chat.js, $ ← ui/core.js, store ← ui/core.js, parsePreferences ← ui/preferences.js | 0 |
 | 15 | `ui/task-modes-components.js` | 15825 | — | conv ← ui/chat.js, $ ← ui/core.js, apiBase ← ui/core.js, f ← ui/core.js, store ← ui/core.js, deriveSettings ← ui/task-modes.js, normalizeModes ← ui/task-modes.js, TASK_MODES ← ui/task-modes.js | 0 |
-| 16 | `ui/chat-persistence.js` | 17704 | `ui/chat.js` | conv ← ui/chat.js, apiBase ← ui/core.js, headers ← ui/core.js, netNote ← ui/core.js, req ← ui/core.js, sessionId ← ui/core.js, store ← ui/core.js, toast ← ui/core.js, messageCreated ← ui/preferences.js | 0 |
+| 16 | `ui/chat-persistence.js` | 17668 | `ui/chat.js` | conv ← ui/chat.js, apiBase ← ui/core.js, headers ← ui/core.js, netNote ← ui/core.js, req ← ui/core.js, sessionId ← ui/core.js, store ← ui/core.js, toast ← ui/core.js, messageCreated ← ui/preferences.js | 0 |
 | 17 | `ui/chat-render.js` | 20689 | `ui/core.js` | saveConv ← ui/chat-persistence.js, textOf ← ui/chat-persistence.js, chatCtl ← ui/chat.js, conv ← ui/chat.js, copyText ← ui/core-markdown.js, highlightCode ← ui/core-markdown.js, renderMd ← ui/core-markdown.js, $ ← ui/core.js, $$ ← ui/core.js, esc ← ui/core.js, f ← ui/core.js, kfmt ← ui/core.js, ms ← ui/core.js, preferences ← ui/core.js +3 | 0 |
 | 18 | `ui/chat-render-timeline.js` | 23770 | — | esc ← ui/core.js, preferences ← ui/core.js, TASK_MODES ← ui/task-modes.js | 0 |
 | 19 | `ui/chat-render-timeline-entries.js` | 6912 | — | — | 0 |
@@ -44,7 +44,7 @@ Dashboard `ui/*.js` files are classic `<script>` tags sharing one global lexical
 | 32 | `ui/chat-question-gate.js` | 11086 | — | — | 0 |
 | 33 | `ui/chat-stream-rows.js` | 6733 | `ui/chat-render.js` | — | 0 |
 | 34 | `ui/chat-stream.js` | 11618 | — | ChatDeadlineView ← ui/chat-deadlines.js, errorFrameInfo ← ui/chat-error-info.js, konoRunFrame ← ui/chat-error-info.js, ChatPatchGate ← ui/chat-patch-gate.js, saveConv ← ui/chat-persistence.js, ChatQuestionGate ← ui/chat-question-gate.js, StreamRows ← ui/chat-stream-rows.js, chatGeneration ← ui/chat.js, cleanErrorText ← ui/core.js, hasRawHttpHeaders ← ui/core.js, sse ← ui/core.js | 0 |
-| 35 | `ui/chat-resume.js` | 6176 | — | isHtmlResponse ← ui/core.js | 0 |
+| 35 | `ui/chat-resume.js` | 6175 | — | isHtmlResponse ← ui/core.js | 0 |
 | 36 | `ui/chat-complete.js` | 23219 | `ui/core.js` | ChatDeadlineView ← ui/chat-deadlines.js, errorFrameInfo ← ui/chat-error-info.js, degradedHeadline ← ui/chat-persistence.js, saveConv ← ui/chat-persistence.js, textOf ← ui/chat-persistence.js, wireHistory ← ui/chat-persistence.js, generationSettings ← ui/chat-render-settings.js, answeredIds ← ui/chat-render.js, msgEl ← ui/chat-render.js, nearBottom ← ui/chat-render.js, paint ← ui/chat-render.js, renderThread ← ui/chat-render.js, thread ← ui/chat-render.js, konoResumeCauseWords ← ui/chat-resume.js +15 | 0 |
 | 37 | `ui/chat-parallel.js` | 11980 | `ui/core-layout.js`, `ui/core.js` | saveConv ← ui/chat-persistence.js, wireHistory ← ui/chat-persistence.js, renderThread ← ui/chat-render.js, chatGeneration ← ui/chat.js, conv ← ui/chat.js, KONO_CONFIG ← ui/config.js, $ ← ui/core.js, cleanErrorText ← ui/core.js, esc ← ui/core.js, hasRawHttpHeaders ← ui/core.js, preferences ← ui/core.js, req ← ui/core.js, toast ← ui/core.js | 0 |
 | 38 | `ui/chat-composer.js` | 5179 | `ui/chat.js`, `ui/core-layout.js`, `ui/core-shell.js`, `ui/core.js` | saveConv ← ui/chat-persistence.js, renderThread ← ui/chat-render.js, thread ← ui/chat-render.js, attachments ← ui/chat.js, chatCtl ← ui/chat.js, chatGeneration ← ui/chat.js, conv ← ui/chat.js, $ ← ui/core.js, esc ← ui/core.js, newSessionId ← ui/core.js, store ← ui/core.js, toast ← ui/core.js | 0 |
@@ -52,7 +52,7 @@ Dashboard `ui/*.js` files are classic `<script>` tags sharing one global lexical
 | 40 | `ui/models.js` | 3538 | `ui/config.js` | $ ← ui/core.js, esc ← ui/core.js | 0 |
 | 41 | `ui/models-budget.js` | 3300 | — | textOf ← ui/chat-persistence.js, wire ← ui/chat-persistence.js, conv ← ui/chat.js, KONO_CONFIG ← ui/config.js, $ ← ui/core.js, kfmt ← ui/core.js, currentBehaviorSelections ← ui/task-modes.js, deriveSettings ← ui/task-modes.js, overridesFromSelections ← ui/task-modes.js, readSelectedModes ← ui/task-modes.js | 0 |
 | 42 | `ui/models-picker.js` | 3065 | `ui/config.js`, `ui/core.js` | $ ← ui/core.js, esc ← ui/core.js, kfmt ← ui/core.js, store ← ui/core.js | **updateModelHint (declared in later script ui/models-budget.js)** |
-| 43 | `ui/tools.js` | 14982 | `ui/core-shell.js`, `ui/core.js` | $ ← ui/core.js, $$ ← ui/core.js, esc ← ui/core.js, ms ← ui/core.js, req ← ui/core.js, toast ← ui/core.js | 0 |
+| 43 | `ui/tools.js` | 15053 | `ui/core-shell.js`, `ui/core.js` | $ ← ui/core.js, $$ ← ui/core.js, esc ← ui/core.js, ms ← ui/core.js, req ← ui/core.js, toast ← ui/core.js | 0 |
 | 44 | `ui/provider-scoreboard.js` | 2893 | — | req ← ui/core.js | 0 |
 | 45 | `ui/tools-speciation.js` | 15121 | — | KONO_CONFIG ← ui/config.js, highlightCode ← ui/core-markdown.js, current ← ui/core-shell.js, health ← ui/core-shell.js, $ ← ui/core.js, apiBase ← ui/core.js, creds ← ui/core.js, headers ← ui/core.js, req ← ui/core.js, toast ← ui/core.js, vcForest ← ui/viz-charts.js, vcPareto ← ui/viz-charts.js, vdagLineage ← ui/viz-dag.js, vdagOpColor ← ui/viz-dag.js +5 | 0 |
 | 46 | `ui/builder-brief.js` | 5820 | `ui/core.js` | $ ← ui/core.js, sessionId ← ui/core.js, store ← ui/core.js | 0 |
@@ -65,7 +65,7 @@ Dashboard `ui/*.js` files are classic `<script>` tags sharing one global lexical
 | 53 | `ui/traces-detail.js` | 23385 | `ui/core-layout.js`, `ui/core-shell.js`, `ui/core.js` | highlightCode ← ui/core-markdown.js, go ← ui/core-shell.js, $ ← ui/core.js, apiBase ← ui/core.js, creds ← ui/core.js, esc ← ui/core.js, headers ← ui/core.js, ms ← ui/core.js, netNote ← ui/core.js, req ← ui/core.js, sse ← ui/core.js, toast ← ui/core.js, rootOf ← ui/traces.js, spanColor ← ui/traces.js +27 | 0 |
 | 54 | `ui/traces-viz.js` | 10531 | `ui/viz-frame.js` | highlightCode ← ui/core-markdown.js, $ ← ui/core.js, toast ← ui/core.js, vcDumbbell ← ui/viz-charts-extra.js, vdagCriticalPath ← ui/viz-dag.js, vdagFlamegraph ← ui/viz-dag.js, vdagSpanHistogram ← ui/viz-dag.js, vdagSpanTree ← ui/viz-dag.js, vizFmtMs ← ui/viz-frame.js, vizFmtPct ← ui/viz-frame.js, vizColor ← ui/viz.js, vizEsc ← ui/viz.js, vizToken ← ui/viz.js | 0 |
 | 55 | `ui/traces-styles.js` | 6761 | — | — | 0 |
-| 56 | `ui/ui2.js` | 7959 | `ui/core.js`, `ui/studio.js` | closeSettings ← ui/chat.js, openChangelog ← ui/chat.js, setDensity ← ui/chat.js, setTheme ← ui/chat.js, $ ← ui/core.js, $$ ← ui/core.js, store ← ui/core.js, toast ← ui/core.js | 0 |
+| 56 | `ui/ui2.js` | 7322 | `ui/core.js`, `ui/studio.js` | closeSettings ← ui/chat.js, openChangelog ← ui/chat.js, setDensity ← ui/chat.js, setTheme ← ui/chat.js, $ ← ui/core.js, $$ ← ui/core.js, store ← ui/core.js, toast ← ui/core.js | 0 |
 | 57 | `ui/ui2-nav.js` | 7527 | `ui/core-layout.js`, `ui/core-shell.js`, `ui/core.js` | current ← ui/core-shell.js, $ ← ui/core.js, $$ ← ui/core.js | 0 |
 | 58 | `ui/ui2-notches.js` | 8802 | `ui/core.js` | KONO_CONFIG ← ui/config.js, cmd ← ui/core-layout.js, $ ← ui/core.js, $$ ← ui/core.js, cleanErrorText ← ui/core.js, req ← ui/core.js, store ← ui/core.js | 0 |
 | 59 | `ui/editor-project.js` | 7884 | — | — | 0 |

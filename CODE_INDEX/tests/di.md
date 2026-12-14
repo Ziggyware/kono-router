@@ -81,12 +81,12 @@ Covers: `upstream-dispatch`, `routing-mesh`, `wire-hygiene`, `library-sync`, `le
 - L190 `an arbitrary unknown requested model still completes via a healthy endpoint` → `pages-security`, `routing-mesh`, `learning-kernel`
 - L216 `streaming success emits OpenAI chunks and [DONE]` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
 - L239 `streaming degradation is a valid 200 SSE stream, not a 502` → `chat-completions`, `pages-security`, `learning-kernel`
-- L258 `protocol negotiation: stream:true 400s fall through to a JSON completion` → `chat-completions`, `upstream-dispatch`, `tool-plane-core`
+- L258 `protocol negotiation: stream:true 400s fall through to a JSON completion` → `chat-completions`, `tool-plane-core`, `pages-security`
 - L284 `plain-text upstream answers are accepted` → `chat-completions`, `pages-security`, `learning-kernel`
 - L308 `malformed / empty bodies are normalised instead of 400ing` → `pages-security`, `learning-kernel`, `chat-completions`
 - L327 `GET /v1/models advertises model-agnostic routing` → `pages-security`, `learning-kernel`, `chat-completions`
 - L343 `Pollinations receives the configured image seed and dimensions` → `pages-security`, `learning-kernel`, `chat-completions`
-- L369 `AI Horde image options, including a fixed seed, reach the upstream payload` → `chat-completions`, `upstream-dispatch`, `tool-plane-core`
+- L369 `AI Horde image options, including a fixed seed, reach the upstream payload` → `chat-completions`, `tool-plane-core`, `pages-security`
 - L411 `image generation under total outage reports still-processing, never a fake image` → `chat-completions`, `dashboard-shell`, `pages-security`
 - L437 `b64_json image requests also report still-processing under total image outage` → `images`, `pages-security`, `learning-kernel`
 - L506 `chat sampling options reach upstream providers and are bounded` → `chat-completions`, `pages-security`, `learning-kernel`
@@ -97,7 +97,7 @@ Covers: `upstream-dispatch`, `routing-mesh`, `wire-hygiene`, `library-sync`, `le
 - L695 `traces record attempts and protocol negotiation; admin guard and live tail work` → `chat-completions`, `tool-plane-core`, `pages-security`
 - L735 `concurrent streamed and buffered requests complete independently with distinct traces` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
 - L751 `a silent committed stream emits keepalive comments and still completes` → `chat-completions`, `pages-security`, `learning-kernel`
-- L780 `a slow buffered completion keeps the connection alive with leading whitespace and stays valid JSON` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L780 `a slow buffered completion keeps the connection alive with leading whitespace and stays valid JSON` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
 - L824 `a paused plan is continued instead of being returned as the answer (buffered)` → `chat-completions`, `pages-security`, `learning-kernel`
 - L850 `a paused plan keeps the stream open and continues it in place (SSE)` → `chat-completions`, `tool-plane-core`, `pages-security`
 - L878 `kono_continue: false keeps the old pause behaviour and reports it` → `chat-completions`, `pages-security`, `learning-kernel`

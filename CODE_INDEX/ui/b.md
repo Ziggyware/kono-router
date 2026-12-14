@@ -34,8 +34,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 9 files.
 | `builderBriefSet` | function | 21–23 | 124 | `builderBriefSet(brief)` | `chat-completions`, `workspace-studio`, `workspace-vfs` | $ | ← builderBriefOpen · uses: $ |
 | `builderBriefKey` | function | 24–24 | 62 | `builderBriefKey(id)` | — | — | ← builderBriefOpen, builderBriefSaveDraft |
 | `builderBriefStatus` | function | 25–29 | 161 | `builderBriefStatus(message, error = false)` | `chat-completions`, `workspace-studio`, `workspace-vfs` | $ | ← builderBriefOpen, builderBriefSaveDraft · uses: $ |
-| `builderBriefSaveDraft` | function | 30–35 | 529 | `builderBriefSaveDraft()` | `chat-completions`, `workspace-studio`, `workspace-vfs` | builderBriefCurrent, builderBriefKey, builderBriefStatus, sessionId, store | uses: sessionId, store |
-| `builderBriefOpen` | function | 36–43 | 513 | `builderBriefOpen()` | `chat-completions`, `workspace-studio`, `workspace-vfs` | builderBriefEmpty, builderBriefKey, builderBriefSet, builderBriefStatus, builderBriefValidate, sessionId +1 | uses: sessionId, store |
+| `builderBriefSaveDraft` | function | 30–35 | 529 | `builderBriefSaveDraft()` | `chat-completions`, `workspace-studio`, `dashboard-shell` | builderBriefCurrent, builderBriefKey, builderBriefStatus, sessionId, store | uses: sessionId, store |
+| `builderBriefOpen` | function | 36–43 | 513 | `builderBriefOpen()` | `chat-completions`, `workspace-studio`, `dashboard-shell` | builderBriefEmpty, builderBriefKey, builderBriefSet, builderBriefStatus, builderBriefValidate, sessionId +1 | uses: sessionId, store |
 | `builderBriefPrompt` | function | 44–51 | 1186 | `builderBriefPrompt(brief, planningOnly)` | — | BUILDER_BRIEF_FIELDS, builderBriefValidate | — |
 
 ### `ui/boost-config.js` (4.4 KB, 51 lines)

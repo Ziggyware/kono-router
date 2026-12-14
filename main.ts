@@ -1,6 +1,6 @@
 import { registerSpecificEndpoints } from "./routes/specific-endpoints.ts";
 /** Kono Router HTTP application entrypoint: middleware, route registration, crons. */
-import { checkRateLimit, freeTierConsume, timingSafeCompare } from "./engine/core.ts";
+import { timingSafeCompare } from "./engine/core.ts";
 import { registerMeshTools } from "./engine/mesh.ts";
 import { loadTextFile, runCanaryProbeOnTopCandidates, runResurrectionProbe } from "./engine/providers.ts";
 import { runEvolutionCycle } from "./engine/speciation.ts";
@@ -9,7 +9,7 @@ import { registerAgentRun } from "./routes/agent-run.ts";
 import { registerModels } from "./routes/models.ts";
 import { registerEnvironmentRoutes } from "./routes/environment.ts";
 import { registerAdminPasswordRoutes } from "./routes/admin-password.ts";
-import { verifyAdminCredentialSync, warmAdminPassword } from "./engine/admin-password.ts";
+import { warmAdminPassword } from "./engine/admin-password.ts";
 import { registerChat } from "./routes/chat.ts";
 import { registerChatRuns } from "./routes/chat/runs.ts";
 import { installDrainHandlers } from "./routes/chat/resume-guard.ts";
@@ -22,8 +22,7 @@ import { registerToolsRoutes } from "./routes/tools.ts";
 import { registerProviderScoreboard } from "./routes/provider-scoreboard.ts";
 import { registerRagRoutes } from "./routes/rag.ts";
 import { registerTraces } from "./routes/traces.ts";
-import { FREE_TIER_DAILY, honoApp, kv } from "./state.ts";
-import { isManifest, runKey } from "./routes/chat/checkpoint-store.ts";
+import { honoApp, kv } from "./state.ts";
 import { hydrateForgedTools } from "./hydrate.ts";
 import { startBackfillBootSweep } from "./toolbox/rag-backfill-boot.ts";
 import { prewarmNeuralEmbed } from "./toolbox/neural-embed.ts";
@@ -74,26 +73,7 @@ honoApp.use("*", (c, next) => {
   return (large ? largeBodyLimit : smallBodyLimit)(c, next);
 });
 
-/**
- * Genuine internal continuation: a resume's inner chat call carries the
- * server-minted run claim the resume endpoint just established
- * (x-kono-run-claim, never exposed to clients). It counts only when it
- * matches the claim stored in the run's checkpoint manifest — a forged
- * header pair cannot mint the exemption. Such calls are kono calling
- * itself on the owner's behalf, not new anonymous traffic.
- */
-async function isGenuineInternalContinuation(c: { req: { header: (n: string) => string | undefined } }): Promise<boolean> {
-  const runId = (c.req.header("x-kono-run-id") ?? "").trim();
-  const claim = (c.req.header("x-kono-run-claim") ?? "").trim();
-  if (!runId || !claim) return false;
-  const entry = await kv.get(runKey(runId)).catch(() => null);
-  return !!entry && isManifest(entry.value) && entry.value.claim === claim;
-}
-
 honoApp.use("/v1/*", async (c, next) => {
-  const ip = c.req.header("cf-connecting-ip") || c.req.header("x-forwarded-for")?.split(",")[0].trim() ||
-    (c.env as Deno.ServeHandlerInfo<Deno.NetAddr> | undefined)?.remoteAddr?.hostname || "anon";
-
   const requiredKey = Deno.env.get("ROUTER_API_KEY");
   // Scoped delegation (Packet 2): a valid delegation token is an alternative
   // bearer. The MAC check proves the server minted the token (no KV row read
@@ -123,66 +103,12 @@ honoApp.use("/v1/*", async (c, next) => {
   if (requiredKey && token && !keyValid && !delegated) {
     return c.json({ error: { message: "Unauthorized: Invalid ROUTER_API_KEY" } }, 401);
   }
-  // Env ADMIN_SECRET (trimmed centrally) or the saved admin password.
-  const adminValid = verifyAdminCredentialSync(c.req.header("x-admin-secret") ?? "");
-
-  // Kono never rate-limits itself: authenticated owners (router key,
-  // admin secret, valid delegation), genuine internal continuations
-  // (a resume's inner call, claim-verified above) — and chat traffic
-  // itself — skip both the burst bucket and the free-tier counter.
-  // Chat is exempt for every caller: a 429 here can never be answered
-  // by trying a different model, and the dashboard's own polling/resume
-  // retries drain the shared bucket mid-conversation, surfacing a bare
-  // "Rate limit exceeded" instead of a completion (reported repeatedly).
-  // Upstream rate limits are handled inside dispatch by failing over to
-  // another endpoint/model; abuse pressure on chat is bounded by the
-  // run wall budget and the upstream sweep cost, not by a 429. Other
-  // /v1 routes keep both limits. Previously the bucket ran before
-  // auth, so the owner's own dashboard/resume traffic — charged twice,
-  // once for the outer resume and again for its inner continuation —
-  // could empty the bucket mid-run and surface "Rate limit exceeded on
-  // edge isolate" (429) to the owner. Anonymous traffic elsewhere
-  // keeps both limits, charged once per user action.
-  const chatTraffic = c.req.method === "POST" &&
-    (c.req.path === "/v1/chat/completions" || c.req.path.startsWith("/v1/chat/runs/"));
-  const selfCall = delegated || keyValid || adminValid || chatTraffic || await isGenuineInternalContinuation(c);
-  if (selfCall) {
-    await next();
-    return;
-  }
-
-  if (!checkRateLimit(ip)) {
-    // Reason JSON + Retry-After, never bare: clients back off on the
-    // header instead of retry-storming the edge. (Chat/resume traffic
-    // never reaches here — exempt above.)
-    return c.json(
-      { error: { message: "Rate limit exceeded on edge isolate", code: "rate_limited", type: "burst_limit", retryable: true, retry_after_sec: 2 } },
-      429,
-      { "Retry-After": "2" },
-    );
-  }
-
-  if (requiredKey) {
-    // No key at all → free tier: 50 requests/day per IP, then a 429 that
-    // explains how to go unlimited.
-    const used = await freeTierConsume(ip).catch(() => 0);
-    if (used > FREE_TIER_DAILY) {
-      const nowMs = Date.now();
-      const retryAfterSec = Math.max(60, Math.ceil((Date.UTC(new Date(nowMs).getUTCFullYear(), new Date(nowMs).getUTCMonth(), new Date(nowMs).getUTCDate() + 1) - nowMs) / 1000));
-      return c.json({
-        error: {
-          message: "Free tier exhausted: 50 requests per day without an API key. Unlimited requests are $5/month — see /pricing or contact Michael Morton at ziggyware@gmail.com or +1-979-661-2553.",
-          code: "rate_limited",
-          type: "free_tier_exhausted",
-          retryable: true,
-          retry_after_sec: retryAfterSec,
-          limit: FREE_TIER_DAILY,
-          pricing: "/pricing",
-        },
-      }, 429, { "Retry-After": String(retryAfterSec) });
-    }
-    c.header("X-Kono-Free-Tier", `${FREE_TIER_DAILY - used} requests left today`);
-  }
+  // No rate limiting anywhere in kono: no burst bucket, no free-tier
+  // counter. Upstream rate limits are handled inside dispatch by
+  // failing over to another endpoint/model; host-edge transients are
+  // ridden out by client retries. A 429 from kono itself can never be
+  // answered by trying a different model and only ever surfaced as a
+  // dead end to the owner.
   await next();
 });
 

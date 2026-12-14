@@ -8,9 +8,10 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 
 Shell markup, markdown/highlight pipeline, view routing, docked drawers and focus/Escape accessibility, theme, connection fallback, validated conversation preferences, model budgets and AI field notches.
 
-- **Entry points:** `GET /health`, `GET /v1/admin/environment`, `GET /v1/rag/collections`, `GET /v1/rag/jobs`, `GET /v1/rag/jobs/:id`, `GET /v1/traces`, `GET /v1/traces/:id`, `POST /v1/admin/specific-endpoints/models`, `POST /v1/embeddings`, `POST /v1/tools/:name/evolve`, `PUT /v1/admin/environment`
+- **Entry points:** `GET /health`, `GET /v1/admin/environment`, `GET /v1/rag/collections`, `GET /v1/rag/jobs`, `GET /v1/rag/jobs/:id`, `GET /v1/traces/:id`, `POST /v1/admin/specific-endpoints/models`, `POST /v1/embeddings`, `POST /v1/tools/:name/evolve`, `PUT /v1/admin/environment`
 - **Related features:** `chat-completions`, `workspace-vfs`, `workspace-studio`, `tool-plane-core`, `learning-kernel`
-- **Files (22):**
+- **Files (21):**
+  - `ui/core-shell.js` — primary module
   - `ui/core.js` — primary module
   - `ui/models-budget.js` — primary module
   - `ui/ui2-nav.js` — primary module
@@ -18,7 +19,6 @@ Shell markup, markdown/highlight pipeline, view routing, docked drawers and focu
   - `ui/ui2.js` — primary module
   - `ui/core-markdown.js` — primary module
   - `ui/core-layout.js` — primary module
-  - `ui/core-shell.js` — primary module
   - `ui/models-picker.js` — primary module
   - `ui/models.js` — primary module
   - `ui/preferences-view.js` — primary module
@@ -31,84 +31,85 @@ Shell markup, markdown/highlight pipeline, view routing, docked drawers and focu
   - `routes/rag.ts` — primary feature of GET /v1/rag/jobs
   - `ui/viz-frame.js` — primary feature of vizFmtMs
   - `ui/traces-viz.js` — primary feature of tvSpanInspector
-  - `engine/response-cache.ts` — primary feature of cacheKey
   - `ui/viz.js` — primary feature of vizEsc
-- **Functions & symbols (276) by file:**
+- **Functions & symbols (294) by file:**
   - `ui/core-markdown.js`: `postProcessCode` (L157–193), `renderMd` (L195–224), `copyText` (L143–155), `highlightCode` (L2–127), `mdlib` (L129–139), `MD` (L140–140)
-  - `ui/core.js`: `$` (L2–2), `$$` (L3–3), `esc` (L4–4), `store` (L8–12), `creds` (L28–28), `apiBase` (L35–35), `netNote` (L46–50), `headers` (L60–67), `toast` (L71–75), `req` (L78–144), `cleanErrorText` (L202–208), `sessionId` (L54–59), `sse` (L211–240), `chatRequest` (L148–189), `hostOf` (L36–36), `kfmt` (L7–7), `netErr` (L41–43), `isHtmlResponse` (L192–195), `isNetFail` (L38–38), `store.get` (L9–9), `forceOriginFor` (L34–34), `ms` (L6–6), `hasRawHttpHeaders` (L197–200), `f` (L5–5), `originOf` (L37–37), `newSessionId` (L53–53), `store.set` (L10–10), `store.del` (L11–11), `preferences` (L14–14), `ORIGIN` (L27–27), `toastT` (L70–70)
-  - `ui/library.js`: `loadConversation` (L62–73), `refreshConvList` (L36–40), `localLib` (L6–6), `convListMerged` (L7–15)
+  - `ui/core.js`: `$` (L2–2), `$$` (L3–3), `esc` (L4–4), `store` (L8–12), `creds` (L28–28), `apiBase` (L35–35), `netNote` (L61–65), `headers` (L75–82), `toast` (L86–90), `req` (L93–173), `sessionId` (L69–74), `cleanErrorText` (L231–237), `sse` (L240–269), `chatRequest` (L177–218), `hostOf` (L36–36), `kfmt` (L7–7), `isHtmlResponse` (L221–224), `netErr` (L41–45), `isNetFail` (L38–38), `httpErr` (L49–55), `isTransientHostErr` (L56–58), `store.get` (L9–9), `forceOriginFor` (L34–34), `hasRawHttpHeaders` (L226–229), `ms` (L6–6), `f` (L5–5), `originOf` (L37–37), `newSessionId` (L68–68), `store.set` (L10–10), `store.del` (L11–11), `preferences` (L14–14), `ORIGIN` (L27–27), `toastT` (L85–85)
+  - `ui/library.js`: `loadConversation` (L62–73), `refreshConvList` (L36–40), `ghSave` (L118–118), `localLib` (L6–6), `closeMobileChatRail` (L75–82), `convListMerged` (L7–15)
   - `ui/models-budget.js`: `chatTokenBudget` (L21–25), `updateModelHint` (L33–43), `automaticBudget` (L11–20), `modelContext` (L2–5), `estimatePromptTokens` (L6–10), `currentAutoCap` (L27–32)
   - `ui/preferences-view.js`: `applyPreferences` (L50–114), `persistPreferences` (L45–49), `UNRENDERED_PREFERENCE_KEYS` (L6–6), `preferenceFields` (L1–1)
   - `ui/preferences.js`: `globalThis.konoTiming` (L116–116), `appendMessageTime` (L105–114), `messageCreated` (L101–104), `PREFERENCES` (L2–90), `parsePreferences` (L91–100)
   - `ui/studio.js`: `runChatTool` (L35–60)
-  - `ui/tools-speciation.js`: `spEnsureShell` (L7–46), `loadSpeciation` (L56–95), `spEvolve` (L225–234), `spPromote` (L245–256), `spPin` (L236–243), `spRetire` (L258–266), `spRenderLineage` (L116–214), `spRenderKpis` (L97–114), `spRenderCycles` (L216–223)
+  - `ui/tools-speciation.js`: `spEnsureShell` (L7–46), `loadSpeciation` (L56–95), `spEvolve` (L225–234), `spPromote` (L245–256), `spPin` (L236–243), `spRetire` (L258–266), `spRenderLineage` (L116–214), `spRenderKpis` (L97–114), `spGate` (L48–54), `spRenderCycles` (L216–223)
   - `ui/tools.js`: `loadTools` (L67–83), `renderTools` (L123–154), `enter.tools` (L306–306), `tpToggle` (L186–198), `tpRun` (L156–184), `tpAdminStatus` (L228–244)
-  - `ui/traces-detail.js`: `toggleLive` (L345–355), `openTrace` (L356–372), `enter.traces` (L434–434), `renderTraces` (L137–154), `loadTraces` (L332–344), `trEnsureDetail` (L187–194)
+  - `ui/traces-detail.js`: `toggleLive` (L345–355), `openTrace` (L356–372), `enter.traces` (L434–434), `renderTraces` (L137–154), `loadTraces` (L332–344), `trRenderRowInspector` (L200–260), `trEnsureDetail` (L187–194)
   - `ui/ui2-nav.js`: `trapOverlayTab` (L129–139), `syncNav` (L5–20), `activeCustomOverlay` (L126–128), `openKeys` (L121–125), `PRIMARY` (L2–2), `navEl` (L3–3), `navFit` (L4–4), `goBase` (L21–21), `booted` (L22–22), `vt` (L22–22), `canVT` (L23–23), `annotate` (L68–81), `scanQueued` (L82–82), `threadEl` (L99–99), `jumpBtn` (L99–99), `jumpState` (L109–112), `jumpBtn.onclick` (L114–117)
   - `ui/ui2-notches.js`: `foldSet` (L31–45), `foldMount` (L47–66), `openNotch` (L108–128), `askNotch` (L135–166), `tipShow` (L16–29), `mountNotches` (L89–102), `foldToggle` (L46–46), `foldKey` (L15–15), `notchLabel` (L104–106), `closeNotch` (L130–133), `tipHide` (L30–30), `notchTip` (L11–11), `notchHostFor` (L76–87), `folds` (L10–10), `notchField` (L74–74), `notchReplacement` (L74–74)
   - `ui/ui2.js`: `paintTheme` (L12–24), `cycleTheme` (L25–30), `openSheet` (L79–87), `closeSheets` (L88–97), `side.onclick` (L102–121), `refreshOverlays` (L61–65), `focusOverlay` (L70–73), `restoreOverlayFocus` (L74–78), `THEME_SEQ` (L9–9), `cvar` (L6–6), `themeResolved` (L11–11), `rememberOverlayTrigger` (L66–69), `REDUCED` (L4–4), `MQ_MOBILE` (L5–5), `themePref` (L10–10), `VIEW_META` (L47–52), `scrim` (L58–58), `moreSheet` (L58–58), `FOCUSABLE` (L59–59), `overlayReturnFocus` (L60–60), `progBar` (L33–33), `reqBase` (L34–34), `inflight` (L35–35), `progTimer` (L35–35), `side` (L58–58)
-  - `ui/library-intel.js`: `openWorkspace` (L73–82), `wsDrawerOpen` (L85–91), `wsOpenAny` (L84–84)
+  - `toolbox/calc.ts`: `Parser.parse` (L144–148)
   - `ui/viz.js`: `vizEsc` (L8–8), `vizClamp` (L9–9)
-  - `ui/core-shell.js`: `go` (L6–14), `connState` (L20–23), `ping` (L24–30), `VIEWS` (L2–2), `enter` (L3–3), `leave` (L4–4), `current` (L5–5), `health` (L19–19)
+  - `ui/library-intel.js`: `openWorkspace` (L73–82), `wsDrawerOpen` (L85–91), `wsOpenAny` (L84–84)
+  - `ui/core-shell.js`: `go` (L6–14), `saveTestConnection` (L66–93), `ping` (L24–30), `connState` (L20–23), `saveTestRetry` (L51–65), `VIEWS` (L2–2), `saveTestCause` (L43–50), `enter` (L3–3), `leave` (L4–4), `current` (L5–5), `health` (L19–19), `KONO_SAVE_TEST_BACKOFF_MS` (L42–42)
   - `ui/models-picker.js`: `showModelResults` (L10–28), `chooseModel` (L30–37), `modelInput` (L7–7), `modelResults` (L7–7), `modelMatches` (L9–9), `closeModelResults` (L29–29), `modelIndex` (L9–9), `modelSearch` (L9–9)
   - `ui/workspace-kit-harvest.js`: `kitSheetPrompt` (L158–175), `kitFileMenu` (L130–156), `WspReplyCode.label` (L11–16)
   - `ui/media.js`: `enter.media` (L135–149), `genOnce` (L53–91)
   - `ui/models.js`: `renderModelList` (L56–61), `catalog` (L2–2), `groupedModels` (L31–55), `LANE_IDS` (L6–6), `LANE_GROUP` (L7–7), `IMAGE_GROUP` (L7–7), `leafModelName` (L13–18), `routePreference` (L21–21), `cleanVendor` (L23–23), `modelVendor` (L24–30)
   - `ui/traces-viz.js`: `tvSpanInspector` (L30–48), `renderTraceFlame` (L57–92)
   - `ui/editor-adorn.js`: `editorAdornAttach` (L71–363)
-  - `ui/core-layout.js`: `palOpen` (L12–12), `palRender` (L5–11), `cmd` (L3–3), `palClose` (L13–13), `palRun` (L14–14), `commands` (L2–2), `palSel` (L4–4), `palItems` (L4–4), `armSplit` (L37–40), `dragShield` (L41–58), `splitter` (L61–80)
   - `ui/chat-complete.js`: `complete` (L40–353), `answerToolCalls` (L355–368)
+  - `ui/core-layout.js`: `palOpen` (L12–12), `palRender` (L5–11), `cmd` (L3–3), `palClose` (L13–13), `palRun` (L14–14), `commands` (L2–2), `palSel` (L4–4), `palItems` (L4–4), `armSplit` (L37–40), `dragShield` (L41–58), `splitter` (L61–80)
   - `ui/pixel-sampling.js`: `pixelRender` (L40–43), `pixelOwnerKey` (L3–3), `pixelPublish` (L33–39)
   - `ui/viz-frame.js`: `vizFmtMs` (L24–24), `vizFmtPct` (L26–26)
+  - `ui/task-modes-components.js`: `loadComponentMap` (L204–224), `setComponentModes` (L160–167), `clearComponentModes` (L169–174)
   - `ui/boost-view.js`: `boostRenderRun` (L26–40), `boostActivityRender` (L44–59)
-  - `ui/task-modes-components.js`: `loadComponentMap` (L204–224)
   - `ui/improvement-view.js`: `improvementRefresh` (L67–81), `improvementRender` (L35–66), `improvementRenderComparison` (L11–33)
-  - `ui/library-forge.js`: `fgpRenderRows` (L73–78), `fgpCollect` (L88–108)
-  - `ui/workspace-analyze.js`: `wiWorkspaceFind` (L89–128)
   - `ui/improvement-data.js`: `improvementKey` (L33–33)
+  - `ui/workspace-analyze.js`: `wiWorkspaceFind` (L89–128)
+  - `ui/library-forge.js`: `fgpRenderRows` (L73–78), `fgpCollect` (L88–108)
   - `ui/workspace-kit-recipes.js`: `kitOnFrameMessage` (L42–73)
   - `ui/traces.js`: `upsert` (L18–26), `trOpenSet` (L368–368), `trFindRow` (L378–387)
-  - `ui/improvement.js`: `improvementJob` (L9–14), `improvementRunLocked` (L15–128)
   - `ui/boost-source.js`: `boostPlan` (L16–48)
+  - `ui/improvement.js`: `improvementJob` (L9–14), `improvementRunLocked` (L15–128)
   - `ui/boost-prompt.js`: `improvementRequest` (L11–33)
-  - `ui/chat-render.js`: `msgEl` (L9–71), `thread.onclick` (L275–325), `paint` (L72–145), `renderThread` (L200–205)
   - `ui/chat.js`: `closeSettings` (L53–60), `openChangelog` (L77–84)
+  - `ui/chat-render.js`: `msgEl` (L9–71), `thread.onclick` (L275–325), `paint` (L72–145), `renderThread` (L200–205)
   - `engine/bandwidth.ts`: `bandwidthMiddleware` (L74–142)
   - `engine/mesh/specialist.ts`: `runSpecialist` (L32–164)
   - `engine/mesh/subagent.ts`: `runSubagent` (L27–100)
   - `routes/agent-run/internal.ts`: `internalChat` (L64–110)
-  - `routes/provider-scoreboard.ts`: `registerProviderScoreboard` (L14–56), `GET /v1/providers/scoreboard` (L15–55)
   - `ui/workspace-layout.js`: `wspShow` (L57–81), `wspLayout` (L34–56)
+  - `routes/provider-scoreboard.ts`: `registerProviderScoreboard` (L14–56), `GET /v1/providers/scoreboard` (L15–55)
+  - `ui/task-modes.js`: `setModes` (L391–395), `syncShowMeToPreferences` (L347–358), `currentBehaviorSelections` (L329–336), `readSelectedModes` (L338–340)
   - `routes/chat/lifetime.ts`: `ChatLifetime.signal` (L78–78)
-  - `ui/chat-stream.js`: `streamInto` (L13–209)
   - `ui/workspace-read.js`: `wsReadScope` (L7–7)
+  - `ui/chat-stream.js`: `streamInto` (L13–209)
   - `ui/improvement-io.js`: `improvementTool` (L5–11)
   - `ui/provider-scoreboard.js`: `loadProviderScoreboard` (L31–40)
-  - `engine/response-cache.ts`: `responseCacheMiddleware` (L74–117), `cacheKey` (L66–72)
+  - `ui/chat-persistence.js`: `saveConv` (L239–250), `putConv` (L232–238), `textOf` (L282–282), `restoreConvFromServer` (L263–274)
+  - `engine/response-cache.ts`: `responseCacheMiddleware` (L74–117), `cacheKey` (L66–72), `refresh` (L125–151), `store` (L153–170)
   - `routes/rag.ts`: `POST /v1/embeddings` (L319–349), `POST /v1/rag/index` (L351–357), `POST /v1/rag/search` (L359–446), `GET /v1/rag/collections` (L448–457), `runTool` (L140–146), `GET /v1/rag/jobs` (L264–274), `GET /v1/rag/jobs/:id` (L276–280), `POST /v1/rag/collections/:name/reindex` (L300–314), `DELETE /v1/rag/collections/:name` (L459–473)
   - `ui/workspace-kit-status.js`: `kitSync` (L9–68)
-  - `ui/task-modes.js`: `currentBehaviorSelections` (L329–336), `syncShowMeToPreferences` (L347–358), `readSelectedModes` (L338–340)
-  - `ui/chat-persistence.js`: `saveConv` (L239–250), `putConv` (L232–238), `textOf` (L282–282)
   - `ui/workspace-kit.js`: `kitOnViewport` (L218–229)
   - `compiler/retrieve.ts`: `signatureLine` (L76–82)
   - `engine/mesh/delegation.ts`: `bearerToken` (L279–283)
-  - `main.ts`: `isGenuineInternalContinuation` (L85–91)
   - `routes/admin-password.ts`: `registerAdminPasswordRoutes` (L29–102), `POST /v1/admin/password` (L36–101)
   - `routes/environment.ts`: `registerEnvironmentRoutes` (L6–27), `PUT /v1/admin/environment` (L17–26)
   - `routes/pages.ts`: `GET /ui/:file` (L229–244), `GET /health` (L278–278)
   - `routes/specific-endpoints.ts`: `POST /v1/admin/specific-endpoints/models` (L19–31)
   - `routes/tools.ts`: `POST /v1/tools/:name/evolve` (L309–312), `POST /v1/tools/:name/variants/:variant_id/promote` (L315–318), `POST /v1/tools/:name/pin` (L327–332)
+  - `routes/traces.ts`: `GET /v1/traces` (L14–26)
   - `ui/chat-resume.js`: `konoResumeFetch` (L66–138)
   - `ui/chat-render-settings.js`: `generationSettings` (L18–147)
-  - `ui/chat-parallel.js`: `parFetch` (L15–24)
-  - `ui/chat-render-diff.js`: `renderRawDiffHtml` (L130–133), `tlDiffSegmentHtml` (L221–229)
   - `routes/chat/runs.ts`: `registerChatRuns` (L237–540), `POST /v1/chat/runs/:id/resume` (L283–493)
+  - `ui/chat-parallel.js`: `parFetch` (L15–24)
+  - `scripts/chat-probe.ts`: `show` (L5–12)
+  - `ui/chat-render-diff.js`: `renderRawDiffHtml` (L130–133), `tlDiffSegmentHtml` (L221–229)
+  - `routes/protocols/shared.ts`: `ownerKey` (L95–113)
   - `ui/viz-charts.js`: `vcForest` (L100–161), `vcPareto` (L164–228)
   - `ui/viz-dag.js`: `vdagOpColor` (L14–14), `vdagLineage` (L18–161)
-  - `scripts/chat-probe.ts`: `show` (L5–12)
   - `ui/chat-error-info.js`: `errorFrameInfo` (L33–58)
   - `ui/boot.js`: `storageBannerAutoDismiss` (L17–19)
-- **Tests (125):**
+- **Tests (164):**
   - `tests/agent_protocols_test.ts :: POST /v1/agent/run with stream:true streams RUN_STARTED to exactly one terminal event`
   - `tests/bandwidth_test.ts :: ETag revalidation returns 304 with no body`
   - `tests/bandwidth_test.ts :: gzip shrinks compressible bodies, SSE untouched`
@@ -126,11 +127,14 @@ Shell markup, markdown/highlight pipeline, view routing, docked drawers and focu
   - `tests/chat_ask_user_gate_test.ts :: endpoint: answer lands once; duplicate is 409; foreign owner is 404`
   - `tests/chat_ask_user_gate_test.ts :: endpoint: resume refuses while a question is answerable, carrying it`
   - `tests/chat_ask_user_gate_test.ts :: ui: dashboard opts in and never auto-executes ask_user`
+  - `tests/chat_checkpoint_test.ts :: checkpoint: SSE checkpoint/resume frames carry runId, seq and byte offset in the chat chunk envelope`
   - `tests/chat_fastfail_test.ts :: Packet C enriched frame: structured fields and the bracketed message text agree`
   - `tests/chat_fastfail_test.ts :: kono mirror supplies kind/attempts/endpoints when j.error is bare`
+  - `tests/chat_fastfail_test.ts :: konoRunFrame reads checkpoint and resume frames, ignores anything else`
   - `tests/chat_fastfail_test.ts :: message-text fallback recovers gateway-deadline and rate-limit kinds`
   - `tests/chat_fastfail_test.ts :: message-text fallback recovers the machine code and kind (HTML poison case)`
   - `tests/chat_fastfail_test.ts :: structured error fields win over message text when Packet C ships them`
+  - `tests/chat_lifetime_test.ts :: buffered whitespace terminates with JSON budget error for hung generation`
   - `tests/chat_patch_decision_endpoint_test.ts :: patch-decision: apply records the decision the held loop will read`
   - `tests/chat_patch_decision_endpoint_test.ts :: patch-decision: bad decision or missing call id is 400, nothing recorded`
   - `tests/chat_patch_decision_endpoint_test.ts :: patch-decision: reject records too; latest word wins`
@@ -141,18 +145,24 @@ Shell markup, markdown/highlight pipeline, view routing, docked drawers and focu
   - `tests/chat_resume_resilience_test.ts :: resume client: non-transient rejection returns untouched; abort propagates`
   - `tests/chat_resume_resilience_test.ts :: resume client: parks after the window — checkpoint kept, state honest`
   - `tests/chat_resume_resilience_test.ts :: server: duplicate concurrent resume = one execution, second 409 with state`
-  - `tests/chat_resume_resilience_test.ts :: server: router 429 carries reason JSON + Retry-After (never bare)`
   - `tests/chat_resume_test.ts :: UI SSE streams split CRLF and unicode before EOF and cancels at DONE`
+  - `tests/chat_resume_test.ts :: checkpoint and resume SSE frames parse and carry the same run, seq and byte offset`
   - `tests/chat_runs_resume_test.ts :: runs: GET from a different owner is 404 — no existence leak across callers`
   - `tests/chat_runs_resume_test.ts :: runs: GET list returns only the caller's runs with resumable flags; ?full=1 returns salvaged text`
   - `tests/chat_runs_resume_test.ts :: runs: GET unknown run is 404; GET existing run returns the checkpoint summary`
   - `tests/chat_runs_resume_test.ts :: runs: POST resume on a run held by a live holder is 409 ambiguous — no silent takeover`
   - `tests/chat_runs_resume_test.ts :: runs: POST resume on an unknown run is 404; on a completed run is 409`
+  - `tests/chat_runs_resume_test.ts :: runs: kill-and-reattach — resume claims the run, salvages the cut-off text, and re-executes no tool`
   - `tests/chat_runs_resume_test.ts :: runs: list dedupes identical resumable payloads (retry pile collapses to the newest)`
   - `tests/chat_runs_resume_test.ts :: runs: reconcile endpoint marks an interrupted run ambiguous with an operator note`
+  - `tests/chat_runs_resume_test.ts :: runs: resume after a cut tool round carries turn options and never fails bare (live 2026-12-13 502)`
   - `tests/chat_settings_packet_c_test.ts :: packet C: GET /component-map.json serves the generated map`
+  - `tests/chat_settings_packet_c_test.ts :: packet C: component-map.json is generated from the index and covers the repo`
+  - `tests/chat_settings_packet_c_test.ts :: packet C: deriveSettings with a component label names the component in the summary`
+  - `tests/chat_settings_revamp_test.ts :: complete: derivation runs once even across a deadline continuation`
   - `tests/chat_settings_revamp_test.ts :: complete: full mode sends tools:'auto' with derived rounds/gate and no restriction list`
   - `tests/chat_settings_revamp_test.ts :: complete: keep-working off sends kono_continue:false`
+  - `tests/chat_settings_revamp_test.ts :: complete: read-only mode sends the restricted kono_tools list and no tools:'auto'`
   - `tests/chat_settings_revamp_test.ts :: modes: Find+Fix yields union tools + strictest verify + deepest work style, directives in selection order`
   - `tests/chat_settings_revamp_test.ts :: modes: Improve+Make tests yields ONE gate configuration, not two`
   - `tests/chat_settings_revamp_test.ts :: modes: Refactor vs Improve and Document vs Design are enforcement-identical by design`
@@ -161,21 +171,36 @@ Shell markup, markdown/highlight pipeline, view routing, docked drawers and focu
   - `tests/chat_settings_revamp_test.ts :: modes: default (Expand/Build) reproduces today's defaults exactly`
   - `tests/chat_settings_revamp_test.ts :: modes: every single mode selects and observes its derived values + directive`
   - `tests/chat_settings_revamp_test.ts :: modes: user overrides win over mode defaults and flip the display to Custom`
+  - `tests/chat_settings_revamp_test.ts :: packet B complete: modes, preamble and checks ride the request body`
+  - `tests/chat_settings_revamp_test.ts :: packet B complete: preamble off sends kono_preamble:false; checks send as kono_tests`
   - `tests/chat_settings_revamp_test.ts :: revamp: a silent chat stream errors at the fixed 180s guard with plain language`
   - `tests/chat_settings_revamp_test.ts :: revamp: heartbeats reset the 180s silence guard; a stalled body aborts`
   - `tests/chat_settings_revamp_test.ts :: revamp: req() aborts a hung non-chat request at the fixed 1800s wall clock`
+  - `tests/chat_tasks_questions_persistence_test.ts :: caps enforced: 51st task and 11th question dropped, over-long text truncated with a marker`
+  - `tests/chat_tasks_questions_persistence_test.ts :: live tasks/questions win over a stored timeline; restore never clobbers live fields`
   - `tests/chat_tasks_questions_persistence_test.ts :: mid-stream save during a task-status update leaves live display state identical`
+  - `tests/chat_tasks_questions_persistence_test.ts :: old payloads without tasks or questions load exactly as before, no field invented`
+  - `tests/chat_tasks_questions_persistence_test.ts :: re-save of an already-summarised snapshot is byte-identical`
+  - `tests/chat_tasks_questions_persistence_test.ts :: tasks + questions round-trip through save and load with status, id and answer intact`
   - `tests/chat_tasks_timeline_plumbing_test.ts :: [ui] live: a manual toggle survives repaints (btn._tlUser is respected)`
+  - `tests/chat_timeline_persistence_test.ts :: caps unchanged: 4000-char args/content caps still apply with a timeline present`
+  - `tests/chat_timeline_persistence_test.ts :: live timeline data wins over a stored timeline; restore never clobbers live fields`
+  - `tests/chat_timeline_persistence_test.ts :: old payloads without a timeline load exactly as before`
+  - `tests/chat_timeline_persistence_test.ts :: stored timeline is carried forward when live fields are absent (library/import path)`
   - `tests/chat_timeline_persistence_test.ts :: timeline displays live from memory and a mid-stream save leaves it unchanged`
+  - `tests/chat_timeline_persistence_test.ts :: timeline round-trips through save and load with the full tool record, no duplication`
   - `tests/chat_timeout_test.mjs :: active chat stream survives the general wall-clock timeout; heartbeats reset the idle clock`
   - `tests/chat_timeout_test.mjs :: buffered JSON with whitespace keepalives survives long-running chat`
   - `tests/chat_timeout_test.mjs :: idle before headers reports a clear timeout without retry`
   - `tests/chat_timeout_test.mjs :: idle while receiving body aborts and identifies chat timeout`
   - `tests/chat_timeout_test.mjs :: ordinary requests abort at the fixed 1800s wall clock`
   - `tests/chat_timeout_test.mjs :: real HTTP stream resets inactivity and aborts a stalled body`
+  - `tests/chat_tool_rows_full_record_test.ts :: packet H: checkpoint round-trip keeps all six fields incl. error and thinking`
+  - `tests/chat_transcript_timeline_test.ts :: restore B1: save → load → restoreTimeline keeps real names, args, results with persisted durations`
   - `tests/chat_transcript_timeline_test.ts :: streaming: appends do not reset scroll position; completed rows are never rebuilt`
   - `tests/chat_transcript_timeline_test.ts :: streaming: expanding a row mid-stream survives 5+ frames with content updated`
   - `tests/chat_transcript_timeline_test.ts :: streaming: text tokens and partial tool args appear mid-stream; status alone shows nothing`
+  - `tests/code_index_test.ts :: cli: index:check exits 1 on stale CODE_INDEX.md and --json respects byte budget`
   - `tests/conversations_test.ts :: body limits: large tool requests reach the handler while other routes remain bounded`
   - `tests/conversations_test.ts :: conversations: PUT then GET current round-trips identical messages`
   - `tests/conversations_test.ts :: conversations: a different session sees 404 current and an empty library`
@@ -188,6 +213,7 @@ Shell markup, markdown/highlight pipeline, view routing, docked drawers and focu
   - `tests/conversations_test.ts :: conversations: x-session-id works as the fallback identity header`
   - `tests/delegation_token_test.ts :: 1. sub-agent runs in the caller's session: write visible, token (not credentials) forwarded`
   - `tests/delegation_token_test.ts :: 4. token stops working after the delegation ends`
+  - `tests/dispatch_test.ts :: a slow buffered completion keeps the connection alive with leading whitespace and stays valid JSON`
   - `tests/dispatch_test.ts :: concurrent streamed and buffered requests complete independently with distinct traces`
   - `tests/dispatch_test.ts :: exhaustive sweep attempts ALL endpoints when every upstream is dead, and still returns 200`
   - `tests/dispatch_test.ts :: image generation under total outage reports still-processing, never a fake image`
@@ -199,7 +225,13 @@ Shell markup, markdown/highlight pipeline, view routing, docked drawers and focu
   - `tests/editor_ctx_menu_test.ts :: ctx: go to definition and references across files, strings/comments excluded`
   - `tests/editor_ctx_menu_test.ts :: ctx: inline, organize imports, signature, move-to-file plans`
   - `tests/editor_ctx_menu_test.ts :: ctx: rename previews every touched file and applies all-or-nothing`
+  - `tests/editor_modern_refactor_test.ts :: parallel refactor plans use scoped read-only reviewers and a single verified writer`
   - `tests/environment_test.ts :: environment API requires explicitly configured admin, never returns secrets, and disables caching`
+  - `tests/environment_test.ts :: runtime settings validate allowlist, integers, ranges and atomic cross-field changes`
+  - `tests/failing_messages_regression_test.ts :: msg: 'Resume hit HTTP 502/503/429 retrying' — health-gated backoff, park-not-fail`
+  - `tests/improvement_data_test.mjs :: repeated appends remain bounded and retain the active and original checkpoints`
+  - `tests/improvement_data_test.mjs :: rolling history keeps the original and selected checkpoint while adding new versions`
+  - `tests/minimal_ui_test.mjs :: preferences reject hostile persisted values and round-trip valid input`
   - `tests/model_list_test.ts :: model list: a bare model:modifier id groups with its base name`
   - `tests/model_list_test.ts :: model list: lanes and image lead, providers follow alphabetically`
   - `tests/model_list_test.ts :: model list: one option per routable id, whatever provider serves it`
@@ -210,21 +242,29 @@ Shell markup, markdown/highlight pipeline, view routing, docked drawers and focu
   - `tests/model_list_test.ts :: model list: the modifier strip never collapses the free lanes`
   - `tests/neural_embed_test.ts :: local neural embedder produces real semantic vectors (MiniLM), hash fallback when disabled`
   - `tests/pages_test.ts :: GET / serves the index page with a <main> landmark`
+  - `tests/pages_test.ts :: OpenAPI documents bounded chat and image-generation options`
   - `tests/pages_test.ts :: admin, docs, openapi are served without auth`
+  - `tests/pages_test.ts :: openapi paths match registered routes`
+  - `tests/peer_bridge_test.ts :: configured MCP session initializes, calls, and cleans up even on errors`
   - `tests/provider_exhaustion_test.ts :: [ui] failover progress + exhaustion payload through real chat-stream consumer`
+  - `tests/provider_exhaustion_test.ts :: exhaustion error frame carries provider_attempts + exhausted flag`
   - `tests/provider_intel_test.ts :: hedged top-K race: first correct-shape wins, wrong-shape fast loser fails over, losers scored`
+  - `tests/rag_api_test.ts :: remote embedding endpoint upgrades RAG indexing and search; dimension mismatch degrades to lexical`
   - `tests/tool_parallel_test.ts :: [ui] work label names parallel segments; call label carries parallel ×N`
   - `tests/tool_plane_registry_test.ts :: POST /v1/tools/execute runs built-ins and reports the repair ladder it used`
+  - `tests/tool_plane_streaming_test.ts :: streaming holds owned tool calls, reports them in-band, then streams the answer`
   - `tests/tool_plane_test.ts :: chat with tools:"auto" attaches built-ins, executes the calls and loops to an answer`
   - `tests/tool_plane_test.ts :: client-owned tool calls pass straight through in a single round`
   - `tests/traces_grouping_test.ts :: chat root and child spans carry the session hash; absent header stamps nothing`
   - `tests/traces_grouping_test.ts :: list ordering and limit behavior are unchanged (newest-first, limit respected)`
+  - `tests/traces_grouping_test.ts :: live SSE frames carry the session on child spans before any root-only view`
   - `tests/traces_grouping_test.ts :: run.id is stamped on chat roots and identical across a resumed run's two traces`
   - `tests/traces_grouping_test.ts :: x-nokey-session fallback hashes the same way; list newestUser truncates at 120 chars`
   - `tests/traces_grouping_ui_test.ts :: descriptors: conversation + turn headers aggregate model/duration/tools/outcome; counts header math`
   - `tests/traces_grouping_ui_test.ts :: filter/count: match shows the whole group; count is visible rows / total traces`
   - `tests/traces_grouping_ui_test.ts :: filter: type + tool-name search narrow rows; old persisted shapes still describe themselves`
   - `tests/traces_grouping_ui_test.ts :: openTrace resolution: trace id resolves to its conversation / turn / row`
+  - `tests/ui_preferences_view_test.mjs :: settings reject malformed persisted color, choices and bounds`
   - `tests/ui_quality_test.ts :: UI markdown escapes unfenced HTML and chat keeps degraded/wire bodies out of history`
   - `tests/ui_quality_test.ts :: UI wire helpers reject HTML responses and raw HTTP headers without false positives`
   - `tests/ui_quality_test.ts :: generation settings expose and assemble common sampling controls`

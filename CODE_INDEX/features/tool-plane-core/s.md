@@ -25,7 +25,9 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `routes/specific-endpoints.ts`: `registerSpecificEndpoints` (L7–55)
   - `routes/chat/setup-ranking.ts`: `reorderRankedCandidates` (L12–40)
   - `toolbox/semantic.ts`: `loadLibs` (L59–66)
-- **Tests (11):**
+- **Tests (13):**
+  - `tests/save_test_503_test.ts :: arena lookup is indexed: exact + variant, 4600 lookups fast`
+  - `tests/save_test_503_test.ts :: traces list bounded: summaries without io, partial under budget`
   - `tests/skill_observations_test.ts :: role guidance is automatically applied, versioned, isolated and can roll back`
   - `tests/skill_observations_test.ts :: role skill updates use atomic durable namespace updates`
   - `tests/skill_observations_test.ts :: skill profiles update from scoped observations without storing task content`

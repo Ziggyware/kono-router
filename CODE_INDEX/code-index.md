@@ -41,7 +41,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 15 files.
 | `bindingNames` | function | 89–98 | 434 | `bindingNames(name: ts.BindingName \| ts.EntityName \| undefined, into: Set<string>): void` | `code-index` | — | ← extractAst · uses: ts |
 | `oneLine` | function | 100–103 | 198 | `oneLine(s: string, max = 180): string` | `code-index` | — | ← signatureOf |
 | `signatureOf` | function | 105–130 | 1878 | `signatureOf(node: ts.Node, sf: ts.SourceFile): string` | `code-index` | oneLine | ← extractAst · uses: ?a, ?h, ?m, ?p, ?t, ts |
-| `extractAst` | function (exp) | 132–509 | 19903 | `extractAst(input: CollectedFile): AstFileResult` | `code-index`, `tool-plane-core` | HTTP_METHODS, TOOL_NAME_RE, bindingNames, byteTable, cleanComment, parseSections +5 | ← assembleIncremental (code-index/incremental.ts) · uses: ?a, ?a0, ?b, ?between, ?callees, ?captures, ?clause, ?cur |
+| `extractAst` | function (exp) | 132–509 | 19903 | `extractAst(input: CollectedFile): AstFileResult` | `code-index`, `tool-plane-core`, `chat-completions` | HTTP_METHODS, TOOL_NAME_RE, bindingNames, byteTable, cleanComment, parseSections +5 | ← assembleIncremental (code-index/incremental.ts) · uses: ?a, ?a0, ?b, ?between, ?callees, ?captures, ?clause, ?cur |
 
 ### `code-index/build.ts` (5.4 KB, 118 lines)
 

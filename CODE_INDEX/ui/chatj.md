@@ -36,4 +36,4 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | `openChangelog` | function | 77–84 | 435 | `openChangelog()` | `chat-completions`, `dashboard-shell`, `workspace-studio` | $ | ← side.onclick (ui/ui2.js) · uses: $, ?e, ?r |
 | `applyChatPreferences` | function | 100–103 | 189 | `applyChatPreferences()` | `chat-completions` | $ | ← saveParams · uses: $ |
 | `prevAutoFix` | let | 104–104 | 46 | `prevAutoFix = $("#pauto-fix")?.checked ?? true` | `chat-completions` | — | — |
-| `saveParams` | function | 105–128 | 1028 | `saveParams()` | `chat-completions`, `workspace-studio`, `workspace-vfs` | applyChatPreferences, $, store | ← renderModePicker (ui/task-modes.js), stagePrompt (ui/workspace-kit-editor.js) · uses: $, ?renderModePicker, store, ?syncShowMeToPreferences, ?wsp, ?wspConBadge |
+| `saveParams` | function | 105–128 | 1028 | `saveParams()` | `chat-completions`, `workspace-studio`, `dashboard-shell` | applyChatPreferences, $, store | ← renderModePicker (ui/task-modes.js), stagePrompt (ui/workspace-kit-editor.js) · uses: $, ?renderModePicker, store, ?syncShowMeToPreferences, ?wsp, ?wspConBadge |

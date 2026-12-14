@@ -4,7 +4,7 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (68) by file:**
+- **Functions & symbols (69) by file:**
   - `routes/chat/runs.ts`: `buildResumeMessages` (L78–152), `resumeRequestMessages` (L156–185), `registerChatRuns` (L237–540), `GET /v1/chat/runs` (L239–258), `GET /v1/chat/runs/:id` (L260–281), `POST /v1/chat/runs/:id/resume` (L283–493), `POST /v1/chat/runs/:id/patch-decision` (L495–516), `POST /v1/chat/runs/:id/reconcile` (L518–539), `dedupeResumableManifests` (L220–235), `listOwnedRunManifests` (L191–213), `danglingCalls` (L40–73), `ResumeMessages` (L31–35), `AnyMessage` (L37–37), `JSON_HEADERS` (L29–29)
   - `routes/protocols/responses.ts`: `handleResponses` (L66–105), `responsesStream` (L110–192), `registerAgentProtocols` (L194–201), `responsesObject` (L15–34), `POST /v1/responses` (L200–200), `responsesMessages` (L39–64), `POST /a2a` (L199–199), `DEGRADED_ERROR` (L36–36), `GET /.well-known/agent-card.json` (L195–195), `POST /mcp` (L196–196), `GET /mcp` (L197–198)
   - `routes/chat/resume-guard.ts`: `registerActiveRun` (L117–124), `internalResumeCall` (L60–78), `tryAcquireResumeLock` (L99–103), `boundedResumeStep` (L28–43), `resumeFailure` (L45–53), `activeRuns` (L112–112), `drainActiveRuns` (L132–147), `installDrainHandlers` (L153–176), `resumeLocks` (L80–80), `withResumeLock` (L84–95), `RESUME_STEP_TIMEOUT_MS` (L27–27), `resumeLockHeld` (L105–107), `JSON_HEADERS` (L22–22), `Ctx` (L58–58), `DrainFlush` (L111–111), `activeRunCount` (L126–128), `drainInstalled` (L149–149)
@@ -19,6 +19,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `toolbox/rag-backfill-control.ts`: `clearBackfillControl` (L83–85)
   - `toolbox/rag-backfill-types.ts`: `BACKFILL_SOURCES` (L23–32)
   - `routes/agent-run/route.ts`: `registerAgentRun` (L119–263), `POST /v1/agent/run` (L120–262)
+  - `engine/response-cache.ts`: `store` (L153–170)
   - `engine/dispatch/read-idle.ts`: `readIdleBody` (L38–156)
   - `toolbox/rag-fusion.ts`: `denseFloorFor` (L41–45), `passesGate` (L60–77)
   - `toolbox/rag-retrieval.ts`: `searchRagKinds` (L227–347)
@@ -26,7 +27,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `toolbox/rag-ingest.ts`: `ingestChatTurn` (L526–528)
   - `engine/dispatch/reasoning.ts`: `shouldExposeReasoning` (L5–7)
   - `toolbox/rag-chunk-build.ts`: `buildChatChunks` (L80–128)
-- **Tests (58):**
+- **Tests (64):**
   - `tests/rag_api_test.ts :: RAG REST roundtrip: index, search, list, delete`
   - `tests/rag_api_test.ts :: remote embedding endpoint upgrades RAG indexing and search; dimension mismatch degrades to lexical`
   - `tests/rag_backfill_fix_test.ts :: rag backfill fix: caps persist on the job and bind a run that does not repeat them`
@@ -43,6 +44,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/rag_backfill_listing_test.ts :: rag backfill listing: hundreds of runs page in batches with visible progress and exact counts`
   - `tests/rag_backfill_listing_test.ts :: rag backfill listing: maxRuns cap stops after one batched page`
   - `tests/rag_backfill_memory_test.ts :: backfill job: heap guard pauses under pressure, job completes`
+  - `tests/rag_backfill_memory_test.ts :: ingester: large synthetic source stays within in-flight caps`
   - `tests/rag_backfill_memory_test.ts :: memory guard: shrink then pause then recover, slice adapts`
   - `tests/rag_backfill_pause_test.ts :: [ui] rag panel: job row shows pause/resume/cancel wired to the endpoints`
   - `tests/rag_backfill_pause_test.ts :: backfill HTTP: list finds the job; pause/cancel/resume semantics over the wire`
@@ -68,8 +70,13 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/rag_fusion_test.ts :: rag fusion: gate passes on lexical evidence or a dense cosine above the per-model floor`
   - `tests/rag_fusion_test.ts :: rag retrieval: linked expansion carries call+result context, code context, and chat neighbors`
   - `tests/rag_fusion_test.ts :: rag retrieval: metadata filters match on conversation, file, symbol and time range (pure)`
+  - `tests/rag_ingest_test.ts :: rag ingest: a search scoped to N never sees namespace M (scope enforcement)`
+  - `tests/rag_ingest_test.ts :: rag ingest: batcher embeds via the chain and writes per-kind collections`
+  - `tests/rag_ingest_test.ts :: rag ingest: ceiling is checked before embedding; overflow is dropped, never partial`
   - `tests/rag_ingest_test.ts :: rag ingest: chat chunker keeps messages, neighbors, run and owner`
   - `tests/rag_ingest_test.ts :: rag ingest: chat chunker skips empty messages and RAG output (loop guard)`
+  - `tests/rag_ingest_test.ts :: rag ingest: embedder failure never throws and never loses the queue contract`
+  - `tests/rag_ingest_test.ts :: rag ingest: enqueue is synchronous, non-throwing, and never blocks`
   - `tests/rag_ingest_test.ts :: rag ingest: module-level hooks are fire-and-forget for Packet 3`
   - `tests/rag_quality_test.ts :: rag quality: a dead embedder never fails indexing (flush reports failed, throws nothing)`
   - `tests/rag_quality_test.ts :: rag quality: checkpoint hook flattens OpenAI part-array content before indexing`

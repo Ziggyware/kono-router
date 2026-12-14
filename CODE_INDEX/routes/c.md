@@ -68,9 +68,9 @@ _No top-level declarations (pure side-effect boot script)._
 | `RUN_CHECKPOINT_CHUNK_BYTES` | const (exp) | 13–13 | 35 | `RUN_CHECKPOINT_CHUNK_BYTES = 30_000` | `chat-completions` | — | — |
 | `RUN_CHECKPOINT_MAX_VALUE_BYTES` | const (exp) | 14–14 | 39 | `RUN_CHECKPOINT_MAX_VALUE_BYTES = 60_000` | `chat-completions` | — | — |
 | `Manifest` | type (exp) | 16–43 | 606 | `type Manifest = { chunkedRun: true; version: 1; runId: string; owner: string; claim: string \| null; status: RunStatus; createdAt: number; u…` | `chat-completions` | — | — |
-| `runKey` | arrow (exp) | 45–45 | 67 | `runKey = (runId: string): Deno.KvKey` | `chat-completions` | — | ← isGenuineInternalContinuation (main.ts), loadPayload, loadRunCheckpoint, loadRunSummary +3 |
+| `runKey` | arrow (exp) | 45–45 | 67 | `runKey = (runId: string): Deno.KvKey` | `chat-completions` | — | ← loadPayload, loadRunCheckpoint, loadRunSummary, publishManifest +2 |
 | `chunkKey` | arrow (exp) | 46–47 | 127 | `chunkKey = (runId: string, generation: string, i: number): Deno.KvKey` | `chat-completions` | — | ← loadPayload, publishManifest, removeChunks |
-| `isManifest` | function (exp) | 49–53 | 200 | `isManifest(value: unknown): value is Manifest` | `chat-completions` | — | ← isGenuineInternalContinuation (main.ts), loadPayload, loadRunCheckpoint, loadRunSummary +4 |
+| `isManifest` | function (exp) | 49–53 | 200 | `isManifest(value: unknown): value is Manifest` | `chat-completions` | — | ← loadPayload, loadRunCheckpoint, loadRunSummary, publishManifest +3 |
 | `removeChunks` | function (exp async) | 55–57 | 212 | `async removeChunks(runId: string, manifest: Manifest): Promise<void>` | `chat-completions`, `persistence`, `speciation` | chunkKey, kv | ← publishManifest · uses: kv |
 | `toManifest` | function (exp) | 59–88 | 995 | `toManifest(cp: RunCheckpoint, generation: string, chunks: number): Manifest` | `chat-completions` | — | ← toSummary (routes/chat/checkpoint-resume.ts), saveRunCheckpoint (routes/chat/checkpoint.ts) |
 | `manifestToSummary` | function (exp) | 90–114 | 844 | `manifestToSummary(m: Manifest): CheckpointSummary` | `chat-completions` | — | ← toSummary (routes/chat/checkpoint-resume.ts), loadRunSummary, GET /v1/chat/runs (routes/chat/runs.ts), registerChatRuns (routes/chat/runs.ts) |

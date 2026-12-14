@@ -5,7 +5,7 @@
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
 - **Functions & symbols (3) by file:**
-  - `routes/dispatch/hedge.ts`: `hedgedDispatch` (L138–344), `combineSignals` (L101–103)
+  - `routes/dispatch/hedge.ts`: `hedgedDispatch` (L138–351), `combineSignals` (L101–103)
   - `tool-plane/helpers.ts`: `Lru.clear` (L36–38)
 - **Tests (2):**
   - `tests/host_routing_test.ts :: an aborting caller gets an abort, not an answer`

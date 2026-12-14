@@ -69,8 +69,8 @@ Covers: `workspace-vfs`, `workspace-studio`, `chat-completions`, `tool-plane-cor
 
 - L25 `full reads concatenate exact bytes and share one in-flight sequence` → `workspace-vfs`, `workspace-studio`, `chat-completions`
 - L37 `truncated or non-advancing pages fail once instead of repeating the first page` → `workspace-vfs`, `workspace-studio`, `chat-completions`
-- L45 `overlapping preview consumers reuse batched first pages and do not refetch unchanged cached files` → `workspace-vfs`, `tool-plane-core`, `chat-completions`
-- L54 `failed preview reads are not automatically retried until version changes or explicit reload` → `tool-plane-core`, `chat-completions`, `workspace-vfs`
+- L45 `overlapping preview consumers reuse batched first pages and do not refetch unchanged cached files` → `workspace-vfs`, `chat-completions`, `tool-plane-core`
+- L54 `failed preview reads are not automatically retried until version changes or explicit reload` → `chat-completions`, `tool-plane-core`, `workspace-vfs`
 - L64 `file hash changes and session changes abort reads without caching stale content` → `workspace-vfs`, `workspace-studio`, `chat-completions`
 - L72 `binary files and empty files complete without line or base64 concatenation damage` → `workspace-vfs`, `workspace-studio`, `chat-completions`
 - L79 `20 full byte reads preserve the UTF-8 BOM instead of silently dropping it` → `workspace-vfs`, `workspace-studio`, `chat-completions`

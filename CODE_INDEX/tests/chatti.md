@@ -121,14 +121,14 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 
 ### `tests/chat_timeline_persistence_test.ts` (8 tests)
 
-Covers: `chat-completions`, `tool-plane-core`, `upstream-dispatch`, `dashboard-shell`, `workspace-studio`
+Covers: `chat-completions`, `tool-plane-core`, `dashboard-shell`, `workspace-studio`
 
-- L64 `timeline round-trips through save and load with the full tool record, no duplication` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
-- L106 `old payloads without a timeline load exactly as before` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
-- L130 `caps unchanged: 4000-char args/content caps still apply with a timeline present` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L64 `timeline round-trips through save and load with the full tool record, no duplication` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
+- L106 `old payloads without a timeline load exactly as before` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
+- L130 `caps unchanged: 4000-char args/content caps still apply with a timeline present` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
 - L149 `communications cap 200 enforced at save` → `chat-completions`
-- L160 `stored timeline is carried forward when live fields are absent (library/import path)` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
-- L181 `live timeline data wins over a stored timeline; restore never clobbers live fields` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L160 `stored timeline is carried forward when live fields are absent (library/import path)` → `chat-completions`, `dashboard-shell`, `tool-plane-core`
+- L181 `live timeline data wins over a stored timeline; restore never clobbers live fields` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
 - L209 `server conversation store passes _m.timeline through verbatim (no field filtering)` → `chat-completions`
 - L442 `timeline displays live from memory and a mid-stream save leaves it unchanged` → `chat-completions`, `dashboard-shell`, `workspace-studio`
 

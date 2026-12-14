@@ -60,4 +60,4 @@ Covers: `toolbox-builtins`, `tool-plane-core`, `chat-completions`, `observabilit
 - L448 `rag quality: trace sink samples deterministically and never stores full io bodies` → `toolbox-builtins`, `observability`
 - L503 `rag quality: trace sink subscribes and enqueues sampled tool spans` → `toolbox-builtins`, `observability`, `chat-completions`
 - L532 `rag quality: module-level ingest hooks never throw on garbage` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
-- L542 `rag quality: a dead embedder never fails indexing (flush reports failed, throws nothing)` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
+- L542 `rag quality: a dead embedder never fails indexing (flush reports failed, throws nothing)` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`

@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `routes/compile.ts`: `registerCompile` (L12–90), `POST /v1/agent/compile` (L14–88)
   - `tool-plane/call-parser.ts`: `parseStructuredToolCall` (L123–182), `parseStructuredToolCalls` (L187–194), `parseToolCalls` (L230–248), `canonicalArgumentsText` (L257–262), `toOpenAiToolCall` (L266–276), `toolCallView` (L282–299), `synthesizeCallId` (L60–62), `mergeToolCalls` (L321–333), `parseTextToolCallsCanonical` (L208–225), `wireToolCall` (L305–315), `CallNameKey` (L71–71), `DEFAULT_ARGUMENT_KEYS` (L119–119), `ToolCallDialect` (L34–34), `CanonicalToolCall` (L36–53), `CallArgumentKey` (L74–80), `ParsedToolCalls` (L200–204), `ParseStructuredOptions` (L82–116), `DEFAULT_NAME_KEYS` (L118–118)
   - `toolbox/calc.ts`: `Parser.parse` (L144–148), `evaluate` (L209–267), `functions` (L46–90), `Parser.#expr` (L149–161), `statistics` (L284–352)
-  - `ui/core.js`: `headers` (L60–67), `req` (L78–144), `store.get` (L9–9), `ms` (L6–6)
+  - `ui/core.js`: `headers` (L75–82), `req` (L93–173), `store.get` (L9–9), `ms` (L6–6)
   - `schema/container-string.ts`: `repairContainer` (L60–66), `tryParse` (L94–99), `parseContainerString` (L104–120), `parseEmbeddedContainer` (L68–92), `strictParse` (L24–30), `UNMEANINGFUL_REPAIRS` (L21–21), `balancedRegion` (L34–52), `escapeJsonControls` (L6–16), `FENCE` (L101–101)
   - `routes/chat-learning.ts`: `verifyJsonAnswer` (L142–161), `saveDecision` (L51–70)
   - `toolbox/compute/crypto.ts`: `jwtDecode` (L51–80)
@@ -24,8 +24,8 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `ui/chat-composer.js`: `enter.chat` (L96–96)
   - `toolbox/files/checkpoint.ts`: `createSnapshot` (L22–48)
   - `ui/chat-render-settings.js`: `generationSettings` (L18–147)
-  - `engine/core.ts`: `requireAdmin` (L189–199)
-- **Tests (115):**
+  - `engine/core.ts`: `requireAdmin` (L193–203)
+- **Tests (114):**
   - `tests/call_parser_test.ts :: canonical parser: attributed-xml dialect (element + invoke)`
   - `tests/call_parser_test.ts :: canonical parser: bar-token dialect`
   - `tests/call_parser_test.ts :: canonical parser: compat shape + views + streaming accumulation`
@@ -127,7 +127,6 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/checkin_packet_g_test.ts :: boot sweep: real resume runs an orphaned job to done from its cursor`
   - `tests/checkin_packet_g_test.ts :: boot sweep: stale running resumes, fresh/active untouched, corrupt/done/missing pruned`
   - `tests/checkin_packet_g_test.ts :: checkin: manifest + verify list from worktree diff, blob SHAs match git hash-object`
-  - `tests/code_index_test.ts :: cli: index:check exits 1 on stale CODE_INDEX.md and --json respects byte budget`
   - `tests/compiler_test.ts :: MBR: consensus plan wins regardless of node ids; outlier loses`
   - `tests/compiler_test.ts :: POST /v1/agent/compile runs end to end through the mesh`
   - `tests/compiler_test.ts :: compile: invalid plan → replan → parallel execution → grounded answer`

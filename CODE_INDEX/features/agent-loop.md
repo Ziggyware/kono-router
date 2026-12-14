@@ -47,7 +47,6 @@ Owned multi-round tool execution, late tool-call handling, paused-plan/truncatio
   - `tests/chat_checkpoint_test.ts :: partition: omitted call ids synthesize deterministically — no Math.random in the id`
   - `tests/chat_lifetime_test.ts :: buffered cancellation clears whitespace timer and consumes late rejection`
   - `tests/chat_lifetime_test.ts :: buffered early budget exhaustion is explicit 504 and successful results stay intact`
-  - `tests/chat_lifetime_test.ts :: buffered whitespace terminates with JSON budget error for hung generation`
   - `tests/chat_patch_gate_test.ts :: patch gate: decision round-trip through KV, keyed by run and call`
   - `tests/chat_resume_resilience_test.ts :: server: SIGTERM drain checkpoints every in-flight run, then exits`
   - `tests/chat_resume_test.ts :: per-turn output budget is respected and a length finish continues as a new turn`
@@ -62,6 +61,7 @@ Owned multi-round tool execution, late tool-call handling, paused-plan/truncatio
   - `tests/execution_protocol_test.ts :: deliberation nudge names the action and forbids narration`
   - `tests/execution_protocol_test.ts :: finished work and real questions do not stall`
   - `tests/execution_protocol_test.ts :: the verification brief carries what the builders reported`
+  - `tests/failing_messages_regression_test.ts :: msg: disabled tools vanished — include_disabled lists them marked (admin)`
   - `tests/sampling_policy_test.ts :: sampling policy: artifact output floor keeps its env handling`
   - `tests/stall_test.ts :: a closed fence that stops mid-scope is a truncation stall`
   - `tests/stall_test.ts :: a colon-terminated heading with nothing under it is a stall`

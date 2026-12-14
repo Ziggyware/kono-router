@@ -313,7 +313,7 @@ test("UI paints k.degradedNote in the message card and produces kind-specific he
     degradedHeadline: (k: Record<string, unknown>) => string;
   };
   assert(/safety filter.*new chat/i.test(degradedHeadline({ failureKind: "content_policy" })), "moderation headline");
-  assert(/retry in ~30s/i.test(degradedHeadline({ failureKind: "rate_limit", retryAfterSec: 30 })), "rate-limit headline");
+  assert(/tried them all/i.test(degradedHeadline({ failureKind: "rate_limit", retryAfterSec: 30 })), "rate-limit headline");
   assert(/Every upstream endpoint failed \(4 attempts\)/.test(degradedHeadline({ attempts: 4 })), "generic fallback headline");
 
   const msg = degradationMessage(3, 10, "HTTP_403: Blocked by upstream safety/moderation filter");

@@ -10,7 +10,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `ui/library.js`: `loadConversation` (L62–73), `paintChatRail` (L30–35), `paintConvList` (L16–29), `refreshConvList` (L36–40), `localLib` (L6–6), `ghSave` (L118–118), `renderWsConvs` (L41–41), `closeMobileChatRail` (L75–82), `convListMerged` (L7–15), `ghLoad` (L119–119)
   - `ui/library-forge.js`: `fgpRenderRows` (L73–78), `fgpSetMode` (L110–118), `fgpRowHTML` (L61–71), `fgpParse` (L46–46), `fgpCoerceDefault` (L80–86), `fgpCollect` (L88–108)
   - `scripts/live-verify.ts`: `main` (L228–398), `fetchText` (L199–206), `fetchStreamText` (L208–226)
-  - `engine/learning.ts`: `recordTupleFailure` (L288–334), `recordTupleSuccess` (L218–258)
+  - `engine/learning.ts`: `recordTupleFailure` (L374–420), `recordTupleSuccess` (L304–344)
 - **Tests (4):**
   - `tests/learning_test.ts :: classifier: stable small class set, deterministic rules`
   - `tests/live_verify_test.ts :: live-verify: SSE requires content, [DONE], and no in-band degradation`

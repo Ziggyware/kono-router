@@ -12,8 +12,8 @@
  * after the window (ui/chat-resume.js, fake timers), auth headers
  * identical on every attempt (ui/core.js headers()), task-panel
  * resuming/parked truthfulness (jsdom), duplicate concurrent resume =
- * one execution + 409 with state, router 429 shape (reason JSON +
- * Retry-After), and the SIGTERM drain registry.
+ * one execution + 409 with state, kono never rate-limits (no 429
+ * anywhere in the /v1 gate), and the SIGTERM drain registry.
  *
  * Run: deno test --unstable-kv -A tests/chat_resume_resilience_test.ts
  */
@@ -407,7 +407,7 @@ test("server: duplicate concurrent resume = one execution, second 409 with state
   }
 });
 
-test("server: router 429 carries reason JSON + Retry-After (never bare)", async () => {
+test("server: kono never rate-limits — exhausted bucket still serves (no 429 anywhere)", async () => {
   const before = Deno.env.get("ROUTER_API_KEY");
   Deno.env.set("ROUTER_API_KEY", "resume-resilience-test-key");
   try {
@@ -417,12 +417,7 @@ test("server: router 429 carries reason JSON + Retry-After (never bare)", async 
     const res = await app.fetch(new Request("https://router.test/v1/chat/runs", {
       headers: { "cf-connecting-ip": ip },
     }));
-    assertEq(res.status, 429, "anonymous non-chat route still limited");
-    assert(res.headers.get("retry-after"), "Retry-After header present");
-    const body = await res.json();
-    assertEq(body.error?.code, "rate_limited", "reason code present");
-    assertEq(body.error?.retryable, true, "retryable flagged");
-    assert(typeof body.error?.retry_after_sec === "number", "retry_after_sec present");
+    assertEq(res.status, 200, "anonymous non-chat route is never limited");
   } finally {
     if (before === undefined) Deno.env.delete("ROUTER_API_KEY");
     else Deno.env.set("ROUTER_API_KEY", before);

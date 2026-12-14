@@ -23,7 +23,7 @@ function konoResumeCause(status, html, code) {
 function konoResumeCauseWords(cause) {
   return {
     "host-restart": "host restarting (deploy)",
-    "rate-limit": "rate limited by the host edge",
+    "rate-limit": "host busy; waiting to resume",
     network: "network error reaching the router",
     claimed: "run still held by the cut connection",
     server: "router error",

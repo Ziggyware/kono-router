@@ -173,11 +173,11 @@ Covers: `chat-completions`, `persistence`, `toolbox-builtins`
 
 ### `tests/rag_backfill_memory_test.ts` (4 tests)
 
-Covers: `toolbox-builtins`, `chat-completions`, `persistence`, `tool-plane-core`, `shared-contracts`, `agent-orchestration`
+Covers: `toolbox-builtins`, `chat-completions`, `persistence`, `tool-plane-core`, `agent-orchestration`
 
 - L25 `memory guard: shrink then pause then recover, slice adapts` → `toolbox-builtins`, `chat-completions`, `persistence`
 - L49 `keys-only listing never selects the value column` → `persistence`, `toolbox-builtins`
-- L55 `ingester: large synthetic source stays within in-flight caps` → `toolbox-builtins`, `tool-plane-core`, `shared-contracts`
+- L55 `ingester: large synthetic source stays within in-flight caps` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
 - L121 `backfill job: heap guard pauses under pressure, job completes` → `toolbox-builtins`, `chat-completions`, `agent-orchestration`
 
 ### `tests/rag_backfill_pause_test.ts` (8 tests)

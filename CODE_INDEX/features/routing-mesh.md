@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 Native keyless providers plus services.json discovery, L1 catalog hydration/sync, capability profiling, Pareto/Thompson candidate scoring, provider breakers, canary and resurrection probes.
 
 - **Entry points:** `GET /v1/models`, `GET /health`, `GET /v1/providers/scoreboard`
-- **Related features:** `learning-kernel`, `chat-completions`, `pages-security`, `tool-plane-core`, `upstream-dispatch`
+- **Related features:** `learning-kernel`, `chat-completions`, `pages-security`, `tool-plane-core`, `persistence`
 - **Files (16):**
   - `engine/providers/candidates.ts` — primary module
   - `engine/providers/sync.ts` — primary module
@@ -27,7 +27,7 @@ Native keyless providers plus services.json discovery, L1 catalog hydration/sync
   - `engine/core.ts` — primary feature of atomicUpdateModel
   - `routes/provider-scoreboard.ts` — primary feature of registerProviderScoreboard
   - `ui/models.js` — primary feature of catalog
-- **Functions & symbols (129) by file:**
+- **Functions & symbols (130) by file:**
   - `catalog-sync.ts`: `ensureCatalogSynced` (L22–39), `startBackgroundCatalogSync` (L8–20), `catalogSyncInFlight` (L6–6), `lastSyncCheckMemory` (L5–5)
   - `engine/capabilities.ts`: `analyzeModelCapabilities` (L18–105), `ModelCapabilityProfile` (L7–12)
   - `engine/mesh/status.ts`: `buildHealthPayload` (L41–118), `buildModelList` (L125–162), `openAIImageBackends` (L167–183), `buildHealthLite` (L18–38)
@@ -43,10 +43,10 @@ Native keyless providers plus services.json discovery, L1 catalog hydration/sync
   - `routes/chat/specific.ts`: `preferredDispatch` (L12–46)
   - `ui/models.js`: `catalog` (L2–2), `LANE_IDS` (L6–6)
   - `util.ts`: `classifyPromptIntent` (L127–154), `isEndpointConfigured` (L164–172), `extractMessageText` (L93–123), `maxToolRounds` (L235–241)
-  - `engine/core.ts`: `atomicUpdateModel` (L25–45), `isServiceJsonFile` (L134–138), `atomicUpdateModelOrCreate` (L52–67), `NATIVE_MODEL_HINTS` (L154–159), `freeTierConsume` (L165–175), `requireAdmin` (L189–199), `IMAGE_BLOCK_KV` (L204–204)
+  - `engine/core.ts`: `atomicUpdateModel` (L25–48), `isServiceJsonFile` (L138–142), `atomicUpdateModelOrCreate` (L55–71), `NATIVE_MODEL_HINTS` (L158–163), `freeTierConsume` (L169–179), `requireAdmin` (L193–203), `IMAGE_BLOCK_KV` (L208–208)
   - `engine/dispatch/exhaustion.ts`: `ProvidersExhaustedError.providers` (L127–129)
   - `engine/providers/catalog-rows.ts`: `loadCatalogRows` (L20–41), `hydrateImageCatalog` (L43–51), `catalogRowCache` (L16–16), `CATALOG_KV_PREFIX` (L5–5), `CatalogRow` (L9–14), `catalogRowsLoaded` (L18–18), `DISCOVERY_META_PREFIX` (L7–7)
-  - `engine/learning.ts`: `resetBenchedEndpoints` (L269–286), `recordTupleFailure` (L288–334), `recordTupleSuccess` (L218–258), `contextualPosterior` (L45–55), `recordHedgeLoss` (L339–345)
+  - `engine/learning.ts`: `resetBenchedEndpoints` (L355–372), `recordTupleFailure` (L374–420), `recordTupleSuccess` (L304–344), `contextualPosterior` (L45–55), `TupleMutator` (L229–229)
   - `routes/provider-scoreboard.ts`: `registerProviderScoreboard` (L14–56), `GET /v1/providers/scoreboard` (L15–55)
   - `engine/provider-intel.ts`: `probeGate` (L211–223), `probeBudget` (L225–228), `probeStaleMs` (L230–233), `orderByIntel` (L173–197)
   - `toolbox/chat-activity.ts`: `activeChatRunCount` (L29–31), `lastChatRunEndedAt` (L34–36)
@@ -71,9 +71,9 @@ Native keyless providers plus services.json discovery, L1 catalog hydration/sync
   - `engine/dispatch/upstream.ts`: `collectUpstream` (L330–364)
   - `routes/protocols/a2a.ts`: `handleA2a` (L262–299)
   - `ui/improvement-db.js`: `improvementStore` (L22–36)
-  - `engine/arena-prior.ts`: `arenaLookup` (L49–67), `arenaPriorPeek` (L133–143)
+  - `engine/arena-prior.ts`: `arenaLookup` (L82–91), `arenaPriorPeek` (L157–167), `indexCache` (L63–63)
   - `ui/provider-scoreboard.js`: `renderProviderScoreboard` (L5–30)
-- **Tests (81):**
+- **Tests (83):**
   - `tests/baseline_memory_test.ts :: health lite carries memory_mb`
   - `tests/boost_comparison_test.mjs :: cancellation during model request refunds the interrupted attempt`
   - `tests/boost_upstream_test.mjs :: user cancellation remains cancellation, not an upstream failure`
@@ -136,6 +136,8 @@ Native keyless providers plus services.json discovery, L1 catalog hydration/sync
   - `tests/request_policy_test.ts :: policy is present without dropping client system messages or duplicating itself`
   - `tests/sampling_policy_test.ts :: sampling policy: buildCompletionOptions reads the policy, not its own bounds`
   - `tests/sampling_policy_test.ts :: sampling policy: every numeric sampling bound lives in the policy`
+  - `tests/save_test_503_test.ts :: arena lookup is indexed: exact + variant, 4600 lookups fast`
+  - `tests/save_test_503_test.ts :: scoreboard writes coalesce: burst on one tuple = one KV write`
   - `tests/specific_endpoint_presets_test.ts :: provider presets are compatible exact URLs and changing provider clears credentials/model without requests`
   - `tests/specific_endpoint_presets_test.ts :: specific endpoint model picker loads ids from the router and still allows manual entry`
   - `tests/specific_endpoints_test.ts :: disabled preference never calls specific endpoints and cancellation never falls back`

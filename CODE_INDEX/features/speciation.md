@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 Evolves forged-tool variants (harden, specialize, param, LLM rewrite) through probe gauntlets, measured canary promotion/retirement and lineage views, dispatched by per-variant skill posteriors.
 
 - **Entry points:** `GET /v1/tools/speciation`, `POST /v1/tools/:name/evolve`
-- **Related features:** `tool-plane-core`, `persistence`, `chat-completions`, `shared-contracts`, `learning-kernel`
+- **Related features:** `tool-plane-core`, `persistence`, `chat-completions`, `learning-kernel`, `shared-contracts`
 - **Files (9):**
   - `engine/speciation/dispatch.ts` — primary module
   - `engine/speciation/operators.ts` — primary module
@@ -45,7 +45,7 @@ Evolves forged-tool variants (harden, specialize, param, LLM rewrite) through pr
   - `tools-text.ts`: `isPlainObject` (L10–12)
   - `tool-plane/call-parser.ts`: `parseStructuredToolCall` (L123–182)
   - `ui/viz-dag.js`: `VDAG_STATUS_COLOR` (L13–13)
-- **Tests (119):**
+- **Tests (120):**
   - `tests/admin_fail_closed_test.ts :: KV write failure still applies in-process and reports durable: false`
   - `tests/admin_fail_closed_test.ts :: a KV refresh never clobbers an in-process disable/enable`
   - `tests/admin_fail_closed_test.ts :: admin routes fail closed when ADMIN_SECRET is unset, empty, or whitespace`
@@ -76,6 +76,7 @@ Evolves forged-tool variants (harden, specialize, param, LLM rewrite) through pr
   - `tests/evaluation_test.ts :: evaluation rejects empty substring and bounded totals`
   - `tests/execution_protocol_test.ts :: agent_team is reachable from the default auto tool set`
   - `tests/execution_protocol_test.ts :: every role tool name is a real builtin the plane can declare`
+  - `tests/failing_messages_regression_test.ts :: msg: disabled tools vanished — include_disabled lists them marked (admin)`
   - `tests/forged_alias_test.ts :: forged tools cannot shadow built-in names or aliases, including persisted definitions`
   - `tests/forged_alias_test.ts :: hydration purges stale forged defs with reserved names instead of retrying forever`
   - `tests/forged_sandbox_test.ts :: forged sandbox: SSRF guard refuses private addresses and non-HTTP schemes`

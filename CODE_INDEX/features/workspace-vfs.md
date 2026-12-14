@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 
 Durable workspace split pane: file/folder tree, create/rename/move, per-file static analysis, snapshots, live iframe preview host, console bridge, app_runner test execution and workspace watch polling.
 
-- **Related features:** `dashboard-shell`, `workspace-studio`, `chat-completions`, `observability`, `shared-contracts`
+- **Related features:** `dashboard-shell`, `workspace-studio`, `chat-completions`, `observability`, `tool-plane-core`
 - **Files (26):**
   - `ui/editor-actions.js` — primary module
   - `ui/editor-scan.js` — primary module
@@ -36,8 +36,8 @@ Durable workspace split pane: file/folder tree, create/rename/move, per-file sta
   - `ui/workspace-kit-recipes.js` — primary feature of kitReplRun
   - `ui/viz-frame.js` — primary feature of vizDownload
   - `ui/traces-detail.js` — primary feature of trGroupHtml
-- **Functions & symbols (361) by file:**
-  - `ui/core.js`: `sessionId` (L54–59), `apiBase` (L35–35), `creds` (L28–28), `f` (L5–5)
+- **Functions & symbols (355) by file:**
+  - `ui/core.js`: `sessionId` (L69–74), `apiBase` (L35–35), `creds` (L28–28), `f` (L5–5)
   - `ui/editor-actions.js`: `kitExtractToConst` (L31–41), `kitSmartActions` (L61–112), `kitExtractWithName` (L16–30), `kitToggleQuotes` (L42–50), `kitCanExtract` (L5–15), `kitWrapTry` (L51–60)
   - `ui/editor-adorn.js`: `editorAdornAttach` (L71–363), `editorLineNumbers` (L3–70)
   - `ui/editor-agentic.js`: `editorAgenticReview` (L15–27), `EditorRefactorPlan` (L2–14)
@@ -65,9 +65,9 @@ Durable workspace split pane: file/folder tree, create/rename/move, per-file sta
   - `ui/studio-debug.js`: `sbxSaveToWorkspace` (L9–33), `sbxRenderLog` (L65–96)
   - `ui/studio.js`: `openChatToolsDrawer` (L5–16), `updateChatToolDrawerFields` (L17–24), `renderAppBuilderLists` (L104–133)
   - `ui/editor-rules.js`: `editorRulesRun` (L57–90), `editorConfigGlobMatch` (L9–26), `parseEditorConfig` (L27–56)
-  - `ui/library.js`: `paintChatRail` (L30–35), `paintConvList` (L16–29), `ghSave` (L118–118), `refreshConvList` (L36–40), `renderWsConvs` (L41–41), `closeMobileChatRail` (L75–82)
+  - `ui/library.js`: `paintChatRail` (L30–35), `paintConvList` (L16–29), `refreshConvList` (L36–40), `renderWsConvs` (L41–41)
   - `ui/viz-frame.js`: `vizExportPng` (L145–172), `vizCard` (L179–264), `vizDownload` (L134–140)
-  - `ui/traces-detail.js`: `toggleLive` (L345–355), `renderTraces` (L137–154), `trRenderList` (L106–136), `trRenderRowInspector` (L200–260), `trGroupHtml` (L27–32), `renderWaterfall` (L305–331), `trTurnHtml` (L33–38), `trRowWrapHtml` (L39–42), `enter.traces` (L434–434), `trToggleRow` (L277–289)
+  - `ui/traces-detail.js`: `toggleLive` (L345–355), `renderTraces` (L137–154), `trRenderList` (L106–136), `trGroupHtml` (L27–32), `renderWaterfall` (L305–331), `trTurnHtml` (L33–38), `trRowWrapHtml` (L39–42), `enter.traces` (L434–434), `trToggleRow` (L277–289)
   - `ui/media.js`: `enter.media` (L135–149), `genMedia` (L92–110), `renderGallery` (L119–125), `setMButtons` (L111–118), `imageSettings` (L37–48)
   - `ui/boost-events.js`: `globalThis.boostConfigureScope` (L71–77), `globalThis.boostOneShot` (L80–86)
   - `ui/editor-project.js`: `editorProjectSelect` (L6–43), `editorProjectFile` (L3–5), `editorProjectOptions` (L44–70), `editorHtmlScan` (L74–111), `editorHtmlScript` (L112–118), `editorHtmlTypes` (L119–142)
@@ -81,7 +81,7 @@ Durable workspace split pane: file/folder tree, create/rename/move, per-file sta
   - `ui/traces-viz.js`: `renderTraceLatency` (L128–177)
   - `ui/pixel-sampling.js`: `pixelRender` (L40–43), `pixelPublish` (L33–39), `pixelPanelHTML` (L44–46), `pixelOwnerKey` (L3–3), `globalThis.pixelReportFor` (L32–32)
   - `ui/editor-ctx-nav.js`: `ctxMenuKey` (L36–72), `ctxMenuRender` (L8–35)
-  - `ui/task-modes.js`: `initTaskModes` (L412–423), `setModes` (L391–395), `renderModePicker` (L360–389), `READONLY_TOOL_EXCLUSIONS` (L125–155)
+  - `ui/task-modes.js`: `initTaskModes` (L412–423), `renderModePicker` (L360–389), `READONLY_TOOL_EXCLUSIONS` (L125–155)
   - `ui/ui2.js`: `openSheet` (L79–87), `side.onclick` (L102–121), `focusOverlay` (L70–73), `restoreOverlayFocus` (L74–78)
   - `ui/improvement-data.js`: `improvementKey` (L33–33)
   - `ui/chat-complete.js`: `sendChat` (L369–386)
@@ -93,7 +93,7 @@ Durable workspace split pane: file/folder tree, create/rename/move, per-file sta
   - `ui/boost-profiles.js`: `boostDownload` (L36–39)
   - `ui/library-forge.js`: `fgpSetMode` (L110–118)
   - `ui/pixel-events.js`: `pixelFailure` (L18–24)
-  - `ui/task-modes-components.js`: `selectedComponentId` (L275–278), `initComponentModes` (L354–383), `renderComponentSection` (L280–338), `setComponentModes` (L160–167), `clearComponentModes` (L169–174), `toggleComponentMode` (L340–352)
+  - `ui/task-modes-components.js`: `selectedComponentId` (L275–278), `initComponentModes` (L354–383), `renderComponentSection` (L280–338), `toggleComponentMode` (L340–352)
   - `engine/specific-endpoints.ts`: `SpecificEndpointRegistry.check` (L95–95)
   - `ui/viz.js`: `vizToken` (L99–102), `vizColor` (L94–98)
   - `ui/editor-refactor.js`: `planEditorRename` (L2–71)
@@ -110,7 +110,7 @@ Durable workspace split pane: file/folder tree, create/rename/move, per-file sta
   - `ui/viz-charts-extra.js`: `vcDumbbell` (L175–213)
   - `ui/viz-dag.js`: `vdagSpanHistogram` (L314–355)
   - `ui/chat-render-tool-labels.js`: `toolDescriptor` (L82–180)
-- **Tests (86):**
+- **Tests (87):**
   - `tests/builder_brief_test.mjs :: delayed load never overwrites edits or another chat`
   - `tests/builder_brief_test.mjs :: workspace save and load are explicit, validate data and preserve drafts on errors`
   - `tests/chat_activity_test.mjs :: activity distinguishes heartbeats, stalled progress, disconnected data and buffered mode`
@@ -162,6 +162,7 @@ Durable workspace split pane: file/folder tree, create/rename/move, per-file sta
   - `tests/editor_line_numbers_test.mjs :: gutter measures the widest digit and reacts to font loading`
   - `tests/editor_line_numbers_test.mjs :: line numbers track logical lines, trailing newline, scrolling and lifecycle`
   - `tests/editor_project_test.mjs :: bounded snapshot prioritizes imports and config over unrelated modules`
+  - `tests/failing_messages_regression_test.ts :: msg: rows said 'task' / 'used fs_list' — descriptors describe what happened`
   - `tests/fs_write_deadline_test.ts :: fs_write reports a diff only when it previews one`
   - `tests/kv_store_test.ts :: kv-store: CAS check semantics (match, stale, absent)`
   - `tests/kv_store_test.ts :: kv-store: TTL expiry reads as absent and frees the key for CAS-create`

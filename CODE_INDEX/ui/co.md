@@ -9,9 +9,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 5 files.
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
 | `#1 ui/config.js` | 2382 | 79 | 0 | — | Shared browser defaults. User overrides live in the persisted chat `params` object; // this module is the single source for values used before an override exists. Provides globals: `KONO_CONFIG, KONO_GENERATION_DEFAULTS, KONO_IMAGE_DEFAULTS, KONO_MODEL_LANES` |
-| `#4 ui/core.js` | 12986 | 241 | 26 | `dashboard-shell`, `chat-completions` | — Provides globals: `$, $$, ORIGIN, apiBase, chatRequest, cleanErrorText, creds, esc`… |
+| `#4 ui/core.js` | 14578 | 270 | 28 | `dashboard-shell`, `chat-completions` | — Provides globals: `$, $$, ORIGIN, apiBase, chatRequest, cleanErrorText, creds, esc`… |
 | `#5 ui/core-markdown.js` | 13615 | 226 | 4 | `dashboard-shell` | — Provides globals: `MD, copyText, highlightCode, mdlib, postProcessCode, renderMd` |
-| `#6 ui/core-shell.js` | 2553 | 52 | 3 | `dashboard-shell` | — Provides globals: `VIEWS, connState, current, enter, go, health, leave, ping` |
+| `#6 ui/core-shell.js` | 4961 | 100 | 6 | `dashboard-shell` | — Provides globals: `KONO_SAVE_TEST_BACKOFF_MS, VIEWS, connState, current, enter, go, health, leave`… |
 | `#7 ui/core-layout.js` | 4427 | 81 | 8 | `dashboard-shell` | — Provides globals: `armSplit, cmd, commands, dragShield, palClose, palItems, palOpen, palRender`… |
 
 ## Symbols
@@ -25,7 +25,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 5 files.
 | `KONO_IMAGE_DEFAULTS` | const | 21–28 | 142 | `KONO_IMAGE_DEFAULTS = Object.freeze({ size: "1024x1024", count: 1, maxCount: 4, steps: 20, cfgScale: 7, sampler…` | — | — | — |
 | `KONO_CONFIG` | const | 29–78 | 1616 | `KONO_CONFIG = Object.freeze({ models: Object.freeze({ ...KONO_MODEL_LANES, lanes: Object.freeze([KONO_M…` | — | — | — |
 
-### `ui/core.js` (12.7 KB, 241 lines)
+### `ui/core.js` (14.2 KB, 270 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -33,33 +33,35 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 5 files.
 | `$$` | arrow | 3–3 | 52 | `$$ = (s, r = document)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | — | ← boostReadForm (ui/boost-events.js), thread.onclick (ui/chat-render.js), refreshAppearanceChips (ui/chat.js), postProcessCode (ui/core-markdown.js) +15 |
 | `esc` | arrow | 4–4 | 133 | `esc = (s)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | — | ← rewardPerExtraToken (learning/reporting.ts), loadRender (tests/chat_tool_rows_full_record_test.ts), boostRenderConfig (ui/boost-view.js), renderAttach (ui/chat-composer.js) +79 |
 | `f` | arrow | 5–5 | 59 | `f = (n, d = 0)` | `chat-completions`, `dashboard-shell`, `workspace-vfs` | — | ← test: activity distinguishes heartbeats, stalled progress, disconnected data and buffered mode (tests/chat_activity_test.mjs), test: adorn: semantic panel fully removed from shipped UI (tests/editor_adorn_test.ts), test: ctx: go to definition and references across files, strings/comments excluded (tests/editor_ctx_menu_test.ts), test: ctx: inline, organize imports, signature, move-to-file plans (tests/editor_ctx_menu_test.ts) +9 |
-| `ms` | arrow | 6–6 | 103 | `ms = (n)` | `chat-completions`, `tool-plane-core`, `dashboard-shell` | — | ← runVariantExecution (engine/speciation/dispatch.ts), roundMs (tool-plane/skills.ts), errorBlockHtml (ui/chat-render.js), paint (ui/chat-render.js) +6 |
+| `ms` | arrow | 6–6 | 103 | `ms = (n)` | `chat-completions`, `tool-plane-core`, `dashboard-shell` | — | ← runVariantExecution (engine/speciation/dispatch.ts), test: arena lookup is indexed: exact + variant, 4600 lookups fast (tests/save_test_503_test.ts), roundMs (tool-plane/skills.ts), errorBlockHtml (ui/chat-render.js) +7 |
 | `kfmt` | arrow | 7–7 | 65 | `kfmt = (n)` | `dashboard-shell`, `chat-completions` | — | ← paint (ui/chat-render.js), updateModelHint (ui/models-budget.js), showModelResults (ui/models-picker.js) |
-| `store` | const | 8–12 | 353 | `store = { get(k, d = null) { try { const v = localStorage.getItem("nk." + k); return v === null ?…` | `dashboard-shell`, `chat-completions`, `workspace-studio` | — | ← listOwnedRunManifests (routes/chat/runs.ts), createMemoryKv (state.ts), componentsVm (tests/chat_settings_packet_c_test.ts), taskModesExports (tests/chat_settings_revamp_test.ts) +62 |
+| `store` | const | 8–12 | 353 | `store = { get(k, d = null) { try { const v = localStorage.getItem("nk." + k); return v === null ?…` | `dashboard-shell`, `chat-completions`, `workspace-studio` | — | ← listOwnedRunManifests (routes/chat/runs.ts), createMemoryKv (state.ts), componentsVm (tests/chat_settings_packet_c_test.ts), taskModesExports (tests/chat_settings_revamp_test.ts) +63 |
 | `store.get` | method | 9–9 | 130 | `get(k, d = null)` | `dashboard-shell`, `chat-completions`, `tool-plane-core` | Parser.parse | — |
 | `store.set` | method | 10–10 | 110 | `set(k, v)` | `dashboard-shell` | — | — |
 | `store.del` | method | 11–11 | 90 | `del(k)` | `dashboard-shell` | — | — |
 | `preferences` | let | 14–14 | 56 | `preferences = parsePreferences(store.get("preferences"))` | `dashboard-shell` | — | — |
 | `ORIGIN` | const | 27–27 | 98 | `ORIGIN = /^https?:/.test(location.protocol) ? location.origin : "https://kono-router.onrender.com"` | `dashboard-shell` | — | — |
-| `creds` | arrow | 28–28 | 146 | `creds = ()` | `dashboard-shell`, `chat-completions`, `workspace-vfs` | store | ← prefillConnection (ui/chat.js), ping (ui/core-shell.js), apiBase, headers +6 |
+| `creds` | arrow | 28–28 | 146 | `creds = ()` | `dashboard-shell`, `chat-completions`, `workspace-vfs` | store | ← prefillConnection (ui/chat.js), ping (ui/core-shell.js), saveTestConnection (ui/core-shell.js), apiBase +7 |
 | `forceOriginFor` | let | 34–34 | 19 | `forceOriginFor = ""` | `dashboard-shell` | — | — |
 | `apiBase` | arrow | 35–35 | 71 | `apiBase = ()` | `dashboard-shell`, `chat-completions`, `workspace-vfs` | creds | ← boostResetBudgets (ui/boost-run.js), boostStart (ui/boost-run.js), boostFresh (ui/boost-source.js), boostPlan (ui/boost-source.js) +14 |
 | `hostOf` | arrow | 36–36 | 84 | `hostOf = (u)` | `dashboard-shell` | — | ← connState (ui/core-shell.js), ping (ui/core-shell.js), req |
 | `originOf` | arrow | 37–37 | 134 | `originOf = (u)` | `dashboard-shell` | — | ← netErr |
 | `isNetFail` | arrow | 38–38 | 74 | `isNetFail = (err)` | `dashboard-shell` | — | ← netNote, req |
-| `netErr` | function | 41–43 | 183 | `netErr(err, url)` | `dashboard-shell` | originOf | ← netNote, req |
-| `netNote` | function | 46–50 | 190 | `netNote(err, url)` | `dashboard-shell`, `chat-completions` | apiBase, creds, isNetFail, netErr | ← putConv (ui/chat-persistence.js), toggleLive (ui/traces-detail.js) |
-| `newSessionId` | arrow | 53–53 | 96 | `newSessionId = ()` | `chat-completions`, `dashboard-shell`, `workspace-vfs` | — | ← newChat (ui/chat-composer.js), sessionId |
-| `sessionId` | function | 54–59 | 175 | `sessionId()` | `workspace-vfs`, `chat-completions`, `dashboard-shell` | newSessionId, store | ← boostResetBudgets (ui/boost-run.js), boostStart (ui/boost-run.js), boostFresh (ui/boost-source.js), boostPlan (ui/boost-source.js) +12 |
-| `headers` | function | 60–67 | 283 | `headers(admin = false, json = true)` | `dashboard-shell`, `chat-completions`, `tool-plane-core` | creds, sessionId | ← bandwidthMiddleware (engine/bandwidth.ts), classifyUpstreamHttpError (engine/dispatch/failure.ts), openUpstreamInner (engine/dispatch/upstream.ts), normalizeFetchHeaders (engine/mesh/forged.ts) +54 |
-| `toastT` | let | 70–70 | 10 | `toastT = 0` | `dashboard-shell` | — | — |
-| `toast` | function | 71–75 | 324 | `toast(msg, bad = false)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, globalThis.konoTiming | ← globalThis.boostConfigureScope (ui/boost-events.js), globalThis.boostOneShot (ui/boost-events.js), boostRenderRun (ui/boost-view.js), answerToolCalls (ui/chat-complete.js) +58 |
-| `req` | function (async) | 78–144 | 3751 | `async req(path, { method = "GET", admin = false, body, signal, raw = false, strict = false, timeout = true } = {})` | `dashboard-shell`, `tool-plane-core`, `chat-completions` | ChatLifetime.signal, Parser.parse, apiBase, cleanErrorText, creds, headers +4 | ← signatureLine (compiler/retrieve.ts), bandwidthMiddleware (engine/bandwidth.ts), requireAdmin (engine/core.ts), isAdminContext (engine/dispatch/normalize.ts) +112 |
-| `chatRequest` | function (async) | 148–189 | 2124 | `async chatRequest(path, options = {})` | `chat-completions`, `dashboard-shell`, `agent-orchestration` | ChatLifetime.abort, ChatLifetime.arm, ChatLifetime.signal, req | ← test: revamp: a silent chat stream errors at the fixed 180s guard with plain language (tests/chat_settings_revamp_test.ts), test: revamp: heartbeats reset the 180s silence guard; a stalled body aborts (tests/chat_settings_revamp_test.ts), test: active chat stream survives the general wall-clock timeout; heartbeats reset the idle clock (tests/chat_timeout_test.mjs), test: buffered JSON with whitespace keepalives survives long-running chat (tests/chat_timeout_test.mjs) +6 · uses: ?controller, ?reason |
-| `isHtmlResponse` | function | 192–195 | 179 | `isHtmlResponse(res)` | `chat-completions`, `dashboard-shell`, `wire-hygiene` | headers | ← test: UI wire helpers reject HTML responses and raw HTTP headers without false positives (tests/ui_quality_test.ts), improvementRequest (ui/boost-prompt.js), complete (ui/chat-complete.js), konoResumeFetch (ui/chat-resume.js) |
-| `hasRawHttpHeaders` | function | 197–200 | 217 | `hasRawHttpHeaders(text)` | `chat-completions`, `wire-hygiene`, `dashboard-shell` | — | ← test: UI wire helpers reject HTML responses and raw HTTP headers without false positives (tests/ui_quality_test.ts), complete (ui/chat-complete.js), parFetch (ui/chat-parallel.js), streamInto (ui/chat-stream.js) |
-| `cleanErrorText` | function | 202–208 | 407 | `cleanErrorText(msg, max = 240)` | `chat-completions`, `dashboard-shell`, `wire-hygiene` | — | ← test: UI wire helpers reject HTML responses and raw HTTP headers without false positives (tests/ui_quality_test.ts), improvementRequest (ui/boost-prompt.js), complete (ui/chat-complete.js), errorFrameInfo (ui/chat-error-info.js) +4 |
-| `sse` | function (async gen) | 211–240 | 1158 | `async *sse(res, signal)` | `dashboard-shell`, `chat-completions` | ChatLifetime.signal | ← test: gzip shrinks compressible bodies, SSE untouched (tests/bandwidth_test.ts), test: UI SSE streams split CRLF and unicode before EOF and cancels at DONE (tests/chat_resume_test.ts), streamInto (ui/chat-stream.js), toggleLive (ui/traces-detail.js) · uses: ?l |
+| `netErr` | function | 41–45 | 234 | `netErr(err, url)` | `dashboard-shell` | originOf | ← netNote, req |
+| `httpErr` | function | 49–55 | 248 | `httpErr(res, message, kind = "http")` | `dashboard-shell`, `chat-completions` | headers | ← req |
+| `isTransientHostErr` | arrow | 56–58 | 156 | `isTransientHostErr = (err)` | `dashboard-shell` | — | ← saveTestRetry (ui/core-shell.js), req |
+| `netNote` | function | 61–65 | 190 | `netNote(err, url)` | `dashboard-shell`, `chat-completions` | apiBase, creds, isNetFail, netErr | ← putConv (ui/chat-persistence.js), toggleLive (ui/traces-detail.js) |
+| `newSessionId` | arrow | 68–68 | 96 | `newSessionId = ()` | `chat-completions`, `dashboard-shell`, `workspace-vfs` | — | ← newChat (ui/chat-composer.js), sessionId |
+| `sessionId` | function | 69–74 | 175 | `sessionId()` | `workspace-vfs`, `chat-completions`, `dashboard-shell` | newSessionId, store | ← boostResetBudgets (ui/boost-run.js), boostStart (ui/boost-run.js), boostFresh (ui/boost-source.js), boostPlan (ui/boost-source.js) +12 |
+| `headers` | function | 75–82 | 283 | `headers(admin = false, json = true)` | `dashboard-shell`, `chat-completions`, `tool-plane-core` | creds, sessionId | ← bandwidthMiddleware (engine/bandwidth.ts), classifyUpstreamHttpError (engine/dispatch/failure.ts), openUpstreamInner (engine/dispatch/upstream.ts), normalizeFetchHeaders (engine/mesh/forged.ts) +55 |
+| `toastT` | let | 85–85 | 10 | `toastT = 0` | `dashboard-shell` | — | — |
+| `toast` | function | 86–90 | 324 | `toast(msg, bad = false)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, globalThis.konoTiming | ← globalThis.boostConfigureScope (ui/boost-events.js), globalThis.boostOneShot (ui/boost-events.js), boostRenderRun (ui/boost-view.js), answerToolCalls (ui/chat-complete.js) +58 |
+| `req` | function (async) | 93–173 | 4685 | `async req(path, { method = "GET", admin = false, body, signal, raw = false, strict = false, timeout = true } = {})` | `dashboard-shell`, `tool-plane-core`, `chat-completions` | ChatLifetime.signal, Parser.parse, apiBase, cleanErrorText, creds, headers +6 | ← signatureLine (compiler/retrieve.ts), bandwidthMiddleware (engine/bandwidth.ts), requireAdmin (engine/core.ts), isAdminContext (engine/dispatch/normalize.ts) +112 |
+| `chatRequest` | function (async) | 177–218 | 2124 | `async chatRequest(path, options = {})` | `chat-completions`, `dashboard-shell`, `agent-orchestration` | ChatLifetime.abort, ChatLifetime.arm, ChatLifetime.signal, req | ← test: revamp: a silent chat stream errors at the fixed 180s guard with plain language (tests/chat_settings_revamp_test.ts), test: revamp: heartbeats reset the 180s silence guard; a stalled body aborts (tests/chat_settings_revamp_test.ts), test: active chat stream survives the general wall-clock timeout; heartbeats reset the idle clock (tests/chat_timeout_test.mjs), test: buffered JSON with whitespace keepalives survives long-running chat (tests/chat_timeout_test.mjs) +6 · uses: ?controller, ?reason |
+| `isHtmlResponse` | function | 221–224 | 179 | `isHtmlResponse(res)` | `chat-completions`, `dashboard-shell`, `wire-hygiene` | headers | ← test: UI wire helpers reject HTML responses and raw HTTP headers without false positives (tests/ui_quality_test.ts), improvementRequest (ui/boost-prompt.js), complete (ui/chat-complete.js), konoResumeFetch (ui/chat-resume.js) |
+| `hasRawHttpHeaders` | function | 226–229 | 217 | `hasRawHttpHeaders(text)` | `chat-completions`, `wire-hygiene`, `dashboard-shell` | — | ← test: UI wire helpers reject HTML responses and raw HTTP headers without false positives (tests/ui_quality_test.ts), complete (ui/chat-complete.js), parFetch (ui/chat-parallel.js), streamInto (ui/chat-stream.js) |
+| `cleanErrorText` | function | 231–237 | 407 | `cleanErrorText(msg, max = 240)` | `chat-completions`, `dashboard-shell`, `wire-hygiene` | — | ← test: UI wire helpers reject HTML responses and raw HTTP headers without false positives (tests/ui_quality_test.ts), improvementRequest (ui/boost-prompt.js), complete (ui/chat-complete.js), errorFrameInfo (ui/chat-error-info.js) +4 |
+| `sse` | function (async gen) | 240–269 | 1158 | `async *sse(res, signal)` | `dashboard-shell`, `chat-completions` | ChatLifetime.signal | ← test: gzip shrinks compressible bodies, SSE untouched (tests/bandwidth_test.ts), test: UI SSE streams split CRLF and unicode before EOF and cancels at DONE (tests/chat_resume_test.ts), streamInto (ui/chat-stream.js), toggleLive (ui/traces-detail.js) · uses: ?l |
 
 ### `ui/core-markdown.js` (13.3 KB, 226 lines)
 
@@ -72,7 +74,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 5 files.
 | `postProcessCode` | function | 157–193 | 2855 | `postProcessCode(el, final)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | copyText, highlightCode, $, $$, esc | ← renderMd · uses: $, $$, esc, ?launchAppSandbox, ?sbxAssemble |
 | `renderMd` | function | 195–224 | 1423 | `renderMd(el, text, final = true)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | Parser.parse, postProcessCode, $$, esc, WspReplyCode.blocks | ← msgEl (ui/chat-render.js), paint (ui/chat-render.js) · uses: $$, esc |
 
-### `ui/core-shell.js` (2.5 KB, 52 lines)
+### `ui/core-shell.js` (4.8 KB, 100 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -83,7 +85,11 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 5 files.
 | `go` | function | 6–14 | 425 | `go(v)` | `dashboard-shell`, `chat-completions` | VIEWS, $$ | ← openWorkspace (ui/library-intel.js), loadConversation (ui/library.js), openTrace (ui/traces-detail.js) · uses: $$ |
 | `health` | let | 19–19 | 13 | `health = null` | `dashboard-shell` | — | — |
 | `connState` | function | 20–23 | 155 | `connState(ok, text)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, apiBase, hostOf | ← ping · uses: $, apiBase, hostOf |
-| `ping` | function (async) | 24–30 | 322 | `async ping({ strict = false } = {})` | `dashboard-shell`, `chat-completions` | connState, apiBase, creds, hostOf, req | uses: apiBase, creds, hostOf, req |
+| `ping` | function (async) | 24–30 | 322 | `async ping({ strict = false } = {})` | `dashboard-shell`, `chat-completions` | connState, apiBase, creds, hostOf, req | ← saveTestConnection · uses: apiBase, creds, hostOf, req |
+| `KONO_SAVE_TEST_BACKOFF_MS` | const | 42–42 | 60 | `KONO_SAVE_TEST_BACKOFF_MS = [1000, 2000, 5000, 10000, 15000]` | `dashboard-shell` | — | — |
+| `saveTestCause` | function | 43–50 | 699 | `saveTestCause(err)` | `dashboard-shell` | — | ← saveTestConnection, saveTestRetry |
+| `saveTestRetry` | function (async) | 51–65 | 740 | `async saveTestRetry(label, st, fn, sleep = (ms) => new Promise((r) => setTimeout(r, ms)))` | `dashboard-shell` | saveTestCause, isTransientHostErr | ← saveTestConnection · uses: isTransientHostErr |
+| `saveTestConnection` | function (async) | 66–93 | 1285 | `async saveTestConnection(st, fields, sleep)` | `dashboard-shell`, `chat-completions` | ping, saveTestCause, saveTestRetry, creds, req, store | uses: ?c, creds, req, store |
 
 ### `ui/core-layout.js` (4.3 KB, 81 lines)
 

@@ -294,9 +294,9 @@ Covers: `workspace-vfs`, `chat-completions`
 
 ### `tests/editor_modern_refactor_test.ts` (3 tests)
 
-Covers: `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+Covers: `chat-completions`, `tool-plane-core`, `dashboard-shell`
 
-- L4 `parallel refactor plans use scoped read-only reviewers and a single verified writer` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L4 `parallel refactor plans use scoped read-only reviewers and a single verified writer` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
 - L18 `review UI never sends or overwrites buffers, and rejects context changes before staging` → —
 - L28 `modern editor palettes have readable token contrast and preserve overlay geometry` → —
 

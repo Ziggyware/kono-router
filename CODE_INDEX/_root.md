@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 14 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `main.ts` | 12313 | 266 | 1 | `pages-security` | — Exports: `ToolCallVerdict, ToolRoundOutcome, app, default, ensureCatalogSynced, hydrateForgedTools, hydrateImageBlocks, hydrateL1Cache`… |
+| `main.ts` | 8353 | 192 | 0 | `pages-security` | — Exports: `ToolCallVerdict, ToolRoundOutcome, app, default, ensureCatalogSynced, hydrateForgedTools, hydrateImageBlocks, hydrateL1Cache`… |
 | `kv-store.ts` | 14121 | 337 | 9 | `persistence` | kv-store.ts — external KV backend for state.ts, backed by libSQL (Turso). Exports: `KvListOptions, KvListSelector, createTursoKv, encodeKey, keyPrefixRange, kvListPageSql, kvListRange, kvOpTimeoutMs`… |
 | `state.ts` | 10711 | 243 | 1 | `persistence`, `learning-kernel`, `images` | state.ts — shared runtime state extracted from main.ts (singletons, caches, registries). Exports: `ARM_CELLS, ARM_DEFS, DECISION_TTL_MS, FORGED_TOOLS, FREE_TIER_DAILY, IMAGE_BLOCKED, IMAGE_MODELS, KV_STORAGE_STATUS`… |
 | `catalog-sync.ts` | 1283 | 40 | 2 | `routing-mesh`, `shared-contracts` | catalog-sync.ts — extracted from main.ts to keep shared state/hydration acyclic. Exports: `ensureCatalogSynced` |
@@ -16,7 +16,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 14 files.
 | `hydrate.ts` | 9081 | 204 | 10 | `shared-contracts` | hydrate.ts — extracted from main.ts to keep shared state/hydration acyclic. Exports: `hydrateForgedTools, hydrateImageBlocks, hydrateL1Cache, hydrateLearning, hydrateToolSkills, learningKappa` |
 | `learning.ts` | 1635 | 20 | 0 | `learning-kernel` | ASCK-L learning kernel public API — split into learning/*.ts by stage. Exports: `BanditCandidate, BanditChoice, BetaCell, ComputeDecision, ComputeMode, DEFAULT_STRATEGY_ARMS, DecisionLog, DecisionRecord`… |
 | `math.ts` | 706 | 8 | 0 | `learning-kernel` | Numerical primitives — see math/*.ts. Exports: `BetaPosterior, HedgePlan, HedgePlanOptions, INV_SQRT_2, KALMAN_MAX_STALE_H, KALMAN_Q, KALMAN_R, KalmanState`… |
-| `trace.ts` | 9759 | 259 | 20 | `observability` | Request tracing: one span tree per request, kept in an isolate-local ring // for the admin panel and mirrored to OpenTelemetry, which Deno Deploy // collects natively (no-op API when OTel is off, e.g. in tests). Exports: `Attr, Attrs, SESSION_HEADERS, Span, SpanRec, SpanStatus, TraceEvent, TraceListEntry`… |
+| `trace.ts` | 11031 | 288 | 21 | `observability` | Request tracing: one span tree per request, kept in an isolate-local ring // for the admin panel and mirrored to OpenTelemetry, which Deno Deploy // collects natively (no-op API when OTel is off, e.g. in tests). Exports: `Attr, Attrs, SESSION_HEADERS, Span, SpanRec, SpanStatus, TraceEvent, TraceListEntry`… |
 | `types.ts` | 8034 | 262 | 0 | `shared-contracts` | types.ts — extracted from main.ts to keep shared state/hydration acyclic. Exports: `ArmCellRecord, CompletionOptions, CompletionResult, Delta, ForgedToolDef, Json, LearningCellRecord, MeshModelRecord`… |
 | `util.ts` | 10067 | 257 | 16 | `tool-plane-core`, `pages-security`, `routing-mesh`, `learning-kernel` | util.ts — shared helper functions extracted from main.ts. Exports: `DEFAULT_UPSTREAM_UA, armCellKey, buildRotatedHeaders, classifyPromptIntent, errText, extractMessageText, isEndpointConfigured, learnCellKey`… |
 | `tools-schema.ts` | 445 | 8 | 0 | `tool-plane-core` | JSON Schema subset & repair public API — see schema/*.ts. Exports: `JsonValue, SchemaIssue, ValidateOptions, ValidationResult, asNumber, asString, cloneJson, utf8Bytes`… |
@@ -25,14 +25,13 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 14 files.
 
 ## Symbols
 
-### `main.ts` (12.0 KB, 266 lines)
+### `main.ts` (8.2 KB, 192 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `smallBodyLimit` | const | 67–67 | 143 | `smallBodyLimit = bodyLimit({ maxSize: 512 * 1024, onError: (c) => c.json({ error: { message: "Request too …` | `pages-security` | — | — |
-| `largeBodyLimit` | const | 69–69 | 194 | `largeBodyLimit = bodyLimit({ maxSize: 5_000_000, onError: (c) => c.json({ error: { message: "Request too l…` | `pages-security` | — | — |
-| `isGenuineInternalContinuation` | function (async) | 85–91 | 429 | `async isGenuineInternalContinuation(c: { req: { header: (n: string) => string \| undefined } }): Promise<boolean>` | `chat-completions`, `persistence`, `dashboard-shell` | isManifest, runKey, kv, req | uses: isManifest, kv, runKey |
-| `app` | const | 231–239 | 234 | `app = Object.assign(honoApp, { config: { root: Deno.cwd(), basePath: "", mode: "production", },…` | `learning-kernel`, `chat-completions`, `pages-security` | — | ← req (scripts/chat-probe.ts), call (tests/admin_fail_closed_test.ts), call (tests/admin_password_test.ts), rpc (tests/agent_protocols_test.ts) +142 |
+| `smallBodyLimit` | const | 66–66 | 143 | `smallBodyLimit = bodyLimit({ maxSize: 512 * 1024, onError: (c) => c.json({ error: { message: "Request too …` | `pages-security` | — | — |
+| `largeBodyLimit` | const | 68–68 | 194 | `largeBodyLimit = bodyLimit({ maxSize: 5_000_000, onError: (c) => c.json({ error: { message: "Request too l…` | `pages-security` | — | — |
+| `app` | const | 157–165 | 234 | `app = Object.assign(honoApp, { config: { root: Deno.cwd(), basePath: "", mode: "production", },…` | `learning-kernel`, `chat-completions`, `pages-security` | — | ← req (scripts/chat-probe.ts), call (tests/admin_fail_closed_test.ts), call (tests/admin_password_test.ts), rpc (tests/agent_protocols_test.ts) +143 |
 
 ### `kv-store.ts` (13.8 KB, 337 lines)
 
@@ -64,10 +63,10 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 14 files.
 | `MemEntry` | type | 19–19 | 92 | `type MemEntry = { key: unknown[]; value: unknown; stamp: string; expiresAt: number \| null }` | `persistence` | — | — |
 | `createMemoryKv` | function | 20–99 | 3714 | `createMemoryKv(): Deno.Kv` | `persistence` | store | uses: ?a, ?b, ?c, ?checks, ?cur, ?e, ?entry, ?key |
 | `kvSelection` | const | 100–132 | 1866 | `kvSelection: { kv: Deno.Kv; backend: "turso" \| "deno-kv" \| "memory"; persistent: boolean; warning?: string } = await (async () => { // Explicit local KV selection wins over hosted…` | `persistence` | — | — |
-| `kv` | const (exp) | 133–133 | 28 | `kv: Deno.Kv = kvSelection.kv` | `persistence`, `learning-kernel`, `tool-plane-core` | — | ← clearAdminPasswordForTest (engine/admin-password.ts), setAdminPassword (engine/admin-password.ts), warmAdminPassword (engine/admin-password.ts), loadFromKv (engine/arena-prior.ts) +90 |
+| `kv` | const (exp) | 133–133 | 28 | `kv: Deno.Kv = kvSelection.kv` | `persistence`, `learning-kernel`, `tool-plane-core` | — | ← clearAdminPasswordForTest (engine/admin-password.ts), setAdminPassword (engine/admin-password.ts), warmAdminPassword (engine/admin-password.ts), loadFromKv (engine/arena-prior.ts) +89 |
 | `KV_STORAGE_STATUS` | const (exp) | 135–140 | 269 | `KV_STORAGE_STATUS = { backend: kvSelection.backend, persistent: kvSelection.persistent, durability: kvSelecti…` | `persistence` | — | — |
-| `L1_CACHE` | const (exp) | 144–144 | 45 | `L1_CACHE = new Map<string, MeshModelRecord>()` | `learning-kernel`, `persistence`, `routing-mesh` | — | ← atomicUpdateModel (engine/core.ts), atomicUpdateModelOrCreate (engine/core.ts), seedVirtualRecords (engine/providers/sync.ts), refreshL1Cache (hydrate.ts) +3 |
-| `VIRTUAL_TUPLES` | const (exp) | 152–152 | 34 | `VIRTUAL_TUPLES = new Set<string>()` | `persistence`, `routing-mesh`, `learning-kernel` | — | ← atomicUpdateModelOrCreate (engine/core.ts), seedVirtualRecords (engine/providers/sync.ts), refreshL1Cache (hydrate.ts) |
+| `L1_CACHE` | const (exp) | 144–144 | 45 | `L1_CACHE = new Map<string, MeshModelRecord>()` | `learning-kernel`, `persistence`, `routing-mesh` | — | ← atomicUpdateModel (engine/core.ts), atomicUpdateModelOrCreate (engine/core.ts), enqueueTupleUpdate (engine/learning.ts), seedVirtualRecords (engine/providers/sync.ts) +4 |
+| `VIRTUAL_TUPLES` | const (exp) | 152–152 | 34 | `VIRTUAL_TUPLES = new Set<string>()` | `persistence`, `routing-mesh` | — | ← atomicUpdateModelOrCreate (engine/core.ts), seedVirtualRecords (engine/providers/sync.ts), refreshL1Cache (hydrate.ts) |
 | `TOOL_SKILLS` | const (exp) | 159–159 | 48 | `TOOL_SKILLS = new Map<string, ToolSkillRecord>()` | `persistence`, `speciation`, `tool-plane-core` | — | ← atomicUpdateToolSkill (engine/dispatch/skills.ts), getToolSkillRecord (engine/dispatch/skills.ts), rewriteVariant (engine/speciation/operators.ts), selectTargets (engine/speciation/views.ts) +3 |
 | `LEARN_ARM_DEF_PREFIX` | const (exp) | 162–162 | 46 | `LEARN_ARM_DEF_PREFIX = "mesh_learning_arms_v1"` | `persistence` | — | — |
 | `LEARN_DECISION_PREFIX` | const (exp) | 165–165 | 52 | `LEARN_DECISION_PREFIX = "mesh_learning_decisions_v1"` | `persistence` | — | — |
@@ -162,7 +161,7 @@ _No top-level declarations (pure side-effect boot script)._
 
 _No top-level declarations (pure side-effect boot script)._
 
-### `trace.ts` (9.5 KB, 259 lines)
+### `trace.ts` (10.8 KB, 288 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -174,11 +173,11 @@ _No top-level declarations (pure side-effect boot script)._
 | `TraceEvent` | type (exp) | 33–33 | 91 | `type TraceEvent = { type: "start" \| "end" \| "event"; trace: string; span: SpanRec }` | `observability` | — | — |
 | `RING_MAX` | const | 35–35 | 14 | `RING_MAX = 256` | `observability` | — | — |
 | `IO_MAX` | const | 36–36 | 15 | `IO_MAX = 32_000` | `observability` | — | — |
-| `ring` | const | 37–37 | 34 | `ring = new Map<string, TraceRec>()` | `observability` | — | ← getTrace, listTraces, startTrace |
+| `ring` | const | 37–37 | 34 | `ring = new Map<string, TraceRec>()` | `observability` | — | ← getTrace, listTracesBounded, startTrace |
 | `subscribers` | const | 38–38 | 48 | `subscribers = new Set<(e: TraceEvent) => void>()` | `observability` | — | ← subscribe |
 | `tracer` | const | 39–39 | 38 | `tracer = otel.getTracer("kono-router")` | `observability` | — | ← Span.child, startTrace |
 | `als` | const | 40–40 | 35 | `als = new AsyncLocalStorage<Span>()` | `observability` | — | ← Span.run, currentSpan |
-| `now` | arrow | 41–41 | 54 | `now = ()` | `observability` | — | ← Span.end, Span.event, Span.ms |
+| `now` | arrow | 41–41 | 54 | `now = ()` | `observability` | — | ← Span.end, Span.event, Span.ms, listTracesBounded |
 | `hex` | arrow | 42–42 | 128 | `hex = (bytes: number)` | `observability` | — | ← startTrace · uses: ?b |
 | `INVALID` | const | 43–43 | 16 | `INVALID = /^0+$/` | `observability` | — | ← startTrace |
 | `clean` | function | 45–49 | 230 | `clean(a: Attrs): Record<string, Attr>` | `observability` | — | ← Span.child, Span.event, Span.set, startTrace |
@@ -195,15 +194,18 @@ _No top-level declarations (pure side-effect boot script)._
 | `TRACEPARENT` | const | 132–132 | 62 | `TRACEPARENT = /^00-([0-9a-f]{32})-([0-9a-f]{16})-[0-9a-f]{2}$/` | `observability` | — | ← startTrace |
 | `SESSION_HEADERS` | const (exp) | 135–135 | 80 | `SESSION_HEADERS = ["x-kono-session", "x-nokey-session", "x-session-id"] as const` | `observability` | — | — |
 | `sessionHash` | function (exp async) | 145–159 | 498 | `async sessionHash(c: { req: { header(name: string): string \| undefined } }): Promise<string \| undefined>` | `observability`, `chat-completions`, `tool-plane-core` | req | ← POST /v1/chat/completions (routes/chat.ts), registerChat (routes/chat.ts), POST /v1/agent/compile (routes/compile.ts), registerCompile (routes/compile.ts) +5 · uses: ?b |
-| `startTrace` | function (exp) | 168–180 | 889 | `startTrace(name: string, attrs: Attrs = {}, traceparent?: string \| null): Span` | `observability`, `tool-plane-core`, `chat-completions` | INVALID, Span.traceparent, TRACEPARENT, clean, hex, ring +1 | ← POST /v1/chat/completions (routes/chat.ts), registerChat (routes/chat.ts), POST /v1/agent/compile (routes/compile.ts), registerCompile (routes/compile.ts) +11 · uses: context |
+| `startTrace` | function (exp) | 168–180 | 889 | `startTrace(name: string, attrs: Attrs = {}, traceparent?: string \| null): Span` | `observability`, `tool-plane-core`, `chat-completions` | INVALID, Span.traceparent, TRACEPARENT, clean, hex, ring +1 | ← POST /v1/chat/completions (routes/chat.ts), registerChat (routes/chat.ts), POST /v1/agent/compile (routes/compile.ts), registerCompile (routes/compile.ts) +12 · uses: context |
 | `currentSpan` | arrow (exp) | 182–182 | 52 | `currentSpan = (): Span \| undefined` | `observability`, `upstream-dispatch`, `wire-hygiene` | als | ← openUpstreamAdaptive (engine/dispatch/upstream.ts), openUpstreamInner (engine/dispatch/upstream.ts) |
 | `getTrace` | function (exp) | 184–186 | 85 | `getTrace(id: string): TraceRec \| undefined` | `observability`, `tool-plane-core`, `routing-mesh` | ring | ← registerMeshTools (engine/mesh/tools.ts), GET /v1/traces/:id (routes/traces.ts), registerTraces (routes/traces.ts), rootAttrs (tests/chat_settings_packet_b_test.ts) +3 |
 | `NEWEST_USER_MAX` | const | 188–188 | 21 | `NEWEST_USER_MAX = 120` | `observability` | — | — |
 | `messageText` | function | 191–199 | 322 | `messageText(content: unknown): string` | `observability` | — | ← newestUserOf |
-| `newestUserOf` | function (exp) | 207–223 | 702 | `newestUserOf(root: SpanRec): string` | `observability`, `chat-completions`, `tool-plane-core` | Parser.parse, messageText | ← listTraces |
+| `newestUserOf` | function (exp) | 207–223 | 702 | `newestUserOf(root: SpanRec): string` | `observability`, `chat-completions`, `tool-plane-core` | Parser.parse, messageText | ← listTracesBounded |
 | `TraceListEntry` | interface (exp) | 225–234 | 289 | `interface TraceListEntry` | `observability` | — | — |
-| `listTraces` | function (exp) | 236–253 | 487 | `listTraces(limit = 100): TraceListEntry[]` | `observability`, `tool-plane-core`, `routing-mesh` | newestUserOf, ring | ← registerMeshTools (engine/mesh/tools.ts), GET /v1/traces (routes/traces.ts), registerTraces (routes/traces.ts), runTraceSource (toolbox/rag-backfill-sources.ts) · uses: ?s |
-| `subscribe` | function (exp) | 255–258 | 132 | `subscribe(fn: (e: TraceEvent) => void): () => void` | `observability`, `toolbox-builtins` | subscribers | ← GET /v1/traces/live (routes/traces.ts), registerTraces (routes/traces.ts), startRagTraceSink (toolbox/rag-trace-sink.ts) |
+| `newestUserCache` | const | 242–242 | 49 | `newestUserCache = new WeakMap<TraceRec, string>()` | `observability` | — | ← listTracesBounded |
+| `TraceListResult` | interface (exp) | 244–249 | 157 | `interface TraceListResult` | `observability` | — | — |
+| `listTracesBounded` | function (exp) | 251–278 | 1060 | `listTracesBounded(limit = 100, budgetMs = 250): TraceListResult` | `observability` | newestUserCache, newestUserOf, now, ring | ← GET /v1/traces (routes/traces.ts), registerTraces (routes/traces.ts), test: traces list bounded: summaries without io, partial under budget (tests/save_test_503_test.ts), listTraces · uses: ?s |
+| `listTraces` | function (exp) | 280–282 | 104 | `listTraces(limit = 100): TraceListEntry[]` | `observability`, `tool-plane-core`, `routing-mesh` | listTracesBounded | ← registerMeshTools (engine/mesh/tools.ts), runTraceSource (toolbox/rag-backfill-sources.ts) |
+| `subscribe` | function (exp) | 284–287 | 132 | `subscribe(fn: (e: TraceEvent) => void): () => void` | `observability`, `toolbox-builtins` | subscribers | ← GET /v1/traces/live (routes/traces.ts), registerTraces (routes/traces.ts), startRagTraceSink (toolbox/rag-trace-sink.ts) |
 
 ### `types.ts` (7.8 KB, 262 lines)
 

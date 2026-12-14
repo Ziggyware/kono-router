@@ -298,7 +298,7 @@ function degradedHeadline(k) {
   const suffix = "nothing was added to chat history";
   if (kind === "content_policy") return `Blocked by an upstream safety filter — start a new chat or rephrase recent messages (${suffix}).`;
   if (kind === "context_length") return `Conversation exceeds available models' context window — start a new chat (${suffix}).`;
-  if (kind === "rate_limit") return `Upstream free-tier rate limits reached${k.retryAfterSec ? ` · retry in ~${k.retryAfterSec}s` : ""} (${suffix}).`;
+  if (kind === "rate_limit") return `Every upstream was busy/rate-limited; the router tried them all (${suffix}).`;
   if (kind === "auth") return `An upstream provider rejected its API key (${suffix}).`;
   if (kind === "credits") return `An upstream provider is out of credits / free allowance (${suffix}).`;
   return `Every upstream endpoint failed${k.attempts ? ` (${k.attempts} attempts)` : ""} — no answer was inserted into chat.`;

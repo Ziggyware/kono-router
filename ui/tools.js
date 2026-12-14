@@ -266,7 +266,7 @@ $("#tp-admin-save")?.addEventListener("click", async () => {
       lastErr = e;
       const msg = e?.message ?? "";
       const netFail = /^Cannot reach/.test(msg);
-      const transient = netFail || /^(408|425|429|500|502|503|504)\b/.test(msg);
+      const transient = netFail || (typeof isTransientHostErr === "function" && isTransientHostErr(e)) || /^(408|425|429|500|502|503|504)\b/.test(msg);
       if (!transient || saveTry >= 5) break;
       if (netFail) maybeLanded = true;
       stat.textContent = `Host unreachable/waking — retrying save (${saveTry + 1}/5)…`;

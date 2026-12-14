@@ -41,13 +41,13 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 13 files.
 | `Parser` | class | 132–200 | 2200 | `class Parser` | `toolbox-builtins` | — | — |
 | `Parser.#peek` | method | 136–136 | 53 | `#peek(): Tok \| undefined` | `toolbox-builtins` | — | ← Parser.#expr, Parser.#primary, Parser.#unary |
 | `Parser.#eat` | method | 137–143 | 249 | `#eat(v?: string): Tok` | `toolbox-builtins` | — | ← Parser.#primary |
-| `Parser.parse` | method | 144–148 | 151 | `parse(): Node` | `chat-completions`, `tool-plane-core`, `upstream-dispatch` | Parser.#expr | ← tryLoadCache (code-index/cache.ts), parseOpenApiRoutes (code-index/collect.ts), loadAstCache (code-index/incremental.ts), startMcpServer (code-index/mcp.ts) +177 |
+| `Parser.parse` | method | 144–148 | 151 | `parse(): Node` | `chat-completions`, `tool-plane-core`, `dashboard-shell` | Parser.#expr | ← tryLoadCache (code-index/cache.ts), parseOpenApiRoutes (code-index/collect.ts), loadAstCache (code-index/incremental.ts), startMcpServer (code-index/mcp.ts) +177 |
 | `Parser.#expr` | method | 149–161 | 408 | `#expr(minPrec: number): Node` | `chat-completions`, `tool-plane-core`, `toolbox-builtins` | Parser.#peek, Parser.#unary, RIGHT | ← Parser.#primary, Parser.#unary, Parser.parse |
 | `Parser.#unary` | method | 162–172 | 456 | `#unary(): Node` | `toolbox-builtins`, `chat-completions`, `tool-plane-core` | Parser.#expr, Parser.#peek, Parser.#primary | ← Parser.#expr |
 | `Parser.#primary` | method | 173–199 | 775 | `#primary(): Node` | `toolbox-builtins` | Parser.#eat, Parser.#expr, Parser.#peek | ← Parser.#unary |
 | `AST_CACHE` | const | 202–202 | 35 | `AST_CACHE = new Map<string, Node>()` | `toolbox-builtins` | — | ← evaluate |
 | `EvalOptions` | interface (exp) | 204–207 | 95 | `interface EvalOptions` | `toolbox-builtins` | — | — |
-| `evaluate` | function (exp) | 209–267 | 2298 | `evaluate(expression: string, opts: EvalOptions = {}): number` | `tool-plane-core`, `chat-completions`, `toolbox-builtins` | Lru.clear, AST_CACHE, Parser.parse, functions, lex, f | ← calculateTool (toolbox/compute/calculate.ts) · uses: ?fn, ?node |
+| `evaluate` | function (exp) | 209–267 | 2298 | `evaluate(expression: string, opts: EvalOptions = {}): number` | `tool-plane-core`, `chat-completions`, `upstream-dispatch` | Lru.clear, AST_CACHE, Parser.parse, functions, lex, f | ← calculateTool (toolbox/compute/calculate.ts) · uses: ?fn, ?node |
 | `formatNumber` | function (exp) | 270–275 | 257 | `formatNumber(value: number, precision = 12): number` | `toolbox-builtins` | — | ← statistics, calculateTool (toolbox/compute/calculate.ts) |
 | `StatsOptions` | interface (exp) | 279–282 | 74 | `interface StatsOptions` | `toolbox-builtins` | — | — |
 | `statistics` | function (exp) | 284–352 | 2680 | `statistics(values: number[], opts: StatsOptions = {})` | `learning-kernel`, `tool-plane-core`, `toolbox-builtins` | clamp, formatNumber | ← calculateTool (toolbox/compute/calculate.ts) · uses: clamp |
@@ -104,7 +104,7 @@ _No top-level declarations (pure side-effect boot script)._
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `calculateTool` | function (exp) | 6–52 | 3024 | `calculateTool(): ToolSpec` | `toolbox-builtins`, `tool-plane-core` | evaluate, formatNumber, statistics, isObj | ← computeTools (toolbox/compute/tools.ts) · uses: ?args, ?err, evaluate, formatNumber, isObj, ?k, ?list, ?results |
+| `calculateTool` | function (exp) | 6–52 | 3024 | `calculateTool(): ToolSpec` | `toolbox-builtins`, `tool-plane-core`, `chat-completions` | evaluate, formatNumber, statistics, isObj | ← computeTools (toolbox/compute/tools.ts) · uses: ?args, ?err, evaluate, formatNumber, isObj, ?k, ?list, ?results |
 
 ### `toolbox/compute/crypto-tool.ts` (5.5 KB, 178 lines)
 

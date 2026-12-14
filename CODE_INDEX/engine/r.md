@@ -13,7 +13,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 | `engine/ranking.ts` | 7580 | 187 | 4 | `routing-mesh` | engine/ranking.ts — candidate scoring and ranking, extracted from engine/providers.ts. Exports: `IQ_CREDIBILITY_FLOOR, IQ_POPULATION_MEAN, breakerProviderId, interleaveByProvider, scoreRecord, totalCatalogPulls` |
 | `engine/registry.ts` | 15153 | 410 | 13 | `routing-mesh` | engine/registry.ts — service-JSON registry machinery, extracted from engine/providers.ts. Exports: `OPENROUTER_OCT2026_FREE_FALLBACK, authHeadersForEndpoint, buildOptionalParams, buildProviderIdFromEndpointName, discoverServiceJsonPath, isFileReadable, loadServiceJsonRegistry, loadTextFile`… |
 | `engine/request-policy.ts` | 2094 | 20 | 1 | — | The operator's execution contract. Keep this short: it is prepended to every // request, and conflicting ceremony costs tokens without making tool use real. Exports: `REQUEST_POLICY, withRequestPolicy` |
-| `engine/response-cache.ts` | 6013 | 171 | 8 | `dashboard-shell` | In-process response cache for expensive/repeated GETs. Why: /health recomputes five lane rankings, /v1/tools rebuilds a 135 KB listing, /v1/models re-ranks — and the UI/dashboard/space poll them. Exports: `bustResponseCache, responseCacheBytes, responseCacheMiddleware, responseCacheStats, setCacheFetcher` |
+| `engine/response-cache.ts` | 6013 | 171 | 8 | — | In-process response cache for expensive/repeated GETs. Why: /health recomputes five lane rankings, /v1/tools rebuilds a 135 KB listing, /v1/models re-ranks — and the UI/dashboard/space poll them. Exports: `bustResponseCache, responseCacheBytes, responseCacheMiddleware, responseCacheStats, setCacheFetcher` |
 | `engine/runtime-settings.ts` | 10214 | 117 | 6 | — | — Exports: `runtimeSettingsSnapshot, updateRuntimeSettings` |
 
 ## Symbols
@@ -98,7 +98,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 | `fetcher` | let | 119–119 | 60 | `fetcher: ((req: Request) => Promise<Response>) \| null = null` | — | — | ← refresh |
 | `setCacheFetcher` | function (exp) | 121–123 | 98 | `setCacheFetcher(fn: (req: Request) => Promise<Response>): void` | — | — | — |
 | `refresh` | function (async) | 125–151 | 946 | `async refresh(c: Context, key: string, ttl: number): Promise<void>` | `dashboard-shell`, `chat-completions` | cache, evictForBytes, fetcher, headers | ← responseCacheMiddleware |
-| `store` | function (async) | 153–170 | 679 | `async store(c: Context, key: string, ttl: number): Promise<void>` | `dashboard-shell`, `chat-completions` | cache, evictForBytes, Lru.clear, headers | ← responseCacheMiddleware |
+| `store` | function (async) | 153–170 | 679 | `async store(c: Context, key: string, ttl: number): Promise<void>` | `chat-completions`, `dashboard-shell` | cache, evictForBytes, Lru.clear, headers | ← responseCacheMiddleware |
 
 ### `engine/runtime-settings.ts` (10.0 KB, 117 lines)
 

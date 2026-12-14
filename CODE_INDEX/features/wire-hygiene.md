@@ -17,7 +17,7 @@ Rejects proxy HTML pages, raw HTTP header dumps, failure envelopes and low-entro
   - `routes/dispatch/degraded.ts`: `degradationMessage` (L18–33), `degradedMeta` (L53–75), `degradedSse` (L80–96), `degradedCompletion` (L100–115), `dominantKind` (L9–16), `DegradedOpts` (L37–49)
   - `engine/dispatch/upstream.ts`: `openUpstreamInner` (L138–270)
   - `ui/chat-persistence.js`: `wireHistory` (L288–291), `isRouterStatusMsg` (L286–287)
-  - `ui/core.js`: `cleanErrorText` (L202–208), `isHtmlResponse` (L192–195), `hasRawHttpHeaders` (L197–200)
+  - `ui/core.js`: `cleanErrorText` (L231–237), `isHtmlResponse` (L221–224), `hasRawHttpHeaders` (L226–229)
   - `engine/dispatch/failure.ts`: `classifyFailure` (L252–300), `makeFailure` (L124–163), `failureAdvice` (L418–430)
   - `routes/chat.ts`: `registerChat` (L24–125), `POST /v1/chat/completions` (L25–124)
   - `routes/chat/idle.ts`: `chatEventBody` (L412–443), `enrichChatError` (L72–92), `keepalive` (L363–408)
@@ -25,7 +25,7 @@ Rejects proxy HTML pages, raw HTTP header dumps, failure envelopes and low-entro
   - `engine/dispatch/exhaustion.ts`: `summarizeAttempts` (L94–106)
   - `ui/chat-error-info.js`: `errorFrameInfo` (L33–58)
   - `engine/dispatch/sse.ts`: `parseDeltas` (L286–360)
-- **Tests (40):**
+- **Tests (41):**
   - `tests/boost_upstream_test.mjs :: invalid model JSON produces a helpful error without echoing response text`
   - `tests/boost_upstream_test.mjs :: valid response still creates a bounded exact-anchor proposal`
   - `tests/chat_deadline_visibility_test.ts :: quiet SSE waits publish deadline frames without pulling the source twice`
@@ -54,6 +54,7 @@ Rejects proxy HTML pages, raw HTTP header dumps, failure envelopes and low-entro
   - `tests/chat_resume_resilience_test.ts :: resume client: health gate waits for lite health before spending an attempt`
   - `tests/chat_resume_resilience_test.ts :: resume client: parks after the window — checkpoint kept, state honest`
   - `tests/dispatch_test.ts :: reasoning-only completions are rejected rather than surfaced as assistant content`
+  - `tests/failing_messages_regression_test.ts :: msg: stream died silently / bare 502 — terminal error frame + [DONE], real error named`
   - `tests/provider_exhaustion_test.ts :: [ui] failover progress + exhaustion payload through real chat-stream consumer`
   - `tests/provider_intel_test.ts :: HTML-200 is failure class wrong_shape and fails over to next provider`
   - `tests/request_policy_test.ts :: only the upstream diagnostic is rejected, not legitimate TODO text`

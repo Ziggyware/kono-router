@@ -48,9 +48,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 ### `tests/tool_plane_streaming_test.ts` (4 tests)
 
-Covers: `chat-completions`, `tool-plane-core`, `pages-security`, `observability`, `upstream-dispatch`
+Covers: `chat-completions`, `tool-plane-core`, `pages-security`, `dashboard-shell`
 
 - L191 `assistant text streams before a tool-bearing generation finishes` → `chat-completions`, `tool-plane-core`, `pages-security`
-- L243 `streaming holds owned tool calls, reports them in-band, then streams the answer` → `tool-plane-core`, `chat-completions`, `observability`
-- L304 `streamed client tool calls still arrive as indexed deltas with finish_reason tool_calls` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L243 `streaming holds owned tool calls, reports them in-band, then streams the answer` → `tool-plane-core`, `chat-completions`, `dashboard-shell`
+- L304 `streamed client tool calls still arrive as indexed deltas with finish_reason tool_calls` → `chat-completions`, `tool-plane-core`, `pages-security`
 - L344 `a streaming round whose calls belong to the client is emitted buffered, not dropped` → `chat-completions`, `tool-plane-core`, `pages-security`

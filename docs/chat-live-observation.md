@@ -88,9 +88,9 @@ or 120s, clamped 5–900s; does **not** trip the provider breaker).
 
 ## Fix policy (implemented with this document)
 
-- Kono's middleware never 429s chat traffic (`POST /v1/chat/completions`,
-  `/v1/chat/runs/*`): no burst bucket, no free-tier rejection — dispatch
-  failover is the only rate-limit handling. Other /v1 routes unchanged.
+- Kono's middleware never 429s anything: no burst bucket, no free-tier
+  counter on any route (removed entirely) — dispatch failover is the only
+  rate-limit handling, and host-edge transients are retried client-side.
 - Per-tuple failure kinds travel from the hedge race to the tier logic, so
   rate-limited tuples are always re-allowed (bench-reset retry + tier-4 sweep)
   and never misclassified by a tier's dominant kind.

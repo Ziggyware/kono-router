@@ -28,9 +28,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `loadConversation` | function (async) | 62–73 | 616 | `async loadConversation(id)` | `chat-completions`, `dashboard-shell`, `tool-plane-core` | Parser.parse, switchChatSession, saveConv, renderThread, go, req +4 | uses: ?c, closeSheets, conv, go, renderThread, req, saveConv, switchChatSession |
 | `chatRail` | const | 74–74 | 26 | `chatRail = $("#chat-rail")` | `library-sync` | — | — |
 | `chatRailToggle` | const | 74–74 | 39 | `chatRailToggle = $("#chat-rail-toggle")` | `library-sync` | — | ← closeMobileChatRail |
-| `closeMobileChatRail` | function | 75–82 | 366 | `closeMobileChatRail()` | `chat-completions`, `workspace-studio`, `workspace-vfs` | store, chatRailToggle | uses: store |
+| `closeMobileChatRail` | function | 75–82 | 366 | `closeMobileChatRail()` | `chat-completions`, `workspace-studio`, `dashboard-shell` | store, chatRailToggle | uses: store |
 | `ghCfg` | function | 117–117 | 85 | `ghCfg()` | `library-sync`, `chat-completions`, `workspace-studio` | store | ← ghApi, ghLoad · uses: store |
-| `ghSave` | function | 118–118 | 224 | `ghSave()` | `chat-completions`, `workspace-studio`, `workspace-vfs` | $, store | uses: $, store |
+| `ghSave` | function | 118–118 | 224 | `ghSave()` | `chat-completions`, `workspace-studio`, `dashboard-shell` | $, store | uses: $, store |
 | `ghLoad` | function | 119–119 | 224 | `ghLoad()` | `library-sync`, `chat-completions`, `workspace-studio` | $, ghCfg | uses: $ |
 | `ghRepoValid` | arrow | 121–121 | 71 | `ghRepoValid = (repo)` | `library-sync` | — | — |
 | `ghPath` | arrow | 133–133 | 68 | `ghPath = (path)` | `workspace-studio`, `library-sync` | WspReplyCode.path | — |

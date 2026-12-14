@@ -4,12 +4,12 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
-- **Functions & symbols (84) by file:**
+- **Functions & symbols (83) by file:**
   - `engine/mesh/tools.ts`: `registerMeshTools` (L18–294)
   - `routes/tools.ts`: `TOOL_FLAVORS` (L30–30), `registerToolsRoutes` (L71–404), `GET /v1/tools` (L75–133), `POST /v1/tools/execute` (L170–264), `GET /v1/tools/disabled` (L353–386), `POST /v1/tools/forge` (L268–279), `filterDisabledWire` (L49–69), `DELETE /v1/tools/forge/:name` (L282–290), `POST /v1/tools/:name/disable` (L388–394), `POST /v1/tools/:name/enable` (L397–403), `POST /v1/tools/:name/evolve` (L309–312), `POST /v1/tools/:name/variants/:variant_id/promote` (L315–318), `GET /v1/tools/:name/parameter-defaults` (L139–147), `POST /v1/tools/:name/parameter-defaults` (L149–158), `DELETE /v1/tools/:name/parameter-defaults` (L160–168), `GET /v1/tools/:name/lineage` (L303–306), `POST /v1/tools/:name/pin` (L327–332), `TOOL_TIMEOUT_MAX_MS` (L36–36), `POST /v1/tools/:name/variants/:variant_id/retire` (L321–324), `GET /v1/tools/speciation` (L298–300), `GET /v1/storage/status` (L73–73)
   - `tools-text.ts`: `isPlainObject` (L10–12), `repairJsonText` (L21–218), `parseBarToolCalls` (L256–303), `parseTextToolCallsDetailed` (L320–351), `parseTextToolCalls` (L357–361), `parseInvokeBody` (L380–383), `parseElementBody` (L387–390), `parseAttributedBody` (L397–407), `parseCallBody` (L411–427), `parseFunctionBody` (L431–438), `textArgValue` (L307–313), `tagAttr` (L365–368), `parseInvokeList` (L372–376), `TEXT_CALL_OPENERS` (L231–231), `BAR_STRING_DELIM` (L254–254), `Json` (L6–6), `TextToolCall` (L235–235), `TextDialect` (L239–239), `DetailedTextToolCall` (L241–241)
   - `trace.ts`: `sessionHash` (L145–159), `startTrace` (L168–180)
-  - `ui/tools-speciation.js`: `spEnsureShell` (L7–46), `loadSpeciation` (L56–95), `spEvolve` (L225–234), `spPin` (L236–243), `spRetire` (L258–266), `spPromote` (L245–256), `spRenderKpis` (L97–114), `spRenderLineage` (L116–214), `spGate` (L48–54), `spRenderCycles` (L216–223)
+  - `ui/tools-speciation.js`: `spEnsureShell` (L7–46), `loadSpeciation` (L56–95), `spEvolve` (L225–234), `spPin` (L236–243), `spRetire` (L258–266), `spPromote` (L245–256), `spRenderKpis` (L97–114), `spRenderLineage` (L116–214), `spRenderCycles` (L216–223)
   - `ui/tools.js`: `loadTools` (L67–83), `renderTools` (L123–154), `tpRun` (L156–184), `enter.tools` (L306–306), `tpToggle` (L186–198), `tpVisible` (L88–97), `tpAdminStatus` (L228–244), `tpDetail` (L99–121), `toolList` (L13–13), `tpCalls` (L85–85), `exampleArgs` (L46–65), `toolCategoryOf` (L31–40), `TP_GROUPS` (L41–44), `toolSkills` (L13–13), `toolTotals` (L13–13), `toolAgent` (L13–13), `tpPct` (L86–86), `TOOL_EXAMPLES` (L18–18), `TOOL_SEEDS` (L19–29), `toolEnabled` (L14–14), `tpFilter` (L15–15), `tpOpen` (L16–16)
   - `engine/tool-settings.ts`: `effectiveToolParameters` (L31–47), `registerToolParameters` (L6–30)
   - `routes/chat/tool-display.ts`: `toolRoundDisplay` (L7–26)
@@ -17,7 +17,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `toolbox/compute/time.ts`: `parseInstant` (L95–113)
   - `ui/task-modes-components.js`: `toolCallPaths` (L123–131)
   - `ui/traces.js`: `trParseJson` (L69–74)
-  - `routes/traces.ts`: `registerTraces` (L10–57)
+  - `routes/traces.ts`: `registerTraces` (L10–66)
 - **Tests (104):**
   - `tests/tool_execution_hardening_test.ts :: argument salvage treats prototype-like keys as untrusted data`
   - `tests/tool_execution_hardening_test.ts :: native JSON arguments receive the same byte cap as serialized arguments`

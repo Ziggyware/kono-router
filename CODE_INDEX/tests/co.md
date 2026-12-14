@@ -106,7 +106,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 5 files.
 
 ### `tests/code_index_test.ts` (12 tests)
 
-Covers: `code-index`, `toolbox-builtins`, `chat-completions`, `tool-plane-core`
+Covers: `code-index`, `toolbox-builtins`, `dashboard-shell`, `chat-completions`
 
 - L30 `code index cache is fingerprint-verified and rebuilds only after source changes` → `code-index`
 - L61 `code index: covers every source file, callable, route and test case` → `code-index`
@@ -118,7 +118,7 @@ Covers: `code-index`, `toolbox-builtins`, `chat-completions`, `tool-plane-core`
 - L203 `embeddings: hybrid retrieval ranks the implementing symbol/file in top 5` → `code-index`, `toolbox-builtins`
 - L228 `agent briefs: overview, file, symbol, query --source and MCP tools respect ≤4096 UTF-8 bytes` → `code-index`
 - L259 `code index: unusedImports is empty across production modules and detects synthetic dead imports` → `code-index`
-- L276 `cli: index:check exits 1 on stale CODE_INDEX.md and --json respects byte budget` → `code-index`, `chat-completions`, `tool-plane-core`
+- L276 `cli: index:check exits 1 on stale CODE_INDEX.md and --json respects byte budget` → `code-index`, `dashboard-shell`, `chat-completions`
 - L314 `code index: committed CODE_INDEX.md + shards are fresh for current sources` → `code-index`
 
 ### `tests/compiler_test.ts` (9 tests)

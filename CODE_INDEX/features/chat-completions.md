@@ -72,26 +72,26 @@ OpenAI-compatible POST /v1/chat/completions (buffered JSON and SSE), message nor
   - `engine/specific-endpoints.ts` — primary feature of fetchModelIds
   - `ui/chat-render-questions.js` — primary feature of parseAskUserArgs
   - `ui/builder-brief.js` — primary feature of builderBriefCurrent
-- **Functions & symbols (818) and tests (725)** are split by file-name prefix so a small change only re-uploads one sub-shard:
-  - [`a.md`](chat-completions/a.md) — 2501 bytes
+- **Functions & symbols (824) and tests (742)** are split by file-name prefix so a small change only re-uploads one sub-shard:
+  - [`a.md`](chat-completions/a.md) — 2607 bytes
   - [`b.md`](chat-completions/b.md) — 2713 bytes
-  - [`c.md`](chat-completions/c.md) — 46378 bytes
-  - [`d.md`](chat-completions/d.md) — 5426 bytes
+  - [`c.md`](chat-completions/c.md) — 46463 bytes
+  - [`d.md`](chat-completions/d.md) — 5468 bytes
   - [`e.md`](chat-completions/e.md) — 5633 bytes
-  - [`f.md`](chat-completions/f.md) — 1944 bytes
+  - [`f.md`](chat-completions/f.md) — 3015 bytes
   - [`g.md`](chat-completions/g.md) — 476 bytes
   - [`h.md`](chat-completions/h.md) — 701 bytes
   - [`i.md`](chat-completions/i.md) — 2435 bytes
   - [`k.md`](chat-completions/k.md) — 645 bytes
   - [`l.md`](chat-completions/l.md) — 2523 bytes
-  - [`m.md`](chat-completions/m.md) — 1703 bytes
+  - [`m.md`](chat-completions/m.md) — 1659 bytes
   - [`n.md`](chat-completions/n.md) — 1090 bytes
   - [`o.md`](chat-completions/o.md) — 926 bytes
   - [`p.md`](chat-completions/p.md) — 4061 bytes
   - [`q.md`](chat-completions/q.md) — 611 bytes
-  - [`r.md`](chat-completions/r.md) — 9803 bytes
-  - [`s.md`](chat-completions/s.md) — 6475 bytes
+  - [`r.md`](chat-completions/r.md) — 10507 bytes
+  - [`s.md`](chat-completions/s.md) — 6821 bytes
   - [`t.md`](chat-completions/t.md) — 12879 bytes
   - [`u.md`](chat-completions/u.md) — 3732 bytes
-  - [`v.md`](chat-completions/v.md) — 1024 bytes
+  - [`v.md`](chat-completions/v.md) — 1074 bytes
   - [`w.md`](chat-completions/w.md) — 7313 bytes

@@ -82,7 +82,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 ### `tests/chat_settings_revamp_test.ts` (34 tests)
 
-Covers: `tool-plane-core`, `chat-completions`, `workspace-studio`, `dashboard-shell`, `agent-orchestration`, `agent-loop`, `upstream-dispatch`
+Covers: `tool-plane-core`, `chat-completions`, `workspace-studio`, `dashboard-shell`, `agent-orchestration`, `agent-loop`
 
 - L31 `revamp: timeout preferences are deleted from the schema` → `tool-plane-core`
 - L43 `revamp: req() hardcodes the 1800s wall clock; chatRequest has a fixed 180s silence guard` → —
@@ -110,11 +110,11 @@ Covers: `tool-plane-core`, `chat-completions`, `workspace-studio`, `dashboard-sh
 - L588 `revamp: req() aborts a hung non-chat request at the fixed 1800s wall clock` → `chat-completions`, `dashboard-shell`, `agent-orchestration`
 - L617 `revamp: a silent chat stream errors at the fixed 180s guard with plain language` → `chat-completions`, `dashboard-shell`, `agent-orchestration`
 - L642 `revamp: heartbeats reset the 180s silence guard; a stalled body aborts` → `chat-completions`, `dashboard-shell`, `agent-orchestration`
-- L1050 `complete: read-only mode sends the restricted kono_tools list and no tools:'auto'` → `chat-completions`, `tool-plane-core`, `workspace-studio`
+- L1050 `complete: read-only mode sends the restricted kono_tools list and no tools:'auto'` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
 - L1071 `complete: full mode sends tools:'auto' with derived rounds/gate and no restriction list` → `chat-completions`, `agent-loop`, `dashboard-shell`
-- L1088 `complete: derivation runs once even across a deadline continuation` → `chat-completions`, `tool-plane-core`, `workspace-studio`
+- L1088 `complete: derivation runs once even across a deadline continuation` → `chat-completions`, `dashboard-shell`, `tool-plane-core`
 - L1109 `complete: keep-working off sends kono_continue:false` → `chat-completions`, `dashboard-shell`, `agent-orchestration`
 - L1149 `packet B: PARAMS and defaults persist the new controls` → —
 - L1159 `packet B: chat-complete.js stays under the 24 KiB cohesive ceiling` → —
-- L1166 `packet B complete: modes, preamble and checks ride the request body` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
-- L1176 `packet B complete: preamble off sends kono_preamble:false; checks send as kono_tests` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L1166 `packet B complete: modes, preamble and checks ride the request body` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
+- L1176 `packet B complete: preamble off sends kono_preamble:false; checks send as kono_tests` → `chat-completions`, `tool-plane-core`, `dashboard-shell`

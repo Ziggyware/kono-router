@@ -7,7 +7,15 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
 - **Functions & symbols (3) by file:**
   - `engine/dispatch/failure.ts`: `classifyFailure` (L252–300), `preferFailure` (L331–371)
   - `routes/feedback.ts`: `POST /v1/feedback` (L20–70)
-- **Tests (11):**
+- **Tests (19):**
+  - `tests/failing_messages_regression_test.ts :: msg: 'Resume hit HTTP 502/503/429 retrying' — health-gated backoff, park-not-fail`
+  - `tests/failing_messages_regression_test.ts :: msg: HTML-200 provider page shown as content — wrong_shape, never content`
+  - `tests/failing_messages_regression_test.ts :: msg: admin password save bare 'error' — named errors, bootstrap + change work`
+  - `tests/failing_messages_regression_test.ts :: msg: backfill frozen at listed:100 scanned:1 — watchdog + heartbeat seams exist and fire`
+  - `tests/failing_messages_regression_test.ts :: msg: provider error surfaced early — exhaustion tries all, structured error names each`
+  - `tests/failing_messages_regression_test.ts :: msg: rows said 'task' / 'used fs_list' — descriptors describe what happened`
+  - `tests/failing_messages_regression_test.ts :: msg: stream died silently / bare 502 — terminal error frame + [DONE], real error named`
+  - `tests/failing_messages_regression_test.ts :: msg: traces screen too short + bare type names — full height, descriptors`
   - `tests/fastfail_repro_test.ts :: fastfail (a): single-line HTML page trickled mid-stream is poison within seconds of arrival`
   - `tests/fastfail_repro_test.ts :: fastfail (b): committed stream silent past KONO_UPSTREAM_SILENCE_BUDGET_MS aborts with TIMEOUT_UPSTREAM_SILENCE`
   - `tests/fastfail_repro_test.ts :: fastfail (c): SSE error envelope after commit errors fast with a classified frame, never hangs`

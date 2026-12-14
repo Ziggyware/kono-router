@@ -4,10 +4,10 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (13) by file:**
+- **Functions & symbols (14) by file:**
   - `routes/chat/dispatch.ts`: `createChatDispatch` (L24–333)
   - `routes/dispatch/degraded.ts`: `degradedCompletion` (L100–115), `degradationMessage` (L18–33)
-  - `tool-plane/disabled.ts`: `setToolDisabledDurable` (L159–201), `refreshDisabledTools` (L107–114)
+  - `tool-plane/disabled.ts`: `setToolDisabledDurable` (L159–201), `refreshDisabledTools` (L107–114), `refreshDisabledToolsFromKv` (L71–100)
   - `toolbox/compute/data.ts`: `dataTool` (L7–151)
   - `engine/deadline.ts`: `isUpstreamSilenceTimeout` (L170–173), `checkpointSaveTimeoutMs` (L197–199), `patchDecisionMs` (L208–210), `specificAttemptMs` (L270–272)
   - `host/decompose.ts`: `decompose` (L306–474)

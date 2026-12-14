@@ -42,8 +42,8 @@ $("#conn").onclick = () => {
 const KONO_SAVE_TEST_BACKOFF_MS = [1000, 2000, 5000, 10000, 15000];
 function saveTestCause(err) {
   if (err?.kind === "auth" || [401, 403].includes(err?.status)) return "auth rejected — check the key/secret";
-  if (err?.kind === "host-restart") return "host restarting/spinning up — settings saved; test again in a few seconds";
-  if (err?.kind === "rate-limit") return "host edge rate limit — settings saved; test again in a few seconds";
+  if (err?.kind === "host-restart") return "host unreachable after retries — settings saved; check the Router URL";
+  if (err?.kind === "rate-limit") return "host busy — settings saved; still unreachable after retries, check the Router URL";
   if (err?.kind === "network") return "router unreachable — check the Router URL; settings saved";
   if (err?.kind === "html" || err?.kind === "non-json") return "URL answered with a web page, not the API — check the Router URL; settings saved";
   return err?.message || "test failed — settings saved";

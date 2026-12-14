@@ -89,9 +89,9 @@ Covers: `chat-completions`, `tool-plane-core`, `shared-contracts`, `workspace-st
 
 ### `tests/chat_tool_rows_full_record_test.ts` (5 tests)
 
-Covers: `chat-completions`, `upstream-dispatch`, `tool-plane-core`, `workspace-studio`, `workspace-vfs`, `shared-contracts`
+Covers: `chat-completions`, `tool-plane-core`, `dashboard-shell`, `workspace-studio`, `workspace-vfs`, `shared-contracts`
 
-- L80 `packet H: checkpoint round-trip keeps all six fields incl. error and thinking` → `chat-completions`, `upstream-dispatch`, `tool-plane-core`
+- L80 `packet H: checkpoint round-trip keeps all six fields incl. error and thinking` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
 - L100 `packet H: saved run renders name, parameters, duration, result, error, thinking` → `chat-completions`, `workspace-studio`, `workspace-vfs`
 - L124 `packet H: legacy timing-only rows reconstruct from tool_calls + tool results` → `chat-completions`, `tool-plane-core`, `workspace-studio`
 - L141 `packet H: legacy rows with nothing to reconstruct get one honest line, no fake boxes` → `chat-completions`, `workspace-studio`, `workspace-vfs`

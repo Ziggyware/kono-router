@@ -101,13 +101,13 @@ Covers: `learning-kernel`, `tool-plane-core`, `routing-mesh`
 
 ### `tests/minimal_ui_test.mjs` (8 tests)
 
-Covers: `chat-completions`, `tool-plane-core`, `upstream-dispatch`, `workspace-vfs`, `library-sync`
+Covers: `chat-completions`, `tool-plane-core`, `dashboard-shell`, `workspace-vfs`, `library-sync`
 
 - L9 `removed views have no markup, navigation or loaded scripts` → —
 - L18 `workspace has one primary launcher instead of three duplicate entry points` → —
 - L24 `modified files flash their filename background in the tree` → —
 - L38 `editor textarea suppresses the focus outline vertical line` → —
-- L48 `preferences reject hostile persisted values and round-trip valid input` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L48 `preferences reject hostile persisted values and round-trip valid input` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
 - L65 `workspace keeps code and preview directly selectable and strips token identity bands` → `workspace-vfs`
 - L78 `chat history rail is hideable and GitHub sync guards branch and pull conflicts` → `library-sync`
 - L89 `message timestamps admit only representable integer dates` → —

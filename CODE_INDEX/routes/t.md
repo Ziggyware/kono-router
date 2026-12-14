@@ -12,7 +12,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 5 files.
 | `routes/chat/tool-names.ts` | 445 | 11 | 1 | `chat-completions` | — Exports: `clientToolNamesFrom` |
 | `routes/chat/turn-meta.ts` | 2516 | 50 | 3 | `chat-completions` | Per-turn metadata for chat setup (Packet B): acceptance checks, the // verifier derivation, and the one-line turn log. Pure helpers, split out // of routes/chat/setup.ts so that file stays under the 24 KB cohesive // ceiling the code-index architecture test enforces. Exports: `acceptanceChecks, hasVerifierFor, turnLogLine` |
 | `routes/tools.ts` | 19014 | 405 | 19 | `tool-plane-core` | routes/tools.ts — ToolsRoutes route registrations extracted from main.ts. // main.ts calls registerToolsRoutes() at the position of this area's first route, preserving registration order. Exports: `TOOL_FLAVORS, TOOL_TIMEOUT_MAX_MS, registerToolsRoutes` |
-| `routes/traces.ts` | 1978 | 58 | 4 | `observability` | routes/traces.ts — Traces route registrations extracted from main.ts. Exports: `registerTraces` |
+| `routes/traces.ts` | 2365 | 67 | 4 | `observability` | routes/traces.ts — Traces route registrations extracted from main.ts. Exports: `registerTraces` |
 
 ## Symbols
 
@@ -62,11 +62,11 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 5 files.
 | `POST /v1/tools/:name/disable` | route (async) | 388–394 | 457 | `honoApp.post("/v1/tools/:name/disable", …)` | `tool-plane-core`, `dashboard-shell` | bustResponseCache, canonicalDisabledName, setToolDisabledDurable, req | uses: bustResponseCache, canonicalDisabledName, setToolDisabledDurable |
 | `POST /v1/tools/:name/enable` | route (async) | 397–403 | 458 | `honoApp.post("/v1/tools/:name/enable", …)` | `tool-plane-core`, `dashboard-shell` | bustResponseCache, canonicalDisabledName, setToolDisabledDurable, req | uses: bustResponseCache, canonicalDisabledName, setToolDisabledDurable |
 
-### `routes/traces.ts` (1.9 KB, 58 lines)
+### `routes/traces.ts` (2.3 KB, 67 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `registerTraces` | function (exp) | 10–57 | 1507 | `registerTraces()` | `observability`, `tool-plane-core`, `chat-completions` | requireAdmin, operationalNumber, honoApp, getTrace, listTraces, subscribe +1 | uses: SSE_HEADERS, ?c, ?clampNum, ?ctrl, ?enc, getTrace, honoApp, listTraces |
-| `GET /v1/traces` | route | 14–17 | 196 | `honoApp.get("/v1/traces", …)` | `observability`, `dashboard-shell` | listTraces, req | uses: ?clampNum, listTraces |
-| `GET /v1/traces/live` | route | 21–50 | 884 | `honoApp.get("/v1/traces/live", …)` | `observability`, `shared-contracts`, `tool-plane-core` | operationalNumber, subscribe | uses: SSE_HEADERS, ?ctrl, operationalNumber, subscribe |
-| `GET /v1/traces/:id` | route | 53–56 | 194 | `honoApp.get("/v1/traces/:id", …)` | `observability`, `dashboard-shell` | getTrace, req | uses: getTrace |
+| `registerTraces` | function (exp) | 10–66 | 1887 | `registerTraces()` | `observability`, `tool-plane-core`, `chat-completions` | requireAdmin, operationalNumber, honoApp, getTrace, listTracesBounded, subscribe +1 | uses: SSE_HEADERS, ?c, ?clampNum, ?ctrl, ?enc, getTrace, honoApp, listTracesBounded |
+| `GET /v1/traces` | route | 14–26 | 576 | `honoApp.get("/v1/traces", …)` | `observability`, `dashboard-shell`, `tool-plane-core` | listTracesBounded, req | uses: ?clampNum, listTracesBounded |
+| `GET /v1/traces/live` | route | 30–59 | 884 | `honoApp.get("/v1/traces/live", …)` | `observability`, `shared-contracts`, `tool-plane-core` | operationalNumber, subscribe | uses: SSE_HEADERS, ?ctrl, operationalNumber, subscribe |
+| `GET /v1/traces/:id` | route | 62–65 | 194 | `honoApp.get("/v1/traces/:id", …)` | `observability`, `dashboard-shell` | getTrace, req | uses: getTrace |

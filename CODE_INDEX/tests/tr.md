@@ -97,7 +97,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 
 ### `tests/traces_grouping_test.ts` (9 tests)
 
-Covers: `chat-completions`, `dashboard-shell`, `tool-plane-core`, `pages-security`, `learning-kernel`, `upstream-dispatch`
+Covers: `chat-completions`, `dashboard-shell`, `tool-plane-core`, `pages-security`, `learning-kernel`
 
 - L126 `chat root and child spans carry the session hash; absent header stamps nothing` → `chat-completions`, `dashboard-shell`, `tool-plane-core`
 - L168 `x-nokey-session fallback hashes the same way; list newestUser truncates at 120 chars` → `chat-completions`, `dashboard-shell`, `tool-plane-core`
@@ -105,8 +105,8 @@ Covers: `chat-completions`, `dashboard-shell`, `tool-plane-core`, `pages-securit
 - L232 `tools.execute traces carry the hash with a session header and nothing without` → `pages-security`, `learning-kernel`, `chat-completions`
 - L269 `rag.http traces carry the hash with a session header and nothing without` → `pages-security`, `learning-kernel`, `chat-completions`
 - L301 `images.generations traces carry the hash with a session header and nothing without` → `pages-security`, `learning-kernel`, `chat-completions`
-- L338 `agent.compile traces carry the hash with a session header and nothing without` → `chat-completions`, `upstream-dispatch`, `tool-plane-core`
-- L377 `live SSE frames carry the session on child spans before any root-only view` → `chat-completions`, `tool-plane-core`, `pages-security`
+- L338 `agent.compile traces carry the hash with a session header and nothing without` → `chat-completions`, `tool-plane-core`, `pages-security`
+- L377 `live SSE frames carry the session on child spans before any root-only view` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
 - L418 `list ordering and limit behavior are unchanged (newest-first, limit respected)` → `chat-completions`, `dashboard-shell`, `tool-plane-core`
 
 ### `tests/traces_grouping_ui_test.ts` (23 tests)

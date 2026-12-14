@@ -4,12 +4,12 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (18) by file:**
+- **Functions & symbols (17) by file:**
   - `ui/media.js`: `enter.media` (L135–149), `renderGallery` (L119–125), `genMedia` (L92–110), `loadMediaPrefs` (L7–20), `saveMediaPrefs` (L21–31), `genOnce` (L53–91), `setMButtons` (L111–118), `imageSettings` (L37–48)
   - `ui/models-budget.js`: `updateModelHint` (L33–43), `estimatePromptTokens` (L6–10), `currentAutoCap` (L27–32), `chatTokenBudget` (L21–25)
   - `ui/models-picker.js`: `showModelResults` (L10–28), `chooseModel` (L30–37)
   - `ui/models.js`: `renderModelList` (L56–61)
-  - `main.ts`: `isGenuineInternalContinuation` (L85–91), `app` (L231–239)
+  - `main.ts`: `app` (L157–165)
   - `routes/protocols/mcp.ts`: `handleMcp` (L9–57)
 - **Tests (6):**
   - `tests/minimal_ui_test.mjs :: preferences reject hostile persisted values and round-trip valid input`

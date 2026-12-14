@@ -19,7 +19,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `ui/workspace-kit-harvest.js`: `kitSheetPrompt` (L158–175), `WspReplyCode.path` (L4–10), `kitHarvestReply` (L110–126)
   - `engine/dispatch/wire.ts`: `sanitizeUpstreamError` (L258–266)
   - `ui/workspace-layout.js`: `wsRunProject` (L246–298), `wspLayout` (L34–56)
-  - `ui/workspace-preview.js`: `wspAssemble` (L88–218), `wspRenderEntry` (L64–70), `wspEntry` (L58–63), `wspFetch` (L24–56)
+  - `ui/workspace-preview.js`: `wspAssemble` (L88–218), `wspRenderEntry` (L64–70), `wspFetch` (L24–56), `wspEntry` (L58–63)
   - `ui/workspace-kit-status.js`: `kitCreateTemplate` (L242–253), `kitRenderRecent` (L79–86), `fabShow` (L90–105)
   - `ui/workspace-read.js`: `wsReadScope` (L7–7), `wsReadFull` (L15–54)
 - **Tests (37):**

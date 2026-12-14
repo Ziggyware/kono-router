@@ -30,8 +30,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 5 files.
 | `selTech` | let | 88–88 | 36 | `selTech = DEFAULT_TECHNOLOGIES[0].id` | `workspace-studio` | — | — |
 | `appBuilderDrawer` | const | 90–90 | 43 | `appBuilderDrawer = $("#app-builder-drawer")` | `workspace-studio` | — | — |
 | `openAppBuilder` | function | 91–95 | 109 | `openAppBuilder()` | `workspace-studio` | renderAppBuilderLists | ← kitAction (ui/workspace-kit-tools.js) · uses: ?builderBriefOpen, ?openSheet |
-| `getSavedTechniques` | function | 97–99 | 76 | `getSavedTechniques()` | `workspace-studio`, `chat-completions`, `workspace-vfs` | store | ← renderAppBuilderLists · uses: store |
-| `getSavedTechnologies` | function | 100–102 | 72 | `getSavedTechnologies()` | `workspace-studio`, `chat-completions`, `workspace-vfs` | store | ← renderAppBuilderLists · uses: store |
+| `getSavedTechniques` | function | 97–99 | 76 | `getSavedTechniques()` | `workspace-studio`, `chat-completions`, `dashboard-shell` | store | ← renderAppBuilderLists · uses: store |
+| `getSavedTechnologies` | function | 100–102 | 72 | `getSavedTechnologies()` | `workspace-studio`, `chat-completions`, `dashboard-shell` | store | ← renderAppBuilderLists · uses: store |
 | `renderAppBuilderLists` | function | 104–133 | 1219 | `renderAppBuilderLists()` | `workspace-studio`, `chat-completions`, `workspace-vfs` | $, esc, getSavedTechniques, getSavedTechnologies | ← openAppBuilder · uses: $, esc, ?t |
 
 ### `ui/studio-generate.js` (13.1 KB, 178 lines)

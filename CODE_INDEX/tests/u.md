@@ -12,7 +12,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 | `tests/ui_preferences_view_test.mjs` | 3633 | 40 | 1 | — | — |
 | `tests/ui_quality_test.ts` | 11303 | 298 | 1 | `chat-completions` | Exercise the same budget helpers used by the workspace, not a copy. |
 | `tests/ui_src.ts` | 1424 | 30 | 3 | — | Reads a logical dashboard classic-script bundle (`ui/chat.js`, `ui/workspace-kit.js`, …) by concatenating its physical slices (`ui/<name>.js` + `ui/<name>-<part>.js`) in the exact `<script src="/ui/...">` order declared in `index.html`. Raw-source assertions and section-marker sl Exports: `readUiBundle, uiBundleSlices, uiScriptOrder` |
-| `tests/upstream_403_test.ts` | 19410 | 322 | 4 | `upstream-dispatch`, `learning-kernel` | — |
+| `tests/upstream_403_test.ts` | 19411 | 322 | 4 | `upstream-dispatch`, `learning-kernel` | — |
 | `tests/upstream_idle_regression_test.ts` | 4877 | 87 | 3 | `upstream-dispatch` | — |
 | `tests/upstream_timeout_test.ts` | 5809 | 123 | 2 | — | — |
 
@@ -88,7 +88,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 | `test: revoked OpenRouter key is sidelined across all tuples and OPENROUTER_API_KEY + OPENROUTER_API_KEYS are merged` | effect | 227–250 | 1570 | `test("revoked OpenRouter key is sidelined across all tuples and OPENROUTER_API_KEY + OPENROUTER_API_KEYS are merged", () => { clearKeyBenchesForTest(); const dead = "sk-or-v1-dead…` | `upstream-dispatch` | pickOpenRouterKey, classifyUpstreamHttpError, clearKeyBenchesForTest, keyDigest, noteBearerKeyFailure, selectHealthyKey +1 | uses: classifyUpstreamHttpError, clearKeyBenchesForTest, keyDigest, noteBearerKeyFailure, pickOpenRouterKey, selectHealthyKey |
 | `test: buildRotatedHeaders sends an honest API client UA, preserves provider UA overrides and auth` | effect | 252–264 | 866 | `test("buildRotatedHeaders sends an honest API client UA, preserves provider UA overrides and auth", () => { const prev = Deno.env.get("KONO_UPSTREAM_UA"); Deno.env.delete("KONO_UP…` | `pages-security` | assert, test, buildRotatedHeaders | uses: DEFAULT_UPSTREAM_UA, buildRotatedHeaders |
 | `test: end-to-end: moderation 403 wall degrades with content_policy + remediation and leaves endpoints unbenched for the next turn` | effect (async) | 266–301 | 2346 | `test("end-to-end: moderation 403 wall degrades with content_policy + remediation and leaves endpoints unbenched for the next turn", async () => { let phase: "moderation" \| "health…` | `chat-completions`, `dashboard-shell` | app, assert, jsonRes, sseRes, test, headers | uses: app, ?init |
-| `test: UI paints k.degradedNote in the message card and produces kind-specific headlines` | effect (async) | 303–321 | 1473 | `test("UI paints k.degradedNote in the message card and produces kind-specific headlines", async () => { const renderSrc = await readUiBundle("ui/chat-render.js"); assert(renderSrc…` | `chat-completions`, `wire-hygiene` | degradationMessage, readUiBundle, assert, test, enter.chat, degradedHeadline | uses: degradationMessage, readUiBundle |
+| `test: UI paints k.degradedNote in the message card and produces kind-specific headlines` | effect (async) | 303–321 | 1474 | `test("UI paints k.degradedNote in the message card and produces kind-specific headlines", async () => { const renderSrc = await readUiBundle("ui/chat-render.js"); assert(renderSrc…` | `chat-completions`, `wire-hygiene` | degradationMessage, readUiBundle, assert, test, enter.chat, degradedHeadline | uses: degradationMessage, readUiBundle |
 
 ### `tests/upstream_idle_regression_test.ts` (4.8 KB, 87 lines)
 
@@ -121,10 +121,10 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 
 ### `tests/ui_preferences_view_test.mjs` (2 tests)
 
-Covers: `chat-completions`, `workspace-vfs`, `workspace-studio`, `tool-plane-core`, `upstream-dispatch`
+Covers: `chat-completions`, `workspace-vfs`, `workspace-studio`, `dashboard-shell`, `tool-plane-core`
 
 - L23 `settings change live, validate, persist and reset by group` → `chat-completions`, `workspace-vfs`, `workspace-studio`
-- L35 `settings reject malformed persisted color, choices and bounds` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L35 `settings reject malformed persisted color, choices and bounds` → `dashboard-shell`, `chat-completions`, `tool-plane-core`
 
 ### `tests/ui_quality_test.ts` (8 tests)
 

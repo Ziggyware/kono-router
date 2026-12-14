@@ -6,4 +6,5 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
 
 - **Functions & symbols (6) by file:**
   - `toolbox/web/fetch.ts`: `httpFetch` (L83–182), `signalFor` (L30–33), `headerObject` (L35–43), `readCapped` (L45–81), `Fetched` (L9–18), `FetchOpts` (L20–28)
-- **Tests (0):**
+- **Tests (1):**
+  - `tests/failing_messages_regression_test.ts :: msg: rows said 'task' / 'used fs_list' — descriptors describe what happened`

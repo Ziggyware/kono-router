@@ -8,11 +8,11 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `routes/dispatch/hedge.ts` | 15539 | 345 | 2 | `upstream-dispatch` | — Exports: `Dispatched, ESCALATION_POLICY, HEDGE, HedgeAttemptEvent, HedgeHooks, HedgePolicy, SWEEP_POLICY, WIDE_POLICY`… |
+| `routes/dispatch/hedge.ts` | 15861 | 352 | 2 | `upstream-dispatch` | — Exports: `Dispatched, ESCALATION_POLICY, HEDGE, HedgeAttemptEvent, HedgeHooks, HedgePolicy, SWEEP_POLICY, WIDE_POLICY`… |
 
 ## Symbols
 
-### `routes/dispatch/hedge.ts` (15.2 KB, 345 lines)
+### `routes/dispatch/hedge.ts` (15.5 KB, 352 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -25,4 +25,4 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | `Dispatched` | interface (exp) | 107–112 | 177 | `interface Dispatched` | `upstream-dispatch` | — | — |
 | `HedgeAttemptEvent` | interface (exp) | 119–125 | 163 | `interface HedgeAttemptEvent` | `upstream-dispatch` | — | — |
 | `HedgeHooks` | interface (exp) | 127–136 | 464 | `interface HedgeHooks` | `upstream-dispatch` | — | — |
-| `hedgedDispatch` | function (exp async) | 138–344 | 9870 | `async hedgedDispatch(order: ScoredCandidate[], mode: RoutingMode, messages: Array<{ role: string; content: unknown }>, options: CompletionOptions, master: AbortSignal, tried: Set<…` | `upstream-dispatch`, `chat-completions`, `learning-kernel` | hedgeDelayMs, killCeilMs, killFloorMs, classifyFailure, preferFailure, shapeFromDeltas +11 | ← createChatDispatch (routes/chat/dispatch.ts), test: hedged top-K race: first correct-shape wins, wrong-shape fast loser fails over, losers scored (tests/provider_intel_test.ts) · uses: ?a, ?attempt, ?c, ?cand, classifyFailure, ?ctrl, ?err, errText |
+| `hedgedDispatch` | function (exp async) | 138–351 | 10192 | `async hedgedDispatch(order: ScoredCandidate[], mode: RoutingMode, messages: Array<{ role: string; content: unknown }>, options: CompletionOptions, master: AbortSignal, tried: Set<…` | `upstream-dispatch`, `chat-completions`, `learning-kernel` | hedgeDelayMs, killCeilMs, killFloorMs, classifyFailure, preferFailure, shapeFromDeltas +12 | ← createChatDispatch (routes/chat/dispatch.ts), test: hedged top-K race: first correct-shape wins, wrong-shape fast loser fails over, losers scored (tests/provider_intel_test.ts) · uses: ?a, ?attempt, ?c, ?cand, classifyFailure, ?ctrl, ?err, errText |

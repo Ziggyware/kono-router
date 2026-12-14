@@ -118,7 +118,7 @@ Covers: `tool-plane-core`, `speciation`, `pages-security`, `persistence`, `chat-
 Covers: `persistence`, `chat-completions`, `tool-plane-core`, `speciation`, `pages-security`
 
 - L60 `bootstrap: first password saves with router key, then unlocks admin routes` → `persistence`, `chat-completions`, `tool-plane-core`
-- L98 `change requires the current password; wrong current changes nothing` → `persistence`, `speciation`, `chat-completions`
+- L98 `change requires the current password; wrong current changes nothing` → `persistence`, `chat-completions`, `speciation`
 - L125 `env ADMIN_SECRET: trailing whitespace no longer rejects the correct password` → `pages-security`, `chat-completions`, `tool-plane-core`
 
 ### `tests/agent_protocols_test.ts` (16 tests)

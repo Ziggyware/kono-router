@@ -44,13 +44,13 @@ First-class tool registry, vendor wire projections (OpenAI/Anthropic/Gemini), gr
   - `ui/tools-workbench.js` — primary module
   - `routes/dispatch/guard.ts` — primary feature of declaredToolNames
   - `engine/tool-settings.ts` — primary feature of registerToolParameters
-- **Functions & symbols (470) and tests (456)** are split by file-name prefix so a small change only re-uploads one sub-shard:
+- **Functions & symbols (469) and tests (460)** are split by file-name prefix so a small change only re-uploads one sub-shard:
   - [`a.md`](tool-plane-core/a.md) — 1917 bytes
   - [`b.md`](tool-plane-core/b.md) — 2320 bytes
-  - [`c.md`](tool-plane-core/c.md) — 16201 bytes
+  - [`c.md`](tool-plane-core/c.md) — 16087 bytes
   - [`d.md`](tool-plane-core/d.md) — 4649 bytes
   - [`e.md`](tool-plane-core/e.md) — 3137 bytes
-  - [`f.md`](tool-plane-core/f.md) — 2676 bytes
+  - [`f.md`](tool-plane-core/f.md) — 3065 bytes
   - [`g.md`](tool-plane-core/g.md) — 914 bytes
   - [`h.md`](tool-plane-core/h.md) — 1242 bytes
   - [`i.md`](tool-plane-core/i.md) — 1277 bytes
@@ -62,8 +62,8 @@ First-class tool registry, vendor wire projections (OpenAI/Anthropic/Gemini), gr
   - [`o.md`](tool-plane-core/o.md) — 1087 bytes
   - [`p.md`](tool-plane-core/p.md) — 2557 bytes
   - [`r.md`](tool-plane-core/r.md) — 7357 bytes
-  - [`s.md`](tool-plane-core/s.md) — 4185 bytes
-  - [`t.md`](tool-plane-core/t.md) — 14864 bytes
+  - [`s.md`](tool-plane-core/s.md) — 4383 bytes
+  - [`t.md`](tool-plane-core/t.md) — 14843 bytes
   - [`u.md`](tool-plane-core/u.md) — 1122 bytes
   - [`v.md`](tool-plane-core/v.md) — 986 bytes
   - [`w.md`](tool-plane-core/w.md) — 4903 bytes

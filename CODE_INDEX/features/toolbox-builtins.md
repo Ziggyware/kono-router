@@ -94,13 +94,13 @@ Dependency-free built-in tools across compute, web/files, memory, RAG, vector se
   - `toolbox/memory.ts` — primary module
   - `toolbox/testing.ts` — primary module
   - `toolbox/web.ts` — primary module
-- **Functions & symbols (817) and tests (184)** are split by file-name prefix so a small change only re-uploads one sub-shard:
+- **Functions & symbols (816) and tests (185)** are split by file-name prefix so a small change only re-uploads one sub-shard:
   - [`a.md`](toolbox-builtins/a.md) — 1699 bytes
   - [`b.md`](toolbox-builtins/b.md) — 1232 bytes
-  - [`c.md`](toolbox-builtins/c.md) — 4919 bytes
+  - [`c.md`](toolbox-builtins/c.md) — 4893 bytes
   - [`d.md`](toolbox-builtins/d.md) — 1206 bytes
   - [`e.md`](toolbox-builtins/e.md) — 2012 bytes
-  - [`f.md`](toolbox-builtins/f.md) — 562 bytes
+  - [`f.md`](toolbox-builtins/f.md) — 691 bytes
   - [`g.md`](toolbox-builtins/g.md) — 496 bytes
   - [`i.md`](toolbox-builtins/i.md) — 494 bytes
   - [`j.md`](toolbox-builtins/j.md) — 594 bytes

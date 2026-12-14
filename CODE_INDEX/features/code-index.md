@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 TypeScript-AST symbol/route/feature extractor, classic-script load-order and SCC cycle analyser, local feature-hashing + BM25 hybrid embeddings, budgeted ≤4 KB LLM slice CLI and generated CODE_INDEX.md.
 
 - **Entry points:** `deno task index`, `deno task idx query <text>`, `deno task idx symbol <id>`
-- **Related features:** `chat-completions`, `workspace-studio`, `tool-plane-core`, `shared-contracts`, `agent-orchestration`
+- **Related features:** `chat-completions`, `workspace-studio`, `tool-plane-core`, `agent-orchestration`, `toolbox-builtins`
 - **Files (15):**
   - `code-index/build.ts` — primary module
   - `code-index/cli.ts` — primary module

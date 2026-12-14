@@ -24,7 +24,7 @@ Mobile/desktop Studio kit: programming-intent auto-open, dock/panel switching, l
   - `ui/library-intel.js` — primary feature of analyzeWorkspace
   - `ui/boost-events.js` — primary feature of globalThis.boostConfigureScope
 - **Functions & symbols (368) by file:**
-  - `ui/core.js`: `esc` (L4–4), `store` (L8–12), `toast` (L71–75), `$$` (L3–3)
+  - `ui/core.js`: `esc` (L4–4), `store` (L8–12), `toast` (L86–90), `$$` (L3–3)
   - `ui/editor-completion.js`: `editorCompletionAttach` (L2–137)
   - `ui/editor-ctx-menu.js`: `editorCtxAttach` (L4–388), `editorCtxAttach.runAction` (L181–324), `editorCtxAttach.openMenu` (L30–45), `editorCtxAttach.quickFixMenu` (L325–359), `editorCtxAttach.previewPlan` (L110–133), `editorCtxAttach.aiAction` (L360–375), `editorCtxAttach.applyPlan` (L134–171), `editorCtxAttach.menuContext` (L46–58)
   - `ui/library-intel.js`: `analyzeWorkspace` (L6–67), `openWorkspace` (L73–82), `wsDrawerOpen` (L85–91), `wsOpenAny` (L84–84)
@@ -90,7 +90,7 @@ Mobile/desktop Studio kit: programming-intent auto-open, dock/panel switching, l
   - `code-index/mcp.ts`: `resolveIndexedFile` (L84–89), `codeDependencies` (L91–139)
   - `code-index/shards.ts`: `shardDirOf` (L52–55), `shardKeyOf` (L150–153)
   - `compiler/refs.ts`: `lookup` (L21–27)
-  - `engine/core.ts`: `isServiceJsonFile` (L134–138)
+  - `engine/core.ts`: `isServiceJsonFile` (L138–142)
   - `engine/tool-settings.ts`: `registerToolParameters` (L6–30)
   - `host/execute/refs.ts`: `pathGet` (L23–41)
   - `scripts/audit-timings.ts`: `walk` (L5–21)
@@ -107,7 +107,7 @@ Mobile/desktop Studio kit: programming-intent auto-open, dock/panel switching, l
   - `ui/improvement-db.js`: `improvementStore` (L22–36)
   - `ui/core-shell.js`: `current` (L5–5)
   - `ui/chat-stream.js`: `streamInto` (L13–209)
-- **Tests (98):**
+- **Tests (96):**
   - `tests/anchor_short_file_test.ts :: reply harvesting includes tiny single-line files and their adjacent filenames`
   - `tests/builder_brief_test.mjs :: delayed load never overwrites edits or another chat`
   - `tests/chat_activity_test.mjs :: F6: second cutoff during a resume surfaces instead of ending silently`
@@ -125,8 +125,6 @@ Mobile/desktop Studio kit: programming-intent auto-open, dock/panel switching, l
   - `tests/chat_settings_packet_c_test.ts :: packet C: extractPathsFromText finds repo paths in prose, ignores bare names`
   - `tests/chat_settings_packet_c_test.ts :: packet C: normalizeComponentModes drops unknown features and modes`
   - `tests/chat_settings_packet_c_test.ts :: packet C: toolCallPaths extracts file args from tool calls`
-  - `tests/chat_settings_revamp_test.ts :: complete: derivation runs once even across a deadline continuation`
-  - `tests/chat_settings_revamp_test.ts :: complete: read-only mode sends the restricted kono_tools list and no tools:'auto'`
   - `tests/chat_settings_revamp_test.ts :: modes: Find+Fix yields union tools + strictest verify + deepest work style, directives in selection order`
   - `tests/chat_settings_revamp_test.ts :: modes: Improve+Make tests yields ONE gate configuration, not two`
   - `tests/chat_settings_revamp_test.ts :: modes: Refactor vs Improve and Document vs Design are enforcement-identical by design`

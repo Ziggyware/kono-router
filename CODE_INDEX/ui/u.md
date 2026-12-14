@@ -8,41 +8,11 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#50 ui/ui2.js` | 7959 | 174 | 11 | `dashboard-shell` | // UI v2 — theme, mobile shell, responsive tables, request progress // Provides globals: `FOCUSABLE, MQ_MOBILE, REDUCED, THEME_SEQ, VIEW_META, closeSheets, cvar, cycleTheme`… |
 | `#51 ui/ui2-nav.js` | 7527 | 177 | 9 | `dashboard-shell` | — Provides globals: `PRIMARY, activeCustomOverlay, annotate, booted, canVT, goBase, jumpBtn, jumpState`… |
 | `#52 ui/ui2-notches.js` | 8802 | 182 | 12 | `dashboard-shell` | // One mechanism for every collapsible control panel. A panel declares the side // it sits on (data-fold), its name (data-fold-label) and optionally the // splitter beside it (data-fold-split = prev\|next), hidden while folded. Provides globals: `askNotch, closeNotch, foldKey, foldMount, foldSet, foldToggle, folds, mountNotches`… |
+| `#56 ui/ui2.js` | 7322 | 166 | 11 | `dashboard-shell` | // UI v2 — theme, mobile shell, responsive tables, request progress // Provides globals: `FOCUSABLE, MQ_MOBILE, REDUCED, THEME_SEQ, VIEW_META, closeSheets, cvar, cycleTheme`… |
 
 ## Symbols
-
-### `ui/ui2.js` (7.8 KB, 174 lines)
-
-| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
-| --- | --- | --- | ---: | --- | --- | --- | --- |
-| `REDUCED` | const | 4–4 | 64 | `REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches` | `dashboard-shell` | — | — |
-| `MQ_MOBILE` | const | 5–5 | 44 | `MQ_MOBILE = matchMedia("(max-width: 860px)")` | `dashboard-shell` | — | — |
-| `cvar` | arrow | 6–6 | 100 | `cvar = (n, f = "#888")` | `dashboard-shell` | — | ← paintTheme |
-| `THEME_SEQ` | const | 9–9 | 37 | `THEME_SEQ = ["auto", "dark", "light"]` | `dashboard-shell` | — | ← cycleTheme |
-| `themePref` | let | 10–10 | 80 | `themePref = THEME_SEQ.includes(store.get("theme")) ? store.get("theme") : "auto"` | `dashboard-shell` | — | — |
-| `themeResolved` | arrow | 11–11 | 114 | `themeResolved = (p)` | `dashboard-shell` | — | ← paintTheme |
-| `paintTheme` | function | 12–24 | 550 | `paintTheme()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, cvar, themeResolved | ← cycleTheme · uses: $ |
-| `cycleTheme` | function | 25–30 | 188 | `cycleTheme()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | store, toast, THEME_SEQ, paintTheme | uses: store, toast |
-| `progBar` | const | 33–33 | 20 | `progBar = $("#prog")` | `dashboard-shell` | — | — |
-| `reqBase` | const | 34–34 | 13 | `reqBase = req` | `dashboard-shell` | — | — |
-| `inflight` | let | 35–35 | 12 | `inflight = 0` | `dashboard-shell` | — | — |
-| `progTimer` | let | 35–35 | 13 | `progTimer = 0` | `dashboard-shell` | — | — |
-| `VIEW_META` | const | 47–52 | 240 | `VIEW_META = [ ["chat", "Chat", "Stream completions", "#i-chat"], ["media", "Media", "Image generation…` | `dashboard-shell` | — | — |
-| `scrim` | const | 58–58 | 19 | `scrim = $("#scrim")` | `dashboard-shell` | — | — |
-| `moreSheet` | const | 58–58 | 22 | `moreSheet = $("#more")` | `dashboard-shell` | — | — |
-| `side` | const | 58–58 | 17 | `side = $("#side")` | `dashboard-shell` | — | — |
-| `FOCUSABLE` | const | 59–59 | 172 | `FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not(…` | `dashboard-shell` | — | — |
-| `overlayReturnFocus` | let | 60–60 | 25 | `overlayReturnFocus = null` | `dashboard-shell` | — | — |
-| `refreshOverlays` | function | 61–65 | 179 | `refreshOverlays()` | `dashboard-shell`, `workspace-studio`, `chat-completions` | $ | ← closeSheets, openSheet · uses: $ |
-| `rememberOverlayTrigger` | function | 66–69 | 162 | `rememberOverlayTrigger()` | `dashboard-shell` | — | ← openSheet |
-| `focusOverlay` | function | 70–73 | 195 | `focusOverlay(el)` | `dashboard-shell`, `workspace-studio`, `workspace-vfs` | FakeEl.focus | ← openSheet |
-| `restoreOverlayFocus` | function | 74–78 | 191 | `restoreOverlayFocus()` | `dashboard-shell`, `workspace-vfs`, `workspace-studio` | FakeEl.focus | ← closeSheets |
-| `openSheet` | function | 79–87 | 263 | `openSheet(el)` | `dashboard-shell`, `workspace-studio`, `workspace-vfs` | $, closeSheets, focusOverlay, refreshOverlays, rememberOverlayTrigger | ← wsDrawerOpen (ui/library-intel.js), kitFileMenu (ui/workspace-kit-harvest.js), kitSheetPrompt (ui/workspace-kit-harvest.js) · uses: $ |
-| `closeSheets` | function | 88–97 | 512 | `closeSheets({ restoreFocus = true } = {})` | `dashboard-shell`, `chat-completions`, `workspace-studio` | closeSettings, $$, refreshOverlays, restoreOverlayFocus | ← openWorkspace (ui/library-intel.js), loadConversation (ui/library.js), openSheet, stagePrompt (ui/workspace-kit-editor.js) +1 · uses: $$, closeSettings, ?wsWatch |
-| `side.onclick` | method | 102–121 | 1003 | `side.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; if (b.closest("#model-results")) return; if (b.dataset.settingsTarget) { const target = document.getE…` | `dashboard-shell`, `chat-completions`, `workspace-vfs` | FakeEl.click, closeSettings, openChangelog, setDensity, setTheme, $ +1 | uses: $, $$, closeSettings, ?item, openChangelog, ?openKeys, setDensity, setTheme |
 
 ### `ui/ui2-nav.js` (7.4 KB, 177 lines)
 
@@ -86,3 +56,33 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `openNotch` | function | 108–128 | 971 | `openNotch(field)` | `dashboard-shell`, `workspace-vfs`, `workspace-studio` | FakeEl.focus, $, notchLabel | ← mountNotches · uses: $ |
 | `closeNotch` | function | 130–133 | 84 | `closeNotch()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $ | uses: $ |
 | `askNotch` | function (async) | 135–166 | 1822 | `async askNotch()` | `dashboard-shell`, `chat-completions`, `workspace-vfs` | $, cleanErrorText, req, notchLabel | uses: $, KONO_CONFIG, cleanErrorText, req |
+
+### `ui/ui2.js` (7.2 KB, 166 lines)
+
+| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
+| --- | --- | --- | ---: | --- | --- | --- | --- |
+| `REDUCED` | const | 4–4 | 64 | `REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches` | `dashboard-shell` | — | — |
+| `MQ_MOBILE` | const | 5–5 | 44 | `MQ_MOBILE = matchMedia("(max-width: 860px)")` | `dashboard-shell` | — | — |
+| `cvar` | arrow | 6–6 | 100 | `cvar = (n, f = "#888")` | `dashboard-shell` | — | ← paintTheme |
+| `THEME_SEQ` | const | 9–9 | 37 | `THEME_SEQ = ["auto", "dark", "light"]` | `dashboard-shell` | — | ← cycleTheme |
+| `themePref` | let | 10–10 | 80 | `themePref = THEME_SEQ.includes(store.get("theme")) ? store.get("theme") : "auto"` | `dashboard-shell` | — | — |
+| `themeResolved` | arrow | 11–11 | 114 | `themeResolved = (p)` | `dashboard-shell` | — | ← paintTheme |
+| `paintTheme` | function | 12–24 | 550 | `paintTheme()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, cvar, themeResolved | ← cycleTheme · uses: $ |
+| `cycleTheme` | function | 25–30 | 188 | `cycleTheme()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | store, toast, THEME_SEQ, paintTheme | uses: store, toast |
+| `progBar` | const | 33–33 | 20 | `progBar = $("#prog")` | `dashboard-shell` | — | — |
+| `reqBase` | const | 34–34 | 13 | `reqBase = req` | `dashboard-shell` | — | — |
+| `inflight` | let | 35–35 | 12 | `inflight = 0` | `dashboard-shell` | — | — |
+| `progTimer` | let | 35–35 | 13 | `progTimer = 0` | `dashboard-shell` | — | — |
+| `VIEW_META` | const | 47–52 | 240 | `VIEW_META = [ ["chat", "Chat", "Stream completions", "#i-chat"], ["media", "Media", "Image generation…` | `dashboard-shell` | — | — |
+| `scrim` | const | 58–58 | 19 | `scrim = $("#scrim")` | `dashboard-shell` | — | — |
+| `moreSheet` | const | 58–58 | 22 | `moreSheet = $("#more")` | `dashboard-shell` | — | — |
+| `side` | const | 58–58 | 17 | `side = $("#side")` | `dashboard-shell` | — | — |
+| `FOCUSABLE` | const | 59–59 | 172 | `FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not(…` | `dashboard-shell` | — | — |
+| `overlayReturnFocus` | let | 60–60 | 25 | `overlayReturnFocus = null` | `dashboard-shell` | — | — |
+| `refreshOverlays` | function | 61–65 | 179 | `refreshOverlays()` | `dashboard-shell`, `workspace-studio`, `chat-completions` | $ | ← closeSheets, openSheet · uses: $ |
+| `rememberOverlayTrigger` | function | 66–69 | 162 | `rememberOverlayTrigger()` | `dashboard-shell` | — | ← openSheet |
+| `focusOverlay` | function | 70–73 | 195 | `focusOverlay(el)` | `dashboard-shell`, `workspace-studio`, `workspace-vfs` | FakeEl.focus | ← openSheet |
+| `restoreOverlayFocus` | function | 74–78 | 191 | `restoreOverlayFocus()` | `dashboard-shell`, `workspace-vfs`, `workspace-studio` | FakeEl.focus | ← closeSheets |
+| `openSheet` | function | 79–87 | 263 | `openSheet(el)` | `dashboard-shell`, `workspace-studio`, `workspace-vfs` | $, closeSheets, focusOverlay, refreshOverlays, rememberOverlayTrigger | ← wsDrawerOpen (ui/library-intel.js), kitFileMenu (ui/workspace-kit-harvest.js), kitSheetPrompt (ui/workspace-kit-harvest.js) · uses: $ |
+| `closeSheets` | function | 88–97 | 512 | `closeSheets({ restoreFocus = true } = {})` | `dashboard-shell`, `chat-completions`, `workspace-studio` | closeSettings, $$, refreshOverlays, restoreOverlayFocus | ← openWorkspace (ui/library-intel.js), loadConversation (ui/library.js), openSheet, stagePrompt (ui/workspace-kit-editor.js) +1 · uses: $$, closeSettings, ?wsWatch |
+| `side.onclick` | method | 102–121 | 1003 | `side.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; if (b.closest("#model-results")) return; if (b.dataset.settingsTarget) { const target = document.getE…` | `dashboard-shell`, `chat-completions`, `workspace-vfs` | FakeEl.click, closeSettings, openChangelog, setDensity, setTheme, $ +1 | uses: $, $$, closeSettings, ?item, openChangelog, ?openKeys, setDensity, setTheme |

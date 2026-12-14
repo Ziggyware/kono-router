@@ -93,20 +93,20 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 6 files.
 
 ### `tests/pages_test.ts` (4 tests)
 
-Covers: `pages-security`, `chat-completions`, `dashboard-shell`, `tool-plane-core`, `upstream-dispatch`
+Covers: `pages-security`, `chat-completions`, `dashboard-shell`, `tool-plane-core`
 
 - L11 `admin, docs, openapi are served without auth` → `pages-security`, `chat-completions`, `dashboard-shell`
 - L22 `GET / serves the index page with a <main> landmark` → `chat-completions`, `dashboard-shell`, `pages-security`
-- L30 `openapi paths match registered routes` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
-- L45 `OpenAPI documents bounded chat and image-generation options` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L30 `openapi paths match registered routes` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
+- L45 `OpenAPI documents bounded chat and image-generation options` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
 
 ### `tests/peer_bridge_test.ts` (4 tests)
 
-Covers: `chat-completions`, `tool-plane-core`, `toolbox-builtins`, `speciation`, `upstream-dispatch`
+Covers: `chat-completions`, `tool-plane-core`, `toolbox-builtins`, `speciation`, `dashboard-shell`
 
 - L4 `peer config allows only explicit endpoints and token env names` → `chat-completions`, `tool-plane-core`, `toolbox-builtins`
 - L11 `admin peer bridge uses configured endpoint and verifies RPC identity` → `tool-plane-core`, `chat-completions`, `speciation`
-- L42 `configured MCP session initializes, calls, and cleans up even on errors` → `tool-plane-core`, `chat-completions`, `upstream-dispatch`
+- L42 `configured MCP session initializes, calls, and cleans up even on errors` → `tool-plane-core`, `chat-completions`, `dashboard-shell`
 - L70 `MCP streamable HTTP accepts bounded events and stops at the RPC result` → `chat-completions`, `tool-plane-core`, `speciation`
 
 ### `tests/provider_exhaustion_test.ts` (8 tests)
@@ -119,7 +119,7 @@ Covers: `chat-completions`, `upstream-dispatch`, `learning-kernel`, `routing-mes
 - L108 `circuit-breaker skips get a final sweep before any error` → `upstream-dispatch`, `chat-completions`, `routing-mesh`
 - L123 `deadline bounds exhaustion and names untried providers` → `chat-completions`, `upstream-dispatch`
 - L146 `mid-stream death: pre-commit failover, post-commit resume, every class` → `chat-completions`, `upstream-dispatch`
-- L161 `exhaustion error frame carries provider_attempts + exhausted flag` → `chat-completions`, `upstream-dispatch`, `tool-plane-core`
+- L161 `exhaustion error frame carries provider_attempts + exhausted flag` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
 - L175 `[ui] failover progress + exhaustion payload through real chat-stream consumer` → `chat-completions`, `dashboard-shell`, `wire-hygiene`
 
 ### `tests/provider_intel_test.ts` (8 tests)

@@ -378,11 +378,10 @@ test("runs: list dedupes identical resumable payloads (retry pile collapses to t
   assert(!ids.includes(dup1) && !ids.includes(dup2), "older identical duplicates are collapsed");
 });
 
-test("ratelimit: kono never rate-limits chat traffic; other routes keep the bucket", async () => {
-  // Chat completions and run resumes are exempt from kono's own burst
-  // bucket for every caller: a 429 there can never be answered by trying
-  // a different model, and upstream rate limits are handled inside
-  // dispatch by failing over. Other /v1 routes keep the bucket.
+test("ratelimit: kono never rate-limits anything — exhausted bucket still serves anon + chat", async () => {
+  // No burst bucket, no free-tier counter anywhere in the /v1 gate:
+  // even with the legacy bucket drained for this IP, anonymous and
+  // chat traffic are served (auth checks still apply).
   const before = Deno.env.get("ROUTER_API_KEY");
   Deno.env.set("ROUTER_API_KEY", "ratelimit-test-key");
   try {
@@ -393,7 +392,7 @@ test("ratelimit: kono never rate-limits chat traffic; other routes keep the buck
     const anon = await app.fetch(new Request("https://router.test/v1/chat/runs", {
       headers: { "cf-connecting-ip": ip },
     }));
-    assertEq(anon.status, 429, "anonymous request still hits the exhausted bucket");
+    assertEq(anon.status, 200, "anonymous request is never bucket-limited");
 
     const authed = await app.fetch(new Request("https://router.test/v1/chat/runs", {
       headers: { "cf-connecting-ip": ip, authorization: "Bearer ratelimit-test-key" },

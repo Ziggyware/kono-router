@@ -8,16 +8,16 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 6 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `tests/chat_resume_resilience_test.ts` | 19042 | 486 | 11 | `chat-completions` | — |
+| `tests/chat_resume_resilience_test.ts` | 18742 | 481 | 11 | `chat-completions` | — |
 | `tests/chat_resume_save_timeout_test.ts` | 10410 | 233 | 7 | `chat-completions` | — |
 | `tests/chat_resume_test.ts` | 9645 | 181 | 3 | `chat-completions` | — |
 | `tests/chat_run_state_test.ts` | 4210 | 96 | 1 | `chat-completions` | Acceptance tests — chat run-state machine (visibility-and-control packet). // // The server derives ONE canonical run state from data it already has // (routing snapshot, upstream read-idle monitor, lifetime usable-output // flag, loop phase). |
 | `tests/chat_runs_list_pagination_test.ts` | 3171 | 90 | 3 | — | Regression test — the runs list must find the caller's runs no matter how large the checkpoint store grows. The endpoint used to fetch one bounded page (500 rows) and filter in memory; with ~1,300 rows in a shared test store the caller's fresh runs fell outside the fetched page a |
-| `tests/chat_runs_resume_test.ts` | 26386 | 511 | 8 | `chat-completions` | — |
+| `tests/chat_runs_resume_test.ts` | 26305 | 510 | 8 | `chat-completions` | — |
 
 ## Symbols
 
-### `tests/chat_resume_resilience_test.ts` (18.6 KB, 486 lines)
+### `tests/chat_resume_resilience_test.ts` (18.3 KB, 481 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -40,9 +40,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 6 files.
 | `seedRun` | function (async) | 343–364 | 596 | `async seedRun(sess: string): Promise<string>` | `chat-completions` | saveRunCheckpoint, assert, ownerFor | ← test: server: duplicate concurrent resume = one execution, second 409 with state · uses: saveRunCheckpoint |
 | `resumeReq` | function | 365–377 | 427 | `resumeReq(id: string, sess: string): Request` | — | — | ← test: server: duplicate concurrent resume = one execution, second 409 with state |
 | `test: server: duplicate concurrent resume = one execution, second 409 with state` | effect (async) | 379–408 | 1316 | `test("server: duplicate concurrent resume = one execution, second 409 with state", async () => { const realFetch = globalThis.fetch; globalThis.fetch = ((_input: unknown, init?: R…` | `chat-completions`, `dashboard-shell` | app, assert, assertEq, resumeReq, seedRun, session +1 | uses: app, ?init |
-| `test: server: router 429 carries reason JSON + Retry-After (never bare)` | effect (async) | 410–430 | 1076 | `test("server: router 429 carries reason JSON + Retry-After (never bare)", async () => { const before = Deno.env.get("ROUTER_API_KEY"); Deno.env.set("ROUTER_API_KEY", "resume-resil…` | `chat-completions`, `dashboard-shell` | checkRateLimit, app, assert, assertEq, headers | uses: MAX_BURST, app, checkRateLimit |
-| `test: server: resume lock is exclusive per run and releases` | effect (async) | 432–444 | 568 | `test("server: resume lock is exclusive per run and releases", async () => { const release = tryAcquireResumeLock("lock-run"); assert(release, "first acquire wins"); assertEq(tryAc…` | `chat-completions` | tryAcquireResumeLock, withResumeLock, assert, assertEq | uses: tryAcquireResumeLock, withResumeLock |
-| `test: server: SIGTERM drain checkpoints every in-flight run, then exits` | effect (async) | 446–485 | 1459 | `test("server: SIGTERM drain checkpoints every in-flight run, then exits", async () => { const flushed: string[] = []; const un1 = registerActiveRun("drain-1", async () => { flushe…` | `chat-completions` | activeRunCount, drainActiveRuns, installDrainHandlers, registerActiveRun, assert, assertEq | uses: activeRunCount, drainActiveRuns, installDrainHandlers, registerActiveRun |
+| `test: server: kono never rate-limits — exhausted bucket still serves (no 429 anywhere)` | effect (async) | 410–425 | 764 | `test("server: kono never rate-limits — exhausted bucket still serves (no 429 anywhere)", async () => { const before = Deno.env.get("ROUTER_API_KEY"); Deno.env.set("ROUTER_API_KEY"…` | — | checkRateLimit, app, assert, assertEq | uses: MAX_BURST, app, checkRateLimit |
+| `test: server: resume lock is exclusive per run and releases` | effect (async) | 427–439 | 568 | `test("server: resume lock is exclusive per run and releases", async () => { const release = tryAcquireResumeLock("lock-run"); assert(release, "first acquire wins"); assertEq(tryAc…` | `chat-completions` | tryAcquireResumeLock, withResumeLock, assert, assertEq | uses: tryAcquireResumeLock, withResumeLock |
+| `test: server: SIGTERM drain checkpoints every in-flight run, then exits` | effect (async) | 441–480 | 1459 | `test("server: SIGTERM drain checkpoints every in-flight run, then exits", async () => { const flushed: string[] = []; const un1 = registerActiveRun("drain-1", async () => { flushe…` | `chat-completions` | activeRunCount, drainActiveRuns, installDrainHandlers, registerActiveRun, assert, assertEq | uses: activeRunCount, drainActiveRuns, installDrainHandlers, registerActiveRun |
 
 ### `tests/chat_resume_save_timeout_test.ts` (10.2 KB, 233 lines)
 
@@ -108,21 +108,21 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 6 files.
 | `manifest` | function | 24–50 | 580 | `manifest(runId: string, owner: string, updatedAt: number, status: Manifest["status"]): Manifest` | — | — | ← test: runs list finds the caller's newest runs past a 500-row store |
 | `test: runs list finds the caller's newest runs past a 500-row store` | effect (async) | 52–89 | 1613 | `Deno.test({ name: "runs list finds the caller's newest runs past a 500-row store", sanitizeResources: false, sanitizeOps: false, fn: async () => { const mem = await Deno.openKv(":…` | `chat-completions` | runKey, listOwnedRunManifests, assert, assertEq, manifest | uses: listOwnedRunManifests, ?r, runKey |
 
-### `tests/chat_runs_resume_test.ts` (25.8 KB, 511 lines)
+### `tests/chat_runs_resume_test.ts` (25.7 KB, 510 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `assert` | arrow | 32–34 | 79 | `assert = (cond: unknown, msg: string)` | `chat-completions` | — | ← seedCheckpointedRun, test: ratelimit: kono never rate-limits chat traffic; other routes keep the bucket, test: runs: GET from a different owner is 404 — no existence leak across callers, test: runs: GET list returns only the caller's runs with resumable flags; ?full=1 returns salvaged text +9 |
-| `assertEq` | arrow | 35–39 | 199 | `assertEq = (a: unknown, b: unknown, msg: string)` | `chat-completions` | — | ← test: ratelimit: kono never rate-limits chat traffic; other routes keep the bucket, test: runs: GET list returns only the caller's runs with resumable flags; ?full=1 returns salvaged text, test: runs: GET unknown run is 404; GET existing run returns the checkpoint summary, test: runs: POST resume on a run held by a live holder is 409 ambiguous — no silent takeover +8 |
+| `assert` | arrow | 32–34 | 79 | `assert = (cond: unknown, msg: string)` | `chat-completions` | — | ← seedCheckpointedRun, test: ratelimit: kono never rate-limits anything — exhausted bucket still serves anon + chat, test: runs: GET from a different owner is 404 — no existence leak across callers, test: runs: GET list returns only the caller's runs with resumable flags; ?full=1 returns salvaged text +9 |
+| `assertEq` | arrow | 35–39 | 199 | `assertEq = (a: unknown, b: unknown, msg: string)` | `chat-completions` | — | ← test: ratelimit: kono never rate-limits anything — exhausted bucket still serves anon + chat, test: runs: GET list returns only the caller's runs with resumable flags; ?full=1 returns salvaged text, test: runs: GET unknown run is 404; GET existing run returns the checkpoint summary, test: runs: POST resume on a run held by a live holder is 409 ambiguous — no silent takeover +8 |
 | `test` | arrow | 42–43 | 128 | `test = (name: string, fn: () => Promise<void> \| void)` | — | — | ← test: runs: POST resume on a run held by a live holder is 409 ambiguous — no silent takeover, test: runs: resume payload re-issues salvaged text and pending calls as re-decisions, never as executed work |
 | `BASE` | const | 45–45 | 28 | `BASE = "https://router.test"` | — | — | — |
 | `seq` | let | 46–46 | 7 | `seq = 0` | — | — | — |
-| `session` | arrow | 47–47 | 50 | `session = ()` | — | — | ← test: ratelimit: kono never rate-limits chat traffic; other routes keep the bucket, test: runs: GET from a different owner is 404 — no existence leak across callers, test: runs: GET list returns only the caller's runs with resumable flags; ?full=1 returns salvaged text, test: runs: GET unknown run is 404; GET existing run returns the checkpoint summary +7 |
+| `session` | arrow | 47–47 | 50 | `session = ()` | — | — | ← test: ratelimit: kono never rate-limits anything — exhausted bucket still serves anon + chat, test: runs: GET from a different owner is 404 — no existence leak across callers, test: runs: GET list returns only the caller's runs with resumable flags; ?full=1 returns salvaged text, test: runs: GET unknown run is 404; GET existing run returns the checkpoint summary +7 |
 | `runId` | arrow | 48–48 | 47 | `runId = ()` | — | — | ← seedCheckpointedRun, test: runs: GET unknown run is 404; GET existing run returns the checkpoint summary, test: runs: POST resume on an unknown run is 404; on a completed run is 409, test: runs: resume after a cut tool round carries turn options and never fails bare (live 2026-12-13 502) |
 | `req` | function | 50–65 | 783 | `req(method: string, path: string, sess?: string, body?: unknown, extraHeaders?: Record<string, string>): Request` | `dashboard-shell` | — | ← test: runs: GET from a different owner is 404 — no existence leak across callers, test: runs: GET list returns only the caller's runs with resumable flags; ?full=1 returns salvaged text, test: runs: GET unknown run is 404; GET existing run returns the checkpoint summary, test: runs: POST resume on a run held by a live holder is 409 ambiguous — no silent takeover +5 |
 | `ownerFor` | function (async) | 68–71 | 257 | `async ownerFor(sess: string): Promise<string>` | `chat-completions`, `agent-protocols` | ownerKey | ← seedCheckpointedRun, test: runs: a failed resume claim can be released so an immediate retry is not locked out for 60s · uses: ownerKey |
 | `EXECUTED` | const | 73–81 | 340 | `EXECUTED = [ { role: "user", content: "read the config and summarise it" }, { role: "assistant", con…` | — | — | — |
-| `seedCheckpointedRun` | function (async) | 84–110 | 852 | `async seedCheckpointedRun(sess: string, opts: { streamedText?: string; pending?: Array<{ id: string; name: string; arguments: string; round: number; state: "pending" \| "ambiguous"…` | `chat-completions` | saveRunCheckpoint, assert, ownerFor, runId | ← test: ratelimit: kono never rate-limits chat traffic; other routes keep the bucket, test: runs: GET from a different owner is 404 — no existence leak across callers, test: runs: GET list returns only the caller's runs with resumable flags; ?full=1 returns salvaged text, test: runs: GET unknown run is 404; GET existing run returns the checkpoint summary +7 · uses: saveRunCheckpoint |
+| `seedCheckpointedRun` | function (async) | 84–110 | 852 | `async seedCheckpointedRun(sess: string, opts: { streamedText?: string; pending?: Array<{ id: string; name: string; arguments: string; round: number; state: "pending" \| "ambiguous"…` | `chat-completions` | saveRunCheckpoint, assert, ownerFor, runId | ← test: ratelimit: kono never rate-limits anything — exhausted bucket still serves anon + chat, test: runs: GET from a different owner is 404 — no existence leak across callers, test: runs: GET list returns only the caller's runs with resumable flags; ?full=1 returns salvaged text, test: runs: GET unknown run is 404; GET existing run returns the checkpoint summary +7 · uses: saveRunCheckpoint |
 | `test: runs: GET unknown run is 404; GET existing run returns the checkpoint summary` | effect (async) | 112–129 | 1135 | `test("runs: GET unknown run is 404; GET existing run returns the checkpoint summary", async () => { const sess = session(); const missing = await app.fetch(req("GET", `/v1/chat/ru…` | `chat-completions`, `dashboard-shell` | app, utf8ByteLength, assert, assertEq, req, runId +2 | uses: app, utf8ByteLength |
 | `test: runs: GET from a different owner is 404 — no existence leak across callers` | effect (async) | 131–139 | 574 | `test("runs: GET from a different owner is 404 — no existence leak across callers", async () => { const sess = session(); const id = await seedCheckpointedRun(sess); const foreign …` | `chat-completions`, `dashboard-shell` | app, assert, req, seedCheckpointedRun, session | uses: app |
 | `test: runs: POST resume on an unknown run is 404; on a completed run is 409` | effect (async) | 141–151 | 633 | `test("runs: POST resume on an unknown run is 404; on a completed run is 409", async () => { const sess = session(); const missing = await app.fetch(req("POST", `/v1/chat/runs/${ru…` | `chat-completions`, `dashboard-shell` | app, assertEq, req, runId, seedCheckpointedRun, session | uses: app |
@@ -134,9 +134,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 6 files.
 | `OWNER_PLACEHOLDER` | const | 325–325 | 37 | `OWNER_PLACEHOLDER = "unit-test-owner"` | — | — | — |
 | `test: runs: GET list returns only the caller's runs with resumable flags; ?full=1 returns salvaged text` | effect (async) | 327–353 | 1803 | `test("runs: GET list returns only the caller's runs with resumable flags; ?full=1 returns salvaged text", async () => { const sess = session(); const checkpointed = await seedChec…` | `chat-completions`, `dashboard-shell` | app, assert, assertEq, req, seedCheckpointedRun, session | uses: app, ?r |
 | `test: runs: list dedupes identical resumable payloads (retry pile collapses to the newest)` | effect (async) | 355–379 | 1538 | `test("runs: list dedupes identical resumable payloads (retry pile collapses to the newest)", async () => { // During an outage every retry of the same prompt checkpointed an // id…` | `chat-completions`, `dashboard-shell` | app, assert, assertEq, req, seedCheckpointedRun, session | uses: app, ?r |
-| `test: ratelimit: kono never rate-limits chat traffic; other routes keep the bucket` | effect (async) | 381–425 | 2223 | `test("ratelimit: kono never rate-limits chat traffic; other routes keep the bucket", async () => { // Chat completions and run resumes are exempt from kono's own burst // bucket f…` | `chat-completions` | checkRateLimit, app, assert, assertEq, seedCheckpointedRun, session | uses: MAX_BURST, app, checkRateLimit |
-| `test: runs: a failed resume claim can be released so an immediate retry is not locked out for 60s` | effect (async) | 427–468 | 2433 | `test("runs: a failed resume claim can be released so an immediate retry is not locked out for 60s", async () => { const sess = session(); const owner = await ownerFor(sess); const…` | `chat-completions` | claimRunCheckpoint, releaseRunClaim, loadRunCheckpoint, saveRunCheckpoint, assert, assertEq +3 | uses: claimRunCheckpoint, loadRunCheckpoint, releaseRunClaim, saveRunCheckpoint |
-| `test: runs: resume after a cut tool round carries turn options and never fails bare (live 2026-12-13 502)` | effect (async) | 469–510 | 2240 | `test("runs: resume after a cut tool round carries turn options and never fails bare (live 2026-12-13 502)", async () => { // Live signature: Expand/Build turn cut after one fs_rea…` | `chat-completions`, `tool-plane-core`, `dashboard-shell` | app, assert, assertEq, req, runId, seedCheckpointedRun +2 | uses: app, ?init, ?line |
+| `test: ratelimit: kono never rate-limits anything — exhausted bucket still serves anon + chat` | effect (async) | 381–424 | 2142 | `test("ratelimit: kono never rate-limits anything — exhausted bucket still serves anon + chat", async () => { // No burst bucket, no free-tier counter anywhere in the /v1 gate: // …` | `chat-completions` | checkRateLimit, app, assert, assertEq, seedCheckpointedRun, session | uses: MAX_BURST, app, checkRateLimit |
+| `test: runs: a failed resume claim can be released so an immediate retry is not locked out for 60s` | effect (async) | 426–467 | 2433 | `test("runs: a failed resume claim can be released so an immediate retry is not locked out for 60s", async () => { const sess = session(); const owner = await ownerFor(sess); const…` | `chat-completions` | claimRunCheckpoint, releaseRunClaim, loadRunCheckpoint, saveRunCheckpoint, assert, assertEq +3 | uses: claimRunCheckpoint, loadRunCheckpoint, releaseRunClaim, saveRunCheckpoint |
+| `test: runs: resume after a cut tool round carries turn options and never fails bare (live 2026-12-13 502)` | effect (async) | 468–509 | 2240 | `test("runs: resume after a cut tool round carries turn options and never fails bare (live 2026-12-13 502)", async () => { // Live signature: Expand/Build turn cut after one fs_rea…` | `chat-completions`, `tool-plane-core`, `dashboard-shell` | app, assert, assertEq, req, runId, seedCheckpointedRun +2 | uses: app, ?init, ?line |
 
 ## Test suite index
 
@@ -150,9 +150,9 @@ Covers: `chat-completions`, `dashboard-shell`, `wire-hygiene`, `routing-mesh`, `
 - L171 `resume client: parks after the window — checkpoint kept, state honest` → `chat-completions`, `dashboard-shell`, `wire-hygiene`
 - L204 `resume client: non-transient rejection returns untouched; abort propagates` → `chat-completions`, `dashboard-shell`, `routing-mesh`
 - L379 `server: duplicate concurrent resume = one execution, second 409 with state` → `chat-completions`, `pages-security`, `dashboard-shell`
-- L410 `server: router 429 carries reason JSON + Retry-After (never bare)` → `chat-completions`, `pages-security`, `dashboard-shell`
-- L432 `server: resume lock is exclusive per run and releases` → `chat-completions`
-- L446 `server: SIGTERM drain checkpoints every in-flight run, then exits` → `chat-completions`, `learning-kernel`, `agent-loop`
+- L410 `server: kono never rate-limits — exhausted bucket still serves (no 429 anywhere)` → `pages-security`, `chat-completions`, `learning-kernel`
+- L427 `server: resume lock is exclusive per run and releases` → `chat-completions`
+- L441 `server: SIGTERM drain checkpoints every in-flight run, then exits` → `chat-completions`, `learning-kernel`, `agent-loop`
 
 ### `tests/chat_resume_save_timeout_test.ts` (6 tests)
 
@@ -167,13 +167,13 @@ Covers: `chat-completions`, `learning-kernel`, `pages-security`
 
 ### `tests/chat_resume_test.ts` (7 tests)
 
-Covers: `chat-completions`, `tool-plane-core`, `dashboard-shell`, `upstream-dispatch`, `learning-kernel`, `agent-loop`, `persistence`
+Covers: `chat-completions`, `dashboard-shell`, `tool-plane-core`, `upstream-dispatch`, `learning-kernel`, `agent-loop`, `persistence`
 
 - L50 `continuation appends at UTF-8 byte offset without trimming or adding separators` → `chat-completions`
-- L69 `UI SSE streams split CRLF and unicode before EOF and cancels at DONE` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
+- L69 `UI SSE streams split CRLF and unicode before EOF and cancels at DONE` → `chat-completions`, `dashboard-shell`, `tool-plane-core`
 - L90 `gateway cutoff routes to resume post-commit and failover pre-commit — the same phrasing the UI classifies` → `chat-completions`, `upstream-dispatch`
 - L103 `per-turn output budget is respected and a length finish continues as a new turn` → `chat-completions`, `learning-kernel`, `agent-loop`
-- L112 `checkpoint and resume SSE frames parse and carry the same run, seq and byte offset` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L112 `checkpoint and resume SSE frames parse and carry the same run, seq and byte offset` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
 - L133 `disconnect mid-run then resume: executed work is restored verbatim, the partial is salvaged, nothing replays` → `chat-completions`, `persistence`, `upstream-dispatch`
 - L165 `dashboard captures checkpoint run ids and refreshes the reattach banner` → `chat-completions`
 
@@ -200,18 +200,18 @@ Covers: `chat-completions`
 
 ### `tests/chat_runs_resume_test.ts` (13 tests)
 
-Covers: `chat-completions`, `pages-security`, `dashboard-shell`, `tool-plane-core`, `upstream-dispatch`, `learning-kernel`, `persistence`, `agent-protocols`
+Covers: `chat-completions`, `pages-security`, `dashboard-shell`, `tool-plane-core`, `learning-kernel`, `persistence`, `agent-protocols`
 
 - L112 `runs: GET unknown run is 404; GET existing run returns the checkpoint summary` → `chat-completions`, `pages-security`, `dashboard-shell`
 - L131 `runs: GET from a different owner is 404 — no existence leak across callers` → `chat-completions`, `pages-security`, `dashboard-shell`
 - L141 `runs: POST resume on an unknown run is 404; on a completed run is 409` → `chat-completions`, `pages-security`, `dashboard-shell`
 - L153 `runs: POST resume on a run held by a live holder is 409 ambiguous — no silent takeover` → `chat-completions`, `pages-security`, `dashboard-shell`
-- L164 `runs: kill-and-reattach — resume claims the run, salvages the cut-off text, and re-executes no tool` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L164 `runs: kill-and-reattach — resume claims the run, salvages the cut-off text, and re-executes no tool` → `chat-completions`, `dashboard-shell`, `tool-plane-core`
 - L220 `runs: resume payload re-issues salvaged text and pending calls as re-decisions, never as executed work` → `chat-completions`
 - L269 `runs: a dangling tool_call with no result is sanitized, not replayed or fabricated` → `chat-completions`
 - L307 `runs: reconcile endpoint marks an interrupted run ambiguous with an operator note` → `chat-completions`, `pages-security`, `dashboard-shell`
 - L327 `runs: GET list returns only the caller's runs with resumable flags; ?full=1 returns salvaged text` → `chat-completions`, `pages-security`, `dashboard-shell`
 - L355 `runs: list dedupes identical resumable payloads (retry pile collapses to the newest)` → `chat-completions`, `pages-security`, `dashboard-shell`
-- L381 `ratelimit: kono never rate-limits chat traffic; other routes keep the bucket` → `chat-completions`, `pages-security`, `learning-kernel`
-- L427 `runs: a failed resume claim can be released so an immediate retry is not locked out for 60s` → `chat-completions`, `persistence`, `agent-protocols`
-- L469 `runs: resume after a cut tool round carries turn options and never fails bare (live 2026-12-13 502)` → `chat-completions`, `tool-plane-core`, `pages-security`
+- L381 `ratelimit: kono never rate-limits anything — exhausted bucket still serves anon + chat` → `chat-completions`, `pages-security`, `learning-kernel`
+- L426 `runs: a failed resume claim can be released so an immediate retry is not locked out for 60s` → `chat-completions`, `persistence`, `agent-protocols`
+- L468 `runs: resume after a cut tool round carries turn options and never fails bare (live 2026-12-13 502)` → `chat-completions`, `dashboard-shell`, `tool-plane-core`

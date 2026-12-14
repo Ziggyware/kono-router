@@ -106,6 +106,13 @@ async function req(path, { method = "GET", admin = false, body, signal, raw = fa
     const deadline = AbortSignal.timeout(1800 * 1000);
     signal = signal ? AbortSignal.any([signal, deadline]) : deadline;
   }
+  // GETs retry transient host states (cold-start proxy 502/503, edge 429,
+  // network): a 429/503 from the host in front of the router is never a
+  // terminal answer here — ride it out with backoff, Retry-After floored.
+  const retryableGet = method === "GET" && !raw;
+  const GET_RETRY_BACKOFF_MS = [1000, 2000, 5000, 10000, 15000];
+  const sleepBrief = (ms) => new Promise((ok, no) => { const id = setTimeout(ok, ms); signal?.addEventListener("abort", () => { clearTimeout(id); no(signal.reason); }, { once: true }); });
+  for (let attempt = 0; ; attempt++) {
   try {
     let res;
     try {
@@ -138,9 +145,9 @@ async function req(path, { method = "GET", admin = false, body, signal, raw = fa
       // user nothing actionable (2026-12-14 save & test 503).
       const html = text.trimStart().startsWith("<");
       if ([502, 503, 504].includes(res.status)) {
-        throw httpErr(res, `Host restarting or spinning up (HTTP ${res.status}) — wait a few seconds and retry.`, "host-restart");
+        throw httpErr(res, `Router unreachable (HTTP ${res.status}) after retries — the request never reached the router; check the Router URL in settings.`, "host-restart");
       }
-      if (res.status === 429) throw httpErr(res, "Rate limited by the host edge (HTTP 429) — wait a few seconds and retry.", "rate-limit");
+      if (res.status === 429) throw httpErr(res, "Router unreachable (HTTP 429) after retries — the request never reached the router; check the Router URL in settings.", "rate-limit");
       throw httpErr(res, html
         ? "Router URL returned a web page, not the API — check the Router URL in settings."
         : `Router returned an unreadable response (HTTP ${res.status}) — retry; if it persists, check the Router URL.`,
@@ -155,7 +162,13 @@ async function req(path, { method = "GET", admin = false, body, signal, raw = fa
     return data;
   } catch (err) {
     if (signal?.aborted) throw signal.reason ?? err;
+    if (retryableGet && attempt < GET_RETRY_BACKOFF_MS.length && isTransientHostErr(err)) {
+      const waitMs = Math.max(GET_RETRY_BACKOFF_MS[attempt], Math.min(30000, (err.retryAfterSec || 0) * 1000));
+      await sleepBrief(waitMs);
+      continue;
+    }
     throw isNetFail(err) ? netErr(err, url) : err;
+  }
   }
 }
 // Chat can run through long reasoning/tool rounds. Its deadline measures silence,
