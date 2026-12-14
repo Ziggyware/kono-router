@@ -111,3 +111,5 @@ h1, h2, h3 { letter-spacing:-.01em; line-height:1.25; }
 #cli-timeline { font-size:11px; color:var(--dim); letter-spacing:2px; }
 .wsp-files { min-width:200px; overflow:auto; border-right:1px solid var(--line); }
 #wsp-tree .tr { display:flex; width:100%; text-align:left; background:transparent; border:0; color:var(--text); padding:4px 8px; }
+#cli-transmission { font-size:11.5px; color:var(--dim); margin-bottom:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#cli-transmission.live { color:var(--acc); }

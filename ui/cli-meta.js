@@ -95,3 +95,18 @@
     el.textContent = msgs.map((n) => "░▒▓█"[Math.min(3, Math.floor((n.textContent || "").length / 800))]).join("");
   }, 3000);
 })();
+// Sticky transmission status: always visible above composer.
+(function transmission() {
+  const composer = document.querySelector(".composer");
+  if (!composer) return;
+  const el = document.createElement("div");
+  el.id = "cli-transmission";
+  composer.prepend(el);
+  setInterval(() => {
+    const rows = [...document.querySelectorAll("#thread .sr-row")];
+    const last = rows[rows.length - 1];
+    const stop = document.querySelector("#cstop:not([hidden])");
+    el.textContent = stop ? `● transmitting — ${(last?.textContent || "").trim().slice(0, 90)}` : "○ idle";
+    el.classList.toggle("live", Boolean(stop));
+  }, 800);
+})();
