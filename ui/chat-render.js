@@ -100,6 +100,7 @@ function paint(el, m, i) {
   }
   const showNotice = Boolean(k.degraded && k.degradedNote && !textOf(m.content).trim());
   const mdEl = $(".md", el);
+  paintTextView(el, m, k, live);
   if (showNotice) {
     // Router status notices are rendered as escaped diagnostics, never markdown/HTML answers.
     mdEl.innerHTML = `<div class="degraded-note">${esc(k.degradedNote)}</div>`;
@@ -327,3 +328,41 @@ thread.onclick = async (e) => {
 };
 
 
+
+// Receiving-text view (user Dec 14 05:24 CST): while text streams, show
+// a 5-line expandable/contractable view. Title click collapses to the
+// compressed single line; the bottom-edge tab expands fully. On
+// completion it auto-collapses UNLESS the user expanded it.
+function paintTextView(el, m, k, live) {
+  const text = textOf(m.content);
+  let wrap = el.querySelector(":scope > .text-view");
+  if (!text.trim()) { if (wrap) wrap.hidden = true; return; }
+  const mdEl = $(".md", el);
+  if (!wrap) {
+    wrap = document.createElement("div");
+    wrap.className = "text-view";
+    wrap.innerHTML = `<button type="button" class="tv-title" aria-expanded="false"></button><button type="button" class="tv-tab" aria-label="Expand text"></button>`;
+    mdEl.before(wrap);
+    mdEl.after(wrap.querySelector(".tv-tab")); // bottom-edge tab under the text
+    wrap.querySelector(".tv-title").addEventListener("click", () => {
+      k.textView = k.textView === "collapsed" ? "expanded" : "collapsed";
+      paint(el, m, conv.messages.indexOf(m));
+    });
+    wrap.querySelector(".tv-tab").addEventListener("click", () => {
+      k.textView = k.textView === "expanded" ? "auto" : "expanded";
+      paint(el, m, conv.messages.indexOf(m));
+    });
+  }
+  wrap.hidden = false;
+  // auto: 5 lines while streaming, collapsed single line when complete.
+  const state = k.textView ?? "auto";
+  const mode = state === "expanded" ? "expanded"
+    : state === "collapsed" ? "collapsed"
+    : live ? "five" : "collapsed";
+  el.dataset.textView = mode;
+  const title = wrap.querySelector(".tv-title");
+  const firstLine = text.trim().split("\n")[0].slice(0, 120);
+  title.textContent = `${mode === "collapsed" ? "▸" : "▾"} ${firstLine} (${text.length})`;
+  title.setAttribute("aria-expanded", String(mode !== "collapsed"));
+  wrap.querySelector(".tv-tab").textContent = mode === "expanded" ? "⌃ collapse" : "⌄ expand";
+}
