@@ -153,3 +153,7 @@ a:hover, button:hover { color:var(--agent); }
 #thread .msg .bubble, #thread .msg [class*="bubble"] { margin:0 !important; float:none !important; }
 #thread .msg.user { display:flex !important; align-items:center; gap:8px; }
 #thread .msg.user .md { flex:1; }
+/* Dense chat: no vertical waste */
+#thread .msg { padding:3px 8px !important; line-height:1.45 !important; }
+#thread .msg p { margin:.2em 0 !important; }
+#thread .msg .meta, #thread .msg time { font-size:10px; color:var(--dim); }
