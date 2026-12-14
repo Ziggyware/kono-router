@@ -173,7 +173,12 @@ async function complete(resumeRunId = null) {
       }
       if (!TRANSIENT_HTTP.includes(res.status) || sendTries >= 8) break;
       const retryAfterSec = Number(res.headers.get("retry-after"));
-      const waitMs = Math.min(30000, Math.max(Number.isFinite(retryAfterSec) && retryAfterSec > 0 ? retryAfterSec * 1000 : 0, 1000 * 2 ** sendTries + Math.random() * 500));
+      // Edge 429 (HTML): hard backoff 60s+ and health-gate the retry —
+      // hammering at 1/2/4/8/16s keeps the edge limiter hot.
+      const edge429 = res.status === 429 && isHtmlResponse(res);
+      const waitMs = edge429
+        ? Math.max(60000, Math.min(120000, (Number.isFinite(retryAfterSec) && retryAfterSec > 0 ? retryAfterSec * 1000 : 0)))
+        : Math.min(30000, Math.max(Number.isFinite(retryAfterSec) && retryAfterSec > 0 ? retryAfterSec * 1000 : 0, 1000 * 2 ** sendTries + Math.random() * 500));
       const diag = konoResponseDiag(sendPurpose, "POST", sendPath, res, { latencyMs: performance.now() - sendT0, attempt: sendTries + 1, maxAttempts: 8, nextInMs: waitMs });
       const cause = konoCauseFor(diag)[0];
       diag.cause = cause; diag.explanation = konoCauseFor(diag)[1] + "; retrying send";
@@ -184,6 +189,7 @@ async function complete(resumeRunId = null) {
       progress(konoDescribeCall(diag));
       repaint();
       await sleepAbort(waitMs);
+      if (edge429) { while (!(await resumeHealthProbe())) await sleepAbort(5000); }
     }
     activity.signalAt = performance.now();
     progress(stream ? 'Waiting for router updates' : 'Waiting for buffered response');
