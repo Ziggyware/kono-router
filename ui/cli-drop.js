@@ -148,3 +148,21 @@
       .map(([w, n]) => `${w}×${n}`).join(" · ");
   }, 3000);
 })();
+// RSVP + timeline + lanes, integrated in thinking panel footer.
+(function modesFooter() {
+  const panel = document.querySelector("#cli-drop");
+  if (!panel) return;
+  const el = document.createElement("div");
+  el.id = "cli-drop-modes-footer";
+  el.innerHTML = `<span id="cli-rsvp"></span><span id="cli-timeline"></span>`;
+  panel.append(el);
+  let wi = 0;
+  setInterval(() => {
+    const words = (panel.querySelector("#cli-drop-body")?.textContent || "").split(/\s+/).filter(Boolean);
+    const rsvp = el.querySelector("#cli-rsvp");
+    if (words.length && rsvp) rsvp.textContent = words[wi++ % words.length];
+    const msgs = [...document.querySelectorAll("#thread .msg")];
+    const tl = el.querySelector("#cli-timeline");
+    if (tl) tl.textContent = msgs.map((n, i) => (n.classList.contains("user") ? ">" : "$")).join("");
+  }, 220);
+})();

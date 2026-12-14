@@ -106,3 +106,6 @@ h1, h2, h3 { letter-spacing:-.01em; line-height:1.25; }
 #thread .msg:last-child { opacity:1; }
 #cli-chain { font-size:11px; color:var(--dim); margin-bottom:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #cli-heat { color:var(--acc); letter-spacing:1px; }
+#cli-drop-modes-footer { display:flex; gap:16px; align-items:center; margin-top:8px; }
+#cli-rsvp { font-size:20px; font-weight:700; color:var(--acc); min-width:120px; text-align:center; }
+#cli-timeline { font-size:11px; color:var(--dim); letter-spacing:2px; }
