@@ -62,3 +62,8 @@ body { padding-bottom:26px; }
 #cli-palette[hidden] { display:none; }
 #cli-palette input { flex:1; background:transparent; border:0; outline:none; color:var(--fg); font:14px/1.5 var(--mono); caret-color:var(--acc); }
 #cli-palette-out { color:var(--dim); }
+#cli-context { position:absolute; inset:0; z-index:0; pointer-events:none; opacity:.16; padding:18px; overflow:hidden; font:12px/1.7 var(--mono); color:var(--acc); }
+#cli-context .ctx-name { font-weight:700; letter-spacing:2px; }
+#thread { position:relative; z-index:1; }
+#cli-context { position:absolute; inset:0; z-index:0; pointer-events:none; opacity:.35; width:100%; height:100%; }
+#cli-context-label { position:absolute; top:6px; right:10px; z-index:0; pointer-events:none; font:11px/1.5 var(--mono); color:var(--acc); opacity:.7; letter-spacing:1px; }

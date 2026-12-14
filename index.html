@@ -21,8 +21,6 @@
 <link rel="stylesheet" href="/ui/palette.css">
 <link rel="stylesheet" href="/ui/editor.css">
 <link rel="stylesheet" href="/ui/editor-brutalist.css">
-<link rel="stylesheet" href="/ui/improvement.css">
-<link rel="stylesheet" href="/ui/boost.css">
 <link rel="stylesheet" href="/ui/refinement.css">
 <link rel="stylesheet" href="/ui/ui-config.css">
 <link rel="stylesheet" href="/ui/modern.css">
@@ -219,30 +217,10 @@
         </div>
         <select id="wsp-vp" aria-label="Viewport width" title="Viewport width"><option value="auto">fit</option><option value="390">390</option><option value="768">768</option><option value="1280">1280</option></select>
         <button type="button" class="wsp-sub-btn" id="wsp-inspect-btn" aria-pressed="false" title="Tap an element in the preview to inspect or restyle it"><svg aria-hidden="true"><use href="#i-crosshair"/></svg><span>Inspect</span></button>
-        <button type="button" class="wsp-sub-btn" data-boost-open="workspace" title="Boost the selected or open file once">Boost</button>
         <button type="button" class="wsp-sub-btn" id="wsp-reload" title="Rebuild and reload the live view" aria-label="Reload preview"><svg aria-hidden="true"><use href="#i-refresh"/></svg></button>
         <button type="button" class="wsp-sub-btn" id="wsp-live" aria-pressed="true" title="Rebuild automatically when files change">live</button>
         <button type="button" class="wsp-sub-btn" id="wsp-pop" title="Open the live view in the sandbox window" aria-label="Pop out preview"><svg aria-hidden="true"><use href="#i-expand"/></svg></button>
       </div>
-      <div class="boost-activity" id="boost-activity" aria-label="Source boosting activity">
-        <span class="boost-activity-dot" aria-hidden="true"></span>
-        <div class="boost-activity-copy"><b id="boost-activity-title">Boost on demand</b><span id="boost-activity-detail" role="status" aria-live="polite">Select or open a file, then press Boost. No automatic runs.</span></div>
-        <progress id="boost-activity-progress" max="1" value="0" aria-label="Files completed in current source boost" hidden></progress>
-        <button type="button" class="btn q" id="boost-activity-stop" hidden>Stop</button>
-        <button type="button" class="btn q" id="boost-activity-settings">Settings</button>
-      </div>
-      <div class="wsp-body" id="wsp-body">
-        <div class="wsp-left" id="wsp-left" data-fold="left" data-fold-label="Files" data-fold-split="next">
-          <div class="wsp-files-bar">
-            <div class="wsp-fsearch"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="wsp-fq" type="search" placeholder="Filter files…" autocomplete="off" spellcheck="false" aria-label="Filter workspace files"></div>
-            <button type="button" class="wsp-icon-btn" id="wsp-f-new" title="New file" aria-label="New file"><svg aria-hidden="true"><use href="#i-plus"/></svg></button>
-            <button type="button" class="wsp-icon-btn" id="wsp-f-dir" title="New folder" aria-label="New folder"><svg aria-hidden="true"><use href="#i-folder"/></svg></button>
-            <button type="button" class="wsp-icon-btn" id="wsp-f-toggle" title="Collapse / expand all folders" aria-label="Collapse or expand all folders"><svg aria-hidden="true"><use href="#i-shrink"/></svg></button>
-          </div>
-          <div class="wsp-recent" id="wsp-recent" aria-label="Recently changed files" hidden></div>
-          <div class="wsp-tree" id="wsp-tree" role="tree" aria-label="Files" tabindex="0"></div>
-          <div class="split-y" id="wsp-split-y" role="separator" aria-orientation="horizontal" aria-label="Resize files and inspector" tabindex="0"></div>
-          <div class="fold-box" id="wsp-insp-fold" data-fold="bottom" data-fold-label="Inspector" data-fold-split="prev"><div class="wsp-insp" id="wsp-insp" aria-label="Inspector"></div></div>
         </div>
         <div class="split-x" id="wsp-split-2" role="separator" aria-orientation="vertical" aria-label="Resize files pane" tabindex="0"></div>
         <div class="wsp-main">
@@ -524,9 +502,8 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           <button type="button" data-settings-target="settings-behavior">Display</button>
           <button type="button" data-settings-target="settings-components">Interface components</button>
           <button type="button" data-settings-target="settings-editor">Code editor</button>
-          <button type="button" data-settings-target="settings-source">Source boosting</button>
-          <button type="button" data-settings-target="settings-generation">Code generation</button>
-          <button type="button" data-settings-target="settings-code-improvement">Code improvement</button>
+                    <button type="button" data-settings-target="settings-generation">Code generation</button>
+          <button type="button" data-settings-target="settings-code-improvement">Runner & learning</button>
           <button type="button" data-settings-target="settings-connection">Connection</button>
           <button type="button" data-settings-target="settings-environment">Server environment</button>
           <button type="button" data-settings-target="settings-data">Data</button>
@@ -620,14 +597,6 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           <div id="editor-preference-fields"></div>
           <button type="button" class="btn q" id="reset-editor-preferences">Reset editor settings</button>
           <p id="editor-preference-status" role="status" class="dim"></p>
-        </div>
-        <div class="setgroup" id="settings-source">
-          <div class="setgroup-h"><div><b>Source boosting</b><small>On-demand candidate review, with local checkpoints and Previous/Next in the editor</small></div></div>
-          <div id="source-preference-fields"></div>
-          <div id="boost-config"></div>
-          <p id="source-preference-status" role="status" class="dim"></p>
-          <p class="improvement-status dim" role="status">Off</p>
-          <p class="dim">Requires browser history storage and complete static checks. Existing file hash guards protect stale writes; this is not a transactional multi-file operation. Static checks do not prove behavior or performance. Export history and use version control for backups.</p>
         </div>
         <div class="setgroup" id="settings-how-it-works">
           <div class="setgroup-h"><svg aria-hidden="true"><use href="#i-sliders"/></svg>
@@ -769,7 +738,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 
         <div class="setgroup" id="settings-code-improvement">
           <div class="setgroup-h"><svg aria-hidden="true"><use href="#i-cpu"/></svg>
-            <div><b>Code improvement</b><small>Retrieval, learning, verification runner, and auto-fix</small></div>
+            <div><b>Runner & learning</b><small>Retrieval, learning, verification runner, and auto-fix</small></div>
           </div>
           <div class="setrow">
             <div><div class="lbl">Local browser runner</div><div class="dim">Allow the router to use this browser's sandbox runner for local tool execution and verification when available</div></div>
@@ -1364,20 +1333,6 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/workspace-kit-recipes.js"></script>
 <script src="/ui/workspace-kit-tools.js"></script>
 <script src="/ui/workspace-kit-wiring.js"></script>
-<script src="/ui/boost-config.js"></script>
-<script src="/ui/boost-profiles.js"></script>
-<script src="/ui/boost-prompt.js"></script>
-<script src="/ui/improvement-data.js"></script>
-<script src="/ui/improvement-db.js"></script>
-<script src="/ui/improvement-io.js"></script>
-<script src="/ui/improvement-commit.js"></script>
-<script src="/ui/improvement.js"></script>
-<script src="/ui/improvement-view.js"></script>
-<script src="/ui/boost-source.js"></script>
-<script src="/ui/boost-run.js"></script>
-<script src="/ui/boost-view.js"></script>
-<script src="/ui/boost-events.js"></script>
-<script src="/ui/improvement-loop.js"></script>
 <script src="/ui/preferences-view.js"></script>
 <script src="/ui/environment-settings.js"></script>
 <script src="/ui/specific-endpoints.js"></script>
@@ -1385,6 +1340,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/runs-banner.js"></script>
 <script src="/ui/cli-hud.js"></script>
 <script src="/ui/cli-palette.js"></script>
+<script src="/ui/cli-context.js"></script>
 <script src="/ui/boot.js"></script>
 </body>
 </html>

@@ -230,7 +230,6 @@ function wspRenderEditor(force = false) {
   const detachCtxMenu = globalThis.editorCtxAttach?.(ed, path) ?? (() => {});
   const hlSync = adorn.sync;
   hlSync();
-  globalThis.improvementUI?.(ed, path);
   const onEditorInput = () => { wsp.buffer = ed.value; hlSync(); lines.sync(); if (!wsp.dirty) { wsp.dirty = true; wspRenderEditor(); } globalThis.wspKit?.onEditor?.(); };
   const onEditorKeydown = (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); wspSaveFile(); }
