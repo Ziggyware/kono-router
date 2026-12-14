@@ -28,6 +28,7 @@
 
 import { kv } from "../state.ts";
 import type { RagChunk } from "./rag-schema.ts";
+import { unloadNeuralEmbed } from "./neural-embed.ts";
 import {
   createRagIngester,
   type EmbedFn,
@@ -532,6 +533,9 @@ export async function runBackfillJob(
     ? "failed"
     : "done";
   record.finished_at = Date.now();
+  // Embedder runtime is ~190-260 MB resident; a finished job must
+  // not leave it holding a 512 MB host (Dec 13 OOM restarts).
+  unloadNeuralEmbed();
   record.bounded_stop = runner.boundedStop || undefined;
   if (runner.model() !== "unknown") record.embed_model = runner.model();
   delete record.current_source;

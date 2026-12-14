@@ -31,6 +31,7 @@ export async function buildHealthLite(): Promise<Json> {
       catalog_tuples: coverage.catalog_tuples,
     },
     cache: { ...responseCacheStats },
+    memory_mb: Math.round(Deno.memoryUsage().rss / 1048576),
   };
 }
 
@@ -66,6 +67,7 @@ export async function buildHealthPayload(): Promise<Json> {
   });
   return {
     engine: "kono-sovereign-v6-asck2-toolbox",
+    memory_mb: Math.round(Deno.memoryUsage().rss / 1048576),
     runtime: "deno-deploy-kv-cas-l1",
     control_kernel: {
       name: "ASCK v1",

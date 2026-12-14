@@ -38,6 +38,18 @@ const TTL_MS: Record<string, number> = {
 const cache = new Map<string, Entry>();
 const MAX_ENTRIES = 128;
 const MAX_BODY = 512 * 1024;
+/** Total resident bytes cap (Dec 13 baseline audit: 128 x 512 KiB
+ *  worst case was 64 MB on a 512 MB host). Oldest evicted first. */
+const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
+let cacheBytes = 0;
+export function responseCacheBytes(): number { return cacheBytes; }
+function evictForBytes(incoming: number): void {
+  while (cacheBytes + incoming > MAX_TOTAL_BYTES && cache.size > 0) {
+    const oldest = cache.keys().next().value as string;
+    cacheBytes -= cache.get(oldest)?.body.length ?? 0;
+    cache.delete(oldest);
+  }
+}
 
 export const responseCacheStats = { hits: 0, misses: 0, stale: 0, bytesServed: 0 };
 
@@ -45,6 +57,7 @@ export const responseCacheStats = { hits: 0, misses: 0, stale: 0, bytesServed: 0
 export function bustResponseCache(prefix: string): void {
   for (const key of cache.keys()) {
     if (key.startsWith(prefix + "|") || key.startsWith(prefix + "?")) {
+      cacheBytes -= cache.get(key)?.body.length ?? 0;
       cache.delete(key);
     }
   }
@@ -112,7 +125,10 @@ export function setCacheFetcher(fn: (req: Request) => Promise<Response>): void {
 async function refresh(c: Context, key: string, ttl: number): Promise<void> {
   const entry = cache.get(key);
   if (!fetcher) {
-    if (entry && Date.now() > entry.expiresAt + ttl) cache.delete(key);
+    if (entry && Date.now() > entry.expiresAt + ttl) {
+      cacheBytes -= entry.body.length;
+      cache.delete(key);
+    }
     return;
   }
   try {
@@ -122,6 +138,9 @@ async function refresh(c: Context, key: string, ttl: number): Promise<void> {
     if (res.status !== 200) return;
     const body = new Uint8Array(await res.arrayBuffer());
     if (body.length === 0 || body.length > MAX_BODY) return;
+    cacheBytes -= cache.get(key)?.body.length ?? 0;
+    evictForBytes(body.length);
+    cacheBytes += body.length;
     cache.set(key, {
       body,
       contentType: res.headers.get("content-type") ?? "application/json",
@@ -138,7 +157,10 @@ async function store(c: Context, key: string, ttl: number): Promise<void> {
   if (!contentType.includes("application/json")) return;
   const body = new Uint8Array(await res.clone().arrayBuffer());
   if (body.length === 0 || body.length > MAX_BODY) return;
-  if (cache.size >= MAX_ENTRIES) cache.clear();
+  if (cache.size >= MAX_ENTRIES) { cache.clear(); cacheBytes = 0; }
+  cacheBytes -= cache.get(key)?.body.length ?? 0;
+  evictForBytes(body.length);
+  cacheBytes += body.length;
   cache.set(key, {
     body,
     contentType,
