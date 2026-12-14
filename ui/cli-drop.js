@@ -5,7 +5,6 @@
 (function cliDrop() {
   const panel = document.createElement("div");
   panel.id = "cli-drop";
-  panel.hidden = true;
   panel.innerHTML = `<button type="button" id="cli-drop-toggle" aria-expanded="false">▸ thinking</button><div id="cli-drop-grid"><pre id="cli-drop-body"></pre><div id="cli-drop-rsvp"></div><pre id="cli-drop-lanes"></pre><div id="cli-drop-timeline"></div><div id="cli-drop-heat"></div></div>`;
   let expanded = false, hideTimer = 0, full = "";
   const body = panel.querySelector("#cli-drop-body");
@@ -39,7 +38,7 @@
     body.innerHTML = highlight(full.slice(-6000));
     body.scrollTop = body.scrollHeight;
     clearTimeout(hideTimer);
-    hideTimer = setTimeout(() => { if (!expanded) panel.hidden = true; }, 8000);
+    
   }
   const thread = document.querySelector("#thread");
   if (thread) {
@@ -112,7 +111,7 @@
   const body = panel.querySelector("#cli-drop-body");
   let wi = 0;
   setInterval(() => {
-    if (panel.hidden) return;
+    dock();
     const words = (body.textContent || "").split(/\s+/).filter(Boolean);
     if (words.length) rsvp.textContent = words[wi++ % words.length];
     const msgs = [...document.querySelectorAll("#thread .msg")];
@@ -121,4 +120,15 @@
     timeline.textContent = msgs.map((_, i) => i % 10 === 0 ? "|" : "·").join("");
     heat.textContent = msgs.map((n) => "░▒▓█"[Math.min(3, Math.floor((n.textContent || "").length / 800))]).join("");
   }, 220);
+})();
+// Always-on: dock into thread and seed with latest message text.
+(function alwaysOn() {
+  const panel = document.querySelector("#cli-drop");
+  const body = panel?.querySelector("#cli-drop-body");
+  setInterval(() => {
+    const msgs = document.querySelectorAll("#thread .msg");
+    const last = msgs[msgs.length - 1];
+    if (last && panel.parentElement !== last) last.append(panel);
+    if (body && !body.textContent && last) body.textContent = (last.textContent || "").slice(-2000);
+  }, 1500);
 })();
