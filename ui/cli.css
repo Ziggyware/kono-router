@@ -143,3 +143,10 @@ body { padding:0 !important; }
 .ib-cell:first-child { border-left:0; padding-left:0; }
 #cli-health-dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-left:8px; background:#7ee787; vertical-align:middle; }
 .msg-meta { float:right; font:10px/1.5 var(--mono); color:var(--dim); opacity:.7; }
+/* Re-imagined polish: calm, integrated, useful */
+#cli-drop { border-radius:0; border-left:2px solid var(--acc); background:#0a0d0f; padding:10px 14px; margin:10px 0; }
+#cli-drop-toggle { font-size:11px; letter-spacing:1.5px; text-transform:uppercase; }
+#cli-drop-body { color:#d6deeb; }
+#cli-drop-rsvp { color:var(--acc); }
+.msg-meta { font-size:10.5px; }
+#thread .msg { line-height:1.65; }
