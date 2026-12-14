@@ -24,7 +24,12 @@
       "[THREAD]", `${msgs} msgs`, `${tools} tool rows`, `${streams} streams`, `${errs} errors`, "",
       "[AUTH]", h?.security?.auth_enabled ? "on" : "off",
       "[ADMIN]", h?.security?.admin_guard_enabled ? "guarded" : "open",
-      "[MODE]", document.querySelector("[data-mode].on")?.textContent?.trim() ?? "auto",
+      "[MODE]", document.querySelector("[data-mode].on")?.textContent?.trim() ?? "auto", "",
+      "[BUGS/ERRORS]", ...[...document.querySelectorAll("#thread .is-err, #thread .err, #thread .sr-row.is-err")]
+        .slice(-6).map((n) => "✗ " + (n.textContent || "").trim().slice(0, 42)),
+      document.querySelectorAll("#thread .is-err").length ? "" : "none visible", "",
+      "[HISTORY]", ...[...document.querySelectorAll("#thread .msg")].slice(-5)
+        .map((n) => (n.classList.contains("user") ? "> " : "$ ") + (n.textContent || "").trim().slice(0, 40)),
     ].join("\n");
     const perf = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : "?";
     right.textContent = [
@@ -53,4 +58,28 @@
   setInterval(() => { tick++; paint(); }, 3000);
   setInterval(refresh, 20000);
   refresh();
+})();
+// Density layer 2: rotating rail pages + bottom strip + data backdrop.
+(function density2() {
+  const bottom = document.createElement("div");
+  bottom.id = "cli-bottom";
+  document.body.append(bottom);
+  let page = 0;
+  setInterval(() => {
+    page++;
+    const rows = document.querySelectorAll("#thread .msg, #thread .tl-row, #thread .sr-row").length;
+    bottom.textContent = `rows ${rows} · ${new Date().toISOString()} · ${location.pathname} · ua ${navigator.userAgent.slice(0, 60)} · lang ${navigator.language} · tz ${Intl.DateTimeFormat().resolvedOptions().timeZone} · page ${page}`;
+  }, 2000);
+})();
+// Density layer 3: background data columns behind everything.
+(function density3() {
+  const bg = document.createElement("div");
+  bg.id = "cli-databg";
+  document.body.prepend(bg);
+  setInterval(() => {
+    const msgs = [...document.querySelectorAll("#thread .msg")];
+    const lines = msgs.slice(-40).map((n, i) =>
+      `${String(i).padStart(2, "0")} ${n.classList.contains("user") ? "USR" : "AST"} ${(n.textContent || "").length}ch ${(n.textContent || "").trim().slice(0, 90)}`);
+    bg.textContent = lines.join("\n");
+  }, 3000);
 })();
