@@ -107,8 +107,26 @@ async function main(): Promise<void> {
   const shardArg = args.indexOf("--shards");
   const shardCount = shardArg >= 0
     ? Math.max(1, Number(args[shardArg + 1]) || 4)
-    : Math.min(8, Math.max(2, navigator.hardwareConcurrency || 4));
-  const files = await listTestFiles();
+    : Math.min(4, Math.max(2, navigator.hardwareConcurrency || 4));
+  let files = await listTestFiles();
+  // --changed: only tests whose imports reach a changed file (vs
+  // origin/main + working tree). Full suite stays the nightly gate;
+  // check-in verification should take seconds, not minutes.
+  if (args.includes("--changed")) {
+    const git = async (a: string[]) => new TextDecoder().decode(
+      (await new Deno.Command("git", { args: a, cwd: root, stdout: "piped" }).output()).stdout);
+    const changed = new Set((await git(["diff", "--name-only", "origin/main"]) +
+      await git(["diff", "--name-only", "HEAD"])).split("\n").filter(Boolean));
+    const affected: string[] = [];
+    for (const f of files) {
+      const text = await Deno.readTextFile(`${root}/${f}`).catch(() => "");
+      const imports = [...text.matchAll(/from\s+"\.\.\/([^"]+)"/g)].map((m) => m[1]);
+      if (changed.has(f) || imports.some((i) => changed.has(i))) affected.push(f);
+    }
+    console.log(`--changed: ${changed.size} changed files -> ${affected.length} affected tests`);
+    files = affected;
+    if (!files.length) { console.log("suite wall: 0.0s (nothing affected)"); return; }
+  }
   const durations = await loadDurations();
   const shards = balanceShards(files, durations, shardCount);
   console.log(
@@ -140,6 +158,7 @@ async function main(): Promise<void> {
       );
       if (failLines.length) console.log(failLines.join("\n"));
       const logPath = `${root}/.cache/kono-shard-${i}.log`;
+      await Deno.mkdir(`${root}/.cache`, { recursive: true }).catch(() => {});
       await Deno.writeTextFile(logPath, text);
       console.log(`full shard log: ${logPath}`);
     }

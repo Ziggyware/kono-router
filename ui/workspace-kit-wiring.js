@@ -98,12 +98,22 @@ $("#wsp-tree")?.addEventListener("pointerdown", (e) => {
 for (const ev of ["pointerup", "pointercancel", "pointermove"]) $("#wsp-tree")?.addEventListener(ev, () => clearTimeout(holdTimer), { passive: true });
 $("#wsp-tree")?.addEventListener("click", (e) => { if (holdFired) { e.stopImmediatePropagation(); e.preventDefault(); holdFired = false; } }, true);
 
-// Symbol bar acts on pointerdown so tapping a key never drops the caret/keyboard.
-$("#wsp-ed")?.addEventListener("pointerdown", (e) => {
-  const b = e.target.closest("[data-sym]");
-  if (!b) return;
-  e.preventDefault();
-  const ed = $("#wi-ed"), sym = b.dataset.sym;
+// Editor CLI: commands dispatch to the same actions the old button row
+// called. Ctrl+Z undo, Ctrl+Shift+Z redo, Ctrl+` focuses the prompt.
+function kitCliRun(raw) {
+  const out = $("#wsp-cli-out");
+  const say = (t) => { if (out) out.textContent = t; };
+  const [cmd, ...rest] = String(raw || "").trim().split(/\s+/);
+  const ed = $("#wi-ed");
+  if (!cmd) return;
+  if (cmd === "help") return say("save find format undo redo comment goto <line> snippet");
+  if (cmd === "goto") { const n = Number(rest[0]); if (n > 0) wspGoto({ path: wsp.editing, line: n, col: 1 }); return say("line " + n); }
+  const sym = { save: "save", w: "save", find: "find", format: "format", undo: "undo", redo: "redo", comment: "comment", snippet: "snippet" }[cmd];
+  if (!sym || !ed) return say("unknown: " + cmd);
+  kitSymAction(ed, sym);
+  say(cmd + " ✓");
+}
+function kitSymAction(ed, sym) {
   if (!ed) return;
   haptic(4);
   if (sym === "undo" || sym === "redo") { ed.focus({ preventScroll: true }); try { document.execCommand(sym); } catch { toast(sym + " unavailable", true); } }
@@ -115,6 +125,20 @@ $("#wsp-ed")?.addEventListener("pointerdown", (e) => {
   else if (sym === "format") kitFormatEditor();
   else if (sym === "snippet") { if (wspIsMobile()) kitTab("tools", { user: true }); else kitOpen(true); kit.cat = "snip"; $("#wsp-kit-q").value = ""; renderKit(); }
   else kitInsertToken(ed, sym);
+}
+$("#wsp-ed")?.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key === "`") { e.preventDefault(); $("#wsp-cli-in")?.focus(); return; }
+  if (e.target.id === "wsp-cli-in") {
+    if (e.key === "Enter") { e.preventDefault(); kitCliRun(e.target.value); e.target.value = ""; }
+    if (e.key === "Escape") $("#wi-ed")?.focus();
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+    e.preventDefault();
+    const ed = $("#wi-ed"); if (!ed) return;
+    ed.focus({ preventScroll: true });
+    try { document.execCommand(e.shiftKey ? "redo" : "undo"); } catch { /* native stack unavailable */ }
+  }
 });
 
 // Preview sub-bar helpers.

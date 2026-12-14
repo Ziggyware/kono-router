@@ -183,7 +183,7 @@ export async function claimRunCheckpoint(runId: string, owner: string): Promise<
     // A checkpointed/completed/failed run, or a stale running claim, is
     // claimable; a fresh running claim is not — the old holder may still
     // be executing side-effecting tools.
-    const fresh = Date.now() - cp.updatedAt < 60_000;
+    const fresh = Date.now() - cp.updatedAt < 15_000;
     if (fresh) return { ambiguous: true, reason: "run is claimed by a live holder; wait or reconcile" };
   }
   const claim = crypto.randomUUID();

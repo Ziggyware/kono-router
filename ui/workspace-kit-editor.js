@@ -4,9 +4,10 @@ const SYM_LABELS = { undo: "↶", redo: "↷", tab: "⇥", untab: "⇤", "{": "{
 const SYM_TITLES = { undo: "Undo", redo: "Redo", tab: "Indent", untab: "Outdent", comment: "Toggle line comment", find: "Find in file or project", snippet: "Insert snippet", format: "Format document", save: "Save file" };
 
 function kitEditorBarHTML() {
-  return `<div class="wsp-symbar" role="toolbar" aria-label="Code symbol and helper bar">${SYM_KEYS.map((k) => k === null
-    ? `<span class="sym-sep" aria-hidden="true"></span>`
-    : `<button type="button" data-sym="${esc(k)}" class="${["find", "snippet", "format"].includes(k) ? "lbl" : k === "save" ? "lbl acc" : ""}" title="${esc(SYM_TITLES[k] || `Insert ${k}`)}" aria-label="${esc(SYM_TITLES[k] || `Insert ${k}`)}">${SYM_LABELS[k] ?? esc(k)}</button>`).join("")}</div>`;
+  // Online-CLI command bar (user Dec 14): no button row. Type a command,
+  // Enter runs it: save find format undo redo comment goto <line> help.
+  // Ctrl+Z / Ctrl+Shift+Z are undo/redo; Ctrl+` focuses this prompt.
+  return `<div class="wsp-clibar"><span class="cli-prompt" aria-hidden="true">:</span><input id="wsp-cli-in" type="text" autocomplete="off" spellcheck="false" placeholder="command — save · find · format · goto 42 · help" aria-label="Editor command line"><span id="wsp-cli-out" class="cli-out" role="status"></span></div>`;
 }
 
 // Replace the current selection while preserving the native undo stack when focused.

@@ -151,3 +151,12 @@
    touch hold is arming the context menu — native selection handles and
    the iOS/Android callout stay down; removed on move/up/cancel. */
 textarea.wi-ctx-pressing { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+
+/* CLI editor (user Dec 14): caret line must be unmistakable, selection
+   visible, command bar replaces the button row. */
+.wi-caret-line { background:color-mix(in srgb, var(--acc) 22%, transparent); box-shadow:inset 3px 0 0 var(--acc); }
+#wsp-ed textarea.wi-ed::selection { background:color-mix(in srgb, var(--acc) 45%, transparent); }
+.wsp-clibar { flex:none; display:flex; align-items:center; gap:8px; padding:6px 10px; border-top:1px solid var(--line-2); background:#0a0b0d; font:12px/1.4 var(--mono); }
+.wsp-clibar .cli-prompt { color:var(--acc); font-weight:700; }
+.wsp-clibar input { flex:1; min-width:0; background:transparent; border:0; outline:none; color:var(--fg); font:12px/1.4 var(--mono); caret-color:var(--acc); }
+.wsp-clibar .cli-out { color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:40%; }
