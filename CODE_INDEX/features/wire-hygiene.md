@@ -12,7 +12,7 @@ Rejects proxy HTML pages, raw HTTP header dumps, failure envelopes and low-entro
 - **Files (2):**
   - `engine/dispatch/wire.ts` — primary module
   - `routes/dispatch/degraded.ts` — primary module
-- **Functions & symbols (34) by file:**
+- **Functions & symbols (36) by file:**
   - `engine/dispatch/wire.ts`: `stripCodeForWireCheck` (L122–149), `detectWireBlob` (L213–253), `sanitizeUpstreamError` (L258–266), `verifyCleanText` (L268–286), `POISON_REGEX` (L1–2), `computeShannonEntropy` (L8–22), `startsWithWireBlob` (L180–208), `isUnresolvedDocStartLine` (L52–77), `DOC_START_OPENERS` (L35–39), `isUndecidedWirePrefix` (L88–117), `hasPageAdjacency` (L154–172), `WireBlobKind` (L28–28)
   - `routes/dispatch/degraded.ts`: `degradationMessage` (L5–12), `degradedMeta` (L29–42), `degradedSse` (L47–63), `degradedCompletion` (L67–82), `DegradedOpts` (L16–25)
   - `engine/dispatch/upstream.ts`: `openUpstreamInner` (L138–270)
@@ -24,6 +24,7 @@ Rejects proxy HTML pages, raw HTTP header dumps, failure envelopes and low-entro
   - `ui/boost-prompt.js`: `improvementRequest` (L11–33)
   - `ui/chat-error-info.js`: `errorFrameInfo` (L33–53)
   - `engine/dispatch/sse.ts`: `parseDeltas` (L286–360)
+  - `routes/chat/runs.ts`: `registerChatRuns` (L307–588), `POST /v1/chat/runs/:id/resume` (L353–541)
 - **Tests (34):**
   - `tests/boost_upstream_test.mjs :: invalid model JSON produces a helpful error without echoing response text`
   - `tests/boost_upstream_test.mjs :: valid response still creates a bounded exact-anchor proposal`

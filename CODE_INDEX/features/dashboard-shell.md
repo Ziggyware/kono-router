@@ -99,7 +99,7 @@ Shell markup, markdown/highlight pipeline, view routing, docked drawers and focu
   - `ui/chat-parallel.js`: `parFetch` (L15–24)
   - `ui/chat-render-diff.js`: `renderRawDiffHtml` (L130–133), `tlDiffSegmentHtml` (L221–229)
   - `ui/boost-run.js`: `boostStart` (L17–50)
-  - `routes/chat/runs.ts`: `registerChatRuns` (L292–562), `POST /v1/chat/runs/:id/resume` (L338–515)
+  - `routes/chat/runs.ts`: `registerChatRuns` (L307–588), `POST /v1/chat/runs/:id/resume` (L353–541)
   - `ui/chat-persistence.js`: `putConv` (L228–234)
   - `ui/chat-render-settings.js`: `generationSettings` (L18–147)
   - `ui/viz-charts.js`: `vcForest` (L100–161), `vcPareto` (L164–228)

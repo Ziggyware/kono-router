@@ -66,11 +66,11 @@ OpenAI-compatible POST /v1/chat/completions (buffered JSON and SSE), message nor
   - `ui/chat-error-info.js` — primary feature of errorFrameInfo
   - `engine/specific-endpoints.ts` — primary feature of fetchModelIds
   - `ui/chat-render-questions.js` — primary feature of parseAskUserArgs
-- **Functions & symbols (792) and tests (672)** are split by file-name prefix so a small change only re-uploads one sub-shard:
+- **Functions & symbols (794) and tests (672)** are split by file-name prefix so a small change only re-uploads one sub-shard:
   - [`a.md`](chat-completions/a.md) — 2167 bytes
   - [`b.md`](chat-completions/b.md) — 2713 bytes
   - [`c.md`](chat-completions/c.md) — 44712 bytes
-  - [`d.md`](chat-completions/d.md) — 5391 bytes
+  - [`d.md`](chat-completions/d.md) — 5449 bytes
   - [`e.md`](chat-completions/e.md) — 5777 bytes
   - [`f.md`](chat-completions/f.md) — 2016 bytes
   - [`g.md`](chat-completions/g.md) — 476 bytes
@@ -83,7 +83,7 @@ OpenAI-compatible POST /v1/chat/completions (buffered JSON and SSE), message nor
   - [`o.md`](chat-completions/o.md) — 926 bytes
   - [`p.md`](chat-completions/p.md) — 2447 bytes
   - [`q.md`](chat-completions/q.md) — 611 bytes
-  - [`r.md`](chat-completions/r.md) — 7731 bytes
+  - [`r.md`](chat-completions/r.md) — 7732 bytes
   - [`s.md`](chat-completions/s.md) — 5985 bytes
   - [`t.md`](chat-completions/t.md) — 11717 bytes
   - [`u.md`](chat-completions/u.md) — 3732 bytes
