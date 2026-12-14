@@ -24,6 +24,7 @@ import {
   saveRunCheckpoint,
   utf8ByteLength,
 } from "../routes/chat/checkpoint.ts";
+import { claimRunCheckpoint, releaseRunClaim } from "../routes/chat/checkpoint-resume.ts";
 import { ownerKey } from "../routes/protocols/shared.ts";
 
 const assert = (cond: unknown, msg: string) => {
@@ -350,4 +351,47 @@ test("runs: GET list returns only the caller's runs with resumable flags; ?full=
   const fullBody = await full.json();
   assertEq(fullBody.streamed_text, "half an answer", "full fetch carries salvaged streamed text");
   assert(Array.isArray(fullBody.pending_tool_calls), "full fetch carries pending calls");
+});
+
+test("runs: a failed resume claim can be released so an immediate retry is not locked out for 60s", async () => {
+  const sess = session();
+  const owner = await ownerFor(sess);
+  const id = await seedCheckpointedRun(sess, { streamedText: "cut off mid-answer" });
+
+  const claimed = await claimRunCheckpoint(id, owner);
+  assert(claimed && !("ambiguous" in claimed), "first claim succeeds");
+  if (!claimed || "ambiguous" in claimed) return;
+  const blocked = await claimRunCheckpoint(id, owner);
+  assert(blocked && "ambiguous" in blocked, "a second claim is refused while the first holder is fresh");
+
+  // A release under the wrong claim must not free the run.
+  assertEq(await releaseRunClaim(id, owner, "not-the-claim", claimed.checkpoint.seq), false, "wrong-claim release is a no-op");
+  const stillBlocked = await claimRunCheckpoint(id, owner);
+  assert(stillBlocked && "ambiguous" in stillBlocked, "wrong-claim release did not free the run");
+
+  // Releasing with the holder's own claim and the seq observed at claim
+  // time (no progress saved since) returns the run to checkpointed, so
+  // the client's immediate retry can claim it again — no 60s lockout
+  // after a 429/502/503 killed the continuation before it started.
+  assertEq(await releaseRunClaim(id, owner, claimed.claim, claimed.checkpoint.seq), true, "own-claim release succeeds");
+  const reclaimed = await claimRunCheckpoint(id, owner);
+  assert(reclaimed && !("ambiguous" in reclaimed), "run is immediately re-claimable after release");
+  if (!reclaimed || "ambiguous" in reclaimed) return;
+
+  // Once the new holder has saved progress (seq advanced), a stale
+  // release from the previous claim must not roll the run back.
+  const progressed = await saveRunCheckpoint({
+    runId: id, owner, claim: reclaimed.claim, status: "running",
+    messages: EXECUTED, toolRound: 2, streamedText: "cut off mid-answer more",
+    stallRounds: 0, gateRounds: 0, lengthTurns: 0, lastEventSeq: 10,
+  });
+  assert(progressed.ok, `progress save ok: ${progressed.reason ?? ""}`);
+  assertEq(
+    await releaseRunClaim(id, owner, reclaimed.claim, reclaimed.checkpoint.seq),
+    false,
+    "release after progress does not roll back",
+  );
+  const after = await loadRunCheckpoint(id);
+  assertEq(after?.status, "running", "progressed run keeps its live status");
+  assertEq(after?.streamedText, "cut off mid-answer more", "progressed text survives the stale release");
 });

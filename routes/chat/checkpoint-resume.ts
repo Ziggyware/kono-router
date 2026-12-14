@@ -202,6 +202,39 @@ export async function claimRunCheckpoint(runId: string, owner: string): Promise<
 }
 
 /**
+ * Release a claim whose continuation never got started (the internal
+ * resume call was rejected before any turn saved progress: edge/host
+ * 429, gateway 502/503, network throw). Without this the run sits
+ * "running" under a fresh claim with no live holder, and every retry
+ * for the next 60s is refused `run_claimed` — the exact lockout that
+ * turned one transient rate-limit into a dead turn.
+ *
+ * Guarded three ways so it can never roll back real work: the caller
+ * must present the claim it took, the run must still be that claim's
+ * "running" record, and the checkpoint seq must be unchanged since
+ * the claim (any save by the continuation advances seq, after which
+ * the checkpoint belongs to the turn, not the claim). Returns true
+ * only when the run was actually returned to "checkpointed".
+ */
+export async function releaseRunClaim(runId: string, owner: string, claim: string, expectedSeq: number): Promise<boolean> {
+  const cp = await loadRunCheckpoint(runId);
+  if (!cp || cp.owner !== owner || !claim || cp.claim !== claim) return false;
+  if (cp.status !== "running" || cp.seq !== expectedSeq) return false;
+  const saved = await saveRunCheckpoint({
+    runId, owner, claim,
+    status: "checkpointed",
+    messages: cp.messages, toolRound: cp.toolRound, streamedText: cp.streamedText,
+    tried: cp.tried, seenCalls: cp.seenCalls, pendingToolCalls: cp.pendingToolCalls,
+    stallRounds: cp.stallRounds, gateRounds: cp.gateRounds, lengthTurns: cp.lengthTurns,
+    lastEventSeq: cp.lastEventSeq, createdAt: cp.createdAt,
+    ...(cp.model ? { model: cp.model } : {}),
+    ...(cp.ambiguous !== undefined ? { ambiguous: cp.ambiguous } : {}),
+    ...(cp.ambiguousReason ? { ambiguousReason: cp.ambiguousReason } : {}),
+  });
+  return saved.ok;
+}
+
+/**
  * Operator reconciliation for an interrupted run (durable_workflow pattern):
  * only after verifying the old holder has stopped. Clears the live claim
  * and marks the run ambiguous with the operator's note, so the next resume

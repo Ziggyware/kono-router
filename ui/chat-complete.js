@@ -196,25 +196,50 @@ async function complete() {
         progress(`Resuming checkpointed run ${runId} (${resumeRounds}/${maxResumes})`);
         repaint();
         let rres;
-        // 409 run_claimed: the server treats a run checkpointed <60s ago as still held. Poll with jitter until the claim lapses (bounded ~80s), abortable.
-        for (let claimWaits = 0; ; claimWaits++) {
+        // Transient resume failures (gateway 502/503, host/upstream 429,
+        // network cut) are retryable: the checkpoint is saved server-side
+        // and the failed claim is released there, so waiting out the
+        // rate-limit window and re-claiming continues the same run — no
+        // prompt replay. 409 run_claimed polls until the old holder's
+        // claim lapses. Bounded: 5 waits, abortable, Retry-After honored.
+        const resumeSleep = (ms) => new Promise((ok, no) => {
+          const id = setTimeout(ok, ms);
+          controller.signal.addEventListener("abort", () => { clearTimeout(id); no(controller.signal.reason); }, { once: true });
+        });
+        const TRANSIENT = [408, 425, 429, 500, 502, 503, 504];
+        for (let resumeWaits = 0; ; resumeWaits++) {
           try {
             rres = await chatRequest(`/v1/chat/runs/${encodeURIComponent(runId)}/resume`, { method: "POST", body: { stream: true }, signal: controller.signal, raw: true });
           } catch (e) {
-            throw new Error(`Resume of run ${runId} failed: ${e?.message || e}`);
+            if (controller.signal.aborted || resumeWaits >= 5) {
+              throw new Error(`Resume of run ${runId} failed: ${e?.message || e}. Checkpoint saved — press Resume to continue from the last completed tool round.`);
+            }
+            progress(`Resume of run ${runId} hit a network error; retrying resume (${resumeWaits + 1}/5)…`);
+            await resumeSleep(Math.min(30000, 5000 * (resumeWaits + 1) + Math.random() * 2000));
+            continue;
           }
-          if (rres.status !== 409 || claimWaits >= 5 || isHtmlResponse(rres)) break;
+          if (rres.ok || isHtmlResponse(rres) || resumeWaits >= 5) break;
           const peek = await rres.clone().json().catch(() => ({}));
-          if (peek?.error?.code !== "run_claimed") break;
+          const claimed = rres.status === 409 && peek?.error?.code === "run_claimed";
+          if (!claimed && !TRANSIENT.includes(rres.status)) break;
           await rres.body?.cancel().catch(() => {});
-          progress(`Run ${runId} still held by the cut connection; retrying resume (${claimWaits + 1}/5)`);
-          await new Promise((ok, no) => {
-            const id = setTimeout(ok, 15000 + Math.random() * 3000);
-            controller.signal.addEventListener("abort", () => { clearTimeout(id); no(controller.signal.reason); }, { once: true });
-          });
+          const retryAfterSec = Number(rres.headers.get("retry-after"));
+          const waitMs = claimed
+            ? 15000 + Math.random() * 3000
+            : Math.min(60000, Math.max(Number.isFinite(retryAfterSec) && retryAfterSec > 0 ? retryAfterSec * 1000 : 0, 5000 * (resumeWaits + 1) + Math.random() * 2000));
+          progress(claimed
+            ? `Run ${runId} still held by the cut connection; retrying resume (${resumeWaits + 1}/5)`
+            : `Resume of run ${runId} hit HTTP ${rres.status}; retrying (${resumeWaits + 1}/5)…`);
+          await resumeSleep(waitMs);
         }
         if (isHtmlResponse(rres)) { await rres.body?.cancel().catch(() => {}); throw new Error(`Resume of run ${runId} failed: router returned an HTML error page`); }
-        if (!rres.ok) { const rj = await rres.json().catch(() => ({})); throw new Error(`Resume of run ${runId} failed (HTTP ${rres.status}): ${cleanErrorText(rj?.error?.message) || "run resume failed"}`); }
+        if (!rres.ok) {
+          const rj = await rres.json().catch(() => ({}));
+          const hint = TRANSIENT.includes(rres.status) || rres.status === 409
+            ? " Checkpoint saved — press Resume to continue from the last completed tool round, no replay."
+            : "";
+          throw new Error(`Resume of run ${runId} failed (HTTP ${rres.status}): ${cleanErrorText(rj?.error?.message) || "run resume failed"}.${hint}`);
+        }
         if ((rres.headers.get("content-type") ?? "").includes("application/json")) {
           const rj = await rres.json();
           if (rj.error) throw new Error(`Resume of run ${runId} failed: ${cleanErrorText(rj.error.message)}`);

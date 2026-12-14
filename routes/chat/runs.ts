@@ -45,7 +45,7 @@ import {
   loadRunSummary,
   utf8ByteLength,
 } from "./checkpoint.ts";
-import { claimRunCheckpoint, reconcileRunCheckpoint, resumeMessages } from "./checkpoint-resume.ts";
+import { claimRunCheckpoint, reconcileRunCheckpoint, releaseRunClaim, resumeMessages } from "./checkpoint-resume.ts";
 import { recordPatchDecision } from "./patch-gate.ts";
 import {
   expireQuestion,
@@ -418,7 +418,19 @@ export function registerChatRuns() {
       stream,
       max_tokens: resolveMaxTokens(requestedMax, turnOutputBudget()),
     };
-    const inner = await internalResumeCall(c, id, claim, cp.toolRound, completionBody);
+    let inner: Response;
+    try {
+      inner = await internalResumeCall(c, id, claim, cp.toolRound, completionBody);
+    } catch (e) {
+      // The continuation never started — hand the claim straight back so
+      // the client's retry can re-claim immediately instead of hitting
+      // the 60s run_claimed fence behind a dead holder.
+      await releaseRunClaim(id, owner, claim, cp.seq).catch(() => false);
+      return c.json({
+        error: { message: `Resume continuation failed: ${e instanceof Error ? e.message : String(e)}`, code: "resume_failed" },
+        hint: "The checkpoint is saved; retrying the resume continues from the last tool round, no replay.",
+      }, 502, JSON_HEADERS);
+    }
     const created = Math.floor(Date.now() / 1000);
     const resumeFrame = checkpointSseFrame({
       type: "resume",
@@ -440,12 +452,19 @@ export function registerChatRuns() {
     };
     if (!stream) {
       // Buffered continuation: merge the resume marker into the JSON body.
+      if (inner.status !== 200) {
+        // Rejected before any turn saved progress (edge/host 429, gateway
+        // 502/503…): release the claim so the retry is not locked out.
+        // The seq guard makes this a no-op if the turn did progress.
+        await releaseRunClaim(id, owner, claim, cp.seq).catch(() => false);
+      }
+      const retryAfter = inner.headers.get("retry-after");
       const text = await inner.text().catch(() => "");
       try {
         const parsed = JSON.parse(text) as Record<string, unknown>;
         const kono = (parsed.kono && typeof parsed.kono === "object" ? parsed.kono : {}) as Record<string, unknown>;
         parsed.kono = { ...kono, resume: resumeInfo };
-        return c.json(parsed, inner.status as 200, JSON_HEADERS);
+        return c.json(parsed, inner.status as 200, retryAfter ? { ...JSON_HEADERS, "Retry-After": retryAfter } : JSON_HEADERS);
       } catch {
         return new Response(text, { status: inner.status, headers: JSON_HEADERS });
       }
@@ -454,6 +473,12 @@ export function registerChatRuns() {
     if (inner.status !== 200 || !inner.body || !contentType.includes("text/event-stream")) {
       // The continuation did not come back as SSE (degraded JSON, 429,
       // 401…): pass it through untouched rather than faking a stream.
+      // On a non-200 the turn never saved progress — release the claim
+      // (seq-guarded) so an immediate client retry can re-claim instead
+      // of waiting out the 60s live-claim fence.
+      if (inner.status !== 200) {
+        await releaseRunClaim(id, owner, claim, cp.seq).catch(() => false);
+      }
       return new Response(inner.body, { status: inner.status, headers: inner.headers });
     }
     const encoder = new TextEncoder();
