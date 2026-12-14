@@ -90,3 +90,9 @@ h1, h2, h3 { letter-spacing:-.01em; line-height:1.25; }
 #thread .msg { border-radius:0 !important; box-shadow:none !important; }
 #thread .msg [data-act="copy"], #thread .msg button { opacity:0; }
 #thread .msg:hover button { opacity:1; }
+/* Text view restored (was in removed stylesheet) */
+.text-view { position:relative; }
+[data-text-view="five"] .md { max-height:calc(1.65em * 5); overflow:hidden; }
+[data-text-view="collapsed"] .md { display:none; }
+[data-text-view="expanded"] .md, .md { max-height:none; }
+.msg .md { display:block; color:var(--text); }
