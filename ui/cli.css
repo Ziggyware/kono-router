@@ -157,3 +157,7 @@ a:hover, button:hover { color:var(--agent); }
 #thread .msg { padding:3px 8px !important; line-height:1.45 !important; }
 #thread .msg p { margin:.2em 0 !important; }
 #thread .msg .meta, #thread .msg time { font-size:10px; color:var(--dim); }
+/* Design pass: hierarchy, rhythm, contrast */
+body { font-size:13.5px; }
+#thread .msg.assistant .md { font-size:14px; }
+header, .topbar { border-bottom:1px solid var(--line); }
