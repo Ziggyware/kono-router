@@ -83,3 +83,15 @@
     el.style.display = el.textContent ? "block" : "none";
   }, 3000);
 })();
+// Heat strip + timeline ticks in composer context line.
+(function heatTimeline() {
+  const line = document.querySelector("#cli-context-line");
+  if (!line) return;
+  const el = document.createElement("span");
+  el.id = "cli-heat";
+  line.append(el);
+  setInterval(() => {
+    const msgs = [...document.querySelectorAll("#thread .msg")];
+    el.textContent = msgs.map((n) => "░▒▓█"[Math.min(3, Math.floor((n.textContent || "").length / 800))]).join("");
+  }, 3000);
+})();
