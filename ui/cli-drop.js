@@ -54,3 +54,50 @@
   }
   globalThis.cliDropFeed = feed;
 })();
+// Display modes (user Dec 14): 1 paced vertical scroll, 2 RSVP word
+// at fixed point, 3 queue lanes, 4 timeline, 5 heat strip.
+(function dropModes() {
+  const panel = document.querySelector("#cli-drop");
+  if (!panel) return;
+  const bar = document.createElement("div");
+  bar.id = "cli-drop-modes";
+  bar.innerHTML = ["scroll", "rsvp", "lanes", "timeline", "heat"].map((m) =>
+    `<button type="button" data-mode="${m}">${m}</button>`).join("");
+  panel.prepend(bar);
+  const body = panel.querySelector("#cli-drop-body");
+  let mode = "scroll", rsvpTimer = 0, scrollTimer = 0;
+  bar.addEventListener("click", (e) => {
+    const m = e.target?.dataset?.mode;
+    if (!m) return;
+    mode = m;
+    clearInterval(rsvpTimer); clearInterval(scrollTimer);
+    const words = (body.textContent || "").split(/\s+/).filter(Boolean);
+    if (mode === "rsvp") {
+      let i = 0;
+      body.className = "rsvp";
+      rsvpTimer = setInterval(() => {
+        if (i >= words.length) { clearInterval(rsvpTimer); return; }
+        body.textContent = words[i++];
+      }, 180);
+    } else if (mode === "scroll") {
+      body.className = "";
+      body.scrollTop = 0;
+      scrollTimer = setInterval(() => {
+        body.scrollTop += 1;
+        if (body.scrollTop + body.clientHeight >= body.scrollHeight) clearInterval(scrollTimer);
+      }, 30);
+    } else if (mode === "lanes") {
+      const msgs = [...document.querySelectorAll("#thread .msg")];
+      body.className = "";
+      body.textContent = msgs.slice(-12).map((n, i) =>
+        `${n.classList.contains("user") ? "USR" : "AST"} lane${i % 3} ${(n.textContent || "").length}ch`).join("\n");
+    } else if (mode === "timeline") {
+      body.className = "";
+      body.textContent = [...document.querySelectorAll("#thread .msg")].map((_, i) => i % 10 === 0 ? "|" : "·").join("");
+    } else if (mode === "heat") {
+      body.className = "";
+      body.textContent = [...document.querySelectorAll("#thread .msg")]
+        .map((n) => "░▒▓█"[Math.min(3, Math.floor((n.textContent || "").length / 800))]).join("");
+    }
+  });
+})();

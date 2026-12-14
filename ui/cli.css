@@ -104,3 +104,6 @@ body { padding-top:24px; }
 #cli-rail-left, #cli-rail-right { color:#c9d1d9; }
 #cli-operator { position:fixed; left:140px; right:140px; bottom:20px; z-index:55; padding:3px 10px; font:10.5px/1.5 var(--mono); color:#c9d1d9; background:rgba(5,6,7,.9); border-top:1px solid var(--line); white-space:nowrap; overflow:hidden; pointer-events:none; }
 @media (max-width:900px) { #cli-operator { left:0; right:0; } }
+#cli-drop-modes { display:flex; gap:6px; margin-bottom:4px; }
+#cli-drop-modes button { background:transparent; border:1px solid var(--line-2); color:var(--dim); font:11px/1.6 var(--mono); padding:0 8px; cursor:pointer; }
+#cli-drop-body.rsvp { text-align:center; font-size:28px; min-height:44px; }
