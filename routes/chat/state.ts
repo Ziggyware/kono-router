@@ -79,8 +79,8 @@ export function deriveRunState(input: RunStateInput): RunState {
   ) return "stalled";
   if (phase === "running_tools") return "running_tools";
   if (phase === "verifying") return "verifying";
-  if (usableOutput) return "streaming";
   if (phase === "waiting_upstream") return "waiting_upstream";
+  if (usableOutput) return "streaming";
   return "routing";
 }
 
