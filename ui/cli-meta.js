@@ -23,3 +23,20 @@
     });
   }, 2000);
 })();
+// Context fill line inside composer + anomaly surfacing.
+(function useful() {
+  const composer = document.querySelector(".composer");
+  if (!composer) return;
+  const line = document.createElement("div");
+  line.id = "cli-context-line";
+  composer.prepend(line);
+  setInterval(() => {
+    const msgs = [...document.querySelectorAll("#thread .msg")];
+    const chars = msgs.reduce((a, m) => a + (m.textContent || "").length, 0);
+    const tokens = Math.round(chars / 4);
+    const pct = Math.min(100, Math.round(100 * tokens / 128000));
+    const errs = document.querySelectorAll("#thread .is-err").length;
+    line.innerHTML = `<span>context ~${tokens}t</span><span class="ctx-bar"><span style="width:${pct}%"></span></span><span>${pct}%</span>` +
+      (errs ? `<span class="rail-err">${errs} errors</span>` : "");
+  }, 3000);
+})();

@@ -150,3 +150,6 @@ body { padding:0 !important; }
 #cli-drop-rsvp { color:var(--acc); }
 .msg-meta { font-size:10.5px; }
 #thread .msg { line-height:1.65; }
+#cli-context-line { display:flex; align-items:center; gap:8px; font:11px/1.6 var(--mono); color:var(--dim); margin-bottom:6px; }
+.ctx-bar { flex:1; height:4px; background:var(--line); }
+.ctx-bar > span { display:block; height:100%; background:var(--acc); }
