@@ -37,3 +37,20 @@ body { padding-bottom:26px; }
 .wi-adorn-box.is-diag-warning { border-bottom:1px solid #d29922 !important; }
 .wi-adorn-box.is-diag-error { border-bottom:1px solid #f85149 !important; }
 .wi-caret-line { background:#161b22 !important; box-shadow:inset 3px 0 0 var(--acc) !important; }
+
+/* Alive console (user Dec 14): focus line stays in the green family and
+   brightens its text; overflow text scrolls slowly; panels breathe
+   (subtle zoom) as data rotates; new rows slide in. */
+.wi-caret-line { background:#0d2818 !important; box-shadow:inset 3px 0 0 var(--acc) !important; }
+.wi-line-row.active { color:#7ee787 !important; font-weight:700; }
+@keyframes cli-marquee { 0%,15% { transform:translateX(0); } 85%,100% { transform:translateX(var(--marquee-shift,0)); } }
+.cli-marquee { display:inline-block; white-space:nowrap; animation:cli-marquee 9s ease-in-out infinite alternate; }
+@keyframes cli-zoom-in { from { transform:scale(.985); opacity:.4; } to { transform:scale(1); opacity:1; } }
+#cli-hud .hud-body { animation:cli-zoom-in .45s ease-out; transform-origin:left center; }
+@keyframes cli-row-in { from { transform:translateX(-6px); opacity:0; } to { transform:none; opacity:1; } }
+#thread .msg { animation:cli-row-in .25s ease-out; }
+.sr-row, .tl-row-btn { transition:transform .18s ease-out, color .18s; }
+.sr-row:hover, .tl-row-btn:hover { transform:scale(1.01); transform-origin:left center; }
+@media (prefers-reduced-motion: reduce) {
+  .cli-marquee, #cli-hud .hud-body, #thread .msg { animation:none !important; }
+}

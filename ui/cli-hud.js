@@ -22,7 +22,18 @@
     const ps = panels();
     const [name, body] = ps[idx % ps.length];
     bar.innerHTML = `<span class="hud-name">[${name}]</span><span class="hud-body"></span><span class="hud-dots">${ps.map((_, i) => i === idx % ps.length ? "●" : "○").join("")}</span>`;
-    bar.querySelector(".hud-body").textContent = body;
+    const bodyEl = bar.querySelector(".hud-body");
+    bodyEl.textContent = body;
+    // Overflow text scrolls slowly instead of truncating (user Dec 14).
+    requestAnimationFrame(() => {
+      const shift = bodyEl.scrollWidth - bodyEl.clientWidth;
+      if (shift > 8) {
+        bodyEl.innerHTML = `<span class="cli-marquee"></span>`;
+        const span = bodyEl.firstChild;
+        span.textContent = body;
+        span.style.setProperty("--marquee-shift", `-${shift}px`);
+      }
+    });
   }
   async function refresh() {
     try { health = await (await fetch("/health?lite=1")).json(); } catch { /* keep last */ }
