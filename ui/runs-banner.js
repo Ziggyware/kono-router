@@ -111,7 +111,7 @@
       const skip = new Set(dismissed());
       const candidates = (Array.isArray(data.runs) ? data.runs : []).filter((r) => !skip.has(r.runId));
       const withQuestions = await Promise.all(candidates.map(async (run) => ({ run, questions: await pendingQuestions(run) })));
-      const runs = withQuestions.filter(({ run, questions }) => run.resumable || questions.length > 0);
+      const runs = withQuestions.filter(({ questions }) => questions.length > 0); // interrupted-run cards removed (user Dec 14): only waiting-for-answer surfaces
       banner.replaceChildren(...runs.map(({ run, questions }) => {
         const card = document.createElement("div");
         card.className = "card runs-banner-card";
