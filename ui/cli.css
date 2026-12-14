@@ -134,3 +134,5 @@ body { padding:0 !important; }
 .ib-k { font:700 9.5px/1.4 var(--mono); letter-spacing:1.5px; color:var(--acc); }
 .ib-v { font:12.5px/1.5 var(--mono); color:#e8eaed; }
 .ib-err .ib-v { color:#f85149; }
+#cli-infobar { border:0; background:transparent; gap:8px; margin:4px 0 8px; }
+.ib-cell { background:transparent; border:1px solid var(--line); padding:5px 9px; }

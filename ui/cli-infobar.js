@@ -20,8 +20,7 @@
       cell("CACHE", `${h?.cache?.hits ?? 0} hit · ${h?.cache?.misses ?? 0} miss`) +
       cell("THREAD", `${msgs} msgs · ${tools} tools`) +
       cell("ERRORS", errs, errs ? "ib-err" : "") +
-      cell("UPTIME", `${Math.floor((h?.uptime_s ?? 0) / 60)}m`) +
-      cell("TIME", new Date().toLocaleTimeString());
+      cell("HEADROOM", `${512 - mem}MB`);
   }
   async function refresh() { try { h = await (await fetch("/health?lite=1")).json(); } catch { /* keep */ } paint(); }
   setInterval(paint, 3000);
