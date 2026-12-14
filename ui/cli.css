@@ -128,3 +128,14 @@ p { margin:.4em 0; }
 button[data-p] { display:flex; align-items:center; gap:10px; width:100%; padding:10px 14px; margin:4px 0; border-radius:0; text-align:left; }
 /* Empty-state hero removed; chat fills screen */
 .empty-hero, .hero, [class*="inspiration"], [class*="thinking-space"] { display:none !important; }
+/* === Ultra post-modern agentic interface (A2A/A2C) ===
+   Machine-legible + human-legible: state as fields, agents as lanes,
+   every element carries its role in color and position. */
+:root { --agent:#7ee787; --human:#79c0ff; --tool:#d2a8ff; --warn:#ffa657; --err:#f85149; }
+#thread .msg.user { border-left:3px solid var(--human); }
+#thread .msg.assistant { border-left:3px solid var(--agent); }
+#thread .sr-row { border-left:3px solid var(--tool); }
+#thread .sr-row.is-err { border-left-color:var(--err); }
+.composer { border-top:2px solid var(--agent); }
+#cli-transmission.live::before { content:"◉ "; }
+button, input, textarea, select { border-radius:0 !important; }
