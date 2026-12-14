@@ -110,3 +110,6 @@
     el.classList.toggle("live", Boolean(stop));
   }, 800);
 })();
+setInterval(() => document.querySelectorAll("#thread .msg .body").forEach((b) => {
+  if (!(b.textContent || "").trim()) b.style.display = "none";
+}), 1000);
