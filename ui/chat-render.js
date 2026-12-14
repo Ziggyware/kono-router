@@ -342,13 +342,15 @@ function paintTextView(el, m, k, live) {
     wrap = document.createElement("div");
     wrap.className = "text-view";
     wrap.innerHTML = `<button type="button" class="tv-title" aria-expanded="false"></button><button type="button" class="tv-tab" aria-label="Expand text"></button>`;
+    const titleBtn = wrap.querySelector(".tv-title");
+    const tabBtn = wrap.querySelector(".tv-tab");
     mdEl.before(wrap);
-    mdEl.after(wrap.querySelector(".tv-tab")); // bottom-edge tab under the text
-    wrap.querySelector(".tv-title").addEventListener("click", () => {
+    mdEl.after(tabBtn); // bottom-edge tab under the text (leaves wrap)
+    titleBtn.addEventListener("click", () => {
       k.textView = k.textView === "collapsed" ? "expanded" : "collapsed";
       paint(el, m, conv.messages.indexOf(m));
     });
-    wrap.querySelector(".tv-tab").addEventListener("click", () => {
+    tabBtn.addEventListener("click", () => {
       k.textView = k.textView === "expanded" ? "auto" : "expanded";
       paint(el, m, conv.messages.indexOf(m));
     });
