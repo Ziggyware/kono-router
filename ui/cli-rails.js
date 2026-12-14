@@ -14,16 +14,11 @@
     const errs = document.querySelectorAll("#thread .is-err, #thread .err").length;
     left.textContent = [
       "[POOL]", `${h?.coverage?.configured_endpoints ?? "?"} endpoints`,
-      `${h?.coverage?.catalog_tuples ?? "?"} tuples`,
-      `chat ${h?.coverage?.chat_endpoints ?? "?"}`, `img ${h?.coverage?.image_endpoints ?? "?"}`,
-      `tools ${h?.coverage?.tool_endpoints ?? "?"}`, "",
       "[CACHE]", `hit ${h?.cache?.hits ?? 0}`, `miss ${h?.cache?.misses ?? 0}`,
       gauge(h?.cache?.hits ?? 0, (h?.cache?.hits ?? 0) + (h?.cache?.misses ?? 0)),
       `${Math.round((h?.cache?.bytesServed ?? 0) / 1024)}KB served`,
       `entries ${h?.cache?.entries ?? 0}`, "",
       "[THREAD]", `${msgs} msgs`, `${tools} tool rows`, `${streams} streams`, `${errs} errors`, "",
-      "[AUTH]", h?.security?.auth_enabled ? "on" : "off",
-      "[ADMIN]", h?.security?.admin_guard_enabled ? "guarded" : "open",
       "[MODE]", document.querySelector("[data-mode].on")?.textContent?.trim() ?? "auto", "",
       "[BUGS/ERRORS]", ...[...document.querySelectorAll("#thread .is-err, #thread .err, #thread .sr-row.is-err")]
         .slice(-6).map((n) => "✗ " + (n.textContent || "").trim().slice(0, 42)),
@@ -36,9 +31,7 @@
       "[HOST]", `rss ${mem}MB`, gauge(mem, 512), `heap ${h?.heap_mb ?? "?"}MB`,
       `headroom ${512 - mem}MB`, `up ${Math.floor((h?.uptime_s ?? 0) / 60)}m`,
       h?.memory?.level ?? "", `governor ${h?.memory?.governor ?? "armed"}`, "",
-      "[CLIENT]", `js heap ${perf}MB`, `${innerWidth}×${innerHeight}`, `dpr ${devicePixelRatio}`,
       navigator.onLine ? "online" : "offline",
-      `${navigator.hardwareConcurrency ?? "?"} cores`, "",
       "[SESSION]", `${msgs} msgs`, new Date().toLocaleTimeString(),
       `scroll ${Math.round(scrollY)}px`,
       `focus ${document.activeElement?.id || document.activeElement?.tagName || "-"}`, "",
@@ -47,7 +40,6 @@
     ].join("\n");
     const fields = [
       `mem ${mem}/512MB ${gauge(mem, 512, 20)}`,
-      `pool ${h?.coverage?.configured_endpoints ?? "?"}ep · ${h?.coverage?.catalog_tuples ?? "?"} tuples`,
       `cache hit ${h?.cache?.hits ?? 0} miss ${h?.cache?.misses ?? 0}`,
       `uptime ${Math.floor((h?.uptime_s ?? 0) / 3600)}h${Math.floor(((h?.uptime_s ?? 0) % 3600) / 60)}m · heap ${h?.heap_mb ?? "?"}MB`,
       `${msgs} messages in thread`,
@@ -68,7 +60,7 @@
   setInterval(() => {
     page++;
     const rows = document.querySelectorAll("#thread .msg, #thread .tl-row, #thread .sr-row").length;
-    bottom.textContent = `rows ${rows} · ${new Date().toISOString()} · ${location.pathname} · ua ${navigator.userAgent.slice(0, 60)} · lang ${navigator.language} · tz ${Intl.DateTimeFormat().resolvedOptions().timeZone} · page ${page}`;
+    bottom.textContent = `rows ${rows} · ${new Date().toLocaleTimeString()} · scroll ${Math.round(scrollY)} · page ${page}`;
   }, 2000);
 })();
 // Density layer 3: background data columns behind everything.
