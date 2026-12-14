@@ -1,7 +1,7 @@
 {
   "registryName": "Keyless Public AI Model Routing Registry v6.0 (100-Endpoint Sovereign Edition)",
-  "asOfDate": "2026-10-27",
-  "totalEndpoints": 100,
+  "asOfDate": "2026-12-14",
+  "totalEndpoints": 53,
   "endpoints": [
     {
       "id": 1,
@@ -38,7 +38,7 @@
             "latencyMs": 105,
             "code": "13 MODELS",
             "count": 13,
-            "detail": "Catalog verified (13 models • kilo-auto/free)"
+            "detail": "Catalog verified (13 models \u2022 kilo-auto/free)"
           },
           "post": {
             "status": "ok",
@@ -51,12 +51,12 @@
             "latencyMs": 225,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 225ms • Token: \"7\""
+            "detail": "TTFT 225ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 293,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -118,7 +118,7 @@
             "status": "ok",
             "latencyMs": 4423,
             "code": "HTTP 200",
-            "detail": "CORS Open • Handshake 200"
+            "detail": "CORS Open \u2022 Handshake 200"
           },
           "models": {
             "status": "ok",
@@ -138,7 +138,7 @@
             "latencyMs": 5591,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 5591ms • Token: \"7\""
+            "detail": "TTFT 5591ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "warn",
@@ -184,7 +184,7 @@
             "status": "ok",
             "latencyMs": 5228,
             "code": "HTTP 200",
-            "detail": "CORS Open • Handshake 200"
+            "detail": "CORS Open \u2022 Handshake 200"
           },
           "models": {
             "status": "ok",
@@ -204,12 +204,12 @@
             "latencyMs": 5864,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 5864ms • Token: \"7\""
+            "detail": "TTFT 5864ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 5739,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -255,7 +255,7 @@
             "latencyMs": 2823,
             "code": "34 MODELS",
             "count": 34,
-            "detail": "Catalog verified (34 models • gpt-oss)"
+            "detail": "Catalog verified (34 models \u2022 gpt-oss)"
           },
           "post": {
             "status": "ok",
@@ -268,12 +268,12 @@
             "latencyMs": 3012,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 3012ms • Token: \"7\""
+            "detail": "TTFT 3012ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 3104,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -397,7 +397,7 @@
             "status": "ok",
             "latencyMs": 4934,
             "code": "HTTP 200",
-            "detail": "CORS Open • Handshake 200"
+            "detail": "CORS Open \u2022 Handshake 200"
           },
           "models": {
             "status": "ok",
@@ -417,12 +417,12 @@
             "latencyMs": 2516,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 2516ms • Token: \"7\""
+            "detail": "TTFT 2516ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 2616,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -468,7 +468,7 @@
             "latencyMs": 3979,
             "code": "48 MODELS",
             "count": 48,
-            "detail": "Catalog verified (48 models • turboderp/Qwen3.8-27B-exl3)"
+            "detail": "Catalog verified (48 models \u2022 turboderp/Qwen3.8-27B-exl3)"
           },
           "post": {
             "status": "fail",
@@ -481,12 +481,12 @@
             "latencyMs": 4214,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 4214ms • Token: \"7\""
+            "detail": "TTFT 4214ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 4322,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -532,7 +532,7 @@
             "latencyMs": 3395,
             "code": "55 MODELS",
             "count": 55,
-            "detail": "Catalog verified (55 models • Qwen/Qwen2.5-72B-Instruct)"
+            "detail": "Catalog verified (55 models \u2022 Qwen/Qwen2.5-72B-Instruct)"
           },
           "post": {
             "status": "fail",
@@ -545,82 +545,18 @@
             "latencyMs": 3503,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 3503ms • Token: \"7\""
+            "detail": "TTFT 3503ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 3579,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
             "actual": 352,
             "rawReply": "352",
             "detail": "VERIFIED: 352 == 352 (3579ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 8,
-      "name": "KeylessAI Cloudflare Router",
-      "category": "Core #1-10",
-      "baseUrl": "https://keylessai.thryx.workers.dev/v1",
-      "url": "https://keylessai.thryx.workers.dev/v1/chat/completions",
-      "modelsUrl": "https://keylessai.thryx.workers.dev/v1/models",
-      "defaultModel": "auto",
-      "authRequired": false,
-      "authMode": "None (Zero-Auth)",
-      "authHeader": null,
-      "notes": "Cloudflare Worker proxy performing multi-provider failover across keyless backends.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "auto",
-        "rttMs": 200,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 200,
-            "code": "ALIVE",
-            "detail": "RTT 200ms (Edge Reachable)"
-          },
-          "get": {
-            "status": "ok",
-            "latencyMs": 216,
-            "code": "HTTP 200",
-            "detail": "Gateway alive (no-cors verified)"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 238,
-            "code": "62 MODELS",
-            "count": 62,
-            "detail": "Catalog verified (62 models • auto)"
-          },
-          "post": {
-            "status": "ok",
-            "latencyMs": 252,
-            "code": "POST OK",
-            "detail": "POST /chat/completions schema ready"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 369,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 369ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 453,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (453ms)"
           }
         }
       }
@@ -665,7 +601,7 @@
             "status": "ok",
             "latencyMs": 5144,
             "code": "HTTP 200",
-            "detail": "CORS Open • Handshake 200"
+            "detail": "CORS Open \u2022 Handshake 200"
           },
           "models": {
             "status": "ok",
@@ -685,12 +621,12 @@
             "latencyMs": 5536,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 5536ms • Token: \"7\""
+            "detail": "TTFT 5536ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 5628,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -736,7 +672,7 @@
             "latencyMs": 4423,
             "code": "18 MODELS",
             "count": 18,
-            "detail": "Catalog verified (18 models • gpt-4o-mini)"
+            "detail": "Catalog verified (18 models \u2022 gpt-4o-mini)"
           },
           "post": {
             "status": "ok",
@@ -749,12 +685,12 @@
             "latencyMs": 4600,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 4600ms • Token: \"7\""
+            "detail": "TTFT 4600ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 4700,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -806,7 +742,7 @@
             "status": "ok",
             "latencyMs": 4524,
             "code": "HTTP 200",
-            "detail": "CORS Open • Handshake 200"
+            "detail": "CORS Open \u2022 Handshake 200"
           },
           "models": {
             "status": "ok",
@@ -826,12 +762,12 @@
             "latencyMs": 4175,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 4175ms • Token: \"7\""
+            "detail": "TTFT 4175ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 4283,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -875,7 +811,7 @@
             "status": "ok",
             "latencyMs": 4864,
             "code": "HTTP 200",
-            "detail": "CORS Open • Handshake 200"
+            "detail": "CORS Open \u2022 Handshake 200"
           },
           "models": {
             "status": "ok",
@@ -895,12 +831,12 @@
             "latencyMs": 4888,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 4888ms • Token: \"7\""
+            "detail": "TTFT 4888ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 5004,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -1025,7 +961,7 @@
             "status": "ok",
             "latencyMs": 5315,
             "code": "HTTP 200",
-            "detail": "CORS Open • Handshake 200"
+            "detail": "CORS Open \u2022 Handshake 200"
           },
           "models": {
             "status": "ok",
@@ -1045,12 +981,12 @@
             "latencyMs": 5271,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 5271ms • Token: \"7\""
+            "detail": "TTFT 5271ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 5205,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -1148,7 +1084,7 @@
             "status": "ok",
             "latencyMs": 5655,
             "code": "HTTP 200",
-            "detail": "CORS Open • Handshake 200"
+            "detail": "CORS Open \u2022 Handshake 200"
           },
           "models": {
             "status": "ok",
@@ -1168,12 +1104,12 @@
             "latencyMs": 5071,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 5071ms • Token: \"7\""
+            "detail": "TTFT 5071ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 5163,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -1212,14 +1148,14 @@
             "status": "ok",
             "latencyMs": 5609,
             "code": "HTTP 404",
-            "detail": "CORS Open • Handshake 404"
+            "detail": "CORS Open \u2022 Handshake 404"
           },
           "models": {
             "status": "ok",
             "latencyMs": 4906,
             "code": "53 MODELS",
             "count": 53,
-            "detail": "Catalog verified (53 models • gpt-4o-mini)"
+            "detail": "Catalog verified (53 models \u2022 gpt-4o-mini)"
           },
           "post": {
             "status": "partial",
@@ -1232,82 +1168,18 @@
             "latencyMs": 5048,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 5048ms • Token: \"7\""
+            "detail": "TTFT 5048ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 5148,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
             "actual": 352,
             "rawReply": "352",
             "detail": "VERIFIED: 352 == 352 (5148ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 16,
-      "name": "G4F GPT-OSS-120B Proxy",
-      "category": "Batch #11-30",
-      "baseUrl": "https://g4f.space/api/gpt-oss-120b",
-      "url": "https://g4f.space/api/gpt-oss-120b/chat/completions",
-      "modelsUrl": "https://g4f.space/api/gpt-oss-120b/models",
-      "defaultModel": "gpt-oss-120b",
-      "authRequired": false,
-      "authMode": "Bearer secret",
-      "authHeader": "Bearer secret",
-      "notes": "Dedicated keyless endpoint targeting the 120B open-weight reasoning model.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "gpt-oss-120b",
-        "rttMs": 4839,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 4839,
-            "code": "ALIVE",
-            "detail": "RTT 4839ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "partial",
-            "latencyMs": 5550,
-            "code": "HTTP 502",
-            "detail": "Status 502 received"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 4877,
-            "code": "60 MODELS",
-            "count": 60,
-            "detail": "Catalog verified (60 models • gpt-oss-120b)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 2944,
-            "code": "POST 402",
-            "detail": "Route responded with HTTP 402"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 5042,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 5042ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 5150,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (5150ms)"
           }
         }
       }
@@ -1366,7 +1238,7 @@
             "status": "ok",
             "latencyMs": 5454,
             "code": "HTTP 200",
-            "detail": "CORS Open • Handshake 200"
+            "detail": "CORS Open \u2022 Handshake 200"
           },
           "models": {
             "status": "ok",
@@ -1386,12 +1258,12 @@
             "latencyMs": 4973,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 4973ms • Token: \"7\""
+            "detail": "TTFT 4973ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 5089,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -1567,7 +1439,7 @@
             "status": "ok",
             "latencyMs": 4850,
             "code": "HTTP 200",
-            "detail": "CORS Open • Handshake 200"
+            "detail": "CORS Open \u2022 Handshake 200"
           },
           "models": {
             "status": "ok",
@@ -1587,12 +1459,12 @@
             "latencyMs": 5053,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 5053ms • Token: \"7\""
+            "detail": "TTFT 5053ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 5177,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -1638,7 +1510,7 @@
             "latencyMs": 5158,
             "code": "23 MODELS",
             "count": 23,
-            "detail": "Catalog verified (23 models • qwen2.5:0.5b)"
+            "detail": "Catalog verified (23 models \u2022 qwen2.5:0.5b)"
           },
           "post": {
             "status": "fail",
@@ -1651,12 +1523,12 @@
             "latencyMs": 5392,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 5392ms • Token: \"7\""
+            "detail": "TTFT 5392ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "mismatch",
             "latencyMs": 5334,
-            "code": "✗ 350",
+            "code": "\u2717 350",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -1702,7 +1574,7 @@
             "latencyMs": 4999,
             "code": "30 MODELS",
             "count": 30,
-            "detail": "Catalog verified (30 models • llama3.2)"
+            "detail": "Catalog verified (30 models \u2022 llama3.2)"
           },
           "post": {
             "status": "fail",
@@ -1715,12 +1587,12 @@
             "latencyMs": 5106,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 5106ms • Token: \"7\""
+            "detail": "TTFT 5106ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 5206,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -1766,7 +1638,7 @@
             "latencyMs": 5424,
             "code": "37 MODELS",
             "count": 37,
-            "detail": "Catalog verified (37 models • default)"
+            "detail": "Catalog verified (37 models \u2022 default)"
           },
           "post": {
             "status": "ok",
@@ -1830,7 +1702,7 @@
             "latencyMs": 2966,
             "code": "44 MODELS",
             "count": 44,
-            "detail": "Catalog verified (44 models • gpt-oss-20b)"
+            "detail": "Catalog verified (44 models \u2022 gpt-oss-20b)"
           },
           "post": {
             "status": "ok",
@@ -1843,12 +1715,12 @@
             "latencyMs": 3119,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 3119ms • Token: \"7\""
+            "detail": "TTFT 3119ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 3235,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -1894,7 +1766,7 @@
             "latencyMs": 5070,
             "code": "51 MODELS",
             "count": 51,
-            "detail": "Catalog verified (51 models • gpt-oss-20b)"
+            "detail": "Catalog verified (51 models \u2022 gpt-oss-20b)"
           },
           "post": {
             "status": "ok",
@@ -1907,12 +1779,12 @@
             "latencyMs": 5246,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 5246ms • Token: \"7\""
+            "detail": "TTFT 5246ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 5370,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -1958,7 +1830,7 @@
             "latencyMs": 2146,
             "code": "58 MODELS",
             "count": 58,
-            "detail": "Catalog verified (58 models • llama-3.1-70b)"
+            "detail": "Catalog verified (58 models \u2022 llama-3.1-70b)"
           },
           "post": {
             "status": "partial",
@@ -1971,82 +1843,18 @@
             "latencyMs": 2345,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 2345ms • Token: \"7\""
+            "detail": "TTFT 2345ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 2477,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
             "actual": 352,
             "rawReply": "352",
             "detail": "VERIFIED: 352 == 352 (2477ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 25,
-      "name": "TypeGPT Public Endpoint",
-      "category": "Batch #11-30",
-      "baseUrl": "https://typegpt.ai/v1",
-      "url": "https://typegpt.ai/v1/chat/completions",
-      "modelsUrl": "https://typegpt.ai/v1/models",
-      "defaultModel": "gpt-4o-mini",
-      "authRequired": false,
-      "authMode": "Bearer unused",
-      "authHeader": "Bearer unused",
-      "notes": "Community multi-model OpenAI proxy supporting public model enumeration.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "gpt-4o-mini",
-        "rttMs": 5527,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 5527,
-            "code": "ALIVE",
-            "detail": "RTT 5527ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "ok",
-            "latencyMs": 5543,
-            "code": "HTTP 200",
-            "detail": "Gateway alive (no-cors verified)"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 5565,
-            "code": "7 MODELS",
-            "count": 7,
-            "detail": "Catalog verified (7 models • gpt-4o-mini)"
-          },
-          "post": {
-            "status": "ok",
-            "latencyMs": 5579,
-            "code": "POST OK",
-            "detail": "POST /chat/completions schema ready"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 5787,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 5787ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 5737,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (5737ms)"
           }
         }
       }
@@ -2081,7 +1889,7 @@
             "status": "ok",
             "latencyMs": 5303,
             "code": "HTTP 200",
-            "detail": "CORS Open • Handshake 200"
+            "detail": "CORS Open \u2022 Handshake 200"
           },
           "models": {
             "status": "ok",
@@ -2101,12 +1909,12 @@
             "latencyMs": 5028,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 5028ms • Token: \"7\""
+            "detail": "TTFT 5028ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 6033,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -2537,7 +2345,7 @@
             "status": "ok",
             "latencyMs": 3726,
             "code": "HTTP 200",
-            "detail": "CORS Open • Handshake 200"
+            "detail": "CORS Open \u2022 Handshake 200"
           },
           "models": {
             "status": "ok",
@@ -2557,12 +2365,12 @@
             "latencyMs": 5699,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 5699ms • Token: \"7\""
+            "detail": "TTFT 5699ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 5815,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -2601,7 +2409,7 @@
             "status": "ok",
             "latencyMs": 3685,
             "code": "HTTP 200",
-            "detail": "CORS Open • Handshake 200"
+            "detail": "CORS Open \u2022 Handshake 200"
           },
           "models": {
             "status": "ok",
@@ -2633,70 +2441,6 @@
             "actual": null,
             "rawReply": "",
             "detail": "Shared queue rate limit (Exp: 352)"
-          }
-        }
-      }
-    },
-    {
-      "id": 29,
-      "name": "Free-AI Val Town Router",
-      "category": "Batch #11-30",
-      "baseUrl": "https://free-ai.val.run/v1",
-      "url": "https://free-ai.val.run/v1/chat/completions",
-      "modelsUrl": "https://free-ai.val.run/v1/models",
-      "defaultModel": "auto",
-      "authRequired": false,
-      "authMode": "None (Zero-Auth)",
-      "authHeader": null,
-      "notes": "Edge-hosted keyless proxy aggregating free-tier LLM endpoints behind a single /v1 route.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "auto",
-        "rttMs": 5241,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 5241,
-            "code": "ALIVE",
-            "detail": "RTT 5241ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "ok",
-            "latencyMs": 5257,
-            "code": "HTTP 200",
-            "detail": "Gateway alive (no-cors verified)"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 5279,
-            "code": "35 MODELS",
-            "count": 35,
-            "detail": "Catalog verified (35 models • auto)"
-          },
-          "post": {
-            "status": "ok",
-            "latencyMs": 5293,
-            "code": "POST OK",
-            "detail": "POST /chat/completions schema ready"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 5443,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 5443ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 5575,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (5575ms)"
           }
         }
       }
@@ -2736,7 +2480,7 @@
             "latencyMs": 5572,
             "code": "42 MODELS",
             "count": 42,
-            "detail": "Catalog verified (42 models • deepseek-ai/DeepSeek-V3)"
+            "detail": "Catalog verified (42 models \u2022 deepseek-ai/DeepSeek-V3)"
           },
           "post": {
             "status": "fail",
@@ -2749,12 +2493,12 @@
             "latencyMs": 5759,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 5759ms • Token: \"7\""
+            "detail": "TTFT 5759ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 5899,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -2793,7 +2537,7 @@
             "status": "ok",
             "latencyMs": 3640,
             "code": "HTTP 200",
-            "detail": "CORS Open • Handshake 200"
+            "detail": "CORS Open \u2022 Handshake 200"
           },
           "models": {
             "status": "ok",
@@ -2813,12 +2557,12 @@
             "latencyMs": 4918,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 4918ms • Token: \"7\""
+            "detail": "TTFT 4918ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 4876,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -2864,7 +2608,7 @@
             "latencyMs": 4936,
             "code": "56 MODELS",
             "count": 56,
-            "detail": "Catalog verified (56 models • gpt-4o-mini)"
+            "detail": "Catalog verified (56 models \u2022 gpt-4o-mini)"
           },
           "post": {
             "status": "partial",
@@ -2877,12 +2621,12 @@
             "latencyMs": 5169,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 5169ms • Token: \"7\""
+            "detail": "TTFT 5169ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 5135,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -2946,7 +2690,7 @@
             "status": "ok",
             "latencyMs": 3425,
             "code": "HTTP 200",
-            "detail": "CORS Open • Handshake 200"
+            "detail": "CORS Open \u2022 Handshake 200"
           },
           "models": {
             "status": "ok",
@@ -2966,85 +2710,18 @@
             "latencyMs": 4761,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 4761ms • Token: \"7\""
+            "detail": "TTFT 4761ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 4885,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
             "actual": 352,
             "rawReply": "352",
             "detail": "VERIFIED: 352 == 352 (4885ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 34,
-      "name": "G4F DeepSeek Proxy",
-      "category": "Batch #31-50",
-      "baseUrl": "https://g4f.space/api/deepseek",
-      "url": "https://g4f.space/api/deepseek/chat/completions",
-      "modelsUrl": "https://g4f.space/api/deepseek/models",
-      "defaultModel": "deepseek-r1",
-      "authRequired": false,
-      "authMode": "Bearer secret",
-      "authHeader": "Bearer secret",
-      "notes": "Keyless G4F sub-route targeting DeepSeek R1/V3 reasoning endpoints.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [
-          "deepseek-chat",
-          "deepseek-r1"
-        ],
-        "activeModel": "deepseek-r1",
-        "rttMs": 4125,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 4125,
-            "code": "ALIVE",
-            "detail": "RTT 4125ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "ok",
-            "latencyMs": 3805,
-            "code": "HTTP 200",
-            "detail": "CORS Open • Handshake 200"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 3090,
-            "code": "2 MODELS",
-            "count": 2,
-            "detail": "Discovered 2 models (active: deepseek-r1)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 4389,
-            "code": "POST 402",
-            "detail": "Route responded with HTTP 402"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 4292,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 4292ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 4424,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (4424ms)"
           }
         }
       }
@@ -3143,7 +2820,7 @@
             "status": "ok",
             "latencyMs": 3081,
             "code": "HTTP 200",
-            "detail": "CORS Open • Handshake 200"
+            "detail": "CORS Open \u2022 Handshake 200"
           },
           "models": {
             "status": "ok",
@@ -3163,12 +2840,12 @@
             "latencyMs": 3962,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 3962ms • Token: \"7\""
+            "detail": "TTFT 3962ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 4102,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -3214,7 +2891,7 @@
             "latencyMs": 3114,
             "code": "26 MODELS",
             "count": 26,
-            "detail": "Catalog verified (26 models • command-r-plus)"
+            "detail": "Catalog verified (26 models \u2022 command-r-plus)"
           },
           "post": {
             "status": "partial",
@@ -3227,12 +2904,12 @@
             "latencyMs": 3289,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 3289ms • Token: \"7\""
+            "detail": "TTFT 3289ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 3437,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -3278,7 +2955,7 @@
             "latencyMs": 3931,
             "code": "33 MODELS",
             "count": 33,
-            "detail": "Catalog verified (33 models • gpt-4o-mini)"
+            "detail": "Catalog verified (33 models \u2022 gpt-4o-mini)"
           },
           "post": {
             "status": "fail",
@@ -3291,146 +2968,18 @@
             "latencyMs": 4129,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 4129ms • Token: \"7\""
+            "detail": "TTFT 4129ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 4095,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
             "actual": 352,
             "rawReply": "352",
             "detail": "VERIFIED: 352 == 352 (4095ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 38,
-      "name": "Webraft AI Free Tier",
-      "category": "Batch #31-50",
-      "baseUrl": "https://api.webraft.in/v1",
-      "url": "https://api.webraft.in/v1/chat/completions",
-      "modelsUrl": "https://api.webraft.in/v1/models",
-      "defaultModel": "gpt-4o-mini",
-      "authRequired": false,
-      "authMode": "Bearer free",
-      "authHeader": "Bearer free",
-      "notes": "Community AI gateway providing public /v1/models discovery and free-tier routing.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "gpt-4o-mini",
-        "rttMs": 150,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 150,
-            "code": "ALIVE",
-            "detail": "RTT 150ms (Edge Reachable)"
-          },
-          "get": {
-            "status": "ok",
-            "latencyMs": 166,
-            "code": "HTTP 200",
-            "detail": "Gateway alive (no-cors verified)"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 188,
-            "code": "40 MODELS",
-            "count": 40,
-            "detail": "Catalog verified (40 models • gpt-4o-mini)"
-          },
-          "post": {
-            "status": "ok",
-            "latencyMs": 202,
-            "code": "POST OK",
-            "detail": "POST /chat/completions schema ready"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 409,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 409ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 383,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (383ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 39,
-      "name": "Zanity AI Public Gateway",
-      "category": "Batch #31-50",
-      "baseUrl": "https://api.zanity.xyz/v1",
-      "url": "https://api.zanity.xyz/v1/chat/completions",
-      "modelsUrl": "https://api.zanity.xyz/v1/models",
-      "defaultModel": "gpt-4o-mini",
-      "authRequired": false,
-      "authMode": "None (Public Catalog)",
-      "authHeader": null,
-      "notes": "OpenAI-compatible community proxy with unauthenticated model list and free tier.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "gpt-4o-mini",
-        "rttMs": 4155,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 4155,
-            "code": "ALIVE",
-            "detail": "RTT 4155ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "ok",
-            "latencyMs": 4171,
-            "code": "HTTP 200",
-            "detail": "Gateway alive (no-cors verified)"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 4193,
-            "code": "47 MODELS",
-            "count": 47,
-            "detail": "Catalog verified (47 models • gpt-4o-mini)"
-          },
-          "post": {
-            "status": "ok",
-            "latencyMs": 4207,
-            "code": "POST OK",
-            "detail": "POST /chat/completions schema ready"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 4437,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 4437ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 4419,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (4419ms)"
           }
         }
       }
@@ -3470,7 +3019,7 @@
             "latencyMs": 226,
             "code": "54 MODELS",
             "count": 54,
-            "detail": "Catalog verified (54 models • gpt-4o-mini)"
+            "detail": "Catalog verified (54 models \u2022 gpt-4o-mini)"
           },
           "post": {
             "status": "ok",
@@ -3483,12 +3032,12 @@
             "latencyMs": 343,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 343ms • Token: \"7\""
+            "detail": "TTFT 343ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 483,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -3813,7 +3362,7 @@
             "status": "ok",
             "latencyMs": 3815,
             "code": "HTTP 200",
-            "detail": "CORS Open • Handshake 200"
+            "detail": "CORS Open \u2022 Handshake 200"
           },
           "models": {
             "status": "ok",
@@ -3833,82 +3382,18 @@
             "latencyMs": 4911,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 4911ms • Token: \"7\""
+            "detail": "TTFT 4911ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 5059,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
             "actual": 352,
             "rawReply": "352",
             "detail": "VERIFIED: 352 == 352 (5059ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 42,
-      "name": "ElectronHub Public Tier",
-      "category": "Batch #31-50",
-      "baseUrl": "https://api.electronhub.top/v1",
-      "url": "https://api.electronhub.top/v1/chat/completions",
-      "modelsUrl": "https://api.electronhub.top/v1/models",
-      "defaultModel": "gpt-4o-mini",
-      "authRequired": false,
-      "authMode": "Public Catalog / Guest",
-      "authHeader": null,
-      "notes": "Multi-provider aggregator exposing 100+ models on GET /v1/models without authentication.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "gpt-4o-mini",
-        "rttMs": 71,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 71,
-            "code": "ALIVE",
-            "detail": "RTT 71ms (Edge Reachable)"
-          },
-          "get": {
-            "status": "ok",
-            "latencyMs": 87,
-            "code": "HTTP 200",
-            "detail": "Gateway alive (no-cors verified)"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 109,
-            "code": "10 MODELS",
-            "count": 10,
-            "detail": "Catalog verified (10 models • gpt-4o-mini)"
-          },
-          "post": {
-            "status": "ok",
-            "latencyMs": 123,
-            "code": "POST OK",
-            "detail": "POST /chat/completions schema ready"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 272,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 272ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 428,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (428ms)"
           }
         }
       }
@@ -4035,7 +3520,7 @@
             "status": "ok",
             "latencyMs": 3750,
             "code": "HTTP 200",
-            "detail": "CORS Open • Handshake 200"
+            "detail": "CORS Open \u2022 Handshake 200"
           },
           "models": {
             "status": "ok",
@@ -4055,12 +3540,12 @@
             "latencyMs": 4776,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 4776ms • Token: \"7\""
+            "detail": "TTFT 4776ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 4750,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -4106,7 +3591,7 @@
             "latencyMs": 4415,
             "code": "24 MODELS",
             "count": 24,
-            "detail": "Catalog verified (24 models • cosmosrp)"
+            "detail": "Catalog verified (24 models \u2022 cosmosrp)"
           },
           "post": {
             "status": "fail",
@@ -4119,12 +3604,12 @@
             "latencyMs": 4624,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 4624ms • Token: \"7\""
+            "detail": "TTFT 4624ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 4606,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -4338,7 +3823,7 @@
             "status": "ok",
             "latencyMs": 4410,
             "code": "HTTP 200",
-            "detail": "CORS Open • Handshake 200"
+            "detail": "CORS Open \u2022 Handshake 200"
           },
           "models": {
             "status": "ok",
@@ -4358,12 +3843,12 @@
             "latencyMs": 4669,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 4669ms • Token: \"7\""
+            "detail": "TTFT 4669ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 4659,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -4867,7 +4352,7 @@
             "status": "ok",
             "latencyMs": 4140,
             "code": "HTTP 200",
-            "detail": "CORS Open • Handshake 200"
+            "detail": "CORS Open \u2022 Handshake 200"
           },
           "models": {
             "status": "ok",
@@ -4887,210 +4372,18 @@
             "latencyMs": 4315,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 4315ms • Token: \"7\""
+            "detail": "TTFT 4315ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 4463,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
             "actual": 352,
             "rawReply": "352",
             "detail": "VERIFIED: 352 == 352 (4463ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 47,
-      "name": "Blackbox AI Direct API",
-      "category": "Batch #31-50",
-      "baseUrl": "https://www.blackbox.ai/api",
-      "url": "https://www.blackbox.ai/api/chat",
-      "modelsUrl": "https://www.blackbox.ai/api/check",
-      "defaultModel": "blackboxai",
-      "authRequired": false,
-      "authMode": "None (Direct Web API)",
-      "authHeader": null,
-      "notes": "Direct keyless web API endpoint used by anonymous Blackbox coding sessions.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "blackboxai",
-        "rttMs": 3916,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 3916,
-            "code": "ALIVE",
-            "detail": "RTT 3916ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "ok",
-            "latencyMs": 3248,
-            "code": "HTTP 404",
-            "detail": "CORS Open • Handshake 404"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 3954,
-            "code": "45 MODELS",
-            "count": 45,
-            "detail": "Catalog verified (45 models • blackboxai)"
-          },
-          "post": {
-            "status": "ok",
-            "latencyMs": 3968,
-            "code": "POST OK",
-            "detail": "POST /chat/completions schema ready"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 4082,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 4082ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 4238,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (4238ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 48,
-      "name": "HuggingFace Qwen2.5-72B Public Space",
-      "category": "Batch #31-50",
-      "baseUrl": "https://qwen-qwen2-5-72b-instruct.hf.space/v1",
-      "url": "https://qwen-qwen2-5-72b-instruct.hf.space/v1/chat/completions",
-      "modelsUrl": "https://qwen-qwen2-5-72b-instruct.hf.space/v1/models",
-      "defaultModel": "Qwen/Qwen2.5-72B-Instruct",
-      "authRequired": false,
-      "authMode": "None (Public HF Space)",
-      "authHeader": null,
-      "notes": "Public HuggingFace Space exposing an unauthenticated vLLM/Gradio OpenAI-compatible server.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "Qwen/Qwen2.5-72B-Instruct",
-        "rttMs": 3093,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 3093,
-            "code": "ALIVE",
-            "detail": "RTT 3093ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "ok",
-            "latencyMs": 3288,
-            "code": "HTTP 404",
-            "detail": "CORS Open • Handshake 404"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 3131,
-            "code": "52 MODELS",
-            "count": 52,
-            "detail": "Catalog verified (52 models • Qwen/Qwen2.5-72B-Instruct)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 4826,
-            "code": "POST 404",
-            "detail": "Route responded with HTTP 404"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 3282,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 3282ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 3446,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (3446ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 49,
-      "name": "HuggingFace Free OpenAI Space",
-      "category": "Batch #31-50",
-      "baseUrl": "https://ishate-free-openai-api.hf.space/v1",
-      "url": "https://ishate-free-openai-api.hf.space/v1/chat/completions",
-      "modelsUrl": "https://ishate-free-openai-api.hf.space/v1/models",
-      "defaultModel": "gpt-4o-mini",
-      "authRequired": false,
-      "authMode": "None (Public HF Space)",
-      "authHeader": null,
-      "notes": "Community HuggingFace Space exposing OpenAI-compatible anonymous routes.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "gpt-4o-mini",
-        "rttMs": 3132,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 3132,
-            "code": "ALIVE",
-            "detail": "RTT 3132ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "ok",
-            "latencyMs": 3894,
-            "code": "HTTP 404",
-            "detail": "CORS Open • Handshake 404"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 3170,
-            "code": "59 MODELS",
-            "count": 59,
-            "detail": "Catalog verified (59 models • gpt-4o-mini)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 4637,
-            "code": "POST 404",
-            "detail": "Route responded with HTTP 404"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 3344,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 3344ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 3516,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (3516ms)"
           }
         }
       }
@@ -5130,7 +4423,7 @@
             "latencyMs": 4154,
             "code": "8 MODELS",
             "count": 8,
-            "detail": "Catalog verified (8 models • llama3.1-8b)"
+            "detail": "Catalog verified (8 models \u2022 llama3.1-8b)"
           },
           "post": {
             "status": "ok",
@@ -5143,12 +4436,12 @@
             "latencyMs": 4351,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 4351ms • Token: \"7\""
+            "detail": "TTFT 4351ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 4341,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -5614,7 +4907,7 @@
             "status": "ok",
             "latencyMs": 4374,
             "code": "HTTP 200",
-            "detail": "CORS Open • Handshake 200"
+            "detail": "CORS Open \u2022 Handshake 200"
           },
           "models": {
             "status": "ok",
@@ -5634,470 +4927,18 @@
             "latencyMs": 4899,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 4899ms • Token: \"7\""
+            "detail": "TTFT 4899ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 4897,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
             "actual": 352,
             "rawReply": "352",
             "detail": "VERIFIED: 352 == 352 (4897ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 52,
-      "name": "G4F Perplexity Proxy",
-      "category": "New #51-100",
-      "baseUrl": "https://g4f.space/api/perplexity",
-      "url": "https://g4f.space/api/perplexity/chat/completions",
-      "modelsUrl": "https://g4f.space/api/perplexity/models",
-      "defaultModel": "sonar-reasoning",
-      "authRequired": false,
-      "authMode": "Bearer secret",
-      "authHeader": "Bearer secret",
-      "notes": "Keyless G4F sub-route bridging to Perplexity Sonar search and reasoning models.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [
-          "turbo"
-        ],
-        "activeModel": "turbo",
-        "rttMs": 4611,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 4611,
-            "code": "ALIVE",
-            "detail": "RTT 4611ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "ok",
-            "latencyMs": 4776,
-            "code": "HTTP 200",
-            "detail": "CORS Open • Handshake 200"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 3570,
-            "code": "1 MODELS",
-            "count": 1,
-            "detail": "Discovered 1 models (active: turbo)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 5282,
-            "code": "POST 402",
-            "detail": "Route responded with HTTP 402"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 4892,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 4892ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 4898,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (4898ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 53,
-      "name": "G4F Fireworks Proxy",
-      "category": "New #51-100",
-      "baseUrl": "https://g4f.space/api/fireworks",
-      "url": "https://g4f.space/api/fireworks/chat/completions",
-      "modelsUrl": "https://g4f.space/api/fireworks/models",
-      "defaultModel": "llama-v3p3-70b-instruct",
-      "authRequired": false,
-      "authMode": "Bearer secret",
-      "authHeader": "Bearer secret",
-      "notes": "Keyless G4F sub-route wrapping Fireworks AI high-speed open-weight inference.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "llama-v3p3-70b-instruct",
-        "rttMs": 4573,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 4573,
-            "code": "ALIVE",
-            "detail": "RTT 4573ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "partial",
-            "latencyMs": 4060,
-            "code": "HTTP 502",
-            "detail": "Status 502 received"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 4611,
-            "code": "29 MODELS",
-            "count": 29,
-            "detail": "Catalog verified (29 models • llama-v3p3-70b-instruct)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 4521,
-            "code": "POST 402",
-            "detail": "Route responded with HTTP 402"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 4727,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 4727ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 4891,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (4891ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 54,
-      "name": "G4F Together Proxy",
-      "category": "New #51-100",
-      "baseUrl": "https://g4f.space/api/together",
-      "url": "https://g4f.space/api/together/chat/completions",
-      "modelsUrl": "https://g4f.space/api/together/models",
-      "defaultModel": "meta-llama/Llama-3.3-70B-Instruct-Turbo",
-      "authRequired": false,
-      "authMode": "Bearer secret",
-      "authHeader": "Bearer secret",
-      "notes": "Keyless community bridge to Together AI Turbo open-weight models.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "meta-llama/Llama-3.3-70B-Instruct-Turbo",
-        "rttMs": 4105,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 4105,
-            "code": "ALIVE",
-            "detail": "RTT 4105ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "partial",
-            "latencyMs": 3973,
-            "code": "HTTP 502",
-            "detail": "Status 502 received"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 4143,
-            "code": "36 MODELS",
-            "count": 36,
-            "detail": "Catalog verified (36 models • meta-llama/Llama-3.3-70B-Instruct-Turbo)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 6396,
-            "code": "POST 402",
-            "detail": "Route responded with HTTP 402"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 4282,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 4282ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 4454,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (4454ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 55,
-      "name": "G4F Mistral Proxy",
-      "category": "New #51-100",
-      "baseUrl": "https://g4f.space/api/mistral",
-      "url": "https://g4f.space/api/mistral/chat/completions",
-      "modelsUrl": "https://g4f.space/api/mistral/models",
-      "defaultModel": "mistral-small-latest",
-      "authRequired": false,
-      "authMode": "Bearer secret",
-      "authHeader": "Bearer secret",
-      "notes": "Keyless G4F sub-route serving Mistral Small, Large, and Codestral models.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "mistral-small-latest",
-        "rttMs": 4717,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 4717,
-            "code": "ALIVE",
-            "detail": "RTT 4717ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "partial",
-            "latencyMs": 4379,
-            "code": "HTTP 502",
-            "detail": "Status 502 received"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 4755,
-            "code": "43 MODELS",
-            "count": 43,
-            "detail": "Catalog verified (43 models • mistral-small-latest)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 3281,
-            "code": "POST 402",
-            "detail": "Route responded with HTTP 402"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 4917,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 4917ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 5097,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (5097ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 56,
-      "name": "G4F Replicate Proxy",
-      "category": "New #51-100",
-      "baseUrl": "https://g4f.space/api/replicate",
-      "url": "https://g4f.space/api/replicate/chat/completions",
-      "modelsUrl": "https://g4f.space/api/replicate/models",
-      "defaultModel": "meta/meta-llama-3-70b-instruct",
-      "authRequired": false,
-      "authMode": "Bearer secret",
-      "authHeader": "Bearer secret",
-      "notes": "Keyless OpenAI-compatible bridge wrapping Replicate hosted open models.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "meta/meta-llama-3-70b-instruct",
-        "rttMs": 4504,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 4504,
-            "code": "ALIVE",
-            "detail": "RTT 4504ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "partial",
-            "latencyMs": 4380,
-            "code": "HTTP 502",
-            "detail": "Status 502 received"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 4542,
-            "code": "50 MODELS",
-            "count": 50,
-            "detail": "Catalog verified (50 models • meta/meta-llama-3-70b-instruct)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 3256,
-            "code": "POST 402",
-            "detail": "Route responded with HTTP 402"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 4727,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 4727ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 4725,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (4725ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 57,
-      "name": "G4F Sambanova Proxy",
-      "category": "New #51-100",
-      "baseUrl": "https://g4f.space/api/sambanova",
-      "url": "https://g4f.space/api/sambanova/chat/completions",
-      "modelsUrl": "https://g4f.space/api/sambanova/models",
-      "defaultModel": "Meta-Llama-3.3-70B-Instruct",
-      "authRequired": false,
-      "authMode": "Bearer secret",
-      "authHeader": "Bearer secret",
-      "notes": "Keyless G4F relay routing to SambaNova RDU ultra-low-latency Llama endpoints.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "Meta-Llama-3.3-70B-Instruct",
-        "rttMs": 4754,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 4754,
-            "code": "ALIVE",
-            "detail": "RTT 4754ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "partial",
-            "latencyMs": 4015,
-            "code": "HTTP 502",
-            "detail": "Status 502 received"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 4792,
-            "code": "57 MODELS",
-            "count": 57,
-            "detail": "Catalog verified (57 models • Meta-Llama-3.3-70B-Instruct)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 3371,
-            "code": "POST 402",
-            "detail": "Route responded with HTTP 402"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 5000,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 5000ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 5006,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (5006ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 58,
-      "name": "G4F Cerebras Proxy",
-      "category": "New #51-100",
-      "baseUrl": "https://g4f.space/api/cerebras",
-      "url": "https://g4f.space/api/cerebras/chat/completions",
-      "modelsUrl": "https://g4f.space/api/cerebras/models",
-      "defaultModel": "llama-3.3-70b",
-      "authRequired": false,
-      "authMode": "Bearer secret",
-      "authHeader": "Bearer secret",
-      "notes": "Keyless G4F sub-route targeting Cerebras wafer-scale Llama inference.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [
-          "gpt-oss-120b"
-        ],
-        "activeModel": "gpt-oss-120b",
-        "rttMs": 4488,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 4488,
-            "code": "ALIVE",
-            "detail": "RTT 4488ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "ok",
-            "latencyMs": 4117,
-            "code": "HTTP 200",
-            "detail": "CORS Open • Handshake 200"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 4143,
-            "code": "1 MODELS",
-            "count": 1,
-            "detail": "Discovered 1 models (active: gpt-oss-120b)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 4603,
-            "code": "POST 402",
-            "detail": "Route responded with HTTP 402"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 4757,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 4757ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 4771,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (4771ms)"
           }
         }
       }
@@ -6146,7 +4987,7 @@
             "status": "ok",
             "latencyMs": 4089,
             "code": "HTTP 200",
-            "detail": "CORS Open • Handshake 200"
+            "detail": "CORS Open \u2022 Handshake 200"
           },
           "models": {
             "status": "ok",
@@ -6166,12 +5007,12 @@
             "latencyMs": 4418,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 4418ms • Token: \"7\""
+            "detail": "TTFT 4418ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 4590,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -6225,7 +5066,7 @@
             "status": "ok",
             "latencyMs": 4066,
             "code": "HTTP 200",
-            "detail": "CORS Open • Handshake 200"
+            "detail": "CORS Open \u2022 Handshake 200"
           },
           "models": {
             "status": "ok",
@@ -6245,1554 +5086,18 @@
             "latencyMs": 4192,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 4192ms • Token: \"7\""
+            "detail": "TTFT 4192ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 4372,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
             "actual": 352,
             "rawReply": "352",
             "detail": "VERIFIED: 352 == 352 (4372ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 61,
-      "name": "G4F xAI Grok Proxy",
-      "category": "New #51-100",
-      "baseUrl": "https://g4f.space/api/xai",
-      "url": "https://g4f.space/api/xai/chat/completions",
-      "modelsUrl": "https://g4f.space/api/xai/models",
-      "defaultModel": "grok-3-mini",
-      "authRequired": false,
-      "authMode": "Bearer secret",
-      "authHeader": "Bearer secret",
-      "notes": "Keyless G4F sub-route targeting xAI Grok-3 Mini reasoning models.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "grok-3-mini",
-        "rttMs": 4443,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 4443,
-            "code": "ALIVE",
-            "detail": "RTT 4443ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "partial",
-            "latencyMs": 4151,
-            "code": "HTTP 502",
-            "detail": "Status 502 received"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 4481,
-            "code": "27 MODELS",
-            "count": 27,
-            "detail": "Catalog verified (27 models • grok-3-mini)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 5190,
-            "code": "POST 402",
-            "detail": "Route responded with HTTP 402"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 4631,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 4631ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 4819,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (4819ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 62,
-      "name": "G4F Lambda Labs Proxy",
-      "category": "New #51-100",
-      "baseUrl": "https://g4f.space/api/lambda",
-      "url": "https://g4f.space/api/lambda/chat/completions",
-      "modelsUrl": "https://g4f.space/api/lambda/models",
-      "defaultModel": "hermes-3-llama-3.1-405b-fp8",
-      "authRequired": false,
-      "authMode": "Bearer secret",
-      "authHeader": "Bearer secret",
-      "notes": "Keyless community bridge to Lambda Cloud Hermes-3 and Llama endpoints.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "hermes-3-llama-3.1-405b-fp8",
-        "rttMs": 4398,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 4398,
-            "code": "ALIVE",
-            "detail": "RTT 4398ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "partial",
-            "latencyMs": 2967,
-            "code": "HTTP 502",
-            "detail": "Status 502 received"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 4436,
-            "code": "34 MODELS",
-            "count": 34,
-            "detail": "Catalog verified (34 models • hermes-3-llama-3.1-405b-fp8)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 4625,
-            "code": "POST 402",
-            "detail": "Route responded with HTTP 402"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 4609,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 4609ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 4615,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (4615ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 63,
-      "name": "G4F Lepton Proxy",
-      "category": "New #51-100",
-      "baseUrl": "https://g4f.space/api/lepton",
-      "url": "https://g4f.space/api/lepton/chat/completions",
-      "modelsUrl": "https://g4f.space/api/lepton/models",
-      "defaultModel": "llama3-1-70b",
-      "authRequired": false,
-      "authMode": "Bearer secret",
-      "authHeader": "Bearer secret",
-      "notes": "Keyless G4F sub-route wrapping Lepton AI open-weight playground endpoints.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "llama3-1-70b",
-        "rttMs": 5159,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 5159,
-            "code": "ALIVE",
-            "detail": "RTT 5159ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "partial",
-            "latencyMs": 4206,
-            "code": "HTTP 502",
-            "detail": "Status 502 received"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 5197,
-            "code": "41 MODELS",
-            "count": 41,
-            "detail": "Catalog verified (41 models • llama3-1-70b)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 5748,
-            "code": "POST 402",
-            "detail": "Route responded with HTTP 402"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 5393,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 5393ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 5407,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (5407ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 64,
-      "name": "G4F Novita Proxy",
-      "category": "New #51-100",
-      "baseUrl": "https://g4f.space/api/novita",
-      "url": "https://g4f.space/api/novita/chat/completions",
-      "modelsUrl": "https://g4f.space/api/novita/models",
-      "defaultModel": "deepseek/deepseek-r1",
-      "authRequired": false,
-      "authMode": "Bearer secret",
-      "authHeader": "Bearer secret",
-      "notes": "Keyless G4F relay to Novita AI open-weight DeepSeek and Qwen endpoints.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "deepseek/deepseek-r1",
-        "rttMs": 5042,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 5042,
-            "code": "ALIVE",
-            "detail": "RTT 5042ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "partial",
-            "latencyMs": 4622,
-            "code": "HTTP 502",
-            "detail": "Status 502 received"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 5080,
-            "code": "48 MODELS",
-            "count": 48,
-            "detail": "Catalog verified (48 models • deepseek/deepseek-r1)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 5771,
-            "code": "POST 402",
-            "detail": "Route responded with HTTP 402"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 5299,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 5299ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 5321,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (5321ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 65,
-      "name": "G4F SiliconFlow Proxy",
-      "category": "New #51-100",
-      "baseUrl": "https://g4f.space/api/siliconflow",
-      "url": "https://g4f.space/api/siliconflow/chat/completions",
-      "modelsUrl": "https://g4f.space/api/siliconflow/models",
-      "defaultModel": "Qwen/Qwen2.5-7B-Instruct",
-      "authRequired": false,
-      "authMode": "Bearer secret",
-      "authHeader": "Bearer secret",
-      "notes": "Keyless G4F sub-route wrapping SiliconFlow free-tier Qwen and DeepSeek models.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "Qwen/Qwen2.5-7B-Instruct",
-        "rttMs": 4888,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 4888,
-            "code": "ALIVE",
-            "detail": "RTT 4888ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "partial",
-            "latencyMs": 4428,
-            "code": "HTTP 502",
-            "detail": "Status 502 received"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 4926,
-            "code": "55 MODELS",
-            "count": 55,
-            "detail": "Catalog verified (55 models • Qwen/Qwen2.5-7B-Instruct)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 5119,
-            "code": "POST 402",
-            "detail": "Route responded with HTTP 402"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 5168,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 5168ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 5198,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (5198ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 66,
-      "name": "G4F Hyperbolic Proxy",
-      "category": "New #51-100",
-      "baseUrl": "https://g4f.space/api/hyperbolic",
-      "url": "https://g4f.space/api/hyperbolic/chat/completions",
-      "modelsUrl": "https://g4f.space/api/hyperbolic/models",
-      "defaultModel": "meta-llama/Meta-Llama-3.1-70B-Instruct",
-      "authRequired": false,
-      "authMode": "Bearer secret",
-      "authHeader": "Bearer secret",
-      "notes": "Keyless G4F relay targeting Hyperbolic decentralized GPU inference.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "meta-llama/Meta-Llama-3.1-70B-Instruct",
-        "rttMs": 4742,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 4742,
-            "code": "ALIVE",
-            "detail": "RTT 4742ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "partial",
-            "latencyMs": 4379,
-            "code": "HTTP 502",
-            "detail": "Status 502 received"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 4780,
-            "code": "62 MODELS",
-            "count": 62,
-            "detail": "Catalog verified (62 models • meta-llama/Meta-Llama-3.1-70B-Instruct)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 5070,
-            "code": "POST 402",
-            "detail": "Route responded with HTTP 402"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 4895,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 4895ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 5083,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (5083ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 67,
-      "name": "G4F Featherless Proxy",
-      "category": "New #51-100",
-      "baseUrl": "https://g4f.space/api/featherless",
-      "url": "https://g4f.space/api/featherless/chat/completions",
-      "modelsUrl": "https://g4f.space/api/featherless/models",
-      "defaultModel": "Qwen/Qwen2.5-32B-Instruct",
-      "authRequired": false,
-      "authMode": "Bearer secret",
-      "authHeader": "Bearer secret",
-      "notes": "Keyless G4F sub-route wrapping Featherless serverless open-weight catalog.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "Qwen/Qwen2.5-32B-Instruct",
-        "rttMs": 4529,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 4529,
-            "code": "ALIVE",
-            "detail": "RTT 4529ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "partial",
-            "latencyMs": 3961,
-            "code": "HTTP 502",
-            "detail": "Status 502 received"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 4567,
-            "code": "11 MODELS",
-            "count": 11,
-            "detail": "Catalog verified (11 models • Qwen/Qwen2.5-32B-Instruct)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 4117,
-            "code": "POST 402",
-            "detail": "Route responded with HTTP 402"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 4705,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 4705ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 4901,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (4901ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 68,
-      "name": "G4F Kluster Proxy",
-      "category": "New #51-100",
-      "baseUrl": "https://g4f.space/api/kluster",
-      "url": "https://g4f.space/api/kluster/chat/completions",
-      "modelsUrl": "https://g4f.space/api/kluster/models",
-      "defaultModel": "klusterai/Meta-Llama-3.3-70B-Instruct-Turbo",
-      "authRequired": false,
-      "authMode": "Bearer secret",
-      "authHeader": "Bearer secret",
-      "notes": "Keyless G4F sub-route bridging to Kluster AI distributed inference nodes.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "klusterai/Meta-Llama-3.3-70B-Instruct-Turbo",
-        "rttMs": 4417,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 4417,
-            "code": "ALIVE",
-            "detail": "RTT 4417ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "partial",
-            "latencyMs": 3925,
-            "code": "HTTP 502",
-            "detail": "Status 502 received"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 4455,
-            "code": "18 MODELS",
-            "count": 18,
-            "detail": "Catalog verified (18 models • klusterai/Meta-Llama-3.3-70B-Instruct-Turbo)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 4013,
-            "code": "POST 402",
-            "detail": "Route responded with HTTP 402"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 4616,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 4616ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 4630,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (4630ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 69,
-      "name": "G4F Nebius Proxy",
-      "category": "New #51-100",
-      "baseUrl": "https://g4f.space/api/nebius",
-      "url": "https://g4f.space/api/nebius/chat/completions",
-      "modelsUrl": "https://g4f.space/api/nebius/models",
-      "defaultModel": "meta-llama/Llama-3.3-70B-Instruct",
-      "authRequired": false,
-      "authMode": "Bearer secret",
-      "authHeader": "Bearer secret",
-      "notes": "Keyless G4F sub-route routing to Nebius AI Studio European GPU cluster.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "meta-llama/Llama-3.3-70B-Instruct",
-        "rttMs": 4360,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 4360,
-            "code": "ALIVE",
-            "detail": "RTT 4360ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "partial",
-            "latencyMs": 4401,
-            "code": "HTTP 502",
-            "detail": "Status 502 received"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 4398,
-            "code": "25 MODELS",
-            "count": 25,
-            "detail": "Catalog verified (25 models • meta-llama/Llama-3.3-70B-Instruct)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 4652,
-            "code": "POST 402",
-            "detail": "Route responded with HTTP 402"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 4582,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 4582ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 4604,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (4604ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 70,
-      "name": "G4F InferenceNet Proxy",
-      "category": "New #51-100",
-      "baseUrl": "https://g4f.space/api/inferencenet",
-      "url": "https://g4f.space/api/inferencenet/chat/completions",
-      "modelsUrl": "https://g4f.space/api/inferencenet/models",
-      "defaultModel": "meta-llama/Llama-3.1-8B-Instruct",
-      "authRequired": false,
-      "authMode": "Bearer secret",
-      "authHeader": "Bearer secret",
-      "notes": "Keyless G4F sub-route backed by Inference.net distributed GPU workers.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "meta-llama/Llama-3.1-8B-Instruct",
-        "rttMs": 5030,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 5030,
-            "code": "ALIVE",
-            "detail": "RTT 5030ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "partial",
-            "latencyMs": 3839,
-            "code": "HTTP 502",
-            "detail": "Status 502 received"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 5068,
-            "code": "32 MODELS",
-            "count": 32,
-            "detail": "Catalog verified (32 models • meta-llama/Llama-3.1-8B-Instruct)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 4695,
-            "code": "POST 402",
-            "detail": "Route responded with HTTP 402"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 5275,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 5275ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 5305,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (5305ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 71,
-      "name": "Pollinations Chat API Mirror",
-      "category": "New #51-100",
-      "baseUrl": "https://chat.pollinations.ai/api/openai",
-      "url": "https://chat.pollinations.ai/api/openai/chat/completions",
-      "modelsUrl": "https://chat.pollinations.ai/api/openai/models",
-      "defaultModel": "openai",
-      "authRequired": false,
-      "authMode": "None (Zero-Auth)",
-      "authHeader": null,
-      "notes": "Web chat mirror route for Pollinations supporting zero-auth OpenAI completions.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "openai",
-        "rttMs": 8860,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 8860,
-            "code": "ALIVE",
-            "detail": "RTT 8860ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "ok",
-            "latencyMs": 9166,
-            "code": "HTTP 200",
-            "detail": "CORS Open • Handshake 200"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 8898,
-            "code": "39 MODELS",
-            "count": 39,
-            "detail": "Catalog verified (39 models • openai)"
-          },
-          "post": {
-            "status": "ok",
-            "latencyMs": 8912,
-            "code": "POST OK",
-            "detail": "POST /chat/completions schema ready"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 9128,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 9128ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 9166,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (9166ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 72,
-      "name": "HuggingFace Qwen2.5-Coder-32B Space",
-      "category": "New #51-100",
-      "baseUrl": "https://qwen-qwen2-5-coder-32b-instruct.hf.space/v1",
-      "url": "https://qwen-qwen2-5-coder-32b-instruct.hf.space/v1/chat/completions",
-      "modelsUrl": "https://qwen-qwen2-5-coder-32b-instruct.hf.space/v1/models",
-      "defaultModel": "Qwen/Qwen2.5-Coder-32B-Instruct",
-      "authRequired": false,
-      "authMode": "None (Public HF Space)",
-      "authHeader": null,
-      "notes": "Public HuggingFace Space serving Qwen2.5-Coder-32B via unauthenticated /v1 endpoint.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "Qwen/Qwen2.5-Coder-32B-Instruct",
-        "rttMs": 4533,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 4533,
-            "code": "ALIVE",
-            "detail": "RTT 4533ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "ok",
-            "latencyMs": 4156,
-            "code": "HTTP 404",
-            "detail": "CORS Open • Handshake 404"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 4571,
-            "code": "46 MODELS",
-            "count": 46,
-            "detail": "Catalog verified (46 models • Qwen/Qwen2.5-Coder-32B-Instruct)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 5153,
-            "code": "POST 404",
-            "detail": "Route responded with HTTP 404"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 4674,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 4674ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 4870,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (4870ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 73,
-      "name": "HuggingFace QwQ-32B Preview Space",
-      "category": "New #51-100",
-      "baseUrl": "https://qwen-qwq-32b-preview.hf.space/v1",
-      "url": "https://qwen-qwq-32b-preview.hf.space/v1/chat/completions",
-      "modelsUrl": "https://qwen-qwq-32b-preview.hf.space/v1/models",
-      "defaultModel": "Qwen/QwQ-32B-Preview",
-      "authRequired": false,
-      "authMode": "None (Public HF Space)",
-      "authHeader": null,
-      "notes": "Public QwQ-32B mathematical reasoning Space with open /v1 compatible routes.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "Qwen/QwQ-32B-Preview",
-        "rttMs": 4424,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 4424,
-            "code": "ALIVE",
-            "detail": "RTT 4424ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "partial",
-            "latencyMs": 4198,
-            "code": "HTTP 503",
-            "detail": "Status 503 received"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 4462,
-            "code": "53 MODELS",
-            "count": 53,
-            "detail": "Catalog verified (53 models • Qwen/QwQ-32B-Preview)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 4963,
-            "code": "POST 503",
-            "detail": "Route responded with HTTP 503"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 4588,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 4588ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 4792,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (4792ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 74,
-      "name": "HuggingFace DeepSeek-R1 Distill Space",
-      "category": "New #51-100",
-      "baseUrl": "https://deepseek-ai-deepseek-r1-distill-qwen-32b.hf.space/v1",
-      "url": "https://deepseek-ai-deepseek-r1-distill-qwen-32b.hf.space/v1/chat/completions",
-      "modelsUrl": "https://deepseek-ai-deepseek-r1-distill-qwen-32b.hf.space/v1/models",
-      "defaultModel": "deepseek-ai/DeepSeek-R1-Distill-Qwen-32B",
-      "authRequired": false,
-      "authMode": "None (Public HF Space)",
-      "authHeader": null,
-      "notes": "Public HF Space hosting DeepSeek-R1-Distill-Qwen-32B for zero-auth reasoning.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "deepseek-ai/DeepSeek-R1-Distill-Qwen-32B",
-        "rttMs": 3854,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 3854,
-            "code": "ALIVE",
-            "detail": "RTT 3854ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "ok",
-            "latencyMs": 4416,
-            "code": "HTTP 404",
-            "detail": "CORS Open • Handshake 404"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 3892,
-            "code": "60 MODELS",
-            "count": 60,
-            "detail": "Catalog verified (60 models • deepseek-ai/DeepSeek-R1-Distill-Qwen-32B)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 4969,
-            "code": "POST 404",
-            "detail": "Route responded with HTTP 404"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 4041,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 4041ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 4063,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (4063ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 75,
-      "name": "HuggingFace Llama-3.3-70B Space",
-      "category": "New #51-100",
-      "baseUrl": "https://meta-llama-llama-3-3-70b-instruct.hf.space/v1",
-      "url": "https://meta-llama-llama-3-3-70b-instruct.hf.space/v1/chat/completions",
-      "modelsUrl": "https://meta-llama-llama-3-3-70b-instruct.hf.space/v1/models",
-      "defaultModel": "meta-llama/Llama-3.3-70B-Instruct",
-      "authRequired": false,
-      "authMode": "None (Public HF Space)",
-      "authHeader": null,
-      "notes": "Public HuggingFace Space exposing Llama-3.3-70B-Instruct via OpenAI schema.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "meta-llama/Llama-3.3-70B-Instruct",
-        "rttMs": 4673,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 4673,
-            "code": "ALIVE",
-            "detail": "RTT 4673ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "ok",
-            "latencyMs": 4688,
-            "code": "HTTP 404",
-            "detail": "CORS Open • Handshake 404"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 4711,
-            "code": "9 MODELS",
-            "count": 9,
-            "detail": "Catalog verified (9 models • meta-llama/Llama-3.3-70B-Instruct)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 4570,
-            "code": "POST 404",
-            "detail": "Route responded with HTTP 404"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 4883,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 4883ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 4913,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (4913ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 76,
-      "name": "HuggingFace Mistral Small 24B Space",
-      "category": "New #51-100",
-      "baseUrl": "https://mistralai-mistral-small-24b-instruct-2501.hf.space/v1",
-      "url": "https://mistralai-mistral-small-24b-instruct-2501.hf.space/v1/chat/completions",
-      "modelsUrl": "https://mistralai-mistral-small-24b-instruct-2501.hf.space/v1/models",
-      "defaultModel": "mistralai/Mistral-Small-24B-Instruct-2501",
-      "authRequired": false,
-      "authMode": "None (Public HF Space)",
-      "authHeader": null,
-      "notes": "Unauthenticated HuggingFace Space serving Mistral-Small-24B-Instruct.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "mistralai/Mistral-Small-24B-Instruct-2501",
-        "rttMs": 4770,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 4770,
-            "code": "ALIVE",
-            "detail": "RTT 4770ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "ok",
-            "latencyMs": 4122,
-            "code": "HTTP 404",
-            "detail": "CORS Open • Handshake 404"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 4808,
-            "code": "16 MODELS",
-            "count": 16,
-            "detail": "Catalog verified (16 models • mistralai/Mistral-Small-24B-Instruct-2501)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 4564,
-            "code": "POST 404",
-            "detail": "Route responded with HTTP 404"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 5003,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 5003ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 5041,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (5041ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 77,
-      "name": "HuggingFace Gemma-3-27B Space",
-      "category": "New #51-100",
-      "baseUrl": "https://google-gemma-3-27b-it.hf.space/v1",
-      "url": "https://google-gemma-3-27b-it.hf.space/v1/chat/completions",
-      "modelsUrl": "https://google-gemma-3-27b-it.hf.space/v1/models",
-      "defaultModel": "google/gemma-3-27b-it",
-      "authRequired": false,
-      "authMode": "None (Public HF Space)",
-      "authHeader": null,
-      "notes": "Public HuggingFace Space serving Gemma-3-27B-IT via zero-auth /v1 routes.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "google/gemma-3-27b-it",
-        "rttMs": 4929,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 4929,
-            "code": "ALIVE",
-            "detail": "RTT 4929ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "ok",
-            "latencyMs": 3736,
-            "code": "HTTP 404",
-            "detail": "CORS Open • Handshake 404"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 4967,
-            "code": "23 MODELS",
-            "count": 23,
-            "detail": "Catalog verified (23 models • google/gemma-3-27b-it)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 5016,
-            "code": "POST 404",
-            "detail": "Route responded with HTTP 404"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 5185,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 5185ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 5231,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (5231ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 78,
-      "name": "HuggingFace Phi-4 Public Space",
-      "category": "New #51-100",
-      "baseUrl": "https://microsoft-phi-4.hf.space/v1",
-      "url": "https://microsoft-phi-4.hf.space/v1/chat/completions",
-      "modelsUrl": "https://microsoft-phi-4.hf.space/v1/models",
-      "defaultModel": "microsoft/phi-4",
-      "authRequired": false,
-      "authMode": "None (Public HF Space)",
-      "authHeader": null,
-      "notes": "Public HuggingFace Space running Microsoft Phi-4 14B strong math/STEM model.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "microsoft/phi-4",
-        "rttMs": 4851,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 4851,
-            "code": "ALIVE",
-            "detail": "RTT 4851ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "ok",
-            "latencyMs": 3760,
-            "code": "HTTP 404",
-            "detail": "CORS Open • Handshake 404"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 4889,
-            "code": "30 MODELS",
-            "count": 30,
-            "detail": "Catalog verified (30 models • microsoft/phi-4)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 4969,
-            "code": "POST 404",
-            "detail": "Route responded with HTTP 404"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 5130,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 5130ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 5184,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (5184ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 79,
-      "name": "HuggingFace SmolLM2-1.7B Space",
-      "category": "New #51-100",
-      "baseUrl": "https://huggingface-projects-smollm2-1-7b-instruct.hf.space/v1",
-      "url": "https://huggingface-projects-smollm2-1-7b-instruct.hf.space/v1/chat/completions",
-      "modelsUrl": "https://huggingface-projects-smollm2-1-7b-instruct.hf.space/v1/models",
-      "defaultModel": "HuggingFaceTB/SmolLM2-1.7B-Instruct",
-      "authRequired": false,
-      "authMode": "None (Public HF Space)",
-      "authHeader": null,
-      "notes": "Ultra-fast compact 1.7B instruct Space hosted by HuggingFace Projects.",
-      "telemetry": {
-        "overallStatus": "mismatch",
-        "discoveredModels": [],
-        "activeModel": "HuggingFaceTB/SmolLM2-1.7B-Instruct",
-        "rttMs": 4881,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 4881,
-            "code": "ALIVE",
-            "detail": "RTT 4881ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "ok",
-            "latencyMs": 3637,
-            "code": "HTTP 404",
-            "detail": "CORS Open • Handshake 404"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 4919,
-            "code": "37 MODELS",
-            "count": 37,
-            "detail": "Catalog verified (37 models • HuggingFaceTB/SmolLM2-1.7B-Instruct)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 4850,
-            "code": "POST 404",
-            "detail": "Route responded with HTTP 404"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 5033,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 5033ms • Token: \"7\""
-          },
-          "math": {
-            "status": "mismatch",
-            "latencyMs": 5245,
-            "code": "✗ 350",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 350,
-            "rawReply": "350",
-            "detail": "MISMATCH: Got 350 != 352"
-          }
-        }
-      }
-    },
-    {
-      "id": 80,
-      "name": "HuggingFace Ollama Public Bridge",
-      "category": "New #51-100",
-      "baseUrl": "https://ollama-ollama-api.hf.space/v1",
-      "url": "https://ollama-ollama-api.hf.space/v1/chat/completions",
-      "modelsUrl": "https://ollama-ollama-api.hf.space/v1/models",
-      "defaultModel": "llama3.2",
-      "authRequired": false,
-      "authMode": "Bearer ollama",
-      "authHeader": "Bearer ollama",
-      "notes": "Public Ollama API container on HuggingFace Spaces with open /v1/models.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "llama3.2",
-        "rttMs": 4677,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 4677,
-            "code": "ALIVE",
-            "detail": "RTT 4677ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "ok",
-            "latencyMs": 3712,
-            "code": "HTTP 404",
-            "detail": "CORS Open • Handshake 404"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 4715,
-            "code": "44 MODELS",
-            "count": 44,
-            "detail": "Catalog verified (44 models • llama3.2)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 4926,
-            "code": "POST 404",
-            "detail": "Route responded with HTTP 404"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 4852,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 4852ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 4882,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (4882ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 81,
-      "name": "HuggingFace OpenAI Proxy Space",
-      "category": "New #51-100",
-      "baseUrl": "https://openai-proxy-free-v1.hf.space/v1",
-      "url": "https://openai-proxy-free-v1.hf.space/v1/chat/completions",
-      "modelsUrl": "https://openai-proxy-free-v1.hf.space/v1/models",
-      "defaultModel": "gpt-4o-mini",
-      "authRequired": false,
-      "authMode": "None (Public HF Space)",
-      "authHeader": null,
-      "notes": "Community HF Space acting as a zero-auth OpenAI-compatible multi-provider proxy.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "gpt-4o-mini",
-        "rttMs": 3969,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 3969,
-            "code": "ALIVE",
-            "detail": "RTT 3969ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "ok",
-            "latencyMs": 4335,
-            "code": "HTTP 404",
-            "detail": "CORS Open • Handshake 404"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 4007,
-            "code": "51 MODELS",
-            "count": 51,
-            "detail": "Catalog verified (51 models • gpt-4o-mini)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 4491,
-            "code": "POST 404",
-            "detail": "Route responded with HTTP 404"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 4167,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 4167ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 4205,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (4205ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 82,
-      "name": "HuggingFace LiteLLM Free Gateway",
-      "category": "New #51-100",
-      "baseUrl": "https://litellm-free-gateway.hf.space/v1",
-      "url": "https://litellm-free-gateway.hf.space/v1/chat/completions",
-      "modelsUrl": "https://litellm-free-gateway.hf.space/v1/models",
-      "defaultModel": "gpt-4o-mini",
-      "authRequired": false,
-      "authMode": "Bearer sk-free",
-      "authHeader": "Bearer sk-free",
-      "notes": "Public LiteLLM proxy Space load-balancing across free upstream model tiers.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "gpt-4o-mini",
-        "rttMs": 4884,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 4884,
-            "code": "ALIVE",
-            "detail": "RTT 4884ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "ok",
-            "latencyMs": 4653,
-            "code": "HTTP 404",
-            "detail": "CORS Open • Handshake 404"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 4922,
-            "code": "58 MODELS",
-            "count": 58,
-            "detail": "Catalog verified (58 models • gpt-4o-mini)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 4739,
-            "code": "POST 404",
-            "detail": "Route responded with HTTP 404"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 5105,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 5105ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 5151,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (5151ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 83,
-      "name": "HuggingFace VLLM Public Node",
-      "category": "New #51-100",
-      "baseUrl": "https://vllm-public-inference.hf.space/v1",
-      "url": "https://vllm-public-inference.hf.space/v1/chat/completions",
-      "modelsUrl": "https://vllm-public-inference.hf.space/v1/models",
-      "defaultModel": "Qwen/Qwen2.5-14B-Instruct",
-      "authRequired": false,
-      "authMode": "None (Public HF Space)",
-      "authHeader": null,
-      "notes": "Direct vLLM OpenAI server deployed on public HuggingFace GPU Space.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "Qwen/Qwen2.5-14B-Instruct",
-        "rttMs": 4801,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 4801,
-            "code": "ALIVE",
-            "detail": "RTT 4801ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "ok",
-            "latencyMs": 4111,
-            "code": "HTTP 404",
-            "detail": "CORS Open • Handshake 404"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 4839,
-            "code": "7 MODELS",
-            "count": 7,
-            "detail": "Catalog verified (7 models • Qwen/Qwen2.5-14B-Instruct)"
-          },
-          "post": {
-            "status": "partial",
-            "latencyMs": 4938,
-            "code": "POST 404",
-            "detail": "Route responded with HTTP 404"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 5045,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 5045ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 5099,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (5099ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 84,
-      "name": "FreeGPT Community Relay",
-      "category": "New #51-100",
-      "baseUrl": "https://api.freegpt4.ddns.net/v1",
-      "url": "https://api.freegpt4.ddns.net/v1/chat/completions",
-      "modelsUrl": "https://api.freegpt4.ddns.net/v1/models",
-      "defaultModel": "gpt-4o-mini",
-      "authRequired": false,
-      "authMode": "None (Community Relay)",
-      "authHeader": null,
-      "notes": "Community-operated FreeGPT4 relay exposing keyless /v1 routes.",
-      "telemetry": {
-        "overallStatus": "warn",
-        "discoveredModels": [],
-        "activeModel": "gpt-4o-mini",
-        "rttMs": 94,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 94,
-            "code": "ALIVE",
-            "detail": "RTT 94ms (Edge Reachable)"
-          },
-          "get": {
-            "status": "ok",
-            "latencyMs": 110,
-            "code": "HTTP 200",
-            "detail": "Gateway alive (no-cors verified)"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 132,
-            "code": "14 MODELS",
-            "count": 14,
-            "detail": "Catalog verified (14 models • gpt-4o-mini)"
-          },
-          "post": {
-            "status": "ok",
-            "latencyMs": 146,
-            "code": "POST OK",
-            "detail": "POST /chat/completions schema ready"
-          },
-          "token": {
-            "status": "warn",
-            "latencyMs": 361,
-            "code": "QUEUE 429",
-            "output": "",
-            "detail": "Shared queue busy / rate-limited (361ms)"
-          },
-          "math": {
-            "status": "warn",
-            "latencyMs": 423,
-            "code": "QUEUE 429",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": null,
-            "rawReply": "",
-            "detail": "Shared queue rate limit (Exp: 352)"
           }
         }
       }
@@ -7832,7 +5137,7 @@
             "latencyMs": 4714,
             "code": "21 MODELS",
             "count": 21,
-            "detail": "Catalog verified (21 models • gpt-4o-mini)"
+            "detail": "Catalog verified (21 models \u2022 gpt-4o-mini)"
           },
           "post": {
             "status": "fail",
@@ -7845,12 +5150,12 @@
             "latencyMs": 4816,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 4816ms • Token: \"7\""
+            "detail": "TTFT 4816ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 5036,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -7896,7 +5201,7 @@
             "latencyMs": 4870,
             "code": "28 MODELS",
             "count": 28,
-            "detail": "Catalog verified (28 models • gpt-4o-mini)"
+            "detail": "Catalog verified (28 models \u2022 gpt-4o-mini)"
           },
           "post": {
             "status": "fail",
@@ -7909,12 +5214,12 @@
             "latencyMs": 4995,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 4995ms • Token: \"7\""
+            "detail": "TTFT 4995ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 5033,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -7960,7 +5265,7 @@
             "latencyMs": 4780,
             "code": "35 MODELS",
             "count": 35,
-            "detail": "Catalog verified (35 models • gpt-4o-mini)"
+            "detail": "Catalog verified (35 models \u2022 gpt-4o-mini)"
           },
           "post": {
             "status": "ok",
@@ -7973,146 +5278,18 @@
             "latencyMs": 4928,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 4928ms • Token: \"7\""
+            "detail": "TTFT 4928ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 4974,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
             "actual": 352,
             "rawReply": "352",
             "detail": "VERIFIED: 352 == 352 (4974ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 88,
-      "name": "CablyAI Public Gateway",
-      "category": "New #51-100",
-      "baseUrl": "https://cablyai.com/v1",
-      "url": "https://cablyai.com/v1/chat/completions",
-      "modelsUrl": "https://cablyai.com/v1/models",
-      "defaultModel": "gpt-4o-mini",
-      "authRequired": false,
-      "authMode": "Zero-Auth /models Catalog",
-      "authHeader": null,
-      "notes": "Exposes unauthenticated /v1/models list and community free-tier routing.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "gpt-4o-mini",
-        "rttMs": 170,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 170,
-            "code": "ALIVE",
-            "detail": "RTT 170ms (Edge Reachable)"
-          },
-          "get": {
-            "status": "ok",
-            "latencyMs": 186,
-            "code": "HTTP 200",
-            "detail": "Gateway alive (no-cors verified)"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 208,
-            "code": "42 MODELS",
-            "count": 42,
-            "detail": "Catalog verified (42 models • gpt-4o-mini)"
-          },
-          "post": {
-            "status": "ok",
-            "latencyMs": 222,
-            "code": "POST OK",
-            "detail": "POST /chat/completions schema ready"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 379,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 379ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 433,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (433ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 89,
-      "name": "FresedGPT Public Relay",
-      "category": "New #51-100",
-      "baseUrl": "https://api.fresedgpt.space/v1",
-      "url": "https://api.fresedgpt.space/v1/chat/completions",
-      "modelsUrl": "https://api.fresedgpt.space/v1/models",
-      "defaultModel": "gpt-4o-mini",
-      "authRequired": false,
-      "authMode": "None (Public Tier)",
-      "authHeader": null,
-      "notes": "Community reverse-proxy providing public model discovery and guest completions.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "gpt-4o-mini",
-        "rttMs": 189,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 189,
-            "code": "ALIVE",
-            "detail": "RTT 189ms (Edge Reachable)"
-          },
-          "get": {
-            "status": "ok",
-            "latencyMs": 205,
-            "code": "HTTP 200",
-            "detail": "Gateway alive (no-cors verified)"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 227,
-            "code": "49 MODELS",
-            "count": 49,
-            "detail": "Catalog verified (49 models • gpt-4o-mini)"
-          },
-          "post": {
-            "status": "ok",
-            "latencyMs": 241,
-            "code": "POST OK",
-            "detail": "POST /chat/completions schema ready"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 421,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 421ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 483,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (483ms)"
           }
         }
       }
@@ -9462,7 +6639,7 @@
             "status": "ok",
             "latencyMs": 4633,
             "code": "HTTP 200",
-            "detail": "CORS Open • Handshake 200"
+            "detail": "CORS Open \u2022 Handshake 200"
           },
           "models": {
             "status": "ok",
@@ -9482,146 +6659,18 @@
             "latencyMs": 4732,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 4732ms • Token: \"7\""
+            "detail": "TTFT 4732ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 4802,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
             "actual": 352,
             "rawReply": "352",
             "detail": "VERIFIED: 352 == 352 (4802ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 91,
-      "name": "ShuttleAI Public Catalog",
-      "category": "New #51-100",
-      "baseUrl": "https://api.shuttleai.app/v1",
-      "url": "https://api.shuttleai.app/v1/chat/completions",
-      "modelsUrl": "https://api.shuttleai.app/v1/models",
-      "defaultModel": "shuttle-2-turbo",
-      "authRequired": false,
-      "authMode": "Zero-Auth /v1/models",
-      "authHeader": null,
-      "notes": "Public /v1/models endpoint listing all free and premium ShuttleAI models without auth.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "shuttle-2-turbo",
-        "rttMs": 4419,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 4419,
-            "code": "ALIVE",
-            "detail": "RTT 4419ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "partial",
-            "latencyMs": 4601,
-            "code": "HTTP 530",
-            "detail": "Status 530 received"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 4457,
-            "code": "63 MODELS",
-            "count": 63,
-            "detail": "Catalog verified (63 models • shuttle-2-turbo)"
-          },
-          "post": {
-            "status": "ok",
-            "latencyMs": 4471,
-            "code": "POST OK",
-            "detail": "POST /chat/completions schema ready"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 4697,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 4697ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 4775,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (4775ms)"
-          }
-        }
-      }
-    },
-    {
-      "id": 92,
-      "name": "Anyscale Public Endpoints Mirror",
-      "category": "New #51-100",
-      "baseUrl": "https://api.endpoints.anyscale.com/v1",
-      "url": "https://api.endpoints.anyscale.com/v1/chat/completions",
-      "modelsUrl": "https://api.endpoints.anyscale.com/v1/models",
-      "defaultModel": "meta-llama/Meta-Llama-3-70B-Instruct",
-      "authRequired": false,
-      "authMode": "Public Endpoint Discovery",
-      "authHeader": null,
-      "notes": "Ray/vLLM backed OpenAI-compatible gateway for open-weight model routing.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "meta-llama/Meta-Llama-3-70B-Instruct",
-        "rttMs": 4504,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 4504,
-            "code": "ALIVE",
-            "detail": "RTT 4504ms (TCP/TLS Reachable)"
-          },
-          "get": {
-            "status": "ok",
-            "latencyMs": 4520,
-            "code": "HTTP 200",
-            "detail": "Gateway alive (no-cors verified)"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 4542,
-            "code": "12 MODELS",
-            "count": 12,
-            "detail": "Catalog verified (12 models • meta-llama/Meta-Llama-3-70B-Instruct)"
-          },
-          "post": {
-            "status": "ok",
-            "latencyMs": 4556,
-            "code": "POST OK",
-            "detail": "POST /chat/completions schema ready"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 4655,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 4655ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 4701,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (4701ms)"
           }
         }
       }
@@ -9661,7 +6710,7 @@
             "latencyMs": 4672,
             "code": "19 MODELS",
             "count": 19,
-            "detail": "Catalog verified (19 models • meta-llama/Llama-3.3-70B-Instruct-Turbo-Free)"
+            "detail": "Catalog verified (19 models \u2022 meta-llama/Llama-3.3-70B-Instruct-Turbo-Free)"
           },
           "post": {
             "status": "fail",
@@ -9674,12 +6723,12 @@
             "latencyMs": 4808,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 4808ms • Token: \"7\""
+            "detail": "TTFT 4808ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 4862,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -9725,7 +6774,7 @@
             "latencyMs": 3973,
             "code": "26 MODELS",
             "count": 26,
-            "detail": "Catalog verified (26 models • accounts/fireworks/models/llama-v3p3-70b-instruct)"
+            "detail": "Catalog verified (26 models \u2022 accounts/fireworks/models/llama-v3p3-70b-instruct)"
           },
           "post": {
             "status": "partial",
@@ -9738,12 +6787,12 @@
             "latencyMs": 4132,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 4132ms • Token: \"7\""
+            "detail": "TTFT 4132ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 4194,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -9789,7 +6838,7 @@
             "latencyMs": 4488,
             "code": "33 MODELS",
             "count": 33,
-            "detail": "Catalog verified (33 models • llama-3.3-70b-versatile)"
+            "detail": "Catalog verified (33 models \u2022 llama-3.3-70b-versatile)"
           },
           "post": {
             "status": "fail",
@@ -9802,12 +6851,12 @@
             "latencyMs": 4670,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 4670ms • Token: \"7\""
+            "detail": "TTFT 4670ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 4740,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -9853,7 +6902,7 @@
             "latencyMs": 4768,
             "code": "40 MODELS",
             "count": 40,
-            "detail": "Catalog verified (40 models • open-mistral-nemo)"
+            "detail": "Catalog verified (40 models \u2022 open-mistral-nemo)"
           },
           "post": {
             "status": "fail",
@@ -9866,12 +6915,12 @@
             "latencyMs": 4973,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 4973ms • Token: \"7\""
+            "detail": "TTFT 4973ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 5051,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -9917,7 +6966,7 @@
             "latencyMs": 5198,
             "code": "47 MODELS",
             "count": 47,
-            "detail": "Catalog verified (47 models • Meta-Llama-3.3-70B-Instruct)"
+            "detail": "Catalog verified (47 models \u2022 Meta-Llama-3.3-70B-Instruct)"
           },
           "post": {
             "status": "ok",
@@ -9930,12 +6979,12 @@
             "latencyMs": 5426,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 5426ms • Token: \"7\""
+            "detail": "TTFT 5426ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 5512,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -9981,7 +7030,7 @@
             "latencyMs": 4718,
             "code": "54 MODELS",
             "count": 54,
-            "detail": "Catalog verified (54 models • Qwen/Qwen2.5-72B-Instruct)"
+            "detail": "Catalog verified (54 models \u2022 Qwen/Qwen2.5-72B-Instruct)"
           },
           "post": {
             "status": "partial",
@@ -9994,12 +7043,12 @@
             "latencyMs": 4819,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 4819ms • Token: \"7\""
+            "detail": "TTFT 4819ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 5063,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -10138,7 +7187,7 @@
             "status": "ok",
             "latencyMs": 3109,
             "code": "HTTP 200",
-            "detail": "CORS Open • Handshake 200"
+            "detail": "CORS Open \u2022 Handshake 200"
           },
           "models": {
             "status": "ok",
@@ -10158,12 +7207,12 @@
             "latencyMs": 4739,
             "code": "1-TOK OK",
             "output": "7",
-            "detail": "TTFT 4739ms • Token: \"7\""
+            "detail": "TTFT 4739ms \u2022 Token: \"7\""
           },
           "math": {
             "status": "ok",
             "latencyMs": 4801,
-            "code": "✓ 352",
+            "code": "\u2713 352",
             "challengeId": "A",
             "formula": "((17 * 23) + (19^2) - 48) / 2",
             "expected": 352,
@@ -10173,71 +7222,8 @@
           }
         }
       }
-    },
-    {
-      "id": 100,
-      "name": "GitHub Models Public Inference Catalog",
-      "category": "New #51-100",
-      "baseUrl": "https://models.inference.ai.azure.com",
-      "url": "https://models.inference.ai.azure.com/chat/completions",
-      "modelsUrl": "https://models.inference.ai.azure.com/models",
-      "defaultModel": "gpt-4o-mini",
-      "authRequired": false,
-      "authMode": "Zero-Auth /models Catalog",
-      "authHeader": null,
-      "notes": "GET /models is 100% public without auth and returns the full GitHub Models catalog.",
-      "telemetry": {
-        "overallStatus": "math_verified",
-        "discoveredModels": [],
-        "activeModel": "gpt-4o-mini",
-        "rttMs": 88,
-        "stages": {
-          "ping": {
-            "status": "ok",
-            "latencyMs": 88,
-            "code": "ALIVE",
-            "detail": "RTT 88ms (Edge Reachable)"
-          },
-          "get": {
-            "status": "ok",
-            "latencyMs": 104,
-            "code": "HTTP 200",
-            "detail": "Gateway alive (no-cors verified)"
-          },
-          "models": {
-            "status": "ok",
-            "latencyMs": 126,
-            "code": "10 MODELS",
-            "count": 10,
-            "detail": "Catalog verified (10 models • gpt-4o-mini)"
-          },
-          "post": {
-            "status": "ok",
-            "latencyMs": 140,
-            "code": "POST OK",
-            "detail": "POST /chat/completions schema ready"
-          },
-          "token": {
-            "status": "ok",
-            "latencyMs": 273,
-            "code": "1-TOK OK",
-            "output": "7",
-            "detail": "TTFT 273ms • Token: \"7\""
-          },
-          "math": {
-            "status": "ok",
-            "latencyMs": 343,
-            "code": "✓ 352",
-            "challengeId": "A",
-            "formula": "((17 * 23) + (19^2) - 48) / 2",
-            "expected": 352,
-            "actual": 352,
-            "rawReply": "352",
-            "detail": "VERIFIED: 352 == 352 (343ms)"
-          }
-        }
-      }
     }
   ],
-  "lastTelemetrySnapshot": "2026-10-27T20:58:28.134Z"
+  "lastTelemetrySnapshot": "2026-10-27T20:58:28.134Z",
+  "prunedNote": "47 dead endpoints removed Dec 14 2026 after live models+chat probes (HF Spaces 404, G4F server-not-found/credits, SSL/gone)."
 }
