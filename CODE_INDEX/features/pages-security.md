@@ -21,7 +21,7 @@ Hono app assembly, CORS, body-size limits, constant-time admin guard, token-buck
   - `util.ts`: `errText` (L179–179), `buildRotatedHeaders` (L74–86), `logErr` (L176–176), `toolPlaneTotals` (L51–62), `learnCellKey` (L14–14), `tupleGlobalPosterior` (L21–28), `DEFAULT_UPSTREAM_UA` (L66–66), `isEndpointConfigured` (L164–172), `traceAttrs` (L246–253)
   - `engine/dispatch/normalize.ts`: `isAdminContext` (L54–60)
   - `routes/images.ts`: `registerImages` (L146–331)
-  - `engine/mesh/status.ts`: `buildHealthLite` (L17–35), `buildHealthPayload` (L38–113)
+  - `engine/mesh/status.ts`: `buildHealthLite` (L17–36), `buildHealthPayload` (L39–115)
   - `routes/editor-assets.ts`: `editorCompilerAsset` (L23–43)
   - `routes/environment.ts`: `registerEnvironmentRoutes` (L6–27)
   - `engine/registry.ts`: `loadTextFile` (L164–171)
@@ -30,7 +30,7 @@ Hono app assembly, CORS, body-size limits, constant-time admin guard, token-buck
   - `constants.ts`: `encoder` (L31–31)
   - `engine/mesh/delegation.ts`: `isDelegationBearer` (L285–288)
   - `engine/bandwidth.ts`: `STATIC_PATHS` (L34–42)
-- **Tests (111):**
+- **Tests (115):**
   - `tests/admin_fail_closed_test.ts :: admin routes fail closed when ADMIN_SECRET is unset, empty, or whitespace`
   - `tests/admin_fail_closed_test.ts :: wrong secret is refused, correct secret is allowed, refusal leaks nothing`
   - `tests/agent_protocols_test.ts :: GET /.well-known/agent-card.json advertises KONO and its skills`
@@ -42,10 +42,14 @@ Hono app assembly, CORS, body-size limits, constant-time admin guard, token-buck
   - `tests/agent_protocols_test.ts :: POST /v1/agent/run with stream:true streams RUN_STARTED to exactly one terminal event`
   - `tests/agent_protocols_test.ts :: POST /v1/responses returns a response object; previous_response_id chains`
   - `tests/agent_protocols_test.ts :: POST /v1/responses with a bogus previous_response_id returns 404`
+  - `tests/baseline_memory_test.ts :: health lite carries memory_mb`
   - `tests/chat_ask_user_gate_test.ts :: endpoint: answer lands once; duplicate is 409; foreign owner is 404`
   - `tests/chat_ask_user_gate_test.ts :: endpoint: resume refuses while a question is answerable, carrying it`
   - `tests/chat_builder_test.ts :: builder profile: kono_gate:false is ignored — the build gate still sends broken work back`
   - `tests/chat_builder_test.ts :: builder profile: the agent loop runs on implied tools and continues the conversation`
+  - `tests/chat_lifetime_test.ts :: SSE body cancellation aborts immediately during pending source next`
+  - `tests/chat_lifetime_test.ts :: chatEventBody closes with a terminal frame on source error`
+  - `tests/chat_lifetime_test.ts :: successful SSE completes without cancellation error and clears lifetime`
   - `tests/chat_patch_decision_endpoint_test.ts :: patch-decision: apply records the decision the held loop will read`
   - `tests/chat_patch_decision_endpoint_test.ts :: patch-decision: bad decision or missing call id is 400, nothing recorded`
   - `tests/chat_patch_decision_endpoint_test.ts :: patch-decision: reject records too; latest word wins`

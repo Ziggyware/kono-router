@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 14 files.
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
 | `main.ts` | 11107 | 245 | 1 | `pages-security` | — Exports: `ToolCallVerdict, ToolRoundOutcome, app, default, ensureCatalogSynced, hydrateForgedTools, hydrateImageBlocks, hydrateL1Cache`… |
-| `kv-store.ts` | 12458 | 297 | 6 | `persistence` | kv-store.ts — external KV backend for state.ts, backed by libSQL (Turso). Exports: `KvListOptions, KvListSelector, createTursoKv, encodeKey, keyPrefixRange, kvListPageSql, kvListRange` |
+| `kv-store.ts` | 12841 | 302 | 6 | `persistence` | kv-store.ts — external KV backend for state.ts, backed by libSQL (Turso). Exports: `KvListOptions, KvListSelector, createTursoKv, encodeKey, keyPrefixRange, kvListPageSql, kvListRange` |
 | `state.ts` | 10711 | 243 | 1 | `persistence`, `learning-kernel`, `images` | state.ts — shared runtime state extracted from main.ts (singletons, caches, registries). Exports: `ARM_CELLS, ARM_DEFS, DECISION_TTL_MS, FORGED_TOOLS, FREE_TIER_DAILY, IMAGE_BLOCKED, IMAGE_MODELS, KV_STORAGE_STATUS`… |
 | `catalog-sync.ts` | 1283 | 40 | 2 | `routing-mesh`, `shared-contracts` | catalog-sync.ts — extracted from main.ts to keep shared state/hydration acyclic. Exports: `ensureCatalogSynced` |
 | `constants.ts` | 2739 | 70 | 1 | `shared-contracts` | constants.ts — extracted from main.ts to keep shared state/hydration acyclic. Exports: `AsyncFunction, DEFAULT_AGENT_MODEL_ID, DEFAULT_BUILDER_MODEL_ID, DEFAULT_MODEL_ID, DEFAULT_TEMPERATURE, FORGED_KINDS, FORGED_TOOL_PREFIX, FORGED_TTL_MS`… |
@@ -32,9 +32,9 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 14 files.
 | `smallBodyLimit` | const | 63–63 | 143 | `smallBodyLimit = bodyLimit({ maxSize: 512 * 1024, onError: (c) => c.json({ error: { message: "Request too …` | `pages-security` | — | — |
 | `largeBodyLimit` | const | 65–65 | 194 | `largeBodyLimit = bodyLimit({ maxSize: 5_000_000, onError: (c) => c.json({ error: { message: "Request too l…` | `pages-security` | — | — |
 | `isGenuineInternalContinuation` | function (async) | 81–87 | 429 | `async isGenuineInternalContinuation(c: { req: { header: (n: string) => string \| undefined } }): Promise<boolean>` | `chat-completions`, `persistence`, `dashboard-shell` | isManifest, runKey, kv, req | uses: isManifest, kv, runKey |
-| `app` | const | 213–221 | 234 | `app = Object.assign(honoApp, { config: { root: Deno.cwd(), basePath: "", mode: "production", },…` | `learning-kernel`, `chat-completions`, `pages-security` | — | ← req (scripts/chat-probe.ts), call (tests/admin_fail_closed_test.ts), rpc (tests/agent_protocols_test.ts), test: GET /.well-known/agent-card.json advertises KONO and its skills (tests/agent_protocols_test.ts) +137 |
+| `app` | const | 213–221 | 234 | `app = Object.assign(honoApp, { config: { root: Deno.cwd(), basePath: "", mode: "production", },…` | `learning-kernel`, `chat-completions`, `pages-security` | — | ← req (scripts/chat-probe.ts), call (tests/admin_fail_closed_test.ts), rpc (tests/agent_protocols_test.ts), test: GET /.well-known/agent-card.json advertises KONO and its skills (tests/agent_protocols_test.ts) +138 |
 
-### `kv-store.ts` (12.2 KB, 297 lines)
+### `kv-store.ts` (12.5 KB, 302 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -42,17 +42,17 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 14 files.
 | `encodeKey` | function (exp) | 47–49 | 151 | `encodeKey(key: readonly unknown[]): string` | `persistence` | — | ← createTursoKv, keyPrefixRange, kvListRange, test: kv-store: key encoding keeps tuple-prefix == string-prefix (tests/kv_store_test.ts) +1 |
 | `keyPrefixRange` | function (exp) | 51–54 | 171 | `keyPrefixRange(prefix: readonly unknown[]): { lo: string; hi: string }` | `persistence` | encodeKey | ← kvListRange, test: kv-store: key encoding keeps tuple-prefix == string-prefix (tests/kv_store_test.ts) |
 | `KvListSelector` | interface (exp) | 56–62 | 163 | `interface KvListSelector` | `persistence` | — | — |
-| `KvListOptions` | interface (exp) | 64–74 | 455 | `interface KvListOptions` | `persistence` | — | — |
-| `LIVE_SQL` | const | 76–76 | 37 | `LIVE_SQL = "(exp IS NULL OR exp > ?)"` | `persistence` | — | — |
-| `kvListPageSql` | function (exp) | 80–84 | 260 | `kvListPageSql(dir: "ASC" \| "DESC", keyLength?: number): string` | `persistence` | — | ← createTursoKv, test: rag backfill listing: Turso page SQL filters key depth server-side (tests/rag_backfill_listing_test.ts) |
-| `kvListRange` | function (exp) | 90–107 | 465 | `kvListRange(selector: KvListSelector = {}): { lo: string; hi: string }` | `persistence` | encodeKey, keyPrefixRange | ← createTursoKv, test: rag backfill fix: KV range start can jump a checkpoint chunk subtree (tests/rag_backfill_fix_test.ts) |
-| `RETRY_DELAYS_MS` | const | 109–109 | 39 | `RETRY_DELAYS_MS = [100, 300, 700, 1500]` | `persistence` | — | — |
-| `withRetry` | function (async) | 110–123 | 421 | `async withRetry(fn: () => Promise<T>): Promise<T>` | `persistence`, `shared-contracts`, `learning-kernel` | operationalNumber | ← createTursoKv · uses: operationalNumber |
-| `KvKey` | type | 125–125 | 32 | `type KvKey = readonly unknown[]` | `persistence` | — | — |
-| `EntryLike` | type | 126–126 | 61 | `type EntryLike = { key: KvKey; versionstamp: string \| null }` | `persistence` | — | — |
-| `SetOpts` | type | 127–127 | 37 | `type SetOpts = { expireIn?: number }` | `persistence` | — | — |
-| `UPSERT` | const | 129–132 | 201 | `UPSERT = `INSERT INTO kono_kv (k, kj, v, ver, exp) VALUES (?, ?, ?, 1, ?) ON CONFLICT(k) DO UPDATE…` | `persistence` | — | — |
-| `createTursoKv` | function (exp async) | 134–296 | 6886 | `async createTursoKv(url: string, authToken?: string): Promise<Deno.Kv>` | `persistence` | encodeKey, kvListPageSql, kvListRange, withRetry, Parser.parse | ← freshKv (tests/kv_store_test.ts) · uses: ?byEnc, ?c, ?checks, ?chunk, createClient, ?dels, ?enc, ?entry |
+| `KvListOptions` | interface (exp) | 64–79 | 746 | `interface KvListOptions` | `persistence` | — | — |
+| `LIVE_SQL` | const | 81–81 | 37 | `LIVE_SQL = "(exp IS NULL OR exp > ?)"` | `persistence` | — | — |
+| `kvListPageSql` | function (exp) | 85–89 | 310 | `kvListPageSql(dir: "ASC" \| "DESC", keyLength?: number, keysOnly?: boolean): string` | `persistence` | — | ← createTursoKv, test: rag backfill listing: Turso page SQL filters key depth server-side (tests/rag_backfill_listing_test.ts), test: keys-only listing never selects the value column (tests/rag_backfill_memory_test.ts) |
+| `kvListRange` | function (exp) | 95–112 | 465 | `kvListRange(selector: KvListSelector = {}): { lo: string; hi: string }` | `persistence` | encodeKey, keyPrefixRange | ← createTursoKv, test: rag backfill fix: KV range start can jump a checkpoint chunk subtree (tests/rag_backfill_fix_test.ts) |
+| `RETRY_DELAYS_MS` | const | 114–114 | 39 | `RETRY_DELAYS_MS = [100, 300, 700, 1500]` | `persistence` | — | — |
+| `withRetry` | function (async) | 115–128 | 421 | `async withRetry(fn: () => Promise<T>): Promise<T>` | `persistence`, `shared-contracts`, `learning-kernel` | operationalNumber | ← createTursoKv · uses: operationalNumber |
+| `KvKey` | type | 130–130 | 32 | `type KvKey = readonly unknown[]` | `persistence` | — | — |
+| `EntryLike` | type | 131–131 | 61 | `type EntryLike = { key: KvKey; versionstamp: string \| null }` | `persistence` | — | — |
+| `SetOpts` | type | 132–132 | 37 | `type SetOpts = { expireIn?: number }` | `persistence` | — | — |
+| `UPSERT` | const | 134–137 | 201 | `UPSERT = `INSERT INTO kono_kv (k, kj, v, ver, exp) VALUES (?, ?, ?, 1, ?) ON CONFLICT(k) DO UPDATE…` | `persistence` | — | — |
+| `createTursoKv` | function (exp async) | 139–301 | 6928 | `async createTursoKv(url: string, authToken?: string): Promise<Deno.Kv>` | `persistence` | encodeKey, kvListPageSql, kvListRange, withRetry, Parser.parse | ← freshKv (tests/kv_store_test.ts) · uses: ?byEnc, ?c, ?checks, ?chunk, createClient, ?dels, ?enc, ?entry |
 
 ### `state.ts` (10.5 KB, 243 lines)
 
@@ -199,7 +199,7 @@ _No top-level declarations (pure side-effect boot script)._
 | `messageText` | function | 191–199 | 322 | `messageText(content: unknown): string` | `observability` | — | ← newestUserOf |
 | `newestUserOf` | function (exp) | 207–223 | 702 | `newestUserOf(root: SpanRec): string` | `observability`, `chat-completions`, `tool-plane-core` | Parser.parse, messageText | ← listTraces |
 | `TraceListEntry` | interface (exp) | 225–234 | 289 | `interface TraceListEntry` | `observability` | — | — |
-| `listTraces` | function (exp) | 236–253 | 487 | `listTraces(limit = 100): TraceListEntry[]` | `observability`, `tool-plane-core`, `routing-mesh` | newestUserOf, ring | ← registerMeshTools (engine/mesh/tools.ts), GET /v1/traces (routes/traces.ts), registerTraces (routes/traces.ts), runTraceSource (toolbox/rag-backfill.ts) · uses: ?s |
+| `listTraces` | function (exp) | 236–253 | 487 | `listTraces(limit = 100): TraceListEntry[]` | `observability`, `tool-plane-core`, `routing-mesh` | newestUserOf, ring | ← registerMeshTools (engine/mesh/tools.ts), GET /v1/traces (routes/traces.ts), registerTraces (routes/traces.ts), runTraceSource (toolbox/rag-backfill-sources.ts) · uses: ?s |
 | `subscribe` | function (exp) | 255–258 | 132 | `subscribe(fn: (e: TraceEvent) => void): () => void` | `observability`, `toolbox-builtins` | subscribers | ← GET /v1/traces/live (routes/traces.ts), registerTraces (routes/traces.ts), startRagTraceSink (toolbox/rag-trace-sink.ts) |
 
 ### `types.ts` (6.8 KB, 238 lines)
@@ -240,7 +240,7 @@ _No top-level declarations (pure side-effect boot script)._
 | `classifyPromptIntent` | function (exp) | 127–154 | 952 | `classifyPromptIntent(messages: Array<{ role: string; content: unknown }>, hasTools = false, reasoningEffort?: string): RoutingMode` | `routing-mesh`, `tool-plane-core`, `learning-kernel` | extractMessageText | ← registerMeshTools (engine/mesh/tools.ts), prepareChatSetup (routes/chat/setup.ts) |
 | `isEndpointConfigured` | function (exp) | 164–172 | 380 | `isEndpointConfigured(endpoint: ServiceJsonEndpoint): boolean` | `routing-mesh`, `pages-security` | — | ← makeServiceJsonProvider (engine/registry.ts), providerModelHints (engine/registry.ts), serviceJsonProviders (engine/registry.ts), validateServiceJsonProvider (engine/registry.ts) |
 | `logErr` | arrow (exp) | 176–176 | 55 | `logErr = (e: unknown)` | `pages-security`, `learning-kernel` | — | ← writeLesson (engine/learning.ts) |
-| `errText` | arrow (exp) | 179–179 | 70 | `errText = (e: unknown)` | `chat-completions`, `tool-plane-core`, `pages-security` | — | ← openUpstreamAdaptive (engine/dispatch/upstream.ts), runSpecialist (engine/mesh/specialist.ts), runSubagent (engine/mesh/subagent.ts), runVariantExecution (engine/speciation/dispatch.ts) +19 |
+| `errText` | arrow (exp) | 179–179 | 70 | `errText = (e: unknown)` | `chat-completions`, `tool-plane-core`, `pages-security` | — | ← openUpstreamAdaptive (engine/dispatch/upstream.ts), runSpecialist (engine/mesh/specialist.ts), runSubagent (engine/mesh/subagent.ts), runVariantExecution (engine/speciation/dispatch.ts) +22 |
 | `toolNamespace` | function (exp) | 212–218 | 501 | `toolNamespace(c: Context): string` | `tool-plane-core`, `chat-completions`, `learning-kernel` | normalizeToolName, req | ← toolCaps (engine/dispatch/normalize.ts), runSpecialist (engine/mesh/specialist.ts), runSubagent (engine/mesh/subagent.ts), runBufferedChat (routes/chat/buffered.ts) +9 · uses: normalizeToolName |
 | `toolPlaneEnabled` | function (exp) | 223–225 | 125 | `toolPlaneEnabled(): boolean` | `tool-plane-core`, `chat-completions`, `shared-contracts` | — | ← prepareChatSetup (routes/chat/setup.ts), GET /v1/tools (routes/tools.ts), registerToolsRoutes (routes/tools.ts) |
 | `maxToolRounds` | function (exp) | 235–241 | 408 | `maxToolRounds(requested?: unknown): number` | `tool-plane-core`, `routing-mesh`, `chat-completions` | — | ← buildHealthPayload (engine/mesh/status.ts), prepareChatSetup (routes/chat/setup.ts), GET /v1/tools (routes/tools.ts), registerToolsRoutes (routes/tools.ts) +2 · uses: ?clampNum |

@@ -23,7 +23,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `ui/chat-composer.js`: `enter.chat` (L96–96)
   - `ui/chat-render-settings.js`: `generationSettings` (L18–147)
   - `engine/core.ts`: `requireAdmin` (L185–195)
-- **Tests (112):**
+- **Tests (113):**
   - `tests/call_parser_test.ts :: canonical parser: attributed-xml dialect (element + invoke)`
   - `tests/call_parser_test.ts :: canonical parser: bar-token dialect`
   - `tests/call_parser_test.ts :: canonical parser: compat shape + views + streaming accumulation`
@@ -68,6 +68,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/chat_resume_test.ts :: UI SSE streams split CRLF and unicode before EOF and cancels at DONE`
   - `tests/chat_resume_test.ts :: checkpoint and resume SSE frames parse and carry the same run, seq and byte offset`
   - `tests/chat_runs_resume_test.ts :: runs: kill-and-reattach — resume claims the run, salvages the cut-off text, and re-executes no tool`
+  - `tests/chat_runs_resume_test.ts :: runs: resume after a cut tool round carries turn options and never fails bare (live 2026-12-13 502)`
   - `tests/chat_settings_packet_b_test.ts :: packet B e2e (stream): a read-only turn refuses an undeclared fs_write in the SSE tool_round frame`
   - `tests/chat_settings_packet_b_test.ts :: packet B e2e: a read-only turn refuses an undeclared fs_write while a declared calculate runs`
   - `tests/chat_settings_packet_b_test.ts :: packet B e2e: kono_preamble:true keeps the tool preamble in the upstream messages`

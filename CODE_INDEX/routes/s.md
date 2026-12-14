@@ -14,7 +14,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 9 files.
 | `routes/chat/specific.ts` | 2874 | 45 | 1 | `chat-completions` | Preferred endpoint tier. A snapshot never mixes configured keys with catalog hosts. Exports: `preferredDispatch` |
 | `routes/chat/state.ts` | 5267 | 130 | 2 | `chat-completions` | Mutable request-scoped state shared across chat setup, buffered and SSE stages. Exports: `ChatRequestState, RoutingStatus, RunState, RunStateInput, deriveRunState, isRetrying` |
 | `routes/chat/stream-tools.ts` | 14058 | 286 | 2 | `chat-completions` | Streaming tool-round execution, extracted from routes/chat/stream.ts // (which sat 91 B under the 24 KB cohesive ceiling at base): cap the batch, // run the patch hold gate and the ask_user wait-for-human gate, execute // the router-owned calls, and either loop the turn (tool res Exports: `StreamToolRoundResult, runStreamToolRound` |
-| `routes/chat/stream.ts` | 23959 | 460 | 1 | `chat-completions` | SSE (stream=true) chat generator: trace frame, quiet tool-round draining, anti-pause continuations, verification, graded learning and [DONE]. Exports: `streamChatSse` |
+| `routes/chat/stream.ts` | 22432 | 440 | 1 | `chat-completions` | SSE (stream=true) chat generator: trace frame, quiet tool-round draining, anti-pause continuations, verification, graded learning and [DONE]. Exports: `streamChatSse` |
 | `routes/protocols/shared.ts` | 8921 | 169 | 11 | `agent-protocols` | Agent protocol adapters (MCP / A2A / OpenAI Responses) — see routes/protocols/*.ts. Exports: `Ctx, DAY_MS, Json, RESPONSE_KEY, TASK_KEY, TERMINAL_STATES, authGate, handleAgentCard`… |
 | `routes/specific-endpoints.ts` | 3572 | 56 | 3 | — | Secret-writing admin route: stricter than legacy admin auth when unset. Exports: `registerSpecificEndpoints` |
 
@@ -68,11 +68,11 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 9 files.
 | `flat` | arrow | 55–59 | 132 | `flat = (call: RoundCall)` | `chat-completions` | — | — |
 | `runStreamToolRound` | function (exp async gen) | 61–285 | 11649 | `async *runStreamToolRound(opts: { late: RoundCall[]; toolRound: number; streamedText: string; reasoning?: string; first: boolean; readLoopStopped: boolean; state: ChatRequestState…` | `chat-completions`, `tool-plane-core`, `agent-loop` | patchDecisionMs, isAdminContext, toolCaps, askUserGateEnabled, isAskUserCall, mergeQuestionOutcome +14 | ← streamChatSse (routes/chat/stream.ts) · uses: askUserGateEnabled, capToolBatch, declaredToolNames, executeOwnedToolCalls, isAdminContext, isAskUserCall, mergeGatedOutcome, mergeQuestionOutcome |
 
-### `routes/chat/stream.ts` (23.4 KB, 460 lines)
+### `routes/chat/stream.ts` (21.9 KB, 440 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `streamChatSse` | function (exp async gen) | 30–459 | 22340 | `async *streamChatSse(setup: ChatSetup, state: ChatRequestState, c: Context): AsyncGenerator<string>` | `chat-completions`, `learning-kernel`, `tool-plane-core` | shouldExposeReasoning, unusableCompletionMessage, recordTupleFailure, recordTupleSuccess, detectStall, nextStallTurn +29 | ← POST /v1/chat/completions (routes/chat.ts), registerChat (routes/chat.ts), makeHarness (tests/chat_fastfail_followups_test.ts), makeHarness (tests/chat_fastfail_packet_c_test.ts) · uses: TurnUsageTracker, ?a, ?b, checkpointSseFrame, checkpointTurn, degradedSse, deriveRunState, detectStall |
+| `streamChatSse` | function (exp async gen) | 30–439 | 20789 | `async *streamChatSse(setup: ChatSetup, state: ChatRequestState, c: Context): AsyncGenerator<string>` | `chat-completions`, `learning-kernel`, `tool-plane-core` | shouldExposeReasoning, unusableCompletionMessage, recordTupleFailure, recordTupleSuccess, detectStall, nextStallTurn +30 | ← POST /v1/chat/completions (routes/chat.ts), registerChat (routes/chat.ts), makeHarness (tests/chat_fastfail_followups_test.ts), makeHarness (tests/chat_fastfail_packet_c_test.ts) · uses: TurnUsageTracker, ?a, ?b, checkpointSseFrame, checkpointTurn, degradedSse, deriveRunState, detectStall |
 
 ### `routes/protocols/shared.ts` (8.7 KB, 169 lines)
 

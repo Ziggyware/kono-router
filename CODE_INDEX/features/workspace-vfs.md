@@ -91,7 +91,7 @@ Durable workspace split pane: file/folder tree, create/rename/move, per-file sta
   - `ui/task-modes.js`: `initTaskModes` (L412–423), `setModes` (L391–395), `renderModePicker` (L360–389), `READONLY_TOOL_EXCLUSIONS` (L125–155)
   - `tool-plane/helpers.ts`: `Lru.clear` (L36–38)
   - `ui/ui2.js`: `openSheet` (L79–87), `side.onclick` (L102–121), `focusOverlay` (L70–73), `restoreOverlayFocus` (L74–78)
-  - `ui/chat-complete.js`: `sendChat` (L361–380)
+  - `ui/chat-complete.js`: `sendChat` (L364–381)
   - `ui/workspace-find.js`: `findMatchesPath` (L38–46), `findTextMatches` (L57–73), `findGlob` (L3–23), `findTextMatchPositions` (L74–76), `findParseFilters` (L24–37), `findCompile` (L47–56)
   - `ui/chat-persistence.js`: `textOf` (L278–278), `saveConv` (L235–246)
   - `ui/viz.js`: `vizToken` (L99–102), `vizColor` (L94–98)

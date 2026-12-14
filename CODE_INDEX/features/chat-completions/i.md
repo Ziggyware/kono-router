@@ -4,8 +4,8 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (43) by file:**
-  - `routes/chat/idle.ts`: `idleMs` (L16–16), `requestError` (L18–37), `enrichChatError` (L62–76), `enrichedErrorFrame` (L85–97), `resolveTailError` (L139–153), `handleTailError` (L184–250), `keepalive` (L304–340), `chatEventBody` (L344–365), `idleBuffered` (L367–409), `tailErrorDisposition` (L260–272), `enrichedDispatchFailure` (L158–161), `routingHeartbeatMs` (L15–15), `emptyCompletionTerminal` (L292–302), `emptyCompletionExhaustedFrame` (L277–288), `isStreamCommitted` (L112–115), `errTextOf` (L78–80), `MAX_MIDSTREAM_FAILOVERS` (L123–123), `ChatErrorContext` (L43–48), `EnrichedChatError` (L50–58), `StreamCommitState` (L101–107), `MAX_EMPTY_COMPLETIONS` (L124–124), `TailErrorSink` (L166–177), `HEARTBEAT_MS` (L14–14), `MAX_RATE_LIMIT_FAILOVERS` (L128–128), `TailErrorAction` (L130–133), `TailDisposition` (L252–252)
+- **Functions & symbols (45) by file:**
+  - `routes/chat/idle.ts`: `idleMs` (L16–16), `requestError` (L18–37), `enrichChatError` (L62–76), `enrichedErrorFrame` (L85–97), `resolveTailError` (L139–153), `handleTailError` (L184–250), `keepalive` (L327–372), `chatEventBody` (L376–407), `idleBuffered` (L409–451), `outerStreamErrorFrames` (L259–273), `tailErrorDisposition` (L283–295), `enrichedDispatchFailure` (L158–161), `routingHeartbeatMs` (L15–15), `emptyCompletionTerminal` (L315–325), `emptyCompletionExhaustedFrame` (L300–311), `isStreamCommitted` (L112–115), `errTextOf` (L78–80), `MAX_MIDSTREAM_FAILOVERS` (L123–123), `ChatErrorContext` (L43–48), `EnrichedChatError` (L50–58), `StreamCommitState` (L101–107), `MAX_EMPTY_COMPLETIONS` (L124–124), `TailErrorSink` (L166–177), `HEARTBEAT_MS` (L14–14), `MAX_RATE_LIMIT_FAILOVERS` (L128–128), `TailErrorAction` (L130–133), `TailDisposition` (L275–275)
   - `ui/improvement-view.js`: `globalThis.improvementUI` (L82–89), `improvementRefresh` (L67–81), `improvementRender` (L35–66), `improvementRenderComparison` (L11–33)
   - `ui/improvement-db.js`: `improvementStore` (L22–36), `improvementExclusive` (L38–47), `improvementRun` (L48–54), `improvementClear` (L55–61)
   - `ui/improvement-data.js`: `improvementKey` (L33–33), `improvementProposal` (L2–17)
@@ -13,7 +13,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `ui/improvement.js`: `improvementRunLocked` (L15–128), `improvementJob` (L9–14)
   - `ui/improvement-io.js`: `improvementTool` (L5–11)
   - `routes/agent-run/internal.ts`: `internalChat` (L64–110)
-  - `routes/images.ts`: `generateViaPollinations` (L75–96)
+  - `routes/images.ts`: `generateViaPollinations` (L75–96), `POST /v1/images/generations` (L180–330)
   - `compiler/index.ts`: `compile` (L21–108)
 - **Tests (3):**
   - `tests/improvement_data_test.mjs :: improvement proposals use bounded, unique, exact replacements and preserve literal dollar signs`

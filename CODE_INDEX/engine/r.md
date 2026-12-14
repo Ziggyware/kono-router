@@ -13,7 +13,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 | `engine/ranking.ts` | 7580 | 187 | 4 | `routing-mesh` | engine/ranking.ts — candidate scoring and ranking, extracted from engine/providers.ts. Exports: `IQ_CREDIBILITY_FLOOR, IQ_POPULATION_MEAN, breakerProviderId, interleaveByProvider, scoreRecord, totalCatalogPulls` |
 | `engine/registry.ts` | 15153 | 410 | 13 | `routing-mesh` | engine/registry.ts — service-JSON registry machinery, extracted from engine/providers.ts. Exports: `OPENROUTER_OCT2026_FREE_FALLBACK, authHeadersForEndpoint, buildOptionalParams, buildProviderIdFromEndpointName, discoverServiceJsonPath, isFileReadable, loadServiceJsonRegistry, loadTextFile`… |
 | `engine/request-policy.ts` | 2094 | 20 | 1 | — | The operator's execution contract. Keep this short: it is prepended to every // request, and conflicting ceremony costs tokens without making tool use real. Exports: `REQUEST_POLICY, withRequestPolicy` |
-| `engine/response-cache.ts` | 5135 | 149 | 6 | `dashboard-shell` | In-process response cache for expensive/repeated GETs. Why: /health recomputes five lane rankings, /v1/tools rebuilds a 135 KB listing, /v1/models re-ranks — and the UI/dashboard/space poll them. Exports: `bustResponseCache, responseCacheMiddleware, responseCacheStats, setCacheFetcher` |
+| `engine/response-cache.ts` | 6013 | 171 | 8 | `dashboard-shell` | In-process response cache for expensive/repeated GETs. Why: /health recomputes five lane rankings, /v1/tools rebuilds a 135 KB listing, /v1/models re-ranks — and the UI/dashboard/space poll them. Exports: `bustResponseCache, responseCacheBytes, responseCacheMiddleware, responseCacheStats, setCacheFetcher` |
 | `engine/runtime-settings.ts` | 10214 | 117 | 6 | — | — Exports: `runtimeSettingsSnapshot, updateRuntimeSettings` |
 
 ## Symbols
@@ -78,23 +78,27 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 | `REQUEST_POLICY` | const (exp) | 3–13 | 1565 | `REQUEST_POLICY = ` EXECUTION CONTRACT — for any request that needs files, code, or multiple steps: - The w…` | — | — | ← test: policy forbids private reasoning and false completion claims (tests/execution_protocol_test.ts), test: policy gives one consistent tool-first execution order (tests/execution_protocol_test.ts), test: policy is present without dropping client system messages or duplicating itself (tests/request_policy_test.ts) |
 | `withRequestPolicy` | function (exp) | 16–19 | 277 | `withRequestPolicy(messages: T[]): T[]` | `chat-completions`, `learning-kernel`, `routing-mesh` | — | ← prepareChatSetup (routes/chat/setup.ts), test: policy is present without dropping client system messages or duplicating itself (tests/request_policy_test.ts) · uses: ?m |
 
-### `engine/response-cache.ts` (5.0 KB, 149 lines)
+### `engine/response-cache.ts` (5.9 KB, 171 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `Entry` | interface | 22–27 | 106 | `interface Entry` | — | — | — |
 | `TTL_MS` | const | 30–36 | 169 | `TTL_MS: Record<string, number> = { "/health": 30_000, "/v1/models": 60_000, "/v1/tools": 30_000, "/v1/tools/disabled": 15_…` | — | — | — |
-| `cache` | const | 38–38 | 32 | `cache = new Map<string, Entry>()` | — | — | ← bustResponseCache, refresh, responseCacheMiddleware, store |
+| `cache` | const | 38–38 | 32 | `cache = new Map<string, Entry>()` | — | — | ← bustResponseCache, evictForBytes, refresh, responseCacheMiddleware +1 |
 | `MAX_ENTRIES` | const | 39–39 | 17 | `MAX_ENTRIES = 128` | — | — | — |
 | `MAX_BODY` | const | 40–40 | 21 | `MAX_BODY = 512 * 1024` | — | — | — |
-| `responseCacheStats` | const (exp) | 42–42 | 69 | `responseCacheStats = { hits: 0, misses: 0, stale: 0, bytesServed: 0 }` | — | — | — |
-| `bustResponseCache` | function (exp) | 45–51 | 202 | `bustResponseCache(prefix: string): void` | `tool-plane-core`, `speciation` | cache | ← POST /v1/rag/backfill (routes/rag.ts), POST /v1/rag/collections/:name/reindex (routes/rag.ts), POST /v1/rag/index (routes/rag.ts), registerRagRoutes (routes/rag.ts) +4 |
-| `cacheKey` | function | 53–59 | 309 | `cacheKey(c: Context): string` | `dashboard-shell`, `tool-plane-core`, `chat-completions` | contentHash, req | ← responseCacheMiddleware · uses: contentHash |
-| `responseCacheMiddleware` | function (exp async) | 61–104 | 1480 | `async responseCacheMiddleware(c: Context, next: Next): Promise<void>` | `dashboard-shell`, `tool-plane-core`, `chat-completions` | cache, cacheKey, refresh, store, req | uses: ?e |
-| `fetcher` | let | 106–106 | 60 | `fetcher: ((req: Request) => Promise<Response>) \| null = null` | — | — | ← refresh |
-| `setCacheFetcher` | function (exp) | 108–110 | 98 | `setCacheFetcher(fn: (req: Request) => Promise<Response>): void` | — | — | — |
-| `refresh` | function (async) | 112–132 | 778 | `async refresh(c: Context, key: string, ttl: number): Promise<void>` | `dashboard-shell`, `chat-completions` | cache, fetcher, headers | ← responseCacheMiddleware |
-| `store` | function (async) | 134–148 | 550 | `async store(c: Context, key: string, ttl: number): Promise<void>` | `dashboard-shell`, `chat-completions` | cache, Lru.clear, headers | ← responseCacheMiddleware |
+| `MAX_TOTAL_BYTES` | const | 43–43 | 33 | `MAX_TOTAL_BYTES = 8 * 1024 * 1024` | — | — | — |
+| `cacheBytes` | let | 44–44 | 14 | `cacheBytes = 0` | — | — | — |
+| `responseCacheBytes` | function (exp) | 45–45 | 67 | `responseCacheBytes(): number` | — | — | ← test: response cache byte accounting starts bounded (tests/baseline_memory_test.ts) |
+| `evictForBytes` | function | 46–52 | 261 | `evictForBytes(incoming: number): void` | — | cache | ← refresh, store |
+| `responseCacheStats` | const (exp) | 54–54 | 69 | `responseCacheStats = { hits: 0, misses: 0, stale: 0, bytesServed: 0 }` | — | — | — |
+| `bustResponseCache` | function (exp) | 57–64 | 256 | `bustResponseCache(prefix: string): void` | `tool-plane-core`, `speciation` | cache | ← POST /v1/rag/backfill (routes/rag.ts), POST /v1/rag/collections/:name/reindex (routes/rag.ts), POST /v1/rag/index (routes/rag.ts), registerRagRoutes (routes/rag.ts) +4 |
+| `cacheKey` | function | 66–72 | 309 | `cacheKey(c: Context): string` | `dashboard-shell`, `tool-plane-core`, `chat-completions` | contentHash, req | ← responseCacheMiddleware · uses: contentHash |
+| `responseCacheMiddleware` | function (exp async) | 74–117 | 1480 | `async responseCacheMiddleware(c: Context, next: Next): Promise<void>` | `dashboard-shell`, `tool-plane-core`, `chat-completions` | cache, cacheKey, refresh, store, req | uses: ?e |
+| `fetcher` | let | 119–119 | 60 | `fetcher: ((req: Request) => Promise<Response>) \| null = null` | — | — | ← refresh |
+| `setCacheFetcher` | function (exp) | 121–123 | 98 | `setCacheFetcher(fn: (req: Request) => Promise<Response>): void` | — | — | — |
+| `refresh` | function (async) | 125–151 | 946 | `async refresh(c: Context, key: string, ttl: number): Promise<void>` | `dashboard-shell`, `chat-completions` | cache, evictForBytes, fetcher, headers | ← responseCacheMiddleware |
+| `store` | function (async) | 153–170 | 679 | `async store(c: Context, key: string, ttl: number): Promise<void>` | `dashboard-shell`, `chat-completions` | cache, evictForBytes, Lru.clear, headers | ← responseCacheMiddleware |
 
 ### `engine/runtime-settings.ts` (10.0 KB, 117 lines)
 

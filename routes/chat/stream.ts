@@ -21,7 +21,7 @@ import { checkpointTurn } from "./checkpoint-resume.ts";
 import type { PendingToolCall, RunStatus } from "./checkpoint.ts";
 import { deriveRunState } from "./state.ts";
 import { TurnUsageTracker } from "./usage.ts";
-import { enrichedDispatchFailure, emptyCompletionTerminal, handleTailError } from "./idle.ts";
+import { enrichedDispatchFailure, emptyCompletionTerminal, handleTailError, outerStreamErrorFrames } from "./idle.ts";
 import { runStreamToolRound } from "./stream-tools.ts";
 import { toolCallView } from "../../tool-plane/call-parser.ts";
 import type { ChatSetup } from "./setup.ts";
@@ -36,6 +36,7 @@ let readLoopStopped = false;
 let stallRounds = 0;
 let stallForcedTools = false;
 let lengthTurns = 0;
+let lastStreamedText = ""; // outer-catch checkpoint text
 /** Packet C per-run counters. */
 let midstreamFailovers = 0;
 let emptyCompletions = 0;
@@ -49,8 +50,6 @@ let pendingCalls: PendingToolCall[] = [];
  *  so a cutoff mid-tool-call does not lose them; cleared once the round
  *  executes/loops or the calls are handed to the client. */
 let inFlightCalls: PendingToolCall[] = [];
-// The one checkpoint save path for this loop (checkpoint.ts owns the
-// shape, the 5s streaming throttle and the claim fencing).
 const checkpointNow = async (
   status: RunStatus,
   snap: { streamedText: string; finishReason?: string; force?: boolean },
@@ -65,8 +64,6 @@ const checkpointNow = async (
     streamedText: snap.streamedText,
     tried,
     seenCalls,
-    // F10: deferred + streamed-but-unexecuted calls, deduped by id
-    // (in-flight wins: it carries the freshest streamed arguments).
     pendingToolCalls: [...new Map([...pendingCalls, ...inFlightCalls].map((p) => [p.id, p])).values()],
     stallRounds,
     gateRounds: setup.gateRoundsNow(),
@@ -81,7 +78,6 @@ const checkpointNow = async (
   });
   state.lastCheckpointSavedAt = savedAtMs;
   if (result.ok) state.checkpointSeq = result.seq;
-  // F7: propagate the save-failure reason (handleTailError surfaces it).
   return { ok: result.ok, seq: result.seq, reason: result.reason };
 };
 const checkpointFrame = (type: "checkpoint" | "resume", seq: number, streamedText: string, status?: RunStatus) =>
@@ -100,7 +96,6 @@ const checkpointFrame = (type: "checkpoint" | "resume", seq: number, streamedTex
  *  its prompt once; completion chars accumulate across rounds; provider
  *  usage, when an upstream sends it, replaces the estimate. */
 const usageTracker = new TurnUsageTracker();
-// Empty-choice bookkeeping frames are not assistant output.
 const status = (payload: Json) =>
   `data: ${JSON.stringify({ id: completionId, object: "chat.completion.chunk", created,
     model: state.reqModel, provider: "kono-router", kono: { ...payload, run_state: deriveRunState({
@@ -116,8 +111,6 @@ try {
         for (;;) {
           state.readStatus = undefined;
           state.runPhase = "routing";
-          // Each generation bills its prompt once: sum the prompt chars
-          // per generation for the per-turn token estimate.
           usageTracker.addPrompt(messages);
           yield status({ type: "activity", stage: "routing", round: toolRound, trace_id: root.traceId });
           const settled = dispatch().then((v) => ({ v }), (e: unknown) => ({ e }));
@@ -131,9 +124,7 @@ try {
             yield `: routing attempts=${tried.size} round=${toolRound}\n\n`;
           }
           if ("e" in r) {
-            // Enrich first so routing facts travel in the degraded 200 SSE.
             const { error, frame } = enrichedDispatchFailure(r.e, {
-              // F8: winner is a tuple id; provider is its own field.
               provider: state.routing?.winnerProvider,
               tuple: state.routing?.winner,
               tier: state.routing?.tier,
@@ -171,13 +162,11 @@ try {
           let streamedText = "";
           let reasoning = "";
           let finish: string | undefined;
-          // Calls that surface after the head committed are held, not streamed: the plane may still own them.
           const holdCalls = setup.agentRoundsNow() > 0 && toolRound < setup.agentRoundsNow();
           const wire = (d: Delta): string | null => {
             const out: Record<string, unknown> = {};
             if (d.reasoning && exposeReasoning) out.reasoning_content = d.reasoning;
             if (d.content) out.content = d.content;
-            // First usable output disarms the hard bound (reasoning alone is not usable).
             if (d.content?.trim() || d.toolCalls) state.lifetime.markUsableOutput();
             if (state.lifetime.usableOutputProduced && state.runPhase !== "streaming") state.runPhase = "streaming";
             // Token accounting: provider usage replaces the char estimate.
@@ -191,6 +180,7 @@ try {
             }
             contentChars += d.content?.trim() ? d.content.length : 0;
             streamedText += d.content ?? "";
+            lastStreamedText = streamedText;
             reasoning += d.reasoning ?? "";
             finish = d.finish ?? finish;
             if (Object.keys(out).length === 0) return null;
@@ -232,9 +222,7 @@ try {
                   toolVerdictLessons(verdict, taskCtx.taskClass);
                 }
               }
-              // Tool-round execution in stream-tools.ts: caps the batch,
-              // holds patches, executes owned calls or hands them to client.
-              // Frames stream as produced (patch/question cards reach UI live).
+            // Tool-round execution in stream-tools.ts (frames stream live).
               const roundGen = runStreamToolRound({
                 late, toolRound, streamedText, reasoning, first, readLoopStopped,
                 state, setup, root, master, c, body, clientToolNames, declaredTools,
@@ -246,8 +234,6 @@ try {
               while (!roundStep.done) { yield roundStep.value; roundStep = await roundGen.next(); }
               const roundOut = roundStep.value;
               pendingCalls = roundOut.pendingCalls;
-              // Round executed (loop) or calls handed to client: no
-              // longer streamed-but-unexecuted. Deferred stay pending.
               inFlightCalls = [];
               emptyCompletions = 0; // F4: a tool round is usable output.
               toolRound = roundOut.toolRound;
@@ -263,9 +249,6 @@ try {
                 { provider: cand.providerId, tuple: cand.tupleId, tier: state.routing?.tier, attempts: tried.size },
                 () => root.end("error", { tuple: cand.tupleId, error: "empty_completion_exhausted", content_chars: contentChars }));
               if (terminal) {
-                // exhaustion is terminal too: retire the checkpoint as
-                // failed (see handleTailError) instead of leaving the
-                // last "running" save resumable in the banner.
                 if (state.checkpointSeq > 0) {
                   await checkpointNow("failed", { streamedText, finishReason: "error", force: true }).catch(() => null);
                 }
@@ -273,10 +256,7 @@ try {
               }
               continue;
             }
-            // F4: consecutive, not cumulative — usable output resets.
             emptyCompletions = 0;
-            // Generation finished without a tool round: any streamed
-            // calls are handed to the client in the final chunk.
             inFlightCalls = [];
             if (!toolCalls.size && !master.signal.aborted) {
               // ---- Anti-pause: continuation appends to the same response. ----
@@ -289,7 +269,6 @@ try {
                 hasTools: planeActive,
                 wantsArtifact: stallArtifact,
                 maxContinuations: stallMax,
-                // Forcing a call is pointless with no rounds left to execute it.
                 allowToolForce: planeActive && !readLoopStopped && toolRound < setup.agentRoundsNow(),
               });
               if (turn) {
@@ -376,9 +355,6 @@ try {
                 ...meta(cand),
                 run_id: state.runId,
                 run_state: "done",
-                // Per-turn token estimate from real measured characters
-                // (provider usage when an upstream sent it); cost is
-                // unknown — no price source exists in-repo.
                 usage: usageTracker.final(),
                 ...(toolRound > 0 ? { tool_rounds: toolRound } : {}),
                 ...(stallRounds > 0 ? { continuations: stallRounds } : {}),
@@ -435,7 +411,6 @@ try {
               reasoning_chars: reasoning.length,
             });
           } catch (e) {
-            // Tail-error handling lives in idle.ts (handleTailError).
             const handled = await handleTailError(e,
               { streamedText, reasoning, streamedToolCalls: streamedCalls.size, toolRound, seenCalls: seenCalls.size },
               midstreamFailovers, master.signal.aborted, cand, state.routing?.tier, tried.size,
@@ -446,10 +421,15 @@ try {
         }
           break;
         }
-          // Terminal error frames also complete the transport. Do not abort
-          // while the interleaver is consuming this generator's final next().
           ok = true;
           yield "data: [DONE]\n\n";
+      } catch (e) {
+        if (!master.signal.aborted) {
+          root.end("error", { error: errText(e).slice(0, 300), tool_rounds: toolRound });
+          yield await outerStreamErrorFrames(e, { span: root, tuple: "", contentChars: lastStreamedText.length, save: checkpointNow, frame: checkpointFrame, checkpointSeq: state.checkpointSeq, streamedText: lastStreamedText, runId: state.runId });
+        }
+        ok = true;
+        yield "data: [DONE]\n\n";
       } finally {
         if (!ok) {
           master.abort(new Error("STREAM_CLOSED"));

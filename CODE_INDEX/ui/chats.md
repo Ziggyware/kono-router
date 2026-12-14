@@ -8,12 +8,12 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#32 ui/chat-stream.js` | 10786 | 193 | 1 | `chat-completions` | One SSE chat response streamed into the live assistant message. // Extracted verbatim from attempt() inside complete() in // ui/chat-complete.js (Packet D resume work): the body is unchanged // apart from the ctx parameter — the attempt's live state arrives as // one object inste Provides globals: `streamInto` |
+| `#32 ui/chat-stream.js` | 10995 | 196 | 1 | `chat-completions` | One SSE chat response streamed into the live assistant message. // Extracted verbatim from attempt() inside complete() in // ui/chat-complete.js (Packet D resume work): the body is unchanged // apart from the ctx parameter — the attempt's live state arrives as // one object inste Provides globals: `streamInto` |
 
 ## Symbols
 
-### `ui/chat-stream.js` (10.5 KB, 193 lines)
+### `ui/chat-stream.js` (10.7 KB, 196 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `streamInto` | function (async) | 13–192 | 9978 | `async streamInto(res, allowResume, ctx)` | `chat-completions`, `dashboard-shell`, `workspace-studio` | Parser.parse, ChatDeadlineView, errorFrameInfo, konoRunFrame, ChatPatchGate, saveConv +5 | ← test: F6: second cutoff during a resume surfaces instead of ending silently (tests/chat_activity_test.mjs), complete (ui/chat-complete.js) · uses: ChatDeadlineView, ChatPatchGate, ChatQuestionGate, chatGeneration, cleanErrorText, errorFrameInfo, hasRawHttpHeaders, konoRunFrame |
+| `streamInto` | function (async) | 13–195 | 10187 | `async streamInto(res, allowResume, ctx)` | `chat-completions`, `dashboard-shell`, `workspace-studio` | Parser.parse, ChatDeadlineView, errorFrameInfo, konoRunFrame, ChatPatchGate, saveConv +5 | ← test: F6: second cutoff during a resume surfaces instead of ending silently (tests/chat_activity_test.mjs), complete (ui/chat-complete.js) · uses: ChatDeadlineView, ChatPatchGate, ChatQuestionGate, chatGeneration, cleanErrorText, errorFrameInfo, hasRawHttpHeaders, konoRunFrame |

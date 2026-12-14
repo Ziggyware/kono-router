@@ -18,10 +18,10 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `ui/workspace-kit.js`: `wsIcon` (L52–52), `kitMaybeRestoreMobile` (L183–197)
   - `ui/workspace-layout.js`: `wspShow` (L57–81), `wspLayout` (L34–56), `wsRunProject` (L246–298), `wspSave` (L29–33), `wspOnFiles` (L2–24)
   - `ui/workspace-kit-harvest.js`: `kitSheetPrompt` (L158–175), `WspReplyCode.path` (L4–10), `kitHarvestReply` (L110–126), `kitFileMenu` (L130–156)
+  - `engine/dispatch/wire.ts`: `sanitizeUpstreamError` (L258–266)
   - `ui/workspace-preview.js`: `wspAssemble` (L88–218), `wspEntry` (L58–63), `wspRenderEntry` (L64–70), `wspFetch` (L24–56), `wspSig` (L14–14)
   - `ui/workspace-kit-status.js`: `kitCreateTemplate` (L242–253), `kitRenderRecent` (L79–86), `fabShow` (L90–105), `uniqueWsPath` (L234–240), `kitTreeEmptyHTML` (L260–287), `kitEditorEmptyHTML` (L289–297)
   - `ui/workspace-read.js`: `wsReadScope` (L7–7), `wsReadFull` (L15–54), `wsReadFailures` (L3–3)
-  - `engine/dispatch/wire.ts`: `sanitizeUpstreamError` (L258–266)
 - **Tests (32):**
   - `tests/wire_guard_test.ts :: mid-stream HTML dump after clean prose is cut before any tag is yielded`
   - `tests/wire_guard_test.ts :: upstream errors and degraded notices never carry HTML tags or header blocks`

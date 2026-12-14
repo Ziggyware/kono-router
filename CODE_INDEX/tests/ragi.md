@@ -38,7 +38,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 ### `tests/rag_ingest_test.ts` (13 tests)
 
-Covers: `chat-completions`, `toolbox-builtins`, `tool-plane-core`
+Covers: `chat-completions`, `toolbox-builtins`, `tool-plane-core`, `shared-contracts`
 
 - L41 `rag ingest: chat chunker keeps messages, neighbors, run and owner` → `chat-completions`, `toolbox-builtins`
 - L72 `rag ingest: chat chunker skips empty messages and RAG output (loop guard)` → `chat-completions`, `toolbox-builtins`
@@ -47,9 +47,9 @@ Covers: `chat-completions`, `toolbox-builtins`, `tool-plane-core`
 - L119 `rag ingest: secrets are scrubbed at index time, never stored raw` → `toolbox-builtins`
 - L131 `rag ingest: sensitive-tool arguments are never indexed verbatim` → `toolbox-builtins`, `tool-plane-core`
 - L146 `rag ingest: loop guard skips RAG tools entirely` → `toolbox-builtins`
-- L163 `rag ingest: enqueue is synchronous, non-throwing, and never blocks` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
-- L185 `rag ingest: batcher embeds via the chain and writes per-kind collections` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
-- L212 `rag ingest: a search scoped to N never sees namespace M (scope enforcement)` → `toolbox-builtins`, `chat-completions`
-- L240 `rag ingest: ceiling is checked before embedding; overflow is dropped, never partial` → `toolbox-builtins`, `tool-plane-core`
-- L273 `rag ingest: embedder failure never throws and never loses the queue contract` → `toolbox-builtins`, `chat-completions`
+- L163 `rag ingest: enqueue is synchronous, non-throwing, and never blocks` → `toolbox-builtins`, `tool-plane-core`, `shared-contracts`
+- L185 `rag ingest: batcher embeds via the chain and writes per-kind collections` → `toolbox-builtins`, `tool-plane-core`, `shared-contracts`
+- L212 `rag ingest: a search scoped to N never sees namespace M (scope enforcement)` → `toolbox-builtins`, `tool-plane-core`, `shared-contracts`
+- L240 `rag ingest: ceiling is checked before embedding; overflow is dropped, never partial` → `toolbox-builtins`, `tool-plane-core`, `shared-contracts`
+- L273 `rag ingest: embedder failure never throws and never loses the queue contract` → `toolbox-builtins`, `tool-plane-core`, `shared-contracts`
 - L293 `rag ingest: module-level hooks are fire-and-forget for Packet 3` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`

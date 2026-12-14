@@ -210,3 +210,32 @@ Deno.test("the shared budget caps total wall time across continuations: no stack
       if (prevRounds === undefined) Deno.env.delete(roundsKey); else Deno.env.set(roundsKey, prevRounds);
     }
   }));
+
+// Regression (2026-12-13 live failure): one tool round, then the stream
+// died at 45.7s with no terminal frame — keepalive rethrew any error
+// that escaped the generator while the lifetime was not aborted, and
+// chatEventBody errored the transport. Every termination must now carry
+// the real error in a terminal frame plus [DONE].
+Deno.test("keepalive frames a generator error instead of ending silently", async () => {
+  const life = new ChatLifetime(new AbortController().signal);
+  async function* dying(): AsyncGenerator<string> {
+    yield 'data: {"choices":[]}\n\n';
+    throw new Error("TIMEOUT_UPSTREAM_SILENCE: upstream went silent");
+  }
+  let text = "";
+  for await (const frame of keepalive(dying(), 5_000, life)) text += frame;
+  assert(text.includes("TIMEOUT_UPSTREAM_SILENCE"), text);
+  assert(text.includes('"type":"stream_error"'), text);
+  assert(text.includes("[DONE]"), text);
+});
+
+Deno.test("chatEventBody closes with a terminal frame on source error", async () => {
+  const life = new ChatLifetime(new AbortController().signal);
+  async function* dying(): AsyncGenerator<string> {
+    yield 'data: {"choices":[]}\n\n';
+    throw new Error("checkpoint machinery exploded");
+  }
+  const text = await new Response(chatEventBody(dying(), life)).text();
+  assert(text.includes("checkpoint machinery exploded"), text);
+  assert(text.includes("[DONE]"), text);
+});

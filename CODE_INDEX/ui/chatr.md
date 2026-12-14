@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 11 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#17 ui/chat-render.js` | 19558 | 315 | 13 | `chat-completions` | — Provides globals: `FAILURE_KIND_WORDS, RK, RK_VAR, RS_PIECE, answeredIds, errorBlockHtml, failureKindWords, msgEl`… |
+| `#17 ui/chat-render.js` | 20307 | 325 | 13 | `chat-completions` | — Provides globals: `FAILURE_KIND_WORDS, RK, RK_VAR, RS_PIECE, answeredIds, errorBlockHtml, failureKindWords, msgEl`… |
 | `#18 ui/chat-render-timeline.js` | 22204 | 381 | 30 | `chat-completions` | Transcript timeline: static rendering for the chat transcript — // groupTimelineEntries, the tl-* HTML builders, and timelineHtml. // Each call row shows the tool name and whole-seconds duration; expanded // it shows the model's thinking for the round, the parameters, the // resu Provides globals: `TL_RUN_RE, TL_SEAM_RE, TL_STATUS_RE, groupTimelineEntries, timelineHtml, tlCallDur, tlCallHtml, tlCallLabel`… |
 | `#19 ui/chat-render-timeline-entries.js` | 6839 | 136 | 5 | — | Tasks/questions entry builders for the transcript timeline — // tlNormalizeTasks, tlNormalizeQuestions, tlTasksQuestions, // tlInsertTasksQuestions, and tlTasksExtra. Split out of // ui/chat-render-timeline.js to stay under the 24 KB cohesive ceiling; // loaded immediately after  Provides globals: `tlInsertTasksQuestions, tlNormalizeQuestions, tlNormalizeTasks, tlTasksExtra, tlTasksQuestions` |
 | `#20 ui/chat-render-timeline-live.js` | 23613 | 528 | 21 | — | Transcript timeline: incremental live rendering — keyed row nodes // updated in place per chunk (paintTimeline and the tlUpdate*/tlIndex* // helpers), so streamed content appears as it arrives without a full // re-render. Split out of ui/chat-render.js to stay under the 24 KB //  Provides globals: `TL_PANEL_ORDER, paintTimeline, tlApplyOpen, tlCreateCallNode, tlCreateEntryNode, tlCreateNodeFromHtml, tlHandleClick, tlIndexCall`… |
@@ -22,7 +22,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 11 files.
 
 ## Symbols
 
-### `ui/chat-render.js` (19.1 KB, 315 lines)
+### `ui/chat-render.js` (19.8 KB, 325 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -33,17 +33,17 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 11 files.
 | `paint` | function | 72–144 | 5005 | `paint(el, m, i)` | `chat-completions`, `dashboard-shell`, `workspace-vfs` | textOf, errorBlockHtml, rsRender, rsSet, rsStrip, renderMd +5 | ← test: timeline displays live from memory and a mid-stream save leaves it unchanged (tests/chat_timeline_persistence_test.ts), test: streaming: appends do not reset scroll position; completed rows are never rebuilt (tests/chat_transcript_timeline_test.ts), test: streaming: expanding a row mid-stream survives 5+ frames with content updated (tests/chat_transcript_timeline_test.ts), test: streaming: text tokens and partial tool args appear mid-stream; status alone shows nothing (tests/chat_transcript_timeline_test.ts) +3 · uses: $, ?chatActivityText, conv, esc, f, kfmt, ms, ?paintTimeline |
 | `FAILURE_KIND_WORDS` | const | 150–161 | 600 | `FAILURE_KIND_WORDS = { content_policy: "Blocked by an upstream safety filter", context_length: "The conversati…` | `chat-completions` | — | — |
 | `failureKindWords` | function | 162–165 | 129 | `failureKindWords(kind)` | `chat-completions` | — | ← errorBlockHtml |
-| `errorBlockHtml` | function | 172–193 | 1854 | `errorBlockHtml(k)` | `chat-completions` | failureKindWords, esc, ms | ← paint · uses: esc, ms |
-| `renderThread` | function | 194–199 | 302 | `renderThread()` | `chat-completions`, `dashboard-shell`, `workspace-vfs` | msgEl, thread | ← answerToolCalls (ui/chat-complete.js), sendChat (ui/chat-complete.js), enter.chat (ui/chat-composer.js), newChat (ui/chat-composer.js) +6 · uses: conv, ?nestedToolIndices |
-| `rsSet` | function | 214–214 | 90 | `rsSet(rs, k, open)` | `chat-completions` | — | ← paint |
-| `RK` | const | 217–222 | 583 | `RK = [ ["doubt", /^(wait\|hmm+\|actually\|but\b\|however\|no[,.!]\|oops\|hold on\|on second thought\|al…` | `chat-completions` | — | — |
-| `RK_VAR` | const | 223–223 | 101 | `RK_VAR = { plan: "--blue", check: "--vio", doubt: "--warn", done: "--ok", q: "--fg", "": "--line-2…` | `chat-completions` | — | — |
-| `rkClass` | function | 224–224 | 130 | `rkClass(t)` | `chat-completions` | — | ← rsPieces |
-| `RS_PIECE` | const | 225–225 | 50 | `RS_PIECE = /[^.!?\n]*(?:[.!?]+["')\]]*\|\n+\|$)\s*/g` | `chat-completions` | — | — |
-| `rsPieces` | function | 226–239 | 452 | `rsPieces(text, into, mix)` | `chat-completions` | rkClass | ← rsRender |
-| `rsRender` | function | 242–263 | 935 | `rsRender(rb, text, final)` | `chat-completions` | rsPieces | ← paint |
-| `rsStrip` | function | 264–268 | 324 | `rsStrip(mix)` | `chat-completions` | — | ← paint |
-| `thread.onclick` | method (async) | 269–312 | 2755 | `thread.onclick = async (e) => { // Timeline controls (row/call toggles, hunk expand, panel copy) update // their node in place and never trigger a repaint. const tlTarget = e.targ…` | `chat-completions`, `dashboard-shell`, `workspace-vfs` | saveConv, textOf, paint, renderThread, copyText, $$ +2 | uses: $$, chatCtl, ?complete, conv, copyText, ?err, ?learningEnabled, ?openTrace |
+| `errorBlockHtml` | function | 172–196 | 2291 | `errorBlockHtml(k)` | `chat-completions` | failureKindWords, esc, ms | ← paint · uses: esc, ms |
+| `renderThread` | function | 197–202 | 302 | `renderThread()` | `chat-completions`, `dashboard-shell`, `workspace-vfs` | msgEl, thread | ← answerToolCalls (ui/chat-complete.js), sendChat (ui/chat-complete.js), enter.chat (ui/chat-composer.js), newChat (ui/chat-composer.js) +6 · uses: conv, ?nestedToolIndices |
+| `rsSet` | function | 217–217 | 90 | `rsSet(rs, k, open)` | `chat-completions` | — | ← paint |
+| `RK` | const | 220–225 | 583 | `RK = [ ["doubt", /^(wait\|hmm+\|actually\|but\b\|however\|no[,.!]\|oops\|hold on\|on second thought\|al…` | `chat-completions` | — | — |
+| `RK_VAR` | const | 226–226 | 101 | `RK_VAR = { plan: "--blue", check: "--vio", doubt: "--warn", done: "--ok", q: "--fg", "": "--line-2…` | `chat-completions` | — | — |
+| `rkClass` | function | 227–227 | 130 | `rkClass(t)` | `chat-completions` | — | ← rsPieces |
+| `RS_PIECE` | const | 228–228 | 50 | `RS_PIECE = /[^.!?\n]*(?:[.!?]+["')\]]*\|\n+\|$)\s*/g` | `chat-completions` | — | — |
+| `rsPieces` | function | 229–242 | 452 | `rsPieces(text, into, mix)` | `chat-completions` | rkClass | ← rsRender |
+| `rsRender` | function | 245–266 | 935 | `rsRender(rb, text, final)` | `chat-completions` | rsPieces | ← paint |
+| `rsStrip` | function | 267–271 | 324 | `rsStrip(mix)` | `chat-completions` | — | ← paint |
+| `thread.onclick` | method (async) | 272–322 | 3067 | `thread.onclick = async (e) => { // Timeline controls (row/call toggles, hunk expand, panel copy) update // their node in place and never trigger a repaint. const tlTarget = e.targ…` | `chat-completions`, `dashboard-shell`, `workspace-vfs` | saveConv, textOf, paint, renderThread, copyText, $$ +2 | uses: $$, chatCtl, ?complete, conv, copyText, ?err, ?learningEnabled, ?openTrace |
 
 ### `ui/chat-render-timeline.js` (21.7 KB, 381 lines)
 

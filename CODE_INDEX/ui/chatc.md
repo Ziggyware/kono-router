@@ -8,26 +8,27 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#33 ui/chat-complete.js` | 23575 | 383 | 7 | `chat-completions` | UTF-8 offsets describe retained text, never UTF-16 indices or network chunks. Provides globals: `answerToolCalls, autoToolTurns, builderReq, busy, chatActivityText, chatAppendAt, chatDeadlineError, complete`… |
+| `#33 ui/chat-complete.js` | 23613 | 384 | 8 | `chat-completions` | UTF-8 offsets describe retained text, never UTF-16 indices or network chunks. Provides globals: `answerToolCalls, autoToolTurns, builderReq, busy, chatActivityText, chatAppendAt, chatDeadlineError, complete`… |
 | `#35 ui/chat-composer.js` | 5179 | 100 | 8 | `chat-completions` | — Provides globals: `addFiles, chatView, cmenu, cmenuBtn, cmenuOpen, newChat, renderAttach, switchChatSession`… |
 
 ## Symbols
 
-### `ui/chat-complete.js` (23.0 KB, 383 lines)
+### `ui/chat-complete.js` (23.1 KB, 384 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `chatAppendAt` | function | 2–5 | 183 | `chatAppendAt(text, suffix, byteOffset)` | `chat-completions` | — | ← test: continuation appends at UTF-8 byte offset without trimming or adding separators (tests/chat_resume_test.ts), complete |
 | `chatDeadlineError` | function | 6–8 | 208 | `chatDeadlineError(message)` | `chat-completions` | — | ← test: continuation appends at UTF-8 byte offset without trimming or adding separators (tests/chat_resume_test.ts), test: gateway cutoff routes to resume post-commit and failover pre-commit — the same phrasing the UI classifies (tests/chat_resume_test.ts), complete |
-| `chatActivityText` | function | 11–27 | 1288 | `chatActivityText(activity, now)` | `chat-completions` | ChatDeadlineView, globalThis.konoTiming | ← complete · uses: ChatDeadlineView, preferences |
-| `busy` | function | 29–29 | 105 | `busy(on)` | `chat-completions`, `upstream-dispatch` | $ | ← hedgedDispatch (routes/dispatch/hedge.ts), complete, newChat (ui/chat-composer.js) · uses: $ |
-| `gateAlways` | let | 31–31 | 18 | `gateAlways = false` | `chat-completions` | — | — |
-| `userStopped` | let | 33–33 | 19 | `userStopped = false` | `chat-completions` | — | — |
-| `builderReq` | let | 36–36 | 17 | `builderReq = null` | `chat-completions` | — | — |
-| `complete` | function (async) | 37–345 | 19198 | `async complete()` | `chat-completions`, `dashboard-shell`, `agent-orchestration` | answerToolCalls, busy, chatActivityText, chatAppendAt, chatDeadlineError, ChatDeadlineView +20 | ← compile (compiler/index.ts), samplePlans (compiler/sample.ts), decompose (host/decompose.ts), executePlan (host/execute/plan.ts) +19 · uses: $, ChatDeadlineView, answeredIds, chatCtl, chatGeneration, chatRequest, ?chatTokenBudget, cleanErrorText |
-| `autoToolTurns` | let | 346–346 | 17 | `autoToolTurns = 0` | `chat-completions` | — | — |
-| `answerToolCalls` | function (async) | 347–360 | 725 | `async answerToolCalls(m)` | `chat-completions`, `dashboard-shell`, `workspace-vfs` | complete, saveConv, renderThread, req, toast | ← complete · uses: chatGeneration, conv, ?r, renderThread, req, saveConv, ?t, toast |
-| `sendChat` | function (async) | 361–380 | 1173 | `async sendChat(opts = {})` | `chat-completions`, `workspace-vfs`, `workspace-studio` | complete, saveConv, generationSettings, renderThread, attachments, $ +2 | ← wspFix (ui/workspace-console.js), stagePrompt (ui/workspace-kit-editor.js) · uses: $, attachments, ?autosize, chatCtl, conv, generationSettings, ?renderAttach, renderThread |
+| `chatActivityText` | function | 11–25 | 1150 | `chatActivityText(activity, now)` | `chat-completions` | ChatDeadlineView, globalThis.konoTiming | ← complete · uses: ChatDeadlineView, preferences |
+| `busy` | function | 27–27 | 105 | `busy(on)` | `chat-completions`, `upstream-dispatch` | $ | ← hedgedDispatch (routes/dispatch/hedge.ts), complete, newChat (ui/chat-composer.js) · uses: $ |
+| `gateAlways` | let | 28–28 | 18 | `gateAlways = false` | `chat-completions` | — | — |
+| `userStopped` | let | 29–29 | 19 | `userStopped = false` | `chat-completions` | — | — |
+| `builderReq` | let | 31–31 | 17 | `builderReq = null` | `chat-completions` | — | — |
+| `resumeOptionsBody` | function | 33–39 | 250 | `resumeOptionsBody(body)` | `chat-completions` | — | ← complete |
+| `complete` | function (async) | 40–348 | 19484 | `async complete(resumeRunId = null)` | `chat-completions`, `dashboard-shell`, `agent-orchestration` | answerToolCalls, busy, chatActivityText, chatAppendAt, chatDeadlineError, resumeOptionsBody +21 | ← compile (compiler/index.ts), samplePlans (compiler/sample.ts), decompose (host/decompose.ts), executePlan (host/execute/plan.ts) +19 · uses: $, ChatDeadlineView, answeredIds, chatCtl, chatGeneration, chatRequest, ?chatTokenBudget, cleanErrorText |
+| `autoToolTurns` | let | 349–349 | 17 | `autoToolTurns = 0` | `chat-completions` | — | — |
+| `answerToolCalls` | function (async) | 350–363 | 725 | `async answerToolCalls(m)` | `chat-completions`, `dashboard-shell`, `workspace-vfs` | complete, saveConv, renderThread, req, toast | ← complete · uses: chatGeneration, conv, ?r, renderThread, req, saveConv, ?t, toast |
+| `sendChat` | function (async) | 364–381 | 996 | `async sendChat(opts = {})` | `chat-completions`, `workspace-vfs`, `workspace-studio` | complete, saveConv, generationSettings, renderThread, attachments, $ +2 | ← wspFix (ui/workspace-console.js), stagePrompt (ui/workspace-kit-editor.js) · uses: $, attachments, ?autosize, chatCtl, conv, generationSettings, ?renderAttach, renderThread |
 
 ### `ui/chat-composer.js` (5.1 KB, 100 lines)
 

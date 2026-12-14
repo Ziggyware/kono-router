@@ -35,7 +35,7 @@ TTFT racing, hedged upstream opens, self-sniffing SSE/JSON/plain-text delta deco
   - `tool-plane/registry.ts`: `normalizeToolName` (L73–75), `resolveTool` (L210–250)
   - `tool-plane/call-parser.ts`: `mergeToolCalls` (L321–333)
   - `routes/specific-endpoints.ts`: `registerSpecificEndpoints` (L7–55)
-  - `routes/chat/idle.ts`: `enrichChatError` (L62–76), `tailErrorDisposition` (L260–272)
+  - `routes/chat/idle.ts`: `enrichChatError` (L62–76), `tailErrorDisposition` (L283–295)
   - `engine/dispatch/read-idle.ts`: `readIdleBody` (L38–156), `StallInfo` (L28–28), `StallHandler` (L29–29), `ReadIdleOptions` (L34–34), `ReadIdleMonitor` (L36–36)
   - `trace.ts`: `currentSpan` (L182–182)
   - `routes/dispatch/degraded.ts`: `degradationMessage` (L5–12)

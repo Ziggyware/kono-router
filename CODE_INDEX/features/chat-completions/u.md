@@ -4,13 +4,13 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (29) by file:**
+- **Functions & symbols (30) by file:**
   - `routes/chat/usage.ts`: `TurnUsageTracker.addPrompt` (L85–87), `TurnUsageTracker.final` (L103–105), `TurnUsageTracker.addDelta` (L90–94), `TurnUsageTracker.addResult` (L97–101), `CHARS_PER_TOKEN` (L15–15), `promptChars` (L23–25), `turnUsage` (L45–72), `TurnUsageTracker` (L78–106), `estimateTokens` (L18–20), `ProviderUsage` (L27–30), `TurnUsage` (L32–42)
   - `ui/ui2.js`: `closeSheets` (L88–97), `side.onclick` (L102–121), `cycleTheme` (L25–30), `paintTheme` (L12–24), `refreshOverlays` (L61–65)
   - `util.ts`: `errText` (L179–179), `toolNamespace` (L212–218), `strictErrors` (L256–256), `toolPlaneEnabled` (L223–225), `maxToolRounds` (L235–241), `armCellKey` (L17–17)
   - `ui/ui2-notches.js`: `foldMount` (L47–66), `askNotch` (L135–166), `closeNotch` (L130–133)
   - `ui/ui2-nav.js`: `syncNav` (L5–20), `openKeys` (L121–125), `activeCustomOverlay` (L126–128)
-  - `engine/dispatch/upstream.ts`: `openUpstream` (L95–136)
+  - `engine/dispatch/upstream.ts`: `openUpstream` (L95–136), `openUpstreamAdaptive` (L288–323)
 - **Tests (20):**
   - `tests/ui_preferences_view_test.mjs :: settings change live, validate, persist and reset by group`
   - `tests/ui_preferences_view_test.mjs :: settings reject malformed persisted color, choices and bounds`

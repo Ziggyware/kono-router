@@ -8,11 +8,11 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 
 Rejects proxy HTML pages, raw HTTP header dumps, failure envelopes and low-entropy collapses before commit and mid-stream; sanitises upstream errors and keeps degraded status notices out of model history.
 
-- **Related features:** `upstream-dispatch`, `chat-completions`, `tool-plane-core`, `dashboard-shell`
+- **Related features:** `chat-completions`, `upstream-dispatch`, `tool-plane-core`, `dashboard-shell`
 - **Files (2):**
   - `engine/dispatch/wire.ts` — primary module
   - `routes/dispatch/degraded.ts` — primary module
-- **Functions & symbols (32) by file:**
+- **Functions & symbols (34) by file:**
   - `engine/dispatch/wire.ts`: `stripCodeForWireCheck` (L122–149), `detectWireBlob` (L213–253), `sanitizeUpstreamError` (L258–266), `verifyCleanText` (L268–286), `POISON_REGEX` (L1–2), `computeShannonEntropy` (L8–22), `startsWithWireBlob` (L180–208), `isUnresolvedDocStartLine` (L52–77), `DOC_START_OPENERS` (L35–39), `isUndecidedWirePrefix` (L88–117), `hasPageAdjacency` (L154–172), `WireBlobKind` (L28–28)
   - `routes/dispatch/degraded.ts`: `degradationMessage` (L5–12), `degradedMeta` (L29–42), `degradedSse` (L47–63), `degradedCompletion` (L67–82), `DegradedOpts` (L16–25)
   - `engine/dispatch/upstream.ts`: `openUpstreamInner` (L138–270)
@@ -20,18 +20,24 @@ Rejects proxy HTML pages, raw HTTP header dumps, failure envelopes and low-entro
   - `ui/core.js`: `cleanErrorText` (L184–190), `isHtmlResponse` (L174–177), `hasRawHttpHeaders` (L179–182)
   - `engine/dispatch/failure.ts`: `classifyFailure` (L234–272), `makeFailure` (L123–161), `failureAdvice` (L388–399)
   - `routes/chat.ts`: `registerChat` (L23–121), `POST /v1/chat/completions` (L24–120)
-  - `routes/chat/idle.ts`: `enrichChatError` (L62–76)
+  - `routes/chat/idle.ts`: `chatEventBody` (L376–407), `enrichChatError` (L62–76), `keepalive` (L327–372)
   - `ui/boost-prompt.js`: `improvementRequest` (L11–33)
   - `ui/chat-error-info.js`: `errorFrameInfo` (L33–53)
   - `engine/dispatch/sse.ts`: `parseDeltas` (L286–360)
-- **Tests (28):**
+- **Tests (34):**
   - `tests/boost_upstream_test.mjs :: invalid model JSON produces a helpful error without echoing response text`
   - `tests/boost_upstream_test.mjs :: valid response still creates a bounded exact-anchor proposal`
+  - `tests/chat_deadline_visibility_test.ts :: quiet SSE waits publish deadline frames without pulling the source twice`
   - `tests/chat_fastfail_test.ts :: Packet C enriched frame: structured fields and the bracketed message text agree`
   - `tests/chat_fastfail_test.ts :: kono mirror supplies kind/attempts/endpoints when j.error is bare`
   - `tests/chat_fastfail_test.ts :: message-text fallback recovers gateway-deadline and rate-limit kinds`
   - `tests/chat_fastfail_test.ts :: message-text fallback recovers the machine code and kind (HTML poison case)`
   - `tests/chat_fastfail_test.ts :: structured error fields win over message text when Packet C ships them`
+  - `tests/chat_lifetime_test.ts :: SSE body cancellation aborts immediately during pending source next`
+  - `tests/chat_lifetime_test.ts :: chatEventBody closes with a terminal frame on source error`
+  - `tests/chat_lifetime_test.ts :: keepalive does not extend the wall budget even when the source hangs`
+  - `tests/chat_lifetime_test.ts :: keepalive frames a generator error instead of ending silently`
+  - `tests/chat_lifetime_test.ts :: successful SSE completes without cancellation error and clears lifetime`
   - `tests/chat_questions_test.ts :: ask_user: run() returns a record-only acknowledgement, never an answer`
   - `tests/chat_questions_test.ts :: client-execution mechanism: partition only trusts caller-declared names`
   - `tests/chat_questions_test.ts :: deriveQuestions: caps (10/turn, text 2000, options 8x200, answer 4000) + stored overlay`

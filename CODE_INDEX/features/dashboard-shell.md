@@ -75,16 +75,16 @@ Shell markup, markdown/highlight pipeline, view routing, docked drawers and focu
   - `ui/workspace-layout.js`: `wspIsMobile` (L27–27)
   - `ui/boost-source.js`: `boostPlan` (L16–48)
   - `ui/boost-prompt.js`: `improvementRequest` (L11–33)
-  - `ui/chat-complete.js`: `complete` (L37–345), `answerToolCalls` (L347–360)
+  - `ui/chat-complete.js`: `complete` (L40–348), `answerToolCalls` (L350–363)
   - `ui/chat.js`: `closeSettings` (L53–60), `openChangelog` (L77–84)
-  - `ui/chat-render.js`: `thread.onclick` (L269–312), `msgEl` (L9–71), `paint` (L72–144), `renderThread` (L194–199)
+  - `ui/chat-render.js`: `thread.onclick` (L272–322), `msgEl` (L9–71), `paint` (L72–144), `renderThread` (L197–202)
   - `ui/workspace-read.js`: `wsReadScope` (L7–7)
   - `engine/bandwidth.ts`: `bandwidthMiddleware` (L74–142)
   - `engine/mesh/specialist.ts`: `runSpecialist` (L32–164)
   - `engine/mesh/subagent.ts`: `runSubagent` (L27–100)
   - `routes/agent-run/internal.ts`: `internalChat` (L64–110)
-  - `ui/chat-stream.js`: `streamInto` (L13–192)
-  - `engine/response-cache.ts`: `responseCacheMiddleware` (L61–104), `cacheKey` (L53–59)
+  - `ui/chat-stream.js`: `streamInto` (L13–195)
+  - `engine/response-cache.ts`: `responseCacheMiddleware` (L74–117), `cacheKey` (L66–72)
   - `routes/rag.ts`: `POST /v1/embeddings` (L274–304), `POST /v1/rag/index` (L306–312), `POST /v1/rag/search` (L314–401), `GET /v1/rag/collections` (L403–412), `runTool` (L135–141), `GET /v1/rag/jobs/:id` (L249–253), `POST /v1/rag/collections/:name/reindex` (L255–269), `DELETE /v1/rag/collections/:name` (L414–428)
   - `ui/workspace-preview.js`: `wspFetch` (L24–56)
   - `ui/workspace-kit-status.js`: `kitSync` (L9–68)
@@ -99,14 +99,14 @@ Shell markup, markdown/highlight pipeline, view routing, docked drawers and focu
   - `ui/chat-parallel.js`: `parFetch` (L15–24)
   - `ui/chat-render-diff.js`: `renderRawDiffHtml` (L130–133), `tlDiffSegmentHtml` (L221–229)
   - `ui/boost-run.js`: `boostStart` (L17–50)
-  - `routes/chat/runs.ts`: `registerChatRuns` (L289–554), `POST /v1/chat/runs/:id/resume` (L341–507)
+  - `routes/chat/runs.ts`: `registerChatRuns` (L292–562), `POST /v1/chat/runs/:id/resume` (L338–515)
   - `ui/chat-persistence.js`: `putConv` (L228–234)
   - `ui/chat-render-settings.js`: `generationSettings` (L18–147)
   - `ui/viz-charts.js`: `vcForest` (L100–161), `vcPareto` (L164–228)
   - `ui/viz-dag.js`: `vdagOpColor` (L14–14), `vdagLineage` (L18–161)
   - `scripts/chat-probe.ts`: `show` (L5–12)
   - `ui/boot.js`: `storageBannerAutoDismiss` (L17–19)
-- **Tests (137):**
+- **Tests (138):**
   - `tests/agent_protocols_test.ts :: POST /v1/agent/run with stream:true streams RUN_STARTED to exactly one terminal event`
   - `tests/bandwidth_test.ts :: ETag revalidation returns 304 with no body`
   - `tests/bandwidth_test.ts :: gzip shrinks compressible bodies, SSE untouched`
@@ -146,6 +146,7 @@ Shell markup, markdown/highlight pipeline, view routing, docked drawers and focu
   - `tests/chat_runs_resume_test.ts :: runs: kill-and-reattach — resume claims the run, salvages the cut-off text, and re-executes no tool`
   - `tests/chat_runs_resume_test.ts :: runs: list dedupes identical resumable payloads (retry pile collapses to the newest)`
   - `tests/chat_runs_resume_test.ts :: runs: reconcile endpoint marks an interrupted run ambiguous with an operator note`
+  - `tests/chat_runs_resume_test.ts :: runs: resume after a cut tool round carries turn options and never fails bare (live 2026-12-13 502)`
   - `tests/chat_settings_packet_c_test.ts :: packet C: GET /component-map.json serves the generated map`
   - `tests/chat_settings_packet_c_test.ts :: packet C: component-map.json is generated from the index and covers the repo`
   - `tests/chat_settings_packet_c_test.ts :: packet C: deriveSettings with a component label names the component in the summary`

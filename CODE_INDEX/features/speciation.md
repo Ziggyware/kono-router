@@ -38,7 +38,7 @@ Evolves forged-tool variants (harden, specialize, param, LLM rewrite) through pr
   - `engine/mesh/tools.ts`: `registerMeshTools` (L18–294)
   - `util.ts`: `toolSkillsSnapshot` (L36–47), `toolPlaneTotals` (L51–62)
   - `engine/dispatch/skills.ts`: `atomicUpdateToolSkill` (L58–83), `toolSkillRecordsFor` (L37–49), `getToolSkillRecord` (L29–31)
-  - `toolbox/rag-backfill.ts`: `defaultCatalogRows` (L196–220), `defaultSkillRecords` (L222–241)
+  - `toolbox/rag-backfill-sources.ts`: `defaultCatalogRows` (L22–46), `defaultSkillRecords` (L48–67)
   - `engine/speciation/types.ts`: `VariantStatus` (L20–20), `VariantOperator` (L19–19), `ProbeCase` (L9–17), `ToolVariantDef` (L22–41), `ToolLineage` (L43–53), `EvolutionReport` (L55–60)
   - `tool-plane/partition.ts`: `defaultAutoToolNames` (L205–208)
   - `hydrate.ts`: `hydrateForgedTools` (L185–194)

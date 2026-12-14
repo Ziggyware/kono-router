@@ -119,6 +119,45 @@ export async function listChunksScoped(
   return chunks.filter((c) => c.scope?.namespace === ns);
 }
 
+/** Existing chunk ids of one collection, paged keys-only: dedupe and
+ *  ceiling checks need ids + count, never payloads. The old path
+ *  downloaded up to MAX_CHUNKS full chunk records (text + vec) into
+ *  memory on every backfill flush — on the 512 MB live host that is
+ *  exactly the pressure that OOM-restarted it. The store is tenant-
+ *  prefixed, so ids under this prefix are this namespace's; a context
+ *  whose tenant differs sees nothing (same second lock as
+ *  listChunksScoped). */
+export async function listChunkIdsScoped(
+  ctx: ToolContext,
+  coll: string,
+  namespace: string,
+  pageSize = 256,
+): Promise<{ ids: Set<string>; count: number }> {
+  validateScope({ namespace });
+  const ns = namespace.trim();
+  const ctxNamespace = ctx.caps?.namespace ?? "shared";
+  const ids = new Set<string>();
+  if (ctxNamespace !== ns) return { ids, count: 0 };
+  let start: string[] | undefined;
+  for (;;) {
+    const rows = await ragStore(ctx).list<null>(["rag", "d", coll], {
+      limit: pageSize,
+      keysOnly: true,
+      ...(start ? { start } : {}),
+    });
+    if (rows.length === 0) break;
+    for (const row of rows) {
+      const id = row.key[0];
+      if (typeof id === "string" && id) ids.add(id);
+    }
+    if (rows.length < pageSize || ids.size >= MAX_CHUNKS) break;
+    const last = rows[rows.length - 1].key[0];
+    if (typeof last !== "string" || !last) break;
+    start = [last + "\u0000"];
+  }
+  return { ids, count: ids.size };
+}
+
 const KIND_COLLECTION_NAMES = new Set(Object.values(RAG_KIND_COLLECTIONS));
 
 /** Real collection counts derived from stored chunks. Backfill writes

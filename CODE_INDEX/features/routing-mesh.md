@@ -28,7 +28,7 @@ Native keyless providers plus services.json discovery, L1 catalog hydration/sync
 - **Functions & symbols (120) by file:**
   - `catalog-sync.ts`: `ensureCatalogSynced` (L22–39), `startBackgroundCatalogSync` (L8–20), `catalogSyncInFlight` (L6–6), `lastSyncCheckMemory` (L5–5)
   - `engine/capabilities.ts`: `analyzeModelCapabilities` (L18–105), `ModelCapabilityProfile` (L7–12)
-  - `engine/mesh/status.ts`: `buildHealthPayload` (L38–113), `buildModelList` (L120–157), `openAIImageBackends` (L162–178), `buildHealthLite` (L17–35)
+  - `engine/mesh/status.ts`: `buildHealthPayload` (L39–115), `buildModelList` (L122–159), `openAIImageBackends` (L164–180), `buildHealthLite` (L17–36)
   - `engine/mesh/tools.ts`: `registerMeshTools` (L18–294)
   - `engine/operational-settings.ts`: `operationalNumber` (L14–20)
   - `engine/providers/candidates.ts`: `getRankedCandidates` (L17–57), `syntheticRecord` (L63–90), `allSweepCandidates` (L99–139), `endpointCoverage` (L146–188), `runCanaryProbeOnTopCandidates` (L194–239), `runResurrectionProbe` (L251–299)
@@ -70,6 +70,7 @@ Native keyless providers plus services.json discovery, L1 catalog hydration/sync
   - `routes/protocols/a2a.ts`: `handleA2a` (L262–299)
   - `ui/improvement-db.js`: `improvementStore` (L22–36)
 - **Tests (78):**
+  - `tests/baseline_memory_test.ts :: health lite carries memory_mb`
   - `tests/boost_comparison_test.mjs :: cancellation during model request refunds the interrupted attempt`
   - `tests/boost_upstream_test.mjs :: user cancellation remains cancellation, not an upstream failure`
   - `tests/chat_builder_test.ts :: builder profile: deterministic scoring is a pure function of the record`
@@ -82,15 +83,14 @@ Native keyless providers plus services.json discovery, L1 catalog hydration/sync
   - `tests/chat_fastfail_packet_c_test.ts :: hard bound aborts a run with no usable output as a timeout, not budget exhaustion`
   - `tests/chat_fastfail_packet_c_test.ts :: hard bound is capped at the wall budget`
   - `tests/chat_fastfail_packet_c_test.ts :: requestError names the hard bound as a timeout, distinct from budget exhaustion`
-  - `tests/chat_lifetime_test.ts :: SSE body cancellation aborts immediately during pending source next`
   - `tests/chat_lifetime_test.ts :: already-disconnected requests never start work; dispose removes client listener`
   - `tests/chat_lifetime_test.ts :: cancellation bounds an uncooperative tool and prevents a second round`
   - `tests/chat_lifetime_test.ts :: hung preflight obeys the shared wall budget and cannot resume after late completion`
   - `tests/chat_lifetime_test.ts :: keepalive does not extend the wall budget even when the source hangs`
+  - `tests/chat_lifetime_test.ts :: keepalive frames a generator error instead of ending silently`
   - `tests/chat_lifetime_test.ts :: optional preflight cancels its local signal and clears its timer`
   - `tests/chat_lifetime_test.ts :: resolved mode charges elapsed setup time and never restarts the clock`
   - `tests/chat_lifetime_test.ts :: setup time past the shared budget ends the run before mode selection`
-  - `tests/chat_lifetime_test.ts :: successful SSE completes without cancellation error and clears lifetime`
   - `tests/chat_lifetime_test.ts :: the shared budget caps total wall time across continuations: no stacking`
   - `tests/chat_settings_packet_b_test.ts :: packet B: acceptanceChecks trims, drops empties, and caps at 20`
   - `tests/chat_settings_packet_b_test.ts :: packet B: hasVerifierFor treats kono_tests as the verifier for code turns`

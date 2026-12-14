@@ -13,7 +13,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 8 files.
 | `toolbox/semantic.ts` | 8502 | 153 | 4 | `toolbox-builtins` | Semantic diagnostics: the TypeScript checker run over the project's JS/TS // (checkJs) with the DOM and ES2022 libraries, filtered to the codes that are // bugs in any program — the ones a syntax check and a single preview run miss: // assigning a const, misspelled names and prop Exports: `SemanticResult, semanticCheck` |
 | `toolbox/skills.ts` | 8245 | 105 | 5 | `toolbox-builtins` | — Exports: `activeRoleSkill, recordSkillObservations, skillTools, updateRoleSkill` |
 | `toolbox/specialist.ts` | 3236 | 89 | 0 | `toolbox-builtins` | — Exports: `specialistTools` |
-| `toolbox/store.ts` | 23878 | 505 | 32 | `toolbox-builtins` | Storage façade. Tools never touch Deno.Kv directly: they get a Store, which Exports: `NamespaceDeniedError, SHARED_NAMESPACE, Store, cacheGet, cachePut, delBytes, findForeignOwner, getBytes`… |
+| `toolbox/store.ts` | 24523 | 522 | 32 | `toolbox-builtins` | Storage façade. Tools never touch Deno.Kv directly: they get a Store, which Exports: `NamespaceDeniedError, SHARED_NAMESPACE, Store, StoreListOptions, cacheGet, cachePut, delBytes, findForeignOwner`… |
 | `toolbox/web/search.ts` | 8271 | 168 | 9 | `toolbox-builtins` | — Exports: `Hit, diversifyHits, search` |
 | `toolbox/web/ssrf.ts` | 4497 | 131 | 3 | `toolbox-builtins` | Web toolbox (SSRF-safe fetch, readable extraction, keyless search) — see toolbox/web/*.ts. Exports: `DEFAULT_CACHE_MS, MAX_BYTES, UA, guard, privateAddress` |
 
@@ -120,7 +120,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 8 files.
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `specialistTools` | const (exp) | 8–88 | 2993 | `specialistTools: ToolSpec[] = [ { name: "ask_specialist", kind: "task", aliases: ["specialist_ai", "ask_expert", "consu…` | `toolbox-builtins` | — | — |
 
-### `toolbox/store.ts` (23.3 KB, 505 lines)
+### `toolbox/store.ts` (23.9 KB, 522 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -128,45 +128,46 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 8 files.
 | `normalizeNamespace` | function (exp) | 18–21 | 190 | `normalizeNamespace(raw?: string): string` | `tool-plane-core`, `speciation`, `toolbox-builtins` | — | ← atomicUpdateToolSkill (engine/dispatch/skills.ts), toolSkillKey (engine/dispatch/skills.ts), toolSkillKvKey (engine/dispatch/skills.ts), toolSkillRecordsFor (engine/dispatch/skills.ts) +26 |
 | `NamespaceDeniedError` | class (exp) | 26–34 | 343 | `class NamespaceDeniedError extends Error` | `toolbox-builtins` | — | — |
 | `validateStoreKey` | function (exp) | 41–50 | 406 | `validateStoreKey(key: readonly unknown[], scope: string): void` | `toolbox-builtins` | — | ← store |
-| `Store` | interface (exp) | 52–58 | 368 | `interface Store` | `toolbox-builtins` | — | — |
-| `namespace` | arrow (exp) | 64–64 | 76 | `namespace = (caps?: ToolCaps): string` | `toolbox-builtins` | — | ← findForeignOwner, store |
-| `MemStore` | class | 66–129 | 2839 | `class MemStore implements Store` | `toolbox-builtins` | — | — |
-| `MemStore.#key` | method | 70–72 | 102 | `#key(key: string[]): string` | `toolbox-builtins` | — | ← MemStore.del, MemStore.get, MemStore.list, MemStore.put +1 |
-| `MemStore.#live` | method | 73–75 | 148 | `#live(entry: { value: unknown; exp: number } \| undefined): boolean` | `toolbox-builtins` | — | ← MemStore.findForeignOwner, MemStore.get, MemStore.list, MemStore.update |
-| `MemStore.get` | method | 76–83 | 265 | `get(key: string[]): Promise<T \| null>` | `toolbox-builtins` | MemStore.#key, MemStore.#live | — |
-| `MemStore.update` | method | 84–89 | 284 | `update(key: string[], change: (value: T \| null) => T): Promise<T>` | `toolbox-builtins` | MemStore.#key, MemStore.#live | — |
-| `MemStore.put` | method | 90–97 | 360 | `put(key: string[], value: unknown, ttlMs?: number): Promise<void>` | `toolbox-builtins` | MemStore.#key | — |
-| `MemStore.del` | method | 98–101 | 107 | `del(key: string[]): Promise<void>` | `toolbox-builtins` | MemStore.#key | — |
-| `MemStore.list` | method | 102–114 | 688 | `list(prefix: string[], opts: { limit?: number; reverse?: boolean } = {}): Promise<Array<{ key: string[]; value: T }>>` | `toolbox-builtins` | MemStore.#key, MemStore.#live | — |
-| `MemStore.findForeignOwner` | method | 119–128 | 448 | `findForeignOwner(suffix: string[], ownPrefix: string): string \| null` | `toolbox-builtins` | MemStore.#live | — |
-| `KvStore` | class | 131–173 | 1909 | `class KvStore implements Store` | `toolbox-builtins` | — | — |
-| `KvStore.get` | method (async) | 136–141 | 262 | `async get(key: string[]): Promise<T \| null>` | `toolbox-builtins` | — | — |
-| `KvStore.update` | method (async) | 142–149 | 409 | `async update(key: string[], change: (value: T \| null) => T): Promise<T>` | `toolbox-builtins` | SpecificEndpointRegistry.check | — |
-| `KvStore.put` | method (async) | 150–152 | 176 | `async put(key: string[], value: unknown, ttlMs?: number): Promise<void>` | `toolbox-builtins` | — | — |
-| `KvStore.del` | method (async) | 153–155 | 77 | `async del(key: string[]): Promise<void>` | `toolbox-builtins` | — | — |
-| `KvStore.list` | method (async) | 156–172 | 868 | `async list(prefix: string[], opts: { limit?: number; reverse?: boolean } = {}): Promise<Array<{ key: string[]; value: T }>>` | `toolbox-builtins` | — | — |
-| `MEM` | const | 175–175 | 20 | `MEM = new MemStore()` | `toolbox-builtins` | — | ← findForeignOwner |
-| `store` | function (exp) | 180–190 | 770 | `store(caps?: ToolCaps): Store` | `toolbox-builtins`, `tool-plane-core`, `chat-completions` | namespace, prefixStore, validateStoreKey | ← DELETE /v1/rag/collections/:name (routes/rag.ts), registerRagRoutes (routes/rag.ts), seedJob (tests/checkin_packet_g_test.ts), test: boot sweep: real resume runs an orphaned job to done from its cursor (tests/checkin_packet_g_test.ts) +48 |
-| `systemStore` | function (exp) | 197–199 | 77 | `systemStore(kv: Deno.Kv): Store` | `shared-contracts`, `toolbox-builtins` | — | ← refreshForgedTools (hydrate.ts), refreshToolSkills (hydrate.ts) |
-| `FOREIGN_SCAN_LIMIT` | const | 209–209 | 25 | `FOREIGN_SCAN_LIMIT = 2000` | `toolbox-builtins` | — | — |
-| `findForeignOwner` | function (exp async) | 210–224 | 658 | `async findForeignOwner(caps: ToolCaps \| undefined, suffix: string[]): Promise<string \| null>` | `toolbox-builtins` | MEM, namespace | ← throwIfForeign |
-| `throwIfForeign` | function (exp async) | 228–231 | 247 | `async throwIfForeign(caps: ToolCaps \| undefined, suffix: string[]): Promise<void>` | `toolbox-builtins` | findForeignOwner | ← change (toolbox/durable-workflow.ts), getRun (toolbox/durable-workflow.ts) |
-| `prefixStore` | function (exp) | 234–242 | 512 | `prefixStore(inner: Store, ...prefix: string[]): Store` | `toolbox-builtins` | — | ← store |
-| `FORGED_SANDBOX_UNSUPPORTED` | arrow | 255–256 | 116 | `FORGED_SANDBOX_UNSUPPORTED = (name: string)` | `toolbox-builtins` | — | ← scopedKv |
-| `scopedKv` | function (exp) | 258–377 | 5899 | `scopedKv(kv: Deno.Kv, prefix: Deno.KvKey): Deno.Kv` | `toolbox-builtins` | SpecificEndpointRegistry.check, FORGED_SANDBOX_UNSUPPORTED | ← buildForgedApi (engine/mesh/forged.ts) · uses: ?cursor, ?key, ?keys, ?op, ?options, ?selector, ?value |
-| `CHUNK` | const | 383–383 | 17 | `CHUNK = 32 * 1024` | `toolbox-builtins` | — | — |
-| `CHUNK_WRITE_BATCH` | const | 387–387 | 21 | `CHUNK_WRITE_BATCH = 8` | `toolbox-builtins` | — | — |
-| `putBytes` | function (exp async) | 389–402 | 693 | `async putBytes(s: Store, base: string[], bytes: Uint8Array, ttlMs?: number): Promise<number>` | `toolbox-builtins` | — | ← createSnapshot (toolbox/files/checkpoint.ts), putFile (toolbox/files/store.ts) |
-| `CHUNK_READ_BATCH` | const | 404–404 | 20 | `CHUNK_READ_BATCH = 8` | `toolbox-builtins` | — | — |
-| `RANGE_READ_BATCH` | const | 405–405 | 20 | `RANGE_READ_BATCH = 4` | `toolbox-builtins` | — | — |
-| `decodeChunk` | function | 407–412 | 197 | `decodeChunk(b64: string): Uint8Array` | `toolbox-builtins` | — | ← getBytes, getBytesRange, getBytesThroughLine |
-| `joinBytes` | function | 414–419 | 215 | `joinBytes(parts: Uint8Array[]): Uint8Array` | `toolbox-builtins` | — | ← getBytes, getBytesRange, getBytesThroughLine |
-| `getBytes` | function (exp async) | 422–435 | 537 | `async getBytes(s: Store, base: string[], chunks: number): Promise<Uint8Array>` | `toolbox-builtins` | decodeChunk, joinBytes | ← diffSnapshots (toolbox/files/checkpoint.ts), restoreSnapshot (toolbox/files/checkpoint.ts), readAll (toolbox/files/store.ts) |
-| `getBytesThroughLine` | function (exp async) | 438–465 | 1173 | `async getBytesThroughLine(s: Store, base: string[], chunks: number, endLine: number): Promise<Uint8Array>` | `toolbox-builtins` | decodeChunk, joinBytes | ← fsReadTool.run (toolbox/files/read.ts) |
-| `delBytes` | function (exp async) | 467–474 | 326 | `async delBytes(s: Store, base: string[], chunks: number): Promise<void>` | `toolbox-builtins` | — | ← deleteSnapshot (toolbox/files/checkpoint.ts), putFile (toolbox/files/store.ts), removeFile (toolbox/files/store.ts) |
-| `cacheGet` | function (exp async) | 477–483 | 338 | `async cacheGet(s: Store, key: string[], maxAgeMs: number, ttlMs?: number): Promise<T \| null>` | `toolbox-builtins` | — | ← httpFetch (toolbox/web/fetch.ts) |
-| `cachePut` | function (exp async) | 485–487 | 191 | `async cachePut(s: Store, key: string[], value: T, ttlMs = operationalNumber("KONO_STORE_CACHE_MS")): Promise<void>` | `toolbox-builtins` | — | ← httpFetch (toolbox/web/fetch.ts) |
-| `getBytesRange` | function (exp async) | 490–504 | 883 | `async getBytesRange(s: Store, base: string[], chunks: number, start: number, end: number): Promise<Uint8Array>` | `toolbox-builtins` | decodeChunk, joinBytes | ← fsReadTool.run (toolbox/files/read.ts) |
+| `StoreListOptions` | interface (exp) | 52–61 | 374 | `interface StoreListOptions` | `toolbox-builtins` | — | — |
+| `Store` | interface (exp) | 63–69 | 347 | `interface Store` | `toolbox-builtins` | — | — |
+| `namespace` | arrow (exp) | 75–75 | 76 | `namespace = (caps?: ToolCaps): string` | `toolbox-builtins` | — | ← findForeignOwner, store |
+| `MemStore` | class | 77–141 | 2954 | `class MemStore implements Store` | `toolbox-builtins` | — | — |
+| `MemStore.#key` | method | 81–83 | 102 | `#key(key: string[]): string` | `toolbox-builtins` | — | ← MemStore.del, MemStore.get, MemStore.list, MemStore.put +1 |
+| `MemStore.#live` | method | 84–86 | 148 | `#live(entry: { value: unknown; exp: number } \| undefined): boolean` | `toolbox-builtins` | — | ← MemStore.findForeignOwner, MemStore.get, MemStore.list, MemStore.update |
+| `MemStore.get` | method | 87–94 | 265 | `get(key: string[]): Promise<T \| null>` | `toolbox-builtins` | MemStore.#key, MemStore.#live | — |
+| `MemStore.update` | method | 95–100 | 284 | `update(key: string[], change: (value: T \| null) => T): Promise<T>` | `toolbox-builtins` | MemStore.#key, MemStore.#live | — |
+| `MemStore.put` | method | 101–108 | 360 | `put(key: string[], value: unknown, ttlMs?: number): Promise<void>` | `toolbox-builtins` | MemStore.#key | — |
+| `MemStore.del` | method | 109–112 | 107 | `del(key: string[]): Promise<void>` | `toolbox-builtins` | MemStore.#key | — |
+| `MemStore.list` | method | 113–126 | 803 | `list(prefix: string[], opts: StoreListOptions = {}): Promise<Array<{ key: string[]; value: T }>>` | `toolbox-builtins` | MemStore.#key, MemStore.#live | — |
+| `MemStore.findForeignOwner` | method | 131–140 | 448 | `findForeignOwner(suffix: string[], ownPrefix: string): string \| null` | `toolbox-builtins` | MemStore.#live | — |
+| `KvStore` | class | 143–190 | 2126 | `class KvStore implements Store` | `toolbox-builtins` | — | — |
+| `KvStore.get` | method (async) | 148–153 | 262 | `async get(key: string[]): Promise<T \| null>` | `toolbox-builtins` | — | — |
+| `KvStore.update` | method (async) | 154–161 | 409 | `async update(key: string[], change: (value: T \| null) => T): Promise<T>` | `toolbox-builtins` | SpecificEndpointRegistry.check | — |
+| `KvStore.put` | method (async) | 162–164 | 176 | `async put(key: string[], value: unknown, ttlMs?: number): Promise<void>` | `toolbox-builtins` | — | — |
+| `KvStore.del` | method (async) | 165–167 | 77 | `async del(key: string[]): Promise<void>` | `toolbox-builtins` | — | — |
+| `KvStore.list` | method (async) | 168–189 | 1085 | `async list(prefix: string[], opts: StoreListOptions = {}): Promise<Array<{ key: string[]; value: T }>>` | `toolbox-builtins` | — | — |
+| `MEM` | const | 192–192 | 20 | `MEM = new MemStore()` | `toolbox-builtins` | — | ← findForeignOwner |
+| `store` | function (exp) | 197–207 | 749 | `store(caps?: ToolCaps): Store` | `toolbox-builtins`, `tool-plane-core`, `chat-completions` | namespace, prefixStore, validateStoreKey | ← DELETE /v1/rag/collections/:name (routes/rag.ts), registerRagRoutes (routes/rag.ts), seedJob (tests/checkin_packet_g_test.ts), test: boot sweep: real resume runs an orphaned job to done from its cursor (tests/checkin_packet_g_test.ts) +48 |
+| `systemStore` | function (exp) | 214–216 | 77 | `systemStore(kv: Deno.Kv): Store` | `shared-contracts`, `toolbox-builtins` | — | ← refreshForgedTools (hydrate.ts), refreshToolSkills (hydrate.ts) |
+| `FOREIGN_SCAN_LIMIT` | const | 226–226 | 25 | `FOREIGN_SCAN_LIMIT = 2000` | `toolbox-builtins` | — | — |
+| `findForeignOwner` | function (exp async) | 227–241 | 658 | `async findForeignOwner(caps: ToolCaps \| undefined, suffix: string[]): Promise<string \| null>` | `toolbox-builtins` | MEM, namespace | ← throwIfForeign |
+| `throwIfForeign` | function (exp async) | 245–248 | 247 | `async throwIfForeign(caps: ToolCaps \| undefined, suffix: string[]): Promise<void>` | `toolbox-builtins` | findForeignOwner | ← change (toolbox/durable-workflow.ts), getRun (toolbox/durable-workflow.ts) |
+| `prefixStore` | function (exp) | 251–259 | 491 | `prefixStore(inner: Store, ...prefix: string[]): Store` | `toolbox-builtins` | — | ← store |
+| `FORGED_SANDBOX_UNSUPPORTED` | arrow | 272–273 | 116 | `FORGED_SANDBOX_UNSUPPORTED = (name: string)` | `toolbox-builtins` | — | ← scopedKv |
+| `scopedKv` | function (exp) | 275–394 | 5899 | `scopedKv(kv: Deno.Kv, prefix: Deno.KvKey): Deno.Kv` | `toolbox-builtins` | SpecificEndpointRegistry.check, FORGED_SANDBOX_UNSUPPORTED | ← buildForgedApi (engine/mesh/forged.ts) · uses: ?cursor, ?key, ?keys, ?op, ?options, ?selector, ?value |
+| `CHUNK` | const | 400–400 | 17 | `CHUNK = 32 * 1024` | `toolbox-builtins` | — | — |
+| `CHUNK_WRITE_BATCH` | const | 404–404 | 21 | `CHUNK_WRITE_BATCH = 8` | `toolbox-builtins` | — | — |
+| `putBytes` | function (exp async) | 406–419 | 693 | `async putBytes(s: Store, base: string[], bytes: Uint8Array, ttlMs?: number): Promise<number>` | `toolbox-builtins` | — | ← createSnapshot (toolbox/files/checkpoint.ts), putFile (toolbox/files/store.ts) |
+| `CHUNK_READ_BATCH` | const | 421–421 | 20 | `CHUNK_READ_BATCH = 8` | `toolbox-builtins` | — | — |
+| `RANGE_READ_BATCH` | const | 422–422 | 20 | `RANGE_READ_BATCH = 4` | `toolbox-builtins` | — | — |
+| `decodeChunk` | function | 424–429 | 197 | `decodeChunk(b64: string): Uint8Array` | `toolbox-builtins` | — | ← getBytes, getBytesRange, getBytesThroughLine |
+| `joinBytes` | function | 431–436 | 215 | `joinBytes(parts: Uint8Array[]): Uint8Array` | `toolbox-builtins` | — | ← getBytes, getBytesRange, getBytesThroughLine |
+| `getBytes` | function (exp async) | 439–452 | 537 | `async getBytes(s: Store, base: string[], chunks: number): Promise<Uint8Array>` | `toolbox-builtins` | decodeChunk, joinBytes | ← diffSnapshots (toolbox/files/checkpoint.ts), restoreSnapshot (toolbox/files/checkpoint.ts), readAll (toolbox/files/store.ts) |
+| `getBytesThroughLine` | function (exp async) | 455–482 | 1173 | `async getBytesThroughLine(s: Store, base: string[], chunks: number, endLine: number): Promise<Uint8Array>` | `toolbox-builtins` | decodeChunk, joinBytes | ← fsReadTool.run (toolbox/files/read.ts) |
+| `delBytes` | function (exp async) | 484–491 | 326 | `async delBytes(s: Store, base: string[], chunks: number): Promise<void>` | `toolbox-builtins` | — | ← deleteSnapshot (toolbox/files/checkpoint.ts), putFile (toolbox/files/store.ts), removeFile (toolbox/files/store.ts) |
+| `cacheGet` | function (exp async) | 494–500 | 338 | `async cacheGet(s: Store, key: string[], maxAgeMs: number, ttlMs?: number): Promise<T \| null>` | `toolbox-builtins` | — | ← httpFetch (toolbox/web/fetch.ts) |
+| `cachePut` | function (exp async) | 502–504 | 191 | `async cachePut(s: Store, key: string[], value: T, ttlMs = operationalNumber("KONO_STORE_CACHE_MS")): Promise<void>` | `toolbox-builtins` | — | ← httpFetch (toolbox/web/fetch.ts) |
+| `getBytesRange` | function (exp async) | 507–521 | 883 | `async getBytesRange(s: Store, base: string[], chunks: number, start: number, end: number): Promise<Uint8Array>` | `toolbox-builtins` | decodeChunk, joinBytes | ← fsReadTool.run (toolbox/files/read.ts) |
 
 ### `toolbox/web/search.ts` (8.1 KB, 168 lines)
 

@@ -55,8 +55,8 @@ OpenAI-compatible POST /v1/chat/completions (buffered JSON and SSE), message nor
   - `engine/sampling.ts` — primary feature of turnOutputBudget
   - `scripts/live-verify.ts` — primary feature of parseConfig
   - `util.ts` — primary feature of errText
-  - `ui/chat-render-timeline.js` — primary feature of groupTimelineEntries
   - `engine/deadline.ts` — primary feature of tierBudgetMs
+  - `ui/chat-render-timeline.js` — primary feature of groupTimelineEntries
   - `ui/improvement-db.js` — primary feature of improvementStore
   - `toolbox/peers.ts` — primary feature of parsePeerConfig
   - `ui/chat-render-settings.js` — primary feature of optionalSamplingNumber
@@ -66,16 +66,16 @@ OpenAI-compatible POST /v1/chat/completions (buffered JSON and SSE), message nor
   - `ui/chat-error-info.js` — primary feature of errorFrameInfo
   - `engine/specific-endpoints.ts` — primary feature of fetchModelIds
   - `ui/chat-render-questions.js` — primary feature of parseAskUserArgs
-- **Functions & symbols (782) and tests (671)** are split by file-name prefix so a small change only re-uploads one sub-shard:
+- **Functions & symbols (792) and tests (672)** are split by file-name prefix so a small change only re-uploads one sub-shard:
   - [`a.md`](chat-completions/a.md) — 2167 bytes
   - [`b.md`](chat-completions/b.md) — 2713 bytes
-  - [`c.md`](chat-completions/c.md) — 44308 bytes
-  - [`d.md`](chat-completions/d.md) — 5319 bytes
+  - [`c.md`](chat-completions/c.md) — 44712 bytes
+  - [`d.md`](chat-completions/d.md) — 5391 bytes
   - [`e.md`](chat-completions/e.md) — 5777 bytes
   - [`f.md`](chat-completions/f.md) — 2016 bytes
   - [`g.md`](chat-completions/g.md) — 476 bytes
   - [`h.md`](chat-completions/h.md) — 648 bytes
-  - [`i.md`](chat-completions/i.md) — 2431 bytes
+  - [`i.md`](chat-completions/i.md) — 2514 bytes
   - [`k.md`](chat-completions/k.md) — 645 bytes
   - [`l.md`](chat-completions/l.md) — 2472 bytes
   - [`m.md`](chat-completions/m.md) — 1703 bytes
@@ -83,9 +83,9 @@ OpenAI-compatible POST /v1/chat/completions (buffered JSON and SSE), message nor
   - [`o.md`](chat-completions/o.md) — 926 bytes
   - [`p.md`](chat-completions/p.md) — 2447 bytes
   - [`q.md`](chat-completions/q.md) — 611 bytes
-  - [`r.md`](chat-completions/r.md) — 7751 bytes
+  - [`r.md`](chat-completions/r.md) — 7731 bytes
   - [`s.md`](chat-completions/s.md) — 5985 bytes
   - [`t.md`](chat-completions/t.md) — 11717 bytes
-  - [`u.md`](chat-completions/u.md) — 3695 bytes
+  - [`u.md`](chat-completions/u.md) — 3732 bytes
   - [`v.md`](chat-completions/v.md) — 1024 bytes
   - [`w.md`](chat-completions/w.md) — 7040 bytes

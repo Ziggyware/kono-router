@@ -42,15 +42,15 @@ Decompose requests into typed contracts, execute chunk DAGs with memory/ports ad
   - `host/contracts.ts`: `Json` (L17–17), `CallPurpose` (L194–194), `PlanSource` (L340–340), `StageName` (L387–394), `ChunkKind` (L322–322), `Chunk` (L324–338), `ChunkPlan` (L342–354), `TaskClass` (L26–33), `Severity` (L53–53), `Note` (L57–62), `HostContext` (L64–73), `ToolDecl` (L75–80), `SamplingParams` (L82–100), `RequestLimits` (L102–123), `ToolsRequest` (L125–125), `HostRequest` (L127–154), `ChunkStatus` (L360–360), `ChunkResult` (L362–374), `Assembled` (L376–381), `Role` (L19–19), `RoutingMode` (L23–23), `ToolCall` (L35–39), `ChatMessage` (L41–47), `CandidateRef` (L160–172), `RankQuery` (L174–182), `CandidatePort` (L184–188), `ModelCall` (L196–214), `ModelReply` (L216–226), `ModelPort` (L228–230), `ToolResult` (L236–244), `ToolRunOptions` (L246–250), `ToolPort` (L252–256), `PromptContributor` (L262–271), `ToolSelection` (L277–282), `PromptPart` (L284–289), `BudgetSplit` (L291–296), `BuildManifest` (L298–309), `BuiltRequest` (L311–316), `Phase` (L396–396), `HostEvent` (L398–415), `EventSink` (L417–417), `StageSummary` (L419–424), `RouteReport` (L430–451), `HostResponse` (L453–459), `Clock` (L465–467), `IdSource` (L469–471), `HostPorts` (L473–481), `HostRouter` (L483–488)
   - `ui/core.js`: `chatRequest` (L130–171)
   - `toolbox/rag-backfill-runs.ts`: `runChatSourceInner` (L270–342), `runToolSourceInner` (L344–414)
-  - `toolbox/rag-backfill-workspace.ts`: `runWorkspaceKind` (L41–198), `runRepoCodeSource` (L203–274)
-  - `toolbox/rag-backfill.ts`: `runTraceSource` (L428–458), `runCatalogSource` (L460–506), `runSkillsSource` (L508–557)
-  - `ui/chat-complete.js`: `complete` (L37–345)
+  - `toolbox/rag-backfill-sources.ts`: `runTraceSource` (L71–101), `runCatalogSource` (L103–149), `runSkillsSource` (L151–200)
+  - `ui/chat-complete.js`: `complete` (L40–348)
   - `ui/workspace-kit-harvest.js`: `WspReplyCode.blocks` (L17–34)
   - `scripts/chat-probe.ts`: `req` (L13–25)
   - `scripts/live-verify.ts`: `fetchText` (L199–206), `fetchStreamText` (L208–226)
   - `ui/boost-run.js`: `boostStop` (L51–55)
   - `ui/improvement-loop.js`: `improvementTick` (L16–20)
   - `routes/protocols/a2a.ts`: `runTask` (L55–108), `a2aSendStream` (L158–203)
+  - `toolbox/rag-backfill-workspace.ts`: `runWorkspaceKind` (L41–198), `runRepoCodeSource` (L203–274)
   - `toolbox/vec.ts`: `embed` (L34–58)
 - **Tests (79):**
   - `tests/boost_comparison_test.mjs :: cancellation during model request refunds the interrupted attempt`

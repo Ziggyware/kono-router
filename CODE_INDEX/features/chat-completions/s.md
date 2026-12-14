@@ -12,7 +12,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `routes/chat/specific.ts`: `preferredDispatch` (L11–44)
   - `routes/chat/state.ts`: `deriveRunState` (L66–85), `RunState` (L32–42), `isRetrying` (L58–64), `RoutingStatus` (L8–21), `ChatRequestState` (L87–129), `RunStateInput` (L44–53)
   - `routes/chat/stream-tools.ts`: `runStreamToolRound` (L61–285), `StreamToolRoundResult` (L45–52), `RoundCall` (L54–54), `flat` (L55–59)
-  - `routes/chat/stream.ts`: `streamChatSse` (L30–459)
+  - `routes/chat/stream.ts`: `streamChatSse` (L30–439)
   - `routes/protocols/shared.ts`: `ownerKey` (L95–113), `internalCall` (L23–39), `isDegraded` (L43–45), `rpcErr` (L121–123), `parseRpc` (L127–138)
   - `state.ts`: `honoApp` (L207–207)
   - `ui/studio.js`: `runChatTool` (L35–60), `openChatToolsDrawer` (L5–16), `updateChatToolDrawerFields` (L17–24), `renderAppBuilderLists` (L104–133)
@@ -27,7 +27,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `compiler/sample.ts`: `samplePlans` (L13–34)
   - `engine/dispatch/sse.ts`: `refineDeltas` (L135–212), `extractJsonDelta` (L30–81)
   - `engine/providers/sync.ts`: `runSyncProviderTask` (L148–186)
-  - `toolbox/store.ts`: `store` (L180–190)
+  - `toolbox/store.ts`: `store` (L197–207)
   - `ui/studio-transpile.js`: `launchAppSandbox` (L140–153)
 - **Tests (34):**
   - `tests/sampling_policy_test.ts :: sampling policy: artifact output floor keeps its env handling`

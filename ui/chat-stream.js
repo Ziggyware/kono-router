@@ -184,8 +184,11 @@ for await (const { data, comment } of sse(res, signal)) {
 }
 if (pendingResume) return pendingResume;
 if (!sawDone && !signal.aborted && epoch === chatGeneration) {
-  // A bare cut (edge/proxy drop, no resume frame) after the server has checkpointed: resume under the same run id; the caller's loop bounds it.
-  if (k.runId) return k.runId;
+  // Transport died without a terminal frame (host cut, proxy kill). If a
+  // checkpoint frame already gave us the run id, resume from it through
+  // the caller's bounded loop instead of failing with a generic cutoff
+  // and discarding the executed tool rounds.
+  if (k.runId && k.checkpointSeq) { progress(`Stream cut off; resuming checkpointed run ${k.runId}`); return k.runId; }
   throw new Error('The chat stream ended unexpectedly before completion; the response may be incomplete. Retry if needed.');
 }
 return null;

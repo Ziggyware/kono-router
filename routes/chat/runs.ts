@@ -1,20 +1,5 @@
 /**
  * routes/chat/runs.ts — run resume / re-attach endpoints.
- *   GET  /v1/chat/runs/:id/resume     (status + checkpoint summary)
- *   POST /v1/chat/runs/:id/resume     (claim the run, continue it under the SAME run id)
- *   POST /v1/chat/runs/:id/reconcile  (operator reconciliation for a live-claimed run)
- * Per-run ownership via ownerKey; a foreign owner sees 404 (no existence leak).
- * Resume semantics: claim first (live holder → 409 run_claimed; completed →
- * 409 run_completed); executed work is never replayed (messages verbatim,
- * tool results included); pending calls are never re-executed or fabricated
- * (dangling tool_calls stripped, recorded pending for re-decision); salvaged
- * streamedText becomes the assistant's last word plus a continue nudge, with
- * its UTF-8 byte offset in the resume SSE frame. The continuation runs as an
- * internal chat call carrying x-kono-run-id/-claim so checkpoints save under
- * the same run and pass the claim fence. Per-turn output budget via
- * resolveMaxTokens (engine/sampling.ts): applies only when the caller did
- * not request max_tokens; "length" continues as a new turn, never by
- * extending one response. Full contract: docs/chat-live-observation.md.
  */
 import { DEFAULT_MODEL_ID } from "../../constants.ts";
 import { resolveMaxTokens, turnOutputBudget } from "../../engine/sampling.ts";
@@ -42,6 +27,37 @@ import { parseStructuredToolCall } from "../../tool-plane/call-parser.ts";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 
+/** Pre-stream resume work (KV reads, claim) must fail fast with a real
+ *  JSON error — never hang silently until the host proxy answers with a
+ *  bare HTML/plain 502 the client cannot explain (live 2026-12-13). */
+const RESUME_STEP_TIMEOUT_MS = 10_000;
+async function boundedResumeStep<T>(label: string, op: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      op,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error(`resume step "${label}" timed out after ${RESUME_STEP_TIMEOUT_MS}ms (checkpoint store slow or unreachable)`)),
+          RESUME_STEP_TIMEOUT_MS,
+        );
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function resumeFailure(c: { json: (b: unknown, s: number, h: Record<string, string>) => Response }, err: unknown): Response {
+  const message = err instanceof Error ? err.message : String(err);
+  const timedOut = /timed out/.test(message);
+  return c.json(
+    { error: { message: `Resume failed: ${message}`, code: timedOut ? "resume_store_timeout" : "resume_failed", retryable: true } },
+    timedOut ? 503 : 502,
+    JSON_HEADERS,
+  );
+}
+
 export interface ResumeMessages {
   messages: unknown[];
   pending: PendingToolCall[];
@@ -61,8 +77,6 @@ function danglingCalls(messages: unknown[]): PendingToolCall[] {
       list.slice(i + 1).filter((x) => x?.role === "tool").map((x) => String(x.tool_call_id ?? "")),
     );
     for (const raw of m.tool_calls as AnyMessage[]) {
-      // Canonical native-dialect parse, dangling-scan policy: ids and names
-      // stringified, name falls back to "tool", arguments render as text.
       const call = parseStructuredToolCall(raw, {
         requirePlainObject: false,
         requireName: false,
@@ -98,10 +112,7 @@ export function buildResumeMessages(
   const { messages: verbatim, pending: recorded } = resumeMessages(cp);
   const messages = verbatim as AnyMessage[];
   const dangling = danglingCalls(messages);
-  // A dangling ask_user call whose question already resolved (answered,
-  // skipped, or timed out — possibly after a restart killed the waiting
-  // loop) is NOT pending and NOT fabricated: the persisted outcome is
-  // injected as its tool result against the exact call id, exactly once.
+    // Resolved dangling ask_user outcomes inject exactly once (below).
   const injected = new Map<string, QuestionRecord>();
   for (const p of dangling) {
     const record = resolvedQuestions?.get(p.id);
@@ -123,8 +134,6 @@ export function buildResumeMessages(
     if (kept.length === 0) delete m.tool_calls;
     else m.tool_calls = kept;
   }
-  // Inject resolved question outcomes directly after their assistant
-  // message, keeping the tool block contiguous and exactly joined.
   if (injected.size > 0) {
     const withResults: AnyMessage[] = [];
     for (const m of messages) {
@@ -221,9 +230,6 @@ async function internalResumeCall(c: Ctx, runId: string, claim: string, toolRoun
   headers["x-kono-depth"] = String((parseInt(c.req.header("x-kono-depth") || c.req.header("x-nokey-depth") || "0", 10) || 0) + 1);
   headers["x-kono-run-id"] = runId;
   headers["x-kono-run-claim"] = claim;
-  // Seed the resumed turn's tool round so synthesized call ids
-  // (`call_<round>_<index>`) cannot collide with ids the previous holder
-  // already issued and checkpointed.
   headers["x-kono-resumed-tool-round"] = String(Math.max(0, Math.floor(toolRound)));
   return await honoApp.request("/v1/chat/completions", {
     method: "POST",
@@ -273,9 +279,6 @@ async function dedupeResumableManifests(manifests: Manifest[]): Promise<Manifest
     if (m.status !== "checkpointed" && m.status !== "running") { out.push(m); continue; }
     const cp = await loadRunCheckpoint(m.runId).catch(() => null);
     if (!cp) { out.push(m); continue; }
-    // Status is part of the key: a live "running" holder and a
-    // "checkpointed" run with the same payload are different lifecycle
-    // states, not duplicates of each other.
     const raw = JSON.stringify([m.status, cp.messages, cp.streamedText, cp.pendingToolCalls]);
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
     const key = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -288,16 +291,10 @@ async function dedupeResumableManifests(manifests: Manifest[]): Promise<Manifest
 
 export function registerChatRuns() {
   registerQuestionEndpoints();
-  // Discovery for the dashboard reattach banner: the caller's own runs,
-  // most recently updated first, each flagged resumable (checkpointed,
-  // or running with a stale claim nobody plausibly still holds).
   honoApp.get("/v1/chat/runs", async (c) => {
     const owner = await ownerKey(c);
     const limit = Math.min(50, Math.max(1, Math.floor(Number(c.req.query("limit")) || 20)));
     const statusFilter = (c.req.query("status") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-    // Fetch a wider newest-first window than the page size so identical
-    // resumable retries can collapse (see dedupeResumableManifests)
-    // without shrinking the page; bounded to keep payload loads cheap.
     const fetchLimit = Math.min(200, Math.max(limit * 4, 40));
     const fetched = await listOwnedRunManifests(kv, owner, statusFilter, fetchLimit);
     const manifests = (await dedupeResumableManifests(fetched)).slice(0, limit);
@@ -339,6 +336,7 @@ export function registerChatRuns() {
   });
 
   honoApp.post("/v1/chat/runs/:id/resume", async (c) => {
+    try {
     const id = c.req.param("id");
     const owner = await ownerKey(c);
     const body = await c.req.json().catch(() => ({})) as {
@@ -347,18 +345,12 @@ export function registerChatRuns() {
       max_tokens?: unknown;
       stream?: unknown;
     };
-    // Wait-for-human: a still-answerable question blocks resume BEFORE
-    // any claim — the run is suspended on the human, not interrupted,
-    // and claiming it would double-run the turn. The 409 carries the
-    // question so the UI can re-show the card (e.g. after a restart or
-    // reload); answer it, then resume injects the outcome. Expired
-    // pending questions resolve to timed_out here so resume proceeds
-    // with that explicit result instead of hanging on a dead question.
-    const summary0 = await loadRunSummary(id);
+    // Wait-for-human: a live question blocks resume before any claim.
+    const summary0 = await boundedResumeStep("load run summary", loadRunSummary(id));
     if (!summary0 || summary0.owner !== owner) {
       return c.json({ error: { message: "Run not found", code: "run_not_found" } }, 404, JSON_HEADERS);
     }
-    let questions = await listRunQuestions(id);
+    let questions = await boundedResumeStep("list questions", listRunQuestions(id));
     if (summary0.status !== "completed") {
       const live = questions.filter((q) => q.status === "pending" && Date.now() < q.expiresAt);
       if (live.length > 0) {
@@ -371,9 +363,9 @@ export function registerChatRuns() {
       for (const q of questions) {
         if (q.status === "pending") await expireQuestion(id, q.callId);
       }
-      questions = await listRunQuestions(id);
+      questions = await boundedResumeStep("list questions", listRunQuestions(id));
     }
-    const claimed = await claimRunCheckpoint(id, owner);
+    const claimed = await boundedResumeStep("claim run", claimRunCheckpoint(id, owner));
     if (claimed === null) {
       return c.json({ error: { message: "Run not found", code: "run_not_found" } }, 404, JSON_HEADERS);
     }
@@ -401,7 +393,13 @@ export function registerChatRuns() {
       ? body.max_tokens
       : undefined;
     const stream = body.mode === "buffered" || body.stream === false ? false : true;
+    // Turn options ride the resume POST (checkpoint stores none).
+    const carried: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(body as Record<string, unknown>)) {
+      if (k.startsWith("kono_") || k === "tools" || k === "reasoning_effort" || k === "temperature") carried[k] = v;
+    }
     const completionBody = {
+      ...carried,
       model: cp.model ?? DEFAULT_MODEL_ID,
       messages,
       stream,
@@ -420,12 +418,7 @@ export function registerChatRuns() {
         hint: "The checkpoint is saved; retrying the resume continues from the last tool round, no replay.",
       }, 502, JSON_HEADERS);
     }
-    // A transient inner status (429/502/503/504 — typically the checkpoint's
-    // pinned model/endpoint is rate-limited) is never passed straight to
-    // the client: retry the continuation once on the auto lane, i.e. a
-    // different server/model, under the same claim. A rejected inner call
-    // saved no progress (seq-guarded claim release below still applies if
-    // the retry also fails before saving).
+    // Transient inner status: retry once on the auto lane, same claim.
     if ([429, 502, 503, 504].includes(inner.status)) {
       await inner.body?.cancel().catch(() => {});
       const retry = await internalResumeCall(c, id, claim, cp.toolRound, { ...completionBody, model: DEFAULT_MODEL_ID }).catch(() => null);
@@ -453,9 +446,6 @@ export function registerChatRuns() {
     if (!stream) {
       // Buffered continuation: merge the resume marker into the JSON body.
       if (inner.status !== 200) {
-        // Rejected before any turn saved progress (edge/host 429, gateway
-        // 502/503…): release the claim so the retry is not locked out.
-        // The seq guard makes this a no-op if the turn did progress.
         await releaseRunClaim(id, owner, claim, cp.seq).catch(() => false);
       }
       const retryAfter = inner.headers.get("retry-after");
@@ -472,14 +462,29 @@ export function registerChatRuns() {
     const contentType = inner.headers.get("content-type") ?? "";
     if (inner.status !== 200 || !inner.body || !contentType.includes("text/event-stream")) {
       // The continuation did not come back as SSE (degraded JSON, 429,
-      // 401…): pass it through untouched rather than faking a stream.
+      // 401…): pass JSON through, but never a bare/HTML body — the
       // On a non-200 the turn never saved progress — release the claim
       // (seq-guarded) so an immediate client retry can re-claim instead
       // of waiting out the 60s live-claim fence.
       if (inner.status !== 200) {
         await releaseRunClaim(id, owner, claim, cp.seq).catch(() => false);
       }
-      return new Response(inner.body, { status: inner.status, headers: inner.headers });
+      const text = await inner.text().catch(() => "");
+      try {
+        const parsed = JSON.parse(text) as Record<string, unknown>;
+        const err = parsed.error as Record<string, unknown> | undefined;
+        if (inner.status === 200 || (err && typeof err.message === "string" && err.message)) {
+          return c.json(parsed, inner.status as 200, JSON_HEADERS);
+        }
+        throw new Error("no error message");
+      } catch {
+        const snippet = text.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 240);
+        return c.json(
+          { error: { message: snippet || `Resume continuation failed (HTTP ${inner.status})`, code: "resume_continuation_failed", retryable: inner.status === 429 || inner.status >= 500 } },
+          inner.status as 502,
+          JSON_HEADERS,
+        );
+      }
     }
     const encoder = new TextEncoder();
     const reader = inner.body.getReader();
@@ -504,6 +509,9 @@ export function registerChatRuns() {
     const headers = new Headers(inner.headers);
     headers.set("content-type", "text/event-stream");
     return new Response(streamBody, { status: 200, headers });
+    } catch (err) {
+      return resumeFailure(c, err);
+    }
   });
 
   honoApp.post("/v1/chat/runs/:id/patch-decision", async (c) => {

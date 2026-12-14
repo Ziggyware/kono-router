@@ -14,31 +14,30 @@ Canonical interfaces/types, runtime constants and breaker/cache maps, stale-whil
   - `hydrate.ts` — primary module
   - `types.ts` — primary module
   - `catalog-sync.ts` — primary module
-- **Functions & symbols (119) by file:**
+- **Functions & symbols (117) by file:**
   - `engine/operational-settings.ts`: `operationalNumber` (L14–20)
   - `hydrate.ts`: `hydrateL1Cache` (L19–24), `hydrateToolSkills` (L76–81), `hydrateLearning` (L124–129), `hydrateForgedTools` (L185–194), `learningKappa` (L133–141), `hydrateImageBlocks` (L198–203), `refreshL1Cache` (L26–51), `refreshToolSkills` (L57–74), `refreshLearning` (L89–122), `refreshForgedTools` (L147–183), `l1LastHydrated` (L15–15), `toolSkillsHydratedAt` (L53–53), `learnHydratedAt` (L83–83), `learnHydratedOnce` (L85–85), `forgedHydratedAt` (L143–143), `imageBlockHydrated` (L196–196), `l1Refresh` (L17–17), `toolSkillRefresh` (L55–55), `learnRefresh` (L87–87), `kappaCache` (L131–131), `forgedRefresh` (L145–145)
   - `tool-plane/helpers.ts`: `Lru.clear` (L36–38)
   - `catalog-sync.ts`: `ensureCatalogSynced` (L22–39), `startBackgroundCatalogSync` (L8–20), `lastSyncCheckMemory` (L5–5), `catalogSyncInFlight` (L6–6)
-  - `routes/compile.ts`: `POST /v1/agent/compile` (L14–88)
   - `routes/tools.ts`: `GET /v1/tools` (L75–132), `POST /v1/tools/execute` (L169–263), `GET /v1/tools/disabled` (L352–384)
   - `toolbox/testing/probe.ts`: `waitForRuntimeReport` (L36–68), `requestProbe` (L16–20), `takeProbe` (L23–29)
   - `routes/chat-learning.ts`: `loadStrategyArms` (L17–20), `saveDecision` (L51–70)
   - `engine/providers/candidates.ts`: `getRankedCandidates` (L17–57), `runResurrectionProbe` (L251–299), `endpointCoverage` (L146–188)
   - `engine/learning.ts`: `resetBenchedEndpoints` (L263–280)
-  - `toolbox/store.ts`: `systemStore` (L197–199)
+  - `toolbox/store.ts`: `systemStore` (L214–216)
   - `util.ts`: `toolPlaneEnabled` (L223–225), `armCellKey` (L17–17)
   - `engine/providers/sync.ts`: `runCatalogSyncBody` (L190–225)
   - `host/intake.ts`: `hostModeBudget` (L52–52), `mergeLimits` (L247–266)
-  - `kv-store.ts`: `withRetry` (L110–123)
+  - `kv-store.ts`: `withRetry` (L115–128)
   - `routes/chat/idle.ts`: `routingHeartbeatMs` (L15–15)
-  - `routes/images.ts`: `generateViaPollinations` (L75–96), `generateViaHorde` (L100–144), `POST /v1/images/generations` (L180–330)
+  - `routes/images.ts`: `generateViaPollinations` (L75–96), `generateViaHorde` (L100–144)
   - `toolbox/files/checkpoint.ts`: `createSnapshot` (L22–48)
   - `toolbox/skills.ts`: `recordSkillObservations` (L11–19)
   - `toolbox/testing/cases.ts`: `runnerHeartbeatFresh` (L25–28)
   - `state.ts`: `IMAGE_BLOCKED` (L242–242), `LEARNING_CELLS` (L178–178), `ARM_CELLS` (L181–181), `LESSONS` (L187–187)
   - `constants.ts`: `PROVIDER_BREAKER` (L41–41), `MODEL_LANES` (L5–12), `VIRTUAL_MODEL_IDS` (L13–13), `DEFAULT_MODEL_ID` (L14–14), `DEFAULT_AGENT_MODEL_ID` (L15–15), `DEFAULT_BUILDER_MODEL_ID` (L16–16), `DEFAULT_TEMPERATURE` (L17–17), `IMAGE_GENERATION_DEFAULTS` (L18–25), `FORGED_KINDS` (L27–27), `AsyncFunction` (L29–29), `encoder` (L31–31), `IP_BUCKETS` (L33–33), `MAX_BURST` (L35–35), `REFILL_PER_SEC` (L37–37), `perEndpointSyncGate` (L39–39), `VALID_ROLES` (L43–43), `IMAGE_CATALOG` (L45–45), `IMAGE_STATS` (L47–47), `IMAGE_KV_PREFIX` (L49–49), `IMAGE_MODEL_RE` (L51–51), `isImageModelId` (L53–55), `TOOL_SKILL_PREFIX` (L57–57), `LEARN_CELL_PREFIX` (L59–59), `LEARN_ARM_CELL_PREFIX` (L61–61), `LESSON_PREFIX` (L63–63), `LEARN_TTL_MS` (L65–65), `FORGED_TOOL_PREFIX` (L67–67), `FORGED_TTL_MS` (L69–69)
   - `tool-plane/disabled.ts`: `isToolDisabled` (L126–128)
-  - `engine/mesh/status.ts`: `openAIImageBackends` (L162–178)
+  - `engine/mesh/status.ts`: `openAIImageBackends` (L164–180)
   - `engine/speciation/operators.ts`: `mutateWithModel` (L129–152)
   - `engine/speciation/store.ts`: `hydrateSpeciation` (L121–128)
   - `engine/tool-settings.ts`: `effectiveToolParameters` (L31–47)
@@ -50,11 +49,7 @@ Canonical interfaces/types, runtime constants and breaker/cache maps, stale-whil
   - `toolbox/web/search.ts`: `searchDDG` (L49–64), `searchDDGLite` (L66–78), `searchMojeek` (L80–92)
   - `engine/deadline.ts`: `preflightSpecialistMs` (L315–317)
   - `types.ts`: `MeshModelRecord` (L4–40), `LearningCellRecord` (L42–46), `ArmCellRecord` (L48–51), `StoredDecision` (L53–59), `PendingDecision` (L61–75), `ForgedToolDef` (L77–94), `RoutingMode` (L96–96), `CompletionResult` (L98–109), `CompletionOptions` (L111–130), `ToolCallDelta` (L132–137), `Delta` (L139–148), `UpstreamStream` (L150–156), `ProviderSpec` (L158–174), `Json` (L176–176), `ServiceJsonEndpoint` (L178–191), `ServiceJsonRegistry` (L193–198), `ScoredCandidate` (L200–223), `RankOptions` (L225–237)
-- **Tests (21):**
-  - `tests/chat_deadline_visibility_test.ts :: quiet SSE waits publish deadline frames without pulling the source twice`
-  - `tests/chat_lifetime_test.ts :: SSE body cancellation aborts immediately during pending source next`
-  - `tests/chat_lifetime_test.ts :: keepalive does not extend the wall budget even when the source hangs`
-  - `tests/chat_lifetime_test.ts :: successful SSE completes without cancellation error and clears lifetime`
+- **Tests (23):**
   - `tests/chat_tool_display_test.ts :: display truncates large results with explicit markers without truncating model messages`
   - `tests/chat_tool_display_test.ts :: tool display joins actual results by id, preserves errors and assistant messages`
   - `tests/chat_tool_rows_full_record_test.ts :: packet H: server display rows carry the round's thinking`
@@ -64,6 +59,12 @@ Canonical interfaces/types, runtime constants and breaker/cache maps, stale-whil
   - `tests/learning_test.ts :: shrinkage beats unpooled estimation on sparse cells (known truth)`
   - `tests/modern_tool_settings_test.ts :: tool argument time defaults and ceilings are live, validated atomically and projected`
   - `tests/modern_tool_settings_test.ts :: tool output visibility and per-round budgets change live without mutating model results`
+  - `tests/rag_backfill_memory_test.ts :: ingester: large synthetic source stays within in-flight caps`
+  - `tests/rag_ingest_test.ts :: rag ingest: a search scoped to N never sees namespace M (scope enforcement)`
+  - `tests/rag_ingest_test.ts :: rag ingest: batcher embeds via the chain and writes per-kind collections`
+  - `tests/rag_ingest_test.ts :: rag ingest: ceiling is checked before embedding; overflow is dropped, never partial`
+  - `tests/rag_ingest_test.ts :: rag ingest: embedder failure never throws and never loses the queue contract`
+  - `tests/rag_ingest_test.ts :: rag ingest: enqueue is synchronous, non-throwing, and never blocks`
   - `tests/tool_usage_disable_loop_test.ts :: setToolDisabled rejects unknown tools`
   - `tests/workspace_read_loop_test.ts :: failed preview reads are not automatically retried until version changes or explicit reload`
   - `tests/workspace_restore_recovery_test.ts :: backup storage failure leaves the workspace untouched`

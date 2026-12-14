@@ -17,8 +17,6 @@ function chatActivityText(activity, now) {
   const detail = activity.buffered ? 'buffered response; intermediate progress unavailable' :
     quiet >= stallSeconds ? (signal < stallSeconds ? `no progress update for ${quiet}s; connection receiving data` : `no data or progress update for ${signal}s`) : '';
   const deadlines = activity.buffered ? '' : ` · ${ChatDeadlineView.text(activity.deadlines, now, preferences.deadlineWarningSeconds)}`;
-  // The server-derived run state leads when a frame has arrived; otherwise
-  // the local activity phase stands (never a guessed state).
   const stateLabel = activity.runState && typeof ChatDeadlineView.state === 'function'
     ? ChatDeadlineView.state(activity.runState, activity.deadlines, now)
     : null;
@@ -27,14 +25,19 @@ function chatActivityText(activity, now) {
 }
 
 function busy(on) { $("#csend").hidden = on; $("#cstop").hidden = !on; globalThis.wspKit?.onBusy?.(on); }
-// One-shot: the next reply runs the build gate even if it changes nothing (fix-errors).
 let gateAlways = false;
-// True only when the user pressed Stop for the current turn.
 let userStopped = false;
-// builderReq: studio's Generate sets this just before sendChat(); the next
-// complete() consumes it as a builder request and clears the slot at once.
+// builderReq: studio Generate's one-shot builder request.
 let builderReq = null;
-async function complete() {
+  // Resume re-sends turn options (checkpoint stores none).
+function resumeOptionsBody(body) {
+  const out = { stream: true };
+  for (const [k, v] of Object.entries(body ?? {})) {
+    if (k.startsWith("kono_") || k === "tools" || k === "reasoning_effort" || k === "temperature") out[k] = v;
+  }
+  return out;
+}
+async function complete(resumeRunId = null) {
   const breq = builderReq; builderReq = null;
   userStopped = false;
   const max = $("#pmax").value.trim();
@@ -71,11 +74,7 @@ async function complete() {
         : {
           tools: "auto",
           kono_rounds: settings.rounds,
-          // Model-proposed file patches are held for Apply / Reject in the chat
-          // (routes/chat/patch-gate.ts); a decision timeout rejects safely.
           kono_patch_approval: true,
-          // ask_user suspends the run on a tappable question card
-          // (routes/chat/ask-user-gate.ts); never auto-answered below.
           kono_ask_user: true,
           ...(settings.runner && wsp.runnerOk ? { kono_runner: true } : {}),
           ...(gateAlways
@@ -112,25 +111,28 @@ async function complete() {
   paint(el, m, i); // Show elapsed time even while waiting for response headers.
   // Periodic saveConv() throttle holder for streamInto (one per attempt).
   const streamSave = { at: 0 };
-  // One dispatch against the given wire messages, streamed into m. Split
-  // out so a length-truncated builder reply continues into the SAME
-  // message instead of starting a new one.
+  // attempt(): one dispatch streamed into m (split for continuations).
   const attempt = async (wireMessages, continuing = false) => {
     let offset = new TextEncoder().encode(m.content ?? '').length;
     const append = (text) => {
       m.content = chatAppendAt(m.content ?? '', text, offset);
       offset = new TextEncoder().encode(m.content).length;
     };
+    // One-tap resume from the failure card: first attempt posts to the
+    // run-resume endpoint instead of replaying the prompt (resumeRunId).
     // Transient HTTP errors / send failures before any response headers
     // mean the host rejected or never received the request (e.g. a cold
     // start 503) — resend with backoff instead of failing the turn.
     // An HTTP error response is safe to retry: generation never started.
+    const sendOnce = () => resumeRunId && !continuing
+      ? chatRequest(`/v1/chat/runs/${encodeURIComponent(resumeRunId)}/resume`, { method: "POST", body: resumeOptionsBody(body), signal: controller.signal, raw: true })
+      : chatRequest("/v1/chat/completions", { method: "POST", body: { ...body, messages: wireMessages, ...(continuing ? { tools: [], kono_tools: false, kono_builder: false, tool_choice: "none", kono_gate: "off" } : {}) }, signal: controller.signal, raw: true });
     const TRANSIENT_HTTP = [408, 425, 429, 500, 502, 503, 504];
     const sleepAbort = (ms) => new Promise((ok, no) => { const id = setTimeout(ok, ms); controller.signal.addEventListener("abort", () => { clearTimeout(id); no(controller.signal.reason); }, { once: true }); });
     let res;
     for (let sendTries = 0; ; sendTries++) {
       try {
-        res = await chatRequest("/v1/chat/completions", { method: "POST", body: { ...body, messages: wireMessages, ...(continuing ? { tools: [], kono_tools: false, kono_builder: false, tool_choice: "none", kono_gate: "off" } : {}) }, signal: controller.signal, raw: true });
+        res = await sendOnce();
       } catch (e) {
         if (controller.signal.aborted || sendTries >= 5 || continuing || m.tool_calls?.length) throw e;
         progress(`Connection failed sending the request; retrying send (${sendTries + 1}/5)…`);
@@ -151,7 +153,9 @@ async function complete() {
     k.trace = (res.headers.get("traceparent") ?? "").split("-")[1] ?? "";
     if (isHtmlResponse(res)) {
       await res.body?.cancel().catch(() => {});
-      throw new Error(res.ok ? "Router URL returned an HTML page, not the chat API — check Connection settings" : `HTTP ${res.status}: router returned an HTML error page`);
+      throw new Error(res.ok ? "Router URL returned an HTML page, not the chat API — check Connection settings"
+        : res.status === 429 ? "Rate limited (HTTP 429 from the host, before the router answered). Wait a minute and retry."
+        : `HTTP ${res.status}: router returned an HTML error page — likely a host restart; retry.`);
     }
     if (!res.ok) {
       const j = await res.json().catch(() => ({}));
@@ -187,10 +191,8 @@ async function complete() {
         globalThis.wspKit?.onToolActivity?.(j.kono.tools_executed, touched);
       }
     } else {
-      // streamInto (ui/chat-stream.js) takes the attempt's live state as
-      // one object; see its header for what ctx carries.
       const streamCtx = { epoch, t0, activity, progress, repaint, append, signal: controller.signal, streamSave, degradedHeader, k, m };
-      let pendingResume = await streamInto(res, true, streamCtx);
+      let pendingResume = await streamInto(res, !resumeRunId, streamCtx);
       // Gateway cutoff → resume under the same run id (bounded by the
       // auto-continuations preference); a failed resume errors, no silent partial.
       let resumeRounds = 0;
@@ -205,9 +207,9 @@ async function complete() {
         pendingResume = null;
         progress(`Resuming checkpointed run ${runId} (${resumeRounds}/${maxResumes})`);
         repaint();
+        // Transient resume failures retry with backoff (checkpoint durable,
+        // failed claim released server-side): 5 waits, Retry-After honored.
         let rres;
-        // Transient resume failures are retryable: the checkpoint is saved
-        // and the failed claim released, so re-claiming continues the run.
         const resumeSleep = (ms) => new Promise((ok, no) => {
           const id = setTimeout(ok, ms);
           controller.signal.addEventListener("abort", () => { clearTimeout(id); no(controller.signal.reason); }, { once: true });
@@ -215,19 +217,22 @@ async function complete() {
         const TRANSIENT = [408, 425, 429, 500, 502, 503, 504];
         for (let resumeWaits = 0; ; resumeWaits++) {
           try {
-            rres = await chatRequest(`/v1/chat/runs/${encodeURIComponent(runId)}/resume`, { method: "POST", body: { stream: true }, signal: controller.signal, raw: true });
+            rres = await chatRequest(`/v1/chat/runs/${encodeURIComponent(runId)}/resume`, { method: "POST", body: resumeOptionsBody(body), signal: controller.signal, raw: true });
           } catch (e) {
             if (controller.signal.aborted || resumeWaits >= 5) {
               throw new Error(`Resume of run ${runId} failed: ${e?.message || e}. Checkpoint saved — press Resume to continue from the last completed tool round.`);
             }
             progress(`Resume of run ${runId} hit a network error; retrying resume (${resumeWaits + 1}/5)…`);
+            repaint();
             await resumeSleep(Math.min(30000, 5000 * (resumeWaits + 1) + Math.random() * 2000));
             continue;
           }
-          if (rres.ok || isHtmlResponse(rres) || resumeWaits >= 5) break;
-          const peek = await rres.clone().json().catch(() => ({}));
+          if (rres.ok) break;
+          const html = isHtmlResponse(rres);
+          if (!html && resumeWaits >= 5) break;
+          const peek = html ? {} : await rres.clone().json().catch(() => ({}));
           const claimed = rres.status === 409 && peek?.error?.code === "run_claimed";
-          if (!claimed && !TRANSIENT.includes(rres.status)) break;
+          if (!html && !claimed && !TRANSIENT.includes(rres.status)) break;
           await rres.body?.cancel().catch(() => {});
           const retryAfterSec = Number(rres.headers.get("retry-after"));
           const waitMs = claimed
@@ -235,17 +240,16 @@ async function complete() {
             : Math.min(60000, Math.max(Number.isFinite(retryAfterSec) && retryAfterSec > 0 ? retryAfterSec * 1000 : 0, 5000 * (resumeWaits + 1) + Math.random() * 2000));
           progress(claimed
             ? `Run ${runId} still held by the cut connection; retrying resume (${resumeWaits + 1}/5)`
-            : `Resume of run ${runId} hit HTTP ${rres.status}; retrying (${resumeWaits + 1}/5)…`);
+            : rres.status === 429 && !html
+              ? `Rate limited; waiting to resume run ${runId} (${resumeWaits + 1}/5)…`
+              : `Resume of run ${runId} hit HTTP ${rres.status}; retrying (${resumeWaits + 1}/5)…`);
+          repaint();
           await resumeSleep(waitMs);
         }
-        if (isHtmlResponse(rres)) { await rres.body?.cancel().catch(() => {}); throw new Error(`Resume of run ${runId} failed: router returned an HTML error page`); }
-        if (!rres.ok) {
-          const rj = await rres.json().catch(() => ({}));
-          const hint = TRANSIENT.includes(rres.status) || rres.status === 409
-            ? " Checkpoint saved — press Resume to continue from the last completed tool round, no replay."
-            : "";
-          throw new Error(`Resume of run ${runId} failed (HTTP ${rres.status}): ${cleanErrorText(rj?.error?.message) || "run resume failed"}.${hint}`);
-        }
+        if (isHtmlResponse(rres)) { await rres.body?.cancel().catch(() => {}); throw new Error(rres.status === 429
+          ? `Resume of run ${runId} is rate limited (HTTP 429 from the host). Wait a minute, then press Resume — the checkpoint is saved.`
+          : `Resume of run ${runId} failed: router returned an HTML error page (HTTP ${rres.status}) — likely a host restart; press Resume to try again.`); }
+        if (!rres.ok) { const rj = await rres.json().catch(() => ({})); throw new Error(`Resume of run ${runId} failed (HTTP ${rres.status}): ${cleanErrorText(rj?.error?.message) || cleanErrorText(rj?.error?.code) || "no error detail from router — press Resume to retry"}`); }
         if ((rres.headers.get("content-type") ?? "").includes("application/json")) {
           const rj = await rres.json();
           if (rj.error) throw new Error(`Resume of run ${runId} failed: ${cleanErrorText(rj.error.message)}`);
@@ -337,7 +341,6 @@ async function complete() {
   // Router-owned calls auto-execute; ask_user never does (its card owns it).
   const autoCalls = (m.tool_calls ?? []).filter((t) => (t.function?.name ?? t.name) !== 'ask_user');
   if (!k.error && autoCalls.length && !answeredIds(i).size && autoToolTurns++ < 4) {
-    // Hold auto-fix while client tool answers lead straight into another completion.
     if (typeof wsp === "object") wsp.holdFix = true;
     try { await probePromise; await answerToolCalls(m); }
     finally { if (typeof wsp === "object") { wsp.holdFix = false; if (!chatCtl) wspConBadge(); } }
@@ -366,7 +369,6 @@ async function sendChat(opts = {}) {
   try { generationSettings(); } catch (e) { toast(e.message, true); return; }
   const max = $("#pmax").value.trim();
   if (max && (!Number.isSafeInteger(Number(max)) || Number(max) < 1 || Number(max) > 32768)) { toast("max tokens must be a whole number from 1 to 32768", true); return; }
-  // A real user message (not a background auto-fix) resets the auto-fix chain cap.
   if (!opts.auto && typeof wsp === "object") { wsp.autoChain = 0; wsp.chainWarned = false; }
   globalThis.wspKit?.onSend?.(text, Boolean(builderReq), opts);
   const content = attachments.length ? [{ type: "text", text }, ...attachments.map((url) => ({ type: "image_url", image_url: { url } }))] : text;
@@ -374,7 +376,6 @@ async function sendChat(opts = {}) {
   $("#cinput").value = ""; store.del("draft"); autosize($("#cinput"));
   attachments = []; renderAttach();
   saveConv();
-  // Full re-render: a pending tool-call card above drops its inputs once the user moves on.
   renderThread();
   await complete();
 }

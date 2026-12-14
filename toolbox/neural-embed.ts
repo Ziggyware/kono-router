@@ -13,6 +13,12 @@
 //   KONO_EMBED_CACHE_DIR          model cache directory
 //                                 (default <repo>/.cache/transformers)
 //   KONO_EMBED_LOCAL_TIMEOUT_MS   first-load budget (default 60000)
+//   KONO_EMBED_IDLE_UNLOAD_MS     unload after idle (default 300000;
+//                                 0 = never). Measured Dec 13: the
+//                                 transformers/ONNX runtime + model
+//                                 adds ~190-260 MB RSS — on a 512 MB
+//                                 host it must not stay resident idle.
+//   KONO_EMBED_PREWARM=1          load at boot (default: lazy)
 import { fileURLToPath } from "node:url";
 
 type Extractor = (texts: string[], opts: { pooling: string; normalize: boolean }) => Promise<{ data: Float32Array; dims: number[] }>;
@@ -20,6 +26,46 @@ type Extractor = (texts: string[], opts: { pooling: string; normalize: boolean }
 let extractorPromise: Promise<Extractor | null> | null = null;
 let extractorKey = "";
 let warned = false;
+let lastUsedAt = 0;
+let idleTimer: ReturnType<typeof setTimeout> | null = null;
+let unloadCount = 0;
+
+export function neuralEmbedLoaded(): boolean {
+  return extractorPromise !== null;
+}
+export function neuralEmbedUnloadCount(): number {
+  return unloadCount;
+}
+function idleUnloadMs(): number {
+  const v = Number(Deno.env.get("KONO_EMBED_IDLE_UNLOAD_MS"));
+  return Number.isFinite(v) && v >= 0 ? v : 300_000;
+}
+/** Drop the extractor so the ONNX runtime/model memory can be
+ *  reclaimed. Next embed lazily reloads (model file is FS-cached). */
+export function unloadNeuralEmbed(): void {
+  if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
+  if (!extractorPromise) return;
+  const p = extractorPromise;
+  extractorPromise = null;
+  extractorKey = "";
+  unloadCount++;
+  void p.then((ex) => {
+    const d = (ex as unknown as { dispose?: () => Promise<void> } | null)?.dispose;
+    if (d) return d.call(ex).catch(() => {});
+  }).catch(() => {});
+}
+function armIdleUnload(): void {
+  const ms = idleUnloadMs();
+  if (idleTimer) clearTimeout(idleTimer);
+  idleTimer = null;
+  if (ms <= 0) return;
+  idleTimer = setTimeout(() => {
+    if (Date.now() - lastUsedAt >= ms) unloadNeuralEmbed();
+    else armIdleUnload();
+  }, ms);
+  // Never keep the process alive for the unload timer.
+  (idleTimer as unknown as { unref?: () => void }).unref?.();
+}
 
 export function neuralEmbedEnabled(): boolean {
   return Deno.env.get("KONO_EMBED_LOCAL") !== "0";
@@ -83,13 +129,19 @@ function getExtractor(): Promise<Extractor | null> {
  *  background at process start so the first RAG request never eats the
  *  first-load budget. Fire-and-forget; failure memoises to hash-384. */
 export function prewarmNeuralEmbed(): void {
+  // Lazy by default: boot prewarm held ~190-260 MB resident on a
+  // 512 MB host and OOM-restarted it (Dec 13). Opt in explicitly.
   if (!neuralEmbedEnabled()) return;
+  if (Deno.env.get("KONO_EMBED_PREWARM") !== "1") return;
   void getExtractor().catch(() => null);
 }
 
 export async function neuralEmbed(texts: string[]): Promise<{ vectors: Float32Array[]; model: string } | null> {
   if (!neuralEmbedEnabled() || texts.length === 0) return null;
+  lastUsedAt = Date.now();
   const extractor = await getExtractor();
+  lastUsedAt = Date.now();
+  armIdleUnload();
   if (!extractor) return null;
   try {
     const out = await extractor(texts, { pooling: "mean", normalize: true });

@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
 | `toolbox/rag-trace-sink.ts` | 6897 | 198 | 9 | `toolbox-builtins` | Trace sink (Packet 3): subscribe to trace.ts span ends and index // SAMPLED, CAPPED span summaries into the rag-trace collection. // // What is indexed, and what deliberately is NOT: // - Only spans named "tool" (one per direct tool execution via // runTracedTool): tool name, out Exports: `RagTraceSinkOptions, RagTraceSinkStats, TRACE_SINK_NAMESPACE, TRACE_SINK_SAMPLE_RATE, TRACE_SKETCH_CHARS, TRACE_SUMMARY_MAX_CHARS, TraceSummary, buildTraceSummary`… |
-| `toolbox/rag.ts` | 20548 | 615 | 11 | `toolbox-builtins` | Retrieval-augmented generation over a durable, per-collection index. // // Index: paragraph-aware chunks, int8 embeddings, content-addressed ids (the // same paragraph indexed twice costs nothing). Exports: `MAX_CHUNKS, listChunksScoped, putRagChunk, ragTools, validName` |
+| `toolbox/rag.ts` | 22014 | 654 | 12 | `toolbox-builtins` | Retrieval-augmented generation over a durable, per-collection index. // // Index: paragraph-aware chunks, int8 embeddings, content-addressed ids (the // same paragraph indexed twice costs nothing). Exports: `MAX_CHUNKS, listChunkIdsScoped, listChunksScoped, putRagChunk, ragTools, validName` |
 
 ## Symbols
 
@@ -29,7 +29,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | `sketch` | function | 73–78 | 246 | `sketch(raw: string \| undefined): string` | `toolbox-builtins` | scrubSecrets | ← buildTraceSummary · uses: scrubSecrets |
 | `buildTraceSummary` | function (exp) | 82–101 | 909 | `buildTraceSummary(span: SpanRec, traceId: string): TraceSummary \| null` | `toolbox-builtins` | sketch | ← test: rag quality: trace sink samples deterministically and never stores full io bodies (tests/rag_quality_test.ts), startRagTraceSink, traceSpanToChunk |
 | `buildTraceChunk` | function (async) | 103–127 | 605 | `async buildTraceChunk(summary: TraceSummary, span: SpanRec, traceId: string, namespace: string): Promise<RagChunk>` | `toolbox-builtins` | buildChunkDraft | ← startRagTraceSink, traceSpanToChunk · uses: buildChunkDraft |
-| `traceSpanToChunk` | function (exp async) | 132–140 | 276 | `async traceSpanToChunk(span: SpanRec, traceId: string, namespace: string): Promise<RagChunk \| null>` | `toolbox-builtins` | buildTraceChunk, buildTraceSummary | ← runTraceSource (toolbox/rag-backfill.ts) |
+| `traceSpanToChunk` | function (exp async) | 132–140 | 276 | `async traceSpanToChunk(span: SpanRec, traceId: string, namespace: string): Promise<RagChunk \| null>` | `toolbox-builtins`, `observability` | buildTraceChunk, buildTraceSummary | ← runTraceSource (toolbox/rag-backfill-sources.ts) |
 | `stats` | const | 142–142 | 75 | `stats: RagTraceSinkStats = { seen: 0, sampled: 0, enqueued: 0, dropped: 0 }` | `toolbox-builtins` | — | — |
 | `unsubscribe` | let | 143–143 | 39 | `unsubscribe: (() => void) \| null = null` | `toolbox-builtins` | — | ← stopRagTraceSink |
 | `activeNamespace` | let | 144–144 | 38 | `activeNamespace = TRACE_SINK_NAMESPACE` | `toolbox-builtins` | — | — |
@@ -38,7 +38,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | `stopRagTraceSink` | function (exp) | 183–193 | 218 | `stopRagTraceSink(): () => void` | `toolbox-builtins` | unsubscribe | ← test: rag quality: trace sink subscribes and enqueues sampled tool spans (tests/rag_quality_test.ts) |
 | `ragTraceSinkStats` | function (exp) | 195–197 | 81 | `ragTraceSinkStats(): RagTraceSinkStats` | `toolbox-builtins` | — | ← test: rag quality: trace sink subscribes and enqueues sampled tool spans (tests/rag_quality_test.ts) |
 
-### `toolbox/rag.ts` (20.1 KB, 615 lines)
+### `toolbox/rag.ts` (21.5 KB, 654 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -46,16 +46,17 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | `Collection` | interface | 51–60 | 173 | `interface Collection` | `toolbox-builtins` | — | — |
 | `MAX_CHUNKS` | const (exp) | 62–62 | 17 | `MAX_CHUNKS = 5000` | `toolbox-builtins` | — | — |
 | `MAX_DOC_CHARS` | const | 63–63 | 25 | `MAX_DOC_CHARS = 2_000_000` | `toolbox-builtins` | — | — |
-| `ragStore` | arrow | 65–65 | 48 | `ragStore = (ctx: ToolContext)` | `toolbox-builtins` | store | ← allChunks, getCollection, putRagChunk · uses: store |
+| `ragStore` | arrow | 65–65 | 48 | `ragStore = (ctx: ToolContext)` | `toolbox-builtins` | store | ← allChunks, getCollection, listChunkIdsScoped, putRagChunk · uses: store |
 | `collKey` | arrow | 66–66 | 56 | `collKey = (name: string): string[]` | `toolbox-builtins` | — | ← getCollection |
 | `chunkKey` | arrow | 67–67 | 73 | `chunkKey = (coll: string, id: string): string[]` | `toolbox-builtins` | — | ← putRagChunk |
 | `validName` | arrow (exp) | 69–76 | 210 | `validName = (raw: string): string` | `toolbox-builtins`, `tool-plane-core`, `chat-completions` | — | ← DELETE /v1/rag/collections/:name (routes/rag.ts), POST /v1/rag/collections/:name/reindex (routes/rag.ts), registerRagRoutes (routes/rag.ts) |
 | `getCollection` | function (async) | 78–91 | 283 | `async getCollection(ctx: ToolContext, name: string): Promise<Collection>` | `toolbox-builtins` | collKey, ragStore | — |
 | `allChunks` | function (async) | 93–100 | 265 | `async allChunks(ctx: ToolContext, coll: string): Promise<Chunk[]>` | `toolbox-builtins` | ragStore | ← listChunksScoped · uses: ?c, ?r |
-| `listChunksScoped` | function (exp async) | 109–120 | 380 | `async listChunksScoped(ctx: ToolContext, coll: string, namespace: string): Promise<Chunk[]>` | `toolbox-builtins` | validateScope, allChunks | ← test: rag backfill: poison runs are skipped and named; healthy runs land; job completes (tests/rag_backfill_stall_test.ts), test: rag backfill HTTP: POST starts a job, GET polls it to done (tests/rag_backfill_test.ts), test: rag backfill: all sources land in the caller's namespace; other owners' runs are never indexed (tests/rag_backfill_test.ts), test: rag backfill: changed files build fresh THEN swap (stale chunks survive a failed flush) (tests/rag_backfill_test.ts) +20 · uses: ?c, validateScope |
-| `KIND_COLLECTION_NAMES` | const | 122–122 | 68 | `KIND_COLLECTION_NAMES = new Set(Object.values(RAG_KIND_COLLECTIONS))` | `toolbox-builtins` | — | ← deriveCollection |
-| `deriveCollection` | function | 129–157 | 929 | `deriveCollection(ctx: ToolContext, name: string, chunks: Chunk[], meta?: Collection): Collection` | `toolbox-builtins` | KIND_COLLECTION_NAMES | uses: ?best, ?c |
-| `putRagChunk` | function (exp async) | 164–177 | 423 | `async putRagChunk(ctx: ToolContext, chunk: Chunk): Promise<void>` | `toolbox-builtins` | assertRagChunk, chunkKey, ragStore | ← seed (tests/rag_fusion_test.ts), createRagIngester (toolbox/rag-ingest.ts) · uses: assertRagChunk |
-| `readUrl` | function (async) | 180–193 | 517 | `async readUrl(url: string, ctx: ToolContext): Promise<{ text: string; title: string }>` | `toolbox-builtins` | extractPage, httpFetch | uses: extractPage, httpFetch |
-| `ragTools` | const (exp) | 195–609 | 14148 | `ragTools: ToolSpec[] = [ { name: "rag_index", kind: "rag", aliases: [ "index_documents", "add_to_index", "ingest…` | `toolbox-builtins` | — | ← test: rag backfill fix: collections listing includes backfilled kind collections (tests/rag_backfill_fix_test.ts) |
-| `normalize` | function | 611–614 | 141 | `normalize(values: number[]): number[]` | `toolbox-builtins` | — | — |
+| `listChunksScoped` | function (exp async) | 109–120 | 380 | `async listChunksScoped(ctx: ToolContext, coll: string, namespace: string): Promise<Chunk[]>` | `toolbox-builtins` | validateScope, allChunks | ← test: rag backfill: poison runs are skipped and named; healthy runs land; job completes (tests/rag_backfill_stall_test.ts), test: rag backfill HTTP: POST starts a job, GET polls it to done (tests/rag_backfill_test.ts), test: rag backfill: all sources land in the caller's namespace; other owners' runs are never indexed (tests/rag_backfill_test.ts), test: rag backfill: changed files build fresh THEN swap (stale chunks survive a failed flush) (tests/rag_backfill_test.ts) +19 · uses: ?c, validateScope |
+| `listChunkIdsScoped` | function (exp async) | 130–159 | 963 | `async listChunkIdsScoped(ctx: ToolContext, coll: string, namespace: string, pageSize = 256): Promise<{ ids: Set<string>; count: number }>` | `toolbox-builtins` | validateScope, ragStore | ← test: ingester: large synthetic source stays within in-flight caps (tests/rag_backfill_memory_test.ts), createRagIngester (toolbox/rag-ingest.ts) · uses: validateScope |
+| `KIND_COLLECTION_NAMES` | const | 161–161 | 68 | `KIND_COLLECTION_NAMES = new Set(Object.values(RAG_KIND_COLLECTIONS))` | `toolbox-builtins` | — | ← deriveCollection |
+| `deriveCollection` | function | 168–196 | 929 | `deriveCollection(ctx: ToolContext, name: string, chunks: Chunk[], meta?: Collection): Collection` | `toolbox-builtins` | KIND_COLLECTION_NAMES | uses: ?best, ?c |
+| `putRagChunk` | function (exp async) | 203–216 | 423 | `async putRagChunk(ctx: ToolContext, chunk: Chunk): Promise<void>` | `toolbox-builtins` | assertRagChunk, chunkKey, ragStore | ← seed (tests/rag_fusion_test.ts), createRagIngester (toolbox/rag-ingest.ts) · uses: assertRagChunk |
+| `readUrl` | function (async) | 219–232 | 517 | `async readUrl(url: string, ctx: ToolContext): Promise<{ text: string; title: string }>` | `toolbox-builtins` | extractPage, httpFetch | uses: extractPage, httpFetch |
+| `ragTools` | const (exp) | 234–648 | 14148 | `ragTools: ToolSpec[] = [ { name: "rag_index", kind: "rag", aliases: [ "index_documents", "add_to_index", "ingest…` | `toolbox-builtins` | — | ← test: rag backfill fix: collections listing includes backfilled kind collections (tests/rag_backfill_fix_test.ts) |
+| `normalize` | function | 650–653 | 141 | `normalize(values: number[]): number[]` | `toolbox-builtins` | — | — |

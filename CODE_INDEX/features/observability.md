@@ -23,7 +23,7 @@ OpenTelemetry-compatible spans, trace tree persistence and live SSE tail, covera
   - `ui/traces.js`: `upsert` (L18–26), `trSpansOf` (L35–43), `trRowsForTrace` (L159–202), `trGroupTraces` (L203–255), `trSessionOf` (L146–149), `trToolDescriptor` (L129–145), `trRunIdOf` (L150–155), `trTextDescriptor` (L93–104), `trRootOfSpans` (L44–47), `trRowEls` (L14–14), `traces` (L4–4), `rootOf` (L27–27), `trMeta` (L6–6), `trTraceIo` (L105–110), `trOpen` (L9–9), `trOpenSet` (L260–260), `trTraceHasError` (L156–158), `trTurnEls` (L13–13), `trSeqOfId` (L7–7), `trOpenGet` (L259–259), `spanColor` (L17–17), `trRowState` (L11–11), `trGroupOpen` (L10–10), `trTrunc` (L56–60), `trUserTextFromIo` (L111–120), `trAssistantFromIo` (L121–128), `trFindRow` (L270–279), `tliveCtl` (L5–5), `trJsonSummary` (L80–92), `trStructureKey` (L261–264), `trFilterGroups` (L280–300), `tsel` (L5–5), `tdirty` (L5–5), `trSeqNext` (L8–8), `trGroupEls` (L12–12), `trLastGroups` (L15–15), `trLastStructureKey` (L15–15), `OUT_COLOR` (L16–16), `TR_OTHER` (L33–33), `TR_DESC_MAX` (L34–34), `trFirstLine` (L48–55), `trLooksBase64` (L61–68), `trContentText` (L75–79), `trScrollAdjust` (L265–269)
   - `routes/compile.ts`: `registerCompile` (L12–90), `POST /v1/agent/compile` (L14–88)
   - `ui/traces-detail.js`: `trPatchRows` (L146–174), `openTrace` (L335–351), `trEnsureDetail` (L176–183), `trRenderRowInspector` (L189–239), `trToggleRow` (L256–268), `trRerenderOpenInspectors` (L249–251), `renderWaterfall` (L284–310), `loadTraces` (L311–323), `trEntries` (L14–21), `trScopeTraces` (L240–248), `trToggleTurn` (L269–283), `traceIo` (L9–13), `trReconcileRows` (L88–104), `trRowStateFor` (L184–188)
-  - `toolbox/rag-backfill.ts`: `runTraceSource` (L428–458)
+  - `toolbox/rag-backfill-sources.ts`: `runTraceSource` (L71–101)
   - `routes/rag.ts`: `runTool` (L135–141)
   - `routes/models.ts`: `registerModels` (L4–6), `GET /v1/models` (L5–5)
   - `util.ts`: `toolSkillsSnapshot` (L36–47)
@@ -33,7 +33,7 @@ OpenTelemetry-compatible spans, trace tree persistence and live SSE tail, covera
   - `tool-plane/partition.ts`: `defaultAutoToolNames` (L205–208)
   - `engine/dispatch/normalize.ts`: `normalizeMessages` (L66–100)
   - `engine/dispatch/skills.ts`: `toolSkillRecordsFor` (L37–49)
-  - `engine/mesh/status.ts`: `buildModelList` (L120–157)
+  - `engine/mesh/status.ts`: `buildModelList` (L122–159)
 - **Tests (28):**
   - `tests/chat_settings_packet_b_test.ts :: packet B: runTracedTool refuses an undeclared call and never escalates it to REPEATED_CALL`
   - `tests/dispatch_test.ts :: GET /health exposes coverage and the ASCK control kernel without throwing`

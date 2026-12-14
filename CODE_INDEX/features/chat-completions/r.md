@@ -4,12 +4,13 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (50) by file:**
-  - `routes/chat/runs.ts`: `buildResumeMessages` (L94–173), `resumeRequestMessages` (L177–206), `registerChatRuns` (L289–554), `GET /v1/chat/runs` (L294–316), `GET /v1/chat/runs/:id` (L318–339), `POST /v1/chat/runs/:id/resume` (L341–507), `POST /v1/chat/runs/:id/patch-decision` (L509–530), `POST /v1/chat/runs/:id/reconcile` (L532–553), `dedupeResumableManifests` (L269–287), `listOwnedRunManifests` (L240–262), `internalResumeCall` (L213–234), `danglingCalls` (L54–89), `ResumeMessages` (L45–49), `AnyMessage` (L51–51), `JSON_HEADERS` (L43–43), `Ctx` (L211–211)
+- **Functions & symbols (54) by file:**
+  - `routes/chat/runs.ts`: `buildResumeMessages` (L108–182), `resumeRequestMessages` (L186–215), `registerChatRuns` (L292–562), `GET /v1/chat/runs` (L294–313), `GET /v1/chat/runs/:id` (L315–336), `POST /v1/chat/runs/:id/resume` (L338–515), `POST /v1/chat/runs/:id/patch-decision` (L517–538), `POST /v1/chat/runs/:id/reconcile` (L540–561), `dedupeResumableManifests` (L275–290), `listOwnedRunManifests` (L246–268), `internalResumeCall` (L222–240), `boundedResumeStep` (L34–49), `resumeFailure` (L51–59), `danglingCalls` (L70–103), `RESUME_STEP_TIMEOUT_MS` (L33–33), `ResumeMessages` (L61–65), `AnyMessage` (L67–67), `JSON_HEADERS` (L28–28), `Ctx` (L220–220)
   - `routes/protocols/responses.ts`: `handleResponses` (L66–105), `responsesStream` (L110–192), `registerAgentProtocols` (L194–201), `responsesObject` (L15–34), `POST /v1/responses` (L200–200), `responsesMessages` (L39–64), `POST /a2a` (L199–199), `DEGRADED_ERROR` (L36–36), `GET /.well-known/agent-card.json` (L195–195), `POST /mcp` (L196–196), `GET /mcp` (L197–198)
-  - `toolbox/rag-backfill.ts`: `createBackfillJob` (L124–167), `getBackfillJob` (L169–179), `runBackfillJob` (L567–724)
+  - `toolbox/rag-backfill.ts`: `createBackfillJob` (L121–164), `getBackfillJob` (L166–176), `runBackfillJob` (L394–554)
   - `routes/rag.ts`: `registerRagRoutes` (L143–429), `POST /v1/rag/backfill` (L189–247), `POST /v1/rag/search` (L314–401), `DELETE /v1/rag/collections/:name` (L414–428)
   - `toolbox/rag-backfill-runs.ts`: `defaultListRuns` (L52–134), `streamRuns` (L142–194), `reconstructToolCalls` (L199–247)
+  - `toolbox/rag-backfill-memory.ts`: `createMemoryGuard` (L70–125)
   - `routes/chat/request-text.ts`: `userTextContext` (L2–6)
   - `toolbox/rag-backfill-boot.ts`: `isBackfillRunActive` (L62–64)
   - `toolbox/rag-backfill-types.ts`: `BACKFILL_SOURCES` (L23–32)
@@ -18,9 +19,10 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `toolbox/rag-fusion.ts`: `denseFloorFor` (L41–45), `passesGate` (L60–77)
   - `toolbox/rag-retrieval.ts`: `searchRagKinds` (L227–347)
   - `toolbox/rag.ts`: `validName` (L69–76)
-  - `toolbox/rag-ingest.ts`: `ingestChatTurn` (L640–642), `buildChatChunks` (L96–144)
+  - `toolbox/rag-ingest.ts`: `ingestChatTurn` (L508–510)
   - `engine/dispatch/reasoning.ts`: `shouldExposeReasoning` (L5–7)
-- **Tests (47):**
+  - `toolbox/rag-chunk-build.ts`: `buildChatChunks` (L80–128)
+- **Tests (45):**
   - `tests/rag_api_test.ts :: RAG REST roundtrip: index, search, list, delete`
   - `tests/rag_api_test.ts :: remote embedding endpoint upgrades RAG indexing and search; dimension mismatch degrades to lexical`
   - `tests/rag_backfill_fix_test.ts :: rag backfill fix: caps persist on the job and bind a run that does not repeat them`
@@ -31,6 +33,8 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/rag_backfill_listing_test.ts :: rag backfill listing: a slow page times out into the job errors, bounded`
   - `tests/rag_backfill_listing_test.ts :: rag backfill listing: hundreds of runs page in batches with visible progress and exact counts`
   - `tests/rag_backfill_listing_test.ts :: rag backfill listing: maxRuns cap stops after one batched page`
+  - `tests/rag_backfill_memory_test.ts :: backfill job: heap guard pauses under pressure, job completes`
+  - `tests/rag_backfill_memory_test.ts :: memory guard: shrink then pause then recover, slice adapts`
   - `tests/rag_backfill_stall_test.ts :: rag backfill: poison runs are skipped and named; healthy runs land; job completes`
   - `tests/rag_backfill_test.ts :: rag backfill HTTP: POST starts a job, GET polls it to done`
   - `tests/rag_backfill_test.ts :: rag backfill: a second run is a free no-op (content-addressed dupes)`
@@ -47,12 +51,8 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/rag_fusion_test.ts :: rag fusion: gate passes on lexical evidence or a dense cosine above the per-model floor`
   - `tests/rag_fusion_test.ts :: rag retrieval: linked expansion carries call+result context, code context, and chat neighbors`
   - `tests/rag_fusion_test.ts :: rag retrieval: metadata filters match on conversation, file, symbol and time range (pure)`
-  - `tests/rag_ingest_test.ts :: rag ingest: a search scoped to N never sees namespace M (scope enforcement)`
-  - `tests/rag_ingest_test.ts :: rag ingest: batcher embeds via the chain and writes per-kind collections`
   - `tests/rag_ingest_test.ts :: rag ingest: chat chunker keeps messages, neighbors, run and owner`
   - `tests/rag_ingest_test.ts :: rag ingest: chat chunker skips empty messages and RAG output (loop guard)`
-  - `tests/rag_ingest_test.ts :: rag ingest: embedder failure never throws and never loses the queue contract`
-  - `tests/rag_ingest_test.ts :: rag ingest: enqueue is synchronous, non-throwing, and never blocks`
   - `tests/rag_ingest_test.ts :: rag ingest: module-level hooks are fire-and-forget for Packet 3`
   - `tests/rag_quality_test.ts :: rag quality: a dead embedder never fails indexing (flush reports failed, throws nothing)`
   - `tests/rag_quality_test.ts :: rag quality: checkpoint hook flattens OpenAI part-array content before indexing`

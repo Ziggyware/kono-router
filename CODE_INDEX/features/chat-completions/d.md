@@ -4,14 +4,15 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (11) by file:**
+- **Functions & symbols (12) by file:**
   - `routes/chat/dispatch.ts`: `createChatDispatch` (L16–252)
   - `routes/dispatch/degraded.ts`: `degradedCompletion` (L67–82)
   - `tool-plane/disabled.ts`: `setToolDisabledDurable` (L159–201), `refreshDisabledTools` (L107–114)
   - `toolbox/compute/data.ts`: `dataTool` (L7–151)
-  - `engine/deadline.ts`: `isUpstreamSilenceTimeout` (L170–173), `patchDecisionMs` (L210–212), `checkpointSaveTimeoutMs` (L199–201), `specificAttemptMs` (L272–274)
+  - `engine/deadline.ts`: `isUpstreamSilenceTimeout` (L170–173), `checkpointSaveTimeoutMs` (L199–201), `patchDecisionMs` (L210–212), `specificAttemptMs` (L272–274)
   - `host/decompose.ts`: `decompose` (L306–474)
   - `engine/stall/detect.ts`: `detectStall` (L8–139)
+  - `engine/speciation/dispatch.ts`: `runVariantExecution` (L135–192)
 - **Tests (42):**
   - `tests/deadline_authority_test.ts :: deadline authority: tier budgets match the old per-mode defaults`
   - `tests/deadline_authority_test.ts :: deadline authority: upstream, stall, bench and specific-endpoint budgets`

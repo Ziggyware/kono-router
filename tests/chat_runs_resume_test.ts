@@ -50,8 +50,7 @@ const runId = () => `test-run-${crypto.randomUUID()}`;
 function req(method: string, path: string, sess?: string, body?: unknown, extraHeaders?: Record<string, string>): Request {
   const headers: Record<string, string> = { ...(extraHeaders ?? {}) };
   // "x-no-auth" sentinel: foreign-owner probes must not carry the shared
-  // router key (ownerKey prefers Authorization over the session header,
-  // which would collapse owner isolation under a configured key).
+  // router key (ownerKey is session-first, then bearer).
   const noAuth = headers["x-no-auth"] === "1";
   delete headers["x-no-auth"];
   const routerKey = Deno.env.get("ROUTER_API_KEY");
@@ -361,8 +360,13 @@ test("runs: list dedupes identical resumable payloads (retry pile collapses to t
   // identical resumable payload.
   const sess = session();
   const distinct = await seedCheckpointedRun(sess, { streamedText: "a genuinely different cut-off answer" });
+  // Seed the duplicates >1ms apart: newest-first ordering is by updatedAt,
+  // and same-millisecond seeds would tie-break by random run id.
+  const tick = () => new Promise((r) => setTimeout(r, 3));
   const dup1 = await seedCheckpointedRun(sess, { streamedText: "cut off mid-answer" });
+  await tick();
   const dup2 = await seedCheckpointedRun(sess, { streamedText: "cut off mid-answer" });
+  await tick();
   const dup3 = await seedCheckpointedRun(sess, { streamedText: "cut off mid-answer" });
 
   const res = await app.fetch(req("GET", "/v1/chat/runs?status=checkpointed,running&limit=10", sess));
@@ -461,4 +465,46 @@ test("runs: a failed resume claim can be released so an immediate retry is not l
   const after = await loadRunCheckpoint(id);
   assertEq(after?.status, "running", "progressed run keeps its live status");
   assertEq(after?.streamedText, "cut off mid-answer more", "progressed text survives the stale release");
+});
+test("runs: resume after a cut tool round carries turn options and never fails bare (live 2026-12-13 502)", async () => {
+  // Live signature: Expand/Build turn cut after one fs_read round,
+  // checkpoint seq 1, auto-resume answered "(HTTP 502): run resume
+  // failed" with no detail. The resume handler had no try/catch, no
+  // timeouts on its KV steps, sent zero bytes until the inner call
+  // returned, and dropped the turn's kono options. Contract now:
+  // options ride the resume POST into the continuation, and every
+  // resume failure is JSON with a real error.message.
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = ((_input: unknown, init?: RequestInit) =>
+    Promise.resolve(new Response(
+      JSON.stringify(init?.method === "POST" ? { error: { message: "upstream unavailable" } } : { data: [] }),
+      { status: init?.method === "POST" ? 503 : 200, headers: { "content-type": "application/json" } },
+    ))) as typeof fetch;
+  try {
+    const sess = session();
+    const id = await seedCheckpointedRun(sess, {
+      pending: [{ id: "call_1_0", name: "fs_read", arguments: '{"path":"x"}', round: 1, state: "pending" }],
+    });
+    const res = await app.fetch(req("POST", `/v1/chat/runs/${id}/resume`, sess, {
+      stream: true,
+      tools: "auto",
+      kono_modes: ["expand"],
+      kono_rounds: 32,
+      kono_gate: "auto",
+      kono_gate_rounds: 6,
+      kono_ask_user: true,
+    }));
+    assertEq(res.status, 200, `resume with options returns 200, got ${res.status}`);
+    const text = await res.text();
+    const firstData = text.split("\n").find((line) => line.startsWith("data: {"));
+    assert(firstData !== undefined, "resumed stream emits frames");
+    assertEq(JSON.parse(firstData!.slice("data: ".length)).kono?.type, "resume", "first frame is the resume frame");
+    // Failure shape: unknown run still JSON with a real message.
+    const missing = await app.fetch(req("POST", `/v1/chat/runs/${runId()}/resume`, sess, { stream: true }));
+    const missingBody = await missing.json();
+    assert(typeof missingBody.error?.message === "string" && missingBody.error.message.length > 0,
+      "resume failures always carry error.message");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });

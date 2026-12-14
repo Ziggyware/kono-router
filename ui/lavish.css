@@ -1,343 +1,479 @@
 /* =====================================================================
-   Lavish layer — ultra-opulent dressing, loaded LAST (after pen.css).
-   Gilded foil, jewel tones and ornate double frames on top of the
-   ultra/intergalactic glass. Contracts preserved (color_browser etc.):
-   - --acc / --acc-ink / --acc-soft / --bad tokens untouched; primary
-     buttons keep background-color: var(--acc) (gold sheen is layered
-     via background-image longhand only), stop keeps var(--bad)
-   - text-control rest border stays var(--line-2); select appearance
-     untouched; #cinput keeps its solid var(--acc) focus outline;
-     editor textarea keeps outline:none (see editor.css)
-   - every animation is gated by prefers-reduced-motion / [data-reduced]
+   kono-router · ULTRA LAVISH overlay (loaded last)
+   Jewel-box brutalism: the stark spine stays — prose primary, events
+   compact, tools named, 44px targets, full-bleed phone — but every
+   surface is now crafted: layered glass, gradient hairlines, a
+   signature accent system (acc -> blue -> violet), jewel status
+   pills, glow where state is live, and motion with manners.
+   CSS only. No assets, no fonts, no images: lavish within a lean,
+   gzip-friendly budget. Dark and light both first-class via the
+   existing theme variables; ocean/violet themes inherit the accent.
    ===================================================================== */
 
-/* ---------- gilded palette ---------- */
+/* --- 0. Signature system -------------------------------------------- */
 :root {
-  --gold:#c9a227; --gold-hi:#f3d97b; --gold-deep:#8a6d1c;
-  --champagne:#f6e7b8; --rose:#e8b4b8;
-  --foil:linear-gradient(115deg, var(--gold-deep) 0%, var(--gold) 22%, var(--gold-hi) 42%, #fff3c4 52%, var(--gold-hi) 62%, var(--gold) 80%, var(--gold-deep) 100%);
-  --foil-v:linear-gradient(180deg, var(--gold-hi), var(--gold) 55%, var(--gold-deep));
-  --gem-emerald:linear-gradient(140deg,#34d399,#047857);
-  --gem-sapphire:linear-gradient(140deg,#60a5fa,#1d4ed8);
-  --gem-ruby:linear-gradient(140deg,#fb7185,#9f1239);
-  --gem-amethyst:linear-gradient(140deg,#c4b5fd,#6d28d9);
-  --brocade:
-    radial-gradient(circle at 50% 0, rgb(201 162 39 / .16) 1.5px, transparent 2.5px),
-    radial-gradient(circle at 50% 50%, rgb(201 162 39 / .10) 1.5px, transparent 2.5px);
-  --ease-lavish:cubic-bezier(.22, 1, .36, 1);
+  --lux-grad: linear-gradient(100deg, var(--acc), var(--blue) 55%, var(--violet));
+  --lux-grad-soft: linear-gradient(100deg, var(--acc-soft), color-mix(in oklab, var(--blue) 12%, transparent) 55%, color-mix(in oklab, var(--violet) 12%, transparent));
+  --lux-edge: color-mix(in oklab, var(--fg) 14%, transparent);
+  --lux-glass: color-mix(in oklab, var(--bg-2) 78%, transparent);
+  --lux-glass-2: color-mix(in oklab, var(--bg-3) 82%, transparent);
+  --lux-lift: 0 1px 0 color-mix(in oklab, var(--fg) 7%, transparent) inset,
+    0 18px 38px -22px rgba(0, 0, 0, .75);
+  --lux-lift-lg: 0 1px 0 color-mix(in oklab, var(--fg) 9%, transparent) inset,
+    0 34px 64px -30px rgba(0, 0, 0, .85);
+  --lux-glow: 0 0 0 1px var(--acc-line), 0 10px 30px -12px var(--acc);
+  --lux-r: 16px;
+  --lux-r-sm: 11px;
+  --lux-ease: cubic-bezier(.22, 1, .36, 1);
 }
 :root[data-theme="light"] {
-  --gold:#9c7c14; --gold-hi:#d9b642; --gold-deep:#6d560d; --champagne:#8a6d1c;
-}
-:root[data-theme="dark"] {
-  --gold:#d4af37; --gold-hi:#f3d97b; --gold-deep:#9c7c1e; --champagne:#f6e7b8;
-}
-
-/* ---------- gilded hairlines & double frames ---------- */
-header {
-  border-bottom:1px solid transparent;
-  border-image:linear-gradient(90deg, transparent, var(--gold) 18%, var(--gold-hi) 50%, var(--gold) 82%, transparent) 1;
-  box-shadow:0 1px 0 var(--line), 0 10px 30px -18px rgb(201 162 39 / .45);
-}
-.card, .tool-workbench, .setgroup, .examples-card, dialog, .side, .sheet {
-  border-color:color-mix(in srgb, var(--gold) 45%, var(--line));
-  outline:1px solid color-mix(in srgb, var(--gold) 28%, transparent);
-  outline-offset:-5px;
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / .28),
-    inset 0 0 0 4px color-mix(in srgb, var(--bg-2) 88%, transparent),
-    inset 0 0 0 5px color-mix(in srgb, var(--gold) 35%, transparent),
-    var(--shadow-lg), 0 0 40px -14px rgb(201 162 39 / .5);
-}
-:root[data-theme="dark"] .card,
-:root[data-theme="dark"] .tool-workbench,
-:root[data-theme="dark"] .setgroup,
-:root[data-theme="dark"] .examples-card {
-  box-shadow:inset 0 0 0 1px rgb(255 255 255 / .06), inset 0 0 0 4px rgb(3 4 12 / .45),
-    inset 0 0 0 5px color-mix(in srgb, var(--gold) 40%, transparent),
-    var(--shadow-lg), 0 0 40px -14px rgb(201 162 39 / .55);
-}
-dialog::backdrop { background:radial-gradient(70% 60% at 50% 40%, rgb(201 162 39 / .14), rgb(3 4 12 / .55) 75%); backdrop-filter:blur(3px); }
-
-/* Corner flourishes: small gold L-brackets blooming on cards/dialogs. */
-.card, dialog {
-  background-image:var(--brocade);
-  background-size:26px 26px, 26px 26px;
-  background-position:0 0, 13px 13px;
+  --lux-lift: 0 1px 0 rgba(255, 255, 255, .9) inset,
+    0 16px 34px -22px rgba(16, 24, 40, .45);
+  --lux-lift-lg: 0 1px 0 rgba(255, 255, 255, .95) inset,
+    0 32px 58px -30px rgba(16, 24, 40, .5);
 }
 
-/* ---------- brand: crowned & haloed ---------- */
-.brand > svg {
-  filter:drop-shadow(0 0 10px rgb(201 162 39 / .65)) drop-shadow(0 4px 14px color-mix(in srgb, var(--acc) 45%, transparent));
+/* Ambient depth: richer aurora, still pure gradients. */
+body::before {
+  height: 560px;
+  background:
+    radial-gradient(52% 92% at 14% 0%, color-mix(in oklab, var(--acc) 17%, transparent), transparent 72%),
+    radial-gradient(44% 90% at 86% 0%, color-mix(in oklab, var(--violet) 14%, transparent), transparent 70%),
+    radial-gradient(38% 70% at 52% 0%, color-mix(in oklab, var(--blue) 10%, transparent), transparent 72%);
 }
-.brand b { letter-spacing:-.01em; }
-.brand b span {
-  background-image:var(--foil);
-  -webkit-background-clip:text; background-clip:text;
-  -webkit-text-fill-color:transparent; color:transparent;
+::selection { background: var(--acc); color: var(--acc-ink); }
+:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--acc-soft);
+  border-radius: 8px;
 }
-.brand em {
-  color:var(--gold-deep); border:1px solid color-mix(in srgb, var(--gold) 65%, transparent);
-  background-image:linear-gradient(180deg, rgb(243 217 123 / .20), rgb(201 162 39 / .05));
-  box-shadow:inset 0 1px 0 rgb(255 255 255 / .45), 0 0 12px -4px rgb(201 162 39 / .7);
+::-webkit-scrollbar { width: 9px; height: 9px; }
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--acc-line), color-mix(in oklab, var(--violet) 45%, transparent));
+  border: 2.5px solid transparent; background-clip: content-box; border-radius: 99px;
 }
-:root[data-theme="dark"] .brand em { color:var(--gold-hi); }
+* { scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
 
-/* ---------- nav: gilded selected pill (keeps solid --acc-soft) ---------- */
-#nav button[aria-selected="true"], #bnav button[aria-selected="true"] {
-  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--gold) 55%, transparent),
-    inset 0 1px 0 rgb(255 255 255 / .35), 0 0 18px -6px rgb(201 162 39 / .8);
-  text-shadow:0 0 12px color-mix(in srgb, var(--gold) 60%, transparent);
+@keyframes lux-rise { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
+@keyframes lux-pulse { 0%, 100% { box-shadow: 0 0 0 0 var(--acc-soft); } 50% { box-shadow: 0 0 0 6px transparent; } }
+@keyframes lux-shimmer { from { background-position: 180% 0; } to { background-position: -80% 0; } }
+
+/* --- 1. Chrome: header, nav, brand ----------------------------------- */
+header, .app-hdr, #hdr {
+  background: var(--lux-glass);
+  backdrop-filter: blur(18px) saturate(1.5);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  border-bottom: 1px solid var(--lux-edge);
+  box-shadow: 0 12px 32px -24px rgba(0, 0, 0, .8);
+}
+.brand b, .brand .btxt {
+  background: var(--lux-grad);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  letter-spacing: -.01em;
+}
+#nav button {
+  border-radius: 99px;
+  min-height: 44px;
+  transition: color .18s var(--lux-ease), background .18s var(--lux-ease), transform .18s var(--lux-ease);
+}
+#nav button:active { transform: scale(.96); }
+#nav button[aria-selected="true"] {
+  background: var(--lux-grad-soft);
+  box-shadow: inset 0 0 0 1px var(--acc-line), 0 8px 20px -12px var(--acc);
+  color: var(--fg);
+}
+#nav button::before { border-radius: 50%; box-shadow: 0 0 8px currentColor; }
+
+/* Buttons everywhere: crafted, pressable, never flat-dead. */
+.btn, .icon-btn, button.chip, .chip {
+  transition: transform .16s var(--lux-ease), box-shadow .2s var(--lux-ease),
+    background .18s var(--lux-ease), border-color .18s var(--lux-ease), color .18s;
+}
+.btn:active, .icon-btn:active { transform: scale(.965); }
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover, .icon-btn:hover { transform: translateY(-1px); box-shadow: var(--lux-lift); }
+}
+.btn.primary, .btn.acc, .btn.on {
+  background: var(--lux-grad);
+  color: var(--acc-ink);
+  border-color: transparent;
+  box-shadow: 0 12px 26px -12px var(--acc), inset 0 1px 0 rgba(255, 255, 255, .35);
+  font-weight: 750;
+}
+input, select, textarea {
+  transition: border-color .18s, box-shadow .22s var(--lux-ease), background .18s;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--acc-line);
+  box-shadow: 0 0 0 4px var(--acc-soft);
+  outline: none;
 }
 
-/* ---------- primary buttons: moving gold sheen over solid --acc ---------- */
-.btn:not(.q) {
-  background-image:
-    linear-gradient(115deg, transparent 30%, rgb(255 240 180 / .55) 48%, rgb(255 255 255 / .75) 52%, rgb(255 240 180 / .4) 56%, transparent 72%),
-    linear-gradient(180deg, rgb(255 255 255 / .24), rgb(255 255 255 / 0) 52%),
-    var(--foil-accent, none);
-  background-size:250% 100%, 100% 100%, 100% 100%;
-  background-position:120% 0, 0 0, 0 0;
-  text-shadow:0 1px 2px rgb(0 0 0 / .25);
-  box-shadow:inset 0 1px 0 rgb(255 255 255 / .35), inset 0 -1px 0 rgb(0 0 0 / .18),
-    0 0 0 1px color-mix(in srgb, var(--gold) 45%, transparent), var(--glow),
-    0 10px 26px -12px rgb(201 162 39 / .8);
+/* --- 2. Chat transcript: prose enthroned ------------------------------ */
+#v-chat .chat {
+  --r: var(--lux-r); --r-sm: var(--lux-r-sm); --r-lg: 20px;
+  --acc-soft: color-mix(in oklab, var(--acc) 13%, transparent);
+  --acc-line: color-mix(in oklab, var(--acc) 38%, transparent);
 }
-.btn.stop {
-  box-shadow:inset 0 1px 0 rgb(255 255 255 / .3), 0 0 0 1px color-mix(in srgb, var(--gold) 40%, transparent),
-    0 10px 26px -12px rgb(220 38 70 / .7);
+#v-chat .chat .msg { animation: lux-rise .38s var(--lux-ease) both; }
+#v-chat .chat .msg.a .md { font-size: 1.02rem; line-height: 1.72; letter-spacing: -.003em; }
+#v-chat .chat .msg.a .md h1, #v-chat .chat .msg.a .md h2, #v-chat .chat .msg.a .md h3 {
+  letter-spacing: -.025em; line-height: 1.22;
 }
-.btn.q:hover { box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--gold) 50%, transparent), 0 6px 18px -10px rgb(201 162 39 / .7); }
-.btn.on { box-shadow:0 0 0 3px var(--acc-soft), 0 0 0 4px color-mix(in srgb, var(--gold) 60%, transparent), 0 0 26px -4px rgb(201 162 39 / .8); }
-#prog { background-image:var(--foil); box-shadow:0 0 12px rgb(201 162 39 / .8); }
+#v-chat .chat .msg.a .md h2 {
+  padding-bottom: 6px;
+  border-bottom: 1px solid transparent;
+  border-image: var(--lux-grad) 1;
+}
+#v-chat .chat .msg.a .md a {
+  color: var(--blue); text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--blue) 45%, transparent);
+  text-underline-offset: 3px; transition: text-decoration-color .15s, color .15s;
+}
+#v-chat .chat .msg.a .md a:hover { color: var(--acc); text-decoration-color: var(--acc); }
+#v-chat .chat .msg.a .md blockquote {
+  background: var(--lux-grad-soft);
+  border-left: 3px solid var(--acc);
+  border-radius: 0 var(--lux-r-sm) var(--lux-r-sm) 0;
+  padding: 10px 14px;
+}
+#v-chat .chat .msg.a .md code {
+  background: var(--lux-glass-2);
+  border: 1px solid var(--lux-edge);
+  border-radius: 7px; padding: .12em .42em;
+}
+#v-chat .chat .msg.a .md pre {
+  background: linear-gradient(180deg, var(--lux-glass-2), var(--bg-2));
+  border: 1px solid var(--lux-edge);
+  border-radius: var(--lux-r);
+  box-shadow: var(--lux-lift);
+  padding: 14px 16px;
+}
+#v-chat .chat .msg.a .md pre code { background: none; border: 0; padding: 0; }
+#v-chat .chat .msg.a .md table {
+  border: 1px solid var(--lux-edge); border-radius: var(--lux-r-sm);
+  border-collapse: separate; border-spacing: 0; overflow: hidden;
+  box-shadow: var(--lux-lift);
+}
+#v-chat .chat .msg.a .md th {
+  background: var(--lux-grad-soft); text-transform: uppercase;
+  font-size: .72em; letter-spacing: .09em;
+}
+#v-chat .chat .msg.u .body {
+  background: var(--lux-grad-soft);
+  border: 1px solid var(--acc-line);
+  border-radius: 20px 20px 6px 20px;
+  box-shadow: var(--lux-lift);
+  padding: 12px 16px;
+}
+#v-chat .chat .msg.u .u-avatar {
+  border-radius: 50%;
+  background: var(--lux-grad); color: var(--acc-ink);
+  box-shadow: 0 8px 18px -8px var(--acc);
+  font-weight: 800;
+}
 
-/* Icon buttons gain a gilt ring on hover. */
-.icon-btn:hover, .wsp-icon-btn:hover {
-  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--gold) 55%, transparent), 0 0 14px -4px rgb(201 162 39 / .8);
+/* --- 3. Work blocks & tool rows: jewel rows, still compact ------------ */
+#v-chat .chat .tl-card {
+  border: 1px solid var(--lux-edge);
+  border-radius: var(--lux-r);
+  background: linear-gradient(180deg, var(--lux-glass-2), var(--lux-glass));
+  box-shadow: var(--lux-lift);
+  overflow: hidden;
+  position: relative;
+}
+#v-chat .chat .tl-card::before {
+  content: ""; position: absolute; inset: 0 auto 0 0; width: 3px;
+  background: var(--lux-grad); opacity: .85;
+}
+#v-chat .chat button.tl-row-btn, #v-chat .chat button.tl-call-btn {
+  border-radius: 9px; min-height: 36px;
+  transition: background .16s, color .16s, transform .16s var(--lux-ease);
+}
+#v-chat .chat button.tl-row-btn:hover, #v-chat .chat button.tl-call-btn:hover {
+  background: var(--lux-grad-soft); color: var(--fg);
+}
+#v-chat .chat button.tl-row-btn:active, #v-chat .chat button.tl-call-btn:active { transform: scale(.99); }
+#v-chat .chat .tl-ico {
+  width: 22px; height: 22px; border-radius: 7px;
+  background: var(--lux-grad-soft);
+  box-shadow: inset 0 0 0 1px var(--lux-edge);
+  color: var(--acc);
+}
+#v-chat .chat .tl-lbl { font-weight: 600; color: var(--fg); letter-spacing: -.005em; }
+#v-chat .chat .tl-dur, #v-chat .chat .tl-call-dur {
+  font-variant-numeric: tabular-nums; color: var(--mid);
+  background: var(--surface-2); border: 1px solid var(--lux-edge);
+  border-radius: 99px; padding: 1px 8px;
+}
+#v-chat .chat .tl-badge {
+  background: var(--lux-grad-soft); border-color: var(--acc-line); color: var(--fg);
+  font-weight: 650;
+}
+#v-chat .chat .tl-ok, #v-chat .chat .tl-bad { font-weight: 800; }
+#v-chat .chat .tl-body { border-left: 2px solid transparent; border-image: linear-gradient(180deg, var(--acc-line), transparent) 1; }
+#v-chat .chat .tl-panel {
+  border: 1px solid var(--lux-edge); border-radius: var(--lux-r-sm);
+  background: var(--bg-2); box-shadow: var(--lux-lift); overflow: hidden;
+  animation: lux-rise .3s var(--lux-ease) both;
+}
+#v-chat .chat .tl-panel-bar { background: var(--lux-grad-soft); border-bottom: 1px solid var(--lux-edge); }
+#v-chat .chat .tl-panel-title { color: var(--fg); letter-spacing: .12em; }
+#v-chat .chat .tl-panel.tl-thinking { border-style: dashed; border-color: color-mix(in oklab, var(--violet) 40%, transparent); }
+#v-chat .chat .tl-panel.tl-thinking .tl-panel-title { color: var(--violet); }
+#v-chat .chat .tl-panel.tl-error {
+  border-color: color-mix(in oklab, var(--bad) 55%, transparent);
+  box-shadow: 0 14px 30px -20px var(--bad);
+}
+#v-chat .chat .tl-diff { border: 1px solid var(--lux-edge); border-radius: var(--lux-r-sm); overflow: hidden; }
+#v-chat .chat .tl-diff-bar { background: var(--lux-grad-soft); }
+#v-chat .chat .tl-diff .hl-diff-add { background: color-mix(in oklab, var(--ok) 13%, transparent); }
+#v-chat .chat .tl-diff .hl-diff-del { background: color-mix(in oklab, var(--bad) 13%, transparent); }
+#v-chat .chat button.tl-row-btn.tl-running, #v-chat .chat button.tl-call-btn.tl-running {
+  background: linear-gradient(100deg, var(--acc-soft), color-mix(in oklab, var(--blue) 10%, transparent), var(--acc-soft));
+  background-size: 220% 100%;
+  animation: lux-shimmer 2.2s linear infinite;
+  box-shadow: inset 3px 0 0 var(--acc);
+}
+#v-chat .chat button.tl-row-btn.tl-running::before,
+#v-chat .chat button.tl-call-btn.tl-running::before {
+  border-radius: 50%; background: var(--acc);
+  animation: lux-pulse 1.4s var(--lux-ease) infinite;
+}
+#v-chat .chat .tl-task {
+  border: 1px solid var(--lux-edge); border-radius: var(--lux-r-sm);
+  background: var(--lux-glass); padding: 7px 10px;
+}
+#v-chat .chat .tl-task.tl-running { border-color: var(--acc-line); box-shadow: var(--lux-glow); }
+#v-chat .chat .chat-communications {
+  border-left: 2px solid transparent;
+  border-image: linear-gradient(180deg, var(--acc), var(--violet)) 1;
+  background: var(--lux-grad-soft); border-radius: 0 10px 10px 0;
 }
 
-/* ---------- composer: a jewelled command bar ---------- */
-.wrapc {
-  border-color:color-mix(in srgb, var(--gold) 50%, var(--line-2));
-  outline:1px solid color-mix(in srgb, var(--gold) 30%, transparent); outline-offset:-4px;
-  background-image:linear-gradient(180deg, rgb(246 231 184 / .14), rgb(255 255 255 / 0) 34%), var(--brocade);
-  background-size:100% 100%, 26px 26px, 26px 26px;
-  box-shadow:0 2px 6px rgb(22 26 48 / .05), 0 22px 44px -22px rgb(201 162 39 / .45);
+/* --- 4. Question cards & patch proposals: the decision jewels --------- */
+#v-chat .chat .q-card, .q-card {
+  border: 1px solid transparent; border-radius: var(--lux-r);
+  background:
+    linear-gradient(var(--bg-2), var(--bg-2)) padding-box,
+    var(--lux-grad) border-box;
+  box-shadow: var(--lux-lift-lg);
+  animation: lux-rise .36s var(--lux-ease) both;
+  overflow: hidden;
 }
-.wrapc:focus-within {
-  border-color:var(--gold);
-  box-shadow:0 0 0 3px var(--acc-soft), 0 0 0 4px color-mix(in srgb, var(--gold) 55%, transparent), 0 22px 44px -22px rgb(201 162 39 / .55);
+.q-title { color: var(--acc); letter-spacing: .14em; }
+.q-text { font-size: 14.5px; line-height: 1.6; padding: 2px 14px 10px; }
+.q-opt {
+  border: 1px solid var(--lux-edge); border-radius: 13px;
+  background: var(--lux-glass-2); min-height: 48px;
+  transition: transform .16s var(--lux-ease), box-shadow .2s, border-color .16s, background .16s;
 }
-/* Solid outline contract on the textarea itself is untouched (ultra.css). */
+.q-opt:hover:not(:disabled) {
+  border-color: var(--acc-line); background: var(--lux-grad-soft);
+  box-shadow: var(--lux-lift); transform: translateY(-1px);
+}
+.q-opt:active:not(:disabled) { transform: scale(.98); }
+.q-input { border-radius: 13px; background: var(--lux-glass); }
+.q-send {
+  border-radius: 13px; border: 0; background: var(--lux-grad);
+  color: var(--acc-ink); font-weight: 800;
+  box-shadow: 0 12px 24px -12px var(--acc);
+}
+.q-skip { border-radius: 13px; }
+.q-answer { color: var(--ok); font-weight: 650; }
+#v-chat .chat .patch-card, .patch-card {
+  border: 1px solid var(--lux-edge); border-radius: var(--lux-r);
+  background: linear-gradient(180deg, var(--lux-glass-2), var(--bg-2));
+  box-shadow: var(--lux-lift-lg); overflow: hidden;
+  animation: lux-rise .36s var(--lux-ease) both;
+}
+.patch-diff { border-radius: var(--lux-r-sm); border-color: var(--lux-edge); }
+.patch-actions button {
+  min-height: 44px; border-radius: 12px; padding: 6px 18px; font-weight: 750;
+  transition: transform .16s var(--lux-ease), box-shadow .2s, background .16s;
+}
+.patch-actions button[data-decide="apply"] {
+  background: linear-gradient(100deg, var(--ok), color-mix(in oklab, var(--ok) 70%, var(--blue)));
+  color: #04140a; border-color: transparent;
+  box-shadow: 0 12px 24px -12px var(--ok);
+}
+.patch-actions button:active { transform: scale(.97); }
 
-/* ---------- welcome hero: gilded headline & brocade ---------- */
-.welcome {
-  background-image:var(--brocade); background-size:26px 26px, 26px 26px; background-position:0 0, 13px 13px;
-  border-radius:24px;
+/* --- 5. Topbar, rail, composer: floating glass ------------------------ */
+#v-chat .chat .chat-topbar {
+  background: var(--lux-glass);
+  backdrop-filter: blur(18px) saturate(1.5);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  border-bottom: 1px solid var(--lux-edge);
 }
-.welcome h1 { text-wrap:balance; }
-.welcome h1 span {
-  background-image:linear-gradient(100deg, var(--gold-deep) 0%, var(--gold) 28%, var(--gold-hi) 50%, #fff3c4 58%, var(--gold) 78%, var(--acc) 115%);
-  background-size:220% 100%;
-  -webkit-background-clip:text; background-clip:text;
-  -webkit-text-fill-color:transparent; color:transparent;
-  filter:drop-shadow(0 2px 14px rgb(201 162 39 / .35));
+#v-chat .chat .chat-topbar-icon {
+  border-radius: 12px; border: 1px solid var(--lux-edge);
+  background: var(--lux-grad-soft); color: var(--acc);
+  min-height: 44px; min-width: 44px;
 }
-.welcome .wchips button {
-  border-color:color-mix(in srgb, var(--gold) 40%, var(--line));
-  outline:1px solid color-mix(in srgb, var(--gold) 22%, transparent); outline-offset:-4px;
+#v-chat .chat .chat-rail {
+  background: var(--lux-glass);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  border-right: 1px solid var(--lux-edge);
 }
-.welcome .wchips button:hover {
-  border-color:var(--gold);
-  box-shadow:inset 0 1px 0 rgb(255 255 255 / .45), var(--shadow-lg), 0 0 34px -10px rgb(201 162 39 / .85);
+#v-chat .chat .composer {
+  background: linear-gradient(180deg, transparent, var(--bg) 32%);
+  border-top: 0;
 }
-.welcome-spark {
-  background-image:var(--foil);
-  color:#3a2b05;
-  box-shadow:0 0 0 1px color-mix(in srgb, var(--gold-deep) 60%, transparent), 0 0 26px -2px rgb(201 162 39 / .9), var(--glow);
+#v-chat .chat .composer .wrapc {
+  border: 1px solid var(--lux-edge); border-radius: 22px;
+  background: var(--lux-glass);
+  backdrop-filter: blur(20px) saturate(1.6);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  box-shadow: var(--lux-lift-lg);
+  transition: border-color .2s, box-shadow .28s var(--lux-ease);
 }
-.prompt-icon { color:var(--gold-deep); box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--gold) 55%, transparent), 0 0 14px -4px rgb(201 162 39 / .8); }
-:root[data-theme="dark"] .prompt-icon { color:var(--gold-hi); }
-.prompt-idea  { background-image:var(--gem-amethyst); color:#fff; }
-.prompt-code  { background-image:var(--gem-sapphire); color:#fff; }
-.prompt-build { background-image:var(--gem-emerald); color:#fff; }
+#v-chat .chat .composer .wrapc:focus-within {
+  border-color: var(--acc-line);
+  box-shadow: var(--lux-lift-lg), var(--lux-glow);
+}
+#v-chat .chat .composer #cinput { line-height: 1.55; }
+#v-chat .chat .composer #csend {
+  border-radius: 50%; min-height: 48px; min-width: 48px;
+  background: var(--lux-grad); color: var(--acc-ink); border: 0;
+  box-shadow: 0 14px 28px -12px var(--acc), inset 0 1px 0 rgba(255, 255, 255, .4);
+  font-weight: 800;
+  transition: transform .16s var(--lux-ease), box-shadow .2s, filter .16s;
+}
+#v-chat .chat .composer #csend:hover { filter: brightness(1.07); }
+#v-chat .chat .composer #csend:active { transform: scale(.93); }
+#v-chat .chat .composer-toolbar .btn, #v-chat .chat .btn, #v-chat .chat .icon-btn {
+  border-radius: 12px; border: 1px solid var(--lux-edge);
+  background: var(--lux-glass-2);
+}
+#v-chat .chat .composer .pnotch { border-radius: 99px; background: var(--lux-grad); opacity: .75; }
+.model-picker, .cmodel-wrap, .model-results {
+  border-radius: var(--lux-r); border: 1px solid var(--lux-edge);
+  background: var(--lux-glass);
+  backdrop-filter: blur(20px) saturate(1.6);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  box-shadow: var(--lux-lift-lg);
+}
+.model-option { border-radius: 10px; min-height: 44px; transition: background .15s; }
+.model-option:hover, .model-option[aria-selected="true"] { background: var(--lux-grad-soft); }
+.mode-switch-btn { border-radius: 99px; min-height: 44px; transition: all .18s var(--lux-ease); }
+.mode-switch-btn[aria-pressed="true"], .mode-switch-btn.on {
+  background: var(--lux-grad); color: var(--acc-ink); font-weight: 800;
+  box-shadow: 0 10px 22px -12px var(--acc);
+}
 
-/* Messages: ribbon edges. */
-.msg.u { box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--gold) 35%, var(--line)), inset 3px 0 0 var(--gold); }
-.msg.a { box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--gold) 18%, transparent); }
+/* --- 6. Tools page: same jewels, same compact rows -------------------- */
+#v-tools .tp-top { border-bottom: 0; position: relative; padding-bottom: 12px; }
+#v-tools .tp-top::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+  background: var(--lux-grad); border-radius: 99px;
+}
+#v-tools .tp-top h1 {
+  background: var(--lux-grad); -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+}
+#v-tools #tp-q {
+  border-radius: 15px; border: 1px solid var(--lux-edge);
+  background: var(--lux-glass); box-shadow: var(--lux-lift);
+}
+#v-tools #tp-q:focus { border-color: var(--acc-line); box-shadow: var(--lux-glow); }
+#v-tools #tp-chips { gap: 8px; }
+#v-tools #tp-chips button {
+  border: 1px solid var(--lux-edge); border-radius: 99px; background: var(--lux-glass);
+  transition: all .18s var(--lux-ease);
+}
+#v-tools #tp-chips button[aria-pressed="true"] {
+  background: var(--lux-grad); color: var(--acc-ink); border-color: transparent;
+  font-weight: 800; box-shadow: 0 10px 22px -12px var(--acc);
+}
+#v-tools .tp-group { color: var(--acc); border-bottom: 1px solid transparent; border-image: linear-gradient(90deg, var(--acc-line), transparent) 1; }
+#v-tools .tp-row { border-bottom: 1px solid var(--line); border-radius: 12px; transition: background .16s; }
+#v-tools .tp-row:hover { background: var(--lux-grad-soft); }
+#v-tools .tp-state { border-radius: 99px; padding: 3px 10px; border: 1px solid currentColor; }
+#v-tools .tp-state.on { background: color-mix(in oklab, var(--ok) 14%, transparent); box-shadow: 0 0 14px -4px var(--ok); }
+#v-tools .tp-state.off { background: color-mix(in oklab, var(--bad) 12%, transparent); }
+#v-tools .tp-calls { background: var(--surface-2); border: 1px solid var(--lux-edge); border-radius: 99px; padding: 1px 8px; }
+#v-tools .tp-detail { border-top: 1px dashed var(--acc-line); animation: lux-rise .3s var(--lux-ease) both; }
+#v-tools .tp-params { border: 1px solid var(--lux-edge); border-radius: var(--lux-r-sm); overflow: hidden; }
+#v-tools .tp-args { border-radius: var(--lux-r-sm); background: var(--lux-glass); }
+#v-tools .tp-btn { border-radius: 12px; transition: transform .16s var(--lux-ease), box-shadow .2s; }
+#v-tools .tp-btn.tp-run {
+  background: var(--lux-grad); color: var(--acc-ink); border-color: transparent;
+  box-shadow: 0 12px 24px -12px var(--acc);
+}
+#v-tools .tp-out { border-radius: var(--lux-r-sm); border-color: var(--lux-edge); box-shadow: var(--lux-lift); }
+#v-tools .tp-more { border-top: 0; position: relative; }
+#v-tools .tp-more::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px;
+  background: var(--lux-grad); border-radius: 99px;
+}
 
-/* ---------- views, headings, tables ---------- */
-.view-heading h1, .tp-top h1, #v-media .view-heading h1 {
-  background-image:linear-gradient(100deg, var(--fg) 30%, var(--gold-deep) 62%, var(--gold) 85%, var(--fg) 115%);
-  -webkit-background-clip:text; background-clip:text;
-  -webkit-text-fill-color:transparent; color:transparent;
+/* --- 7. Files / code / preview / console / settings ------------------- */
+.card, .box, .sheet, .kpi {
+  border: 1px solid var(--lux-edge); border-radius: var(--lux-r);
+  background: linear-gradient(180deg, var(--lux-glass-2), var(--lux-glass));
+  box-shadow: var(--lux-lift);
 }
-.view-eyebrow { color:var(--gold-deep); letter-spacing:.22em; font-weight:700; }
-:root[data-theme="dark"] .view-eyebrow { color:var(--gold-hi); }
-.view-heading-icon {
-  background-image:var(--foil); color:#3a2b05;
-  box-shadow:0 0 0 1px color-mix(in srgb, var(--gold-deep) 55%, transparent), 0 0 22px -4px rgb(201 162 39 / .85);
+.sheet {
+  backdrop-filter: blur(22px) saturate(1.6);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  box-shadow: var(--lux-lift-lg);
+  animation: lux-rise .34s var(--lux-ease) both;
 }
-#mctl { border-color:color-mix(in srgb, var(--gold) 45%, var(--line)); outline:1px solid color-mix(in srgb, var(--gold) 25%, transparent); outline-offset:-4px; }
-.gallery img { box-shadow:0 0 0 1px color-mix(in srgb, var(--gold) 45%, transparent), var(--shadow-lg), 0 14px 34px -14px rgb(201 162 39 / .5); }
-.gallery img:hover { box-shadow:0 0 0 1px var(--gold), var(--shadow-lg), 0 0 36px -8px rgb(201 162 39 / .9); }
-tbody tr:hover td { background:linear-gradient(90deg, rgb(201 162 39 / .10), rgb(201 162 39 / .03)); }
-table th { color:var(--gold-deep); }
-:root[data-theme="dark"] table th { color:var(--gold-hi); }
-.kpi { border-color:color-mix(in srgb, var(--gold) 45%, var(--line)); box-shadow:inset 0 1px 0 rgb(255 255 255 / .3), 0 0 22px -10px rgb(201 162 39 / .7); }
+.settings-nav button, .settings-nav a { border-radius: 12px; min-height: 44px; transition: all .16s var(--lux-ease); }
+.settings-nav button[aria-selected="true"], .settings-nav a[aria-current="true"] {
+  background: var(--lux-grad-soft); box-shadow: inset 0 0 0 1px var(--acc-line); color: var(--fg);
+}
+.ws-empty, .tp-empty, .empty {
+  border: 1px dashed var(--acc-line); border-radius: var(--lux-r);
+  background: var(--lux-grad-soft); padding: 28px 18px; text-align: center;
+}
+.ws-empty-orb {
+  background: var(--lux-grad); border-radius: 50%;
+  box-shadow: 0 18px 36px -14px var(--acc);
+  animation: lux-pulse 2.6s var(--lux-ease) infinite;
+}
+/* Editor: beautified, view-layer only. The line mirror is NEVER painted
+   (Dec 13 pannable-color bug); only gutter numbers and caret line tint. */
+.wi-ed { border-radius: var(--lux-r-sm); box-shadow: var(--lux-lift); }
+.wi-caret-line { background: var(--lux-grad-soft); }
+.wi-ctx-menu, .wi-menu, .wi-smart-menu, .cmenu {
+  border: 1px solid var(--lux-edge); border-radius: 15px;
+  background: var(--lux-glass);
+  backdrop-filter: blur(22px) saturate(1.7);
+  -webkit-backdrop-filter: blur(22px) saturate(1.7);
+  box-shadow: var(--lux-lift-lg);
+  animation: lux-rise .22s var(--lux-ease) both;
+  overflow: hidden;
+}
+.wi-ctx-item { min-height: 44px; border-radius: 9px; transition: background .14s; }
+.wi-ctx-item:hover, .wi-ctx-item[aria-selected="true"] { background: var(--lux-grad-soft); }
+#toast {
+  border-radius: 15px; border: 1px solid var(--lux-edge);
+  background: var(--lux-glass);
+  backdrop-filter: blur(20px) saturate(1.6);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  box-shadow: var(--lux-lift-lg);
+}
 
-/* ---------- chips, toggles, settings ---------- */
-.chip[aria-pressed="true"], .theme-chip[aria-pressed="true"] {
-  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--gold) 60%, transparent), 0 0 16px -6px rgb(201 162 39 / .9);
+/* --- 8. Phone: full-bleed, no sideways scroll, targets intact -------- */
+@media (max-width: 600px) {
+  #v-chat .chat .msg.u .body { border-radius: 18px 18px 6px 18px; }
+  #v-chat .chat .composer .wrapc { border-radius: 20px; }
+  #v-chat .chat button.tl-row-btn, #v-chat .chat button.tl-call-btn { min-height: 36px; }
+  .q-opt, .patch-actions button, #nav button { min-height: 44px; }
+  html, body { overflow-x: clip; }
 }
-.toggle:has(input:checked) { box-shadow:0 0 14px -4px rgb(201 162 39 / .9), inset 0 0 0 1px color-mix(in srgb, var(--gold) 60%, transparent); }
-.settings-nav button[aria-current="location"] { box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--gold) 55%, transparent), inset 3px 0 0 var(--gold); }
-.mode-switch-btn.active, .btn.on { text-shadow:0 1px 2px rgb(0 0 0 / .2); }
 
-/* ---------- traces & workspace gilt ---------- */
-.trx-top, .trx-bot { border-color:color-mix(in srgb, var(--gold) 40%, var(--line)); }
-.tl .it[aria-current="true"] { box-shadow:inset 3px 0 0 var(--gold), inset 0 0 0 1px color-mix(in srgb, var(--gold) 45%, transparent); }
-#wsp-ed { box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--gold) 50%, transparent), inset 0 0 24px -12px rgb(201 162 39 / .5); }
-.wsp-bar { box-shadow:0 1px 0 color-mix(in srgb, var(--gold) 45%, var(--line)), 0 8px 22px -16px rgb(201 162 39 / .6); }
-.wsp-tabs button[aria-selected="true"] { text-shadow:0 0 12px color-mix(in srgb, var(--gold) 70%, transparent); }
-.wsp-dock button[aria-selected="true"] { color:var(--gold-deep); }
-:root[data-theme="dark"] .wsp-dock button[aria-selected="true"] { color:var(--gold-hi); }
-
-/* ---------- scrollbars & selection: hammered gold ---------- */
-*::-webkit-scrollbar-thumb {
-  background:linear-gradient(180deg, var(--gold-hi), var(--gold) 55%, var(--gold-deep));
-  box-shadow:inset 0 1px 0 rgb(255 255 255 / .5);
-}
-html { scrollbar-color:var(--gold) transparent; }
-::selection { background:var(--acc); color:var(--acc-ink); text-shadow:0 0 10px rgb(243 217 123 / .8); }
-
-/* ---------- motion: sheen sweeps & foil shimmer (gated) ---------- */
-@keyframes lavish-sheen {
-  0% { background-position:130% 0, 0 0, 0 0; }
-  55%, 100% { background-position:-40% 0, 0 0, 0 0; }
-}
-@keyframes lavish-foil {
-  from { background-position:0% 0; }
-  to { background-position:220% 0; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .btn:not(.q):hover { animation:lavish-sheen 1.1s var(--ease-lavish); }
-  .welcome h1 span { animation:lavish-foil 7s linear infinite; }
-  .view { animation:view-in .38s var(--ease-lavish); }
-  .welcome .wchips button:hover { transform:translateY(-4px) rotate(-.2deg); }
-}
+/* --- 9. Motion manners ------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
-  .btn:not(.q):hover, .welcome h1 span { animation:none; }
+  *, *::before, *::after {
+    animation-duration: .001s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001s !important;
+  }
+  body::after { animation: none; }
 }
-:root[data-reduced="1"] .btn:not(.q):hover,
-:root[data-reduced="1"] .welcome h1 span { animation:none; }
-
-/* =====================================================================
-   Lavish II — maximal opulence (screenshot pass: light theme was
-   washed out). Stronger champagne washes, an ornate framed welcome
-   panel with gilt corner diamonds, and a cleaned composer frame.
-   Same contracts as above: no token, geometry or outline changes
-   (the solid --acc focus outline on .wrapc:has(#cinput) still wins
-   on specificity over the plain .wrapc rule below).
-   ===================================================================== */
-
-/* Richer atmosphere in both themes */
-:root[data-theme="light"] body {
-  background-color:#f8f3e3;
-  background-image:
-    radial-gradient(760px 480px at 8% -4%, rgb(201 162 39 / .20), transparent 62%),
-    radial-gradient(820px 560px at 94% 6%, rgb(124 58 237 / .12), transparent 64%),
-    radial-gradient(900px 640px at 50% 112%, rgb(8 145 178 / .10), transparent 66%),
-    radial-gradient(circle at 50% 0, rgb(201 162 39 / .14) 1.6px, transparent 2.8px),
-    radial-gradient(circle at 50% 50%, rgb(201 162 39 / .09) 1.6px, transparent 2.8px);
-  background-size:auto, auto, auto, 28px 28px, 28px 28px;
-  background-position:0 0, 0 0, 0 0, 0 0, 14px 14px;
-  background-attachment:fixed;
-}
-:root:not([data-theme="light"]) body {
-  background-image:
-    radial-gradient(820px 520px at 10% -6%, rgb(212 175 55 / .13), transparent 62%),
-    radial-gradient(760px 520px at 92% 104%, rgb(219 39 119 / .10), transparent 64%);
-}
-
-/* Ornate welcome panel: gilt double frame + champagne glow + corner diamonds */
-.welcome {
-  position:relative;
-  border:1px solid color-mix(in srgb, var(--gold) 65%, transparent);
-  outline:1px solid color-mix(in srgb, var(--gold) 40%, transparent);
-  outline-offset:-7px;
-  background-color:color-mix(in srgb, var(--bg-2) 72%, rgb(246 231 184 / .35));
-  background-image:
-    radial-gradient(620px 300px at 50% -8%, rgb(243 217 123 / .30), transparent 68%),
-    radial-gradient(circle at 50% 0, rgb(201 162 39 / .22) 1.6px, transparent 2.8px),
-    radial-gradient(circle at 50% 50%, rgb(201 162 39 / .14) 1.6px, transparent 2.8px);
-  background-size:auto, 28px 28px, 28px 28px;
-  background-position:0 0, 0 0, 14px 14px;
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / .55),
-    inset 0 0 0 3px color-mix(in srgb, var(--gold) 18%, transparent),
-    var(--shadow-lg), 0 0 64px -18px rgb(201 162 39 / .75),
-    0 30px 60px -30px rgb(138 109 28 / .45);
-  backdrop-filter:blur(14px) saturate(160%);
-  -webkit-backdrop-filter:blur(14px) saturate(160%);
-}
-.welcome::before, .welcome::after {
-  content:""; position:absolute; width:13px; height:13px; flex:none;
-  background-image:var(--foil);
-  box-shadow:0 0 0 1px color-mix(in srgb, var(--gold-deep) 70%, transparent), 0 0 16px rgb(201 162 39 / .8);
-  transform:rotate(45deg); pointer-events:none; z-index:1;
-}
-.welcome::before { top:6px; left:6px; }
-.welcome::after { top:6px; right:6px; }
-.welcome .wmark { color:var(--gold-deep); font-weight:700; letter-spacing:.24em; }
-:root[data-theme="dark"] .welcome .wmark { color:var(--gold-hi); }
-.welcome-prompts-label { color:var(--gold-deep); font-weight:700; }
-:root[data-theme="dark"] .welcome-prompts-label { color:var(--gold-hi); }
-.welcome-prompts-label span {
-  background-image:linear-gradient(90deg, var(--gold), var(--gold-hi), var(--acc-line), transparent);
-  box-shadow:0 0 8px rgb(201 162 39 / .55);
-}
-.welcome .wchips button {
-  background-image:linear-gradient(180deg, rgb(246 231 184 / .16), transparent 42%);
-  box-shadow:inset 0 1px 0 rgb(255 255 255 / .5), var(--shadow), 0 0 0 1px color-mix(in srgb, var(--gold) 30%, transparent);
-}
-.prompt-idea, .prompt-code, .prompt-build {
-  box-shadow:inset 0 1px 0 rgb(255 255 255 / .45), inset 0 0 0 1px rgb(255 255 255 / .35),
-    0 0 0 1px color-mix(in srgb, var(--gold) 65%, transparent), 0 8px 20px -8px rgb(201 162 39 / .9);
-}
-
-/* Composer: drop the heavy double outline (keeps ultra's solid focus outline) */
-.wrapc {
-  outline:none;
-  background-color:color-mix(in srgb, var(--bg-2) 90%, rgb(246 231 184 / .25));
-  box-shadow:inset 0 1px 0 rgb(255 255 255 / .5), 0 2px 6px rgb(22 26 48 / .05),
-    0 24px 48px -22px rgb(201 162 39 / .55), 0 0 0 1px color-mix(in srgb, var(--gold) 25%, transparent);
-}
-.chat-topbar { box-shadow:inset 0 -1px 0 color-mix(in srgb, var(--gold) 45%, var(--line)); }
-.ws-pill { border-color:color-mix(in srgb, var(--gold) 55%, var(--line)); box-shadow:inset 0 1px 0 rgb(255 255 255 / .4), 0 0 16px -6px rgb(201 162 39 / .8); }
-.ws-pill:hover { border-color:var(--gold); }
-#csend:not(:disabled) {
-  box-shadow:inset 0 1px 0 rgb(255 255 255 / .4), inset 0 -2px 0 rgb(0 0 0 / .18),
-    0 0 0 1px color-mix(in srgb, var(--gold) 70%, transparent), 0 0 30px -6px rgb(201 162 39 / .95), var(--glow);
-}
-#conn { border-color:color-mix(in srgb, var(--gold) 50%, var(--line)); box-shadow:inset 0 1px 0 rgb(255 255 255 / .4), 0 0 14px -6px rgb(201 162 39 / .8); }
-#storage-status-banner {
-  border:1px solid color-mix(in srgb, var(--gold) 60%, transparent);
-  background-image:linear-gradient(180deg, rgb(246 231 184 / .22), transparent 55%);
-  box-shadow:var(--shadow-lg), 0 0 34px -12px rgb(201 162 39 / .8);
-}
-
-@keyframes lavish-twinkle {
-  0%, 100% { transform:rotate(0deg) scale(1); filter:brightness(1); }
-  50% { transform:rotate(18deg) scale(1.12); filter:brightness(1.25); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .welcome-spark svg { animation:lavish-twinkle 3.2s ease-in-out infinite; }
-  .brand > svg { animation:lavish-twinkle 6s ease-in-out infinite; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .welcome-spark svg, .brand > svg { animation:none; }
-}
-:root[data-reduced="1"] .welcome-spark svg,
-:root[data-reduced="1"] .brand > svg { animation:none; }
-

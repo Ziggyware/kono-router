@@ -8,15 +8,15 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `tests/chat_lifetime_test.ts` | 11788 | 213 | 5 | `chat-completions` | — |
+| `tests/chat_lifetime_test.ts` | 13177 | 242 | 5 | `chat-completions` | — |
 
 ## Symbols
 
-### `tests/chat_lifetime_test.ts` (11.5 KB, 213 lines)
+### `tests/chat_lifetime_test.ts` (12.9 KB, 242 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `assert` | function | 3–3 | 118 | `assert(value: unknown, message = "assertion failed"): asserts value` | `chat-completions` | — | ← rejected, test: SSE body cancellation aborts immediately during pending source next, test: already-disconnected requests never start work; dispose removes client listener, test: buffered cancellation clears whitespace timer and consumes late rejection +11 |
+| `assert` | function | 3–3 | 118 | `assert(value: unknown, message = "assertion failed"): asserts value` | `chat-completions` | — | ← rejected, test: SSE body cancellation aborts immediately during pending source next, test: already-disconnected requests never start work; dispose removes client listener, test: buffered cancellation clears whitespace timer and consumes late rejection +13 |
 | `delay` | arrow | 4–4 | 79 | `delay = (ms: number)` | — | — | ← abortAfterMs, test: resolved mode charges elapsed setup time and never restarts the clock, test: setup time past the shared budget ends the run before mode selection |
 | `budget` | function (async) | 5–16 | 453 | `async budget(ms: number, test: () => Promise<void>)` | `chat-completions` | — | ← test: buffered early budget exhaustion is explicit 504 and successful results stay intact, test: buffered whitespace terminates with JSON budget error for hung generation, test: hung preflight obeys the shared wall budget and cannot resume after late completion, test: keepalive does not extend the wall budget even when the source hangs +3 |
 | `rejected` | function (async) | 17–20 | 189 | `async rejected(work: Promise<unknown>, pattern: RegExp)` | `chat-completions` | assert | ← test: already-disconnected requests never start work; dispose removes client listener, test: cancellation bounds an uncooperative tool and prevents a second round, test: hung preflight obeys the shared wall budget and cannot resume after late completion, test: optional preflight cancels its local signal and clears its timer |
@@ -35,12 +35,14 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | `test: successful SSE completes without cancellation error and clears lifetime` | effect (async) | 152–157 | 380 | `Deno.test("successful SSE completes without cancellation error and clears lifetime", async () => { const life = new ChatLifetime(new AbortController().signal); async function* sou…` | `chat-completions` | chatEventBody, keepalive, assert | uses: ChatLifetime, chatEventBody, keepalive, ?source |
 | `test: one shared wall budget replaces the per-mode deadlines: 1800s default, stale overrides inert` | effect | 159–181 | 1577 | `Deno.test("one shared wall budget replaces the per-mode deadlines: 1800s default, stale overrides inert", () => { const budgetKey = "KONO_RUN_WALL_BUDGET_MS"; const before = Deno.…` | `chat-completions` | assert | uses: ?runWallBudgetMs |
 | `test: the shared budget caps total wall time across continuations: no stacking` | effect | 183–212 | 1684 | `Deno.test("the shared budget caps total wall time across continuations: no stacking", () => budget(80, async () => { const roundsKey = "KONO_CHAT_DEADLINE_AUTO_CONTINUE_ROUNDS"; c…` | `chat-completions` | ChatLifetime.dispose, abortAfterMs, assert, budget | uses: ChatLifetime, ?chatDeadlineAutoContinueRounds, ?generous, ?life |
+| `test: keepalive frames a generator error instead of ending silently` | effect (async) | 219–230 | 569 | `Deno.test("keepalive frames a generator error instead of ending silently", async () => { const life = new ChatLifetime(new AbortController().signal); async function* dying(): Asyn…` | `chat-completions` | keepalive, assert | uses: ChatLifetime, ?dying, keepalive |
+| `test: chatEventBody closes with a terminal frame on source error` | effect (async) | 232–241 | 477 | `Deno.test("chatEventBody closes with a terminal frame on source error", async () => { const life = new ChatLifetime(new AbortController().signal); async function* dying(): AsyncGe…` | `chat-completions` | chatEventBody, assert | uses: ChatLifetime, chatEventBody, ?dying |
 
 ## Test suite index
 
-### `tests/chat_lifetime_test.ts` (14 tests)
+### `tests/chat_lifetime_test.ts` (16 tests)
 
-Covers: `chat-completions`, `routing-mesh`, `agent-orchestration`, `shared-contracts`, `dashboard-shell`, `learning-kernel`, `upstream-dispatch`
+Covers: `chat-completions`, `routing-mesh`, `agent-orchestration`, `wire-hygiene`, `pages-security`, `dashboard-shell`, `learning-kernel`, `upstream-dispatch`
 
 - L31 `hung preflight obeys the shared wall budget and cannot resume after late completion` → `chat-completions`, `routing-mesh`, `agent-orchestration`
 - L46 `resolved mode charges elapsed setup time and never restarts the clock` → `chat-completions`, `routing-mesh`, `agent-orchestration`
@@ -48,11 +50,13 @@ Covers: `chat-completions`, `routing-mesh`, `agent-orchestration`, `shared-contr
 - L70 `already-disconnected requests never start work; dispose removes client listener` → `chat-completions`, `routing-mesh`, `agent-orchestration`
 - L79 `cancellation bounds an uncooperative tool and prevents a second round` → `chat-completions`, `agent-orchestration`, `routing-mesh`
 - L91 `optional preflight cancels its local signal and clears its timer` → `chat-completions`, `routing-mesh`, `agent-orchestration`
-- L101 `keepalive does not extend the wall budget even when the source hangs` → `chat-completions`, `routing-mesh`, `shared-contracts`
-- L111 `SSE body cancellation aborts immediately during pending source next` → `chat-completions`, `routing-mesh`, `shared-contracts`
+- L101 `keepalive does not extend the wall budget even when the source hangs` → `chat-completions`, `wire-hygiene`, `routing-mesh`
+- L111 `SSE body cancellation aborts immediately during pending source next` → `chat-completions`, `wire-hygiene`, `pages-security`
 - L120 `buffered whitespace terminates with JSON budget error for hung generation` → `chat-completions`, `dashboard-shell`, `learning-kernel`
 - L130 `buffered early budget exhaustion is explicit 504 and successful results stay intact` → `chat-completions`, `learning-kernel`, `upstream-dispatch`
 - L139 `buffered cancellation clears whitespace timer and consumes late rejection` → `chat-completions`, `learning-kernel`, `upstream-dispatch`
-- L152 `successful SSE completes without cancellation error and clears lifetime` → `chat-completions`, `routing-mesh`, `shared-contracts`
+- L152 `successful SSE completes without cancellation error and clears lifetime` → `chat-completions`, `wire-hygiene`, `pages-security`
 - L159 `one shared wall budget replaces the per-mode deadlines: 1800s default, stale overrides inert` → `chat-completions`
 - L183 `the shared budget caps total wall time across continuations: no stacking` → `chat-completions`, `routing-mesh`, `agent-orchestration`
+- L219 `keepalive frames a generator error instead of ending silently` → `chat-completions`, `wire-hygiene`, `routing-mesh`
+- L232 `chatEventBody closes with a terminal frame on source error` → `chat-completions`, `wire-hygiene`, `pages-security`
