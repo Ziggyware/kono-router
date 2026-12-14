@@ -63,15 +63,3 @@
     bottom.textContent = `rows ${rows} · ${new Date().toLocaleTimeString()} · scroll ${Math.round(scrollY)} · page ${page}`;
   }, 2000);
 })();
-// Density layer 3: background data columns behind everything.
-(function density3() {
-  const bg = document.createElement("div");
-  bg.id = "cli-databg";
-  document.body.prepend(bg);
-  setInterval(() => {
-    const msgs = [...document.querySelectorAll("#thread .msg")];
-    const lines = msgs.slice(-40).map((n, i) =>
-      `${String(i).padStart(2, "0")} ${n.classList.contains("user") ? "USR" : "AST"} ${(n.textContent || "").length}ch ${(n.textContent || "").trim().slice(0, 90)}`);
-    bg.textContent = lines.join("\n");
-  }, 3000);
-})();
