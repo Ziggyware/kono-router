@@ -198,26 +198,35 @@ export function checkpointSaveTimeoutMs(readEnv: EnvReader = liveEnv): number {
   return timeoutSettingFrom(readEnv, "KONO_CHECKPOINT_SAVE_TIMEOUT_MS", CHECKPOINT_SAVE_TIMEOUT_MS);
 }
 
-/** How long a held model-proposed patch waits for the user's apply/reject
- *  decision before the gate rejects it safely (routes/chat/patch-gate.ts).
- *  Default 120s: long enough for a reader to scan a diff, far below the
- *  1800s run wall budget, and a timeout is a REJECT — a patch never lands
- *  on silence. The client is told the wait is bounded; the server never
- *  blocks a run past this waiting on a human. */
-export const PATCH_DECISION_TIMEOUT_MS = 120_000;
-export function patchDecisionMs(readEnv: EnvReader = liveEnv): number {
-  return timeoutSettingFrom(readEnv, "KONO_PATCH_DECISION_MS", PATCH_DECISION_TIMEOUT_MS, 600_000);
+/** Human-decision waits PARK by default (Dec 14: "the system shouldn't
+ *  timeout so easily" — a patch decision auto-rejected while the user was
+ *  reading the diff). Awaiting the human is never a hang to protect
+ *  against: the proposal/question is persisted, the run checkpoints, and
+ *  the card stays actionable across stream cuts, resumes and deploys.
+ *  0 = park indefinitely (the default); a positive env value opts back
+ *  into a bounded wait. Timeouts in this module protect against hung
+ *  PROVIDERS/tools (fail over / abort); they never discard user work or
+ *  user decisions. See docs/timeouts.md for the full audit. */
+export function parkSettingFrom(readEnv: EnvReader, name: string, max: number): number {
+  const raw = readEnv(name);
+  if (!raw?.trim()) return 0;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return n === 0 ? 0 : Math.min(max, Math.max(1, Math.round(n)));
 }
 
-/** How long an ask_user question waits for the human's answer before the
- *  run resumes with an explicit timed-out tool result
- *  (routes/chat/ask-user-gate.ts). Default 300s: a person may need to
- *  read, think, or switch back to the phone; still far below the 1800s
- *  run wall budget, and the wait NEVER hangs forever — expiry is a real
- *  tool result the model must plan around, not silence. */
-export const ASK_USER_TIMEOUT_MS = 300_000;
+export const PATCH_DECISION_TIMEOUT_MS = 0;
+export function patchDecisionMs(readEnv: EnvReader = liveEnv): number {
+  return parkSettingFrom(readEnv, "KONO_PATCH_DECISION_MS", 7 * 24 * 60 * 60_000);
+}
+
+/** ask_user wait: parks indefinitely by default (0), same rule as patch
+ *  decisions. A positive KONO_ASK_USER_MS opts into expiry (cap raised
+ *  from 900s to 7 days); expiry then resolves as an explicit timed-out
+ *  tool result, never as an answer. */
+export const ASK_USER_TIMEOUT_MS = 0;
 export function askUserMs(readEnv: EnvReader = liveEnv): number {
-  return timeoutSettingFrom(readEnv, "KONO_ASK_USER_MS", ASK_USER_TIMEOUT_MS, 900_000);
+  return parkSettingFrom(readEnv, "KONO_ASK_USER_MS", 7 * 24 * 60 * 60_000);
 }
 
 // --- Attempt kill floor / ceiling -------------------------------------------

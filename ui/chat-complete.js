@@ -301,6 +301,16 @@ async function complete(resumeRunId = null) {
       await attempt([...body.messages, { role: "assistant", content: m.content }, { role: "user", content: "Continue exactly where the output stopped. Output only the missing suffix, without repeating text or adding a preamble. Do not execute or repeat tools." }], true);
     }
   } catch (e) {
+    if (e?.waiting === "patch_pending" && typeof ChatPatchGate !== "undefined") {
+      for (const p of e.patchProposals ?? []) {
+        ChatPatchGate.onProposal(m, { run_id: e.runId, round: p.round, proposal: p.proposal, timeout_ms: 0 });
+      }
+    }
+    if (e?.waiting === "question_pending" && typeof ChatQuestionGate !== "undefined") {
+      for (const q of e.questions ?? []) {
+        ChatQuestionGate.onQuestion(m, { run_id: e.runId, question: q });
+      }
+    }
     if (e?.parked) {
       // Parked, not failed: checkpoint durable, one-tap Resume on the
       // failure card (k.parkedResume), task panel shows parked state.

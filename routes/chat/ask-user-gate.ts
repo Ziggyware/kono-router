@@ -137,7 +137,8 @@ export async function openQuestion(opts: {
     kind: args.kind ?? (args.options ? "choice" : "free_text"),
     status: "pending",
     createdAt: now,
-    expiresAt: now + (opts.timeoutMs ?? askUserMs()),
+    // 0 = park indefinitely (default); never expires on silence.
+    expiresAt: (opts.timeoutMs ?? askUserMs()) > 0 ? now + (opts.timeoutMs ?? askUserMs()) : 0,
   };
   const key = questionKey(opts.runId, opts.call.id);
   const existing = await kv.get(key);
@@ -188,7 +189,7 @@ export async function answerQuestion(opts: {
       return { ok: false, code: "question_already_resolved", record };
     }
     const now = opts.now ?? Date.now();
-    const expired = now >= record.expiresAt;
+    const expired = record.expiresAt > 0 && now >= record.expiresAt;
     const next: QuestionRecord = expired
       ? { ...record, status: "timed_out", resolvedAt: now }
       : {
@@ -261,11 +262,11 @@ export async function waitForAnswer(
     opts.signal?.throwIfAborted();
     const record = await readQuestion(runId, callId).catch(() => null);
     if (record && record.status !== "pending") return record;
-    if (record && Date.now() >= record.expiresAt) {
+    if (record && record.expiresAt > 0 && Date.now() >= record.expiresAt) {
       const expired = await expireQuestion(runId, callId);
       if (expired) return expired;
     }
-    const remaining = record ? Math.max(0, record.expiresAt - Date.now()) : pollMs;
+    const remaining = record && record.expiresAt > 0 ? Math.max(0, record.expiresAt - Date.now()) : pollMs;
     await Promise.race([
       new Promise<void>((resolve) => setTimeout(resolve, Math.min(pollMs, Math.max(5, remaining)))),
       aborted,

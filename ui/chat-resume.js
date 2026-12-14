@@ -23,7 +23,7 @@ function konoResumeCause(status, html, code) {
 function konoResumeCauseWords(cause) {
   return {
     "host-restart": "host restarting (deploy)",
-    "rate-limit": "host busy; waiting to resume",
+    "rate-limit": "rate limited by the host edge",
     network: "network error reaching the router",
     claimed: "run still held by the cut connection",
     server: "router error",
@@ -39,6 +39,24 @@ function konoResumeBackoffMs(attempt, retryAfterSec, rand = Math.random) {
     ? Math.min(retryAfterSec * 1000, 120000)
     : 0;
   return Math.max(jittered, floor);
+}
+/** Run is parked awaiting the human (patch decision / answer): resume
+ *  returned 409 patch_pending|question_pending carrying the exact card.
+ *  Not a failure — restore the card, park, decide, then resume. */
+class KonoResumeWaiting extends Error {
+  constructor(runId, code, payload) {
+    super(code === "patch_pending"
+      ? `Run ${runId} is waiting for your patch decision — the patch is parked, never auto-rejected. Decide on the card, then press Resume.`
+      : `Run ${runId} is waiting for your answer — the question is parked. Answer on the card, then press Resume.`);
+    this.name = "KonoResumeWaiting";
+    this.parked = true;
+    this.waiting = code;
+    this.runId = runId;
+    this.cause = code;
+    this.attempts = 0;
+    this.patchProposals = payload?.patch_proposals ?? [];
+    this.questions = payload?.questions ?? [];
+  }
 }
 class KonoResumeParked extends Error {
   constructor(runId, cause, attempts) {
@@ -70,6 +88,14 @@ async function konoResumeFetch(opts) {
     windowMs = KONO_RESUME_WINDOW_MS, signal,
   } = opts;
   const started = now();
+  // Time spent waiting on a known-down host / edge 429 does not burn
+  // the park window: the window bounds OUR retrying, not the host's
+  // downtime. excludedMs accumulates those waits + health-gate polls.
+  let excludedMs = 0;
+  // Backstop: exclusion is capped at one extra window, so a host that
+  // flaps forever still parks (checkpoint intact) instead of looping.
+  const exclude = (ms) => { excludedMs = Math.min(windowMs, excludedMs + ms); };
+  const elapsed = () => now() - started - excludedMs;
   let attempt = 0;
   let lastCause = "network";
   const wait = async (ms) => {
@@ -99,6 +125,10 @@ async function konoResumeFetch(opts) {
       if (!html && res.status === 409) {
         const peek = await res.clone().json().catch(() => ({}));
         code = peek?.error?.code ?? "";
+        if (code === "patch_pending" || code === "question_pending") {
+          onState?.({ state: "parked", runId, cause: code, attempts: attempt });
+          throw new KonoResumeWaiting(runId, code, peek);
+        }
         if (code !== "run_claimed" && code !== "run_resuming") return res;
       } else if (!KONO_RESUME_TRANSIENT.includes(res.status)) {
         return res;
@@ -108,29 +138,29 @@ async function konoResumeFetch(opts) {
     lastCause = cause;
     const retryAfterSec = res ? Number(res.headers?.get?.("retry-after")) : NaN;
     if (res) await res.body?.cancel().catch(() => {});
-    const elapsed = now() - started;
     const waitMs = cause === "claimed"
       ? Math.max(15000, konoResumeBackoffMs(attempt - 1, retryAfterSec, rand))
       : konoResumeBackoffMs(attempt - 1, retryAfterSec, rand);
-    if (elapsed + waitMs > windowMs) {
+    const hostDown = cause === "host-restart" || cause === "rate-limit";
+    // Park check uses effective elapsed (host-down waits excluded,
+    // capped): a flapping host gets up to 2x window, never infinity.
+    if (elapsed() + (hostDown ? 0 : waitMs) > windowMs) {
       onState?.({ state: "parked", runId, cause: lastCause, attempts: attempt });
       throw new KonoResumeParked(runId, lastCause, attempt);
     }
     onState?.({ state: "resuming", runId, attempt, nextInMs: waitMs, cause });
     await wait(waitMs);
+    if (hostDown) exclude(waitMs);
     if (signal?.aborted) throw signal.reason;
     // Health gate: after a host restart, do not spend a resume attempt
     // until lite health answers — poll within the remaining window.
     if (cause === "host-restart" && healthProbe) {
       while (!(await healthProbe().catch(() => false))) {
-        const left = windowMs - (now() - started);
-        if (left <= 0) {
-          onState?.({ state: "parked", runId, cause: lastCause, attempts: attempt });
-          throw new KonoResumeParked(runId, lastCause, attempt);
-        }
-        const probeWait = Math.min(5000, left);
+        // Host still down: polling does not burn the park window.
+        const probeWait = 5000;
         onState?.({ state: "resuming", runId, attempt, nextInMs: probeWait, cause });
         await wait(probeWait);
+        exclude(probeWait);
         if (signal?.aborted) throw signal.reason;
       }
     }

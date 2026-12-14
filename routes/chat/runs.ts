@@ -12,7 +12,8 @@ import {
 } from "./checkpoint.ts";
 import { claimRunCheckpoint, reconcileRunCheckpoint, releaseRunClaim, resumeMessages } from "./checkpoint-resume.ts";
 import { boundedResumeStep, internalResumeCall, resumeFailure, tryAcquireResumeLock } from "./resume-guard.ts";
-import { recordPatchDecision } from "./patch-gate.ts";
+import { decidePatchProposal, publicPatchProposal } from "./patch-gate.ts";
+import { ownerPatchProposals, pendingPatchCards, settleDecidedPatches } from "./patch-resume.ts";
 import {
   expireQuestion,
   listRunQuestions,
@@ -78,6 +79,7 @@ function danglingCalls(messages: unknown[]): PendingToolCall[] {
 export function buildResumeMessages(
   cp: RunCheckpoint,
   resolvedQuestions?: Map<string, QuestionRecord>,
+  patchResults?: Map<string, { name: string; content: string }>,
 ): ResumeMessages {
   const { messages: verbatim, pending: recorded } = resumeMessages(cp);
   const messages = verbatim as AnyMessage[];
@@ -90,12 +92,15 @@ export function buildResumeMessages(
       injected.set(p.id, record);
     }
   }
+  const patchInjected = new Map(dangling.filter((p) => patchResults?.has(p.id))
+    .map((p) => [p.id, patchResults!.get(p.id)!]));
+  const settled = (id: string) => injected.has(id) || patchInjected.has(id);
   const pending: PendingToolCall[] = [
-    ...recorded.filter((p) => !injected.has(p.id)),
-    ...dangling.filter((p) => !injected.has(p.id)),
+    ...recorded.filter((p) => !settled(p.id)),
+    ...dangling.filter((p) => !settled(p.id)),
   ];
   const danglingIds = new Set(
-    dangling.filter((p) => !injected.has(p.id)).map((p) => p.id),
+    dangling.filter((p) => !settled(p.id)).map((p) => p.id),
   );
   // Strip dangling tool_calls from assistant messages (checkpoint stays verbatim).
   for (const m of messages) {
@@ -104,7 +109,7 @@ export function buildResumeMessages(
     if (kept.length === 0) delete m.tool_calls;
     else m.tool_calls = kept;
   }
-  if (injected.size > 0) {
+  if (injected.size > 0 || patchInjected.size > 0) {
     const withResults: AnyMessage[] = [];
     for (const m of messages) {
       withResults.push(m);
@@ -119,6 +124,8 @@ export function buildResumeMessages(
             content: questionResultContent(record),
           });
         }
+        const patch = patchInjected.get(String(t?.id ?? ""));
+        if (patch) withResults.push({ role: "tool", tool_call_id: String(t?.id ?? ""), name: patch.name, content: patch.content });
       }
     }
     messages.length = 0;
@@ -268,6 +275,7 @@ export function registerChatRuns() {
       run: summary,
       persistent: checkpointPersistence().persistent,
       storage: checkpointPersistence(),
+      patch_proposals: (await ownerPatchProposals(id, owner)).map(publicPatchProposal),
     };
     if (c.req.query("full") === "1") {
       const cp = await loadRunCheckpoint(id);
@@ -311,7 +319,7 @@ export function registerChatRuns() {
     }
     let questions = await boundedResumeStep("list questions", listRunQuestions(id));
     if (summary0.status !== "completed") {
-      const live = questions.filter((q) => q.status === "pending" && Date.now() < q.expiresAt);
+      const live = questions.filter((q) => q.status === "pending" && (q.expiresAt === 0 || Date.now() < q.expiresAt));
       if (live.length > 0) {
         releaseLock(); releaseLock = null;
       return c.json({
@@ -324,6 +332,14 @@ export function registerChatRuns() {
         if (q.status === "pending") await expireQuestion(id, q.callId);
       }
       questions = await boundedResumeStep("list questions", listRunQuestions(id));
+    }
+    const proposals = await boundedResumeStep("list patch proposals", ownerPatchProposals(id, owner));
+    const pendingPatch = summary0.status !== "completed" ? pendingPatchCards(proposals) : [];
+    if (pendingPatch.length > 0) {
+      releaseLock(); releaseLock = null;
+      return c.json({ error: { message: "Run is waiting for your patch decision", code: "patch_pending" },
+        patch_proposals: pendingPatch,
+        hint: "Decide via patch-decision, then resume. Parked, never auto-rejected." }, 409, JSON_HEADERS);
     }
     const claimed = await boundedResumeStep("claim run", claimRunCheckpoint(id, owner));
     if (claimed === null) {
@@ -348,9 +364,11 @@ export function registerChatRuns() {
         run: summary,
       }, 409, JSON_HEADERS);
     }
+    const patchResults = await settleDecidedPatches(c, id, cp.model, proposals);
     const { messages, pending, byteOffset } = buildResumeMessages(
       cp,
       new Map(questions.map((q) => [q.callId, q])),
+      patchResults,
     );
     const requestedMax = typeof body.maxTokens === "number"
       ? body.maxTokens
@@ -511,7 +529,7 @@ export function registerChatRuns() {
     // (routes/chat/patch-gate.ts waitPatchDecision polls this KV record).
     // A decision for an already-decided call is overwritten — the latest
     // word wins, and the loop only reads it once.
-    await recordPatchDecision(id, callId, decision);
+    await decidePatchProposal(id, callId, decision);
     return c.json({ ok: true, run_id: id, call_id: callId, decision }, 200, JSON_HEADERS);
   });
 

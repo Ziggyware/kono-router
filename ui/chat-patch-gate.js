@@ -23,7 +23,7 @@ const ChatPatchGate = (() => {
   }
   function decisionLabel(state) {
     switch (state) {
-      case 'pending': return 'Awaiting your decision';
+      case 'pending': return 'Waiting for your patch decision — parked, never auto-rejected';
       case 'sending': return 'Sending decision…';
       case 'applied': return 'Applied';
       case 'rejected': return 'Rejected by you';
@@ -44,7 +44,7 @@ const ChatPatchGate = (() => {
     const entry = {
       callId: p.callId, name: p.name ?? 'fs_patch', path: p.path ?? '',
       diff: typeof p.diff === 'string' ? p.diff : '', changed: p.changed === true,
-      created: p.created === true, runId: frame.run_id ?? '', timeoutMs: frame.timeout_ms ?? 120000,
+      created: p.created === true, runId: frame.run_id ?? '', timeoutMs: frame.timeout_ms ?? 0,
       state: 'pending',
     };
     if (at < 0) list.push(entry);

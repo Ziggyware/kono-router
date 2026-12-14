@@ -23,7 +23,9 @@ import type { PendingToolCall, RunStatus } from "./checkpoint.ts";
 import { toolRoundDisplay } from "./tool-display.ts";
 import { toolCallView } from "../../tool-plane/call-parser.ts";
 import {
+  consumePatchProposal,
   mergeGatedOutcome,
+  openPatchProposal,
   partitionPatchCalls,
   patchGateEnabled,
   previewPatchCalls,
@@ -110,11 +112,29 @@ export async function* runStreamToolRound(opts: {
   // the real error; a decision timeout rejects safely.
   const gatedDecisions = new Map<string, PatchDecision>();
   let executableCalls = roundCalls;
+  let assistantPushed = false;
+  let outcomePushed = false;
   if (patchGateEnabled(opts.body)) {
     const { patch } = partitionPatchCalls(roundCalls.map((call) => ({ ...toolCallView(call), id: call.id })).filter((call) => mineIds.has(call.id)));
     if (patch.length > 0) {
       state.runPhase = "awaiting_patch";
       const previews = await state.lifetime.wait(async () => (previewPatchCalls(patch, { caps: gateCaps, signal: master.signal })));
+      // Persist proposals + checkpoint the dangling calls BEFORE the
+      // card shows, so a stream cut/resume/deploy restores the exact
+      // card (diff + decision state) instead of auto-rejecting it.
+      const held = patch.filter((call) => previews.has(call.id));
+      if (held.length > 0) {
+        for (const call of held) {
+          await state.lifetime.wait(async () => openPatchProposal({
+            runId: state.runId, owner: state.owner, round: toolRound + 1,
+            call, proposal: previews.get(call.id)!,
+          })).catch(() => null);
+        }
+        opts.messages.push({ role: "assistant", content: opts.streamedText || null, tool_calls: roundCalls } as unknown as { role: string; content: unknown });
+        assistantPushed = true;
+        const saved = await opts.checkpointNow("running", { streamedText: "", force: true });
+        if (saved.ok) yield opts.checkpointFrame("checkpoint", saved.seq, "");
+      }
       for (const call of patch) {
         const proposal: PatchProposal | undefined = previews.get(call.id);
         if (!proposal) { gatedDecisions.set(call.id, "apply"); continue; }
@@ -128,6 +148,9 @@ export async function* runStreamToolRound(opts: {
         });
         const waited = await state.lifetime.wait(async () => (waitPatchDecision(state.runId, call.id, { signal: master.signal })));
         gatedDecisions.set(call.id, waited.decision);
+        // Claim execution/injection exactly once (resume does the same
+        // when the stream died before the decision).
+        await consumePatchProposal(state.runId, call.id).catch(() => null);
         root.event("patch_decision", { call_id: call.id, name: call.name, path: proposal.path, decision: waited.decision, timed_out: waited.timedOut });
         yield opts.status({
           type: "patch_decision",
@@ -194,11 +217,13 @@ export async function* runStreamToolRound(opts: {
   // checkpointed prefix (assistant tool_calls + executed results, with
   // the ask_user call dangling) is exactly what a post-restart resume
   // needs to inject the answer against the same call id.
-  let assistantPushed = false;
   if (heldQuestions.size > 0) {
-    opts.messages.push({ role: "assistant", content: opts.streamedText || null, tool_calls: roundCalls } as unknown as { role: string; content: unknown });
+    if (!assistantPushed) {
+      opts.messages.push({ role: "assistant", content: opts.streamedText || null, tool_calls: roundCalls } as unknown as { role: string; content: unknown });
+      assistantPushed = true;
+    }
     for (const m of outcome.messages) opts.messages.push(m);
-    assistantPushed = true;
+    outcomePushed = true;
     const saved = await opts.checkpointNow("running", { streamedText: "", force: true });
     if (saved.ok) yield opts.checkpointFrame("checkpoint", saved.seq, "");
     const resolved = new Map<string, QuestionRecord>();
@@ -219,7 +244,7 @@ export async function* runStreamToolRound(opts: {
             options: record.options,
             kind: record.kind,
             expires_at: record.expiresAt,
-            timeout_ms: Math.max(0, record.expiresAt - Date.now()),
+            timeout_ms: record.expiresAt > 0 ? Math.max(0, record.expiresAt - Date.now()) : 0,
           },
         });
         record = await state.lifetime.wait(async () =>
@@ -251,6 +276,8 @@ export async function* runStreamToolRound(opts: {
     roundSpan.end("ok", { executed: outcome.executed.length, failures: outcome.executed.filter((e) => !e.ok).length });
     if (!assistantPushed) {
       opts.messages.push({ role: "assistant", content: opts.streamedText || null, tool_calls: roundCalls } as unknown as { role: string; content: unknown });
+    }
+    if (!outcomePushed) {
       for (const m of outcome.messages) opts.messages.push(m);
     }
     toolRound += 1;

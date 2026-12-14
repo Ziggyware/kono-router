@@ -22,7 +22,7 @@ export function publicQuestion(r: QuestionRecord) {
     kind: r.kind, status: r.status,
     ...(r.status === "answered" ? { answer: r.answer ?? "" } : {}),
     expires_at: r.expiresAt,
-    timeout_ms: Math.max(0, r.expiresAt - Date.now()),
+    timeout_ms: r.expiresAt > 0 ? Math.max(0, r.expiresAt - Date.now()) : 0,
   };
 }
 
@@ -83,7 +83,7 @@ export function registerQuestionEndpoints() {
     }
     const questions = await listRunQuestions(id);
     for (const q of questions) {
-      if (q.status === "pending" && Date.now() >= q.expiresAt) {
+      if (q.status === "pending" && q.expiresAt > 0 && Date.now() >= q.expiresAt) {
         await expireQuestion(id, q.callId);
       }
     }
