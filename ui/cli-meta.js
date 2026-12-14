@@ -53,3 +53,11 @@
     document.querySelectorAll("#thread .is-err").forEach((e) => e.classList.add("anomaly-glow"));
   }, 2500);
 })();
+// Chat reliability: draft autosave + send guard.
+(function reliability() {
+  const input = document.querySelector("#cinput");
+  if (!input) return;
+  input.value = localStorage.getItem("kono-draft") || input.value;
+  input.addEventListener("input", () => localStorage.setItem("kono-draft", input.value));
+  document.querySelector("#csend")?.addEventListener("click", () => localStorage.removeItem("kono-draft"));
+})();
