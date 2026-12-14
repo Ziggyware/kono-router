@@ -38,6 +38,16 @@ let userStopped = false;
 // kono_builder for the server's deterministic builder policy. Length-
 // continuation state rides on the object; complete() clears the slot at once.
 let builderReq = null;
+// The checkpoint does not store turn options; re-send them with the
+// resume POST so an Expand/Build resume keeps its modes/tools/rounds/
+// gate instead of continuing tool-less (live 2026-12-13).
+function resumeOptionsBody(body) {
+  const out = { stream: true };
+  for (const [k, v] of Object.entries(body ?? {})) {
+    if (k.startsWith("kono_") || k === "tools" || k === "reasoning_effort" || k === "temperature") out[k] = v;
+  }
+  return out;
+}
 async function complete(resumeRunId = null) {
   const breq = builderReq; builderReq = null;
   userStopped = false;
@@ -134,7 +144,7 @@ async function complete(resumeRunId = null) {
     // One-tap resume from the failure card: first attempt posts to the
     // run-resume endpoint instead of replaying the prompt.
     const res = resumeRunId && !continuing
-      ? await chatRequest(`/v1/chat/runs/${encodeURIComponent(resumeRunId)}/resume`, { method: "POST", body: { stream: true }, signal: controller.signal, raw: true })
+      ? await chatRequest(`/v1/chat/runs/${encodeURIComponent(resumeRunId)}/resume`, { method: "POST", body: resumeOptionsBody(body), signal: controller.signal, raw: true })
       : await chatRequest("/v1/chat/completions", { method: "POST", body: { ...body, messages: wireMessages, ...(continuing ? { tools: [], kono_tools: false, kono_builder: false, tool_choice: "none", kono_gate: "off" } : {}) }, signal: controller.signal, raw: true });
     activity.signalAt = performance.now();
     progress(stream ? 'Waiting for router updates' : 'Waiting for buffered response');
@@ -142,7 +152,9 @@ async function complete(resumeRunId = null) {
     k.trace = (res.headers.get("traceparent") ?? "").split("-")[1] ?? "";
     if (isHtmlResponse(res)) {
       await res.body?.cancel().catch(() => {});
-      throw new Error(res.ok ? "Router URL returned an HTML page, not the chat API — check Connection settings" : `HTTP ${res.status}: router returned an HTML error page`);
+      throw new Error(res.ok ? "Router URL returned an HTML page, not the chat API — check Connection settings"
+        : res.status === 429 ? "Rate limited (HTTP 429 from the host, before the router answered). Wait a minute and retry."
+        : `HTTP ${res.status}: router returned an HTML error page — likely a host restart; retry.`);
     }
     if (!res.ok) {
       const j = await res.json().catch(() => ({}));
@@ -199,22 +211,35 @@ async function complete(resumeRunId = null) {
         pendingResume = null;
         progress(`Resuming checkpointed run ${runId} (${resumeRounds}/${maxResumes})`);
         repaint();
-        let rres;
-        try {
-          rres = await chatRequest(`/v1/chat/runs/${encodeURIComponent(runId)}/resume`, { method: "POST", body: { stream: true }, signal: controller.signal, raw: true });
-        } catch (e) {
-          throw new Error(`Resume of run ${runId} failed: ${e?.message || e}`);
-        }
-        if (isHtmlResponse(rres)) { await rres.body?.cancel().catch(() => {}); throw new Error(`Resume of run ${runId} failed: router returned an HTML error page`); }
-        if (!rres.ok && rres.status === 409 && resumeRounds < maxResumes) {
-          // Dying stream may still hold the run claim; wait and re-resume
-          // through the bounded loop instead of failing the turn.
+        // Transient resume failures (host restart/deploy 502, store
+        // timeout 503, rate-limit 429, HTML error page, network cut)
+        // retry with backoff WITHOUT consuming a resume round — the
+        // checkpoint is durable, only the transport hiccuped. A live
+        // claim (409) waits the same way. Only a real refusal fails.
+        let rres = null;
+        for (let transient = 0; ; transient++) {
+          try {
+            rres = await chatRequest(`/v1/chat/runs/${encodeURIComponent(runId)}/resume`, { method: "POST", body: resumeOptionsBody(body), signal: controller.signal, raw: true });
+          } catch (e) {
+            if (controller.signal.aborted || transient >= 3) throw new Error(`Resume of run ${runId} failed: ${e?.message || e}`);
+            progress(`Resume connection cut; retrying (${transient + 1}/3)…`); repaint();
+            await new Promise((r) => setTimeout(r, [2000, 5000, 10000][transient]));
+            continue;
+          }
+          const html = isHtmlResponse(rres);
+          const retryable = html || rres.status === 409 || rres.status === 429 || rres.status >= 500;
+          if (rres.ok || !retryable || transient >= 3) break;
           await rres.body?.cancel().catch(() => {});
-          await new Promise((r) => setTimeout(r, 2000));
-          pendingResume = runId;
-          continue;
+          progress(rres.status === 429
+            ? `Rate limited; waiting to resume (${transient + 1}/3)…`
+            : `Resume hit HTTP ${rres.status}; retrying (${transient + 1}/3)…`);
+          repaint();
+          await new Promise((r) => setTimeout(r, [2000, 5000, 10000][transient]));
         }
-        if (!rres.ok) { const rj = await rres.json().catch(() => ({})); throw new Error(`Resume of run ${runId} failed (HTTP ${rres.status}): ${cleanErrorText(rj?.error?.message) || "run resume failed"}`); }
+        if (isHtmlResponse(rres)) { await rres.body?.cancel().catch(() => {}); throw new Error(rres.status === 429
+          ? `Resume of run ${runId} is rate limited (HTTP 429 from the host). Wait a minute, then press Resume — the checkpoint is saved.`
+          : `Resume of run ${runId} failed: router returned an HTML error page (HTTP ${rres.status}) — likely a host restart; press Resume to try again.`); }
+        if (!rres.ok) { const rj = await rres.json().catch(() => ({})); throw new Error(`Resume of run ${runId} failed (HTTP ${rres.status}): ${cleanErrorText(rj?.error?.message) || cleanErrorText(rj?.error?.code) || "no error detail from router — press Resume to retry"}`); }
         if ((rres.headers.get("content-type") ?? "").includes("application/json")) {
           const rj = await rres.json();
           if (rj.error) throw new Error(`Resume of run ${runId} failed: ${cleanErrorText(rj.error.message)}`);

@@ -62,6 +62,37 @@ import { parseStructuredToolCall } from "../../tool-plane/call-parser.ts";
 
 const JSON_HEADERS = { "Content-Type": "application/json" };
 
+/** Pre-stream resume work (KV reads, claim) must fail fast with a real
+ *  JSON error — never hang silently until the host proxy answers with a
+ *  bare HTML/plain 502 the client cannot explain (live 2026-12-13). */
+const RESUME_STEP_TIMEOUT_MS = 10_000;
+async function boundedResumeStep<T>(label: string, op: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      op,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error(`resume step "${label}" timed out after ${RESUME_STEP_TIMEOUT_MS}ms (checkpoint store slow or unreachable)`)),
+          RESUME_STEP_TIMEOUT_MS,
+        );
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function resumeFailure(c: { json: (b: unknown, s: number, h: Record<string, string>) => Response }, err: unknown): Response {
+  const message = err instanceof Error ? err.message : String(err);
+  const timedOut = /timed out/.test(message);
+  return c.json(
+    { error: { message: `Resume failed: ${message}`, code: timedOut ? "resume_store_timeout" : "resume_failed", retryable: true } },
+    timedOut ? 503 : 502,
+    JSON_HEADERS,
+  );
+}
+
 export interface ResumeMessages {
   messages: unknown[];
   pending: PendingToolCall[];
@@ -350,6 +381,7 @@ export function registerChatRuns() {
   });
 
   honoApp.post("/v1/chat/runs/:id/resume", async (c) => {
+    try {
     const id = c.req.param("id");
     const owner = await ownerKey(c);
     const body = await c.req.json().catch(() => ({})) as {
@@ -365,11 +397,11 @@ export function registerChatRuns() {
     // reload); answer it, then resume injects the outcome. Expired
     // pending questions resolve to timed_out here so resume proceeds
     // with that explicit result instead of hanging on a dead question.
-    const summary0 = await loadRunSummary(id);
+    const summary0 = await boundedResumeStep("load run summary", loadRunSummary(id));
     if (!summary0 || summary0.owner !== owner) {
       return c.json({ error: { message: "Run not found", code: "run_not_found" } }, 404, JSON_HEADERS);
     }
-    let questions = await listRunQuestions(id);
+    let questions = await boundedResumeStep("list questions", listRunQuestions(id));
     if (summary0.status !== "completed") {
       const live = questions.filter((q) => q.status === "pending" && Date.now() < q.expiresAt);
       if (live.length > 0) {
@@ -382,9 +414,9 @@ export function registerChatRuns() {
       for (const q of questions) {
         if (q.status === "pending") await expireQuestion(id, q.callId);
       }
-      questions = await listRunQuestions(id);
+      questions = await boundedResumeStep("list questions", listRunQuestions(id));
     }
-    const claimed = await claimRunCheckpoint(id, owner);
+    const claimed = await boundedResumeStep("claim run", claimRunCheckpoint(id, owner));
     if (claimed === null) {
       return c.json({ error: { message: "Run not found", code: "run_not_found" } }, 404, JSON_HEADERS);
     }
@@ -412,7 +444,16 @@ export function registerChatRuns() {
       ? body.max_tokens
       : undefined;
     const stream = body.mode === "buffered" || body.stream === false ? false : true;
+    // The checkpoint does not store the turn's options; the client
+    // re-sends them with the resume POST. Without this an Expand/Build
+    // resume continued tool-less with default rounds/gate (live
+    // 2026-12-13). Whitelist only kono_* policy keys + tools/sampling.
+    const carried: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(body as Record<string, unknown>)) {
+      if (k.startsWith("kono_") || k === "tools" || k === "reasoning_effort" || k === "temperature") carried[k] = v;
+    }
     const completionBody = {
+      ...carried,
       model: cp.model ?? DEFAULT_MODEL_ID,
       messages,
       stream,
@@ -453,8 +494,25 @@ export function registerChatRuns() {
     const contentType = inner.headers.get("content-type") ?? "";
     if (inner.status !== 200 || !inner.body || !contentType.includes("text/event-stream")) {
       // The continuation did not come back as SSE (degraded JSON, 429,
-      // 401…): pass it through untouched rather than faking a stream.
-      return new Response(inner.body, { status: inner.status, headers: inner.headers });
+      // 401…): pass JSON through, but never a bare/HTML body — the
+      // client must always get a real error.message (live 2026-12-13:
+      // "(HTTP 502): run resume failed" explained nothing).
+      const text = await inner.text().catch(() => "");
+      try {
+        const parsed = JSON.parse(text) as Record<string, unknown>;
+        const err = parsed.error as Record<string, unknown> | undefined;
+        if (inner.status === 200 || (err && typeof err.message === "string" && err.message)) {
+          return c.json(parsed, inner.status as 200, JSON_HEADERS);
+        }
+        throw new Error("no error message");
+      } catch {
+        const snippet = text.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 240);
+        return c.json(
+          { error: { message: snippet || `Resume continuation failed (HTTP ${inner.status})`, code: "resume_continuation_failed", retryable: inner.status === 429 || inner.status >= 500 } },
+          inner.status as 502,
+          JSON_HEADERS,
+        );
+      }
     }
     const encoder = new TextEncoder();
     const reader = inner.body.getReader();
@@ -479,6 +537,9 @@ export function registerChatRuns() {
     const headers = new Headers(inner.headers);
     headers.set("content-type", "text/event-stream");
     return new Response(streamBody, { status: 200, headers });
+    } catch (err) {
+      return resumeFailure(c, err);
+    }
   });
 
   honoApp.post("/v1/chat/runs/:id/patch-decision", async (c) => {
