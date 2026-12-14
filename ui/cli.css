@@ -148,3 +148,6 @@ a:hover, button:hover { color:var(--agent); }
 #thread .msg, #thread .msg:hover { opacity:1 !important; }
 #thread .msg.user { text-align:left; margin-left:0; max-width:100%; }
 #thread .msg:empty, #thread .bubble:empty { display:none; }
+#thread .msg { display:block !important; }
+#thread .msg * { max-width:100%; }
+#thread .msg .bubble, #thread .msg [class*="bubble"] { margin:0 !important; float:none !important; }
