@@ -358,7 +358,7 @@
 .kit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 7px; }
 .kit-card {
   display: flex !important; align-items: center; gap: 10px; min-width: 0;
-  padding: 10px 11px !important; border: 1px solid var(--line) !important; border-radius: 11px !important;
+  padding: 10px 11px !important; border: 1px solid var(--line) !important; border-radius: 1px !important;
   background: linear-gradient(160deg, var(--bg-2), var(--bg-3)) !important;
   color: var(--fg) !important; text-align: left; cursor: pointer;
   transition: border-color .15s, transform .12s, background .15s;
@@ -377,7 +377,7 @@
 .kit-banner {
   width: 100%; display: flex !important; align-items: center; gap: 10px;
   padding: 10px 12px !important; margin-bottom: 8px;
-  border: 1px solid var(--acc-line) !important; border-radius: 11px !important;
+  border: 1px solid var(--acc-line) !important; border-radius: 1px !important;
   background: linear-gradient(120deg, var(--acc-soft), transparent 70%), var(--bg-2) !important;
   color: var(--fg) !important; text-align: left; cursor: pointer;
 }
@@ -655,12 +655,12 @@
     padding: 6px max(10px, env(safe-area-inset-right)) 6px max(12px, env(safe-area-inset-left));
   }
   .wsp-fsearch {
-    height: 42px; border: 1px solid var(--line); border-radius: 11px; background: var(--bg-2); padding: 0 10px;
+    height: 42px; border: 1px solid var(--line); border-radius: 1px; background: var(--bg-2); padding: 0 10px;
   }
   .wsp-fsearch svg { width: 15px; height: 15px; }
   .wsp-fsearch input { font-size: 16px !important; font-family: var(--sans) !important; }
   .wsp-files-bar .wsp-icon-btn {
-    width: 42px; height: 42px; border: 1px solid var(--line) !important; border-radius: 11px !important;
+    width: 42px; height: 42px; border: 1px solid var(--line) !important; border-radius: 1px !important;
     background: var(--bg-2);
   }
   .wsp-files-bar .wsp-icon-btn svg { width: 16px; height: 16px; }
@@ -771,9 +771,9 @@
   /* --- Tools panel --- */
   #wsp[data-mtab="tools"] #wsp-kit { display: flex !important; position: static; inset: auto; backdrop-filter: none; }
   .wsp-kit-head { padding: 9px 12px; gap: 8px; }
-  .wsp-kit-head .wsp-fsearch { height: 40px; border-radius: 11px; }
+  .wsp-kit-head .wsp-fsearch { height: 40px; border-radius: 1px; }
   .wsp-kit-head .wsp-fsearch input { font-size: 16px !important; }
-  .wsp-kit-head .wsp-icon-btn { width: 40px; height: 40px; border-radius: 11px !important; }
+  .wsp-kit-head .wsp-icon-btn { width: 40px; height: 40px; border-radius: 1px !important; }
   .wsp-kit-scroll { padding: 10px 14px 28px; }
   .kit-cats { gap: 6px; padding-bottom: 12px; }
   .kit-cats button { min-height: 34px; padding: 6px 13px !important; font-size: 12px !important; }
