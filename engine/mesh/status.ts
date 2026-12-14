@@ -40,6 +40,12 @@ export async function buildHealthLite(): Promise<Json> {
     memory_mb: Math.round(Deno.memoryUsage().rss / 1048576),
     heap_mb: Math.round(Deno.memoryUsage().heapUsed / 1048576),
     uptime_s: Math.round(performance.now() / 1000),
+    telemetry: {
+      tool_calls: toolPlaneTotals().calls,
+      tool_errors: toolPlaneTotals().errors,
+      tool_repairs: toolPlaneTotals().repairs,
+      providers_active: (await activeProviderList().catch(() => [])).length,
+    },
   };
 }
 
