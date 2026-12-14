@@ -177,3 +177,8 @@ table { border-collapse:collapse; font-variant-numeric:tabular-nums; }
 td, th { border:1px solid var(--line); padding:4px 8px; }
 blockquote { border-left:3px solid var(--line-2); margin-left:0; padding-left:12px; color:var(--dim); }
 hr { border:0; border-top:1px solid var(--line); }
+/* No grid, denser */
+#cli-drop-grid { display:block; }
+#cli-drop-rsvp, #cli-drop-lanes, #cli-drop-timeline, #cli-drop-heat { display:none !important; }
+#thread .msg { padding:6px 10px; margin:2px 0; }
+body { margin:0; }
