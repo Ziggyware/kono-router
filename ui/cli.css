@@ -174,3 +174,5 @@ header, .topbar { border-bottom:1px solid var(--line); }
 #thread .msg.u:hover .message-copy { display:inline-block; }
 #thread .msg .body:empty { display:none !important; }
 #thread .msg .meta { display:none !important; }
+#cli-drop-body { max-height:120px; overflow:auto; }
+#thread .msg.a .body { padding:2px 0 !important; }
