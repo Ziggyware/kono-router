@@ -81,3 +81,7 @@ h1, h2, h3 { letter-spacing:-.01em; line-height:1.25; }
 #thread .msg.user::before { content:"> "; color:var(--acc); font-weight:700; }
 #thread .msg:not(.user)::before { content:"$ "; color:var(--blue); font-weight:700; }
 #thread .tl-row, #thread .sr-row { margin-left:18px; border-left:1px solid var(--line); }
+/* Screenshot fixes: assistant text visible, no blank preview pane */
+#thread .msg, #thread .msg * { color:var(--text) !important; }
+#thread .msg.user, #thread .msg.user * { color:#e8f5e9 !important; }
+.msg-meta, .row-chip { color:var(--dim) !important; }
