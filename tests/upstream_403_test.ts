@@ -285,7 +285,7 @@ test("end-to-end: moderation 403 wall degrades with content_policy + remediation
     assert(d1.kono?.failure_kind === "content_policy", `expected content_policy, got ${JSON.stringify(d1.kono)}`);
     const notice = String(d1.choices?.[0]?.message?.content ?? "");
     assert(/safety/i.test(notice) && /new chat|rephrase/i.test(notice), `opaque degraded notice: ${notice}`);
-    assert(/No upstream model endpoint/.test(notice), "retained degraded prefix contract");
+    assert(/Every provider was tried/.test(notice), "retained degraded prefix contract");
 
     // Immediately send an innocent follow-up turn: no 15-minute bench may block it.
     phase = "healthy";

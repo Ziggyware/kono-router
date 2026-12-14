@@ -8,6 +8,7 @@ import { specificAttemptMs } from '../../engine/deadline.ts';
 import type { SpecificPolicy } from '../../engine/specific-endpoints.ts';
 import type { CompletionOptions, RoutingMode } from '../../types.ts';
 import type { Dispatched } from '../chat-dispatch.ts';
+import { shapeFromDeltas } from '../../engine/dispatch/shape.ts';
 export function preferredDispatch(policy:SpecificPolicy, existing:()=>Promise<Dispatched>, mode:RoutingMode, messages:Array<{role:string;content:unknown}>, options:CompletionOptions, signal:AbortSignal, tried:Set<string>, event:(phase:string,data:Record<string,string>)=>void){
   const exhausted=new Set<string>();
   let sawRateLimit=false;
@@ -26,7 +27,7 @@ export function preferredDispatch(policy:SpecificPolicy, existing:()=>Promise<Di
         clearTimeout(timer);
         const cand=scoreRecord(syntheticRecord(providerId,entry.model),mode,true,1,Date.now(),false);
         event('specific_endpoint_selected',{id:entry.id});
-        return {cand,up};
+        return {cand,up,shape:shapeFromDeltas(up.head)};
       }catch(e){
         control.abort();signal.throwIfAborted();exhausted.add(entry.id);
         if(classifyFailure(e).kind==='rate_limit')sawRateLimit=true;

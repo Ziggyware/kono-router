@@ -141,7 +141,7 @@ try {
             yield strictErrors() ? `${frame}data: [DONE]\n\n` : degradedSse(degradedOpts(error));
             return;
           }
-          const { cand, up } = r.v;
+          const { cand, up, shape } = r.v;
           midstreamFailovers = 0;
           state.readStatus = up.readStatus;
           state.runPhase = "waiting_upstream";
@@ -370,7 +370,7 @@ try {
               },
             });
             const totalMs = Math.max(up.ttftMs + 1, Math.round(performance.now() - up.t0));
-            recordTupleSuccess(cand.tupleId, up.ttftMs, totalMs, Math.max(1, Math.ceil((contentChars + reasoning.length) / 4))).catch(logErr);
+            recordTupleSuccess(cand.tupleId, up.ttftMs, totalMs, Math.max(1, Math.ceil((contentChars + reasoning.length) / 4)), { shape: shape?.shape }).catch(logErr);
             if (declaredTools.length > 0 && streamedCalls.size > 0) {
               // Streaming traffic teaches the mesh (grade like buffered).
               const calls = [...streamedCalls.values()].sort((a, b) => a.index - b.index);

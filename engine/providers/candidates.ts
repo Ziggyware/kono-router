@@ -13,6 +13,19 @@ import { recordTupleFailure, recordTupleSuccess } from "../learning.ts";
 import { interleaveByProvider, scoreRecord, totalCatalogPulls } from "../ranking.ts";
 import { buildProviderIdFromEndpointName } from "../registry.ts";
 import { PROVIDERS, activeProviderList, resolveProviderById } from "./catalog.ts";
+import { orderByIntel, probeBudget, probeGate, probeStaleMs } from "../provider-intel.ts";
+import { arenaLookup, arenaPriorPeek } from "../arena-prior.ts";
+import { activeChatRunCount, lastChatRunEndedAt } from "../../toolbox/chat-activity.ts";
+
+/** Live intel + arena-prior ordering. Peek-only: arena refresh runs in
+ *  the background, ranking never waits on the leaderboard. */
+function intelOrder(cands: ScoredCandidate[], catalog: Map<string, MeshModelRecord>, fast: boolean): ScoredCandidate[] {
+  const prior = arenaPriorPeek();
+  return orderByIntel(cands, catalog, {
+    fast,
+    arenaFor: prior ? (modelId) => arenaLookup(prior, modelId) : undefined,
+  });
+}
 
 export async function getRankedCandidates(
   mode: RoutingMode,
@@ -47,13 +60,11 @@ export async function getRankedCandidates(
 
   if (mode === "fast" && !opts.unrestricted && !opts.toolAware) {
     return interleaveByProvider(
-      candidates
-        .filter((c) => c.iqEffective >= 0.50)
-        .sort((a, b) => a.expectedFastMs - b.expectedFastMs),
+      intelOrder(candidates.filter((c) => c.iqEffective >= 0.50), catalog, true),
     );
   }
 
-  return interleaveByProvider(candidates.sort((a, b) => b.smartScore - a.smartScore));
+  return interleaveByProvider(intelOrder(candidates, catalog, false));
 }
 
 
@@ -132,8 +143,7 @@ export async function allSweepCandidates(mode: RoutingMode): Promise<ScoredCandi
       if (bucket.some((c) => c.tupleId === tupleId)) continue;
       bucket.push(scoreRecord(syntheticRecord(p.id, model), mode, true, totalPulls, now));
     }
-    bucket.sort((a, b) => b.smartScore - a.smartScore);
-    buckets.set(p.id, bucket.slice(0, perProvider));
+    buckets.set(p.id, intelOrder(bucket, catalog, false).slice(0, perProvider));
   }
   return interleaveByProvider([...buckets.values()].flat());
 }
@@ -192,7 +202,11 @@ export async function endpointCoverage(): Promise<{
 
 
 export async function runCanaryProbeOnTopCandidates(limit: number = 4, mode: RoutingMode = "smart") {
-  const topSmart = (await getRankedCandidates(mode, true)).slice(0, limit);
+  // Probe budget + chat yield: synthetic probes never compete with
+  // active chat (same rule as the RAG backfill).
+  const gate = probeGate({ activeChatRuns: activeChatRunCount(), lastChatEndedAt: lastChatRunEndedAt(), now: Date.now() });
+  if (!gate.allowed) return [];
+  const topSmart = (await getRankedCandidates(mode, true)).slice(0, Math.min(limit, probeBudget()));
   const probePrompt = [
     {
       role: "user",
@@ -251,13 +265,17 @@ export async function runCanaryProbeOnTopCandidates(limit: number = 4, mode: Rou
 export async function runResurrectionProbe(
   limit: number = 6,
 ): Promise<Array<{ tupleId: string; ok: boolean; passed?: boolean; error?: string }>> {
+  const gate = probeGate({ activeChatRuns: activeChatRunCount(), lastChatEndedAt: lastChatRunEndedAt(), now: Date.now() });
+  if (!gate.allowed) return [];
   const catalog = await hydrateL1Cache(false);
   await ensureCatalogSynced(false);
   const now = Date.now();
+  // Only stale/no-data endpoints are probed, least-recently-probed
+  // first, within the per-run probe budget.
   const tail = [...catalog.values()]
-    .filter((r) => r.success_count === 0 || (r.last_probed ?? 0) < now - 24 * 3600_000)
+    .filter((r) => (r.intel_samples ?? r.success_count) === 0 || (r.last_probed ?? 0) < now - probeStaleMs())
     .sort((a, b) => (a.last_probed ?? 0) - (b.last_probed ?? 0))
-    .slice(0, Math.max(1, Math.min(16, limit)));
+    .slice(0, Math.max(0, Math.min(16, limit, probeBudget())));
 
   const probePrompt = [
     {

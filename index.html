@@ -350,6 +350,12 @@
       </div>
       <div id="tp-list"></div>
       <div class="tp-more">
+        <details id="tp-providers"><summary>Provider intelligence scoreboard</summary>
+          <div style="display:grid;gap:10px;padding:12px">
+            <div class="row" style="gap:8px;align-items:center"><span class="dim grow">Live score · shape verdict · last failure · arena.ai rank per endpoint+model</span><button type="button" class="btn q" id="tp-providers-reload">Reload</button></div>
+            <div id="tp-providers-body"><p class="dim">Open to load.</p></div>
+          </div>
+        </details>
         <details id="tp-admin"><summary>Admin password</summary>
           <div style="display:grid;gap:10px;padding:12px">
             <p class="dim" id="tp-admin-note" style="margin:0">Checking admin configuration…</p>
@@ -1302,6 +1308,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/models-budget.js"></script>
 <script src="/ui/models-picker.js"></script>
 <script src="/ui/tools.js"></script>
+<script src="/ui/provider-scoreboard.js"></script>
 <script src="/ui/tools-speciation.js"></script>
 <script src="/ui/builder-brief.js"></script>
 <script src="/ui/studio.js"></script>

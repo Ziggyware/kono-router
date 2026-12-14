@@ -99,13 +99,13 @@ const buffered = async (): Promise<Response> => {
               return Number.isFinite(n) && n >= 0 ? Math.min(100_000, Math.round(n)) : 512;
             })();
             for (let round = 0; round <= maxGenerationFailovers; round++) {
-              const { cand, up } = await state.lifetime.wait(async () => (dispatch()));
+              const { cand, up, shape } = await state.lifetime.wait(async () => (dispatch()));
               lastCand = cand;
               const generation = root.child("generation", { tuple: cand.tupleId, round: toolRound, mode: "buffered" });
               try {
                 const res = await state.lifetime.wait(async () => (collectUpstream(up)));
                 generation.end("ok", { finish: res.finish });
-                recordTupleSuccess(cand.tupleId, res.ttftMs, res.totalMs, res.estTokens).catch(logErr);
+                recordTupleSuccess(cand.tupleId, res.ttftMs, res.totalMs, res.estTokens, { shape: shape?.shape }).catch(logErr);
                 produced = { cand, res };
                 usageTracker.addPrompt(messages);
                 usageTracker.addResult(res);

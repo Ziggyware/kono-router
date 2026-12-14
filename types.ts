@@ -37,6 +37,22 @@ export interface MeshModelRecord {
   tool_pulls?: number;
   tool_repairs?: number;
   tool_last_at?: number;
+  // --- Provider intelligence scoreboard (2026-12-14) ------------------
+  // Continuous per-endpoint+model evidence from real traffic, persisted
+  // on the tuple record itself (KV via atomicUpdateModel). Optional so
+  // pre-intel records load unchanged; absent = no samples yet.
+  intel_samples?: number;
+  shape_ok_count?: number;
+  shape_bad_count?: number;
+  /** Last response-shape verdict: json_completion|sse_stream|plain_text|tool_call|html|empty|malformed_stream|... */
+  last_shape?: string;
+  last_shape_at?: number;
+  last_failure_kind?: string;
+  last_failure_at?: number;
+  /** Decayed failure-class counts (6h half-life, decayed on write). */
+  failure_class_counts?: Record<string, number>;
+  hedge_losses?: number;
+  intel_updated_at?: number;
 }
 
 export interface LearningCellRecord extends BetaCell {
@@ -220,6 +236,14 @@ export interface ScoredCandidate {
   /** ASCK-L contextual posterior mean for this request's task class. */
   learningMean?: number;
   learningPulls?: number;
+  /** Provider-intelligence live score 0..1 (success/latency/shape/tool). */
+  intelScore?: number;
+  intelSamples?: number;
+  shapeVerdict?: string;
+  lastFailureKind?: string;
+  /** arena.ai leaderboard rank for this model, when matched. */
+  arenaRank?: number;
+  arenaRating?: number;
 }
 
 export interface RankOptions {

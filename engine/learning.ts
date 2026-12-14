@@ -15,6 +15,8 @@ import { kalmanObserve, clamp as clampNum, decorrelatedJitter } from "../math.ts
 import { breakerProviderId, syntheticRecord } from "./providers.ts";
 import { atomicUpdateModel, atomicUpdateModelOrCreate } from "./core.ts";
 import { classifyFailure } from "./dispatch/failure.ts";
+import { applyIntelObservation } from "./provider-intel.ts";
+import { shapeForFailureKind, type ResponseShape } from "./dispatch/shape.ts";
 
 /** Seed for lazy model-row creation: the catalog record for a tuple that
  *  has never been persisted (catalog sync seeds L1 only). */
@@ -218,6 +220,7 @@ export async function recordTupleSuccess(
   ttftMs: number,
   totalMs: number,
   estTokens: number,
+  opts: { shape?: ResponseShape | string } = {},
 ): Promise<void> {
   PROVIDER_BREAKER.delete(breakerProviderId(tupleId));
   const streamDurationSec = Math.max(0.05, (totalMs - ttftMs) / 1000);
@@ -234,6 +237,9 @@ export async function recordTupleSuccess(
     }, ttftMs, now);
     return {
       ...r,
+      // Provider-intelligence scoreboard: real-traffic sample + shape
+      // verdict, persisted in the same atomic KV write.
+      ...applyIntelObservation(r, { ok: true, shape: opts.shape ?? "plain_text" }, now),
       ewma_log_ttft: posterior.mu,
       ewmv_log_ttft: posterior.variance,
       log_ttft_updated_at: posterior.updatedAtMs,
@@ -289,6 +295,7 @@ export async function recordTupleFailure(tupleId: string, errMsg: string): Promi
   if (!f.penalizesModel) {
     await atomicUpdateModelOrCreate(tupleId, modelSeedFor(tupleId), (r) => ({
       ...r,
+      ...applyIntelObservation(r, { ok: false, failureKind: f.kind, shape: shapeForFailureKind(f.kind, f.message) ?? undefined }, now),
       last_error: f.message.slice(0, 200),
     }));
     return;
@@ -305,7 +312,7 @@ export async function recordTupleFailure(tupleId: string, errMsg: string): Promi
     PROVIDER_BREAKER.set(pid, state);
   }
   const baseSec = Math.max(1, f.cooldownSec);
-  const betaCost = f.kind === "rate_limit" ? 0.4 : f.kind === "bad_request" ? 0.5 : 1.5;
+  const betaCost = f.kind === "rate_limit" ? 0.4 : f.kind === "bad_request" ? 0.5 : f.kind === "wrong_shape" ? 2.0 : 1.5;
 
   await atomicUpdateModelOrCreate(tupleId, modelSeedFor(tupleId), (r) => {
     const streak = r.failure_streak + 1;
@@ -315,6 +322,7 @@ export async function recordTupleFailure(tupleId: string, errMsg: string): Promi
     const cooldownMs = Math.max(f.cooldownSec * 1000, jittered);
     return {
       ...r,
+      ...applyIntelObservation(r, { ok: false, failureKind: f.kind, shape: shapeForFailureKind(f.kind, f.message) ?? undefined }, now),
       failure_streak: streak,
       alpha_success: Math.max(1.0, (r.alpha_success || 2.0) * 0.9),
       beta_failure: Math.min(50, (r.beta_failure || 1.0) + betaCost),
@@ -323,4 +331,15 @@ export async function recordTupleFailure(tupleId: string, errMsg: string): Promi
       last_error: f.message.slice(0, 200),
     };
   });
+}
+
+/** Hedge-race loser: aborted because a rival produced a correct-shape
+ *  first token sooner. Scored on the intel scoreboard as latency
+ *  evidence only — no failure posterior, no cooldown, no breaker. */
+export async function recordHedgeLoss(tupleId: string): Promise<void> {
+  const now = Date.now();
+  await atomicUpdateModel(tupleId, (r) => ({
+    ...r,
+    ...applyIntelObservation(r, { ok: false, hedgeLoss: true }, now),
+  })).catch(() => {});
 }

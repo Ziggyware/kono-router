@@ -4,7 +4,9 @@ import { registerUpstreamSilenceBudget, registerUpstreamStallHook } from "../../
 import type { StallHandler } from "../../engine/dispatch/read-idle.ts";
 /** Chat hedged dispatch, tool-call guard/grading and degraded responses — see routes/dispatch/*.ts. */
 
-import { recordTupleFailure } from "../../engine/learning.ts";
+import { recordHedgeLoss, recordTupleFailure } from "../../engine/learning.ts";
+import { hedgeTopK } from "../../engine/provider-intel.ts";
+import { shapeFromDeltas, type ShapeVerdict } from "../../engine/dispatch/shape.ts";
 import { resolveProviderById } from "../../engine/providers.ts";
 import type { CompletionOptions, RoutingMode, ScoredCandidate, UpstreamStream } from "../../types.ts";
 import { hedgePlan } from "../../math.ts";
@@ -105,6 +107,8 @@ export function combineSignals(a: AbortSignal, b: AbortSignal): AbortSignal {
 export interface Dispatched {
   cand: ScoredCandidate;
   up: UpstreamStream;
+  /** Shape verdict of the winner's first tokens (scoreboard evidence). */
+  shape?: ShapeVerdict;
 }
 
 
@@ -112,7 +116,14 @@ export interface Dispatched {
 /** Per-request hooks forwarded to each attempt's upstream open:
  *  the stall checkpoint hook and the lifetime's silence budget
  *  (both keyed by attempt signal in engine/dispatch/upstream.ts). */
-export interface HedgeHooks { onStall?: StallHandler; silenceBudgetMs?: number }
+export interface HedgeHooks {
+  onStall?: StallHandler;
+  silenceBudgetMs?: number;
+  /** Test seam: replace provider resolution/execution. */
+  execute?: (cand: ScoredCandidate, signal: AbortSignal) => Promise<UpstreamStream>;
+  /** Test seam: observe hedge losers (default: scoreboard write). */
+  onHedgeLoss?: (cand: ScoredCandidate) => void;
+}
 
 export async function hedgedDispatch(
   order: ScoredCandidate[],
@@ -136,7 +147,13 @@ export async function hedgedDispatch(
   const pending = order.filter((c) => !tried.has(c.tupleId)).slice(0, maxAttempts);
   // One in-flight attempt per provider: forces provider diversity and avoids self-inflicted 429s.
   const busy = new Set<string>();
-  const live = new Set<AbortController>();
+  const live = new Map<AbortController, ScoredCandidate>();
+  // Fast locate: race the top-K intel-scored candidates in parallel
+  // (KONO_HEDGE_TOP_K, default 3); first correct-shape token wins.
+  // Later waves keep the staggered hedge; exhaustion is unchanged —
+  // hedging reorders launches, it never truncates the candidate list.
+  const topK = policy.burst ? policy.maxInflight : Math.min(hedgeTopK(), policy.maxInflight);
+  let launched = 0;
   const attemptErrs: Array<{ tupleId: string; providerId: string; modelId: string; cause: unknown }> = [];
   let settled = false;
   let hedgeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -160,7 +177,7 @@ export async function hedgedDispatch(
       } catch { /* aggregate error still usable without it */ }
       master.removeEventListener("abort", onAbort);
       clearTimeout(hedgeTimer);
-      for (const ctrl of live) ctrl.abort(new Error("HEDGE_LOST"));
+      for (const ctrl of live.keys()) ctrl.abort(new Error("HEDGE_LOST"));
       reject(e);
     };
     master.addEventListener("abort", onAbort, { once: true });
@@ -171,7 +188,8 @@ export async function hedgedDispatch(
       const ctrl = new AbortController();
       const onMaster = () => ctrl.abort(master.reason);
       master.addEventListener("abort", onMaster, { once: true });
-      live.add(ctrl);
+      live.set(ctrl, cand);
+      launched++;
       busy.add(cand.providerId);
 
       const plan = hedgePlan({
@@ -221,10 +239,12 @@ export async function hedgedDispatch(
       });
 
       attempt.run(() =>
-        resolveProviderById(cand.providerId).then((p) => {
-          if (!p || !p.isConfigured()) throw new Error(`Provider missing or unconfigured: ${cand.providerId}`);
-          return p.executeCompletion(cand.modelId, messages, ctrl.signal, options);
-        })
+        hooks?.execute
+          ? hooks.execute(cand, ctrl.signal)
+          : resolveProviderById(cand.providerId).then((p) => {
+            if (!p || !p.isConfigured()) throw new Error(`Provider missing or unconfigured: ${cand.providerId}`);
+            return p.executeCompletion(cand.modelId, messages, ctrl.signal, options);
+          })
       )
         .then((up) => {
           clearTimeout(killer);
@@ -236,10 +256,17 @@ export async function hedgedDispatch(
           }
           settled = true;
           master.removeEventListener("abort", onAbort);
-          attempt.end("ok", { outcome: "won", ttft_ms: up.ttftMs });
+          const shape = shapeFromDeltas(up.head);
+          attempt.end("ok", { outcome: "won", ttft_ms: up.ttftMs, shape: shape.shape });
           clearTimeout(hedgeTimer);
-          for (const other of live) if (other !== ctrl) other.abort(new Error("HEDGE_LOST"));
-          resolve({ cand, up });
+          for (const [other, loser] of live) {
+            if (other === ctrl) continue;
+            other.abort(new Error("HEDGE_LOST"));
+            // Losers are scored (latency evidence), not failed.
+            if (hooks?.onHedgeLoss) hooks.onHedgeLoss(loser);
+            else recordHedgeLoss(loser.tupleId).catch(logErr);
+          }
+          resolve({ cand, up, shape });
         }, (err) => {
           clearTimeout(killer);
           master.removeEventListener("abort", onMaster);
@@ -267,7 +294,9 @@ export async function hedgedDispatch(
       // endpoint is attempted rather than only the head of the ranking.
       const target = policy.burst
         ? policy.maxInflight
-        : (live.size < policy.maxInflight ? live.size + 1 : live.size);
+        : launched === 0
+          ? Math.min(topK, pending.length)
+          : (live.size < policy.maxInflight ? live.size + 1 : live.size);
       while (live.size < target) {
         const i = pending.findIndex((c) => !busy.has(c.providerId));
         if (i < 0) break;

@@ -25,6 +25,7 @@ export type UpstreamFailureKind =
   | "bad_request"
   | "not_found"
   | "provider_block"
+  | "wrong_shape"
   | "timeout"
   | "upstream"
   | "aborted";
@@ -140,11 +141,12 @@ function makeFailure(
     auth: 900,
     credits: 600,
     provider_block: 45,
+    wrong_shape: 120,
     timeout: 60,
     upstream: 60,
     aborted: 0,
   } as const)[kind];
-  const breaker = opts.breaker ?? ["waf_challenge", "auth", "credits", "provider_block", "timeout", "upstream", "not_found"].includes(kind);
+  const breaker = opts.breaker ?? ["waf_challenge", "auth", "credits", "provider_block", "wrong_shape", "timeout", "upstream", "not_found"].includes(kind);
   const penalize = opts.penalize ?? !["content_policy", "context_length", "aborted"].includes(kind);
   const httpStatus = status || (kind === "rate_limit" ? 429 : kind === "content_policy" ? 403 : kind === "context_length" ? 400 : 0);
   const prefix = opts.prefix ?? (httpStatus >= 400 ? `HTTP_${httpStatus}` : kind === "timeout" ? "TIMEOUT_FIRST_TOKEN" : kind === "aborted" ? "ABORTED" : "UPSTREAM_ERR");
@@ -178,10 +180,25 @@ export function classifyUpstreamHttpError(
 
   // HTML / Cloudflare challenge responses are edge blocks, regardless of 403/503.
   const isHtml = /<\s*(?:!doctype|html|title|body)\b/i.test(bodyText.slice(0, 600));
-  const okHtmlPrefix = effStatus === 200 ? "POISON_SOFTBLOCK" : undefined;
-  if (cfMitigated.includes("challenge") || WAF_RE.test(hay) || (isHtml && [200, 401, 403, 429, 502, 503].includes(effStatus) && !unwrapped.code)) {
-    return makeFailure("waf_challenge", effStatus || 403, "Edge WAF / bot challenge blocked the request (HTML page instead of completion)", { retryAfterSec, prefix: okHtmlPrefix });
+  if (cfMitigated.includes("challenge") || WAF_RE.test(hay)) {
+    return makeFailure("waf_challenge", effStatus || 403, "Edge WAF / bot challenge blocked the request (HTML page instead of completion)", { retryAfterSec, prefix: effStatus === 200 ? "POISON_SOFTBLOCK" : undefined });
   }
+  // Right status, wrong type of data: HTML page where a completion was
+  // requested = wrong_shape; fail over, never surface it as content.
+  // A 200 HTML page is wrong_shape whatever words the page contains
+  // (login walls mention quotas, limits, safety...): shape wins.
+  if (isHtml && effStatus === 200 && !unwrapped.code) {
+    return makeFailure("wrong_shape", 200,
+      "Upstream returned an HTML page instead of a completion (HTTP 200)",
+      // Legacy POISON_SOFTBLOCK prefix: chat layer/dashboard key on it;
+      // the failure CLASS is wrong_shape.
+      { prefix: "POISON_SOFTBLOCK" });
+  }
+  const htmlWrongShape = () => makeFailure(
+    "wrong_shape", effStatus || 200,
+    `Upstream returned an HTML page instead of a completion (HTTP ${effStatus || 200})`,
+    { prefix: "WRONG_SHAPE" },
+  );
   if (POLICY_RE.test(hay)) {
     const who = unwrapped.provider ? ` by ${unwrapped.provider}` : "";
     const short = unwrapped.message && unwrapped.message.length <= 140 && !isHtml ? `: ${unwrapped.message}` : "";
@@ -203,6 +220,7 @@ export function classifyUpstreamHttpError(
   if (effStatus === 401 || (effStatus === 403 && AUTH_RE.test(hay))) {
     return makeFailure("auth", effStatus, `Upstream authentication failed (key invalid, disabled, or missing permission)${prov}`);
   }
+  if (isHtml && !unwrapped.code) return htmlWrongShape();
   if (effStatus === 403 || /^upstream refused the request/i.test(unwrapped.message)) {
     // A bare 403 (e.g. OpenRouter wrapping an upstream provider refusal as
     // "Provider returned error" with no auth/quota/WAF signal) is usually a
@@ -216,14 +234,14 @@ export function classifyUpstreamHttpError(
   if ([400, 405, 415, 422, 501].includes(effStatus)) {
     return makeFailure("bad_request", effStatus, unwrapped.message || `Upstream rejected payload (HTTP ${effStatus})`, { prefix: `PROTOCOL_HTTP_${effStatus}`, breaker: false });
   }
-  if (isHtml) return makeFailure("upstream", effStatus || 502, `Upstream returned an HTML page instead of a completion (HTTP ${effStatus || 502})`, { prefix: okHtmlPrefix });
+  if (isHtml) return htmlWrongShape();
   return makeFailure("upstream", effStatus || 502, unwrapped.message || `Upstream error (HTTP ${effStatus || 502})`);
 }
 
 /** Classify an already-thrown error (structured error, tagged message, timeout or abort). */
 const ALL_KINDS = new Set<UpstreamFailureKind>([
   "content_policy", "rate_limit", "context_length", "waf_challenge", "auth", "credits",
-  "bad_request", "not_found", "provider_block", "timeout", "upstream", "aborted",
+  "bad_request", "not_found", "provider_block", "wrong_shape", "timeout", "upstream", "aborted",
 ]);
 
 function isClassified(x: unknown): x is ClassifiedUpstreamFailure {
@@ -257,8 +275,18 @@ export function classifyFailure(e: unknown): ClassifiedUpstreamFailure {
     if (f.kind === "upstream" && m[1] === "UPSTREAM_ERR") return { ...f, message: `UPSTREAM_ERR: ${f.detail}`.slice(0, 280) };
     return f;
   }
+  if (/^WRONG_SHAPE:/.test(raw)) {
+    const f = makeFailure("wrong_shape", 200, raw.replace(/^WRONG_SHAPE:\s*/, ""), { prefix: "WRONG_SHAPE" });
+    return { ...f, message: raw.slice(0, 280) };
+  }
   if (/^POISON_SOFTBLOCK:/.test(raw)) {
-    const f = classifyUpstreamHttpError(200, null, raw.replace(/^POISON_SOFTBLOCK:\s*/, ""));
+    // Poisoned 200 = canonical wrong_shape; POISON_SOFTBLOCK prefix kept.
+    const detail = raw.replace(/^POISON_SOFTBLOCK:\s*/, "");
+    if (WAF_RE.test(detail)) {
+      const f = classifyUpstreamHttpError(200, null, detail);
+      return { ...f, message: raw.slice(0, 280) };
+    }
+    const f = makeFailure("wrong_shape", 200, detail, { prefix: "POISON_SOFTBLOCK" });
     return { ...f, message: raw.slice(0, 280) };
   }
   if (/^PROTOCOL_/.test(raw)) return makeFailure("bad_request", 400, raw.replace(/^PROTOCOL_[A-Z0-9_]+:\s*/, ""), { prefix: "PROTOCOL_HTTP_400", breaker: false });
@@ -266,7 +294,7 @@ export function classifyFailure(e: unknown): ClassifiedUpstreamFailure {
     const f = classifyUpstreamHttpError(0, null, raw.replace(/^UPSTREAM_ERR:\s*/, ""));
     return f.kind === "upstream" ? { ...f, message: raw.slice(0, 280) } : f;
   }
-  if (/^POISON_EMPTY/.test(raw)) return makeFailure("upstream", 0, "Upstream returned zero content tokens", { prefix: "POISON_EMPTY", breaker: false });
+  if (/^POISON_EMPTY/.test(raw)) return makeFailure("wrong_shape", 0, "Upstream returned zero content tokens (empty shape)", { prefix: "POISON_EMPTY", breaker: false });
   const base = makeFailure("upstream", 0, raw || "Unknown upstream failure");
   return { ...base, message: raw ? raw.slice(0, 280) : base.message };
 }
@@ -274,7 +302,8 @@ export function classifyFailure(e: unknown): ClassifiedUpstreamFailure {
 /** True only when a simpler wire shape / non-stream / model-alias retry could plausibly succeed. */
 export function isNegotiableClassified(f: ClassifiedUpstreamFailure): boolean {
   if (f.kind === "bad_request" || f.kind === "not_found") return !CONTEXT_RE.test(f.detail);
-  return f.kind === "upstream" && (/^(?:POISON_EMPTY|POISON_DEGENERATE|Unexpected|JSON|SyntaxError)/i.test(f.message));
+  if (f.kind === "wrong_shape") return /^POISON_EMPTY/i.test(f.message);
+  return f.kind === "upstream" && (/^(?:POISON_DEGENERATE|Unexpected|JSON|SyntaxError)/i.test(f.message));
 }
 
 const KIND_PRIORITY: Record<UpstreamFailureKind, number> = {
@@ -285,6 +314,7 @@ const KIND_PRIORITY: Record<UpstreamFailureKind, number> = {
   credits: 7,
   waf_challenge: 6,
   provider_block: 5,
+  wrong_shape: 6,
   not_found: 4,
   bad_request: 3,
   upstream: 2,
@@ -394,6 +424,7 @@ export function failureAdvice(e: unknown): string {
     case "auth": return "An upstream provider rejected its API key. Check provider credentials or remove dead keys from rotation.";
     case "credits": return "An upstream provider is out of credits or free allowance. Check provider billing or rely on free models.";
     case "waf_challenge": return "An upstream edge firewall challenged automated traffic from this server IP; other providers will be preferred.";
+    case "wrong_shape": return "An upstream endpoint returned the wrong type of data (HTML/empty/malformed instead of a completion); it was skipped and other providers were tried.";
     default: return "Please retry shortly, or check Traces / Learning to see which endpoints failed.";
   }
 }

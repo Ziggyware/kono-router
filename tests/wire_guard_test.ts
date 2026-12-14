@@ -156,7 +156,7 @@ test("upstream errors and degraded notices never carry HTML tags or header block
     assert(msg.startsWith("UPSTREAM_ERR:"), `lost prefix: ${msg}`);
     assert(!/<[a-z!/]/i.test(msg) && !msg.includes("Content-Type:") && !msg.includes("Server:"), `unsanitized error: ${msg}`);
     const notice = degradationMessage(5, 3, msg);
-    assert(notice.includes("No upstream model endpoint"), "missing degraded explanation");
+    assert(notice.includes("Every provider was tried"), "missing degraded explanation");
     assert(!/<[a-z!/]/i.test(notice) && !notice.includes("Content-Type:"), `unsanitized notice: ${notice}`);
   }
   assert(sanitizeUpstreamError("HTTP_502: <html><body>bad</body></html>") === "HTTP_502: upstream returned an HTML page", "blob replacement");
@@ -206,7 +206,7 @@ for (const stream of [false, true]) {
       const raw = await res.text();
       assert(res.status === 200, `expected 200, got ${res.status}`);
       assert(!raw.includes("<!DOCTYPE") && !raw.includes("<html") && !raw.includes("HTTP/1.1") && !raw.includes("Content-Type: text/html"), `markup leaked: ${raw.slice(0, 300)}`);
-      assert(raw.includes("No upstream model endpoint") && raw.includes('"degraded":true'), `missing degraded status: ${raw.slice(0, 300)}`);
+      assert(raw.includes("Every provider was tried") && raw.includes('"degraded":true'), `missing degraded status: ${raw.slice(0, 300)}`);
       if (!stream) assert(res.headers.get("x-kono-degraded") === "1", "missing degraded header");
     } finally { globalThis.fetch = realFetch; }
   });

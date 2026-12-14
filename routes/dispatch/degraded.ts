@@ -3,13 +3,25 @@ import { SSE_HEADERS } from "../../state.ts";
 import type { Context } from "hono";
 import { summarizeAttempts, type ProviderAttempt } from "../../engine/dispatch/exhaustion.ts";
 
+/** Dominant failure class across every provider attempted — the
+ *  aggregate exhaustion message itself classifies as generic upstream,
+ *  which would mislabel a moderation/rate-limit/wrong-shape wall. */
+function dominantKind(lastErr: string, providerAttempts?: ProviderAttempt[]): string {
+  if (providerAttempts?.length) {
+    const counts = new Map<string, number>();
+    for (const a of providerAttempts) counts.set(a.kind, (counts.get(a.kind) ?? 0) + 1);
+    return [...counts.entries()].sort((x, y) => y[1] - x[1])[0][0];
+  }
+  return classifyFailure(lastErr).kind;
+}
+
 export function degradationMessage(
   attempts: number,
   endpoints: number,
   lastErr: string,
   providerAttempts?: ProviderAttempt[],
 ): string {
-  const f = classifyFailure(lastErr);
+  const f = { ...classifyFailure(lastErr), kind: dominantKind(lastErr, providerAttempts) as ReturnType<typeof classifyFailure>["kind"] };
   const cleanErr = sanitizeUpstreamError(lastErr, 200);
   const tail = cleanErr ? ` Cause: ${cleanErr}.` : "";
   const tried = providerAttempts?.length
@@ -40,6 +52,7 @@ export interface DegradedOpts {
 
 export function degradedMeta(o: DegradedOpts) {
   const f = classifyFailure(o.lastErr);
+  const kind = dominantKind(o.lastErr, o.providerAttempts);
   return {
     degraded: true,
     endpoints_available: o.endpoints,
@@ -55,7 +68,7 @@ export function degradedMeta(o: DegradedOpts) {
       }
       : {}),
     ...(o.deadlineHit ? { deadline_hit: true } : {}),
-    failure_kind: f.kind,
+    failure_kind: kind,
     ...(f.retryAfterSec !== undefined ? { retry_after_sec: f.retryAfterSec } : {}),
     trace_id: o.traceId,
   };

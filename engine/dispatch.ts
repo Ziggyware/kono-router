@@ -22,3 +22,5 @@ export {
   unwrapUpstreamErrorBody,
 } from "./dispatch/failure.ts";
 export type { ClassifiedUpstreamFailure, UpstreamFailureKind } from "./dispatch/failure.ts";
+export { classifyResponseShape, shapeForFailureKind, shapeFromDeltas } from "./dispatch/shape.ts";
+export type { ResponseShape, ShapeVerdict } from "./dispatch/shape.ts";
