@@ -162,3 +162,7 @@ body { font-size:13.5px; }
 #thread .msg.assistant .md { font-size:14px; }
 header, .topbar { border-bottom:1px solid var(--line); }
 .wsp svg, .wsp img, footer svg { width:16px !important; height:16px !important; }
+/* Real classes: .msg.u user, .msg.a assistant, .msg.t tool */
+#thread .msg.u { border-left:3px solid var(--human); display:flex; align-items:center; gap:8px; }
+#thread .msg.a { border-left:3px solid var(--agent); }
+#thread .msg.t { border-left:3px solid var(--tool); }
