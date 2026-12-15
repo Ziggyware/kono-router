@@ -152,3 +152,6 @@ setInterval(() => {
     if ((t === "Code" || t === "Preview") && !b.querySelector("svg")) b.style.display = "none";
   });
 }, 800);
+setInterval(() => document.querySelectorAll("details,div").forEach((el) => {
+  if (/Pixel diagnostics/.test(el.textContent||"") && el.children.length < 5) el.style.display = "none";
+}), 800);
