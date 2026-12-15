@@ -215,3 +215,4 @@ textarea { resize:vertical; }
 .chat-topbar-title, .chat-topbar { background:#0a1120 !important; color:#e6edf3 !important; }
 #cexpand { display:none !important; }
 #cli-transmission:empty { display:none !important; }
+[class] { background-color:#0a1120 !important; }
