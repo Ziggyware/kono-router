@@ -35,7 +35,7 @@
 :root:is([data-editor-theme="vscodeLight"], [data-editor-theme="vsBlue"]) #wsp-ed {
   --editor-bg:#ffffff; --editor-fg:#1e1e1e; --editor-key:#0000ff;
   --editor-str:#a31515; --editor-num:#098658; --editor-comment:#008000; --editor-fn:#74531f;
-  --editor-type:#2b91af;
+  --editor-type:#257b95;
 }
 :root[data-editor-theme="custom"] #wsp-ed {
   --editor-bg:var(--editor-custom-background); --editor-fg:var(--editor-custom-text); --editor-key:var(--editor-custom-keyword);

@@ -1,0 +1,181 @@
+/* ===== Contrast guard (loaded last) =====
+   Root cause of invisible fields (Ember screenshot 2026-12-14): the
+   legacy design tokens (--surface, --ok, --bad, --warn, --acc-soft,
+   --blue, ...) still followed the old Auto/Dark/Light toggle
+   (:root[data-theme="light"] in dashboard.css), not the chosen
+   interface theme — light-theme surfaces/semantics landed on dark
+   interface themes and vice versa. Inside the editor, legacy
+   --dim/--mid/--line leaked the interface palette onto the editor
+   palette (ember tan path text on a white VS Light editor).
+   Fix: every legacy token derives from the active interface palette;
+   inside #wsp-ed every legacy token derives from the editor palette
+   only (decoupled both directions). Derived mixes are weighted so
+   text pairs stay >= 4.5:1 in all 33 interface themes (asserted in
+   tests/interface_contrast_test.ts). */
+:root[data-ui-theme] {
+  --bg:var(--ui-bg); --bg-2:var(--ui-surface); --bg-3:var(--ui-raised);
+  --panel:var(--ui-surface);
+  --surface:color-mix(in srgb,var(--ui-text) 4%,var(--ui-bg));
+  --surface-2:color-mix(in srgb,var(--ui-text) 8%,var(--ui-bg));
+  --surface-3:color-mix(in srgb,var(--ui-text) 13%,var(--ui-bg));
+  --fg:var(--ui-text); --text:var(--ui-text);
+  --mid:var(--ui-muted); --dim:var(--ui-muted);
+  --line:var(--ui-border);
+  --line-2:color-mix(in srgb,var(--ui-border) 55%,var(--ui-muted));
+  /* --acc is used as text far more than as a fill: pull it toward the
+     text color so accent-colored text clears 4.5:1 on bg/surface/
+     raised in every theme (raw VS blue on VS Blue was 2.57:1). */
+  --acc:color-mix(in srgb,var(--ui-accent) 55%,var(--ui-text));
+  --acc-ink:var(--ui-accent-text);
+  --acc-soft:color-mix(in srgb,var(--ui-accent) 16%,var(--ui-surface));
+  --acc-line:color-mix(in srgb,var(--ui-accent) 55%,var(--ui-border));
+  /* Semantic hues mixed toward text: light themes get dark-enough
+     greens/reds/ambers, dark themes get light-enough ones. */
+  --ok:color-mix(in srgb,#35b57f 42%,var(--ui-text));
+  --bad:color-mix(in srgb,#e5484d 42%,var(--ui-text));
+  --err:var(--bad);
+  --warn:color-mix(in srgb,#e09a2b 42%,var(--ui-text));
+  --blue:color-mix(in srgb,#3b82f6 42%,var(--ui-text));
+  --violet:color-mix(in srgb,#8b5cf6 42%,var(--ui-text));
+  --vio:var(--violet); --purple:var(--violet);
+  --red:var(--bad); --orange:var(--warn); --green:var(--ok);
+  --agent:var(--ok); --human:var(--blue); --tool:var(--violet);
+  /* VS layer: status bar text is the on-accent color on an accent
+     pulled toward text (white on raw accent failed in 31/33 themes);
+     selection keeps text readable by lightening the accent share. */
+  --vs-status-bg:color-mix(in srgb,var(--ui-accent) 82%,var(--ui-text));
+  --vs-status-fg:var(--ui-accent-text);
+  --vs-selection:color-mix(in srgb,var(--ui-accent) 34%,var(--ui-surface));
+  --vs-selection-fg:var(--ui-text);
+  --vs-hover:color-mix(in srgb,var(--ui-accent) 16%,var(--ui-surface));
+  --vs-toolwin-head:color-mix(in srgb,var(--ui-accent) 7%,var(--ui-surface));
+  /* Chat derived text: stronger pull toward --ui-text than the
+     original mixes (thinking/link/token/status text failed on
+     light themes and VS Blue). */
+  --chat-think-text:color-mix(in srgb,var(--ui-accent) 35%,var(--ui-text));
+  --chat-heading:color-mix(in srgb,var(--ui-accent) 45%,var(--ui-text));
+  --chat-err-text:color-mix(in srgb,var(--chat-err) 42%,var(--ui-text));
+  --chat-ok-text:color-mix(in srgb,var(--chat-ok) 42%,var(--ui-text));
+  --chat-warn-text:color-mix(in srgb,var(--chat-warn) 42%,var(--ui-text));
+  --chat-h1:color-mix(in srgb,var(--ui-accent) 55%,var(--ui-text));
+  --chat-h2:color-mix(in srgb,var(--th-accent2,var(--ui-accent)) 40%,var(--ui-text));
+  --chat-h3:color-mix(in srgb,var(--ui-accent) 45%,var(--ui-text));
+  --chat-h4:color-mix(in srgb,var(--ui-muted) 60%,var(--ui-text));
+  --chat-link:color-mix(in srgb,var(--ui-accent) 55%,var(--ui-text));
+  --chat-link-visited:color-mix(in srgb,var(--th-accent2,var(--ui-accent)) 45%,var(--ui-text));
+  --chat-marker:color-mix(in srgb,var(--ui-accent) 60%,var(--ui-text));
+  --chat-marker2:color-mix(in srgb,var(--th-accent2,var(--ui-accent)) 50%,var(--ui-text));
+  --chat-tok-key:color-mix(in srgb,var(--ui-accent) 55%,var(--ui-text));
+  --chat-tok-str:color-mix(in srgb,var(--chat-ok) 45%,var(--ui-text));
+  --chat-tok-num:color-mix(in srgb,var(--chat-warn) 45%,var(--ui-text));
+  --chat-tok-fn:color-mix(in srgb,var(--th-accent2,var(--ui-accent)) 48%,var(--ui-text));
+  --chat-tok-type:color-mix(in srgb,var(--th-accent2,var(--ui-accent)) 40%,var(--ui-text));
+  --chat-tok-attr:color-mix(in srgb,var(--chat-warn) 38%,var(--ui-text));
+}
+/* Native controls/scrollbars follow the interface theme's lightness,
+   not the legacy toggle. */
+:root:is([data-ui-theme="solar"],[data-ui-theme="paper"],[data-ui-theme="vsLight"],
+  [data-ui-theme="atelier"],[data-ui-theme="palatino"],[data-ui-theme="porcelain"],
+  [data-ui-theme="constantia"],[data-ui-theme="candara"],[data-ui-theme="optima"],
+  [data-ui-theme="franklin"],[data-ui-theme="century"],[data-ui-theme="lucida"],
+  [data-ui-theme="arctic"],[data-ui-theme="sakura"],[data-ui-theme="ledger"]) { color-scheme:light; }
+:root[data-ui-theme]:not(:is([data-ui-theme="solar"],[data-ui-theme="paper"],[data-ui-theme="vsLight"],
+  [data-ui-theme="atelier"],[data-ui-theme="palatino"],[data-ui-theme="porcelain"],
+  [data-ui-theme="constantia"],[data-ui-theme="candara"],[data-ui-theme="optima"],
+  [data-ui-theme="franklin"],[data-ui-theme="century"],[data-ui-theme="lucida"],
+  [data-ui-theme="arctic"],[data-ui-theme="sakura"],[data-ui-theme="ledger"])) { color-scheme:dark; }
+
+/* Editor subtree: ALL legacy tokens come from the editor palette, so
+   toolbar path, breadcrumb, symbol bar, menus and status can never
+   inherit interface colors (and never recolor the app). "classic"
+   (App colors) intentionally tracks the interface. */
+:root[data-editor-theme]:not([data-editor-theme="classic"]) #wsp-ed {
+  --bg:var(--editor-bg,#0a1120); --bg-2:var(--editor-bg,#0a1120);
+  --bg-3:color-mix(in srgb,var(--editor-fg,#e6edf3) 8%,var(--editor-bg,#0a1120));
+  --panel:var(--editor-bg,#0a1120);
+  --surface:color-mix(in srgb,var(--editor-fg,#e6edf3) 5%,var(--editor-bg,#0a1120));
+  --surface-2:color-mix(in srgb,var(--editor-fg,#e6edf3) 10%,var(--editor-bg,#0a1120));
+  --surface-3:color-mix(in srgb,var(--editor-fg,#e6edf3) 16%,var(--editor-bg,#0a1120));
+  --fg:var(--editor-fg,#e6edf3); --text:var(--editor-fg,#e6edf3);
+  /* muted editor text is full fg: some palettes' fg is itself only
+     ~4.8:1 (solarized), so any dimming toward bg drops under 4.5:1.
+     Hierarchy comes from weight/size, not a dimmer color. */
+  --mid:var(--editor-fg,#e6edf3);
+  --dim:var(--editor-fg,#e6edf3);
+  --line:color-mix(in srgb,var(--editor-fg,#e6edf3) 26%,var(--editor-bg,#0a1120));
+  --line-2:color-mix(in srgb,var(--editor-fg,#e6edf3) 42%,var(--editor-bg,#0a1120));
+  --acc:color-mix(in srgb,var(--editor-key,#569cd6) 55%,var(--editor-fg,#e6edf3));
+  --acc-soft:color-mix(in srgb,var(--editor-key,#569cd6) 18%,var(--editor-bg,#0a1120));
+  --acc-line:color-mix(in srgb,var(--editor-key,#569cd6) 55%,var(--editor-bg,#0a1120));
+  --ok:color-mix(in srgb,#35b57f 42%,var(--editor-fg,#e6edf3));
+  --bad:color-mix(in srgb,#e5484d 42%,var(--editor-fg,#e6edf3));
+  --err:var(--bad);
+  --warn:color-mix(in srgb,#e09a2b 42%,var(--editor-fg,#e6edf3));
+  --ed-chrome:var(--editor-bg,#1e1e1e);
+  --ed-muted:var(--editor-fg,#d4d4d4);
+  --ed-border:color-mix(in srgb,var(--editor-fg,#d4d4d4) 30%,var(--editor-bg,#1e1e1e));
+}
+:root[data-editor-theme]:not([data-editor-theme="classic"]) #wsp-ed .ed-path,
+:root[data-editor-theme]:not([data-editor-theme="classic"]) #wsp-ed .vs-pos,
+:root[data-editor-theme]:not([data-editor-theme="classic"]) #wsp-ed .vs-crumb { color:var(--ed-muted) !important; }
+:root[data-editor-theme]:not([data-editor-theme="classic"]) #wsp-ed .vs-crumb.file { color:var(--editor-fg) !important; }
+
+/* Workspace fields from the screenshot, pinned to readable tokens:
+   entry select, tabs, metadata, inspector actions, console/error
+   list, command bar. */
+html[data-ui-theme] #wsp-entry, html[data-ui-theme] .wsp-subbar select,
+html[data-ui-theme] .wsp-fsearch input { color:var(--ui-text) !important; }
+html[data-ui-theme] #wsp-tabs button { color:var(--ui-muted) !important; }
+html[data-ui-theme] #wsp-tabs button[aria-selected="true"],
+html[data-ui-theme] #wsp-tabs button:hover { color:var(--ui-text) !important; }
+html[data-ui-theme] #wsp-tabs .x { opacity:.85; }
+html[data-ui-theme] .wi-kv { color:var(--ui-muted) !important; }
+html[data-ui-theme] .wi-kv b { color:var(--ui-text) !important; }
+html[data-ui-theme] .wi-h, html[data-ui-theme] .wi-h .p { color:var(--ui-text) !important; }
+html[data-ui-theme] #wsp-insp .wi-acts button { color:var(--ui-text) !important; }
+html[data-ui-theme] #wsp-con-h, html[data-ui-theme] .wsp-tool-tabs button { color:var(--ui-muted) !important; }
+html[data-ui-theme] .wsp-tool-tabs button[aria-selected="true"] { color:var(--ui-text) !important; }
+html[data-ui-theme] .vs-err-head { color:var(--ui-muted) !important; background:var(--vs-toolwin-head) !important; }
+html[data-ui-theme] .vs-err-row { color:var(--ui-text) !important; }
+html[data-ui-theme] .wsp-clibar, html[data-ui-theme] .wsp-clibar input { color:var(--ui-text) !important; }
+html[data-ui-theme] #wsp-dock button { opacity:1; }
+html[data-ui-theme] ::placeholder { color:var(--ui-muted) !important; opacity:1; }
+html[data-ui-theme] button:disabled { opacity:.65; }
+html[data-ui-theme] .msg-meta, html[data-ui-theme] .row-chip { opacity:1; }
+/* Size unit letters keep their hues (B grey, K dark grey, M red) but
+   are pulled toward text so K is not invisible on dark themes and
+   M/B clear 4.5:1 on light ones. */
+#wsp-tree .tr .sz .sz-u-b { color:color-mix(in srgb,#8b949e 50%,var(--ui-text)) !important; }
+#wsp-tree .tr .sz .sz-u-k { color:color-mix(in srgb,#4b5563 42%,var(--ui-text)) !important; }
+#wsp-tree .tr .sz .sz-u-m { color:color-mix(in srgb,#f85149 60%,var(--ui-text)) !important; }
+/* File-type badges: pastel literals were unreadable on light themes. */
+html[data-ui-theme] #wsp-tree .fi-html { color:color-mix(in srgb,#ff8a65 45%,var(--ui-text)) !important; }
+html[data-ui-theme] #wsp-tree .fi-css { color:color-mix(in srgb,#64b5f6 45%,var(--ui-text)) !important; }
+html[data-ui-theme] #wsp-tree .fi-ts { color:color-mix(in srgb,#4fc3f7 45%,var(--ui-text)) !important; }
+html[data-ui-theme] #wsp-tree .fi-js { color:color-mix(in srgb,#facc15 45%,var(--ui-text)) !important; }
+html[data-ui-theme] #wsp-tree .fi-json { color:color-mix(in srgb,#c084fc 45%,var(--ui-text)) !important; }
+html[data-ui-theme] #wsp-tree .fi-md { color:color-mix(in srgb,#93c5fd 45%,var(--ui-text)) !important; }
+html[data-ui-theme] #wsp-tree :is(.fi-img,.fi-svg) { color:color-mix(in srgb,#f472b6 45%,var(--ui-text)) !important; }
+html[data-ui-theme] #wsp-tree .fi-py { color:color-mix(in srgb,#fde047 45%,var(--ui-text)) !important; }
+html[data-ui-theme] #wsp-tree .fi-sql { color:color-mix(in srgb,#5eead4 45%,var(--ui-text)) !important; }
+
+/* Send button aligned with the chat input: identical height token and
+   shared bottom baseline (was --th-control-h 32-42px vs input 40px+,
+   tops visibly staggered). Input text is vertically centered in the
+   single-line height; multi-line auto-expand grows upward from the
+   same baseline. */
+html[data-ui-theme] .composer .wrapc { align-items:end !important; }
+html[data-ui-theme] .composer .wrapc > .row { align-items:end !important; align-self:end; }
+html[data-ui-theme] #cinput {
+  box-sizing:border-box !important;
+  min-height:calc(var(--th-control-h,32px) + 10px) !important;
+  padding-top:calc((var(--th-control-h,32px) + 10px - var(--th-chat-size,14px) * var(--th-lh,1.5)) / 2) !important;
+  padding-bottom:calc((var(--th-control-h,32px) + 10px - var(--th-chat-size,14px) * var(--th-lh,1.5)) / 2) !important;
+}
+html[data-ui-theme] #csend, html[data-ui-theme] #cstop {
+  box-sizing:border-box !important;
+  height:calc(var(--th-control-h,32px) + 10px) !important;
+  min-height:calc(var(--th-control-h,32px) + 10px) !important;
+  align-self:end; margin:0 !important;
+  display:inline-flex; align-items:center; justify-content:center;
+}

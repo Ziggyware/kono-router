@@ -428,8 +428,8 @@ input[type="checkbox"], input[type="radio"] { width:auto !important; height:auto
 :root[data-ui-theme="slate"] { --ui-bg:#0f151c; --ui-surface:#161f28; --ui-raised:#1e2a36; --ui-text:#e7eef5; --ui-muted:#9db0c0; --ui-border:#2b3d4e; --ui-accent:#6cb2e8; --ui-accent-text:#081826; }
 :root[data-ui-theme="graphite"] { --ui-bg:#121314; --ui-surface:#1a1c1e; --ui-raised:#232628; --ui-text:#eceeed; --ui-muted:#a7aba8; --ui-border:#33373a; --ui-accent:#c9d1d9; --ui-accent-text:#14181c; }
 :root[data-ui-theme="contrast"] { --ui-bg:#0b0b0d; --ui-surface:#151518; --ui-raised:#1f1f24; --ui-text:#f4f4ef; --ui-muted:#cfcfc8; --ui-border:#8a8a84; --ui-accent:#ffd60a; --ui-accent-text:#1a1602; }
-:root[data-ui-theme="solar"] { --ui-bg:#f4ecd9; --ui-surface:#faf4e3; --ui-raised:#fffaf0; --ui-text:#3d3423; --ui-muted:#7d7052; --ui-border:#ddd0ae; --ui-accent:#a97b0f; --ui-accent-text:#fffaf0; }
-:root[data-ui-theme="paper"] { --ui-bg:#f1ede3; --ui-surface:#f8f5ec; --ui-raised:#fdfbf5; --ui-text:#2c3038; --ui-muted:#716c5f; --ui-border:#d8d0bd; --ui-accent:#2f5fb3; --ui-accent-text:#f4f8ff; }
+:root[data-ui-theme="solar"] { --ui-bg:#f4ecd9; --ui-surface:#faf4e3; --ui-raised:#fffaf0; --ui-text:#3d3423; --ui-muted:#6f5c33; --ui-border:#ddd0ae; --ui-accent:#7a5a06; --ui-accent-text:#fffaf0; }
+:root[data-ui-theme="paper"] { --ui-bg:#f1ede3; --ui-surface:#f8f5ec; --ui-raised:#fdfbf5; --ui-text:#2c3038; --ui-muted:#655f52; --ui-border:#d8d0bd; --ui-accent:#2f5fb3; --ui-accent-text:#f4f8ff; }
 :root[data-ui-theme] {
   --bg:var(--ui-bg); --bg-2:var(--ui-surface); --bg-3:var(--ui-surface);
   --panel:var(--ui-surface); --fg:var(--ui-text); --text:var(--ui-text);
@@ -555,18 +555,18 @@ html[data-ui-theme] #thread .msg ::selection { background:var(--ui-accent); colo
 /* ===== Editor themes (Settings > Code editor > Editor color scheme) =====
    Separate assortment; palettes set --editor-* on #wsp-ed and the generic
    token rules below apply them, overriding the navy visibility fix. */
-:root[data-editor-theme="dracula"] #wsp-ed { --editor-bg:#282a36; --editor-fg:#f8f8f2; --editor-key:#ff79c6; --editor-str:#f1fa8c; --editor-num:#bd93f9; --editor-comment:#6272a4; --editor-fn:#50fa7b; --editor-type:#8be9fd; }
-:root[data-editor-theme="monokai"] #wsp-ed { --editor-bg:#272822; --editor-fg:#f8f8f2; --editor-key:#f92672; --editor-str:#e6db74; --editor-num:#ae81ff; --editor-comment:#75715e; --editor-fn:#a6e22e; --editor-type:#66d9ef; }
-:root[data-editor-theme="nord"] #wsp-ed { --editor-bg:#2e3440; --editor-fg:#d8dee9; --editor-key:#81a1c1; --editor-str:#a3be8c; --editor-num:#b48ead; --editor-comment:#616e88; --editor-fn:#88c0d0; --editor-type:#8fbcbb; }
-:root[data-editor-theme="oneDark"] #wsp-ed { --editor-bg:#282c34; --editor-fg:#abb2bf; --editor-key:#c678dd; --editor-str:#98c379; --editor-num:#d19a66; --editor-comment:#5c6370; --editor-fn:#61afef; --editor-type:#e5c07b; }
-:root[data-editor-theme="nightOwl"] #wsp-ed { --editor-bg:#011627; --editor-fg:#d6deeb; --editor-key:#c792ea; --editor-str:#ecc48d; --editor-num:#f78c6c; --editor-comment:#637777; --editor-fn:#82aaff; --editor-type:#7fdbca; }
-:root[data-editor-theme="catppuccin"] #wsp-ed { --editor-bg:#1e1e2e; --editor-fg:#cdd6f4; --editor-key:#cba6f7; --editor-str:#a6e3a1; --editor-num:#fab387; --editor-comment:#6c7086; --editor-fn:#89b4fa; --editor-type:#f9e2af; }
-:root[data-editor-theme="gruvbox"] #wsp-ed { --editor-bg:#282828; --editor-fg:#ebdbb2; --editor-key:#fb4934; --editor-str:#b8bb26; --editor-num:#d3869b; --editor-comment:#928374; --editor-fn:#fabd2f; --editor-type:#8ec07c; }
-:root[data-editor-theme="ayu"] #wsp-ed { --editor-bg:#1f2430; --editor-fg:#cbccc6; --editor-key:#ffa759; --editor-str:#bae67e; --editor-num:#ffd580; --editor-comment:#5c6773; --editor-fn:#73d0ff; --editor-type:#ffcc66; }
-:root[data-editor-theme="solarizedDark"] #wsp-ed { --editor-bg:#002b36; --editor-fg:#839496; --editor-key:#859900; --editor-str:#2aa198; --editor-num:#d33682; --editor-comment:#586e75; --editor-fn:#268bd2; --editor-type:#b58900; }
-:root[data-editor-theme="solarizedLight"] #wsp-ed { --editor-bg:#fdf6e3; --editor-fg:#657b83; --editor-key:#859900; --editor-str:#2aa198; --editor-num:#d33682; --editor-comment:#93a1a1; --editor-fn:#268bd2; --editor-type:#b58900; }
+:root[data-editor-theme="dracula"] #wsp-ed { --editor-bg:#282a36; --editor-fg:#f8f8f2; --editor-key:#ff79c6; --editor-str:#f1fa8c; --editor-num:#bd93f9; --editor-comment:#8894ba; --editor-fn:#50fa7b; --editor-type:#8be9fd; }
+:root[data-editor-theme="monokai"] #wsp-ed { --editor-bg:#272822; --editor-fg:#f8f8f2; --editor-key:#fa5490; --editor-str:#e6db74; --editor-num:#ae81ff; --editor-comment:#969385; --editor-fn:#a6e22e; --editor-type:#66d9ef; }
+:root[data-editor-theme="nord"] #wsp-ed { --editor-bg:#2e3440; --editor-fg:#d8dee9; --editor-key:#81a1c1; --editor-str:#a3be8c; --editor-num:#b895b2; --editor-comment:#959eaf; --editor-fn:#88c0d0; --editor-type:#8fbcbb; }
+:root[data-editor-theme="oneDark"] #wsp-ed { --editor-bg:#282c34; --editor-fg:#abb2bf; --editor-key:#c678dd; --editor-str:#98c379; --editor-num:#d19a66; --editor-comment:#92969f; --editor-fn:#61afef; --editor-type:#e5c07b; }
+:root[data-editor-theme="nightOwl"] #wsp-ed { --editor-bg:#011627; --editor-fg:#d6deeb; --editor-key:#c792ea; --editor-str:#ecc48d; --editor-num:#f78c6c; --editor-comment:#718383; --editor-fn:#82aaff; --editor-type:#7fdbca; }
+:root[data-editor-theme="catppuccin"] #wsp-ed { --editor-bg:#1e1e2e; --editor-fg:#cdd6f4; --editor-key:#cba6f7; --editor-str:#a6e3a1; --editor-num:#fab387; --editor-comment:#868a9c; --editor-fn:#89b4fa; --editor-type:#f9e2af; }
+:root[data-editor-theme="gruvbox"] #wsp-ed { --editor-bg:#282828; --editor-fg:#ebdbb2; --editor-key:#fb5946; --editor-str:#b8bb26; --editor-num:#d3869b; --editor-comment:#9c8e81; --editor-fn:#fabd2f; --editor-type:#8ec07c; }
+:root[data-editor-theme="ayu"] #wsp-ed { --editor-bg:#1f2430; --editor-fg:#cbccc6; --editor-key:#ffa759; --editor-str:#bae67e; --editor-num:#ffd580; --editor-comment:#889099; --editor-fn:#73d0ff; --editor-type:#ffcc66; }
+:root[data-editor-theme="solarizedDark"] #wsp-ed { --editor-bg:#002b36; --editor-fg:#839496; --editor-key:#859900; --editor-str:#2aa198; --editor-num:#de66a0; --editor-comment:#85959a; --editor-fn:#3a95d6; --editor-type:#b58900; }
+:root[data-editor-theme="solarizedLight"] #wsp-ed { --editor-bg:#fdf6e3; --editor-fg:#5c7077; --editor-key:#657400; --editor-str:#207a74; --editor-num:#c6337a; --editor-comment:#677171; --editor-fn:#1f72ac; --editor-type:#8a6800; }
 :root[data-editor-theme="githubDark"] #wsp-ed { --editor-bg:#0d1117; --editor-fg:#e6edf3; --editor-key:#ff7b72; --editor-str:#a5d6ff; --editor-num:#79c0ff; --editor-comment:#8b949e; --editor-fn:#d2a8ff; --editor-type:#ffa657; }
-:root[data-editor-theme="githubLight"] #wsp-ed { --editor-bg:#ffffff; --editor-fg:#1f2328; --editor-key:#cf222e; --editor-str:#0a3069; --editor-num:#0550ae; --editor-comment:#6e7781; --editor-fn:#8250df; --editor-type:#953800; }
+:root[data-editor-theme="githubLight"] #wsp-ed { --editor-bg:#ffffff; --editor-fg:#1f2328; --editor-key:#cf222e; --editor-str:#0a3069; --editor-num:#0550ae; --editor-comment:#6b737d; --editor-fn:#8250df; --editor-type:#953800; }
 :root[data-editor-theme] #wsp-ed .wi-hl, :root[data-editor-theme] #wsp-ed .wi-line-mirror,
 :root[data-editor-theme] #wsp-ed .wi-gutter-bg {
   background:var(--editor-bg, #0a1120) !important; color:var(--editor-fg, #e6edf3) !important;

@@ -40,7 +40,7 @@
    warm ivory light theme, old-style figures in prose, generous leading. */
 :root[data-ui-theme="atelier"] {
   --ui-bg:#f3efe6; --ui-surface:#faf7ef; --ui-raised:#fffdf7; --ui-text:#2e2a22;
-  --ui-muted:#7a7261; --ui-border:#ddd3bd; --ui-accent:#8a5a2b; --ui-accent-text:#fff8ec;
+  --ui-muted:#675f4e; --ui-border:#ddd3bd; --ui-accent:#8a5a2b; --ui-accent-text:#fff8ec;
   --th-accent2:#5d7247; --th-radius:6px; --th-radius-lg:10px; --th-bw:1px;
   --th-font:Charter,"Bitstream Charter","Sitka Text",Cambria,Georgia,serif;
   --th-display:"Sitka Display",Charter,Cambria,Georgia,serif;
@@ -94,7 +94,7 @@
    wide measure, small-caps-feel labels via tracked uppercase. */
 :root[data-ui-theme="palatino"] {
   --ui-bg:#f5f0e8; --ui-surface:#fbf7ef; --ui-raised:#fffdf8; --ui-text:#33272e;
-  --ui-muted:#85707c; --ui-border:#e0d2c8; --ui-accent:#7d3c5e; --ui-accent-text:#fdf2f7;
+  --ui-muted:#6f5a66; --ui-border:#e0d2c8; --ui-accent:#7d3c5e; --ui-accent-text:#fdf2f7;
   --th-accent2:#a8742c; --th-radius:8px; --th-radius-lg:12px; --th-bw:1px;
   --th-font:"Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;
   --th-display:"Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;

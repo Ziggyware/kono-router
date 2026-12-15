@@ -4,9 +4,9 @@
    bars, document tabs, Solution Explorer density/selection, blue status
    bar dock, Options tree, IntelliSense/command-palette popups. Editor
    chrome derives only from --editor-* (decoupled both directions). */
-:root[data-ui-theme="vsDark"] { --ui-bg:#252526; --ui-surface:#2d2d30; --ui-raised:#3e3e42; --ui-text:#f1f1f1; --ui-muted:#9d9d9d; --ui-border:#3f3f46; --ui-accent:#007acc; --ui-accent-text:#ffffff; }
-:root[data-ui-theme="vsLight"] { --ui-bg:#eeeeF2; --ui-surface:#f5f5f5; --ui-raised:#ffffff; --ui-text:#1e1e1e; --ui-muted:#5a5a5a; --ui-border:#cccedb; --ui-accent:#007acc; --ui-accent-text:#ffffff; }
-:root[data-ui-theme="vsBlue"] { --ui-bg:#293955; --ui-surface:#35496a; --ui-raised:#42597d; --ui-text:#ffffff; --ui-muted:#b9c7dd; --ui-border:#4a6288; --ui-accent:#007acc; --ui-accent-text:#ffffff; }
+:root[data-ui-theme="vsDark"] { --ui-bg:#252526; --ui-surface:#2d2d30; --ui-raised:#3e3e42; --ui-text:#f1f1f1; --ui-muted:#b3b3b3; --ui-border:#3f3f46; --ui-accent:#3d9bff; --ui-accent-text:#0a1a2a; }
+:root[data-ui-theme="vsLight"] { --ui-bg:#eeeeF2; --ui-surface:#f5f5f5; --ui-raised:#ffffff; --ui-text:#1e1e1e; --ui-muted:#5a5a5a; --ui-border:#cccedb; --ui-accent:#0067b8; --ui-accent-text:#ffffff; }
+:root[data-ui-theme="vsBlue"] { --ui-bg:#293955; --ui-surface:#35496a; --ui-raised:#42597d; --ui-text:#ffffff; --ui-muted:#c9d6ea; --ui-border:#4a6288; --ui-accent:#6fc3ff; --ui-accent-text:#081826; }
 :root:is([data-ui-theme="vsDark"],[data-ui-theme="vsLight"],[data-ui-theme="vsBlue"]) {
   --th-font:"Segoe UI",system-ui,-apple-system,sans-serif;
   --th-display:"Segoe UI",system-ui,sans-serif;
