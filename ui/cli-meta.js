@@ -165,3 +165,6 @@ setInterval(() => document.querySelectorAll("#wsp button").forEach((b) => {
 setInterval(() => document.querySelectorAll("#wsp p, #wsp h1, #wsp h2, #wsp h3").forEach((el) => {
   if (/workspace is live|agent just ran|watch the agent|planning your project/i.test(el.textContent||"")) el.style.display = "none";
 }), 800);
+setInterval(() => document.querySelectorAll("#wsp *").forEach((el) => {
+  if (/workspace running task/i.test(el.textContent||"") && el.children.length < 3) el.style.display = "none";
+}), 800);
