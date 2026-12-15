@@ -185,3 +185,6 @@ body { background:#0a1120 !important; font-family:system-ui,sans-serif !importan
 #thread .msg.a { color:#f5f0e8; border-left:2px solid #34d399; }
 #thread .msg.t { color:#c4b5fd; border-left:2px solid #8b5cf6; font-size:11.5px; }
 .composer { background:#0d1526; border-top:1px solid #1e3a5f; }
+/* No rainbow, no hover hiding */
+#thread .msg.u, #thread .msg.a, #thread .msg.t { color:#e6edf3 !important; border-left:0 !important; }
+#thread .msg, #thread .msg:hover, #thread .msg button { opacity:1 !important; visibility:visible !important; }
