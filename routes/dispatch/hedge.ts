@@ -6,7 +6,7 @@ import type { StallHandler } from "../../engine/dispatch/read-idle.ts";
 
 import { recordHedgeLoss, recordTupleFailure } from "../../engine/learning.ts";
 import { hedgeTopK } from "../../engine/provider-intel.ts";
-import { governedTopK } from "../../engine/memory-governor.ts";
+import { governedTopK, memoryLevel } from "../../engine/memory-governor.ts";
 import { shapeFromDeltas, type ShapeVerdict } from "../../engine/dispatch/shape.ts";
 import { resolveProviderById } from "../../engine/providers.ts";
 import type { CompletionOptions, RoutingMode, ScoredCandidate, UpstreamStream } from "../../types.ts";
