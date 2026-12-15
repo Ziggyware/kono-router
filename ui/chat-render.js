@@ -96,7 +96,9 @@ function paint(el, m, i) {
     const rb = $(".rb", rs), keepRb = rb.scrollTop;
     const r = rsRender(rb, m.reasoning_content, !live);
     const thinking = live && !m.content;
-    $("summary", rs).innerHTML = `<span class="rhd">${thinking ? "thinking" : "reasoning"} · ${kfmt(m.reasoning_content.length)} chars${k.rsMs ? ` · ${ms(k.rsMs)}` : ""}</span>${rsStrip(r.mix)}${thinking && !rs.open && r.last ? `<span class="rtail">${esc(r.last)}</span>` : ""}`;
+    // Count number and its "ch" unit are separate spans (unit muted,
+    // number not); the duration rides at the END of the summary.
+    $("summary", rs).innerHTML = `<span class="rhd">${thinking ? "thinking" : "reasoning"} · <span class="char-count">${kfmt(m.reasoning_content.length)}<span class="char-unit">ch</span></span></span>${rsStrip(r.mix)}${thinking && !rs.open && r.last ? `<span class="rtail">${esc(r.last)}</span>` : ""}${k.rsMs ? `<span class="rs-time">${ms(k.rsMs)}</span>` : ""}`;
     rb.scrollTop = keepRb; // thinking never scrolls itself to the bottom
   }
   const showNotice = Boolean(k.degraded && k.degradedNote && !textOf(m.content).trim());
@@ -143,7 +145,7 @@ function paint(el, m, i) {
       foot.push(`<button data-act="fb-down" data-on="${k.feedback === "thumbs_down" ? 1 : 0}" title="bad answer — teach the router">👎</button>`);
     }
     // Degraded messages already carry Retry in the error block below — don't duplicate it here.
-    if (!k.degraded && i === conv.messages.length - 1) foot.push(`<button data-act="retry">retry</button>`);
+    if (!k.degraded && i === conv.messages.length - 1) foot.push(`<button class="retry-btn" data-act="retry">retry</button>`);
     if (textOf(m.content)) foot.push(`<button class="message-copy" data-act="copy" aria-label="Copy message"><svg aria-hidden="true"><use href="#i-copy"/></svg></button>`);
   }
   $(".foot", el).innerHTML = foot.join(" · ");
@@ -200,7 +202,7 @@ function errorBlockHtml(k) {
   // Reuses the .degraded-note diagnostic styling (no new CSS file touched);
   // .error-block is the hook for tests and future styling. A parked run
   // is not a failure — the heading says so.
-  return `<div class="degraded-note error-block"><b>${parked ? "Waiting to resume" : "Request failed"}</b>${rows.map(([dt, dd]) => `<div><span class="dim">${esc(dt)}:</span> ${dd}</div>`).join("")}${typeof konoDiagHtml === "function" ? konoDiagHtml(k.errorDiag) : ""}<div>${canResume ? `<button data-act="resume-run">Resume</button> <span class="dim">continues from checkpoint</span> ` : ""}<button data-act="retry">Retry</button> <span class="dim">re-sends the same prompt</span></div></div>`;
+  return `<div class="degraded-note error-block"><b>${parked ? "Waiting to resume" : "Request failed"}</b>${rows.map(([dt, dd]) => `<div><span class="dim">${esc(dt)}:</span> ${dd}</div>`).join("")}${typeof konoDiagHtml === "function" ? konoDiagHtml(k.errorDiag) : ""}<div>${canResume ? `<button data-act="resume-run">Resume</button> <span class="dim">continues from checkpoint</span> ` : ""}<button class="retry-btn" data-act="retry">Retry</button> <span class="dim">re-sends the same prompt</span></div></div>`;
 }
 function renderThread(bottom = false) {
   // Auto-scroll only when already at the bottom (or an explicit user

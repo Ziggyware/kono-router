@@ -544,3 +544,13 @@ html[data-ui-theme] .cmodel-empty { padding:4px; text-align:left; color:var(--ui
 html[data-ui-theme] .wsp-files-bar { flex-wrap:nowrap !important; }
 html[data-ui-theme] .wsp-files-bar .wsp-fsearch { flex:1 1 auto; min-width:0; }
 html[data-ui-theme] .wsp-files-bar .wsp-icon-btn { flex:none; }
+
+/* Retry reads red next to trace; count unit ("ch") muted vs number;
+   thinking duration at the end of the summary, right-aligned. */
+html[data-ui-theme] #thread .msg button.retry-btn { color:var(--err, #f85149) !important; }
+html[data-ui-theme] #thread .char-count { color:var(--ui-text); font-variant-numeric:tabular-nums; }
+html[data-ui-theme] #thread .char-count .char-unit { color:var(--ui-muted); }
+html[data-ui-theme] #thread details.rs summary .rs-time {
+  margin-left:auto; padding-left:4px; padding-right:4px;
+  color:var(--ui-muted); font-variant-numeric:tabular-nums; white-space:nowrap;
+}

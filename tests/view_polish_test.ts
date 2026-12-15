@@ -151,3 +151,17 @@ Deno.test("thinking words carry no background (blanket [class] leak)", async () 
   assert(/#thread details\.rs \.rb span,[\s\S]*?background:transparent !important/.test(css), "rk spans transparent");
   assert(css.includes(".tl-panel.tl-thinking pre span"), "timeline thinking spans transparent");
 });
+
+Deno.test("retry red; ch unit muted; thinking time at end", async () => {
+  const css = await read("ui/polish.css");
+  const js = await read("ui/chat-render.js");
+  assert(js.includes('class="retry-btn" data-act="retry">retry'), "foot retry classed");
+  assert(js.includes('class="retry-btn" data-act="retry">Retry'), "error retry classed");
+  assert(/#thread \.msg button\.retry-btn \{ color:var\(--err/.test(css), "retry red text");
+  assert(js.includes('class="char-unit">ch</span>'), "ch unit own span");
+  assert(/#thread \.char-count \.char-unit \{ color:var\(--ui-muted\)/.test(css), "ch muted vs number");
+  const summary = js.slice(js.indexOf('$("summary", rs)'));
+  assert(summary.indexOf("char-count") < summary.indexOf("rs-time"), "time after count");
+  assert(summary.indexOf("rtail") < summary.indexOf("rs-time"), "time last in summary");
+  assert(/details\.rs summary \.rs-time \{[^}]*margin-left:auto/.test(css), "time pushed to end");
+});
