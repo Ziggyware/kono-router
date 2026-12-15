@@ -137,3 +137,7 @@ document.addEventListener("input", (e) => {
     e.target.style.height = Math.min(e.target.scrollHeight, innerHeight * 0.6) + "px";
   }
 });
+setInterval(() => document.querySelectorAll("small,span,div").forEach((el) => {
+  if (/Your conversation workspace|56 endpoints|endpoints$/.test((el.textContent||"").trim()) && el.children.length===0)
+    el.style.display = "none";
+}), 800);
