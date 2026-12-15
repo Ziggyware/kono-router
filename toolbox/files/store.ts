@@ -21,6 +21,17 @@ export interface Manifest {
   mime: string;
   lines: number;
   binary: boolean;
+  /** Chunk generation (content hash). Chunks live under
+   *  ["fs","b",path,gen] and are immutable once written, so a reader
+   *  holding this manifest always reads one consistent snapshot even
+   *  while the file is being rewritten. Absent = legacy layout
+   *  (chunks directly under ["fs","b",path]). */
+  gen?: string;
+  /** Previous generation kept for in-flight readers paging across one
+   *  edit; deleted on the next write. "" = legacy layout. */
+  prevGen?: string;
+  prevChunks?: number;
+  prevBytes?: number;
 }
 
 const MIME: Record<string, string> = {
@@ -45,8 +56,13 @@ export async function manifest(s: ReturnType<typeof store>, path: string): Promi
   return await s.get<Manifest>(["fs", "m", path]);
 }
 
+export const fileBase = (m: Manifest): string[] =>
+  m.gen ? ["fs", "b", m.path, m.gen] : ["fs", "b", m.path];
+const genBase = (path: string, gen: string): string[] =>
+  gen ? ["fs", "b", path, gen] : ["fs", "b", path];
+
 export async function readAll(s: ReturnType<typeof store>, m: Manifest): Promise<Uint8Array> {
-  return await getBytes(s, ["fs", "b", m.path], m.chunks);
+  return await getBytes(s, fileBase(m), m.chunks);
 }
 
 export async function quota(s: ReturnType<typeof store>): Promise<{ bytes: number; files: number }> {
@@ -65,20 +81,35 @@ export async function putFile(s: ReturnType<typeof store>, path: string, bytes: 
   if (!previous && before.files >= MAX_FILES) throw new Error(`workspace file limit reached (${MAX_FILES}); delete something first`);
   const projected = before.bytes - (previous?.bytes ?? 0) + bytes.length;
   if (projected > QUOTA_BYTES) throw new Error(`workspace quota exceeded (${QUOTA_BYTES} bytes)`);
-  if (previous?.chunks) await delBytes(s, ["fs", "b", path], previous.chunks);
-  const chunks = await putBytes(s, ["fs", "b", path], bytes);
+  // Write the new generation's chunks first, flip the manifest last:
+  // readers never see torn content ("file changed during read" came
+  // from deleting/overwriting chunks in place under a live manifest).
+  const sha = await contentId(bytes);
+  const chunks = await putBytes(s, genBase(path, sha), bytes);
   const decoded = decode(bytes);
   const entry: Manifest = {
     path,
     bytes: bytes.length,
     chunks,
-    sha: await contentId(bytes),
+    sha,
+    gen: sha,
+    ...(previous && (previous.gen ?? "") !== sha
+      ? { prevGen: previous.gen ?? "", prevChunks: previous.chunks, prevBytes: previous.bytes }
+      : previous?.prevGen !== undefined
+      ? { prevGen: previous.prevGen, prevChunks: previous.prevChunks, prevBytes: previous.prevBytes }
+      : {}),
     mtime: Date.now(),
     mime: mimeOf(path),
     lines: decoded.binary ? 0 : decoded.text.split("\n").length,
     binary: decoded.binary,
   };
   await s.put(["fs", "m", path], entry);
+  // Retire the generation before the previous one (kept above for
+  // readers paging across this edit); never the live/previous gen.
+  if (
+    previous?.prevGen !== undefined && previous.prevChunks &&
+    previous.prevGen !== sha && previous.prevGen !== entry.prevGen
+  ) await delBytes(s, genBase(path, previous.prevGen), previous.prevChunks);
   await adjustQuota(s, bytes.length - (previous?.bytes ?? 0), previous ? 0 : 1);
   return { manifest: entry, created: !previous, previous: previous ?? undefined };
 }
@@ -86,7 +117,10 @@ export async function putFile(s: ReturnType<typeof store>, path: string, bytes: 
 export async function removeFile(s: ReturnType<typeof store>, path: string): Promise<boolean> {
   const m = await manifest(s, path);
   if (!m) return false;
-  if (m.chunks) await delBytes(s, ["fs", "b", path], m.chunks);
+  if (m.chunks) await delBytes(s, fileBase(m), m.chunks);
+  if (m.prevGen !== undefined && m.prevChunks && m.prevGen !== (m.gen ?? "")) {
+    await delBytes(s, genBase(path, m.prevGen), m.prevChunks);
+  }
   await s.del(["fs", "m", path]);
   await adjustQuota(s, -m.bytes, -1);
   return true;

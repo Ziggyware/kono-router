@@ -29,11 +29,14 @@ function wspRows() {
     }
   };
   // Root folder by default: always the first row (even when empty),
-  // everything else nests under it. Path "/" selects the root in the
-  // inspector; it is never collapsible and never draggable.
+  // everything else nests under it — subfolders (src/, tests/, …)
+  // and the root files themselves. Path "/" selects the root in the
+  // inspector; it expands/collapses like any folder (collapsed state
+  // persisted in wsp.collapsed) and is never draggable.
   const tree = buildFileTree(wsFiles);
-  rows.push({ dir: true, root: true, path: "/", name: "", d: 0, open: true, n: count(tree) });
-  walk(tree, "", 1);
+  const rootOpen = !wsp.collapsed.has("/");
+  rows.push({ dir: true, root: true, path: "/", name: "", d: 0, open: rootOpen, n: count(tree) });
+  if (rootOpen) walk(tree, "", 1);
   return rows;
 }
 const wspSize = (b) => b >= 1048576 ? (b / 1048576).toFixed(1) + "M" : b >= 1024 ? (b / 1024).toFixed(1) + "k" : b + "B";
@@ -50,7 +53,7 @@ function wspRenderTree() {
   wsp.rows = rows;
   const entry = wspEntry();
   const icon = (r) => globalThis.wspKit?.fileIcon?.(r) ?? (r.dir ? "📁" : "·");
-  tree.innerHTML = rows.length ? rows.map((r) => `<button type="button" class="tr${r.dir ? " dir" : ""}${r.root ? " root" : ""}${wsp.flash.has(r.path) ? " flash" : ""}${wsp.editing === r.path ? " open-file" : ""}" role="treeitem" tabindex="-1" style="--d:${r.d}" data-p="${esc(r.path)}"${r.root ? "" : ` draggable="true" title="Drag to move · drop files here to upload"`} aria-level="${r.d + 1}" aria-selected="${wsp.sel === r.path}"${r.dir ? ` aria-expanded="${r.open}"` : ""}><span class="tw">${r.dir && !r.root ? (r.open ? "▾" : "▸") : ""}</span>${icon(r)}<span class="nm">${esc(r.name)}${r.dir ? "/" : ""}</span>${!r.dir && r.path === entry ? `<span class="en" title="entry point">★</span>` : ""}<span class="sz">${r.dir ? (r.n || "") : wspSizeHTML(r.f.bytes)}</span>${r.root ? "" : `<span class="tr-more" data-file-menu="${esc(r.path)}" role="button" aria-label="Actions for ${esc(r.name)}" title="File actions">⋯</span>`}</button>`).join("")
+  tree.innerHTML = rows.length ? rows.map((r) => `<button type="button" class="tr${r.dir ? " dir" : ""}${r.root ? " root" : ""}${wsp.flash.has(r.path) ? " flash" : ""}${wsp.editing === r.path ? " open-file" : ""}" role="treeitem" tabindex="-1" style="--d:${r.d}" data-p="${esc(r.path)}"${r.root ? "" : ` draggable="true" title="Drag to move · drop files here to upload"`} aria-level="${r.d + 1}" aria-selected="${wsp.sel === r.path}"${r.dir ? ` aria-expanded="${r.open}"` : ""}><span class="tw">${r.dir ? (r.open ? "▾" : "▸") : ""}</span>${icon(r)}<span class="nm">${esc(r.name)}${r.dir ? "/" : ""}</span>${!r.dir && r.path === entry ? `<span class="en" title="entry point">★</span>` : ""}<span class="sz">${r.dir ? (r.n || "") : wspSizeHTML(r.f.bytes)}</span>${r.root ? "" : `<span class="tr-more" data-file-menu="${esc(r.path)}" role="button" aria-label="Actions for ${esc(r.name)}" title="File actions">⋯</span>`}</button>`).join("")
     : (globalThis.wspKit?.treeEmptyHTML?.() ?? `<div class="wi-hint">empty — create a file below, or ask the chat to build something.</div>`);
   wsp.flash.clear();
 }
@@ -64,7 +67,7 @@ $("#wsp-tree")?.addEventListener("click", (e) => {
   const b = e.target.closest(".tr");
   if (!b) { if (e.target.closest("[data-tree-act]")) return; wspSelect(null); return; }
   const p = b.dataset.p;
-  if (p === "/") { wspSelect(p); return; }
+  if (p === "/") { if (wsp.sel === p || e.target.closest(".tw")) wspToggleDir(p); wspSelect(p); return; }
   if (!p.endsWith("/")) { if (wsp.editing !== p) wspEdit(p); else { wspSelect(p); wspTab("edit"); if (wspIsMobile()) globalThis.wspKit?.tab?.("code"); } return; }
   if (wsp.sel === p || e.target.closest(".tw")) wspToggleDir(p);
   wspSelect(p);
@@ -84,8 +87,8 @@ $("#wsp-tree")?.addEventListener("keydown", (e) => {
   if (e.key === "ArrowDown") to = rows[Math.min(rows.length - 1, i + 1)];
   else if (e.key === "ArrowUp") to = rows[Math.max(0, i - 1)];
   else if (e.key === "ArrowRight" && cur?.dir) { if (!cur.open) wspToggleDir(cur.path, true); else to = rows[i + 1]; }
-  else if (e.key === "ArrowLeft" && cur && !cur.root) { if (cur.dir && cur.open) wspToggleDir(cur.path, false); else to = rows.find((r) => r.dir && (r.root || cur.path.startsWith(r.path)) && r.path !== cur.path && r.d === cur.d - 1); }
-  else if (e.key === "Enter" && cur && !cur.root) { if (cur.dir) wspToggleDir(cur.path); else wspEdit(cur.path); }
+  else if (e.key === "ArrowLeft" && cur) { if (cur.dir && cur.open) wspToggleDir(cur.path, false); else to = rows.find((r) => r.dir && (r.root || cur.path.startsWith(r.path)) && r.path !== cur.path && r.d === cur.d - 1); }
+  else if (e.key === "Enter" && cur) { if (cur.dir) wspToggleDir(cur.path); else wspEdit(cur.path); }
   else if (e.key === "Delete" && cur && !cur.root) wspDelete(cur.path);
   else return;
   e.preventDefault();

@@ -419,8 +419,12 @@ Deno.test("screenshot annotations: topbar, icons, devices, root, drag-drop, rule
   assert(/#wsp-tree \.tr\.drop-on/.test(tail), "drop target highlight");
   // Root folder by default + drag-drop wiring.
   const ed = await read("ui/workspace-editor.js");
-  assert(ed.includes('rows.push({ dir: true, root: true, path: "/", name: "", d: 0, open: true'), "root folder row by default");
-  assert(ed.includes("walk(tree, \"\", 1);"), "everything nests under root");
+  assert(ed.includes('rows.push({ dir: true, root: true, path: "/", name: "", d: 0, open: rootOpen'), "root folder row by default");
+  assert(ed.includes('const rootOpen = !wsp.collapsed.has("/");'), "root expands/collapses like src/tests");
+  assert(ed.includes("if (rootOpen) walk(tree, \"\", 1);"), "subfolders and root files nest under root");
+  assert(ed.includes('r.dir ? (r.open ? "▾" : "▸")'), "root row has a twisty");
+  const wiring = await read("ui/workspace-kit-wiring.js");
+  assert(wiring.includes('wsp.collapsed.delete("/");'), "collapse-all reopens root so root files stay visible");
   assert(ed.includes('draggable="true"'), "rows draggable");
   assert(ed.includes('addEventListener("dragstart"') && ed.includes('addEventListener("dragover"') && ed.includes('addEventListener("drop"'), "drag-drop handlers");
   assert(ed.includes("wspDropMove") && ed.includes("wspDropUpload"), "drop move + upload");
@@ -447,4 +451,27 @@ Deno.test("files view rows: icon/name alignment, size+ellipsis right", async () 
   // the 4px row gap between size and ellipsis.
   assert(/#wsp-tree \.tr \.sz \{\s*margin-left:auto !important; padding-left:4px;\s*text-align:right; flex:none;/.test(tail), "size/count right-aligned");
   assert(/#wsp-tree \.tr \.tr-more \{\s*margin-left:0 !important; flex:none;/.test(tail), "ellipsis right of size, gap-spaced");
+});
+
+Deno.test("tools & helpers: one background system, one alignment grid", async () => {
+  const css = await read("ui/polish.css");
+  const tail = css.slice(css.indexOf("Tools & helpers (toolkit panel)"));
+  assert(tail.length > 0, "tools/helpers layer present and last");
+  // Backgrounds: panel on ui-bg, cards/chips/banner/output on
+  // ui-surface, hover/selected ui-raised, icons/text transparent.
+  assert(/\.wsp-kit \{[^}]*background:var\(--ui-bg\) !important;[^}]*backdrop-filter:none/.test(tail), "kit panel flat ui-bg");
+  assert(/:is\(\.kit-card,\.plane-chip,\.kit-banner\) \{[^}]*background:var\(--ui-surface\) !important;[^}]*border:0 !important; border-radius:0 !important;/.test(tail), "cards/chips/banner one surface, no box");
+  assert(/\.kit-card \.kit-ic \{[^}]*background:transparent !important;/.test(tail), "icon matches card background");
+  assert(/\.kit-cats button\[aria-selected="true"\] \{[^}]*background:var\(--ui-raised\)/.test(tail), "selected category raised");
+  assert(!/background:[^;]*(linear-gradient|color-mix)/.test(tail), "no gradient/color-mix backgrounds left");
+  // Alignment: shared column track, 4px gaps, equal-height cards,
+  // section title left / subtitle right on a centered row.
+  assert(/\.kit-grid, html\[data-ui-theme\] \.kit-plane \{[^}]*grid-template-columns:repeat\(auto-fill,minmax\(200px,1fr\)\);[^}]*gap:4px;/.test(tail), "kit and plane grids share columns");
+  assert(/\.kit-sec-h \{[^}]*align-items:center; gap:4px;/.test(tail), "section header centered row");
+  assert(/\.kit-sec-h span \{[^}]*text-align:right; margin-left:auto;/.test(tail), "section subtitle right");
+  assert(/\.kit-card \{ align-items:center; \}/.test(tail), "card icon/text centered");
+  // Tools page on the same system.
+  assert(/#v-tools \.tp-row \{ background:var\(--ui-surface\); border:0;/.test(tail), "tool rows one surface");
+  assert(/#v-tools \.tp-head \{[^}]*gap:4px;[^}]*padding:4px; align-items:center;/.test(tail), "tool head aligned");
+  assert(/#v-tools \.tp-state \{[^}]*text-align:right;/.test(tail), "tool state right column");
 });

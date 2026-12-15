@@ -61,10 +61,16 @@ Deno.test('failed preview reads are not automatically retried until version chan
   h.failures.clear();try{await h.wspFetch(files);}catch{ /* explicit retry */ }
   assert(h.requests()===3);
 });
-Deno.test('file hash changes and session changes abort reads without caching stale content',async()=>{
+Deno.test('file changed during read retries fresh; persistent change and session change still abort',async()=>{
   const bytes=new TextEncoder().encode('x'.repeat(20000)),page=await fixture(bytes);
-  let count=0;const h=makeHarness(async(args)=>{const p=page(args);if(count++)p.sha256='changed';return p;});
-  let failed=false;try{await h.wsReadFull('x');}catch{failed=true;}assert(failed&&count===2&&h.flights.size===0);
+  // Transient: second page of the first attempt reports a new hash
+  // (file written mid-read); the retry reads one consistent snapshot.
+  let count=0;const h=makeHarness(async(args)=>{const p=page(args);if(count++===1)p.sha256='changed';return p;});
+  const recovered=await h.wsReadFull('x');
+  assert(recovered.content==='x'.repeat(20000)&&h.flights.size===0,'changed-during-read recovered by fresh retry');
+  // Persistent: every attempt changes -> error after bounded retries.
+  let count2=0;const h2=makeHarness(async(args)=>{const p=page(args);if(args.byte_offset>0)p.sha256='changed'+count2++;return p;});
+  let failed=false;try{await h2.wsReadFull('x');}catch{failed=true;}assert(failed&&h2.flights.size===0);
   let resolve!:(v:any)=>void;const later=makeHarness(()=>new Promise(r=>resolve=r));
   const work=later.wsReadFull('x');later.session('two');resolve(page({path:'x',byte_offset:0,byte_length:16384}));
   failed=false;try{await work;}catch{failed=true;}assert(failed&&later.wsp.cache.size===0);

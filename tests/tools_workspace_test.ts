@@ -1003,3 +1003,24 @@ Deno.test("task board: dependencies schedule work and acceptance evidence gates 
     "dependency cycles are refused",
   );
 });
+
+Deno.test("fs_read: byte paging survives a rewrite via generation snapshots", async () => {
+  const namespace = `fs-gen-${crypto.randomUUID()}`;
+  const v1 = "a".repeat(40000);
+  const v2 = "b".repeat(30000);
+  await run("fs_write", { path: "big.txt", content: v1 }, { namespace });
+  const page1 = await run("fs_read", {
+    path: "big.txt", byte_offset: 0, byte_length: 16384, encoding: "base64",
+  }, { namespace });
+  // Rewrite mid-paging: the next page must still come from the v1
+  // snapshot, not fail with "file changed during read".
+  await run("fs_write", { path: "big.txt", content: v2 }, { namespace });
+  const page2 = await run("fs_read", {
+    path: "big.txt", byte_offset: 16384, byte_length: 16384,
+    encoding: "base64", expect_sha256: page1.sha256,
+  }, { namespace });
+  assert(page2.sha256 === page1.sha256 && page2.bytes === 40000, "page 2 from v1 snapshot");
+  assert(atob(page2.content) === "a".repeat(16384), "page 2 content is v1, not torn v2");
+  const fresh = await run("fs_read", { path: "big.txt" }, { namespace });
+  assert(fresh.content === v2, "fresh reads see v2");
+});

@@ -1026,3 +1026,174 @@ html[data-ui-theme] #wsp-tree .tr .tr-more {
   margin-left:0 !important; flex:none; line-height:1;
   display:inline-flex; align-items:center; justify-content:center;
 }
+
+/* Tools & helpers (toolkit panel) + Tools page: one background
+   system, one alignment grid. The kit mixed a blurred color-mix
+   panel, --bg head, --bg-3 search/chips, gradient cards, accent-soft
+   icon boxes, gradient banner and --surface output head, while the
+   blanket [class] repaint painted classed text spans --ui-bg over
+   the cards. Now: panel/head/cats/sections on --ui-bg, every card,
+   chip, banner and output surface on --ui-surface, hover/selected
+   on --ui-raised, icons and text spans transparent on their card.
+   Edge rules: no borders/radius/shadow (spacing is 4px, so any box
+   would sit <10px from text/edge), surfaces flush to the panel
+   edge, text inset 4px. Alignment: 4px gaps everywhere, kit and
+   tool-plane grids share one column track so columns line up,
+   cards equal height with icon and text vertically centered,
+   section title left / subtitle right on one centered row. */
+html[data-ui-theme] .wsp-kit {
+  background:var(--ui-bg) !important; background-image:none !important;
+  backdrop-filter:none !important; -webkit-backdrop-filter:none !important;
+  border:0 !important; border-radius:0 !important; box-shadow:none !important;
+}
+html[data-ui-theme] .wsp-kit-head {
+  background:var(--ui-bg) !important; border:0 !important;
+  gap:4px; padding:0; align-items:stretch;
+}
+html[data-ui-theme] .wsp-kit-head .wsp-fsearch {
+  background:var(--ui-surface) !important; border:0 !important; border-radius:0 !important;
+  height:auto; min-height:0; padding:4px; gap:4px; align-items:center;
+}
+html[data-ui-theme] .wsp-kit-head .wsp-fsearch input {
+  background:transparent !important; border:0 !important; padding:0;
+}
+html[data-ui-theme] .wsp-kit-head .wsp-icon-btn {
+  background:var(--ui-surface) !important; border:0 !important; border-radius:0 !important;
+  width:auto; height:auto; padding:4px; align-self:stretch;
+}
+html[data-ui-theme] .wsp-kit-scroll { padding:0; background:var(--ui-bg); }
+html[data-ui-theme] .kit-cats {
+  background:var(--ui-bg) !important; background-image:none !important;
+  gap:4px; padding:4px; margin:0; top:0; align-items:center;
+}
+html[data-ui-theme] .kit-cats button {
+  background:var(--ui-surface) !important; border:0 !important; border-radius:0 !important;
+  padding:4px !important; line-height:1.2;
+}
+html[data-ui-theme] .kit-cats button[aria-selected="true"] {
+  background:var(--ui-raised) !important; color:var(--ui-accent) !important;
+}
+html[data-ui-theme] .kit-sec { margin:0 0 4px; background:var(--ui-bg); }
+html[data-ui-theme] .kit-sec-h {
+  align-items:center; gap:4px; margin:0; padding:4px; background:var(--ui-bg);
+}
+html[data-ui-theme] .kit-sec-h b { line-height:1.2; text-align:left; }
+html[data-ui-theme] .kit-sec-h span {
+  line-height:1.2; text-align:right; margin-left:auto; background:transparent !important;
+}
+html[data-ui-theme] .kit-grid, html[data-ui-theme] .kit-plane {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr));
+  gap:4px; padding:0; align-items:stretch;
+}
+html[data-ui-theme] :is(.kit-card,.plane-chip,.kit-banner) {
+  background:var(--ui-surface) !important; background-image:none !important;
+  border:0 !important; border-radius:0 !important; box-shadow:none !important;
+  padding:4px !important; gap:4px; margin:0; height:100%; box-sizing:border-box;
+}
+html[data-ui-theme] .kit-card { align-items:center; }
+html[data-ui-theme] .plane-chip { align-items:flex-start; justify-content:center; }
+html[data-ui-theme] .kit-banner { align-items:center; margin-bottom:4px; height:auto; }
+html[data-ui-theme] :is(.kit-card,.plane-chip,.kit-banner):hover,
+html[data-ui-theme] :is(.kit-card,.plane-chip,.kit-banner):focus-visible {
+  background:var(--ui-raised) !important;
+}
+html[data-ui-theme] .kit-card .kit-ic {
+  background:transparent !important; border:0 !important; border-radius:0 !important;
+  width:28px; height:28px; padding:4px; flex:none; align-self:center;
+}
+html[data-ui-theme] .kit-card.hot .kit-ic {
+  background:transparent !important; border:0 !important; color:var(--bad);
+}
+html[data-ui-theme] .kit-tx { flex:1; min-width:0; gap:0; align-self:center; background:transparent !important; }
+html[data-ui-theme] .kit-tx :is(b,small),
+html[data-ui-theme] .kit-banner :is(span,b,small),
+html[data-ui-theme] .plane-chip :is(span,small) { background:transparent !important; }
+html[data-ui-theme] .kit-tx b, html[data-ui-theme] .kit-banner b { line-height:1.2; text-align:left; }
+html[data-ui-theme] .kit-tx small, html[data-ui-theme] .kit-banner small { line-height:1.2; text-align:left; }
+html[data-ui-theme] .ws-link-btn {
+  background:var(--ui-surface) !important; border:0 !important; border-radius:0 !important;
+  padding:4px; margin-top:4px; width:100%; text-align:left;
+}
+html[data-ui-theme] #wsp-kit-out { margin:0 0 4px; }
+html[data-ui-theme] .ko-card {
+  background:var(--ui-surface) !important; border:0 !important;
+  border-radius:0 !important; box-shadow:none !important;
+}
+html[data-ui-theme] :is(.ko-head,.ko-foot) {
+  background:var(--ui-surface) !important; border:0 !important;
+  gap:4px; padding:4px; align-items:center;
+}
+html[data-ui-theme] :is(.ko-loading,.ko-ok,.ko-row,.ko-test,.ko-web,.ko-form) {
+  gap:4px; padding:4px; background:transparent !important;
+}
+html[data-ui-theme] .ko-row { align-items:center; border:0 !important; }
+html[data-ui-theme] .ko-row:hover { background:var(--ui-raised) !important; }
+html[data-ui-theme] .ko-pre { background:var(--ui-bg) !important; padding:4px; }
+html[data-ui-theme] .ws-empty { background:var(--ui-surface); padding:4px; margin:0; }
+
+/* Tools page (#v-tools) on the same system: rows on --ui-surface,
+   detail/args/output on --ui-bg, chips surface -> raised, one 4px
+   grid, name/purpose/calls/state on one centered row with the
+   counts right-aligned in fixed columns. */
+html[data-ui-theme] #v-tools .tp-wrap { padding:0; margin:0; max-width:none; background:var(--ui-bg); }
+html[data-ui-theme] #v-tools .tp-top {
+  background:var(--ui-bg); border:0; gap:4px; padding:4px; align-items:center;
+}
+html[data-ui-theme] #v-tools .tp-top h1 { line-height:1.2; }
+html[data-ui-theme] #v-tools #tp-sum { text-align:left; background:transparent !important; }
+html[data-ui-theme] #v-tools #tp-reload {
+  background:var(--ui-surface) !important; border:0 !important; border-radius:0 !important;
+  min-height:0; min-width:0; padding:4px; margin-left:auto;
+}
+html[data-ui-theme] #v-tools #tp-q {
+  background:var(--ui-surface) !important; border:0 !important; border-radius:0 !important;
+  height:auto; min-height:0; margin:0 0 4px; padding:4px; width:100%; box-sizing:border-box;
+}
+html[data-ui-theme] #v-tools #tp-chips { gap:4px; margin:0 0 4px; padding:0; }
+html[data-ui-theme] #v-tools #tp-chips button {
+  background:var(--ui-surface) !important; border:0 !important; border-radius:0 !important;
+  height:auto; min-height:0; padding:4px; line-height:1.2; text-align:center;
+}
+html[data-ui-theme] #v-tools #tp-chips button[aria-pressed="true"] {
+  background:var(--ui-raised) !important; color:var(--ui-accent);
+}
+html[data-ui-theme] #v-tools .tp-group {
+  background:var(--ui-bg); border:0; margin:0; padding:4px; line-height:1.2; text-align:left;
+}
+html[data-ui-theme] #v-tools .tp-row { background:var(--ui-surface); border:0; margin:0 0 4px; }
+html[data-ui-theme] #v-tools .tp-head {
+  background:transparent !important; border:0 !important; gap:4px;
+  min-height:0; padding:4px; align-items:center;
+}
+html[data-ui-theme] #v-tools .tp-name { line-height:1.2; text-align:left; }
+html[data-ui-theme] #v-tools .tp-purpose { line-height:1.2; text-align:left; background:transparent !important; }
+html[data-ui-theme] #v-tools .tp-calls {
+  min-width:4ch; text-align:right; line-height:1.2; background:transparent !important;
+  border:0 !important; border-radius:0 !important; padding:0;
+}
+html[data-ui-theme] #v-tools .tp-state {
+  min-width:5ch; text-align:right; line-height:1.2; background:transparent !important;
+  border:0 !important; border-radius:0 !important; padding:0; box-shadow:none !important;
+}
+html[data-ui-theme] #v-tools .tp-detail { background:var(--ui-bg); border:0; padding:4px; }
+html[data-ui-theme] #v-tools :is(.tp-desc,.tp-stats) { margin:0 0 4px; line-height:1.2; }
+html[data-ui-theme] #v-tools .tp-params { border:0; margin:0 0 4px; background:transparent; }
+html[data-ui-theme] #v-tools .tp-param {
+  gap:4px; padding:4px; border:0; margin:0 0 4px; background:var(--ui-surface); align-items:center;
+}
+html[data-ui-theme] #v-tools .tp-param:last-child { margin-bottom:0; }
+html[data-ui-theme] #v-tools .tp-args, html[data-ui-theme] #v-tools .tp-out {
+  background:var(--ui-surface) !important; border:0 !important; border-radius:0 !important;
+  margin:0; padding:4px; width:100%; box-sizing:border-box;
+}
+html[data-ui-theme] #v-tools .tp-actions { gap:4px; margin-top:4px; align-items:center; }
+html[data-ui-theme] #v-tools .tp-btn {
+  background:var(--ui-surface) !important; border:0 !important; border-radius:0 !important;
+  min-height:0; padding:4px; line-height:1.2;
+}
+html[data-ui-theme] #v-tools .tp-btn.tp-run { background:var(--ui-raised) !important; color:var(--ui-accent); }
+html[data-ui-theme] #v-tools .tp-more { margin-top:4px; border:0; background:var(--ui-bg); }
+html[data-ui-theme] #v-tools .tp-more details {
+  background:var(--ui-surface); border:0; margin:0 0 4px; padding:4px;
+}
+html[data-ui-theme] #v-tools .tp-more summary { padding:4px; line-height:1.2; align-items:center; }

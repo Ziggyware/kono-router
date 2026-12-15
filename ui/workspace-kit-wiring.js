@@ -57,9 +57,19 @@ $("#wsp-f-dir")?.addEventListener("click", () => {
   });
 });
 $("#wsp-f-toggle")?.addEventListener("click", () => {
-  const dirs = wspRows().filter((r) => r.dir);
-  const anyOpen = dirs.some((d) => !wsp.collapsed.has(d.path));
-  for (const d of dirs) { if (anyOpen) wsp.collapsed.add(d.path); else wsp.collapsed.delete(d.path); }
+  // Collapse/expand the subfolders (src/, tests/, …); the root always
+  // reopens so root files stay visible. Root itself collapses from
+  // its own row/twisty. Folder list comes from the files, not the
+  // visible rows, so it works while the root is collapsed too.
+  const dirs = new Set();
+  for (const f of wsFiles) {
+    const parts = f.path.split("/").filter(Boolean);
+    let prefix = "";
+    for (const part of parts.slice(0, -1)) { prefix += part + "/"; dirs.add(prefix); }
+  }
+  const anyOpen = [...dirs].some((d) => !wsp.collapsed.has(d));
+  for (const d of dirs) { if (anyOpen) wsp.collapsed.add(d); else wsp.collapsed.delete(d); }
+  wsp.collapsed.delete("/");
   wspSave(); wspRenderTree();
 });
 $("#wsp-recent")?.addEventListener("click", (e) => {

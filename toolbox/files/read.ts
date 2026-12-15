@@ -1,7 +1,7 @@
 import { getBytesRange, getBytesThroughLine, store } from "../store.ts";
 import type { ToolSpec } from "../types.ts";
 import { bytesToBase64, normalizePath } from "../util.ts";
-import { decode, manifest, precondition, readAll } from "./store.ts";
+import { decode, fileBase, manifest, precondition, readAll } from "./store.ts";
 
 const BASE64_OUTPUT_LIMIT = 400_000;
 
@@ -56,9 +56,23 @@ export const fsReadTool: ToolSpec = {
   run: async (args, ctx) => {
     const s = store(ctx.caps);
     const path = normalizePath(String(args.path ?? ""));
-    const m = await manifest(s, path);
-    if (!m) throw new Error(`no such file: ${path}`);
-    precondition(path, args.expect_sha256, m);
+    const current = await manifest(s, path);
+    if (!current) throw new Error(`no such file: ${path}`);
+    // Byte paging against the previous generation: a reader that
+    // started before an edit keeps paging its immutable snapshot
+    // (expect_sha256 names it) instead of failing changed-during-read.
+    let m = current;
+    const expect = args.expect_sha256 ? String(args.expect_sha256) : "";
+    if (
+      args.byte_offset !== undefined && expect && expect !== current.sha &&
+      current.prevGen !== undefined && expect === current.prevGen &&
+      current.prevChunks !== undefined && current.prevBytes !== undefined
+    ) {
+      m = { ...current, sha: current.prevGen, gen: current.prevGen || undefined,
+        chunks: current.prevChunks, bytes: current.prevBytes };
+    } else {
+      precondition(path, args.expect_sha256, current);
+    }
     const encoding = String(args.encoding ?? "auto");
     if (args.byte_length !== undefined && args.byte_offset === undefined) throw new Error("byte_length requires byte_offset");
     if (args.byte_offset !== undefined) {
@@ -66,8 +80,8 @@ export const fsReadTool: ToolSpec = {
       const start = Number(args.byte_offset), length = Number(args.byte_length ?? 16384);
       if (!Number.isSafeInteger(start) || start < 0 || !Number.isSafeInteger(length) || length < 1 || length > 262144) throw new Error("invalid byte range");
       const end = Math.min(m.bytes, start + length);
-      const bytes = await getBytesRange(s, ["fs", "b", path], m.chunks, Math.min(start, m.bytes), Math.max(Math.min(start, m.bytes), end));
-      if (bytes.length !== Math.max(0, end - start) || (await manifest(s, path))?.sha !== m.sha) throw new Error("file changed during read; restart paging with a fresh hash");
+      const bytes = await getBytesRange(s, fileBase(m), m.chunks, Math.min(start, m.bytes), Math.max(Math.min(start, m.bytes), end));
+      if (bytes.length !== Math.max(0, end - start)) throw new Error("file changed during read; restart paging with a fresh hash");
       let content: string, outputEncoding = encoding;
       if (encoding === "base64" || encoding === "auto" && m.binary) { content = bytesToBase64(bytes); outputEncoding = "base64"; }
       else {
@@ -103,7 +117,7 @@ export const fsReadTool: ToolSpec = {
     } else if (endLine < m.lines) {
       bytes = await getBytesThroughLine(
         s,
-        ["fs", "b", path],
+        fileBase(m),
         m.chunks,
         endLine,
       );
