@@ -31,14 +31,16 @@
   // Favicon + title carry live status (peripheral visibility).
   const link = document.querySelector("link[rel~='icon']") || Object.assign(document.createElement("link"), { rel: "icon" });
   document.head.append(link);
+  let tickerFails = 0;
   async function ticker() {
     try {
       const h = await (await fetch("/health?lite=1")).json();
+      tickerFails = 0;
       const mem = h.memory?.memory_mb ?? h.memory_mb;
       document.title = `[${mem}MB · ${h.coverage?.configured_endpoints ?? "?"}ep] konorouter`;
       const color = mem > 400 ? "#f85149" : mem > 300 ? "#d29922" : "#7ee787";
       link.href = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" fill="#050607"/><text x="2" y="13" font-family="monospace" font-size="12" fill="${color}">K</text></svg>`);
-    } catch { document.title = "[offline] konorouter"; }
+    } catch { if (++tickerFails >= 3) document.title = "[offline] konorouter"; }
   }
   setInterval(ticker, 30000); ticker();
 })();

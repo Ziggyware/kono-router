@@ -17,6 +17,7 @@ function wspOnFiles() {
     wsp.sigs = sigs;
     if (wsp.live) wspSchedule();
   }
+  wspRenderEntry();
   wspRenderTree();
   if (wsp.reloadEditor) { wsp.reloadEditor = false; wspEdit(wsp.editing, true); }
   else if (!wsp.editing || wsp.stale) wspInspect();
@@ -77,7 +78,7 @@ function wspShow(on) {
   wspRenderTree();
   wspInspect();
   globalThis.wspKit?.onShow?.(true);
-  wsRefresh(true).then(() => { if (!wsp.live) wspBuild(); });
+  wsRefresh(true).then(() => wspBuild());
 }
 // Chrome hit-tests out-of-process frames (the sandboxed live view) against the
 // last compositor frame, so a shield added on press can lose the first moves

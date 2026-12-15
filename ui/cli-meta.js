@@ -4,13 +4,15 @@
   dot.id = "cli-health-dot";
   dot.title = "host health";
   document.querySelector("header, .topbar, nav")?.append(dot);
+  let healthFails = 0;
   async function health() {
     try {
       const h = await (await fetch("/health?lite=1")).json();
+      healthFails = 0;
       const mem = h?.memory?.memory_mb ?? h?.memory_mb ?? 0;
       dot.style.background = mem > 400 ? "#f85149" : mem > 300 ? "#ffa657" : "#7ee787";
       dot.title = `${mem}MB · ${h?.coverage?.configured_endpoints ?? "?"} endpoints`;
-    } catch { dot.style.background = "#f85149"; }
+    } catch { if (++healthFails >= 3) dot.style.background = "#f85149"; }
   }
   setInterval(health, 20000); health();
   setInterval(() => {

@@ -27,11 +27,19 @@ function paintConvList() {
   </div>`).join("");
   paintChatRail();
 }
+function currentConvItem() {
+  const msgs = (typeof conv !== "undefined" && Array.isArray(conv.messages)) ? conv.messages : [];
+  if (!msgs.length) return null;
+  const first = msgs.find((m) => m.role === "user");
+  const title = (typeof first?.content === "string" ? first.content : "Current conversation").slice(0, 60) || "Current conversation";
+  return { id: "__current", title, count: msgs.length, saved: conv.savedAt || Date.now(), current: true };
+}
 function paintChatRail() {
   const box = $("#chat-rail-list");
   if (!box) return;
-  const list = convListMerged();
-  box.innerHTML = list.length ? list.slice(0, 40).map((c) => `<button type="button" class="chat-rail-item" data-rail-conv="${esc(c.id)}"><span>${esc(c.title || "Conversation")}</span><small>${c.count ?? (c.messages ?? []).length} messages${c.localOnly ? " · local" : ""}</small></button>`).join("") : `<div class="chat-rail-empty">No saved conversations yet.</div>`;
+  const cur = currentConvItem();
+  const list = [...(cur ? [cur] : []), ...convListMerged()];
+  box.innerHTML = list.length ? list.slice(0, 40).map((c) => `<button type="button" class="chat-rail-item" data-rail-conv="${esc(c.id)}"><span>${esc(c.title || "Conversation")}</span><small>${c.count ?? (c.messages ?? []).length} messages${c.current ? " · current" : c.localOnly ? " · local" : ""}</small></button>`).join("") : `<div class="chat-rail-empty">No saved conversations yet.</div>`;
 }
 async function refreshConvList() {
   try { const d = await req("/v1/conversations"); convRemote = d.items ?? []; }
@@ -82,7 +90,7 @@ function closeMobileChatRail() {
 }
 $("#chat-rail-list")?.addEventListener("click", async (e) => {
   const item = e.target.closest("[data-rail-conv]");
-  if (item) { await loadConversation(item.dataset.railConv); closeMobileChatRail(); }
+  if (item) { if (item.dataset.railConv !== "__current") await loadConversation(item.dataset.railConv); closeMobileChatRail(); }
 });
 if (chatRail && chatRailToggle) {
   chatRail.hidden = !store.get("chat.rail", false);

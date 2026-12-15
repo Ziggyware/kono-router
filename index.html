@@ -139,7 +139,7 @@
               <button role="menuitem" id="cparallel-run" data-cm="parallel">Compare models</button>
             </div>
           </div>
-          <label class="cmodel-wrap" title="Model for this chat"><span>model</span><input id="cmodel" list="modellist" autocomplete="off" spellcheck="false" aria-label="Model for this chat"></label>
+          <label class="cmodel-wrap" title="Model for this chat"><span>model</span><input id="cmodel" list="modellist" autocomplete="off" spellcheck="false" aria-label="Model for this chat"><datalist id="modellist"></datalist></label>
           <button class="btn q" id="cexpand" type="button" title="Expand editor mode" aria-label="Expand editor" aria-pressed="false"><svg aria-hidden="true"><use href="#i-expand"/></svg></button>
           <button class="btn q" id="cside" title="Settings" aria-label="Open settings"><svg aria-hidden="true"><use href="#i-sliders"/></svg></button>
         </div>
@@ -180,7 +180,7 @@
         <button type="button" class="wsp-icon-btn" id="wsp-close" title="Minimize workspace" aria-label="Minimize workspace"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
       <div class="wsp-subbar" id="wsp-subbar">
-        <select id="wsp-entry" aria-label="Entry point" title="Entry point the live view runs"></select>
+        <select id="wsp-entry" aria-label="Entry point" title="Entry point the live view runs"><option value="">auto</option></select>
         <select id="wsp-layout" aria-label="Editor and preview layout" title="Editor / preview layout: tab, vertical split or horizontal split"><option value="tab">tab</option><option value="vertical">⇹ vertical</option><option value="horizontal">⇅ horizontal</option></select>
         <div class="wsp-pane-switch" role="group" aria-label="Show code or preview">
           <button type="button" id="wsp-show-code" aria-pressed="false">Code</button>
@@ -608,7 +608,6 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
             <div class="model-filter"><select id="model-cap" aria-label="Filter by capability"><option value="">Any capability</option><option value="reasoning">Reasoning</option><option value="vision">Vision</option><option value="code">Code</option></select><select id="model-context" aria-label="Minimum context window"><option value="0">Any context</option><option value="8192">8k+ context</option><option value="32768">32k+ context</option><option value="65536">64k+ context</option><option value="128000">128k+ context</option></select></div>
             <div id="model-results" class="model-results" role="listbox" aria-label="Matching models" hidden></div>
           </div>
-          <datalist id="modellist"></datalist>
           <div id="model-hint" class="model-hint">Choose a model or enter any router-compatible ID.</div>
           <div class="setrow">
             <div><div class="lbl">Temperature</div><div class="dim acc" id="ptempv"></div></div>

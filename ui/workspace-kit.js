@@ -242,17 +242,20 @@ function kitBestEditableFile() {
 function kitTab(name, { user = false } = {}) {
   if (!WSP_TABS.includes(name)) return;
   if (user) { kit.userSwitched = true; fabHide(); haptic(6); }
+  wsp.mtab = name;
+  $("#wsp").dataset.mtab = name;
+  $("#v-chat").dataset.mtab = name;
   if (!wspIsMobile()) {
-    if (name === "tools") { kitOpen($("#wsp-kit").hidden); return; }
+    if (name === "tools") { kitOpen($("#wsp-kit").hidden); kitSync(); return; }
     kitOpen(false);
-    if (name === "chat") { foldSet($("#chat-col"), false); $("#cinput").focus(); return; }
-    if (name === "files") { foldSet($("#wsp-left"), false); $("#wsp-tree").focus(); return; }
-    if (name === "console") { foldSet($("#wsp-left"), true); wspConOpen(true); return; }
-    if (name === "preview") { wspTab("preview"); return; }
+    if (name === "chat") { foldSet($("#chat-col"), false); $("#cinput").focus(); kitSync(); return; }
+    if (name === "files") { foldSet($("#wsp-left"), false); $("#wsp-tree").focus(); kitSync(); return; }
+    if (name === "console") { wspConOpen(true); $("#wsp-con")?.scrollIntoView({ block: "nearest" }); kitSync(); return; }
+    if (name === "preview") { wspChoosePane("preview"); wspBuild(); kitSync(); return; }
     if (name === "code") {
-      if (wsp.editing) wspTab("edit");
+      if (wsp.editing) wspChoosePane("edit");
       else { const p = kitBestEditableFile(); if (p) wspEdit(p); else { foldSet($("#wsp-left"), false); toast("create or select a file first"); } }
-      return;
+      kitSync(); return;
     }
   }
   const changed = wsp.mtab !== name;
@@ -273,11 +276,12 @@ function kitTab(name, { user = false } = {}) {
   } else if (name === "preview") {
     wsp.tab = "preview";
     wspPanes();
-    if (changed) wspBuild();
+    wspBuild();
     requestAnimationFrame(() => wspLayout());
   } else if (name === "console") {
     wspConOpen(true);
     const b = $("#wsp-con-b"); b.scrollTop = b.scrollHeight;
+    $("#wsp-con")?.scrollIntoView({ block: "nearest" });
   } else if (name === "files") {
     wspRenderTree();
     wspInspect();

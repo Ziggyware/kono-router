@@ -36,6 +36,7 @@ function chooseModel(index) {
   closeModelResults();
 }
 modelInput.addEventListener("focus", () => showModelResults(""));
+modelInput.addEventListener("click", () => { try { modelInput.showPicker?.(); } catch { /* datalist popup unsupported; settings browser still works */ } });
 modelInput.addEventListener("input", () => { store.set("cmodel", modelInput.value); updateModelHint(); showModelResults(modelInput.value); });
 modelResults.addEventListener("mousedown", (e) => e.preventDefault());
 modelResults.addEventListener("click", (e) => { const option = e.target.closest("[data-model-index]"); if (option) chooseModel(Number(option.dataset.modelIndex)); });

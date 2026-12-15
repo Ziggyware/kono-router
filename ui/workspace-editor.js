@@ -166,8 +166,8 @@ function wspTab(t) {
   const was = wsp.tab;
   wsp.tab = t;
   wspPanes();
+  if (t === "preview") { wspBuild(); return; }
   if (t === was) return;
-  if (t === "preview") wspBuild();
   else if ($("#wsp-view")?.hidden) $("#wsp-frame").srcdoc = ""; // split mode keeps the preview live
 }
 function wspCloseFile() {
