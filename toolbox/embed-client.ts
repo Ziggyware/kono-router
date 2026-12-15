@@ -322,12 +322,19 @@ export async function remoteEmbed(
   }
 }
 
-/** Status for /health and diagnostics. Never includes the key. */
+/** Status for /health and diagnostics. Never includes the key.
+ *  `available` + root/health URLs let the app show the service and
+ *  link straight to its dashboard (/) and JSON health (/health) —
+ *  named from the first candidate even while it is unreachable. */
 export function embedEndpointStatus(): Record<string, unknown> {
   const candidates = embedCandidates();
+  const base = cached?.baseUrl ?? candidates[0]?.baseUrl ?? null;
   return {
     mode: cached ? "remote" : candidates.length ? "remote-unreachable" : "local",
+    available: Boolean(cached),
     configured: candidates.length > 0,
+    root_url: base,
+    health_url: base ? `${base}/health` : null,
     discovery_enabled: embedDiscoveryEnabled(),
     endpoint: cached?.baseUrl ?? null,
     source: cached?.source ?? null,

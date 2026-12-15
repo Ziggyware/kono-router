@@ -102,13 +102,15 @@ function embedHealthText(health) {
   if (!e) return { text: "embed ?", ok: null, title: "embedding status not reported" };
   const host = (u) => { try { return new URL(u).hostname.split(".")[0]; } catch { return ""; } };
   const name = host(e.endpoint) || host(e.candidates?.[0]) || "kono-router-embedding";
+  const base = e.root_url || e.endpoint || e.candidates?.[0] || "";
+  const href = e.health_url || (base ? `${base.replace(/\/+$/, "")}/health` : "");
   if (e.mode === "remote") {
-    const bits = [name, "✓", e.model, e.dims ? `${e.dims}d` : ""].filter(Boolean).join(" ");
-    return { text: `embed ${bits}`, ok: true, title: `${e.endpoint ?? name} · ${e.source ?? "remote"}${e.last_ok_at ? ` · last ok ${e.last_ok_at}` : ""}` };
+    const bits = [name, "✓ available", e.model, e.dims ? `${e.dims}d` : ""].filter(Boolean).join(" ");
+    return { text: `embed ${bits}`, ok: true, href, rootHref: base, title: `${e.endpoint ?? name} · ${e.source ?? "remote"}${e.last_ok_at ? ` · last ok ${e.last_ok_at}` : ""}` };
   }
   if (e.mode === "remote-unreachable") {
-    return { text: `embed ${name} ✗ unreachable`, ok: false, title: [e.last_error, e.next_discovery_at ? `retry ${e.next_discovery_at}` : ""].filter(Boolean).join(" · ") || `${name} not answering` };
+    return { text: `embed ${name} ✗ unavailable (unreachable)`, ok: false, href, rootHref: base, title: [e.last_error, e.next_discovery_at ? `retry ${e.next_discovery_at}` : ""].filter(Boolean).join(" · ") || `${name} not answering` };
   }
-  return { text: "embed local", ok: true, title: "in-process embedder (no remote service configured)" };
+  return { text: "embed local ✓ available", ok: true, href: "", rootHref: "", title: "in-process embedder (no remote service configured)" };
 }
 globalThis.embedHealthText = embedHealthText;

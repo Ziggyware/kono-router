@@ -44,6 +44,11 @@ import {
   releaseBackfillRun,
 } from "../toolbox/rag-backfill-boot.ts";
 import { ensureRagAutoFlush, setRagIngestCaps } from "../toolbox/rag-ingest.ts";
+import {
+  installLiveFileIndexing,
+  setLiveIndexCaps,
+} from "../toolbox/rag-live.ts";
+import { registerRagAdminRoutes } from "./rag-admin.ts";
 import { startRagTraceSink } from "../toolbox/rag-trace-sink.ts";
 import { kv } from "../state.ts";
 import type { Json } from "../types.ts";
@@ -158,6 +163,11 @@ export function registerRagRoutes() {
   setRagIngestCaps({ kv });
   ensureRagAutoFlush();
   startRagTraceSink();
+  // Live incremental indexing: workspace file writes/deletes index as
+  // they land (debounced/coalesced in rag-live). New content only —
+  // the paused bulk backfill stays paused.
+  setLiveIndexCaps({ kv });
+  installLiveFileIndexing();
 
   // --- Packet 3 backfill / reindex ---------------------------------------
   // Jobs run async after the response: POST returns { job_id, status }
@@ -471,4 +481,6 @@ export function registerRagRoutes() {
     await s.del(["rag", "c", coll]);
     return c.json({ ok: true, collection: coll, deleted_chunks: chunks.length });
   });
+
+  registerRagAdminRoutes(jobCtx);
 }

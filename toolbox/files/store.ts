@@ -52,6 +52,32 @@ export const decode = (bytes: Uint8Array): { text: string; binary: boolean } => 
   }
 };
 
+/** Live-index hook: putFile/removeFile notify after the write lands.
+ *  Registered by toolbox/rag-live.ts (installLiveFileIndexing) so this
+ *  module never imports the RAG stack. Fire-and-forget: a hook failure
+ *  must never fail a file write. */
+export type FileIndexEvent =
+  | { type: "put"; namespace: string; path: string; text: string; sha: string; binary: boolean }
+  | { type: "delete"; namespace: string; path: string };
+let fileIndexHook: ((ev: FileIndexEvent) => void) | null = null;
+export function setFileIndexHook(
+  hook: ((ev: FileIndexEvent) => void) | null,
+): void {
+  fileIndexHook = hook;
+}
+type FileIndexEventInput =
+  | { type: "put"; path: string; text: string; sha: string; binary: boolean }
+  | { type: "delete"; path: string };
+function notifyFileIndex(
+  s: ReturnType<typeof store>,
+  ev: FileIndexEventInput,
+): void {
+  if (!fileIndexHook) return;
+  try {
+    fileIndexHook({ ...ev, namespace: s.namespace ?? "shared" } as FileIndexEvent);
+  } catch { /* indexing never blocks writes */ }
+}
+
 export async function manifest(s: ReturnType<typeof store>, path: string): Promise<Manifest | null> {
   return await s.get<Manifest>(["fs", "m", path]);
 }
@@ -111,6 +137,15 @@ export async function putFile(s: ReturnType<typeof store>, path: string, bytes: 
     previous.prevGen !== sha && previous.prevGen !== entry.prevGen
   ) await delBytes(s, genBase(path, previous.prevGen), previous.prevChunks);
   await adjustQuota(s, bytes.length - (previous?.bytes ?? 0), previous ? 0 : 1);
+  if (previous?.sha !== sha) {
+    notifyFileIndex(s, {
+      type: "put",
+      path,
+      text: decoded.binary ? "" : decoded.text,
+      sha,
+      binary: decoded.binary,
+    });
+  }
   return { manifest: entry, created: !previous, previous: previous ?? undefined };
 }
 
@@ -123,6 +158,7 @@ export async function removeFile(s: ReturnType<typeof store>, path: string): Pro
   }
   await s.del(["fs", "m", path]);
   await adjustQuota(s, -m.bytes, -1);
+  notifyFileIndex(s, { type: "delete", path });
   return true;
 }
 

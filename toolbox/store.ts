@@ -61,6 +61,10 @@ export interface StoreListOptions {
 }
 
 export interface Store {
+  /** Tenant namespace this store is scoped to, when known (store()
+   *  sets it; raw/prefixed stores may not). Live indexing uses it to
+   *  scope chunks without threading caps through every file write. */
+  namespace?: string;
   get<T>(key: string[]): Promise<T | null>;
   /** Batched reads/writes: one round trip per batch, not per key. */
   getMany<T>(keys: string[][]): Promise<Array<T | null>>;
@@ -262,6 +266,7 @@ export function store(caps?: ToolCaps): Store {
   const ns = namespace(caps);
   const inner = !caps?.kv ? prefixStore(MEM, `t:${ns}`) : prefixStore(new KvStore(caps.kv), `t:${ns}`);
   return {
+    namespace: ns,
     get: async <T>(key: string[]) => { validateStoreKey(key, ns); return inner.get<T>(key); },
     getMany: async <T>(keys: string[][]) => { for (const k of keys) validateStoreKey(k, ns); return inner.getMany<T>(keys); },
     put: async (key, value, ttlMs) => { validateStoreKey(key, ns); return inner.put(key, value, ttlMs); },
@@ -317,6 +322,7 @@ export async function throwIfForeign(caps: ToolCaps | undefined, suffix: string[
 /** Scope any store under a prefix — used to give tools their own keyspace. */
 export function prefixStore(inner: Store, ...prefix: string[]): Store {
   return {
+    namespace: inner.namespace,
     get: <T>(key: string[]) => inner.get<T>([...prefix, ...key]),
     getMany: <T>(keys: string[][]) => inner.getMany<T>(keys.map((k) => [...prefix, ...k])),
     put: (key, value, ttlMs) => inner.put([...prefix, ...key], value, ttlMs),

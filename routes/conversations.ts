@@ -14,6 +14,8 @@
 //   ["kono_conversation_v1", owner, "lib_index"]    [{ id, title, saved, count }]
 
 import { honoApp, kv, kvDeleteMany, kvSetMany } from "../state.ts";
+import { indexConversationMessages } from "../toolbox/rag-live.ts";
+import { toolNamespace } from "../util.ts";
 
 // deno-lint-ignore no-explicit-any
 type Ctx = any;
@@ -158,6 +160,14 @@ export function registerConversations() {
     const payload = await readPayload(c);
     if ("error" in payload) return payload.error;
     await writeConversation([CONV_KEY, owner, "current"], { saved: payload.saved, messages: payload.messages });
+    // Index new messages as they become available (incremental:
+    // already-seen messages are skipped inside; never blocks the save).
+    void indexConversationMessages({
+      namespace: toolNamespace(c),
+      ownerHash: owner,
+      conversationId: "current",
+      messages: payload.messages,
+    });
     return json(200, { ok: true, saved: payload.saved });
   });
 
@@ -192,6 +202,12 @@ export function registerConversations() {
       index = index.filter((e) => !evictIds.has(e.id));
     }
     await kv.set([CONV_KEY, owner, "lib_index"], index);
+    void indexConversationMessages({
+      namespace: toolNamespace(c),
+      ownerHash: owner,
+      conversationId: id,
+      messages: payload.messages,
+    });
     return json(200, { ok: true, id });
   });
 

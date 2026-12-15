@@ -411,6 +411,22 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <details class="rs" style="margin-top:4px" id="rag-panel-details">
         <summary>Knowledge index (RAG) — collections, embeddings, search</summary>
         <div class="rb" id="rag-panel">
+          <div class="row" style="flex-wrap:wrap;gap:4px;align-items:center">
+            <span id="rag-service">embedding service: …</span>
+            <a id="rag-service-root" target="_blank" rel="noopener" hidden>service</a>
+            <a id="rag-service-health" target="_blank" rel="noopener" hidden>health</a>
+            <button type="button" class="btn q" id="rag-service-refresh">refresh</button>
+            <span class="dim" id="rag-service-meta"></span>
+          </div>
+          <div class="row" style="flex-wrap:wrap;gap:4px;align-items:center;margin-top:4px">
+            <button type="button" class="btn q" id="rag-embed-manual">embed text</button>
+            <button type="button" class="btn q" id="rag-index-workspace">index workspace now</button>
+            <button type="button" class="btn q" id="rag-admin-overview">view all indexes</button>
+            <button type="button" class="btn q" id="rag-admin-chunks">view embeddings</button>
+            <button type="button" class="btn q" id="rag-admin-more" hidden>more</button>
+            <span class="dim" id="rag-admin-status"></span>
+          </div>
+          <div id="rag-admin-results" style="display:flex;flex-direction:column;gap:4px;margin-top:4px"></div>
           <div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">
             <label>Collection <input id="rag-coll" size="18" value="default" aria-label="RAG collection name"></label>
             <button type="button" class="btn q" id="rag-refresh">collections</button>

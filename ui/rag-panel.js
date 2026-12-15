@@ -192,9 +192,130 @@
     }
   });
 
+  // --- embedding service availability + manual/admin actions --------------
+  async function refreshService() {
+    const label = $id("rag-service");
+    const rootLink = $id("rag-service-root");
+    const healthLink = $id("rag-service-health");
+    const metaEl = $id("rag-service-meta");
+    try {
+      const health = typeof konoHealth === "function"
+        ? await konoHealth({ force: true }).catch(() => null)
+        : null;
+      const svc = health?.embeddings ?? await req("/v1/rag/service");
+      const fmt = typeof embedHealthText === "function"
+        ? embedHealthText({ embeddings: svc })
+        : { text: `embed ${svc.mode}`, ok: svc.available, href: svc.health_url, rootHref: svc.root_url, title: "" };
+      if (label) {
+        label.textContent = `embedding service: ${fmt.text.replace(/^embed /, "")}`;
+        label.title = fmt.title || "";
+        label.style.color = fmt.ok === false ? "var(--err, #e5534b)" : "";
+      }
+      if (rootLink) {
+        rootLink.hidden = !fmt.rootHref;
+        if (fmt.rootHref) rootLink.href = fmt.rootHref;
+      }
+      if (healthLink) {
+        healthLink.hidden = !fmt.href;
+        if (fmt.href) healthLink.href = fmt.href;
+      }
+      if (metaEl) {
+        metaEl.textContent = [
+          svc.source,
+          svc.last_ok_at ? `last ok ${svc.last_ok_at}` : "",
+          svc.last_error ? `error: ${svc.last_error}` : "",
+        ].filter(Boolean).join(" · ");
+      }
+      if (svc.model) currentModel = svc.model;
+    } catch (e) {
+      if (label) label.textContent = `embedding service: ${String(e?.message || e)}`;
+    }
+  }
+  $id("rag-service-refresh")?.addEventListener("click", refreshService);
+
+  const adminStatus = (t) => { const el = $id("rag-admin-status"); if (el) el.textContent = t; };
+  const adminCard = (head, body) => {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.style.padding = "4px";
+    const h = document.createElement("div");
+    h.className = "dim";
+    h.textContent = head;
+    const b = document.createElement("div");
+    b.style.whiteSpace = "pre-wrap";
+    b.textContent = body;
+    card.append(h, b);
+    return card;
+  };
+
+  $id("rag-embed-manual")?.addEventListener("click", async () => {
+    const text = $id("rag-text")?.value.trim() || "";
+    if (!text) { toast("paste text to embed first", true); return; }
+    adminStatus("embedding…");
+    try {
+      const data = await req("/v1/rag/admin/embed", { method: "POST", admin: true, body: { text } });
+      const e = data.embeddings?.[0];
+      adminStatus(`${data.model} · ${data.dims}d · norm ${(e?.norm ?? 0).toFixed(3)}`);
+      $id("rag-admin-results")?.replaceChildren(adminCard(
+        `${data.model} · ${data.dims} dims · ${e?.chars ?? 0} chars`,
+        `[${(e?.vector ?? []).slice(0, 16).map((v) => v.toFixed(4)).join(", ")}, …]`,
+      ));
+      refreshService();
+    } catch (err) { adminStatus(""); toast(String(err?.message || err), true); }
+  });
+
+  $id("rag-index-workspace")?.addEventListener("click", async () => {
+    adminStatus("indexing workspace…");
+    try {
+      const d = await req("/v1/rag/admin/index-workspace", { method: "POST", admin: true, body: {} });
+      adminStatus(`workspace: ${d.filesIndexed} files indexed, ${d.filesSkipped} skipped, +${d.indexed} chunks (${d.duplicatesSkipped} dupes, ${d.removed} stale removed)`);
+      refreshCollections();
+    } catch (err) { adminStatus(""); toast(String(err?.message || err), true); }
+  });
+
+  $id("rag-admin-overview")?.addEventListener("click", async () => {
+    adminStatus("loading indexes…");
+    try {
+      const d = await req("/v1/rag/admin/overview", { admin: true });
+      adminStatus(`${d.totals.collections} indexes · ${d.totals.chunks} embeddings · ${d.totals.docs} docs · ${d.live_indexed_files} live-indexed files · queue ${d.ingest.queued}`);
+      $id("rag-admin-results")?.replaceChildren(...(d.collections ?? []).map((c) => adminCard(
+        `${c.name} (${c.kind}) · ${c.chunks} embeddings · ${c.docs} docs · ${c.chars} chars`,
+        `${c.embed_models.map((m) => `${m.model}×${m.count}`).join(", ") || "—"} · dims ${c.dims.map((x) => x.dims).join("/") || "—"} · newest ${c.newest_at ?? "—"}`,
+      )));
+      refreshService();
+    } catch (err) { adminStatus(""); toast(String(err?.message || err), true); }
+  });
+
+  let chunkOffset = 0;
+  async function loadChunks(append) {
+    if (!append) chunkOffset = 0;
+    adminStatus("loading embeddings…");
+    try {
+      const collName = coll();
+      const qs = new URLSearchParams({ limit: "50", offset: String(chunkOffset) });
+      if (collName && collName !== "default") qs.set("collection", collName);
+      const d = await req(`/v1/rag/admin/chunks?${qs}`, { admin: true });
+      const cards = (d.chunks ?? []).map((c) => adminCard(
+        `${c.collection} · ${c.kind} · ${c.doc ?? c.source ?? ""} · ${c.embed_model} ${c.dims}d · ${c.at ?? ""}`,
+        `${c.text}\nvec[${c.vec_preview.join(", ")}, …] ${c.vec_bytes}B · id ${c.id}`,
+      ));
+      const box = $id("rag-admin-results");
+      if (box) {
+        if (append) box.append(...cards);
+        else box.replaceChildren(...cards);
+      }
+      chunkOffset += d.returned ?? 0;
+      const more = $id("rag-admin-more");
+      if (more) more.hidden = chunkOffset >= (d.total ?? 0);
+      adminStatus(`${chunkOffset}/${d.total} embeddings`);
+    } catch (err) { adminStatus(""); toast(String(err?.message || err), true); }
+  }
+  $id("rag-admin-chunks")?.addEventListener("click", () => loadChunks(false));
+  $id("rag-admin-more")?.addEventListener("click", () => loadChunks(true));
+
   $id("rag-refresh")?.addEventListener("click", refreshCollections);
   document.querySelector("#rag-panel-details")?.addEventListener("toggle", (e) => {
-    if (e.target.open) { refreshCollections(); refreshBackfillJob(); }
+    if (e.target.open) { refreshService(); refreshCollections(); refreshBackfillJob(); }
   });
 
   $id("rag-delete")?.addEventListener("click", async () => {
