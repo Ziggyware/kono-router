@@ -155,3 +155,6 @@ setInterval(() => {
 setInterval(() => document.querySelectorAll("details,div").forEach((el) => {
   if (/Pixel diagnostics/.test(el.textContent||"") && el.children.length < 5) el.style.display = "none";
 }), 800);
+setInterval(() => document.querySelectorAll("#wsp button").forEach((b) => {
+  if ((b.textContent||"").trim() === "Inspect") b.childNodes.forEach((n) => { if (n.nodeType === 3) n.textContent = ""; });
+}), 800);
