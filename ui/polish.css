@@ -746,3 +746,142 @@ html[data-ui-theme] #thread .msg.u .u-meta .message-copy {
 }
 /* Footer buttons separated by gap only — no "·" between them. */
 html[data-ui-theme] #thread .msg .foot { gap:4px; }
+
+/* ---------- Chat-screen border audit (final layer) ----------
+   Spacing is capped at 4px, so every border on this screen sat
+   under 10px from its text/controls or from its container edge —
+   the thinking blocks most visibly (message box + timeline card +
+   body guide rail + thinking panel + pre, each 0-4px apart), but
+   the same held for message/user-rectangle boxes, details.rs,
+   tool-call cards, diff/patch/question/task cards, code blocks,
+   inline code/kbd, meta chips/badges, tables, blockquotes,
+   headings, degraded/error notes, copy/expand/footer buttons,
+   header/topbar/rail dividers, composer + model menu, workspace
+   bars/dock/tabs/console, palette/dialog/toast surfaces, and the
+   solid-offset theme shadows / inset bars / focus rings that
+   simulated extra border width. Per the edge rules those borders
+   are removed and the surfaces extend flush to their container
+   edge; separation is background only. Editor internals
+   (.wsp-ed *) stay exact (caret/match adornments, gutter). */
+html[data-ui-theme] header,
+html[data-ui-theme] header *,
+html[data-ui-theme] #v-chat,
+html[data-ui-theme] #v-chat *:not(.wsp-ed *),
+html[data-ui-theme] :is(#pal,dialog,.sheet,#toast,.cmenu,#pnotch-tip,#storage-status-banner),
+html[data-ui-theme] :is(#pal,dialog,.sheet,#toast,.cmenu) * {
+  border:0 !important;
+  outline:0 !important;
+  box-shadow:none !important;
+}
+html[data-ui-theme] header *::before, html[data-ui-theme] header *::after,
+html[data-ui-theme] #v-chat *:not(.wsp-ed *)::before,
+html[data-ui-theme] #v-chat *:not(.wsp-ed *)::after,
+html[data-ui-theme] :is(#pal,dialog,.sheet,#toast,.cmenu) *::before,
+html[data-ui-theme] :is(#pal,dialog,.sheet,#toast,.cmenu) *::after {
+  border:0 !important;
+  outline:0 !important;
+  box-shadow:none !important;
+}
+html[data-ui-theme] :not(.wsp-ed *)::-webkit-scrollbar-thumb { border:0 !important; }
+
+/* Focus stays visible without an outline/border: background step. */
+html[data-ui-theme] :is(header,#v-chat) :is(button,a,input,select,textarea,summary,[tabindex]):focus-visible {
+  background-color:var(--ui-raised) !important;
+  color:var(--ui-text) !important;
+}
+html[data-ui-theme] .composer .wrapc:focus-within { background-color:var(--ui-raised); }
+html[data-ui-theme] :is(select,input[list]):not(.wsp-ed *) {
+  background-color:var(--ui-surface);
+}
+html[data-ui-theme] :is(select,input[list]):not(.wsp-ed *):focus-visible {
+  background-color:var(--ui-raised) !important;
+}
+
+/* Thinking blocks and every nested chat surface run flush to the
+   message edge (message padding is 4px); text keeps its 4px inset
+   inside the surface. No guide rail: timeline indent is the 4px
+   padding alone. */
+html[data-ui-theme] #thread .msg { border-radius:0 !important; }
+html[data-ui-theme] #thread .msg > :is(
+  details.rs,.tl-card,.tcalls,.code-block,.patch-gate,.q-gate,
+  .degraded-note,.chat-communications,.runs-banner-card) {
+  margin-left:-4px; margin-right:-4px; width:calc(100% + 8px);
+  border-radius:0 !important;
+}
+html[data-ui-theme] #thread .msg .md > :is(.code-block,details.rs,table,blockquote,pre) {
+  margin-left:-4px; margin-right:-4px; width:calc(100% + 8px);
+  border-radius:0 !important;
+}
+html[data-ui-theme] #thread :is(
+  details.rs,details.tc,.tl-card,.tl-panel,.tl-diff,.patch-card,
+  .patch-diff,.q-card,.tl-task,.tl-q-card,.code-block,.degraded-note,
+  .chat-communications,.par-panel,.dbg-card) { border-radius:0 !important; }
+html[data-ui-theme] #thread .tl-body,
+html[data-ui-theme] #thread .tc-list {
+  margin-left:0 !important; padding-left:4px;
+}
+html[data-ui-theme] #thread .tl-stack { padding-left:0; padding-right:0; }
+html[data-ui-theme] #thread .tl-panel.tl-thinking,
+html[data-ui-theme] #thread .tl-round-thinking,
+html[data-ui-theme] #thread details.rs { width:100%; }
+html[data-ui-theme] #thread .msg.u .u-rect {
+  border-radius:0 !important; width:100%;
+}
+html[data-ui-theme] #thread .msg :is(th,td) { padding:4px; }
+html[data-ui-theme] #thread .msg .md :is(h1,h2) { padding-bottom:0; }
+html[data-ui-theme] .cmodel-menu { border-radius:0; }
+html[data-ui-theme] .cmodel-sort { margin-left:-4px; margin-right:-4px; padding-left:4px; padding-right:4px; }
+
+/* Top bars: at most 4px above/below text or icons. Bars size to
+   their tallest control; controls size to content + 4px vertical
+   inset (no fixed tall heights stretching the buttons). */
+html[data-ui-theme] header,
+html[data-ui-theme] .chat-topbar,
+html[data-ui-theme] .wsp-bar, html[data-ui-theme] .wsp-subbar,
+html[data-ui-theme] .wsp-files-bar, html[data-ui-theme] #wsp-dock {
+  height:auto !important; min-height:0 !important;
+  padding-top:0 !important; padding-bottom:0 !important;
+  align-items:center;
+}
+html[data-ui-theme] header .brand,
+html[data-ui-theme] #nav button,
+html[data-ui-theme] .hactions :is(button,a.icon-btn),
+html[data-ui-theme] #conn,
+html[data-ui-theme] .chat-topbar :is(button,.btn,.chat-topbar-icon),
+html[data-ui-theme] :is(.wsp-bar,.wsp-subbar,.wsp-files-bar,#wsp-dock)
+  :is(button,select,input):not(.wsp-ed *) {
+  height:auto !important; min-height:0 !important;
+  padding-top:4px !important; padding-bottom:4px !important;
+  line-height:1.2;
+}
+html[data-ui-theme] .hactions :is(button,a.icon-btn),
+html[data-ui-theme] .chat-topbar .chat-topbar-icon { width:auto; }
+html[data-ui-theme] header .brand svg { width:16px; height:16px; }
+html[data-ui-theme] .chat-topbar-title { line-height:1.2; }
+
+html[data-ui-theme] .wsp-bar .grow { line-height:1.2; padding-top:4px; padding-bottom:4px; }
+html[data-ui-theme] .wsp-files-bar .wsp-fsearch {
+  height:auto; min-height:0; padding-top:0; padding-bottom:0;
+}
+
+/* Files view tightened horizontally: name, size and ellipsis pack
+   together on the left instead of size/ellipsis pinned to the far
+   right of a wide pane; tree/bar insets and gaps minimal. */
+html[data-ui-theme] #wsp-tree { padding-left:0; padding-right:0; }
+html[data-ui-theme] #wsp-tree .tr {
+  gap:2px; padding-left:calc(2px + var(--d, 0) * 4px); padding-right:2px;
+  justify-content:flex-start;
+}
+html[data-ui-theme] #wsp-tree .tr .tw { width:7px; }
+html[data-ui-theme] #wsp-tree .tr .fi { width:12px; height:12px; }
+html[data-ui-theme] #wsp-tree .tr .nm { flex:0 1 auto; }
+html[data-ui-theme] #wsp-tree .tr .sz {
+  margin-left:2px !important; padding-left:0;
+}
+html[data-ui-theme] #wsp-tree .tr .tr-more {
+  margin-left:0 !important; padding-left:2px; padding-right:2px; width:auto;
+}
+html[data-ui-theme] .wsp-files-bar { padding-left:0; padding-right:0; gap:2px; }
+html[data-ui-theme] .wsp-files-bar .wsp-fsearch { padding-left:2px; padding-right:2px; gap:2px; }
+html[data-ui-theme] .wsp-files-bar .wsp-icon-btn { width:auto; padding-left:4px; padding-right:4px; }
+html[data-ui-theme] .wsp-recent { padding:2px; gap:2px; }

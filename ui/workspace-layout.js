@@ -98,8 +98,8 @@ splitter($("#wsp-split-2"), {
   axis: "x",
   get: () => wsp.tree,
   set: (px) => { wsp.tree = px; },
-  min: () => 150, max: () => Math.max(150, $("#wsp").clientWidth - 225),
-  reset: () => { wsp.tree = 260; },
+  min: () => 120, max: () => Math.max(150, $("#wsp").clientWidth - 225),
+  reset: () => { wsp.tree = 200; },
 });
 splitter($("#wsp-split-y"), {
   axis: "y",

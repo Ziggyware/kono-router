@@ -168,11 +168,11 @@ Deno.test("retry red; ch unit muted; thinking time at end", async () => {
 
 Deno.test("timeline indent consistent, max 4px per level", async () => {
   const css = await read("ui/polish.css");
-  // Body indent totals 4px: 1px guide border + 3px padding, no margin
-  // (was margin 4 + border 1 + padding 4 = 9px per nesting level).
+  // Body indent totals 4px of padding, no guide-rail border (the rail
+  // sat 3px from the text, against the border-distance rule).
   assert(
-    /#thread \.tl-body,\s*\nhtml\[data-ui-theme\] #thread \.tc-list \{\s*\n\s*margin-left:0 !important; padding-left:3px;\s*\n\s*border-left:1px solid/.test(css),
-    "tl-body indent = 4px total",
+    /#thread \.tl-body,\s*\nhtml\[data-ui-theme\] #thread \.tc-list \{\s*\n\s*margin-left:0 !important; padding-left:4px;\s*\n\}/.test(css),
+    "tl-body indent = 4px padding, no rail",
   );
   assert(!/#thread \.tl-body \{[^}]*margin-left:[1-9]/.test(css), "no tl-body left margin");
   // thinking / tool calls / call rows share one button indent; the
@@ -300,4 +300,59 @@ Deno.test("user meta below text rectangle, copy far right, no dot between footer
   );
   assert(render.includes('foot.join("")'), "no separator between footer buttons");
   assert(!render.includes('foot.join(" · ")'), "dot separator removed");
+});
+
+Deno.test("chat-screen border audit: borderless, flush, background separation", async () => {
+  const css = await read("ui/polish.css");
+  const tail = css.slice(css.indexOf("Chat-screen border audit"));
+  assert(tail.length > 0, "audit layer present and last");
+  // Every element on the chat screen (header + #v-chat, editor
+  // internals excluded) plus palette/dialog/toast: no border,
+  // outline, or shadow simulating border width.
+  assert(
+    /#v-chat \*:not\(\.wsp-ed \*\)[\s\S]*?border:0 !important;\s*outline:0 !important;\s*box-shadow:none !important;/
+      .test(tail),
+    "chat screen border/outline/shadow removed",
+  );
+  assert(tail.includes("header *::before"), "pseudo-element borders removed");
+  assert(/::-webkit-scrollbar-thumb \{ border:0 !important; \}/.test(tail), "scrollbar thumb borderless");
+  // Focus visible via background, not outline.
+  assert(/:focus-visible \{\s*background-color:var\(--ui-raised\) !important;/.test(tail), "focus background step");
+  // Thinking surfaces extend flush to the message edge.
+  assert(
+    /\.msg > :is\(\s*details\.rs,\.tl-card,\.tcalls[\s\S]*?margin-left:-4px; margin-right:-4px; width:calc\(100% \+ 8px\);/
+      .test(tail),
+    "thinking/timeline surfaces flush to message edge",
+  );
+  assert(/\.msg\.u \.u-rect \{\s*border-radius:0 !important; width:100%;/.test(tail), "user rectangle borderless flush");
+});
+
+Deno.test("top bars: max 4px above/below text and icons", async () => {
+  const css = await read("ui/polish.css");
+  const tail = css.slice(css.indexOf("Top bars: at most 4px"));
+  assert(tail.length > 0, "top-bar layer present");
+  assert(
+    /header,\s*\nhtml\[data-ui-theme\] \.chat-topbar[\s\S]*?height:auto !important; min-height:0 !important;\s*padding-top:0 !important; padding-bottom:0 !important;/
+      .test(tail),
+    "bars size to content, no fixed height",
+  );
+  assert(
+    /#nav button,[\s\S]*?height:auto !important; min-height:0 !important;\s*padding-top:4px !important; padding-bottom:4px !important;/
+      .test(tail),
+    "nav/top buttons content + 4px vertical",
+  );
+  assert(!/height:(32|40|48)px/.test(tail), "no tall fixed top-bar heights");
+});
+
+Deno.test("files view tightened horizontally", async () => {
+  const css = await read("ui/polish.css");
+  const tail = css.slice(css.indexOf("Files view tightened"));
+  assert(tail.length > 0, "files tighten layer present");
+  assert(/#wsp-tree \{ padding-left:0; padding-right:0; \}/.test(tail), "tree flush sides");
+  assert(/#wsp-tree \.tr \{[^}]*gap:2px; padding-left:calc\(2px \+ var\(--d, 0\) \* 4px\); padding-right:2px;/.test(tail), "rows tight, depth indent kept");
+  assert(/#wsp-tree \.tr \.sz \{\s*margin-left:2px !important; padding-left:0;/.test(tail), "size packed after name, not far right");
+  assert(/#wsp-tree \.tr \.tr-more \{\s*margin-left:0 !important;/.test(tail), "ellipsis packed after size");
+  const ws = await read("ui/workspace.js");
+  assert(ws.includes("tree: 200,"), "files pane default narrower");
+  assert(ws.includes("wsp.tree > 220"), "stored wide pane clamped");
 });
