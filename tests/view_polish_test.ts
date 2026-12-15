@@ -284,3 +284,20 @@ Deno.test("trace/retry right aligned in message footer", async () => {
     "retry alone pushed right, beside trace when both",
   );
 });
+
+Deno.test("user meta below text rectangle, copy far right, no dot between footer buttons", async () => {
+  const polish = await read("ui/polish.css");
+  const render = await read("ui/chat-render.js");
+  const prefs = await read("ui/preferences.js");
+  assert(render.includes('rect.className = "u-rect"'), "text rectangle wrapper");
+  assert(render.includes('meta.className = "u-meta"'), "meta row below rectangle");
+  assert(render.includes("el.replaceChildren(rect, meta)"), "meta after rectangle");
+  assert(render.includes('class="char-count"'), "character count in meta");
+  assert(prefs.includes('":scope > .u-meta"'), "time inserted into meta row");
+  assert(
+    /\.msg\.u \.u-meta \.message-copy \{\s*margin-left:auto;/.test(polish),
+    "copy far right",
+  );
+  assert(render.includes('foot.join("")'), "no separator between footer buttons");
+  assert(!render.includes('foot.join(" · ")'), "dot separator removed");
+});

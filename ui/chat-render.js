@@ -25,7 +25,12 @@ function msgEl(m, i) {
     renderMd(body, rawText, true);
     if (imgs) body.insertAdjacentHTML("afterbegin", imgs);
 
-    el.replaceChildren(head, body);
+    // Text lives in its own rectangle (.u-rect); time, character count
+    // and copy sit in a meta row BELOW that rectangle, copy far right.
+    // appendMessageTime inserts the time into .u-meta (before the count).
+    const rect = document.createElement("div");
+    rect.className = "u-rect";
+    rect.replaceChildren(head, body);
     if (isLong) {
       const expBtn = document.createElement("button");
       expBtn.className = "btn-expand-msg";
@@ -34,15 +39,19 @@ function msgEl(m, i) {
       };
       paintExp(true);
       expBtn.onclick = () => paintExp(body.classList.toggle("clamped"));
-      el.appendChild(expBtn);
+      rect.appendChild(expBtn);
     }
+    const meta = document.createElement("div");
+    meta.className = "u-meta";
+    meta.innerHTML = `<span class="char-count">${kfmt(rawText.length)}<span class="char-unit">ch</span></span>`;
     if (rawText) {
       const copy = document.createElement("button");
       copy.type = "button"; copy.className = "message-copy user-copy";
       copy.setAttribute("data-act", "copy"); copy.setAttribute("aria-label", "Copy message");
       copy.innerHTML = `<svg aria-hidden="true"><use href="#i-copy"/></svg>`;
-      el.appendChild(copy);
+      meta.appendChild(copy);
     }
+    el.replaceChildren(rect, meta);
   } else if (m.role === "tool") {
     el.className = "msg t";
     const raw = textOf(m.content);
@@ -150,7 +159,9 @@ function paint(el, m, i) {
     if (!k.degraded && i === conv.messages.length - 1) foot.push(`<button class="retry-btn" data-act="retry">retry</button>`);
     if (textOf(m.content)) foot.push(`<button class="message-copy" data-act="copy" aria-label="Copy message"><svg aria-hidden="true"><use href="#i-copy"/></svg></button>`);
   }
-  $(".foot", el).innerHTML = foot.join(" · ");
+  // No "·" separators between footer buttons (trace/thumbs/retry/copy);
+  // the flex gap separates them.
+  $(".foot", el).innerHTML = foot.join("");
 }
 // NOTE: paint()'s error-block helpers live here — directly after paint,
 // before renderThread — because tests/chat_transcript_timeline_test.ts

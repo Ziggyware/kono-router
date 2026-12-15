@@ -143,7 +143,11 @@ function appendMessageTime(el, message) {
   time.className = "message-time";
   time.dateTime = date.toISOString();
   time.textContent = date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  el.append(time);
+  // User messages: time rides in the meta row below the text rectangle,
+  // before the character count; copy stays far right.
+  const meta = el.querySelector?.(":scope > .u-meta");
+  if (meta) meta.prepend(time);
+  else el.append(time);
 }
 
 globalThis.konoTiming = (name) => preferences[name] ?? PREFERENCES[name]?.default;
