@@ -145,3 +145,10 @@ setInterval(() => document.querySelectorAll("body *").forEach((el) => {
   if (/Saving status/.test(el.textContent||"") && el.children.length < 3)
     el.style.display = "none";
 }), 500);
+setInterval(() => {
+  const seen = new Set();
+  document.querySelectorAll("#wsp button").forEach((b) => {
+    const t = (b.textContent||"").trim();
+    if ((t === "Code" || t === "Preview") && !b.querySelector("svg")) b.style.display = "none";
+  });
+}, 800);
