@@ -249,6 +249,12 @@ function wspPanes() {
   const pv = mobileCode ? false : (!split && wsp.tab === "preview");
   $("#wsp-ed").hidden = mobileCode ? false : (split ? !wsp.editing : pv);
   $("#wsp-view").hidden = mobileCode ? true : (split ? false : !pv);
+  const codeSplit = $("#wsp-split-code");
+  if (codeSplit) {
+    codeSplit.hidden = !split || !wsp.editing;
+    codeSplit.className = mode === "vertical" ? "split-x" : "split-y";
+    codeSplit.setAttribute("aria-orientation", mode === "vertical" ? "vertical" : "horizontal");
+  }
   const pvControls = wspIsMobile() ? wsp.mtab === "preview" : (split || pv);
   for (const id of ["wsp-reload", "wsp-live", "wsp-vp", "wsp-inspect-btn", "wsp-pop"]) $("#" + id).hidden = !pvControls;
   for (const b of $$("[data-vp-set]")) b.hidden = !pvControls;

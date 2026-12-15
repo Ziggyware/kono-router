@@ -30,7 +30,7 @@ const wspSupported = () => !wspIsMobile();
 function wspSave() {
   // Minimizing the phone studio must not erase the desktop split-pane preference.
   const desktopOpen = wspIsMobile() ? Boolean(store.get("wsp", {}).open) : wsp.open;
-  store.set("wsp", { open: desktopOpen, entry: wsp.entry, live: wsp.live, vp: wsp.vp, chat: wsp.chat, tree: wsp.tree, treeH: wsp.treeH, con: wsp.con, collapsed: [...wsp.collapsed] });
+  store.set("wsp", { open: desktopOpen, entry: wsp.entry, live: wsp.live, vp: wsp.vp, chat: wsp.chat, tree: wsp.tree, treeH: wsp.treeH, con: wsp.con, pane: wsp.pane, collapsed: [...wsp.collapsed] });
 }
 function wspLayout() {
   const view = $("#v-chat");
@@ -38,6 +38,8 @@ function wspLayout() {
   view.style.setProperty("--tree-w", wsp.tree + "px");
   view.style.setProperty("--tree-h", (wsp.treeH * 100).toFixed(2) + "%");
   view.style.setProperty("--con-h", wsp.con + "px");
+  view.style.setProperty("--pane-grow", (wsp.pane * 100).toFixed(2));
+  $("#wsp-split-code")?.setAttribute("aria-valuenow", String(Math.round(wsp.pane * 100)));
   wspPanes();
   const stage = $("#wsp-stage");
   if (wsp.vp === "auto") { delete stage.dataset.vp; delete stage.dataset.scaled; stage.style.removeProperty("--vp"); stage.style.removeProperty("--vp-scale"); }
@@ -108,6 +110,44 @@ splitter($("#wsp-split-y"), {
   min: () => 48, max: () => Math.max(48, $("#wsp-left").clientHeight - 53),
   reset: () => { wsp.treeH = 0.58; },
 });
+// Code|output splitter: axis follows the pane mode (vertical = side by
+// side, horizontal = stacked), so it binds dragShield directly instead
+// of the fixed-axis splitter(). Ratio persists as wsp.pane.
+{
+  const handle = $("#wsp-split-code");
+  if (handle) {
+    const vertical = () => wspPaneMode() === "vertical";
+    const span = () => {
+      const r = $("#wsp-panes").getBoundingClientRect();
+      return Math.max(1, (vertical() ? r.width : r.height) - 7);
+    };
+    const apply = (px) => {
+      const s = span(), lo = Math.min(160, s / 2);
+      wsp.pane = Math.min(s - lo, Math.max(lo, px)) / s;
+      wspLayout();
+    };
+    handle.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      const axis = vertical() ? "x" : "y";
+      const start = axis === "x" ? e.clientX : e.clientY, v0 = wsp.pane * span();
+      handle.classList.add("drag");
+      dragShield(axis, (ev) => apply(v0 + (axis === "x" ? ev.clientX : ev.clientY) - start),
+        () => { handle.classList.remove("drag"); wspSave(); }, handle, e.pointerId);
+    });
+    armSplit(handle);
+    handle.addEventListener("keydown", (e) => {
+      const step = (e.shiftKey ? 80 : 16) * (["ArrowRight", "ArrowDown"].includes(e.key) ? 1 : -1);
+      if (e.key === "Home") apply(0);
+      else if (e.key === "End") apply(span());
+      else if (["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"].includes(e.key)) apply(wsp.pane * span() + step);
+      else return;
+      e.preventDefault();
+      wspSave();
+    });
+    handle.addEventListener("dblclick", () => { wsp.pane = 0.5; wspLayout(); wspSave(); });
+  }
+}
 // The console's top edge resizes it too: drag the header.
 $("#wsp-con-h").addEventListener("pointerdown", (e) => {
   if (wspIsMobile() || $("#wsp-con-b").hidden || e.button !== 0 || e.target.closest("#wsp-con-clr, #wsp-con-fix")) return;

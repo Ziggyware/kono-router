@@ -115,16 +115,18 @@ function ide5DuplicateWords(text) {
 function ide5UrlParts(text) {
   const m = String(text).match(/https?:\/\/[^\s"'<>)]+/);
   if (!m) return ["(no url)"];
-  try {
-    const u = new URL(m[0]);
-    const out = [`protocol ${u.protocol}`, `host ${u.host}`, `path ${u.pathname}`];
-    for (const [k, v] of u.searchParams) out.push(`query ${k}=${v}`);
-    if (u.hash) out.push(`hash ${u.hash}`);
-    return out;
-  } catch { return ["(invalid url)"]; }
+  const parts = m[0].match(/^(https?:)\/\/([^/?#]+)([^?#]*)(?:\?([^#]*))?(#.*)?$/);
+  if (!parts) return ["(invalid url)"];
+  const out = [`protocol ${parts[1]}`, `host ${parts[2]}`, `path ${parts[3] || "/"}`];
+  for (const pair of (parts[4] || "").split("&").filter(Boolean)) {
+    const eqAt = pair.indexOf("=");
+    out.push(eqAt < 0 ? `query ${pair}=` : `query ${pair.slice(0, eqAt)}=${pair.slice(eqAt + 1)}`);
+  }
+  if (parts[5]) out.push(`hash ${parts[5]}`);
+  return out;
 }
 function ide5SemverBump(text, part = "patch") {
-  return String(text).replace(/\b(\d+)\.(\d+)\.(\d+)\b/, (_, a, b, c) => {
+  return String(text).replace(/(?<![\d.])(\d+)\.(\d+)\.(\d+)(?![\d.])/, (_, a, b, c) => {
     const [x, y, z] = [Number(a), Number(b), Number(c)];
     if (part === "major") return `${x + 1}.0.0`;
     if (part === "minor") return `${x}.${y + 1}.0`;
@@ -135,9 +137,12 @@ function ide5KebabIdentifiers(text) {
   return String(text).replace(/\b[A-Za-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)*\b/g,
     (w) => i5Words(w).map((p) => p.toLowerCase()).join("-"));
 }
+const I5_KEYWORDS = new Set(["const", "let", "var", "function", "return", "if", "else",
+  "for", "while", "new", "class", "extends", "import", "from", "export", "default",
+  "await", "async", "typeof", "instanceof", "in", "of", "true", "false", "null", "undefined"]);
 function ide5ScreamingIdentifiers(text) {
   return String(text).replace(/\b[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*\b/g,
-    (w) => i5Words(w).map((p) => p.toUpperCase()).join("_"));
+    (w) => I5_KEYWORDS.has(w) ? w : i5Words(w).map((p) => p.toUpperCase()).join("_"));
 }
 function ide5StripMarkdown(text) {
   return i5Lines(text).map((l) => l
@@ -151,7 +156,8 @@ function ide5StripMarkdown(text) {
 }
 function ide5LinkifyUrls(text) {
   return String(text).replace(/(?<![(\["'])\bhttps?:\/\/[^\s<>"')\]]+/g, (u) => {
-    try { return `[${new URL(u).host}](${u})`; } catch { return u; }
+    const host = u.match(/^https?:\/\/([^/?#]+)/)?.[1];
+    return host ? `[${host}](${u})` : u;
   });
 }
 function ide5JsonLinesToArray(text) {

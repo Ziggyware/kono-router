@@ -1225,9 +1225,9 @@ html[data-ui-theme] #thread details.rs .rb .code-block pre { margin:0; padding:4
 #wsp-ed .ide-report { overflow-wrap:anywhere; word-break:break-word; overscroll-behavior:contain; }
 #wsp-ed .ide-code { overflow-wrap:anywhere; }
 .wi-ctx-menu { max-width:calc(100vw - 8px); box-sizing:border-box; overscroll-behavior:contain; scrollbar-width:thin; }
-.wi-ctx-menu button { text-align:left; white-space:normal; overflow-wrap:anywhere; min-height:32px; padding:4px; }
+.wi-ctx-menu button { text-align:left; white-space:normal; overflow-wrap:anywhere; min-height:2rem; padding:4px; }
 .wi-ctx-menu button:focus-visible { outline:1px solid var(--acc,currentColor); outline-offset:-1px; }
-@media (pointer:coarse) { .wi-ctx-menu button { min-height:40px; } #wsp-ed .ide-fix { min-height:40px; } }
+@media (pointer:coarse) { .wi-ctx-menu button { min-height:2.5rem; } #wsp-ed .ide-fix { min-height:2.5rem; } }
 @media (prefers-reduced-motion:reduce) { #wsp-ed .ide-popup, .wi-ctx-menu { transition:none; animation:none; } }
 
 /* IDE layer 5 UI fixes (20): spacing stays within the 4px cap, no border
@@ -1267,8 +1267,49 @@ html[data-ui-theme] #thread details.rs .rb .code-block pre { margin:0; padding:4
 /* ui-fix: focus ring on editor controls */
 #wsp-ed :is(button,input,select):focus-visible { outline:1px solid var(--acc,currentColor); outline-offset:-1px; }
 /* ui-fix: coarse-pointer targets in completion + menu */
-@media (pointer:coarse) { .editor-completion-list > *, .wi-menu button { min-height:40px; } }
+@media (pointer:coarse) { .editor-completion-list > *, .wi-menu button { min-height:2.5rem; } }
 /* ui-fix: forced-colors keeps focus/selection legible */
-@media (forced-colors:active) { #wsp-ed .ide-popup, .wi-ctx-menu { forced-color-adjust:none; } .wi-ctx-menu button:focus-visible { outline:2px solid Highlight; } }
+@media (forced-colors:active) { #wsp-ed .ide-popup, .wi-ctx-menu { forced-color-adjust:none; } .wi-ctx-menu button:focus-visible { outline:1px solid Highlight; } }
 /* ui-fix: print hides transient editor chrome */
 @media print { #wsp-ed .ide-popup, .wi-ctx-menu, .editor-completion { display:none !important; } }
+
+/* Code|output splitter (#wsp-split-code): same 1px rule + centered
+   grab pill as the other splitters; orientation follows pane mode
+   (.split-x side by side, .split-y stacked). Pane ratio is
+   --pane-grow (code share of 100), set by wspLayout. */
+html[data-ui-theme] #wsp-split-code {
+  background:transparent !important; position:relative; flex:none;
+}
+html[data-ui-theme] #wsp-split-code[hidden] { display:none !important; }
+html[data-ui-theme] #wsp-split-code.split-x { width:7px; cursor:col-resize; }
+html[data-ui-theme] #wsp-split-code.split-y { height:7px; cursor:row-resize; }
+html[data-ui-theme] #wsp-split-code.split-x::before {
+  content:""; position:absolute; top:0; bottom:0; left:3px; width:1px;
+  background:var(--ui-border);
+}
+html[data-ui-theme] #wsp-split-code.split-y::before {
+  content:""; position:absolute; left:0; right:0; top:3px; height:1px;
+  background:var(--ui-border);
+}
+html[data-ui-theme] #wsp-split-code.split-x::after {
+  content:""; position:absolute; top:50%; left:2px; width:3px; height:28px;
+  transform:translateY(-50%); border-radius:2px; background:var(--ui-muted);
+}
+html[data-ui-theme] #wsp-split-code.split-y::after {
+  content:""; position:absolute; left:50%; top:2px; width:28px; height:3px;
+  transform:translateX(-50%); border-radius:2px; background:var(--ui-muted);
+}
+html[data-ui-theme] #wsp-split-code:is(:hover,:focus-visible,.drag)::before,
+html[data-ui-theme] #wsp-split-code:is(:hover,:focus-visible,.drag)::after {
+  background:var(--ui-accent);
+}
+html[data-ui-theme] .wsp-main.mode-vertical #wsp-ed,
+html[data-ui-theme] .wsp-main.mode-horizontal #wsp-ed {
+  flex-grow:var(--pane-grow,50); flex-shrink:1; flex-basis:0;
+  min-width:0; min-height:0; border-right:0; border-bottom:0;
+}
+html[data-ui-theme] .wsp-main.mode-vertical #wsp-view,
+html[data-ui-theme] .wsp-main.mode-horizontal #wsp-view {
+  flex-grow:calc(100 - var(--pane-grow,50)); flex-shrink:1; flex-basis:0;
+  min-width:0; min-height:0;
+}

@@ -185,10 +185,11 @@ function diffWsFiles(next) {
 // agent generates appear (and announce themselves) without a manual
 // refresh. Stops when all sheets close.
 // Split-pane state; layout and preferences persist, selection and build state do not.
-const wsp = Object.assign({ open: false, entry: "", live: true, vp: "auto", chat: 0.44, tree: 200, treeH: 0.58, con: 160 }, store.get("wsp", {}),
+const wsp = Object.assign({ open: false, entry: "", live: true, vp: "auto", chat: 0.44, tree: 200, treeH: 0.58, con: 160, pane: 0.5 }, store.get("wsp", {}),
   { tab: "preview", mtab: "files", filter: "", recent: [], sel: null, editing: null, dirty: false, buffer: null, stale: null, ask: null, page: "", doc: "", cache: new Map(), sig: "", sigs: null, flash: new Set(), rows: [], logs: 0, errs: 0, warns: 0, timer: 0, building: false, queued: false, reloadEditor: false, autofix: true, fixArmed: 0 });
 wsp.wrap = Boolean(store.get("wsp.wrap"));
 if (!(wsp.tree > 0) || wsp.tree > 220) wsp.tree = Math.min(wsp.tree || 200, 220);
+if (!(wsp.pane > 0.1 && wsp.pane < 0.9)) wsp.pane = 0.5;
 wsp.collapsed = new Set(Array.isArray(wsp.collapsed) ? wsp.collapsed : []);
 wsp.autofix = Boolean(store.get("wsp.autofix", true));
 let wsWatchTimer = null;

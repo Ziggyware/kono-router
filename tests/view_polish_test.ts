@@ -488,3 +488,23 @@ Deno.test("drag shield invisible; editor focus keeps colors; occurrences not pai
   assert(adorn.includes("editorFindOccurrences") && adorn.includes('"is-occurrence"'), "occurrence highlight");
   assert(!editorCss.includes("is-match"), "no pair marker style");
 });
+
+Deno.test("code|output splitter with grabber between panes", async () => {
+  const html = await read("index.html");
+  const ed = html.indexOf('id="wsp-ed"'), sp = html.indexOf('id="wsp-split-code"'), vw = html.indexOf('id="wsp-view"');
+  assert(ed > 0 && sp > ed && vw > sp, "splitter sits between code and output views");
+  assert(html.includes('aria-label="Resize code and output"'), "splitter labelled");
+  const editor = await read("ui/workspace-editor.js");
+  assert(editor.includes('codeSplit.hidden = !split || !wsp.editing'), "splitter only when both panes show");
+  assert(editor.includes('mode === "vertical" ? "split-x" : "split-y"'), "orientation follows pane mode");
+  const layout = await read("ui/workspace-layout.js");
+  assert(layout.includes('$("#wsp-split-code")') && layout.includes("dragShield(axis"), "drag wired, axis dynamic");
+  assert(layout.includes("pane: wsp.pane") && layout.includes("--pane-grow"), "ratio persisted and applied");
+  const css = await read("ui/polish.css");
+  assert(/#wsp-split-code\.split-x \{ width:7px; cursor:col-resize; \}/.test(css), "vertical hit area");
+  assert(/#wsp-split-code\.split-y \{ height:7px; cursor:row-resize; \}/.test(css), "horizontal hit area");
+  assert(/#wsp-split-code\.split-x::after \{[^}]*width:3px; height:28px;/.test(css), "vertical grab pill");
+  assert(/#wsp-split-code\.split-y::after \{[^}]*width:28px; height:3px;/.test(css), "horizontal grab pill");
+  assert(css.includes("flex-grow:var(--pane-grow,50)"), "code pane takes ratio share");
+  assert(css.includes("flex-grow:calc(100 - var(--pane-grow,50))"), "output pane takes remainder");
+});
