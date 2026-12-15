@@ -177,7 +177,7 @@ const IDE6_FIXES = {
   "string-trim-empty-check": (t) => t.replace(
     /\b([A-Za-z_$][\w$.]*)\.trim\(\)\.length\s*===\s*0/g, "!$1.trim()"),
   "array-join-template": (t) => t.replace(
-    /\b\[([^\]]+)\]\.join\(["']["']\)/g, (_, items) =>
+    /\[([^\]]+)\]\.join\(["']["']\)/g, (_, items) =>
       "`" + items.split(",").map((s) => s.trim())
         .map((s) => /^["'].*["']$/.test(s) ? s.slice(1, -1) : `\${${s}}`).join("") + "`"),
   "math-floor-division": (t) => t.replace(
@@ -194,7 +194,7 @@ const IDE6_FIXES = {
   "map-get-or-default": (t) => t.replace(
     /\b([A-Za-z_$][\w$.]*)\.has\(([^()]+)\)\s*\?\s*\1\.get\(\2\)\s*:\s*/g, "$1.get($2) ?? "),
   "optional-call-guard": (t) => t.replace(
-    /\b([A-Za-z_$][\w$.]*)&&\s*\1\(/g, "$1?.("),
+    /\b([A-Za-z_$][\w$.]*)\s*&&\s*\1\(/g, "$1?.("),
   "spread-arguments-apply": (t) => t.replace(
     /\b([A-Za-z_$][\w$.]*)\.apply\(null,\s*args\)/g, "$1(...args)"),
   "console-log-template": (t) => t.replace(
@@ -207,7 +207,7 @@ const IDE6_FIXES = {
     /\b([A-Za-z_$][\w$.]*)\.indexOf\(([^()]+)\)\s*===\s*0/g, "$1.startsWith($2)"),
   "ends-with-slice": (t) => t.replace(
     /\b([A-Za-z_$][\w$.]*)\.slice\(-(\d+)\)\s*===\s*(["'][^"']*["'])/g,
-    (_, expr, , lit) => `${expr}.endsWith(${lit})`),
+    (_, expr, _len, lit) => `${expr}.endsWith(${lit})`),
   "pad-start-manual": (t) => t.replace(
     /\(["']0["']\s*\+\s*([A-Za-z_$][\w$.]*)\)\.slice\(-2\)/g, "String($1).padStart(2, \"0\")"),
   "object-entries-map": (t) => t.replace(

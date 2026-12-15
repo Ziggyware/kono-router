@@ -1364,3 +1364,46 @@ html[data-ui-theme] #thread .tl-task-blocked .tl-task-evidence {
 .cqueue-item { display:inline-flex; align-items:center; gap:4px; font-size:11px; color:var(--muted, #9aa); border:1px solid var(--line, #334); border-radius:4px; padding:1px 4px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .cqueue-item button { background:none; border:0; color:inherit; cursor:pointer; padding:0 2px; }
 .chat-rail-item.current { outline:1px solid var(--accent, #6af); outline-offset:-1px; }
+
+/* IDE layer 6 UI fixes (20): spacing stays within the 4px cap, borders
+   never touch text, editor chrome stays inside narrow viewports. */
+/* ui-fix6: editor textarea keeps 4px text clearance from its border */
+#wsp-ed textarea.wi-ed { padding:4px; box-sizing:border-box; }
+/* ui-fix6: line-number gutter right-aligns without clipping digits */
+.wi-gutter { text-align:right; padding-right:4px; box-sizing:border-box; }
+/* ui-fix6: find bar wraps controls instead of overflowing the pane */
+.wi-findbar, .ide-findbar { display:flex; flex-wrap:wrap; gap:4px; max-width:100%; box-sizing:border-box; }
+/* ui-fix6: find inputs shrink inside the bar */
+.wi-findbar input, .ide-findbar input { min-width:0; flex:1 1 8rem; }
+/* ui-fix6: breadcrumb row scrolls sideways, never pushes the editor */
+.ide-breadcrumbs, .wsp-breadcrumbs { max-width:100%; overflow-x:auto; scrollbar-width:thin; white-space:nowrap; }
+/* ui-fix6: tab strip scrolls, active tab stays reachable */
+.wsp-tabs, .ide-tabs { max-width:100%; overflow-x:auto; scrollbar-width:thin; }
+/* ui-fix6: tab labels truncate instead of widening the strip */
+.wsp-tabs > *, .ide-tabs > * { max-width:14rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* ui-fix6: minimap never intercepts editor taps on narrow screens */
+@media (max-width:640px) { .ide-minimap, .wi-minimap { pointer-events:none; opacity:.55; } }
+/* ui-fix6: hover card caps width to viewport with 4px clearance */
+.ide-hover, .wi-hover { max-width:calc(100vw - 8px); box-sizing:border-box; overflow-wrap:anywhere; }
+/* ui-fix6: signature help truncates long parameter lists */
+.ide-signature { max-width:calc(100vw - 8px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* ui-fix6: quick-fix list scrolls inside its popup */
+.ide-quickfix-list { max-height:min(50vh,340px); overflow:auto; overscroll-behavior:contain; }
+/* ui-fix6: code lens row stays one line and truncates */
+.ide-codelens { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%; }
+/* ui-fix6: selection highlight visible in forced-colors mode */
+@media (forced-colors:active) { #wsp-ed textarea.wi-ed::selection { background:Highlight; color:HighlightText; } }
+/* ui-fix6: scrollbars thin in editor panes, no layout jump */
+#wsp-ed, #wsp-view { scrollbar-width:thin; scrollbar-gutter:stable; }
+/* ui-fix6: status bar items keep 4px separation, no border touching text */
+.wi-statusbar > * { padding:0 4px; }
+/* ui-fix6: command palette input full width with border clearance */
+.ide-palette input { width:100%; box-sizing:border-box; padding:4px; }
+/* ui-fix6: palette results cap height and scroll */
+.ide-palette-results { max-height:min(55vh,380px); overflow:auto; overscroll-behavior:contain; }
+/* ui-fix6: diff gutter markers not selectable */
+.ide-diff-gutter { user-select:none; -webkit-user-select:none; }
+/* ui-fix6: reduced motion kills editor chrome transitions */
+@media (prefers-reduced-motion:reduce) { .ide-hover, .ide-palette, .ide-quickfix-list { transition:none; animation:none; } }
+/* ui-fix6: print hides find bar, palette, and hover chrome */
+@media print { .wi-findbar, .ide-findbar, .ide-palette, .ide-hover, .ide-signature { display:none !important; } }
