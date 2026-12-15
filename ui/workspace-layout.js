@@ -22,6 +22,7 @@ function wspOnFiles() {
     }
     wsp.sig = sig;
     wsp.sigs = sigs;
+    wsp._treeCache = null;
     if (wsp.live) wspSchedule();
   } else { wsp.sig = sig; wsp.sigs = sigs; }
   wspRenderEntry();

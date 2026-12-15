@@ -47,7 +47,7 @@ const kit = {
   booted: false,
 };
 
-const liveWsFiles = () => wsFiles.filter((f) => !/(^|\/)\\.gitkeep$/.test(f.path));
+const liveWsFiles = () => wsFiles.filter((f) => !/(^|\/)\.gitkeep$/.test(f.path));
 const haptic = (ms = 8) => { try { navigator.vibrate?.(ms); } catch { /* unsupported */ } };
 const wsIcon = (id, cls = "") => `<svg class="${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 
@@ -272,7 +272,6 @@ function kitTab(name, { user = false } = {}) {
     }
   }
   kitAgentPanel(false);
-  const changed = wsp.mtab !== name;
   wsp.mtab = name;
   $("#wsp").dataset.mtab = name;
   $("#v-chat").dataset.mtab = name;
