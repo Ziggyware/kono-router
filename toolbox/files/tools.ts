@@ -41,6 +41,7 @@ export const fileTools: ToolSpec[] = [
       const s = store(ctx.caps);
       const path = normalizePath(String(args.path ?? ""));
       if (!path) throw new Error("path is required");
+      if (typeof args.content !== "string") throw new Error("content is required and must be a string; resend the full file body");
       const incoming = String(args.encoding ?? "utf8") === "base64" ? base64ToBytes(String(args.content ?? "")) : utf8(String(args.content ?? ""));
       const existing = await manifest(s, path);
       precondition(path, args.expect_sha256, existing);
@@ -68,7 +69,13 @@ export const fileTools: ToolSpec[] = [
       if (!changed) return { ...preview, lines: existing!.lines, mime: existing!.mime, total_workspace_bytes: (await quota(s)).bytes };
       ctx.signal.throwIfAborted();
       precondition(path, args.expect_sha256, await manifest(s, path));
-      const { manifest: entry, created } = await putFile(s, path, merged);
+      let written;
+      try { written = await putFile(s, path, merged); }
+      catch (e) {
+        if (ctx.signal.aborted) throw e;
+        written = await putFile(s, path, merged); // one retry: transient KV/edge failures must not lose a whole app write
+      }
+      const { manifest: entry, created } = written;
       const body = entry.binary ? null : text(merged);
       return {
         path, created, changed: true, previous_sha256: existing?.sha ?? null, bytes: entry.bytes, lines: entry.lines, sha256: entry.sha,

@@ -233,8 +233,7 @@ button, select, input { height:28px; font-size:12px; vertical-align:middle; }
 * { font-family:Inter,system-ui,sans-serif; }
 button { letter-spacing:.01em; }
 .pixel-debug, details:has(> summary) { }
-#wsp { min-height:calc(100vh - 60px) !important; }
-.wsp-view { min-height:400px !important; }
+#wsp, .wsp-body, .wsp-main, .wsp-panes { min-height:0; }
 #thread { max-width:860px !important; margin:0 auto !important; font-family:Inter,system-ui,sans-serif; font-size:14px; line-height:1.55; }
 #wsp-tree .tr { border:0 !important; }
 #wsp-tree .tr:hover { overflow:hidden; }
@@ -245,3 +244,10 @@ button { letter-spacing:.01em; }
 #wsp-tree .tr { height:18px !important; font-size:12px; }
 .msg { overflow:hidden; }
 input, select, textarea, button { border:1px solid var(--line) !important; }
+/* alignment batch 2026-12-14 */
+#thread .msg, #thread .tl-row, #thread .sr-row { max-width:100%; overflow-wrap:anywhere; }
+.chip { margin-left:8px; }
+input, select, textarea { box-sizing:border-box; }
+[data-text-view] .md { height:120px; overflow:auto; }
+#thread { overflow-anchor:none; }
+.msg { contain:layout; }

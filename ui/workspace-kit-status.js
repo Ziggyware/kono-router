@@ -265,15 +265,7 @@ function kitTreeEmptyHTML() {
   const feed = kit.toolLog.length
     ? `<div class="ws-live-feed">${kit.toolLog.slice(0, 5).map((t) => `<div><i></i><code>${esc(t.name)}</code><span>${new Date(t.t).toLocaleTimeString([], { minute: "2-digit", second: "2-digit" })}</span></div>`).join("")}</div>`
     : "";
-  if (chatCtl) {
-    return `<div class="ws-empty live">
-      <div class="ws-empty-orb pulse">${wsIcon("sparkles")}</div>
-      <b>Workspace is live</b>
-      <p>${kit.lastTool ? `The agent just ran <code>${esc(kit.lastTool)}</code>.` : "The agent is planning your project."} Files it writes or patches stream in here automatically.</p>
-      ${feed}
-      <button type="button" class="ws-link-btn" data-tree-act="agent">${wsIcon("chat")} Watch the agent reply</button>
-    </div>`;
-  }
+  if (chatCtl) return "";
   return `<div class="ws-empty">
     <div class="ws-empty-orb">${wsIcon("braces")}</div>
     <b>Your project starts here</b>

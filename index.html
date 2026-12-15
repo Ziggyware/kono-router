@@ -198,26 +198,25 @@
         <button type="button" class="wsp-sub-btn" id="wsp-live" aria-pressed="true" title="Rebuild automatically when files change">live</button>
         <button type="button" class="wsp-sub-btn" id="wsp-pop" title="Open the live view in the sandbox window" aria-label="Pop out preview"><svg aria-hidden="true"><use href="#i-expand"/></svg></button>
       </div>
+      <div class="wsp-body" id="wsp-body">
+        <div class="wsp-left" id="wsp-left" data-fold="left" data-fold-label="Files" data-fold-split="next">
+          <div class="wsp-files-bar">
+            <div class="wsp-fsearch"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="wsp-fq" type="search" placeholder="Filter files…" autocomplete="off" spellcheck="false" aria-label="Filter workspace files"></div>
+            <button type="button" class="wsp-icon-btn" id="wsp-f-new" title="New file" aria-label="New file"><svg aria-hidden="true"><use href="#i-plus"/></svg></button>
+            <button type="button" class="wsp-icon-btn" id="wsp-f-dir" title="New folder" aria-label="New folder"><svg aria-hidden="true"><use href="#i-folder"/></svg></button>
+            <button type="button" class="wsp-icon-btn" id="wsp-f-toggle" title="Collapse / expand all folders" aria-label="Collapse or expand all folders"><svg aria-hidden="true"><use href="#i-shrink"/></svg></button>
+          </div>
+          <div class="wsp-recent" id="wsp-recent" aria-label="Recently changed files" hidden></div>
+          <div class="wsp-tree" id="wsp-tree" role="tree" aria-label="Files" tabindex="0"></div>
+          <div class="split-y" id="wsp-split-y" role="separator" aria-orientation="horizontal" aria-label="Resize files and inspector" tabindex="0"></div>
+          <div class="fold-box" id="wsp-insp-fold" data-fold="bottom" data-fold-label="Inspector" data-fold-split="prev"><div class="wsp-insp" id="wsp-insp" aria-label="Inspector"></div></div>
         </div>
-        <div class="wsp-files"><div id="wsp-tree" role="tree" aria-label="Files"></div><div id="wsp-insp"></div></div>
         <div class="split-x" id="wsp-split-2" role="separator" aria-orientation="vertical" aria-label="Resize files pane" tabindex="0"></div>
         <div class="wsp-main">
         <div class="wsp-tabs" id="wsp-tabs" role="tablist" aria-label="Editor and preview"></div>
         <div class="wsp-panes" id="wsp-panes">
         <div class="wsp-ed" id="wsp-ed" role="tabpanel" aria-label="Editor" hidden></div>
         <div class="wsp-view" id="wsp-view" role="tabpanel" aria-label="Preview">
-          <details class="pixel-panel">
-            <summary>Pixel diagnostics</summary>
-            <p>Sample the visible preview with permission, or upload a screenshot. Uploaded images are not verified as the current preview.</p>
-            <div class="pixel-actions">
-              <button type="button" data-pixel="capture">Capture preview pixels</button>
-              <label>Upload preview screenshot <input id="pixel-upload" type="file" accept="image/png,image/jpeg,image/webp"></label>
-              <label>Custom coordinates (x,y; x,y) <input id="pixel-points" type="text" placeholder="10,20; 100,100"></label>
-              <button type="button" data-pixel="resample">Resample image</button>
-              <button type="button" data-pixel="clear">Clear</button>
-            </div>
-            <pre id="pixel-output" aria-live="polite">Capture or upload an image to sample pixels.</pre>
-          </details>
           <div class="wsp-stage" id="wsp-stage">
             <iframe id="wsp-frame" title="Live view" sandbox="allow-scripts allow-modals allow-forms allow-popups"></iframe>
             <div class="wsp-empty" id="wsp-empty" hidden></div>
