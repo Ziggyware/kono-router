@@ -97,7 +97,7 @@ Deno.test("editor bugs: overlay geometry is pinned identically on all three laye
   assert(workspace.includes("#wsp-ed .wi-hl-wrap textarea.wi-ed"), "mobile font rules outrank the later semantic rule");
   assert(workspace.includes(".wi-hl-wrap.wrap .wi-hl { overflow-y: scroll; scrollbar-width: thin; }"), "wrap-mode highlight reserves the same scrollbar width");
   const adornJs = await readFile("ui/editor-adorn.js", "utf8");
-  assert(adornJs.includes('highlightCode(ed.value, langOf(path)) + " "'), "single-space sentinel, not an extra blank line");
+  assert(adornJs.includes('highlightCode(ed.value, _lang) + " "'), "single-space sentinel, not an extra blank line");
   assert(!adornJs.includes("+ '\\n'"), "no trailing-newline sentinel remains");
 });
 
@@ -116,6 +116,29 @@ Deno.test("editor bugs: brutalist overlay never paints the line mirror or italic
     }
   }
   assert(css.includes("#wsp-ed .wi-line-row::before"), "gutter numbers colored via ::before");
+});
+
+Deno.test("editor bugs: no loaded stylesheet paints the line mirror (duplicate text overlay)", async () => {
+  // Regression: cli.css grouped .wi-line-mirror with .wi-hl in the editor
+  // theme rules, giving the mirror the editor fg/bg. The mirror holds a
+  // full copy of the source, so it rendered as duplicate plain text over
+  // the highlighted layer. Scan every stylesheet index.html loads.
+  const index = await readFile("index.html", "utf8");
+  const sheets = [...index.matchAll(/<link rel="stylesheet" href="\/ui\/([^"]+)">/g)].map((m) => m[1]);
+  assert(sheets.length > 5, "loaded stylesheets discovered");
+  for (const sheet of sheets) {
+    const css = (await readFile(`ui/${sheet}`, "utf8")).replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const block of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      const selector = block[1].trim();
+      if (!selector.includes(".wi-line-mirror") || selector.includes("::before")) continue;
+      for (const decl of block[2].split(";")) {
+        const m = decl.match(/^\s*(color|background(?:-color)?)\s*:\s*(.+?)\s*$/);
+        if (m) assert(/^transparent\b/.test(m[2]), `${sheet}: mirror must stay transparent, got "${decl.trim()}" in ${selector}`);
+      }
+    }
+  }
+  const editorCss = await readFile("ui/editor.css", "utf8");
+  assert(editorCss.includes("pre.wi-line-mirror { color:transparent !important; background:transparent !important; }"), "hard transparent guard present");
 });
 
 Deno.test("editor bugs: mirror updates incrementally and compensates scrollbar width", async () => {

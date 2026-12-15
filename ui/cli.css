@@ -333,7 +333,7 @@ input[type="checkbox"], input[type="radio"] { width:auto !important; height:auto
 /* Editor: textarea is transparent over highlight layer; blanket textarea/[class]
    backgrounds must not cover it, and token colors must read on navy. */
 #wsp-ed textarea.wi-ed.hl { background:transparent !important; color:transparent !important; caret-color:#e6edf3 !important; border:0 !important; }
-#wsp-ed .wi-hl, #wsp-ed .wi-line-mirror { background:#0a1120 !important; color:#e6edf3 !important; }
+#wsp-ed .wi-hl { background:#0a1120 !important; color:#e6edf3 !important; }
 #wsp-ed .wi-hl .hl-kw, #wsp-ed .wi-hl .hl-lit { color:#c792ea !important; }
 #wsp-ed .wi-hl .hl-str { color:#e2b06a !important; }
 #wsp-ed .wi-hl .hl-num { color:#7fd4c1 !important; }
@@ -565,7 +565,7 @@ html[data-ui-theme] #thread .msg ::selection { background:var(--ui-accent); colo
 :root[data-editor-theme="solarizedLight"] :is(#wsp-ed, #thread) { --editor-bg:#fdf6e3; --editor-fg:#5c7077; --editor-key:#657400; --editor-str:#207a74; --editor-num:#c6337a; --editor-comment:#677171; --editor-fn:#1f72ac; --editor-type:#8a6800; }
 :root[data-editor-theme="githubDark"] :is(#wsp-ed, #thread) { --editor-bg:#0d1117; --editor-fg:#e6edf3; --editor-key:#ff7b72; --editor-str:#a5d6ff; --editor-num:#79c0ff; --editor-comment:#8b949e; --editor-fn:#d2a8ff; --editor-type:#ffa657; }
 :root[data-editor-theme="githubLight"] :is(#wsp-ed, #thread) { --editor-bg:#ffffff; --editor-fg:#1f2328; --editor-key:#cf222e; --editor-str:#0a3069; --editor-num:#0550ae; --editor-comment:#6b737d; --editor-fn:#8250df; --editor-type:#953800; }
-:root[data-editor-theme] #wsp-ed .wi-hl, :root[data-editor-theme] #wsp-ed .wi-line-mirror,
+:root[data-editor-theme] #wsp-ed .wi-hl,
 :root[data-editor-theme] #wsp-ed .wi-gutter-bg {
   background:var(--editor-bg, #0a1120) !important; color:var(--editor-fg, #e6edf3) !important;
 }
@@ -602,7 +602,7 @@ html[data-ui-theme] #thread .msg ::selection { background:var(--ui-accent); colo
   background-color:var(--editor-bg, var(--ui-bg, #0a1120)) !important;
   color:var(--editor-fg, var(--ui-text, #e6edf3)) !important;
 }
-:root[data-editor-theme] #wsp-ed .wi-hl, :root[data-editor-theme] #wsp-ed .wi-line-mirror,
+:root[data-editor-theme] #wsp-ed .wi-hl,
 :root[data-editor-theme] #wsp-ed .wi-gutter-bg {
   background:var(--editor-bg, var(--ui-bg, #0a1120)) !important;
   color:var(--editor-fg, var(--ui-text, #e6edf3)) !important;
