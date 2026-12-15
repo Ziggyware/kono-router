@@ -18,7 +18,7 @@
   --th-font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
   --th-display:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
   --th-size:13px; --th-chat-size:14.5px; --th-lh:1.58; --th-ls:.002em;
-  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:3px;
+  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:1px;
   --th-user-indent:4px; --th-asst-indent:4px; --th-chat-width:850px;
   --th-control-h:36px; --th-row-h:22px; --th-weight-strong:600;
   --th-shadow:0 16px 38px color-mix(in srgb,#1d2735 20%,transparent);
@@ -36,7 +36,7 @@
   --th-font:Constantia,"Palatino Linotype",Georgia,serif;
   --th-display:Constantia,Georgia,serif;
   --th-size:14px; --th-chat-size:16px; --th-lh:1.68; --th-ls:.002em;
-  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:3px;
+  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:1px;
   --th-user-indent:4px; --th-asst-indent:4px; --th-chat-width:790px;
   --th-control-h:38px; --th-row-h:24px; --th-weight-strong:700;
   --th-shadow:0 16px 38px color-mix(in srgb,#322b1e 20%,transparent);
@@ -72,7 +72,7 @@
   --th-font:Optima,"Gill Sans","Gill Sans MT","Segoe UI",sans-serif;
   --th-display:Optima,"Gill Sans","Segoe UI",sans-serif;
   --th-size:13.5px; --th-chat-size:15px; --th-lh:1.62; --th-ls:.002em;
-  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:3px;
+  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:1px;
   --th-user-indent:4px; --th-asst-indent:4px; --th-chat-width:820px;
   --th-control-h:38px; --th-row-h:23px; --th-weight-strong:600;
   --th-shadow:0 16px 38px color-mix(in srgb,#1f3336 20%,transparent);
@@ -90,7 +90,7 @@
   --th-font:"Franklin Gothic Medium","Franklin Gothic","Arial Narrow",Arial,sans-serif;
   --th-display:"Franklin Gothic Medium","Arial Narrow",Arial,sans-serif;
   --th-size:13.5px; --th-chat-size:15px; --th-lh:1.56; --th-ls:.002em;
-  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:5px;
+  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:1px;
   --th-user-indent:4px; --th-asst-indent:4px; --th-chat-width:880px;
   --th-control-h:36px; --th-row-h:21px; --th-weight-strong:700;
   --th-shadow:0 16px 38px color-mix(in srgb,#26241f 20%,transparent);
@@ -126,7 +126,7 @@
   --th-font:"Lucida Grande","Lucida Sans Unicode","Segoe UI",system-ui,sans-serif;
   --th-display:"Lucida Grande","Segoe UI",system-ui,sans-serif;
   --th-size:13px; --th-chat-size:14.5px; --th-lh:1.6; --th-ls:.002em;
-  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:3px;
+  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:1px;
   --th-user-indent:4px; --th-asst-indent:4px; --th-chat-width:840px;
   --th-control-h:37px; --th-row-h:23px; --th-weight-strong:700;
   --th-shadow:0 16px 38px color-mix(in srgb,#2a2f36 20%,transparent);
@@ -144,7 +144,7 @@
   --th-font:"Helvetica Neue",Helvetica,Inter,"Segoe UI",Arial,sans-serif;
   --th-display:"Helvetica Neue",Helvetica,Inter,Arial,sans-serif;
   --th-size:13px; --th-chat-size:14.5px; --th-lh:1.58; --th-ls:.002em;
-  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:3px;
+  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:1px;
   --th-user-indent:4px; --th-asst-indent:4px; --th-chat-width:870px;
   --th-control-h:35px; --th-row-h:21px; --th-weight-strong:600;
   --th-shadow:0 16px 38px color-mix(in srgb,#1c2b33 20%,transparent);
@@ -180,7 +180,7 @@
   --th-font:Georgia,"Times New Roman",serif;
   --th-display:Georgia,"Times New Roman",serif;
   --th-size:14px; --th-chat-size:15.5px; --th-lh:1.66; --th-ls:.002em;
-  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:4px;
+  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:1px;
   --th-user-indent:4px; --th-asst-indent:4px; --th-chat-width:800px;
   --th-control-h:38px; --th-row-h:23px; --th-weight-strong:700;
   --th-shadow:0 16px 38px color-mix(in srgb,#22241f 20%,transparent);

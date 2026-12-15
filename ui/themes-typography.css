@@ -28,7 +28,7 @@
   --th-display:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,sans-serif;
   --th-size:13px; --th-chat-size:14.5px; --th-lh:1.58; --th-ls:0;
   --th-features:"kern" 1,"liga" 1,"calt" 1,"tnum" 1;
-  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:3px;
+  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:1px;
   --th-user-indent:4px; --th-chat-width:850px;
   --th-control-h:36px; --th-row-h:22px; --th-weight-strong:600;
   --th-shadow:0 14px 36px rgba(3,8,18,.5); --th-shadow-sm:0 5px 16px rgba(3,8,18,.4);
@@ -46,7 +46,7 @@
   --th-display:"Sitka Display",Charter,Cambria,Georgia,serif;
   --th-size:14px; --th-chat-size:16px; --th-lh:1.68; --th-ls:.001em;
   --th-features:"kern" 1,"liga" 1,"onum" 1;
-  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:3px;
+  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:1px;
   --th-user-indent:4px; --th-chat-width:790px;
   --th-control-h:38px; --th-row-h:24px; --th-weight-strong:700;
   --th-label-transform:uppercase; --th-label-ls:.11em;
@@ -100,7 +100,7 @@
   --th-display:"Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;
   --th-size:14px; --th-chat-size:16px; --th-lh:1.7; --th-ls:.001em;
   --th-features:"kern" 1,"liga" 1,"onum" 1;
-  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:3px;
+  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:1px;
   --th-user-indent:4px; --th-chat-width:780px;
   --th-control-h:38px; --th-row-h:24px; --th-weight-strong:700;
   --th-label-transform:uppercase; --th-label-ls:.13em;
@@ -119,7 +119,7 @@
   --th-display:"Cascadia Code","Cascadia Mono",ui-monospace,Consolas,monospace;
   --th-size:12.5px; --th-chat-size:13.5px; --th-lh:1.58; --th-ls:0;
   --th-features:"kern" 1,"liga" 1,"calt" 1,"ss01" 1,"tnum" 1;
-  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:4px;
+  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:1px;
   --th-user-indent:4px; --th-chat-width:900px;
   --th-control-h:34px; --th-row-h:20px; --th-weight-strong:700;
   --th-label-transform:uppercase; --th-label-ls:.07em;
@@ -158,7 +158,7 @@
   --th-size:13px; --th-chat-size:14.5px; --th-lh:1.56; --th-ls:.006em;
   --th-features:"kern" 1,"liga" 1,"calt" 1,"tnum" 1;
   --th-display-features:"kern" 1,"liga" 1;
-  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:5px;
+  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:1px;
   --th-user-indent:4px; --th-chat-width:880px;
   --th-control-h:36px; --th-row-h:21px; --th-weight-strong:700;
   --th-label-transform:uppercase; --th-label-ls:.09em;

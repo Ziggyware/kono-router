@@ -35,7 +35,7 @@
 .tr-row { min-width: 0; }
 .tr-row-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; min-height: 44px; padding: 4px 4px; border: 1px solid transparent; border-radius: var(--r-sm); background: none; color: var(--fg); font: 400 12px/1.4 var(--mono); text-align: left; cursor: pointer; }
 .tr-row-btn:hover { background: var(--surface); border-color: var(--line); }
-.tr-row-btn:focus-visible, .tr-group-btn:focus-visible, .tr-tabs button:focus-visible, .tr-more:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; }
+.tr-row-btn:focus-visible, .tr-group-btn:focus-visible, .tr-tabs button:focus-visible, .tr-more:focus-visible { outline: 1px solid var(--acc); outline-offset: 1px; }
 .tr-row-btn .tr-chev { color: var(--dim); transition: transform 0.12s ease; flex: none; }
 .tr-row-btn[data-state="open"] .tr-chev { transform: rotate(90deg); color: var(--acc); }
 .tr-badge { flex: none; color: var(--acc); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -54,14 +54,14 @@
 #v-traces .tl-op-warn { color: var(--warn); }
 #v-traces .tl-op-bad { color: var(--bad); }
 #v-traces .tl-op-info { color: var(--blue); }
-.tr-body { margin: 0 4px 4px 4px; border-left: 2px solid var(--line-2); padding: 0 0 0 4px; min-width: 0; }
+.tr-body { margin: 0 4px 4px 4px; border-left: 1px solid var(--line-2); padding: 0 0 0 4px; min-width: 0; }
 .tr-detail { border-bottom: 1px solid var(--line); min-width: 0; }
 .tr-detail-title { padding: 4px 4px 0; color: var(--dim); font: 600 10px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
 .tr-detail pre { margin: 0; padding: 4px 4px 4px; font: 400 12px/1.55 var(--mono); white-space: pre-wrap; word-break: break-word; overflow: auto; max-height: 40dvh; }
 .tr-tabs { display: flex; align-items: stretch; gap: 0; border-bottom: 1px solid var(--line); font: 400 11px var(--mono); flex-wrap: wrap; }
 .tr-tabs button { border: 0; border-right: 1px solid var(--line); background: none; color: var(--dim); padding: 4px 4px; min-height: 44px; cursor: pointer; font: inherit; letter-spacing: 0.08em; text-transform: uppercase; }
 .tr-tabs button:hover { color: var(--fg); }
-.tr-tabs button[aria-selected="true"] { color: var(--acc); box-shadow: inset 0 -2px var(--acc); }
+.tr-tabs button[aria-selected="true"] { color: var(--acc); box-shadow: inset 0 -1px var(--acc); }
 .tr-meta { align-self: center; padding: 0 4px; color: var(--dim); font-size: 11px; margin-left: auto; }
 .tr-out { min-width: 0; overflow: auto; }
 .tr-out pre { margin: 0; border: 0; border-radius: 0; background: none; padding: 4px 4px; font: 400 12px/1.55 var(--mono); white-space: pre-wrap; word-break: break-word; }

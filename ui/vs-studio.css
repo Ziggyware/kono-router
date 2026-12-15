@@ -13,7 +13,7 @@
   --th-mono:Consolas,"Cascadia Mono",ui-monospace,monospace;
   --th-size:12.5px; --th-chat-size:13.5px; --th-lh:1.5; --th-ls:0;
   --th-radius:2px; --th-radius-lg:3px; --th-bw:1px;
-  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:3px;
+  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:1px;
   --th-user-indent:0px; --th-asst-indent:0px; --th-chat-width:880px;
   --th-control-h:30px; --th-row-h:19px;
   --th-accent2:#68217a; --th-label-transform:none; --th-label-ls:.01em;
@@ -49,7 +49,7 @@ html[data-ui-theme] #wsp-dock button {
 html[data-ui-theme] #wsp-dock button:hover { opacity:1; background:rgba(255,255,255,.16) !important; box-shadow:none; }
 html[data-ui-theme] #wsp-dock button[aria-selected="true"] {
   opacity:1; background:rgba(255,255,255,.24) !important; color:#ffffff !important;
-  box-shadow:inset 0 2px 0 #ffffff;
+  box-shadow:inset 0 1px 0 #ffffff;
 }
 /* Document tabs: strip, inactive dimmed, active merges + accent bar. */
 html[data-ui-theme] #wsp-tabs {
@@ -63,7 +63,7 @@ html[data-ui-theme] #wsp-tabs button {
 html[data-ui-theme] #wsp-tabs button:hover { background:var(--vs-hover) !important; color:var(--ui-text) !important; }
 html[data-ui-theme] #wsp-tabs button[aria-selected="true"] {
   background:var(--vs-tab-active) !important; color:var(--ui-text) !important;
-  box-shadow:inset 0 2px 0 var(--ui-accent);
+  box-shadow:inset 0 1px 0 var(--ui-accent);
 }
 html[data-ui-theme] #wsp-tabs .x { opacity:.55; padding:0 3px; }
 html[data-ui-theme] #wsp-tabs .x:hover { opacity:1; color:#e81123 !important; }
@@ -95,7 +95,7 @@ html[data-ui-theme] :is(.split-x,.split-y):hover { background:var(--ui-accent) !
 html[data-ui-theme] .settings-nav button { padding-left:4px !important; text-align:left; border-radius:0 !important; }
 html[data-ui-theme] .settings-nav button[aria-current="location"] {
   background-color:var(--vs-selection) !important; color:var(--vs-selection-fg) !important;
-  box-shadow:inset 3px 0 0 var(--ui-accent);
+  box-shadow:inset 1px 0 0 var(--ui-accent);
 }
 /* IntelliSense / command palette / model menu: square popup, VS selection. */
 html[data-ui-theme] .cmodel-menu, #cli-palette {
@@ -215,7 +215,7 @@ html[data-ui-theme] .wsp-find-bar input:focus { outline:1px solid var(--ui-accen
   font:600 11.5px "Segoe UI",system-ui,sans-serif; border-radius:0 !important;
 }
 .wsp-tool-tabs button[aria-selected="true"] {
-  color:var(--ui-text,#f1f1f1); box-shadow:inset 0 2px 0 var(--ui-accent,#007acc);
+  color:var(--ui-text,#f1f1f1); box-shadow:inset 0 1px 0 var(--ui-accent,#007acc);
 }
 #wsp-errlist { flex:1 1 auto; min-height:0; max-height:220px; overflow:auto; }
 #wsp-errlist[hidden] { display:none; }

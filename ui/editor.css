@@ -170,3 +170,23 @@ textarea.wi-ctx-pressing { -webkit-user-select:none; user-select:none; -webkit-t
 .wsp-clibar .cli-prompt { color:var(--acc); font-weight:700; }
 .wsp-clibar input { flex:1; min-width:0; background:transparent; border:0; outline:none; color:var(--fg); font:12px/1.4 var(--mono); caret-color:var(--acc); }
 .wsp-clibar .cli-out { color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:40%; }
+
+/* Editor background containment: the pane had no overflow clip on
+   desktop and the wrap carried min-height:120px, so editor-bg layers
+   (pane, wrap, highlight, gutter, minimap) painted past the editor
+   viewport when the pane shrank. Clip at pane and wrap, let both
+   shrink below content size, and bound every absolute layer. */
+#wsp-ed {
+  position:relative; overflow:hidden; contain:layout paint;
+  min-width:0; min-height:0; max-width:100%; max-height:100%;
+}
+#wsp-ed .wi-hl-wrap {
+  overflow:hidden; contain:layout paint;
+  flex:1 1 auto; min-width:0; min-height:0;
+  max-width:100%; max-height:100%;
+}
+#wsp-ed .wi-hl, #wsp-ed .wi-gutter-bg, #wsp-ed .wi-line-mirror,
+#wsp-ed .wi-adorn, #wsp-ed .vs-minimap {
+  max-width:100%; max-height:100%;
+}
+#wsp-ed .wi-line-mirror { overflow:hidden; }

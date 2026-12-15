@@ -193,3 +193,72 @@ Deno.test("file tree rows compact, folder/files no vertical gap", async () => {
   assert(/#wsp-tree \.tr \{[^}]*margin-top:0 !important; margin-bottom:0 !important/.test(css), "no row margins");
   assert(/#wsp-tree \.tr \.tr-more \{[^}]*min-height:0/.test(css), "ellipsis does not inflate row");
 });
+
+Deno.test("no border/outline/shadow-ring over 1px in loaded styles", async () => {
+  const html = await read("index.html");
+  const links = [...html.matchAll(/href="\/ui\/([\w-]+)\.css"/g)].map((m) => m[1]);
+  const bad: string[] = [];
+  for (const name of links) {
+    const css = await read(`ui/${name}.css`);
+    for (const rule of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      for (const decl of rule[2].split(";")) {
+        const i = decl.indexOf(":");
+        if (i < 0) continue;
+        const prop = decl.slice(0, i).trim();
+        const val = decl.slice(i + 1).trim();
+        if (prop === "--th-msg-bar" && !/^(0|1)px$/.test(val)) {
+          bad.push(`${name} ${prop}:${val}`);
+        } else if (
+          /^border($|-(top|right|bottom|left|width|.*-width)$)/.test(prop) ||
+          prop === "outline" || prop === "outline-width"
+        ) {
+          if ([...val.matchAll(/(\d+(?:\.\d+)?)px/g)].some((n) => +n[1] > 1)) {
+            bad.push(`${name} ${prop}:${val}`);
+          }
+        } else if (prop === "box-shadow" && name !== "editor") {
+          // Editor caret bar excluded; elsewhere rings/inset bars cap at 1px.
+          if (
+            /0\s+0\s+0\s+([2-9]|\d+\.\d+)px/.test(val) ||
+            /inset\s+(-?[2-9]px|0\s+-?[2-9]px)\s+(0|0px)\b/.test(val)
+          ) bad.push(`${name} box-shadow:${val}`);
+        }
+      }
+    }
+  }
+  assert(bad.length === 0, `thick edges remain: ${bad.join(" | ")}`);
+  const polish = await read("ui/polish.css");
+  assert(
+    /html \*:not\(\.wsp-ed\):not\(\.wsp-ed \*\)[\s\S]*?border-width:1px !important;[\s\S]*?outline-width:1px !important;/
+      .test(polish),
+    "final 1px border/outline guard",
+  );
+  // Border <10px from edge: removed, item extends flush to the edge.
+  assert(/#thread \{ padding-left:0; padding-right:0; \}/.test(polish), "thread flush");
+  assert(
+    /@container \(max-width:900px\)[\s\S]*?#thread \.msg \{[\s\S]*?max-width:none;[\s\S]*?border-left:0; border-right:0;/
+      .test(polish),
+    "near-edge message borderless full width",
+  );
+  assert(
+    /\.composer \{ padding:0; \}[\s\S]*?\.composer \.wrapc \{[\s\S]*?border:0; border-radius:0; margin:0; width:100%;/
+      .test(polish),
+    "composer surface flush borderless",
+  );
+});
+
+Deno.test("editor background clipped to editor viewport", async () => {
+  const css = await read("ui/editor.css");
+  assert(
+    /#wsp-ed \{\s*position:relative; overflow:hidden; contain:layout paint;/.test(css),
+    "pane clips",
+  );
+  assert(
+    /#wsp-ed \.wi-hl-wrap \{\s*overflow:hidden; contain:layout paint;[\s\S]*?min-height:0;/.test(css),
+    "wrap clips and can shrink below 120px",
+  );
+  assert(
+    /#wsp-ed \.wi-hl, #wsp-ed \.wi-gutter-bg, #wsp-ed \.wi-line-mirror,[\s\S]*?max-width:100%; max-height:100%;/
+      .test(css),
+    "background layers bounded",
+  );
+});

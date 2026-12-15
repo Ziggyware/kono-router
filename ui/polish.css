@@ -49,7 +49,7 @@ html[data-ui-theme] #nav button {
 html[data-ui-theme] #nav button:hover { color:var(--ui-text); background:var(--ui-surface); }
 html[data-ui-theme] #nav button[aria-selected="true"] {
   color:var(--ui-text); background:var(--ui-surface);
-  border-color:var(--ui-border); box-shadow:inset 0 -2px 0 var(--ui-accent);
+  border-color:var(--ui-border); box-shadow:inset 0 -1px 0 var(--ui-accent);
 }
 html[data-ui-theme] #nav .sep { display:none; }
 html[data-ui-theme] .hactions { margin-left:auto; display:flex; align-items:center; gap:4px; }
@@ -156,7 +156,7 @@ html[data-ui-theme] #wsp-dock button {
 html[data-ui-theme] #wsp-dock button:hover { color:var(--ui-text) !important; background:var(--ui-raised) !important; }
 html[data-ui-theme] #wsp-dock button[aria-selected="true"] {
   color:var(--ui-accent) !important; background:var(--ui-raised) !important;
-  border-color:var(--ui-border); box-shadow:inset 0 2px 0 var(--ui-accent) !important;
+  border-color:var(--ui-border); box-shadow:inset 0 1px 0 var(--ui-accent) !important;
 }
 html[data-ui-theme] #wsp-con { border-top:1px solid var(--ui-border); }
 html[data-ui-theme] .wsp-files-bar { min-height:38px; padding:4px; gap:4px; }
@@ -202,7 +202,7 @@ html[data-ui-theme] .settings-nav button {
 html[data-ui-theme] .settings-nav button:hover { background:var(--ui-raised); }
 html[data-ui-theme] .settings-nav button[aria-current="location"] {
   background:var(--ui-raised); border-color:var(--ui-border);
-  box-shadow:inset 2px 0 0 var(--ui-accent); color:var(--ui-text);
+  box-shadow:inset 1px 0 0 var(--ui-accent); color:var(--ui-text);
 }
 html[data-ui-theme] .setgroup {
   border:1px solid var(--ui-border); background:var(--ui-surface);
@@ -603,3 +603,59 @@ html[data-ui-theme] #wsp-tree .tr .fi svg { width:12px; height:12px; }
   html[data-ui-theme] #wsp-tree .tr { height:20px !important; min-height:20px !important; }
   html[data-ui-theme] #wsp-tree .tr .tr-more { height:20px; }
 }
+
+/* Border cap (final layer): no chat/app field edge over 1px.
+   Earlier layers stacked 2-6px message bars (--th-msg-bar), 2px
+   outlines and 2-4px focus/selected shadow rings on top of 1px
+   borders. Sources are capped too; this guard keeps any later or
+   missed rule from reintroducing a thick edge. Editor internals
+   (.wsp-ed) excluded: caret/highlight geometry is exact. Elements
+   with border-style:none stay borderless — width alone draws
+   nothing. */
+html *:not(.wsp-ed):not(.wsp-ed *),
+html *:not(.wsp-ed):not(.wsp-ed *)::before,
+html *:not(.wsp-ed):not(.wsp-ed *)::after {
+  border-width:1px !important;
+  outline-width:1px !important;
+}
+
+/* Border <10px from edge: remove border, extend item to edge.
+   Parent insets here are the 4px spacing cap, so a bordered child
+   sat 4px from its container edge — a near-flush box. Those items
+   now run flush to the container edge with no border; background
+   (and the 1px focus inset) carries the separation. */
+html[data-ui-theme] #thread { padding-left:0; padding-right:0; }
+html[data-ui-theme] #chat-col { container-type:inline-size; }
+@container (max-width:900px) {
+  html[data-ui-theme] #thread .msg {
+    max-width:none; margin-left:0; margin-right:0;
+    border-left:0; border-right:0; border-radius:0;
+  }
+}
+html[data-ui-theme] #thread .msg .md > :is(pre,blockquote,table) {
+  margin-left:-4px; margin-right:-4px;
+  border-left:0; border-right:0; border-radius:0;
+}
+html[data-ui-theme] .composer { padding:0; }
+html[data-ui-theme] .composer .wrapc {
+  border:0; border-radius:0; margin:0; width:100%;
+}
+html[data-ui-theme] .composer .wrapc:focus-within {
+  box-shadow:inset 0 0 0 1px var(--ui-accent);
+}
+html[data-ui-theme] #cmodel { border:0; border-radius:0; }
+html[data-ui-theme] #csend, html[data-ui-theme] #cstop { border:0 !important; }
+html[data-ui-theme] header, html[data-ui-theme] .chat-topbar { padding:0; }
+html[data-ui-theme] header .brand { padding-left:4px; }
+html[data-ui-theme] #nav button, html[data-ui-theme] .hactions :is(button,a.icon-btn),
+html[data-ui-theme] .chat-topbar :is(button,.btn) {
+  border:0; height:48px; min-height:48px; border-radius:0;
+}
+html[data-ui-theme] #chat-rail { padding:0; }
+html[data-ui-theme] #chat-rail .chat-rail-item { border:0; width:100%; }
+html[data-ui-theme] .wsp-bar, html[data-ui-theme] .wsp-subbar,
+html[data-ui-theme] .wsp-files-bar, html[data-ui-theme] #wsp-dock { padding:0 4px; }
+html[data-ui-theme] #wsp :is(button,select,input):not(.wsp-ed *) { border:0; }
+html[data-ui-theme] .wsp-files-bar .wsp-fsearch { border:0; border-radius:0; }
+html[data-ui-theme] .side .sheet-b { padding:0; }
+html[data-ui-theme] .setgroup { border:0; border-radius:0; margin-left:0; margin-right:0; }
