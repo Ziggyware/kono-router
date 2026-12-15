@@ -7,7 +7,7 @@
 // gate retries on lite health after a host restart, and after a bounded
 // window park the run as "waiting to resume" instead of failing it.
 // The checkpoint is durable server-side; parking never discards it.
-const KONO_RESUME_BACKOFF_MS = [2000, 5000, 15000, 30000, 60000];
+const KONO_RESUME_BACKOFF_MS = [0, 500, 1000, 2000, 5000];
 const KONO_RESUME_WINDOW_MS = 5 * 60 * 1000;
 const KONO_RESUME_TRANSIENT = [408, 425, 429, 500, 502, 503, 504];
 
@@ -151,7 +151,7 @@ async function konoResumeFetch(opts) {
     const retryAfterSec = res ? Number(res.headers?.get?.("retry-after")) : NaN;
     if (res) await res.body?.cancel().catch(() => {});
     const waitMs = cause === "claimed"
-      ? Math.max(15000, konoResumeBackoffMs(attempt - 1, retryAfterSec, rand))
+      ? 0
       : cause === "rate-limit"
       ? Math.max(60000, konoResumeBackoffMs(attempt - 1, retryAfterSec, rand)) // edge 429: hard backoff
       : konoResumeBackoffMs(attempt - 1, retryAfterSec, rand);
