@@ -3,6 +3,7 @@
 // the parent; pushState keeps its state when the URL part is refused; links
 // to workspace pages navigate the live view instead of a dead frame URL.
 const WSP_PRELUDE = `(function(FS, DIR, HOST, LS){
+  ${KONO_INSPECT_SRC}
   function localPath(u){ try { var s = typeof u === "string" ? u : (u && u.url) || String(u); if (/^[a-z][\\w+.-]*:/i.test(s) && s.indexOf(HOST) !== 0) return null; var p = decodeURIComponent(new URL(s, HOST + DIR).pathname.slice(1)); return p || (DIR + "index.html"); } catch (e) { return null; } }
   function rel(u){ var p = localPath(u); return p && FS[p] ? p : null; }
   function bytes(b64){ var s = atob(b64), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a; }
@@ -79,8 +80,8 @@ const WSP_PRELUDE = `(function(FS, DIR, HOST, LS){
     var d = e.data; if (!d) return;
     if (d.__wsp === "eval") {
       var res;
-      try { res = { __wsp: "eval_result", id: d.id, ok: true, text: val((0, eval)(d.expr)) }; }
-      catch (err) { res = { __wsp: "eval_result", id: d.id, ok: false, text: val(err) }; }
+      try { var out = (0, eval)(d.expr); res = { __wsp: "eval_result", id: d.id, ok: true, text: val(out), node: konoInspect(out) }; }
+      catch (err) { res = { __wsp: "eval_result", id: d.id, ok: false, text: val(err), node: konoInspect(err) }; }
       parent.postMessage(res, "*");
     } else if (d.__wsp === "inspect") {
       clearInspect();

@@ -85,7 +85,7 @@ function newChat() {
     attachments = []; renderAttach();
     $("#cinput").value = ""; store.del("draft"); autosize($("#cinput"));
     $("#par-panel").hidden = true;
-    saveConv(); renderThread(); updateModelHint();
+    saveConv(); renderThread(true); updateModelHint();
     $("#cinput").focus();
     toast("New chat started with an empty workspace and memory scope");
   }, "Start new chat");

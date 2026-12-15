@@ -62,9 +62,13 @@ export interface StoreListOptions {
 
 export interface Store {
   get<T>(key: string[]): Promise<T | null>;
+  /** Batched reads/writes: one round trip per batch, not per key. */
+  getMany<T>(keys: string[][]): Promise<Array<T | null>>;
   put(key: string[], value: unknown, ttlMs?: number): Promise<void>;
+  putMany(entries: Array<{ key: string[]; value: unknown; ttlMs?: number }>): Promise<void>;
   update<T>(key: string[], change: (value: T | null) => T): Promise<T>;
   del(key: string[]): Promise<void>;
+  delMany(keys: string[][]): Promise<void>;
   list<T>(prefix: string[], opts?: StoreListOptions): Promise<Array<{ key: string[]; value: T }>>;
 }
 
@@ -110,6 +114,15 @@ class MemStore implements Store {
     this.#map.delete(this.#key(key));
     return Promise.resolve();
   }
+  async getMany<T>(keys: string[][]): Promise<Array<T | null>> {
+    return Promise.all(keys.map((k) => this.get<T>(k)));
+  }
+  async putMany(entries: Array<{ key: string[]; value: unknown; ttlMs?: number }>): Promise<void> {
+    for (const e of entries) await this.put(e.key, e.value, e.ttlMs);
+  }
+  async delMany(keys: string[][]): Promise<void> {
+    for (const k of keys) await this.del(k);
+  }
   list<T>(prefix: string[], opts: StoreListOptions = {}): Promise<Array<{ key: string[]; value: T }>> {
     const head = this.#key(prefix) + MemStore.#id;
     const startHead = opts.start ? head + this.#key(opts.start) : undefined;
@@ -142,14 +155,62 @@ class MemStore implements Store {
 
 class KvStore implements Store {
   #kv: Deno.Kv;
+  // In-flight read dedupe: concurrent identical gets (parallel tool
+  // rounds, brief+check overlap) share one round trip. No TTL cache —
+  // strong-read semantics are preserved; only simultaneity is merged.
+  #inflight = new Map<string, Promise<unknown>>();
   constructor(kv: Deno.Kv) {
     this.#kv = kv;
   }
-  async get<T>(key: string[]): Promise<T | null> {
-    // Strong reads: a tool call immediately after a write must observe it,
-    // even across isolates.
-    const entry = await this.#kv.get<T>(key, { consistency: "strong" });
-    return entry.value ?? null;
+  get<T>(key: string[]): Promise<T | null> {
+    const id = JSON.stringify(key);
+    const hit = this.#inflight.get(id);
+    if (hit) return hit as Promise<T | null>;
+    const run = (async () => {
+      // Strong reads: a tool call immediately after a write must observe it,
+      // even across isolates.
+      const entry = await this.#kv.get<T>(key, { consistency: "strong" });
+      return entry.value ?? null;
+    })();
+    this.#inflight.set(id, run);
+    run.catch(() => {}).finally(() => { if (this.#inflight.get(id) === run) this.#inflight.delete(id); });
+    return run;
+  }
+  async getMany<T>(keys: string[][]): Promise<Array<T | null>> {
+    const out: Array<T | null> = [];
+    // Deno KV caps getMany at 10 keys; the Turso adapter batches IN
+    // lists, so 10-key groups are the portable round-trip unit.
+    for (let i = 0; i < keys.length; i += 10) {
+      const entries = await this.#kv.getMany(keys.slice(i, i + 10), { consistency: "strong" }) as unknown as Array<Deno.KvEntryMaybe<T>>;
+      for (const e of entries) out.push(e.value ?? null);
+    }
+    return out;
+  }
+  async putMany(entries: Array<{ key: string[]; value: unknown; ttlMs?: number }>): Promise<void> {
+    // Batch by count and bytes (Deno KV atomic cap: 800 KB mutations).
+    let batch: typeof entries = [];
+    let bytes = 0;
+    const flush = async () => {
+      if (!batch.length) return;
+      let tx = this.#kv.atomic();
+      for (const e of batch)
+        tx = tx.set(e.key, e.value, e.ttlMs && e.ttlMs > 0 ? { expireIn: Math.max(1000, e.ttlMs) } : undefined);
+      batch = []; bytes = 0;
+      if (!(await tx.commit()).ok) throw new Error("putMany commit failed");
+    };
+    for (const e of entries) {
+      const size = (typeof e.value === "string" ? e.value.length : JSON.stringify(e.value)?.length ?? 0) + 128;
+      if (batch.length >= 100 || (batch.length && bytes + size > 700_000)) await flush();
+      batch.push(e); bytes += size;
+    }
+    await flush();
+  }
+  async delMany(keys: string[][]): Promise<void> {
+    for (let i = 0; i < keys.length; i += 100) {
+      let tx = this.#kv.atomic();
+      for (const k of keys.slice(i, i + 100)) tx = tx.delete(k);
+      if (!(await tx.commit()).ok) throw new Error("delMany commit failed");
+    }
   }
   async update<T>(key: string[], change: (value: T | null) => T): Promise<T> {
     for (let attempt = 0; attempt < 10; attempt++) {
@@ -176,6 +237,9 @@ class KvStore implements Store {
       limit: (opts.limit ?? 1000) + 1,
       reverse: opts.reverse ?? false,
       consistency: "strong",
+      // One page sized to the limit: the adapter default (100/page)
+      // turned a 1000-row list into 10 round trips.
+      batchSize: Math.min(1000, (opts.limit ?? 1000) + 1),
       // Turso adapter extension; real Deno KV ignores unknown options.
       keysOnly: opts.keysOnly ?? false,
     } as Deno.KvListOptions)) {
@@ -199,9 +263,12 @@ export function store(caps?: ToolCaps): Store {
   const inner = !caps?.kv ? prefixStore(MEM, `t:${ns}`) : prefixStore(new KvStore(caps.kv), `t:${ns}`);
   return {
     get: async <T>(key: string[]) => { validateStoreKey(key, ns); return inner.get<T>(key); },
+    getMany: async <T>(keys: string[][]) => { for (const k of keys) validateStoreKey(k, ns); return inner.getMany<T>(keys); },
     put: async (key, value, ttlMs) => { validateStoreKey(key, ns); return inner.put(key, value, ttlMs); },
+    putMany: async (entries) => { for (const e of entries) validateStoreKey(e.key, ns); return inner.putMany(entries); },
     update: async <T>(key: string[], change: (value: T | null) => T) => { validateStoreKey(key, ns); return inner.update<T>(key, change); },
     del: async (key) => { validateStoreKey(key, ns); return inner.del(key); },
+    delMany: async (keys) => { for (const k of keys) validateStoreKey(k, ns); return inner.delMany(keys); },
     list: async <T>(key: string[], opts?: StoreListOptions) => { validateStoreKey(key, ns); return inner.list<T>(key, opts); },
   };
 }
@@ -251,9 +318,12 @@ export async function throwIfForeign(caps: ToolCaps | undefined, suffix: string[
 export function prefixStore(inner: Store, ...prefix: string[]): Store {
   return {
     get: <T>(key: string[]) => inner.get<T>([...prefix, ...key]),
+    getMany: <T>(keys: string[][]) => inner.getMany<T>(keys.map((k) => [...prefix, ...k])),
     put: (key, value, ttlMs) => inner.put([...prefix, ...key], value, ttlMs),
+    putMany: (entries) => inner.putMany(entries.map((e) => ({ ...e, key: [...prefix, ...e.key] }))),
     update: <T>(key: string[], change: (value: T | null) => T) => inner.update([...prefix, ...key], change),
     del: (key) => inner.del([...prefix, ...key]),
+    delMany: (keys) => inner.delMany(keys.map((k) => [...prefix, ...k])),
     list: <T>(key: string[], opts?: StoreListOptions) => inner.list<T>([...prefix, ...key], opts),
   };
 }

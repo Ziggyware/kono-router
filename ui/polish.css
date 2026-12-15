@@ -262,3 +262,77 @@ html[data-ui-theme] .chat-topbar { width:100%; max-width:none; margin:0; }
 html[data-ui-theme] #cli-context-line { opacity:.75; margin:0 2px 6px; }
 html[data-ui-theme] .pnotch { opacity:0; }
 html[data-ui-theme] .pnotch:hover { opacity:1; }
+
+/* ---------- Options panel: no overlay/clipping ----------
+   The category nav was a tall sticky block inside the scrolling
+   sheet: sections scrolled UNDER it and anchor jumps landed hidden
+   behind it (scroll-margin 64px vs ~520px nav). Now the nav is its
+   own column with its own scroll, content scrolls beside it, and
+   nothing overlays anything. Panel widens enough for both columns
+   while the app stays visible beside it. */
+html[data-ui-theme] .side { width:min(720px, 94vw) !important; }
+html[data-ui-theme] .side .sheet-b {
+  display:grid !important;
+  grid-template-columns:196px minmax(0, 1fr);
+  align-items:start;
+  gap:12px;
+  overflow-y:auto; overflow-x:hidden;
+}
+html[data-ui-theme] .side .settings-nav {
+  position:sticky; top:0;
+  grid-column:1; grid-row:1 / -1;
+  max-height:calc(100dvh - 140px);
+  overflow-y:auto; overflow-x:hidden;
+  overscroll-behavior:contain;
+}
+html[data-ui-theme] .side .sheet-b > :not(.settings-nav) {
+  grid-column:2; min-width:0;
+}
+html[data-ui-theme] .side .setgroup { scroll-margin-top:12px; }
+html[data-ui-theme] .side .setrow { flex-wrap:wrap; }
+html[data-ui-theme] .side .setrow > :first-child { flex:1 1 170px; min-width:0; }
+html[data-ui-theme] .side .setrow :is(select, input, textarea) { max-width:100%; min-width:0; }
+html[data-ui-theme] .side .settings-search input { width:100%; min-width:0; }
+/* Narrow screens: one column, nav in flow (never sticky overlay). */
+@media (max-width:700px) {
+  html[data-ui-theme] .side { width:min(440px, 96vw) !important; }
+  html[data-ui-theme] .side .sheet-b { grid-template-columns:minmax(0, 1fr); }
+  html[data-ui-theme] .side .settings-nav {
+    position:static; grid-column:1; grid-row:auto;
+    max-height:none; overflow:visible;
+  }
+  html[data-ui-theme] .side .sheet-b > :not(.settings-nav) { grid-column:1; }
+}
+
+/* Chat code blocks use the EDITOR theme (explicit exception to app/editor
+   decoupling, code blocks only): surface + token colors come from the
+   editor palette/custom vars, which are defined on #thread as well as
+   #wsp-ed. Chat prose keeps the interface theme. */
+#thread .msg pre {
+  background:var(--editor-bg, #0a1120) !important;
+  color:var(--editor-fg, #e6edf3) !important;
+  border-color:color-mix(in srgb, var(--editor-fg, #e6edf3) 22%, var(--editor-bg, #0a1120)) !important;
+}
+#thread .msg pre code { background:transparent !important; color:inherit !important; }
+#thread .msg pre .hljs-keyword, #thread .msg pre .hljs-selector-tag,
+#thread .msg pre .hljs-built_in, #thread .msg pre .hljs-doctag { color:var(--editor-tok-keyword, var(--editor-key, #c792ea)) !important; }
+#thread .msg pre .hljs-string, #thread .msg pre .hljs-regexp,
+#thread .msg pre .hljs-addition { color:var(--editor-tok-string, var(--editor-str, #e2b06a)) !important; }
+#thread .msg pre .hljs-number, #thread .msg pre .hljs-literal,
+#thread .msg pre .hljs-symbol { color:var(--editor-tok-number, var(--editor-num, #7fd4c1)) !important; }
+#thread .msg pre .hljs-title, #thread .msg pre .hljs-title\.function_,
+#thread .msg pre .hljs-section, #thread .msg pre .hljs-name { color:var(--editor-tok-function, var(--editor-fn, #e5d283)) !important; }
+#thread .msg pre .hljs-type, #thread .msg pre .hljs-class,
+#thread .msg pre .hljs-title\.class_ { color:var(--editor-tok-type, var(--editor-type, var(--editor-fn, #7fb5e8))) !important; }
+#thread .msg pre .hljs-attr, #thread .msg pre .hljs-attribute,
+#thread .msg pre .hljs-variable, #thread .msg pre .hljs-template-variable { color:var(--editor-tok-attribute, var(--editor-type, var(--editor-fn, #9cdcfe))) !important; }
+#thread .msg pre .hljs-comment, #thread .msg pre .hljs-quote { color:var(--editor-tok-comment, var(--editor-comment, #8b949e)) !important; }
+#thread .msg pre .hljs-meta, #thread .msg pre .hljs-operator,
+#thread .msg pre .hljs-punctuation { color:color-mix(in srgb, var(--editor-fg, #e6edf3) 72%, var(--editor-bg, #0a1120)) !important; }
+#thread .msg pre .hljs-strong { color:var(--editor-fg, #e6edf3) !important; }
+
+/* Thinking header left-aligned (never centered/right-pushed). */
+#thread details.rs summary, #thread .tl-round-thinking .tl-panel-bar {
+  justify-content:flex-start !important; text-align:left !important;
+}
+#thread details.rs summary .rhd { margin-right:0 !important; }

@@ -318,7 +318,7 @@ async function restoreConvFromServer() {
     conv.messages = restoreTimelines(d.messages);
     conv.savedAt = d.saved;
     store.set("chat", { savedAt: d.saved, messages: d.messages });
-    renderThread(); updateModelHint();
+    renderThread(true); updateModelHint();
     globalThis.wspKit?.onRestored?.();
   } catch { /* no server copy (404) or offline: the local chat stands */ }
 }

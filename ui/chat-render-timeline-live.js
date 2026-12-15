@@ -154,16 +154,17 @@ function tlUpdateWorkThinking(node, entry, ctx) {
     if (!root) return;
     node.thinkingEl.appendChild(root);
     node.thinkingPanel = tlIndexPanel(root);
-    if (node.thinkingPanel.preEl) node.thinkingPanel.preEl.scrollTop = node.thinkingPanel.preEl.scrollHeight;
     if (data.copyKey && data.raw != null) ctx.registry?.set(data.copyKey, data.raw);
     return;
   }
   const panel = node.thinkingPanel;
   if (panel.titleEl && panel.titleEl.textContent !== data.title) panel.titleEl.textContent = data.title;
   if (panel.preEl && panel.preEl.textContent !== data.text) {
+    // Thinking text never auto-scrolls (user directive, supersedes the
+    // earlier follow-the-stream behavior); keep the reader's place.
+    const keep = panel.preEl.scrollTop;
     panel.preEl.textContent = data.text;
-    // 6-line thinking view follows the stream to the bottom.
-    panel.preEl.scrollTop = panel.preEl.scrollHeight;
+    panel.preEl.scrollTop = keep;
   }
   tlUpdateCopyButton(panel, data);
 }

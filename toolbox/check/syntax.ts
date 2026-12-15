@@ -3,8 +3,9 @@
 // Static diagnostics for workspace projects, mirroring what the browser
 // preview will do with the same files: Sucrase parses JS/TS/JSX exactly as the
 // preview transpiles it, relative imports resolve with the preview's extension
-// rules, and only JS/TS modules are importable (everything else must be linked
-// from HTML or fetched). A clean report therefore means the preview will at
+// rules, and importable modules mirror the preview: JS/TS/CJS plus bundler
+// asset modules (JSON default+named, CSS side-effect/default, SVG/MD/TXT
+// text, binary assets as data URLs). A clean report therefore means the preview will at
 // least load; runtime behaviour is covered by the live report (app_debug).
 
 export interface Diagnostic {
@@ -16,10 +17,12 @@ export interface Diagnostic {
   message: string;
 }
 
-export const JS_RE = /\.(m?js|jsx|tsx?|mts|cjs)$/i;
-export const RUN_RE = /\.(html?|m?js|jsx|tsx?|mts)$/i;
-export const EXTS = [".js", ".ts", ".tsx", ".jsx", ".mjs"];
-const INDEX = ["js", "ts", "tsx", "jsx"];
+export const JS_RE = /\.(m?js|jsx|tsx?|mts|cts|cjs)$/i;
+export const RUN_RE = /\.(html?|m?js|cjs|jsx|tsx?|mts|cts)$/i;
+export const EXTS = [".js", ".ts", ".tsx", ".jsx", ".mjs", ".cjs", ".mts", ".json", ".css"];
+const INDEX = ["js", "ts", "tsx", "jsx", "mjs", "cjs"];
+/** Bundler asset modules the preview serves as JS (ui/workspace-preview.js). */
+export const ASSET_RE = /\.(json|css|svg|md|markdown|txt|xml|csv|png|jpe?g|gif|webp|ico|bmp|avif|woff2?|ttf|otf|mp3|wav|ogg|mp4|webm)$/i;
 export const NODE_ONLY = new Set(["fs", "path", "os", "child_process", "net", "http", "https", "worker_threads", "cluster", "dgram", "tls", "readline", "zlib", "vm"]);
 
 type Transform = "typescript" | "jsx" | "flow" | "imports" | "react-hot-loader" | "jest";
@@ -30,7 +33,7 @@ const loadSucrase = (): Promise<Sucrase> => (sucrase ??= import("sucrase") as Pr
 const transformsFor = (path: string): Transform[] => {
   const p = path.toLowerCase();
   const t: Transform[] = [];
-  if (/\.(tsx?|mts)$/.test(p)) t.push("typescript");
+  if (/\.(tsx?|mts|cts)$/.test(p)) t.push("typescript");
   if (/\.(tsx|jsx)$/.test(p)) t.push("jsx");
   return t;
 };
@@ -210,7 +213,7 @@ export function detectEntry(paths: string[], preferred?: string): string {
   const run = paths.filter((p) => RUN_RE.test(p));
   if (preferred && run.includes(preferred)) return preferred;
   const by = (re: RegExp) => run.filter((p) => re.test(p)).sort((a, b) => a.split("/").length - b.split("/").length || a.length - b.length)[0];
-  return by(/(^|\/)index\.html?$/i) ?? by(/\.html?$/i) ?? by(/(^|\/)(main|index|app)\.(m?js|jsx|tsx?)$/i) ?? "";
+  return by(/(^|\/)index\.html?$/i) ?? by(/\.html?$/i) ?? by(/(^|\/)(main|index|app|vue-main)\.(m?js|jsx|tsx?)$/i) ?? "";
 }
 
 export function nearest(path: string, pool: string[]): string | null {
@@ -233,5 +236,25 @@ export function htmlRefs(html: string): HtmlRef[] {
       out.push({ attrs: t[2], tag: t[1].toLowerCase(), attr: a[1].toLowerCase(), value: a[3], offset: t.index! + 1 + t[1].length + a.index! });
     }
   }
+  return out;
+}
+
+/** Basic XML/SVG well-formedness: tag balance with positions. */
+export function xmlCheck(path: string, text: string): Diagnostic[] {
+  const out: Diagnostic[] = [];
+  const stack: { tag: string; line: number; col: number }[] = [];
+  const re = /<!--([\s\S]*?)-->|<\?[^>]*\?>|<![^>]*>|<\/(\w[\w:.-]*)\s*>|<(\w[\w:.-]*)((?:[^>"']|"[^"]*"|'[^']*')*?)(\/?)>/g;
+  for (const m of text.matchAll(re)) {
+    const at = position(text, m.index!);
+    if (m[2]) { // closing
+      const open = stack.pop();
+      if (!open) out.push({ path, ...at, severity: "error", source: "html", message: `closing </${m[2]}> with no open tag` });
+      else if (open.tag !== m[2]) out.push({ path, ...at, severity: "error", source: "html", message: `closing </${m[2]}> does not match <${open.tag}> opened at ${open.line}:${open.col}` });
+    } else if (m[3] && !m[5]) {
+      stack.push({ tag: m[3], ...at });
+    }
+  }
+  for (const open of stack.slice(0, 3))
+    out.push({ path, line: open.line, col: open.col, severity: "error", source: "html", message: `<${open.tag}> is never closed` });
   return out;
 }

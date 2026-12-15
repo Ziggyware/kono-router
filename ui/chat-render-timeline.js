@@ -198,24 +198,24 @@ function tlStdoutFor(row, cap) {
   if (row.running) return { text: "Waiting for tool response…", truncated: false, fullLength: 0 };
   if (row.hidden || cap === 0) return { text: "Result hidden by output settings.", truncated: false, fullLength: 0 };
   const source = typeof row.stdout === "string" && row.stdout ? row.stdout : row.response;
-  if (typeof source !== "string") return { text: "stdout not saved for this call.", truncated: false, fullLength: 0 };
-  if (source === "") return { text: "No output", truncated: false, fullLength: 0 };
+  if (typeof source !== "string") return { text: "", truncated: false, fullLength: 0 };
+  if (source === "") return { text: "", truncated: false, fullLength: 0 };
   const pretty = prettyToolText(source);
   const clip = clipToolText(pretty, cap);
-  return { text: clip.text || "No output", truncated: clip.truncated || row.resultTruncated, fullLength: pretty.length };
+  return { text: clip.text || "", truncated: clip.truncated || row.resultTruncated, fullLength: pretty.length };
 }
 function tlCommandPanelData(row, ctx, streaming) {
   if (ctx.cap === 0) return { title: "parameters", text: "Parameters hidden by output settings.", copyKey: null, raw: null, partial: false };
-  if (row.request == null) return { title: "parameters", text: "parameters not saved for this call.", copyKey: null, raw: null, partial: false };
+  if (row.request == null) return { title: "parameters", text: "", copyKey: null, raw: null, partial: false };
   const raw = typeof row.request === "string" ? row.request : prettyToolText(row.request);
   const pretty = prettyToolText(row.request);
   const clip = clipToolText(pretty, TOOL_ARG_CHARS);
   const title = `parameters${streaming ? " · streaming" : ""}${clip.truncated ? " · truncated" : ""}`;
-  return { title, text: clip.text || "No parameters.", copyKey: raw ? `${row.key}:command` : null, raw, partial: streaming };
+  return { title, text: clip.text || "", copyKey: raw ? `${row.key}:command` : null, raw, partial: streaming };
 }
 function tlStdoutPanelData(row, ctx) {
   const out = tlStdoutFor(row, ctx.cap);
-  if (!out) return { title: "stdout", text: "stdout not saved for this call.", copyKey: null, raw: null };
+  if (!out) return { title: "stdout", text: "", copyKey: null, raw: null };
   let title = "stdout";
   if (out.truncated) title += " · truncated";
   if (out.truncated && !row.resultTruncated && out.fullLength > out.text.length) title += ` (${out.fullLength} chars)`;
@@ -230,7 +230,7 @@ function tlThinkingPanelData(row, ctx) {
 }
 function tlErrorPanelData(row) {
   const text = [row.stderr, row.error].filter((v) => typeof v === "string" && v).join("\n");
-  return { title: "stderr", text: text || "No error output.", copyKey: null, raw: null, cls: text ? "tl-error" : "tl-stderr" };
+  return { title: "stderr", text, copyKey: null, raw: null, cls: text ? "tl-error" : "tl-stderr" };
 }
 function tlWarnPanelData(row) {
   if (!row.warn && !row.warnings && !row.stdwarn) return null;

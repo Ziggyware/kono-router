@@ -1,9 +1,11 @@
 // ---- 9. live preview console REPL & element inspector --------------------------
-function replAppend(kind, text) {
+function replAppend(kind, text, node) {
   const body = $("#wsp-con-b");
   const row = document.createElement("div");
   row.className = "cl repl-" + kind;
-  row.textContent = text;
+  if (node && typeof conValueEl === "function") {
+    row.append(document.createTextNode(kind === "err" ? "✕ " : "← "), conValueEl(node));
+  } else row.textContent = text;
   const stick = body.scrollHeight - body.scrollTop - body.clientHeight < 40;
   body.appendChild(row);
   while (body.childElementCount > 500) body.firstChild?.remove();
@@ -44,7 +46,7 @@ function kitOnFrameMessage(d) {
     const done = kit.pendingEval.get(d.id);
     if (!done) return;
     kit.pendingEval.delete(d.id);
-    replAppend(d.ok ? "out" : "err", (d.ok ? "← " : "✕ ") + (d.text ?? "undefined"));
+    replAppend(d.ok ? "out" : "err", (d.ok ? "← " : "✕ ") + (d.text ?? "undefined"), d.node);
     done();
     return;
   }

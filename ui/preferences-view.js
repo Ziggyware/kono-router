@@ -3,12 +3,34 @@ const preferenceFields = $("#preference-fields");
 // table only (konoTiming() fallbacks), and the tool-output display keys are
 // owned by the Show-me behavior choice (synced into preferences by
 // syncShowMeToPreferences in ui/task-modes.js).
-const UNRENDERED_PREFERENCE_KEYS = new Set(["toolOutputChars", "toolCallsExpanded", "toolOutputExpanded"]);
+const UNRENDERED_PREFERENCE_KEYS = new Set(["toolOutputChars", "toolCallsExpanded", "toolOutputExpanded",
+  "improve", "improveInterval"]); // legacy boost scheduling no longer runs
+// Superfluous/never-changed controls collapse into one Advanced
+// disclosure per group: custom color wells (interface, components,
+// editor tokens/chrome/popup) and focus/popup micro-tuning. The
+// settings that matter stay visible; search opens the disclosure.
+const ADVANCED_PREFERENCE = (key, rule) =>
+  rule.color === true ||
+  /^(component\w+Custom|editorTokenCustom|editorChromeCustom|editorPopupCustom|uiFocus\w+|editorPopupWidth|editorSuggestionCount|editorSuggestionDelay)$/.test(key);
+const advancedBoxes = new Map();
+function advancedBox(container) {
+  let box = advancedBoxes.get(container);
+  if (!box) {
+    box = document.createElement("details");
+    box.className = "set-advanced";
+    box.innerHTML = `<summary>Advanced colors &amp; micro-tuning</summary>`;
+    const inner = document.createElement("div");
+    box.append(inner);
+    box._inner = inner;
+    advancedBoxes.set(container, box);
+    container?.append(box);
+  }
+  return box._inner;
+}
 for (const [key, rule] of Object.entries(PREFERENCES)) {
   if (key.startsWith("timing_") || UNRENDERED_PREFERENCE_KEYS.has(key)) continue;
   const row = document.createElement("label");
   row.className = "setrow";
-  if (key === "improve" || key === "improveInterval") row.hidden = true; // Legacy settings no longer schedule runs.
   const copy = document.createElement("span");
   const title = document.createElement("span");
   title.className = "lbl";
@@ -40,7 +62,8 @@ for (const [key, rule] of Object.entries(PREFERENCES)) {
     }
   });
   row.append(copy, input);
-  (rule.group === "how-it-works" ? $("#how-preference-fields") : rule.group === "appearance" ? $("#appearance-preference-fields") : rule.group === "components" ? $("#component-preference-fields") : rule.group === "source" ? $("#source-preference-fields") : rule.group === "editor" ? $("#editor-preference-fields") : preferenceFields)?.append(row);
+  const container = (rule.group === "how-it-works" ? $("#how-preference-fields") : rule.group === "appearance" ? $("#appearance-preference-fields") : rule.group === "components" ? $("#component-preference-fields") : rule.group === "source" ? $("#source-preference-fields") : rule.group === "editor" ? $("#editor-preference-fields") : preferenceFields);
+  (ADVANCED_PREFERENCE(key, rule) ? advancedBox(container) : container)?.append(row);
 }
 function persistPreferences(group) {
   const saved = store.set("preferences", preferences);
@@ -60,15 +83,20 @@ function applyPreferences() {
   // Editor colors live on #wsp-ed only, never :root: root-level editor
   // variables leaked into any unscoped UI rule referencing them.
   const edPane = $("#wsp-ed") || document.documentElement;
+  // Explicit decoupling exception: chat code blocks use the editor
+  // theme, so custom editor vars land on #thread too (code only —
+  // chat prose keeps the interface theme).
+  const chatPane = $("#thread");
   document.documentElement.dataset.uiTheme = preferences.uiTheme;
   for (const [key, name] of Object.entries({editorBackground: 'background', editorText: 'text', editorKeyword: 'keyword', editorString: 'string', editorNumber: 'number', editorComment: 'comment', editorFunction: 'function'})) {
     document.documentElement.style.removeProperty('--editor-custom-' + name);
     edPane.style.setProperty('--editor-custom-' + name, preferences[key]);
+    chatPane?.style.setProperty('--editor-custom-' + name, preferences[key]);
     $(`#pref-${key}`).disabled = preferences.editorTheme !== 'custom';
   }
   for (const t of (globalThis.KONO_EDITOR_TOKENS || [])) {
-    if (preferences.editorTokenCustom) edPane.style.setProperty(t.css, preferences[t.key]);
-    else edPane.style.removeProperty(t.css);
+    if (preferences.editorTokenCustom) { edPane.style.setProperty(t.css, preferences[t.key]); chatPane?.style.setProperty(t.css, preferences[t.key]); }
+    else { edPane.style.removeProperty(t.css); chatPane?.style.removeProperty(t.css); }
     const input = $(`#pref-${t.key}`); if (input) input.disabled = !preferences.editorTokenCustom;
   }
   const root = document.documentElement;

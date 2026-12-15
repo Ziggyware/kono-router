@@ -49,3 +49,47 @@ Deno.test("chat time right-aligned; editor subtree untouched", async () => {
   assert(css.includes("text-align:right"), "time right-aligned");
   assert(!/\.wsp-ed(?![\w-])\s*[{,]/.test(css.replace(/:not\(\.wsp-ed \*\)/g, "")), "no editor rules");
 });
+
+Deno.test("type hierarchy: main category larger than sub text", async () => {
+  const html = await read("index.html");
+  assert(html.indexOf("type-hierarchy.css") < html.indexOf("polish.css"), "hierarchy before polish");
+  const css = await read("ui/type-hierarchy.css");
+  const px = (name: string) => Number(css.match(new RegExp(`--fs-${name}:\\s*([\\d.]+)px`))?.[1]);
+  assert(px("title") > px("cat"), "title > category");
+  assert(px("cat") > px("sub"), "category > sub");
+  assert(px("body") > px("sub") && px("sub") > px("caption"), "body > sub > caption");
+  assert(/\.settings-cat \{[^}]*font-size:\s*var\(--fs-cat\)/.test(css), "settings category uses cat size");
+  assert(/\.settings-nav button \{[^}]*font-size:\s*var\(--fs-sub\)/.test(css), "settings items use sub size");
+  assert(/\.kit-sec-h b \{[^}]*font-size:\s*var\(--fs-cat\)/.test(css), "builder section head uses cat size");
+  assert(/\.setgroup-h b \{[^}]*font-size:\s*var\(--fs-title\)/.test(css), "group title largest");
+  assert(css.includes("--tx-1") && css.includes("--tx-3"), "color ladder present");
+  assert(!/\.wsp-ed(?![\w-])\s*[{,]/.test(css), "editor subtree untouched");
+});
+
+Deno.test("options panel: nav column beside content, no sticky overlay/clipping", async () => {
+  const css = await read("ui/polish.css");
+  assert(/\.side \.sheet-b \{[^}]*grid-template-columns:196px minmax\(0, 1fr\)/.test(css), "two-column options layout");
+  assert(/\.side \.settings-nav \{[^}]*overflow-y:auto/.test(css), "nav scrolls in its own column");
+  assert(/\.side \.sheet-b > :not\(\.settings-nav\) \{[^}]*grid-column:2; min-width:0/.test(css), "content column cannot clip");
+  assert(/@media \(max-width:700px\)[\s\S]*\.settings-nav \{\s*position:static/.test(css), "narrow: nav in flow, not overlay");
+  assert(!/\.settings-nav \{[^}]*top:-16px/.test(css), "no negative-top sticky overlay in polish layer");
+});
+
+Deno.test("chat code blocks use editor theme; auto-scroll only at bottom", async () => {
+  const polish = await Deno.readTextFile("ui/polish.css");
+  assert(polish.includes("#thread .msg pre {"), "chat code surface rule");
+  assert(polish.includes("background:var(--editor-bg"), "chat code bg from editor palette");
+  assert(polish.includes("var(--editor-tok-keyword, var(--editor-key"), "chat keyword from editor tokens");
+  for (const f of ["ui/cli.css", "ui/editor.css", "ui/editor-tokens.css"]) {
+    const css = await Deno.readTextFile(f);
+    assert(css.includes(":is(#wsp-ed, #thread)"), `${f} palette vars reach chat code`);
+  }
+  const prefs = await Deno.readTextFile("ui/preferences-view.js");
+  assert(prefs.includes("chatPane?.style.setProperty"), "custom editor colors reach chat code");
+  const render = await Deno.readTextFile("ui/chat-render.js");
+  assert(render.includes("const stick = bottom || nearBottom()"), "repaint scrolls only when already at bottom");
+  const banner = await Deno.readTextFile("ui/runs-banner.js");
+  assert(banner.includes("const stick = nearBottom()"), "resume stream gated on at-bottom");
+  const kit = await Deno.readTextFile("ui/workspace-kit.js");
+  assert(!kit.includes("thread.scrollTop = thread.scrollHeight"), "tab switch never yanks chat scroll");
+});

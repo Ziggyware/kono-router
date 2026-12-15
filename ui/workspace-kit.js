@@ -303,7 +303,8 @@ function kitTab(name, { user = false } = {}) {
     kitEnsureTools();
     renderKit();
   } else if (name === "chat") {
-    requestAnimationFrame(() => { thread.scrollTop = thread.scrollHeight; });
+    // Switching back to chat preserves the reader's place; auto-scroll
+    // only happens when already at the bottom.
   }
   kitSync();
 }

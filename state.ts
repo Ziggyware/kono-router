@@ -131,6 +131,42 @@ const kvSelection: { kv: Deno.Kv; backend: "turso" | "deno-kv" | "memory"; persi
   }
 })();
 export const kv: Deno.Kv = kvSelection.kv;
+
+/** Batched writes: one atomic commit per 100 mutations instead of one
+ *  round trip per key (chunk publish/cleanup paths). On the Turso
+ *  backend a commit is begin+batch+commit regardless of mutation
+ *  count; on Deno KV it is a single atomic operation. */
+export async function kvSetMany(
+  entries: Array<{ key: Deno.KvKey; value: unknown; expireIn?: number }>,
+): Promise<void> {
+  // Batch by count AND bytes: Deno KV caps one atomic at 800 KB of
+  // mutations, so 100 x 30 KB chunks must split across commits.
+  let batch: typeof entries = [];
+  let bytes = 0;
+  const flush = async () => {
+    if (!batch.length) return;
+    let tx = kv.atomic();
+    for (const e of batch)
+      tx = tx.set(e.key, e.value, e.expireIn ? { expireIn: e.expireIn } : undefined);
+    batch = []; bytes = 0;
+    const r = await tx.commit();
+    if (!r.ok) throw new Error("kvSetMany commit failed");
+  };
+  for (const e of entries) {
+    const size = (typeof e.value === "string" ? e.value.length : JSON.stringify(e.value)?.length ?? 0) + 128;
+    if (batch.length >= 100 || (batch.length && bytes + size > 700_000)) await flush();
+    batch.push(e); bytes += size;
+  }
+  await flush();
+}
+export async function kvDeleteMany(keys: Deno.KvKey[]): Promise<void> {
+  for (let i = 0; i < keys.length; i += 100) {
+    let tx = kv.atomic();
+    for (const k of keys.slice(i, i + 100)) tx = tx.delete(k);
+    const r = await tx.commit();
+    if (!r.ok) throw new Error("kvDeleteMany commit failed");
+  }
+}
 /** Exposed to health/API surfaces so volatile fallback is never mistaken for durable saving. */
 export const KV_STORAGE_STATUS = {
   backend: kvSelection.backend,

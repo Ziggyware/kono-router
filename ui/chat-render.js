@@ -89,15 +89,15 @@ function paint(el, m, i) {
   const rs = $("details.rs", el);
   if (m.reasoning_content) {
     rs.hidden = false;
-    // Thinking is shown while it streams (6-line view, auto-scrolls
-    // to the bottom as text arrives); it collapses when the turn
-    // ends. A manual toggle owns it for the rest of the turn.
+    // Thinking is shown while it streams (6-line view, never
+    // auto-scrolled); it collapses when the turn ends. A manual
+    // toggle owns it for the rest of the turn.
     if (!k.rsTouched) rsSet(rs, k, live);
-    const rb = $(".rb", rs), stick = rb.scrollHeight - rb.scrollTop - rb.clientHeight < 40;
+    const rb = $(".rb", rs), keepRb = rb.scrollTop;
     const r = rsRender(rb, m.reasoning_content, !live);
     const thinking = live && !m.content;
     $("summary", rs).innerHTML = `<span class="rhd">${thinking ? "thinking" : "reasoning"} · ${kfmt(m.reasoning_content.length)} chars${k.rsMs ? ` · ${ms(k.rsMs)}` : ""}</span>${rsStrip(r.mix)}${thinking && !rs.open && r.last ? `<span class="rtail">${esc(r.last)}</span>` : ""}`;
-    if (live || stick) rb.scrollTop = rb.scrollHeight;
+    rb.scrollTop = keepRb; // thinking never scrolls itself to the bottom
   }
   const showNotice = Boolean(k.degraded && k.degradedNote && !textOf(m.content).trim());
   const mdEl = $(".md", el);
@@ -202,11 +202,16 @@ function errorBlockHtml(k) {
   // is not a failure — the heading says so.
   return `<div class="degraded-note error-block"><b>${parked ? "Waiting to resume" : "Request failed"}</b>${rows.map(([dt, dd]) => `<div><span class="dim">${esc(dt)}:</span> ${dd}</div>`).join("")}${typeof konoDiagHtml === "function" ? konoDiagHtml(k.errorDiag) : ""}<div>${canResume ? `<button data-act="resume-run">Resume</button> <span class="dim">continues from checkpoint</span> ` : ""}<button data-act="retry">Retry</button> <span class="dim">re-sends the same prompt</span></div></div>`;
 }
-function renderThread() {
+function renderThread(bottom = false) {
+  // Auto-scroll only when already at the bottom (or an explicit user
+  // action asked for it: sending, new chat, loading a conversation).
+  // A repaint while reading history must never yank the view down.
+  const stick = bottom || nearBottom();
+  const keepTop = thread.scrollTop;
   // Answered tool results are painted inside their assistant turn, not as cards of their own.
   const nested = nestedToolIndices();
   thread.replaceChildren(...conv.messages.flatMap((m, i) => (nested.has(i) ? [] : [msgEl(m, i)])));
-  thread.scrollTop = thread.scrollHeight;
+  thread.scrollTop = stick ? thread.scrollHeight : Math.min(keepTop, Math.max(0, thread.scrollHeight - thread.clientHeight));
 }
 thread.addEventListener("toggle", (e) => {
   const el = e.target.closest?.("article"); if (!el) return;

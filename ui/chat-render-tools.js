@@ -231,7 +231,7 @@ function toolRowHtml(row, open, cap, m) {
     if (row.hidden || cap === 0) body.push('<div class="tc-lbl">result</div><div class="tc-note">Result hidden by output settings.</div>');
     else {
       const result = clipToolText(prettyToolText(row.response), cap);
-      body.push(`<div class="tc-lbl">result${result.truncated || row.resultTruncated ? " · truncated" : ""}</div><pre class="tc-pre">${esc(result.text || "No output.")}</pre>`);
+      body.push(`<div class="tc-lbl">result${result.truncated || row.resultTruncated ? " · truncated" : ""}</div><pre class="tc-pre">${esc(result.text || "")}</pre>`);
     }
   }
   if (row.error || row.ok === false) {

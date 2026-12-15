@@ -206,6 +206,82 @@ const FILE_TEMPLATES = {
     ].join("\n"),
   },
   test: { path: "tests/app.test.json", content: '[\n  {\n    "name": "app renders without errors",\n    "steps": [\n      { "wait_for": "body" },\n      { "expect": "body", "visible": true }\n    ]\n  }\n]\n' },
+  react: {
+    path: "main.tsx",
+    content: [
+      "// React + TypeScript — bare imports resolve in the preview.",
+      "import { useState } from 'react';",
+      "import { createRoot } from 'react-dom/client';",
+      "",
+      "function App() {",
+      "  const [n, setN] = useState(0);",
+      "  return (",
+      "    <main style={{ fontFamily: 'system-ui', padding: 24 }}>",
+      "      <h1>React app</h1>",
+      "      <button onClick={() => setN(n + 1)}>Tapped {n} times</button>",
+      "    </main>",
+      "  );",
+      "}",
+      "",
+      "createRoot(document.getElementById('root')!).render(<App />);",
+      "",
+    ].join("\n"),
+  },
+  vue: {
+    path: "vue-main.js",
+    content: [
+      "// Vue 3 runtime build — template strings compile in the preview.",
+      "import { createApp, ref } from 'vue';",
+      "",
+      "createApp({",
+      "  setup() {",
+      "    const n = ref(0);",
+      "    return { n };",
+      "  },",
+      "  template: `<main style=\"font-family:system-ui;padding:24px\">",
+      "    <h1>Vue app</h1>",
+      "    <button @click=\"n++\">Tapped {{ n }} times</button>",
+      "  </main>`,",
+      "}).mount('#app');",
+      "",
+    ].join("\n"),
+  },
+  game: {
+    path: "game.html",
+    content: [
+      "<!DOCTYPE html>",
+      "<html lang=\"en\"><head><meta charset=\"utf-8\">",
+      "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
+      "<title>Canvas game</title>",
+      "<style>body{margin:0;background:#07090c;color:#eef1f6;font-family:system-ui}canvas{display:block;margin:auto;background:#0d1117}</style>",
+      "</head><body>",
+      "<canvas id=\"game\" width=\"480\" height=\"320\"></canvas>",
+      "<script type=\"module\">",
+      "const ctx = document.querySelector('#game').getContext('2d');",
+      "let x = 40, vx = 2;",
+      "function frame() {",
+      "  ctx.clearRect(0, 0, 480, 320);",
+      "  x += vx; if (x > 440 || x < 20) vx = -vx;",
+      "  ctx.fillStyle = '#c9ff4a';",
+      "  ctx.beginPath(); ctx.arc(x, 160, 16, 0, Math.PI * 2); ctx.fill();",
+      "  requestAnimationFrame(frame);",
+      "}",
+      "frame();",
+      "<\/script></body></html>",
+      "",
+    ].join("\n"),
+  },
+  svg: {
+    path: "logo.svg",
+    content: [
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Logo">',
+      '  <rect width="120" height="120" rx="24" fill="#0d1117"/>',
+      '  <circle cx="60" cy="60" r="34" fill="none" stroke="#c9ff4a" stroke-width="8"/>',
+      '  <circle cx="60" cy="60" r="10" fill="#c9ff4a"/>',
+      "</svg>",
+      "",
+    ].join("\n"),
+  },
 };
 
 function uniqueWsPath(path) {
@@ -224,13 +300,13 @@ async function kitCreateTemplate(key) {
     await wsExec("fs_write", { path, content: t.content });
     await wsRefresh(true);
     toast(`created ${path}`);
-    if (key === "html") { wsp.entry = path; wspSave(); kitTab("preview", { user: true }); }
+    if (/\.html?$/i.test(path) || /^(main|index|app|vue-main)\./.test(path)) { wsp.entry = path; wspSave(); kitTab("preview", { user: true }); }
     else wspEdit(path);
   } catch (e) { toast("create failed: " + e.message, true); }
 }
 
-function kitTemplateButtons(keys = ["html", "js", "css", "test"]) {
-  const labels = { html: "HTML app", js: "JS module", ts: "TypeScript", css: "CSS theme", json: "JSON data", md: "README", test: "UI test" };
+function kitTemplateButtons(keys = ["html", "react", "vue", "game", "js", "ts", "css", "svg", "json", "md", "test"]) {
+  const labels = { html: "HTML app", js: "JS module", ts: "TypeScript", css: "CSS theme", json: "JSON data", md: "README", test: "UI test", react: "React TSX", vue: "Vue app", game: "Canvas game", svg: "SVG art" };
   return `<div class="ws-empty-grid">${keys.map((k) => `<button type="button" class="ws-empty-btn" data-tree-act="tpl:${k}">${kitFileIcon({ dir: false, path: FILE_TEMPLATES[k].path })}<span>+ ${labels[k]}</span></button>`).join("")}</div>`;
 }
 
@@ -247,7 +323,7 @@ function kitTreeEmptyHTML() {
     <div class="ws-empty-orb">${wsIcon("braces")}</div>
     <b>Your project starts here</b>
     <p>Ask the agent to build or debug anything, start from a clean template, or pull code out of the chat.</p>
-    ${kitTemplateButtons(["html", "js", "css", "test"])}
+    ${kitTemplateButtons()}
     <div class="ws-empty-links">
       <button type="button" class="ws-link-btn" data-tree-act="builder">${wsIcon("wand")} App Builder</button>
       ${blocks ? `<button type="button" class="ws-link-btn acc" data-tree-act="harvest">${wsIcon("download")} Save ${blocks} code block${blocks > 1 ? "s" : ""} from reply</button>` : `<button type="button" class="ws-link-btn" data-tree-act="agent">${wsIcon("chat")} Ask agent to build</button>`}
@@ -261,7 +337,7 @@ function kitEditorEmptyHTML() {
     <div class="ws-empty-orb">${wsIcon("code")}</div>
     <b>${files.length ? "Open a file to edit" : "No file open"}</b>
     <p>${files.length ? "Pick a workspace file — it opens with syntax highlighting, a symbol bar and one-tap AI helpers." : "Create a file from a template or ask the agent to write code into the workspace."}</p>
-    ${files.length ? `<div class="ws-open-list">${files.map((f) => `<button type="button" class="ws-open-row" data-tree-act="open:${esc(f.path)}">${kitFileIcon({ dir: false, path: f.path })}<span>${esc(f.path)}</span><small>${wspSize(f.bytes)}</small></button>`).join("")}</div>` : kitTemplateButtons(["html", "js", "ts", "css"])}
+    ${files.length ? `<div class="ws-open-list">${files.map((f) => `<button type="button" class="ws-open-row" data-tree-act="open:${esc(f.path)}">${kitFileIcon({ dir: false, path: f.path })}<span>${esc(f.path)}</span><small>${wspSize(f.bytes)}</small></button>`).join("")}</div>` : kitTemplateButtons()}
   </div>`;
 }
 

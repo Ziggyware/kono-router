@@ -1,9 +1,11 @@
-import { EXTS, JS_RE, NODE_ONLY, cssCheck, detectEntry, exportsOf, findFile, htmlRefs, importsOf, isUrl, jsonCheck, nearest, position, resolvePath, stripComments, syntaxCheck } from "./syntax.ts";
+import { ASSET_RE, EXTS, JS_RE, NODE_ONLY, cssCheck, detectEntry, exportsOf, findFile, htmlRefs, importsOf, isUrl, jsonCheck, nearest, position, resolvePath, stripComments, syntaxCheck, xmlCheck } from "./syntax.ts";
 import type { Diagnostic, ModuleShape } from "./syntax.ts";
 
 export interface CheckResult {
   entry: string;
   files_checked: number;
+  /** Text files no checker covers (e.g. .py/.cs/.vue): named, never silently passed. */
+  unchecked: string[];
   diagnostics: Diagnostic[];
   packages: string[];
   /** Present when the semantic pass was requested. */
@@ -54,7 +56,22 @@ export async function checkProject(files: Map<string, string | null>, opts: { en
           continue;
         }
         if (!JS_RE.test(target)) {
-          diags.push({ ...loc, severity: "error", source: "import", message: `'${spec}' is ${target}, which is not a JS/TS module: the preview only imports modules — link stylesheets from HTML and fetch() data files` });
+          if (ASSET_RE.test(target)) {
+            // Bundler asset module: default export always; JSON also
+            // exports its top-level keys by name.
+            if (target.toLowerCase().endsWith(".json") && ref.names?.length) {
+              try {
+                const data = JSON.parse(files.get(target) ?? "null") as Record<string, unknown> | null;
+                const keys = data && typeof data === "object" && !Array.isArray(data) ? Object.keys(data) : [];
+                const missing = ref.names.filter((n) => !keys.includes(n));
+                if (missing.length) diags.push({ ...loc, severity: "error", source: "export", message: `${target} has no top-level key ${missing.map((n) => `'${n}'`).join(", ")} (keys: ${keys.slice(0, 12).join(", ") || "none"})` });
+              } catch { /* jsonCheck reports the parse error on the file itself */ }
+            } else if (ref.names?.length) {
+              diags.push({ ...loc, severity: "error", source: "export", message: `'${spec}' (${target}) only has a default export in the preview — use a default or side-effect import` });
+            }
+            continue;
+          }
+          diags.push({ ...loc, severity: "error", source: "import", message: `'${spec}' is ${target}, which the preview cannot import as a module (JS/TS/CJS, JSON, CSS, SVG/MD/TXT and binary assets are importable)` });
           continue;
         }
         if (ref.names === null && !ref.default) continue;
@@ -64,7 +81,7 @@ export async function checkProject(files: Map<string, string | null>, opts: { en
         const list = [...ex.names].slice(0, 12).join(", ") + (ex.hasDefault ? (ex.names.size ? ", " : "") + "default" : "");
         if (missing.length) diags.push({ ...loc, severity: "error", source: "export", message: `${target} does not export ${missing.map((n) => `'${n}'`).join(", ")}${list ? ` (it exports: ${list})` : " (it has no exports)"}` });
         if (ref.default && !ex.hasDefault) diags.push({ ...loc, severity: "error", source: "export", message: `${target} has no default export${list ? ` (it exports: ${list}) — use import { … }` : ""}` });
-      } else if (!isUrl(spec)) {
+      } else if (spec.startsWith("node:") || !isUrl(spec)) {
         const bare = spec.replace(/^node:/, "");
         if (spec.startsWith("node:") || NODE_ONLY.has(bare.split("/")[0])) {
           diags.push({ ...loc, severity: "error", source: "import", message: `'${spec}' is a Node built-in; it does not exist in the browser preview` });
@@ -76,6 +93,7 @@ export async function checkProject(files: Map<string, string | null>, opts: { en
   };
 
   let checked = 0;
+  const unchecked: string[] = [];
   for (const [path, content] of files) {
     if (content === null || (opts.only && !opts.only(path))) continue;
     if (/(^|\/)\.gitkeep$/.test(path)) continue;
@@ -127,6 +145,33 @@ export async function checkProject(files: Map<string, string | null>, opts: { en
         const start = position(content, s.index! + s[0].indexOf(">") + 1);
         diags.push(...cssCheck(path, s[1], start.line - 1));
       }
+    } else if (/\.(svg|xml)$/.test(lower)) {
+      checked++;
+      diags.push(...xmlCheck(path, content));
+    } else if (/\.(md|markdown)$/.test(lower)) {
+      checked++;
+      for (const m of content.matchAll(/!?\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {
+        const ref = m[1];
+        if (!ref || isUrl(ref) || ref.startsWith("#") || ref.startsWith("mailto:")) continue;
+        if (!findFile(resolvePath(ref.split("#")[0], path), has)) {
+          const p = position(content, m.index!);
+          diags.push({ path, ...p, severity: "warning", source: "html", message: `link '${ref}' does not exist in the workspace` });
+        }
+      }
+    } else if (/\.(vue|svelte)$/.test(lower)) {
+      // SFCs are not compiled by the preview (use the Vue runtime
+      // template / plain JS); still syntax-check the script block
+      // and name the file unchecked so nothing silently passes.
+      const script = content.match(/<script\b([^>]*)>([\s\S]*?)<\/script\s*>/i);
+      if (script) {
+        checked++;
+        const kind = /lang\s*=\s*["']ts["']/.test(script[1]) ? "x.ts" : "x.js";
+        const start = position(content, content.indexOf(script[2]));
+        diags.push(...await syntaxCheck(path, script[2], kind, start.line - 1));
+      }
+      unchecked.push(`${path} (SFC template not compiled by preview)`);
+    } else if (/\.[a-z0-9]+$/i.test(lower)) {
+      unchecked.push(path);
     }
   }
   let semantic: CheckResult["semantic"];
@@ -139,7 +184,7 @@ export async function checkProject(files: Map<string, string | null>, opts: { en
     diags.push(...r.diagnostics.filter((d) => !opts.only || opts.only(d.path)));
   }
   diags.sort((a, b) => (a.severity === b.severity ? 0 : a.severity === "error" ? -1 : 1) || a.path.localeCompare(b.path) || a.line - b.line);
-  return { entry: detectEntry(paths, opts.entry), files_checked: checked, diagnostics: diags, packages: [...packages].sort(), ...(semantic ? { semantic } : {}) };
+  return { entry: detectEntry(paths, opts.entry), files_checked: checked, unchecked, diagnostics: diags, packages: [...packages].sort(), ...(semantic ? { semantic } : {}) };
 }
 
 /** Lines around `line`, numbered, for error reports. */

@@ -114,9 +114,12 @@ function tpDetail(t) {
     <label class="tp-run-lbl">Arguments (JSON)<textarea class="tp-args" rows="3" spellcheck="false" aria-label="Arguments for ${esc(t.name)}">${esc(JSON.stringify(exampleArgs(t.name), null, 2))}</textarea></label>
     <div class="tp-actions">
       <button type="button" class="tp-btn tp-run" data-act="run" ${t.disabled ? "disabled" : ""}>Run</button>
+      <button type="button" class="tp-btn" data-act="save-defaults" title="Store the arguments above as this tool's defaults; they seed the run box and fill omitted parameters">Save args as defaults</button>
+      ${Object.keys(t.parameterDefaults ?? {}).length ? `<button type="button" class="tp-btn" data-act="clear-defaults">Clear defaults (${Object.keys(t.parameterDefaults).length})</button>` : ""}
       <button type="button" class="tp-btn ${t.disabled ? "tp-on" : "tp-off"}" data-act="toggle">${t.disabled ? "Enable" : "Disable"}</button>
       <span class="tp-stat" role="status"></span>
     </div>
+    ${Object.keys(t.parameterDefaults ?? {}).length ? `<div class="tp-stats">defaults: ${esc(JSON.stringify(t.parameterDefaults))}</div>` : ""}
     <pre class="tp-out" hidden></pre>
   </div>`;
 }
@@ -189,6 +192,56 @@ async function tpRun(row, t) {
   }
 }
 
+async function tpSaveDefaults(row, t) {
+  const stat = row.querySelector(".tp-stat");
+  let args;
+  try { args = JSON.parse(row.querySelector(".tp-args").value || "{}"); }
+  catch (e) { stat.textContent = "bad JSON: " + e.message; return; }
+  if (!args || typeof args !== "object" || Array.isArray(args)) { stat.textContent = "defaults must be a JSON object"; return; }
+  stat.textContent = "saving defaults…";
+  try {
+    await req(`/v1/tools/${encodeURIComponent(t.name)}/parameter-defaults`,
+      { method: "POST", admin: true, body: { defaults: args } });
+    toast(`${t.name}: ${Object.keys(args).length} default(s) saved`);
+    await loadTools();
+    renderToolSettings();
+  } catch (e) { stat.textContent = e.message; stat.className = "tp-stat bad"; }
+}
+async function tpClearDefaults(row, t) {
+  const stat = row.querySelector(".tp-stat");
+  stat.textContent = "clearing defaults…";
+  try {
+    await req(`/v1/tools/${encodeURIComponent(t.name)}/parameter-defaults`,
+      { method: "DELETE", admin: true });
+    toast(`${t.name}: defaults cleared`);
+    await loadTools();
+    renderToolSettings();
+  } catch (e) { stat.textContent = e.message; stat.className = "tp-stat bad"; }
+}
+// Settings > Tools: every tool with saved parameter defaults, one
+// place to review/clear them. Rendered from the loaded tool list;
+// loads it on first open.
+async function renderToolSettings() {
+  const box = $("#tool-defaults-list");
+  if (!box) return;
+  if (!toolList.length) { box.innerHTML = `<p class="dim">Loading tools…</p>`; await loadTools(); }
+  const withDefaults = toolList.filter((t) => Object.keys(t.parameterDefaults ?? {}).length);
+  box.innerHTML = withDefaults.length
+    ? withDefaults.map((t) => `<div class="setrow"><span><span class="lbl">${esc(t.name)}</span><small class="dim">${esc(JSON.stringify(t.parameterDefaults))}</small></span><button type="button" class="btn q" data-clear-tool-defaults="${esc(t.name)}">Clear</button></div>`).join("")
+    : `<p class="dim">No saved tool defaults. Open a tool in the Tools view, set its arguments, and choose “Save args as defaults”.</p>`;
+}
+document.addEventListener("click", async (e) => {
+  if (e.target.closest('[data-settings-target="settings-tools"]')) renderToolSettings();
+  const clear = e.target.closest("[data-clear-tool-defaults]");
+  if (clear) {
+    try {
+      await req(`/v1/tools/${encodeURIComponent(clear.dataset.clearToolDefaults)}/parameter-defaults`,
+        { method: "DELETE", admin: true });
+      await loadTools();
+      renderToolSettings();
+    } catch (err) { toast(err.message, true); }
+  }
+});
 async function tpToggle(row, t) {
   const stat = row.querySelector(".tp-stat");
   stat.textContent = t.disabled ? "enabling…" : "disabling…";
@@ -217,6 +270,8 @@ $("#tp-list")?.addEventListener("click", (e) => {
   const act = e.target.closest("[data-act]")?.dataset.act;
   if (act === "run") return tpRun(row, t);
   if (act === "toggle") return tpToggle(row, t);
+  if (act === "save-defaults") return tpSaveDefaults(row, t);
+  if (act === "clear-defaults") return tpClearDefaults(row, t);
   if (e.target.closest(".tp-head")) {
     tpOpen = tpOpen === t.name ? null : t.name;
     renderTools();

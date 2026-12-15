@@ -6,6 +6,7 @@ import type { Json, ToolCaps } from "../types.ts";
 import { text } from "../util.ts";
 import { live, runnerAlive, runnerHeartbeatFresh, UI_TEST, UNIT_TEST, latestTests } from "./cases.ts";
 import { waitForRuntimeReport } from "./probe.ts";
+import { orderViolation } from "../files/order.ts";
 
 export interface GateVerdict { done: boolean; message?: string; summary: Json }
 export interface GateOptions {
@@ -130,6 +131,18 @@ export async function buildGate(caps: ToolCaps, opts: GateOptions): Promise<Gate
           ...(open.length ? [`Incomplete tasks (${open.length}):`, ...open.slice(0, 15).map((t) => `- [${t.status}] ${t.title}`), "Finish each one and mark it done with verification evidence, or mark it blocked with notes naming the genuine blocker."] : []),
           "Answer only when every task from this run is done (or blocked with a stated reason).",
         ].join("\n"),
+      };
+    }
+  }
+  if ((opts.attempt ?? 0) === 0 && opts.sinceAt) {
+    const changed = all.filter((m) => m.mtime >= opts.sinceAt!)
+      .map((m) => ({ path: m.path, mtime: m.mtime }));
+    const violation = orderViolation(changed);
+    if (violation) {
+      return {
+        done: false,
+        summary: { ...summary, order: "tests-before-source" },
+        message: ["[order gate] Source files come before tests.", violation].join("\n"),
       };
     }
   }

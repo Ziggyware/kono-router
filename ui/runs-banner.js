@@ -53,7 +53,7 @@
           try { ChatDeadlineView.record(k, `Running tool round ${j.kono.round}: ${(j.kono.tools ?? []).map((t) => t.name).join(", ")}`, performance.now()); } catch { /* timeline is best-effort */ }
         }
         const d = j.choices?.[0]?.delta ?? {};
-        if (d.content) { m.content += d.content; paint(el, m, i); thread.scrollTop = thread.scrollHeight; }
+        if (d.content) { const stick = nearBottom(); m.content += d.content; paint(el, m, i); if (stick) thread.scrollTop = thread.scrollHeight; }
         if (j.choices?.[0]?.finish_reason) k.finish = j.choices[0].finish_reason;
         if (j.kono?.runId || j.kono?.run_id) k.runId = j.kono.runId ?? j.kono.run_id;
       }

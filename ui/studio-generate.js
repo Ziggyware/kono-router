@@ -161,8 +161,9 @@ let currentSandboxDoc = "";    // full document actually loaded (wrapped + conso
 // iframe is sandboxed without allow-same-origin, so postMessage is the
 // only channel; the parent checks e.source against the frame.
 const SBX_BRIDGE = `<scr${"ipt"}>(function(){
+  ${KONO_INSPECT_SRC}
   function fmt(a){ if (typeof a === "string") return a; if (a instanceof Error) return a.message; try { return JSON.stringify(a); } catch { try { return String(a); } catch { return "[object]"; } } }
-  function send(level, args, extra){ try { parent.postMessage(Object.assign({ __sbx: 1, level, text: [...args].map(fmt).join(" ") }, extra || {}), "*"); } catch {} }
+  function send(level, args, extra){ try { parent.postMessage(Object.assign({ __sbx: 1, level, text: [...args].map(fmt).join(" "), values: [...args].map(function(a){ try { return konoInspect(a); } catch (e) { return { t: "string", p: JSON.stringify(fmt(a)) }; } }) }, extra || {}), "*"); } catch {} }
   function errExtra(e, line, col, file){ const o = {}; if (e && e.stack) o.stack = String(e.stack); if (line) o.line = line; if (col) o.col = col; if (file) o.file = String(file).slice(0, 300); return o; }
   for (const k of ["log","info","warn","error","debug"]) { const orig = console[k] ? console[k].bind(console) : () => {}; console[k] = (...a) => { const bad = a.find((x) => x instanceof Error); send(k === "debug" ? "log" : k, a, bad ? errExtra(bad) : (k === "error" || k === "warn") ? { site: String(new Error().stack || "") } : null); orig(...a); }; }
   // Capture phase: element load failures (scripts, styles, images) do not bubble.
@@ -172,6 +173,6 @@ const SBX_BRIDGE = `<scr${"ipt"}>(function(){
     const tag = (t.tagName || "resource").toLowerCase(), ref = t.getAttribute("data-sbx") || t.getAttribute("src") || t.getAttribute("href") || "";
     send("error", ["Failed to load <" + tag + "> " + (ref || "(inline module: one of its imports failed)")], { kind: "resource", ref: ref.slice(0, 300) });
   }, true);
-  addEventListener("unhandledrejection", (e) => send("error", ["Unhandled rejection: " + fmt(e.reason)], Object.assign({ kind: "rejection" }, e.reason instanceof Error ? errExtra(e.reason) : null)));
+  addEventListener("unhandledrejection", (e) => send("error", ["Unhandled rejection:", e.reason], Object.assign({ kind: "rejection" }, e.reason instanceof Error ? errExtra(e.reason) : null)));
 })();<\/script>`;
 

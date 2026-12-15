@@ -1,4 +1,4 @@
-// Streaming display spec: thinking shown in a 6-line auto-scrolling
+// Streaming display spec: thinking shown in a 6-line view, never auto-scrolled;
 // view; tool calls under that thinking item in an expanded
 // "tool calls" group, first call expanded, sections
 // parameters/stdout/stderr (+stdwarn only with warnings); new
@@ -89,17 +89,17 @@ Deno.test("stream display: no warnings means no stdwarn; stderr section still pr
   const api = await loadApi([m]);
   const html = api.timelineHtml(m, 0, { communicationLog: true, toolOutputChars: 4000 });
   assert(!html.includes("stdwarn"), "stdwarn only with warnings");
-  assert(html.includes(">stderr<") && html.includes("No error output."), "stderr section present, empty stated");
+  assert(html.includes(">stderr<") && !html.includes("No error output."), "stderr section present, empty box has no placeholder");
   assert(html.includes(">stdout<") && html.includes("plain output"), "plain result is stdout");
 });
 
-Deno.test("stream display: 6-line thinking CSS + live reasoning shown and auto-scrolled", async () => {
+Deno.test("stream display: 6-line thinking CSS + live reasoning shown, never auto-scrolled", async () => {
   const css = await Deno.readTextFile(new URL("../ui/cli.css", import.meta.url));
   assert(css.includes("max-height: calc(6 * 1.55em"), "thinking view capped at 6 lines");
   assert(css.includes("tl-thinking-pre"), "thinking pre styled");
   const render = await Deno.readTextFile(new URL("../ui/chat-render.js", import.meta.url));
   assert(render.includes("rsSet(rs, k, live)"), "reasoning shown while live, collapses at end");
-  assert(render.includes("if (live || stick) rb.scrollTop = rb.scrollHeight"), "reasoning auto-scrolls to bottom");
+  assert(!render.includes("rb.scrollTop = rb.scrollHeight"), "reasoning never auto-scrolls");
   const live = await Deno.readTextFile(new URL("../ui/chat-render-timeline-live.js", import.meta.url));
-  assert(live.includes("panel.preEl.scrollTop = panel.preEl.scrollHeight"), "round thinking auto-scrolls on new text");
+  assert(!live.includes("preEl.scrollTop = panel.preEl.scrollHeight") && !live.includes("preEl.scrollTop = node.thinkingPanel.preEl.scrollHeight"), "round thinking never auto-scrolls");
 });

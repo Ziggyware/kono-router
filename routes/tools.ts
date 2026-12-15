@@ -6,7 +6,7 @@ import { listTools, defaultAutoToolNames, toToolSpecs, isStatefulTool, normalize
 import type { ToolFlavor } from "../tools.ts";
 import { startTrace, sessionHash } from "../trace.ts";
 import { clamp as clampNum } from "../math.ts";
-import { honoApp, KV_STORAGE_STATUS, kv } from "../state.ts";
+import { honoApp, KV_STORAGE_STATUS, kv, kvDeleteMany, kvSetMany } from "../state.ts";
 import { hydrateToolSkills, hydrateForgedTools } from "../hydrate.ts";
 import type { Json } from "../types.ts";
 import { isAdminContext, runTracedTool, toolSkillRecordsFor } from "../engine/dispatch.ts";
@@ -149,8 +149,24 @@ honoApp.get("/v1/tools/:name/parameter-defaults", requireAdmin, async (c) => {
 honoApp.post("/v1/tools/:name/parameter-defaults", requireAdmin, async (c) => {
   const name = c.req.param("name");
   const body = await c.req.json().catch(() => ({} as Json)) as Json;
+  // Bulk form {defaults:{param:value,...}} replaces the tool's whole
+  // default set in batched commits (Tools UI "save args as defaults");
+  // single {parameter,value} keeps working.
+  if (body.defaults && typeof body.defaults === "object" && !Array.isArray(body.defaults)) {
+    const entries = Object.entries(body.defaults as Record<string, unknown>);
+    for (const [parameter] of entries) {
+      if (!parameter || parameter.includes("/") || parameter.includes("\\")) {
+        return c.json({ error: { message: `invalid parameter name ${JSON.stringify(parameter)}` } }, 400);
+      }
+    }
+    const existing: Deno.KvKey[] = [];
+    for await (const entry of kv.list({ prefix: ["tool-param-defaults", name] })) existing.push(entry.key);
+    await kvDeleteMany(existing);
+    await kvSetMany(entries.map(([parameter, value]) => ({ key: ["tool-param-defaults", name, parameter], value })));
+    return c.json({ ok: true, tool: name, defaults: body.defaults });
+  }
   const parameter = String(body.parameter ?? "");
-  if (!parameter || /[\/]/.test(parameter)) {
+  if (!parameter || parameter.includes("/") || parameter.includes("\\")) {
     return c.json({ error: { message: "a parameter name is required" } }, 400);
   }
   await kv.set(["tool-param-defaults", name, parameter], body.value);
@@ -161,7 +177,11 @@ honoApp.delete("/v1/tools/:name/parameter-defaults", requireAdmin, async (c) => 
   const name = c.req.param("name");
   const parameter = c.req.query("parameter");
   if (!parameter) {
-    return c.json({ error: { message: "?parameter= is required" } }, 400);
+    // No parameter: clear the tool's whole default set, one commit.
+    const existing: Deno.KvKey[] = [];
+    for await (const entry of kv.list({ prefix: ["tool-param-defaults", name] })) existing.push(entry.key);
+    await kvDeleteMany(existing);
+    return c.json({ ok: true, tool: name, cleared: existing.length });
   }
   await kv.delete(["tool-param-defaults", name, parameter]);
   return c.json({ ok: true, tool: name, parameter, existed: true });

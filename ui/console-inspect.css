@@ -1,0 +1,19 @@
+/* DevTools-style console value inspection. */
+.con-values { display:inline; }
+.con-val { font-family:var(--mono, monospace); font-size:12px; }
+.con-head { white-space:pre-wrap; word-break:break-word; }
+.con-toggle { cursor:pointer; }
+.con-toggle::before { content:"▸ "; color:var(--dim, #8b949e); }
+.con-open > .con-toggle::before { content:"▾ "; }
+.con-body { margin:2px 0 2px 14px; padding-left:8px; border-left:1px solid var(--line, #30363d); }
+.con-row { line-height:1.5; }
+.con-key { color:var(--editor-key, #c792ea); }
+.con-nonen { opacity:.65; }
+.con-proto .con-key { color:var(--dim, #8b949e); font-style:italic; }
+.con-string .con-head, .con-string-bare { color:var(--editor-str, #e2b06a); }
+.con-number .con-head, .con-bigint .con-head, .con-boolean .con-head { color:var(--editor-num, #7fd4c1); }
+.con-undefined .con-head, .con-null .con-head, .con-circular .con-head, .con-more .con-head { color:var(--dim, #8b949e); font-style:italic; }
+.con-function .con-head { color:var(--editor-fn, #e5d283); }
+.con-error .con-head { color:var(--chat-err-text, #f85149); }
+.con-dom .con-head { color:var(--editor-type, #7fb5e8); }
+.con-stack { margin:2px 0; font-size:11px; line-height:1.45; white-space:pre-wrap; word-break:break-word; color:var(--dim, #8b949e); }

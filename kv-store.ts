@@ -177,6 +177,15 @@ export async function createTursoKv(url: string, authToken?: string): Promise<De
   await exec(
     "CREATE TABLE IF NOT EXISTS kono_kv (k TEXT PRIMARY KEY, kj TEXT NOT NULL, v TEXT NOT NULL, ver INTEGER NOT NULL, exp INTEGER)",
   );
+  // Partial index on expiry: TTL rows (checkpoints, gates) otherwise
+  // accumulate forever under lazy expiry and bloat every range scan's
+  // row accounting. Purge a bounded batch at startup; reads already
+  // treat expired as absent, so this is pure reclamation.
+  await exec("CREATE INDEX IF NOT EXISTS kono_kv_exp ON kono_kv (exp) WHERE exp IS NOT NULL").catch(() => {});
+  await exec({
+    sql: "DELETE FROM kono_kv WHERE k IN (SELECT k FROM kono_kv WHERE exp IS NOT NULL AND exp <= ? LIMIT 1000)",
+    args: [Date.now()],
+  }).catch(() => {});
 
   const now = () => Date.now();
   const LIVE = LIVE_SQL;
@@ -297,25 +306,34 @@ export async function createTursoKv(url: string, authToken?: string): Promise<De
           return await withRetry(async () => {
             const tx = await client.transaction("write");
             try {
-              for (const c of checks) {
+              // Batched: ONE IN query for all checks (was one round
+              // trip per check), ONE tx.batch for all writes (was one
+              // per set/delete). A 50-chunk checkpoint publish went
+              // from ~51 HTTP round trips to 3 (begin, batch, commit).
+              if (checks.length) {
+                const enc = checks.map((c) => encodeKey(c.key));
                 const rs = await tx.execute({
-                  sql: `SELECT ver FROM kono_kv WHERE k = ? AND ${LIVE}`,
-                  args: [encodeKey(c.key), now()],
+                  sql: `SELECT kj, ver FROM kono_kv WHERE k IN (${enc.map(() => "?").join(",")}) AND ${LIVE}`,
+                  args: [...enc, now()],
                 });
-                const cur = rs.rows[0] ? String(rs.rows[0].ver) : null;
-                if (cur !== c.versionstamp) { await tx.rollback(); return { ok: false as const }; }
+                const byEnc = new Map(rs.rows.map((r) => [encodeKey(JSON.parse(String(r.kj)) as unknown[]), String(r.ver)]));
+                for (let i = 0; i < checks.length; i++) {
+                  const cur = byEnc.get(enc[i]) ?? null;
+                  if (cur !== checks[i].versionstamp) { await tx.rollback(); return { ok: false as const }; }
+                }
               }
               let stamp = "0";
-              for (const s of sets) {
-                const exp = s.opts?.expireIn ? now() + s.opts.expireIn : null;
-                const rs = await tx.execute({
+              const stmts: InStatement[] = [
+                ...sets.map((s) => ({
                   sql: UPSERT,
-                  args: [encodeKey(s.key), JSON.stringify(s.key), JSON.stringify(s.value), exp],
-                });
-                stamp = String(rs.rows[0].ver);
-              }
-              for (const d of dels) {
-                await tx.execute({ sql: "DELETE FROM kono_kv WHERE k = ?", args: [encodeKey(d)] });
+                  args: [encodeKey(s.key), JSON.stringify(s.key), JSON.stringify(s.value),
+                    s.opts?.expireIn ? now() + s.opts.expireIn : null],
+                })),
+                ...dels.map((d) => ({ sql: "DELETE FROM kono_kv WHERE k = ?", args: [encodeKey(d)] })),
+              ];
+              if (stmts.length) {
+                const results = await tx.batch(stmts);
+                if (sets.length) stamp = String(results[sets.length - 1].rows[0].ver);
               }
               await tx.commit();
               return { ok: true as const, versionstamp: stamp };

@@ -55,8 +55,9 @@ async function complete(resumeRunId = null) {
   const m = { role: "assistant", content: "", _m: { live: true, created: Date.now() } };
   const i = conv.messages.push(m) - 1;
   const el = msgEl(m, i);
+  const stickAppend = nearBottom();
   thread.append(el);
-  thread.scrollTop = thread.scrollHeight;
+  if (stickAppend) thread.scrollTop = thread.scrollHeight;
   const sys = $("#psys").value.trim();
   const stream = $("#pstream").checked;
   const body = {
@@ -431,7 +432,7 @@ async function sendChat(opts = {}) {
   $("#cinput").value = ""; store.del("draft"); autosize($("#cinput"));
   attachments = []; renderAttach();
   saveConv();
-  renderThread();
+  renderThread(true); // the user just sent: show their message
   await complete();
 }
 $("#csend").onclick = sendChat;

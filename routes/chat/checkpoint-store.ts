@@ -3,7 +3,7 @@
 // modules under the cohesive-size ceiling; checkpoint.ts re-exports the
 // public load functions so existing imports are unchanged. This module
 // imports types only from checkpoint.ts — no runtime cycle.
-import { kv } from "../../state.ts";
+import { kv, kvDeleteMany, kvSetMany } from "../../state.ts";
 import type { CheckpointSummary, PendingToolCall, RunCheckpoint, RunStatus } from "./checkpoint.ts";
 
 export const RUN_CHECKPOINT_KEY = "kono_run_v1";
@@ -53,7 +53,7 @@ export function isManifest(value: unknown): value is Manifest {
 }
 
 export async function removeChunks(runId: string, manifest: Manifest): Promise<void> {
-  await Promise.all(Array.from({ length: manifest.chunks }, (_, i) => kv.delete(chunkKey(runId, manifest.generation, i))));
+  await kvDeleteMany(Array.from({ length: manifest.chunks }, (_, i) => chunkKey(runId, manifest.generation, i)));
 }
 
 export function toManifest(cp: RunCheckpoint, generation: string, chunks: number): Manifest {
@@ -129,12 +129,12 @@ export async function publishManifest(args: {
 }): Promise<PublishResult> {
   const { runId, manifest, bytes, claim, forceReconcile, prevManifest } = args;
   try {
-    for (let i = 0; i < manifest.chunks; i++) {
+    await kvSetMany(Array.from({ length: manifest.chunks }, (_, i) => {
       const part = bytes.subarray(i * RUN_CHECKPOINT_CHUNK_BYTES, (i + 1) * RUN_CHECKPOINT_CHUNK_BYTES);
       let binary = "";
       for (let j = 0; j < part.length; j += 0x8000) binary += String.fromCharCode(...part.subarray(j, j + 0x8000));
-      await kv.set(chunkKey(runId, manifest.generation, i), btoa(binary), { expireIn: RUN_CHECKPOINT_TTL_MS });
-    }
+      return { key: chunkKey(runId, manifest.generation, i), value: btoa(binary), expireIn: RUN_CHECKPOINT_TTL_MS };
+    }));
     for (let attempt = 0; attempt < 10; attempt++) {
       const current = await kv.get(runKey(runId));
       // Re-check fencing against the live manifest, not the stale read:

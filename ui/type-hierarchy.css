@@ -1,0 +1,129 @@
+/* Text hierarchy: main category > sub text, everywhere.
+   One scale + one color ladder, derived from the active theme so
+   every interface theme keeps it (editor subtree excluded — the
+   editor theme owns code text). Loaded before polish.css.
+   Scale:  title 15 · category 13 · body 13 · sub 12.5 · caption 11
+   Colors: tx-1 primary · tx-2 secondary · tx-3 muted (captions/meta)
+   Category labels were SMALLER than their items (settings-cat 11px
+   over 13px buttons, kit-sec-h 11px) — inverted; fixed here. */
+html[data-ui-theme] {
+  --fs-title: 15px;
+  --fs-cat: 13px;
+  --fs-body: 13px;
+  --fs-sub: 12.5px;
+  --fs-caption: 11px;
+  --tx-1: var(--ui-text);
+  --tx-2: color-mix(in srgb, var(--ui-text) 76%, var(--ui-muted));
+  --tx-3: var(--ui-muted);
+}
+
+/* ---- settings: category > item > description ---- */
+html[data-ui-theme] .settings-cat {
+  font-size: var(--fs-cat); font-weight: 700; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--tx-1);
+  margin: 16px 0 5px;
+}
+html[data-ui-theme] .settings-nav button {
+  font-size: var(--fs-sub); font-weight: 500; color: var(--tx-2);
+}
+html[data-ui-theme] .settings-nav button[aria-current="location"] {
+  color: var(--tx-1); font-weight: 650;
+}
+html[data-ui-theme] .setgroup-h b {
+  font-size: var(--fs-title); font-weight: 650; letter-spacing: -.01em; color: var(--tx-1);
+}
+html[data-ui-theme] .setgroup-h small {
+  display: block; margin-top: 2px;
+  font-size: 11.5px; font-weight: 400; color: var(--tx-3);
+}
+html[data-ui-theme] .setrow .lbl {
+  font-size: var(--fs-body); font-weight: 600; color: var(--tx-1);
+}
+html[data-ui-theme] .setrow .dim,
+html[data-ui-theme] .setgroup > p.dim {
+  font-size: 11.5px; line-height: 1.45; color: var(--tx-3);
+}
+html[data-ui-theme] .settings-search .lbl,
+html[data-ui-theme] label .lbl {
+  font-size: var(--fs-caption); font-weight: 700;
+  letter-spacing: .07em; text-transform: uppercase; color: var(--tx-3);
+}
+
+/* ---- workspace builder: section > file > meta ---- */
+html[data-ui-theme] .kit-sec-h b {
+  font-size: var(--fs-cat); font-weight: 700; letter-spacing: .05em;
+  text-transform: uppercase; color: var(--tx-1);
+}
+html[data-ui-theme] .kit-sec-h span {
+  font-size: var(--fs-caption); color: var(--tx-3);
+}
+html[data-ui-theme] :is(.ft-dir > summary, .ws-dir-row, .tree-dir) {
+  font-size: var(--fs-sub); font-weight: 650; color: var(--tx-1);
+}
+html[data-ui-theme] :is(.ws-file-row, .ws-open-row, .ft-file) {
+  font-size: var(--fs-sub); font-weight: 450; color: var(--tx-2);
+}
+html[data-ui-theme] :is(.ws-file-row, .ws-open-row) :is(small, .size, .meta) {
+  font-size: var(--fs-caption); color: var(--tx-3);
+  font-variant-numeric: tabular-nums;
+}
+html[data-ui-theme] .ws-empty b {
+  font-size: var(--fs-title); font-weight: 650; color: var(--tx-1);
+}
+html[data-ui-theme] .ws-empty p {
+  font-size: var(--fs-sub); line-height: 1.5; color: var(--tx-3);
+}
+html[data-ui-theme] .ws-empty-btn { font-size: var(--fs-sub); font-weight: 550; color: var(--tx-2); }
+html[data-ui-theme] .ws-empty-btn:hover { color: var(--tx-1); }
+
+/* ---- views, dialogs, nav ---- */
+html[data-ui-theme] .view-heading {
+  font-size: 17px; font-weight: 700; letter-spacing: -.015em; color: var(--tx-1);
+}
+html[data-ui-theme] dialog h2 {
+  font-size: 16px; font-weight: 700; letter-spacing: -.01em; color: var(--tx-1);
+}
+html[data-ui-theme] #nav button { font-size: var(--fs-sub); font-weight: 600; color: var(--tx-2); }
+html[data-ui-theme] #nav button[aria-selected="true"] { color: var(--tx-1); }
+html[data-ui-theme] details > summary {
+  font-size: var(--fs-body); font-weight: 650; color: var(--tx-1);
+}
+html[data-ui-theme] table th {
+  font-size: var(--fs-caption); font-weight: 700;
+  letter-spacing: .06em; text-transform: uppercase; color: var(--tx-3);
+}
+html[data-ui-theme] table td { font-size: var(--fs-sub); color: var(--tx-2); }
+
+/* ---- chat: headings step down, meta recedes ---- */
+html[data-ui-theme] #thread .msg .body h1 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; color: var(--tx-1); }
+html[data-ui-theme] #thread .msg .body h2 { font-size: 16.5px; font-weight: 700; letter-spacing: -.015em; color: var(--tx-1); }
+html[data-ui-theme] #thread .msg .body h3 { font-size: 14.5px; font-weight: 650; color: var(--tx-1); }
+html[data-ui-theme] #thread .msg .body h4 { font-size: 13.5px; font-weight: 650; color: var(--tx-2); }
+html[data-ui-theme] #thread .msg :is(time, .meta, .msg-time) {
+  font-size: var(--fs-caption); color: var(--tx-3);
+  font-variant-numeric: tabular-nums;
+}
+html[data-ui-theme] #thread .msg .body :is(small, .dim) { font-size: 11.5px; color: var(--tx-3); }
+
+/* ---- find popup: group > item > detail ---- */
+html[data-ui-theme] .pal-head {
+  font-size: var(--fs-caption); font-weight: 700;
+  letter-spacing: .07em; text-transform: uppercase; color: var(--tx-3);
+}
+html[data-ui-theme] .pal-item { font-size: var(--fs-body); color: var(--tx-1); }
+html[data-ui-theme] .pal-item :is(small, .pal-detail, .pal-hint) {
+  font-size: 11.5px; color: var(--tx-3);
+}
+
+/* ---- console / status meta ---- */
+html[data-ui-theme] :is(.wsp-con-row, .con-row) { font-size: 12px; color: var(--tx-2); }
+html[data-ui-theme] :is(.status-meta, .cli-meta, #cli-context-line) {
+  font-size: var(--fs-caption); color: var(--tx-3);
+}
+
+/* advanced settings disclosure: quiet until opened */
+html[data-ui-theme] .set-advanced { margin-top: 10px; border-top: 1px solid var(--ui-border); padding-top: 8px; }
+html[data-ui-theme] .set-advanced > summary {
+  font-size: var(--fs-sub); font-weight: 600; color: var(--tx-3); cursor: pointer;
+}
+html[data-ui-theme] .set-advanced > summary:hover { color: var(--tx-1); }

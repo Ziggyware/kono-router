@@ -6,7 +6,7 @@
    element: per-language custom > global custom > active editor palette. */
 
 /* Classic navy: fixed editor palette, no longer "app colors". */
-:root[data-editor-theme="classic"] #wsp-ed {
+:root[data-editor-theme="classic"] :is(#wsp-ed, #thread) {
   --editor-bg:#0a1120; --editor-fg:#e6edf3; --editor-key:#c792ea;
   --editor-str:#e2b06a; --editor-num:#7fd4c1; --editor-comment:#8b949e;
   --editor-fn:#e5d283; --editor-type:#7fb5e8;

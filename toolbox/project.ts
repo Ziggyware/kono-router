@@ -98,6 +98,7 @@ async function runCheck(s: S, all: Manifest[], opts: { entry?: string; prefix?: 
     errors: errors.length,
     warnings: res.diagnostics.length - errors.length,
     packages: res.packages,
+    ...(res.unchecked.length ? { unchecked: res.unchecked } : {}),
     ...(res.semantic ? { semantic: res.semantic } : {}),
     diagnostics: res.diagnostics.slice(0, limit).map((d) => compact(d, files)),
     truncated: res.diagnostics.length > limit,

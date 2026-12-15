@@ -10,6 +10,7 @@ import { store } from "../store.ts";
 import type { Json, ToolSpec } from "../types.ts";
 import { base64ToBytes, contentId, globToRegex, normalizePath, text, truncate, utf8 } from "../util.ts";
 import { MAX_FILE, QUOTA_BYTES, allManifests, applyHunks, diagnosticFields, lineDiff, manifest, precondition, putFile, quickCheck, quota, readAll, removeFile, workspaceSig } from "./store.ts";
+import { isTestPath, testBeforeSourceRefusal } from "./order.ts";
 import type { Manifest } from "./store.ts";
 
 export const fileTools: ToolSpec[] = [
@@ -22,7 +23,7 @@ export const fileTools: ToolSpec[] = [
     // operation; the generic 4s default aborted real writes.
     timeoutMs: 30_000,
     description:
-      "Create or replace a workspace file; mode=append appends exact bytes. Parent directories are implicit. Use expect_sha256=\"new\" to create only, or a hash from fs_read to refuse stale writes. dry_run previews without writing; syntax_safe optionally refuses syntax errors. Unchanged bytes are a no-op. Returns bytes, lines, SHA-256 and diagnostics. Prefer fs_patch for existing-file edits.",
+      "Create or replace a workspace file. Create source files before tests: creating a test file in a workspace with no source yet is refused; mode=append appends exact bytes. Parent directories are implicit. Use expect_sha256=\"new\" to create only, or a hash from fs_read to refuse stale writes. dry_run previews without writing; syntax_safe optionally refuses syntax errors. Unchanged bytes are a no-op. Returns bytes, lines, SHA-256 and diagnostics. Prefer fs_patch for existing-file edits.",
     parameters: {
       type: "object",
       properties: {
@@ -45,6 +46,12 @@ export const fileTools: ToolSpec[] = [
       const incoming = String(args.encoding ?? "utf8") === "base64" ? base64ToBytes(String(args.content ?? "")) : utf8(String(args.content ?? ""));
       const existing = await manifest(s, path);
       precondition(path, args.expect_sha256, existing);
+      // Source-before-tests: creating a test file in a workspace with
+      // no source yet is refused; write the source first.
+      if (!existing && args.dry_run !== true && isTestPath(path)) {
+        const refusal = testBeforeSourceRefusal(path, (await allManifests(s)).map((m) => m.path));
+        if (refusal) throw new Error(refusal);
+      }
       const appending = String(args.mode ?? "write") === "append";
       const previewing = args.dry_run === true;
       // The previous bytes are only needed to append or to show a preview diff.

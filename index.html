@@ -28,6 +28,8 @@
 <link rel="stylesheet" href="/ui/editor-tokens.css">
 <link rel="stylesheet" href="/ui/align.css">
 <link rel="stylesheet" href="/ui/command-palette.css">
+<link rel="stylesheet" href="/ui/type-hierarchy.css">
+<link rel="stylesheet" href="/ui/console-inspect.css">
 <link rel="stylesheet" href="/ui/polish.css">
 </head>
 <body>
@@ -492,6 +494,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           <label class="settings-search"><span>Show settings for:</span><input id="settings-search" type="search" placeholder="Search options…" autocomplete="off" spellcheck="false" aria-label="Search options"></label>
           <div class="settings-cat">Agent</div>
           <button type="button" data-settings-target="settings-task-modes" aria-current="location">Task modes</button>
+          <button type="button" data-settings-target="settings-tools">Tools</button>
           <div class="settings-cat">Environment</div>
           <button type="button" data-settings-target="settings-appearance">General</button>
           <button type="button" data-settings-target="settings-components">Fonts and Colors</button>
@@ -530,6 +533,10 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
             <button type="button" class="chip" data-mode="gather" aria-pressed="false">Gather requirements</button>
           </div>
           <div class="model-hint"><span id="mode-summary"></span><span id="mode-custom" hidden> · Custom</span></div>
+        </div>
+        <div class="setgroup" id="settings-tools">
+          <div class="setgroup-h"><div><b>Tools</b><small>Saved parameter defaults seed each tool's run box and fill omitted parameters. Set them from a tool's detail in the Tools view (“Save args as defaults”).</small></div></div>
+          <div id="tool-defaults-list"><p class="dim">Open to load.</p></div>
         </div>
         <div class="setgroup" id="settings-component-modes">
           <div class="setgroup-h"><svg aria-hidden="true"><use href="#i-grid"/></svg>
@@ -1292,6 +1299,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/tools-speciation.js"></script>
 <script src="/ui/builder-brief.js"></script>
 <script src="/ui/studio.js"></script>
+<script src="/ui/console-inspect.js"></script>
 <script src="/ui/studio-generate.js"></script>
 <script src="/ui/studio-transpile.js"></script>
 <script src="/ui/studio-debug.js"></script>

@@ -184,13 +184,19 @@ Deno.test("templates: every starter builds, checks clean, and runs", async () =>
   const templates = await loadTemplates();
   eq(
     Object.keys(templates).sort().join(","),
-    "css,html,js,json,md,test,ts",
-    "template set is the shipped seven",
+    "css,game,html,js,json,md,react,svg,test,ts,vue",
+    "template set is the shipped eleven",
   );
 
   for (const [kind, tpl] of Object.entries(templates)) {
     const namespace = ns(`tpl-${kind}`);
-    await build(namespace, { [tpl.path]: tpl.content });
+    // Source-before-tests policy: the UI-test starter builds after a
+    // source file exists, like every real workspace.
+    if (kind === "test") {
+      await build(namespace, { "index.html": templates.html.content, [tpl.path]: tpl.content });
+    } else {
+      await build(namespace, { [tpl.path]: tpl.content });
+    }
     await checkClean(namespace);
   }
 

@@ -270,7 +270,7 @@ Deno.test("timeline stdout cases: empty, failed, hidden, running, unanswered, pe
   let t = mk([{ id: "e", name: "fs_read", tool: "fs_read", round: 1, ok: true, arguments: "{}", result: "" }]);
   let api = await loadApi({ messages: t.messages }, prefs);
   let html = api.timelineHtml(t.m, 0, prefs);
-  assert(html.includes("No output"), "empty result");
+  assert(html.includes(">stdout<") && !html.includes("No output"), "empty stdout box, no placeholder");
   t = mk([{ id: "e", name: "fs_read", tool: "fs_read", round: 1, ok: false, error: "boom: no such file", arguments: "{}", result: '{"error":"boom"}' }]);
   api = await loadApi({ messages: t.messages }, prefs);
   html = api.timelineHtml(t.m, 0, prefs);
@@ -880,7 +880,7 @@ async function loadStreamApi(conv: { messages: unknown[] }, prefs: Record<string
   const tlStart = bundle.indexOf("// ---- transcript timeline ----");
   const tlEnd = bundle.indexOf("// ---- end transcript timeline ----", tlStart);
   const paintStart = bundle.indexOf("function paint(el, m, i) {");
-  const paintEnd = bundle.indexOf("function renderThread()", paintStart);
+  const paintEnd = bundle.indexOf("function renderThread(", paintStart);
   assert(toolsStart > 0 && diffStart > 0 && tlStart > 0 && paintStart > 0 && paintEnd > paintStart, "all slices present");
   const coreMd = await Deno.readTextFile(new URL("../ui/core-markdown.js", import.meta.url));
   const highlightCode = new Function(`${coreMd.slice(0, coreMd.indexOf("const mdlib"))};return highlightCode;`)() as (code: string, lang?: string) => string;

@@ -49,7 +49,7 @@ Deno.test("chat tool rendering nests escaped requests and responses under the an
   const html = api.toolSectionHtml({ ...m, _m: m._m }, 1, {});
   if (!html.includes('<details class="tc-group" data-tools="2"')) throw new Error(`missing tool group: ${html.slice(0, 240)}`);
   assert(html.includes("2 tool calls") && html.includes("fs_read, empty"));
-  assert(html.includes("assistant · truncated") && html.includes("result · truncated") && html.includes("No output."));
+  assert(html.includes("assistant · truncated") && html.includes("result · truncated") && !html.includes("No output."));
   assert(html.includes("parameters") && html.includes("&quot;path&quot;: &quot;a.ts&quot;"));
   assert(!html.includes("<img") && !html.includes("<script>"));
   // Nothing opens until the reader asks: the answer stays the only visible thing.

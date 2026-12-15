@@ -311,7 +311,8 @@ function wspLog(d) {
   if (d.level === "warn") wsp.warns++;
   const row = document.createElement("div");
   row.className = "cl " + (d.level || "log");
-  row.textContent = d.text;
+  if (Array.isArray(d.values) && d.values.length && typeof conValuesEl === "function") row.appendChild(conValuesEl(d.values));
+  else row.textContent = d.text;
   if (loc) {
     const a = document.createElement("button");
     a.className = "cl-loc"; a.type = "button";

@@ -59,7 +59,7 @@ function wspEntry() {
   const run = wsFiles.map((f) => f.path).filter((p) => WSP_RUN.test(p));
   if (wsp.entry && run.includes(wsp.entry)) return wsp.entry;
   const by = (re) => run.filter((p) => re.test(p)).sort((a, b) => a.split("/").length - b.split("/").length || a.length - b.length)[0];
-  return by(/(^|\/)index\.html?$/i) ?? by(/\.html?$/i) ?? by(/(^|\/)(main|index|app)\.(m?js|cjs|jsx|tsx?|mts)$/i) ?? "";
+  return by(/(^|\/)index\.html?$/i) ?? by(/\.html?$/i) ?? by(/(^|\/)(main|index|app|vue-main)\.(m?js|cjs|jsx|tsx?|mts)$/i) ?? "";
 }
 function wspRenderEntry() {
   const sel = $("#wsp-entry");
@@ -160,7 +160,20 @@ async function wspAssemble(page, opts = {}) {
   for (const [p, f] of F) {
     if (WSP_JS.test(p) && !f.binary) {
       const raw = (await transpiled(p, f)).code;
-      const wrapped = p.toLowerCase().endsWith(".cjs") ? wspModuleCode(p, raw).code : raw;
+      // CJS: relative require() cannot run in a module — rewrite to
+      // a static import of the resolved workspace module (default).
+      let wrapped = raw;
+      if (p.toLowerCase().endsWith(".cjs")) {
+        const reqs = [];
+        wrapped = raw.replace(/\brequire\(\s*(["'])([^"']+)\1\s*\)/g, (all, q, spec) => {
+          const hit = /^\.{0,2}\//.test(spec) ? find(resolve(spec, p)) : null;
+          if (!hit) return all;
+          const name = `__req${reqs.length}`;
+          reqs.push(`import ${name} from ${JSON.stringify(WSP_HOST + hit)};`);
+          return name;
+        });
+        wrapped = reqs.join("\n") + "\n" + wspModuleCode(p, wrapped).code;
+      }
       const code = rewrite(wrapped, p);
       imports[WSP_HOST + p] = `data:text/javascript;base64,${b64utf8(code + `\n//# sourceURL=${WSP_HOST}${p}`)}`;
     } else if (WSP_MODULE_ASSET.test(p)) {

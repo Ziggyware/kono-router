@@ -21,6 +21,9 @@
       const hay = (b.textContent + " " + (group?.textContent || "")).toLowerCase();
       b.hidden = Boolean(q) && !hay.includes(q);
     }
+    for (const adv of $$(".set-advanced")) {
+      if (q && adv.textContent.toLowerCase().includes(q)) adv.open = true;
+    }
     for (const cat of $$(".settings-nav .settings-cat")) {
       let n = cat.nextElementSibling, any = false;
       while (n && !n.classList.contains("settings-cat")) {

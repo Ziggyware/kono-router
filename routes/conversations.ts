@@ -13,7 +13,7 @@
 //   ["kono_conversation_v1", owner, "lib", id]      { id, title, saved, session?, messages }
 //   ["kono_conversation_v1", owner, "lib_index"]    [{ id, title, saved, count }]
 
-import { honoApp, kv } from "../state.ts";
+import { honoApp, kv, kvDeleteMany, kvSetMany } from "../state.ts";
 
 // deno-lint-ignore no-explicit-any
 type Ctx = any;
@@ -75,7 +75,7 @@ function isManifest(value: unknown): value is Manifest {
   return !!value && typeof value === "object" && (value as Manifest).chunkedConversation === true;
 }
 async function removeChunks(key: Deno.KvKey, value: unknown) {
-  if (isManifest(value)) await Promise.all(Array.from({ length: value.chunks }, (_, i) => kv.delete(chunkKey(key, value.generation, i))));
+  if (isManifest(value)) await kvDeleteMany(Array.from({ length: value.chunks }, (_, i) => chunkKey(key, value.generation, i)));
 }
 async function readConversation(key: Deno.KvKey): Promise<Json | null> {
   // An old generation may be removed while a reader is fetching it. Retry
@@ -101,12 +101,12 @@ async function writeConversation(key: Deno.KvKey, value: Json) {
   const bytes = new TextEncoder().encode(JSON.stringify(value));
   const manifest: Manifest = { chunkedConversation: true, generation: crypto.randomUUID(), chunks: Math.ceil(bytes.length / CHUNK_BYTES), saved: value.saved };
   try {
-    for (let i = 0; i < manifest.chunks; i++) {
+    await kvSetMany(Array.from({ length: manifest.chunks }, (_, i) => {
       const part = bytes.subarray(i * CHUNK_BYTES, (i + 1) * CHUNK_BYTES);
       let binary = "";
       for (let j = 0; j < part.length; j += 0x8000) binary += String.fromCharCode(...part.subarray(j, j + 0x8000));
-      await kv.set(chunkKey(key, manifest.generation, i), btoa(binary));
-    }
+      return { key: chunkKey(key, manifest.generation, i), value: btoa(binary) };
+    }));
     for (;;) {
       const previous = await kv.get(key);
       // An older autosave must not overwrite a newer completed save.
