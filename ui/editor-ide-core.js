@@ -152,17 +152,52 @@ function ideExpandSelection(src, s, e) {
 }
 function ideStickyScopes(src, topLine) {
   const lines = ideLines(src);
+  const top = Math.max(0, Math.min(topLine, lines.length));
+  // Brace scopes: a header shows only while its brace is still open at
+  // the first visible line. (Indent alone kept "void main(){" pinned
+  // after its closing brace.) Strings/comments are stripped so braces
+  // inside them never open or close a scope.
+  const stack = [];
+  let blockComment = false, quote = "";
+  for (let i = 0; i < top; i++) {
+    const raw = lines[i];
+    let code = "";
+    for (let j = 0; j < raw.length; j++) {
+      const c = raw[j], n = raw[j + 1] || "";
+      if (blockComment) { if (c === "*" && n === "/") { blockComment = false; j++; } continue; }
+      if (quote) { if (c === "\\") j++; else if (c === quote) quote = ""; continue; }
+      if (c === "/" && n === "/") break;
+      if (c === "/" && n === "*") { blockComment = true; j++; continue; }
+      if (c === '"' || c === "'" || c === "`") { quote = c; continue; }
+      code += c;
+    }
+    if (quote !== "`") quote = "";
+    for (const c of code) {
+      if (c === "{") {
+        let h = i;
+        if (!raw.replace(/[{}\s;]/g, "")) { h = i - 1; while (h > 0 && !lines[h].trim()) h--; }
+        const text = (lines[h] || raw).trim().slice(0, 120);
+        if (!stack.length || stack[stack.length - 1].line !== h) stack.push({ line: h, text });
+        else stack.push({ line: h, text, dup: true });
+      } else if (c === "}") stack.pop();
+    }
+  }
+  const scopes = stack.filter((x) => !x.dup);
+  if (scopes.length) return scopes.slice(-4);
+  // Indent scopes (Python-style colon blocks): only while the visible
+  // line is indented deeper than the header.
   const out = [];
-  let minIndent = Infinity;
-  for (let i = Math.min(topLine, lines.length - 1); i >= 0; i--) {
+  const indentOf = (l) => (l.match(/^[ \t]*/) || [""])[0].replace(/\t/g, "  ").length;
+  let minIndent = top < lines.length && lines[top].trim() ? indentOf(lines[top]) : Infinity;
+  for (let i = top - 1; i >= 0; i--) {
     const l = lines[i];
     if (!l.trim()) continue;
-    const indent = (l.match(/^[ \t]*/) || [""])[0].replace(/\t/g, "  ").length;
-    if (indent < minIndent && /[{(:]\s*$|^\s*(function|class|if|for|while|switch|try|else|def|fn|impl|namespace|interface|enum|struct)\b/.test(l)) {
+    const indent = indentOf(l);
+    if (indent < minIndent && /:\s*(#.*)?$/.test(l)) {
       out.unshift({ line: i, text: l.trim().slice(0, 120) });
       minIndent = indent;
       if (indent === 0) break;
-    } else if (i === topLine) minIndent = indent;
+    }
   }
   return out.slice(-4);
 }

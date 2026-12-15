@@ -433,7 +433,7 @@ Deno.test("gate: a tasks-only turn with no communications still renders; no task
   rows = [fsRow({ round: null })];
   const mNoTasks = { role: "assistant", content: "", _m: { communications: [], live: false } };
   eq(api.timelineHtml(mNoTasks, 1, { communicationLog: true, toolOutputChars: 4000 }), "", "no communications and no tasks/questions renders nothing");
-  eq(api.timelineHtml(m, 1, { communicationLog: false, toolOutputChars: 4000 }), "", "communicationLog off renders nothing even with tasks");
+  assert(api.timelineHtml(m, 1, { communicationLog: false, toolOutputChars: 4000 }).includes("Write the parser"), "tasks stay visible with communicationLog off");
   // Derivation wins over rows: an empty derived list means no card even
   // though a task tool call ran this turn.
   const apiDerived = loadStatic(staticSrc, { toolRowsFor: () => rows, deriveTaskSnapshot: () => [], deriveQuestions: () => [] });

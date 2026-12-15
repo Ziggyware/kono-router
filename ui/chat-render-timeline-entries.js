@@ -34,6 +34,7 @@ function tlNormalizeTasks(tasks) {
       status: typeof t.status === "string" ? t.status : "pending",
       seq: Number.isFinite(t.seq) ? t.seq : i,
       ...(typeof t.evidence === "string" && t.evidence ? { evidence: t.evidence } : {}),
+      ...(typeof t.assignee === "string" && t.assignee ? { assignee: t.assignee } : {}),
     });
   }
   return out;

@@ -391,7 +391,7 @@ function taskEntryHtml(tasks, m, ctx) {
   // when ctx carries no messageIndex (direct renderer calls, tests)
   // fall back to the bare "tasks" key.
   const key = Number.isFinite(ctx?.messageIndex) ? `tasks:${ctx.messageIndex}` : "tasks";
-  const open = typeof tlIsOpen === "function" ? tlIsOpen(m, key, ctx?.live === true) : ctx?.live === true;
+  const open = typeof tlIsOpen === "function" ? tlIsOpen(m, key, true) : true; // tasks + status always visible unless reader folded
   const resumeState = ctx?.resumeState ?? m?._m?.resumeState ?? null;
   const running = !taskResumeMark(resumeState) && list.some((t) => t.status === "active");
   const counts = taskCountsText(list) + taskResumeCountsSuffix(resumeState);

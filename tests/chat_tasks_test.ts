@@ -96,7 +96,7 @@ Deno.test("tasks derivation: add + update fold into one snapshot in status order
   assert(html.includes("Write the parser") && html.includes("Run the suite"), "both titles rendered");
   assert(html.includes("● running"), "active mark");
   assert(!html.includes("tl-dur"), "no duration placeholder, never invented");
-  assert(html.includes('data-state="closed"'), "collapsed by default");
+  assert(html.includes('data-state="open"'), "open by default: tasks visible");
 });
 
 Deno.test("tasks derivation: list refreshes known tasks without dropping unlisted ones", async () => {

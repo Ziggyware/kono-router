@@ -417,13 +417,15 @@ function tlEntryHtml(entry, m, ctx, isLast) {
  *  them in place per chunk instead of re-rendering the whole string. */
 function timelineHtml(m, i, prefs, registry, nowSeconds) {
   const p = prefs ?? (typeof preferences !== "undefined" ? preferences : {});
-  if (!p.communicationLog) return "";
   const k = m._m ?? {};
   const events = k.communications ?? [];
   const rows = toolRowsFor(m, i);
   const live = Boolean(k.live);
   const extra = typeof tlTasksExtra === "function" ? tlTasksExtra(m, i) : null;
-  const entries = groupTimelineEntries(events, rows, live, extra);
+  const grouped = groupTimelineEntries(events, rows, live, extra);
+  // Tasks/questions are chat content, not log noise: they stay visible
+  // even when the communication timeline is turned off.
+  const entries = p.communicationLog ? grouped : grouped.filter((e) => e.type === "tasks" || e.type === "question");
   // The Mode row is prepended AFTER the pure grouping (which existing
   // tests depend on): selected modes in order + the derived summary.
   if (k.modes?.length && k.modeSummary) entries.unshift({ type: "mode", text: k.modeSummary, index: -1 });

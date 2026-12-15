@@ -269,7 +269,7 @@ Deno.test("live tasks: status change updates textContent only, node identity pre
   const row = rowFor(node, "a1")!;
   const statusEl = row.querySelector(".tl-task-status")!;
   const body = article.querySelector(".tl-body")!;
-  assert(body.hidden, "entry starts collapsed");
+  assert(!body.hidden, "entry starts open: tasks visible");
   eq(statusEl.textContent, "● running", "active mark at mount");
   assert(row.classList.contains("tl-running"), "active row carries the live treatment");
   api.tlUpdateTasks(node, { type: "tasks", tasks: [{ id: "a1", title: "Write the parser", status: "done", seq: 1, evidence: "deno test: 4 passed" }] }, {});
@@ -280,7 +280,7 @@ Deno.test("live tasks: status change updates textContent only, node identity pre
   assert(!row.classList.contains("tl-running"), "live treatment clears on finish");
   eq(row.querySelector(".tl-lbl")!.textContent, "Write the parser", "title untouched");
   eq(row.querySelector(".tl-dur"), null, "no duration placeholder appears");
-  assert(body.hidden, "collapsed state unchanged by the update");
+  assert(!body.hidden, "open state unchanged by the update");
   eq(thread.scrollTop, 50, "scroll untouched by the update");
   // A repaint with the same frame changes nothing at all.
   api.tlUpdateTasks(node, { type: "tasks", tasks: [{ id: "a1", title: "Write the parser", status: "done", seq: 1, evidence: "deno test: 4 passed" }] }, {});

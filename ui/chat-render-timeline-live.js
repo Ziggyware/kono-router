@@ -428,9 +428,9 @@ function tlUpdateEntry(node, entry, m, ctx, isLast) {
     // manual toggle (btn._tlUser) survives via tlApplyOpen.
     if (typeof tlUpdateTasks === "function") tlUpdateTasks(node, entry, m);
     else tlUpdateTasksFallback(node, entry);
-    // Tasks stay open for the whole live turn (results stream in);
-    // they fold when the turn ends unless the reader toggled them.
-    tlApplyOpen(node, m, node.key, ctx.live);
+    // Tasks + status stay visible after the turn ends too; only a
+    // reader toggle folds them.
+    tlApplyOpen(node, m, node.key, true);
     return;
   }
   if (entry.type === "question") {
@@ -505,14 +505,10 @@ function paintTimeline(el, m, i) {
   const events = Array.isArray(k.communications) ? k.communications : [];
   const live = Boolean(k.live);
   const card = el.querySelector(".tl-card");
-  if (!p.communicationLog) {
-    card?.remove();
-    if (el._tl) delete el._tl;
-    return;
-  }
   const rows = toolRowsFor(m, i);
   const extra = typeof tlTasksExtra === "function" ? tlTasksExtra(m, i) : null;
-  const entries = groupTimelineEntries(events, rows, live, extra);
+  const grouped = groupTimelineEntries(events, rows, live, extra);
+  const entries = p.communicationLog ? grouped : grouped.filter((e) => e.type === "tasks" || e.type === "question");
   if (k.modes?.length && k.modeSummary) entries.unshift({ type: "mode", text: k.modeSummary, index: -1 });
   // A tasks/questions-only turn still renders the card; without
   // communications AND without tasks/questions there is nothing to show.

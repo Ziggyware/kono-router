@@ -64,7 +64,8 @@ Deno.test("streaming view: board opens live, header carries progress + latest re
   assert(live.includes("tl-task-progress"), "progress bar present");
   assert(live.includes("built ok\nbundle 42k"), "full multi-line result under the task");
   const settled = api.taskEntryHtml(tasks, m(), { messageIndex: 0 });
-  assert(settled.includes('data-state="closed"'), "folds once the turn is no longer live");
+  assert(settled.includes('data-state="open"'), "tasks + status stay visible after the turn");
+  assert(settled.includes("✓ done") && settled.includes("● running"), "statuses visible in chat");
 });
 
 Deno.test("streaming view: sticky board + wrapping result CSS", async () => {

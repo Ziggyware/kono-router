@@ -79,6 +79,10 @@ Deno.test("ide sticky/signature/hover/inlay", () => {
   const src = "function outer(a, b) {\n  if (a) {\n    return a;\n  }\n}";
   const scopes = core.ideStickyScopes(src, 2);
   assert(scopes.some((s) => s.text.includes("outer")), JSON.stringify(scopes));
+  const closed = "void main(){\n  run();\n}\nvoid other(){\n  go();\n}";
+  eq(core.ideStickyScopes(closed, 3), [], "closed main not pinned over following code");
+  assert(core.ideStickyScopes(closed, 4).some((s) => s.text.includes("other")), "open scope pinned");
+  eq(core.ideStickyScopes("void main()\n{\n}\nnext();", 3), [], "Allman closed scope not pinned");
   const call = "function add(x, y) { return x + y; }\nadd(1, ";
   const sig = core.ideSignatureAt(call, call.length);
   eq(sig?.name, "add"); eq(sig?.params, ["x", "y"]); eq(sig?.active, 1);
