@@ -159,7 +159,22 @@ html[data-ui-theme] #wsp-dock button[aria-selected="true"] {
   border-color:var(--ui-border); box-shadow:inset 0 2px 0 var(--ui-accent) !important;
 }
 html[data-ui-theme] #wsp-con { border-top:1px solid var(--ui-border); }
-html[data-ui-theme] .wsp-files-bar { min-height:38px; padding:4px 8px; gap:6px; }
+html[data-ui-theme] .wsp-files-bar { min-height:38px; padding:4px; gap:4px; }
+/* Filter field is a real box filling to the icon buttons — no dead
+   space between the field and the buttons at its right. */
+html[data-ui-theme] .wsp-files-bar .wsp-fsearch {
+  flex:1 1 auto; min-width:0; height:30px; padding:0 8px; gap:6px;
+  border:1px solid var(--ui-border); background:var(--ui-surface);
+  color:var(--ui-muted);
+}
+html[data-ui-theme] .wsp-files-bar .wsp-fsearch:focus-within { border-color:var(--ui-accent); }
+html[data-ui-theme] .wsp-files-bar .wsp-fsearch input {
+  flex:1 1 auto; width:100%; min-width:0; height:28px; min-height:28px;
+  padding:0; border:0; background:transparent; color:var(--ui-text);
+}
+html[data-ui-theme] .wsp-files-bar .wsp-icon-btn {
+  flex:none; width:30px; height:30px; min-height:30px; padding:0;
+}
 
 /* ---------- settings: VS-style category tree, not wrapping chips ---------- */
 html[data-ui-theme] .settings-nav {

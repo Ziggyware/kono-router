@@ -27,6 +27,22 @@ Deno.test("composer pinned bottom, single surface; dock calm; settings tree", as
   assert(/\.settings-nav \{[^}]*flex-direction:column/.test(css), "settings category tree");
 });
 
+Deno.test("filter files field fills to icon buttons, no dead space right", async () => {
+  const css = await read("ui/polish.css");
+  assert(
+    /\.wsp-files-bar \.wsp-fsearch \{[^}]*flex:1 1 auto; min-width:0;[^}]*border:1px solid/.test(css),
+    "filter field is a bordered box that flex-fills",
+  );
+  assert(
+    /\.wsp-files-bar \.wsp-fsearch input \{[^}]*width:100%; min-width:0;/.test(css),
+    "filter input fills its box",
+  );
+  assert(
+    /\.wsp-files-bar \{[^}]*padding:4px; gap:4px;/.test(css),
+    "standardized bar padding/gap",
+  );
+});
+
 Deno.test("chat time right-aligned; editor subtree untouched", async () => {
   const css = await read("ui/polish.css");
   assert(/#thread \.msg :is\(time,\.meta/.test(css), "time selector present");
