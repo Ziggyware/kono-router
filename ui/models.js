@@ -28,6 +28,50 @@ const modelVendor = (m) => {
   const slash = id.indexOf("/");
   return cleanVendor(slash > 0 ? id.slice(0, slash) : m?.owned_by);
 };
+// Capability words from real /v1/models flags (settings browser + picker).
+const caps = (m) => [m?.supports_reasoning && "reasoning", m?.supports_vision && "vision", m?.is_coding_specialist && "coding", Number(m?.tool_competence) > 0 && "tools"].filter(Boolean).join(" ");
+// Real per-tuple evidence aggregated across endpoints serving one model:
+// best quality/speed/reliability wins, context is the max advertised.
+const modelMeta = (m) => ({
+  iq: Number(m?.iq_effective) || 0, smart: Number(m?.smart_score) || 0,
+  context: Number(m?.context_window) || 0, ttft: Number(m?.ewma_ttft_ms) || 0,
+  tps: Number(m?.ewma_tps) || 0, reliability: Number(m?.reliability) || 0,
+  tools: Number(m?.tool_competence) || 0, endpoints: 1,
+  reasoning: Boolean(m?.supports_reasoning), vision: Boolean(m?.supports_vision), coding: Boolean(m?.is_coding_specialist),
+});
+const mergeMeta = (a, b) => ({
+  iq: Math.max(a.iq, b.iq), smart: Math.max(a.smart, b.smart), context: Math.max(a.context, b.context),
+  ttft: a.ttft && b.ttft ? Math.min(a.ttft, b.ttft) : a.ttft || b.ttft, tps: Math.max(a.tps, b.tps),
+  reliability: Math.max(a.reliability, b.reliability), tools: Math.max(a.tools, b.tools),
+  endpoints: a.endpoints + b.endpoints, reasoning: a.reasoning || b.reasoning,
+  vision: a.vision || b.vision, coding: a.coding || b.coding,
+});
+// Weighted sort score 0..1 per axis from real data; unknown axes score 0
+// and are excluded from the denominator so lanes are not buried.
+const MODEL_WEIGHT_PRESETS = {
+  balanced: { quality: 3, speed: 2, context: 1, reliability: 2 },
+  quality: { quality: 5, speed: 0, context: 1, reliability: 1 },
+  speed: { quality: 1, speed: 5, context: 0, reliability: 1 },
+  context: { quality: 1, speed: 0, context: 5, reliability: 1 },
+  reliability: { quality: 1, speed: 1, context: 0, reliability: 5 },
+  coding: { quality: 3, speed: 1, context: 2, reliability: 2, coding: 4 },
+};
+function modelScore(meta, weights) {
+  if (!meta) return 0;
+  const axis = {
+    quality: meta.iq ? Math.min(1, Math.max(0, (meta.iq - 0.4) / 0.6)) : null,
+    speed: meta.ttft || meta.tps ? Math.min(1, (meta.ttft ? 1500 / (1500 + meta.ttft) : 0.5) * 0.6 + Math.min(1, meta.tps / 80) * 0.4) : null,
+    context: meta.context ? Math.min(1, Math.log2(meta.context / 8192) / 6) : null,
+    reliability: meta.reliability || null,
+    coding: meta.coding ? 1 : meta.iq ? 0.35 : null,
+  };
+  let sum = 0, total = 0;
+  for (const [k, w] of Object.entries(weights ?? {})) {
+    if (!w || axis[k] == null) continue;
+    sum += axis[k] * w; total += w;
+  }
+  return total ? sum / total : 0;
+}
 function groupedModels(models) {
   const groups = new Map();
   for (const raw of models ?? []) {
@@ -37,8 +81,12 @@ function groupedModels(models) {
     const vendor = modelVendor(m), key = leafModelName(id).toLowerCase();
     if (!groups.has(vendor)) groups.set(vendor, new Map());
     const bucket = groups.get(vendor), seen = bucket.get(key);
-    // A provider-qualified slug routes more precisely than a bare leaf name.
-    if (!seen || routePreference(id) > routePreference(seen.id)) bucket.set(key, { id, name: leafModelName(id) });
+    if (!seen) bucket.set(key, { id, name: leafModelName(id), meta: modelMeta(m) });
+    else {
+      // A provider-qualified slug routes more precisely than a bare leaf name.
+      if (routePreference(id) > routePreference(seen.id)) seen.id = id;
+      seen.meta = mergeMeta(seen.meta, modelMeta(m));
+    }
   }
   const lead = [LANE_GROUP, IMAGE_GROUP];
   const rank = (v) => { const i = lead.indexOf(v); return i < 0 ? lead.length : i; };

@@ -49,20 +49,61 @@ updateModelHint();
 // (filtered by current value / unsupported showPicker), so render our own.
 const cmodelMenu = $("#cmodel-menu"), cmodelToggle = $("#cmodel-toggle");
 let cmodelItems = [], cmodelIndex = -1;
+let cmodelSort = store.get("cmodelSort", "balanced");
+let cmodelWeights = { ...MODEL_WEIGHT_PRESETS.balanced, ...(store.get("cmodelWeights", {}) || {}) };
+const LANE_DESC = { "free:auto": "router picks", "free:fast": "lowest latency", "free:smart": "best quality", "free:code": "coding", "free:reasoning": "reasoning" };
+function cmodelMetaLine(it) {
+  if (it.vendor === LANE_GROUP) return `lane · ${LANE_DESC[it.id] || "virtual lane"}`;
+  const m = it.meta ?? {}, parts = [it.vendor];
+  if (m.context) parts.push(kfmt(m.context) + " ctx");
+  if (m.iq) parts.push("IQ " + m.iq.toFixed(2));
+  if (m.ttft) parts.push(Math.round(m.ttft) + "ms TTFT");
+  if (m.tps) parts.push(Math.round(m.tps) + " tok/s");
+  if (m.reliability) parts.push(Math.round(m.reliability * 100) + "% reliable");
+  if (m.endpoints > 1) parts.push(m.endpoints + " endpoints");
+  const c = [m.reasoning && "reasoning", m.vision && "vision", m.coding && "coding", m.tools > 0 && "tools"].filter(Boolean);
+  if (c.length) parts.push(c.join(" · "));
+  return parts.join(" · ");
+}
 function cmodelOptions(query) {
   const q = String(query || "").toLowerCase().trim();
   const flat = groupedModels([...LANE_IDS.map((id) => ({ id })), ...catalog])
     .flatMap(({ vendor, items }) => items.map((it) => ({ ...it, vendor })));
-  return flat.filter((it) => !q || it.id.toLowerCase().includes(q) || it.name.toLowerCase().includes(q) || it.vendor.includes(q)).slice(0, 60);
+  const hits = flat.filter((it) => !q || it.id.toLowerCase().includes(q) || it.name.toLowerCase().includes(q) || it.vendor.includes(q));
+  // Lanes stay pinned first in lane order; real models sort by weighted score.
+  const lanes = hits.filter((it) => it.vendor === LANE_GROUP);
+  const rest = hits.filter((it) => it.vendor !== LANE_GROUP)
+    .map((it) => ({ ...it, score: modelScore(it.meta, cmodelWeights) }))
+    .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
+  return [...lanes, ...rest].slice(0, 60);
+}
+function cmodelSortBar() {
+  const opts = Object.keys(MODEL_WEIGHT_PRESETS).map((k) =>
+    `<option value="${k}"${k === cmodelSort ? " selected" : ""}>${k}</option>`).join("") +
+    `<option value="custom"${cmodelSort === "custom" ? " selected" : ""}>custom weights</option>`;
+  const sliders = ["quality", "speed", "context", "reliability"].map((k) =>
+    `<label class="cmodel-w"><span>${k}</span><input type="range" min="0" max="5" step="1" value="${cmodelWeights[k] ?? 0}" data-cmodel-weight="${k}" aria-label="${k} weight"><b>${cmodelWeights[k] ?? 0}</b></label>`).join("");
+  return `<div class="cmodel-sort"><label class="cmodel-sort-sel"><span>sort</span><select id="cmodel-sort" aria-label="Sort models">${opts}</select></label>${sliders}</div>`;
+}
+function alignCmodelMenu() {
+  // Menu left edge aligns with the combobox field (input+toggle), never the
+  // "model" label; width at least the field, wider for metadata, clamped
+  // inside the viewport.
+  const field = modelInput.closest(".cmodel-field") || modelInput;
+  const r = field.getBoundingClientRect();
+  const width = Math.min(Math.max(r.width, 440), innerWidth - 8);
+  cmodelMenu.style.width = width + "px";
+  cmodelMenu.style.left = Math.min(0, innerWidth - 4 - (r.left + width)) + "px";
 }
 function showCmodelMenu(query = "") {
   if (!cmodelMenu) return;
   cmodelItems = cmodelOptions(query);
   cmodelIndex = cmodelItems.findIndex((it) => it.id === modelInput.value.trim());
-  cmodelMenu.innerHTML = cmodelItems.length ? cmodelItems.map((it, i) =>
-    `<button type="button" class="cmodel-option" role="option" aria-selected="${i === cmodelIndex}" data-cmodel-index="${i}"><span>${esc(it.id)}</span><small>${esc(it.vendor)}</small></button>`).join("")
-    : '<div class="cmodel-empty">No matches — custom IDs still work.</div>';
+  cmodelMenu.innerHTML = cmodelSortBar() + (cmodelItems.length ? cmodelItems.map((it, i) =>
+    `<button type="button" class="cmodel-option" role="option" aria-selected="${i === cmodelIndex}" data-cmodel-index="${i}"><span class="cmodel-id">${esc(it.id)}${it.score ? `<b class="cmodel-score">${Math.round(it.score * 100)}</b>` : ""}</span><small>${esc(cmodelMetaLine(it))}</small></button>`).join("")
+    : '<div class="cmodel-empty">No matches — custom IDs still work.</div>');
   cmodelMenu.hidden = false;
+  alignCmodelMenu();
   modelInput.setAttribute("aria-expanded", "true");
   cmodelToggle?.setAttribute("aria-expanded", "true");
 }
@@ -81,6 +122,19 @@ function pickCmodel(index) {
   closeCmodelMenu();
   modelInput.focus();
 }
+cmodelMenu?.addEventListener("input", (e) => {
+  const sel = e.target.closest("#cmodel-sort"), slider = e.target.closest("[data-cmodel-weight]");
+  if (sel) {
+    cmodelSort = sel.value; store.set("cmodelSort", cmodelSort);
+    if (MODEL_WEIGHT_PRESETS[cmodelSort]) { cmodelWeights = { ...MODEL_WEIGHT_PRESETS[cmodelSort] }; store.set("cmodelWeights", cmodelWeights); }
+    showCmodelMenu(modelInput.value === cmodelItems[cmodelIndex]?.id ? "" : modelInput.value);
+  } else if (slider) {
+    cmodelWeights[slider.dataset.cmodelWeight] = Number(slider.value);
+    cmodelSort = "custom"; store.set("cmodelSort", cmodelSort); store.set("cmodelWeights", cmodelWeights);
+    showCmodelMenu("");
+    cmodelMenu.querySelector(`[data-cmodel-weight="${slider.dataset.cmodelWeight}"]`)?.focus();
+  }
+});
 cmodelToggle?.addEventListener("mousedown", (e) => e.preventDefault());
 cmodelToggle?.addEventListener("click", () => { cmodelMenu.hidden ? (modelInput.focus(), showCmodelMenu("")) : closeCmodelMenu(); });
 cmodelMenu?.addEventListener("mousedown", (e) => e.preventDefault());
@@ -92,7 +146,7 @@ modelInput.addEventListener("keydown", (e) => {
     if (cmodelMenu.hidden) showCmodelMenu("");
     cmodelIndex = Math.min(cmodelItems.length - 1, Math.max(0, cmodelIndex + (e.key === "ArrowDown" ? 1 : -1)));
     cmodelMenu.querySelectorAll(".cmodel-option").forEach((el, i) => el.setAttribute("aria-selected", String(i === cmodelIndex)));
-    cmodelMenu.children[cmodelIndex]?.scrollIntoView({ block: "nearest" });
+    cmodelMenu.querySelectorAll('.cmodel-option')[cmodelIndex]?.scrollIntoView({ block: "nearest" });
   } else if (e.key === "Enter" && !cmodelMenu.hidden && cmodelIndex >= 0) {
     e.preventDefault(); pickCmodel(cmodelIndex);
   }

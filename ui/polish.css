@@ -498,3 +498,49 @@ html[data-ui-theme] #thread .tl-round-thinking span,
 html[data-ui-theme] #thread .tc-pre.tc-thinking span {
   background:transparent !important; background-color:transparent !important;
 }
+
+/* Model dropdown: aligned to combobox field, left-aligned rich rows,
+   sort presets + weight sliders. */
+html[data-ui-theme] .cmodel-field { position:relative; display:flex; align-items:center; flex:1 1 auto; min-width:0; }
+html[data-ui-theme] .cmodel-field #cmodel { flex:1 1 auto; min-width:0; }
+html[data-ui-theme] .cmodel-menu {
+  position:absolute; bottom:calc(100% + 4px); left:0; z-index:90;
+  max-height:min(420px, 70vh); overflow:auto; padding:4px;
+  background:var(--ui-raised) !important; border:1px solid var(--ui-border);
+  text-align:left;
+}
+html[data-ui-theme] .cmodel-sort {
+  display:flex; flex-wrap:wrap; align-items:center; gap:4px;
+  padding:4px; border-bottom:1px solid var(--ui-border); margin-bottom:4px;
+  position:sticky; top:-4px; background:var(--ui-raised); z-index:1;
+}
+html[data-ui-theme] .cmodel-sort-sel { display:flex; align-items:center; gap:4px; font-size:11px; color:var(--ui-muted); }
+html[data-ui-theme] .cmodel-sort-sel select { height:24px; min-height:24px; }
+html[data-ui-theme] .cmodel-w { display:flex; align-items:center; gap:4px; font-size:11px; color:var(--ui-muted); }
+html[data-ui-theme] .cmodel-w input[type="range"] { width:52px; accent-color:var(--ui-accent); }
+html[data-ui-theme] .cmodel-w b { min-width:8px; color:var(--ui-text); font-weight:600; }
+html[data-ui-theme] .cmodel-option {
+  display:flex !important; flex-direction:column; align-items:flex-start !important;
+  justify-content:flex-start !important; gap:0; width:100%; height:auto !important;
+  min-height:0; padding:4px; text-align:left !important; color:var(--ui-text) !important;
+}
+html[data-ui-theme] .cmodel-option .cmodel-id {
+  display:flex; align-items:center; gap:4px; max-width:100%;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  font:500 12px var(--mono, monospace); text-align:left;
+}
+html[data-ui-theme] .cmodel-score {
+  flex:none; font-size:10px; font-weight:700; color:var(--ui-accent);
+  border:1px solid var(--ui-border); padding:0 4px;
+}
+html[data-ui-theme] .cmodel-option small {
+  display:block; text-align:left; color:var(--ui-muted); font-size:11px;
+  white-space:normal; overflow-wrap:anywhere;
+}
+html[data-ui-theme] .cmodel-empty { padding:4px; text-align:left; color:var(--ui-muted); }
+
+/* Collapse/expand-all-folders stays inline in the files bar — the bar
+   never wraps, the filter field shrinks instead. */
+html[data-ui-theme] .wsp-files-bar { flex-wrap:nowrap !important; }
+html[data-ui-theme] .wsp-files-bar .wsp-fsearch { flex:1 1 auto; min-width:0; }
+html[data-ui-theme] .wsp-files-bar .wsp-icon-btn { flex:none; }

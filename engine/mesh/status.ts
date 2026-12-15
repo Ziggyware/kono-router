@@ -158,6 +158,11 @@ export async function buildModelList(): Promise<Json> {
     supports_vision: m.supportsVision,
     is_coding_specialist: m.isCodingSpecialist,
     context_window: m.contextWindow,
+    smart_score: m.smartScore,
+    reliability: m.reliabilityDraw,
+    ewma_ttft_ms: m.ewmaTtftMs,
+    ewma_tps: m.ewmaTps,
+    tool_competence: m.toolCompetence,
   }));
 
   const imageModels = [
