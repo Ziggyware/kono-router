@@ -216,3 +216,5 @@ textarea { resize:vertical; }
 #cexpand { display:none !important; }
 #cli-transmission:empty { display:none !important; }
 [class] { background-color:#0a1120 !important; }
+#ws-pill { display:inline-flex !important; }
+#ws-pill-txt { display:none !important; }
