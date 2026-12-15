@@ -240,3 +240,8 @@ button { letter-spacing:.01em; }
 #wsp-tree .tr:hover { overflow:hidden; }
 #wsp-tree .tr { padding:1px 8px !important; line-height:1.3; }
 #wsp-tree * { margin:0 !important; }
+#wsp-tree .tr { height:20px !important; }
+.chat-topbar { max-width:860px !important; margin:0 auto !important; }
+#wsp-tree .tr { height:18px !important; font-size:12px; }
+.msg { overflow:hidden; }
+input, select, textarea, button { border:1px solid var(--line) !important; }

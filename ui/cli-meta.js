@@ -171,3 +171,9 @@ setInterval(() => document.querySelectorAll("#wsp *").forEach((el) => {
 setInterval(() => document.querySelectorAll("#wsp button *").forEach((el) => {
   if (/^(Agent|Files|Code|Preview|Console|Tools|Inspect)/.test((el.textContent||"").trim()) && el.children.length===0) el.style.display="none";
 }), 800);
+setInterval(() => document.querySelectorAll("#wsp *").forEach((el) => {
+  if (/^WORKSPACE$/i.test((el.textContent||"").trim()) && el.children.length===0) el.style.display="none";
+}), 800);
+setInterval(() => document.querySelectorAll("#wsp *").forEach((el) => {
+  if (/workspace/i.test(el.textContent||"") && el.children.length===0 && el.textContent.length<20) el.style.display="none";
+}), 800);
