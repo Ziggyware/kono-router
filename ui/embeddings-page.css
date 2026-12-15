@@ -15,3 +15,7 @@
 #v-embeddings .emb-bad{color:var(--err,#e5534b)}
 #v-embeddings table{border-collapse:collapse;width:100%}
 #v-embeddings th,#v-embeddings td{border-bottom:1px solid var(--line);padding:4px;text-align:left;vertical-align:top}
+#v-embeddings .emb-viz{margin:4px 0}
+#v-embeddings .emb-viz canvas{display:block;width:100%;max-width:576px;height:auto;border:1px solid var(--line);border-radius:4px;background:#10141c}
+#v-embeddings .emb-viz figcaption{margin-top:4px}
+#v-embeddings #emb-record table td{word-break:break-word}

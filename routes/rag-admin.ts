@@ -17,6 +17,10 @@ import {
 } from "../toolbox/rag-admin-query.ts";
 import { embedEndpointStatus } from "../toolbox/embed-client.ts";
 import { dedupeEmbeddingsAcrossIndexes } from "../toolbox/rag-shared.ts";
+import {
+  ragAdminDuplicates,
+  ragAdminRecord,
+} from "../toolbox/rag-admin-inspect.ts";
 import { embedTexts } from "../toolbox/vector.ts";
 import { ensureRemoteCatchup, remoteCatchupStats } from "../toolbox/rag-remote-catchup.ts";
 import { allManifests, readAll } from "../toolbox/files/store.ts";
@@ -100,6 +104,35 @@ honoApp.post("/v1/rag/admin/dedupe", requireAdmin, async (c) => {
   });
   if (result.applied) bustResponseCache("/v1/rag/collections");
   return c.json(result as unknown as Json);
+});
+
+// Admin: duplicate index entries — exact copies still stored in
+// several places, plus deduped shared rows with their references.
+honoApp.get("/v1/rag/admin/duplicates", requireAdmin, async (c) => {
+  try {
+    const result = await ragAdminDuplicates(jobCtx(c), {
+      collection: c.req.query("collection") || undefined,
+      limit: Number(c.req.query("limit")) || undefined,
+      offset: Number(c.req.query("offset")) || undefined,
+    });
+    return c.json(result as unknown as Json);
+  } catch (e) {
+    return err(c, 400, String((e as Error).message));
+  }
+});
+
+// Admin: raw record header + appropriateness checks + vector key
+// slices (for visualization) for one stored row or shared reference.
+honoApp.get("/v1/rag/admin/record", requireAdmin, async (c) => {
+  try {
+    const result = await ragAdminRecord(jobCtx(c), {
+      collection: c.req.query("collection") || "",
+      id: c.req.query("id") || "",
+    });
+    return c.json(result as unknown as Json);
+  } catch (e) {
+    return err(c, 400, String((e as Error).message));
+  }
 });
 
 // Manual embeddings: embed arbitrary texts now, full vectors back.

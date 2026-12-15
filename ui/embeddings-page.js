@@ -222,8 +222,26 @@
     status("searching…");
     try {
       const d = await req("/v1/rag/search", { method: "POST", body: { collection: $id("emb-coll").value.trim() || "default", query, k: 10 } });
-      $id("emb-search-results").replaceChildren(...(d.hits ?? []).map((h) =>
-        el("div", "emb-item", `${h.source}#${h.chunk} · score ${Number(h.score ?? 0).toFixed(2)}\n${h.text || ""}`)));
+      const cards = (d.hits ?? []).map((h) => {
+        const card = el("div", "emb-item",
+          `${h.source}#${h.chunk} · score ${Number(h.score ?? 0).toFixed(2)}${h.similarity != null ? ` · cosine ${Number(h.similarity).toFixed(3)}` : ""}\n${h.text || ""}`);
+        // Cube→sphere embedding image per result: fetch the stored
+        // record's sphere points (admin) and swap the placeholder.
+        if (h.id && h.collection && window.__embSphereImage) {
+          const slot = el("div", "dim", "cube→sphere…");
+          card.append(slot);
+          req(`/v1/rag/admin/record?collection=${encodeURIComponent(h.collection)}&id=${encodeURIComponent(h.id)}`, { admin: true })
+            .then((rec) => {
+              slot.replaceWith(window.__embSphereImage(
+                rec.vec?.sphere,
+                `${h.collection}/${h.id} cube→sphere`,
+              ));
+            })
+            .catch(() => { slot.textContent = "cube→sphere unavailable"; });
+        }
+        return card;
+      });
+      $id("emb-search-results").replaceChildren(...cards);
       status(`${d.hits?.length ?? 0} hits · ${d.embed_model || ""} · ${d.took_ms ?? 0}ms`);
     } catch (e) { fail(e); }
   });
