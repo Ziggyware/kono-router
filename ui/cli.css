@@ -204,3 +204,4 @@ textarea, input, select, button { background:#0d1526 !important; color:#e6edf3 !
 #csend { background:#22c55e !important; color:#052e16 !important; }
 .composer { position:sticky; bottom:0; }
 body, main, section, header, footer, .panel, .card, .view { background:#0a1120 !important; color:#e6edf3 !important; }
+#send-hint { display:none !important; }
