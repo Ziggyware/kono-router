@@ -382,6 +382,16 @@ function wspEditorViewRestore(ed, path) {
   if (v.focused && typeof document !== "undefined" && document.activeElement !== ed) ed.focus({ preventScroll: true });
   ed.scrollTop = scrollTop; ed.scrollLeft = v.scrollLeft; // focus must not move it
   ed.dispatchEvent(new Event("scroll"));
+  // Re-apply after paint: a rebuild can clamp scroll before layout, and
+  // the highlight transform must land on the restored position or the
+  // visible text shifts/disappears until the next scroll.
+  requestAnimationFrame(() => {
+    if (!ed.isConnected) return;
+    if (ed.scrollTop !== scrollTop || ed.scrollLeft !== v.scrollLeft) {
+      ed.scrollTop = scrollTop; ed.scrollLeft = v.scrollLeft;
+      ed.dispatchEvent(new Event("scroll"));
+    }
+  });
   return true;
 }
 globalThis.wspEditorViewCapture = wspEditorViewCapture;

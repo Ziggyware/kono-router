@@ -46,9 +46,15 @@ function glslCheck(path: string, src: string, off: number, out: Diagnostic[], em
     }
     // float * int (the line-92 class): binary op mixing a float-typed
     // operand (float literal/var/vec) with an int literal/var, no cast.
-    const code = text.replace(/\b(?:float|int)\s*\([^)]*\)/g, "0.0");
+    // Mask exponent literals whole first: 1.0e-1 must not parse as
+    // `1.0 e - 1` (float - int false positive from either side).
+    const code = text.replace(/\b(?:float|int)\s*\([^)]*\)/g, "0.0")
+      .replace(/(?:\d+\.\d*|\.\d+|\d+)[eE][+-]?\d+/g, "0.0");
     const intLit = String.raw`(?<![\w.])\d+(?![\w.])`;
-    const floatSide = String.raw`(?:\d+\.\d*|\.\d+|\b(?:${[...floatVars].join("|") || "gl_FragColor|gl_Position|gl_FragCoord"})\b(?:\.\w+)?)`;
+    // Exponent literals are floats whole: 1.0e-1 / 1e-1 / .5e+2 / 2E3 must
+    // not parse as `1.0 e - 1` (float - int false positive).
+    const floatLit = String.raw`(?:\d+\.\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?|\d+[eE][+-]?\d+)`;
+    const floatSide = String.raw`(?:${floatLit}|\b(?:${[...floatVars].join("|") || "gl_FragColor|gl_Position|gl_FragCoord"})\b(?:\.\w+)?)`;
     const intSide = String.raw`(?:${intLit}|\b(?:${[...intVars].join("|") || "gl_VertexID"})\b)`;
     if (new RegExp(`${floatSide}\\s*[-+*/]\\s*${intSide}\\b`).test(code) || new RegExp(`(?:^|[-+*/(=,])\\s*${intSide}\\s*[-+*/]\\s*${floatSide}`).test(code)) {
       out.push({ path, line, col: 1, severity: "error", source: "syntax", message: `GLSL operand type mismatch (float vs int): ESSL has no implicit int->float conversion; use a float literal (1.0, not 1) or float() cast — ${text.trim().slice(0, 90)}` });

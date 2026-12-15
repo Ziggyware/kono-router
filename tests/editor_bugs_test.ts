@@ -244,3 +244,11 @@ Deno.test("erased empty editor restores instead of overwriting", async () => {
   assert(ed.includes("serverSize > 0"), "auto-refetch when empty over non-empty file");
   assert(an.includes("_emptySaveArmed"), "empty save over non-empty file requires second save");
 });
+
+Deno.test("editor update does not shift or blank text", async () => {
+  const adorn = await readFile(new URL("../ui/editor-adorn.js", import.meta.url), "utf8");
+  const editor = await readFile(new URL("../ui/workspace-editor.js", import.meta.url), "utf8");
+  assert(adorn.includes("_gutterMax"), "gutter width monotonic across editor rebuilds");
+  assert(editor.includes("Re-apply after paint"), "scroll/highlight re-synced after paint on update");
+  assert(adorn.includes("code.textContent.startsWith(ed.value)"), "highlight self-heal verifies visible copy");
+});

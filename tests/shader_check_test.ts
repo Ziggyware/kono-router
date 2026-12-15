@@ -34,3 +34,12 @@ Deno.test("shader >4096 splits into numbered parts, combines byte-exact, diagnos
   assert(hit && /\[part \d+\/\d+\]/.test(hit.message), `part-numbered diagnostic: ${JSON.stringify(diags)}`);
   assert(hit!.line === text.split("\n").findIndex((l) => l.includes("1.0 * 2")) + 1, `true line kept: ${hit!.line}`);
 });
+
+Deno.test("GLSL exponent literals are floats, not float-minus-int", async () => {
+  const { shaderCheck } = await import("../toolbox/check/shader.ts");
+  const ok = "precision mediump float;\nvoid main(){ float a = 1.0e-1 * 2.0; float b = 1e-1 + .5e+2; float c = 2E3 - 1.0; gl_FragColor = vec4(a + b + c); }";
+  const diags = shaderCheck("a.frag", ok);
+  if (diags.some((d: any) => /operand type mismatch/.test(d.message))) throw new Error(JSON.stringify(diags));
+  const bad = "precision mediump float;\nvoid main(){ float a = 1.0e-1 * 2; gl_FragColor = vec4(a); }";
+  if (!shaderCheck("a.frag", bad).some((d: any) => /operand type mismatch/.test(d.message))) throw new Error("real float*int after exponent literal missed");
+});

@@ -25,6 +25,9 @@ export const taskTools: ToolSpec[] = [
   {
     name: "task",
     kind: "task",
+    // KV-backed board: list/cancel under lock contention routinely
+    // exceeds the 4s registry default and timed out mid-cancel.
+    timeoutMs: 120_000,
     aliases: ["todo", "plan", "task_board", "checklist"],
     description:
       "A durable task board for multi-step work. add creates a task, assign names its owner and activates it, update moves it between pending/active/blocked/done/cancelled or edits it, cancel marks a task cancelled by the user (terminal; do not work on it), list returns the board with the next action first, clear removes finished tasks. Use it to externalise a plan before a long tool-using run and to report progress precisely.",
@@ -81,6 +84,7 @@ export const taskTools: ToolSpec[] = [
         },
         due: { type: "string", description: "ISO-8601 due date." },
         include_done: { type: "boolean", default: false },
+        timeout_ms: { type: "integer", minimum: 1000, maximum: 900000, default: 120000, description: "Execution deadline for this call (default 120000)." },
         limit: { type: "integer", minimum: 1, maximum: 500, description: "Max tasks returned by list (default 100); truncated flag names any cut." },
       },
       additionalProperties: false,

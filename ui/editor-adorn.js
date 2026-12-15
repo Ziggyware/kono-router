@@ -73,7 +73,7 @@ function editorPendingChanges(saved, current) {
 globalThis.editorPendingChanges = editorPendingChanges;
 function editorLineNumbers(ed, wrap) {
   const mirror = wrap.querySelector('.wi-line-mirror');
-  let source = null, lastSaved = undefined, digits = 1, gutter = 0, rowEls = null, hlBasePad = undefined, hlBasePadBottom = undefined;
+  let source = null, lastSaved = undefined, digits = 1, gutter = (typeof wsp !== 'undefined' && wsp._gutterMax) || 0, rowEls = null, hlBasePad = undefined, hlBasePadBottom = undefined;
   const canvas = document.createElement('canvas');
   let context = null;
   try { context = canvas.getContext?.('2d') || null; } catch { /* use the conservative font-size fallback */ }
@@ -123,7 +123,7 @@ function editorLineNumbers(ed, wrap) {
     }
     const spacing = Math.max(0, parseFloat(style?.letterSpacing) || 0);
     const width = Math.ceil(digits * (digitWidth + spacing) + 12);
-    if (width > gutter) { gutter = width; wrap.style.setProperty('--wi-gutter-width', `${width}px`); } // monotonic: deleting chars/lines never shifts text
+    if (width > gutter) { gutter = width; if (typeof wsp !== 'undefined') wsp._gutterMax = width; } wrap.style.setProperty('--wi-gutter-width', `${gutter}px`); // monotonic across rebuilds too: editor updates never shift text
     mirror.style.width = `${ed.clientWidth}px`;
     mirror.style.transform = `translateY(${-ed.scrollTop}px)`;
     // The textarea's classic scrollbar narrows its client width, but the
