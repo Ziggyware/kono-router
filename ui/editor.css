@@ -103,9 +103,9 @@
    drawn over the code. The custom editor surface shows focus via the
    caret and caret-line instead, so suppress the native outline here. */
 #wsp-ed textarea.wi-ed:focus, #wsp-ed textarea.wi-ed:focus-visible { outline: none !important; }
-#wsp-ed .wi-adorn { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:0; }
+#wsp-ed .wi-adorn { position:absolute; inset:0 0 0 var(--wi-gutter-width); overflow:hidden; pointer-events:none; z-index:0; }
 #wsp-ed .wi-adorn[hidden] { display:none; }
-#wsp-ed .wi-caret-line { position:absolute; left:var(--wi-gutter-width); right:0; background:color-mix(in srgb, var(--acc) 10%, transparent); }
+#wsp-ed .wi-caret-line { position:absolute; left:0; right:0; background:color-mix(in srgb, var(--acc) 10%, transparent); }
 #wsp-ed .wi-adorn-moving { position:absolute; left:0; top:0; width:0; height:0; }
 #wsp-ed .wi-indent-guides { position:absolute; left:0; top:0; }
 #wsp-ed .wi-guide { position:absolute; width:1px; background:color-mix(in srgb, var(--dim) 35%, transparent); }

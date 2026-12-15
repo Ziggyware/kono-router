@@ -114,3 +114,13 @@ Deno.test("no bounding box where text/controls touch the edge", async () => {
   assert(/\.composer \.wrapc,[\s\S]*?\{ padding:4px; \}/.test(tail), "remaining boxes keep 4px inset");
   assert(!/padding[^;]*\b([5-9]|\d{2,})px/.test(tail), "inset within 4px cap");
 });
+
+Deno.test("no vertical markers over editor line numbers", async () => {
+  const editor = await read("ui/editor.css");
+  const dash = await read("ui/dashboard.css");
+  // Adornment layer (indent guides, match/diagnostic boxes) is clipped to
+  // the code area right of the gutter, so nothing draws over line numbers.
+  assert(/#wsp-ed \.wi-adorn \{[^}]*inset:0 0 0 var\(--wi-gutter-width\)/.test(editor), "adorn layer starts after gutter");
+  assert(/#wsp-ed \.wi-caret-line \{[^}]*left:0;/.test(editor), "caret line relative to clipped layer");
+  assert(!/\.wi-gutter-bg \{[^}]*border-right/.test(dash), "no vertical gutter border");
+});
