@@ -173,6 +173,9 @@ registerImages();
 
 honoApp.notFound((c) => c.json(routerErrorBody(404, `No route for ${c.req.method} ${c.req.path}`, "not_found"), 404));
 honoApp.onError((err, c) => {
+  if (err instanceof DOMException && (err.name === "TimeoutError" || err.name === "AbortError")) {
+    return c.json(routerErrorBody(504, "Request timed out while waiting on upstream or storage", "timeout"), 504);
+  }
   console.error("unhandled route error:", err);
   return c.json(routerErrorBody(500, "Router internal error — see server logs; retry, and report the call descriptor if it persists", "router_internal"), 500);
 });

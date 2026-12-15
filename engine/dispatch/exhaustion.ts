@@ -65,7 +65,7 @@ export function attemptRecord(
     kind: f.kind,
     status: f.status,
     tested_at: testedAt && !Number.isNaN(Date.parse(testedAt)) ? testedAt : new Date().toISOString(),
-    detail: f.detail.slice(0, 120),
+    detail: (typeof f.detail === "string" ? f.detail : "").slice(0, 120),
     ...(tier !== undefined ? { tier } : {}),
   };
 }
