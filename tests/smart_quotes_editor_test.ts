@@ -43,11 +43,13 @@ Deno.test("error list items align left", async () => {
 
 Deno.test("editor highlight layer pinned, never white/blank", async () => {
   const css = await read("ui/editor.css");
-  assertEq(css.includes("#wsp-ed .wi-hl-wrap, #wsp-ed .wi-hl, #wsp-ed .wi-gutter-bg"), true);
+  assertEq(css.includes("#wsp-ed, #wsp-ed .wi-hl-wrap, #wsp-ed .wi-hl, #wsp-ed .wi-gutter-bg"), true);
   assertEq(css.includes("background-color:var(--editor-bg,#0a1120) !important;"), true);
   assertEq(css.includes("#wsp-ed .wi-hl code, #wsp-ed .wi-hl span { background-color:transparent !important; }"), true);
   const adorn = await read("ui/editor-adorn.js");
   assertEq(adorn.includes("code.textContent = ed.value"), true, "highlight failure falls back to plain text");
+  assertEq(adorn.includes("code.style.transform"), true, "highlight transform-synced like mirror");
+  assertEq(adorn.includes("pre.scrollTop ="), false, "highlight pre never scrolls (blank lower tiles)");
 });
 
 Deno.test("repeated input types use customized custom control wrapper", async () => {

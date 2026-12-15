@@ -168,8 +168,8 @@ function editorAdornAttach(ed, path) {
         range.setEnd(node, b - base);
         for (const r of range.getClientRects()) {
           rects.push({
-            x: r.left - preRect.left + pre.scrollLeft,
-            y: r.top - preRect.top + pre.scrollTop,
+            x: r.left - preRect.left + ed.scrollLeft,
+            y: r.top - preRect.top + ed.scrollTop,
             w: Math.max(1, r.width), h: r.height,
           });
         }
@@ -188,7 +188,7 @@ function editorAdornAttach(ed, path) {
           range.setStart(node, Math.min(start - b2, len));
           range.setEnd(node, Math.min(start - b2, len));
           for (const r of range.getClientRects()) {
-            rects.push({ x: r.left - preRect.left + pre.scrollLeft, y: r.top - preRect.top + pre.scrollTop, w: Math.max(2, r.width), h: r.height });
+            rects.push({ x: r.left - preRect.left + ed.scrollLeft, y: r.top - preRect.top + ed.scrollTop, w: Math.max(2, r.width), h: r.height });
           }
           break;
         }
@@ -378,9 +378,13 @@ function editorAdornAttach(ed, path) {
       textNode.replaceWith(frag);
     }
   };
+  // Transform-sync, never pre.scroll*: the highlight <pre> is overflow
+  // hidden and its code translates exactly like the line mirror, so the
+  // two layers cannot desync or blank lower paint tiles.
+  const syncHl = () => { if (code) code.style.transform = `translate(${-ed.scrollLeft}px, ${-ed.scrollTop}px)`; };
   const highlight = () => {
     if (disposed || !ed.isConnected) return;
-    if (source === ed.value) { pre.scrollTop = ed.scrollTop; pre.scrollLeft = ed.scrollLeft; return; }
+    if (source === ed.value) { syncHl(); return; }
     source = ed.value;
     const _lang = langOf(path); pre.dataset.lang = _lang;
     try {
@@ -393,17 +397,13 @@ function editorAdornAttach(ed, path) {
     }
     try { applyRainbow(); } catch { /* rainbow is decoration only */ }
     rebuildNodes();
-    pre.scrollTop = ed.scrollTop; pre.scrollLeft = ed.scrollLeft;
-    // Re-assert after layout: a long line (cut off at the right) or a
-    // scroll during paint left the layer offset, blanking later lines.
-    requestAnimationFrame(() => {
-      if (!disposed && ed.isConnected) { pre.scrollTop = ed.scrollTop; pre.scrollLeft = ed.scrollLeft; }
-    });
+    syncHl();
+    requestAnimationFrame(() => { if (!disposed && ed.isConnected) syncHl(); });
     clearTimeout(debounce);
     debounce = setTimeout(redecorate, 120);
   };
   const onScroll = () => {
-    pre.scrollTop = ed.scrollTop; pre.scrollLeft = ed.scrollLeft;
+    syncHl();
     updateMoving(); updateCaretLine();
     // Guides are culled to the viewport; rebuild (debounced) for the new range.
     clearTimeout(debounce);

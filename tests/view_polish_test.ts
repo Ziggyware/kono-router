@@ -264,11 +264,11 @@ Deno.test("no border/outline/shadow-ring over 1px in loaded styles", async () =>
 Deno.test("editor background clipped to editor viewport", async () => {
   const css = await read("ui/editor.css");
   assert(
-    /#wsp-ed \{\s*position:relative; overflow:hidden; contain:layout paint;/.test(css),
+    /#wsp-ed \{\s*position:relative; overflow:hidden;/.test(css),
     "pane clips",
   );
   assert(
-    /#wsp-ed \.wi-hl-wrap \{\s*overflow:hidden; contain:layout paint;[\s\S]*?min-height:0;/.test(css),
+    /#wsp-ed \.wi-hl-wrap \{\s*overflow:hidden;[\s\S]*?min-height:0;/.test(css),
     "wrap clips and can shrink below 120px",
   );
   assert(

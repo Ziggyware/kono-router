@@ -65,7 +65,12 @@
   white-space:pre-wrap !important; overflow-wrap:anywhere; word-break:break-word;
 }
 #wsp-ed textarea.wi-ed, #wsp-ed pre.wi-hl { scrollbar-gutter:stable; scrollbar-width:thin; }
-#wsp-ed .wi-hl-wrap:not(.wrap) pre.wi-hl { overflow:auto; scrollbar-color:transparent transparent; }
+/* Highlight layer never scrolls itself: code is transform-synced to the
+   textarea (like the line mirror). A scrollable <pre> under paint
+   containment blanked its lower tiles white in Chrome while the mirror
+   numbers kept painting — code gone, numbers visible. */
+#wsp-ed .wi-hl-wrap pre.wi-hl { overflow:hidden; }
+#wsp-ed .wi-hl code { display:block; width:max-content; min-width:100%; will-change:transform; }
 #wsp-ed pre.wi-hl::-webkit-scrollbar { width:12px; height:12px; }
 #wsp-ed pre.wi-hl::-webkit-scrollbar-thumb, #wsp-ed pre.wi-hl::-webkit-scrollbar-track { background:transparent; }
 #wsp-ed .wi-hl code { font:inherit !important; letter-spacing:inherit !important; word-spacing:inherit !important; }
@@ -166,11 +171,11 @@ textarea.wi-ctx-pressing { -webkit-user-select:none; user-select:none; -webkit-t
 .wsp-clibar .cli-out { color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:40%; }
 
 #wsp-ed {
-  position:relative; overflow:hidden; contain:layout paint;
+  position:relative; overflow:hidden;
   min-width:0; min-height:0; max-width:100%; max-height:100%;
 }
 #wsp-ed .wi-hl-wrap {
-  overflow:hidden; contain:layout paint;
+  overflow:hidden;
   flex:1 1 auto; min-width:0; min-height:0;
   max-width:100%; max-height:100%;
 }
@@ -225,7 +230,7 @@ textarea.wi-ctx-pressing { -webkit-user-select:none; user-select:none; -webkit-t
    editor palette (not the interface background) and every token span
    is transparent so no blanket [class] repaint can paint white boxes
    over the code. Textarea stays transparent over it. */
-#wsp-ed .wi-hl-wrap, #wsp-ed .wi-hl, #wsp-ed .wi-gutter-bg {
+#wsp-ed, #wsp-ed .wi-hl-wrap, #wsp-ed .wi-hl, #wsp-ed .wi-gutter-bg {
   background-color:var(--editor-bg,#0a1120) !important;
   color:var(--editor-fg,#e6edf3) !important;
 }
