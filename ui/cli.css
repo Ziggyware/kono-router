@@ -210,3 +210,5 @@ header, .topbar, nav { background:#0a1120 !important; color:#e6edf3 !important; 
 header *, .topbar * { color:#e6edf3 !important; }
 * { background-color:transparent; }
 html, body { background:#0a1120 !important; }
+textarea { resize:vertical; }
+[aria-label*="Expand editor"] { display:none !important; }

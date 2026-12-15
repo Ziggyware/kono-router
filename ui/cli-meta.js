@@ -131,3 +131,9 @@ document.addEventListener("keydown", (e) => {
     document.querySelector("#tp-admin-save, [id*='save']")?.click();
   }
 });
+document.addEventListener("input", (e) => {
+  if (e.target.tagName === "TEXTAREA") {
+    e.target.style.height = "auto";
+    e.target.style.height = Math.min(e.target.scrollHeight, innerHeight * 0.6) + "px";
+  }
+});
