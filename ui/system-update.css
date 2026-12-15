@@ -1,0 +1,25 @@
+/* System-update overlay (ui/system-update.js). Edge rules: 1px border,
+   <=4px padding/margin, card inset from viewport edges. */
+#system-update-overlay {
+  position:fixed; inset:0; z-index:9999; display:flex;
+  align-items:center; justify-content:center;
+  background:color-mix(in srgb, var(--ui-bg, #0a1120) 82%, transparent);
+}
+#system-update-overlay .su-card {
+  border:1px solid var(--ui-border, #334); border-radius:4px;
+  background:var(--ui-surface, #101a2e); color:var(--ui-text, #e8eef8);
+  padding:4px; margin:4px; text-align:center; max-width:min(420px, calc(100vw - 8px));
+}
+#system-update-overlay .su-title { font-size:18px; font-weight:600; padding:4px; }
+#system-update-overlay .su-sub { color:var(--ui-muted, #9fb0c8); padding:4px; }
+#system-update-overlay .su-spin {
+  width:28px; height:28px; margin:4px auto; border-radius:50%;
+  border:1px solid var(--ui-border, #334); border-top-color:var(--ui-accent, #4da3ff);
+  animation:su-spin 0.9s linear infinite;
+}
+@keyframes su-spin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  #system-update-overlay .su-spin { animation:none; }
+}
+.providers-tested { margin:0; padding:0 0 0 4px; list-style:none; }
+.providers-tested li { padding:0; margin:0; }

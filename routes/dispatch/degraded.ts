@@ -1,7 +1,7 @@
 import { classifyFailure, failureAdvice, sanitizeUpstreamError } from "../../engine/dispatch.ts";
 import { SSE_HEADERS } from "../../state.ts";
 import type { Context } from "hono";
-import { summarizeAttempts, type ProviderAttempt } from "../../engine/dispatch/exhaustion.ts";
+import { formatAttempts, type ProviderAttempt } from "../../engine/dispatch/exhaustion.ts";
 
 /** Dominant failure class across every provider attempted — the
  *  aggregate exhaustion message itself classifies as generic upstream,
@@ -25,7 +25,7 @@ export function degradationMessage(
   const cleanErr = sanitizeUpstreamError(lastErr, 200);
   const tail = cleanErr ? ` Cause: ${cleanErr}.` : "";
   const tried = providerAttempts?.length
-    ? ` Providers tried: ${summarizeAttempts(providerAttempts)}.`
+    ? `\nProviders tested (${providerAttempts.length}):\n${formatAttempts(providerAttempts)}`
     : "";
   return `[kono-router] Every provider was tried and none returned a valid completion for this request ` +
     `(${attempts} dispatch attempts across ${endpoints} configured endpoints).${tail}${tried} ` +

@@ -99,7 +99,8 @@ test("all fail — one structured exhaustion error naming every provider + class
   for (const [i, [kind]] of CLASS_ERRORS.entries()) {
     assert(err.attempts[i].providerId === `prov${i}`);
     assert(err.attempts[i].kind === kind, `attempt ${i} kind ${err.attempts[i].kind} want ${kind}`);
-    assert(err.message.includes(`prov${i} (${kind})`), `message must name prov${i} (${kind}): ${err.message}`);
+    assert(err.message.includes(`- prov${i}/m1: ${kind}`), `message must name prov${i} ${kind}: ${err.message}`);
+    assert(!Number.isNaN(Date.parse(err.attempts[i].tested_at)), "attempt carries test date/time");
   }
   assert(err.message.startsWith("PROVIDERS_EXHAUSTED:"));
   assert(err.toJSON().providers_tried.length === providers.length);
@@ -160,15 +161,17 @@ test("mid-stream death: pre-commit failover, post-commit resume, every class", (
 
 test("exhaustion error frame carries provider_attempts + exhausted flag", () => {
   const err = new ProvidersExhaustedError([
-    { providerId: "a", tupleId: "a::m", kind: "rate_limit", status: 429, detail: "quota" },
-    { providerId: "b", tupleId: "b::m", kind: "auth", status: 401, detail: "bad key" },
+    { providerId: "a", tupleId: "a::m", kind: "rate_limit", status: 429, tested_at: "2026-12-15T06:00:00.000Z", detail: "quota" },
+    { providerId: "b", tupleId: "b::m", kind: "auth", status: 401, tested_at: "2026-12-15T06:00:01.000Z", detail: "bad key" },
   ]);
   const frame = enrichedErrorFrame(err, { attempts: 2 });
   const j = JSON.parse(frame.replace(/^data: /, ""));
   assert(j.error.exhausted === true);
   assert(j.error.provider_attempts.length === 2);
   assert(j.error.provider_attempts[1].providerId === "b");
-  assert(j.error.message.includes("a (rate_limit)"), j.error.message);
+  assert(j.error.message.includes("- a: rate_limit (HTTP 429) — tested 2026-12-15T06:00:00.000Z"), j.error.message);
+  assert(j.error.message.includes("- b: auth (HTTP 401) — tested 2026-12-15T06:00:01.000Z"), j.error.message);
+  assert(j.error.provider_attempts[0].tested_at === "2026-12-15T06:00:00.000Z");
 });
 
 const jsdom = loadJsdom();

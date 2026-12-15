@@ -43,6 +43,8 @@ export interface StreamAttemptEvent {
   descriptor: string;
   /** Failure class for failed/lost rows (rate_limit, wrong_shape, …). */
   kind?: string;
+  /** ISO date/time this attempt reached its reported state. */
+  tested_at?: string;
   [key: string]: unknown;
 }
 
@@ -103,6 +105,7 @@ export class StreamAttemptTracker {
       head: this.head,
       tail: this.tail,
       descriptor: this.descriptor,
+      tested_at: new Date().toISOString(),
       ...(kind ? { kind } : {}),
     };
   }
@@ -133,6 +136,7 @@ export function hedgeAttemptPayload(input: {
     head: "",
     tail: "",
     descriptor: input.descriptor,
+    tested_at: new Date().toISOString(),
     ...(input.kind ? { kind: input.kind } : {}),
   };
 }

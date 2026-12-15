@@ -63,6 +63,7 @@ function konoHealthClient(fetchFn, nowFn, isHiddenFn) {
         nextAllowedAt = 0;
         lastError = null;
         globalThis.konoBreaker?.noteSuccess();
+        globalThis.konoSystemUpdate?.noteHealth(data);
         return data;
       } catch (e) {
         failures++;
@@ -71,8 +72,10 @@ function konoHealthClient(fetchFn, nowFn, isHiddenFn) {
         if (e?.status === 429) backoff = Math.max(backoff, 60000);
         if (e?.retryAfterSec) backoff = Math.max(backoff, Math.min(120000, e.retryAfterSec * 1000));
         nextAllowedAt = now() + backoff;
-        if (!e?.status || [408, 425, 429, 500, 502, 503, 504].includes(e.status))
+        if (!e?.status || [408, 425, 429, 500, 502, 503, 504].includes(e.status)) {
           globalThis.konoBreaker?.noteFailure({ status: e?.status ?? 0, retryAfterSec: e?.retryAfterSec ?? 0 });
+          globalThis.konoSystemUpdate?.noteHealthFailure(e);
+        }
         if (cache && !force) return cache.data;
         throw e;
       } finally {

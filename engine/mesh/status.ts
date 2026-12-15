@@ -17,6 +17,10 @@ import { responseCacheStatus } from "../response-cache.ts";
  * full ~20 KB rankings document. Carries exactly what the ping reads
  * (endpoint count, admin-guard state); full payload stays at /health.
  */
+/** Process boot identity: changes on every deploy/restart, so the
+ *  client can tell "system updated, reload" from a transient blip. */
+export const BOOT_ID = `${new Date().toISOString()}#${Math.random().toString(36).slice(2, 10)}`;
+
 export async function buildHealthLite(): Promise<Json> {
   maybeUnloadEmbedder(unloadNeuralEmbed); // shed ONNX resident under pressure
   await warmAdminPassword();
@@ -26,6 +30,7 @@ export async function buildHealthLite(): Promise<Json> {
   }));
   return {
     ok: true,
+    boot_id: BOOT_ID,
     engine: "kono-sovereign-v6-asck2-toolbox",
     security: {
       auth_enabled: Boolean(Deno.env.get("ROUTER_API_KEY")),

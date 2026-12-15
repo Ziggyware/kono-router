@@ -106,7 +106,9 @@ function paint(el, m, i) {
   paintTextView(el, m, k, live);
   if (showNotice) {
     // Router status notices are rendered as escaped diagnostics, never markdown/HTML answers.
-    mdEl.innerHTML = `<div class="degraded-note">${esc(k.degradedNote)}</div>`;
+    const note = k.errorInfo?.providerAttempts?.length
+      ? k.degradedNote.split(/\nProviders tested/)[0] : k.degradedNote;
+    mdEl.innerHTML = `<div class="degraded-note">${esc(note)}</div>`;
   } else {
     renderMd(mdEl, textOf(m.content), !live);
   }
@@ -196,6 +198,14 @@ function errorBlockHtml(k) {
   if (k.total) rows.push(["Wall time", esc(ms(k.total))]);
   const errText = info.message || (typeof k.error === "string" ? k.error : "");
   if (errText) rows.push(["Error", esc(errText.slice(0, 300))]);
+  // All providers fail: list every provider tested with its status and
+  // the date/time it was tested (server-stamped tested_at).
+  const tested = Array.isArray(info.providerAttempts) ? info.providerAttempts : [];
+  if (tested.length) {
+    const fmtWhen = (v) => { const d = new Date(v); return Number.isNaN(d.getTime()) ? String(v ?? "") : d.toLocaleString(); };
+    rows.push([`Providers tested (${tested.length})`,
+      `<ul class="providers-tested">${tested.map((a) => `<li>${esc(a.providerId ?? a.provider ?? "?")}${a.modelId ? `/${esc(a.modelId)}` : ""}: ${esc(a.kind ?? a.state ?? "failed")}${a.status ? ` (HTTP ${esc(a.status)})` : ""} — tested ${esc(fmtWhen(a.tested_at))}</li>`).join("")}</ul>`]);
+  }
   const parked = Boolean(k.parkedResume?.runId);
   const canResume = Boolean((k.runId && k.checkpointSeq) || parked);
   rows.push(["Saved", parked ? "Checkpoint saved — this run is parked, waiting to resume. Resume continues from the last tool round, no replay." : canResume ? `Checkpoint saved (seq ${k.checkpointSeq}) — Resume continues from the last tool round, no replay.` : k.degraded ? "Nothing was added to chat history." : k.partial ? "Partial reply kept on screen, excluded from future model context." : "Nothing was saved to chat history."]);

@@ -659,3 +659,52 @@ html[data-ui-theme] #wsp :is(button,select,input):not(.wsp-ed *) { border:0; }
 html[data-ui-theme] .wsp-files-bar .wsp-fsearch { border:0; border-radius:0; }
 html[data-ui-theme] .side .sheet-b { padding:0; }
 html[data-ui-theme] .setgroup { border:0; border-radius:0; margin-left:0; margin-right:0; }
+
+/* Edge rules, rest of app (all views): media / tools / traces,
+   dialogs, sheets, drawers, palette. Same rules as chat/workspace:
+   1px borders max (guard above), spacing capped at four px,
+   no bounding box where text/controls touch the edge, and a border
+   that would sit <10px from its container edge is removed with the
+   item extended flush to that edge. View containers therefore pad 0
+   and their sections/cards/rows run full width borderless;
+   separation is background + 1px row dividers. Form controls keep
+   only a 1px underline (chevron fields already underline-only). */
+html[data-ui-theme] :is(#v-media,#v-tools,#v-traces) { padding:0; }
+html[data-ui-theme] :is(#v-media,#v-tools,#v-traces) > * {
+  margin-left:0; margin-right:0; max-width:none;
+}
+html[data-ui-theme] :is(#v-media,#v-tools,#v-traces)
+  :is(.view-heading,.tp-wrap,.tp-top,.examples-card,.fold-box,.trx,.trx-top,.card,.panel,.tile) {
+  border:0; border-radius:0; width:100%;
+}
+html[data-ui-theme] :is(#v-media,#v-tools,#v-traces) .view-heading { padding:4px; }
+html[data-ui-theme] .gallery { padding:0; }
+html[data-ui-theme] .gallery figure { border:0; border-radius:0; margin:0; }
+html[data-ui-theme] .gallery figcaption { padding:4px; }
+/* Controls in every view: no box touching text; underline affordance. */
+html[data-ui-theme] :is(#v-media,#v-tools,#v-traces) :is(button,.btn) { border:0; border-radius:0; }
+html[data-ui-theme] :is(#v-media,#v-tools,#v-traces)
+  :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),textarea) {
+  border:0; border-bottom:1px solid var(--ui-border); border-radius:0;
+}
+html[data-ui-theme] :is(#v-media,#v-tools,#v-traces)
+  :is(input,textarea):focus { border-bottom-color:var(--ui-accent); outline:0; }
+/* Tables everywhere: row divider only, no cell grid boxes. */
+html[data-ui-theme] :is(th,td) {
+  border-top:0; border-left:0; border-right:0;
+  border-bottom:1px solid var(--ui-border); padding:4px;
+}
+/* Dialogs / sheets / drawers / palette: flush inner groups. */
+html[data-ui-theme] :is(dialog,.sheet,#pal .p) { padding:0; }
+html[data-ui-theme] :is(dialog,.sheet) :is(form,.sheet-b,.sheet-h) { padding:4px; }
+html[data-ui-theme] :is(dialog,.sheet,#pal)
+  :is(.setgroup,.card,.panel,.fold-box) {
+  border:0; border-radius:0; margin-left:0; margin-right:0; width:100%;
+}
+html[data-ui-theme] :is(dialog,.sheet) :is(button,.btn) { border:0; border-radius:0; }
+html[data-ui-theme] :is(dialog,.sheet)
+  :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),textarea) {
+  border:0; border-bottom:1px solid var(--ui-border); border-radius:0;
+}
+html[data-ui-theme] #pal ul { padding:0; }
+html[data-ui-theme] #pal li { border:0; border-radius:0; padding:4px; }

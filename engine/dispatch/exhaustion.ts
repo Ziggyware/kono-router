@@ -21,6 +21,8 @@ export interface ProviderAttempt {
   modelId?: string;
   kind: UpstreamFailureKind;
   status: number;
+  /** ISO date/time this provider attempt was tested (failed). */
+  tested_at: string;
   detail: string;
   tier?: number;
 }
@@ -53,6 +55,7 @@ export function attemptRecord(
   cand: { providerId: string; tupleId: string; modelId?: string },
   cause: unknown,
   tier?: number,
+  testedAt?: string,
 ): ProviderAttempt {
   const f = classifyFailure(cause);
   return {
@@ -61,6 +64,7 @@ export function attemptRecord(
     ...(cand.modelId ? { modelId: cand.modelId } : {}),
     kind: f.kind,
     status: f.status,
+    tested_at: testedAt && !Number.isNaN(Date.parse(testedAt)) ? testedAt : new Date().toISOString(),
     detail: f.detail.slice(0, 160),
     ...(tier !== undefined ? { tier } : {}),
   };
@@ -72,7 +76,7 @@ export function attemptsFromError(e: unknown, tier?: number): ProviderAttempt[] 
   if (!Array.isArray(list)) return [];
   const out: ProviderAttempt[] = [];
   for (const item of list) {
-    const t = item as { tupleId?: unknown; providerId?: unknown; modelId?: unknown; cause?: unknown };
+    const t = item as { tupleId?: unknown; providerId?: unknown; modelId?: unknown; cause?: unknown; tested_at?: unknown };
     if (typeof t?.tupleId !== "string") continue;
     const providerId = typeof t.providerId === "string" && t.providerId
       ? t.providerId
@@ -81,6 +85,7 @@ export function attemptsFromError(e: unknown, tier?: number): ProviderAttempt[] 
       { providerId, tupleId: t.tupleId, modelId: typeof t.modelId === "string" ? t.modelId : undefined },
       t.cause,
       tier,
+      typeof t.tested_at === "string" ? t.tested_at : undefined,
     ));
   }
   return out;
@@ -105,6 +110,15 @@ export function summarizeAttempts(attempts: ProviderAttempt[]): string {
     .join("; ");
 }
 
+/** Every provider tested, one line each: provider/model, status
+ *  (failure kind + HTTP status when known), and test date/time. */
+export function formatAttempts(attempts: ProviderAttempt[]): string {
+  return attempts.map((a) =>
+    `- ${a.providerId}${a.modelId ? `/${a.modelId}` : ""}: ${a.kind}` +
+    `${a.status ? ` (HTTP ${a.status})` : ""} — tested ${a.tested_at}`
+  ).join("\n");
+}
+
 export class ProvidersExhaustedError extends Error {
   readonly code = "PROVIDERS_EXHAUSTED";
   readonly attempts: ProviderAttempt[];
@@ -116,7 +130,7 @@ export class ProvidersExhaustedError extends Error {
     super(
       `PROVIDERS_EXHAUSTED: all ${providers.length} provider(s) tried (${attempts.length} attempt(s))` +
       `${opts.deadlineHit ? " before the exhaustion deadline" : ""} and every one failed — ` +
-      `${summarizeAttempts(attempts) || "no attempt recorded"}` +
+      `${attempts.length ? `Providers tested:\n${formatAttempts(attempts)}` : "no attempt recorded"}` +
       `${untried.length ? `; not reached before deadline: ${untried.join(", ")}` : ""}`,
     );
     this.name = "ProvidersExhaustedError";

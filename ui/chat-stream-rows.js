@@ -72,6 +72,8 @@ const StreamRows = (() => {
     row.round = frame.round ?? row.round ?? 0;
     row.descriptor = frame.descriptor ?? row.descriptor ?? "chat";
     if (frame.kind) row.kind = frame.kind;
+    if (frame.tested_at) row.testedAt = frame.tested_at;
+    else if (isFailure(row)) row.testedAt ??= new Date().toISOString();
     if ((frame.chars ?? 0) >= (row.chars ?? 0)) {
       row.chars = frame.chars ?? row.chars;
       if (frame.head) row.head = String(frame.head).slice(0, 8);
@@ -143,10 +145,11 @@ const StreamRows = (() => {
     setSpan(node.querySelector(".sr-tail"), row.tail ?? "", true);
     setSpan(node.querySelector(".sr-name"), `${relativePath}${name}`);
     setSpan(node.querySelector(".sr-count"), `:(${row.chars ?? 0})`, (row.chars ?? 0) > 0);
+    const when = row.testedAt ? ` — tested ${new Date(row.testedAt).toLocaleString()}` : "";
     const outcome = row.state === "winner" ? " ✓"
-      : row.state === "failed" ? ` ✗ ${row.kind || "failed"}`
-      : row.state === "lost" ? ` ✗ ${row.kind || "aborted"}`
-      : row.state === "aborted" ? " ✗ aborted" : "";
+      : row.state === "failed" ? ` ✗ ${row.kind || "failed"}${when}`
+      : row.state === "lost" ? ` ✗ ${row.kind || "aborted"}${when}`
+      : row.state === "aborted" ? ` ✗ aborted${when}` : "";
     setSpan(node.querySelector(".sr-outcome"), outcome);
     return node;
   }
@@ -170,7 +173,8 @@ const StreamRows = (() => {
     const signal = live.find((r) => r.state === "winner")
       ?? [...live].sort((a, b) => (b.chars ?? 0) - (a.chars ?? 0))[0]
       ?? null;
-    const expanded = box.dataset.srExpanded === "1";
+    // All providers failed: display every provider tested, no tap needed.
+    const expanded = box.dataset.srExpanded === "1" || (!signal && failures.length > 0);
     const visible = new Set();
     if (signal) visible.add(paintRow(box, signal, m, k).dataset.sr);
     // Collapsed failure summary (expandable). Only when failures exist

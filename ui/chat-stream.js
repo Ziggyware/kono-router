@@ -47,7 +47,7 @@ for await (const { data, comment } of sse(res, signal)) {
     k.endpoints = j.kono?.endpoints_available ?? k.endpoints;
     k.errorInfo = errorFrameInfo(j);
     const notice = j.choices?.[0]?.delta?.content;
-    if (notice) k.degradedNote = cleanErrorText((k.degradedNote ?? "") + notice, 700);
+    if (notice) k.degradedNote = cleanErrorText((k.degradedNote ?? "") + notice, 20000);
     if (j.choices?.[0]?.finish_reason) k.finish = j.choices[0].finish_reason;
     repaint();
     continue;

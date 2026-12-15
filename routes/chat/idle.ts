@@ -77,7 +77,7 @@ export function enrichChatError(e: unknown, ctx: ChatErrorContext = {}): Enriche
   const providerAttempts = ctx.providerAttempts ??
     (isProvidersExhausted(e) ? e.attempts : []);
   const attempts = ctx.attempts ?? (providerAttempts.length || 0);
-  const detail = sanitizeUpstreamError(errTextOf(e), 200) || f.detail;
+  const detail = sanitizeUpstreamError(errTextOf(e), isProvidersExhausted(e) ? 20000 : 200) || f.detail;
   // The original error text leads so downstream classification (which keys
   // on prefixes like TIMEOUT_ / HTTP_429) still sees it; the routing facts
   // follow in brackets, in the message text itself, because the shipped UI

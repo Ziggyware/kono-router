@@ -243,7 +243,7 @@ async function complete(resumeRunId = null) {
       Object.assign(k, { ttft: j.telemetry?.observed_ttft_ms, finish: j.choices?.[0]?.finish_reason, tuple: j.kono?.tuple_id, provider: j.provider, degraded, attempts: j.kono?.attempts ?? j.kono?.endpoints_attempted, rounds: j.kono?.tool_rounds, executed: j.kono?.tools_executed });
       if (degraded) {
         // Degraded body is a status notice, never a model answer: keep out of m.content.
-        k.degradedNote = cleanErrorText(msg.content, 700);
+        k.degradedNote = cleanErrorText(msg.content, 20000);
         k.failureKind = j.kono?.failure_kind ?? k.failureKind;
         k.retryAfterSec = j.kono?.retry_after_sec ?? k.retryAfterSec;
         k.endpoints = j.kono?.endpoints_available ?? k.endpoints;
@@ -362,8 +362,9 @@ async function complete(resumeRunId = null) {
     k.partial = Boolean(textOf(m.content).trim() || m.tool_calls?.length);
     // Only a real Stop press is "stopped"; transport aborts are failures.
     const aborted = controller.signal.aborted || e?.name === "AbortError";
+    if (aborted && !userStopped) globalThis.konoSystemUpdate?.responseCut();
     const message = userStopped ? "stopped"
-      : aborted ? "Connection to the router was lost while streaming — the stream was cut before completion, not stopped by you. Retry to continue."
+      : aborted ? "System is updating — this page will reload when the update completes."
       : (e?.message || "Chat request failed");
     if (chatDeadlineError(message) && message !== "stopped") {
       k.timeoutHelp = 'The server run wall budget ended this reply (KONO_RUN_WALL_BUDGET_MS). It usually continues on its own — see "Auto-continue after the answer is cut short" in Settings. The budget lives on the server, not in this browser.';

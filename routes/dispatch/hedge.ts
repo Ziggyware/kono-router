@@ -168,7 +168,7 @@ export async function hedgedDispatch(
   // hedging reorders launches, it never truncates the candidate list.
   const topK = governedTopK(policy.burst ? policy.maxInflight : Math.min(hedgeTopK(), policy.maxInflight));
   let launched = 0;
-  const attemptErrs: Array<{ tupleId: string; providerId: string; modelId: string; cause: unknown }> = [];
+  const attemptErrs: Array<{ tupleId: string; providerId: string; modelId: string; cause: unknown; tested_at: string }> = [];
   let settled = false;
   let hedgeTimer: ReturnType<typeof setTimeout> | undefined;
   let hedgeDelay = policy.hedgeMinMs;
@@ -307,7 +307,7 @@ export async function hedgedDispatch(
           }
           const cause = ctrl.signal.aborted ? ctrl.signal.reason : err;
           emitAttempt(cand, "failed", classifyFailure(cause).kind);
-          attemptErrs.push({ tupleId: cand.tupleId, providerId: cand.providerId, modelId: cand.modelId, cause });
+          attemptErrs.push({ tupleId: cand.tupleId, providerId: cand.providerId, modelId: cand.modelId, cause, tested_at: new Date().toISOString() });
           attempt.end("error", {
             outcome: /TIMEOUT/.test(errText(cause)) ? "timeout" : "failed",
             error: errText(cause).slice(0, 200),
