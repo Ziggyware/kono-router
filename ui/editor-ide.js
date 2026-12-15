@@ -27,20 +27,68 @@ function editorIdeAttach(ed, path, opts = {}) {
 
   const savedContent = () => opts.savedContent?.() ?? "";
   const lineHeight = () => parseFloat(getComputedStyle(ed).lineHeight) || 18;
+  let cachedCharWidth = 0, cachedFont = "";
   const charWidth = () => {
-    const c = document.createElement("canvas").getContext("2d");
     const st = getComputedStyle(ed);
-    c.font = `${st.fontSize} ${st.fontFamily}`;
-    return c.measureText("0").width || 8;
+    const font = `${st.fontStyle} ${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;
+    if (font === cachedFont && cachedCharWidth) return cachedCharWidth;
+    const c = document.createElement("canvas").getContext("2d");
+    c.font = font;
+    cachedFont = font;
+    return (cachedCharWidth = c.measureText("0").width || 8);
   };
   const gutterWidth = () => parseFloat(getComputedStyle(wrap).getPropertyValue("--wi-gutter-width")) || 40;
+  // Exact caret position from the highlight layer's own glyph rects:
+  // char-count math drifts on tabs (tab stops), wide glyphs and wrapped
+  // lines. Falls back to tab-expanded char math when the highlight DOM
+  // is unavailable or its text no longer matches the buffer.
+  const glyphXY = (offset) => {
+    const code = wrap.querySelector?.(".wi-hl code");
+    if (!code || !code.textContent.startsWith(ed.value)) return null;
+    const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+    let node, base = 0, prev = null;
+    while ((node = walker.nextNode())) {
+      const len = node.textContent.length;
+      if (offset <= base + len) {
+        const at = Math.min(offset - base, len);
+        const range = document.createRange();
+        range.setStart(node, at); range.setEnd(node, at);
+        let r = range.getClientRects()[0];
+        if (!r && at > 0) { // EOF/newline: use previous glyph's right edge
+          range.setStart(node, at - 1); range.setEnd(node, at);
+          const p = range.getClientRects()[0];
+          if (p) r = { left: p.right, top: p.top };
+        }
+        if (!r && prev) r = prev;
+        if (!r) return null;
+        const wr = wrap.getBoundingClientRect();
+        return { x: r.left - wr.left, y: r.top - wr.top };
+      }
+      if (len) {
+        const range = document.createRange();
+        range.setStart(node, len - 1); range.setEnd(node, len);
+        const p = range.getClientRects()[0];
+        if (p) prev = { left: p.right, top: p.top };
+      }
+      base += len;
+    }
+    if (!prev) return null;
+    const wr = wrap.getBoundingClientRect();
+    return { x: prev.left - wr.left, y: prev.top - wr.top };
+  };
   const offsetToXY = (offset) => {
     const before = ed.value.slice(0, offset);
     const line = before.split("\n").length - 1;
     const col = offset - (before.lastIndexOf("\n") + 1);
+    const exact = glyphXY(offset);
+    if (exact) return { ...exact, line, col };
     const st = getComputedStyle(ed);
+    const tabSize = Math.max(1, parseInt(st.tabSize) || 2);
+    let visualCol = 0;
+    for (const ch of before.slice(before.lastIndexOf("\n") + 1))
+      visualCol += ch === "\t" ? tabSize - (visualCol % tabSize) : 1;
     return {
-      x: gutterWidth() + (parseFloat(st.paddingLeft) || 4) + col * charWidth() - ed.scrollLeft,
+      x: gutterWidth() + (parseFloat(st.paddingLeft) || 4) + visualCol * charWidth() - ed.scrollLeft,
       y: (parseFloat(st.paddingTop) || 4) + line * lineHeight() - ed.scrollTop,
       line, col,
     };
@@ -99,7 +147,8 @@ function editorIdeAttach(ed, path, opts = {}) {
     sticky.style.left = `${gutterWidth()}px`;
     sticky.innerHTML = scopes.map((s) => `<button type="button" class="ide-sticky-line" data-line="${s.line}">${s.text.replace(/</g, "&lt;")}</button>`).join("");
     // Word / selection stats.
-    const words = (ed.value.match(/[\p{L}\p{N}_$]+/gu) || []).length;
+    if (render._wordsFor !== ed.value.length) { render._words = (ed.value.match(/[\p{L}\p{N}_$]+/gu) || []).length; render._wordsFor = ed.value.length; }
+    const words = render._words;
     const sel = ed.selectionEnd - ed.selectionStart;
     const multi = extraCursors.length ? ` · ${extraCursors.length + 1} cursors` : column ? ` · column ×${allRanges().length}` : "";
     stats.textContent = `${words} words${sel ? ` · ${sel} selected` : ""}${multi}`;
@@ -116,8 +165,8 @@ function editorIdeAttach(ed, path, opts = {}) {
 
   const showPopup = (html, x, y) => {
     popup.innerHTML = html; popup.hidden = false;
-    popup.style.left = `${Math.max(4, Math.min(x, wrap.clientWidth - 340))}px`;
-    popup.style.top = `${Math.max(4, y)}px`;
+    popup.style.left = `${Math.max(4, Math.min(x, wrap.clientWidth - Math.min(340, wrap.clientWidth - 8)))}px`;
+    popup.style.top = `${Math.max(4, Math.min(y, Math.max(4, wrap.clientHeight - 120)))}px`;
   };
   const hidePopup = () => { popup.hidden = true; };
   const wordAt = (offset) => {
@@ -158,7 +207,7 @@ function editorIdeAttach(ed, path, opts = {}) {
     extendColumn, expandSelection, gotoMatchingBracket, toggleBookmark, gotoBookmark,
     offsetToXY, lineHeight, showHover, showSignature, showQuickFixes, compareWithSaved,
     snapshot, restoreSnapshot, deleteLine, copyLine, insertLine, zoomFont, clearMulti,
-    bookmarks, extraCursors, column,
+    bookmarks, extraCursors, column, showPopup, path,
   });
   const insertText = (text) => {
     const s = ed.selectionStart;
@@ -281,15 +330,24 @@ function editorIdeAttach(ed, path, opts = {}) {
     else replaceAll(v.slice(0, ls) + indent + "\n" + v.slice(ls), ls + indent.length);
   }
   function zoomFont(delta) {
-    const cur = parseFloat(localStorage.getItem("kono.editorFontPx") || "") || parseFloat(getComputedStyle(ed).fontSize) || 13;
-    const next = delta === 0 ? 13 : Math.min(28, Math.max(9, cur + delta));
-    try { localStorage.setItem("kono.editorFontPx", String(next)); } catch { /* ignore */ }
-    for (const el of wrap.querySelectorAll("textarea.wi-ed, .wi-hl, .wi-line-mirror")) el.style.fontSize = `${next}px`;
+    // Drive the shared --editor-font-size variable: inline fontSize on
+    // the layers is defeated by the geometry rule's !important pin, so
+    // zoom previously did nothing (and could desync the layers).
+    if (delta === 0) {
+      try { localStorage.removeItem("kono.editorFontPx"); } catch { /* ignore */ }
+      wrap.style.removeProperty("--editor-font-size");
+    } else {
+      const cur = parseFloat(localStorage.getItem("kono.editorFontPx") || "") || parseFloat(getComputedStyle(ed).fontSize) || 12;
+      const next = Math.min(28, Math.max(9, cur + delta));
+      try { localStorage.setItem("kono.editorFontPx", String(next)); } catch { /* ignore */ }
+      wrap.style.setProperty("--editor-font-size", `${next}px`);
+    }
+    cachedCharWidth = 0; cachedFont = "";
     ed.dispatchEvent(new Event("scroll"));
     scheduleRender();
   }
   const savedFont = parseFloat(localStorage.getItem("kono.editorFontPx") || "");
-  if (savedFont) for (const el of wrap.querySelectorAll("textarea.wi-ed, .wi-hl, .wi-line-mirror")) el.style.fontSize = `${savedFont}px`;
+  if (savedFont) wrap.style.setProperty("--editor-font-size", `${savedFont}px`);
 
   const onKeydown = (e) => {
     const mod = e.ctrlKey || e.metaKey;
@@ -357,6 +415,7 @@ function editorIdeAttach(ed, path, opts = {}) {
   };
   const onMouseMove = (e) => {
     clearTimeout(hoverTimer);
+    if (e.buttons || ed.selectionEnd > ed.selectionStart) return hidePopup();
     hoverTimer = setTimeout(() => {
       const rect = ed.getBoundingClientRect();
       const x = e.clientX - rect.left, y = e.clientY - rect.top;

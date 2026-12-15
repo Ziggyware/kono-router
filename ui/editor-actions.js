@@ -76,6 +76,19 @@ function kitSmartActions(ed, path) {
     ["Move line(s) down", true, () => kitMoveLines(ed, 1)],
     ...(globalThis.editorIdeMenuItems?.(ed) ?? []),
   ];
+  const filter = document.createElement("input");
+  filter.type = "search"; filter.className = "wi-smart-filter";
+  filter.placeholder = `Filter ${items.length} actions...`;
+  filter.setAttribute("aria-label", "Filter editor actions");
+  menu.append(filter);
+  filter.addEventListener("input", () => {
+    const q = filter.value.trim().toLowerCase();
+    for (const b of menu.querySelectorAll("button")) b.hidden = !!q && !b.textContent.toLowerCase().includes(q);
+  });
+  filter.addEventListener("keydown", (ev) => {
+    if (ev.key === "ArrowDown") { ev.preventDefault(); menu.querySelector("button:not(:disabled):not([hidden])")?.focus(); }
+    if (ev.key === "Enter") { ev.preventDefault(); menu.querySelector("button:not(:disabled):not([hidden])")?.click(); }
+  });
   let closed = false;
   const close = (restoreFocus = true) => {
     if (closed) return;
@@ -88,9 +101,11 @@ function kitSmartActions(ed, path) {
   };
   const onPointer = (ev) => { if (!menu.contains(ev.target) && ev.target !== trigger) close(true); };
   const onKey = (ev) => {
-    const buttons = [...menu.querySelectorAll("button:not(:disabled)")];
+    const buttons = [...menu.querySelectorAll("button:not(:disabled):not([hidden])")];
     const idx = buttons.indexOf(document.activeElement);
     if (ev.key === "Escape") { ev.preventDefault(); close(true); }
+    else if (ev.key === "Home") { ev.preventDefault(); buttons[0]?.focus(); }
+    else if (ev.key === "End") { ev.preventDefault(); buttons[buttons.length - 1]?.focus(); }
     else if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
       ev.preventDefault();
       const next = buttons[(idx + (ev.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length];
@@ -108,7 +123,7 @@ function kitSmartActions(ed, path) {
   ed.parentElement.append(menu);
   document.addEventListener("pointerdown", onPointer, true);
   document.addEventListener("keydown", onKey, true);
-  menu.querySelector("button:not(:disabled)")?.focus();
+  filter.focus();
   menu._closeSmartMenu = close;
 }
 globalThis.kitSmartActions = kitSmartActions;
