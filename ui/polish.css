@@ -1217,3 +1217,15 @@ html[data-ui-theme] #thread details.rs .rb .code-block {
 }
 html[data-ui-theme] #thread .tl-rich .code-block pre,
 html[data-ui-theme] #thread details.rs .rb .code-block pre { margin:0; padding:4px; }
+
+/* IDE layer 4 UI fixes: report popups and long command menus stay inside
+   the viewport on narrow phones; spacing stays within the 4px cap and no
+   border touches text. */
+#wsp-ed .ide-popup { max-width:min(92vw,340px); box-sizing:border-box; }
+#wsp-ed .ide-report { overflow-wrap:anywhere; word-break:break-word; overscroll-behavior:contain; }
+#wsp-ed .ide-code { overflow-wrap:anywhere; }
+.wi-ctx-menu { max-width:calc(100vw - 8px); box-sizing:border-box; overscroll-behavior:contain; scrollbar-width:thin; }
+.wi-ctx-menu button { text-align:left; white-space:normal; overflow-wrap:anywhere; min-height:32px; padding:4px; }
+.wi-ctx-menu button:focus-visible { outline:1px solid var(--acc,currentColor); outline-offset:-1px; }
+@media (pointer:coarse) { .wi-ctx-menu button { min-height:40px; } #wsp-ed .ide-fix { min-height:40px; } }
+@media (prefers-reduced-motion:reduce) { #wsp-ed .ide-popup, .wi-ctx-menu { transition:none; animation:none; } }

@@ -121,7 +121,7 @@
 #wsp-ed .wi-status { margin-left:auto; font:11px/1.4 var(--mono); color:var(--dim); background:none; border:0; padding:2px 4px; cursor:pointer; white-space:nowrap; }
 #wsp-ed .wi-status:hover { color:var(--fg); }
 #wsp-ed .wi-smart-menu { position:absolute; z-index:9; left:min(calc(var(--wi-gutter-width) + 10px), 4vw); top:8px; width:min(92vw,360px); max-height:min(78vh,560px); overflow-y:auto; overscroll-behavior:contain; display:flex; flex-direction:column; border:1px solid var(--line-2); border-radius:0; box-shadow:0 6px 24px #0005; background:var(--bg-2); padding:4px; }
-#wsp-ed .wi-smart-filter { position:sticky; top:-4px; z-index:1; width:100%; box-sizing:border-box; margin:0 0 4px; padding:6px; border:1px solid var(--line-2); border-radius:0; background:var(--bg-2); color:var(--fg); font:12px/1.4 var(--mono); }
+#wsp-ed .wi-smart-filter { position:sticky; top:-4px; z-index:1; width:100%; box-sizing:border-box; margin:0 0 4px; padding:4px; border:1px solid var(--line-2); border-radius:0; background:var(--bg-2); color:var(--fg); font:12px/1.4 var(--mono); }
 #wsp-ed .wi-smart-filter:focus-visible { outline:1px solid var(--acc); outline-offset:-1px; }
 #wsp-ed .wi-smart-menu button { text-align:left; border:0; background:none; color:var(--fg); font:12px/1.5 var(--sans); padding:4px; min-height:28px; border-radius:0; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #wsp-ed .wi-smart-menu button[hidden] { display:none; }
