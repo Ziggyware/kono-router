@@ -460,6 +460,98 @@ html[data-ui-theme] .cmodel-option:hover, html[data-ui-theme] .cmodel-option[ari
 }
 html[data-ui-theme] #csend, html[data-ui-theme] #csend * { background:var(--ui-accent) !important; color:var(--ui-accent-text) !important; border-color:var(--ui-accent) !important; }
 
+/* Chat messages colorized per interface theme: every surface is a tint of
+   the theme's own accent/surface (color-mix), so roles read distinctly in
+   all 12 themes without rainbow hues. Error/success/warn keep semantic
+   hues, mixed toward the theme surface so they stay coherent. */
+:root[data-ui-theme] {
+  --chat-user-bg:color-mix(in srgb, var(--ui-accent) 24%, var(--ui-surface));
+  --chat-user-border:color-mix(in srgb, var(--ui-accent) 70%, var(--ui-border));
+  --chat-asst-bg:color-mix(in srgb, var(--ui-accent) 8%, var(--ui-surface));
+  --chat-asst-border:color-mix(in srgb, var(--ui-accent) 42%, var(--ui-border));
+  --chat-tool-bg:color-mix(in srgb, var(--ui-muted) 16%, var(--ui-bg));
+  --chat-tool-border:color-mix(in srgb, var(--ui-muted) 60%, var(--ui-border));
+  --chat-think-bg:color-mix(in srgb, var(--ui-accent) 13%, var(--ui-bg));
+  --chat-think-text:color-mix(in srgb, var(--ui-accent) 48%, var(--ui-muted));
+  --chat-code-bg:color-mix(in srgb, var(--ui-accent) 11%, var(--ui-bg));
+  --chat-code-border:color-mix(in srgb, var(--ui-accent) 45%, var(--ui-border));
+  --chat-inline-code-bg:color-mix(in srgb, var(--ui-accent) 20%, var(--ui-surface));
+  --chat-heading:color-mix(in srgb, var(--ui-accent) 58%, var(--ui-text));
+  --chat-err:#e5484d;
+  --chat-err-bg:color-mix(in srgb, var(--chat-err) 20%, var(--ui-surface));
+  --chat-err-text:color-mix(in srgb, var(--chat-err) 72%, var(--ui-text));
+  --chat-ok:#35b57f;
+  --chat-ok-bg:color-mix(in srgb, var(--chat-ok) 20%, var(--ui-surface));
+  --chat-ok-text:color-mix(in srgb, var(--chat-ok) 72%, var(--ui-text));
+  --chat-warn:#e09a2b;
+  --chat-warn-bg:color-mix(in srgb, var(--chat-warn) 20%, var(--ui-surface));
+  --chat-warn-text:color-mix(in srgb, var(--chat-warn) 74%, var(--ui-text));
+}
+html[data-ui-theme] #thread .msg.u {
+  background-color:var(--chat-user-bg) !important; color:var(--ui-text) !important;
+  border:1px solid var(--chat-user-border) !important; border-left:3px solid var(--ui-accent) !important;
+  padding:10px 14px !important;
+}
+html[data-ui-theme] #thread .msg.a {
+  background-color:var(--chat-asst-bg) !important; color:var(--ui-text) !important;
+  border:1px solid var(--chat-asst-border) !important; border-left:3px solid var(--chat-asst-border) !important;
+  padding:10px 14px !important;
+}
+html[data-ui-theme] #thread .msg.t {
+  background-color:var(--chat-tool-bg) !important; color:var(--ui-text) !important;
+  border:1px solid var(--chat-tool-border) !important; border-left:3px solid var(--chat-tool-border) !important;
+  padding:8px 12px !important;
+}
+html[data-ui-theme] #thread .msg.pinned { outline:2px solid var(--ui-accent) !important; outline-offset:-2px; }
+/* Inner wrappers stay transparent so the role surface shows through. */
+html[data-ui-theme] #thread .msg :is(.body,.md,.tl-stack,.tl-entry,.tl-body,.tl-prose,.u-header,.meta) {
+  background-color:transparent !important; border-color:transparent !important;
+}
+html[data-ui-theme] #thread .msg .md :is(h1,h2,h3,h4) { color:var(--chat-heading) !important; }
+html[data-ui-theme] #thread .msg .md a { color:var(--ui-accent) !important; text-decoration-color:var(--chat-asst-border); }
+html[data-ui-theme] #thread .msg .md blockquote {
+  background-color:var(--chat-think-bg) !important; border-left:3px solid var(--ui-accent) !important;
+  color:color-mix(in srgb, var(--ui-accent) 25%, var(--ui-text)) !important; padding:6px 12px !important;
+}
+html[data-ui-theme] #thread .msg .md :is(th,td) { border:1px solid var(--chat-asst-border) !important; }
+html[data-ui-theme] #thread .msg .md th { background-color:var(--chat-user-bg) !important; color:var(--chat-heading) !important; }
+html[data-ui-theme] #thread .msg .md hr { border-color:var(--chat-asst-border) !important; }
+html[data-ui-theme] #thread .msg pre, html[data-ui-theme] #thread .msg .tl-diff {
+  background-color:var(--chat-code-bg) !important; border:1px solid var(--chat-code-border) !important;
+  color:var(--ui-text) !important; padding:8px 10px !important;
+}
+html[data-ui-theme] #thread .msg pre code { background-color:transparent !important; color:inherit !important; }
+html[data-ui-theme] #thread .msg :not(pre) > code {
+  background-color:var(--chat-inline-code-bg) !important; color:var(--chat-heading) !important;
+  border:1px solid var(--chat-code-border) !important; padding:0 4px !important;
+}
+/* Tool / timeline cards and panels */
+html[data-ui-theme] #thread .tl-card {
+  background-color:var(--chat-tool-bg) !important; border:1px solid var(--chat-tool-border) !important;
+}
+html[data-ui-theme] #thread .tl-panel {
+  background-color:var(--chat-code-bg) !important; border:1px solid var(--chat-tool-border) !important;
+  border-left:3px solid var(--chat-tool-border) !important;
+}
+html[data-ui-theme] #thread .tl-panel.tl-thinking, html[data-ui-theme] #thread .tl-round-thinking {
+  background-color:var(--chat-think-bg) !important; border-left:3px solid var(--ui-accent) !important;
+}
+html[data-ui-theme] #thread .tl-panel.tl-thinking :is(pre,.tl-panel-title),
+html[data-ui-theme] #thread .tl-thought-line { color:var(--chat-think-text) !important; }
+html[data-ui-theme] #thread .tl-panel.tl-error, html[data-ui-theme] #thread .msg .err {
+  background-color:var(--chat-err-bg) !important; border:1px solid var(--chat-err) !important;
+  border-left:3px solid var(--chat-err) !important; color:var(--chat-err-text) !important;
+}
+html[data-ui-theme] #thread .tl-panel.tl-error :is(pre,.tl-panel-title) { color:var(--chat-err-text) !important; }
+html[data-ui-theme] #thread :is(.tl-ok,.tl-op-ok) { color:var(--chat-ok-text) !important; }
+html[data-ui-theme] #thread :is(.tl-bad,.tl-op-bad) { color:var(--chat-err-text) !important; }
+html[data-ui-theme] #thread :is(.tl-running,.tl-op-warn,.tl-partial,.tl-blocked) { color:var(--chat-warn-text) !important; }
+html[data-ui-theme] #thread .tl-op-info { color:var(--ui-accent) !important; }
+html[data-ui-theme] #thread .tl-task-done { background-color:var(--chat-ok-bg) !important; border-left:3px solid var(--chat-ok) !important; }
+html[data-ui-theme] #thread .tl-task-blocked { background-color:var(--chat-warn-bg) !important; border-left:3px solid var(--chat-warn) !important; }
+html[data-ui-theme] #thread .tl-diff-bar { background-color:var(--chat-tool-bg) !important; color:var(--chat-heading) !important; }
+html[data-ui-theme] #thread .msg ::selection { background:var(--ui-accent); color:var(--ui-accent-text); }
+
 /* ===== Editor themes (Settings > Code editor > Editor color scheme) =====
    Separate assortment; palettes set --editor-* on #wsp-ed and the generic
    token rules below apply them, overriding the navy visibility fix. */
