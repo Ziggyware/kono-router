@@ -142,7 +142,8 @@ function paint(el, m, i) {
       foot.push(`<button data-act="fb-up" data-on="${k.feedback === "thumbs_up" ? 1 : 0}" title="good answer — teach the router">👍</button>`);
       foot.push(`<button data-act="fb-down" data-on="${k.feedback === "thumbs_down" ? 1 : 0}" title="bad answer — teach the router">👎</button>`);
     }
-    if (i === conv.messages.length - 1 || (k.degraded && !textOf(m.content) && i >= conv.messages.length)) foot.push(`<button data-act="retry">retry</button>`);
+    // Degraded messages already carry Retry in the error block below — don't duplicate it here.
+    if (!k.degraded && i === conv.messages.length - 1) foot.push(`<button data-act="retry">retry</button>`);
     if (textOf(m.content)) foot.push(`<button class="message-copy" data-act="copy" aria-label="Copy message"><svg aria-hidden="true"><use href="#i-copy"/></svg></button>`);
   }
   $(".foot", el).innerHTML = foot.join(" · ");
