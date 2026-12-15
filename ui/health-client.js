@@ -94,16 +94,19 @@ globalThis.konoHealth = konoHealthClient();
 /** Embedding service health, one line for header/infobar/HUD.
  *  Source: lite health `embeddings` (embedEndpointStatus) — mode
  *  remote / remote-unreachable / local, endpoint, model, dims,
- *  last ok/error. The service name is the endpoint hostname's first
- *  label (kono-router-embedding), falling back to the first
- *  discovery candidate so an unreachable service is still named. */
+ *  last ok/error. The service name is kono-router-embedding (its
+ *  Render URL slug is kono-router-dev); links always use the actual
+ *  discovered endpoint, never a guessed service-name hostname. */
 function embedHealthText(health) {
   const e = health?.embeddings;
   if (!e) return { text: "embed ?", ok: null, title: "embedding status not reported" };
   const host = (u) => { try { return new URL(u).hostname.split(".")[0]; } catch { return ""; } };
-  const name = host(e.endpoint) || host(e.candidates?.[0]) || "kono-router-embedding";
-  const base = e.root_url || e.endpoint || e.candidates?.[0] || "";
-  const href = e.health_url || (base ? `${base.replace(/\/+$/, "")}/health` : "");
+  const label = (u) => host(u) === "kono-router-dev" ? "kono-router-embedding" : host(u);
+  const name = e.service_name || label(e.endpoint) || label(e.candidates?.[0]) || "kono-router-embedding";
+  const base = e.endpoint || e.root_url || e.candidates?.[0] || "";
+  const href = e.endpoint
+    ? `${String(e.endpoint).replace(/\/+$/, "")}/health`
+    : e.health_url || (base ? `${base.replace(/\/+$/, "")}/health` : "");
   if (e.mode === "remote") {
     const bits = [name, "✓ available", e.model, e.dims ? `${e.dims}d` : ""].filter(Boolean).join(" ");
     return { text: `embed ${bits}`, ok: true, href, rootHref: base, title: `${e.endpoint ?? name} · ${e.source ?? "remote"}${e.last_ok_at ? ` · last ok ${e.last_ok_at}` : ""}` };

@@ -1229,3 +1229,46 @@ html[data-ui-theme] #thread details.rs .rb .code-block pre { margin:0; padding:4
 .wi-ctx-menu button:focus-visible { outline:1px solid var(--acc,currentColor); outline-offset:-1px; }
 @media (pointer:coarse) { .wi-ctx-menu button { min-height:40px; } #wsp-ed .ide-fix { min-height:40px; } }
 @media (prefers-reduced-motion:reduce) { #wsp-ed .ide-popup, .wi-ctx-menu { transition:none; animation:none; } }
+
+/* IDE layer 5 UI fixes (20): spacing stays within the 4px cap, no border
+   touches text, popups/menus/completion stay inside narrow viewports. */
+/* ui-fix: popup height cap + own scroll */
+#wsp-ed .ide-popup { max-height:min(70vh,480px); overflow:auto; overscroll-behavior:contain; }
+/* ui-fix: report height cap */
+#wsp-ed .ide-report { max-height:min(50vh,320px); overflow:auto; }
+/* ui-fix: completion list height cap */
+.editor-completion-list { max-height:min(45vh,300px); overflow:auto; overscroll-behavior:contain; }
+/* ui-fix: completion rows never overflow horizontally */
+.editor-completion-list > * { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; box-sizing:border-box; }
+/* ui-fix: context menu height cap */
+.wi-ctx-menu { max-height:min(80vh,560px); overflow:auto; }
+/* ui-fix: disabled menu items visibly inert */
+.wi-ctx-menu button:disabled { opacity:.45; cursor:default; }
+/* ui-fix: status bar truncates instead of wrapping the editor */
+.wi-statusbar, .wi-status { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* ui-fix: symbol bar scrolls sideways, never pushes layout */
+.wsp-symbar { max-width:100%; overflow-x:auto; scrollbar-width:thin; }
+/* ui-fix: CLI bar shrinks inside flex row */
+.wsp-clibar { min-width:0; flex:1 1 auto; }
+/* ui-fix: gutter numbers not selectable/copyable */
+.wi-gutter-bg, .wi-line-mirror { user-select:none; -webkit-user-select:none; }
+/* ui-fix: sticky line truncates */
+.ide-sticky-line { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%; }
+/* ui-fix: diff lines wrap long tokens */
+.ide-diff, .wi-ctx-diff { overflow-wrap:anywhere; word-break:break-word; }
+/* ui-fix: inlay hints never intercept taps */
+.ide-inlay { pointer-events:none; }
+/* ui-fix: diagnostic underline clear of descenders */
+.is-diag-error, .is-diag-warning { text-underline-offset:2px; }
+/* ui-fix: editor tab width stable */
+#wsp-ed textarea.wi-ed { tab-size:2; -moz-tab-size:2; }
+/* ui-fix: caret visible on themed backgrounds */
+#wsp-ed textarea.wi-ed { caret-color:var(--acc,currentColor); }
+/* ui-fix: focus ring on editor controls */
+#wsp-ed :is(button,input,select):focus-visible { outline:1px solid var(--acc,currentColor); outline-offset:-1px; }
+/* ui-fix: coarse-pointer targets in completion + menu */
+@media (pointer:coarse) { .editor-completion-list > *, .wi-menu button { min-height:40px; } }
+/* ui-fix: forced-colors keeps focus/selection legible */
+@media (forced-colors:active) { #wsp-ed .ide-popup, .wi-ctx-menu { forced-color-adjust:none; } .wi-ctx-menu button:focus-visible { outline:2px solid Highlight; } }
+/* ui-fix: print hides transient editor chrome */
+@media print { #wsp-ed .ide-popup, .wi-ctx-menu, .editor-completion { display:none !important; } }

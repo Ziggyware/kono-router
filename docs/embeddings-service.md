@@ -54,8 +54,13 @@ service later is picked up without restarting the app**:
    bare host (render.yaml wires this from the sibling service).
 3. `KONO_EMBED_DISCOVERY_URLS` — comma-separated base URLs to probe.
 4. Sibling hostnames derived from `RENDER_EXTERNAL_HOSTNAME`
-   (`kono-router.onrender.com` → `kono-embeddings.onrender.com`,
-   `kono-router-embeddings.…`, `kono-embed.…`). Guessed names are
+   (`kono-router.onrender.com` → `kono-router-dev.onrender.com`
+   first — the live `kono-router-embedding` service's URL slug is
+   `dev` — then `kono-router-embedding.…`, `kono-embeddings.…`,
+   `kono-router-embeddings.…`, `kono-embed.…`). The dev slug is
+   probed ahead of explicit env candidates (proof still required;
+   explicit candidates remain fallback), and health/root links use
+   the actual discovered URL. Guessed names are
    only trusted when `KONO_EMBED_KEY` is set **and** the service
    proves it holds the same key: the probe sends a random
    `x-kono-discovery-challenge`, the service returns

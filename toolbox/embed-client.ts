@@ -12,8 +12,14 @@
 //                              this from the sibling service)
 //   3. KONO_EMBED_DISCOVERY_URLS  comma-separated base URLs to probe
 //   4. sibling hostnames derived from RENDER_EXTERNAL_HOSTNAME
-//      (kono-router.onrender.com -> kono-embeddings.onrender.com …)
+//      (kono-router.onrender.com -> kono-router-dev.onrender.com
+//      first: the live kono-router-embedding service's URL slug is
+//      `dev`, not its service name; then kono-router-embedding.…)
 //   5. http://localhost:8001   local dev (`deno task start:embed`)
+//      The known live dev slug is probed ahead of explicit env
+//      candidates so a stale configured URL cannot shadow it; it
+//      still must pass the shared-key proof, and explicit candidates
+//      remain as fallback when it does not answer.
 //
 // Candidates 2-5 must answer GET /.well-known/kono-embeddings with a
 // valid discovery document. Guessed sibling hostnames are only trusted
@@ -131,7 +137,8 @@ export function siblingEmbedCandidates(hostname: string | undefined): string[] {
   const parent = host.slice(dot + 1);
   if (!parent.includes(".")) return [];
   const names = label === "kono-router"
-    ? ["kono-router-embedding", "kono-embeddings", "kono-router-embeddings", "kono-embed"]
+    // Live service: name kono-router-embedding, URL slug kono-router-dev.
+    ? ["kono-router-dev", "kono-router-embedding", "kono-embeddings", "kono-router-embeddings", "kono-embed"]
     : [`${label}-embeddings`, `${label}-embed`];
   return names.filter((n) => n !== label).map((n) => `https://${n}.${parent}`);
 }
@@ -146,18 +153,20 @@ export function embedCandidates(): Candidate[] {
     seen.add(n.embeddingsUrl);
     out.push({ ...n, source });
   };
+  // Guessed names are only ever probed with a shared key to verify.
+  const siblings = embedDiscoveryEnabled() && embedApiKey()
+    ? siblingEmbedCandidates(env("RENDER_EXTERNAL_HOSTNAME", "KONO_PUBLIC_HOSTNAME"))
+    : [];
+  // Known live slug first (see header): proof-verified, explicit
+  // candidates below remain the fallback if it does not answer.
+  if (siblings[0]?.includes("://kono-router-dev.")) push(siblings[0], "sibling");
   push(env("KONO_EMBED_URL", "NOKEY_EMBED_URL"), "env");
   push(env("KONO_EMBED_SERVICE_URL", "KONO_EMBED_ENDPOINT"), "service-env");
   if (embedDiscoveryEnabled()) {
     for (const raw of (env("KONO_EMBED_DISCOVERY_URLS") ?? "").split(",")) {
       push(raw, "discovery-env");
     }
-    // Guessed names are only ever probed with a shared key to verify.
-    if (embedApiKey()) {
-      for (const raw of siblingEmbedCandidates(env("RENDER_EXTERNAL_HOSTNAME", "KONO_PUBLIC_HOSTNAME"))) {
-        push(raw, "sibling");
-      }
-    }
+    for (const raw of siblings) push(raw, "sibling");
     push(`http://localhost:${env("KONO_EMBED_LOCAL_PORT") ?? "8001"}`, "localhost");
   }
   return out;
@@ -328,11 +337,16 @@ export async function remoteEmbed(
  *  named from the first candidate even while it is unreachable. */
 export function embedEndpointStatus(): Record<string, unknown> {
   const candidates = embedCandidates();
+  // Links follow the actual discovered endpoint once known; before
+  // that, the first candidate (the known live dev slug on Render).
   const base = cached?.baseUrl ?? candidates[0]?.baseUrl ?? null;
+  const label = base ? new URL(base).hostname.split(".")[0] : null;
   return {
     mode: cached ? "remote" : candidates.length ? "remote-unreachable" : "local",
     available: Boolean(cached),
     configured: candidates.length > 0,
+    // Render service name differs from its URL slug (dev).
+    service_name: label === "kono-router-dev" ? "kono-router-embedding" : label,
     root_url: base,
     health_url: base ? `${base}/health` : null,
     discovery_enabled: embedDiscoveryEnabled(),

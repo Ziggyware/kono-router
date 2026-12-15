@@ -205,7 +205,7 @@
       const svc = health?.embeddings ?? await req("/v1/rag/service");
       const fmt = typeof embedHealthText === "function"
         ? embedHealthText({ embeddings: svc })
-        : { text: `embed ${svc.mode}`, ok: svc.available, href: svc.health_url, rootHref: svc.root_url, title: "" };
+        : { text: `embed ${svc.mode}`, ok: svc.available, href: svc.endpoint ? `${String(svc.endpoint).replace(/\/+$/, "")}/health` : svc.health_url, rootHref: svc.endpoint || svc.root_url, title: "" };
       if (label) {
         label.textContent = `embedding service: ${fmt.text.replace(/^embed /, "")}`;
         label.title = fmt.title || "";

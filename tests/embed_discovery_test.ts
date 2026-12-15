@@ -65,7 +65,8 @@ Deno.test("embed discovery: URL normalization + sibling derivation", () => {
     "https://api.example.com/custom/v1/embeddings", "base path kept");
   assert(normalizeEmbedUrl("ftp://x") === null && normalizeEmbedUrl("") === null, "junk rejected");
   const sibs = siblingEmbedCandidates("kono-router.onrender.com");
-  assert(sibs[0] === "https://kono-router-embedding.onrender.com", "actual Render service name first");
+  assert(sibs[0] === "https://kono-router-dev.onrender.com", "live dev slug first");
+  assert(sibs[1] === "https://kono-router-embedding.onrender.com", "service-name host second");
   assert(sibs.includes("https://kono-embeddings.onrender.com"), "blueprint name still probed");
   assert(siblingEmbedCandidates("myapp.example.com")[0] === "https://myapp-embeddings.example.com", "generic sibling");
   assert(siblingEmbedCandidates(undefined).length === 0, "no host -> no siblings");
@@ -96,9 +97,13 @@ Deno.test("embed discovery: sibling hostname auto-found only with shared-key pro
     RENDER_EXTERNAL_HOSTNAME: "kono-router.onrender.com",
     KONO_EMBED_KEY: "shared-test-key",
   }, async () => {
-    __setEmbedFetchForTest(serviceFetch(["kono-router-embedding.onrender.com"]));
+    __setEmbedFetchForTest(serviceFetch(["kono-router-dev.onrender.com"]));
+    assert(embedCandidates()[0]?.baseUrl === "https://kono-router-dev.onrender.com", "dev slug is first candidate");
     const found = await discoverEmbedEndpoint();
-    assert(found?.source === "sibling", `sibling discovered, got ${found?.source}`);
+    assert(found?.source === "sibling" && found.baseUrl === "https://kono-router-dev.onrender.com", `sibling discovered, got ${found?.source} ${found?.baseUrl}`);
+    const status = embedEndpointStatus();
+    assert(status.service_name === "kono-router-embedding", "service name, not slug");
+    assert(status.root_url === "https://kono-router-dev.onrender.com" && status.health_url === "https://kono-router-dev.onrender.com/health", "links use actual discovered URL");
     const out = await remoteEmbed(["hello"]);
     assert(out && out.vectors[0].length === 384, "embeds through sibling");
   });
@@ -112,7 +117,7 @@ Deno.test("embed discovery: sibling hostname auto-found only with shared-key pro
     RENDER_EXTERNAL_HOSTNAME: "kono-router.onrender.com",
     KONO_EMBED_KEY: "app-side-key",
   }, async () => {
-    const backend = serviceFetch(["kono-router-embedding.onrender.com"]);
+    const backend = serviceFetch(["kono-router-dev.onrender.com"]);
     // A stranger's service holds a different key, so its proof never
     // matches the app's challenge HMAC. Corrupt the proof in transit
     // instead of flipping the shared env var mid-probe (parallel
