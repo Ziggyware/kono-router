@@ -1,51 +1,37 @@
-import { operationalNumber } from "../engine/operational-settings.ts";
 // Embeddings without a key. `hash-384` is a signed feature-hashing projection of
 // word unigrams, word bigrams and character 4-grams — deterministic, ~5µs per KB,
-// and honest about what it is: lexical-semantic, not a neural encoder. If the
-// deployment has a real OpenAI-compatible endpoint, set KONO_EMBED_URL and the
-// tool upgrades transparently.
+// and honest about what it is: lexical-semantic, not a neural encoder. The
+// neural engine can run as a separate deployable service (embed-service/):
+// the app auto-discovers it (toolbox/embed-client.ts) so the ONNX resident
+// memory never lands in this process.
 
 import { truncate } from "./util.ts";
 import { cosineI8, embed, quantize } from "./vec.ts";
 import { neuralEmbed } from "./neural-embed.ts";
+import { remoteEmbed as remoteEmbedDiscovered } from "./embed-client.ts";
 import type { Json, ToolSpec } from "./types.ts";
 
 export const estimateTokens = (s: string): number => Math.ceil(s.length / 4);
 
-/** Embed texts with the configured remote endpoint (KONO_EMBED_URL), or
- *  null when unconfigured/unreachable — callers fall back to local hash-384.
+/** Embed texts with the configured/discovered remote endpoint, or null
+ *  when none is available — callers fall back to local neural/hash-384.
  *  One request for the whole batch as given; batching is the caller's job. */
 export async function remoteEmbed(texts: string[]): Promise<{ vectors: number[][]; model: string } | null> {
-  const url = (Deno.env.get("KONO_EMBED_URL") ?? Deno.env.get("NOKEY_EMBED_URL"));
-  if (!url) return null;
-  const model = (Deno.env.get("KONO_EMBED_MODEL") ?? Deno.env.get("NOKEY_EMBED_MODEL")) ?? "text-embedding-3-small";
-  const key = (Deno.env.get("KONO_EMBED_KEY") ?? Deno.env.get("NOKEY_EMBED_KEY"));
-  try {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "content-type": "application/json", ...(key ? { authorization: `Bearer ${key}` } : {}) },
-      body: JSON.stringify({ model, input: texts }),
-      signal: AbortSignal.timeout(operationalNumber("KONO_EMBED_REQUEST_MS")),
-    });
-    if (!res.ok) throw new Error(String(res.status));
-    const data = await res.json() as { data?: Array<{ embedding: number[] }> };
-    const vectors = (data.data ?? []).map((d) => d.embedding);
-    return vectors.length === texts.length ? { vectors, model } : null;
-  } catch {
-    return null;
-  }
+  const remote = await remoteEmbedDiscovered(texts);
+  return remote ? { vectors: remote.vectors.map((v) => Array.from(v)), model: remote.model } : null;
 }
 
 const asList = (v: unknown): string[] => (Array.isArray(v) ? v : [v]).map((x) => String(x ?? "")).slice(0, 64);
 
-/** The one embedding chain every surface shares: configured remote
- *  endpoint (KONO_EMBED_URL) → local neural model (MiniLM by default,
- *  toolbox/neural-embed.ts) → keyless hash-384. Always returns vectors
- *  in the same length as `texts` (empty strings hash to zero vectors
- *  locally; remote/neural paths embed them as given). */
+/** The one embedding chain every surface shares: remote embedding
+ *  service (auto-discovered, toolbox/embed-client.ts) → local neural
+ *  model (MiniLM by default, toolbox/neural-embed.ts) → keyless
+ *  hash-384. Always returns vectors in the same length as `texts`
+ *  (empty strings hash to zero vectors locally; remote/neural paths
+ *  embed them as given). */
 export async function embedTexts(texts: string[]): Promise<{ vectors: Float32Array[]; model: string }> {
-  const remote = await remoteEmbed(texts);
-  if (remote) return { vectors: remote.vectors.map((v) => Float32Array.from(v)), model: remote.model };
+  const remote = await remoteEmbedDiscovered(texts);
+  if (remote) return { vectors: remote.vectors, model: remote.model };
   const neural = await neuralEmbed(texts);
   if (neural) return neural;
   return { vectors: texts.map((t) => embed(t)), model: "hash-384" };
@@ -57,7 +43,7 @@ export const embedTools: ToolSpec[] = [
     kind: "vector",
     aliases: ["embeddings", "vectorize", "semantic_similarity", "cosine"],
     description:
-      "Turn text into vectors and measure semantic closeness. Embedding chain: KONO_EMBED_URL remote endpoint if configured, else the local neural model (MiniLM-L6 ONNX, downloaded once to KONO_EMBED_CACHE_DIR and run in-process; set KONO_EMBED_LOCAL=0 to skip), else the keyless deterministic hash-384 projector. Use `compare_to` to get cosine scores without dragging raw vectors through context.",
+      "Turn text into vectors and measure semantic closeness. Embedding chain: the separate kono-embeddings service when deployed (auto-discovered; KONO_EMBED_URL/KONO_EMBED_SERVICE_URL to pin it), else the local neural model (MiniLM-L6 ONNX, downloaded once to KONO_EMBED_CACHE_DIR and run in-process; set KONO_EMBED_LOCAL=0 to skip), else the keyless deterministic hash-384 projector. Use `compare_to` to get cosine scores without dragging raw vectors through context.",
     timeoutMs: 25_000,
     parameters: {
       type: "object",

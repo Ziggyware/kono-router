@@ -16,6 +16,7 @@
 const SUITE_ENV: Record<string, string> = {
   KONO_KV_PATH: ":memory:",
   KONO_EMBED_LOCAL: "0",
+  KONO_EMBED_DISCOVERY: "0",
   KONO_CATALOG_DISCOVERY: "0",
   KONO_CHAT_BENCH_WAIT_MS: "1",
   KONO_IMAGE_RETRY_WAIT_MS: "50",

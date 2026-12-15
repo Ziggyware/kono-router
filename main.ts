@@ -26,6 +26,7 @@ import { honoApp, kv } from "./state.ts";
 import { hydrateForgedTools } from "./hydrate.ts";
 import { startBackfillBootSweep } from "./toolbox/rag-backfill-boot.ts";
 import { prewarmNeuralEmbed } from "./toolbox/neural-embed.ts";
+import { discoverEmbedEndpoint } from "./toolbox/embed-client.ts";
 import { bearerToken, isDelegationTokenFormat, validateDelegation, verifyDelegationMac } from "./engine/mesh/delegation.ts";
 import { bodyLimit } from "hono/body-limit";
 import { cors } from "hono/cors";
@@ -50,6 +51,13 @@ hydrateForgedTools(true).catch((e) => console.error("forged tool boot hydrate:",
 // "running" state by the previous process. Fire-and-forget and
 // fail-safe — a broken job record never blocks boot.
 void startBackfillBootSweep(kv);
+
+// Embedding engine separation: find the standalone kono-embeddings
+// service (env / sibling hostname / localhost) off the request path,
+// so the first RAG call already knows whether ONNX lives elsewhere.
+// Discovery re-runs after cooldowns, so deploying it later is picked
+// up without restarting this app.
+void discoverEmbedEndpoint().catch(() => null);
 
 // 60-second rule: prewarm the local embedder off the request path —
 // first RAG call must not wait on a ~23 MB model download/load.

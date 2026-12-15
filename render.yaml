@@ -1,3 +1,18 @@
+# Two services: the app (kono-router) and the embedding engine
+# (kono-embeddings) as its own deployable, so the ONNX MiniLM resident
+# memory (190-260 MB) never lands in the app's 512 MB process. The app
+# auto-discovers the embedding service: KONO_EMBED_SERVICE_URL below is
+# wired from the sibling service's host, and both share KONO_EMBED_KEY
+# from the env group (bearer auth + discovery-proof verification).
+# Even without this wiring the app probes sibling hostnames
+# (kono-embeddings.onrender.com) and verifies the shared key.
+# See docs/embeddings-service.md.
+envVarGroups:
+  - name: kono-embed-auth
+    envVars:
+      - key: KONO_EMBED_KEY
+        generateValue: true
+
 services:
   - type: web
     name: kono-router
@@ -6,6 +21,12 @@ services:
     plan: free
     region: oregon
     envVars:
+      - fromGroup: kono-embed-auth
+      - key: KONO_EMBED_SERVICE_URL
+        fromService:
+          name: kono-embeddings
+          type: web
+          property: host
       - key: DENO_DEPLOYMENT_ID
         generateValue: true
       - key: ROUTER_API_KEY
@@ -14,6 +35,19 @@ services:
         sync: false
       - key: TURSO_AUTH_TOKEN
         sync: false
+    healthCheckPath: /health
+    autoDeploy: true
+
+  - type: web
+    name: kono-embeddings
+    runtime: docker
+    dockerfilePath: ./Dockerfile.embed
+    plan: free
+    region: oregon
+    envVars:
+      - fromGroup: kono-embed-auth
+      - key: KONO_EMBED_LOCAL
+        value: "1"
     healthCheckPath: /health
     autoDeploy: true
 

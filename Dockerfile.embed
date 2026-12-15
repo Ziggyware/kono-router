@@ -1,0 +1,24 @@
+# kono-embeddings — the embedding engine as its own service, separate
+# from the kono-router app so the ONNX MiniLM resident memory
+# (190-260 MB) never competes with chat on the app's 512 MB host.
+# Slim image: only the service entrypoint + the embedder modules it
+# imports; no router, tools, UI, or KV. The app auto-discovers this
+# service (toolbox/embed-client.ts); see docs/embeddings-service.md.
+FROM denoland/deno:2.9.6
+
+WORKDIR /app
+COPY embed-service/ ./embed-service/
+COPY toolbox/neural-embed.ts toolbox/vec.ts toolbox/util.ts toolbox/types.ts ./toolbox/
+COPY engine/memory-governor.ts ./engine/
+
+# Install only the embedder's dependency (@huggingface/transformers)
+# via the service's own deno.json — `deno install` (nodeModulesDir
+# auto) materializes it in Deno's node_modules layout.
+RUN deno install --config embed-service/deno.json --entrypoint embed-service/main.ts
+
+# The model (~23 MB quantized) downloads on first embed into
+# .cache/transformers (KONO_EMBED_CACHE_DIR to override). It is not
+# baked into the image so model choice stays a runtime env var.
+# Binds $PORT when the host assigns one, else 8001 (the app's
+# localhost discovery port).
+CMD ["deno", "run", "--config", "embed-service/deno.json", "-A", "embed-service/main.ts"]
