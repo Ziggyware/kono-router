@@ -224,3 +224,4 @@ textarea { resize:vertical; }
 #csend, #csend * { background:#22c55e !important; color:#052e16 !important; }
 #ws-pill { display:none !important; }
 #wsp { display:block !important; }
+.chat-topbar { padding-left:16px !important; padding-right:16px !important; box-sizing:border-box; }
