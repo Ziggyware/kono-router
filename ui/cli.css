@@ -191,3 +191,6 @@ body { background:#0a1120 !important; font-family:system-ui,sans-serif !importan
 [data-text-view="collapsed"] .md { display:none !important; }
 [data-text-view="five"] .md { max-height:calc(1.45em * 5) !important; overflow:hidden !important; }
 [data-text-view="expanded"] .md { max-height:none !important; display:block !important; }
+.tv-title { display:block; width:100%; padding:2px 6px; border:0; background:none; color:#8b949e; font-size:11px; text-align:left; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tv-tab { display:block; width:100%; padding:2px 6px; border:0; background:none; color:#8b949e; font-size:11px; text-align:left; cursor:pointer; }
+[data-text-view="expanded"] .tv-title { display:none; }
