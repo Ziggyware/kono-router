@@ -89,7 +89,7 @@ async function gitignoreFor(caps: ToolCaps | undefined): Promise<GitignoreRule[]
 }
 
 const TS_JS = /\.(ts|tsx|js|jsx|mjs|mts|cjs)$/i;
-const MAX_FILE_CHARS = 400_000;
+const MAX_FILE_CHARS = 65_536;
 
 /** Chunk drafts for one file's current text. TS/JS get per-symbol code
  *  chunks (same as backfill); other source/data files get line-ranged
@@ -355,7 +355,7 @@ interface PendingFile {
   timer: ReturnType<typeof setTimeout>;
 }
 const pendingFiles = new Map<string, PendingFile>();
-const DEBOUNCE_MS = 2000; // batch bursts of writes into one index pass
+const DEBOUNCE_MS = 10_000; // batch bursts of writes into one index pass
 
 /** Caps for the live path: the shared ingester's KV is set at startup;
  *  file records/chunk deletes need the same KV. Set by registerRagRoutes

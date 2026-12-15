@@ -149,9 +149,9 @@ function failoverCap(envName: string, fallback: number): number {
  *  far past the configured provider count, not failover budgets. The
  *  real bound is candidate exhaustion — dispatch throws the structured
  *  ProvidersExhaustedError when no untried provider remains. */
-export const MAX_MIDSTREAM_FAILOVERS = failoverCap("KONO_MAX_MIDSTREAM_FAILOVERS", 512);
-export const MAX_EMPTY_COMPLETIONS = failoverCap("KONO_MAX_EMPTY_COMPLETIONS", 512);
-export const MAX_RATE_LIMIT_FAILOVERS = failoverCap("KONO_MAX_RATE_LIMIT_FAILOVERS", 512);
+export const MAX_MIDSTREAM_FAILOVERS = failoverCap("KONO_MAX_MIDSTREAM_FAILOVERS", 24);
+export const MAX_EMPTY_COMPLETIONS = failoverCap("KONO_MAX_EMPTY_COMPLETIONS", 24);
+export const MAX_RATE_LIMIT_FAILOVERS = failoverCap("KONO_MAX_RATE_LIMIT_FAILOVERS", 24);
 
 export type TailErrorAction =
   | { action: "resume" }
@@ -365,6 +365,14 @@ export async function* keepalive(src: AsyncGenerator<string>, idle: number, life
   const done = /(?:^|\n)data: \[DONE\]\n/; // JSON strings never hold a raw newline, so content cannot forge this
   let terminated = false;
   let nextStatusAt = performance.now() + (telemetry ? operationalNumber("KONO_CHAT_STATUS_INTERVAL_MS") : idle);
+  let lastTelemetry = "";
+  const emitTelemetry = () => {
+    if (!telemetry) return "";
+    const frame = telemetry();
+    if (!frame || frame === lastTelemetry) return "";
+    lastTelemetry = frame;
+    return frame;
+  };
   // Attach a rejection handler even if cancellation happens between pulls.
   void next.catch(() => {});
   try {
@@ -372,14 +380,15 @@ export async function* keepalive(src: AsyncGenerator<string>, idle: number, life
       if (telemetry && performance.now() >= nextStatusAt) {
         lifetime?.signal.throwIfAborted();
         nextStatusAt = performance.now() + operationalNumber("KONO_CHAT_STATUS_INTERVAL_MS");
-        yield telemetry();
+        const frame = emitTelemetry();
+        if (frame) yield frame;
         continue;
       }
       let quiet: ReturnType<typeof setTimeout> | undefined;
       try {
         const poll = () => Promise.race([next, new Promise<null>((res) => quiet = setTimeout(() => res(null), telemetry ? Math.min(idle, Math.max(1, nextStatusAt - performance.now())) : idle))]);
         const r = lifetime ? await lifetime.wait(poll) : await poll();
-        if (r === null) { if (telemetry) nextStatusAt = performance.now() + operationalNumber("KONO_CHAT_STATUS_INTERVAL_MS"); yield ": keepalive\n\n" + (telemetry ? telemetry() : ""); continue; }
+        if (r === null) { if (telemetry) nextStatusAt = performance.now() + operationalNumber("KONO_CHAT_STATUS_INTERVAL_MS"); yield ": keepalive\n\n" + emitTelemetry(); continue; }
         if (r.done) { if (!terminated) throw new Error("Chat stream ended without a terminal frame."); return; }
         if (done.test(r.value)) terminated = true;
         yield r.value;

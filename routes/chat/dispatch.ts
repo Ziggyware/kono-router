@@ -74,14 +74,14 @@ const tiers: Array<{
       },
       {
         label: "full-catalog",
-        cap: 10_000,
+        cap: 32,
         policy: WIDE_POLICY,
         budgetMs: tierBudgetMs(3, mode),
         pool: async () => untried(await safeRanked(mode, { unrestricted: true })),
       },
       {
         label: "exhaustive-endpoint-sweep",
-        cap: 10_000,
+        cap: 32,
         allowRetried: true,
         policy: SWEEP_POLICY,
         budgetMs: tierBudgetMs(4, mode),
