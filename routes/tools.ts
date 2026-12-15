@@ -13,6 +13,7 @@ import { isAdminContext, runTracedTool, toolSkillRecordsFor } from "../engine/di
 import { parseStructuredToolCall } from "../tool-plane/call-parser.ts";
 import { requireAdmin } from "../engine/core.ts";
 import { forgeTool, retireForgedTool } from "../engine/mesh.ts";
+import { registerToolSourceRoutes } from "./tool-source.ts";
 import { lineageView, speciationOverview, runEvolutionCycle, promoteVariantManual, retireVariantById, setPin } from "../engine/speciation.ts";
 import { toolSkillsSnapshot, toolPlaneEnabled, maxToolRounds, toolNamespace, toolPlaneTotals, logErr, errText } from "../util.ts";
 import { refreshDisabledTools, isToolDisabled, setToolDisabledDurable, canonicalDisabledName, listDisabledTools, DISABLED_TOOL_PREFIX } from "../tool-plane/disabled.ts";
@@ -69,6 +70,7 @@ function filterDisabledWire(tools: unknown[], flavor: ToolFlavor): unknown[] {
 }
 
 export function registerToolsRoutes() {
+registerToolSourceRoutes();
 
 honoApp.get("/v1/storage/status", (c) => c.json({ storage: KV_STORAGE_STATUS }, 200, { "Cache-Control": "no-store" }));
 

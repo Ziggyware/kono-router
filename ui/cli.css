@@ -296,7 +296,14 @@ input[type="checkbox"], input[type="radio"] { width:auto !important; height:auto
 #v-tools .tp-detail { padding:4px 2px 4px; }
 #v-tools .tp-param { display:flex; gap:10px; padding:4px 4px; border-bottom:1px solid var(--line); font-size:12px; }
 #v-tools .tp-args { width:100%; margin-top:4px; padding:4px; }
-#v-tools .tp-actions { display:flex; align-items:center; gap:8px; margin-top:4px; }
+#v-tools .tp-actions { display:flex; align-items:center; gap:4px; margin-top:4px; flex-wrap:wrap; }
+#v-tools .tp-source-box { margin:4px 0; }
+#v-tools .tp-source-head { display:flex; align-items:center; gap:4px; font-size:12px; font-weight:600; }
+#v-tools .tp-source-head .tp-dim { font-weight:400; overflow-wrap:anywhere; }
+#v-tools .tp-source { width:100%; margin-top:4px; padding:4px; box-sizing:border-box; font-family:var(--mono); font-size:12px; line-height:1.45; white-space:pre; overflow:auto; }
+#v-tools .tp-source-stat { font-size:12px; color:var(--dim); overflow-wrap:anywhere; }
+#v-tools .tp-source-stat.bad { color:var(--bad); }
+#v-tools .tp-save-tool { font-weight:700; }
 #v-tools .tp-more details { border:1px solid var(--line); margin:4px 0; padding:4px 4px; }
 /* Traces */
 #v-traces .trx { padding:4px 4px; }

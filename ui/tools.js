@@ -10,10 +10,11 @@
 // Globals kept for other slices: toolList, loadTools, TOOL_EXAMPLES,
 // exampleArgs, toolSkills, toolCategoryOf (speciation viz).
 // =====================================================================
-let toolList = [], toolSkills = {}, toolTotals = {}, toolAgent = {};
-let toolEnabled = true;
-let tpFilter = "all"; // all | used | unused | off
-let tpOpen = null; // expanded tool name
+var toolList = [], toolSkills = {}, toolTotals = {}, toolAgent = {};
+var toolEnabled = true;
+var tpFilter = "all"; // all | used | unused | off
+var tpOpen = null; // expanded tool name
+var tpSources = globalThis.tpSources ??= new Map(); // source panel state (ui/tools-source.js)
 
 const TOOL_EXAMPLES = {};
 const TOOL_SEEDS = {
@@ -111,6 +112,7 @@ function tpDetail(t) {
     <p class="tp-desc">${esc(t.description || "")}</p>
     <div class="tp-stats">${esc(tags)}${s?.calls ? ` — ${s.calls} calls · ${tpPct(s.success_rate)} ok · p50 ${ms(s.p50_ms)} · p95 ${ms(s.p95_ms)}${s.errors ? ` · ${s.errors} errors` : ""}` : " — never called"}${errs ? `<br><span class="tp-err">${errs}</span>` : ""}${s?.last_error ? `<br><span class="tp-err">last: ${esc(s.last_error)}</span>` : ""}</div>
     ${params ? `<div class="tp-params">${params}</div>` : ""}
+    ${typeof tpSourceHtml === "function" ? tpSourceHtml(t) : ""}
     <label class="tp-run-lbl">Arguments (JSON)<textarea class="tp-args" rows="3" spellcheck="false" aria-label="Arguments for ${esc(t.name)}">${esc(JSON.stringify(exampleArgs(t.name), null, 2))}</textarea></label>
     <div class="tp-actions">
       <button type="button" class="tp-btn tp-run" data-act="run" ${t.disabled ? "disabled" : ""}>Run</button>
@@ -155,6 +157,10 @@ function renderTools() {
       </div>`;
     }).join("");
   }).join("");
+  const openTool = toolList.find((t) => t.name === tpOpen);
+  if (openTool && typeof tpLoadSource === "function" && !tpSources.get(openTool.name)?.data && !tpSources.get(openTool.name)?.loading) {
+    queueMicrotask(() => tpLoadSource(openTool));
+  }
 }
 
 async function tpRun(row, t) {
