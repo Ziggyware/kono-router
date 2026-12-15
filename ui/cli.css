@@ -219,3 +219,4 @@ textarea { resize:vertical; }
 #ws-pill { display:inline-flex !important; }
 #ws-pill-txt { display:none !important; }
 .composer, .composer *, [class*="composer"] { background-color:#0a1120 !important; }
+.chat-topbar, #thread, .composer { max-width:1100px; margin-left:auto; margin-right:auto; width:100%; }
