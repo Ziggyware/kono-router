@@ -244,6 +244,12 @@ export function poolAuthHeaders(p: KeyPoolProvider, key: string): Record<string,
 }
 
 /** Counts-only status for admin UI / health. Never includes key values. */
+/** Provider ids the user actually has key access to (env or Settings
+ *  pool, usable endpoint). Ranking prefers these services first. */
+export function keyAccessProviderIds(): Set<string> {
+  return new Set(KEY_POOL_PROVIDERS.filter((p) => p.kind === "llm" && poolProviderUsable(p)).map((p) => p.id));
+}
+
 export function keyPoolStatus() {
   return {
     storage: { backend: KV_STORAGE_STATUS.backend, persistent: KV_STORAGE_STATUS.persistent, loaded: poolLoaded },

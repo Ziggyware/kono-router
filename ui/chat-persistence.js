@@ -113,7 +113,7 @@ const QUESTION_TEXT_CAP = 2000;
 const QUESTION_OPTION_CAP = 200;
 const QUESTION_OPTIONS_CAP = 8;
 const QUESTION_ANSWER_CAP = 4000;
-const TASK_STATUSES = new Set(["pending", "active", "blocked", "done"]);
+const TASK_STATUSES = new Set(["pending", "active", "blocked", "done", "cancelled"]);
 const QUESTION_STATUSES = new Set(["open", "answered", "stale", "skipped"]);
 function timelineTasksSummary(tasks) {
   if (!Array.isArray(tasks) || !tasks.length) return undefined;

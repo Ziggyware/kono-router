@@ -351,6 +351,7 @@ function renderThread(bottom = false) {
   const keepTop = thread.scrollTop;
   const wasAtBottom = threadWasAtBottom();
   thread.replaceChildren(...conv.messages.flatMap((m, i) => (nested.has(i) ? [] : [msgEl(m, i)])));
+  if (typeof syncTaskPin === "function") syncTaskPin();
   threadRenderSig = sigOf();
   if (bottom) pinThreadToBottom(true);
   else if (wasAtBottom && preferences.scroll) pinThreadToBottom(false, true);

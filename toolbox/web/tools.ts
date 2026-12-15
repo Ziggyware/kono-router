@@ -5,7 +5,7 @@ import { bytesToBase64, truncate } from "../util.ts";
 import { privateAddress } from "./ssrf.ts";
 import { httpFetch } from "./fetch.ts";
 import { extractPage } from "./extract.ts";
-import { search } from "./search.ts";
+import { engineCooldowns, search } from "./search.ts";
 import type { Hit } from "./search.ts";
 import { indexExternalDocs, type ExternalDoc } from "../rag-external.ts";
 
@@ -36,6 +36,7 @@ export const webTools: ToolSpec[] = [
             "duckduckgo",
             "duckduckgo-lite",
             "mojeek",
+            "bing",
             "wikipedia",
           ],
           default: "auto",
@@ -87,7 +88,16 @@ export const webTools: ToolSpec[] = [
           diversify: args.diversify === true,
           ctx,
         });
-      if (!cached && found.engines.length > 0 && found.engines_failed.length === 0) {
+      let stale = false;
+      if (!cached && found.hits.length === 0) {
+        const old = await cacheGet<{ hits: unknown[]; engines: string[]; engines_failed: string[]; engines_empty: string[] }>(
+          cacheStore(ctx),
+          ["search", query, String(args.engine ?? "auto"), String(args.limit ?? 8), String(args.diversify === true)],
+          6 * 60 * 60_000,
+        ).catch(() => null);
+        if (old?.hits?.length) { Object.assign(found, old); stale = true; }
+      }
+      if (!cached && !stale && found.engines.length > 0 && found.engines_failed.length === 0) {
         await cachePut(
           cacheStore(ctx),
           [
@@ -98,7 +108,7 @@ export const webTools: ToolSpec[] = [
             String(args.diversify === true),
           ],
           found,
-          15 * 60_000,
+          6 * 60 * 60_000, // retained for stale fallback; freshness window is the 10m read above
         ).catch(() => {});
       }
 
@@ -156,6 +166,9 @@ export const webTools: ToolSpec[] = [
         engines_empty: found.engines_empty,
         diversified: args.diversify === true,
         cached: Boolean(cached),
+        ...(stale ? { stale_cache: true } : {}),
+        engines_skipped: (found as { engines_skipped?: string[] }).engines_skipped ?? [],
+        engine_cooldowns_ms: engineCooldowns(),
         count: results.length,
         results,
         ...(pages.length ? { pages } : {}),

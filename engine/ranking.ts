@@ -50,6 +50,19 @@ export function interleaveByProvider(sorted: ScoredCandidate[]): ScoredCandidate
 
 
 
+/** Prefer key-access services, best models first: candidates from
+ *  providers the user holds keys for lead, ordered best-first within
+ *  the tier (provider-interleaved for diversity); keyless/free
+ *  candidates follow in their ranked order. No key access anywhere =
+ *  unchanged order. */
+export function preferKeyAccess(sorted: ScoredCandidate[], keyAccess: Set<string>): ScoredCandidate[] {
+  if (!keyAccess.size) return sorted;
+  const keyed = sorted.filter((c) => keyAccess.has(c.providerId));
+  if (!keyed.length || keyed.length === sorted.length) return sorted;
+  const keyless = sorted.filter((c) => !keyAccess.has(c.providerId));
+  return [...interleaveByProvider(keyed), ...interleaveByProvider(keyless)];
+}
+
 export function breakerProviderId(tupleId: string): string {
   return tupleId.split("::")[0] || "";
 }

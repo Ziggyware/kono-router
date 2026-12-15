@@ -115,6 +115,21 @@ export interface ToolSpec {
   argAliases?: Record<string, string>;
   /** Pure function of its arguments and the injected store — cacheable. */
   deterministic?: boolean;
+  /** Read-only verification/observer (ws_check, app_debug, app_test): its
+   *  result is a function of the current world, so an exact repeat while
+   *  no mutating call has succeeded since replays the settled result
+   *  instead of re-running (no forced fresh build/probe when nothing
+   *  changed), and the call itself never counts as a world change. */
+  observes?: boolean;
+  /** For `observes` tools: is this result final for the current world, or
+   *  still pending external state (e.g. app_debug runtime unverified)?
+   *  Pending results may re-run a bounded number of times to collect the
+   *  external state, then replay like settled ones. Default: settled. */
+  observesSettled?: (result: unknown) => boolean;
+  /** For `observes` tools: project arguments to the part that determines
+   *  the result, dropping pacing knobs (wait_ms, timeout_ms, limit) so a
+   *  repeat with a different wait still keys as the same unchanged call. */
+  unchangedArgs?: (args: Json) => unknown;
   /** Safe to run concurrently with other parallelizable calls in the same
    *  round. MARKING RULE: mark only read-only / idempotent tools whose
    *  result cannot depend on another call in the batch having run first

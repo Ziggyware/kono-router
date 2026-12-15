@@ -8,12 +8,13 @@ import { truncate, ulid } from "./util.ts";
 import type { Json, ToolSpec } from "./types.ts";
 import { normalizeAssignee, withTaskTransition, type BoardTask } from "./task-board.ts";
 
-type Status = "pending" | "active" | "blocked" | "done";
+type Status = "pending" | "active" | "blocked" | "done" | "cancelled";
 const ORDER: Record<Status, number> = {
   active: 0,
   pending: 1,
   blocked: 2,
   done: 3,
+  cancelled: 4,
 };
 
 type Task = BoardTask;
@@ -26,13 +27,13 @@ export const taskTools: ToolSpec[] = [
     kind: "task",
     aliases: ["todo", "plan", "task_board", "checklist"],
     description:
-      "A durable task board for multi-step work. add creates a task, assign names its owner and activates it, update moves it between pending/active/blocked/done or edits it, list returns the board with the next action first, clear removes finished tasks. Use it to externalise a plan before a long tool-using run and to report progress precisely.",
+      "A durable task board for multi-step work. add creates a task, assign names its owner and activates it, update moves it between pending/active/blocked/done/cancelled or edits it, cancel marks a task cancelled by the user (terminal; do not work on it), list returns the board with the next action first, clear removes finished tasks. Use it to externalise a plan before a long tool-using run and to report progress precisely.",
     parameters: {
       type: "object",
       properties: {
         op: {
           type: "string",
-          enum: ["add", "assign", "update", "list", "clear"],
+          enum: ["add", "assign", "update", "cancel", "list", "clear"],
           default: "list",
         },
         id: { type: "string", description: "Task id (or a unique prefix)." },
@@ -40,7 +41,7 @@ export const taskTools: ToolSpec[] = [
         assignee: { type: "string", description: "Named owner responsible for this task (lead, builder, tester, reviewer, or a person/agent name)." },
         status: {
           type: "string",
-          enum: ["pending", "active", "blocked", "done"],
+          enum: ["pending", "active", "blocked", "done", "cancelled"],
         },
         priority: {
           type: "integer",
@@ -87,10 +88,10 @@ export const taskTools: ToolSpec[] = [
     run: async (args, ctx) => {
       const s = tasks(ctx);
       const op = String(args.op ?? "list");
-      if (!["add", "assign", "update", "list", "clear"].includes(op)) throw new Error(`unknown task op "${op}"`);
+      if (!["add", "assign", "update", "cancel", "list", "clear"].includes(op)) throw new Error(`unknown task op "${op}"`);
       const parseStatus = (raw: unknown): Status => {
-        if (raw === "pending" || raw === "active" || raw === "blocked" || raw === "done") return raw;
-        throw new Error(`status must be pending|active|blocked|done, got ${JSON.stringify(raw)}`);
+        if (raw === "pending" || raw === "active" || raw === "blocked" || raw === "done" || raw === "cancelled") return raw;
+        throw new Error(`status must be pending|active|blocked|done|cancelled, got ${JSON.stringify(raw)}`);
       };
       const parsePriority = (raw: unknown): number => {
         const n = Number(raw);
@@ -281,7 +282,7 @@ export const taskTools: ToolSpec[] = [
         };
       }
 
-      if (op === "update" || op === "assign") {
+      if (op === "update" || op === "assign" || op === "cancel") {
         const list = await load();
         const id = String(args.id ?? "");
         if (!id) throw new Error("id is required for update");
@@ -295,11 +296,11 @@ export const taskTools: ToolSpec[] = [
           ...(args.title !== undefined
             ? { title: normalizeTitle(args.title) }
             : {}),
-          ...(args.status !== undefined ? { status: parseStatus(args.status) } : op === "assign" && task.status === "pending" ? { status: "active" as Status } : {}),
+          ...(op === "cancel" ? { status: "cancelled" as Status } : args.status !== undefined ? { status: parseStatus(args.status) } : op === "assign" && task.status === "pending" ? { status: "active" as Status } : {}),
           ...(args.priority !== undefined ? { priority: parsePriority(args.priority) } : {}),
           ...(args.notes !== undefined
             ? { notes: String(args.notes).slice(0, 4000) }
-            : {}),
+            : op === "cancel" ? { notes: "Cancelled by the user." } : {}),
           ...(args.depends_on !== undefined
             ? { depends_on: canonicalDeps(args.depends_on, list, task.id) }
             : {}),
@@ -362,13 +363,13 @@ export const taskTools: ToolSpec[] = [
       const list = await load();
       const owner = normalizeAssignee(args.assignee);
       const owned = owner ? list.filter((t) => t.assignee === owner) : list;
-      const shown = args.include_done === true ? owned : owned.filter((t) => t.status !== "done");
+      const shown = args.include_done === true ? owned : owned.filter((t) => t.status !== "done" && t.status !== "cancelled");
       const counts = list.reduce<Record<string, number>>(
         (acc, t) => ({ ...acc, [t.status]: (acc[t.status] ?? 0) + 1 }),
         {},
       );
       const actionable = shown.filter((t) =>
-        t.status !== "done" && dependencyBlockers(t, list).length === 0
+        t.status !== "done" && t.status !== "cancelled" && dependencyBlockers(t, list).length === 0
       );
       const active = actionable.find((t) => t.status === "active") ??
         actionable.find((t) => t.status === "pending");
@@ -380,7 +381,7 @@ export const taskTools: ToolSpec[] = [
         ...(shown.length > page.length ? { truncated: true, shown: page.length } : {}),
         counts,
         next: active ? { id: active.id, title: active.title, ...(active.assignee ? { assignee: active.assignee } : {}) } : null,
-        by_assignee: Object.fromEntries([...new Set(list.map((t) => t.assignee).filter(Boolean))].map((a) => [a, list.filter((t) => t.assignee === a && t.status !== "done").length])),
+        by_assignee: Object.fromEntries([...new Set(list.map((t) => t.assignee).filter(Boolean))].map((a) => [a, list.filter((t) => t.assignee === a && t.status !== "done" && t.status !== "cancelled").length])),
         ready_count: actionable.length,
         tasks: page.map((t) => ({
           id: t.id,

@@ -10,7 +10,8 @@ import { analyzeModelCapabilities } from "../capabilities.ts";
 import { atomicUpdateModel } from "../core.ts";
 import { collectUpstream } from "../dispatch.ts";
 import { recordTupleFailure, recordTupleSuccess } from "../learning.ts";
-import { interleaveByProvider, scoreRecord, totalCatalogPulls } from "../ranking.ts";
+import { interleaveByProvider, preferKeyAccess, scoreRecord, totalCatalogPulls } from "../ranking.ts";
+import { keyAccessProviderIds } from "../key-pool.ts";
 import { buildProviderIdFromEndpointName } from "../registry.ts";
 import { PROVIDERS, activeProviderList, resolveProviderById } from "./catalog.ts";
 import { orderByIntel, probeBudget, probeGate, probeStaleMs } from "../provider-intel.ts";
@@ -58,13 +59,15 @@ export async function getRankedCandidates(
     candidates.push(scoreRecord(r, mode, deterministic, totalPulls, now, opts.toolAware ?? false, learning));
   }
 
+  const keyAccess = keyAccessProviderIds();
   if (mode === "fast" && !opts.unrestricted && !opts.toolAware) {
-    return interleaveByProvider(
+    return preferKeyAccess(
       intelOrder(candidates.filter((c) => c.iqEffective >= 0.50), catalog, true),
+      keyAccess,
     );
   }
 
-  return interleaveByProvider(intelOrder(candidates, catalog, false));
+  return preferKeyAccess(intelOrder(candidates, catalog, false), keyAccess);
 }
 
 
@@ -145,7 +148,7 @@ export async function allSweepCandidates(mode: RoutingMode): Promise<ScoredCandi
     }
     buckets.set(p.id, intelOrder(bucket, catalog, false).slice(0, perProvider));
   }
-  return interleaveByProvider([...buckets.values()].flat());
+  return preferKeyAccess([...buckets.values()].flat(), keyAccessProviderIds());
 }
 
 

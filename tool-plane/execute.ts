@@ -393,6 +393,22 @@ export function isStatefulTool(name: string): boolean {
   return resolveTool(name).tool?.dynamic === true;
 }
 
+// Tools whose success can change the world an observer verifies (workspace
+// files, memory, index, board, forged definitions, delegated work that may
+// edit). Everything else — reads, searches, ws_check/app_debug/app_test
+// verification itself — leaves the world unchanged, so it must not re-arm
+// a repeat verification call. Multiplexed names (task, clipboard,
+// http_request) and forged/dynamic tools count as mutating: unknown code
+// may write. When in doubt a name belongs here; the cost is one re-run.
+const MUTATING_TOOL = /^(?:fs_(?:write|patch|patch_symbol|move|delete)|ws_(?:replace|restore)|memory_(?:write|forget)|rag_index|learn_topic|task|clipboard|http_request|forge_tool|retire_tool|agent_team|agent_workflow|ask_specialist|peer_rpc|durable_workflow_(?:create|continue|reconcile)|app_report|app_runner|eval_cases)$/;
+
+/** True when a successful call may have changed state that verification
+ *  observes. The call guard bumps its world only for these. */
+export function isMutatingTool(name: string): boolean {
+  if (MUTATING_TOOL.test(normalizeToolName(name))) return true;
+  return resolveTool(name).tool?.dynamic === true;
+}
+
 
 
 /** True when the resolved tool is marked parallelizable. Dynamic/forged

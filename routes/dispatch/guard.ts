@@ -4,11 +4,11 @@ import { recordToolExecution, toolSkillRecordsFor } from "../../engine/dispatch.
 import { hydrateToolSkills } from "../../hydrate.ts";
 import type { Json } from "../../types.ts";
 import { TOOL_SKILLS } from "../../state.ts";
-import { executeToolCalls, isStatefulTool, listTools, normalizeToolName, partitionToolCalls, skillSummary, toolResultContent } from "../../tools.ts";
+import { executeToolCalls, isMutatingTool, listTools, normalizeToolName, partitionToolCalls, skillSummary, toolResultContent } from "../../tools.ts";
 import type { ToolCaps, ToolExecution } from "../../tools.ts";
 import type { Span } from "../../trace.ts";
 import { logErr, traceAttrs } from "../../util.ts";
-import { callKeyFor, guardCheck, guardFor, guardRecord, repeatedCallError } from "../../tool-plane/guard.ts";
+import { callKeyFor, guardCheck, guardFor, guardRecord, repeatedCallError, unchangedObserverNote } from "../../tool-plane/guard.ts";
 import type { GuardEntry } from "../../tool-plane/guard.ts";
 
 /** Look up a client-declared tool's schema so its arguments can be graded. */
@@ -115,14 +115,16 @@ export async function executeOwnedToolCalls(
       plans.push({ kind: "not_declared", call });
       continue;
     }
-    const key = callKeyFor(name, call.arguments);
+    const spec = specs.get(name);
+    const key = callKeyFor(name, call.arguments, spec?.observes ? spec.unchangedArgs : undefined);
     const twinOf = roundKeys.get(key);
     if (twinOf !== undefined) { plans.push({ kind: "twin", call, of: twinOf }); continue; }
-    const decision = guardCheck(guard, name, call.arguments, specs.get(name)?.deterministic ?? false);
+    const decision = guardCheck(guard, name, call.arguments, spec ?? false);
     if (decision.decision === "blocked") { plans.push({ kind: "blocked", call, entry: decision.entry }); continue; }
     if (decision.decision === "replay") {
-      const content = decision.entry.content
+      const base = decision.entry.content
         ?? (decision.entry.execution ? toolResultContent(decision.entry.execution) : JSON.stringify({ error: "tool execution was skipped" }));
+      const content = decision.unchanged ? `${base}\n${unchangedObserverNote(name)}` : base;
       plans.push({ kind: "replay", call, content });
       continue;
     }
@@ -205,7 +207,7 @@ export async function executeOwnedToolCalls(
     const execution: ToolExecution | undefined = result?.execution;
     let content = execution ? toolResultContent(execution) : JSON.stringify({ error: "tool execution was skipped" });
     if (execution) {
-      const { failures } = guardRecord(guard, name, call.arguments, execution, { stateful: isStatefulTool(name), content });
+      const { failures } = guardRecord(guard, name, call.arguments, execution, { stateful: isMutatingTool(name), content, tool: specs.get(name) });
       if (!execution.ok && failures === 3) {
         const rec = skills.get(name);
         const summary = rec ? skillSummary(rec, Date.now()) : null;

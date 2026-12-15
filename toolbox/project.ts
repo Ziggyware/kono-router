@@ -168,6 +168,8 @@ export const projectTools: ToolSpec[] = [
   {
     name: "ws_check",
     kind: "files",
+    observes: true,
+    unchangedArgs: (args) => ({ candidate: args.candidate, path: args.path, entry: args.entry }),
     aliases: ["check_project", "lint", "typecheck", "check_workspace", "ws_lint"],
     timeoutMs: 30_000,
     description:
@@ -238,6 +240,15 @@ export const projectTools: ToolSpec[] = [
   {
     name: "app_debug",
     kind: "files",
+    observes: true,
+    // Settled once the current files were actually run (or no runner
+    // exists to run them); a stale/unverified report may re-run a bounded
+    // number of times to collect the live run, then replays.
+    observesSettled: (result) => {
+      const r = result as { runtime_verified?: unknown; runtime?: { status?: unknown } } | null;
+      return r?.runtime_verified === true || r?.runtime?.status === "none" || r?.runtime === undefined;
+    },
+    unchangedArgs: (args) => ({ static: args.static }),
     aliases: ["debug_app", "app_errors", "preview_errors", "run_app", "test_app"],
     timeoutMs: 20_000,
     description:

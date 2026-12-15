@@ -11,6 +11,11 @@ export const testingTools: ToolSpec[] = [
   {
     name: "app_test",
     kind: "files",
+    observes: true,
+    // Settled only when tests actually ran; no_runner/runner_error may
+    // re-run a bounded number of times, then replay.
+    observesSettled: (result) => (result as { status?: unknown } | null)?.status === "ran",
+    unchangedArgs: (args) => ({ steps: args.steps, name: args.name, page: args.page, file: args.file, all: args.all }),
     aliases: ["test_app_ui", "run_tests", "e2e_test", "ui_test", "run_app_tests"],
     timeoutMs: 75_000,
     description:

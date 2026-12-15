@@ -112,7 +112,7 @@ function cancelQueuedTask(cs, item) {
   queuedTaskExecute(cs, [{
     name: "task",
     arguments: {
-      op: "update", id, status: "blocked",
+      op: "cancel", id,
       notes: "Removed from the follow-up queue before dispatch; cancelled.",
     },
   }]).catch(() => {});

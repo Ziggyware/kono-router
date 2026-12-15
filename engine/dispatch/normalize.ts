@@ -2,7 +2,7 @@ import { VALID_ROLES } from "../../constants.ts";
 import type { Json } from "../../types.ts";
 import { kv } from "../../state.ts";
 import type { SubagentTask } from "../../toolbox/types.ts";
-import { executeTool, isStatefulTool, normalizeToolName, resolveTool } from "../../tools.ts";
+import { executeTool, isMutatingTool, normalizeToolName, resolveTool } from "../../tools.ts";
 import type { ToolCaps, ToolExecution } from "../../tools.ts";
 import type { Span } from "../../trace.ts";
 import { logErr, toolNamespace, traceAttrs } from "../../util.ts";
@@ -12,7 +12,7 @@ import { runSpecialist } from "../mesh/specialist.ts";
 import { delegationScopeOf, inspectDelegation, isDelegationBearer, stashedDelegation } from "../mesh/delegation.ts";
 import type { Context } from "hono";
 import { recordToolExecution } from "./skills.ts";
-import { guardCheck, guardFor, guardRecord, repeatedCallError } from "../../tool-plane/guard.ts";
+import { guardCheck, guardFor, guardRecord, repeatedCallError, unchangedObserverNote } from "../../tool-plane/guard.ts";
 import { wireToolCall } from "../../tool-plane/call-parser.ts";
 
 /** Tool capabilities for a request: its session's store, and — one level deep
@@ -162,7 +162,7 @@ export async function runTracedTool(
   let execution: ToolExecution;
   if (guard) {
     const { tool } = resolveTool(call.name);
-    const decision = guardCheck(guard, call.name, call.arguments, tool?.deterministic ?? false);
+    const decision = guardCheck(guard, call.name, call.arguments, tool ?? false);
     if (decision.decision === "blocked") {
       execution = {
         ok: false,
@@ -174,6 +174,12 @@ export async function runTracedTool(
       executed = false;
     } else if (decision.decision === "replay") {
       execution = decision.entry.execution!;
+      if (decision.unchanged && execution.ok) {
+        const r = execution.result;
+        execution = { ...execution, result: r && typeof r === "object" && !Array.isArray(r)
+          ? { ...(r as Record<string, unknown>), unchanged_note: unchangedObserverNote(tool?.name ?? call.name) }
+          : r };
+      }
       executed = false;
     } else {
       execution = await executeTool(call.name, call.arguments, {
@@ -192,7 +198,7 @@ export async function runTracedTool(
       // outcome records exactly as before — successes included, or
       // deterministic replay loses its record.
       if (execution.ok || execution.code !== "TOOL_NOT_DECLARED") {
-        guardRecord(guard, call.name, call.arguments, execution, { stateful: isStatefulTool(call.name) });
+        guardRecord(guard, call.name, call.arguments, execution, { stateful: isMutatingTool(call.name), tool: tool ?? undefined });
       }
     }
   } else {

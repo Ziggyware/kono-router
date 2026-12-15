@@ -17,7 +17,7 @@
 // it: done→done, failed→blocked, blocked→blocked, running→active,
 // pending→pending. Durations are "—" when unknown, never invented:
 // task rows carry no ms, so every tl-dur here is "—".
-const TASK_STATUS_ORDER = { active: 0, pending: 1, blocked: 2, done: 3 };
+const TASK_STATUS_ORDER = { active: 0, pending: 1, blocked: 2, done: 3, cancelled: 4 };
 const TASK_ROW_NAMES = new Set(["task", "todo", "plan", "task_board", "checklist"]);
 const TASK_CAP = 50;
 const TASK_EVIDENCE_CHARS = 1200;
@@ -30,7 +30,7 @@ function taskIsStatus(s) {
   // for slices loaded alone (e.g. the chat_tasks tests). typeof on an
   // undeclared identifier is safe. Do NOT redeclare it here: a second
   // top-level const in the same global scope throws at load time.
-  const statuses = typeof TASK_STATUSES !== "undefined" ? TASK_STATUSES : new Set(["pending", "active", "blocked", "done"]);
+  const statuses = typeof TASK_STATUSES !== "undefined" ? TASK_STATUSES : new Set(["pending", "active", "blocked", "done", "cancelled"]);
   return typeof s === "string" && statuses.has(s);
 }
 function taskClipEvidence(value) {
@@ -102,7 +102,8 @@ function taskUpsert(map, entry, seq) {
     if (clipped) entry = { ...entry, assignee: clipped };
     else { const { assignee: _drop, ...rest } = entry; entry = rest; }
   }
-  if (prev && prev.status === "done" && entry.status !== "done" && entry.status !== "blocked") return prev;
+  if (prev && prev.status === "done" && entry.status !== "done" && entry.status !== "blocked" && entry.status !== "cancelled") return prev;
+  if (prev && prev.status === "cancelled" && entry.status !== "cancelled") return prev;
   const next = { ...entry, seq };
   if (!next.evidence && prev?.evidence) next.evidence = prev.evidence;
   if (!next.assignee && prev?.assignee) next.assignee = prev.assignee;
@@ -122,7 +123,7 @@ function taskFoldBoard(map, res, req, seq) {
     if (e) taskUpsert(map, e, seq);
     return;
   }
-  if (op === "update") {
+  if (op === "update" || op === "cancel") {
     const e = taskBoardEntry(res.updated);
     if (e) taskUpsert(map, e, seq);
     return;
@@ -332,6 +333,7 @@ function deriveTaskSnapshot(m, i) {
     else if (name === "workflow_status") taskFoldWorkflowStatus(map, res, req, seq);
     else if (name.startsWith("durable_workflow_")) taskFoldDurable(map, res, req, seq);
   }
+  for (const t of map.values()) if (t.status !== "done" && taskUserCancelled().has(t.id)) t.status = "cancelled";
   return [...map.values()]
     .sort((a, b) => TASK_STATUS_ORDER[a.status] - TASK_STATUS_ORDER[b.status] || a.seq - b.seq)
     .slice(0, TASK_CAP);
@@ -355,10 +357,11 @@ function taskStatusMark(status, resumeState) {
   if (status === "active") return taskResumeMark(resumeState) ?? "● running";
   if (status === "done") return "✓ done";
   if (status === "blocked") return "✗ blocked";
+  if (status === "cancelled") return "⊘ cancelled";
   return "○ queued";
 }
 function taskRowClass(status) {
-  return ["tl-task", status === "done" ? "tl-task-done" : "", status === "blocked" ? "tl-task-blocked" : "", status === "active" ? "tl-running" : ""].filter(Boolean).join(" ");
+  return ["tl-task", status === "done" ? "tl-task-done" : "", status === "blocked" ? "tl-task-blocked" : "", status === "cancelled" ? "tl-task-cancelled" : "", status === "active" ? "tl-running" : ""].filter(Boolean).join(" ");
 }
 /** One task row. The title is .tl-lbl so a done task strikes through
  *  per dashboard.css; the status span is .tl-task-status (its colour
@@ -372,7 +375,9 @@ function taskRowHtml(task, resumeState) {
     ? taskRowClass(task.status).replace(" tl-running", "")
     : taskRowClass(task.status);
   const owner = task.assignee ? `<span class="tl-task-assignee">@${esc(task.assignee)}</span>` : "";
-  return `<div class="${cls}" data-task-id="${esc(task.id)}" data-task-seq="${esc(task.seq)}" data-task-status="${esc(task.status)}"><span class="tl-task-status">${esc(taskStatusMark(task.status, resumeState))}</span><span class="tl-lbl">${esc(task.title)}</span>${owner}${ev}</div>`;
+  const cancellable = (task.status === "pending" || task.status === "active" || task.status === "blocked") && !String(task.id).startsWith("stream:");
+  const cancel = cancellable ? `<button type="button" class="tl-task-cancel" data-task-cancel="${esc(task.id)}" title="Cancel task" aria-label="Cancel task">✕</button>` : "";
+  return `<div class="${cls}" data-task-id="${esc(task.id)}" data-task-seq="${esc(task.seq)}" data-task-status="${esc(task.status)}"><span class="tl-task-status">${esc(taskStatusMark(task.status, resumeState))}</span><span class="tl-lbl">${esc(task.title)}</span>${owner}${cancel}${ev}</div>`;
 }
 /** One-line live summary for the header: what is running now, else the
  *  latest result that streamed in — visible even when collapsed. */
@@ -386,9 +391,9 @@ function taskHeaderSummary(tasks) {
   return next ? `next: ${next.title}` : "";
 }
 function taskCountsText(tasks) {
-  const counts = { active: 0, pending: 0, blocked: 0, done: 0 };
+  const counts = { active: 0, pending: 0, blocked: 0, done: 0, cancelled: 0 };
   for (const t of tasks ?? []) if (taskIsStatus(t?.status)) counts[t.status]++;
-  return ["active", "pending", "blocked", "done"].filter((s) => counts[s] > 0).map((s) => `${counts[s]} ${s}`).join(" · ");
+  return ["active", "pending", "blocked", "done", "cancelled"].filter((s) => counts[s] > 0).map((s) => `${counts[s]} ${s}`).join(" · ");
 }
 /** The tasks entry: a collapsed tl-entry reusing the timeline row
  *  treatment (tl-row-btn, tl-chev, tl-lbl, the counts summary, tl-body).
@@ -414,5 +419,78 @@ function taskEntryHtml(tasks, m, ctx) {
   const done = list.filter((t) => t.status === "done").length;
   const pct = list.length ? Math.round((done / list.length) * 100) : 0;
   return `<div class="tl-entry tl-tasks-entry${running ? " tl-tasks-live" : ""}" data-tl-key="${key}"><div role="button" tabindex="0" class="tl-row-btn kono-collapse-btn${running ? " tl-running" : ""}" data-tl-key="${key}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-lbl">Tasks ${done}/${list.length}</span>${counts ? `<span class="tl-tools">${esc(counts)}</span>` : ""}${summary ? `<span class="tl-task-live-summary">${esc(summary)}</span>` : ""}<span class="tl-task-progress" role="progressbar" aria-label="Tasks complete" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></span></div><div class="tl-body kono-collapse-body"${open ? "" : " hidden"}><div class="tl-task-list">${list.map((t) => taskRowHtml(t, resumeState)).join("")}</div></div></div>`;
+}
+// User-cancelled task ids, persisted so a repaint/reload (snapshot is
+// derived from old tool rows) cannot resurrect a cancelled task. The
+// board row itself is cancelled server-side via op:"cancel".
+function taskUserCancelled() {
+  try { return new Set(JSON.parse(localStorage.getItem("kono_cancelled_tasks") || "[]")); } catch { return new Set(); }
+}
+function taskMarkUserCancelled(id) {
+  const set = taskUserCancelled(); set.add(id);
+  try { localStorage.setItem("kono_cancelled_tasks", JSON.stringify([...set].slice(-200))); } catch {}
+}
+if (typeof document !== "undefined" && !document.__konoTaskCancel) {
+  document.__konoTaskCancel = true;
+  document.addEventListener("click", async (e) => {
+    const btn = e.target?.closest?.("[data-task-cancel]");
+    if (!btn || btn.disabled) return;
+    e.preventDefault(); e.stopPropagation();
+    const id = btn.getAttribute("data-task-cancel");
+    btn.disabled = true; btn.textContent = "…";
+    try {
+      const cs = typeof activeConvState === "function" ? activeConvState() : null;
+      const d = await req("/v1/tools/execute", { method: "POST", admin: true, session: cs?.session ?? "", purpose: "cancel task", body: { name: "task", arguments: { op: "cancel", id, notes: "Cancelled by the user." } } });
+      const r = d?.results?.[0];
+      if (r && r.ok === false) throw new Error(r.error || "cancel failed");
+      taskMarkUserCancelled(id);
+      if (typeof renderThread === "function") renderThread();
+    } catch {
+      btn.disabled = false; btn.textContent = "✕"; btn.title = "Cancel failed — retry";
+    }
+  });
+}
+
+// ---- pinned task bar: locked at the top of the chat view ----
+// One bar, always visible above the thread (not scrolling with it),
+// distinct accent-tinted background, expand/contract, and an
+// incomplete-only filter. Shows the latest turn's task snapshot.
+let taskPinSig = "";
+function taskPinState() {
+  try { return { open: localStorage.getItem("kono_task_pin_open") !== "0", incomplete: localStorage.getItem("kono_task_pin_incomplete") === "1" }; }
+  catch { return { open: true, incomplete: false }; }
+}
+function syncTaskPin() {
+  const bar = typeof document !== "undefined" ? document.getElementById("task-pin") : null;
+  if (!bar || typeof conv === "undefined" || !Array.isArray(conv.messages)) return;
+  let tasks = [];
+  for (let i = conv.messages.length - 1; i >= 0; i--) {
+    const snap = deriveTaskSnapshot(conv.messages[i], i);
+    if (snap.length) { tasks = snap; break; }
+  }
+  const { open, incomplete } = taskPinState();
+  const shown = incomplete ? tasks.filter((x) => x.status !== "done" && x.status !== "cancelled") : tasks;
+  const sig = JSON.stringify([open, incomplete, tasks.map((x) => [x.id, x.status, x.title, x.assignee ?? ""])]);
+  if (sig === taskPinSig && bar.childElementCount) return;
+  taskPinSig = sig;
+  if (!tasks.length) { bar.hidden = true; bar.replaceChildren(); return; }
+  const done = tasks.filter((x) => x.status === "done").length;
+  const counts = taskCountsText(tasks);
+  bar.hidden = false;
+  bar.innerHTML = `<div class="task-pin-head"><button type="button" class="task-pin-toggle" data-task-pin="toggle" aria-expanded="${open}" title="${open ? "Contract" : "Expand"} task list">${open ? "▾" : "▸"} Tasks ${done}/${tasks.length}</button>${counts ? `<span class="task-pin-counts">${esc(counts)}</span>` : ""}<span class="task-pin-summary">${esc(taskHeaderSummary(tasks))}</span><button type="button" class="task-pin-filter${incomplete ? " on" : ""}" data-task-pin="filter" aria-pressed="${incomplete}" title="Show incomplete tasks only">incomplete</button></div>${open ? `<div class="tl-task-list task-pin-list">${shown.length ? shown.map((x) => taskRowHtml(x, null)).join("") : `<div class="task-pin-empty">No incomplete tasks</div>`}</div>` : ""}`;
+}
+if (typeof document !== "undefined" && !document.__konoTaskPin) {
+  document.__konoTaskPin = true;
+  document.addEventListener("click", (e) => {
+    const btn = e.target?.closest?.("[data-task-pin]");
+    if (!btn) return;
+    const { open, incomplete } = taskPinState();
+    try {
+      if (btn.dataset.taskPin === "toggle") localStorage.setItem("kono_task_pin_open", open ? "0" : "1");
+      else localStorage.setItem("kono_task_pin_incomplete", incomplete ? "0" : "1");
+    } catch {}
+    taskPinSig = "";
+    syncTaskPin();
+  });
 }
 // ---- end chat tasks ----

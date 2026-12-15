@@ -8,7 +8,7 @@ import { store } from "./store.ts";
 import { ulid } from "./util.ts";
 import type { ToolCaps } from "./types.ts";
 
-export type TaskStatus = "pending" | "active" | "blocked" | "done";
+export type TaskStatus = "pending" | "active" | "blocked" | "done" | "cancelled";
 export interface TaskHistoryEntry {
   status: TaskStatus;
   assignee?: string;
@@ -64,7 +64,7 @@ export async function loadBoardTasks(caps: ToolCaps): Promise<BoardTask[]> {
   return (await store(caps).list<BoardTask>(["task"], { limit: 500 }))
     .map((r) => r.value)
     .filter((t) => t && typeof t.id === "string" && typeof t.title === "string" &&
-      (t.status === "pending" || t.status === "active" || t.status === "blocked" || t.status === "done"));
+      (t.status === "pending" || t.status === "active" || t.status === "blocked" || t.status === "done" || t.status === "cancelled"));
 }
 
 export function findBoardTask(list: BoardTask[], id: string): BoardTask | undefined {
@@ -103,7 +103,7 @@ export async function ensureAssignedTask(
         ...(input.depends_on?.length ? { depends_on: [...new Set([...(existing.depends_on ?? []), ...input.depends_on])] } : {}),
         ...(input.notes ? { notes: input.notes.slice(0, 4000) } : {}),
       },
-      existing.status === "done" && status !== "done" ? existing.status : status,
+      (existing.status === "done" || existing.status === "cancelled") && status !== existing.status ? existing.status : status,
       now,
       assignee,
       `assigned to ${assignee}`,
@@ -149,6 +149,9 @@ export async function settleBoardTask(
   const list = await loadBoardTasks(caps);
   const existing = findBoardTask(list, id);
   if (!existing) return null;
+  // A user-cancelled task stays cancelled; a late agent report must not
+  // resurrect it to done/blocked.
+  if (existing.status === "cancelled") return { id: existing.id, title: existing.title, status: existing.status, ...(existing.assignee ? { assignee: existing.assignee } : {}) };
   const checks = (input.checks ?? []).filter((c) => typeof c === "string" && c.trim());
   const blockers: string[] = [];
   let status: TaskStatus = input.ok ? "done" : "blocked";

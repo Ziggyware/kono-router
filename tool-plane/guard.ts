@@ -2,15 +2,23 @@
 // Per-request call guard — the ONE identical-call memory for every tool
 // entry point (chat rounds via executeOwnedToolCalls, REST via runTracedTool).
 //
-// Three rules make the loop smarter without changing any tool's contract:
+// Rules make the loop smarter without changing any tool's contract:
 //  1. An exact repeat of a call that already FAILED, with no successful
-//     stateful call since (the world has not changed), is not executed again
+//     mutating call since (the world has not changed), is not executed again
 //     — the caller gets an escalated REPEATED_CALL error instead of burning
 //     a round on a guaranteed-identical failure.
 //  2. An exact repeat of a SUCCESSFUL call to a tool declared `deterministic`
-//     replays the first result, until a stateful call succeeds and may have
+//     replays the first result, until a mutating call succeeds and may have
 //     changed the world. Replays never double-count skill telemetry.
-//  3. Identical calls inside one round execute once; the twins share the
+//  3. An exact repeat of a successful OBSERVER call (ws_check / app_debug /
+//     app_test — read-only verification of the current world) replays its
+//     settled result while nothing has mutated since: no forced fresh
+//     build, probe, or test run when nothing changed. Pacing arguments
+//     (wait_ms / timeout_ms / limit) do not make it a different call. A
+//     result still pending external state (runtime unverified) may re-run
+//     at most MAX_PENDING_OBSERVER_RERUNS times to collect that state,
+//     then replays with a do-not-repeat note like a settled result.
+//  4. Identical calls inside one round execute once; the twins share the
 //     outcome. (Twin planning lives in the chat planner — the REST entry
 //     runs its batch concurrently, so two identical calls racing in one
 //     REST batch may both execute; sequential repeats are still blocked.)
@@ -18,21 +26,33 @@
 //  carrying that tool's measured historical failure mode (applied by the
 //  chat planner from the failure count guardRecord returns).
 //
-// State is keyed by the request's AbortSignal (WeakMap — the state dies
-// with the request). A call without a signal gets a fresh throwaway guard
-// and is never blocked: callers that pass no signal keep today's behavior.
+// Only MUTATING successes bump the world (isMutatingTool): reads, searches
+// and verification itself do not change anything, so they never re-arm a
+// repeat. State is keyed by the request's AbortSignal (WeakMap — the state
+// dies with the request). A call without a signal gets a fresh throwaway
+// guard and is never blocked: callers that pass no signal keep today's
+// behavior.
 // ---------------------------------------------------------------------------
 import type { ToolExecution } from "./registry.ts";
+import type { Json } from "../toolbox/types.ts";
+
+/** Extra executions of one pending observer call before it replays. */
+export const MAX_PENDING_OBSERVER_RERUNS = 2;
 
 export interface GuardEntry {
   ok: boolean;
   world: number;
-  /** The exact execution, for deterministic replay without re-running. */
+  /** The exact execution, for deterministic/observer replay without re-running. */
   execution?: ToolExecution;
   /** Rendered `role:"tool"` content, for the chat planner's messages. */
   content?: string;
   error?: string;
   code?: string;
+  /** Observer tool: settled results replay immediately on repeat. */
+  observer?: boolean;
+  settled?: boolean;
+  /** Executions of this exact call in the current world (pending cap). */
+  repeats?: number;
 }
 
 export interface CallGuard {
@@ -86,14 +106,29 @@ function stableArgsKey(value: unknown): string {
   return `{${Object.keys(obj).sort().map((k) => `${JSON.stringify(k)}:${stableArgsKey(obj[k])}`).join(",")}}`;
 }
 
+/** How a resolved tool participates in the guard (from its ToolSpec). */
+export interface GuardToolInfo {
+  deterministic?: boolean;
+  observes?: boolean;
+  observesSettled?: (result: unknown) => boolean;
+  unchangedArgs?: (args: Json) => unknown;
+}
+
 /** Canonical per-call key: JSON argument strings are parsed first, so the
- *  same call emitted with different key order still keys identically. */
-export function callKeyFor(name: string, args: unknown): string {
+ *  same call emitted with different key order still keys identically.
+ *  Observer tools project arguments through `unchangedArgs` first, so a
+ *  repeat that only changes pacing (wait_ms) keys as the same call. */
+export function callKeyFor(name: string, args: unknown, unchangedArgs?: (args: Json) => unknown): string {
   let a = args;
   if (typeof args === "string") {
     try {
       a = JSON.parse(args);
     } catch { /* keep the raw string */ }
+  }
+  if (unchangedArgs && a && typeof a === "object" && !Array.isArray(a)) {
+    try {
+      a = unchangedArgs(a as Json);
+    } catch { /* a broken projection keys on the raw arguments */ }
   }
   return `${name}\n${stableArgsKey(a)}`;
 }
@@ -101,17 +136,30 @@ export function callKeyFor(name: string, args: unknown): string {
 export type GuardDecision =
   | { decision: "run" }
   | { decision: "blocked"; entry: GuardEntry }
-  | { decision: "replay"; entry: GuardEntry };
+  | { decision: "replay"; entry: GuardEntry; unchanged?: boolean };
 
 /** What should happen to this call, given what this request already did?
- *  `deterministic` is the resolved tool's declared flag: only deterministic
- *  successes replay. */
-export function guardCheck(guard: CallGuard, name: string, args: unknown, deterministic: boolean): GuardDecision {
-  const key = callKeyFor(name, args);
+ *  `info` is the resolved tool's guard-relevant spec flags. */
+export function guardCheck(
+  guard: CallGuard,
+  name: string,
+  args: unknown,
+  info: boolean | GuardToolInfo,
+): GuardDecision {
+  const tool: GuardToolInfo = typeof info === "boolean" ? { deterministic: info } : info;
+  const key = callKeyFor(name, args, tool.observes ? tool.unchangedArgs : undefined);
   const prev = guard.seen.get(key);
   if (prev && prev.world === guard.world) {
     if (!prev.ok) return { decision: "blocked", entry: prev };
-    if (deterministic && prev.execution !== undefined) return { decision: "replay", entry: prev };
+    if (tool.deterministic && prev.execution !== undefined) return { decision: "replay", entry: prev };
+    if (tool.observes && prev.observer && prev.execution !== undefined) {
+      // Settled verification of an unchanged world replays at once; a
+      // pending result (runtime unverified) gets a bounded number of
+      // re-runs to collect the external state, then also replays.
+      if (prev.settled || (prev.repeats ?? 1) > MAX_PENDING_OBSERVER_RERUNS) {
+        return { decision: "replay", entry: prev, unchanged: true };
+      }
+    }
   }
   return { decision: "run" };
 }
@@ -123,21 +171,47 @@ export function repeatedCallError(name: string, entry: GuardEntry): string {
   return `This exact ${name} call already failed in this request (${entry.code ?? "error"}: ${entry.error ?? "unknown error"}). Nothing has changed since, so running it again would fail identically. Change the arguments, fix the cause first, or use a different approach.`;
 }
 
+/** Note appended to a replayed observer result, so the model stops
+ *  re-asking for verification of a world that has not changed. */
+export function unchangedObserverNote(name: string): string {
+  return `[router] Nothing has changed since the last ${name} call (no file or state mutation in between), so it was not run again — the result above is the current one. Do not call ${name} again until you change something; act on this result or answer.`;
+}
+
 /** Record an executed call's outcome. `content` is the rendered tool
  *  message (chat planner only; single-call entries pass undefined).
  *  Returns the consecutive failure count for this tool in this request,
  *  so the caller can append the router note on the third failure.
- *  A successful stateful call bumps the world: cached entries go stale. */
+ *  A successful MUTATING call bumps the world: cached entries go stale.
+ *  Reads and observer verification never bump it. */
 export function guardRecord(
   guard: CallGuard,
   name: string,
   args: unknown,
   execution: ToolExecution,
-  opts: { stateful: boolean; content?: string },
+  opts: { stateful: boolean; content?: string; tool?: GuardToolInfo },
 ): { failures: number } {
-  const key = callKeyFor(name, args);
+  const tool = opts.tool ?? {};
+  const key = callKeyFor(name, args, tool.observes ? tool.unchangedArgs : undefined);
+  const prev = guard.seen.get(key);
+  const repeats = prev && prev.world === guard.world ? (prev.repeats ?? 1) + 1 : 1;
   if (execution.ok) {
-    guard.seen.set(key, { ok: true, world: guard.world, execution, content: opts.content });
+    let settled = true;
+    if (tool.observes && tool.observesSettled) {
+      try {
+        settled = tool.observesSettled(execution.result);
+      } catch {
+        settled = true;
+      }
+    }
+    guard.seen.set(key, {
+      ok: true,
+      world: guard.world,
+      execution,
+      content: opts.content,
+      observer: tool.observes === true,
+      settled,
+      repeats,
+    });
     if (opts.stateful) guard.world++;
     return { failures: 0 };
   }
@@ -148,6 +222,7 @@ export function guardRecord(
     content: opts.content,
     error: execution.error.slice(0, 200),
     code: execution.code,
+    repeats,
   });
   const fails = (guard.toolFailures.get(name) ?? 0) + 1;
   guard.toolFailures.set(name, fails);
