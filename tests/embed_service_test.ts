@@ -110,3 +110,35 @@ Deno.test(".env.example exists and contains no secret values", async () => {
   assert(/^KONO_EMBED_DISCOVERY=1$/m.test(text), "defaults are NAME=value lines");
   assert((text.match(/^[A-Z][A-Z0-9_]*=/gm) ?? []).length > 300, "all settings listed");
 });
+
+Deno.test("embed service boot: inherited KONO_EMBED_LOCAL=0 (app/test env) is overridden", async () => {
+  const { prepareEmbedServiceEnv } = await import("../embed-service/main.ts");
+  const keys = ["KONO_EMBED_LOCAL", "KONO_EMBED_IDLE_UNLOAD_MS", "KONO_EMBED_PREWARM", "KONO_MEM_WARN_MB", "KONO_MEM_SHED_MB", "KONO_MEM_CRITICAL_MB"];
+  const prev = new Map(keys.map((k) => [k, Deno.env.get(k)]));
+  try {
+    Deno.env.set("KONO_EMBED_LOCAL", "0");
+    for (const k of keys.slice(1)) Deno.env.delete(k);
+    prepareEmbedServiceEnv();
+    assert(Deno.env.get("KONO_EMBED_LOCAL") === "1", "dedicated instance forces neural on");
+    assert(Deno.env.get("KONO_EMBED_IDLE_UNLOAD_MS") === "0", "model stays resident");
+    assert(Deno.env.get("KONO_MEM_CRITICAL_MB") === "475", "governor thresholds raised for dedicated host");
+  } finally {
+    for (const k of keys) {
+      const v = prev.get(k);
+      if (v === undefined) Deno.env.delete(k); else Deno.env.set(k, v);
+    }
+  }
+});
+
+Deno.test("neural cache dir stays inside the repo (not /.cache in container)", async () => {
+  const { neuralEmbedCacheDir } = await import("../toolbox/neural-embed.ts");
+  const prev = Deno.env.get("KONO_EMBED_CACHE_DIR");
+  try {
+    Deno.env.delete("KONO_EMBED_CACHE_DIR");
+    const dir = neuralEmbedCacheDir();
+    assert(dir.endsWith(".cache/transformers") || dir.endsWith(".cache/transformers/") || dir === "/tmp/kono-transformers", `cache dir ${dir}`);
+    assert(!dir.startsWith("/.cache"), "cache dir must not escape to filesystem root");
+  } finally {
+    if (prev === undefined) Deno.env.delete("KONO_EMBED_CACHE_DIR"); else Deno.env.set("KONO_EMBED_CACHE_DIR", prev);
+  }
+});

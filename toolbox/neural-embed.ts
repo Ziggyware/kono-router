@@ -108,7 +108,16 @@ export function neuralEmbedModelId(): string {
 export function neuralEmbedCacheDir(): string {
   const fromEnv = Deno.env.get("KONO_EMBED_CACHE_DIR")?.trim();
   if (fromEnv) return fromEnv;
-  return fileURLToPath(new URL("../../../.cache/transformers/", import.meta.url));
+  // toolbox/ -> repo root is ../.. from this file; ../../../ escaped
+  // the repo (/.cache in the container, unwritable -> model load
+  // failed -> hash degrade / re-download every idle-unload cycle).
+  const dir = fileURLToPath(new URL("../../.cache/transformers/", import.meta.url));
+  try {
+    Deno.mkdirSync(dir, { recursive: true });
+    return dir;
+  } catch {
+    return "/tmp/kono-transformers";
+  }
 }
 
 async function loadExtractor(model: string, dir: string): Promise<Extractor | null> {

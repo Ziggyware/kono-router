@@ -48,6 +48,16 @@ services:
       - fromGroup: kono-embed-auth
       - key: KONO_EMBED_LOCAL
         value: "1"
+      - key: KONO_EMBED_IDLE_UNLOAD_MS
+        value: "0"
+      - key: KONO_EMBED_CACHE_DIR
+        value: /app/.cache/transformers
+      - key: KONO_MEM_WARN_MB
+        value: "400"
+      - key: KONO_MEM_SHED_MB
+        value: "440"
+      - key: KONO_MEM_CRITICAL_MB
+        value: "475"
     healthCheckPath: /health
     autoDeploy: true
 

@@ -32,7 +32,7 @@
 // (embed_model is recorded per chunk, so spaces never silently mix);
 // set KONO_EMBED_SERVICE_ALLOW_HASH=0 to answer 503 instead.
 // Port: $PORT, else 8001 (the app's localhost discovery port).
-import { neuralEmbed, neuralEmbedEnabled, neuralEmbedLoaded, neuralEmbedModelId } from "../toolbox/neural-embed.ts";
+import { neuralEmbed, neuralEmbedEnabled, neuralEmbedLoaded, neuralEmbedModelId, prewarmNeuralEmbed } from "../toolbox/neural-embed.ts";
 import { DIM, embed } from "../toolbox/vec.ts";
 
 const VERSION = "1";
@@ -172,7 +172,35 @@ export async function embedServiceFetch(req: Request): Promise<Response> {
   return errorJson(404, `No route for ${req.method} ${path}`, "not_found");
 }
 
+/** Boot env for the dedicated instance. The app/test suites run with
+ *  KONO_EMBED_LOCAL=0 (hash-only, no model download); if that env leaks
+ *  into this service (shared env group, copied .env, blueprint sync) the
+ *  embedding instance silently serves hash-384 — or 503s outright with
+ *  KONO_EMBED_SERVICE_ALLOW_HASH=0 — and the deploy looks broken. This
+ *  process exists to run the neural model, so boot forces it on, keeps
+ *  it resident (no 15s idle-unload reload cycle), prewarms in the
+ *  background, and raises the app-tuned memory-governor thresholds so a
+ *  resident model (~190-260 MB on its own 512 MB host) is not shed. */
+export function prepareEmbedServiceEnv(): void {
+  if (Deno.env.get("KONO_EMBED_LOCAL") === "0") {
+    console.warn("KONO_EMBED_LOCAL=0 inherited by kono-embeddings; overriding to 1 (dedicated embedding instance)");
+  }
+  Deno.env.set("KONO_EMBED_LOCAL", "1");
+  const defaults: Record<string, string> = {
+    KONO_EMBED_IDLE_UNLOAD_MS: "0",
+    KONO_EMBED_PREWARM: "1",
+    KONO_MEM_WARN_MB: "400",
+    KONO_MEM_SHED_MB: "440",
+    KONO_MEM_CRITICAL_MB: "475",
+  };
+  for (const [k, v] of Object.entries(defaults)) {
+    if (!Deno.env.get(k)?.trim()) Deno.env.set(k, v);
+  }
+}
+
 if (import.meta.main) {
+  prepareEmbedServiceEnv();
+  prewarmNeuralEmbed();
   const port = Number(Deno.env.get("PORT") ?? 8001);
   const listenPort = Number.isFinite(port) && port > 0 ? port : 8001;
   console.log(`kono-embeddings listening on :${listenPort} model=${servedModel()} auth=${embedServiceKey() ? "bearer" : "none"}`);
