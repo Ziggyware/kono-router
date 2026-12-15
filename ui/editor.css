@@ -38,7 +38,7 @@
 }
 :root[data-editor-theme="custom"] :is(#wsp-ed, #thread) {
   --editor-bg:var(--editor-custom-background); --editor-fg:var(--editor-custom-text); --editor-key:var(--editor-custom-keyword);
-  --editor-str:var(--editor-custom-string); --editor-num:var(--editor-custom-number); --editor-comment:var(--editor-custom-comment); --editor-fn:var(--editor-custom-function);
+  --editor-str:var(--editor-custom-string); --editor-num:var(--editor-custom-number); --editor-comment:var(--editor-custom-comment); --editor-fn:var(--editor-custom-function); --editor-type:var(--editor-custom-function);
 }
 :root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="vsBlue"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed .wi-hl { background:var(--editor-bg); color:var(--editor-fg); }
 :root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="vsBlue"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed textarea.wi-ed.hl { caret-color:var(--editor-fg); }
@@ -68,19 +68,19 @@
 /* Modern editor-only palettes. Token rules never change text geometry. */
 :root[data-editor-theme="aurora"] :is(#wsp-ed, #thread) {
   --editor-bg:#0d1821; --editor-fg:#deedf2; --editor-key:#bfa5ff;
-  --editor-str:#8ce0c3; --editor-num:#ffcc99; --editor-comment:#8babb7; --editor-fn:#8fd8ff;
+  --editor-str:#8ce0c3; --editor-num:#ffcc99; --editor-comment:#8babb7; --editor-fn:#8fd8ff; --editor-type:#6ee7c8;
 }
 :root[data-editor-theme="tokyo"] :is(#wsp-ed, #thread) {
   --editor-bg:#1a1b2b; --editor-fg:#d5ddff; --editor-key:#c7a6ff;
-  --editor-str:#afd98a; --editor-num:#ffb380; --editor-comment:#909cc2; --editor-fn:#91b8ff;
+  --editor-str:#afd98a; --editor-num:#ffb380; --editor-comment:#909cc2; --editor-fn:#91b8ff; --editor-type:#7dcfff;
 }
 :root[data-editor-theme="graphite"] :is(#wsp-ed, #thread) {
   --editor-bg:#181a1d; --editor-fg:#eceef2; --editor-key:#d5afff;
-  --editor-str:#adddb6; --editor-num:#f0c59a; --editor-comment:#9da7b5; --editor-fn:#a3ceff;
+  --editor-str:#adddb6; --editor-num:#f0c59a; --editor-comment:#9da7b5; --editor-fn:#a3ceff; --editor-type:#8fd0c5;
 }
 :root[data-editor-theme="paper"] :is(#wsp-ed, #thread) {
   --editor-bg:#faf8f3; --editor-fg:#242d38; --editor-key:#7638a0;
-  --editor-str:#236642; --editor-num:#965019; --editor-comment:#606b75; --editor-fn:#185fa0;
+  --editor-str:#236642; --editor-num:#965019; --editor-comment:#606b75; --editor-fn:#185fa0; --editor-type:#0f766e;
 }
 :root:is([data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed {
   background:var(--editor-bg); color:var(--editor-fg);
@@ -115,6 +115,7 @@
 #wsp-ed .wi-adorn-box.is-diag-warning { border-bottom:1px dashed color-mix(in srgb, var(--warn) 80%, transparent); }
 #wsp-ed .wi-adorn-box.is-diag-error { border-bottom:1px dashed var(--bad, #e5534b); }
 #wsp-ed .wi-line-row.active::before { color:var(--fg); font-weight:700; }
+#wsp-ed .wi-statusbar { flex:none; display:flex; align-items:center; justify-content:flex-end; padding:2px 4px; border-top:1px solid var(--line); background:var(--editor-bg, var(--bg-2)); }
 #wsp-ed .wi-status { margin-left:auto; font:11px/1.4 var(--mono); color:var(--dim); background:none; border:0; padding:2px 4px; cursor:pointer; white-space:nowrap; }
 #wsp-ed .wi-status:hover { color:var(--fg); }
 #wsp-ed .wi-smart-menu { position:absolute; z-index:6; left:calc(var(--wi-gutter-width) + 10px); top:8px; min-width:220px; display:flex; flex-direction:column; border:1px solid var(--line-2); border-radius:6px; box-shadow:0 6px 24px #0005; background:var(--bg-2); padding:4px; }

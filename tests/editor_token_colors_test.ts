@@ -26,7 +26,7 @@ Deno.test("no follow-app / app-colors coupling; classic is a fixed palette", asy
   const editorCss = await read("ui/editor.css");
   assert(!editorCss.includes('[data-editor-theme="vscode"][data-theme="light"]'), "vscode still tracks app lightness");
   const tokens = await read("ui/editor-tokens.css");
-  assert(tokens.includes(':root[data-editor-theme="classic"] #wsp-ed'), "classic palette missing");
+  assert(tokens.includes(':root[data-editor-theme="classic"] :is(#wsp-ed, #thread)'), "classic palette missing");
   // Every editor-tokens rule is scoped to the editor subtree.
   for (const line of tokens.split("\n")) {
     if (line.includes("{") && line.includes("color:") && !line.trim().startsWith("/*")) {
@@ -105,5 +105,24 @@ Deno.test("pixel alignment, spacing tokens, borders max 1px", async () => {
     const css = await read(`ui/${f}.css`);
     assert(!/border(?:-top|-right|-bottom|-left)?\s*:\s*[2-9]px/.test(css), `${f}.css has >1px border`);
     assert(!/--th-bw\s*:\s*[2-9]px/.test(css), `${f}.css theme border >1px`);
+  }
+});
+
+Deno.test("Ln/Col below edit window; all token classes themed", async () => {
+  const adorn = await read("ui/editor-adorn.js");
+  assert(adorn.includes('statusBar.className = "wi-statusbar"'), "status bar missing");
+  assert(adorn.includes("wrap.after(statusBar)"), "status bar must sit below the edit window");
+  assert(!adorn.includes("acts?.append(status)"), "Ln/Col must not be in the toolbar");
+  const vs = await read("ui/vs-studio.js");
+  assert(!vs.includes("vs-pos"), "duplicate navbar Ln/Col remains");
+  const tokens = await read("ui/editor-tokens.css");
+  for (const cls of ["hljs-variable.language_", "hljs-params", "hljs-subst", "hljs-char.escape_", "hljs-template-tag", "hljs-section", "hljs-tag", "hljs-code", "hl-diff"]) {
+    assert(tokens.includes(cls), `unthemed token class ${cls}`);
+  }
+  const editorCss = await read("ui/editor.css");
+  assert(editorCss.includes(".wi-statusbar"), "status bar styling missing");
+  for (const theme of ["aurora", "tokyo", "graphite", "paper"]) {
+    const block = editorCss.split(`:root[data-editor-theme="${theme}"] :is(#wsp-ed, #thread) {`)[1]?.split("}")[0] ?? "";
+    assert(block.includes("--editor-type:"), `${theme} palette lacks type color`);
   }
 });

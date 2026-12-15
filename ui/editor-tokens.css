@@ -132,3 +132,14 @@
 :root[data-editor-theme] #wsp-ed .wi-hl[data-lang="ts"] .hljs-keyword { color:var(--editor-tok-ts-keyword, var(--editor-tok-js-keyword, var(--editor-tok-keyword, var(--editor-key,#c586c0)))) !important; }
 :root[data-editor-theme] #wsp-ed .wi-hl[data-lang="js"] .hljs-string { color:var(--editor-tok-js-string, var(--editor-tok-string, var(--editor-str,#d69d85))) !important; }
 :root[data-editor-theme] #wsp-ed .wi-hl[data-lang="ts"] .hljs-string { color:var(--editor-tok-ts-string, var(--editor-tok-js-string, var(--editor-tok-string, var(--editor-str,#d69d85)))) !important; }
+
+/* Remaining token classes (hljs v11 + regex highlighter): every token
+   takes the selected editor theme's color, none inherits interface text. */
+:root[data-editor-theme] #wsp-ed .wi-hl .hljs-variable.language_, :root[data-editor-theme] #wsp-ed .wi-hl .hljs-variable.constant_ { color:var(--editor-tok-literal, var(--editor-key,#569cd6)) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hljs-params, :root[data-editor-theme] #wsp-ed .wi-hl .hljs-subst { color:var(--editor-fg,#d4d4d4) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hljs-char.escape_, :root[data-editor-theme] #wsp-ed .wi-hl .hljs-template-tag { color:var(--editor-tok-preprocessor, var(--editor-key,#c586c0)) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hljs-section, :root[data-editor-theme] #wsp-ed .wi-hl .hljs-title.invoke_ { color:var(--editor-tok-function, var(--editor-fn,#dcdcaa)) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hljs-tag { color:var(--editor-tok-tag, var(--editor-key,#569cd6)) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hljs-code, :root[data-editor-theme] #wsp-ed .wi-hl .hljs-formula { color:var(--editor-tok-string, var(--editor-str,#d69d85)) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hljs-meta .hljs-string { color:var(--editor-tok-string, var(--editor-str,#d69d85)) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hl-diff { color:var(--editor-tok-preprocessor, var(--editor-key,#c586c0)) !important; }

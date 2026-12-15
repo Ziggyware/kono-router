@@ -143,11 +143,9 @@
     const bar = document.createElement("div");
     bar.className = "wsp-navbar";
     bar.innerHTML = `<nav class="vs-crumbs" aria-label="Breadcrumb">${crumbs}</nav>`
-      + `<select class="vs-symbols" aria-label="Go to symbol (Ctrl+Shift+O)" title="Go to symbol (Ctrl+Shift+O)"><option value="">(no symbols)</option></select>`
-      + `<span class="vs-pos" aria-live="off"></span>`;
+      + `<select class="vs-symbols" aria-label="Go to symbol (Ctrl+Shift+O)" title="Go to symbol (Ctrl+Shift+O)"><option value="">(no symbols)</option></select>`;
     pane.querySelector(".wi-acts")?.after(bar);
     const sel = bar.querySelector(".vs-symbols");
-    const pos = bar.querySelector(".vs-pos");
     const rebuild = () => {
       symbols = parseSymbols(ed.value);
       sel.innerHTML = symbols.length
@@ -158,8 +156,7 @@
     const syncCaret = () => {
       const before = ed.value.slice(0, ed.selectionStart);
       const line = before.split("\n").length;
-      const col = before.length - before.lastIndexOf("\n");
-      pos.textContent = `Ln ${line}, Col ${col}`;
+      // Ln/Col is shown below the edit window (.wi-statusbar), not here.
       let cur = null;
       for (const s of symbols) { if (s.line <= line) cur = s; else break; }
       if (cur) sel.value = String(cur.line);

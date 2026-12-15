@@ -84,7 +84,12 @@ function editorAdornAttach(ed, path) {
   const status = document.createElement("button");
   status.type = "button"; status.className = "wi-status"; status.title = "Editor status — click for rule findings";
   status.setAttribute("aria-live", "off");
-  acts?.append(status);
+  // Ln/Col lives in a status bar BELOW the edit window (user Dec 14),
+  // not in the toolbar above it.
+  const statusBar = document.createElement("div");
+  statusBar.className = "wi-statusbar";
+  statusBar.append(status);
+  wrap.after(statusBar);
 
   let config = {};
   let configPath = null;
@@ -253,6 +258,7 @@ function editorAdornAttach(ed, path) {
     const on = enabled();
     layer.hidden = !on;
     status.hidden = !on;
+    statusBar.hidden = !on;
     if (!on) return;
     if (scannedSource !== ed.value) {
       scannedSource = ed.value;
