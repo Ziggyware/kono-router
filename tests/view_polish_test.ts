@@ -350,8 +350,11 @@ Deno.test("files view tightened horizontally", async () => {
   assert(tail.length > 0, "files tighten layer present");
   assert(/#wsp-tree \{ padding-left:0; padding-right:0; \}/.test(tail), "tree flush sides");
   assert(/#wsp-tree \.tr \{[^}]*gap:2px; padding-left:calc\(2px \+ var\(--d, 0\) \* 4px\); padding-right:2px;/.test(tail), "rows tight, depth indent kept");
-  assert(/#wsp-tree \.tr \.sz \{\s*margin-left:2px !important; padding-left:0;/.test(tail), "size packed after name, not far right");
-  assert(/#wsp-tree \.tr \.tr-more \{\s*margin-left:0 !important;/.test(tail), "ellipsis packed after size");
+  // Superseded by the row-alignment final layer: size/count and
+  // ellipsis are right-aligned again (asserted in its own test).
+  const align = css.slice(css.indexOf("Files view row alignment"));
+  assert(/#wsp-tree \.tr \.sz \{\s*margin-left:auto !important;/.test(align), "size right-aligned");
+  assert(/#wsp-tree \.tr \.tr-more \{\s*margin-left:0 !important;/.test(align), "ellipsis after size");
   const ws = await read("ui/workspace.js");
   assert(ws.includes("tree: 200,"), "files pane default narrower");
   assert(ws.includes("wsp.tree > 220"), "stored wide pane clamped");
@@ -428,4 +431,20 @@ Deno.test("screenshot annotations: topbar, icons, devices, root, drag-drop, rule
     assert(src.includes("} ch") || src.includes("} <span"), `${f} count spaced from ch`);
     assert(!/\}ch/.test(src), `${f} no unspaced ch`);
   }
+});
+
+Deno.test("files view rows: icon/name alignment, size+ellipsis right", async () => {
+  const css = await read("ui/polish.css");
+  const tail = css.slice(css.indexOf("Files view row alignment"));
+  assert(tail.length > 0, "row alignment layer present and last");
+  // Name >=4px right of icon (row gap) and vertically centered with it.
+  assert(/#wsp-tree \.tr \{ align-items:center; gap:4px; \}/.test(tail), "4px icon-name gap, row centered");
+  assert(/#wsp-tree \.tr > :is\(\.tw,\.fi,\.nm,\.en,\.sz,\.tr-more\) \{\s*align-self:center;/.test(tail), "icon and name vertically centered");
+  assert(/#wsp-tree \.tr \.fi \{[^}]*display:inline-flex; align-items:center; justify-content:center;[^}]*width:14px; height:14px;/.test(tail), "icon glyph centered in its box");
+  assert(/#wsp-tree \.tr \.fi svg \{ display:block; \}/.test(tail), "folder svg no inline baseline offset");
+  assert(/#wsp-tree \.tr :is\(\.tw,\.nm,\.en,\.sz\) \{ line-height:1; \}/.test(tail), "name text centered on icon");
+  // Size (file) / count (folder) and ellipsis right-aligned, with
+  // the 4px row gap between size and ellipsis.
+  assert(/#wsp-tree \.tr \.sz \{\s*margin-left:auto !important; padding-left:4px;\s*text-align:right; flex:none;/.test(tail), "size/count right-aligned");
+  assert(/#wsp-tree \.tr \.tr-more \{\s*margin-left:0 !important; flex:none;/.test(tail), "ellipsis right of size, gap-spaced");
 });

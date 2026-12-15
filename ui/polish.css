@@ -999,3 +999,30 @@ html[data-ui-theme] :is(#wsp-split,#wsp-split-2,#wsp-split-y,#cin-split):is(:hov
 html[data-ui-theme] :is(#wsp-split,#wsp-split-2,#wsp-split-y,#cin-split):is(:hover,:focus-visible,.drag)::after {
   background:var(--ui-accent);
 }
+
+/* Files view row alignment (final layer, supersedes packed-left):
+   folder/file name sits a full 4px gap right of its icon and is
+   vertically centered with it; the icon box centers its glyph
+   (the 12px folder svg overflowed the shrunken 12px box, reading
+   as misaligned with the name). Size (files) and count (folders)
+   plus the ellipsis are right-aligned: .sz takes margin-left:auto
+   so the pair pins to the row's right edge, with the 4px row gap
+   (plus the ellipsis' own 2px inset) between size and ellipsis. */
+html[data-ui-theme] #wsp-tree .tr { align-items:center; gap:4px; }
+html[data-ui-theme] #wsp-tree .tr > :is(.tw,.fi,.nm,.en,.sz,.tr-more) {
+  align-self:center;
+}
+html[data-ui-theme] #wsp-tree .tr .fi {
+  display:inline-flex; align-items:center; justify-content:center;
+  box-sizing:border-box; width:14px; height:14px; line-height:1;
+}
+html[data-ui-theme] #wsp-tree .tr .fi svg { display:block; }
+html[data-ui-theme] #wsp-tree .tr :is(.tw,.nm,.en,.sz) { line-height:1; }
+html[data-ui-theme] #wsp-tree .tr .sz {
+  margin-left:auto !important; padding-left:4px;
+  text-align:right; flex:none;
+}
+html[data-ui-theme] #wsp-tree .tr .tr-more {
+  margin-left:0 !important; flex:none; line-height:1;
+  display:inline-flex; align-items:center; justify-content:center;
+}
