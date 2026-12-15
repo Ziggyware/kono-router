@@ -393,3 +393,21 @@ input[type="checkbox"], input[type="radio"] { width:auto !important; height:auto
   #wsp-con-b { flex:0 1 auto; height:auto; max-height:160px; min-height:0; }
   .wsp-repl { flex:none; }
 }
+
+/* Console eval row must never overlap dock / ready pill:
+   dock is a flex sibling below .wsp-body, console is last item in
+   .wsp-main column; every ancestor needs min-height:0 to shrink,
+   and the absolute ready pill must clear dock (28) + repl (34). */
+.wsp-body, .wsp-main, .wsp-panes { min-height:0 !important; }
+.wsp-main { overflow:hidden; }
+#wsp-con { display:flex; flex-direction:column; flex:0 1 auto; min-height:0; max-height:55%; overflow:hidden; }
+#wsp-con-h { flex:0 0 24px; box-sizing:border-box; }
+#wsp-con-b { flex:1 1 auto; min-height:0; max-height:160px; overflow:auto; }
+.wsp-repl { flex:0 0 34px; height:34px; box-sizing:border-box; }
+#wsp-dock { flex:0 0 28px; height:28px; box-sizing:border-box; overflow:hidden; }
+#wsp-dock button { height:27px !important; box-sizing:border-box; }
+#wsp .wsp-ready-fab { bottom:calc(28px + 34px + 10px) !important; }
+@media (max-width:899px) {
+  #wsp .wsp-ready-fab { bottom:calc(58px + env(safe-area-inset-bottom) + 10px) !important; }
+  .wsp-repl { flex-basis:50px; height:50px; }
+}
