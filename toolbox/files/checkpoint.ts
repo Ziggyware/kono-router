@@ -81,7 +81,7 @@ export async function restoreSnapshot(s: ReturnType<typeof store>, id: string, e
     // A previous interrupted restore can leave quota inconsistent. After all
     // manifests are removed, reset it before writing the verified target.
     await s.put(["fs", "quota"], { bytes: 0, files: 0 });
-    for (const file of payload) await putFile(s, file.path, file.bytes);
+    for (const file of payload) await putFile(s, file.path, file.bytes, { fileTask: false });
     const restored = await allManifests(s);
     const restoredSig = await workspaceSig(s, restored);
     if (restoredSig !== snapshot.sig) throw new Error("restored workspace signature does not match checkpoint");

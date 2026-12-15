@@ -5,6 +5,7 @@ import type { Diagnostic } from "../check.ts";
 import { fuzzyReplaceBlock, shaMatches } from "../edit.ts";
 import { delBytes, getBytes, putBytes } from "../store.ts";
 import type { store } from "../store.ts";
+import { ensureFileTask, type FileTaskKind } from "../task-board.ts";
 import type { Json } from "../types.ts";
 import { contentId } from "../util.ts";
 
@@ -120,7 +121,13 @@ async function adjustQuota(s: ReturnType<typeof store>, dBytes: number, dFiles: 
   await s.put(["fs", "quota"], { bytes: Math.max(0, q.bytes + dBytes), files: Math.max(0, q.files + dFiles) });
 }
 
-export async function putFile(s: ReturnType<typeof store>, path: string, bytes: Uint8Array): Promise<{ manifest: Manifest; created: boolean; previous?: Manifest }> {
+export interface FileTaskRef { id: string; kind: FileTaskKind; title: string; created: boolean }
+export async function putFile(
+  s: ReturnType<typeof store>,
+  path: string,
+  bytes: Uint8Array,
+  opts?: { fileTask?: boolean },
+): Promise<{ manifest: Manifest; created: boolean; previous?: Manifest; task?: FileTaskRef }> {
   // Single write choke point (fs_write/fs_patch/replace/ast/checkpoint/
   // editor save/github pull all land here): code documents are stored
   // with straight quotes only.
@@ -170,7 +177,17 @@ export async function putFile(s: ReturnType<typeof store>, path: string, bytes: 
       binary: decoded.binary,
     });
   }
-  return { manifest: entry, created: !previous, previous: previous ?? undefined };
+  // New file → integrate task; changed file → update-references task
+  // (deduped per path on the board). Bulk restores/moves opt out via
+  // opts.fileTask=false — they are not new content. A task failure
+  // must never fail the write that already landed.
+  let task: FileTaskRef | undefined;
+  if (opts?.fileTask !== false && bytes.length && (!previous || previous.sha !== sha)) {
+    try {
+      task = await ensureFileTask(s, previous ? "references" : "integrate", path, sha) ?? undefined;
+    } catch { /* board unavailable: write still stands */ }
+  }
+  return { manifest: entry, created: !previous, previous: previous ?? undefined, ...(task ? { task } : {}) };
 }
 
 export async function removeFile(s: ReturnType<typeof store>, path: string): Promise<boolean> {

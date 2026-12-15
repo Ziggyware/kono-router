@@ -45,7 +45,7 @@ export const moveTools: ToolSpec[] = [
       // Plan reference rewrites from the pre-move snapshot, apply after.
       const applyRefs = args.update_references === false ? null : await prepareMoveReferences(s, pairs).catch(() => null);
       // Copy everything first, then delete: a failure part-way leaves the sources intact.
-      for (const [m, dst] of pairs) await putFile(s, dst, await readAll(s, m));
+      for (const [m, dst] of pairs) await putFile(s, dst, await readAll(s, m), { fileTask: false });
       for (const [m] of pairs) await removeFile(s, m.path);
       let refReport: Record<string, unknown> = {};
       if (applyRefs) {

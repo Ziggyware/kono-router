@@ -82,7 +82,7 @@ html[data-ui-theme] #thread .tl-op-warn { background-color:var(--chat-warn-bg) !
    no opaque white rectangles sit on the row. */
 html[data-ui-theme] #thread :is(.tl-row-btn,.tl-call-btn,.tl-task).tl-running { background-color:color-mix(in srgb,var(--ui-accent) 14%,var(--ui-surface)) !important; color:var(--ui-text) !important; }
 html[data-ui-theme] #thread .tl-task.tl-running .tl-task-status { color:var(--ui-accent) !important; }
-html[data-ui-theme] #thread :is(.tl-row-btn,.tl-call-btn,.tl-task) :is(span,small,b,svg,use,label):not(.tl-task-progress > span):not(.tl-op):not(.tl-ok):not(.tl-bad) { background-color:transparent !important; }
+html[data-ui-theme] #thread :is(.tl-row-btn,.tl-call-btn,.tl-task) :is(span,small,b,svg,use,label):not(.tl-task-progress):not(.tl-task-progress > span):not(.tl-op):not(.tl-ok):not(.tl-bad) { background-color:transparent !important; }
 html[data-ui-theme] #thread .tl-op-info { background-color:color-mix(in srgb,var(--ui-accent) 18%,var(--ui-surface)) !important; color:var(--chat-link) !important; padding:0 4px; }
 html[data-ui-theme] #thread .tl-task-done { background-color:var(--chat-ok-bg) !important; }
 html[data-ui-theme] #thread .tl-task-blocked { background-color:var(--chat-warn-bg) !important; }

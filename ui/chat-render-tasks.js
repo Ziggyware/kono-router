@@ -382,6 +382,23 @@ function taskRowHtml(task, resumeState) {
   const cancel = `<button type="button" class="tl-task-cancel" data-task-cancel="${esc(task.id)}" data-task-cancel-status="${esc(task.status)}"${terminal ? " disabled" : ""} title="${terminal ? "Task already " + esc(task.status) : "Cancel task" + (task.status === "active" ? " and stop the run" : "")}" aria-label="Cancel task">✕</button>`;
   return `<div class="${cls}" data-task-id="${esc(task.id)}" data-task-seq="${esc(task.seq)}" data-task-status="${esc(task.status)}"><span class="tl-task-status">${esc(taskStatusMark(task.status, resumeState))}</span><span class="tl-lbl">${esc(task.title)}</span>${owner}${cancel}${ev}</div>`;
 }
+/** Header-level cancel for running tasks: always visible in the task
+ *  header / pinned bar whenever a task is active, even when the task
+ *  list is collapsed — the per-row ✕ lives inside the collapsible
+ *  body, so without this a running task cannot be cancelled from a
+ *  contracted view. */
+function taskCancelRunningHtml(tasks) {
+  const active = (tasks ?? []).filter((x) => x.status === "active");
+  if (!active.length) return "";
+  const ids = active.map((x) => x.id).join(",");
+  return `<button type="button" class="tl-task-cancel-running" data-task-cancel-running="${esc(ids)}" title="Cancel ${active.length} running task${active.length === 1 ? "" : "s"} and stop the run" aria-label="Cancel running tasks">✕ cancel running${active.length > 1 ? ` (${active.length})` : ""}</button>`;
+}
+function taskProgressHtml(tasks) {
+  const list = Array.isArray(tasks) ? tasks : [];
+  const done = list.filter((x) => x.status === "done").length;
+  const pct = list.length ? Math.round((done / list.length) * 100) : 0;
+  return `<span class="tl-task-progress" role="progressbar" aria-label="Tasks complete" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></span>`;
+}
 /** One-line live summary for the header: what is running now, else the
  *  latest result that streamed in — visible even when collapsed. */
 function taskHeaderSummary(tasks) {
@@ -420,8 +437,7 @@ function taskEntryHtml(tasks, m, ctx) {
   const counts = taskCountsText(list) + taskResumeCountsSuffix(resumeState);
   const summary = taskHeaderSummary(list);
   const done = list.filter((t) => t.status === "done").length;
-  const pct = list.length ? Math.round((done / list.length) * 100) : 0;
-  return `<div class="tl-entry tl-tasks-entry${running ? " tl-tasks-live" : ""}" data-tl-key="${key}"><div role="button" tabindex="0" class="tl-row-btn kono-collapse-btn${running ? " tl-running" : ""}" data-tl-key="${key}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-lbl">Tasks ${done}/${list.length}</span>${counts ? `<span class="tl-tools">${esc(counts)}</span>` : ""}${summary ? `<span class="tl-task-live-summary">${esc(summary)}</span>` : ""}<span class="tl-task-progress" role="progressbar" aria-label="Tasks complete" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></span></div><div class="tl-body kono-collapse-body"${open ? "" : " hidden"}><div class="tl-task-list">${list.map((t) => taskRowHtml(t, resumeState)).join("")}</div></div></div>`;
+  return `<div class="tl-entry tl-tasks-entry${running ? " tl-tasks-live" : ""}" data-tl-key="${key}"><div role="button" tabindex="0" class="tl-row-btn kono-collapse-btn${running ? " tl-running" : ""}" data-tl-key="${key}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-lbl">Tasks ${done}/${list.length}</span>${counts ? `<span class="tl-tools">${esc(counts)}</span>` : ""}${summary ? `<span class="tl-task-live-summary">${esc(summary)}</span>` : ""}${taskProgressHtml(list)}${taskCancelRunningHtml(list)}</div><div class="tl-body kono-collapse-body"${open ? "" : " hidden"}><div class="tl-task-list">${list.map((t) => taskRowHtml(t, resumeState)).join("")}</div></div></div>`;
 }
 // User-cancelled task ids, persisted so a repaint/reload (snapshot is
 // derived from old tool rows) cannot resurrect a cancelled task. The
@@ -436,6 +452,24 @@ function taskMarkUserCancelled(id) {
 if (typeof document !== "undefined" && !document.__konoTaskCancel) {
   document.__konoTaskCancel = true;
   document.addEventListener("click", async (e) => {
+    const runningBtn = e.target?.closest?.("[data-task-cancel-running]");
+    if (runningBtn && !runningBtn.disabled) {
+      e.preventDefault(); e.stopPropagation();
+      const ids = String(runningBtn.getAttribute("data-task-cancel-running") || "").split(",").filter(Boolean);
+      const cs = typeof activeConvState === "function" ? activeConvState() : null;
+      runningBtn.disabled = true; runningBtn.textContent = "cancelling…";
+      if (cs) { cs.userStopped = true; try { userStopped = true; } catch {} cs.ctl?.abort(); }
+      for (const id of ids) taskMarkUserCancelled(id);
+      if (typeof renderThread === "function") renderThread();
+      if (typeof syncTaskPin === "function") { taskPinSig = ""; syncTaskPin(); }
+      for (const id of ids) {
+        if (String(id).startsWith("stream:")) continue;
+        try {
+          await req("/v1/tools/execute", { method: "POST", admin: true, session: cs?.session ?? "", purpose: "cancel running tasks", body: { name: "task", arguments: { op: "cancel", id, notes: "Cancelled by the user (cancel running)." } } });
+        } catch { /* local cancel already applied; board row reconciles on next snapshot */ }
+      }
+      return;
+    }
     const btn = e.target?.closest?.("[data-task-cancel]");
     if (!btn || btn.disabled) return;
     e.preventDefault(); e.stopPropagation();
@@ -470,7 +504,7 @@ if (typeof document !== "undefined" && !document.__konoTaskCancel) {
     } catch {
       btn.disabled = false; btn.textContent = "✕"; btn.title = "Cancel saved locally; board update failed — retry";
     }
-  });
+  }, true);
 }
 
 // ---- pinned task bar: locked at the top of the chat view ----
@@ -499,7 +533,7 @@ function syncTaskPin() {
   const done = tasks.filter((x) => x.status === "done").length;
   const counts = taskCountsText(tasks);
   bar.hidden = false;
-  bar.innerHTML = `<div class="task-pin-head"><button type="button" class="task-pin-toggle" data-task-pin="toggle" aria-expanded="${open}" title="${open ? "Contract" : "Expand"} task list">${open ? "▾" : "▸"} Tasks ${done}/${tasks.length}</button>${counts ? `<span class="task-pin-counts">${esc(counts)}</span>` : ""}<span class="task-pin-summary">${esc(taskHeaderSummary(tasks))}</span><button type="button" class="task-pin-filter${incomplete ? " on" : ""}" data-task-pin="filter" aria-pressed="${incomplete}" title="Show incomplete tasks only">incomplete</button></div>${open ? `<div class="tl-task-list task-pin-list">${shown.length ? shown.map((x) => taskRowHtml(x, null)).join("") : `<div class="task-pin-empty">No incomplete tasks</div>`}</div>` : ""}`;
+  bar.innerHTML = `<div class="task-pin-head"><button type="button" class="task-pin-toggle" data-task-pin="toggle" aria-expanded="${open}" title="${open ? "Contract" : "Expand"} task list">${open ? "▾" : "▸"} Tasks ${done}/${tasks.length}</button>${counts ? `<span class="task-pin-counts">${esc(counts)}</span>` : ""}<span class="task-pin-summary">${esc(taskHeaderSummary(tasks))}</span>${taskProgressHtml(tasks)}${taskCancelRunningHtml(tasks)}<button type="button" class="task-pin-filter${incomplete ? " on" : ""}" data-task-pin="filter" aria-pressed="${incomplete}" title="Show incomplete tasks only">incomplete</button></div>${open ? `<div class="tl-task-list task-pin-list">${shown.length ? shown.map((x) => taskRowHtml(x, null)).join("") : `<div class="task-pin-empty">No incomplete tasks</div>`}</div>` : ""}`;
 }
 if (typeof document !== "undefined" && !document.__konoTaskPin) {
   document.__konoTaskPin = true;

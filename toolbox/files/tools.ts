@@ -25,7 +25,7 @@ export const fileTools: ToolSpec[] = [
     // operation; the generic 4s default aborted real writes.
     timeoutMs: 30_000,
     description:
-      "Create or replace a workspace file. Create source files before tests: creating a test file in a workspace with no source yet is refused; mode=append appends bytes. Smart/angled quotes in code documents are normalized to straight quotes on write. Parent directories are implicit. Use expect_sha256=\"new\" to create only, or a hash from fs_read to refuse stale writes. dry_run previews without writing; syntax_safe optionally refuses syntax errors. Unchanged bytes are a no-op. Returns bytes, lines, SHA-256 and diagnostics. Prefer fs_patch for existing-file edits. When a new file is created, previously broken references that unambiguously name it are repointed at it (update_references=false opts out; reported as references_updated). After writing app files, verify the rendered output via app_debug (visual.verdict ok — not completely black or white, no on-load CSP/security exceptions) before claiming the write succeeded or failed.",
+      "Create or replace a workspace file. Create source files before tests: creating a test file in a workspace with no source yet is refused; mode=append appends bytes. Smart/angled quotes in code documents are normalized to straight quotes on write. Parent directories are implicit. Use expect_sha256=\"new\" to create only, or a hash from fs_read to refuse stale writes. dry_run previews without writing; syntax_safe optionally refuses syntax errors. Unchanged bytes are a no-op. Returns bytes, lines, SHA-256 and diagnostics. Prefer fs_patch for existing-file edits. When a new file is created, previously broken references that unambiguously name it are repointed at it (update_references=false opts out; reported as references_updated), and an 'Integrate new file' task is added to the task board; changing an existing file adds/refreshes an 'Update references' task (returned as file_task) — settle it once the file is wired in / references verified. After writing app files, verify the rendered output via app_debug (visual.verdict ok — not completely black or white, no on-load CSP/security exceptions) before claiming the write succeeded or failed.",
     parameters: {
       type: "object",
       properties: {
@@ -100,6 +100,7 @@ export const fileTools: ToolSpec[] = [
       return {
         path, created, changed: true, previous_sha256: existing?.sha ?? null, bytes: entry.bytes, lines: entry.lines, sha256: entry.sha,
         mime: entry.mime, total_workspace_bytes: (await quota(s)).bytes, ...refReport,
+        ...(written.task ? { file_task: written.task } : {}),
         ...(body === null ? {} : diagnosticFields(diags, body)),
       };
     },

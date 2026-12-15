@@ -4,7 +4,7 @@
 // and durable-workflow execution all go through here so tracking cannot be
 // skipped by choosing a different orchestration tool.
 
-import { store } from "./store.ts";
+import { store, type Store } from "./store.ts";
 import { ulid } from "./util.ts";
 import type { ToolCaps } from "./types.ts";
 
@@ -186,4 +186,76 @@ export async function settleBoardTask(
   );
   await store(caps).put(["task", next.id], next);
   return { id: next.id, title: next.title, status: next.status, ...(next.assignee ? { assignee: next.assignee } : {}) };
+}
+
+/** File-lifecycle tasks: a newly created file gets an "integrate" task,
+ *  a changed file gets an "update references" task. One open task per
+ *  (kind, path) — repeated edits refresh the existing task's notes with
+ *  the latest hash instead of spamming the board; a terminal
+ *  (done/cancelled) task is replaced by a fresh one on the next change.
+ *  An open integrate task already covers reference updates, so a change
+ *  while it is open does not add a second task. Generated/vendored
+ *  paths never get tasks. Marker keys make this O(1) per write instead
+ *  of scanning the board. */
+export type FileTaskKind = "integrate" | "references";
+const FILE_TASK_SKIP =
+  /(^|\/)(?:node_modules|\.git|CODE_INDEX)\/|\.min\.[^.]+$|(^|\/)(?:deno\.lock|package-lock\.json|yarn\.lock|pnpm-lock\.yaml|Cargo\.lock|checkin-manifest\.bin)$/;
+export const fileTaskSkipped = (path: string): boolean => FILE_TASK_SKIP.test(path);
+
+const fileTaskText = (kind: FileTaskKind, path: string, sha: string) =>
+  kind === "integrate"
+    ? {
+      title: `Integrate new file ${path}`,
+      notes: `New file created: ${path} (sha ${sha.slice(0, 12)}). Wire it into the project: import/reference/link it from its entry point, route, index, or manifest where appropriate — or record why it is intentionally standalone. Check fs_file_refs for broken references naming it, then run the relevant checks/tests.`,
+      acceptance: [
+        `${path} is referenced from its entry point/index/manifest, or explicitly standalone`,
+        `fs_file_refs shows no broken references for ${path}`,
+        "relevant checks/tests pass",
+      ],
+    }
+    : {
+      title: `Update references for changed file ${path}`,
+      notes: `File changed: ${path} (sha ${sha.slice(0, 12)}). Verify every reference to and from it still resolves and matches the new content (imports, HTML src/href, CSS url/@import, markdown links, config paths, docs). Use fs_file_refs on ${path}; fix anything stale, then run the relevant checks/tests.`,
+      acceptance: [
+        `all references to/from ${path} resolve (fs_file_refs clean)`,
+        "referrers updated for any renamed/removed exports or changed behavior",
+        "relevant checks/tests pass",
+      ],
+    };
+
+export async function ensureFileTask(
+  s: Store,
+  kind: FileTaskKind,
+  path: string,
+  sha: string,
+): Promise<{ id: string; kind: FileTaskKind; title: string; created: boolean } | null> {
+  if (!path || fileTaskSkipped(path)) return null;
+  const open = async (k: FileTaskKind): Promise<BoardTask | null> => {
+    const marker = await s.get<{ id: string }>(["task-file", k, path]);
+    if (!marker?.id) return null;
+    const task = await s.get<BoardTask>(["task", marker.id]);
+    return task && task.status !== "done" && task.status !== "cancelled" ? task : null;
+  };
+  const existing = await open(kind) ?? (kind === "references" ? await open("integrate") : null);
+  const now = Date.now();
+  if (existing) {
+    const text = fileTaskText(existing.title.startsWith("Integrate") ? "integrate" : "references", path, sha);
+    const next = { ...existing, notes: text.notes, updated: now };
+    await s.put(["task", next.id], next);
+    return { id: next.id, kind: existing.title.startsWith("Integrate") ? "integrate" : kind, title: next.title, created: false };
+  }
+  const text = fileTaskText(kind, path, sha);
+  const task = withTaskTransition({
+    id: ulid(now).slice(-12).toLowerCase(),
+    title: text.title.slice(0, 400),
+    status: "pending",
+    priority: 0,
+    notes: text.notes,
+    acceptance: text.acceptance,
+    created: now,
+    updated: now,
+  }, "pending", now, "builder", kind === "integrate" ? "new file created" : "file changed");
+  await s.put(["task", task.id], task);
+  await s.put(["task-file", kind, path], { id: task.id });
+  return { id: task.id, kind, title: task.title, created: true };
 }
