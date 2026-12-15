@@ -1458,3 +1458,8 @@ html[data-ui-theme] #thread .tl-task-blocked .tl-task-evidence {
 .ide-popup { border:1px solid var(--ui-border, var(--line)); padding:4px; background:var(--ui-surface, var(--bg)); color:var(--ui-text, var(--fg)); overflow-wrap:anywhere; }
 /* ui-fix7: text fields at base size stop focus zoom on mobile browsers */
 .composer textarea, .wi-findbar input, .ide-findbar input, .wsp-fsearch input, .ide-palette input { font-size:1rem; caret-color:var(--ui-accent, var(--acc)); }
+/* Composer popups foreground: backdrop-filter makes .composer its own
+   stacking context, so popup z-index alone cannot escape it — raise
+   the composer itself above workspace/sheets, popups above that. */
+.composer { position:relative; z-index:120; }
+.cmodel-menu, .cmenu { z-index:130; }

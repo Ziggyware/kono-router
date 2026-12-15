@@ -122,6 +122,13 @@ Deno.test("no vertical markers over editor line numbers", async () => {
   // the code area right of the gutter, so nothing draws over line numbers.
   assert(/#wsp-ed \.wi-adorn \{[^}]*inset:0 0 0 var\(--wi-gutter-width\)/.test(editor), "adorn layer starts after gutter");
   assert(/#wsp-ed \.wi-caret-line \{[^}]*left:0;/.test(editor), "caret line relative to clipped layer");
+  // Highlight spans must inherit editor font metrics: the global
+  // *{font-family:Inter} rule otherwise expands each line box ~1px,
+  // drifting selection/gutter rows off by 2 rows after ~40 lines.
+  assert(/#wsp-ed \.wi-hl span \{[^}]*font-family:inherit !important; font-size:inherit !important; line-height:inherit !important;/.test(editor), "hl spans inherit editor metrics");
+  const polish = await read("ui/polish.css");
+  assert(/\.composer \{ position:relative; z-index:120; \}/.test(polish), "composer stacking above workspace");
+  assert(/\.cmodel-menu, \.cmenu \{ z-index:130; \}/.test(polish), "model + hamburger popups foreground");
   assert(!/\.wi-gutter-bg \{[^}]*border-right/.test(dash), "no vertical gutter border");
 });
 

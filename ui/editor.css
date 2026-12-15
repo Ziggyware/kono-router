@@ -69,7 +69,7 @@
 #wsp-ed pre.wi-hl::-webkit-scrollbar { width:12px; height:12px; }
 #wsp-ed pre.wi-hl::-webkit-scrollbar-thumb, #wsp-ed pre.wi-hl::-webkit-scrollbar-track { background:transparent; }
 #wsp-ed .wi-hl code { font:inherit !important; letter-spacing:inherit !important; word-spacing:inherit !important; }
-#wsp-ed .wi-hl span { font-weight:400 !important; font-style:normal !important; font-stretch:normal !important; letter-spacing:inherit !important; word-spacing:inherit !important; }
+#wsp-ed .wi-hl span { font-family:inherit !important; font-size:inherit !important; line-height:inherit !important; font-weight:400 !important; font-style:normal !important; font-stretch:normal !important; letter-spacing:inherit !important; word-spacing:inherit !important; }
 :root #wsp-ed .wi-hl-wrap > pre.wi-line-mirror { color:transparent !important; background:transparent !important; }
 
 :root[data-editor-chrome="custom"] #wsp-ed .wi-acts { background:var(--editor-chrome-background, var(--bg-2)); color:var(--editor-chrome-text, var(--fg)); border-color:var(--editor-chrome-border, var(--line)); }
