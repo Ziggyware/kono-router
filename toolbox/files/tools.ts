@@ -24,7 +24,7 @@ export const fileTools: ToolSpec[] = [
     // operation; the generic 4s default aborted real writes.
     timeoutMs: 30_000,
     description:
-      "Create or replace a workspace file. Create source files before tests: creating a test file in a workspace with no source yet is refused; mode=append appends exact bytes. Parent directories are implicit. Use expect_sha256=\"new\" to create only, or a hash from fs_read to refuse stale writes. dry_run previews without writing; syntax_safe optionally refuses syntax errors. Unchanged bytes are a no-op. Returns bytes, lines, SHA-256 and diagnostics. Prefer fs_patch for existing-file edits.",
+      "Create or replace a workspace file. Create source files before tests: creating a test file in a workspace with no source yet is refused; mode=append appends exact bytes. Parent directories are implicit. Use expect_sha256=\"new\" to create only, or a hash from fs_read to refuse stale writes. dry_run previews without writing; syntax_safe optionally refuses syntax errors. Unchanged bytes are a no-op. Returns bytes, lines, SHA-256 and diagnostics. Prefer fs_patch for existing-file edits. After writing app files, verify the rendered output via app_debug (visual.verdict ok — not completely black or white, no on-load CSP/security exceptions) before claiming the write succeeded or failed.",
     parameters: {
       type: "object",
       properties: {

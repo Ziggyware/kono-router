@@ -174,5 +174,54 @@ const SBX_BRIDGE = `<scr${"ipt"}>(function(){
     send("error", ["Failed to load <" + tag + "> " + (ref || "(inline module: one of its imports failed)")], { kind: "resource", ref: ref.slice(0, 300) });
   }, true);
   addEventListener("unhandledrejection", (e) => send("error", ["Unhandled rejection:", e.reason], Object.assign({ kind: "rejection" }, e.reason instanceof Error ? errExtra(e.reason) : null)));
+  // Rendered-output probe: is the app actually showing something, or a blank
+  // all-black / all-white frame (blocked script, failed render, empty body)?
+  // Samples visible text, element boxes, computed colors and canvas pixels
+  // inside the frame; the parent reports it and the build gate refuses to
+  // sign off a blank output as success.
+  function visualProbe(){
+    try {
+      const body = document.body; if (!body) return;
+      const colors = new Set(); let visible = 0, textChars = 0, media = 0, canvasPainted = 0, canvasUnknown = 0;
+      const near = (rgb, v) => rgb.every((c) => Math.abs(c - v) <= 8);
+      const parse = (s) => { const m = /rgba?\\(([^)]+)\\)/.exec(s || ""); if (!m) return null; const p = m[1].split(",").map(Number); return p.length >= 3 && (p[3] === undefined || p[3] > 0.05) ? p.slice(0, 3) : null; };
+      const addColor = (s) => { const c = parse(s); if (c) colors.add(c.join(",")); };
+      const rootStyle = getComputedStyle(document.documentElement), bodyStyle = getComputedStyle(body);
+      addColor(rootStyle.backgroundColor); addColor(bodyStyle.backgroundColor);
+      const els = body.querySelectorAll("*");
+      for (let i = 0; i < els.length && i < 600; i++) {
+        const el = els[i], r = el.getBoundingClientRect();
+        if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.right < 0 || r.top > innerHeight || r.left > innerWidth) continue;
+        const cs = getComputedStyle(el);
+        if (cs.display === "none" || cs.visibility === "hidden" || Number(cs.opacity) < 0.05) continue;
+        visible++;
+        addColor(cs.backgroundColor);
+        if (el.children.length === 0) { const t = (el.textContent || "").trim(); if (t) { textChars += t.length; addColor(cs.color); } }
+        if ((el.tagName === "IMG" || el.tagName === "VIDEO" || el.tagName === "SVG") && r.width >= 8 && r.height >= 8) media++;
+        if (el.tagName === "CANVAS" && el.width > 0 && el.height > 0) {
+          try {
+            const ctx = el.getContext("2d", { willReadFrequently: true });
+            if (!ctx) { canvasUnknown++; continue; }
+            const stepX = Math.max(1, Math.floor(el.width / 24)), stepY = Math.max(1, Math.floor(el.height / 24));
+            let painted = 0;
+            for (let y = 0; y < el.height; y += stepY) for (let x = 0; x < el.width; x += stepX) {
+              const d = ctx.getImageData(x, y, 1, 1).data;
+              if (d[3] > 12) { painted++; colors.add(d[0] + "," + d[1] + "," + d[2]); }
+            }
+            if (painted > 2) canvasPainted++;
+          } catch { canvasUnknown++; }
+        }
+      }
+      if (!colors.size) colors.add("255,255,255"); // transparent root over the default white canvas
+      const rgbs = [...colors].map((s) => s.split(",").map(Number));
+      const allBlack = rgbs.every((c) => near(c, 0)), allWhite = rgbs.every((c) => near(c, 255));
+      const hasContent = textChars > 0 || media > 0 || canvasPainted > 0;
+      const verdict = canvasUnknown > 0 && textChars === 0 && media === 0 && canvasPainted === 0 ? "unknown"
+        : allBlack ? "blank-black" : allWhite ? "blank-white"
+        : hasContent || visible > 0 ? "ok" : "blank";
+      parent.postMessage({ __sbx: 1, kind: "visual", level: "log", text: "", visual: { verdict, visible_elements: visible, text_chars: textChars, media, canvas_painted: canvasPainted, canvas_unknown: canvasUnknown, colors: [...colors].slice(0, 12) } }, "*");
+    } catch {}
+  }
+  addEventListener("load", () => { setTimeout(visualProbe, 650); setTimeout(visualProbe, 2400); });
 })();<\/script>`;
 

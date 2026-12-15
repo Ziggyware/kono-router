@@ -1,6 +1,6 @@
 import { checkProject } from "../check.ts";
 import { allManifests, readAll, workspaceSig } from "../files.ts";
-import { latestReport } from "../project.ts";
+import { latestReport, visualBlank } from "../project.ts";
 import { store } from "../store.ts";
 import type { Json, ToolCaps } from "../types.ts";
 import { text } from "../util.ts";
@@ -87,6 +87,18 @@ export async function buildGate(caps: ToolCaps, opts: GateOptions): Promise<Gate
       done: false,
       summary,
       message: [head, `Runtime errors in the live preview (${runtime.length}):`, ...runtime.slice(0, 10).map((e) => `- ${loc(e.path, e.line, e.col)}${e.message}`), ...(warningLines.length ? ["", `Static warnings (${staticWarnings.length}):`, ...warningLines] : []), ...(runtimeWarningLines.length ? ["", `Runtime warnings (${runtimeWarningLines.length}):`, ...runtimeWarningLines] : []), tail].join("\n"),
+    };
+  }
+  // Blank output is not success: a completely black/white rendered frame
+  // (blocked on-load script, CSP exception, failed render) blocks sign-off
+  // even with zero console errors. Verify the output before claiming either
+  // success or failure of the write.
+  if (runtimeCurrent && visualBlank(report?.visual)) {
+    const v = report!.visual!;
+    return {
+      done: false,
+      summary: { ...summary, visual: v },
+      message: [head, `The preview output is completely ${v.verdict === "blank-black" ? "black" : v.verdict === "blank-white" ? "white" : "blank"} (visual.verdict=${v.verdict}: ${v.visible_elements} visible elements, ${v.text_chars} text chars, colors ${v.colors.join(" ") || "none"}).`, "Do not claim the write succeeded or failed yet. Find why nothing rendered — on-load script blocked by CSP or an exception, empty/unmounted body, text the same color as its background, or a canvas that never painted — fix it with fs_patch, then call app_debug { wait_ms: 8000 } and confirm visual.verdict is \"ok\" (not all black, not all white) before answering."].join("\n"),
     };
   }
   if (testsCurrent && testsCurrent.failed > 0) {

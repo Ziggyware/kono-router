@@ -238,9 +238,41 @@ export function modernAudit(files: Map<string, string | null>): ModernAudit {
   }
   const cspMeta = /<meta[^>]*http-equiv=["']content-security-policy["'][^>]*>/i.exec(html)?.[0] ?? "";
   check("csp", "content security policy", Boolean(cspMeta),
-    { path: entry, message: "no Content-Security-Policy meta", fix: "Add a CSP meta (default-src 'self'; object-src 'none'; base-uri 'self') or serve the header." }, true);
+    { path: entry, message: "no Content-Security-Policy meta", fix: "Add a CSP meta compatible with the app itself (e.g. default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'self' for a single-file app) or serve the header." }, true);
   check("csp-strict", "CSP without unsafe-eval", !/unsafe-eval/i.test(cspMeta),
-    { path: entry, message: "CSP allows 'unsafe-eval', negating most of its XSS value", fix: "Remove 'unsafe-eval' (and 'unsafe-inline' for scripts where possible) from the CSP." });
+    { path: entry, message: "CSP allows 'unsafe-eval', negating most of its XSS value", fix: "Remove 'unsafe-eval' from the CSP (keep 'unsafe-inline' only if the app truly ships inline scripts)." });
+  // A CSP that blocks the app's OWN on-load inline script / data: image is a
+  // blank black/white page with console security exceptions, not security.
+  const cspDirs = new Map<string, string[]>();
+  const cspContent = /content="([^"]*)"/i.exec(cspMeta)?.[1] ?? /content='([^']*)'/i.exec(cspMeta)?.[1] ?? "";
+  for (const part of cspContent.split(";")) {
+    const t = part.trim().split(/\s+/).filter(Boolean);
+    if (t.length) cspDirs.set(t[0].toLowerCase(), t.slice(1).map((s) => s.toLowerCase()));
+  }
+  const effective = (name: string) => cspDirs.get(name) ?? cspDirs.get("default-src") ?? null;
+  const inlineScript = /<script(?![^>]*\bsrc=)(?![^>]*type=["'](?:application\/json|text\/(?:plain|template))["'])[^>]*>\s*\S/i.test(allHtml);
+  const scriptSrc = effective("script-src");
+  check("csp-inline-script", "CSP allows the app's inline on-load scripts",
+    !cspMeta || !inlineScript || Boolean(scriptSrc?.some((s) => s === "'unsafe-inline'" || s.startsWith("'sha") || s.startsWith("'nonce-"))),
+    { path: entry, message: "CSP blocks the app's own inline <script> (script-src/default-src without 'unsafe-inline', hash or nonce) — on-load scripts throw security exceptions and the page renders blank", fix: "Add 'unsafe-inline' (or a hash/nonce per script) to script-src, or move scripts to external files; verify no CSP exceptions on load." });
+  const dataImage = /(?:src|href)\s*=\s*["']data:image\//i.test(allHtml) || /url\(\s*["']?data:image\//i.test(css);
+  const imgSrc = effective("img-src");
+  check("csp-data-image", "CSP allows data: images the app uses",
+    !cspMeta || !dataImage || Boolean(imgSrc?.includes("data:")),
+    { path: entry, message: "CSP blocks the app's own data: image/favicon (img-src/default-src without data:)", fix: "Add data: (and blob: if used) to img-src." });
+  const inlineStyle = /<style\b[^>]*>\s*\S/i.test(allHtml) || /\sstyle=["'][^"']+/i.test(allHtml);
+  const styleSrc = effective("style-src");
+  check("csp-inline-style", "CSP allows the app's inline styles",
+    !cspMeta || !inlineStyle || Boolean(styleSrc?.some((s) => s === "'unsafe-inline'" || s.startsWith("'sha") || s.startsWith("'nonce-"))),
+    { path: entry, message: "CSP blocks the app's own inline <style>/style attributes — unstyled/blank output", fix: "Add 'unsafe-inline' to style-src or move styles to an external stylesheet." });
+  // Password forms need a (optionally hidden) username field for password
+  // managers / accessibility (Chrome DOM warning otherwise).
+  const passwordForms = [...allHtml.matchAll(/<form\b[^>]*>([\s\S]*?)<\/form>/gi)]
+    .map((m) => m[1]).filter((inner) => /type=["']password["']/i.test(inner));
+  const orphanPassword = /type=["']password["']/i.test(allHtml) && passwordForms.length === 0;
+  check("password-username", "password forms have a username field",
+    !orphanPassword && passwordForms.every((inner) => /autocomplete=["'](?:username|email)["']/i.test(inner)),
+    { path: entry, message: orphanPassword ? "password field outside a <form>" : "password form without a username field (password managers/accessibility)", fix: 'Put password fields in a <form> with a username field — visible, or hidden: <input type="text" name="username" autocomplete="username" hidden> — plus autocomplete=current-password/new-password on the password.' });
 
   // --- Code quality ---
   const legacy: Array<[string, string, RegExp, string]> = [

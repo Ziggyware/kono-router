@@ -64,10 +64,51 @@ async function sbxTranspileDoc(doc) {
   return { doc, errors };
 }
 
+// The preview is an opaque-origin sandboxed srcdoc: the app's production CSP
+// (e.g. default-src 'self') would block its own inline on-load scripts, the
+// injected bridge/prelude, data: module imports and data: images, leaving a
+// blank black/white frame and CSP console exceptions. Relax ONLY the preview
+// copy so on-load scripts run with no security exceptions; the file on disk
+// keeps its production policy (the modern gate checks that policy is
+// compatible with the app's own inline scripts / data: images).
+function sbxRelaxCspForPreview(doc) {
+  const need = {
+    "script-src": ["'unsafe-inline'", "'unsafe-eval'", "data:", "blob:", "https:"],
+    "style-src": ["'unsafe-inline'", "data:", "https:"],
+    "img-src": ["data:", "blob:", "https:"],
+    "font-src": ["data:", "https:"],
+    "connect-src": ["data:", "blob:", "https:", "wss:"],
+    "media-src": ["data:", "blob:", "https:"],
+    "worker-src": ["data:", "blob:"],
+    "frame-src": ["data:", "blob:", "https:"],
+    "child-src": ["data:", "blob:", "https:"],
+  };
+  return doc.replace(/<meta\b[^>]*http-equiv\s*=\s*(?:"content-security-policy"|'content-security-policy'|content-security-policy)[^>]*>/gi, (tag) => {
+    const m = tag.match(/\bcontent\s*=\s*("([^"]*)"|'([^']*)')/i);
+    if (!m) return tag;
+    const dirs = new Map();
+    for (const part of (m[2] ?? m[3] ?? "").split(";")) {
+      const t = part.trim().split(/\s+/).filter(Boolean);
+      if (t.length) dirs.set(t[0].toLowerCase(), t.slice(1));
+    }
+    for (const [name, add] of Object.entries(need)) {
+      // Start from the effective sources (directive, else default-src) so
+      // 'self'/hosts the app declared are kept, then add what srcdoc needs.
+      // Hashes/nonces would make 'unsafe-inline' be ignored, and 'none'
+      // would veto everything: drop both in the preview copy.
+      const base = (dirs.get(name) ?? dirs.get("default-src") ?? ["'self'"])
+        .filter((s) => s !== "'none'" && !/^'(?:sha\d+|nonce)-/i.test(s));
+      dirs.set(name, [...new Set([...base, ...add])]);
+    }
+    const policy = [...dirs].map(([k, v]) => k + (v.length ? " " + v.join(" ") : "")).join("; ");
+    return tag.replace(m[0], `content="${policy.replace(/"/g, "&quot;")}"`);
+  });
+}
 function sbxWrap(code) {
   let doc = (code.includes("<!DOCTYPE") || /<html[\s>]/i.test(code))
     ? code
     : `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;font-family:system-ui,sans-serif}</style></head><body>${code}</body></html>`;
+  doc = sbxRelaxCspForPreview(doc);
   if (/<head[^>]*>/i.test(doc)) doc = doc.replace(/<head[^>]*>/i, (h) => h + SBX_BRIDGE);
   else if (/<html[^>]*>/i.test(doc)) doc = doc.replace(/<html[^>]*>/i, (h) => h + "<head>" + SBX_BRIDGE + "</head>");
   else doc = SBX_BRIDGE + doc;

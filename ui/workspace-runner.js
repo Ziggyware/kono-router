@@ -298,6 +298,11 @@ setInterval(wspRunnerTick, (globalThis.konoTiming?.('timing_workspace_runner_5')
 setTimeout(() => wspRunnerTick(true), (globalThis.konoTiming?.('timing_workspace_runner_6') ?? 1500));
 
 function wspLog(d) {
+  if (d.kind === "visual" && d.visual) {
+    // Rendered-output verdict from inside the frame (blank black/white?).
+    if (wsp.run) { wsp.run.visual = d.visual; wspReportSoon(); }
+    return;
+  }
   const body = $("#wsp-con-b");
   const loc = wspLocate(d);
   wspRecord(d, loc);

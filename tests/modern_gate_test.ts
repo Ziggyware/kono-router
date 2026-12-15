@@ -17,7 +17,7 @@ const ns = (p: string) => ({ namespace: `${p}_${crypto.randomUUID().slice(0, 8)}
 const MODERN_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="A modern counter application for testing.">
-<meta name="theme-color" content="#0b1020"><meta name="referrer" content="strict-origin-when-cross-origin"><meta property="og:title" content="Counter"><meta property="og:description" content="A modern counter application."><link rel="manifest" href="data:application/manifest+json,{}"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'self'"><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'/>">
+<meta name="theme-color" content="#0b1020"><meta name="referrer" content="strict-origin-when-cross-origin"><meta property="og:title" content="Counter"><meta property="og:description" content="A modern counter application."><link rel="manifest" href="data:application/manifest+json,{}"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'"><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'/>">
 <title>Counter</title><link rel="stylesheet" href="style.css"></head>
 <body><header><h1>Counter</h1><nav><a href="https://example.com" target="_blank" rel="noopener noreferrer">Docs</a></nav></header>
 <main><label for="name">Name</label><input id="name" autocomplete="name"><button id="add">Add</button><p id="out" aria-live="polite"></p></main>

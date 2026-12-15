@@ -27,7 +27,21 @@ const MAX_CHECK_BYTES = 512 * 1024;
 
 export interface RuntimeIssue { message: string; path?: string; line?: number; col?: number; kind?: string; stack?: string; count?: number }
 export interface RuntimeConsoleEntry extends RuntimeIssue { level: "log" | "info" | "warn" | "error" }
-export interface RuntimeReport { pixels?: PixelReport; sig: string; at: number; page: string; entry: string; errors: RuntimeIssue[]; warnings: RuntimeIssue[]; logs: number; console?: RuntimeConsoleEntry[]; ms?: number }
+export interface VisualReport { verdict: "ok" | "blank-black" | "blank-white" | "blank" | "unknown"; visible_elements: number; text_chars: number; media: number; canvas_painted: number; canvas_unknown: number; colors: string[] }
+export const visualBlank = (v?: VisualReport) => Boolean(v && v.verdict.startsWith("blank"));
+export function parseVisual(input: unknown): VisualReport | undefined {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return undefined;
+  const r = input as Record<string, unknown>;
+  if (!["ok", "blank-black", "blank-white", "blank", "unknown"].includes(String(r.verdict))) return undefined;
+  const n = (v: unknown) => Math.max(0, Math.min(1_000_000, Math.floor(Number(v) || 0)));
+  return {
+    verdict: r.verdict as VisualReport["verdict"],
+    visible_elements: n(r.visible_elements), text_chars: n(r.text_chars), media: n(r.media),
+    canvas_painted: n(r.canvas_painted), canvas_unknown: n(r.canvas_unknown),
+    colors: (Array.isArray(r.colors) ? r.colors : []).filter((c): c is string => typeof c === "string" && /^\d{1,3},\d{1,3},\d{1,3}$/.test(c)).slice(0, 12),
+  };
+}
+export interface RuntimeReport { pixels?: PixelReport; visual?: VisualReport; sig: string; at: number; page: string; entry: string; errors: RuntimeIssue[]; warnings: RuntimeIssue[]; logs: number; console?: RuntimeConsoleEntry[]; ms?: number }
 
 async function loadFiles(s: S, all: Manifest[]): Promise<Map<string, string | null>> {
   const files = new Map<string, string | null>();
@@ -194,6 +208,7 @@ export const projectTools: ToolSpec[] = [
         logs: { type: "integer", minimum: 0 },
         console: { type: "array", items: { type: "object" }, description: "Recent structured console.log/info/warn/error entries from the preview; bounded diagnostic context, not a full console export." },
         pixels: { type: "object", description: "Bounded sampled image RGBA pixels with source, coordinates, dimensions, page, signature and sample time; never CSS color guesses." },
+        visual: { type: "object", description: "Rendered-output verdict from inside the preview frame: ok / blank-black / blank-white / blank / unknown, with visible element/text/media/canvas counts and sampled colors." },
         ms: { type: "number", minimum: 0 },
       },
       required: ["sig", "page"],
@@ -213,6 +228,7 @@ export const projectTools: ToolSpec[] = [
         logs: Math.max(0, Math.floor(Number(args.logs ?? 0))),
         console: consoleLines,
         pixels: parsePixels(args.pixels),
+        visual: parseVisual(args.visual),
         ...(Number.isFinite(Number(args.ms)) ? { ms: Math.round(Number(args.ms)) } : {}),
       };
       await s.put(["app", "runtime"], report, 86_400_000);
@@ -264,6 +280,7 @@ export const projectTools: ToolSpec[] = [
           warnings: report.warnings.slice(0, 10),
           console_lines: report.logs,
           console: (report.console ?? []).slice(-20),
+          visual: report.visual ?? { verdict: "unknown", note: "no rendered-output probe reported yet" },
           pixels: pixelView(report.pixels, sig, report.page),
         }
         : { status, note: "no browser runner has run this workspace yet; open the dashboard to verify runtime behaviour", pixels: pixelView(undefined, sig) };
@@ -282,7 +299,10 @@ export const projectTools: ToolSpec[] = [
           failures: testReport.failures.slice(0, 12),
         };
       const testFailures = testReport?.sig === sig ? Math.max(0, testReport.failed) : 0;
-      const next = errors
+      const blankOutput = status === "current" && visualBlank(report?.visual);
+      const next = blankOutput
+        ? `The preview rendered a completely ${report!.visual!.verdict === "blank-black" ? "black" : report!.visual!.verdict === "blank-white" ? "white" : "blank"} output (visual.verdict=${report!.visual!.verdict}: ${report!.visual!.visible_elements} visible elements, ${report!.visual!.text_chars} text chars). Do not claim success or failure of the write yet: find why nothing rendered (blocked/CSP script, on-load exception, empty body, same-color text/background, canvas never painted), fix it, and re-run app_debug until visual.verdict is ok.`
+        : errors
         ? "Fix every error listed (start with static ones: they often cause the runtime ones), then call app_debug again with wait_ms to confirm."
         : testFailures
         ? `The current app_test run has ${testFailures} failure(s). Inspect the reported test/case and failure details, fix the app or an incorrect test expectation, then rerun app_test {all: true}.`
@@ -293,7 +313,7 @@ export const projectTools: ToolSpec[] = [
         : status === "stale"
         ? "No static errors; runtime is still unverified — the browser has not reported the current files yet (keep the dashboard tab visible and call app_debug with wait_ms again)."
         : "No static errors; runtime unverified (no browser runner connected).";
-      return { ok: errors === 0 && warnings === 0 && testFailures === 0, runtime_verified: status === "current", sig, ...(stat ? { static: stat } : {}), runtime, tests: testStatus, warning_count: warnings, next };
+      return { ok: errors === 0 && warnings === 0 && testFailures === 0 && !blankOutput, runtime_verified: status === "current", sig, ...(stat ? { static: stat } : {}), runtime, tests: testStatus, warning_count: warnings, next };
     },
   },
 ];
