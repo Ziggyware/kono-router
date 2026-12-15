@@ -69,9 +69,14 @@ Deno.test("streaming view: board opens live, header carries progress + latest re
 });
 
 Deno.test("streaming view: sticky board + wrapping result CSS", async () => {
-  const css = await Deno.readTextFile(new URL("../ui/polish.css", import.meta.url));
+  const css = await Deno.readTextFile(new URL("../ui/chat-compact.css", import.meta.url));
   assert(css.includes(".tl-tasks-entry"), "tasks entry styled");
-  assert(/\.tl-tasks-entry \{[^}]*position:sticky/.test(css), "board sticks while streaming");
-  assert(/\.tl-task-evidence \{[^}]*white-space:pre-wrap/.test(css), "result wraps instead of ellipsis");
+  assert(/\.tl-tasks-entry\{[^}]*position:sticky/.test(css), "board sticks while streaming");
+  assert(/\.tl-task-evidence\{[^}]*white-space:pre-wrap/.test(css), "result wraps instead of ellipsis");
   assert(css.includes(".tl-task-live-summary"), "header summary styled");
+  assert(/\.tl-task\{[^}]*grid-template-columns:76px/.test(css), "status column fixed, titles align");
+  assert(css.includes(".tl-task.tl-running::before{display:none}"), "no double running dot shifting the grid");
+  assert(/\.tl-task-list\{[^}]*max-height:min\(42vh,320px\);overflow:auto/.test(css), "task list scrolls internally");
+  assert(css.includes("::-webkit-scrollbar{width:6px"), "thin scrollbars");
+  assert(css.includes(":has(>.tl-body:not([hidden])) .tl-task-live-summary{display:none}"), "summary hidden while rows visible");
 });
