@@ -113,3 +113,8 @@
 setInterval(() => document.querySelectorAll("#thread .msg .body").forEach((b) => {
   if (!(b.textContent || "").trim()) b.style.display = "none";
 }), 1000);
+// Novel: message pin on double-click.
+document.addEventListener("dblclick", (e) => {
+  const m = e.target.closest?.("#thread .msg");
+  if (m) m.classList.toggle("pinned");
+});
