@@ -249,7 +249,11 @@ function tlPanelHtml(kind, data, open = false) {
   // thinking / parameters / stdout / stderr / stdwarn start expanded
   // (user spec); other evidence panels start collapsed. Bar toggles.
   const preCls = [data.partial ? "tl-partial" : "", kind === "thinking" ? "tl-thinking-pre" : ""].filter(Boolean).join(" ");
-  return `<div class="tl-panel${data.cls ? ` ${data.cls}` : ""}" data-tl-panel="${kind}"><div class="tl-panel-bar"><button type="button" class="tl-panel-btn" aria-expanded="${open}"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-panel-title">${esc(data.title)}</span></button>${data.copyKey ? `<button type="button" class="tl-panel-copy" data-tl-copy="${esc(data.copyKey)}">Copy</button>` : ""}</div><pre${preCls ? ` class="${preCls}"` : ""}${open ? "" : " hidden"}>${esc(data.text)}</pre></div>`;
+  const pre = `<pre${preCls ? ` class="${preCls}"` : ""}${open ? "" : " hidden"}>${esc(data.text)}</pre>`;
+  // Compact: the outer "thinking" row is the header — no nested
+  // THINKING/Copy bar inside it. Other panels keep one slim label row.
+  if (kind === "thinking") return `<div class="tl-panel${data.cls ? ` ${data.cls}` : ""}" data-tl-panel="${kind}">${pre}</div>`;
+  return `<div class="tl-panel${data.cls ? ` ${data.cls}` : ""}" data-tl-panel="${kind}"><div class="tl-panel-bar"><button type="button" class="tl-panel-btn" aria-expanded="${open}"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-panel-title">${esc(data.title)}</span></button></div>${pre}</div>`;
 }
 function tlPanelHtmlFor(kind, data, ctx, open = false) {
   if (!data) return "";

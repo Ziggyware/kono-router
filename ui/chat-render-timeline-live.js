@@ -192,21 +192,9 @@ function tlUpdateInterim(node, entry, ctx) {
     node.proseEl = null;
   }
 }
-function tlUpdateCopyButton(panel, data) {
-  if (!panel.barEl) return;
-  let btn = panel.barEl.querySelector(".tl-panel-copy");
-  if (!data.copyKey) {
-    if (btn) btn.remove();
-    return;
-  }
-  if (!btn) {
-    btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "tl-panel-copy";
-    btn.textContent = "Copy";
-    panel.barEl.appendChild(btn);
-  }
-  if (btn.getAttribute("data-tl-copy") !== data.copyKey) btn.setAttribute("data-tl-copy", data.copyKey);
+function tlUpdateCopyButton(panel, _data) {
+  // Compact layout: panels carry no Copy box; drop any stale one.
+  panel.barEl?.querySelector(".tl-panel-copy")?.remove();
 }
 const TL_PANEL_ORDER = ["thinking", "detail", "command", "stdout", "error", "stdwarn"];
 function tlUpdatePanel(node, kind, data, ctx) {

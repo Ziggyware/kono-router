@@ -58,7 +58,8 @@ Deno.test("stream display: new thinking collapses previous block, latest expande
   assert(html.includes('data-tl-key="call:b" data-state="open" aria-expanded="true"'), "first call expanded");
   assert(html.includes('data-tl-key="call:c" data-state="closed" aria-expanded="false"'), "later call collapsed");
   // thinking panel expanded, 6-line view class
-  assert(/data-tl-panel="thinking"><div class="tl-panel-bar"><button[^>]*aria-expanded="true"/.test(html), "thinking panel expanded");
+  assert(/data-tl-panel="thinking"><pre class="tl-thinking-pre">/.test(html), "thinking text direct, no nested header/copy bar");
+  assert(!html.includes("tl-panel-copy"), "no panel copy boxes");
   assert(html.includes('class="tl-thinking-pre"'), "thinking pre carries 6-line class");
   assert(!html.includes('class="tl-thinking-pre" hidden'), "thinking text visible");
 });

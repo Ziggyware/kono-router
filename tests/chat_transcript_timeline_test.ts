@@ -259,8 +259,7 @@ Deno.test("timeline: copy registry holds exact raw bytes, not pretty or clipped 
   eq(api.tlCopyRawFor(registry, "c1:stdout"), rawResult, "stdout copy is the raw result");
   eq(api.tlCopyRawFor(registry, "c1:nope"), null, "unknown key copies nothing");
   assert(html.includes("&quot;path&quot;: &quot;a.ts&quot;"), "display is pretty-printed");
-  assert(html.includes('data-tl-copy="c1:command"'), "command copy button wired by key");
-  assert(html.includes('data-tl-copy="c1:stdout"'), "stdout copy button wired by key");
+  assert(!html.includes("tl-panel-copy"), "compact: no panel copy boxes");
   assert(!html.includes("closest("), "no nearest-pre lookup in markup");
 });
 
