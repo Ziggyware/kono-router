@@ -68,11 +68,19 @@ if (Array.isArray(body.messages) && body.messages.length === 0 && !(typeof body.
   throw new ChatRequestError("messages must contain at least one usable message.");
 }
 if (Array.isArray(body.messages) && body.messages.length > 0 &&
-    !body.messages.some((m) => m && typeof m === "object" && typeof (m as Json).role === "string")) {
+    !body.messages.every((m) => m && typeof m === "object" && !Array.isArray(m) && typeof (m as Json).role === "string")) {
   throw new ChatRequestError("messages must contain at least one message with a role.");
 }
 if (Array.isArray(body.messages) && body.messages.length > 2000) {
   throw new ChatRequestError("messages exceeds the 2000-message limit; start a new conversation or trim history.");
+}
+if (Array.isArray(body.messages)) {
+  let totalChars = 0;
+  for (const m of body.messages) {
+    const cVal = (m as Json).content;
+    totalChars += typeof cVal === "string" ? cVal.length : JSON.stringify(cVal ?? "").length;
+    if (totalChars > 1_500_000) throw new ChatRequestError("messages total content exceeds the 1.5M character limit; trim history.");
+  }
 }
 if (body.model !== undefined && (typeof body.model !== "string" || body.model.length > 200)) {
   throw new ChatRequestError("model must be a string of at most 200 characters.");
@@ -238,7 +246,7 @@ if (autoTools && agentRounds > 0 && body.kono_preamble !== false) {
                 `[Local RAG context — workspace ${String((rag as any).workspace_sig || "").slice(0, 12)} · ${Number((rag as any).files_indexed || 0)} files indexed · ${Number((rag as any).indexed_chunks || 0)} chunks · query=${JSON.stringify(ragQuery.slice(0, 120))}]`,
                 ...hits.slice(0, 12).map((h, i) => `[${i + 1}] ${String(h.source ?? "")} (${String(h.kind ?? "")}, score ${String(h.score ?? "")})\n${String(h.text ?? "").slice(0, 2000)}`),
                 "Use this retrieved context when relevant. For precise edits, still read the exact file/symbol before changing it.",
-              ].join("\n\n");
+              ].join("\n\n").slice(0, 16_384);
               messages.unshift({ role: "system", content: ctxBlock });
               root.event("rag_context", { hits: hits.length, files: Number((rag as any).files_indexed || 0), chunks: Number((rag as any).indexed_chunks || 0), ms: Number((rag as any).took_ms || 0) });
             }

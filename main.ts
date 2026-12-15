@@ -43,7 +43,6 @@ export { hydrateL1Cache, hydrateToolSkills, hydrateLearning, learningKappa, hydr
 export { ensureCatalogSynced } from "./catalog-sync.ts";
 export { loadServiceJsonRegistry, serviceJsonLoadError, serviceJsonProviders, providerModelHints } from "./engine/registry.ts";
 export type { ToolRoundOutcome, ToolCallVerdict } from "./routes/chat.ts";
-export { app };
 
 registerMeshTools();
 
@@ -59,7 +58,7 @@ void startBackfillBootSweep(kv);
 // so the first RAG call already knows whether ONNX lives elsewhere.
 // Discovery re-runs after cooldowns, so deploying it later is picked
 // up without restarting this app.
-void discoverEmbedEndpoint().catch(() => null);
+void discoverEmbedEndpoint().catch((e) => console.warn("embed discovery boot:", e));
 
 // Prewarm local ONNX only when explicitly opted in (KONO_EMBED_PREWARM=1);
 // otherwise save 190-260 MB RSS on the 512 MB host and prefer remote/lazy load.

@@ -273,6 +273,7 @@ export async function hedgedDispatch(
       )
         .then((up) => {
           clearTimeout(killer);
+          busy.delete(cand.providerId);
           if (settled) {
             attempt.end("unset", { outcome: "late", ttft_ms: up.ttftMs });
             emitAttempt(cand, "lost", "aborted");
@@ -312,8 +313,10 @@ export async function hedgedDispatch(
             return;
           }
           const cause = ctrl.signal.aborted ? ctrl.signal.reason : err;
-          emitAttempt(cand, "failed", classifyFailure(cause).kind);
-          attemptErrs.push({ tupleId: cand.tupleId, providerId: cand.providerId, modelId: cand.modelId, cause, tested_at: new Date().toISOString() });
+          const classified = classifyFailure(cause);
+          const compactCause = Object.assign(new Error(classified.detail.slice(0, 240)), { status: classified.status, kind: classified.kind });
+          emitAttempt(cand, "failed", classified.kind);
+          attemptErrs.push({ tupleId: cand.tupleId, providerId: cand.providerId, modelId: cand.modelId, cause: compactCause, tested_at: new Date().toISOString() });
           attempt.end("error", {
             outcome: /TIMEOUT/.test(errText(cause)) ? "timeout" : "failed",
             error: errText(cause).slice(0, 200),

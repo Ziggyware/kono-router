@@ -65,7 +65,7 @@ export function attemptRecord(
     kind: f.kind,
     status: f.status,
     tested_at: testedAt && !Number.isNaN(Date.parse(testedAt)) ? testedAt : new Date().toISOString(),
-    detail: f.detail.slice(0, 160),
+    detail: f.detail.slice(0, 120),
     ...(tier !== undefined ? { tier } : {}),
   };
 }
@@ -125,16 +125,17 @@ export class ProvidersExhaustedError extends Error {
   readonly deadlineHit: boolean;
   readonly untriedProviders: string[];
   constructor(attempts: ProviderAttempt[], opts: { deadlineHit?: boolean; untriedProviders?: string[] } = {}) {
+    const bounded = attempts.length > 64 ? attempts.slice(0, 64) : attempts;
     const providers = providersTried(attempts);
     const untried = opts.untriedProviders ?? [];
     super(
       `PROVIDERS_EXHAUSTED: all ${providers.length} provider(s) tried (${attempts.length} attempt(s))` +
       `${opts.deadlineHit ? " before the exhaustion deadline" : ""} and every one failed — ` +
-      `${attempts.length ? `Providers tested:\n${formatAttempts(attempts)}` : "no attempt recorded"}` +
+      `${bounded.length ? `Providers tested:\n${formatAttempts(bounded)}${attempts.length > bounded.length ? `\n... and ${attempts.length - bounded.length} more` : ""}` : "no attempt recorded"}` +
       `${untried.length ? `; not reached before deadline: ${untried.join(", ")}` : ""}`,
     );
     this.name = "ProvidersExhaustedError";
-    this.attempts = attempts;
+    this.attempts = bounded;
     this.deadlineHit = opts.deadlineHit ?? false;
     this.untriedProviders = untried;
   }
