@@ -69,6 +69,7 @@ Deno.test("ultra themes apply to chat, workspace chrome and settings", async () 
 
 Deno.test("editor stays decoupled from interface themes", async () => {
   const css = await read("ui/cli.css");
+  // VS editor chrome lives in ui/vs-studio.css, asserted in vs_studio_test.
   const ultra = css.slice(css.indexOf("Ultra theme application layer"));
   // No ultra rule may target the editor pane or its descendants.
   for (const line of ultra.split("\n")) {

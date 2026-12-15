@@ -1,0 +1,292 @@
+/* ===== Visual Studio 2019+ inspiration =====
+   Environment themes Dark/Light/Blue with exact-ish VS palettes, plus a
+   VS design layer applied across ALL interface themes: tool-window title
+   bars, document tabs, Solution Explorer density/selection, blue status
+   bar dock, Options tree, IntelliSense/command-palette popups. Editor
+   chrome derives only from --editor-* (decoupled both directions). */
+:root[data-ui-theme="vsDark"] { --ui-bg:#252526; --ui-surface:#2d2d30; --ui-raised:#3e3e42; --ui-text:#f1f1f1; --ui-muted:#9d9d9d; --ui-border:#3f3f46; --ui-accent:#007acc; --ui-accent-text:#ffffff; }
+:root[data-ui-theme="vsLight"] { --ui-bg:#eeeeF2; --ui-surface:#f5f5f5; --ui-raised:#ffffff; --ui-text:#1e1e1e; --ui-muted:#5a5a5a; --ui-border:#cccedb; --ui-accent:#007acc; --ui-accent-text:#ffffff; }
+:root[data-ui-theme="vsBlue"] { --ui-bg:#293955; --ui-surface:#35496a; --ui-raised:#42597d; --ui-text:#ffffff; --ui-muted:#b9c7dd; --ui-border:#4a6288; --ui-accent:#007acc; --ui-accent-text:#ffffff; }
+:root:is([data-ui-theme="vsDark"],[data-ui-theme="vsLight"],[data-ui-theme="vsBlue"]) {
+  --th-font:"Segoe UI",system-ui,-apple-system,sans-serif;
+  --th-display:"Segoe UI",system-ui,sans-serif;
+  --th-mono:Consolas,"Cascadia Mono",ui-monospace,monospace;
+  --th-size:12.5px; --th-chat-size:13.5px; --th-lh:1.5; --th-ls:0;
+  --th-radius:2px; --th-radius-lg:3px; --th-bw:1px;
+  --th-msg-pad:10px 14px; --th-msg-gap:9px; --th-msg-bar:3px;
+  --th-user-indent:0px; --th-asst-indent:0px; --th-chat-width:880px;
+  --th-control-h:30px; --th-row-h:19px;
+  --th-accent2:#68217a; --th-label-transform:none; --th-label-ls:.01em;
+  --th-weight-strong:600; --th-blur:0px; --th-panel-alpha:100%;
+  --th-shadow:0 8px 24px rgba(0,0,0,.45); --th-shadow-sm:0 2px 8px rgba(0,0,0,.35);
+  --th-bg-image:none; --th-panel-image:none; --th-header-image:none;
+}
+:root[data-ui-theme="vsLight"] { --th-shadow:0 8px 24px rgba(30,40,60,.22); --th-shadow-sm:0 2px 8px rgba(30,40,60,.16); }
+/* VS tokens: derived for every theme, authentic in the VS themes. */
+:root[data-ui-theme] {
+  --vs-status-bg:color-mix(in srgb,var(--ui-accent) 78%,var(--ui-bg));
+  --vs-status-fg:#ffffff;
+  --vs-selection:color-mix(in srgb,var(--ui-accent) 52%,var(--ui-surface));
+  --vs-selection-fg:var(--ui-text);
+  --vs-hover:color-mix(in srgb,var(--ui-accent) 16%,var(--ui-surface));
+  --vs-tab-strip:var(--ui-bg);
+  --vs-tab-active:var(--ui-surface);
+  --vs-toolwin-head:color-mix(in srgb,var(--ui-accent) 12%,var(--ui-surface));
+}
+:root[data-ui-theme="vsDark"] { --vs-status-bg:#007acc; --vs-selection:#094771; --vs-selection-fg:#ffffff; --vs-hover:#3e3e40; --vs-tab-strip:#252526; --vs-tab-active:#1e1e1e; --vs-toolwin-head:#2d2d30; }
+:root[data-ui-theme="vsLight"] { --vs-status-bg:#007acc; --vs-selection:#cce8ff; --vs-selection-fg:#1e1e1e; --vs-hover:#e5f3ff; --vs-tab-strip:#eeeeF2; --vs-tab-active:#ffffff; --vs-toolwin-head:#eeeeF2; }
+:root[data-ui-theme="vsBlue"] { --vs-status-bg:#293955; --vs-selection:#007acc; --vs-selection-fg:#ffffff; --vs-hover:#42597d; --vs-tab-strip:#293955; --vs-tab-active:#35496a; --vs-toolwin-head:#35496a; }
+
+/* Status bar: the workspace dock is the VS status bar in every theme. */
+html[data-ui-theme] #wsp-dock {
+  background:var(--vs-status-bg) !important; background-image:none !important;
+  color:var(--vs-status-fg) !important; border-top:0 !important;
+}
+html[data-ui-theme] #wsp-dock button {
+  background:transparent !important; color:var(--vs-status-fg) !important;
+  border-radius:0 !important; opacity:.88;
+}
+html[data-ui-theme] #wsp-dock button:hover { opacity:1; background:rgba(255,255,255,.16) !important; box-shadow:none; }
+html[data-ui-theme] #wsp-dock button[aria-selected="true"] {
+  opacity:1; background:rgba(255,255,255,.24) !important; color:#ffffff !important;
+  box-shadow:inset 0 2px 0 #ffffff;
+}
+/* Document tabs: strip, inactive dimmed, active merges + accent bar. */
+html[data-ui-theme] #wsp-tabs {
+  background:var(--vs-tab-strip) !important; border-bottom:1px solid var(--ui-border) !important;
+}
+html[data-ui-theme] #wsp-tabs button {
+  background:transparent !important; color:var(--ui-muted) !important;
+  border-radius:0 !important; border-right:1px solid var(--ui-border) !important;
+  font-family:var(--th-font) !important;
+}
+html[data-ui-theme] #wsp-tabs button:hover { background:var(--vs-hover) !important; color:var(--ui-text) !important; }
+html[data-ui-theme] #wsp-tabs button[aria-selected="true"] {
+  background:var(--vs-tab-active) !important; color:var(--ui-text) !important;
+  box-shadow:inset 0 2px 0 var(--ui-accent);
+}
+html[data-ui-theme] #wsp-tabs .x { opacity:.55; padding:0 3px; }
+html[data-ui-theme] #wsp-tabs .x:hover { opacity:1; color:#e81123 !important; }
+/* Tool-window title bars + toolbars. */
+html[data-ui-theme] :is(.wsp-bar,.wsp-subbar,.wsp-files-bar,.wsp-agent-head,.wsp-kit-head,#wsp-con-h,.settings-header) {
+  background-color:var(--vs-toolwin-head) !important; background-image:none !important;
+  border-bottom:1px solid var(--ui-border) !important;
+  font-family:var(--th-font) !important;
+}
+html[data-ui-theme] #wsp-con-h { text-transform:none; letter-spacing:.02em; font-weight:600; }
+/* Solution Explorer: dense rows, full-row hover/selection. */
+html[data-ui-theme] #wsp-tree .tr { border-radius:0 !important; }
+html[data-ui-theme] #wsp-tree .tr:hover { background-color:var(--vs-hover) !important; }
+html[data-ui-theme] #wsp-tree .tr[aria-selected="true"] {
+  background-color:var(--vs-selection) !important; color:var(--vs-selection-fg) !important;
+  box-shadow:none;
+}
+html[data-ui-theme] #wsp-tree .tr[aria-selected="true"] :is(.nm,.sz,.tr-more) { color:var(--vs-selection-fg) !important; }
+html[data-ui-theme] .wsp-fsearch:focus-within { outline:1px solid var(--ui-accent); outline-offset:-1px; }
+/* Splitters highlight on hover, like VS dock splitters. */
+html[data-ui-theme] :is(.split-x,.split-y):hover { background:var(--ui-accent) !important; }
+/* Options tree: category headers, indented pages, accent selection. */
+.settings-search { display:flex; flex-direction:column; gap:4px; padding:8px 10px; font-size:11.5px; }
+.settings-search input { width:100%; box-sizing:border-box; }
+.settings-cat {
+  padding:10px 10px 3px; font-size:11px; font-weight:700;
+  letter-spacing:.06em; text-transform:uppercase; color:var(--ui-muted,#9d9d9d);
+}
+html[data-ui-theme] .settings-nav button { padding-left:22px !important; text-align:left; border-radius:0 !important; }
+html[data-ui-theme] .settings-nav button[aria-current="location"] {
+  background-color:var(--vs-selection) !important; color:var(--vs-selection-fg) !important;
+  box-shadow:inset 3px 0 0 var(--ui-accent);
+}
+/* IntelliSense / command palette / model menu: square popup, VS selection. */
+html[data-ui-theme] .cmodel-menu, #cli-palette {
+  border-radius:2px !important; border:1px solid var(--ui-border) !important;
+  box-shadow:0 8px 28px rgba(0,0,0,.45) !important;
+}
+html[data-ui-theme] .cmodel-option[aria-selected="true"],
+html[data-ui-theme] .cmodel-option:hover {
+  background-color:var(--vs-selection) !important; color:var(--vs-selection-fg) !important;
+}
+#cli-palette {
+  position:fixed; top:12px; left:50%; transform:translateX(-50%); z-index:120;
+  display:flex; align-items:center; gap:8px; width:min(640px,94vw);
+  padding:8px 12px; background:var(--ui-surface,#2d2d30); color:var(--ui-text,#f1f1f1);
+}
+#cli-palette[hidden] { display:none; }
+#cli-palette .cli-prompt { color:var(--ui-accent,#007acc); font-weight:700; }
+#cli-palette-in { flex:1; min-width:0; background:transparent; border:0; outline:none; color:inherit; font:14px var(--th-font,"Segoe UI",sans-serif); }
+#cli-palette-out { color:var(--ui-muted,#9d9d9d); font-size:12px; white-space:nowrap; }
+/* Find/replace bar: VS quick-find chrome. */
+html[data-ui-theme] .wsp-find-bar {
+  background-color:var(--vs-toolwin-head) !important; border-bottom:1px solid var(--ui-border) !important;
+  border-radius:0 !important; font-family:var(--th-font) !important;
+}
+html[data-ui-theme] .wsp-find-bar input:focus { outline:1px solid var(--ui-accent); outline-offset:-1px; }
+
+/* Editor chrome from editor palette only (decoupled): nav bar, breadcrumb,
+   symbol dropdown, minimap, go-to-line, IntelliSense, menus, status. */
+:root[data-editor-theme] #wsp-ed {
+  --ed-chrome:color-mix(in srgb,var(--editor-bg,#1e1e1e) 90%,var(--editor-fg,#d4d4d4));
+  --ed-border:color-mix(in srgb,var(--editor-fg,#d4d4d4) 22%,var(--editor-bg,#1e1e1e));
+  --ed-muted:color-mix(in srgb,var(--editor-fg,#d4d4d4) 55%,var(--editor-bg,#1e1e1e));
+  --ed-selection:color-mix(in srgb,var(--editor-key,#569cd6) 42%,var(--editor-bg,#1e1e1e));
+  position:relative;
+}
+.wsp-navbar {
+  flex:none; display:flex; align-items:center; gap:8px; min-height:26px;
+  padding:2px 8px; box-sizing:border-box; flex-wrap:wrap;
+  background:var(--ed-chrome); color:var(--editor-fg);
+  border-bottom:1px solid var(--ed-border);
+  font:12px/1.4 "Segoe UI",system-ui,sans-serif;
+}
+.vs-crumbs { display:flex; align-items:center; gap:2px; flex-wrap:wrap; min-width:0; }
+.vs-crumb { background:none; border:0; color:var(--ed-muted); cursor:pointer; padding:2px 4px; font:inherit; border-radius:2px; }
+.vs-crumb:hover { color:var(--editor-fg); background:var(--ed-selection); }
+.vs-crumb.file { color:var(--editor-fg); font-weight:600; }
+.vs-crumb-sep { color:var(--ed-muted); }
+.vs-symbols {
+  flex:1 1 180px; min-width:120px; max-width:420px; min-height:22px !important;
+  background:var(--editor-bg); color:var(--editor-fg);
+  border:1px solid var(--ed-border); border-radius:2px; font:12px Consolas,monospace;
+}
+.vs-pos { margin-left:auto; color:var(--ed-muted); font:11.5px Consolas,monospace; white-space:nowrap; }
+.vs-minimap {
+  position:absolute; top:0; right:0; bottom:0; width:64px; z-index:3;
+  background:color-mix(in srgb,var(--editor-bg,#1e1e1e) 88%,transparent);
+  border-left:1px solid var(--ed-border); cursor:pointer; touch-action:none;
+}
+:root[data-editor-minimap="off"] .vs-minimap { display:none; }
+@media (max-width:700px) { .vs-minimap { display:none; } }
+.vs-goto {
+  position:absolute; top:64px; left:50%; transform:translateX(-50%); z-index:30;
+  display:flex; align-items:center; gap:8px; padding:8px 12px;
+  background:var(--ed-chrome); color:var(--editor-fg);
+  border:1px solid var(--ed-border); border-radius:2px;
+  box-shadow:0 8px 28px rgba(0,0,0,.5); font:12.5px "Segoe UI",sans-serif;
+}
+.vs-goto input { width:90px; background:var(--editor-bg); color:var(--editor-fg); border:1px solid var(--ed-border); padding:3px 6px; }
+:root[data-editor-theme] #wsp-ed .wi-acts {
+  background:var(--ed-chrome) !important; color:var(--editor-fg) !important;
+  border-bottom:1px solid var(--ed-border) !important;
+  font-family:"Segoe UI",system-ui,sans-serif;
+}
+:root[data-editor-theme] #wsp-ed .wi-acts button { color:var(--editor-fg) !important; border-radius:2px; }
+:root[data-editor-theme] #wsp-ed .wi-acts button:hover { background:var(--ed-selection) !important; }
+:root[data-editor-theme] #wsp-ed .wi-line-row::before { color:var(--ed-muted) !important; }
+:root[data-editor-theme] #wsp-ed .wi-line-row.active::before { color:var(--editor-fg) !important; }
+:root[data-editor-theme] #wsp-ed .wi-caret-line {
+  background:color-mix(in srgb,var(--editor-fg) 7%,transparent) !important;
+  box-shadow:inset 0 0 0 1px var(--ed-border) !important;
+}
+:root[data-editor-theme] #wsp-ed textarea.wi-ed::selection { background:var(--ed-selection) !important; }
+:root[data-editor-theme] #wsp-ed .editor-completion {
+  background:var(--ed-chrome) !important; color:var(--editor-fg) !important;
+  border:1px solid var(--ed-border) !important; border-radius:2px !important;
+  box-shadow:0 8px 28px rgba(0,0,0,.5) !important;
+}
+:root[data-editor-theme] #wsp-ed .editor-completion-head { color:var(--ed-muted) !important; border-bottom:1px solid var(--ed-border) !important; }
+:root[data-editor-theme] #wsp-ed .editor-completion-list button { color:var(--editor-fg) !important; }
+:root[data-editor-theme] #wsp-ed .editor-completion-list button[aria-selected="true"],
+:root[data-editor-theme] #wsp-ed .editor-completion-list button:hover { background:var(--ed-selection) !important; }
+:root[data-editor-theme] #wsp-ed :is(.wi-menu,.wi-smart-menu) {
+  background:var(--ed-chrome) !important; color:var(--editor-fg) !important;
+  border:1px solid var(--ed-border) !important; border-radius:2px !important;
+  box-shadow:0 8px 28px rgba(0,0,0,.5) !important;
+}
+:root[data-editor-theme] #wsp-ed :is(.wi-menu,.wi-smart-menu) button { color:var(--editor-fg) !important; border-radius:0 !important; }
+:root[data-editor-theme] #wsp-ed :is(.wi-menu,.wi-smart-menu) button:hover { background:var(--ed-selection) !important; }
+:root[data-editor-theme] #wsp-ed .wsp-clibar {
+  background:var(--ed-chrome) !important; color:var(--editor-fg) !important;
+  border-top:1px solid var(--ed-border) !important;
+}
+:root[data-editor-theme] #wsp-ed .wsp-clibar input { color:var(--editor-fg) !important; }
+:root[data-editor-theme] #wsp-ed .wi-status { color:var(--ed-muted) !important; }
+/* VS scrollbar: square, thin, editor-tinted. */
+:root[data-editor-theme] #wsp-ed textarea.wi-ed::-webkit-scrollbar { width:12px; height:12px; }
+:root[data-editor-theme] #wsp-ed textarea.wi-ed::-webkit-scrollbar-thumb {
+  background:color-mix(in srgb,var(--editor-fg) 30%,transparent); border-radius:0;
+}
+:root[data-editor-theme] #wsp-ed textarea.wi-ed::-webkit-scrollbar-track { background:transparent; }
+
+/* Error List / Output tool-window tabs. */
+.wsp-tool-tabs { flex:none; display:flex; gap:0; border-top:1px solid var(--ui-border,#3f3f46); }
+.wsp-tool-tabs button {
+  padding:4px 12px; border:0; border-right:1px solid var(--ui-border,#3f3f46);
+  background:transparent; color:var(--ui-muted,#9d9d9d); cursor:pointer;
+  font:600 11.5px "Segoe UI",system-ui,sans-serif; border-radius:0 !important;
+}
+.wsp-tool-tabs button[aria-selected="true"] {
+  color:var(--ui-text,#f1f1f1); box-shadow:inset 0 2px 0 var(--ui-accent,#007acc);
+}
+#wsp-errlist { flex:1 1 auto; min-height:0; max-height:220px; overflow:auto; }
+#wsp-errlist[hidden] { display:none; }
+.vs-err-head, .vs-err-row {
+  display:grid; grid-template-columns:26px 1fr 130px 44px 90px; gap:8px;
+  align-items:center; width:100%; box-sizing:border-box; padding:3px 8px;
+  font:12px "Segoe UI",system-ui,sans-serif; text-align:left;
+}
+.vs-err-head { position:sticky; top:0; font-weight:700; color:var(--ui-muted); border-bottom:1px solid var(--ui-border); background:var(--vs-toolwin-head,var(--ui-surface)); }
+.vs-err-row { border:0; border-bottom:1px solid color-mix(in srgb,var(--ui-border) 55%,transparent); background:none; color:var(--ui-text); cursor:pointer; }
+.vs-err-row:hover { background:var(--vs-hover); }
+.vs-err-msg { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.vs-err-file { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.vs-err-empty { padding:10px 12px; color:var(--ui-muted); font:12.5px "Segoe UI",sans-serif; }
+@media (max-width:640px) {
+  .vs-err-head, .vs-err-row { grid-template-columns:24px 1fr 70px 36px; }
+  .vs-err-head span:last-child, .vs-err-row span:last-child { display:none; }
+}
+
+/* ===== Controls never vanish/clip on resize =====
+   Every control bar wraps or scrolls instead of clipping; controls that
+   breakpoints used to display:none come back and wrap. Fixed-height bars
+   become min-height so wrapped rows stay visible. */
+header, .chat-topbar, .composer-toolbar, .wsp-bar, .wsp-subbar,
+.wsp-files-bar, .wi-acts, .wsp-navbar, .par-head, .settings-nav {
+  flex-wrap:wrap !important;
+}
+header { height:auto !important; min-height:var(--nav,48px); row-gap:4px; }
+#nav { overflow-x:auto; scrollbar-width:thin; min-width:0; flex:1 1 auto; }
+#nav button { flex:none; }
+.chat-topbar { height:auto !important; row-gap:6px; }
+.chat-topbar-title { min-width:0; flex:1 1 auto; }
+.composer-toolbar { row-gap:6px; }
+.cmodel-wrap { flex:1 1 180px; min-width:0; }
+#cmodel { min-width:0; width:100%; }
+.wsp-bar { flex:0 1 auto !important; min-height:28px; height:auto !important; row-gap:2px; }
+.wsp-subbar {
+  flex:0 1 auto !important; min-height:29px; height:auto !important;
+  overflow:visible !important; row-gap:2px;
+}
+.wsp-subbar > * { flex:none; min-height:28px; }
+.wsp-subbar #wsp-entry { flex:1 1 140px; }
+.wsp-files-bar { height:auto !important; row-gap:4px; flex-wrap:wrap !important; }
+.wsp-fsearch { flex:1 1 140px; }
+#wsp-tabs { overflow-x:auto; scrollbar-width:thin; flex-wrap:nowrap; }
+#wsp-tabs button { flex:none; }
+#wsp-dock { overflow-x:auto; scrollbar-width:none; flex-wrap:nowrap; }
+#wsp-dock button { flex:none; }
+.wi-acts { flex-wrap:wrap !important; height:auto !important; overflow:visible !important; }
+.wi-acts button { flex:none; }
+.wsp-recent { flex-wrap:wrap !important; overflow:visible !important; }
+.wsp-find-bar .wf-row, .wsp-find-bar .wf-options { flex-wrap:wrap !important; height:auto !important; }
+.setrow { flex-wrap:wrap; row-gap:6px; }
+.setrow > * { min-width:0; }
+@media (max-width:899px) {
+  /* Restore controls the mobile studio used to hide; they wrap instead. */
+  #wsp-kit-btn { display:inline-flex !important; }
+  #wsp-layout, #wsp-vp { display:flex !important; }
+  #wsp-pop { display:flex !important; }
+  #wsp-inspect-btn span { display:inline !important; }
+  #wsp-stat { display:block !important; }
+  .wsp-agent-chip:not(.busy) #wsp-agent-txt { display:inline !important; }
+  .wsp-subbar { flex-basis:auto !important; }
+  #wsp-bar { flex-basis:auto !important; height:auto !important; }
+}
+@media (max-width:860px) {
+  /* Top nav stays reachable as a scrollable row beside the bottom nav. */
+  #nav { display:flex !important; }
+  .brand b span { display:inline !important; }
+}
+@media (max-width:600px) {
+  .chat-topbar-title small { display:block !important; }
+  .composer .btxt { display:inline !important; }
+}

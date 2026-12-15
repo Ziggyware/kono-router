@@ -91,6 +91,7 @@ function applyPreferences() {
   root.style.setProperty('--editor-font-size', preferences.editorFontSize + 'px');
   root.style.setProperty('--editor-line-height', String(preferences.editorLineHeight / 100));
   root.style.setProperty('--editor-tab-size', String(preferences.editorTabSize));
+  root.dataset.editorMinimap = preferences.editorMinimap === false ? 'off' : 'on';
   root.dataset.editorAdorn = preferences.editorAdornments === false ? 'off' : 'on';
   root.dataset.editorGuides = preferences.editorIndentGuides === false ? 'off' : 'on';
   root.dataset.editorRules = preferences.editorRules === false ? 'off' : 'on';

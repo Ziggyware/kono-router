@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="/ui/workspace.css">
 <link rel="stylesheet" href="/ui/editor.css">
 <link rel="stylesheet" href="/ui/cli.css">
+<link rel="stylesheet" href="/ui/vs-studio.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -473,19 +474,25 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 </main>
     <aside class="side" id="side" role="dialog" aria-modal="true" aria-labelledby="side-title" hidden>
       <div class="sheet-h settings-header">
-        <div class="settings-title"><h2 id="side-title">Settings</h2><small>Personalize chat, appearance, and your router connection</small></div>
+        <div class="settings-title"><h2 id="side-title">Options</h2><small>Environment, Text Editor, and router settings — like Visual Studio Tools &gt; Options</small></div>
         <span class="grow"></span>
         <button class="icon-btn" data-close aria-label="Close settings"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
       </div>
       <div class="sheet-b">
-        <nav class="settings-nav" aria-label="Settings sections">
+        <nav class="settings-nav" aria-label="Options categories">
+          <label class="settings-search"><span>Show settings for:</span><input id="settings-search" type="search" placeholder="Search options…" autocomplete="off" spellcheck="false" aria-label="Search options"></label>
+          <div class="settings-cat">Agent</div>
           <button type="button" data-settings-target="settings-task-modes" aria-current="location">Task modes</button>
-          <button type="button" data-settings-target="settings-appearance">Appearance</button>
+          <div class="settings-cat">Environment</div>
+          <button type="button" data-settings-target="settings-appearance">General</button>
+          <button type="button" data-settings-target="settings-components">Fonts and Colors</button>
           <button type="button" data-settings-target="settings-behavior">Display</button>
-          <button type="button" data-settings-target="settings-components">Interface components</button>
-          <button type="button" data-settings-target="settings-editor">Code editor</button>
-                    <button type="button" data-settings-target="settings-generation">Code generation</button>
-          <button type="button" data-settings-target="settings-code-improvement">Runner & learning</button>
+          <div class="settings-cat">Text Editor</div>
+          <button type="button" data-settings-target="settings-editor">General</button>
+          <div class="settings-cat">Projects and Solutions</div>
+          <button type="button" data-settings-target="settings-generation">Code generation</button>
+          <button type="button" data-settings-target="settings-code-improvement">Runner &amp; learning</button>
+          <div class="settings-cat">Router</div>
           <button type="button" data-settings-target="settings-connection">Connection</button>
           <button type="button" data-settings-target="settings-environment">Server environment</button>
           <button type="button" data-settings-target="settings-data">Data</button>
@@ -530,7 +537,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
         </div>
         <div class="setgroup" id="settings-appearance">
           <div class="setgroup-h"><svg aria-hidden="true"><use href="#i-moon"/></svg>
-            <div><b>Appearance</b><small>Theme, density, motion</small></div>
+            <div><b>Environment · General</b><small>Color theme (Visual Studio Dark / Light / Blue or a design language), density, motion</small></div>
           </div>
           <div class="setrow">
             <div><div class="lbl">Theme</div><div class="dim">Color scheme across the app</div></div>
@@ -569,13 +576,13 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           <p id="preference-status" role="status" class="dim"></p>
         </div>
         <div class="setgroup" id="settings-components">
-          <div class="setgroup-h"><div><b>Interface components</b><small>Customize navigation, chat, input and workspace surfaces. Custom colors may reduce contrast.</small></div></div>
+          <div class="setgroup-h"><div><b>Environment · Fonts and Colors</b><small>Show settings for: navigation, chat, input and workspace surfaces. Custom colors may reduce contrast.</small></div></div>
           <div id="component-preference-fields"></div>
           <button type="button" class="btn q" id="reset-component-preferences">Reset component settings</button>
           <p id="component-preference-status" role="status" class="dim"></p>
         </div>
         <div class="setgroup" id="settings-editor">
-          <div class="setgroup-h"><div><b>Code editor</b><small>Syntax colors are saved on this device. Custom colors may reduce contrast.</small></div></div>
+          <div class="setgroup-h"><div><b>Text Editor · General</b><small>Fonts and Colors &gt; Text Editor: color scheme, minimap, adornments. Saved on this device; never recolors the interface.</small></div></div>
           <div id="editor-preference-fields"></div>
           <button type="button" class="btn q" id="reset-editor-preferences">Reset editor settings</button>
           <p id="editor-preference-status" role="status" class="dim"></p>
@@ -1314,6 +1321,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/workspace-kit-recipes.js"></script>
 <script src="/ui/workspace-kit-tools.js"></script>
 <script src="/ui/workspace-kit-wiring.js"></script>
+<script src="/ui/vs-studio.js"></script>
 <script src="/ui/preferences-view.js"></script>
 <script src="/ui/environment-settings.js"></script>
 <script src="/ui/specific-endpoints.js"></script>
