@@ -77,6 +77,7 @@ async function complete(resumeRunId = null, csArg = null) {
     kono_continue: settings.kono_continue,
     kono_continue_rounds: settings.kono_continue_rounds,
     kono_modes: settings.modes,
+    ...(cs.queuedTaskId ? { kono_queued_task_id: cs.queuedTaskId } : {}),
     ...(settings.component ? { kono_component: settings.component } : {}),
     kono_preamble: settings.preamble,
     ...(settings.tests?.length ? { kono_tests: settings.tests } : {}),
@@ -102,6 +103,7 @@ async function complete(resumeRunId = null, csArg = null) {
     } : {}),
   };
   gateAlways = false;
+  cs.queuedTaskId = null; // consumed into this run's body above
   if (breq) {
     body.kono_builder = true;
     body.max_tokens = settings.builderTokens;
@@ -477,21 +479,26 @@ function paintQueueBar() {
   }
   const q = cs?.queue ?? [];
   bar.hidden = !q.length;
-  const html = q.map((item, i) => `<span class="cqueue-item">queued ${i + 1}: ${esc(item.text.slice(0, 80))}<button type="button" data-dequeue="${i}" aria-label="Remove queued message">×</button></span>`).join("");
+  const html = q.map((item, i) => `<span class="cqueue-item">queued ${i + 1} · ${esc(typeof queuedTaskLabel === "function" ? queuedTaskLabel(item) : "task")}: ${esc(item.text.slice(0, 80))}<button type="button" data-dequeue="${i}" aria-label="Remove queued message">×</button></span>`).join("");
   // No data change → no view update (key includes the conversation,
   // whose queue the dequeue handlers close over).
   const key = `${cs?.id ?? ""}\n${html}`;
   if (bar._konoQueueKey === key) return;
   bar._konoQueueKey = key;
   bar.innerHTML = html;
-  bar.querySelectorAll("[data-dequeue]").forEach((b) => b.onclick = () => { cs.queue.splice(Number(b.dataset.dequeue), 1); paintQueueBar(); if (typeof paintChatRail === "function") paintChatRail(); });
+  bar.querySelectorAll("[data-dequeue]").forEach((b) => b.onclick = () => { const [removed] = cs.queue.splice(Number(b.dataset.dequeue), 1); if (typeof cancelQueuedTask === "function") cancelQueuedTask(cs, removed); paintQueueBar(); if (typeof paintChatRail === "function") paintChatRail(); });
 }
 async function dispatchQueued(cs) {
   const next = cs.queue.shift();
   if (!next) return;
   if (isActiveConv(cs)) paintQueueBar();
   if (typeof paintChatRail === "function") paintChatRail();
-  cs.conv.messages.push({ role: "user", content: next.content, _m: { created: next.created } });
+  // The queued request was already made a task while it waited; activate
+  // it now and hand its id to the run so the agent settles that task.
+  cs.queuedTaskId = typeof activateQueuedTask === "function"
+    ? await activateQueuedTask(cs, next)
+    : null;
+  cs.conv.messages.push({ role: "user", content: next.content, _m: { created: next.created, ...(cs.queuedTaskId ? { taskId: cs.queuedTaskId } : {}) } });
   saveConv(cs);
   if (isActiveConv(cs)) renderThread(true);
   await complete(null, cs);
@@ -509,10 +516,13 @@ async function sendChat(opts = {}) {
   $("#cinput").value = ""; store.del("draft"); cs.draft = ""; autosize($("#cinput"));
   attachments = []; cs.attachments = attachments; renderAttach();
   if (cs.ctl) {
-    cs.queue.push({ text, content, created: Date.now() });
+    // While this reply runs, the queued request is processed into a
+    // tracked task right away instead of waiting inert (chat-queue-tasks.js).
+    cs.queue.push({ text, content, created: Date.now(), taskState: "pending" });
+    if (typeof scheduleQueuedTaskSync === "function") scheduleQueuedTaskSync(cs);
     paintQueueBar();
     if (typeof paintChatRail === "function") paintChatRail();
-    toast(`queued — sends when this reply finishes (${cs.queue.length} waiting)`);
+    toast(`queued as a task — sends when this reply finishes (${cs.queue.length} waiting)`);
     return;
   }
   cs.autoToolTurns = 0; autoToolTurns = 0;
@@ -523,4 +533,4 @@ async function sendChat(opts = {}) {
   await complete(null, cs);
 }
 $("#csend").onclick = sendChat;
-$("#cstop").onclick = () => { const cs = activeConvState(); if (cs) { cs.userStopped = true; cs.queue = []; paintQueueBar(); cs.ctl?.abort(); } userStopped = true; };
+$("#cstop").onclick = () => { const cs = activeConvState(); if (cs) { cs.userStopped = true; if (typeof cancelQueuedTask === "function") for (const item of cs.queue) cancelQueuedTask(cs, item); cs.queue = []; paintQueueBar(); cs.ctl?.abort(); } userStopped = true; };

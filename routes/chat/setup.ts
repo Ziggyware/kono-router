@@ -246,6 +246,20 @@ if (autoTools && agentRounds > 0 && body.kono_preamble !== false) {
       }
       messages.unshift({ role: "system", content: toolPreamble(autoTools) });
     }
+// A request queued while the previous reply ran was already made a task
+// on the board (ui/chat-queue-tasks.js) and activated at dispatch. Tell
+// the agent which task this is so it advances/settles that task instead
+// of creating a duplicate. Id is shape-validated; anything else is ignored.
+const queuedTaskId = typeof body.kono_queued_task_id === "string" &&
+    /^[a-z0-9]{6,20}$/i.test(body.kono_queued_task_id.trim())
+  ? body.kono_queued_task_id.trim()
+  : "";
+if (queuedTaskId) {
+  messages.unshift({
+    role: "system",
+    content: `[Queued request] This request waited in the follow-up queue while earlier work ran and is already tracked as task ${queuedTaskId} (active, assigned to lead). Do not create a duplicate task for it: advance task ${queuedTaskId} with the task tool as you work and mark it done (with verification evidence) or blocked (with the genuine blocker) before answering.`,
+  });
+}
 messages.splice(0, messages.length, ...withRequestPolicy(messages));
 const { hasVisionPayload } = extractMessageText(messages);
 try {

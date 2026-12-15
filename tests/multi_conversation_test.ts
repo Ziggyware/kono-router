@@ -56,10 +56,27 @@ async function loadClient() {
     wsp: { open: false }, wsRefresh: async () => {}, innerWidth: 1200,
     document: { createElement: () => fakeEl() },
     generationSettings: () => ({}),
+    reqCalls: [] as any[],
+    completeCalls: [] as any[],
     globalThis: {},
   };
+  let taskSeq = 0;
+  g.req = async (path: string, opts: any) => {
+    g.reqCalls.push({ path, opts });
+    const calls = opts.body.calls ?? [{ name: opts.body.name, arguments: opts.body.arguments }];
+    return {
+      results: calls.map((c: any) => ({
+        ok: true,
+        result: c.arguments?.op === "add"
+          ? { op: "add", added: { id: `task${++taskSeq}`, title: c.arguments.title, status: "pending" } }
+          : { op: c.arguments?.op, updated: { id: c.arguments?.id, status: c.arguments?.status ?? "active" } },
+      })),
+    };
+  };
+  g.complete = async (_resume: unknown, cs: any) => { g.completeCalls.push(cs?.queuedTaskId ?? null); };
   g.globalThis = g;
   const mgr = await Deno.readTextFile(new URL("../ui/chat-conversations.js", import.meta.url));
+  const queueTasks = await Deno.readTextFile(new URL("../ui/chat-queue-tasks.js", import.meta.url));
   const complete = await Deno.readTextFile(new URL("../ui/chat-complete.js", import.meta.url));
   const queueSlice = complete.slice(complete.indexOf("function paintQueueBar()"), complete.indexOf('$("#csend").onclick'));
   const skip = new Set(["conv", "attachments", "chatCtl", "chatGeneration", "userStopped", "autoToolTurns", "builderReq"]);
@@ -68,12 +85,14 @@ async function loadClient() {
     let conv = conv0; let attachments = attachments0; let chatCtl = null;
     let chatGeneration = 0; let userStopped = false; let autoToolTurns = 0; let builderReq = null;
     ${mgr}
+    ${queueTasks}
     ${queueSlice}
     return { openConvs, activeConvState, makeConvState, switchToConv, openNewConv, closeConv,
       openConvRailItems, runningConvCount, sendChat, dispatchQueued, paintQueueBar,
+      flushQueuedTasks, cancelQueuedTask, queuedTaskTitle,
       get conv() { return conv; }, get chatCtl() { return chatCtl; } };
   `);
-  return { api: fn(...names.map((n) => g[n]), g.conv, g.attachments), els, storage };
+  return { api: fn(...names.map((n) => g[n]), g.conv, g.attachments), els, storage, g };
 }
 
 test("multi-conv: switching isolates messages, session, draft; background run survives", async () => {
@@ -172,4 +191,55 @@ test("multi-conv: follow-up queue is capped and composer text survives refusal",
   await api.sendChat();
   eq(cs.queue.length, 20, "queue capped at 20");
   eq(els.get("#cinput")!.value, "one too many", "refused text stays in the composer");
+});
+
+test("multi-conv: queued requests become tasks while waiting; dispatch activates", async () => {
+  const { api, els, g } = await loadClient();
+  const cs = api.activeConvState();
+  cs.ctl = { abort: () => {} }; // reply streaming: requests queue
+  els.set("#pmax", { ...fakeEl(), value: "" });
+  els.get("#cinput")!.value = "fix the editor white-out\nwith details";
+  await api.sendChat();
+  els.get("#cinput")!.value = "add novelty button";
+  await api.sendChat();
+  eq(cs.queue.length, 2, "both requests queued");
+  // While waiting, the queue is processed into board tasks in ONE batch.
+  await api.flushQueuedTasks(cs);
+  eq(g.reqCalls.length, 1, "one coalesced execute batch");
+  const batch = g.reqCalls[0];
+  eq(batch.path, "/v1/tools/execute", "tasks via tools execute");
+  eq(batch.opts.session, cs.session, "tasks land on this conversation's board");
+  eq(batch.opts.body.calls.length, 2, "both queued requests in the batch");
+  eq(batch.opts.body.calls[0].arguments.title, "fix the editor white-out", "title from first line");
+  eq(batch.opts.body.calls[0].arguments.status, "pending", "task pending while waiting");
+  eq(batch.opts.body.calls[0].arguments.assignee, "lead", "task assigned");
+  assert(batch.opts.body.calls[0].arguments.notes.includes("with details"), "full request in notes");
+  eq(cs.queue.map((q: any) => q.taskId), ["task1", "task2"], "task ids on queued items");
+  api.paintQueueBar();
+  assert(els.get("#cqueue")!.innerHTML.includes("task task1"), "chip shows its task");
+  // Removing a queued request cancels its task.
+  api.cancelQueuedTask(cs, cs.queue[1]);
+  await new Promise((r) => setTimeout(r, 0));
+  const cancel = g.reqCalls.at(-1);
+  eq(cancel.opts.body.arguments.op, "update", "cancel updates the task");
+  eq(cancel.opts.body.arguments.status, "blocked", "cancelled task blocked with reason");
+  cs.queue.splice(1, 1);
+  // Dispatch activates the task and hands its id to the run.
+  cs.ctl = null;
+  await api.dispatchQueued(cs);
+  const activate = g.reqCalls.at(-1);
+  eq(activate.opts.body.arguments.op, "assign", "dispatch assigns/activates");
+  eq(activate.opts.body.arguments.id, "task1", "activates the queued task");
+  eq(g.completeCalls, ["task1"], "run receives kono_queued_task_id source");
+  eq(cs.conv.messages.at(-1)._m.taskId, "task1", "message carries its task id");
+  eq(cs.queue.length, 0, "queue drained");
+});
+
+test("multi-conv: queued task id reaches the agent without duplicates (static)", async () => {
+  const complete = await Deno.readTextFile(new URL("../ui/chat-complete.js", import.meta.url));
+  assert(complete.includes("kono_queued_task_id: cs.queuedTaskId"), "completion body carries task id");
+  const setup = await Deno.readTextFile(new URL("../routes/chat/setup.ts", import.meta.url));
+  assert(setup.includes("body.kono_queued_task_id"), "server reads queued task id");
+  assert(setup.includes("Do not create a duplicate task"), "agent told to advance, not duplicate");
+  assert(/\[a-z0-9\]\{6,20\}/.test(setup), "task id shape-validated before injection");
 });

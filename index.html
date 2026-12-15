@@ -212,6 +212,7 @@
         </div>
         <select id="wsp-vp" aria-label="Viewport width" title="Viewport width"><option value="auto">fit</option><option value="390">390</option><option value="768">768</option><option value="1280">1280</option></select>
         <button type="button" class="wsp-sub-btn" id="wsp-inspect-btn" aria-pressed="false" title="Tap an element in the preview to inspect or restyle it"><svg aria-hidden="true"><use href="#i-crosshair"/></svg><span>Inspect</span></button>
+        <button type="button" class="wsp-sub-btn" id="wsp-novelty" title="Increase novelty of the open file (or selection) — AI rewrite, behavior preserved"><svg aria-hidden="true"><use href="#i-sparkles"/></svg><span>Novelty</span></button>
         <button type="button" class="wsp-sub-btn" id="wsp-reload" title="Rebuild and reload the live view" aria-label="Reload preview"><svg aria-hidden="true"><use href="#i-refresh"/></svg></button>
         <button type="button" class="wsp-sub-btn" id="wsp-live" aria-pressed="true" title="Rebuild automatically when files change">live</button>
         <button type="button" class="wsp-sub-btn" id="wsp-pop" title="Open the live view in the sandbox window" aria-label="Pop out preview"><svg aria-hidden="true"><use href="#i-expand"/></svg></button>
@@ -1389,6 +1390,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/chat-stream-rows.js"></script>
 <script src="/ui/chat-stream.js"></script>
 <script src="/ui/chat-resume.js"></script>
+<script src="/ui/chat-queue-tasks.js"></script>
 <script src="/ui/chat-complete.js"></script>
 <script src="/ui/chat-parallel.js"></script>
 <script src="/ui/chat-composer.js"></script>
@@ -1431,6 +1433,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/editor-ide6-core.js"></script>
 <script src="/ui/editor-ide7-core.js"></script>
 <script src="/ui/editor-novel-core.js"></script>
+<script src="/ui/editor-novelty.js"></script>
 <script src="/ui/editor-stdlib.js"></script>
 <script src="/ui/github-browser.js"></script>
 <script src="/ui/editor-ide-commands.js"></script>
