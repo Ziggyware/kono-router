@@ -8,13 +8,17 @@
 const wsDrawer = $("#workspace-drawer");
 let wsFiles = [], wsCur = null;
 
-// Execute batching/coalescing: wsExec calls issued in the same tick
-// (parallel loops, simultaneous pollers) are grouped into ONE
-// POST /v1/tools/execute {calls:[...]} (server cap 16, stateful
-// calls ordered server-side, pure calls parallel). Identical
-// read-only calls in the same window dedupe to one. Long-poll /
-// wait tools never coalesce — they would hold the batch response.
-// Sequential awaited calls are unaffected (each flushes alone).
+// Execute batching/coalescing + pacing: wsExec calls are grouped into
+// ONE POST /v1/tools/execute {calls:[...]} (server cap 16, stateful
+// calls ordered server-side, pure calls parallel), and batches go out
+// at most once every 2s (timing_execute_batch) — calls arriving during
+// the wait join the pending batch instead of each becoming its own
+// request. The first batch after an idle gap goes immediately, so an
+// isolated call is never delayed; only bursts are paced. Identical
+// read-only calls dedupe while queued OR in flight. Long-poll / wait
+// tools never coalesce or pace — they would hold the batch response
+// (app_runner's own long-poll + idle gap paces it; app_debug/app_test
+// are explicit user/agent actions).
 const WS_EXEC_BATCH_MAX = 16;
 const WS_EXEC_DEDUPE = new Set(["fs_list", "fs_read", "ws_check"]);
 const WS_EXEC_DIRECT = new Set(["app_runner", "app_debug", "app_test"]);
@@ -22,12 +26,22 @@ const wsExecStats = { calls: 0, requests: 0, deduped: 0, batched: 0 };
 globalThis.wsExecStats = wsExecStats;
 let wsExecQueue = [];
 let wsExecScheduled = false;
+let wsExecLastAt = -Infinity;
+let wsExecChain = Promise.resolve();
+const wsExecInflightReads = new Map();
+const wsExecPaceMs = () => globalThis.konoTiming?.('timing_execute_batch') ?? 2000;
+async function wsExecPaceWait() {
+  const wait = wsExecLastAt + wsExecPaceMs() - Date.now();
+  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+}
 async function wsExecFlush() {
   wsExecScheduled = false;
   const queue = wsExecQueue;
   wsExecQueue = [];
   for (let i = 0; i < queue.length; i += WS_EXEC_BATCH_MAX) {
     const chunk = queue.slice(i, i + WS_EXEC_BATCH_MAX);
+    await wsExecPaceWait();
+    wsExecLastAt = Date.now();
     wsExecStats.requests++;
     if (chunk.length > 1) wsExecStats.batched += chunk.length;
     try {
@@ -58,20 +72,26 @@ function wsExec(name, args) {
         return r.result;
       });
   }
+  const entry = { name, args };
   if (WS_EXEC_DEDUPE.has(name)) {
-    const key = name + "\0" + JSON.stringify(args ?? {});
-    const hit = wsExecQueue.find((c) => c.dedupeKey === key);
-    if (hit) { wsExecStats.deduped++; return hit.promise; }
-    const entry = { name, args, dedupeKey: key };
-    entry.promise = new Promise((resolve, reject) => { entry.resolve = resolve; entry.reject = reject; });
-    wsExecQueue.push(entry);
-  } else {
-    const entry = { name, args };
-    entry.promise = new Promise((resolve, reject) => { entry.resolve = resolve; entry.reject = reject; });
-    wsExecQueue.push(entry);
+    entry.dedupeKey = name + "\0" + JSON.stringify(args ?? {});
+    const hit = wsExecInflightReads.get(entry.dedupeKey);
+    if (hit) { wsExecStats.deduped++; return hit; }
   }
-  if (!wsExecScheduled) { wsExecScheduled = true; queueMicrotask(wsExecFlush); }
-  return wsExecQueue[wsExecQueue.length - 1].promise;
+  entry.promise = new Promise((resolve, reject) => { entry.resolve = resolve; entry.reject = reject; });
+  if (entry.dedupeKey) {
+    wsExecInflightReads.set(entry.dedupeKey, entry.promise);
+    const clear = () => { if (wsExecInflightReads.get(entry.dedupeKey) === entry.promise) wsExecInflightReads.delete(entry.dedupeKey); };
+    entry.promise.then(clear, clear);
+  }
+  wsExecQueue.push(entry);
+  if (!wsExecScheduled) {
+    wsExecScheduled = true;
+    // Serialized on the chain: a flush never overlaps the previous one,
+    // so the 2s spacing holds between every pair of batch requests.
+    wsExecChain = wsExecChain.then(() => wsExecFlush()).catch(() => {});
+  }
+  return entry.promise;
 }
 /** Explicit batch for sequential loops: chunked at the server cap.
  *  settled=false: resolves results[], throws first error (all calls
@@ -80,6 +100,8 @@ async function wsExecMany(calls, { settled = false } = {}) {
   const out = [];
   for (let i = 0; i < calls.length; i += WS_EXEC_BATCH_MAX) {
     const chunk = calls.slice(i, i + WS_EXEC_BATCH_MAX);
+    await wsExecPaceWait();
+    wsExecLastAt = Date.now();
     wsExecStats.calls += chunk.length;
     wsExecStats.requests++;
     if (chunk.length > 1) wsExecStats.batched += chunk.length;
@@ -178,7 +200,7 @@ function wsWatch(on) {
     if (document.hidden || !chatCtl || wsRefreshFlight) return;
     if (!(wsDrawer?.classList.contains("open") || (wsp.open && current === "chat"))) return;
     wsRefresh(true);
-  }, (globalThis.konoTiming?.('timing_workspace_1') ?? 5000));
+  }, (globalThis.konoTiming?.('timing_workspace_1') ?? 15000));
   if (!on && wsWatchTimer && !wsp.open) { clearInterval(wsWatchTimer); wsWatchTimer = null; }
 }
 

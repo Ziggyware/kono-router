@@ -59,7 +59,7 @@ async function kitRunTests() {
   if (!wspEntry()) { kitOut(koHead("No entry point", "Add index.html or main.js before running browser tests.")); return; }
   kitOut(koHead("Browser tests", "Running every *.test.js and *.test.json in hidden sandboxes…") + `<div class="ko-loading"><i></i>Executing in this device's browser runner…</div>`);
   wspRunnerTick(true);
-  const poll = setInterval(() => wspRunnerTick(true), (globalThis.konoTiming?.('timing_workspace_kit_tools_1') ?? 1200));
+  const poll = setInterval(() => wspRunnerTick(true), (globalThis.konoTiming?.('timing_workspace_kit_tools_1') ?? 5000));
   try {
     const r = await wsExec("app_test", { all: true, timeout_ms: 30000 });
     if (r.status !== "ran") {

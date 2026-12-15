@@ -136,7 +136,7 @@ function makeFailure(
     context_length: 0,
     bad_request: 20,
     not_found: 120,
-    rate_limit: clampSec(opts.retryAfterSec ?? 120, 5, 900),
+    rate_limit: clampSec(opts.retryAfterSec ?? 120, 30, 900), // 30s floor: a tiny Retry-After still paces quota recovery
     waf_challenge: 300,
     auth: 900,
     credits: 600,

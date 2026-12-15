@@ -98,11 +98,12 @@ export function tierBudgetMs(tier: 1 | 2 | 3 | 4, mode: RoutingMode, readEnv: En
 }
 
 /** Waits before the single allowed bench-reset recovery retry per dispatch.
- *  One 1s wait today: the 10-retry doubling schedule from 1daf5be was cut to
- *  one element before the slice, and this authority preserves that exactly
- *  — it does not resurrect the old schedule. */
+ *  One 5s wait: this retry re-attempts providers that just rate-limited,
+ *  so it paces instead of immediately re-hitting their quotas (the
+ *  immediate-retry rule governs checkpoint resume, not quota walls).
+ *  Still one element — no doubling schedule is resurrected. */
 export function benchResetWaitsMs(readEnv: EnvReader = liveEnv): number[] {
-  return [timeoutSettingFrom(readEnv, "KONO_CHAT_BENCH_WAIT_MS", 1_000, 10_000)];
+  return [timeoutSettingFrom(readEnv, "KONO_CHAT_BENCH_WAIT_MS", 5_000, 60_000)];
 }
 
 // --- Upstream ----------------------------------------------------------------

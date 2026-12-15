@@ -163,7 +163,7 @@ async function complete(resumeRunId = null) {
         // sooner than the cooldown only re-fails locally or, worse,
         // re-piles the edge that just 429'd.
         const floorMs = e?.retryAfterSec ? Math.min(120000, e.retryAfterSec * 1000) : 0;
-        const waitMs = Math.max(floorMs, Math.min(20000, 1000 * 2 ** sendTries + Math.random() * 500));
+        const waitMs = Math.max(floorMs, Math.min(30000, 2000 * 2 ** sendTries + Math.random() * 500));
         const diag = e?.diag
           ? { ...e.diag, attempt: sendTries + 1, maxAttempts: 8, nextInMs: waitMs, explanation: `${e.diag.explanation || e.message}; retrying send` }
           : { purpose: sendPurpose, method: "POST", path: sendPath, status: 0, shape: "none", latencyMs: performance.now() - sendT0, attempt: sendTries + 1, maxAttempts: 8, nextInMs: waitMs, cause: "network", explanation: `connection failed before any response (${e?.message || "network error"}); generation never started, retrying send` };
@@ -187,12 +187,12 @@ async function complete(resumeRunId = null) {
         if (peek && res.status !== 429 && res.status !== 503) break; // router 500/502 JSON: surface, don't resend
       }
       const retryAfterSec = Number(res.headers.get("retry-after"));
-      // Edge 429 (HTML): hard backoff 60s+ and health-gate the retry —
+      // Edge 429 (HTML): hard backoff 90s+ and health-gate the retry —
       // hammering at 1/2/4/8/16s keeps the edge limiter hot.
       const edge429 = res.status === 429 && isHtmlResponse(res);
       const waitMs = edge429
-        ? Math.max(60000, Math.min(120000, (Number.isFinite(retryAfterSec) && retryAfterSec > 0 ? retryAfterSec * 1000 : 0)))
-        : Math.min(30000, Math.max(Number.isFinite(retryAfterSec) && retryAfterSec > 0 ? retryAfterSec * 1000 : 0, 1000 * 2 ** sendTries + Math.random() * 500));
+        ? Math.max(90000, Math.min(180000, (Number.isFinite(retryAfterSec) && retryAfterSec > 0 ? retryAfterSec * 1000 : 0)))
+        : Math.min(45000, Math.max(Number.isFinite(retryAfterSec) && retryAfterSec > 0 ? retryAfterSec * 1000 : 0, 2000 * 2 ** sendTries + Math.random() * 500));
       const diag = konoResponseDiag(sendPurpose, "POST", sendPath, res, { latencyMs: performance.now() - sendT0, attempt: sendTries + 1, maxAttempts: 8, nextInMs: waitMs });
       const cause = konoCauseFor(diag)[0];
       diag.cause = cause; diag.explanation = konoCauseFor(diag)[1] + "; retrying send";

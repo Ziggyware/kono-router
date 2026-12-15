@@ -143,7 +143,7 @@ test("arena prior: blending dominates thin data, live dominates with samples; fe
 });
 
 test("hedged top-K race: first correct-shape wins, wrong-shape fast loser fails over, losers scored", async () => {
-  assert(hedgeTopK(() => undefined) === 3, "default K=3");
+  assert(hedgeTopK(() => undefined) === 2, "default K=2 (paced fan-out)");
   assert(hedgeTopK(() => "1") === 1 && hedgeTopK(() => "99") === 16, "env-tunable, clamped");
   const span: any = { child: () => span, event: () => {}, end: () => {}, run: (fn: any) => fn() };
   const started: string[] = [];
@@ -157,16 +157,28 @@ test("hedged top-K race: first correct-shape wins, wrong-shape fast loser fails 
     if (c.providerId === "htmlfast") {
       return Promise.reject(new Error("WRONG_SHAPE: Upstream returned an HTML page instead of a completion (HTTP 200)"));
     }
-    if (c.providerId === "good") return new Promise((r) => setTimeout(() => r(up("correct answer")), 30));
+    if (c.providerId === "good") return new Promise((r) => setTimeout(() => r(up("correct answer")), 700));
     return new Promise((_, rej) => signal.addEventListener("abort", () => rej(signal.reason), { once: true }));
   };
   const order = [cand("htmlfast", "m"), cand("good", "m"), cand("slow", "m"), cand("never", "m")];
-  const won = await hedgedDispatch(order, "smart", [{ role: "user", content: "hi" }], {},
-    new AbortController().signal, new Set(), 4, span, undefined,
-    { execute, onHedgeLoss: (c) => losers.push(c.providerId) });
+  // Memory governor would shrink top-K under test-host RSS; pin it off
+  // so the race width under test is the configured default.
+  Deno.env.set("KONO_MEM_WARN_MB", "100000");
+  Deno.env.set("KONO_MEM_SHED_MB", "100001");
+  Deno.env.set("KONO_MEM_CRITICAL_MB", "100002");
+  let won;
+  try {
+    won = await hedgedDispatch(order, "smart", [{ role: "user", content: "hi" }], {},
+      new AbortController().signal, new Set(), 4, span, undefined,
+      { execute, onHedgeLoss: (c) => losers.push(c.providerId) });
+  } finally {
+    Deno.env.delete("KONO_MEM_WARN_MB");
+    Deno.env.delete("KONO_MEM_SHED_MB");
+    Deno.env.delete("KONO_MEM_CRITICAL_MB");
+  }
   assert(won.cand.providerId === "good", `winner ${won.cand.providerId}`);
   assert(won.shape?.ok && won.shape.shape === "plain_text", "winner shape verified");
-  assert(started.slice(0, 3).join(",") === "htmlfast,good,slow", `top-K launched in parallel: ${started}`);
+  assert(started.slice(0, 2).join(",") === "htmlfast,good" && started.includes("slow"), `top-K launched in parallel, hedge followed: ${started}`);
   assert(losers.includes("slow"), `loser aborted + scored: ${losers}`);
 });
 

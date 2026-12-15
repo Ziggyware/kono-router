@@ -107,8 +107,8 @@ Deno.test({
     const dom = new JSDOM("<!DOCTYPE html><body></body>", { url: "https://x/", runScripts: "outside-only" });
     dom.window.eval(await read("ui/system-update.js"));
     const err = (status: number, ra?: number) => Object.assign(new Error(`health ${status}`), { status, retryAfterSec: ra });
-    // Raw-fetch fallback: failures back off 3s -> 6s -> 12s, a 429
-    // floors the next poll at 60s (was: flat 3s = 20 req/min forever).
+    // Raw-fetch fallback: failures back off 5s -> 10s -> 20s, a 429
+    // floors the next poll at 90s (was: flat 3s = 20 req/min forever).
     const delays: number[] = [];
     const timers: Array<() => void> = [];
     let fetches = 0;
@@ -135,7 +135,7 @@ Deno.test({
     assert(timers.length === 1, `one pending timer, got ${timers.length}`);
     while (timers.length) { timers.shift()!(); await new Promise((r) => setTimeout(r, 0)); }
     assert(fetches === 4, `4 polls, got ${fetches}`);
-    assert(JSON.stringify(delays) === JSON.stringify([1500, 3000, 6000, 60000]), `delays ${delays}`);
+    assert(JSON.stringify(delays) === JSON.stringify([2000, 5000, 10000, 90000]), `delays ${delays}`);
     assert(reloads === 1, "reloads on new boot");
     dom.window.document.querySelector("#system-update-overlay")?.remove();
     // Shared health client path: no raw fetch at all; a cached

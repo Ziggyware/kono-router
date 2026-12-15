@@ -269,7 +269,7 @@ async function wspRunJob(job) {
 // wsp.runnerOk: this page may run test jobs (app_runner is admin-only); it is
 // what lets a chat request promise the router a browser test runner.
 // The take LONG-POLLS server-side (wait_ms): one held request replaces the
-// old 900 ms hammer — idle, this page asks ~once every 24 s, and a queued
+// old 900 ms hammer — idle, this page asks ~once every 35 s, and a queued
 // job still wakes the held call within a second.
 async function wspRunnerTick(force = false) {
   if (wsp.jobBusy || document.hidden || !(chatCtl || wsp.open)) return;
@@ -277,7 +277,7 @@ async function wspRunnerTick(force = false) {
   wsp.jobBusy = true;
   try {
     let taken;
-    try { taken = (await wsExec("app_runner", { op: "take", wait_ms: (globalThis.konoTiming?.('timing_runner_wait') ?? 20000) })) ?? {}; wsp.runnerOk = true; }
+    try { taken = (await wsExec("app_runner", { op: "take", wait_ms: (globalThis.konoTiming?.('timing_runner_wait') ?? 25000) })) ?? {}; wsp.runnerOk = true; }
     catch (e) { if (/40[13]|admin/i.test(e.message)) wsp.runnerOk = false; throw e; }
     if (taken.job) {
       let result;
@@ -289,9 +289,9 @@ async function wspRunnerTick(force = false) {
       try { await wspProbe({ force: true, page: taken.probe.page }); } catch { /* build errors are logged and reported by wspBuildOnce */ }
       wsp.nextTakeAt = 0;
     } else {
-      wsp.nextTakeAt = Date.now() + 4000;
+      wsp.nextTakeAt = Date.now() + 10000; // idle gap: ~1.7 takes/min with the 25s hold
     }
-  } catch { wsp.nextTakeAt = Date.now() + (globalThis.konoTiming?.('timing_runner_backoff') ?? 5000); /* router unreachable or not admin: back off */ }
+  } catch { wsp.nextTakeAt = Date.now() + (globalThis.konoTiming?.('timing_runner_backoff') ?? 15000); /* router unreachable or not admin: back off */ }
   finally { wsp.jobBusy = false; }
 }
 setInterval(wspRunnerTick, (globalThis.konoTiming?.('timing_workspace_runner_5') ?? 900));

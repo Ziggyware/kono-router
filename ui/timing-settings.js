@@ -43,8 +43,8 @@ globalThis.KONO_UI_TIMINGS = Object.freeze({
   "timing_chat_persistence_1": {
     "group": "timing:chat persistence",
     "label": "Conversation save debounce (ms)",
-    "hint": "Delay before the browser action runs. Lower values improve responsiveness but may run before rendering or background work settles. Used by ui/chat-persistence.js in saveConv. Integer 100–10000 ms; default 600 ms. Device-local, independent of server settings.",
-    "default": 600,
+    "hint": "Batching window before the save PUT runs; burst saves coalesce into one request. Used by ui/chat-persistence.js in saveConv. Integer 100–10000 ms; default 2000 ms. Device-local, independent of server settings.",
+    "default": 2000,
     "min": 100,
     "max": 10000
   },
@@ -163,8 +163,8 @@ globalThis.KONO_UI_TIMINGS = Object.freeze({
   "timing_workspace_kit_tools_1": {
     "group": "timing:workspace kit tools",
     "label": "Manual runner poll interval (ms)",
-    "hint": "Repeat interval; lower values increase browser work and network traffic. Existing intervals take the new value after reload. Used by ui/workspace-kit-tools.js in kitRunTests. Integer 250–120000 ms; default 1200 ms. Device-local, independent of server settings.",
-    "default": 1200,
+    "hint": "Repeat interval; lower values increase browser work and network traffic. Existing intervals take the new value after reload. Used by ui/workspace-kit-tools.js in kitRunTests. Integer 250–120000 ms; default 5000 ms. Device-local, independent of server settings.",
+    "default": 5000,
     "min": 250,
     "max": 120000
   },
@@ -259,8 +259,8 @@ globalThis.KONO_UI_TIMINGS = Object.freeze({
   "timing_workspace_1": {
     "group": "timing:workspace",
     "label": "Workspace watcher poll interval (ms)",
-    "hint": "Repeat interval; lower values increase browser work and network traffic. Existing intervals take the new value after reload. Used by ui/workspace.js in wsWatch. Integer 500–120000 ms; default 5000 ms. Device-local, independent of server settings.",
-    "default": 5000,
+    "hint": "Repeat interval; lower values increase browser work and network traffic. Existing intervals take the new value after reload. Used by ui/workspace.js in wsWatch. Integer 500–120000 ms; default 15000 ms. Device-local, independent of server settings.",
+    "default": 15000,
     "min": 500,
     "max": 120000
   },
@@ -331,16 +331,16 @@ globalThis.KONO_UI_TIMINGS = Object.freeze({
   "timing_runner_backoff": {
     "group": "timing:workspace runner",
     "label": "Runner failure backoff (ms)",
-    "hint": "Pause after the router is unreachable or rejects runner authentication. Does not retry a model response. Integer 500–60000 ms; default 5000 ms. Device-local; server configuration is separate.",
-    "default": 5000,
+    "hint": "Pause after the router is unreachable or rejects runner authentication. Does not retry a model response. Integer 500–60000 ms; default 15000 ms. Device-local; server configuration is separate.",
+    "default": 15000,
     "min": 500,
     "max": 60000
   },
   "timing_runner_wait": {
     "group": "timing:workspace runner",
     "label": "Runner long-poll wait (ms)",
-    "hint": "Requested server wait_ms when taking browser test/probe work. Must not exceed the configured app_runner wait_ms ceiling or its execution deadline. Integer 0–25000 ms; default 20000 ms. Device-local; server configuration is separate.",
-    "default": 20000,
+    "hint": "Requested server wait_ms when taking browser test/probe work. Must not exceed the configured app_runner wait_ms ceiling or its execution deadline. Integer 0–25000 ms; default 25000 ms. Device-local; server configuration is separate.",
+    "default": 25000,
     "min": 0,
     "max": 25000
   },
@@ -371,8 +371,8 @@ globalThis.KONO_UI_TIMINGS = Object.freeze({
   "timing_stream_save": {
     "group": "timing:chat persistence",
     "label": "Stream save interval (ms)",
-    "hint": "Minimum time between saving partial streamed responses. Longer values reduce storage writes but can lose more recent text on reload. Integer 500–30000 ms; default 5000 ms. Device-local; server configuration is separate.",
-    "default": 5000,
+    "hint": "Minimum time between saving partial streamed responses. Longer values reduce storage writes but can lose more recent text on reload. Integer 500–30000 ms; default 15000 ms. Device-local; server configuration is separate.",
+    "default": 15000,
     "min": 500,
     "max": 30000
   },
@@ -383,5 +383,13 @@ globalThis.KONO_UI_TIMINGS = Object.freeze({
     "default": 15000,
     "min": 1000,
     "max": 120000
+  },
+  "timing_execute_batch": {
+    "group": "timing:workspace execute",
+    "label": "Execute batch pacing (ms)",
+    "hint": "Minimum spacing between /v1/tools/execute batch requests; calls arriving during the wait batch together into one request. The first batch after an idle gap goes immediately. Long-poll/debug/test tools are exempt. Integer 0–30000 ms; default 2000 ms. Device-local; server configuration is separate.",
+    "default": 2000,
+    "min": 0,
+    "max": 30000
   }
 });

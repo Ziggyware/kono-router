@@ -197,10 +197,12 @@ export function orderByIntel(
 }
 
 /** Hedged first-token race width: top-K scored candidates launched in
- *  parallel for interactive chat. Env KONO_HEDGE_TOP_K, default 3. */
+ *  parallel for interactive chat. Env KONO_HEDGE_TOP_K, default 2
+ *  (was 3: narrower initial fan-out, fewer provider 429s; later
+ *  staggered waves still try every candidate). */
 export function hedgeTopK(readEnv: (n: string) => string | undefined = (n) => Deno.env.get(n)): number {
   const n = Number(readEnv("KONO_HEDGE_TOP_K"));
-  return Number.isFinite(n) && n >= 1 ? Math.min(16, Math.floor(n)) : 3;
+  return Number.isFinite(n) && n >= 1 ? Math.min(16, Math.floor(n)) : 2;
 }
 
 /**

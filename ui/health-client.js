@@ -5,16 +5,16 @@
 // hud/palette 30s, boot ping 60s) — up to ~20 requests/minute for
 // the same 177-byte payload. Now every caller shares this client:
 //   - dedupe: concurrent callers join the one in-flight request
-//   - cache: fresh-enough results (default 30s) are reused, so the
-//     network sees at most ~2 lite-health requests/minute total
+//   - cache: fresh-enough results (default 60s) are reused, so the
+//     network sees at most ~1 lite-health request/minute total
 //     (the 5s operator block is the caller that re-triggers at TTL)
-//   - backoff: failures back off 5s -> 10s -> 20s -> ... -> 120s cap;
+//   - backoff: failures back off 10s -> 20s -> 40s -> ... -> 180s cap;
 //     callers get the last good payload (or the error if none yet)
 //   - hidden: no fetch while the tab is hidden (cached or null);
 //     explicit force (save-test / resume gate) probes, but still
-//     dedupes in flight, respects a 2s minimum interval between
+//     dedupes in flight, respects a 5s minimum interval between
 //     attempts, and honors failure backoff / Retry-After / edge 429
-//     (60s floor) — force is not a hammer
+//     (90s floor) — force is not a hammer
 //   - breaker: results feed ui/circuit-breaker.js, so a lite-health
 //     success reopens traffic and a failure extends the cooldown
 // Lite only: this client never requests the full /health payload.
@@ -30,7 +30,7 @@ function konoHealthClient(fetchFn, nowFn, isHiddenFn) {
   let lastAttemptAt = -Infinity;
   let lastError = null;
 
-  async function konoHealth({ maxAgeMs = 30000, force = false } = {}) {
+  async function konoHealth({ maxAgeMs = 60000, force = false } = {}) {
     const t = now();
     if (!force) {
       if (cache && t - cache.at < maxAgeMs) return cache.data;
@@ -39,10 +39,10 @@ function konoHealthClient(fetchFn, nowFn, isHiddenFn) {
     if (inflight) return inflight;
     // Backoff binds force too: during a deploy/429, resume gates and
     // save tests polling force must not become a health hammer.
-    // A 2s floor between attempts applies even after success.
-    const floorAt = Math.max(nextAllowedAt, lastAttemptAt + 2000);
+    // A 5s floor between attempts applies even after success.
+    const floorAt = Math.max(nextAllowedAt, lastAttemptAt + 5000);
     if (t < floorAt) {
-      if (cache && t - cache.at < Math.max(maxAgeMs, 60000)) return cache.data;
+      if (cache && t - cache.at < Math.max(maxAgeMs, 90000)) return cache.data;
       if (!force && cache) return cache.data;
       if (lastError && t < nextAllowedAt) throw lastError;
       if (cache) return cache.data;
@@ -69,9 +69,9 @@ function konoHealthClient(fetchFn, nowFn, isHiddenFn) {
       } catch (e) {
         failures++;
         lastError = e;
-        let backoff = Math.min(120000, 5000 * 2 ** (failures - 1));
-        if (e?.status === 429) backoff = Math.max(backoff, 60000);
-        if (e?.retryAfterSec) backoff = Math.max(backoff, Math.min(120000, e.retryAfterSec * 1000));
+        let backoff = Math.min(180000, 10000 * 2 ** (failures - 1));
+        if (e?.status === 429) backoff = Math.max(backoff, 90000);
+        if (e?.retryAfterSec) backoff = Math.max(backoff, Math.min(180000, e.retryAfterSec * 1000));
         nextAllowedAt = now() + backoff;
         if (!e?.status || [408, 425, 429, 500, 502, 503, 504].includes(e.status)) {
           globalThis.konoBreaker?.noteFailure({ status: e?.status ?? 0, retryAfterSec: e?.retryAfterSec ?? 0 });

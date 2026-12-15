@@ -100,7 +100,7 @@ test("deadline authority: upstream, stall, bench and specific-endpoint budgets",
   }, () => {
     assertEq(firstTokenMs(), 20_000, "first-token default");
     assertEq(stallCheckpointMs(), 60_000, "stall checkpoint default");
-    assertEq(JSON.stringify(benchResetWaitsMs()), JSON.stringify([1_000]), "bench-reset waits stay a single 1s wait");
+    assertEq(JSON.stringify(benchResetWaitsMs()), JSON.stringify([5_000]), "bench-reset waits stay a single paced 5s wait");
     assertEq(specificAttemptMs(), 20_000, "specific attempt default");
     assertEq(specificProbeMs(), 10_000, "specific probe default");
     assertEq(specificModelsMs(), 10_000, "specific models default");

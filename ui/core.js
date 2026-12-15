@@ -208,7 +208,7 @@ async function reqOnce(path, { method = "GET", admin = false, body, signal, raw 
   // Retry-After floored. Retries bypass the browser HTTP cache — a
   // revalidated 304/gzip variant must never be served twice.
   const retryableGet = method === "GET" && !raw && retry !== false;
-  const GET_RETRY_BACKOFF_MS = [1000, 2000, 5000, 10000, 15000];
+  const GET_RETRY_BACKOFF_MS = [2000, 5000, 10000, 20000, 30000];
   const maxAttempts = retryableGet ? GET_RETRY_BACKOFF_MS.length + 1 : 1;
   const sleepBrief = (ms) => new Promise((ok, no) => { const id = setTimeout(ok, ms); signal?.addEventListener("abort", () => { clearTimeout(id); no(signal.reason); }, { once: true }); });
   const history = [];
@@ -315,7 +315,7 @@ async function reqOnce(path, { method = "GET", admin = false, body, signal, raw 
       // the next poll/user action retries after it, instead of every
       // concurrent GET waking together and re-piling the edge.
       const cooldownMs = breaker && !breakerExempt ? breaker.waitMs() : 0;
-      if (cooldownMs > 15000) { if (err.diag) { err.diag.history = history; err.message = konoDescribeCall(err.diag); } throw err; }
+      if (cooldownMs > 30000) { if (err.diag) { err.diag.history = history; err.message = konoDescribeCall(err.diag); } throw err; }
       const jittered = GET_RETRY_BACKOFF_MS[attempt] * (0.75 + Math.random() * 0.5);
       const waitMs = Math.max(jittered, cooldownMs, Math.min(30000, (err.retryAfterSec || 0) * 1000));
       if (onRetry && err.diag) onRetry({ ...err.diag, nextInMs: waitMs, history: [...history] });

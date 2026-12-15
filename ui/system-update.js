@@ -69,7 +69,7 @@ function konoSystemUpdateClient(deps = {}) {
         failures = 0;
         if (!overlay || reloaded) return; // noteHealth already handled it
         if (after !== null && after !== before) noteHealth(data); // fresh fetch, client without hook
-        else schedule(5000); // cached answer: host state unproven, re-probe gently
+        else schedule(10000); // cached answer: host state unproven, re-probe gently
         return;
       }
       const res = await fetchFn("/health?lite=1");
@@ -86,15 +86,15 @@ function konoSystemUpdateClient(deps = {}) {
     } catch (e) {
       polling = false;
       failures++;
-      // Exponential backoff 3s -> 6s -> 12s -> 24s -> 30s cap;
-      // edge 429 floors at 60s, Retry-After honored (cap 120s).
-      let wait = Math.min(30000, 3000 * 2 ** (failures - 1));
-      if (e?.status === 429) wait = Math.max(wait, 60000);
-      if (e?.retryAfterSec) wait = Math.max(wait, Math.min(120000, e.retryAfterSec * 1000));
+      // Exponential backoff 5s -> 10s -> 20s -> 40s -> 60s cap;
+      // edge 429 floors at 90s, Retry-After honored (cap 180s).
+      let wait = Math.min(60000, 5000 * 2 ** (failures - 1));
+      if (e?.status === 429) wait = Math.max(wait, 90000);
+      if (e?.retryAfterSec) wait = Math.max(wait, Math.min(180000, e.retryAfterSec * 1000));
       schedule(wait);
     }
   }
-  function startPolling() { show(); failures = 0; schedule(1500); }
+  function startPolling() { show(); failures = 0; schedule(2000); }
 
   function noteHealth(data) {
     const id = data?.boot_id ?? null;
@@ -116,7 +116,7 @@ function konoSystemUpdateClient(deps = {}) {
   }
   function responseCut() {
     cutTriggered = true;
-    if (!overlay) startPolling(); else schedule(1500);
+    if (!overlay) startPolling(); else schedule(2000);
   }
   return { noteHealth, noteHealthFailure, responseCut,
     state: () => ({ bootId, shown: Boolean(overlay), cutTriggered, reloaded, failures, timerPending: timer !== null }) };

@@ -30,8 +30,8 @@ Deno.test("breaker: host-down failure opens, requests fail fast, one probe after
   eq(blocked.ok, false, "open blocks");
   eq(blocked.status, 503);
   eq(blocked.cause, "host-restart");
-  assert((blocked.waitMs ?? 0) > 0 && (blocked.waitMs ?? 0) <= 2000, "first cooldown 2s");
-  t = 2000;
+  assert((blocked.waitMs ?? 0) > 0 && (blocked.waitMs ?? 0) <= 5000, "first cooldown 5s");
+  t = 5000;
   const probe = b.acquire();
   eq(probe.ok, true, "half-open probe allowed");
   eq(probe.probe, true);
@@ -41,29 +41,29 @@ Deno.test("breaker: host-down failure opens, requests fail fast, one probe after
   eq(b.state().failures, 0);
 });
 
-Deno.test("breaker: cooldown grows, 429 floors 60s, Retry-After honored capped", async () => {
+Deno.test("breaker: cooldown grows, 429 floors 90s, Retry-After honored capped", async () => {
   const make = await loadBreaker();
   let t = 0;
   const b = make(() => t);
-  eq(b.noteFailure({ status: 502 }), 2000);
-  t += 2000; b.acquire();
-  eq(b.noteFailure({ status: 502 }), 5000, "second cooldown grows");
-  eq(b.noteFailure({ status: 429 }), 60000, "edge 429 hard floor");
+  eq(b.noteFailure({ status: 502 }), 5000);
+  t += 5000; b.acquire();
+  eq(b.noteFailure({ status: 502 }), 10000, "second cooldown grows");
+  eq(b.noteFailure({ status: 429 }), 90000, "edge 429 hard floor");
   eq(b.state().lastCause, "rate-limit");
   const b2 = make(() => t);
   eq(b2.noteFailure({ status: 503, retryAfterSec: 45 }), 45000, "Retry-After floor");
   const b3 = make(() => t);
-  eq(b3.noteFailure({ status: 503, retryAfterSec: 9999 }), 120000, "Retry-After capped");
+  eq(b3.noteFailure({ status: 503, retryAfterSec: 9999 }), 180000, "Retry-After capped");
   // Probe lease release on abort lets the next request probe.
   const b4 = make(() => t);
   b4.noteFailure({ status: 0 });
-  t += 2000;
+  t += 5000;
   eq(b4.acquire().probe, true);
   b4.releaseProbe();
   eq(b4.acquire().ok, true, "released lease re-probes");
 });
 
-Deno.test("health: force respects backoff, 429 floor and 2s min interval", async () => {
+Deno.test("health: force respects backoff, 429 floor and 5s min interval", async () => {
   const src = await Deno.readTextFile(new URL("../ui/health-client.js", import.meta.url));
   const make = new Function(`${src}; return konoHealthClient;`)() as (
     fetchFn: (url: string) => Promise<unknown>, nowFn: () => number, isHiddenFn: () => boolean,
@@ -76,18 +76,18 @@ Deno.test("health: force respects backoff, 429 floor and 2s min interval", async
   }, () => t, () => false);
   eq((await health()).n, 1);
   t = 500;
-  eq((await health({ force: true })).n, 1, "force inside 2s min interval serves cache");
+  eq((await health({ force: true })).n, 1, "force inside 5s min interval serves cache");
   eq(fetches, 1, "no extra fetch");
   mode = "429"; t = 30000;
   let threw = false;
   try { await health({ force: true }); } catch { threw = true; }
   assert(threw || fetches === 2, "429 attempt happened once");
   eq(fetches, 2);
-  // During the 60s 429 backoff, force must not fetch again.
+  // During the 90s 429 backoff, force must not fetch again.
   t = 40000;
   await health({ force: true }).catch(() => null);
   eq(fetches, 2, "force during 429 backoff does not hammer");
-  t = 30000 + 61000;
+  t = 30000 + 91000;
   mode = "ok";
   eq((await health({ force: true })).n, 3, "probe after backoff recovers");
 });

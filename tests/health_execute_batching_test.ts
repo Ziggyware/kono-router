@@ -1,7 +1,7 @@
-// Health polling dedupe/cache/backoff/hidden + execute batching.
+// Health polling dedupe/cache/backoff/hidden + execute batching/pacing.
 // Before: 7 health pollers (5s/20s/20s/20s/30s/30s/60s) ≈ 20 req/min;
-// wsExec loops = 1 POST per call. After: ≤2 health req/min total;
-// same-tick wsExec coalesce into {calls} batches (cap 16).
+// wsExec loops = 1 POST per call. After: ≤1 health req/min total;
+// wsExec coalesce into {calls} batches (cap 16) paced 2s apart.
 function assert(ok: unknown, message = "assertion failed"): asserts ok {
   if (!ok) throw new Error(message);
 }
@@ -30,12 +30,12 @@ Deno.test("health: concurrent + repeat pollers share one lite request per TTL", 
   eq(fetches, 1, "concurrent dedupe");
   assert(all.every((h) => h.memory_mb === 100), "all callers get payload");
   assert(urls.every((u) => u === "/health?lite=1"), "lite only");
-  // Pollers keep firing inside the 30s TTL -> still 1.
+  // Pollers keep firing inside the 60s TTL -> still 1.
   t = 5000; await health();
-  t = 29000; await health();
+  t = 59000; await health();
   eq(fetches, 1, "cache within TTL");
-  t = 31000; await health();
-  eq(fetches, 2, "refetch after TTL (<=2/min ceiling)");
+  t = 61000; await health();
+  eq(fetches, 2, "refetch after TTL (<=1/min ceiling)");
 });
 
 Deno.test("health: hidden tab fetches nothing; force still probes", async () => {
@@ -43,7 +43,7 @@ Deno.test("health: hidden tab fetches nothing; force still probes", async () => 
   let t = 0, fetches = 0, hidden = false;
   const health = make(async () => { fetches++; return { ok: true, json: async () => ({ n: fetches }) }; }, () => t, () => hidden);
   eq((await health()).n, 1);
-  hidden = true; t = 60000;
+  hidden = true; t = 120000;
   eq((await health()).n, 1, "hidden returns cache, no fetch");
   eq(fetches, 1);
   eq((await health({ force: true })).n, 2, "force probes even hidden");
@@ -58,19 +58,20 @@ Deno.test("health: failures back off exponentially, cache served meanwhile", asy
     return { ok: true, json: async () => ({ ok: true }) };
   }, () => t, () => false);
   await health();
-  fail = true; t = 31000;
+  fail = true; t = 61000;
   await health(); // fetch fails, stale cache returned
   eq(fetches, 2);
-  t = 33000; await health();
+  t = 65000; await health();
   eq(fetches, 2, "backoff window: no fetch");
-  t = 37000; await health(); // 5s backoff elapsed -> retry, fails
+  t = 72000; await health(); // 10s backoff elapsed -> retry, fails
   eq(fetches, 3);
-  t = 42000; await health();
-  eq(fetches, 3, "second backoff is 10s");
+  t = 80000; await health();
+  eq(fetches, 3, "second backoff is 20s");
   assert(health.state().failures === 2, "failure count tracked");
 });
 
-async function loadWsExec() {
+async function loadWsExec(paceMs = 0) {
+  (globalThis as any).konoTiming = () => paceMs;
   const src = await Deno.readTextFile(new URL("../ui/workspace.js", import.meta.url));
   const start = src.indexOf("// Execute batching/coalescing");
   const end = src.indexOf("// ---- file & folder tree");
@@ -124,6 +125,23 @@ Deno.test("execute: wsExecMany batches sequential loops, settled mode", async ()
   );
   eq(settled[0].ok, true);
   eq(settled[1].ok, false);
+});
+
+
+Deno.test("execute: batches paced 2s apart, calls during wait batch together", async () => {
+  const { wsExec, requests } = await loadWsExec(2000);
+  const t0 = Date.now();
+  await wsExec("fs_write", { path: "a" }); // first after idle: immediate
+  assert(Date.now() - t0 < 1000, "isolated first batch not delayed");
+  const both = Promise.all([wsExec("fs_write", { path: "b" }), wsExec("fs_read", { path: "c" })]);
+  await new Promise((r) => setTimeout(r, 300));
+  eq(requests.length, 1, "second batch held during pacing wait");
+  const out = await both;
+  eq(out.length, 2);
+  eq(requests.length, 2, "calls during wait went as ONE batch");
+  eq(requests[1].calls.length, 2);
+  assert(Date.now() - t0 >= 1900, `batch spacing ~2s, got ${Date.now() - t0}ms`);
+  (globalThis as any).konoTiming = () => 0;
 });
 
 Deno.test("health/execute: no direct health fetches remain in ui pollers", async () => {

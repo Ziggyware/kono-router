@@ -9,9 +9,9 @@
 //
 // Now ui/core.js req() consults this breaker before sending:
 //   - a host-down failure (network, HTML 502/503/504, any 429) opens
-//     the breaker; cooldown grows 2s -> 5s -> 10s -> 20s -> 40s ->
-//     60s cap, Retry-After honored as a floor (cap 120s), edge 429
-//     floors at 60s;
+//     the breaker; cooldown grows 5s -> 10s -> 20s -> 40s -> 60s ->
+//     90s cap, Retry-After honored as a floor (cap 180s), edge 429
+//     floors at 90s;
 //   - while open, requests fail fast LOCALLY (no network) carrying
 //     retryAfterSec, so caller retry loops wait instead of hammering;
 //   - after cooldown exactly ONE half-open probe goes out; success
@@ -23,7 +23,7 @@
 // its result feeds the breaker like any other request.
 function konoBreakerFactory(nowFn) {
   const now = nowFn ?? (() => Date.now());
-  const COOLDOWN_MS = [2000, 5000, 10000, 20000, 40000, 60000];
+  const COOLDOWN_MS = [5000, 10000, 20000, 40000, 60000, 90000];
   const PROBE_LEASE_MS = 20000;
   let failures = 0;        // consecutive host-down failures
   let openUntil = 0;       // cooldown end (ms epoch)
@@ -36,9 +36,9 @@ function konoBreakerFactory(nowFn) {
     lastStatus = status;
     lastCause = status === 429 ? "rate-limit" : status === 0 ? "network" : "host-restart";
     let cooldown = COOLDOWN_MS[Math.min(failures - 1, COOLDOWN_MS.length - 1)];
-    if (status === 429) cooldown = Math.max(cooldown, 60000);
+    if (status === 429) cooldown = Math.max(cooldown, 90000);
     if (Number.isFinite(retryAfterSec) && retryAfterSec > 0)
-      cooldown = Math.max(cooldown, Math.min(120000, retryAfterSec * 1000));
+      cooldown = Math.max(cooldown, Math.min(180000, retryAfterSec * 1000));
     openUntil = Math.max(openUntil, now() + cooldown);
     probeUntil = 0;
     return cooldown;

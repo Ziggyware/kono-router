@@ -15,7 +15,7 @@ add("KONO_UPSTREAM_STALL_CHECKPOINT_MS", "Upstream stall checkpoint", "Silence d
 add("KONO_RUN_WALL_BUDGET_MS", "Shared run wall budget", "One wall-time budget for a run, from request start through setup, dispatch, tool rounds and retries. Replaces the old per-mode 900s deadlines, the deadline floor and the master overall deadline: stale 120s overrides can no longer kill a run. Tool rounds, stall/gate continuations and deadline auto-continuations all draw from this one budget; none extends it.", 1_800_000);
 add("KONO_IDLE_MS", "Transport heartbeat interval", "Keepalive/whitespace interval, not a generation deadline. Does not reset upstream timeouts.", 15_000, 60_000, 50, "Transport", "NOKEY_IDLE_MS");
 add("KONO_CHAT_DEADLINE_AUTO_CONTINUE_ROUNDS", "Deadline auto-continuations", "Extra deadline auto-continuations a run may consume. They draw from the shared run wall budget (KONO_RUN_WALL_BUDGET_MS) and cannot extend it: no continuation grants a fresh budget window. 0 disables auto-continuation. Applies to every client, streaming and buffered.", 2, 10, 0, "Upstream");
-add("KONO_CHAT_BENCH_WAIT_MS", "Bench retry wait", "Wait before the single allowed bench-reset recovery retry per dispatch.", 1_000, 10_000);
+add("KONO_CHAT_BENCH_WAIT_MS", "Bench retry wait", "Wait before the single allowed bench-reset recovery retry per dispatch; paces re-attempts against rate-limited providers.", 5_000, 60_000);
 for (const mode of ["FAST", "SMART", "CODE", "REASONING"]) {
   const reasoning = mode === "REASONING", fast = mode === "FAST";
   // No per-mode KONO_CHAT_TIMEOUT_<MODE>_MS: the one shared run wall
