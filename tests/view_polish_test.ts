@@ -72,6 +72,9 @@ Deno.test("options panel: nav column beside content, no sticky overlay/clipping"
   assert(/\.side \.settings-nav \{[^}]*overflow-y:auto/.test(css), "nav scrolls in its own column");
   assert(/\.side \.sheet-b > :not\(\.settings-nav\) \{[^}]*grid-column:2; min-width:0/.test(css), "content column cannot clip");
   assert(/@media \(max-width:700px\)[\s\S]*\.settings-nav \{\s*position:static/.test(css), "narrow: nav in flow, not overlay");
+  assert(/@media \(max-width:700px\)[\s\S]*\.settings-nav \{[^}]*flex-direction:row; flex-wrap:nowrap !important;[^}]*overflow-x:auto/.test(css), "narrow: nav is a compact strip, not a tall panel over settings");
+  assert(/@media \(max-width:700px\)[\s\S]*\.sheet-b \{\s*display:flex !important; flex-direction:column/.test(css), "narrow: flex column, grid track cannot collapse under nav");
+  assert(/@media \(max-width:700px\)[\s\S]*\.settings-cat \{ display:none; \}/.test(css), "narrow: category headers hidden in strip");
   assert(!/\.settings-nav \{[^}]*top:-16px/.test(css), "no negative-top sticky overlay in polish layer");
 });
 

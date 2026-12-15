@@ -34,6 +34,8 @@ const fixItem = (label, id) => [label, true, () => {
   else applyResult(r);
 }];
 const ide2Items = !ide2 ? [] : [
+  ["IDE: Browse standard libraries", true, () => globalThis.openStdlibBrowser?.(sel.trim(), (name) => insertText(name))],
+  ["IDE: GitHub: browse repos / pull class", true, () => globalThis.openGithubBrowser?.()],
   ["IDE: Symbol outline", true, () => report("Outline", ide2.ide2Outline(v).map((o) => `${"  ".repeat(o.depth)}${o.kind} ${o.name}  :${o.line + 1}`))],
   ["IDE: Breadcrumbs at caret", true, () => report("Breadcrumbs", [ide2.ide2Breadcrumbs(v, s).map((b) => b.name).join(" > ") || "(top level)"])],
   ["IDE: TODO/FIXME markers", true, () => report("Markers", ide2.ide2Markers(v).map((m) => `${m.line + 1}: ${m.kind} ${m.text}`))],

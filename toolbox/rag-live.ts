@@ -22,6 +22,7 @@ import {
   type RagIngester,
 } from "./rag-ingest.ts";
 import { scrubSecrets } from "./rag-chunk-build.ts";
+import { isGitignored, loadGitignoreRules, type GitignoreRule } from "./gitignore.ts";
 import {
   buildChunkDraft,
   collectionForKind,
@@ -68,6 +69,13 @@ export function classifyFile(path: string): "code" | "doc" | null {
   if (CODE_EXT.has(ext)) return "code";
   if (DOC_EXT.has(ext)) return "doc";
   return null;
+}
+
+/** .gitignore rules for a namespace store; ignored files are never
+ *  indexed, and previously indexed copies are purged. */
+async function gitignoreFor(caps: ToolCaps | undefined): Promise<GitignoreRule[]> {
+  const s = store(caps);
+  return await loadGitignoreRules(await allManifests(s), (m) => readAll(s, m));
 }
 
 const TS_JS = /\.(ts|tsx|js|jsx|mjs|mts|cjs)$/i;
@@ -167,7 +175,8 @@ export async function indexFileText(
   const s = store(caps);
   const kind = classifyFile(path);
   const prev = await s.get<FileIndexRecord>(fileRecordKey(path));
-  if (!kind || !text.trim()) {
+  const ignoreRules = await gitignoreFor(caps);
+  if (!kind || !text.trim() || (ignoreRules.length && isGitignored(path, ignoreRules))) {
     const removed = await removeFileChunks(caps, path, prev);
     return { path, kind, skipped: true, chunks: 0, removed };
   }
@@ -239,7 +248,13 @@ export async function indexWorkspaceLive(
   let chunks = 0;
   let removed = 0;
   const decode = new TextDecoder("utf-8");
+  const ignoreRules = await loadGitignoreRules(manifests, (m) => readAll(s, m));
   for (const m of manifests) {
+    if (ignoreRules.length && isGitignored(m.path, ignoreRules)) {
+      removed += await removeFileChunks(ctx.caps, m.path);
+      filesSkipped++;
+      continue;
+    }
     if (m.binary || !classifyFile(m.path)) {
       filesSkipped++;
       continue;
@@ -339,6 +354,17 @@ export function installLiveFileIndexing(): void {
           pendingFiles.delete(key);
         }
         void removeFileChunks(capsFor(ev.namespace), ev.path).catch(() => {});
+        return;
+      }
+      if (ev.path === ".gitignore" || ev.path.endsWith("/.gitignore")) {
+        void (async () => {
+          const caps = capsFor(ev.namespace);
+          const rules = await gitignoreFor(caps);
+          if (!rules.length) return;
+          for (const m of await allManifests(store(caps))) {
+            if (isGitignored(m.path, rules)) await removeFileChunks(caps, m.path);
+          }
+        })().catch(() => {});
         return;
       }
       if (ev.binary || !classifyFile(ev.path)) return;

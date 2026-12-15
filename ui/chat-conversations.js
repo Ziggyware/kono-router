@@ -14,7 +14,7 @@ function convTitle(cs) {
     : Array.isArray(first?.content) ? (first.content.find((b) => b.type === "text")?.text ?? "") : "";
   return (text.trim().slice(0, 60) || "New conversation");
 }
-function makeConvState({ id, session, convObj, draft = "", attachments: atts = [] } = {}) {
+function makeConvState({ id, session, convObj, draft = "", attachments: atts = [], linkedRepos = [], solutionProject = null } = {}) {
   const cs = {
     id: id || ("open-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36)),
     session: session || newSessionId(),
@@ -22,6 +22,8 @@ function makeConvState({ id, session, convObj, draft = "", attachments: atts = [
     draft, attachments: atts, ctl: null, userStopped: false,
     autoToolTurns: 0, generation: 0, scrollTop: null, unread: false,
     workspaceDirty: false, parRunning: false, queue: [],
+    linkedRepos: Array.isArray(linkedRepos) ? linkedRepos : [],
+    solutionProject: typeof solutionProject === "string" ? solutionProject : null,
   };
   openConvs.set(cs.id, cs);
   return cs;
@@ -71,6 +73,7 @@ function switchToConv(cs, { focus = true } = {}) {
   updateModelHint();
   if (typeof paintChatRail === "function") paintChatRail();
   if (typeof paintQueueBar === "function") paintQueueBar();
+  if (typeof paintLinkedRepos === "function") paintLinkedRepos();
   if (cs.workspaceDirty) { cs.workspaceDirty = false; if (wsp.open) wsRefresh(true); }
   if (focus && innerWidth > 860) input?.focus();
 }
@@ -99,7 +102,7 @@ function closeConv(id) {
   const items = Array.isArray(saved?.items) ? saved.items.filter((i) => i && i.session && Array.isArray(i.messages)) : [];
   if (items.length) {
     for (const it of items.slice(0, 12)) {
-      makeConvState({ id: it.id, session: it.session, convObj: { messages: restoreTimelines(it.messages), savedAt: it.savedAt || 0 }, draft: it.draft || "" });
+      makeConvState({ id: it.id, session: it.session, convObj: { messages: restoreTimelines(it.messages), savedAt: it.savedAt || 0 }, draft: it.draft || "", linkedRepos: it.linkedRepos || [], solutionProject: it.solutionProject ?? null });
     }
     const active = openConvs.get(saved.activeId) || [...openConvs.values()].at(-1);
     activeConvId = active.id;

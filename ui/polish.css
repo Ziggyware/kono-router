@@ -293,13 +293,23 @@ html[data-ui-theme] .side .setrow { flex-wrap:wrap; }
 html[data-ui-theme] .side .setrow > :first-child { flex:1 1 170px; min-width:0; }
 html[data-ui-theme] .side .setrow :is(select, input, textarea) { max-width:100%; min-width:0; }
 html[data-ui-theme] .side .settings-search input { width:100%; min-width:0; }
-/* Narrow screens: one column, nav in flow (never sticky overlay). */
+/* Narrow: compact in-flow nav strip, never over settings. */
 @media (max-width:700px) {
   html[data-ui-theme] .side { width:min(440px, 96vw) !important; }
-  html[data-ui-theme] .side .sheet-b { grid-template-columns:minmax(0, 1fr); }
+  html[data-ui-theme] .side .sheet-b {
+    display:flex !important; flex-direction:column; gap:4px;
+  }
   html[data-ui-theme] .side .settings-nav {
-    position:static; grid-column:1; grid-row:auto;
-    max-height:none; overflow:visible;
+    position:static; flex:none;
+    flex-direction:row; flex-wrap:nowrap !important; align-items:center;
+    max-height:none; overflow-x:auto; overflow-y:hidden;
+  }
+  html[data-ui-theme] .side .settings-search {
+    flex:0 0 168px; margin:0; gap:2px;
+  }
+  html[data-ui-theme] .side .settings-cat { display:none; }
+  html[data-ui-theme] .side .settings-nav button {
+    flex:0 0 auto; width:auto; white-space:nowrap;
   }
   html[data-ui-theme] .side .sheet-b > :not(.settings-nav) { grid-column:1; }
 }

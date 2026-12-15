@@ -296,7 +296,7 @@ function saveOpenConvsLocal(lean = false) {
   if (typeof openConvs === "undefined" || !openConvs.size) return true;
   const items = [...openConvs.values()].slice(-12).map((cs) => {
     const copy = persistedConv(lean, cs);
-    return { id: cs.id, session: cs.session, savedAt: copy.savedAt, draft: preferences.drafts ? (isActiveConv(cs) ? ($("#cinput")?.value ?? cs.draft) : cs.draft) : "", messages: copy.messages };
+    return { id: cs.id, session: cs.session, savedAt: copy.savedAt, draft: preferences.drafts ? (isActiveConv(cs) ? ($("#cinput")?.value ?? cs.draft) : cs.draft) : "", messages: copy.messages, linkedRepos: Array.isArray(cs.linkedRepos) ? cs.linkedRepos : [], solutionProject: cs.solutionProject ?? null };
   });
   return store.set("chats_v1", { activeId: activeConvId, items });
 }

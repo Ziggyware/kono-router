@@ -7,6 +7,7 @@ import type { Diagnostic } from "../check.ts";
 import { applyEdits } from "../edit.ts";
 import type { Edit } from "../edit.ts";
 import { store } from "../store.ts";
+import { isGitignored, loadGitignoreRules } from "../gitignore.ts";
 import type { Json, ToolSpec } from "../types.ts";
 import { base64ToBytes, contentId, globToRegex, normalizePath, text, truncate, utf8 } from "../util.ts";
 import { MAX_FILE, QUOTA_BYTES, allManifests, applyHunks, diagnosticFields, lineDiff, manifest, precondition, putFile, quickCheck, quota, readAll, removeFile, workspaceSig } from "./store.ts";
@@ -130,7 +131,7 @@ export const fileTools: ToolSpec[] = [
     // Scans file bodies from KV, one file after another.
     timeoutMs: 30_000,
     description:
-      "Regex search across workspace files. Returns file, line number and matching text, with optional context lines. Use it to locate code before patching instead of reading whole files.",
+      "Regex search across workspace files, respecting .gitignore (respect_gitignore=false to include ignored files). Returns file, line number and matching text, with optional context lines. Use it to locate code before patching instead of reading whole files.",
     parameters: {
       type: "object",
       properties: {
@@ -140,6 +141,7 @@ export const fileTools: ToolSpec[] = [
         flags: { type: "string", default: "i", description: "Regex flags (i, m, s)." },
         context: { type: "integer", minimum: 0, maximum: 3, default: 0 },
         limit: { type: "integer", minimum: 1, maximum: 200, default: 50 },
+        respect_gitignore: { type: "boolean", default: true },
       },
       required: ["pattern"],
       additionalProperties: false,
@@ -156,7 +158,10 @@ export const fileTools: ToolSpec[] = [
       const limit = Math.max(1, Math.min(200, Number(args.limit ?? 50)));
       const matches: Json[] = [];
       let scanned = 0;
-      for (const m of await allManifests(s)) {
+      const manifests = await allManifests(s);
+      const ignoreRules = args.respect_gitignore === false ? [] : await loadGitignoreRules(manifests, (m) => readAll(s, m));
+      for (const m of manifests) {
+        if (ignoreRules.length && isGitignored(m.path, ignoreRules)) continue;
         if (prefix && m.path !== prefix && !m.path.startsWith(prefix + "/")) continue;
         if (glob && !glob.test(m.path)) continue;
         if (m.binary || m.bytes > 512 * 1024) continue;
@@ -178,6 +183,54 @@ export const fileTools: ToolSpec[] = [
         }
       }
       return { pattern, scanned, count: matches.length, truncated: false, matches };
+    },
+  },
+  {
+    name: "search_contents", parallelizable: true,
+    kind: "files",
+    aliases: ["search_content", "find_in_files", "search_all"],
+    timeoutMs: 30_000,
+    description:
+      "Search file names AND file contents at a level: scope=project (path prefix), solution (every project in the workspace), chat (GitHub repos linked to this chat, under github/), or all (every level). Literal query by default; regex=true for a regular expression. Respects .gitignore unless respect_gitignore=false. Returns name matches and content matches with path, line and text.",
+    parameters: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Text to find in file names and contents." },
+        scope: { type: "string", enum: ["project", "solution", "chat", "all"], default: "all" },
+        path: { type: "string", default: "", description: "Project directory prefix when scope=project (e.g. github/acme-widgets)." },
+        regex: { type: "boolean", default: false },
+        limit: { type: "integer", minimum: 1, maximum: 200, default: 50 },
+        respect_gitignore: { type: "boolean", default: true },
+      },
+      required: ["query"],
+      additionalProperties: false,
+    },
+    run: async (args, ctx) => {
+      const s = store(ctx.caps);
+      const query = String(args.query ?? "");
+      if (!query) throw new Error("query is required");
+      const scope = ["project", "solution", "chat", "all"].includes(String(args.scope)) ? String(args.scope) : "all";
+      const prefix = scope === "project" ? normalizePath(String(args.path ?? ""))
+        : scope === "chat" ? "github" : "";
+      const esc = query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const re = new RegExp(args.regex === true ? query : esc, "i");
+      const limit = Math.max(1, Math.min(200, Number(args.limit ?? 50)));
+      const nameMatches: Json[] = [], contentMatches: Json[] = [];
+      let scanned = 0, ignoredSkipped = 0;
+      const manifests = await allManifests(s);
+      const ignoreRules = args.respect_gitignore === false ? [] : await loadGitignoreRules(manifests, (m) => readAll(s, m));
+      for (const m of manifests) {
+        if (prefix && m.path !== prefix && !m.path.startsWith(prefix + "/")) continue;
+        if (ignoreRules.length && isGitignored(m.path, ignoreRules)) { ignoredSkipped++; continue; }
+        if (re.test(m.path) && nameMatches.length < limit) nameMatches.push({ path: m.path });
+        if (m.binary || m.bytes > 512 * 1024 || contentMatches.length >= limit) continue;
+        scanned++;
+        const lines = text(await readAll(s, m)).split("\n");
+        for (let i = 0; i < lines.length && contentMatches.length < limit; i++) {
+          if (re.test(lines[i])) contentMatches.push({ path: m.path, line: i + 1, text: truncate(lines[i].trim(), 300) });
+        }
+      }
+      return { query, scope, prefix: prefix || "/", scanned, gitignored_skipped: ignoredSkipped, name_matches: nameMatches, content_matches: contentMatches, truncated: contentMatches.length >= limit };
     },
   },
   {

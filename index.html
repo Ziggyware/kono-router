@@ -1185,6 +1185,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           <div class="row" style="gap:8px">
             <button type="button" class="btn q" id="gh-push">↑ Push files to GitHub</button>
             <button type="button" class="btn q" id="gh-pull">↓ Pull files from GitHub</button>
+            <button type="button" class="btn q" id="gh-browse" onclick="openGithubBrowser()">Browse repos / pull class</button>
             <span class="dim" id="gh-stat" style="font-size:11.5px"></span>
           </div>
           <div class="dim" style="font-size:11px">Push writes one commit per changed file using this message. Pull asks before replacing different local files.</div>
@@ -1347,6 +1348,8 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/editor-ide5-core.js"></script>
 <script src="/ui/editor-ide6-core.js"></script>
 <script src="/ui/editor-ide7-core.js"></script>
+<script src="/ui/editor-stdlib.js"></script>
+<script src="/ui/github-browser.js"></script>
 <script src="/ui/editor-ide-commands.js"></script>
 <script src="/ui/editor-ide.js"></script>
 <script src="/ui/editor-ctx-core.js"></script>
@@ -1367,6 +1370,8 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/workspace-analyze.js"></script>
 <script src="/ui/workspace-layout.js"></script>
 <script src="/ui/library.js"></script>
+<script src="/ui/github-linked.js"></script>
+<script src="/ui/solution-view.js"></script>
 <script src="/ui/library-intel.js"></script>
 <script src="/ui/library-forge.js"></script>
 <script src="/ui/workspace-kit.js"></script>
