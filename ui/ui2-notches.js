@@ -29,6 +29,7 @@ function tipShow(n) {
 }
 function tipHide() { if (notchTip.matches(":popover-open")) notchTip.hidePopover(); }
 function foldSet(p, folded, persist = true) {
+  if (!p) return;
   if (p.classList.contains("folded") === folded) return;
   p.classList.toggle("folded", folded);
   const n = $(":scope > .pnotch", p);
