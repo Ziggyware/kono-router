@@ -61,9 +61,11 @@ void startBackfillBootSweep(kv);
 // up without restarting this app.
 void discoverEmbedEndpoint().catch(() => null);
 
-// 60-second rule: prewarm the local embedder off the request path —
-// first RAG call must not wait on a ~23 MB model download/load.
-prewarmNeuralEmbed();
+// Prewarm local ONNX only when explicitly opted in (KONO_EMBED_PREWARM=1);
+// otherwise save 190-260 MB RSS on the 512 MB host and prefer remote/lazy load.
+if (Deno.env.get("KONO_EMBED_PREWARM") === "1") {
+  prewarmNeuralEmbed();
+}
 
 // Outbound-bandwidth cuts first so every response passes through:
 // gzip + ETag/304 + cache headers (SSE untouched). Render Hobby
@@ -187,15 +189,16 @@ const app = Object.assign(honoApp, {
 });
 
 if (typeof Deno.cron === "function") {
-  Deno.cron("canary-probe", "0 * * * *", async () => {
-    if (Deno.env.get("KONO_BACKGROUND_PROBES") === "0") return;
+  Deno.cron("canary-probe", "0 */4 * * *", async () => {
+    if (Deno.env.get("KONO_BACKGROUND_PROBES") !== "1") return;
     await runCanaryProbeOnTopCandidates(2);
   });
-  Deno.cron("tail-resurrection", "0 */2 * * *", async () => {
+  Deno.cron("tail-resurrection", "0 */6 * * *", async () => {
     if (Deno.env.get("KONO_BACKGROUND_PROBES") !== "1") return;
     await runResurrectionProbe(3);
   });
-  Deno.cron("tool-evolution", "0 * * * *", async () => {
+  Deno.cron("tool-evolution", "0 */6 * * *", async () => {
+    if (Deno.env.get("KONO_TOOL_EVOLUTION") === "0") return;
     await runEvolutionCycle().catch((e) => console.error("tool evolution:", e));
   });
 }

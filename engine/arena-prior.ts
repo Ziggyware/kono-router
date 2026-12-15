@@ -13,6 +13,7 @@
  */
 import { kv } from "../state.ts";
 import type { ArenaEntry } from "./provider-intel.ts";
+import { memoryLevel } from "./memory-governor.ts";
 
 export const ARENA_SOURCE =
   "arena.ai leaderboard (lmarena-ai/leaderboard-dataset, text_style_control/overall/latest via datasets-server.huggingface.co)";
@@ -20,8 +21,9 @@ const ARENA_URL = (offset: number) =>
   "https://datasets-server.huggingface.co/filter?dataset=lmarena-ai%2Fleaderboard-dataset" +
   `&config=text_style_control&split=latest&where=%22category%22%3D%27overall%27&orderby=%22rank%22&offset=${offset}&length=100`;
 const KV_KEY = ["provider-intel", "arena-prior-v1"] as const;
-const REFRESH_MS = 24 * 3600_000;
-const MAX_MODELS = 500;
+const REFRESH_MS = 72 * 3600_000;
+const RETRY_BACKOFF_MS = 6 * 3600_000;
+const MAX_MODELS = 300;
 
 export interface ArenaPrior {
   source: string;
@@ -156,10 +158,15 @@ async function loadFromKv(): Promise<void> {
  */
 export function arenaPriorPeek(now = Date.now()): ArenaPrior | null {
   const stale = !cache || now - cache.fetchedAt > REFRESH_MS;
-  const attemptDue = now - lastAttemptAt > 3600_000;
+  const attemptDue = now - lastAttemptAt > RETRY_BACKOFF_MS;
   if (stale && attemptDue && !refreshing) {
+    lastAttemptAt = now;
     refreshing = loadFromKv()
-      .then(() => (cache && now - cache.fetchedAt <= REFRESH_MS ? cache : refreshArenaPrior(fetch, now)))
+      .then(() => {
+        if (cache && now - cache.fetchedAt <= REFRESH_MS) return cache;
+        if (memoryLevel() !== "ok") return cache;
+        return refreshArenaPrior(fetch, now);
+      })
       .catch(() => null)
       .finally(() => { refreshing = null; });
   }

@@ -42,18 +42,18 @@ export interface HedgePolicy {
 // only how many provider requests are in flight at once shrank.
 export const HEDGE: Record<RoutingMode, HedgePolicy> = {
   fast: { maxInflight: 3, tailProbability: 0.20, hedgeMinMs: 400, hedgeMaxMs: 8_000, killFloorMs: 4_000, killCeilMs: 300_000, burst: false },
-  code: { maxInflight: 2, tailProbability: 0.10, hedgeMinMs: 500, hedgeMaxMs: 8_000, killFloorMs: 25_000, killCeilMs: 300_000, burst: false },
-  smart: { maxInflight: 2, tailProbability: 0.10, hedgeMinMs: 500, hedgeMaxMs: 8_000, killFloorMs: 25_000, killCeilMs: 300_000, burst: false },
-  reasoning: { maxInflight: 2, tailProbability: 0.05, hedgeMinMs: 750, hedgeMaxMs: 8_000, killFloorMs: 90_000, killCeilMs: 300_000, burst: false },
+  code: { maxInflight: 2, tailProbability: 0.10, hedgeMinMs: 750, hedgeMaxMs: 8_000, killFloorMs: 25_000, killCeilMs: 300_000, burst: false },
+  smart: { maxInflight: 2, tailProbability: 0.10, hedgeMinMs: 750, hedgeMaxMs: 8_000, killFloorMs: 25_000, killCeilMs: 300_000, burst: false },
+  reasoning: { maxInflight: 2, tailProbability: 0.05, hedgeMinMs: 1_000, hedgeMaxMs: 8_000, killFloorMs: 90_000, killCeilMs: 300_000, burst: false },
 };
 
 
 
 // Tier 2: widen across lanes with more concurrency and a tighter deadline.
 export const ESCALATION_POLICY: HedgePolicy = {
-  maxInflight: 4,
+  maxInflight: 3,
   tailProbability: 0.25,
-  hedgeMinMs: 400,
+  hedgeMinMs: 600,
   hedgeMaxMs: 3_000,
   killFloorMs: 10_000,
   killCeilMs: 30_000,
@@ -64,9 +64,9 @@ export const ESCALATION_POLICY: HedgePolicy = {
 
 // Tier 3: burst the whole catalog with a hard, short first-token deadline.
 export const WIDE_POLICY: HedgePolicy = {
-  maxInflight: 6,
+  maxInflight: 4,
   tailProbability: 0.35,
-  hedgeMinMs: 300,
+  hedgeMinMs: 500,
   hedgeMaxMs: 1_500,
   killFloorMs: 8_000,
   killCeilMs: 20_000,
@@ -78,9 +78,9 @@ export const WIDE_POLICY: HedgePolicy = {
 // Tier 4: every configured endpoint at once; bounded so an outage resolves
 // into a graceful degraded answer in seconds, not minutes.
 export const SWEEP_POLICY: HedgePolicy = {
-  maxInflight: 8,
+  maxInflight: 4,
   tailProbability: 0.45,
-  hedgeMinMs: 250,
+  hedgeMinMs: 400,
   hedgeMaxMs: 1_000,
   killFloorMs: 6_000,
   killCeilMs: 30_000,
@@ -170,7 +170,9 @@ export async function hedgedDispatch(
   // (KONO_HEDGE_TOP_K, default 2); first correct-shape token wins.
   // Later waves keep the staggered hedge; exhaustion is unchanged —
   // hedging reorders launches, it never truncates the candidate list.
-  const topK = governedTopK(policy.burst ? policy.maxInflight : Math.min(hedgeTopK(), policy.maxInflight));
+  const lvl = memoryLevel();
+  const effectiveMaxInflight = lvl === "critical" ? 1 : lvl === "shed" ? Math.min(policy.maxInflight, 2) : policy.maxInflight;
+  const topK = governedTopK(policy.burst ? effectiveMaxInflight : Math.min(hedgeTopK(), effectiveMaxInflight));
   let launched = 0;
   const attemptErrs: Array<{ tupleId: string; providerId: string; modelId: string; cause: unknown; tested_at: string }> = [];
   let settled = false;

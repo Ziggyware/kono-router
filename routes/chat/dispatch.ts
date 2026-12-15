@@ -17,6 +17,7 @@ import { clamp as clampNum } from "../../math.ts";
 import { errText } from "../../util.ts";
 import type { CompletionOptions, RankOptions, RoutingMode, ScoredCandidate } from "../../types.ts";
 import type { Span } from "../../trace.ts";
+import { memoryLevel } from "../../engine/memory-governor.ts";
 import type { ChatRequestState } from "./state.ts";
 import { checkpointDue, saveRunCheckpoint } from "./checkpoint.ts";
 import { hedgeAttemptPayload, nextAttemptId } from "./stream-attempt.ts";
@@ -58,7 +59,7 @@ const tiers: Array<{
       },
       {
         label: "cross-lane-proven",
-        cap: 256,
+        cap: 64,
         policy: ESCALATION_POLICY,
         budgetMs: tierBudgetMs(2, mode),
         pool: async () => {
@@ -155,6 +156,7 @@ const dispatchOnce = async (): Promise<Dispatched> => {
       const exhaustionDeadline = performance.now() + providerExhaustionDeadlineMs();
       for (const [i, tier] of tiers.entries()) {
         if (master.signal.aborted) throw master.signal.reason;
+        if (i >= 2 && memoryLevel() === "critical") break;
         let candidates: ScoredCandidate[] = [];
         try {
           const poolList = await state.lifetime.wait(() => tier.pool());

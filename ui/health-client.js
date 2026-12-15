@@ -30,7 +30,7 @@ function konoHealthClient(fetchFn, nowFn, isHiddenFn) {
   let lastAttemptAt = -Infinity;
   let lastError = null;
 
-  async function konoHealth({ maxAgeMs = 60000, force = false } = {}) {
+  async function konoHealth({ maxAgeMs = 90000, force = false } = {}) {
     const t = now();
     if (!force) {
       if (cache && t - cache.at < maxAgeMs) return cache.data;
@@ -40,7 +40,7 @@ function konoHealthClient(fetchFn, nowFn, isHiddenFn) {
     // Backoff binds force too: during a deploy/429, resume gates and
     // save tests polling force must not become a health hammer.
     // A 5s floor between attempts applies even after success.
-    const floorAt = Math.max(nextAllowedAt, lastAttemptAt + 5000);
+    const floorAt = Math.max(nextAllowedAt, lastAttemptAt + (force ? 10000 : 15000));
     if (t < floorAt) {
       if (cache && t - cache.at < Math.max(maxAgeMs, 90000)) return cache.data;
       if (!force && cache) return cache.data;

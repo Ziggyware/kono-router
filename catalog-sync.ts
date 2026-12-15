@@ -21,7 +21,7 @@ function startBackgroundCatalogSync(): void {
 
 export async function ensureCatalogSynced(force: boolean = false): Promise<void> {
   const now = Date.now();
-  if (!force && now - lastSyncCheckMemory < 60_000 && L1_CACHE.size > 0) {
+  if (!force && now - lastSyncCheckMemory < 300_000 && L1_CACHE.size > 0) {
     return;
   }
   lastSyncCheckMemory = now;

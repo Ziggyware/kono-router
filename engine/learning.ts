@@ -237,12 +237,12 @@ const pendingTuples = new Map<string, PendingTuple>();
 let tupleFlushTimer: ReturnType<typeof setTimeout> | undefined;
 let tupleFlushInFlight: Promise<void> | null = null;
 export const tupleWriteStats = { enqueued: 0, coalesced: 0, writes: 0, flushes: 0 };
-const TUPLE_FLUSH_CONCURRENCY = 4;
-const TUPLE_FLUSH_MAX_TUPLES = 64;
+const TUPLE_FLUSH_CONCURRENCY = 2;
+const TUPLE_FLUSH_MAX_TUPLES = 128;
 
 function tupleFlushMs(): number {
   const n = Number(Deno.env.get("KONO_SCOREBOARD_FLUSH_MS"));
-  return Number.isFinite(n) && n >= 0 ? Math.min(10_000, n) : 250;
+  return Number.isFinite(n) && n >= 0 ? Math.min(30_000, n) : 2_500;
 }
 
 function enqueueTupleUpdate(tupleId: string, mutator: TupleMutator, create: boolean): Promise<void> {

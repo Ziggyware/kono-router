@@ -39,11 +39,12 @@ interface Entry {
 
 /** path -> TTL ms. Allowlist: only these GETs are ever cached. */
 const TTL_MS: Record<string, number> = {
-  "/health": 30_000,
-  "/v1/models": 60_000,
-  "/v1/tools": 30_000,
-  "/v1/tools/disabled": 15_000,
-  "/v1/rag/collections": 15_000,
+  "/health": 60_000,
+  "/v1/models": 180_000,
+  "/v1/tools": 120_000,
+  "/v1/tools/disabled": 60_000,
+  "/v1/rag/collections": 60_000,
+  "/v1/providers/scoreboard": 60_000,
 };
 
 const cache = new Map<string, Entry>();

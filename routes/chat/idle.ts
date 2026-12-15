@@ -18,7 +18,7 @@ import type { ChatLifetime } from "./lifetime.ts";
 
 export const HEARTBEAT_MS = 5_000;
 export const routingHeartbeatMs = () => operationalNumber("KONO_ROUTING_HEARTBEAT_MS");
-export const idleMs = () => clampNum(Number(Deno.env.get("KONO_IDLE_MS")) || 15_000, 50, 60_000);
+export const idleMs = () => clampNum(Number(Deno.env.get("KONO_IDLE_MS")) || 25_000, 50, 60_000);
 
 export function requestError(signal?: AbortSignal) {
   if (!signal?.aborted) return { error: { message: "Chat response failed.", type: "upstream" } };
@@ -149,9 +149,9 @@ function failoverCap(envName: string, fallback: number): number {
  *  far past the configured provider count, not failover budgets. The
  *  real bound is candidate exhaustion — dispatch throws the structured
  *  ProvidersExhaustedError when no untried provider remains. */
-export const MAX_MIDSTREAM_FAILOVERS = failoverCap("KONO_MAX_MIDSTREAM_FAILOVERS", 24);
-export const MAX_EMPTY_COMPLETIONS = failoverCap("KONO_MAX_EMPTY_COMPLETIONS", 24);
-export const MAX_RATE_LIMIT_FAILOVERS = failoverCap("KONO_MAX_RATE_LIMIT_FAILOVERS", 24);
+export const MAX_MIDSTREAM_FAILOVERS = failoverCap("KONO_MAX_MIDSTREAM_FAILOVERS", 8);
+export const MAX_EMPTY_COMPLETIONS = failoverCap("KONO_MAX_EMPTY_COMPLETIONS", 6);
+export const MAX_RATE_LIMIT_FAILOVERS = failoverCap("KONO_MAX_RATE_LIMIT_FAILOVERS", 8);
 
 export type TailErrorAction =
   | { action: "resume" }
@@ -388,7 +388,7 @@ export async function* keepalive(src: AsyncGenerator<string>, idle: number, life
       try {
         const poll = () => Promise.race([next, new Promise<null>((res) => quiet = setTimeout(() => res(null), telemetry ? Math.min(idle, Math.max(1, nextStatusAt - performance.now())) : idle))]);
         const r = lifetime ? await lifetime.wait(poll) : await poll();
-        if (r === null) { if (telemetry) nextStatusAt = performance.now() + operationalNumber("KONO_CHAT_STATUS_INTERVAL_MS"); yield ": keepalive\n\n" + emitTelemetry(); continue; }
+        if (r === null) { if (telemetry) nextStatusAt = performance.now() + operationalNumber("KONO_CHAT_STATUS_INTERVAL_MS"); const tf = emitTelemetry(); yield tf || ": keepalive\n\n"; continue; }
         if (r.done) { if (!terminated) throw new Error("Chat stream ended without a terminal frame."); return; }
         if (done.test(r.value)) terminated = true;
         yield r.value;
