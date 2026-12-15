@@ -182,11 +182,12 @@ Deno.test("retry red; ch unit muted; thinking time at end", async () => {
 
 Deno.test("timeline indent consistent, max 4px per level", async () => {
   const css = await read("ui/polish.css");
-  // Body indent totals 4px of padding, no guide-rail border (the rail
-  // sat 3px from the text, against the border-distance rule).
+  // Body adds no inset and no guide rail: nested panels run flush to
+  // the message edge (edges not visible); text keeps its 4px inset
+  // from the panel/pre/thought-line padding inside the surface.
   assert(
-    /#thread \.tl-body,\s*\nhtml\[data-ui-theme\] #thread \.tc-list \{\s*\n\s*margin-left:0 !important; padding-left:4px;\s*\n\}/.test(css),
-    "tl-body indent = 4px padding, no rail",
+    /#thread \.tl-body,\s*\nhtml\[data-ui-theme\] #thread \.tc-list \{\s*\n\s*margin-left:0 !important; padding-left:0;\s*\n\}/.test(css),
+    "tl-body flush, no rail, no inset",
   );
   assert(!/#thread \.tl-body \{[^}]*margin-left:[1-9]/.test(css), "no tl-body left margin");
   // thinking / tool calls / call rows share one button indent; the
@@ -328,9 +329,18 @@ Deno.test("chat-screen border audit: borderless, flush, background separation", 
   // internals excluded) plus palette/dialog/toast: no border,
   // outline, or shadow simulating border width.
   assert(
-    /#v-chat \*:not\(\.wsp-ed \*\)[\s\S]*?border:0 !important;\s*outline:0 !important;\s*box-shadow:none !important;/
+    /#v-chat#v-chat \*:not\(\.wsp-ed \*\)[\s\S]*?border:0 !important;\s*border-radius:0 !important;\s*outline:0 !important;\s*box-shadow:none !important;/
       .test(tail),
-    "chat screen border/outline/shadow removed",
+    "chat screen border/radius/outline/shadow removed (doubled id out-specifies themed msg/pre borders)",
+  );
+  assert(
+    /\.msg > :is\([\s\S]*?max-width:none; border-radius:0 !important;/.test(tail),
+    "flush surfaces uncapped by .msg * max-width:100%",
+  );
+  assert(
+    /#thread \.tl-body,\s*\nhtml\[data-ui-theme\] #thread \.tc-list \{\s*margin-left:0 !important; padding-left:0;/
+      .test(tail),
+    "timeline body adds no inset, thinking panel runs flush to message edge",
   );
   assert(tail.includes("header *::before"), "pseudo-element borders removed");
   assert(/::-webkit-scrollbar-thumb \{ border:0 !important; \}/.test(tail), "scrollbar thumb borderless");

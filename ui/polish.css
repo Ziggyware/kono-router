@@ -757,35 +757,28 @@ html[data-ui-theme] #thread .msg.u .u-meta .message-copy {
 /* Footer buttons separated by gap only — no "·" between them. */
 html[data-ui-theme] #thread .msg .foot { gap:4px; }
 
-/* ---------- Chat-screen border audit (final layer) ----------
-   Spacing is capped at 4px, so every border on this screen sat
-   under 10px from its text/controls or from its container edge —
-   the thinking blocks most visibly (message box + timeline card +
-   body guide rail + thinking panel + pre, each 0-4px apart), but
-   the same held for message/user-rectangle boxes, details.rs,
-   tool-call cards, diff/patch/question/task cards, code blocks,
-   inline code/kbd, meta chips/badges, tables, blockquotes,
-   headings, degraded/error notes, copy/expand/footer buttons,
-   header/topbar/rail dividers, composer + model menu, workspace
-   bars/dock/tabs/console, palette/dialog/toast surfaces, and the
-   solid-offset theme shadows / inset bars / focus rings that
-   simulated extra border width. Per the edge rules those borders
-   are removed and the surfaces extend flush to their container
-   edge; separation is background only. Editor internals
-   (.wsp-ed *) stay exact (caret/match adornments, gutter). */
+/* Chat-screen border audit (final layer): spacing is capped at
+   4px, so every border here sat under 10px from its text or its
+   container edge (thinking blocks most visibly). Borders/radius/
+   shadow are removed, surfaces run flush to their container edge,
+   separation is background only; editor internals stay exact.
+   The doubled #v-chat id is load-bearing: themed rules like
+   `#thread .msg.a` / `#thread .msg pre` out-specified the plain
+   audit selector, so message/thinking borders stayed visible. */
 html[data-ui-theme] header,
 html[data-ui-theme] header *,
 html[data-ui-theme] #v-chat,
-html[data-ui-theme] #v-chat *:not(.wsp-ed *),
+html[data-ui-theme] #v-chat#v-chat *:not(.wsp-ed *),
 html[data-ui-theme] :is(#pal,dialog,.sheet,#toast,.cmenu,#pnotch-tip,#storage-status-banner),
 html[data-ui-theme] :is(#pal,dialog,.sheet,#toast,.cmenu) * {
   border:0 !important;
+  border-radius:0 !important;
   outline:0 !important;
   box-shadow:none !important;
 }
 html[data-ui-theme] header *::before, html[data-ui-theme] header *::after,
-html[data-ui-theme] #v-chat *:not(.wsp-ed *)::before,
-html[data-ui-theme] #v-chat *:not(.wsp-ed *)::after,
+html[data-ui-theme] #v-chat#v-chat *:not(.wsp-ed *)::before,
+html[data-ui-theme] #v-chat#v-chat *:not(.wsp-ed *)::after,
 html[data-ui-theme] :is(#pal,dialog,.sheet,#toast,.cmenu) *::before,
 html[data-ui-theme] :is(#pal,dialog,.sheet,#toast,.cmenu) *::after {
   border:0 !important;
@@ -816,11 +809,11 @@ html[data-ui-theme] #thread .msg > :is(
   details.rs,.tl-card,.tcalls,.code-block,.patch-gate,.q-gate,
   .degraded-note,.chat-communications,.runs-banner-card) {
   margin-left:-4px; margin-right:-4px; width:calc(100% + 8px);
-  border-radius:0 !important;
+  max-width:none; border-radius:0 !important;
 }
 html[data-ui-theme] #thread .msg .md > :is(.code-block,details.rs,table,blockquote,pre) {
   margin-left:-4px; margin-right:-4px; width:calc(100% + 8px);
-  border-radius:0 !important;
+  max-width:none; border-radius:0 !important;
 }
 html[data-ui-theme] #thread :is(
   details.rs,details.tc,.tl-card,.tl-panel,.tl-diff,.patch-card,
@@ -828,7 +821,7 @@ html[data-ui-theme] #thread :is(
   .chat-communications,.par-panel,.dbg-card) { border-radius:0 !important; }
 html[data-ui-theme] #thread .tl-body,
 html[data-ui-theme] #thread .tc-list {
-  margin-left:0 !important; padding-left:4px;
+  margin-left:0 !important; padding-left:0;
 }
 html[data-ui-theme] #thread .tl-stack { padding-left:0; padding-right:0; }
 html[data-ui-theme] #thread .tl-panel.tl-thinking,
