@@ -33,10 +33,7 @@ function wspRows() {
   // and the root files themselves. Path "/" selects the root in the
   // inspector; it expands/collapses like any folder (collapsed state
   // persisted in wsp.collapsed) and is never draggable.
-  const treeSig = wsp.sig ? `${wsp.sig}:${wsFiles.length}` : "";
-  const tree = (treeSig && wsp._treeCache?.sig === treeSig)
-    ? wsp._treeCache.tree
-    : (wsp._treeCache = { sig: treeSig, tree: buildFileTree(wsFiles) }).tree;
+  const tree = buildFileTree(wsFiles);
   const rootOpen = !wsp.collapsed.has("/");
   rows.push({ dir: true, root: true, path: "/", name: "", d: 0, open: rootOpen, n: count(tree) });
   if (rootOpen) walk(tree, "", 1);
@@ -165,7 +162,7 @@ async function wspDropMove(from, dest) {
   if (wsp.editing && moving.some((f) => f.path === wsp.editing) && wsp.dirty) {
     await wsExec("fs_write", { path: wsp.editing, content: $("#wi-ed")?.value ?? "" });
   }
-  await wspMove(from, to);
+  for (const f of moving) await wspMove(f.path, dest + base + f.path.slice(from.replace(/\/$/, "").length));
   if (wsp.editing && moving.some((f) => f.path === wsp.editing)) {
     const moved = dest + base + wsp.editing.slice(from.replace(/\/$/, "").length);
     wsp.cache.set(moved, { ...wsp.cache.get(wsp.editing), content: $("#wi-ed")?.value ?? wsp.cache.get(wsp.editing)?.content ?? "", sig: "" });
@@ -439,7 +436,7 @@ function wspRenderEditor(force = false) {
   ed.value = wsp.buffer ?? c?.content ?? "";
   // Cache miss + no buffer (rename, cache clear): never leave a blank
   // editor standing — fetch the file; wspEdit re-renders with content.
-  const serverSize = typeof wsFiles !== "undefined" ? wsFiles.find((x) => x.path === path)?.bytes : undefined;
+  const serverSize = typeof wsFiles !== "undefined" ? wsFiles.find((x) => x.path === path)?.size : undefined;
   if (ed.value === "" && !wsp.dirty && wsp.buffer == null && serverSize > 0 && pane._erasedSig !== `${path}:${serverSize}` && typeof wspEdit === "function") {
     // Erased/empty editor over a non-empty file is never the truth:
     // refetch from the server and restore the content.
