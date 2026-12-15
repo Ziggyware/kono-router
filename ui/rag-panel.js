@@ -132,7 +132,7 @@
         toast(String(e?.message || e), true);
       }
     };
-    backfillTimer = setInterval(tick, 2000);
+    backfillTimer = setInterval(tick, 5000); // was 2s = 30 req/min for a progress row
     tick();
   }
 

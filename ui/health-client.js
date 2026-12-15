@@ -5,8 +5,9 @@
 // hud/palette 30s, boot ping 60s) — up to ~20 requests/minute for
 // the same 177-byte payload. Now every caller shares this client:
 //   - dedupe: concurrent callers join the one in-flight request
-//   - cache: fresh-enough results (default 20s) are reused, so the
-//     network sees at most ~3 lite-health requests/minute total
+//   - cache: fresh-enough results (default 30s) are reused, so the
+//     network sees at most ~2 lite-health requests/minute total
+//     (the 5s operator block is the caller that re-triggers at TTL)
 //   - backoff: failures back off 5s -> 10s -> 20s -> ... -> 120s cap;
 //     callers get the last good payload (or the error if none yet)
 //   - hidden: no fetch while the tab is hidden (cached or null);
@@ -29,7 +30,7 @@ function konoHealthClient(fetchFn, nowFn, isHiddenFn) {
   let lastAttemptAt = -Infinity;
   let lastError = null;
 
-  async function konoHealth({ maxAgeMs = 20000, force = false } = {}) {
+  async function konoHealth({ maxAgeMs = 30000, force = false } = {}) {
     const t = now();
     if (!force) {
       if (cache && t - cache.at < maxAgeMs) return cache.data;

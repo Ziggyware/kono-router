@@ -4,15 +4,27 @@
 // health, and reload once the update completes (new boot_id answers,
 // or health returns after a cut). A same-boot health return after a
 // health-only blip just hides the overlay — no reload, no lost state.
+//
+// Polling goes through the SHARED health client (ui/health-client.js)
+// whenever it exists: dedupe + cache + failure backoff + 429 floor
+// bind this poller too. The first version fetched /health?lite=1
+// directly every 3s for the whole outage (20 req/min/tab, no 429
+// floor, extra timer per responseCut) — exactly the pile-up that
+// turns a deploy restart's 502/503 into edge 429s and keeps the
+// limiter hot. Raw fetch remains only as a no-health-client fallback
+// (tests / standalone), still on exponential backoff below.
 function konoSystemUpdateClient(deps = {}) {
   const doc = deps.document ?? (typeof document !== "undefined" ? document : null);
   const fetchFn = deps.fetch ?? ((url) => fetch((typeof apiBase === "function" ? apiBase() : "") + url));
+  const healthFn = deps.health ?? null; // shared client; resolved lazily (load order)
   const reload = deps.reload ?? (() => location.reload());
   const setT = deps.setTimeout ?? ((fn, ms) => setTimeout(fn, ms));
   const clearT = deps.clearTimeout ?? ((id) => clearTimeout(id));
   let bootId = null;        // first boot_id seen this page load
   let overlay = null;
   let polling = false;
+  let timer = null;         // ONE pending poll timer, never a queue
+  let failures = 0;         // consecutive failed polls (backoff step)
   let cutTriggered = false; // overlay came from a cut response
   let reloaded = false;
 
@@ -27,12 +39,39 @@ function konoSystemUpdateClient(deps = {}) {
       `<div class="su-sub">Reconnecting — this page will reload when the update completes.</div></div>`;
     doc.body.appendChild(overlay);
   }
-  function hide() { overlay?.remove(); overlay = null; cutTriggered = false; }
+  function hide() {
+    overlay?.remove(); overlay = null; cutTriggered = false; failures = 0;
+    if (timer !== null) { clearT(timer); timer = null; }
+  }
+  // Schedule the next poll: at most one pending timer however many
+  // responseCut/noteHealthFailure calls land during the outage.
+  function schedule(ms) {
+    if (timer !== null || reloaded || !overlay) return;
+    timer = setT(() => { timer = null; poll(); }, ms);
+  }
 
   async function poll() {
-    if (polling || reloaded) return;
+    if (polling || reloaded || !overlay) return;
     polling = true;
     try {
+      const shared = healthFn ?? globalThis.konoHealth;
+      if (shared && !deps.fetch) {
+        // Force-probe through the shared client. Its backoff may
+        // answer from cache or throw the last error without any
+        // network request; a genuine fetch success reaches
+        // noteHealth via the health client itself, so the possibly
+        // stale cached payload returned here must NOT be treated as
+        // "update complete" (that would reload into the outage).
+        const before = shared.state?.().cachedAt ?? null;
+        const data = await shared({ force: true });
+        const after = shared.state?.().cachedAt ?? null;
+        polling = false;
+        failures = 0;
+        if (!overlay || reloaded) return; // noteHealth already handled it
+        if (after !== null && after !== before) noteHealth(data); // fresh fetch, client without hook
+        else schedule(5000); // cached answer: host state unproven, re-probe gently
+        return;
+      }
       const res = await fetchFn("/health?lite=1");
       if (res && res.ok === false) {
         const e = new Error(`health ${res.status}`); e.status = res.status;
@@ -42,14 +81,20 @@ function konoSystemUpdateClient(deps = {}) {
       }
       const data = await res.json();
       polling = false;
+      failures = 0;
       noteHealth(data);
     } catch (e) {
       polling = false;
-      const wait = Math.max(3000, Math.min(30000, (e?.retryAfterSec || 0) * 1000));
-      if (overlay) setT(poll, wait);
+      failures++;
+      // Exponential backoff 3s -> 6s -> 12s -> 24s -> 30s cap;
+      // edge 429 floors at 60s, Retry-After honored (cap 120s).
+      let wait = Math.min(30000, 3000 * 2 ** (failures - 1));
+      if (e?.status === 429) wait = Math.max(wait, 60000);
+      if (e?.retryAfterSec) wait = Math.max(wait, Math.min(120000, e.retryAfterSec * 1000));
+      schedule(wait);
     }
   }
-  function startPolling() { show(); setT(poll, 1500); }
+  function startPolling() { show(); failures = 0; schedule(1500); }
 
   function noteHealth(data) {
     const id = data?.boot_id ?? null;
@@ -71,10 +116,10 @@ function konoSystemUpdateClient(deps = {}) {
   }
   function responseCut() {
     cutTriggered = true;
-    if (!overlay) startPolling(); else setT(poll, 1500);
+    if (!overlay) startPolling(); else schedule(1500);
   }
   return { noteHealth, noteHealthFailure, responseCut,
-    state: () => ({ bootId, shown: Boolean(overlay), cutTriggered, reloaded }) };
+    state: () => ({ bootId, shown: Boolean(overlay), cutTriggered, reloaded, failures, timerPending: timer !== null }) };
 }
 globalThis.konoSystemUpdateClient = konoSystemUpdateClient;
 globalThis.konoSystemUpdate = konoSystemUpdateClient();

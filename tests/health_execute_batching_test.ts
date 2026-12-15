@@ -1,6 +1,6 @@
 // Health polling dedupe/cache/backoff/hidden + execute batching.
 // Before: 7 health pollers (5s/20s/20s/20s/30s/30s/60s) ≈ 20 req/min;
-// wsExec loops = 1 POST per call. After: ≤3 health req/min total;
+// wsExec loops = 1 POST per call. After: ≤2 health req/min total;
 // same-tick wsExec coalesce into {calls} batches (cap 16).
 function assert(ok: unknown, message = "assertion failed"): asserts ok {
   if (!ok) throw new Error(message);
@@ -30,12 +30,12 @@ Deno.test("health: concurrent + repeat pollers share one lite request per TTL", 
   eq(fetches, 1, "concurrent dedupe");
   assert(all.every((h) => h.memory_mb === 100), "all callers get payload");
   assert(urls.every((u) => u === "/health?lite=1"), "lite only");
-  // Pollers keep firing inside the 20s TTL -> still 1.
+  // Pollers keep firing inside the 30s TTL -> still 1.
   t = 5000; await health();
-  t = 19000; await health();
+  t = 29000; await health();
   eq(fetches, 1, "cache within TTL");
-  t = 21000; await health();
-  eq(fetches, 2, "refetch after TTL (<=3/min ceiling)");
+  t = 31000; await health();
+  eq(fetches, 2, "refetch after TTL (<=2/min ceiling)");
 });
 
 Deno.test("health: hidden tab fetches nothing; force still probes", async () => {
@@ -58,14 +58,14 @@ Deno.test("health: failures back off exponentially, cache served meanwhile", asy
     return { ok: true, json: async () => ({ ok: true }) };
   }, () => t, () => false);
   await health();
-  fail = true; t = 21000;
+  fail = true; t = 31000;
   await health(); // fetch fails, stale cache returned
   eq(fetches, 2);
-  t = 23000; await health();
+  t = 33000; await health();
   eq(fetches, 2, "backoff window: no fetch");
-  t = 27000; await health(); // 5s backoff elapsed -> retry, fails
+  t = 37000; await health(); // 5s backoff elapsed -> retry, fails
   eq(fetches, 3);
-  t = 32000; await health();
+  t = 42000; await health();
   eq(fetches, 3, "second backoff is 10s");
   assert(health.state().failures === 2, "failure count tracked");
 });
@@ -127,11 +127,13 @@ Deno.test("execute: wsExecMany batches sequential loops, settled mode", async ()
 });
 
 Deno.test("health/execute: no direct health fetches remain in ui pollers", async () => {
-  for (const f of ["cli-hud.js", "cli-rails.js", "cli-infobar.js", "cli-meta.js", "cli-palette.js"]) {
+  for (const f of ["cli-hud.js", "cli-rails.js", "cli-infobar.js", "cli-meta.js", "cli-palette.js", "system-update.js"]) {
     const src = await Deno.readTextFile(new URL(`../ui/${f}`, import.meta.url));
     assert(!src.includes('fetch("/health'), `${f} must use shared konoHealth`);
     assert(src.includes("konoHealth"), `${f} uses shared client`);
-    assert(src.includes("document.hidden"), `${f} pauses when hidden`);
+    // system-update polls through the shared client even hidden, so
+    // the post-deploy reload lands before the tab is refocused.
+    if (f !== "system-update.js") assert(src.includes("document.hidden"), `${f} pauses when hidden`);
   }
   const html = await Deno.readTextFile(new URL("../index.html", import.meta.url));
   assert(html.indexOf("health-client.js") < html.indexOf("core-shell.js"), "health client loads before callers");

@@ -96,3 +96,66 @@ Deno.test({
     assert(t.reloads() === 1, "cut reloads when complete");
   },
 });
+
+Deno.test({
+  name: "[ui] update overlay polling: backoff, 429 floor, one timer, shared health client",
+  ignore: !jsdom,
+  sanitizeOps: false,
+  sanitizeResources: false,
+  fn: async () => {
+    const { JSDOM } = jsdom;
+    const dom = new JSDOM("<!DOCTYPE html><body></body>", { url: "https://x/", runScripts: "outside-only" });
+    dom.window.eval(await read("ui/system-update.js"));
+    const err = (status: number, ra?: number) => Object.assign(new Error(`health ${status}`), { status, retryAfterSec: ra });
+    // Raw-fetch fallback: failures back off 3s -> 6s -> 12s, a 429
+    // floors the next poll at 60s (was: flat 3s = 20 req/min forever).
+    const delays: number[] = [];
+    const timers: Array<() => void> = [];
+    let fetches = 0;
+    const seq: any[] = [err(503), err(503), err(429), { boot_id: "boot2" }];
+    let reloads = 0;
+    const client = dom.window.konoSystemUpdateClient({
+      document: dom.window.document,
+      fetch: async () => {
+        fetches++;
+        const h: any = seq.shift();
+        if (h instanceof Error) {
+          return { ok: false, status: (h as any).status, headers: { get: () => (h as any).retryAfterSec ? String((h as any).retryAfterSec) : null } };
+        }
+        return { ok: true, json: async () => h };
+      },
+      reload: () => reloads++,
+      setTimeout: (fn: () => void, ms: number) => { timers.push(fn); delays.push(ms); return timers.length; },
+      clearTimeout: () => {},
+    });
+    client.noteHealth({ boot_id: "boot1" });
+    client.responseCut();
+    client.responseCut(); // repeated cuts must not queue extra polls
+    client.noteHealthFailure(err(503));
+    assert(timers.length === 1, `one pending timer, got ${timers.length}`);
+    while (timers.length) { timers.shift()!(); await new Promise((r) => setTimeout(r, 0)); }
+    assert(fetches === 4, `4 polls, got ${fetches}`);
+    assert(JSON.stringify(delays) === JSON.stringify([1500, 3000, 6000, 60000]), `delays ${delays}`);
+    assert(reloads === 1, "reloads on new boot");
+    dom.window.document.querySelector("#system-update-overlay")?.remove();
+    // Shared health client path: no raw fetch at all; a cached
+    // (stale-boot) answer never counts as update-complete.
+    let healthCalls = 0, rawFetches = 0;
+    reloads = 0;
+    const timers2: Array<() => void> = [];
+    const client2 = dom.window.konoSystemUpdateClient({
+      document: dom.window.document,
+      health: async () => { healthCalls++; return { boot_id: "boot1" }; },
+      reload: () => reloads++,
+      setTimeout: (fn: () => void) => { timers2.push(fn); return timers2.length; },
+      clearTimeout: () => {},
+    });
+    client2.noteHealth({ boot_id: "boot1" });
+    client2.responseCut();
+    timers2.shift()!();
+    await new Promise((r) => setTimeout(r, 0));
+    assert(healthCalls === 1 && rawFetches === 0, "shared client only");
+    assert(reloads === 0, "cached same-boot payload does not reload");
+    assert(dom.window.document.querySelector("#system-update-overlay"), "overlay stays until proven");
+  },
+});

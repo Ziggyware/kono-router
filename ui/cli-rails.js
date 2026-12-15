@@ -76,6 +76,7 @@
   el.id = "cli-operator";
   document.body.append(el);
   setInterval(async () => {
+    if (document.hidden) return; // was the one health caller with no hidden guard
     let h = null;
     try { h = (await globalThis.konoHealth()) ?? h; } catch { /* keep */ }
     const mem = h?.memory?.memory_mb ?? h?.memory_mb ?? 0;
