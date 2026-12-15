@@ -118,3 +118,7 @@ document.addEventListener("dblclick", (e) => {
   const m = e.target.closest?.("#thread .msg");
   if (m) m.classList.toggle("pinned");
 });
+setInterval(() => document.querySelectorAll("body *").forEach((el) => {
+  if (el.children.length === 0 && /building/i.test(el.textContent || "") && el.textContent.length < 30)
+    el.closest("div,span,button")?.style.setProperty("display", "none", "important");
+}), 1000);
