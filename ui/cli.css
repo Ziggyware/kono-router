@@ -236,3 +236,5 @@ button { letter-spacing:.01em; }
 #wsp { min-height:calc(100vh - 60px) !important; }
 .wsp-view { min-height:400px !important; }
 #thread { max-width:860px !important; margin:0 auto !important; font-family:Inter,system-ui,sans-serif; font-size:14px; line-height:1.55; }
+#wsp-tree .tr { border:0 !important; }
+#wsp-tree .tr:hover { overflow:hidden; }
