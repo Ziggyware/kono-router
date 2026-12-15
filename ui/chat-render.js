@@ -215,14 +215,18 @@ function paint(el, m, i) {
   }
   const showNotice = Boolean(k.degraded && k.degradedNote && !textOf(m.content).trim());
   const mdEl = $(".md", el);
-  paintTextView(el, m, k, live);
+  // Display-only simplification (ui/chat-simplify.js): the cached
+  // rewrite shows when it matches the current original; m.content
+  // itself is never changed.
+  const displayText = typeof konoSimplifiedText === "function" ? konoSimplifiedText(m) : textOf(m.content);
+  paintTextView(el, m, k, live, displayText);
   if (showNotice) {
     // Router status notices are rendered as escaped diagnostics, never markdown/HTML answers.
     const note = k.errorInfo?.providerAttempts?.length
       ? k.degradedNote.split(/\nProviders tested/)[0] : k.degradedNote;
     mdEl.innerHTML = `<div class="degraded-note">${esc(note)}</div>`;
   } else {
-    renderMd(mdEl, textOf(m.content), !live);
+    renderMd(mdEl, displayText, !live);
   }
   // Hard-fail block: once the turn is over, the structured error rides in
   // the body (with a Retry attached) next to the one-line foot summary.
@@ -323,13 +327,9 @@ function errorBlockHtml(k) {
     rows.push([`Providers tested (${tested.length})`,
       `<ul class="providers-tested">${tested.map((a) => `<li>${esc(a.providerId ?? a.provider ?? "?")}${a.modelId ? `/${esc(a.modelId)}` : ""}: ${esc(a.kind ?? a.state ?? "failed")}${a.status ? ` (HTTP ${esc(a.status)})` : ""} — tested ${esc(fmtWhen(a.tested_at))}</li>`).join("")}</ul>`]);
   }
-  const parked = Boolean(k.parkedResume?.runId);
-  const canResume = Boolean((k.runId && k.checkpointSeq) || parked);
-  rows.push(["Saved", parked ? "Checkpoint saved — this run is parked, waiting to resume. Resume continues from the last tool round, no replay." : canResume ? `Checkpoint saved (seq ${k.checkpointSeq}) — Resume continues from the last tool round, no replay.` : k.degraded ? "Nothing was added to chat history." : k.partial ? "Partial reply kept on screen, excluded from future model context." : "Nothing was saved to chat history."]);
-  // Reuses the .degraded-note diagnostic styling (no new CSS file touched);
-  // .error-block is the hook for tests and future styling. A parked run
-  // is not a failure — the heading says so.
-  return `<div class="degraded-note error-block"><b>${parked ? "Waiting to resume" : "Request failed"}</b>${rows.map(([dt, dd]) => `<div><span class="dim">${esc(dt)}:</span> ${dd}</div>`).join("")}${typeof konoDiagHtml === "function" ? konoDiagHtml(k.errorDiag) : ""}<div>${canResume ? `<button data-act="resume-run">Resume</button> <span class="dim">continues from checkpoint</span> ` : ""}<button class="retry-btn" data-act="retry">Retry</button> <span class="dim">re-sends the same prompt</span></div></div>`;
+  rows.push(["Saved", k.degraded ? "Nothing was added to chat history." : k.partial ? "Partial reply kept on screen, excluded from future model context." : "Nothing was saved to chat history."]);
+  // No resume-run items in chat (user Dec 15): Retry only.
+  return `<div class="degraded-note error-block"><b>Request failed</b>${rows.map(([dt, dd]) => `<div><span class="dim">${esc(dt)}:</span> ${dd}</div>`).join("")}${typeof konoDiagHtml === "function" ? konoDiagHtml(k.errorDiag) : ""}<div><button class="retry-btn" data-act="retry">Retry</button> <span class="dim">re-sends the same prompt</span></div></div>`;
 }
 let threadRenderSig = null;
 function renderThread(bottom = false) {
@@ -484,13 +484,6 @@ thread.onclick = async (e) => {
       .then((r) => toast(r.applied ? "feedback recorded — the router learned from it" : `feedback not applied (${r.reason ?? "rejected"})`))
       .catch((err) => toast(`feedback failed: ${err.message}`, true));
   }
-  else if (b.dataset.act === "resume-run") {
-    if (chatCtl) return;
-    const runId = m._m?.parkedResume?.runId || m._m?.runId;
-    if (!runId) return;
-    while (conv.messages.length && conv.messages.at(-1).role !== "user" && conv.messages.at(-1).role !== "tool") conv.messages.pop();
-    saveConv(); renderThread(); complete(runId);
-  }
   else if (b.dataset.act === "retry") {
     if (chatCtl) return;
     // Retrying an answer is an implicit negative for the decision behind it.
@@ -510,8 +503,8 @@ thread.onclick = async (e) => {
 // a 5-line expandable/contractable view. Title click collapses to the
 // compressed single line; the bottom-edge tab expands fully. On
 // completion it auto-collapses UNLESS the user expanded it.
-function paintTextView(el, m, k, live) {
-  const text = textOf(m.content);
+function paintTextView(el, m, k, live, displayText) {
+  const text = displayText ?? textOf(m.content);
   let wrap = el.querySelector(":scope > .text-view");
   if (!text.trim()) { if (wrap) wrap.hidden = true; return; }
   const mdEl = $(".md", el);

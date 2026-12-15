@@ -10,7 +10,7 @@
   const banner = document.createElement("div");
   banner.id = "runs-banner";
   banner.hidden = true;
-  banner.setAttribute("aria-label", "Interrupted runs");
+  banner.setAttribute("aria-label", "Waiting for your answer");
   threadEl.before(banner);
 
   const dismissed = () => { try { return store.get("runs-dismissed", []); } catch { return []; } };
@@ -57,7 +57,7 @@
         if (data === "[DONE]") break;
         if (!data) continue;
         const j = JSON.parse(data);
-        if (j.error) throw new Error(cleanErrorText(j.error.message) || "Resume stream failed");
+        if (j.error) throw new Error(cleanErrorText(j.error.message) || "Continuation failed");
         if (j.kono?.type === "tool_round") {
           try { ChatDeadlineView.record(k, `Running tool round ${j.kono.round}: ${(j.kono.tools ?? []).map((t) => t.name).join(", ")}`, performance.now()); } catch { /* timeline is best-effort */ }
         }
@@ -73,9 +73,9 @@
       saveConv();
       banner.querySelector(`[data-run="${CSS.escape(run.runId)}"]`)?.remove();
       if (!banner.querySelector("[data-run]")) banner.hidden = true;
-      toast("Run resumed and completed");
+      toast("Continued");
     } catch (e) {
-      const message = controller?.signal.aborted || e?.name === "AbortError" ? "stopped" : (e?.message || "Resume failed");
+      const message = controller?.signal.aborted || e?.name === "AbortError" ? "stopped" : (e?.message || "Continuation failed");
       try {
         const m = conv.messages.at(-1);
         if (m?._m?.resumedRun === run.runId) { m._m.live = false; m._m.error = message; paint(thread.lastElementChild, m, conv.messages.length - 1); pinThreadToBottom(); saveConv(); }
@@ -86,17 +86,6 @@
       chatCtl = null;
       busy(false);
     }
-    if (title) title.textContent = "Interrupted run";
-  }
-
-  async function reconcileRun(run) {
-    const note = window.prompt(`Reconcile run ${run.runId.slice(0, 8)}… — what happened to the old holder? (recorded with the run)`);
-    if (!note || !note.trim()) return;
-    try {
-      await req(`/v1/chat/runs/${encodeURIComponent(run.runId)}/reconcile`, { method: "POST", body: { note: note.trim().slice(0, 300) } });
-      toast("Run reconciled as ambiguous — safe to resume now");
-      refreshRunsBanner();
-    } catch (e) { toast(String(e?.message || e), true); }
   }
 
   // Wait-for-human reattach: a run suspended on an ask_user question
@@ -104,8 +93,7 @@
   // card after a reload, even before the run counts as stale/resumable.
   // The reattach listing is GET /v1/chat/runs/:id/questions; pending
   // questions render through the same ChatQuestionGate card as the
-  // live stream. Resume stays disabled while a question is pending
-  // (the server 409s question_pending); answering enables it.
+  // live stream. Answering continues the run automatically.
   async function pendingQuestions(run) {
     if (typeof ChatQuestionGate === "undefined") return [];
     try {
@@ -130,26 +118,15 @@
         head.className = "runs-banner-head";
         const title = document.createElement("span");
         title.className = "runs-banner-title";
-        title.textContent = questions.length ? "Waiting for your answer" : "Interrupted run";
+        title.textContent = "Waiting for your answer";
         const meta = document.createElement("span");
         meta.className = "dim";
-        meta.textContent = `round ${run.toolRound ?? 0} · ${run.messageCount ?? 0} msgs · ${Math.max(0, Math.round((run.streamedTextBytes ?? 0) / 1024))} KB streamed · ${age(run.updatedAt)} ago${run.ambiguous ? " · ambiguous" : ""}`;
+        meta.textContent = `${age(run.updatedAt)} ago`;
         head.append(title, meta);
-        const actions = document.createElement("div");
-        actions.className = "runs-banner-actions";
-        const mk = (label, fn) => {
-          const b = document.createElement("button");
-          b.type = "button"; b.className = "btn q"; b.textContent = label;
-          b.addEventListener("click", fn);
-          return b;
-        };
-        const resumeBtn = mk("Resume", () => resumeRun(run, card));
-        actions.append(
-          resumeBtn,
-          mk("Reconcile", () => reconcileRun(run)),
-          mk("Dismiss", () => { dismiss(run.runId); card.remove(); if (!banner.querySelector("[data-run]")) banner.hidden = true; }),
-        );
-        card.append(head, actions);
+        // No resume-run items in chat (user Dec 15): the question
+        // card is the only surface; answering continues the run
+        // automatically, with no Resume/Reconcile/Dismiss buttons.
+        card.append(head);
         if (questions.length) {
           const host = document.createElement("div");
           host.className = "runs-banner-question";
@@ -158,15 +135,13 @@
           // gate paints/answers exactly as on the streaming message.
           const m = { role: "assistant", content: "", _m: {} };
           for (const q of questions) ChatQuestionGate.onQuestion(m, { run_id: run.runId, question: q });
-          const syncResume = () => {
+          let continued = false;
+          m._m.onQuestionSettled = () => {
+            ChatQuestionGate.paintQuestions(host, m);
             const pending = (m._m.liveQuestions ?? []).some((e) => e.state === "pending" || e.state === "sending");
-            resumeBtn.disabled = pending;
-            resumeBtn.title = pending ? "Answer the question first, then resume" : "";
-            if (!pending) title.textContent = "Interrupted run";
+            if (!pending && !continued) { continued = true; card.remove(); if (!banner.querySelector("[data-run]")) banner.hidden = true; resumeRun(run, card); }
           };
-          m._m.onQuestionSettled = () => { ChatQuestionGate.paintQuestions(host, m); syncResume(); };
           ChatQuestionGate.paintQuestions(host, m);
-          syncResume();
         }
         return card;
       }));

@@ -39,6 +39,7 @@ const PREFERENCES = Object.freeze({
   send: { label: "Send message", choices: { enter: "Enter", modifier: "Ctrl / ⌘ + Enter" }, default: "enter" },
   drafts: { label: "Save drafts on this device", hint: "Turning off removes the saved draft, not the text in the composer.", default: true },
   scroll: { label: "Follow incoming answers", hint: "Follows new content only while you are already at the bottom; scrolling up keeps your place.", default: true },
+  simplifyChat: { label: "Simplify visible chat text", hint: "Every 10 seconds, visible assistant messages that changed are sent to the AI in one batch and rewritten shorter without losing meaning. Display only — originals, copy, and history are unchanged.", default: true },
   timestamps: { label: "Show message times", hint: "For messages created after this update.", default: false },
   spellcheck: { label: "Check spelling", default: true },
   width: { label: "Reading width", choices: { narrow: "Narrow", normal: "Standard", wide: "Wide" }, default: "normal" },
