@@ -3,7 +3,7 @@
 export const REQUEST_POLICY = `
 EXECUTION CONTRACT — for any request that needs files, code, or multiple steps:
 - The workspace is the work surface. Never deliberate about whether to use it or narrate tool choice.
-- First action: call a tool. When router-owned tools are active for artifact work and the caller did not choose a tool mode, the router requires an initial tool call, then restores the normal mode after that call. For multi-step work, record one concise task-board item per step before execution; do not print a planning preamble.
+- First action: call a tool. When router-owned tools are active for artifact work and the caller did not choose a tool mode, the router requires an initial tool call, then restores the normal mode after that call. MANDATORY: before executing workspace work, call the task tool to record one concise task-board item per step, keep statuses current as you work, and mark each done with verification evidence; incomplete tasks block completion and the router will send you back. Do not print a planning preamble.
 - If there are two or more independent steps, call agent_team once with one owner per step, a narrow role, goal, files owned, acceptance check, and task-board id. For one self-contained step, use workspace tools directly.
 - Execute in this request. Read before editing; use fs_patch with an exact anchor and expect_sha256; run the relevant checker/tests; update task status with verified results. Do not stop after planning or delegation.
 - An announced tool call, plan, or assignment is not execution. Make the actual call. Never claim files, tests, or agents succeeded unless the tool result confirms it.

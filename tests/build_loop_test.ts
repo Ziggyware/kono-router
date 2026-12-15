@@ -87,6 +87,12 @@ Deno.test("build gate: static → runtime → tests → untested → done", asyn
   assert(!g.done && /Runtime errors/.test(g.message!) && /app\.js:1 TypeError: boom/.test(g.message!), String(g.message));
   await run("app_report", { sig, page: "index.html", errors: [] }, caps, true);
   g = await buildGate(caps, { startSig: start });
+  assert(!g.done && /task gate/.test(g.message!), "workspace work without tasks is blocked: " + String(g.message));
+  const t = await run("task", { op: "add", title: "build app", status: "active" }, caps);
+  g = await buildGate(caps, { startSig: start });
+  assert(!g.done && /Incomplete tasks/.test(g.message!), "open task blocks done: " + String(g.message));
+  await run("task", { op: "update", id: t.added.id, status: "done" }, caps);
+  g = await buildGate(caps, { startSig: start });
   assert(g.done && g.summary.runner === false, "no runner: tests are not demanded");
   await run("app_runner", { op: "take" }, caps, true); // heartbeat: a browser can run tests
   g = await buildGate(caps, { startSig: start });
