@@ -235,3 +235,5 @@ button, select, input { height:28px; font-size:12px; vertical-align:middle; }
 button { letter-spacing:.01em; }
 .pixel-debug, details:has(> summary) { }
 #wsp-tree, #wsp-insp, .wsp-editor { display:block !important; }
+#wsp { display:flex !important; flex-direction:column; height:100%; }
+#wsp-tree, #wsp-insp { flex:1; min-height:200px; }
