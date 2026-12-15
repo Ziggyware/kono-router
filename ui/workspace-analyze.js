@@ -336,20 +336,22 @@ async function wspAskApply() {
   } catch (e) { toast(`${ask.kind} failed: ${e.message}`, true); }
 }
 function wspDelete(path) {
-  if (!path) return;
+  if (!path) { toast("select a file to delete", true); return; }
   const files = path.endsWith("/") ? wsFiles.filter((f) => f.path.startsWith(path)) : wsFiles.filter((f) => f.path === path);
-  if (!files.length) return;
+  if (!files.length) { toast(`nothing to delete at ${path} — refreshing file list`, true); wsRefresh(true); return; }
   confirmDialog(`Delete ${path}${files.length > 1 ? ` (${files.length} files)` : ""}? This cannot be undone.`, async () => {
     try {
-      for (let i = 0; i < files.length; i += 16) {
-        const d = await req("/v1/tools/execute", { method: "POST", admin: true, body: { calls: files.slice(i, i + 16).map((f) => ({ name: "fs_delete", arguments: { path: f.path } })) } });
-        const bad = (d.results ?? []).find((r) => !r.ok);
-        if (bad) throw new Error(bad.error || bad.code || "fs_delete failed");
-      }
-      if (wsp.editing && files.some((f) => f.path === wsp.editing)) { wsp.editing = null; wsp.dirty = false; }
+      // Same wsExec path as save/rename (single-call execute + error unwrap);
+      // the old raw batched req() silently diverged from that contract.
+      for (const f of files) await wsExec("fs_delete", { path: f.path });
+      for (const f of files) wsp.cache.delete(f.path);
+      if (wsp.editing && files.some((f) => f.path === wsp.editing)) { wsp.editing = null; wsp.dirty = false; wsp.buffer = null; }
+      if (wsp.entry && files.some((f) => f.path === wsp.entry)) wsp.entry = "";
       wsp.sel = null;
+      wspSave();
       await wsRefresh(true);
       wspInspect();
+      toast(`deleted ${path}`);
     } catch (e) { toast("delete failed: " + e.message, true); wsRefresh(true); }
   }, "Delete");
 }

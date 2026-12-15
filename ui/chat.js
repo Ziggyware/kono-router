@@ -71,8 +71,19 @@ function confirmDialog(msg, ok, label = "Clear all") {
   $("#dconfirm-msg").textContent = msg;
   $("#dconfirm-ok").textContent = label;
   const d = $("#dconfirm");
+  // returnValue persists across opens: a stale "ok" from an earlier dialog
+  // (or an Esc that leaves it set) must never fire this callback, and a
+  // still-open dialog makes showModal() throw, silently eating the action
+  // (this ate file deletes). Reset, close any open instance, wire explicit
+  // button handlers instead of relying on form-method=dialog values alone.
+  if (d.open) d.close("cancel");
+  d.returnValue = "";
+  let settled = false;
+  const finish = (value) => { if (settled) return; settled = true; if (value === "ok") ok(); };
+  $("#dconfirm-ok").onclick = (e) => { e.preventDefault(); d.close("ok"); };
+  d.querySelector('button[value="cancel"]').onclick = (e) => { e.preventDefault(); d.close("cancel"); };
+  d.addEventListener("close", () => finish(d.returnValue), { once: true });
   d.showModal();
-  d.addEventListener("close", () => { if (d.returnValue === "ok") ok(); }, { once: true });
 }
 function openChangelog() {
   const pre = $("#changelog-content"); pre.textContent = "Loading…";

@@ -41,7 +41,7 @@ hr { border:0; border-top:1px solid var(--line); }
 .composer { background:var(--panel); border-top:1px solid var(--line); }
 textarea#cinput { line-height:1.55; }
 #csend { background:var(--acc) !important; color:#050607 !important; border:1px solid var(--acc) !important; font-weight:700; }
-#csend:hover { background:#a5f3ae !important; }
+#csend:hover { filter:brightness(1.12); }
 #csend svg { stroke:#050607; fill:#050607; }
 #cli-context-line { display:flex; align-items:center; gap:8px; font-size:11px; color:var(--dim); margin-bottom:6px; }
 .ctx-bar { flex:1; height:4px; background:var(--line); }
@@ -178,12 +178,12 @@ header, .topbar { border-bottom:1px solid var(--line); }
 #cli-hyper { font-size:11px; margin-bottom:4px; white-space:nowrap; overflow:hidden; }
 #cli-hyper .d{color:var(--dim)} #cli-hyper .g{color:var(--acc)} #cli-hyper .o{color:var(--orange)} #cli-hyper .r{color:var(--red)} #cli-hyper .v{color:var(--purple)}
 /* Reviewed-spec design: navy, square, regular weight, dense, useful only */
-body { background:#0a1120 !important; font-family:system-ui,sans-serif !important; font-size:12.5px; font-weight:400; }
+body { background:var(--ui-bg) !important; color:var(--ui-text) !important; font-family:system-ui,sans-serif !important; font-size:12.5px; font-weight:400; }
 * { border-radius:0 !important; font-weight:400 !important; }
 #thread .msg.u { color:#93c5fd; border-left:2px solid #3b82f6; }
 #thread .msg.a { color:#f5f0e8; border-left:2px solid #34d399; }
 #thread .msg.t { color:#c4b5fd; border-left:2px solid #8b5cf6; font-size:11.5px; }
-.composer { background:#0d1526; border-top:1px solid #1e3a5f; }
+.composer { background:var(--ui-surface); border-top:1px solid var(--ui-border); }
 /* No rainbow, no hover hiding */
 #thread .msg.u, #thread .msg.a, #thread .msg.t { color:#e6edf3 !important; border-left:0 !important; }
 #thread .msg, #thread .msg:hover, #thread .msg button { opacity:1 !important; visibility:visible !important; }
@@ -195,33 +195,33 @@ body { background:#0a1120 !important; font-family:system-ui,sans-serif !importan
 .tv-tab { display:block; width:100%; padding:2px 6px; border:0; background:none; color:#8b949e; font-size:11px; text-align:left; cursor:pointer; }
 [data-text-view="expanded"] .tv-title { display:none; }
 #thread .msg.pinned { background:rgba(59,130,246,.08); }
-#thread .tasks, [class*="task-panel"] { position:sticky; bottom:0; background:#0d1526; z-index:5; }
+#thread .tasks, [class*="task-panel"] { position:sticky; bottom:0; background:var(--ui-surface); z-index:5; }
 #thread { max-width:none !important; width:100% !important; }
 #thread .msg::before { content:none !important; }
 .message-copy { display:inline-block !important; opacity:1 !important; background:none; border:0; }
 .message-copy svg { width:14px; height:14px; }
-textarea, input, select, button { background:#0d1526 !important; color:#e6edf3 !important; border:1px solid #1e3a5f !important; }
-#csend { background:#22c55e !important; color:#052e16 !important; }
+textarea, input, select, button { background:var(--ui-surface) !important; color:var(--ui-text) !important; border:1px solid var(--ui-border) !important; }
+#csend { background:var(--ui-accent) !important; color:var(--ui-accent-text) !important; }
 .composer { position:sticky; bottom:0; }
-body, main, section, header, footer, .panel, .card, .view { background:#0a1120 !important; color:#e6edf3 !important; }
+body, main, section, header, footer, .panel, .card, .view { background:var(--ui-bg) !important; color:var(--ui-text) !important; }
 #send-hint { display:none !important; }
 #ws-pill { display:none !important; }
-header, .topbar, nav { background:#0a1120 !important; color:#e6edf3 !important; }
-header *, .topbar * { color:#e6edf3 !important; }
+header, .topbar, nav { background:var(--ui-bg) !important; color:var(--ui-text) !important; }
+header *, .topbar * { color:var(--ui-text) !important; }
 * { background-color:transparent; }
-html, body { background:#0a1120 !important; }
+html, body { background:var(--ui-bg) !important; }
 textarea { resize:vertical; }
 [aria-label*="Expand editor"] { display:none !important; }
-.chat-topbar-title, .chat-topbar { background:#0a1120 !important; color:#e6edf3 !important; }
+.chat-topbar-title, .chat-topbar { background:var(--ui-bg) !important; color:var(--ui-text) !important; }
 #cexpand { display:none !important; }
 #cli-transmission:empty { display:none !important; }
-[class] { background-color:#0a1120 !important; }
+[class]:not(.wsp-ed):not(.wsp-ed *) { background-color:var(--ui-bg) !important; }
 #ws-pill { display:inline-flex !important; }
 #ws-pill-txt { display:none !important; }
-.composer, .composer *, [class*="composer"] { background-color:#0a1120 !important; }
+.composer, .composer *, [class*="composer"] { background-color:var(--ui-surface) !important; }
 .chat-topbar, #thread, .composer { max-width:1100px; margin-left:auto; margin-right:auto; width:100%; }
 .chat-topbar { display:flex !important; max-width:1100px !important; margin:0 auto !important; }
-#csend, #csend * { background:#22c55e !important; color:#052e16 !important; }
+#csend, #csend * { background:var(--ui-accent) !important; color:var(--ui-accent-text) !important; }
 #ws-pill { display:none !important; }
 .chat-topbar { padding-left:16px !important; padding-right:16px !important; box-sizing:border-box; }
 #wsp button, .wsp button { height:28px; padding:0 10px; font-size:12px; border-radius:0; }
@@ -303,7 +303,7 @@ input[type="checkbox"], input[type="radio"] { width:auto !important; height:auto
 .trx-bar input, .trx-bar select { min-width:0; }
 /* Settings: nav must not overlap headings; rows wrap, controls clip-free */
 .side .sheet-b { display:flex; flex-direction:column; gap:10px; }
-.settings-nav { position:sticky; top:-16px; z-index:6; background:#0a1120 !important; margin:0; flex:none; }
+.settings-nav { position:sticky; top:-16px; z-index:6; background:var(--ui-bg) !important; margin:0; flex:none; }
 .settings-nav button { height:32px; }
 .setgroup { margin:0 !important; scroll-margin-top:64px; flex:none; }
 .setrow { flex-wrap:wrap; }
@@ -342,7 +342,7 @@ input[type="checkbox"], input[type="radio"] { width:auto !important; height:auto
 #wsp-ed .wi-hl .hl-type { color:#7fb5e8 !important; }
 #wsp-ed .wi-gutter-bg { background:#0a1120 !important; }
 /* History rail: light-theme --fg is dark; navy shell needs light text. */
-#chat-rail { background:#0a1120 !important; color:#e6edf3 !important; }
+#chat-rail { background:var(--ui-surface) !important; color:var(--ui-text) !important; }
 #chat-rail .chat-rail-head, #chat-rail .chat-rail-head b, #chat-rail .chat-rail-item, #chat-rail .chat-rail-item span { color:#e6edf3 !important; }
 #chat-rail .chat-rail-item small, #chat-rail .chat-rail-empty { color:#8b949e !important; }
 /* Preview: never blank white. */
@@ -351,7 +351,7 @@ input[type="checkbox"], input[type="radio"] { width:auto !important; height:auto
 /* Console eval row: own layer, controls fit the row, body scrolls under it. */
 #wsp-con { flex:none; min-height:0; }
 #wsp-con-b { min-height:0; overflow:auto; }
-.wsp-repl { position:relative; z-index:2; flex:none; background:#0a1120 !important; min-height:34px; box-sizing:border-box; }
+.wsp-repl { position:relative; z-index:2; flex:none; background:var(--ui-surface) !important; min-height:34px; box-sizing:border-box; }
 .wsp-repl input { height:24px !important; min-width:0; background:transparent !important; color:#e6edf3 !important; border:0 !important; }
 .wsp-repl button { height:24px !important; flex:none; }
 /* Agent tab focus flash (desktop chat panel acknowledgement) */
@@ -365,7 +365,7 @@ input[type="checkbox"], input[type="radio"] { width:auto !important; height:auto
 /* Custom model dropdown (datalist replaced) */
 .cmodel-wrap { position:relative; }
 #cmodel-toggle { height:28px; padding:0 6px; flex:none; }
-.cmodel-menu { position:absolute; bottom:calc(100% + 6px); left:0; z-index:80; width:300px; max-width:80vw; max-height:320px; overflow:auto; background:#0d1526 !important; border:1px solid #1e3a5f; padding:4px; }
+.cmodel-menu { position:absolute; bottom:calc(100% + 6px); left:0; z-index:80; width:300px; max-width:80vw; max-height:320px; overflow:auto; background:var(--ui-raised) !important; border:1px solid var(--ui-border); padding:4px; }
 .cmodel-menu[hidden] { display:none !important; }
 .cmodel-option { display:flex !important; align-items:center; justify-content:space-between; gap:10px; width:100%; height:auto !important; min-height:30px; padding:5px 8px; background:transparent !important; border:0 !important; color:#e6edf3 !important; text-align:left; }
 .cmodel-option span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; background:transparent !important; }
@@ -415,18 +415,21 @@ input[type="checkbox"], input[type="radio"] { width:auto !important; height:auto
 /* ===== Interface themes (Settings > Appearance > Interface theme) =====
    Navy square is the default and matches the prior hardcoded palette.
    Variables drive the blanket surface rules below so every panel follows. */
-:root, :root[data-ui-theme="navy"] { --ui-bg:#0a1120; --ui-surface:#0d1526; --ui-text:#e6edf3; --ui-muted:#8b949e; --ui-border:#1e3a5f; --ui-accent:#7ee787; }
-:root[data-ui-theme="midnight"] { --ui-bg:#070812; --ui-surface:#0e1024; --ui-text:#e4e6ff; --ui-muted:#9aa0c7; --ui-border:#2a2f5c; --ui-accent:#8b9cff; }
-:root[data-ui-theme="ocean"] { --ui-bg:#04161d; --ui-surface:#08222c; --ui-text:#dff6fa; --ui-muted:#8fb8c2; --ui-border:#134a5a; --ui-accent:#3fd4e8; }
-:root[data-ui-theme="violet"] { --ui-bg:#12081f; --ui-surface:#1c0f30; --ui-text:#f0e6ff; --ui-muted:#b49fd6; --ui-border:#3d2566; --ui-accent:#c792ff; }
-:root[data-ui-theme="forest"] { --ui-bg:#07140d; --ui-surface:#0c2015; --ui-text:#e2f5e8; --ui-muted:#93b8a1; --ui-border:#1d4a30; --ui-accent:#4ade80; }
-:root[data-ui-theme="ember"] { --ui-bg:#17100b; --ui-surface:#221811; --ui-text:#f7ead9; --ui-muted:#c2a98d; --ui-border:#54371f; --ui-accent:#ffa657; }
-:root[data-ui-theme="rose"] { --ui-bg:#1a0a14; --ui-surface:#28101f; --ui-text:#ffe6f2; --ui-muted:#cf9db8; --ui-border:#5c2747; --ui-accent:#ff7eb6; }
-:root[data-ui-theme="slate"] { --ui-bg:#0d1319; --ui-surface:#151e28; --ui-text:#e6eef6; --ui-muted:#97a8ba; --ui-border:#2c3e52; --ui-accent:#7fc4ff; }
-:root[data-ui-theme="graphite"] { --ui-bg:#101112; --ui-surface:#191b1d; --ui-text:#f0f0f0; --ui-muted:#a8a8a8; --ui-border:#383b3e; --ui-accent:#e8e8e8; }
-:root[data-ui-theme="contrast"] { --ui-bg:#000000; --ui-surface:#0a0a0a; --ui-text:#ffffff; --ui-muted:#d8d8d8; --ui-border:#ffffff; --ui-accent:#ffff00; }
-:root[data-ui-theme="solar"] { --ui-bg:#fdf6e3; --ui-surface:#f5ead0; --ui-text:#3a2f1a; --ui-muted:#7a6a4a; --ui-border:#d8c49a; --ui-accent:#b58900; }
-:root[data-ui-theme="paper"] { --ui-bg:#f7f5f0; --ui-surface:#ffffff; --ui-text:#22252a; --ui-muted:#6b7280; --ui-border:#d9d4c8; --ui-accent:#2563eb; }
+/* Professional palettes: coherent bg < surface < raised steps, borders a
+   half-step above surface, muted text readable on both, one accent with a
+   matched on-accent text color. No pure white/black blocks anywhere. */
+:root, :root[data-ui-theme="navy"] { --ui-bg:#0b1220; --ui-surface:#101a2c; --ui-raised:#16233a; --ui-text:#e3eaf4; --ui-muted:#93a4bb; --ui-border:#22354f; --ui-accent:#4cc38a; --ui-accent-text:#07130c; }
+:root[data-ui-theme="midnight"] { --ui-bg:#0a0c1a; --ui-surface:#11142a; --ui-raised:#181c3a; --ui-text:#e6e8fa; --ui-muted:#9aa1c9; --ui-border:#272c52; --ui-accent:#8b9cff; --ui-accent-text:#0a0d24; }
+:root[data-ui-theme="ocean"] { --ui-bg:#06181f; --ui-surface:#0a232e; --ui-raised:#0f3040; --ui-text:#e0f2f5; --ui-muted:#8fb4bd; --ui-border:#17414f; --ui-accent:#38c6d9; --ui-accent-text:#04222a; }
+:root[data-ui-theme="violet"] { --ui-bg:#130b22; --ui-surface:#1c1233; --ui-raised:#261a45; --ui-text:#f0e9fc; --ui-muted:#b3a1d4; --ui-border:#38265e; --ui-accent:#b388ff; --ui-accent-text:#1c0f38; }
+:root[data-ui-theme="forest"] { --ui-bg:#0a1710; --ui-surface:#102218; --ui-raised:#17301f; --ui-text:#e4f3e8; --ui-muted:#96b8a2; --ui-border:#22452e; --ui-accent:#52c273; --ui-accent-text:#07170c; }
+:root[data-ui-theme="ember"] { --ui-bg:#191008; --ui-surface:#241710; --ui-raised:#312016; --ui-text:#f7ecdc; --ui-muted:#c4ab8d; --ui-border:#4a3320; --ui-accent:#f2994a; --ui-accent-text:#241203; }
+:root[data-ui-theme="rose"] { --ui-bg:#1c0d16; --ui-surface:#291422; --ui-raised:#371c2f; --ui-text:#fce9f2; --ui-muted:#c9a3b8; --ui-border:#4e2a3f; --ui-accent:#f278a8; --ui-accent-text:#2a0a18; }
+:root[data-ui-theme="slate"] { --ui-bg:#0f151c; --ui-surface:#161f28; --ui-raised:#1e2a36; --ui-text:#e7eef5; --ui-muted:#9db0c0; --ui-border:#2b3d4e; --ui-accent:#6cb2e8; --ui-accent-text:#081826; }
+:root[data-ui-theme="graphite"] { --ui-bg:#121314; --ui-surface:#1a1c1e; --ui-raised:#232628; --ui-text:#eceeed; --ui-muted:#a7aba8; --ui-border:#33373a; --ui-accent:#c9d1d9; --ui-accent-text:#14181c; }
+:root[data-ui-theme="contrast"] { --ui-bg:#0b0b0d; --ui-surface:#151518; --ui-raised:#1f1f24; --ui-text:#f4f4ef; --ui-muted:#cfcfc8; --ui-border:#8a8a84; --ui-accent:#ffd60a; --ui-accent-text:#1a1602; }
+:root[data-ui-theme="solar"] { --ui-bg:#f4ecd9; --ui-surface:#faf4e3; --ui-raised:#fffaf0; --ui-text:#3d3423; --ui-muted:#7d7052; --ui-border:#ddd0ae; --ui-accent:#a97b0f; --ui-accent-text:#fffaf0; }
+:root[data-ui-theme="paper"] { --ui-bg:#f1ede3; --ui-surface:#f8f5ec; --ui-raised:#fdfbf5; --ui-text:#2c3038; --ui-muted:#716c5f; --ui-border:#d8d0bd; --ui-accent:#2f5fb3; --ui-accent-text:#f4f8ff; }
 :root[data-ui-theme] {
   --bg:var(--ui-bg); --bg-2:var(--ui-surface); --bg-3:var(--ui-surface);
   --panel:var(--ui-surface); --fg:var(--ui-text); --text:var(--ui-text);
@@ -437,12 +440,12 @@ input[type="checkbox"], input[type="radio"] { width:auto !important; height:auto
 html[data-ui-theme], html[data-ui-theme] body, html[data-ui-theme] main,
 html[data-ui-theme] section, html[data-ui-theme] header, html[data-ui-theme] footer,
 html[data-ui-theme] nav, html[data-ui-theme] .view, html[data-ui-theme] .panel,
-html[data-ui-theme] .card, html[data-ui-theme] [class] {
+html[data-ui-theme] .card, html[data-ui-theme] [class]:not(.wsp-ed):not(.wsp-ed *) {
   background-color:var(--ui-bg) !important; color:var(--ui-text) !important;
 }
-html[data-ui-theme] textarea, html[data-ui-theme] input, html[data-ui-theme] select,
-html[data-ui-theme] button, html[data-ui-theme] .composer, html[data-ui-theme] .cmodel-menu {
-  background-color:var(--ui-surface) !important; color:var(--ui-text) !important;
+html[data-ui-theme] textarea:not(.wsp-ed *), html[data-ui-theme] input:not(.wsp-ed *), html[data-ui-theme] select:not(.wsp-ed *),
+html[data-ui-theme] button:not(.wsp-ed *), html[data-ui-theme] .composer, html[data-ui-theme] .cmodel-menu {
+  background-color:var(--ui-raised) !important; color:var(--ui-text) !important;
   border-color:var(--ui-border) !important;
 }
 html[data-ui-theme] #thread .msg.u, html[data-ui-theme] #thread .msg.a, html[data-ui-theme] #thread .msg.t,
@@ -455,7 +458,7 @@ html[data-ui-theme] .wsp-repl, html[data-ui-theme] #wsp-empty { background-color
 html[data-ui-theme] .cmodel-option:hover, html[data-ui-theme] .cmodel-option[aria-selected="true"] {
   background-color:var(--ui-border) !important;
 }
-html[data-ui-theme] #csend { background-color:var(--ui-accent) !important; border-color:var(--ui-accent) !important; }
+html[data-ui-theme] #csend, html[data-ui-theme] #csend * { background:var(--ui-accent) !important; color:var(--ui-accent-text) !important; border-color:var(--ui-accent) !important; }
 
 /* ===== Editor themes (Settings > Code editor > Editor color scheme) =====
    Separate assortment; palettes set --editor-* on #wsp-ed and the generic
@@ -483,3 +486,71 @@ html[data-ui-theme] #csend { background-color:var(--ui-accent) !important; borde
 :root[data-editor-theme] #wsp-ed .wi-hl .hl-comm { color:var(--editor-comment, #8b949e) !important; }
 :root[data-editor-theme] #wsp-ed .wi-hl .hl-fn { color:var(--editor-fn, #e5d283) !important; }
 :root[data-editor-theme] #wsp-ed .wi-hl .hl-type { color:var(--editor-type, var(--editor-fn, #7fb5e8)) !important; }
+
+/* ===== delete/theme/row batch 2026-12-14 ===== */
+/* File rows: "#wsp-tree *{margin:0!important}" above killed .sz's
+   margin-left:auto, so size + ⋯ hugged the filename. Restore: size
+   right-aligned, ⋯ pinned to the right edge of the row. */
+#wsp-tree .tr { padding-right:2px !important; box-sizing:border-box; }
+#wsp-tree .tr .nm { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+#wsp-tree .tr .sz { margin-left:auto !important; padding-left:8px; text-align:right; flex:none; font-variant-numeric:tabular-nums; }
+#wsp-tree .tr .tr-more { margin-left:2px !important; flex:none; }
+/* Size unit letter colored by unit: B grey, K dark grey, M red. */
+#wsp-tree .tr .sz .sz-u-b { color:#8b949e !important; }
+#wsp-tree .tr .sz .sz-u-k { color:#4b5563 !important; }
+#wsp-tree .tr .sz .sz-u-m { color:#f85149 !important; }
+/* Editor theme must visibly apply to the whole editor pane, not only the
+   highlight layer: the interface blanket rules painted #wsp-ed and its
+   wrappers with the interface background (Dracula under Paper stayed
+   light around the code). Editor palette wins on every editor surface;
+   classic/no palette falls back to the interface colors. */
+:root[data-editor-theme] #wsp-ed,
+:root[data-editor-theme] #wsp-ed .wi-hl-wrap,
+:root[data-editor-theme] #wsp-ed .wi-acts,
+:root[data-editor-theme] #wsp-ed .wsp-symbar,
+:root[data-editor-theme] #wsp-ed textarea.wi-ed:not(.hl) {
+  background-color:var(--editor-bg, var(--ui-bg, #0a1120)) !important;
+  color:var(--editor-fg, var(--ui-text, #e6edf3)) !important;
+}
+:root[data-editor-theme] #wsp-ed .wi-hl, :root[data-editor-theme] #wsp-ed .wi-line-mirror,
+:root[data-editor-theme] #wsp-ed .wi-gutter-bg {
+  background:var(--editor-bg, var(--ui-bg, #0a1120)) !important;
+  color:var(--editor-fg, var(--ui-text, #e6edf3)) !important;
+}
+/* Confirm dialog (delete etc.): always on top, square, readable. */
+#dconfirm { z-index:200; border-radius:0; background:var(--ui-surface, #0d1526); color:var(--ui-text, #e6edf3); }
+#dconfirm::backdrop { background:rgba(3,4,6,.62); }
+
+/* Theme decoupling: editor palette is scoped to #wsp-ed only and never
+   recolors the app; interface blanket rules above exclude the editor
+   subtree. Only the explicit follow-app editor choices (vscode/classic,
+   which define no --editor-* palette) track the interface. */
+:root[data-editor-theme]:not([data-editor-theme="classic"]) #wsp-ed {
+  --bg:var(--editor-bg, #0a1120); --bg-2:var(--editor-bg, #0a1120);
+  --fg:var(--editor-fg, #e6edf3); --text:var(--editor-fg, #e6edf3);
+}
+
+/* Combobox/select text clipped vertically: dashboard padding 8px block +
+   13px/1.45 font inside the uniform 28px border-box height left a 10px
+   content box. Selects (and single-line inputs) get a real line box. */
+select:not([multiple]) {
+  height:auto !important; min-height:32px; box-sizing:border-box;
+  padding:4px 28px 4px 9px !important; line-height:1.35 !important;
+  font-size:13px; vertical-align:middle;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]) {
+  min-height:32px; box-sizing:border-box; padding-top:4px !important;
+  padding-bottom:4px !important; line-height:1.35 !important;
+}
+#wsp select:not([multiple]) { min-height:26px; padding:2px 22px 2px 8px !important; font-size:12px; }
+
+/* Settings must not cover/hide the UI while adjusting themes: narrow
+   right-docked panel, app + editor stay visible beside it for live
+   preview (preference changes already apply on change). */
+.side { width:min(440px, 92vw) !important; background:var(--ui-surface) !important; }
+@media (min-width:861px) {
+  .side { width:min(460px, 46vw) !important; }
+  .side .sheet-b { display:flex !important; flex-direction:column; }
+}
+@media (max-width:600px) { .side { width:min(420px, 88vw) !important; } }
+#scrim { background:rgba(3,4,6,.18) !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }

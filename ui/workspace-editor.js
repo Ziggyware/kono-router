@@ -32,6 +32,12 @@ function wspRows() {
   return rows;
 }
 const wspSize = (b) => b >= 1048576 ? (b / 1048576).toFixed(1) + "M" : b >= 1024 ? (b / 1024).toFixed(1) + "k" : b + "B";
+// Tree size with the unit letter in its own span, colored by unit
+// (B grey, K dark grey, M red) via .sz-u-* in cli.css.
+const wspSizeHTML = (b) => {
+  const t = wspSize(b), unit = t.slice(-1).toUpperCase();
+  return `${esc(t.slice(0, -1))}<span class="sz-u sz-u-${unit.toLowerCase()}">${unit}</span>`;
+};
 function wspRenderTree() {
   const tree = $("#wsp-tree");
   if (!tree) return;
@@ -39,7 +45,7 @@ function wspRenderTree() {
   wsp.rows = rows;
   const entry = wspEntry();
   const icon = (r) => globalThis.wspKit?.fileIcon?.(r) ?? (r.dir ? "📁" : "·");
-  tree.innerHTML = rows.length ? rows.map((r) => `<button type="button" class="tr${r.dir ? " dir" : ""}${wsp.flash.has(r.path) ? " flash" : ""}${wsp.editing === r.path ? " open-file" : ""}" role="treeitem" tabindex="-1" style="--d:${r.d}" data-p="${esc(r.path)}" aria-level="${r.d + 1}" aria-selected="${wsp.sel === r.path}"${r.dir ? ` aria-expanded="${r.open}"` : ""}><span class="tw">${r.dir ? (r.open ? "▾" : "▸") : ""}</span>${icon(r)}<span class="nm">${esc(r.name)}${r.dir ? "/" : ""}</span>${!r.dir && r.path === entry ? `<span class="en" title="entry point">★</span>` : ""}<span class="sz">${r.dir ? (r.n || "") : wspSize(r.f.bytes)}</span><span class="tr-more" data-file-menu="${esc(r.path)}" role="button" aria-label="Actions for ${esc(r.name)}" title="File actions">⋯</span></button>`).join("")
+  tree.innerHTML = rows.length ? rows.map((r) => `<button type="button" class="tr${r.dir ? " dir" : ""}${wsp.flash.has(r.path) ? " flash" : ""}${wsp.editing === r.path ? " open-file" : ""}" role="treeitem" tabindex="-1" style="--d:${r.d}" data-p="${esc(r.path)}" aria-level="${r.d + 1}" aria-selected="${wsp.sel === r.path}"${r.dir ? ` aria-expanded="${r.open}"` : ""}><span class="tw">${r.dir ? (r.open ? "▾" : "▸") : ""}</span>${icon(r)}<span class="nm">${esc(r.name)}${r.dir ? "/" : ""}</span>${!r.dir && r.path === entry ? `<span class="en" title="entry point">★</span>` : ""}<span class="sz">${r.dir ? (r.n || "") : wspSizeHTML(r.f.bytes)}</span><span class="tr-more" data-file-menu="${esc(r.path)}" role="button" aria-label="Actions for ${esc(r.name)}" title="File actions">⋯</span></button>`).join("")
     : (globalThis.wspKit?.treeEmptyHTML?.() ?? `<div class="wi-hint">empty — create a file below, or ask the chat to build something.</div>`);
   wsp.flash.clear();
 }
