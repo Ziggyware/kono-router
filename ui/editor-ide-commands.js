@@ -8,7 +8,7 @@ function editorIdeCommands(ctx) {
   const bookmarks = ctx.bookmarks, extraCursors = ctx.extraCursors, column = ctx.column;
 const s = ed.selectionStart, e = ed.selectionEnd, v = ed.value, sel = v.slice(s, e);
 
-const ide2 = globalThis.editorIde2Core, cg = globalThis.editorCodegenCore, cx = globalThis.editorComplexCore;
+const ide2 = globalThis.editorIde2Core, cg = globalThis.editorCodegenCore, cx = globalThis.editorComplexCore, ide3 = globalThis.editorIde3Core;
 const escHtml = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const report = (title, rows) => {
   const p = offsetToXY(s);
@@ -124,6 +124,19 @@ const complexItems = !cx ? [] : [
   ["Complex app: permission matrix", true, () => insertGen((t) => cx.cgPermissionMatrix(t), "admin *\neditor read write\nviewer read")],
 ];
 
+const ide3Items = !ide3 ? [] : [
+  ...ide3.IDE3_CATALOG.ide.map(([label, fn, mode]) => [label, true, () =>
+    mode === "report" ? report(label.replace(/^IDE: /, ""), ide3[fn](sel || v)) : transformSel((t) => ide3[fn](t))]),
+  ["IDE: Test selection as regex on buffer", !!sel, () => report("Regex matches", ide3.ide3RegexTest(sel, v))],
+  ...ide3.IDE3_CATALOG.fix.map(([label, id]) => [label, true, () => {
+    const r = ide3.ide3Fix(sel || v, id);
+    if (!r.changed) { globalThis.toast?.("no change: " + label); return; }
+    if (sel) replaceAll(v.slice(0, s) + r.text + v.slice(e), s); else applyResult(r);
+  }]),
+  ...ide3.IDE3_CATALOG.gen.map(([label, id]) => [label, true, () =>
+    insertGen((t) => ide3.ide3Gen(id, t), "Item\nname string\nprice number")]),
+];
+
 const lineRange = () => { const ls = v.lastIndexOf("\n", s - 1) + 1; let le = v.indexOf("\n", e); if (le < 0) le = v.length; return { ls, le }; };
 return [
   ["Add next occurrence as cursor (Ctrl+D)", true, () => addNextOccurrence()],
@@ -172,7 +185,7 @@ return [
   ["Reset editor font size (Ctrl+0)", true, () => zoomFont(0)],
   ["Clear extra cursors (Esc)", extraCursors.length > 0 || !!column, () => clearMulti()],
   ...core.ideQuickFixes(v, s).map((f) => [`Quick fix: ${f.label}`, true, () => applyResult(f.result)]),
-  ...ide2Items, ...fixItems, ...complexItems,
+  ...ide2Items, ...fixItems, ...complexItems, ...ide3Items,
   ...(lineRange() ? [] : []),
 ];
 }

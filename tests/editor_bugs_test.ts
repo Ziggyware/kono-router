@@ -90,9 +90,19 @@ Deno.test("editor bugs: overlay geometry is pinned identically on all three laye
   const css = await readFile("ui/editor.css", "utf8");
   const rule = css.match(/#wsp-ed textarea\.wi-ed, #wsp-ed pre\.wi-hl, #wsp-ed pre\.wi-line-mirror \{([^}]*)\}/);
   assert(rule, "geometry rule present");
-  for (const decl of ["letter-spacing:var(--editor-letter-spacing, normal)", "font-variant-ligatures:none", "font-kerning:none", "text-rendering:auto"]) {
+  for (const decl of ["letter-spacing:var(--editor-letter-spacing, normal)", "font-variant-ligatures:none", "font-kerning:none", "text-rendering:auto", "font-family:var(--editor-font-family, var(--mono))", "font-weight:400", "font-style:normal", "padding:4px 4px", "box-sizing:border-box", "tab-size:var(--editor-tab-size, 2)"]) {
     assert(rule[1].includes(decl), `geometry rule pins ${decl}`);
   }
+  // Caret alignment regressions: the highlight client box must reserve
+  // the same scrollbar gutter as the textarea (else wrap columns and
+  // max horizontal scroll diverge), and token spans must never change
+  // advance width (hljs bold/italic shifted glyphs off the caret grid).
+  assert(css.includes("#wsp-ed textarea.wi-ed, #wsp-ed pre.wi-hl { scrollbar-gutter:stable;"), "stable scrollbar gutter on both layers");
+  assert(/#wsp-ed \.wi-hl span \{[^}]*font-weight:400 !important; font-style:normal !important;/.test(css), "token spans keep regular advance width");
+  const ide = await readFile("ui/editor-ide.js", "utf8");
+  assert(ide.includes('wrap.style.setProperty("--editor-font-size"'), "zoom drives the shared font-size variable");
+  assert(!ide.includes("el.style.fontSize"), "zoom never sets per-layer inline font size");
+  assert(ide.includes("editorGlyphXY(wrap, ed, offset)"), "extra carets positioned from glyph rects, not char math");
   const workspace = await readFile("ui/workspace.css", "utf8");
   assert(workspace.includes("#wsp-ed .wi-hl-wrap textarea.wi-ed"), "mobile font rules outrank the later semantic rule");
   assert(workspace.includes(".wi-hl-wrap.wrap .wi-hl { overflow-y: scroll; scrollbar-width: thin; }"), "wrap-mode highlight reserves the same scrollbar width");

@@ -131,7 +131,7 @@ export function siblingEmbedCandidates(hostname: string | undefined): string[] {
   const parent = host.slice(dot + 1);
   if (!parent.includes(".")) return [];
   const names = label === "kono-router"
-    ? ["kono-embeddings", "kono-router-embeddings", "kono-embed"]
+    ? ["kono-router-embedding", "kono-embeddings", "kono-router-embeddings", "kono-embed"]
     : [`${label}-embeddings`, `${label}-embed`];
   return names.filter((n) => n !== label).map((n) => `https://${n}.${parent}`);
 }

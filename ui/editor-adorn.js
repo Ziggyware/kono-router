@@ -1,8 +1,46 @@
+// Exact caret position from the highlight layer's own glyph rects:
+// char-count math drifts on tabs (tab stops), wide glyphs and wrapped
+// lines. Falls back to tab-expanded char math when the highlight DOM
+// is unavailable or its text no longer matches the buffer.
+function editorGlyphXY(wrap, ed, offset) {
+  const code = wrap.querySelector?.(".wi-hl code");
+  if (!code || !code.textContent.startsWith(ed.value)) return null;
+  const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+  let node, base = 0, prev = null;
+  while ((node = walker.nextNode())) {
+    const len = node.textContent.length;
+    if (offset <= base + len) {
+      const at = Math.min(offset - base, len);
+      const range = document.createRange();
+      range.setStart(node, at); range.setEnd(node, at);
+      let r = range.getClientRects()[0];
+      if (!r && at > 0) { // EOF/newline: use previous glyph's right edge
+        range.setStart(node, at - 1); range.setEnd(node, at);
+        const p = range.getClientRects()[0];
+        if (p) r = { left: p.right, top: p.top };
+      }
+      if (!r && prev) r = prev;
+      if (!r) return null;
+      const wr = wrap.getBoundingClientRect();
+      return { x: r.left - wr.left, y: r.top - wr.top };
+    }
+    if (len) {
+      const range = document.createRange();
+      range.setStart(node, len - 1); range.setEnd(node, len);
+      const p = range.getClientRects()[0];
+      if (p) prev = { left: p.right, top: p.top };
+    }
+    base += len;
+  }
+  if (!prev) return null;
+  const wr = wrap.getBoundingClientRect();
+  return { x: prev.left - wr.left, y: prev.top - wr.top };
+}
 // The transparent mirror wraps exactly like the editor, so each logical line's
 // number stays beside its first visual row even when a long line wraps.
 function editorLineNumbers(ed, wrap) {
   const mirror = wrap.querySelector('.wi-line-mirror');
-  let source = null, digits = 1, gutter = 0, rowEls = null, hlBasePad = undefined;
+  let source = null, digits = 1, gutter = 0, rowEls = null, hlBasePad = undefined, hlBasePadBottom = undefined;
   const canvas = document.createElement('canvas');
   let context = null;
   try { context = canvas.getContext?.('2d') || null; } catch { /* use the conservative font-size fallback */ }
@@ -51,11 +89,19 @@ function editorLineNumbers(ed, wrap) {
     // right padding by the difference so both layers wrap identically.
     const hl = wrap.querySelector?.('.wi-hl');
     if (hl && hl !== mirror) {
+      // scrollbar-gutter:stable normally makes the client boxes equal
+      // (sb = 0); this is the fallback for engines without it. Inline
+      // !important because the geometry rule pins padding with !important.
       const sb = Math.max(0, (ed.offsetWidth || 0) - (ed.clientWidth || 0)) - Math.max(0, (hl.offsetWidth || 0) - (hl.clientWidth || 0));
       if (sb > 0) {
         if (hlBasePad === undefined) hlBasePad = typeof getComputedStyle === 'function' ? parseFloat(getComputedStyle(hl).paddingRight) : NaN;
-        if (Number.isFinite(hlBasePad)) hl.style.paddingRight = `${hlBasePad + sb}px`;
-      } else if (hlBasePad !== undefined) hl.style.paddingRight = '';
+        if (Number.isFinite(hlBasePad)) hl.style.setProperty('padding-right', `${hlBasePad + sb}px`, 'important');
+      } else if (hlBasePad !== undefined) hl.style.removeProperty('padding-right');
+      const sbY = Math.max(0, (ed.offsetHeight || 0) - (ed.clientHeight || 0)) - Math.max(0, (hl.offsetHeight || 0) - (hl.clientHeight || 0));
+      if (sbY > 0) {
+        if (hlBasePadBottom === undefined) hlBasePadBottom = typeof getComputedStyle === 'function' ? parseFloat(getComputedStyle(hl).paddingBottom) : NaN;
+        if (Number.isFinite(hlBasePadBottom)) hl.style.setProperty('padding-bottom', `${hlBasePadBottom + sbY}px`, 'important');
+      } else if (hlBasePadBottom !== undefined) hl.style.removeProperty('padding-bottom');
     }
   };
   const resize = typeof ResizeObserver === 'function' ? new ResizeObserver(sync) : null;

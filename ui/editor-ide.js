@@ -1,8 +1,6 @@
-// Modern IDE layer for the textarea editor: multi-cursor, column
-// selection, sticky scroll, hover docs, signature help, inlay hints,
-// diff gutter, bookmarks, navigation history and a command set.
-// Pure transforms live in editor-ide-core.js; overlays never change
-// text geometry (absolute boxes synced to scroll, like editor-adorn).
+// Modern IDE layer: multi-cursor, column selection, sticky scroll,
+// hover, signature help, inlay hints, diff gutter, bookmarks, history.
+// Pure transforms in editor-ide-core.js; overlays never change geometry.
 const ideInstances = new WeakMap();
 function editorIdeAttach(ed, path, opts = {}) {
   const wrap = ed.parentElement;
@@ -38,55 +36,16 @@ function editorIdeAttach(ed, path, opts = {}) {
     return (cachedCharWidth = c.measureText("0").width || 8);
   };
   const gutterWidth = () => parseFloat(getComputedStyle(wrap).getPropertyValue("--wi-gutter-width")) || 40;
-  // Exact caret position from the highlight layer's own glyph rects:
-  // char-count math drifts on tabs (tab stops), wide glyphs and wrapped
-  // lines. Falls back to tab-expanded char math when the highlight DOM
-  // is unavailable or its text no longer matches the buffer.
-  const glyphXY = (offset) => {
-    const code = wrap.querySelector?.(".wi-hl code");
-    if (!code || !code.textContent.startsWith(ed.value)) return null;
-    const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
-    let node, base = 0, prev = null;
-    while ((node = walker.nextNode())) {
-      const len = node.textContent.length;
-      if (offset <= base + len) {
-        const at = Math.min(offset - base, len);
-        const range = document.createRange();
-        range.setStart(node, at); range.setEnd(node, at);
-        let r = range.getClientRects()[0];
-        if (!r && at > 0) { // EOF/newline: use previous glyph's right edge
-          range.setStart(node, at - 1); range.setEnd(node, at);
-          const p = range.getClientRects()[0];
-          if (p) r = { left: p.right, top: p.top };
-        }
-        if (!r && prev) r = prev;
-        if (!r) return null;
-        const wr = wrap.getBoundingClientRect();
-        return { x: r.left - wr.left, y: r.top - wr.top };
-      }
-      if (len) {
-        const range = document.createRange();
-        range.setStart(node, len - 1); range.setEnd(node, len);
-        const p = range.getClientRects()[0];
-        if (p) prev = { left: p.right, top: p.top };
-      }
-      base += len;
-    }
-    if (!prev) return null;
-    const wr = wrap.getBoundingClientRect();
-    return { x: prev.left - wr.left, y: prev.top - wr.top };
-  };
   const offsetToXY = (offset) => {
     const before = ed.value.slice(0, offset);
     const line = before.split("\n").length - 1;
     const col = offset - (before.lastIndexOf("\n") + 1);
-    const exact = glyphXY(offset);
+    const exact = typeof editorGlyphXY === "function" ? editorGlyphXY(wrap, ed, offset) : null;
     if (exact) return { ...exact, line, col };
     const st = getComputedStyle(ed);
     const tabSize = Math.max(1, parseInt(st.tabSize) || 2);
     let visualCol = 0;
-    for (const ch of before.slice(before.lastIndexOf("\n") + 1))
-      visualCol += ch === "\t" ? tabSize - (visualCol % tabSize) : 1;
+    for (const ch of before.slice(before.lastIndexOf("\n") + 1)) visualCol += ch === "\t" ? tabSize - (visualCol % tabSize) : 1;
     return {
       x: gutterWidth() + (parseFloat(st.paddingLeft) || 4) + visualCol * charWidth() - ed.scrollLeft,
       y: (parseFloat(st.paddingTop) || 4) + line * lineHeight() - ed.scrollTop,
@@ -112,14 +71,12 @@ function editorIdeAttach(ed, path, opts = {}) {
     if (disposed || !ed.isConnected) return;
     const lh = lineHeight();
     let html = "";
-    // Extra cursor carets + selections / column boxes.
     const ranges = column ? allRanges() : extraCursors;
     for (const r of ranges) {
       const a = offsetToXY(r.s), b = offsetToXY(r.e);
       if (r.e > r.s) html += `<div class="ide-sel" style="left:${a.x}px;top:${a.y}px;width:${Math.max(2, b.x - a.x)}px;height:${lh}px"></div>`;
       html += `<div class="ide-caret" style="left:${b.x}px;top:${b.y}px;height:${lh}px"></div>`;
     }
-    // Diff gutter vs saved content + bookmark dots.
     try {
       const { marks, deletedAfter } = core.ideDiffLines(savedContent(), ed.value);
       const topLine = Math.floor(ed.scrollTop / lh), bottomLine = topLine + Math.ceil(ed.clientHeight / lh) + 1;
@@ -129,7 +86,6 @@ function editorIdeAttach(ed, path, opts = {}) {
         html += `<div class="ide-diff-del" style="top:${4 + (line + 1) * lh - ed.scrollTop - 4}px"></div>`;
       for (const line of bookmarks) if (line >= topLine && line <= bottomLine)
         html += `<div class="ide-bookmark" style="top:${4 + line * lh - ed.scrollTop + lh / 2 - 3}px"></div>`;
-      // Inlay type hints (visible range only).
       const starts = [0];
       for (let i = 0; i < ed.value.length; i++) if (ed.value[i] === "\n") starts.push(i + 1);
       let shown = 0;
@@ -140,13 +96,11 @@ function editorIdeAttach(ed, path, opts = {}) {
       }
     } catch { /* overlay is advisory */ }
     layer.innerHTML = html;
-    // Sticky scroll: enclosing scope lines pinned at the top.
     const topLine = Math.floor(ed.scrollTop / lh);
     const scopes = ed.scrollTop > lh ? core.ideStickyScopes(ed.value, topLine) : [];
     sticky.hidden = !scopes.length;
     sticky.style.left = `${gutterWidth()}px`;
     sticky.innerHTML = scopes.map((s) => `<button type="button" class="ide-sticky-line" data-line="${s.line}">${s.text.replace(/</g, "&lt;")}</button>`).join("");
-    // Word / selection stats.
     if (render._wordsFor !== ed.value.length) { render._words = (ed.value.match(/[\p{L}\p{N}_$]+/gu) || []).length; render._wordsFor = ed.value.length; }
     const words = render._words;
     const sel = ed.selectionEnd - ed.selectionStart;
@@ -330,9 +284,8 @@ function editorIdeAttach(ed, path, opts = {}) {
     else replaceAll(v.slice(0, ls) + indent + "\n" + v.slice(ls), ls + indent.length);
   }
   function zoomFont(delta) {
-    // Drive the shared --editor-font-size variable: inline fontSize on
-    // the layers is defeated by the geometry rule's !important pin, so
-    // zoom previously did nothing (and could desync the layers).
+    // Shared --editor-font-size var: inline fontSize is defeated by the
+    // geometry rule's !important pin (zoom previously did nothing).
     if (delta === 0) {
       try { localStorage.removeItem("kono.editorFontPx"); } catch { /* ignore */ }
       wrap.style.removeProperty("--editor-font-size");
@@ -390,7 +343,6 @@ function editorIdeAttach(ed, path, opts = {}) {
     else if (mod && e.key === "-") { e.preventDefault(); zoomFont(-1); }
     else if (mod && e.key === "0") { e.preventDefault(); zoomFont(0); }
     else if (!mod && !e.altKey && ed.selectionEnd > ed.selectionStart && "([{\"'`".includes(e.key)) {
-      // Surround selection with the typed pair.
       e.preventDefault();
       const close = { "(": ")", "[": "]", "{": "}", '"': '"', "'": "'", "`": "`" }[e.key];
       const s = ed.selectionStart, en = ed.selectionEnd;

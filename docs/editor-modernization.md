@@ -69,3 +69,24 @@ Home-End/focus, popup and sticky viewport clamping, inlay contrast,
 square bookmarks, blinking extra carets (reduced-motion safe),
 selection legibility, stats truncation, forced-colors support,
 hover suppression while selecting, cached char width and word count.
+
+## IDE layer 3 + caret alignment (2026-12-15)
+
+`ui/editor-ide3-core.js` (pure, `tests/editor_ide3_test.ts`) adds, via the
+editor actions menu: 11 IDE commands (wrap/unwrap, import grouping, CSS
+property sort, link/email extract, buffer stats+checksum, regex test, ROT13,
+reverse lines, pipe-table align, mutable-CONSTANT audit), 12 generated-code
+fixes (JSON trailing commas/single quotes/unquoted keys/NaN-Infinity,
+parseInt radix, optional chaining, nullish default, import `.js` extension,
+await-fetch-json guard, arrow parens, template-single-var, empty-catch log),
+and 12 complex-app generators (WebSocket client with backoff, rate limiter,
+circuit breaker, feature flags, store, structured logger, SQL migration,
+seed data, metrics, DI container, cron scheduler, i18n). UI: popup/report
+scrollbar gutter + thin scrollbars, sticky shadow, tabular stats numerals,
+coarse-pointer touch targets; editor.css comments stripped to stay under the
+24 KB ceiling (25,312 B -> 21,739 B). Caret alignment: extra carets now use
+highlight-layer glyph rects (tabs/wrap/wide glyphs), scrollbar-gutter pinned
+on both layers, token spans forced regular weight/style.
+
+Carry-over toward the 20/20/20/20 batch: ~9 IDE, ~10 UI, ~8 codegen,
+~8 complex items remain for the next runs.
