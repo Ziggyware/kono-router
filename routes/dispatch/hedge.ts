@@ -312,18 +312,26 @@ export async function hedgedDispatch(
             emitAttempt(cand, "lost", "aborted");
             return;
           }
-          const rawCause = ctrl.signal.aborted ? (ctrl.signal.reason ?? err) : err;
-          const cause = rawCause instanceof Error ? rawCause : new Error(errText(rawCause) || "UPSTREAM_FAILED");
-          const classified = classifyFailure(cause);
-          const compactCause = Object.assign(new Error(classified.detail.slice(0, 240) || cause.message || "UPSTREAM_FAILED"), { status: classified.status, kind: classified.kind });
-          emitAttempt(cand, "failed", classified.kind);
-          attemptErrs.push({ tupleId: cand.tupleId, providerId: cand.providerId, modelId: cand.modelId, cause: compactCause, tested_at: new Date().toISOString() });
-          attempt.end("error", {
-            outcome: /TIMEOUT/.test(errText(cause)) ? "timeout" : "failed",
-            error: errText(cause).slice(0, 200),
-          });
-          recordTupleFailure(cand.tupleId, errText(cause)).catch(logErr);
-          launch();
+          try {
+            const rawCause = ctrl.signal.aborted ? (ctrl.signal.reason ?? err) : err;
+            const cause = rawCause instanceof Error ? rawCause : new Error(errText(rawCause) || "UPSTREAM_FAILED");
+            const classified = classifyFailure(cause);
+            const isClientAbort = classified.kind === "aborted" || /CLIENT_DISCONNECTED|HEDGE_LOST/i.test(cause.message);
+            const detail = typeof classified.detail === "string" ? classified.detail : cause.message;
+            const compactCause = Object.assign(new Error((detail || "UPSTREAM_FAILED").slice(0, 240)), { status: classified.status, kind: isClientAbort ? "aborted" : classified.kind });
+            emitAttempt(cand, "failed", isClientAbort ? "aborted" : classified.kind);
+            attemptErrs.push({ tupleId: cand.tupleId, providerId: cand.providerId, modelId: cand.modelId, cause: compactCause, tested_at: new Date().toISOString() });
+            attempt.end("error", {
+              outcome: isClientAbort ? "cancelled" : /TIMEOUT/.test(errText(cause)) ? "timeout" : "failed",
+              error: errText(cause).slice(0, 200),
+            });
+            if (!isClientAbort) {
+              recordTupleFailure(cand.tupleId, errText(cause)).catch(logErr);
+            }
+            launch();
+          } catch (innerErr) {
+            fail(innerErr);
+          }
         });
     };
 
