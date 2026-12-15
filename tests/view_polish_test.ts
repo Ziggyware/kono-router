@@ -13,7 +13,7 @@ Deno.test("polish.css loaded last", async () => {
 Deno.test("every select/combobox gets a chevron", async () => {
   const css = await read("ui/polish.css");
   assert(/select:not\(\.wsp-ed \*\)[^}]*appearance:none/.test(css), "select appearance reset");
-  assert(css.includes("background-position:right 10px center"), "chevron positioned right");
+  assert(css.includes("background-position:right 4px center"), "chevron positioned right");
   assert(css.includes("input[list]"), "datalist combobox chevron");
   assert(css.includes("#cmodel-toggle"), "model combobox chevron");
 });
@@ -92,4 +92,25 @@ Deno.test("chat code blocks use editor theme; auto-scroll only at bottom", async
   assert(banner.includes("const stick = nearBottom()"), "resume stream gated on at-bottom");
   const kit = await Deno.readTextFile("ui/workspace-kit.js");
   assert(!kit.includes("thread.scrollTop = thread.scrollHeight"), "tab switch never yanks chat scroll");
+});
+
+Deno.test("no bounding box where text/controls touch the edge", async () => {
+  const css = await read("ui/polish.css");
+  const tail = css.slice(css.indexOf("No bounding box where"));
+  assert(tail.length > 0, "edge-touch layer present");
+  // Chevron fields: underline only, no box for text to touch.
+  assert(/select:not\(\.wsp-ed \*\),\s*\nhtml\[data-ui-theme\] input\[list\]:not\(\.wsp-ed \*\) \{[^}]*border:0; border-bottom:1px/.test(tail), "chevron fields borderless");
+  // Model chevron outside the input box.
+  assert(/#cmodel-toggle \{[^}]*position:static/.test(tail), "model chevron outside box");
+  // Flush segments lose segment borders and inset accent bars.
+  assert(/#wsp-tabs button, html\[data-ui-theme\] \.pal-modes button \{[^}]*border-right:0/.test(tail), "segment borders removed");
+  assert(/button\[aria-selected="true"\][\s\S]*?box-shadow:none/.test(tail), "no inset edge bars");
+  // Table cell grid boxes removed; row divider + 4px inset kept.
+  assert(/:is\(th,td\)[\s\S]*?border:0 !important; border-bottom:1px[^}]*padding:4px/.test(tail), "table cells unboxed, inset kept");
+  // Full-width rows inset from container edge; bars inset all sides.
+  assert(/#wsp-tree \{ padding:4px; \}/.test(tail), "tree rows inset");
+  assert(/#chat-rail \{ padding:4px; \}/.test(tail), "rail rows inset");
+  assert(/header, html\[data-ui-theme\] \.chat-topbar,[\s\S]*?\{ padding:4px; \}/.test(tail), "bars inset all sides");
+  assert(/\.composer \.wrapc,[\s\S]*?\{ padding:4px; \}/.test(tail), "remaining boxes keep 4px inset");
+  assert(!/padding[^;]*\b([5-9]|\d{2,})px/.test(tail), "inset within 4px cap");
 });

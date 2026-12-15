@@ -336,3 +336,77 @@ html[data-ui-theme] .side .settings-search input { width:100%; min-width:0; }
   justify-content:flex-start !important; text-align:left !important;
 }
 #thread details.rs summary .rhd { margin-right:0 !important; }
+
+/* ---------- No bounding box where text/controls touch the edge ----------
+   A box is only drawn when its content is inset from every edge
+   (4px, the spacing cap). Flush/segmented/full-bleed surfaces lose
+   the box or segment borders and keep only background/dividers;
+   remaining boxes get their 4px inset guaranteed here. */
+
+/* Chevron fields: long text would run under the chevron inside a
+   bordered box (padding is capped at 4px, too small to reserve the
+   chevron), so no bounding box — underline + chevron only. */
+html[data-ui-theme] select:not(.wsp-ed *),
+html[data-ui-theme] input[list]:not(.wsp-ed *) {
+  border:0; border-bottom:1px solid var(--ui-border); border-radius:0;
+  background-color:transparent;
+  background-position:right 4px center;
+  padding-left:4px; padding-right:4px !important;
+}
+html[data-ui-theme] select:not(.wsp-ed *):hover,
+html[data-ui-theme] input[list]:not(.wsp-ed *):hover { border-bottom-color:var(--ui-accent); }
+html[data-ui-theme] select:not(.wsp-ed *):focus-visible,
+html[data-ui-theme] input[list]:not(.wsp-ed *):focus-visible {
+  outline:none; border-bottom-color:var(--ui-accent);
+  box-shadow:inset 0 -1px 0 var(--ui-accent);
+}
+/* Model combobox keeps its box: the chevron moves OUTSIDE it as a
+   sibling control, so model text is inset and never under it. */
+html[data-ui-theme] #cmodel-toggle {
+  position:static; transform:none; flex:none;
+  width:28px; height:30px; min-height:30px;
+}
+
+/* Flush segmented strips: segments touch each other and the strip
+   edges, so no segment borders / inset accent bars — background
+   selection only, text inset 4px inside each segment. */
+html[data-ui-theme] #wsp-tabs, html[data-ui-theme] .pal-modes { padding:0 4px; }
+html[data-ui-theme] #wsp-tabs button, html[data-ui-theme] .pal-modes button {
+  border:0; border-right:0; box-shadow:none; padding:0 4px;
+}
+html[data-ui-theme] #wsp-tabs button[aria-selected="true"],
+html[data-ui-theme] .pal-modes button[aria-selected="true"] { box-shadow:none; }
+html[data-ui-theme] #nav button[aria-selected="true"],
+html[data-ui-theme] #wsp-dock button[aria-selected="true"],
+html[data-ui-theme] .settings-nav button[aria-current="location"] { box-shadow:none; }
+
+/* Tables: cell grid boxes removed (text sat 4px from every cell
+   edge); row divider only, cell text keeps its 4px inset. */
+html[data-ui-theme] :is(th,td),
+html[data-ui-theme] #thread .msg .md :is(th,td) {
+  border:0 !important; border-bottom:1px solid var(--ui-border) !important;
+  padding:4px;
+}
+
+/* Full-width rows are inset from their container edge, never flush
+   against it: tree/rail/palette/settings/thread parents pad 4px. */
+html[data-ui-theme] #wsp-tree { padding:4px; }
+html[data-ui-theme] #chat-rail { padding:4px; }
+html[data-ui-theme] #chat-rail .chat-rail-item { padding:4px; }
+html[data-ui-theme] .wi-acts { padding:4px; gap:4px; }
+html[data-ui-theme] .side .sheet-b { padding:4px; }
+
+/* Bars: controls inset on all sides, not just horizontally. */
+html[data-ui-theme] header, html[data-ui-theme] .chat-topbar,
+html[data-ui-theme] .wsp-bar, html[data-ui-theme] .wsp-subbar,
+html[data-ui-theme] #wsp-dock, html[data-ui-theme] .wsp-files-bar { padding:4px; }
+
+/* Remaining boxes guarantee the 4px inset for text/controls. */
+html[data-ui-theme] .composer .wrapc, html[data-ui-theme] .setgroup,
+html[data-ui-theme] .settings-nav, html[data-ui-theme] #pal .pq,
+html[data-ui-theme] #thread .msg, html[data-ui-theme] #thread .msg pre,
+html[data-ui-theme] #thread .tl-panel pre { padding:4px; }
+html[data-ui-theme] .wsp-files-bar .wsp-fsearch { align-items:center; }
+html[data-ui-theme] .wsp-files-bar .wsp-fsearch input { height:24px; min-height:24px; }
+/* Pinned outline sat inside the message padding, touching text. */
+html[data-ui-theme] #thread .msg.pinned { outline:none !important; }
