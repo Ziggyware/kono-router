@@ -196,3 +196,5 @@ body { background:#0a1120 !important; font-family:system-ui,sans-serif !importan
 [data-text-view="expanded"] .tv-title { display:none; }
 #thread .msg.pinned { background:rgba(59,130,246,.08); }
 #thread .tasks, [class*="task-panel"] { position:sticky; bottom:0; background:#0d1526; z-index:5; }
+#thread { max-width:none !important; width:100% !important; }
+#thread .msg::before { content:none !important; }
