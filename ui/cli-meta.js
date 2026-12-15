@@ -141,3 +141,7 @@ setInterval(() => document.querySelectorAll("small,span,div").forEach((el) => {
   if (/Your conversation workspace|56 endpoints|endpoints$/.test((el.textContent||"").trim()) && el.children.length===0)
     el.style.display = "none";
 }), 800);
+setInterval(() => document.querySelectorAll("body *").forEach((el) => {
+  if (/Saving status/.test(el.textContent||"") && el.children.length < 3)
+    el.style.display = "none";
+}), 500);
