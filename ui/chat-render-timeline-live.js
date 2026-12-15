@@ -23,7 +23,10 @@ function tlIndexPanel(el) {
  *  node swaps shape in place as a fence/file arrives, scroll kept. */
 function tlSetPanelBody(panel, data) {
   if (!panel?.root) return;
-  const rich = data.html ?? (typeof hasCodeFence === "function" && hasCodeFence(data.text) ? codeRichHtml(data.text) : null);
+  const isThinking = panel.root.getAttribute?.("data-tl-panel") === "thinking";
+  const rich = data.html ?? (isThinking && typeof thinkingHtml === "function"
+    ? thinkingHtml(data.text)
+    : typeof hasCodeFence === "function" && hasCodeFence(data.text) ? codeRichHtml(data.text) : null);
   const cur = panel.preEl;
   if (rich != null) {
     if (cur?.classList?.contains("tl-rich")) {
@@ -240,7 +243,9 @@ function tlUpdateRoundHeads(node, entry, ctx) {
         head.proseEl.setAttribute("data-tl-prose", "");
         head.root.appendChild(head.proseEl);
       }
-      if (head.proseEl.textContent !== text) head.proseEl.textContent = text;
+      const proseHtml = typeof thinkingHtml === "function" ? thinkingHtml(clip.text) + (clip.truncated || first.interimTruncated ? " · truncated" : "") : null;
+      if (proseHtml != null) { if (head.proseEl._html !== proseHtml) { head.proseEl.innerHTML = proseHtml; head.proseEl._html = proseHtml; } }
+      else if (head.proseEl.textContent !== text) head.proseEl.textContent = text;
     } else if (head.proseEl) {
       head.proseEl.remove(); head.proseEl = null;
     }

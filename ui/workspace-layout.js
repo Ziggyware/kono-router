@@ -3,7 +3,14 @@ function wspOnFiles() {
   if (!wsp.open) return;
   const sigs = new Map(wsFiles.map((f) => [f.path, wspSig(f)]));
   const sig = [...sigs].map(([p, s]) => p + "=" + s).sort().join("|");
-  if (sig !== wsp.sig) {
+  const filesChanged = sig !== wsp.sig;
+  // Code view updates only when code files change: a refresh that
+  // finds the identical file set leaves entry/tree/inspector/editor
+  // DOM untouched (selection/filter/entry changes render themselves
+  // at their own call sites). First render (sigs unset) and a pending
+  // editor reload still go through.
+  if (!filesChanged && wsp.sigs && !wsp.reloadEditor) return;
+  if (filesChanged) {
     if (wsp.sigs) for (const [p, s] of sigs) if (wsp.sigs.get(p) !== s) {
       wsp.flash.add(p);
       // Flag ancestor folders too, so a change inside a collapsed
@@ -16,7 +23,7 @@ function wspOnFiles() {
     wsp.sig = sig;
     wsp.sigs = sigs;
     if (wsp.live) wspSchedule();
-  }
+  } else { wsp.sig = sig; wsp.sigs = sigs; }
   wspRenderEntry();
   wspRenderTree();
   if (wsp.reloadEditor) { wsp.reloadEditor = false; wspEdit(wsp.editing, true); }

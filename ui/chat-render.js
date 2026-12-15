@@ -406,21 +406,12 @@ function rsRender(rb, text, final) {
   // stream in (unclosed fence included); prose keeps its cue spans.
   // The whole details.rs collapses when the final response arrives
   // (paint: rsSet open only while live, unless the reader toggled it).
-  if (typeof hasCodeFence === "function" && hasCodeFence(text)) {
+  const hasMd = /\*\*[^*]|`[^`\n]|^#{1,6}\s|^[-*•]\s|^\d+[.)]\s/m.test(text);
+  if (typeof thinkingHtml === "function" && ((typeof hasCodeFence === "function" && hasCodeFence(text)) || hasMd)) {
     if (rb._st?.richText !== text) {
       const mix = {};
-      rb.replaceChildren();
-      for (const seg of splitCodeFences(text)) {
-        if (seg.type === "code") {
-          const wrap = document.createElement("div");
-          wrap.innerHTML = codeBlockHtml(seg.code, seg.lang);
-          rb.appendChild(wrap.firstElementChild);
-        } else if (seg.text) {
-          const span = document.createElement("span");
-          rsPieces(seg.text, span, mix);
-          rb.appendChild(span);
-        }
-      }
+      for (const seg of splitCodeFences(text)) if (seg.type === "text") rsPieces(seg.text, document.createElement("span"), mix);
+      rb.innerHTML = thinkingHtml(text);
       rb._st = { n: text.length, mix, head: text.slice(0, 64), tail: document.createElement("span"), richText: text };
     }
     const sentences = text.trim().split(/(?<=[.!?\n])\s+/);

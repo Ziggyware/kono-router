@@ -389,6 +389,8 @@
   C("Editor: Go to Definition", edCmd(() => call("wiGoDef")), "editor");
   C("Editor: Find References / Occurrences", edCmd(() => call("wiSemanticRefs")), "editor");
   C("Editor: Rename Symbol", edCmd(() => call("wiRename")), "editor");
+  C("Editor: Move Value to File", edCmd(() => call("wiMoveValue")), "editor");
+  C("Editor: Object Lifecycle", edCmd(() => call("wiObjectLifecycle")), "editor");
   C("Editor: Diagnostics", edCmd(() => call("wiDiagnostics")), "editor");
   C("Editor: Error List", () => { openWorkspace(null, "console"); click("#wsp-tool-errors"); }, "F8");
   C("Editor: Output Window", () => { openWorkspace(null, "console"); click("#wsp-tool-output"); }, "editor");

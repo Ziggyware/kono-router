@@ -290,7 +290,9 @@ function tlPanelHtml(kind, data, open = false) {
   // Code inside thinking/stdout/parameters renders as code blocks,
   // including a fence still streaming in (unclosed). Plain text keeps
   // the plain <pre> exactly as before.
-  const rich = data.html ?? (typeof hasCodeFence === "function" && hasCodeFence(data.text) ? codeRichHtml(data.text) : null);
+  const rich = data.html ?? (kind === "thinking" && typeof thinkingHtml === "function"
+    ? thinkingHtml(data.text)
+    : typeof hasCodeFence === "function" && hasCodeFence(data.text) ? codeRichHtml(data.text) : null);
   const pre = rich != null
     ? `<div class="tl-rich${preCls ? ` ${preCls}` : ""}"${open ? "" : " hidden"}>${rich}</div>`
     : `<pre${preCls ? ` class="${preCls}"` : ""}${open ? "" : " hidden"}>${esc(data.text)}</pre>`;
@@ -410,7 +412,7 @@ function tlEntryHtml(entry, m, ctx, isLast) {
       (first.thinking.includes(first.interim.slice(0, 120)) || first.interim.includes(first.thinking.slice(0, 120)));
     if (first?.interim && ctx.cap !== 0 && !interimDup) {
       const clip = clipToolText(first.interim, Math.max(ctx.cap, TOOL_ARG_CHARS));
-      roundHead += `<div class="tl-thought-line" data-tl-prose>${esc(clip.text)}${clip.truncated || first.interimTruncated ? " · truncated" : ""}</div>`;
+      roundHead += `<div class="tl-thought-line" data-tl-prose>${typeof thinkingHtml === "function" ? thinkingHtml(clip.text) : esc(clip.text)}${clip.truncated || first.interimTruncated ? " · truncated" : ""}</div>`;
     }
     if (roundHead) head += `<div class="tl-round-head" data-round="${esc(String(round.round ?? "turn"))}">${roundHead}</div>`;
   }

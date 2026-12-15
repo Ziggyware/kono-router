@@ -65,8 +65,12 @@ function wspRenderEntry() {
   const sel = $("#wsp-entry");
   const auto = wsp.entry && wsFiles.some((f) => f.path === wsp.entry) ? "" : wspEntry();
   const run = wsFiles.map((f) => f.path).filter((p) => WSP_RUN.test(p)).sort();
-  sel.innerHTML = `<option value="">auto${auto ? " · " + esc(auto) : ""}</option>` + run.map((p) => `<option value="${esc(p)}">${esc(p)}</option>`).join("");
-  sel.value = wsp.entry && run.includes(wsp.entry) ? wsp.entry : "";
+  const html = `<option value="">auto${auto ? " · " + esc(auto) : ""}</option>` + run.map((p) => `<option value="${esc(p)}">${esc(p)}</option>`).join("");
+  const value = wsp.entry && run.includes(wsp.entry) ? wsp.entry : "";
+  if (sel._html === html && sel.value === value) return; // unchanged: don't rebuild under the user
+  sel.innerHTML = html;
+  sel._html = html;
+  sel.value = value;
 }
 
 // Pure transpile (cached by file sig): never logs on its own, so hidden test
@@ -146,14 +150,25 @@ async function wspAssemble(page, opts = {}) {
     return all;
   });
   const asset = (ref, from) => { const hit = find(resolve(ref, from)); const f = hit && F.get(hit); return f ? wspDataUrl(f) : null; };
+  // A local reference with no workspace file behind it (e.g. a page in
+  // feedback/ loading main.js that was never written) must not reach
+  // the browser as a host request — that is the feedback/main.js 404.
+  // It becomes inert here and surfaces as a named diagnostic instead.
+  const missing = new Set();
+  const missingLocal = (ref, from) => {
+    const r = resolve(ref, from);
+    if (r == null || find(r)) return false;
+    if (!missing.has(r)) { missing.add(r); emit({ level: "warn", kind: "missing-file", text: `missing workspace file: ${r} (referenced from ${from}) — reference removed from preview`, loc: { path: from, line: 0, col: 0 } }); }
+    return true;
+  };
   const css = (path, seen = new Set()) => {
     if (seen.has(path)) return "";
     seen.add(path);
     const f = F.get(path);
     if (!f || f.binary) return "";
     return f.content
-      .replace(/@import\s+(?:url\()?\s*["']?([^"')\s;]+)["']?\s*\)?\s*;/gi, (all, ref) => { const hit = find(resolve(ref, path)); return hit ? css(hit, seen) : all; })
-      .replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/gi, (all, q, ref) => { const u = asset(ref, path); return u ? `url("${u}")` : all; });
+      .replace(/@import\s+(?:url\()?\s*["']?([^"')\s;]+)["']?\s*\)?\s*;/gi, (all, ref) => { const hit = find(resolve(ref, path)); if (hit) return css(hit, seen); return missingLocal(ref, path) ? "" : all; })
+      .replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/gi, (all, q, ref) => { const u = asset(ref, path); if (u) return `url("${u}")`; return missingLocal(ref, path) ? "url(data:,)" : all; });
   };
 
   const imports = {};
@@ -198,13 +213,13 @@ async function wspAssemble(page, opts = {}) {
     const href = l.getAttribute("href");
     if (rel.includes("stylesheet")) {
       const hit = find(resolve(href, page));
-      if (!hit) continue;
+      if (!hit) { if (missingLocal(href, page)) l.remove(); continue; }
       const st = doc.createElement("style");
       st.setAttribute("data-sbx", hit);
       st.textContent = css(hit);
       l.replaceWith(st);
     } else if (rel.includes("modulepreload")) l.remove();
-    else { const u = asset(href, page); if (u) l.setAttribute("href", u); }
+    else { const u = asset(href, page); if (u) l.setAttribute("href", u); else if (missingLocal(href, page)) l.remove(); }
   }
   // Inline scripts are named after the page and the line they start on, so a
   // stack frame maps back to page:line (see wspLocate).
@@ -224,7 +239,7 @@ async function wspAssemble(page, opts = {}) {
     const line = src ? 0 : startLine(sc.textContent);
     if (src) {
       const hit = find(resolve(src, page));
-      if (!hit) continue;
+      if (!hit) { if (missingLocal(src, page)) sc.remove(); continue; }
       const n = doc.createElement("script");
       for (const a of sc.attributes) if (a.name !== "src") n.setAttribute(a.name, a.value);
       n.setAttribute("data-sbx", hit);
@@ -240,10 +255,11 @@ async function wspAssemble(page, opts = {}) {
       if (named && line) sc.textContent += `\n//# sourceURL=${WSP_HOST}__inline/${line}/${page}`;
     }
   }
-  for (const el of doc.querySelectorAll("img[src],source[src],video[src],audio[src],track[src],embed[src],input[src]")) { const u = asset(el.getAttribute("src"), page); if (u) el.setAttribute("src", u); }
-  for (const el of doc.querySelectorAll("video[poster]")) { const u = asset(el.getAttribute("poster"), page); if (u) el.setAttribute("poster", u); }
-  for (const el of doc.querySelectorAll("[style*='url(']")) el.setAttribute("style", el.getAttribute("style").replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/gi, (all, q, ref) => { const u = asset(ref, page); return u ? `url("${u}")` : all; }));
-  for (const st of doc.querySelectorAll("style:not([data-sbx])")) st.textContent = st.textContent.replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/gi, (all, q, ref) => { const u = asset(ref, page); return u ? `url("${u}")` : all; });
+  for (const el of doc.querySelectorAll("img[src],source[src],video[src],audio[src],track[src],embed[src],input[src]")) { const u = asset(el.getAttribute("src"), page); if (u) el.setAttribute("src", u); else if (missingLocal(el.getAttribute("src"), page)) el.removeAttribute("src"); }
+  for (const el of doc.querySelectorAll("video[poster]")) { const u = asset(el.getAttribute("poster"), page); if (u) el.setAttribute("poster", u); else if (missingLocal(el.getAttribute("poster"), page)) el.removeAttribute("poster"); }
+  const cssUrls = (text, from) => text.replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/gi, (all, q, ref) => { const u = asset(ref, from); if (u) return `url("${u}")`; return missingLocal(ref, from) ? "url(data:,)" : all; });
+  for (const el of doc.querySelectorAll("[style*='url(']")) el.setAttribute("style", cssUrls(el.getAttribute("style"), page));
+  for (const st of doc.querySelectorAll("style:not([data-sbx])")) st.textContent = cssUrls(st.textContent, page);
 
   // Bare package imports resolve on esm.sh with shared packages externalized,
   // so react and react-dom (say) load one instance between them.

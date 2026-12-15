@@ -53,8 +53,12 @@ function wspRenderTree() {
   wsp.rows = rows;
   const entry = wspEntry();
   const icon = (r) => globalThis.wspKit?.fileIcon?.(r) ?? (r.dir ? "📁" : "·");
-  tree.innerHTML = rows.length ? rows.map((r) => `<button type="button" class="tr${r.dir ? " dir" : ""}${r.root ? " root" : ""}${wsp.flash.has(r.path) ? " flash" : ""}${wsp.editing === r.path ? " open-file" : ""}" role="treeitem" tabindex="-1" style="--d:${r.d}" data-p="${esc(r.path)}"${r.root ? "" : ` draggable="true" title="Drag to move · drop files here to upload"`} aria-level="${r.d + 1}" aria-selected="${wsp.sel === r.path}"${r.dir ? ` aria-expanded="${r.open}"` : ""}><span class="tw">${r.dir ? (r.open ? "▾" : "▸") : ""}</span>${icon(r)}<span class="nm">${esc(r.name)}${r.dir ? "/" : ""}</span>${!r.dir && r.path === entry ? `<span class="en" title="entry point">★</span>` : ""}<span class="sz">${r.dir ? (r.n || "") : wspSizeHTML(r.f.bytes)}</span>${r.root ? "" : `<span class="tr-more" data-file-menu="${esc(r.path)}" role="button" aria-label="Actions for ${esc(r.name)}" title="File actions">⋯</span>`}</button>`).join("")
+  const html = rows.length ? rows.map((r) => `<button type="button" class="tr${r.dir ? " dir" : ""}${r.root ? " root" : ""}${wsp.flash.has(r.path) ? " flash" : ""}${wsp.editing === r.path ? " open-file" : ""}" role="treeitem" tabindex="-1" style="--d:${r.d}" data-p="${esc(r.path)}"${r.root ? "" : ` draggable="true" title="Drag to move · drop files here to upload"`} aria-level="${r.d + 1}" aria-selected="${wsp.sel === r.path}"${r.dir ? ` aria-expanded="${r.open}"` : ""}><span class="tw">${r.dir ? (r.open ? "▾" : "▸") : ""}</span>${icon(r)}<span class="nm">${esc(r.name)}${r.dir ? "/" : ""}</span>${!r.dir && r.path === entry ? `<span class="en" title="entry point">★</span>` : ""}<span class="sz">${r.dir ? (r.n || "") : wspSizeHTML(r.f.bytes)}</span>${r.root ? "" : `<span class="tr-more" data-file-menu="${esc(r.path)}" role="button" aria-label="Actions for ${esc(r.name)}" title="File actions">⋯</span>`}</button>`).join("")
     : (globalThis.wspKit?.treeEmptyHTML?.() ?? `<div class="wi-hint">empty — create a file below, or ask the chat to build something.</div>`);
+  // Code view updates only when the files (or selection/filter/flash
+  // state baked into this HTML) actually change: an identical rebuild
+  // would drop focus, hover and scroll for nothing.
+  if (tree._html !== html) { tree.innerHTML = html; tree._html = html; }
   wsp.flash.clear();
 }
 function wspToggleDir(path, open) {
@@ -204,24 +208,29 @@ function wspInspect() {
   if (!box) return;
   const sel = wsp.sel;
   const ask = wsp.ask ? `<div class="wi-row"><input id="wi-in" spellcheck="false" aria-label="${esc(wsp.ask.label)}" placeholder="${esc(wsp.ask.label)}" value="${esc(wsp.ask.value ?? "")}"><button id="wi-ok">${esc(wsp.ask.verb)}</button><button id="wi-no">cancel</button></div>` : "";
+  let html;
   if (!sel || (sel.endsWith("/") && !wsFiles.some((f) => f.path.startsWith(sel)))) {
     const bytes = wsFiles.reduce((a, f) => a + f.bytes, 0);
-    box.innerHTML = `<div class="wi-h"><span class="p">/</span></div><div class="wi-kv"><span>files</span><b>${wsFiles.filter((f) => !/(^|\/)\.gitkeep$/.test(f.path)).length}</b><span>size</span><b>${wspSize(bytes)}</b><span>entry</span><b>${esc(wspEntry() || "none")}</b></div><div class="wi-acts"><button data-a="newfile">+ file</button><button data-a="newdir">+ folder</button><button data-a="refresh">↻ refresh</button></div>${ask}<div class="wi-hint">${wspIsMobile() ? "tap a file to edit · tap ⋯ or hold for rename, entry point, download & delete" : "select a file or folder · dbl-click / enter edits · ↑↓←→ navigate · del deletes"}</div>`;
+    html = `<div class="wi-h"><span class="p">/</span></div><div class="wi-kv"><span>files</span><b>${wsFiles.filter((f) => !/(^|\/)\.gitkeep$/.test(f.path)).length}</b><span>size</span><b>${wspSize(bytes)}</b><span>entry</span><b>${esc(wspEntry() || "none")}</b></div><div class="wi-acts"><button data-a="newfile">+ file</button><button data-a="newdir">+ folder</button><button data-a="refresh">↻ refresh</button></div>${ask}<div class="wi-hint">${wspIsMobile() ? "tap a file to edit · tap ⋯ or hold for rename, entry point, download & delete" : "select a file or folder · dbl-click / enter edits · ↑↓←→ navigate · del deletes"}</div>`;
   } else if (sel.endsWith("/")) {
     const inside = wsFiles.filter((f) => f.path.startsWith(sel) && !/(^|\/)\.gitkeep$/.test(f.path));
-    box.innerHTML = `<div class="wi-h"><span class="p">${esc(sel)}</span></div><div class="wi-kv"><span>files</span><b>${inside.length}</b><span>size</span><b>${wspSize(inside.reduce((a, f) => a + f.bytes, 0))}</b></div><div class="wi-acts"><button data-a="newfile">+ file here</button><button data-a="newdir">+ folder here</button><button data-a="rename">rename</button><button class="bad" data-a="delete">delete</button></div>${ask}`;
+    html = `<div class="wi-h"><span class="p">${esc(sel)}</span></div><div class="wi-kv"><span>files</span><b>${inside.length}</b><span>size</span><b>${wspSize(inside.reduce((a, f) => a + f.bytes, 0))}</b></div><div class="wi-acts"><button data-a="newfile">+ file here</button><button data-a="newdir">+ folder here</button><button data-a="rename">rename</button><button class="bad" data-a="delete">delete</button></div>${ask}`;
   } else {
     const f = wsFiles.find((x) => x.path === sel);
     if (!f) { wsp.sel = null; wspInspect(); return; }
     const c = wsp.cache.get(sel);
     const runnable = WSP_RUN.test(sel);
     const isEntry = wspEntry() === sel;
-    box.innerHTML = `<div class="wi-h"><span class="p">${esc(sel)}</span></div>
+    html = `<div class="wi-h"><span class="p">${esc(sel)}</span></div>
       <div class="wi-kv"><span>size</span><b>${f.bytes} B</b><span>lines</span><b>${f.lines ?? "—"}</b><span>type</span><b>${esc(f.mime || "")}</b><span>modified</span><b>${f.mtime ? esc(new Date(f.mtime).toLocaleString()) : "—"}</b></div>
       <div class="wi-acts">${wsp.editing === sel ? "" : `<button data-a="edit">open</button>`}${runnable ? `<button data-a="entry" aria-pressed="${isEntry}" title="Run this file in the live view">${isEntry ? "★ entry" : "set entry"}</button>` : ""}<button data-a="rename">rename</button><button data-a="download">download</button><button class="bad" data-a="delete">delete</button></div>${ask}`;
   }
+  // Identical inspector HTML: leave the DOM (and any half-typed ask
+  // input / focus) alone; the editor below guards itself the same way.
+  const changed = box._html !== html;
+  if (changed) { box.innerHTML = html; box._html = html; }
   wspRenderEditor();
-  const input = $("#wi-in");
+  const input = changed ? $("#wi-in") : null;
   if (input) {
     input.focus();
     input.setSelectionRange(input.value.length, input.value.length);
@@ -333,19 +342,33 @@ function wspRenderEditor(force = false) {
   const pane = $("#wsp-ed");
   const path = wsp.editing;
   if (!path) {
+    const emptyHtml = wspIsMobile() ? (globalThis.wspKit?.editorEmptyHTML?.() ?? "") : "";
+    if (pane.dataset.path === "" && pane._emptyHtml === emptyHtml) return;
     detachEditor();
-    delete pane.dataset.path;
-    pane.innerHTML = wspIsMobile() ? (globalThis.wspKit?.editorEmptyHTML?.() ?? "") : "";
+    pane.dataset.path = "";
+    pane._emptyHtml = emptyHtml;
+    pane.innerHTML = emptyHtml;
     return;
   }
-  if (!force && pane.dataset.path === path) return;
+  if (pane.dataset.path === path) {
+    if (!force) return;
+    // Forced re-render of the same file with the same content is not a
+    // file change: rebuilding would lose caret, scroll and undo. Only
+    // rebuild when the buffer/cache content (or binary identity) moved.
+    const c0 = wsp.cache.get(path);
+    const ed0 = $("#wi-ed", pane);
+    if (c0?.binary) { if (pane._binSig === (c0.sig ?? path)) return; }
+    else if (ed0 && ed0.value === (wsp.buffer ?? c0?.content ?? "")) return;
+  }
   detachEditor();
   pane.dataset.path = path;
   const c = wsp.cache.get(path);
+  pane._binSig = c?.binary ? (c.sig ?? path) : null;
+  pane._emptyHtml = null;
   const body = c?.binary
     ? (/^image\//.test(c.mime) ? `<img class="wi-img" alt="${esc(path)}" src="${wspDataUrl(c)}">` : `<div class="wi-hint">binary · ${esc(c.mime || "unknown type")}</div>`)
     : `<div class="wi-hl-wrap${wsp.wrap ? " wrap" : ""}"><div class="wi-gutter-bg" aria-hidden="true"></div><pre class="wi-line-mirror" aria-hidden="true"></pre><pre class="wi-hl" id="wi-hl" aria-hidden="true"><code></code></pre><textarea class="wi-ed hl" id="wi-ed" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Edit ${esc(path)}"></textarea></div>`;
-  pane.innerHTML = `<div class="wi-acts">${c?.binary ? "" : `<button type="button" data-e="save">save</button><button type="button" data-e="revert">revert</button><div class="wi-menu-wrap"><button type="button" class="wi-menu-btn" id="wi-menu-btn" title="Editor actions" aria-haspopup="menu" aria-expanded="false" aria-controls="wi-menu">⋯</button><div class="wi-menu" id="wi-menu" role="menu" aria-label="Editor actions" hidden><button type="button" role="menuitem" data-e="find" title="Find in file or workspace (Ctrl/⌘+F)">find</button><button type="button" role="menuitem" data-e="def" title="Go to definition of the symbol at the caret">go to def</button><button type="button" role="menuitem" data-e="refs" title="Occurrences of the word at the caret in this file">references</button><button type="button" role="menuitem" data-e="rename" title="Preview a semantic rename of a function-local JS/TS binding in this file">rename</button><button type="button" role="menuitem" data-e="diag" title="Build-time (ws_check) and run-time diagnostics">diagnostics</button><button type="button" role="menuitem" data-e="actions" aria-haspopup="menu" aria-expanded="false" title="Context actions for the caret or selection">actions</button><button type="button" role="menuitem" data-e="wrap" aria-pressed="${wsp.wrap}" title="Toggle line wrap">wrap</button><button type="button" role="menuitem" data-e="ai" title="Ask the agent about this file or selection">✦ ask AI</button></div></div>`}<span class="ed-path" title="${esc(path)}">${esc(path)}</span></div>${c?.binary ? "" : `<div class="wi-results" id="wi-results" hidden></div>`}${body}${c?.binary ? "" : (globalThis.wspKit?.editorBarHTML?.(path) ?? "")}`;
+  pane.innerHTML = `<div class="wi-acts">${c?.binary ? "" : `<button type="button" data-e="save">save</button><button type="button" data-e="revert">revert</button><div class="wi-menu-wrap"><button type="button" class="wi-menu-btn" id="wi-menu-btn" title="Editor actions" aria-haspopup="menu" aria-expanded="false" aria-controls="wi-menu">⋯</button><div class="wi-menu" id="wi-menu" role="menu" aria-label="Editor actions" hidden><button type="button" role="menuitem" data-e="find" title="Find in file or workspace (Ctrl/⌘+F)">find</button><button type="button" role="menuitem" data-e="def" title="Go to definition of the symbol at the caret">go to def</button><button type="button" role="menuitem" data-e="refs" title="Occurrences of the word at the caret in this file">references</button><button type="button" role="menuitem" data-e="rename" title="Preview a semantic rename of a function-local JS/TS binding in this file">rename</button><button type="button" role="menuitem" data-e="move" title="Move the top-level value at the caret to another file, editing both">move to file</button><button type="button" role="menuitem" data-e="lifecycle" title="Where this object is defined, constructed, cloned, mutated, referenced">lifecycle</button><button type="button" role="menuitem" data-e="diag" title="Build-time (ws_check) and run-time diagnostics">diagnostics</button><button type="button" role="menuitem" data-e="actions" aria-haspopup="menu" aria-expanded="false" title="Context actions for the caret or selection">actions</button><button type="button" role="menuitem" data-e="wrap" aria-pressed="${wsp.wrap}" title="Toggle line wrap">wrap</button><button type="button" role="menuitem" data-e="ai" title="Ask the agent about this file or selection">✦ ask AI</button></div></div>`}<span class="ed-path" title="${esc(path)}">${esc(path)}</span></div>${c?.binary ? "" : `<div class="wi-results" id="wi-results" hidden></div>`}${body}${c?.binary ? "" : (globalThis.wspKit?.editorBarHTML?.(path) ?? "")}`;
   const ed = $("#wi-ed");
   if (!ed) return;
   ed.value = wsp.buffer ?? c?.content ?? "";
@@ -473,6 +496,8 @@ $("#wsp-ed")?.addEventListener("click", (e) => {
   else if (a === "find") { if (globalThis.wspKit?.findUI) globalThis.wspKit.findUI(); else wiFind(); }
   else if (a === "def") wiGoDef();
   else if (a === "rename") wiRename();
+  else if (a === "move") wiMoveValue();
+  else if (a === "lifecycle") wiObjectLifecycle();
   else if (a === "refs") wiSemanticRefs();
   else if (a === "diag") wiDiagnostics();
   else if (a === "wrap") {

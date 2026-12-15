@@ -237,6 +237,19 @@ async function complete(resumeRunId = null, csArg = null) {
       await res.body?.cancel().catch(() => {});
       const e = new Error(konoDescribeCall(diag)); e.diag = diag; throw e;
     }
+    let resumeFellBack = false;
+    if (!res.ok && resumeRunId && !continuing && res.status === 404) {
+      // Checkpoint gone (host restarted with volatile storage, expired,
+      // or owned by another session): resume 404 is not a dead end —
+      // fall back to a fresh completion over the same messages.
+      const peek = await res.clone().json().catch(() => ({}));
+      if ((peek?.error?.code || peek?.code) === "run_not_found") {
+        resumeFellBack = true;
+        progress(`Checkpoint for run ${resumeRunId} is gone — restarting the turn fresh`);
+        repaint();
+        res = await chatRequest("/v1/chat/completions", { method: "POST", body: { ...body, messages: wireMessages }, signal: controller.signal, raw: true, session: cs.session });
+      }
+    }
     if (!res.ok) {
       const j = await res.json().catch(() => ({}));
       k.errorInfo = errorFrameInfo(j);
@@ -275,7 +288,7 @@ async function complete(resumeRunId = null, csArg = null) {
       }
     } else {
       const streamCtx = { epoch, live, cs, t0, activity, progress, repaint, append, signal: controller.signal, streamSave, degradedHeader, k, m };
-      let pendingResume = await streamInto(res, !resumeRunId, streamCtx);
+      let pendingResume = await streamInto(res, !resumeRunId || resumeFellBack, streamCtx);
       // Gateway cutoff → resume under the same run id.
       let resumeRounds = 0;
       while (pendingResume) {
@@ -298,6 +311,20 @@ async function complete(resumeRunId = null, csArg = null) {
           signal: controller.signal,
         });
         k.resumeState = null;
+        if (!rres.ok && rres.status === 404) {
+          // Checkpoint lost mid-stream (restart/volatile storage):
+          // continue text-only from the retained partial answer —
+          // tools already executed are never replayed.
+          const peek = await rres.clone().json().catch(() => ({}));
+          if ((peek?.error?.code || peek?.code) === "run_not_found") {
+            progress(`Checkpoint for run ${runId} is gone — continuing from retained text`);
+            repaint();
+            const cont = await chatRequest("/v1/chat/completions", { method: "POST", body: { ...body, tools: [], kono_tools: false, kono_builder: false, tool_choice: "none", kono_gate: "off", messages: [...wireMessages, ...(m.content ? [{ role: "assistant", content: m.content }, { role: "user", content: "Continue exactly after the retained assistant text. Output only the missing suffix, without repeating text or adding a preamble. Do not execute or repeat tools." }] : [])] }, signal: controller.signal, raw: true, session: cs.session });
+            if (!cont.ok) throw new Error(`Continuation after lost checkpoint failed (HTTP ${cont.status})`);
+            pendingResume = await streamInto(cont, true, streamCtx);
+            continue;
+          }
+        }
         if (!rres.ok) { const rj = await rres.json().catch(() => ({})); const diag = { purpose: "resume run", method: "POST", path: `/v1/chat/runs/${encodeURIComponent(runId)}/resume`, status: rres.status, shape: konoShapeFromHeaders(rres), routerJson: rj?.error !== undefined, code: rj?.error?.code || "", routerMessage: cleanErrorText(rj?.error?.message) || "no error detail from router — press Resume to retry" }; k.errorDiag = diag; const e = new Error(konoDescribeCall(diag)); e.diag = diag; throw e; }
         if ((rres.headers.get("content-type") ?? "").includes("application/json")) {
           const rj = await rres.json();

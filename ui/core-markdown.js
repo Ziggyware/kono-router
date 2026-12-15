@@ -260,6 +260,61 @@ function codeRichHtml(text) {
     : esc(s.text)).join("");
 }
 function hasCodeFence(text) { return /^[`~]{3,}/m.test(String(text ?? "")); }
+// Markdown prose -> HTML, synchronous. Uses marked+DOMPurify when the
+// CDN pair has loaded; otherwise a safe local parser (headings, lists,
+// quotes, rules, links, bold/italic/strike/inline code) over escaped
+// text, so thinking never shows raw ** or ` markers while waiting.
+function mdInlineHtml(s) {
+  const codes = [];
+  let out = esc(s).replace(/`([^`\n]+)`/g, (_m, c) => `\u0000${codes.push(`<code>${c}</code>`) - 1}\u0000`);
+  out = out
+    .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+    .replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/__([^_\n]+)__/g, "<strong>$1</strong>")
+    .replace(/(^|[^*\w])\*([^*\n]+)\*/g, "$1<em>$2</em>")
+    .replace(/~~([^~\n]+)~~/g, "<del>$1</del>");
+  return out.replace(/\u0000(\d+)\u0000/g, (_m, n) => codes[Number(n)] ?? "");
+}
+function mdProseHtml(text) {
+  const src = String(text ?? "");
+  if (typeof MD !== "undefined" && MD) {
+    try {
+      return MD.purify.sanitize(MD.marked.parse(src, { gfm: true, breaks: true }), {
+        ADD_ATTR: ["target"],
+        FORBID_TAGS: ["style", "title", "head", "meta", "link", "base", "form", "input", "button", "select", "textarea", "iframe", "object", "embed", "frame", "frameset", "script"],
+      }).replace(/<a href=/g, '<a target="_blank" rel="noopener noreferrer" href=');
+    } catch { /* fall through to the local parser */ }
+  }
+  const blocks = [];
+  let list = null, para = [];
+  const flushPara = () => { if (para.length) { blocks.push(`<p>${para.map(mdInlineHtml).join("<br>")}</p>`); para = []; } };
+  const flushList = () => { if (list) { blocks.push(`<${list.tag}>${list.items.map((i) => `<li>${mdInlineHtml(i)}</li>`).join("")}</${list.tag}>`); list = null; } };
+  for (const line of src.split("\n")) {
+    const t = line.trim();
+    const h = /^(#{1,6})\s+(.*)$/.exec(t);
+    const ul = /^[-*•]\s+(.*)$/.exec(t);
+    const ol = /^\d+[.)]\s+(.*)$/.exec(t);
+    if (!t) { flushPara(); flushList(); }
+    else if (h) { flushPara(); flushList(); blocks.push(`<h${h[1].length}>${mdInlineHtml(h[2])}</h${h[1].length}>`); }
+    else if (/^(-{3,}|\*{3,}|_{3,})$/.test(t)) { flushPara(); flushList(); blocks.push("<hr>"); }
+    else if (t.startsWith("> ")) { flushPara(); flushList(); blocks.push(`<blockquote>${mdInlineHtml(t.slice(2))}</blockquote>`); }
+    else if (ul || ol) {
+      flushPara();
+      const tag = ul ? "ul" : "ol";
+      if (!list || list.tag !== tag) { flushList(); list = { tag, items: [] }; }
+      list.items.push((ul || ol)[1]);
+    } else { flushList(); para.push(line); }
+  }
+  flushPara(); flushList();
+  return blocks.join("");
+}
+// Thinking text parsed properly: markdown prose rendered as markdown,
+// fenced code (closed or still streaming) as code blocks.
+function thinkingHtml(text) {
+  return splitCodeFences(text).map((s) => s.type === "code"
+    ? codeBlockHtml(s.code, s.lang)
+    : (s.text.trim() ? `<div class="tl-md">${mdProseHtml(s.text)}</div>` : "")).join("");
+}
 // Unescape a JSON string prefix (streaming arguments are partial JSON:
 // the closing quote may not have arrived yet). Stops cleanly at a
 // truncated escape instead of throwing.

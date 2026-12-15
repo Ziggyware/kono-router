@@ -329,6 +329,7 @@ if (typeof document !== "undefined") {
   // Link button beside the existing GitHub sync controls; uses the
   // repo/branch fields already there.
   const browse = document.querySelector("#gh-browse");
+  if (browse && !browse._wired) { browse._wired = true; browse.addEventListener("click", () => globalThis.openGithubBrowser?.()); }
   if (browse && !document.querySelector("#gh-link")) {
     const btn = document.createElement("button");
     btn.type = "button"; btn.className = "btn q"; btn.id = "gh-link";

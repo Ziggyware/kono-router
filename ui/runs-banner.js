@@ -42,6 +42,14 @@
       });
       if (!res.ok) {
         const j = await res.json().catch(() => ({}));
+        if (res.status === 404 && (j?.error?.code || j?.code) === "run_not_found") {
+          // Checkpoint gone: the card can never resume — dismiss it
+          // for good instead of re-offering a dead resume every load.
+          dismiss(run.runId);
+          card.remove();
+          if (!banner.querySelector("[data-run]")) banner.hidden = true;
+          throw new Error("That run's checkpoint is gone (host restart) — card dismissed; re-send the message to redo it.");
+        }
         const diag = konoResponseDiag("resume run", "POST", `/v1/chat/runs/${encodeURIComponent(run.runId)}/resume`, res, { routerJson: j?.error !== undefined, code: j?.error?.code || "", routerMessage: cleanErrorText(j?.error?.message) });
         const e = new Error(konoDescribeCall(diag)); e.diag = diag; throw e;
       }

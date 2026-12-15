@@ -200,6 +200,72 @@ async function wiRename() {
   } catch (e) { toast("rename: " + (e.message || String(e)), true); }
   finally { clearTimeout(timer); worker?.terminate(); }
 }
+/** Move the top-level value at the caret to another file, editing
+ *  both: declaration lands exported in the target, source imports it
+ *  back if still referenced. Both files are written; a failed second
+ *  write rolls the first back. */
+async function wiMoveValue() {
+  const ed = $("#wi-ed"), path = wsp.editing;
+  if (!ed || !path) return;
+  const source = ed.value, offset = ed.selectionStart;
+  const w = wiWordAtCaret();
+  if (!w) { toast("put the caret inside a top-level declaration first", true); return; }
+  const targetPath = window.prompt(`Move “${w}” from ${path} to which file? (existing or new path; both files are edited)`, "");
+  if (targetPath === null || !targetPath.trim()) return;
+  const dest = targetPath.trim().replace(/^\/+/, "");
+  let worker, timer;
+  try {
+    const exists = wsFiles.some((f) => f.path === dest);
+    const target = exists ? (await wsReadFull(dest)).content ?? "" : "";
+    const plan = await new Promise((resolve, reject) => {
+      worker = new Worker('/ui/editor-refactor-worker.js');
+      timer = setTimeout(() => reject(new Error("Move analysis timed out.")), (globalThis.konoTiming?.('timing_workspace_analyze_1') ?? 30000));
+      worker.onerror = () => reject(new Error("Move analysis is unavailable."));
+      worker.onmessage = ({ data }) => data.ok ? resolve(data.plan) : reject(new Error(data.error));
+      worker.postMessage({ op: "move", source, path, offset, target, targetPath: dest });
+    });
+    if (wsp.editing !== path || $("#wi-ed") !== ed || ed.value !== source) throw new Error("The editor changed during analysis; try again.");
+    if (!window.confirm(`Move ${plan.kind} ${plan.name}: ${path} → ${dest}?\n\nBoth files are edited and saved.${plan.importedBack ? `\n${path} still uses ${plan.name}, so it gains an import from ${dest}.` : ""}${plan.deps.length ? `\n${dest} gains an import of ${plan.deps.join(", ")} from ${path}.` : ""}`)) return;
+    await wsExec("fs_write", { path: dest, content: plan.nextTarget });
+    try {
+      await wsExec("fs_write", { path, content: plan.nextSource });
+    } catch (e) {
+      // Roll the target back so the value never exists in both/neither.
+      if (exists) await wsExec("fs_write", { path: dest, content: target }).catch(() => {});
+      else await wsExec("fs_delete", { path: dest }).catch(() => {});
+      throw e;
+    }
+    wsp.cache.delete(path); wsp.cache.delete(dest);
+    wsp.dirty = false; wsp.buffer = null;
+    await wsRefresh(true);
+    wspEdit(path, true);
+    toast(`Moved ${plan.name} to ${dest} — both files saved.`);
+  } catch (e) { toast("move: " + (e.message || String(e)), true); }
+  finally { clearTimeout(timer); worker?.terminate(); }
+}
+/** Object lifecycle at the caret: defined / constructed / cloned /
+ *  mutated / referenced, grouped in the results list. */
+async function wiObjectLifecycle() {
+  const ed = $("#wi-ed"), path = wsp.editing;
+  if (!ed || !path) return;
+  if (!wiWordAtCaret()) { toast("put the caret inside an identifier first", true); return; }
+  let worker, timer;
+  try {
+    const plan = await new Promise((resolve, reject) => {
+      worker = new Worker('/ui/editor-refactor-worker.js');
+      timer = setTimeout(() => reject(new Error("Lifecycle analysis timed out.")), (globalThis.konoTiming?.('timing_workspace_analyze_1') ?? 30000));
+      worker.onerror = () => reject(new Error("Lifecycle analysis is unavailable."));
+      worker.onmessage = ({ data }) => data.ok ? resolve(data.plan) : reject(new Error(data.error));
+      worker.postMessage({ op: "lifecycle", source: ed.value, path, offset: ed.selectionStart });
+    });
+    const order = ["defined", "constructed", "cloned", "mutated", "referenced"];
+    const rows = order.flatMap((kind) => plan.entries.filter((e) => e.kind === kind)
+      .map((e) => ({ sev: "log", text: `${kind} — ${path}:${e.line} · ${e.text}`, loc: { path, line: e.line, col: e.col } })));
+    const summary = order.filter((k) => plan.counts[k]).map((k) => `${k} ${plan.counts[k]}`).join(" · ");
+    wiShowResults(`lifecycle of “${plan.name}” — ${summary}`, rows.slice(0, 300));
+  } catch (e) { toast("lifecycle: " + (e.message || String(e)), true); }
+  finally { clearTimeout(timer); worker?.terminate(); }
+}
 async function wiDiagnostics() {
   const rows = [];
   try {

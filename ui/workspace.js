@@ -45,12 +45,31 @@ async function wsExecFlush() {
     wsExecStats.requests++;
     if (chunk.length > 1) wsExecStats.batched += chunk.length;
     try {
-      const d = await req("/v1/tools/execute", {
-        method: "POST", admin: true,
-        body: chunk.length === 1
-          ? { name: chunk[0].name, arguments: chunk[0].args }
-          : { calls: chunk.map((c) => ({ name: c.name, arguments: c.args })) },
-      });
+      // Read-only batches retry transient gateway failures (host
+      // deploy restart answering 502/503 HTML, edge 429, network):
+      // re-listing/re-reading is idempotent, so the tools 502 during a
+      // restart rides out instead of surfacing. Any mutating call in
+      // the chunk disables retry — its outcome would be unknown.
+      const readOnly = chunk.every((c) => WS_EXEC_DEDUPE.has(c.name));
+      let d;
+      for (let attempt = 0; ; attempt++) {
+        try {
+          d = await req("/v1/tools/execute", {
+            method: "POST", admin: true,
+            body: chunk.length === 1
+              ? { name: chunk[0].name, arguments: chunk[0].args }
+              : { calls: chunk.map((c) => ({ name: c.name, arguments: c.args })) },
+          });
+          break;
+        } catch (e) {
+          const transient = [408, 425, 429, 502, 503, 504].includes(e?.status) ||
+            ["host-restart", "rate-limit", "network", "html"].includes(e?.kind) || e?.breakerOpen;
+          if (!readOnly || !transient || attempt >= 4) throw e;
+          const floor = e?.retryAfterSec ? Math.min(60000, e.retryAfterSec * 1000) : 0;
+          await new Promise((r) => setTimeout(r, Math.max(floor, [500, 1500, 4000, 10000][attempt])));
+          wsExecLastAt = Date.now();
+        }
+      }
       chunk.forEach((c, j) => {
         const r = d.results?.[j] ?? {};
         if (r.ok) c.resolve(r.result);
@@ -151,7 +170,7 @@ function fileTreeHTML(node) {
 function renderFileTrees() {
   const html = wsFiles.length ? fileTreeHTML(buildFileTree(wsFiles)) : `<div class="dim" style="font-size:12px">No files yet — ask the chat to build something (the agent writes here with its fs tools), create a file below, pull from GitHub, or import.</div>`;
   const box = $("#ws-files");
-  if (box) box.innerHTML = html;
+  if (box && box._html !== html) { box.innerHTML = html; box._html = html; }
 }
 function renderWsFiles() { renderFileTrees(); globalThis.wspKit?.onFiles?.(); }
 

@@ -1086,11 +1086,16 @@ html[data-ui-theme] :not(.wsp-ed *)::-webkit-scrollbar-track { background:transp
 /* Streaming thinking/tool display: 6-line thinking view that
    auto-scrolls to the bottom; tool calls group under the thinking. */
 #thread .tl-panel.tl-thinking pre.tl-thinking-pre,
+#thread .tl-panel.tl-thinking .tl-rich,
 #thread details.rs .rb {
   max-height: calc(6 * 1.55em + 16px);
   overflow-y: auto;
   scroll-behavior: auto;
 }
+/* Parsed thinking markdown: flush, spacing within the 4px cap. */
+#thread .tl-md :is(p,h1,h2,h3,h4,h5,h6,ul,ol,blockquote,pre) { margin:0; padding:0 2px 2px 4px; }
+#thread .tl-md :is(ul,ol) { padding-left:20px; }
+#thread .tl-md :is(h1,h2,h3,h4,h5,h6) { font-size:1em; }
 #thread details.rs .rb { line-height: 1.55; }
 #thread .tl-toolcalls { min-width: 0; }
 #thread .tl-panel.tl-warn { border-left-color: var(--warn, #d29922); }

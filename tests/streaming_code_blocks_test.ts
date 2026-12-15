@@ -15,7 +15,7 @@ async function loadHelpers() {
       ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
   const highlightCode = (code: string) => esc(code);
   return new Function("esc", "highlightCode",
-    `${md.slice(start, end)}; return { splitCodeFences, codeRichHtml, hasCodeFence, extractStreamingFile, langForPath };`,
+    `${md.slice(start, end)}; return { splitCodeFences, codeRichHtml, hasCodeFence, extractStreamingFile, langForPath, thinkingHtml, mdProseHtml };`,
   )(esc, highlightCode) as any;
 }
 
@@ -49,9 +49,9 @@ Deno.test("thinking, panels and answer code use code blocks; collapse on final",
   const live = await read("ui/chat-render-timeline-live.js");
   const md = await read("ui/core-markdown.js");
   // Reasoning fences -> code blocks while streaming.
-  assert(render.includes("hasCodeFence(text)") && render.includes("codeBlockHtml(seg.code, seg.lang)"), "reasoning code blocks");
+  assert(render.includes("hasCodeFence(text)") && render.includes("thinkingHtml(text)"), "reasoning parsed + code blocks");
   // Tool parameters: streaming file -> named code block; panels rich.
-  assert(tl.includes("extractStreamingFile(row.request)") && tl.includes("codeBlockHtml(clip.text"), "file write code block");
+  assert(tl.includes("extractStreamingFile(row.request)") && tl.includes("codeBlockHtml(file.content"), "file write code block");
   assert(tl.includes("codeRichHtml(data.text)"), "panel fences code blocks");
   assert(live.includes("tlSetPanelBody(panel, data)"), "live panel body sync");
   // Answer code highlighted while streaming, not only at final.
@@ -62,4 +62,16 @@ Deno.test("thinking, panels and answer code use code blocks; collapse on final",
   assert(render.includes("if (!k.rsTouched) rsSet(rs, k, live)"), "reasoning collapses on final");
   assert(live.includes("tlApplyOpen(node, m, node.key, ctx.live && isLast)"), "thinking block collapses on final");
   assert(render.includes(': live ? "five" : "collapsed"'), "text view collapses on final");
+});
+
+Deno.test("thinking text parsed as markdown, code fences as code blocks", async () => {
+  const h = await loadHelpers();
+  const html = h.thinkingHtml("**Plan** first\n\n- check `x < y`\n- then *ship*\n\n```ts\nconst a = 1;\n```\ndone");
+  assert(html.includes("<strong>Plan</strong>"), "bold parsed");
+  assert(html.includes("<li>check <code>x &lt; y</code></li>"), "list + inline code parsed/escaped");
+  assert(html.includes("<em>ship</em>"), "italic parsed");
+  assert(html.includes('class="code-block stream-code"'), "fence is code block");
+  assert(!html.includes("**Plan**"), "no raw markdown markers");
+  const xss = h.thinkingHtml("<script>alert(1)</script> **ok**");
+  assert(!xss.includes("<script>"), "raw html escaped in thinking");
 });
