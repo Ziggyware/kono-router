@@ -708,3 +708,12 @@ html[data-ui-theme] :is(dialog,.sheet)
 }
 html[data-ui-theme] #pal ul { padding:0; }
 html[data-ui-theme] #pal li { border:0; border-radius:0; padding:4px; }
+
+/* Thought lines: exact padding. */
+html[data-ui-theme] #thread .tl-thought-line { padding: 0px 2px 2px 4px; }
+
+/* Trace/retry right-aligned in the message footer; model/stats stay left.
+   When both exist trace carries the auto margin so retry stays beside it;
+   retry alone carries it. */
+html[data-ui-theme] #thread .msg .foot > button.trace-btn { margin-left:auto; }
+html[data-ui-theme] #thread .msg .foot:not(:has(> button.trace-btn)) > button.retry-btn { margin-left:auto; }

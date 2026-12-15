@@ -141,7 +141,7 @@ function paint(el, m, i) {
     if (k.finish) stats.push(k.finish);
     if (k.tuple) foot.push(`<span class="foot-model">${esc([k.provider, k.tuple, ...stats].filter(Boolean).join(" · "))}</span>`);
     else if (stats.length) foot.push(`<span title="${esc(stats.join(" · "))}">details</span>`);
-    if (k.trace) foot.push(`<button data-act="trace" data-tr="${esc(k.trace)}">trace</button>`);
+    if (k.trace) foot.push(`<button class="trace-btn" data-act="trace" data-tr="${esc(k.trace)}">trace</button>`);
     if (k.trace && m.content) {
       foot.push(`<button data-act="fb-up" data-on="${k.feedback === "thumbs_up" ? 1 : 0}" title="good answer — teach the router">👍</button>`);
       foot.push(`<button data-act="fb-down" data-on="${k.feedback === "thumbs_down" ? 1 : 0}" title="bad answer — teach the router">👎</button>`);

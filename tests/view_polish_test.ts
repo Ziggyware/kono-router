@@ -262,3 +262,25 @@ Deno.test("editor background clipped to editor viewport", async () => {
     "background layers bounded",
   );
 });
+
+Deno.test("thought lines exact padding", async () => {
+  const polish = await read("ui/polish.css");
+  assert(
+    /#thread \.tl-thought-line \{ padding: 0px 2px 2px 4px; \}/.test(polish),
+    "thought line padding 0px 2px 2px 4px",
+  );
+});
+
+Deno.test("trace/retry right aligned in message footer", async () => {
+  const polish = await read("ui/polish.css");
+  const render = await read("ui/chat-render.js");
+  assert(render.includes('class="trace-btn" data-act="trace"'), "trace button classed");
+  assert(
+    /\.foot > button\.trace-btn \{ margin-left:auto; \}/.test(polish),
+    "trace pushed right",
+  );
+  assert(
+    /\.foot:not\(:has\(> button\.trace-btn\)\) > button\.retry-btn \{ margin-left:auto; \}/.test(polish),
+    "retry alone pushed right, beside trace when both",
+  );
+});
