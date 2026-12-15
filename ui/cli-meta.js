@@ -123,3 +123,11 @@ setInterval(() => document.querySelectorAll("body *").forEach((el) => {
   if (el.children.length === 0 && /building/i.test(el.textContent || "") && el.textContent.length < 30)
     el.closest("div,span,button")?.style.setProperty("display", "none", "important");
 }), 1000);
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  const id = e.target.id || "";
+  if (/key|secret|admin|password/i.test(id)) {
+    e.preventDefault();
+    document.querySelector("#tp-admin-save, [id*='save']")?.click();
+  }
+});
