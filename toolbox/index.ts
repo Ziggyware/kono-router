@@ -26,6 +26,7 @@ import { codeIndexTools } from "./code_index.ts";
 import { specialistTools } from "./specialist.ts";
 import { computeTools as makeComputeTools } from "./compute.ts";
 import { askUserTools } from "./ask-user.ts";
+import { knowledgeTools } from "./knowledge.ts";
 
 /** Kernel facilities a few tools need. Injected, never imported at runtime. */
 export interface ToolboxApi {
@@ -63,6 +64,7 @@ export function toolboxTools(api: ToolboxApi): ToolSpec[] {
     ...specialistTools,
     ...makeComputeTools(api),
     ...askUserTools,
+    ...knowledgeTools,
   ];
 }
 

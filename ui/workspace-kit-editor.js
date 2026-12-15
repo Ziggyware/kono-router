@@ -360,12 +360,39 @@ function wspFormatCode(text, lang = "") {
   }
   if (l === "html") {
     const voidTags = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr", "!doctype", "!--"]);
-    const tokens = src.match(/<!--[\s\S]*?-->|<[^>]+>|[^<]+/g) || [];
+    // Script/style bodies are code, not markup text: lift them out before
+    // tokenizing (JS `<` comparisons break a tag tokenizer), format each
+    // body in its own language, splice back indented to the tag's depth.
+    // Non-code script types (templates etc.) stay verbatim.
+    const blocks = [];
+    const lifted = src.replace(/<(script|style)\b([^>]*)>([\s\S]*?)<\/\1\s*>/gi, (whole, tag, attrs, body) => {
+      const type = (attrs.match(/\btype\s*=\s*["']?([^"'\s>]+)/i)?.[1] || "").toLowerCase();
+      const lang = tag.toLowerCase() === "style" ? "css"
+        : !type || /^(?:module|text\/javascript|application\/javascript|text\/ecmascript)$/.test(type) ? "js"
+        : /json|importmap/.test(type) ? "json" : "";
+      const inner = body.trim()
+        ? (lang ? (wspFormatCode(body, lang).code || body) : body.replace(/^\n+|\n+$/g, "") + "\n")
+        : "";
+      blocks.push({ open: `<${tag.toLowerCase()}${attrs.trim() ? " " + attrs.trim().replace(/\s+/g, " ") : ""}>`, close: `</${tag.toLowerCase()}>`, inner });
+      return `<!--kono-block-${blocks.length - 1}-->`;
+    });
+    const tokens = lifted.match(/<!--[\s\S]*?-->|<[^>]+>|[^<]+/g) || [];
     let depth = 0;
     const lines = [];
     for (let k = 0; k < tokens.length; k++) {
       const t = tokens[k];
       if (!t.trim()) continue;
+      const block = t.match(/^<!--kono-block-(\d+)-->$/) ? blocks[Number(t.match(/\d+/)[0])] : null;
+      if (block) {
+        const pad = "  ".repeat(depth);
+        if (!block.inner) lines.push(pad + block.open + block.close);
+        else {
+          lines.push(pad + block.open);
+          for (const row of block.inner.replace(/\n$/, "").split("\n")) lines.push(row ? pad + "  " + row : "");
+          lines.push(pad + block.close);
+        }
+        continue;
+      }
       if (t.startsWith("<")) {
         const close = /^<\//.test(t);
         const name = (t.match(/^<\/?\s*([\w!-]+)/)?.[1] || "").toLowerCase();
