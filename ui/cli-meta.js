@@ -106,7 +106,8 @@
     const rows = [...document.querySelectorAll("#thread .sr-row")];
     const last = rows[rows.length - 1];
     const stop = document.querySelector("#cstop:not([hidden])");
-    el.textContent = stop ? `● transmitting — ${(last?.textContent || "").trim().slice(0, 90)}` : "○ idle";
+    const errs = document.querySelectorAll("#thread .is-err").length;
+    el.textContent = stop ? `● transmitting · rows ${rows.length} · errors ${errs} · ${(last?.textContent || "").trim().slice(0, 120)}` : `○ idle · rows ${rows.length} · errors ${errs}`;
     el.classList.toggle("live", Boolean(stop));
   }, 800);
 })();
