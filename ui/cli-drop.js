@@ -5,7 +5,7 @@
 (function cliDrop() {
   const panel = document.createElement("div");
   panel.id = "cli-drop";
-  panel.innerHTML = `<button type="button" id="cli-drop-toggle" aria-expanded="false">▸ thinking</button><div id="cli-drop-grid"><pre id="cli-drop-body"></pre><div id="cli-drop-rsvp"></div><pre id="cli-drop-lanes"></pre><div id="cli-drop-timeline"></div><div id="cli-drop-heat"></div></div>`;
+  panel.innerHTML = `<button type="button" id="cli-drop-toggle" aria-expanded="false">▸ thinking</button><div id="cli-drop-grid"><pre id="cli-drop-body" data-view-state-scroll="off"></pre><div id="cli-drop-rsvp"></div><pre id="cli-drop-lanes"></pre><div id="cli-drop-timeline"></div><div id="cli-drop-heat"></div></div>`;
   let expanded = false, hideTimer = 0, full = "";
   const body = panel.querySelector("#cli-drop-body");
   panel.querySelector("#cli-drop-toggle").addEventListener("click", (e) => {

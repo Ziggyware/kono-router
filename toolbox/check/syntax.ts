@@ -22,7 +22,7 @@ export const RUN_RE = /\.(html?|m?js|cjs|jsx|tsx?|mts|cts)$/i;
 export const EXTS = [".js", ".ts", ".tsx", ".jsx", ".mjs", ".cjs", ".mts", ".json", ".css"];
 const INDEX = ["js", "ts", "tsx", "jsx", "mjs", "cjs"];
 /** Bundler asset modules the preview serves as JS (ui/workspace-preview.js). */
-export const ASSET_RE = /\.(json|css|svg|md|markdown|txt|xml|csv|png|jpe?g|gif|webp|ico|bmp|avif|woff2?|ttf|otf|mp3|wav|ogg|mp4|webm)$/i;
+export const ASSET_RE = /\.(json|css|svg|md|markdown|txt|xml|csv|glsl|frag|vert|geom|comp|tesc|tese|hlsl|hlsli|fx|cg|cginc|wgsl|shader|png|jpe?g|gif|webp|ico|bmp|avif|woff2?|ttf|otf|mp3|wav|ogg|mp4|webm)$/i;
 export const NODE_ONLY = new Set(["fs", "path", "os", "child_process", "net", "http", "https", "worker_threads", "cluster", "dgram", "tls", "readline", "zlib", "vm"]);
 
 type Transform = "typescript" | "jsx" | "flow" | "imports" | "react-hot-loader" | "jest";

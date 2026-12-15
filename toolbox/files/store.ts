@@ -41,6 +41,7 @@ const MIME: Record<string, string> = {
   sh: "text/x-shellscript", yml: "text/yaml", yaml: "text/yaml", xml: "application/xml", svg: "image/svg+xml",
   png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", pdf: "application/pdf",
   zip: "application/zip", gz: "application/gzip",
+  glsl: "text/x-glsl", frag: "text/x-glsl", vert: "text/x-glsl", geom: "text/x-glsl", comp: "text/x-glsl", wgsl: "text/wgsl", hlsl: "text/x-hlsl", hlsli: "text/x-hlsl", fx: "text/x-hlsl", cg: "text/x-cg", cginc: "text/x-cg",
 };
 
 const mimeOf = (path: string): string => MIME[path.split(".").pop()?.toLowerCase() ?? ""] ?? "application/octet-stream";
@@ -49,7 +50,7 @@ const mimeOf = (path: string): string => MIME[path.split(".").pop()?.toLowerCase
  *  ‘ ’ ‚ ‛ ‹ › become '. Models and paste sources emit them constantly
  *  and they break parsers outside string literals (and silently change
  *  string contents inside them). Prose (.md/.txt) is left alone. */
-const CODE_DOC = /\.(?:[cm]?[jt]sx?|mts|cts|html?|xhtml|css|scss|sass|less|json[5c]?|xml|svg|xaml|ya?ml|toml|ini|env|py|rb|php|pl|lua|r|sh|bash|zsh|ps1|bat|cmd|sql|c|h|cpp|cxx|hpp|cs|java|kt|kts|swift|go|rs|scala|groovy|dart|ex|exs|erl|hs|clj|vb|fs|fsx|vue|svelte|astro|graphql|gql|proto|tf|dockerfile|mk|cmake|gradle|properties|conf|cfg)$/i;
+const CODE_DOC = /\.(?:[cm]?[jt]sx?|mts|cts|html?|xhtml|css|scss|sass|less|json[5c]?|xml|svg|xaml|ya?ml|toml|ini|env|py|rb|php|pl|lua|r|sh|bash|zsh|ps1|bat|cmd|sql|c|h|cpp|cxx|hpp|cs|java|kt|kts|swift|go|rs|scala|groovy|dart|ex|exs|erl|hs|clj|vb|fs|fsx|vue|svelte|astro|graphql|gql|glsl|frag|vert|geom|comp|tesc|tese|hlsl|hlsli|fx|cg|cginc|wgsl|shader|proto|tf|dockerfile|mk|cmake|gradle|properties|conf|cfg)$/i;
 const CODE_NAME = /(?:^|\/)(?:Dockerfile|Makefile|CMakeLists\.txt|\.gitignore|\.editorconfig|\.env(?:\..*)?)$/i;
 export const isCodeDocument = (path: string): boolean => CODE_DOC.test(path) || CODE_NAME.test(path);
 export function normalizeSmartQuotes(text: string): string {

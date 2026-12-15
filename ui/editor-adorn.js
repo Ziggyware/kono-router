@@ -38,9 +38,42 @@ function editorGlyphXY(wrap, ed, offset) {
 }
 // The transparent mirror wraps exactly like the editor, so each logical line's
 // number stays beside its first visual row even when a long line wraps.
+
+// VS-style pending-change markers: buffer vs last saved content.
+// Added lines green, deleted lines red (marker on the following line),
+// modified lines green/red split. Line diff via LCS, prefix/suffix
+// trimmed first; huge files fall back to the trimmed span only.
+function editorPendingChanges(saved, current) {
+  const marks = new Map(); // 0-based current line -> "add" | "mod" | "del"
+  if (saved == null || saved === current) return marks;
+  const a = saved.split("\n"), b = current.split("\n");
+  let pre = 0; while (pre < a.length && pre < b.length && a[pre] === b[pre]) pre++;
+  let suf = 0; while (suf < a.length - pre && suf < b.length - pre && a[a.length - 1 - suf] === b[b.length - 1 - suf]) suf++;
+  const aMid = a.slice(pre, a.length - suf), bMid = b.slice(pre, b.length - suf);
+  if (!aMid.length) { bMid.forEach((_, i) => marks.set(pre + i, "add")); return marks; }
+  if (!bMid.length) { marks.set(Math.min(pre, b.length - 1), "del"); return marks; }
+  if (aMid.length * bMid.length > 400000) { // complex file: span-level marks
+    bMid.forEach((_, i) => marks.set(pre + i, i < aMid.length ? "mod" : "add"));
+    if (aMid.length > bMid.length) marks.set(Math.min(pre + bMid.length, b.length - 1), "del");
+    return marks;
+  }
+  const dp = Array.from({ length: aMid.length + 1 }, () => new Uint32Array(bMid.length + 1));
+  for (let i = aMid.length - 1; i >= 0; i--) for (let j = bMid.length - 1; j >= 0; j--)
+    dp[i][j] = aMid[i] === bMid[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  let i = 0, j = 0, pendingDel = 0;
+  while (i < aMid.length && j < bMid.length) {
+    if (aMid[i] === bMid[j]) { if (pendingDel) { marks.set(pre + j, "del"); pendingDel = 0; } i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) { pendingDel++; i++; }
+    else { marks.set(pre + j, pendingDel ? "mod" : "add"); if (pendingDel) pendingDel--; j++; }
+  }
+  while (j < bMid.length) { marks.set(pre + j, pendingDel ? "mod" : "add"); if (pendingDel) pendingDel--; j++; }
+  if (pendingDel || i < aMid.length) marks.set(Math.min(pre + j, b.length - 1), marks.get(Math.min(pre + j, b.length - 1)) || "del");
+  return marks;
+}
+globalThis.editorPendingChanges = editorPendingChanges;
 function editorLineNumbers(ed, wrap) {
   const mirror = wrap.querySelector('.wi-line-mirror');
-  let source = null, digits = 1, gutter = 0, rowEls = null, hlBasePad = undefined, hlBasePadBottom = undefined;
+  let source = null, lastSaved = undefined, digits = 1, gutter = 0, rowEls = null, hlBasePad = undefined, hlBasePadBottom = undefined;
   const canvas = document.createElement('canvas');
   let context = null;
   try { context = canvas.getContext?.('2d') || null; } catch { /* use the conservative font-size fallback */ }
@@ -68,6 +101,16 @@ function editorLineNumbers(ed, wrap) {
       }
       source = next;
     }
+    const savedText = typeof wsp !== "undefined" ? wsp.cache?.get(wsp.editing)?.content : null;
+    if (savedText !== lastSaved || source === ed.value) {
+      lastSaved = savedText;
+      const full = globalThis.editorFoldFull ? editorFoldFull(ed) : ed.value;
+      const marks = editorPendingChanges(savedText, full);
+      rowEls?.forEach((row, index) => {
+        const m = marks.get(index);
+        if (m) row.dataset.change = m; else delete row.dataset.change;
+      });
+    }
     // Measure the widest digit in the actual editor font, including custom
     // families. A size-based fallback is deliberately conservative when
     // canvas is unavailable. Leave room on both sides of the longest number.
@@ -80,7 +123,7 @@ function editorLineNumbers(ed, wrap) {
     }
     const spacing = Math.max(0, parseFloat(style?.letterSpacing) || 0);
     const width = Math.ceil(digits * (digitWidth + spacing) + 12);
-    if (width !== gutter) { gutter = width; wrap.style.setProperty('--wi-gutter-width', `${width}px`); }
+    if (width > gutter) { gutter = width; wrap.style.setProperty('--wi-gutter-width', `${width}px`); } // monotonic: deleting chars/lines never shifts text
     mirror.style.width = `${ed.clientWidth}px`;
     mirror.style.transform = `translateY(${-ed.scrollTop}px)`;
     // The textarea's classic scrollbar narrows its client width, but the
@@ -166,7 +209,7 @@ function editorAdornAttach(ed, path) {
         const range = document.createRange();
         range.setStart(node, a - base);
         range.setEnd(node, b - base);
-        for (const r of range.getClientRects()) {
+        for (const r of (range.getClientRects?.() ?? [])) { // absent in some embedded/jsdom ranges
           rects.push({
             x: r.left - preRect.left + ed.scrollLeft,
             y: r.top - preRect.top + ed.scrollTop,
@@ -424,6 +467,7 @@ function editorAdornAttach(ed, path) {
     : null;
   prefObserver?.observe(document.documentElement, { attributes: true, attributeFilter: ["style", "data-editor-adorn", "data-editor-guides", "data-editor-rules"] });
   ed.addEventListener("scroll", onScroll);
+  ed.addEventListener("input", highlight);
   for (const ev of ["click", "keyup", "select"]) ed.addEventListener(ev, onCaret);
   const ro = typeof ResizeObserver === "function" ? new ResizeObserver(onResize) : null;
   ro?.observe(ed);
@@ -468,6 +512,7 @@ function editorAdornAttach(ed, path) {
       disposed = true;
       clearTimeout(debounce);
       ed.removeEventListener("scroll", onScroll);
+      ed.removeEventListener("input", highlight);
       for (const ev of ["click", "keyup", "select"]) ed.removeEventListener(ev, onCaret);
       ro?.disconnect();
       fonts?.removeEventListener?.("loadingdone", onResize);

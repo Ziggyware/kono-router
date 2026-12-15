@@ -1,8 +1,3 @@
-// ---- test runner -------------------------------------------------------------------
-// app_test queues a job on the router; this page takes it while a reply is
-// streaming or the workspace is open, runs every case in its own hidden
-// sandboxed frame (the visible preview is untouched) and posts the results.
-// The agent below is serialised into each test frame.
 function wspTestAgent(timing = {}) {
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const fmt = (v) => { try { return typeof v === "string" ? JSON.stringify(v) : JSON.stringify(v) ?? String(v); } catch { return String(v); } };
@@ -199,9 +194,9 @@ async function wspRunCase(c, id) {
   } catch (e) {
     errors.push({ message: String(e.message || e).slice(0, 500), kind: "transpile" });
   }
-  for (const d of diags) {
-    const item = { message: String(d.text).slice(0, 500), kind: d.kind || "console", ...(d.loc ? { path: d.loc.path, line: d.loc.line || undefined, col: d.loc.col || undefined } : {}) };
-    (d.level === "error" ? errors : warnings).push(item);
+  for (const d of diags) for (const entry of wspExpandConsole(d)) {
+    const item = { level: entry.level, message: String(entry.text).slice(0, 500), kind: entry.kind || "console", ...(entry.shaderLine ? { shaderLine: entry.shaderLine } : {}), ...(entry.loc ? { path: entry.loc.path, line: entry.loc.line || undefined, col: entry.loc.col || undefined } : {}) };
+    wspDedupePush(entry.level === "error" ? errors : warnings, item, 20);
   }
   // Unparseable TS/JSX can never run the test agent: fail at once with the real
   // compiler message instead of waiting 20 s for a test-agent timeout.
@@ -221,9 +216,11 @@ async function wspRunCase(c, id) {
     const d = e.data;
     if (d.__wsp_test_result === id) { resolveResult(d); return; }
     if (d.__sbx === 1 && (d.level === "error" || d.level === "warn")) {
-      const loc = wspLocate(d);
-      const item = { message: String(d.text).slice(0, 500), kind: d.kind || "console", ...(loc ? { path: loc.path, line: loc.line || undefined, col: loc.col || undefined } : {}) };
-      (d.level === "error" ? errors : warnings).length < 20 && (d.level === "error" ? errors : warnings).push(item);
+      for (const entry of wspExpandConsole(d)) {
+        const loc = wspLocate(entry);
+        const item = { level: entry.level, message: String(entry.text).slice(0, 500), kind: entry.kind || "console", count: entry.count || 1, ...(entry.shaderLine ? { shaderLine: entry.shaderLine } : {}), ...(loc ? { path: loc.path, line: loc.line || undefined, col: loc.col || undefined } : {}) };
+        wspDedupePush(entry.level === "error" ? errors : warnings, item, 20);
+      }
     }
   };
   addEventListener("message", onMsg);
@@ -239,7 +236,7 @@ async function wspRunCase(c, id) {
     const fatal = errors.filter((e) => e.kind === "exception" || e.kind === "rejection" || e.kind === "resource" || e.kind === "transpile");
     const ok = Boolean(out.ok) && fatal.length === 0;
     const failure = out.failure ?? (fatal.length ? { message: "uncaught error while testing: " + fatal[0].message } : undefined);
-    return { name: c.name, kind: c.kind, ok, ms: Math.round(performance.now() - t0), ...(out.steps_run !== undefined ? { steps_run: out.steps_run, steps: c.steps.length } : {}), ...(failure ? { failure } : {}), ...(out.tests ? { tests: out.tests } : {}), ...(errors.length ? { errors } : {}), ...(warnings.length ? { warnings: warnings.slice(0, 5) } : {}) };
+    return { name: c.name, kind: c.kind, ok, ms: Math.round(performance.now() - t0), ...(out.steps_run !== undefined ? { steps_run: out.steps_run, steps: c.steps.length } : {}), ...(failure ? { failure } : {}), ...(out.tests ? { tests: out.tests } : {}), ...(errors.length ? { errors: errors.map(({ _key, level, ...rest }) => rest) } : {}), ...(warnings.length ? { warnings: warnings.slice(0, 5).map(({ _key, level, ...rest }) => rest) } : {}) };
   } finally {
     removeEventListener("message", onMsg);
     fr.remove();
@@ -265,12 +262,6 @@ async function wspRunJob(job) {
   });
   return { results };
 }
-// Poll while someone could be waiting on a test: a streaming reply or an open workspace.
-// wsp.runnerOk: this page may run test jobs (app_runner is admin-only); it is
-// what lets a chat request promise the router a browser test runner.
-// The take LONG-POLLS server-side (wait_ms): one held request replaces the
-// old 900 ms hammer — idle, this page asks ~once every 35 s, and a queued
-// job still wakes the held call within a second.
 async function wspRunnerTick(force = false) {
   if (wsp.jobBusy || document.hidden || !(chatCtl || wsp.open)) return;
   if (!force && Date.now() < (wsp.nextTakeAt || 0)) return;
@@ -299,45 +290,69 @@ setTimeout(() => wspRunnerTick(true), (globalThis.konoTiming?.('timing_workspace
 
 function wspLog(d) {
   if (d.kind === "visual" && d.visual) {
-    // Rendered-output verdict from inside the frame (blank black/white?).
     if (wsp.run) { wsp.run.visual = d.visual; wspReportSoon(); }
     return;
   }
-  const body = $("#wsp-con-b");
-  const loc = wspLocate(d);
-  wspRecord(d, loc);
   if (d.kind === "test" && wsp.run && (!d.sig || !wsp.run.sig || d.sig === wsp.run.sig)) {
     if (Array.isArray(d.test)) wsp.run.tests = d.test;
     else if (d.test && typeof d.test === "object") wsp.run.tests = [{ ...d.test, message: d.test.message || String(d.text || "test failed") }];
   }
-  if (wsp.logs >= 500) body.firstChild?.remove();
-  wsp.logs++;
-  if (d.level === "error") wsp.errs++;
-  if (d.level === "warn") wsp.warns++;
-  const row = document.createElement("div");
-  row.className = "cl " + (d.level || "log");
-  if (Array.isArray(d.values) && d.values.length && typeof conValuesEl === "function") row.appendChild(conValuesEl(d.values));
-  else row.textContent = d.text;
-  if (loc) {
-    const a = document.createElement("button");
-    a.className = "cl-loc"; a.type = "button";
-    a.textContent = wspLocText(loc);
-    a.title = "Open in the editor";
-    a.addEventListener("click", (e) => { e.stopPropagation(); wspGoto(loc); });
-    row.prepend(a);
-  } else if (d.line) row.textContent += `  :${d.line}${d.col ? ":" + d.col : ""}`;
-  if (d.stack && !d.static) {
-    const st = document.createElement("span");
-    st.className = "st";
-    st.textContent = String(d.stack).split("\n").filter((l) => /\bat\b|@/.test(l)).slice(0, 4).join("\n").replace(/data:text\/javascript;base64,[\w+/=]+/g, "module")
-      .replace(new RegExp(WSP_LOC.source, "g"), (all, off, p, l, c) => `${decodeURIComponent(p)}:${Number(l) + (off ? Number(off) - 1 : 0)}${c ? ":" + c : ""}`);
-    if (st.textContent) row.appendChild(st);
+  const body = $("#wsp-con-b");
+  wsp.conRows ||= new Map();
+  let added = false;
+  for (const entry of wspExpandConsole(d)) {
+    const loc = wspLocate(entry);
+    wspRecord(entry, loc);
+    const key = wspConsoleKey(entry, loc);
+    const delta = Math.max(1, Number(entry.count) || 1);
+    const prev = wsp.conRows.get(key);
+    if (prev?.row?.isConnected) {
+      prev.count += delta;
+      prev.badge.textContent = ` ×${prev.count}`;
+      prev.badge.hidden = false;
+      continue; // duplicate: counted on the existing row, no new row/count/timer
+    }
+    if (wsp.conRows.size >= 500 && body.firstChild) {
+      wsp.conRows.delete(body.firstChild.dataset?.key);
+      body.firstChild.remove();
+    }
+    wsp.logs++;
+    if (entry.level === "error") wsp.errs++;
+    if (entry.level === "warn") wsp.warns++;
+    const row = document.createElement("div");
+    row.className = "cl " + (entry.level || "log");
+    row.dataset.key = key;
+    if (Array.isArray(entry.values) && entry.values.length && typeof conValuesEl === "function") row.appendChild(conValuesEl(entry.values));
+    else if (entry.kind === "shader") row.textContent = String(entry.text).replace(/^Shader (error|warning) \(line \d+\):\s*/i, "");
+    else row.textContent = entry.text;
+    const badge = document.createElement("span");
+    badge.className = "cl-count";
+    badge.hidden = delta <= 1;
+    badge.textContent = ` ×${delta}`;
+    row.appendChild(badge);
+    wsp.conRows.set(key, { row, badge, count: delta });
+    if (loc) {
+      const a = document.createElement("button");
+      a.className = "cl-loc"; a.type = "button";
+      a.textContent = wspLocText(loc);
+      a.title = "Open in the editor";
+      a.addEventListener("click", (e) => { e.stopPropagation(); wspGoto(loc); });
+      row.prepend(a);
+    } else if (entry.line) row.insertBefore(document.createTextNode(`  :${entry.line}${entry.col ? ":" + entry.col : ""}`), badge);
+    if (entry.stack && !entry.static) {
+      const st = document.createElement("span");
+      st.className = "st";
+      st.textContent = String(entry.stack).split("\n").filter((l) => /\bat\b|@/.test(l)).slice(0, 4).join("\n").replace(/data:text\/javascript;base64,[\w+/=]+/g, "module")
+        .replace(new RegExp(WSP_LOC.source, "g"), (all, off, p, l, c) => `${decodeURIComponent(p)}:${Number(l) + (off ? Number(off) - 1 : 0)}${c ? ":" + c : ""}`);
+      if (st.textContent) row.appendChild(st);
+    }
+    const stick = body.scrollHeight - body.scrollTop - body.clientHeight < 30;
+    body.appendChild(row);
+    if (stick) body.scrollTop = body.scrollHeight;
+    added = true;
+    if (entry.level === "error") { if (wspIsMobile()) globalThis.wspKit?.onError?.(); else wspConOpen(true); }
   }
-  const stick = body.scrollHeight - body.scrollTop - body.clientHeight < 30;
-  body.appendChild(row);
-  if (stick) body.scrollTop = body.scrollHeight;
-  if (d.level === "error") { if (wspIsMobile()) globalThis.wspKit?.onError?.(); else wspConOpen(true); }
-  wspConBadge();
+  if (added) wspConBadge();
 }
 $("#wsp-con-h").addEventListener("click", (e) => {
   if (e.target.closest("#wsp-con-clr")) { wspConClear(); return; }

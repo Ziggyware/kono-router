@@ -1,4 +1,5 @@
 import { ASSET_RE, EXTS, JS_RE, NODE_ONLY, cssCheck, detectEntry, exportsOf, findFile, htmlRefs, importsOf, isUrl, jsonCheck, nearest, position, resolvePath, stripComments, syntaxCheck, xmlCheck } from "./syntax.ts";
+import { SHADER_RE, embeddedShaderChecks, shaderCheck } from "./shader.ts";
 import type { Diagnostic, ModuleShape } from "./syntax.ts";
 
 export interface CheckResult {
@@ -101,6 +102,7 @@ export async function checkProject(files: Map<string, string | null>, opts: { en
     if (JS_RE.test(lower)) {
       checked++;
       diags.push(...await syntaxCheck(path, content));
+      diags.push(...embeddedShaderChecks(path, content));
       checkImports(path, content, 0, 0);
     } else if (lower.endsWith(".json")) {
       checked++;
@@ -136,6 +138,10 @@ export async function checkProject(files: Map<string, string | null>, opts: { en
           for (const d of jsonCheck(path, body)) diags.push({ ...d, line: d.line + start.line - 1 });
           continue;
         }
+        if (/x-shader|glsl|hlsl|wgsl/.test(type)) {
+          diags.push(...shaderCheck(path, body, start.line - 1, /hlsl/.test(type) ? "hlsl" : /wgsl/.test(type) ? "wgsl" : "glsl", true));
+          continue;
+        }
         const kind = /tsx/.test(type) ? "x.tsx" : /typescript/.test(type) ? "x.ts" : /jsx|babel/.test(type) ? "x.jsx" : !type || /module|javascript|ecmascript/.test(type) ? "x.js" : null;
         if (!kind || !body.trim()) continue;
         diags.push(...await syntaxCheck(path, body, kind, start.line - 1));
@@ -145,6 +151,9 @@ export async function checkProject(files: Map<string, string | null>, opts: { en
         const start = position(content, s.index! + s[0].indexOf(">") + 1);
         diags.push(...cssCheck(path, s[1], start.line - 1));
       }
+    } else if (SHADER_RE.test(lower)) {
+      checked++;
+      diags.push(...shaderCheck(path, content));
     } else if (/\.(svg|xml)$/.test(lower)) {
       checked++;
       diags.push(...xmlCheck(path, content));

@@ -210,3 +210,37 @@ Deno.test("editor bugs: view-state never overrides editor, wrap highlight wraps"
   assert(we.includes("guardAttach"), "optional editor layers guarded");
   assert(we.includes("pane._fetching"), "cache-miss blank editor refetches");
 });
+
+Deno.test("editor bugs: delete char no shift, no white-on-white selection", async () => {
+  const [cli, adorn] = await Promise.all([readFile("ui/cli.css", "utf8"), readFile("ui/editor-adorn.js", "utf8")]);
+  assert(cli.includes("textarea.wi-ed.hl::selection") && cli.includes("color:transparent !important"),
+    "selection never paints white glyphs over light selection");
+  assert(cli.includes("#wsp-ed .wi-hl span") && cli.includes("background-color:transparent !important"),
+    "highlight spans carry no opaque background");
+  assert(cli.includes("scrollbar-gutter:stable"), "stable scrollbar gutter, no sideways shift");
+  assert(adorn.includes("if (width > gutter)"), "gutter monotonic: deleting chars/lines never shifts text");
+  assert(adorn.includes('ed.addEventListener("input", highlight)'), "delete/backspace rehighlights same frame");
+});
+
+Deno.test("pending change markers: green add, red delete, split modify", async () => {
+  const src = await readFile(new URL("../ui/editor-adorn.js", import.meta.url));
+  const fn = src.slice(src.indexOf("function editorPendingChanges"), src.indexOf("globalThis.editorPendingChanges"));
+  const editorPendingChanges = new Function(`${fn}; return editorPendingChanges;`)();
+  const saved = "a\nb\nc\nd\ne";
+  eq(editorPendingChanges(saved, saved).size, 0);
+  eq(editorPendingChanges(saved, "a\nb\nNEW\nc\nd\ne").get(2), "add");
+  eq(editorPendingChanges(saved, "a\nc\nd\ne").get(1), "del");
+  eq(editorPendingChanges(saved, "a\nB2\nc\nd\ne").get(1), "mod");
+  eq(editorPendingChanges(saved, "a\nb\nc\nd").get(3), "del");
+  const css = await readFile(new URL("../ui/dashboard.css", import.meta.url));
+  assert(css.includes('[data-change="add"]') && css.includes("#2ea043"), "green add marker");
+  assert(css.includes('[data-change="del"]') && css.includes("#f85149"), "red delete marker");
+});
+
+Deno.test("erased empty editor restores instead of overwriting", async () => {
+  const ed = await readFile(new URL("../ui/workspace-editor.js", import.meta.url), "utf8");
+  const an = await readFile(new URL("../ui/workspace-analyze.js", import.meta.url), "utf8");
+  assert(ed.includes("restore-erased"), "restore button for erased editor");
+  assert(ed.includes("serverSize > 0"), "auto-refetch when empty over non-empty file");
+  assert(an.includes("_emptySaveArmed"), "empty save over non-empty file requires second save");
+});

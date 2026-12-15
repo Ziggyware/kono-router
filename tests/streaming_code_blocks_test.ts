@@ -6,9 +6,9 @@ function assert(cond: unknown, msg: string): asserts cond {
 const read = (p: string) => Deno.readTextFile(new URL("../" + p, import.meta.url));
 
 async function loadHelpers() {
-  const md = await read("ui/core-markdown.js");
+  const md = await read("ui/thinking-markdown.js");
   const start = md.indexOf("// ---- streaming code blocks");
-  const end = md.indexOf("function postProcessCode", start);
+  const end = md.length;
   assert(start > 0 && end > start, "streaming code block helpers present");
   const esc = (s: unknown) =>
     String(s ?? "").replace(/[&<>"']/g, (c) =>
@@ -74,4 +74,34 @@ Deno.test("thinking text parsed as markdown, code fences as code blocks", async 
   assert(!html.includes("**Plan**"), "no raw markdown markers");
   const xss = h.thinkingHtml("<script>alert(1)</script> **ok**");
   assert(!xss.includes("<script>"), "raw html escaped in thinking");
+});
+
+Deno.test("thinking parser: HTML fragments, entities, multiplication, tables, indented fences", async () => {
+  const h = await loadHelpers();
+  // Unfenced HTML fragment -> escaped code block, indentation intact.
+  const frag = h.thinkingHtml('now the markup:\n<div class="x">\n  <span>hi</span>\n</div>\ndone');
+  assert(frag.includes('class="code-block stream-code"') && frag.includes("&lt;div"), `html fragment code block: ${frag}`);
+  assert(!frag.includes('<div class="x">'), "raw HTML never rendered as DOM");
+  // Single inline tag mention stays prose text.
+  const inline = h.thinkingHtml("use a <div> here and Array<string> there");
+  assert(inline.includes("&lt;div&gt;") && !inline.includes("code-block"), `inline tag prose: ${inline}`);
+  // Entities not double-escaped; multiplication not italic.
+  assert(h.mdProseHtml("&lt;div&gt; &amp; &copy;").includes("&lt;div&gt; &amp; &copy;"), "entities preserved");
+  assert(!h.mdProseHtml("2 * 3 * 4").includes("<em>"), "multiplication not emphasis");
+  assert(h.mdProseHtml("a *real* word").includes("<em>real</em>"), "emphasis still works");
+  // Balanced-paren link, reference link, double-backtick code.
+  assert(h.mdProseHtml("[docs](https://example.com/a_(b))").includes('href="https://example.com/a_(b)"'), "balanced paren link");
+  assert(h.mdProseHtml("[docs][d]\n\n[d]: https://example.com").includes('href="https://example.com"'), "reference link");
+  assert(h.mdProseHtml("``a `b` c``").includes("<code>a `b` c</code>"), "double backtick code");
+  // Table, merged blockquote, setext heading.
+  const tbl = h.mdProseHtml("| a | b |\n|---|---|\n| 1 | 2 |");
+  assert(tbl.includes("<table>") && tbl.includes("<td>1</td>"), `table: ${tbl}`);
+  const q = h.mdProseHtml("> one\n> two");
+  assert((q.match(/<blockquote>/g) ?? []).length === 1 && q.includes("one<br>two"), `merged quote: ${q}`);
+  assert(h.mdProseHtml("Title\n===").includes("<h1>Title</h1>"), "setext heading");
+  // Indented fence + info string does not leak into code.
+  const segs = h.splitCodeFences('- item\n  ```html title="index.html"\n  <p>x</p>\n  ```\n');
+  const code = segs.find((x: any) => x.type === "code");
+  assert(code && code.lang === "html" && code.code === "<p>x</p>", `indented fence/info: ${JSON.stringify(segs)}`);
+  assert(h.hasCodeFence("  ```js\nx"), "indented fence detected");
 });

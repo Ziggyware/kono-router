@@ -122,12 +122,12 @@ function showCmodelMenu(query = "") {
     }
     optionsBox.innerHTML = options;
   } else {
-    cmodelMenu.innerHTML = cmodelSortBar() + `<div class="cmodel-options">${options}</div>`;
+    cmodelMenu.innerHTML = cmodelSortBar() + `<div class="cmodel-options" data-view-state-key="cmodel-options">${options}</div>`;
   }
   // Rendered weights are the source of truth here (preset, palette and
   // slider input all update cmodelWeights before rendering), so tracked
   // slider state follows them instead of fighting intentional changes.
-  globalThis.konoViewState?.acceptAll(cmodelMenu);
+  globalThis.konoViewState?.acceptControls?.(cmodelMenu);
   cmodelMenu.hidden = false;
   alignCmodelMenu();
   modelInput.setAttribute("aria-expanded", "true");

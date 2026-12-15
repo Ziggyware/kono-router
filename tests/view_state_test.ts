@@ -118,6 +118,115 @@ testUi("view-state: text input cursor restored; preserve() snapshot API", async 
   assert(next.selectionStart === 2 && next.selectionEnd === 4, "selection restored via preserve");
 });
 
+testUi("view-state: container scroll restored after node replacement", async () => {
+  const { w, doc } = await makePage(
+    `<div id="pane"><div id="list"><p>a</p></div><div class="tl-task-list task-pin-list" data-view-state-key="task-pin-list"><p>b</p></div></div>`);
+  const list = doc.querySelector("#list");
+  list.scrollTop = 420; list.scrollLeft = 35;
+  list.dispatchEvent(new w.Event("scroll", { bubbles: false }));
+  const pin = doc.querySelector(".task-pin-list");
+  pin.scrollTop = 180;
+  pin.dispatchEvent(new w.Event("scroll", { bubbles: false }));
+  doc.querySelector("#pane").innerHTML =
+    `<div id="list"><p>a2</p></div><div class="tl-task-list task-pin-list" data-view-state-key="task-pin-list"><p>b2</p></div>`;
+  await tick();
+  assert(doc.querySelector("#list").scrollTop === 420, "id container scrollTop restored");
+  assert(doc.querySelector("#list").scrollLeft === 35, "id container scrollLeft restored");
+  assert(doc.querySelector(".task-pin-list").scrollTop === 180, "keyed class container scroll restored");
+});
+
+testUi("view-state: persistent container scroll repaired only when lost", async () => {
+  const { w, doc } = await makePage(`<div id="panel"><p>old</p></div>`);
+  const panel = doc.querySelector("#panel");
+  panel.scrollTop = 300;
+  panel.dispatchEvent(new w.Event("scroll", { bubbles: false }));
+  // Children replaced and the browser reset the position to 0.
+  panel.innerHTML = `<p>new</p>`;
+  panel.scrollTop = 0;
+  await tick();
+  assert(panel.scrollTop === 300, `reset scroll repaired, got ${panel.scrollTop}`);
+  // Deliberate app scroll to another non-zero position stands.
+  panel.innerHTML = `<p>newer</p>`;
+  panel.scrollTop = 900;
+  await tick();
+  assert(panel.scrollTop === 900, "deliberate non-zero scroll not fought");
+  // Deliberate scroll-to-top accepted via accept() stands.
+  panel.scrollTop = 0;
+  w.konoViewState.accept(panel);
+  panel.innerHTML = `<p>newest</p>`;
+  await tick();
+  assert(panel.scrollTop === 0, "accepted scroll-to-top not fought");
+});
+
+testUi("view-state: deliberate positioning of replacement stands", async () => {
+  const { w, doc } = await makePage(`<div id="pane"><div id="list"><p>a</p></div></div>`);
+  const list = doc.querySelector("#list");
+  list.scrollTop = 420;
+  list.dispatchEvent(new w.Event("scroll", { bubbles: false }));
+  doc.querySelector("#pane").innerHTML = `<div id="list"><p>b</p></div>`;
+  doc.querySelector("#list").scrollTop = 77; // app go-to position, same task
+  await tick();
+  assert(doc.querySelector("#list").scrollTop === 77, "app position not reverted");
+});
+
+testUi("view-state: opt-out container scroll never tracked", async () => {
+  const { w, doc } = await makePage(
+    `<div id="wrap"><div id="thread" data-view-state-scroll="off"><article data-i="0"><pre class="rb">a</pre></article></div></div>`);
+  const thread = doc.querySelector("#thread");
+  thread.scrollTop = 500;
+  thread.dispatchEvent(new w.Event("scroll", { bubbles: false }));
+  const rb = doc.querySelector(".rb");
+  rb.scrollTop = 90;
+  rb.dispatchEvent(new w.Event("scroll", { bubbles: false }));
+  doc.querySelector("#wrap").innerHTML =
+    `<div id="thread" data-view-state-scroll="off"><article data-i="0"><pre class="rb">b</pre></article></div>`;
+  await tick();
+  assert(doc.querySelector("#thread").scrollTop === 0, "opt-out scroll not restored");
+  assert(doc.querySelector(".rb").scrollTop === 90, "nested scroller inside opt-out retained");
+});
+
+testUi("view-state: wheel-scrolled textarea scroll+caret restored, focus not stolen", async () => {
+  const { w, doc } = await makePage(
+    `<div id="pane"><textarea id="ed">hello world, hello cursor</textarea></div><button id="other">x</button>`);
+  const ed = doc.querySelector("#ed");
+  ed.focus();
+  ed.setSelectionRange(6, 11);
+  ed.dispatchEvent(new w.Event("select", { bubbles: true }));
+  // Wheel scroll: no caret movement, no input event.
+  ed.scrollTop = 240; ed.scrollLeft = 12;
+  ed.dispatchEvent(new w.Event("scroll", { bubbles: false }));
+  doc.querySelector("#other").focus();
+  doc.querySelector("#pane").innerHTML = `<textarea id="ed">hello world, hello cursor</textarea>`;
+  await tick();
+  const next = doc.querySelector("#ed");
+  assert(next.scrollTop === 240 && next.scrollLeft === 12,
+    `field scroll restored, got ${next.scrollTop}/${next.scrollLeft}`);
+  assert(next.selectionStart === 6 && next.selectionEnd === 11, "selection restored");
+  assert(doc.activeElement.id === "other", "focus not stolen");
+});
+
+testUi("view-state: focused button refocused after rebuild", async () => {
+  const { doc } = await makePage(
+    `<div id="task-pin"><button type="button" data-task-pin="filter">incomplete</button><button type="button" data-task-cancel="t1">x</button></div>`);
+  doc.querySelector("[data-task-cancel]").focus();
+  doc.querySelector("#task-pin").innerHTML =
+    `<button type="button" data-task-pin="filter">incomplete</button><button type="button" data-task-cancel="t1">x</button>`;
+  await tick();
+  assert(doc.activeElement?.dataset?.taskCancel === "t1",
+    `cancel button refocused, got ${doc.activeElement?.tagName}`);
+});
+
+testUi("view-state: preserve() snapshots descendant scroll", async () => {
+  const { w, doc } = await makePage(
+    `<div id="box"><div id="inner"><p>a</p></div></div>`);
+  doc.querySelector("#inner").scrollTop = 150;
+  w.konoViewState.preserve(doc.querySelector("#box"), () => {
+    doc.querySelector("#box").innerHTML = `<div id="inner"><p>b</p></div>`;
+  });
+  await tick();
+  assert(doc.querySelector("#inner").scrollTop === 150, "preserve restored descendant scroll");
+});
+
 testUi("view-state: loaded before other UI slices", async () => {
   const html = await Deno.readTextFile(new URL("../index.html", import.meta.url));
   const vs = html.indexOf("/ui/view-state.js");

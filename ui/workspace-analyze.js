@@ -9,10 +9,10 @@ function langOf(path) {
   if (base === "dockerfile") return "dockerfile";
   if (base === "makefile") return "makefile";
   const ext = base.includes(".") ? base.split(".").pop() : "";
-  const map = { js:"js", mjs:"js", cjs:"js", jsx:"js", ts:"ts", tsx:"ts", mts:"ts", cs:"cs", csx:"cs", html:"html", htm:"html", xml:"xml", xaml:"xml", svg:"xml", csproj:"xml", config:"xml", props:"xml", targets:"xml", css:"css", scss:"scss", less:"less", json:"json", jsonc:"json", py:"python", sh:"bash", bash:"bash", zsh:"bash", sql:"sql", md:"markdown", markdown:"markdown", yml:"yaml", yaml:"yaml", ini:"ini", toml:"ini", java:"java", c:"c", h:"c", cpp:"cpp", hpp:"cpp", go:"go", rs:"rust", php:"php", rb:"ruby", swift:"swift", kt:"kotlin", kts:"kotlin", lua:"lua", pl:"perl", r:"r", scala:"scala", ps1:"powershell", graphql:"graphql", gql:"graphql", vb:"vbnet", m:"objectivec", dart:"dart", ex:"elixir", exs:"elixir", erl:"erlang", hs:"haskell", clj:"clojure", groovy:"groovy", diff:"diff", patch:"diff" };
+  const map = { js:"js", mjs:"js", cjs:"js", jsx:"js", ts:"ts", tsx:"ts", mts:"ts", cs:"cs", csx:"cs", html:"html", htm:"html", xml:"xml", xaml:"xml", svg:"xml", csproj:"xml", config:"xml", props:"xml", targets:"xml", css:"css", scss:"scss", less:"less", json:"json", jsonc:"json", py:"python", sh:"bash", bash:"bash", zsh:"bash", sql:"sql", md:"markdown", markdown:"markdown", yml:"yaml", yaml:"yaml", ini:"ini", toml:"ini", java:"java", c:"c", h:"c", cpp:"cpp", hpp:"cpp", go:"go", rs:"rust", php:"php", rb:"ruby", swift:"swift", kt:"kotlin", kts:"kotlin", lua:"lua", pl:"perl", r:"r", scala:"scala", ps1:"powershell", graphql:"graphql", gql:"graphql", vb:"vbnet", m:"objectivec", dart:"dart", ex:"elixir", exs:"elixir", erl:"erlang", hs:"haskell", clj:"clojure", groovy:"groovy", diff:"diff", patch:"diff", glsl:"glsl", frag:"glsl", vert:"glsl", geom:"glsl", comp:"glsl", tesc:"glsl", tese:"glsl", wgsl:"glsl", hlsl:"hlsl", hlsli:"hlsl", fx:"hlsl", cg:"hlsl", cginc:"hlsl", shader:"glsl" };
   return map[ext] || "";
 }
-const ANALYZE_RE = /\.(m?js|jsx|tsx?|mts|cjs|py|html?|css|json|sh|sql|ya?ml|md)$/i;
+const ANALYZE_RE = /\.(m?js|jsx|tsx?|mts|cjs|py|html?|css|json|sh|sql|ya?ml|md|glsl|frag|vert|geom|comp|hlsl|hlsli|fx|cg|cginc|wgsl|shader)$/i;
 async function wspAllText() {
   const todo = wsFiles.filter((f) => ANALYZE_RE.test(f.path) && (wsp.cache.get(f.path)?.sig !== wspSig(f) || !wsp.cache.has(f.path)));
   if (todo.length) await wspFetch(todo);
@@ -311,8 +311,12 @@ async function wspEdit(path, reload = false, at = null) {
     // Deliberate open/reload: view-state must not resurrect the old
     // caret/scroll/dirty text over the freshly loaded file.
     globalThis.konoViewState?.accept?.(ed);
-    // Phones show the code first; the keyboard opens on an explicit tap, not on open.
-    if (!at?.line) { ed.setSelectionRange(0, 0); if (!wspIsMobile()) ed.focus(); ed.scrollTop = ed.scrollLeft = 0; return; }
+    // Editor update/reopen: scroll, caret and selection come back exactly
+    // where they were for this file; only a first-ever open starts at top.
+    if (!at?.line) {
+      if (globalThis.wspEditorViewRestore?.(ed, path)) { if (!wspIsMobile() && document.activeElement !== ed) ed.focus({ preventScroll: true }); globalThis.wspEditorViewRestore(ed, path); return; }
+      ed.setSelectionRange(0, 0); if (!wspIsMobile()) ed.focus({ preventScroll: true }); ed.scrollTop = ed.scrollLeft = 0; return;
+    }
     const lines = ed.value.split("\n");
     const n = Math.min(Math.max(1, at.line), lines.length);
     const start = lines.slice(0, n - 1).reduce((a, l) => a + l.length + 1, 0);
@@ -328,6 +332,7 @@ async function wspSaveFile() {
   const path = wsp.editing;
   const ed = $("#wi-ed");
   if (!path || !ed) return;
+  globalThis.editorFoldAll?.(ed, false); // never save the folded view
   // EditorConfig + save prefs (trim/final-newline/EOL), applied to the
   // buffer itself so what you see is what was saved; caret clamped.
   if (typeof editorApplySaveTransforms === "function") {
@@ -348,6 +353,14 @@ async function wspSaveFile() {
     }
   }
   const snapshot = ed.value;
+  const savedContent = wsp.cache.get(path)?.content ?? "";
+  if (snapshot === "" && savedContent !== "" && wsp._emptySaveArmed !== path) {
+    // Erased editor must not silently overwrite a non-empty file.
+    wsp._emptySaveArmed = path;
+    toast(`${path} is empty in the editor but ${savedContent.length} chars on the server — restore it, or save again to really erase`, true);
+    return;
+  }
+  wsp._emptySaveArmed = null;
   try {
     const sha = wsp.cache.get(path)?.sha;
     const r = await wsExec("fs_write", { path, content: snapshot, ...(sha && wsp.stale !== path ? { expect_sha256: sha } : {}) });

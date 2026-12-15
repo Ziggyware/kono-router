@@ -107,7 +107,8 @@ function wspPreviewVisible() {
   return wsp.tab === "preview";
 }
 function wspBuild(force = false, pageOverride = "") {
-  if (!force && !wsp.probe && !wspPreviewVisible()) return Promise.resolve(null);
+  if (!force && !wsp.probe && !wspPreviewVisible()) { wsp.pendingBuild = true; return Promise.resolve(null); }
+  wsp.pendingBuild = false;
   // Join the in-flight build (and its trailing rebuild) instead of resolving early.
   if (wsp.building) { wsp.queued = true; return wsp.settle; }
   wsp.building = true;
@@ -157,7 +158,16 @@ async function wspBuildOnce(pageOverride = "") {
     wsp.repKey = "";
     wspReportSoon();
     wspCheckSoon();
-    const doc = await wspAssemble(page);
+    // Modified (unsaved) editor buffer previews immediately: overlay it
+    // on a cache clone for assembly; server cache/builtSig untouched.
+    const bufferOverlay = wsp.dirty && wsp.buffer != null && wsp.editing && keep.has(wsp.editing);
+    let assembleCache = wsp.cache;
+    if (bufferOverlay) {
+      assembleCache = new Map(wsp.cache);
+      const prev = assembleCache.get(wsp.editing) || {};
+      assembleCache.set(wsp.editing, { ...prev, content: wsp.buffer, binary: false, sig: "buffer" });
+    }
+    const doc = await wspAssemble(page, { cache: assembleCache });
     if (session !== sessionId() || wsp.run !== run) return;
     wsp.doc = doc;
     let out = sbxWrap(doc);
@@ -169,7 +179,7 @@ async function wspBuildOnce(pageOverride = "") {
     if (session !== sessionId() || wsp.run !== run) return;
     empty.hidden = true;
     run.built = true;
-    wsp.builtSig = snapSig;
+    if (bufferOverlay) wsp.pendingBuild = true; else wsp.builtSig = snapSig;
     run.loaded = new Promise((r) => {
       let done = false;
       const fin = () => { if (!done) { done = true; clearTimeout(cap); r(); } };
@@ -191,7 +201,14 @@ async function wspBuildOnce(pageOverride = "") {
     stat.classList.add("err");
   }
 }
-const wspSchedule = () => { clearTimeout(wsp.timer); wsp.timer = setTimeout(wspBuild, (globalThis.konoTiming?.('timing_workspace_prelude_1') ?? 350)); };
+const wspSchedule = (ms) => { clearTimeout(wsp.timer); wsp.timer = setTimeout(wspBuild, ms ?? (globalThis.konoTiming?.('timing_workspace_prelude_1') ?? 60)); }; // modified files preview immediately (60ms burst coalesce)
+const wspScheduleNow = () => wspSchedule(0);
+// File changes that landed while the preview was hidden build as soon as
+// it is shown again (tab/pane/layout/show all funnel through wspPanes).
+function wspBuildIfStale() {
+  if (wsp.live === false) return;
+  if (wspPreviewVisible() && (wsp.pendingBuild || (wsp.ssig && wsp.ssig !== wsp.builtSig) || !$("#wsp-frame")?.srcdoc)) wspBuild();
+}
 // The current page assembled without rendering it (pop-out while the preview is hidden).
 async function wspDocNow() {
   const page = wsp.page || wspEntry();

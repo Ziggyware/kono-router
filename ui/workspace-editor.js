@@ -276,6 +276,7 @@ function wspPanes() {
   if (codeButton) { codeButton.setAttribute("aria-pressed", String(selected !== "preview")); codeButton.disabled = !p; }
   previewButton?.setAttribute("aria-pressed", String(selected === "preview"));
   globalThis.wspKit?.onEditor?.();
+  if (typeof wspBuildIfStale === "function") queueMicrotask(wspBuildIfStale);
 }
 function wspTab(t) {
   if (t === "edit" && !wsp.editing) return;
@@ -336,6 +337,56 @@ $("#wsp-layout")?.addEventListener("change", () => {
 });
 const savedLayout = store.get("wsp.layout");
 if (savedLayout) $("#wsp-layout").value = savedLayout;
+
+// Per-file editor view: scroll + caret + selection survive every editor
+// update (agent edit, save, reload, pane rebuild, file switch back).
+// Caret/selection are REMAPPED through the content change (common
+// prefix/suffix), never restored as raw offsets: an agent insert above
+// the caret must move the caret with its text, not strand it mid-word.
+function wspRemapOffset(oldText, newText, offset) {
+  if (oldText == null || oldText === newText) return Math.min(offset, newText.length);
+  let pre = 0; const maxPre = Math.min(oldText.length, newText.length);
+  while (pre < maxPre && oldText.charCodeAt(pre) === newText.charCodeAt(pre)) pre++;
+  let suf = 0; const maxSuf = Math.min(oldText.length - pre, newText.length - pre);
+  while (suf < maxSuf && oldText.charCodeAt(oldText.length - 1 - suf) === newText.charCodeAt(newText.length - 1 - suf)) suf++;
+  if (offset <= pre) return offset;
+  if (offset >= oldText.length - suf) return offset + (newText.length - oldText.length);
+  return pre + (newText.length - pre - suf); // inside replaced span: land after new text
+}
+function wspEditorViewCapture(ed, path) {
+  if (!ed || !path) return;
+  (wsp.editorViews ??= new Map()).set(path, {
+    start: ed.selectionStart ?? 0, end: ed.selectionEnd ?? 0,
+    dir: ed.selectionDirection || "none",
+    scrollTop: ed.scrollTop, scrollLeft: ed.scrollLeft,
+    focused: typeof document !== "undefined" && document.activeElement === ed,
+    text: ed.value.length <= 1048576 ? ed.value : null,
+  });
+}
+function wspEditorViewRestore(ed, path) {
+  const v = wsp.editorViews?.get(path);
+  if (!ed || !v) return false;
+  const start = wspRemapOffset(v.text, ed.value, v.start);
+  const end = Math.max(start, wspRemapOffset(v.text, ed.value, v.end));
+  // Scroll follows the same remap: lines inserted/removed above the
+  // caret shift the viewport by that many lines, keeping text stationary.
+  let scrollTop = v.scrollTop;
+  if (v.text != null && v.text !== ed.value) {
+    const oldLines = v.text.slice(0, v.start).split("\n").length;
+    const newLines = ed.value.slice(0, start).split("\n").length;
+    const lh = parseFloat(getComputedStyle(ed).lineHeight) || 18;
+    scrollTop = Math.max(0, v.scrollTop + (newLines - oldLines) * lh);
+  }
+  try { ed.setSelectionRange(start, end, v.dir); } catch { ed.setSelectionRange(start, end); }
+  ed.scrollTop = scrollTop; ed.scrollLeft = v.scrollLeft;
+  if (v.focused && typeof document !== "undefined" && document.activeElement !== ed) ed.focus({ preventScroll: true });
+  ed.scrollTop = scrollTop; ed.scrollLeft = v.scrollLeft; // focus must not move it
+  ed.dispatchEvent(new Event("scroll"));
+  return true;
+}
+globalThis.wspEditorViewCapture = wspEditorViewCapture;
+globalThis.wspEditorViewRestore = wspEditorViewRestore;
+globalThis.wspRemapOffset = wspRemapOffset;
 let detachEditor = () => {};
 function wspRenderEditor(force = false) {
   wspPanes();
@@ -360,6 +411,7 @@ function wspRenderEditor(force = false) {
     if (c0?.binary) { if (pane._binSig === (c0.sig ?? path)) return; }
     else if (ed0 && ed0.value === (wsp.buffer ?? c0?.content ?? "")) return;
   }
+  wspEditorViewCapture($("#wi-ed", pane), pane.dataset.path);
   detachEditor();
   pane.dataset.path = path;
   const c = wsp.cache.get(path);
@@ -368,12 +420,19 @@ function wspRenderEditor(force = false) {
   const body = c?.binary
     ? (/^image\//.test(c.mime) ? `<img class="wi-img" alt="${esc(path)}" src="${wspDataUrl(c)}">` : `<div class="wi-hint">binary · ${esc(c.mime || "unknown type")}</div>`)
     : `<div class="wi-hl-wrap${wsp.wrap ? " wrap" : ""}"><div class="wi-gutter-bg" aria-hidden="true"></div><pre class="wi-line-mirror" aria-hidden="true"></pre><pre class="wi-hl" id="wi-hl" aria-hidden="true"><code></code></pre><textarea class="wi-ed hl" id="wi-ed" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Edit ${esc(path)}"></textarea></div>`;
-  pane.innerHTML = `<div class="wi-acts">${c?.binary ? "" : `<button type="button" data-e="save">save</button><button type="button" data-e="revert">revert</button><div class="wi-menu-wrap"><button type="button" class="wi-menu-btn" id="wi-menu-btn" title="Editor actions" aria-haspopup="menu" aria-expanded="false" aria-controls="wi-menu">⋯</button><div class="wi-menu" id="wi-menu" role="menu" aria-label="Editor actions" hidden><button type="button" role="menuitem" data-e="find" title="Find in file or workspace (Ctrl/⌘+F)">find</button><button type="button" role="menuitem" data-e="def" title="Go to definition of the symbol at the caret">go to def</button><button type="button" role="menuitem" data-e="refs" title="Occurrences of the word at the caret in this file">references</button><button type="button" role="menuitem" data-e="rename" title="Preview a semantic rename of a function-local JS/TS binding in this file">rename</button><button type="button" role="menuitem" data-e="move" title="Move the top-level value at the caret to another file, editing both">move to file</button><button type="button" role="menuitem" data-e="lifecycle" title="Where this object is defined, constructed, cloned, mutated, referenced">lifecycle</button><button type="button" role="menuitem" data-e="diag" title="Build-time (ws_check) and run-time diagnostics">diagnostics</button><button type="button" role="menuitem" data-e="actions" aria-haspopup="menu" aria-expanded="false" title="Context actions for the caret or selection">actions</button><button type="button" role="menuitem" data-e="wrap" aria-pressed="${wsp.wrap}" title="Toggle line wrap">wrap</button><button type="button" role="menuitem" data-e="ai" title="Ask the agent about this file or selection">✦ ask AI</button></div></div>`}<span class="ed-path" title="${esc(path)}">${esc(path)}</span></div>${c?.binary ? "" : `<div class="wi-results" id="wi-results" hidden></div>`}${body}${c?.binary ? "" : (globalThis.wspKit?.editorBarHTML?.(path) ?? "")}`;
+  pane.innerHTML = `<div class="wi-acts">${c?.binary ? "" : `<button type="button" data-e="save">save</button><button type="button" data-e="revert">revert</button>${(wsp.buffer ?? c?.content ?? "") === "" && c?.content ? `<button type="button" data-e="restore-erased" title="Editor is empty but the saved file is not — restore it">restore erased file</button>` : ""}<div class="wi-menu-wrap"><button type="button" class="wi-menu-btn" id="wi-menu-btn" title="Editor actions" aria-haspopup="menu" aria-expanded="false" aria-controls="wi-menu">⋯</button><div class="wi-menu" id="wi-menu" role="menu" aria-label="Editor actions" hidden><button type="button" role="menuitem" data-e="find" title="Find in file or workspace (Ctrl/⌘+F)">find</button><button type="button" role="menuitem" data-e="def" title="Go to definition of the symbol at the caret">go to def</button><button type="button" role="menuitem" data-e="refs" title="Occurrences of the word at the caret in this file">references</button><button type="button" role="menuitem" data-e="rename" title="Preview a semantic rename of a function-local JS/TS binding in this file">rename</button><button type="button" role="menuitem" data-e="move" title="Move the top-level value at the caret to another file, editing both">move to file</button><button type="button" role="menuitem" data-e="lifecycle" title="Where this object is defined, constructed, cloned, mutated, referenced">lifecycle</button><button type="button" role="menuitem" data-e="diag" title="Build-time (ws_check) and run-time diagnostics">diagnostics</button><button type="button" role="menuitem" data-e="actions" aria-haspopup="menu" aria-expanded="false" title="Context actions for the caret or selection">actions</button><button type="button" role="menuitem" data-e="fold" title="Collapse brace blocks (Ctrl+Shift+[)">collapse braces</button><button type="button" role="menuitem" data-e="unfold" title="Expand all brace blocks (Ctrl+Shift+])">expand braces</button><button type="button" role="menuitem" data-e="wrap" aria-pressed="${wsp.wrap}" title="Toggle line wrap">wrap</button><button type="button" role="menuitem" data-e="ai" title="Ask the agent about this file or selection">✦ ask AI</button></div></div>`}<span class="ed-path" title="${esc(path)}">${esc(path)}</span></div>${c?.binary ? "" : `<div class="wi-results" id="wi-results" hidden></div>`}${body}${c?.binary ? "" : (globalThis.wspKit?.editorBarHTML?.(path) ?? "")}`;
   const ed = $("#wi-ed");
   if (!ed) return;
   ed.value = wsp.buffer ?? c?.content ?? "";
   // Cache miss + no buffer (rename, cache clear): never leave a blank
   // editor standing — fetch the file; wspEdit re-renders with content.
+  const serverSize = typeof wsFiles !== "undefined" ? wsFiles.find((x) => x.path === path)?.size : undefined;
+  if (ed.value === "" && !wsp.dirty && wsp.buffer == null && serverSize > 0 && pane._erasedSig !== `${path}:${serverSize}` && typeof wspEdit === "function") {
+    // Erased/empty editor over a non-empty file is never the truth:
+    // refetch from the server and restore the content.
+    pane._erasedSig = `${path}:${serverSize}`;
+    Promise.resolve(wspEdit(path, true)).finally(() => { if (pane._erasedSig === `${path}:${serverSize}` && $("#wi-ed")?.value) pane._erasedSig = null; });
+  }
   if (wsp.buffer == null && !c && typeof wspEdit === "function" && !pane._fetching) {
     pane._fetching = path;
     Promise.resolve(wspEdit(path, true)).finally(() => { if (pane._fetching === path) pane._fetching = null; });
@@ -389,11 +448,15 @@ function wspRenderEditor(force = false) {
   const detachCompletion = guardAttach(() => editorCompletionAttach(ed, path));
   const detachCtxMenu = guardAttach(() => globalThis.editorCtxAttach?.(ed, path));
   const detachIde = guardAttach(() => globalThis.editorIdeAttach?.(ed, path, { savedContent: () => wsp.cache.get(path)?.content ?? "" }));
+  const detachFold = guardAttach(() => globalThis.editorFoldAttach?.(ed, path));
   const hlSync = adorn.sync;
   hlSync();
+  wspEditorViewRestore(ed, path);
   let autosaveTimer = 0;
   const onEditorInput = () => {
-    wsp.buffer = ed.value; hlSync(); lines.sync();
+    wsp.buffer = globalThis.editorFoldFull ? editorFoldFull(ed) : ed.value; hlSync(); lines.sync();
+    wspEditorViewCapture(ed, path);
+    if (wsp.live && typeof wspSchedule === "function") wspSchedule(120); // immediate preview of modified buffer (split view)
     if (!wsp.dirty) { wsp.dirty = true; wspRenderEditor(); }
     globalThis.wspKit?.onEditor?.();
     // Opt-in autosave (Settings → Editor): idle debounce, never on a
@@ -473,17 +536,27 @@ function wspRenderEditor(force = false) {
     if (typeof edReplace === "function") edReplace(ed, shifted, undefined, undefined, true);
     else { ed.setRangeText(shifted, ed.selectionStart, ed.selectionEnd, "end"); ed.dispatchEvent(new Event("input", { bubbles: true })); }
   };
+  const captureView = () => wspEditorViewCapture(ed, path);
   ed.addEventListener("scroll", hlSync);
+  ed.addEventListener("scroll", captureView);
+  ed.addEventListener("select", captureView);
+  ed.addEventListener("keyup", captureView);
+  ed.addEventListener("click", captureView);
   ed.addEventListener("input", onEditorInput);
   ed.addEventListener("keydown", onEditorKeydown);
   ed.addEventListener("paste", onEditorPaste);
   detachEditor = () => {
     clearTimeout(autosaveTimer);
+    wspEditorViewCapture(ed, path);
     ed.removeEventListener("scroll", hlSync);
+    ed.removeEventListener("scroll", captureView);
+    ed.removeEventListener("select", captureView);
+    ed.removeEventListener("keyup", captureView);
+    ed.removeEventListener("click", captureView);
     ed.removeEventListener("input", onEditorInput);
     ed.removeEventListener("keydown", onEditorKeydown);
     ed.removeEventListener("paste", onEditorPaste);
-    lines.detach(); detachCompletion(); detachCtxMenu(); detachIde(); adorn.detach();
+    lines.detach(); detachCompletion(); detachCtxMenu(); detachIde(); detachFold(); adorn.detach();
   };
 }
 $("#wsp-ed")?.addEventListener("click", (e) => {
@@ -503,6 +576,7 @@ $("#wsp-ed")?.addEventListener("click", (e) => {
   closeMenu();
   if (a === "save") wspSaveFile();
   else if (a === "revert") { wsp.dirty = false; wsp.buffer = null; wsp.stale = null; wspEdit(wsp.editing, true); }
+  else if (a === "restore-erased") { const saved = wsp.cache.get(wsp.editing)?.content ?? ""; wsp.buffer = saved; wsp.dirty = false; wspRenderEditor(true); toast(`restored ${wsp.editing} (${saved.length} chars)`); }
   else if (a === "find") { if (globalThis.wspKit?.findUI) globalThis.wspKit.findUI(); else wiFind(); }
   else if (a === "def") wiGoDef();
   else if (a === "rename") wiRename();
@@ -517,6 +591,8 @@ $("#wsp-ed")?.addEventListener("click", (e) => {
     // white-space change can leave stale scroll offsets on the overlay/mirror.
     $("#wi-ed")?.dispatchEvent(new Event("scroll"));
   }
+  else if (a === "fold") globalThis.editorFoldAll?.($("#wi-ed"), true);
+  else if (a === "unfold") globalThis.editorFoldAll?.($("#wi-ed"), false);
   else if (a === "ai") globalThis.wspKit?.askAboutFile?.();
   else if (a === "actions") { const ed = $("#wi-ed"); if (ed) globalThis.kitSmartActions?.(ed, wsp.editing); }
 });

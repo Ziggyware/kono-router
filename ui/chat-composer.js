@@ -35,8 +35,14 @@ async function uploadFiles(files) {
   }
   if (!done.length) return;
   const input = $("#cinput");
+  const caret = [input.selectionStart, input.selectionEnd, input.selectionDirection,
+    input.scrollTop, input.scrollLeft];
   input.value = (input.value ? input.value.replace(/\s*$/, "\n") : "") + done.map((d) => `[uploaded to workspace: ${d}]`).join("\n") + "\n";
-  autosize(input); input.focus();
+  autosize(input); input.focus({ preventScroll: true });
+  // Appending upload notes must not yank the caret from where the
+  // user was typing.
+  try { input.setSelectionRange(caret[0], caret[1], caret[2]); } catch { /* unsupported */ }
+  input.scrollTop = caret[3]; input.scrollLeft = caret[4];
   toast(`uploaded ${done.length} file${done.length > 1 ? "s" : ""} to this chat's workspace`);
   if (wsp.open) wsRefresh(true);
 }

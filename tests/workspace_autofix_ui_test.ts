@@ -94,7 +94,7 @@ async function makeHarness(initial: Record<string, string> = {}): Promise<Harnes
       case "fs_list":
         return {
           sig,
-          files: [...files.entries()].map(([path, content]) => ({ path, bytes: new TextEncoder().encode(content).length, mtime: version, lines: content.split("\n").length, mime: path.endsWith(".html") ? "text/html" : path.endsWith(".css") ? "text/css" : "text/javascript" })),
+          files: await Promise.all([...files.entries()].map(async ([path, content]) => ({ path, bytes: new TextEncoder().encode(content).length, sha256: await sha(content), mtime: version, lines: content.split("\n").length, mime: path.endsWith(".html") ? "text/html" : path.endsWith(".css") ? "text/css" : "text/javascript" }))),
         };
       case "fs_read": {
         const content = files.get(args.path);
@@ -484,5 +484,112 @@ testUi("stagePrompt preserves displaced drafts while busy; wspTab('edit') keeps 
     } finally {
       h.run(`chatCtl = null;`);
     }
+  } finally { await h.close(); }
+});
+
+testUi("console dedupe: shader log splits, repeats count once, undef static+runtime merge", async () => {
+  const shader = Array.from({ length: 95 }, (_, i) =>
+    i === 91 ? "float x = 1.0 * 2;" : i === 0 ? "precision mediump float;" : `// ${i + 1}`).join("\n");
+  const h = await makeHarness({
+    "index.html": '<script type="module" src="app.js"></script>',
+    "app.js": `const shaderLoaded = false;\nconst frag = \`${shader}\`;\nconsole.log(frag, shaderLoaded);\n`,
+  });
+  try {
+    h.run(`wsp.open = true; wsp.live = false; wspPreviewVisible = () => true;`);
+    await h.run(`wsRefresh(true)`);
+    await h.run(`wspBuild(true)`);
+    const shaderLog = "Shader compile failed:\nERROR: 0:92: '*' : wrong operand types: no operation '*' exists that takes a left-hand operand of type 'float' and a right operand of type 'int'\nERROR: 0:93: 'y' : undeclared identifier";
+    h.run(`wspLog({ level: "error", text: ${JSON.stringify(shaderLog)} })`);
+    h.run(`wspLog({ level: "error", text: ${JSON.stringify(shaderLog)} })`);
+    h.run(`wspLog({ level: "error", kind: "exception", text: "ReferenceError: shaderLoadFailed is not defined", loc: { path: "app.js", line: 1, col: 1 } })`);
+    h.run(`wspLog({ level: "error", kind: "exception", text: "shaderLoadFailed is not defined", loc: { path: "app.js", line: 1, col: 1 } })`);
+    h.run(`wspLog({ level: "error", static: true, text: "[check] Cannot find name 'shaderLoadFailed'. (TS2304)", loc: { path: "app.js", line: 1, col: 1 } })`);
+    const st = h.run(`({
+      rows: [...document.querySelectorAll("#wsp-con-b .cl")].map((el) => el.textContent),
+      errs: wsp.errs,
+      errors: [...wsp.run.errors.values()].map((e) => ({ message: e.message, count: e.count, kind: e.kind, path: e.path, line: e.line, shaderLine: e.shaderLine })),
+      console: wsp.run.console.map((e) => ({ message: e.message, count: e.count })),
+    })`);
+    assert(st.rows.length === 3, `duplicate shader/undef errors must collapse to 3 rows, got ${JSON.stringify(st.rows)}`);
+    assert(st.errs === 3, `error count is distinct errors, got ${st.errs}`);
+    assert(st.rows.some((r: string) => /app\.js:93/.test(r) && /×3/.test(r)),
+      `shader line 92 row counted + mapped to source line, got ${JSON.stringify(st.rows)}`);
+    assert(st.rows.some((r: string) => /shaderLoadFailed/.test(r) && /×3/.test(r)),
+      `undef runtime+static merged with count, got ${JSON.stringify(st.rows)}`);
+    assert(st.errors.length === 3 && st.errors.find((e: any) => e.shaderLine === 92)?.count === 2,
+      `run errors deduped with counts: ${JSON.stringify(st.errors)}`);
+    assert(st.console.length === 3, `console tail deduped: ${JSON.stringify(st.console)}`);
+    h.run(`wsp.run.static = [{ severity: "error", path: "app.js", line: 1, col: 1, message: "Cannot find name 'shaderLoadFailed'. (TS2304)" }]`);
+    const prompt = h.run(`wspFixPrompt()`);
+    assert((prompt.match(/shaderLoadFailed/g) ?? []).length <= 3, `fix prompt lists undef once: ${prompt}`);
+    assert(/float literals \(1\.0, not 1\)/.test(prompt), `shader float* hint in fix prompt: ${prompt}`);
+    assert(/similar declared names: shaderLoaded/.test(prompt), `undef similar-name hint: ${prompt}`);
+    assert(/float x = 1\.0 \* 2;/.test(prompt), `fix excerpt shows mapped shader source line: ${prompt}`);
+  } finally { await h.close(); }
+});
+
+testUi("preview refresh: same-size file change rebuilds, hidden change builds on show", async () => {
+  const h = await makeHarness({ "index.html": "<h1>AAAA</h1>" });
+  try {
+    h.run(`wsp.open = true; wsp.live = true; wsp.tab = "preview"; wspPreviewVisible = () => wsp.tab === "preview";`);
+    await h.run(`wsRefresh(true)`);
+    await h.run(`wspBuild(true)`);
+    assert(h.run(`document.querySelector("#wsp-frame").srcdoc.includes("AAAA")`), "initial preview built");
+    // External same-size, same-mtime edit: only the content hash differs.
+    h.files.set("index.html", "<h1>BBBB</h1>");
+    await h.run(`wsRefresh(true)`);
+    await sleep(700);
+    assert(h.run(`document.querySelector("#wsp-frame").srcdoc.includes("BBBB")`),
+      `same-size change must refresh preview, got ${h.run(`document.querySelector("#wsp-frame").srcdoc.slice(0, 200)`)}`);
+    // Change while preview hidden: pending, then builds when shown.
+    h.run(`wsp.editing = "index.html"; wsp.tab = "edit";`);
+    h.files.set("index.html", "<h1>CCCC</h1>");
+    await h.run(`wsRefresh(true)`);
+    await sleep(700);
+    assert(h.run(`wsp.pendingBuild === true`), `hidden preview change is pending, not dropped: ${h.run(`JSON.stringify({p:wsp.pendingBuild,tab:wsp.tab,ssig:wsp.ssig,built:wsp.builtSig,src:document.querySelector("#wsp-frame").srcdoc.slice(0,80)})`)}`);
+    h.run(`wsp.tab = "preview"; wspBuildIfStale();`);
+    await sleep(3200); // execute coalescing can hold the fs_read up to 2s
+    assert(h.run(`document.querySelector("#wsp-frame").srcdoc.includes("CCCC")`), `pending change builds on show: ${h.run(`JSON.stringify({p:wsp.pendingBuild,tab:wsp.tab,building:wsp.building,stat:document.querySelector("#wsp-stat")?.textContent,cache:wsp.cache.get("index.html")?.content})`)}`);
+  } finally { await h.close(); }
+});
+
+testUi("preview immediate: unsaved modified buffer previews, server cache untouched", async () => {
+  const h = await makeHarness({ "index.html": "<h1>SAVED</h1>" });
+  try {
+    h.run(`wsp.open = true; wsp.live = true; wsp.tab = "preview"; wspPreviewVisible = () => true;`);
+    await h.run(`wsRefresh(true)`);
+    await h.run(`wspBuild(true)`);
+    assert(h.run(`document.querySelector("#wsp-frame").srcdoc.includes("SAVED")`), "saved preview");
+    h.run(`wsp.editing = "index.html"; wsp.dirty = true; wsp.buffer = "<h1>MODIFIED</h1>";`);
+    await h.run(`wspBuild()`);
+    assert(h.run(`document.querySelector("#wsp-frame").srcdoc.includes("MODIFIED")`), "modified buffer previewed immediately");
+    assert(h.run(`wsp.cache.get("index.html").content.includes("SAVED")`), "server cache not polluted by buffer overlay");
+    assert(h.run(`wsp.pendingBuild === true`), "buffer preview does not stamp builtSig");
+  } finally { await h.close(); }
+});
+
+testUi("editor update preserves scroll, caret and selection", async () => {
+  const body = Array.from({ length: 80 }, (_, i) => `line ${i} abcdefghij`).join("\n");
+  const h = await makeHarness({ "index.html": '<script type="module" src="app.js"></script>', "app.js": body });
+  try {
+    h.run(`wsp.open = true;`);
+    await h.run(`wsRefresh(true)`);
+    h.run(`wsp.cache.set("app.js", { sig: "x", content: ${JSON.stringify(body)}, binary: false }); wsp.editing = "app.js"; wsp.buffer = null; wspRenderEditor(true);`);
+    assert(h.run(`Boolean(document.querySelector("#wi-ed"))`), `editor rendered: ${h.run(`JSON.stringify({editing:wsp.editing,tab:wsp.tab,mtab:wsp.mtab})`)}`);
+    h.run(`(() => { const ed = document.querySelector("#wi-ed"); ed.focus(); ed.setSelectionRange(120, 145, "backward"); ed.scrollTop = 300; ed.scrollLeft = 12; wspEditorViewCapture(ed, "app.js"); })()`);
+    // External update: cache content changes, editor rebuilds.
+    h.run(`wsp.cache.set("app.js", { ...wsp.cache.get("app.js"), content: ${JSON.stringify(body + "\n// agent edit")}, sig: "changed" }); wsp.buffer = null; wspRenderEditor(true);`);
+    const st = h.run(`(() => { const ed = document.querySelector("#wi-ed"); return { s: ed.selectionStart, e: ed.selectionEnd, d: ed.selectionDirection, top: ed.scrollTop, left: ed.scrollLeft, focused: document.activeElement === ed }; })()`);
+    assert(st.s === 120 && st.e === 145, `caret/selection restored: ${JSON.stringify(st)}`);
+    assert(st.top === 300 && st.left === 12, `scroll restored: ${JSON.stringify(st)}`);
+    // Caret remap: agent inserts 3 lines above the caret; selection must
+    // follow its text (+insert length), not stay at the raw offset.
+    h.run(`(() => { const ed = document.querySelector("#wi-ed"); wspEditorViewCapture(ed, "app.js"); })()`);
+    const ins = "// a\n// b\n// c\n";
+    h.run(`wsp.cache.set("app.js", { ...wsp.cache.get("app.js"), content: "// a\\n// b\\n// c\\n" + wsp.cache.get("app.js").content, sig: "ins" }); wsp.buffer = null; wspRenderEditor(true);`);
+    const st2 = h.run(`(() => { const ed = document.querySelector("#wi-ed"); return { s: ed.selectionStart, e: ed.selectionEnd, top: ed.scrollTop }; })()`);
+    assert(st2.s === 120 + ins.length && st2.e === 145 + ins.length, `caret remapped through insert: ${JSON.stringify(st2)}`);
+    assert(st2.top > 300, `scroll followed insert: ${JSON.stringify(st2)}`);
+    h.run(`wsp.live = false; clearTimeout(wsp.timer);`); await sleep(300);
   } finally { await h.close(); }
 });

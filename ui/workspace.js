@@ -217,12 +217,16 @@ function wsWatch(on) {
   // Files change during agent replies; local edits and completed tool rounds
   // explicitly refresh. Do not poll indefinitely while the app is idle.
   if (on && !wsWatchTimer) wsWatchTimer = setInterval(() => {
-    if (document.hidden || !chatCtl || wsRefreshFlight) return;
+    // Poll while open even when idle: agent/background/other-tab writes
+    // must refresh files + preview without a manual reload.
+    if (document.hidden || wsRefreshFlight) return;
     if (!(wsDrawer?.classList.contains("open") || (wsp.open && current === "chat"))) return;
     wsRefresh(true);
   }, (globalThis.konoTiming?.('timing_workspace_1') ?? 15000));
   if (!on && wsWatchTimer && !wsp.open) { clearInterval(wsWatchTimer); wsWatchTimer = null; }
 }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && wsp.open && current === "chat") wsRefresh(true); });
+window.addEventListener("focus", () => { if (wsp.open && current === "chat") wsRefresh(true); });
 
 async function wsRefresh(quiet = false) {
   const session = sessionId();

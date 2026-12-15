@@ -163,9 +163,30 @@ let currentSandboxDoc = "";    // full document actually loaded (wrapped + conso
 const SBX_BRIDGE = `<scr${"ipt"}>(function(){
   ${KONO_INSPECT_SRC}
   function fmt(a){ if (typeof a === "string") return a; if (a instanceof Error) return a.message; try { return JSON.stringify(a); } catch { try { return String(a); } catch { return "[object]"; } } }
-  function send(level, args, extra){ try { parent.postMessage(Object.assign({ __sbx: 1, level, text: [...args].map(fmt).join(" "), values: [...args].map(function(a){ try { return konoInspect(a); } catch (e) { return { t: "string", p: JSON.stringify(fmt(a)) }; } }) }, extra || {}), "*"); } catch {} }
+  const seenErr = new Map();
+  function post(level, text, args, extra){ try { parent.postMessage(Object.assign({ __sbx: 1, level, text, values: [...args].map(function(a){ try { return konoInspect(a); } catch (e) { return { t: "string", p: JSON.stringify(fmt(a)) }; } }) }, extra || {}), "*"); } catch {} }
+  // Error/warn dedupe in-frame: a shader/animation loop erroring every
+  // frame posts once, then a counted summary at most once a second.
+  function send(level, args, extra){
+    const text = [...args].map(fmt).join(" ");
+    if (level !== "error" && level !== "warn") { post(level, text, args, extra); return true; }
+    const key = level + "|" + ((extra && extra.kind) || "") + "|" + text.replace(/0x[0-9a-f]+/gi, "0x…").replace(/\s+/g, " ").slice(0, 600);
+    const now = Date.now(), prev = seenErr.get(key);
+    if (prev && now - prev.at < 1000) {
+      prev.pending++;
+      if (!prev.timer) prev.timer = setTimeout(function(){
+        prev.timer = 0; prev.at = Date.now();
+        if (prev.pending) { post(level, text, args, Object.assign({}, extra || {}, { count: prev.pending })); prev.pending = 0; }
+      }, 1000 - (now - prev.at));
+      return false;
+    }
+    if (seenErr.size > 200) for (const [k, v] of seenErr) if (now - v.at > 60000) seenErr.delete(k);
+    seenErr.set(key, { at: now, pending: 0, timer: 0 });
+    post(level, text, args, extra);
+    return true;
+  }
   function errExtra(e, line, col, file){ const o = {}; if (e && e.stack) o.stack = String(e.stack); if (line) o.line = line; if (col) o.col = col; if (file) o.file = String(file).slice(0, 300); return o; }
-  for (const k of ["log","info","warn","error","debug"]) { const orig = console[k] ? console[k].bind(console) : () => {}; console[k] = (...a) => { const bad = a.find((x) => x instanceof Error); send(k === "debug" ? "log" : k, a, bad ? errExtra(bad) : (k === "error" || k === "warn") ? { site: String(new Error().stack || "") } : null); orig(...a); }; }
+  for (const k of ["log","info","warn","error","debug"]) { const orig = console[k] ? console[k].bind(console) : () => {}; console[k] = (...a) => { const bad = a.find((x) => x instanceof Error); if (send(k === "debug" ? "log" : k, a, bad ? errExtra(bad) : (k === "error" || k === "warn") ? { site: String(new Error().stack || "") } : null)) orig(...a); }; }
   // Capture phase: element load failures (scripts, styles, images) do not bubble.
   addEventListener("error", (e) => {
     const t = e.target;

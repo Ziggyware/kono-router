@@ -11,7 +11,7 @@ const WSP_RUN = /\.(html?|m?js|cjs|jsx|tsx?|mts|cts)$/i;
 const WSP_JS = /\.(m?js|cjs|jsx|tsx?|mts|cts)$/i;
 const WSP_SPEC = /(\bimport\s*(?:[\w$*{}\s,]+?\s*from\s*)?|\bexport\s*(?:[\w$*{}\s,]+?\s*)?from\s*|\bimport\s*\(\s*)(["'])([^"'\n]+)\2/g;
 const wspDir = (p) => p.slice(0, p.lastIndexOf("/") + 1);
-const wspSig = (f) => `${f.bytes}:${f.mtime || ""}`;
+const wspSig = (f) => f.sha256 ? `sha:${f.sha256}` : `${f.bytes}:${f.mtime || ""}`; // hash first: same-size edits in the same ms still refresh
 function b64utf8(text) {
   const b = new TextEncoder().encode(text);
   let out = "";
@@ -109,7 +109,7 @@ function wspModuleCode(path, content, extra = {}) {
     const text = extra.cssText ?? content;
     return { code: `const __css = ${JSON.stringify(text)};\nconst __el = document.createElement("style");\n__el.setAttribute("data-sbx", ${JSON.stringify(path)});\n__el.textContent = __css;\ndocument.head.appendChild(__el);\nexport default __css;`, error: null };
   }
-  if (/\.(svg|md|markdown|txt|xml|csv)$/.test(lower))
+  if (/\.(svg|md|markdown|txt|xml|csv|glsl|frag|vert|geom|comp|tesc|tese|hlsl|hlsli|fx|cg|cginc|wgsl|shader)$/.test(lower))
     return { code: `export default ${JSON.stringify(content)};`, error: null };
   if (/\.(png|jpe?g|gif|webp|ico|bmp|avif|woff2?|ttf|otf|mp3|wav|ogg|mp4|webm)$/.test(lower))
     return { code: `export default ${JSON.stringify(extra.dataUrl ?? "")};`, error: null };
@@ -117,7 +117,7 @@ function wspModuleCode(path, content, extra = {}) {
     return { code: `const module = { exports: {} };\nconst exports = module.exports;\n${content}\nexport default module.exports;`, error: null };
   return null; // plain JS/TS: caller transpiles/rewrites as before
 }
-const WSP_MODULE_ASSET = /\.(json|css|svg|md|markdown|txt|xml|csv|png|jpe?g|gif|webp|ico|bmp|avif|woff2?|ttf|otf|mp3|wav|ogg|mp4|webm)$/i;
+const WSP_MODULE_ASSET = /\.(json|css|svg|md|markdown|txt|xml|csv|glsl|frag|vert|geom|comp|tesc|tese|hlsl|hlsli|fx|cg|cginc|wgsl|shader|png|jpe?g|gif|webp|ico|bmp|avif|woff2?|ttf|otf|mp3|wav|ogg|mp4|webm)$/i;
 
 async function wspAssemble(page, opts = {}) {
   const F = opts.cache || wsp.cache;

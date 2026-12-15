@@ -28,7 +28,8 @@ function makeConvState({ id, session, convObj, draft = "", attachments: atts = [
     session: session || newSessionId(),
     conv: convObj && Array.isArray(convObj.messages) ? convObj : { messages: [], savedAt: 0 },
     draft, attachments: atts, ctl: null, userStopped: false,
-    autoToolTurns: 0, generation: 0, scrollTop: null, unread: false,
+    autoToolTurns: 0, generation: 0, scrollTop: null, scrollLeft: 0,
+    caret: null, unread: false,
     workspaceDirty: false, parRunning: false, queue: [],
     linkedRepos: Array.isArray(linkedRepos) ? linkedRepos : [],
     solutionProject: typeof solutionProject === "string" ? solutionProject : null,
@@ -55,11 +56,24 @@ function syncActiveMirrors() {
 function stashActiveUi() {
   const cs = activeConvState();
   if (!cs) return;
-  cs.draft = $("#cinput")?.value ?? cs.draft;
+  const input = $("#cinput");
+  cs.draft = input?.value ?? cs.draft;
+  // Composer caret/selection/scroll are per-conversation too: the
+  // value assignment on switch would otherwise reset them.
+  if (input) {
+    cs.caret = {
+      start: input.selectionStart, end: input.selectionEnd,
+      dir: input.selectionDirection || "none",
+      scrollTop: input.scrollTop, scrollLeft: input.scrollLeft,
+    };
+  }
   cs.attachments = attachments;
   cs.userStopped = userStopped;
   cs.autoToolTurns = autoToolTurns;
-  if (typeof thread !== "undefined" && thread) cs.scrollTop = thread.scrollTop;
+  if (typeof thread !== "undefined" && thread) {
+    cs.scrollTop = thread.scrollTop;
+    cs.scrollLeft = thread.scrollLeft;
+  }
 }
 function switchToConv(cs, { focus = true } = {}) {
   if (!cs) return;
@@ -79,6 +93,7 @@ function switchToConv(cs, { focus = true } = {}) {
   renderThread(cs.scrollTop == null);
   if (cs.scrollTop != null && typeof thread !== "undefined") {
     thread.scrollTop = cs.scrollTop;
+    thread.scrollLeft = cs.scrollLeft || 0;
     // Sync at-bottom state now, not on the async scroll event, so a
     // resize/stream paint cannot autoscroll a restored position.
     if (typeof syncThreadBottomState === "function") syncThreadBottomState();
@@ -88,7 +103,18 @@ function switchToConv(cs, { focus = true } = {}) {
   if (typeof paintQueueBar === "function") paintQueueBar();
   if (typeof paintLinkedRepos === "function") paintLinkedRepos();
   if (cs.workspaceDirty) { cs.workspaceDirty = false; if (wsp.open) wsRefresh(true); }
-  if (focus && innerWidth > 860) input?.focus();
+  if (input && cs.caret) {
+    const len = input.value.length;
+    try {
+      input.setSelectionRange(
+        Math.min(cs.caret.start ?? len, len),
+        Math.min(cs.caret.end ?? cs.caret.start ?? len, len),
+        cs.caret.dir);
+    } catch { /* unsupported */ }
+    input.scrollTop = cs.caret.scrollTop || 0;
+    input.scrollLeft = cs.caret.scrollLeft || 0;
+  }
+  if (focus && innerWidth > 860) input?.focus({ preventScroll: true });
 }
 function openNewConv() {
   // Past the persisted cap, saveOpenConvsLocal would silently drop the

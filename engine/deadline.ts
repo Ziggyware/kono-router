@@ -194,7 +194,7 @@ export function noUsableOutputHardBoundMs(readEnv: EnvReader = liveEnv): number 
  *  upstream-silence budget and the no-usable-output bound, so a
  *  stalled save can never eat the window the client needs for a result
  *  or a clear error. */
-export const CHECKPOINT_SAVE_TIMEOUT_MS = 3_000;
+export const CHECKPOINT_SAVE_TIMEOUT_MS = 10_000; // KV under lock/memory contention routinely exceeds 3s; a timed-out checkpoint loses the run
 export function checkpointSaveTimeoutMs(readEnv: EnvReader = liveEnv): number {
   return timeoutSettingFrom(readEnv, "KONO_CHECKPOINT_SAVE_TIMEOUT_MS", CHECKPOINT_SAVE_TIMEOUT_MS);
 }

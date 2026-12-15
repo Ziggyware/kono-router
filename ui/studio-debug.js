@@ -62,9 +62,27 @@ function sbxContainingFn(lines, lineNo) {
   }
   return "(top level)";
 }
+const sbxLogRows = new Map();
 function sbxRenderLog(d) {
   const logs = $("#sandbox-logs");
   if (!logs) return;
+  for (const entry of (typeof wspExpandConsole === "function" ? wspExpandConsole(d) : [d])) sbxRenderLogEntry(entry, logs);
+}
+function sbxRenderLogEntry(d, logs) {
+  const key = typeof wspConsoleKey === "function"
+    ? wspConsoleKey(d, d.line ? { path: "sandbox", line: d.line } : null)
+    : `${d.level}|${d.text}|${d.line || 0}`;
+  const prev = sbxLogRows.get(key);
+  if (prev?.row?.isConnected) {
+    prev.count += Math.max(1, Number(d.count) || 1);
+    prev.badge.textContent = ` ×${prev.count}`;
+    prev.badge.hidden = false;
+    return;
+  }
+  if (d.kind === "shader" && typeof wspLocate === "function") {
+    const loc = wspLocate(d);
+    if (loc?.path) d = { ...d, text: `${loc.path}:${loc.line || d.shaderLine} (shader line ${d.shaderLine}): ${String(d.text).replace(/^Shader (error|warning) \(line \d+\):\s*/i, "")}` };
+  }
   const frames = d.level === "error" ? sbxParseStack(d.stack) : [];
   const lineNo = d.line || frames[0]?.line || 0;
   if (d.level !== "error" || !lineNo) {
@@ -91,6 +109,13 @@ function sbxRenderLog(d) {
     const panel = $("#sandbox-console");
     if (panel) panel.hidden = false;
   }
+  const row = logs.lastElementChild;
+  const badge = document.createElement("span");
+  badge.className = "cl-count";
+  badge.hidden = !(Number(d.count) > 1);
+  badge.textContent = ` ×${Math.max(1, Number(d.count) || 1)}`;
+  row?.appendChild(badge);
+  if (row) sbxLogRows.set(key, { row, badge, count: Math.max(1, Number(d.count) || 1) });
   const panel = $("#sandbox-console");
   if (panel) panel.scrollTop = panel.scrollHeight;
 }
@@ -173,5 +198,6 @@ $("#sb-toggle-console")?.addEventListener("click", () => {
 });
 $("#sb-clear-console")?.addEventListener("click", () => {
   $("#sandbox-logs").innerHTML = "";
+  sbxLogRows.clear();
 });
 

@@ -318,7 +318,7 @@ export async function checkpointTurn(args: {
   // store stalled behind lock contention must degrade to "save failed"
   // instead of hanging the chat loop that awaited it.
   const ms = checkpointSaveTimeoutMs();
-  const saved = await checkpointSaveWithTimeout(saveRunCheckpoint({
+  const doSave = () => saveRunCheckpoint({
     runId: args.runId, owner: args.owner, claim: args.claim, model: args.model,
     status: args.status, messages: args.messages, toolRound: args.toolRound,
     streamedText: args.streamedText, tried: args.tried, seenCalls: args.seenCalls,
@@ -326,7 +326,11 @@ export async function checkpointTurn(args: {
     gateRounds: args.gateRounds, lengthTurns: args.lengthTurns,
     budgetRemainingMs: args.budgetRemainingMs, lastEventSeq: args.lastEventSeq,
     finishReason: args.finishReason,
-  }));
+  });
+  // One retry on timeout: the save is seq-fenced/idempotent, and a KV
+  // stall that ate the first window often clears for the second.
+  let saved = await checkpointSaveWithTimeout(doSave());
+  if (saved === null) saved = await checkpointSaveWithTimeout(doSave());
   if (saved === null) {
     return {
       result: {

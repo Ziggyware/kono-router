@@ -7,7 +7,7 @@
  * ("database is locked") the save stalled, the response stayed open past
  * the 10s bound in tests/fastfail_repro_test.ts (e), and would have
  * burned the window to the ~120s gateway kill. The save is now bounded
- * (CHECKPOINT_SAVE_TIMEOUT_MS, default 3000ms — far below the 30s
+ * (CHECKPOINT_SAVE_TIMEOUT_MS, default 10000ms — far below the 30s
  * silence budget and the 105s hard bound): on timeout the run ends with
  * the best state available — a resume frame from the last persisted
  * checkpoint, or a clear CHECKPOINT_SAVE_TIMEOUT error when no
@@ -80,14 +80,14 @@ function fakeSink(over: Partial<TailErrorSink> = {}): TailErrorSink {
   };
 }
 
-test("resume save timeout defaults to 3000ms, honours env, rejects invalid values", async () => {
+test("resume save timeout defaults to 10000ms, honours env, rejects invalid values", async () => {
   const before = setEnv({ KONO_CHECKPOINT_SAVE_TIMEOUT_MS: "" });
   try {
     Deno.env.delete("KONO_CHECKPOINT_SAVE_TIMEOUT_MS");
-    assert(checkpointSaveTimeoutMs() === 3_000, `default must be 3000, got ${checkpointSaveTimeoutMs()}`);
+    assert(checkpointSaveTimeoutMs() === 10_000, `default must be 10000, got ${checkpointSaveTimeoutMs()}`);
     for (const bad of ["", "0", "-1", "NaN"]) {
       Deno.env.set("KONO_CHECKPOINT_SAVE_TIMEOUT_MS", bad);
-      assert(checkpointSaveTimeoutMs() === 3_000, `invalid ${JSON.stringify(bad)} must keep the default`);
+      assert(checkpointSaveTimeoutMs() === 10_000, `invalid ${JSON.stringify(bad)} must keep the default`);
     }
     Deno.env.set("KONO_CHECKPOINT_SAVE_TIMEOUT_MS", "100");
     assert(checkpointSaveTimeoutMs() === 100);

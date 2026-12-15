@@ -1,6 +1,7 @@
 // ---- console ---------------------------------------------------------------
 function wspConClear() {
   wsp.logs = 0; wsp.errs = 0; wsp.warns = 0;
+  wsp.conRows = new Map();
   $("#wsp-con-b").replaceChildren();
   // Deliberately keep wsp.fixSig / wsp.autoChain across rebuilds: clearing the
   // console is not evidence that the underlying errors changed.
@@ -32,13 +33,29 @@ function wspAdoptTests(results, sig) {
   wspConBadge();
 }
 // Every actionable error across static check, live runtime and browser tests.
+function wspDedupeItems(items) {
+  const byKey = new Map();
+  for (const item of items) {
+    const key = wspConsoleKey({ level: "error", kind: item.kind, text: item.message, shaderLine: item.shaderLine },
+      item.path ? { path: item.path, line: item.line } : null);
+    const prev = byKey.get(key);
+    if (!prev) { byKey.set(key, { ...item }); continue; }
+    prev.count = (prev.count || 1) + (item.count || 1);
+    if (prev.source !== "static" && item.source === "static") {
+      Object.assign(prev, item, { count: prev.count });
+    } else if (!prev.path && item.path) {
+      prev.path = item.path; prev.line = item.line; prev.col = item.col;
+    }
+  }
+  return [...byKey.values()];
+}
 function wspErrorItems(run = wsp.run) {
   if (!run) return [];
   const out = [];
   for (const d of run.static || []) if (d.severity === "error") out.push({ source: "static", path: d.path, line: d.line, col: d.col, message: d.message });
-  for (const e of run.errors ? [...run.errors.values()] : []) out.push({ source: "runtime", path: e.path, line: e.line, col: e.col, message: e.message, kind: e.kind, count: e.count });
+  for (const e of run.errors ? [...run.errors.values()] : []) out.push({ source: "runtime", path: e.path, line: e.line, col: e.col, message: e.message, kind: e.kind, count: e.count, shaderLine: e.shaderLine });
   for (const t of run.tests || []) out.push({ source: "test", message: `${t.name}${t.step ? ` (step ${t.step}${t.action ? " " + t.action : ""})` : ""}: ${t.message}` });
-  return out;
+  return wspDedupeItems(out);
 }
 function wspHasErrors() { return Boolean(wsp.errs || wspErrorItems().length); }
 function wspErrorCount() { return Math.max(wsp.errs || 0, wspErrorItems().length); }
@@ -46,8 +63,8 @@ function wspWarningItems(run = wsp.run) {
   if (!run) return [];
   const out = [];
   for (const d of run.static || []) if (d.severity === "warning") out.push({ source: "static warning", path: d.path, line: d.line, col: d.col, message: d.message });
-  for (const e of run.warnings ? [...run.warnings.values()] : []) out.push({ source: "runtime warning", path: e.path, line: e.line, col: e.col, message: e.message, kind: e.kind, count: e.count });
-  return out;
+  for (const e of run.warnings ? [...run.warnings.values()] : []) out.push({ source: "runtime warning", path: e.path, line: e.line, col: e.col, message: e.message, kind: e.kind, count: e.count, shaderLine: e.shaderLine });
+  return wspDedupeItems(out);
 }
 function wspWarningCount() { return Math.max(wsp.warns || 0, wspWarningItems().length); }
 function wspHasFindings() { return wspHasErrors() || wspWarningCount() > 0; }
@@ -102,11 +119,12 @@ function wspConOpen(on) {
 // ws.local/__inline/<first line>/<page>, so their lines are offset back.
 const WSP_LOC = /https:\/\/ws\.local\/(?:__inline\/(\d+)\/)?([^\s:()?#]+)[^\s:()]*:(\d+)(?::(\d+))?/;
 function wspLocate(d) {
-  if (d.loc) return d.loc;
+  if (d.loc) return wspShaderLocate(d, d.loc);
   for (const src of [d.file && d.line ? `${d.file}:${d.line}:${d.col || 0}` : "", d.stack || "", d.site || "", d.text || ""]) {
     const m = WSP_LOC.exec(src);
-    if (m) return { path: decodeURIComponent(m[2]), line: Number(m[3]) + (m[1] ? Number(m[1]) - 1 : 0), col: Number(m[4]) || 0 };
+    if (m) return wspShaderLocate(d, { path: decodeURIComponent(m[2]), line: Number(m[3]) + (m[1] ? Number(m[1]) - 1 : 0), col: Number(m[4]) || 0 });
   }
+  if (wspShaderLineOf(d.text)) { const mapped = wspShaderLocate(d, null); if (mapped) return mapped; }
   if (d.kind === "resource" && d.ref) {
     try {
       const page = wsp.run?.page || "index.html";
@@ -120,26 +138,37 @@ function wspLocate(d) {
   }
   return null;
 }
-const wspLocText = (l) => l ? `${l.path}${l.line ? ":" + l.line + (l.col ? ":" + l.col : "") : ""}` : "";
+const wspLocText = (l) => l ? `${l.path}${l.line ? ":" + l.line + (l.col ? ":" + l.col : "") : ""}${l.shaderLine ? ` (shader line ${l.shaderLine})` : ""}` : ""; // proper filename first, shader line second
 function wspRecord(d, loc) {
   const run = wsp.run;
   if (!run || d.static) return;
   const level = d.level === "error" || d.level === "warn" || d.level === "info" ? d.level : "log";
-  const message = String(d.text || "").slice(0, 500);
+  const delta = Math.max(1, Math.min(100000, Number(d.count) || 1));
+  const kind = d.kind || (wspIsShaderText(d.text, d.kind) ? "shader" : undefined);
+  const shaderLine = d.shaderLine || wspShaderLineOf(d.text) || undefined;
   run.console ||= [];
-  run.console.push({ level, message, ...(loc ? { path: loc.path, line: loc.line || undefined, col: loc.col || undefined } : {}), ...(d.kind ? { kind: String(d.kind).slice(0, 40) } : {}) });
-  if (run.console.length > 20) run.console.splice(0, run.console.length - 20);
+  wspDedupePush(run.console, {
+    level, message: String(d.text || "").slice(0, 500),
+    ...(loc ? { path: loc.path, line: loc.line || undefined, col: loc.col || undefined } : {}),
+    ...(kind ? { kind: String(kind).slice(0, 40) } : {}),
+    ...(shaderLine ? { shaderLine } : {}), count: delta,
+  }, 20);
   if (d.level !== "error" && d.level !== "warn") {
-    run.logs++;
+    run.logs += delta;
     wspReportSoon();
     return;
   }
   const bag = d.level === "error" ? run.errors : run.warnings;
-  const key = d.text + "|" + wspLocText(loc);
+  const key = wspConsoleKey({ ...d, level, kind, shaderLine }, loc);
   const prev = bag.get(key);
-  if (prev) { prev.count++; wspReportSoon(); return; }
+  if (prev) {
+    prev.count += delta;
+    if (!prev.path && loc?.path) { prev.path = loc.path; prev.line = loc.line || undefined; prev.col = loc.col || undefined; }
+    wspReportSoon();
+    return;
+  }
   if (bag.size >= 40) { wspReportSoon(); return; }
-  bag.set(key, { message: String(d.text).slice(0, 600), ...(loc ? { path: loc.path, line: loc.line || undefined, col: loc.col || undefined } : {}), kind: d.kind || (d.level === "error" ? "console" : "warn"), ...(d.stack ? { stack: String(d.stack).replace(/data:text\/javascript;base64,[\w+/=]+/g, "module").slice(0, 1200) } : {}), count: 1 });
+  bag.set(key, { message: String(d.text).slice(0, 600), ...(loc ? { path: loc.path, line: loc.line || undefined, col: loc.col || undefined } : {}), kind: kind || (d.level === "error" ? "console" : "warn"), ...(shaderLine ? { shaderLine } : {}), ...(d.stack ? { stack: String(d.stack).replace(/data:text\/javascript;base64,[\w+/=]+/g, "module").slice(0, 1200) } : {}), count: delta });
   wspReportSoon();
 }
 // The run's outcome goes to the router once the app settles, stamped with the
@@ -148,7 +177,7 @@ function wspReportSoon() { clearTimeout(wsp.repTimer); wsp.repTimer = setTimeout
 function wspReport(run = wsp.run) {
   if (!run || !run.sig) return Promise.resolve();
   if (run.reporting) return run.reporting;
-  const body = { ...(globalThis.pixelReportFor ? { pixels: globalThis.pixelReportFor(run) } : {}), ...(run.visual ? { visual: run.visual } : {}), sig: run.sig, page: run.page, entry: run.entry || run.page, errors: [...run.errors.values()], warnings: [...run.warnings.values()], logs: run.logs, console: (run.console || []).slice(-20), ms: Math.round(performance.now() - run.t0) };
+  const body = { ...(globalThis.pixelReportFor ? { pixels: globalThis.pixelReportFor(run) } : {}), ...(run.visual ? { visual: run.visual } : {}), sig: run.sig, page: run.page, entry: run.entry || run.page, errors: [...run.errors.values()], warnings: [...run.warnings.values()], logs: run.logs, console: (run.console || []).slice(-20).map(({ _key, ...rest }) => rest), ms: Math.round(performance.now() - run.t0) };
   const key = JSON.stringify([body.sig, body.page, body.errors, body.warnings, body.console, body.pixels, body.visual]);
   if (key === wsp.repKey) return Promise.resolve();
   wsp.repKey = key;
@@ -207,10 +236,20 @@ async function wspRunSettled(run) {
 }
 function wspFixPrompt(opts = {}) {
   const run = wsp.run;
-  const rt = run ? [...run.errors.values()] : [];
-  const st = run ? (run.static || []).filter((d) => d.severity === "error") : [];
-  const sw = run ? (run.static || []).filter((d) => d.severity === "warning") : [];
-  const rw = run ? [...run.warnings.values()] : [];
+  const st = run ? (run.static || []).filter((d) => d.severity === "error").map((d) => ({ ...d })) : [];
+  const sw = run ? (run.static || []).filter((d) => d.severity === "warning").map((d) => ({ ...d })) : [];
+  // Runtime repeats of a static finding (shaderLoadFailed: TS2304 +
+  // ReferenceError) are one error, listed once with the repeat count.
+  const dedupeAgainst = (items, against) => {
+    const byKey = new Map(against.map((e) => [wspConsoleKey({ level: "error", kind: e.kind, text: e.message, shaderLine: e.shaderLine }, e.path ? { path: e.path, line: e.line } : null), e]));
+    return items.filter((e) => {
+      const hit = byKey.get(wspConsoleKey({ level: "error", kind: e.kind, text: e.message, shaderLine: e.shaderLine }, e.path ? { path: e.path, line: e.line } : null));
+      if (hit) hit.count = (hit.count || 1) + (e.count || 1);
+      return !hit;
+    });
+  };
+  const rt = dedupeAgainst(run ? [...run.errors.values()].map((e) => ({ ...e })) : [], st);
+  const rw = dedupeAgainst(run ? [...run.warnings.values()].map((e) => ({ ...e })) : [], sw);
   let tests = run?.tests || [];
   const lastTests = typeof kit !== "undefined" ? kit.lastTestResults : null;
   if (!tests.length && lastTests?.results && (!lastTests.sig || lastTests.sig === wsp.ssig)) {
@@ -229,7 +268,7 @@ function wspFixPrompt(opts = {}) {
     const from = Math.max(1, e.line - 1), to = Math.min(lines.length, e.line + 1), width = String(to).length;
     return lines.slice(from - 1, to).map((text, i) => { const n = from + i; return `${n === e.line ? ">" : " "}${String(n).padStart(width)}| ${text.slice(0, 180)}`; }).join("\n");
   };
-  const line = (e) => `- ${e.path ? `${e.path}${e.line ? ":" + e.line + (e.col ? ":" + e.col : "") : ""} ` : ""}\`${String(e.message).replace(/`/g, "'")}\`${e.count > 1 ? ` (×${e.count})` : ""}${sourceExcerpt(e) ? `\n  ${sourceExcerpt(e)}` : ""}`;
+  const line = (e) => `- ${e.path ? `${e.path}${e.line ? ":" + e.line + (e.col ? ":" + e.col : "") : ""} ` : ""}\`${String(e.message).replace(/`/g, "'")}\`${e.count > 1 ? ` (×${e.count})` : ""}${sourceExcerpt(e) ? `\n  ${sourceExcerpt(e)}` : ""}${wspConsoleHint(e) ? `\n  hint: ${wspConsoleHint(e)}` : ""}`;
   const testLine = (t) => `- ${t.name}${t.step ? ` (step ${t.step}${t.action ? " " + t.action : ""})` : ""}: ${String(t.message).replace(/`/g, "'")}`;
   const rawRows = !rt.length && !rw.length && !st.length && !sw.length && !tests.length
     ? [...$("#wsp-con-b").querySelectorAll(".cl.error,.cl.warn")].slice(0, 20).map((el) => `- ${el.textContent.slice(0, 400)}`)
@@ -291,4 +330,4 @@ async function wspProbe(opts = {}) {
   const prev = wsp.probe; wsp.probe = true;
   try { return await wspBuild(true, o.page || ""); } finally { wsp.probe = prev; }
 }
-const WSP_TOUCH = /^(fs_write|fs_patch|fs_move|fs_delete|app_debug|ws_check|app_test|agent_team)$/;
+const WSP_TOUCH = /^(fs_write|fs_patch|fs_patch_symbol|fs_move|fs_delete|ws_replace|ws_restore|app_debug|ws_check|app_test|agent_team)$/;

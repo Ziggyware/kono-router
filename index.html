@@ -134,7 +134,7 @@
       </div>
       <p id="send-hint" class="sr-only"></p>
       <div id="task-pin" class="task-pin" hidden></div>
-      <div id="thread" aria-live="polite"></div>
+      <div id="thread" aria-live="polite" data-view-state-scroll="off"></div>
       <div class="welcome" id="welcome" hidden></div>
       <div id="par-panel" class="par-panel" hidden>
         <div class="par-head">
@@ -1362,6 +1362,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/system-update.js"></script>
 <script src="/ui/health-client.js"></script>
 <script src="/ui/core-markdown.js"></script>
+<script src="/ui/thinking-markdown.js"></script>
 <script src="/ui/core-shell.js"></script>
 <script src="/ui/core-layout.js"></script>
 <script src="/ui/viz.js"></script>
@@ -1424,6 +1425,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/editor-rules.js"></script>
 <script src="/ui/editor-scan.js"></script>
 <script src="/ui/editor-adorn.js"></script>
+<script src="/ui/editor-fold.js"></script>
 <script src="/ui/editor-actions.js"></script>
 <script src="/ui/editor-ide-core.js"></script>
 <script src="/ui/editor-ide2-core.js"></script>
@@ -1452,6 +1454,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/workspace-read.js"></script>
 <script src="/ui/workspace-preview.js"></script>
 <script src="/ui/workspace-prelude.js"></script>
+<script src="/ui/console-dedupe.js"></script>
 <script src="/ui/workspace-console.js"></script>
 <script src="/ui/workspace-runner.js"></script>
 <script src="/ui/workspace-editor.js"></script>

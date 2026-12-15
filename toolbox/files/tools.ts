@@ -132,7 +132,7 @@ export const fileTools: ToolSpec[] = [
       const rows = all
         .filter((m) => (!prefix || m.path === prefix || m.path.startsWith(prefix + "/")) && (!glob || glob.test(m.path)))
         .slice(0, limit)
-        .map((m) => ({ path: m.path, bytes: m.bytes, lines: m.lines, mime: m.mime, mtime: new Date(m.mtime).toISOString() }));
+        .map((m) => ({ path: m.path, bytes: m.bytes, lines: m.lines, mime: m.mime, sha256: m.sha, mtime: new Date(m.mtime).toISOString() }));
       const dirs = [...new Set(rows.map((r) => r.path.split("/").slice(0, -1).join("/")).filter(Boolean))].sort();
       return { prefix: prefix || "/", count: rows.length, total_files: all.length, quota_bytes: QUOTA_BYTES, sig, dirs, files: rows };
     },

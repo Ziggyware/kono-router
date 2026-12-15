@@ -1100,3 +1100,13 @@ html[data-ui-theme] :not(.wsp-ed *)::-webkit-scrollbar-track { background:transp
 #thread .tl-toolcalls { min-width: 0; }
 #thread .tl-panel.tl-warn { border-left-color: var(--warn, #d29922); }
 #thread .tl-panel.tl-warn :is(pre,.tl-panel-title) { color: var(--warn, #d29922); }
+
+/* Delete-char shift / white-on-white fix: selection must not paint white
+   glyphs over a light selection (textarea text is transparent; the
+   highlight layer underneath is the visible copy), highlight spans never
+   carry an opaque background, and the scrollbar gutter is stable so
+   deleting a character cannot shift the text sideways. */
+#wsp-ed textarea.wi-ed.hl::selection { background:color-mix(in srgb, var(--editor-key, #1f6feb) 38%, transparent) !important; color:transparent !important; }
+#wsp-ed .wi-hl span, #wsp-ed .wi-hl code { background-color:transparent !important; }
+#wsp-ed textarea.wi-ed.hl, #wsp-ed .wi-hl { scrollbar-gutter:stable; }
+#wsp-ed .wi-line-row::before { color:var(--editor-comment, var(--mid, #8b949e)) !important; background:transparent !important; }

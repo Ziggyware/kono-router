@@ -5,3 +5,5 @@ export { JS_RE, RUN_RE, cssCheck, detectEntry, exportsOf, findFile, importsOf, j
 export type { Diagnostic, ImportRef, ModuleShape } from "./check/syntax.ts";
 export { checkProject, excerpt } from "./check/project.ts";
 export type { CheckResult } from "./check/project.ts";
+export { SHADER_RE, combineShaderParts, embeddedShaderChecks, shaderCheck, shaderLang, splitShaderParts } from "./check/shader.ts";
+export type { ShaderPart } from "./check/shader.ts";

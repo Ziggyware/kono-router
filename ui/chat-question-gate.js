@@ -151,6 +151,11 @@ const ChatQuestionGate = (() => {
     input.className = 'q-input';
     input.placeholder = entry.options.length ? 'Or type your own answer' : 'Type your answer';
     input.setAttribute('aria-label', 'Your answer');
+    // Unique view-state identity per question: without it every card's
+    // answer box shares one identity and a rebuild can inject one
+    // card's typed answer/caret into another.
+    input.setAttribute('data-view-state-key', 'q:' + entry.callId);
+    input.setAttribute('data-q-call', entry.callId);
     input.maxLength = 4000;
     const send = document.createElement('button');
     send.type = 'button';

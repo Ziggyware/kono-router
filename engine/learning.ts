@@ -1,4 +1,5 @@
 import { operationalNumber } from "./operational-settings.ts";
+import { dedupeWarn } from "./log-dedupe.ts";
 import { LEARN_CELL_PREFIX, LEARN_ARM_CELL_PREFIX, LESSON_PREFIX, LEARN_TTL_MS } from "../constants.ts";
 export { LEARN_CELL_PREFIX, LEARN_ARM_CELL_PREFIX, LESSON_PREFIX, LEARN_TTL_MS };
 // engine/learning.ts — learning subsystem, partitioned from engine.ts (originally main.ts).
@@ -391,9 +392,12 @@ export async function recordTupleFailure(tupleId: string, errMsg: string): Promi
     const state = PROVIDER_BREAKER.get(pid) || { fails: 0, openUntil: 0 };
     state.fails += 1;
     if (state.fails >= BREAKER_FAIL_THRESHOLD) {
+      const wasOpen = state.openUntil > now;
       state.openUntil = now + operationalNumber("KONO_PROVIDER_BREAKER_OPEN_MS");
       state.fails = 0;
-      console.warn(`provider breaker OPEN for ${pid} (${operationalNumber("KONO_PROVIDER_BREAKER_OPEN_MS") / 1000}s)`);
+      // Transition-only + deduped: re-tripping an already-open breaker
+      // across many tuples must not spam one line per provider attempt.
+      if (!wasOpen) dedupeWarn(`breaker:${pid}`, `provider breaker OPEN for ${pid} (${operationalNumber("KONO_PROVIDER_BREAKER_OPEN_MS") / 1000}s)`);
     }
     PROVIDER_BREAKER.set(pid, state);
   }

@@ -1,5 +1,6 @@
 /** First-token tier escalation and bounded bench-reset retry policy. */
 import { benchResetWaitsMs, tierBudgetMs } from "../../engine/deadline.ts";
+import { dedupeWarn } from "../../engine/log-dedupe.ts";
 import { classifyFailure, preferFailure } from "../../engine/dispatch/failure.ts";
 import {
   attemptsFromError,
@@ -93,7 +94,7 @@ const tiers: Array<{
             const all = await allSweepCandidates(mode);
             return all.filter((c) => !nonTransientFailed.has(c.tupleId));
           } catch (err) {
-            console.error("[sweep] candidate build failed:", err);
+            dedupeWarn("sweep-pool", `[sweep] candidate build failed: ${errText(err)}`);
             return [];
           }
         },
@@ -164,7 +165,7 @@ const dispatchOnce = async (): Promise<Dispatched> => {
           }
           candidates = poolList.slice(0, tier.cap);
         } catch (e) {
-          console.error(`[race] tier ${i + 1} pool failed:`, e);
+          dedupeWarn(`tier-pool:${i + 1}`, `[race] tier ${i + 1} pool failed: ${errText(e)}`);
           continue;
         }
         if (candidates.length === 0) continue;
@@ -272,7 +273,7 @@ const dispatchOnce = async (): Promise<Dispatched> => {
           state.lastErr = err;
           tierSpan.end("error", { attempted: tierTried.size, error: errText(e).slice(0, 200) });
           { const f = classifyFailure(e); if (state.routing) state.routing = { ...state.routing, phase: "tier-exhausted", lastFailure: { kind: f.kind, message: f.message.slice(0, 200), at: performance.now() } }; }
-          console.warn(`[race] tier ${i + 1} (${tier.label}) exhausted: ${errText(e)}`);
+          dedupeWarn(`tier-exhausted:${i + 1}:${classifyFailure(e).kind}`, `[race] tier ${i + 1} (${tier.label}) exhausted: ${errText(e)}`);
           if (master.signal.aborted) break;
         }
       }
@@ -318,7 +319,7 @@ const dispatch = async (): Promise<Dispatched> => {
           if (reallowed === 0) throw e;
           root.event("bench_reset_retry", { attempt: attempt + 1, lifted, reallowed, wait_ms: waitMs, error: text.slice(0, 160) });
           if (state.routing) state.routing = { ...state.routing, phase: "bench-reset-retry", benchRetry: { attempt: attempt + 1, lifted, waitMs, at: performance.now() } };
-          console.warn(`[race] ${rateLimited ? "rate-limit wall" : "benched catalog"}: lifted ${lifted} bench(es); re-allowed ${reallowed} transient failure(s); retry ${attempt + 1}/${BENCH_RESET_WAITS_MS.length} in ${waitMs}ms`);
+          dedupeWarn("bench-reset", `[race] ${rateLimited ? "rate-limit wall" : "benched catalog"}: lifted ${lifted} bench(es); re-allowed ${reallowed} transient failure(s); retry ${attempt + 1}/${BENCH_RESET_WAITS_MS.length} in ${waitMs}ms`);
           await new Promise<void>((resolve) => {
             const done = () => {
               clearTimeout(t);

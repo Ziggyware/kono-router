@@ -22,6 +22,7 @@
     const r = thread.getBoundingClientRect();
     bg.width = Math.max(300, r.width); bg.height = Math.max(300, r.height);
     const ctx = bg.getContext("2d");
+    if (!ctx) return; // canvas unavailable (headless/jsdom): no strata, no crash
     ctx.clearRect(0, 0, bg.width, bg.height);
     const names = ["CONTEXT STRATA", "CONTEXT COMPOSITION", "CONTEXT CHURN"];
     label.textContent = `[${names[view % 3]}] ${msgs.length} msgs · ~${total}t`;

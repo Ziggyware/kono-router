@@ -50,7 +50,14 @@ function prettyToolText(value) {
 function clipToolText(text, cap) {
   const s = String(text ?? "");
   const limit = Number.isFinite(cap) ? Math.max(0, cap) : TOOL_ARG_CHARS;
-  return s.length > limit ? { text: s.slice(0, limit), truncated: true } : { text: s, truncated: false };
+  if (s.length <= limit) return { text: s, truncated: false };
+  // Clip on a line boundary near the cap: a mid-tag/mid-entity/mid-fence
+  // fragment parses as wrong text in the thinking renderer.
+  let cut = s.slice(0, limit);
+  const nl = cut.lastIndexOf("\n");
+  if (nl > limit - 400) cut = cut.slice(0, nl);
+  cut = cut.replace(/&[#A-Za-z0-9]*$/, "").replace(/<[^>]*$/, "").replace(/[\uD800-\uDBFF]$/, "");
+  return { text: cut, truncated: true };
 }
 
 /** stdout/stderr/stdwarn streams for a call, when the executed record or
