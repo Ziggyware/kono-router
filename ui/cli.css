@@ -227,3 +227,5 @@ textarea { resize:vertical; }
 .chat-topbar { padding-left:16px !important; padding-right:16px !important; box-sizing:border-box; }
 #wsp button, .wsp button { height:28px; padding:0 10px; font-size:12px; border-radius:0; }
 #wsp svg { width:14px; height:14px; }
+button { box-sizing:border-box !important; }
+#wsp button { border-width:1px !important; }
