@@ -10,9 +10,10 @@ import { store } from "../store.ts";
 import { isGitignored, loadGitignoreRules } from "../gitignore.ts";
 import type { Json, ToolSpec } from "../types.ts";
 import { base64ToBytes, contentId, globToRegex, normalizePath, text, truncate, utf8 } from "../util.ts";
-import { MAX_FILE, QUOTA_BYTES, allManifests, applyHunks, diagnosticFields, lineDiff, manifest, normalizeCodeBytes, precondition, putFile, quickCheck, quota, readAll, removeFile, workspaceSig } from "./store.ts";
+import { MAX_FILE, QUOTA_BYTES, allManifests, applyHunks, diagnosticFields, lineDiff, manifest, normalizeCodeBytes, precondition, putFile, quickCheck, quota, readAll, workspaceSig } from "./store.ts";
 import { isTestPath, testBeforeSourceRefusal } from "./order.ts";
-import type { Manifest } from "./store.ts";
+import { repairReferencesForNewFile } from "./references.ts";
+import { moveTools } from "./move.ts";
 
 export const fileTools: ToolSpec[] = [
   fsReadTool,
@@ -24,7 +25,7 @@ export const fileTools: ToolSpec[] = [
     // operation; the generic 4s default aborted real writes.
     timeoutMs: 30_000,
     description:
-      "Create or replace a workspace file. Create source files before tests: creating a test file in a workspace with no source yet is refused; mode=append appends bytes. Smart/angled quotes in code documents are normalized to straight quotes on write. Parent directories are implicit. Use expect_sha256=\"new\" to create only, or a hash from fs_read to refuse stale writes. dry_run previews without writing; syntax_safe optionally refuses syntax errors. Unchanged bytes are a no-op. Returns bytes, lines, SHA-256 and diagnostics. Prefer fs_patch for existing-file edits. After writing app files, verify the rendered output via app_debug (visual.verdict ok — not completely black or white, no on-load CSP/security exceptions) before claiming the write succeeded or failed.",
+      "Create or replace a workspace file. Create source files before tests: creating a test file in a workspace with no source yet is refused; mode=append appends bytes. Smart/angled quotes in code documents are normalized to straight quotes on write. Parent directories are implicit. Use expect_sha256=\"new\" to create only, or a hash from fs_read to refuse stale writes. dry_run previews without writing; syntax_safe optionally refuses syntax errors. Unchanged bytes are a no-op. Returns bytes, lines, SHA-256 and diagnostics. Prefer fs_patch for existing-file edits. When a new file is created, previously broken references that unambiguously name it are repointed at it (update_references=false opts out; reported as references_updated). After writing app files, verify the rendered output via app_debug (visual.verdict ok — not completely black or white, no on-load CSP/security exceptions) before claiming the write succeeded or failed.",
     parameters: {
       type: "object",
       properties: {
@@ -35,6 +36,7 @@ export const fileTools: ToolSpec[] = [
         mode: { type: "string", enum: ["write", "append"], default: "write" },
         encoding: { type: "string", enum: ["utf8", "base64"], default: "utf8" },
         expect_sha256: { type: "string", description: "Write only if the file still has this hash (from fs_read/fs_write); \"new\" means it must not exist yet." },
+        update_references: { type: "boolean", default: true, description: "On create, repair broken file references that unambiguously name the new file." },
       },
       required: ["path", "content"],
       additionalProperties: false,
@@ -85,9 +87,19 @@ export const fileTools: ToolSpec[] = [
       }
       const { manifest: entry, created } = written;
       const body = entry.binary ? null : text(merged);
+      // A newly introduced file can satisfy references that were broken
+      // (e.g. href="style.css" written before css/style.css existed):
+      // repoint the unambiguous ones and report every rewrite.
+      let refReport: Record<string, unknown> = {};
+      if (created && args.update_references !== false) {
+        try {
+          const r = await repairReferencesForNewFile(s, path);
+          if (r.reference_count || r.references_ambiguous?.length || r.references_skipped) refReport = { ...r };
+        } catch (e) { refReport = { references_error: e instanceof Error ? e.message : String(e) }; }
+      }
       return {
         path, created, changed: true, previous_sha256: existing?.sha ?? null, bytes: entry.bytes, lines: entry.lines, sha256: entry.sha,
-        mime: entry.mime, total_workspace_bytes: (await quota(s)).bytes,
+        mime: entry.mime, total_workspace_bytes: (await quota(s)).bytes, ...refReport,
         ...(body === null ? {} : diagnosticFields(diags, body)),
       };
     },
@@ -320,81 +332,7 @@ export const fileTools: ToolSpec[] = [
       return { path, changed: true, bytes: entry.bytes, lines: entry.lines, sha256: entry.sha, applied, diff: truncate(diff, 6000), ...diagnosticFields(diags, after) };
     },
   },
-  {
-    name: "fs_move",
-    kind: "files",
-    aliases: ["fs_rename", "fs_mv", "rename_file", "move_file", "mv", "rename"],
-    // Copies bytes chunk by chunk, and a directory move does it per file.
-    timeoutMs: 30_000,
-    argAliases: { oldpath: "from", old_path: "from", source: "from", src: "from", path: "from", newpath: "to", new_path: "to", destination: "to", dest: "to", target: "to" },
-    description:
-      "Move or rename a workspace file, or a whole directory (every file under it). Fails if a target exists unless overwrite=true. Content, binary or text, moves byte-for-byte.",
-    parameters: {
-      type: "object",
-      properties: {
-        from: { type: "string", description: "Existing file or directory path." },
-        to: { type: "string", description: "New path." },
-        overwrite: { type: "boolean", default: false },
-      },
-      required: ["from", "to"],
-      additionalProperties: false,
-    },
-    run: async (args, ctx) => {
-      const s = store(ctx.caps);
-      const from = normalizePath(String(args.from ?? ""));
-      const to = normalizePath(String(args.to ?? ""));
-      if (!from || !to) throw new Error("from and to are required");
-      if (from === to) return { from, to, moved: 0 };
-      const exact = await manifest(s, from);
-      const pairs: Array<[Manifest, string]> = exact
-        ? [[exact, to]]
-        : (await allManifests(s)).filter((m) => m.path.startsWith(from + "/")).map((m) => [m, to + m.path.slice(from.length)]);
-      if (pairs.length === 0) throw new Error(`no such file or directory: ${from}`);
-      if (to.startsWith(from + "/")) throw new Error("cannot move a directory into itself");
-      if (args.overwrite !== true) {
-        for (const [, dst] of pairs) if (await manifest(s, dst)) throw new Error(`${dst} exists; pass overwrite=true`);
-      }
-      // Copy everything first, then delete: a failure part-way leaves the sources intact.
-      for (const [m, dst] of pairs) await putFile(s, dst, await readAll(s, m));
-      for (const [m] of pairs) await removeFile(s, m.path);
-      return { from, to, moved: pairs.length, files: pairs.slice(0, 50).map(([m, dst]) => ({ from: m.path, to: dst })) };
-    },
-  },
-  {
-    name: "fs_delete",
-    kind: "files",
-    aliases: ["delete_file", "rm", "remove_file", "unlink"],
-    // Recursive deletes remove every chunk of every file.
-    timeoutMs: 30_000,
-    description:
-      "Delete a workspace file, or a whole directory with recursive=true. Returns how many files were removed and the reclaimed bytes.",
-    parameters: {
-      type: "object",
-      properties: {
-        path: { type: "string" },
-        recursive: { type: "boolean", default: false },
-      },
-      required: ["path"],
-      additionalProperties: false,
-    },
-    run: async (args, ctx) => {
-      const s = store(ctx.caps);
-      const path = normalizePath(String(args.path ?? ""));
-      if (!path) throw new Error("refusing to delete the workspace root");
-      const exact = await manifest(s, path);
-      if (exact) {
-        const bytes = exact.bytes;
-        await removeFile(s, path);
-        return { path, deleted: 1, bytes: bytes };
-      }
-      const children = (await allManifests(s)).filter((m) => m.path.startsWith(path + "/"));
-      if (children.length === 0) throw new Error(`no such file or directory: ${path}`);
-      if (args.recursive !== true) throw new Error(`${path} is a directory with ${children.length} files; pass recursive=true`);
-      let bytes = 0;
-      for (const m of children) { bytes += m.bytes; await removeFile(s, m.path); }
-      return { path, deleted: children.length, bytes };
-    },
-  },
+  ...moveTools,
   ...checkpointTools,
   ...replaceTools,
   ...astFileTools,

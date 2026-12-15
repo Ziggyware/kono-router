@@ -254,10 +254,32 @@ const queuedTaskId = typeof body.kono_queued_task_id === "string" &&
     /^[a-z0-9]{6,20}$/i.test(body.kono_queued_task_id.trim())
   ? body.kono_queued_task_id.trim()
   : "";
-if (queuedTaskId) {
+const queuedTaskIds = (Array.isArray(body.kono_queued_task_ids) ? body.kono_queued_task_ids : [])
+  .filter((x): x is string => typeof x === "string" && /^[a-z0-9]{6,20}$/i.test(x.trim()))
+  .map((x) => x.trim()).slice(0, 6);
+if (queuedTaskId || queuedTaskIds.length) {
+  const ids = queuedTaskIds.length ? queuedTaskIds : [queuedTaskId];
   messages.unshift({
     role: "system",
-    content: `[Queued request] This request waited in the follow-up queue while earlier work ran and is already tracked as task ${queuedTaskId} (active, assigned to lead). Do not create a duplicate task for it: advance task ${queuedTaskId} with the task tool as you work and mark it done (with verification evidence) or blocked (with the genuine blocker) before answering.`,
+    content: `[Queued request] This request waited in the follow-up queue while earlier work ran and is already tracked as ${ids.length === 1 ? "task" : "tasks"} ${ids.join(", ")} (first active, rest pending, in order). Do not create duplicate tasks for it: advance each with the task tool as you work (activate the next when the previous settles) and mark each done (with verification evidence) or blocked (with the genuine blocker) before answering. A cancelled task is terminal — never work on it.`,
+  });
+}
+// Proper tasks per request: the client decomposed this request into
+// ordered, assigned tasks. Create exactly these on the board first
+// (unless this is a pure question, in which case none were sent),
+// then advance/settle each as you work.
+const requestTasks = (Array.isArray(body.kono_request_tasks) ? body.kono_request_tasks : [])
+  .filter((x): x is Json => !!x && typeof x === "object" && typeof (x as Json).title === "string")
+  .slice(0, 6)
+  .map((x) => ({
+    title: String(x.title).slice(0, 160),
+    assignee: typeof x.assignee === "string" ? x.assignee.slice(0, 40) : "lead",
+    acceptance: Array.isArray(x.acceptance) ? x.acceptance.filter((a): a is string => typeof a === "string").slice(0, 3) : [],
+  }));
+if (requestTasks.length && !queuedTaskId && !queuedTaskIds.length) {
+  messages.unshift({
+    role: "system",
+    content: `[Request tasks] This request decomposes into ${requestTasks.length} task${requestTasks.length === 1 ? "" : "s"}, in order: ${requestTasks.map((t, i) => `${i + 1}. "${t.title}" (@${t.assignee})`).join(" ")} Create exactly these with the task tool first (status active for the first, pending for the rest, with their acceptance criteria), do not invent extra duplicate tasks for the same work, advance each as you go, and mark each done (with verification evidence) or blocked (with the genuine blocker) before answering. If a task turns out unnecessary, cancel it with a note instead of leaving it pending.`,
   });
 }
 messages.splice(0, messages.length, ...withRequestPolicy(messages));

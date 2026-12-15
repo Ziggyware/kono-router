@@ -374,9 +374,12 @@ function taskRowHtml(task, resumeState) {
   const cls = taskResumeMark(resumeState) && task.status === "active"
     ? taskRowClass(task.status).replace(" tl-running", "")
     : taskRowClass(task.status);
-  const owner = task.assignee ? `<span class="tl-task-assignee">@${esc(task.assignee)}</span>` : "";
-  const cancellable = (task.status === "pending" || task.status === "active" || task.status === "blocked") && !String(task.id).startsWith("stream:");
-  const cancel = cancellable ? `<button type="button" class="tl-task-cancel" data-task-cancel="${esc(task.id)}" title="Cancel task" aria-label="Cancel task">✕</button>` : "";
+  const owner = `<span class="tl-task-assignee">${task.assignee ? "@" + esc(task.assignee) : ""}</span>`;
+  // Cancel is always visible on every task row (chat + pinned bar);
+  // terminal tasks show it disabled. Cancelling an active/streaming
+  // task also stops the run (see the click handler).
+  const terminal = task.status === "done" || task.status === "cancelled";
+  const cancel = `<button type="button" class="tl-task-cancel" data-task-cancel="${esc(task.id)}" data-task-cancel-status="${esc(task.status)}"${terminal ? " disabled" : ""} title="${terminal ? "Task already " + esc(task.status) : "Cancel task" + (task.status === "active" ? " and stop the run" : "")}" aria-label="Cancel task">✕</button>`;
   return `<div class="${cls}" data-task-id="${esc(task.id)}" data-task-seq="${esc(task.seq)}" data-task-status="${esc(task.status)}"><span class="tl-task-status">${esc(taskStatusMark(task.status, resumeState))}</span><span class="tl-lbl">${esc(task.title)}</span>${owner}${cancel}${ev}</div>`;
 }
 /** One-line live summary for the header: what is running now, else the
@@ -437,16 +440,35 @@ if (typeof document !== "undefined" && !document.__konoTaskCancel) {
     if (!btn || btn.disabled) return;
     e.preventDefault(); e.stopPropagation();
     const id = btn.getAttribute("data-task-cancel");
+    const status = btn.getAttribute("data-task-cancel-status") || "";
+    const cs = typeof activeConvState === "function" ? activeConvState() : null;
     btn.disabled = true; btn.textContent = "…";
+    // Cancel stops: an active (or still-streaming) task is the live
+    // run — abort it now, before the board round-trip. A pending task
+    // that is a queued follow-up is pulled from the queue so it never
+    // dispatches. Other queued tasks are separate and keep waiting.
+    const stopRun = () => {
+      if (!cs) return;
+      cs.userStopped = true;
+      try { userStopped = true; } catch {}
+      cs.ctl?.abort();
+    };
+    if (cs && Array.isArray(cs.queue)) {
+      const before = cs.queue.length;
+      cs.queue = cs.queue.filter((item) => item.taskId !== id && !(item.taskIds ?? []).includes(id));
+      if (cs.queue.length !== before && typeof paintQueueBar === "function") paintQueueBar();
+    }
+    if (status === "active" || String(id).startsWith("stream:")) stopRun();
+    taskMarkUserCancelled(id);
+    if (typeof renderThread === "function") renderThread();
+    if (typeof syncTaskPin === "function") { taskPinSig = ""; syncTaskPin(); }
+    if (String(id).startsWith("stream:")) return; // not on the board yet; stopping the run is the cancel
     try {
-      const cs = typeof activeConvState === "function" ? activeConvState() : null;
       const d = await req("/v1/tools/execute", { method: "POST", admin: true, session: cs?.session ?? "", purpose: "cancel task", body: { name: "task", arguments: { op: "cancel", id, notes: "Cancelled by the user." } } });
       const r = d?.results?.[0];
       if (r && r.ok === false) throw new Error(r.error || "cancel failed");
-      taskMarkUserCancelled(id);
-      if (typeof renderThread === "function") renderThread();
     } catch {
-      btn.disabled = false; btn.textContent = "✕"; btn.title = "Cancel failed — retry";
+      btn.disabled = false; btn.textContent = "✕"; btn.title = "Cancel saved locally; board update failed — retry";
     }
   });
 }

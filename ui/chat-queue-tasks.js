@@ -18,23 +18,106 @@ function queuedTaskTitle(text) {
   return title || "Queued request";
 }
 
-function queuedTaskLabel(item) {
-  if (item?.taskId) return `task ${item.taskId}`;
-  if (item?.taskState === "failed") return "task failed";
-  return "making task…";
-}
 
-function queuedTaskCall(item) {
-  return {
+// ---- proper tasks per request ----
+// Deterministic decomposition: a compound request becomes ordered,
+// appropriately assigned tasks; a pure question/greeting becomes none
+// (answering it is not board work). Used for queued requests (board
+// tasks created while waiting) and immediate requests (provisional
+// rows shown at once; the agent creates exactly these on the board).
+const REQUEST_ACTION_VERBS = "fix|add|update|create|build|implement|remove|delete|change|make|ensure|allow|prevent|research|search|test|verify|check|audit|review|write|edit|move|rename|refactor|improve|optimi[sz]e|deploy|run|show|list|install|configure|set|enable|disable|support|handle|wire|integrate|replace|convert|generate|design|investigate|diagnose|repair|restore|migrate|document|explain|summari[sz]e|compare|analy[sz]e|find|look|go|open|close|start|stop|cancel|send|save|load|export|import|publish|release|merge|split|combine|separate|lock|pin|filter|sort|group|dedupe|validate|enforce|prefer|use|keep|stop";
+function requestTaskAssignee(title) {
+  const s = title.toLowerCase();
+  if (/\b(test|verify|validate|check that|smoke|reproduce)\b/.test(s)) return "tester";
+  if (/\b(review|audit|inspect|assess|evaluate)\b/.test(s)) return "reviewer";
+  if (/\b(research|search|investigate|find out|look up|compare)\b/.test(s)) return "researcher";
+  if (/\b(explain|summari[sz]e|document|write|draft)\b/.test(s)) return "lead";
+  return "builder";
+}
+function requestTaskTitle(fragment) {
+  let s = String(fragment ?? "").replace(/\s+/g, " ").trim()
+    .replace(/^(?:please|kindly)\s+/i, "")
+    .replace(/^(?:can|could|would) you\s+/i, "")
+    .replace(/^i (?:want|need) you to\s+/i, "")
+    .replace(/^(?:then|also|next|finally)\s+/i, "")
+    .replace(/[.。]+$/, "").trim();
+  if (s.length > 100) s = s.slice(0, 99).replace(/\s+\S*$/, "") + "…";
+  return s ? s[0].toUpperCase() + s.slice(1) : "";
+}
+function requestTaskPlan(text) {
+  const raw = String(text ?? "").replace(/```[\s\S]*?```/g, " ").trim();
+  if (!raw || raw.length < 3) return [];
+  if (/^(?:hi|hello|hey|thanks|thank you|ok|okay|yes|no|cool|great|nice)[!.\s]*$/i.test(raw)) return [];
+  const verbRe = new RegExp(`^(?:${REQUEST_ACTION_VERBS})\\b`, "i");
+  // Bullet / numbered lines are explicit sub-requests.
+  const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  const bullets = lines.filter((l) => /^(?:[-*•]|\d+[.)])\s+/.test(l))
+    .map((l) => l.replace(/^(?:[-*•]|\d+[.)])\s+/, ""));
+  let fragments;
+  const lineActionable = (l) => verbRe.test(l.replace(/^(?:please|can you|could you|would you)\s+/i, ""));
+  if (bullets.length >= 2) fragments = bullets;
+  else if (lines.length >= 2 && lines.every(lineActionable)) fragments = lines;
+  else if (lines.length >= 2 && lineActionable(lines[0])) fragments = [lines[0]]; // rest is detail, kept in notes
+  else {
+    fragments = raw.replace(/\r?\n/g, " ")
+      .split(new RegExp(`;\\s+|\\.\\s+(?=[A-Z0-9])|\\?\\s+(?=[A-Z0-9])|\\s+then\\s+|\\s+and also\\s+|,\\s+and\\s+(?=(?:${REQUEST_ACTION_VERBS})\\b)|\\s+and\\s+(?=(?:${REQUEST_ACTION_VERBS})\\b)`, "i"))
+      .map((s) => s.trim()).filter(Boolean);
+  }
+  // Merge tiny fragments into the previous task; cap at 6 tasks.
+  const merged = [];
+  for (const f of fragments) {
+    if (f.length < 12 && merged.length) merged[merged.length - 1] += " " + f;
+    else merged.push(f);
+  }
+  while (merged.length > 6) merged[5] += "; " + merged.pop();
+  const actionable = merged.filter((f) => {
+    const s = f.replace(/^(?:please|can you|could you|would you)\s+/i, "");
+    return verbRe.test(s) || /\b(?:fix|add|update|create|build|implement|remove|ensure|allow|prevent|research|test|verify|audit|review|refactor|deploy)\b/i.test(s);
+  });
+  // A pure question with no actionable clause gets no board tasks.
+  if (!actionable.length) return [];
+  const use = merged.length === 1 ? merged : actionable.length ? merged.filter((f) => actionable.includes(f) || f.length >= 24) : merged;
+  const priority = /\b(urgent|asap|immediately|critical|broken|crash(?:ing|es)?|failing)\b/i.test(raw) ? 2 : 0;
+  const seen = new Set();
+  const plan = [];
+  for (const f of use) {
+    const title = requestTaskTitle(f);
+    if (!title || seen.has(title.toLowerCase())) continue;
+    seen.add(title.toLowerCase());
+    const assignee = requestTaskAssignee(title);
+    plan.push({
+      title, assignee, priority,
+      acceptance: [assignee === "tester" || assignee === "reviewer"
+        ? "Checked and reported with evidence"
+        : "Completed and verified (tests/checks pass or evidence noted)"],
+    });
+  }
+  return plan.slice(0, 6);
+}
+function queuedTaskCalls(item) {
+  const plan = item.taskPlan ??= requestTaskPlan(item.text);
+  const done = item.taskDoneIdx ??= new Set();
+  return plan.map((task, i) => ({ task, i })).filter(({ i }) => !done.has(i)).map(({ task, i }) => ({
     name: "task",
     arguments: {
       op: "add",
-      title: queuedTaskTitle(item.text),
+      title: task.title,
       status: "pending",
-      assignee: "lead",
-      notes: `Queued while the previous reply was still running; dispatch in queue order.\n\n${String(item.text ?? "").slice(0, 3500)}`,
+      assignee: task.assignee,
+      ...(task.priority ? { priority: task.priority } : {}),
+      acceptance: task.acceptance,
+      notes: `Queued while the previous reply was still running; part ${i + 1} of ${plan.length} for this request — do in order.\n\n${String(item.text ?? "").slice(0, 3500)}`,
     },
-  };
+    _item: item, _idx: i,
+  }));
+}
+
+function queuedTaskLabel(item) {
+  if (item?.taskIds?.length) return item.taskIds.length > 1 ? `${item.taskIds.length} tasks` : `task ${item.taskIds[0]}`;
+  if (item?.taskId) return `task ${item.taskId}`;
+  if (item?.taskState === "failed") return "task failed";
+  if (item && !(item.taskPlan ??= requestTaskPlan(item.text)).length) return "queued";
+  return "making task…";
 }
 
 async function queuedTaskExecute(cs, calls) {
@@ -44,7 +127,7 @@ async function queuedTaskExecute(cs, calls) {
     purpose: "make tasks from queued requests",
     body: calls.length === 1
       ? { name: calls[0].name, arguments: calls[0].arguments }
-      : { calls },
+      : { calls: calls.map(({ name, arguments: args }) => ({ name, arguments: args })) },
   });
   return d?.results ?? [];
 }
@@ -57,33 +140,45 @@ async function flushQueuedTasks(cs) {
   const run = (async () => {
     for (;;) {
       const pending = (cs.queue ?? []).filter((item) =>
-        !item.taskId && !item.taskCancelled && item.taskState !== "creating"
-      ).slice(0, QUEUE_TASK_BATCH_MAX);
+        !item.taskCancelled && item.taskState !== "creating" &&
+        (item.taskPlan?.length ?? requestTaskPlan(item.text).length) > (item.taskDoneIdx?.size ?? 0)
+      );
       if (!pending.length) return;
-      for (const item of pending) item.taskState = "creating";
+      const calls = [];
+      for (const item of pending) {
+        for (const call of queuedTaskCalls(item)) {
+          if (calls.length >= QUEUE_TASK_BATCH_MAX) break;
+          calls.push(call);
+        }
+        if (calls.length >= QUEUE_TASK_BATCH_MAX) break;
+      }
+      if (!calls.length) return;
+      const touched = [...new Set(calls.map((c) => c._item))];
+      for (const item of touched) item.taskState = "creating";
       let results = null;
       try {
-        results = await queuedTaskExecute(cs, pending.map(queuedTaskCall));
+        results = await queuedTaskExecute(cs, calls);
       } catch { results = null; }
-      pending.forEach((item, j) => {
+      calls.forEach((call, j) => {
+        const item = call._item;
         const r = results?.[j];
         const id = r?.ok ? r.result?.added?.id : null;
         if (id && !item.taskCancelled) {
-          item.taskId = id;
-          item.taskState = "created";
-        } else {
-          item.taskState = "failed";
-          // Cancelled while the batch was in flight: settle the task we
-          // just made instead of leaving orphaned pending work.
-          if (id) cancelQueuedTask(cs, { ...item, taskId: id });
+          item.taskDoneIdx.add(call._idx);
+          item.taskIds ??= [];
+          item.taskIds[call._idx] = id;
+          item.taskId = item.taskIds.find(Boolean) ?? null;
+        } else if (id) {
+          cancelQueuedTask(cs, { ...item, taskId: id, taskIds: [id] });
         }
       });
+      for (const item of touched) {
+        item.taskState = (item.taskDoneIdx?.size ?? 0) >= (item.taskPlan?.length ?? 0) ? "created" : "failed";
+      }
       if (typeof paintQueueBar === "function") paintQueueBar();
       if (typeof paintChatRail === "function") paintChatRail();
-      // Items queued during the batch (or past the cap) go in the next
-      // batch; failed items wait for dispatch-time retry, not a hot loop.
       if (!(cs.queue ?? []).some((item) =>
-        !item.taskId && !item.taskCancelled && item.taskState === "pending"
+        !item.taskCancelled && item.taskState === "pending"
       )) return;
     }
   })();
@@ -106,23 +201,24 @@ function scheduleQueuedTaskSync(cs) {
 function cancelQueuedTask(cs, item) {
   if (!item) return;
   item.taskCancelled = true;
-  if (!item.taskId) return;
-  const id = item.taskId;
+  const ids = [...new Set([...(item.taskIds ?? []), ...(item.taskId ? [item.taskId] : [])].filter(Boolean))];
   item.taskId = null;
-  queuedTaskExecute(cs, [{
+  item.taskIds = [];
+  if (!ids.length) return;
+  queuedTaskExecute(cs, ids.map((id) => ({
     name: "task",
     arguments: {
       op: "cancel", id,
       notes: "Removed from the follow-up queue before dispatch; cancelled.",
     },
-  }]).catch(() => {});
+  }))).catch(() => {});
 }
 
 // Dispatch-time: make sure the task exists (retry a failed creation once),
 // then mark it active so the board shows the work running.
 async function activateQueuedTask(cs, item) {
   if (!item) return null;
-  if (!item.taskId && !item.taskCancelled) {
+  if (!item.taskCancelled && (item.taskDoneIdx?.size ?? 0) < (item.taskPlan?.length ?? requestTaskPlan(item.text).length)) {
     if (item.taskState === "failed") item.taskState = "pending";
     if (!cs.queue.includes(item)) cs.queue.unshift(item);
     try { await flushQueuedTasks(cs); } finally {
@@ -130,11 +226,13 @@ async function activateQueuedTask(cs, item) {
       if (at >= 0) cs.queue.splice(at, 1);
     }
   }
+  item.taskIds = (item.taskIds ?? []).filter(Boolean);
+  item.taskId = item.taskIds[0] ?? null;
   if (!item.taskId) return null;
   try {
     await queuedTaskExecute(cs, [{
       name: "task",
-      arguments: { op: "assign", id: item.taskId, assignee: "lead" },
+      arguments: { op: "assign", id: item.taskId, assignee: item.taskPlan?.[0]?.assignee ?? "lead" },
     }]);
   } catch { /* board activation is best-effort; the request still runs */ }
   return item.taskId;

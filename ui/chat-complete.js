@@ -78,6 +78,8 @@ async function complete(resumeRunId = null, csArg = null) {
     kono_continue_rounds: settings.kono_continue_rounds,
     kono_modes: settings.modes,
     ...(cs.queuedTaskId ? { kono_queued_task_id: cs.queuedTaskId } : {}),
+    ...(cs.queuedTaskIds?.length ? { kono_queued_task_ids: cs.queuedTaskIds } : {}),
+    ...(cs.requestTasks?.length ? { kono_request_tasks: cs.requestTasks } : {}),
     ...(settings.component ? { kono_component: settings.component } : {}),
     kono_preamble: settings.preamble,
     ...(settings.tests?.length ? { kono_tests: settings.tests } : {}),
@@ -103,7 +105,7 @@ async function complete(resumeRunId = null, csArg = null) {
     } : {}),
   };
   gateAlways = false;
-  cs.queuedTaskId = null; // consumed into this run's body above
+  cs.queuedTaskId = null; cs.queuedTaskIds = null; cs.requestTasks = null; // consumed into this run's body above
   if (breq) {
     body.kono_builder = true;
     body.max_tokens = settings.builderTokens;
@@ -498,7 +500,9 @@ async function dispatchQueued(cs) {
   cs.queuedTaskId = typeof activateQueuedTask === "function"
     ? await activateQueuedTask(cs, next)
     : null;
-  cs.conv.messages.push({ role: "user", content: next.content, _m: { created: next.created, ...(cs.queuedTaskId ? { taskId: cs.queuedTaskId } : {}) } });
+  cs.queuedTaskIds = next.taskIds?.filter(Boolean) ?? (cs.queuedTaskId ? [cs.queuedTaskId] : []);
+  cs.conv.messages.push({ role: "user", content: next.content, _m: { created: next.created, ...(cs.queuedTaskId ? { taskId: cs.queuedTaskId } : {}),
+    tasks: (next.taskPlan ?? []).map((task, i) => ({ id: next.taskIds?.[i] ?? `stream:queued:${next.created}:${i}`, title: task.title, status: i === 0 ? "active" : "pending", assignee: task.assignee, seq: i })) } });
   saveConv(cs);
   if (isActiveConv(cs)) renderThread(true);
   await complete(null, cs);
@@ -527,10 +531,29 @@ async function sendChat(opts = {}) {
   }
   cs.autoToolTurns = 0; autoToolTurns = 0;
   globalThis.wspKit?.onSend?.(text, Boolean(builderReq), opts);
-  cs.conv.messages.push({ role: "user", content, _m: { created: Date.now() } });
+  // Proper tasks for this request, visible immediately (provisional
+  // stream rows, cancelable — cancel stops the run); the agent creates
+  // exactly these on the board first (kono_request_tasks).
+  const plan = typeof requestTaskPlan === "function" ? requestTaskPlan(text) : [];
+  cs.requestTasks = plan;
+  const createdAt = Date.now();
+  const userMsg = { role: "user", content, _m: { created: createdAt,
+    ...(plan.length ? { tasks: plan.map((task, i) => ({ id: `stream:request:${createdAt}:${i}`, title: task.title, status: i === 0 ? "active" : "pending", assignee: task.assignee, seq: i })) } : {}) } };
+  cs.conv.messages.push(userMsg);
   saveConv(cs);
   renderThread(true);
+  if (typeof syncTaskPin === "function") { taskPinSig = ""; syncTaskPin(); }
   await complete(null, cs);
+  // Settle provisional rows so they never linger as active after the turn.
+  if (userMsg._m.tasks) {
+    const cancelled = typeof taskUserCancelled === "function" ? taskUserCancelled() : new Set();
+    for (const task of userMsg._m.tasks) {
+      if (cancelled.has(task.id) || cs.userStopped) task.status = "cancelled";
+      else if (task.status === "active" || task.status === "pending") task.status = "done";
+    }
+    saveConv(cs);
+    if (typeof syncTaskPin === "function") { taskPinSig = ""; syncTaskPin(); }
+  }
 }
 $("#csend").onclick = sendChat;
 $("#cstop").onclick = () => { const cs = activeConvState(); if (cs) { cs.userStopped = true; if (typeof cancelQueuedTask === "function") for (const item of cs.queue) cancelQueuedTask(cs, item); cs.queue = []; paintQueueBar(); cs.ctl?.abort(); } userStopped = true; };

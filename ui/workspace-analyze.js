@@ -366,10 +366,15 @@ async function wspSaveFile() {
   }
 }
 async function wspMove(from, to) {
-  const full = await wsReadFull(from);
-  await wsExec("fs_write", { path: to, content: full.content ?? "", ...(full.binary ? { encoding: "base64" } : {}) });
-  await wsExec("fs_delete", { path: from });
-  if (wsp.entry === from) wsp.entry = to;
+  // fs_move rewrites file references (imports, href/src, CSS url,
+  // Markdown links) to the new name and recomputes relative
+  // references inside moved files for their new directory.
+  const r = await wsExec("fs_move", { from: from.replace(/\/+$/, ""), to: to.replace(/\/+$/, "") });
+  if (wsp.entry === from || wsp.entry?.startsWith(from)) wsp.entry = to + wsp.entry.slice(from.length);
+  return r;
+}
+function wspRefNote(r) {
+  return r?.reference_count ? ` · updated ${r.reference_count} reference${r.reference_count === 1 ? "" : "s"}` : "";
 }
 async function wspAskApply() {
   const ask = wsp.ask;
@@ -393,6 +398,7 @@ async function wspAskApply() {
       wspInspect();
     } else if (ask.kind === "rename") {
       const from = ask.value;
+      let moveResult = null;
       if (!v || v === from) { wsp.ask = null; wspInspect(); return; }
       if (from.endsWith("/")) {
         const to = v.replace(/\/*$/, "/");
@@ -400,7 +406,7 @@ async function wspAskApply() {
         if (moving.some((f) => wsFiles.some((g) => g.path === to + f.path.slice(from.length)))) { toast("target folder has clashing files", true); return; }
         $("#wsp-stat").textContent = `moving ${moving.length} files…`;
         if (wsp.editing?.startsWith(from) && wsp.dirty) await wsExec("fs_write", { path: wsp.editing, content: $("#wi-ed").value });
-        for (const f of moving) await wspMove(f.path, to + f.path.slice(from.length));
+        moveResult = await wspMove(from, to);
         if (wsp.editing?.startsWith(from)) {
           const moved = to + wsp.editing.slice(from.length);
           wsp.cache.set(moved, { ...wsp.cache.get(wsp.editing), content: $("#wi-ed")?.value ?? wsp.cache.get(wsp.editing)?.content ?? "", sig: "" });
@@ -411,7 +417,7 @@ async function wspAskApply() {
         if (wsFiles.some((f) => f.path === v)) { toast(`${v} already exists`, true); return; }
         const text = wsp.editing === from ? $("#wi-ed")?.value : null;
         if (text != null && wsp.dirty) await wsExec("fs_write", { path: from, content: text });
-        await wspMove(from, v);
+        moveResult = await wspMove(from, v);
         if (wsp.editing === from) { wsp.cache.set(v, { ...wsp.cache.get(from), content: text ?? wsp.cache.get(from)?.content ?? "", sig: "" }); wsp.editing = v; }
         wsp.dirty = false; wsp.buffer = null;
         wsp.sel = v;
@@ -420,6 +426,7 @@ async function wspAskApply() {
       wspSave();
       await wsRefresh(true);
       wspInspect();
+      toast(`moved${wspRefNote(moveResult)}`);
     }
   } catch (e) { toast(`${ask.kind} failed: ${e.message}`, true); }
 }

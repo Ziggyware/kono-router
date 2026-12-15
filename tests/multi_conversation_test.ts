@@ -210,9 +210,9 @@ test("multi-conv: queued requests become tasks while waiting; dispatch activates
   eq(batch.path, "/v1/tools/execute", "tasks via tools execute");
   eq(batch.opts.session, cs.session, "tasks land on this conversation's board");
   eq(batch.opts.body.calls.length, 2, "both queued requests in the batch");
-  eq(batch.opts.body.calls[0].arguments.title, "fix the editor white-out", "title from first line");
+  eq(batch.opts.body.calls[0].arguments.title, "Fix the editor white-out", "proper task title from request");
   eq(batch.opts.body.calls[0].arguments.status, "pending", "task pending while waiting");
-  eq(batch.opts.body.calls[0].arguments.assignee, "lead", "task assigned");
+  eq(batch.opts.body.calls[0].arguments.assignee, "builder", "task assigned to appropriate owner");
   assert(batch.opts.body.calls[0].arguments.notes.includes("with details"), "full request in notes");
   eq(cs.queue.map((q: any) => q.taskId), ["task1", "task2"], "task ids on queued items");
   api.paintQueueBar();
@@ -221,8 +221,7 @@ test("multi-conv: queued requests become tasks while waiting; dispatch activates
   api.cancelQueuedTask(cs, cs.queue[1]);
   await new Promise((r) => setTimeout(r, 0));
   const cancel = g.reqCalls.at(-1);
-  eq(cancel.opts.body.arguments.op, "update", "cancel updates the task");
-  eq(cancel.opts.body.arguments.status, "blocked", "cancelled task blocked with reason");
+  eq(cancel.opts.body.arguments.op, "cancel", "cancel cancels the task");
   cs.queue.splice(1, 1);
   // Dispatch activates the task and hands its id to the run.
   cs.ctl = null;
@@ -240,6 +239,6 @@ test("multi-conv: queued task id reaches the agent without duplicates (static)",
   assert(complete.includes("kono_queued_task_id: cs.queuedTaskId"), "completion body carries task id");
   const setup = await Deno.readTextFile(new URL("../routes/chat/setup.ts", import.meta.url));
   assert(setup.includes("body.kono_queued_task_id"), "server reads queued task id");
-  assert(setup.includes("Do not create a duplicate task"), "agent told to advance, not duplicate");
+  assert(setup.includes("Do not create duplicate tasks"), "agent told to advance, not duplicate");
   assert(/\[a-z0-9\]\{6,20\}/.test(setup), "task id shape-validated before injection");
 });

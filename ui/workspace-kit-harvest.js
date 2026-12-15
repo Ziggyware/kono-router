@@ -218,21 +218,21 @@ fileSheet?.addEventListener("click", async (e) => {
     kitSheetPrompt("Rename / move", "New path", p, "Move", async (v) => {
       if (v === p) return;
       try {
+        let moveResult = null;
         if (isDir) {
           const to = v.replace(/\/*$/, "/");
-          const moving = wsFiles.filter((f) => f.path.startsWith(p));
-          for (const f of moving) await wspMove(f.path, to + f.path.slice(p.length));
+          moveResult = await wspMove(p, to);
           if (wsp.editing?.startsWith(p)) wsp.editing = to + wsp.editing.slice(p.length);
           wsp.sel = to;
         } else {
           if (wsp.editing === p && wsp.dirty) await wsExec("fs_write", { path: p, content: $("#wi-ed").value });
-          await wspMove(p, v);
+          moveResult = await wspMove(p, v);
           if (wsp.editing === p) { wsp.editing = v; wsp.dirty = false; wsp.buffer = null; wsp.cache.delete(p); }
           wsp.sel = v;
         }
         wspSave(); await wsRefresh(true); wspInspect();
         if (wsp.editing) wspRenderEditor(true);
-        toast(`moved → ${v}`);
+        toast(`moved → ${v}${typeof wspRefNote === "function" ? wspRefNote(moveResult) : ""}`);
       } catch (err) { toast("move failed: " + err.message, true); }
     });
   }

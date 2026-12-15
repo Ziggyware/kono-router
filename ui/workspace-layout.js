@@ -219,9 +219,9 @@ $("#ws-files")?.addEventListener("click", (e) => {
 $("#ws-refresh")?.addEventListener("click", wsRefresh);
 $("#ws-analyze")?.addEventListener("click", () => analyzeWorkspace());
 // ---- rename / move + folders ----------------------------------------------
-// There is no fs_move tool: a rename is write-new + delete-old through
-// the plane, using the editor buffer so unsaved edits move with the
-// file. The activity feed reports it as a create + delete pair.
+// Rename goes through fs_move so file references (imports, href/src,
+// CSS url, Markdown links) are rewritten to the new name; the editor
+// buffer is saved first so unsaved edits move with the file.
 $("#ws-rename")?.addEventListener("click", () => {
   if (!wsCur) return;
   $("#ws-rename-input").value = wsCur;
@@ -235,12 +235,12 @@ $("#ws-rename-apply")?.addEventListener("click", async () => {
   if (!from || !to || to === from) { $("#ws-rename-row").hidden = true; return; }
   if (wsFiles.some((f) => f.path === to)) { toast(`"${to}" already exists`, true); return; }
   try {
-    await wsExec("fs_write", { path: to, content: $("#ws-editor").value });
-    await wsExec("fs_delete", { path: from });
+    await wsExec("fs_write", { path: from, content: $("#ws-editor").value });
+    const moveResult = await wsExec("fs_move", { from, to });
     wsCur = to;
     $("#ws-cur-path").textContent = to;
     $("#ws-rename-row").hidden = true;
-    toast(`Moved ${from} → ${to}`);
+    toast(`Moved ${from} → ${to}${moveResult?.reference_count ? ` · updated ${moveResult.reference_count} reference(s)` : ""}`);
     wsRefresh();
     renderWsFiles();
   } catch (e) { toast("Rename failed: " + e.message, true); }
