@@ -76,19 +76,9 @@ function switchChatSession(id) {
   if (wsp.open) { wspRenderTree(); wspInspect(); wsRefresh(true).then(() => wspBuild()); }
 }
 function newChat() {
-  wspGuard(() => {
-    chatGeneration++;
-    if (chatCtl) chatCtl.abort();
-    chatCtl = null; busy(false);
-    switchChatSession(newSessionId());
-    conv.messages = []; conv.savedAt = 0;
-    attachments = []; renderAttach();
-    $("#cinput").value = ""; store.del("draft"); autosize($("#cinput"));
-    $("#par-panel").hidden = true;
-    saveConv(); renderThread(true); updateModelHint();
-    $("#cinput").focus();
-    toast("New chat started with an empty workspace and memory scope");
-  }, "Start new chat");
+  // Multiple conversations: new chat opens alongside the current one;
+  // a live reply keeps streaming in its own conversation.
+  wspGuard(() => { openNewConv(); }, "Start new chat");
 }
 $("#cnew").onclick = newChat;
 $("#cexport").onclick = exportChat;

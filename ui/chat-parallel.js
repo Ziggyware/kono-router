@@ -12,9 +12,9 @@ function parallelModels(n) {
 }
 function parLetter(i) { return String.fromCharCode(65 + i); }
 
-async function parFetch(model, messages, rounds = (typeof deriveSettings === "function" ? deriveSettings(readSelectedModes(), overridesFromSelections(readSelectedModes(), currentBehaviorSelections())).rounds : KONO_CONFIG.generation.toolRounds)) {
+async function parFetch(model, messages, session, rounds = (typeof deriveSettings === "function" ? deriveSettings(readSelectedModes(), overridesFromSelections(readSelectedModes(), currentBehaviorSelections())).rounds : KONO_CONFIG.generation.toolRounds)) {
   const body = { model, messages, stream: false, ...(rounds > 0 && $("#pauto")?.checked ? { tools: "auto", kono_rounds: rounds } : {}) };
-  const d = await req("/v1/chat/completions", { method: "POST", body });
+  const d = await req("/v1/chat/completions", { method: "POST", body, session });
   if (d.error) throw new Error(cleanErrorText(d.error.message) || "request failed");
   if (d.kono?.degraded === true) throw new Error("all endpoints failed (degraded)");
   const text = d.choices?.[0]?.message?.content ?? "";
@@ -46,46 +46,48 @@ function parHtmlCode(text) {
 }
 
 async function runParallel() {
-  if (parRunning) { toast("a parallel run is already going"); return; }
+  const cs = activeConvState();
+  if (cs.parRunning) { toast("a parallel run is already going in this conversation"); return; }
   const prompt = $("#cinput").value.trim();
   if (!prompt) { toast("type the prompt first, then run it in parallel", true); return; }
   const models = parallelModels(Number(preferences.comparison));
-  parRunning = true;
-  const epoch = chatGeneration;
+  cs.parRunning = true; parRunning = true;
+  const epoch = cs.generation;
+  const isLive = () => epoch === cs.generation;
   // The prompt enters the thread once, exactly like a normal send.
   globalThis.wspKit?.onSend?.(prompt, false);
-  conv.messages.push({ role: "user", content: prompt });
+  cs.conv.messages.push({ role: "user", content: prompt });
   $("#cinput").value = ""; autosize($("#cinput"));
-  saveConv(); renderThread();
+  saveConv(cs); renderThread();
   const panel = $("#par-panel");
   panel.hidden = false;
   $("#par-results").innerHTML = "";
   $("#par-title").textContent = `Parallel run — ${models.length} models, one prompt`;
   const jobs = models.map((model) => ({ model, status: "running", t0: Date.now(), ms: 0, content: "", error: "" }));
   renderParJobs(jobs);
-  const timer = setInterval(() => { if (epoch === chatGeneration) renderParJobs(jobs); }, (globalThis.konoTiming?.('timing_chat_parallel_1') ?? 500));
+  const timer = setInterval(() => { if (isLive() && isActiveConv(cs)) renderParJobs(jobs); }, (globalThis.konoTiming?.('timing_chat_parallel_1') ?? 500));
   const sys = $("#psys").value.trim();
-  const messages = [...(sys ? [{ role: "system", content: sys }] : []), ...wireHistory(conv.messages)];
+  const messages = [...(sys ? [{ role: "system", content: sys }] : []), ...wireHistory(cs.conv.messages)];
   await Promise.allSettled(jobs.map(async (j) => {
-    try { j.content = await parFetch(j.model, messages); j.status = "done"; }
+    try { j.content = await parFetch(j.model, messages, cs.session); j.status = "done"; }
     catch (e) { j.status = "error"; j.error = e.message || String(e); }
     j.ms = Date.now() - j.t0;
-    if (epoch === chatGeneration) renderParJobs(jobs);
+    if (isLive() && isActiveConv(cs)) renderParJobs(jobs);
   }));
   clearInterval(timer);
-  parRunning = false;
-  if (epoch !== chatGeneration) return;
-  renderParJobs(jobs);
+  cs.parRunning = false; parRunning = false;
+  if (!isLive()) return;
+  if (isActiveConv(cs)) renderParJobs(jobs);
   const done = jobs.filter((j) => j.status === "done");
   if (!done.length) {
     $("#par-results").innerHTML = `<div class="par-note">Every request failed — nothing to judge. Check the connection and try again.</div>`;
     return;
   }
-  if (done.length === 1) { adoptParAnswer(done[0], jobs, "Only one request finished, so there was nothing to judge."); return; }
-  await judgeParAnswers(prompt, jobs, done, epoch);
+  if (done.length === 1) { adoptParAnswer(done[0], jobs, cs, "Only one request finished, so there was nothing to judge."); return; }
+  await judgeParAnswers(prompt, jobs, done, epoch, cs);
 }
 
-async function judgeParAnswers(prompt, jobs, done, epoch) {
+async function judgeParAnswers(prompt, jobs, done, epoch, cs) {
   $("#par-status").textContent = "judging the answers…";
   let verdict = null;
   try {
@@ -97,29 +99,29 @@ async function judgeParAnswers(prompt, jobs, done, epoch) {
       "confidence is how sure you are that the winner is clearly the best. Use 1 only when it is not close.",
       "", "USER REQUEST:", prompt, "", parts,
     ].join("\n");
-    const raw = await parFetch(KONO_CONFIG.models.smart, [{ role: "user", content: judgePrompt }], 0);
+    const raw = await parFetch(KONO_CONFIG.models.smart, [{ role: "user", content: judgePrompt }], cs.session, 0);
     const m = raw.match(/\{[\s\S]*\}/);
     if (m) verdict = JSON.parse(m[0]);
   } catch { verdict = null; }
-  if (epoch !== chatGeneration) return;
+  if (epoch !== cs.generation) return;
   const winnerJob = verdict ? done[Number(verdict.winner) - 1] : null;
   const conf = verdict ? Number(verdict.confidence) : NaN;
-  if (winnerJob && conf >= 0.999) { adoptParAnswer(winnerJob, jobs, verdict.reason || "The judge was 100% confident.", verdict); return; }
-  presentParChoices(jobs, done, verdict);
+  if (winnerJob && conf >= 0.999) { adoptParAnswer(winnerJob, jobs, cs, verdict.reason || "The judge was 100% confident.", verdict); return; }
+  presentParChoices(jobs, done, verdict, cs);
 }
 
-function adoptParAnswer(job, jobs, note, verdict) {
+function adoptParAnswer(job, jobs, cs, note, verdict) {
   const doneCount = jobs.filter((j) => j.status === "done").length;
   const foot = verdict
     ? `\n\n*⚖️ Judge's pick — answer ${parLetter(jobs.indexOf(job))} (${job.model}) from ${doneCount} parallel answers, confidence ${Math.round(Number(verdict.confidence) * 100)}%. ${verdict.reason || ""}*`
     : `\n\n*⚖️ ${note}*`;
-  conv.messages.push({ role: "assistant", content: job.content + foot });
-  saveConv(); renderThread();
+  cs.conv.messages.push({ role: "assistant", content: job.content + foot });
+  saveConv(cs); if (isActiveConv(cs)) renderThread(); else cs.unread = true;
   $("#par-status").textContent = "done — the judge's pick is in the thread";
   $("#par-results").innerHTML = `<div class="par-note">⚖️ <b>Answer ${parLetter(jobs.indexOf(job))}</b> (${esc(job.model)}) was adopted into the thread. ${esc(note)}</div>`;
 }
 
-function presentParChoices(jobs, done, verdict) {
+function presentParChoices(jobs, done, verdict, cs) {
   const lean = verdict && done[Number(verdict.winner) - 1] ? `the judge leaned ${parLetter(jobs.indexOf(done[Number(verdict.winner) - 1]))} but was only ${Math.round(Number(verdict.confidence) * 100)}% confident — your call` : "the judge couldn't decide — your call";
   $("#par-status").textContent = lean;
   const box = $("#par-results");
@@ -139,8 +141,8 @@ function presentParChoices(jobs, done, verdict) {
   box.querySelectorAll("[data-par-use]").forEach((b) => b.addEventListener("click", () => {
     const idx = Number(b.dataset.parUse);
     const job = jobs[idx];
-    conv.messages.push({ role: "assistant", content: job.content + `\n\n*⚖️ Your pick from ${done.length} parallel answers (answer ${parLetter(idx)}, ${job.model}).*` });
-    saveConv(); renderThread();
+    cs.conv.messages.push({ role: "assistant", content: job.content + `\n\n*⚖️ Your pick from ${done.length} parallel answers (answer ${parLetter(idx)}, ${job.model}).*` });
+    saveConv(cs); renderThread();
     $("#par-results").innerHTML = `<div class="par-note">⚖️ Answer ${parLetter(idx)} is in the thread.</div>`;
     $("#par-status").textContent = "done — your pick is in the thread";
   }));
@@ -179,7 +181,7 @@ function autosize(t) {
 
 $("#cinput").value = preferences.drafts ? store.get("draft", "") : "";
 autosize($("#cinput"));
-$("#cinput").addEventListener("input", (e) => { autosize(e.target); if (preferences.drafts) store.set("draft", e.target.value); });
+$("#cinput").addEventListener("input", (e) => { autosize(e.target); const cs = typeof activeConvState === "function" ? activeConvState() : null; if (cs) cs.draft = e.target.value; if (preferences.drafts) { store.set("draft", e.target.value); if (typeof saveOpenConvsLocal === "function") saveOpenConvsLocal(); } });
 $("#cinput").addEventListener("keydown", (e) => {
   if (e.key === "Tab") {
     e.preventDefault();

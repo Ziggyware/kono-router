@@ -95,12 +95,12 @@ function sessionId() {
   store.set("chat_session", id);
   return id;
 }
-function headers(admin = false, json = true) {
+function headers(admin = false, json = true, sessionOverride = "") {
   const c = creds(), h = {};
   if (json) h["Content-Type"] = "application/json";
   if (c.key) h.Authorization = "Bearer " + c.key;
   if (admin && c.admin) h["x-admin-secret"] = c.admin;
-  h["x-kono-session"] = sessionId();
+  h["x-kono-session"] = sessionOverride || sessionId();
   return h;
 }
 
@@ -144,7 +144,7 @@ const reqInflightGets = new Map();
 async function req(path, opts = {}) {
   const dedupe = (opts.method ?? "GET") === "GET" && !opts.raw && !opts.signal && !opts.strict;
   if (!dedupe) return reqOnce(path, opts);
-  const key = `${opts.admin ? "a" : ""} ${path}`;
+  const key = `${opts.admin ? "a" : ""} ${opts.session || ""} ${path}`;
   const hit = reqInflightGets.get(key);
   if (hit) return hit.then((d) => (d && typeof d === "object" ? structuredClone(d) : d));
   const run = reqOnce(path, opts);
@@ -152,7 +152,7 @@ async function req(path, opts = {}) {
   run.catch(() => {}).finally(() => { if (reqInflightGets.get(key) === run) reqInflightGets.delete(key); });
   return run;
 }
-async function reqOnce(path, { method = "GET", admin = false, body, signal, raw = false, strict = false, timeout = true, purpose, expect, onRetry, retry = true } = {}) {
+async function reqOnce(path, { method = "GET", admin = false, body, signal, raw = false, strict = false, timeout = true, purpose, expect, onRetry, retry = true, session = "" } = {}) {
   // strict (Connection settings' test) always probes the configured URL as-is,
   // even when a fallback is armed for normal traffic.
   const base = strict ? creds().url : apiBase();
@@ -214,7 +214,7 @@ async function reqOnce(path, { method = "GET", admin = false, body, signal, raw 
   const history = [];
   for (let attempt = 0; ; attempt++) {
   const t0 = performance.now();
-  const hdrs = headers(admin);
+  const hdrs = headers(admin, true, session);
   const headersPresent = { Authorization: "Authorization" in hdrs, "x-admin-secret": "x-admin-secret" in hdrs, "Content-Type": "Content-Type" in hdrs, "x-kono-session": "x-kono-session" in hdrs };
   try {
     let res;

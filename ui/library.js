@@ -37,9 +37,11 @@ function currentConvItem() {
 function paintChatRail() {
   const box = $("#chat-rail-list");
   if (!box) return;
-  const cur = currentConvItem();
-  const list = [...(cur ? [cur] : []), ...convListMerged()];
-  box.innerHTML = list.length ? list.slice(0, 40).map((c) => `<button type="button" class="chat-rail-item" data-rail-conv="${esc(c.id)}"><span>${esc(c.title || "Conversation")}</span><small>${c.count ?? (c.messages ?? []).length} messages${c.current ? " · current" : c.localOnly ? " · local" : ""}</small></button>`).join("") : `<div class="chat-rail-empty">No saved conversations yet.</div>`;
+  const open = typeof openConvRailItems === "function" ? openConvRailItems() : [];
+  const openHtml = open.map((c) => `<button type="button" class="chat-rail-item${c.current ? " current" : ""}" data-open-conv="${esc(c.id)}" aria-current="${c.current}"><span>${c.running ? "● " : c.unread ? "◆ " : ""}${esc(c.title || "Conversation")}</span><small>${c.count} messages${c.current ? " · current" : ""}${c.running ? " · running" : c.unread ? " · new reply" : ""}${c.queued ? ` · ${c.queued} queued` : ""}</small></button>`).join("");
+  const saved = convListMerged();
+  const savedHtml = saved.length ? `<div class="chat-rail-head"><b>Saved</b></div>` + saved.slice(0, 40).map((c) => `<button type="button" class="chat-rail-item" data-rail-conv="${esc(c.id)}"><span>${esc(c.title || "Conversation")}</span><small>${c.count ?? (c.messages ?? []).length} messages${c.localOnly ? " · local" : ""}</small></button>`).join("") : "";
+  box.innerHTML = (openHtml || savedHtml) ? openHtml + savedHtml : `<div class="chat-rail-empty">No conversations yet.</div>`;
 }
 async function refreshConvList() {
   try { const d = await req("/v1/conversations"); convRemote = d.items ?? []; }
@@ -72,10 +74,15 @@ async function loadConversation(id) {
   try { item = await req("/v1/conversations/" + encodeURIComponent(id)); } catch { /* use the local copy when offline */ }
   if (!item || !Array.isArray(item.messages)) item = localLib().find((c) => c.id === id) ?? null;
   if (!item) { toast("conversation not found", true); return; }
-  conv.messages = JSON.parse(JSON.stringify(item.messages ?? []));
-  conv.savedAt = item.saved || Date.now();
-  saveConv(); renderThread(); updateModelHint();
-  if (item.session) switchChatSession(item.session);
+  // Open alongside existing conversations (never aborts a live reply).
+  // Reuse the open state for this session when there is one.
+  const existing = item.session ? [...openConvs.values()].find((c) => c.session === item.session) : null;
+  if (existing) { switchToConv(existing); }
+  else {
+    const cs = makeConvState({ session: item.session || undefined, convObj: { messages: restoreTimelines(JSON.parse(JSON.stringify(item.messages ?? []))), savedAt: item.saved || Date.now() } });
+    switchToConv(cs);
+    saveConv(cs);
+  }
   closeSheets(); go("chat");
   toast("conversation loaded");
 }
@@ -89,8 +96,10 @@ function closeMobileChatRail() {
   store.set("chat.rail", false);
 }
 $("#chat-rail-list")?.addEventListener("click", async (e) => {
+  const open = e.target.closest("[data-open-conv]");
+  if (open) { switchToConv(openConvs.get(open.dataset.openConv)); closeMobileChatRail(); return; }
   const item = e.target.closest("[data-rail-conv]");
-  if (item) { if (item.dataset.railConv !== "__current") await loadConversation(item.dataset.railConv); closeMobileChatRail(); }
+  if (item) { await loadConversation(item.dataset.railConv); closeMobileChatRail(); }
 });
 if (chatRail && chatRailToggle) {
   chatRail.hidden = !store.get("chat.rail", false);

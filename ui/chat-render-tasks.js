@@ -20,7 +20,7 @@
 const TASK_STATUS_ORDER = { active: 0, pending: 1, blocked: 2, done: 3 };
 const TASK_ROW_NAMES = new Set(["task", "todo", "plan", "task_board", "checklist"]);
 const TASK_CAP = 50;
-const TASK_EVIDENCE_CHARS = 200;
+const TASK_EVIDENCE_CHARS = 1200;
 const TASK_TITLE_CHARS = 400;
 const TASK_DERIVED_TITLE_CHARS = 120;
 
@@ -35,7 +35,20 @@ function taskIsStatus(s) {
 }
 function taskClipEvidence(value) {
   const s = String(value ?? "").trim();
-  return s.length > TASK_EVIDENCE_CHARS ? s.slice(0, TASK_EVIDENCE_CHARS) : s;
+  return s.length > TASK_EVIDENCE_CHARS ? s.slice(0, TASK_EVIDENCE_CHARS) + "…" : s;
+}
+/** Result text for a task: every verification line plus notes, kept
+ *  multi-line so the streaming view shows the actual result, not a
+ *  one-line clip. */
+function taskResultText(t) {
+  const lines = [];
+  for (const v of Array.isArray(t?.verification) ? t.verification : []) {
+    if (v && typeof v.evidence === "string" && v.evidence.trim()) {
+      lines.push(typeof v.criterion === "string" && v.criterion.trim() ? `${v.criterion.trim()}: ${v.evidence.trim()}` : v.evidence.trim());
+    }
+  }
+  if (typeof t?.notes === "string" && t.notes.trim()) lines.push(t.notes.trim());
+  return lines.length ? taskClipEvidence(lines.join("\n")) : null;
 }
 /** Assignment text (workflow step / team agent task) as a title: first
  *  line squashed to one line, capped. The id itself is the fallback —
@@ -64,9 +77,8 @@ function taskBoardEntry(t) {
   if (typeof t.title !== "string" || !t.title) return null;
   if (!taskIsStatus(t.status)) return null;
   const entry = { id: t.id, title: t.title.slice(0, TASK_TITLE_CHARS), status: t.status };
-  const ver = Array.isArray(t.verification) ? t.verification : null;
-  const first = ver?.find((v) => v && typeof v.evidence === "string" && v.evidence.trim());
-  if (first) entry.evidence = taskClipEvidence(first.evidence);
+  const result = taskResultText(t);
+  if (result) entry.evidence = result;
   return entry;
 }
 /** Merge one entry into the snapshot at seq. Latest seq wins, with one
@@ -142,9 +154,10 @@ function taskFoldTeam(map, res, req, seq) {
       const ev = taskTeamBlockEvidence(rep);
       if (ev) entry.evidence = ev;
     } else if (s.status === "done") {
-      const checks = Array.isArray(rep?.report?.checks) ? rep.report.checks : null;
-      const first = checks?.find((c) => typeof c === "string" && c.trim());
-      if (first) entry.evidence = taskClipEvidence(first);
+      const lines = [];
+      if (typeof rep?.report?.summary === "string" && rep.report.summary.trim()) lines.push(rep.report.summary.trim());
+      for (const c of Array.isArray(rep?.report?.checks) ? rep.report.checks : []) if (typeof c === "string" && c.trim()) lines.push(c.trim());
+      if (lines.length) entry.evidence = taskClipEvidence(lines.join("\n"));
     }
     taskUpsert(map, entry, seq);
   }
@@ -164,9 +177,10 @@ function taskFoldWorkflow(map, res, req, seq) {
     const entry = { id: s.id, title: prev?.title ?? taskTitleFromText(textById.get(s.id), s.id), status };
     if (status === "blocked" && typeof s.reason === "string" && s.reason.trim()) entry.evidence = taskClipEvidence(s.reason);
     else if (status === "done") {
-      const checks = Array.isArray(s.report?.report?.checks) ? s.report.report.checks : null;
-      const first = checks?.find((c) => typeof c === "string" && c.trim());
-      if (first) entry.evidence = taskClipEvidence(first);
+      const lines = [];
+      if (typeof s.report?.report?.summary === "string" && s.report.report.summary.trim()) lines.push(s.report.report.summary.trim());
+      for (const c of Array.isArray(s.report?.report?.checks) ? s.report.report.checks : []) if (typeof c === "string" && c.trim()) lines.push(c.trim());
+      if (lines.length) entry.evidence = taskClipEvidence(lines.join("\n"));
     }
     taskUpsert(map, entry, seq);
   }
@@ -214,6 +228,52 @@ function taskFoldDurable(map, res, req, seq) {
     }
   }
 }
+/** In-flight calls fold from their streaming request arguments, so an
+ *  active task (and any result text already in the call) is visible
+ *  before the tool result lands. Board add uses a stream-scoped id
+ *  until the result assigns the real one; update resolves id prefixes
+ *  against known tasks. Nothing is invented: titles/status/notes all
+ *  come from the arguments themselves. */
+function taskFoldStreaming(map, row, req, seq) {
+  if (!req || typeof req !== "object") return;
+  const name = typeof row.name === "string" ? row.name : "";
+  if (TASK_ROW_NAMES.has(name)) {
+    const op = typeof req.op === "string" ? req.op : "list";
+    if (op === "add" && typeof req.title === "string" && req.title.trim()) {
+      const entry = { id: `stream:${row.callId || seq}`, title: req.title.slice(0, TASK_TITLE_CHARS), status: taskIsStatus(req.status) ? req.status : "pending" };
+      const result = taskResultText(req);
+      if (result) entry.evidence = result;
+      taskUpsert(map, entry, seq);
+    } else if (op === "update" && typeof req.id === "string" && req.id) {
+      const prev = map.get(req.id) ?? [...map.values()].find((t) => t.id.startsWith(req.id));
+      const entry = {
+        id: prev?.id ?? req.id,
+        title: (typeof req.title === "string" && req.title.trim() ? req.title : prev?.title ?? req.id).slice(0, TASK_TITLE_CHARS),
+        status: taskIsStatus(req.status) ? req.status : prev?.status ?? "active",
+      };
+      const result = taskResultText(req);
+      if (result) entry.evidence = result;
+      taskUpsert(map, entry, seq);
+    }
+    return;
+  }
+  if (name === "agent_team") {
+    for (const a of Array.isArray(req.agents) ? req.agents : []) {
+      if (!a || typeof a.task_id !== "string") continue;
+      const prev = map.get(a.task_id);
+      taskUpsert(map, { id: a.task_id, title: prev?.title ?? taskTitleFromText(a.task, a.task_id), status: "active" }, seq);
+    }
+    return;
+  }
+  if (name === "agent_workflow" || name.startsWith("durable_workflow_")) {
+    for (const st of Array.isArray(req.steps) ? req.steps : []) {
+      if (!st || typeof st.id !== "string") continue;
+      const prev = map.get(st.id);
+      if (prev && prev.status !== "pending") continue;
+      taskUpsert(map, { id: st.id, title: prev?.title ?? taskTitleFromText(st.task, st.id), status: "pending" }, seq);
+    }
+  }
+}
 /** The per-turn task snapshot: [{id, title, status, seq, evidence?}],
  *  status-ordered (active, pending, blocked, done), capped at 50.
  *  Base is the persisted snapshot when present — m._m.tasks (restored by
@@ -243,9 +303,10 @@ function deriveTaskSnapshot(m, i) {
   for (const row of rows) {
     const seq = nextSeq++;
     if (!row || row.ok === false) continue;
+    const req = taskParseJson(row.request);
+    if (row.running || row.pending) { taskFoldStreaming(map, row, req, seq); continue; }
     const res = taskParseJson(row.response);
     if (!res) continue;
-    const req = taskParseJson(row.request);
     const name = typeof row.name === "string" ? row.name : "";
     if (TASK_ROW_NAMES.has(name)) taskFoldBoard(map, res, req, seq);
     else if (name === "agent_team") taskFoldTeam(map, res, req, seq);
@@ -288,11 +349,22 @@ function taskRowClass(status) {
  *  model-generated and untrusted. No duration span: task durations are
  *  not measured, and the transcript shows no placeholder for them. */
 function taskRowHtml(task, resumeState) {
-  const ev = task.evidence ? `<span class="tl-task-evidence">${esc(task.evidence)}</span>` : "";
+  const ev = task.evidence ? `<div class="tl-task-evidence">${esc(task.evidence)}</div>` : "";
   const cls = taskResumeMark(resumeState) && task.status === "active"
     ? taskRowClass(task.status).replace(" tl-running", "")
     : taskRowClass(task.status);
   return `<div class="${cls}" data-task-id="${esc(task.id)}" data-task-seq="${esc(task.seq)}" data-task-status="${esc(task.status)}"><span class="tl-task-status">${esc(taskStatusMark(task.status, resumeState))}</span><span class="tl-lbl">${esc(task.title)}</span>${ev}</div>`;
+}
+/** One-line live summary for the header: what is running now, else the
+ *  latest result that streamed in — visible even when collapsed. */
+function taskHeaderSummary(tasks) {
+  const list = Array.isArray(tasks) ? tasks : [];
+  const active = list.filter((t) => t.status === "active");
+  if (active.length) return `▶ ${active.map((t) => t.title).join(" · ")}`;
+  const withResult = [...list].filter((t) => t.evidence).sort((a, b) => (b.seq ?? 0) - (a.seq ?? 0))[0];
+  if (withResult) return `${withResult.title}: ${String(withResult.evidence).split("\n")[0]}`;
+  const next = list.find((t) => t.status === "pending");
+  return next ? `next: ${next.title}` : "";
 }
 function taskCountsText(tasks) {
   const counts = { active: 0, pending: 0, blocked: 0, done: 0 };
@@ -315,10 +387,13 @@ function taskEntryHtml(tasks, m, ctx) {
   // when ctx carries no messageIndex (direct renderer calls, tests)
   // fall back to the bare "tasks" key.
   const key = Number.isFinite(ctx?.messageIndex) ? `tasks:${ctx.messageIndex}` : "tasks";
-  const open = typeof tlIsOpen === "function" ? tlIsOpen(m, key, false) : false;
+  const open = typeof tlIsOpen === "function" ? tlIsOpen(m, key, ctx?.live === true) : ctx?.live === true;
   const resumeState = ctx?.resumeState ?? m?._m?.resumeState ?? null;
   const running = !taskResumeMark(resumeState) && list.some((t) => t.status === "active");
   const counts = taskCountsText(list) + taskResumeCountsSuffix(resumeState);
-  return `<div class="tl-entry" data-tl-key="${key}"><button type="button" class="tl-row-btn kono-collapse-btn${running ? " tl-running" : ""}" data-tl-key="${key}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-lbl">Tasks</span>${counts ? `<span class="tl-tools">${esc(counts)}</span>` : ""}</button><div class="tl-body kono-collapse-body"${open ? "" : " hidden"}><div class="tl-task-list">${list.map((t) => taskRowHtml(t, resumeState)).join("")}</div></div></div>`;
+  const summary = taskHeaderSummary(list);
+  const done = list.filter((t) => t.status === "done").length;
+  const pct = list.length ? Math.round((done / list.length) * 100) : 0;
+  return `<div class="tl-entry tl-tasks-entry${running ? " tl-tasks-live" : ""}" data-tl-key="${key}"><button type="button" class="tl-row-btn kono-collapse-btn${running ? " tl-running" : ""}" data-tl-key="${key}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-lbl">Tasks ${done}/${list.length}</span>${counts ? `<span class="tl-tools">${esc(counts)}</span>` : ""}${summary ? `<span class="tl-task-live-summary">${esc(summary)}</span>` : ""}<span class="tl-task-progress" aria-hidden="true"><span style="width:${pct}%"></span></span></button><div class="tl-body kono-collapse-body"${open ? "" : " hidden"}><div class="tl-task-list">${list.map((t) => taskRowHtml(t, resumeState)).join("")}</div></div></div>`;
 }
 // ---- end chat tasks ----

@@ -194,12 +194,13 @@ function restoreTimelines(messages) {
 // paints the thread. Server restore hydrates separately in restoreConvFromServer.
 if (typeof conv !== "undefined" && conv && Array.isArray(conv.messages)) restoreTimelines(conv.messages);
 // ---- end timeline persistence ----
-function persistedConv(lean = false) {
+function persistedConv(lean = false, cs = null) {
+  const target = cs?.conv ?? conv;
   const savedAt = Date.now();
-  conv.savedAt = savedAt;
+  target.savedAt = savedAt;
   return {
     savedAt,
-    messages: conv.messages.map((m) => {
+    messages: target.messages.map((m) => {
       const o = { role: m.role };
       const capBody = (s) => lean && m.role === "assistant" ? capStr(s, 20000) : s;
       if (Array.isArray(m.content)) o.content = m.content.filter((b) => !lean || b.type !== "image_url").map((b) => b.type === "text" ? { ...b, text: capBody(b.text) } : b);
@@ -235,23 +236,26 @@ function noteSaveState() {
 // that pile-up is part of what kept the edge limiter hot. The local
 // copy is always written first; a backed-off save retries once the
 // cooldown (or the circuit breaker's) elapses, latest copy wins.
-let convPutInflight = false;
-let convPutPending = null;   // newest copy waiting behind inflight/backoff
-let convPutFailures = 0;
-let convPutRetryTimer = 0;
-let convFlushAt = 0;         // visibilitychange + pagehide fire together
-async function putConv(copy, keepalive = false) {
-  if (!keepalive && (convPutInflight || convPutRetryTimer)) { convPutPending = copy; return; }
+const convPutQueues = new Map(); // session -> {inflight,pending,failures,timer}
+function convQueue(session) {
+  let q = convPutQueues.get(session);
+  if (!q) { q = { inflight: false, pending: null, failures: 0, timer: 0 }; convPutQueues.set(session, q); }
+  return q;
+}
+async function putConv(copy, keepalive = false, session = "") {
+  const sess = session || sessionId();
+  const q = convQueue(sess);
+  if (!keepalive && (q.inflight || q.timer)) { q.pending = copy; return; }
   if (!keepalive) {
     const waitMs = globalThis.konoBreaker?.waitMs() ?? 0;
-    if (waitMs > 0) { convPutPending = copy; scheduleConvRetry(waitMs); return; }
-    convPutInflight = true;
+    if (waitMs > 0) { q.pending = copy; scheduleConvRetry(sess, waitMs); return; }
+    q.inflight = true;
   }
   try {
-    const res = await fetch(apiBase() + "/v1/conversations/current", { method: "PUT", headers: headers(), body: JSON.stringify({ saved: copy.savedAt, messages: copy.messages }), ...(keepalive ? { keepalive: true } : {}) });
+    const res = await fetch(apiBase() + "/v1/conversations/current", { method: "PUT", headers: headers(false, true, sess), body: JSON.stringify({ saved: copy.savedAt, messages: copy.messages }), ...(keepalive ? { keepalive: true } : {}) });
     if (!res.ok) { const diag = konoResponseDiag("save conversation", "PUT", "/v1/conversations/current", res, { routerMessage: res.status === 413 ? "server request too large (5 MB limit)" : "" }); const e = new Error(konoDescribeCall(diag)); e.diag = diag; e.status = res.status; const ra = Number(res.headers?.get?.("retry-after")); if (ra > 0) e.retryAfterSec = ra; throw e; }
     convServerOk = true;
-    convPutFailures = 0;
+    q.failures = 0;
     globalThis.konoBreaker?.noteSuccess();
   } catch (e) {
     convServerOk = false;
@@ -259,68 +263,92 @@ async function putConv(copy, keepalive = false) {
     noteSaveState();
     const transient = !e.status || [408, 425, 429, 500, 502, 503, 504].includes(e.status);
     if (!keepalive && transient) {
-      convPutFailures++;
-      if (!convPutPending || convPutPending.savedAt < copy.savedAt) convPutPending = copy;
-      let backoff = Math.min(60000, 5000 * 2 ** (convPutFailures - 1));
+      q.failures++;
+      if (!q.pending || q.pending.savedAt < copy.savedAt) q.pending = copy;
+      let backoff = Math.min(60000, 5000 * 2 ** (q.failures - 1));
       if (e.status === 429) backoff = Math.max(backoff, 60000);
       if (e.retryAfterSec) backoff = Math.max(backoff, Math.min(120000, e.retryAfterSec * 1000));
-      scheduleConvRetry(backoff);
+      scheduleConvRetry(sess, backoff);
     }
   } finally {
     if (!keepalive) {
-      convPutInflight = false;
-      if (convPutPending && !convPutRetryTimer) {
-        const next = convPutPending; convPutPending = null;
-        if (next.savedAt > copy.savedAt) putConv(next);
+      q.inflight = false;
+      if (q.pending && !q.timer) {
+        const next = q.pending; q.pending = null;
+        if (next.savedAt > copy.savedAt) putConv(next, false, sess);
       }
     }
   }
 }
-function scheduleConvRetry(ms) {
-  if (convPutRetryTimer) return;
-  convPutRetryTimer = setTimeout(() => {
-    convPutRetryTimer = 0;
-    const next = convPutPending; convPutPending = null;
-    if (next) putConv(next);
+function scheduleConvRetry(session, ms) {
+  const q = convQueue(session);
+  if (q.timer) return;
+  q.timer = setTimeout(() => {
+    q.timer = 0;
+    const next = q.pending; q.pending = null;
+    if (next) putConv(next, false, session);
   }, ms);
 }
-function saveConv() {
-  // Normalize the in-memory turn first: a conversation opened through a
-  // path that assigns conv.messages directly (library open) still renders
-  // its timeline, because the render that follows the save reads _m.
-  restoreTimelines(conv.messages);
-  const copy = persistedConv();
-  convLocalOk = store.set("chat", copy);
-  if (!convLocalOk) convLocalOk = store.set("chat", persistedConv(true));
-  if (!convLocalOk) noteSaveState();
-  clearTimeout(convPutTimer);
-  convPutTimer = setTimeout(() => putConv(copy), (globalThis.konoTiming?.('timing_chat_persistence_1') ?? 2000)); // 2s batching window: burst saves coalesce into one PUT
+// All open conversations, trimmed, in one local record so a reload
+// restores every tab (running runs resume via checkpoint banner).
+function saveOpenConvsLocal(lean = false) {
+  if (typeof openConvs === "undefined" || !openConvs.size) return true;
+  const items = [...openConvs.values()].slice(-12).map((cs) => {
+    const copy = persistedConv(lean, cs);
+    return { id: cs.id, session: cs.session, savedAt: copy.savedAt, draft: preferences.drafts ? (isActiveConv(cs) ? ($("#cinput")?.value ?? cs.draft) : cs.draft) : "", messages: copy.messages };
+  });
+  return store.set("chats_v1", { activeId: activeConvId, items });
 }
-// A closing or hidden tab gets one last synchronous local write plus a
-// keepalive PUT — the debounced save alone would die with the page.
-function flushConv() {
-  restoreTimelines(conv.messages);
-  const copy = persistedConv();
-  if (Date.now() - convFlushAt < 1500) return; // hidden + pagehide: one PUT
-  convFlushAt = Date.now();
-  convLocalOk = store.set("chat", copy) || store.set("chat", persistedConv(true));
+function saveConv(cs = null) {
+  const state = cs ?? (typeof activeConvState === "function" ? activeConvState() : null);
+  const target = state?.conv ?? conv;
+  restoreTimelines(target.messages);
+  const copy = persistedConv(false, state);
+  if (!state || isActiveConv(state)) {
+    convLocalOk = store.set("chat", copy);
+    if (!convLocalOk) convLocalOk = store.set("chat", persistedConv(true, state));
+  }
+  if (!saveOpenConvsLocal()) saveOpenConvsLocal(true);
   if (!convLocalOk) noteSaveState();
-  putConv(copy, true);
+  const sess = state?.session || sessionId();
+  const q = convQueue(sess);
+  clearTimeout(q.debounce);
+  q.debounce = setTimeout(() => putConv(copy, false, sess), (globalThis.konoTiming?.('timing_chat_persistence_1') ?? 2000));
+  if (typeof paintChatRail === "function") paintChatRail();
+}
+function flushConv() {
+  if (Date.now() - convFlushAt < 1500) return;
+  convFlushAt = Date.now();
+  const states = typeof openConvs !== "undefined" && openConvs.size ? [...openConvs.values()] : [null];
+  for (const state of states) {
+    const target = state?.conv ?? conv;
+    restoreTimelines(target.messages);
+    const copy = persistedConv(false, state);
+    if (!state || isActiveConv(state)) convLocalOk = store.set("chat", copy) || store.set("chat", persistedConv(true, state));
+    putConv(copy, true, state?.session || sessionId());
+  }
+  if (!saveOpenConvsLocal()) saveOpenConvsLocal(true);
+  if (!convLocalOk) noteSaveState();
 }
 addEventListener("pagehide", flushConv);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushConv(); });
-// Boot restore: the server copy wins when it is newer than the local one.
 async function restoreConvFromServer() {
-  const initialSession = sessionId();
+  const cs = typeof activeConvState === "function" ? activeConvState() : null;
+  const initialSession = cs?.session || sessionId();
   try {
-    const d = await req("/v1/conversations/current");
-    if (sessionId() !== initialSession || !d || !Array.isArray(d.messages) || typeof d.saved !== "number" || d.saved <= (conv.savedAt || 0)) return;
-    conv.messages = restoreTimelines(d.messages);
-    conv.savedAt = d.saved;
-    store.set("chat", { savedAt: d.saved, messages: d.messages });
-    renderThread(true); updateModelHint();
-    globalThis.wspKit?.onRestored?.();
-  } catch { /* no server copy (404) or offline: the local chat stands */ }
+    const d = await req("/v1/conversations/current", { session: initialSession });
+    if (!d || !Array.isArray(d.messages) || typeof d.saved !== "number") return;
+    const target = cs?.conv ?? conv;
+    if (d.saved <= (target.savedAt || 0)) return;
+    target.messages = restoreTimelines(d.messages);
+    target.savedAt = d.saved;
+    if (!cs || isActiveConv(cs)) {
+      store.set("chat", { savedAt: d.saved, messages: d.messages });
+      renderThread(true); updateModelHint();
+      globalThis.wspKit?.onRestored?.();
+    }
+    saveOpenConvsLocal();
+  } catch { /* no server copy or offline: the local chat stands */ }
 }
 const wire = (m) => {
   const o = { role: m.role, content: m.content };

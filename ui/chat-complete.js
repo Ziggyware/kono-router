@@ -31,7 +31,9 @@ function chatActivityDetail(activity, now) {
   return ChatDeadlineView.text(activity.deadlines, now, preferences.deadlineWarningSeconds);
 }
 
-function busy(on) { $("#csend").hidden = on; $("#cstop").hidden = !on; globalThis.wspKit?.onBusy?.(on); }
+// Composer is never locked: send stays visible while a reply streams
+// (follow-ups queue per conversation); stop appears alongside it.
+function busy(on) { $("#csend").hidden = false; $("#cstop").hidden = !on; globalThis.wspKit?.onBusy?.(on); }
 let gateAlways = false;
 let userStopped = false;
 // builderReq: studio Generate's one-shot builder request.
@@ -44,25 +46,29 @@ function resumeOptionsBody(body) {
   }
   return out;
 }
-async function complete(resumeRunId = null) {
+async function complete(resumeRunId = null, csArg = null) {
+  const cs = csArg ?? activeConvState();
   const breq = builderReq; builderReq = null;
-  userStopped = false;
+  cs.userStopped = false; if (isActiveConv(cs)) userStopped = false;
   const max = $("#pmax").value.trim();
   if (max && (!Number.isSafeInteger(Number(max)) || Number(max) < 1 || Number(max) > 32768)) { toast("max tokens must be a whole number from 1 to 32768", true); return; }
   let settings;
   try { settings = generationSettings(); } catch (e) { toast(e.message, true); return; }
-  const epoch = chatGeneration;
+  const epoch = cs.generation;
+  const live = () => epoch === cs.generation;
   const m = { role: "assistant", content: "", _m: { live: true, created: Date.now() } };
-  const i = conv.messages.push(m) - 1;
+  const i = cs.conv.messages.push(m) - 1;
   const el = msgEl(m, i);
-  const stickAppend = nearBottom();
-  thread.append(el);
-  if (stickAppend) thread.scrollTop = thread.scrollHeight;
+  if (isActiveConv(cs)) {
+    const stickAppend = nearBottom();
+    thread.append(el);
+    if (stickAppend) thread.scrollTop = thread.scrollHeight;
+  }
   const sys = $("#psys").value.trim();
   const stream = $("#pstream").checked;
   const body = {
     model: settings.model,
-    messages: [...(sys ? [{ role: "system", content: sys }] : []), ...(settings.directive ? [{ role: "system", content: settings.directive }] : []), ...wireHistory(conv.messages.slice(0, i))],
+    messages: [...(sys ? [{ role: "system", content: sys }] : []), ...(settings.directive ? [{ role: "system", content: settings.directive }] : []), ...wireHistory(cs.conv.messages.slice(0, i))],
     temperature: Number($("#ptemp").value),
     ...settings.sampling,
     kono_continue: settings.kono_continue,
@@ -71,7 +77,7 @@ async function complete(resumeRunId = null) {
     ...(settings.component ? { kono_component: settings.component } : {}),
     kono_preamble: settings.preamble,
     ...(settings.tests?.length ? { kono_tests: settings.tests } : {}),
-    max_tokens: chatTokenBudget(conv.messages.slice(0, i), sys, settings.autoCap),
+    max_tokens: chatTokenBudget(cs.conv.messages.slice(0, i), sys, settings.autoCap),
     stream,
     ...($("#peffort").value ? { reasoning_effort: $("#peffort").value } : {}),
     // Router runs the agent loop server-side; read-only modes send the
@@ -106,16 +112,17 @@ async function complete(resumeRunId = null) {
   const activity = k.activity = { phase: 'Connecting to router', started: t0, progressAt: t0, signalAt: t0, buffered: !stream };
   const progress = (phase) => { activity.phase = phase; activity.progressAt = performance.now(); ChatDeadlineView.record(k, phase, performance.now()); };
   const activityTimer = setInterval(() => {
-    if (epoch !== chatGeneration || !k.live) { clearInterval(activityTimer); return; }
+    if (!live() || !k.live) { clearInterval(activityTimer); return; }
+    if (!isActiveConv(cs)) return;
     const node = el.querySelector('.chat-activity');
     if (node) node.textContent = chatActivityText(activity, performance.now());
   }, (globalThis.konoTiming?.('timing_chat_complete_1') ?? 1000));
   let frame = 0;
-  const repaint = () => { if (frame) return; frame = requestAnimationFrame(() => { frame = 0; const stick = nearBottom(); paint(el, m, i); if (stick) thread.scrollTop = thread.scrollHeight; }); };
+  const repaint = () => { if (!isActiveConv(cs)) { cs.unread = true; return; } if (frame) return; frame = requestAnimationFrame(() => { frame = 0; if (!isActiveConv(cs)) return; const stick = nearBottom(); paint(el, m, i); if (stick) thread.scrollTop = thread.scrollHeight; }); };
   const controller = new AbortController();
-  chatCtl = controller;
-  busy(true);
-  paint(el, m, i); // Show elapsed time even while waiting for response headers.
+  cs.ctl = controller;
+  if (isActiveConv(cs)) { chatCtl = controller; busy(true); paint(el, m, i); }
+  if (typeof paintChatRail === "function") paintChatRail();
   const streamSave = { at: 0 };
   const attempt = async (wireMessages, continuing = false) => {
     let offset = new TextEncoder().encode(m.content ?? '').length;
@@ -125,8 +132,8 @@ async function complete(resumeRunId = null) {
     };
     // Transient send failures before headers: generation never started, resend.
     const sendOnce = () => resumeRunId && !continuing
-      ? chatRequest(`/v1/chat/runs/${encodeURIComponent(resumeRunId)}/resume`, { method: "POST", body: resumeOptionsBody(body), signal: controller.signal, raw: true })
-      : chatRequest("/v1/chat/completions", { method: "POST", body: { ...body, messages: wireMessages, ...(continuing ? { tools: [], kono_tools: false, kono_builder: false, tool_choice: "none", kono_gate: "off" } : {}) }, signal: controller.signal, raw: true });
+      ? chatRequest(`/v1/chat/runs/${encodeURIComponent(resumeRunId)}/resume`, { method: "POST", body: resumeOptionsBody(body), signal: controller.signal, raw: true, session: cs.session })
+      : chatRequest("/v1/chat/completions", { method: "POST", body: { ...body, messages: wireMessages, ...(continuing ? { tools: [], kono_tools: false, kono_builder: false, tool_choice: "none", kono_gate: "off" } : {}) }, signal: controller.signal, raw: true, session: cs.session });
     const TRANSIENT_HTTP = [408, 425, 429, 500, 502, 503, 504];
     const sleepAbort = (ms) => new Promise((ok, no) => { const id = setTimeout(ok, ms); controller.signal.addEventListener("abort", () => { clearTimeout(id); no(controller.signal.reason); }, { once: true }); });
     // Resume resilience (ui/chat-resume.js): onState drives activity + task panel.
@@ -260,10 +267,10 @@ async function complete(resumeRunId = null) {
       if (Array.isArray(j.kono?.tools_executed) && j.kono.tools_executed.length) {
         const touched = j.kono.tools_executed.some((t) => WSP_TOUCH.test(t.name || ""));
         if (touched) k.touched = true;
-        globalThis.wspKit?.onToolActivity?.(j.kono.tools_executed, touched);
+        if (isActiveConv(cs)) globalThis.wspKit?.onToolActivity?.(j.kono.tools_executed, touched); else if (touched) cs.workspaceDirty = true;
       }
     } else {
-      const streamCtx = { epoch, t0, activity, progress, repaint, append, signal: controller.signal, streamSave, degradedHeader, k, m };
+      const streamCtx = { epoch, live, cs, t0, activity, progress, repaint, append, signal: controller.signal, streamSave, degradedHeader, k, m };
       let pendingResume = await streamInto(res, !resumeRunId, streamCtx);
       // Gateway cutoff → resume under the same run id.
       let resumeRounds = 0;
@@ -281,7 +288,7 @@ async function complete(resumeRunId = null) {
         // Transient resume failures retry on the resilience schedule, then park.
         const rres = await konoResumeFetch({
           runId,
-          send: () => chatRequest(`/v1/chat/runs/${encodeURIComponent(runId)}/resume`, { method: "POST", body: resumeOptionsBody(body), signal: controller.signal, raw: true }),
+          send: () => chatRequest(`/v1/chat/runs/${encodeURIComponent(runId)}/resume`, { method: "POST", body: resumeOptionsBody(body), signal: controller.signal, raw: true, session: cs.session }),
           healthProbe: resumeHealthProbe,
           onState: resumeOnState(runId),
           signal: controller.signal,
@@ -299,7 +306,7 @@ async function complete(resumeRunId = null) {
         }
         pendingResume = await streamInto(rres, false, streamCtx);
       }
-      if (epoch !== chatGeneration) return;
+      if (!live()) return;
     }
   };
   try {
@@ -310,14 +317,14 @@ async function complete(resumeRunId = null) {
         // Never blindly replay tools: their side effects may already have happened.
         const deadlineResume = chatDeadlineError(error?.message) && retries < (preferences.deadlineContinuations ?? 2);
         const pendingTools = Boolean(m.tool_calls?.length);
-        if (controller.signal.aborted || epoch !== chatGeneration ||
+        if (controller.signal.aborted || !live() ||
             (deadlineResume && pendingTools) || !deadlineResume) throw error;
         k.deadlineContinuations = retries + 1;
         k.resumeByteOffset = new TextEncoder().encode(m.content).length;
         k.finish = null;
         progress(`Deadline reached; text-only continuation ${retries + 1} at byte ${k.resumeByteOffset}`);
         activity.deadlines = null;
-        repaint(); saveConv();
+        repaint(); saveConv(cs);
         resumeMessages = m.content
           ? [...body.messages, { role: 'assistant', content: m.content },
             { role: 'user', content: `Continue exactly after the retained assistant text (${k.resumeByteOffset} UTF-8 bytes). Output only the missing suffix, without repeating text, adding a preamble, or reopening fences. Do not execute or repeat tools.` }]
@@ -333,7 +340,7 @@ async function complete(resumeRunId = null) {
     }
     // Length continuation for ordinary chat: text-only, same message.
     let lengthContinuations = 0;
-    while (!breq && !k.error && !controller.signal.aborted && epoch === chatGeneration && k.finish === "length" && m.content && !m.tool_calls?.length && lengthContinuations < (preferences.deadlineContinuations ?? 2)) {
+    while (!breq && !k.error && !controller.signal.aborted && live() && k.finish === "length" && m.content && !m.tool_calls?.length && lengthContinuations < (preferences.deadlineContinuations ?? 2)) {
       lengthContinuations++;
       k.deadlineContinuations = lengthContinuations;
       k.finish = null;
@@ -362,8 +369,8 @@ async function complete(resumeRunId = null) {
     k.partial = Boolean(textOf(m.content).trim() || m.tool_calls?.length);
     // Only a real Stop press is "stopped"; transport aborts are failures.
     const aborted = controller.signal.aborted || e?.name === "AbortError";
-    if (aborted && !userStopped) globalThis.konoSystemUpdate?.responseCut();
-    const message = userStopped ? "stopped"
+    if (aborted && !cs.userStopped) globalThis.konoSystemUpdate?.responseCut();
+    const message = cs.userStopped ? "stopped"
       : aborted ? "System is updating — this page will reload when the update completes."
       : (e?.message || "Chat request failed");
     if (chatDeadlineError(message) && message !== "stopped") {
@@ -372,12 +379,12 @@ async function complete(resumeRunId = null) {
     k.error = e?.parked ? message : k.partial ? `Partial response — ${message}. Excluded from future model context.` : message;
   }
   clearInterval(activityTimer);
-  if (epoch !== chatGeneration) return;
+  if (!live()) return;
   const degradedOnly = Boolean(k.degraded) && !textOf(m.content).trim() && !m.tool_calls?.length;
   if (degradedOnly) {
     k.error ||= degradedHeadline(k);
     // Keep the status notice out of conversation history / future context.
-    if (conv.messages[i] === m) conv.messages.splice(i, 1);
+    if (cs.conv.messages[i] === m) cs.conv.messages.splice(i, 1);
     m.content = "";
     m.reasoning_content = "";
   } else if (!m.content && m.tool_calls?.length) m.content = null;
@@ -385,56 +392,97 @@ async function complete(resumeRunId = null) {
   k.chars = (m.content?.length ?? 0) + (m.reasoning_content?.length ?? 0);
   k.live = false;
   if (frame) cancelAnimationFrame(frame), frame = 0;
-  chatCtl = null;
-  busy(false);
-  const stick = nearBottom();
-  paint(el, m, i);
-  if (stick) thread.scrollTop = thread.scrollHeight;
-  saveConv(); updateModelHint();
+  cs.ctl = null;
+  if (isActiveConv(cs)) {
+    chatCtl = null; busy(false);
+    const stick = nearBottom();
+    paint(el, m, i);
+    if (stick) thread.scrollTop = thread.scrollHeight;
+    updateModelHint();
+  } else cs.unread = true;
+  saveConv(cs);
+  if (typeof paintChatRail === "function") paintChatRail();
   globalThis.refreshRunsBanner?.();
   if (k.degraded) toast(degradedHeadline(k), true);
-  const probePromise = k.touched ? wspProbe() : (wsp.open ? wsRefresh(true) : null);
-  if (!degradedOnly && !k.partial) globalThis.wspKit?.onTurnDone?.(k, m, probePromise);
+  const probePromise = isActiveConv(cs) ? (k.touched ? wspProbe() : (wsp.open ? wsRefresh(true) : null)) : null;
+  if (!isActiveConv(cs) && k.touched) cs.workspaceDirty = true;
+  if (isActiveConv(cs) && !degradedOnly && !k.partial) globalThis.wspKit?.onTurnDone?.(k, m, probePromise);
   // Router-owned calls auto-execute; ask_user never does (its card owns it).
   const autoCalls = (m.tool_calls ?? []).filter((t) => (t.function?.name ?? t.name) !== 'ask_user');
-  if (!k.error && autoCalls.length && !answeredIds(i).size && autoToolTurns++ < 4) {
+  if (!k.error && autoCalls.length && !(isActiveConv(cs) && answeredIds(i).size) && cs.autoToolTurns++ < 4) {
     if (typeof wsp === "object") wsp.holdFix = true;
-    try { await probePromise; await answerToolCalls(m); }
+    try { await probePromise; await answerToolCalls(m, cs); }
     finally { if (typeof wsp === "object") { wsp.holdFix = false; if (!chatCtl) wspConBadge(); } }
-  }
+  } else if (cs.queue.length) { await dispatchQueued(cs); }
 }
 let autoToolTurns = 0;
-async function answerToolCalls(m) {
-  const epoch = chatGeneration;
+async function answerToolCalls(m, cs = activeConvState()) {
+  const epoch = cs.generation;
   try {
     const calls = (m.tool_calls ?? []).filter((t) => (t.function?.name ?? t.name) !== 'ask_user');
     if (!calls.length) return;
-    const d = await req("/v1/tools/execute", { method: "POST", admin: true, body: { calls } });
-    if (epoch !== chatGeneration) return;
+    const d = await req("/v1/tools/execute", { method: "POST", admin: true, body: { calls }, session: cs.session });
+    if (epoch !== cs.generation) return;
     calls.forEach((t, j) => {
       const r = d.results?.[j] ?? {};
-      conv.messages.push({ role: "tool", tool_call_id: t.id, name: t.function?.name ?? "", content: JSON.stringify(r.ok ? r.result : { error: r.error || r.code || "tool failed" }) });
+      cs.conv.messages.push({ role: "tool", tool_call_id: t.id, name: t.function?.name ?? "", content: JSON.stringify(r.ok ? r.result : { error: r.error || r.code || "tool failed" }) });
     });
   } catch (e) { toast(e.message, true); return; }
-  saveConv(); renderThread(); await complete();
+  saveConv(cs); if (isActiveConv(cs)) renderThread(); await complete(null, cs);
+}
+// Queued follow-ups: composer never locks. A send during a live reply
+// queues on that conversation (visible above the composer, cancellable)
+// and dispatches in order the moment the current turn settles — even
+// if the user has switched to another conversation meanwhile.
+function paintQueueBar() {
+  let bar = $("#cqueue");
+  const cs = typeof activeConvState === "function" ? activeConvState() : null;
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "cqueue";
+    bar.className = "cqueue";
+    const composer = $("#cinput")?.closest(".composer") ?? $("#cinput")?.parentElement;
+    composer?.parentElement?.insertBefore(bar, composer);
+  }
+  const q = cs?.queue ?? [];
+  bar.hidden = !q.length;
+  bar.innerHTML = q.map((item, i) => `<span class="cqueue-item">queued ${i + 1}: ${esc(item.text.slice(0, 80))}<button type="button" data-dequeue="${i}" aria-label="Remove queued message">×</button></span>`).join("");
+  bar.querySelectorAll("[data-dequeue]").forEach((b) => b.onclick = () => { cs.queue.splice(Number(b.dataset.dequeue), 1); paintQueueBar(); if (typeof paintChatRail === "function") paintChatRail(); });
+}
+async function dispatchQueued(cs) {
+  const next = cs.queue.shift();
+  if (!next) return;
+  if (isActiveConv(cs)) paintQueueBar();
+  if (typeof paintChatRail === "function") paintChatRail();
+  cs.conv.messages.push({ role: "user", content: next.content, _m: { created: next.created } });
+  saveConv(cs);
+  if (isActiveConv(cs)) renderThread(true);
+  await complete(null, cs);
 }
 async function sendChat(opts = {}) {
-  if (chatCtl) return;
+  const cs = activeConvState();
   const text = $("#cinput").value.trim();
   if (!text && !attachments.length) return;
-  autoToolTurns = 0;
   try { generationSettings(); } catch (e) { toast(e.message, true); return; }
   const max = $("#pmax").value.trim();
   if (max && (!Number.isSafeInteger(Number(max)) || Number(max) < 1 || Number(max) > 32768)) { toast("max tokens must be a whole number from 1 to 32768", true); return; }
   if (!opts.auto && typeof wsp === "object") { wsp.autoChain = 0; wsp.chainWarned = false; }
-  globalThis.wspKit?.onSend?.(text, Boolean(builderReq), opts);
   const content = attachments.length ? [{ type: "text", text }, ...attachments.map((url) => ({ type: "image_url", image_url: { url } }))] : text;
-  conv.messages.push({ role: "user", content, _m: { created: Date.now() } });
-  $("#cinput").value = ""; store.del("draft"); autosize($("#cinput"));
-  attachments = []; renderAttach();
-  saveConv();
-  renderThread(true); // the user just sent: show their message
-  await complete();
+  $("#cinput").value = ""; store.del("draft"); cs.draft = ""; autosize($("#cinput"));
+  attachments = []; cs.attachments = attachments; renderAttach();
+  if (cs.ctl) {
+    cs.queue.push({ text, content, created: Date.now() });
+    paintQueueBar();
+    if (typeof paintChatRail === "function") paintChatRail();
+    toast(`queued — sends when this reply finishes (${cs.queue.length} waiting)`);
+    return;
+  }
+  cs.autoToolTurns = 0; autoToolTurns = 0;
+  globalThis.wspKit?.onSend?.(text, Boolean(builderReq), opts);
+  cs.conv.messages.push({ role: "user", content, _m: { created: Date.now() } });
+  saveConv(cs);
+  renderThread(true);
+  await complete(null, cs);
 }
 $("#csend").onclick = sendChat;
-$("#cstop").onclick = () => { userStopped = true; chatCtl?.abort(); };
+$("#cstop").onclick = () => { const cs = activeConvState(); if (cs) { cs.userStopped = true; cs.queue = []; paintQueueBar(); cs.ctl?.abort(); } userStopped = true; };

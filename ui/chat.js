@@ -1,7 +1,7 @@
 // =====================================================================
 // CHAT
 // =====================================================================
-const conv = store.get("chat", { messages: [] });
+let conv = store.get("chat", { messages: [] }); // active mirror; see chat-conversations.js
 let attachments = [];
 let chatCtl = null;
 const PARAMS = ["ptemp", "pmax", "peffort", "psys", "pstream", "pauto", "ptop-p", "pfrequency-penalty", "ppresence-penalty", "prepetition-penalty", "ptop-k", "ptop-a", "pmin-p", "pseed", "pstop", "pformat", "plogit-bias", "pparallel-tools", "ptool-choice", "preasoning", "pwork-style", "pkeep-working", "pverify", "pshow-me", "ptext-size", "pcode-wrap", "p-builder-temperature", "p-builder-max-tokens", "prunner", "plearning", "pworkspace-rag", "ppreamble", "ptests", "pauto-fix", "pimage-size", "pimage-count"];

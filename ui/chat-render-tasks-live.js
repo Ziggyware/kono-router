@@ -34,6 +34,9 @@ function tlIndexTasksNode(root) {
   node.btn = root.querySelector(".tl-row-btn");
   node.body = root.querySelector(".tl-body");
   node.countsEl = node.btn ? node.btn.querySelector(".tl-tools") : null;
+  node.summaryEl = node.btn ? node.btn.querySelector(".tl-task-live-summary") : null;
+  node.progressEl = node.btn ? node.btn.querySelector(".tl-task-progress > span") : null;
+  node.labelEl = node.btn ? node.btn.querySelector(".tl-lbl") : null;
   node.listEl = root.querySelector(".tl-task-list");
   if (node.listEl) {
     for (const rowRoot of [...node.listEl.querySelectorAll(".tl-task")]) {
@@ -68,7 +71,7 @@ function tlUpdateTaskRow(rowNode, task, interrupted, resumeState) {
   const evidence = typeof task.evidence === "string" && task.evidence ? task.evidence : null;
   if (evidence) {
     if (!rowNode.evidenceEl) {
-      const span = document.createElement("span");
+      const span = document.createElement("div");
       span.className = "tl-task-evidence";
       span.textContent = evidence;
       rowNode.root.appendChild(span);
@@ -94,6 +97,13 @@ function tlUpdateTasks(node, entry, m) {
   const resumeState = entry?.resumeState ?? m?._m?.resumeState ?? null;
   const counts = taskCountsText(tasks) + (typeof taskResumeCountsSuffix === "function" ? taskResumeCountsSuffix(resumeState) : "");
   if (node.countsEl && node.countsEl.textContent !== counts) node.countsEl.textContent = counts;
+  const done = tasks.filter((t) => t.status === "done").length;
+  const label = `Tasks ${done}/${tasks.length}`;
+  if (node.labelEl && node.labelEl.textContent !== label) node.labelEl.textContent = label;
+  const summary = typeof taskHeaderSummary === "function" ? taskHeaderSummary(tasks) : "";
+  if (node.summaryEl && node.summaryEl.textContent !== summary) node.summaryEl.textContent = summary;
+  if (node.progressEl?.style) node.progressEl.style.width = `${tasks.length ? Math.round((done / tasks.length) * 100) : 0}%`;
+  if (node.root) node.root.classList.toggle("tl-tasks-live", tasks.some((t) => t.status === "active" && !interrupted));
   const running = !(typeof taskResumeMark === "function" && taskResumeMark(resumeState)) &&
     tasks.some((t) => t.status === "active" && !interrupted);
   if (node.btn) node.btn.classList.toggle("tl-running", running);

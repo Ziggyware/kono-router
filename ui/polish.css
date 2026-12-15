@@ -1313,3 +1313,54 @@ html[data-ui-theme] .wsp-main.mode-horizontal #wsp-view {
   flex-grow:calc(100 - var(--pane-grow,50)); flex-shrink:1; flex-basis:0;
   min-width:0; min-height:0;
 }
+
+/* Live tasks board: sticky while its turn streams, active task and
+   latest result readable in the header, full result text under each
+   task (wraps, scrolls) instead of a one-line ellipsis. */
+html[data-ui-theme] #thread .tl-tasks-entry {
+  position:sticky; top:4px; z-index:5;
+  background:var(--ui-bg, var(--bg));
+}
+html[data-ui-theme] #thread .tl-tasks-entry.tl-tasks-live {
+  border:1px solid var(--ui-accent, var(--acc));
+}
+html[data-ui-theme] #thread .tl-task-live-summary {
+  flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis;
+  white-space:nowrap; text-align:left; color:var(--ui-text, var(--fg));
+  font-size:11.5px;
+}
+html[data-ui-theme] #thread .tl-task-progress {
+  flex:none; width:64px; height:4px; background:var(--ui-border, var(--line));
+  overflow:hidden;
+}
+html[data-ui-theme] #thread .tl-task-progress > span {
+  display:block; height:100%; background:var(--ui-accent, var(--acc));
+  transition:width .3s ease;
+}
+html[data-ui-theme] #thread .tl-task {
+  display:grid; grid-template-columns:auto 1fr; align-items:start;
+  column-gap:4px; row-gap:4px; padding:4px;
+}
+html[data-ui-theme] #thread .tl-task .tl-lbl {
+  min-width:0; overflow-wrap:anywhere; font-size:12.5px;
+}
+html[data-ui-theme] #thread .tl-task.tl-running .tl-lbl { font-weight:600; }
+html[data-ui-theme] #thread .tl-task-evidence {
+  grid-column:1 / -1; min-width:0; max-height:160px; overflow:auto;
+  white-space:pre-wrap; overflow-wrap:anywhere; text-overflow:clip;
+  color:var(--ui-text, var(--fg)); font-size:11.5px; line-height:1.5;
+  border-left:1px solid var(--ui-border, var(--line)); padding:0 4px;
+}
+html[data-ui-theme] #thread .tl-task-done .tl-task-evidence {
+  border-left-color:var(--chat-ok, var(--ok));
+}
+html[data-ui-theme] #thread .tl-task-blocked .tl-task-evidence {
+  border-left-color:var(--chat-warn, var(--warn));
+}
+
+/* Multiple conversations + queued follow-ups (composer never locks). */
+.cqueue { display:flex; flex-wrap:wrap; gap:4px; padding:2px 4px; }
+.cqueue[hidden] { display:none; }
+.cqueue-item { display:inline-flex; align-items:center; gap:4px; font-size:11px; color:var(--muted, #9aa); border:1px solid var(--line, #334); border-radius:4px; padding:1px 4px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cqueue-item button { background:none; border:0; color:inherit; cursor:pointer; padding:0 2px; }
+.chat-rail-item.current { outline:1px solid var(--accent, #6af); outline-offset:-1px; }

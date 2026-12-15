@@ -428,7 +428,9 @@ function tlUpdateEntry(node, entry, m, ctx, isLast) {
     // manual toggle (btn._tlUser) survives via tlApplyOpen.
     if (typeof tlUpdateTasks === "function") tlUpdateTasks(node, entry, m);
     else tlUpdateTasksFallback(node, entry);
-    tlApplyOpen(node, m, node.key, ctx.live && isLast);
+    // Tasks stay open for the whole live turn (results stream in);
+    // they fold when the turn ends unless the reader toggled them.
+    tlApplyOpen(node, m, node.key, ctx.live);
     return;
   }
   if (entry.type === "question") {

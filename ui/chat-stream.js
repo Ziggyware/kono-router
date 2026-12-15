@@ -18,7 +18,9 @@ async function streamInto(res, allowResume, ctx) {
   // response header for this attempt, and the stream-save throttle
   // (streamSave.at persists across resume calls within one attempt,
   // exactly as the old closure variable did).
-  const { epoch, t0, activity, progress, repaint, append, signal, streamSave, degradedHeader, k, m } = ctx;
+  const { epoch, live, cs, t0, activity, progress, repaint, append, signal, streamSave, degradedHeader, k, m } = ctx;
+const isLive = live ?? (() => epoch === chatGeneration);
+const convActive = () => !cs || isActiveConv(cs);
 let rs0 = 0, sawDone = false, pendingResume = null;
 // F6: on a resumed stream (allowResume false) only the endpoint's
 // LEADING resume frame is informational. A second resume frame means
@@ -27,7 +29,7 @@ let rs0 = 0, sawDone = false, pendingResume = null;
 // swallowing it and ending the turn silently on [DONE].
 let sawLeadingResume = false;
 for await (const { data, comment } of sse(res, signal)) {
-  if (epoch !== chatGeneration) return;
+  if (!isLive()) return;
   activity.signalAt = performance.now();
   const hb = /routing attempts=(\d+)/.exec(comment);
   if (hb) { if (k.routing !== Number(hb[1])) { k.routing = Number(hb[1]); progress(`Routing · ${k.routing} attempts`); } repaint(); }
@@ -132,8 +134,8 @@ for await (const { data, comment } of sse(res, signal)) {
       if (at < 0) k.executed.push(entry); else k.executed[at] = entry;
     }
     const touched = (j.kono.tools ?? []).some((t) => WSP_TOUCH.test(t.name));
-    if (touched) { k.touched = true; wspProbe(); }
-    globalThis.wspKit?.onToolActivity?.(j.kono.tools ?? [], touched);
+    if (touched) { k.touched = true; if (convActive()) wspProbe(); else if (cs) cs.workspaceDirty = true; }
+    if (convActive()) globalThis.wspKit?.onToolActivity?.(j.kono.tools ?? [], touched);
     repaint();
     continue;
   }
@@ -166,8 +168,7 @@ for await (const { data, comment } of sse(res, signal)) {
     k.gate = g.gate_round;
     k.toolRun = `build gate ${g.gate_round}: ` + [g.static_errors ? `${g.static_errors} static` : "", g.runtime_errors ? `${g.runtime_errors} runtime` : "", g.tests?.failed ? `${g.tests.failed} failing tests` : "", !g.static_errors && !g.runtime_errors && !g.tests ? "untested" : ""].filter(Boolean).join(", ") + " — continuing";
     k.touched = true;
-    wspProbe();
-    globalThis.wspKit?.onGate?.(g);
+    if (convActive()) { wspProbe(); globalThis.wspKit?.onGate?.(g); } else if (cs) cs.workspaceDirty = true;
     repaint();
     continue;
   }
@@ -193,11 +194,11 @@ for await (const { data, comment } of sse(res, signal)) {
   if (j.provider) k.provider = j.provider;
   if (j.choices?.[0]?.finish_reason) k.finish = j.choices[0].finish_reason;
   if (j.kono) { k.tuple = j.kono.tuple_id ?? k.tuple; k.degraded ||= j.kono.degraded === true; k.rounds = j.kono.tool_rounds ?? k.rounds; if (j.kono.usage) k.usage = j.kono.usage; }
-  if (performance.now() - streamSave.at > (globalThis.konoTiming?.('timing_stream_save') ?? 15000)) { streamSave.at = performance.now(); saveConv(); }
+  if (performance.now() - streamSave.at > (globalThis.konoTiming?.('timing_stream_save') ?? 15000)) { streamSave.at = performance.now(); saveConv(cs); }
   repaint();
 }
 if (pendingResume) return pendingResume;
-if (!sawDone && !signal.aborted && epoch === chatGeneration) {
+if (!sawDone && !signal.aborted && isLive()) {
   // Transport died without a terminal frame (host cut, proxy kill). If a
   // checkpoint frame already gave us the run id, resume from it through
   // the caller's bounded loop instead of failing with a generic cutoff
