@@ -73,13 +73,15 @@ Deno.test("build gate: clean+tasked but dated app is sent back; modern app signs
   const modern = g.summary.modern as { score: number; findings: string[] };
   assert(modern.score < 100 && modern.findings.includes("doctype"), JSON.stringify(g.summary));
   // Sub-agents do not sign off; the lead does.
-  assert((await buildGate(caps, { startSig: start, modern: false })).done, "modern:false exempts sub-agents");
+  assert((await buildGate(caps, { startSig: start, modern: false, review: false })).done, "modern:false exempts sub-agents");
   // ws_check surfaces the same verdict before the gate.
   const check = await run("ws_check", {}, caps);
   assert(check.modern && check.modern.signoff === false && check.modern.findings.length > 0, JSON.stringify(check.modern));
   await run("fs_write", { path: "index.html", content: MODERN_HTML }, caps);
   await run("fs_write", { path: "style.css", content: MODERN_CSS }, caps);
   await run("fs_write", { path: "app.js", content: MODERN_JS }, caps);
+  g = await buildGate(caps, { startSig: start });
+  assert(!g.done && /\[section review\]/.test(g.message!), "modern pass still owes section review: " + String(g.message));
   g = await buildGate(caps, { startSig: start });
   assert(g.done, String(g.message));
   assert((g.summary.modern as { score: number }).score === 100, JSON.stringify(g.summary));

@@ -1,6 +1,4 @@
-// Modern IDE layer: multi-cursor, column selection, sticky scroll,
-// hover, signature help, inlay hints, diff gutter, bookmarks, history.
-// Pure transforms in editor-ide-core.js; overlays never change geometry.
+// Modern IDE layer; pure transforms in editor-ide-core.js.
 const ideInstances = new WeakMap();
 function editorIdeAttach(ed, path, opts = {}) {
   const wrap = ed.parentElement;
@@ -90,9 +88,11 @@ function editorIdeAttach(ed, path, opts = {}) {
       for (let i = 0; i < ed.value.length; i++) if (ed.value[i] === "\n") starts.push(i + 1);
       let shown = 0;
       for (const h of core.ideInlayHints(ed.value)) {
-        const p = offsetToXY(h.offset);
-        if (p.line < topLine || p.line > bottomLine || shown++ > 80) continue;
-        html += `<span class="ide-inlay" style="left:${p.x + 2}px;top:${p.y}px;line-height:${lh}px">${h.label}</span>`;
+        // End-of-line only: mid-line hints obscure source (no text shifting).
+        const eol = ed.value.indexOf("\n", h.offset);
+        const p = offsetToXY(eol < 0 ? ed.value.length : eol);
+        if (p.line < topLine || p.line > bottomLine || shown++ > 80 || p.x > wrap.clientWidth - 90) continue;
+        html += `<span class="ide-inlay" style="left:${p.x + 12}px;top:${p.y}px;line-height:${lh}px">${h.label.replace(/^:\s*/, "· ")}</span>`;
       }
     } catch { /* overlay is advisory */ }
     layer.innerHTML = html;

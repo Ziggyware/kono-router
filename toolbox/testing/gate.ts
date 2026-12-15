@@ -8,6 +8,7 @@ import { live, runnerAlive, runnerHeartbeatFresh, UI_TEST, UNIT_TEST, latestTest
 import { waitForRuntimeReport } from "./probe.ts";
 import { orderViolation } from "../files/order.ts";
 import { modernAudit, modernGateMessage } from "./modern.ts";
+import { fileSections, sectionReviewMessage, type ReviewFile } from "./review.ts";
 
 export interface GateVerdict { done: boolean; message?: string; summary: Json }
 export interface GateOptions {
@@ -18,6 +19,8 @@ export interface GateOptions {
   tasks?: boolean;
   /** Enforce the Dec 2026 modern-standards sign-off checklist (default true). */
   modern?: boolean;
+  /** Enforce the section-by-section "as good as I can make it?" review (default true). */
+  review?: boolean;
   waitRuntimeMs?: number;
   /** 0-based gate round in this request: an unresponsive browser blocks only on attempt 0. */
   attempt?: number;
@@ -161,6 +164,36 @@ export async function buildGate(caps: ToolCaps, opts: GateOptions): Promise<Gate
   if (modern?.applicable && modern.findings.length) {
     return { done: false, summary: { ...summary, ...modernSummary }, message: modernGateMessage(modern) };
   }
+  // Section-by-section review: the last sign-off step. The first time this
+  // exact workspace content reaches a clean gate, send the agent back to walk
+  // every changed file section by section asking "is this as good as I can
+  // make this part?" and improve what is improvable. The reviewed signature
+  // is recorded, so unchanged content passes next round; any edit produces a
+  // new signature and re-opens review. Sub-agents exempt via opts.review=false;
+  // KONO_SECTION_REVIEW=0 is the operator kill switch.
+  let reviewSummary: Json = {};
+  if (opts.review !== false && Deno.env.get("KONO_SECTION_REVIEW") !== "0") {
+    const reviewKey = ["app", "section-review", sig];
+    const recorded = await s.get<{ at: number }>(reviewKey).catch(() => null);
+    if (!recorded) {
+      const since = opts.sinceAt ?? 0;
+      const changedPaths = all.filter((m) => !m.binary && files.get(m.path) != null && (!since || m.mtime >= since)).map((m) => m.path);
+      const reviewFiles: ReviewFile[] = (changedPaths.length ? changedPaths : [...files.keys()].filter((p) => files.get(p) != null))
+        .slice(0, 12)
+        .map((p) => ({ path: p, sections: fileSections(p, files.get(p)!), totalLines: files.get(p)!.split("\n").length }));
+      if (reviewFiles.length) {
+        await s.put(reviewKey, { at: Date.now(), files: reviewFiles.map((f) => f.path) }, 86_400_000).catch(() => {});
+        const sections = reviewFiles.reduce((n, f) => n + f.sections.length, 0);
+        return {
+          done: false,
+          summary: { ...summary, ...modernSummary, section_review: { files: reviewFiles.length, sections, status: "sent-back" } },
+          message: sectionReviewMessage(reviewFiles, [...warningLines, ...runtimeWarningLines]),
+        };
+      }
+    } else {
+      reviewSummary = { section_review: { status: "recorded", at: recorded.at } };
+    }
+  }
   if ((staticWarnings.length || currentWarnings.length) && (opts.attempt ?? 0) === 0) {
     return {
       done: false,
@@ -173,5 +206,5 @@ export async function buildGate(caps: ToolCaps, opts: GateOptions): Promise<Gate
       ].join("\n"),
     };
   }
-  return { done: true, summary: { ...summary, ...modernSummary, ...(staticWarnings.length || currentWarnings.length ? { warning_status: "unresolved-after-review" } : {}) } };
+  return { done: true, summary: { ...summary, ...modernSummary, ...reviewSummary, ...(staticWarnings.length || currentWarnings.length ? { warning_status: "unresolved-after-review" } : {}) } };
 }

@@ -6,5 +6,6 @@ export type { TestCase, TestJob, TestSummary, UiCase, UnitCase } from "./testing
 export { testingTools } from "./testing/tools.ts";
 export { buildGate } from "./testing/gate.ts";
 export { modernAudit, modernGateMessage } from "./testing/modern.ts";
+export { fileSections, sectionReviewMessage } from "./testing/review.ts";
 export type { ModernAudit, ModernFinding } from "./testing/modern.ts";
 export type { GateVerdict } from "./testing/gate.ts";

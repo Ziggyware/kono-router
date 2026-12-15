@@ -190,7 +190,7 @@ textarea.wi-ctx-pressing { -webkit-user-select:none; user-select:none; -webkit-t
 #wsp-ed .ide-diff-mod { background:#d29922; }
 #wsp-ed .ide-diff-del { position:absolute; left:0; width:8px; height:10px; background:#f85149; clip-path:polygon(0 0,100% 50%,0 100%); }
 #wsp-ed .ide-bookmark { position:absolute; left:2px; width:7px; height:7px; border-radius:0; background:#58a6ff; outline:1px solid var(--editor-bg,#0a1120); }
-#wsp-ed .ide-inlay { position:absolute; font-size:.82em; opacity:.8; color:var(--editor-comment,#8b949e); background:var(--editor-bg,#0a1120); padding:0 2px; pointer-events:none; white-space:nowrap; }
+#wsp-ed .ide-inlay { position:absolute; font-size:.82em; opacity:.8; color:var(--editor-comment,#8b949e); background:transparent; padding:0; pointer-events:none; white-space:nowrap; }
 #wsp-ed .ide-sticky { position:absolute; top:0; right:0; z-index:4; max-width:calc(100% - var(--wi-gutter-width,40px)); max-height:40%; overflow-y:auto; overscroll-behavior:contain; display:flex; flex-direction:column; background:var(--editor-bg,#0a1120); border-bottom:1px solid var(--line); border-left:1px solid var(--line); }
 #wsp-ed .ide-sticky[hidden] { display:none; }
 #wsp-ed .ide-sticky-line { text-align:left; background:none; border:0; padding:2px 4px; min-height:22px; font:inherit; font-size:.92em; color:var(--editor-fg,#e6edf3); cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }

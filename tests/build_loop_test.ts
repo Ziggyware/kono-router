@@ -93,6 +93,8 @@ Deno.test("build gate: static → runtime → tests → untested → done", asyn
   assert(!g.done && /Incomplete tasks/.test(g.message!), "open task blocks done: " + String(g.message));
   await run("task", { op: "update", id: t.added.id, status: "done" }, caps);
   g = await buildGate(caps, { startSig: start });
+  assert(!g.done && /\[section review\]/.test(g.message!), "clean build owes section review: " + String(g.message));
+  g = await buildGate(caps, { startSig: start });
   assert(g.done && g.summary.runner === false, "no runner: tests are not demanded");
   await run("app_runner", { op: "take" }, caps, true); // heartbeat: a browser can run tests
   g = await buildGate(caps, { startSig: start });
