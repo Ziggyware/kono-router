@@ -29,8 +29,9 @@ $("#wsp-dock")?.addEventListener("click", (e) => {
 });
 $("#wsp-agent-chip")?.addEventListener("click", () => {
   if (wspIsMobile()) { kitTab("chat", { user: true }); if (!chatCtl) $("#cinput").focus(); }
-  else { foldSet($("#chat-col"), false); $("#cinput").focus(); }
+  else kitTab("chat", { user: true });
 });
+$("#wsp-agent-focus")?.addEventListener("click", () => { foldSet($("#chat-col"), false); $("#cinput").focus(); });
 $("#wsp-save-top")?.addEventListener("click", () => wspSaveFile());
 $("#wsp-kit-btn")?.addEventListener("click", () => {
   if (wspIsMobile()) kitTab(wsp.mtab === "tools" ? "files" : "tools", { user: true });

@@ -58,4 +58,5 @@ function renderModelList(models) {
   if (!list) return;
   list.innerHTML = groupedModels([...LANE_IDS.map((id) => ({ id })), ...(models ?? [])]).map(({ vendor, items }) => items.map(({ id, name }) =>
     `<option value="${esc(id)}" label="${esc(vendor === LANE_GROUP || vendor === IMAGE_GROUP ? id : `${vendor} · ${name}`)}"></option>`).join("")).join("");
+  globalThis.refreshCmodelMenu?.();
 }

@@ -356,3 +356,40 @@ input[type="checkbox"], input[type="radio"] { width:auto !important; height:auto
 .wsp-repl button { height:24px !important; flex:none; }
 /* Agent tab focus flash (desktop chat panel acknowledgement) */
 #chat-col.agent-flash { outline:2px solid #22c55e; outline-offset:-2px; }
+
+/* === batch: history title / model menu / agent panel / console bottom === */
+/* History: blanket button{height:28px} crushed the 2-row grid item. */
+#chat-rail .chat-rail-item { height:auto !important; min-height:46px; opacity:1 !important; visibility:visible !important; background:transparent !important; }
+#chat-rail .chat-rail-item span, #chat-rail .chat-rail-item small { display:block; opacity:1 !important; visibility:visible !important; background:transparent !important; }
+#chat-rail .chat-rail-head b { opacity:1 !important; visibility:visible !important; background:transparent !important; }
+/* Custom model dropdown (datalist replaced) */
+.cmodel-wrap { position:relative; }
+#cmodel-toggle { height:28px; padding:0 6px; flex:none; }
+.cmodel-menu { position:absolute; bottom:calc(100% + 6px); left:0; z-index:80; width:300px; max-width:80vw; max-height:320px; overflow:auto; background:#0d1526 !important; border:1px solid #1e3a5f; padding:4px; }
+.cmodel-menu[hidden] { display:none !important; }
+.cmodel-option { display:flex !important; align-items:center; justify-content:space-between; gap:10px; width:100%; height:auto !important; min-height:30px; padding:5px 8px; background:transparent !important; border:0 !important; color:#e6edf3 !important; text-align:left; }
+.cmodel-option span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; background:transparent !important; }
+.cmodel-option small { color:#8b949e; flex:none; background:transparent !important; }
+.cmodel-option:hover, .cmodel-option[aria-selected="true"] { background:#16263f !important; }
+.cmodel-empty { padding:8px; color:#8b949e; background:transparent !important; }
+/* Agent panel: real visible panel in workspace body (desktop) */
+.wsp-agent { display:none; }
+@media (min-width:900px) {
+  #wsp.agent-on .wsp-main { display:none !important; }
+  #wsp.agent-on .wsp-agent { display:flex; flex:1; min-width:220px; min-height:0; flex-direction:column; gap:12px; padding:14px; background:#0a1120 !important; color:#e6edf3; }
+  .wsp-agent[hidden] { display:none !important; }
+  .wsp-agent-head { display:flex; justify-content:space-between; align-items:center; background:transparent !important; }
+  .wsp-agent-head b, .wsp-agent-head span { background:transparent !important; }
+  .wsp-agent-head span { color:#7ee787; }
+  .wsp-agent-body { display:flex; flex-direction:column; gap:8px; background:transparent !important; }
+  .wsp-agent-body div { display:flex; justify-content:space-between; gap:12px; background:transparent !important; }
+  .wsp-agent-body span { color:#8b949e; background:transparent !important; }
+  .wsp-agent-body b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; background:transparent !important; }
+  .wsp-agent-body p { color:#8b949e; background:transparent !important; }
+  #wsp-agent-focus { align-self:flex-start; height:30px; padding:0 12px; }
+  /* Console eval must stay inside workspace, above dock */
+  .wsp-main { min-height:0; overflow:hidden; }
+  #wsp-con { flex:0 1 auto; min-height:0; max-height:55%; overflow:hidden; }
+  #wsp-con-b { flex:0 1 auto; height:auto; max-height:160px; min-height:0; }
+  .wsp-repl { flex:none; }
+}
