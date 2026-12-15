@@ -164,7 +164,7 @@ function ctxPlanSurround(files, path, selStart, selEnd, wrapper) {
 }
 // ---- menu model (pure; DOM layer renders it) ------------------------------
 function ctxMenuModel(ctx) {
-  const js = ctx.lang === "js" || ctx.lang === "python";
+  const js = ctx.lang === "js" || ctx.lang === "python" || ctx.lang === "htmljs";
   const sym = ctx.symbol;
   const hasSym = Boolean(sym && !sym.keyword);
   const sel = ctx.hasSelection;
@@ -223,7 +223,7 @@ function ctxMenuModel(ctx) {
   ];
 }
 globalThis.ctxCore = {
-  ctxHash, ctxLineCol, ctxLang, ctxSymbolAt, ctxDefinitions, ctxReferences,
+  ctxHash, ctxLineCol, ctxLang, ctxLangAt, ctxScriptRegions, ctxSymbolAt, ctxDefinitions, ctxReferences,
   ctxImplementations, ctxTypeOf, ctxCallHierarchy, ctxTypeHierarchy,
   ctxPlan, ctxVerifyPlan, ctxDiffLines, ctxPlanRename, ctxPlanExtractFunction,
   ctxPlanInlineVariable, ctxPlanOrganizeImports, ctxPlanChangeSignature,

@@ -26,6 +26,37 @@ function ctxLang(path) {
   if (/\.json$/.test(p)) return "json";
   return "";
 }
+// Embedded JS/TS regions in HTML: inline <script> bodies (JS/TS/module
+// types, no src=) plus on*="…" handler attribute values. Refactor and
+// go-to in HTML operate only inside these regions, never on markup text.
+function ctxScriptRegions(src) {
+  const out = [];
+  const re = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+  let m;
+  while ((m = re.exec(src))) {
+    const attrs = m[1] || "";
+    if (/\bsrc\s*=/.test(attrs)) continue;
+    const type = (/\btype\s*=\s*["']([^"']*)["']/i.exec(attrs)?.[1] || "").toLowerCase();
+    if (type && !/(?:java|type)script|module|babel|tsx|jsx/.test(type)) continue;
+    const start = m.index + m[0].indexOf(">") + 1;
+    out.push({ start, end: start + m[2].length });
+  }
+  const hre = /\bon[a-z]+\s*=\s*(["'])([\s\S]*?)\1/gi;
+  while ((m = hre.exec(src))) {
+    const start = m.index + m[0].indexOf(m[1]) + 1;
+    out.push({ start, end: start + m[2].length });
+  }
+  return out.sort((a, b) => a.start - b.start);
+}
+function ctxInScript(src, offset) {
+  return ctxScriptRegions(src).some((r) => offset >= r.start && offset <= r.end);
+}
+// Language at a caret: HTML inside a script/handler region is JS/TS.
+function ctxLangAt(path, src, offset) {
+  const lang = ctxLang(path);
+  if (lang === "html" && typeof src === "string" && ctxInScript(src, offset)) return "htmljs";
+  return lang;
+}
 const CTX_KEYWORDS = new Set("break case catch class const continue debugger default delete do else export extends finally for function if import in instanceof let new return super switch this throw try typeof var void while with yield async await of static get set null true false undefined".split(" "));
 function ctxTokens(src) {
   if (typeof globalThis.editorScanTokens === "function") return globalThis.editorScanTokens(src);
@@ -56,9 +87,13 @@ const CTX_DEF_RE = /\b(function|class|interface|type|enum|const|let|var)\s+([A-Z
 function ctxDefinitions(files, name) {
   const out = [];
   for (const [path, content] of files) {
-    if (ctxLang(path) !== "js" && ctxLang(path) !== "python") continue;
+    const lang = ctxLang(path);
+    if (lang !== "js" && lang !== "python" && lang !== "html") continue;
+    const regions = lang === "html" ? ctxScriptRegions(content) : null;
+    const starts = ctxLineStarts(content);
     const lines = content.split("\n");
     lines.forEach((line, i) => {
+      if (regions && !regions.some((r) => starts[i] + line.length >= r.start && starts[i] <= r.end)) return;
       const py = /^\s*(def|class)\s+([A-Za-z_]\w*)/.exec(line);
       if (py && py[2] === name) out.push({ path, line: i + 1, kind: py[1], text: line.trim().slice(0, 140) });
       CTX_DEF_RE.lastIndex = 0; let m;
@@ -76,8 +111,16 @@ function ctxReferences(files, name, context = "plain", cap = 500) {
   const out = [];
   for (const [path, content] of files) {
     if (!["js", "python", "css", "html"].includes(ctxLang(path))) continue;
-    for (const t of ctxTokens(content)) {
+    const regions = ctxLang(path) === "html" ? ctxScriptRegions(content) : null;
+    // HTML: tokenize each script/handler region separately — the whole-
+    // file scanner treats handler values as quoted strings and skips them.
+    const tokens = regions
+      ? regions.flatMap((r) => ctxTokens(content.slice(r.start, r.end))
+        .map((t) => ({ ...t, start: t.start + r.start, end: t.end + r.start })))
+      : ctxTokens(content);
+    for (const t of tokens) {
       if (t.kind !== "word" || t.text !== name) continue;
+      if (regions && !regions.some((r) => t.start >= r.start && t.end <= r.end)) continue;
       const c = ctxWordContext(content, t);
       const match = context === "property" ? c === "property" : context === "key" ? (c === "key" || c === "plain") : c === "plain";
       if (!match) continue;
@@ -94,9 +137,12 @@ function ctxImplementations(files, name) {
   const out = [];
   const re = new RegExp(`\\bclass\\s+([A-Za-z_$][\\w$]*)\\s+(?:extends\\s+([\\w$.]+)|implements\\s+([\\w$.,\\s]+))`, "g");
   for (const [path, content] of files) {
-    if (ctxLang(path) !== "js") continue;
+    const lang = ctxLang(path);
+    if (lang !== "js" && lang !== "html") continue;
+    const regions = lang === "html" ? ctxScriptRegions(content) : null;
     let m; re.lastIndex = 0;
     while ((m = re.exec(content))) {
+      if (regions && !regions.some((r) => m.index >= r.start && m.index <= r.end)) continue;
       const bases = (m[2] || m[3] || "").split(/[.,\s]+/).filter(Boolean);
       if (bases.includes(name)) out.push({ path, line: ctxLineCol(content, m.index).line, kind: "class", text: m[0].slice(0, 140), name: m[1] });
     }
@@ -249,8 +295,15 @@ function ctxPlanExtractFunction(files, path, selStart, selEnd, name) {
   // simplest safe anchor is the start of the selection's line block's
   // enclosing function header search; fall back to file top after imports.
   let anchor = 0;
-  const importEnd = [...src.matchAll(/^import[^\n]*\n/gm)].pop();
-  if (importEnd) anchor = importEnd.index + importEnd[0].length;
+  if (ctxLang(path) === "html") {
+    // Extracted function must land inside the same <script> region.
+    const region = ctxScriptRegions(src).find((r) => selStart >= r.start && selEnd <= r.end);
+    if (!region) throw new Error("Select code inside a <script> block to extract from HTML.");
+    anchor = region.start;
+  } else {
+    const importEnd = [...src.matchAll(/^import[^\n]*\n/gm)].pop();
+    if (importEnd) anchor = importEnd.index + importEnd[0].length;
+  }
   const call = `${name}(${params.join(", ")});`;
   let after;
   if (anchor <= selStart) after = src.slice(0, anchor) + fnText + src.slice(anchor, selStart) + call + src.slice(selEnd);

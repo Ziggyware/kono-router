@@ -49,6 +49,7 @@ const VIEW_META = [
   ["media", "Media", "Image generation", "#i-image"],
   ["tools", "Tools", "Executable tool plane", "#i-tool"],
   ["traces", "Traces", "Spans & flamegraphs", "#i-branch"],
+  ["embeddings", "Embeddings", "Index admin & processing", "#i-branch"],
 ];
 $("#vgrid").innerHTML = VIEW_META.map(([v, name, desc, icon]) =>
   `<button class="vcard" data-go="${v}" aria-selected="false"><svg aria-hidden="true"><use href="${icon}"/></svg><b>${name}</b><small>${desc}</small></button>`

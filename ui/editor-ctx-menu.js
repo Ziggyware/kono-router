@@ -52,7 +52,7 @@ function editorCtxAttach(ed, path) {
       diagnostics = findings.filter((f) => f.line === line).length;
     } catch { /* rules are advisory */ }
     return {
-      lang: core.ctxLang(path), hasSelection: ed.selectionStart !== ed.selectionEnd,
+      lang: core.ctxLangAt(path, ed.value, caret), hasSelection: ed.selectionStart !== ed.selectionEnd,
       symbol: core.ctxSymbolAt(ed.value, caret), diagnosticsAtCursor: diagnostics,
     };
   }

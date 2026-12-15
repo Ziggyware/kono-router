@@ -31,6 +31,7 @@
 <link rel="stylesheet" href="/ui/type-hierarchy.css">
 <link rel="stylesheet" href="/ui/console-inspect.css">
 <link rel="stylesheet" href="/ui/system-update.css">
+<link rel="stylesheet" href="/ui/embeddings-page.css">
 <link rel="stylesheet" href="/ui/polish.css">
 </head>
 <body>
@@ -104,6 +105,8 @@
     <button role="tab" data-v="tools">Tools</button>
     <span class="sep"></span>
     <button role="tab" data-v="traces">Traces</button>
+    <span class="sep"></span>
+    <button role="tab" data-v="embeddings">Embeddings</button>
   </nav>
   <div class="hactions">
     <button class="icon-btn" id="kbtn" title="Search commands, settings, tools and files (Ctrl K)" aria-label="Search commands, settings, tools and files"><svg aria-hidden="true"><use href="#i-search"/></svg></button>
@@ -490,6 +493,65 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
         <span class="grow"></span><span class="dim" id="tcount"></span>
       </div>
       <div class="trx-top trx-fill fold-box" id="tlist-fold" data-fold="top" data-fold-label="Trace list" data-fold-split="next"><div class="tl" id="tlist" role="listbox" aria-label="Traces" tabindex="0"></div></div>
+    </div>
+  </section>
+
+  <section class="view full" id="v-embeddings" hidden>
+    <div class="emb-wrap">
+      <div class="emb-row"><h1 style="font-size:18px;margin:0">Embeddings</h1>
+        <button type="button" class="btn q" id="emb-refresh">refresh</button>
+        <label><input type="checkbox" id="emb-auto"> auto-refresh 15s</label>
+        <span class="dim" id="emb-status"></span></div>
+      <div class="emb-stats" id="emb-stats"></div>
+      <div class="emb-grid">
+        <div class="emb-card"><h2>Embedding service</h2><div id="emb-service">…</div>
+          <div class="dim" id="emb-catchup" style="margin-top:4px"></div></div>
+        <div class="emb-card"><h2>Processing</h2>
+          <div class="emb-row">
+            <button type="button" class="btn q" id="emb-index-workspace">index workspace now</button>
+            <label><input type="checkbox" id="emb-force"> force</label>
+          </div>
+          <div class="emb-row">
+            <input id="emb-file-path" size="28" placeholder="workspace file path" aria-label="Workspace file path to index">
+            <button type="button" class="btn q" id="emb-index-file">index file</button>
+          </div>
+          <div class="emb-row">
+            <label><input type="checkbox" class="emb-bf-src" value="chat" checked> chat</label>
+            <label><input type="checkbox" class="emb-bf-src" value="tool" checked> tool</label>
+            <label><input type="checkbox" class="emb-bf-src" value="code" checked> code</label>
+            <label><input type="checkbox" class="emb-bf-src" value="docs" checked> docs</label>
+            <label><input type="checkbox" class="emb-bf-src" value="trace" checked> trace</label>
+            <label><input type="checkbox" class="emb-bf-src" value="eval" checked> eval</label>
+            <button type="button" class="btn q" id="emb-backfill">run backfill</button>
+          </div>
+          <div class="emb-list" id="emb-jobs"></div>
+        </div>
+        <div class="emb-card"><h2>Manual embeddings</h2>
+          <textarea id="emb-texts" rows="5" placeholder="Text to embed — blank line separates batch items (cosine of first two shown)" aria-label="Texts to embed"></textarea>
+          <div class="emb-row"><button type="button" class="btn q" id="emb-embed">embed</button></div>
+          <div class="emb-list" id="emb-embed-results"></div>
+        </div>
+        <div class="emb-card"><h2>Search test</h2>
+          <div class="emb-row">
+            <input id="emb-query" size="32" placeholder="Search the index…" aria-label="Search query">
+            <button type="button" class="btn q" id="emb-search">search</button>
+          </div>
+          <div class="emb-list" id="emb-search-results"></div>
+        </div>
+      </div>
+      <div class="emb-card"><h2>Indexes</h2>
+        <table><thead><tr><th>index</th><th>embeddings</th><th>docs</th><th>chars</th><th>models</th><th>dims</th><th>newest</th><th></th></tr></thead>
+        <tbody id="emb-indexes-body"></tbody></table>
+      </div>
+      <div class="emb-card"><h2>Stored embeddings</h2>
+        <div class="emb-row">
+          <input id="emb-coll" size="20" placeholder="collection (blank = all)" aria-label="Collection filter">
+          <input id="emb-chunk-q" size="24" placeholder="filter text" aria-label="Chunk text filter">
+          <button type="button" class="btn q" id="emb-chunks-load">load</button>
+          <button type="button" class="btn q" id="emb-chunks-more" hidden>more</button>
+        </div>
+        <div class="emb-list" id="emb-chunks"></div>
+      </div>
     </div>
   </section>
 
@@ -1389,6 +1451,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/environment-settings.js"></script>
 <script src="/ui/specific-endpoints.js"></script>
 <script src="/ui/rag-panel.js"></script>
+<script src="/ui/embeddings-page.js"></script>
 <script src="/ui/runs-banner.js"></script>
 <script src="/ui/cli-hud.js"></script>
 <script src="/ui/cli-palette.js"></script>

@@ -1,0 +1,17 @@
+/* Embeddings admin page: dense navy, 4px spacing, 1px borders. */
+#v-embeddings .emb-wrap{height:100%;overflow:auto;padding:4px;display:flex;flex-direction:column;gap:4px}
+#v-embeddings .emb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px}
+#v-embeddings .emb-card{border:1px solid var(--line);border-radius:4px;padding:4px;background:var(--panel,var(--bg))}
+#v-embeddings .emb-card h2{font-size:13px;margin:0 0 4px}
+#v-embeddings .emb-row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin-top:4px}
+#v-embeddings .emb-stats{display:flex;flex-wrap:wrap;gap:4px}
+#v-embeddings .emb-stat{border:1px solid var(--line);border-radius:4px;padding:4px;min-width:96px}
+#v-embeddings .emb-stat b{display:block;font-size:16px}
+#v-embeddings .emb-list{display:flex;flex-direction:column;gap:4px;margin-top:4px;max-height:46vh;overflow:auto}
+#v-embeddings .emb-item{border:1px solid var(--line);border-radius:4px;padding:4px;white-space:pre-wrap;word-break:break-word}
+#v-embeddings textarea,#v-embeddings input,#v-embeddings select{max-width:100%}
+#v-embeddings textarea{width:100%}
+#v-embeddings .emb-ok{color:var(--ok,#3fb950)}
+#v-embeddings .emb-bad{color:var(--err,#e5534b)}
+#v-embeddings table{border-collapse:collapse;width:100%}
+#v-embeddings th,#v-embeddings td{border-bottom:1px solid var(--line);padding:4px;text-align:left;vertical-align:top}
