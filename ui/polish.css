@@ -582,3 +582,24 @@ html[data-ui-theme] #thread .tc-pre { padding-left:4px; padding-right:4px; }
 html[data-ui-theme] #thread details.rs summary { gap:4px; }
 html[data-ui-theme] #thread details.rs summary::before { margin-left:0; margin-right:0; }
 html[data-ui-theme] #thread details.rs .rb { margin-left:0; padding-left:4px; padding-right:4px; }
+
+/* File tree density: rows were 18-27px by theme (--th-row-h) with a
+   28px min-height ellipsis; folder and its files read as spaced apart.
+   One compact 16px row for files and folders alike, no vertical
+   padding/margin between rows or under a folder. */
+html[data-ui-theme] #wsp-tree { padding-top:0; padding-bottom:0; }
+html[data-ui-theme] #wsp-tree .tr {
+  height:16px !important; min-height:16px !important;
+  padding-top:0 !important; padding-bottom:0 !important;
+  margin-top:0 !important; margin-bottom:0 !important;
+  line-height:1.15; font-size:12px;
+}
+html[data-ui-theme] #wsp-tree .tr .tr-more {
+  min-height:0; height:16px; padding-top:0; padding-bottom:0;
+}
+html[data-ui-theme] #wsp-tree .tr .fi { width:14px; height:14px; }
+html[data-ui-theme] #wsp-tree .tr .fi svg { width:12px; height:12px; }
+@media (max-width:860px) {
+  html[data-ui-theme] #wsp-tree .tr { height:20px !important; min-height:20px !important; }
+  html[data-ui-theme] #wsp-tree .tr .tr-more { height:20px; }
+}

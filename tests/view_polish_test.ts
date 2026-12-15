@@ -186,3 +186,10 @@ Deno.test("timeline indent consistent, max 4px per level", async () => {
     "chevron flush, no extra indent",
   );
 });
+
+Deno.test("file tree rows compact, folder/files no vertical gap", async () => {
+  const css = await Deno.readTextFile("ui/polish.css");
+  assert(/#wsp-tree \.tr \{[^}]*height:16px !important/.test(css), "16px rows");
+  assert(/#wsp-tree \.tr \{[^}]*margin-top:0 !important; margin-bottom:0 !important/.test(css), "no row margins");
+  assert(/#wsp-tree \.tr \.tr-more \{[^}]*min-height:0/.test(css), "ellipsis does not inflate row");
+});
