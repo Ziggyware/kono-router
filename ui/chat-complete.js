@@ -138,11 +138,8 @@ async function complete(resumeRunId = null) {
       repaint();
     };
     const resumeHealthProbe = async () => {
-      try {
-        const r = await req("/health?lite=1", { raw: true, signal: AbortSignal.timeout(10000) });
-        await r.body?.cancel().catch(() => {});
-        return r.ok;
-      } catch { return false; }
+      try { return Boolean(await globalThis.konoHealth({ force: true })); }
+      catch { return false; }
     };
     let res;
     if (resumeRunId && !continuing && typeof konoResumeFetch === "function") {
@@ -161,9 +158,15 @@ async function complete(resumeRunId = null) {
         res = await sendOnce();
       } catch (e) {
         if (controller.signal.aborted || sendTries >= 8 || continuing || m.tool_calls?.length) throw e;
-        const waitMs = Math.min(20000, 1000 * 2 ** sendTries + Math.random() * 500);
-        const diag = { purpose: sendPurpose, method: "POST", path: sendPath, status: 0, shape: "none", latencyMs: performance.now() - sendT0, attempt: sendTries + 1, maxAttempts: 8, nextInMs: waitMs, cause: "network", explanation: `connection failed before any response (${e?.message || "network error"}); generation never started, retrying send` };
-        k.diagHistory.push({ attempt: sendTries + 1, status: 0, shape: "none", latencyMs: diag.latencyMs, cause: "network" });
+        // Breaker fail-fast / Retry-After floors the wait: retrying
+        // sooner than the cooldown only re-fails locally or, worse,
+        // re-piles the edge that just 429'd.
+        const floorMs = e?.retryAfterSec ? Math.min(120000, e.retryAfterSec * 1000) : 0;
+        const waitMs = Math.max(floorMs, Math.min(20000, 1000 * 2 ** sendTries + Math.random() * 500));
+        const diag = e?.diag
+          ? { ...e.diag, attempt: sendTries + 1, maxAttempts: 8, nextInMs: waitMs, explanation: `${e.diag.explanation || e.message}; retrying send` }
+          : { purpose: sendPurpose, method: "POST", path: sendPath, status: 0, shape: "none", latencyMs: performance.now() - sendT0, attempt: sendTries + 1, maxAttempts: 8, nextInMs: waitMs, cause: "network", explanation: `connection failed before any response (${e?.message || "network error"}); generation never started, retrying send` };
+        k.diagHistory.push({ attempt: sendTries + 1, status: diag.status ?? 0, shape: diag.shape ?? "none", latencyMs: diag.latencyMs, cause: diag.cause ?? "network" });
         k.errorDiag = { ...diag, history: [...k.diagHistory] };
         progress(konoDescribeCall(diag));
         repaint();
@@ -171,6 +174,17 @@ async function complete(resumeRunId = null) {
         continue;
       }
       if (!TRANSIENT_HTTP.includes(res.status) || sendTries >= 8) break;
+      // Router-JSON transient status: the router answered. A
+      // providers-exhausted 502 / retryable:false must NOT be resent
+      // — each resend re-runs full dispatch against dead providers
+      // (the 502 storm). Only edge-shaped failures retry here.
+      if (!isHtmlResponse(res)) {
+        const peek = await res.clone().json().catch(() => null);
+        const code = peek?.error?.code || peek?.code || "";
+        const retryable = peek?.error?.retryable ?? peek?.retryable;
+        if (peek && (retryable === false || code === "PROVIDERS_EXHAUSTED" || peek?.exhausted === true || peek?.error?.exhausted === true)) break;
+        if (peek && res.status !== 429 && res.status !== 503) break; // router 500/502 JSON: surface, don't resend
+      }
       const retryAfterSec = Number(res.headers.get("retry-after"));
       // Edge 429 (HTML): hard backoff 60s+ and health-gate the retry —
       // hammering at 1/2/4/8/16s keeps the edge limiter hot.
@@ -188,7 +202,19 @@ async function complete(resumeRunId = null) {
       progress(konoDescribeCall(diag));
       repaint();
       await sleepAbort(waitMs);
-      if (edge429) { while (!(await resumeHealthProbe())) await sleepAbort(5000); }
+      if (edge429) {
+        // Bounded gate: probe wait grows 5s -> 30s, total cap 5 min,
+        // then the send loop's own attempt budget decides. The old
+        // unbounded 5s poll hammered health for as long as the host
+        // stayed down.
+        let probeWait = 5000;
+        const gateDeadline = performance.now() + 5 * 60 * 1000;
+        while (!(await resumeHealthProbe())) {
+          if (performance.now() >= gateDeadline) break;
+          await sleepAbort(probeWait);
+          probeWait = Math.min(30000, probeWait * 2);
+        }
+      }
     }
     activity.signalAt = performance.now();
     progress(stream ? 'Waiting for router updates' : 'Waiting for buffered response');

@@ -7,8 +7,8 @@
 // supplies the hooks an opaque sandbox lacks (fetch of workspace files,
 // storage, history, page links).
 const WSP_HOST = "https://ws.local/";
-const WSP_RUN = /\.(html?|m?js|jsx|tsx?|mts)$/i;
-const WSP_JS = /\.(m?js|jsx|tsx?|mts)$/i;
+const WSP_RUN = /\.(html?|m?js|cjs|jsx|tsx?|mts|cts)$/i;
+const WSP_JS = /\.(m?js|cjs|jsx|tsx?|mts|cts)$/i;
 const WSP_SPEC = /(\bimport\s*(?:[\w$*{}\s,]+?\s*from\s*)?|\bexport\s*(?:[\w$*{}\s,]+?\s*)?from\s*|\bimport\s*\(\s*)(["'])([^"'\n]+)\2/g;
 const wspDir = (p) => p.slice(0, p.lastIndexOf("/") + 1);
 const wspSig = (f) => `${f.bytes}:${f.mtime || ""}`;
@@ -59,7 +59,7 @@ function wspEntry() {
   const run = wsFiles.map((f) => f.path).filter((p) => WSP_RUN.test(p));
   if (wsp.entry && run.includes(wsp.entry)) return wsp.entry;
   const by = (re) => run.filter((p) => re.test(p)).sort((a, b) => a.split("/").length - b.split("/").length || a.length - b.length)[0];
-  return by(/(^|\/)index\.html?$/i) ?? by(/\.html?$/i) ?? by(/(^|\/)(main|index|app)\.(m?js|jsx|tsx?)$/i) ?? "";
+  return by(/(^|\/)index\.html?$/i) ?? by(/\.html?$/i) ?? by(/(^|\/)(main|index|app)\.(m?js|cjs|jsx|tsx?|mts)$/i) ?? "";
 }
 function wspRenderEntry() {
   const sel = $("#wsp-entry");
@@ -74,7 +74,7 @@ function wspRenderEntry() {
 // On failure it returns inert valid JS — raw TS/JSX in a module would only
 // raise a secondary browser SyntaxError that masks the real sucrase message.
 async function wspCompiled(path, f) {
-  if (!/\.(tsx?|jsx|mts)$/i.test(path)) return { code: f.content, error: null };
+  if (!/\.(tsx?|jsx|mts|cts)$/i.test(path)) return { code: f.content, error: null };
   if (!f.compiled || f.compiled.sig !== f.sig) {
     // Module JSX that never brings React into scope gets the automatic runtime
     // (react/jsx-runtime), so `return <div/>` works without `import React`.
@@ -84,6 +84,36 @@ async function wspCompiled(path, f) {
   }
   return f.compiled;
 }
+
+// Non-JS imports as modules (bundler parity): JSON -> default export
+// (+ named keys), CSS -> inject <style> + default export of the text,
+// SVG/MD/TXT -> default export of the text, binary assets -> default
+// export of a data URL, .cjs -> CommonJS shim. Pure: (path, content,
+// resolved css/dataUrl) -> module source, unit-tested headlessly.
+function wspModuleCode(path, content, extra = {}) {
+  const lower = path.toLowerCase();
+  if (lower.endsWith(".json")) {
+    let data;
+    try { data = JSON.parse(content); } catch (e) { return { code: "", error: `${path}: invalid JSON (${e.message})` }; }
+    const named = data && typeof data === "object" && !Array.isArray(data)
+      ? Object.keys(data).filter((k) => /^[A-Za-z_$][\w$]*$/.test(k))
+          .map((k) => `export const ${k} = __data[${JSON.stringify(k)}];`).join("\n")
+      : "";
+    return { code: `const __data = ${JSON.stringify(data)};\nexport default __data;\n${named}`, error: null };
+  }
+  if (lower.endsWith(".css")) {
+    const text = extra.cssText ?? content;
+    return { code: `const __css = ${JSON.stringify(text)};\nconst __el = document.createElement("style");\n__el.setAttribute("data-sbx", ${JSON.stringify(path)});\n__el.textContent = __css;\ndocument.head.appendChild(__el);\nexport default __css;`, error: null };
+  }
+  if (/\.(svg|md|markdown|txt|xml|csv)$/.test(lower))
+    return { code: `export default ${JSON.stringify(content)};`, error: null };
+  if (/\.(png|jpe?g|gif|webp|ico|bmp|avif|woff2?|ttf|otf|mp3|wav|ogg|mp4|webm)$/.test(lower))
+    return { code: `export default ${JSON.stringify(extra.dataUrl ?? "")};`, error: null };
+  if (lower.endsWith(".cjs"))
+    return { code: `const module = { exports: {} };\nconst exports = module.exports;\n${content}\nexport default module.exports;`, error: null };
+  return null; // plain JS/TS: caller transpiles/rewrites as before
+}
+const WSP_MODULE_ASSET = /\.(json|css|svg|md|markdown|txt|xml|csv|png|jpe?g|gif|webp|ico|bmp|avif|woff2?|ttf|otf|mp3|wav|ogg|mp4|webm)$/i;
 
 async function wspAssemble(page, opts = {}) {
   const F = opts.cache || wsp.cache;
@@ -106,7 +136,7 @@ async function wspAssemble(page, opts = {}) {
   const find = (p) => {
     if (p == null) return null;
     const base = p.replace(/\/$/, "");
-    for (const c of [p, ...[".js", ".ts", ".tsx", ".jsx", ".mjs"].map((x) => base + x), ...["js", "ts", "tsx", "jsx"].map((x) => `${base}/index.${x}`)]) if (F.has(c)) return c;
+    for (const c of [p, ...[".js", ".ts", ".tsx", ".jsx", ".mjs", ".cjs", ".mts", ".json", ".css"].map((x) => base + x), ...["js", "ts", "tsx", "jsx", "mjs", "cjs"].map((x) => `${base}/index.${x}`)]) if (F.has(c)) return c;
     return null;
   };
   const bare = new Set();
@@ -115,12 +145,6 @@ async function wspAssemble(page, opts = {}) {
     if (!/^[a-z][\w+.-]*:/i.test(spec)) bare.add(spec);
     return all;
   });
-  const imports = {};
-  for (const [p, f] of F) {
-    if (!WSP_JS.test(p) || f.binary) continue;
-    const code = rewrite((await transpiled(p, f)).code, p);
-    imports[WSP_HOST + p] = `data:text/javascript;base64,${b64utf8(code + `\n//# sourceURL=${WSP_HOST}${p}`)}`;
-  }
   const asset = (ref, from) => { const hit = find(resolve(ref, from)); const f = hit && F.get(hit); return f ? wspDataUrl(f) : null; };
   const css = (path, seen = new Set()) => {
     if (seen.has(path)) return "";
@@ -131,6 +155,21 @@ async function wspAssemble(page, opts = {}) {
       .replace(/@import\s+(?:url\()?\s*["']?([^"')\s;]+)["']?\s*\)?\s*;/gi, (all, ref) => { const hit = find(resolve(ref, path)); return hit ? css(hit, seen) : all; })
       .replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/gi, (all, q, ref) => { const u = asset(ref, path); return u ? `url("${u}")` : all; });
   };
+
+  const imports = {};
+  for (const [p, f] of F) {
+    if (WSP_JS.test(p) && !f.binary) {
+      const raw = (await transpiled(p, f)).code;
+      const wrapped = p.toLowerCase().endsWith(".cjs") ? wspModuleCode(p, raw).code : raw;
+      const code = rewrite(wrapped, p);
+      imports[WSP_HOST + p] = `data:text/javascript;base64,${b64utf8(code + `\n//# sourceURL=${WSP_HOST}${p}`)}`;
+    } else if (WSP_MODULE_ASSET.test(p)) {
+      const m = wspModuleCode(p, f.binary ? "" : f.content,
+        { cssText: p.toLowerCase().endsWith(".css") ? css(p) : undefined, dataUrl: wspDataUrl(f) });
+      if (m?.error) emit({ level: "error", kind: "module", text: m.error, loc: { path: p, line: 1, col: 1 } });
+      if (m) imports[WSP_HOST + p] = `data:text/javascript;base64,${b64utf8(m.code + `\n//# sourceURL=${WSP_HOST}${p}`)}`;
+    }
+  }
 
   let html;
   if (/\.html?$/i.test(page)) html = F.get(page)?.content ?? "";

@@ -59,15 +59,17 @@ test("conversations: PUT then GET current round-trips identical messages", async
   assertEq(got.messages, MESSAGES, "GET current messages identical");
 });
 
-test("conversations: a different session sees 404 current and an empty library", async () => {
+test("conversations: a different session sees empty current (200) and an empty library", async () => {
   const a = session();
   const b = session();
   await app.fetch(req("PUT", "/v1/conversations/current", a, { saved: 1, messages: MESSAGES }));
   await app.fetch(req("POST", "/v1/conversations", a, { title: "t", saved: 1, messages: MESSAGES }));
 
   const get = await app.fetch(req("GET", "/v1/conversations/current", b));
-  assertEq(get.status, 404, "foreign session current status");
-  assertEq((await get.json()).error, "not_found", "foreign session current error");
+  assertEq(get.status, 200, "foreign session current status (empty slot is not an error)");
+  const empty = await get.json();
+  assertEq(empty.saved, 0, "foreign session current saved");
+  assertEq(empty.messages, [], "foreign session current messages");
 
   const list = await app.fetch(req("GET", "/v1/conversations", b));
   assertEq(list.status, 200, "foreign session list status");

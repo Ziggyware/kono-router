@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="/ui/themes-pastel.css">
 <link rel="stylesheet" href="/ui/editor-tokens.css">
 <link rel="stylesheet" href="/ui/align.css">
+<link rel="stylesheet" href="/ui/command-palette.css">
 <link rel="stylesheet" href="/ui/polish.css">
 </head>
 <body>
@@ -260,7 +261,6 @@
             <div id="wsp-kit-body"></div>
           </div>
         </section>
-        <button type="button" class="wsp-ready-fab" id="wsp-ready-fab" hidden></button>
       </div>
       <nav class="wsp-dock" id="wsp-dock" role="tablist" aria-label="Workspace panels">
         <button type="button" role="tab" data-wtab="chat" aria-selected="false"><svg aria-hidden="true"><use href="#i-chat"/></svg><span>Agent</span><i class="wd-badge" id="wdb-chat" hidden></i></button>
@@ -329,7 +329,7 @@
           </div>
         </details>
         <details id="tp-admin"><summary>Admin password</summary>
-          <div style="display:grid;gap:10px;padding:12px">
+          <form data-submit-click="#tp-admin-save" autocomplete="off" style="display:grid;gap:10px;padding:12px">
             <p class="dim" id="tp-admin-note" style="margin:0">Checking admin configuration…</p>
             <label id="tp-admin-current-row" hidden>Current admin password
               <input id="tp-admin-current" type="password" autocomplete="current-password" style="width:100%" aria-label="Current admin password">
@@ -342,7 +342,7 @@
               <span class="dim grow" id="tp-admin-stat" role="status"></span>
             </div>
             <p class="dim" style="margin:0">The saved password is stored hashed on the server and unlocks admin actions here (disable/enable, forge, evolution, traces). If <code>ADMIN_SECRET</code> is set in the server environment it keeps working too and takes precedence for recovery — change that one in your hosting environment. Saving also stores the new password in this browser's connection settings.</p>
-          </div>
+          </form>
         </details>
         <details id="tp-forge"><summary>Forge a tool</summary>
 <div class="examples-card" id="forge-card" style="margin-bottom:12px">
@@ -785,6 +785,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           <div class="setgroup-h"><svg aria-hidden="true"><use href="#i-plug"/></svg>
             <div><b>Connection</b><small>Router URL, API key and admin secret</small></div>
           </div>
+          <form data-submit-click="#set-csave" autocomplete="off">
           <div class="setrow">
             <div><div class="lbl">Router URL</div><div class="dim">Public endpoint of your router</div></div>
             <div class="field"><input id="set-curl" autocomplete="url" aria-label="Router URL" placeholder="https://kono-router.onrender.com"></div>
@@ -798,9 +799,10 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
             <div class="field"><input id="set-cadm" type="password" autocomplete="off" aria-label="Admin secret"></div>
           </div>
           <div class="row" style="gap:8px">
-            <button class="btn q" id="set-csave">Save &amp; test</button>
+            <button type="button" class="btn q" id="set-csave">Save &amp; test</button>
             <span id="set-cstat" class="dim grow"></span>
           </div>
+          </form>
         </div>
 
         <section class="setgroup" id="settings-environment" aria-labelledby="environment-title">
@@ -919,7 +921,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 
 <div id="pal" hidden role="dialog" aria-label="Command palette">
   <div class="p">
-    <div class="pq"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="palq" aria-label="Command" autocomplete="off" placeholder="Search views and commands…"><button class="icon-btn" id="palx" aria-label="Close"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
+    <div class="pq"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="palq" aria-label="Command" autocomplete="off" placeholder="Search commands and files…"><button class="icon-btn" id="palx" aria-label="Close"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
     <ul id="pall" role="listbox"></ul>
     <div class="phint"><span><kbd>&uarr;</kbd> <kbd>&darr;</kbd> navigate</span><span><kbd>&crarr;</kbd> run</span><span><kbd>esc</kbd> close</span></div>
   </div>
@@ -953,7 +955,11 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <dialog id="dkeys" aria-label="Keyboard shortcuts">
   <h2 style="margin:0;padding:20px 20px 8px;font:600 15px/1.2 var(--sans)">Keyboard shortcuts</h2>
   <div class="keys">
-    <div><span>Command palette</span><span><kbd>&#8984;</kbd><kbd>K</kbd></span></div>
+    <div><span>Find popup (commands + files)</span><span><kbd>&#8984;</kbd><kbd>K</kbd></span></div>
+    <div><span>Command palette</span><span><kbd>&#8984;</kbd><kbd>&#8679;</kbd><kbd>P</kbd></span></div>
+    <div><span>Quick open file</span><span><kbd>&#8984;</kbd><kbd>P</kbd></span></div>
+    <div><span>Find in Files</span><span><kbd>&#8984;</kbd><kbd>&#8679;</kbd><kbd>F</kbd></span></div>
+    <div><span>Find in Chat</span><span><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>F</kbd></span></div>
     <div><span>This sheet</span><span><kbd>?</kbd></span></div>
     <div><span>Send message</span><span><kbd>&crarr;</kbd></span></div>
     <div><span>New line</span><span><kbd>&#8679;</kbd><kbd>&crarr;</kbd></span></div>
@@ -1140,7 +1146,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
       </div>
       <div>
         <div class="row" style="margin-bottom:6px"><span class="lbl">GitHub</span></div>
-        <div style="display:grid;gap:6px">
+        <form data-submit-only autocomplete="off" style="display:grid;gap:6px">
           <input id="gh-repo" class="tool-form-in" placeholder="owner/repo — e.g. Ziggyware/my-app" spellcheck="false" aria-label="GitHub repository">
           <div class="row" style="gap:6px">
             <input id="gh-branch" class="tool-form-in" placeholder="branch" value="main" list="gh-branch-list" spellcheck="false" style="max-width:160px" aria-label="GitHub branch">
@@ -1150,12 +1156,12 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           </div>
           <input id="gh-message" class="tool-form-in" value="Sync from kono workspace" aria-label="GitHub commit message">
           <div class="row" style="gap:8px">
-            <button class="btn q" id="gh-push">↑ Push files to GitHub</button>
-            <button class="btn q" id="gh-pull">↓ Pull files from GitHub</button>
+            <button type="button" class="btn q" id="gh-push">↑ Push files to GitHub</button>
+            <button type="button" class="btn q" id="gh-pull">↓ Pull files from GitHub</button>
             <span class="dim" id="gh-stat" style="font-size:11.5px"></span>
           </div>
           <div class="dim" style="font-size:11px">Push writes one commit per changed file using this message. Pull asks before replacing different local files.</div>
-        </div>
+        </form>
       </div>
       <div>
         <div class="row" style="margin-bottom:6px"><span class="lbl">Local development</span></div>
@@ -1240,6 +1246,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/timing-settings.js"></script>
 <script src="/ui/preferences.js"></script>
 <script src="/ui/error-diag.js"></script>
+<script src="/ui/circuit-breaker.js"></script>
 <script src="/ui/core.js"></script>
 <script src="/ui/health-client.js"></script>
 <script src="/ui/core-markdown.js"></script>
@@ -1344,6 +1351,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/cli-rails.js"></script>
 <script src="/ui/cli-meta.js"></script>
 <script src="/ui/cli-infobar.js"></script>
+<script src="/ui/command-palette.js"></script>
 <script src="/ui/boot.js"></script>
 </body>
 </html>

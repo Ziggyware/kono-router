@@ -229,12 +229,60 @@ function noteSaveState() {
     toast("chat could not be saved — local storage full and " + convSaveError, true);
   }
 }
+// Save PUTs are single-flight with one trailing latest copy, and a
+// transient failure (deploy 502/503, edge 429, network) backs off
+// 5s -> 60s instead of every saveConv re-PUTting into the outage —
+// that pile-up is part of what kept the edge limiter hot. The local
+// copy is always written first; a backed-off save retries once the
+// cooldown (or the circuit breaker's) elapses, latest copy wins.
+let convPutInflight = false;
+let convPutPending = null;   // newest copy waiting behind inflight/backoff
+let convPutFailures = 0;
+let convPutRetryTimer = 0;
+let convFlushAt = 0;         // visibilitychange + pagehide fire together
 async function putConv(copy, keepalive = false) {
+  if (!keepalive && (convPutInflight || convPutRetryTimer)) { convPutPending = copy; return; }
+  if (!keepalive) {
+    const waitMs = globalThis.konoBreaker?.waitMs() ?? 0;
+    if (waitMs > 0) { convPutPending = copy; scheduleConvRetry(waitMs); return; }
+    convPutInflight = true;
+  }
   try {
     const res = await fetch(apiBase() + "/v1/conversations/current", { method: "PUT", headers: headers(), body: JSON.stringify({ saved: copy.savedAt, messages: copy.messages }), ...(keepalive ? { keepalive: true } : {}) });
-    if (!res.ok) { const diag = konoResponseDiag("save conversation", "PUT", "/v1/conversations/current", res, { routerMessage: res.status === 413 ? "server request too large (5 MB limit)" : "" }); const e = new Error(konoDescribeCall(diag)); e.diag = diag; throw e; }
+    if (!res.ok) { const diag = konoResponseDiag("save conversation", "PUT", "/v1/conversations/current", res, { routerMessage: res.status === 413 ? "server request too large (5 MB limit)" : "" }); const e = new Error(konoDescribeCall(diag)); e.diag = diag; e.status = res.status; const ra = Number(res.headers?.get?.("retry-after")); if (ra > 0) e.retryAfterSec = ra; throw e; }
     convServerOk = true;
-  } catch (e) { convServerOk = false; convSaveError = netNote(e, apiBase() + "/v1/conversations/current", { purpose: "save conversation", method: "PUT", path: "/v1/conversations/current" }); noteSaveState(); }
+    convPutFailures = 0;
+    globalThis.konoBreaker?.noteSuccess();
+  } catch (e) {
+    convServerOk = false;
+    convSaveError = netNote(e, apiBase() + "/v1/conversations/current", { purpose: "save conversation", method: "PUT", path: "/v1/conversations/current" });
+    noteSaveState();
+    const transient = !e.status || [408, 425, 429, 500, 502, 503, 504].includes(e.status);
+    if (!keepalive && transient) {
+      convPutFailures++;
+      if (!convPutPending || convPutPending.savedAt < copy.savedAt) convPutPending = copy;
+      let backoff = Math.min(60000, 5000 * 2 ** (convPutFailures - 1));
+      if (e.status === 429) backoff = Math.max(backoff, 60000);
+      if (e.retryAfterSec) backoff = Math.max(backoff, Math.min(120000, e.retryAfterSec * 1000));
+      scheduleConvRetry(backoff);
+    }
+  } finally {
+    if (!keepalive) {
+      convPutInflight = false;
+      if (convPutPending && !convPutRetryTimer) {
+        const next = convPutPending; convPutPending = null;
+        if (next.savedAt > copy.savedAt) putConv(next);
+      }
+    }
+  }
+}
+function scheduleConvRetry(ms) {
+  if (convPutRetryTimer) return;
+  convPutRetryTimer = setTimeout(() => {
+    convPutRetryTimer = 0;
+    const next = convPutPending; convPutPending = null;
+    if (next) putConv(next);
+  }, ms);
 }
 function saveConv() {
   // Normalize the in-memory turn first: a conversation opened through a
@@ -253,6 +301,8 @@ function saveConv() {
 function flushConv() {
   restoreTimelines(conv.messages);
   const copy = persistedConv();
+  if (Date.now() - convFlushAt < 1500) return; // hidden + pagehide: one PUT
+  convFlushAt = Date.now();
   convLocalOk = store.set("chat", copy) || store.set("chat", persistedConv(true));
   if (!convLocalOk) noteSaveState();
   putConv(copy, true);

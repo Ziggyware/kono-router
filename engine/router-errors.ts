@@ -22,13 +22,28 @@ export function errorCauseFor(status: number, code = ""): string {
   if (status >= 500) return "router-error";
   return "rejected";
 }
-export function errorRetryableFor(status: number): boolean {
+export function errorRetryableFor(status: number, code = ""): boolean {
+  // Providers-exhausted 502: resending immediately re-runs full
+  // dispatch against the same dead providers — that resend loop was
+  // the client-visible 502 storm. Not retryable; retry_after says
+  // when a fresh attempt is worthwhile.
+  if (code === "PROVIDERS_EXHAUSTED") return false;
   return [408, 425, 429, 500, 502, 503, 504].includes(status);
+}
+/** Default retry_after (seconds) for router-generated transient
+ *  errors, so clients back off on the server's word instead of
+ *  guessing — and never hammer during a deploy/rate-limit window. */
+export function errorRetryAfterFor(status: number, code = ""): number | undefined {
+  if (code === "PROVIDERS_EXHAUSTED") return 30;
+  if (status === 429) return 60;
+  if (status === 503) return 15;
+  if (status === 502 || status === 504) return 10;
+  return undefined;
 }
 export function routerErrorBody(status: number, message: string, code = "", retryAfterSec?: number) {
   const cause = errorCauseFor(status, code);
-  const retryable = errorRetryableFor(status);
-  const retry_after = retryAfterSec && retryAfterSec > 0 ? retryAfterSec : undefined;
+  const retryable = errorRetryableFor(status, code);
+  const retry_after = retryAfterSec && retryAfterSec > 0 ? retryAfterSec : errorRetryAfterFor(status, code);
   return {
     error: { message, code: code || cause, cause, retryable, ...(retry_after ? { retry_after } : {}) },
     code: code || cause, cause, retryable, ...(retry_after ? { retry_after } : {}),
@@ -58,6 +73,7 @@ export async function routerErrorMiddleware(c: Context, next: Next): Promise<voi
       const merged = { ...body, ...shaped, error: { ...(err ?? {}), ...shaped.error } };
       const headers = new Headers(res.headers);
       headers.delete("content-length");
+      if (shaped.retry_after && !headers.has("retry-after")) headers.set("retry-after", String(shaped.retry_after));
       c.res = new Response(JSON.stringify(merged), { status: res.status, headers });
       return;
     }
@@ -71,6 +87,7 @@ export async function routerErrorMiddleware(c: Context, next: Next): Promise<voi
   headers.set("content-type", "application/json; charset=utf-8");
   headers.delete("content-length");
   headers.delete("content-encoding");
-  c.res = new Response(JSON.stringify(routerErrorBody(res.status, message, "", retryAfterSec)),
-    { status: res.status, headers });
+  const shaped = routerErrorBody(res.status, message, "", retryAfterSec);
+  if (shaped.retry_after && !headers.has("retry-after")) headers.set("retry-after", String(shaped.retry_after));
+  c.res = new Response(JSON.stringify(shaped), { status: res.status, headers });
 }

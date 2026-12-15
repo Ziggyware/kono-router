@@ -10,16 +10,23 @@
 //   - backoff: failures back off 5s -> 10s -> 20s -> ... -> 120s cap;
 //     callers get the last good payload (or the error if none yet)
 //   - hidden: no fetch while the tab is hidden (cached or null);
-//     explicit force (save-test / resume gate) always fetches
+//     explicit force (save-test / resume gate) probes, but still
+//     dedupes in flight, respects a 2s minimum interval between
+//     attempts, and honors failure backoff / Retry-After / edge 429
+//     (60s floor) — force is not a hammer
+//   - breaker: results feed ui/circuit-breaker.js, so a lite-health
+//     success reopens traffic and a failure extends the cooldown
 // Lite only: this client never requests the full /health payload.
 function konoHealthClient(fetchFn, nowFn, isHiddenFn) {
-  const doFetch = fetchFn ?? ((url) => fetch(url));
+  const doFetch = fetchFn ?? ((url) =>
+    fetch((typeof apiBase === "function" ? apiBase() : "") + url));
   const now = nowFn ?? (() => Date.now());
   const isHidden = isHiddenFn ?? (() => typeof document !== "undefined" && document.hidden);
   let cache = null; // { at, data }
   let inflight = null;
   let failures = 0;
   let nextAllowedAt = 0;
+  let lastAttemptAt = -Infinity;
   let lastError = null;
 
   async function konoHealth({ maxAgeMs = 20000, force = false } = {}) {
@@ -27,26 +34,45 @@ function konoHealthClient(fetchFn, nowFn, isHiddenFn) {
     if (!force) {
       if (cache && t - cache.at < maxAgeMs) return cache.data;
       if (isHidden()) return cache?.data ?? null;
-      if (t < nextAllowedAt) {
-        if (cache) return cache.data;
-        throw lastError ?? new Error("health backoff");
-      }
     }
     if (inflight) return inflight;
+    // Backoff binds force too: during a deploy/429, resume gates and
+    // save tests polling force must not become a health hammer.
+    // A 2s floor between attempts applies even after success.
+    const floorAt = Math.max(nextAllowedAt, lastAttemptAt + 2000);
+    if (t < floorAt) {
+      if (cache && t - cache.at < Math.max(maxAgeMs, 60000)) return cache.data;
+      if (!force && cache) return cache.data;
+      if (lastError && t < nextAllowedAt) throw lastError;
+      if (cache) return cache.data;
+    }
+    lastAttemptAt = t;
     inflight = (async () => {
       try {
         const res = await doFetch("/health?lite=1");
-        if (res && res.ok === false) throw new Error(`health ${res.status}`);
+        if (res && res.ok === false) {
+          const e = new Error(`health ${res.status}`);
+          e.status = res.status;
+          const ra = Number(res.headers?.get?.("retry-after"));
+          if (Number.isFinite(ra) && ra > 0) e.retryAfterSec = ra;
+          throw e;
+        }
         const data = await res.json();
         cache = { at: now(), data };
         failures = 0;
         nextAllowedAt = 0;
         lastError = null;
+        globalThis.konoBreaker?.noteSuccess();
         return data;
       } catch (e) {
         failures++;
         lastError = e;
-        nextAllowedAt = now() + Math.min(120000, 5000 * 2 ** (failures - 1));
+        let backoff = Math.min(120000, 5000 * 2 ** (failures - 1));
+        if (e?.status === 429) backoff = Math.max(backoff, 60000);
+        if (e?.retryAfterSec) backoff = Math.max(backoff, Math.min(120000, e.retryAfterSec * 1000));
+        nextAllowedAt = now() + backoff;
+        if (!e?.status || [408, 425, 429, 500, 502, 503, 504].includes(e.status))
+          globalThis.konoBreaker?.noteFailure({ status: e?.status ?? 0, retryAfterSec: e?.retryAfterSec ?? 0 });
         if (cache && !force) return cache.data;
         throw e;
       } finally {

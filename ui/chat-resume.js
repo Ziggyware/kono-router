@@ -150,11 +150,18 @@ async function konoResumeFetch(opts) {
     diag.history = [...history];
     const retryAfterSec = res ? Number(res.headers?.get?.("retry-after")) : NaN;
     if (res) await res.body?.cancel().catch(() => {});
-    const waitMs = cause === "claimed"
-      ? 0
+    // Claimed (409 run_claimed): first retry immediate (the cut
+    // connection usually releases at once), then growing — a flat
+    // 0ms wait spun hot against a run that stayed claimed.
+    const claimedWait = Math.max(
+      [0, 1000, 2000, 5000, 10000][Math.min(attempt - 1, 4)],
+      Number.isFinite(retryAfterSec) && retryAfterSec > 0 ? Math.min(120000, retryAfterSec * 1000) : 0);
+    const sendFloor = sendError?.retryAfterSec ? Math.min(120000, sendError.retryAfterSec * 1000) : 0;
+    const waitMs = Math.max(sendFloor, cause === "claimed"
+      ? claimedWait
       : cause === "rate-limit"
       ? Math.max(60000, konoResumeBackoffMs(attempt - 1, retryAfterSec, rand)) // edge 429: hard backoff
-      : konoResumeBackoffMs(attempt - 1, retryAfterSec, rand);
+      : konoResumeBackoffMs(attempt - 1, retryAfterSec, rand));
     const hostDown = cause === "host-restart" || cause === "rate-limit";
     // Park check uses effective elapsed (host-down waits excluded,
     // capped): a flapping host gets up to 2x window, never infinity.

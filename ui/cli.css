@@ -406,9 +406,7 @@ input[type="checkbox"], input[type="radio"] { width:auto !important; height:auto
 .wsp-repl { flex:0 0 34px; height:34px; box-sizing:border-box; }
 #wsp-dock { flex:0 0 28px; height:28px; box-sizing:border-box; overflow:hidden; }
 #wsp-dock button { height:27px !important; box-sizing:border-box; }
-#wsp .wsp-ready-fab { bottom:calc(28px + 34px + 10px) !important; }
 @media (max-width:899px) {
-  #wsp .wsp-ready-fab { bottom:calc(58px + env(safe-area-inset-bottom) + 10px) !important; }
   .wsp-repl { flex-basis:50px; height:50px; }
 }
 

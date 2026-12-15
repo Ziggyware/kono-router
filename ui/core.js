@@ -137,7 +137,22 @@ const serverCacheNoted = new Set();
 // parsed JSON must satisfy, else wrong-shape. opts.onRetry(diag):
 // progress hook fired before each GET retry wait, diag carries
 // attempt/maxAttempts/nextInMs for the descriptor.
-async function req(path, { method = "GET", admin = false, body, signal, raw = false, strict = false, timeout = true, purpose, expect, onRetry, retry = true } = {}) {
+// In-flight GET dedupe: identical concurrent GETs (boot fan-out,
+// pollers landing together) join ONE network request instead of
+// each running its own retry schedule against a restarting host.
+const reqInflightGets = new Map();
+async function req(path, opts = {}) {
+  const dedupe = (opts.method ?? "GET") === "GET" && !opts.raw && !opts.signal && !opts.strict;
+  if (!dedupe) return reqOnce(path, opts);
+  const key = `${opts.admin ? "a" : ""} ${path}`;
+  const hit = reqInflightGets.get(key);
+  if (hit) return hit.then((d) => (d && typeof d === "object" ? structuredClone(d) : d));
+  const run = reqOnce(path, opts);
+  reqInflightGets.set(key, run);
+  run.catch(() => {}).finally(() => { if (reqInflightGets.get(key) === run) reqInflightGets.delete(key); });
+  return run;
+}
+async function reqOnce(path, { method = "GET", admin = false, body, signal, raw = false, strict = false, timeout = true, purpose, expect, onRetry, retry = true } = {}) {
   // strict (Connection settings' test) always probes the configured URL as-is,
   // even when a fallback is armed for normal traffic.
   const base = strict ? creds().url : apiBase();
@@ -146,6 +161,39 @@ async function req(path, { method = "GET", admin = false, body, signal, raw = fa
   const payload = body === undefined ? undefined : JSON.stringify(body); // outside the try: a circular body is a bug, not a network failure
   const diagPath = konoSafePath(path);
   const diagBase = { purpose: purpose || konoPurposeFor(method, diagPath), method, path: diagPath, host: hostOf(url) };
+  // Circuit breaker (ui/circuit-breaker.js): while the host is known
+  // down (deploy restart / edge 429) fail fast locally — no request
+  // is sent — carrying retryAfterSec so caller loops wait out the
+  // cooldown instead of piling onto the edge. Exempt: strict probes
+  // (connection test), absolute URLs (other hosts), lite health
+  // (the recovery probe; its result still feeds the breaker below).
+  const breaker = globalThis.konoBreaker;
+  const breakerExempt = strict || abs || diagPath.startsWith("/health");
+  let breakerProbe = false;
+  if (breaker && !breakerExempt) {
+    const gate = breaker.acquire();
+    if (!gate.ok) {
+      const waitSec = Math.max(1, Math.ceil(gate.waitMs / 1000));
+      const diag = { ...diagBase, status: gate.status, shape: "none", cause: gate.cause || "host-restart",
+        retryAfterSec: waitSec,
+        explanation: gate.cause === "rate-limit"
+          ? `host edge rate-limited earlier requests — backing off, no request sent; retry in ${waitSec}s`
+          : `host restarting/unreachable — backing off, no request sent; retry in ${waitSec}s` };
+      const e = diagError(diag, gate.cause === "rate-limit" ? "rate-limit" : gate.cause === "network" ? "network" : "host-restart");
+      e.breakerOpen = true;
+      throw e;
+    }
+    breakerProbe = gate.probe;
+  }
+  // Verdicts: router JSON (any status) or a non-transient answer
+  // proves the host is up; network failure, HTML 502/503/504 and
+  // any 429 are host-down and (re)open the breaker.
+  const breakerVerdict = (status, shape, retryAfterSec) => {
+    if (!breaker || abs) return;
+    if (status === 429 || (shape === "html" && [502, 503, 504].includes(status)))
+      breaker.noteFailure({ status, retryAfterSec });
+    else breaker.noteSuccess();
+  };
   if (timeout) {
     // Generic requests share the server run wall budget
     // (KONO_RUN_WALL_BUDGET_MS, 1800s by default): the browser must not
@@ -183,10 +231,11 @@ async function req(path, { method = "GET", admin = false, body, signal, raw = fa
       if (isNetFail(err) && !strict && !abs && base !== ORIGIN) {
         const first = forceOriginFor !== creds().url; // concurrent boot requests all land here — toast once
         forceOriginFor = creds().url;
-        const out = await req(path, { method, admin, body, signal, raw, timeout, purpose, expect, onRetry, retry });
+        const out = await reqOnce(path, { method, admin, body, signal, raw, timeout, purpose, expect, onRetry, retry });
         if (first) toast(`Router URL ${hostOf(base)} unreachable — using ${ORIGIN} instead`);
         return out;
       }
+      if (isNetFail(err) && breaker && !abs) breaker.noteFailure({ status: 0 });
       throw isNetFail(err)
         ? netErr(err, url, { ...diagBase, headersPresent, latencyMs: performance.now() - t0, attempt: attempt + 1, maxAttempts, history })
         : err;
@@ -196,7 +245,11 @@ async function req(path, { method = "GET", admin = false, body, signal, raw = fa
       serverCacheNoted.add(diagPath);
       toast(`server cache disabled for ${method} ${diagPath} — ${res.headers.get("x-kono-cache-error") || "cache error"} (key ${res.headers.get("x-kono-cache-key") || "?"}); served without cache`, true);
     }
-    if (raw) return res;
+    if (raw) {
+      breakerVerdict(res.status, isHtmlResponse(res) ? "html" : "json",
+        Number(res.headers?.get?.("retry-after")) || 0);
+      return res;
+    }
     // Read bytes, not text: shape classification (html / truncated /
     // empty / gzip-mislabeled) needs the first bytes, and a gzip body
     // served without Content-Encoding — the tools unreadable-200 —
@@ -220,6 +273,7 @@ async function req(path, { method = "GET", admin = false, body, signal, raw = fa
     }
     const diag = { ...diagBase, headersPresent, status: res.status, shape, first,
       bytes: bytes.length, contentType, latencyMs, attempt: attempt + 1, maxAttempts, history };
+    breakerVerdict(res.status, shape, Number(res.headers?.get?.("retry-after")) || 0);
     if (res.status === 204) return null;
     let data;
     try { data = JSON.parse(konoDecodeUtf8(bytes).replace(/^\uFEFF/, "")); }
@@ -250,13 +304,20 @@ async function req(path, { method = "GET", admin = false, body, signal, raw = fa
     }
     return data;
   } catch (err) {
-    if (signal?.aborted) throw signal.reason ?? err;
+    if (signal?.aborted) { if (breakerProbe) breaker?.releaseProbe(); throw signal.reason ?? err; }
     if (err?.diag && method === "GET" && ["gzip-mislabeled", "empty-body", "truncated", "wrong-shape"].includes(err.diag.cause))
       disableClientCache(err.diag);
     if (err?.diag) history.push({ attempt: attempt + 1, status: err.diag.status, shape: err.diag.shape,
       bytes: err.diag.bytes, latencyMs: err.diag.latencyMs, cause: err.diag.cause || err.kind });
     if (retryableGet && attempt < GET_RETRY_BACKOFF_MS.length && isTransientHostErr(err)) {
-      const waitMs = Math.max(GET_RETRY_BACKOFF_MS[attempt], Math.min(30000, (err.retryAfterSec || 0) * 1000));
+      // The failure just (re)opened the breaker: never retry sooner
+      // than its cooldown, and if the cooldown is long stop here —
+      // the next poll/user action retries after it, instead of every
+      // concurrent GET waking together and re-piling the edge.
+      const cooldownMs = breaker && !breakerExempt ? breaker.waitMs() : 0;
+      if (cooldownMs > 15000) { if (err.diag) { err.diag.history = history; err.message = konoDescribeCall(err.diag); } throw err; }
+      const jittered = GET_RETRY_BACKOFF_MS[attempt] * (0.75 + Math.random() * 0.5);
+      const waitMs = Math.max(jittered, cooldownMs, Math.min(30000, (err.retryAfterSec || 0) * 1000));
       if (onRetry && err.diag) onRetry({ ...err.diag, nextInMs: waitMs, history: [...history] });
       await sleepBrief(waitMs);
       continue;

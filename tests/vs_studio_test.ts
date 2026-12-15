@@ -72,7 +72,7 @@ Deno.test("controls wrap/reflow instead of vanishing on resize", async () => {
     ".wsp-subbar",
     "overflow:visible !important",
     "#wsp-kit-btn { display:inline-flex !important; }",
-    "#wsp-layout, #wsp-vp { display:flex !important; }",
+    "#wsp-layout { display:flex !important; }",
     "#nav { display:flex !important; }",
     ".composer .btxt { display:inline !important; }",
     "#wsp-tabs button { flex:none; }",

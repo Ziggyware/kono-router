@@ -145,7 +145,10 @@ export function registerConversations() {
     const owner = await ownerKey(c);
     if (!owner) return json(400, { error: "missing_session" });
     const stored = await readConversation([CONV_KEY, owner, "current"]);
-    if (!stored) return json(404, { error: "not_found" });
+    // Empty slot is a normal state (fresh session), not an error:
+    // 200 {saved:0,messages:[]} keeps a console 404 — and any client
+    // error/retry path keyed on it — out of every first boot.
+    if (!stored) return json(200, { saved: 0, messages: [] });
     return json(200, { saved: stored.saved, messages: stored.messages });
   });
 

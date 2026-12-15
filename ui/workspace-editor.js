@@ -134,7 +134,7 @@ function wspInspect() {
 // preview. The preview only builds (and its app only runs) while showing.
 // Editor/preview layout: "tab" (one at a time), "vertical" (side by side),
 // "horizontal" (stacked) — a configurable split panel.
-function wspPaneMode() { return wspIsMobile() ? "tab" : ($("#wsp-layout")?.value || "tab"); }
+function wspPaneMode() { return $("#wsp-layout")?.value || "tab"; } // split works at every width
 function wspPanes() {
   const mode = wspPaneMode();
   const main = $("#wsp-panes")?.parentElement;
@@ -143,7 +143,7 @@ function wspPanes() {
     main.classList.toggle("mode-horizontal", mode === "horizontal");
   }
   const split = mode !== "tab";
-  const mobileCode = wspIsMobile() && wsp.mtab === "code";
+  const mobileCode = !split && wspIsMobile() && wsp.mtab === "code";
   if (!wsp.editing && wsp.tab !== "preview" && !mobileCode) { wsp.tab = "preview"; queueMicrotask(wspBuild); }
   const pv = mobileCode ? false : (!split && wsp.tab === "preview");
   $("#wsp-ed").hidden = mobileCode ? false : (split ? !wsp.editing : pv);
@@ -172,7 +172,7 @@ function wspTab(t) {
   const was = wsp.tab;
   wsp.tab = t;
   wspPanes();
-  if (t === "preview") { wspBuild(); return; }
+  if (t === "preview") { wspBuild(); requestAnimationFrame(() => wspLayout()); return; }
   if (t === was) return;
   else if ($("#wsp-view")?.hidden) $("#wsp-frame").srcdoc = ""; // split mode keeps the preview live
 }
@@ -180,9 +180,13 @@ function wspCloseFile() {
   wspGuard(() => { wsp.editing = null; wsp.dirty = false; wsp.buffer = null; wsp.stale = null; wspTab("preview"); wspInspect(); });
 }
 function wspChoosePane(tab) {
+  // Split layouts stay split: Code/Preview just focus that side.
   if (wspPaneMode() !== "tab") {
-    $("#wsp-layout").value = "tab";
-    $("#wsp-layout").dispatchEvent(new Event("change", { bubbles: true }));
+    wsp.tab = tab === "preview" ? "preview" : "edit";
+    wspPanes();
+    if (tab === "preview") { wspBuild(); requestAnimationFrame(() => wspLayout()); }
+    else $("#wi-ed")?.focus({ preventScroll: true });
+    return;
   }
   wspTab(tab);
 }
@@ -202,8 +206,16 @@ $("#wsp-tabs")?.addEventListener("keydown", (e) => {
 // Configurable split panel: tab / vertical / horizontal, persisted.
 $("#wsp-layout")?.addEventListener("change", () => {
   store.set("wsp.layout", wspPaneMode());
+  if (wspPaneMode() !== "tab") {
+    // Split needs both sides: open a file if none is open, and on phones
+    // land on a pane that hosts the split instead of Files/Tools.
+    if (!wsp.editing && typeof kitBestEditableFile === "function") {
+      const p = kitBestEditableFile(); if (p) wspEdit(p);
+    }
+    if (wspIsMobile() && !["code", "preview"].includes(wsp.mtab)) globalThis.wspKit?.tab?.("preview");
+  }
   wspPanes();
-  if (wspPreviewVisible()) wspBuild();
+  if (wspPreviewVisible()) { wspBuild(); requestAnimationFrame(() => wspLayout()); }
   else if ($("#wsp-view")?.hidden) $("#wsp-frame").srcdoc = "";
 });
 const savedLayout = store.get("wsp.layout");

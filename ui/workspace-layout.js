@@ -45,9 +45,10 @@ function wspLayout() {
     const vp = Number(wsp.vp) || 390;
     stage.dataset.vp = wsp.vp;
     stage.style.setProperty("--vp", vp + "px");
-    // A tablet/desktop viewport on a phone scales down whole, instead of clipping.
-    const avail = stage.clientWidth || innerWidth;
-    const scale = wspIsMobile() && vp > avail ? avail / vp : 1;
+    // A viewport wider than the stage scales down whole, instead of
+    // clamping to the pane (which made Tablet/Desktop look identical).
+    const avail = stage.clientWidth;
+    const scale = avail > 0 && vp > avail ? avail / vp : 1;
     if (scale < 1) { stage.dataset.scaled = "1"; stage.style.setProperty("--vp-scale", scale.toFixed(4)); }
     else { delete stage.dataset.scaled; stage.style.removeProperty("--vp-scale"); }
   }

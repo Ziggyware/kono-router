@@ -82,7 +82,12 @@
 #wsp-entry { flex: 1 1 auto; max-width: 260px; color: var(--fg); }
 .wsp-sub-btn { gap: 5px; }
 .wsp-sub-btn svg { width: 13px; height: 13px; }
-.wsp-devices { display: none !important; }
+.wsp-devices { display: inline-flex; align-items: stretch; gap: 0; border: 1px solid var(--line); }
+.wsp-devices button { border: 0; border-right: 1px solid var(--line); background: transparent; color: var(--dim); padding: 0 8px; font: 500 11px/1 var(--sans); cursor: pointer; min-height: 28px; }
+.wsp-devices button:last-child { border-right: 0; }
+.wsp-devices button:hover { color: var(--fg); }
+.wsp-devices button[aria-pressed="true"] { background: var(--acc-soft); color: var(--acc); }
+#wsp-vp { display: none !important; }
 
 /* ---------- files pane: search, recent chips, tree ---------- */
 .wsp-files-bar {
@@ -278,10 +283,11 @@
 .cl.repl-meta { color: var(--dim); font-style: italic; }
 
 /* ---------- preview: scaled viewport & element inspector ---------- */
-#wsp-stage[data-scaled="1"] { display: block; overflow: hidden; }
+#wsp-stage[data-scaled="1"] { display: block; overflow: hidden; position: relative; }
 #wsp-stage[data-scaled="1"] #wsp-frame {
+  position: absolute; top: 0; left: 50%;
   width: var(--vp); max-width: none; height: calc(100% / var(--vp-scale, 1));
-  transform: scale(var(--vp-scale, 1)); transform-origin: top left;
+  transform: translateX(-50%) scale(var(--vp-scale, 1)); transform-origin: top center;
 }
 #wsp-stage.inspecting { box-shadow: inset 0 0 0 2px var(--acc); }
 .wsp-inspect-card {
@@ -303,22 +309,6 @@
 .wic-text { margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: var(--bg-3); color: var(--fg); max-height: 54px; overflow: auto; font-size: 11.5px; }
 .wic-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
 .wic-acts .btn { min-height: 30px; padding: 4px 10px; font-size: 11px; display: inline-flex; align-items: center; gap: 5px; }
-
-/* ---------- floating "Preview ready" / "Fix errors" pill ---------- */
-.wsp-ready-fab {
-  position: absolute !important; left: 50%; bottom: 14px; transform: translateX(-50%);
-  z-index: 14; display: inline-flex !important; align-items: center; gap: 8px;
-  padding: 9px 15px !important; border: 1px solid var(--acc-line) !important; border-radius: 99px !important;
-  background: color-mix(in oklab, var(--bg) 88%, var(--acc) 12%) !important;
-  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-  color: var(--acc) !important; font: 600 12px/1 var(--sans) !important;
-  box-shadow: 0 12px 34px -10px rgba(0, 0, 0, .75), 0 0 0 4px color-mix(in oklab, var(--acc) 7%, transparent);
-  cursor: pointer; white-space: nowrap; animation: wsp-fab-in .28s cubic-bezier(.22, 1, .36, 1) both;
-}
-.wsp-ready-fab.err { color: #ffb4ab !important; border-color: color-mix(in oklab, var(--bad) 55%, transparent) !important; background: color-mix(in oklab, var(--bg) 88%, var(--bad) 12%) !important; }
-.wsp-ready-fab.warn { color: var(--warn, #e4b75e) !important; border-color: color-mix(in oklab, var(--warn, #e4b75e) 55%, transparent) !important; background: color-mix(in oklab, var(--bg) 88%, var(--warn, #e4b75e) 12%) !important; }
-.wsp-ready-fab svg { width: 14px; height: 14px; }
-@keyframes wsp-fab-in { from { opacity: 0; transform: translate(-50%, 10px) scale(.96); } }
 
 /* ---------- toolkit (desktop overlay + mobile tab) ---------- */
 .wsp-kit {
@@ -600,7 +590,7 @@
   #wsp-save-top { color: var(--acc) !important; }
 
   /* Preview sub-bar only on Preview */
-  #wsp:not([data-mtab="preview"]) #wsp-subbar { display: none !important; }
+  #wsp:not([data-mtab="preview"]):not([data-mtab="code"]) #wsp-subbar { display: none !important; }
   #wsp-subbar {
     flex: 0 0 46px; min-height: 46px; align-items: center; gap: 6px;
     padding: 5px max(10px, env(safe-area-inset-right)) 5px max(10px, env(safe-area-inset-left));
@@ -712,6 +702,17 @@
   #wsp[data-mtab="preview"] #wsp-view { display: flex !important; }
   #wsp:not([data-mtab="preview"]) #wsp-view { display: none !important; }
   #wsp:not([data-mtab="code"]):not([data-mtab="preview"]) #wsp-tabs { display: none; }
+  /* Split layouts at phone/tablet widths: both panes, real flex halves. */
+  .wsp-main.mode-vertical .wsp-panes { display: flex !important; flex-direction: row; }
+  .wsp-main.mode-horizontal .wsp-panes { display: flex !important; flex-direction: column; }
+  .wsp-main.mode-vertical #wsp-ed, .wsp-main.mode-vertical #wsp-view,
+  .wsp-main.mode-horizontal #wsp-ed, .wsp-main.mode-horizontal #wsp-view {
+    position: relative; inset: auto; flex: 1 1 0; min-width: 0; min-height: 0;
+    width: auto; height: auto; display: flex !important;
+  }
+  .wsp-main.mode-vertical #wsp-ed { border-right: 1px solid var(--line-2); }
+  .wsp-main.mode-horizontal #wsp-ed { border-bottom: 1px solid var(--line-2); }
+  .wsp-main.mode-vertical #wsp-tabs, .wsp-main.mode-horizontal #wsp-tabs { display: none !important; }
 
   #wsp-ed .wi-acts {
     flex: none; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none;
@@ -797,7 +798,6 @@
   .ko-form .btn { min-height: 44px; }
   .ko-foot .btn { min-height: 38px; font-size: 12px; }
 
-  .wsp-ready-fab { bottom: 12px; min-height: 42px; font-size: 12.5px !important; max-width: calc(100% - 24px); }
 
   /* --- Bottom Studio dock --- */
   #wsp-dock {
@@ -846,7 +846,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  #wsp, .wsp-ready-fab, .wsp-agent-chip.busy > i, .wd-badge.dot.pulse, .ws-empty-orb.pulse { animation: none !important; }
+  #wsp, .wsp-agent-chip.busy > i, .wd-badge.dot.pulse, .ws-empty-orb.pulse { animation: none !important; }
   #wsp-dock button svg { transition: none; }
 }
 /* Find options wrap on narrow editor panes; labels remain keyboard accessible. */

@@ -31,7 +31,13 @@ async function ping({ strict = false } = {}) {
   if (!strict && pingInflight) return pingInflight;
   const run = (async () => {
   try {
-    health = await req("/health?lite=1", { strict, purpose: "check router health", retry: false });
+    // Non-strict: the shared health client (dedupe/cache/backoff) —
+    // boot + 60s interval must not be a second health poller beside
+    // it. Strict (save & test) probes the configured URL via req.
+    health = strict
+      ? await req("/health?lite=1", { strict, purpose: "check router health", retry: false })
+      : await globalThis.konoHealth();
+    if (!health) throw new Error("health unavailable");
     pingAt = Date.now();
     const cacheOff = health.cache?.env_off ? " · cache off (env)"
       : health.cache?.global_disabled ? " · CACHE DISABLED (systemic)"
@@ -110,3 +116,16 @@ $("#csave").onclick = async (e) => {
     { url: $("#curl").value.trim(), key: $("#ckey").value.trim(), admin: $("#cadm").value.trim() });
 };
 
+
+// Password fields live in real <form>s (Chrome: "Password field is
+// not contained in a form"). These forms never navigate: submit is
+// prevented and routed to the existing save button (Enter in a key
+// field saves, as before) or, for data-submit-only, swallowed so
+// Enter in the GitHub token field can never trigger a push/pull.
+for (const form of $$("form[data-submit-click], form[data-submit-only]")) {
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const target = form.dataset.submitClick;
+    if (target) $(target)?.click();
+  });
+}

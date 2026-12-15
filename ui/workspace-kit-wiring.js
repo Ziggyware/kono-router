@@ -39,11 +39,6 @@ $("#wsp-kit-btn")?.addEventListener("click", () => {
 });
 $("#wsp-kit-x")?.addEventListener("click", () => { if (wspIsMobile()) kitTab("files", { user: true }); else kitOpen(false); });
 $("#ws-pill")?.addEventListener("click", () => openWorkspace(null, wspIsMobile() ? (liveWsFiles().length && wspEntry() && !chatCtl ? "preview" : "files") : undefined));
-$("#wsp-ready-fab")?.addEventListener("click", (e) => {
-  fabHide();
-  if (e.currentTarget.dataset.go === "fix") wspFix();
-  else kitTab("preview", { user: true });
-});
 
 $("#wsp-fq")?.addEventListener("input", (e) => { wsp.filter = e.target.value; wspRenderTree(); });
 $("#wsp-f-new")?.addEventListener("click", () => {

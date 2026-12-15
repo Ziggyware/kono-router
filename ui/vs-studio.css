@@ -273,7 +273,7 @@ header { height:auto !important; min-height:var(--nav,48px); row-gap:4px; }
 @media (max-width:899px) {
   /* Restore controls the mobile studio used to hide; they wrap instead. */
   #wsp-kit-btn { display:inline-flex !important; }
-  #wsp-layout, #wsp-vp { display:flex !important; }
+  #wsp-layout { display:flex !important; }
   #wsp-pop { display:flex !important; }
   #wsp-inspect-btn span { display:inline !important; }
   #wsp-stat { display:block !important; }

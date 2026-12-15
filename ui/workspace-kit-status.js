@@ -64,16 +64,12 @@ function kitSync() {
     pillTxt.textContent = chatCtl ? (kit.lastTool ? kit.lastTool.split(",")[0] : "Building…") : errors ? `${errors} error${errors > 1 ? "s" : ""}` : warnings ? `${warnings} warning${warnings > 1 ? "s" : ""}` : live.length ? `${live.length} file${live.length === 1 ? "" : "s"}` : "Workspace";
     pillN.hidden = true;
   }
-  if (wsp.open && !$("#wsp-ready-fab").hidden) fabShow();
 }
 
 function kitOnFiles() { kitSync(); }
 function kitOnTree() { kitRenderRecent(); kitSync(); }
 function kitOnConsole() { kitSync(); }
-function kitOnError() {
-  kitSync();
-  if (wsp.open && !kit.userSwitched && !["console", "code"].includes(wsp.mtab)) fabShow();
-}
+function kitOnError() { kitSync(); }
 function kitOnEditor() { kitSync(); }
 
 function kitRenderRecent() {
@@ -83,25 +79,6 @@ function kitRenderRecent() {
   if (!paths.length) { box.hidden = true; box.replaceChildren(); return; }
   box.hidden = false;
   box.innerHTML = `<span class="wr-lbl">changed</span>` + paths.map((p) => `<button type="button" class="wr-chip${wsp.editing === p ? " on" : ""}" data-recent="${esc(p)}" title="${esc(p)}">${kitFileIcon({ dir: false, name: p.split("/").pop(), path: p })}<span>${esc(p.split("/").pop())}</span></button>`).join("");
-}
-
-// Floating "Preview ready" / "Fix errors" pill after an agent build.
-function fabHide() { const f = $("#wsp-ready-fab"); if (f) f.hidden = true; }
-function fabShow() {
-  const f = $("#wsp-ready-fab");
-  if (!f || !wsp.open || ["preview", "console", "code"].includes(wsp.mtab)) { if (f) f.hidden = true; return; }
-  if (wspHasFindings()) {
-    f.dataset.go = "fix";
-    const errors = wspErrorCount(), warnings = wspWarningCount();
-    f.className = `wsp-ready-fab ${errors ? "err" : "warn"}`;
-    f.innerHTML = `${wsIcon(errors ? "bug" : "sparkles")}<span>${errors ? `${errors} error${errors > 1 ? "s" : ""}` : `${warnings} warning${warnings > 1 ? "s" : ""}`} · Review with AI</span>`;
-    f.hidden = false;
-  } else if (kit.ready && wspEntry() && !chatCtl) {
-    f.dataset.go = "preview";
-    f.className = "wsp-ready-fab";
-    f.innerHTML = `${wsIcon("play")}<span>Open live preview</span>${wsIcon("chev-r")}`;
-    f.hidden = false;
-  } else f.hidden = true;
 }
 
 // ---- 5. file-type icons & rich empty states ------------------------------------

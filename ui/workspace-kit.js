@@ -93,7 +93,6 @@ function kitOnSend(text, isBuilder = false, opts = {}) {
   kit.ready = false;
   kit.lastTool = "";
   kit.toolLog = [];
-  fabHide();
   if (kind) {
     // Phones open straight onto Files for any programming request; desktop
     // keeps the user's chosen split unless they opt into auto-open in Tools.
@@ -135,8 +134,7 @@ function kitOnTurnDone(k, _m, probePromise) {
       if (epoch !== chatGeneration) return;
       kit.ready = Boolean(wspEntry()) && !wspHasErrors();
       kitSync();
-      if (wsp.open && !kit.userSwitched && !["preview", "code"].includes(wsp.mtab)) fabShow();
-      else if (!wsp.open) haptic(12);
+      if (!wsp.open) haptic(12);
     });
   } else {
     kitSync();
@@ -147,7 +145,6 @@ function kitOnTurnDone(k, _m, probePromise) {
 function kitMinimize() {
   kit.dismissedEpoch = chatGeneration;
   kitSetInspect(false);
-  fabHide();
   wspShow(false);
   if (kit.histPushed && history.state?.wspMobile) {
     kit.popGuard = true;
@@ -198,7 +195,6 @@ async function kitMaybeRestoreMobile() {
 function kitOnRestored() { kitSync(); kitMaybeRestoreMobile(); }
 function kitOnSession() {
   kit.dismissedEpoch = -1; kit.userSwitched = false; kit.lastTool = ""; kit.toolLog = []; kit.ready = false;
-  fabHide();
   const fq = $("#wsp-fq"); if (fq) fq.value = "";
   if (!conv.messages.length && wsp.open && wspIsMobile()) wspShow(false);
   else kitSync();
@@ -211,7 +207,7 @@ function kitOnShow(on) {
     }
     if (!wsp.mtab) kitTab("files");
   }
-  if (!on) { kitSetInspect(false); fabHide(); }
+  if (!on) { kitSetInspect(false); }
   kitSync();
 }
 
@@ -257,7 +253,7 @@ function kitAgentPanel(show) {
 
 function kitTab(name, { user = false } = {}) {
   if (!WSP_TABS.includes(name)) return;
-  if (user) { kit.userSwitched = true; fabHide(); haptic(6); }
+  if (user) { kit.userSwitched = true; haptic(6); }
   wsp.mtab = name;
   $("#wsp").dataset.mtab = name;
   $("#v-chat").dataset.mtab = name;

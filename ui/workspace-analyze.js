@@ -121,7 +121,8 @@ async function wiWorkspaceFind(query, rawFilters, opts, active = () => true) {
   const unlisted = Number.isSafeInteger(listing.total_files) ? Math.max(0, listing.total_files - listing.files.length) : null;
   const warnings = [skipped ? `${skipped} file(s) skipped by 16 MB limit` : '', unavailable ? `${unavailable} file(s) unavailable` : '', unlisted === null ? 'listing completeness unknown' : unlisted ? `${unlisted} unlisted file(s)` : '', matchedLines > 300 ? 'first 300 matching lines shown' : ''].filter(Boolean);
   const summary = `Found ${matchedLines} matching line${matchedLines === 1 ? '' : 's'} in ${filesHit} file${filesHit === 1 ? '' : 's'} (searched ${searched}${warnings.length ? '; ' + warnings.join('; ') : ''}).`;
-  wiShowResults(`workspace find “${query}” — ${matchedLines} matching line${matchedLines === 1 ? '' : 's'} in ${filesHit} file${filesHit === 1 ? '' : 's'}${warnings.length ? ' · ' + warnings.join('; ') : ''}`, rows);
+  if (!opts?.quiet) wiShowResults(`workspace find “${query}” — ${matchedLines} matching line${matchedLines === 1 ? '' : 's'} in ${filesHit} file${filesHit === 1 ? '' : 's'}${warnings.length ? ' · ' + warnings.join('; ') : ''}`, rows);
+  opts?.onRows?.(rows, summary);
   return summary;
 }
 function wiWordAtCaret() {
