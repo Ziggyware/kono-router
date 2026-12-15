@@ -88,7 +88,6 @@ h1, h2, h3 { letter-spacing:-.01em; line-height:1.25; }
 /* Screenshot fixes 2 */
 .wsp-view, .wsp-view iframe { background:#0a0d0f !important; }
 #thread .msg { border-radius:0 !important; box-shadow:none !important; }
-#thread .msg [data-act="copy"], #thread .msg button { opacity:0; }
 #thread .msg:hover button { opacity:1; }
 /* Text view restored (was in removed stylesheet) */
 .text-view { position:relative; }
