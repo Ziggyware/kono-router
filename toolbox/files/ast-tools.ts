@@ -1,4 +1,5 @@
-import ts from "typescript";
+import type ts from "typescript";
+import { loadTs, tsSync } from "../ts-lazy.ts";
 import { matches, parse, publicSymbol, readSource } from "./ast-parse.ts";
 import { store } from "../store.ts";
 import type { Json, ToolSpec } from "../types.ts";
@@ -21,24 +22,24 @@ const MAX_REF_RESULTS = 200;
 function classify(id: ts.Identifier): string {
   const p = id.parent;
   if (
-    (ts.isFunctionDeclaration(p) || ts.isClassDeclaration(p) ||
-      ts.isInterfaceDeclaration(p) || ts.isTypeAliasDeclaration(p) ||
-      ts.isVariableDeclaration(p) || ts.isParameter(p) ||
-      ts.isMethodDeclaration(p)) && p.name === id
+    (tsSync().isFunctionDeclaration(p) || tsSync().isClassDeclaration(p) ||
+      tsSync().isInterfaceDeclaration(p) || tsSync().isTypeAliasDeclaration(p) ||
+      tsSync().isVariableDeclaration(p) || tsSync().isParameter(p) ||
+      tsSync().isMethodDeclaration(p)) && p.name === id
   ) return "declaration";
   if (
-    (ts.isImportSpecifier(p) || ts.isImportClause(p) ||
-      ts.isNamespaceImport(p) || ts.isImportEqualsDeclaration(p)) &&
+    (tsSync().isImportSpecifier(p) || tsSync().isImportClause(p) ||
+      tsSync().isNamespaceImport(p) || tsSync().isImportEqualsDeclaration(p)) &&
     p.name === id
   ) return "import";
-  if (ts.isCallExpression(p) && p.expression === id) return "call";
-  if (ts.isNewExpression(p) && p.expression === id) return "construct";
-  if (ts.isTypeReferenceNode(p) && p.typeName === id) return "type";
-  if (ts.isPropertyAccessExpression(p) && p.name === id) return "property";
+  if (tsSync().isCallExpression(p) && p.expression === id) return "call";
+  if (tsSync().isNewExpression(p) && p.expression === id) return "construct";
+  if (tsSync().isTypeReferenceNode(p) && p.typeName === id) return "type";
+  if (tsSync().isPropertyAccessExpression(p) && p.name === id) return "property";
   if (
-    ts.isBinaryExpression(p) && p.left === id &&
-    p.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
-    p.operatorToken.kind <= ts.SyntaxKind.LastAssignment
+    tsSync().isBinaryExpression(p) && p.left === id &&
+    p.operatorToken.kind >= tsSync().SyntaxKind.FirstAssignment &&
+    p.operatorToken.kind <= tsSync().SyntaxKind.LastAssignment
   ) return "write";
   return "reference";
 }
@@ -120,10 +121,10 @@ export const astFileTools: ToolSpec[] = [
         limit: { type: "integer", minimum: 1, maximum: 25, default: 20 },
       },
     },
-    run: async (args, ctx) => {
+    run: async (args, ctx) => { await loadTs();
       const s = store(ctx.caps), path = normalizePath(String(args.path ?? ""));
       const { manifest: m, content } = await readSource(s, path),
-        parsed = parse(path, content);
+        parsed = await parse(path, content);
       const kinds = Array.isArray(args.kinds)
         ? new Set(args.kinds.map(String))
         : null;
@@ -184,10 +185,10 @@ export const astFileTools: ToolSpec[] = [
         include_body: { type: "boolean", default: true },
       },
     },
-    run: async (args, ctx) => {
+    run: async (args, ctx) => { await loadTs();
       const s = store(ctx.caps), path = normalizePath(String(args.path ?? ""));
       const { manifest: m, content } = await readSource(s, path),
-        parsed = parse(path, content);
+        parsed = await parse(path, content);
       const found = matches(parsed.symbols, String(args.symbol ?? ""));
       if (!found.length) {
         throw new Error(
@@ -254,7 +255,7 @@ export const astFileTools: ToolSpec[] = [
         offset: { type: "integer", minimum: 0, default: 0 },
       },
     },
-    run: async (args, ctx) => {
+    run: async (args, ctx) => { await loadTs();
       const s = store(ctx.caps), name = String(args.name ?? "");
       if (!/^[\p{ID_Start}_$][\p{ID_Continue}$]*$/u.test(name)) {
         throw new Error("name must be a JavaScript/TypeScript identifier");
@@ -287,11 +288,11 @@ export const astFileTools: ToolSpec[] = [
         scanned++;
         scannedBytes += m.bytes;
         const src = text(await readAll(s, m)),
-          parsed = parse(m.path, src),
+          parsed = await parse(m.path, src),
           containerSymbols = parsed.symbols,
           bytes = parsed.bytes;
         const walk = (n: ts.Node) => {
-          if (ts.isIdentifier(n) && n.text === name) {
+          if (tsSync().isIdentifier(n) && n.text === name) {
             const start = n.getStart(parsed.source),
               end = n.getEnd(),
               pos = parsed.source.getLineAndCharacterOfPosition(start);
@@ -315,7 +316,7 @@ export const astFileTools: ToolSpec[] = [
               ),
             });
           }
-          ts.forEachChild(n, walk);
+          tsSync().forEachChild(n, walk);
         };
         walk(parsed.source);
       }
@@ -367,11 +368,11 @@ export const astFileTools: ToolSpec[] = [
         force: { type: "boolean", default: false },
       },
     },
-    run: async (args, ctx) => {
+    run: async (args, ctx) => { await loadTs();
       const s = store(ctx.caps), path = normalizePath(String(args.path ?? ""));
       const { manifest: m, content: before } = await readSource(s, path);
       precondition(path, args.expect_sha256, m);
-      const parsed = parse(path, before),
+      const parsed = await parse(path, before),
         found = matches(parsed.symbols, String(args.symbol ?? ""));
       if (found.length !== 1) {
         throw new Error(

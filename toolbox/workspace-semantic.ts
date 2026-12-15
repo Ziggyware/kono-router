@@ -1,5 +1,6 @@
 // Semantic symbol navigation over the caller's saved, tenant-scoped workspace.
-import ts from "typescript";
+import type ts from "typescript";
+import { loadTs } from "./ts-lazy.ts";
 import { store } from "./store.ts";
 import { allManifests, readAll, workspaceSig } from "./files/store.ts";
 import { contentId, normalizePath } from "./util.ts";
@@ -13,6 +14,7 @@ export const semanticTools: ToolSpec[] = [{
     path: { type: "string", minLength: 1, maxLength: 500 }, line: { type: "integer", minimum: 1 }, column: { type: "integer", minimum: 1 },
   } },
   run: async (args, ctx) => {
+    const ts = await loadTs();
     const path = normalizePath(String(args.path));
     if (!CODE.test(path)) throw new Error("semantic analysis supports JS/TS files only");
     const s = store(ctx.caps), manifests = await allManifests(s), sig = await workspaceSig(s, manifests);

@@ -58,7 +58,14 @@ function compressible(contentType: string): boolean {
 }
 
 const gzipCache = new Map<string, Uint8Array>();
-const GZIP_CACHE_MAX = 256;
+const GZIP_CACHE_MAX = 64;
+/** Byte cap, not just entry count: 256 entries of dynamic JSON was
+ *  an unbounded-bytes cache on a 512 MB host. Oldest evicted first. */
+const GZIP_CACHE_MAX_BYTES = 2 * 1024 * 1024;
+let gzipCacheBytes = 0;
+export function gzipCacheStats(): { entries: number; bytes: number } {
+  return { entries: gzipCache.size, bytes: gzipCacheBytes };
+}
 
 async function gzipBytes(etag: string, bytes: Uint8Array): Promise<Uint8Array> {
   const hit = gzipCache.get(etag);
@@ -66,8 +73,15 @@ async function gzipBytes(etag: string, bytes: Uint8Array): Promise<Uint8Array> {
   const stream = new Blob([bytes as BlobPart]).stream()
     .pipeThrough(new CompressionStream("gzip"));
   const out = new Uint8Array(await new Response(stream).arrayBuffer());
-  if (gzipCache.size >= GZIP_CACHE_MAX) gzipCache.clear();
-  gzipCache.set(etag, out);
+  if (out.length <= GZIP_CACHE_MAX_BYTES) {
+    while ((gzipCacheBytes + out.length > GZIP_CACHE_MAX_BYTES || gzipCache.size >= GZIP_CACHE_MAX) && gzipCache.size > 0) {
+      const oldest = gzipCache.keys().next().value as string;
+      gzipCacheBytes -= gzipCache.get(oldest)?.length ?? 0;
+      gzipCache.delete(oldest);
+    }
+    gzipCache.set(etag, out);
+    gzipCacheBytes += out.length;
+  }
   return out;
 }
 

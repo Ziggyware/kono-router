@@ -37,6 +37,15 @@ let tsP: Promise<TS> | null = null;
 const libText = new Map<string, string>();
 let libsP: Promise<boolean> | null = null;
 const libFiles = new Map<string, unknown>(); // parsed lib SourceFiles, reused across checks
+let libIdleTimer: ReturnType<typeof setTimeout> | null = null;
+/** Parsed lib.dom/es SourceFiles + texts are megabytes pinned forever
+ *  after one check. Shed after 60 s idle; next check reloads from the
+ *  local typescript package (fast, offline). */
+function armLibIdleShed(): void {
+  if (libIdleTimer) clearTimeout(libIdleTimer);
+  libIdleTimer = setTimeout(() => { libText.clear(); libFiles.clear(); libsP = null; }, 60_000);
+  (libIdleTimer as unknown as { unref?: () => void }).unref?.();
+}
 
 async function readLibText(name: string): Promise<string> {
   // typescript@5.9.3 is an npm dependency: its lib/*.d.ts sit beside lib/typescript.js.
@@ -130,6 +139,7 @@ export async function semanticCheck(files: Map<string, string | null>, opts: { s
     fileExists: (f) => sources.has(f) || f === AMBIENT || (f.startsWith("/lib/") && Boolean(libText.get(f.slice(5)))),
     readFile: (f) => sources.get(f)?.text ?? (f === AMBIENT ? ambient : f.startsWith("/lib/") ? libText.get(f.slice(5)) : undefined),
   };
+  armLibIdleShed();
   const program = ts.createProgram([...sources.keys(), AMBIENT], opt, host);
   const out: Diagnostic[] = [];
   const seen = new Set<string>();

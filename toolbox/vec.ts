@@ -104,8 +104,12 @@ function cachedTokens(text: string): string[] {
   const hit = TOKEN_CACHE.get(text);
   if (hit) return hit;
   const tokens = tokenize(text);
-  if (TOKEN_CACHE.size > 4096) TOKEN_CACHE.clear();
-  TOKEN_CACHE.set(text, tokens);
+  // Keys are full chunk texts: 4096 of them pinned megabytes of
+  // strings. Small cap, and never cache long texts at all.
+  if (text.length <= 2000) {
+    if (TOKEN_CACHE.size > 512) TOKEN_CACHE.clear();
+    TOKEN_CACHE.set(text, tokens);
+  }
   return tokens;
 }
 

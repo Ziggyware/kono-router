@@ -28,6 +28,7 @@
 //                                 the session is disposed and the next
 //                                 call recreates it fresh.
 import { fileURLToPath } from "node:url";
+import { embedderLoadAllowed, memoryLevel } from "../engine/memory-governor.ts";
 
 type Extractor = (texts: string[], opts: { pooling: string; normalize: boolean }) => Promise<{ data: Float32Array; dims: number[] }>;
 
@@ -47,7 +48,7 @@ export function neuralEmbedUnloadCount(): number {
 }
 function idleUnloadMs(): number {
   const v = Number(Deno.env.get("KONO_EMBED_IDLE_UNLOAD_MS"));
-  return Number.isFinite(v) && v >= 0 ? v : 60_000; // 512MB host: ONNX resident is the elephant, unload fast
+  return Number.isFinite(v) && v >= 0 ? v : 15_000; // 512MB host: ONNX resident is the elephant, unload fast
 }
 /** Drop the extractor so the ONNX runtime/model memory can be
  *  reclaimed. Next embed lazily reloads (model file is FS-cached). */
@@ -179,6 +180,11 @@ export function prewarmNeuralEmbed(): void {
 
 export async function neuralEmbed(texts: string[]): Promise<{ vectors: Float32Array[]; model: string } | null> {
   if (!neuralEmbedEnabled() || texts.length === 0) return null;
+  // Pressure gate: never load 190-260 MB of ONNX into a hot process,
+  // and drop a resident session once pressure is critical. Callers
+  // fall back to hash-384 for this batch; RAG stays up, degraded.
+  if (!extractorPromise && testExtractor === undefined && !embedderLoadAllowed()) return null;
+  if (extractorPromise && memoryLevel() === "critical") { unloadNeuralEmbed(); return null; }
   lastUsedAt = Date.now();
   const extractor = await getExtractor();
   lastUsedAt = Date.now();
@@ -187,8 +193,23 @@ export async function neuralEmbed(texts: string[]): Promise<{ vectors: Float32Ar
   try {
     const inferMs = neuralEmbedInferTimeoutMs();
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // Chunked inference: one giant batch allocates activations for
+    // every text at once; 16 at a time bounds the transient spike.
+    const runChunked = async () => {
+      const parts: Float32Array[] = [];
+      let dims = 0;
+      for (let i = 0; i < texts.length; i += 16) {
+        const o = await extractor(texts.slice(i, i + 16), { pooling: "mean", normalize: true });
+        dims = o.dims[1] ?? 0;
+        parts.push(o.data);
+      }
+      const data = new Float32Array(parts.reduce((n, p) => n + p.length, 0));
+      let off = 0;
+      for (const p of parts) { data.set(p, off); off += p.length; }
+      return { data, dims: [texts.length, dims] };
+    };
     const out = await Promise.race([
-      extractor(texts, { pooling: "mean", normalize: true }),
+      runChunked(),
       new Promise<never>((_, reject) => {
         timer = setTimeout(
           () => reject(new Error(`neural embed inference timed out after ${inferMs}ms`)),

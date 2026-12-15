@@ -1,4 +1,5 @@
-import ts from "typescript";
+import type ts from "typescript";
+import { loadTs, tsSync } from "../ts-lazy.ts";
 import { store } from "../store.ts";
 import type { Json } from "../types.ts";
 import { text } from "../util.ts";
@@ -75,65 +76,65 @@ function byteTable(s: string): Uint32Array {
 function scriptKind(path: string): ts.ScriptKind {
   const p = path.toLowerCase();
   return p.endsWith(".tsx")
-    ? ts.ScriptKind.TSX
+    ? tsSync().ScriptKind.TSX
     : p.endsWith(".jsx")
-    ? ts.ScriptKind.JSX
+    ? tsSync().ScriptKind.JSX
     : /\.(?:ts|mts|cts)$/.test(p)
-    ? ts.ScriptKind.TS
-    : ts.ScriptKind.JS;
+    ? tsSync().ScriptKind.TS
+    : tsSync().ScriptKind.JS;
 }
 function mods(node: ts.Node): string[] {
-  return ts.canHaveModifiers(node)
-    ? (ts.getModifiers(node) ?? []).map((m) => ts.tokenToString(m.kind) ?? "")
+  return tsSync().canHaveModifiers(node)
+    ? (tsSync().getModifiers(node) ?? []).map((m) => tsSync().tokenToString(m.kind) ?? "")
       .filter(Boolean)
     : [];
 }
 function isExported(node: ts.Node): boolean {
   if (mods(node).some((m) => m === "export" || m === "default")) return true;
   if (
-    ts.isVariableDeclaration(node) &&
-    ts.isVariableStatement(node.parent.parent) &&
+    tsSync().isVariableDeclaration(node) &&
+    tsSync().isVariableStatement(node.parent.parent) &&
     mods(node.parent.parent).includes("export")
   ) return true;
-  for (let p = node.parent; p && !ts.isSourceFile(p); p = p.parent) {
-    if (ts.isClassDeclaration(p) || ts.isClassExpression(p)) {
+  for (let p = node.parent; p && !tsSync().isSourceFile(p); p = p.parent) {
+    if (tsSync().isClassDeclaration(p) || tsSync().isClassExpression(p)) {
       return mods(p).some((m) => m === "export" || m === "default");
     }
-    if (ts.isFunctionLike(p) || ts.isBlock(p) || ts.isModuleBlock(p)) {
+    if (tsSync().isFunctionLike(p) || tsSync().isBlock(p) || tsSync().isModuleBlock(p)) {
       return false;
     }
   }
   return false;
 }
 function candidate(n: ts.Node): Candidate | null {
-  if (ts.isFunctionDeclaration(n) && n.name) {
+  if (tsSync().isFunctionDeclaration(n) && n.name) {
     return { kind: "function", name: n.name.text, callable: n };
   }
-  if (ts.isClassDeclaration(n) && n.name) {
+  if (tsSync().isClassDeclaration(n) && n.name) {
     return { kind: "class", name: n.name.text };
   }
-  if (ts.isInterfaceDeclaration(n)) {
+  if (tsSync().isInterfaceDeclaration(n)) {
     return { kind: "interface", name: n.name.text };
   }
-  if (ts.isTypeAliasDeclaration(n)) return { kind: "type", name: n.name.text };
-  if (ts.isEnumDeclaration(n)) return { kind: "enum", name: n.name.text };
-  if (ts.isMethodDeclaration(n) && n.name) {
+  if (tsSync().isTypeAliasDeclaration(n)) return { kind: "type", name: n.name.text };
+  if (tsSync().isEnumDeclaration(n)) return { kind: "enum", name: n.name.text };
+  if (tsSync().isMethodDeclaration(n) && n.name) {
     return { kind: "method", name: n.name.getText(), callable: n };
   }
-  if (ts.isConstructorDeclaration(n)) {
+  if (tsSync().isConstructorDeclaration(n)) {
     return { kind: "constructor", name: "constructor", callable: n };
   }
-  if (ts.isGetAccessorDeclaration(n) || ts.isSetAccessorDeclaration(n)) {
+  if (tsSync().isGetAccessorDeclaration(n) || tsSync().isSetAccessorDeclaration(n)) {
     return {
-      kind: ts.isGetAccessorDeclaration(n) ? "getter" : "setter",
+      kind: tsSync().isGetAccessorDeclaration(n) ? "getter" : "setter",
       name: n.name.getText(),
       callable: n,
     };
   }
   if (
-    ts.isVariableDeclaration(n) && n.initializer &&
-    (ts.isArrowFunction(n.initializer) ||
-      ts.isFunctionExpression(n.initializer))
+    tsSync().isVariableDeclaration(n) && n.initializer &&
+    (tsSync().isArrowFunction(n.initializer) ||
+      tsSync().isFunctionExpression(n.initializer))
   ) {
     return {
       kind: "function",
@@ -142,14 +143,14 @@ function candidate(n: ts.Node): Candidate | null {
     };
   }
   if (
-    ts.isPropertyDeclaration(n) && n.initializer &&
-    (ts.isArrowFunction(n.initializer) ||
-      ts.isFunctionExpression(n.initializer))
+    tsSync().isPropertyDeclaration(n) && n.initializer &&
+    (tsSync().isArrowFunction(n.initializer) ||
+      tsSync().isFunctionExpression(n.initializer))
   ) return { kind: "method", name: n.name.getText(), callable: n.initializer };
   if (
-    ts.isPropertyAssignment(n) &&
-    (ts.isArrowFunction(n.initializer) ||
-      ts.isFunctionExpression(n.initializer))
+    tsSync().isPropertyAssignment(n) &&
+    (tsSync().isArrowFunction(n.initializer) ||
+      tsSync().isFunctionExpression(n.initializer))
   ) {
     return {
       kind: "function",
@@ -160,7 +161,7 @@ function candidate(n: ts.Node): Candidate | null {
   return null;
 }
 function docBefore(sourceText: string, node: ts.Node): string | undefined {
-  const target = ts.isVariableDeclaration(node) ? node.parent.parent : node;
+  const target = tsSync().isVariableDeclaration(node) ? node.parent.parent : node;
   const raw = [
     ...sourceText.slice(target.getFullStart(), target.getStart()).matchAll(
       /\/\*\*([\s\S]*?)\*\//g,
@@ -170,11 +171,12 @@ function docBefore(sourceText: string, node: ts.Node): string | undefined {
     .filter(Boolean).join(" ").replace(/\s+/g, " ").slice(0, 150);
   return d || undefined;
 }
-export function parse(path: string, sourceText: string): Parsed {
-  const source = ts.createSourceFile(
+export async function parse(path: string, sourceText: string): Promise<Parsed> {
+  await loadTs();
+  const source = tsSync().createSourceFile(
     path,
     sourceText,
-    ts.ScriptTarget.Latest,
+    tsSync().ScriptTarget.Latest,
     true,
     scriptKind(path),
   );
@@ -187,7 +189,7 @@ export function parse(path: string, sourceText: string): Parsed {
         return {
           line: p.line + 1,
           col: p.character + 1,
-          message: ts.flattenDiagnosticMessageText(d.messageText, " ").slice(
+          message: tsSync().flattenDiagnosticMessageText(d.messageText, " ").slice(
             0,
             300,
           ),
@@ -216,7 +218,7 @@ export function parse(path: string, sourceText: string): Parsed {
       const endLC = source.getLineAndCharacterOfPosition(
         Math.max(start, end - 1),
       );
-      const bodyOpen = body && ts.isBlock(body);
+      const bodyOpen = body && tsSync().isBlock(body);
       const contentStart = bodyStart === undefined
         ? undefined
         : bodyOpen
@@ -233,7 +235,7 @@ export function parse(path: string, sourceText: string): Parsed {
         local_name: local,
         kind: c.kind,
         exported: isExported(n),
-        modifiers: ts.isVariableDeclaration(n)
+        modifiers: tsSync().isVariableDeclaration(n)
           ? mods(n.parent.parent)
           : mods(n),
         signature: sourceText.slice(start, sigEnd).trim().replace(/[;\s]+$/, "")
@@ -270,15 +272,15 @@ export function parse(path: string, sourceText: string): Parsed {
         nextDepth = depth + 1;
       }
     } else if (
-      ts.isVariableDeclaration(n) && n.initializer &&
-      ts.isObjectLiteralExpression(n.initializer)
+      tsSync().isVariableDeclaration(n) && n.initializer &&
+      tsSync().isObjectLiteralExpression(n.initializer)
     ) {
       nextScope = scope
         ? `${scope}.${n.name.getText(source)}`
         : n.name.getText(source);
       nextDepth = depth + 1;
     }
-    ts.forEachChild(n, (child) => visit(child, nextScope, nextDepth));
+    tsSync().forEachChild(n, (child) => visit(child, nextScope, nextDepth));
   };
   visit(source, "", 0);
   symbols.sort((a, b) => a.start - b.start || a.end - b.end);
