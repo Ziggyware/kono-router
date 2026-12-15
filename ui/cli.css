@@ -203,3 +203,4 @@ body { background:#0a1120 !important; font-family:system-ui,sans-serif !importan
 textarea, input, select, button { background:#0d1526 !important; color:#e6edf3 !important; border:1px solid #1e3a5f !important; }
 #csend { background:#22c55e !important; color:#052e16 !important; }
 .composer { position:sticky; bottom:0; }
+body, main, section, header, footer, .panel, .card, .view { background:#0a1120 !important; color:#e6edf3 !important; }
