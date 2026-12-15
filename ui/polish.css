@@ -554,3 +554,31 @@ html[data-ui-theme] #thread details.rs summary .rs-time {
   margin-left:auto; padding-left:4px; padding-right:4px;
   color:var(--ui-muted); font-variant-numeric:tabular-nums; white-space:nowrap;
 }
+
+/* Consistent timeline indent: exactly 4px per nesting level.
+   thinking > tool calls > app_debug previously drifted because each
+   .tl-body stacked a 4px margin, 1px border and 4px inset
+   (9px/level) and the thinking chevron carried an extra 4px.
+   Now: body indent = 1px guide + 3px padding, no margin; every row
+   button shares padding-left:4 + gap:4, chevron flush. */
+html[data-ui-theme] #thread .tl-body,
+html[data-ui-theme] #thread .tc-list {
+  margin-left:0 !important; padding-left:3px;
+  border-left:1px solid var(--ui-border);
+}
+html[data-ui-theme] #thread :is(.tl-entry,.tl-round-head,.tl-round-thinking,.tl-toolcalls,.tl-call,.tl-panel,.tl-thought-line,.tl-diff) {
+  margin-left:0; padding-left:0;
+}
+html[data-ui-theme] #thread button.tl-row-btn,
+html[data-ui-theme] #thread button.tl-call-btn {
+  padding-left:4px; padding-right:4px; gap:4px;
+}
+html[data-ui-theme] #thread :is(button.tl-row-btn,button.tl-call-btn) .tl-chev {
+  margin-left:0 !important; flex:none;
+}
+html[data-ui-theme] #thread .tl-panel-btn { padding-left:4px; padding-right:4px; gap:4px; }
+html[data-ui-theme] #thread .tl-panel pre,
+html[data-ui-theme] #thread .tc-pre { padding-left:4px; padding-right:4px; }
+html[data-ui-theme] #thread details.rs summary { gap:4px; }
+html[data-ui-theme] #thread details.rs summary::before { margin-left:0; margin-right:0; }
+html[data-ui-theme] #thread details.rs .rb { margin-left:0; padding-left:4px; padding-right:4px; }

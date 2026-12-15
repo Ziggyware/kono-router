@@ -165,3 +165,24 @@ Deno.test("retry red; ch unit muted; thinking time at end", async () => {
   assert(summary.indexOf("rtail") < summary.indexOf("rs-time"), "time last in summary");
   assert(/details\.rs summary \.rs-time \{[^}]*margin-left:auto/.test(css), "time pushed to end");
 });
+
+Deno.test("timeline indent consistent, max 4px per level", async () => {
+  const css = await read("ui/polish.css");
+  // Body indent totals 4px: 1px guide border + 3px padding, no margin
+  // (was margin 4 + border 1 + padding 4 = 9px per nesting level).
+  assert(
+    /#thread \.tl-body,\s*\nhtml\[data-ui-theme\] #thread \.tc-list \{\s*\n\s*margin-left:0 !important; padding-left:3px;\s*\n\s*border-left:1px solid/.test(css),
+    "tl-body indent = 4px total",
+  );
+  assert(!/#thread \.tl-body \{[^}]*margin-left:[1-9]/.test(css), "no tl-body left margin");
+  // thinking / tool calls / call rows share one button indent; the
+  // thinking chevron no longer carries an extra 4px.
+  assert(
+    /button\.tl-row-btn,\s*\nhtml\[data-ui-theme\] #thread button\.tl-call-btn \{\s*\n\s*padding-left:4px; padding-right:4px; gap:4px;/.test(css),
+    "row/call buttons uniform 4px",
+  );
+  assert(
+    /:is\(button\.tl-row-btn,button\.tl-call-btn\) \.tl-chev \{\s*\n\s*margin-left:0 !important/.test(css),
+    "chevron flush, no extra indent",
+  );
+});
