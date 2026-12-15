@@ -49,6 +49,7 @@ import {
   setLiveIndexCaps,
 } from "../toolbox/rag-live.ts";
 import { registerRagAdminRoutes } from "./rag-admin.ts";
+import { ensureRemoteCatchup } from "../toolbox/rag-remote-catchup.ts";
 import { startRagTraceSink } from "../toolbox/rag-trace-sink.ts";
 import { kv } from "../state.ts";
 import type { Json } from "../types.ts";
@@ -168,6 +169,9 @@ export function registerRagRoutes() {
   // the paused bulk backfill stays paused.
   setLiveIndexCaps({ kv });
   installLiveFileIndexing();
+  // Existing corpus was embedded pre-remote (hash/local) and dedupe
+  // skips re-embedding: catch it up on the remote model at boot.
+  ensureRemoteCatchup({ kv });
 
   // --- Packet 3 backfill / reindex ---------------------------------------
   // Jobs run async after the response: POST returns { job_id, status }
@@ -389,6 +393,7 @@ export function registerRagRoutes() {
     // on this path — kinds are the collection selector).
     if (kinds !== undefined || filters !== undefined) {
       const caps = toolCaps(c);
+      ensureRemoteCatchup(caps);
       const namespace = caps.namespace ?? "shared";
       const ctx: ToolContext = {
         signal: AbortSignal.timeout(120_000),

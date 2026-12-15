@@ -12,6 +12,7 @@ import { indexFileText, indexWorkspaceLive } from "../toolbox/rag-live.ts";
 import { ragAdminChunks, ragAdminOverview } from "../toolbox/rag-admin.ts";
 import { embedEndpointStatus } from "../toolbox/embed-client.ts";
 import { embedTexts } from "../toolbox/vector.ts";
+import { ensureRemoteCatchup, remoteCatchupStats } from "../toolbox/rag-remote-catchup.ts";
 import { allManifests, readAll } from "../toolbox/files/store.ts";
 import type { Json } from "../types.ts";
 import type { ToolContext } from "../toolbox/types.ts";
@@ -24,7 +25,10 @@ export function registerRagAdminRoutes(jobCtx: (c: Context) => ToolContext) {
 // --- embedding service + admin index view + manual actions --------------
 // Service status for the panel: available or not, named, with links
 // to the service dashboard (/) and its JSON health (/health).
-honoApp.get("/v1/rag/service", (c) => c.json(embedEndpointStatus() as Json));
+honoApp.get("/v1/rag/service", (c) => {
+  ensureRemoteCatchup(jobCtx(c).caps ?? {});
+  return c.json({ ...embedEndpointStatus(), catchup: remoteCatchupStats() } as unknown as Json);
+});
 
 // Admin: every index/collection in this namespace + service + ingest.
 honoApp.get("/v1/rag/admin/overview", requireAdmin, async (c) => {

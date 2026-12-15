@@ -1414,3 +1414,47 @@ html[data-ui-theme] #thread .tl-task-blocked .tl-task-evidence {
    it now takes full width but only the input row's height. */
 .wsp-ed > .wsp-clibar { flex:0 0 auto; align-self:stretch; width:100%; max-width:100%; height:fit-content; max-height:fit-content; box-sizing:border-box; }
 .wsp-ed > .wsp-clibar > #wsp-cli-in { flex:1 1 auto; min-width:0; width:auto; height:1.4em; max-height:1.4em; padding:0; box-sizing:border-box; }
+
+/* IDE layer 7 UI fixes (20): keyboard focus, safe areas, container-narrow
+   chrome, forced colors, touch, print, and scroll containment. Spacing
+   stays within the cap, borders keep clear of text, surfaces use vars. */
+/* ui-fix7: visible focus ring on icon and toolbar buttons */
+.wsp-icon-btn:focus-visible, .icon-btn:focus-visible, .tl-row-btn:focus-visible, .tl-panel-btn:focus-visible { outline:2px solid var(--ui-accent, var(--acc)); outline-offset:2px; }
+/* ui-fix7: inset focus ring on composer and editor text fields */
+.composer textarea:focus-visible, .composer input:focus-visible, #wsp-ed textarea.wi-ed:focus-visible { outline:2px solid var(--ui-accent, var(--acc)); outline-offset:-2px; }
+/* ui-fix7: composer clears the home-indicator safe area */
+.composer { padding-bottom:max(4px, env(safe-area-inset-bottom)); }
+/* ui-fix7: top bar clears side-notch safe areas */
+.chat-topbar { padding-inline:max(4px, env(safe-area-inset-left)) max(4px, env(safe-area-inset-right)); }
+/* ui-fix7: workspace pane becomes a query container for its chrome */
+.wsp-main { container-type:inline-size; }
+/* ui-fix7: narrow workspace wraps bars instead of overflowing */
+@container (max-width:35rem) { .wsp-bar, .wsp-files-bar, .wsp-subbar { flex-wrap:wrap; gap:4px; max-width:100%; box-sizing:border-box; } }
+/* ui-fix7: selection tinted from the theme accent, text stays readable */
+.msg ::selection, #wsp-ed textarea.wi-ed::selection, .code-block ::selection { background:color-mix(in srgb, var(--ui-accent, var(--acc)) 38%, transparent); color:var(--ui-text, var(--fg)); }
+/* ui-fix7: forced-colors mode keeps button borders visible */
+@media (forced-colors:active) { .wsp-icon-btn, .icon-btn, .btn { border:1px solid ButtonText; padding:2px 4px; forced-color-adjust:auto; } }
+/* ui-fix7: forced-colors mode marks the current tab and chat */
+@media (forced-colors:active) { .wsp-tabs [aria-selected="true"], .chat-rail-item.current { outline:2px solid Highlight; outline-offset:-2px; } }
+/* ui-fix7: reduced motion also calms smooth scrolling in chat */
+@media (prefers-reduced-motion:reduce) { #thread, .msg, .code-block, .tl-panel { scroll-behavior:auto; transition:none; animation:none; } }
+/* ui-fix7: print drops interactive chrome entirely */
+@media print { .wsp-bar, .wsp-files-bar, .composer, .wi-statusbar, .chat-topbar { display:none !important; } }
+/* ui-fix7: print expands editor and code instead of clipping them */
+@media print { .wsp-ed, .code-block, .ide-report { max-height:none; overflow:visible; white-space:pre-wrap; overflow-wrap:anywhere; } }
+/* ui-fix7: chat title truncates instead of pushing top-bar actions */
+.chat-topbar-title { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* ui-fix7: file-bar children shrink and truncate in tight panes */
+.wsp-files-bar > *, .wsp-bar > * { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* ui-fix7: popups and completion lists contain their own scrolling */
+.ide-popup, .editor-completion-list, .wi-ctx-menu, .wi-menu { max-height:min(60vh,24rem); max-width:calc(100vw - 4px); overflow:auto; overscroll-behavior:contain; box-sizing:border-box; }
+/* ui-fix7: chat thread contains overscroll and reserves scrollbar space */
+#thread { overscroll-behavior:contain; scrollbar-gutter:stable; scroll-padding-bottom:4px; }
+/* ui-fix7: coarse pointers get full-size touch targets */
+@media (pointer:coarse) { .wsp-icon-btn, .icon-btn, .tl-row-btn, .cqueue-item button { min-width:2.75rem; min-height:2.75rem; } }
+/* ui-fix7: taps on chrome controls do not double-tap-zoom or flash */
+.wsp-icon-btn, .icon-btn, .btn, .wsp-tabs > *, .tl-row-btn { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+/* ui-fix7: IDE popup border keeps clearance from its text on a themed surface */
+.ide-popup { border:1px solid var(--ui-border, var(--line)); padding:4px; background:var(--ui-surface, var(--bg)); color:var(--ui-text, var(--fg)); overflow-wrap:anywhere; }
+/* ui-fix7: text fields at base size stop focus zoom on mobile browsers */
+.composer textarea, .wi-findbar input, .ide-findbar input, .wsp-fsearch input, .ide-palette input { font-size:1rem; caret-color:var(--ui-accent, var(--acc)); }

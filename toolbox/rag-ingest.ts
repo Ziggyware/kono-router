@@ -523,8 +523,22 @@ export function setRagIngestCaps(caps: ToolCaps | null): void {
  *  synchronously, never throws. Packet 3 calls this from checkpointTurn()
  *  with the turn's messages (RunCheckpoint.messages, incl. role:"tool"
  *  results) and the conversation owner's hash. */
+let promptFlushTimer: ReturnType<typeof setTimeout> | undefined;
+/** Flush ~1.5s after enqueue, not only on the 30s interval: deploys
+ *  restart the app about every minute and the in-memory queue was
+ *  lost before the interval fired (Dec 15: ~1 remote embed call). */
+function schedulePromptFlush(): void {
+  if (promptFlushTimer !== undefined) return;
+  promptFlushTimer = setTimeout(() => {
+    promptFlushTimer = undefined;
+    void sharedIngester.flush().catch(() => {});
+  }, 1500);
+  (promptFlushTimer as unknown as { unref?: () => void }).unref?.();
+}
+
 export function ingestChatTurn(input: ChatTurnInput): void {
   sharedIngester.ingestChatTurn(input);
+  schedulePromptFlush();
 }
 
 /** Enqueue one tool call + result for indexing as a single unit.
@@ -533,6 +547,7 @@ export function ingestChatTurn(input: ChatTurnInput): void {
  *  (result text via toolResultContent(), 64 KiB cap). */
 export function ingestToolCall(input: ToolCallIngestInput): void {
   sharedIngester.ingestToolCall(input);
+  schedulePromptFlush();
 }
 
 export function ragIngestStats(): RagIngestStats {
@@ -550,6 +565,7 @@ export function flushRagIngest(): Promise<RagIngestStats> {
 export function ingestRagDrafts(drafts: RagChunk[]): void {
   try {
     sharedIngester.ingestDrafts(drafts);
+    schedulePromptFlush();
   } catch {
     // ingestDrafts itself never throws; this is belt-and-braces so a
     // background sink can never break a request.
