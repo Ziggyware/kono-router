@@ -68,7 +68,8 @@ function tlTasksQuestions(extra) {
   const out = [];
   const tasks = tlNormalizeTasks(ex.tasks);
   if (tasks.length) out.push({ type: "tasks", messageIndex, tasks, resumeState: ex.resumeState ?? null });
-  const questions = tlNormalizeQuestions(ex.questions).sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));`n  if (questions.length) out.push({ type: "questions", messageIndex, questions });
+  const questions = tlNormalizeQuestions(ex.questions).sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
+  if (questions.length) out.push({ type: "questions", messageIndex, questions });
   return out;
 }
 /** Insert tasks/question entries into the grouped entries: immediately
