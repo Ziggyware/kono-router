@@ -64,7 +64,7 @@ export const ESCALATION_POLICY: HedgePolicy = {
 
 // Tier 3: burst the whole catalog with a hard, short first-token deadline.
 export const WIDE_POLICY: HedgePolicy = {
-  maxInflight: 12,
+  maxInflight: 6,
   tailProbability: 0.35,
   hedgeMinMs: 300,
   hedgeMaxMs: 1_500,
@@ -78,7 +78,7 @@ export const WIDE_POLICY: HedgePolicy = {
 // Tier 4: every configured endpoint at once; bounded so an outage resolves
 // into a graceful degraded answer in seconds, not minutes.
 export const SWEEP_POLICY: HedgePolicy = {
-  maxInflight: 24,
+  maxInflight: 8,
   tailProbability: 0.45,
   hedgeMinMs: 250,
   hedgeMaxMs: 1_000,

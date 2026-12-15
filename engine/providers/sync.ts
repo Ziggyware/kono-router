@@ -158,7 +158,9 @@ export async function runSyncProviderTask(task: SyncProviderTask): Promise<void>
     if (provider.imagesUrl && row.images.length) IMAGE_CATALOG.set(provider.id, row.images);
   }
 
-  if (!force && last > 0 && Date.now() - last < 6 * 3600 * 1000) return;
+  const syncHours = Number(Deno.env.get("KONO_CATALOG_SYNC_HOURS"));
+  const intervalMs = (Number.isFinite(syncHours) && syncHours > 0 ? syncHours : 24) * 3600 * 1000;
+  if (!force && last > 0 && Date.now() - last < intervalMs) return;
 
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), operationalNumber("KONO_PROVIDER_SYNC_MS"));

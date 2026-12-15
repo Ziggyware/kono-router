@@ -8,9 +8,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 13 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `toolbox/calc.ts` | 13274 | 353 | 13 | `toolbox-builtins`, `chat-completions` | Deterministic arithmetic. No eval, no Function constructor, no dependency on // the host: a Pratt parser over a frozen grammar, an AST cache, and a small // statistical core. Exports: `EvalOptions, StatsOptions, evaluate, formatNumber, statistics` |
+| `toolbox/calc.ts` | 13274 | 353 | 13 | `toolbox-builtins` | Deterministic arithmetic. No eval, no Function constructor, no dependency on // the host: a Pratt parser over a frozen grammar, an AST cache, and a small // statistical core. Exports: `EvalOptions, StatsOptions, evaluate, formatNumber, statistics` |
 | `toolbox/chat-activity.ts` | 1477 | 43 | 4 | `toolbox-builtins` | Chat activity registry (leaf module, no imports): how many chat runs // are executing in this process right now, and when the last one ended. // // Why: the RAG backfill shares a 512 MB host with live chat. Exports: `activeChatRunCount, lastChatRunEndedAt, resetChatActivityForTest, trackChatRun` |
-| `toolbox/check.ts` | 521 | 8 | 0 | `toolbox-builtins` | Workspace static checks — see toolbox/check/*.ts. Exports: `CheckResult, Diagnostic, ImportRef, JS_RE, ModuleShape, RUN_RE, checkProject, cssCheck`… |
+| `toolbox/check.ts` | 706 | 10 | 0 | `toolbox-builtins` | Workspace static checks — see toolbox/check/*.ts. Exports: `CheckResult, Diagnostic, ImportRef, JS_RE, ModuleShape, RUN_RE, SHADER_RE, ShaderPart`… |
 | `toolbox/check/candidate.ts` | 2300 | 28 | 1 | `toolbox-builtins` | — Exports: `checkCandidate` |
 | `toolbox/clipboard.ts` | 5231 | 165 | 1 | `toolbox-builtins` | A durable, named clipboard. Servers have no OS clipboard, so this is the // practical equivalent: a small, versioned, per-tenant scratch board that survives // turns and can be read by any tool or client. Exports: `Json, clipboardTools` |
 | `toolbox/code_index.ts` | 8217 | 165 | 4 | `toolbox-builtins` | Local repository intelligence backed by the generated code index. Exports: `codeIndexTools` |
@@ -19,7 +19,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 13 files.
 | `toolbox/compute/crypto-tool.ts` | 5607 | 178 | 1 | `toolbox-builtins` | computeTools: crypto tool specification. Exports: `cryptoTool` |
 | `toolbox/compute/crypto.ts` | 4281 | 155 | 6 | `toolbox-builtins` | — Exports: `HASHES, b64url, decodeValue, encodeValue, hmac, jwtDecode, jwtSign` |
 | `toolbox/context-rag.ts` | 12683 | 283 | 9 | `toolbox-builtins` | Local RAG retrieval for workspace source code, file structures, tool calls, and chat context. No external vector DB: chunks are embedded through the shared embedding chain (configured remote endpoint → local neural MiniLM → hash-384, see toolbox/vector.ts embedTexts), scored with Exports: `contextRagTools, retrieveWorkspaceRagContext` |
-| `toolbox/files/checkpoint.ts` | 12708 | 216 | 4 | `toolbox-builtins` | — Exports: `SnapshotFileDiff, checkpointTools, createSnapshot, diffSnapshots, restoreSnapshot` |
+| `toolbox/files/checkpoint.ts` | 12729 | 216 | 4 | `toolbox-builtins` | — Exports: `SnapshotFileDiff, checkpointTools, createSnapshot, diffSnapshots, restoreSnapshot` |
 | `toolbox/testing/cases.ts` | 8093 | 134 | 10 | `toolbox-builtins` | — Exports: `CaseResult, TestCase, TestJob, TestSummary, UI_TEST, UNIT_TEST, UiCase, UnitCase`… |
 
 ## Symbols
@@ -41,14 +41,14 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 13 files.
 | `Parser` | class | 132–200 | 2200 | `class Parser` | `toolbox-builtins` | — | — |
 | `Parser.#peek` | method | 136–136 | 53 | `#peek(): Tok \| undefined` | `toolbox-builtins` | — | ← Parser.#expr, Parser.#primary, Parser.#unary |
 | `Parser.#eat` | method | 137–143 | 249 | `#eat(v?: string): Tok` | `toolbox-builtins` | — | ← Parser.#primary |
-| `Parser.parse` | method | 144–148 | 151 | `parse(): Node` | `chat-completions`, `tool-plane-core`, `dashboard-shell` | Parser.#expr | ← tryLoadCache (code-index/cache.ts), parseOpenApiRoutes (code-index/collect.ts), loadAstCache (code-index/incremental.ts), startMcpServer (code-index/mcp.ts) +177 |
-| `Parser.#expr` | method | 149–161 | 408 | `#expr(minPrec: number): Node` | `chat-completions`, `tool-plane-core`, `toolbox-builtins` | Parser.#peek, Parser.#unary, RIGHT | ← Parser.#primary, Parser.#unary, Parser.parse |
+| `Parser.parse` | method | 144–148 | 151 | `parse(): Node` | `upstream-dispatch`, `chat-completions`, `tool-plane-core` | Parser.#expr | ← Client.chat (cli/kono.ts), Client.request (cli/kono.ts), classifyHttp (cli/kono.ts), tryLoadCache (code-index/cache.ts) +226 |
+| `Parser.#expr` | method | 149–161 | 408 | `#expr(minPrec: number): Node` | `chat-completions`, `tool-plane-core`, `upstream-dispatch` | Parser.#peek, Parser.#unary, RIGHT | ← Parser.#primary, Parser.#unary, Parser.parse |
 | `Parser.#unary` | method | 162–172 | 456 | `#unary(): Node` | `toolbox-builtins`, `chat-completions`, `tool-plane-core` | Parser.#expr, Parser.#peek, Parser.#primary | ← Parser.#expr |
 | `Parser.#primary` | method | 173–199 | 775 | `#primary(): Node` | `toolbox-builtins` | Parser.#eat, Parser.#expr, Parser.#peek | ← Parser.#unary |
 | `AST_CACHE` | const | 202–202 | 35 | `AST_CACHE = new Map<string, Node>()` | `toolbox-builtins` | — | ← evaluate |
 | `EvalOptions` | interface (exp) | 204–207 | 95 | `interface EvalOptions` | `toolbox-builtins` | — | — |
 | `evaluate` | function (exp) | 209–267 | 2298 | `evaluate(expression: string, opts: EvalOptions = {}): number` | `tool-plane-core`, `chat-completions`, `upstream-dispatch` | Lru.clear, AST_CACHE, Parser.parse, functions, lex, f | ← calculateTool (toolbox/compute/calculate.ts) · uses: ?fn, ?node |
-| `formatNumber` | function (exp) | 270–275 | 257 | `formatNumber(value: number, precision = 12): number` | `toolbox-builtins` | — | ← statistics, calculateTool (toolbox/compute/calculate.ts) |
+| `formatNumber` | function (exp) | 270–275 | 257 | `formatNumber(value: number, precision = 12): number` | `toolbox-builtins` | r.value | ← statistics, calculateTool (toolbox/compute/calculate.ts) |
 | `StatsOptions` | interface (exp) | 279–282 | 74 | `interface StatsOptions` | `toolbox-builtins` | — | — |
 | `statistics` | function (exp) | 284–352 | 2680 | `statistics(values: number[], opts: StatsOptions = {})` | `learning-kernel`, `tool-plane-core`, `toolbox-builtins` | clamp, formatNumber | ← calculateTool (toolbox/compute/calculate.ts) · uses: clamp |
 
@@ -63,7 +63,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 13 files.
 | `lastChatRunEndedAt` | function (exp) | 34–36 | 73 | `lastChatRunEndedAt(): number` | `routing-mesh`, `toolbox-builtins` | — | ← runCanaryProbeOnTopCandidates (engine/providers/candidates.ts), runResurrectionProbe (engine/providers/candidates.ts) |
 | `resetChatActivityForTest` | function (exp) | 39–42 | 92 | `resetChatActivityForTest(): void` | `toolbox-builtins` | — | — |
 
-### `toolbox/check.ts` (521 B, 8 lines)
+### `toolbox/check.ts` (706 B, 10 lines)
 
 _No top-level declarations (pure side-effect boot script)._
 
@@ -146,7 +146,7 @@ _No top-level declarations (pure side-effect boot script)._
 | `chatChunks` | function | 104–125 | 934 | `chatChunks(messages: unknown, out: RagPiece[])` | `toolbox-builtins` | chunkSource | ← retrieveWorkspaceRagContext · uses: ?bb |
 | `toolCallChunks` | function | 127–139 | 861 | `toolCallChunks(toolCalls: unknown, out: RagPiece[])` | `toolbox-builtins` | chunkSource, truncate | ← retrieveWorkspaceRagContext · uses: truncate |
 | `searchChunks` | function | 141–169 | 1475 | `searchChunks(chunks: RagChunk[], query: string, qvec: Int8Array, opts: { k?: number; budgetChars?: number; perHitChars?: number } = {})` | `toolbox-builtins` | norm, truncate, bm25, cosineI8, dequantize, hybridRelevance +1 | ← retrieveWorkspaceRagContext · uses: bm25, cosineI8, ?cv, dequantize, hybridRelevance, mmrOrder, truncate |
-| `retrieveWorkspaceRagContext` | function (exp async) | 171–214 | 1711 | `async retrieveWorkspaceRagContext(ctx: ToolContext, args: { query: string; k?: number; budgetChars?: number; includeStructure?: boolean; chat?: unknown; toolCalls?: unknown; }): P…` | `toolbox-builtins`, `chat-completions`, `learning-kernel` | buildWorkspacePieces, chatChunks, embedPieces, searchChunks, toolCallChunks, store +3 | ← prepareChatSetup (routes/chat/setup.ts) · uses: dequantize, embedTexts, quantize, store |
+| `retrieveWorkspaceRagContext` | function (exp async) | 171–214 | 1711 | `async retrieveWorkspaceRagContext(ctx: ToolContext, args: { query: string; k?: number; budgetChars?: number; includeStructure?: boolean; chat?: unknown; toolCalls?: unknown; }): P…` | `toolbox-builtins`, `chat-completions`, `routing-mesh` | buildWorkspacePieces, chatChunks, embedPieces, searchChunks, toolCallChunks, store +3 | ← prepareChatSetup (routes/chat/setup.ts) · uses: dequantize, embedTexts, quantize, store |
 | `contextRagTools` | const (exp) | 216–282 | 3524 | `contextRagTools: ToolSpec[] = [ { name: "workspace_rag_search", parallelizable: true, kind: "rag", aliases: ["rag_works…` | `toolbox-builtins` | — | — |
 
 ### `toolbox/files/checkpoint.ts` (12.4 KB, 216 lines)
@@ -157,7 +157,7 @@ _No top-level declarations (pure side-effect boot script)._
 | `MAX_SNAPSHOTS` | const | 10–10 | 17 | `MAX_SNAPSHOTS = 5` | `toolbox-builtins` | — | — |
 | `deleteSnapshot` | function (async) | 12–20 | 459 | `async deleteSnapshot(s: ReturnType<typeof store>, id: string): Promise<void>` | `toolbox-builtins` | delBytes | ← createSnapshot · uses: delBytes |
 | `createSnapshot` | function (exp async) | 22–48 | 1622 | `async createSnapshot(s: ReturnType<typeof store>, label: string, now: number, protectedId = ""): Promise<WorkspaceSnapshot>` | `toolbox-builtins`, `shared-contracts`, `tool-plane-core` | operationalNumber, deleteSnapshot, allManifests, readAll, workspaceSig, putBytes +3 | ← test: backup storage failure leaves the workspace untouched (tests/workspace_restore_recovery_test.ts), test: partial restore exposes a safety id and a damaged workspace can be recovered (tests/workspace_restore_recovery_test.ts), test: restore creates a discoverable safety checkpoint and can undo a completed restore (tests/workspace_restore_recovery_test.ts), test: restore protects its target checkpoint during retention pruning (tests/workspace_restore_recovery_test.ts) +3 · uses: QUOTA_BYTES, ?a, allManifests, ?b, contentId, operationalNumber, putBytes, readAll |
-| `restoreSnapshot` | function (exp async) | 50–93 | 3580 | `async restoreSnapshot(s: ReturnType<typeof store>, id: string, expectedSig: string, withoutBackup = false): Promise<Json>` | `toolbox-builtins`, `chat-completions` | StreamAttemptTracker.payload, createSnapshot, allManifests, putFile, removeFile, workspaceSig +2 | ← test: backup storage failure leaves the workspace untouched (tests/workspace_restore_recovery_test.ts), test: partial restore exposes a safety id and a damaged workspace can be recovered (tests/workspace_restore_recovery_test.ts), test: restore creates a discoverable safety checkpoint and can undo a completed restore (tests/workspace_restore_recovery_test.ts), test: restore protects its target checkpoint during retention pruning (tests/workspace_restore_recovery_test.ts) +2 · uses: allManifests, contentId, getBytes, putFile, removeFile, workspaceSig |
+| `restoreSnapshot` | function (exp async) | 50–93 | 3601 | `async restoreSnapshot(s: ReturnType<typeof store>, id: string, expectedSig: string, withoutBackup = false): Promise<Json>` | `toolbox-builtins`, `chat-completions` | StreamAttemptTracker.payload, createSnapshot, allManifests, putFile, removeFile, workspaceSig +2 | ← test: backup storage failure leaves the workspace untouched (tests/workspace_restore_recovery_test.ts), test: partial restore exposes a safety id and a damaged workspace can be recovered (tests/workspace_restore_recovery_test.ts), test: restore creates a discoverable safety checkpoint and can undo a completed restore (tests/workspace_restore_recovery_test.ts), test: restore protects its target checkpoint during retention pruning (tests/workspace_restore_recovery_test.ts) +2 · uses: allManifests, contentId, getBytes, putFile, removeFile, workspaceSig |
 | `SnapshotFileDiff` | interface (exp) | 95–102 | 289 | `interface SnapshotFileDiff` | `toolbox-builtins` | — | — |
 | `diffSnapshots` | function (exp async) | 107–141 | 1898 | `async diffSnapshots(s: ReturnType<typeof store>, idA: string, idB: string, includeDiffs = true): Promise<{ id_a: string; id_b: string; files: SnapshotFileDiff[] }>` | `toolbox-builtins` | lineDiff, getBytes, text, truncate | uses: getBytes, lineDiff, text, truncate |
 | `checkpointTools` | const (exp) | 143–215 | 4064 | `checkpointTools: ToolSpec[] = [ { name: "ws_checkpoint", kind: "files", aliases: ["workspace_checkpoint", "workspace_sn…` | `toolbox-builtins` | — | — |
@@ -180,7 +180,7 @@ _No top-level declarations (pure side-effect boot script)._
 | `touchRunner` | function (exp) | 29–31 | 115 | `touchRunner(s: S): Promise<void>` | `toolbox-builtins` | — | — |
 | `runnerAlive` | function (exp async) | 32–35 | 151 | `async runnerAlive(s: S, caps?: ToolCaps): Promise<boolean>` | `toolbox-builtins`, `agent-loop` | runnerHeartbeatFresh | ← buildGate (toolbox/testing/gate.ts), waitForRuntimeReport (toolbox/testing/probe.ts) |
 | `checkSteps` | function | 37–66 | 2158 | `checkSteps(steps: unknown, where: string): Json[]` | `toolbox-builtins` | ACTIONS | ← collectCases, parseUiFile · uses: ?acts, ?c, ?entries, ?step |
-| `parseUiFile` | function (exp) | 69–78 | 653 | `parseUiFile(path: string, body: string): UiCase[]` | `chat-completions`, `tool-plane-core`, `toolbox-builtins` | Parser.parse, checkSteps | ← test: UI test files: cases, arrays and { cases }, with step validation (tests/build_loop_test.ts), collectCases · uses: ?o |
+| `parseUiFile` | function (exp) | 69–78 | 653 | `parseUiFile(path: string, body: string): UiCase[]` | `toolbox-builtins`, `chat-completions`, `tool-plane-core` | Parser.parse, checkSteps | ← test: UI test files: cases, arrays and { cases }, with step validation (tests/build_loop_test.ts), collectCases · uses: ?o |
 | `collectCases` | function (exp async) | 80–95 | 1140 | `async collectCases(s: S, all: Manifest[], args: Json): Promise<TestCase[]>` | `toolbox-builtins` | readAll, UI_TEST, UNIT_TEST, checkSteps, parseUiFile, text | uses: ?c, readAll, text, ?x |
 | `CaseResult` | interface (exp) | 97–97 | 151 | `interface CaseResult` | `toolbox-builtins` | — | — |
 | `summarize` | function (exp) | 99–112 | 804 | `summarize(results: CaseResult[]): { passed: number; failed: number; failures: string[] }` | `toolbox-builtins` | truncate | uses: truncate |

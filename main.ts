@@ -187,11 +187,13 @@ const app = Object.assign(honoApp, {
 });
 
 if (typeof Deno.cron === "function") {
-  Deno.cron("canary-probe", "*/30 * * * *", async () => {
-    await runCanaryProbeOnTopCandidates(4);
+  Deno.cron("canary-probe", "0 * * * *", async () => {
+    if (Deno.env.get("KONO_BACKGROUND_PROBES") === "0") return;
+    await runCanaryProbeOnTopCandidates(2);
   });
-  Deno.cron("tail-resurrection", "*/10 * * * *", async () => {
-    await runResurrectionProbe(6);
+  Deno.cron("tail-resurrection", "0 */2 * * *", async () => {
+    if (Deno.env.get("KONO_BACKGROUND_PROBES") !== "1") return;
+    await runResurrectionProbe(3);
   });
   Deno.cron("tool-evolution", "0 * * * *", async () => {
     await runEvolutionCycle().catch((e) => console.error("tool evolution:", e));

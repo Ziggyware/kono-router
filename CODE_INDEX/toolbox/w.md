@@ -9,8 +9,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
 | `toolbox/web.ts` | 542 | 11 | 0 | `toolbox-builtins` | Web toolbox (SSRF-safe fetch, readable extraction, keyless search) — see toolbox/web/*.ts. Exports: `Fetched, Hit, Page, extractPage, httpFetch, isPrivateProbe, search, toMarkdown`… |
-| `toolbox/workflow.ts` | 10346 | 130 | 1 | `toolbox-builtins` | Bounded, in-request DAG orchestration over the existing scoped subagent runner. Exports: `Step, parseSteps, workflowTools` |
-| `toolbox/workspace-semantic.ts` | 5391 | 64 | 0 | `toolbox-builtins` | Semantic symbol navigation over the caller's saved, tenant-scoped workspace. Exports: `semanticTools` |
+| `toolbox/workflow.ts` | 12418 | 151 | 1 | `toolbox-builtins` | Bounded, in-request DAG orchestration over the existing scoped subagent runner. Exports: `Step, parseSteps, workflowTools` |
+| `toolbox/workspace-semantic.ts` | 5466 | 66 | 0 | `toolbox-builtins` | Semantic symbol navigation over the caller's saved, tenant-scoped workspace. Exports: `semanticTools` |
 
 ## Symbols
 
@@ -18,18 +18,18 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 
 _No top-level declarations (pure side-effect boot script)._
 
-### `toolbox/workflow.ts` (10.1 KB, 130 lines)
+### `toolbox/workflow.ts` (12.1 KB, 151 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `Step` | type (exp) | 8–8 | 100 | `type Step = { id: string; role: string; task: string; depends_on: string[]; model?: string }` | `toolbox-builtins` | — | — |
-| `Outcome` | type | 11–11 | 111 | `type Outcome = { id: string; status: "done" \| "failed" \| "blocked"; reason?: string; report?: SubagentResult }` | `toolbox-builtins` | — | — |
-| `parseSteps` | function (exp) | 13–37 | 1900 | `parseSteps(input: unknown): Step[]` | `toolbox-builtins` | — | uses: TEAM_ROLES, ?deps, ?s, ?v |
-| `workflowTools` | const (exp) | 39–129 | 7845 | `workflowTools: ToolSpec[] = [{ name: "agent_workflow", kind: "task", timeoutMs: 900_000, description: "Run a bounded …` | `toolbox-builtins` | — | — |
+| `Step` | type (exp) | 9–9 | 100 | `type Step = { id: string; role: string; task: string; depends_on: string[]; model?: string }` | `toolbox-builtins` | — | — |
+| `Outcome` | type | 12–12 | 148 | `type Outcome = { id: string; task_id?: string; assignee?: string; status: "done" \| "failed" \| "blocked"; reason?: string; report?: Subagent…` | `toolbox-builtins` | — | — |
+| `parseSteps` | function (exp) | 14–38 | 1900 | `parseSteps(input: unknown): Step[]` | `toolbox-builtins` | — | uses: TEAM_ROLES, ?deps, ?s, ?v |
+| `workflowTools` | const (exp) | 40–150 | 9794 | `workflowTools: ToolSpec[] = [{ name: "agent_workflow", kind: "task", timeoutMs: 900_000, description: "Run a bounded …` | `toolbox-builtins` | — | — |
 
-### `toolbox/workspace-semantic.ts` (5.3 KB, 64 lines)
+### `toolbox/workspace-semantic.ts` (5.3 KB, 66 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `CODE` | const | 8–8 | 34 | `CODE = /\.(?:[cm]?[jt]s\|[jt]sx)$/i` | `toolbox-builtins` | — | — |
-| `semanticTools` | const (exp) | 9–63 | 5018 | `semanticTools: ToolSpec[] = [{ name: "fs_semantic", parallelizable: true, kind: "files", timeoutMs: 60000, descriptio…` | `toolbox-builtins` | — | — |
+| `CODE` | const | 9–9 | 34 | `CODE = /\.(?:[cm]?[jt]s\|[jt]sx)$/i` | `toolbox-builtins` | — | — |
+| `semanticTools` | const (exp) | 10–65 | 5049 | `semanticTools: ToolSpec[] = [{ name: "fs_semantic", parallelizable: true, kind: "files", timeoutMs: 60000, descriptio…` | `toolbox-builtins` | — | — |

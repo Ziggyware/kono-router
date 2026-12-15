@@ -4,18 +4,36 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (23) by file:**
-  - `engine/dispatch/exhaustion.ts`: `isRetryableElsewhere` (L48–50), `isProvidersExhausted` (L142–146)
+- **Functions & symbols (87) by file:**
+  - `engine/dispatch/exhaustion.ts`: `isRetryableElsewhere` (L50–52), `isProvidersExhausted` (L156–160), `attemptRecord` (L54–71), `runExhaustive` (L171–220)
   - `ui/editor-agentic.js`: `editorAgenticReview` (L15–27)
   - `ui/editor-completion.js`: `editorCompletionAttach` (L2–137)
-  - `ui/editor-ctx-menu.js`: `editorCtxAttach` (L4–388), `editorCtxAttach.openMenu` (L30–45), `editorCtxAttach.previewPlan` (L110–133), `editorCtxAttach.quickFixMenu` (L325–359), `editorCtxAttach.applyPlan` (L134–171), `editorCtxAttach.runAction` (L181–324), `editorCtxAttach.aiAction` (L360–375), `editorCtxAttach.menuContext` (L46–58)
-  - `ui/editor-adorn.js`: `editorAdornAttach` (L71–363)
-  - `tool-plane/execute.ts`: `executeTool` (L182–366), `executeToolCalls` (L427–517)
-  - `ui/editor-ctx-nav.js`: `ctxMenuKey` (L36–72), `ctxMenuRender` (L8–35)
-  - `ui/editor-rules.js`: `editorRulesRun` (L57–90)
-  - `ui/editor-actions.js`: `kitExtractToConst` (L31–41), `kitSmartActions` (L61–112), `kitExtractWithName` (L16–30), `kitToggleQuotes` (L42–50), `kitWrapTry` (L51–60)
-- **Tests (40):**
+  - `ui/editor-ctx-menu.js`: `editorCtxAttach` (L4–388), `editorCtxAttach.quickFixMenu` (L325–359), `editorCtxAttach.previewPlan` (L110–133), `editorCtxAttach.runAction` (L181–324), `editorCtxAttach.aiAction` (L360–375), `editorCtxAttach.applyPlan` (L134–171), `editorCtxAttach.openMenu` (L30–45), `editorCtxAttach.menuContext` (L46–58)
+  - `ui/editor-ide.js`: `editorIdeAttach` (L3–410), `editorIdeAttach.restoreSnapshot` (L256–265), `editorIdeAttach.gotoBookmark` (L231–239), `editorIdeAttach.addNextOccurrence` (L172–184), `editorIdeAttach.gotoMatchingBracket` (L217–223), `editorIdeAttach.selectAllOccurrences` (L185–194), `editorIdeAttach.addCursorVertical` (L195–205), `editorIdeAttach.extendColumn` (L206–211), `editorIdeAttach.expandSelection` (L212–216), `editorIdeAttach.toggleBookmark` (L225–230), `editorIdeAttach.showQuickFixes` (L240–246), `editorIdeAttach.deleteLine` (L266–271), `editorIdeAttach.copyLine` (L272–279), `editorIdeAttach.insertLine` (L280–287), `editorIdeAttach.zoomFont` (L288–303), `editorIdeAttach.navGo` (L354–361)
+  - `ui/editor-novelty.js`: `increaseFileNovelty` (L26–60)
+  - `ui/error-diag.js`: `konoDescribeCall` (L147–163), `konoDiagText` (L168–182), `konoResponseDiag` (L210–214), `konoDiagHtml` (L186–189), `konoToolErrorText` (L217–228), `konoCauseFor` (L121–143), `konoClassifyShape` (L87–104), `konoSafePath` (L59–63), `konoShapeFromHeaders` (L107–115), `konoPurposeFor` (L52–56), `konoDecodeUtf8` (L71–77), `konoEncodeUtf8` (L66–70)
+  - `ui/editor-adorn.js`: `editorAdornAttach` (L160–526)
+  - `tool-plane/execute.ts`: `executeTool` (L182–366), `executeToolCalls` (L443–533), `toolResultContent` (L538–553)
+  - `ui/editor-ide2-core.js`: `ide2JsonToCsv` (L210–216), `ide2JsonTransform` (L183–192), `ide2EpochConvert` (L265–271), `ide2SortObjectKeys` (L333–350)
+  - `ui/editor-fold.js`: `editorFoldAttach` (L57–156), `editorFoldAttach.render` (L73–84), `globalThis.editorFoldAll` (L159–165), `editorFoldAttach.paintGutter` (L85–107)
+  - `ui/editor-rules.js`: `editorRulesRun` (L79–112)
+  - `ui/editor-ide-commands.js`: `editorIdeCommands` (L3–246)
+  - `ui/editor-scan.js`: `editorScanTokens` (L9–62), `editorBracketMatch` (L96–122), `editorRainbowBrackets` (L128–145), `editorEvaluateAt` (L215–272)
+  - `ui/editor-actions.js`: `kitExtractToConst` (L31–41), `kitExtractWithName` (L16–30), `kitToggleQuotes` (L42–50), `kitWrapTry` (L51–60), `kitSmartActions` (L61–128)
+  - `ui/editor-codegen-core.js`: `CG_FIXES.json-repair` (L35–40)
+  - `ui/editor-complex-core.js`: `cgJsonToInterface` (L271–275), `cgJsonToValidator` (L276–282)
+  - `ui/editor-ide4-core.js`: `ide4UnquoteLines` (L14–20)
+  - `ui/editor-ide5-core.js`: `ide5JsonLinesToArray` (L163–166), `ide5ArrayToJsonLines` (L167–171)
+  - `ui/editor-ide6-core.js`: `ide6JsonToEnv` (L73–77), `ide6JsonToQueryString` (L86–92)
+  - `ui/editor-ide7-core.js`: `ide7JsonSortKeys` (L9–15), `ide7JsonFlatten` (L16–27), `ide7JsonUnflatten` (L28–45), `ide7JsonToYaml` (L70–85), `ide7SemverCompare` (L197–224)
+  - `ui/editor-refactor.js`: `planMoveValue` (L80–181)
+  - `ui/editor-ctx-core.js`: `ctxLineCol` (L14–19), `ctxDefinitions` (L87–109), `ctxReferences` (L110–135), `ctxImplementations` (L136–151), `ctxCallHierarchy` (L175–203)
+  - `ui/editor-ctx-nav.js`: `ctxMenuRender` (L8–35), `ctxMenuKey` (L36–72)
+- **Tests (70):**
   - `tests/editor_adorn_test.ts :: actions: extract-to-const only at statement boundaries`
+  - `tests/editor_adorn_test.ts :: adorn: EditorConfig subset parsing picks the best section`
+  - `tests/editor_adorn_test.ts :: adorn: bracket matching skips strings and nests correctly`
+  - `tests/editor_adorn_test.ts :: adorn: evaluated values without eval`
   - `tests/editor_adorn_test.ts :: adorn: rules engine findings`
   - `tests/editor_adorn_test.ts :: adorn: semantic panel fully removed from shipped UI`
   - `tests/editor_bugs_test.ts :: editor bugs: duplicate JSON keys are detected, formatting refuses to drop data`
@@ -35,23 +53,50 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/editor_completion_test.ts :: unfiltered member completions include large APIs and replace identifier suffixes`
   - `tests/editor_completion_ui_test.mjs :: completion inserts selected suggestion and discards stale responses`
   - `tests/editor_completion_ui_test.mjs :: configured suggestion limit is applied without losing truncation indication`
+  - `tests/editor_ctx_menu_test.ts :: ctx: extract function captures free variables as parameters`
   - `tests/editor_ctx_menu_test.ts :: ctx: go to definition and references across files, strings/comments excluded`
   - `tests/editor_ctx_menu_test.ts :: ctx: inline, organize imports, signature, move-to-file plans`
   - `tests/editor_ctx_menu_test.ts :: ctx: rename previews every touched file and applies all-or-nothing`
+  - `tests/editor_ide2_test.ts :: codegen fixes 1-20+: each repair class transforms model output`
+  - `tests/editor_ide2_test.ts :: complex app 1-20+: scaffolds generate working-shaped code and analyses`
+  - `tests/editor_ide2_test.ts :: ide2 features 13-24: json/csv/entities/case/align/renumber/color/epoch/emmet/jsdoc/test/sort-keys`
+  - `tests/editor_ide3_test.ts :: ide3 commands registry builds and invokes transform/report/gen items`
+  - `tests/editor_ide4_test.ts :: ide4 IDE features: quote/sort/rotate/indent/comment/stats/freq/case/ansi/toc`
+  - `tests/editor_ide5_test.ts :: ide5 IDE features: sorts/csv/extract/audits/case/markdown/json`
+  - `tests/editor_ide6_test.ts :: ide6 IDE features: lists/case/extract/env/query/color/human/audits`
+  - `tests/editor_ide7_test.ts :: ide7 IDE features: json/yaml/tables/entities/text/audits`
+  - `tests/editor_ide7_test.ts :: ide7 codegen fixes: every catalog fix transforms its defect`
+  - `tests/editor_ide_test.ts :: ide organize imports / indent / quick fixes / encode`
+  - `tests/editor_ide_test.ts :: ide transforms: join/sort/trim/dedupe/case/increment`
+  - `tests/editor_ide_test.ts :: rainbow brackets: matching pairs share depth, strings/comments skipped, unmatched flagged`
   - `tests/editor_line_numbers_test.mjs :: gutter measures the widest digit and reacts to font loading`
   - `tests/editor_line_numbers_test.mjs :: line numbers track logical lines, trailing newline, scrolling and lifecycle`
   - `tests/editor_modern_refactor_test.ts :: parallel refactor plans use scoped read-only reviewers and a single verified writer`
+  - `tests/editor_novelty_test.ts :: novelty: button sends novelty rewrite for open file, draft preserved`
+  - `tests/editor_novelty_test.ts :: novelty: dirty buffer saves first; failed save aborts; no file toasts`
+  - `tests/editor_novelty_test.ts :: novelty: selection scopes the rewrite to its line range`
   - `tests/editor_project_test.mjs :: bounded snapshot prioritizes imports and config over unrelated modules`
+  - `tests/embed_discovery_test.ts :: embed discovery: generic explicit endpoint trusted without discovery doc`
+  - `tests/embed_service_test.ts :: embed service: HTML dashboard at root, rich JSON at /health`
+  - `tests/embeddings_page_html_refactor_test.ts :: html embedded JS: extract lands inside the script; menu enables refactor/go-to`
+  - `tests/embeddings_page_html_refactor_test.ts :: html embedded JS: go-to, references, rename stay inside scripts`
+  - `tests/environment_test.ts :: environment API requires explicitly configured admin, never returns secrets, and disables caching`
   - `tests/environment_test.ts :: runtime settings validate allowlist, integers, ranges and atomic cross-field changes`
+  - `tests/error_diagnostics_test.ts :: cache variants: Vary on identity+gzip+304, distinct ETags per encoding`
+  - `tests/error_diagnostics_test.ts :: poisoned cache entry → error detected → cache disabled for route → uncached call succeeds → diagnostic shown`
+  - `tests/error_diagnostics_test.ts :: router errors are shaped JSON {code,cause,retryable}; text errors converted, fields preserved`
+  - `tests/error_diagnostics_test.ts :: tools: unreadable response (HTTP 200) — second/third identical GET /v1/tools parses after stale refresh`
   - `tests/evaluation_test.ts :: agent evaluation validates before execution and scores real runner output`
   - `tests/evaluation_test.ts :: evaluation compares multiple explicit checks without returning source`
   - `tests/evaluation_test.ts :: evaluation rejects empty substring and bounded totals`
   - `tests/execution_protocol_test.ts :: a turn that ends deliberating is a stall with tools forced`
+  - `tests/execution_protocol_test.ts :: agent_team is reachable from the default auto tool set`
+  - `tests/execution_protocol_test.ts :: code-intelligence tools are registered and reachable to implementation roles`
   - `tests/execution_protocol_test.ts :: deliberation nudge names the action and forbids narration`
+  - `tests/execution_protocol_test.ts :: every role tool name is a real builtin the plane can declare`
   - `tests/execution_protocol_test.ts :: finished work and real questions do not stall`
   - `tests/execution_protocol_test.ts :: preamble keeps the mechanics of using the workspace`
   - `tests/execution_protocol_test.ts :: preamble teaches the workspace as a convention, not a choice`
   - `tests/execution_protocol_test.ts :: reasoning stays hidden during workspace artifact work`
   - `tests/execution_protocol_test.ts :: reasoning-only provider output is rejected for failover`
   - `tests/execution_protocol_test.ts :: roles are capability-scoped: declaration is the permission`
-  - `tests/execution_protocol_test.ts :: the report block is parsed, never read as prose`

@@ -10,7 +10,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 15 files.
 | --- | ---: | ---: | ---: | --- | --- |
 | `code-index/ast.ts` | 26200 | 510 | 8 | `code-index` | TypeScript compiler API extractor: symbols, routes, closure captures, banners, eval-order reads. Exports: `AstFileResult, extractAst` |
 | `code-index/build.ts` | 5488 | 118 | 6 | `code-index` | End-to-end pipeline: collect → TS AST → graph/SCC → feature assignment → routes → stats. Exports: `BuildOutput, CACHE_DIR, INDEX_RULES_VERSION, assembleIndex, buildIndexFromDisk, computeFingerprint, sourceMapFromCollected` |
-| `code-index/cache.ts` | 6733 | 154 | 6 | `code-index` | Gitignored .code-index/ cache: index.json + Int8 vectors.bin + BM25 postings; auto-rebuilds when stale. Exports: `CACHE_DIR, LoadedEngine, loadEngine, saveCache, tryLoadCache` |
+| `code-index/cache.ts` | 7148 | 161 | 6 | `code-index` | Gitignored .code-index/ cache: index.json + Int8 vectors.bin + BM25 postings; auto-rebuilds when stale. Exports: `CACHE_DIR, LoadedEngine, loadEngine, saveCache, tryLoadCache` |
 | `code-index/cli.ts` | 15743 | 282 | 10 | `code-index` | Agent CLI for the Kono code index + local embeddings engine. deno task index rebuild CODE_INDEX.md + CODE_INDEX/ shards + .code-index/ cache (incremental AST cache) deno task index:check verify root + shards are fresh for current sources deno task idx overview ≤4 KB repo + featur Exports: `ParsedArgs, parseArgs, runCli` |
 | `code-index/collect.ts` | 6058 | 154 | 7 | `code-index` | Discovers source files, index.html classic-script order, OpenAPI routes, and git commit. Exports: `CollectedFile, collectRepo, parseOpenApiRoutes, parseUiLoadOrder, roleFor, sha256Hex` |
 | `code-index/embeddings.ts` | 22807 | 539 | 18 | `code-index` | Local agentic embeddings engine (zero network / zero API keys, deterministic). Combines: - camelCase/snake_case subword + word-bigram + char-3-gram hashing into 512 dims - Okapi IDF weighting + 1-hop call-graph vector smoothing - Int8-quantized binary cache (re-normalised on load Exports: `DIM, EmbeddingsIndex, WeightedToken, buildEmbeddings, dequantizeVectors, docText, hitFromDoc, hybridSearch`… |
@@ -41,7 +41,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 15 files.
 | `bindingNames` | function | 89–98 | 434 | `bindingNames(name: ts.BindingName \| ts.EntityName \| undefined, into: Set<string>): void` | `code-index` | — | ← extractAst · uses: ts |
 | `oneLine` | function | 100–103 | 198 | `oneLine(s: string, max = 180): string` | `code-index` | — | ← signatureOf |
 | `signatureOf` | function | 105–130 | 1878 | `signatureOf(node: ts.Node, sf: ts.SourceFile): string` | `code-index` | oneLine | ← extractAst · uses: ?a, ?h, ?m, ?p, ?t, ts |
-| `extractAst` | function (exp) | 132–509 | 19903 | `extractAst(input: CollectedFile): AstFileResult` | `code-index`, `tool-plane-core`, `chat-completions` | HTTP_METHODS, TOOL_NAME_RE, bindingNames, byteTable, cleanComment, parseSections +5 | ← assembleIncremental (code-index/incremental.ts) · uses: ?a, ?a0, ?b, ?between, ?callees, ?captures, ?clause, ?cur |
+| `extractAst` | function (exp) | 132–509 | 19903 | `extractAst(input: CollectedFile): AstFileResult` | `code-index`, `tool-plane-core`, `chat-completions` | HTTP_METHODS, TOOL_NAME_RE, bindingNames, byteTable, cleanComment, parseSections +4 | ← assembleIncremental (code-index/incremental.ts) · uses: ?a, ?a0, ?b, ?between, ?callees, ?captures, ?clause, ?cur |
 
 ### `code-index/build.ts` (5.4 KB, 118 lines)
 
@@ -59,7 +59,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 15 files.
 | `featuresByRouteFallback` | function | 105–112 | 413 | `featuresByRouteFallback(route: string, file: { features: string[] }): string` | `code-index` | — | ← assembleIndex |
 | `buildIndexFromDisk` | function (exp async) | 114–117 | 160 | `async buildIndexFromDisk(root: string): Promise<BuildOutput>` | `code-index` | assembleIndex, collectRepo | ← test: index: incremental shards are byte-identical to full regen (tests/checkin_packet_g_test.ts) · uses: collectRepo |
 
-### `code-index/cache.ts` (6.6 KB, 154 lines)
+### `code-index/cache.ts` (7.0 KB, 161 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -71,8 +71,8 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 15 files.
 | `lastEngineByRoot` | const | 85–85 | 82 | `lastEngineByRoot = new Map<string, { engine: LoadedEngine; cacheStamp: string }>()` | `code-index` | — | ← loadEngineOnce |
 | `engineLoadsInFlight` | const | 86–86 | 62 | `engineLoadsInFlight = new Map<string, Promise<LoadedEngine>>()` | `code-index` | — | ← loadEngine |
 | `cacheStamp` | function (async) | 88–99 | 397 | `async cacheStamp(root: string): Promise<string \| null>` | `code-index` | — | ← loadEngineOnce · uses: CACHE_DIR, join |
-| `loadEngine` | function (exp) | 101–115 | 567 | `loadEngine(root: string, opts: { rebuild?: boolean; persist?: boolean } = {}): Promise<LoadedEngine>` | `code-index` | engineLoadsInFlight, loadEngineOnce | ← runCli (code-index/cli.ts), startMcpServer (code-index/mcp.ts), test: code index cache is fingerprint-verified and rebuilds only after source changes (tests/code_index_test.ts) |
-| `loadEngineOnce` | function (async) | 117–153 | 1756 | `async loadEngineOnce(root: string, opts: { rebuild?: boolean; persist?: boolean }): Promise<LoadedEngine>` | `code-index` | computeFingerprint, sourceMapFromCollected, cacheStamp, lastEngineByRoot, saveCache, tryLoadCache +3 | ← loadEngine · uses: assembleIncremental, buildEmbeddings, collectRepo, computeFingerprint, sourceMapFromCollected |
+| `loadEngine` | function (exp) | 101–115 | 567 | `loadEngine(root: string, opts: { rebuild?: boolean; persist?: boolean } = {}): Promise<LoadedEngine>` | `code-index` | engineLoadsInFlight, loadEngineOnce | ← loadEngineOnce, runCli (code-index/cli.ts), startMcpServer (code-index/mcp.ts), test: code index cache is fingerprint-verified and rebuilds only after source changes (tests/code_index_test.ts) |
+| `loadEngineOnce` | function (async) | 117–160 | 2171 | `async loadEngineOnce(root: string, opts: { rebuild?: boolean; persist?: boolean }): Promise<LoadedEngine>` | `code-index` | computeFingerprint, sourceMapFromCollected, cacheStamp, lastEngineByRoot, loadEngine, saveCache +4 | ← loadEngine · uses: assembleIncremental, buildEmbeddings, collectRepo, computeFingerprint, sourceMapFromCollected |
 
 ### `code-index/cli.ts` (15.4 KB, 282 lines)
 
@@ -82,7 +82,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 15 files.
 | `parseArgs` | function (exp) | 35–54 | 1184 | `parseArgs(argv: string[]): ParsedArgs` | `code-index` | — | ← runCli · uses: ?x |
 | `emit` | function | 56–71 | 865 | `emit(text: string, asJson: boolean, payload?: unknown, maxBytes = 4096)` | `code-index` | byteLength, clipUtf8 | ← runCli · uses: byteLength, clipUtf8 |
 | `normalizeCommitLine` | function | 73–75 | 123 | `normalizeCommitLine(md: string): string` | `code-index` | — | ← runCli |
-| `listShardFiles` | function (async) | 78–96 | 642 | `async listShardFiles(root: string): Promise<string[]>` | `code-index` | FakeEl.walk | ← runCli, writeShards · uses: ?e, ?entries, join |
+| `listShardFiles` | function (async) | 78–96 | 642 | `async listShardFiles(root: string): Promise<string[]>` | `code-index` | — | ← runCli, writeShards · uses: ?e, ?entries, join |
 | `writeShards` | function (async) | 100–120 | 841 | `async writeShards(root: string, shards: IndexShard[]): Promise<{ changed: string[]; removed: string[] }>` | `code-index` | listShardFiles | ← runCli · uses: dirname, join, ?s |
 | `renderRoutes` | function | 122–127 | 493 | `renderRoutes(engine: LoadedEngine, filter: string, maxBytes: number): string` | `code-index` | clipUtf8 | ← runCli · uses: clipUtf8 |
 | `renderCycles` | function | 129–141 | 726 | `renderCycles(engine: LoadedEngine, maxBytes: number): string` | `code-index` | clipUtf8 | ← runCli · uses: clipUtf8 |

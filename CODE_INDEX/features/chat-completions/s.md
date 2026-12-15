@@ -4,35 +4,36 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (63) by file:**
+- **Functions & symbols (71) by file:**
   - `engine/mesh/specialist.ts`: `runSpecialist` (L32–164)
   - `engine/mesh/subagent.ts`: `runSubagent` (L27–100)
   - `engine/sampling.ts`: `turnOutputBudget` (L35–40), `resolveMaxTokens` (L45–45)
-  - `routes/chat/setup.ts`: `prepareChatSetup` (L40–413), `ChatSetup` (L415–415)
+  - `routes/chat/setup.ts`: `prepareChatSetup` (L41–471), `ChatSetup` (L473–473)
   - `routes/chat/specific.ts`: `preferredDispatch` (L12–46)
-  - `routes/chat/state.ts`: `deriveRunState` (L66–85), `RunState` (L32–42), `isRetrying` (L58–64), `RoutingStatus` (L8–21), `ChatRequestState` (L87–140), `RunStateInput` (L44–53)
-  - `routes/chat/stream-tools.ts`: `runStreamToolRound` (L61–285), `StreamToolRoundResult` (L45–52), `RoundCall` (L54–54), `flat` (L55–59)
+  - `routes/chat/state.ts`: `deriveRunState` (L73–92), `RunState` (L39–49), `isRetrying` (L65–71), `ChatRequestError` (L4–8), `RoutingStatus` (L15–28), `ChatRequestState` (L94–147), `RunStateInput` (L51–60)
+  - `routes/chat/stream-tools.ts`: `runStreamToolRound` (L63–312), `StreamToolRoundResult` (L47–54), `RoundCall` (L56–56), `flat` (L57–61)
   - `routes/chat/stream.ts`: `streamChatSse` (L33–468)
   - `routes/protocols/shared.ts`: `ownerKey` (L95–113), `internalCall` (L23–39), `isDegraded` (L43–45), `rpcErr` (L121–123), `parseRpc` (L127–138)
-  - `state.ts`: `honoApp` (L207–207)
+  - `state.ts`: `honoApp` (L243–243), `kvSetMany` (L139–161), `kvDeleteMany` (L162–169)
   - `ui/studio.js`: `runChatTool` (L35–60), `openChatToolsDrawer` (L5–16), `updateChatToolDrawerFields` (L17–24), `renderAppBuilderLists` (L104–133)
-  - `routes/specific-endpoints.ts`: `registerSpecificEndpoints` (L7–55), `POST /v1/admin/specific-endpoints/models` (L19–31)
-  - `ui/studio-debug.js`: `sbxRenderLog` (L65–96), `sbxSaveToWorkspace` (L9–33), `sbxParseStack` (L42–50)
-  - `ui/studio-generate.js`: `renderBuildModes` (L19–30), `openFormModal` (L76–76)
-  - `routes/chat/stream-attempt.ts`: `startStreamAttempt` (L150–159), `hedgeAttemptPayload` (L114–138), `nextAttemptId` (L51–54), `StreamAttemptTracker.observe` (L75–81), `drainStreamAttempts` (L141–147), `StreamAttemptTracker.shouldEmit` (L85–91), `StreamAttemptTracker.payload` (L93–108), `StreamAttemptTracker` (L59–109), `StreamAttemptState` (L17–24), `StreamAttemptEvent` (L26–47), `attemptSeq` (L49–49)
-  - `routes/chat/setup-ranking.ts`: `reorderRankedCandidates` (L12–40)
-  - `routes/chat/sampling.ts`: `buildCompletionOptions` (L35–64), `normalizeStopSequences` (L11–16), `normalizeReasoningConfig` (L18–23), `normalizeLogitBias` (L25–33)
   - `engine/specific-endpoints.ts`: `SpecificEndpointRegistry.check` (L95–95), `fetchModelIds` (L58–72)
-  - `toolbox/check/syntax.ts`: `jsonCheck` (L61–70)
-  - `toolbox/web/search.ts`: `searchWikipedia` (L94–107)
+  - `routes/specific-endpoints.ts`: `registerSpecificEndpoints` (L7–55), `POST /v1/admin/specific-endpoints/models` (L19–31)
+  - `ui/studio-debug.js`: `sbxRenderLogEntry` (L71–121), `sbxSaveToWorkspace` (L9–33), `sbxRenderLog` (L66–70), `sbxParseStack` (L42–50)
+  - `ui/studio-generate.js`: `renderBuildModes` (L19–30), `openFormModal` (L76–76)
+  - `ui/system-update.js`: `konoSystemUpdateClient` (L16–123), `konoSystemUpdateClient.poll` (L53–96), `konoSystemUpdateClient.noteHealth` (L99–112)
+  - `routes/chat/stream-attempt.ts`: `startStreamAttempt` (L154–163), `hedgeAttemptPayload` (L117–142), `nextAttemptId` (L53–56), `StreamAttemptTracker.observe` (L77–83), `drainStreamAttempts` (L145–151), `StreamAttemptTracker.shouldEmit` (L87–93), `StreamAttemptTracker.payload` (L95–111), `StreamAttemptTracker` (L61–112), `StreamAttemptState` (L17–24), `StreamAttemptEvent` (L26–49), `attemptSeq` (L51–51)
+  - `routes/chat/setup-ranking.ts`: `reorderRankedCandidates` (L12–44)
+  - `toolbox/check/syntax.ts`: `jsonCheck` (L64–73)
+  - `routes/chat/sampling.ts`: `buildCompletionOptions` (L35–64), `normalizeStopSequences` (L11–16), `normalizeReasoningConfig` (L18–23), `normalizeLogitBias` (L25–33)
+  - `toolbox/web/search.ts`: `searchWikipedia` (L101–114)
   - `compiler/sample.ts`: `samplePlans` (L13–34)
   - `engine/dispatch/sse.ts`: `refineDeltas` (L135–212), `extractJsonDelta` (L30–81)
+  - `toolbox/store.ts`: `store` (L265–279)
   - `engine/providers/sync.ts`: `runSyncProviderTask` (L148–186)
-  - `toolbox/semantic.ts`: `loadLibs` (L59–66)
-  - `toolbox/store.ts`: `store` (L197–207)
-  - `ui/studio-transpile.js`: `launchAppSandbox` (L140–153)
+  - `toolbox/semantic.ts`: `armLibIdleShed` (L44–48), `loadLibs` (L68–75)
+  - `ui/studio-transpile.js`: `launchAppSandbox` (L181–194)
   - `engine/dispatch/shape.ts`: `ResponseShape` (L17–27)
-- **Tests (37):**
+- **Tests (44):**
   - `tests/sampling_policy_test.ts :: sampling policy: artifact output floor keeps its env handling`
   - `tests/sampling_policy_test.ts :: sampling policy: buildCompletionOptions reads the policy, not its own bounds`
   - `tests/sampling_policy_test.ts :: sampling policy: every numeric sampling bound lives in the policy`
@@ -42,8 +43,11 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/save_test_503_test.ts :: arena lookup is indexed: exact + variant, 4600 lookups fast`
   - `tests/save_test_503_test.ts :: scoreboard writes coalesce: burst on one tuple = one KV write`
   - `tests/save_test_503_test.ts :: traces list bounded: summaries without io, partial under budget`
+  - `tests/shader_check_test.ts :: GLSL validation: float*int, version builtins, missing main/precision`
   - `tests/skill_observations_test.ts :: skill profiles update from scoped observations without storing task content`
   - `tests/skill_observations_test.ts :: workflow reports feed automatic role guidance`
+  - `tests/smart_quotes_editor_test.ts :: putFile is the normalization choke point; editor save matches`
+  - `tests/source_before_tests_test.ts :: fs_write: test file refused before source, allowed after`
   - `tests/specific_endpoints_test.ts :: disabled preference never calls specific endpoints and cancellation never falls back`
   - `tests/specific_endpoints_test.ts :: model discovery route is admin-gated, JSON-only and never returns the key`
   - `tests/specific_endpoints_test.ts :: specific admin route is disabled without a configured secret and denies mismatched credentials`
@@ -70,3 +74,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/stall_test.ts :: the promise is caught even when the request did not declare artifact intent`
   - `tests/stall_test.ts :: the reported paused plan is a stall`
   - `tests/stall_test.ts :: the second continuation stops forcing tools, and the budget is finite`
+  - `tests/streaming_code_blocks_test.ts :: streaming file write extracted from partial JSON arguments`
+  - `tests/streaming_code_blocks_test.ts :: thinking parser: HTML fragments, entities, multiplication, tables, indented fences`
+  - `tests/streaming_code_blocks_test.ts :: thinking text parsed as markdown, code fences as code blocks`
+  - `tests/streaming_code_blocks_test.ts :: unclosed fence streams as a code block, prose stays prose`

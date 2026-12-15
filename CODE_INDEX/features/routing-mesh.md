@@ -8,9 +8,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 
 Native keyless providers plus services.json discovery, L1 catalog hydration/sync, capability profiling, Pareto/Thompson candidate scoring, provider breakers, canary and resurrection probes.
 
-- **Entry points:** `GET /v1/models`, `GET /health`, `GET /v1/providers/scoreboard`
-- **Related features:** `learning-kernel`, `chat-completions`, `pages-security`, `tool-plane-core`, `persistence`
-- **Files (16):**
+- **Entry points:** `GET /v1/models`, `DELETE /v1/admin/key-pool/keys`, `GET /health`, `GET /v1/admin/key-pool`, `GET /v1/providers/scoreboard`, `POST /v1/admin/key-pool/keys`
+- **Related features:** `learning-kernel`, `chat-completions`, `pages-security`, `tool-plane-core`, `upstream-dispatch`
+- **Files (17):**
   - `engine/providers/candidates.ts` — primary module
   - `engine/providers/sync.ts` — primary module
   - `engine/ranking.ts` — primary module
@@ -18,62 +18,68 @@ Native keyless providers plus services.json discovery, L1 catalog hydration/sync
   - `engine/providers/catalog.ts` — primary module
   - `engine/providers/catalog-rows.ts` — primary module
   - `catalog-sync.ts` — primary module
+  - `engine/key-pool.ts` — primary feature of warmKeyPool
   - `engine/capabilities.ts` — primary module
   - `util.ts` — primary feature of extractMessageText
+  - `engine/mesh/status.ts` — primary feature of buildHealthPayload
   - `engine/providers.ts` — primary module
   - `engine/providers/images.ts` — primary module
   - `engine/provider-intel.ts` — primary feature of orderByIntel
-  - `engine/mesh/status.ts` — primary feature of buildHealthPayload
   - `engine/core.ts` — primary feature of atomicUpdateModel
+  - `routes/key-pool.ts` — primary feature of registerKeyPoolRoutes
   - `routes/provider-scoreboard.ts` — primary feature of registerProviderScoreboard
-  - `ui/models.js` — primary feature of catalog
-- **Functions & symbols (130) by file:**
+- **Functions & symbols (147) by file:**
   - `catalog-sync.ts`: `ensureCatalogSynced` (L22–39), `startBackgroundCatalogSync` (L8–20), `catalogSyncInFlight` (L6–6), `lastSyncCheckMemory` (L5–5)
   - `engine/capabilities.ts`: `analyzeModelCapabilities` (L18–105), `ModelCapabilityProfile` (L7–12)
-  - `engine/mesh/status.ts`: `buildHealthPayload` (L41–118), `buildModelList` (L125–162), `openAIImageBackends` (L167–183), `buildHealthLite` (L18–38)
+  - `engine/key-pool.ts`: `keyAccessProviderIds` (L249–251), `poolProviderUsable` (L236–238), `warmKeyPool` (L117–136), `poolDefaultModel` (L227–233), `keyPoolStatus` (L253–270)
+  - `engine/mesh/status.ts`: `buildHealthPayload` (L61–138), `buildModelList` (L145–191), `openAIImageBackends` (L196–212), `buildHealthLite` (L26–58)
   - `engine/mesh/tools.ts`: `registerMeshTools` (L18–294)
   - `engine/operational-settings.ts`: `operationalNumber` (L14–20)
-  - `engine/providers/candidates.ts`: `getRankedCandidates` (L30–68), `syntheticRecord` (L74–101), `allSweepCandidates` (L110–149), `endpointCoverage` (L156–198), `runCanaryProbeOnTopCandidates` (L204–253), `runResurrectionProbe` (L265–317), `intelOrder` (L22–28)
-  - `engine/providers/catalog.ts`: `PROVIDERS` (L8–155), `activeProviderList` (L161–171), `resolveProviderById` (L184–189)
+  - `engine/providers/candidates.ts`: `getRankedCandidates` (L31–71), `syntheticRecord` (L77–104), `allSweepCandidates` (L113–156), `endpointCoverage` (L163–205), `runCanaryProbeOnTopCandidates` (L211–260), `runResurrectionProbe` (L272–324), `intelOrder` (L23–29)
+  - `engine/providers/catalog.ts`: `PROVIDERS` (L48–199), `activeProviderList` (L205–219), `resolveProviderById` (L232–237), `makeKeyedProvider` (L15–43), `byIqPrior` (L9–10), `KEYED_PROVIDERS` (L44–46)
   - `engine/providers/sync.ts`: `seedCatalogHints` (L135–146), `runSyncProviderTask` (L148–186), `runCatalogSyncBody` (L190–225), `seedVirtualRecords` (L85–128), `migrateLegacyModelRows` (L50–79), `isUntouchedSeed` (L36–41), `SyncProviderTask` (L16–20), `legacyMigrationDone` (L31–31)
-  - `engine/ranking.ts`: `scoreRecord` (L78–176), `totalCatalogPulls` (L182–186), `interleaveByProvider` (L26–47), `IQ_POPULATION_MEAN` (L67–67), `breakerProviderId` (L53–55), `IQ_CREDIBILITY_FLOOR` (L73–73)
-  - `engine/registry.ts`: `serviceJsonProviderList` (L17–24), `buildProviderIdFromEndpointName` (L194–202), `makeServiceJsonProvider` (L241–305), `loadServiceJsonRegistry` (L316–352), `serviceJsonProviders` (L356–375), `providerModelHints` (L379–409), `loadTextFile` (L164–171), `validateServiceJsonProvider` (L226–235), `discoverServiceJsonPath` (L177–188), `parseServiceJsonRegistry` (L87–145), `buildOptionalParams` (L30–52), `authHeadersForEndpoint` (L208–220), `isFileReadable` (L151–158), `SERVICE_JSON_REGISTRY` (L312–312), `serviceJsonProvidersPromise` (L354–354), `OPENROUTER_OCT2026_FREE_FALLBACK` (L59–79), `serviceJsonLoadError` (L314–314), `modelHintsCache` (L377–377)
+  - `engine/ranking.ts`: `preferKeyAccess` (L59–69), `scoreRecord` (L96–194), `totalCatalogPulls` (L200–204), `IQ_POPULATION_MEAN` (L85–85), `interleaveByProvider` (L26–47), `FREE_MODEL` (L58–58), `breakerProviderId` (L71–73), `IQ_CREDIBILITY_FLOOR` (L91–91)
+  - `engine/registry.ts`: `serviceJsonProviderList` (L17–24), `buildProviderIdFromEndpointName` (L194–202), `makeServiceJsonProvider` (L241–305), `loadServiceJsonRegistry` (L317–353), `serviceJsonProviders` (L357–376), `providerModelHints` (L380–427), `loadTextFile` (L164–171), `validateServiceJsonProvider` (L226–235), `buildOptionalParams` (L30–52), `discoverServiceJsonPath` (L177–188), `parseServiceJsonRegistry` (L87–145), `authHeadersForEndpoint` (L208–220), `isFileReadable` (L151–158), `SERVICE_JSON_REGISTRY` (L313–313), `serviceJsonProvidersPromise` (L355–355), `OPENROUTER_OCT2026_FREE_FALLBACK` (L59–79), `serviceJsonLoadError` (L315–315), `modelHintsCache` (L378–378)
   - `hydrate.ts`: `hydrateL1Cache` (L19–24), `hydrateLearning` (L124–129), `refreshL1Cache` (L26–51)
   - `routes/chat/lifetime.ts`: `ChatLifetime.abort` (L149–155), `optionalPreflight` (L187–202), `ChatLifetime.dispose` (L176–183)
+  - `routes/chat/setup.ts`: `prepareChatSetup` (L41–471)
   - `routes/chat/specific.ts`: `preferredDispatch` (L12–46)
   - `ui/models.js`: `catalog` (L2–2), `LANE_IDS` (L6–6)
   - `util.ts`: `classifyPromptIntent` (L127–154), `isEndpointConfigured` (L164–172), `extractMessageText` (L93–123), `maxToolRounds` (L235–241)
-  - `engine/core.ts`: `atomicUpdateModel` (L25–48), `isServiceJsonFile` (L138–142), `atomicUpdateModelOrCreate` (L55–71), `NATIVE_MODEL_HINTS` (L158–163), `freeTierConsume` (L169–179), `requireAdmin` (L193–203), `IMAGE_BLOCK_KV` (L208–208)
-  - `engine/dispatch/exhaustion.ts`: `ProvidersExhaustedError.providers` (L127–129)
+  - `routes/chat/dispatch.ts`: `createChatDispatch` (L27–338)
+  - `engine/core.ts`: `atomicUpdateModel` (L25–48), `isServiceJsonFile` (L137–141), `atomicUpdateModelOrCreate` (L55–71), `NATIVE_MODEL_HINTS` (L157–162), `freeTierConsume` (L168–178), `requireAdmin` (L192–202), `IMAGE_BLOCK_KV` (L207–207)
+  - `engine/dispatch/exhaustion.ts`: `ProvidersExhaustedError.providers` (L141–143)
   - `engine/providers/catalog-rows.ts`: `loadCatalogRows` (L20–41), `hydrateImageCatalog` (L43–51), `catalogRowCache` (L16–16), `CATALOG_KV_PREFIX` (L5–5), `CatalogRow` (L9–14), `catalogRowsLoaded` (L18–18), `DISCOVERY_META_PREFIX` (L7–7)
-  - `engine/learning.ts`: `resetBenchedEndpoints` (L355–372), `recordTupleFailure` (L374–420), `recordTupleSuccess` (L304–344), `contextualPosterior` (L45–55), `TupleMutator` (L229–229)
+  - `engine/learning.ts`: `resetBenchedEndpoints` (L356–373), `recordTupleFailure` (L375–424), `recordTupleSuccess` (L305–345), `contextualPosterior` (L46–56), `TupleMutator` (L230–230)
   - `routes/provider-scoreboard.ts`: `registerProviderScoreboard` (L14–56), `GET /v1/providers/scoreboard` (L15–55)
-  - `engine/provider-intel.ts`: `probeGate` (L211–223), `probeBudget` (L225–228), `probeStaleMs` (L230–233), `orderByIntel` (L173–197)
+  - `engine/provider-intel.ts`: `probeGate` (L213–225), `probeBudget` (L227–230), `probeStaleMs` (L232–235), `orderByIntel` (L173–197)
   - `toolbox/chat-activity.ts`: `activeChatRunCount` (L29–31), `lastChatRunEndedAt` (L34–36)
-  - `routes/chat/dispatch.ts`: `createChatDispatch` (L24–333)
+  - `routes/key-pool.ts`: `registerKeyPoolRoutes` (L9–41), `POST /v1/admin/key-pool/keys` (L11–27), `DELETE /v1/admin/key-pool/keys` (L28–40)
   - `learning/context.ts`: `classifyTask` (L140–202)
-  - `state.ts`: `L1_CACHE` (L144–144), `VIRTUAL_TUPLES` (L152–152), `IMAGE_MODELS` (L233–237)
-  - `routes/chat/setup-ranking.ts`: `reorderRankedCandidates` (L12–40)
+  - `state.ts`: `L1_CACHE` (L180–180), `VIRTUAL_TUPLES` (L188–188), `IMAGE_MODELS` (L269–273)
+  - `routes/chat/setup-ranking.ts`: `reorderRankedCandidates` (L12–44)
   - `learning/thompson.ts`: `chooseThompson` (L28–73), `thompsonPropensity` (L77–98), `BanditCandidate` (L10–15)
   - `tool-plane/projections.ts`: `toToolSpecs` (L127–145)
   - `scripts/chat-probe.ts`: `req` (L13–25)
   - `scripts/live-verify.ts`: `fetchText` (L199–206), `fetchStreamText` (L208–226)
   - `ui/boost-run.js`: `boostStop` (L51–55)
   - `ui/improvement-loop.js`: `improvementTick` (L16–20)
-  - `ui/improvement-view.js`: `globalThis.improvementUI` (L82–89)
+  - `ui/improvement-view.js`: `globalThis.improvementUI` (L82–87)
   - `routes/chat/turn-meta.ts`: `hasVerifierFor` (L21–24), `acceptanceChecks` (L10–12), `turnLogLine` (L31–49)
   - `engine/dispatch/normalize.ts`: `normalizeMessages` (L66–100)
-  - `tool-plane/skills.ts`: `toolRoutingBonus` (L235–247), `tupleToolCompetence` (L252–257)
-  - `routes/chat/tool-names.ts`: `clientToolNamesFrom` (L4–10)
+  - `routes/pages.ts`: `GET /health` (L278–278), `registerPages` (L199–279), `GET /ui/:file` (L229–244), `GET /component-map.json` (L263–272)
   - `routes/chat-learning.ts`: `loadStrategyArms` (L17–20)
-  - `engine/deadline.ts`: `preflightSpecialistMs` (L313–315)
-  - `routes/pages.ts`: `GET /ui/:file` (L229–244), `GET /component-map.json` (L263–272), `registerPages` (L199–279)
+  - `routes/chat/tool-names.ts`: `clientToolNamesFrom` (L4–10)
+  - `tool-plane/skills.ts`: `toolRoutingBonus` (L235–247), `tupleToolCompetence` (L252–257)
+  - `toolbox/context-rag.ts`: `retrieveWorkspaceRagContext` (L171–214)
+  - `engine/deadline.ts`: `preflightSpecialistMs` (L323–325)
   - `engine/dispatch/upstream.ts`: `collectUpstream` (L330–364)
   - `routes/protocols/a2a.ts`: `handleA2a` (L262–299)
+  - `ui/chat-conversations.js`: `closeConv` (L132–145)
   - `ui/improvement-db.js`: `improvementStore` (L22–36)
   - `engine/arena-prior.ts`: `arenaLookup` (L82–91), `arenaPriorPeek` (L157–167), `indexCache` (L63–63)
   - `ui/provider-scoreboard.js`: `renderProviderScoreboard` (L5–30)
-- **Tests (83):**
+- **Tests (94):**
   - `tests/baseline_memory_test.ts :: health lite carries memory_mb`
   - `tests/boost_comparison_test.mjs :: cancellation during model request refunds the interrupted attempt`
   - `tests/boost_upstream_test.mjs :: user cancellation remains cancellation, not an upstream failure`
@@ -105,9 +111,15 @@ Native keyless providers plus services.json discovery, L1 catalog hydration/sync
   - `tests/dispatch_test.ts :: internal coverage reports every configured registry endpoint`
   - `tests/dispatch_test.ts :: reasoning-only completions are rejected rather than surfaced as assistant content`
   - `tests/execution_protocol_test.ts :: each role has a lane, and a caller model still wins`
+  - `tests/execution_protocol_test.ts :: preamble keeps the mechanics of using the workspace`
+  - `tests/execution_protocol_test.ts :: preamble teaches the workspace as a convention, not a choice`
   - `tests/fastfail_repro_test.ts :: fastfail (a): single-line HTML page trickled mid-stream is poison within seconds of arrival`
   - `tests/fastfail_repro_test.ts :: fastfail (b): committed stream silent past KONO_UPSTREAM_SILENCE_BUDGET_MS aborts with TIMEOUT_UPSTREAM_SILENCE`
   - `tests/host_routing_test.ts :: an aborting caller gets an abort, not an answer`
+  - `tests/key_pool_test.ts :: key pool: Settings-added keys are stored and survive a restart`
+  - `tests/key_pool_test.ts :: key pool: Settings-added keys are used — hints/dispatch see them, even after restart`
+  - `tests/key_pool_test.ts :: key pool: env many-keys + numbered + runtime add`
+  - `tests/key_pool_test.ts :: key pool: listed providers present, non-LLM never pooled`
   - `tests/learning_test.ts :: classifier: stable small class set, deterministic rules`
   - `tests/learning_test.ts :: exploration floor: no arm starves, propensities are logged honestly`
   - `tests/learning_test.ts :: reporting: calibration and reward-per-extra-token are computed from records`
@@ -116,6 +128,7 @@ Native keyless providers plus services.json discovery, L1 catalog hydration/sync
   - `tests/math_test.ts :: decorrelated jitter stays inside its window`
   - `tests/math_test.ts :: discounted Thompson posterior forgets stale evidence`
   - `tests/math_test.ts :: model similarity ranks close model ids above unrelated ones`
+  - `tests/model_dropdown_test.ts :: model dropdown: metadata aggregates across endpoints`
   - `tests/model_list_test.ts :: model list: lanes and image lead, providers follow alphabetically`
   - `tests/model_list_test.ts :: model list: one option per routable id, whatever provider serves it`
   - `tests/model_list_test.ts :: model list: provider/subprovider/model:modifier groups on the bare model name`
@@ -132,7 +145,8 @@ Native keyless providers plus services.json discovery, L1 catalog hydration/sync
   - `tests/provider_intel_test.ts :: exhaustion still total under intel ordering + wrong_shape everywhere`
   - `tests/provider_intel_test.ts :: probe gate yields to chat (active + idle tail)`
   - `tests/provider_intel_test.ts :: scoreboard ordering updates from outcomes (shape + success + latency)`
-  - `tests/rag_backfill_pause_test.ts :: yield-to-chat: embedding windows wait out active chat + idle tail, then proceed`
+  - `tests/repeat_observer_cancel_test.ts :: ranking: key-access services first, best models first`
+  - `tests/request_policy_test.ts :: auto tool classes retain both memory tools`
   - `tests/request_policy_test.ts :: policy is present without dropping client system messages or duplicating itself`
   - `tests/sampling_policy_test.ts :: sampling policy: buildCompletionOptions reads the policy, not its own bounds`
   - `tests/sampling_policy_test.ts :: sampling policy: every numeric sampling bound lives in the policy`
@@ -144,8 +158,11 @@ Native keyless providers plus services.json discovery, L1 catalog hydration/sync
   - `tests/specific_endpoints_test.ts :: model discovery validates the endpoint pair, normalizes ids and never echoes credentials`
   - `tests/specific_endpoints_test.ts :: specific registry probes before admission, rejects leaks/invalid settings and concurrent changes`
   - `tests/specific_endpoints_test.ts :: specific tier tries pairs in order, falls back only after all fail, and never leaks keys`
+  - `tests/tool_execution_hardening_test.ts :: request helper extraction preserves client tool names and bounded user context`
   - `tests/tool_plane_learning_test.ts :: GET /health publishes the tool plane and a tool-ranked best-of list`
   - `tests/tool_plane_registry_test.ts :: GET /v1/tools publishes the executable registry, aliases and vendor wire shapes`
+  - `tests/tools_test.ts :: autoToolsForClass: intent-shaped exposure keeps focus + forged tools`
+  - `tests/tools_test.ts :: vendor projections: one registry, four wire formats`
   - `tests/upstream_403_test.ts :: recordTupleFailure: moderation 403 neither benches the model nor trips the provider breaker; 429 honors Retry-After`
   - `tests/upstream_idle_regression_test.ts :: SSE heartbeats count as byte activity, and a later truly silent read stalls instead of aborting`
   - `tests/upstream_idle_regression_test.ts :: active bytes hidden by tool-call parser buffering do not count as read idle`

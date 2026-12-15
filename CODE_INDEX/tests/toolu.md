@@ -43,9 +43,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `PROBE` | const | 35–35 | 19 | `PROBE = "calculate"` | — | — | — |
 | `KV_PREFIX` | const | 36–36 | 35 | `KV_PREFIX = "mesh_tool_disabled_v1"` | — | — | — |
 | `availableNames` | function | 41–44 | 180 | `availableNames(preamble: string): string[]` | — | — | ← test: disabled tool is absent from the auto set / preamble / class shaping · uses: ?s |
-| `test: disabled tool is absent from the auto set / preamble / class shaping` | effect (async) | 46–75 | 2288 | `test("disabled tool is absent from the auto set / preamble / class shaping", async () => { assert(!isToolDisabled(PROBE), "probe disabled before the test"); assert(defaultAutoTool…` | `tool-plane-core`, `chat-completions` | assert, availableNames, isToolDisabled, listDisabledTools, setToolDisabled, autoToolsForClass +4 | uses: autoToolsForClass, defaultAutoToolNames, isToolDisabled, listDisabledTools, resolveAutoToolNames, setToolDisabled, toolPreamble |
+| `test: disabled tool is absent from the auto set / preamble / class shaping` | effect (async) | 46–75 | 2288 | `test("disabled tool is absent from the auto set / preamble / class shaping", async () => { assert(!isToolDisabled(PROBE), "probe disabled before the test"); assert(defaultAutoTool…` | `tool-plane-core` | assert, availableNames, isToolDisabled, listDisabledTools, setToolDisabled, autoToolsForClass +3 | uses: autoToolsForClass, defaultAutoToolNames, isToolDisabled, listDisabledTools, resolveAutoToolNames, setToolDisabled, toolPreamble |
 | `test: setToolDisabled rejects unknown tools` | effect (async) | 77–80 | 248 | `test("setToolDisabled rejects unknown tools", async () => { assert(setToolDisabled("no_such_tool_xyz", true) === false, "disable of unknown tool returned true"); assert(!isToolDis…` | `tool-plane-core` | assert, isToolDisabled, setToolDisabled | uses: isToolDisabled, setToolDisabled |
-| `test: refreshDisabledTools hydrates the loop set from KV and drops re-enabled tools` | effect (async) | 82–102 | 1159 | `test("refreshDisabledTools hydrates the loop set from KV and drops re-enabled tools", async () => { const TARGET = "time"; assert(!isToolDisabled(TARGET), "target disabled before …` | `tool-plane-core`, `persistence`, `speciation` | kv, assert, isToolDisabled, refreshDisabledTools, defaultAutoToolNames | uses: defaultAutoToolNames, isToolDisabled, kv, refreshDisabledTools |
+| `test: refreshDisabledTools hydrates the loop set from KV and drops re-enabled tools` | effect (async) | 82–102 | 1159 | `test("refreshDisabledTools hydrates the loop set from KV and drops re-enabled tools", async () => { const TARGET = "time"; assert(!isToolDisabled(TARGET), "target disabled before …` | `tool-plane-core`, `persistence`, `chat-completions` | kv, assert, isToolDisabled, refreshDisabledTools, defaultAutoToolNames | uses: defaultAutoToolNames, isToolDisabled, kv, refreshDisabledTools |
 
 ### `tests/tool_usage_guard_test.ts` (5.7 KB, 119 lines)
 
@@ -70,11 +70,11 @@ Covers: `tool-plane-core`, `library-sync`, `pages-security`, `speciation`, `agen
 
 ### `tests/tool_usage_disable_loop_test.ts` (3 tests)
 
-Covers: `tool-plane-core`, `chat-completions`, `speciation`, `shared-contracts`, `persistence`
+Covers: `tool-plane-core`, `chat-completions`, `speciation`, `persistence`
 
 - L46 `disabled tool is absent from the auto set / preamble / class shaping` → `tool-plane-core`, `chat-completions`, `speciation`
-- L77 `setToolDisabled rejects unknown tools` → `tool-plane-core`, `speciation`, `shared-contracts`
-- L82 `refreshDisabledTools hydrates the loop set from KV and drops re-enabled tools` → `tool-plane-core`, `speciation`, `persistence`
+- L77 `setToolDisabled rejects unknown tools` → `tool-plane-core`, `speciation`, `chat-completions`
+- L82 `refreshDisabledTools hydrates the loop set from KV and drops re-enabled tools` → `tool-plane-core`, `chat-completions`, `persistence`
 
 ### `tests/tool_usage_guard_test.ts` (3 tests)
 

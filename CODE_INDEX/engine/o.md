@@ -23,7 +23,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | `registerOperational` | function (exp) | 8–11 | 177 | `registerOperational(rule: OperationalRule)` | — | rules, startup | ← ms, registerToolTimeout, registerToolParameters (engine/tool-settings.ts) |
 | `operationalRules` | function (exp) | 12–12 | 66 | `operationalRules()` | — | rules | ← allRules (engine/runtime-settings.ts) |
 | `operationalStartup` | function (exp) | 13–13 | 78 | `operationalStartup(name: string)` | — | startup | ← updateRuntimeSettings (engine/runtime-settings.ts) |
-| `operationalNumber` | function (exp) | 14–20 | 357 | `operationalNumber(name: string): number` | `learning-kernel`, `routing-mesh`, `shared-contracts` | rules | ← compile (compiler/index.ts), atomicUpdateModel (engine/core.ts), hedgeDelayMs (engine/deadline.ts), preflightSpecialistMs (engine/deadline.ts) +58 |
+| `operationalNumber` | function (exp) | 14–20 | 357 | `operationalNumber(name: string): number` | `learning-kernel`, `routing-mesh`, `shared-contracts` | rules | ← compile (compiler/index.ts), atomicUpdateModel (engine/core.ts), hedgeDelayMs (engine/deadline.ts), preflightSpecialistMs (engine/deadline.ts) +59 |
 | `toolTimeoutKey` | arrow (exp) | 21–21 | 79 | `toolTimeoutKey = (name: string)` | — | — | ← toolTimeoutMs (engine/deadline.ts), registerToolTimeout |
 | `registerToolTimeout` | function (exp) | 22–26 | 581 | `registerToolTimeout(name: string, fallback: number)` | `tool-plane-core` | registerOperational, toolTimeoutKey | ← registerTool (tool-plane/registry.ts) |
 | `ms` | function | 27–29 | 271 | `ms(name: string, label: string, description: string, value: number, min: number, max: number, group: string, dependsOn?: string[])` | — | registerOperational | — |

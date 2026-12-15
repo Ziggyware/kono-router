@@ -50,8 +50,9 @@ export interface CatchupStats {
   at: number;
 }
 
-const BATCH = 32;
-const PACE_MS = 200;
+const BATCH = 16;
+const PACE_MS = 1_000;
+const MAX_CATCHUP_CHUNKS_PER_RUN = 128;
 const RETRY_MS = 10 * 60_000;
 const running = new Map<string, Promise<CatchupStats>>();
 const lastRun = new Map<string, CatchupStats>();
@@ -99,11 +100,16 @@ export async function runRemoteCatchup(
     stats.scanned += chunks.length;
     // Model known from discovery; chunks already on it are skipped.
     const target = endpoint.model;
-    const stale = chunks.filter((c) => !target || c.embed_model !== target);
+    const stale = chunks.filter((c) => {
+      if (!c.embed_model || c.embed_model === "hash-384" || c.embed_model === "local") return true;
+      return Boolean(target && c.embed_model !== target);
+    });
     stats.stale += stale.length;
-    for (let i = 0; i < stale.length; i += BATCH) {
+    const capped = stale.slice(0, Math.max(0, MAX_CATCHUP_CHUNKS_PER_RUN - stats.reembedded));
+    if (capped.length === 0) continue;
+    for (let i = 0; i < capped.length; i += BATCH) {
       while (memoryLevel() === "critical") await sleep(5_000);
-      const batch = stale.slice(i, i + BATCH);
+      const batch = capped.slice(i, i + BATCH);
       const res = await embed(batch.map((c) => c.text!)).catch(() => null);
       if (!res || res.vectors.length !== batch.length) {
         stats.failed += batch.length;
@@ -125,16 +131,18 @@ export async function runRemoteCatchup(
     }
   }
 
-  // Existing workspace files not yet live-indexed (sha-incremental).
-  try {
-    const ctx: ToolContext = {
-      signal: AbortSignal.timeout(10 * 60_000), now: Date.now(),
-      deadlineMs: 600_000, locals: {}, caps,
-    };
-    const ws = await indexWorkspaceLive(ctx);
-    stats.workspaceFiles = ws.filesIndexed;
-    stats.workspaceChunks = ws.chunks;
-  } catch { /* workspace catch-up is best-effort */ }
+  // Existing workspace files not yet live-indexed (opt-in to prevent boot-time bandwidth spikes).
+  if (Deno.env.get("KONO_EMBED_WORKSPACE_CATCHUP") === "1") {
+    try {
+      const ctx: ToolContext = {
+        signal: AbortSignal.timeout(10 * 60_000), now: Date.now(),
+        deadlineMs: 600_000, locals: {}, caps,
+      };
+      const ws = await indexWorkspaceLive(ctx);
+      stats.workspaceFiles = ws.filesIndexed;
+      stats.workspaceChunks = ws.chunks;
+    } catch { /* workspace catch-up is best-effort */ }
+  }
 
   stats.done = stats.failed === 0;
   stats.at = Date.now();
@@ -152,7 +160,7 @@ export async function runRemoteCatchup(
 /** Fire-and-forget trigger: deduped in-process, retried after 10 min
  *  when incomplete, skipped when a completed pass is fresh. */
 export function ensureRemoteCatchup(caps: ToolCaps): void {
-  if (Deno.env.get("KONO_EMBED_CATCHUP") === "0") return;
+  if (Deno.env.get("KONO_EMBED_CATCHUP") !== "1") return;
   const namespace = caps.namespace ?? "shared";
   if (running.has(namespace)) return;
   const prev = lastRun.get(namespace);

@@ -38,7 +38,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | `sessionValue` | arrow | 96–96 | 57 | `sessionValue = ()` | — | — | ← test: agent.compile traces carry the hash with a session header and nothing without, test: chat root and child spans carry the session hash; absent header stamps nothing, test: images.generations traces carry the hash with a session header and nothing without, test: live SSE frames carry the session on child spans before any root-only view +4 |
 | `getTraceJson` | function (async) | 98–102 | 276 | `async getTraceJson(id: string): Promise<any>` | — | app | ← test: agent.compile traces carry the hash with a session header and nothing without, test: chat root and child spans carry the session hash; absent header stamps nothing, test: images.generations traces carry the hash with a session header and nothing without, test: rag.http traces carry the hash with a session header and nothing without +3 · uses: app |
 | `listJson` | function (async) | 104–108 | 295 | `async listJson(limit = 100): Promise<any[]>` | — | app | ← test: chat root and child spans carry the session hash; absent header stamps nothing, test: images.generations traces carry the hash with a session header and nothing without, test: list ordering and limit behavior are unchanged (newest-first, limit respected), test: rag.http traces carry the hash with a session header and nothing without +2 · uses: app |
-| `chat` | function (async) | 110–120 | 699 | `async chat(messages: unknown[], headers: Record<string, string> = {}): Promise<{ res: Response; data: any; traceId: string }>` | `chat-completions`, `dashboard-shell` | app, headers | ← test: chat root and child spans carry the session hash; absent header stamps nothing, test: list ordering and limit behavior are unchanged (newest-first, limit respected), test: live SSE frames carry the session on child spans before any root-only view, test: run.id is stamped on chat roots and identical across a resumed run's two traces +1 · uses: app |
+| `chat` | function (async) | 110–120 | 699 | `async chat(messages: unknown[], headers: Record<string, string> = {}): Promise<{ res: Response; data: any; traceId: string }>` | `chat-completions` | app, headers | ← test: chat root and child spans carry the session hash; absent header stamps nothing, test: list ordering and limit behavior are unchanged (newest-first, limit respected), test: live SSE frames carry the session on child spans before any root-only view, test: run.id is stamped on chat roots and identical across a resumed run's two traces +1 · uses: app |
 | `assertNoRawSession` | function | 122–124 | 177 | `assertNoRawSession(payload: unknown, raw: string, what: string)` | — | — | ← test: agent.compile traces carry the hash with a session header and nothing without, test: chat root and child spans carry the session hash; absent header stamps nothing, test: images.generations traces carry the hash with a session header and nothing without, test: live SSE frames carry the session on child spans before any root-only view +4 |
 | `test: chat root and child spans carry the session hash; absent header stamps nothing` | effect (async) | 126–166 | 2298 | `test("chat root and child spans carry the session hash; absent header stamps nothing", async () => { const good = await pickHealthyUrl(); const session = sessionValue(); const exp…` | — | assertNoRawSession, chat, completionJson, getTraceJson, healthyOnly, installMock +5 | — |
 | `test: x-nokey-session fallback hashes the same way; list newestUser truncates at 120 chars` | effect (async) | 168–202 | 1709 | `test("x-nokey-session fallback hashes the same way; list newestUser truncates at 120 chars", async () => { const good = await pickHealthyUrl(); const session = sessionValue(); con…` | — | assertNoRawSession, chat, completionJson, getTraceJson, healthyOnly, installMock +5 | — |
@@ -84,7 +84,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | `makeTracesDomHarness` | const | 429–457 | 1387 | `makeTracesDomHarness = createSharedUiHarness(jsdomMod, { html: tracesHtml, slices: ["ui/chat-render-tool-labels.…` | — | — | ← test: inspector tabs: focused tab gone after rebuild falls back to the row header button, test: inspector tabs: switching tabs keeps focus on the new tab button, test: jsdom render: grouped rows, counts header, full-height style, type filter |
 | `SEED_ROW_KEY` | const | 459–459 | 43 | `SEED_ROW_KEY = "msg:trace-abc123:assistant"` | — | — | — |
 | `seedInspector` | function | 464–480 | 806 | `seedInspector(h: { run: (expr: string) => any }): void` | — | — | ← test: inspector tabs: focused tab gone after rebuild falls back to the row header button, test: inspector tabs: switching tabs keeps focus on the new tab button |
-| `test: inspector tabs: switching tabs keeps focus on the new tab button` | effect (async) | 482–512 | 1434 | `Deno.test({ name: "inspector tabs: switching tabs keeps focus on the new tab button", ignore: !jsdomMod, sanitizeOps: false, sanitizeResources: false, fn: async () => { const h = …` | `workspace-vfs`, `chat-completions`, `workspace-studio` | FakeEl.click, FakeEl.focus, assert, eq, makeTracesDomHarness, seedInspector | — |
+| `test: inspector tabs: switching tabs keeps focus on the new tab button` | effect (async) | 482–512 | 1434 | `Deno.test({ name: "inspector tabs: switching tabs keeps focus on the new tab button", ignore: !jsdomMod, sanitizeOps: false, sanitizeResources: false, fn: async () => { const h = …` | `workspace-vfs`, `workspace-studio`, `chat-completions` | FakeEl.focus, assert, eq, makeTracesDomHarness, seedInspector | — |
 | `test: inspector tabs: focused tab gone after rebuild falls back to the row header button` | effect (async) | 514–544 | 1257 | `Deno.test({ name: "inspector tabs: focused tab gone after rebuild falls back to the row header button", ignore: !jsdomMod, sanitizeOps: false, sanitizeResources: false, fn: async …` | — | assert, eq, makeTracesDomHarness, seedInspector | — |
 | `test: descriptors: task tool row says 'add 3 pending Run checks and tests until clean' with op colour + notes` | effect (async) | 548–569 | 1791 | `Deno.test("descriptors: task tool row says 'add 3 pending Run checks and tests until clean' with op colour + notes", async () => { const api = await loadApi(); const e = chatEntry…` | `observability` | assert, chatEntry, chatIo, eq, loadApi, span +2 | uses: ?r |
 | `test: descriptors: user/assistant/thinking/error/event rows built from stored fields, never bare type names` | effect (async) | 571–599 | 2924 | `Deno.test("descriptors: user/assistant/thinking/error/event rows built from stored fields, never bare type names", async () => { const api = await loadApi(); const io = { request:…` | `observability` | assert, chatEntry, eq, loadApi, span, trRowsForTrace | — |
@@ -97,21 +97,21 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 
 ### `tests/traces_grouping_test.ts` (9 tests)
 
-Covers: `chat-completions`, `dashboard-shell`, `tool-plane-core`, `pages-security`, `learning-kernel`
+Covers: `chat-completions`, `tool-plane-core`, `pages-security`, `learning-kernel`, `upstream-dispatch`
 
-- L126 `chat root and child spans carry the session hash; absent header stamps nothing` → `chat-completions`, `dashboard-shell`, `tool-plane-core`
-- L168 `x-nokey-session fallback hashes the same way; list newestUser truncates at 120 chars` → `chat-completions`, `dashboard-shell`, `tool-plane-core`
-- L204 `run.id is stamped on chat roots and identical across a resumed run's two traces` → `chat-completions`, `dashboard-shell`, `tool-plane-core`
+- L126 `chat root and child spans carry the session hash; absent header stamps nothing` → `chat-completions`, `tool-plane-core`
+- L168 `x-nokey-session fallback hashes the same way; list newestUser truncates at 120 chars` → `chat-completions`, `tool-plane-core`
+- L204 `run.id is stamped on chat roots and identical across a resumed run's two traces` → `chat-completions`, `tool-plane-core`
 - L232 `tools.execute traces carry the hash with a session header and nothing without` → `pages-security`, `learning-kernel`, `chat-completions`
 - L269 `rag.http traces carry the hash with a session header and nothing without` → `pages-security`, `learning-kernel`, `chat-completions`
 - L301 `images.generations traces carry the hash with a session header and nothing without` → `pages-security`, `learning-kernel`, `chat-completions`
-- L338 `agent.compile traces carry the hash with a session header and nothing without` → `chat-completions`, `tool-plane-core`, `pages-security`
-- L377 `live SSE frames carry the session on child spans before any root-only view` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
-- L418 `list ordering and limit behavior are unchanged (newest-first, limit respected)` → `chat-completions`, `dashboard-shell`, `tool-plane-core`
+- L338 `agent.compile traces carry the hash with a session header and nothing without` → `chat-completions`, `upstream-dispatch`, `tool-plane-core`
+- L377 `live SSE frames carry the session on child spans before any root-only view` → `chat-completions`, `tool-plane-core`, `pages-security`
+- L418 `list ordering and limit behavior are unchanged (newest-first, limit respected)` → `chat-completions`, `tool-plane-core`
 
 ### `tests/traces_grouping_ui_test.ts` (23 tests)
 
-Covers: `observability`, `chat-completions`, `workspace-studio`, `workspace-vfs`, `dashboard-shell`
+Covers: `observability`, `chat-completions`, `workspace-vfs`, `workspace-studio`, `dashboard-shell`
 
 - L84 `grouping: session hash groups newest first; unstamped traces land in Other activity` → `observability`
 - L105 `grouping: resumed run stamped as attrs['run.id'] (T-S) merges into one turn` → `observability`
@@ -121,18 +121,18 @@ Covers: `observability`, `chat-completions`, `workspace-studio`, `workspace-vfs`
 - L201 `descriptors: one line, ellipsis, never raw JSON first-lines or base64 noise` → `observability`
 - L229 `descriptors: assistant tool-only turn; tool rows reuse chat labels` → `chat-completions`, `observability`
 - L257 `rows: user text from last user message; group header uses list newestUser without a fetch` → `observability`, `chat-completions`
-- L271 `expand/collapse: real button rows, aria-expanded sync, state in a JS Map survives refresh` → `observability`, `chat-completions`, `workspace-studio`
+- L271 `expand/collapse: real button rows, aria-expanded sync, state in a JS Map survives refresh` → `observability`, `chat-completions`, `workspace-vfs`
 - L302 `live tail: reconnect replay dedups; orphan span waits in Other until its root arrives` → `observability`, `chat-completions`
 - L322 `live tail: scroll compensation keeps the user's place when inserts land above` → `observability`, `workspace-vfs`, `workspace-studio`
-- L332 `filter/count: match shows the whole group; count is visible rows / total traces` → `observability`, `chat-completions`, `dashboard-shell`
+- L332 `filter/count: match shows the whole group; count is visible rows / total traces` → `observability`, `chat-completions`, `workspace-vfs`
 - L357 `openTrace resolution: trace id resolves to its conversation / turn / row` → `observability`, `chat-completions`, `dashboard-shell`
 - L370 `inspector rehouse: source wires tabs + flame + latency inside expanded rows, no bottom pane` → `observability`, `chat-completions`, `workspace-vfs`
 - L398 `live tail + styles: no wholesale rebuild on span events; tr- CSS injected from the slices` → `observability`, `chat-completions`, `workspace-vfs`
-- L482 `inspector tabs: switching tabs keeps focus on the new tab button` → `workspace-vfs`, `chat-completions`, `workspace-studio`
+- L482 `inspector tabs: switching tabs keeps focus on the new tab button` → `chat-completions`, `workspace-vfs`, `workspace-studio`
 - L514 `inspector tabs: focused tab gone after rebuild falls back to the row header button` → —
 - L548 `descriptors: task tool row says 'add 3 pending Run checks and tests until clean' with op colour + notes` → `observability`, `chat-completions`, `workspace-studio`
 - L571 `descriptors: user/assistant/thinking/error/event rows built from stored fields, never bare type names` → `observability`, `chat-completions`
-- L601 `descriptors: conversation + turn headers aggregate model/duration/tools/outcome; counts header math` → `observability`, `chat-completions`, `dashboard-shell`
-- L617 `filter: type + tool-name search narrow rows; old persisted shapes still describe themselves` → `observability`, `chat-completions`, `dashboard-shell`
+- L601 `descriptors: conversation + turn headers aggregate model/duration/tools/outcome; counts header math` → `observability`, `chat-completions`, `workspace-vfs`
+- L617 `filter: type + tool-name search narrow rows; old persisted shapes still describe themselves` → `observability`, `chat-completions`, `workspace-vfs`
 - L642 `layout: trace list fills available height, dense 44px rows, no 42% split` → `observability`, `chat-completions`, `workspace-vfs`
 - L661 `jsdom render: grouped rows, counts header, full-height style, type filter` → —

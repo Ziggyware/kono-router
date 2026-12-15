@@ -4,9 +4,15 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (3) by file:**
-  - `routes/dispatch/hedge.ts`: `hedgedDispatch` (L138–351), `combineSignals` (L101–103)
+- **Functions & symbols (6) by file:**
+  - `routes/dispatch/hedge.ts`: `hedgedDispatch` (L143–356), `combineSignals` (L106–108)
+  - `ui/hljs-core.js`: `a.root` (L28–28)
   - `tool-plane/helpers.ts`: `Lru.clear` (L36–38)
-- **Tests (2):**
+  - `ui/health-client.js`: `konoHealthClient` (L21–90), `konoHealthClient.konoHealth` (L33–87)
+- **Tests (6):**
+  - `tests/health_execute_batching_test.ts :: execute: 32 same-tick wsExec coalesce to 2 requests (was 32)`
+  - `tests/health_execute_batching_test.ts :: execute: batches paced 2s apart, calls during wait batch together`
+  - `tests/health_execute_batching_test.ts :: execute: identical reads dedupe; single call keeps single shape; errors per call`
+  - `tests/health_execute_batching_test.ts :: execute: wsExecMany batches sequential loops, settled mode`
   - `tests/host_routing_test.ts :: an aborting caller gets an abort, not an answer`
   - `tests/host_routing_test.ts :: too little planner budget falls back before calling a model`

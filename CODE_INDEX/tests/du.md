@@ -35,14 +35,14 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 ### `tests/durable_workflow_test.ts` (10 tests)
 
-Covers: `tool-plane-core`, `persistence`, `speciation`, `chat-completions`, `toolbox-builtins`
+Covers: `tool-plane-core`, `persistence`, `speciation`, `chat-completions`, `agent-orchestration`, `toolbox-builtins`
 
 - L9 `durable workflow persists across KV reopen, executes dependencies and never repeats completed steps` → `tool-plane-core`, `persistence`, `speciation`
 - L31 `ambiguous step requires explicit admin reconciliation before retry` → `tool-plane-core`, `speciation`, `chat-completions`
 - L48 `concurrent continue and stale runner cannot overwrite reconciliation` → `tool-plane-core`, `speciation`, `chat-completions`
 - L64 `failed branches block descendants and leave independent work runnable` → `tool-plane-core`, `speciation`, `chat-completions`
 - L75 `plans require KV and valid bounded graphs before persistence` → `tool-plane-core`, `speciation`, `chat-completions`
-- L85 `cancellation during an agent call preserves an uncertain claim` → `chat-completions`, `tool-plane-core`, `speciation`
+- L85 `cancellation during an agent call preserves an uncertain claim` → `chat-completions`, `tool-plane-core`, `agent-orchestration`
 - L101 `storage outage prevents launching a step` → `tool-plane-core`, `speciation`, `chat-completions`
 - L109 `an interrupted claim remains uncertain after KV restart until reconciled` → `tool-plane-core`, `speciation`, `chat-completions`
 - L125 `oversized multibyte plans are refused before being written` → `tool-plane-core`, `chat-completions`, `toolbox-builtins`

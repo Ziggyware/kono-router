@@ -305,7 +305,7 @@ export async function openUpstreamAdaptive(
     { p: minimal, stream: true },
   ];
   if (model.toLowerCase() !== UNIVERSAL_MODEL_ALIAS) rungs.push({ p: alias, stream: true });
-  rungs.push({ p: minimal, stream: false }, { p: alias, stream: false });
+  else rungs.push({ p: minimal, stream: false });
 
   let lastErr: unknown = null;
   for (let i = 0; i < rungs.length; i++) {

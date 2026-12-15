@@ -213,7 +213,10 @@ export async function runCanaryProbeOnTopCandidates(limit: number = 4, mode: Rou
   // active chat (same rule as the RAG backfill).
   const gate = probeGate({ activeChatRuns: activeChatRunCount(), lastChatEndedAt: lastChatRunEndedAt(), now: Date.now() });
   if (!gate.allowed) return [];
-  const topSmart = (await getRankedCandidates(mode, true)).slice(0, Math.min(limit, probeBudget()));
+  const now = Date.now();
+  const topSmart = (await getRankedCandidates(mode, true))
+    .filter((c) => (PROVIDER_BREAKER.get(c.providerId)?.openUntil ?? 0) <= now)
+    .slice(0, Math.min(limit, probeBudget()));
   const probePrompt = [
     {
       role: "user",
@@ -229,7 +232,7 @@ export async function runCanaryProbeOnTopCandidates(limit: number = 4, mode: Rou
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), operationalNumber("KONO_CANDIDATE_PROBE_MS"));
       try {
-        const res = await collectUpstream(await provider.executeCompletion(cand.modelId, probePrompt, ctrl.signal));
+        const res = await collectUpstream(await provider.executeCompletion(cand.modelId, probePrompt, ctrl.signal, { max_tokens: 8, temperature: 0 }));
         const passed = /\b451\b/.test(res.content.trim());
         const verifiedMultiplier = passed ? 1.0 : 0.55;
 
@@ -277,11 +280,17 @@ export async function runResurrectionProbe(
   const catalog = await hydrateL1Cache(false);
   await ensureCatalogSynced(false);
   const now = Date.now();
+  const seenProviders = new Set<string>();
   // Only stale/no-data endpoints are probed, least-recently-probed
   // first, within the per-run probe budget.
   const tail = [...catalog.values()]
-    .filter((r) => (r.intel_samples ?? r.success_count) === 0 || (r.last_probed ?? 0) < now - probeStaleMs())
+    .filter((r) => {
+      if ((PROVIDER_BREAKER.get(r.provider_id)?.openUntil ?? 0) > now) return false;
+      if ((r.last_probed ?? 0) > now - probeStaleMs()) return false;
+      return (r.intel_samples ?? r.success_count) === 0 || (r.last_probed ?? 0) < now - probeStaleMs();
+    })
     .sort((a, b) => (a.last_probed ?? 0) - (b.last_probed ?? 0))
+    .filter((r) => seenProviders.has(r.provider_id) ? false : (seenProviders.add(r.provider_id), true))
     .slice(0, Math.max(0, Math.min(16, limit, probeBudget())));
 
   const probePrompt = [
@@ -301,7 +310,7 @@ export async function runResurrectionProbe(
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), operationalNumber("KONO_CANDIDATE_AUDIT_MS"));
     try {
-      const res = await collectUpstream(await provider.executeCompletion(r.model_id, probePrompt, ctrl.signal));
+      const res = await collectUpstream(await provider.executeCompletion(r.model_id, probePrompt, ctrl.signal, { max_tokens: 8, temperature: 0 }));
       const passed = /\b451\b/.test(res.content.trim());
       await recordTupleSuccess(r.tuple_id, res.ttftMs, res.totalMs, res.estTokens);
       await atomicUpdateModel(r.tuple_id, (rec) => ({

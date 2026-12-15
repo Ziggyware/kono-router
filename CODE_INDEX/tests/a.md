@@ -82,7 +82,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 5 files.
 | `test: POST /v1/responses returns a response object; previous_response_id chains` | effect | 229–249 | 1199 | `test("POST /v1/responses returns a response object; previous_response_id chains", () => offline(async () => { const res = await app.fetch(postJson("/v1/responses", { model: "free:…` | — | app, asJson, assert, offline, postJson | uses: app, ?body, ?next, ?nextBody, ?res, ?text |
 | `test: POST /v1/responses with a bogus previous_response_id returns 404` | effect (async) | 251–259 | 364 | `test("POST /v1/responses with a bogus previous_response_id returns 404", async () => { const res = await app.fetch(postJson("/v1/responses", { model: "free:fast", input: "Say ok",…` | — | app, assert, postJson | uses: app |
 | `test: POST /v1/agent/run completes a run with output and a plan` | effect | 265–275 | 727 | `test("POST /v1/agent/run completes a run with output and a plan", () => offline(async () => { const res = await app.fetch(postJson("/v1/agent/run", { input: "What is 2+2? Answer b…` | — | app, asJson, assert, offline, postJson | uses: app, ?body, ?res |
-| `test: POST /v1/agent/run with stream:true streams RUN_STARTED to exactly one terminal event` | effect | 277–288 | 781 | `test("POST /v1/agent/run with stream:true streams RUN_STARTED to exactly one terminal event", () => offline(async () => { const res = await app.fetch(postJson("/v1/agent/run", { i…` | `chat-completions`, `dashboard-shell` | app, assert, offline, postJson, headers | uses: app, ?res, ?text |
+| `test: POST /v1/agent/run with stream:true streams RUN_STARTED to exactly one terminal event` | effect | 277–288 | 781 | `test("POST /v1/agent/run with stream:true streams RUN_STARTED to exactly one terminal event", () => offline(async () => { const res = await app.fetch(postJson("/v1/agent/run", { i…` | `chat-completions` | app, assert, offline, postJson, headers | uses: app, ?res, ?text |
 
 ### `tests/agent_read_loop_test.ts` (2.4 KB, 34 lines)
 
@@ -105,10 +105,10 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 5 files.
 
 ### `tests/admin_fail_closed_test.ts` (5 tests)
 
-Covers: `tool-plane-core`, `speciation`, `pages-security`, `persistence`, `chat-completions`
+Covers: `tool-plane-core`, `chat-completions`, `speciation`, `pages-security`, `persistence`
 
-- L72 `admin routes fail closed when ADMIN_SECRET is unset, empty, or whitespace` → `tool-plane-core`, `speciation`, `pages-security`
-- L118 `wrong secret is refused, correct secret is allowed, refusal leaks nothing` → `tool-plane-core`, `pages-security`, `speciation`
+- L72 `admin routes fail closed when ADMIN_SECRET is unset, empty, or whitespace` → `tool-plane-core`, `chat-completions`, `speciation`
+- L118 `wrong secret is refused, correct secret is allowed, refusal leaks nothing` → `tool-plane-core`, `chat-completions`, `pages-security`
 - L153 `disable applies to the next agent-loop dispatch immediately; enable restores it; KV persists` → `tool-plane-core`, `speciation`, `persistence`
 - L196 `a KV refresh never clobbers an in-process disable/enable` → `tool-plane-core`, `speciation`, `persistence`
 - L218 `KV write failure still applies in-process and reports durable: false` → `tool-plane-core`, `speciation`, `chat-completions`
@@ -123,7 +123,7 @@ Covers: `persistence`, `chat-completions`, `tool-plane-core`, `speciation`, `pag
 
 ### `tests/agent_protocols_test.ts` (16 tests)
 
-Covers: `pages-security`, `agent-protocols`, `learning-kernel`, `tool-plane-core`, `chat-completions`, `dashboard-shell`
+Covers: `pages-security`, `agent-protocols`, `learning-kernel`, `tool-plane-core`, `chat-completions`
 
 - L78 `GET /.well-known/agent-card.json advertises KONO and its skills` → `pages-security`, `agent-protocols`, `learning-kernel`
 - L91 `MCP initialize negotiates protocol 2025-03-26 and names the server kono` → `agent-protocols`
@@ -140,7 +140,7 @@ Covers: `pages-security`, `agent-protocols`, `learning-kernel`, `tool-plane-core
 - L229 `POST /v1/responses returns a response object; previous_response_id chains` → `pages-security`, `learning-kernel`, `chat-completions`
 - L251 `POST /v1/responses with a bogus previous_response_id returns 404` → `pages-security`, `learning-kernel`, `chat-completions`
 - L265 `POST /v1/agent/run completes a run with output and a plan` → `pages-security`, `learning-kernel`, `chat-completions`
-- L277 `POST /v1/agent/run with stream:true streams RUN_STARTED to exactly one terminal event` → `chat-completions`, `dashboard-shell`, `pages-security`
+- L277 `POST /v1/agent/run with stream:true streams RUN_STARTED to exactly one terminal event` → `chat-completions`, `pages-security`, `learning-kernel`
 
 ### `tests/agent_read_loop_test.ts` (2 tests)
 

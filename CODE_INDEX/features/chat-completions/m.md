@@ -4,17 +4,27 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (17) by file:**
+- **Functions & symbols (19) by file:**
   - `ui/media.js`: `enter.media` (L135–149), `renderGallery` (L119–125), `genMedia` (L92–110), `loadMediaPrefs` (L7–20), `saveMediaPrefs` (L21–31), `genOnce` (L53–91), `setMButtons` (L111–118), `imageSettings` (L37–48)
-  - `ui/models-budget.js`: `updateModelHint` (L33–43), `estimatePromptTokens` (L6–10), `currentAutoCap` (L27–32), `chatTokenBudget` (L21–25)
-  - `ui/models-picker.js`: `showModelResults` (L10–28), `chooseModel` (L30–37)
-  - `ui/models.js`: `renderModelList` (L56–61)
-  - `main.ts`: `app` (L157–165)
+  - `ui/models-picker.js`: `showModelResults` (L10–28), `chooseModel` (L30–37), `pickCmodel` (L142–150), `showCmodelMenu` (L101–135), `cmodelMetaLine` (L55–68)
+  - `ui/models.js`: `renderModelList` (L107–113)
+  - `ui/models-budget.js`: `updateModelHint` (L33–43), `estimatePromptTokens` (L6–10), `chatTokenBudget` (L21–25)
+  - `main.ts`: `app` (L179–187)
   - `routes/protocols/mcp.ts`: `handleMcp` (L9–57)
-- **Tests (6):**
+- **Tests (16):**
   - `tests/minimal_ui_test.mjs :: preferences reject hostile persisted values and round-trip valid input`
+  - `tests/model_dropdown_test.ts :: model dropdown: metadata aggregates across endpoints`
   - `tests/model_list_test.ts :: model list: rendered options carry a grouped label`
+  - `tests/modern_production_audit_test.ts :: editor: EditorConfig brace globs, end_of_line, save transforms`
+  - `tests/modern_production_audit_test.ts :: settings: export/import round-trip with unknown-key reporting`
   - `tests/modern_tool_settings_test.ts :: aliases expose one canonical schema and update reuses patch implementation`
   - `tests/modern_tool_settings_test.ts :: byte pages preserve binary/unicode bytes, hash continuation and EOF`
   - `tests/modern_tool_settings_test.ts :: tool output visibility and per-round budgets change live without mutating model results`
   - `tests/modern_tool_settings_test.ts :: write previews, syntax-safe writes, no-op writes and append alias preserve files`
+  - `tests/multi_conversation_test.ts :: multi-conv: composer not locked — send during reply queues, then dispatches in order`
+  - `tests/multi_conversation_test.ts :: multi-conv: concurrent server saves stay isolated per session`
+  - `tests/multi_conversation_test.ts :: multi-conv: duplicate id/session never orphans or cross-clobbers; open cap is visible`
+  - `tests/multi_conversation_test.ts :: multi-conv: follow-up queue is capped and composer text survives refusal`
+  - `tests/multi_conversation_test.ts :: multi-conv: queued requests become tasks while waiting; dispatch activates`
+  - `tests/multi_conversation_test.ts :: multi-conv: queued task id reaches the agent without duplicates (static)`
+  - `tests/multi_conversation_test.ts :: multi-conv: switching isolates messages, session, draft; background run survives`

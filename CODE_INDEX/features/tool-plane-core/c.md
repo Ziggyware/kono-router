@@ -4,28 +4,31 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
-- **Functions & symbols (60) by file:**
+- **Functions & symbols (68) by file:**
   - `routes/compile.ts`: `registerCompile` (L12–90), `POST /v1/agent/compile` (L14–88)
   - `tool-plane/call-parser.ts`: `parseStructuredToolCall` (L123–182), `parseStructuredToolCalls` (L187–194), `parseToolCalls` (L230–248), `canonicalArgumentsText` (L257–262), `toOpenAiToolCall` (L266–276), `toolCallView` (L282–299), `synthesizeCallId` (L60–62), `mergeToolCalls` (L321–333), `parseTextToolCallsCanonical` (L208–225), `wireToolCall` (L305–315), `CallNameKey` (L71–71), `DEFAULT_ARGUMENT_KEYS` (L119–119), `ToolCallDialect` (L34–34), `CanonicalToolCall` (L36–53), `CallArgumentKey` (L74–80), `ParsedToolCalls` (L200–204), `ParseStructuredOptions` (L82–116), `DEFAULT_NAME_KEYS` (L118–118)
   - `toolbox/calc.ts`: `Parser.parse` (L144–148), `evaluate` (L209–267), `functions` (L46–90), `Parser.#expr` (L149–161), `statistics` (L284–352)
-  - `ui/core.js`: `headers` (L75–82), `req` (L93–173), `store.get` (L9–9), `ms` (L6–6)
+  - `ui/core.js`: `headers` (L98–105), `req` (L144–154), `reqOnce` (L155–329), `store.get` (L9–9), `ms` (L6–6), `globalThis.konoCacheReenable` (L122–122)
   - `schema/container-string.ts`: `repairContainer` (L60–66), `tryParse` (L94–99), `parseContainerString` (L104–120), `parseEmbeddedContainer` (L68–92), `strictParse` (L24–30), `UNMEANINGFUL_REPAIRS` (L21–21), `balancedRegion` (L34–52), `escapeJsonControls` (L6–16), `FENCE` (L101–101)
   - `routes/chat-learning.ts`: `verifyJsonAnswer` (L142–161), `saveDecision` (L51–70)
+  - `ui/chat-render-tools.js`: `toolRowHtml` (L213–267), `toolRowsFor` (L105–198), `prettyToolText` (L42–48), `_toolStreams` (L65–80), `_toolServerInfo` (L83–95)
   - `toolbox/compute/crypto.ts`: `jwtDecode` (L51–80)
   - `toolbox/testing/cases.ts`: `parseUiFile` (L69–78), `runnerHeartbeatFresh` (L25–28)
   - `ui/chat-render-diff.js`: `_toolArgsObj` (L9–13)
   - `ui/chat-render-questions.js`: `parseAskUserArgs` (L47–60), `parseAskUserResult` (L63–75)
-  - `ui/chat-render-tasks.js`: `taskParseJson` (L48–58)
+  - `ui/chat-render-tasks.js`: `taskParseJson` (L69–79), `taskUserCancelled` (L453–455)
+  - `ui/chat-render-timeline.js`: `tlStdoutPanelData` (L244–263)
   - `ui/chat-render-tool-labels.js`: `_descParse` (L16–21)
-  - `ui/chat-render-tools.js`: `prettyToolText` (L42–48), `_toolServerInfo` (L57–69), `toolRowsFor` (L79–170)
-  - `engine/providers/candidates.ts`: `getRankedCandidates` (L30–68), `endpointCoverage` (L156–198)
-  - `routes/chat.ts`: `registerChat` (L24–125), `POST /v1/chat/completions` (L25–124)
+  - `ui/console-inspect.js`: `conValuesEl` (L253–267)
+  - `routes/chat.ts`: `registerChat` (L24–129), `POST /v1/chat/completions` (L25–128)
+  - `engine/providers/candidates.ts`: `getRankedCandidates` (L31–71), `endpointCoverage` (L163–205)
   - `toolbox/compute/calculate.ts`: `calculateTool` (L6–52)
-  - `ui/chat-composer.js`: `enter.chat` (L96–96)
   - `toolbox/files/checkpoint.ts`: `createSnapshot` (L22–48)
   - `ui/chat-render-settings.js`: `generationSettings` (L18–147)
-  - `engine/core.ts`: `requireAdmin` (L193–203)
-- **Tests (114):**
+  - `ui/core-shell.js`: `go` (L6–17)
+  - `engine/core.ts`: `requireAdmin` (L192–202)
+  - `routes/conversations.ts`: `registerConversations` (L203–312)
+- **Tests (127):**
   - `tests/call_parser_test.ts :: canonical parser: attributed-xml dialect (element + invoke)`
   - `tests/call_parser_test.ts :: canonical parser: bar-token dialect`
   - `tests/call_parser_test.ts :: canonical parser: compat shape + views + streaming accumulation`
@@ -62,6 +65,9 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/chat_patch_gate_test.ts :: patch gate: merge splices rejections back in call order with PATCH_REJECTED`
   - `tests/chat_patch_gate_test.ts :: patch gate: partition separates patch calls from other calls, in order`
   - `tests/chat_patch_gate_test.ts :: patch gate: preview is a real dry_run — diff returned, file untouched`
+  - `tests/chat_production_gaps_test.ts :: gaps: clearing done tasks never orphans a dependent`
+  - `tests/chat_production_gaps_test.ts :: gaps: task board rejects impossible due dates and empty dependency refs`
+  - `tests/chat_production_gaps_test.ts :: gaps: task list output is bounded with an honest truncation flag`
   - `tests/chat_questions_test.ts :: ask_user: registered in the toolbox, listed to models, NOT in the auto set`
   - `tests/chat_questions_test.ts :: client-execution mechanism: partition only trusts caller-declared names`
   - `tests/chat_questions_test.ts :: deriveQuestions: caps (10/turn, text 2000, options 8x200, answer 4000) + stored overlay`
@@ -86,6 +92,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/chat_settings_packet_b_test.ts :: packet B: executeOwnedToolCalls without a declared set keeps the old behavior`
   - `tests/chat_settings_packet_b_test.ts :: packet B: executeTool refuses a call outside the declared set without running it`
   - `tests/chat_settings_packet_b_test.ts :: packet B: runTracedTool refuses an undeclared call and never escalates it to REPEATED_CALL`
+  - `tests/chat_settings_packet_c_test.ts :: packet C: GET /component-map.json serves the generated map`
   - `tests/chat_settings_packet_c_test.ts :: packet C: a read-only component assignment yields the restricted tool set`
   - `tests/chat_settings_packet_c_test.ts :: packet C: component modes OVERRIDE global modes for the turn, never union`
   - `tests/chat_settings_packet_c_test.ts :: packet C: component-map.json is generated from the index and covers the repo`
@@ -97,29 +104,34 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/chat_settings_packet_c_test.ts :: packet C: toolCallPaths extracts file args from tool calls`
   - `tests/chat_settings_revamp_test.ts :: complete: derivation runs once even across a deadline continuation`
   - `tests/chat_settings_revamp_test.ts :: complete: read-only mode sends the restricted kono_tools list and no tools:'auto'`
+  - `tests/chat_settings_revamp_test.ts :: modes: Find+Fix yields union tools + strictest verify + deepest work style, directives in selection order`
   - `tests/chat_settings_revamp_test.ts :: packet B complete: modes, preamble and checks ride the request body`
   - `tests/chat_settings_revamp_test.ts :: packet B complete: preamble off sends kono_preamble:false; checks send as kono_tests`
   - `tests/chat_settings_revamp_test.ts :: revamp: read-only tool list is exactly the live registry minus the justified exclusions`
+  - `tests/chat_settings_revamp_test.ts :: revamp: req() aborts a hung non-chat request at the fixed 1800s wall clock`
   - `tests/chat_settings_revamp_test.ts :: revamp: timeout preferences are deleted from the schema`
   - `tests/chat_tasks_questions_persistence_test.ts :: caps enforced: 51st task and 11th question dropped, over-long text truncated with a marker`
   - `tests/chat_tasks_questions_persistence_test.ts :: live tasks/questions win over a stored timeline; restore never clobbers live fields`
   - `tests/chat_tasks_questions_persistence_test.ts :: old payloads without tasks or questions load exactly as before, no field invented`
   - `tests/chat_tasks_questions_persistence_test.ts :: re-save of an already-summarised snapshot is byte-identical`
   - `tests/chat_tasks_questions_persistence_test.ts :: tasks + questions round-trip through save and load with status, id and answer intact`
+  - `tests/chat_tasks_timeline_plumbing_test.ts :: [ui] live: shipped tasks renderer (bare tasks key) still keeps node identity; tlUpdateTasks gets the indexed node`
   - `tests/chat_timeline_persistence_test.ts :: caps unchanged: 4000-char args/content caps still apply with a timeline present`
   - `tests/chat_timeline_persistence_test.ts :: live timeline data wins over a stored timeline; restore never clobbers live fields`
   - `tests/chat_timeline_persistence_test.ts :: old payloads without a timeline load exactly as before`
   - `tests/chat_timeline_persistence_test.ts :: stored timeline is carried forward when live fields are absent (library/import path)`
   - `tests/chat_timeline_persistence_test.ts :: timeline round-trips through save and load with the full tool record, no duplication`
+  - `tests/chat_timeout_test.mjs :: ordinary requests abort at the fixed 1800s wall clock`
   - `tests/chat_tool_cancellation_test.ts :: tool cancelled between scheduling and run never starts its side effect`
   - `tests/chat_tool_display_test.ts :: display truncates large results with explicit markers without truncating model messages`
+  - `tests/chat_tool_display_test.ts :: file tool results are never display-truncated`
   - `tests/chat_tool_display_test.ts :: tool display joins actual results by id, preserves errors and assistant messages`
   - `tests/chat_tool_rows_full_record_test.ts :: packet H: checkpoint round-trip keeps all six fields incl. error and thinking`
   - `tests/chat_tool_rows_full_record_test.ts :: packet H: legacy timing-only rows reconstruct from tool_calls + tool results`
   - `tests/chat_tool_rows_full_record_test.ts :: packet H: server display rows carry the round's thinking`
   - `tests/chat_transcript_timeline_test.ts :: legacy tool section renders the real server diff when available`
   - `tests/chat_transcript_timeline_test.ts :: restore B1: save → load → restoreTimeline keeps real names, args, results with persisted durations`
-  - `tests/chat_transcript_timeline_test.ts :: timeline grouping: literal 20-phase turn — 6 rounds become 6 chronological work blocks, routing never renders`
+  - `tests/chat_transcript_timeline_test.ts :: timeline grouping: literal 20-phase turn — 6 consecutive thinking rounds group under one main block, routing never renders`
   - `tests/chat_transcript_timeline_test.ts :: timeline grouping: null-round rows join the one work block; no round makes one work entry`
   - `tests/chat_transcript_timeline_test.ts :: timeline grouping: status labels dropped, one work block per turn`
   - `tests/chat_transcript_timeline_test.ts :: timeline grouping: status-only thought renders nothing`
@@ -127,6 +139,9 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/checkin_packet_g_test.ts :: boot sweep: real resume runs an orphaned job to done from its cursor`
   - `tests/checkin_packet_g_test.ts :: boot sweep: stale running resumes, fresh/active untouched, corrupt/done/missing pruned`
   - `tests/checkin_packet_g_test.ts :: checkin: manifest + verify list from worktree diff, blob SHAs match git hash-object`
+  - `tests/checkin_packet_g_test.ts :: createBackfillJob writes the boot-sweep index entry`
+  - `tests/code_index_test.ts :: cli: index:check exits 1 on stale CODE_INDEX.md and --json respects byte budget`
+  - `tests/command_palette_find_test.ts :: [ui] palette index: all settings, values, tools, properties; secrets hidden`
   - `tests/compiler_test.ts :: MBR: consensus plan wins regardless of node ids; outlier loses`
   - `tests/compiler_test.ts :: POST /v1/agent/compile runs end to end through the mesh`
   - `tests/compiler_test.ts :: compile: invalid plan → replan → parallel execution → grounded answer`
@@ -140,3 +155,4 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/compute_tools_test.ts :: data: JSONPath, conversion, reshaping and validation`
   - `tests/compute_tools_test.ts :: text: extraction, similarity, diff, replace, template, summary, stats`
   - `tests/compute_tools_test.ts :: time: now, parse, add, diff and IANA zones`
+  - `tests/console_inspect_test.ts :: inspect: arrays, functions, errors, map/set, circular, primitives`

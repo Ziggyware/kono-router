@@ -4,10 +4,10 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (3) by file:**
+- **Functions & symbols (4) by file:**
   - `engine/dispatch/failure.ts`: `classifyFailure` (L252–300), `preferFailure` (L331–371)
-  - `routes/feedback.ts`: `POST /v1/feedback` (L20–70)
-- **Tests (19):**
+  - `routes/feedback.ts`: `registerFeedback` (L18–72), `POST /v1/feedback` (L20–70)
+- **Tests (21):**
   - `tests/failing_messages_regression_test.ts :: msg: 'Resume hit HTTP 502/503/429 retrying' — health-gated backoff, park-not-fail`
   - `tests/failing_messages_regression_test.ts :: msg: HTML-200 provider page shown as content — wrong_shape, never content`
   - `tests/failing_messages_regression_test.ts :: msg: admin password save bare 'error' — named errors, bootstrap + change work`
@@ -24,6 +24,8 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/fastfail_repro_test.ts :: fastfail (d): truly empty completions terminate instead of re-dispatching unboundedly`
   - `tests/fastfail_repro_test.ts :: fastfail (e): request with a pre-commit dead upstream ends fast with a clear error`
   - `tests/fastfail_repro_test.ts :: fastfail (e): streaming request with a stalled committed upstream terminates well under the gateway kill`
+  - `tests/file_tasks_test.ts :: changed file with no open task adds update-references task, deduped`
+  - `tests/file_tasks_test.ts :: terminal file task is replaced on next change; generated paths skipped`
   - `tests/fs_write_deadline_test.ts :: chunked workspace storage overlaps its round trips`
   - `tests/fs_write_deadline_test.ts :: fs_write overwrites without re-reading the old body, and appends with it`
   - `tests/fs_write_deadline_test.ts :: workspace file tools declare a storage-sized deadline, not the 4s generic default`

@@ -22,7 +22,7 @@ Adapters over in-process dispatch: Model Context Protocol (/mcp), Agent-to-Agent
   - `routes/protocols/responses.ts`: `handleResponses` (L66–105), `registerAgentProtocols` (L194–201), `responsesStream` (L110–192), `POST /mcp` (L196–196), `POST /a2a` (L199–199), `GET /mcp` (L197–198), `GET /.well-known/agent-card.json` (L195–195), `responsesObject` (L15–34), `POST /v1/responses` (L200–200), `responsesMessages` (L39–64), `DEGRADED_ERROR` (L36–36)
   - `routes/protocols/shared.ts`: `internalCall` (L23–39), `ownerKey` (L95–113), `rpcOk` (L118–120), `rpcErr` (L121–123), `parseRpc` (L127–138), `authGate` (L67–79), `isNotification` (L143–145), `TERMINAL_STATES` (L14–14), `isDegraded` (L43–45), `handleAgentCard` (L150–168), `timingSafeEqual` (L48–55), `shaHex` (L81–84), `Ctx` (L7–7), `Json` (L9–9), `DAY_MS` (L11–11), `TASK_KEY` (L12–12), `RESPONSE_KEY` (L13–13), `JSON_HEADERS` (L15–15)
   - `engine/mesh/delegation.ts`: `isDelegationTokenFormat` (L158–160)
-  - `routes/rag.ts`: `POST /v1/rag/backfill` (L194–260)
+  - `routes/rag.ts`: `POST /v1/rag/backfill` (L239–305)
   - `toolbox/peers.ts`: `ALLOWED` (L5–8)
 - **Tests (5):**
   - `tests/agent_protocols_test.ts :: GET /.well-known/agent-card.json advertises KONO and its skills`

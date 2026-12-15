@@ -4,21 +4,30 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
-- **Functions & symbols (83) by file:**
+- **Functions & symbols (108) by file:**
   - `engine/mesh/tools.ts`: `registerMeshTools` (L18–294)
-  - `routes/tools.ts`: `TOOL_FLAVORS` (L30–30), `registerToolsRoutes` (L71–404), `GET /v1/tools` (L75–133), `POST /v1/tools/execute` (L170–264), `GET /v1/tools/disabled` (L353–386), `POST /v1/tools/forge` (L268–279), `filterDisabledWire` (L49–69), `DELETE /v1/tools/forge/:name` (L282–290), `POST /v1/tools/:name/disable` (L388–394), `POST /v1/tools/:name/enable` (L397–403), `POST /v1/tools/:name/evolve` (L309–312), `POST /v1/tools/:name/variants/:variant_id/promote` (L315–318), `GET /v1/tools/:name/parameter-defaults` (L139–147), `POST /v1/tools/:name/parameter-defaults` (L149–158), `DELETE /v1/tools/:name/parameter-defaults` (L160–168), `GET /v1/tools/:name/lineage` (L303–306), `POST /v1/tools/:name/pin` (L327–332), `TOOL_TIMEOUT_MAX_MS` (L36–36), `POST /v1/tools/:name/variants/:variant_id/retire` (L321–324), `GET /v1/tools/speciation` (L298–300), `GET /v1/storage/status` (L73–73)
+  - `routes/tool-source.ts`: `registerToolSourceRoutes` (L12–121), `PUT /v1/tools/:name/source` (L76–119), `GET /v1/tools/:name/source` (L25–74)
+  - `routes/tools.ts`: `TOOL_FLAVORS` (L31–31), `registerToolsRoutes` (L72–426), `GET /v1/tools` (L77–135), `POST /v1/tools/execute` (L192–286), `GET /v1/tools/disabled` (L375–408), `POST /v1/tools/forge` (L290–301), `filterDisabledWire` (L50–70), `DELETE /v1/tools/forge/:name` (L304–312), `POST /v1/tools/:name/disable` (L410–416), `POST /v1/tools/:name/enable` (L419–425), `POST /v1/tools/:name/evolve` (L331–334), `POST /v1/tools/:name/variants/:variant_id/promote` (L337–340), `GET /v1/tools/:name/parameter-defaults` (L141–149), `POST /v1/tools/:name/parameter-defaults` (L151–176), `DELETE /v1/tools/:name/parameter-defaults` (L178–190), `GET /v1/tools/:name/lineage` (L325–328), `POST /v1/tools/:name/pin` (L349–354), `TOOL_TIMEOUT_MAX_MS` (L37–37), `POST /v1/tools/:name/variants/:variant_id/retire` (L343–346), `GET /v1/tools/speciation` (L320–322), `GET /v1/storage/status` (L75–75)
   - `tools-text.ts`: `isPlainObject` (L10–12), `repairJsonText` (L21–218), `parseBarToolCalls` (L256–303), `parseTextToolCallsDetailed` (L320–351), `parseTextToolCalls` (L357–361), `parseInvokeBody` (L380–383), `parseElementBody` (L387–390), `parseAttributedBody` (L397–407), `parseCallBody` (L411–427), `parseFunctionBody` (L431–438), `textArgValue` (L307–313), `tagAttr` (L365–368), `parseInvokeList` (L372–376), `TEXT_CALL_OPENERS` (L231–231), `BAR_STRING_DELIM` (L254–254), `Json` (L6–6), `TextToolCall` (L235–235), `TextDialect` (L239–239), `DetailedTextToolCall` (L241–241)
   - `trace.ts`: `sessionHash` (L145–159), `startTrace` (L168–180)
-  - `ui/tools-speciation.js`: `spEnsureShell` (L7–46), `loadSpeciation` (L56–95), `spEvolve` (L225–234), `spPin` (L236–243), `spRetire` (L258–266), `spPromote` (L245–256), `spRenderKpis` (L97–114), `spRenderLineage` (L116–214), `spRenderCycles` (L216–223)
-  - `ui/tools.js`: `loadTools` (L67–83), `renderTools` (L123–154), `tpRun` (L156–184), `enter.tools` (L306–306), `tpToggle` (L186–198), `tpVisible` (L88–97), `tpAdminStatus` (L228–244), `tpDetail` (L99–121), `toolList` (L13–13), `tpCalls` (L85–85), `exampleArgs` (L46–65), `toolCategoryOf` (L31–40), `TP_GROUPS` (L41–44), `toolSkills` (L13–13), `toolTotals` (L13–13), `toolAgent` (L13–13), `tpPct` (L86–86), `TOOL_EXAMPLES` (L18–18), `TOOL_SEEDS` (L19–29), `toolEnabled` (L14–14), `tpFilter` (L15–15), `tpOpen` (L16–16)
+  - `ui/tools-source.js`: `tpWsWrite` (L84–90), `tpWsRead` (L91–97), `tpEnsureWorkspace` (L100–111), `tpSourceRowText` (L112–117), `tpSetSourceStatus` (L118–124), `tpSaveTool` (L126–151), `tpOpenWorkspace` (L152–161), `tpLoadWorkspace` (L162–174), `tpEditWithChat` (L175–199), `tpWorkspacePath` (L54–56), `tpLoadSource` (L31–52), `tpWorkspaceContent` (L57–71), `tpParseWorkspace` (L72–83), `tpSourceHtml` (L10–29), `TP_BODY_MARKER` (L8–8)
+  - `ui/tools-speciation.js`: `spEnsureShell` (L7–46), `loadSpeciation` (L56–95), `spEvolve` (L225–234), `spPin` (L236–243), `spRetire` (L258–266), `spPromote` (L245–256), `spRenderLineage` (L116–214), `spRenderKpis` (L97–114), `spGate` (L48–54), `spRenderCycles` (L216–223)
+  - `ui/tools.js`: `tpSources` (L17–17), `loadTools` (L68–85), `renderTools` (L129–164), `tpRun` (L166–199), `tpSaveDefaults` (L201–215), `tpClearDefaults` (L216–226), `renderToolSettings` (L230–238), `tpToggle` (L251–263), `enter.tools` (L375–375), `tpVisible` (L90–99), `toolList` (L13–13), `tpDetail` (L101–127), `tpAdminStatus` (L295–311), `tpCalls` (L87–87), `exampleArgs` (L47–66), `toolCategoryOf` (L32–41), `TP_GROUPS` (L42–45), `toolSkills` (L13–13), `toolTotals` (L13–13), `toolAgent` (L13–13), `tpPct` (L88–88), `TOOL_EXAMPLES` (L19–19), `TOOL_SEEDS` (L20–30), `toolEnabled` (L14–14), `tpFilter` (L15–15), `tpOpen` (L16–16)
   - `engine/tool-settings.ts`: `effectiveToolParameters` (L31–47), `registerToolParameters` (L6–30)
-  - `routes/chat/tool-display.ts`: `toolRoundDisplay` (L7–26)
+  - `routes/chat/tool-display.ts`: `toolRoundDisplay` (L7–30)
   - `toolbox/team.ts`: `parseAgentReport` (L64–94), `toolsForRole` (L58–60)
+  - `ui/thinking-markdown.js`: `extractStreamingFile` (L189–207), `mdProseHtml` (L87–152)
   - `toolbox/compute/time.ts`: `parseInstant` (L95–113)
   - `ui/task-modes-components.js`: `toolCallPaths` (L123–131)
   - `ui/traces.js`: `trParseJson` (L69–74)
   - `routes/traces.ts`: `registerTraces` (L10–66)
-- **Tests (104):**
+- **Tests (114):**
+  - `tests/task_assignment_lifecycle_test.ts :: agent_team: auto-creates, assigns, activates before spawn, settles after`
+  - `tests/task_assignment_lifecycle_test.ts :: agent_workflow: steps tracked pending→active→done/blocked with assignees`
+  - `tests/task_assignment_lifecycle_test.ts :: task board: assign names owner, activates, history and owner filter`
+  - `tests/timeouts_park_test.ts :: ask_user parks: no expiry by default, late answer still lands`
+  - `tests/timeouts_park_test.ts :: resume restores pending patch card exactly (fs_write new file +179, cut, resume, apply)`
+  - `tests/tool_defaults_settings_test.ts :: settings: Tools section + advanced collapse wiring present`
   - `tests/tool_execution_hardening_test.ts :: argument salvage treats prototype-like keys as untrusted data`
   - `tests/tool_execution_hardening_test.ts :: native JSON arguments receive the same byte cap as serialized arguments`
   - `tests/tool_execution_hardening_test.ts :: non-finite runtime limits fall back to safe defaults`
@@ -74,6 +83,9 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/tool_plane_test.ts :: kono_preamble:false skips the tool preamble but retains the standing policy`
   - `tests/tool_plane_test.ts :: repaired tool arguments still execute and are attributed to the round`
   - `tests/tool_plane_test.ts :: the agent loop keeps going for several rounds and stops at the round cap`
+  - `tests/tool_source_test.ts :: every registered built-in tool has exact source in the tree`
+  - `tests/tool_source_test.ts :: forged tool source saves live through PUT and executes the new body`
+  - `tests/tool_source_test.ts :: tool source extraction ignores braces in strings, comments and regexes`
   - `tests/tool_usage_admin_test.ts :: GET /v1/tools/disabled enumerates disabled tools for re-enable (admin only)`
   - `tests/tool_usage_admin_test.ts :: disable hides the tool from the registry listing and execute refuses it; enable restores it`
   - `tests/tool_usage_admin_test.ts :: include_disabled=1 is admin-only: disabled tools listed marked, wire still hides them`
@@ -112,6 +124,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/tools_workspace_test.ts :: fs_patch: safely normalizes JSON-stringified edit arrays and objects`
   - `tests/tools_workspace_test.ts :: fs_patch: stale code and CSS anchors merge unique near-matches safely`
   - `tests/tools_workspace_test.ts :: fs_patch: unified diff hunks re-anchor beyond their original line numbers`
+  - `tests/tools_workspace_test.ts :: fs_read: byte paging survives a rewrite via generation snapshots`
   - `tests/tools_workspace_test.ts :: fs_read: high-offset ranges avoid loading the rest of a chunked file`
   - `tests/tools_workspace_test.ts :: fs_read: large binary content reports when its base64 payload is capped`
   - `tests/tools_workspace_test.ts :: task board: dependencies schedule work and acceptance evidence gates completion`

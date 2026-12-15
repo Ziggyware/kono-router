@@ -4,13 +4,35 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`toolbox-builtins.md`](../toolbox-builtins.md).
 
-- **Functions & symbols (38) by file:**
+- **Functions & symbols (117) by file:**
+  - `toolbox/embed-client.ts`: `env` (L84–90), `embedCandidates` (L145–171), `discoverEmbedEndpoint` (L234–271), `remoteEmbed` (L284–330), `embedEndpointStatus` (L336–360), `probe` (L185–228), `retryMs` (L102–105), `embedApiKey` (L95–97), `probeTimeoutMs` (L98–101), `__setEmbedFetchForTest` (L76–78), `fetchImpl` (L73–73), `markFailure` (L273–280), `embedDiscoveryEnabled` (L92–94), `normalizeEmbedUrl` (L109–126), `siblingEmbedCandidates` (L130–143), `hmacHex` (L173–179), `EmbedEndpointSource` (L49–49), `EmbedEndpoint` (L51–59), `DISCOVERY_PATH` (L63–63), `cached` (L66–66), `inflight` (L70–70), `__resetEmbedDiscoveryForTest` (L79–82), `Candidate` (L61–61), `POSITIVE_TTL_MS` (L64–64), `cachedFor` (L67–67), `cachedUntil` (L68–68), `negativeUntil` (L69–69), `lastOkAt` (L71–71), `lastError` (L72–72)
   - `toolbox/web/extract.ts`: `extractPage` (L80–115), `toMarkdown` (L28–67), `mainRegion` (L18–25), `attr` (L5–8), `absolutize` (L10–16), `Page` (L69–78)
   - `toolbox/edit.ts`: `StringEdit` (L11–11), `LineEdit` (L12–12), `Edit` (L13–13), `EditReport` (L15–22), `isLineEdit` (L24–24), `lineAt` (L27–31), `occurrences` (L33–37), `escapeRe` (L39–39), `looseRegex` (L45–57), `indentOf` (L59–59), `reindent` (L65–81), `bigrams` (L83–87), `similarity` (L88–95), `norm` (L97–97), `explainMiss` (L100–127), `clip` (L128–128), `LineChange` (L130–130), `LineAlignment` (L131–131), `FuzzyEditResult` (L132–132), `normalizedLine` (L134–134), `lineScore` (L135–140), `lineChanges` (L143–168), `stringChanges` (L170–195), `mergeChangedLine` (L198–217), `alignLines` (L220–241), `fuzzyReplaceBlock` (L250–373), `applyEdits` (L378–447), `applyLineEdits` (L449–468), `shaMatches` (L472–475)
-  - `tool-plane/execute.ts`: `STATEFUL_TOOL` (L383–383)
+  - `toolbox/embed-code-uses.ts`: `EMBED_CODE_MODES` (L51–57), `embedCodeUseTools` (L62–115), `r4` (L12–12), `rankThreshold` (L15–18), `bestMatchMap` (L20–31), `lowMatch` (L33–38), `alignedMismatch` (L40–43), `refactorGroups` (L45–49), `list` (L59–60)
+  - `toolbox/embed-uses.ts`: `EMBED_USE_MODES` (L208–214), `embedUseTools` (L219–294), `r4` (L9–9), `centroid` (L10–14), `pairs` (L15–20), `analogyVec` (L23–27), `medoidSummary` (L29–34), `segmentBoundaries` (L36–43), `changePoints` (L45–52), `knnVote` (L54–64), `NEG` (L66–66), `contradictionPairs` (L67–69), `paraphrasePairs` (L71–73), `bridgeItems` (L75–83), `hubScores` (L85–92), `isolationScores` (L94–101), `densityMap` (L103–108), `cohesionStats` (L110–118), `queryExpansion` (L120–123), `multiAspectRank` (L125–134), `aspectCover` (L136–151), `budgetPack` (L153–163), `clusterRepresentatives` (L165–172), `labelAudit` (L174–183), `noveltyScores` (L185–190), `calibrateThreshold` (L192–198), `semanticCacheMatch` (L201–206), `list` (L216–217)
+  - `toolbox/embed-integrations.ts`: `embedIntegrationTools` (L78–126), `Vec` (L9–9), `cosine` (L10–15), `centroid` (L16–20), `classifyVec` (L21–24), `clusterVecs` (L25–36), `dedupeVecs` (L37–45), `outlierScores` (L46–51), `driftScore` (L52–53), `coverageScores` (L54–59), `mmrSelect` (L60–73), `list` (L75–76)
+  - `tool-plane/execute.ts`: `STATEFUL_TOOL` (L383–383), `MUTATING_TOOL` (L403–403)
   - `toolbox/edit-eol.ts`: `replaceLineEndingAnchor` (L3–17)
   - `toolbox/evaluation.ts`: `evaluationTools` (L5–51)
-- **Tests (5):**
+- **Tests (23):**
+  - `tests/editor_adorn_test.ts :: adorn: semantic panel fully removed from shipped UI`
+  - `tests/editor_ide2_test.ts :: complex generators execute: event bus, cache, queue, pagination, permissions, client`
+  - `tests/embed_code_uses_test.ts :: code uses: rank, map, orphans, mismatch, groups`
+  - `tests/embed_code_uses_test.ts :: embeddings_code_uses tool shape: 18 modes`
+  - `tests/embed_discovery_test.ts :: embed discovery: URL normalization + sibling derivation`
+  - `tests/embed_discovery_test.ts :: embed discovery: disabled discovery leaves only explicit candidates`
+  - `tests/embed_discovery_test.ts :: embed discovery: explicit service URL found, used, status clean`
+  - `tests/embed_discovery_test.ts :: embed discovery: failure falls back (null) and cools down`
+  - `tests/embed_discovery_test.ts :: embed discovery: generic explicit endpoint trusted without discovery doc`
+  - `tests/embed_discovery_test.ts :: embed discovery: sibling hostname auto-found only with shared-key proof`
+  - `tests/embed_integrations_test.ts :: embed integrations math`
+  - `tests/embed_integrations_test.ts :: embeddings_insights tool registered shape`
+  - `tests/embed_uses_test.ts :: embed uses: analogy, medoid, segment, change points`
+  - `tests/embed_uses_test.ts :: embed uses: bridges, hubs, isolation, density, cohesion`
+  - `tests/embed_uses_test.ts :: embed uses: expansion, multi-aspect, cover, budget`
+  - `tests/embed_uses_test.ts :: embed uses: knn vote, contradiction, paraphrase`
+  - `tests/embed_uses_test.ts :: embed uses: representatives, label audit, novelty, calibrate, cache`
+  - `tests/embed_uses_test.ts :: embeddings_uses tool shape: 21 modes`
   - `tests/execution_protocol_test.ts :: code-intelligence tools are registered and reachable to implementation roles`
   - `tests/execution_protocol_test.ts :: roles are capability-scoped: declaration is the permission`
   - `tests/execution_protocol_test.ts :: the report block is parsed, never read as prose`

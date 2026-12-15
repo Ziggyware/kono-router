@@ -8,32 +8,35 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#3 ui/preferences.js` | 13403 | 117 | 4 | `dashboard-shell` | The schema owns defaults, validation and settings controls. Provides globals: `PREFERENCES, appendMessageTime, messageCreated, parsePreferences` |
-| `#44 ui/provider-scoreboard.js` | 2893 | 45 | 2 | — | Provider intelligence scoreboard (Tools tab): live per-endpoint+model // score, samples, shape verdict, last failure class, arena.ai rank. // Data: GET /v1/providers/scoreboard (admin). Provides globals: `loadProviderScoreboard, renderProviderScoreboard` |
-| `#63 ui/pixel-sampling.js` | 3742 | 47 | 8 | `dashboard-shell` | — Provides globals: `PIXEL_IDLE_AT, pixelContext, pixelImage, pixelImageInfo, pixelLast, pixelOwner, pixelOwnerKey, pixelPanelHTML`… |
+| `#5 ui/preferences.js` | 22781 | 181 | 6 | `dashboard-shell` | The schema owns defaults, validation and settings controls. Provides globals: `KONO_EDITOR_TOKENS, PREFERENCES, appendMessageTime, messageCreated, parseImportedPreferences, parsePreferences, serializePreferences` |
+| `#55 ui/provider-scoreboard.js` | 2893 | 45 | 2 | — | Provider intelligence scoreboard (Tools tab): live per-endpoint+model // score, samples, shape verdict, last failure class, arena.ai rank. // Data: GET /v1/providers/scoreboard (admin). Provides globals: `loadProviderScoreboard, renderProviderScoreboard` |
+| `#63 ui/pixel-sampling.js` | 3742 | 47 | 8 | `chat-completions` | — Provides globals: `PIXEL_IDLE_AT, pixelContext, pixelImage, pixelImageInfo, pixelLast, pixelOwner, pixelOwnerKey, pixelPanelHTML`… |
 | `#64 ui/pixel-capture.js` | 4707 | 56 | 2 | — | — Provides globals: `pixelBusy, pixelCapture, pixelHandle, pixelUpload` |
 | `#65 ui/pixel-events.js` | 1655 | 32 | 1 | — | — Provides globals: `pixelFailure` |
-| `#102 ui/preferences-view.js` | 9319 | 128 | 2 | `dashboard-shell` | Not rendered as separate controls: the 48 timing_* keys are a defaults Provides globals: `UNRENDERED_PREFERENCE_KEYS, applyPreferences, persistPreferences, preferenceFields` |
 | `#107 ui/pen.js` | 4574 | 63 | 0 | — | Pen layer: seeded wobble filters for sprite icons and a hand-inked frame that // draws itself around each section after it slides open. Every opening gets a new // seed, so strokes never repeat. |
+| `#127 ui/preferences-view.js` | 14296 | 216 | 4 | `dashboard-shell` | Not rendered as separate controls: the 48 timing_* keys are a defaults Provides globals: `ADVANCED_PREFERENCE, UNRENDERED_PREFERENCE_KEYS, advancedBox, advancedBoxes, applyPreferences, persistPreferences, preferenceFields` |
 
 ## Symbols
 
-### `ui/preferences.js` (13.1 KB, 117 lines)
+### `ui/preferences.js` (22.2 KB, 181 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `PREFERENCES` | const | 2–90 | 11997 | `PREFERENCES = Object.freeze({ ...(globalThis.KONO_UI_TIMINGS ?? {}), toolOutputChars: { group: "tool-ou…` | `dashboard-shell` | — | — |
-| `parsePreferences` | function | 91–100 | 679 | `parsePreferences(input)` | `dashboard-shell` | — | ← syncShowMeToPreferences (ui/task-modes.js) · uses: ?rule |
-| `messageCreated` | function | 101–104 | 161 | `messageCreated(message)` | `chat-completions`, `dashboard-shell` | — | ← persistedConv (ui/chat-persistence.js), appendMessageTime |
-| `appendMessageTime` | function | 105–114 | 408 | `appendMessageTime(el, message)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | messageCreated | ← msgEl (ui/chat-render.js), applyPreferences (ui/preferences-view.js) · uses: ?preferences |
-| `globalThis.konoTiming` | method | 116–116 | 82 | `globalThis.konoTiming = (name) => preferences[name] ?? PREFERENCES[name]?.default;` | `dashboard-shell`, `chat-completions`, `workspace-studio` | — | ← boostDownload (ui/boost-profiles.js), chatActivityText (ui/chat-complete.js), complete (ui/chat-complete.js), runParallel (ui/chat-parallel.js) +25 · uses: ?preferences |
+| `KONO_EDITOR_TOKENS` | const | 6–29 | 2086 | `KONO_EDITOR_TOKENS = (() => { const G = [ ["Keyword","keywords","#569cd6"],["String","strings","#d69d85"],["Nu…` | `dashboard-shell` | — | — |
+| `PREFERENCES` | const | 31–129 | 17474 | `PREFERENCES = Object.freeze({ ...(globalThis.KONO_UI_TIMINGS ?? {}), toolOutputChars: { group: "tool-ou…` | `dashboard-shell` | — | — |
+| `parsePreferences` | function | 130–139 | 679 | `parsePreferences(input)` | `dashboard-shell` | — | ← test: settings: export/import round-trip with unknown-key reporting (tests/modern_production_audit_test.ts), parseImportedPreferences, serializePreferences, syncShowMeToPreferences (ui/task-modes.js) · uses: ?rule |
+| `messageCreated` | function | 140–143 | 161 | `messageCreated(message)` | `chat-completions`, `dashboard-shell` | — | ← persistedConv (ui/chat-persistence.js), appendMessageTime |
+| `appendMessageTime` | function | 144–157 | 628 | `appendMessageTime(el, message)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | messageCreated | ← msgEl (ui/chat-render.js), applyPreferences (ui/preferences-view.js) · uses: ?preferences |
+| `globalThis.konoTiming` | method | 159–159 | 82 | `globalThis.konoTiming = (name) => preferences[name] ?? PREFERENCES[name]?.default;` | `dashboard-shell`, `chat-completions`, `workspace-studio` | — | ← boostDownload (ui/boost-profiles.js), chatActivityText (ui/chat-complete.js), complete (ui/chat-complete.js), runParallel (ui/chat-parallel.js) +28 · uses: ?preferences |
+| `serializePreferences` | function | 163–166 | 239 | `serializePreferences(prefs, now = Date.now())` | `dashboard-shell` | parsePreferences | ← test: settings: export/import round-trip with unknown-key reporting (tests/modern_production_audit_test.ts) |
+| `parseImportedPreferences` | function | 167–178 | 759 | `parseImportedPreferences(text)` | `dashboard-shell`, `chat-completions`, `tool-plane-core` | Parser.parse, parsePreferences | ← test: settings: export/import round-trip with unknown-key reporting (tests/modern_production_audit_test.ts) |
 
 ### `ui/provider-scoreboard.js` (2.8 KB, 45 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `renderProviderScoreboard` | function | 5–30 | 1916 | `renderProviderScoreboard(d)` | `routing-mesh` | — | ← loadProviderScoreboard · uses: ?r |
-| `loadProviderScoreboard` | function (async) | 31–40 | 461 | `async loadProviderScoreboard()` | `dashboard-shell`, `tool-plane-core`, `chat-completions` | req, renderProviderScoreboard | uses: req |
+| `loadProviderScoreboard` | function (async) | 31–40 | 461 | `async loadProviderScoreboard()` | `tool-plane-core`, `chat-completions`, `dashboard-shell` | req, renderProviderScoreboard | uses: req |
 
 ### `ui/pixel-sampling.js` (3.7 KB, 47 lines)
 
@@ -44,13 +47,13 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 | `pixelImage` | let | 2–2 | 17 | `pixelImage = null` | — | — | — |
 | `pixelLast` | let | 2–2 | 16 | `pixelLast = null` | — | — | — |
 | `pixelOwner` | let | 2–2 | 15 | `pixelOwner = ''` | — | — | — |
-| `pixelOwnerKey` | arrow | 3–3 | 62 | `pixelOwnerKey = ()` | `dashboard-shell`, `chat-completions`, `workspace-vfs` | apiBase, sessionId | ← globalThis.pixelReportFor, pixelContext, pixelPublish, pixelRender · uses: apiBase, sessionId |
+| `pixelOwnerKey` | arrow | 3–3 | 62 | `pixelOwnerKey = ()` | `chat-completions`, `dashboard-shell`, `workspace-vfs` | apiBase, sessionId | ← globalThis.pixelReportFor, pixelContext, pixelPublish, pixelRender · uses: apiBase, sessionId |
 | `pixelPoints` | function | 4–17 | 1178 | `pixelPoints(width, height, text = '')` | — | — | ← pixelSample · uses: ?s |
 | `pixelSample` | function | 18–27 | 809 | `pixelSample(canvas, source, context, custom = '', note = '')` | — | pixelPoints | ← pixelPublish · uses: ?n, ?rgba |
-| `pixelContext` | function | 28–31 | 215 | `pixelContext()` | `dashboard-shell` | pixelOwnerKey | uses: ?wsp |
-| `globalThis.pixelReportFor` | method | 32–32 | 269 | `globalThis.pixelReportFor = (run) => pixelLast && pixelOwner === pixelOwnerKey() ? pixelLast : { status: 'unavailable', source: 'display-capture', sig: run.sig, page: run.page, at…` | `workspace-vfs`, `dashboard-shell` | pixelOwnerKey | ← wspReport (ui/workspace-console.js) |
-| `pixelPublish` | function (async) | 33–39 | 420 | `async pixelPublish(canvas, source, context, note)` | `dashboard-shell`, `chat-completions`, `workspace-vfs` | $, pixelOwnerKey, pixelRender, pixelSample | uses: $, ?wsp, ?wspReport |
-| `pixelRender` | function | 40–43 | 307 | `pixelRender()` | `dashboard-shell`, `chat-completions`, `workspace-vfs` | $, pixelOwnerKey | ← pixelPublish · uses: $ |
+| `pixelContext` | function | 28–31 | 215 | `pixelContext()` | `chat-completions`, `dashboard-shell` | pixelOwnerKey | uses: ?wsp |
+| `globalThis.pixelReportFor` | method | 32–32 | 269 | `globalThis.pixelReportFor = (run) => pixelLast && pixelOwner === pixelOwnerKey() ? pixelLast : { status: 'unavailable', source: 'display-capture', sig: run.sig, page: run.page, at…` | `workspace-vfs`, `chat-completions`, `dashboard-shell` | pixelOwnerKey | ← wspReport (ui/workspace-console.js) |
+| `pixelPublish` | function (async) | 33–39 | 420 | `async pixelPublish(canvas, source, context, note)` | `chat-completions`, `dashboard-shell`, `workspace-vfs` | $, pixelOwnerKey, pixelRender, pixelSample | uses: $, ?wsp, ?wspReport |
+| `pixelRender` | function | 40–43 | 307 | `pixelRender()` | `chat-completions`, `dashboard-shell`, `workspace-vfs` | $, pixelOwnerKey | ← pixelPublish · uses: $ |
 | `pixelPanelHTML` | function | 44–46 | 352 | `pixelPanelHTML(report)` | `chat-completions`, `workspace-studio`, `workspace-vfs` | esc | uses: esc |
 
 ### `ui/pixel-capture.js` (4.6 KB, 56 lines)
@@ -66,17 +69,20 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `pixelFailure` | function | 18–24 | 397 | `pixelFailure(error, source)` | `chat-completions`, `workspace-studio`, `workspace-vfs` | $ | uses: $, ?pixelContext, ?pixelLast, ?pixelOwner, ?pixelRender, ?wsp, ?wspReport |
-
-### `ui/preferences-view.js` (9.1 KB, 128 lines)
-
-| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
-| --- | --- | --- | ---: | --- | --- | --- | --- |
-| `preferenceFields` | const | 1–1 | 42 | `preferenceFields = $("#preference-fields")` | `dashboard-shell` | — | — |
-| `UNRENDERED_PREFERENCE_KEYS` | const | 6–6 | 100 | `UNRENDERED_PREFERENCE_KEYS = new Set(["toolOutputChars", "toolCallsExpanded", "toolOutputExpanded"])` | `dashboard-shell` | — | — |
-| `persistPreferences` | function | 45–49 | 442 | `persistPreferences(group)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, store | uses: $, preferences, store |
-| `applyPreferences` | function | 50–114 | 5664 | `applyPreferences()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, $$, store, appendMessageTime | ← enable (tests/improvement_safety.mjs) · uses: $, $$, PREFERENCES, appendMessageTime, conv, preferences, store |
+| `pixelFailure` | function | 18–24 | 397 | `pixelFailure(error, source)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $ | uses: $, ?pixelContext, ?pixelLast, ?pixelOwner, ?pixelRender, ?wsp, ?wspReport |
 
 ### `ui/pen.js` (4.5 KB, 63 lines)
 
 _No top-level declarations (pure side-effect boot script)._
+
+### `ui/preferences-view.js` (14.0 KB, 216 lines)
+
+| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
+| --- | --- | --- | ---: | --- | --- | --- | --- |
+| `preferenceFields` | const | 1–1 | 42 | `preferenceFields = $("#preference-fields")` | `dashboard-shell` | — | — |
+| `UNRENDERED_PREFERENCE_KEYS` | const | 6–7 | 132 | `UNRENDERED_PREFERENCE_KEYS = new Set(["toolOutputChars", "toolCallsExpanded", "toolOutputExpanded", "improve", "improv…` | `dashboard-shell` | — | — |
+| `ADVANCED_PREFERENCE` | arrow | 12–14 | 225 | `ADVANCED_PREFERENCE = (key, rule)` | `dashboard-shell` | — | — |
+| `advancedBoxes` | const | 15–15 | 25 | `advancedBoxes = new Map()` | `dashboard-shell` | — | ← advancedBox |
+| `advancedBox` | function | 16–29 | 437 | `advancedBox(container)` | `dashboard-shell` | advancedBoxes | — |
+| `persistPreferences` | function | 68–72 | 465 | `persistPreferences(group)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, store | uses: $, preferences, store |
+| `applyPreferences` | function | 73–157 | 7225 | `applyPreferences()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, $$, store, appendMessageTime | ← enable (tests/improvement_safety.mjs) · uses: $, $$, PREFERENCES, appendMessageTime, conv, preferences, store |
