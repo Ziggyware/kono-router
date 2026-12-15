@@ -312,9 +312,10 @@ export async function hedgedDispatch(
             emitAttempt(cand, "lost", "aborted");
             return;
           }
-          const cause = ctrl.signal.aborted ? ctrl.signal.reason : err;
+          const rawCause = ctrl.signal.aborted ? (ctrl.signal.reason ?? err) : err;
+          const cause = rawCause instanceof Error ? rawCause : new Error(errText(rawCause) || "UPSTREAM_FAILED");
           const classified = classifyFailure(cause);
-          const compactCause = Object.assign(new Error(classified.detail.slice(0, 240)), { status: classified.status, kind: classified.kind });
+          const compactCause = Object.assign(new Error(classified.detail.slice(0, 240) || cause.message || "UPSTREAM_FAILED"), { status: classified.status, kind: classified.kind });
           emitAttempt(cand, "failed", classified.kind);
           attemptErrs.push({ tupleId: cand.tupleId, providerId: cand.providerId, modelId: cand.modelId, cause: compactCause, tested_at: new Date().toISOString() });
           attempt.end("error", {
