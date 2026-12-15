@@ -410,3 +410,91 @@ html[data-ui-theme] .wsp-files-bar .wsp-fsearch { align-items:center; }
 html[data-ui-theme] .wsp-files-bar .wsp-fsearch input { height:24px; min-height:24px; }
 /* Pinned outline sat inside the message padding, touching text. */
 html[data-ui-theme] #thread .msg.pinned { outline:none !important; }
+
+/* ---------- Chat detail fixes: no touching boxes, expand tab,
+   count/time gap, thinking insets, thinking word backgrounds ----------
+   parameters/stdout/stderr: the pre border sat 4px from the text
+   (spacing cap), so no bounding box at all — label + plain text. */
+html[data-ui-theme] #thread .tl-panel[data-tl-panel="command"],
+html[data-ui-theme] #thread .tl-panel[data-tl-panel="stdout"],
+html[data-ui-theme] #thread .tl-panel[data-tl-panel="error"],
+html[data-ui-theme] #thread .tl-panel[data-tl-panel="stdwarn"],
+html[data-ui-theme] #thread .tl-panel[data-tl-panel="detail"] {
+  border:0 !important; background:transparent !important; box-shadow:none !important;
+}
+html[data-ui-theme] #thread .tl-panel[data-tl-panel="command"] .tl-panel-bar,
+html[data-ui-theme] #thread .tl-panel[data-tl-panel="stdout"] .tl-panel-bar,
+html[data-ui-theme] #thread .tl-panel[data-tl-panel="error"] .tl-panel-bar,
+html[data-ui-theme] #thread .tl-panel[data-tl-panel="stdwarn"] .tl-panel-bar,
+html[data-ui-theme] #thread .tl-panel[data-tl-panel="detail"] .tl-panel-bar {
+  border:0 !important; background:transparent !important; padding:0 4px;
+}
+html[data-ui-theme] #thread .tl-panel[data-tl-panel="command"] .tl-panel-btn,
+html[data-ui-theme] #thread .tl-panel[data-tl-panel="stdout"] .tl-panel-btn,
+html[data-ui-theme] #thread .tl-panel[data-tl-panel="error"] .tl-panel-btn,
+html[data-ui-theme] #thread .tl-panel[data-tl-panel="stdwarn"] .tl-panel-btn,
+html[data-ui-theme] #thread .tl-panel[data-tl-panel="detail"] .tl-panel-btn {
+  border:0 !important; background:transparent !important;
+  justify-content:flex-start !important; text-align:left !important; padding:0;
+}
+html[data-ui-theme] #thread .tl-panel[data-tl-panel="command"] pre,
+html[data-ui-theme] #thread .tl-panel[data-tl-panel="stdout"] pre,
+html[data-ui-theme] #thread .tl-panel[data-tl-panel="error"] pre,
+html[data-ui-theme] #thread .tl-panel[data-tl-panel="stdwarn"] pre,
+html[data-ui-theme] #thread .tl-panel[data-tl-panel="detail"] pre,
+html[data-ui-theme] #thread .tc-pre {
+  border:0 !important; background:transparent !important; box-shadow:none !important;
+  padding:0 4px;
+}
+
+/* Expand tab: word centered ABOVE the arrow, never arrow-left-of-text. */
+html[data-ui-theme] #thread .tv-tab,
+html[data-ui-theme] #thread .btn-expand-msg {
+  display:flex !important; flex-direction:column; align-items:center; justify-content:center;
+  gap:0; text-align:center !important; width:100%;
+}
+html[data-ui-theme] #thread .tv-tab .tv-tab-word,
+html[data-ui-theme] #thread .btn-expand-msg .tv-tab-word { display:block; text-align:center; }
+html[data-ui-theme] #thread .tv-tab .tv-tab-arrow,
+html[data-ui-theme] #thread .btn-expand-msg .tv-tab-arrow { display:block; text-align:center; line-height:1; }
+
+/* Character counts never touch the time: at least 4px between them. */
+html[data-ui-theme] #thread .msg .message-time { margin-left:4px !important; padding-left:4px; }
+html[data-ui-theme] #thread .msg .tv-title .tv-count { margin-left:4px; }
+html[data-ui-theme] #thread details.rs summary .rhd { margin-right:4px; }
+
+/* Thinking headers: arrow inset from the left edge, label left-aligned
+   and not stretched to the right edge (the G sat against it because
+   the generic button rule centers and .tl-lbl flexes full width). */
+html[data-ui-theme] #thread button.tl-row-btn,
+html[data-ui-theme] #thread button.tl-call-btn,
+html[data-ui-theme] #thread .tl-panel-btn {
+  justify-content:flex-start !important; text-align:left !important;
+  padding-left:4px; padding-right:4px;
+}
+html[data-ui-theme] #thread .tl-think-block > button.tl-row-btn .tl-chev { margin-left:4px; flex:none; }
+html[data-ui-theme] #thread .tl-think-block > button.tl-row-btn .tl-lbl {
+  flex:0 1 auto; text-align:left !important; margin-right:4px;
+}
+html[data-ui-theme] #thread .tl-think-block > button.tl-row-btn .tl-dur { margin-left:auto; padding-right:4px; }
+/* Smaller thinking (reasoning summary + panel labels): left-aligned. */
+html[data-ui-theme] #thread details.rs summary {
+  justify-content:flex-start !important; text-align:left !important; padding-left:4px; padding-right:4px;
+}
+html[data-ui-theme] #thread details.rs summary::before { margin-left:4px; margin-right:4px; }
+html[data-ui-theme] #thread details.rs summary .rhd {
+  text-align:left !important; margin-left:0 !important;
+}
+html[data-ui-theme] #thread .tc-lbl,
+html[data-ui-theme] #thread .tl-panel-title { text-align:left !important; }
+
+/* Thinking prose: sentence-cue spans (rk-plan etc.) and any token
+   spans must not carry a background — the blanket [class] rule painted
+   classed words (let/now/html/6000…) with --ui-bg over the thinking
+   surface. Foreground cue colors stay; background is transparent. */
+html[data-ui-theme] #thread details.rs .rb span,
+html[data-ui-theme] #thread .tl-panel.tl-thinking pre span,
+html[data-ui-theme] #thread .tl-round-thinking span,
+html[data-ui-theme] #thread .tc-pre.tc-thinking span {
+  background:transparent !important; background-color:transparent !important;
+}

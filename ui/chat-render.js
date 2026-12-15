@@ -29,11 +29,11 @@ function msgEl(m, i) {
     if (isLong) {
       const expBtn = document.createElement("button");
       expBtn.className = "btn-expand-msg";
-      expBtn.textContent = `Show more (${lines} lines) ▾`;
-      expBtn.onclick = () => {
-        const clamped = body.classList.toggle("clamped");
-        expBtn.textContent = clamped ? `Show more (${lines} lines) ▾` : "Show less ▴";
+      const paintExp = (clamped) => {
+        expBtn.innerHTML = `<span class="tv-tab-word">${clamped ? `Show more (${lines} lines)` : "Show less"}</span><span class="tv-tab-arrow" aria-hidden="true">${clamped ? "▾" : "▴"}</span>`;
       };
+      paintExp(true);
+      expBtn.onclick = () => paintExp(body.classList.toggle("clamped"));
       el.appendChild(expBtn);
     }
     if (rawText) {
@@ -373,9 +373,9 @@ function paintTextView(el, m, k, live) {
   const title = el.querySelector(":scope > .text-view .tv-title") ?? wrap.querySelector(".tv-title");
   const firstLine = text.trim().split("\n")[0].slice(0, 120);
   if (title) {
-    title.textContent = `${mode === "collapsed" ? "▸" : "▾"} ${firstLine} (${text.length})`;
+    title.innerHTML = `${mode === "collapsed" ? "▸" : "▾"} ${esc(firstLine)}<span class="tv-count">(${text.length})</span>`;
     title.setAttribute("aria-expanded", String(mode !== "collapsed"));
   }
   const tab = el.querySelector(":scope > .tv-tab");
-  if (tab) tab.textContent = mode === "expanded" ? "⌃ collapse" : "⌄ expand";
+  if (tab) tab.innerHTML = `<span class="tv-tab-word">${mode === "expanded" ? "collapse" : "expand"}</span><span class="tv-tab-arrow" aria-hidden="true">${mode === "expanded" ? "⌃" : "⌄"}</span>`;
 }

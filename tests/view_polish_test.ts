@@ -124,3 +124,30 @@ Deno.test("no vertical markers over editor line numbers", async () => {
   assert(/#wsp-ed \.wi-caret-line \{[^}]*left:0;/.test(editor), "caret line relative to clipped layer");
   assert(!/\.wi-gutter-bg \{[^}]*border-right/.test(dash), "no vertical gutter border");
 });
+
+Deno.test("parameters/stdout/stderr: no bounding box touching text", async () => {
+  const css = await read("ui/polish.css");
+  for (const kind of ["command", "stdout", "error", "stdwarn"]) {
+    assert(css.includes(`.tl-panel[data-tl-panel="${kind}"] pre`), `${kind} pre unboxed`);
+  }
+  assert(/data-tl-panel="stdout"\] pre,[\s\S]*?border:0 !important; background:transparent !important/.test(css), "pre border/bg removed");
+});
+
+Deno.test("expand word centered above arrow; count/time gap; thinking insets", async () => {
+  const css = await read("ui/polish.css");
+  const js = await read("ui/chat-render.js");
+  assert(js.includes('class="tv-tab-word">${mode === "expanded" ? "collapse" : "expand"}'), "expand word span first");
+  assert(js.indexOf("tv-tab-word") < js.indexOf("tv-tab-arrow", js.indexOf("tv-tab-word")), "word above arrow in DOM");
+  assert(/#thread \.tv-tab,[\s\S]*?flex-direction:column; align-items:center/.test(css), "expand stacked centered");
+  assert(/#thread \.msg \.message-time \{ margin-left:4px/.test(css), "count/time >=4px");
+  assert(js.includes('class="tv-count"'), "char count span");
+  assert(/\.tl-think-block > button\.tl-row-btn \.tl-chev \{ margin-left:4px/.test(css), "thinking arrow inset left");
+  assert(/\.tl-think-block > button\.tl-row-btn \.tl-lbl \{[^}]*flex:0 1 auto; text-align:left/.test(css), "thinking label not stretched right");
+  assert(/details\.rs summary \{[^}]*justify-content:flex-start !important; text-align:left !important/.test(css), "smaller thinking left-aligned");
+});
+
+Deno.test("thinking words carry no background (blanket [class] leak)", async () => {
+  const css = await read("ui/polish.css");
+  assert(/#thread details\.rs \.rb span,[\s\S]*?background:transparent !important/.test(css), "rk spans transparent");
+  assert(css.includes(".tl-panel.tl-thinking pre span"), "timeline thinking spans transparent");
+});
