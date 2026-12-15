@@ -225,3 +225,5 @@ textarea { resize:vertical; }
 #ws-pill { display:none !important; }
 #wsp { display:block !important; }
 .chat-topbar { padding-left:16px !important; padding-right:16px !important; box-sizing:border-box; }
+#wsp button, .wsp button { height:28px; padding:0 10px; font-size:12px; border-radius:0; }
+#wsp svg { width:14px; height:14px; }
