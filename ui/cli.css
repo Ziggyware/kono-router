@@ -205,3 +205,4 @@ textarea, input, select, button { background:#0d1526 !important; color:#e6edf3 !
 .composer { position:sticky; bottom:0; }
 body, main, section, header, footer, .panel, .card, .view { background:#0a1120 !important; color:#e6edf3 !important; }
 #send-hint { display:none !important; }
+#ws-pill { display:none !important; }
