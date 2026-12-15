@@ -168,3 +168,6 @@ setInterval(() => document.querySelectorAll("#wsp p, #wsp h1, #wsp h2, #wsp h3")
 setInterval(() => document.querySelectorAll("#wsp *").forEach((el) => {
   if (/workspace running task/i.test(el.textContent||"") && el.children.length < 3) el.style.display = "none";
 }), 800);
+setInterval(() => document.querySelectorAll("#wsp button *").forEach((el) => {
+  if (/^(Agent|Files|Code|Preview|Console|Tools|Inspect)/.test((el.textContent||"").trim()) && el.children.length===0) el.style.display="none";
+}), 800);
