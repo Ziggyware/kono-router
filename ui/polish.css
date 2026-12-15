@@ -885,3 +885,117 @@ html[data-ui-theme] .wsp-files-bar { padding-left:0; padding-right:0; gap:2px; }
 html[data-ui-theme] .wsp-files-bar .wsp-fsearch { padding-left:2px; padding-right:2px; gap:2px; }
 html[data-ui-theme] .wsp-files-bar .wsp-icon-btn { width:auto; padding-left:4px; padding-right:4px; }
 html[data-ui-theme] .wsp-recent { padding:2px; gap:2px; }
+
+/* Header right cluster cannot clip or vanish (live defect Dec 15):
+   the health dot was appended as the last header child while the
+   flush layers zeroed header padding (brand compensated on the
+   left only), so it sat flush against the right viewport edge and
+   read as a clipped orange rectangle; the #conn label was hidden
+   by a cli-meta interval and its status dot, being classed, was
+   repainted var(--ui-bg) by cli.css's blanket [class] background
+   rule (dark blue on near-black). Now: the dot lives inside
+   .hactions with a 4px right inset, the cluster and #conn can
+   shrink (label truncates with ellipsis instead of pushing the
+   row off-screen), nav shrinks/scrolls, the row wraps rather than
+   clipping controls, and the status dot keeps its semantic color.
+   Header text line-height is 1 so the bar is genuinely
+   content + 4px above/below (1.2 leading added ~1px a side and
+   put ~7px over the glyph ink). */
+html[data-ui-theme] header { flex-wrap:wrap; gap:4px; max-width:100%; }
+html[data-ui-theme] #nav { flex:0 1 auto; min-width:0; }
+html[data-ui-theme] .hactions { flex:0 1 auto; min-width:0; margin-left:auto; }
+html[data-ui-theme] .hactions .icon-btn { flex:none; }
+html[data-ui-theme] #conn {
+  flex:0 1 auto; min-width:0; max-width:300px; gap:4px; margin-left:0;
+}
+html[data-ui-theme] #conn span {
+  min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+html[data-ui-theme] #conn i { flex:none; background:var(--ui-muted) !important; }
+html[data-ui-theme] #conn i.ok { background:var(--ok) !important; }
+html[data-ui-theme] #conn i.no { background:var(--bad) !important; }
+html[data-ui-theme] #cli-health-dot { flex:none; margin:0 4px 0 0; }
+html[data-ui-theme] header .brand,
+html[data-ui-theme] #nav button,
+html[data-ui-theme] .hactions :is(button,a.icon-btn),
+html[data-ui-theme] #conn { line-height:1; }
+
+/* Screenshot annotations Dec 15: top padding, icon backgrounds,
+   devices row, file icon gap, resize rules + grab bars.
+   Chat header row was clipped: bars are flex items with
+   min-height:0 (top-bar layer), so the column squeezed the row and
+   cut the text/icons top and bottom. Bars never shrink now and
+   size to content; controls keep exactly 4px above/below. */
+html[data-ui-theme] .chat-topbar,
+html[data-ui-theme] .wsp-bar, html[data-ui-theme] .wsp-subbar,
+html[data-ui-theme] .wsp-files-bar {
+  flex:none; min-height:fit-content !important; overflow:visible;
+  align-items:center;
+}
+html[data-ui-theme] .chat-topbar-title { align-items:center; line-height:1.2; }
+html[data-ui-theme] .chat-topbar-title > span:last-child { display:flex; align-items:center; }
+html[data-ui-theme] .wsp-bar, html[data-ui-theme] .wsp-subbar {
+  flex-wrap:wrap; gap:4px; background:var(--ui-surface);
+}
+/* Icon/control backgrounds match the header row background: the
+   blanket [class]/button repaint gave every icon its own white
+   square on the tinted bar. Transparent on the bar; hover and
+   pressed states step to the raised surface only. */
+html[data-ui-theme] :is(.wsp-bar,.wsp-subbar,.chat-topbar)
+  :is(button,select,.wsp-glyph,.wsp-devices,.wsp-pane-switch,.chat-topbar-icon) {
+  background:transparent !important; border:0 !important; box-shadow:none !important;
+}
+html[data-ui-theme] :is(.wsp-bar,.wsp-subbar,.chat-topbar)
+  button:hover { background:var(--ui-raised) !important; }
+html[data-ui-theme] :is(.wsp-bar,.wsp-subbar)
+  button[aria-pressed="true"] { background:var(--ui-raised) !important; color:var(--ui-accent); }
+/* Fit/Phone/Tablet/Desktop row: one aligned group on the bar, no
+   white segmented box, buttons content + 4px vertical. */
+html[data-ui-theme] .wsp-devices {
+  display:inline-flex; align-items:center; gap:4px; height:auto;
+}
+html[data-ui-theme] .wsp-devices button {
+  height:auto !important; min-height:0 !important;
+  padding:4px 4px !important; line-height:1.2;
+}
+html[data-ui-theme] .wsp-pane-switch { display:inline-flex; align-items:center; gap:4px; }
+/* File text was too close to its icon: full 4px gap in tree rows. */
+html[data-ui-theme] #wsp-tree .tr { gap:4px; }
+html[data-ui-theme] #wsp-tree .tr .fi { flex:none; }
+html[data-ui-theme] #wsp-tree .tr.root .nm { font-weight:650; }
+/* Drag-drop target highlight (folder row, root, or empty tree). */
+html[data-ui-theme] #wsp-tree .tr.drop-on {
+  background:var(--ui-raised) !important; color:var(--ui-accent);
+}
+html[data-ui-theme] #wsp-tree.drop-on { background:var(--ui-raised); }
+/* Vertical/horizontal rules with grab bars for resizing: the
+   splitters existed but were invisible after the border audit.
+   A 1px rule runs the full edge with a centered grab pill;
+   hover/drag/focus accent both. Files|preview (#wsp-split-2),
+   chat|workspace (#wsp-split), tree|inspector (#wsp-split-y,
+   the horizontal rule in the files pane), composer (#cin-split). */
+html[data-ui-theme] :is(#wsp-split,#wsp-split-2,#wsp-split-y,#cin-split) {
+  background:transparent !important; position:relative; flex:none;
+}
+html[data-ui-theme] :is(#wsp-split,#wsp-split-2) { width:7px; cursor:col-resize; }
+html[data-ui-theme] :is(#wsp-split-y,#cin-split) { height:7px; cursor:row-resize; }
+html[data-ui-theme] :is(#wsp-split,#wsp-split-2)::before {
+  content:""; position:absolute; top:0; bottom:0; left:3px; width:1px;
+  background:var(--ui-border);
+}
+html[data-ui-theme] :is(#wsp-split-y,#cin-split)::before {
+  content:""; position:absolute; left:0; right:0; top:3px; height:1px;
+  background:var(--ui-border);
+}
+html[data-ui-theme] :is(#wsp-split,#wsp-split-2)::after {
+  content:""; position:absolute; top:50%; left:2px; width:3px; height:28px;
+  transform:translateY(-50%); border-radius:2px; background:var(--ui-muted);
+}
+html[data-ui-theme] :is(#wsp-split-y,#cin-split)::after {
+  content:""; position:absolute; left:50%; top:2px; width:28px; height:3px;
+  transform:translateX(-50%); border-radius:2px; background:var(--ui-muted);
+}
+html[data-ui-theme] :is(#wsp-split,#wsp-split-2,#wsp-split-y,#cin-split):is(:hover,:focus-visible,.drag)::before,
+html[data-ui-theme] :is(#wsp-split,#wsp-split-2,#wsp-split-y,#cin-split):is(:hover,:focus-visible,.drag)::after {
+  background:var(--ui-accent);
+}

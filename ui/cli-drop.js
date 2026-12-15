@@ -89,7 +89,7 @@
       const msgs = [...document.querySelectorAll("#thread .msg")];
       body.className = "";
       body.textContent = msgs.slice(-12).map((n, i) =>
-        `${n.classList.contains("user") ? "USR" : "AST"} lane${i % 3} ${(n.textContent || "").length}ch`).join("\n");
+        `${n.classList.contains("user") ? "USR" : "AST"} lane${i % 3} ${(n.textContent || "").length} ch`).join("\n");
     } else if (mode === "timeline") {
       body.className = "";
       body.textContent = [...document.querySelectorAll("#thread .msg")].map((_, i) => i % 10 === 0 ? "|" : "·").join("");
@@ -116,7 +116,7 @@
     if (words.length) rsvp.textContent = words[wi++ % words.length];
     const msgs = [...document.querySelectorAll("#thread .msg")];
     lanes.textContent = msgs.slice(-8).map((n, i) =>
-      `${n.classList.contains("user") ? "USR" : "AST"} ${(n.textContent || "").length}ch`).join("\n");
+      `${n.classList.contains("user") ? "USR" : "AST"} ${(n.textContent || "").length} ch`).join("\n");
     timeline.textContent = msgs.map((_, i) => i % 10 === 0 ? "|" : "·").join("");
     heat.textContent = msgs.map((n) => "░▒▓█"[Math.min(3, Math.floor((n.textContent || "").length / 800))]).join("");
   }, 220);

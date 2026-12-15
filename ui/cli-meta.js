@@ -3,7 +3,10 @@
   const dot = document.createElement("span");
   dot.id = "cli-health-dot";
   dot.title = "host health";
-  document.querySelector("header, .topbar, nav")?.append(dot);
+  // Inside the actions cluster, not as a bare last header child:
+  // header padding is 0 (flush layers), so a trailing header child
+  // sat flush against the viewport edge and read as clipped.
+  document.querySelector(".hactions, header, .topbar, nav")?.append(dot);
   let healthFails = 0;
   async function health() {
     try {
@@ -20,7 +23,7 @@
       m.dataset.meta = "1";
       const s = document.createElement("span");
       s.className = "msg-meta";
-      s.textContent = `${(m.textContent || "").length}ch`;
+      s.textContent = `${(m.textContent || "").length} ch`;
       m.append(s);
     });
   }, 2000);
@@ -49,7 +52,7 @@
       r.dataset.chip = "1";
       const c = document.createElement("span");
       c.className = "row-chip";
-      c.textContent = `${(r.textContent || "").length}ch`;
+      c.textContent = `${(r.textContent || "").length} ch`;
       r.append(c);
     });
     document.querySelectorAll("#thread .is-err").forEach((e) => e.classList.add("anomaly-glow"));
@@ -140,7 +143,10 @@ document.addEventListener("input", (e) => {
   }
 });
 setInterval(() => document.querySelectorAll("small,span,div").forEach((el) => {
-  if (/Your conversation workspace|56 endpoints|endpoints$/.test((el.textContent||"").trim()) && el.children.length===0)
+  // Only the chat subtitle. This used to also match /endpoints$/,
+  // which hid the #conn label ("host · N endpoints") every 800ms
+  // and left the connection button as a bare, unexplained dot.
+  if (/^Your conversation workspace$/.test((el.textContent||"").trim()) && el.children.length===0)
     el.style.display = "none";
 }), 800);
 setInterval(() => document.querySelectorAll("body *").forEach((el) => {

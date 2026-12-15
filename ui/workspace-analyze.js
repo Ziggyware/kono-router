@@ -220,7 +220,7 @@ $("#wsp-insp")?.addEventListener("click", (e) => {
   const a = e.target.closest("[data-a]")?.dataset.a;
   if (!a) return;
   const sel = wsp.sel;
-  const base = sel ? (sel.endsWith("/") ? sel : wspDir(sel)) : "";
+  const base = sel && sel !== "/" ? (sel.endsWith("/") ? sel : wspDir(sel)) : "";
   if (a === "newfile") { wsp.ask = { kind: "newfile", label: "new file path", verb: "create", value: base }; wspInspect(); }
   else if (a === "newdir") { wsp.ask = { kind: "newdir", label: "new folder path", verb: "create", value: base }; wspInspect(); }
   else if (a === "rename") { wsp.ask = { kind: "rename", label: "new path", verb: "move", value: sel }; wspInspect(); }

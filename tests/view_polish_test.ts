@@ -356,3 +356,76 @@ Deno.test("files view tightened horizontally", async () => {
   assert(ws.includes("tree: 200,"), "files pane default narrower");
   assert(ws.includes("wsp.tree > 220"), "stored wide pane clamped");
 });
+
+Deno.test("header right cluster: no clipped health dot, conn label visible", async () => {
+  const css = await read("ui/polish.css");
+  const tail = css.slice(css.indexOf("Header right cluster cannot clip"));
+  assert(tail.length > 0, "header cluster layer present and last");
+  // Row wraps and gaps stay within the 4px cap; nothing is pushed
+  // off-screen: nav and the actions cluster shrink, #conn shrinks
+  // and its label truncates with ellipsis.
+  assert(/header \{ flex-wrap:wrap; gap:4px; max-width:100%; \}/.test(tail), "header wraps, 4px gap");
+  assert(/#nav \{ flex:0 1 auto; min-width:0; \}/.test(tail), "nav can shrink");
+  assert(/\.hactions \{ flex:0 1 auto; min-width:0; margin-left:auto; \}/.test(tail), "actions cluster can shrink");
+  assert(/#conn \{\s*flex:0 1 auto; min-width:0; max-width:300px; gap:4px; margin-left:0;\s*\}/.test(tail), "conn can shrink, no double gap");
+  assert(/#conn span \{\s*min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;\s*\}/.test(tail), "conn label truncates, not off-screen");
+  // Health dot: fixed size, 4px inset from the right edge (was flush
+  // against the viewport and read as clipped).
+  assert(/#cli-health-dot \{ flex:none; margin:0 4px 0 0; \}/.test(tail), "health dot inset from edge");
+  // Status dot keeps semantic color over cli.css's blanket [class]
+  // background repaint (dark blue on near-black).
+  assert(/#conn i\.ok \{ background:var\(--ok\) !important; \}/.test(tail), "conn ok dot semantic green");
+  assert(/#conn i\.no \{ background:var\(--bad\) !important; \}/.test(tail), "conn no dot semantic red");
+  assert(/#conn i \{ flex:none; background:var\(--ui-muted\) !important; \}/.test(tail), "conn idle dot muted token");
+  // Vertical: padding stays 4px (top-bar layer) and line-height 1
+  // removes the leading that put ~7px over the glyph ink.
+  assert(
+    /header \.brand,\s*html\[data-ui-theme\] #nav button,[\s\S]*?#conn \{ line-height:1; \}/.test(tail),
+    "header text line-height 1",
+  );
+  const topBars = css.slice(css.indexOf("Top bars: at most 4px"));
+  assert(/padding-top:4px !important; padding-bottom:4px !important;/.test(topBars), "top-bar vertical padding 4px");
+  // cli-meta: dot joins the actions cluster; the hide interval no
+  // longer matches the #conn "host · N endpoints" label.
+  const meta = await read("ui/cli-meta.js");
+  assert(meta.includes('querySelector(".hactions, header, .topbar, nav")'), "health dot inside actions cluster");
+  assert(!/56 endpoints\|endpoints\$/.test(meta), "conn label not hidden by interval");
+  assert(meta.includes("/^Your conversation workspace$/"), "subtitle hide kept, narrowed");
+});
+
+Deno.test("screenshot annotations: topbar, icons, devices, root, drag-drop, rules", async () => {
+  const css = await read("ui/polish.css");
+  const tail = css.slice(css.indexOf("Screenshot annotations Dec 15"));
+  assert(tail.length > 0, "annotation layer present and last");
+  // Top padding: bars never shrink/clip, size to content.
+  assert(/\.chat-topbar,[\s\S]*?flex:none; min-height:fit-content !important; overflow:visible;/.test(tail), "chat header row unclipped");
+  // Icon backgrounds match the header row (transparent on the bar).
+  assert(/:is\(\.wsp-bar,\.wsp-subbar,\.chat-topbar\)\s*\n\s*:is\(button,select,\.wsp-glyph,\.wsp-devices,\.wsp-pane-switch,\.chat-topbar-icon\) \{\s*\n\s*background:transparent !important;/.test(tail), "icon backgrounds match header row");
+  assert(/\.wsp-bar, html\[data-ui-theme\] \.wsp-subbar \{\s*\n\s*flex-wrap:wrap; gap:4px; background:var\(--ui-surface\);/.test(tail), "bars wrap on surface bg");
+  // Fit/Phone/Tablet/Desktop row aligned, content + 4px.
+  assert(/\.wsp-devices \{\s*\n\s*display:inline-flex; align-items:center; gap:4px;/.test(tail), "devices row aligned group");
+  assert(/\.wsp-devices button \{[^}]*padding:4px 4px !important;/.test(tail), "device buttons 4px vertical");
+  // File text spaced from its icon.
+  assert(/#wsp-tree \.tr \{ gap:4px; \}/.test(tail), "tree icon gap 4px");
+  // Vertical + horizontal rules with grab bars.
+  assert(/:is\(#wsp-split,#wsp-split-2\) \{ width:7px; cursor:col-resize; \}/.test(tail), "vertical splitter hit area");
+  assert(/:is\(#wsp-split,#wsp-split-2\)::before \{[^}]*width:1px;[^}]*background:var\(--ui-border\);/.test(tail), "vertical rule 1px");
+  assert(/:is\(#wsp-split,#wsp-split-2\)::after \{[^}]*width:3px; height:28px;/.test(tail), "vertical grab bar");
+  assert(/:is\(#wsp-split-y,#cin-split\)::before \{[^}]*height:1px;/.test(tail), "horizontal rule 1px");
+  assert(/:is\(#wsp-split-y,#cin-split\)::after \{[^}]*width:28px; height:3px;/.test(tail), "horizontal grab bar");
+  assert(/#wsp-tree \.tr\.drop-on/.test(tail), "drop target highlight");
+  // Root folder by default + drag-drop wiring.
+  const ed = await read("ui/workspace-editor.js");
+  assert(ed.includes('rows.push({ dir: true, root: true, path: "/", name: "", d: 0, open: true'), "root folder row by default");
+  assert(ed.includes("walk(tree, \"\", 1);"), "everything nests under root");
+  assert(ed.includes('draggable="true"'), "rows draggable");
+  assert(ed.includes('addEventListener("dragstart"') && ed.includes('addEventListener("dragover"') && ed.includes('addEventListener("drop"'), "drag-drop handlers");
+  assert(ed.includes("wspDropMove") && ed.includes("wspDropUpload"), "drop move + upload");
+  assert(ed.includes('cur && !cur.root') && ed.includes('b.dataset.p === "/"'), "root guarded from delete/menu");
+  // Space between number and ch everywhere it renders.
+  for (const f of ["ui/chat-render.js", "ui/cli-meta.js", "ui/cli-drop.js"]) {
+    const src = await read(f);
+    assert(src.includes("} ch") || src.includes("} <span"), `${f} count spaced from ch`);
+    assert(!/\}ch/.test(src), `${f} no unspaced ch`);
+  }
+});

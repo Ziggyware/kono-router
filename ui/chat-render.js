@@ -43,7 +43,7 @@ function msgEl(m, i) {
     }
     const meta = document.createElement("div");
     meta.className = "u-meta";
-    meta.innerHTML = `<span class="char-count">${kfmt(rawText.length)}<span class="char-unit">ch</span></span>`;
+    meta.innerHTML = `<span class="char-count">${kfmt(rawText.length)} <span class="char-unit">ch</span></span>`;
     if (rawText) {
       const copy = document.createElement("button");
       copy.type = "button"; copy.className = "message-copy user-copy";
@@ -107,7 +107,7 @@ function paint(el, m, i) {
     const thinking = live && !m.content;
     // Count number and its "ch" unit are separate spans (unit muted,
     // number not); the duration rides at the END of the summary.
-    $("summary", rs).innerHTML = `<span class="rhd">${thinking ? "thinking" : "reasoning"} · <span class="char-count">${kfmt(m.reasoning_content.length)}<span class="char-unit">ch</span></span></span>${rsStrip(r.mix)}${thinking && !rs.open && r.last ? `<span class="rtail">${esc(r.last)}</span>` : ""}${k.rsMs ? `<span class="rs-time">${ms(k.rsMs)}</span>` : ""}`;
+    $("summary", rs).innerHTML = `<span class="rhd">${thinking ? "thinking" : "reasoning"} · <span class="char-count">${kfmt(m.reasoning_content.length)} <span class="char-unit">ch</span></span></span>${rsStrip(r.mix)}${thinking && !rs.open && r.last ? `<span class="rtail">${esc(r.last)}</span>` : ""}${k.rsMs ? `<span class="rs-time">${ms(k.rsMs)}</span>` : ""}`;
     rb.scrollTop = keepRb; // thinking never scrolls itself to the bottom
   }
   const showNotice = Boolean(k.degraded && k.degradedNote && !textOf(m.content).trim());

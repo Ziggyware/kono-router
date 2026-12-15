@@ -28,7 +28,12 @@ function wspRows() {
       rows.push({ dir: false, path: f.path, name: f.path.split("/").pop(), d, f });
     }
   };
-  walk(buildFileTree(wsFiles), "", 0);
+  // Root folder by default: always the first row (even when empty),
+  // everything else nests under it. Path "/" selects the root in the
+  // inspector; it is never collapsible and never draggable.
+  const tree = buildFileTree(wsFiles);
+  rows.push({ dir: true, root: true, path: "/", name: "", d: 0, open: true, n: count(tree) });
+  walk(tree, "", 1);
   return rows;
 }
 const wspSize = (b) => b >= 1048576 ? (b / 1048576).toFixed(1) + "M" : b >= 1024 ? (b / 1024).toFixed(1) + "k" : b + "B";
@@ -45,7 +50,7 @@ function wspRenderTree() {
   wsp.rows = rows;
   const entry = wspEntry();
   const icon = (r) => globalThis.wspKit?.fileIcon?.(r) ?? (r.dir ? "📁" : "·");
-  tree.innerHTML = rows.length ? rows.map((r) => `<button type="button" class="tr${r.dir ? " dir" : ""}${wsp.flash.has(r.path) ? " flash" : ""}${wsp.editing === r.path ? " open-file" : ""}" role="treeitem" tabindex="-1" style="--d:${r.d}" data-p="${esc(r.path)}" aria-level="${r.d + 1}" aria-selected="${wsp.sel === r.path}"${r.dir ? ` aria-expanded="${r.open}"` : ""}><span class="tw">${r.dir ? (r.open ? "▾" : "▸") : ""}</span>${icon(r)}<span class="nm">${esc(r.name)}${r.dir ? "/" : ""}</span>${!r.dir && r.path === entry ? `<span class="en" title="entry point">★</span>` : ""}<span class="sz">${r.dir ? (r.n || "") : wspSizeHTML(r.f.bytes)}</span><span class="tr-more" data-file-menu="${esc(r.path)}" role="button" aria-label="Actions for ${esc(r.name)}" title="File actions">⋯</span></button>`).join("")
+  tree.innerHTML = rows.length ? rows.map((r) => `<button type="button" class="tr${r.dir ? " dir" : ""}${r.root ? " root" : ""}${wsp.flash.has(r.path) ? " flash" : ""}${wsp.editing === r.path ? " open-file" : ""}" role="treeitem" tabindex="-1" style="--d:${r.d}" data-p="${esc(r.path)}"${r.root ? "" : ` draggable="true" title="Drag to move · drop files here to upload"`} aria-level="${r.d + 1}" aria-selected="${wsp.sel === r.path}"${r.dir ? ` aria-expanded="${r.open}"` : ""}><span class="tw">${r.dir && !r.root ? (r.open ? "▾" : "▸") : ""}</span>${icon(r)}<span class="nm">${esc(r.name)}${r.dir ? "/" : ""}</span>${!r.dir && r.path === entry ? `<span class="en" title="entry point">★</span>` : ""}<span class="sz">${r.dir ? (r.n || "") : wspSizeHTML(r.f.bytes)}</span>${r.root ? "" : `<span class="tr-more" data-file-menu="${esc(r.path)}" role="button" aria-label="Actions for ${esc(r.name)}" title="File actions">⋯</span>`}</button>`).join("")
     : (globalThis.wspKit?.treeEmptyHTML?.() ?? `<div class="wi-hint">empty — create a file below, or ask the chat to build something.</div>`);
   wsp.flash.clear();
 }
@@ -59,13 +64,14 @@ $("#wsp-tree")?.addEventListener("click", (e) => {
   const b = e.target.closest(".tr");
   if (!b) { if (e.target.closest("[data-tree-act]")) return; wspSelect(null); return; }
   const p = b.dataset.p;
+  if (p === "/") { wspSelect(p); return; }
   if (!p.endsWith("/")) { if (wsp.editing !== p) wspEdit(p); else { wspSelect(p); wspTab("edit"); if (wspIsMobile()) globalThis.wspKit?.tab?.("code"); } return; }
   if (wsp.sel === p || e.target.closest(".tw")) wspToggleDir(p);
   wspSelect(p);
 });
 $("#wsp-tree")?.addEventListener("contextmenu", (e) => {
   const b = e.target.closest(".tr");
-  if (!b) return;
+  if (!b || b.dataset.p === "/") return;
   e.preventDefault();
   globalThis.wspKit?.fileMenu?.(b.dataset.p);
 });
@@ -78,13 +84,105 @@ $("#wsp-tree")?.addEventListener("keydown", (e) => {
   if (e.key === "ArrowDown") to = rows[Math.min(rows.length - 1, i + 1)];
   else if (e.key === "ArrowUp") to = rows[Math.max(0, i - 1)];
   else if (e.key === "ArrowRight" && cur?.dir) { if (!cur.open) wspToggleDir(cur.path, true); else to = rows[i + 1]; }
-  else if (e.key === "ArrowLeft" && cur) { if (cur.dir && cur.open) wspToggleDir(cur.path, false); else to = rows.find((r) => r.dir && cur.path.startsWith(r.path) && r.path !== cur.path && r.d === cur.d - 1); }
-  else if (e.key === "Enter" && cur) { if (cur.dir) wspToggleDir(cur.path); else wspEdit(cur.path); }
-  else if (e.key === "Delete" && cur) wspDelete(cur.path);
+  else if (e.key === "ArrowLeft" && cur && !cur.root) { if (cur.dir && cur.open) wspToggleDir(cur.path, false); else to = rows.find((r) => r.dir && (r.root || cur.path.startsWith(r.path)) && r.path !== cur.path && r.d === cur.d - 1); }
+  else if (e.key === "Enter" && cur && !cur.root) { if (cur.dir) wspToggleDir(cur.path); else wspEdit(cur.path); }
+  else if (e.key === "Delete" && cur && !cur.root) wspDelete(cur.path);
   else return;
   e.preventDefault();
   if (to) wspSelect(to.path, { focus: true });
 });
+
+// ---- drag & drop --------------------------------------------------------------
+// Drag a file/folder row onto a folder (or the root row / empty tree
+// space) to move it; drop OS files onto a folder/root to upload them
+// there. Moves reuse wspMove (read+write+delete, binary-safe).
+let wspDragPath = null;
+const wspDropDir = (e) => {
+  const b = e.target.closest?.(".tr");
+  if (!b) return "";
+  const p = b.dataset.p;
+  if (p === "/") return "";
+  return p.endsWith("/") ? p : p.slice(0, p.lastIndexOf("/") + 1);
+};
+const wspDropClear = () => {
+  for (const el of $$("#wsp-tree .tr.drop-on")) el.classList.remove("drop-on");
+  $("#wsp-tree")?.classList.remove("drop-on");
+};
+$("#wsp-tree")?.addEventListener("dragstart", (e) => {
+  const b = e.target.closest(".tr");
+  if (!b || b.dataset.p === "/") { e.preventDefault(); return; }
+  wspDragPath = b.dataset.p;
+  e.dataTransfer.effectAllowed = "move";
+  e.dataTransfer.setData("application/x-kono-path", wspDragPath);
+  e.dataTransfer.setData("text/plain", wspDragPath);
+});
+$("#wsp-tree")?.addEventListener("dragend", () => { wspDragPath = null; wspDropClear(); });
+$("#wsp-tree")?.addEventListener("dragover", (e) => {
+  const types = [...(e.dataTransfer?.types ?? [])];
+  if (!types.includes("application/x-kono-path") && !types.includes("Files")) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = types.includes("Files") && !wspDragPath ? "copy" : "move";
+  wspDropClear();
+  (e.target.closest?.(".tr") ?? $("#wsp-tree"))?.classList.add("drop-on");
+});
+$("#wsp-tree")?.addEventListener("dragleave", (e) => {
+  if (!e.currentTarget.contains(e.relatedTarget)) wspDropClear();
+});
+$("#wsp-tree")?.addEventListener("drop", async (e) => {
+  const dest = wspDropDir(e);
+  const from = wspDragPath || e.dataTransfer?.getData("application/x-kono-path");
+  const files = [...(e.dataTransfer?.files ?? [])];
+  wspDragPath = null;
+  wspDropClear();
+  if (!from && !files.length) return;
+  e.preventDefault();
+  try {
+    if (from) await wspDropMove(from, dest);
+    else await wspDropUpload(files, dest);
+  } catch (err) { toast("drop failed: " + (err.message || String(err)), true); }
+});
+async function wspDropMove(from, dest) {
+  if (from === "/" || dest === from || (from.endsWith("/") && dest.startsWith(from))) return;
+  const parent = from.replace(/\/$/, "").slice(0, from.replace(/\/$/, "").lastIndexOf("/") + 1);
+  if (parent === dest) return;
+  const base = from.replace(/\/$/, "").split("/").pop();
+  const to = dest + base + (from.endsWith("/") ? "/" : "");
+  const moving = from.endsWith("/") ? wsFiles.filter((f) => f.path.startsWith(from)) : wsFiles.filter((f) => f.path === from);
+  if (!moving.length) return;
+  if (moving.some((f) => wsFiles.some((g) => g.path === to.replace(/\/$/, "") + f.path.slice(from.replace(/\/$/, "").length) && !moving.includes(g)))) {
+    toast(`${to} already exists`, true); return;
+  }
+  if (wsp.editing && moving.some((f) => f.path === wsp.editing) && wsp.dirty) {
+    await wsExec("fs_write", { path: wsp.editing, content: $("#wi-ed")?.value ?? "" });
+  }
+  for (const f of moving) await wspMove(f.path, dest + base + f.path.slice(from.replace(/\/$/, "").length));
+  if (wsp.editing && moving.some((f) => f.path === wsp.editing)) {
+    const moved = dest + base + wsp.editing.slice(from.replace(/\/$/, "").length);
+    wsp.cache.set(moved, { ...wsp.cache.get(wsp.editing), content: $("#wi-ed")?.value ?? wsp.cache.get(wsp.editing)?.content ?? "", sig: "" });
+    wsp.editing = moved; wsp.dirty = false; wsp.buffer = null;
+  }
+  if (dest) wsp.collapsed.delete(dest);
+  wsp.sel = to;
+  await wsRefresh(true);
+  wspInspect();
+  toast(`moved ${from} → ${to}`);
+}
+async function wspDropUpload(files, dest) {
+  let done = 0, skipped = 0;
+  for (const file of files) {
+    const path = dest + file.name;
+    if (wsFiles.some((f) => f.path === path)) { skipped++; continue; }
+    const buf = new Uint8Array(await file.arrayBuffer());
+    let bin = "";
+    for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+    await wsExec("fs_write", { path, content: btoa(bin), encoding: "base64" });
+    done++;
+  }
+  if (dest) wsp.collapsed.delete(dest);
+  await wsRefresh(true);
+  wspInspect();
+  toast(`uploaded ${done} file${done === 1 ? "" : "s"}${dest ? " to " + dest : ""}${skipped ? ` · ${skipped} skipped (already exists)` : ""}`, skipped > 0 && done === 0);
+}
 
 // ---- inspector ---------------------------------------------------------------
 function wspGuard(next, actionLabel = "Discard") {
