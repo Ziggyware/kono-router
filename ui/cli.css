@@ -233,3 +233,5 @@ button, select, input { height:28px; font-size:12px; vertical-align:middle; }
 * { font-family:Inter,system-ui,sans-serif; }
 button { letter-spacing:.01em; }
 .pixel-debug, details:has(> summary) { }
+#wsp { min-height:calc(100vh - 60px) !important; }
+.wsp-view { min-height:400px !important; }
