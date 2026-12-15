@@ -102,6 +102,10 @@ const cmodelEl = $("#cmodel");
 if (cmodelEl) {
   cmodelEl.value = store.get("cmodel", cmodelEl.value || KONO_CONFIG.models.auto);
   cmodelEl.addEventListener("input", () => store.set("cmodel", cmodelEl.value));
+  // Chrome filters datalist by current value: clear on focus so all
+  // suggestions show; restore on blur if nothing was picked.
+  cmodelEl.addEventListener("focus", () => { cmodelEl.dataset.prev = cmodelEl.value; cmodelEl.value = ""; });
+  cmodelEl.addEventListener("blur", () => { if (!cmodelEl.value.trim()) cmodelEl.value = cmodelEl.dataset.prev || KONO_CONFIG.models.auto; });
   cmodelEl.addEventListener("change", () => { if (!cmodelEl.value.trim()) cmodelEl.value = KONO_CONFIG.models.auto; store.set("cmodel", cmodelEl.value); updateModelHint(); });
 }
 const amodelEl = $("#amodel");

@@ -248,7 +248,7 @@ function kitTab(name, { user = false } = {}) {
   if (!wspIsMobile()) {
     if (name === "tools") { kitOpen($("#wsp-kit").hidden); kitSync(); return; }
     kitOpen(false);
-    if (name === "chat") { foldSet($("#chat-col"), false); $("#cinput").focus(); kitSync(); return; }
+    if (name === "chat") { foldSet($("#chat-col"), false); const col = $("#chat-col"); col.classList.add("agent-flash"); setTimeout(() => col.classList.remove("agent-flash"), 900); const th = $("#thread"); if (th) th.scrollTop = th.scrollHeight; $("#cinput").focus(); kitSync(); return; }
     if (name === "files") { foldSet($("#wsp-left"), false); $("#wsp-tree").focus(); kitSync(); return; }
     if (name === "console") { wspConOpen(true); $("#wsp-con")?.scrollIntoView({ block: "nearest" }); kitSync(); return; }
     if (name === "preview") { wspChoosePane("preview"); wspBuild(); kitSync(); return; }

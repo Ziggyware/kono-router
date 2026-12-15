@@ -56,6 +56,6 @@ function groupedModels(models) {
 function renderModelList(models) {
   const list = $("#modellist");
   if (!list) return;
-  list.innerHTML = groupedModels(models).map(({ vendor, items }) => items.map(({ id, name }) =>
+  list.innerHTML = groupedModels([...LANE_IDS.map((id) => ({ id })), ...(models ?? [])]).map(({ vendor, items }) => items.map(({ id, name }) =>
     `<option value="${esc(id)}" label="${esc(vendor === LANE_GROUP || vendor === IMAGE_GROUP ? id : `${vendor} · ${name}`)}"></option>`).join("")).join("");
 }

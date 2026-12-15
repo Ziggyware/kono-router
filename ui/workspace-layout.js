@@ -78,7 +78,7 @@ function wspShow(on) {
   wspRenderTree();
   wspInspect();
   globalThis.wspKit?.onShow?.(true);
-  wsRefresh(true).then(() => wspBuild());
+  wsRefresh(true).then(() => wspBuild(true));
 }
 // Chrome hit-tests out-of-process frames (the sandboxed live view) against the
 // last compositor frame, so a shield added on press can lose the first moves
