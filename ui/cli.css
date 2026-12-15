@@ -198,3 +198,5 @@ body { background:#0a1120 !important; font-family:system-ui,sans-serif !importan
 #thread .tasks, [class*="task-panel"] { position:sticky; bottom:0; background:#0d1526; z-index:5; }
 #thread { max-width:none !important; width:100% !important; }
 #thread .msg::before { content:none !important; }
+.message-copy { display:inline-block !important; opacity:1 !important; background:none; border:0; }
+.message-copy svg { width:14px; height:14px; }
