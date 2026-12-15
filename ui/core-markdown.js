@@ -209,6 +209,105 @@ async function copyText(text, button) {
   } catch (err) { toast(`Copy failed: ${err.message}`, true); }
 }
 
+// ---- streaming code blocks (thinking / tool panels / file writes) ----
+// Split text into prose and fenced-code segments. An unclosed fence at
+// end-of-text is a code segment still streaming in — it renders as a
+// code block immediately, not as prose, and closes when the fence lands.
+function splitCodeFences(text) {
+  const src = String(text ?? "");
+  const segs = [];
+  const re = /^([`~]{3,})([A-Za-z0-9_+#.-]*)[^\S\n]*\n?/gm;
+  let pos = 0, m;
+  while ((m = re.exec(src))) {
+    const fence = m[1], lang = m[2] || "";
+    const bodyStart = re.lastIndex;
+    const closeRe = new RegExp(`^${fence[0]}{${fence.length},}[^\\S\\n]*$`, "gm");
+    closeRe.lastIndex = bodyStart;
+    const cm = closeRe.exec(src);
+    if (m.index > pos) segs.push({ type: "text", text: src.slice(pos, m.index) });
+    if (cm) {
+      segs.push({ type: "code", lang, code: src.slice(bodyStart, cm.index).replace(/\n$/, ""), closed: true });
+      pos = cm.index + cm[0].length;
+      if (src[pos] === "\n") pos++;
+      re.lastIndex = pos;
+    } else {
+      segs.push({ type: "code", lang, code: src.slice(bodyStart), closed: false });
+      pos = src.length;
+      break;
+    }
+  }
+  if (pos < src.length) segs.push({ type: "text", text: src.slice(pos) });
+  return segs;
+}
+function langForPath(path) {
+  const base = String(path ?? "").split(/[\\/]/).pop() ?? "";
+  if (/^dockerfile/i.test(base)) return "dockerfile";
+  if (/^makefile/i.test(base)) return "makefile";
+  const ext = base.includes(".") ? base.split(".").pop().toLowerCase() : "";
+  return ext || "code";
+}
+function codeBlockHtml(code, lang = "", label = "") {
+  const shown = label || lang || "code";
+  const body = typeof highlightCode === "function" ? highlightCode(code, lang) : esc(code);
+  return `<div class="code-block stream-code"><div class="code-bar"><span class="lang"><span class="code-dot"></span>${esc(shown)}</span></div><pre><code class="language-${esc(lang || "code")}">${body}</code></pre></div>`;
+}
+// Prose stays escaped plain text; every fenced block becomes a real
+// code block (highlighted, editor theme via .code-block rules).
+function codeRichHtml(text) {
+  return splitCodeFences(text).map((s) => s.type === "code"
+    ? codeBlockHtml(s.code, s.lang)
+    : esc(s.text)).join("");
+}
+function hasCodeFence(text) { return /^[`~]{3,}/m.test(String(text ?? "")); }
+// Unescape a JSON string prefix (streaming arguments are partial JSON:
+// the closing quote may not have arrived yet). Stops cleanly at a
+// truncated escape instead of throwing.
+function unescapeJsonPrefix(s) {
+  let out = "";
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '"') break;
+    if (c !== "\\") { out += c; continue; }
+    const n = s[++i];
+    if (n === undefined) break;
+    if (n === "n") out += "\n";
+    else if (n === "t") out += "\t";
+    else if (n === "r") out += "\r";
+    else if (n === "b") out += "\b";
+    else if (n === "f") out += "\f";
+    else if (n === "u") {
+      const hex = s.slice(i + 1, i + 5);
+      if (!/^[0-9a-fA-F]{4}$/.test(hex)) break;
+      out += String.fromCharCode(parseInt(hex, 16));
+      i += 4;
+    } else out += n;
+  }
+  return out;
+}
+/** A file being written, extracted from tool arguments — complete or
+ *  still streaming (partial JSON). Returns {path, content, lang, rest}
+ *  or null when the call carries no file body. `rest` is the remaining
+ *  parameters (complete calls only) so nothing is hidden. */
+function extractStreamingFile(request) {
+  let obj = null;
+  if (request && typeof request === "object") obj = request;
+  else if (typeof request === "string") { try { obj = JSON.parse(request); } catch {} }
+  if (obj && typeof obj === "object") {
+    const key = ["content", "text", "code", "body"].find((k) => typeof obj[k] === "string" && obj[k]);
+    const path = typeof obj.path === "string" ? obj.path : typeof obj.file === "string" ? obj.file : typeof obj.filename === "string" ? obj.filename : "";
+    if (!key || (!path && key !== "code")) return null;
+    const rest = { ...obj }; delete rest[key];
+    return { path, content: obj[key], lang: langForPath(path), rest: Object.keys(rest).length ? rest : null, partial: false };
+  }
+  if (typeof request !== "string") return null;
+  const pathM = /"(?:path|file|filename)"\s*:\s*"((?:\\.|[^"\\])*)"/.exec(request);
+  const bodyM = /"(content|text|code|body)"\s*:\s*"/.exec(request);
+  if (!bodyM) return null;
+  const path = pathM ? unescapeJsonPrefix(pathM[1]) : "";
+  if (!path && bodyM[1] !== "code") return null;
+  return { path, content: unescapeJsonPrefix(request.slice(bodyM.index + bodyM[0].length)), lang: langForPath(path), rest: null, partial: true };
+}
+
 function postProcessCode(el, final) {
   for (const pre of $$("pre", el)) {
     if (pre.closest(".code-block")) continue;
@@ -217,19 +316,16 @@ function postProcessCode(el, final) {
     const lang = (code?.className || "").match(/language-([a-zA-Z0-9_-]+)/)?.[1] || "";
     const isApp = (lang === "html" || /<!doctype html|<html/i.test(rawText) || (rawText.includes("<canvas") && rawText.includes("<script")));
     const diffLike = ["diff", "patch", "udiff"].includes(lang) || /^(?:diff --git|--- [^\n]+\n\+\+\+ |@@ -\d)/m.test(rawText);
-    if (code && !code.dataset.hl && (final || diffLike)) {
+    if (code && code.dataset.hlSrcLen !== String(rawText.length)) {
+      // Every code block is highlighted as it streams in (re-applied when
+      // it grows), not only at final — a half-arrived file reads as code.
       try {
-        // Diffs get our line-level formatter even during streaming so +/-
-        // coloring appears live; other languages wait for final to avoid churn.
         code.innerHTML = highlightCode(rawText, lang);
         if (!diffLike && HLJS_LANGS[lang] && !hljsCore?.getLanguage(HLJS_LANGS[lang]))
           hljsEnsure(lang).then((h) => { if (h && code.isConnected) code.innerHTML = highlightCode(rawText, lang); });
       } catch { code.innerHTML = highlightCode(rawText, lang); }
-      if (final || diffLike) code.dataset.hl = final ? "1" : "stream";
-      if (diffLike) code.dataset.hlSrcLen = String(rawText.length);
-    } else if (code && diffLike && code.dataset.hl === "stream" && code.dataset.hlSrcLen !== String(rawText.length)) {
-      // Streaming diff grew: re-apply lightweight line coloring.
-      try { code.innerHTML = highlightCode(rawText, lang); code.dataset.hlSrcLen = String(rawText.length); } catch {}
+      code.dataset.hl = final ? "1" : "stream";
+      code.dataset.hlSrcLen = String(rawText.length);
     }
     const block = document.createElement("div");
     block.className = "code-block" + (diffLike ? " diff-block" : "");

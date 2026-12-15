@@ -90,3 +90,25 @@ function konoHealthClient(fetchFn, nowFn, isHiddenFn) {
 }
 globalThis.konoHealthClient = konoHealthClient;
 globalThis.konoHealth = konoHealthClient();
+
+/** Embedding service health, one line for header/infobar/HUD.
+ *  Source: lite health `embeddings` (embedEndpointStatus) — mode
+ *  remote / remote-unreachable / local, endpoint, model, dims,
+ *  last ok/error. The service name is the endpoint hostname's first
+ *  label (kono-router-embedding), falling back to the first
+ *  discovery candidate so an unreachable service is still named. */
+function embedHealthText(health) {
+  const e = health?.embeddings;
+  if (!e) return { text: "embed ?", ok: null, title: "embedding status not reported" };
+  const host = (u) => { try { return new URL(u).hostname.split(".")[0]; } catch { return ""; } };
+  const name = host(e.endpoint) || host(e.candidates?.[0]) || "kono-router-embedding";
+  if (e.mode === "remote") {
+    const bits = [name, "✓", e.model, e.dims ? `${e.dims}d` : ""].filter(Boolean).join(" ");
+    return { text: `embed ${bits}`, ok: true, title: `${e.endpoint ?? name} · ${e.source ?? "remote"}${e.last_ok_at ? ` · last ok ${e.last_ok_at}` : ""}` };
+  }
+  if (e.mode === "remote-unreachable") {
+    return { text: `embed ${name} ✗ unreachable`, ok: false, title: [e.last_error, e.next_discovery_at ? `retry ${e.next_discovery_at}` : ""].filter(Boolean).join(" · ") || `${name} not answering` };
+  }
+  return { text: "embed local", ok: true, title: "in-process embedder (no remote service configured)" };
+}
+globalThis.embedHealthText = embedHealthText;

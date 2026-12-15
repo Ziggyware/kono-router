@@ -17,6 +17,8 @@
       cell("HOST", `${mem}MB / 512`) +
       cell("HEAP", `${h?.heap_mb ?? "?"}MB`) +
       cell("POOL", `${h?.coverage?.configured_endpoints ?? "?"} ep`) +
+      cell("EMBED", typeof embedHealthText === "function" ? embedHealthText(h).text.replace(/^embed /, "") : "?",
+        typeof embedHealthText === "function" && embedHealthText(h).ok === false ? "ib-err" : "") +
       cell("CACHE", `${h?.cache?.hits ?? 0} hit · ${h?.cache?.misses ?? 0} miss`) +
       cell("THREAD", `${msgs} msgs · ${tools} tools`) +
       cell("ERRORS", errs, errs ? "ib-err" : "") +

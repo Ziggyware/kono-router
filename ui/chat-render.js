@@ -279,7 +279,31 @@ function rsPieces(text, into, mix) {
 // Incremental: complete sentences are appended once; only the open tail is
 // rebuilt per frame, so a long trace costs O(new text), not O(total).
 function rsRender(rb, text, final) {
-  if (!rb._st || text.length < rb._st.n || !text.startsWith(rb._st.head)) {
+  // Files/code being thought about display as code blocks while they
+  // stream in (unclosed fence included); prose keeps its cue spans.
+  // The whole details.rs collapses when the final response arrives
+  // (paint: rsSet open only while live, unless the reader toggled it).
+  if (typeof hasCodeFence === "function" && hasCodeFence(text)) {
+    if (rb._st?.richText !== text) {
+      const mix = {};
+      rb.replaceChildren();
+      for (const seg of splitCodeFences(text)) {
+        if (seg.type === "code") {
+          const wrap = document.createElement("div");
+          wrap.innerHTML = codeBlockHtml(seg.code, seg.lang);
+          rb.appendChild(wrap.firstElementChild);
+        } else if (seg.text) {
+          const span = document.createElement("span");
+          rsPieces(seg.text, span, mix);
+          rb.appendChild(span);
+        }
+      }
+      rb._st = { n: text.length, mix, head: text.slice(0, 64), tail: document.createElement("span"), richText: text };
+    }
+    const sentences = text.trim().split(/(?<=[.!?\n])\s+/);
+    return { mix: rb._st.mix, last: (sentences.at(-1) ?? "").slice(-140) };
+  }
+  if (!rb._st || rb._st.richText || text.length < rb._st.n || !text.startsWith(rb._st.head)) {
     rb.replaceChildren();
     rb._st = { n: 0, mix: {}, head: text.slice(0, 64), tail: document.createElement("span") };
   }

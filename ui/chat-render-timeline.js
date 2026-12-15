@@ -227,6 +227,15 @@ function tlCommandPanelData(row, ctx, streaming) {
   if (ctx.cap === 0) return { title: "parameters", text: "Parameters hidden by output settings.", copyKey: null, raw: null, partial: false };
   if (row.request == null) return { title: "parameters", text: "", copyKey: null, raw: null, partial: false };
   const raw = typeof row.request === "string" ? row.request : prettyToolText(row.request);
+  // A file being written displays as itself — a code block named by its
+  // path, growing as the arguments stream in — not as escaped JSON.
+  const file = typeof extractStreamingFile === "function" ? extractStreamingFile(row.request) : null;
+  if (file) {
+    const clip = clipToolText(file.content, Math.max(ctx.cap, TOOL_ARG_CHARS));
+    const title = `parameters${file.path ? ` · ${file.path}` : ""}${streaming ? " · streaming" : ""}${clip.truncated ? " · truncated" : ""}`;
+    const rest = file.rest ? `<pre>${esc(prettyToolText(file.rest))}</pre>` : "";
+    return { title, text: clip.text || "", html: rest + codeBlockHtml(clip.text || "", file.lang, file.path || file.lang), copyKey: raw ? `${row.key}:command` : null, raw, partial: streaming };
+  }
   const pretty = prettyToolText(row.request);
   const clip = clipToolText(pretty, TOOL_ARG_CHARS);
   const title = `parameters${streaming ? " · streaming" : ""}${clip.truncated ? " · truncated" : ""}`;
@@ -268,7 +277,13 @@ function tlPanelHtml(kind, data, open = false) {
   // thinking / parameters / stdout / stderr / stdwarn start expanded
   // (user spec); other evidence panels start collapsed. Bar toggles.
   const preCls = [data.partial ? "tl-partial" : "", kind === "thinking" ? "tl-thinking-pre" : ""].filter(Boolean).join(" ");
-  const pre = `<pre${preCls ? ` class="${preCls}"` : ""}${open ? "" : " hidden"}>${esc(data.text)}</pre>`;
+  // Code inside thinking/stdout/parameters renders as code blocks,
+  // including a fence still streaming in (unclosed). Plain text keeps
+  // the plain <pre> exactly as before.
+  const rich = data.html ?? (typeof hasCodeFence === "function" && hasCodeFence(data.text) ? codeRichHtml(data.text) : null);
+  const pre = rich != null
+    ? `<div class="tl-rich${preCls ? ` ${preCls}` : ""}"${open ? "" : " hidden"}>${rich}</div>`
+    : `<pre${preCls ? ` class="${preCls}"` : ""}${open ? "" : " hidden"}>${esc(data.text)}</pre>`;
   // Compact: the outer "thinking" row is the header — no nested
   // THINKING/Copy bar inside it. Other panels keep one slim label row.
   if (kind === "thinking") return `<div class="tl-panel${data.cls ? ` ${data.cls}` : ""}" data-tl-panel="${kind}">${pre}</div>`;

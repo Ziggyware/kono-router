@@ -45,7 +45,9 @@ async function ping({ strict = false } = {}) {
     const cacheOff = health.cache?.env_off ? " · cache off (env)"
       : health.cache?.global_disabled ? " · CACHE DISABLED (systemic)"
       : health.cache?.disabled_routes?.length ? ` · cache disabled: ${health.cache.disabled_routes.map((d) => d.route).join(", ")}` : "";
-    connState(true, `${hostOf(apiBase())} · ${health.coverage?.configured_endpoints ?? "?"} endpoints${cacheOff}`);
+    const embed = typeof embedHealthText === "function" ? embedHealthText(health) : null;
+    connState(true, `${hostOf(apiBase())} · ${health.coverage?.configured_endpoints ?? "?"} endpoints${embed ? ` · ${embed.text}` : ""}${cacheOff}`);
+    if (embed) $("#conn").title = embed.title;
     return health;
   } catch (e) { connState(false, hostOf(strict ? creds().url : apiBase())); throw e; }
   })();

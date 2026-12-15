@@ -16,7 +16,42 @@ function tlMarkSpan(btn) {
   return null;
 }
 function tlIndexPanel(el) {
-  return { root: el, titleEl: el.querySelector(".tl-panel-title"), preEl: el.querySelector("pre"), barEl: el.querySelector(".tl-panel-bar") };
+  return { root: el, titleEl: el.querySelector(".tl-panel-title"), preEl: el.querySelector("pre, .tl-rich"), barEl: el.querySelector(".tl-panel-bar") };
+}
+/** Panel body sync: code (fenced, or a streaming file write) renders as
+ *  code blocks in a .tl-rich div; plain text stays a plain <pre>. The
+ *  node swaps shape in place as a fence/file arrives, scroll kept. */
+function tlSetPanelBody(panel, data) {
+  if (!panel?.root) return;
+  const rich = data.html ?? (typeof hasCodeFence === "function" && hasCodeFence(data.text) ? codeRichHtml(data.text) : null);
+  const cur = panel.preEl;
+  if (rich != null) {
+    if (cur?.classList?.contains("tl-rich")) {
+      if (panel._richHtml !== rich) { const keep = cur.scrollTop; cur.innerHTML = rich; panel._richHtml = rich; cur.scrollTop = keep; }
+      return;
+    }
+    const div = document.createElement("div");
+    div.className = "tl-rich" + (data.partial ? " tl-partial" : "");
+    div.innerHTML = rich;
+    panel._richHtml = rich;
+    if (cur) { div.hidden = cur.hidden; cur.replaceWith(div); } else panel.root.appendChild(div);
+    panel.preEl = div;
+    return;
+  }
+  panel._richHtml = null;
+  if (cur?.classList?.contains("tl-rich")) {
+    const pre = document.createElement("pre");
+    pre.hidden = cur.hidden;
+    pre.textContent = data.text;
+    cur.replaceWith(pre);
+    panel.preEl = pre;
+    return;
+  }
+  if (cur && cur.textContent !== data.text) {
+    const keep = cur.scrollTop;
+    cur.textContent = data.text;
+    cur.scrollTop = keep;
+  }
 }
 function tlIndexCall(root, key) {
   const node = { key, kind: "call", root, diffText: null, panels: {} };
@@ -190,11 +225,7 @@ function tlUpdateRoundHeads(node, entry, ctx) {
       } else {
         const panel = head.panel;
         if (panel.titleEl && panel.titleEl.textContent !== data.title) panel.titleEl.textContent = data.title;
-        if (panel.preEl && panel.preEl.textContent !== data.text) {
-          const keep = panel.preEl.scrollTop;
-          panel.preEl.textContent = data.text;
-          panel.preEl.scrollTop = keep;
-        }
+        tlSetPanelBody(panel, data);
         tlUpdateCopyButton(panel, data);
       }
     } else if (head.thinkingEl) {
@@ -244,7 +275,7 @@ function tlUpdatePanel(node, kind, data, ctx) {
     panel = node.panels[kind] = tlIndexPanel(root);
   }
   if (panel.titleEl && panel.titleEl.textContent !== data.title) panel.titleEl.textContent = data.title;
-  if (panel.preEl && panel.preEl.textContent !== data.text) panel.preEl.textContent = data.text;
+  tlSetPanelBody(panel, data);
   // Streaming arguments stay marked partial until the call finishes; the
   // command panel is the only one that ever carries partial data.
   if (panel.preEl) panel.preEl.classList.toggle("tl-partial", Boolean(data.partial));
@@ -557,7 +588,7 @@ async function tlHandleClick(el, m, target) {
   if (panelBtn) {
     const open = panelBtn.getAttribute("aria-expanded") !== "true";
     panelBtn.setAttribute("aria-expanded", String(open));
-    const pre = panelBtn.closest(".tl-panel")?.querySelector("pre");
+    const pre = panelBtn.closest(".tl-panel")?.querySelector("pre, .tl-rich");
     if (pre) pre.hidden = !open;
     return;
   }

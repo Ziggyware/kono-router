@@ -1206,3 +1206,14 @@ html[data-ui-theme] .split-shield { background:transparent !important; }
 html[data-ui-theme] #wsp-ed textarea.wi-ed:is(:focus,:focus-visible) {
   background:transparent !important; color:transparent !important;
 }
+
+/* Streaming code blocks inside thinking / tool panels: flush, no box
+   touching text (border rules), spacing within the 4px cap. */
+html[data-ui-theme] #thread .tl-rich { padding:0; margin:0; white-space:pre-wrap; word-break:break-word; }
+html[data-ui-theme] #thread .tl-rich .code-block,
+html[data-ui-theme] #thread details.rs .rb .code-block {
+  border:0 !important; border-radius:0 !important; margin:4px 0; padding:0;
+  white-space:normal;
+}
+html[data-ui-theme] #thread .tl-rich .code-block pre,
+html[data-ui-theme] #thread details.rs .rb .code-block pre { margin:0; padding:4px; }

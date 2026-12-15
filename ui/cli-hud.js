@@ -18,6 +18,7 @@
     return [
       ["HOST", `mem ${mem ?? "?"}MB${delta(memHist)} ${spark(memHist)} · ${h.memory?.level ?? ""} · auth ${h.security?.auth_enabled ? "on" : "off"}`],
       ["POOL", `${h.coverage?.configured_endpoints ?? "?"} endpoints · ${h.coverage?.catalog_tuples ?? "?"} tuples`],
+      ["EMBED", typeof embedHealthText === "function" ? embedHealthText(h).text : "embed ?"],
       ["CACHE", `hits ${h.cache?.hits ?? 0} · miss ${h.cache?.misses ?? 0} · ${Math.round((h.cache?.bytesServed ?? 0) / 1024)}KB served`],
       ["SESSION", `${document.querySelectorAll("#thread .msg").length} msgs · ${new Date().toLocaleTimeString()} · ${navigator.onLine ? "online" : "offline"}`],
       ["UPTIME", `${Math.floor((h.uptime_s ?? 0) / 3600)}h${Math.floor(((h.uptime_s ?? 0) % 3600) / 60)}m · heap ${h.heap_mb ?? "?"}MB · rss ${mem ?? "?"}MB/512 ${gauge(mem ?? 0, 512)}`],
