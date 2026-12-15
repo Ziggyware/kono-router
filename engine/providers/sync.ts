@@ -8,7 +8,6 @@ import { providerModelHints, serviceJsonProviderList } from "../registry.ts";
 import { PROVIDERS } from "./catalog.ts";
 import { IMAGE_KV_PREFIX, isImageModelId } from "../../constants.ts";
 
-import { memoryLevel } from "../memory-governor.ts";
 import { CATALOG_KV_PREFIX, DISCOVERY_META_PREFIX, catalogRowCache, loadCatalogRows } from "./catalog-rows.ts";
 import type { CatalogRow } from "./catalog-rows.ts";
 export { CATALOG_KV_PREFIX, DISCOVERY_META_PREFIX, loadCatalogRows } from "./catalog-rows.ts";
@@ -30,7 +29,6 @@ export interface SyncProviderTask {
 
 
 let legacyMigrationDone = false;
-const evictedNonChatTuples = new Set<string>();
 
 /** A KV model row is an untouched catalog seed iff no observation ever
  *  landed on it: priors are recomputed deterministically from the model id,
@@ -92,10 +90,7 @@ export function seedVirtualRecords(provider: ProviderSpec, models: Array<{ id: s
     if (profile.iqPrior <= 0.0) {
       // Non-chat models never rank; evict any stale entry.
       if (L1_CACHE.delete(tupleId)) VIRTUAL_TUPLES.delete(tupleId);
-      if (!evictedNonChatTuples.has(tupleId)) {
-        evictedNonChatTuples.add(tupleId);
-        void kv.delete([KV_PREFIX, tupleId]).catch(() => {});
-      }
+      void kv.delete([KV_PREFIX, tupleId]).catch(() => {});
       continue;
     }
     const existing = L1_CACHE.get(tupleId);
@@ -163,10 +158,7 @@ export async function runSyncProviderTask(task: SyncProviderTask): Promise<void>
     if (provider.imagesUrl && row.images.length) IMAGE_CATALOG.set(provider.id, row.images);
   }
 
-  const syncHours = Number(Deno.env.get("KONO_CATALOG_SYNC_HOURS"));
-  const intervalMs = (Number.isFinite(syncHours) && syncHours > 0 ? syncHours : 72) * 3600 * 1000;
-  if (!force && last > 0 && Date.now() - last < intervalMs) return;
-  if (!force && memoryLevel() !== "ok") return;
+  if (!force && last > 0 && Date.now() - last < 6 * 3600 * 1000) return;
 
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), operationalNumber("KONO_PROVIDER_SYNC_MS"));
@@ -228,14 +220,6 @@ export async function runCatalogSyncBody(force: boolean = false): Promise<void> 
     }
   };
 
-  const concurrency = 4;
-  let cursor = 0;
-  await Promise.allSettled(
-    Array.from({ length: Math.min(concurrency, syncTasks.length) }, async () => {
-      while (cursor < syncTasks.length) {
-        await router(syncTasks[cursor++]);
-      }
-    }),
-  );
+  await Promise.allSettled(syncTasks.map(router));
   perEndpointSyncGate.clear();
 }

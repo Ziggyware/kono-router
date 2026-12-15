@@ -68,8 +68,9 @@ function tlTasksQuestions(extra) {
   const out = [];
   const tasks = tlNormalizeTasks(ex.tasks);
   if (tasks.length) out.push({ type: "tasks", messageIndex, tasks, resumeState: ex.resumeState ?? null });
-  const questions = tlNormalizeQuestions(ex.questions).sort((a, b) => (a.seq ?? 0) - (b.seq ?? 0));
-  if (questions.length) out.push({ type: "questions", messageIndex, questions });
+  for (const q of tlNormalizeQuestions(ex.questions)) {
+    out.push({ type: "question", question: q });
+  }
   return out;
 }
 /** Insert tasks/question entries into the grouped entries: immediately
@@ -126,7 +127,7 @@ function tlTasksExtra(m, i) {
     } catch { questions = undefined; }
   }
   if (!Array.isArray(questions)) {
-    questions = Array.isArray(k.questions) ? k.questions : (Array.isArray(k.timeline?.questions) ? k.timeline.questions : undefined);
+    questions = Array.isArray(k.timeline?.questions) ? k.timeline.questions : undefined;
   } else if (questionsDerived && m && typeof m === "object") {
     (m._m ??= {}).questions = questions;
   }

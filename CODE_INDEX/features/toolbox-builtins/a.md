@@ -5,9 +5,9 @@
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`toolbox-builtins.md`](../toolbox-builtins.md).
 
 - **Functions & symbols (37) by file:**
-  - `toolbox/files/ast-parse.ts`: `readSource` (L316–329), `parse` (L174–288), `CODE_FILE` (L9–9), `ParamInfo` (L11–17), `SymbolInfo` (L18–44), `Parsed` (L45–50), `Candidate` (L51–55), `byteTable` (L57–75), `scriptKind` (L76–85), `mods` (L86–91), `isExported` (L92–108), `candidate` (L109–162), `docBefore` (L163–173), `publicSymbol` (L289–310), `matches` (L311–315)
+  - `toolbox/files/ast-parse.ts`: `readSource` (L314–327), `CODE_FILE` (L8–8), `ParamInfo` (L10–16), `SymbolInfo` (L17–43), `Parsed` (L44–49), `Candidate` (L50–54), `byteTable` (L56–74), `scriptKind` (L75–84), `mods` (L85–90), `isExported` (L91–107), `candidate` (L108–161), `docBefore` (L162–172), `parse` (L173–286), `publicSymbol` (L287–308), `matches` (L309–313)
   - `toolbox/ask-user.ts`: `ASK_USER_QUESTION_MAX` (L20–20), `ASK_USER_OPTIONS_MAX` (L21–21), `ASK_USER_OPTION_MAX` (L22–22), `AskUserKind` (L24–24), `AskUserArgs` (L26–30), `AskUserAck` (L32–40), `KINDS` (L42–42), `isRecord` (L44–45), `normalizeAskUserArgs` (L54–101), `askUserAck` (L104–114), `askUserTool` (L116–146), `askUserTool.run` (L145–145), `askUserTools` (L148–148)
-  - `toolbox/files/ast-tools.ts`: `CODE_FILE` (L17–17), `MAX_REF_FILES` (L18–18), `MAX_REF_BYTES` (L19–19), `MAX_REF_RESULTS` (L20–20), `classify` (L22–45), `indentOf` (L46–49), `indentPayload` (L50–61), `clipUtf8` (L62–78), `astFileTools` (L80–489)
+  - `toolbox/files/ast-tools.ts`: `CODE_FILE` (L16–16), `MAX_REF_FILES` (L17–17), `MAX_REF_BYTES` (L18–18), `MAX_REF_RESULTS` (L19–19), `classify` (L21–44), `indentOf` (L45–48), `indentPayload` (L49–60), `clipUtf8` (L61–77), `astFileTools` (L79–488)
 - **Tests (2):**
   - `tests/anchor_short_file_test.ts :: EOL recovery rejects duplicate anchors and supports explicit replace_all`
   - `tests/anchor_short_file_test.ts :: literal anchors recover symmetric and mixed line endings without trimming replacement`

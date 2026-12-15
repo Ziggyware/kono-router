@@ -8,41 +8,28 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#100 ui/workspace.js` | 13219 | 267 | 13 | `workspace-vfs` | // One panel for application building: the router-side durable files (the fs // tools' namespace for this browser session), a conversation library (the // dashboard otherwise keeps exactly one live chat), GitHub sync through the // Contents API (the token lives only in this brows Provides globals: `WS_EXEC_BATCH_MAX, WS_EXEC_DEDUPE, WS_EXEC_DIRECT, buildFileTree, diffWsFiles, fileTreeHTML, noteWsActivity, renderFileTrees`… |
+| `#66 ui/workspace.js` | 6961 | 133 | 9 | `workspace-vfs` | // One panel for application building: the router-side durable files (the fs // tools' namespace for this browser session), a conversation library (the // dashboard otherwise keeps exactly one live chat), GitHub sync through the // Contents API (the token lives only in this brows Provides globals: `buildFileTree, diffWsFiles, fileTreeHTML, noteWsActivity, renderFileTrees, renderWsFiles, wsActivity, wsCur`… |
 
 ## Symbols
 
-### `ui/workspace.js` (12.9 KB, 267 lines)
+### `ui/workspace.js` (6.8 KB, 133 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `wsDrawer` | const | 8–8 | 33 | `wsDrawer = $("#workspace-drawer")` | `workspace-vfs`, `library-sync` | — | — |
-| `wsFiles` | let | 9–9 | 12 | `wsFiles = []` | `workspace-vfs`, `chat-completions`, `workspace-studio` | — | ← wiMoveValue (ui/workspace-analyze.js), wspAllText (ui/workspace-analyze.js), wspAskApply (ui/workspace-analyze.js), wspDelete (ui/workspace-analyze.js) +18 |
-| `wsCur` | let | 9–9 | 12 | `wsCur = null` | `workspace-vfs` | — | ← wsRunProject (ui/workspace-layout.js) |
-| `WS_EXEC_BATCH_MAX` | const | 22–22 | 22 | `WS_EXEC_BATCH_MAX = 16` | `workspace-vfs` | — | — |
-| `WS_EXEC_DEDUPE` | const | 23–23 | 60 | `WS_EXEC_DEDUPE = new Set(["fs_list", "fs_read", "ws_check"])` | `workspace-vfs` | — | ← wsExec, wsExecFlush |
-| `WS_EXEC_DIRECT` | const | 24–24 | 65 | `WS_EXEC_DIRECT = new Set(["app_runner", "app_debug", "app_test"])` | `workspace-vfs` | — | ← wsExec |
-| `wsExecStats` | const | 25–25 | 63 | `wsExecStats = { calls: 0, requests: 0, deduped: 0, batched: 0 }` | `workspace-vfs` | — | — |
-| `wsExecQueue` | let | 27–27 | 16 | `wsExecQueue = []` | `workspace-vfs` | — | ← wsExec |
-| `wsExecScheduled` | let | 28–28 | 23 | `wsExecScheduled = false` | `workspace-vfs` | — | — |
-| `wsExecLastAt` | let | 29–29 | 24 | `wsExecLastAt = -Infinity` | `workspace-vfs` | — | — |
-| `wsExecChain` | let | 30–30 | 31 | `wsExecChain = Promise.resolve()` | `workspace-vfs` | — | ← wsExec |
-| `wsExecInflightReads` | const | 31–31 | 31 | `wsExecInflightReads = new Map()` | `workspace-vfs` | — | ← wsExec |
-| `wsExecPaceMs` | arrow | 32–32 | 76 | `wsExecPaceMs = ()` | `workspace-vfs`, `chat-completions`, `workspace-studio` | globalThis.konoTiming | ← wsExecPaceWait |
-| `wsExecPaceWait` | function (async) | 33–36 | 157 | `async wsExecPaceWait()` | `workspace-vfs` | wsExecPaceMs | ← wsExecFlush, wsExecMany |
-| `wsExecFlush` | function (async) | 37–82 | 1959 | `async wsExecFlush()` | `workspace-vfs`, `chat-completions`, `tool-plane-core` | req, WS_EXEC_DEDUPE, wsExecPaceWait | ← wsExec · uses: ?r, req |
-| `wsExec` | function | 83–114 | 1334 | `wsExec(name, args)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | req, WS_EXEC_DEDUPE, WS_EXEC_DIRECT, wsExecChain, wsExecFlush, wsExecInflightReads +1 | ← test: execute: 32 same-tick wsExec coalesce to 2 requests (was 32) (tests/health_execute_batching_test.ts), test: execute: batches paced 2s apart, calls during wait batch together (tests/health_execute_batching_test.ts), test: execute: identical reads dedupe; single call keeps single shape; errors per call (tests/health_execute_batching_test.ts), analyzeWorkspace (ui/library-intel.js) +21 · uses: ?d, ?r, req |
-| `wsExecMany` | function (async) | 118–143 | 1027 | `async wsExecMany(calls, { settled = false } = {})` | `workspace-vfs`, `workspace-studio`, `chat-completions` | req, wsExecPaceWait | ← test: execute: wsExecMany batches sequential loops, settled mode (tests/health_execute_batching_test.ts), wspDelete (ui/workspace-analyze.js), kitHarvestReply (ui/workspace-kit-harvest.js) · uses: ?c, ?r, req |
-| `buildFileTree` | function | 150–162 | 403 | `buildFileTree(files)` | `workspace-vfs` | — | ← wspRows (ui/workspace-editor.js), renderFileTrees |
-| `fileTreeHTML` | function | 163–169 | 754 | `fileTreeHTML(node)` | `workspace-vfs`, `chat-completions`, `workspace-studio` | esc | ← renderFileTrees · uses: ?a, ?b, esc, ?file |
-| `renderFileTrees` | function | 170–174 | 399 | `renderFileTrees()` | `workspace-vfs`, `dashboard-shell`, `chat-completions` | $, buildFileTree, fileTreeHTML | ← renderWsFiles · uses: $ |
-| `renderWsFiles` | function | 175–175 | 79 | `renderWsFiles()` | `workspace-vfs`, `chat-completions`, `workspace-studio` | renderFileTrees | ← analyzeWorkspace (ui/library-intel.js), wsOpen (ui/workspace-layout.js), wsRefresh |
-| `wsPrev` | let | 181–181 | 13 | `wsPrev = null` | `workspace-vfs` | — | ← diffWsFiles |
-| `wsActivity` | const | 182–182 | 15 | `wsActivity = []` | `workspace-vfs` | — | ← noteWsActivity |
-| `noteWsActivity` | function | 183–189 | 461 | `noteWsActivity(kind, path)` | `workspace-vfs`, `chat-completions`, `workspace-studio` | $, esc, wsActivity | ← diffWsFiles · uses: $, ?a, esc |
-| `diffWsFiles` | function | 190–201 | 551 | `diffWsFiles(next)` | `workspace-vfs`, `chat-completions`, `workspace-studio` | noteWsActivity, wsPrev | ← analyzeWorkspace (ui/library-intel.js), wsRefresh |
-| `wsp` | const | 207–208 | 494 | `wsp = Object.assign({ open: false, entry: "", live: true, vp: "auto", chat: 0.44, tree: 200, tr…` | `workspace-vfs` | — | — |
-| `wsWatchTimer` | let | 214–214 | 19 | `wsWatchTimer = null` | `workspace-vfs` | — | — |
-| `wsRefreshFlight` | let | 215–215 | 22 | `wsRefreshFlight = null` | `workspace-vfs` | — | — |
-| `wsWatch` | function | 216–227 | 695 | `wsWatch(on)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | globalThis.konoTiming, wsRefresh | ← test: workspace watch polls only a visible workspace during streaming (tests/workspace_watch_test.ts), wsDrawerOpen (ui/library-intel.js), wspShow (ui/workspace-layout.js) · uses: current |
-| `wsRefresh` | function (async) | 231–265 | 1385 | `async wsRefresh(quiet = false)` | `workspace-vfs`, `chat-completions`, `workspace-studio` | $, esc, sessionId, diffWsFiles, renderWsFiles, wsExec | ← test: workspace refresh coalesces overlapping work and runs a trailing refresh (tests/workspace_watch_test.ts), wsDrawerOpen (ui/library-intel.js), importUploads (ui/library.js), wiMoveValue (ui/workspace-analyze.js) +13 · uses: $, ?box, ?e, esc, ?r, sessionId, ?wspOnFiles |
+| `wsFiles` | let | 9–9 | 12 | `wsFiles = []` | `workspace-vfs`, `workspace-studio`, `chat-completions` | — | ← wspAllText (ui/workspace-analyze.js), wspAskApply (ui/workspace-analyze.js), wspDelete (ui/workspace-analyze.js), wspEdit (ui/workspace-analyze.js) +8 |
+| `wsCur` | let | 9–9 | 12 | `wsCur = null` | `workspace-vfs`, `workspace-studio` | — | ← wsRunProject (ui/workspace-layout.js) |
+| `wsExec` | function (async) | 11–16 | 271 | `async wsExec(name, args)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | req | ← analyzeWorkspace (ui/library-intel.js), wiDiagnostics (ui/workspace-analyze.js), wiWorkspaceFind (ui/workspace-analyze.js), wspAskApply (ui/workspace-analyze.js) +11 · uses: req |
+| `buildFileTree` | function | 22–34 | 403 | `buildFileTree(files)` | `workspace-vfs` | — | ← wspRows (ui/workspace-editor.js), renderFileTrees |
+| `fileTreeHTML` | function | 35–41 | 754 | `fileTreeHTML(node)` | `workspace-vfs`, `chat-completions`, `workspace-studio` | esc | ← renderFileTrees · uses: ?a, ?b, esc, ?file |
+| `renderFileTrees` | function | 42–46 | 355 | `renderFileTrees()` | `workspace-vfs`, `chat-completions`, `workspace-studio` | $, buildFileTree, fileTreeHTML | ← renderWsFiles · uses: $ |
+| `renderWsFiles` | function | 47–47 | 79 | `renderWsFiles()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | renderFileTrees | ← analyzeWorkspace (ui/library-intel.js), wsOpen (ui/workspace-layout.js), wsRefresh |
+| `wsPrev` | let | 53–53 | 13 | `wsPrev = null` | `workspace-vfs` | — | ← diffWsFiles |
+| `wsActivity` | const | 54–54 | 15 | `wsActivity = []` | `workspace-vfs` | — | ← noteWsActivity |
+| `noteWsActivity` | function | 55–61 | 461 | `noteWsActivity(kind, path)` | `workspace-vfs`, `chat-completions`, `workspace-studio` | $, esc, wsActivity | ← diffWsFiles · uses: $, ?a, esc |
+| `diffWsFiles` | function | 62–73 | 551 | `diffWsFiles(next)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | noteWsActivity, wsPrev | ← analyzeWorkspace (ui/library-intel.js), wsRefresh |
+| `wsp` | const | 79–80 | 483 | `wsp = Object.assign({ open: false, entry: "", live: true, vp: "auto", chat: 0.44, tree: 260, tr…` | `workspace-vfs` | — | — |
+| `wsWatchTimer` | let | 84–84 | 19 | `wsWatchTimer = null` | `workspace-vfs` | — | — |
+| `wsRefreshFlight` | let | 85–85 | 22 | `wsRefreshFlight = null` | `workspace-vfs` | — | — |
+| `wsWatch` | function | 86–95 | 572 | `wsWatch(on)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | globalThis.konoTiming, wsRefresh | ← test: workspace watch polls only a visible workspace during streaming (tests/workspace_watch_test.ts), wsDrawerOpen (ui/library-intel.js), wspShow (ui/workspace-layout.js) · uses: chatCtl, current |
+| `wsRefresh` | function (async) | 97–131 | 1385 | `async wsRefresh(quiet = false)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | $, esc, sessionId, diffWsFiles, renderWsFiles, wsExec | ← test: workspace refresh coalesces overlapping work and runs a trailing refresh (tests/workspace_watch_test.ts), improvementRunLocked (ui/improvement.js), wsDrawerOpen (ui/library-intel.js), wspAskApply (ui/workspace-analyze.js) +8 · uses: $, ?box, ?e, esc, ?r, sessionId, ?wspOnFiles |

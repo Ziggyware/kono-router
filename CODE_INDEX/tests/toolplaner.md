@@ -42,7 +42,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | `test: GET /v1/storage/status reports whether writes can survive a process restart` | effect (async) | 192–198 | 757 | `test("GET /v1/storage/status reports whether writes can survive a process restart", async () => { const data = await getJson("/v1/storage/status"); if (!data.storage \|\| !["turso",…` | — | getJson | — |
 | `test: GET /v1/tools publishes the executable registry, aliases and vendor wire shapes` | effect (async) | 200–265 | 4455 | `test("GET /v1/tools publishes the executable registry, aliases and vendor wire shapes", async () => { installMock(dead); try { const data = await getJson("/v1/tools"); if (data.ob…` | `routing-mesh`, `toolbox-builtins` | getJson, installMock, restoreMock, test | — |
 | `test: GET /v1/tools hides admin tools unless the deployment's admin secret is presented` | effect (async) | 267–295 | 1737 | `test("GET /v1/tools hides admin tools unless the deployment's admin secret is presented", async () => { installMock(dead); try { await withEnv("ADMIN_SECRET", "s3cret", async () =…` | — | getJson, installMock, restoreMock, withEnv | uses: ?admin, ?data, ?t, ?trace, ?wrong |
-| `test: POST /v1/tools/execute runs built-ins and reports the repair ladder it used` | effect (async) | 301–350 | 3265 | `test("POST /v1/tools/execute runs built-ins and reports the repair ladder it used", async () => { installMock(dead); try { const res = await app.fetch(new Request("https://router.…` | `chat-completions` | app, asJson, execute, getJson, installMock, restoreMock +3 | uses: app, ?span, ?toolSpan, ?trace |
+| `test: POST /v1/tools/execute runs built-ins and reports the repair ladder it used` | effect (async) | 301–350 | 3265 | `test("POST /v1/tools/execute runs built-ins and reports the repair ladder it used", async () => { installMock(dead); try { const res = await app.fetch(new Request("https://router.…` | `chat-completions`, `dashboard-shell` | app, asJson, execute, getJson, installMock, restoreMock +3 | uses: app, span, ?toolSpan, ?trace |
 | `test: POST /v1/tools/execute reports failures per call so a model can retry` | effect (async) | 352–408 | 3341 | `test("POST /v1/tools/execute reports failures per call so a model can retry", async () => { installMock(dead); try { const data = await execute({ calls: [ { id: "u", name: "get_we…` | — | app, asJson, execute, installMock, restoreMock, test | uses: app, ?i |
 | `test: admin tools refuse to execute without the secret and run with it` | effect (async) | 410–425 | 834 | `test("admin tools refuse to execute without the secret and run with it", async () => { installMock(dead); try { await withEnv("ADMIN_SECRET", "s3cret", async () => { const denied …` | — | execute, installMock, restoreMock, withEnv | uses: ?allowed, ?denied |
 | `test: execution stays bounded: deadlines are enforced and oversized inputs are clamped` | effect (async) | 427–485 | 3362 | `test("execution stays bounded: deadlines are enforced and oversized inputs are clamped", async () => { installMock(dead); // A tool that outlives its budget must report TIMEOUT ra…` | `tool-plane-core` | app, execute, getJson, installMock, restoreMock, registerTool +1 | uses: app, ?ctx, ?r, registerTool, unregisterTool |
@@ -51,12 +51,12 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 ### `tests/tool_plane_registry_test.ts` (7 tests)
 
-Covers: `observability`, `routing-mesh`, `tool-plane-core`, `pages-security`, `chat-completions`, `learning-kernel`, `speciation`, `agent-loop`
+Covers: `observability`, `routing-mesh`, `tool-plane-core`, `pages-security`, `chat-completions`, `dashboard-shell`, `learning-kernel`, `speciation`, `agent-loop`
 
 - L192 `GET /v1/storage/status reports whether writes can survive a process restart` → `observability`
 - L200 `GET /v1/tools publishes the executable registry, aliases and vendor wire shapes` → `routing-mesh`, `tool-plane-core`
 - L267 `GET /v1/tools hides admin tools unless the deployment's admin secret is presented` → `pages-security`, `tool-plane-core`
-- L301 `POST /v1/tools/execute runs built-ins and reports the repair ladder it used` → `tool-plane-core`, `chat-completions`, `pages-security`
+- L301 `POST /v1/tools/execute runs built-ins and reports the repair ladder it used` → `tool-plane-core`, `chat-completions`, `dashboard-shell`
 - L352 `POST /v1/tools/execute reports failures per call so a model can retry` → `pages-security`, `learning-kernel`, `chat-completions`
 - L410 `admin tools refuse to execute without the secret and run with it` → `pages-security`, `tool-plane-core`
 - L427 `execution stays bounded: deadlines are enforced and oversized inputs are clamped` → `tool-plane-core`, `speciation`, `agent-loop`

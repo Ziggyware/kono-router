@@ -33,7 +33,6 @@ import {
 } from "./rag-schema.ts";
 import { store } from "./store.ts";
 import { chunkText } from "./vec.ts";
-import { memoryLevel } from "../engine/memory-governor.ts";
 import type { ToolCaps, ToolContext } from "./types.ts";
 
 // --- classification -----------------------------------------------------------
@@ -84,21 +83,13 @@ export function classifyFile(path: string): "code" | "doc" | null {
 
 /** .gitignore rules for a namespace store; ignored files are never
  *  indexed, and previously indexed copies are purged. */
-const gitignoreCache = new Map<string, { at: number; rules: GitignoreRule[] }>();
-const GITIGNORE_TTL_MS = 60_000;
-
 async function gitignoreFor(caps: ToolCaps | undefined): Promise<GitignoreRule[]> {
-  const ns = caps?.namespace ?? "shared";
-  const cached = gitignoreCache.get(ns);
-  if (cached && Date.now() - cached.at < GITIGNORE_TTL_MS) return cached.rules;
   const s = store(caps);
-  const rules = await loadGitignoreRules(await allManifests(s), (m) => readAll(s, m));
-  gitignoreCache.set(ns, { at: Date.now(), rules });
-  return rules;
+  return await loadGitignoreRules(await allManifests(s), (m) => readAll(s, m));
 }
 
 const TS_JS = /\.(ts|tsx|js|jsx|mjs|mts|cjs)$/i;
-const MAX_FILE_CHARS = 65_536;
+const MAX_FILE_CHARS = 400_000;
 
 /** Chunk drafts for one file's current text. TS/JS get per-symbol code
  *  chunks (same as backfill); other source/data files get line-ranged
@@ -364,8 +355,7 @@ interface PendingFile {
   timer: ReturnType<typeof setTimeout>;
 }
 const pendingFiles = new Map<string, PendingFile>();
-const DEBOUNCE_MS = 15_000; // batch bursts of writes into one index pass
-const MAX_PENDING_FILES = 64;
+const DEBOUNCE_MS = 2000; // batch bursts of writes into one index pass
 
 /** Caps for the live path: the shared ingester's KV is set at startup;
  *  file records/chunk deletes need the same KV. Set by registerRagRoutes
@@ -387,22 +377,16 @@ function scheduleFileIndex(
   text: string,
   sha: string,
 ): void {
-  const lvl = memoryLevel();
-  if (lvl === "shed" || lvl === "critical") return;
   const key = `${namespace}\0${path}`;
   const existing = pendingFiles.get(key);
   if (existing) clearTimeout(existing.timer);
-  else if (pendingFiles.size >= MAX_PENDING_FILES) return;
-  const boundedText = text.length > MAX_FILE_CHARS ? text.slice(0, MAX_FILE_CHARS) : text;
   const timer = setTimeout(() => {
     pendingFiles.delete(key);
-    const cur = memoryLevel();
-    if (cur === "shed" || cur === "critical") return;
-    void indexFileText(capsFor(namespace), namespace, path, boundedText, sha).catch(() => {});
+    void indexFileText(capsFor(namespace), namespace, path, text, sha).catch(() => {});
   }, DEBOUNCE_MS);
   // Never keep a test/CLI process alive for a pending index pass.
   (timer as unknown as { unref?: () => void }).unref?.();
-  pendingFiles.set(key, { namespace, path, text: boundedText, sha, timer });
+  pendingFiles.set(key, { namespace, path, text, sha, timer });
 }
 
 /** Flush pending live file indexing immediately (tests / shutdown). */
@@ -435,7 +419,6 @@ export function installLiveFileIndexing(): void {
         return;
       }
       if (ev.path === ".gitignore" || ev.path.endsWith("/.gitignore")) {
-        gitignoreCache.delete(ev.namespace);
         void (async () => {
           const caps = capsFor(ev.namespace);
           const rules = await gitignoreFor(caps);
@@ -461,8 +444,8 @@ export function installLiveFileIndexing(): void {
 // write time). Bounded memory: LRU of conversations, capped hash sets.
 
 const seenMessages = new Map<string, Set<string>>();
-const MAX_TRACKED_CONVERSATIONS = 64;
-const MAX_TRACKED_MESSAGES = 1000;
+const MAX_TRACKED_CONVERSATIONS = 200;
+const MAX_TRACKED_MESSAGES = 4000;
 
 async function messageHash(text: string): Promise<string> {
   const digest = await crypto.subtle.digest(

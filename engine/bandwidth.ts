@@ -47,7 +47,7 @@ function isStaticPath(path: string): boolean {
 
 /** JSON GETs whose bodies repeat enough for 304s to pay. */
 function isCacheableJson(path: string): boolean {
-  return path === "/health" || path === "/v1/models" || path === "/v1/tools" || path === "/v1/providers/scoreboard";
+  return path === "/health" || path === "/v1/models" || path === "/v1/tools";
 }
 
 function compressible(contentType: string): boolean {
@@ -134,7 +134,7 @@ export async function bandwidthMiddleware(c: Context, next: Next): Promise<void>
         ? "public, max-age=31536000, immutable"
         : staticPath
         ? "no-cache"
-        : "private, max-age=15, must-revalidate",
+        : "private, no-cache",
     );
     c.header("ETag", etag);
     const inm = c.req.header("if-none-match");

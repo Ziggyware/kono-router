@@ -68,8 +68,8 @@ export function preferKeyAccess(sorted: ScoredCandidate[], keyAccess: Set<string
   return [...interleaveByProvider(paid), ...interleaveByProvider(freeTier), ...interleaveByProvider(keyless)];
 }
 
-export function breakerProviderId(tupleId: string): string {
-  return tupleId.split("::")[0] || "";
+export function breakerProviderId(tupleId: string | null | undefined): string {
+  return String(tupleId ?? "").split("::")[0] || "";
 }
 
 

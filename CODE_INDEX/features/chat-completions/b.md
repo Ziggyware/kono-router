@@ -4,28 +4,30 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (16) by file:**
+- **Functions & symbols (17) by file:**
   - `routes/chat/buffered-tools.ts`: `runBufferedToolRound` (L51–134), `BufferedToolLogEntry` (L23–40), `BufferedToolRoundResult` (L42–49)
   - `routes/chat/buffered.ts`: `runBufferedChat` (L27–414)
-  - `ui/boost-prompt.js`: `improvementRequest` (L11–33)
-  - `ui/boost-view.js`: `boostRenderRun` (L26–40), `boostRenderConfig` (L1–20), `boostActivityRender` (L44–59), `boostRenderProfiles` (L21–25)
-  - `ui/boost-profiles.js`: `boostImport` (L22–35)
   - `ui/boost-events.js`: `globalThis.boostConfigureScope` (L71–77)
+  - `ui/boost-profiles.js`: `boostImport` (L22–35), `boostSaveConfig` (L9–14), `boostDownload` (L36–39)
+  - `ui/boost-prompt.js`: `improvementRequest` (L11–33)
   - `ui/boost-run.js`: `boostStop` (L51–55)
-  - `engine/bandwidth.ts`: `bandwidthMiddleware` (L88–186)
+  - `engine/bandwidth.ts`: `bandwidthMiddleware` (L74–142)
+  - `ui/boost-view.js`: `boostRenderConfig` (L1–20), `boostRenderProfiles` (L21–25), `boostActivityRender` (L44–59)
   - `ui/boost-source.js`: `boostPlan` (L16–48)
   - `ui/builder-brief.js`: `builderBriefSaveDraft` (L30–35), `builderBriefOpen` (L36–43)
-- **Tests (13):**
+- **Tests (15):**
   - `tests/bandwidth_test.ts :: ETag revalidation returns 304 with no body`
   - `tests/bandwidth_test.ts :: gzip shrinks compressible bodies, SSE untouched`
-  - `tests/bandwidth_test.ts :: response cache hits, auth-scoped keys, bust works`
   - `tests/bandwidth_test.ts :: version-stamped ui asset is immutable, unstamped revalidates`
   - `tests/boost_comparison_test.mjs :: cancellation during model request refunds the interrupted attempt`
   - `tests/boost_planning_test.mjs :: plans less-attempted files first and gives distinct skip reasons`
   - `tests/boost_planning_test.mjs :: rejects malformed and duplicate file entries`
   - `tests/boost_planning_test.mjs :: rejects session and selection changes during asynchronous history reads`
+  - `tests/boost_upstream_test.mjs :: invalid model JSON produces a helpful error without echoing response text`
   - `tests/boost_upstream_test.mjs :: user cancellation remains cancellation, not an upstream failure`
+  - `tests/boost_upstream_test.mjs :: valid response still creates a bounded exact-anchor proposal`
   - `tests/boost_workspace_test.ts :: ws_check candidate validates the real project without writes and refuses stale/hostile input`
   - `tests/build_loop_test.ts :: UI test files: cases, arrays and { cases }, with step validation`
   - `tests/build_loop_test.ts :: agent_team: runs sub-agents concurrently, reports each, and never nests`
+  - `tests/builder_brief_test.mjs :: delayed load never overwrites edits or another chat`
   - `tests/builder_brief_test.mjs :: workspace save and load are explicit, validate data and preserve drafts on errors`

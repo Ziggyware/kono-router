@@ -8,11 +8,11 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `tests/chat_transcript_timeline_test.ts` | 66198 | 1073 | 43 | `chat-completions` | Acceptance tests for the chat transcript timeline (Packet R). // Pure grouping/rendering slice: groupTimelineEntries + timelineHtml in // ui/chat-render.js, diff helpers in ui/chat-render-tools.js. |
+| `tests/chat_transcript_timeline_test.ts` | 65363 | 1066 | 43 | `chat-completions` | Acceptance tests for the chat transcript timeline (Packet R). // Pure grouping/rendering slice: groupTimelineEntries + timelineHtml in // ui/chat-render.js, diff helpers in ui/chat-render-tools.js. |
 
 ## Symbols
 
-### `tests/chat_transcript_timeline_test.ts` (64.6 KB, 1073 lines)
+### `tests/chat_transcript_timeline_test.ts` (63.8 KB, 1066 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -28,69 +28,69 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | `turn` | function | 88–104 | 626 | `turn(opts: { events: Array<{ seconds: number; label: string }>; executed?: Array<Record<string, any>>; toolCalls?: Array<Record<string, any>>; toolResults?: Array<Record<string, a…` | — | — | ← test: legacy tool section renders the real server diff when available, test: timeline diff: gutter present with real starts, omitted when truncated, test: timeline edit rows: failed call and changed:false show no diff, test: timeline edit rows: fs_patch real server diff, counts recount from rendered lines +15 |
 | `test: timeline grouping: status labels dropped, one work block per turn` | effect (async) | 106–127 | 1575 | `Deno.test("timeline grouping: status labels dropped, one work block per turn", async () => { const { m, messages } = turn({ events: [ev(0, "Routing to a model"), ev(2, "Receiving …` | — | assert, eq, ev, loadApi, turn, groupTimelineEntries +2 | — |
 | `test: timeline grouping: status-only thought renders nothing` | effect (async) | 129–141 | 804 | `Deno.test("timeline grouping: status-only thought renders nothing", async () => { const { m, messages } = turn({ events: [ev(0, "Routing to a model"), ev(0, RUN1)], executed: [{ i…` | — | assert, eq, ev, loadApi, turn, groupTimelineEntries +2 | — |
-| `test: timeline grouping: null-round rows join the one work block; no round makes one work entry` | effect (async) | 143–164 | 1566 | `Deno.test("timeline grouping: null-round rows join the one work block; no round makes one work entry", async () => { const { m, messages } = turn({ events: [ev(0, "Running tool ro…` | — | eq, ev, loadApi, turn, groupTimelineEntries, toolRowsFor | uses: ?r |
+| `test: timeline grouping: null-round rows join the one work block; no round makes one work entry` | effect (async) | 143–164 | 1601 | `Deno.test("timeline grouping: null-round rows join the one work block; no round makes one work entry", async () => { const { m, messages } = turn({ events: [ev(0, "Running tool ro…` | — | eq, ev, loadApi, turn, groupTimelineEntries, toolRowsFor | uses: ?r |
 | `test: timeline: empty trace renders nothing; communicationLog off renders nothing` | effect (async) | 166–173 | 618 | `Deno.test("timeline: empty trace renders nothing; communicationLog off renders nothing", async () => { const { m, messages } = turn({ events: [] }); const api = await loadApi({ me…` | — | eq, ev, loadApi, turn, timelineHtml | — |
 | `test: timeline: status-only turn renders nothing, live or done` | effect (async) | 175–186 | 1018 | `Deno.test("timeline: status-only turn renders nothing, live or done", async () => { const live = turn({ events: [ev(0, "Routing to a model"), ev(2, "Receiving model tool request")…` | — | eq, ev, loadApi, turn, groupTimelineEntries, timelineHtml +1 | — |
-| `test: timeline: aria-expanded syncs with data-state and user-open survives repaint` | effect (async) | 188–211 | 1597 | `Deno.test("timeline: aria-expanded syncs with data-state and user-open survives repaint", async () => { const { m, messages } = turn({ events: [ev(0, "Routing to a model"), ev(3, …` | — | assert, eq, ev, loadApi, turn, timelineHtml +2 | — |
-| `test: timeline: per-call rows show status marks and never show milliseconds` | effect (async) | 213–233 | 1371 | `Deno.test("timeline: per-call rows show status marks and never show milliseconds", async () => { const { m, messages } = turn({ events: [ev(0, RUN1)], executed: [ { id: "ok", name…` | — | assert, ev, loadApi, turn, timelineHtml | — |
-| `test: timeline: interim prose renders at the top of the expanded commands entry` | effect (async) | 235–245 | 849 | `Deno.test("timeline: interim prose renders at the top of the expanded commands entry", async () => { const { m, messages } = turn({ events: [ev(0, RUN1)], executed: [{ id: "c1", n…` | — | assert, eq, ev, loadApi, turn, timelineHtml | — |
-| `test: timeline: copy registry holds exact raw bytes, not pretty or clipped text` | effect (async) | 247–263 | 1130 | `Deno.test("timeline: copy registry holds exact raw bytes, not pretty or clipped text", async () => { const rawArgs = '{"path":"a.ts"}'; const rawResult = '{"content":"file text"}'…` | — | assert, eq, ev, loadApi, turn, timelineHtml +1 | — |
-| `test: timeline stdout cases: empty, failed, hidden, running, unanswered, pending` | effect (async) | 265–302 | 2838 | `Deno.test("timeline stdout cases: empty, failed, hidden, running, unanswered, pending", async () => { const mk = (executed: Array<Record<string, any>>, toolCalls: Array<Record<str…` | — | assert, ev, loadApi, turn, timelineHtml | — |
-| `test: timeline edit rows: fs_patch real server diff, counts recount from rendered lines` | effect (async) | 304–320 | 1326 | `Deno.test("timeline edit rows: fs_patch real server diff, counts recount from rendered lines", async () => { const diff = "--- a/a.ts\n+++ b/a.ts\n@@ -1,3 +1,4 @@\n ctx\n-old1\n-o…` | — | assert, eq, ev, loadApi, stripTags, turn +1 | — |
-| `test: timeline edit rows: fs_write create vs overwrite labels` | effect (async) | 322–343 | 1451 | `Deno.test("timeline edit rows: fs_write create vs overwrite labels", async () => { const prefs = { communicationLog: true, toolOutputChars: 4000 }; const args = JSON.stringify({ p…` | — | assert, ev, loadApi, stripTags, turn, timelineHtml | — |
-| `test: timeline edit rows: failed call and changed:false show no diff` | effect (async) | 345–367 | 1613 | `Deno.test("timeline edit rows: failed call and changed:false show no diff", async () => { const prefs = { communicationLog: true, toolOutputChars: 4000 }; let t = turn({ events: […` | — | assert, ev, loadApi, turn, timelineHtml | — |
-| `test: timeline edit rows: patch args without a server diff are an honest preview` | effect (async) | 369–386 | 1545 | `Deno.test("timeline edit rows: patch args without a server diff are an honest preview", async () => { const args = JSON.stringify({ path: "a.ts", edits: [{ old: "one\ntwo\n", new:…` | — | assert, ev, loadApi, stripTags, turn, tlEditInfoForRow +1 | — |
-| `test: timeline diff: gutter present with real starts, omitted when truncated` | effect (async) | 388–413 | 2118 | `Deno.test("timeline diff: gutter present with real starts, omitted when truncated", async () => { const api = await loadApi({ messages: [] }, { communicationLog: true, toolOutputC…` | — | assert, ev, loadApi, stripTags, turn, tlDiffHtml +1 | uses: ?h |
-| `test: timeline diff: long context collapses into an expandable … N more lines button` | effect (async) | 415–429 | 1143 | `Deno.test("timeline diff: long context collapses into an expandable … N more lines button", async () => { const api = await loadApi({ messages: [] }, { communicationLog: true, too…` | — | assert, loadApi, tlDiffHtml | — |
-| `test: timeline diff stats recount from rendered lines, headers excluded` | effect (async) | 431–441 | 674 | `Deno.test("timeline diff stats recount from rendered lines, headers excluded", async () => { const api = await loadApi({ messages: [] }, { communicationLog: true, toolOutputChars:…` | — | eq, loadApi, tlDiffStats | — |
-| `test: _unifiedDiffFromEdit emits real hunk headers and counts` | effect (async) | 443–459 | 1516 | `Deno.test("_unifiedDiffFromEdit emits real hunk headers and counts", async () => { const api = await loadApi({ messages: [] }, { communicationLog: true, toolOutputChars: 4000 }); …` | — | assert, loadApi, _unifiedDiffFromEdit, toolDiffPreview | — |
-| `test: timeline keeps the existing tool section untouched` | effect (async) | 461–477 | 1118 | `Deno.test("timeline keeps the existing tool section untouched", async () => { const { m, messages } = turn({ events: [ev(0, RUN1)], executed: [{ id: "c1", name: "fs_read", tool: "…` | — | assert, ev, loadApi, turn, readUiBundle, toolSectionHtml | uses: readUiBundle |
-| `test: restore B1: save → load → restoreTimeline keeps real names, args, results with persisted durations` | effect (async) | 479–544 | 3875 | `Deno.test("restore B1: save → load → restoreTimeline keeps real names, args, results with persisted durations", async () => { const persistSrc = await readUiBundle("ui/chat-persis…` | `chat-completions`, `tool-plane-core` | assert, eq, loadApi, loadPersistence, stripTags, readUiBundle +5 | uses: ?e, readUiBundle |
-| `test: legacy tool section renders the real server diff when available` | effect (async) | 546–587 | 3063 | `Deno.test("legacy tool section renders the real server diff when available", async () => { const prefs = { communicationLog: true, toolOutputChars: 4000 }; const serverDiff = "---…` | — | assert, eq, ev, loadApi, stripTags, turn +2 | — |
-| `test: toolDiffPreview: headerless patch gets no gutter, @@ patch keeps it` | effect (async) | 589–607 | 1725 | `Deno.test("toolDiffPreview: headerless patch gets no gutter, @@ patch keeps it", async () => { const api = await loadApi({ messages: [] }, { communicationLog: true, toolOutputChar…` | — | assert, ev, loadApi, stripTags, turn, toolDiffPreview +1 | — |
-| `test: timeline grouping: literal 20-phase turn — 6 consecutive thinking rounds group under one main block, routing never renders` | effect (async) | 609–661 | 3621 | `Deno.test("timeline grouping: literal 20-phase turn — 6 consecutive thinking rounds group under one main block, routing never renders", async () => { const phases: Array<[number, …` | — | assert, eq, ev, loadApi, turn, groupTimelineEntries +2 | uses: ?e, ?r |
-| `decodeEntities` | arrow | 670–671 | 149 | `decodeEntities = (s: string)` | — | — | ← parseHtml |
-| `MiniClassList` | class | 673–686 | 593 | `class MiniClassList` | — | — | — |
-| `MiniClassList.add` | method | 676–676 | 80 | `add(...names: string[])` | — | — | — |
-| `MiniClassList.remove` | method | 677–677 | 86 | `remove(...names: string[])` | — | — | — |
-| `MiniClassList.toggle` | method | 678–683 | 201 | `toggle(name: string, force?: boolean)` | — | — | — |
-| `MiniClassList.contains` | method | 684–684 | 53 | `contains(name: string)` | — | — | — |
-| `MiniClassList.sync` | method | 685–685 | 71 | `sync()` | — | — | — |
-| `MiniEl` | class | 687–786 | 4293 | `class MiniEl` | — | — | — |
-| `MiniEl.parentElement` | method | 704–704 | 126 | `get parentElement(): MiniEl \| null { return this.parentNode && this.parentNode.tagName !== "#text" ? this.parentNode : null; }` | — | — | — |
-| `MiniEl.firstElementChild` | method | 705–705 | 107 | `get firstElementChild(): MiniEl \| null { return this.children.find((c) => c.tagName !== "#text") ?? null; }` | — | — | uses: ?c |
-| `MiniEl.nextElementSibling` | method | 706–710 | 213 | `get nextElementSibling(): MiniEl \| null { if (!this.parentNode) return null; const sibs = this.parentNode.children.filter((c) => c.tagName !== "#text"); return sibs[sibs.indexOf(t…` | — | — | uses: ?c |
-| `MiniEl.textContent` | method | 711–715 | 206 | `get textContent(): string { if (this.tagName === "#text") return this._text ?? ""; if (this.children.length) return this.children.map((c) => c.textContent).join(""); return this._…` | — | — | uses: ?c |
-| `MiniEl.textContent` | method | 716–716 | 80 | `set textContent(v: string) { this.children = []; this._text = String(v ?? ""); }` | — | — | — |
-| `MiniEl.innerHTML` | method | 717–717 | 74 | `get innerHTML() { return this.children.map((c) => c.outerHTML).join(""); }` | — | — | uses: ?c |
-| `MiniEl.innerHTML` | method | 718–718 | 93 | `set innerHTML(html: string) { this.children = []; this._text = null; parseHtml(html, this); }` | — | parseHtml | — |
-| `MiniEl.outerHTML` | method | 719–723 | 364 | `get outerHTML(): string { if (this.tagName === "#text") return this._text ?? ""; const attrs = [...this.attrs.entries()].map(([k, v]) => ` ${k}="${String(v).replace(/&/g, "&amp;")…` | — | — | uses: ?c |
-| `MiniEl.className` | method | 724–724 | 61 | `get className() { return [...this.classList.set].join(" "); }` | — | — | — |
-| `MiniEl.className` | method | 725–728 | 155 | `set className(v: string) { this.classList.set = new Set(String(v ?? "").split(/\s+/).filter(Boolean)); this.attrs.set("class", this.className); }` | — | — | — |
-| `MiniEl.setAttribute` | method | 729–734 | 328 | `setAttribute(k: string, v: string)` | — | — | uses: ?c |
-| `MiniEl.getAttribute` | method | 735–735 | 81 | `getAttribute(k: string)` | — | — | — |
-| `MiniEl.hasAttribute` | method | 736–736 | 53 | `hasAttribute(k: string)` | — | — | — |
-| `MiniEl.removeAttribute` | method | 737–741 | 154 | `removeAttribute(k: string)` | — | Lru.clear | — |
-| `MiniEl.appendChild` | method | 742–747 | 173 | `appendChild(child: MiniEl)` | — | — | — |
-| `MiniEl.insertBefore` | method | 748–754 | 301 | `insertBefore(child: MiniEl, ref: MiniEl \| null)` | — | — | — |
-| `MiniEl.removeChild` | method | 755–760 | 170 | `removeChild(child: MiniEl)` | — | — | — |
-| `MiniEl.remove` | method | 761–761 | 48 | `remove()` | — | — | — |
-| `MiniEl.addEventListener` | method | 762–766 | 166 | `addEventListener(type: string, fn: (e: unknown) => void)` | — | — | — |
-| `MiniEl.dispatch` | method | 767–767 | 102 | `dispatch(type: string, event: unknown)` | — | — | — |
-| `MiniEl.querySelector` | method | 768–768 | 91 | `querySelector(sel: string): MiniEl \| null` | — | — | — |
-| `MiniEl.querySelectorAll` | method | 769–779 | 286 | `querySelectorAll(sel: string): MiniEl[]` | — | matchesSelector | uses: ?c, ?el |
-| `MiniEl.closest` | method | 780–784 | 198 | `closest(sel: string): MiniEl \| null` | — | matchesSelector | — |
-| `MiniEl.matches` | method | 785–785 | 59 | `matches(sel: string)` | — | matchesSelector | — |
-| `parseCompound` | function | 788–804 | 773 | `parseCompound(compound: string): { tag?: string; id?: string; classes: string[]; attrs: Array<[string, string \| null]> }` | — | — | ← matchesCompound |
-| `matchesCompound` | function | 805–815 | 451 | `matchesCompound(el: MiniEl, compound: string): boolean` | — | parseCompound | ← matchesSelector |
-| `matchesSelector` | function | 816–844 | 1041 | `matchesSelector(el: MiniEl, selector: string): boolean` | — | matchesCompound | ← MiniEl.closest, MiniEl.matches, MiniEl.querySelectorAll |
-| `parseHtml` | function | 845–873 | 1161 | `parseHtml(html: string, parent: MiniEl)` | — | decodeEntities | ← MiniEl.innerHTML |
-| `StreamApi` | type | 875–879 | 262 | `type StreamApi = Api & { paint: (el: MiniEl, m: Record<string, any>, i: number) => void; paintTimeline: (el: MiniEl, m: Record<string, any>…` | — | — | — |
-| `loadStreamApi` | function (async) | 881–916 | 3099 | `async loadStreamApi(conv: { messages: unknown[] }, prefs: Record<string, unknown>, clock: { now: number }, copies: string[])` | — | assert, readUiBundle | ← test: streaming: appends do not reset scroll position; completed rows are never rebuilt, test: streaming: expanding a row mid-stream survives 5+ frames with content updated, test: streaming: text tokens and partial tool args appear mid-stream; status alone shows nothing · uses: ?activity, ?b, ?c, ?el, ?meta, ?n, ?r, readUiBundle |
-| `streamTurn` | function | 918–940 | 828 | `streamTurn()` | `chat-completions` | thread | ← test: streaming: appends do not reset scroll position; completed rows are never rebuilt, test: streaming: expanding a row mid-stream survives 5+ frames with content updated, test: streaming: text tokens and partial tool args appear mid-stream; status alone shows nothing |
-| `test: streaming: text tokens and partial tool args appear mid-stream; status alone shows nothing` | effect (async) | 942–1004 | 3988 | `Deno.test("streaming: text tokens and partial tool args appear mid-stream; status alone shows nothing", async () => { const clock = { now: 0 }; const copies: string[] = []; const …` | `chat-completions` | assert, eq, loadStreamApi, streamTurn, paint | — |
-| `test: streaming: expanding a row mid-stream survives 5+ frames with content updated` | effect (async) | 1006–1039 | 2185 | `Deno.test("streaming: expanding a row mid-stream survives 5+ frames with content updated", async () => { const clock = { now: 0 }; const copies: string[] = []; const { m, conv, ar…` | `chat-completions` | assert, eq, loadStreamApi, streamTurn, tlHandleClick, paint | — |
-| `test: streaming: appends do not reset scroll position; completed rows are never rebuilt` | effect (async) | 1041–1072 | 2097 | `Deno.test("streaming: appends do not reset scroll position; completed rows are never rebuilt", async () => { const clock = { now: 0 }; const copies: string[] = []; const { m, conv…` | `chat-completions` | assert, eq, loadStreamApi, streamTurn, paint | — |
+| `test: timeline: aria-expanded syncs with data-state and user-open survives repaint` | effect (async) | 188–212 | 1634 | `Deno.test("timeline: aria-expanded syncs with data-state and user-open survives repaint", async () => { const { m, messages } = turn({ events: [ev(0, "Routing to a model"), ev(3, …` | — | assert, eq, ev, loadApi, turn, timelineHtml +2 | — |
+| `test: timeline: per-call rows show status marks and never show milliseconds` | effect (async) | 214–234 | 1371 | `Deno.test("timeline: per-call rows show status marks and never show milliseconds", async () => { const { m, messages } = turn({ events: [ev(0, RUN1)], executed: [ { id: "ok", name…` | — | assert, ev, loadApi, turn, timelineHtml | — |
+| `test: timeline: interim prose renders at the top of the expanded commands entry` | effect (async) | 236–246 | 849 | `Deno.test("timeline: interim prose renders at the top of the expanded commands entry", async () => { const { m, messages } = turn({ events: [ev(0, RUN1)], executed: [{ id: "c1", n…` | — | assert, eq, ev, loadApi, turn, timelineHtml | — |
+| `test: timeline: copy registry holds exact raw bytes, not pretty or clipped text` | effect (async) | 248–265 | 1233 | `Deno.test("timeline: copy registry holds exact raw bytes, not pretty or clipped text", async () => { const rawArgs = '{"path":"a.ts"}'; const rawResult = '{"content":"file text"}'…` | — | assert, eq, ev, loadApi, turn, timelineHtml +1 | — |
+| `test: timeline stdout cases: empty, failed, hidden, running, unanswered, pending` | effect (async) | 267–304 | 2788 | `Deno.test("timeline stdout cases: empty, failed, hidden, running, unanswered, pending", async () => { const mk = (executed: Array<Record<string, any>>, toolCalls: Array<Record<str…` | — | assert, ev, loadApi, turn, timelineHtml | — |
+| `test: timeline edit rows: fs_patch real server diff, counts recount from rendered lines` | effect (async) | 306–322 | 1326 | `Deno.test("timeline edit rows: fs_patch real server diff, counts recount from rendered lines", async () => { const diff = "--- a/a.ts\n+++ b/a.ts\n@@ -1,3 +1,4 @@\n ctx\n-old1\n-o…` | — | assert, eq, ev, loadApi, stripTags, turn +1 | — |
+| `test: timeline edit rows: fs_write create vs overwrite labels` | effect (async) | 324–345 | 1451 | `Deno.test("timeline edit rows: fs_write create vs overwrite labels", async () => { const prefs = { communicationLog: true, toolOutputChars: 4000 }; const args = JSON.stringify({ p…` | — | assert, ev, loadApi, stripTags, turn, timelineHtml | — |
+| `test: timeline edit rows: failed call and changed:false show no diff` | effect (async) | 347–369 | 1613 | `Deno.test("timeline edit rows: failed call and changed:false show no diff", async () => { const prefs = { communicationLog: true, toolOutputChars: 4000 }; let t = turn({ events: […` | — | assert, ev, loadApi, turn, timelineHtml | — |
+| `test: timeline edit rows: patch args without a server diff are an honest preview` | effect (async) | 371–382 | 901 | `Deno.test("timeline edit rows: patch args without a server diff are an honest preview", async () => { const args = JSON.stringify({ path: "a.ts", edits: [{ old: "one\ntwo\n", new:…` | — | assert, ev, loadApi, stripTags, turn, timelineHtml | — |
+| `test: timeline diff: gutter present with real starts, omitted when truncated` | effect (async) | 384–408 | 2012 | `Deno.test("timeline diff: gutter present with real starts, omitted when truncated", async () => { const api = await loadApi({ messages: [] }, { communicationLog: true, toolOutputC…` | — | assert, ev, loadApi, stripTags, turn, tlDiffHtml +1 | uses: ?h |
+| `test: timeline diff: long context collapses into an expandable … N more lines button` | effect (async) | 410–424 | 1143 | `Deno.test("timeline diff: long context collapses into an expandable … N more lines button", async () => { const api = await loadApi({ messages: [] }, { communicationLog: true, too…` | — | assert, loadApi, tlDiffHtml | — |
+| `test: timeline diff stats recount from rendered lines, headers excluded` | effect (async) | 426–436 | 674 | `Deno.test("timeline diff stats recount from rendered lines, headers excluded", async () => { const api = await loadApi({ messages: [] }, { communicationLog: true, toolOutputChars:…` | — | eq, loadApi, tlDiffStats | — |
+| `test: _unifiedDiffFromEdit emits real hunk headers and counts` | effect (async) | 438–454 | 1516 | `Deno.test("_unifiedDiffFromEdit emits real hunk headers and counts", async () => { const api = await loadApi({ messages: [] }, { communicationLog: true, toolOutputChars: 4000 }); …` | — | assert, loadApi, _unifiedDiffFromEdit, toolDiffPreview | — |
+| `test: timeline keeps the existing tool section untouched` | effect (async) | 456–472 | 1118 | `Deno.test("timeline keeps the existing tool section untouched", async () => { const { m, messages } = turn({ events: [ev(0, RUN1)], executed: [{ id: "c1", name: "fs_read", tool: "…` | — | assert, ev, loadApi, turn, readUiBundle, toolSectionHtml | uses: readUiBundle |
+| `test: restore B1: save → load → restoreTimeline keeps real names, args, results with persisted durations` | effect (async) | 474–539 | 3875 | `Deno.test("restore B1: save → load → restoreTimeline keeps real names, args, results with persisted durations", async () => { const persistSrc = await readUiBundle("ui/chat-persis…` | `chat-completions`, `tool-plane-core` | assert, eq, loadApi, loadPersistence, stripTags, readUiBundle +5 | uses: ?e, readUiBundle |
+| `test: legacy tool section renders the real server diff when available` | effect (async) | 541–582 | 3063 | `Deno.test("legacy tool section renders the real server diff when available", async () => { const prefs = { communicationLog: true, toolOutputChars: 4000 }; const serverDiff = "---…` | — | assert, eq, ev, loadApi, stripTags, turn +2 | — |
+| `test: toolDiffPreview: headerless patch gets no gutter, @@ patch keeps it` | effect (async) | 584–602 | 1725 | `Deno.test("toolDiffPreview: headerless patch gets no gutter, @@ patch keeps it", async () => { const api = await loadApi({ messages: [] }, { communicationLog: true, toolOutputChar…` | — | assert, ev, loadApi, stripTags, turn, toolDiffPreview +1 | — |
+| `test: timeline grouping: literal 20-phase turn — 6 rounds become 6 chronological work blocks, routing never renders` | effect (async) | 604–655 | 3473 | `Deno.test("timeline grouping: literal 20-phase turn — 6 rounds become 6 chronological work blocks, routing never renders", async () => { const phases: Array<[number, string]> = [ …` | — | assert, eq, ev, loadApi, turn, groupTimelineEntries +2 | uses: ?e, ?r |
+| `decodeEntities` | arrow | 664–665 | 149 | `decodeEntities = (s: string)` | — | — | ← parseHtml |
+| `MiniClassList` | class | 667–680 | 593 | `class MiniClassList` | — | — | — |
+| `MiniClassList.add` | method | 670–670 | 80 | `add(...names: string[])` | — | — | — |
+| `MiniClassList.remove` | method | 671–671 | 86 | `remove(...names: string[])` | — | — | — |
+| `MiniClassList.toggle` | method | 672–677 | 201 | `toggle(name: string, force?: boolean)` | — | — | — |
+| `MiniClassList.contains` | method | 678–678 | 53 | `contains(name: string)` | — | — | — |
+| `MiniClassList.sync` | method | 679–679 | 71 | `sync()` | — | — | — |
+| `MiniEl` | class | 681–780 | 4293 | `class MiniEl` | — | — | — |
+| `MiniEl.parentElement` | method | 698–698 | 126 | `get parentElement(): MiniEl \| null { return this.parentNode && this.parentNode.tagName !== "#text" ? this.parentNode : null; }` | — | — | — |
+| `MiniEl.firstElementChild` | method | 699–699 | 107 | `get firstElementChild(): MiniEl \| null { return this.children.find((c) => c.tagName !== "#text") ?? null; }` | — | — | uses: ?c |
+| `MiniEl.nextElementSibling` | method | 700–704 | 213 | `get nextElementSibling(): MiniEl \| null { if (!this.parentNode) return null; const sibs = this.parentNode.children.filter((c) => c.tagName !== "#text"); return sibs[sibs.indexOf(t…` | — | — | uses: ?c |
+| `MiniEl.textContent` | method | 705–709 | 206 | `get textContent(): string { if (this.tagName === "#text") return this._text ?? ""; if (this.children.length) return this.children.map((c) => c.textContent).join(""); return this._…` | — | — | uses: ?c |
+| `MiniEl.textContent` | method | 710–710 | 80 | `set textContent(v: string) { this.children = []; this._text = String(v ?? ""); }` | — | — | — |
+| `MiniEl.innerHTML` | method | 711–711 | 74 | `get innerHTML() { return this.children.map((c) => c.outerHTML).join(""); }` | — | — | uses: ?c |
+| `MiniEl.innerHTML` | method | 712–712 | 93 | `set innerHTML(html: string) { this.children = []; this._text = null; parseHtml(html, this); }` | — | parseHtml | — |
+| `MiniEl.outerHTML` | method | 713–717 | 364 | `get outerHTML(): string { if (this.tagName === "#text") return this._text ?? ""; const attrs = [...this.attrs.entries()].map(([k, v]) => ` ${k}="${String(v).replace(/&/g, "&amp;")…` | — | — | uses: ?c |
+| `MiniEl.className` | method | 718–718 | 61 | `get className() { return [...this.classList.set].join(" "); }` | — | — | — |
+| `MiniEl.className` | method | 719–722 | 155 | `set className(v: string) { this.classList.set = new Set(String(v ?? "").split(/\s+/).filter(Boolean)); this.attrs.set("class", this.className); }` | — | — | — |
+| `MiniEl.setAttribute` | method | 723–728 | 328 | `setAttribute(k: string, v: string)` | — | — | uses: ?c |
+| `MiniEl.getAttribute` | method | 729–729 | 81 | `getAttribute(k: string)` | — | — | — |
+| `MiniEl.hasAttribute` | method | 730–730 | 53 | `hasAttribute(k: string)` | — | — | — |
+| `MiniEl.removeAttribute` | method | 731–735 | 154 | `removeAttribute(k: string)` | — | Lru.clear | — |
+| `MiniEl.appendChild` | method | 736–741 | 173 | `appendChild(child: MiniEl)` | — | — | — |
+| `MiniEl.insertBefore` | method | 742–748 | 301 | `insertBefore(child: MiniEl, ref: MiniEl \| null)` | — | — | — |
+| `MiniEl.removeChild` | method | 749–754 | 170 | `removeChild(child: MiniEl)` | — | — | — |
+| `MiniEl.remove` | method | 755–755 | 48 | `remove()` | — | — | — |
+| `MiniEl.addEventListener` | method | 756–760 | 166 | `addEventListener(type: string, fn: (e: unknown) => void)` | — | — | — |
+| `MiniEl.dispatch` | method | 761–761 | 102 | `dispatch(type: string, event: unknown)` | — | — | — |
+| `MiniEl.querySelector` | method | 762–762 | 91 | `querySelector(sel: string): MiniEl \| null` | — | — | — |
+| `MiniEl.querySelectorAll` | method | 763–773 | 286 | `querySelectorAll(sel: string): MiniEl[]` | — | FakeEl.walk, matchesSelector | uses: ?c, ?el |
+| `MiniEl.closest` | method | 774–778 | 198 | `closest(sel: string): MiniEl \| null` | — | matchesSelector | — |
+| `MiniEl.matches` | method | 779–779 | 59 | `matches(sel: string)` | — | matchesSelector | — |
+| `parseCompound` | function | 782–798 | 773 | `parseCompound(compound: string): { tag?: string; id?: string; classes: string[]; attrs: Array<[string, string \| null]> }` | — | — | ← matchesCompound |
+| `matchesCompound` | function | 799–809 | 451 | `matchesCompound(el: MiniEl, compound: string): boolean` | — | parseCompound | ← matchesSelector |
+| `matchesSelector` | function | 810–838 | 1041 | `matchesSelector(el: MiniEl, selector: string): boolean` | — | matchesCompound | ← MiniEl.closest, MiniEl.matches, MiniEl.querySelectorAll |
+| `parseHtml` | function | 839–867 | 1161 | `parseHtml(html: string, parent: MiniEl)` | — | decodeEntities | ← MiniEl.innerHTML |
+| `StreamApi` | type | 869–873 | 262 | `type StreamApi = Api & { paint: (el: MiniEl, m: Record<string, any>, i: number) => void; paintTimeline: (el: MiniEl, m: Record<string, any>…` | — | — | — |
+| `loadStreamApi` | function (async) | 875–909 | 3065 | `async loadStreamApi(conv: { messages: unknown[] }, prefs: Record<string, unknown>, clock: { now: number }, copies: string[])` | — | assert, readUiBundle | ← test: streaming: appends do not reset scroll position; completed rows are never rebuilt, test: streaming: expanding a row mid-stream survives 5+ frames with content updated, test: streaming: text tokens and partial tool args appear mid-stream; status alone shows nothing · uses: ?activity, ?b, ?c, ?el, ?meta, ?n, ?r, readUiBundle |
+| `streamTurn` | function | 911–933 | 828 | `streamTurn()` | `chat-completions` | thread | ← test: streaming: appends do not reset scroll position; completed rows are never rebuilt, test: streaming: expanding a row mid-stream survives 5+ frames with content updated, test: streaming: text tokens and partial tool args appear mid-stream; status alone shows nothing |
+| `test: streaming: text tokens and partial tool args appear mid-stream; status alone shows nothing` | effect (async) | 935–997 | 3960 | `Deno.test("streaming: text tokens and partial tool args appear mid-stream; status alone shows nothing", async () => { const clock = { now: 0 }; const copies: string[] = []; const …` | `chat-completions` | assert, eq, loadStreamApi, streamTurn, paint | — |
+| `test: streaming: expanding a row mid-stream survives 5+ frames with content updated` | effect (async) | 999–1032 | 2185 | `Deno.test("streaming: expanding a row mid-stream survives 5+ frames with content updated", async () => { const clock = { now: 0 }; const copies: string[] = []; const { m, conv, ar…` | `chat-completions` | assert, eq, loadStreamApi, streamTurn, tlHandleClick, paint | — |
+| `test: streaming: appends do not reset scroll position; completed rows are never rebuilt` | effect (async) | 1034–1065 | 2097 | `Deno.test("streaming: appends do not reset scroll position; completed rows are never rebuilt", async () => { const clock = { now: 0 }; const copies: string[] = []; const { m, conv…` | `chat-completions` | assert, eq, loadStreamApi, streamTurn, paint | — |
 
 ## Test suite index
 
@@ -104,23 +104,23 @@ Covers: `chat-completions`, `tool-plane-core`, `upstream-dispatch`, `workspace-s
 - L166 `timeline: empty trace renders nothing; communicationLog off renders nothing` → `chat-completions`
 - L175 `timeline: status-only turn renders nothing, live or done` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
 - L188 `timeline: aria-expanded syncs with data-state and user-open survives repaint` → `chat-completions`
-- L213 `timeline: per-call rows show status marks and never show milliseconds` → `chat-completions`
-- L235 `timeline: interim prose renders at the top of the expanded commands entry` → `chat-completions`
-- L247 `timeline: copy registry holds exact raw bytes, not pretty or clipped text` → `chat-completions`
-- L265 `timeline stdout cases: empty, failed, hidden, running, unanswered, pending` → `chat-completions`
-- L304 `timeline edit rows: fs_patch real server diff, counts recount from rendered lines` → `chat-completions`
-- L322 `timeline edit rows: fs_write create vs overwrite labels` → `chat-completions`
-- L345 `timeline edit rows: failed call and changed:false show no diff` → `chat-completions`
-- L369 `timeline edit rows: patch args without a server diff are an honest preview` → `chat-completions`
-- L388 `timeline diff: gutter present with real starts, omitted when truncated` → `chat-completions`, `workspace-studio`, `workspace-vfs`
-- L415 `timeline diff: long context collapses into an expandable … N more lines button` → `chat-completions`, `workspace-studio`, `workspace-vfs`
-- L431 `timeline diff stats recount from rendered lines, headers excluded` → —
-- L443 `_unifiedDiffFromEdit emits real hunk headers and counts` → `chat-completions`, `workspace-studio`, `workspace-vfs`
-- L461 `timeline keeps the existing tool section untouched` → `chat-completions`, `workspace-vfs`, `workspace-studio`
-- L479 `restore B1: save → load → restoreTimeline keeps real names, args, results with persisted durations` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
-- L546 `legacy tool section renders the real server diff when available` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
-- L589 `toolDiffPreview: headerless patch gets no gutter, @@ patch keeps it` → `chat-completions`, `workspace-vfs`, `workspace-studio`
-- L609 `timeline grouping: literal 20-phase turn — 6 consecutive thinking rounds group under one main block, routing never renders` → `chat-completions`, `upstream-dispatch`, `tool-plane-core`
-- L942 `streaming: text tokens and partial tool args appear mid-stream; status alone shows nothing` → `chat-completions`, `dashboard-shell`, `workspace-studio`
-- L1006 `streaming: expanding a row mid-stream survives 5+ frames with content updated` → `chat-completions`, `dashboard-shell`, `workspace-studio`
-- L1041 `streaming: appends do not reset scroll position; completed rows are never rebuilt` → `chat-completions`, `dashboard-shell`, `workspace-studio`
+- L214 `timeline: per-call rows show status marks and never show milliseconds` → `chat-completions`
+- L236 `timeline: interim prose renders at the top of the expanded commands entry` → `chat-completions`
+- L248 `timeline: copy registry holds exact raw bytes, not pretty or clipped text` → `chat-completions`
+- L267 `timeline stdout cases: empty, failed, hidden, running, unanswered, pending` → `chat-completions`
+- L306 `timeline edit rows: fs_patch real server diff, counts recount from rendered lines` → `chat-completions`
+- L324 `timeline edit rows: fs_write create vs overwrite labels` → `chat-completions`
+- L347 `timeline edit rows: failed call and changed:false show no diff` → `chat-completions`
+- L371 `timeline edit rows: patch args without a server diff are an honest preview` → `chat-completions`
+- L384 `timeline diff: gutter present with real starts, omitted when truncated` → `chat-completions`, `workspace-studio`, `workspace-vfs`
+- L410 `timeline diff: long context collapses into an expandable … N more lines button` → `chat-completions`, `workspace-studio`, `workspace-vfs`
+- L426 `timeline diff stats recount from rendered lines, headers excluded` → —
+- L438 `_unifiedDiffFromEdit emits real hunk headers and counts` → `chat-completions`, `workspace-studio`, `workspace-vfs`
+- L456 `timeline keeps the existing tool section untouched` → `chat-completions`, `workspace-studio`, `workspace-vfs`
+- L474 `restore B1: save → load → restoreTimeline keeps real names, args, results with persisted durations` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
+- L541 `legacy tool section renders the real server diff when available` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L584 `toolDiffPreview: headerless patch gets no gutter, @@ patch keeps it` → `chat-completions`, `workspace-vfs`, `workspace-studio`
+- L604 `timeline grouping: literal 20-phase turn — 6 rounds become 6 chronological work blocks, routing never renders` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L935 `streaming: text tokens and partial tool args appear mid-stream; status alone shows nothing` → `chat-completions`, `dashboard-shell`, `workspace-vfs`
+- L999 `streaming: expanding a row mid-stream survives 5+ frames with content updated` → `chat-completions`, `dashboard-shell`, `workspace-vfs`
+- L1034 `streaming: appends do not reset scroll position; completed rows are never rebuilt` → `chat-completions`, `dashboard-shell`, `workspace-vfs`

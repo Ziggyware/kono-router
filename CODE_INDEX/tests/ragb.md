@@ -60,12 +60,12 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 | `ctxFor` | arrow | 29–35 | 193 | `ctxFor = (namespace: string, timeoutMs = 60_000): ToolContext` | — | — | ← test: rag backfill listing: a slow page times out into the job errors, bounded, test: rag backfill listing: hundreds of runs page in batches with visible progress and exact counts, test: rag backfill listing: maxRuns cap stops after one batched page |
 | `stubEmbed` | arrow (async) | 38–46 | 226 | `stubEmbed = async (texts: string[])` | — | — | uses: ?t |
 | `seededKeys` | const | 48–48 | 28 | `seededKeys: unknown[][] = []` | — | — | ← cleanupSeeded, seedValidRun, test: rag backfill listing: hundreds of runs page in batches with visible progress and exact counts |
-| `seedValidRun` | function (async) | 50–118 | 1720 | `async seedValidRun(runId: string, owner: string, text: string): Promise<void>` | `persistence`, `chat-completions`, `speciation` | kv, seededKeys | ← test: rag backfill listing: a slow page times out into the job errors, bounded, test: rag backfill listing: hundreds of runs page in batches with visible progress and exact counts, test: rag backfill listing: maxRuns cap stops after one batched page · uses: RUN_CHECKPOINT_KEY, kv |
-| `cleanupSeeded` | function (async) | 120–125 | 223 | `async cleanupSeeded(): Promise<void>` | `persistence`, `chat-completions`, `speciation` | kv, seededKeys | ← test: rag backfill listing: a slow page times out into the job errors, bounded, test: rag backfill listing: hundreds of runs page in batches with visible progress and exact counts, test: rag backfill listing: maxRuns cap stops after one batched page · uses: kv |
+| `seedValidRun` | function (async) | 50–118 | 1720 | `async seedValidRun(runId: string, owner: string, text: string): Promise<void>` | `persistence`, `speciation`, `chat-completions` | kv, seededKeys | ← test: rag backfill listing: a slow page times out into the job errors, bounded, test: rag backfill listing: hundreds of runs page in batches with visible progress and exact counts, test: rag backfill listing: maxRuns cap stops after one batched page · uses: RUN_CHECKPOINT_KEY, kv |
+| `cleanupSeeded` | function (async) | 120–125 | 223 | `async cleanupSeeded(): Promise<void>` | `persistence`, `speciation`, `chat-completions` | kv, seededKeys | ← test: rag backfill listing: a slow page times out into the job errors, bounded, test: rag backfill listing: hundreds of runs page in batches with visible progress and exact counts, test: rag backfill listing: maxRuns cap stops after one batched page · uses: kv |
 | `instrumentList` | function | 131–162 | 965 | `instrumentList(gatePage = 0, delayMs = 0)` | — | — | ← test: rag backfill listing: a slow page times out into the job errors, bounded, test: rag backfill listing: hundreds of runs page in batches with visible progress and exact counts, test: rag backfill listing: maxRuns cap stops after one batched page · uses: RUN_CHECKPOINT_KEY, kv, ?options, ?selector |
-| `test: rag backfill listing: hundreds of runs page in batches with visible progress and exact counts` | effect (async) | 164–256 | 3675 | `Deno.test("rag backfill listing: hundreds of runs page in batches with visible progress and exact counts", async () => { const TOTAL = 360; // 320 owner-a + 40 foreign owner-b (ev…` | `persistence`, `chat-completions`, `speciation` | kv, assert, cleanupSeeded, ctxFor, instrumentList, ns +5 | uses: RUN_CHECKPOINT_KEY, createBackfillJob, getBackfillJob, kv, runBackfillJob |
-| `test: rag backfill listing: maxRuns cap stops after one batched page` | effect (async) | 258–291 | 1284 | `Deno.test("rag backfill listing: maxRuns cap stops after one batched page", async () => { const seeds: Array<Promise<void>> = []; for (let i = 0; i < 30; i++) { seeds.push(seedVal…` | `toolbox-builtins`, `persistence`, `chat-completions` | assert, cleanupSeeded, ctxFor, instrumentList, ns, seedValidRun +2 | uses: createBackfillJob, runBackfillJob |
-| `test: rag backfill listing: a slow page times out into the job errors, bounded` | effect (async) | 293–324 | 1367 | `Deno.test("rag backfill listing: a slow page times out into the job errors, bounded", async () => { await seedValidRun("bf-slow-000", "owner-a", "Slow page seed message"); const n…` | `toolbox-builtins`, `persistence`, `chat-completions` | assert, cleanupSeeded, ctxFor, instrumentList, ns, seedValidRun +2 | uses: createBackfillJob, runBackfillJob |
+| `test: rag backfill listing: hundreds of runs page in batches with visible progress and exact counts` | effect (async) | 164–256 | 3675 | `Deno.test("rag backfill listing: hundreds of runs page in batches with visible progress and exact counts", async () => { const TOTAL = 360; // 320 owner-a + 40 foreign owner-b (ev…` | `persistence`, `speciation`, `chat-completions` | kv, assert, cleanupSeeded, ctxFor, instrumentList, ns +5 | uses: RUN_CHECKPOINT_KEY, createBackfillJob, getBackfillJob, kv, runBackfillJob |
+| `test: rag backfill listing: maxRuns cap stops after one batched page` | effect (async) | 258–291 | 1284 | `Deno.test("rag backfill listing: maxRuns cap stops after one batched page", async () => { const seeds: Array<Promise<void>> = []; for (let i = 0; i < 30; i++) { seeds.push(seedVal…` | `toolbox-builtins`, `persistence`, `speciation` | assert, cleanupSeeded, ctxFor, instrumentList, ns, seedValidRun +2 | uses: createBackfillJob, runBackfillJob |
+| `test: rag backfill listing: a slow page times out into the job errors, bounded` | effect (async) | 293–324 | 1367 | `Deno.test("rag backfill listing: a slow page times out into the job errors, bounded", async () => { await seedValidRun("bf-slow-000", "owner-a", "Slow page seed message"); const n…` | `toolbox-builtins`, `persistence`, `speciation` | assert, cleanupSeeded, ctxFor, instrumentList, ns, seedValidRun +2 | uses: createBackfillJob, runBackfillJob |
 | `test: rag backfill listing: Turso page SQL filters key depth server-side` | effect | 326–337 | 461 | `Deno.test("rag backfill listing: Turso page SQL filters key depth server-side", () => { const filtered = kvListPageSql("ASC", 2); assert( filtered.includes("json_array_length(kj) …` | `persistence` | kvListPageSql, assert | uses: kvListPageSql |
 
 ### `tests/rag_backfill_memory_test.ts` (6.4 KB, 197 lines)
@@ -74,7 +74,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `assert` | function | 19–21 | 109 | `assert(cond: unknown, msg = "assertion failed"): asserts cond` | — | — | ← test: backfill job: heap guard pauses under pressure, job completes, test: ingester: large synthetic source stays within in-flight caps, test: keys-only listing never selects the value column, test: memory guard: shrink then pause then recover, slice adapts |
 | `MB` | const | 23–23 | 16 | `MB = 1024 * 1024` | — | — | — |
-| `test: memory guard: shrink then pause then recover, slice adapts` | effect (async) | 25–47 | 942 | `Deno.test("memory guard: shrink then pause then recover, slice adapts", async () => { const readings = [100 * MB, 340 * MB, 500 * MB, 500 * MB, 120 * MB]; let i = 0; const guard =…` | `chat-completions`, `persistence` | SpecificEndpointRegistry.check, assert, createMemoryGuard | uses: createMemoryGuard |
+| `test: memory guard: shrink then pause then recover, slice adapts` | effect (async) | 25–47 | 942 | `Deno.test("memory guard: shrink then pause then recover, slice adapts", async () => { const readings = [100 * MB, 340 * MB, 500 * MB, 500 * MB, 120 * MB]; let i = 0; const guard =…` | — | SpecificEndpointRegistry.check, assert, createMemoryGuard | uses: createMemoryGuard |
 | `test: keys-only listing never selects the value column` | effect | 49–53 | 250 | `Deno.test("keys-only listing never selects the value column", () => { const sql = kvListPageSql("ASC", undefined, true); assert(sql.includes("NULL AS v"), `keys-only SQL: ${sql}`)…` | `persistence` | kvListPageSql, assert | uses: kvListPageSql |
 | `test: ingester: large synthetic source stays within in-flight caps` | effect (async) | 55–119 | 2097 | `Deno.test("ingester: large synthetic source stays within in-flight caps", async () => { const namespace = `rag-mem-${crypto.randomUUID()}`; let maxBatch = 0; let maxBatchBytes = 0…` | `toolbox-builtins` | assert, createRagIngester, buildChunkDraft, listChunkIdsScoped | uses: buildChunkDraft, createRagIngester, listChunkIdsScoped, ?t, ?texts |
 | `test: backfill job: heap guard pauses under pressure, job completes` | effect (async) | 121–196 | 2286 | `Deno.test("backfill job: heap guard pauses under pressure, job completes", async () => { const namespace = `rag-mem-job-${crypto.randomUUID()}`; const ctx: ToolContext = { signal:…` | `toolbox-builtins` | assert, createBackfillJob, runBackfillJob | uses: createBackfillJob, runBackfillJob, ?texts |
@@ -101,7 +101,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 | `adminHeaders` | arrow | 337–344 | 240 | `adminHeaders = (): Record<string, string>` | — | — | ← http |
 | `http` | function (async) | 345–356 | 469 | `async http(method: string, path: string, namespace: string, body?: unknown)` | — | app, adminHeaders | ← test: backfill HTTP: list finds the job; pause/cancel/resume semantics over the wire · uses: app |
 | `test: backfill HTTP: list finds the job; pause/cancel/resume semantics over the wire` | effect (async) | 358–390 | 1827 | `Deno.test("backfill HTTP: list finds the job; pause/cancel/resume semantics over the wire", async () => { const namespace = ns(); const started = await http("POST", "/v1/rag/backf…` | `toolbox-builtins` | assert, http, ns, seedRecord, waitFor, store | uses: ?j, store |
-| `test: [ui] rag panel: job row shows pause/resume/cancel wired to the endpoints` | effect (async) | 394–463 | 3383 | `Deno.test("[ui] rag panel: job row shows pause/resume/cancel wired to the endpoints", async () => { const jsdom = loadJsdom(); if (!jsdom) return; // harness convention: ignored s…` | `workspace-studio` | loadJsdom, assert, sleep, WspReplyCode.path | uses: ?c, loadJsdom, ?meta, ?opts, path |
+| `test: [ui] rag panel: job row shows pause/resume/cancel wired to the endpoints` | effect (async) | 394–463 | 3383 | `Deno.test("[ui] rag panel: job row shows pause/resume/cancel wired to the endpoints", async () => { const jsdom = loadJsdom(); if (!jsdom) return; // harness convention: ignored s…` | `workspace-studio`, `workspace-vfs`, `chat-completions` | FakeEl.click, loadJsdom, assert, sleep, WspReplyCode.path | uses: ?c, loadJsdom, ?meta, ?opts, path |
 
 ### `tests/rag_backfill_stall_test.ts` (4.0 KB, 125 lines)
 
@@ -125,7 +125,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 | `seedVfs` | function (async) | 130–138 | 450 | `async seedVfs(namespace: string): Promise<void>` | `toolbox-builtins` | putFile, store | ← test: rag backfill: a second run is a free no-op (content-addressed dupes), test: rag backfill: all sources land in the caller's namespace; other owners' runs are never indexed, test: rag backfill: bounded per run — a tiny chunk budget stops the job with bounded_stop, test: rag backfill: resume continues from the persisted checkpoint cursor · uses: putFile, store |
 | `ALL_SOURCES` | const | 140–140 | 102 | `ALL_SOURCES: BackfillSource[] = ["chat", "tool", "code", "docs", "trace", "eval", "catalog", "skills"]` | — | — | — |
 | `srcStats` | function | 143–147 | 197 | `srcStats(rec: BackfillJobRecord, source: BackfillSource): BackfillSourceStats` | — | assert | ← test: rag backfill: all sources land in the caller's namespace; other owners' runs are never indexed, test: rag backfill: changed files build fresh THEN swap (stale chunks survive a failed flush), test: rag backfill: resume continues from the persisted checkpoint cursor |
-| `test: rag backfill: all sources land in the caller's namespace; other owners' runs are never indexed` | effect (async) | 149–231 | 4248 | `Deno.test("rag backfill: all sources land in the caller's namespace; other owners' runs are never indexed", async () => { const namespace = ns(); await seedVfs(namespace); const r…` | `toolbox-builtins`, `observability`, `tool-plane-core` | assert, ctxFor, fakeRuns, ns, seedVfs, srcStats +6 | uses: ?c, createBackfillJob, getBackfillJob, listChunksScoped, runBackfillJob, startTrace |
+| `test: rag backfill: all sources land in the caller's namespace; other owners' runs are never indexed` | effect (async) | 149–231 | 4248 | `Deno.test("rag backfill: all sources land in the caller's namespace; other owners' runs are never indexed", async () => { const namespace = ns(); await seedVfs(namespace); const r…` | `toolbox-builtins`, `observability`, `chat-completions` | assert, ctxFor, fakeRuns, ns, seedVfs, srcStats +6 | uses: ?c, createBackfillJob, getBackfillJob, listChunksScoped, runBackfillJob, startTrace |
 | `test: rag backfill: a second run is a free no-op (content-addressed dupes)` | effect (async) | 233–252 | 967 | `Deno.test("rag backfill: a second run is a free no-op (content-addressed dupes)", async () => { const namespace = ns(); await seedVfs(namespace); const ctx = ctxFor(namespace); co…` | `toolbox-builtins` | assert, ctxFor, fakeRuns, ns, seedVfs, createBackfillJob +1 | uses: createBackfillJob, runBackfillJob |
 | `test: rag backfill: changed files build fresh THEN swap (stale chunks survive a failed flush)` | effect (async) | 254–305 | 2490 | `Deno.test("rag backfill: changed files build fresh THEN swap (stale chunks survive a failed flush)", async () => { const namespace = ns(); const s = store({ namespace }); await pu…` | `toolbox-builtins` | assert, ctxFor, ns, srcStats, putFile, createBackfillJob +3 | uses: ?c, createBackfillJob, listChunksScoped, putFile, runBackfillJob, store |
 | `test: rag backfill: bounded per run — a tiny chunk budget stops the job with bounded_stop` | effect (async) | 307–324 | 734 | `Deno.test("rag backfill: bounded per run — a tiny chunk budget stops the job with bounded_stop", async () => { const namespace = ns(); await seedVfs(namespace); const ctx = ctxFor…` | `toolbox-builtins` | assert, ctxFor, fakeRuns, ns, seedVfs, createBackfillJob +1 | uses: createBackfillJob, runBackfillJob |
@@ -142,25 +142,25 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 
 ### `tests/rag_backfill_fix_test.ts` (6 tests)
 
-Covers: `toolbox-builtins`, `chat-completions`, `tool-plane-core`, `persistence`
+Covers: `toolbox-builtins`, `chat-completions`, `agent-orchestration`, `tool-plane-core`, `persistence`
 
-- L86 `rag backfill fix: caps persist on the job and bind a run that does not repeat them` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
-- L114 `rag backfill fix: persisted maxFiles binds the workspace scan` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
+- L86 `rag backfill fix: caps persist on the job and bind a run that does not repeat them` → `toolbox-builtins`, `chat-completions`, `agent-orchestration`
+- L114 `rag backfill fix: persisted maxFiles binds the workspace scan` → `toolbox-builtins`, `chat-completions`, `agent-orchestration`
 - L140 `rag backfill fix: hanging run page ends bounded, with intra-source progress persisted` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
-- L180 `rag backfill fix: hanging workspace listing is deadline-bounded` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
-- L203 `rag backfill fix: collections listing includes backfilled kind collections` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
+- L180 `rag backfill fix: hanging workspace listing is deadline-bounded` → `toolbox-builtins`, `chat-completions`, `agent-orchestration`
+- L203 `rag backfill fix: collections listing includes backfilled kind collections` → `toolbox-builtins`, `chat-completions`, `agent-orchestration`
 - L236 `rag backfill fix: KV range start can jump a checkpoint chunk subtree` → `persistence`, `toolbox-builtins`
 
 ### `tests/rag_backfill_hang_test.ts` (6 tests)
 
-Covers: `toolbox-builtins`, `chat-completions`, `tool-plane-core`
+Covers: `toolbox-builtins`, `chat-completions`, `agent-orchestration`, `tool-plane-core`
 
 - L75 `neural embed: hanging inference times out, session recreated, next batch works` → `toolbox-builtins`
-- L114 `rag backfill: hanging embed batch times out; job continues and lands healthy runs` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
-- L161 `rag backfill: hanging KV load is watchdog-skipped and recorded; job continues` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
-- L210 `rag backfill: three consecutive watchdog skips advance the source` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
+- L114 `rag backfill: hanging embed batch times out; job continues and lands healthy runs` → `toolbox-builtins`, `chat-completions`, `agent-orchestration`
+- L161 `rag backfill: hanging KV load is watchdog-skipped and recorded; job continues` → `toolbox-builtins`, `chat-completions`, `agent-orchestration`
+- L210 `rag backfill: three consecutive watchdog skips advance the source` → `toolbox-builtins`, `chat-completions`, `agent-orchestration`
 - L245 `rag backfill: heartbeat advances progress while a unit hangs` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
-- L294 `rag backfill: oversize runs are skipped and recorded, never loaded whole` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
+- L294 `rag backfill: oversize runs are skipped and recorded, never loaded whole` → `toolbox-builtins`, `chat-completions`, `agent-orchestration`
 
 ### `tests/rag_backfill_listing_test.ts` (4 tests)
 
@@ -173,41 +173,41 @@ Covers: `chat-completions`, `persistence`, `toolbox-builtins`
 
 ### `tests/rag_backfill_memory_test.ts` (4 tests)
 
-Covers: `toolbox-builtins`, `chat-completions`, `learning-kernel`, `persistence`, `tool-plane-core`
+Covers: `toolbox-builtins`, `chat-completions`, `persistence`, `tool-plane-core`, `agent-orchestration`
 
-- L25 `memory guard: shrink then pause then recover, slice adapts` → `toolbox-builtins`, `chat-completions`, `learning-kernel`
+- L25 `memory guard: shrink then pause then recover, slice adapts` → `toolbox-builtins`, `chat-completions`, `persistence`
 - L49 `keys-only listing never selects the value column` → `persistence`, `toolbox-builtins`
 - L55 `ingester: large synthetic source stays within in-flight caps` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
-- L121 `backfill job: heap guard pauses under pressure, job completes` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
+- L121 `backfill job: heap guard pauses under pressure, job completes` → `toolbox-builtins`, `chat-completions`, `agent-orchestration`
 
 ### `tests/rag_backfill_pause_test.ts` (8 tests)
 
-Covers: `toolbox-builtins`, `chat-completions`, `tool-plane-core`, `workspace-studio`, `workspace-vfs`
+Covers: `toolbox-builtins`, `chat-completions`, `tool-plane-core`, `routing-mesh`, `workspace-vfs`, `workspace-studio`
 
 - L103 `backfill pause: stops mid-job, checkpoint intact, resume continues to done` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
 - L144 `backfill cancel: terminal — never runs again, pause refused` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
 - L199 `boot sweep: paused/cancelled are held, never resumed; stale running still resumes` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
-- L237 `backfill pause: finds the job across session namespaces via the index` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
-- L256 `yield-to-chat: embedding windows wait out active chat + idle tail, then proceed` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
+- L237 `backfill pause: finds the job across session namespaces via the index` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
+- L256 `yield-to-chat: embedding windows wait out active chat + idle tail, then proceed` → `toolbox-builtins`, `chat-completions`, `routing-mesh`
 - L312 `yield-to-chat: pause during a yield stops the job instead of trapping it` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
 - L358 `backfill HTTP: list finds the job; pause/cancel/resume semantics over the wire` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
-- L394 `[ui] rag panel: job row shows pause/resume/cancel wired to the endpoints` → `toolbox-builtins`, `workspace-studio`, `workspace-vfs`
+- L394 `[ui] rag panel: job row shows pause/resume/cancel wired to the endpoints` → `workspace-vfs`, `chat-completions`, `workspace-studio`
 
 ### `tests/rag_backfill_stall_test.ts` (1 tests)
 
-Covers: `toolbox-builtins`, `chat-completions`, `tool-plane-core`
+Covers: `toolbox-builtins`, `chat-completions`, `agent-orchestration`
 
-- L47 `rag backfill: poison runs are skipped and named; healthy runs land; job completes` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
+- L47 `rag backfill: poison runs are skipped and named; healthy runs land; job completes` → `toolbox-builtins`, `chat-completions`, `agent-orchestration`
 
 ### `tests/rag_backfill_test.ts` (8 tests)
 
 Covers: `toolbox-builtins`, `chat-completions`, `tool-plane-core`, `agent-orchestration`
 
 - L149 `rag backfill: all sources land in the caller's namespace; other owners' runs are never indexed` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
-- L233 `rag backfill: a second run is a free no-op (content-addressed dupes)` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
-- L254 `rag backfill: changed files build fresh THEN swap (stale chunks survive a failed flush)` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
+- L233 `rag backfill: a second run is a free no-op (content-addressed dupes)` → `toolbox-builtins`, `chat-completions`, `agent-orchestration`
+- L254 `rag backfill: changed files build fresh THEN swap (stale chunks survive a failed flush)` → `toolbox-builtins`, `chat-completions`, `agent-orchestration`
 - L307 `rag backfill: bounded per run — a tiny chunk budget stops the job with bounded_stop` → `toolbox-builtins`, `chat-completions`, `agent-orchestration`
 - L326 `rag backfill: resume continues from the persisted checkpoint cursor` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
-- L364 `rag reindex: re-embeds every chunk under the current model and reports mismatches fixed` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
+- L364 `rag reindex: re-embeds every chunk under the current model and reports mismatches fixed` → `toolbox-builtins`, `chat-completions`, `tool-plane-core`
 - L436 `rag backfill HTTP: POST starts a job, GET polls it to done` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
 - L489 `rag reindex HTTP: re-embeds a collection under the current model` → `toolbox-builtins`

@@ -593,3 +593,18 @@ testUi("editor update preserves scroll, caret and selection", async () => {
     h.run(`wsp.live = false; clearTimeout(wsp.timer);`); await sleep(300);
   } finally { await h.close(); }
 });
+
+testUi("preview: classic script with import m promotes to module (no Unexpected identifier 'm')", async () => {
+  const h = await makeHarness({
+    "index.html": '<script>import m from "./app.js"; document.body.textContent = m;</script><script type=”module” src="app.js"></script>',
+    "app.js": 'export default "ok";',
+  });
+  try {
+    h.run(`wsp.open = true; wsp.live = false; wspPreviewVisible = () => true;`);
+    await h.run(`wsRefresh(true)`);
+    await h.run(`wspBuild(true)`);
+    const doc = h.run(`$("#wsp-frame").srcdoc`) as string;
+    assert(/<script type="module">import m from "https:\/\/ws\.local\/app\.js"/.test(doc), `inline import promoted + rewritten: ${doc.slice(0, 600)}`);
+    assert(!/<script type=”module”/.test(doc), "smart-quoted module type normalized");
+  } finally { await h.close(); }
+});

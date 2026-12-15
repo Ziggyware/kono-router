@@ -405,9 +405,6 @@ function tlEntryHtml(entry, m, ctx, isLast) {
   for (const round of entry.rounds ?? [{ round: entry.round, rows }]) {
     const first = round.rows?.[0];
     let roundHead = "";
-    if (first?.thinking && ctx.cap !== 0) {
-      roundHead += `<div class="tl-round-thinking">${tlPanelHtmlFor("thinking", tlThinkingPanelData(first, ctx), ctx, true)}</div>`;
-    }
     const interimDup = first?.interim && first?.thinking &&
       (first.thinking.includes(first.interim.slice(0, 120)) || first.interim.includes(first.thinking.slice(0, 120)));
     if (first?.interim && ctx.cap !== 0 && !interimDup) {
@@ -422,7 +419,7 @@ function tlEntryHtml(entry, m, ctx, isLast) {
   const group = rows.length
     ? `<div class="tl-toolcalls"><div role="button" tabindex="0" class="tl-row-btn tl-toolcalls-btn kono-collapse-btn" data-tl-key="${esc(groupKey)}" data-state="${groupOpen ? "open" : "closed"}" aria-expanded="${groupOpen}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-lbl">tool calls</span><span class="tl-dur">${rows.length}</span></div><div class="tl-body tl-toolcalls-body kono-collapse-body"${groupOpen ? "" : " hidden"}>${rows.map((r, idx) => tlCallHtml(r, m, ctx, undefined, idx === 0)).join("")}</div></div>`
     : "";
-  return `<div class="tl-entry tl-think-block"><div role="button" tabindex="0" class="tl-row-btn kono-collapse-btn${running ? " tl-running" : ""}" data-tl-key="${esc(key)}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-lbl">thinking</span><span class="tl-dur">${esc(dur)}</span></div><div class="tl-body kono-collapse-body"${open ? "" : " hidden"}>${head}${prose}${group}</div></div>`;
+  return `<div class="tl-entry tl-work-block" data-tl-key="${esc(key)}"><div class="tl-body">${head}${prose}${group}</div></div>`;
 }
 /** Full card as an HTML string, for tests only: live rendering never calls
  *  this — paintTimeline builds keyed nodes via tlEntryHtml and reconciles

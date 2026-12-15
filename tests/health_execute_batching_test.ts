@@ -156,3 +156,10 @@ Deno.test("health/execute: no direct health fetches remain in ui pollers", async
   const html = await Deno.readTextFile(new URL("../index.html", import.meta.url));
   assert(html.indexOf("health-client.js") < html.indexOf("core-shell.js"), "health client loads before callers");
 });
+
+Deno.test("execute: read-only direct batches retry transient 502", async () => {
+  const preview = await Deno.readTextFile(new URL("../ui/workspace-preview.js", import.meta.url));
+  assert(preview.includes("ride out a host-restart 502/503"), "wspFetch fs_read batch retries transient gateway failures");
+  const workspace = await Deno.readTextFile(new URL("../ui/workspace.js", import.meta.url));
+  assert(workspace.includes("Read-only chunks retry transient gateway failures"), "wsExecMany read-only chunks retry transient gateway failures");
+});

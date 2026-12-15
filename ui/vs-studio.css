@@ -68,7 +68,7 @@ html[data-ui-theme] #wsp-tabs button[aria-selected="true"] {
 html[data-ui-theme] #wsp-tabs .x { opacity:.55; padding:0 3px; }
 html[data-ui-theme] #wsp-tabs .x:hover { opacity:1; color:#e81123 !important; }
 /* Tool-window title bars + toolbars. */
-html[data-ui-theme] :is(.wsp-bar,.wsp-subbar,.wsp-files-bar,.wsp-agent-head,.wsp-kit-head,#wsp-con-h,.settings-header) {
+html[data-ui-theme] :is(.wsp-bar,.wsp-subbar,.wsp-files-bar,.wsp-kit-head,#wsp-con-h,.settings-header) {
   background-color:var(--vs-toolwin-head) !important; background-image:none !important;
   border-bottom:1px solid var(--ui-border) !important;
   font-family:var(--th-font) !important;

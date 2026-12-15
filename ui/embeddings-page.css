@@ -19,13 +19,3 @@
 #v-embeddings .emb-viz canvas{display:block;width:100%;max-width:576px;height:auto;border:1px solid var(--line);border-radius:4px;background:#10141c}
 #v-embeddings .emb-viz figcaption{margin-top:4px}
 #v-embeddings #emb-record table td{word-break:break-word}
-#v-embeddings .emb-math{border:1px solid var(--line);border-radius:4px;padding:6px;background:#0b111a;display:flex;flex-direction:column;gap:6px}
-#v-embeddings .emb-math-eq{font-family:ui-monospace,"SFMono-Regular",Menlo,monospace;font-size:12px;color:#93c5fd;background:#101826;border:1px solid #1e293b;border-radius:4px;padding:4px 6px;overflow-x:auto;white-space:pre}
-#v-embeddings .emb-math-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:4px}
-#v-embeddings .emb-math-cell{border:1px solid #1e293b;border-radius:4px;padding:4px 6px;background:#0f172a}
-#v-embeddings .emb-math-cell .k{display:block;font-size:11px;color:#94a3b8}
-#v-embeddings .emb-math-cell .v{display:block;font-family:ui-monospace,"SFMono-Regular",Menlo,monospace;font-size:13px;font-weight:600;color:#e2e8f0;font-variant-numeric:tabular-nums}
-#v-embeddings .emb-math-cell .sub{display:block;font-size:10px;color:#64748b;font-family:ui-monospace,monospace}
-#v-embeddings .emb-math-matrix{width:100%;border-collapse:collapse;font-family:ui-monospace,monospace;font-size:11px}
-#v-embeddings .emb-math-matrix th,#v-embeddings .emb-math-matrix td{border:1px solid #1e293b;padding:3px 5px;text-align:right;font-variant-numeric:tabular-nums}
-#v-embeddings .emb-math-matrix th:first-child,#v-embeddings .emb-math-matrix td:first-child{text-align:left;color:#93c5fd}

@@ -8,13 +8,13 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `tests/workspace_read_loop_test.ts` | 6262 | 90 | 3 | `workspace-vfs` | — |
+| `tests/workspace_read_loop_test.ts` | 5757 | 84 | 3 | `workspace-vfs` | — |
 | `tests/workspace_replace_test.ts` | 6231 | 96 | 4 | `tool-plane-core` | Acceptance tests — workspace replace across files (visibility-and-control packet, stretch b). // // Search-and-replace across the workspace with a preview of every change // and per-file/per-match apply. |
 | `tests/workspace_restore_recovery_test.ts` | 6817 | 118 | 2 | `toolbox-builtins` | — |
 
 ## Symbols
 
-### `tests/workspace_read_loop_test.ts` (6.1 KB, 90 lines)
+### `tests/workspace_read_loop_test.ts` (5.6 KB, 84 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -22,15 +22,15 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `helper` | const | 3–3 | 56 | `helper = await Deno.readTextFile('ui/workspace-read.js')` | — | — | — |
 | `preview` | const | 4–4 | 60 | `preview = await Deno.readTextFile('ui/workspace-preview.js')` | — | — | — |
 | `fetcher` | const | 5–5 | 108 | `fetcher = preview.slice(preview.indexOf('async function wspFetch('),preview.indexOf('\nfunction wsp…` | — | — | — |
-| `makeHarness` | function | 6–15 | 739 | `makeHarness(read: (args:any)=>Promise<any>)` | — | — | ← test: 20 full byte reads preserve the UTF-8 BOM instead of silently dropping it, test: binary files and empty files complete without line or base64 concatenation damage, test: failed preview reads are not automatically retried until version changes or explicit reload, test: file changed during read retries fresh; persistent change and session change still abort +3 · uses: ?c, f, ?options |
-| `fixture` | function (async) | 16–24 | 645 | `async fixture(bytes:Uint8Array, binary=false)` | — | assert, contentId | ← test: 20 full byte reads preserve the UTF-8 BOM instead of silently dropping it, test: binary files and empty files complete without line or base64 concatenation damage, test: file changed during read retries fresh; persistent change and session change still abort, test: full reads concatenate exact bytes and share one in-flight sequence +2 · uses: ?args, contentId |
+| `makeHarness` | function | 6–15 | 739 | `makeHarness(read: (args:any)=>Promise<any>)` | — | — | ← test: 20 full byte reads preserve the UTF-8 BOM instead of silently dropping it, test: binary files and empty files complete without line or base64 concatenation damage, test: failed preview reads are not automatically retried until version changes or explicit reload, test: file hash changes and session changes abort reads without caching stale content +3 · uses: ?c, f, ?options |
+| `fixture` | function (async) | 16–24 | 645 | `async fixture(bytes:Uint8Array, binary=false)` | — | assert, contentId | ← test: 20 full byte reads preserve the UTF-8 BOM instead of silently dropping it, test: binary files and empty files complete without line or base64 concatenation damage, test: file hash changes and session changes abort reads without caching stale content, test: full reads concatenate exact bytes and share one in-flight sequence +2 · uses: ?args, contentId |
 | `test: full reads concatenate exact bytes and share one in-flight sequence` | effect (async) | 25–36 | 746 | `Deno.test('full reads concatenate exact bytes and share one in-flight sequence',async()=>{ const text='x'.repeat(16383)+'🌍\r\ncafé'.repeat(5000); const bytes=new TextEncoder().en…` | `workspace-vfs` | assert, fixture, makeHarness, wsReadFull | uses: ?args |
 | `test: truncated or non-advancing pages fail once instead of repeating the first page` | effect (async) | 37–44 | 567 | `Deno.test('truncated or non-advancing pages fail once instead of repeating the first page',async()=>{ const page=await fixture(new TextEncoder().encode('hello')); for(const bad of…` | `workspace-vfs` | assert, fixture, makeHarness, wsReadFull | — |
 | `test: overlapping preview consumers reuse batched first pages and do not refetch unchanged cached files` | effect (async) | 45–53 | 647 | `Deno.test('overlapping preview consumers reuse batched first pages and do not refetch unchanged cached files',async()=>{ const bytes=new TextEncoder().encode('abc🌍'.repeat(6000))…` | `workspace-vfs` | assert, fixture, makeHarness, wspFetch | uses: ?args |
 | `test: failed preview reads are not automatically retried until version changes or explicit reload` | effect (async) | 54–63 | 607 | `Deno.test('failed preview reads are not automatically retried until version changes or explicit reload',async()=>{ const h=makeHarness(async()=>({truncated:true,preview:'too large…` | `workspace-vfs` | assert, makeHarness, Lru.clear, wspFetch | — |
-| `test: file changed during read retries fresh; persistent change and session change still abort` | effect (async) | 64–77 | 1212 | `Deno.test('file changed during read retries fresh; persistent change and session change still abort',async()=>{ const bytes=new TextEncoder().encode('x'.repeat(20000)),page=await …` | `workspace-vfs` | assert, fixture, makeHarness, wsReadFull | uses: ?args, ?p |
-| `test: binary files and empty files complete without line or base64 concatenation damage` | effect (async) | 78–84 | 379 | `Deno.test('binary files and empty files complete without line or base64 concatenation damage',async()=>{ for(const bytes of [new Uint8Array([0,255,1,128]),new Uint8Array()]) { con…` | `workspace-vfs` | assert, fixture, makeHarness, wsReadFull | — |
-| `test: 20 full byte reads preserve the UTF-8 BOM instead of silently dropping it` | effect (async) | 85–89 | 307 | `Deno.test('20 full byte reads preserve the UTF-8 BOM instead of silently dropping it',async()=>{ const text='\ufeff{"name":"todo-ai-app"}',page=await fixture(new TextEncoder().enc…` | `workspace-vfs` | assert, fixture, makeHarness, wsReadFull | — |
+| `test: file hash changes and session changes abort reads without caching stale content` | effect (async) | 64–71 | 707 | `Deno.test('file hash changes and session changes abort reads without caching stale content',async()=>{ const bytes=new TextEncoder().encode('x'.repeat(20000)),page=await fixture(b…` | `workspace-vfs` | assert, fixture, makeHarness, wsReadFull | uses: ?p |
+| `test: binary files and empty files complete without line or base64 concatenation damage` | effect (async) | 72–78 | 379 | `Deno.test('binary files and empty files complete without line or base64 concatenation damage',async()=>{ for(const bytes of [new Uint8Array([0,255,1,128]),new Uint8Array()]) { con…` | `workspace-vfs` | assert, fixture, makeHarness, wsReadFull | — |
+| `test: 20 full byte reads preserve the UTF-8 BOM instead of silently dropping it` | effect (async) | 79–83 | 307 | `Deno.test('20 full byte reads preserve the UTF-8 BOM instead of silently dropping it',async()=>{ const text='\ufeff{"name":"todo-ai-app"}',page=await fixture(new TextEncoder().enc…` | `workspace-vfs` | assert, fixture, makeHarness, wsReadFull | — |
 
 ### `tests/workspace_replace_test.ts` (6.1 KB, 96 lines)
 
@@ -52,7 +52,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `assert` | function | 5–5 | 105 | `assert(value: unknown, message: string): asserts value` | — | — | ← test: backup storage failure leaves the workspace untouched, test: memory and KV listings return the same relative keys, test: partial restore exposes a safety id and a damaged workspace can be recovered, test: restore creates a discoverable safety checkpoint and can undo a completed restore +3 |
-| `currentSig` | arrow (async) | 6–6 | 71 | `currentSig = async (s: Store)` | `toolbox-builtins` | allManifests, workspaceSig | ← test: backup storage failure leaves the workspace untouched, test: partial restore exposes a safety id and a damaged workspace can be recovered, test: restore creates a discoverable safety checkpoint and can undo a completed restore, test: restore protects its target checkpoint during retention pruning +1 · uses: allManifests, workspaceSig |
+| `currentSig` | arrow (async) | 6–6 | 71 | `currentSig = async (s: Store)` | — | allManifests, workspaceSig | ← test: backup storage failure leaves the workspace untouched, test: partial restore exposes a safety id and a damaged workspace can be recovered, test: restore creates a discoverable safety checkpoint and can undo a completed restore, test: restore protects its target checkpoint during retention pruning +1 · uses: allManifests, workspaceSig |
 | `test: restore creates a discoverable safety checkpoint and can undo a completed restore` | effect (async) | 8–23 | 1042 | `Deno.test("restore creates a discoverable safety checkpoint and can undo a completed restore", async () => { const s = store({namespace: crypto.randomUUID()}); await putFile(s, "a…` | `toolbox-builtins` | assert, currentSig, createSnapshot, restoreSnapshot, allManifests, putFile +2 | uses: allManifests, createSnapshot, ?m, putFile, readAll, restoreSnapshot, store |
 | `test: partial restore exposes a safety id and a damaged workspace can be recovered` | effect (async) | 25–48 | 1520 | `Deno.test("partial restore exposes a safety id and a damaged workspace can be recovered", async () => { const base = store({namespace: crypto.randomUUID()}); await putFile(base, "…` | `toolbox-builtins` | assert, currentSig, createSnapshot, restoreSnapshot, allManifests, putFile +3 | uses: allManifests, createSnapshot, putFile, quota, readAll, restoreSnapshot, store |
 | `test: stale restore confirmation does not create backup or modify files` | effect (async) | 50–60 | 692 | `Deno.test("stale restore confirmation does not create backup or modify files", async () => { const s = store({namespace: crypto.randomUUID()}); await putFile(s, "a.txt", new TextE…` | `toolbox-builtins` | assert, createSnapshot, restoreSnapshot, allManifests, putFile, readAll +1 | uses: allManifests, createSnapshot, putFile, readAll, restoreSnapshot, store |
@@ -65,15 +65,15 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 
 ### `tests/workspace_read_loop_test.ts` (7 tests)
 
-Covers: `workspace-vfs`, `workspace-studio`, `chat-completions`, `dashboard-shell`, `shared-contracts`, `persistence`
+Covers: `workspace-vfs`, `workspace-studio`, `chat-completions`, `tool-plane-core`
 
 - L25 `full reads concatenate exact bytes and share one in-flight sequence` → `workspace-vfs`, `workspace-studio`, `chat-completions`
 - L37 `truncated or non-advancing pages fail once instead of repeating the first page` → `workspace-vfs`, `workspace-studio`, `chat-completions`
-- L45 `overlapping preview consumers reuse batched first pages and do not refetch unchanged cached files` → `workspace-vfs`, `chat-completions`, `dashboard-shell`
-- L54 `failed preview reads are not automatically retried until version changes or explicit reload` → `chat-completions`, `workspace-vfs`, `shared-contracts`
-- L64 `file changed during read retries fresh; persistent change and session change still abort` → `workspace-vfs`, `persistence`, `workspace-studio`
-- L78 `binary files and empty files complete without line or base64 concatenation damage` → `workspace-vfs`, `workspace-studio`, `chat-completions`
-- L85 `20 full byte reads preserve the UTF-8 BOM instead of silently dropping it` → `workspace-vfs`, `workspace-studio`, `chat-completions`
+- L45 `overlapping preview consumers reuse batched first pages and do not refetch unchanged cached files` → `workspace-vfs`, `chat-completions`, `tool-plane-core`
+- L54 `failed preview reads are not automatically retried until version changes or explicit reload` → `chat-completions`, `tool-plane-core`, `workspace-vfs`
+- L64 `file hash changes and session changes abort reads without caching stale content` → `workspace-vfs`, `workspace-studio`, `chat-completions`
+- L72 `binary files and empty files complete without line or base64 concatenation damage` → `workspace-vfs`, `workspace-studio`, `chat-completions`
+- L79 `20 full byte reads preserve the UTF-8 BOM instead of silently dropping it` → `workspace-vfs`, `workspace-studio`, `chat-completions`
 
 ### `tests/workspace_replace_test.ts` (5 tests)
 

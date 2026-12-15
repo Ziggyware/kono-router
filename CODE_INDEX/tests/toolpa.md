@@ -32,7 +32,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 ### `tests/tool_parallel_test.ts` (7 tests)
 
-Covers: `tool-plane-core`, `speciation`, `chat-completions`, `agent-loop`, `workspace-studio`
+Covers: `tool-plane-core`, `speciation`, `chat-completions`, `agent-loop`, `workspace-studio`, `dashboard-shell`
 
 - L27 `parallelizable calls overlap; results keep call order` → `tool-plane-core`, `speciation`, `chat-completions`
 - L57 `serial call is a barrier: nothing overlaps it, order preserved` → `tool-plane-core`, `speciation`, `chat-completions`
@@ -40,4 +40,4 @@ Covers: `tool-plane-core`, `speciation`, `chat-completions`, `agent-loop`, `work
 - L94 `one parallel call failing does not cancel its batch-mates` → `tool-plane-core`, `speciation`, `chat-completions`
 - L114 `KONO_TOOL_PARALLEL_MAX caps concurrency` → `tool-plane-core`, `speciation`, `chat-completions`
 - L128 `marking: read-only built-ins parallelizable, mutating/dynamic not` → `tool-plane-core`, `speciation`, `agent-loop`
-- L151 `[ui] work label names parallel segments; call label carries parallel ×N` → `chat-completions`, `tool-plane-core`, `workspace-studio`
+- L151 `[ui] work label names parallel segments; call label carries parallel ×N` → `tool-plane-core`, `workspace-studio`, `dashboard-shell`

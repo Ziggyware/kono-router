@@ -51,6 +51,6 @@ export function registerProviderScoreboard() {
       arena: arenaStatus(now),
       total_tuples: catalog.size,
       rows,
-    }, 200, { "Cache-Control": "private, max-age=30, must-revalidate" });
+    }, 200, { "Cache-Control": "no-store" });
   });
 }

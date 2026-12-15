@@ -9,12 +9,12 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 10 files.
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
 | `routes/chat/sampling.ts` | 3071 | 65 | 4 | `chat-completions` | Sampling bounds live in the single policy module (engine/sampling.ts); Exports: `buildCompletionOptions, normalizeLogitBias, normalizeReasoningConfig, normalizeStopSequences, optionalSamplingNumber` |
-| `routes/chat/setup-ranking.ts` | 2036 | 45 | 1 | `chat-completions` | — Exports: `reorderRankedCandidates` |
-| `routes/chat/setup.ts` | 28301 | 474 | 1 | `chat-completions` | — Exports: `ChatSetup, prepareChatSetup` |
+| `routes/chat/setup-ranking.ts` | 1753 | 41 | 1 | `chat-completions` | — Exports: `reorderRankedCandidates` |
+| `routes/chat/setup.ts` | 23974 | 416 | 1 | `chat-completions` | — Exports: `ChatSetup, prepareChatSetup` |
 | `routes/chat/specific.ts` | 2837 | 47 | 1 | `chat-completions` | Preferred endpoint tier. A snapshot never mixes configured keys with catalog hosts. Exports: `preferredDispatch` |
-| `routes/chat/state.ts` | 6172 | 148 | 2 | `chat-completions` | Mutable request-scoped state shared across chat setup, buffered and SSE stages. Exports: `ChatRequestError, ChatRequestState, RoutingStatus, RunState, RunStateInput, deriveRunState, isRetrying` |
-| `routes/chat/stream-attempt.ts` | 5366 | 164 | 7 | `chat-completions` | Per-provider stream attempt telemetry for the live stream rows. Every hedged/failover attempt gets one row on screen: "${head8} ... Exports: `StreamAttemptEvent, StreamAttemptState, StreamAttemptTracker, drainStreamAttempts, hedgeAttemptPayload, nextAttemptId, startStreamAttempt` |
-| `routes/chat/stream-tools.ts` | 15405 | 313 | 2 | `chat-completions` | Streaming tool-round execution, extracted from routes/chat/stream.ts // (which sat 91 B under the 24 KB cohesive ceiling at base): cap the batch, // run the patch hold gate and the ask_user wait-for-human gate, execute // the router-owned calls, and either loop the turn (tool res Exports: `StreamToolRoundResult, runStreamToolRound` |
+| `routes/chat/state.ts` | 5900 | 141 | 2 | `chat-completions` | Mutable request-scoped state shared across chat setup, buffered and SSE stages. Exports: `ChatRequestState, RoutingStatus, RunState, RunStateInput, deriveRunState, isRetrying` |
+| `routes/chat/stream-attempt.ts` | 5196 | 160 | 7 | `chat-completions` | Per-provider stream attempt telemetry for the live stream rows. Every hedged/failover attempt gets one row on screen: "${head8} ... Exports: `StreamAttemptEvent, StreamAttemptState, StreamAttemptTracker, drainStreamAttempts, hedgeAttemptPayload, nextAttemptId, startStreamAttempt` |
+| `routes/chat/stream-tools.ts` | 14058 | 286 | 2 | `chat-completions` | Streaming tool-round execution, extracted from routes/chat/stream.ts // (which sat 91 B under the 24 KB cohesive ceiling at base): cap the batch, // run the patch hold gate and the ask_user wait-for-human gate, execute // the router-owned calls, and either loop the turn (tool res Exports: `StreamToolRoundResult, runStreamToolRound` |
 | `routes/chat/stream.ts` | 23948 | 469 | 1 | `chat-completions` | SSE (stream=true) chat generator: trace frame, quiet tool-round draining, anti-pause continuations, verification, graded learning and [DONE]. Exports: `streamChatSse` |
 | `routes/protocols/shared.ts` | 8921 | 169 | 11 | `agent-protocols` | Agent protocol adapters (MCP / A2A / OpenAI Responses) — see routes/protocols/*.ts. Exports: `Ctx, DAY_MS, Json, RESPONSE_KEY, TASK_KEY, TERMINAL_STATES, authGate, handleAgentCard`… |
 | `routes/specific-endpoints.ts` | 3698 | 56 | 3 | — | Secret-writing admin route: stricter than legacy admin auth when unset. Exports: `registerSpecificEndpoints` |
@@ -25,23 +25,23 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 10 files.
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `normalizeStopSequences` | function (exp) | 11–16 | 365 | `normalizeStopSequences(raw: unknown): string[] \| undefined` | `chat-completions` | r.value | ← buildCompletionOptions · uses: value |
+| `normalizeStopSequences` | function (exp) | 11–16 | 365 | `normalizeStopSequences(raw: unknown): string[] \| undefined` | `chat-completions` | — | ← buildCompletionOptions · uses: ?value |
 | `normalizeReasoningConfig` | function (exp) | 18–23 | 257 | `normalizeReasoningConfig(raw: unknown): Json \| undefined` | `chat-completions` | — | ← buildCompletionOptions |
 | `normalizeLogitBias` | function (exp) | 25–33 | 483 | `normalizeLogitBias(raw: unknown): Record<string, number> \| undefined` | `chat-completions` | — | ← buildCompletionOptions · uses: ?clampNum |
-| `buildCompletionOptions` | function (exp) | 35–64 | 1480 | `buildCompletionOptions(body: Json, artifactBudget: number \| undefined, hasTools: boolean, declaredTools: unknown[]): CompletionOptions` | `chat-completions`, `routing-mesh`, `learning-kernel` | optionalSamplingNumber, normalizeLogitBias, normalizeReasoningConfig, normalizeStopSequences | ← prepareChatSetup (routes/chat/setup.ts), test: sampling policy: buildCompletionOptions reads the policy, not its own bounds (tests/sampling_policy_test.ts) · uses: optionalSamplingNumber |
+| `buildCompletionOptions` | function (exp) | 35–64 | 1480 | `buildCompletionOptions(body: Json, artifactBudget: number \| undefined, hasTools: boolean, declaredTools: unknown[]): CompletionOptions` | `chat-completions`, `learning-kernel`, `routing-mesh` | optionalSamplingNumber, normalizeLogitBias, normalizeReasoningConfig, normalizeStopSequences | ← prepareChatSetup (routes/chat/setup.ts), test: sampling policy: buildCompletionOptions reads the policy, not its own bounds (tests/sampling_policy_test.ts) · uses: optionalSamplingNumber |
 
-### `routes/chat/setup-ranking.ts` (2.0 KB, 45 lines)
-
-| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
-| --- | --- | --- | ---: | --- | --- | --- | --- |
-| `reorderRankedCandidates` | function (exp) | 12–44 | 1568 | `reorderRankedCandidates(ranked: ScoredCandidate[], reqModelLower: string, keyAccess: Set<string> = new Set()): { ranked: ScoredCandidate[]; nearMatches: number }` | `chat-completions`, `routing-mesh`, `tool-plane-core` | modelSimilarity | ← prepareChatSetup (routes/chat/setup.ts) · uses: ?a, ?b, ?cand, ?id, modelSimilarity, ?x |
-
-### `routes/chat/setup.ts` (27.6 KB, 474 lines)
+### `routes/chat/setup-ranking.ts` (1.7 KB, 41 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `prepareChatSetup` | function (exp async) | 41–471 | 25337 | `async prepareChatSetup(c: Context, root: Span, state: ChatRequestState)` | `chat-completions`, `tool-plane-core`, `routing-mesh` | preflightSpecialistMs, isAdminContext, normalizeMessages, toolCaps, shouldRequireInitialTool, keyAccessProviderIds +58 | ← POST /v1/chat/completions (routes/chat.ts), registerChat (routes/chat.ts) · uses: ARM_CELLS, ChatRequestError, DEFAULT_MODEL_ID, DEFAULT_STRATEGY_ARMS, DEFAULT_TEMPERATURE, DelegationError, L1_CACHE, LESSONS |
-| `ChatSetup` | type (exp) | 473–473 | 69 | `type ChatSetup = Awaited<ReturnType<typeof prepareChatSetup>>` | `chat-completions` | — | — |
+| `reorderRankedCandidates` | function (exp) | 12–40 | 1285 | `reorderRankedCandidates(ranked: ScoredCandidate[], reqModelLower: string): { ranked: ScoredCandidate[]; nearMatches: number }` | `chat-completions`, `routing-mesh`, `tool-plane-core` | modelSimilarity | ← prepareChatSetup (routes/chat/setup.ts) · uses: ?a, ?b, ?cand, ?id, modelSimilarity, ?x |
+
+### `routes/chat/setup.ts` (23.4 KB, 416 lines)
+
+| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
+| --- | --- | --- | ---: | --- | --- | --- | --- |
+| `prepareChatSetup` | function (exp async) | 40–413 | 21093 | `async prepareChatSetup(c: Context, root: Span, state: ChatRequestState)` | `chat-completions`, `tool-plane-core`, `learning-kernel` | preflightSpecialistMs, isAdminContext, normalizeMessages, toolCaps, shouldRequireInitialTool, contextualPosterior +56 | ← POST /v1/chat/completions (routes/chat.ts), registerChat (routes/chat.ts) · uses: ARM_CELLS, DEFAULT_MODEL_ID, DEFAULT_STRATEGY_ARMS, DEFAULT_TEMPERATURE, DelegationError, L1_CACHE, LESSONS, PROMPT_VARIANTS |
+| `ChatSetup` | type (exp) | 415–415 | 69 | `type ChatSetup = Awaited<ReturnType<typeof prepareChatSetup>>` | `chat-completions` | — | — |
 
 ### `routes/chat/specific.ts` (2.8 KB, 47 lines)
 
@@ -49,48 +49,47 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 10 files.
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `preferredDispatch` | function (exp) | 12–46 | 2093 | `preferredDispatch(policy:SpecificPolicy, existing:()=>Promise<Dispatched>, mode:RoutingMode, messages:Array<{role:string;content:unknown}>, options:CompletionOptions, signal:Abort…` | `chat-completions`, `routing-mesh`, `upstream-dispatch` | specificAttemptMs, classifyFailure, shapeFromDeltas, openUpstream, syntheticRecord, scoreRecord +3 | ← prepareChatSetup (routes/chat/setup.ts), test: disabled preference never calls specific endpoints and cancellation never falls back (tests/specific_endpoints_test.ts), test: specific tier tries pairs in order, falls back only after all fail, and never leaks keys (tests/specific_endpoints_test.ts) · uses: buildOptionalParams, classifyFailure, ?control, ?entry, openUpstream, scoreRecord, shapeFromDeltas, specificAttemptMs |
 
-### `routes/chat/state.ts` (6.0 KB, 148 lines)
+### `routes/chat/state.ts` (5.8 KB, 141 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `ChatRequestError` | class (exp) | 4–8 | 192 | `class ChatRequestError extends Error` | `chat-completions` | — | — |
-| `RoutingStatus` | interface (exp) | 15–28 | 443 | `interface RoutingStatus` | `chat-completions` | — | — |
-| `RunState` | type (exp) | 39–49 | 195 | `type RunState = \| "routing" \| "waiting_upstream" \| "streaming" \| "stalled" \| "retrying" \| "running_tools" \| "awaiting_patch" \| "awaiting_an…` | `chat-completions` | — | — |
-| `RunStateInput` | interface (exp) | 51–60 | 349 | `interface RunStateInput` | `chat-completions` | — | — |
-| `isRetrying` | function (exp) | 65–71 | 261 | `isRetrying(r: RoutingStatus \| undefined, now: number): boolean` | `chat-completions` | — | ← deriveRunState |
-| `deriveRunState` | function (exp) | 73–92 | 1013 | `deriveRunState(input: RunStateInput): RunState` | `chat-completions` | isRetrying | ← POST /v1/chat/completions (routes/chat.ts), registerChat (routes/chat.ts), streamChatSse (routes/chat/stream.ts), test: run state: a fresh bench-reset retry is retrying; a stale one is not (tests/chat_run_state_test.ts) +9 |
-| `ChatRequestState` | interface (exp) | 94–147 | 2486 | `interface ChatRequestState` | `chat-completions` | — | — |
+| `RoutingStatus` | interface (exp) | 8–21 | 443 | `interface RoutingStatus` | `chat-completions` | — | — |
+| `RunState` | type (exp) | 32–42 | 195 | `type RunState = \| "routing" \| "waiting_upstream" \| "streaming" \| "stalled" \| "retrying" \| "running_tools" \| "awaiting_patch" \| "awaiting_an…` | `chat-completions` | — | — |
+| `RunStateInput` | interface (exp) | 44–53 | 349 | `interface RunStateInput` | `chat-completions` | — | — |
+| `isRetrying` | function (exp) | 58–64 | 261 | `isRetrying(r: RoutingStatus \| undefined, now: number): boolean` | `chat-completions` | — | ← deriveRunState |
+| `deriveRunState` | function (exp) | 66–85 | 1013 | `deriveRunState(input: RunStateInput): RunState` | `chat-completions` | isRetrying | ← POST /v1/chat/completions (routes/chat.ts), registerChat (routes/chat.ts), streamChatSse (routes/chat/stream.ts), test: run state: a fresh bench-reset retry is retrying; a stale one is not (tests/chat_run_state_test.ts) +9 |
+| `ChatRequestState` | interface (exp) | 87–140 | 2486 | `interface ChatRequestState` | `chat-completions` | — | — |
 
-### `routes/chat/stream-attempt.ts` (5.2 KB, 164 lines)
+### `routes/chat/stream-attempt.ts` (5.1 KB, 160 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `StreamAttemptState` | type (exp) | 17–24 | 129 | `type StreamAttemptState = \| "running" \| "streaming" \| "winner" \| "complete" \| "failed" \| "lost" \| "aborted"` | `chat-completions` | — | — |
-| `StreamAttemptEvent` | interface (exp) | 26–49 | 809 | `interface StreamAttemptEvent` | `chat-completions` | — | — |
-| `attemptSeq` | let | 51–51 | 14 | `attemptSeq = 0` | `chat-completions` | — | — |
-| `nextAttemptId` | function (exp) | 53–56 | 110 | `nextAttemptId(tuple: string): string` | `chat-completions` | — | ← createChatDispatch (routes/chat/dispatch.ts), startStreamAttempt |
-| `StreamAttemptTracker` | class (exp) | 61–112 | 1525 | `class StreamAttemptTracker` | `chat-completions` | — | — |
-| `StreamAttemptTracker.observe` | method (exp) | 77–83 | 334 | `observe(text: string \| undefined \| null): void` | `chat-completions`, `workspace-vfs` | — | ← streamChatSse (routes/chat/stream.ts), test: tracker counts chars and keeps only first 8 / latest 24 (tests/chat_stream_rows_test.ts), editorAdornAttach (ui/editor-adorn.js), editorLineNumbers (ui/editor-adorn.js) +1 |
-| `StreamAttemptTracker.shouldEmit` | method (exp) | 87–93 | 266 | `shouldEmit(now = performance.now()): boolean` | `chat-completions` | — | ← streamChatSse (routes/chat/stream.ts), test: tracker counts chars and keeps only first 8 / latest 24 (tests/chat_stream_rows_test.ts) |
-| `StreamAttemptTracker.payload` | method (exp) | 95–111 | 460 | `payload(state: StreamAttemptState, kind?: string): StreamAttemptEvent` | `chat-completions` | — | ← computeFingerprint (code-index/build.ts), streamChatSse (routes/chat/stream.ts), test: tracker counts chars and keeps only first 8 / latest 24 (tests/chat_stream_rows_test.ts), restoreSnapshot (toolbox/files/checkpoint.ts) |
-| `hedgeAttemptPayload` | function (exp) | 117–142 | 600 | `hedgeAttemptPayload(input: { attemptId: string; provider: string; model: string; tuple: string; state: StreamAttemptState; round: number; descriptor: string; kind?: string; }): St…` | `chat-completions` | — | ← createChatDispatch (routes/chat/dispatch.ts) |
-| `drainStreamAttempts` | function (exp gen) | 145–151 | 272 | `*drainStreamAttempts(state: { streamAttemptEvents?: StreamAttemptEvent[] }, status: (payload: StreamAttemptEvent) => string): Generator<string>` | `chat-completions` | — | ← streamChatSse (routes/chat/stream.ts) |
-| `startStreamAttempt` | function (exp) | 154–163 | 434 | `startStreamAttempt(state: { streamAttemptIds?: Record<string, string>; streamDescriptor?: string }, cand: { tupleId: string; providerId: string; modelId: string }, round: number):…` | `chat-completions` | nextAttemptId | ← streamChatSse (routes/chat/stream.ts) |
+| `StreamAttemptEvent` | interface (exp) | 26–47 | 723 | `interface StreamAttemptEvent` | `chat-completions` | — | — |
+| `attemptSeq` | let | 49–49 | 14 | `attemptSeq = 0` | `chat-completions` | — | — |
+| `nextAttemptId` | function (exp) | 51–54 | 110 | `nextAttemptId(tuple: string): string` | `chat-completions` | — | ← createChatDispatch (routes/chat/dispatch.ts), startStreamAttempt |
+| `StreamAttemptTracker` | class (exp) | 59–109 | 1482 | `class StreamAttemptTracker` | `chat-completions` | — | — |
+| `StreamAttemptTracker.observe` | method (exp) | 75–81 | 334 | `observe(text: string \| undefined \| null): void` | `chat-completions`, `workspace-vfs` | — | ← streamChatSse (routes/chat/stream.ts), test: tracker counts chars and keeps only first 8 / latest 24 (tests/chat_stream_rows_test.ts), editorAdornAttach (ui/editor-adorn.js), editorLineNumbers (ui/editor-adorn.js) +1 |
+| `StreamAttemptTracker.shouldEmit` | method (exp) | 85–91 | 266 | `shouldEmit(now = performance.now()): boolean` | `chat-completions` | — | ← streamChatSse (routes/chat/stream.ts), test: tracker counts chars and keeps only first 8 / latest 24 (tests/chat_stream_rows_test.ts) |
+| `StreamAttemptTracker.payload` | method (exp) | 93–108 | 417 | `payload(state: StreamAttemptState, kind?: string): StreamAttemptEvent` | `chat-completions` | — | ← computeFingerprint (code-index/build.ts), streamChatSse (routes/chat/stream.ts), test: tracker counts chars and keeps only first 8 / latest 24 (tests/chat_stream_rows_test.ts), restoreSnapshot (toolbox/files/checkpoint.ts) |
+| `hedgeAttemptPayload` | function (exp) | 114–138 | 559 | `hedgeAttemptPayload(input: { attemptId: string; provider: string; model: string; tuple: string; state: StreamAttemptState; round: number; descriptor: string; kind?: string; }): St…` | `chat-completions` | — | ← createChatDispatch (routes/chat/dispatch.ts) |
+| `drainStreamAttempts` | function (exp gen) | 141–147 | 272 | `*drainStreamAttempts(state: { streamAttemptEvents?: StreamAttemptEvent[] }, status: (payload: StreamAttemptEvent) => string): Generator<string>` | `chat-completions` | — | ← streamChatSse (routes/chat/stream.ts) |
+| `startStreamAttempt` | function (exp) | 150–159 | 434 | `startStreamAttempt(state: { streamAttemptIds?: Record<string, string>; streamDescriptor?: string }, cand: { tupleId: string; providerId: string; modelId: string }, round: number):…` | `chat-completions` | nextAttemptId | ← streamChatSse (routes/chat/stream.ts) |
 
-### `routes/chat/stream-tools.ts` (15.0 KB, 313 lines)
+### `routes/chat/stream-tools.ts` (13.7 KB, 286 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `StreamToolRoundResult` | interface (exp) | 47–54 | 279 | `interface StreamToolRoundResult` | `chat-completions` | — | — |
-| `RoundCall` | type | 56–56 | 93 | `type RoundCall = { id: string; type: string; function: { name: string; arguments: string } }` | `chat-completions` | — | — |
-| `flat` | arrow | 57–61 | 132 | `flat = (call: RoundCall)` | `chat-completions` | — | — |
-| `runStreamToolRound` | function (exp async gen) | 63–312 | 12951 | `async *runStreamToolRound(opts: { late: RoundCall[]; toolRound: number; streamedText: string; reasoning?: string; first: boolean; readLoopStopped: boolean; state: ChatRequestState…` | `chat-completions`, `tool-plane-core`, `agent-loop` | patchDecisionMs, isAdminContext, toolCaps, askUserGateEnabled, isAskUserCall, mergeQuestionOutcome +17 | ← streamChatSse (routes/chat/stream.ts) · uses: askUserGateEnabled, capToolBatch, consumePatchProposal, declaredToolNames, executeOwnedToolCalls, isAdminContext, isAskUserCall, mergeGatedOutcome |
+| `StreamToolRoundResult` | interface (exp) | 45–52 | 279 | `interface StreamToolRoundResult` | `chat-completions` | — | — |
+| `RoundCall` | type | 54–54 | 93 | `type RoundCall = { id: string; type: string; function: { name: string; arguments: string } }` | `chat-completions` | — | — |
+| `flat` | arrow | 55–59 | 132 | `flat = (call: RoundCall)` | `chat-completions` | — | — |
+| `runStreamToolRound` | function (exp async gen) | 61–285 | 11649 | `async *runStreamToolRound(opts: { late: RoundCall[]; toolRound: number; streamedText: string; reasoning?: string; first: boolean; readLoopStopped: boolean; state: ChatRequestState…` | `chat-completions`, `tool-plane-core`, `agent-loop` | patchDecisionMs, isAdminContext, toolCaps, askUserGateEnabled, isAskUserCall, mergeQuestionOutcome +14 | ← streamChatSse (routes/chat/stream.ts) · uses: askUserGateEnabled, capToolBatch, declaredToolNames, executeOwnedToolCalls, isAdminContext, isAskUserCall, mergeGatedOutcome, mergeQuestionOutcome |
 
 ### `routes/chat/stream.ts` (23.4 KB, 469 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `streamChatSse` | function (exp async gen) | 33–468 | 22103 | `async *streamChatSse(setup: ChatSetup, state: ChatRequestState, c: Context): AsyncGenerator<string>` | `chat-completions`, `learning-kernel`, `tool-plane-core` | classifyFailure, shouldExposeReasoning, unusableCompletionMessage, recordTupleFailure, recordTupleSuccess, detectStall +38 | ← POST /v1/chat/completions (routes/chat.ts), registerChat (routes/chat.ts), makeHarness (tests/chat_fastfail_followups_test.ts), makeHarness (tests/chat_fastfail_packet_c_test.ts) · uses: TurnUsageTracker, ?a, ?b, checkpointSseFrame, checkpointTurn, classifyFailure, degradedSse, deriveRunState |
+| `streamChatSse` | function (exp async gen) | 33–468 | 22103 | `async *streamChatSse(setup: ChatSetup, state: ChatRequestState, c: Context): AsyncGenerator<string>` | `chat-completions`, `learning-kernel`, `tool-plane-core` | classifyFailure, shouldExposeReasoning, unusableCompletionMessage, recordTupleFailure, recordTupleSuccess, detectStall +37 | ← POST /v1/chat/completions (routes/chat.ts), registerChat (routes/chat.ts), makeHarness (tests/chat_fastfail_followups_test.ts), makeHarness (tests/chat_fastfail_packet_c_test.ts) · uses: TurnUsageTracker, ?a, ?b, checkpointSseFrame, checkpointTurn, classifyFailure, degradedSse, deriveRunState |
 
 ### `routes/protocols/shared.ts` (8.7 KB, 169 lines)
 
@@ -103,12 +102,12 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 10 files.
 | `RESPONSE_KEY` | const (exp) | 13–13 | 33 | `RESPONSE_KEY = "kono_response_v1"` | `agent-protocols` | — | — |
 | `TERMINAL_STATES` | const (exp) | 14–14 | 62 | `TERMINAL_STATES = new Set(["completed", "failed", "canceled"])` | `agent-protocols`, `chat-completions` | — | ← a2aResubscribe (routes/protocols/a2a.ts), handleA2a (routes/protocols/a2a.ts) |
 | `JSON_HEADERS` | const | 15–15 | 53 | `JSON_HEADERS = { "Content-Type": "application/json" }` | `agent-protocols` | — | — |
-| `internalCall` | function (exp async) | 23–39 | 859 | `async internalCall(c: Ctx, path: string, body?: unknown, signal?: AbortSignal): Promise<Response>` | `agent-protocols`, `chat-completions`, `tool-plane-core` | Client.request, honoApp, req | ← runTask (routes/protocols/a2a.ts), handleMcp (routes/protocols/mcp.ts), handleResponses (routes/protocols/responses.ts), responsesStream (routes/protocols/responses.ts) · uses: honoApp |
+| `internalCall` | function (exp async) | 23–39 | 859 | `async internalCall(c: Ctx, path: string, body?: unknown, signal?: AbortSignal): Promise<Response>` | `agent-protocols`, `chat-completions`, `dashboard-shell` | honoApp, req | ← runTask (routes/protocols/a2a.ts), handleMcp (routes/protocols/mcp.ts), handleResponses (routes/protocols/responses.ts), responsesStream (routes/protocols/responses.ts) · uses: honoApp |
 | `isDegraded` | function (exp) | 43–45 | 160 | `isDegraded(res: Response, body: Json \| null): boolean` | `agent-protocols`, `chat-completions` | headers | ← runTask (routes/protocols/a2a.ts), handleResponses (routes/protocols/responses.ts) |
 | `timingSafeEqual` | function | 48–55 | 304 | `timingSafeEqual(a: string, b: string): boolean` | `agent-protocols` | — | ← authGate |
 | `authGate` | function (exp) | 67–79 | 663 | `authGate(c: Ctx): Response \| null` | `agent-protocols`, `chat-completions`, `dashboard-shell` | isDelegationTokenFormat, verifyDelegationMacSync, timingSafeEqual, req | ← handleA2a (routes/protocols/a2a.ts), handleMcp (routes/protocols/mcp.ts) · uses: isDelegationTokenFormat, verifyDelegationMacSync |
 | `shaHex` | function (async) | 81–84 | 233 | `async shaHex(src: string): Promise<string>` | `agent-protocols`, `chat-completions` | — | ← ownerKey · uses: ?b |
-| `ownerKey` | function (exp async) | 95–113 | 1167 | `async ownerKey(c: Ctx): Promise<string>` | `agent-protocols`, `chat-completions`, `tool-plane-core` | isDelegationTokenFormat, parseDelegationToken, shaHex, req | ← POST /v1/chat/completions (routes/chat.ts), registerChat (routes/chat.ts), GET /v1/chat/runs/:id/questions (routes/chat/question-endpoints.ts), POST /v1/chat/runs/:id/question-answer (routes/chat/question-endpoints.ts) +16 · uses: isDelegationTokenFormat, parseDelegationToken |
+| `ownerKey` | function (exp async) | 95–113 | 1167 | `async ownerKey(c: Ctx): Promise<string>` | `agent-protocols`, `chat-completions`, `dashboard-shell` | isDelegationTokenFormat, parseDelegationToken, shaHex, req | ← POST /v1/chat/completions (routes/chat.ts), registerChat (routes/chat.ts), GET /v1/chat/runs/:id/questions (routes/chat/question-endpoints.ts), POST /v1/chat/runs/:id/question-answer (routes/chat/question-endpoints.ts) +16 · uses: isDelegationTokenFormat, parseDelegationToken |
 | `rpcOk` | function (exp) | 118–120 | 188 | `rpcOk(id: unknown, result: unknown): Response` | `agent-protocols` | — | ← a2aSend (routes/protocols/a2a.ts), handleA2a (routes/protocols/a2a.ts), handleMcp (routes/protocols/mcp.ts) |
 | `rpcErr` | function (exp) | 121–123 | 230 | `rpcErr(id: unknown, code: number, message: string, status = 200): Response` | `agent-protocols`, `chat-completions` | — | ← handleA2a (routes/protocols/a2a.ts), loadOwnedTask (routes/protocols/a2a.ts), prepareSend (routes/protocols/a2a.ts), handleMcp (routes/protocols/mcp.ts) +3 |
 | `parseRpc` | function (exp async) | 127–138 | 538 | `async parseRpc(c: Ctx): Promise<{ rpc: Json } \| { error: Response }>` | `agent-protocols`, `chat-completions` | rpcErr, Parser.parse | ← handleA2a (routes/protocols/a2a.ts), handleMcp (routes/protocols/mcp.ts) |
@@ -121,4 +120,4 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 10 files.
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `registerSpecificEndpoints` | function (exp) | 7–55 | 3254 | `registerSpecificEndpoints(app:Hono)` | `chat-completions`, `upstream-dispatch`, `tool-plane-core` | adminConfigured, verifyAdminCredential, warmAdminPassword, specificProbeMs, openUpstream, SpecificEndpointRegistry.configure +7 | ← test: model discovery route is admin-gated, JSON-only and never returns the key (tests/specific_endpoints_test.ts), test: specific admin route is disabled without a configured secret and denies mismatched credentials (tests/specific_endpoints_test.ts), test: strict specific-only chat uses validated pair without contacting catalog servers (SSE and buffered) (tests/specific_endpoints_test.ts) · uses: adminConfigured, ?c, ?control, ?entry, ?error, fetchModelIds, ?listed, ?message |
 | `GET /v1/admin/specific-endpoints` | route | 17–17 | 75 | `app.get('/v1/admin/specific-endpoints', …)` | — | SpecificEndpointRegistry.view, specificEndpoints | uses: specificEndpoints |
-| `POST /v1/admin/specific-endpoints/models` | route (async) | 19–31 | 856 | `app.post('/v1/admin/specific-endpoints/models', …)` | `chat-completions`, `dashboard-shell`, `tool-plane-core` | fetchModelIds, validateModelsInput, req | uses: fetchModelIds, validateModelsInput |
+| `POST /v1/admin/specific-endpoints/models` | route (async) | 19–31 | 856 | `app.post('/v1/admin/specific-endpoints/models', …)` | `dashboard-shell`, `chat-completions`, `tool-plane-core` | fetchModelIds, validateModelsInput, req | uses: fetchModelIds, validateModelsInput |

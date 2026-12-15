@@ -124,10 +124,26 @@ async function wsExecMany(calls, { settled = false } = {}) {
     wsExecStats.calls += chunk.length;
     wsExecStats.requests++;
     if (chunk.length > 1) wsExecStats.batched += chunk.length;
-    const d = await req("/v1/tools/execute", {
-      method: "POST", admin: true,
-      body: { calls: chunk.map((c) => ({ name: c.name, arguments: c.args ?? c.arguments })) },
-    });
+    // Read-only chunks retry transient gateway failures like wsExec;
+    // any mutating call disables retry (outcome would be unknown).
+    const readOnly = chunk.every((c) => WS_EXEC_DEDUPE.has(c.name));
+    let d;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        d = await req("/v1/tools/execute", {
+          method: "POST", admin: true,
+          body: { calls: chunk.map((c) => ({ name: c.name, arguments: c.args ?? c.arguments })) },
+        });
+        break;
+      } catch (e) {
+        const transient = [408, 425, 429, 502, 503, 504].includes(e?.status) ||
+          ["host-restart", "rate-limit", "network", "html"].includes(e?.kind) || e?.breakerOpen;
+        if (!readOnly || !transient || attempt >= 4) throw e;
+        const floor = e?.retryAfterSec ? Math.min(60000, e.retryAfterSec * 1000) : 0;
+        await new Promise((r) => setTimeout(r, Math.max(floor, [500, 1500, 4000, 10000][attempt])));
+        wsExecLastAt = Date.now();
+      }
+    }
     chunk.forEach((c, j) => {
       const r = d.results?.[j] ?? {};
       if (settled) out.push(r.ok ? { ok: true, result: r.result } : { ok: false, error: new Error(r.error || r.code || (c.name + " failed")) });

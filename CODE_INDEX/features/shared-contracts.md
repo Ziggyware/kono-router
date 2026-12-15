@@ -14,18 +14,18 @@ Canonical interfaces/types, runtime constants and breaker/cache maps, stale-whil
   - `hydrate.ts` — primary module
   - `types.ts` — primary module
   - `catalog-sync.ts` — primary module
-- **Functions & symbols (118) by file:**
+- **Functions & symbols (116) by file:**
   - `engine/operational-settings.ts`: `operationalNumber` (L14–20)
   - `hydrate.ts`: `hydrateL1Cache` (L19–24), `hydrateToolSkills` (L76–81), `hydrateLearning` (L124–129), `hydrateForgedTools` (L185–194), `learningKappa` (L133–141), `hydrateImageBlocks` (L198–203), `refreshL1Cache` (L26–51), `refreshToolSkills` (L57–74), `refreshLearning` (L89–122), `refreshForgedTools` (L147–183), `l1LastHydrated` (L15–15), `toolSkillsHydratedAt` (L53–53), `learnHydratedAt` (L83–83), `learnHydratedOnce` (L85–85), `forgedHydratedAt` (L143–143), `imageBlockHydrated` (L196–196), `l1Refresh` (L17–17), `toolSkillRefresh` (L55–55), `learnRefresh` (L87–87), `kappaCache` (L131–131), `forgedRefresh` (L145–145)
   - `tool-plane/helpers.ts`: `Lru.clear` (L36–38)
   - `catalog-sync.ts`: `ensureCatalogSynced` (L22–39), `startBackgroundCatalogSync` (L8–20), `lastSyncCheckMemory` (L5–5), `catalogSyncInFlight` (L6–6)
-  - `routes/tools.ts`: `GET /v1/tools` (L77–135), `POST /v1/tools/execute` (L192–286), `GET /v1/tools/disabled` (L375–408)
+  - `routes/tools.ts`: `GET /v1/tools` (L75–133), `POST /v1/tools/execute` (L170–264), `GET /v1/tools/disabled` (L353–386)
+  - `toolbox/testing/probe.ts`: `waitForRuntimeReport` (L36–68), `requestProbe` (L16–20), `takeProbe` (L23–29)
   - `routes/chat-learning.ts`: `loadStrategyArms` (L17–20), `saveDecision` (L51–70)
-  - `engine/providers/candidates.ts`: `getRankedCandidates` (L31–71), `runResurrectionProbe` (L272–324), `endpointCoverage` (L163–205)
-  - `routes/tool-source.ts`: `GET /v1/tools/:name/source` (L25–74), `PUT /v1/tools/:name/source` (L76–119)
-  - `engine/learning.ts`: `resetBenchedEndpoints` (L356–373)
+  - `engine/providers/candidates.ts`: `getRankedCandidates` (L30–68), `runResurrectionProbe` (L265–317), `endpointCoverage` (L156–198)
+  - `engine/learning.ts`: `resetBenchedEndpoints` (L355–372)
+  - `toolbox/store.ts`: `systemStore` (L214–216)
   - `util.ts`: `toolPlaneEnabled` (L223–225), `armCellKey` (L17–17)
-  - `toolbox/store.ts`: `systemStore` (L286–288)
   - `engine/providers/sync.ts`: `runCatalogSyncBody` (L190–225)
   - `routes/provider-scoreboard.ts`: `registerProviderScoreboard` (L14–56), `GET /v1/providers/scoreboard` (L15–55)
   - `host/intake.ts`: `hostModeBudget` (L52–52), `mergeLimits` (L247–266)
@@ -35,32 +35,27 @@ Canonical interfaces/types, runtime constants and breaker/cache maps, stale-whil
   - `toolbox/files/checkpoint.ts`: `createSnapshot` (L22–48)
   - `toolbox/skills.ts`: `recordSkillObservations` (L11–19)
   - `toolbox/testing/cases.ts`: `runnerHeartbeatFresh` (L25–28)
-  - `toolbox/testing/probe.ts`: `requestProbe` (L16–20), `takeProbe` (L23–29), `waitForRuntimeReport` (L36–68)
-  - `state.ts`: `IMAGE_BLOCKED` (L278–278), `LEARNING_CELLS` (L214–214), `ARM_CELLS` (L217–217), `LESSONS` (L223–223)
+  - `state.ts`: `IMAGE_BLOCKED` (L242–242), `LEARNING_CELLS` (L178–178), `ARM_CELLS` (L181–181), `LESSONS` (L187–187)
   - `constants.ts`: `PROVIDER_BREAKER` (L41–41), `MODEL_LANES` (L5–12), `VIRTUAL_MODEL_IDS` (L13–13), `DEFAULT_MODEL_ID` (L14–14), `DEFAULT_AGENT_MODEL_ID` (L15–15), `DEFAULT_BUILDER_MODEL_ID` (L16–16), `DEFAULT_TEMPERATURE` (L17–17), `IMAGE_GENERATION_DEFAULTS` (L18–25), `FORGED_KINDS` (L27–27), `AsyncFunction` (L29–29), `encoder` (L31–31), `IP_BUCKETS` (L33–33), `MAX_BURST` (L35–35), `REFILL_PER_SEC` (L37–37), `perEndpointSyncGate` (L39–39), `VALID_ROLES` (L43–43), `IMAGE_CATALOG` (L45–45), `IMAGE_STATS` (L47–47), `IMAGE_KV_PREFIX` (L49–49), `IMAGE_MODEL_RE` (L51–51), `isImageModelId` (L53–55), `TOOL_SKILL_PREFIX` (L57–57), `LEARN_CELL_PREFIX` (L59–59), `LEARN_ARM_CELL_PREFIX` (L61–61), `LESSON_PREFIX` (L63–63), `LEARN_TTL_MS` (L65–65), `FORGED_TOOL_PREFIX` (L67–67), `FORGED_TTL_MS` (L69–69)
-  - `engine/mesh/status.ts`: `openAIImageBackends` (L196–212)
+  - `tool-plane/disabled.ts`: `isToolDisabled` (L126–128)
+  - `engine/mesh/status.ts`: `openAIImageBackends` (L167–183)
   - `engine/speciation/operators.ts`: `mutateWithModel` (L129–152)
   - `engine/speciation/store.ts`: `hydrateSpeciation` (L121–128)
   - `engine/tool-settings.ts`: `effectiveToolParameters` (L31–47)
-  - `routes/chat/tool-display.ts`: `toolRoundDisplay` (L7–30)
+  - `routes/chat/tool-display.ts`: `toolRoundDisplay` (L7–26)
   - `routes/protocols/a2a.ts`: `a2aResubscribe` (L207–250)
-  - `toolbox/embed-client.ts`: `remoteEmbed` (L284–330)
+  - `toolbox/vector.ts`: `remoteEmbed` (L18–37)
   - `toolbox/web/fetch.ts`: `httpFetch` (L83–182)
-  - `toolbox/web/search.ts`: `searchDDG` (L56–71), `searchDDGLite` (L73–85), `searchMojeek` (L87–99), `searchBing` (L117–127)
+  - `toolbox/web/search.ts`: `searchDDG` (L49–64), `searchDDGLite` (L66–78), `searchMojeek` (L80–92)
   - `types.ts`: `MeshModelRecord` (L4–56), `LearningCellRecord` (L58–62), `ArmCellRecord` (L64–67), `StoredDecision` (L69–75), `PendingDecision` (L77–91), `ForgedToolDef` (L93–110), `RoutingMode` (L112–112), `CompletionResult` (L114–125), `CompletionOptions` (L127–146), `ToolCallDelta` (L148–153), `Delta` (L155–164), `UpstreamStream` (L166–172), `ProviderSpec` (L174–190), `Json` (L192–192), `ServiceJsonEndpoint` (L194–207), `ServiceJsonRegistry` (L209–214), `ScoredCandidate` (L216–247), `RankOptions` (L249–261)
-- **Tests (15):**
+- **Tests (10):**
   - `tests/chat_tool_display_test.ts :: display truncates large results with explicit markers without truncating model messages`
-  - `tests/chat_tool_display_test.ts :: file tool results are never display-truncated`
   - `tests/chat_tool_display_test.ts :: tool display joins actual results by id, preserves errors and assistant messages`
   - `tests/chat_tool_rows_full_record_test.ts :: packet H: server display rows carry the round's thinking`
-  - `tests/db_batching_measure_test.ts :: measure: chunk publish/cleanup + reads, old loops vs batched`
   - `tests/deadline_authority_test.ts :: deadline authority: per-tool timeout reads the operational registry once`
-  - `tests/embed_discovery_test.ts :: embed discovery: explicit service URL found, used, status clean`
-  - `tests/embed_discovery_test.ts :: embed discovery: failure falls back (null) and cools down`
-  - `tests/embed_discovery_test.ts :: embed discovery: sibling hostname auto-found only with shared-key proof`
   - `tests/host_routing_test.ts :: dependency cycles are impossible: needs may only point backwards`
   - `tests/host_routing_test.ts :: tool args may only read earlier chunks`
   - `tests/learning_test.ts :: shrinkage beats unpooled estimation on sparse cells (known truth)`
   - `tests/modern_tool_settings_test.ts :: tool argument time defaults and ceilings are live, validated atomically and projected`
   - `tests/modern_tool_settings_test.ts :: tool output visibility and per-round budgets change live without mutating model results`
-  - `tests/workspace_read_loop_test.ts :: failed preview reads are not automatically retried until version changes or explicit reload`
+  - `tests/tool_usage_disable_loop_test.ts :: setToolDisabled rejects unknown tools`

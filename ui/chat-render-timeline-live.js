@@ -1,9 +1,9 @@
 // cohesive ceiling; loaded right after ui/chat-render-timeline.js.
 // ---- incremental timeline rendering (keyed nodes, in-place updates) ----
 function tlNodeKey(root) {
-  const btn = root.querySelector("[data-tl-key]");
-  if (btn) return btn.getAttribute("data-tl-key");
-  return root.getAttribute("data-tl-key");
+  // Root key wins: a work block's first keyed descendant is its
+  // tool-calls group, not the entry itself.
+  return root.getAttribute("data-tl-key") ?? root.querySelector("[data-tl-key]")?.getAttribute("data-tl-key");
 }
 function tlMarkSpan(btn) {
   if (!btn) return null;
@@ -116,8 +116,8 @@ function tlIndexNode(root, key, entry) {
     node.labelEl = node.btn ? node.btn.querySelector(".tl-lbl") : null;
     return node;
   }
-  node.btn = root.querySelector(".tl-row-btn, .tl-call-btn");
-  node.body = root.querySelector(".tl-body");
+  node.btn = null; // work block has no header row (thinking box removed)
+  node.body = [...root.children].find((c) => c.classList?.contains("tl-body")) ?? root.querySelector(".tl-body");
   node.labelEl = node.btn ? node.btn.querySelector(".tl-lbl") : null;
   node.durEl = node.btn ? node.btn.querySelector(".tl-dur") : null;
   node.proseEl = node.body ? node.body.querySelector("[data-tl-prose]") : null;
@@ -195,7 +195,7 @@ function tlUpdateRoundHeads(node, entry, ctx) {
   for (const round of rounds) {
     const key = String(round.round ?? "turn");
     const first = round.rows?.[0];
-    const data = first && ctx.cap !== 0 ? tlThinkingPanelData(first, ctx) : null;
+    const data = null; // thinking box removed: no thinking panel in chat
     const interimRaw = first?.interim;
     const interim = interimRaw && ctx.cap !== 0 && !(first?.thinking &&
       (first.thinking.includes(interimRaw.slice(0, 120)) || interimRaw.includes(first.thinking.slice(0, 120))))
@@ -452,14 +452,9 @@ function tlUpdateEntry(node, entry, m, ctx, isLast) {
     tlApplyOpen(node, m, node.key, ctx.live && isLast);
     return;
   }
-  // Thinking block: header says "thinking"; tool calls live in their
-  // own expanded group under the thinking text.
+  // Work block (thinking box removed): interim prose + tool-calls group.
   const rows = entry.rows ?? [];
-  if (node.labelEl && node.labelEl.textContent !== "thinking") node.labelEl.textContent = "thinking";
-  const totalMs = rows.reduce((s, r) => s + (Number.isFinite(r.ms) && r.ms > 0 ? r.ms : 0), 0);
-  const durText = tlSeconds(totalMs);
-  if (node.durEl && node.durEl.textContent !== durText) node.durEl.textContent = durText;
-  if (node.btn) node.btn.classList.toggle("tl-running", ctx.live && rows.some((r) => r.running || r.pending));
+  if (node.groupBtn) node.groupBtn.classList.toggle("tl-running", ctx.live && rows.some((r) => r.running || r.pending));
   tlUpdateWorkThinking(node, entry, ctx);
   tlUpdateInterim(node, entry, ctx);
   // Tool-calls group: created when the first call lands, starts
@@ -497,7 +492,6 @@ function tlUpdateEntry(node, entry, m, ctx, isLast) {
   for (const [callKey, callNode] of [...node.calls]) {
     if (!seenCalls.has(callKey)) { callNode.root.remove(); node.calls.delete(callKey); }
   }
-  tlApplyOpen(node, m, node.key, ctx.live && isLast);
 }
 /** Incremental timeline paint. Entries are keyed (work / prose:<index> /
  *  tasks:<messageIndex> / question:<toolCallId> / call:<key>); nodes are

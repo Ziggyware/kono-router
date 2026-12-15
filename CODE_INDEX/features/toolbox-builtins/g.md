@@ -4,7 +4,6 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`toolbox-builtins.md`](../toolbox-builtins.md).
 
-- **Functions & symbols (9) by file:**
-  - `toolbox/testing/gate.ts`: `buildGate` (L39–222), `GateVerdict` (L13–13), `GateOptions` (L14–30)
-  - `toolbox/gitignore.ts`: `isGitignored` (L69–94), `loadGitignoreRules` (L107–118), `gitignoreRulesFrom` (L98–104), `GitignoreRule` (L8–15), `globToRegex` (L17–44), `parseGitignore` (L46–65)
+- **Functions & symbols (3) by file:**
+  - `toolbox/testing/gate.ts`: `buildGate` (L30–128), `GateVerdict` (L10–10), `GateOptions` (L11–21)
 - **Tests (0):**

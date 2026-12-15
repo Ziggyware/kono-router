@@ -4,36 +4,24 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (110) by file:**
+- **Functions & symbols (87) by file:**
   - `trace.ts`: `sessionHash` (L145–159), `startTrace` (L168–180)
   - `ui/task-modes-components.js`: `loadComponentMap` (L204–224), `renderComponentSection` (L280–338), `initComponentModes` (L354–383), `getComponentMapSync` (L194–202), `toggleComponentMode` (L340–352), `clearComponentModes` (L169–174), `currentDetectionInput` (L262–269), `readComponentModes` (L153–158), `setComponentModes` (L160–167), `detectActiveComponent` (L133–146), `selectedComponentId` (L275–278), `componentTitle` (L148–151), `toolCallPaths` (L123–131), `effectiveModesForTurn` (L180–187)
-  - `ui/tools-speciation.js`: `spEnsureShell` (L7–46), `loadSpeciation` (L56–95), `spEvolve` (L225–234), `spPin` (L236–243), `spPromote` (L245–256), `spRetire` (L258–266), `spRenderLineage` (L116–214), `spRenderKpis` (L97–114), `spGate` (L48–54), `spRenderCycles` (L216–223)
-  - `ui/tools.js`: `loadTools` (L68–85), `renderTools` (L129–164), `tpRun` (L166–199), `tpSaveDefaults` (L201–215), `tpClearDefaults` (L216–226), `renderToolSettings` (L230–238), `tpToggle` (L251–263), `enter.tools` (L375–375), `tpAdminStatus` (L295–311), `tpDetail` (L101–127), `tpVisible` (L90–99)
-  - `ui/traces-detail.js`: `toggleLive` (L345–355), `openTrace` (L356–372), `renderTraces` (L137–154), `trRenderRowInspector` (L200–260), `loadTraces` (L332–344), `enter.traces` (L434–434), `renderWaterfall` (L305–331), `trEnsureDetail` (L187–194), `trRenderList` (L106–136), `trGroupHtml` (L27–32), `trTurnHtml` (L33–38), `trRowWrapHtml` (L39–42), `trToggleRow` (L277–289), `trPatchRows` (L155–185), `trScopeTraces` (L261–269), `trRerenderOpenInspectors` (L270–272)
-  - `ui/task-modes.js`: `initTaskModes` (L412–423), `setModes` (L391–395), `renderModePicker` (L360–389), `syncShowMeToPreferences` (L347–358), `currentBehaviorSelections` (L329–336), `readSelectedModes` (L338–340), `deriveSettings` (L272–313), `overridesFromSelections` (L317–325), `toggleMode` (L397–410)
-  - `routes/chat/tool-display.ts`: `toolRoundDisplay` (L7–30)
-  - `ui/tools-source.js`: `tpEditWithChat` (L175–199), `tpSaveTool` (L126–151), `tpSourceHtml` (L10–29), `tpLoadSource` (L31–52), `tpWsWrite` (L84–90), `tpWsRead` (L91–97), `tpOpenWorkspace` (L152–161)
-  - `ui/thinking-markdown.js`: `codeBlockHtml` (L46–51), `extractStreamingFile` (L189–207), `thinkingHtml` (L155–159), `mdProseHtml` (L87–152), `codeRichHtml` (L54–58), `mdInlineHtml` (L64–86), `splitCodeFences` (L7–38), `hasCodeFence` (L59–59), `langForPath` (L39–45)
-  - `ui/traces-viz.js`: `renderTraceLatency` (L128–177), `tvSpanInspector` (L30–48), `renderTraceFlame` (L57–92)
+  - `ui/task-modes.js`: `renderModePicker` (L360–389), `setModes` (L391–395), `initTaskModes` (L412–423), `syncShowMeToPreferences` (L347–358), `deriveSettings` (L272–313), `readSelectedModes` (L338–340), `currentBehaviorSelections` (L329–336), `toggleMode` (L397–410), `overridesFromSelections` (L317–325), `normalizeModes` (L178–183)
+  - `ui/tools-speciation.js`: `spEnsureShell` (L7–46), `loadSpeciation` (L56–95), `spEvolve` (L225–234), `spPin` (L236–243), `spPromote` (L245–256), `spRetire` (L258–266), `spGate` (L48–54), `spRenderLineage` (L116–214), `spRenderKpis` (L97–114), `spRenderCycles` (L216–223)
+  - `ui/tools.js`: `tpRun` (L156–184), `tpToggle` (L186–198), `enter.tools` (L306–306), `tpAdminStatus` (L228–244), `tpDetail` (L99–121), `tpVisible` (L88–97)
+  - `ui/traces-detail.js`: `toggleLive` (L345–355), `openTrace` (L356–372), `trRenderRowInspector` (L200–260), `renderTraces` (L137–154), `loadTraces` (L332–344), `enter.traces` (L434–434), `renderWaterfall` (L305–331), `trEnsureDetail` (L187–194), `trRenderList` (L106–136), `trGroupHtml` (L27–32), `trToggleRow` (L277–289), `trTurnHtml` (L33–38), `trRowWrapHtml` (L39–42), `trScopeTraces` (L261–269), `trRerenderOpenInspectors` (L270–272), `trPatchRows` (L155–185)
+  - `routes/chat/tool-display.ts`: `toolRoundDisplay` (L7–26)
   - `routes/chat/turn-meta.ts`: `hasVerifierFor` (L21–24), `acceptanceChecks` (L10–12), `turnLogLine` (L31–49)
-  - `routes/tools.ts`: `registerToolsRoutes` (L72–426), `GET /v1/tools/:name/parameter-defaults` (L141–149), `POST /v1/tools/:name/parameter-defaults` (L151–176), `DELETE /v1/tools/:name/parameter-defaults` (L178–190), `GET /v1/tools` (L77–135), `POST /v1/tools/forge` (L290–301)
-  - `routes/tool-source.ts`: `registerToolSourceRoutes` (L12–121), `PUT /v1/tools/:name/source` (L76–119), `GET /v1/tools/:name/source` (L25–74)
   - `toolbox/team.ts`: `parseAgentReport` (L64–94)
+  - `ui/traces-viz.js`: `renderTraceLatency` (L128–177), `tvSpanInspector` (L30–48), `renderTraceFlame` (L57–92)
   - `ui/traces.js`: `upsert` (L18–26), `trRowHtml` (L354–357), `trParseJson` (L69–74), `trDescHtml` (L347–353), `rootOf` (L27–27), `trOpenGet` (L367–367), `trOpenSet` (L368–368), `traces` (L4–4)
   - `routes/chat/tool-names.ts`: `clientToolNamesFrom` (L4–10)
+  - `routes/tools.ts`: `registerToolsRoutes` (L71–404), `GET /v1/tools/:name/parameter-defaults` (L139–147), `POST /v1/tools/:name/parameter-defaults` (L149–158), `DELETE /v1/tools/:name/parameter-defaults` (L160–168), `GET /v1/tools` (L75–133), `POST /v1/tools/forge` (L268–279)
   - `toolbox/compute/time.ts`: `parseInstant` (L95–113)
   - `tools-text.ts`: `parseFunctionBody` (L431–438), `parseBarToolCalls` (L256–303), `textArgValue` (L307–313), `parseCallBody` (L411–427)
   - `engine/stall/turns.ts`: `nextStallTurn` (L52–70)
-- **Tests (95):**
-  - `tests/tech_stacks_workspace_test.ts :: check: broken stacks report errors; unchecked types named, never silent`
-  - `tests/tech_stacks_workspace_test.ts :: check: every stack checks clean (html/ts/tsx/react/vue/json+css imports/cjs/svg/md)`
-  - `tests/tech_stacks_workspace_test.ts :: preview modules: JSON/CSS/text/asset/CJS imports become real modules`
-  - `tests/timeouts_park_test.ts :: Patch decision timed out — rejected: impossible by default (park = 0)`
-  - `tests/timeouts_park_test.ts :: Patch decision timed out — rejected: wait parks until the human decides`
-  - `tests/timeouts_park_test.ts :: ask_user parks: no expiry by default, late answer still lands`
-  - `tests/timeouts_park_test.ts :: resume health gate: host-down/edge-429 waits do not burn the park window`
-  - `tests/timeouts_park_test.ts :: resume restores pending patch card exactly (fs_write new file +179, cut, resume, apply)`
-  - `tests/tool_defaults_settings_test.ts :: settings: Tools section + advanced collapse wiring present`
+- **Tests (82):**
   - `tests/tool_execution_hardening_test.ts :: argument salvage treats prototype-like keys as untrusted data`
   - `tests/tool_execution_hardening_test.ts :: native JSON arguments receive the same byte cap as serialized arguments`
   - `tests/tool_execution_hardening_test.ts :: non-finite runtime limits fall back to safe defaults`
@@ -48,7 +36,6 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/tool_object_string_test.ts :: JSON object strings decode at root, nested fields and array items across provider wrappers`
   - `tests/tool_object_string_test.ts :: file patch executes JSON-stringified edit objects instead of returning expected object got string`
   - `tests/tool_parallel_test.ts :: KONO_TOOL_PARALLEL_MAX caps concurrency`
-  - `tests/tool_parallel_test.ts :: [ui] work label names parallel segments; call label carries parallel ×N`
   - `tests/tool_parallel_test.ts :: one parallel call failing does not cancel its batch-mates`
   - `tests/tool_parallel_test.ts :: parallelizable calls overlap; results keep call order`
   - `tests/tool_parallel_test.ts :: serial call is a barrier: nothing overlaps it, order preserved`
@@ -76,10 +63,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/tool_plane_test.ts :: kono_preamble:false skips the tool preamble but retains the standing policy`
   - `tests/tool_plane_test.ts :: repaired tool arguments still execute and are attributed to the round`
   - `tests/tool_plane_test.ts :: the agent loop keeps going for several rounds and stops at the round cap`
-  - `tests/tool_source_test.ts :: every registered built-in tool has exact source in the tree`
   - `tests/tool_usage_disable_loop_test.ts :: disabled tool is absent from the auto set / preamble / class shaping`
-  - `tests/tool_usage_disable_loop_test.ts :: refreshDisabledTools hydrates the loop set from KV and drops re-enabled tools`
-  - `tests/tool_usage_disable_loop_test.ts :: setToolDisabled rejects unknown tools`
   - `tests/tool_usage_guard_test.ts :: a 40-call batch returns 40 results — never silently truncated`
   - `tests/tools_memory_test.ts :: rag: default collection, content-addressed indexing, retrieval and safe replacement`
   - `tests/tools_registry_test.ts :: registry: a coherent, wire-safe, agent-grade tool set`

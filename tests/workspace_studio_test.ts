@@ -160,6 +160,9 @@ Deno.test("studio DOM integrity: top-level kit element ids and SVG symbols all r
   const staticShellIds = ["wsp", "wsp-bar", "wsp-subbar", "wsp-body", "wsp-dock", "wsp-kit", "wsp-kit-q", "wsp-kit-x", "wsp-kit-body", "wsp-kit-out", "wsp-file-sheet", "wsp-file-sheet-title", "wsp-file-sheet-body", "ws-pill", "wsp-fq", "wsp-f-new", "wsp-f-dir", "wsp-f-toggle", "wsp-recent", "wsp-repl", "wsp-repl-in", "wsp-inspect-btn", "wsp-agent-chip", "wsp-save-top", "wsp-stat"];
   for (const id of staticShellIds) assert(ids.has(id), `required Studio shell #${id} missing from index.html`);
   assert(wiring.includes('$("#wsp-dock")'), "dock must be wired at load time");
+  assert(!ids.has("wsp-agent"), "removed Agent panel must not return to index.html");
+  assert(!html.includes("Message agent"), "removed Agent panel action must not return");
+  assert(!kitSrc.includes("kitAgentPanel") && !kitSrc.includes("agent-on"), "Agent tab must navigate to chat without replacing the workspace view");
   for (const m of kitSrc.matchAll(/\$\("#([A-Za-z0-9_-]+)"\)/g)) {
     assert(ids.has(m[1]) || dynamicIds.has(m[1]), `#${m[1]} referenced in workspace-kit.js exists neither in index.html nor in generated markup`);
   }

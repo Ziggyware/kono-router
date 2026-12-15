@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 TypeScript-AST symbol/route/feature extractor, classic-script load-order and SCC cycle analyser, local feature-hashing + BM25 hybrid embeddings, budgeted ≤4 KB LLM slice CLI and generated CODE_INDEX.md.
 
 - **Entry points:** `deno task index`, `deno task idx query <text>`, `deno task idx symbol <id>`
-- **Related features:** `workspace-studio`, `upstream-dispatch`, `chat-completions`, `tool-plane-core`, `agent-orchestration`
+- **Related features:** `chat-completions`, `workspace-studio`, `tool-plane-core`, `agent-orchestration`, `toolbox-builtins`
 - **Files (15):**
   - `code-index/build.ts` — primary module
   - `code-index/cli.ts` — primary module
@@ -27,7 +27,7 @@ TypeScript-AST symbol/route/feature extractor, classic-script load-order and SCC
   - `code-index/graph.ts` — primary module
   - `code-index/split-plan.ts` — primary module
 - **Functions & symbols (177) by file:**
-  - `code-index/cache.ts`: `loadEngineOnce` (L117–160), `loadEngine` (L101–115), `saveCache` (L25–38), `tryLoadCache` (L40–76), `lastEngineByRoot` (L85–85), `cacheStamp` (L88–99), `CachePayload` (L11–16), `sha256Hex` (L18–23), `LoadedEngine` (L78–83), `engineLoadsInFlight` (L86–86)
+  - `code-index/cache.ts`: `loadEngineOnce` (L117–153), `loadEngine` (L101–115), `saveCache` (L25–38), `tryLoadCache` (L40–76), `lastEngineByRoot` (L85–85), `cacheStamp` (L88–99), `CachePayload` (L11–16), `sha256Hex` (L18–23), `LoadedEngine` (L78–83), `engineLoadsInFlight` (L86–86)
   - `code-index/cli.ts`: `runCli` (L176–276), `renderSplitPlan` (L143–158), `emit` (L56–71), `featureBriefViaEmbeddings` (L160–174), `renderRoutes` (L122–127), `renderCycles` (L129–141), `writeShards` (L100–120), `listShardFiles` (L78–96), `parseArgs` (L35–54), `normalizeCommitLine` (L73–75), `ParsedArgs` (L29–33)
   - `code-index/embeddings.ts`: `docText` (L101–183), `hybridSearch` (L368–496), `buildEmbeddings` (L224–302), `docTermFreq` (L500–511), `lexicalTokens` (L69–90), `attachSource` (L517–538), `queryVector` (L322–331), `docIdOf` (L513–515), `hitFromDoc` (L333–366), `splitIdentifiers` (L29–36), `stemWordUncached` (L50–67), `tfCache` (L499–499), `dequantizeVectors` (L310–320), `stemWord` (L41–48), `RULE_KEYWORDS` (L15–15), `hash32` (L186–193), `l2` (L207–213), `quantizeVectors` (L304–308), `hash32Uncached` (L195–205), `testCaseMaps` (L16–16), `stringLits` (L92–99), `stemCache` (L40–40), `EmbeddingsIndex` (L215–222), `DIM` (L18–18), `QUANT_SCALE` (L21–21), `STOP` (L22–25), `WeightedToken` (L27–27), `hashCache` (L185–185)
   - `code-index/mcp.ts`: `callIndexTool` (L227–278), `startMcpServer` (L280–323), `str` (L82–82), `codeDependencies` (L91–139), `codeTests` (L141–189), `codeCycles` (L215–225), `codeAudit` (L191–213), `byteBudget` (L79–79), `integerArg` (L80–81), `resolveIndexedFile` (L84–89), `TOOLS` (L9–75), `JsonRpcRequest` (L77–77)
@@ -42,10 +42,11 @@ TypeScript-AST symbol/route/feature extractor, classic-script load-order and SCC
   - `code-index/graph.ts`: `buildGraph` (L80–273), `dedupePairs` (L275–279), `runtimeCycles` (L48–72), `isBuiltin` (L35–37), `resolveLocal` (L39–45), `BUILTINS` (L6–33), `GraphResult` (L74–78)
   - `code-index/types.ts`: `SymbolKind` (L3–5), `SymbolRecord` (L18–41), `FeatureFileRef` (L83–87), `FeatureRecord` (L89–99), `EmbeddingMeta` (L144–152), `FileRole` (L7–9), `SourceSpan` (L11–16), `ImportEdge` (L43–48), `FileRecord` (L50–73), `TestCaseRecord` (L75–81), `RouteRecord` (L101–110), `RepoStats` (L112–125), `CodeIndexData` (L127–142), `QueryHit` (L154–168)
   - `code-index/ast.ts`: `extractAst` (L132–509), `AstFileResult` (L10–15), `HTTP_METHODS` (L6–6), `TOOL_NAME_RE` (L7–7), `MAX_DOC` (L8–8), `byteTable` (L18–33), `cleanComment` (L35–45), `summarizeFile` (L47–56), `parseSections` (L58–87), `bindingNames` (L89–98), `oneLine` (L100–103), `signatureOf` (L105–130)
-- **Tests (21):**
+- **Tests (23):**
   - `tests/checkin_packet_g_test.ts :: checkin: branch union pre-flights overlaps, dedupes identical changes`
   - `tests/checkin_packet_g_test.ts :: checkin: invalid UTF-8 and .code-index paths are blocked`
   - `tests/checkin_packet_g_test.ts :: checkin: validation reports binary, workflow, oversize and deletion all at once`
+  - `tests/checkin_packet_g_test.ts :: createBackfillJob writes the boot-sweep index entry`
   - `tests/checkin_packet_g_test.ts :: index: incremental shards are byte-identical to full regen`
   - `tests/code_index_test.ts :: agent briefs: overview, file, symbol, query --source and MCP tools respect ≤4096 UTF-8 bytes`
   - `tests/code_index_test.ts :: architecture: zero runtime import cycles, zero UI load-order hazards, zero >80 KB files`
@@ -59,6 +60,7 @@ TypeScript-AST symbol/route/feature extractor, classic-script load-order and SCC
   - `tests/code_index_test.ts :: code index: unusedImports is empty across production modules and detects synthetic dead imports`
   - `tests/code_index_test.ts :: embeddings: hybrid retrieval ranks the implementing symbol/file in top 5`
   - `tests/code_index_test.ts :: registered code tools execute with freshness and byte-bounded results`
+  - `tests/editor_ctx_menu_test.ts :: ctx menu: model is context-aware (symbol, selection, language)`
   - `tests/rag_code_test.ts :: rag code: a code chunk is complete only with signature + docstring + file + line range + symbol links`
   - `tests/rag_code_test.ts :: rag code: chunks built from CODE_INDEX data carry signature, docstring, file, lines, and callers`
   - `tests/rag_code_test.ts :: rag code: repo index driver indexes CODE_INDEX data into rag-code and skips a matching fingerprint`

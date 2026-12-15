@@ -154,95 +154,9 @@
         g.fillRect(x, 2, 2, 6);
       }
     });
-    // Complex spectral, information-theoretic & phase-space telemetry over vec.series
-    const xs = Float64Array.from(vec.series);
-    const M = xs.length;
-    let l1 = 0, l2sq = 0, linf = 0, m3 = 0, m4 = 0;
-    const mu = Number(vec.mean) || 0;
-    const sd = Math.max(1e-9, Number(vec.std) || 1);
-    for (let i = 0; i < M; i++) {
-      const a = Math.abs(xs[i]);
-      l1 += a; l2sq += xs[i] * xs[i]; if (a > linf) linf = a;
-      const z = (xs[i] - mu) / sd;
-      m3 += z * z * z; m4 += z * z * z * z;
-    }
-    const l2 = Math.sqrt(l2sq);
-    const rms = l2 / Math.sqrt(Math.max(1, M));
-    const crest = rms > 1e-12 ? linf / rms : 0;
-    const skew = m3 / Math.max(1, M);
-    const kurtosis = m4 / Math.max(1, M) - 3;
-    // Gini sparsity index G(x) in [0, 1]
-    const sortedAbs = Array.from(xs, Math.abs).sort((a, b) => a - b);
-    let giniNum = 0;
-    for (let i = 0; i < M; i++) giniNum += (2 * (i + 1) - M - 1) * sortedAbs[i];
-    const gini = l1 > 1e-12 ? giniNum / (M * l1) : 0;
-    // Shannon entropy H(X) and perplexity 2^H from quantized histogram
-    const histTotal = vec.histogram.reduce((a, b) => a + b, 0) || 1;
-    let hBits = 0;
-    for (const c of vec.histogram) {
-      if (c > 0) { const p = c / histTotal; hBits -= p * Math.log2(p); }
-    }
-    // Real-input DFT power spectral density (PSD), spectral centroid & Wiener spectral flatness
-    const half = Math.floor(M / 2);
-    const psd = new Float64Array(Math.max(1, half));
-    let psdSum = 0, weightedFreq = 0, logPsdSum = 0;
-    for (let k = 1; k <= half; k++) {
-      let re = 0, im = 0;
-      const w0 = (2 * Math.PI * k) / M;
-      for (let n = 0; n < M; n++) { re += xs[n] * Math.cos(w0 * n); im -= xs[n] * Math.sin(w0 * n); }
-      const pwr = (re * re + im * im) / M;
-      psd[k - 1] = pwr;
-      psdSum += pwr;
-      weightedFreq += (k / half) * pwr;
-      logPsdSum += Math.log(Math.max(1e-18, pwr));
-    }
-    const specCentroid = psdSum > 1e-18 ? weightedFreq / psdSum : 0;
-    const specFlatness = half > 0 && psdSum > 1e-18 ? Math.exp(logPsdSum / half) / (psdSum / half) : 0;
-
-    const spectralCanvas = canvasImage(384, 112, `${label} DFT PSD & phase portrait`, (g, w, h) => {
-      g.fillStyle = "#10141c"; g.fillRect(0, 0, w, h);
-      g.strokeStyle = "#1e293b"; g.strokeRect(0.5, 0.5, 255, h - 1); g.strokeRect(264.5, 0.5, 119, h - 1);
-      const maxP = Math.max(1e-12, ...psd);
-      const bw = 244 / Math.max(1, psd.length);
-      for (let i = 0; i < psd.length; i++) {
-        const bh = (psd[i] / maxP) * (h - 24);
-        g.fillStyle = "#38bdf8";
-        g.fillRect(6 + i * bw, h - 14 - bh, Math.max(1, bw - 0.5), bh);
-      }
-      g.fillStyle = "#94a3b8"; g.font = "9px monospace";
-      g.fillText(`PSD |X(ω)|² · f_c=${specCentroid.toFixed(3)} · Ξ=${specFlatness.toFixed(3)}`, 6, 10);
-      // Takens delay-coordinate phase portrait (x[t], x[t+1])
-      const cx = 324, cy = h / 2 + 4, r = 42, invPeak = 1 / Math.max(1, peak);
-      g.strokeStyle = "#334155"; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.stroke();
-      g.strokeStyle = "rgba(45,212,191,0.45)"; g.beginPath();
-      for (let i = 0; i < M - 1; i++) {
-        const px = cx + xs[i] * invPeak * r, py = cy - xs[i + 1] * invPeak * r;
-        if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
-      }
-      g.stroke();
-      g.fillStyle = "#94a3b8"; g.fillText("phase (x_t,x_{t+1})", 268, 10);
-    });
-
-    const mathBox = el("div", "emb-math");
-    mathBox.append(el("div", "emb-math-eq",
-      `‖x‖₁=${l1.toFixed(1)} · ‖x‖₂=${l2.toFixed(2)} · ‖x‖∞=${linf} · Gini=${gini.toFixed(4)} · H(X)=${hBits.toFixed(3)}b (2^H=${(2 ** hBits).toFixed(1)}) · Ξ=${specFlatness.toFixed(4)}`));
-    const mGrid = el("div", "emb-math-grid");
-    for (const [k, v, sub] of [
-      ["Norms (ℓ₁ / ℓ₂ / ℓ∞)", `${l1.toFixed(0)} / ${l2.toFixed(2)} / ${linf}`, `crest factor ${crest.toFixed(3)}`],
-      ["Gini Sparsity G(x)", gini.toFixed(4), `zeros ${vec.zeros} · sat ${vec.saturated}`],
-      ["Shannon Entropy H(X)", `${hBits.toFixed(4)} bits`, `perplexity 2^H = ${(2 ** hBits).toFixed(2)}`],
-      ["Higher Moments (γ₁, κ)", `skew ${skew.toFixed(3)} · kurt ${kurtosis.toFixed(3)}`, `μ=${vec.mean} · σ=${vec.std}`],
-      ["Spectral Centroid f_c", specCentroid.toFixed(4), "normalized Nyquist [0,1]"],
-      ["Wiener Flatness Ξ", specFlatness.toFixed(4), "1=white noise, 0=tonal"],
-    ]) {
-      const cell = el("div", "emb-math-cell");
-      cell.append(el("span", "k", k), el("span", "v", v), el("span", "sub", sub));
-      mGrid.append(cell);
-    }
-    mathBox.append(mGrid, spectralCanvas);
     const stats = el("div", "emb-item",
       `${vec.encoding} · ${vec.dims}d · stored ${vec.stored_bytes}B/${vec.stored_chars} chars · min ${vec.min} max ${vec.max} mean ${vec.mean} std ${vec.std} · norm(i8) ${vec.norm_i8} · zeros ${vec.zeros} · saturated ${vec.saturated}\ntop dims: ${vec.top_dims.map((t) => `${t.dim}:${t.value}`).join(" ")}`);
-    return [stats, mathBox, sphereImage(vec.sphere, `${label} cube→sphere`), heat, slices, hist, wave];
+    return [stats, sphereImage(vec.sphere, `${label} cube→sphere`), heat, slices, hist, wave];
   }
   function headerTable(fields, checks) {
     const box = el("div", "emb-item");

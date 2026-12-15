@@ -8,19 +8,18 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 
 Browser-side snapshot library, restore/fork/export, Project & Sync drawer and GitHub Contents API sync (token stays in the browser).
 
-- **Related features:** `dashboard-shell`, `upstream-dispatch`, `chat-completions`, `workspace-studio`, `workspace-vfs`
+- **Related features:** `chat-completions`, `dashboard-shell`, `workspace-studio`
 - **Files (3):**
   - `ui/library-forge.js` — primary module
   - `ui/library.js` — primary module
   - `ui/library-intel.js` — primary module
-- **Functions & symbols (30) by file:**
+- **Functions & symbols (28) by file:**
   - `ui/library-forge.js`: `fgpRowHTML` (L61–71), `fgpCollect` (L88–108), `FGP_TYPES` (L42–42), `fgpRenderRows` (L73–78), `fgpCompatible` (L48–54), `fgpDefaultText` (L56–59), `fgpParse` (L46–46), `fgpCoerceDefault` (L80–86), `FORGE_EXAMPLES` (L28–41), `fgpMode` (L43–43), `fgpEl` (L44–44), `fgpSyncT` (L120–120)
-  - `ui/library.js`: `ghCfg` (L142–142), `ghLoad` (L144–144), `ghApi` (L162–172), `zipStore` (L274–294), `crc32` (L267–273), `convRemote` (L5–5), `ghRepoValid` (L146–149), `unzipEntries` (L317–350), `currentConvItem` (L32–38), `chatRail` (L97–97), `chatRailToggle` (L97–97), `ghPath` (L161–161), `b64encodeText` (L173–173), `b64decodeText` (L174–174)
+  - `ui/library.js`: `ghCfg` (L117–117), `ghApi` (L134–139), `ghLoad` (L119–119), `zipStore` (L241–261), `crc32` (L234–240), `convRemote` (L5–5), `ghRepoValid` (L121–121), `chatRail` (L74–74), `chatRailToggle` (L74–74), `ghPath` (L133–133), `b64encodeText` (L140–140), `b64decodeText` (L141–141)
   - `ui/library-intel.js`: `wsOpenAny` (L84–84), `cmodelEl` (L101–101), `amodelEl` (L107–107)
   - `ui/workspace.js`: `wsDrawer` (L8–8)
-- **Tests (5):**
+- **Tests (4):**
   - `tests/chat_tasks_test.ts :: tasks derivation: restored turn renders terminal status from snapshot, no invented durations`
   - `tests/dispatch_test.ts :: internal coverage reports every configured registry endpoint`
-  - `tests/editor_ide3_test.ts :: ide3 commands registry builds and invokes transform/report/gen items`
   - `tests/minimal_ui_test.mjs :: chat history rail is hideable and GitHub sync guards branch and pull conflicts`
   - `tests/tool_usage_admin_test.ts :: disable hides the tool from the registry listing and execute refuses it; enable restores it`

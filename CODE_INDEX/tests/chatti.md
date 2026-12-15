@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
 | `tests/chat_timeline_persistence_test.ts` | 30540 | 582 | 41 | `chat-completions` | Loads ui/chat-persistence.js as a classic script with stubbed browser |
-| `tests/chat_timeline_styles_test.ts` | 21098 | 404 | 6 | — | Chat-transcript timeline styles (Packet S). // Source-string acceptance tests on ui/dashboard.css: every class Packet R // emits must have a rule, the rules must use only repo CSS variables // (no hex literals), the rail / chevron / focus / truncation / narrow-screen // behaviour |
+| `tests/chat_timeline_styles_test.ts` | 20656 | 400 | 6 | — | Chat-transcript timeline styles (Packet S). // Source-string acceptance tests on ui/dashboard.css: every class Packet R // emits must have a rule, the rules must use only repo CSS variables // (no hex literals), the rail / chevron / focus / truncation / narrow-screen // behaviour |
 | `tests/chat_timeout_test.mjs` | 7139 | 111 | 4 | `chat-completions` | Virtual clock: the silence guard in chatRequest uses the context's |
 
 ## Symbols
@@ -61,7 +61,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `MiniEl.addEventListener` | method | 319–323 | 166 | `addEventListener(type: string, fn: (e: unknown) => void)` | — | — | — |
 | `MiniEl.dispatch` | method | 324–324 | 102 | `dispatch(type: string, event: unknown)` | — | — | — |
 | `MiniEl.querySelector` | method | 325–325 | 91 | `querySelector(sel: string): MiniEl \| null` | — | — | — |
-| `MiniEl.querySelectorAll` | method | 326–336 | 286 | `querySelectorAll(sel: string): MiniEl[]` | — | matchesSelector | uses: ?c, ?el |
+| `MiniEl.querySelectorAll` | method | 326–336 | 286 | `querySelectorAll(sel: string): MiniEl[]` | — | FakeEl.walk, matchesSelector | uses: ?c, ?el |
 | `MiniEl.closest` | method | 337–341 | 198 | `closest(sel: string): MiniEl \| null` | — | matchesSelector | — |
 | `MiniEl.matches` | method | 342–342 | 59 | `matches(sel: string)` | — | matchesSelector | — |
 | `parseCompound` | function | 345–361 | 773 | `parseCompound(compound: string): { tag?: string; id?: string; classes: string[]; attrs: Array<[string, string \| null]> }` | — | — | ← matchesCompound |
@@ -71,7 +71,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `miniMessageEl` | function | 432–440 | 251 | `miniMessageEl(): MiniEl` | — | — | ← test: timeline displays live from memory and a mid-stream save leaves it unchanged |
 | `test: timeline displays live from memory and a mid-stream save leaves it unchanged` | effect (async) | 442–581 | 8381 | `Deno.test("timeline displays live from memory and a mid-stream save leaves it unchanged", async () => { const persistSrc = await readUiBundle("ui/chat-persistence"); const renderS…` | `chat-completions` | assert, eq, loadPersistence, miniMessageEl, readUiBundle, ChatDeadlineView +2 | uses: ?article, ?card, ?el, ?meta, ?n, ?r, readUiBundle, ?tcalls |
 
-### `tests/chat_timeline_styles_test.ts` (20.6 KB, 404 lines)
+### `tests/chat_timeline_styles_test.ts` (20.2 KB, 400 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -82,22 +82,22 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `test: timeline: every class Packet R emits has a CSS rule` | effect (async) | 41–48 | 314 | `Deno.test("timeline: every class Packet R emits has a CSS rule", async () => { const source = await css(); const section = tlSection(source); for (const cls of TL_CLASSES) { const…` | — | css, tlSection | uses: assert |
 | `test: timeline: rules use only repo CSS variables, no literal colors` | effect (async) | 50–68 | 1031 | `Deno.test("timeline: rules use only repo CSS variables, no literal colors", async () => { const section = tlSection(await css()); // Hex colors, rgb()/rgba() literals and named co…` | — | css, tlSection | uses: assert, assertEquals |
 | `test: timeline: expanded body sits behind a 2px vertical rail` | effect (async) | 70–77 | 376 | `Deno.test("timeline: expanded body sits behind a 2px vertical rail", async () => { const section = tlSection(await css()); assert( /\.tl-body\s*\{[^}]*border-left:\s*2px solid var…` | — | css, tlSection | uses: assert |
-| `test: timeline: chevron rotates 90deg when open` | effect (async) | 79–100 | 964 | `Deno.test("timeline: chevron rotates 90deg when open", async () => { const section = tlSection(await css()); assert( /\.tl-chev\s*\{[^}]*transition:[^}]*transform/.test(section), …` | — | css, tlSection | uses: assert |
+| `test: timeline: chevron rotates 90deg when open` | effect (async) | 79–100 | 976 | `Deno.test("timeline: chevron rotates 90deg when open", async () => { const section = tlSection(await css()); assert( /\.tl-chev\s*\{[^}]*transition:[^}]*transform/.test(section), …` | — | css, tlSection | uses: assert |
 | `test: timeline: closed bodies hide via the hidden attribute, not a dead selector` | effect (async) | 102–111 | 515 | `Deno.test("timeline: closed bodies hide via the hidden attribute, not a dead selector", async () => { const section = tlSection(await css()); // data-state lives on the button; th…` | — | css, tlSection | uses: assert |
 | `test: timeline: global :focus-visible outline is not overridden on timeline buttons` | effect (async) | 113–126 | 586 | `Deno.test("timeline: global :focus-visible outline is not overridden on timeline buttons", async () => { const source = await css(); assert( /:focus-visible\s*\{[^}]*outline:\s*2p…` | — | css, tlSection | uses: assert, assertEquals |
 | `test: timeline: durations use tabular numbers and sit right-aligned` | effect (async) | 128–141 | 555 | `Deno.test("timeline: durations use tabular numbers and sit right-aligned", async () => { const section = tlSection(await css()); for (const cls of ["tl-dur", "tl-call-dur"]) { ass…` | — | css, tlSection | uses: assert |
-| `test: timeline: long tool names and paths wrap, never widen the chat` | effect (async) | 143–164 | 1164 | `Deno.test("timeline: long tool names and paths wrap, never widen the chat", async () => { const section = tlSection(await css()); const compact = await Deno.readTextFile(new URL("…` | — | css, tlSection | uses: assert, ?meta |
-| `test: timeline: panels scroll internally and wrap long lines` | effect (async) | 166–191 | 1030 | `Deno.test("timeline: panels scroll internally and wrap long lines", async () => { const section = tlSection(await css()); assert( /\.tl-panel\s+pre\s*\{[^}]*max-height:[^}]*overfl…` | — | css, tlSection | uses: assert |
-| `test: timeline: 360px narrow screens do not overflow horizontally` | effect (async) | 193–207 | 501 | `Deno.test("timeline: 360px narrow screens do not overflow horizontally", async () => { const section = tlSection(await css()); assert( /@media\s*\(\s*max-width:\s*(?:360\|400\|480\|6…` | — | css, tlSection | uses: assert |
-| `test: timeline: running rows read as LIVE, distinct from completed rows` | effect (async) | 209–254 | 2013 | `Deno.test("timeline: running rows read as LIVE, distinct from completed rows", async () => { const section = tlSection(await css()); // Accent-tinted background plus an accent edg…` | — | css, tlSection | uses: assert |
-| `TIMELINE_FIXTURE` | const | 260–286 | 3484 | `TIMELINE_FIXTURE = [ `<div class="tl-card"><div class="tl-stack">`, `<div class="tl-entry">`, `<div role="bu…` | — | — | ← test: timeline: live-treatment selectors match the buttons Packet R emits |
-| `test: timeline: static fixture uses only styled classes and state attributes` | effect (async) | 288–312 | 1653 | `Deno.test("timeline: static fixture uses only styled classes and state attributes", async () => { const source = await css(); const fixture = TIMELINE_FIXTURE; const used = new Se…` | — | css | uses: assert |
-| `test: timeline: live-treatment selectors match the buttons Packet R emits` | effect (async) | 314–338 | 1443 | `Deno.test("timeline: live-treatment selectors match the buttons Packet R emits", async () => { const section = tlSection(await css()); // Every fixture button carrying tl-running …` | — | TIMELINE_FIXTURE, css, tlSection | uses: assert, ?c |
-| `parseVars` | function | 343–347 | 206 | `parseVars(block: string): Record<string, string>` | — | — | ← test: timeline: theme contrast for badge, rail and diff text in all four themes |
-| `luminance` | function | 349–355 | 268 | `luminance(hex: string): number` | — | — | ← contrast |
-| `contrast` | function | 357–360 | 158 | `contrast(a: string, b: string): number` | — | luminance | ← test: timeline: theme contrast for badge, rail and diff text in all four themes |
-| `resolveColor` | function | 362–370 | 530 | `resolveColor(value: string, bg: string): string` | — | r.value | ← test: timeline: theme contrast for badge, rail and diff text in all four themes · uses: ?n |
-| `test: timeline: theme contrast for badge, rail and diff text in all four themes` | effect (async) | 372–403 | 1775 | `Deno.test("timeline: theme contrast for badge, rail and diff text in all four themes", async () => { const source = await css(); const rootMatch = source.match(/:root\s*\{([^}]*)\…` | `workspace-studio` | contrast, css, parseVars, resolveColor, badge | uses: assert |
+| `test: timeline: long tool names and paths truncate with ellipsis` | effect (async) | 143–160 | 873 | `Deno.test("timeline: long tool names and paths truncate with ellipsis", async () => { const section = tlSection(await css()); assert( /\.tl-tools\s*\{[^}]*overflow:\s*hidden[^}]*t…` | — | css, tlSection | uses: assert |
+| `test: timeline: panels scroll internally and wrap long lines` | effect (async) | 162–187 | 1030 | `Deno.test("timeline: panels scroll internally and wrap long lines", async () => { const section = tlSection(await css()); assert( /\.tl-panel\s+pre\s*\{[^}]*max-height:[^}]*overfl…` | — | css, tlSection | uses: assert |
+| `test: timeline: 360px narrow screens do not overflow horizontally` | effect (async) | 189–203 | 501 | `Deno.test("timeline: 360px narrow screens do not overflow horizontally", async () => { const section = tlSection(await css()); assert( /@media\s*\(\s*max-width:\s*(?:360\|400\|480\|6…` | — | css, tlSection | uses: assert |
+| `test: timeline: running rows read as LIVE, distinct from completed rows` | effect (async) | 205–250 | 2037 | `Deno.test("timeline: running rows read as LIVE, distinct from completed rows", async () => { const section = tlSection(await css()); // Accent-tinted background plus an accent edg…` | — | css, tlSection | uses: assert |
+| `TIMELINE_FIXTURE` | const | 256–282 | 3379 | `TIMELINE_FIXTURE = [ `<div class="tl-card"><div class="tl-stack">`, `<div class="tl-entry">`, `<button class…` | — | — | ← test: timeline: live-treatment selectors match the buttons Packet R emits |
+| `test: timeline: static fixture uses only styled classes and state attributes` | effect (async) | 284–308 | 1583 | `Deno.test("timeline: static fixture uses only styled classes and state attributes", async () => { const source = await css(); const fixture = TIMELINE_FIXTURE; const used = new Se…` | — | css | uses: assert |
+| `test: timeline: live-treatment selectors match the buttons Packet R emits` | effect (async) | 310–334 | 1431 | `Deno.test("timeline: live-treatment selectors match the buttons Packet R emits", async () => { const section = tlSection(await css()); // Every fixture button carrying tl-running …` | — | TIMELINE_FIXTURE, css, tlSection | uses: assert, ?c |
+| `parseVars` | function | 339–343 | 206 | `parseVars(block: string): Record<string, string>` | — | — | ← test: timeline: theme contrast for badge, rail and diff text in all four themes |
+| `luminance` | function | 345–351 | 268 | `luminance(hex: string): number` | — | — | ← contrast |
+| `contrast` | function | 353–356 | 158 | `contrast(a: string, b: string): number` | — | luminance | ← test: timeline: theme contrast for badge, rail and diff text in all four themes |
+| `resolveColor` | function | 358–366 | 530 | `resolveColor(value: string, bg: string): string` | — | — | ← test: timeline: theme contrast for badge, rail and diff text in all four themes · uses: ?n |
+| `test: timeline: theme contrast for badge, rail and diff text in all four themes` | effect (async) | 368–399 | 1775 | `Deno.test("timeline: theme contrast for badge, rail and diff text in all four themes", async () => { const source = await css(); const rootMatch = source.match(/:root\s*\{([^}]*)\…` | `workspace-studio` | contrast, css, parseVars, resolveColor, badge | uses: assert |
 
 ### `tests/chat_timeout_test.mjs` (7.0 KB, 111 lines)
 
@@ -112,7 +112,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `test: idle before headers reports a clear timeout without retry` | effect (async) | 42–52 | 564 | `test('idle before headers reports a clear timeout without retry',async()=>{ let calls=0; const {ctx, clock} = makeFake((_u,{signal})=>{calls++;return new Promise((_,reject)=>signa…` | `chat-completions`, `dashboard-shell` | ChatLifetime.signal, makeFake, sleep, chatRequest | uses: assert, ?e, signal |
 | `test: idle while receiving body aborts and identifies chat timeout` | effect (async) | 53–62 | 586 | `test('idle while receiving body aborts and identifies chat timeout',async()=>{ let canceled=false; const {ctx, clock} = makeFake(async()=>new Response(new ReadableStream({start(c)…` | `chat-completions` | makeFake, sleep, chatRequest | uses: assert, ?c, ?e |
 | `test: user stop cancels a stalled response rather than being reported as a timeout` | effect (async) | 63–68 | 444 | `test('user stop cancels a stalled response rather than being reported as a timeout',async()=>{ let canceled=false; const ctx=make(async()=>new Response(new ReadableStream({cancel(…` | `chat-completions`, `routing-mesh`, `agent-orchestration` | ChatLifetime.abort, make, chatRequest | uses: assert, ?e |
-| `test: ordinary requests abort at the fixed 1800s wall clock` | effect (async) | 69–78 | 626 | `test('ordinary requests abort at the fixed 1800s wall clock',async()=>{ let capturedMs; const spyAbortSignal = { ...AbortSignal, timeout: (ms) => { capturedMs = ms; return AbortSi…` | `chat-completions`, `agent-orchestration`, `tool-plane-core` | ChatLifetime.abort, ChatLifetime.signal, make, req | uses: assert, ?e, signal |
+| `test: ordinary requests abort at the fixed 1800s wall clock` | effect (async) | 69–78 | 626 | `test('ordinary requests abort at the fixed 1800s wall clock',async()=>{ let capturedMs; const spyAbortSignal = { ...AbortSignal, timeout: (ms) => { capturedMs = ms; return AbortSi…` | `chat-completions`, `dashboard-shell`, `agent-orchestration` | ChatLifetime.abort, ChatLifetime.signal, make, req | uses: assert, ?e, signal |
 | `test: the timeout preferences are gone; the wall clock is hardcoded, not configured` | effect (async) | 79–87 | 675 | `test('the timeout preferences are gone; the wall clock is hardcoded, not configured',async()=>{ const prefsSource=await readFile('ui/preferences.js','utf8'); const coreSource=awai…` | — | — | uses: assert, readFile |
 | `test: buffered JSON with whitespace keepalives survives long-running chat` | effect (async) | 88–92 | 543 | `test('buffered JSON with whitespace keepalives survives long-running chat',async()=>{ let timer,count=0; const ctx=make(async()=>new Response(new ReadableStream({start(c){timer=se…` | `chat-completions` | make, chatRequest | uses: assert, ?c |
 | `test: real HTTP stream resets inactivity and aborts a stalled body` | effect (async) | 93–110 | 1148 | `test('real HTTP stream resets inactivity and aborts a stalled body',async()=>{ const {createServer}=await import('node:http'); const server=createServer((req,res)=>{ res.writeHead…` | `chat-completions` | makeFake, sleep, chatRequest | uses: assert, ?e, req, ?res |
@@ -121,14 +121,14 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 
 ### `tests/chat_timeline_persistence_test.ts` (8 tests)
 
-Covers: `chat-completions`, `tool-plane-core`, `upstream-dispatch`, `dashboard-shell`, `workspace-studio`
+Covers: `chat-completions`, `tool-plane-core`, `dashboard-shell`, `workspace-studio`
 
-- L64 `timeline round-trips through save and load with the full tool record, no duplication` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
-- L106 `old payloads without a timeline load exactly as before` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
-- L130 `caps unchanged: 4000-char args/content caps still apply with a timeline present` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L64 `timeline round-trips through save and load with the full tool record, no duplication` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
+- L106 `old payloads without a timeline load exactly as before` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
+- L130 `caps unchanged: 4000-char args/content caps still apply with a timeline present` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
 - L149 `communications cap 200 enforced at save` → `chat-completions`
-- L160 `stored timeline is carried forward when live fields are absent (library/import path)` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
-- L181 `live timeline data wins over a stored timeline; restore never clobbers live fields` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L160 `stored timeline is carried forward when live fields are absent (library/import path)` → `chat-completions`, `dashboard-shell`, `tool-plane-core`
+- L181 `live timeline data wins over a stored timeline; restore never clobbers live fields` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
 - L209 `server conversation store passes _m.timeline through verbatim (no field filtering)` → `chat-completions`
 - L442 `timeline displays live from memory and a mid-stream save leaves it unchanged` → `chat-completions`, `dashboard-shell`, `workspace-studio`
 
@@ -143,23 +143,23 @@ Covers: `workspace-studio`
 - L102 `timeline: closed bodies hide via the hidden attribute, not a dead selector` → —
 - L113 `timeline: global :focus-visible outline is not overridden on timeline buttons` → —
 - L128 `timeline: durations use tabular numbers and sit right-aligned` → —
-- L143 `timeline: long tool names and paths wrap, never widen the chat` → —
-- L166 `timeline: panels scroll internally and wrap long lines` → —
-- L193 `timeline: 360px narrow screens do not overflow horizontally` → —
-- L209 `timeline: running rows read as LIVE, distinct from completed rows` → —
-- L288 `timeline: static fixture uses only styled classes and state attributes` → —
-- L314 `timeline: live-treatment selectors match the buttons Packet R emits` → —
-- L372 `timeline: theme contrast for badge, rail and diff text in all four themes` → `workspace-studio`
+- L143 `timeline: long tool names and paths truncate with ellipsis` → —
+- L162 `timeline: panels scroll internally and wrap long lines` → —
+- L189 `timeline: 360px narrow screens do not overflow horizontally` → —
+- L205 `timeline: running rows read as LIVE, distinct from completed rows` → —
+- L284 `timeline: static fixture uses only styled classes and state attributes` → —
+- L310 `timeline: live-treatment selectors match the buttons Packet R emits` → —
+- L368 `timeline: theme contrast for badge, rail and diff text in all four themes` → `workspace-studio`
 
 ### `tests/chat_timeout_test.mjs` (8 tests)
 
-Covers: `chat-completions`, `dashboard-shell`, `agent-orchestration`, `routing-mesh`, `tool-plane-core`
+Covers: `chat-completions`, `dashboard-shell`, `agent-orchestration`, `upstream-dispatch`, `routing-mesh`
 
 - L36 `active chat stream survives the general wall-clock timeout; heartbeats reset the idle clock` → `chat-completions`, `dashboard-shell`, `agent-orchestration`
-- L42 `idle before headers reports a clear timeout without retry` → `chat-completions`, `agent-orchestration`, `dashboard-shell`
+- L42 `idle before headers reports a clear timeout without retry` → `chat-completions`, `dashboard-shell`, `upstream-dispatch`
 - L53 `idle while receiving body aborts and identifies chat timeout` → `chat-completions`, `dashboard-shell`, `agent-orchestration`
 - L63 `user stop cancels a stalled response rather than being reported as a timeout` → `chat-completions`, `agent-orchestration`, `routing-mesh`
-- L69 `ordinary requests abort at the fixed 1800s wall clock` → `chat-completions`, `agent-orchestration`, `tool-plane-core`
+- L69 `ordinary requests abort at the fixed 1800s wall clock` → `chat-completions`, `dashboard-shell`, `agent-orchestration`
 - L79 `the timeout preferences are gone; the wall clock is hardcoded, not configured` → —
 - L88 `buffered JSON with whitespace keepalives survives long-running chat` → `chat-completions`, `dashboard-shell`, `agent-orchestration`
 - L93 `real HTTP stream resets inactivity and aborts a stalled body` → `chat-completions`, `dashboard-shell`, `agent-orchestration`

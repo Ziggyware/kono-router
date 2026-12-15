@@ -5047,7 +5047,7 @@ export function extractJson(text: string): unknown {
 export function safeStringify(v: unknown, max = 20_000): string {
   if (typeof v === "string") return v;
   try {
-    const s = `${JSON.stringify(v ?? null)}`;
+    const s = JSON.stringify(v ?? null);
     return s.length > max ? `${s.slice(0, max)}…` : s;
   } catch {
     return String(v);

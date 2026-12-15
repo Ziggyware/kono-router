@@ -39,7 +39,18 @@ async function sbxTranspileDoc(doc) {
     const nameM = t.attrs.match(/data-sbx="([^"]+)"/);
     const tsType = t.attrs.match(SBX_TS_TYPE);
     const marked = /data-sbx-ts/.test(t.attrs) || Boolean(tsType);
-    if (!marked) continue;
+    if (!marked) {
+      // Classic script with top-level import/export (or smart-quoted
+      // type=”module”) dies as "Unexpected identifier 'm'": promote.
+      const typeM = t.attrs.match(/\btype\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+      const type = (typeM?.[1] ?? typeM?.[2] ?? typeM?.[3] ?? "").replace(/[“”‘’]/g, "").trim().toLowerCase();
+      if (type !== "module" && (!type || /javascript|ecmascript/.test(type)) &&
+          /^\s*(?:import\s*[\w$*{("']|export\s*[\w$*{])/m.test(t.body)) {
+        const attrs = typeM ? t.attrs.replace(typeM[0], 'type="module"') : t.attrs + ' type="module"';
+        doc = doc.slice(0, t.at) + "<" + "script" + attrs + ">" + t.body + "<" + "/script>" + doc.slice(t.at + t.full.length);
+      }
+      continue;
+    }
     const file = nameM ? nameM[1] : "";
     const babelJsx = tsType && /babel|jsx|tsx/i.test(tsType[0]);
     const name = /\.(tsx?|jsx|mts)$/i.test(file) ? file : babelJsx ? "inline.tsx" : "inline.ts";

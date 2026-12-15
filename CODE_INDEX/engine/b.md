@@ -8,11 +8,11 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `engine/bandwidth.ts` | 7421 | 187 | 8 | — | Outbound-bandwidth cuts (Render Hobby: 5 GB/mo or services spin down). One middleware, three cuts: 1. Exports: `bandwidthMiddleware, contentHash, etagFor, gzipCacheStats` |
+| `engine/bandwidth.ts` | 5066 | 143 | 7 | — | Outbound-bandwidth cuts (Render Hobby: 5 GB/mo or services spin down). One middleware, three cuts: 1. Exports: `bandwidthMiddleware, contentHash, etagFor` |
 
 ## Symbols
 
-### `engine/bandwidth.ts` (7.2 KB, 187 lines)
+### `engine/bandwidth.ts` (4.9 KB, 143 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -23,9 +23,6 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | `isCacheableJson` | function | 49–51 | 129 | `isCacheableJson(path: string): boolean` | — | — | ← bandwidthMiddleware |
 | `compressible` | function | 53–58 | 232 | `compressible(contentType: string): boolean` | — | — | ← bandwidthMiddleware |
 | `gzipCache` | const | 60–60 | 41 | `gzipCache = new Map<string, Uint8Array>()` | — | — | ← gzipBytes |
-| `GZIP_CACHE_MAX` | const | 61–61 | 19 | `GZIP_CACHE_MAX = 64` | — | — | — |
-| `GZIP_CACHE_MAX_BYTES` | const | 64–64 | 38 | `GZIP_CACHE_MAX_BYTES = 2 * 1024 * 1024` | — | — | — |
-| `gzipCacheBytes` | let | 65–65 | 18 | `gzipCacheBytes = 0` | — | — | — |
-| `gzipCacheStats` | function (exp) | 66–68 | 133 | `gzipCacheStats(): { entries: number; bytes: number }` | — | — | ← test: gzip cache is byte-capped (tests/memory_cuts_test.ts) |
-| `gzipBytes` | function (async) | 70–86 | 728 | `async gzipBytes(etag: string, bytes: Uint8Array): Promise<Uint8Array>` | — | gzipCache | ← bandwidthMiddleware |
-| `bandwidthMiddleware` | function (exp async) | 88–186 | 4269 | `async bandwidthMiddleware(c: Context, next: Next): Promise<void>` | `chat-completions`, `workspace-studio`, `dashboard-shell` | compressible, contentHash, etagFor, gzipBytes, isCacheableJson, isStaticPath +3 | uses: ?s |
+| `GZIP_CACHE_MAX` | const | 61–61 | 20 | `GZIP_CACHE_MAX = 256` | — | — | — |
+| `gzipBytes` | function (async) | 63–72 | 418 | `async gzipBytes(etag: string, bytes: Uint8Array): Promise<Uint8Array>` | — | gzipCache, Lru.clear | ← bandwidthMiddleware |
+| `bandwidthMiddleware` | function (exp async) | 74–142 | 2567 | `async bandwidthMiddleware(c: Context, next: Next): Promise<void>` | `dashboard-shell`, `chat-completions`, `workspace-studio` | compressible, contentHash, etagFor, gzipBytes, isCacheableJson, isStaticPath +3 | uses: ?s |

@@ -8,12 +8,12 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `engine/provider-intel.ts` | 9557 | 236 | 11 | `routing-mesh` | Dynamic provider intelligence (user directive 2026-12-14): "the provider intelligence test needs to be much more dynamic or use the arena.ai sort order" + "quickly locate a working provider that is returning the right type of data". A continuous per-endpoint+model scoreboard fed  Exports: `ArenaEntry, IntelObservation, IntelScore, applyIntelObservation, arenaQuality, hedgeTopK, intelScore, orderByIntel`… |
+| `engine/provider-intel.ts` | 9445 | 234 | 11 | `routing-mesh` | Dynamic provider intelligence (user directive 2026-12-14): "the provider intelligence test needs to be much more dynamic or use the arena.ai sort order" + "quickly locate a working provider that is returning the right type of data". A continuous per-endpoint+model scoreboard fed  Exports: `ArenaEntry, IntelObservation, IntelScore, applyIntelObservation, arenaQuality, hedgeTopK, intelScore, orderByIntel`… |
 | `engine/providers.ts` | 1387 | 13 | 0 | `routing-mesh` | Provider catalog, sync, candidate ranking and image catalog — see engine/providers/*.ts. Exports: `CATALOG_KV_PREFIX, CatalogRow, DISCOVERY_META_PREFIX, IMAGE_KV_PREFIX, IMAGE_MODEL_RE, IQ_CREDIBILITY_FLOOR, IQ_POPULATION_MEAN, ModelCapabilityProfile`… |
 
 ## Symbols
 
-### `engine/provider-intel.ts` (9.3 KB, 236 lines)
+### `engine/provider-intel.ts` (9.2 KB, 234 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -28,10 +28,10 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | `clamp01` | function | 160–162 | 77 | `clamp01(n: number): number` | — | — | ← intelScore |
 | `round4` | function | 163–165 | 69 | `round4(n: number): number` | — | — | ← intelScore, orderByIntel |
 | `orderByIntel` | function (exp) | 173–197 | 1021 | `orderByIntel(candidates: ScoredCandidate[], records: Map<string, MeshModelRecord>, opts: { fast?: boolean; now?: number; arenaFor?: (modelId: string) => ArenaEntry \| undefined } =…` | `routing-mesh` | intelScore, round4 | ← intelOrder (engine/providers/candidates.ts), test: exhaustion still total under intel ordering + wrong_shape everywhere (tests/provider_intel_test.ts), test: scoreboard ordering updates from outcomes (shape + success + latency) (tests/provider_intel_test.ts) · uses: ?a, ?b, ?c, ?r, ?s |
-| `hedgeTopK` | function (exp) | 203–206 | 228 | `hedgeTopK(readEnv: (n: string) => string \| undefined = (n) => Deno.env.get(n)): number` | `upstream-dispatch` | — | ← hedgedDispatch (routes/dispatch/hedge.ts), GET /v1/providers/scoreboard (routes/provider-scoreboard.ts), registerProviderScoreboard (routes/provider-scoreboard.ts), test: hedged top-K race: first correct-shape wins, wrong-shape fast loser fails over, losers scored (tests/provider_intel_test.ts) |
-| `probeGate` | function (exp) | 213–225 | 492 | `probeGate(input: { activeChatRuns: number; lastChatEndedAt: number; now: number; idleTailMs?: number; }): { allowed: boolean; reason: string }` | `routing-mesh` | — | ← runCanaryProbeOnTopCandidates (engine/providers/candidates.ts), runResurrectionProbe (engine/providers/candidates.ts), test: probe gate yields to chat (active + idle tail) (tests/provider_intel_test.ts) |
-| `probeBudget` | function (exp) | 227–230 | 239 | `probeBudget(readEnv: (n: string) => string \| undefined = (n) => Deno.env.get(n)): number` | `routing-mesh` | — | ← runCanaryProbeOnTopCandidates (engine/providers/candidates.ts), runResurrectionProbe (engine/providers/candidates.ts) |
-| `probeStaleMs` | function (exp) | 232–235 | 239 | `probeStaleMs(readEnv: (n: string) => string \| undefined = (n) => Deno.env.get(n)): number` | `routing-mesh` | — | ← runResurrectionProbe (engine/providers/candidates.ts) |
+| `hedgeTopK` | function (exp) | 201–204 | 228 | `hedgeTopK(readEnv: (n: string) => string \| undefined = (n) => Deno.env.get(n)): number` | `upstream-dispatch` | — | ← hedgedDispatch (routes/dispatch/hedge.ts), GET /v1/providers/scoreboard (routes/provider-scoreboard.ts), registerProviderScoreboard (routes/provider-scoreboard.ts), test: hedged top-K race: first correct-shape wins, wrong-shape fast loser fails over, losers scored (tests/provider_intel_test.ts) |
+| `probeGate` | function (exp) | 211–223 | 492 | `probeGate(input: { activeChatRuns: number; lastChatEndedAt: number; now: number; idleTailMs?: number; }): { allowed: boolean; reason: string }` | `routing-mesh` | — | ← runCanaryProbeOnTopCandidates (engine/providers/candidates.ts), runResurrectionProbe (engine/providers/candidates.ts), test: probe gate yields to chat (active + idle tail) (tests/provider_intel_test.ts) |
+| `probeBudget` | function (exp) | 225–228 | 239 | `probeBudget(readEnv: (n: string) => string \| undefined = (n) => Deno.env.get(n)): number` | `routing-mesh` | — | ← runCanaryProbeOnTopCandidates (engine/providers/candidates.ts), runResurrectionProbe (engine/providers/candidates.ts) |
+| `probeStaleMs` | function (exp) | 230–233 | 239 | `probeStaleMs(readEnv: (n: string) => string \| undefined = (n) => Deno.env.get(n)): number` | `routing-mesh` | — | ← runResurrectionProbe (engine/providers/candidates.ts) |
 
 ### `engine/providers.ts` (1.4 KB, 13 lines)
 

@@ -30,10 +30,10 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `learning.ts` — primary module
   - `math.ts` — primary module
   - `tool-plane/skills.ts` — primary feature of toolRoutingBonus
-- **Functions & symbols (205) by file:**
-  - `engine/learning.ts`: `contextualPosterior` (L46–56), `updateLearnCell` (L78–88), `updateArmCell` (L94–104), `writeLesson` (L137–162), `recordLearningReward` (L187–199), `recordTupleSuccess` (L305–345), `recordTupleFailure` (L375–424), `enqueueTupleUpdate` (L248–271), `updateLessonEfficacy` (L110–115), `lessonIdFor` (L121–129), `flushTupleRecords` (L275–303), `casLearn` (L63–72), `compactLearningCells` (L169–180), `recordHedgeLoss` (L429–435), `resetBenchedEndpoints` (L356–373), `scopeFor` (L34–40), `modelSeedFor` (L24–27), `pendingTuples` (L236–236), `tupleFlushMs` (L243–246), `BREAKER_FAIL_THRESHOLD` (L204–204), `BREAKER_OPEN_MS` (L209–209), `TupleMutator` (L230–230), `PendingTuple` (L231–235), `tupleFlushTimer` (L237–237), `tupleFlushInFlight` (L238–238), `tupleWriteStats` (L239–239), `TUPLE_FLUSH_CONCURRENCY` (L240–240), `TUPLE_FLUSH_MAX_TUPLES` (L241–241)
+- **Functions & symbols (201) by file:**
+  - `engine/learning.ts`: `contextualPosterior` (L45–55), `updateLearnCell` (L77–87), `updateArmCell` (L93–103), `writeLesson` (L136–161), `recordLearningReward` (L186–198), `recordTupleSuccess` (L304–344), `recordTupleFailure` (L374–420), `enqueueTupleUpdate` (L247–270), `updateLessonEfficacy` (L109–114), `lessonIdFor` (L120–128), `flushTupleRecords` (L274–302), `casLearn` (L62–71), `compactLearningCells` (L168–179), `recordHedgeLoss` (L425–431), `resetBenchedEndpoints` (L355–372), `scopeFor` (L33–39), `modelSeedFor` (L23–26), `pendingTuples` (L235–235), `tupleFlushMs` (L242–245), `BREAKER_FAIL_THRESHOLD` (L203–203), `BREAKER_OPEN_MS` (L208–208), `TupleMutator` (L229–229), `PendingTuple` (L230–234), `tupleFlushTimer` (L236–236), `tupleFlushInFlight` (L237–237), `tupleWriteStats` (L238–238), `TUPLE_FLUSH_CONCURRENCY` (L239–239), `TUPLE_FLUSH_MAX_TUPLES` (L240–240)
   - `engine/operational-settings.ts`: `operationalNumber` (L14–20)
-  - `engine/ranking.ts`: `scoreRecord` (L96–194), `breakerProviderId` (L71–73), `IQ_POPULATION_MEAN` (L85–85), `IQ_CREDIBILITY_FLOOR` (L91–91), `totalCatalogPulls` (L200–204)
+  - `engine/ranking.ts`: `scoreRecord` (L78–176), `breakerProviderId` (L53–55), `IQ_POPULATION_MEAN` (L67–67), `IQ_CREDIBILITY_FLOOR` (L73–73), `totalCatalogPulls` (L182–186)
   - `learning/lessons.ts`: `shouldPruneLesson` (L27–31), `rankLessons` (L34–50), `lessonMean` (L20–22), `evaluateArmPolicies` (L131–170), `ipsEstimate` (L69–94), `drEstimate` (L108–126), `influenceSe` (L97–103), `Lesson` (L11–18), `DecisionLog` (L56–65)
   - `learning/posterior.ts`: `emptyCell` (L15–17), `discountCell` (L21–27), `observeCell` (L29–39), `betaMean` (L76–78), `posteriorLowerBound` (L86–88), `effectivePosterior` (L63–74), `estimateShrinkageKappa` (L43–59), `betaVariance` (L80–83), `BetaCell` (L7–13)
   - `learning/rng.ts`: `mulberry32` (L9–18), `rngBeta` (L46–50), `rngGamma` (L26–43), `rngNormal` (L20–24), `Rng` (L7–7)
@@ -42,49 +42,45 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `math/stats.ts`: `clamp` (L64–66), `normalQuantile` (L133–174), `logNormalQuantileMs` (L183–186), `kalmanObserve` (L226–243), `predictiveSigma` (L247–255), `hedgePlan` (L300–320), `stalenessHours` (L219–222), `normalCdf` (L126–130), `predictiveQuantileMs` (L257–265), `conditionalSurvival` (L190–198), `gammaPHalfPair` (L75–112), `erfcPos` (L116–119), `erf` (L121–124), `logNormalSf` (L177–180), `INV_SQRT_2` (L61–61), `KALMAN_Q` (L215–215), `KalmanState` (L204–211), `KALMAN_R` (L216–216), `KALMAN_MAX_STALE_H` (L217–217), `SQRT_2PI` (L62–62), `LOG_SQRT_PI` (L68–68), `FPMIN` (L69–69), `HedgePlanOptions` (L271–286), `HedgePlan` (L288–294)
   - `routes/chat-learning.ts`: `finalizeLearning` (L75–115), `saveDecision` (L51–70), `verifyMathAnswer` (L121–136), `verifyJsonAnswer` (L142–161), `armGlobalPosterior` (L24–33), `loadStrategyArms` (L17–20), `LearnCtx` (L37–47)
   - `routes/chat/buffered.ts`: `runBufferedChat` (L27–414)
+  - `routes/chat/setup.ts`: `prepareChatSetup` (L40–413)
   - `routes/chat/stream.ts`: `streamChatSse` (L33–468)
   - `routes/dispatch/verdict.ts`: `toolVerdictLessons` (L82–91), `learnToolVerdict` (L63–74)
   - `routes/feedback.ts`: `registerFeedback` (L18–72), `POST /v1/feedback` (L20–70), `FEEDBACK_TTL_MS` (L8–8), `FEEDBACK_VALUES` (L10–16)
-  - `state.ts`: `kv` (L133–133), `L1_CACHE` (L180–180), `LESSONS` (L223–223), `LEARNING_CELLS` (L214–214), `ARM_CELLS` (L217–217)
+  - `state.ts`: `kv` (L133–133), `L1_CACHE` (L144–144), `LESSONS` (L187–187), `LEARNING_CELLS` (L178–178), `ARM_CELLS` (L181–181)
   - `tool-plane/skills.ts`: `toolRoutingBonus` (L235–247), `skillSummary` (L166–190), `tupleToolCompetence` (L252–257), `toolQuantileMs` (L54–56), `toolPredictiveSigma` (L47–50), `observeToolLatency` (L33–43), `observeTupleToolStats` (L217–229), `observeToolSkill` (L118–142)
-  - `ui/hljs-core.js`: `a.root` (L28–28), `a.top` (L27–28)
-  - `util.ts`: `toolNamespace` (L212–218), `errText` (L179–179), `learnCellKey` (L14–14), `tupleGlobalPosterior` (L21–28), `extractMessageText` (L93–123), `strictErrors` (L256–256), `armCellKey` (L17–17), `classifyPromptIntent` (L127–154)
+  - `util.ts`: `toolNamespace` (L212–218), `learnCellKey` (L14–14), `errText` (L179–179), `tupleGlobalPosterior` (L21–28), `extractMessageText` (L93–123), `armCellKey` (L17–17), `strictErrors` (L256–256), `classifyPromptIntent` (L127–154)
   - `learning/reward.ts`: `gradeReward` (L22–51), `RewardSignal` (L7–14), `GradedReward` (L16–20)
   - `learning/compute.ts`: `decideCompute` (L20–39), `ComputeDecision` (L9–14)
   - `learning/context.ts`: `failureSignature` (L215–219), `correctionFor` (L235–240), `classifyTask` (L140–202), `LESSON_CORRECTIONS` (L221–233), `VERIFIER_KINDS` (L208–213), `TASK_CLASSES` (L7–20), `TaskClass` (L21–21), `TaskFeatures` (L23–38), `TaskContext` (L40–45), `MessageLike` (L47–50), `messageText` (L52–67), `LANG_STOPS` (L69–75), `detectLanguage` (L77–94), `CENTROID_SEEDS` (L96–107), `centroidCache` (L109–109), `centroids` (L110–117), `cosine` (L119–124), `nearestCentroid` (L126–135)
   - `constants.ts`: `PROVIDER_BREAKER` (L41–41)
-  - `routes/dispatch/hedge.ts`: `hedgedDispatch` (L143–356)
   - `learning/reporting.ts`: `rewardPerExtraToken` (L71–77), `pruneCells` (L80–84), `calibrationBuckets` (L48–67), `regretCurve` (L20–27), `fitRegretExponent` (L31–45), `DecisionRecord` (L10–16)
+  - `routes/dispatch/hedge.ts`: `hedgedDispatch` (L138–351)
   - `engine/provider-intel.ts`: `applyIntelObservation` (L57–79)
   - `toolbox/calc.ts`: `functions` (L46–90), `statistics` (L284–352)
-  - `routes/chat/lifetime.ts`: `ChatLifetime.wait` (L158–175), `ChatLifetime.markUsableOutput` (L93–98)
-  - `engine/providers/candidates.ts`: `runCanaryProbeOnTopCandidates` (L211–260), `runResurrectionProbe` (L272–324)
+  - `engine/providers/candidates.ts`: `runCanaryProbeOnTopCandidates` (L204–253), `runResurrectionProbe` (L265–317)
   - `hydrate.ts`: `learningKappa` (L133–141), `hydrateL1Cache` (L19–24)
   - `engine/core.ts`: `atomicUpdateModelOrCreate` (L55–71), `atomicUpdateModel` (L25–48)
   - `routes/chat/usage.ts`: `TurnUsageTracker.addPrompt` (L85–87), `TurnUsageTracker.final` (L103–105), `TurnUsageTracker.addResult` (L97–101)
   - `routes/chat/turn-meta.ts`: `hasVerifierFor` (L21–24), `acceptanceChecks` (L10–12), `turnLogLine` (L31–49)
+  - `routes/chat/lifetime.ts`: `ChatLifetime.wait` (L158–175), `ChatLifetime.markUsableOutput` (L93–98)
   - `routes/chat/idle.ts`: `routingHeartbeatMs` (L20–20), `handleTailError` (L219–285)
   - `routes/chat/checkpoint.ts`: `shouldContinueAsNewTurn` (L238–240), `isLengthFinish` (L231–233)
-  - `engine/log-dedupe.ts`: `dedupeWarn` (L8–24)
   - `routes/chat/resume-guard.ts`: `registerActiveRun` (L117–124)
-  - `engine/specific-endpoints.ts`: `SpecificEndpointRegistry.check` (L95–95)
-  - `main.ts`: `app` (L179–187)
-  - `ui/ui2-nav.js`: `annotate` (L67–80)
-  - `engine/deadline.ts`: `preflightSpecialistMs` (L323–325)
+  - `main.ts`: `app` (L157–165)
+  - `engine/deadline.ts`: `preflightSpecialistMs` (L313–315)
   - `routes/chat/tool-names.ts`: `clientToolNamesFrom` (L4–10)
-  - `routes/dispatch/degraded.ts`: `degradedCompletion` (L100–115)
+  - `toolbox/context-rag.ts`: `retrieveWorkspaceRagContext` (L171–214)
   - `engine/dispatch/shape.ts`: `shapeForFailureKind` (L140–148)
   - `engine/providers/sync.ts`: `runSyncProviderTask` (L148–186)
   - `engine/speciation/dispatch.ts`: `atomicVariantSkill` (L25–44)
   - `routes/protocols/a2a.ts`: `persistTask` (L29–32)
-  - `routes/chat/checkpoint-resume.ts`: `checkpointTurn` (L278–360)
-- **Tests (148):**
+  - `routes/chat/checkpoint-resume.ts`: `checkpointTurn` (L278–356)
+- **Tests (140):**
   - `tests/agent_protocols_test.ts :: GET /.well-known/agent-card.json advertises KONO and its skills`
   - `tests/agent_protocols_test.ts :: MCP batch array body is rejected with -32600`
   - `tests/agent_protocols_test.ts :: MCP malformed JSON is rejected with -32700`
   - `tests/agent_protocols_test.ts :: MCP notification (tools/call without id) returns 202 and is not executed`
   - `tests/agent_protocols_test.ts :: POST /v1/agent/run completes a run with output and a plan`
-  - `tests/agent_protocols_test.ts :: POST /v1/agent/run with stream:true streams RUN_STARTED to exactly one terminal event`
   - `tests/agent_protocols_test.ts :: POST /v1/responses returns a response object; previous_response_id chains`
   - `tests/agent_protocols_test.ts :: POST /v1/responses with a bogus previous_response_id returns 404`
   - `tests/chat_builder_test.ts :: builder profile: deterministic scoring is a pure function of the record`
@@ -103,11 +99,9 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `tests/chat_lifetime_test.ts :: buffered cancellation clears whitespace timer and consumes late rejection`
   - `tests/chat_lifetime_test.ts :: buffered early budget exhaustion is explicit 504 and successful results stay intact`
   - `tests/chat_lifetime_test.ts :: buffered whitespace terminates with JSON budget error for hung generation`
-  - `tests/chat_production_gaps_test.ts :: gaps: concurrent snapshot creates all land in the index`
   - `tests/chat_questions_test.ts :: ask_user: POST /v1/tools/execute runs it server-side (record-only)`
   - `tests/chat_resume_resilience_test.ts :: server: SIGTERM drain checkpoints every in-flight run, then exits`
-  - `tests/chat_resume_resilience_test.ts :: server: duplicate concurrent resume = one execution, second 409 with state`
-  - `tests/chat_resume_resilience_test.ts :: server: router 429 carries reason JSON + Retry-After (never bare)`
+  - `tests/chat_resume_resilience_test.ts :: server: kono never rate-limits — exhausted bucket still serves (no 429 anywhere)`
   - `tests/chat_resume_save_timeout_test.ts :: failed (not hung) resume save with no checkpoint names the save reason`
   - `tests/chat_resume_save_timeout_test.ts :: hanging resume save with a prior checkpoint ends with a best-effort resume frame, not a hang`
   - `tests/chat_resume_save_timeout_test.ts :: hanging resume save with no checkpoint at all ends with a clear save-failure error, not a hang`
@@ -126,13 +120,10 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `tests/chat_settings_packet_b_test.ts :: packet B: hasVerifierFor treats kono_tests as the verifier for code turns`
   - `tests/chat_settings_packet_b_test.ts :: packet B: turnLogLine carries modes and every derived setting on one line`
   - `tests/chat_settings_packet_c_test.ts :: packet C: turnLogLine carries the active component`
-  - `tests/chat_tasks_timeline_plumbing_test.ts :: [ui] live: shipped tasks renderer (bare tasks key) still keeps node identity; tlUpdateTasks gets the indexed node`
   - `tests/chat_turn_usage_test.ts :: turn usage: tracker bills each generation's prompt once and accumulates completion`
   - `tests/chat_turn_usage_test.ts :: turn usage: tracker lets provider usage replace the estimate, and buffered results accumulate`
   - `tests/conversations_test.ts :: body limits: large tool requests reach the handler while other routes remain bounded`
-  - `tests/delegation_token_test.ts :: 1. sub-agent runs in the caller's session: write visible, token (not credentials) forwarded`
   - `tests/delegation_token_test.ts :: 3. delegated request cannot call a tool outside its role's subset`
-  - `tests/delegation_token_test.ts :: 4. token stops working after the delegation ends`
   - `tests/delegation_token_test.ts :: 5. tampered token is rejected at the gate`
   - `tests/delegation_token_test.ts :: 8. specialist delegation token is admitted for streaming chat`
   - `tests/dispatch_test.ts :: GET /health exposes coverage and the ASCK control kernel without throwing`
@@ -147,10 +138,9 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `tests/dispatch_test.ts :: malformed / empty bodies are normalised instead of 400ing`
   - `tests/dispatch_test.ts :: plain-text upstream answers are accepted`
   - `tests/dispatch_test.ts :: streaming degradation is a valid 200 SSE stream, not a 502`
+  - `tests/execution_protocol_test.ts :: preamble keeps the mechanics of using the workspace`
+  - `tests/execution_protocol_test.ts :: preamble teaches the workspace as a convention, not a choice`
   - `tests/execution_protocol_test.ts :: reasoning stays hidden during workspace artifact work`
-  - `tests/kv_store_test.ts :: kv-store: CAS check semantics (match, stale, absent)`
-  - `tests/kv_store_test.ts :: kv-store: TTL expiry reads as absent and frees the key for CAS-create`
-  - `tests/kv_store_test.ts :: kv-store: multi-key atomic applies all or nothing`
   - `tests/learning_test.ts :: VOI: escalation fires only when variance is high AND a verifier exists`
   - `tests/learning_test.ts :: classifier: stable small class set, deterministic rules`
   - `tests/learning_test.ts :: exploration floor: no arm starves, propensities are logged honestly`
@@ -162,7 +152,6 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `tests/learning_test.ts :: shrinkage beats unpooled estimation on sparse cells (known truth)`
   - `tests/learning_test.ts :: simulation: cumulative regret is sublinear under Thompson choice`
   - `tests/learning_test.ts :: simulation: the router recovers within bounded pulls after abrupt drift`
-  - `tests/log_dedupe_test.ts :: breaker/tier log dedupe: repeats counted, not spammed`
   - `tests/math_test.ts :: Kalman filter converges, tightens, and regains uncertainty when stale`
   - `tests/math_test.ts :: UCB / Wilson / Gumbel are well behaved`
   - `tests/math_test.ts :: decorrelated jitter stays inside its window`
@@ -172,14 +161,9 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `tests/math_test.ts :: model similarity ranks close model ids above unrelated ones`
   - `tests/math_test.ts :: survival hedge plan: more alternatives hedge no later, bounds respected`
   - `tests/modern_tool_settings_test.ts :: tool argument time defaults and ceilings are live, validated atomically and projected`
-  - `tests/multi_conversation_test.ts :: multi-conv: concurrent server saves stay isolated per session`
-  - `tests/pages_test.ts :: GET / serves the index page with a <main> landmark`
-  - `tests/pages_test.ts :: admin, docs, openapi are served without auth`
   - `tests/provider_exhaustion_test.ts :: every failure class is retryable elsewhere; only client abort is terminal`
-  - `tests/provider_intel_test.ts :: hedged top-K race: first correct-shape wins, wrong-shape fast loser fails over, losers scored`
   - `tests/provider_intel_test.ts :: scoreboard ordering updates from outcomes (shape + success + latency)`
   - `tests/rag_api_test.ts :: RAG REST roundtrip: index, search, list, delete`
-  - `tests/rag_backfill_memory_test.ts :: memory guard: shrink then pause then recover, slice adapts`
   - `tests/rag_fusion_test.ts :: rag fusion: RRF puts a doc ranked by BOTH signals ahead of single-signal docs`
   - `tests/rag_fusion_test.ts :: rag fusion: all-zero / below-floor evidence returns nothing, not best-effort`
   - `tests/rag_fusion_test.ts :: rag fusion: dedup across modes keeps the better score per content id`
@@ -197,10 +181,13 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `tests/rag_fusion_test.ts :: rag retrieval: metadata filters match on conversation, file, symbol and time range (pure)`
   - `tests/rag_fusion_test.ts :: rag retrieval: one ranked list across kinds, with score on every hit`
   - `tests/removed_features_test.ts :: retained feedback and compiler reject non-object input`
+  - `tests/request_policy_test.ts :: auto tool classes retain both memory tools`
   - `tests/request_policy_test.ts :: policy is present without dropping client system messages or duplicating itself`
   - `tests/sampling_policy_test.ts :: sampling policy: buildCompletionOptions reads the policy, not its own bounds`
   - `tests/sampling_policy_test.ts :: sampling policy: every numeric sampling bound lives in the policy`
   - `tests/save_test_503_test.ts :: scoreboard writes coalesce: burst on one tuple = one KV write`
+  - `tests/specific_endpoints_test.ts :: specific registry probes before admission, rejects leaks/invalid settings and concurrent changes`
+  - `tests/tool_execution_hardening_test.ts :: request helper extraction preserves client tool names and bounded user context`
   - `tests/tool_plane_learning_test.ts :: GET /health publishes the tool plane and a tool-ranked best-of list`
   - `tests/tool_plane_learning_test.ts :: a streamed tool call that arrives after the head committed still runs in-plane`
   - `tests/tool_plane_learning_test.ts :: a tool call written as text (Qwen3-Coder XML) is lifted and executed in-plane`
@@ -211,7 +198,9 @@ Epistemic Thompson sampling, Beta-Bernoulli and Kalman posteriors, contextual ar
   - `tests/tool_plane_learning_test.ts :: tool rounds and direct executions are traced inside the request trace`
   - `tests/tool_plane_learning_test.ts :: tools:auto never hands a call to the user: undeclared names execute, a spent budget forces an answer`
   - `tests/tool_plane_registry_test.ts :: POST /v1/tools/execute reports failures per call so a model can retry`
+  - `tests/tools_test.ts :: autoToolsForClass: intent-shaped exposure keeps focus + forged tools`
   - `tests/tools_test.ts :: skill memory compounds: Kalman latency + discounted Beta reliability`
+  - `tests/tools_test.ts :: vendor projections: one registry, four wire formats`
   - `tests/traces_grouping_test.ts :: images.generations traces carry the hash with a session header and nothing without`
   - `tests/traces_grouping_test.ts :: rag.http traces carry the hash with a session header and nothing without`
   - `tests/traces_grouping_test.ts :: tools.execute traces carry the hash with a session header and nothing without`

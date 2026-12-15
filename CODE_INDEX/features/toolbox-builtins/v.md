@@ -4,9 +4,7 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`toolbox-builtins.md`](../toolbox-builtins.md).
 
-- **Functions & symbols (25) by file:**
-  - `toolbox/vec.ts`: `embed` (L34–58), `quantize` (L65–74), `dequantize` (L76–78), `cosineI8` (L80–90), `bm25` (L118–155), `mmrOrder` (L209–242), `quantizeBytes` (L95–98), `rrf` (L160–175), `rankOf` (L178–184), `chunkText` (L248–300), `hybridRelevance` (L193–206), `cachedTokens` (L103–114), `summarize` (L321–348), `coerceTextValue` (L302–315), `addFeature` (L26–31), `toI8` (L92–93), `TOKEN_CACHE` (L102–102), `fnv` (L16–24), `DIM` (L7–7)
-  - `toolbox/vector.ts`: `embedTexts` (L32–38), `decode` (L103–103), `remoteEmbed` (L19–22), `embedTools` (L40–100), `estimateTokens` (L14–14), `asList` (L24–24)
-- **Tests (2):**
-  - `tests/visual_csp_password_test.ts :: gate + app_debug: completely black/white output blocks sign-off until visual ok`
-  - `tests/visual_csp_password_test.ts :: modern audit: CSP blocking own inline script/data image and password without username fail`
+- **Functions & symbols (24) by file:**
+  - `toolbox/vec.ts`: `embed` (L34–58), `quantize` (L65–74), `dequantize` (L76–78), `cosineI8` (L80–90), `bm25` (L114–151), `mmrOrder` (L205–238), `rrf` (L156–171), `rankOf` (L174–180), `quantizeBytes` (L95–98), `hybridRelevance` (L189–202), `cachedTokens` (L103–110), `chunkText` (L244–296), `addFeature` (L26–31), `summarize` (L299–323), `toI8` (L92–93), `TOKEN_CACHE` (L102–102), `fnv` (L16–24), `DIM` (L7–7)
+  - `toolbox/vector.ts`: `embedTexts` (L46–52), `remoteEmbed` (L18–37), `decode` (L117–117), `embedTools` (L54–114), `estimateTokens` (L13–13), `asList` (L39–39)
+- **Tests (0):**

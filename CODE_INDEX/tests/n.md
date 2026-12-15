@@ -10,7 +10,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | --- | ---: | ---: | ---: | --- | --- |
 | `tests/namespace_isolation_test.ts` | 20426 | 344 | 3 | `tool-plane-core` | — |
 | `tests/nested_container_string_test.ts` | 4363 | 67 | 1 | `tool-plane-core` | — |
-| `tests/neural_embed_test.ts` | 3260 | 70 | 2 | — | — |
+| `tests/neural_embed_test.ts` | 3236 | 70 | 2 | — | — |
 
 ## Symbols
 
@@ -26,11 +26,11 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `forgeProbe` | function (async) | 25–32 | 248 | `async forgeProbe(ns: string, who: string)` | `tool-plane-core`, `speciation` | forgeTool, codeFor | ← test: namespace isolation: a forged tool is invisible from another namespace, except the shared fallback, test: namespace isolation: same tool name resolves independently per namespace · uses: forgeTool |
 | `runProbe` | function (async) | 34–36 | 123 | `async runProbe(ns: string)` | `tool-plane-core` | executeTool | ← test: namespace isolation: a forged tool is invisible from another namespace, except the shared fallback, test: namespace isolation: same tool name resolves independently per namespace · uses: executeTool, kv |
 | `test: namespace isolation: same tool name resolves independently per namespace` | effect (async) | 38–52 | 617 | `Deno.test("namespace isolation: same tool name resolves independently per namespace", async () => { await forgeProbe(NS_A, "A"); await forgeProbe(NS_B, "B"); try { const a = await…` | `tool-plane-core`, `speciation` | retireForgedTool, forgeProbe, runProbe | uses: assert, retireForgedTool |
-| `test: namespace isolation: wire projection shows each namespace its own forged def` | effect (async) | 54–110 | 4149 | `Deno.test("namespace isolation: wire projection shows each namespace its own forged def", async () => { // Same name in two namespaces with different descriptions AND parameters, …` | `tool-plane-core`, `speciation` | Client.request, forgeTool, retireForgedTool, app, codeFor, toToolSpecs +1 | uses: app, assert, forgeTool, listTools, retireForgedTool, ?s, ?specs, ?t |
+| `test: namespace isolation: wire projection shows each namespace its own forged def` | effect (async) | 54–110 | 4149 | `Deno.test("namespace isolation: wire projection shows each namespace its own forged def", async () => { // Same name in two namespaces with different descriptions AND parameters, …` | `tool-plane-core`, `speciation` | forgeTool, retireForgedTool, app, codeFor, toToolSpecs, listTools | uses: app, assert, forgeTool, listTools, retireForgedTool, ?s, ?specs, ?t |
 | `test: namespace isolation: direct cross-namespace KV access through store() is refused` | effect (async) | 112–136 | 1143 | `Deno.test("namespace isolation: direct cross-namespace KV access through store() is refused", async () => { const storeA = store({ namespace: NS_A }); await storeA.put(["secret"],…` | `toolbox-builtins` | store | uses: NamespaceDeniedError, assert, store |
 | `test: namespace isolation: a forged tool is invisible from another namespace, except the shared fallback` | effect (async) | 138–165 | 1096 | `Deno.test("namespace isolation: a forged tool is invisible from another namespace, except the shared fallback", async () => { await forgeProbe(NS_A, "A"); try { const fromB = awai…` | `tool-plane-core`, `speciation` | forgeTool, retireForgedTool, codeFor, forgeProbe, runProbe | uses: assert, forgeTool, retireForgedTool |
 | `test: namespace isolation: tool skill records are namespaced` | effect (async) | 167–208 | 2118 | `Deno.test("namespace isolation: tool skill records are namespaced", async () => { const tool = `nsk_${SUFFIX}`; const bump = (rec: ReturnType<typeof emptyToolSkill>) => ({ ...rec,…` | `tool-plane-core`, `persistence`, `speciation` | atomicUpdateToolSkill, getToolSkillRecord, TOOL_SKILLS, kv, emptyToolSkill | uses: TOOL_SKILLS, TOOL_SKILL_PREFIX, assert, atomicUpdateToolSkill, emptyToolSkill, getToolSkillRecord, kv, ?rec |
-| `test: namespace isolation: global rows unaffected and prior state still resumes` | effect (async) | 210–233 | 1518 | `Deno.test("namespace isolation: global rows unaffected and prior state still resumes", async () => { // Catalog/model/learning rows are global by design and still readable. const …` | `tool-plane-core`, `persistence`, `chat-completions` | kv, executeTool | uses: assert, executeTool, kv |
+| `test: namespace isolation: global rows unaffected and prior state still resumes` | effect (async) | 210–233 | 1518 | `Deno.test("namespace isolation: global rows unaffected and prior state still resumes", async () => { // Catalog/model/learning rows are global by design and still readable. const …` | `tool-plane-core`, `persistence`, `speciation` | kv, executeTool | uses: assert, executeTool, kv |
 | `test: namespace isolation: router_capabilities lists only the caller's namespace def` | effect (async) | 235–280 | 3453 | `Deno.test("namespace isolation: router_capabilities lists only the caller's namespace def", async () => { // Same leak class as the wire projection (d4c0951): the listing itself /…` | `tool-plane-core`, `speciation` | forgeTool, retireForgedTool, codeFor, executeTool, listTools | uses: assert, executeTool, forgeTool, kv, listTools, ?r, retireForgedTool, ?s |
 | `test: namespace isolation: compiler retrieval and plan parsing resolve in the caller's namespace` | effect (async) | 282–320 | 3195 | `Deno.test("namespace isolation: compiler retrieval and plan parsing resolve in the caller's namespace", async () => { // retrieveTools BM25-indexes descriptions and signatureLine …` | `tool-plane-core`, `agent-compiler`, `speciation` | parsePlan, retrieveTools, forgeTool, retireForgedTool, codeFor | uses: assert, ?e, forgeTool, parsePlan, retireForgedTool, retrieveTools, ?t |
 | `test: namespace isolation: deterministic replay uses the caller's namespace def` | effect (async) | 322–343 | 1609 | `Deno.test("namespace isolation: deterministic replay uses the caller's namespace def", async () => { // The per-request call guard replays a successful call when the tool is // de…` | `tool-plane-core`, `speciation`, `agent-loop` | forgeTool, retireForgedTool, executeOwnedToolCalls, Parser.parse | uses: assert, executeOwnedToolCalls, forgeTool, kv, ?r, retireForgedTool |
@@ -52,20 +52,20 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `assert` | function | 4–6 | 109 | `assert(cond: unknown, msg = "assertion failed"): asserts cond` | — | — | ← test: local neural embedder produces real semantic vectors (MiniLM), hash fallback when disabled |
 | `cosine` | arrow | 7–11 | 150 | `cosine = (a: Float32Array, b: Float32Array)` | — | — | ← test: local neural embedder produces real semantic vectors (MiniLM), hash fallback when disabled |
-| `test: local neural embedder produces real semantic vectors (MiniLM), hash fallback when disabled` | effect (async) | 13–69 | 2859 | `Deno.test("local neural embedder produces real semantic vectors (MiniLM), hash fallback when disabled", async () => { const prevLocal = Deno.env.get("KONO_EMBED_LOCAL"); const pre…` | `toolbox-builtins` | assert, cosine, neuralEmbed, neuralEmbedCacheDir, embedTexts, f | uses: ?e, embedTexts, f, neuralEmbed, neuralEmbedCacheDir |
+| `test: local neural embedder produces real semantic vectors (MiniLM), hash fallback when disabled` | effect (async) | 13–69 | 2835 | `Deno.test("local neural embedder produces real semantic vectors (MiniLM), hash fallback when disabled", async () => { const prevLocal = Deno.env.get("KONO_EMBED_LOCAL"); const pre…` | `toolbox-builtins` | FakeEl.walk, assert, cosine, neuralEmbed, neuralEmbedCacheDir, embedTexts +1 | uses: ?e, embedTexts, f, neuralEmbed, neuralEmbedCacheDir |
 
 ## Test suite index
 
 ### `tests/namespace_isolation_test.ts` (9 tests)
 
-Covers: `tool-plane-core`, `speciation`, `persistence`, `chat-completions`, `toolbox-builtins`, `agent-compiler`
+Covers: `tool-plane-core`, `speciation`, `persistence`, `toolbox-builtins`, `chat-completions`, `agent-compiler`
 
 - L38 `namespace isolation: same tool name resolves independently per namespace` → `tool-plane-core`, `speciation`, `persistence`
-- L54 `namespace isolation: wire projection shows each namespace its own forged def` → `tool-plane-core`, `chat-completions`, `speciation`
+- L54 `namespace isolation: wire projection shows each namespace its own forged def` → `tool-plane-core`, `speciation`, `persistence`
 - L112 `namespace isolation: direct cross-namespace KV access through store() is refused` → `tool-plane-core`, `toolbox-builtins`, `chat-completions`
 - L138 `namespace isolation: a forged tool is invisible from another namespace, except the shared fallback` → `tool-plane-core`, `speciation`, `persistence`
 - L167 `namespace isolation: tool skill records are namespaced` → `tool-plane-core`, `persistence`, `speciation`
-- L210 `namespace isolation: global rows unaffected and prior state still resumes` → `tool-plane-core`, `persistence`, `chat-completions`
+- L210 `namespace isolation: global rows unaffected and prior state still resumes` → `tool-plane-core`, `persistence`, `speciation`
 - L235 `namespace isolation: router_capabilities lists only the caller's namespace def` → `tool-plane-core`, `speciation`, `persistence`
 - L282 `namespace isolation: compiler retrieval and plan parsing resolve in the caller's namespace` → `tool-plane-core`, `agent-compiler`, `speciation`
 - L322 `namespace isolation: deterministic replay uses the caller's namespace def` → `tool-plane-core`, `speciation`, `persistence`
@@ -81,6 +81,6 @@ Covers: `tool-plane-core`, `chat-completions`, `agent-compiler`
 
 ### `tests/neural_embed_test.ts` (1 tests)
 
-Covers: `toolbox-builtins`, `dashboard-shell`, `chat-completions`
+Covers: `toolbox-builtins`, `workspace-vfs`, `dashboard-shell`
 
-- L13 `local neural embedder produces real semantic vectors (MiniLM), hash fallback when disabled` → `toolbox-builtins`, `dashboard-shell`, `chat-completions`
+- L13 `local neural embedder produces real semantic vectors (MiniLM), hash fallback when disabled` → `toolbox-builtins`, `workspace-vfs`, `dashboard-shell`

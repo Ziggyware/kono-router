@@ -2,6 +2,7 @@
 import { benchResetWaitsMs, tierBudgetMs } from "../../engine/deadline.ts";
 import { dedupeWarn } from "../../engine/log-dedupe.ts";
 import { classifyFailure, preferFailure } from "../../engine/dispatch/failure.ts";
+import { logUnexpectedError } from "../../engine/error-diag.ts";
 import {
   attemptsFromError,
   isRetryableElsewhere,
@@ -17,7 +18,6 @@ import { clamp as clampNum } from "../../math.ts";
 import { errText } from "../../util.ts";
 import type { CompletionOptions, RankOptions, RoutingMode, ScoredCandidate } from "../../types.ts";
 import type { Span } from "../../trace.ts";
-import { memoryLevel } from "../../engine/memory-governor.ts";
 import type { ChatRequestState } from "./state.ts";
 import { checkpointDue, saveRunCheckpoint } from "./checkpoint.ts";
 import { hedgeAttemptPayload, nextAttemptId } from "./stream-attempt.ts";
@@ -59,7 +59,7 @@ const tiers: Array<{
       },
       {
         label: "cross-lane-proven",
-        cap: 64,
+        cap: 256,
         policy: ESCALATION_POLICY,
         budgetMs: tierBudgetMs(2, mode),
         pool: async () => {
@@ -75,14 +75,14 @@ const tiers: Array<{
       },
       {
         label: "full-catalog",
-        cap: 32,
+        cap: 10_000,
         policy: WIDE_POLICY,
         budgetMs: tierBudgetMs(3, mode),
         pool: async () => untried(await safeRanked(mode, { unrestricted: true })),
       },
       {
         label: "exhaustive-endpoint-sweep",
-        cap: 32,
+        cap: 10_000,
         allowRetried: true,
         policy: SWEEP_POLICY,
         budgetMs: tierBudgetMs(4, mode),
@@ -156,7 +156,6 @@ const dispatchOnce = async (): Promise<Dispatched> => {
       const exhaustionDeadline = performance.now() + providerExhaustionDeadlineMs();
       for (const [i, tier] of tiers.entries()) {
         if (master.signal.aborted) throw master.signal.reason;
-        if (i >= 2 && memoryLevel() === "critical") break;
         let candidates: ScoredCandidate[] = [];
         try {
           const poolList = await state.lifetime.wait(() => tier.pool());
@@ -167,6 +166,7 @@ const dispatchOnce = async (): Promise<Dispatched> => {
           }
           candidates = poolList.slice(0, tier.cap);
         } catch (e) {
+          logUnexpectedError("tier pool", e, { tier: i + 1, label: tier.label, mode });
           dedupeWarn(`tier-pool:${i + 1}`, `[race] tier ${i + 1} pool failed: ${errText(e)}`);
           continue;
         }
@@ -275,6 +275,13 @@ const dispatchOnce = async (): Promise<Dispatched> => {
           state.lastErr = err;
           tierSpan.end("error", { attempted: tierTried.size, error: errText(e).slice(0, 200) });
           { const f = classifyFailure(e); if (state.routing) state.routing = { ...state.routing, phase: "tier-exhausted", lastFailure: { kind: f.kind, message: f.message.slice(0, 200), at: performance.now() } }; }
+          // If exhaustion was caused by a code fault (undefined.replace
+          // etc.), dump stack + per-tuple causes; the one-line log below
+          // alone cannot say which provider/model/path threw.
+          logUnexpectedError("tier exhausted", e, {
+            tier: i + 1, label: tier.label, mode,
+            candidates: candidates.length, attempted: tierTried.size,
+          });
           dedupeWarn(`tier-exhausted:${i + 1}:${classifyFailure(e).kind}`, `[race] tier ${i + 1} (${tier.label}) exhausted: ${errText(e)}`);
           if (master.signal.aborted) break;
         }

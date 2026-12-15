@@ -4,10 +4,8 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
-- **Functions & symbols (18) by file:**
-  - `routes/dispatch/guard.ts`: `executeOwnedToolCalls` (L69–241), `declaredToolNames` (L34–43)
-  - `tool-plane/guard.ts`: `guardFor` (L68–76), `callKeyFor` (L121–134), `guardCheck` (L143–165), `guardRecord` (L186–230), `repeatedCallError` (L170–172), `unchangedObserverNote` (L176–178), `stableArgsKey` (L88–107), `CALL_GUARDS` (L66–66), `GuardToolInfo` (L110–115), `JSON_NUMBER_LITERAL` (L79–79), `canonicalNumber` (L83–86), `MAX_PENDING_OBSERVER_RERUNS` (L40–40), `GuardEntry` (L42–56), `CallGuard` (L58–64), `GuardDecision` (L136–139)
-  - `toolbox/testing/gate.ts`: `buildGate` (L39–222)
-- **Tests (2):**
-  - `tests/github_linked_test.ts :: search/indexing/link respect gitignore; github content search wired`
-  - `tests/github_linked_test.ts :: search_contents tool exists with levels`
+- **Functions & symbols (15) by file:**
+  - `routes/dispatch/guard.ts`: `executeOwnedToolCalls` (L69–239), `declaredToolNames` (L34–43)
+  - `tool-plane/guard.ts`: `callKeyFor` (L91–99), `guardCheck` (L109–117), `guardRecord` (L131–155), `guardFor` (L48–56), `repeatedCallError` (L122–124), `stableArgsKey` (L68–87), `CALL_GUARDS` (L46–46), `JSON_NUMBER_LITERAL` (L59–59), `canonicalNumber` (L63–66), `GuardEntry` (L27–36), `CallGuard` (L38–44), `GuardDecision` (L101–104)
+  - `toolbox/testing/gate.ts`: `buildGate` (L30–128)
+- **Tests (0):**

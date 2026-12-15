@@ -8,43 +8,42 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#105 ui/workspace-console.js` | 21087 | 334 | 29 | `workspace-vfs` | — Provides globals: `WSP_AUTOFIX_MAX_CHAIN, WSP_LOC, WSP_TOUCH, wspAdoptStatic, wspAdoptTests, wspAutoFix, wspCheck, wspCheckSoon`… |
+| `#70 ui/workspace-console.js` | 18613 | 295 | 28 | `workspace-vfs` | — Provides globals: `WSP_AUTOFIX_MAX_CHAIN, WSP_LOC, WSP_TOUCH, wspAdoptStatic, wspAdoptTests, wspAutoFix, wspCheck, wspCheckSoon`… |
 
 ## Symbols
 
-### `ui/workspace-console.js` (20.6 KB, 334 lines)
+### `ui/workspace-console.js` (18.2 KB, 295 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `wspConClear` | function | 2–9 | 297 | `wspConClear()` | `workspace-vfs`, `dashboard-shell`, `chat-completions` | $, wspConBadge | uses: $, wsp |
-| `wspEnsureRun` | function | 10–15 | 407 | `wspEnsureRun(sig)` | `workspace-vfs` | wspEntry | ← wspAdoptStatic, wspAdoptTests · uses: wsp, wspEntry |
-| `wspAdoptStatic` | function | 18–24 | 493 | `wspAdoptStatic(diagnostics, sig)` | `workspace-vfs`, `workspace-studio` | wspConBadge, wspEnsureRun | ← wspFix, kitRuntimeDebug (ui/workspace-kit-tools.js), kitStaticCheck (ui/workspace-kit-tools.js) · uses: ?d, wsp |
-| `wspAdoptTests` | function | 25–34 | 428 | `wspAdoptTests(results, sig)` | `workspace-vfs`, `workspace-studio` | wspConBadge, wspEnsureRun | ← wspFix, kitRunTests (ui/workspace-kit-tools.js) · uses: ?r, ?t |
-| `wspDedupeItems` | function | 36–51 | 693 | `wspDedupeItems(items)` | `workspace-vfs` | wspConsoleKey | ← wspErrorItems, wspWarningItems · uses: wspConsoleKey |
-| `wspErrorItems` | function | 52–59 | 649 | `wspErrorItems(run = wsp.run)` | `workspace-vfs` | wspDedupeItems | ← wspErrorCount, wspFindingSig, wspHasErrors |
-| `wspHasErrors` | function | 60–60 | 79 | `wspHasErrors()` | `workspace-vfs`, `workspace-studio` | wspErrorItems | ← wspHasFindings, kitSync (ui/workspace-kit-status.js), kitOnTurnDone (ui/workspace-kit.js) · uses: wsp |
-| `wspErrorCount` | function | 61–61 | 84 | `wspErrorCount()` | `workspace-vfs`, `workspace-studio` | wspErrorItems | ← wspConBadge, wspFindingCount, kitSync (ui/workspace-kit-status.js), renderKit (ui/workspace-kit-tools.js) · uses: wsp |
-| `wspWarningItems` | function | 62–68 | 503 | `wspWarningItems(run = wsp.run)` | `workspace-vfs` | wspDedupeItems | ← wspFindingSig, wspWarningCount |
-| `wspWarningCount` | function | 69–69 | 89 | `wspWarningCount()` | `workspace-vfs`, `workspace-studio` | wspWarningItems | ← wspConBadge, wspFindingCount, wspHasFindings, kitSync (ui/workspace-kit-status.js) +1 · uses: wsp |
-| `wspHasFindings` | function | 70–70 | 77 | `wspHasFindings()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | wspHasErrors, wspWarningCount | ← wspConBadge, wspFix, wspRunSettled, kitSync (ui/workspace-kit-status.js) +2 |
-| `wspFindingCount` | function | 71–71 | 74 | `wspFindingCount()` | `workspace-vfs` | wspErrorCount, wspWarningCount | ← wspAutoFix |
-| `wspFindingSig` | function | 74–79 | 434 | `wspFindingSig()` | `workspace-vfs`, `chat-completions`, `workspace-studio` | $, wspErrorItems, wspWarningItems | ← wspAutoFix, wspErrorSig, wspFix · uses: $, ?e, ?el |
-| `wspErrorSig` | function | 80–80 | 50 | `wspErrorSig()` | `workspace-vfs` | wspFindingSig | — |
-| `wspConBadge` | function | 81–94 | 740 | `wspConBadge()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | $, globalThis.konoTiming, wspErrorCount, wspHasFindings, wspWarningCount | ← wspAdoptStatic, wspAdoptTests, wspConClear, wspRunSettled +1 · uses: $, chatCtl, wsp |
-| `WSP_AUTOFIX_MAX_CHAIN` | const | 95–95 | 25 | `WSP_AUTOFIX_MAX_CHAIN = 3` | `workspace-vfs` | — | — |
-| `wspAutoFix` | function | 96–112 | 884 | `wspAutoFix()` | `workspace-vfs`, `chat-completions`, `workspace-studio` | toast, wspFindingCount, wspFindingSig, wspFix | uses: chatCtl, toast, wsp |
-| `wspConOpen` | function | 113–116 | 120 | `wspConOpen(on)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | $ | ← kitTab (ui/workspace-kit.js), wspLog (ui/workspace-runner.js) · uses: $ |
-| `WSP_LOC` | const | 120–120 | 94 | `WSP_LOC = /https:\/\/ws\.local\/(?:__inline\/(\d+)\/)?([^\s:()?#]+)[^\s:()]*:(\d+)(?::(\d+))?/` | `workspace-vfs` | — | ← wspLocate |
-| `wspLocate` | function | 121–140 | 1170 | `wspLocate(d)` | `workspace-vfs` | wspShaderLineOf, wspShaderLocate, WSP_LOC | ← wspLog (ui/workspace-runner.js), wspRunCase (ui/workspace-runner.js) · uses: WSP_HOST, wsp, wspShaderLineOf, wspShaderLocate |
-| `wspLocText` | arrow | 141–141 | 153 | `wspLocText = (l)` | `workspace-vfs` | — | ← wspLog (ui/workspace-runner.js) |
-| `wspRecord` | function | 142–173 | 1671 | `wspRecord(d, loc)` | `workspace-vfs` | wspConsoleKey, wspDedupePush, wspIsShaderText, wspShaderLineOf, wspReportSoon | ← wspLog (ui/workspace-runner.js) · uses: wsp, wspConsoleKey, wspDedupePush, wspIsShaderText, wspShaderLineOf |
-| `wspReportSoon` | function | 176–176 | 168 | `wspReportSoon()` | `workspace-vfs`, `chat-completions`, `workspace-studio` | globalThis.konoTiming | ← wspRecord, wspLog (ui/workspace-runner.js) · uses: wsp |
-| `wspReport` | function | 177–188 | 916 | `wspReport(run = wsp.run)` | `workspace-vfs` | globalThis.pixelReportFor, wsExec | ← wspRunSettled · uses: wsExec, wsp |
-| `wspCheckSoon` | function | 190–190 | 172 | `wspCheckSoon()` | `workspace-vfs`, `chat-completions`, `workspace-studio` | globalThis.konoTiming, wspCheck | uses: wsp |
-| `wspCheck` | function | 193–204 | 590 | `wspCheck(run = wsp.run)` | `workspace-vfs` | wsExec | ← wspCheckSoon, wspRunSettled · uses: ?d, ?r, wsExec, wsp, ?wspLog |
-| `wspGoto` | function | 205–221 | 1000 | `wspGoto(loc)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | FakeEl.focus, $, toast, wsFiles | ← test: navigating in dirty open buffer preserves edits without reopening (tests/workspace_navigation_test.mjs), test: navigation to another file preserves existing guard behavior (tests/workspace_navigation_test.mjs), wiShowResults (ui/workspace-analyze.js), kitAction (ui/workspace-kit-tools.js) +2 · uses: $, f, ?text, toast, wsFiles, wsp, ?wspEdit, ?wspTab |
-| `wspRunSettled` | function (async) | 224–236 | 559 | `async wspRunSettled(run)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | globalThis.konoTiming, wspCheck, wspConBadge, wspHasFindings, wspReport | uses: wsp |
-| `wspFixPrompt` | function | 237–290 | 4688 | `wspFixPrompt(opts = {})` | `workspace-vfs`, `chat-completions`, `workspace-studio` | wspConsoleHint, wspConsoleKey, $ | ← wspFix · uses: $, ?against, ?byKey, ?content, ?d, ?e, ?el, ?hit |
-| `wspFix` | function (async) | 291–320 | 1637 | `async wspFix(opts = {})` | `workspace-vfs`, `workspace-studio`, `chat-completions` | sendChat, autosize, $, store, toast, wspAdoptStatic +6 | ← wspAutoFix, kitAction (ui/workspace-kit-tools.js) · uses: $, autosize, chatCtl, gateAlways, ?kit, sendChat, store, toast |
-| `wspProbe` | function (async) | 324–332 | 419 | `async wspProbe(opts = {})` | `workspace-vfs`, `workspace-studio`, `chat-completions` | $, wspBuild, wspEntry, wsRefresh | ← wspSaveFile (ui/workspace-analyze.js), wspFix, kitReplRun (ui/workspace-kit-recipes.js), kitRuntimeDebug (ui/workspace-kit-tools.js) +1 · uses: $, wsRefresh, wsp, wspBuild, wspEntry |
-| `WSP_TOUCH` | const | 333–333 | 130 | `WSP_TOUCH = /^(fs_write\|fs_patch\|fs_patch_symbol\|fs_move\|fs_delete\|ws_replace\|ws_restore\|app_debug\|ws…` | `workspace-vfs` | — | ← kitConvTouchedWs (ui/workspace-kit.js) |
+| `wspConClear` | function | 2–8 | 270 | `wspConClear()` | `workspace-vfs`, `chat-completions`, `workspace-studio` | $, wspConBadge | uses: $, ?wsp |
+| `wspEnsureRun` | function | 9–14 | 407 | `wspEnsureRun(sig)` | `workspace-vfs` | — | ← wspAdoptStatic, wspAdoptTests · uses: ?wsp, ?wspEntry |
+| `wspAdoptStatic` | function | 17–23 | 493 | `wspAdoptStatic(diagnostics, sig)` | `workspace-vfs`, `workspace-studio` | wspConBadge, wspEnsureRun | ← wspFix, kitRuntimeDebug (ui/workspace-kit-tools.js), kitStaticCheck (ui/workspace-kit-tools.js) · uses: ?d, ?wsp |
+| `wspAdoptTests` | function | 24–33 | 428 | `wspAdoptTests(results, sig)` | `workspace-vfs`, `workspace-studio` | wspConBadge, wspEnsureRun | ← wspFix, kitRunTests (ui/workspace-kit-tools.js) · uses: ?r, ?t |
+| `wspErrorItems` | function | 35–42 | 607 | `wspErrorItems(run = wsp.run)` | `workspace-vfs` | — | ← wspErrorCount, wspFindingSig, wspHasErrors |
+| `wspHasErrors` | function | 43–43 | 79 | `wspHasErrors()` | `workspace-vfs`, `workspace-studio` | wspErrorItems | ← wspHasFindings, kitSync (ui/workspace-kit-status.js), kitOnTurnDone (ui/workspace-kit.js) · uses: ?wsp |
+| `wspErrorCount` | function | 44–44 | 84 | `wspErrorCount()` | `workspace-vfs`, `workspace-studio` | wspErrorItems | ← wspConBadge, wspFindingCount, fabShow (ui/workspace-kit-status.js), kitSync (ui/workspace-kit-status.js) +1 · uses: ?wsp |
+| `wspWarningItems` | function | 45–51 | 461 | `wspWarningItems(run = wsp.run)` | `workspace-vfs` | — | ← wspFindingSig, wspWarningCount |
+| `wspWarningCount` | function | 52–52 | 89 | `wspWarningCount()` | `workspace-vfs`, `workspace-studio` | wspWarningItems | ← wspConBadge, wspFindingCount, wspHasFindings, fabShow (ui/workspace-kit-status.js) +2 · uses: ?wsp |
+| `wspHasFindings` | function | 53–53 | 77 | `wspHasFindings()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | wspHasErrors, wspWarningCount | ← wspConBadge, wspFix, wspRunSettled, fabShow (ui/workspace-kit-status.js) +3 |
+| `wspFindingCount` | function | 54–54 | 74 | `wspFindingCount()` | `workspace-vfs` | wspErrorCount, wspWarningCount | ← wspAutoFix |
+| `wspFindingSig` | function | 57–62 | 434 | `wspFindingSig()` | `workspace-vfs`, `chat-completions`, `workspace-studio` | $, wspErrorItems, wspWarningItems | ← wspAutoFix, wspErrorSig, wspFix · uses: $, ?e, ?el |
+| `wspErrorSig` | function | 63–63 | 50 | `wspErrorSig()` | `workspace-vfs` | wspFindingSig | — |
+| `wspConBadge` | function | 64–77 | 740 | `wspConBadge()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | $, globalThis.konoTiming, wspErrorCount, wspHasFindings, wspWarningCount | ← wspAdoptStatic, wspAdoptTests, wspConClear, wspRunSettled · uses: $, chatCtl, ?wsp |
+| `WSP_AUTOFIX_MAX_CHAIN` | const | 78–78 | 25 | `WSP_AUTOFIX_MAX_CHAIN = 3` | `workspace-vfs` | — | — |
+| `wspAutoFix` | function | 79–95 | 884 | `wspAutoFix()` | `workspace-vfs`, `chat-completions`, `workspace-studio` | toast, wspFindingCount, wspFindingSig, wspFix | uses: chatCtl, toast, ?wsp |
+| `wspConOpen` | function | 96–99 | 120 | `wspConOpen(on)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | $ | ← kitTab (ui/workspace-kit.js) · uses: $ |
+| `WSP_LOC` | const | 103–103 | 94 | `WSP_LOC = /https:\/\/ws\.local\/(?:__inline\/(\d+)\/)?([^\s:()?#]+)[^\s:()]*:(\d+)(?::(\d+))?/` | `workspace-vfs` | — | ← wspLocate |
+| `wspLocate` | function | 104–122 | 1027 | `wspLocate(d)` | `workspace-vfs` | WSP_LOC | uses: ?wsp |
+| `wspLocText` | arrow | 123–123 | 98 | `wspLocText = (l)` | `workspace-vfs` | — | ← wspRecord |
+| `wspRecord` | function | 124–144 | 1240 | `wspRecord(d, loc)` | `workspace-vfs` | wspLocText, wspReportSoon | uses: ?wsp |
+| `wspReportSoon` | function | 147–147 | 168 | `wspReportSoon()` | `workspace-vfs`, `chat-completions`, `workspace-studio` | globalThis.konoTiming | ← wspRecord · uses: ?wsp |
+| `wspReport` | function | 148–159 | 823 | `wspReport(run = wsp.run)` | `workspace-vfs` | globalThis.pixelReportFor | ← wspRunSettled · uses: ?wsExec, ?wsp |
+| `wspCheckSoon` | function | 161–161 | 172 | `wspCheckSoon()` | `workspace-vfs`, `chat-completions`, `workspace-studio` | globalThis.konoTiming, wspCheck | uses: ?wsp |
+| `wspCheck` | function | 164–175 | 590 | `wspCheck(run = wsp.run)` | `workspace-vfs` | — | ← wspCheckSoon, wspRunSettled · uses: ?d, ?r, ?wsExec, ?wsp, ?wspLog |
+| `wspGoto` | function | 176–192 | 1000 | `wspGoto(loc)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | FakeEl.focus, $, toast | ← test: navigating in dirty open buffer preserves edits without reopening (tests/workspace_navigation_test.mjs), test: navigation to another file preserves existing guard behavior (tests/workspace_navigation_test.mjs), kitAction (ui/workspace-kit-tools.js) · uses: $, f, ?text, toast, ?wsFiles, ?wsp, ?wspEdit, ?wspTab |
+| `wspRunSettled` | function (async) | 195–207 | 559 | `async wspRunSettled(run)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | globalThis.konoTiming, wspCheck, wspConBadge, wspHasFindings, wspReport | uses: ?wsp |
+| `wspFixPrompt` | function | 208–251 | 3824 | `wspFixPrompt(opts = {})` | `workspace-vfs`, `chat-completions`, `workspace-studio` | $ | ← wspFix · uses: $, ?content, ?d, ?e, ?el, ?imports, ?kit, ?lines |
+| `wspFix` | function (async) | 252–281 | 1637 | `async wspFix(opts = {})` | `workspace-vfs`, `chat-completions`, `workspace-studio` | sendChat, autosize, $, store, toast, wspAdoptStatic +5 | ← wspAutoFix, kitAction (ui/workspace-kit-tools.js) · uses: $, autosize, chatCtl, gateAlways, ?kit, sendChat, store, toast |
+| `wspProbe` | function (async) | 285–293 | 419 | `async wspProbe(opts = {})` | `workspace-vfs`, `workspace-studio`, `chat-completions` | $ | ← improvementRunLocked (ui/improvement.js), wspFix, kitReplRun (ui/workspace-kit-recipes.js), kitRuntimeDebug (ui/workspace-kit-tools.js) · uses: $, ?wsRefresh, ?wsp, ?wspBuild, ?wspEntry |
+| `WSP_TOUCH` | const | 294–294 | 92 | `WSP_TOUCH = /^(fs_write\|fs_patch\|fs_move\|fs_delete\|app_debug\|ws_check\|app_test\|agent_team)$/` | `workspace-vfs`, `toolbox-builtins` | — | ← kitConvTouchedWs (ui/workspace-kit.js) |

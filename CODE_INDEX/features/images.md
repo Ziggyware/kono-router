@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 Keyless image generation probes, b64_json/url responses, honest still-processing degradation under total image outage, and the Media dashboard view.
 
 - **Entry points:** `POST /v1/images/generations`, `POST /v1/images/probe`
-- **Related features:** `dashboard-shell`, `chat-completions`, `routing-mesh`, `learning-kernel`, `observability`
+- **Related features:** `dashboard-shell`, `chat-completions`, `routing-mesh`, `learning-kernel`, `shared-contracts`
 - **Files (3):**
   - `routes/images.ts` — primary module
   - `ui/media.js` — primary module
@@ -18,8 +18,7 @@ Keyless image generation probes, b64_json/url responses, honest still-processing
   - `routes/images.ts`: `registerImages` (L146–331), `POST /v1/images/generations` (L180–330), `POST /v1/images/probe` (L156–177), `generateViaPollinations` (L75–96), `generateViaHorde` (L100–144), `generateViaOpenAIImages` (L29–42), `noteImageOutcome` (L18–26), `parseImageSize` (L46–59), `bytesToBase64` (L63–71), `IMAGE_BLOCK_MS` (L15–15)
   - `ui/core.js`: `$` (L2–2)
   - `ui/media.js`: `genOnce` (L53–91), `genMedia` (L92–110), `renderGallery` (L119–125), `setMButtons` (L111–118), `imageSettings` (L37–48), `gallery` (L4–4), `loadMediaPrefs` (L7–20), `saveMediaPrefs` (L21–31), `msleep` (L49–49), `mediaModelsLoaded` (L134–134), `mLoop` (L5–5), `mBusy` (L5–5), `savedMediaPrefs` (L6–6)
-  - `state.ts`: `IMAGE_BLOCKED` (L278–278), `IMAGE_MODELS` (L269–273)
-  - `engine/mesh/status.ts`: `openAIImageBackends` (L196–212)
-- **Tests (2):**
+  - `state.ts`: `IMAGE_BLOCKED` (L242–242), `IMAGE_MODELS` (L233–237)
+  - `engine/mesh/status.ts`: `openAIImageBackends` (L167–183)
+- **Tests (1):**
   - `tests/dispatch_test.ts :: b64_json image requests also report still-processing under total image outage`
-  - `tests/dispatch_test.ts :: image generation under total outage reports still-processing, never a fake image`

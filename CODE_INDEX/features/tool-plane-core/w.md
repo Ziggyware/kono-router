@@ -5,8 +5,8 @@
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
 - **Functions & symbols (3) by file:**
-  - `ui/workspace-kit-editor.js`: `jsonHasDuplicateKeys` (L227–268), `wspFormatCode` (L270–420)
-  - `ui/workspace-find.js`: `findParseFilters` (L24–37)
+  - `ui/workspace-preview.js`: `wspFetch` (L24–56)
+  - `ui/workspace-kit-editor.js`: `jsonHasDuplicateKeys` (L226–267), `wspFormatCode` (L269–392)
 - **Tests (37):**
   - `tests/workflow_test.ts :: workflow passes only bounded direct dependency reports as untrusted context`
   - `tests/workflow_test.ts :: workflow records bounded status without task or report text and isolates tenants`
@@ -26,8 +26,8 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/workspace_checkpoint_diff_test.ts :: checkpoint diff: added / removed / modified files with real diffs`
   - `tests/workspace_checkpoint_diff_test.ts :: checkpoint diff: identical checkpoints report no changes`
   - `tests/workspace_checkpoint_diff_test.ts :: checkpoint diff: unknown checkpoint id is an error, not an empty diff`
-  - `tests/workspace_delete_theme_rows_test.ts :: fs_delete removes the file (UI wsExec path)`
-  - `tests/workspace_find_test.mjs :: supports paths, globs, case sensitive names, file exclusions, and rejects traversal`
+  - `tests/workspace_read_loop_test.ts :: failed preview reads are not automatically retried until version changes or explicit reload`
+  - `tests/workspace_read_loop_test.ts :: overlapping preview consumers reuse batched first pages and do not refetch unchanged cached files`
   - `tests/workspace_replace_test.ts :: workspace replace: a stale workspace signature refuses the apply`
   - `tests/workspace_replace_test.ts :: workspace replace: apply with explicit match_ids changes only those matches`
   - `tests/workspace_replace_test.ts :: workspace replace: apply without match_ids or apply_all is refused — no silent mass edit`

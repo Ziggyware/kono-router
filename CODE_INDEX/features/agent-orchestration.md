@@ -26,7 +26,7 @@ Decompose requests into typed contracts, execute chunk DAGs with memory/ports ad
   - `host/execute.ts` — primary module
   - `host/index.ts` — primary module
   - `routes/agent-run.ts` — primary module
-- **Functions & symbols (201) by file:**
+- **Functions & symbols (197) by file:**
   - `host/adapters/memory.ts`: `createMemoryPorts` (L114–198), `memoryPortsWithEvents` (L201–207), `defaultPlan` (L80–107), `catalogText` (L109–112), `DEFAULT_CANDIDATES` (L55–76), `MemoryPortsOptions` (L18–30), `BUILTIN_TOOLS` (L32–53)
   - `host/build.ts`: `buildRequest` (L183–311), `collectPrompt` (L108–158), `selectTools` (L62–99), `splitBudget` (L160–166), `dedupeCandidates` (L168–181), `budgetFor` (L314–316), `pickAuto` (L51–60), `CLASS_TOOL_HINTS` (L33–41), `FALLBACK_PREAMBLE` (L43–45), `LESSON_CHARS` (L47–47), `BRIEF_CHARS` (L48–48), `VARIANT_CHARS` (L49–49), `PromptBlock` (L101–106)
   - `host/decompose.ts`: `validatePlan` (L98–232), `plannerMessages` (L250–262), `decompose` (L306–474), `repairMessages` (L264–282), `refIds` (L51–65), `singleChunkPlan` (L284–304), `firstUnresolvedRef` (L67–72), `planPromptFor` (L477–479), `repairPromptFor` (L482–484), `ID_RE` (L36–36), `normalizeId` (L74–82), `plannerSystem` (L234–248), `PLANNER_MAX_TOKENS` (L41–41), `describePlan` (L487–495), `REF_RE` (L37–37), `MAX_TITLE` (L38–38), `MAX_PROMPT` (L39–39), `REPAIR_ECHO_CHARS` (L42–42), `PlanValidation` (L44–49)
@@ -34,29 +34,26 @@ Decompose requests into typed contracts, execute chunk DAGs with memory/ports ad
   - `host/execute/refs.ts`: `substituteRefs` (L45–80), `chunkMessages` (L98–125), `pathGet` (L23–41), `terminalAnswer` (L133–156), `degradationText` (L158–169), `RETRYABLE` (L18–18), `createSemaphore` (L82–96), `ExecuteOptions` (L7–10), `ExecuteOutcome` (L12–15), `DEP_OUTPUT_CHARS` (L17–17), `WHOLE_REF` (L20–20), `INLINE_REF` (L21–21)
   - `host/host.ts`: `createHostRouter` (L64–194), `emptyPlan` (L30–41), `explainReport` (L43–62), `HostRouterOptions` (L23–28)
   - `host/intake.ts`: `normalizeTools` (L123–155), `classify` (L157–189), `intake` (L268–475), `mergeLimits` (L247–266), `capMessages` (L191–245), `makeNoteSink` (L70–79), `flattenContent` (L81–104), `hostModeBudget` (L52–52), `VALID_ROLES` (L39–39), `normalizeToolCalls` (L106–121), `ALIASED_FIELDS` (L55–64), `TOOL_NAME_RE` (L40–40), `CODE_RE` (L43–44), `MATH_RE` (L45–46), `JSON_RE` (L47–47), `REASON_RE` (L48–49), `MAX_NOTES` (L41–41), `NoteSink` (L66–68)
-  - `host/ledger.ts`: `Ledger.emit` (L65–103), `Ledger.addNote` (L141–144), `Ledger.bump` (L129–131), `Ledger.elapsed` (L61–63), `Ledger.span` (L105–127), `Ledger.counters` (L133–135), `Ledger.summarize` (L146–160), `Ledger` (L37–161), `Ledger.droppedEvents` (L137–139), `LedgerInit` (L17–22), `SpanHandle` (L26–29), `MAX_EVENTS` (L33–33), `CounterName` (L35–35)
+  - `host/ledger.ts`: `Ledger.emit` (L65–103), `Ledger.span` (L105–127), `Ledger.addNote` (L141–144), `Ledger.bump` (L129–131), `Ledger.elapsed` (L61–63), `Ledger.counters` (L133–135), `Ledger.summarize` (L146–160), `Ledger` (L37–161), `Ledger.droppedEvents` (L137–139), `LedgerInit` (L17–22), `SpanHandle` (L26–29), `MAX_EVENTS` (L33–33), `CounterName` (L35–35)
   - `host/support.ts`: `clampInt` (L31–33), `isRecord` (L35–37), `note` (L39–46), `preview` (L64–67), `tailCap` (L82–85), `safeStringify` (L127–135), `errText` (L144–147), `goalText` (L260–267), `withDeadline` (L205–227), `byteLen` (L50–52), `abortable` (L176–201), `digest` (L55–62), `clampNum` (L27–29), `shortId` (L249–251), `isAbort` (L137–142), `newTraceparent` (L253–257), `extractJson` (L89–125), `elide` (L71–80), `sleep` (L149–172), `raceSoft` (L231–246), `encoder` (L48–48), `DEFAULT_LIMITS` (L14–25)
   - `routes/agent-run/route.ts`: `registerAgentRun` (L119–263), `POST /v1/agent/run` (L120–262), `executeRun` (L12–108), `persistRun` (L111–113)
-  - `routes/chat/lifetime.ts`: `ChatLifetime.abort` (L149–155), `ChatLifetime.signal` (L78–78), `ChatLifetime.dispose` (L176–183), `optionalPreflight` (L187–202)
-  - `ui/hljs-core.js`: `r.value` (L24–24)
+  - `routes/chat/lifetime.ts`: `ChatLifetime.abort` (L149–155), `ChatLifetime.dispose` (L176–183), `optionalPreflight` (L187–202)
   - `routes/agent-run/internal.ts`: `toolName` (L163–165), `internalChat` (L64–110), `parsePlan` (L134–148), `parseVerdict` (L150–161), `ChatMessage` (L9–9), `ToolExec` (L11–11), `ChatResult` (L13–18), `Subtask` (L20–20), `Step` (L22–27), `RunState` (L29–33), `Hooks` (L35–38), `ChatCtx` (L41–46), `DegradedError` (L49–55), `extractJson` (L118–132)
   - `host/contracts.ts`: `Json` (L17–17), `CallPurpose` (L194–194), `PlanSource` (L340–340), `StageName` (L387–394), `ChunkKind` (L322–322), `Chunk` (L324–338), `ChunkPlan` (L342–354), `TaskClass` (L26–33), `Severity` (L53–53), `Note` (L57–62), `HostContext` (L64–73), `ToolDecl` (L75–80), `SamplingParams` (L82–100), `RequestLimits` (L102–123), `ToolsRequest` (L125–125), `HostRequest` (L127–154), `ChunkStatus` (L360–360), `ChunkResult` (L362–374), `Assembled` (L376–381), `Role` (L19–19), `RoutingMode` (L23–23), `ToolCall` (L35–39), `ChatMessage` (L41–47), `CandidateRef` (L160–172), `RankQuery` (L174–182), `CandidatePort` (L184–188), `ModelCall` (L196–214), `ModelReply` (L216–226), `ModelPort` (L228–230), `ToolResult` (L236–244), `ToolRunOptions` (L246–250), `ToolPort` (L252–256), `PromptContributor` (L262–271), `ToolSelection` (L277–282), `PromptPart` (L284–289), `BudgetSplit` (L291–296), `BuildManifest` (L298–309), `BuiltRequest` (L311–316), `Phase` (L396–396), `HostEvent` (L398–415), `EventSink` (L417–417), `StageSummary` (L419–424), `RouteReport` (L430–451), `HostResponse` (L453–459), `Clock` (L465–467), `IdSource` (L469–471), `HostPorts` (L473–481), `HostRouter` (L483–488)
+  - `ui/core.js`: `chatRequest` (L177–218)
   - `toolbox/rag-backfill-runs.ts`: `processChatRun` (L369–439), `processToolRun` (L487–555)
   - `toolbox/rag-backfill-sources.ts`: `runTraceSource` (L71–101), `runCatalogSource` (L103–149), `runSkillsSource` (L151–200)
-  - `ui/core.js`: `chatRequest` (L333–374)
-  - `ui/chat-complete.js`: `complete` (L49–452)
+  - `ui/chat-complete.js`: `complete` (L40–353)
+  - `ui/workspace-kit-harvest.js`: `WspReplyCode.blocks` (L17–34)
   - `scripts/chat-probe.ts`: `req` (L13–25)
   - `scripts/live-verify.ts`: `fetchText` (L199–206), `fetchStreamText` (L208–226)
   - `ui/boost-run.js`: `boostStop` (L51–55)
   - `ui/improvement-loop.js`: `improvementTick` (L16–20)
-  - `ui/improvement-view.js`: `globalThis.improvementUI` (L82–87)
-  - `ui/workspace-kit-harvest.js`: `WspReplyCode.blocks` (L17–34)
-  - `ui/chat-resume.js`: `konoResumeFetch` (L84–201)
   - `routes/protocols/a2a.ts`: `runTask` (L55–108), `a2aSendStream` (L158–203)
-  - `toolbox/rag-backfill-workspace.ts`: `runWorkspaceKind` (L42–214), `runRepoCodeSource` (L219–290)
+  - `toolbox/rag-backfill-workspace.ts`: `runWorkspaceKind` (L41–206), `runRepoCodeSource` (L211–282)
   - `toolbox/rag-backfill-deadline.ts`: `withBackfillDeadline` (L57–99)
-  - `ui/chat-conversations.js`: `closeConv` (L132–145)
-- **Tests (90):**
+  - `toolbox/vec.ts`: `embed` (L34–58)
+- **Tests (87):**
   - `tests/boost_comparison_test.mjs :: cancellation during model request refunds the interrupted attempt`
   - `tests/boost_upstream_test.mjs :: user cancellation remains cancellation, not an upstream failure`
   - `tests/chat_activity_test.mjs :: activity follows actual tool and model stages, and detects incomplete streams`
@@ -66,7 +63,6 @@ Decompose requests into typed contracts, execute chunk DAGs with memory/ports ad
   - `tests/chat_activity_test.mjs :: read-idle after executed tools stays partial and is never retried`
   - `tests/chat_activity_test.mjs :: read-idle timeout ends the turn partial: no idle auto-continuation, no help text`
   - `tests/chat_ask_user_gate_test.ts :: ui: dashboard opts in and never auto-executes ask_user`
-  - `tests/chat_autoscroll_test.ts :: no-change: render/paint/rail/queue guards present`
   - `tests/chat_fastfail_packet_c_test.ts :: hard bound aborts a run with no usable output as a timeout, not budget exhaustion`
   - `tests/chat_fastfail_packet_c_test.ts :: hard bound is capped at the wall budget`
   - `tests/chat_fastfail_packet_c_test.ts :: requestError names the hard bound as a timeout, distinct from budget exhaustion`
@@ -77,25 +73,16 @@ Decompose requests into typed contracts, execute chunk DAGs with memory/ports ad
   - `tests/chat_lifetime_test.ts :: resolved mode charges elapsed setup time and never restarts the clock`
   - `tests/chat_lifetime_test.ts :: setup time past the shared budget ends the run before mode selection`
   - `tests/chat_lifetime_test.ts :: the shared budget caps total wall time across continuations: no stacking`
-  - `tests/chat_resume_resilience_test.ts :: resume client: 502→503→429→success on the backoff schedule, health-gated`
-  - `tests/chat_resume_resilience_test.ts :: resume client: Retry-After is a floor; claimed waits at least 15s`
-  - `tests/chat_resume_resilience_test.ts :: resume client: health gate waits for lite health before spending an attempt`
-  - `tests/chat_resume_resilience_test.ts :: resume client: non-transient rejection returns untouched; abort propagates`
-  - `tests/chat_resume_resilience_test.ts :: resume client: parks after the window — checkpoint kept, state honest`
   - `tests/chat_settings_revamp_test.ts :: complete: keep-working off sends kono_continue:false`
   - `tests/chat_settings_revamp_test.ts :: revamp: a silent chat stream errors at the fixed 180s guard with plain language`
   - `tests/chat_settings_revamp_test.ts :: revamp: heartbeats reset the 180s silence guard; a stalled body aborts`
   - `tests/chat_settings_revamp_test.ts :: revamp: req() aborts a hung non-chat request at the fixed 1800s wall clock`
   - `tests/chat_timeout_test.mjs :: active chat stream survives the general wall-clock timeout; heartbeats reset the idle clock`
   - `tests/chat_timeout_test.mjs :: buffered JSON with whitespace keepalives survives long-running chat`
-  - `tests/chat_timeout_test.mjs :: idle before headers reports a clear timeout without retry`
   - `tests/chat_timeout_test.mjs :: idle while receiving body aborts and identifies chat timeout`
   - `tests/chat_timeout_test.mjs :: ordinary requests abort at the fixed 1800s wall clock`
   - `tests/chat_timeout_test.mjs :: real HTTP stream resets inactivity and aborts a stalled body`
   - `tests/chat_timeout_test.mjs :: user stop cancels a stalled response rather than being reported as a timeout`
-  - `tests/code_view_guard_test.ts :: resume 404 falls back instead of dead-ending`
-  - `tests/durable_workflow_test.ts :: cancellation during an agent call preserves an uncertain claim`
-  - `tests/editor_ide2_test.ts :: complex generators execute: event bus, cache, queue, pagination, permissions, client`
   - `tests/execution_protocol_test.ts :: deliberation nudge names the action and forbids narration`
   - `tests/execution_protocol_test.ts :: finished work and real questions do not stall`
   - `tests/fs_write_deadline_test.ts :: chunked workspace storage overlaps its round trips`
@@ -115,10 +102,19 @@ Decompose requests into typed contracts, execute chunk DAGs with memory/ports ad
   - `tests/host_routing_test.ts :: refs substitute whole values and inline text`
   - `tests/host_routing_test.ts :: too little planner budget falls back before calling a model`
   - `tests/host_routing_test.ts :: tool args may only read earlier chunks`
-  - `tests/multi_conversation_test.ts :: multi-conv: queued task id reaches the agent without duplicates (static)`
-  - `tests/project_types_build_run_test.ts :: json data project: module consumes workspace data correctly`
-  - `tests/providers_tested_update_overlay_test.ts :: ui wiring: error block list, stream rows, overlay, edge rules`
+  - `tests/rag_backfill_fix_test.ts :: rag backfill fix: caps persist on the job and bind a run that does not repeat them`
+  - `tests/rag_backfill_fix_test.ts :: rag backfill fix: collections listing includes backfilled kind collections`
+  - `tests/rag_backfill_fix_test.ts :: rag backfill fix: hanging workspace listing is deadline-bounded`
+  - `tests/rag_backfill_fix_test.ts :: rag backfill fix: persisted maxFiles binds the workspace scan`
+  - `tests/rag_backfill_hang_test.ts :: rag backfill: hanging KV load is watchdog-skipped and recorded; job continues`
+  - `tests/rag_backfill_hang_test.ts :: rag backfill: hanging embed batch times out; job continues and lands healthy runs`
+  - `tests/rag_backfill_hang_test.ts :: rag backfill: oversize runs are skipped and recorded, never loaded whole`
+  - `tests/rag_backfill_hang_test.ts :: rag backfill: three consecutive watchdog skips advance the source`
+  - `tests/rag_backfill_memory_test.ts :: backfill job: heap guard pauses under pressure, job completes`
+  - `tests/rag_backfill_stall_test.ts :: rag backfill: poison runs are skipped and named; healthy runs land; job completes`
+  - `tests/rag_backfill_test.ts :: rag backfill: a second run is a free no-op (content-addressed dupes)`
   - `tests/rag_backfill_test.ts :: rag backfill: bounded per run — a tiny chunk budget stops the job with bounded_stop`
+  - `tests/rag_backfill_test.ts :: rag backfill: changed files build fresh THEN swap (stale chunks survive a failed flush)`
   - `tests/rag_fusion_test.ts :: rag fusion: live hash-384 calibration — noise stays below the floor, paraphrase clears it`
   - `tests/request_policy_test.ts :: host applies policy to chunk and synthesis calls`
   - `tests/stall_test.ts :: a closed fence that stops mid-scope is a truncation stall`
@@ -142,8 +138,6 @@ Decompose requests into typed contracts, execute chunk DAGs with memory/ports ad
   - `tests/stall_test.ts :: the promise is caught even when the request did not declare artifact intent`
   - `tests/stall_test.ts :: the reported paused plan is a stall`
   - `tests/stall_test.ts :: the second continuation stops forcing tools, and the budget is finite`
-  - `tests/timeouts_park_test.ts :: resume health gate: host-down/edge-429 waits do not burn the park window`
   - `tests/tools_memory_test.ts :: vector: deterministic embeddings, int8 compression and hybrid primitives`
-  - `tests/ui_quality_test.ts :: generation settings expose and assemble common sampling controls`
   - `tests/workflow_test.ts :: cancellation during a final wave persists cancellation instead of a successful run`
   - `tests/workspace_studio_test.ts :: studio harvest: splits reply code blocks and wires html/css/js together`

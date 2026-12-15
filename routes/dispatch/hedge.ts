@@ -6,7 +6,7 @@ import type { StallHandler } from "../../engine/dispatch/read-idle.ts";
 
 import { recordHedgeLoss, recordTupleFailure } from "../../engine/learning.ts";
 import { hedgeTopK } from "../../engine/provider-intel.ts";
-import { governedTopK, memoryLevel } from "../../engine/memory-governor.ts";
+import { governedTopK } from "../../engine/memory-governor.ts";
 import { shapeFromDeltas, type ShapeVerdict } from "../../engine/dispatch/shape.ts";
 import { resolveProviderById } from "../../engine/providers.ts";
 import type { CompletionOptions, RoutingMode, ScoredCandidate, UpstreamStream } from "../../types.ts";
@@ -14,6 +14,7 @@ import { hedgePlan } from "../../math.ts";
 import type { Span } from "../../trace.ts";
 import { errText, logErr } from "../../util.ts";
 import { classifyFailure, preferFailure } from "../../engine/dispatch/failure.ts";
+import { logUnexpectedError } from "../../engine/error-diag.ts";
 
 // ============================================================================
 // 7b. ADAPTIVE HEDGED FIRST-TOKEN DISPATCH (ASCK v1 / TAIL-AT-SCALE)
@@ -42,18 +43,18 @@ export interface HedgePolicy {
 // only how many provider requests are in flight at once shrank.
 export const HEDGE: Record<RoutingMode, HedgePolicy> = {
   fast: { maxInflight: 3, tailProbability: 0.20, hedgeMinMs: 400, hedgeMaxMs: 8_000, killFloorMs: 4_000, killCeilMs: 300_000, burst: false },
-  code: { maxInflight: 2, tailProbability: 0.10, hedgeMinMs: 750, hedgeMaxMs: 8_000, killFloorMs: 25_000, killCeilMs: 300_000, burst: false },
-  smart: { maxInflight: 2, tailProbability: 0.10, hedgeMinMs: 750, hedgeMaxMs: 8_000, killFloorMs: 25_000, killCeilMs: 300_000, burst: false },
-  reasoning: { maxInflight: 2, tailProbability: 0.05, hedgeMinMs: 1_000, hedgeMaxMs: 8_000, killFloorMs: 90_000, killCeilMs: 300_000, burst: false },
+  code: { maxInflight: 2, tailProbability: 0.10, hedgeMinMs: 500, hedgeMaxMs: 8_000, killFloorMs: 25_000, killCeilMs: 300_000, burst: false },
+  smart: { maxInflight: 2, tailProbability: 0.10, hedgeMinMs: 500, hedgeMaxMs: 8_000, killFloorMs: 25_000, killCeilMs: 300_000, burst: false },
+  reasoning: { maxInflight: 2, tailProbability: 0.05, hedgeMinMs: 750, hedgeMaxMs: 8_000, killFloorMs: 90_000, killCeilMs: 300_000, burst: false },
 };
 
 
 
 // Tier 2: widen across lanes with more concurrency and a tighter deadline.
 export const ESCALATION_POLICY: HedgePolicy = {
-  maxInflight: 3,
+  maxInflight: 4,
   tailProbability: 0.25,
-  hedgeMinMs: 600,
+  hedgeMinMs: 400,
   hedgeMaxMs: 3_000,
   killFloorMs: 10_000,
   killCeilMs: 30_000,
@@ -64,9 +65,9 @@ export const ESCALATION_POLICY: HedgePolicy = {
 
 // Tier 3: burst the whole catalog with a hard, short first-token deadline.
 export const WIDE_POLICY: HedgePolicy = {
-  maxInflight: 4,
+  maxInflight: 12,
   tailProbability: 0.35,
-  hedgeMinMs: 500,
+  hedgeMinMs: 300,
   hedgeMaxMs: 1_500,
   killFloorMs: 8_000,
   killCeilMs: 20_000,
@@ -78,9 +79,9 @@ export const WIDE_POLICY: HedgePolicy = {
 // Tier 4: every configured endpoint at once; bounded so an outage resolves
 // into a graceful degraded answer in seconds, not minutes.
 export const SWEEP_POLICY: HedgePolicy = {
-  maxInflight: 4,
+  maxInflight: 24,
   tailProbability: 0.45,
-  hedgeMinMs: 400,
+  hedgeMinMs: 250,
   hedgeMaxMs: 1_000,
   killFloorMs: 6_000,
   killCeilMs: 30_000,
@@ -170,9 +171,7 @@ export async function hedgedDispatch(
   // (KONO_HEDGE_TOP_K, default 2); first correct-shape token wins.
   // Later waves keep the staggered hedge; exhaustion is unchanged —
   // hedging reorders launches, it never truncates the candidate list.
-  const lvl = memoryLevel();
-  const effectiveMaxInflight = lvl === "critical" ? 1 : lvl === "shed" ? Math.min(policy.maxInflight, 2) : policy.maxInflight;
-  const topK = governedTopK(policy.burst ? effectiveMaxInflight : Math.min(hedgeTopK(), effectiveMaxInflight));
+  const topK = governedTopK(policy.burst ? policy.maxInflight : Math.min(hedgeTopK(), policy.maxInflight));
   let launched = 0;
   const attemptErrs: Array<{ tupleId: string; providerId: string; modelId: string; cause: unknown; tested_at: string }> = [];
   let settled = false;
@@ -273,7 +272,6 @@ export async function hedgedDispatch(
       )
         .then((up) => {
           clearTimeout(killer);
-          busy.delete(cand.providerId);
           if (settled) {
             attempt.end("unset", { outcome: "late", ttft_ms: up.ttftMs });
             emitAttempt(cand, "lost", "aborted");
@@ -312,26 +310,21 @@ export async function hedgedDispatch(
             emitAttempt(cand, "lost", "aborted");
             return;
           }
-          try {
-            const rawCause = ctrl.signal.aborted ? (ctrl.signal.reason ?? err) : err;
-            const cause = rawCause instanceof Error ? rawCause : new Error(errText(rawCause) || "UPSTREAM_FAILED");
-            const classified = classifyFailure(cause);
-            const isClientAbort = classified.kind === "aborted" || /CLIENT_DISCONNECTED|HEDGE_LOST/i.test(cause.message);
-            const detail = typeof classified.detail === "string" ? classified.detail : cause.message;
-            const compactCause = Object.assign(new Error((detail || "UPSTREAM_FAILED").slice(0, 240)), { status: classified.status, kind: isClientAbort ? "aborted" : classified.kind });
-            emitAttempt(cand, "failed", isClientAbort ? "aborted" : classified.kind);
-            attemptErrs.push({ tupleId: cand.tupleId, providerId: cand.providerId, modelId: cand.modelId, cause: compactCause, tested_at: new Date().toISOString() });
-            attempt.end("error", {
-              outcome: isClientAbort ? "cancelled" : /TIMEOUT/.test(errText(cause)) ? "timeout" : "failed",
-              error: errText(cause).slice(0, 200),
-            });
-            if (!isClientAbort) {
-              recordTupleFailure(cand.tupleId, errText(cause)).catch(logErr);
-            }
-            launch();
-          } catch (innerErr) {
-            fail(innerErr);
-          }
+          const cause = ctrl.signal.aborted ? ctrl.signal.reason : err;
+          // Programmer faults (e.g. undefined.replace) lose their stack
+          // when flattened to errText below — dump it here, while the
+          // original error, provider and model are all still known.
+          logUnexpectedError("hedge attempt", cause, {
+            tier, mode, provider: cand.providerId, model: cand.modelId, tuple: cand.tupleId,
+          });
+          emitAttempt(cand, "failed", classifyFailure(cause).kind);
+          attemptErrs.push({ tupleId: cand.tupleId, providerId: cand.providerId, modelId: cand.modelId, cause, tested_at: new Date().toISOString() });
+          attempt.end("error", {
+            outcome: /TIMEOUT/.test(errText(cause)) ? "timeout" : "failed",
+            error: errText(cause).slice(0, 200),
+          });
+          recordTupleFailure(cand.tupleId, errText(cause)).catch(logErr);
+          launch();
         });
     };
 

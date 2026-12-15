@@ -57,7 +57,7 @@ async function loadResumeHelper(extra = "") {
     (res?.headers?.get?.("content-type") ?? "").includes("text/html");
   const fn = new Function(
     "isHtmlResponse",
-    `${extra}\n${src.slice(a, b)}; return { konoResumeFetch, konoResumeBackoffMs, konoResumeCause, KonoResumeParked };`,
+    `${extra}\n${src.slice(a, b)}; return { konoResumeFetch, konoResumeBackoffMs, konoResumeCause, KonoResumeParked, KonoResumeCompleted };`,
   );
   return fn(isHtmlResponse) as any;
 }
@@ -166,6 +166,31 @@ test("resume client: Retry-After is a floor; claimed waits at least 15s", async 
   });
   assertEq(res.status, 200, "claimed then succeeds");
   assert(clock.sleeps[0] >= 15000, `claimed wait >=15s, got ${clock.sleeps[0]}`);
+});
+
+test("resume client: 409 run_completed settles, not a failure", async () => {
+  const { konoResumeFetch, KonoResumeCompleted } = await loadResumeHelper();
+  const clock = fakeClock();
+  const sequence = [
+    fakeRes(409, { json: { error: { code: "run_resuming" } }, retryAfter: "5" }),
+    fakeRes(409, { json: { error: { code: "run_completed" }, run: { runId: "run-c", status: "completed" } } }),
+  ];
+  let sends = 0;
+  let caught: any = null;
+  try {
+    await konoResumeFetch({
+      runId: "run-c",
+      send: async () => sequence[sends++],
+      sleep: clock.sleep,
+      now: clock.now,
+      rand: () => 0,
+    });
+  } catch (e) {
+    caught = e;
+  }
+  assert(caught instanceof KonoResumeCompleted, "throws completed, not a bare 409 failure");
+  assertEq(caught.completed, true, "completed flag");
+  assertEq(sends, 2, "resuming retried once, completed not retried");
 });
 
 test("resume client: parks after the window — checkpoint kept, state honest", async () => {

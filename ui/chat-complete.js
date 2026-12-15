@@ -411,7 +411,8 @@ async function complete(resumeRunId = null, csArg = null) {
     if (chatDeadlineError(message) && message !== "stopped") {
       k.timeoutHelp = 'The server run wall budget ended this reply (KONO_RUN_WALL_BUDGET_MS). It usually continues on its own — see "Auto-continue after the answer is cut short" in Settings. The budget lives on the server, not in this browser.';
     }
-    k.error = e?.parked ? message : k.partial ? `Partial response — ${message}. Excluded from future model context.` : message;
+    // Duplicate resume lost the race to a finisher: settled, not an error.
+    if (!e?.completed) k.error = e?.parked ? message : k.partial ? `Partial response — ${message}. Excluded from future model context.` : message;
   }
   clearInterval(activityTimer);
   if (!live()) return;

@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 4 files.
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
 | `tests/chat_tool_cancellation_test.ts` | 1235 | 20 | 1 | — | — |
-| `tests/chat_tool_display_test.ts` | 12081 | 166 | 2 | — | — |
+| `tests/chat_tool_display_test.ts` | 11673 | 160 | 2 | — | — |
 | `tests/chat_tool_labels_test.ts` | 12074 | 247 | 8 | — | deno-lint-ignore-file no-explicit-any // [ui] Tool-row descriptors: rows say WHAT happened — "add task (fix the // parser…)", "fs_list (src/) 2 folders, 3 files" — never a bare tool name // and never "Used fs_list". Descriptors are computed at render time from // stored arguments |
 | `tests/chat_tool_rows_full_record_test.ts` | 9941 | 172 | 5 | `chat-completions` | Packet H: tool rows show everything — name, parameters, duration, // result, error, and the model's thinking — for live AND saved runs. // Root cause of the 2026-12-13 screenshot ("· Call ✓", "(no arguments)", // "Response unavailable for this saved call."): persistence kept only |
 
@@ -22,20 +22,19 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 4 files.
 | `assert` | function | 3–3 | 99 | `assert(value: unknown): asserts value` | `tool-plane-core` | — | ← test: tool cancelled between scheduling and run never starts its side effect |
 | `test: tool cancelled between scheduling and run never starts its side effect` | effect (async) | 4–19 | 992 | `Deno.test("tool cancelled between scheduling and run never starts its side effect", async () => { let ran = false; registerTool({ name: "cancel_scheduling_test", kind: "compute", …` | `tool-plane-core`, `chat-completions`, `routing-mesh` | ChatLifetime.abort, executeOwnedToolCalls, assert, executeTool, registerTool, unregisterTool | uses: executeOwnedToolCalls, executeTool, registerTool, unregisterTool |
 
-### `tests/chat_tool_display_test.ts` (11.8 KB, 166 lines)
+### `tests/chat_tool_display_test.ts` (11.4 KB, 160 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `assert` | function | 4–4 | 90 | `assert(ok: unknown): asserts ok` | — | — | ← test: chat tool rendering nests escaped requests and responses under the answer, test: display truncates large results with explicit markers without truncating model messages, test: file tool results are never display-truncated, test: legacy .tcalls beside the timeline shows only pending client calls (no duplication) +4 |
+| `assert` | function | 4–4 | 90 | `assert(ok: unknown): asserts ok` | — | — | ← test: chat tool rendering nests escaped requests and responses under the answer, test: display truncates large results with explicit markers without truncating model messages, test: legacy .tcalls beside the timeline shows only pending client calls (no duplication), test: local tool output preferences hide content and bound the rendered response +3 |
 | `test: tool display joins actual results by id, preserves errors and assistant messages` | effect | 5–16 | 1016 | `Deno.test("tool display joins actual results by id, preserves errors and assistant messages", () => { const outcome: ToolRoundOutcome = { loop: true, executed: [ { id: "read", nam…` | `chat-completions`, `tool-plane-core` | toolRoundDisplay, assert | uses: toolRoundDisplay |
-| `test: display truncates large results with explicit markers without truncating model messages` | effect | 17–28 | 795 | `Deno.test("display truncates large results with explicit markers without truncating model messages", () => { const outcome: ToolRoundOutcome = { loop: true, executed: [], messages…` | `chat-completions`, `tool-plane-core` | toolRoundDisplay, assert | uses: ?entry, toolRoundDisplay |
-| `test: chat tool rendering nests escaped requests and responses under the answer` | effect (async) | 29–68 | 2935 | `Deno.test("chat tool rendering nests escaped requests and responses under the answer", async () => { const source = await readUiBundle("ui/chat-render.js"); const start = source.i…` | — | assert, loadToolRender, readUiBundle, nestedToolIndices, toolSectionHtml | uses: ?meta, readUiBundle |
+| `test: display truncates large results with explicit markers without truncating model messages` | effect | 17–28 | 793 | `Deno.test("display truncates large results with explicit markers without truncating model messages", () => { const outcome: ToolRoundOutcome = { loop: true, executed: [], messages…` | `chat-completions`, `tool-plane-core` | toolRoundDisplay, assert | uses: ?entry, toolRoundDisplay |
+| `test: chat tool rendering nests escaped requests and responses under the answer` | effect (async) | 29–68 | 2934 | `Deno.test("chat tool rendering nests escaped requests and responses under the answer", async () => { const source = await readUiBundle("ui/chat-render.js"); const start = source.i…` | — | assert, loadToolRender, readUiBundle, nestedToolIndices, toolSectionHtml | uses: ?meta, readUiBundle |
 | `test: tool groups and rows remember what the reader opened` | effect (async) | 69–94 | 2406 | `Deno.test("tool groups and rows remember what the reader opened", async () => { const source = await readUiBundle("ui/chat-render.js"); const start = source.indexOf("// ---- tool …` | — | assert, loadToolRender, readUiBundle, toolSectionHtml | uses: readUiBundle |
 | `test: local tool output preferences hide content and bound the rendered response` | effect (async) | 95–105 | 934 | `Deno.test("local tool output preferences hide content and bound the rendered response", async () => { const source = await readUiBundle("ui/chat-render.js"); const start = source.…` | — | assert, loadToolRender, readUiBundle, toolSectionHtml | uses: readUiBundle |
 | `loadToolRender` | function | 107–127 | 1551 | `loadToolRender(slice: string)` | — | nestedToolIndices, toolResultsFor, toolRowsFor | ← test: chat tool rendering nests escaped requests and responses under the answer, test: legacy .tcalls beside the timeline shows only pending client calls (no duplication), test: local tool output preferences hide content and bound the rendered response, test: tool groups and rows remember what the reader opened |
 | `test: legacy .tcalls beside the timeline shows only pending client calls (no duplication)` | effect (async) | 129–148 | 1183 | `Deno.test("legacy .tcalls beside the timeline shows only pending client calls (no duplication)", async () => { const source = await readUiBundle("ui/chat-render.js"); const start …` | — | assert, loadToolRender, readUiBundle, toolSectionHtml | uses: readUiBundle |
 | `test: tl-/tr- collapsibles share the kono-collapse primitive classes` | effect (async) | 150–159 | 575 | `Deno.test("tl-/tr- collapsibles share the kono-collapse primitive classes", async () => { for (const f of ["ui/chat-render-timeline.js", "ui/chat-render-tasks.js", "ui/traces.js",…` | — | assert | — |
-| `test: file tool results are never display-truncated` | effect | 161–165 | 403 | `Deno.test("file tool results are never display-truncated", () => { const outcome: ToolRoundOutcome = { loop: true, executed: [{ id: "r", name: "fs_read", ok: true, ms: 1, repaired…` | `chat-completions`, `tool-plane-core` | toolRoundDisplay, assert | uses: toolRoundDisplay |
 
 ### `tests/chat_tool_labels_test.ts` (11.8 KB, 247 lines)
 
@@ -76,24 +75,23 @@ Covers: `tool-plane-core`, `chat-completions`, `agent-loop`
 
 - L4 `tool cancelled between scheduling and run never starts its side effect` → `tool-plane-core`, `chat-completions`, `agent-loop`
 
-### `tests/chat_tool_display_test.ts` (8 tests)
+### `tests/chat_tool_display_test.ts` (7 tests)
 
-Covers: `chat-completions`, `tool-plane-core`, `shared-contracts`, `workspace-vfs`, `workspace-studio`
+Covers: `chat-completions`, `tool-plane-core`, `shared-contracts`, `workspace-studio`, `workspace-vfs`
 
 - L5 `tool display joins actual results by id, preserves errors and assistant messages` → `chat-completions`, `tool-plane-core`, `shared-contracts`
 - L17 `display truncates large results with explicit markers without truncating model messages` → `chat-completions`, `tool-plane-core`, `shared-contracts`
-- L29 `chat tool rendering nests escaped requests and responses under the answer` → `chat-completions`, `workspace-vfs`, `workspace-studio`
-- L69 `tool groups and rows remember what the reader opened` → `chat-completions`, `workspace-vfs`, `workspace-studio`
-- L95 `local tool output preferences hide content and bound the rendered response` → `chat-completions`, `workspace-vfs`, `workspace-studio`
-- L129 `legacy .tcalls beside the timeline shows only pending client calls (no duplication)` → `chat-completions`, `workspace-vfs`, `workspace-studio`
+- L29 `chat tool rendering nests escaped requests and responses under the answer` → `chat-completions`, `workspace-studio`, `workspace-vfs`
+- L69 `tool groups and rows remember what the reader opened` → `chat-completions`, `workspace-studio`, `workspace-vfs`
+- L95 `local tool output preferences hide content and bound the rendered response` → `chat-completions`, `workspace-studio`, `workspace-vfs`
+- L129 `legacy .tcalls beside the timeline shows only pending client calls (no duplication)` → `chat-completions`, `workspace-studio`, `workspace-vfs`
 - L150 `tl-/tr- collapsibles share the kono-collapse primitive classes` → `chat-completions`
-- L161 `file tool results are never display-truncated` → `tool-plane-core`, `chat-completions`, `shared-contracts`
 
 ### `tests/chat_tool_rows_full_record_test.ts` (5 tests)
 
-Covers: `chat-completions`, `upstream-dispatch`, `tool-plane-core`, `workspace-studio`, `workspace-vfs`, `shared-contracts`
+Covers: `chat-completions`, `tool-plane-core`, `dashboard-shell`, `workspace-studio`, `workspace-vfs`, `shared-contracts`
 
-- L80 `packet H: checkpoint round-trip keeps all six fields incl. error and thinking` → `chat-completions`, `upstream-dispatch`, `tool-plane-core`
+- L80 `packet H: checkpoint round-trip keeps all six fields incl. error and thinking` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
 - L100 `packet H: saved run renders name, parameters, duration, result, error, thinking` → `chat-completions`, `workspace-studio`, `workspace-vfs`
 - L124 `packet H: legacy timing-only rows reconstruct from tool_calls + tool results` → `chat-completions`, `tool-plane-core`, `workspace-studio`
 - L141 `packet H: legacy rows with nothing to reconstruct get one honest line, no fake boxes` → `chat-completions`, `workspace-studio`, `workspace-vfs`

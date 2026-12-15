@@ -5,21 +5,19 @@
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`toolbox-builtins.md`](../toolbox-builtins.md).
 
 - **Functions & symbols (99) by file:**
-  - `toolbox/context-rag.ts`: `buildWorkspacePieces` (L75–102), `retrieveWorkspaceRagContext` (L171–214), `searchChunks` (L141–169), `embedPieces` (L69–73), `toolCallChunks` (L127–139), `chatChunks` (L104–125), `chunkSource` (L54–67), `RagChunk` (L19–19), `RagPiece` (L20–20), `MAX_FILES` (L22–22), `MAX_FILE_BYTES` (L23–23), `MAX_TOTAL_BYTES` (L24–24), `MAX_CHUNKS` (L25–25), `MAX_CHAT_MESSAGES` (L26–26), `MAX_TOOL_CALLS` (L27–27), `CACHE_TTL_MS` (L28–28), `norm` (L30–33), `structureDoc` (L35–52), `contextRagTools` (L216–282)
-  - `toolbox/files/checkpoint.ts`: `createSnapshot` (L22–48), `restoreSnapshot` (L50–93), `diffSnapshots` (L107–141), `WorkspaceSnapshot` (L8–8), `MAX_SNAPSHOTS` (L10–10), `deleteSnapshot` (L12–20), `SnapshotFileDiff` (L95–102), `checkpointTools` (L143–215)
-  - `toolbox/testing/cases.ts`: `collectCases` (L80–95), `runnerAlive` (L32–35), `runnerHeartbeatFresh` (L25–28), `parseUiFile` (L69–78), `UI_TEST` (L13–13), `UNIT_TEST` (L14–14), `live` (L11–11), `latestTests` (L131–133), `summarize` (L99–112), `fitResult` (L115–129), `checkSteps` (L37–66), `S` (L10–10), `ACTIONS` (L15–15), `UiCase` (L17–17), `UnitCase` (L18–18), `TestCase` (L19–19), `TestJob` (L20–20), `TestSummary` (L21–21), `touchRunner` (L29–31), `CaseResult` (L97–97)
-  - `toolbox/check/candidate.ts`: `checkCandidate` (L7–27)
+  - `toolbox/context-rag.ts`: `retrieveWorkspaceRagContext` (L171–214), `searchChunks` (L141–169), `buildWorkspacePieces` (L75–102), `embedPieces` (L69–73), `toolCallChunks` (L127–139), `chatChunks` (L104–125), `chunkSource` (L54–67), `RagChunk` (L19–19), `RagPiece` (L20–20), `MAX_FILES` (L22–22), `MAX_FILE_BYTES` (L23–23), `MAX_TOTAL_BYTES` (L24–24), `MAX_CHUNKS` (L25–25), `MAX_CHAT_MESSAGES` (L26–26), `MAX_TOOL_CALLS` (L27–27), `CACHE_TTL_MS` (L28–28), `norm` (L30–33), `structureDoc` (L35–52), `contextRagTools` (L216–282)
+  - `toolbox/testing/cases.ts`: `collectCases` (L80–95), `runnerAlive` (L32–35), `runnerHeartbeatFresh` (L25–28), `live` (L11–11), `UI_TEST` (L13–13), `UNIT_TEST` (L14–14), `latestTests` (L131–133), `parseUiFile` (L69–78), `summarize` (L99–112), `fitResult` (L115–129), `S` (L10–10), `ACTIONS` (L15–15), `UiCase` (L17–17), `UnitCase` (L18–18), `TestCase` (L19–19), `TestJob` (L20–20), `TestSummary` (L21–21), `touchRunner` (L29–31), `checkSteps` (L37–66), `CaseResult` (L97–97)
   - `toolbox/compute/calculate.ts`: `calculateTool` (L6–52)
   - `toolbox/compute/crypto.ts`: `jwtSign` (L82–93), `encodeValue` (L103–120), `jwtDecode` (L51–80), `hmac` (L24–43), `b64url` (L45–49), `decodeValue` (L122–154), `HASHES` (L13–22), `ENTITY_MAP` (L95–101)
-  - `toolbox/compute/crypto-tool.ts`: `cryptoTool` (L23–177)
+  - `toolbox/files/checkpoint.ts`: `diffSnapshots` (L107–141), `createSnapshot` (L22–48), `restoreSnapshot` (L50–93), `WorkspaceSnapshot` (L8–8), `MAX_SNAPSHOTS` (L10–10), `deleteSnapshot` (L12–20), `SnapshotFileDiff` (L95–102), `checkpointTools` (L143–215)
   - `toolbox/clipboard.ts`: `slots` (L22–22), `clipboardTools` (L24–162), `MAX_CHARS` (L10–10), `HISTORY` (L11–11), `Slot` (L13–20)
-  - `ui/core.js`: `f` (L5–5)
-  - `toolbox/calc.ts`: `Parser.#primary` (L173–199), `Parser.#unary` (L162–172), `Node` (L7–12), `Tok` (L14–14), `BIN_PREC` (L16–22), `RIGHT` (L23–23), `CONSTANTS` (L25–28), `gcd` (L30–34), `factorial` (L36–42), `Fn` (L44–44), `functions` (L46–90), `lex` (L92–130), `Parser` (L132–200), `Parser.#peek` (L136–136), `Parser.#eat` (L137–143), `AST_CACHE` (L202–202), `EvalOptions` (L204–207), `formatNumber` (L270–275), `StatsOptions` (L279–282), `statistics` (L284–352)
+  - `toolbox/calc.ts`: `Parser.#primary` (L173–199), `Parser.#unary` (L162–172), `Parser.#expr` (L149–161), `Node` (L7–12), `Tok` (L14–14), `BIN_PREC` (L16–22), `RIGHT` (L23–23), `CONSTANTS` (L25–28), `gcd` (L30–34), `factorial` (L36–42), `Fn` (L44–44), `functions` (L46–90), `lex` (L92–130), `Parser` (L132–200), `Parser.#peek` (L136–136), `Parser.#eat` (L137–143), `AST_CACHE` (L202–202), `EvalOptions` (L204–207), `formatNumber` (L270–275), `StatsOptions` (L279–282), `statistics` (L284–352)
+  - `toolbox/compute/crypto-tool.ts`: `cryptoTool` (L23–177)
+  - `toolbox/check/candidate.ts`: `checkCandidate` (L7–27)
   - `toolbox/chat-activity.ts`: `activeRuns` (L14–14), `lastRunEndedAt` (L15–15), `trackChatRun` (L18–27), `activeChatRunCount` (L29–31), `lastChatRunEndedAt` (L34–36), `resetChatActivityForTest` (L39–42)
   - `toolbox/code_index.ts`: `MAX_OUTPUT_BYTES` (L4–4), `stringArg` (L5–6), `outputBudgetArg` (L7–10), `searchBudget` (L11–11), `queryIndex` (L13–26), `outputSchema` (L28–30), `boundedOutput` (L31–31), `codeIndexTools` (L33–164)
   - `ui/chat-render-tool-labels.js`: `toolDescriptor` (L82–180)
-- **Tests (15):**
-  - `tests/chat_activity_test.mjs :: activity distinguishes heartbeats, stalled progress, disconnected data and buffered mode`
+- **Tests (14):**
   - `tests/chat_patch_gate_test.ts :: patch gate: only fs_patch/fs_write are held; reads and deletes are not patches`
   - `tests/chat_questions_test.ts :: ask_user: args validate (caps, kinds, empty options dropped)`
   - `tests/chat_questions_test.ts :: ask_user: registered in the toolbox, listed to models, NOT in the auto set`

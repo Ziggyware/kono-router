@@ -8,12 +8,11 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `routes/chat/buffered-tools.ts`: `runBufferedToolRound` (L51–134)
   - `math/bandit.ts`: `modelSimilarity` (L103–119), `discountedPosterior` (L42–55), `wilsonLowerBound` (L59–70), `sampleBeta` (L29–33)
   - `ui/boost-profiles.js`: `boostImport` (L22–35)
-- **Tests (17):**
+- **Tests (16):**
   - `tests/bandwidth_test.ts :: ETag revalidation returns 304 with no body`
   - `tests/bandwidth_test.ts :: gzip shrinks compressible bodies, SSE untouched`
   - `tests/bandwidth_test.ts :: response cache hits, auth-scoped keys, bust works`
   - `tests/bandwidth_test.ts :: version-stamped ui asset is immutable, unstamped revalidates`
-  - `tests/baseline_memory_test.ts :: health lite carries memory_mb`
   - `tests/boost_planning_test.mjs :: plans less-attempted files first and gives distinct skip reasons`
   - `tests/boost_planning_test.mjs :: rejects malformed and duplicate file entries`
   - `tests/boost_planning_test.mjs :: rejects session and selection changes during asynchronous history reads`

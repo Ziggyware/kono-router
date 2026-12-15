@@ -5,7 +5,7 @@
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`toolbox-builtins.md`](../toolbox-builtins.md).
 
 - **Functions & symbols (22) by file:**
-  - `toolbox/neural-embed.ts`: `neuralEmbed` (L190–248), `unloadNeuralEmbed` (L55–71), `getExtractor` (L157–173), `armIdleUnload` (L72–83), `prewarmNeuralEmbed` (L182–188), `neuralEmbedModelId` (L104–106), `neuralEmbedEnabled` (L85–87), `neuralEmbedCacheDir` (L108–121), `neuralEmbedInferTimeoutMs` (L89–92), `neuralEmbedLoaded` (L43–45), `idleUnloadMs` (L49–52), `loadExtractor` (L123–155), `neuralEmbedUnloadCount` (L46–48), `Extractor` (L33–33), `extractorPromise` (L35–35), `extractorKey` (L36–36), `warned` (L37–37), `lastUsedAt` (L38–38), `idleTimer` (L39–39), `unloadCount` (L40–40), `testExtractor` (L41–41), `__setNeuralExtractorForTest` (L96–102)
+  - `toolbox/neural-embed.ts`: `neuralEmbed` (L180–218), `unloadNeuralEmbed` (L54–70), `getExtractor` (L147–163), `armIdleUnload` (L71–82), `prewarmNeuralEmbed` (L172–178), `neuralEmbedModelId` (L103–105), `neuralEmbedEnabled` (L84–86), `neuralEmbedCacheDir` (L107–111), `neuralEmbedInferTimeoutMs` (L88–91), `neuralEmbedLoaded` (L42–44), `idleUnloadMs` (L48–51), `loadExtractor` (L113–145), `neuralEmbedUnloadCount` (L45–47), `Extractor` (L32–32), `extractorPromise` (L34–34), `extractorKey` (L35–35), `warned` (L36–36), `lastUsedAt` (L37–37), `idleTimer` (L38–38), `unloadCount` (L39–39), `testExtractor` (L40–40), `__setNeuralExtractorForTest` (L95–101)
 - **Tests (2):**
   - `tests/namespace_isolation_test.ts :: namespace isolation: direct cross-namespace KV access through store() is refused`
   - `tests/neural_embed_test.ts :: local neural embedder produces real semantic vectors (MiniLM), hash fallback when disabled`

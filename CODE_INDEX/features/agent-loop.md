@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 
 Owned multi-round tool execution, late tool-call handling, paused-plan/truncation stall detection with in-place continuation, artifact output budgets, builder profile and static/runtime/test build gate.
 
-- **Related features:** `toolbox-builtins`, `tool-plane-core`, `chat-completions`, `agent-orchestration`
+- **Related features:** `toolbox-builtins`, `chat-completions`, `tool-plane-core`, `agent-orchestration`
 - **Files (7):**
   - `engine/stall/signals.ts` — primary module
   - `engine/stall/turns.ts` — primary module
@@ -17,27 +17,26 @@ Owned multi-round tool execution, late tool-call handling, paused-plan/truncatio
   - `toolbox/testing/gate.ts` — primary module
   - `routes/dispatch/verdict.ts` — primary module
   - `engine/stall.ts` — primary module
-- **Functions & symbols (69) by file:**
+- **Functions & symbols (66) by file:**
   - `engine/stall/detect.ts`: `detectStall` (L8–139)
   - `engine/stall/turns.ts`: `nextStallTurn` (L52–70), `stallNudge` (L8–36), `maxStallContinuations` (L39–44), `readEnvNumber` (L78–87), `stallSummary` (L73–76)
-  - `routes/dispatch/guard.ts`: `executeOwnedToolCalls` (L69–241), `declaredToolNames` (L34–43), `declaredToolSchema` (L15–26), `ToolRoundOutcome` (L51–59)
+  - `routes/dispatch/guard.ts`: `executeOwnedToolCalls` (L69–239), `declaredToolNames` (L34–43), `declaredToolSchema` (L15–26), `ToolRoundOutcome` (L51–59)
   - `routes/dispatch/verdict.ts`: `gradeToolCalls` (L27–58), `learnToolVerdict` (L63–74), `toolVerdictLessons` (L82–91), `ToolCallVerdict` (L9–16)
-  - `toolbox/testing/gate.ts`: `buildGate` (L39–222), `GateVerdict` (L13–13), `GateOptions` (L14–30)
+  - `toolbox/testing/gate.ts`: `buildGate` (L30–128), `GateVerdict` (L10–10), `GateOptions` (L11–21)
   - `engine/stall/signals.ts`: `WORK_VERB_RE` (L109–110), `DELIBERATION_RE` (L119–120), `PROMISE_RE` (L133–134), `ELISION_RE` (L137–138), `previewLine` (L144–147), `braceDelta` (L207–214), `INTENT_RE` (L105–106), `PERMISSION_RE` (L112–113), `BULLET_RE` (L122–122), `PLAN_HEADING_RE` (L124–125), `CLOSED_FENCE_RE` (L128–128), `TERMINAL_RE` (L130–130), `lastCodeBlock` (L155–161), `tailOf` (L216–219), `StallKind` (L40–49), `wantsArtifactRequest` (L150–152), `ARTIFACT_RE` (L141–142), `stripNonCode` (L166–204), `StallOptions` (L51–58), `StallVerdict` (L60–77), `StallState` (L79–82), `StallTurnOptions` (L84–91), `StallTurn` (L93–98)
   - `host/execute/plan.ts`: `executePlan` (L9–560)
-  - `toolbox/project.ts`: `workspaceSigFor` (L125–127), `visualBlank` (L31–31), `latestReport` (L129–131)
+  - `toolbox/project.ts`: `workspaceSigFor` (L107–109), `latestReport` (L111–113)
   - `engine/sampling.ts`: `artifactOutputTokens` (L95–101)
   - `routes/chat/buffered-tools.ts`: `runBufferedToolRound` (L51–134)
-  - `tool-plane/registry.ts`: `registerTool` (L87–103), `unregisterTool` (L113–139)
-  - `host/ledger.ts`: `Ledger.bump` (L129–131)
-  - `toolbox/files/store.ts`: `readAll` (L112–114), `allManifests` (L207–210), `workspaceSig` (L215–218)
-  - `toolbox/testing/cases.ts`: `live` (L11–11), `UI_TEST` (L13–13), `UNIT_TEST` (L14–14), `runnerAlive` (L32–35), `latestTests` (L131–133)
-  - `toolbox/testing/modern.ts`: `modernAudit` (L32–362), `modernGateMessage` (L365–375)
-  - `toolbox/testing/review.ts`: `fileSections` (L16–46), `sectionReviewMessage` (L51–63)
   - `toolbox/util.ts`: `text` (L37–37), `contentId` (L84–86)
-  - `tool-plane/guard.ts`: `guardFor` (L68–76), `guardCheck` (L143–165), `repeatedCallError` (L170–172), `unchangedObserverNote` (L176–178), `guardRecord` (L186–230)
+  - `tool-plane/registry.ts`: `listTools` (L154–177), `registerTool` (L87–103), `unregisterTool` (L113–139)
+  - `host/ledger.ts`: `Ledger.bump` (L129–131)
+  - `toolbox/check/project.ts`: `checkProject` (L14–143)
+  - `toolbox/files/store.ts`: `readAll` (L48–50), `allManifests` (L95–98), `workspaceSig` (L103–106)
+  - `toolbox/testing/cases.ts`: `live` (L11–11), `UI_TEST` (L13–13), `UNIT_TEST` (L14–14), `runnerAlive` (L32–35), `latestTests` (L131–133)
+  - `tool-plane/guard.ts`: `guardFor` (L48–56), `callKeyFor` (L91–99), `guardCheck` (L109–117), `repeatedCallError` (L122–124), `guardRecord` (L131–155)
   - `util.ts`: `traceAttrs` (L246–253)
-- **Tests (85):**
+- **Tests (71):**
   - `tests/agent_read_loop_test.ts :: agent read-loop detection counts fresh identical results, not request IDs or alias spelling`
   - `tests/agent_read_loop_test.ts :: intervening work resets the read loop, and threshold is configurable`
   - `tests/build_loop_test.ts :: app_test: a job round-trips through the browser runner and records the outcome`
@@ -48,7 +47,7 @@ Owned multi-round tool execution, late tool-call handling, paused-plan/truncatio
   - `tests/chat_checkpoint_test.ts :: partition: omitted call ids synthesize deterministically — no Math.random in the id`
   - `tests/chat_lifetime_test.ts :: buffered cancellation clears whitespace timer and consumes late rejection`
   - `tests/chat_lifetime_test.ts :: buffered early budget exhaustion is explicit 504 and successful results stay intact`
-  - `tests/chat_lifetime_test.ts :: buffered whitespace terminates with JSON budget error for hung generation`
+  - `tests/chat_patch_gate_test.ts :: patch gate: decision round-trip through KV, keyed by run and call`
   - `tests/chat_resume_resilience_test.ts :: server: SIGTERM drain checkpoints every in-flight run, then exits`
   - `tests/chat_resume_test.ts :: per-turn output budget is respected and a length finish continues as a new turn`
   - `tests/chat_settings_packet_b_test.ts :: packet B: declaredToolNames extracts spec names the way the grader does`
@@ -63,21 +62,7 @@ Owned multi-round tool execution, late tool-call handling, paused-plan/truncatio
   - `tests/execution_protocol_test.ts :: finished work and real questions do not stall`
   - `tests/execution_protocol_test.ts :: the verification brief carries what the builders reported`
   - `tests/failing_messages_regression_test.ts :: msg: disabled tools vanished — include_disabled lists them marked (admin)`
-  - `tests/modern_gate_test.ts :: build gate: clean+tasked but dated app is sent back; modern app signs off`
-  - `tests/modern_gate_test.ts :: modern audit: a Dec 2026 app passes sign-off`
-  - `tests/modern_gate_test.ts :: modern audit: a working-but-dated app fails with named fixes`
-  - `tests/modern_gate_test.ts :: modern audit: non-web workspaces are not held to the web checklist`
-  - `tests/modern_production_audit_test.ts :: modern gate: placeholders and static innerHTML are not false positives`
-  - `tests/modern_production_audit_test.ts :: modern gate: zoom lock, contrast, role=button, unsafe sinks, known tokens block`
-  - `tests/repeat_observer_cancel_test.ts :: observer tool executes once through executeOwnedToolCalls`
-  - `tests/repeat_observer_cancel_test.ts :: observer: pending result re-runs bounded times then replays`
-  - `tests/repeat_observer_cancel_test.ts :: observer: settled repeat replays, pacing args ignored, mutation re-arms`
-  - `tests/repeat_observer_cancel_test.ts :: ranking: key-access services first, best models first`
-  - `tests/repeat_observer_cancel_test.ts :: task: user cancel is terminal and hidden from list/next`
   - `tests/sampling_policy_test.ts :: sampling policy: artifact output floor keeps its env handling`
-  - `tests/section_review_test.ts :: build gate: clean file is sent back for section review once per content version`
-  - `tests/section_review_test.ts :: fileSections: declarations, headings, landmarks, chunk fallback`
-  - `tests/source_before_tests_test.ts :: order helpers classify paths and violations`
   - `tests/stall_test.ts :: a closed fence that stops mid-scope is a truncation stall`
   - `tests/stall_test.ts :: a colon-terminated heading with nothing under it is a stall`
   - `tests/stall_test.ts :: a complete artifact that ends with a plain closing note is not a stall`
@@ -113,8 +98,6 @@ Owned multi-round tool execution, late tool-call handling, paused-plan/truncatio
   - `tests/tool_usage_guard_test.ts :: guard blocks numeric respellings of a failed call (1 / 1.0 / "1" / "1.0")`
   - `tests/tools_test.ts :: execution sandbox: deadlines, admin tier and argument caps`
   - `tests/tools_test.ts :: partitioning and auto-resolution`
-  - `tests/visual_csp_password_test.ts :: gate + app_debug: completely black/white output blocks sign-off until visual ok`
-  - `tests/visual_csp_password_test.ts :: modern audit: CSP blocking own inline script/data image and password without username fail`
   - `tests/workspace_autofix_server_test.ts :: autofix app_debug: returns immediately when no browser runner is connected`
   - `tests/workspace_autofix_server_test.ts :: autofix freshness: a pre-call report with the same sig does not satisfy a live app_debug or forced gate`
   - `tests/workspace_autofix_server_test.ts :: autofix gate: actionable static warnings are surfaced once, then remain visible in summary`
@@ -123,3 +106,5 @@ Owned multi-round tool execution, late tool-call handling, paused-plan/truncatio
   - `tests/workspace_autofix_server_test.ts :: autofix probe: app_debug nudges the browser runner via app_runner take and waits for its report`
   - `tests/workspace_autofix_server_test.ts :: autofix runner: long-poll refreshes its heartbeat while held so runnerAlive never flaps`
   - `tests/workspace_autofix_server_test.ts :: autofix semantic: TS lib checks run with network disabled (no CDN dependency)`
+  - `tests/workspace_test.ts :: checker: imports, exports, html refs, inline scripts, css`
+  - `tests/workspace_test.ts :: semantic pass: const assignment, typos, undeclared names, inline scripts; DOM lookups stay quiet in JS`

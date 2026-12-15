@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
 | `tests/workspace_autofix_server_test.ts` | 16359 | 251 | 8 | `agent-loop` | — |
-| `tests/workspace_autofix_ui_test.ts` | 38836 | 596 | 5 | — | — |
+| `tests/workspace_autofix_ui_test.ts` | 30168 | 489 | 5 | — | — |
 
 ## Symbols
 
@@ -24,8 +24,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | `test: autofix app_debug: returns immediately when no browser runner is connected` | effect (async) | 40–48 | 510 | `Deno.test("autofix app_debug: returns immediately when no browser runner is connected", async () => { const caps = ns("ad_norun"); await run("fs_write", { path: "index.html", cont…` | — | assert, ns, run | — |
 | `test: autofix probe: app_debug nudges the browser runner via app_runner take and waits for its report` | effect (async) | 50–63 | 1213 | `Deno.test("autofix probe: app_debug nudges the browser runner via app_runner take and waits for its report", async () => { const caps = ns("ad_probe"); await run("fs_write", { pat…` | — | assert, ns, run | — |
 | `test: autofix gate: static errors short-circuit before any runtime wait; runtime probe feeds buildGate` | effect (async) | 65–84 | 1464 | `Deno.test("autofix gate: static errors short-circuit before any runtime wait; runtime probe feeds buildGate", async () => { const caps = ns("gate_probe"); const startSig = await w…` | `agent-loop` | assert, ns, run, workspaceSigFor, buildGate | uses: buildGate, workspaceSigFor |
-| `test: autofix gate: actionable static warnings are surfaced once, then remain visible in summary` | effect (async) | 86–98 | 1070 | `Deno.test("autofix gate: actionable static warnings are surfaced once, then remain visible in summary", async () => { const caps = ns("gate_warnings"); const startSig = await work…` | `agent-loop`, `toolbox-builtins` | assert, ns, run, workspaceSigFor, buildGate | uses: buildGate, workspaceSigFor |
-| `test: autofix gate: an unresponsive browser blocks at most once, never loops every round` | effect (async) | 100–112 | 995 | `Deno.test("autofix gate: an unresponsive browser blocks at most once, never loops every round", async () => { const caps = ns("gate_dead"); const startSig = await workspaceSigFor(…` | `agent-loop`, `toolbox-builtins` | assert, ns, run, workspaceSigFor, buildGate | uses: buildGate, workspaceSigFor |
+| `test: autofix gate: actionable static warnings are surfaced once, then remain visible in summary` | effect (async) | 86–98 | 1070 | `Deno.test("autofix gate: actionable static warnings are surfaced once, then remain visible in summary", async () => { const caps = ns("gate_warnings"); const startSig = await work…` | `agent-loop` | assert, ns, run, workspaceSigFor, buildGate | uses: buildGate, workspaceSigFor |
+| `test: autofix gate: an unresponsive browser blocks at most once, never loops every round` | effect (async) | 100–112 | 995 | `Deno.test("autofix gate: an unresponsive browser blocks at most once, never loops every round", async () => { const caps = ns("gate_dead"); const startSig = await workspaceSigFor(…` | `agent-loop` | assert, ns, run, workspaceSigFor, buildGate | uses: buildGate, workspaceSigFor |
 | `test: autofix runner: long-poll refreshes its heartbeat while held so runnerAlive never flaps` | effect (async) | 114–130 | 1216 | `Deno.test("autofix runner: long-poll refreshes its heartbeat while held so runnerAlive never flaps", async () => { const caps = ns("hb"); const take = run("app_runner", { op: "tak…` | — | assert, ns, run | — |
 | `realFetch` | const | 133–133 | 28 | `realFetch = globalThis.fetch` | — | — | — |
 | `encoder` | const | 134–134 | 27 | `encoder = new TextEncoder()` | `dashboard-shell` | — | ← sse |
@@ -36,9 +36,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | `sse` | function | 146–149 | 510 | `sse(deltas: Array<Record<string, unknown>>, finish: string): Response` | `dashboard-shell` | encoder | ← answerRes, toolRes · uses: ?c |
 | `healthyUrl` | let | 151–151 | 32 | `healthyUrl: string \| null = null` | — | — | — |
 | `pickHealthyUrl` | function (async) | 152–158 | 302 | `async pickHealthyUrl(): Promise<string>` | — | registryResponse, json | uses: registryResponse |
-| `test: autofix freshness: a pre-call report with the same sig does not satisfy a live app_debug or forced gate` | effect (async) | 220–250 | 2265 | `Deno.test("autofix freshness: a pre-call report with the same sig does not satisfy a live app_debug or forced gate", async () => { const caps = ns("fresh"); const startSig = await…` | `agent-loop`, `toolbox-builtins` | assert, ns, run, workspaceSigFor, buildGate | uses: buildGate, workspaceSigFor |
+| `test: autofix freshness: a pre-call report with the same sig does not satisfy a live app_debug or forced gate` | effect (async) | 220–250 | 2265 | `Deno.test("autofix freshness: a pre-call report with the same sig does not satisfy a live app_debug or forced gate", async () => { const caps = ns("fresh"); const startSig = await…` | `agent-loop` | assert, ns, run, workspaceSigFor, buildGate | uses: buildGate, workspaceSigFor |
 
-### `tests/workspace_autofix_ui_test.ts` (37.9 KB, 596 lines)
+### `tests/workspace_autofix_ui_test.ts` (29.5 KB, 489 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -50,7 +50,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | `ORDER` | const | 28–28 | 151 | `ORDER = uiScriptOrder(html).filter((p) => !/\/(viz\|catalog-harvester\|lanes\|tools-\|community\|trace…` | — | — | — |
 | `SOURCES` | const | 29–29 | 136 | `SOURCES = new Map(await Promise.all(ORDER.map(async (p) => [p, await Deno.readTextFile(new URL(`../…` | — | — | ← makeHarness |
 | `Harness` | interface | 31–43 | 247 | `interface Harness` | — | — | — |
-| `makeHarness` | function (async) | 45–176 | 7711 | `async makeHarness(initial: Record<string, string> = {}): Promise<Harness>` | `workspace-studio`, `toolbox-builtins`, `chat-completions` | SOURCES, sha, sleep, Parser.parse, checkProject, contentId +1 | uses: ?a, ?args, ?body, ?bytes, ?c, checkProject, ?content, contentId |
+| `makeHarness` | function (async) | 45–176 | 7658 | `async makeHarness(initial: Record<string, string> = {}): Promise<Harness>` | `workspace-studio`, `toolbox-builtins`, `chat-completions` | SOURCES, sha, sleep, Parser.parse, checkProject, contentId +1 | uses: ?a, ?args, ?body, ?bytes, ?c, checkProject, ?content, contentId |
 | `testUi` | arrow | 178–179 | 162 | `testUi = (name: string, fn: () => void \| Promise<void>)` | — | — | — |
 
 ## Test suite index

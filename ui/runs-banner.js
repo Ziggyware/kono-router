@@ -22,6 +22,7 @@
 
   async function resumeRun(run, card) {
     const title = card.querySelector(".runs-banner-title");
+    let controller = null;
     try {
       const full = await req(`/v1/chat/runs/${encodeURIComponent(run.runId)}?full=1`);
       const m = { role: "assistant", content: String(full.streamed_text ?? ""), _m: { live: true, created: Date.now(), resumedRun: run.runId } };
@@ -34,12 +35,18 @@
       thread.append(el);
       paint(el, m, i);
       pinThreadToBottom();
-      const controller = new AbortController();
+      controller = new AbortController();
       chatCtl = controller;
       busy(true);
-      const res = await chatRequest(`/v1/chat/runs/${encodeURIComponent(run.runId)}/resume`, {
+      // Same resilience as chat resume: claimed/resuming 409s and host
+      // restart 502/503 retry on schedule instead of failing the card.
+      const send = () => chatRequest(`/v1/chat/runs/${encodeURIComponent(run.runId)}/resume`, {
         method: "POST", body: { stream: true }, signal: controller.signal, raw: true,
       });
+      const res = typeof konoResumeFetch === "function"
+        ? await konoResumeFetch({ runId: run.runId, send, signal: controller.signal,
+            healthProbe: async () => { try { return Boolean(await globalThis.konoHealth({ force: true })); } catch { return false; } } })
+        : await send();
       if (!res.ok) {
         const j = await res.json().catch(() => ({}));
         if (res.status === 404 && (j?.error?.code || j?.code) === "run_not_found") {
@@ -78,9 +85,10 @@
       const message = controller?.signal.aborted || e?.name === "AbortError" ? "stopped" : (e?.message || "Continuation failed");
       try {
         const m = conv.messages.at(-1);
-        if (m?._m?.resumedRun === run.runId) { m._m.live = false; m._m.error = message; paint(thread.lastElementChild, m, conv.messages.length - 1); pinThreadToBottom(); saveConv(); }
+        if (m?._m?.resumedRun === run.runId) { m._m.live = false; if (!e?.completed) m._m.error = message; paint(thread.lastElementChild, m, conv.messages.length - 1); pinThreadToBottom(); saveConv(); }
       } catch { /* paint failure must not mask the original error */ }
-      toast(message, true);
+      if (e?.completed) { dismiss(run.runId); card.remove(); if (!banner.querySelector("[data-run]")) banner.hidden = true; }
+      toast(e?.completed ? "Continued" : message, !e?.completed);
       refreshRunsBanner();
     } finally {
       chatCtl = null;

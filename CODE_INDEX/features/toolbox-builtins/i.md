@@ -5,5 +5,5 @@
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`toolbox-builtins.md`](../toolbox-builtins.md).
 
 - **Functions & symbols (3) by file:**
-  - `toolbox/index.ts`: `registerToolbox` (L75–77), `toolboxTools` (L44–73), `ToolboxApi` (L34–42)
+  - `toolbox/index.ts`: `registerToolbox` (L65–67), `toolboxTools` (L39–63), `ToolboxApi` (L29–37)
 - **Tests (0):**

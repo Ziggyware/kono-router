@@ -4,21 +4,19 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (52) by file:**
-  - `routes/chat/patch-gate.ts`: `openPatchProposal` (L123–142), `readPatchProposal` (L144–147), `decidePatchProposal` (L162–177), `consumePatchProposal` (L182–194), `listRunPatchProposals` (L150–156), `mergeGatedOutcome` (L307–341), `waitPatchDecision` (L209–238), `partitionPatchCalls` (L241–246), `recordPatchDecision` (L83–85), `patchProposalKey` (L107–109), `isProposalRecord` (L111–118), `patchRejectionContent` (L296–301), `patchGateEnabled` (L74–77), `readPatchDecision` (L87–90), `previewPatchCalls` (L252–292), `publicPatchProposal` (L197–203), `isPatchGateTool` (L67–69), `PATCH_GATE_TOOLS` (L42–42), `PATCH_DECISION_TTL_MS` (L47–47), `PatchDecision` (L49–49), `PatchProposal` (L51–58), `PatchCall` (L60–64), `patchDecisionKey` (L79–81), `PatchProposalRecord` (L92–105)
-  - `routes/chat/patch-resume.ts`: `settleDecidedPatches` (L36–67), `ownerPatchProposals` (L17–23), `pendingPatchCards` (L27–31)
-  - `ui/preferences.js`: `globalThis.konoTiming` (L159–159), `appendMessageTime` (L144–157), `messageCreated` (L140–143), `parseImportedPreferences` (L167–178)
+- **Functions & symbols (35) by file:**
+  - `ui/preferences.js`: `globalThis.konoTiming` (L116–116), `appendMessageTime` (L105–114), `messageCreated` (L101–104)
   - `toolbox/peers.ts`: `callPeer` (L85–144), `parsePeerConfig` (L11–30), `readRpcEvents` (L53–83)
-  - `ui/preferences-view.js`: `applyPreferences` (L73–157), `persistPreferences` (L68–72)
-  - `ui/pixel-sampling.js`: `pixelRender` (L40–43), `pixelOwnerKey` (L3–3), `pixelPublish` (L33–39), `pixelPanelHTML` (L44–46)
+  - `ui/preferences-view.js`: `applyPreferences` (L50–114), `persistPreferences` (L45–49)
+  - `routes/chat/patch-gate.ts`: `waitPatchDecision` (L82–108), `mergeGatedOutcome` (L177–211), `recordPatchDecision` (L70–72), `partitionPatchCalls` (L111–116), `readPatchDecision` (L74–77), `patchGateEnabled` (L62–64), `previewPatchCalls` (L122–162), `patchRejectionContent` (L166–171), `patchDecisionKey` (L66–68), `isPatchGateTool` (L57–59), `PATCH_GATE_TOOLS` (L33–33), `PATCH_DECISION_TTL_MS` (L37–37), `PatchDecision` (L39–39), `PatchProposal` (L41–48), `PatchCall` (L50–54)
+  - `ui/pixel-sampling.js`: `pixelRender` (L40–43), `pixelPublish` (L33–39), `pixelOwnerKey` (L3–3), `pixelPanelHTML` (L44–46)
   - `ui/pixel-capture.js`: `pixelCapture` (L8–45)
-  - `toolbox/check/project.ts`: `checkProject` (L17–197)
-  - `toolbox/project.ts`: `workspaceSigFor` (L125–127), `workspaceBrief` (L135–165)
+  - `toolbox/project.ts`: `workspaceSigFor` (L107–109), `workspaceBrief` (L117–147)
   - `ui/pixel-events.js`: `pixelFailure` (L18–24)
   - `ui/provider-scoreboard.js`: `loadProviderScoreboard` (L31–40)
   - `tool-plane/projections.ts`: `toToolSpecs` (L127–145), `toolPreamble` (L176–192)
-  - `tool-plane/partition.ts`: `defaultAutoToolNames` (L205–208), `resolveAutoToolNames` (L264–289), `partitionToolCalls` (L86–102), `autoToolsForClass` (L247–260)
-- **Tests (28):**
+  - `tool-plane/partition.ts`: `partitionToolCalls` (L86–102)
+- **Tests (22):**
   - `tests/pages_test.ts :: GET / serves the index page with a <main> landmark`
   - `tests/pages_test.ts :: OpenAPI documents bounded chat and image-generation options`
   - `tests/pages_test.ts :: admin, docs, openapi are served without auth`
@@ -27,8 +25,6 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/peer_bridge_test.ts :: admin peer bridge uses configured endpoint and verifies RPC identity`
   - `tests/peer_bridge_test.ts :: configured MCP session initializes, calls, and cleans up even on errors`
   - `tests/peer_bridge_test.ts :: peer config allows only explicit endpoints and token env names`
-  - `tests/project_types_build_run_test.ts :: json data project: module consumes workspace data correctly`
-  - `tests/project_types_build_run_test.ts :: templates: every starter builds, checks clean, and runs`
   - `tests/provider_exhaustion_test.ts :: [ui] failover progress + exhaustion payload through real chat-stream consumer`
   - `tests/provider_exhaustion_test.ts :: all fail — one structured exhaustion error naming every provider + class`
   - `tests/provider_exhaustion_test.ts :: circuit-breaker skips get a final sweep before any error`
@@ -43,7 +39,3 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/provider_intel_test.ts :: hedged top-K race: first correct-shape wins, wrong-shape fast loser fails over, losers scored`
   - `tests/provider_intel_test.ts :: probe gate yields to chat (active + idle tail)`
   - `tests/provider_intel_test.ts :: shape classification: json/sse/text/tool ok; html/empty/malformed wrong`
-  - `tests/providers_tested_update_overlay_test.ts :: [ui] update overlay polling: backoff, 429 floor, one timer, shared health client`
-  - `tests/providers_tested_update_overlay_test.ts :: [ui] update overlay: health fail shows, new boot reloads, same boot hides`
-  - `tests/providers_tested_update_overlay_test.ts :: formatAttempts lists every provider, status, test date/time`
-  - `tests/providers_tested_update_overlay_test.ts :: ui wiring: error block list, stream rows, overlay, edge rules`

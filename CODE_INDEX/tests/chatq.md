@@ -46,7 +46,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | `MiniEl.removeChild` | method | 102–107 | 170 | `removeChild(child: MiniEl)` | — | — | — |
 | `MiniEl.remove` | method | 108–108 | 48 | `remove()` | — | — | — |
 | `MiniEl.querySelector` | method | 109–109 | 91 | `querySelector(sel: string): MiniEl \| null` | — | — | — |
-| `MiniEl.querySelectorAll` | method | 110–120 | 286 | `querySelectorAll(sel: string): MiniEl[]` | — | matchesSelector | uses: ?c, ?el |
+| `MiniEl.querySelectorAll` | method | 110–120 | 286 | `querySelectorAll(sel: string): MiniEl[]` | — | FakeEl.walk, matchesSelector | uses: ?c, ?el |
 | `MiniEl.closest` | method | 121–128 | 214 | `closest(sel: string): MiniEl \| null` | — | matchesSelector | — |
 | `MiniEl.matches` | method | 129–129 | 59 | `matches(sel: string)` | — | matchesSelector | — |
 | `parseCompound` | function | 132–148 | 684 | `parseCompound(compound: string)` | — | — | ← matchesCompound |

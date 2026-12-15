@@ -43,6 +43,7 @@ export { hydrateL1Cache, hydrateToolSkills, hydrateLearning, learningKappa, hydr
 export { ensureCatalogSynced } from "./catalog-sync.ts";
 export { loadServiceJsonRegistry, serviceJsonLoadError, serviceJsonProviders, providerModelHints } from "./engine/registry.ts";
 export type { ToolRoundOutcome, ToolCallVerdict } from "./routes/chat.ts";
+export { app };
 
 registerMeshTools();
 
@@ -221,10 +222,7 @@ if (import.meta.main) {
   // Container hosts (Render, Koyeb, Fly, …) assign the port via $PORT;
   // everywhere else the router keeps its long-standing default of 8000.
   const port = Number(Deno.env.get("PORT") ?? 8000);
-  Deno.serve(
-    { hostname: "0.0.0.0", port: Number.isFinite(port) && port > 0 ? port : 8000 },
-    app.fetch,
-  );
+  Deno.serve({ hostname: "0.0.0.0", port: Number.isFinite(port) && port > 0 ? port : 8000 }, app.fetch);
 }
 
 export default app;

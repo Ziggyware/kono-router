@@ -47,7 +47,7 @@ const kit = {
   booted: false,
 };
 
-const liveWsFiles = () => wsFiles.filter((f) => !/(^|\/)\.gitkeep$/.test(f.path));
+const liveWsFiles = () => wsFiles.filter((f) => !/(^|\/)\\.gitkeep$/.test(f.path));
 const haptic = (ms = 8) => { try { navigator.vibrate?.(ms); } catch { /* unsupported */ } };
 const wsIcon = (id, cls = "") => `<svg class="${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 
@@ -236,21 +236,6 @@ function kitBestEditableFile() {
 }
 
 
-function kitAgentPanel(show) {
-  const panel = $("#wsp-agent");
-  if (!panel) return;
-  $("#wsp")?.classList.toggle("agent-on", Boolean(show));
-  panel.hidden = !show;
-  if (!show) return;
-  const state = $("#wsp-agent-txt")?.textContent?.trim() || "ready";
-  $("#wsp-agent-state").textContent = state;
-  $("#wsp-agent-body").innerHTML =
-    `<div><span>model</span><b>${esc($("#cmodel")?.value || "")}</b></div>` +
-    `<div><span>files</span><b>${liveWsFiles().length}</b></div>` +
-    `<div><span>last tool</span><b>${esc(kit.lastTool || "none yet")}</b></div>` +
-    `<p>Agent chat is on the left. Send a message there; files, code, preview and console stay in this workspace.</p>`;
-}
-
 function kitTab(name, { user = false } = {}) {
   if (!WSP_TABS.includes(name)) return;
   if (user) { kit.userSwitched = true; haptic(6); }
@@ -258,9 +243,8 @@ function kitTab(name, { user = false } = {}) {
   $("#wsp").dataset.mtab = name;
   $("#v-chat").dataset.mtab = name;
   if (!wspIsMobile()) {
-    if (name === "tools") { kitAgentPanel(false); kitOpen($("#wsp-kit").hidden); kitSync(); return; }
+    if (name === "tools") { kitOpen($("#wsp-kit").hidden); kitSync(); return; }
     kitOpen(false);
-    kitAgentPanel(name === "chat");
     if (name === "chat") { foldSet($("#chat-col"), false); const col = $("#chat-col"); col.classList.add("agent-flash"); setTimeout(() => col.classList.remove("agent-flash"), 900); if (typeof pinThreadToBottom === "function") pinThreadToBottom(true); kitSync(); return; }
     if (name === "files") { foldSet($("#wsp-left"), false); $("#wsp-tree").focus(); kitSync(); return; }
     if (name === "console") { wspConOpen(true); $("#wsp-con")?.scrollIntoView({ block: "nearest" }); kitSync(); return; }
@@ -271,7 +255,7 @@ function kitTab(name, { user = false } = {}) {
       kitSync(); return;
     }
   }
-  kitAgentPanel(false);
+  const changed = wsp.mtab !== name;
   wsp.mtab = name;
   $("#wsp").dataset.mtab = name;
   $("#v-chat").dataset.mtab = name;

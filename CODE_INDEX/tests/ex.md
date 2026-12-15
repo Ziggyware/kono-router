@@ -48,22 +48,22 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 ### `tests/execution_protocol_test.ts` (17 tests)
 
-Covers: `tool-plane-core`, `upstream-dispatch`, `chat-completions`, `routing-mesh`, `learning-kernel`, `observability`, `agent-loop`, `agent-orchestration`, `toolbox-builtins`
+Covers: `tool-plane-core`, `upstream-dispatch`, `chat-completions`, `learning-kernel`, `observability`, `speciation`, `agent-loop`, `agent-orchestration`, `toolbox-builtins`, `routing-mesh`
 
 - L57 `policy gives one consistent tool-first execution order` → `tool-plane-core`
 - L67 `policy forbids private reasoning and false completion claims` → `upstream-dispatch`
-- L78 `preamble teaches the workspace as a convention, not a choice` → `tool-plane-core`, `chat-completions`, `routing-mesh`
+- L78 `preamble teaches the workspace as a convention, not a choice` → `tool-plane-core`, `chat-completions`, `learning-kernel`
 - L88 `reasoning-only provider output is rejected for failover` → `upstream-dispatch`, `chat-completions`
 - L96 `reasoning stays hidden during workspace artifact work` → `upstream-dispatch`, `chat-completions`, `learning-kernel`
-- L106 `preamble keeps the mechanics of using the workspace` → `tool-plane-core`, `chat-completions`, `routing-mesh`
-- L116 `agent_team is reachable from the default auto tool set` → `tool-plane-core`, `observability`, `chat-completions`
+- L106 `preamble keeps the mechanics of using the workspace` → `tool-plane-core`, `chat-completions`, `learning-kernel`
+- L116 `agent_team is reachable from the default auto tool set` → `tool-plane-core`, `observability`, `speciation`
 - L131 `a turn that ends deliberating is a stall with tools forced` → `agent-loop`, `chat-completions`, `tool-plane-core`
 - L142 `finished work and real questions do not stall` → `agent-loop`, `chat-completions`, `agent-orchestration`
 - L154 `deliberation nudge names the action and forbids narration` → `agent-loop`, `chat-completions`, `agent-orchestration`
 - L165 `roles are capability-scoped: declaration is the permission` → `toolbox-builtins`, `tool-plane-core`, `chat-completions`
-- L178 `code-intelligence tools are registered and reachable to implementation roles` → `tool-plane-core`, `chat-completions`, `toolbox-builtins`
-- L190 `every role tool name is a real builtin the plane can declare` → `tool-plane-core`, `observability`, `chat-completions`
+- L178 `code-intelligence tools are registered and reachable to implementation roles` → `tool-plane-core`, `toolbox-builtins`, `observability`
+- L190 `every role tool name is a real builtin the plane can declare` → `tool-plane-core`, `observability`, `speciation`
 - L197 `each role has a lane, and a caller model still wins` → `routing-mesh`
-- L204 `the report block is parsed, never read as prose` → `tool-plane-core`, `toolbox-builtins`, `upstream-dispatch`
+- L204 `the report block is parsed, never read as prose` → `tool-plane-core`, `toolbox-builtins`, `chat-completions`
 - L217 `the verification brief carries what the builders reported` → `toolbox-builtins`, `agent-loop`
 - L228 `the tool exposes task binding and verification` → `toolbox-builtins`, `tool-plane-core`

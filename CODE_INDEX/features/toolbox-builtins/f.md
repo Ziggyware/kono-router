@@ -6,12 +6,5 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
 
 - **Functions & symbols (6) by file:**
   - `toolbox/web/fetch.ts`: `httpFetch` (L83–182), `signalFor` (L30–33), `headerObject` (L35–43), `readCapped` (L45–81), `Fetched` (L9–18), `FetchOpts` (L20–28)
-- **Tests (8):**
+- **Tests (1):**
   - `tests/failing_messages_regression_test.ts :: msg: rows said 'task' / 'used fs_list' — descriptors describe what happened`
-  - `tests/file_references_test.ts :: extractReferences: packages and URLs are not file references`
-  - `tests/file_references_test.ts :: fs_move rewrites references; fs_write new file repairs broken refs; fs_file_refs graph`
-  - `tests/file_references_test.ts :: planNewFileReferences: broken ref repaired, ambiguous left alone`
-  - `tests/file_references_test.ts :: planRenameReferences: imports, html, css, markdown, extensionless, ts-js, moved referrer`
-  - `tests/file_tasks_test.ts :: changed file with no open task adds update-references task, deduped`
-  - `tests/file_tasks_test.ts :: fs_write new file adds integrate task; change refreshes, no duplicates`
-  - `tests/file_tasks_test.ts :: terminal file task is replaced on next change; generated paths skipped`

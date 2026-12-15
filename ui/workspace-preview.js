@@ -32,8 +32,22 @@ async function wspFetch(files) {
       if (failure?.sig === wspSig(f)) throw failure.error;
     }
     const fresh = batch.filter((f) => !wsReadFlights.has(wsReadKey(f.path)));
-    const firstPages = fresh.length ? req("/v1/tools/execute", { method: "POST", admin: true,
-      body: { calls: fresh.map((f) => ({ name: "fs_read", arguments: wsReadArgs(f.path) })) } }) : null;
+    // fs_read is idempotent: ride out a host-restart 502/503/edge 429
+    // instead of failing the preview build (wsExec batches already do).
+    const firstPages = fresh.length ? (async () => {
+      for (let attempt = 0; ; attempt++) {
+        try {
+          return await req("/v1/tools/execute", { method: "POST", admin: true,
+            body: { calls: fresh.map((f) => ({ name: "fs_read", arguments: wsReadArgs(f.path) })) } });
+        } catch (e) {
+          const transient = [408, 425, 429, 502, 503, 504].includes(e?.status) ||
+            ["host-restart", "rate-limit", "network", "html"].includes(e?.kind) || e?.breakerOpen;
+          if (!transient || attempt >= 4) throw e;
+          const floor = e?.retryAfterSec ? Math.min(60000, e.retryAfterSec * 1000) : 0;
+          await new Promise((r) => setTimeout(r, Math.max(floor, [500, 1500, 4000, 10000][attempt])));
+        }
+      }
+    })() : null;
     await Promise.all(batch.map(async (f) => {
       const index = fresh.indexOf(f);
       const initial = index < 0 ? undefined : firstPages.then((d) => {
@@ -232,8 +246,13 @@ async function wspAssemble(page, opts = {}) {
     for (let i = html.indexOf("\n"); i !== -1 && i < at; i = html.indexOf("\n", i + 1)) n++;
     return n;
   };
+  // A classic script containing top-level import/export dies with
+  // "Unexpected identifier 'm'" (import m from …): generated pages
+  // regularly omit type="module" or smart-quote it (type=”module”).
+  // Normalize the type and promote such scripts to modules.
+  const hasModuleSyntax = (code) => /^\s*(?:import\s*[\w$*{("']|export\s*[\w$*{])/m.test(code);
   for (const sc of [...doc.querySelectorAll("script")]) {
-    const type = (sc.getAttribute("type") || "").toLowerCase();
+    let type = (sc.getAttribute("type") || "").replace(/[“”‘’]/g, "").trim().toLowerCase();
     const src = sc.getAttribute("src");
     const named = !src && (!type || type === "module" || /javascript|ecmascript/.test(type));
     const line = src ? 0 : startLine(sc.textContent);
@@ -241,16 +260,21 @@ async function wspAssemble(page, opts = {}) {
       const hit = find(resolve(src, page));
       if (!hit) { if (missingLocal(src, page)) sc.remove(); continue; }
       const n = doc.createElement("script");
-      for (const a of sc.attributes) if (a.name !== "src") n.setAttribute(a.name, a.value);
+      for (const a of sc.attributes) if (a.name !== "src" && a.name !== "type") n.setAttribute(a.name, a.value);
       n.setAttribute("data-sbx", hit);
-      if (type === "module") n.textContent = `import "${WSP_HOST}${hit}";`;
-      else {
-        const f = F.get(hit);
-        const code = type === "text/babel" || !WSP_JS.test(hit) ? f.content : (await transpiled(hit, f)).code;
+      const f = F.get(hit);
+      const code = type === "text/babel" || !WSP_JS.test(hit) ? f.content : (await transpiled(hit, f)).code;
+      if (type === "module" || ((!type || /javascript|ecmascript/.test(type)) && hasModuleSyntax(code))) {
+        n.setAttribute("type", "module");
+        n.textContent = `import "${WSP_HOST}${hit}";`;
+      } else {
+        if (type) n.setAttribute("type", type);
         n.textContent = code.replace(/<\/script/gi, "<\\/script") + (type === "text/babel" ? "" : `\n//# sourceURL=${WSP_HOST}${hit}`);
       }
       sc.replaceWith(n);
     } else {
+      if ((!type || /javascript|ecmascript/.test(type)) && hasModuleSyntax(sc.textContent)) type = "module";
+      if (type) sc.setAttribute("type", type);
       if (type === "module") sc.textContent = rewrite(sc.textContent, page);
       if (named && line) sc.textContent += `\n//# sourceURL=${WSP_HOST}__inline/${line}/${page}`;
     }

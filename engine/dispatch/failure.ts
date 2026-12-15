@@ -78,14 +78,14 @@ export function parseRetryAfterSec(raw: string | null | undefined): number | und
 }
 
 /** Extract `{ code, message, type, raw, provider }` from an OpenAI/OpenRouter error envelope or text body. */
-export function unwrapUpstreamErrorBody(bodyText: string): {
+export function unwrapUpstreamErrorBody(bodyText: string | null | undefined): {
   code?: number | string;
   message: string;
   type?: string;
   raw?: string;
   provider?: string;
 } {
-  const trimmed = bodyText.trim();
+  const trimmed = String(bodyText ?? "").trim();
   if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
     try {
       const j = JSON.parse(trimmed) as Record<string, unknown>;
@@ -124,10 +124,10 @@ function statusCodeOf(code: number | string | undefined, fallback: number): numb
 function makeFailure(
   kind: UpstreamFailureKind,
   status: number,
-  detail: string,
+  detail: string | null | undefined,
   opts: { cooldownSec?: number; breaker?: boolean; penalize?: boolean; retryAfterSec?: number; prefix?: string } = {},
 ): ClassifiedUpstreamFailure {
-  const redacted = detail
+  const redacted = String(detail ?? "")
     .replace(/\bBearer\s+[A-Za-z0-9._~-]{8,}/gi, "Bearer [redacted]")
     .replace(/\b(?:sk-(?:or-v1-)?|sk_|key-|AIza)[A-Za-z0-9._~-]{8,}/g, "[redacted-key]");
   const clean = sanitizeUpstreamError(redacted.replace(/^[\s:—-]+/, ""), 220) || kind.replace(/_/g, " ");
@@ -166,8 +166,9 @@ function makeFailure(
 export function classifyUpstreamHttpError(
   status: number,
   headers: Headers | null | undefined,
-  bodyText: string,
+  bodyText: string | null | undefined,
 ): ClassifiedUpstreamFailure {
+  bodyText = String(bodyText ?? "");
   const unwrapped = unwrapUpstreamErrorBody(bodyText);
   const codeStatus = statusCodeOf(unwrapped.code, 0);
   // Relays often wrap a real provider status (e.g. 429 / 403 / 413) in a 400/502 envelope.

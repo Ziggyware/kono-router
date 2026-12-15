@@ -58,6 +58,17 @@ class KonoResumeWaiting extends Error {
     this.questions = payload?.questions ?? [];
   }
 }
+/** Another resume (duplicate attempt / second tab) already finished the
+ *  run: 409 run_completed is a settled outcome, not a failure. */
+class KonoResumeCompleted extends Error {
+  constructor(runId, payload) {
+    super(`Run ${runId} already completed`);
+    this.name = "KonoResumeCompleted";
+    this.completed = true;
+    this.runId = runId;
+    this.run = payload?.run ?? null;
+  }
+}
 class KonoResumeParked extends Error {
   constructor(runId, cause, attempts) {
     super(`Run ${runId} is parked — waiting to resume (${konoResumeCauseWords(cause)} after ${attempts} attempt${attempts === 1 ? "" : "s"}). The checkpoint is saved; press Resume to continue from the last completed tool round.`);
@@ -132,6 +143,7 @@ async function konoResumeFetch(opts) {
           onState?.({ state: "parked", runId, cause: code, attempts: attempt });
           throw new KonoResumeWaiting(runId, code, peek);
         }
+        if (code === "run_completed") throw new KonoResumeCompleted(runId, peek);
         if (code !== "run_claimed" && code !== "run_resuming") return res;
       } else if (!KONO_RESUME_TRANSIENT.includes(res.status)) {
         return res;

@@ -4,14 +4,13 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
-- **Functions & symbols (16) by file:**
+- **Functions & symbols (15) by file:**
   - `routes/dispatch/verdict.ts`: `gradeToolCalls` (L27–58)
   - `schema/validate.ts`: `validateJson` (L8–25)
   - `engine/speciation/views.ts`: `lineageView` (L16–50), `runEvolutionCycle` (L93–139), `speciationOverview` (L52–70), `selectTargets` (L76–91)
   - `ui/viz.js`: `vizEsc` (L8–8), `vizClamp` (L9–9)
-  - `ui/viz-frame.js`: `vizFmtMs` (L24–24), `vizFmtPct` (L26–26), `vizToCsv` (L141–144)
+  - `ui/viz-frame.js`: `vizFmtMs` (L24–24), `vizFmtPct` (L26–26)
   - `ui/viz-charts.js`: `vcForest` (L100–161), `vcPareto` (L164–228)
   - `ui/viz-dag.js`: `vdagOpColor` (L14–14), `vdagLineage` (L18–161)
-  - `toolbox/vec.ts`: `cachedTokens` (L103–114)
-- **Tests (1):**
-  - `tests/visual_csp_password_test.ts :: gate + app_debug: completely black/white output blocks sign-off until visual ok`
+  - `toolbox/vec.ts`: `cachedTokens` (L103–110)
+- **Tests (0):**

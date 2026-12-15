@@ -6,12 +6,9 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
 
 - **Functions & symbols (2) by file:**
   - `engine/dispatch/normalize.ts`: `toolCaps` (L27–39), `isAdminContext` (L54–60)
-- **Tests (8):**
+- **Tests (5):**
   - `tests/namespace_isolation_test.ts :: namespace isolation: direct cross-namespace KV access through store() is refused`
-  - `tests/namespace_isolation_test.ts :: namespace isolation: global rows unaffected and prior state still resumes`
-  - `tests/namespace_isolation_test.ts :: namespace isolation: wire projection shows each namespace its own forged def`
   - `tests/nested_container_string_test.ts :: container decoding never invents an edit from a truncated or unbalanced payload`
   - `tests/nested_container_string_test.ts :: malformed nested containers are rejected intact rather than split at code commas`
   - `tests/nested_container_string_test.ts :: near-JSON edits strings are parsed instead of rejected, prose or fenced`
   - `tests/nested_container_string_test.ts :: nested edits decode raw JSON string controls without altering code or backslashes`
-  - `tests/neural_embed_test.ts :: local neural embedder produces real semantic vectors (MiniLM), hash fallback when disabled`

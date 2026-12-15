@@ -217,10 +217,6 @@ function toolRowHtml(row, open, cap, m) {
   const body = [];
   const diff = row.diff ? renderRawDiffHtml(row.diff, row.serverPath || row.name) : renderToolDiffHtml(row.name, row.request);
   if (diff) body.push(diff);
-  if (row.thinking && cap !== 0) {
-    const clip = clipToolText(row.thinking, Math.max(cap, TOOL_ARG_CHARS));
-    body.push(`<div class="tc-lbl">thinking${row.thinkingTruncated || clip.truncated ? " · truncated" : ""}</div><pre class="tc-pre tc-thinking">${esc(clip.text)}</pre>`);
-  }
   if (row.interim && cap !== 0) {
     const clip = clipToolText(row.interim, Math.max(cap, TOOL_ARG_CHARS));
     body.push(`<div class="tc-lbl">assistant${row.interimTruncated || clip.truncated ? " · truncated" : ""}</div><pre class="tc-pre">${esc(clip.text)}</pre>`);

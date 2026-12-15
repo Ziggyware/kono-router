@@ -8,12 +8,12 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#36 ui/chat-deadlines.js` | 4962 | 94 | 0 | `chat-completions` | Server-reported countdowns are advisory snapshots, never client timeout clocks. Provides globals: `ChatDeadlineView` |
+| `#28 ui/chat-deadlines.js` | 4497 | 85 | 0 | `chat-completions` | Server-reported countdowns are advisory snapshots, never client timeout clocks. Provides globals: `ChatDeadlineView` |
 
 ## Symbols
 
-### `ui/chat-deadlines.js` (4.8 KB, 94 lines)
+### `ui/chat-deadlines.js` (4.4 KB, 85 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `ChatDeadlineView` | const | 2–93 | 4871 | `ChatDeadlineView = Object.freeze({ text(snapshot, now, warningSeconds = 10) { if (!snapshot) return 'Deadlin…` | `chat-completions` | — | ← test: timeline displays live from memory and a mid-stream save leaves it unchanged (tests/chat_timeline_persistence_test.ts), chatActivityDetail (ui/chat-complete.js), chatActivityText (ui/chat-complete.js), complete (ui/chat-complete.js) +1 |
+| `ChatDeadlineView` | const | 2–84 | 4406 | `ChatDeadlineView = Object.freeze({ text(snapshot, now, warningSeconds = 10) { if (!snapshot) return 'Deadlin…` | `chat-completions` | — | ← test: timeline displays live from memory and a mid-stream save leaves it unchanged (tests/chat_timeline_persistence_test.ts), chatActivityText (ui/chat-complete.js), complete (ui/chat-complete.js), streamInto (ui/chat-stream.js) |

@@ -5,7 +5,5 @@
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
 - **Functions & symbols (2) by file:**
-  - `routes/dispatch/guard.ts`: `executeOwnedToolCalls` (L69–241), `declaredToolNames` (L34–43)
-- **Tests (2):**
-  - `tests/github_linked_test.ts :: search/indexing/link respect gitignore; github content search wired`
-  - `tests/github_linked_test.ts :: search_contents tool exists with levels`
+  - `routes/dispatch/guard.ts`: `executeOwnedToolCalls` (L69–239), `declaredToolNames` (L34–43)
+- **Tests (0):**

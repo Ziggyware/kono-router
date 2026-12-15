@@ -5,14 +5,12 @@
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
 - **Functions & symbols (23) by file:**
-  - `routes/chat/ask-user-gate.ts`: `readQuestion` (L96–102), `listRunQuestions` (L105–111), `openQuestion` (L122–154), `answerQuestion` (L169–213), `expireQuestion` (L218–236), `waitForAnswer` (L246–275), `isRecord` (L86–94), `questionResultContent` (L280–305), `questionKey` (L82–84), `mergeQuestionOutcome` (L309–343), `askUserGateEnabled` (L73–76), `isAskUserCall` (L78–80), `QUESTION_RECORD_TTL_MS` (L46–46), `QUESTION_ANSWER_MAX` (L47–47), `QuestionStatus` (L49–49), `QuestionRecord` (L51–64), `QuestionCall` (L66–70), `AnswerOutcome` (L156–158)
+  - `routes/chat/ask-user-gate.ts`: `readQuestion` (L96–102), `listRunQuestions` (L105–111), `openQuestion` (L122–153), `answerQuestion` (L168–212), `expireQuestion` (L217–235), `waitForAnswer` (L245–274), `isRecord` (L86–94), `questionResultContent` (L279–304), `questionKey` (L82–84), `mergeQuestionOutcome` (L308–342), `askUserGateEnabled` (L73–76), `isAskUserCall` (L78–80), `QUESTION_RECORD_TTL_MS` (L46–46), `QUESTION_ANSWER_MAX` (L47–47), `QuestionStatus` (L49–49), `QuestionRecord` (L51–64), `QuestionCall` (L66–70), `AnswerOutcome` (L155–157)
   - `routes/protocols/a2a.ts`: `handleA2a` (L262–299), `a2aSendStream` (L158–203)
   - `toolbox/ask-user.ts`: `normalizeAskUserArgs` (L54–101)
   - `engine/admin-password.ts`: `setAdminPassword` (L140–154), `clearAdminPasswordForTest` (L157–162)
-- **Tests (15):**
+- **Tests (13):**
   - `tests/admin_fail_closed_test.ts :: KV write failure still applies in-process and reports durable: false`
-  - `tests/admin_fail_closed_test.ts :: admin routes fail closed when ADMIN_SECRET is unset, empty, or whitespace`
-  - `tests/admin_fail_closed_test.ts :: wrong secret is refused, correct secret is allowed, refusal leaks nothing`
   - `tests/admin_password_test.ts :: bootstrap: first password saves with router key, then unlocks admin routes`
   - `tests/admin_password_test.ts :: change requires the current password; wrong current changes nothing`
   - `tests/admin_password_test.ts :: env ADMIN_SECRET: trailing whitespace no longer rejects the correct password`

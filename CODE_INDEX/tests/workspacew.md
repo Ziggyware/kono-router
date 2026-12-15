@@ -22,7 +22,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | `makeWatch` | const | 7–24 | 1070 | `makeWatch = new Function(` let tick, lists = 0, session = 'one', resolveList; let chatCtl = null, cur…` | — | — | ← test: workspace refresh coalesces overlapping work and runs a trailing refresh, test: workspace watch polls only a visible workspace during streaming |
 | `assert` | arrow | 25–25 | 73 | `assert = (ok: unknown, msg: string)` | — | — | ← test: workspace refresh coalesces overlapping work and runs a trailing refresh, test: workspace watch polls only a visible workspace during streaming |
 | `test: workspace watch polls only a visible workspace during streaming` | effect (async) | 27–38 | 592 | `Deno.test("workspace watch polls only a visible workspace during streaming", async () => { const w = makeWatch(); w.setOpen(true); w.wsWatch(true); w.fire(); assert(w.count() === …` | `workspace-vfs` | assert, makeWatch, wsWatch | — |
-| `test: workspace refresh coalesces overlapping work and runs a trailing refresh` | effect (async) | 40–47 | 423 | `Deno.test("workspace refresh coalesces overlapping work and runs a trailing refresh", async () => { const w = makeWatch(); w.setDelay(true); const first = w.wsRefresh(true); const…` | `workspace-vfs`, `chat-completions`, `workspace-studio` | assert, makeWatch, wsRefresh | — |
+| `test: workspace refresh coalesces overlapping work and runs a trailing refresh` | effect (async) | 40–47 | 423 | `Deno.test("workspace refresh coalesces overlapping work and runs a trailing refresh", async () => { const w = makeWatch(); w.setDelay(true); const first = w.wsRefresh(true); const…` | `workspace-vfs`, `workspace-studio`, `chat-completions` | assert, makeWatch, wsRefresh | — |
 
 ## Test suite index
 
@@ -31,4 +31,4 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 Covers: `workspace-vfs`, `chat-completions`, `workspace-studio`
 
 - L27 `workspace watch polls only a visible workspace during streaming` → `workspace-vfs`, `chat-completions`, `workspace-studio`
-- L40 `workspace refresh coalesces overlapping work and runs a trailing refresh` → `workspace-vfs`, `chat-completions`, `workspace-studio`
+- L40 `workspace refresh coalesces overlapping work and runs a trailing refresh` → `workspace-vfs`, `workspace-studio`, `chat-completions`

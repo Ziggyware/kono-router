@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 
 Rejects proxy HTML pages, raw HTTP header dumps, failure envelopes and low-entropy collapses before commit and mid-stream; sanitises upstream errors and keeps degraded status notices out of model history.
 
-- **Related features:** `chat-completions`, `upstream-dispatch`, `tool-plane-core`, `learning-kernel`
+- **Related features:** `chat-completions`, `upstream-dispatch`, `tool-plane-core`
 - **Files (2):**
   - `engine/dispatch/wire.ts` — primary module
   - `routes/dispatch/degraded.ts` — primary module
@@ -16,16 +16,18 @@ Rejects proxy HTML pages, raw HTTP header dumps, failure envelopes and low-entro
   - `engine/dispatch/wire.ts`: `stripCodeForWireCheck` (L122–149), `detectWireBlob` (L213–253), `sanitizeUpstreamError` (L258–266), `verifyCleanText` (L268–286), `POISON_REGEX` (L1–2), `computeShannonEntropy` (L8–22), `startsWithWireBlob` (L180–208), `isUnresolvedDocStartLine` (L52–77), `DOC_START_OPENERS` (L35–39), `isUndecidedWirePrefix` (L88–117), `hasPageAdjacency` (L154–172), `WireBlobKind` (L28–28)
   - `routes/dispatch/degraded.ts`: `degradationMessage` (L18–33), `degradedMeta` (L53–75), `degradedSse` (L80–96), `degradedCompletion` (L100–115), `dominantKind` (L9–16), `DegradedOpts` (L37–49)
   - `engine/dispatch/upstream.ts`: `openUpstreamInner` (L138–270)
-  - `ui/core.js`: `cleanErrorText` (L387–393), `isHtmlResponse` (L377–380), `hasRawHttpHeaders` (L382–385)
-  - `ui/chat-persistence.js`: `wireHistory` (L376–379), `isRouterStatusMsg` (L374–375)
+  - `ui/chat-persistence.js`: `wireHistory` (L288–291), `isRouterStatusMsg` (L286–287)
+  - `ui/core.js`: `cleanErrorText` (L231–237), `isHtmlResponse` (L221–224), `hasRawHttpHeaders` (L226–229)
   - `engine/dispatch/failure.ts`: `classifyFailure` (L252–300), `makeFailure` (L124–163), `failureAdvice` (L418–430)
-  - `routes/chat.ts`: `registerChat` (L24–129), `POST /v1/chat/completions` (L25–128)
-  - `routes/chat/idle.ts`: `chatEventBody` (L415–446), `enrichChatError` (L72–92), `keepalive` (L363–411)
+  - `routes/chat.ts`: `registerChat` (L24–125), `POST /v1/chat/completions` (L25–124)
+  - `routes/chat/idle.ts`: `chatEventBody` (L412–443), `enrichChatError` (L72–92), `keepalive` (L363–408)
   - `ui/boost-prompt.js`: `improvementRequest` (L11–33)
-  - `engine/dispatch/exhaustion.ts`: `formatAttempts` (L115–120)
+  - `engine/dispatch/exhaustion.ts`: `summarizeAttempts` (L94–106)
   - `ui/chat-error-info.js`: `errorFrameInfo` (L33–58)
   - `engine/dispatch/sse.ts`: `parseDeltas` (L286–360)
-- **Tests (36):**
+- **Tests (41):**
+  - `tests/boost_upstream_test.mjs :: invalid model JSON produces a helpful error without echoing response text`
+  - `tests/boost_upstream_test.mjs :: valid response still creates a bounded exact-anchor proposal`
   - `tests/chat_deadline_visibility_test.ts :: quiet SSE waits publish deadline frames without pulling the source twice`
   - `tests/chat_fastfail_test.ts :: Packet C enriched frame: structured fields and the bracketed message text agree`
   - `tests/chat_fastfail_test.ts :: kono mirror supplies kind/attempts/endpoints when j.error is bare`
@@ -47,11 +49,14 @@ Rejects proxy HTML pages, raw HTTP header dumps, failure envelopes and low-entro
   - `tests/chat_questions_test.ts :: deriveQuestions: two calls stay distinct by call id; exact join only`
   - `tests/chat_questions_test.ts :: questionEntryHtml: escapes model output; statuses render distinctly`
   - `tests/chat_questions_test.ts :: wireHistory: an answer stored only in _m never reaches the model`
+  - `tests/chat_resume_resilience_test.ts :: resume client: 502→503→429→success on the backoff schedule, health-gated`
+  - `tests/chat_resume_resilience_test.ts :: resume client: Retry-After is a floor; claimed waits at least 15s`
+  - `tests/chat_resume_resilience_test.ts :: resume client: health gate waits for lite health before spending an attempt`
+  - `tests/chat_resume_resilience_test.ts :: resume client: parks after the window — checkpoint kept, state honest`
   - `tests/dispatch_test.ts :: reasoning-only completions are rejected rather than surfaced as assistant content`
   - `tests/failing_messages_regression_test.ts :: msg: stream died silently / bare 502 — terminal error frame + [DONE], real error named`
   - `tests/provider_exhaustion_test.ts :: [ui] failover progress + exhaustion payload through real chat-stream consumer`
   - `tests/provider_intel_test.ts :: HTML-200 is failure class wrong_shape and fails over to next provider`
-  - `tests/providers_tested_update_overlay_test.ts :: formatAttempts lists every provider, status, test date/time`
   - `tests/request_policy_test.ts :: only the upstream diagnostic is rejected, not legitimate TODO text`
   - `tests/ui_quality_test.ts :: UI markdown escapes unfenced HTML and chat keeps degraded/wire bodies out of history`
   - `tests/ui_quality_test.ts :: UI wire helpers reject HTML responses and raw HTTP headers without false positives`

@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
 | `toolbox/compute/data.ts` | 7646 | 152 | 1 | `toolbox-builtins` | computeTools: data tool specification. Exports: `dataTool` |
-| `toolbox/durable-workflow.ts` | 15333 | 181 | 9 | `toolbox-builtins` | Opt-in restartable journal, not a background worker or exactly-once system. Exports: `durableWorkflowTools` |
+| `toolbox/durable-workflow.ts` | 13229 | 163 | 9 | `toolbox-builtins` | Opt-in restartable journal, not a background worker or exactly-once system. Exports: `durableWorkflowTools` |
 
 ## Symbols
 
@@ -19,22 +19,22 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `dataTool` | function (exp) | 7–151 | 7344 | `dataTool(api: ToolboxApi): ToolSpec` | `toolbox-builtins`, `chat-completions`, `tool-plane-core` | Parser.parse, csvToObjects, getPath, isObj, objectsToCsv, toCsv | ← computeTools (toolbox/compute/tools.ts) · uses: ?args, csvToObjects, ?flattenObj, getPath, ?hits, ?i, isObj, ?jsonQuery |
 
-### `toolbox/durable-workflow.ts` (15.0 KB, 181 lines)
+### `toolbox/durable-workflow.ts` (12.9 KB, 163 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `Item` | type | 9–9 | 182 | `type Item = Step & { task_id?: string; assignee?: string; state: "pending" \| "running" \| "done" \| "failed" \| "blocked"; attempts: number; s…` | `toolbox-builtins` | — | — |
-| `Run` | type | 10–10 | 109 | `type Run = { version: 1; id: string; created: number; updated: number; owner: string \| null; steps: Item[] }` | `toolbox-builtins` | — | — |
-| `ID` | const | 11–11 | 70 | `ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i` | `toolbox-builtins` | — | ← runId |
-| `key` | arrow | 12–12 | 46 | `key = (id: string)` | `toolbox-builtins` | — | ← change, getRun |
-| `requireKv` | arrow | 13–13 | 190 | `requireKv = (ctx: ToolContext)` | `toolbox-builtins` | store | ← change, getRun · uses: store |
-| `runId` | arrow | 14–14 | 139 | `runId = (value: unknown)` | `toolbox-builtins` | ID | — |
-| `getRun` | arrow (async) | 15–24 | 472 | `getRun = async (ctx: ToolContext, id: string): Promise<Run>` | `toolbox-builtins` | key, requireKv, throwIfForeign | uses: throwIfForeign |
-| `view` | arrow | 25–25 | 371 | `view = (run: Run)` | `toolbox-builtins` | — | — |
-| `boundedText` | function | 26–30 | 252 | `boundedText(value: string, bytes = 100): string` | `toolbox-builtins` | — | ← trimReport |
-| `trimReport` | function | 31–34 | 333 | `trimReport(report?: SubagentReport): SubagentReport` | `toolbox-builtins` | boundedText | — |
-| `change` | function (async) | 35–47 | 699 | `async change(ctx: ToolContext, id: string, fn: (run: Run) => void): Promise<Run>` | `toolbox-builtins` | key, requireKv, throwIfForeign | uses: current, ?run, throwIfForeign |
-| `owned` | function | 48–48 | 186 | `owned(run: Run, owner: string)` | `toolbox-builtins` | — | — |
-| `stepSchema` | const | 49–49 | 357 | `stepSchema = { type:"object", properties:{ id:{type:"string",minLength:1,maxLength:40}, role:{type:"st…` | `toolbox-builtins` | — | — |
-| `idProp` | const | 50–50 | 52 | `idProp = { type:"string",minLength:36,maxLength:36 }` | `toolbox-builtins` | — | — |
-| `durableWorkflowTools` | const (exp) | 52–180 | 11332 | `durableWorkflowTools: ToolSpec[] = [{ name: "durable_workflow_create", kind: "task", description: "Persist a validated workf…` | `toolbox-builtins` | — | — |
+| `Item` | type | 8–8 | 145 | `type Item = Step & { state: "pending" \| "running" \| "done" \| "failed" \| "blocked"; attempts: number; summary?: SubagentReport; reason?: str…` | `toolbox-builtins` | — | — |
+| `Run` | type | 9–9 | 109 | `type Run = { version: 1; id: string; created: number; updated: number; owner: string \| null; steps: Item[] }` | `toolbox-builtins` | — | — |
+| `ID` | const | 10–10 | 70 | `ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i` | `toolbox-builtins` | — | ← runId |
+| `key` | arrow | 11–11 | 46 | `key = (id: string)` | `toolbox-builtins` | — | ← change, getRun |
+| `requireKv` | arrow | 12–12 | 190 | `requireKv = (ctx: ToolContext)` | `toolbox-builtins` | store | ← change, getRun · uses: store |
+| `runId` | arrow | 13–13 | 139 | `runId = (value: unknown)` | `toolbox-builtins` | ID | — |
+| `getRun` | arrow (async) | 14–23 | 472 | `getRun = async (ctx: ToolContext, id: string): Promise<Run>` | `toolbox-builtins` | key, requireKv, throwIfForeign | uses: throwIfForeign |
+| `view` | arrow | 24–24 | 315 | `view = (run: Run)` | `toolbox-builtins` | — | — |
+| `boundedText` | function | 25–29 | 252 | `boundedText(value: string, bytes = 100): string` | `toolbox-builtins` | — | ← trimReport |
+| `trimReport` | function | 30–33 | 333 | `trimReport(report?: SubagentReport): SubagentReport` | `toolbox-builtins` | boundedText | — |
+| `change` | function (async) | 34–46 | 699 | `async change(ctx: ToolContext, id: string, fn: (run: Run) => void): Promise<Run>` | `toolbox-builtins` | key, requireKv, throwIfForeign | uses: current, ?run, throwIfForeign |
+| `owned` | function | 47–47 | 186 | `owned(run: Run, owner: string)` | `toolbox-builtins` | — | — |
+| `stepSchema` | const | 48–48 | 357 | `stepSchema = { type:"object", properties:{ id:{type:"string",minLength:1,maxLength:40}, role:{type:"st…` | `toolbox-builtins` | — | — |
+| `idProp` | const | 49–49 | 52 | `idProp = { type:"string",minLength:36,maxLength:36 }` | `toolbox-builtins` | — | — |
+| `durableWorkflowTools` | const (exp) | 51–162 | 9407 | `durableWorkflowTools: ToolSpec[] = [{ name: "durable_workflow_create", kind: "task", description: "Persist a validated workf…` | `toolbox-builtins` | — | — |

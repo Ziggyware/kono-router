@@ -381,21 +381,7 @@ input[type="checkbox"], input[type="radio"] { width:auto !important; height:auto
 .cmodel-option small { color:#8b949e; flex:none; background:transparent !important; }
 .cmodel-option:hover, .cmodel-option[aria-selected="true"] { background:#16263f !important; }
 .cmodel-empty { padding:4px; color:#8b949e; background:transparent !important; }
-/* Agent panel: real visible panel in workspace body (desktop) */
-.wsp-agent { display:none; }
 @media (min-width:900px) {
-  #wsp.agent-on .wsp-main { display:none !important; }
-  #wsp.agent-on .wsp-agent { display:flex; flex:1; min-width:220px; min-height:0; flex-direction:column; gap:12px; padding:4px; background:#0a1120 !important; color:#e6edf3; }
-  .wsp-agent[hidden] { display:none !important; }
-  .wsp-agent-head { display:flex; justify-content:space-between; align-items:center; background:transparent !important; }
-  .wsp-agent-head b, .wsp-agent-head span { background:transparent !important; }
-  .wsp-agent-head span { color:#7ee787; }
-  .wsp-agent-body { display:flex; flex-direction:column; gap:8px; background:transparent !important; }
-  .wsp-agent-body div { display:flex; justify-content:space-between; gap:12px; background:transparent !important; }
-  .wsp-agent-body span { color:#8b949e; background:transparent !important; }
-  .wsp-agent-body b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; background:transparent !important; }
-  .wsp-agent-body p { color:#8b949e; background:transparent !important; }
-  #wsp-agent-focus { align-self:flex-start; height:30px; padding:0 4px; }
   /* Console eval must stay inside workspace, above dock */
   .wsp-main { min-height:0; overflow:hidden; }
   #wsp-con { flex:0 1 auto; min-height:0; max-height:55%; overflow:hidden; }
@@ -1024,7 +1010,7 @@ html[data-ui-theme] #wsp-tree .tr[aria-selected="true"] {
   background-color:color-mix(in srgb,var(--ui-accent) 24%,var(--ui-surface)) !important;
   box-shadow:inset 1px 0 0 var(--ui-accent);
 }
-html[data-ui-theme] :is(#wsp-con,.wsp-repl,.wsp-agent,.wsp-kit,.wsp-insp) {
+html[data-ui-theme] :is(#wsp-con,.wsp-repl,.wsp-kit,.wsp-insp) {
   background-image:var(--th-panel-image) !important;
   font-family:var(--th-font) !important;
 }

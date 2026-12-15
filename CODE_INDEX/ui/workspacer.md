@@ -8,39 +8,39 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#101 ui/workspace-read.js` | 4178 | 73 | 5 | `workspace-vfs` | — Provides globals: `WS_READ_MAX_BYTES, WS_READ_PAGE_BYTES, wsReadArgs, wsReadFailureScope, wsReadFailures, wsReadFlights, wsReadFull, wsReadKey`… |
-| `#106 ui/workspace-runner.js` | 23328 | 384 | 12 | `workspace-vfs` | — Provides globals: `wspLog, wspRunCase, wspRunJob, wspRunnerTick, wspTestAgent, wspTestAgentScript, wspTestDoc` |
+| `#67 ui/workspace-read.js` | 3404 | 55 | 5 | `workspace-vfs` | — Provides globals: `WS_READ_MAX_BYTES, WS_READ_PAGE_BYTES, wsReadArgs, wsReadFailureScope, wsReadFailures, wsReadFlights, wsReadFull, wsReadKey`… |
+| `#71 ui/workspace-runner.js` | 22292 | 363 | 12 | `workspace-vfs` | // app_test queues a job on the router; this page takes it while a reply is // streaming or the workspace is open, runs every case in its own hidden // sandboxed frame (the visible preview is untouched) and posts the results. // The agent below is serialised into each test frame. Provides globals: `wspLog, wspRunCase, wspRunJob, wspRunnerTick, wspTestAgent, wspTestAgentScript, wspTestDoc` |
 
 ## Symbols
 
-### `ui/workspace-read.js` (4.1 KB, 73 lines)
+### `ui/workspace-read.js` (3.3 KB, 55 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `wsReadFlights` | const | 2–2 | 25 | `wsReadFlights = new Map()` | `workspace-vfs` | — | ← wspFetch (ui/workspace-preview.js), wsReadFull |
-| `wsReadFailures` | const | 3–3 | 26 | `wsReadFailures = new Map()` | `workspace-vfs`, `chat-completions`, `workspace-studio` | — | ← kitAction (ui/workspace-kit-tools.js), wspFetch (ui/workspace-preview.js), wsReadFull |
+| `wsReadFlights` | const | 2–2 | 25 | `wsReadFlights = new Map()` | `workspace-vfs` | — | ← wsReadFull |
+| `wsReadFailures` | const | 3–3 | 26 | `wsReadFailures = new Map()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | — | ← kitAction (ui/workspace-kit-tools.js), wsReadFull |
 | `wsReadFailureScope` | let | 4–4 | 23 | `wsReadFailureScope = ""` | `workspace-vfs` | — | — |
 | `WS_READ_PAGE_BYTES` | const | 5–5 | 26 | `WS_READ_PAGE_BYTES = 16384` | `workspace-vfs` | — | — |
 | `WS_READ_MAX_BYTES` | const | 6–6 | 35 | `WS_READ_MAX_BYTES = 2 * 1024 * 1024` | `workspace-vfs` | — | — |
-| `wsReadScope` | arrow | 7–7 | 97 | `wsReadScope = ()` | `workspace-vfs`, `chat-completions`, `dashboard-shell` | creds, sessionId | ← wspFetch (ui/workspace-preview.js), wsReadFull, wsReadKey · uses: creds, sessionId |
-| `wsReadKey` | arrow | 8–8 | 59 | `wsReadKey = (path)` | `workspace-vfs` | wsReadScope | ← wspFetch (ui/workspace-preview.js), wsReadFull |
-| `wsReadArgs` | arrow | 9–9 | 164 | `wsReadArgs = (path, offset = 0, sha)` | `workspace-vfs` | — | ← wspFetch (ui/workspace-preview.js), wsReadFull |
+| `wsReadScope` | arrow | 7–7 | 97 | `wsReadScope = ()` | `workspace-vfs`, `dashboard-shell`, `chat-completions` | creds, sessionId | ← editorAgenticReview (ui/editor-agentic.js), wsReadFull, wsReadKey · uses: creds, sessionId |
+| `wsReadKey` | arrow | 8–8 | 59 | `wsReadKey = (path)` | `workspace-vfs` | wsReadScope | ← wsReadFull |
+| `wsReadArgs` | arrow | 9–9 | 164 | `wsReadArgs = (path, offset = 0, sha)` | `workspace-vfs` | — | ← wsReadFull |
 | `wspBytesBase64` | function | 10–14 | 181 | `wspBytesBase64(bytes)` | `workspace-vfs` | — | ← wsReadFull |
-| `wsReadFull` | function | 15–72 | 3355 | `wsReadFull(path, initialPage)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | wsReadArgs, wsReadFailures, wsReadFlights, wsReadKey, wsReadScope, wspBytesBase64 +1 | ← test: 20 full byte reads preserve the UTF-8 BOM instead of silently dropping it (tests/workspace_read_loop_test.ts), test: binary files and empty files complete without line or base64 concatenation damage (tests/workspace_read_loop_test.ts), test: file changed during read retries fresh; persistent change and session change still abort (tests/workspace_read_loop_test.ts), test: full reads concatenate exact bytes and share one in-flight sequence (tests/workspace_read_loop_test.ts) +8 · uses: ?digest, ?e, ?first, ?page, ?raw, wsExec |
+| `wsReadFull` | function | 15–54 | 2581 | `wsReadFull(path, initialPage)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | wsReadArgs, wsReadFailures, wsReadFlights, wsReadKey, wsReadScope, wspBytesBase64 | ← test: 20 full byte reads preserve the UTF-8 BOM instead of silently dropping it (tests/workspace_read_loop_test.ts), test: binary files and empty files complete without line or base64 concatenation damage (tests/workspace_read_loop_test.ts), test: file hash changes and session changes abort reads without caching stale content (tests/workspace_read_loop_test.ts), test: full reads concatenate exact bytes and share one in-flight sequence (tests/workspace_read_loop_test.ts) +5 · uses: ?digest, ?first, ?page, ?raw, ?wsExec |
 
-### `ui/workspace-runner.js` (22.8 KB, 384 lines)
+### `ui/workspace-runner.js` (21.8 KB, 363 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `wspTestAgent` | function | 1–165 | 10815 | `wspTestAgent(timing = {})` | `workspace-vfs`, `chat-completions`, `workspace-studio` | SpecificEndpointRegistry.check, FakeEl.focus, textOf, $, f, wspTestAgent.runSteps +4 | ← wspTestAgentScript · uses: ?all, ?d, ?e, ?el, ?err, ?k, ?ka, ?kb |
-| `wspTestAgent.runUnit` | function (async) | 44–56 | 740 | `async runUnit()` | `workspace-vfs`, `chat-completions`, `workspace-studio` | — | ← wspTestAgent · uses: ?sleep, ?tests, ?timing |
-| `wspTestAgent.until` | function (async) | 61–69 | 363 | `async until(check, ms)` | `workspace-vfs`, `chat-completions`, `workspace-studio` | SpecificEndpointRegistry.check | ← wspTestAgent.step, wspTestAgent · uses: ?sleep, ?timing |
-| `wspTestAgent.setValue` | function | 74–80 | 450 | `setValue(el, v)` | `workspace-vfs`, `chat-completions`, `workspace-studio` | — | ← wspTestAgent.step, wspTestAgent |
-| `wspTestAgent.step` | function (async) | 82–144 | 4195 | `async step(s, wait)` | `workspace-vfs`, `chat-completions`, `workspace-studio` | FakeEl.focus, textOf, $, wspTestAgent.setValue, wspTestAgent.until | ← wspTestAgent.runSteps, wspTestAgent · uses: $, ?all, ?eq, ?fmt, ?key, ?need, ?sleep, textOf |
-| `wspTestAgent.runSteps` | function (async) | 145–156 | 687 | `async runSteps(steps)` | `workspace-vfs`, `chat-completions`, `workspace-studio` | textOf, $, wspTestAgent.step | ← wspTestAgent · uses: $, textOf, ?timing |
-| `wspTestAgentScript` | function | 166–169 | 334 | `wspTestAgentScript()` | `workspace-vfs`, `chat-completions`, `workspace-studio` | globalThis.konoTiming, wspTestAgent | ← wspRunCase |
-| `wspTestDoc` | function (async) | 171–183 | 707 | `async wspTestDoc(c, diags)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | wspAssemble, wspEntry | ← wspRunCase · uses: wsp, wspAssemble, wspEntry |
-| `wspRunCase` | function (async) | 184–244 | 4380 | `async wspRunCase(c, id)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | wspDedupePush, wspExpandConsole, globalThis.konoTiming, sbxTranspileDoc, sbxWrap, wspLocate +2 | ← wspRunJob · uses: SBX_BRIDGE, ?loc, sbxTranspileDoc, sbxWrap, wspDedupePush, wspExpandConsole, wspLocate |
-| `wspRunJob` | function (async) | 245–264 | 1024 | `async wspRunJob(job)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | wspFetch, wspSig, wspLog, wspRunCase, wsFiles, wsRefresh | ← wspRunnerTick · uses: f, ?r, wsFiles, wsRefresh, wsp, wspFetch, wspSig |
-| `wspRunnerTick` | function (async) | 265–287 | 1352 | `async wspRunnerTick(force = false)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | globalThis.konoTiming, wspProbe, wspRunJob, wsExec | ← kitRunTests (ui/workspace-kit-tools.js) · uses: chatCtl, wsExec, wsp, wspProbe |
-| `wspLog` | function | 291–356 | 3179 | `wspLog(d)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | wspConsoleKey, wspExpandConsole, conValuesEl, $, wspConBadge, wspConOpen +5 | ← wspRunJob · uses: $, WSP_LOC, conValuesEl, ?e, wsp, wspConBadge, wspConOpen, wspConsoleKey |
+| `wspTestAgent` | function | 6–170 | 10815 | `wspTestAgent(timing = {})` | `workspace-vfs`, `chat-completions`, `workspace-studio` | SpecificEndpointRegistry.check, FakeEl.click, FakeEl.focus, textOf, $, f +5 | ← wspTestAgentScript · uses: ?all, ?d, ?e, ?el, ?err, ?k, ?ka, ?kb |
+| `wspTestAgent.runUnit` | function (async) | 49–61 | 740 | `async runUnit()` | `workspace-vfs` | — | ← wspTestAgent · uses: ?sleep, ?tests, ?timing |
+| `wspTestAgent.until` | function (async) | 66–74 | 363 | `async until(check, ms)` | `workspace-vfs`, `chat-completions` | SpecificEndpointRegistry.check | ← wspTestAgent.step, wspTestAgent · uses: ?sleep, ?timing |
+| `wspTestAgent.setValue` | function | 79–85 | 450 | `setValue(el, v)` | `workspace-vfs`, `chat-completions` | — | ← wspTestAgent.step, wspTestAgent |
+| `wspTestAgent.step` | function (async) | 87–149 | 4195 | `async step(s, wait)` | `workspace-vfs`, `chat-completions`, `workspace-studio` | FakeEl.click, FakeEl.focus, textOf, $, wspTestAgent.setValue, wspTestAgent.until | ← wspTestAgent.runSteps, wspTestAgent · uses: $, ?all, ?eq, ?fmt, ?key, ?need, ?sleep, textOf |
+| `wspTestAgent.runSteps` | function (async) | 150–161 | 687 | `async runSteps(steps)` | `workspace-vfs`, `chat-completions`, `workspace-studio` | textOf, $, wspTestAgent.step | ← wspTestAgent · uses: $, textOf, ?timing |
+| `wspTestAgentScript` | function | 171–174 | 334 | `wspTestAgentScript()` | `workspace-vfs`, `chat-completions`, `workspace-studio` | globalThis.konoTiming, wspTestAgent | ← wspRunCase |
+| `wspTestDoc` | function (async) | 176–188 | 707 | `async wspTestDoc(c, diags)` | `workspace-vfs` | — | ← wspRunCase · uses: ?wsp, ?wspAssemble, ?wspEntry |
+| `wspRunCase` | function (async) | 189–247 | 3986 | `async wspRunCase(c, id)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | globalThis.konoTiming, sbxTranspileDoc, sbxWrap, wspTestAgentScript, wspTestDoc | ← wspRunJob · uses: SBX_BRIDGE, ?loc, sbxTranspileDoc, sbxWrap, ?wspLocate |
+| `wspRunJob` | function (async) | 248–267 | 1024 | `async wspRunJob(job)` | `workspace-vfs`, `workspace-studio` | wspLog, wspRunCase | ← wspRunnerTick · uses: f, ?r, ?wsFiles, ?wsRefresh, ?wsp, ?wspFetch, ?wspSig |
+| `wspRunnerTick` | function (async) | 274–296 | 1304 | `async wspRunnerTick(force = false)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | globalThis.konoTiming, wspRunJob | ← kitRunTests (ui/workspace-kit-tools.js) · uses: chatCtl, ?wsExec, ?wsp, ?wspProbe |
+| `wspLog` | function | 300–335 | 1774 | `wspLog(d)` | `workspace-vfs`, `chat-completions`, `workspace-studio` | $ | ← wspRunJob · uses: $, ?e, ?wsp, ?wspConBadge, ?wspConOpen, ?wspGoto, ?wspIsMobile, ?wspLocText |

@@ -10,8 +10,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 4 files.
 | --- | ---: | ---: | ---: | --- | --- |
 | `#36 ui/media.js` | 8303 | 153 | 9 | `images`, `chat-completions` | // MEDIA // Provides globals: `gallery, genMedia, genOnce, imageSettings, loadMediaPrefs, mBusy, mLoop, mediaModelsLoaded`… |
 | `#38 ui/models-budget.js` | 3300 | 44 | 6 | `dashboard-shell` | Use the smallest advertised context; provider metadata is only a hint. Provides globals: `automaticBudget, chatTokenBudget, currentAutoCap, estimatePromptTokens, modelContext, updateModelHint` |
-| `#50 ui/models.js` | 6544 | 114 | 10 | `dashboard-shell` | Model choices shared by chat and generation settings. Provides globals: `IMAGE_GROUP, LANE_GROUP, LANE_IDS, MODEL_WEIGHT_PRESETS, caps, catalog, cleanVendor, groupedModels`… |
-| `#52 ui/models-picker.js` | 11589 | 186 | 11 | `dashboard-shell` | The model browser in Settings is driven by the composer #cmodel — the // single model source. There is no #pmodel anymore: picking a result sets // #cmodel (persisted under the "cmodel" store key, not a PARAM) and the // capability/context filters narrow the list. Provides globals: `LANE_DESC, alignCmodelMenu, chooseModel, closeCmodelMenu, closeModelResults, cmodelIndex, cmodelItems, cmodelMenu`… |
+| `#39 ui/models-picker.js` | 3065 | 46 | 3 | `dashboard-shell` | The model browser in Settings is driven by the composer #cmodel — the // single model source. There is no #pmodel anymore: picking a result sets // #cmodel (persisted under the "cmodel" store key, not a PARAM) and the // capability/context filters narrow the list. Provides globals: `chooseModel, closeModelResults, modelIndex, modelInput, modelMatches, modelResults, modelSearch, showModelResults` |
+| `#37 ui/models.js` | 3538 | 62 | 6 | `dashboard-shell`, `routing-mesh` | Model choices shared by chat and generation settings. Provides globals: `IMAGE_GROUP, LANE_GROUP, LANE_IDS, catalog, cleanVendor, groupedModels, leafModelName, modelVendor`… |
 
 ## Symbols
 
@@ -25,7 +25,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 4 files.
 | `savedMediaPrefs` | const | 6–6 | 52 | `savedMediaPrefs = store.get("mediaParams", {}) \|\| {}` | `images` | — | — |
 | `loadMediaPrefs` | function | 7–20 | 1027 | `loadMediaPrefs()` | `chat-completions`, `workspace-studio`, `images` | $, store | uses: $, KONO_CONFIG, ?o, store |
 | `saveMediaPrefs` | function | 21–31 | 278 | `saveMediaPrefs()` | `chat-completions`, `workspace-studio`, `images` | $, store | uses: $, store |
-| `imageSettings` | function | 37–48 | 878 | `imageSettings()` | `images`, `chat-completions`, `workspace-studio` | $ | ← genMedia · uses: $ |
+| `imageSettings` | function | 37–48 | 878 | `imageSettings()` | `images`, `chat-completions`, `workspace-vfs` | $ | ← genMedia · uses: $ |
 | `msleep` | arrow | 49–49 | 54 | `msleep = (ms)` | `images` | — | ← genMedia |
 | `genOnce` | function (async) | 53–91 | 1782 | `async genOnce(settings)` | `images`, `chat-completions`, `dashboard-shell` | $, req, gallery, renderGallery | ← genMedia · uses: $, ?it, req |
 | `genMedia` | function (async) | 92–110 | 642 | `async genMedia()` | `images`, `chat-completions`, `workspace-vfs` | $, toast, genOnce, imageSettings, msleep, setMButtons | uses: $, toast |
@@ -43,52 +43,32 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 4 files.
 | `automaticBudget` | function | 11–20 | 755 | `automaticBudget(context, estimatedInput, cap = KONO_CONFIG.generation.automaticBudgetCap)` | `dashboard-shell` | — | ← test: model budgets use the smallest exact context and never invent one (tests/ui_quality_test.ts), chatTokenBudget, updateModelHint · uses: KONO_CONFIG |
 | `chatTokenBudget` | function | 21–25 | 290 | `chatTokenBudget(messages, system, cap = KONO_CONFIG.generation.automaticBudgetCap)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, automaticBudget, estimatePromptTokens, modelContext | uses: $, ?catalog |
 | `currentAutoCap` | function | 27–32 | 405 | `currentAutoCap()` | `dashboard-shell`, `chat-completions` | currentBehaviorSelections, deriveSettings, overridesFromSelections, readSelectedModes | ← updateModelHint · uses: KONO_CONFIG, currentBehaviorSelections, deriveSettings, overridesFromSelections, readSelectedModes |
-| `updateModelHint` | function | 33–43 | 1101 | `updateModelHint()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, kfmt, automaticBudget, currentAutoCap, estimatePromptTokens, modelContext | ← chooseModel (ui/models-picker.js), pickCmodel (ui/models-picker.js) · uses: $, ?catalog, conv, kfmt |
+| `updateModelHint` | function | 33–43 | 1101 | `updateModelHint()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, kfmt, automaticBudget, currentAutoCap, estimatePromptTokens, modelContext | ← loadConversation (ui/library.js) · uses: $, ?catalog, conv, kfmt |
 
-### `ui/models.js` (6.4 KB, 114 lines)
+### `ui/models-picker.js` (3.0 KB, 46 lines)
+
+| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
+| --- | --- | --- | ---: | --- | --- | --- | --- |
+| `modelInput` | const | 7–7 | 25 | `modelInput = $("#cmodel")` | `dashboard-shell` | — | ← chooseModel |
+| `modelResults` | const | 7–7 | 34 | `modelResults = $("#model-results")` | `dashboard-shell` | — | — |
+| `modelMatches` | let | 9–9 | 17 | `modelMatches = []` | `dashboard-shell` | — | ← showModelResults |
+| `modelIndex` | let | 9–9 | 15 | `modelIndex = -1` | `dashboard-shell` | — | — |
+| `modelSearch` | let | 9–9 | 16 | `modelSearch = ""` | `dashboard-shell` | — | — |
+| `showModelResults` | function | 10–28 | 1378 | `showModelResults(query = modelSearch)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, esc, kfmt, modelMatches | uses: $, ?caps, ?catalog, esc, kfmt |
+| `closeModelResults` | function | 29–29 | 60 | `closeModelResults()` | `dashboard-shell` | — | ← chooseModel |
+| `chooseModel` | function | 30–37 | 219 | `chooseModel(index)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | FakeEl.focus, store, closeModelResults, modelInput | uses: store, ?updateModelHint |
+
+### `ui/models.js` (3.5 KB, 62 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `catalog` | let | 2–2 | 12 | `catalog = []` | `routing-mesh`, `dashboard-shell`, `shared-contracts` | — | ← plannerMessages (compiler/prompts.ts), allSweepCandidates (engine/providers/candidates.ts), endpointCoverage (engine/providers/candidates.ts), getRankedCandidates (engine/providers/candidates.ts) +4 |
-| `LANE_IDS` | const | 6–6 | 35 | `LANE_IDS = KONO_CONFIG.models.lanes` | `dashboard-shell`, `routing-mesh` | — | ← cmodelOptions (ui/models-picker.js), groupedModels, leafModelName, renderModelList |
+| `LANE_IDS` | const | 6–6 | 35 | `LANE_IDS = KONO_CONFIG.models.lanes` | `routing-mesh`, `dashboard-shell` | — | ← groupedModels, leafModelName |
 | `LANE_GROUP` | const | 7–7 | 20 | `LANE_GROUP = "lanes"` | `dashboard-shell` | — | — |
 | `IMAGE_GROUP` | const | 7–7 | 21 | `IMAGE_GROUP = "image"` | `dashboard-shell` | — | — |
 | `leafModelName` | arrow | 13–18 | 206 | `leafModelName = (id)` | `dashboard-shell` | LANE_IDS | ← groupedModels |
 | `routePreference` | arrow | 21–21 | 81 | `routePreference = (id)` | `dashboard-shell` | — | ← groupedModels |
 | `cleanVendor` | arrow | 23–23 | 130 | `cleanVendor = (v)` | `dashboard-shell` | — | ← modelVendor |
 | `modelVendor` | arrow | 24–30 | 255 | `modelVendor = (m)` | `dashboard-shell` | cleanVendor | ← groupedModels |
-| `caps` | arrow | 32–32 | 190 | `caps = (m)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | — | ← test: model dropdown: metadata aggregates across endpoints (tests/model_dropdown_test.ts), showModelResults (ui/models-picker.js) |
-| `modelMeta` | arrow | 35–41 | 465 | `modelMeta = (m)` | `dashboard-shell` | — | ← groupedModels |
-| `mergeMeta` | arrow | 42–49 | 513 | `mergeMeta = (a, b)` | `dashboard-shell` | — | ← groupedModels |
-| `MODEL_WEIGHT_PRESETS` | const | 52–59 | 429 | `MODEL_WEIGHT_PRESETS = { balanced: { quality: 3, speed: 2, context: 1, reliability: 2 }, quality: { quality: 5, …` | `dashboard-shell` | — | — |
-| `modelScore` | function | 60–75 | 682 | `modelScore(meta, weights)` | `dashboard-shell` | — | ← test: model dropdown: weighted sorting by real axes (tests/model_dropdown_test.ts), cmodelOptions (ui/models-picker.js) |
-| `groupedModels` | function | 76–106 | 1736 | `groupedModels(models)` | `dashboard-shell` | LANE_IDS, leafModelName, mergeMeta, modelMeta, modelVendor, routePreference | ← test: model dropdown: metadata aggregates across endpoints (tests/model_dropdown_test.ts), test: model list: a bare model:modifier id groups with its base name (tests/model_list_test.ts), test: model list: lanes and image lead, providers follow alphabetically (tests/model_list_test.ts), test: model list: one option per routable id, whatever provider serves it (tests/model_list_test.ts) +6 · uses: ?a, ?b, ?g, ?it |
-| `renderModelList` | function | 107–113 | 427 | `renderModelList(models)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, esc, globalThis.refreshCmodelMenu, LANE_IDS, groupedModels | ← test: model list: rendered options carry a grouped label (tests/model_list_test.ts) · uses: $, esc, ?items |
-
-### `ui/models-picker.js` (11.3 KB, 186 lines)
-
-| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
-| --- | --- | --- | ---: | --- | --- | --- | --- |
-| `modelInput` | const | 7–7 | 25 | `modelInput = $("#cmodel")` | `dashboard-shell` | — | ← alignCmodelMenu, chooseModel, closeCmodelMenu, pickCmodel +1 |
-| `modelResults` | const | 7–7 | 34 | `modelResults = $("#model-results")` | `dashboard-shell` | — | — |
-| `modelMatches` | let | 9–9 | 17 | `modelMatches = []` | `dashboard-shell` | — | ← showModelResults |
-| `modelIndex` | let | 9–9 | 15 | `modelIndex = -1` | `dashboard-shell` | — | — |
-| `modelSearch` | let | 9–9 | 16 | `modelSearch = ""` | `dashboard-shell` | — | — |
-| `showModelResults` | function | 10–28 | 1377 | `showModelResults(query = modelSearch)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, esc, kfmt, modelMatches, caps | uses: $, caps, catalog, esc, kfmt |
-| `closeModelResults` | function | 29–29 | 60 | `closeModelResults()` | `dashboard-shell` | — | ← chooseModel |
-| `chooseModel` | function | 30–37 | 219 | `chooseModel(index)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | FakeEl.focus, store, updateModelHint, closeModelResults, modelInput | uses: store, updateModelHint |
-| `cmodelMenu` | const | 50–50 | 30 | `cmodelMenu = $("#cmodel-menu")` | `dashboard-shell` | — | ← showCmodelMenu |
-| `cmodelToggle` | const | 50–50 | 34 | `cmodelToggle = $("#cmodel-toggle")` | `dashboard-shell` | — | ← closeCmodelMenu, showCmodelMenu |
-| `cmodelItems` | let | 51–51 | 16 | `cmodelItems = []` | `dashboard-shell` | — | ← showCmodelMenu |
-| `cmodelIndex` | let | 51–51 | 16 | `cmodelIndex = -1` | `dashboard-shell` | — | — |
-| `cmodelSort` | let | 52–52 | 48 | `cmodelSort = store.get("cmodelSort", "balanced")` | `dashboard-shell` | — | — |
-| `cmodelWeights` | let | 53–53 | 95 | `cmodelWeights = { ...MODEL_WEIGHT_PRESETS.balanced, ...(store.get("cmodelWeights", {}) \|\| {}) }` | `dashboard-shell` | — | — |
-| `LANE_DESC` | const | 54–54 | 158 | `LANE_DESC = { "free:auto": "router picks", "free:fast": "lowest latency", "free:smart": "best quality…` | `dashboard-shell` | — | — |
-| `cmodelMetaLine` | function | 55–68 | 772 | `cmodelMetaLine(it)` | `dashboard-shell`, `chat-completions` | kfmt | ← showCmodelMenu · uses: LANE_GROUP, kfmt |
-| `cmodelOptions` | function | 69–82 | 906 | `cmodelOptions(query)` | `dashboard-shell` | LANE_IDS, groupedModels, modelScore | ← showCmodelMenu · uses: LANE_GROUP, LANE_IDS, ?a, ?b, catalog, groupedModels, ?it, ?items |
-| `cmodelSortBar` | function | 83–90 | 757 | `cmodelSortBar()` | `dashboard-shell` | — | ← showCmodelMenu · uses: MODEL_WEIGHT_PRESETS |
-| `alignCmodelMenu` | function | 91–100 | 505 | `alignCmodelMenu()` | `dashboard-shell` | modelInput | ← showCmodelMenu |
-| `showCmodelMenu` | function | 101–135 | 2157 | `showCmodelMenu(query = "")` | `dashboard-shell`, `chat-completions`, `workspace-studio` | esc, alignCmodelMenu, cmodelItems, cmodelMenu, cmodelMetaLine, cmodelOptions +3 | ← globalThis.refreshCmodelMenu · uses: esc, ?it |
-| `closeCmodelMenu` | function | 136–141 | 194 | `closeCmodelMenu()` | `dashboard-shell` | cmodelToggle, modelInput | ← pickCmodel |
-| `pickCmodel` | function | 142–150 | 204 | `pickCmodel(index)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | FakeEl.focus, store, updateModelHint, closeCmodelMenu, modelInput | uses: store, updateModelHint |
-| `globalThis.refreshCmodelMenu` | method | 185–185 | 99 | `globalThis.refreshCmodelMenu = () => { if (cmodelMenu && !cmodelMenu.hidden) showCmodelMenu(""); };` | `dashboard-shell` | showCmodelMenu | ← renderModelList (ui/models.js) |
+| `groupedModels` | function | 31–55 | 1487 | `groupedModels(models)` | `dashboard-shell` | LANE_IDS, leafModelName, modelVendor, routePreference | ← test: model list: a bare model:modifier id groups with its base name (tests/model_list_test.ts), test: model list: lanes and image lead, providers follow alphabetically (tests/model_list_test.ts), test: model list: one option per routable id, whatever provider serves it (tests/model_list_test.ts), test: model list: provider/subprovider/model:modifier groups on the bare model name (tests/model_list_test.ts) +4 · uses: ?a, ?b, ?g, ?it |
+| `renderModelList` | function | 56–61 | 343 | `renderModelList(models)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, esc, groupedModels | ← test: model list: rendered options carry a grouped label (tests/model_list_test.ts) · uses: $, esc, ?items |

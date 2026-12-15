@@ -4,9 +4,8 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
-- **Functions & symbols (23) by file:**
+- **Functions & symbols (20) by file:**
   - `schema/helpers.ts`: `utf8Bytes` (L75–77), `cloneJson` (L43–52), `asString` (L30–32), `cachedRegex` (L59–71), `asNumber` (L36–38), `REGEX_CACHE` (L56–56), `JsonValue` (L6–12), `MAX_DEPTH` (L20–20), `MAX_NODES` (L26–26)
-  - `ui/hljs-core.js`: `r.value` (L24–24), `a.root` (L28–28), `c.toHTML` (L40–41)
   - `hydrate.ts`: `hydrateForgedTools` (L185–194), `hydrateToolSkills` (L76–81), `refreshForgedTools` (L147–183), `hydrateLearning` (L124–129), `learningKappa` (L133–141)
   - `tool-plane/helpers.ts`: `Lru.clear` (L36–38), `Lru` (L14–39), `asBool` (L7–9), `Lru.get` (L17–24), `Lru.set` (L25–32), `Lru.size` (L33–35)
 - **Tests (3):**

@@ -4,36 +4,30 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (78) by file:**
-  - `routes/chat/runs.ts`: `buildResumeMessages` (L79–159), `resumeRequestMessages` (L163–192), `registerChatRuns` (L244–562), `GET /v1/chat/runs` (L246–265), `GET /v1/chat/runs/:id` (L267–289), `POST /v1/chat/runs/:id/resume` (L291–515), `POST /v1/chat/runs/:id/patch-decision` (L517–538), `POST /v1/chat/runs/:id/reconcile` (L540–561), `dedupeResumableManifests` (L227–242), `listOwnedRunManifests` (L198–220), `danglingCalls` (L41–74), `ResumeMessages` (L32–36), `AnyMessage` (L38–38), `JSON_HEADERS` (L30–30)
+- **Functions & symbols (69) by file:**
+  - `routes/chat/runs.ts`: `buildResumeMessages` (L78–152), `resumeRequestMessages` (L156–185), `registerChatRuns` (L237–540), `GET /v1/chat/runs` (L239–258), `GET /v1/chat/runs/:id` (L260–281), `POST /v1/chat/runs/:id/resume` (L283–493), `POST /v1/chat/runs/:id/patch-decision` (L495–516), `POST /v1/chat/runs/:id/reconcile` (L518–539), `dedupeResumableManifests` (L220–235), `listOwnedRunManifests` (L191–213), `danglingCalls` (L40–73), `ResumeMessages` (L31–35), `AnyMessage` (L37–37), `JSON_HEADERS` (L29–29)
   - `routes/protocols/responses.ts`: `handleResponses` (L66–105), `responsesStream` (L110–192), `registerAgentProtocols` (L194–201), `responsesObject` (L15–34), `POST /v1/responses` (L200–200), `responsesMessages` (L39–64), `POST /a2a` (L199–199), `DEGRADED_ERROR` (L36–36), `GET /.well-known/agent-card.json` (L195–195), `POST /mcp` (L196–196), `GET /mcp` (L197–198)
-  - `routes/rag.ts`: `registerRagRoutes` (L154–522), `POST /v1/rag/backfill` (L239–305), `runTool` (L146–152), `POST /v1/rag/search` (L404–492), `DELETE /v1/rag/collections/:name` (L505–519), `POST /v1/embeddings` (L364–394), `POST /v1/rag/index` (L396–402), `GET /v1/rag/collections` (L494–503)
   - `routes/chat/resume-guard.ts`: `registerActiveRun` (L117–124), `internalResumeCall` (L60–78), `tryAcquireResumeLock` (L99–103), `boundedResumeStep` (L28–43), `resumeFailure` (L45–53), `activeRuns` (L112–112), `drainActiveRuns` (L132–147), `installDrainHandlers` (L153–176), `resumeLocks` (L80–80), `withResumeLock` (L84–95), `RESUME_STEP_TIMEOUT_MS` (L27–27), `resumeLockHeld` (L105–107), `JSON_HEADERS` (L22–22), `Ctx` (L58–58), `DrainFlush` (L111–111), `activeRunCount` (L126–128), `drainInstalled` (L149–149)
-  - `toolbox/rag-backfill-runs.ts`: `defaultListRuns` (L53–143), `reconstructToolCalls` (L208–256), `streamRuns` (L151–203)
+  - `routes/rag.ts`: `registerRagRoutes` (L148–474), `POST /v1/rag/backfill` (L194–260), `POST /v1/rag/search` (L359–446), `DELETE /v1/rag/collections/:name` (L459–473)
+  - `toolbox/rag-backfill-runs.ts`: `defaultListRuns` (L53–143), `streamRuns` (L151–203), `reconstructToolCalls` (L208–256)
   - `toolbox/rag-backfill-jobs.ts`: `getBackfillJob` (L112–122), `createBackfillJob` (L75–110)
   - `toolbox/rag-backfill-memory.ts`: `createMemoryGuard` (L70–125)
+  - `toolbox/rag-backfill.ts`: `runBackfillJob` (L440–669)
   - `toolbox/rag-backfill-deadline.ts`: `withBackfillDeadline` (L57–99)
   - `routes/chat/request-text.ts`: `userTextContext` (L2–6)
-  - `toolbox/rag-backfill.ts`: `runBackfillJob` (L440–669)
-  - `toolbox/rag-backfill-sources.ts`: `defaultCatalogRows` (L22–46), `defaultSkillRecords` (L48–67)
-  - `tool-plane/registry.ts`: `listTools` (L154–177), `resolveTool` (L210–250)
-  - `toolbox/rag-fusion.ts`: `passesGate` (L60–77), `denseFloorFor` (L41–45)
-  - `toolbox/rag-retrieval.ts`: `searchRagKinds` (L227–347)
   - `toolbox/rag-backfill-boot.ts`: `isBackfillRunActive` (L86–88)
   - `toolbox/rag-backfill-control.ts`: `clearBackfillControl` (L83–85)
   - `toolbox/rag-backfill-types.ts`: `BACKFILL_SOURCES` (L23–32)
   - `routes/agent-run/route.ts`: `registerAgentRun` (L119–263), `POST /v1/agent/run` (L120–262)
-  - `engine/response-cache.ts`: `store` (L301–329)
+  - `engine/response-cache.ts`: `store` (L153–170)
   - `engine/dispatch/read-idle.ts`: `readIdleBody` (L38–156)
-  - `toolbox/rag-remote-catchup.ts`: `__resetCatchupForTest` (L63–67)
-  - `toolbox/rag-ingest.ts`: `createRagIngester` (L139–513)
+  - `toolbox/rag-fusion.ts`: `denseFloorFor` (L41–45), `passesGate` (L60–77)
+  - `toolbox/rag-retrieval.ts`: `searchRagKinds` (L227–347)
+  - `toolbox/rag.ts`: `validName` (L69–76)
+  - `toolbox/rag-ingest.ts`: `ingestChatTurn` (L526–528)
   - `engine/dispatch/reasoning.ts`: `shouldExposeReasoning` (L5–7)
-  - `toolbox/rag-chunk-build.ts`: `buildChatChunks` (L103–154)
-  - `toolbox/rag-live.ts`: `seenMessages` (L446–446)
-- **Tests (76):**
-  - `tests/rag_admin_inspect_test.ts :: duplicates: exact copies, shared refs, broken shared, raw header`
-  - `tests/rag_admin_query_test.ts :: audit + cleanup removes invalid rows and empty indexes only`
-  - `tests/rag_admin_query_test.ts :: query assortment: facets, groups, similar, invalid, context`
+  - `toolbox/rag-chunk-build.ts`: `buildChatChunks` (L80–128)
+- **Tests (64):**
   - `tests/rag_api_test.ts :: RAG REST roundtrip: index, search, list, delete`
   - `tests/rag_api_test.ts :: remote embedding endpoint upgrades RAG indexing and search; dimension mismatch degrades to lexical`
   - `tests/rag_backfill_fix_test.ts :: rag backfill fix: caps persist on the job and bind a run that does not repeat them`
@@ -52,6 +46,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/rag_backfill_memory_test.ts :: backfill job: heap guard pauses under pressure, job completes`
   - `tests/rag_backfill_memory_test.ts :: ingester: large synthetic source stays within in-flight caps`
   - `tests/rag_backfill_memory_test.ts :: memory guard: shrink then pause then recover, slice adapts`
+  - `tests/rag_backfill_pause_test.ts :: [ui] rag panel: job row shows pause/resume/cancel wired to the endpoints`
   - `tests/rag_backfill_pause_test.ts :: backfill HTTP: list finds the job; pause/cancel/resume semantics over the wire`
   - `tests/rag_backfill_pause_test.ts :: backfill cancel: terminal — never runs again, pause refused`
   - `tests/rag_backfill_pause_test.ts :: backfill pause: finds the job across session namespaces via the index`
@@ -72,7 +67,6 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/rag_code_test.ts :: rag code: workspace indexing respects the 5000-chunk ceiling before embedding (overflow dropped)`
   - `tests/rag_code_test.ts :: rag code: workspace indexing writes code chunks, then skips unchanged files on re-index`
   - `tests/rag_code_test.ts :: rag code: workspace re-index re-embeds ONLY the changed file and removes its stale chunks`
-  - `tests/rag_external_index_test.ts :: long tool result and chat message split into searchable pieces`
   - `tests/rag_fusion_test.ts :: rag fusion: gate passes on lexical evidence or a dense cosine above the per-model floor`
   - `tests/rag_fusion_test.ts :: rag retrieval: linked expansion carries call+result context, code context, and chat neighbors`
   - `tests/rag_fusion_test.ts :: rag retrieval: metadata filters match on conversation, file, symbol and time range (pure)`
@@ -84,12 +78,6 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/rag_ingest_test.ts :: rag ingest: embedder failure never throws and never loses the queue contract`
   - `tests/rag_ingest_test.ts :: rag ingest: enqueue is synchronous, non-throwing, and never blocks`
   - `tests/rag_ingest_test.ts :: rag ingest: module-level hooks are fire-and-forget for Packet 3`
-  - `tests/rag_live_admin_test.ts :: admin overview + chunks: all indexes and embeddings visible`
-  - `tests/rag_live_admin_test.ts :: conversation save indexing: only new messages enqueued`
-  - `tests/rag_live_admin_test.ts :: indexFileText: incremental by sha, stale chunks removed on change`
-  - `tests/rag_live_admin_test.ts :: indexWorkspaceLive: manual whole-workspace, incremental second run`
-  - `tests/rag_live_admin_test.ts :: live hook: putFile indexes, removeFile removes (debounced flush)`
-  - `tests/rag_live_admin_test.ts :: panel wiring: service row, manual and admin controls present`
   - `tests/rag_quality_test.ts :: rag quality: a dead embedder never fails indexing (flush reports failed, throws nothing)`
   - `tests/rag_quality_test.ts :: rag quality: checkpoint hook flattens OpenAI part-array content before indexing`
   - `tests/rag_quality_test.ts :: rag quality: checkpoint hook never throws and enqueues flattened turns`
@@ -97,11 +85,8 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/rag_quality_test.ts :: rag quality: find the failed file read (metadata filter narrows it)`
   - `tests/rag_quality_test.ts :: rag quality: module-level ingest hooks never throw on garbage`
   - `tests/rag_quality_test.ts :: rag quality: tool-execution hook indexes calls with their results`
-  - `tests/rag_remote_catchup_test.ts :: catchup re-embeds stale chunks only, in batches`
-  - `tests/rag_remote_catchup_test.ts :: catchup with no remote endpoint does nothing`
+  - `tests/rag_quality_test.ts :: rag quality: trace sink subscribes and enqueues sampled tool spans`
   - `tests/rag_schema_test.ts :: rag schema: chunk ids are content-addressed and context-sensitive`
-  - `tests/rag_shared_dedupe_test.ts :: dedupe job: duplicate across indexes -> shared + references`
-  - `tests/rag_shared_dedupe_test.ts :: write path: second index copy auto-shares instead of duplicating`
   - `tests/removed_features_test.ts :: removed management APIs and browser assets are unreachable`
   - `tests/removed_features_test.ts :: retained feedback and compiler reject non-object input`
   - `tests/reply_file_audit_test.ts :: reported package content survives durable storage and line/byte reads unchanged`

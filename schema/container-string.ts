@@ -73,11 +73,8 @@ function parseEmbeddedContainer(text: string): unknown {
   // than refusing the call.
   if (/^[\[{]/.test(text)) {
     const region = balancedRegion(text, 0);
-    if (region && !/[\[{]/.test(text.slice(region.length))) {
-      const parsed = repairContainer(region);
-      if (parsed !== undefined) return parsed;
-    }
-    return repairContainer(text);
+    if (!region || /[\[{]/.test(text.slice(region.length))) return undefined;
+    return repairContainer(region);
   }
   // Prose-wrapped: the first balanced region that parses as a container wins.
   const starts: number[] = [];
@@ -98,10 +95,7 @@ function tryParse(text: string): unknown {
   const strict = strictParse(text);
   if (strict.ok) return strict.value;
   // Without a bracket there is no container to recover; prose stays prose.
-  if (!/[\[{]/.test(text)) return undefined;
-  const embedded = parseEmbeddedContainer(text);
-  if (embedded !== undefined) return embedded;
-  return repairContainer(text);
+  return /[\[{]/.test(text) ? parseEmbeddedContainer(text) : undefined;
 }
 
 const FENCE = /^```(?:json|jsonc|javascript|js)?\s*([\s\S]*?)```$/i;
@@ -117,11 +111,6 @@ export function parseContainerString(raw: string, wanted: "array" | "object"): u
     const parsed = tryParse(text);
     if (wanted === "array" && Array.isArray(parsed)) return parsed;
     if (wanted === "object" && isPlainObject(parsed)) return parsed;
-    if (typeof parsed !== "string" && text.length >= 2 &&
-        ((text.startsWith('"') && text.endsWith('"')) || (text.startsWith("'") && text.endsWith("'")))) {
-      text = text.slice(1, -1).trim();
-      continue;
-    }
     if (typeof parsed !== "string") return undefined;
     text = parsed.trim();
     const nestedFence = text.match(FENCE);

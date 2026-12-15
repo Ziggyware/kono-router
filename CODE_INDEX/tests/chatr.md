@@ -8,8 +8,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 6 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `tests/chat_resume_resilience_test.ts` | 19210 | 488 | 11 | `chat-completions` | — |
-| `tests/chat_resume_save_timeout_test.ts` | 10415 | 233 | 7 | `chat-completions` | — |
+| `tests/chat_resume_resilience_test.ts` | 18742 | 481 | 11 | `chat-completions` | — |
+| `tests/chat_resume_save_timeout_test.ts` | 10410 | 233 | 7 | `chat-completions` | — |
 | `tests/chat_resume_test.ts` | 9645 | 181 | 3 | `chat-completions` | — |
 | `tests/chat_run_state_test.ts` | 4210 | 96 | 1 | `chat-completions` | Acceptance tests — chat run-state machine (visibility-and-control packet). // // The server derives ONE canonical run state from data it already has // (routing snapshot, upstream read-idle monitor, lifetime usable-output // flag, loop phase). |
 | `tests/chat_runs_list_pagination_test.ts` | 3171 | 90 | 3 | — | Regression test — the runs list must find the caller's runs no matter how large the checkpoint store grows. The endpoint used to fetch one bounded page (500 rows) and filter in memory; with ~1,300 rows in a shared test store the caller's fresh runs fell outside the fetched page a |
@@ -17,7 +17,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 6 files.
 
 ## Symbols
 
-### `tests/chat_resume_resilience_test.ts` (18.8 KB, 488 lines)
+### `tests/chat_resume_resilience_test.ts` (18.3 KB, 481 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -26,39 +26,39 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 6 files.
 | `assertEq` | arrow | 39–43 | 199 | `assertEq = (a: unknown, b: unknown, msg: string)` | — | — | ← test: resume client: 502→503→429→success on the backoff schedule, health-gated, test: resume client: Retry-After is a floor; claimed waits at least 15s, test: resume client: health gate waits for lite health before spending an attempt, test: resume client: non-transient rejection returns untouched; abort propagates +5 |
 | `test` | arrow | 44–45 | 128 | `test = (name: string, fn: () => Promise<void> \| void)` | — | — | ← test: resume client: parks after the window — checkpoint kept, state honest, testUi |
 | `testUi` | arrow | 46–47 | 162 | `testUi = (name: string, fn: () => void \| Promise<void>)` | — | test | — |
-| `loadResumeHelper` | function (async) | 51–63 | 635 | `async loadResumeHelper(extra = "")` | `chat-completions` | assert, headers | ← test: resume client: 502→503→429→success on the backoff schedule, health-gated, test: resume client: Retry-After is a floor; claimed waits at least 15s, test: resume client: health gate waits for lite health before spending an attempt, test: resume client: non-transient rejection returns untouched; abort propagates +1 · uses: ?meta, ?res |
-| `fakeRes` | function | 65–79 | 586 | `fakeRes(status: number, opts: { html?: boolean; retryAfter?: string; json?: unknown } = {})` | `chat-completions` | headers | ← test: resume client: 502→503→429→success on the backoff schedule, health-gated, test: resume client: Retry-After is a floor; claimed waits at least 15s, test: resume client: health gate waits for lite health before spending an attempt, test: resume client: non-transient rejection returns untouched; abort propagates +1 · uses: ?n |
+| `loadResumeHelper` | function (async) | 51–63 | 635 | `async loadResumeHelper(extra = "")` | `chat-completions`, `dashboard-shell` | assert, headers | ← test: resume client: 502→503→429→success on the backoff schedule, health-gated, test: resume client: Retry-After is a floor; claimed waits at least 15s, test: resume client: health gate waits for lite health before spending an attempt, test: resume client: non-transient rejection returns untouched; abort propagates +1 · uses: ?meta, ?res |
+| `fakeRes` | function | 65–79 | 586 | `fakeRes(status: number, opts: { html?: boolean; retryAfter?: string; json?: unknown } = {})` | `chat-completions`, `dashboard-shell` | headers | ← test: resume client: 502→503→429→success on the backoff schedule, health-gated, test: resume client: Retry-After is a floor; claimed waits at least 15s, test: resume client: health gate waits for lite health before spending an attempt, test: resume client: non-transient rejection returns untouched; abort propagates +1 · uses: ?n |
 | `fakeClock` | function | 82–93 | 200 | `fakeClock()` | — | — | ← test: resume client: 502→503→429→success on the backoff schedule, health-gated, test: resume client: Retry-After is a floor; claimed waits at least 15s, test: resume client: health gate waits for lite health before spending an attempt, test: resume client: non-transient rejection returns untouched; abort propagates +1 |
 | `test: resume client: 502→503→429→success on the backoff schedule, health-gated` | effect (async) | 95–129 | 1208 | `test("resume client: 502→503→429→success on the backoff schedule, health-gated", async () => { const { konoResumeFetch } = await loadResumeHelper(); const clock = fakeClock(); con…` | `chat-completions` | assert, assertEq, fakeClock, fakeRes, loadResumeHelper, konoResumeFetch | uses: ?s |
 | `test: resume client: health gate waits for lite health before spending an attempt` | effect (async) | 131–148 | 738 | `test("resume client: health gate waits for lite health before spending an attempt", async () => { const { konoResumeFetch } = await loadResumeHelper(); const clock = fakeClock(); …` | `chat-completions` | assertEq, fakeClock, fakeRes, loadResumeHelper, konoResumeFetch | — |
 | `test: resume client: Retry-After is a floor; claimed waits at least 15s` | effect (async) | 150–169 | 826 | `test("resume client: Retry-After is a floor; claimed waits at least 15s", async () => { const { konoResumeFetch, konoResumeBackoffMs } = await loadResumeHelper(); assertEq(konoRes…` | `chat-completions` | assert, assertEq, fakeClock, fakeRes, loadResumeHelper, konoResumeBackoffMs +1 | — |
-| `test: resume client: parks after the window — checkpoint kept, state honest` | effect (async) | 171–204 | 1393 | `test("resume client: parks after the window — checkpoint kept, state honest", async () => { const { konoResumeFetch, KonoResumeParked } = await loadResumeHelper(); const clock = f…` | `chat-completions` | assert, assertEq, fakeClock, fakeRes, loadResumeHelper, test +1 | — |
-| `test: resume client: non-transient rejection returns untouched; abort propagates` | effect (async) | 206–236 | 923 | `test("resume client: non-transient rejection returns untouched; abort propagates", async () => { const { konoResumeFetch } = await loadResumeHelper(); const clock = fakeClock(); c…` | `chat-completions`, `routing-mesh`, `agent-orchestration` | ChatLifetime.abort, assert, assertEq, fakeClock, fakeRes, loadResumeHelper +1 | — |
-| `seq` | let | 334–334 | 7 | `seq = 0` | — | — | — |
-| `session` | arrow | 335–335 | 58 | `session = ()` | — | — | ← test: server: duplicate concurrent resume = one execution, second 409 with state |
-| `ownerFor` | function (async) | 336–344 | 290 | `async ownerFor(sess: string): Promise<string>` | `chat-completions`, `agent-protocols` | ownerKey | ← seedRun · uses: ownerKey |
-| `seedRun` | function (async) | 345–366 | 596 | `async seedRun(sess: string): Promise<string>` | `chat-completions` | saveRunCheckpoint, assert, ownerFor | ← test: server: duplicate concurrent resume = one execution, second 409 with state · uses: saveRunCheckpoint |
-| `resumeReq` | function | 367–379 | 427 | `resumeReq(id: string, sess: string): Request` | — | — | ← test: server: duplicate concurrent resume = one execution, second 409 with state |
-| `test: server: duplicate concurrent resume = one execution, second 409 with state` | effect (async) | 381–410 | 1316 | `test("server: duplicate concurrent resume = one execution, second 409 with state", async () => { const realFetch = globalThis.fetch; globalThis.fetch = ((_input: unknown, init?: R…` | `chat-completions` | app, assert, assertEq, resumeReq, seedRun, session +1 | uses: app, ?init |
-| `test: server: router 429 carries reason JSON + Retry-After (never bare)` | effect (async) | 412–432 | 1076 | `test("server: router 429 carries reason JSON + Retry-After (never bare)", async () => { const before = Deno.env.get("ROUTER_API_KEY"); Deno.env.set("ROUTER_API_KEY", "resume-resil…` | `chat-completions` | checkRateLimit, app, assert, assertEq, headers | uses: MAX_BURST, app, checkRateLimit |
-| `test: server: resume lock is exclusive per run and releases` | effect (async) | 434–446 | 568 | `test("server: resume lock is exclusive per run and releases", async () => { const release = tryAcquireResumeLock("lock-run"); assert(release, "first acquire wins"); assertEq(tryAc…` | `chat-completions` | tryAcquireResumeLock, withResumeLock, assert, assertEq | uses: tryAcquireResumeLock, withResumeLock |
-| `test: server: SIGTERM drain checkpoints every in-flight run, then exits` | effect (async) | 448–487 | 1459 | `test("server: SIGTERM drain checkpoints every in-flight run, then exits", async () => { const flushed: string[] = []; const un1 = registerActiveRun("drain-1", async () => { flushe…` | `chat-completions` | activeRunCount, drainActiveRuns, installDrainHandlers, registerActiveRun, assert, assertEq | uses: activeRunCount, drainActiveRuns, installDrainHandlers, registerActiveRun |
+| `test: resume client: parks after the window — checkpoint kept, state honest` | effect (async) | 171–202 | 1225 | `test("resume client: parks after the window — checkpoint kept, state honest", async () => { const { konoResumeFetch, KonoResumeParked } = await loadResumeHelper(); const clock = f…` | `chat-completions` | assert, assertEq, fakeClock, fakeRes, loadResumeHelper, test +1 | — |
+| `test: resume client: non-transient rejection returns untouched; abort propagates` | effect (async) | 204–234 | 923 | `test("resume client: non-transient rejection returns untouched; abort propagates", async () => { const { konoResumeFetch } = await loadResumeHelper(); const clock = fakeClock(); c…` | `chat-completions`, `routing-mesh`, `agent-orchestration` | ChatLifetime.abort, assert, assertEq, fakeClock, fakeRes, loadResumeHelper +1 | — |
+| `seq` | let | 332–332 | 7 | `seq = 0` | — | — | — |
+| `session` | arrow | 333–333 | 58 | `session = ()` | — | — | ← test: server: duplicate concurrent resume = one execution, second 409 with state |
+| `ownerFor` | function (async) | 334–342 | 290 | `async ownerFor(sess: string): Promise<string>` | `chat-completions`, `agent-protocols` | ownerKey | ← seedRun · uses: ownerKey |
+| `seedRun` | function (async) | 343–364 | 596 | `async seedRun(sess: string): Promise<string>` | `chat-completions` | saveRunCheckpoint, assert, ownerFor | ← test: server: duplicate concurrent resume = one execution, second 409 with state · uses: saveRunCheckpoint |
+| `resumeReq` | function | 365–377 | 427 | `resumeReq(id: string, sess: string): Request` | — | — | ← test: server: duplicate concurrent resume = one execution, second 409 with state |
+| `test: server: duplicate concurrent resume = one execution, second 409 with state` | effect (async) | 379–408 | 1316 | `test("server: duplicate concurrent resume = one execution, second 409 with state", async () => { const realFetch = globalThis.fetch; globalThis.fetch = ((_input: unknown, init?: R…` | `chat-completions`, `dashboard-shell` | app, assert, assertEq, resumeReq, seedRun, session +1 | uses: app, ?init |
+| `test: server: kono never rate-limits — exhausted bucket still serves (no 429 anywhere)` | effect (async) | 410–425 | 764 | `test("server: kono never rate-limits — exhausted bucket still serves (no 429 anywhere)", async () => { const before = Deno.env.get("ROUTER_API_KEY"); Deno.env.set("ROUTER_API_KEY"…` | — | checkRateLimit, app, assert, assertEq | uses: MAX_BURST, app, checkRateLimit |
+| `test: server: resume lock is exclusive per run and releases` | effect (async) | 427–439 | 568 | `test("server: resume lock is exclusive per run and releases", async () => { const release = tryAcquireResumeLock("lock-run"); assert(release, "first acquire wins"); assertEq(tryAc…` | `chat-completions` | tryAcquireResumeLock, withResumeLock, assert, assertEq | uses: tryAcquireResumeLock, withResumeLock |
+| `test: server: SIGTERM drain checkpoints every in-flight run, then exits` | effect (async) | 441–480 | 1459 | `test("server: SIGTERM drain checkpoints every in-flight run, then exits", async () => { const flushed: string[] = []; const un1 = registerActiveRun("drain-1", async () => { flushe…` | `chat-completions` | activeRunCount, drainActiveRuns, installDrainHandlers, registerActiveRun, assert, assertEq | uses: activeRunCount, drainActiveRuns, installDrainHandlers, registerActiveRun |
 
 ### `tests/chat_resume_save_timeout_test.ts` (10.2 KB, 233 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `assert` | function | 26–28 | 111 | `assert(ok: unknown, message = "assertion failed"): asserts ok` | — | — | ← test: failed (not hung) resume save with no checkpoint names the save reason, test: hanging resume save with a prior checkpoint ends with a best-effort resume frame, not a hang, test: hanging resume save with no checkpoint at all ends with a clear save-failure error, not a hang, test: resume save timeout defaults to 10000ms, honours env, rejects invalid values +2 |
+| `assert` | function | 26–28 | 111 | `assert(ok: unknown, message = "assertion failed"): asserts ok` | — | — | ← test: failed (not hung) resume save with no checkpoint names the save reason, test: hanging resume save with a prior checkpoint ends with a best-effort resume frame, not a hang, test: hanging resume save with no checkpoint at all ends with a clear save-failure error, not a hang, test: resume save timeout defaults to 3000ms, honours env, rejects invalid values +2 |
 | `test` | arrow | 29–30 | 121 | `test = (name: string, fn: () => Promise<void>)` | — | — | — |
 | `SILENCE_ERROR` | const | 32–32 | 60 | `SILENCE_ERROR = new Error("TIMEOUT_UPSTREAM_SILENCE: 150ms")` | — | — | — |
 | `COMMITTED` | const | 33–39 | 218 | `COMMITTED = { streamedText: "Here is a complete introductory explanation that passes the sixty-four c…` | — | — | — |
 | `CAND` | const | 40–40 | 54 | `CAND = { providerId: "up.test", tupleId: "free:fast" }` | — | — | — |
-| `setEnv` | function | 42–46 | 257 | `setEnv(vars: Record<string, string>): Record<string, string \| undefined>` | — | — | ← test: failed (not hung) resume save with no checkpoint names the save reason, test: hanging resume save with a prior checkpoint ends with a best-effort resume frame, not a hang, test: hanging resume save with no checkpoint at all ends with a clear save-failure error, not a hang, test: resume save timeout defaults to 10000ms, honours env, rejects invalid values +1 |
-| `restoreEnv` | function | 47–51 | 196 | `restoreEnv(before: Record<string, string \| undefined>): void` | — | — | ← test: failed (not hung) resume save with no checkpoint names the save reason, test: hanging resume save with a prior checkpoint ends with a best-effort resume frame, not a hang, test: hanging resume save with no checkpoint at all ends with a clear save-failure error, not a hang, test: resume save timeout defaults to 10000ms, honours env, rejects invalid values +1 |
+| `setEnv` | function | 42–46 | 257 | `setEnv(vars: Record<string, string>): Record<string, string \| undefined>` | — | — | ← test: failed (not hung) resume save with no checkpoint names the save reason, test: hanging resume save with a prior checkpoint ends with a best-effort resume frame, not a hang, test: hanging resume save with no checkpoint at all ends with a clear save-failure error, not a hang, test: resume save timeout defaults to 3000ms, honours env, rejects invalid values +1 |
+| `restoreEnv` | function | 47–51 | 196 | `restoreEnv(before: Record<string, string \| undefined>): void` | — | — | ← test: failed (not hung) resume save with no checkpoint names the save reason, test: hanging resume save with a prior checkpoint ends with a best-effort resume frame, not a hang, test: hanging resume save with no checkpoint at all ends with a clear save-failure error, not a hang, test: resume save timeout defaults to 3000ms, honours env, rejects invalid values +1 |
 | `raceSettle` | function (async) | 53–65 | 655 | `async raceSettle(p: Promise<T>, ms: number): Promise<{ settled: boolean; value?: T; error?: unknown; ms: number }>` | — | — | ← test: failed (not hung) resume save with no checkpoint names the save reason, test: hanging resume save with a prior checkpoint ends with a best-effort resume frame, not a hang, test: hanging resume save with no checkpoint at all ends with a clear save-failure error, not a hang, test: slow-but-under-timeout resume save still checkpoints and resumes normally +1 |
 | `hangingSave` | arrow | 68–68 | 80 | `hangingSave = (): Promise<{ ok: boolean; seq: number }>` | — | — | — |
 | `fakeSink` | function | 70–81 | 376 | `fakeSink(over: Partial<TailErrorSink> = {}): TailErrorSink` | — | — | ← test: failed (not hung) resume save with no checkpoint names the save reason, test: hanging resume save with a prior checkpoint ends with a best-effort resume frame, not a hang, test: hanging resume save with no checkpoint at all ends with a clear save-failure error, not a hang, test: slow-but-under-timeout resume save still checkpoints and resumes normally +1 |
-| `test: resume save timeout defaults to 10000ms, honours env, rejects invalid values` | effect (async) | 83–97 | 712 | `test("resume save timeout defaults to 10000ms, honours env, rejects invalid values", async () => { const before = setEnv({ KONO_CHECKPOINT_SAVE_TIMEOUT_MS: "" }); try { Deno.env.d…` | — | assert, restoreEnv, setEnv | uses: ?checkpointSaveTimeoutMs |
+| `test: resume save timeout defaults to 3000ms, honours env, rejects invalid values` | effect (async) | 83–97 | 708 | `test("resume save timeout defaults to 3000ms, honours env, rejects invalid values", async () => { const before = setEnv({ KONO_CHECKPOINT_SAVE_TIMEOUT_MS: "" }); try { Deno.env.de…` | — | assert, restoreEnv, setEnv | uses: ?checkpointSaveTimeoutMs |
 | `test: hanging resume save with a prior checkpoint ends with a best-effort resume frame, not a hang` | effect (async) | 99–120 | 1170 | `test("hanging resume save with a prior checkpoint ends with a best-effort resume frame, not a hang", async () => { const before = setEnv({ KONO_CHECKPOINT_SAVE_TIMEOUT_MS: "100" }…` | `chat-completions` | handleTailError, assert, fakeSink, raceSettle, restoreEnv, setEnv | uses: handleTailError |
 | `test: hanging resume save with no checkpoint at all ends with a clear save-failure error, not a hang` | effect (async) | 122–144 | 1275 | `test("hanging resume save with no checkpoint at all ends with a clear save-failure error, not a hang", async () => { const before = setEnv({ KONO_CHECKPOINT_SAVE_TIMEOUT_MS: "100"…` | `chat-completions` | handleTailError, assert, fakeSink, raceSettle, restoreEnv, setEnv | uses: handleTailError |
 | `test: failed (not hung) resume save with no checkpoint names the save reason` | effect (async) | 146–165 | 808 | `test("failed (not hung) resume save with no checkpoint names the save reason", async () => { const before = setEnv({ KONO_CHECKPOINT_SAVE_TIMEOUT_MS: "1000" }); try { const sink =…` | `chat-completions` | handleTailError, assert, fakeSink, raceSettle, restoreEnv, setEnv | uses: handleTailError |
@@ -142,23 +142,23 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 6 files.
 
 ### `tests/chat_resume_resilience_test.ts` (9 tests)
 
-Covers: `chat-completions`, `agent-orchestration`, `dashboard-shell`, `routing-mesh`, `pages-security`, `learning-kernel`, `agent-loop`
+Covers: `chat-completions`, `dashboard-shell`, `wire-hygiene`, `routing-mesh`, `pages-security`, `learning-kernel`, `agent-loop`
 
-- L95 `resume client: 502→503→429→success on the backoff schedule, health-gated` → `chat-completions`, `agent-orchestration`, `dashboard-shell`
-- L131 `resume client: health gate waits for lite health before spending an attempt` → `chat-completions`, `agent-orchestration`, `dashboard-shell`
-- L150 `resume client: Retry-After is a floor; claimed waits at least 15s` → `chat-completions`, `agent-orchestration`, `dashboard-shell`
-- L171 `resume client: parks after the window — checkpoint kept, state honest` → `chat-completions`, `agent-orchestration`, `dashboard-shell`
-- L206 `resume client: non-transient rejection returns untouched; abort propagates` → `chat-completions`, `agent-orchestration`, `routing-mesh`
-- L381 `server: duplicate concurrent resume = one execution, second 409 with state` → `chat-completions`, `pages-security`, `learning-kernel`
-- L412 `server: router 429 carries reason JSON + Retry-After (never bare)` → `chat-completions`, `pages-security`, `learning-kernel`
-- L434 `server: resume lock is exclusive per run and releases` → `chat-completions`
-- L448 `server: SIGTERM drain checkpoints every in-flight run, then exits` → `chat-completions`, `learning-kernel`, `agent-loop`
+- L95 `resume client: 502→503→429→success on the backoff schedule, health-gated` → `chat-completions`, `dashboard-shell`, `wire-hygiene`
+- L131 `resume client: health gate waits for lite health before spending an attempt` → `chat-completions`, `dashboard-shell`, `wire-hygiene`
+- L150 `resume client: Retry-After is a floor; claimed waits at least 15s` → `chat-completions`, `dashboard-shell`, `wire-hygiene`
+- L171 `resume client: parks after the window — checkpoint kept, state honest` → `chat-completions`, `dashboard-shell`, `wire-hygiene`
+- L204 `resume client: non-transient rejection returns untouched; abort propagates` → `chat-completions`, `dashboard-shell`, `routing-mesh`
+- L379 `server: duplicate concurrent resume = one execution, second 409 with state` → `chat-completions`, `pages-security`, `dashboard-shell`
+- L410 `server: kono never rate-limits — exhausted bucket still serves (no 429 anywhere)` → `pages-security`, `chat-completions`, `learning-kernel`
+- L427 `server: resume lock is exclusive per run and releases` → `chat-completions`
+- L441 `server: SIGTERM drain checkpoints every in-flight run, then exits` → `chat-completions`, `learning-kernel`, `agent-loop`
 
 ### `tests/chat_resume_save_timeout_test.ts` (6 tests)
 
 Covers: `chat-completions`, `learning-kernel`, `pages-security`
 
-- L83 `resume save timeout defaults to 10000ms, honours env, rejects invalid values` → `chat-completions`
+- L83 `resume save timeout defaults to 3000ms, honours env, rejects invalid values` → `chat-completions`
 - L99 `hanging resume save with a prior checkpoint ends with a best-effort resume frame, not a hang` → `chat-completions`, `learning-kernel`, `pages-security`
 - L122 `hanging resume save with no checkpoint at all ends with a clear save-failure error, not a hang` → `chat-completions`, `learning-kernel`, `pages-security`
 - L146 `failed (not hung) resume save with no checkpoint names the save reason` → `chat-completions`, `learning-kernel`, `pages-security`
@@ -167,13 +167,13 @@ Covers: `chat-completions`, `learning-kernel`, `pages-security`
 
 ### `tests/chat_resume_test.ts` (7 tests)
 
-Covers: `chat-completions`, `tool-plane-core`, `dashboard-shell`, `upstream-dispatch`, `learning-kernel`, `agent-loop`, `persistence`
+Covers: `chat-completions`, `dashboard-shell`, `tool-plane-core`, `upstream-dispatch`, `learning-kernel`, `agent-loop`, `persistence`
 
 - L50 `continuation appends at UTF-8 byte offset without trimming or adding separators` → `chat-completions`
-- L69 `UI SSE streams split CRLF and unicode before EOF and cancels at DONE` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
+- L69 `UI SSE streams split CRLF and unicode before EOF and cancels at DONE` → `chat-completions`, `dashboard-shell`, `tool-plane-core`
 - L90 `gateway cutoff routes to resume post-commit and failover pre-commit — the same phrasing the UI classifies` → `chat-completions`, `upstream-dispatch`
 - L103 `per-turn output budget is respected and a length finish continues as a new turn` → `chat-completions`, `learning-kernel`, `agent-loop`
-- L112 `checkpoint and resume SSE frames parse and carry the same run, seq and byte offset` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L112 `checkpoint and resume SSE frames parse and carry the same run, seq and byte offset` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
 - L133 `disconnect mid-run then resume: executed work is restored verbatim, the partial is salvaged, nothing replays` → `chat-completions`, `persistence`, `upstream-dispatch`
 - L165 `dashboard captures checkpoint run ids and refreshes the reattach banner` → `chat-completions`
 
@@ -200,13 +200,13 @@ Covers: `chat-completions`
 
 ### `tests/chat_runs_resume_test.ts` (13 tests)
 
-Covers: `chat-completions`, `pages-security`, `dashboard-shell`, `tool-plane-core`, `upstream-dispatch`, `learning-kernel`, `persistence`, `agent-protocols`
+Covers: `chat-completions`, `pages-security`, `dashboard-shell`, `tool-plane-core`, `learning-kernel`, `persistence`, `agent-protocols`
 
 - L112 `runs: GET unknown run is 404; GET existing run returns the checkpoint summary` → `chat-completions`, `pages-security`, `dashboard-shell`
 - L131 `runs: GET from a different owner is 404 — no existence leak across callers` → `chat-completions`, `pages-security`, `dashboard-shell`
 - L141 `runs: POST resume on an unknown run is 404; on a completed run is 409` → `chat-completions`, `pages-security`, `dashboard-shell`
 - L153 `runs: POST resume on a run held by a live holder is 409 ambiguous — no silent takeover` → `chat-completions`, `pages-security`, `dashboard-shell`
-- L164 `runs: kill-and-reattach — resume claims the run, salvages the cut-off text, and re-executes no tool` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L164 `runs: kill-and-reattach — resume claims the run, salvages the cut-off text, and re-executes no tool` → `chat-completions`, `dashboard-shell`, `tool-plane-core`
 - L220 `runs: resume payload re-issues salvaged text and pending calls as re-decisions, never as executed work` → `chat-completions`
 - L269 `runs: a dangling tool_call with no result is sanitized, not replayed or fabricated` → `chat-completions`
 - L307 `runs: reconcile endpoint marks an interrupted run ambiguous with an operator note` → `chat-completions`, `pages-security`, `dashboard-shell`
@@ -214,4 +214,4 @@ Covers: `chat-completions`, `pages-security`, `dashboard-shell`, `tool-plane-cor
 - L355 `runs: list dedupes identical resumable payloads (retry pile collapses to the newest)` → `chat-completions`, `pages-security`, `dashboard-shell`
 - L381 `ratelimit: kono never rate-limits anything — exhausted bucket still serves anon + chat` → `chat-completions`, `pages-security`, `learning-kernel`
 - L426 `runs: a failed resume claim can be released so an immediate retry is not locked out for 60s` → `chat-completions`, `persistence`, `agent-protocols`
-- L468 `runs: resume after a cut tool round carries turn options and never fails bare (live 2026-12-13 502)` → `chat-completions`, `tool-plane-core`, `pages-security`
+- L468 `runs: resume after a cut tool round carries turn options and never fails bare (live 2026-12-13 502)` → `chat-completions`, `dashboard-shell`, `tool-plane-core`

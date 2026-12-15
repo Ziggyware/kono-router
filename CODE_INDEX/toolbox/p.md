@@ -8,21 +8,21 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 5 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `toolbox/check/project.ts` | 11924 | 208 | 2 | `toolbox-builtins` | — Exports: `CheckResult, checkProject, excerpt` |
-| `toolbox/peers.ts` | 11197 | 169 | 4 | `toolbox-builtins` | — Exports: `parsePeerConfig, peerTools` |
+| `toolbox/check/project.ts` | 8712 | 154 | 2 | `toolbox-builtins` | — Exports: `CheckResult, checkProject, excerpt` |
+| `toolbox/peers.ts` | 11197 | 169 | 4 | `toolbox-builtins`, `chat-completions` | — Exports: `parsePeerConfig, peerTools` |
 | `toolbox/pixels.ts` | 3269 | 36 | 2 | `toolbox-builtins` | — Exports: `PixelReport, parsePixels, pixelView` |
-| `toolbox/project.ts` | 21653 | 331 | 11 | `toolbox-builtins` | Project-level checking and live debugging for the workspace app. // // ws_check static diagnostics for every file (syntax, imports, exports, // HTML references, JSON, CSS) — what will fail before it runs. Exports: `RuntimeConsoleEntry, RuntimeIssue, RuntimeReport, VisualReport, latestReport, parseVisual, projectTools, visualBlank`… |
+| `toolbox/project.ts` | 18279 | 296 | 9 | `toolbox-builtins` | Project-level checking and live debugging for the workspace app. // // ws_check static diagnostics for every file (syntax, imports, exports, // HTML references, JSON, CSS) — what will fail before it runs. Exports: `RuntimeConsoleEntry, RuntimeIssue, RuntimeReport, latestReport, projectTools, workspaceBrief, workspaceSigFor` |
 | `toolbox/testing/probe.ts` | 3498 | 69 | 3 | `toolbox-builtins` | — Exports: `ProbeRequest, RuntimeReportView, requestProbe, takeProbe, waitForRuntimeReport` |
 
 ## Symbols
 
-### `toolbox/check/project.ts` (11.6 KB, 208 lines)
+### `toolbox/check/project.ts` (8.5 KB, 154 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `CheckResult` | interface (exp) | 5–14 | 339 | `interface CheckResult` | `toolbox-builtins` | — | — |
-| `checkProject` | function (exp async) | 17–197 | 10624 | `async checkProject(files: Map<string, string \| null>, opts: { entry?: string; only?: (p: string) => boolean; semantic?: boolean } = {}): Promise<CheckResult>` | `toolbox-builtins`, `workspace-studio`, `chat-completions` | Parser.parse, SHADER_RE, embeddedShaderChecks, shaderCheck, ASSET_RE, EXTS +17 | ← test: GLSL validation: float*int, version builtins, missing main/precision (tests/shader_check_test.ts), errors (tests/tech_stacks_workspace_test.ts), test: check: broken stacks report errors; unchecked types named, never silent (tests/tech_stacks_workspace_test.ts), test: check: every stack checks clean (html/ts/tsx/react/vue/json+css imports/cjs/svg/md) (tests/tech_stacks_workspace_test.ts) +7 · uses: ASSET_RE, EXTS, JS_RE, NODE_ONLY, SHADER_RE, ?a, ?at, ?b |
-| `excerpt` | function (exp) | 200–207 | 460 | `excerpt(text: string, line: number, radius = 2): string` | `toolbox-builtins` | — | ← diagnosticFields (toolbox/files/store.ts), compact (toolbox/project.ts), located (toolbox/project.ts) |
+| `CheckResult` | interface (exp) | 4–11 | 227 | `interface CheckResult` | `toolbox-builtins` | — | — |
+| `checkProject` | function (exp async) | 14–143 | 7620 | `async checkProject(files: Map<string, string \| null>, opts: { entry?: string; only?: (p: string) => boolean; semantic?: boolean } = {}): Promise<CheckResult>` | `toolbox-builtins`, `workspace-studio`, `agent-loop` | EXTS, JS_RE, NODE_ONLY, cssCheck, detectEntry, exportsOf +11 | ← makeHarness (tests/workspace_autofix_ui_test.ts), test: checker: imports, exports, html refs, inline scripts, css (tests/workspace_test.ts), test: semantic pass: const assignment, typos, undeclared names, inline scripts; DOM lookups stay quiet in JS (tests/workspace_test.ts), checkCandidate (toolbox/check/candidate.ts) +3 · uses: EXTS, JS_RE, NODE_ONLY, ?a, ?at, ?b, ?bare, cssCheck |
+| `excerpt` | function (exp) | 146–153 | 460 | `excerpt(text: string, line: number, radius = 2): string` | `toolbox-builtins` | — | ← diagnosticFields (toolbox/files/store.ts), compact (toolbox/project.ts), located (toolbox/project.ts) |
 
 ### `toolbox/peers.ts` (10.9 KB, 169 lines)
 
@@ -30,9 +30,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 5 files.
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `Peer` | type | 4–4 | 110 | `type Peer = { name: string; protocol: "mcp" \| "a2a"; url: string; token_env?: string; mcp_session?: boolean }` | `toolbox-builtins` | — | — |
 | `ALLOWED` | const | 5–8 | 135 | `ALLOWED = { mcp: ["initialize", "tools/list", "tools/call", "ping"], a2a: ["message/send", "tasks/g…` | `toolbox-builtins`, `agent-protocols` | — | — |
-| `parsePeerConfig` | function (exp) | 11–30 | 1856 | `parsePeerConfig(raw: string \| undefined): Peer[]` | `tool-plane-core`, `chat-completions`, `upstream-dispatch` | Parser.parse, r.value | ← test: peer config allows only explicit endpoints and token env names (tests/peer_bridge_test.ts) · uses: ?p, ?url |
+| `parsePeerConfig` | function (exp) | 11–30 | 1856 | `parsePeerConfig(raw: string \| undefined): Peer[]` | `chat-completions`, `tool-plane-core`, `toolbox-builtins` | Parser.parse | ← test: peer config allows only explicit endpoints and token env names (tests/peer_bridge_test.ts) · uses: ?p, ?url |
 | `readBounded` | function (async) | 32–48 | 684 | `async readBounded(res: Response, max: number): Promise<string>` | `toolbox-builtins` | — | ← callPeer |
-| `readRpcEvents` | function (async) | 53–83 | 1605 | `async readRpcEvents(res: Response, max: number): Promise<unknown>` | `tool-plane-core`, `chat-completions`, `upstream-dispatch` | Parser.parse | ← callPeer |
+| `readRpcEvents` | function (async) | 53–83 | 1605 | `async readRpcEvents(res: Response, max: number): Promise<unknown>` | `tool-plane-core`, `chat-completions`, `toolbox-builtins` | Parser.parse | ← callPeer |
 | `callPeer` | function (async) | 85–144 | 4477 | `async callPeer(peer: Peer, method: string, params: Json, ctx: ToolContext): Promise<Json>` | `chat-completions`, `tool-plane-core`, `toolbox-builtins` | operationalNumber, Parser.parse, readBounded, readRpcEvents, headers | uses: ?err, operationalNumber, ?rpc |
 | `peerTools` | const (exp) | 146–168 | 1868 | `peerTools: ToolSpec[] = [{ name: "peer_list", parallelizable: true, kind: "mesh", admin: true, description: "List…` | `toolbox-builtins` | — | — |
 
@@ -44,28 +44,25 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 5 files.
 | `parsePixels` | function (exp) | 12–30 | 2025 | `parsePixels(input: unknown): PixelReport \| undefined` | `toolbox-builtins` | — | ← test: pixel reports validate RGBA/coordinates, derive hex and retain stale/unverified provenance (tests/boost_workspace_test.ts) · uses: ?n, ?rgba, ?s |
 | `pixelView` | function (exp) | 31–35 | 938 | `pixelView(report: PixelReport \| undefined, sig: string, page?: string, now = Date.now())` | `toolbox-builtins` | — | ← test: pixel reports validate RGBA/coordinates, derive hex and retain stale/unverified provenance (tests/boost_workspace_test.ts) |
 
-### `toolbox/project.ts` (21.1 KB, 331 lines)
+### `toolbox/project.ts` (17.9 KB, 296 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `S` | type | 25–25 | 34 | `type S = ReturnType<typeof store>` | `toolbox-builtins` | — | — |
-| `MAX_CHECK_BYTES` | const | 26–26 | 28 | `MAX_CHECK_BYTES = 512 * 1024` | `toolbox-builtins` | — | — |
-| `RuntimeIssue` | interface (exp) | 28–28 | 140 | `interface RuntimeIssue` | `toolbox-builtins` | — | — |
-| `RuntimeConsoleEntry` | interface (exp) | 29–29 | 102 | `interface RuntimeConsoleEntry` | `toolbox-builtins` | — | — |
-| `VisualReport` | interface (exp) | 30–30 | 228 | `interface VisualReport` | `toolbox-builtins` | — | — |
-| `visualBlank` | arrow (exp) | 31–31 | 79 | `visualBlank = (v?: VisualReport)` | `toolbox-builtins`, `agent-loop` | — | ← buildGate (toolbox/testing/gate.ts) |
-| `parseVisual` | function (exp) | 32–43 | 800 | `parseVisual(input: unknown): VisualReport \| undefined` | `toolbox-builtins` | — | — |
-| `RuntimeReport` | interface (exp) | 44–44 | 242 | `interface RuntimeReport` | `toolbox-builtins` | — | — |
-| `loadFiles` | function (async) | 46–52 | 301 | `async loadFiles(s: S, all: Manifest[]): Promise<Map<string, string \| null>>` | `toolbox-builtins` | readAll, text | ← runCheck · uses: ?m, readAll, text |
-| `issue` | arrow | 54–67 | 769 | `issue = (raw: unknown): RuntimeIssue \| null` | `toolbox-builtins` | truncate | ← consoleEntry · uses: truncate |
-| `consoleEntry` | arrow | 69–76 | 418 | `consoleEntry = (raw: unknown): RuntimeConsoleEntry \| null` | `toolbox-builtins` | issue | — |
-| `located` | function (async) | 78–98 | 1028 | `async located(s: S, issues: RuntimeIssue[], all: Manifest[]): Promise<Json[]>` | `toolbox-builtins` | excerpt, readAll, text | uses: excerpt, readAll, text, ?x |
-| `compact` | arrow | 100–103 | 276 | `compact = (d: Diagnostic, files: Map<string, string \| null>): Json` | `toolbox-builtins` | excerpt | ← runCheck · uses: excerpt |
-| `runCheck` | function (async) | 105–123 | 1114 | `async runCheck(s: S, all: Manifest[], opts: { entry?: string; prefix?: string; limit?: number })` | `toolbox-builtins` | checkProject, compact, loadFiles, modernAudit | uses: checkProject, ?d, modernAudit, ?p |
-| `workspaceSigFor` | function (exp async) | 125–127 | 116 | `async workspaceSigFor(caps: ToolCaps): Promise<string>` | `toolbox-builtins`, `agent-loop`, `chat-completions` | workspaceSig, store | ← prepareChatSetup (routes/chat/setup.ts), test: build gate: static → runtime → tests → untested → done (tests/build_loop_test.ts), test: build gate: clean+tasked but dated app is sent back; modern app signs off (tests/modern_gate_test.ts), test: build gate: clean file is sent back for section review once per content version (tests/section_review_test.ts) +5 · uses: store, workspaceSig |
-| `latestReport` | function (exp async) | 129–131 | 132 | `async latestReport(s: S): Promise<RuntimeReport \| null>` | `toolbox-builtins`, `agent-loop` | — | ← workspaceBrief, buildGate (toolbox/testing/gate.ts) |
-| `workspaceBrief` | function (exp async) | 135–165 | 1864 | `async workspaceBrief(caps: ToolCaps, opts: { maxFiles?: number } = {}): Promise<string \| null>` | `toolbox-builtins`, `tool-plane-core`, `chat-completions` | detectEntry, allManifests, workspaceSig, latestReport, store, truncate | ← prepareChatSetup (routes/chat/setup.ts), test: app_debug: runtime reports are located, current-aware, and briefed (tests/workspace_test.ts) · uses: allManifests, detectEntry, ?m, store, truncate, workspaceSig |
-| `projectTools` | const (exp) | 167–330 | 12365 | `projectTools: ToolSpec[] = [ { name: "ws_check", kind: "files", observes: true, unchangedArgs: (args) => ({ candidat…` | `toolbox-builtins` | — | — |
+| `S` | type | 24–24 | 34 | `type S = ReturnType<typeof store>` | `toolbox-builtins` | — | — |
+| `MAX_CHECK_BYTES` | const | 25–25 | 28 | `MAX_CHECK_BYTES = 512 * 1024` | `toolbox-builtins` | — | — |
+| `RuntimeIssue` | interface (exp) | 27–27 | 140 | `interface RuntimeIssue` | `toolbox-builtins` | — | — |
+| `RuntimeConsoleEntry` | interface (exp) | 28–28 | 102 | `interface RuntimeConsoleEntry` | `toolbox-builtins` | — | — |
+| `RuntimeReport` | interface (exp) | 29–29 | 219 | `interface RuntimeReport` | `toolbox-builtins` | — | — |
+| `loadFiles` | function (async) | 31–37 | 301 | `async loadFiles(s: S, all: Manifest[]): Promise<Map<string, string \| null>>` | `toolbox-builtins` | readAll, text | ← runCheck · uses: ?m, readAll, text |
+| `issue` | arrow | 39–52 | 769 | `issue = (raw: unknown): RuntimeIssue \| null` | `toolbox-builtins` | truncate | ← consoleEntry · uses: truncate |
+| `consoleEntry` | arrow | 54–61 | 418 | `consoleEntry = (raw: unknown): RuntimeConsoleEntry \| null` | `toolbox-builtins` | issue | — |
+| `located` | function (async) | 63–83 | 1028 | `async located(s: S, issues: RuntimeIssue[], all: Manifest[]): Promise<Json[]>` | `toolbox-builtins` | excerpt, readAll, text | uses: excerpt, readAll, text, ?x |
+| `compact` | arrow | 85–88 | 276 | `compact = (d: Diagnostic, files: Map<string, string \| null>): Json` | `toolbox-builtins` | excerpt | ← runCheck · uses: excerpt |
+| `runCheck` | function (async) | 90–105 | 798 | `async runCheck(s: S, all: Manifest[], opts: { entry?: string; prefix?: string; limit?: number })` | `toolbox-builtins` | checkProject, compact, loadFiles | uses: checkProject, ?d, ?p |
+| `workspaceSigFor` | function (exp async) | 107–109 | 116 | `async workspaceSigFor(caps: ToolCaps): Promise<string>` | `toolbox-builtins`, `agent-loop`, `chat-completions` | workspaceSig, store | ← prepareChatSetup (routes/chat/setup.ts), test: build gate: static → runtime → tests → untested → done (tests/build_loop_test.ts), test: autofix freshness: a pre-call report with the same sig does not satisfy a live app_debug or forced gate (tests/workspace_autofix_server_test.ts), test: autofix gate: actionable static warnings are surfaced once, then remain visible in summary (tests/workspace_autofix_server_test.ts) +2 · uses: store, workspaceSig |
+| `latestReport` | function (exp async) | 111–113 | 132 | `async latestReport(s: S): Promise<RuntimeReport \| null>` | `toolbox-builtins`, `agent-loop` | — | ← workspaceBrief, buildGate (toolbox/testing/gate.ts) |
+| `workspaceBrief` | function (exp async) | 117–147 | 1864 | `async workspaceBrief(caps: ToolCaps, opts: { maxFiles?: number } = {}): Promise<string \| null>` | `toolbox-builtins`, `tool-plane-core`, `chat-completions` | detectEntry, allManifests, workspaceSig, latestReport, store, truncate | ← prepareChatSetup (routes/chat/setup.ts), test: app_debug: runtime reports are located, current-aware, and briefed (tests/workspace_test.ts) · uses: allManifests, detectEntry, ?m, store, truncate, workspaceSig |
+| `projectTools` | const (exp) | 149–295 | 10505 | `projectTools: ToolSpec[] = [ { name: "ws_check", kind: "files", aliases: ["check_project", "lint", "typecheck", "che…` | `toolbox-builtins` | — | — |
 
 ### `toolbox/testing/probe.ts` (3.4 KB, 69 lines)
 
@@ -75,5 +72,5 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 5 files.
 | `RuntimeReportView` | interface (exp) | 10–10 | 62 | `interface RuntimeReportView` | `toolbox-builtins` | — | — |
 | `PROBE_KEY` | const | 12–12 | 28 | `PROBE_KEY = ["app", "probe"]` | `toolbox-builtins` | — | — |
 | `requestProbe` | function (exp async) | 16–20 | 322 | `async requestProbe(s: Store, req: { sig: string; page?: string }): Promise<void>` | `toolbox-builtins`, `shared-contracts`, `tool-plane-core` | operationalNumber | ← waitForRuntimeReport · uses: operationalNumber |
-| `takeProbe` | function (exp async) | 23–29 | 302 | `async takeProbe(s: Store): Promise<ProbeRequest \| null>` | `shared-contracts`, `toolbox-builtins`, `tool-plane-core` | operationalNumber | uses: operationalNumber |
-| `waitForRuntimeReport` | function (exp async) | 36–68 | 1624 | `async waitForRuntimeReport(s: Store, caps: ToolCaps \| undefined, getSig: () => Promise<string>, getReport: () => Promise<T \| null>, waitMs: number, opts: { deadlineMs?: number; si…` | `toolbox-builtins`, `shared-contracts`, `tool-plane-core` | operationalNumber, runnerAlive, runnerHeartbeatFresh, requestProbe | ← buildGate (toolbox/testing/gate.ts) · uses: operationalNumber, ?r, runnerAlive, runnerHeartbeatFresh |
+| `takeProbe` | function (exp async) | 23–29 | 302 | `async takeProbe(s: Store): Promise<ProbeRequest \| null>` | `shared-contracts`, `tool-plane-core`, `toolbox-builtins` | operationalNumber | uses: operationalNumber |
+| `waitForRuntimeReport` | function (exp async) | 36–68 | 1624 | `async waitForRuntimeReport(s: Store, caps: ToolCaps \| undefined, getSig: () => Promise<string>, getReport: () => Promise<T \| null>, waitMs: number, opts: { deadlineMs?: number; si…` | `toolbox-builtins`, `tool-plane-core`, `shared-contracts` | operationalNumber, runnerAlive, runnerHeartbeatFresh, requestProbe | ← buildGate (toolbox/testing/gate.ts) · uses: operationalNumber, ?r, runnerAlive, runnerHeartbeatFresh |

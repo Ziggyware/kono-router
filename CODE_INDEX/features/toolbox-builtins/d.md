@@ -6,9 +6,8 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
 
 - **Functions & symbols (16) by file:**
   - `toolbox/compute/data.ts`: `dataTool` (L7–151)
-  - `toolbox/durable-workflow.ts`: `requireKv` (L13–13), `getRun` (L15–24), `change` (L35–47), `Item` (L9–9), `Run` (L10–10), `ID` (L11–11), `key` (L12–12), `runId` (L14–14), `view` (L25–25), `boundedText` (L26–30), `trimReport` (L31–34), `owned` (L48–48), `stepSchema` (L49–49), `idProp` (L50–50), `durableWorkflowTools` (L52–180)
-- **Tests (5):**
-  - `tests/db_batching_measure_test.ts :: measure: chunk publish/cleanup + reads, old loops vs batched`
+  - `toolbox/durable-workflow.ts`: `requireKv` (L12–12), `getRun` (L14–23), `change` (L34–46), `Item` (L8–8), `Run` (L9–9), `ID` (L10–10), `key` (L11–11), `runId` (L13–13), `view` (L24–24), `boundedText` (L25–29), `trimReport` (L30–33), `owned` (L47–47), `stepSchema` (L48–48), `idProp` (L49–49), `durableWorkflowTools` (L51–162)
+- **Tests (4):**
   - `tests/delegation_token_test.ts :: 9. tools/execute with a revoked token is refused`
   - `tests/delegation_token_test.ts :: delegation token: mint validates, tampered token rejected, revoked token rejected`
   - `tests/durable_workflow_test.ts :: deletion can finish after an earlier tombstone write`

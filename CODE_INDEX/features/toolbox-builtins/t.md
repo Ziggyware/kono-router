@@ -4,24 +4,20 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`toolbox-builtins.md`](../toolbox-builtins.md).
 
-- **Functions & symbols (62) by file:**
-  - `toolbox/compute/text.ts`: `textTool` (L21–312)
-  - `toolbox/task-board.ts`: `ensureAssignedTask` (L81–126), `ensureFileTask` (L226–261), `markBoardTask` (L128–140), `settleBoardTask` (L144–189), `withTaskTransition` (L40–61), `loadBoardTasks` (L63–68), `findBoardTask` (L70–78), `fileTaskSkipped` (L203–203), `FILE_TASK_SKIP` (L201–202), `normalizeAssignee` (L35–38), `fileTaskText` (L205–224), `TaskStatus` (L11–11), `TaskHistoryEntry` (L12–17), `BoardTask` (L18–33), `FileTaskKind` (L200–200)
-  - `toolbox/ts-lazy.ts`: `loadTs` (L15–22), `tsSync` (L25–28), `TS` (L10–10), `loaded` (L12–12), `loading` (L13–13), `tsLoaded` (L30–32)
+- **Functions & symbols (41) by file:**
+  - `toolbox/compute/text.ts`: `textTool` (L20–311)
   - `toolbox/compute/tools.ts`: `computeTools` (L10–18)
-  - `toolbox/task.ts`: `tasks` (L22–22), `taskTools` (L24–412), `Status` (L11–11), `ORDER` (L12–18), `Task` (L20–20)
-  - `toolbox/web/tools.ts`: `cacheStore` (L14–14), `webTools` (L16–424), `isPrivateProbe` (L427–427)
+  - `toolbox/task.ts`: `tasks` (L32–32), `taskTools` (L34–379), `Status` (L10–10), `ORDER` (L11–16), `Task` (L18–30)
+  - `toolbox/web/tools.ts`: `cacheStore` (L13–13), `webTools` (L15–358), `isPrivateProbe` (L361–361)
   - `toolbox/compute/time.ts`: `parseInstant` (L95–113), `guessEpoch` (L115–121), `parseDuration` (L40–72), `humanize` (L74–93), `zoneInfo` (L123–159), `offsetLabel` (L161–167), `UNIT_MS` (L5–38)
   - `toolbox/compute/time-tool.ts`: `timeTool` (L5–72)
-  - `toolbox/files/tools.ts`: `fileTools` (L18–340)
+  - `toolbox/files/tools.ts`: `fileTools` (L15–334)
   - `toolbox/memory/tools.ts`: `memoryTools` (L17–520)
-  - `toolbox/team.ts`: `ROLE_TOOLS` (L35–41), `TEAM_ROLES` (L24–30), `ROLE_MODEL` (L45–51), `REPORT_CONTRACT` (L54–55), `toolsForRole` (L58–60), `reviewBrief` (L97–108), `teamTools` (L110–228)
-  - `toolbox/testing/tools.ts`: `testingTools` (L10–121)
-  - `toolbox/types.ts`: `JsonValue` (L4–4), `ToolKind` (L7–20), `Json` (L5–5), `DelegationScope` (L25–32), `ToolCaps` (L37–58), `SubagentTask` (L60–60), `SubagentReport` (L61–70), `SubagentResult` (L71–71), `SpecialistRequest` (L73–84), `SpecialistResult` (L85–93), `ToolContext` (L95–104), `ToolSpec` (L106–148)
+  - `toolbox/team.ts`: `ROLE_TOOLS` (L35–41), `TEAM_ROLES` (L24–30), `ROLE_MODEL` (L45–51), `REPORT_CONTRACT` (L54–55), `toolsForRole` (L58–60), `reviewBrief` (L97–108), `teamTools` (L110–234)
+  - `toolbox/testing/tools.ts`: `testingTools` (L10–116)
+  - `toolbox/types.ts`: `JsonValue` (L4–4), `ToolKind` (L7–20), `Json` (L5–5), `DelegationScope` (L25–32), `ToolCaps` (L37–58), `SubagentTask` (L60–60), `SubagentReport` (L61–70), `SubagentResult` (L71–71), `SpecialistRequest` (L73–84), `SpecialistResult` (L85–93), `ToolContext` (L95–104), `ToolSpec` (L106–133)
   - `ui/task-modes.js`: `READONLY_TOOL_EXCLUSIONS` (L125–155)
-- **Tests (22):**
-  - `tests/tech_stacks_workspace_test.ts :: check: broken stacks report errors; unchecked types named, never silent`
-  - `tests/tech_stacks_workspace_test.ts :: check: every stack checks clean (html/ts/tsx/react/vue/json+css imports/cjs/svg/md)`
+- **Tests (19):**
   - `tests/tools_memory_test.ts :: memory: consolidation, hybrid recall, graph and forgetting`
   - `tests/tools_memory_test.ts :: rag: default collection, content-addressed indexing, retrieval and safe replacement`
   - `tests/tools_memory_test.ts :: vector: deterministic embeddings, int8 compression and hybrid primitives`
@@ -38,7 +34,6 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/tools_workspace_test.ts :: clipboard: undo preserves the remaining slot TTL`
   - `tests/tools_workspace_test.ts :: fs_patch: stale code and CSS anchors merge unique near-matches safely`
   - `tests/tools_workspace_test.ts :: fs_patch: unified diff hunks re-anchor beyond their original line numbers`
-  - `tests/tools_workspace_test.ts :: fs_read: byte paging survives a rewrite via generation snapshots`
   - `tests/tools_workspace_test.ts :: fs_read: high-offset ranges avoid loading the rest of a chunked file`
   - `tests/tools_workspace_test.ts :: fs_read: large binary content reports when its base64 payload is capped`
   - `tests/tools_workspace_test.ts :: task: a durable, deterministic plan board`

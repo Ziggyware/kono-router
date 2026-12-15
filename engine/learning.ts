@@ -16,6 +16,7 @@ import { kalmanObserve, clamp as clampNum, decorrelatedJitter } from "../math.ts
 import { breakerProviderId, syntheticRecord } from "./providers.ts";
 import { atomicUpdateModel, atomicUpdateModelOrCreate } from "./core.ts";
 import { classifyFailure } from "./dispatch/failure.ts";
+import { logUnexpectedError } from "./error-diag.ts";
 import { applyIntelObservation } from "./provider-intel.ts";
 import { shapeForFailureKind, type ResponseShape } from "./dispatch/shape.ts";
 
@@ -237,12 +238,12 @@ const pendingTuples = new Map<string, PendingTuple>();
 let tupleFlushTimer: ReturnType<typeof setTimeout> | undefined;
 let tupleFlushInFlight: Promise<void> | null = null;
 export const tupleWriteStats = { enqueued: 0, coalesced: 0, writes: 0, flushes: 0 };
-const TUPLE_FLUSH_CONCURRENCY = 2;
-const TUPLE_FLUSH_MAX_TUPLES = 128;
+const TUPLE_FLUSH_CONCURRENCY = 4;
+const TUPLE_FLUSH_MAX_TUPLES = 64;
 
 function tupleFlushMs(): number {
   const n = Number(Deno.env.get("KONO_SCOREBOARD_FLUSH_MS"));
-  return Number.isFinite(n) && n >= 0 ? Math.min(30_000, n) : 2_500;
+  return Number.isFinite(n) && n >= 0 ? Math.min(10_000, n) : 250;
 }
 
 function enqueueTupleUpdate(tupleId: string, mutator: TupleMutator, create: boolean): Promise<void> {
@@ -374,6 +375,10 @@ export async function resetBenchedEndpoints(now = Date.now()): Promise<number> {
 
 export async function recordTupleFailure(tupleId: string, errMsg: string): Promise<void> {
   const now = Date.now();
+  // A programmer fault reaching here as bare text (undefined.replace)
+  // has already lost its stack at the caller; flag it so the missing
+  // stack is itself visible. Hedge logs the full dump upstream.
+  logUnexpectedError("recordTupleFailure (stack already lost at caller)", errMsg, { tuple: tupleId });
   const f = classifyFailure(errMsg);
   // Request-local failures (safety filter on a long conversation, context window
   // overflow, client abort) say nothing about whether the endpoint is healthy.
@@ -397,7 +402,7 @@ export async function recordTupleFailure(tupleId: string, errMsg: string): Promi
       state.fails = 0;
       // Transition-only + deduped: re-tripping an already-open breaker
       // across many tuples must not spam one line per provider attempt.
-      if (!wasOpen) dedupeWarn(`breaker:${pid}`, `provider breaker OPEN for ${pid} (${operationalNumber("KONO_PROVIDER_BREAKER_OPEN_MS") / 1000}s)`);
+      if (!wasOpen) dedupeWarn(`breaker:${pid}`, `provider breaker OPEN for ${pid} (${operationalNumber("KONO_PROVIDER_BREAKER_OPEN_MS") / 1000}s) after ${BREAKER_FAIL_THRESHOLD} breaker failures; trigger tuple=${tupleId} kind=${f.kind} status=${f.status} detail=${f.detail.slice(0, 160)}`);
     }
     PROVIDER_BREAKER.set(pid, state);
   }

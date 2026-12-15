@@ -200,14 +200,9 @@ Deno.test("timeline: aria-expanded syncs with data-state and user-open survives 
     const expanded = /aria-expanded="(true|false)"/.exec(b)?.[1];
     eq(expanded, state === "open" ? "true" : "false", `aria-expanded sync: ${b}`);
   }
-  api.tlSetOpen(m, "work:1", true);
-  assert(api.tlIsOpen(m, "work:1", false) === true, "tlIsOpen reads m._m");
-  html = api.timelineHtml(m, 0, prefs);
-  assert(html.includes('data-tl-key="work:1" data-state="open" aria-expanded="true"'), "user-open survives repaint");
+  assert(html.includes('data-tl-key="work:1"'), "work block present, no thinking header");
+  assert(!html.includes(">thinking<"), "thinking box removed");
   assert(html.includes('data-tl-key="call:c1" data-state="open" aria-expanded="true"'), "first tool call starts expanded");
-  api.tlSetOpen(m, "work:1", false);
-  html = api.timelineHtml(m, 0, prefs);
-  assert(html.includes('data-tl-key="work:1" data-state="closed"'), "manual close sticks");
 });
 
 Deno.test("timeline: per-call rows show status marks and never show milliseconds", async () => {
@@ -657,7 +652,7 @@ Deno.test("timeline grouping: literal 20-phase turn — 6 consecutive thinking r
   assert(html.includes("app_debug (ls)"), "round 1 descriptor names command");
   eq((html.match(/fs_read \([a-e]\.ts\)/g) ?? []).length, 5, "five fs_read call rows (block header is thinking)");
   assert(html.includes("app_debug") && html.includes("fs_read"), "grouped block names its tools");
-  eq((html.match(/<span class="tl-lbl">thinking<\/span>/g) ?? []).length, 1, "one thinking header for all six rounds");
+  eq((html.match(/<span class="tl-lbl">thinking<\/span>/g) ?? []).length, 0, "thinking box removed for all six rounds");
 });
 
 // ---- Streaming harness: MiniDOM + vm-sliced paint() frames ----
@@ -1000,7 +995,7 @@ Deno.test("streaming: text tokens and partial tool args appear mid-stream; statu
   const outPre = callBtn3.closest(".tl-call")!.querySelector('[data-tl-panel="stdout"] pre') as MiniEl;
   assert(outPre.textContent.includes("file text"), "result visible on finish");
   const workBtn = article.querySelector('[data-tl-key="work:1"]') as MiniEl;
-  assert(workBtn.textContent.includes("thinking"), "block header is thinking; tool named in its call row");
+  assert(!workBtn.textContent.includes("thinking"), "thinking box removed; tool named in its call row");
 });
 
 Deno.test("streaming: expanding a row mid-stream survives 5+ frames with content updated", async () => {
@@ -1013,9 +1008,9 @@ Deno.test("streaming: expanding a row mid-stream survives 5+ frames with content
   m.tool_calls = [{ id: "c1", type: "function", function: { name: "fs_read", arguments: '{"path":' } }];
   api.paint(article, m, 1);
   // The work row is open while live; the reader closes it mid-stream.
-  const workBtn = article.querySelector('[data-tl-key="work:1"]') as MiniEl;
-  assert(workBtn, "work row exists once the round starts");
-  eq(workBtn.getAttribute("aria-expanded"), "true", "work row open while live");
+  const workBtn = article.querySelector('[data-tl-key="toolcalls:1"]') as MiniEl;
+  assert(workBtn, "tool calls row exists once the round starts");
+  eq(workBtn.getAttribute("aria-expanded"), "true", "tool calls open while live");
   await api.tlHandleClick(article, m, workBtn);
   eq(workBtn.getAttribute("aria-expanded"), "false", "closed by the reader");
   const body = workBtn.nextElementSibling as MiniEl;
@@ -1028,7 +1023,7 @@ Deno.test("streaming: expanding a row mid-stream survives 5+ frames with content
     if (f === 2) m._m.communications.push({ seconds: 4, label: "Receiving model tool request" });
     api.paint(article, m, 1);
   }
-  const workBtn2 = article.querySelector('[data-tl-key="work:1"]') as MiniEl;
+  const workBtn2 = article.querySelector('[data-tl-key="toolcalls:1"]') as MiniEl;
   assert(workBtn2 === workBtn, "closed row is the same node after 5 frames");
   eq(workBtn2.getAttribute("aria-expanded"), "false", "still closed after 5 frames");
   assert((workBtn2.nextElementSibling as MiniEl).hidden, "body still closed after 5 frames");

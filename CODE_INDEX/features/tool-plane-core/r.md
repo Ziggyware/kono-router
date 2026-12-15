@@ -4,54 +4,36 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
-- **Functions & symbols (67) by file:**
-  - `routes/rag.ts`: `runTool` (L146–152), `registerRagRoutes` (L154–522), `POST /v1/rag/search` (L404–492), `POST /v1/rag/index` (L396–402), `DELETE /v1/rag/collections/:name` (L505–519), `POST /v1/rag/backfill` (L239–305), `POST /v1/embeddings` (L364–394), `GET /v1/rag/collections` (L494–503), `POST /v1/rag/collections/:name/reindex` (L345–359)
-  - `schema/repair.ts`: `checkValue` (L249–571), `coerceToType` (L123–226), `resolveRef` (L87–108), `matchesType` (L240–245), `issue` (L76–82), `typeOf` (L230–236), `canonical` (L112–118), `SchemaIssue` (L12–19), `ValidateOptions` (L23–29), `ValidationResult` (L33–39), `SUPPORTED_FORMATS` (L43–54), `SchemaCtx` (L58–72)
+- **Functions & symbols (59) by file:**
+  - `schema/repair.ts`: `checkValue` (L231–553), `resolveRef` (L87–108), `coerceToType` (L123–208), `matchesType` (L222–227), `issue` (L76–82), `typeOf` (L212–218), `canonical` (L112–118), `SchemaIssue` (L12–19), `ValidateOptions` (L23–29), `ValidationResult` (L33–39), `SUPPORTED_FORMATS` (L43–54), `SchemaCtx` (L58–72)
   - `tool-plane/registry.ts`: `REGISTRY` (L51–51), `registryKey` (L57–57), `SQUASHED` (L67–67), `normalizeToolName` (L73–75), `registerTool` (L87–103), `unregisterTool` (L113–139), `pruneAliasIndexes` (L144–148), `listTools` (L154–177), `toolNamespaceOf` (L180–187), `toolExistsInAnyNamespace` (L191–195), `getTool` (L199–202), `resolveTool` (L210–250), `keyName` (L59–59), `ALIASES` (L62–62), `REGISTRY_NS` (L55–55), `defineTool` (L79–83), `registerTools` (L107–109), `keyNamespace` (L58–58), `ToolExecutionOk` (L9–22), `ToolExecutionErr` (L26–37), `ToolExecution` (L41–41)
-  - `engine/response-cache.ts`: `bustResponseCache` (L151–158)
+  - `routes/rag.ts`: `runTool` (L140–146), `registerRagRoutes` (L148–474), `POST /v1/rag/search` (L359–446), `POST /v1/rag/index` (L351–357), `DELETE /v1/rag/collections/:name` (L459–473), `POST /v1/embeddings` (L319–349), `GET /v1/rag/collections` (L448–457), `POST /v1/rag/backfill` (L194–260), `POST /v1/rag/collections/:name/reindex` (L300–314)
+  - `engine/response-cache.ts`: `bustResponseCache` (L57–64)
   - `toolbox/rag-backfill-runs.ts`: `reconstructToolCalls` (L208–256), `processToolRun` (L487–555)
   - `compiler/retrieve.ts`: `retrieveTools` (L46–66)
+  - `toolbox/rag-ingest.ts`: `ingestToolCall` (L534–536)
+  - `routes/protocols/responses.ts`: `responsesStream` (L110–192), `handleResponses` (L66–105)
   - `toolbox/rag-fusion.ts`: `passesGate` (L60–77), `denseFloorFor` (L41–45)
   - `toolbox/rag-retrieval.ts`: `searchRagKinds` (L227–347)
-  - `routes/protocols/responses.ts`: `responsesStream` (L110–192), `handleResponses` (L66–105)
-  - `routes/chat/runs.ts`: `registerChatRuns` (L244–562), `POST /v1/chat/runs/:id/resume` (L291–515)
-  - `routes/rag-admin.ts`: `registerRagAdminRoutes` (L34–207), `POST /v1/rag/admin/cleanup` (L70–77), `POST /v1/rag/admin/dedupe` (L100–107), `POST /v1/rag/admin/index-workspace` (L169–176), `POST /v1/rag/admin/index-file` (L178–206)
+  - `toolbox/rag.ts`: `validName` (L69–76)
   - `routes/agent-run/route.ts`: `POST /v1/agent/run` (L120–262), `registerAgentRun` (L119–263)
-  - `toolbox/rag-ingest.ts`: `ingestToolCall` (L554–557), `createRagIngester` (L139–513)
   - `toolbox/rag-backfill-boot.ts`: `isBackfillRunActive` (L86–88)
   - `toolbox/rag-backfill-control.ts`: `clearBackfillControl` (L83–85)
   - `toolbox/rag-backfill-jobs.ts`: `getBackfillJob` (L112–122)
   - `toolbox/rag-backfill-types.ts`: `BACKFILL_SOURCES` (L23–32)
-  - `toolbox/rag-remote-catchup.ts`: `__resetCatchupForTest` (L63–67)
-- **Tests (70):**
-  - `tests/rag_admin_inspect_test.ts :: duplicates: exact copies, shared refs, broken shared, raw header`
-  - `tests/rag_admin_query_test.ts :: audit + cleanup removes invalid rows and empty indexes only`
-  - `tests/rag_admin_query_test.ts :: query assortment: facets, groups, similar, invalid, context`
+- **Tests (42):**
   - `tests/rag_api_test.ts :: remote embedding endpoint upgrades RAG indexing and search; dimension mismatch degrades to lexical`
-  - `tests/rag_backfill_fix_test.ts :: rag backfill fix: caps persist on the job and bind a run that does not repeat them`
-  - `tests/rag_backfill_fix_test.ts :: rag backfill fix: collections listing includes backfilled kind collections`
   - `tests/rag_backfill_fix_test.ts :: rag backfill fix: hanging run page ends bounded, with intra-source progress persisted`
-  - `tests/rag_backfill_fix_test.ts :: rag backfill fix: hanging workspace listing is deadline-bounded`
-  - `tests/rag_backfill_fix_test.ts :: rag backfill fix: persisted maxFiles binds the workspace scan`
-  - `tests/rag_backfill_hang_test.ts :: rag backfill: hanging KV load is watchdog-skipped and recorded; job continues`
-  - `tests/rag_backfill_hang_test.ts :: rag backfill: hanging embed batch times out; job continues and lands healthy runs`
   - `tests/rag_backfill_hang_test.ts :: rag backfill: heartbeat advances progress while a unit hangs`
-  - `tests/rag_backfill_hang_test.ts :: rag backfill: oversize runs are skipped and recorded, never loaded whole`
-  - `tests/rag_backfill_hang_test.ts :: rag backfill: three consecutive watchdog skips advance the source`
-  - `tests/rag_backfill_memory_test.ts :: backfill job: heap guard pauses under pressure, job completes`
   - `tests/rag_backfill_memory_test.ts :: ingester: large synthetic source stays within in-flight caps`
   - `tests/rag_backfill_pause_test.ts :: backfill HTTP: list finds the job; pause/cancel/resume semantics over the wire`
   - `tests/rag_backfill_pause_test.ts :: backfill cancel: terminal — never runs again, pause refused`
   - `tests/rag_backfill_pause_test.ts :: backfill pause: finds the job across session namespaces via the index`
   - `tests/rag_backfill_pause_test.ts :: backfill pause: stops mid-job, checkpoint intact, resume continues to done`
   - `tests/rag_backfill_pause_test.ts :: boot sweep: paused/cancelled are held, never resumed; stale running still resumes`
-  - `tests/rag_backfill_pause_test.ts :: yield-to-chat: embedding windows wait out active chat + idle tail, then proceed`
   - `tests/rag_backfill_pause_test.ts :: yield-to-chat: pause during a yield stops the job instead of trapping it`
-  - `tests/rag_backfill_stall_test.ts :: rag backfill: poison runs are skipped and named; healthy runs land; job completes`
   - `tests/rag_backfill_test.ts :: rag backfill HTTP: POST starts a job, GET polls it to done`
-  - `tests/rag_backfill_test.ts :: rag backfill: a second run is a free no-op (content-addressed dupes)`
   - `tests/rag_backfill_test.ts :: rag backfill: all sources land in the caller's namespace; other owners' runs are never indexed`
-  - `tests/rag_backfill_test.ts :: rag backfill: changed files build fresh THEN swap (stale chunks survive a failed flush)`
   - `tests/rag_backfill_test.ts :: rag backfill: resume continues from the persisted checkpoint cursor`
   - `tests/rag_backfill_test.ts :: rag reindex: re-embeds every chunk under the current model and reports mismatches fixed`
   - `tests/rag_capacity_test.ts :: rag index enforces its chunk ceiling without partially adding overflow`
@@ -72,25 +54,13 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/rag_ingest_test.ts :: rag ingest: enqueue is synchronous, non-throwing, and never blocks`
   - `tests/rag_ingest_test.ts :: rag ingest: module-level hooks are fire-and-forget for Packet 3`
   - `tests/rag_ingest_test.ts :: rag ingest: sensitive-tool arguments are never indexed verbatim`
-  - `tests/rag_live_admin_test.ts :: indexFileText: incremental by sha, stale chunks removed on change`
-  - `tests/rag_live_admin_test.ts :: indexWorkspaceLive: manual whole-workspace, incremental second run`
-  - `tests/rag_live_admin_test.ts :: live hook: putFile indexes, removeFile removes (debounced flush)`
   - `tests/rag_quality_test.ts :: rag quality: a dead embedder never fails indexing (flush reports failed, throws nothing)`
   - `tests/rag_quality_test.ts :: rag quality: checkpoint hook flattens OpenAI part-array content before indexing`
   - `tests/rag_quality_test.ts :: rag quality: find the failed file read (metadata filter narrows it)`
   - `tests/rag_quality_test.ts :: rag quality: find the tool call that failed with a timeout`
   - `tests/rag_quality_test.ts :: rag quality: module-level ingest hooks never throw on garbage`
   - `tests/rag_quality_test.ts :: rag quality: tool-execution hook indexes calls with their results`
-  - `tests/rag_quality_test.ts :: rag quality: trace sink subscribes and enqueues sampled tool spans`
-  - `tests/rag_remote_catchup_test.ts :: catchup re-embeds stale chunks only, in batches`
-  - `tests/rag_remote_catchup_test.ts :: catchup with no remote endpoint does nothing`
   - `tests/rag_schema_test.ts :: rag schema: a tool chunk is complete only with call + result + outcome`
-  - `tests/rag_shared_dedupe_test.ts :: dedupe job: duplicate across indexes -> shared + references`
-  - `tests/rag_shared_dedupe_test.ts :: write path: second index copy auto-shares instead of duplicating`
   - `tests/removed_features_test.ts :: removed management APIs and browser assets are unreachable`
-  - `tests/repeat_observer_cancel_test.ts :: observer tool executes once through executeOwnedToolCalls`
-  - `tests/repeat_observer_cancel_test.ts :: observer: pending result re-runs bounded times then replays`
-  - `tests/repeat_observer_cancel_test.ts :: observer: settled repeat replays, pacing args ignored, mutation re-arms`
-  - `tests/repeat_observer_cancel_test.ts :: task: user cancel is terminal and hidden from list/next`
   - `tests/reply_file_audit_test.ts :: reported package content survives durable storage and line/byte reads unchanged`
   - `tests/request_policy_test.ts :: auto tool classes retain both memory tools`

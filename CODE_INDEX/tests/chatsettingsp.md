@@ -64,7 +64,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | `codeIndexMd` | const | 22–22 | 41 | `codeIndexMd = await read("CODE_INDEX.md")` | — | — | — |
 | `COMPONENT_MAP` | const | 24–39 | 738 | `COMPONENT_MAP = { fingerprint: "test-fingerprint", features: [ { id: "chat-completions", title: "Chat Com…` | — | — | — |
 | `test: packet C: component-map.json is generated from the index and covers the repo` | effect (async) | 43–63 | 1282 | `Deno.test("packet C: component-map.json is generated from the index and covers the repo", async () => { const raw = await read("component-map.json"); const map = JSON.parse(raw) a…` | `chat-completions`, `tool-plane-core` | read, Parser.parse | uses: assert, assertEquals |
-| `test: packet C: GET /component-map.json serves the generated map` | effect (async) | 65–74 | 722 | `Deno.test("packet C: GET /component-map.json serves the generated map", async () => { const res = await app.request("/component-map.json"); assertEquals(res.status, 200, `expected…` | `chat-completions` | Client.request, app, headers | uses: app, assert, assertEquals, assertStringIncludes, f |
+| `test: packet C: GET /component-map.json serves the generated map` | effect (async) | 65–74 | 722 | `Deno.test("packet C: GET /component-map.json serves the generated map", async () => { const res = await app.request("/component-map.json"); assertEquals(res.status, 200, `expected…` | `chat-completions`, `dashboard-shell` | app, headers | uses: app, assert, assertEquals, assertStringIncludes, f |
 | `componentsVm` | function | 78–113 | 1723 | `componentsVm()` | `chat-completions`, `tool-plane-core`, `workspace-studio` | Parser.parse, store | ← test: packet C: a read-only component assignment yields the restricted tool set, test: packet C: component modes OVERRIDE global modes for the turn, never union, test: packet C: componentForPath maps exact, prefix, and unknown paths, test: packet C: detectActiveComponent ranks message > active file > tool calls +3 · uses: vm |
 | `test: packet C: normalizeComponentModes drops unknown features and modes` | effect | 115–127 | 701 | `Deno.test("packet C: normalizeComponentModes drops unknown features and modes", () => { const t = componentsVm(); const featureIds = ["chat-completions", "tool-plane-core"]; asser…` | — | componentsVm, normalizeComponentModes | uses: assertEquals |
 | `test: packet C: componentForPath maps exact, prefix, and unknown paths` | effect | 129–143 | 1342 | `Deno.test("packet C: componentForPath maps exact, prefix, and unknown paths", () => { const t = componentsVm(); assertEquals(t.componentForPath("routes/chat/setup.ts", COMPONENT_M…` | — | componentsVm, componentForPath | uses: assertEquals |
@@ -109,10 +109,10 @@ Covers: `learning-kernel`, `tool-plane-core`, `chat-completions`, `routing-mesh`
 
 ### `tests/chat_settings_packet_c_test.ts` (16 tests)
 
-Covers: `chat-completions`, `tool-plane-core`, `upstream-dispatch`, `pages-security`, `workspace-studio`, `routing-mesh`, `learning-kernel`
+Covers: `chat-completions`, `tool-plane-core`, `dashboard-shell`, `pages-security`, `workspace-studio`, `learning-kernel`, `routing-mesh`
 
-- L43 `packet C: component-map.json is generated from the index and covers the repo` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
-- L65 `packet C: GET /component-map.json serves the generated map` → `chat-completions`, `tool-plane-core`, `pages-security`
+- L43 `packet C: component-map.json is generated from the index and covers the repo` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
+- L65 `packet C: GET /component-map.json serves the generated map` → `chat-completions`, `dashboard-shell`, `pages-security`
 - L115 `packet C: normalizeComponentModes drops unknown features and modes` → `chat-completions`, `tool-plane-core`, `workspace-studio`
 - L129 `packet C: componentForPath maps exact, prefix, and unknown paths` → `chat-completions`, `tool-plane-core`, `workspace-studio`
 - L145 `packet C: extractPathsFromText finds repo paths in prose, ignores bare names` → `chat-completions`, `tool-plane-core`, `workspace-studio`
@@ -120,8 +120,8 @@ Covers: `chat-completions`, `tool-plane-core`, `upstream-dispatch`, `pages-secur
 - L170 `packet C: detectActiveComponent ranks message > active file > tool calls` → `chat-completions`, `tool-plane-core`, `workspace-studio`
 - L194 `packet C: component modes OVERRIDE global modes for the turn, never union` → `chat-completions`, `tool-plane-core`, `workspace-studio`
 - L228 `packet C: a read-only component assignment yields the restricted tool set` → `tool-plane-core`, `chat-completions`, `workspace-studio`
-- L252 `packet C: deriveSettings with a component label names the component in the summary` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
-- L270 `packet C: turnLogLine carries the active component` → `chat-completions`, `routing-mesh`, `learning-kernel`
+- L252 `packet C: deriveSettings with a component label names the component in the summary` → `chat-completions`, `dashboard-shell`, `tool-plane-core`
+- L270 `packet C: turnLogLine carries the active component` → `chat-completions`, `learning-kernel`, `routing-mesh`
 - L280 `packet C: setup.ts accepts kono_component and logs it` → —
 - L289 `packet C: generationSettings uses the effective component modes` → —
 - L300 `packet C: chat-complete.js sends kono_component and stays under the ceiling` → `chat-completions`

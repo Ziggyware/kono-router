@@ -8,11 +8,11 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `tests/tool_plane_gate_test.ts` | 16818 | 314 | 17 | — | — |
+| `tests/tool_plane_gate_test.ts` | 16221 | 314 | 17 | — | — |
 
 ## Symbols
 
-### `tests/tool_plane_gate_test.ts` (16.4 KB, 314 lines)
+### `tests/tool_plane_gate_test.ts` (15.8 KB, 314 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -39,7 +39,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | `pickHealthyUrl` | function (async) | 157–163 | 292 | `async pickHealthyUrl(): Promise<string>` | — | registryResponse | ← test: agent_team runs sub-agents through the router in the caller's session, one level deep, test: the build gate sends an agent that broke the workspace back to work until it is clean · uses: registryResponse |
 | `withEnv` | function | 166–174 | 342 | `withEnv(name: string, value: string \| undefined, fn: () => Promise<void>): Promise<void>` | — | — | — |
 | `until` | function (async) | 177–185 | 378 | `async until(probe: () => Promise<T>, want: (value: T) => boolean, what: string, tries = 30): Promise<T>` | — | — | — |
-| `test: the build gate sends an agent that broke the workspace back to work until it is clean` | effect (async) | 191–218 | 2930 | `test("the build gate sends an agent that broke the workspace back to work until it is clean", async () => { const good = await pickHealthyUrl(); const seen: any[] = []; const sess…` | — | app, answerCompletion, asJson, chatRequest, installMock, pickHealthyUrl +4 | uses: app, ?e |
+| `test: the build gate sends an agent that broke the workspace back to work until it is clean` | effect (async) | 191–218 | 2333 | `test("the build gate sends an agent that broke the workspace back to work until it is clean", async () => { const good = await pickHealthyUrl(); const seen: any[] = []; const sess…` | — | app, answerCompletion, asJson, chatRequest, installMock, pickHealthyUrl +4 | uses: app, ?e |
 | `test: agent_team runs sub-agents through the router in the caller's session, one level deep` | effect (async) | 220–244 | 2279 | `test("agent_team runs sub-agents through the router in the caller's session, one level deep", async () => { const good = await pickHealthyUrl(); const seen: any[] = []; const sess…` | `chat-completions`, `tool-plane-core` | app, answerCompletion, asJson, chatRequest, installMock, pickHealthyUrl +6 | uses: app, ?m, ?p, ?t |
 | `test: call guard: identical failures blocked, deterministic results replayed, world changes invalidate` | effect (async) | 250–314 | 4048 | `test("call guard: identical failures blocked, deterministic results replayed, world changes invalidate", async () => { const { executeOwnedToolCalls } = await import("../routes/ch…` | `tool-plane-core` | registerTool, unregisterTool | uses: ?args, registerTool, unregisterTool |
 

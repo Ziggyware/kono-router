@@ -18,7 +18,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `registerModels` | function (exp) | 4–6 | 110 | `registerModels()` | `observability` | buildModelList, honoApp | uses: buildModelList, ?c, honoApp |
-| `GET /v1/models` | route (async) | 5–5 | 70 | `honoApp.get("/v1/models", …)` | `observability`, `routing-mesh` | buildModelList | uses: buildModelList |
+| `GET /v1/models` | route (async) | 5–5 | 70 | `honoApp.get("/v1/models", …)` | `observability` | buildModelList | uses: buildModelList |
 
 ### `routes/protocols/mcp.ts` (2.7 KB, 58 lines)
 

@@ -51,19 +51,16 @@ Deno.test("stream display: consecutive thinking rounds group under one expanded 
   ]);
   const api = await loadApi([m]);
   const html = api.timelineHtml(m, 0, { communicationLog: true, toolOutputChars: 4000 });
-  assert(html.includes('data-tl-key="work:1" data-state="open" aria-expanded="true"'), "one grouped thinking block, expanded");
-  assert(!html.includes('data-tl-key="work:2"'), "no second thinking header");
-  assert(html.includes("first thought") && html.includes("second thought"), "both rounds' thinking inside the block");
-  assert(html.indexOf("second thought") < html.indexOf("tool calls", html.indexOf("second thought")), "tool calls under thinking");
+  assert(html.includes('data-tl-key="work:1"'), "one grouped work block");
+  assert(!html.includes('data-tl-key="work:2"'), "no second work block");
+  assert(!html.includes("first thought") && !html.includes("second thought"), "thinking box removed: no thinking text");
+  assert(!html.includes(">thinking<"), "no thinking header");
   assert(html.includes('data-tl-key="toolcalls:1" data-state="open" aria-expanded="true"'), "one tool calls group starts expanded");
   assert(html.includes('data-tl-key="call:a" data-state="open" aria-expanded="true"'), "first call expanded");
   assert(html.includes('data-tl-key="call:b" data-state="closed" aria-expanded="false"'), "second call collapsed");
   assert(html.includes('data-tl-key="call:c" data-state="closed" aria-expanded="false"'), "later call collapsed");
-  // thinking panel expanded, 6-line view class
-  assert(/data-tl-panel="thinking"><pre class="tl-thinking-pre">/.test(html), "thinking text direct, no nested header/copy bar");
+  assert(!html.includes('data-tl-panel="thinking"'), "no thinking panel");
   assert(!html.includes("tl-panel-copy"), "no panel copy boxes");
-  assert(html.includes('class="tl-thinking-pre"'), "thinking pre carries 6-line class");
-  assert(!html.includes('class="tl-thinking-pre" hidden'), "thinking text visible");
 });
 
 Deno.test("stream display: parameters/stdout/stderr/stdwarn sections in order, expanded", async () => {

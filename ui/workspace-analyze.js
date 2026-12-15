@@ -58,22 +58,16 @@ function wiShowResults(title, rows) {
     box.className = 'wi-results';
     edPane.prepend(box);
   }
-  box._rows = rows;
-  if (!box._delegated) {
-    box._delegated = true;
-    box.addEventListener("click", (e) => {
-      if (e.target.closest("#wi-res-x")) { box.hidden = true; return; }
-      const b = e.target.closest(".wi-res");
-      if (!b) return;
-      const r = box._rows?.[Number(b.dataset.i)];
-      if (r?.loc) wspGoto(r.loc);
-    });
-  }
   box.hidden = false;
   box.innerHTML = `<div class="wi-res-h"><b>${esc(title)}</b><span class="dim" style="margin-left:auto;font-size:11px">${rows.length} shown</span><button class="btn q" id="wi-res-x" title="Close">✕</button></div>` +
     (rows.length
       ? rows.map((r, i) => `<button class="wi-res" data-i="${i}" title="${esc(r.loc ? `${r.loc.path}:${r.loc.line || ""}` : r.text)}"><span class="${r.sev === "error" ? "no" : r.sev === "warning" ? "warn" : "dim"}">${r.sev === "error" ? "✖" : r.sev === "warning" ? "⚠" : "•"}</span> ${esc(r.text)}</button>`).join("")
       : `<div class="dim" style="padding:4px 4px;font-size:11.5px">no results</div>`);
+  box.querySelectorAll(".wi-res").forEach((b) => b.addEventListener("click", () => {
+    const r = rows[Number(b.dataset.i)];
+    if (r?.loc) wspGoto(r.loc);
+  }));
+  $("#wi-res-x").onclick = () => { box.hidden = true; };
 }
 async function wiFind() {
   const q = window.prompt("Find in all workspace files (case-insensitive):");
@@ -304,18 +298,11 @@ $("#wsp-insp")?.addEventListener("click", (e) => {
 });
 async function wspEdit(path, reload = false, at = null) {
   wspGuard(async () => {
-    const seq = (wsp._editSeq = (wsp._editSeq || 0) + 1);
     wsp.sel = path; wsp.editing = path; wsp.dirty = false; wsp.buffer = null; wsp.stale = null; wsp.ask = null;
     const f = wsFiles.find((x) => x.path === path);
     if (reload || !f || wsp.cache.get(path)?.sig !== wspSig(f)) {
-      try {
-        const r = await wsReadFull(path);
-        wsp.cache.set(path, { sig: f ? wspSig(f) : "", sha: r.sha256, content: r.content ?? "", binary: Boolean(r.binary), mime: r.mime || "" });
-        if (seq !== wsp._editSeq) return;
-      } catch (e) {
-        if (seq !== wsp._editSeq) return;
-        wsp.editing = null; toast("open failed: " + e.message, true); wspPanes(); return;
-      }
+      try { const r = await wsReadFull(path); wsp.cache.set(path, { sig: f ? wspSig(f) : "", sha: r.sha256, content: r.content ?? "", binary: Boolean(r.binary), mime: r.mime || "" }); }
+      catch (e) { wsp.editing = null; toast("open failed: " + e.message, true); wspPanes(); return; }
     }
     if (wspIsMobile()) globalThis.wspKit?.tab?.("code");
     wspRenderTree(); wspInspect(); wspRenderEditor(true); wspTab("edit");
@@ -345,8 +332,6 @@ async function wspSaveFile() {
   const path = wsp.editing;
   const ed = $("#wi-ed");
   if (!path || !ed) return;
-  const saving = (wsp._saving ??= new Set());
-  if (saving.has(path)) { (wsp._saveQueued ??= new Set()).add(path); return; }
   globalThis.editorFoldAll?.(ed, false); // never save the folded view
   // EditorConfig + save prefs (trim/final-newline/EOL), applied to the
   // buffer itself so what you see is what was saved; caret clamped.
@@ -376,7 +361,6 @@ async function wspSaveFile() {
     return;
   }
   wsp._emptySaveArmed = null;
-  saving.add(path);
   try {
     const sha = wsp.cache.get(path)?.sha;
     const r = await wsExec("fs_write", { path, content: snapshot, ...(sha && wsp.stale !== path ? { expect_sha256: sha } : {}) });
@@ -398,9 +382,6 @@ async function wspSaveFile() {
     // Someone (usually the agent) changed the file after it was opened: keep the buffer, flag it stale.
     if (/changed since you read it/.test(e.message)) { wsp.stale = path; wspInspect(); toast(`${path} changed on the server since you opened it — save again to overwrite, or revert to load it`, true); return; }
     toast("save failed: " + e.message, true);
-  } finally {
-    saving.delete(path);
-    if (wsp._saveQueued?.delete(path) && wsp.editing === path && wsp.dirty) queueMicrotask(wspSaveFile);
   }
 }
 async function wspMove(from, to) {

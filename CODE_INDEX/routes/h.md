@@ -8,21 +8,21 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `routes/dispatch/hedge.ts` | 16265 | 357 | 2 | `upstream-dispatch` | — Exports: `Dispatched, ESCALATION_POLICY, HEDGE, HedgeAttemptEvent, HedgeHooks, HedgePolicy, SWEEP_POLICY, WIDE_POLICY`… |
+| `routes/dispatch/hedge.ts` | 15861 | 352 | 2 | `upstream-dispatch` | — Exports: `Dispatched, ESCALATION_POLICY, HEDGE, HedgeAttemptEvent, HedgeHooks, HedgePolicy, SWEEP_POLICY, WIDE_POLICY`… |
 
 ## Symbols
 
-### `routes/dispatch/hedge.ts` (15.9 KB, 357 lines)
+### `routes/dispatch/hedge.ts` (15.5 KB, 352 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `HedgePolicy` | interface (exp) | 27–35 | 189 | `interface HedgePolicy` | `upstream-dispatch` | — | — |
-| `HEDGE` | const (exp) | 43–48 | 622 | `HEDGE: Record<RoutingMode, HedgePolicy> = { fast: { maxInflight: 3, tailProbability: 0.20, hedgeMinMs: 400, hedgeMaxMs: 8_000, kill…` | `upstream-dispatch` | — | — |
-| `ESCALATION_POLICY` | const (exp) | 53–61 | 180 | `ESCALATION_POLICY: HedgePolicy = { maxInflight: 4, tailProbability: 0.25, hedgeMinMs: 400, hedgeMaxMs: 3_000, killFloorMs:…` | `upstream-dispatch` | — | — |
-| `WIDE_POLICY` | const (exp) | 66–74 | 173 | `WIDE_POLICY: HedgePolicy = { maxInflight: 12, tailProbability: 0.35, hedgeMinMs: 300, hedgeMaxMs: 1_500, killFloorMs…` | `upstream-dispatch` | — | — |
-| `SWEEP_POLICY` | const (exp) | 80–88 | 174 | `SWEEP_POLICY: HedgePolicy = { maxInflight: 24, tailProbability: 0.45, hedgeMinMs: 250, hedgeMaxMs: 1_000, killFloorMs…` | `upstream-dispatch` | — | — |
-| `combineSignals` | function (exp) | 106–108 | 113 | `combineSignals(a: AbortSignal, b: AbortSignal): AbortSignal` | `upstream-dispatch`, `chat-completions`, `routing-mesh` | — | ← createChatDispatch (routes/chat/dispatch.ts) |
-| `Dispatched` | interface (exp) | 112–117 | 177 | `interface Dispatched` | `upstream-dispatch` | — | — |
-| `HedgeAttemptEvent` | interface (exp) | 124–130 | 163 | `interface HedgeAttemptEvent` | `upstream-dispatch` | — | — |
-| `HedgeHooks` | interface (exp) | 132–141 | 464 | `interface HedgeHooks` | `upstream-dispatch` | — | — |
-| `hedgedDispatch` | function (exp async) | 143–356 | 10262 | `async hedgedDispatch(order: ScoredCandidate[], mode: RoutingMode, messages: Array<{ role: string; content: unknown }>, options: CompletionOptions, master: AbortSignal, tried: Set<…` | `upstream-dispatch`, `chat-completions`, `learning-kernel` | hedgeDelayMs, killCeilMs, killFloorMs, classifyFailure, preferFailure, shapeFromDeltas +12 | ← createChatDispatch (routes/chat/dispatch.ts), test: hedged top-K race: first correct-shape wins, wrong-shape fast loser fails over, losers scored (tests/provider_intel_test.ts) · uses: ?a, ?attempt, ?c, ?cand, classifyFailure, ?ctrl, ?err, errText |
+| `HedgePolicy` | interface (exp) | 26–34 | 189 | `interface HedgePolicy` | `upstream-dispatch` | — | — |
+| `HEDGE` | const (exp) | 38–43 | 622 | `HEDGE: Record<RoutingMode, HedgePolicy> = { fast: { maxInflight: 4, tailProbability: 0.20, hedgeMinMs: 120, hedgeMaxMs: 8_000, kill…` | `upstream-dispatch` | — | — |
+| `ESCALATION_POLICY` | const (exp) | 48–56 | 180 | `ESCALATION_POLICY: HedgePolicy = { maxInflight: 6, tailProbability: 0.25, hedgeMinMs: 120, hedgeMaxMs: 3_000, killFloorMs:…` | `upstream-dispatch` | — | — |
+| `WIDE_POLICY` | const (exp) | 61–69 | 173 | `WIDE_POLICY: HedgePolicy = { maxInflight: 32, tailProbability: 0.35, hedgeMinMs: 100, hedgeMaxMs: 1_500, killFloorMs…` | `upstream-dispatch` | — | — |
+| `SWEEP_POLICY` | const (exp) | 75–83 | 174 | `SWEEP_POLICY: HedgePolicy = { maxInflight: 128, tailProbability: 0.45, hedgeMinMs: 60, hedgeMaxMs: 1_000, killFloorMs…` | `upstream-dispatch` | — | — |
+| `combineSignals` | function (exp) | 101–103 | 113 | `combineSignals(a: AbortSignal, b: AbortSignal): AbortSignal` | `upstream-dispatch`, `chat-completions` | — | ← createChatDispatch (routes/chat/dispatch.ts) |
+| `Dispatched` | interface (exp) | 107–112 | 177 | `interface Dispatched` | `upstream-dispatch` | — | — |
+| `HedgeAttemptEvent` | interface (exp) | 119–125 | 163 | `interface HedgeAttemptEvent` | `upstream-dispatch` | — | — |
+| `HedgeHooks` | interface (exp) | 127–136 | 464 | `interface HedgeHooks` | `upstream-dispatch` | — | — |
+| `hedgedDispatch` | function (exp async) | 138–351 | 10192 | `async hedgedDispatch(order: ScoredCandidate[], mode: RoutingMode, messages: Array<{ role: string; content: unknown }>, options: CompletionOptions, master: AbortSignal, tried: Set<…` | `upstream-dispatch`, `chat-completions`, `learning-kernel` | hedgeDelayMs, killCeilMs, killFloorMs, classifyFailure, preferFailure, shapeFromDeltas +12 | ← createChatDispatch (routes/chat/dispatch.ts), test: hedged top-K race: first correct-shape wins, wrong-shape fast loser fails over, losers scored (tests/provider_intel_test.ts) · uses: ?a, ?attempt, ?c, ?cand, classifyFailure, ?ctrl, ?err, errText |
