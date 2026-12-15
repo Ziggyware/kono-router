@@ -212,3 +212,6 @@ header *, .topbar * { color:#e6edf3 !important; }
 html, body { background:#0a1120 !important; }
 textarea { resize:vertical; }
 [aria-label*="Expand editor"] { display:none !important; }
+.chat-topbar-title, .chat-topbar { background:#0a1120 !important; color:#e6edf3 !important; }
+#cexpand { display:none !important; }
+#cli-transmission:empty { display:none !important; }
