@@ -134,7 +134,7 @@ function paint(el, m, i) {
     if (k.rounds) stats.push(`${k.rounds} tool round${Number(k.rounds) > 1 ? "s" : ""}`);
     if (k.usage) stats.push(`${k.usage.estimated ? "~" : ""}${f(k.usage.total_tokens, 0)} tokens${k.usage.estimated ? " (est.)" : ""} · cost unknown`);
     if (k.finish) stats.push(k.finish);
-    if (k.tuple) foot.push(`<span class="foot-model" title="${esc([k.provider, ...stats].filter(Boolean).join(" · "))}">model ${esc(k.tuple)}</span>`);
+    if (k.tuple) foot.push(`<span class="foot-model">${esc([k.provider, k.tuple, ...stats].filter(Boolean).join(" · "))}</span>`);
     else if (stats.length) foot.push(`<span title="${esc(stats.join(" · "))}">details</span>`);
     if (k.trace) foot.push(`<button data-act="trace" data-tr="${esc(k.trace)}">trace</button>`);
     if (k.trace && m.content) {
