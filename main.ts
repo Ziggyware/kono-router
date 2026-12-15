@@ -171,6 +171,15 @@ registerChatRuns();
 
 registerImages();
 
+const gcFn = (globalThis as { gc?: () => void }).gc;
+if (gcFn) {
+  const rssGuard = setInterval(() => {
+    const { rss } = Deno.memoryUsage();
+    if (rss > 380 * 1024 * 1024) gcFn();
+  }, 5_000);
+  Deno.unrefTimer(rssGuard);
+}
+
 honoApp.notFound((c) => c.json(routerErrorBody(404, `No route for ${c.req.method} ${c.req.path}`, "not_found"), 404));
 honoApp.onError((err, c) => {
   if (err instanceof DOMException && (err.name === "TimeoutError" || err.name === "AbortError")) {
