@@ -8,7 +8,7 @@ function editorIdeCommands(ctx) {
   const bookmarks = ctx.bookmarks, extraCursors = ctx.extraCursors, column = ctx.column;
 const s = ed.selectionStart, e = ed.selectionEnd, v = ed.value, sel = v.slice(s, e);
 
-const ide2 = globalThis.editorIde2Core, cg = globalThis.editorCodegenCore, cx = globalThis.editorComplexCore, ide3 = globalThis.editorIde3Core, ide4 = globalThis.editorIde4Core, ide5 = globalThis.editorIde5Core, ide6 = globalThis.editorIde6Core, ide7 = globalThis.editorIde7Core;
+const ide2 = globalThis.editorIde2Core, cg = globalThis.editorCodegenCore, cx = globalThis.editorComplexCore, ide3 = globalThis.editorIde3Core, ide4 = globalThis.editorIde4Core, ide5 = globalThis.editorIde5Core, ide6 = globalThis.editorIde6Core, ide7 = globalThis.editorIde7Core, novel = globalThis.editorNovelCore;
 const escHtml = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 const report = (title, rows) => {
   const p = offsetToXY(s);
@@ -236,6 +236,11 @@ return [
   ["Clear extra cursors (Esc)", extraCursors.length > 0 || !!column, () => clearMulti()],
   ...core.ideQuickFixes(v, s).map((f) => [`Quick fix: ${f.label}`, true, () => applyResult(f.result)]),
   ...ide2Items, ...fixItems, ...complexItems, ...ide3Items, ...ide4Items, ...ide5Items, ...ide6Items, ...ide7Items,
+  ...(!novel ? [] : novel.NOVEL_CATALOG.map(([label, id, kind]) => [label, true, () => {
+    if (kind === "report") report(label.replace(/^Novel: /, ""), novel.novelRun(id, sel || v).split("\n"));
+    else if (kind === "transform") transformSel((t) => novel.novelRun(id, t));
+    else insertText(novel.novelRun(id, kind === "insert-sel" ? (sel || v) : v));
+  }])),
   ...(lineRange() ? [] : []),
 ];
 }
