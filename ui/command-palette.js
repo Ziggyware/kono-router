@@ -1,15 +1,20 @@
 // Visual Studio-style find popup (Ctrl+K / Ctrl+Shift+P): one surface for
-// every command, quick-open files, Find in Files and Find in Chat.
-// Prefixes like VS:  > commands   @ symbol in file   : go to line   ? help
-// Mode tabs + Alt+1..5 switch; Ctrl+P files, Ctrl+Shift+F find in files,
-// Ctrl+Alt+F find in chat. Commands registered elsewhere via cmd() are
-// included automatically; this file registers the rest of the app.
+// every command, every setting/configuration and value, every tool with
+// its properties and values (ui/command-palette-index.js), quick-open
+// files, Find in Files and Find in Chat.
+// Prefixes like VS:  > commands   # settings   ! tools   @ symbol
+// : go to line   ? help. Mode tabs + Alt+1..7 switch; Ctrl+P files,
+// Ctrl+Shift+F find in files, Ctrl+Alt+F find in chat. Commands
+// registered elsewhere via cmd() are included automatically; this file
+// registers the rest of the app.
 (function commandPalette() {
   const pal = $("#pal"), q = $("#palq"), list = $("#pall");
   if (!pal || !q || !list) return;
   const MODES = [
-    ["all", "All", "Search commands and files…  ( > commands · @ symbol · : line · ? help )"],
+    ["all", "All", "Search commands, settings, tools and files…  ( > commands · # settings · ! tools · @ symbol · : line · ? help )"],
     ["commands", "Commands", "Type a command name…"],
+    ["settings", "Settings", "Search every setting, configuration and value…"],
+    ["tools", "Tools", "Search every tool, property and value…"],
     ["files", "Files", "Type a file name…"],
     ["find-files", "Find in Files", "Find in workspace files…"],
     ["find-chat", "Find in Chat", "Find in this conversation…"],
@@ -33,7 +38,7 @@
   const status = bar.querySelector("#pal-status");
   const hint = pal.querySelector(".phint");
   if (hint) hint.innerHTML = `<span><kbd>↑</kbd><kbd>↓</kbd> navigate</span><span><kbd>↵</kbd> open</span>`
-    + `<span><kbd>Alt</kbd>+<kbd>1–5</kbd> mode</span><span><kbd>&gt;</kbd> commands</span><span><kbd>@</kbd> symbol</span>`
+    + `<span><kbd>Alt</kbd>+<kbd>1–7</kbd> mode</span><span><kbd>&gt;</kbd> commands</span><span><kbd>#</kbd> settings</span><span><kbd>!</kbd> tools</span><span><kbd>@</kbd> symbol</span>`
     + `<span><kbd>:</kbd> line</span><span><kbd>esc</kbd> close</span>`;
 
   const call = (name, ...args) => { try { return globalThis[name]?.(...args); } catch { return undefined; } };
@@ -116,6 +121,8 @@
   function helpItems() {
     return [
       [">", "Commands — every command in the app", "commands"],
+      ["#", "Settings — every setting, configuration and value", "settings"],
+      ["!", "Tools — every tool, property and value", "tools"],
       ["", "Files — quick open workspace files (Ctrl+P)", "files"],
       ["@", "Symbol in the open file", null],
       [":", "Go to line in the open file", null],
@@ -189,14 +196,30 @@
     setItems(out, "No matches in this chat");
   }
 
+  // ---- settings/tools index (command-palette-index.js) ----
+  let toolsLoading = false;
+  function ensureTools() {
+    if (toolsLoading || (typeof toolList !== "undefined" && toolList.length)) return;
+    if (typeof loadTools !== "function") return;
+    toolsLoading = true;
+    Promise.resolve(loadTools()).catch(() => {}).finally(() => {
+      toolsLoading = false;
+      if (!pal.hidden) refresh();
+    });
+  }
+  const sourceItems = (kind, query) =>
+    globalThis.konoPaletteSources?.[kind]?.(query, fuzzy) ?? [];
+
   // ---- mode engine ----
   function refresh() {
     const raw = q.value;
     const prefix = raw[0];
-    if (prefix === ">" || prefix === "@" || prefix === ":" || prefix === "?") {
+    if (prefix === ">" || prefix === "#" || prefix === "!" || prefix === "@" || prefix === ":" || prefix === "?") {
       const query = raw.slice(1).trim();
       status.textContent = "";
-      if (prefix === ">") setItems(commandItems(query).slice(0, 120), "No matching commands");
+      if (prefix === ">") setItems(commandItems(query).slice(0, 160), "No matching commands");
+      else if (prefix === "#") setItems(sourceItems("settings", query).slice(0, 200), "No matching settings");
+      else if (prefix === "!") { ensureTools(); setItems(sourceItems("tools", query).slice(0, 200), "No matching tools — loading…"); }
       else if (prefix === "@") setItems(symbolItems(query), "No symbols in the open file");
       else if (prefix === "?") setItems(helpItems());
       else {
@@ -208,7 +231,18 @@
       return;
     }
     const query = raw.trim();
-    if (mode === "commands") { status.textContent = ""; setItems(commandItems(query).slice(0, 160), "No matching commands"); }
+    if (mode === "commands") { status.textContent = ""; setItems(commandItems(query).slice(0, 200), "No matching commands"); }
+    else if (mode === "settings") {
+      const found = sourceItems("settings", query);
+      status.textContent = `${found.length} settings & values`;
+      setItems(found.slice(0, 200), "No matching settings");
+    }
+    else if (mode === "tools") {
+      ensureTools();
+      const found = sourceItems("tools", query);
+      status.textContent = `${found.length} tools, properties & values`;
+      setItems(found.slice(0, 200), "No matching tools — loading…");
+    }
     else if (mode === "files") { status.textContent = ""; setItems(fileItems(query), "No workspace files yet"); }
     else if (mode === "find-chat") findInChat(query);
     else if (mode === "find-files") {
@@ -217,12 +251,17 @@
       if (query.length < 2) findInFiles(query);
     } else {
       status.textContent = "";
-      const cmds = commandItems(query).slice(0, query ? 60 : 40);
-      const files = fileItems(query).slice(0, query ? 40 : 20);
+      const cmds = commandItems(query).slice(0, query ? 40 : 40);
+      const settings = query ? sourceItems("settings", query).slice(0, 40) : [];
+      const tools = query ? sourceItems("tools", query).slice(0, 40) : [];
+      if (query) ensureTools();
+      const files = fileItems(query).slice(0, query ? 30 : 20);
       setItems([
         ...(cmds.length ? [{ head: "Commands" }, ...cmds] : []),
+        ...(settings.length ? [{ head: "Settings & values" }, ...settings] : []),
+        ...(tools.length ? [{ head: "Tools & values" }, ...tools] : []),
         ...(files.length ? [{ head: "Files" }, ...files] : []),
-      ], "No commands or files match");
+      ], "No commands, settings, tools or files match");
     }
   }
   function setMode(next, keepQuery = false) {
@@ -271,7 +310,7 @@
     else if (e.key === "PageUp") { e.preventDefault(); for (let i = 0; i < 10; i++) move(-1); }
     else if (e.key === "Enter") { e.preventDefault(); runSel(sel); }
     else if (e.key === "Escape") { e.preventDefault(); palClose(); }
-    else if (e.altKey && /^[1-5]$/.test(e.key)) { e.preventDefault(); setMode(MODES[Number(e.key) - 1][0], true); }
+    else if (e.altKey && /^[1-7]$/.test(e.key)) { e.preventDefault(); setMode(MODES[Number(e.key) - 1][0], true); }
   };
   list.onclick = (e) => { const li = e.target.closest("[data-i]"); if (li) runSel(Number(li.dataset.i)); };
   list.onmousemove = (e) => {
@@ -293,6 +332,8 @@
   const edCmd = (fn) => () => { openWorkspace(null, "code"); fn(); };
   // Find surfaces
   C("Find: Commands", () => palOpen("commands"), "Ctrl+Shift+P");
+  C("Find: Settings and Values", () => palOpen("settings"), "#");
+  C("Find: Tools, Properties and Values", () => palOpen("tools"), "!");
   C("Find: Quick Open File", () => palOpen("files"), "Ctrl+P");
   C("Find in Files", () => palOpen("find-files"), "Ctrl+Shift+F");
   C("Find in Chat", () => palOpen("find-chat"), "Ctrl+Alt+F");

@@ -105,7 +105,7 @@
     <button role="tab" data-v="traces">Traces</button>
   </nav>
   <div class="hactions">
-    <button class="icon-btn" id="kbtn" title="Search and commands (Ctrl K)" aria-label="Search and commands"><svg aria-hidden="true"><use href="#i-search"/></svg></button>
+    <button class="icon-btn" id="kbtn" title="Search commands, settings, tools and files (Ctrl K)" aria-label="Search commands, settings, tools and files"><svg aria-hidden="true"><use href="#i-search"/></svg></button>
     <button class="icon-btn" id="thm" title="Theme" aria-label="Theme"><svg aria-hidden="true"><use href="#i-auto"/></svg></button>
     <a class="icon-btn" href="/docs" target="_blank" rel="noopener" title="API reference" aria-label="API reference"><svg aria-hidden="true"><use href="#i-book"/></svg></a>
     <button id="conn" title="Connection settings" aria-label="Connection settings"><i></i><span></span></button>
@@ -928,7 +928,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 
 <div id="pal" hidden role="dialog" aria-label="Command palette">
   <div class="p">
-    <div class="pq"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="palq" aria-label="Command" autocomplete="off" placeholder="Search commands and files…"><button class="icon-btn" id="palx" aria-label="Close"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
+    <div class="pq"><svg aria-hidden="true"><use href="#i-search"/></svg><input id="palq" aria-label="Command" autocomplete="off" placeholder="Search commands, settings, tools and files…"><button class="icon-btn" id="palx" aria-label="Close"><svg aria-hidden="true"><use href="#i-x"/></svg></button></div>
     <ul id="pall" role="listbox"></ul>
     <div class="phint"><span><kbd>&uarr;</kbd> <kbd>&darr;</kbd> navigate</span><span><kbd>&crarr;</kbd> run</span><span><kbd>esc</kbd> close</span></div>
   </div>
@@ -965,6 +965,8 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
     <div><span>Find popup (commands + files)</span><span><kbd>&#8984;</kbd><kbd>K</kbd></span></div>
     <div><span>Command palette</span><span><kbd>&#8984;</kbd><kbd>&#8679;</kbd><kbd>P</kbd></span></div>
     <div><span>Quick open file</span><span><kbd>&#8984;</kbd><kbd>P</kbd></span></div>
+    <div><span>Search settings &amp; values (#)</span><span><kbd>Ctrl</kbd><kbd>K</kbd></span></div>
+    <div><span>Search tools &amp; values (!)</span><span><kbd>Ctrl</kbd><kbd>K</kbd></span></div>
     <div><span>Find in Files</span><span><kbd>&#8984;</kbd><kbd>&#8679;</kbd><kbd>F</kbd></span></div>
     <div><span>Find in Chat</span><span><kbd>Ctrl</kbd><kbd>Alt</kbd><kbd>F</kbd></span></div>
     <div><span>This sheet</span><span><kbd>?</kbd></span></div>
@@ -1360,6 +1362,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/cli-meta.js"></script>
 <script src="/ui/cli-infobar.js"></script>
 <script src="/ui/command-palette.js"></script>
+<script src="/ui/command-palette-index.js"></script>
 <script src="/ui/boot.js"></script>
 </body>
 </html>
