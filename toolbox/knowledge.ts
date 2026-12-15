@@ -19,6 +19,7 @@ import { extractPage } from "./web/extract.ts";
 import { search as webSearch } from "./web/search.ts";
 import { buildChunkDraft, isEmptyDocumentText, type RagChunk } from "./rag-schema.ts";
 import { ingestRagDrafts } from "./rag-ingest.ts";
+import { indexExternalDocs } from "./rag-external.ts";
 
 export interface KnowledgeHit {
   title: string;
@@ -292,6 +293,24 @@ export const knowledgeTools: ToolSpec[] = [
       const query = String(args.query ?? "").trim();
       if (!query) throw new Error("query is empty");
       const found = await researchTopic(query, String(args.group ?? "auto"), Math.min(Number(args.limit ?? 8), 20), ctx);
+      // Research hits are third-party knowledge: index them with
+      // provenance so later turns retrieve instead of re-researching.
+      indexExternalDocs(
+        ctx.caps?.namespace ?? "shared",
+        found.results.filter((h) => h.snippet).map((h) => ({
+          title: h.title,
+          url: h.url,
+          source: h.source,
+          text: h.snippet,
+          meta: {
+            query,
+            ...(h.year ? { year: h.year } : {}),
+            ...(h.doi ? { doi: h.doi } : {}),
+            ...(h.authors?.length ? { authors: h.authors } : {}),
+            ...(h.citations ? { citations: h.citations } : {}),
+          },
+        })),
+      );
       return { ...found, count: found.results.length };
     },
   },

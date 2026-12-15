@@ -457,12 +457,16 @@ export const ragTools: ToolSpec[] = [
       "lookup",
     ],
     description:
-      "Search an indexed collection and get the best passages back with sources. Hybrid BM25 + dense retrieval fused by RRF, diversified with MMR so one document cannot monopolise the result, packed into a character budget. Prefer this over stuffing whole documents into context.",
+      "Search the whole knowledge index and get the best passages back with sources: chat, tool calls/results, code, docs (including third-party material read from the web/research/APIs), traces, shared system knowledge, and the legacy default collection. Hybrid BM25 + dense retrieval fused by RRF, diversified with MMR, packed into a character budget. Omit collection (or \"all\") to search everything; name a collection to search only it. Prefer this over stuffing whole documents into context.",
     parameters: {
       type: "object",
       properties: {
         query: { type: "string" },
-        collection: { type: "string", default: "default" },
+        collection: {
+          type: "string",
+          default: "all",
+          description: "Omit or \"all\" for every collection/kind; or one collection name (rag-chat, rag-tool, rag-code, rag-docs, rag-trace, rag-eval, default, …).",
+        },
         k: { type: "integer", minimum: 1, maximum: 30, default: 8 },
         mode: {
           type: "string",
@@ -491,9 +495,95 @@ export const ragTools: ToolSpec[] = [
     run: async (args, ctx) => {
       const s = ragStore(ctx);
       const started = performance.now();
-      const coll = validName(String(args.collection ?? "default"));
       const query = String(args.query ?? "").trim();
       if (!query) throw new Error("query is empty");
+      const requested = typeof args.collection === "string"
+        ? args.collection.trim().toLowerCase()
+        : "";
+      if (!requested || requested === "all") {
+        // Everything searchable: every kind in the caller's namespace,
+        // the shared namespace (system knowledge, trace sink), and the
+        // legacy default collection. Dynamic import avoids the
+        // rag.ts <-> rag-retrieval.ts cycle.
+        const { searchRagKinds } = await import("./rag-retrieval.ts");
+        const namespace = ctx.caps?.namespace ?? "shared";
+        const k = Math.max(1, Math.min(30, Number(args.k ?? 8)));
+        const budgetChars = Math.max(
+          200,
+          Math.min(40_000, Number(args.budget_chars ?? 6000)),
+        );
+        const mode = (["hybrid", "bm25", "vector"].includes(String(args.mode))
+          ? String(args.mode)
+          : "hybrid") as "hybrid" | "bm25" | "vector";
+        const searches = [
+          searchRagKinds(ctx, { query, namespace, k, budgetChars, mode }),
+        ];
+        if (namespace !== "shared") {
+          searches.push(searchRagKinds(
+            { ...ctx, caps: { ...(ctx.caps ?? {}), namespace: "shared" } },
+            { query, namespace: "shared", k, budgetChars, mode },
+          ));
+        }
+        const [kindResults, legacy] = await Promise.all([
+          Promise.allSettled(searches),
+          Promise.resolve(
+            ragTools.find((t) => t.name === "rag_search")!.run(
+              { ...args, collection: "default" },
+              ctx,
+            ),
+          ).catch(() => null),
+        ]);
+        const hits: Json[] = [];
+        let scanned = 0;
+        let embedModel = "";
+        for (const r of kindResults) {
+          if (r.status !== "fulfilled") continue;
+          scanned += r.value.scanned_chunks;
+          embedModel ||= r.value.embed_model;
+          for (const h of r.value.hits) {
+            hits.push({
+              id: h.id,
+              kind: h.kind,
+              collection: h.collection,
+              source: h.source,
+              doc: h.doc,
+              chunk: h.chunk,
+              score: h.score,
+              lexical: h.lexical,
+              similarity: h.similarity,
+              ...(args.include_text === false ? {} : { text: h.text }),
+              ...(h.meta ? { meta: h.meta } : {}),
+            });
+          }
+        }
+        const legacyHits = (legacy as { hits?: Json[] } | null)?.hits ?? [];
+        scanned += Number((legacy as { scanned_chunks?: number } | null)?.scanned_chunks ?? 0);
+        for (const h of legacyHits) hits.push({ kind: "doc", collection: "default", ...h });
+        hits.sort((a, b) => Number(b.score ?? 0) - Number(a.score ?? 0));
+        const seenIds = new Set<string>();
+        const merged = hits.filter((h) => {
+          const id = String(h.id ?? `${h.source}#${h.chunk}`);
+          if (seenIds.has(id)) return false;
+          seenIds.add(id);
+          return true;
+        }).slice(0, k);
+        return {
+          collection: "all",
+          embed_model: embedModel,
+          query,
+          mode,
+          scanned_chunks: scanned,
+          returned: merged.length,
+          budget_chars: budgetChars,
+          took_ms: Math.max(0, Math.round(performance.now() - started)),
+          hits: merged,
+          citations: merged.map((h) => `${h.source}#${h.chunk}`),
+          ...(merged.length === 0
+            ? { message: "nothing in the index matched — index material with rag_index / learn_topic, or search the web" }
+            : {}),
+        };
+      }
+      const coll = validName(requested);
       const chunks = await allChunks(ctx, coll);
       if (chunks.length === 0) {
         return {

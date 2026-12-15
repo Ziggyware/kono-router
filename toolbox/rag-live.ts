@@ -50,12 +50,16 @@ const CODE_EXT = new Set([
   "hlsl", "wgsl", "shader", "comp", "vert", "frag",
 ]);
 const DOC_EXT = new Set([
-  "md", "markdown", "txt", "text", "rst", "adoc", "org", "tex", "csv",
-  "tsv", "log", "srt", "vtt",
+  "md", "markdown", "mdx", "txt", "text", "rst", "adoc", "org", "tex", "csv",
+  "tsv", "log", "srt", "vtt", "ipynb",
 ]);
+const CODE_EXT_EXTRA = ["gitignore", "dockerignore", "editorconfig", "properties", "env.example", "env.sample", "env.template"];
+for (const e of CODE_EXT_EXTRA) CODE_EXT.add(e);
 const CODE_NAMES = new Set([
   "dockerfile", "makefile", "cmakelists.txt", "rakefile", "gemfile",
   "procfile", "justfile", "vagrantfile", "brewfile", "podfile",
+  ".gitignore", ".dockerignore", ".editorconfig", ".gitattributes",
+  ".env.example", ".env.sample", ".env.template",
 ]);
 const DOC_NAMES = new Set(["readme", "license", "licence", "changelog", "authors", "notice", "todo"]);
 /** Never index secrets, lockfiles, or generated bundles. */
@@ -64,8 +68,12 @@ const SKIP_PATH =
 
 export function classifyFile(path: string): "code" | "doc" | null {
   const base = path.split("/").pop()?.toLowerCase() ?? "";
-  if (!base || SKIP_PATH.test(path)) return null;
-  if (CODE_NAMES.has(base) || base.startsWith("dockerfile.")) return "code";
+  if (!base) return null;
+  // Env templates carry names/defaults only (secrets scrubbed at index
+  // time) — they are the configuration surface, not secrets.
+  if (CODE_NAMES.has(base)) return "code";
+  if (SKIP_PATH.test(path)) return null;
+  if (base.startsWith("dockerfile.")) return "code";
   if (DOC_NAMES.has(base) || base.startsWith("readme.") || base.startsWith("license.")) return "doc";
   const ext = base.includes(".") ? base.split(".").pop()! : "";
   if (CODE_EXT.has(ext)) return "code";
@@ -98,12 +106,57 @@ export async function buildFileChunks(
   if (kind === "doc") {
     return await buildDocChunks({ namespace, path, text: clean, fileSha: sha });
   }
+  // Lines outside every symbol/facet (imports, top-level statements,
+  // header comments, wiring) are information too: index them as
+  // remainder chunks instead of dropping them.
+  const remainder = async (
+    covered: Array<{ lineStart: number; lineEnd: number }>,
+  ): Promise<RagChunk[]> => {
+    const lines = clean.split("\n");
+    const inside = new Array<boolean>(lines.length).fill(false);
+    for (const r of covered) {
+      for (let i = Math.max(0, r.lineStart - 1); i < Math.min(lines.length, r.lineEnd); i++) inside[i] = true;
+    }
+    const out: RagChunk[] = [];
+    let start = -1;
+    const flush = async (endExclusive: number) => {
+      if (start < 0) return;
+      const body = lines.slice(start, endExclusive).join("\n").trim();
+      if (body && !isEmptyDocumentText(body)) {
+        for (const [ord, piece] of chunkText(body, 1400, 140).entries()) {
+          out.push(await buildChunkDraft({
+            kind: "code",
+            namespace,
+            text: `file ${path}:${start + 1}-${endExclusive} (top-level)\n${piece}`,
+            doc: path,
+            source: `code:${path}#top-level:${start + 1}:${ord}`,
+            ord: start + ord,
+            links: { filePath: path, lineStart: start + 1, lineEnd: endExclusive },
+            meta: { fileSha: sha, sourcePath: path, facet: "top-level" },
+          }));
+        }
+      }
+      start = -1;
+    };
+    for (let i = 0; i < lines.length; i++) {
+      if (!inside[i] && start < 0) start = i;
+      if (inside[i]) await flush(i);
+    }
+    await flush(lines.length);
+    return out;
+  };
   if (isTypeScriptPath(path)) {
     const rich = await buildTypeScriptChunks(path, clean, {
       namespace,
       fileSha: sha,
     });
-    if (rich.length > 0) return rich;
+    if (rich.length > 0) {
+      const covered = rich
+        .map((c) => c.links)
+        .filter((l) => typeof l.lineStart === "number" && typeof l.lineEnd === "number")
+        .map((l) => ({ lineStart: l.lineStart!, lineEnd: l.lineEnd! }));
+      return [...rich, ...await remainder(covered)];
+    }
   }
   if (TS_JS.test(path)) {
     const symbols = extractSymbolsFromSource(path, clean);
@@ -125,7 +178,7 @@ export async function buildFileChunks(
           fileSha: sha,
         }));
       }
-      return chunks;
+      return [...chunks, ...await remainder(symbols)];
     }
   }
   const pieces = chunkText(clean, 1400, 140);

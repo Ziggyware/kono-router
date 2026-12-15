@@ -72,6 +72,29 @@ export interface ToolCallIngestInput {
   result: ToolResultInput;
 }
 
+/** Embedders (MiniLM ~256 tokens) only see the head of a chunk: one
+ *  64 KiB tool result or long message as a single chunk is mostly
+ *  unsearchable semantically. Long bodies split into overlapping
+ *  pieces, each carrying its header context. */
+export const MAX_CHUNK_BODY_CHARS = 1600;
+
+export function splitChunkBody(text: string, size = MAX_CHUNK_BODY_CHARS, overlap = 160): string[] {
+  if (text.length <= size) return text.trim() ? [text] : [];
+  const out: string[] = [];
+  for (let at = 0; at < text.length;) {
+    let end = Math.min(text.length, at + size);
+    if (end < text.length) {
+      const cut = Math.max(text.lastIndexOf("\n\n", end), text.lastIndexOf("\n", end), text.lastIndexOf(". ", end));
+      if (cut > at + size / 2) end = cut + 1;
+    }
+    const piece = text.slice(at, end).trim();
+    if (piece) out.push(piece);
+    if (end >= text.length) break;
+    at = Math.max(at + 1, end - overlap);
+  }
+  return out.slice(0, 64);
+}
+
 // --- chat chunker -----------------------------------------------------------
 
 /** One chunk per message, carrying prev/next neighbours, run + conversation
@@ -101,14 +124,16 @@ export async function buildChatChunks(
     const cur = kept[i];
     const prev = kept[i - 1];
     const next = kept[i + 1];
+    const pieces = splitChunkBody(scrubSecrets(cur.content));
+    for (const [piece, body] of pieces.entries()) {
     chunks.push(await buildChunkDraft({
       kind: "chat",
       namespace: input.namespace,
       ownerHash: input.ownerHash,
-      text: scrubSecrets(`${cur.role}: ${cur.content}`),
+      text: `${cur.role}: ${body}`,
       doc: input.runId,
       source: `chat:${input.runId}`,
-      ord: cur.index,
+      ord: pieces.length > 1 ? cur.index * 100 + piece : cur.index,
       links: {
         ...(input.conversationId
           ? { conversationId: input.conversationId }
@@ -123,6 +148,7 @@ export async function buildChatChunks(
           : {}),
       },
     }));
+    }
   }
   return chunks;
 }
@@ -184,63 +210,79 @@ function deriveErrorKind(
   return undefined;
 }
 
-/** One chunk per tool call, ALWAYS with its result in the same unit (D3):
- *  call name + arguments + result text + outcome (success/failure,
- *  durationMs, errorKind). Returns null for RAG tools (loop guard). */
-export async function buildToolChunk(
+/** Chunks per tool call, ALWAYS with its result (D3): call name +
+ *  arguments + result text + outcome. Long results split into pieces
+ *  (each repeating the header) so the whole result is inside the
+ *  embedder's window, not just its head. [] for RAG tools (loop guard). */
+export async function buildToolChunks(
   input: ToolCallIngestInput,
-): Promise<RagChunk | null> {
+): Promise<RagChunk[]> {
   validateScope({ namespace: input.namespace });
   const call = input.call;
   const result = input.result;
   if (
     !call || typeof call !== "object" || typeof call.name !== "string" ||
     !call.name
-  ) return null;
+  ) return [];
   if (RAG_TOOL_NAMES.has(call.name) || call.name.startsWith("rag_")) {
-    return null;
+    return [];
   }
   if (
     isRagSourced({
       text: typeof result?.text === "string" ? result.text : "",
     })
-  ) return null;
+  ) return [];
   const name = call.name;
   const round = typeof call.round === "number" ? call.round : undefined;
   const ok = result?.ok === true;
   const ms = typeof result?.ms === "number" ? result.ms : 0;
   const errorKind = ok ? undefined : deriveErrorKind(result);
-  const text = scrubSecrets(
+  const header = scrubSecrets(
     `tool ${name}${round !== undefined ? ` (round ${round})` : ""}\n` +
-      `args: ${renderToolArgs(name, call.arguments)}\n` +
+      `args: ${renderToolArgs(name, call.arguments).slice(0, 600)}\n` +
       `result (${ok ? "ok" : "failed"}, ${ms}ms${
         errorKind ? `, ${errorKind}` : ""
-      }):\n` +
-      `${typeof result?.text === "string" ? result.text : ""}`,
+      }):`,
   );
-  return await buildChunkDraft({
-    kind: "tool",
-    namespace: input.namespace,
-    ownerHash: input.ownerHash,
-    text,
-    doc: input.runId,
-    source: `tool:${name}`,
-    ord: round ?? 0,
-    links: {
-      ...(input.conversationId
-        ? { conversationId: input.conversationId }
-        : {}),
-      runId: input.runId,
-      toolCallId: call.id ??
-        `${input.runId}:${name}${round !== undefined ? `:r${round}` : ""}`,
-    },
-    meta: {
-      tool: name,
-      success: ok,
-      durationMs: ms,
-      ...(round !== undefined ? { round } : {}),
-      ...(errorKind ? { errorKind } : {}),
-    },
-  });
+  const body = scrubSecrets(
+    typeof result?.text === "string" ? result.text : "",
+  );
+  const pieces = splitChunkBody(body, MAX_CHUNK_BODY_CHARS - header.length - 1);
+  const chunks: RagChunk[] = [];
+  for (const [piece, part] of (pieces.length ? pieces : [""]).entries()) {
+    chunks.push(await buildChunkDraft({
+      kind: "tool",
+      namespace: input.namespace,
+      ownerHash: input.ownerHash,
+      text: part ? `${header}\n${part}` : header,
+      doc: input.runId,
+      source: `tool:${name}`,
+      ord: pieces.length > 1 ? (round ?? 0) * 100 + piece : round ?? 0,
+      links: {
+        ...(input.conversationId
+          ? { conversationId: input.conversationId }
+          : {}),
+        runId: input.runId,
+        toolCallId: call.id ??
+          `${input.runId}:${name}${round !== undefined ? `:r${round}` : ""}`,
+      },
+      meta: {
+        tool: name,
+        success: ok,
+        durationMs: ms,
+        ...(round !== undefined ? { round } : {}),
+        ...(errorKind ? { errorKind } : {}),
+        ...(pieces.length > 1 ? { piece, pieces: pieces.length } : {}),
+      },
+    }));
+  }
+  return chunks;
+}
+
+/** First tool chunk (compat for single-chunk callers/tests). */
+export async function buildToolChunk(
+  input: ToolCallIngestInput,
+): Promise<RagChunk | null> {
+  return (await buildToolChunks(input))[0] ?? null;
 }
 

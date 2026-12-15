@@ -15,7 +15,7 @@ import {
 import type { RunCheckpoint } from "../routes/chat/checkpoint.ts";
 import { flattenMessageContent } from "../routes/chat/checkpoint-resume.ts";
 import { parseStructuredToolCall } from "../tool-plane/call-parser.ts";
-import { buildChatChunks, buildToolChunk } from "./rag-ingest.ts";
+import { buildChatChunks, buildToolChunks } from "./rag-ingest.ts";
 import type { RagChunk } from "./rag-schema.ts";
 import {
   isBackfillDeadlineError,
@@ -533,14 +533,14 @@ async function processToolRun(
     for (const { call, result } of calls) {
       runner.checkDeadline("build tool chunks");
       try {
-        const chunk = await runner.bounded(`build tool chunks run ${run.runId}`, () => buildToolChunk({
+        const chunks = await runner.bounded(`build tool chunks run ${run.runId}`, () => buildToolChunks({
           namespace,
           runId: run.runId,
           ownerHash: run.owner,
           call,
           result,
         }), runner.runTimeoutMs);
-        if (chunk) drafts.push(chunk);
+        drafts.push(...chunks);
       } catch (e) {
         if (isBackfillDeadlineError(e) && !isBackfillTimeoutError(e)) throw e;
         stats.errors.push(`run ${run.runId}: ${String((e as Error)?.message ?? e).slice(0, 200)}`);

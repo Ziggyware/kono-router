@@ -169,6 +169,37 @@ export function registerRagRoutes() {
   // the paused bulk backfill stays paused.
   setLiveIndexCaps({ kv });
   installLiveFileIndexing();
+  // System knowledge: index the tool catalogue + configuration surface
+  // (names/descriptions only, never values) into the shared namespace so
+  // rag_search can find what the system itself offers. Content-addressed:
+  // reboots dedupe before embedding. Fire-and-forget.
+  void (async () => {
+    try {
+      const [{ listTools }, { indexSystemKnowledge }] = await Promise.all([
+        import("../tool-plane/registry.ts"),
+        import("../toolbox/rag-external.ts"),
+      ]);
+      let configLines: string[] = [];
+      try {
+        const example = await Deno.readTextFile(
+          new URL("../.env.example", import.meta.url),
+        );
+        configLines = example.split("\n")
+          .filter((l) => /^[A-Z][A-Z0-9_]*=/.test(l))
+          .map((l) => l.split("=")[0]);
+      } catch { /* config surface optional */ }
+      indexSystemKnowledge({
+        tools: listTools().map((t) => ({
+          name: t.name,
+          description: t.description,
+          aliases: t.aliases,
+          kind: t.kind,
+          parameters: t.parameters,
+        })),
+        configLines,
+      });
+    } catch { /* boot indexing must never fail startup */ }
+  })();
   // Existing corpus was embedded pre-remote (hash/local) and dedupe
   // skips re-embedding: catch it up on the remote model at boot.
   ensureRemoteCatchup({ kv });

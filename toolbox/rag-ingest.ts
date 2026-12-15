@@ -13,6 +13,7 @@ import {
 import {
   buildChatChunks,
   buildToolChunk,
+  buildToolChunks,
   type ChatMessageInput,
   type ChatTurnInput,
   type ToolCallIngestInput,
@@ -22,6 +23,7 @@ import {
 export {
   buildChatChunks,
   buildToolChunk,
+  buildToolChunks,
   scrubSecrets,
   type ChatMessageInput,
   type ChatTurnInput,
@@ -242,7 +244,11 @@ export function createRagIngester(
         enqueue({
           type: "tool",
           input: t as ToolCallIngestInput,
-          estDrafts: 1,
+          // Long results split into ~1.6k pieces (rag-chunk-build).
+          estDrafts: Math.max(
+            1,
+            Math.ceil(((t.result as ToolResultInput)?.text?.length ?? 0) / 1400),
+          ),
           estBytes: ((t.result as ToolResultInput)?.text?.length ?? 0) * 2 + 1024,
         });
       } catch {
@@ -323,9 +329,9 @@ export function createRagIngester(
                   buildChatChunks(job.input as ChatTurnInput)),
               );
             } else {
-              const chunk = await bounded("build ingest tool chunk", () =>
-                buildToolChunk(job.input as ToolCallIngestInput));
-              if (chunk) drafts.push(chunk);
+              const chunks = await bounded("build ingest tool chunks", () =>
+                buildToolChunks(job.input as ToolCallIngestInput));
+              if (chunks.length) drafts.push(...chunks);
               else result.dropped++;
             }
           } catch {

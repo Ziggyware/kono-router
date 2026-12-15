@@ -7,6 +7,7 @@ import { httpFetch } from "./fetch.ts";
 import { extractPage } from "./extract.ts";
 import { search } from "./search.ts";
 import type { Hit } from "./search.ts";
+import { indexExternalDocs, type ExternalDoc } from "../rag-external.ts";
 
 // --- tools ------------------------------------------------------------------
 
@@ -113,6 +114,17 @@ export const webTools: ToolSpec[] = [
         }));
       const pages: Json[] = [];
       const wantPages = Math.min(Number(args.fetch_pages ?? 0), 3);
+      // Third-party material read here is indexed with provenance so
+      // later turns retrieve it instead of re-searching (rag-external).
+      const external: ExternalDoc[] = results
+        .filter((r) => r.snippet)
+        .map((r) => ({
+          title: r.title,
+          url: r.url,
+          source: "web-search",
+          text: r.snippet,
+          meta: { query },
+        }));
       for (let i = 0; i < wantPages && i < found.hits.length; i++) {
         const hit = found.hits[i] as Hit;
         try {
@@ -123,10 +135,20 @@ export const webTools: ToolSpec[] = [
             title: page.title || hit.title,
             passage: truncate(page.markdown, Number(args.max_chars ?? 1500)),
           });
+          if (res.status < 400 && page.markdown) {
+            external.push({
+              title: page.title || hit.title,
+              url: res.url,
+              source: "web",
+              text: page.markdown,
+              meta: { query },
+            });
+          }
         } catch {
           pages.push({ url: hit.url, title: hit.title, error: "fetch failed" });
         }
       }
+      indexExternalDocs(ctx.caps?.namespace ?? "shared", external);
       return {
         query,
         engines_answered: found.engines,
@@ -182,6 +204,23 @@ export const webTools: ToolSpec[] = [
         1000;
       const res = await httpFetch(url, { cacheMs, timeoutMs: operationalNumber("KONO_WEB_REQUEST_MS") }, ctx);
       const raw = new TextDecoder().decode(res.body);
+      // Index the readable form of whatever was fetched (extracted
+      // markdown for HTML, raw text/JSON otherwise), with provenance.
+      if (res.status < 400) {
+        const looksHtml = /html|xml/i.test(res.contentType) ||
+          /^\s*<(?:!doctype|html)/i.test(raw);
+        const page = looksHtml ? extractPage(raw, res.url) : null;
+        indexExternalDocs(ctx.caps?.namespace ?? "shared", [{
+          title: page?.title || res.url,
+          url: res.url,
+          source: "web",
+          text: page ? page.markdown : raw,
+          meta: {
+            ...(page?.description ? { description: page.description } : {}),
+            ...(page?.published ? { published: page.published } : {}),
+          },
+        }]);
+      }
       const isJson = /json/i.test(res.contentType) ||
         (format === "json" && /^[\s]*[[{]/.test(raw));
       const isHtml = /html|xml/i.test(res.contentType) ||
@@ -340,6 +379,20 @@ export const webTools: ToolSpec[] = [
       } else parsed = raw;
       const textTruncated = typeof parsed === "string" && mode !== "base64" &&
         parsed.length > 40_000;
+      // Public API reads are third-party knowledge: index GET responses
+      // (never authenticated ones — an Authorization/Cookie header means
+      // the response may be private) with provenance.
+      const authed = Object.keys(headers).some((k) =>
+        /^(authorization|cookie|x-api-key|api-key)$/i.test(k)
+      );
+      if (method === "GET" && !authed && res.status < 400 && mode !== "base64") {
+        indexExternalDocs(ctx.caps?.namespace ?? "shared", [{
+          title: res.url,
+          url: res.url,
+          source: "api",
+          text: typeof parsed === "string" ? parsed : JSON.stringify(parsed),
+        }]);
+      }
       return {
         url: res.url,
         status: res.status,

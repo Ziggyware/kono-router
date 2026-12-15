@@ -90,6 +90,29 @@ Fire-and-forget, never throws, never delays a turn or a call:
 - **Flush** — hooks only enqueue. A 30 s auto-flush interval (started
   in `registerRagRoutes`, unref'd) drains the queue; `flushRagIngest()`
   drains it on demand.
+- **Third-party material** (`toolbox/rag-external.ts`) — everything read
+  from outside is indexed into `rag-docs` with provenance (title, URL,
+  source, fetch time), chunked at ~1200 chars: `web_search` snippets and
+  fetched pages, `web_fetch` readable content, `research_topic` hits
+  (scholarly/entity/package/Q&A), and unauthenticated `http_request`
+  GET responses. Authenticated API responses are never indexed. Opt out
+  with `KONO_INDEX_EXTERNAL=0`.
+- **System knowledge** — at boot the tool catalogue and the
+  configuration surface (env names from `.env.example`, never values)
+  are indexed into the `shared` namespace; content-addressed, so
+  reboots dedupe before embedding.
+- **Long bodies split** — chat messages and tool results over ~1600
+  chars split into overlapping pieces (header repeated), so the whole
+  body is inside the embedder's token window, not just its head.
+- **File remainder** — JS/TS lines outside every symbol/facet (imports,
+  top-level wiring, header comments) index as `top-level` chunks;
+  `.env.example`, `.gitignore`, `.mdx`, `.ipynb` and similar text files
+  classify as indexable (real `.env*` and lockfiles never do).
+
+`rag_search` with no collection (or `"all"`) searches **everything**:
+every kind in the caller's namespace, the `shared` namespace, and the
+legacy `default` collection, merged by score. Naming a collection
+searches only it.
 
 A dead embedder or bad input never fails a turn, a call, or a
 checkpoint save (proven by tests in `tests/rag_quality_test.ts`).
