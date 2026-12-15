@@ -57,6 +57,7 @@ function applyPreferences() {
   }
   document.documentElement.dataset.readingWidth = preferences.width;
   document.documentElement.dataset.editorTheme = preferences.editorTheme;
+  document.documentElement.dataset.uiTheme = preferences.uiTheme;
   for (const [key, name] of Object.entries({editorBackground: 'background', editorText: 'text', editorKeyword: 'keyword', editorString: 'string', editorNumber: 'number', editorComment: 'comment', editorFunction: 'function'})) {
     document.documentElement.style.setProperty('--editor-custom-' + name, preferences[key]);
     $(`#pref-${key}`).disabled = preferences.editorTheme !== 'custom';

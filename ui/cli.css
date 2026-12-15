@@ -411,3 +411,75 @@ input[type="checkbox"], input[type="radio"] { width:auto !important; height:auto
   #wsp .wsp-ready-fab { bottom:calc(58px + env(safe-area-inset-bottom) + 10px) !important; }
   .wsp-repl { flex-basis:50px; height:50px; }
 }
+
+/* ===== Interface themes (Settings > Appearance > Interface theme) =====
+   Navy square is the default and matches the prior hardcoded palette.
+   Variables drive the blanket surface rules below so every panel follows. */
+:root, :root[data-ui-theme="navy"] { --ui-bg:#0a1120; --ui-surface:#0d1526; --ui-text:#e6edf3; --ui-muted:#8b949e; --ui-border:#1e3a5f; --ui-accent:#7ee787; }
+:root[data-ui-theme="midnight"] { --ui-bg:#070812; --ui-surface:#0e1024; --ui-text:#e4e6ff; --ui-muted:#9aa0c7; --ui-border:#2a2f5c; --ui-accent:#8b9cff; }
+:root[data-ui-theme="ocean"] { --ui-bg:#04161d; --ui-surface:#08222c; --ui-text:#dff6fa; --ui-muted:#8fb8c2; --ui-border:#134a5a; --ui-accent:#3fd4e8; }
+:root[data-ui-theme="violet"] { --ui-bg:#12081f; --ui-surface:#1c0f30; --ui-text:#f0e6ff; --ui-muted:#b49fd6; --ui-border:#3d2566; --ui-accent:#c792ff; }
+:root[data-ui-theme="forest"] { --ui-bg:#07140d; --ui-surface:#0c2015; --ui-text:#e2f5e8; --ui-muted:#93b8a1; --ui-border:#1d4a30; --ui-accent:#4ade80; }
+:root[data-ui-theme="ember"] { --ui-bg:#17100b; --ui-surface:#221811; --ui-text:#f7ead9; --ui-muted:#c2a98d; --ui-border:#54371f; --ui-accent:#ffa657; }
+:root[data-ui-theme="rose"] { --ui-bg:#1a0a14; --ui-surface:#28101f; --ui-text:#ffe6f2; --ui-muted:#cf9db8; --ui-border:#5c2747; --ui-accent:#ff7eb6; }
+:root[data-ui-theme="slate"] { --ui-bg:#0d1319; --ui-surface:#151e28; --ui-text:#e6eef6; --ui-muted:#97a8ba; --ui-border:#2c3e52; --ui-accent:#7fc4ff; }
+:root[data-ui-theme="graphite"] { --ui-bg:#101112; --ui-surface:#191b1d; --ui-text:#f0f0f0; --ui-muted:#a8a8a8; --ui-border:#383b3e; --ui-accent:#e8e8e8; }
+:root[data-ui-theme="contrast"] { --ui-bg:#000000; --ui-surface:#0a0a0a; --ui-text:#ffffff; --ui-muted:#d8d8d8; --ui-border:#ffffff; --ui-accent:#ffff00; }
+:root[data-ui-theme="solar"] { --ui-bg:#fdf6e3; --ui-surface:#f5ead0; --ui-text:#3a2f1a; --ui-muted:#7a6a4a; --ui-border:#d8c49a; --ui-accent:#b58900; }
+:root[data-ui-theme="paper"] { --ui-bg:#f7f5f0; --ui-surface:#ffffff; --ui-text:#22252a; --ui-muted:#6b7280; --ui-border:#d9d4c8; --ui-accent:#2563eb; }
+:root[data-ui-theme] {
+  --bg:var(--ui-bg); --bg-2:var(--ui-surface); --bg-3:var(--ui-surface);
+  --panel:var(--ui-surface); --fg:var(--ui-text); --text:var(--ui-text);
+  --mid:var(--ui-muted); --dim:var(--ui-muted);
+  --line:var(--ui-border); --line-2:var(--ui-border);
+  --acc:var(--ui-accent);
+}
+html[data-ui-theme], html[data-ui-theme] body, html[data-ui-theme] main,
+html[data-ui-theme] section, html[data-ui-theme] header, html[data-ui-theme] footer,
+html[data-ui-theme] nav, html[data-ui-theme] .view, html[data-ui-theme] .panel,
+html[data-ui-theme] .card, html[data-ui-theme] [class] {
+  background-color:var(--ui-bg) !important; color:var(--ui-text) !important;
+}
+html[data-ui-theme] textarea, html[data-ui-theme] input, html[data-ui-theme] select,
+html[data-ui-theme] button, html[data-ui-theme] .composer, html[data-ui-theme] .cmodel-menu {
+  background-color:var(--ui-surface) !important; color:var(--ui-text) !important;
+  border-color:var(--ui-border) !important;
+}
+html[data-ui-theme] #thread .msg.u, html[data-ui-theme] #thread .msg.a, html[data-ui-theme] #thread .msg.t,
+html[data-ui-theme] header *, html[data-ui-theme] .topbar *,
+html[data-ui-theme] #chat-rail, html[data-ui-theme] #chat-rail .chat-rail-item span {
+  color:var(--ui-text) !important;
+}
+html[data-ui-theme] #chat-rail, html[data-ui-theme] .settings-nav,
+html[data-ui-theme] .wsp-repl, html[data-ui-theme] #wsp-empty { background-color:var(--ui-bg) !important; }
+html[data-ui-theme] .cmodel-option:hover, html[data-ui-theme] .cmodel-option[aria-selected="true"] {
+  background-color:var(--ui-border) !important;
+}
+html[data-ui-theme] #csend { background-color:var(--ui-accent) !important; border-color:var(--ui-accent) !important; }
+
+/* ===== Editor themes (Settings > Code editor > Editor color scheme) =====
+   Separate assortment; palettes set --editor-* on #wsp-ed and the generic
+   token rules below apply them, overriding the navy visibility fix. */
+:root[data-editor-theme="dracula"] #wsp-ed { --editor-bg:#282a36; --editor-fg:#f8f8f2; --editor-key:#ff79c6; --editor-str:#f1fa8c; --editor-num:#bd93f9; --editor-comment:#6272a4; --editor-fn:#50fa7b; --editor-type:#8be9fd; }
+:root[data-editor-theme="monokai"] #wsp-ed { --editor-bg:#272822; --editor-fg:#f8f8f2; --editor-key:#f92672; --editor-str:#e6db74; --editor-num:#ae81ff; --editor-comment:#75715e; --editor-fn:#a6e22e; --editor-type:#66d9ef; }
+:root[data-editor-theme="nord"] #wsp-ed { --editor-bg:#2e3440; --editor-fg:#d8dee9; --editor-key:#81a1c1; --editor-str:#a3be8c; --editor-num:#b48ead; --editor-comment:#616e88; --editor-fn:#88c0d0; --editor-type:#8fbcbb; }
+:root[data-editor-theme="oneDark"] #wsp-ed { --editor-bg:#282c34; --editor-fg:#abb2bf; --editor-key:#c678dd; --editor-str:#98c379; --editor-num:#d19a66; --editor-comment:#5c6370; --editor-fn:#61afef; --editor-type:#e5c07b; }
+:root[data-editor-theme="nightOwl"] #wsp-ed { --editor-bg:#011627; --editor-fg:#d6deeb; --editor-key:#c792ea; --editor-str:#ecc48d; --editor-num:#f78c6c; --editor-comment:#637777; --editor-fn:#82aaff; --editor-type:#7fdbca; }
+:root[data-editor-theme="catppuccin"] #wsp-ed { --editor-bg:#1e1e2e; --editor-fg:#cdd6f4; --editor-key:#cba6f7; --editor-str:#a6e3a1; --editor-num:#fab387; --editor-comment:#6c7086; --editor-fn:#89b4fa; --editor-type:#f9e2af; }
+:root[data-editor-theme="gruvbox"] #wsp-ed { --editor-bg:#282828; --editor-fg:#ebdbb2; --editor-key:#fb4934; --editor-str:#b8bb26; --editor-num:#d3869b; --editor-comment:#928374; --editor-fn:#fabd2f; --editor-type:#8ec07c; }
+:root[data-editor-theme="ayu"] #wsp-ed { --editor-bg:#1f2430; --editor-fg:#cbccc6; --editor-key:#ffa759; --editor-str:#bae67e; --editor-num:#ffd580; --editor-comment:#5c6773; --editor-fn:#73d0ff; --editor-type:#ffcc66; }
+:root[data-editor-theme="solarizedDark"] #wsp-ed { --editor-bg:#002b36; --editor-fg:#839496; --editor-key:#859900; --editor-str:#2aa198; --editor-num:#d33682; --editor-comment:#586e75; --editor-fn:#268bd2; --editor-type:#b58900; }
+:root[data-editor-theme="solarizedLight"] #wsp-ed { --editor-bg:#fdf6e3; --editor-fg:#657b83; --editor-key:#859900; --editor-str:#2aa198; --editor-num:#d33682; --editor-comment:#93a1a1; --editor-fn:#268bd2; --editor-type:#b58900; }
+:root[data-editor-theme="githubDark"] #wsp-ed { --editor-bg:#0d1117; --editor-fg:#e6edf3; --editor-key:#ff7b72; --editor-str:#a5d6ff; --editor-num:#79c0ff; --editor-comment:#8b949e; --editor-fn:#d2a8ff; --editor-type:#ffa657; }
+:root[data-editor-theme="githubLight"] #wsp-ed { --editor-bg:#ffffff; --editor-fg:#1f2328; --editor-key:#cf222e; --editor-str:#0a3069; --editor-num:#0550ae; --editor-comment:#6e7781; --editor-fn:#8250df; --editor-type:#953800; }
+:root[data-editor-theme] #wsp-ed .wi-hl, :root[data-editor-theme] #wsp-ed .wi-line-mirror,
+:root[data-editor-theme] #wsp-ed .wi-gutter-bg {
+  background:var(--editor-bg, #0a1120) !important; color:var(--editor-fg, #e6edf3) !important;
+}
+:root[data-editor-theme] #wsp-ed textarea.wi-ed.hl { caret-color:var(--editor-fg, #e6edf3) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hl-kw, :root[data-editor-theme] #wsp-ed .wi-hl .hl-lit { color:var(--editor-key, #c792ea) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hl-str { color:var(--editor-str, #e2b06a) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hl-num { color:var(--editor-num, #7fd4c1) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hl-comm { color:var(--editor-comment, #8b949e) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hl-fn { color:var(--editor-fn, #e5d283) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hl-type { color:var(--editor-type, var(--editor-fn, #7fb5e8)) !important; }
