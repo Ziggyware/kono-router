@@ -43,8 +43,7 @@ go = (v) => {
 };
 
 // ---- brand / home button ----
-// Native href="#chat" is a dead click when already on #chat (no hashchange fires)
-// and otherwise pushes history entries that fight Back. Handle primary clicks through
+// Native href="/" would reload the app on every click. Handle primary clicks through
 // the router; leave modified / middle clicks alone so open-in-new-tab still works.
 $("#brand")?.addEventListener("click", (e) => {
   if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;

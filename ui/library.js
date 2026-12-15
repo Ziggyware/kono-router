@@ -18,12 +18,12 @@ function paintConvList() {
   if (!box) return;
   const list = convListMerged();
   if (!list.length) { box.innerHTML = `<div class="dim" style="font-size:12px">No saved conversations yet.</div>`; paintChatRail(); return; }
-  box.innerHTML = list.map((c) => `<div class="row" style="gap:6px;border:1px solid var(--line);border-radius:10px;padding:7px 9px">
+  box.innerHTML = list.map((c) => `<div class="row" style="gap:6px;border:1px solid var(--line);border-radius:10px;padding:4px 4px">
     <div style="min-width:0"><div style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.title || "Conversation")}</div>
     <div class="dim" style="font-size:10.5px">${c.count ?? (c.messages ?? []).length} messages · ${esc(new Date(c.saved || 0).toLocaleString())}${c.localOnly ? " · local only" : ""}</div></div>
     <span class="grow"></span>
-    <button class="btn q" data-conv-load="${esc(c.id)}" style="font-size:10.5px;padding:2px 8px">Load</button>
-    <button class="btn q" data-conv-del="${esc(c.id)}" style="font-size:10.5px;padding:2px 8px">Delete</button>
+    <button class="btn q" data-conv-load="${esc(c.id)}" style="font-size:10.5px;padding:2px 4px">Load</button>
+    <button class="btn q" data-conv-del="${esc(c.id)}" style="font-size:10.5px;padding:2px 4px">Delete</button>
   </div>`).join("");
   paintChatRail();
 }

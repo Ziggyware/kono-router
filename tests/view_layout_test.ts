@@ -74,12 +74,12 @@ Deno.test("single <main> landmark and one-list Tools page (no subtabs)", () => {
 
 Deno.test("brand home button routes without dead clicks or history spam", () => {
   const brandTag = /<a\b[^>]*\bclass="brand"[^>]*>/.exec(html)?.[0] ?? "";
-  assert(brandTag.includes('id="brand"') && brandTag.includes('href="#chat"') && brandTag.includes("title=") && brandTag.includes("aria-label="), `brand needs id, fallback href, title and aria-label: ${brandTag}`);
+  assert(brandTag.includes('id="brand"') && brandTag.includes('href="/"') && brandTag.includes("title=") && brandTag.includes("aria-label="), `brand needs id, fallback href, title and aria-label: ${brandTag}`);
   const handlerStart = ui2Js.indexOf('$("#brand")?.addEventListener("click"');
   assert(handlerStart > 0, "ui2.js must wire #brand click");
   const handler = ui2Js.slice(handlerStart, ui2Js.indexOf("// ---- responsive tables", handlerStart));
   assert(handler.includes("e.metaKey || e.ctrlKey || e.shiftKey || e.altKey"), "modified clicks keep native open-in-new-tab behavior");
-  assert(handler.includes("e.preventDefault()"), "primary click must not push a native #chat history entry");
+  assert(handler.includes("e.preventDefault()"), "primary click must not reload via native href");
   assert(handler.includes('if (current !== "chat") { go("chat"); return; }'), "brand navigates home to Chat from other views");
   assert(handler.includes('globalThis.wspKit?.tab?.("chat")'), "brand exits immersive mobile Studio tabs back to Chat");
   assert(handler.includes("threadEl.scrollTo({ top: 0"), "brand on Chat scrolls the thread to top instead of dead-clicking");
@@ -88,6 +88,13 @@ Deno.test("brand home button routes without dead clicks or history spam", () => 
   assert(!/\.brand em\s*\{[^}]*display:\s*none/.test(before400), "v6 badge must not be hidden then immediately re-shown by contradictory rules");
   const mq560 = /@media \(max-width: 560px\)\s*\{([\s\S]*?)\n\}/.exec(dashCss)?.[1] ?? "";
   assert(!/\.brand\s*\{\s*gap:\s*0\s*;?\s*\}/.test(mq560), "N icon and v6 badge must keep spacing on narrow phones");
+});
+
+Deno.test("default chat view uses the bare URL with no #chat hash", async () => {
+  const shell = await Deno.readTextFile(new URL("../ui/core-shell.js", import.meta.url));
+  assert(shell.includes('const wantHash = v === "chat" ? "" : "#" + v;'), "chat must map to an empty hash, other views keep #<view>");
+  assert(shell.includes("location.pathname + location.search + wantHash"), "router must strip the hash via replaceState, preserving path/query");
+  assert(!html.includes('href="#chat"'), "no #chat href may remain in the page");
 });
 
 Deno.test("Escape works inside inputs and custom overlays manage focus", () => {

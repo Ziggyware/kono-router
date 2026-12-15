@@ -156,7 +156,7 @@ function kitSheetPrompt(title, label, value, verb, onSubmit) {
   $("#wsp-file-sheet-body").innerHTML = `<form class="ws-sheet-form" id="ws-sheet-form">
     <label class="lbl" for="ws-sheet-in">${esc(label)}</label>
     <input id="ws-sheet-in" class="tool-form-in" spellcheck="false" autocapitalize="off" value="${esc(value)}" required>
-    <div class="row" style="justify-content:flex-end;margin-top:10px"><button type="button" class="btn q" data-close>Cancel</button><button type="submit" class="btn">${esc(verb)}</button></div>
+    <div class="row" style="justify-content:flex-end;margin-top:4px"><button type="button" class="btn q" data-close>Cancel</button><button type="submit" class="btn">${esc(verb)}</button></div>
   </form>`;
   openSheet(fileSheet);
   const inp = $("#ws-sheet-in");

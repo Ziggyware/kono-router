@@ -54,11 +54,11 @@ async function analyzeWorkspace() {
     const chip = (label, val) => `<span class="wb-kpi-chip">${label}: <b>${val}</b></span>`;
     const epShown = endpoints.slice(0, 12).map((e) => `<div style="font-family:ui-monospace,monospace;font-size:11px">${esc(e)}</div>`).join("");
     box.innerHTML = `
-      <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px">${chip("files", files.length)}${chip("folders", folders.size)}${chip("endpoints", endpoints.length)}${chip("dependencies", deps.length)}${chip("test files", tests.length)}${chip("TODO/FIXME", todoCount)}${chip("checklist", passed + "/" + checks.length)}</div>
-      <div style="display:grid;gap:2px;margin-bottom:8px">${checks.map((c) => `<div style="font-size:12px" class="${c[1] ? "" : "dim"}">${c[1] ? "✓" : "✗"} ${esc(c[0])}</div>`).join("")}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px">${chip("files", files.length)}${chip("folders", folders.size)}${chip("endpoints", endpoints.length)}${chip("dependencies", deps.length)}${chip("test files", tests.length)}${chip("TODO/FIXME", todoCount)}${chip("checklist", passed + "/" + checks.length)}</div>
+      <div style="display:grid;gap:2px;margin-bottom:4px">${checks.map((c) => `<div style="font-size:12px" class="${c[1] ? "" : "dim"}">${c[1] ? "✓" : "✗"} ${esc(c[0])}</div>`).join("")}</div>
       ${endpoints.length ? `<div class="lbl" style="margin-bottom:4px">Endpoints</div>${epShown}${endpoints.length > 12 ? `<div class="dim" style="font-size:11px">+${endpoints.length - 12} more</div>` : ""}` : ""}
-      ${deps.length ? `<div class="lbl" style="margin:8px 0 4px">Dependencies</div><div style="font-size:12px">${deps.map((d) => esc(d)).join(" · ")}</div>` : ""}
-      ${folders.size ? `<div class="lbl" style="margin:8px 0 4px">Folders</div><div style="font-size:12px">${[...folders].slice(0, 14).map((f) => esc(f) + "/").join(" · ")}${folders.size > 14 ? " · …" : ""}</div>` : ""}`;
+      ${deps.length ? `<div class="lbl" style="margin:4px 0 4px">Dependencies</div><div style="font-size:12px">${deps.map((d) => esc(d)).join(" · ")}</div>` : ""}
+      ${folders.size ? `<div class="lbl" style="margin:4px 0 4px">Folders</div><div style="font-size:12px">${[...folders].slice(0, 14).map((f) => esc(f) + "/").join(" · ")}${folders.size > 14 ? " · …" : ""}</div>` : ""}`;
     stat.textContent = `analyzed ${contents.size} readable file(s) of ${files.length} · just now`;
     renderWsFiles();
   } catch (e) {

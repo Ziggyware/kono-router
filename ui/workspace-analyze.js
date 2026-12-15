@@ -62,7 +62,7 @@ function wiShowResults(title, rows) {
   box.innerHTML = `<div class="wi-res-h"><b>${esc(title)}</b><span class="dim" style="margin-left:auto;font-size:11px">${rows.length} shown</span><button class="btn q" id="wi-res-x" title="Close">✕</button></div>` +
     (rows.length
       ? rows.map((r, i) => `<button class="wi-res" data-i="${i}" title="${esc(r.loc ? `${r.loc.path}:${r.loc.line || ""}` : r.text)}"><span class="${r.sev === "error" ? "no" : r.sev === "warning" ? "warn" : "dim"}">${r.sev === "error" ? "✖" : r.sev === "warning" ? "⚠" : "•"}</span> ${esc(r.text)}</button>`).join("")
-      : `<div class="dim" style="padding:6px 10px;font-size:11.5px">no results</div>`);
+      : `<div class="dim" style="padding:4px 4px;font-size:11.5px">no results</div>`);
   box.querySelectorAll(".wi-res").forEach((b) => b.addEventListener("click", () => {
     const r = rows[Number(b.dataset.i)];
     if (r?.loc) wspGoto(r.loc);

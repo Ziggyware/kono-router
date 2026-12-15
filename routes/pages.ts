@@ -271,8 +271,8 @@ honoApp.get("/component-map.json", (c) => {
   });
 });
 
-// Legacy admin links lead to the retained chat view.
-honoApp.get("/admin", (c) => c.redirect("/#chat", 301));
+// Legacy admin links lead to the retained chat view (bare URL, no hash).
+honoApp.get("/admin", (c) => c.redirect("/", 301));
 
 
 honoApp.get("/health", async (c) => c.json(c.req.query("lite") ? await buildHealthLite() : await buildHealthPayload()));

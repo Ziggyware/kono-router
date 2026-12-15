@@ -9,7 +9,10 @@ function go(v) {
   current = v;
   for (const b of $$("nav [data-v]")) { const on = b.dataset.v === v; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; }
   for (const s of $$("main > .view")) s.hidden = s.id !== "v-" + v;
-  if (location.hash !== "#" + v) history.replaceState(history.state, "", "#" + v);
+  // Chat is the default view: it lives at the bare URL with no hash
+  // (loading /#chat strips the hash). Other views keep #<view>.
+  const wantHash = v === "chat" ? "" : "#" + v;
+  if (location.hash !== wantHash) history.replaceState(history.state, "", location.pathname + location.search + wantHash);
   enter[v]?.();
 }
 $("nav").onclick = (e) => { const b = e.target.closest("[data-v]"); if (b) go(b.dataset.v); };

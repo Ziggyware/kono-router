@@ -169,8 +169,8 @@ html[data-ui-theme] .composer .wrapc > .row { align-items:end !important; align-
 html[data-ui-theme] #cinput {
   box-sizing:border-box !important;
   min-height:calc(var(--th-control-h,32px) + 10px) !important;
-  padding-top:calc((var(--th-control-h,32px) + 10px - var(--th-chat-size,14px) * var(--th-lh,1.5)) / 2) !important;
-  padding-bottom:calc((var(--th-control-h,32px) + 10px - var(--th-chat-size,14px) * var(--th-lh,1.5)) / 2) !important;
+  padding-top:calc((var(--th-control-h,4px) + 4px - var(--th-chat-size,4px) * var(--th-lh,1.5)) / 2) !important;
+  padding-bottom:calc((var(--th-control-h,4px) + 4px - var(--th-chat-size,4px) * var(--th-lh,1.5)) / 2) !important;
 }
 html[data-ui-theme] #csend, html[data-ui-theme] #cstop {
   box-sizing:border-box !important;

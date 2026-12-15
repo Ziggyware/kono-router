@@ -1,13 +1,13 @@
 /* VS-style find popup: square tool-window chrome, 1px borders, theme tokens.
    Editor subtree is never targeted; interface theme owns this surface. */
-#pal { padding-top:8vh; }
+#pal { padding-top:4px; }
 #pal .p {
   width:min(720px,100%); border-radius:2px; border:1px solid var(--ui-border,var(--line-2));
   background:var(--ui-surface,var(--bg-2)); color:var(--ui-text,var(--fg));
   box-shadow:0 12px 40px rgba(0,0,0,.5);
 }
-#pal .pq { padding:0 8px 0 12px; gap:8px; border-bottom:1px solid var(--ui-border,var(--line)); }
-#pal input#palq { padding:11px 0; font:14px var(--th-font,"Segoe UI",sans-serif); color:inherit; }
+#pal .pq { padding:0 4px 0 4px; gap:8px; border-bottom:1px solid var(--ui-border,var(--line)); }
+#pal input#palq { padding:4px 0; font:14px var(--th-font,"Segoe UI",sans-serif); color:inherit; }
 .pal-modes {
   display:flex; align-items:stretch; gap:0; flex-wrap:wrap;
   border-bottom:1px solid var(--ui-border,var(--line));
@@ -17,7 +17,7 @@
   border:0; border-right:1px solid var(--ui-border,var(--line)); border-radius:0;
   background:transparent; color:var(--ui-muted,var(--dim));
   font:600 11px/1 var(--th-font,"Segoe UI",sans-serif); letter-spacing:.04em; text-transform:uppercase;
-  padding:8px 12px; cursor:pointer; min-height:28px;
+  padding:4px 4px; cursor:pointer; min-height:28px;
 }
 .pal-modes button:hover { color:var(--ui-text,var(--fg)); }
 .pal-modes button[aria-selected="true"] {
@@ -25,19 +25,19 @@
   box-shadow:inset 0 2px 0 var(--ui-accent,var(--acc));
 }
 .pal-status {
-  margin-left:auto; align-self:center; padding:0 10px;
+  margin-left:auto; align-self:center; padding:0 4px;
   color:var(--ui-muted,var(--dim)); font-size:11px; white-space:nowrap;
   overflow:hidden; text-overflow:ellipsis; max-width:46%;
 }
 .pal-opts {
-  display:flex; align-items:center; gap:4px; padding:6px 8px; flex-wrap:wrap;
+  display:flex; align-items:center; gap:4px; padding:4px 4px; flex-wrap:wrap;
   border-bottom:1px solid var(--ui-border,var(--line));
 }
 .pal-opts[hidden] { display:none; }
 .pal-opts button {
   border:1px solid var(--ui-border,var(--line)); border-radius:2px; background:transparent;
   color:var(--ui-muted,var(--dim)); font:600 11px/1 var(--mono,monospace);
-  min-width:30px; height:24px; padding:0 6px; cursor:pointer;
+  min-width:30px; height:24px; padding:0 4px; cursor:pointer;
 }
 .pal-opts button[aria-pressed="true"] {
   background:var(--vs-selection,var(--acc-soft)); color:var(--vs-selection-fg,var(--acc));
@@ -48,18 +48,18 @@
   color:var(--ui-muted,var(--dim)); font-size:11px; text-transform:uppercase; letter-spacing:.04em;
 }
 .pal-files-filter input {
-  flex:1; min-width:0; height:24px; padding:0 8px; border-radius:2px;
+  flex:1; min-width:0; height:24px; padding:0 4px; border-radius:2px;
   border:1px solid var(--ui-border,var(--line)); background:var(--ui-bg,var(--bg));
   color:var(--ui-text,var(--fg)); font:12px var(--mono,monospace); text-transform:none; letter-spacing:0;
 }
 #pal ul#pall { padding:4px; max-height:52dvh; }
-#pal li { border-radius:2px; padding:6px 8px; align-items:center; color:var(--ui-text,var(--fg)); font-size:13px; }
+#pal li { border-radius:2px; padding:4px 4px; align-items:center; color:var(--ui-text,var(--fg)); font-size:13px; }
 #pal li[aria-selected="true"] {
   background:var(--vs-selection,var(--acc-soft)); color:var(--vs-selection-fg,var(--fg));
   box-shadow:none;
 }
 #pal li.pal-head {
-  cursor:default; padding:8px 8px 3px; font:700 10px/1 var(--th-font,"Segoe UI",sans-serif);
+  cursor:default; padding:4px 4px 3px; font:700 10px/1 var(--th-font,"Segoe UI",sans-serif);
   letter-spacing:.08em; text-transform:uppercase; color:var(--ui-muted,var(--dim));
 }
 #pal li.pal-empty { cursor:default; color:var(--ui-muted,var(--dim)); }
@@ -73,7 +73,7 @@
 }
 #pal li[aria-selected="true"] .pal-sub { color:inherit; opacity:.85; }
 #pal li mark { background:color-mix(in srgb,var(--ui-accent,var(--acc)) 38%,transparent); color:inherit; padding:0; }
-#pal .phint { flex-wrap:wrap; gap:6px 14px; padding:7px 12px; }
+#pal .phint { flex-wrap:wrap; gap:6px 14px; padding:4px 4px; }
 #pal .phint kbd {
   border:1px solid var(--ui-border,var(--line)); border-bottom-width:1px; border-radius:2px;
   padding:0 4px; font:10px var(--mono,monospace); background:var(--ui-bg,var(--bg));

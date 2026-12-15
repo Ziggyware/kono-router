@@ -8,7 +8,7 @@ function renderProviderScoreboard(d) {
   const escHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const arena = d?.arena ?? {};
   const rows = Array.isArray(d?.rows) ? d.rows : [];
-  const head = `<p class="dim" style="margin:0 0 8px">Hedge race top-${escHtml(d?.hedge_top_k ?? 3)} · ${escHtml(d?.total_tuples ?? rows.length)} tuples · arena prior: ${escHtml(arena.source ?? "unavailable")}` +
+  const head = `<p class="dim" style="margin:0 0 4px">Hedge race top-${escHtml(d?.hedge_top_k ?? 3)} · ${escHtml(d?.total_tuples ?? rows.length)} tuples · arena prior: ${escHtml(arena.source ?? "unavailable")}` +
     `${arena.fetched_at ? ` · fetched ${escHtml(arena.fetched_at)}` : " · not fetched yet"}` +
     `${arena.publish_date ? ` · board ${escHtml(arena.publish_date)}` : ""}` +
     `${arena.error ? ` · last refresh error: ${escHtml(arena.error)} (serving ${arena.models ? "stale cache" : "live/static order"})` : ""}</p>`;

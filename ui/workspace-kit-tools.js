@@ -90,8 +90,8 @@ function kitQuickToolForm(name = "fs_grep") {
   const t = QUICK_TOOLS.find((x) => x.name === name) || QUICK_TOOLS[0];
   kitOut(koHead(t.label, `Router tool · ${t.name}`)
     + `<form class="ko-form" id="ko-tool-form"><div class="ko-tabs">${QUICK_TOOLS.map((q) => `<button type="button" class="${q.name === t.name ? "on" : ""}" data-ko="qtool" data-n="${q.name}">${esc(q.label)}</button>`).join("")}</div>
-      <div class="row" style="flex-wrap:nowrap;margin-top:8px"><input id="ko-tool-in" class="tool-form-in grow" placeholder="${esc(t.ph)}" spellcheck="false" autocapitalize="off" aria-label="${esc(t.label)} input"><button type="submit" class="btn">Run</button></div></form>
-    <div id="ko-tool-res" style="margin-top:8px"></div>`);
+      <div class="row" style="flex-wrap:nowrap;margin-top:4px"><input id="ko-tool-in" class="tool-form-in grow" placeholder="${esc(t.ph)}" spellcheck="false" autocapitalize="off" aria-label="${esc(t.label)} input"><button type="submit" class="btn">Run</button></div></form>
+    <div id="ko-tool-res" style="margin-top:4px"></div>`);
   const inp = $("#ko-tool-in");
   inp.focus();
   $("#ko-tool-form").onsubmit = async (e) => {

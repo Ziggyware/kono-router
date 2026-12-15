@@ -8,7 +8,7 @@ function spEnsureShell() {
   const root = $("#tpage-evolution");
   if (!root || root.dataset.ready) return;
   root.innerHTML = `
-    <div class="row" style="margin:12px 0 8px;flex-wrap:wrap;gap:8px">
+    <div class="row" style="margin:4px 0 4px;flex-wrap:wrap;gap:8px">
       <select id="sp-tool" aria-label="Lineage tool" style="min-width:220px"></select>
       <button type="button" class="btn" id="sp-evolve" title="Run one evolution cycle targeted at this tool (gauntlet-verified mutations)">evolve cycle</button>
       <button type="button" class="btn q" id="sp-pin" title="Pinning freezes automatic champion replacement">pin champion</button>
@@ -143,11 +143,11 @@ function spRenderLineage() {
   const s = v.skill ?? {}, isChamp = v.variant_id === lin.champion;
   const pats = Object.entries(lin.arg_patterns ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 6);
   $("#sp-detail").innerHTML = `
-    <div class="row" style="justify-content:space-between;gap:6px;margin-bottom:8px">
+    <div class="row" style="justify-content:space-between;gap:6px;margin-bottom:4px">
       <h4 style="margin:0;word-break:break-all">${vizEsc(v.variant_id)}</h4>
       <span class="viz-badge" style="${isChamp ? "" : "color:var(--mid);border-color:var(--line-2);background:var(--surface-2)"}">${vizEsc(v.status)}</span>
     </div>
-    <p class="viz-note" style="margin:0 0 8px">${vizEsc(v.description ?? "")}</p>
+    <p class="viz-note" style="margin:0 0 4px">${vizEsc(v.description ?? "")}</p>
     <dl class="viz-kv">
       <dt>operator</dt><dd>${vizEsc(v.operator)} · gen ${v.generation} · ${vizEsc(v.origin)}</dd>
       <dt>parent</dt><dd>${vizEsc(v.parent_id ?? "— (root)")}</dd>
@@ -158,12 +158,12 @@ function spRenderLineage() {
       ${v.gauntlet_note ? `<dt>gauntlet</dt><dd>${vizEsc(v.gauntlet_note)}</dd>` : ""}
       ${(s.top_errors ?? []).length ? `<dt>top errors</dt><dd>${s.top_errors.map((e) => `${vizEsc(e.code)}×${e.count}`).join(", ")}</dd>` : ""}
     </dl>
-    <div class="row" style="gap:6px;margin:10px 0;flex-wrap:wrap">
+    <div class="row" style="gap:6px;margin:4px 0;flex-wrap:wrap">
       <button type="button" class="btn" data-sp-act="promote" data-vid="${vizEsc(v.variant_id)}" ${isChamp || v.status === "retired" || v.missing ? "disabled" : ""} title="Shadow variants run the probe gauntlet before promotion">promote to champion</button>
       <button type="button" class="btn q" data-sp-act="retire" data-vid="${vizEsc(v.variant_id)}" ${isChamp || v.status === "retired" || v.missing ? "disabled" : ""}>retire</button>
     </div>
-    ${pats.length ? `<details><summary style="font:400 11px var(--mono);color:var(--dim);cursor:pointer">observed argument-key patterns (${pats.length})</summary><div class="chips" style="margin-top:6px">${pats.map(([k, n]) => `<span class="chip">${vizEsc(k)} ×${n}</span>`).join("")}</div></details>` : ""}
-    ${v.code ? `<details style="margin-top:8px"><summary style="font:400 11px var(--mono);color:var(--dim);cursor:pointer">variant source (${v.code.length} chars)</summary><pre style="max-height:300px;overflow:auto;margin-top:6px"><code>${highlightCode(v.code, "javascript")}</code></pre></details>` : ""}`;
+    ${pats.length ? `<details><summary style="font:400 11px var(--mono);color:var(--dim);cursor:pointer">observed argument-key patterns (${pats.length})</summary><div class="chips" style="margin-top:4px">${pats.map(([k, n]) => `<span class="chip">${vizEsc(k)} ×${n}</span>`).join("")}</div></details>` : ""}
+    ${v.code ? `<details style="margin-top:4px"><summary style="font:400 11px var(--mono);color:var(--dim);cursor:pointer">variant source (${v.code.length} chars)</summary><pre style="max-height:300px;overflow:auto;margin-top:4px"><code>${highlightCode(v.code, "javascript")}</code></pre></details>` : ""}`;
 
   const active = vars.filter((x) => x.status !== "retired" && (x.skill?.p95_ms ?? 0) > 0);
   vcPareto({

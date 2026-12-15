@@ -37,14 +37,14 @@ html[data-ui-theme] #thread .msg .md a { color:var(--chat-link) !important; text
 html[data-ui-theme] #thread .msg .md a:visited { color:var(--chat-link-visited) !important; }
 html[data-ui-theme] #thread .msg .md a:hover { background-color:color-mix(in srgb,var(--ui-accent) 18%,transparent) !important; text-decoration-thickness:2px; }
 html[data-ui-theme] #thread .msg .md mark { background-color:color-mix(in srgb,var(--chat-warn) 38%,var(--ui-surface)) !important; color:var(--ui-text) !important; padding:0 3px; }
-html[data-ui-theme] #thread .msg .md kbd { background-color:var(--ui-raised) !important; color:var(--chat-h1) !important; border:1px solid var(--chat-code-border) !important; border-bottom-width:2px !important; padding:0 5px; font-family:var(--th-mono,monospace); }
+html[data-ui-theme] #thread .msg .md kbd { background-color:var(--ui-raised) !important; color:var(--chat-h1) !important; border:1px solid var(--chat-code-border) !important; border-bottom-width:2px !important; padding:0 4px; font-family:var(--th-mono,monospace); }
 /* Lists: depth-coded markers, themed task checkboxes */
 html[data-ui-theme] #thread .msg .md li::marker { color:var(--chat-marker) !important; font-weight:700; }
 html[data-ui-theme] #thread .msg .md li li::marker { color:var(--chat-marker2) !important; }
 html[data-ui-theme] #thread .msg .md li li li::marker { color:var(--ui-muted) !important; }
 html[data-ui-theme] #thread .msg .md input[type="checkbox"] { accent-color:var(--ui-accent); }
 html[data-ui-theme] #thread .msg .md dt { color:var(--chat-h3) !important; font-weight:700; }
-html[data-ui-theme] #thread .msg .md dd { border-left:1px solid color-mix(in srgb,var(--th-accent2,var(--ui-accent)) 40%,transparent); padding-left:10px; }
+html[data-ui-theme] #thread .msg .md dd { border-left:1px solid color-mix(in srgb,var(--th-accent2,var(--ui-accent)) 40%,transparent); padding-left:4px; }
 /* Tables: gradient header, zebra rows, hover */
 html[data-ui-theme] #thread .msg .md th {
   background:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 34%,var(--ui-surface)),color-mix(in srgb,var(--th-accent2,var(--ui-accent)) 30%,var(--ui-surface))) !important;
@@ -73,10 +73,10 @@ html[data-ui-theme] #thread .msg pre .hljs-deletion { color:var(--chat-err-text)
 html[data-ui-theme] #thread .msg pre .hljs-emphasis { font-style:italic; }
 html[data-ui-theme] #thread .msg pre .hljs-strong { font-weight:700; color:var(--chat-h1) !important; }
 /* Status pills + task states */
-html[data-ui-theme] #thread :is(.tl-ok,.tl-op-ok) { background-color:var(--chat-ok-bg) !important; color:var(--chat-ok-text) !important; padding:0 5px; }
-html[data-ui-theme] #thread :is(.tl-bad,.tl-op-bad) { background-color:var(--chat-err-bg) !important; color:var(--chat-err-text) !important; padding:0 5px; }
-html[data-ui-theme] #thread :is(.tl-running,.tl-op-warn,.tl-partial,.tl-blocked) { background-color:var(--chat-warn-bg) !important; color:var(--chat-warn-text) !important; padding:0 5px; }
-html[data-ui-theme] #thread .tl-op-info { background-color:color-mix(in srgb,var(--ui-accent) 18%,var(--ui-surface)) !important; color:var(--chat-link) !important; padding:0 5px; }
+html[data-ui-theme] #thread :is(.tl-ok,.tl-op-ok) { background-color:var(--chat-ok-bg) !important; color:var(--chat-ok-text) !important; padding:0 4px; }
+html[data-ui-theme] #thread :is(.tl-bad,.tl-op-bad) { background-color:var(--chat-err-bg) !important; color:var(--chat-err-text) !important; padding:0 4px; }
+html[data-ui-theme] #thread :is(.tl-running,.tl-op-warn,.tl-partial,.tl-blocked) { background-color:var(--chat-warn-bg) !important; color:var(--chat-warn-text) !important; padding:0 4px; }
+html[data-ui-theme] #thread .tl-op-info { background-color:color-mix(in srgb,var(--ui-accent) 18%,var(--ui-surface)) !important; color:var(--chat-link) !important; padding:0 4px; }
 html[data-ui-theme] #thread .tl-task-done { background-color:var(--chat-ok-bg) !important; }
 html[data-ui-theme] #thread .tl-task-blocked { background-color:var(--chat-warn-bg) !important; }
 /* Diffs */

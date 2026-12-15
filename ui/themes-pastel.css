@@ -25,8 +25,8 @@
   --th-display-features:"kern" 1,"liga" 1;
   --th-radius:14px; --th-radius-lg:20px; --th-bw:1px;
   --th-size:13.5px; --th-chat-size:15px; --th-lh:1.62; --th-ls:.001em;
-  --th-msg-pad:15px 20px; --th-msg-gap:15px; --th-msg-bar:0px;
-  --th-user-indent:8%; --th-asst-indent:2%; --th-chat-width:830px;
+  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:0px;
+  --th-user-indent:4px; --th-asst-indent:4px; --th-chat-width:830px;
   --th-control-h:38px; --th-row-h:23px; --th-weight-strong:650;
 }
 /* Matcha & Cream: #DDE7C7 / #E8F6E3 / #F9F8F4 / #F1C0B9 */

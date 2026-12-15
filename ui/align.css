@@ -5,10 +5,10 @@
    is exact and must not move. Focus outlines keep their user-chosen
    width (accessibility setting, not a border, no layout effect). */
 :root {
-  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px;
-  --field-pad-y:6px; --field-pad-x:10px;
+  --sp-1:4px; --sp-2:4px; --sp-3:4px; --sp-4:4px; --sp-5:4px;
+  --field-pad-y:4px; --field-pad-x:4px;
   --field-gap:var(--sp-2);
-  --row-pad-y:6px; --row-pad-x:10px;
+  --row-pad-y:4px; --row-pad-x:4px;
   --ctl-h:var(--th-control-h, 36px);
   --ctl-h-sm:28px;
   --icon-size:16px;

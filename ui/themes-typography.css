@@ -28,8 +28,8 @@
   --th-display:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,sans-serif;
   --th-size:13px; --th-chat-size:14.5px; --th-lh:1.58; --th-ls:0;
   --th-features:"kern" 1,"liga" 1,"calt" 1,"tnum" 1;
-  --th-msg-pad:13px 18px; --th-msg-gap:13px; --th-msg-bar:3px;
-  --th-user-indent:7%; --th-chat-width:850px;
+  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:3px;
+  --th-user-indent:4px; --th-chat-width:850px;
   --th-control-h:36px; --th-row-h:22px; --th-weight-strong:600;
   --th-shadow:0 14px 36px rgba(3,8,18,.5); --th-shadow-sm:0 5px 16px rgba(3,8,18,.4);
   --th-bg-image:radial-gradient(980px 520px at 78% -12%,color-mix(in srgb,var(--ui-accent) 18%,transparent),transparent 62%),radial-gradient(760px 460px at 6% 108%,color-mix(in srgb,var(--th-accent2) 12%,transparent),transparent 64%);
@@ -46,8 +46,8 @@
   --th-display:"Sitka Display",Charter,Cambria,Georgia,serif;
   --th-size:14px; --th-chat-size:16px; --th-lh:1.68; --th-ls:.001em;
   --th-features:"kern" 1,"liga" 1,"onum" 1;
-  --th-msg-pad:16px 22px; --th-msg-gap:17px; --th-msg-bar:3px;
-  --th-user-indent:8%; --th-chat-width:790px;
+  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:3px;
+  --th-user-indent:4px; --th-chat-width:790px;
   --th-control-h:38px; --th-row-h:24px; --th-weight-strong:700;
   --th-label-transform:uppercase; --th-label-ls:.11em;
   --th-shadow:0 16px 38px rgba(84,64,32,.2); --th-shadow-sm:0 6px 18px rgba(84,64,32,.15);
@@ -65,8 +65,8 @@
   --th-display:"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;
   --th-size:13.5px; --th-chat-size:15px; --th-lh:1.6; --th-ls:.004em;
   --th-display-features:"kern" 1,"liga" 1,"ss01" 1;
-  --th-msg-pad:15px 20px; --th-msg-gap:15px; --th-msg-bar:0px;
-  --th-user-indent:9%; --th-asst-indent:2%; --th-chat-width:820px;
+  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:0px;
+  --th-user-indent:4px; --th-asst-indent:4px; --th-chat-width:820px;
   --th-control-h:38px; --th-row-h:23px; --th-weight-strong:600;
   --th-shadow:0 16px 40px rgba(0,0,0,.5); --th-shadow-sm:0 6px 18px rgba(0,0,0,.42);
   --th-bg-image:radial-gradient(940px 520px at 12% -12%,color-mix(in srgb,var(--ui-accent) 15%,transparent),transparent 62%),radial-gradient(800px 480px at 96% 110%,color-mix(in srgb,var(--th-accent2) 12%,transparent),transparent 64%);
@@ -82,8 +82,8 @@
   --th-font:Corbel,Candara,"Segoe UI",system-ui,-apple-system,sans-serif;
   --th-display:Corbel,Candara,"Segoe UI",system-ui,sans-serif;
   --th-size:14px; --th-chat-size:15.5px; --th-lh:1.64; --th-ls:.003em;
-  --th-msg-pad:16px 21px; --th-msg-gap:16px; --th-msg-bar:0px;
-  --th-user-indent:10%; --th-asst-indent:2%; --th-chat-width:810px;
+  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:0px;
+  --th-user-indent:4px; --th-asst-indent:4px; --th-chat-width:810px;
   --th-control-h:39px; --th-row-h:24px; --th-weight-strong:700;
   --th-shadow:0 18px 42px rgba(6,10,6,.52); --th-shadow-sm:0 7px 20px rgba(6,10,6,.42);
   --th-bg-image:radial-gradient(900px 540px at 88% -10%,color-mix(in srgb,var(--ui-accent) 17%,transparent),transparent 62%),radial-gradient(760px 500px at 4% 112%,color-mix(in srgb,var(--th-accent2) 13%,transparent),transparent 64%);
@@ -100,8 +100,8 @@
   --th-display:"Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;
   --th-size:14px; --th-chat-size:16px; --th-lh:1.7; --th-ls:.001em;
   --th-features:"kern" 1,"liga" 1,"onum" 1;
-  --th-msg-pad:17px 23px; --th-msg-gap:18px; --th-msg-bar:3px;
-  --th-user-indent:8%; --th-chat-width:780px;
+  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:3px;
+  --th-user-indent:4px; --th-chat-width:780px;
   --th-control-h:38px; --th-row-h:24px; --th-weight-strong:700;
   --th-label-transform:uppercase; --th-label-ls:.13em;
   --th-shadow:0 16px 38px rgba(88,48,72,.18); --th-shadow-sm:0 6px 18px rgba(88,48,72,.13);
@@ -119,8 +119,8 @@
   --th-display:"Cascadia Code","Cascadia Mono",ui-monospace,Consolas,monospace;
   --th-size:12.5px; --th-chat-size:13.5px; --th-lh:1.58; --th-ls:0;
   --th-features:"kern" 1,"liga" 1,"calt" 1,"ss01" 1,"tnum" 1;
-  --th-msg-pad:12px 16px; --th-msg-gap:11px; --th-msg-bar:4px;
-  --th-user-indent:5%; --th-chat-width:900px;
+  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:4px;
+  --th-user-indent:4px; --th-chat-width:900px;
   --th-control-h:34px; --th-row-h:20px; --th-weight-strong:700;
   --th-label-transform:uppercase; --th-label-ls:.07em;
   --th-shadow:0 12px 32px rgba(0,8,4,.55); --th-shadow-sm:0 5px 15px rgba(0,8,4,.45);
@@ -138,8 +138,8 @@
   --th-font:ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-system,sans-serif;
   --th-display:ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,sans-serif;
   --th-size:13.5px; --th-chat-size:15px; --th-lh:1.62; --th-ls:.004em;
-  --th-msg-pad:16px 21px; --th-msg-gap:16px; --th-msg-bar:0px;
-  --th-user-indent:11%; --th-asst-indent:3%; --th-chat-width:810px;
+  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:0px;
+  --th-user-indent:4px; --th-asst-indent:4px; --th-chat-width:810px;
   --th-control-h:40px; --th-row-h:25px; --th-weight-strong:700;
   --th-blur:10px; --th-panel-alpha:88%;
   --th-shadow:0 20px 46px rgba(8,4,28,.58); --th-shadow-sm:0 8px 22px rgba(8,4,28,.46);
@@ -158,8 +158,8 @@
   --th-size:13px; --th-chat-size:14.5px; --th-lh:1.56; --th-ls:.006em;
   --th-features:"kern" 1,"liga" 1,"calt" 1,"tnum" 1;
   --th-display-features:"kern" 1,"liga" 1;
-  --th-msg-pad:13px 18px; --th-msg-gap:12px; --th-msg-bar:5px;
-  --th-user-indent:6%; --th-chat-width:880px;
+  --th-msg-pad:4px 4px; --th-msg-gap:4px; --th-msg-bar:5px;
+  --th-user-indent:4px; --th-chat-width:880px;
   --th-control-h:36px; --th-row-h:21px; --th-weight-strong:700;
   --th-label-transform:uppercase; --th-label-ls:.09em;
   --th-shadow:5px 5px 0 rgba(0,0,0,.5); --th-shadow-sm:3px 3px 0 rgba(0,0,0,.45);

@@ -14,16 +14,16 @@ let tvVizSeq = 0; // unique host ids per expanded row: two rows may show a flame
 (function tvInjectStyles() {
   if (typeof document === "undefined" || document.getElementById("tv-tr-style")) return;
   document.head.insertAdjacentHTML("beforeend", `<style id="tv-tr-style">
-.tr-out .viz-card { margin: 8px 0; }
-.tr-out .viz-empty { color: var(--dim); padding: 12px; }
+.tr-out .viz-card { margin: 4px 0; }
+.tr-out .viz-empty { color: var(--dim); padding: 4px; }
 .tr-body .viz-kpis { display: grid; gap: 8px; }
-.tr-body .viz-kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 8px 10px; min-width: 0; }
+.tr-body .viz-kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 4px 4px; min-width: 0; }
 .tr-body .viz-kpi b { display: block; color: var(--fg); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tr-body .viz-kpi span { color: var(--dim); font-size: 11px; }
 .tr-body .viz-pre { max-height: 260px; overflow: auto; }
 .tr-wf { overflow-x: auto; }
 .tr-wf .r { cursor: pointer; }
-@media (max-width: 360px) { .tr-body { margin-left: 6px; padding-left: 6px; } }
+@media (max-width: 360px) { .tr-body { margin-left: 4px; padding-left: 4px; } }
 </style>`);
 })();
 
@@ -38,7 +38,7 @@ function tvSpanInspector(hostSel, span, treeNode, crit) {
   const self = treeNode?.self ?? inclusive;
   const attrs = span.attrs ?? {};
   el.innerHTML = `
-    <div class="viz-kpis" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin:0 0 8px">
+    <div class="viz-kpis" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr));margin:0 0 4px">
       <div class="viz-kpi"><b>${vizFmtMs(inclusive)}</b><span>inclusive duration</span></div>
       <div class="viz-kpi"><b>${vizFmtMs(self)}</b><span>self time (${vizFmtPct(self / Math.max(1e-6, inclusive), 0)})</span></div>
       <div class="viz-kpi"><b>${span.events?.length ?? 0}</b><span>events · ${treeNode?.children?.length ?? 0} children</span></div>
@@ -67,14 +67,14 @@ function renderTraceFlame(out, t, id, st) {
   const uid = ++tvVizSeq;
   const flameHost = `tv-flame-${uid}`, fspanHost = `tv-fspan-${uid}`;
   out.innerHTML = `
-    <div class="row" style="padding:8px 10px 0;flex-wrap:wrap;gap:8px">
+    <div class="row" style="padding:4px 4px 0;flex-wrap:wrap;gap:8px">
       <span class="dim" style="font-size:11px">width = wall-clock span · color heat = exclusive self time (union-clipped children subtracted) · lime underline = latest-ending child chain (not a causal critical path) · click = zoom</span>
       <span class="grow"></span>
       ${rowState.focusId ? `<button type="button" class="btn q" data-tv-reset>reset zoom</button>` : ""}
       <button type="button" class="btn q" data-tv-goto="spans">waterfall</button>
     </div>
     <div id="${flameHost}"></div>
-    <div id="${fspanHost}" style="padding:0 10px 10px"></div>`;
+    <div id="${fspanHost}" style="padding:0 4px 4px"></div>`;
   vdagFlamegraph({
     host: `#${flameHost}`,
     title: `Temporal icicle flamegraph — ${id.slice(0, 16)}…`,
@@ -132,7 +132,7 @@ function renderTraceLatency(out, t, id, scopeTraces) {
   const uid = ++tvVizSeq;
   const histTrace = `tv-hist-trace-${uid}`, histConv = `tv-hist-conv-${uid}`, kindsHost = `tv-kinds-${uid}`;
   out.innerHTML = `
-    <div class="viz-grid" style="padding:10px;margin:0">
+    <div class="viz-grid" style="padding:4px;margin:0">
       <div id="${histTrace}"></div>
       <div id="${histConv}"></div>
       <div class="viz-span-2" id="${kindsHost}"></div>
@@ -180,7 +180,7 @@ function renderTraceLatency(out, t, id, scopeTraces) {
 function tvWaterfallBar(id, spans, crit) {
   const tree = vdagSpanTree(spans);
   const rootSelf = tree.roots.reduce((sum, node) => sum + node.self, 0);
-  return `<div class="row" style="padding:8px 10px;gap:8px;border-bottom:1px solid var(--line);flex-wrap:wrap">
+  return `<div class="row" style="padding:4px 4px;gap:8px;border-bottom:1px solid var(--line);flex-wrap:wrap">
     <label class="row" style="gap:5px;font:400 11px var(--mono);color:var(--mid);cursor:pointer">
       <input type="checkbox" class="tv-crit-only" ${tvCritOnly ? "checked" : ""}> latest-ending chain only (${crit.size}/${spans.length})
     </label>

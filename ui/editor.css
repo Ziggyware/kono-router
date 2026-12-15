@@ -53,9 +53,9 @@
 :root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="vsBlue"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed .wi-hl .hl-type { color:var(--editor-type, var(--editor-fn)); }
 #wsp-ed .editor-completion { position:absolute; z-index:5; left:0; top:0; width:min(330px, calc(100% - 20px)); max-height:45%; display:flex; flex-direction:column; border:1px solid var(--line-2); border-radius:6px; box-shadow:0 6px 24px #0005; background:var(--editor-popup-background, var(--bg-2)); color:var(--editor-popup-text, var(--fg)); }
 #wsp-ed .editor-completion[hidden] { display:none; }
-#wsp-ed .editor-completion-head { padding:7px 9px; color:var(--dim); font:11px/1.4 var(--sans); border-bottom:1px solid var(--line); }
+#wsp-ed .editor-completion-head { padding:4px 4px; color:var(--dim); font:11px/1.4 var(--sans); border-bottom:1px solid var(--line); }
 #wsp-ed .editor-completion-list { overflow:auto; }
-#wsp-ed .editor-completion-list button { display:flex; justify-content:space-between; align-items:center; gap:10px; width:100%; border:0; padding:5px 9px; color:var(--editor-popup-text, var(--fg)); background:transparent; text-align:left; font:12px/1.4 var(--mono); cursor:pointer; }
+#wsp-ed .editor-completion-list button { display:flex; justify-content:space-between; align-items:center; gap:10px; width:100%; border:0; padding:4px 4px; color:var(--editor-popup-text, var(--fg)); background:transparent; text-align:left; font:12px/1.4 var(--mono); cursor:pointer; }
 #wsp-ed .editor-completion-list button[aria-selected="true"], .editor-completion-list button:hover { background:var(--editor-popup-selection, var(--acc-soft)); color:var(--editor-popup-text, var(--acc)); }
 #wsp-ed .editor-completion-list small { color:var(--dim); font:10px var(--sans); }
 
@@ -92,9 +92,9 @@
 :root:is([data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed textarea.wi-ed:not(.hl) {
   background:var(--editor-bg); color:var(--editor-fg); caret-color:var(--editor-fg);
 }
-.agentic-lanes { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:8px; margin:12px 0; }
-.agentic-lane { border:1px solid var(--line); border-radius:12px; padding:12px; background:var(--bg-2); }
-.agentic-lane strong { display:block; margin-bottom:5px; color:var(--fg); }
+.agentic-lanes { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:8px; margin:4px 0; }
+.agentic-lane { border:1px solid var(--line); border-radius:12px; padding:4px; background:var(--bg-2); }
+.agentic-lane strong { display:block; margin-bottom:4px; color:var(--fg); }
 .agentic-lane p { margin:0; color:var(--dim); font-size:12px; line-height:1.6; }
 
 /* ---------- adornments (overlay only; no text geometry) ---------- */
@@ -115,22 +115,22 @@
 #wsp-ed .wi-adorn-box.is-diag-warning { border-bottom:1px dashed color-mix(in srgb, var(--warn) 80%, transparent); }
 #wsp-ed .wi-adorn-box.is-diag-error { border-bottom:1px dashed var(--bad, #e5534b); }
 #wsp-ed .wi-line-row.active::before { color:var(--fg); font-weight:700; }
-#wsp-ed .wi-status { margin-left:auto; font:11px/1.4 var(--mono); color:var(--dim); background:none; border:0; padding:2px 6px; cursor:pointer; white-space:nowrap; }
+#wsp-ed .wi-status { margin-left:auto; font:11px/1.4 var(--mono); color:var(--dim); background:none; border:0; padding:2px 4px; cursor:pointer; white-space:nowrap; }
 #wsp-ed .wi-status:hover { color:var(--fg); }
 #wsp-ed .wi-smart-menu { position:absolute; z-index:6; left:calc(var(--wi-gutter-width) + 10px); top:8px; min-width:220px; display:flex; flex-direction:column; border:1px solid var(--line-2); border-radius:6px; box-shadow:0 6px 24px #0005; background:var(--bg-2); padding:4px; }
-#wsp-ed .wi-smart-menu button { text-align:left; border:0; background:none; color:var(--fg); font:12px/1.5 var(--sans); padding:5px 8px; border-radius:4px; cursor:pointer; }
+#wsp-ed .wi-smart-menu button { text-align:left; border:0; background:none; color:var(--fg); font:12px/1.5 var(--sans); padding:4px 4px; border-radius:4px; cursor:pointer; }
 #wsp-ed .wi-smart-menu button:hover:not(:disabled) { background:var(--acc-soft); }
 #wsp-ed .wi-smart-menu button:disabled { color:var(--dim); cursor:default; }
 #wsp-ed .wi-menu-wrap { position:relative; display:inline-flex; }
 #wsp-ed .wi-menu { position:absolute; z-index:7; top:calc(100% + 4px); left:0; min-width:190px; display:flex; flex-direction:column; border:1px solid var(--line-2); border-radius:6px; box-shadow:0 6px 24px #0005; background:var(--bg-2); padding:4px; }
 #wsp-ed .wi-menu[hidden] { display:none; }
-#wsp-ed .wi-menu button { text-align:left; border:0; background:none; color:var(--fg); font:12px/1.5 var(--sans); padding:5px 8px; border-radius:4px; cursor:pointer; }
+#wsp-ed .wi-menu button { text-align:left; border:0; background:none; color:var(--fg); font:12px/1.5 var(--sans); padding:4px 4px; border-radius:4px; cursor:pointer; }
 #wsp-ed .wi-menu button:hover, .wi-menu button:focus-visible { background:var(--acc-soft); }
 
 /* Editor context menu + refactor preview: Brutalist, flat, radius 0,
    monochrome with semantic color only in diffs, 44px touch targets. */
 .wi-ctx-menu { position:fixed; z-index:60; width:min(320px,92vw); max-height:80vh; overflow:auto; display:flex; flex-direction:column; border:1px solid var(--fg); border-radius:0; background:var(--bg-2); color:var(--fg); padding:0; }
-.wi-ctx-item { display:flex; align-items:center; gap:8px; width:100%; min-height:44px; text-align:left; border:0; border-bottom:1px solid var(--line-2); border-radius:0; background:none; color:var(--fg); font:13px/1.4 var(--sans); padding:8px 12px; cursor:pointer; }
+.wi-ctx-item { display:flex; align-items:center; gap:8px; width:100%; min-height:44px; text-align:left; border:0; border-bottom:1px solid var(--line-2); border-radius:0; background:none; color:var(--fg); font:13px/1.4 var(--sans); padding:4px 4px; cursor:pointer; }
 .wi-ctx-item:last-child { border-bottom:0; }
 .wi-ctx-item:hover:not(:disabled), .wi-ctx-item:focus-visible { background:var(--fg); color:var(--bg-2); outline:none; }
 .wi-ctx-item:disabled { color:var(--dim); cursor:default; }
@@ -139,17 +139,17 @@
 .wi-ctx-item:hover:not(:disabled) .wi-ctx-hint { color:inherit; }
 .wi-ctx-sub { display:flex; flex-direction:column; border-bottom:1px solid var(--line-2); background:var(--bg); }
 .wi-ctx-sub[hidden] { display:none; }
-.wi-ctx-sub .wi-ctx-item { padding-left:28px; }
+.wi-ctx-sub .wi-ctx-item { padding-left:4px; }
 .wi-ctx-preview { position:fixed; z-index:61; left:50%; top:50%; transform:translate(-50%,-50%); width:min(720px,94vw); max-height:86vh; display:flex; flex-direction:column; border:1px solid var(--fg); border-radius:0; background:var(--bg-2); color:var(--fg); }
-.wi-ctx-prev-h { display:flex; flex-direction:column; gap:2px; padding:10px 12px; border-bottom:1px solid var(--fg); }
+.wi-ctx-prev-h { display:flex; flex-direction:column; gap:2px; padding:4px 4px; border-bottom:1px solid var(--fg); }
 .wi-ctx-prec { color:var(--dim); font-size:11.5px; }
 .wi-ctx-prev-body { overflow:auto; }
-.wi-ctx-file-h { padding:6px 12px; font:12px var(--mono); border-bottom:1px solid var(--line-2); background:var(--bg); position:sticky; top:0; }
+.wi-ctx-file-h { padding:4px 4px; font:12px var(--mono); border-bottom:1px solid var(--line-2); background:var(--bg); position:sticky; top:0; }
 .wi-ctx-diffwrap { padding:4px 0; }
-.wi-ctx-diff { font:12px/1.5 var(--mono); white-space:pre-wrap; word-break:break-all; padding:0 12px; color:var(--dim); }
+.wi-ctx-diff { font:12px/1.5 var(--mono); white-space:pre-wrap; word-break:break-all; padding:0 4px; color:var(--dim); }
 .wi-ctx-diff.add { color:var(--ok, #2ea043); }
 .wi-ctx-diff.del { color:var(--bad, #e5534b); }
-.wi-ctx-prev-acts { display:flex; gap:8px; justify-content:flex-end; padding:10px 12px; border-top:1px solid var(--fg); }
+.wi-ctx-prev-acts { display:flex; gap:8px; justify-content:flex-end; padding:4px 4px; border-top:1px solid var(--fg); }
 .wi-ctx-prev-acts .btn { min-height:44px; border-radius:0; }
 /* Long-press suppression window (ui/editor-ctx-menu.js): only while a
    touch hold is arming the context menu — native selection handles and
@@ -160,7 +160,7 @@ textarea.wi-ctx-pressing { -webkit-user-select:none; user-select:none; -webkit-t
    visible, command bar replaces the button row. */
 #wsp-ed .wi-caret-line { background:color-mix(in srgb, var(--acc) 22%, transparent); box-shadow:inset 3px 0 0 var(--acc); }
 #wsp-ed textarea.wi-ed::selection { background:color-mix(in srgb, var(--acc) 45%, transparent); }
-.wsp-clibar { flex:none; display:flex; align-items:center; gap:8px; padding:6px 10px; border-top:1px solid var(--line-2); background:#0a0b0d; font:12px/1.4 var(--mono); }
+.wsp-clibar { flex:none; display:flex; align-items:center; gap:8px; padding:4px 4px; border-top:1px solid var(--line-2); background:#0a0b0d; font:12px/1.4 var(--mono); }
 .wsp-clibar .cli-prompt { color:var(--acc); font-weight:700; }
 .wsp-clibar input { flex:1; min-width:0; background:transparent; border:0; outline:none; color:var(--fg); font:12px/1.4 var(--mono); caret-color:var(--acc); }
 .wsp-clibar .cli-out { color:var(--dim); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:40%; }
