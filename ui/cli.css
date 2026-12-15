@@ -229,3 +229,4 @@ textarea { resize:vertical; }
 #wsp svg { width:14px; height:14px; }
 button { box-sizing:border-box !important; }
 #wsp button { border-width:1px !important; }
+button, select, input { height:28px; font-size:12px; vertical-align:middle; }
