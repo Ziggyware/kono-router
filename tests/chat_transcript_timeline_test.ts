@@ -205,7 +205,7 @@ Deno.test("timeline: aria-expanded syncs with data-state and user-open survives 
   assert(api.tlIsOpen(m, "work:1", false) === true, "tlIsOpen reads m._m");
   html = api.timelineHtml(m, 0, prefs);
   assert(html.includes('data-tl-key="work:1" data-state="open" aria-expanded="true"'), "user-open survives repaint");
-  assert(html.includes('data-tl-key="call:c1" data-state="closed" aria-expanded="false"'), "untouched entry stays closed");
+  assert(html.includes('data-tl-key="call:c1" data-state="open" aria-expanded="true"'), "first tool call starts expanded");
   api.tlSetOpen(m, "work:1", false);
   html = api.timelineHtml(m, 0, prefs);
   assert(html.includes('data-tl-key="work:1" data-state="closed"'), "manual close sticks");
@@ -315,7 +315,7 @@ Deno.test("timeline edit rows: fs_patch real server diff, counts recount from re
   assert(stripTags(html).includes("Edit a.ts +3 −2 ×1"), `edit label with recounted stats: ${stripTags(html).slice(0, 400)}`);
   assert(html.includes('<div class="tl-diff">'), "diff panel present");
   assert(html.includes("Copy patch"), "copy patch button");
-  assert(html.indexOf("tl-diff") < html.indexOf("PARAMETERS"), "diff panel first, then parameters");
+  assert(html.indexOf("tl-diff") < html.indexOf("parameters"), "diff panel first, then parameters");
   const registry = new Map<string, string>();
   api.timelineHtml(m, 0, { communicationLog: true, toolOutputChars: 4000 }, registry);
   eq(registry.get("c1:diff"), diff, "diff copy is raw");
@@ -650,7 +650,7 @@ Deno.test("timeline grouping: literal 20-phase turn — 6 rounds become 6 chrono
   assert(!html.includes("Ran commands"), "no Ran commands label");
   assert(!html.includes("round 1") && !html.includes("round 6"), "no round numbers");
   assert(html.includes("app_debug (ls)"), "round 1 descriptor names command");
-  eq((html.match(/fs_read \([a-e]\.ts\)/g) ?? []).length, 10, "five fs_read descriptors, block + call row each");
+  eq((html.match(/fs_read \([a-e]\.ts\)/g) ?? []).length, 5, "five fs_read call rows (block header is thinking)");
   assert(html.includes("app_debug") && html.includes("fs_read"), "per-round work blocks name their tools");
 });
 
@@ -902,6 +902,7 @@ async function loadStreamApi(conv: { messages: unknown[] }, prefs: Record<string
     bundle.slice(diffStart, diffEnd),
     bundle.slice(tlStart, tlEnd),
     bundle.slice(paintStart, paintEnd),
+    "function paintTextView() {}",
   ].join("\n");
   const fn = new Function("conv", "document", "$", "$$", "esc", "ms", "f", "kfmt", "textOf", "preferences", "performance", "highlightCode", "renderMd", "chatActivityText", "copyText",
     `${combined}; return { paint, paintTimeline, groupTimelineEntries, timelineHtml, tlHandleClick, toolRowsFor, tlIsOpen, tlSetOpen, tlCopyRawFor };`);
@@ -993,7 +994,7 @@ Deno.test("streaming: text tokens and partial tool args appear mid-stream; statu
   const outPre = callBtn3.closest(".tl-call")!.querySelector('[data-tl-panel="stdout"] pre') as MiniEl;
   assert(outPre.textContent.includes("file text"), "result visible on finish");
   const workBtn = article.querySelector('[data-tl-key="work:1"]') as MiniEl;
-  assert(workBtn.textContent.includes("fs_read"), "work block names its tool");
+  assert(workBtn.textContent.includes("thinking"), "block header is thinking; tool named in its call row");
 });
 
 Deno.test("streaming: expanding a row mid-stream survives 5+ frames with content updated", async () => {

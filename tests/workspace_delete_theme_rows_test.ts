@@ -34,7 +34,7 @@ Deno.test("fs_delete removes the file (UI wsExec path)", async () => {
 Deno.test("delete UI wiring: no silent failure paths", async () => {
   const analyze = await read("ui/workspace-analyze.js");
   const del = analyze.slice(analyze.indexOf("function wspDelete"));
-  assert(del.includes('wsExec("fs_delete"'), "wspDelete must use wsExec fs_delete");
+  assert(del.includes("wsExecMany(files.map") && del.includes('"fs_delete"'), "wspDelete must batch fs_delete via wsExecMany");
   assert(!del.slice(0, 900).includes('req("/v1/tools/execute"'), "raw batched req must be gone");
   assert(del.includes("nothing to delete"), "empty file set must toast, not return silently");
   assert(del.includes("deleted ${path}"), "success must toast");

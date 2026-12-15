@@ -22,8 +22,8 @@
       cell("ERRORS", errs, errs ? "ib-err" : "") +
       cell("HEADROOM", `${512 - mem}MB`);
   }
-  async function refresh() { try { h = await (await fetch("/health?lite=1")).json(); } catch { /* keep */ } paint(); }
+  async function refresh() { try { h = (await globalThis.konoHealth()) ?? h; } catch { /* keep */ } paint(); }
   setInterval(paint, 3000);
-  setInterval(refresh, 20000);
+  setInterval(() => { if (!document.hidden) refresh(); }, 20000);
   refresh();
 })();

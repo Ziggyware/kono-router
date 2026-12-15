@@ -7,14 +7,14 @@
   let healthFails = 0;
   async function health() {
     try {
-      const h = await (await fetch("/health?lite=1")).json();
+      const h = await globalThis.konoHealth(); if (!h) return;
       healthFails = 0;
       const mem = h?.memory?.memory_mb ?? h?.memory_mb ?? 0;
       dot.style.background = mem > 400 ? "#f85149" : mem > 300 ? "#ffa657" : "#7ee787";
       dot.title = `${mem}MB · ${h?.coverage?.configured_endpoints ?? "?"} endpoints`;
     } catch { if (++healthFails >= 3) dot.style.background = "#f85149"; }
   }
-  setInterval(health, 20000); health();
+  setInterval(() => { if (!document.hidden) health(); }, 20000); health();
   setInterval(() => {
     document.querySelectorAll("#thread .msg:not([data-meta])").forEach((m) => {
       m.dataset.meta = "1";

@@ -163,9 +163,9 @@ function editorCtxAttach(ed, path) {
     } catch (e) {
       // Roll back files already written; the open buffer was not touched
       // unless every server write succeeded.
-      for (const w of written.reverse()) {
-        try { await wsExec("fs_write", { path: w.path, content: w.before, ...(w.sha ? { expect_sha256: w.sha } : {}) }); } catch { /* report below */ }
-      }
+      try {
+        await wsExecMany(written.reverse().map((w) => ({ name: "fs_write", args: { path: w.path, content: w.before, ...(w.sha ? { expect_sha256: w.sha } : {}) } })), { settled: true });
+      } catch { /* report below */ }
       toast(`apply failed, rolled back ${written.length} file(s): ${e.message}`, true);
     }
   }

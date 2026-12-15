@@ -83,6 +83,8 @@ function tlIndexNode(root, key, entry) {
   node.labelEl = node.btn ? node.btn.querySelector(".tl-lbl") : null;
   node.durEl = node.btn ? node.btn.querySelector(".tl-dur") : null;
   node.proseEl = node.body ? node.body.querySelector("[data-tl-prose]") : null;
+  node.groupBtn = node.body ? node.body.querySelector(".tl-toolcalls-btn") : null;
+  node.groupBody = node.body ? node.body.querySelector(".tl-toolcalls-body") : null;
   node.thinkingEl = node.body ? node.body.querySelector(".tl-round-thinking") : null;
   const thinkingPanelRoot = node.thinkingEl?.children?.[0];
   node.thinkingPanel = thinkingPanelRoot ? tlIndexPanel(thinkingPanelRoot) : null;
@@ -110,9 +112,9 @@ function tlCreateEntryNode(entry, m, ctx, isLast) {
   const root = tlCreateNodeFromHtml(tlEntryHtml(entry, m, ctx, isLast));
   return tlIndexNode(root, tlEntryKey(entry), entry);
 }
-function tlCreateCallNode(row, m, ctx) {
+function tlCreateCallNode(row, m, ctx, isFirst = false) {
   const info = tlEditInfoForRow(row);
-  const root = tlCreateNodeFromHtml(tlCallHtml(row, m, ctx, info));
+  const root = tlCreateNodeFromHtml(tlCallHtml(row, m, ctx, info, isFirst));
   const node = tlIndexCall(root, `call:${row.key}`);
   node.diffText = info && info.diff ? info.diff : null;
   return node;
@@ -148,16 +150,21 @@ function tlUpdateWorkThinking(node, entry, ctx) {
     node.thinkingEl = wrap;
   }
   if (!node.thinkingPanel) {
-    const root = tlCreateNodeFromHtml(tlPanelHtml("thinking", data));
+    const root = tlCreateNodeFromHtml(tlPanelHtml("thinking", data, true));
     if (!root) return;
     node.thinkingEl.appendChild(root);
     node.thinkingPanel = tlIndexPanel(root);
+    if (node.thinkingPanel.preEl) node.thinkingPanel.preEl.scrollTop = node.thinkingPanel.preEl.scrollHeight;
     if (data.copyKey && data.raw != null) ctx.registry?.set(data.copyKey, data.raw);
     return;
   }
   const panel = node.thinkingPanel;
   if (panel.titleEl && panel.titleEl.textContent !== data.title) panel.titleEl.textContent = data.title;
-  if (panel.preEl && panel.preEl.textContent !== data.text) panel.preEl.textContent = data.text;
+  if (panel.preEl && panel.preEl.textContent !== data.text) {
+    panel.preEl.textContent = data.text;
+    // 6-line thinking view follows the stream to the bottom.
+    panel.preEl.scrollTop = panel.preEl.scrollHeight;
+  }
   tlUpdateCopyButton(panel, data);
 }
 function tlUpdateInterim(node, entry, ctx) {
@@ -201,7 +208,7 @@ function tlUpdateCopyButton(panel, data) {
   }
   if (btn.getAttribute("data-tl-copy") !== data.copyKey) btn.setAttribute("data-tl-copy", data.copyKey);
 }
-const TL_PANEL_ORDER = ["thinking", "detail", "command", "stdout", "error"];
+const TL_PANEL_ORDER = ["thinking", "detail", "command", "stdout", "error", "stdwarn"];
 function tlUpdatePanel(node, kind, data, ctx) {
   let panel = node.panels?.[kind];
   if (!data) {
@@ -210,7 +217,7 @@ function tlUpdatePanel(node, kind, data, ctx) {
     return;
   }
   if (!panel) {
-    const root = tlCreateNodeFromHtml(tlPanelHtml(kind, data));
+    const root = tlCreateNodeFromHtml(tlPanelHtml(kind, data, kind !== "detail"));
     if (!root) return;
     // Insert in canonical panel order relative to the panels present.
     const later = TL_PANEL_ORDER.slice(TL_PANEL_ORDER.indexOf(kind) + 1);
@@ -258,7 +265,7 @@ function tlUpdateCallDiff(node, row, info, ctx) {
   else body.insertBefore(el, body.firstElementChild);
   node.diffText = info.diff;
 }
-function tlUpdateCall(node, row, m, ctx) {
+function tlUpdateCall(node, row, m, ctx, isFirst = false) {
   const info = tlEditInfoForRow(row);
   const labelHtml = tlCallLabelHtml(row, info, ctx);
   if (node.labelEl && node.labelEl.innerHTML !== labelHtml) node.labelEl.innerHTML = labelHtml;
@@ -297,6 +304,7 @@ function tlUpdateCall(node, row, m, ctx) {
   tlUpdatePanel(node, "command", tlCommandPanelData(row, ctx, streaming), ctx);
   tlUpdatePanel(node, "stdout", tlStdoutPanelData(row, ctx), ctx);
   tlUpdatePanel(node, "error", tlErrorPanelData(row), ctx);
+  tlUpdatePanel(node, "stdwarn", tlWarnPanelData(row), ctx);
   // Exact-ms meta line + honest legacy note, kept in sync in place.
   for (const [attr, text] of [["data-tl-meta", tlCallMetaText(row)], ["data-tl-missing", typeof toolMissingNote === "function" ? toolMissingNote(row) : ""]]) {
     let line = node.body.querySelector(`[${attr}]`);
@@ -311,7 +319,7 @@ function tlUpdateCall(node, row, m, ctx) {
       if (line.textContent !== text) line.textContent = text;
     } else if (line) line.remove();
   }
-  tlApplyOpen(node, m, node.key, row.pending === true);
+  tlApplyOpen(node, m, node.key, isFirst || row.pending === true);
 }
 /** Fallback in-place updates when the feature slices are absent: label
  *  textContent and per-line textContent only — the node is never rebuilt,
@@ -390,32 +398,47 @@ function tlUpdateEntry(node, entry, m, ctx, isLast) {
     tlApplyOpen(node, m, node.key, ctx.live && isLast);
     return;
   }
-  // Work: the label names the tools (or the count when names are unknown),
-  // the duration is whole seconds only. No badge, no tool list, no round.
+  // Thinking block: header says "thinking"; tool calls live in their
+  // own expanded group under the thinking text.
   const rows = entry.rows ?? [];
-  const label = tlWorkLabel(rows, ctx);
-  const labelHtml = rows.length === 1 ? tlLabelHtml(label, rows[0], ctx) : esc(label);
-  if (node.labelEl && node.labelEl.innerHTML !== labelHtml) node.labelEl.innerHTML = labelHtml;
+  if (node.labelEl && node.labelEl.textContent !== "thinking") node.labelEl.textContent = "thinking";
   const totalMs = rows.reduce((s, r) => s + (Number.isFinite(r.ms) && r.ms > 0 ? r.ms : 0), 0);
   const durText = tlSeconds(totalMs);
   if (node.durEl && node.durEl.textContent !== durText) node.durEl.textContent = durText;
   if (node.btn) node.btn.classList.toggle("tl-running", ctx.live && rows.some((r) => r.running || r.pending));
   tlUpdateWorkThinking(node, entry, ctx);
   tlUpdateInterim(node, entry, ctx);
+  // Tool-calls group: created when the first call lands, starts
+  // expanded, reader toggle (tlOpen/_tlUser) preserved.
+  if (rows.length && !node.groupBody) {
+    const groupKey = `toolcalls:${entry.round ?? "turn"}`;
+    const groupOpen = tlIsOpen(m, groupKey, true);
+    const group = tlCreateNodeFromHtml(`<div class="tl-toolcalls"><button type="button" class="tl-row-btn tl-toolcalls-btn kono-collapse-btn" data-tl-key="${esc(groupKey)}" data-state="${groupOpen ? "open" : "closed"}" aria-expanded="${groupOpen}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-lbl">tool calls</span><span class="tl-dur">${rows.length}</span></button><div class="tl-body tl-toolcalls-body kono-collapse-body"${groupOpen ? "" : " hidden"}></div></div>`);
+    if (group) {
+      node.body.appendChild(group);
+      node.groupBtn = group.querySelector(".tl-toolcalls-btn");
+      node.groupBody = group.querySelector(".tl-toolcalls-body");
+    }
+  }
+  if (node.groupBtn) {
+    const countEl = node.groupBtn.querySelector(".tl-dur");
+    if (countEl && countEl.textContent !== String(rows.length)) countEl.textContent = String(rows.length);
+    tlApplyOpen({ btn: node.groupBtn, body: node.groupBody }, m, node.groupBtn.getAttribute("data-tl-key"), true);
+  }
   const seenCalls = new Set();
   rows.forEach((row, idx) => {
     const callKey = `call:${row.key}`;
     seenCalls.add(callKey);
     let callNode = node.calls.get(callKey);
     if (!callNode) {
-      callNode = tlCreateCallNode(row, m, ctx);
+      callNode = tlCreateCallNode(row, m, ctx, idx === 0);
       node.calls.set(callKey, callNode);
     } else {
-      tlUpdateCall(callNode, row, m, ctx);
+      tlUpdateCall(callNode, row, m, ctx, idx === 0);
     }
-    const offset = (node.thinkingEl ? 1 : 0) + (node.proseEl ? 1 : 0);
-    const at = node.body.children[idx + offset];
-    if (at !== callNode.root) node.body.insertBefore(callNode.root, at ?? null);
+    const host = node.groupBody ?? node.body;
+    const at = host.children[idx];
+    if (at !== callNode.root) host.insertBefore(callNode.root, at ?? null);
   });
   for (const [callKey, callNode] of [...node.calls]) {
     if (!seenCalls.has(callKey)) { callNode.root.remove(); node.calls.delete(callKey); }

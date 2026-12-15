@@ -171,6 +171,7 @@ async function konoResumeFetch(opts) {
     // Health gate: after a host restart, do not spend a resume attempt
     // until lite health answers — poll within the remaining window.
     if ((cause === "host-restart" || cause === "rate-limit" || cause === "server") && healthProbe) {
+      let probeWaitMs = 5000; // health-gate backoff: 5s -> 30s cap
       while (!(await healthProbe().catch(() => false))) {
         // The gate is bounded by the same window (exclusion capped):
         // a host that never comes back parks, never loops forever.
@@ -181,7 +182,8 @@ async function konoResumeFetch(opts) {
           throw parkedErr;
         }
         // Host still down: polling does not burn the park window.
-        const probeWait = 5000;
+        const probeWait = probeWaitMs;
+        probeWaitMs = Math.min(30000, probeWaitMs * 2);
         onState?.({ state: "resuming", runId, attempt, nextInMs: probeWait, cause, diag: { ...diag, nextInMs: probeWait } });
         await wait(probeWait);
         exclude(probeWait);

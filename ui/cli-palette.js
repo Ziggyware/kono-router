@@ -34,7 +34,7 @@
   let tickerFails = 0;
   async function ticker() {
     try {
-      const h = await (await fetch("/health?lite=1")).json();
+      const h = await globalThis.konoHealth(); if (!h) return;
       tickerFails = 0;
       const mem = h.memory?.memory_mb ?? h.memory_mb;
       document.title = `[${mem}MB · ${h.coverage?.configured_endpoints ?? "?"}ep] konorouter`;
@@ -42,5 +42,5 @@
       link.href = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" fill="#050607"/><text x="2" y="13" font-family="monospace" font-size="12" fill="${color}">K</text></svg>`);
     } catch { if (++tickerFails >= 3) document.title = "[offline] konorouter"; }
   }
-  setInterval(ticker, 30000); ticker();
+  setInterval(() => { if (!document.hidden) ticker(); }, 30000); ticker();
 })();

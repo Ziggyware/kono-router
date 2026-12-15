@@ -8,12 +8,99 @@
 const wsDrawer = $("#workspace-drawer");
 let wsFiles = [], wsCur = null;
 
-async function wsExec(name, args) {
-  const d = await req("/v1/tools/execute", { method: "POST", admin: true, body: { name, arguments: args } });
-  const r = d.results?.[0] ?? {};
-  if (!r.ok) throw new Error(r.error || r.code || (name + " failed"));
-  return r.result;
+// Execute batching/coalescing: wsExec calls issued in the same tick
+// (parallel loops, simultaneous pollers) are grouped into ONE
+// POST /v1/tools/execute {calls:[...]} (server cap 16, stateful
+// calls ordered server-side, pure calls parallel). Identical
+// read-only calls in the same window dedupe to one. Long-poll /
+// wait tools never coalesce — they would hold the batch response.
+// Sequential awaited calls are unaffected (each flushes alone).
+const WS_EXEC_BATCH_MAX = 16;
+const WS_EXEC_DEDUPE = new Set(["fs_list", "fs_read", "ws_check"]);
+const WS_EXEC_DIRECT = new Set(["app_runner", "app_debug", "app_test"]);
+const wsExecStats = { calls: 0, requests: 0, deduped: 0, batched: 0 };
+globalThis.wsExecStats = wsExecStats;
+let wsExecQueue = [];
+let wsExecScheduled = false;
+async function wsExecFlush() {
+  wsExecScheduled = false;
+  const queue = wsExecQueue;
+  wsExecQueue = [];
+  for (let i = 0; i < queue.length; i += WS_EXEC_BATCH_MAX) {
+    const chunk = queue.slice(i, i + WS_EXEC_BATCH_MAX);
+    wsExecStats.requests++;
+    if (chunk.length > 1) wsExecStats.batched += chunk.length;
+    try {
+      const d = await req("/v1/tools/execute", {
+        method: "POST", admin: true,
+        body: chunk.length === 1
+          ? { name: chunk[0].name, arguments: chunk[0].args }
+          : { calls: chunk.map((c) => ({ name: c.name, arguments: c.args })) },
+      });
+      chunk.forEach((c, j) => {
+        const r = d.results?.[j] ?? {};
+        if (r.ok) c.resolve(r.result);
+        else c.reject(new Error(r.error || r.code || (c.name + " failed")));
+      });
+    } catch (e) {
+      for (const c of chunk) c.reject(e);
+    }
+  }
 }
+function wsExec(name, args) {
+  wsExecStats.calls++;
+  if (WS_EXEC_DIRECT.has(name)) {
+    wsExecStats.requests++;
+    return req("/v1/tools/execute", { method: "POST", admin: true, body: { name, arguments: args } })
+      .then((d) => {
+        const r = d.results?.[0] ?? {};
+        if (!r.ok) throw new Error(r.error || r.code || (name + " failed"));
+        return r.result;
+      });
+  }
+  if (WS_EXEC_DEDUPE.has(name)) {
+    const key = name + "\0" + JSON.stringify(args ?? {});
+    const hit = wsExecQueue.find((c) => c.dedupeKey === key);
+    if (hit) { wsExecStats.deduped++; return hit.promise; }
+    const entry = { name, args, dedupeKey: key };
+    entry.promise = new Promise((resolve, reject) => { entry.resolve = resolve; entry.reject = reject; });
+    wsExecQueue.push(entry);
+  } else {
+    const entry = { name, args };
+    entry.promise = new Promise((resolve, reject) => { entry.resolve = resolve; entry.reject = reject; });
+    wsExecQueue.push(entry);
+  }
+  if (!wsExecScheduled) { wsExecScheduled = true; queueMicrotask(wsExecFlush); }
+  return wsExecQueue[wsExecQueue.length - 1].promise;
+}
+/** Explicit batch for sequential loops: chunked at the server cap.
+ *  settled=false: resolves results[], throws first error (all calls
+ *  still attempted). settled=true: resolves {ok,result|error}[]. */
+async function wsExecMany(calls, { settled = false } = {}) {
+  const out = [];
+  for (let i = 0; i < calls.length; i += WS_EXEC_BATCH_MAX) {
+    const chunk = calls.slice(i, i + WS_EXEC_BATCH_MAX);
+    wsExecStats.calls += chunk.length;
+    wsExecStats.requests++;
+    if (chunk.length > 1) wsExecStats.batched += chunk.length;
+    const d = await req("/v1/tools/execute", {
+      method: "POST", admin: true,
+      body: { calls: chunk.map((c) => ({ name: c.name, arguments: c.args ?? c.arguments })) },
+    });
+    chunk.forEach((c, j) => {
+      const r = d.results?.[j] ?? {};
+      if (settled) out.push(r.ok ? { ok: true, result: r.result } : { ok: false, error: new Error(r.error || r.code || (c.name + " failed")) });
+      else if (r.ok) out.push(r.result);
+      else out.push(new Error(r.error || r.code || (c.name + " failed")));
+    });
+  }
+  if (!settled) {
+    const err = out.find((v) => v instanceof Error);
+    if (err) throw err;
+  }
+  return out;
+}
+globalThis.wsExecMany = wsExecMany;
 
 // ---- file & folder tree -----------------------------------------------------
 // The workspace is a project, not a bag of paths: render it as a tree

@@ -53,9 +53,9 @@
     ];
     top.textContent = "▸ " + fields[tick % fields.length] + "  ·  " + fields[(tick + 1) % fields.length];
   }
-  async function refresh() { try { h = await (await fetch("/health?lite=1")).json(); } catch { /* keep */ } paint(); }
+  async function refresh() { try { h = (await globalThis.konoHealth()) ?? h; } catch { /* keep */ } paint(); }
   setInterval(() => { tick++; paint(); }, 3000);
-  setInterval(refresh, 20000);
+  setInterval(() => { if (!document.hidden) refresh(); }, 20000);
   refresh();
 })();
 // Density layer 2: rotating rail pages + bottom strip + data backdrop.
@@ -77,7 +77,7 @@
   document.body.append(el);
   setInterval(async () => {
     let h = null;
-    try { h = await (await fetch("/health?lite=1")).json(); } catch { /* keep */ }
+    try { h = (await globalThis.konoHealth()) ?? h; } catch { /* keep */ }
     const mem = h?.memory?.memory_mb ?? h?.memory_mb ?? 0;
     const chain = [...document.querySelectorAll("#thread .sr-row")].slice(-6)
       .map((n) => (n.textContent || "").trim().slice(0, 34)).join(" → ");

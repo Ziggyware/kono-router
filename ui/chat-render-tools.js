@@ -53,6 +53,25 @@ function clipToolText(text, cap) {
   return s.length > limit ? { text: s.slice(0, limit), truncated: true } : { text: s, truncated: false };
 }
 
+/** stdout/stderr/stdwarn streams for a call, when the executed record or
+ *  its result JSON carries them separately. Plain results are stdout. */
+function _toolStreams(t, text) {
+  let parsed = null;
+  if (typeof text === "string" && text) { try { parsed = JSON.parse(text); } catch { parsed = null; } }
+  const str = (v) => typeof v === "string" && v ? v : null;
+  const warnText = (v) => {
+    if (typeof v === "string") return v || null;
+    if (!Array.isArray(v) || !v.length) return null;
+    const lines = v.map((w) => typeof w === "string" ? w : (w?.message ?? w?.text ?? JSON.stringify(w))).filter(Boolean);
+    return lines.length ? lines.join("\n") : null;
+  };
+  return {
+    stdout: str(t?.stdout) ?? str(parsed?.stdout),
+    stderr: str(t?.stderr) ?? str(parsed?.stderr),
+    stdwarn: warnText(t?.stdwarn ?? t?.warnings ?? t?.warning) ?? warnText(parsed?.stdwarn ?? parsed?.warnings ?? parsed?.warning),
+  };
+}
+
 /** Parsed server result JSON for a tool call: {diff, changed, created, path}. */
 function _toolServerInfo(text) {
   const empty = { serverDiff: "", serverChanged: null, serverCreated: false, serverPath: "" };
@@ -131,6 +150,7 @@ function toolRowsFor(m, i) {
       endedAt: t.ended_at ?? null,
       error,
       code: t.code,
+      ..._toolStreams(t, ansText ?? (typeof t.result === "string" ? t.result : "")),
       thinking: typeof t.thinking === "string" && t.thinking ? t.thinking : null,
       thinkingTruncated: Boolean(t.thinking_truncated),
       interim: t.assistant_content,
@@ -160,6 +180,7 @@ function toolRowsFor(m, i) {
       round: null,
       ms: null,
       error: undefined,
+      ..._toolStreams(t, known ?? ""),
       thinking: null,
       thinkingTruncated: false,
       ...info,

@@ -1,0 +1,104 @@
+// Streaming display spec: thinking shown in a 6-line auto-scrolling
+// view; tool calls under that thinking item in an expanded
+// "tool calls" group, first call expanded, sections
+// parameters/stdout/stderr (+stdwarn only with warnings); new
+// thinking collapses the previous thinking block + its tool calls.
+import { readUiBundle } from "./ui_src.ts";
+
+function assert(ok: unknown, message = "assertion failed"): asserts ok {
+  if (!ok) throw new Error(message);
+}
+
+async function loadApi(messages: unknown[]) {
+  const bundle = await readUiBundle("ui/chat-render.js");
+  const slice = (a: string, b: string) => bundle.slice(bundle.indexOf(a), bundle.indexOf(b, bundle.indexOf(a)));
+  const combined = [
+    slice("// ---- tool calls (nested under the response) ----", "// ---- end tool descriptors ----"),
+    slice("// ---- timeline diff ----", "// ---- end timeline diff ----"),
+    slice("// ---- transcript timeline ----", "// ---- end transcript timeline ----"),
+  ].join("\n");
+  const esc = (v: unknown) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const fn = new Function("conv", "esc", "ms", "textOf", "preferences", "highlightCode",
+    `${combined}; return { timelineHtml, toolRowsFor };`);
+  return fn({ messages }, esc, (n: number) => `${n}ms`, (c: unknown) => typeof c === "string" ? c : "",
+    { communicationLog: true, toolOutputChars: 4000 }, (t: string) => esc(t)) as {
+      timelineHtml: (m: unknown, i: number, p: Record<string, unknown>) => string;
+      toolRowsFor: (m: unknown, i: number) => Array<Record<string, any>>;
+    };
+}
+
+const ev = (label: string) => ({ seconds: 0, label });
+function turn(executed: Array<Record<string, any>>) {
+  const m: Record<string, any> = {
+    role: "assistant", content: "", tool_calls: [],
+    _m: {
+      live: true, executed,
+      communications: [
+        ev("Running tool round 1: fs_read"),
+        ev("Tool round 1 finished; waiting for model"),
+        ev("Running tool round 2: fs_write"),
+      ],
+    },
+  };
+  return m;
+}
+
+Deno.test("stream display: new thinking collapses previous block, latest expanded", async () => {
+  const m = turn([
+    { id: "a", name: "fs_read", tool: "fs_read", round: 1, ok: true, arguments: "{}", result: "x", thinking: "first thought\nline2" },
+    { id: "b", name: "fs_write", tool: "fs_write", round: 2, ok: true, arguments: "{}", result: "y", thinking: "second thought" },
+    { id: "c", name: "fs_read", tool: "fs_read", round: 2, ok: false, error: "boom", arguments: "{}", result: JSON.stringify({ stdout: "out-text", stderr: "err-text", warnings: ["careful now"] }) },
+  ]);
+  const api = await loadApi([m]);
+  const html = api.timelineHtml(m, 0, { communicationLog: true, toolOutputChars: 4000 });
+  assert(html.includes('data-tl-key="work:1" data-state="closed" aria-expanded="false"'), "previous thinking collapsed");
+  assert(html.includes('data-tl-key="work:2" data-state="open" aria-expanded="true"'), "new thinking expanded");
+  assert(html.indexOf("second thought") < html.indexOf("tool calls", html.indexOf("second thought")), "tool calls under thinking");
+  assert(html.includes('data-tl-key="toolcalls:2" data-state="open" aria-expanded="true"'), "tool calls group starts expanded");
+  assert(html.includes('data-tl-key="call:b" data-state="open" aria-expanded="true"'), "first call expanded");
+  assert(html.includes('data-tl-key="call:c" data-state="closed" aria-expanded="false"'), "later call collapsed");
+  // thinking panel expanded, 6-line view class
+  assert(/data-tl-panel="thinking"><div class="tl-panel-bar"><button[^>]*aria-expanded="true"/.test(html), "thinking panel expanded");
+  assert(html.includes('class="tl-thinking-pre"'), "thinking pre carries 6-line class");
+  assert(!html.includes('class="tl-thinking-pre" hidden'), "thinking text visible");
+});
+
+Deno.test("stream display: parameters/stdout/stderr/stdwarn sections in order, expanded", async () => {
+  const m = turn([
+    { id: "b", name: "fs_write", tool: "fs_write", round: 2, ok: false, error: "boom", arguments: '{"path":"a.ts"}', result: JSON.stringify({ stdout: "out-text", stderr: "err-text", warnings: [{ message: "careful now" }] }), thinking: "t" },
+  ]);
+  const api = await loadApi([m]);
+  const rows = api.toolRowsFor(m, 0);
+  assert(rows[0].stdout === "out-text" && rows[0].stderr === "err-text" && rows[0].stdwarn === "careful now", "streams extracted");
+  const html = api.timelineHtml(m, 0, { communicationLog: true, toolOutputChars: 4000 });
+  const order = ["parameters", "stdout", "stderr", "stdwarn"].map((t) => html.indexOf(`>${t}<`));
+  assert(order.every((v) => v >= 0), `all sections present: ${order}`);
+  assert(order[0] < order[1] && order[1] < order[2] && order[2] < order[3], "section order");
+  for (const kind of ["command", "stdout", "error", "stdwarn"]) {
+    const re = new RegExp(`data-tl-panel="${kind}"><div class="tl-panel-bar"><button[^>]*aria-expanded="true"`);
+    assert(re.test(html), `${kind} section expanded`);
+  }
+  assert(html.includes("out-text") && html.includes("err-text") && html.includes("boom") && html.includes("careful now"), "stream contents shown");
+});
+
+Deno.test("stream display: no warnings means no stdwarn; stderr section still present", async () => {
+  const m = turn([
+    { id: "b", name: "fs_read", tool: "fs_read", round: 2, ok: true, arguments: "{}", result: "plain output", thinking: "t" },
+  ]);
+  const api = await loadApi([m]);
+  const html = api.timelineHtml(m, 0, { communicationLog: true, toolOutputChars: 4000 });
+  assert(!html.includes("stdwarn"), "stdwarn only with warnings");
+  assert(html.includes(">stderr<") && html.includes("No error output."), "stderr section present, empty stated");
+  assert(html.includes(">stdout<") && html.includes("plain output"), "plain result is stdout");
+});
+
+Deno.test("stream display: 6-line thinking CSS + live reasoning shown and auto-scrolled", async () => {
+  const css = await Deno.readTextFile(new URL("../ui/cli.css", import.meta.url));
+  assert(css.includes("max-height: calc(6 * 1.55em"), "thinking view capped at 6 lines");
+  assert(css.includes("tl-thinking-pre"), "thinking pre styled");
+  const render = await Deno.readTextFile(new URL("../ui/chat-render.js", import.meta.url));
+  assert(render.includes("rsSet(rs, k, live)"), "reasoning shown while live, collapses at end");
+  assert(render.includes("if (live || stick) rb.scrollTop = rb.scrollHeight"), "reasoning auto-scrolls to bottom");
+  const live = await Deno.readTextFile(new URL("../ui/chat-render-timeline-live.js", import.meta.url));
+  assert(live.includes("panel.preEl.scrollTop = panel.preEl.scrollHeight"), "round thinking auto-scrolls on new text");
+});

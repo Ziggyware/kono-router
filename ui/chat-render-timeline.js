@@ -197,38 +197,45 @@ function tlStdoutFor(row, cap) {
   if (row.pending) return { text: "Waiting for result…", truncated: false, fullLength: 0 };
   if (row.running) return { text: "Waiting for tool response…", truncated: false, fullLength: 0 };
   if (row.hidden || cap === 0) return { text: "Result hidden by output settings.", truncated: false, fullLength: 0 };
-  if (typeof row.response !== "string") return null;
-  if (row.response === "") return { text: "No output", truncated: false, fullLength: 0 };
-  const pretty = prettyToolText(row.response);
+  const source = typeof row.stdout === "string" && row.stdout ? row.stdout : row.response;
+  if (typeof source !== "string") return { text: "stdout not saved for this call.", truncated: false, fullLength: 0 };
+  if (source === "") return { text: "No output", truncated: false, fullLength: 0 };
+  const pretty = prettyToolText(source);
   const clip = clipToolText(pretty, cap);
   return { text: clip.text || "No output", truncated: clip.truncated || row.resultTruncated, fullLength: pretty.length };
 }
 function tlCommandPanelData(row, ctx, streaming) {
-  if (ctx.cap === 0) return { title: "PARAMETERS", text: "Parameters hidden by output settings.", copyKey: null, raw: null, partial: false };
-  if (row.request == null) return null; // legacy: not saved, no fake box
+  if (ctx.cap === 0) return { title: "parameters", text: "Parameters hidden by output settings.", copyKey: null, raw: null, partial: false };
+  if (row.request == null) return { title: "parameters", text: "parameters not saved for this call.", copyKey: null, raw: null, partial: false };
   const raw = typeof row.request === "string" ? row.request : prettyToolText(row.request);
   const pretty = prettyToolText(row.request);
   const clip = clipToolText(pretty, TOOL_ARG_CHARS);
-  const title = `PARAMETERS${streaming ? " · streaming" : ""}${clip.truncated ? " · truncated" : ""}`;
+  const title = `parameters${streaming ? " · streaming" : ""}${clip.truncated ? " · truncated" : ""}`;
   return { title, text: clip.text || "No parameters.", copyKey: raw ? `${row.key}:command` : null, raw, partial: streaming };
 }
 function tlStdoutPanelData(row, ctx) {
   const out = tlStdoutFor(row, ctx.cap);
-  if (!out) return null;
-  let title = "RESULT";
+  if (!out) return { title: "stdout", text: "stdout not saved for this call.", copyKey: null, raw: null };
+  let title = "stdout";
   if (out.truncated) title += " · truncated";
   if (out.truncated && !row.resultTruncated && out.fullLength > out.text.length) title += ` (${out.fullLength} chars)`;
-  const raw = typeof row.response === "string" && !row.hidden && ctx.cap !== 0 ? row.response : null;
+  const rawSource = typeof row.stdout === "string" && row.stdout ? row.stdout : row.response;
+  const raw = typeof rawSource === "string" && !row.hidden && ctx.cap !== 0 ? rawSource : null;
   return { title, text: out.text, copyKey: raw ? `${row.key}:stdout` : null, raw };
 }
 function tlThinkingPanelData(row, ctx) {
   if (!row.thinking || ctx.cap === 0) return null;
   const clip = clipToolText(row.thinking, Math.max(ctx.cap, TOOL_ARG_CHARS));
-  return { title: `THINKING${row.thinkingTruncated || clip.truncated ? " · truncated" : ""}`, text: clip.text, copyKey: `${row.key}:thinking`, raw: row.thinking, cls: "tl-thinking" };
+  return { title: `thinking${row.thinkingTruncated || clip.truncated ? " · truncated" : ""}`, text: clip.text, copyKey: `${row.key}:thinking`, raw: row.thinking, cls: "tl-thinking" };
 }
 function tlErrorPanelData(row) {
-  if (!row.error) return null;
-  return { title: "ERROR", text: String(row.error), copyKey: null, raw: null, cls: "tl-error" };
+  const text = [row.stderr, row.error].filter((v) => typeof v === "string" && v).join("\n");
+  return { title: "stderr", text: text || "No error output.", copyKey: null, raw: null, cls: text ? "tl-error" : "tl-stderr" };
+}
+function tlWarnPanelData(row) {
+  if (!row.warn && !row.warnings && !row.stdwarn) return null;
+  const text = String(row.stdwarn ?? row.warnings ?? row.warn);
+  return { title: "stdwarn", text, copyKey: null, raw: null, cls: "tl-warn" };
 }
 /** Exact duration + status line for the expanded call (row shows seconds). */
 function tlCallMetaText(row) {
@@ -238,21 +245,22 @@ function tlCallMetaText(row) {
   if (row.code) parts.push(row.code);
   return parts.join(" · ");
 }
-function tlPanelHtml(kind, data) {
-  // Collapsed by default: THINKING / PARAMETERS / RESULT are evidence,
-  // not the answer. The bar is the toggle; Copy rides inside the bar.
-  return `<div class="tl-panel${data.cls ? ` ${data.cls}` : ""}" data-tl-panel="${kind}"><div class="tl-panel-bar"><button type="button" class="tl-panel-btn" aria-expanded="false"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-panel-title">${esc(data.title)}</span></button>${data.copyKey ? `<button type="button" class="tl-panel-copy" data-tl-copy="${esc(data.copyKey)}">Copy</button>` : ""}</div><pre${data.partial ? ` class="tl-partial"` : ""} hidden>${esc(data.text)}</pre></div>`;
+function tlPanelHtml(kind, data, open = false) {
+  // thinking / parameters / stdout / stderr / stdwarn start expanded
+  // (user spec); other evidence panels start collapsed. Bar toggles.
+  const preCls = [data.partial ? "tl-partial" : "", kind === "thinking" ? "tl-thinking-pre" : ""].filter(Boolean).join(" ");
+  return `<div class="tl-panel${data.cls ? ` ${data.cls}` : ""}" data-tl-panel="${kind}"><div class="tl-panel-bar"><button type="button" class="tl-panel-btn" aria-expanded="${open}"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-panel-title">${esc(data.title)}</span></button>${data.copyKey ? `<button type="button" class="tl-panel-copy" data-tl-copy="${esc(data.copyKey)}">Copy</button>` : ""}</div><pre${preCls ? ` class="${preCls}"` : ""}${open ? "" : " hidden"}>${esc(data.text)}</pre></div>`;
 }
-function tlPanelHtmlFor(kind, data, ctx) {
+function tlPanelHtmlFor(kind, data, ctx, open = false) {
   if (!data) return "";
   if (data.copyKey && data.raw != null) ctx.registry?.set(data.copyKey, data.raw);
-  return tlPanelHtml(kind, data);
+  return tlPanelHtml(kind, data, open);
 }
 function tlCommandPanelHtml(row, ctx, streaming) {
-  return tlPanelHtmlFor("command", tlCommandPanelData(row, ctx, streaming), ctx);
+  return tlPanelHtmlFor("command", tlCommandPanelData(row, ctx, streaming), ctx, true);
 }
 function tlStdoutPanelHtml(row, ctx) {
-  return tlPanelHtmlFor("stdout", tlStdoutPanelData(row, ctx), ctx);
+  return tlPanelHtmlFor("stdout", tlStdoutPanelData(row, ctx), ctx, true);
 }
 function tlDiffPanelHtml(row, info, ctx) {
   const stats = tlDiffStats(info.diff);
@@ -261,10 +269,10 @@ function tlDiffPanelHtml(row, info, ctx) {
   const note = info.note ? `<div class="tl-thought-line">${esc(info.note)}</div>` : "";
   return `<div class="tl-diff">${bar}${note}${tlDiffHtml(info.diff, { gutter: info.gutter, truncated: info.truncated, key: row.key })}</div>`;
 }
-function tlCallHtml(row, m, ctx, info) {
+function tlCallHtml(row, m, ctx, info, isFirst = false) {
   info ??= tlEditInfoForRow(row);
   const key = `call:${row.key}`;
-  const open = tlIsOpen(m, key, row.pending === true);
+  const open = tlIsOpen(m, key, isFirst || row.pending === true);
   const mark = tlCallMark(row);
   const streaming = ctx.live && (row.running || row.pending);
   const refusal = tlRefusalFor(row);
@@ -280,7 +288,8 @@ function tlCallHtml(row, m, ctx, info) {
   if (typeof tlDetailPanelData === "function") parts.push(tlPanelHtmlFor("detail", tlDetailPanelData(row, ctx), ctx));
   parts.push(tlCommandPanelHtml(row, ctx, streaming));
   parts.push(tlStdoutPanelHtml(row, ctx));
-  parts.push(tlPanelHtmlFor("error", tlErrorPanelData(row), ctx));
+  parts.push(tlPanelHtmlFor("error", tlErrorPanelData(row), ctx, true));
+  parts.push(tlPanelHtmlFor("stdwarn", tlWarnPanelData(row), ctx, true));
   const missing = typeof toolMissingNote === "function" ? toolMissingNote(row) : "";
   if (missing) parts.push(`<div class="tl-thought-line" data-tl-missing>${esc(missing)}</div>`);
   return `<div class="tl-call${streaming ? " tl-running" : ""}"><button type="button" class="tl-call-btn kono-collapse-btn${streaming ? " tl-running" : ""}" data-tl-key="${esc(key)}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-lbl">${typeof tlCallLabelHtml === "function" ? tlCallLabelHtml(row, info, ctx) : esc(tlCallLabel(row, info, ctx))}</span><span${mark.cls ? ` class="${mark.cls}"` : ""}>${esc(mark.text)}</span><span class="tl-call-dur">${esc(tlCallDur(row))}</span></button>${blocked}<div class="tl-body kono-collapse-body"${open ? "" : " hidden"}>${parts.join("")}</div></div>`;
@@ -329,10 +338,12 @@ function tlEntryHtml(entry, m, ctx, isLast) {
     if (typeof questionEntryHtml === "function") return questionEntryHtml(entry.question, m, ctx);
     return tlQuestionFallbackHtml(entry, m, ctx, isLast);
   }
-  // Work: one block per round, at its chronological position. The round's
-  // thinking panel heads the body, then its calls. The label names the
-  // tools (or the count when names are unknown), whole-seconds duration
-  // only. No badge, no round number, no "tool".
+  // Work = one thinking block per round: thinking text first (shown,
+  // 6-line auto-scrolling view), then a "tool calls" group under it
+  // starting expanded with its first call expanded. Only the latest
+  // block starts expanded: when new thinking arrives the previous
+  // block (thinking + its tool calls) collapses via isLast, unless
+  // the reader toggled it themselves (tlOpen / _tlUser).
   const key = tlEntryKey(entry);
   const open = tlIsOpen(m, key, ctx.live && isLast);
   const rows = entry.rows ?? [];
@@ -340,12 +351,9 @@ function tlEntryHtml(entry, m, ctx, isLast) {
   const totalMs = rows.reduce((s, r) => s + (Number.isFinite(r.ms) && r.ms > 0 ? r.ms : 0), 0);
   const dur = tlSeconds(totalMs);
   const first = rows[0];
-  // The round's thinking block goes FIRST, above the tool calls it
-  // produced (the server attaches one round's reasoning to its first
-  // call row). Interim assistant prose follows, then the calls.
   let head = "";
   if (first?.thinking && ctx.cap !== 0) {
-    head += `<div class="tl-round-thinking">${tlPanelHtmlFor("thinking", tlThinkingPanelData(first, ctx), ctx)}</div>`;
+    head += `<div class="tl-round-thinking">${tlPanelHtmlFor("thinking", tlThinkingPanelData(first, ctx), ctx, true)}</div>`;
   }
   let prose = "";
   const interimDup = first?.interim && first?.thinking &&
@@ -354,7 +362,12 @@ function tlEntryHtml(entry, m, ctx, isLast) {
     const clip = clipToolText(first.interim, Math.max(ctx.cap, TOOL_ARG_CHARS));
     prose = `<div class="tl-thought-line" data-tl-prose>${esc(clip.text)}${clip.truncated || first.interimTruncated ? " · truncated" : ""}</div>`;
   }
-  return `<div class="tl-entry"><button type="button" class="tl-row-btn kono-collapse-btn${running ? " tl-running" : ""}" data-tl-key="${esc(key)}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-ico" aria-hidden="true"><svg aria-hidden="true"><use href="#i-terminal"/></svg></span><span class="tl-lbl">${rows.length === 1 && typeof tlLabelHtml === "function" ? tlLabelHtml(tlWorkLabel(rows, ctx), rows[0], ctx) : esc(tlWorkLabel(rows, ctx))}</span><span class="tl-dur">${esc(dur)}</span></button><div class="tl-body kono-collapse-body"${open ? "" : " hidden"}>${head}${prose}${rows.map((r) => tlCallHtml(r, m, ctx)).join("")}</div></div>`;
+  const groupKey = `toolcalls:${entry.round ?? "turn"}`;
+  const groupOpen = tlIsOpen(m, groupKey, true);
+  const group = rows.length
+    ? `<div class="tl-toolcalls"><button type="button" class="tl-row-btn tl-toolcalls-btn kono-collapse-btn" data-tl-key="${esc(groupKey)}" data-state="${groupOpen ? "open" : "closed"}" aria-expanded="${groupOpen}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-lbl">tool calls</span><span class="tl-dur">${rows.length}</span></button><div class="tl-body tl-toolcalls-body kono-collapse-body"${groupOpen ? "" : " hidden"}>${rows.map((r, idx) => tlCallHtml(r, m, ctx, undefined, idx === 0)).join("")}</div></div>`
+    : "";
+  return `<div class="tl-entry tl-think-block"><button type="button" class="tl-row-btn kono-collapse-btn${running ? " tl-running" : ""}" data-tl-key="${esc(key)}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-lbl">thinking</span><span class="tl-dur">${esc(dur)}</span></button><div class="tl-body kono-collapse-body"${open ? "" : " hidden"}>${head}${prose}${group}</div></div>`;
 }
 /** Full card as an HTML string, for tests only: live rendering never calls
  *  this — paintTimeline builds keyed nodes via tlEntryHtml and reconciles

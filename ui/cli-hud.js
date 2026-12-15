@@ -44,7 +44,7 @@
   }
   async function refresh() {
     try {
-      health = await (await fetch("/health?lite=1")).json();
+      health = await globalThis.konoHealth(); if (!health) { paint(); return; }
       const mem = health.memory?.memory_mb ?? health.memory_mb;
       if (Number.isFinite(mem)) { memHist.push(mem); if (memHist.length > 48) memHist.shift(); }
       lastAt = Date.now();
@@ -56,6 +56,6 @@
   bar.addEventListener("click", () => { idx++; paint(); });
   bar.addEventListener("dblclick", () => { zoomed = !zoomed; bar.classList.toggle("hud-zoom", zoomed); paused = zoomed; });
   setInterval(() => { if (!paused && !document.hidden) { idx++; paint(); } }, 4000);
-  setInterval(refresh, 30000);
+  setInterval(() => { if (!document.hidden) refresh(); }, 30000);
   refresh();
 })();

@@ -341,9 +341,9 @@ function wspDelete(path) {
   if (!files.length) { toast(`nothing to delete at ${path} — refreshing file list`, true); wsRefresh(true); return; }
   confirmDialog(`Delete ${path}${files.length > 1 ? ` (${files.length} files)` : ""}? This cannot be undone.`, async () => {
     try {
-      // Same wsExec path as save/rename (single-call execute + error unwrap);
-      // the old raw batched req() silently diverged from that contract.
-      for (const f of files) await wsExec("fs_delete", { path: f.path });
+      // One batched execute (chunked at server cap 16), same error
+      // unwrap as wsExec; all deletes attempted, first error reported.
+      await wsExecMany(files.map((f) => ({ name: "fs_delete", args: { path: f.path } })));
       for (const f of files) wsp.cache.delete(f.path);
       if (wsp.editing && files.some((f) => f.path === wsp.editing)) { wsp.editing = null; wsp.dirty = false; wsp.buffer = null; }
       if (wsp.entry && files.some((f) => f.path === wsp.entry)) wsp.entry = "";

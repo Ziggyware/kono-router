@@ -111,12 +111,9 @@ async function kitHarvestReply() {
   const blocks = wspHarvestBlocks(kitLastAssistantText());
   if (!blocks.length) { toast("no code blocks in the latest reply", true); return; }
   try {
-    const written = [];
-    for (const b of blocks) {
-      const path = uniqueWsPath(b.path);
-      await wsExec("fs_write", { path, content: b.content });
-      written.push(path);
-    }
+    const paths = blocks.map((b) => uniqueWsPath(b.path));
+    await wsExecMany(blocks.map((b, i) => ({ name: "fs_write", args: { path: paths[i], content: b.content } })));
+    const written = paths;
     await wsRefresh(true);
     wsp.recent = [...written.reverse(), ...(wsp.recent || [])].slice(0, 8);
     toast(`saved ${written.length} file${written.length > 1 ? "s" : ""} from the reply`);

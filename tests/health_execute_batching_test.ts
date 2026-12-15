@@ -1,0 +1,138 @@
+// Health polling dedupe/cache/backoff/hidden + execute batching.
+// Before: 7 health pollers (5s/20s/20s/20s/30s/30s/60s) ≈ 20 req/min;
+// wsExec loops = 1 POST per call. After: ≤3 health req/min total;
+// same-tick wsExec coalesce into {calls} batches (cap 16).
+function assert(ok: unknown, message = "assertion failed"): asserts ok {
+  if (!ok) throw new Error(message);
+}
+const eq = (a: unknown, b: unknown, m = "") => assert(a === b, `${m} expected ${b}, got ${a}`);
+
+async function loadHealth() {
+  const src = await Deno.readTextFile(new URL("../ui/health-client.js", import.meta.url));
+  return new Function(`${src}; return konoHealthClient;`)() as (
+    fetchFn: (url: string) => Promise<unknown>,
+    nowFn: () => number,
+    isHiddenFn: () => boolean,
+  ) => ((opts?: { maxAgeMs?: number; force?: boolean }) => Promise<any>) & { state: () => any };
+}
+
+Deno.test("health: concurrent + repeat pollers share one lite request per TTL", async () => {
+  const make = await loadHealth();
+  let t = 0, fetches = 0;
+  const urls: string[] = [];
+  const health = make(async (url: string) => {
+    fetches++; urls.push(url);
+    return { ok: true, json: async () => ({ memory_mb: 100 }) };
+  }, () => t, () => false);
+  // 7 pollers firing together (the old operator/rails/infobar/meta/
+  // hud/palette/boot set) -> 1 request, not 7.
+  const all = await Promise.all(Array.from({ length: 7 }, () => health()));
+  eq(fetches, 1, "concurrent dedupe");
+  assert(all.every((h) => h.memory_mb === 100), "all callers get payload");
+  assert(urls.every((u) => u === "/health?lite=1"), "lite only");
+  // Pollers keep firing inside the 20s TTL -> still 1.
+  t = 5000; await health();
+  t = 19000; await health();
+  eq(fetches, 1, "cache within TTL");
+  t = 21000; await health();
+  eq(fetches, 2, "refetch after TTL (<=3/min ceiling)");
+});
+
+Deno.test("health: hidden tab fetches nothing; force still probes", async () => {
+  const make = await loadHealth();
+  let t = 0, fetches = 0, hidden = false;
+  const health = make(async () => { fetches++; return { ok: true, json: async () => ({ n: fetches }) }; }, () => t, () => hidden);
+  eq((await health()).n, 1);
+  hidden = true; t = 60000;
+  eq((await health()).n, 1, "hidden returns cache, no fetch");
+  eq(fetches, 1);
+  eq((await health({ force: true })).n, 2, "force probes even hidden");
+});
+
+Deno.test("health: failures back off exponentially, cache served meanwhile", async () => {
+  const make = await loadHealth();
+  let t = 0, fetches = 0, fail = false;
+  const health = make(async () => {
+    fetches++;
+    if (fail) throw new Error("down");
+    return { ok: true, json: async () => ({ ok: true }) };
+  }, () => t, () => false);
+  await health();
+  fail = true; t = 21000;
+  await health(); // fetch fails, stale cache returned
+  eq(fetches, 2);
+  t = 23000; await health();
+  eq(fetches, 2, "backoff window: no fetch");
+  t = 27000; await health(); // 5s backoff elapsed -> retry, fails
+  eq(fetches, 3);
+  t = 32000; await health();
+  eq(fetches, 3, "second backoff is 10s");
+  assert(health.state().failures === 2, "failure count tracked");
+});
+
+async function loadWsExec() {
+  const src = await Deno.readTextFile(new URL("../ui/workspace.js", import.meta.url));
+  const start = src.indexOf("// Execute batching/coalescing");
+  const end = src.indexOf("// ---- file & folder tree");
+  assert(start > 0 && end > start, "wsExec slice present");
+  const requests: Array<Record<string, any>> = [];
+  const req = async (_path: string, opts: Record<string, any>) => {
+    requests.push(opts.body);
+    const calls = opts.body.calls ?? [{ name: opts.body.name, arguments: opts.body.arguments }];
+    return {
+      results: calls.map((c: any) => c.arguments?.path === "bad"
+        ? { ok: false, error: "nope", code: "X" }
+        : { ok: true, result: { name: c.name, path: c.arguments?.path ?? null, sha256: "s" } }),
+    };
+  };
+  const fn = new Function("req", `${src.slice(start, end)}; return { wsExec, wsExecMany, wsExecStats };`);
+  return { ...fn(req), requests };
+}
+
+Deno.test("execute: 32 same-tick wsExec coalesce to 2 requests (was 32)", async () => {
+  const { wsExec, wsExecStats, requests } = await loadWsExec();
+  const out = await Promise.all(Array.from({ length: 32 }, (_, i) => wsExec("fs_write", { path: `f${i}` })));
+  eq(out.length, 32);
+  eq(requests.length, 2, "chunked at server cap 16");
+  eq(requests[0].calls.length, 16);
+  eq(wsExecStats.calls, 32);
+  eq(wsExecStats.requests, 2);
+});
+
+Deno.test("execute: identical reads dedupe; single call keeps single shape; errors per call", async () => {
+  const { wsExec, wsExecStats, requests } = await loadWsExec();
+  const [a, b] = await Promise.all([wsExec("fs_list", { limit: 1000 }), wsExec("fs_list", { limit: 1000 })]);
+  eq(a, b, "deduped callers share result");
+  eq(requests.length, 1, "one request for two identical reads");
+  eq(wsExecStats.deduped, 1);
+  await wsExec("fs_read", { path: "x" });
+  eq(requests[1].name, "fs_read", "lone call uses single-call body");
+  const settled = await Promise.allSettled([wsExec("fs_write", { path: "good" }), wsExec("fs_write", { path: "bad" })]);
+  eq(settled[0].status, "fulfilled");
+  eq(settled[1].status, "rejected", "error lands on its own call only");
+});
+
+Deno.test("execute: wsExecMany batches sequential loops, settled mode", async () => {
+  const { wsExecMany, requests } = await loadWsExec();
+  // Delete-20-files loop: was 20 POSTs, now 2.
+  const out = await wsExecMany(Array.from({ length: 20 }, (_, i) => ({ name: "fs_delete", args: { path: `f${i}` } })));
+  eq(out.length, 20);
+  eq(requests.length, 2);
+  const settled = await wsExecMany(
+    [{ name: "fs_write", args: { path: "a" } }, { name: "fs_write", args: { path: "bad" } }],
+    { settled: true },
+  );
+  eq(settled[0].ok, true);
+  eq(settled[1].ok, false);
+});
+
+Deno.test("health/execute: no direct health fetches remain in ui pollers", async () => {
+  for (const f of ["cli-hud.js", "cli-rails.js", "cli-infobar.js", "cli-meta.js", "cli-palette.js"]) {
+    const src = await Deno.readTextFile(new URL(`../ui/${f}`, import.meta.url));
+    assert(!src.includes('fetch("/health'), `${f} must use shared konoHealth`);
+    assert(src.includes("konoHealth"), `${f} uses shared client`);
+    assert(src.includes("document.hidden"), `${f} pauses when hidden`);
+  }
+  const html = await Deno.readTextFile(new URL("../index.html", import.meta.url));
+  assert(html.indexOf("health-client.js") < html.indexOf("core-shell.js"), "health client loads before callers");
+});

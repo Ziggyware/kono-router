@@ -1053,3 +1053,16 @@ html[data-ui-theme] :not(.wsp-ed *)::-webkit-scrollbar-track { background:transp
 @media (prefers-reduced-motion:reduce) {
   html[data-ui-theme] :is(button,#thread .msg) { transition:none !important; }
 }
+
+/* Streaming thinking/tool display: 6-line thinking view that
+   auto-scrolls to the bottom; tool calls group under the thinking. */
+#thread .tl-panel.tl-thinking pre.tl-thinking-pre,
+#thread details.rs .rb {
+  max-height: calc(6 * 1.55em + 16px);
+  overflow-y: auto;
+  scroll-behavior: auto;
+}
+#thread details.rs .rb { line-height: 1.55; }
+#thread .tl-toolcalls { min-width: 0; }
+#thread .tl-panel.tl-warn { border-left-color: var(--warn, #d29922); }
+#thread .tl-panel.tl-warn :is(pre,.tl-panel-title) { color: var(--warn, #d29922); }

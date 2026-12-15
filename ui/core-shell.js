@@ -21,15 +21,27 @@ function connState(ok, text) {
   $("#conn i").className = ok === null ? "" : ok ? "ok" : "no";
   $("#conn span").textContent = text ?? hostOf(apiBase());
 }
+let pingInflight = null, pingAt = 0;
 async function ping({ strict = false } = {}) {
+  // Non-strict pings (boot + 60s interval) share the health cache:
+  // deduped in flight, reused for 20s, paused while hidden. Strict
+  // (save & test against the just-saved URL) always probes for real.
+  if (!strict && health && Date.now() - pingAt < 20000) return health;
+  if (!strict && typeof document !== "undefined" && document.hidden && health) return health;
+  if (!strict && pingInflight) return pingInflight;
+  const run = (async () => {
   try {
     health = await req("/health?lite=1", { strict, purpose: "check router health", retry: false });
+    pingAt = Date.now();
     const cacheOff = health.cache?.env_off ? " · cache off (env)"
       : health.cache?.global_disabled ? " · CACHE DISABLED (systemic)"
       : health.cache?.disabled_routes?.length ? ` · cache disabled: ${health.cache.disabled_routes.map((d) => d.route).join(", ")}` : "";
     connState(true, `${hostOf(apiBase())} · ${health.coverage?.configured_endpoints ?? "?"} endpoints${cacheOff}`);
     return health;
   } catch (e) { connState(false, hostOf(strict ? creds().url : apiBase())); throw e; }
+  })();
+  if (!strict) { pingInflight = run; run.catch(() => {}).finally(() => { if (pingInflight === run) pingInflight = null; }); }
+  return run;
 }
 $("#conn").onclick = () => {
   const c = creds();

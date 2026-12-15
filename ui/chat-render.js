@@ -89,14 +89,15 @@ function paint(el, m, i) {
   const rs = $("details.rs", el);
   if (m.reasoning_content) {
     rs.hidden = false;
-    // Collapsed by default: thinking is evidence, prose is primary.
-    // A manual toggle owns it for the rest of the turn.
-    if (live && !k.rsTouched) rsSet(rs, k, false);
+    // Thinking is shown while it streams (6-line view, auto-scrolls
+    // to the bottom as text arrives); it collapses when the turn
+    // ends. A manual toggle owns it for the rest of the turn.
+    if (!k.rsTouched) rsSet(rs, k, live);
     const rb = $(".rb", rs), stick = rb.scrollHeight - rb.scrollTop - rb.clientHeight < 40;
     const r = rsRender(rb, m.reasoning_content, !live);
     const thinking = live && !m.content;
     $("summary", rs).innerHTML = `<span class="rhd">${thinking ? "thinking" : "reasoning"} · ${kfmt(m.reasoning_content.length)} chars${k.rsMs ? ` · ${ms(k.rsMs)}` : ""}</span>${rsStrip(r.mix)}${thinking && !rs.open && r.last ? `<span class="rtail">${esc(r.last)}</span>` : ""}`;
-    if (stick) rb.scrollTop = rb.scrollHeight;
+    if (live || stick) rb.scrollTop = rb.scrollHeight;
   }
   const showNotice = Boolean(k.degraded && k.degradedNote && !textOf(m.content).trim());
   const mdEl = $(".md", el);
