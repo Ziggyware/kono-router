@@ -559,6 +559,13 @@ Deno.test("file-row label backgrounds transparent, row bg shows through", async 
   assert(css.includes('#nav button[data-v="chat"] { position:sticky; left:0; z-index:2; flex:none;'), "chat tab pinned visible in scrolling nav");
   assert(css.includes("#thread :is(.tv-tab,.btn-expand-msg,.tv-title) { height:auto !important; min-height:0 !important; line-height:1.2; padding:4px; overflow:visible; }"), "expand tab sizes to content, text not cut off");
   assert(css.includes("#thread .msg .u-meta, #thread .msg .char-count { height:auto; min-height:0; line-height:1.2; overflow:visible; flex:none; }"), "count row not clipped");
+  // Thinking/tasks view: tl-running is a container state, not a warn
+  // pill — no peach warning fill on the row, no white label boxes.
+  const colorize = await read("ui/chat-colorize.css");
+  assert(!/:is\([^)]*\.tl-running[^)]*\) \{ background-color:var\(--chat-warn-bg\)/.test(colorize), "running containers not warn-filled");
+  assert(colorize.includes(":is(.tl-row-btn,.tl-call-btn,.tl-task).tl-running { background-color:color-mix(in srgb,var(--ui-accent) 14%,var(--ui-surface)) !important; color:var(--ui-text) !important; }"), "running rows accent surface, normal text");
+  assert(colorize.includes(":is(.tl-row-btn,.tl-call-btn,.tl-task) :is(span,small,b,svg,use,label)"), "task/thinking label spans transparent");
+  assert(!css.includes(":is(.tl-running,.tl-op-warn"), "cli warn text scoped to op pill only");
 });
 
 Deno.test("chat expand/collapse areas are divs that wrap, never buttons", async () => {

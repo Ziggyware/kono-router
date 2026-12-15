@@ -172,7 +172,7 @@
 /* Thinking is shown but subordinate to prose and to the call itself. */
 #v-chat .chat .tl-panel.tl-thinking pre,
 #v-chat .chat .tc-pre.tc-thinking { color: var(--dim); }
-#v-chat .chat .tl-running { color: var(--warn); }
+#v-chat .chat .tl-running :is(.tl-task-status,.tl-dur,.tl-call-dur) { color: var(--acc); }
 
 /* Communications log: same treatment, denser. */
 #v-chat .chat .chat-communications {

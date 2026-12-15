@@ -545,7 +545,7 @@ html[data-ui-theme] #thread .tl-panel.tl-error, html[data-ui-theme] #thread .msg
 html[data-ui-theme] #thread .tl-panel.tl-error :is(pre,.tl-panel-title) { color:var(--chat-err-text) !important; }
 html[data-ui-theme] #thread :is(.tl-ok,.tl-op-ok) { color:var(--chat-ok-text) !important; }
 html[data-ui-theme] #thread :is(.tl-bad,.tl-op-bad) { color:var(--chat-err-text) !important; }
-html[data-ui-theme] #thread :is(.tl-running,.tl-op-warn,.tl-partial,.tl-blocked) { color:var(--chat-warn-text) !important; }
+html[data-ui-theme] #thread .tl-op-warn { color:var(--chat-warn-text) !important; }
 html[data-ui-theme] #thread .tl-op-info { color:var(--ui-accent) !important; }
 html[data-ui-theme] #thread .tl-task-done { background-color:var(--chat-ok-bg) !important; border-left:1px solid var(--chat-ok) !important; }
 html[data-ui-theme] #thread .tl-task-blocked { background-color:var(--chat-warn-bg) !important; border-left:1px solid var(--chat-warn) !important; }

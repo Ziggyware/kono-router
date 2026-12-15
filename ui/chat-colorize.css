@@ -75,7 +75,14 @@ html[data-ui-theme] #thread .msg pre .hljs-strong { font-weight:700; color:var(-
 /* Status pills + task states */
 html[data-ui-theme] #thread :is(.tl-ok,.tl-op-ok) { background-color:var(--chat-ok-bg) !important; color:var(--chat-ok-text) !important; padding:0 4px; }
 html[data-ui-theme] #thread :is(.tl-bad,.tl-op-bad) { background-color:var(--chat-err-bg) !important; color:var(--chat-err-text) !important; padding:0 4px; }
-html[data-ui-theme] #thread :is(.tl-running,.tl-op-warn,.tl-partial,.tl-blocked) { background-color:var(--chat-warn-bg) !important; color:var(--chat-warn-text) !important; padding:0 4px; }
+html[data-ui-theme] #thread .tl-op-warn { background-color:var(--chat-warn-bg) !important; color:var(--chat-warn-text) !important; padding:0 4px; }
+/* tl-running/tl-partial are container states (thinking row, task row,
+   streaming call/pre), never pills: accent-tinted surface + normal
+   text, not the peach warning fill. Label spans inside stay clear so
+   no opaque white rectangles sit on the row. */
+html[data-ui-theme] #thread :is(.tl-row-btn,.tl-call-btn,.tl-task).tl-running { background-color:color-mix(in srgb,var(--ui-accent) 14%,var(--ui-surface)) !important; color:var(--ui-text) !important; }
+html[data-ui-theme] #thread .tl-task.tl-running .tl-task-status { color:var(--ui-accent) !important; }
+html[data-ui-theme] #thread :is(.tl-row-btn,.tl-call-btn,.tl-task) :is(span,small,b,svg,use,label):not(.tl-task-progress > span):not(.tl-op):not(.tl-ok):not(.tl-bad) { background-color:transparent !important; }
 html[data-ui-theme] #thread .tl-op-info { background-color:color-mix(in srgb,var(--ui-accent) 18%,var(--ui-surface)) !important; color:var(--chat-link) !important; padding:0 4px; }
 html[data-ui-theme] #thread .tl-task-done { background-color:var(--chat-ok-bg) !important; }
 html[data-ui-theme] #thread .tl-task-blocked { background-color:var(--chat-warn-bg) !important; }
