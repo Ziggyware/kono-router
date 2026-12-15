@@ -220,3 +220,17 @@ textarea.wi-ctx-pressing { -webkit-user-select:none; user-select:none; -webkit-t
 #wsp-ed .ide-inlay { border-radius:2px; }
 #wsp-ed .ide-bookmark { box-shadow:0 0 0 1px #0008; }
 @media (pointer:coarse) { #wsp-ed .ide-sticky-line { min-height:32px; } #wsp-ed .editor-completion-list button { min-height:36px; } }
+
+/* Editor never goes white/blank: the highlight layer is pinned to the
+   editor palette (not the interface background) and every token span
+   is transparent so no blanket [class] repaint can paint white boxes
+   over the code. Textarea stays transparent over it. */
+#wsp-ed .wi-hl-wrap, #wsp-ed .wi-hl, #wsp-ed .wi-gutter-bg {
+  background-color:var(--editor-bg,#0a1120) !important;
+  color:var(--editor-fg,#e6edf3) !important;
+}
+#wsp-ed .wi-hl code, #wsp-ed .wi-hl span { background-color:transparent !important; }
+#wsp-ed textarea.wi-ed.hl {
+  background-color:transparent !important; color:transparent !important;
+  caret-color:var(--editor-fg,#e6edf3) !important;
+}

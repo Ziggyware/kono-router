@@ -1,0 +1,55 @@
+/* Custom control wrapper, customized per input type (ui/custom-control.js).
+   Native input stays inside; wrapper adds only the type's chrome. */
+.kctl { position:relative; display:inline-flex; align-items:center; gap:4px; flex:none; min-width:0; max-width:100%; }
+.kctl > input, .kctl > select { min-width:0; }
+.kctl.is-disabled { opacity:.55; }
+.kctl .kctl-btn {
+  flex:none; width:24px; height:24px; min-height:24px; padding:0;
+  display:inline-flex; align-items:center; justify-content:center;
+  border:0; background:transparent; color:var(--ui-muted,var(--dim,#9d9d9d));
+  cursor:pointer; font-size:13px; line-height:1; border-radius:0;
+}
+.kctl .kctl-btn:hover { color:var(--ui-text,var(--fg,#eee)); background:var(--ui-raised,var(--surface,#222)); }
+.kctl:focus-within { outline:1px solid var(--ui-accent,var(--acc,#4da3ff)); outline-offset:-1px; }
+
+/* select: chevron inside the field, native arrow suppressed */
+.kctl-select > select { appearance:none; -webkit-appearance:none; padding-right:22px !important; }
+.kctl-chev { position:absolute; right:4px; pointer-events:none; color:var(--ui-muted,var(--dim,#9d9d9d)); font-size:11px; line-height:1; }
+
+/* color: swatch + hex readout */
+.kctl-color > input[type="color"] { width:36px; height:26px; padding:2px; cursor:pointer; }
+.kctl-hex { font:11px var(--mono,monospace); color:var(--ui-muted,var(--dim,#9d9d9d)); min-width:52px; }
+
+/* checkbox: switch */
+.kctl-checkbox > input[type="checkbox"] {
+  position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer;
+}
+.kctl-track {
+  width:36px; height:20px; flex:none; display:inline-flex; align-items:center;
+  padding:2px; box-sizing:border-box; pointer-events:none;
+  background:var(--ui-raised,var(--surface,#333));
+  border:1px solid var(--ui-border,var(--line,#555));
+}
+.kctl-knob { width:14px; height:14px; background:var(--ui-muted,var(--dim,#999)); transition:transform .12s ease, background .12s ease; }
+.kctl-checkbox.is-checked .kctl-track { background:var(--ui-accent,var(--acc,#4da3ff)); }
+.kctl-checkbox.is-checked .kctl-knob { transform:translateX(16px); background:#fff; }
+.kctl-checkbox:focus-within .kctl-track { outline:1px solid var(--ui-accent,var(--acc,#4da3ff)); outline-offset:1px; }
+
+/* number: steppers flank the field */
+.kctl-number > input[type="number"] { width:72px; text-align:center; appearance:textfield; -moz-appearance:textfield; }
+.kctl-number > input[type="number"]::-webkit-outer-spin-button,
+.kctl-number > input[type="number"]::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+
+/* password / text / search / url: trailing action inside the field */
+.kctl-password > input, .kctl-text > input, .kctl-search > input, .kctl-url > input { padding-right:26px !important; }
+.kctl-password .kctl-eye, .kctl-text .kctl-clear, .kctl-search .kctl-clear, .kctl-url .kctl-clear {
+  position:absolute; right:1px; top:50%; transform:translateY(-50%);
+}
+.kctl .kctl-clear { visibility:hidden; }
+.kctl.is-filled .kctl-clear { visibility:visible; }
+
+/* range: value readout */
+.kctl-range { flex:1; }
+.kctl-val { font:11px var(--mono,monospace); color:var(--ui-muted,var(--dim,#9d9d9d)); min-width:28px; text-align:right; }
+
+@media (prefers-reduced-motion:reduce) { .kctl-knob { transition:none; } }

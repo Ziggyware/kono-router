@@ -382,10 +382,23 @@ function editorAdornAttach(ed, path) {
     if (disposed || !ed.isConnected) return;
     if (source === ed.value) { pre.scrollTop = ed.scrollTop; pre.scrollLeft = ed.scrollLeft; return; }
     source = ed.value;
-    const _lang = langOf(path); pre.dataset.lang = _lang; code.innerHTML = highlightCode(ed.value, _lang) + " ";
-    applyRainbow();
+    const _lang = langOf(path); pre.dataset.lang = _lang;
+    try {
+      code.innerHTML = highlightCode(ed.value, _lang) + " ";
+    } catch {
+      // A highlighter failure must never blank the editor (textarea text
+      // is transparent; this layer is the only visible copy): fall back
+      // to escaped plain text in the editor foreground color.
+      code.textContent = ed.value + " ";
+    }
+    try { applyRainbow(); } catch { /* rainbow is decoration only */ }
     rebuildNodes();
     pre.scrollTop = ed.scrollTop; pre.scrollLeft = ed.scrollLeft;
+    // Re-assert after layout: a long line (cut off at the right) or a
+    // scroll during paint left the layer offset, blanking later lines.
+    requestAnimationFrame(() => {
+      if (!disposed && ed.isConnected) { pre.scrollTop = ed.scrollTop; pre.scrollLeft = ed.scrollLeft; }
+    });
     clearTimeout(debounce);
     debounce = setTimeout(redecorate, 120);
   };

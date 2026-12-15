@@ -10,7 +10,7 @@ import { store } from "../store.ts";
 import { isGitignored, loadGitignoreRules } from "../gitignore.ts";
 import type { Json, ToolSpec } from "../types.ts";
 import { base64ToBytes, contentId, globToRegex, normalizePath, text, truncate, utf8 } from "../util.ts";
-import { MAX_FILE, QUOTA_BYTES, allManifests, applyHunks, diagnosticFields, lineDiff, manifest, precondition, putFile, quickCheck, quota, readAll, removeFile, workspaceSig } from "./store.ts";
+import { MAX_FILE, QUOTA_BYTES, allManifests, applyHunks, diagnosticFields, lineDiff, manifest, normalizeCodeBytes, precondition, putFile, quickCheck, quota, readAll, removeFile, workspaceSig } from "./store.ts";
 import { isTestPath, testBeforeSourceRefusal } from "./order.ts";
 import type { Manifest } from "./store.ts";
 
@@ -24,7 +24,7 @@ export const fileTools: ToolSpec[] = [
     // operation; the generic 4s default aborted real writes.
     timeoutMs: 30_000,
     description:
-      "Create or replace a workspace file. Create source files before tests: creating a test file in a workspace with no source yet is refused; mode=append appends exact bytes. Parent directories are implicit. Use expect_sha256=\"new\" to create only, or a hash from fs_read to refuse stale writes. dry_run previews without writing; syntax_safe optionally refuses syntax errors. Unchanged bytes are a no-op. Returns bytes, lines, SHA-256 and diagnostics. Prefer fs_patch for existing-file edits. After writing app files, verify the rendered output via app_debug (visual.verdict ok — not completely black or white, no on-load CSP/security exceptions) before claiming the write succeeded or failed.",
+      "Create or replace a workspace file. Create source files before tests: creating a test file in a workspace with no source yet is refused; mode=append appends bytes. Smart/angled quotes in code documents are normalized to straight quotes on write. Parent directories are implicit. Use expect_sha256=\"new\" to create only, or a hash from fs_read to refuse stale writes. dry_run previews without writing; syntax_safe optionally refuses syntax errors. Unchanged bytes are a no-op. Returns bytes, lines, SHA-256 and diagnostics. Prefer fs_patch for existing-file edits. After writing app files, verify the rendered output via app_debug (visual.verdict ok — not completely black or white, no on-load CSP/security exceptions) before claiming the write succeeded or failed.",
     parameters: {
       type: "object",
       properties: {
@@ -59,9 +59,9 @@ export const fileTools: ToolSpec[] = [
       // A plain overwrite must not pay for a full chunked re-read of the old
       // file: that read alone can outlast the write's deadline on large files.
       const prior = existing && (appending || previewing) ? await readAll(s, existing) : new Uint8Array();
-      const merged = appending
+      const merged = normalizeCodeBytes(path, appending
         ? (() => { const out = new Uint8Array(prior.length + incoming.length); out.set(prior); out.set(incoming, prior.length); return out; })()
-        : incoming;
+        : incoming);
       if (merged.length > MAX_FILE) throw new Error(`file exceeds ${MAX_FILE} bytes`);
       const decoded = new TextDecoder().decode(merged);
       const diags = await quickCheck(s, path, decoded);

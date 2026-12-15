@@ -290,3 +290,16 @@ header { height:auto !important; min-height:var(--nav,48px); row-gap:4px; }
   .chat-topbar-title small { display:block !important; }
   .composer .btxt { display:inline !important; }
 }
+
+/* Error List items align left: align.css centers every button outside
+   the editor (justify-content:center + text-align:center), which
+   centered these grid rows. ID specificity wins over that rule. */
+#wsp-errlist .vs-err-head, #wsp-errlist .vs-err-row {
+  display:grid; justify-content:start; justify-items:start;
+  text-align:left;
+}
+#wsp-errlist .vs-err-row > span, #wsp-errlist .vs-err-head > span {
+  text-align:left; justify-self:start; min-width:0; max-width:100%;
+}
+#wsp-errlist .vs-err-msg, #wsp-errlist .vs-err-file { justify-self:stretch; }
+#wsp-errlist .vs-err-empty { text-align:left; }

@@ -115,6 +115,12 @@ function editorRulesRun(source, path, config = {}) {
 // prefs; EditorConfig trim is explicit and always applies.
 function editorApplySaveTransforms(text, config = {}, prefs = {}) {
   let out = String(text ?? "");
+  // Code documents: smart/angled quotes normalize to straight quotes
+  // on save (server enforces the same in putFile; doing it here keeps
+  // the buffer identical to the stored bytes). Prose is left alone.
+  if (!/\.(?:md|markdown|txt|rst|adoc)$/i.test(prefs.path || "")) {
+    out = out.replace(/[“”„‟«»＂]/g, '"').replace(/[‘’‚‛‹›＇′]/g, "'");
+  }
   const trim = config.trimTrailingWhitespace === true
     || (prefs.trimTrailingWhitespace && !/\.md$/i.test(prefs.path || ""));
   if (trim) out = out.replace(/[ \t]+(?=\r?$)/gm, "");

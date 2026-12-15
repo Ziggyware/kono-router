@@ -61,7 +61,7 @@ for (const [key, rule] of Object.entries(PREFERENCES)) {
       const i = Number(article.dataset.i); if (conv.messages[i]) paint(article, conv.messages[i], i);
     }
   });
-  row.append(copy, input);
+  row.append(copy, globalThis.konoControlWrap ? konoControlWrap(input) : input);
   const container = (rule.group === "how-it-works" ? $("#how-preference-fields") : rule.group === "appearance" ? $("#appearance-preference-fields") : rule.group === "components" ? $("#component-preference-fields") : rule.group === "source" ? $("#source-preference-fields") : rule.group === "editor" ? $("#editor-preference-fields") : preferenceFields);
   (ADVANCED_PREFERENCE(key, rule) ? advancedBox(container) : container)?.append(row);
 }
@@ -153,6 +153,7 @@ function applyPreferences() {
     const message = conv.messages[Number(article.dataset.i)];
     if (message) appendMessageTime(article, message);
   }
+  globalThis.konoControlSyncAll?.();
 }
 for (const [id, group] of [['#reset-appearance-preferences', 'appearance'], ['#reset-component-preferences', 'components'], ['#reset-editor-preferences', 'editor']]) {
   $(id).addEventListener('click', () => {

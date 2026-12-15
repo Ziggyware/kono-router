@@ -44,6 +44,26 @@ const MIME: Record<string, string> = {
 
 const mimeOf = (path: string): string => MIME[path.split(".").pop()?.toLowerCase() ?? ""] ?? "application/octet-stream";
 
+/** Code documents never carry smart/angled quotes: “ ” „ ‟ « » become ",
+ *  ‘ ’ ‚ ‛ ‹ › become '. Models and paste sources emit them constantly
+ *  and they break parsers outside string literals (and silently change
+ *  string contents inside them). Prose (.md/.txt) is left alone. */
+const CODE_DOC = /\.(?:[cm]?[jt]sx?|mts|cts|html?|xhtml|css|scss|sass|less|json[5c]?|xml|svg|xaml|ya?ml|toml|ini|env|py|rb|php|pl|lua|r|sh|bash|zsh|ps1|bat|cmd|sql|c|h|cpp|cxx|hpp|cs|java|kt|kts|swift|go|rs|scala|groovy|dart|ex|exs|erl|hs|clj|vb|fs|fsx|vue|svelte|astro|graphql|gql|proto|tf|dockerfile|mk|cmake|gradle|properties|conf|cfg)$/i;
+const CODE_NAME = /(?:^|\/)(?:Dockerfile|Makefile|CMakeLists\.txt|\.gitignore|\.editorconfig|\.env(?:\..*)?)$/i;
+export const isCodeDocument = (path: string): boolean => CODE_DOC.test(path) || CODE_NAME.test(path);
+export function normalizeSmartQuotes(text: string): string {
+  return text
+    .replace(/[“”„‟«»＂]/g, '"')
+    .replace(/[‘’‚‛‹›＇′]/g, "'");
+}
+export function normalizeCodeBytes(path: string, bytes: Uint8Array): Uint8Array {
+  if (!isCodeDocument(path) || !bytes.length) return bytes;
+  const { text, binary } = decode(bytes);
+  if (binary) return bytes;
+  const next = normalizeSmartQuotes(text);
+  return next === text ? bytes : new TextEncoder().encode(next);
+}
+
 export const decode = (bytes: Uint8Array): { text: string; binary: boolean } => {
   try {
     return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes), binary: false };
@@ -101,6 +121,10 @@ async function adjustQuota(s: ReturnType<typeof store>, dBytes: number, dFiles: 
 }
 
 export async function putFile(s: ReturnType<typeof store>, path: string, bytes: Uint8Array): Promise<{ manifest: Manifest; created: boolean; previous?: Manifest }> {
+  // Single write choke point (fs_write/fs_patch/replace/ast/checkpoint/
+  // editor save/github pull all land here): code documents are stored
+  // with straight quotes only.
+  bytes = normalizeCodeBytes(path, bytes);
   if (bytes.length === 0) bytes = new Uint8Array();
   const previous = await manifest(s, path);
   const before = await quota(s);
