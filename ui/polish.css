@@ -1407,3 +1407,10 @@ html[data-ui-theme] #thread .tl-task-blocked .tl-task-evidence {
 @media (prefers-reduced-motion:reduce) { .ide-hover, .ide-palette, .ide-quickfix-list { transition:none; animation:none; } }
 /* ui-fix6: print hides find bar, palette, and hover chrome */
 @media print { .wi-findbar, .ide-findbar, .ide-palette, .ide-hover, .ide-signature { display:none !important; } }
+
+/* Editor command bar ("command — save · find · format…"): its containing
+   div is capped at the control's own size. #wsp-ed is a column flex, so
+   the earlier flex:1 made the bar grow vertically far beyond the input;
+   it now takes full width but only the input row's height. */
+.wsp-ed > .wsp-clibar { flex:0 0 auto; align-self:stretch; width:100%; max-width:100%; height:fit-content; max-height:fit-content; box-sizing:border-box; }
+.wsp-ed > .wsp-clibar > #wsp-cli-in { flex:1 1 auto; min-width:0; width:auto; height:1.4em; max-height:1.4em; padding:0; box-sizing:border-box; }

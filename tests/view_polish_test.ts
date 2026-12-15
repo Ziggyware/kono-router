@@ -508,3 +508,10 @@ Deno.test("code|output splitter with grabber between panes", async () => {
   assert(css.includes("flex-grow:var(--pane-grow,50)"), "code pane takes ratio share");
   assert(css.includes("flex-grow:calc(100 - var(--pane-grow,50))"), "output pane takes remainder");
 });
+
+Deno.test("editor command bar div capped at control size", async () => {
+  const css = await read("ui/polish.css");
+  const tail = css.slice(css.lastIndexOf("Editor command bar"));
+  assert(/\.wsp-ed > \.wsp-clibar \{[^}]*flex:0 0 auto;[^}]*width:100%;[^}]*height:fit-content; max-height:fit-content;/.test(tail), "containing div no taller than the control row, full width");
+  assert(/#wsp-cli-in \{[^}]*flex:1 1 auto; min-width:0;[^}]*max-height:1\.4em;/.test(tail), "input fills width, capped height");
+});

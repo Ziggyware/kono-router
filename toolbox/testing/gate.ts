@@ -7,6 +7,7 @@ import { text } from "../util.ts";
 import { live, runnerAlive, runnerHeartbeatFresh, UI_TEST, UNIT_TEST, latestTests } from "./cases.ts";
 import { waitForRuntimeReport } from "./probe.ts";
 import { orderViolation } from "../files/order.ts";
+import { modernAudit, modernGateMessage } from "./modern.ts";
 
 export interface GateVerdict { done: boolean; message?: string; summary: Json }
 export interface GateOptions {
@@ -15,6 +16,8 @@ export interface GateOptions {
   tests?: boolean;
   /** Enforce task-board use for workspace-changing runs (default true). */
   tasks?: boolean;
+  /** Enforce the Dec 2026 modern-standards sign-off checklist (default true). */
+  modern?: boolean;
   waitRuntimeMs?: number;
   /** 0-based gate round in this request: an unresponsive browser blocks only on attempt 0. */
   attempt?: number;
@@ -146,6 +149,18 @@ export async function buildGate(caps: ToolCaps, opts: GateOptions): Promise<Gate
       };
     }
   }
+  // Modern sign-off: clean + tested is necessary, not sufficient. A generated
+  // app must meet Dec 2026 standards (shell, semantics/a11y, responsive +
+  // focus + motion + color-scheme, secure loading, no legacy JS) before the
+  // agent may call it complete. Sub-agents are exempt via opts.modern=false;
+  // the lead signs off. KONO_MODERN_GATE=0 is the operator kill switch.
+  const modern = opts.modern !== false && Deno.env.get("KONO_MODERN_GATE") !== "0" ? modernAudit(files) : null;
+  const modernSummary = modern?.applicable
+    ? { modern: { score: modern.score, passed: modern.passed, total: modern.total, findings: modern.findings.map((f) => f.id), advisories: modern.advisories.map((f) => f.id) } }
+    : {};
+  if (modern?.applicable && modern.findings.length) {
+    return { done: false, summary: { ...summary, ...modernSummary }, message: modernGateMessage(modern) };
+  }
   if ((staticWarnings.length || currentWarnings.length) && (opts.attempt ?? 0) === 0) {
     return {
       done: false,
@@ -158,5 +173,5 @@ export async function buildGate(caps: ToolCaps, opts: GateOptions): Promise<Gate
       ].join("\n"),
     };
   }
-  return { done: true, summary: { ...summary, ...(staticWarnings.length || currentWarnings.length ? { warning_status: "unresolved-after-review" } : {}) } };
+  return { done: true, summary: { ...summary, ...modernSummary, ...(staticWarnings.length || currentWarnings.length ? { warning_status: "unresolved-after-review" } : {}) } };
 }

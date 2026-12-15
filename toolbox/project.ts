@@ -19,6 +19,7 @@ import { checkProject, detectEntry, type Diagnostic, excerpt } from "./check.ts"
 import { allManifests, type Manifest, readAll, workspaceSig } from "./files.ts";
 import { latestTests, runnerAlive, runnerHeartbeatFresh } from "./testing/cases.ts";
 import { waitForRuntimeReport } from "./testing/probe.ts";
+import { modernAudit } from "./testing/modern.ts";
 import type { Json, ToolCaps, ToolSpec } from "./types.ts";
 
 type S = ReturnType<typeof store>;
@@ -92,7 +93,9 @@ async function runCheck(s: S, all: Manifest[], opts: { entry?: string; prefix?: 
   const res = await checkProject(files, { entry: opts.entry, semantic: true, only: opts.prefix ? (p) => p === opts.prefix || p.startsWith(opts.prefix + "/") : undefined });
   const errors = res.diagnostics.filter((d) => d.severity === "error");
   const limit = opts.limit ?? 60;
+  const modern = modernAudit(files);
   return {
+    ...(modern.applicable ? { modern: { score: modern.score, passed: modern.passed, total: modern.total, signoff: modern.findings.length === 0, findings: modern.findings, advisories: modern.advisories } } : {}),
     entry: res.entry,
     files_checked: res.files_checked,
     errors: errors.length,
@@ -154,7 +157,7 @@ export const projectTools: ToolSpec[] = [
     aliases: ["check_project", "lint", "typecheck", "check_workspace", "ws_lint"],
     timeoutMs: 30_000,
     description:
-      "Statically check the workspace project the way the browser preview will load it: JS/TS/JSX syntax (with line:col), unresolvable or non-module imports, imported names a file does not export, missing default exports, Node built-ins, HTML src/href to missing files, inline <script>/<style> errors, JSON and CSS errors, plus semantic bugs found by the TypeScript checker over JS and TS — assignment to a const, misspelled names and properties (with did-you-mean suggestions), undeclared identifiers, redeclarations, use before declaration, non-callable calls, wrong argument counts (and type errors in .ts/.tsx, as warnings). Each diagnostic has the surrounding lines. Run it after a set of edits; fix errors and actionable warnings, and explain any intentional server-only or external-dependency warning rather than silently ignoring it.",
+      "Statically check the workspace project the way the browser preview will load it: JS/TS/JSX syntax (with line:col), unresolvable or non-module imports, imported names a file does not export, missing default exports, Node built-ins, HTML src/href to missing files, inline <script>/<style> errors, JSON and CSS errors, plus semantic bugs found by the TypeScript checker over JS and TS — assignment to a const, misspelled names and properties (with did-you-mean suggestions), undeclared identifiers, redeclarations, use before declaration, non-callable calls, wrong argument counts (and type errors in .ts/.tsx, as warnings). Each diagnostic has the surrounding lines. Run it after a set of edits; fix errors and actionable warnings, and explain any intentional server-only or external-dependency warning rather than silently ignoring it. Also returns the Dec 2026 modern-standards sign-off audit (modern.score/findings): non-erroring is not complete — fix every modern finding before claiming a generated app done.",
     parameters: {
       type: "object",
       properties: {

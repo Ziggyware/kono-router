@@ -249,7 +249,7 @@ test("builder profile: kono_gate:false is ignored — the build gate still sends
   // Same script as the tool-plane gate test: write a page, write broken JS,
   // claim done, get sent back by the gate, fix it, answer clean.
   installMock(scripted(good, (_p, call) => [
-    () => toolCallCompletion("fs_write", JSON.stringify({ path: "index.html", content: '<script type="module" src="app.js"></script>' })),
+    () => toolCallCompletion("fs_write", JSON.stringify({ path: "index.html", content: '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sum</title><style>*,*::before,*::after{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;color-scheme:light dark}main{max-width:60rem;margin:auto;padding:1rem}:focus-visible{outline:2px solid currentColor;outline-offset:2px}@media (max-width:40rem){main{padding:.5rem}}@media (prefers-color-scheme:dark){body{background:#111;color:#eee}}</style></head><body><header><h1>Sum</h1></header><main><p>ok</p></main><footer>done</footer><script type="module" src="app.js"></script></body></html>' })),
     () => toolCallCompletion("fs_write", JSON.stringify({ path: "app.js", content: "export const total = (a, b => a + b;\n" })),
     () => answerCompletion("All done."),
     () => toolCallCompletion("fs_write", JSON.stringify({ path: "app.js", content: "export const total = (a, b) => a + b;\n" })),

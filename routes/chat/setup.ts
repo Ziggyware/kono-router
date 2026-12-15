@@ -334,7 +334,7 @@ const gateSinceAt = Date.now();
 const runGate = async (round: number, waitRuntimeMs: number): Promise<GateVerdict | null> => {
       if (!gateMax || gateRounds >= gateMax || master.signal.aborted) return null;
       // Sub-agents answer for their own part; testing the whole app is the lead agent's (or a tester's) job.
-      const v = await state.lifetime.wait(async () => (buildGate(gateCaps, { startSig, force: body.kono_gate === "always", tests: !(effectiveDepth >= 1), tasks: !(effectiveDepth >= 1), waitRuntimeMs, attempt: gateRounds, sinceAt: gateSinceAt, signal: master.signal })
+      const v = await state.lifetime.wait(async () => (buildGate(gateCaps, { startSig, force: body.kono_gate === "always", tests: !(effectiveDepth >= 1), tasks: !(effectiveDepth >= 1), modern: !(effectiveDepth >= 1), waitRuntimeMs, attempt: gateRounds, sinceAt: gateSinceAt, signal: master.signal })
         .catch((e) => { root.event("build_gate_error", { error: errText(e).slice(0, 200) }); return null; })));
       if (!v || v.done) {
         if (v && v.summary.reason !== "unchanged" && v.summary.reason !== "empty") root.event("build_gate", { pass: true, rounds: gateRounds });

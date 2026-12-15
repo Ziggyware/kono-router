@@ -76,7 +76,7 @@ Deno.test("app_test: with no browser runner it says so instead of hanging", asyn
 Deno.test("build gate: static → runtime → tests → untested → done", async () => {
   const caps = ns("gate");
   const start = await workspaceSigFor(caps);
-  await run("fs_write", { path: "index.html", content: '<script type="module" src="app.js"></script>' }, caps);
+  await run("fs_write", { path: "index.html", content: '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Gate App</title><style>*,*::before,*::after{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;color-scheme:light dark}main{max-width:60rem;margin:auto;padding:1rem}:focus-visible{outline:2px solid currentColor;outline-offset:2px}@media (max-width:40rem){main{padding:.5rem}}@media (prefers-color-scheme:dark){body{background:#111;color:#eee}}</style></head><body><header><h1>Gate App</h1></header><main><p>ok</p></main><footer>done</footer><script type="module" src="app.js"></script></body></html>' }, caps);
   await run("fs_write", { path: "app.js", content: "export const x = (;\n" }, caps);
   let g = await buildGate(caps, { startSig: start });
   assert(!g.done && /Static errors \(1\)/.test(g.message!) && /app\.js:1/.test(g.message!), String(g.message));
