@@ -108,6 +108,8 @@ export const fileTools: ToolSpec[] = [
   {
     name: "fs_list", parallelizable: true,
     kind: "files",
+    observes: true,
+    unchangedArgs: (args) => ({ path: args.path ?? "", glob: args.glob ?? "", limit: args.limit ?? 200 }),
     aliases: ["list_files", "ls", "dir", "glob"],
     // Listing reads every manifest (and hashes them) over chunked KV storage.
     timeoutMs: 20_000,
