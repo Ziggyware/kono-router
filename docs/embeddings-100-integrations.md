@@ -133,3 +133,50 @@ Modes: `classify` (intent/task/provider routing), `cluster`, `dedupe`, `outliers
 8. **Outlier/anomaly surfacing** — files, logs, or rows semantically unlike their peers are where bugs, PII, and misconfigurations hide.
 9. **Example selection** — retrieve nearest verified examples (tool calls, fixes, eval cases) as few-shot grounding instead of generic prompts.
 10. **Self-evaluation** — recall@k, coverage, diversity, and drift metrics on the embedding system itself, so intelligence gains are measured, not assumed.
+
+## Additional implemented uses 101-121: `embeddings_uses`
+
+Researched modern patterns (semantic caching, kNN classification, novelty/anomaly, routing/clustering beyond search) implemented as pure vector math in `toolbox/embed-uses.ts`, unit-tested in `tests/embed_uses_test.ts`:
+
+101. Analogy arithmetic (a-b+c) — implemented
+102. Medoid extractive summary — implemented
+103. Topic segmentation of ordered text — implemented
+104. Change-point detection in a sequence — implemented
+105. kNN similarity-weighted vote classification — implemented
+106. Contradiction candidate pairs — implemented
+107. Paraphrase-band pairs (similar, not duplicate) — implemented
+108. Bridge items between clusters — implemented
+109. Hub detection in neighbor graph — implemented
+110. Isolation score (sparse-region items) — implemented
+111. Density map — implemented
+112. Cohesion distribution stats — implemented
+113. Query expansion candidates — implemented
+114. Multi-aspect ranking (min + mean) — implemented
+115. Aspect set-cover selection — implemented
+116. Char-budget relevance packing — implemented
+117. Cluster representatives (medoid per cluster) — implemented
+118. Label-consistency audit / mislabel suspects — implemented
+119. Novelty vs known set — implemented
+120. Similarity-threshold calibration from pair-score gap — implemented
+121. Semantic cache match (reuse answer on near-identical query) — implemented
+
+## Code editing/generation uses: `embeddings_code_uses`
+
+122. Clone candidates — implemented
+123. Refactor groups — implemented
+124. Test selection by changed code — implemented
+125. Bug localization from error text — implemented
+126. Comment/code mismatch — implemented
+127. Dead-code candidates (no counterpart) — implemented
+128. Stale-doc candidates — implemented
+129. Documentation gaps — implemented
+130. Schema/migration field mapping with margin — implemented
+131. Rename suggestion to canonical names — implemented
+132. Import suggestion — implemented
+133. Type matching — implemented
+134. Security-pattern matching — implemented
+135. Reviewer suggestion by expertise — implemented
+136. Ownership inference — implemented
+137. Completion-context budget packing — implemented
+138. Naming outliers — implemented
+139. TODO prioritization vs goal — implemented

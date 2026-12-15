@@ -20,6 +20,8 @@ import { ragQueryTools } from "./rag-query-tools.ts";
 import { contextRagTools } from "./context-rag.ts";
 import { embedTools } from "./vector.ts";
 import { embedIntegrationTools } from "./embed-integrations.ts";
+import { embedUseTools } from "./embed-uses.ts";
+import { embedCodeUseTools } from "./embed-code-uses.ts";
 import { clipboardTools } from "./clipboard.ts";
 import { taskTools } from "./task.ts";
 import { codeIndexTools } from "./code_index.ts";
@@ -58,6 +60,8 @@ export function toolboxTools(api: ToolboxApi): ToolSpec[] {
     ...contextRagTools,
     ...embedTools,
     ...embedIntegrationTools,
+    ...embedUseTools,
+    ...embedCodeUseTools,
     ...clipboardTools,
     ...taskTools,
     ...codeIndexTools,
