@@ -1,0 +1,129 @@
+/* ===== Pastel interface themes + font roles per field type =====
+   Research palettes: Matcha & Cream, Cotton Candy, Lavender Mist,
+   Alice Blue, Peach Sorbet, Mint Cream. 95/5 rule: pastel surfaces
+   everywhere, one bold saturated accent for actions/selection.
+   Dark text on pastels, no pure black/white; text pairs >= 4.5:1
+   (asserted in tests/interface_contrast_test.ts).
+   Font roles: Inter/DM Sans body+chat, Instrument/Fraunces/Manrope
+   headings, JetBrains Mono/Fira Code code, Geist dev labels, tabular
+   figures for data. System stacks only — no webfont downloads; named
+   fonts apply when installed, quality fallbacks otherwise.
+   Editor subtree (.wsp-ed) excluded: editor stays decoupled. */
+:root:is([data-ui-theme="matcha"],[data-ui-theme="cottonCandy"],[data-ui-theme="lavenderMist"],[data-ui-theme="aliceBlue"],[data-ui-theme="peachSorbet"],[data-ui-theme="mintCream"]) {
+  color-scheme:light;
+  --font-body:Inter,"DM Sans","Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --font-chat:Inter,"DM Sans","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  --font-display:"Instrument Serif",Fraunces,Manrope,Georgia,serif;
+  --font-heading:Manrope,"Instrument Sans",Inter,"Segoe UI",system-ui,sans-serif;
+  --font-code:"JetBrains Mono","Fira Code","Cascadia Code",ui-monospace,Consolas,monospace;
+  --font-dev:Geist,"Geist Mono",Inter,system-ui,sans-serif;
+  --font-data:Inter,"DM Sans","Segoe UI",system-ui,sans-serif;
+  --th-font:var(--font-body);
+  --th-display:var(--font-display);
+  --th-mono:var(--font-code);
+  --th-features:"kern" 1,"liga" 1,"calt" 1;
+  --th-display-features:"kern" 1,"liga" 1;
+  --th-radius:14px; --th-radius-lg:20px; --th-bw:1px;
+  --th-size:13.5px; --th-chat-size:15px; --th-lh:1.62; --th-ls:.001em;
+  --th-msg-pad:15px 20px; --th-msg-gap:15px; --th-msg-bar:0px;
+  --th-user-indent:8%; --th-asst-indent:2%; --th-chat-width:830px;
+  --th-control-h:38px; --th-row-h:23px; --th-weight-strong:650;
+}
+/* Matcha & Cream: #DDE7C7 / #E8F6E3 / #F9F8F4 / #F1C0B9 */
+:root[data-ui-theme="matcha"] {
+  --ui-bg:#e8f6e3; --ui-surface:#f9f8f4; --ui-raised:#dde7c7; --ui-text:#2f3a26;
+  --ui-muted:#55663f; --ui-border:#c9d8ae; --ui-accent:#43702a; --ui-accent-text:#f9f8f4;
+  --th-accent2:#b04a3e;
+  --th-shadow:0 16px 38px color-mix(in srgb,#2f3a26 18%,transparent);
+  --th-shadow-sm:0 6px 18px color-mix(in srgb,#2f3a26 12%,transparent);
+  --th-bg-image:radial-gradient(940px 520px at 84% -10%,#f1c0b9aa,transparent 62%),radial-gradient(780px 480px at 4% 112%,#dde7c7cc,transparent 64%);
+  --th-panel-image:linear-gradient(180deg,color-mix(in srgb,#f9f8f4 65%,transparent),transparent 150px);
+  --th-header-image:linear-gradient(90deg,#dde7c7aa,#f1c0b966,transparent 65%);
+}
+/* Cotton Candy: #FFD1DC / #BDE0FE / #CDB4DB */
+:root[data-ui-theme="cottonCandy"] {
+  --ui-bg:#ffeef4; --ui-surface:#fff7fa; --ui-raised:#ffd1dc; --ui-text:#3a2a3d;
+  --ui-muted:#6d5570; --ui-border:#f0c3d4; --ui-accent:#b03a6b; --ui-accent-text:#fff7fa;
+  --th-accent2:#7b5ea7;
+  --th-shadow:0 16px 38px color-mix(in srgb,#3a2a3d 18%,transparent);
+  --th-shadow-sm:0 6px 18px color-mix(in srgb,#3a2a3d 12%,transparent);
+  --th-bg-image:radial-gradient(940px 520px at 84% -10%,#bde0feaa,transparent 62%),radial-gradient(780px 480px at 4% 112%,#cdb4dbaa,transparent 64%);
+  --th-panel-image:linear-gradient(180deg,color-mix(in srgb,#fff7fa 65%,transparent),transparent 150px);
+  --th-header-image:linear-gradient(90deg,#ffd1dcaa,#bde0fe88,transparent 65%);
+}
+/* Lavender Mist: #E8DEFF + Rose #FFE0E6 / Mint #D4F5E9 / Peach #FFE5D4 / Ice #D6EEFF */
+:root[data-ui-theme="lavenderMist"] {
+  --ui-bg:#efe8ff; --ui-surface:#f6f1ff; --ui-raised:#e8deff; --ui-text:#332b4a;
+  --ui-muted:#5f5480; --ui-border:#cbbcf5; --ui-accent:#6d4fc2; --ui-accent-text:#f6f1ff;
+  --th-accent2:#a83a68;
+  --th-shadow:0 16px 38px color-mix(in srgb,#332b4a 18%,transparent);
+  --th-shadow-sm:0 6px 18px color-mix(in srgb,#332b4a 12%,transparent);
+  --th-bg-image:radial-gradient(940px 520px at 84% -10%,#ffe0e6aa,transparent 62%),radial-gradient(780px 480px at 4% 112%,#d6eeffaa,transparent 64%),radial-gradient(640px 420px at 55% 115%,#d4f5e988,transparent 60%);
+  --th-panel-image:linear-gradient(180deg,color-mix(in srgb,#f6f1ff 65%,transparent),transparent 150px);
+  --th-header-image:linear-gradient(90deg,#e8deffaa,#ffe5d488,transparent 65%);
+}
+/* Alice Blue: #EDF2FB / #D7E3FC / #CCDBFD */
+:root[data-ui-theme="aliceBlue"] {
+  --ui-bg:#edf2fb; --ui-surface:#f7faff; --ui-raised:#d7e3fc; --ui-text:#26324a;
+  --ui-muted:#52637f; --ui-border:#bccdf5; --ui-accent:#2f5fc0; --ui-accent-text:#f7faff;
+  --th-accent2:#7b5ea7;
+  --th-shadow:0 16px 38px color-mix(in srgb,#26324a 18%,transparent);
+  --th-shadow-sm:0 6px 18px color-mix(in srgb,#26324a 12%,transparent);
+  --th-bg-image:radial-gradient(940px 520px at 84% -10%,#ccdbfdaa,transparent 62%),radial-gradient(780px 480px at 4% 112%,#d7e3fccc,transparent 64%);
+  --th-panel-image:linear-gradient(180deg,color-mix(in srgb,#f7faff 65%,transparent),transparent 150px);
+  --th-header-image:linear-gradient(90deg,#d7e3fcaa,#ccdbfd88,transparent 65%);
+}
+/* Peach Sorbet: #FFE5D4 + Rose #FFE0E6 */
+:root[data-ui-theme="peachSorbet"] {
+  --ui-bg:#ffecdd; --ui-surface:#fff6ee; --ui-raised:#ffe5d4; --ui-text:#453126;
+  --ui-muted:#7a5a44; --ui-border:#f2c4a3; --ui-accent:#a34e14; --ui-accent-text:#fff6ee;
+  --th-accent2:#a83a68;
+  --th-shadow:0 16px 38px color-mix(in srgb,#453126 18%,transparent);
+  --th-shadow-sm:0 6px 18px color-mix(in srgb,#453126 12%,transparent);
+  --th-bg-image:radial-gradient(940px 520px at 84% -10%,#ffe0e6aa,transparent 62%),radial-gradient(780px 480px at 4% 112%,#ffd9bfcc,transparent 64%);
+  --th-panel-image:linear-gradient(180deg,color-mix(in srgb,#fff6ee 65%,transparent),transparent 150px);
+  --th-header-image:linear-gradient(90deg,#ffe5d4aa,#ffe0e688,transparent 65%);
+}
+/* Mint Cream: #D4F5E9 + Ice #D6EEFF */
+:root[data-ui-theme="mintCream"] {
+  --ui-bg:#d4f5e9; --ui-surface:#f2fdf8; --ui-raised:#bdeedd; --ui-text:#22382f;
+  --ui-muted:#476355; --ui-border:#a5dec9; --ui-accent:#0f7a5c; --ui-accent-text:#f2fdf8;
+  --th-accent2:#2f5fc0;
+  --th-shadow:0 16px 38px color-mix(in srgb,#22382f 18%,transparent);
+  --th-shadow-sm:0 6px 18px color-mix(in srgb,#22382f 12%,transparent);
+  --th-bg-image:radial-gradient(940px 520px at 84% -10%,#d6eeffaa,transparent 62%),radial-gradient(780px 480px at 4% 112%,#bdeeddcc,transparent 64%);
+  --th-panel-image:linear-gradient(180deg,color-mix(in srgb,#f2fdf8 65%,transparent),transparent 150px);
+  --th-header-image:linear-gradient(90deg,#d4f5e9aa,#d6eeff88,transparent 65%);
+}
+
+/* ===== Font roles per field type (all themes; pastel sets the stacks,
+   other themes fall back to their own --th-* typography) ===== */
+html[data-ui-theme] body, html[data-ui-theme] button:not(.wsp-ed *),
+html[data-ui-theme] input:not(.wsp-ed *), html[data-ui-theme] select:not(.wsp-ed *),
+html[data-ui-theme] textarea:not(.wsp-ed *) { font-family:var(--font-body, var(--th-font, system-ui, sans-serif)); }
+html[data-ui-theme] #thread .msg .md, html[data-ui-theme] #thread .msg .body,
+html[data-ui-theme] #cinput { font-family:var(--font-chat, var(--th-font, system-ui, sans-serif)); }
+html[data-ui-theme] .view-heading h1, html[data-ui-theme] header .brand,
+html[data-ui-theme] #thread .msg .md h1, html[data-ui-theme] #thread .msg .md h2 {
+  font-family:var(--font-display, var(--th-display, var(--th-font, Georgia, serif)));
+  letter-spacing:-.01em;
+}
+html[data-ui-theme] #thread .msg .md h3, html[data-ui-theme] #thread .msg .md h4,
+html[data-ui-theme] .setrow .lbl, html[data-ui-theme] .card h2, html[data-ui-theme] .card h3 {
+  font-family:var(--font-heading, var(--th-display, var(--th-font, system-ui, sans-serif)));
+  font-weight:650;
+}
+html[data-ui-theme] :not(.wsp-ed *) > code, html[data-ui-theme] pre:not(.wsp-ed *),
+html[data-ui-theme] kbd, html[data-ui-theme] .code-block code {
+  font-family:var(--font-code, var(--th-mono, ui-monospace, Consolas, monospace));
+  font-variant-ligatures:contextual;
+}
+html[data-ui-theme] .tl-row, html[data-ui-theme] .tl-panel-title,
+html[data-ui-theme] #wsp-tree .tr .sz, html[data-ui-theme] table td,
+html[data-ui-theme] table th, html[data-ui-theme] .msg time {
+  font-family:var(--font-data, var(--th-font, system-ui, sans-serif));
+  font-variant-numeric:tabular-nums;
+}
+html[data-ui-theme] .chip, html[data-ui-theme] .badge, html[data-ui-theme] .tag {
+  font-family:var(--font-dev, var(--th-font, system-ui, sans-serif));
+}

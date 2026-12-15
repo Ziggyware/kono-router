@@ -31,7 +31,6 @@
   --editor-str:#d69d85; --editor-num:#b5cea8; --editor-comment:#57a64a; --editor-fn:#dcdcaa;
   --editor-type:#4ec9b0;
 }
-:root[data-editor-theme="vscode"][data-theme="light"] #wsp-ed,
 :root:is([data-editor-theme="vscodeLight"], [data-editor-theme="vsBlue"]) #wsp-ed {
   --editor-bg:#ffffff; --editor-fg:#1e1e1e; --editor-key:#0000ff;
   --editor-str:#a31515; --editor-num:#098658; --editor-comment:#008000; --editor-fn:#74531f;
@@ -52,13 +51,13 @@
 /* Types get their own hue where the theme defines one; otherwise they fall
    back to the function color, so older themes are unchanged. */
 :root:is([data-editor-theme="vscode"], [data-editor-theme="vscodeDark"], [data-editor-theme="vscodeLight"], [data-editor-theme="vsBlue"], [data-editor-theme="custom"], [data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed .wi-hl .hl-type { color:var(--editor-type, var(--editor-fn)); }
-.editor-completion { position:absolute; z-index:5; left:0; top:0; width:min(330px, calc(100% - 20px)); max-height:45%; display:flex; flex-direction:column; border:1px solid var(--line-2); border-radius:6px; box-shadow:0 6px 24px #0005; background:var(--editor-popup-background, var(--bg-2)); color:var(--editor-popup-text, var(--fg)); }
-.editor-completion[hidden] { display:none; }
-.editor-completion-head { padding:7px 9px; color:var(--dim); font:11px/1.4 var(--sans); border-bottom:1px solid var(--line); }
-.editor-completion-list { overflow:auto; }
-.editor-completion-list button { display:flex; justify-content:space-between; align-items:center; gap:10px; width:100%; border:0; padding:5px 9px; color:var(--editor-popup-text, var(--fg)); background:transparent; text-align:left; font:12px/1.4 var(--mono); cursor:pointer; }
-.editor-completion-list button[aria-selected="true"], .editor-completion-list button:hover { background:var(--editor-popup-selection, var(--acc-soft)); color:var(--editor-popup-text, var(--acc)); }
-.editor-completion-list small { color:var(--dim); font:10px var(--sans); }
+#wsp-ed .editor-completion { position:absolute; z-index:5; left:0; top:0; width:min(330px, calc(100% - 20px)); max-height:45%; display:flex; flex-direction:column; border:1px solid var(--line-2); border-radius:6px; box-shadow:0 6px 24px #0005; background:var(--editor-popup-background, var(--bg-2)); color:var(--editor-popup-text, var(--fg)); }
+#wsp-ed .editor-completion[hidden] { display:none; }
+#wsp-ed .editor-completion-head { padding:7px 9px; color:var(--dim); font:11px/1.4 var(--sans); border-bottom:1px solid var(--line); }
+#wsp-ed .editor-completion-list { overflow:auto; }
+#wsp-ed .editor-completion-list button { display:flex; justify-content:space-between; align-items:center; gap:10px; width:100%; border:0; padding:5px 9px; color:var(--editor-popup-text, var(--fg)); background:transparent; text-align:left; font:12px/1.4 var(--mono); cursor:pointer; }
+#wsp-ed .editor-completion-list button[aria-selected="true"], .editor-completion-list button:hover { background:var(--editor-popup-selection, var(--acc-soft)); color:var(--editor-popup-text, var(--acc)); }
+#wsp-ed .editor-completion-list small { color:var(--dim); font:10px var(--sans); }
 
 /* Keep textarea and highlighted overlay geometrically identical. */
 #wsp-ed textarea.wi-ed, #wsp-ed pre.wi-hl, #wsp-ed pre.wi-line-mirror { font-size:var(--editor-font-size, 12px) !important; line-height:var(--editor-line-height, 1.55) !important; tab-size:var(--editor-tab-size, 2); letter-spacing:var(--editor-letter-spacing, normal) !important; word-spacing:normal !important; font-variant-ligatures:none !important; font-kerning:none !important; text-rendering:auto !important; }
@@ -104,29 +103,29 @@
    drawn over the code. The custom editor surface shows focus via the
    caret and caret-line instead, so suppress the native outline here. */
 #wsp-ed textarea.wi-ed:focus, #wsp-ed textarea.wi-ed:focus-visible { outline: none !important; }
-.wi-adorn { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:0; }
-.wi-adorn[hidden] { display:none; }
-.wi-caret-line { position:absolute; left:var(--wi-gutter-width); right:0; background:color-mix(in srgb, var(--acc) 10%, transparent); }
-.wi-adorn-moving { position:absolute; left:0; top:0; width:0; height:0; }
-.wi-indent-guides { position:absolute; left:0; top:0; }
-.wi-guide { position:absolute; width:1px; background:color-mix(in srgb, var(--dim) 35%, transparent); }
-.wi-adorn-box { position:absolute; box-sizing:border-box; pointer-events:none; }
-.wi-adorn-box.is-match { background:color-mix(in srgb, var(--acc) 28%, transparent); outline:1px solid var(--acc); outline-offset:-1px; border-radius:2px; }
-.wi-adorn-box.is-occurrence { background:color-mix(in srgb, var(--acc) 14%, transparent); border-radius:2px; }
-.wi-adorn-box.is-diag-warning { border-bottom:2px dashed color-mix(in srgb, var(--warn) 80%, transparent); }
-.wi-adorn-box.is-diag-error { border-bottom:2px dashed var(--bad, #e5534b); }
-.wi-line-row.active::before { color:var(--fg); font-weight:700; }
-.wi-status { margin-left:auto; font:11px/1.4 var(--mono); color:var(--dim); background:none; border:0; padding:2px 6px; cursor:pointer; white-space:nowrap; }
-.wi-status:hover { color:var(--fg); }
-.wi-smart-menu { position:absolute; z-index:6; left:calc(var(--wi-gutter-width) + 10px); top:8px; min-width:220px; display:flex; flex-direction:column; border:1px solid var(--line-2); border-radius:6px; box-shadow:0 6px 24px #0005; background:var(--bg-2); padding:4px; }
-.wi-smart-menu button { text-align:left; border:0; background:none; color:var(--fg); font:12px/1.5 var(--sans); padding:5px 8px; border-radius:4px; cursor:pointer; }
-.wi-smart-menu button:hover:not(:disabled) { background:var(--acc-soft); }
-.wi-smart-menu button:disabled { color:var(--dim); cursor:default; }
-.wi-menu-wrap { position:relative; display:inline-flex; }
-.wi-menu { position:absolute; z-index:7; top:calc(100% + 4px); left:0; min-width:190px; display:flex; flex-direction:column; border:1px solid var(--line-2); border-radius:6px; box-shadow:0 6px 24px #0005; background:var(--bg-2); padding:4px; }
-.wi-menu[hidden] { display:none; }
-.wi-menu button { text-align:left; border:0; background:none; color:var(--fg); font:12px/1.5 var(--sans); padding:5px 8px; border-radius:4px; cursor:pointer; }
-.wi-menu button:hover, .wi-menu button:focus-visible { background:var(--acc-soft); }
+#wsp-ed .wi-adorn { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:0; }
+#wsp-ed .wi-adorn[hidden] { display:none; }
+#wsp-ed .wi-caret-line { position:absolute; left:var(--wi-gutter-width); right:0; background:color-mix(in srgb, var(--acc) 10%, transparent); }
+#wsp-ed .wi-adorn-moving { position:absolute; left:0; top:0; width:0; height:0; }
+#wsp-ed .wi-indent-guides { position:absolute; left:0; top:0; }
+#wsp-ed .wi-guide { position:absolute; width:1px; background:color-mix(in srgb, var(--dim) 35%, transparent); }
+#wsp-ed .wi-adorn-box { position:absolute; box-sizing:border-box; pointer-events:none; }
+#wsp-ed .wi-adorn-box.is-match { background:color-mix(in srgb, var(--acc) 28%, transparent); outline:1px solid var(--acc); outline-offset:-1px; border-radius:2px; }
+#wsp-ed .wi-adorn-box.is-occurrence { background:color-mix(in srgb, var(--acc) 14%, transparent); border-radius:2px; }
+#wsp-ed .wi-adorn-box.is-diag-warning { border-bottom:1px dashed color-mix(in srgb, var(--warn) 80%, transparent); }
+#wsp-ed .wi-adorn-box.is-diag-error { border-bottom:1px dashed var(--bad, #e5534b); }
+#wsp-ed .wi-line-row.active::before { color:var(--fg); font-weight:700; }
+#wsp-ed .wi-status { margin-left:auto; font:11px/1.4 var(--mono); color:var(--dim); background:none; border:0; padding:2px 6px; cursor:pointer; white-space:nowrap; }
+#wsp-ed .wi-status:hover { color:var(--fg); }
+#wsp-ed .wi-smart-menu { position:absolute; z-index:6; left:calc(var(--wi-gutter-width) + 10px); top:8px; min-width:220px; display:flex; flex-direction:column; border:1px solid var(--line-2); border-radius:6px; box-shadow:0 6px 24px #0005; background:var(--bg-2); padding:4px; }
+#wsp-ed .wi-smart-menu button { text-align:left; border:0; background:none; color:var(--fg); font:12px/1.5 var(--sans); padding:5px 8px; border-radius:4px; cursor:pointer; }
+#wsp-ed .wi-smart-menu button:hover:not(:disabled) { background:var(--acc-soft); }
+#wsp-ed .wi-smart-menu button:disabled { color:var(--dim); cursor:default; }
+#wsp-ed .wi-menu-wrap { position:relative; display:inline-flex; }
+#wsp-ed .wi-menu { position:absolute; z-index:7; top:calc(100% + 4px); left:0; min-width:190px; display:flex; flex-direction:column; border:1px solid var(--line-2); border-radius:6px; box-shadow:0 6px 24px #0005; background:var(--bg-2); padding:4px; }
+#wsp-ed .wi-menu[hidden] { display:none; }
+#wsp-ed .wi-menu button { text-align:left; border:0; background:none; color:var(--fg); font:12px/1.5 var(--sans); padding:5px 8px; border-radius:4px; cursor:pointer; }
+#wsp-ed .wi-menu button:hover, .wi-menu button:focus-visible { background:var(--acc-soft); }
 
 /* Editor context menu + refactor preview: Brutalist, flat, radius 0,
    monochrome with semantic color only in diffs, 44px touch targets. */
@@ -159,7 +158,7 @@ textarea.wi-ctx-pressing { -webkit-user-select:none; user-select:none; -webkit-t
 
 /* CLI editor (user Dec 14): caret line must be unmistakable, selection
    visible, command bar replaces the button row. */
-.wi-caret-line { background:color-mix(in srgb, var(--acc) 22%, transparent); box-shadow:inset 3px 0 0 var(--acc); }
+#wsp-ed .wi-caret-line { background:color-mix(in srgb, var(--acc) 22%, transparent); box-shadow:inset 3px 0 0 var(--acc); }
 #wsp-ed textarea.wi-ed::selection { background:color-mix(in srgb, var(--acc) 45%, transparent); }
 .wsp-clibar { flex:none; display:flex; align-items:center; gap:8px; padding:6px 10px; border-top:1px solid var(--line-2); background:#0a0b0d; font:12px/1.4 var(--mono); }
 .wsp-clibar .cli-prompt { color:var(--acc); font-weight:700; }

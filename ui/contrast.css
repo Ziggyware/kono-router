@@ -78,12 +78,12 @@
   [data-ui-theme="atelier"],[data-ui-theme="palatino"],[data-ui-theme="porcelain"],
   [data-ui-theme="constantia"],[data-ui-theme="candara"],[data-ui-theme="optima"],
   [data-ui-theme="franklin"],[data-ui-theme="century"],[data-ui-theme="lucida"],
-  [data-ui-theme="arctic"],[data-ui-theme="sakura"],[data-ui-theme="ledger"]) { color-scheme:light; }
+  [data-ui-theme="arctic"],[data-ui-theme="sakura"],[data-ui-theme="ledger"],[data-ui-theme="matcha"],[data-ui-theme="cottonCandy"],[data-ui-theme="lavenderMist"],[data-ui-theme="aliceBlue"],[data-ui-theme="peachSorbet"],[data-ui-theme="mintCream"]) { color-scheme:light; }
 :root[data-ui-theme]:not(:is([data-ui-theme="solar"],[data-ui-theme="paper"],[data-ui-theme="vsLight"],
   [data-ui-theme="atelier"],[data-ui-theme="palatino"],[data-ui-theme="porcelain"],
   [data-ui-theme="constantia"],[data-ui-theme="candara"],[data-ui-theme="optima"],
   [data-ui-theme="franklin"],[data-ui-theme="century"],[data-ui-theme="lucida"],
-  [data-ui-theme="arctic"],[data-ui-theme="sakura"],[data-ui-theme="ledger"])) { color-scheme:dark; }
+  [data-ui-theme="arctic"],[data-ui-theme="sakura"],[data-ui-theme="ledger"],[data-ui-theme="matcha"],[data-ui-theme="cottonCandy"],[data-ui-theme="lavenderMist"],[data-ui-theme="aliceBlue"],[data-ui-theme="peachSorbet"],[data-ui-theme="mintCream"])) { color-scheme:dark; }
 
 /* Editor subtree: ALL legacy tokens come from the editor palette, so
    toolbar path, breadcrumb, symbol bar, menus and status can never

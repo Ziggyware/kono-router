@@ -57,10 +57,19 @@ function applyPreferences() {
   }
   document.documentElement.dataset.readingWidth = preferences.width;
   document.documentElement.dataset.editorTheme = preferences.editorTheme;
+  // Editor colors live on #wsp-ed only, never :root: root-level editor
+  // variables leaked into any unscoped UI rule referencing them.
+  const edPane = $("#wsp-ed") || document.documentElement;
   document.documentElement.dataset.uiTheme = preferences.uiTheme;
   for (const [key, name] of Object.entries({editorBackground: 'background', editorText: 'text', editorKeyword: 'keyword', editorString: 'string', editorNumber: 'number', editorComment: 'comment', editorFunction: 'function'})) {
-    document.documentElement.style.setProperty('--editor-custom-' + name, preferences[key]);
+    document.documentElement.style.removeProperty('--editor-custom-' + name);
+    edPane.style.setProperty('--editor-custom-' + name, preferences[key]);
     $(`#pref-${key}`).disabled = preferences.editorTheme !== 'custom';
+  }
+  for (const t of (globalThis.KONO_EDITOR_TOKENS || [])) {
+    if (preferences.editorTokenCustom) edPane.style.setProperty(t.css, preferences[t.key]);
+    else edPane.style.removeProperty(t.css);
+    const input = $(`#pref-${t.key}`); if (input) input.disabled = !preferences.editorTokenCustom;
   }
   const root = document.documentElement;
   for (const [key, token] of Object.entries({uiBackground:'bg', uiSurface:'bg-2', uiSurfaceAlt:'bg-3', uiText:'fg', uiMuted:'dim', uiBorder:'line', uiAccent:'acc', uiSuccess:'ok', uiWarning:'warn', uiError:'bad'})) {
@@ -75,7 +84,7 @@ function applyPreferences() {
   const monoFonts = { system: 'ui-monospace, Consolas, monospace', classic: '"Courier New", monospace' };
   root.style.setProperty('--sans', sansFonts[preferences.uiFont]);
   root.style.setProperty('--mono', monoFonts[preferences.uiMonoFont]);
-  root.style.setProperty('--editor-font-family', monoFonts[preferences.editorFontFamily]);
+  root.style.removeProperty('--editor-font-family'); edPane.style.setProperty('--editor-font-family', monoFonts[preferences.editorFontFamily]);
   root.style.setProperty('--ui-focus-width', preferences.uiFocusWidth + 'px');
   if (preferences.uiFocusCustom) root.style.setProperty('--ui-focus-color', preferences.uiFocusColor);
   else root.style.removeProperty('--ui-focus-color');
@@ -86,23 +95,26 @@ function applyPreferences() {
     const component = key.match(/^component(Nav|User|Assistant|Composer|Workspace)/)[1];
     $(`#pref-${key}`).disabled = !preferences['component' + component + 'Custom'];
   }
-  for (const [key, token, unit] of [['chatFontSize','chat-font-size','px'], ['chatLineHeight','chat-line-height','%'], ['chatMessageGap','chat-gap','px'], ['composerRadius','composer-radius','px'], ['workspaceTreeFont','tree-font-size','px'], ['workspaceTreeRow','tree-row-height','px'], ['workspaceConsoleFont','console-font-size','px'], ['editorPopupWidth','editor-popup-width','px']]) root.style.setProperty('--' + token, preferences[key] + unit);
+  for (const [key, token, unit] of [['chatFontSize','chat-font-size','px'], ['chatLineHeight','chat-line-height','%'], ['chatMessageGap','chat-gap','px'], ['composerRadius','composer-radius','px'], ['workspaceTreeFont','tree-font-size','px'], ['workspaceTreeRow','tree-row-height','px'], ['workspaceConsoleFont','console-font-size','px'], ]) root.style.setProperty('--' + token, preferences[key] + unit);
+  root.style.removeProperty('--editor-popup-width'); edPane.style.setProperty('--editor-popup-width', preferences.editorPopupWidth + 'px');
   root.dataset.editorChrome = preferences.editorChromeCustom ? 'custom' : 'default';
-  root.style.setProperty('--editor-font-size', preferences.editorFontSize + 'px');
-  root.style.setProperty('--editor-line-height', String(preferences.editorLineHeight / 100));
-  root.style.setProperty('--editor-tab-size', String(preferences.editorTabSize));
+  root.style.removeProperty('--editor-font-size'); edPane.style.setProperty('--editor-font-size', preferences.editorFontSize + 'px');
+  root.style.removeProperty('--editor-line-height'); edPane.style.setProperty('--editor-line-height', String(preferences.editorLineHeight / 100));
+  root.style.removeProperty('--editor-tab-size'); edPane.style.setProperty('--editor-tab-size', String(preferences.editorTabSize));
   root.dataset.editorMinimap = preferences.editorMinimap === false ? 'off' : 'on';
   root.dataset.editorAdorn = preferences.editorAdornments === false ? 'off' : 'on';
   root.dataset.editorGuides = preferences.editorIndentGuides === false ? 'off' : 'on';
   root.dataset.editorRules = preferences.editorRules === false ? 'off' : 'on';
   for (const [key, name] of Object.entries({editorChromeBackground:'background', editorChromeText:'text', editorChromeBorder:'border'})) {
-    if (preferences.editorChromeCustom) root.style.setProperty('--editor-chrome-' + name, preferences[key]);
-    else root.style.removeProperty('--editor-chrome-' + name);
+    root.style.removeProperty('--editor-chrome-' + name);
+    if (preferences.editorChromeCustom) edPane.style.setProperty('--editor-chrome-' + name, preferences[key]);
+    else edPane.style.removeProperty('--editor-chrome-' + name);
     $(`#pref-${key}`).disabled = !preferences.editorChromeCustom;
   }
   for (const [key, name] of Object.entries({editorPopupBackground:'background', editorPopupText:'text', editorPopupSelection:'selection'})) {
-    if (preferences.editorPopupCustom) root.style.setProperty('--editor-popup-' + name, preferences[key]);
-    else root.style.removeProperty('--editor-popup-' + name);
+    root.style.removeProperty('--editor-popup-' + name);
+    if (preferences.editorPopupCustom) edPane.style.setProperty('--editor-popup-' + name, preferences[key]);
+    else edPane.style.removeProperty('--editor-popup-' + name);
     $(`#pref-${key}`).disabled = !preferences.editorPopupCustom;
   }
   $("#cinput").spellcheck = preferences.spellcheck;

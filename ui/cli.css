@@ -22,14 +22,14 @@ code, pre { font-family:var(--mono); }
 pre { background:#0d1117; border:1px solid var(--line); padding:10px 12px; overflow:auto; }
 table { border-collapse:collapse; }
 td, th { border:1px solid var(--line); padding:4px 8px; }
-blockquote { border-left:3px solid var(--line-2); margin-left:0; padding-left:12px; color:var(--dim); }
+blockquote { border-left:1px solid var(--line-2); margin-left:0; padding-left:12px; color:var(--dim); }
 hr { border:0; border-top:1px solid var(--line); }
 
 /* Conversation */
 #thread { position:relative; z-index:1; scroll-behavior:smooth; }
 #thread .msg { line-height:1.65; padding:6px 10px; margin:2px 0; background:transparent; }
-#thread .msg.user { border-left:2px solid var(--acc); }
-#thread .msg:not(.user) { border-left:2px solid var(--blue); }
+#thread .msg.user { border-left:1px solid var(--acc); }
+#thread .msg:not(.user) { border-left:1px solid var(--blue); }
 .msg img { max-width:100%; height:auto; }
 .msg-meta { float:right; font-size:10.5px; color:var(--dim); opacity:.7; }
 .row-chip { float:right; font-size:10px; color:var(--purple); opacity:.8; }
@@ -48,7 +48,7 @@ textarea#cinput { line-height:1.55; }
 .ctx-bar > span { display:block; height:100%; background:var(--acc); }
 
 /* Thinking panel: in-thread, below expand/contract view */
-#cli-drop { display:block; background:var(--panel); border-left:2px solid var(--acc); padding:10px 14px; margin:10px 0; min-height:120px; }
+#cli-drop { display:block; background:var(--panel); border-left:1px solid var(--acc); padding:10px 14px; margin:10px 0; min-height:120px; }
 #cli-drop-toggle { background:transparent; border:0; color:var(--acc); font-size:11px; letter-spacing:1.5px; text-transform:uppercase; cursor:pointer; padding:0; }
 #cli-drop-body { max-height:320px; overflow:auto; margin:4px 0 0; font-size:14px; line-height:1.65; color:var(--text); white-space:pre-wrap; border:0; background:transparent; padding:0; }
 #cli-drop.drop-expanded #cli-drop-body { max-height:520px; }
@@ -131,16 +131,16 @@ button[data-p] { display:flex; align-items:center; gap:10px; width:100%; padding
    Machine-legible + human-legible: state as fields, agents as lanes,
    every element carries its role in color and position. */
 :root { --agent:#7ee787; --human:#79c0ff; --tool:#d2a8ff; --warn:#ffa657; --err:#f85149; }
-#thread .msg.user { border-left:3px solid var(--human); }
-#thread .msg.assistant { border-left:3px solid var(--agent); }
-#thread .sr-row { border-left:3px solid var(--tool); }
+#thread .msg.user { border-left:1px solid var(--human); }
+#thread .msg.assistant { border-left:1px solid var(--agent); }
+#thread .sr-row { border-left:1px solid var(--tool); }
 #thread .sr-row.is-err { border-left-color:var(--err); }
-.composer { border-top:2px solid var(--agent); }
+.composer { border-top:1px solid var(--agent); }
 #cli-transmission.live::before { content:"◉ "; }
 button, input, textarea, select { border-radius:0 !important; }
 /* All views, one system, complete */
 .wsp, .setgroup, .panel, .card, section { background:var(--panel); border:1px solid var(--line); border-radius:0 !important; }
-.wsp-tabs button[aria-selected="true"], .tab.active { border-bottom:2px solid var(--agent); color:var(--agent); }
+.wsp-tabs button[aria-selected="true"], .tab.active { border-bottom:1px solid var(--agent); color:var(--agent); }
 .setrow { border-bottom:1px solid var(--line); }
 table th { color:var(--dim); text-transform:uppercase; font-size:11px; letter-spacing:.08em; }
 a:hover, button:hover { color:var(--agent); }
@@ -162,9 +162,9 @@ body { font-size:13.5px; }
 header, .topbar { border-bottom:1px solid var(--line); }
 .wsp svg, .wsp img, footer svg { width:16px !important; height:16px !important; }
 /* Real classes: .msg.u user, .msg.a assistant, .msg.t tool */
-#thread .msg.u { border-left:3px solid var(--human); display:flex; align-items:center; gap:8px; }
-#thread .msg.a { border-left:3px solid var(--agent); }
-#thread .msg.t { border-left:3px solid var(--tool); }
+#thread .msg.u { border-left:1px solid var(--human); display:flex; align-items:center; gap:8px; }
+#thread .msg.a { border-left:1px solid var(--agent); }
+#thread .msg.t { border-left:1px solid var(--tool); }
 /* User message: one line, no header/avatar/bubble */
 #thread .msg.u .u-header { display:none !important; }
 #thread .msg.u { display:block !important; background:transparent !important; }
@@ -180,9 +180,9 @@ header, .topbar { border-bottom:1px solid var(--line); }
 /* Reviewed-spec design: navy, square, regular weight, dense, useful only */
 body { background:var(--ui-bg) !important; color:var(--ui-text) !important; font-family:system-ui,sans-serif !important; font-size:12.5px; font-weight:400; }
 * { border-radius:0 !important; font-weight:400 !important; }
-#thread .msg.u { color:#93c5fd; border-left:2px solid #3b82f6; }
-#thread .msg.a { color:#f5f0e8; border-left:2px solid #34d399; }
-#thread .msg.t { color:#c4b5fd; border-left:2px solid #8b5cf6; font-size:11.5px; }
+#thread .msg.u { color:#93c5fd; border-left:1px solid #3b82f6; }
+#thread .msg.a { color:#f5f0e8; border-left:1px solid #34d399; }
+#thread .msg.t { color:#c4b5fd; border-left:1px solid #8b5cf6; font-size:11.5px; }
 .composer { background:var(--ui-surface); border-top:1px solid var(--ui-border); }
 /* No rainbow, no hover hiding */
 #thread .msg.u, #thread .msg.a, #thread .msg.t { color:#e6edf3 !important; border-left:0 !important; }
@@ -489,17 +489,17 @@ html[data-ui-theme] #csend, html[data-ui-theme] #csend * { background:var(--ui-a
 }
 html[data-ui-theme] #thread .msg.u {
   background-color:var(--chat-user-bg) !important; color:var(--ui-text) !important;
-  border:1px solid var(--chat-user-border) !important; border-left:3px solid var(--ui-accent) !important;
+  border:1px solid var(--chat-user-border) !important; border-left:1px solid var(--ui-accent) !important;
   padding:10px 14px !important;
 }
 html[data-ui-theme] #thread .msg.a {
   background-color:var(--chat-asst-bg) !important; color:var(--ui-text) !important;
-  border:1px solid var(--chat-asst-border) !important; border-left:3px solid var(--chat-asst-border) !important;
+  border:1px solid var(--chat-asst-border) !important; border-left:1px solid var(--chat-asst-border) !important;
   padding:10px 14px !important;
 }
 html[data-ui-theme] #thread .msg.t {
   background-color:var(--chat-tool-bg) !important; color:var(--ui-text) !important;
-  border:1px solid var(--chat-tool-border) !important; border-left:3px solid var(--chat-tool-border) !important;
+  border:1px solid var(--chat-tool-border) !important; border-left:1px solid var(--chat-tool-border) !important;
   padding:8px 12px !important;
 }
 html[data-ui-theme] #thread .msg.pinned { outline:2px solid var(--ui-accent) !important; outline-offset:-2px; }
@@ -510,7 +510,7 @@ html[data-ui-theme] #thread .msg :is(.body,.md,.tl-stack,.tl-entry,.tl-body,.tl-
 html[data-ui-theme] #thread .msg .md :is(h1,h2,h3,h4) { color:var(--chat-heading) !important; }
 html[data-ui-theme] #thread .msg .md a { color:var(--ui-accent) !important; text-decoration-color:var(--chat-asst-border); }
 html[data-ui-theme] #thread .msg .md blockquote {
-  background-color:var(--chat-think-bg) !important; border-left:3px solid var(--ui-accent) !important;
+  background-color:var(--chat-think-bg) !important; border-left:1px solid var(--ui-accent) !important;
   color:color-mix(in srgb, var(--ui-accent) 25%, var(--ui-text)) !important; padding:6px 12px !important;
 }
 html[data-ui-theme] #thread .msg .md :is(th,td) { border:1px solid var(--chat-asst-border) !important; }
@@ -531,24 +531,24 @@ html[data-ui-theme] #thread .tl-card {
 }
 html[data-ui-theme] #thread .tl-panel {
   background-color:var(--chat-code-bg) !important; border:1px solid var(--chat-tool-border) !important;
-  border-left:3px solid var(--chat-tool-border) !important;
+  border-left:1px solid var(--chat-tool-border) !important;
 }
 html[data-ui-theme] #thread .tl-panel.tl-thinking, html[data-ui-theme] #thread .tl-round-thinking {
-  background-color:var(--chat-think-bg) !important; border-left:3px solid var(--ui-accent) !important;
+  background-color:var(--chat-think-bg) !important; border-left:1px solid var(--ui-accent) !important;
 }
 html[data-ui-theme] #thread .tl-panel.tl-thinking :is(pre,.tl-panel-title),
 html[data-ui-theme] #thread .tl-thought-line { color:var(--chat-think-text) !important; }
 html[data-ui-theme] #thread .tl-panel.tl-error, html[data-ui-theme] #thread .msg .err {
   background-color:var(--chat-err-bg) !important; border:1px solid var(--chat-err) !important;
-  border-left:3px solid var(--chat-err) !important; color:var(--chat-err-text) !important;
+  border-left:1px solid var(--chat-err) !important; color:var(--chat-err-text) !important;
 }
 html[data-ui-theme] #thread .tl-panel.tl-error :is(pre,.tl-panel-title) { color:var(--chat-err-text) !important; }
 html[data-ui-theme] #thread :is(.tl-ok,.tl-op-ok) { color:var(--chat-ok-text) !important; }
 html[data-ui-theme] #thread :is(.tl-bad,.tl-op-bad) { color:var(--chat-err-text) !important; }
 html[data-ui-theme] #thread :is(.tl-running,.tl-op-warn,.tl-partial,.tl-blocked) { color:var(--chat-warn-text) !important; }
 html[data-ui-theme] #thread .tl-op-info { color:var(--ui-accent) !important; }
-html[data-ui-theme] #thread .tl-task-done { background-color:var(--chat-ok-bg) !important; border-left:3px solid var(--chat-ok) !important; }
-html[data-ui-theme] #thread .tl-task-blocked { background-color:var(--chat-warn-bg) !important; border-left:3px solid var(--chat-warn) !important; }
+html[data-ui-theme] #thread .tl-task-done { background-color:var(--chat-ok-bg) !important; border-left:1px solid var(--chat-ok) !important; }
+html[data-ui-theme] #thread .tl-task-blocked { background-color:var(--chat-warn-bg) !important; border-left:1px solid var(--chat-warn) !important; }
 html[data-ui-theme] #thread .tl-diff-bar { background-color:var(--chat-tool-bg) !important; color:var(--chat-heading) !important; }
 html[data-ui-theme] #thread .msg ::selection { background:var(--ui-accent); color:var(--ui-accent-text); }
 
@@ -740,7 +740,7 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="
 }
 /* Ember — Forge: condensed uppercase, heavy borders, hard offset shadows, heat gradient. */
 :root[data-ui-theme="ember"] {
-  --th-accent2:#e4572e; --th-radius:2px; --th-radius-lg:3px; --th-bw:2px;
+  --th-accent2:#e4572e; --th-radius:2px; --th-radius-lg:3px; --th-bw:1px;
   --th-font:"Segoe UI",system-ui,sans-serif; --th-display:"Arial Narrow","Segoe UI",sans-serif;
   --th-size:13px; --th-chat-size:14.5px; --th-lh:1.52; --th-ls:.015em;
   --th-msg-pad:13px 17px; --th-msg-gap:13px; --th-msg-bar:5px;
@@ -781,7 +781,7 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="
 }
 /* Graphite — Brutalist Mono: everything monospace, 2px borders, hard shadows, dense. */
 :root[data-ui-theme="graphite"] {
-  --th-accent2:#facc15; --th-radius:0px; --th-radius-lg:0px; --th-bw:2px;
+  --th-accent2:#facc15; --th-radius:0px; --th-radius-lg:0px; --th-bw:1px;
   --th-font:ui-monospace,Consolas,monospace; --th-display:ui-monospace,Consolas,monospace;
   --th-size:12.5px; --th-chat-size:13.5px; --th-lh:1.5; --th-ls:0;
   --th-msg-pad:10px 14px; --th-msg-gap:9px; --th-msg-bar:6px;
@@ -794,7 +794,7 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="
 }
 /* Contrast — Signal Max: largest type, 3px borders, bold labels, zero texture. */
 :root[data-ui-theme="contrast"] {
-  --th-accent2:#38bdf8; --th-radius:8px; --th-radius-lg:10px; --th-bw:3px;
+  --th-accent2:#38bdf8; --th-radius:8px; --th-radius-lg:10px; --th-bw:1px;
   --th-font:Verdana,system-ui,sans-serif; --th-display:Verdana,system-ui,sans-serif;
   --th-size:14px; --th-chat-size:16px; --th-lh:1.7; --th-ls:.01em;
   --th-msg-pad:16px 20px; --th-msg-gap:16px; --th-msg-bar:6px;
@@ -1042,7 +1042,7 @@ html[data-ui-theme] :not(.wsp-ed *)::selection { background:var(--ui-accent); co
 html[data-ui-theme] :not(.wsp-ed *)::-webkit-scrollbar { width:10px; height:10px; }
 html[data-ui-theme] :not(.wsp-ed *)::-webkit-scrollbar-thumb {
   background:color-mix(in srgb,var(--ui-accent) 42%,var(--ui-border));
-  border-radius:var(--th-radius); border:2px solid var(--ui-bg);
+  border-radius:var(--th-radius); border:1px solid var(--ui-bg);
 }
 html[data-ui-theme] :not(.wsp-ed *)::-webkit-scrollbar-track { background:transparent; }
 @media (max-width:700px) {

@@ -291,7 +291,7 @@ function editorAdornAttach(ed, path) {
     if (disposed || !ed.isConnected) return;
     if (source === ed.value) { pre.scrollTop = ed.scrollTop; pre.scrollLeft = ed.scrollLeft; return; }
     source = ed.value;
-    code.innerHTML = highlightCode(ed.value, langOf(path)) + " ";
+    const _lang = langOf(path); pre.dataset.lang = _lang; code.innerHTML = highlightCode(ed.value, _lang) + " ";
     rebuildNodes();
     pre.scrollTop = ed.scrollTop; pre.scrollLeft = ed.scrollLeft;
     clearTimeout(debounce);
@@ -344,6 +344,8 @@ function editorAdornAttach(ed, path) {
     } catch { /* EditorConfig is advisory */ }
   })();
 
+  const onHljsReady = () => { source = null; highlight(); };
+  document.addEventListener("kono-hljs-ready", onHljsReady);
   highlight();
   redecorate();
   return {
@@ -356,6 +358,7 @@ function editorAdornAttach(ed, path) {
       ro?.disconnect();
       fonts?.removeEventListener?.("loadingdone", onResize);
       prefObserver?.disconnect();
+      document.removeEventListener("kono-hljs-ready", onHljsReady);
       if (overrideSet) { delete globalThis.editorIndentUnitOverride; overrideSet = false; }
       layer.remove(); status.remove();
     },

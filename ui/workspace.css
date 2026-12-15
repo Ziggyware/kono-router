@@ -406,7 +406,7 @@
 .ko-head small { display: block; margin-top: 1px; font: 400 10.5px/1.35 var(--sans); color: var(--dim); }
 .ko-head .wsp-icon-btn { width: 28px; height: 28px; border: 0 !important; border-radius: 7px !important; }
 .ko-loading { display: flex; align-items: center; gap: 9px; padding: 14px 12px; color: var(--mid); font: 400 12px var(--sans); }
-.ko-loading i { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--line-2); border-top-color: var(--acc); animation: ko-spin .7s linear infinite; }
+.ko-loading i { width: 13px; height: 13px; border-radius: 50%; border: 1px solid var(--line-2); border-top-color: var(--acc); animation: ko-spin .7s linear infinite; }
 @keyframes ko-spin { to { transform: rotate(360deg); } }
 .ko-list { max-height: 320px; overflow-y: auto; }
 .ko-row {

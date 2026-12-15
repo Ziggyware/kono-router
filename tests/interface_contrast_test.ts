@@ -46,7 +46,7 @@ function palettes(css: string, attr: string): Map<string, Map<string, string>> {
 
 Deno.test("all interface themes: text pairs >= 4.5:1", async () => {
   const css = (await read("ui/cli.css")) + (await read("ui/vs-studio.css")) +
-    (await read("ui/themes-typography.css")) + (await read("ui/themes-light.css"));
+    (await read("ui/themes-typography.css")) + (await read("ui/themes-light.css")) + (await read("ui/themes-pastel.css"));
   const themes = palettes(css, "ui");
   let checked = 0;
   for (const [name, d] of themes) {

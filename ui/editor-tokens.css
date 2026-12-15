@@ -1,0 +1,134 @@
+/* Editor token colors + full interface/editor decoupling (loaded last).
+   Every rule is scoped to #wsp-ed: editor palette/custom colors can never
+   recolor the UI, and interface themes never recolor the editor.
+   Custom colors (Settings > Text Editor > Customize token colors) arrive
+   as --editor-tok-* inline variables on #wsp-ed only. Fallback chain per
+   element: per-language custom > global custom > active editor palette. */
+
+/* Classic navy: fixed editor palette, no longer "app colors". */
+:root[data-editor-theme="classic"] #wsp-ed {
+  --editor-bg:#0a1120; --editor-fg:#e6edf3; --editor-key:#c792ea;
+  --editor-str:#e2b06a; --editor-num:#7fd4c1; --editor-comment:#8b949e;
+  --editor-fn:#e5d283; --editor-type:#7fb5e8;
+}
+/* Legacy tokens inside the editor always derive from the editor palette,
+   including classic (contrast.css excluded it when it meant app colors). */
+:root[data-editor-theme] #wsp-ed {
+  --bg:var(--editor-bg,#0a1120); --bg-2:var(--editor-bg,#0a1120);
+  --fg:var(--editor-fg,#e6edf3); --text:var(--editor-fg,#e6edf3);
+  --dim:var(--editor-fg,#e6edf3); --mid:var(--editor-fg,#e6edf3);
+}
+
+/* Global element colors for every token class the highlighter emits. */
+:root[data-editor-theme] #wsp-ed .wi-hl .hl-kw { color:var(--editor-tok-keyword, var(--editor-key,#c792ea)) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hl-str { color:var(--editor-tok-string, var(--editor-str,#e2b06a)) !important; background:none; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hl-num { color:var(--editor-tok-number, var(--editor-num,#7fd4c1)) !important; background:none; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hl-comm { color:var(--editor-tok-comment, var(--editor-comment,#8b949e)) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hl-fn { color:var(--editor-tok-function, var(--editor-fn,#e5d283)) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hl-type { color:var(--editor-tok-type, var(--editor-type, var(--editor-fn,#7fb5e8))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hl-tag { color:var(--editor-tok-tag, var(--editor-key,#569cd6)) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hl-attr { color:var(--editor-tok-attribute, var(--editor-type, var(--editor-fn,#9cdcfe))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hl-lit { color:var(--editor-tok-literal, var(--editor-key,#569cd6)) !important; background:none; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hl-dec { color:var(--editor-tok-decorator, var(--editor-fn,#dcdcaa)) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hl-doc { color:var(--editor-tok-doctype, var(--editor-comment,#808080)) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hl-key { color:var(--editor-tok-key, var(--editor-type, var(--editor-fn,#9cdcfe))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hl-bool { color:var(--editor-tok-bool, var(--editor-key,#569cd6)) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hl-null { color:var(--editor-tok-null, var(--editor-key,#569cd6)) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hl-pre { color:var(--editor-tok-preprocessor, var(--editor-key,#c586c0)) !important; }
+
+/* Per-language overrides: HTML / XML */
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="html"] .hl-tag { color:var(--editor-tok-html-tag, var(--editor-tok-tag, var(--editor-key,#569cd6))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="html"] .hl-attr { color:var(--editor-tok-html-attribute, var(--editor-tok-attribute, var(--editor-type,#9cdcfe))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="html"] .hl-str { color:var(--editor-tok-html-string, var(--editor-tok-string, var(--editor-str,#d69d85))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="html"] .hl-comm { color:var(--editor-tok-html-comment, var(--editor-tok-comment, var(--editor-comment,#57a64a))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="html"] .hl-doc { color:var(--editor-tok-html-doctype, var(--editor-tok-doctype, var(--editor-comment,#808080))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="xml"] .hl-tag { color:var(--editor-tok-xml-tag, var(--editor-tok-tag, var(--editor-key,#569cd6))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="xml"] .hl-attr { color:var(--editor-tok-xml-attribute, var(--editor-tok-attribute, var(--editor-type,#9cdcfe))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="xml"] .hl-str { color:var(--editor-tok-xml-string, var(--editor-tok-string, var(--editor-str,#d69d85))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="xml"] .hl-comm { color:var(--editor-tok-xml-comment, var(--editor-tok-comment, var(--editor-comment,#57a64a))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="xml"] .hl-doc { color:var(--editor-tok-xml-doctype, var(--editor-tok-doctype, var(--editor-comment,#808080))) !important; }
+
+/* Per-language overrides: CSS (selector=hl-tag, property=hl-attr, hex=hl-lit) */
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="css"] .hl-tag { color:var(--editor-tok-css-tag, var(--editor-tok-tag, var(--editor-fn,#d7ba7d))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="css"] .hl-attr { color:var(--editor-tok-css-attribute, var(--editor-tok-attribute, var(--editor-type,#9cdcfe))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="css"] .hl-str { color:var(--editor-tok-css-string, var(--editor-tok-string, var(--editor-str,#d69d85))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="css"] .hl-num { color:var(--editor-tok-css-number, var(--editor-tok-number, var(--editor-num,#b5cea8))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="css"] .hl-lit { color:var(--editor-tok-css-literal, var(--editor-tok-literal, var(--editor-str,#ce9178))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="css"] .hl-comm { color:var(--editor-tok-css-comment, var(--editor-tok-comment, var(--editor-comment,#57a64a))) !important; }
+
+/* Per-language overrides: JSON */
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="json"] .hl-key { color:var(--editor-tok-json-key, var(--editor-tok-key, var(--editor-type,#9cdcfe))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="json"] .hl-str { color:var(--editor-tok-json-string, var(--editor-tok-string, var(--editor-str,#d69d85))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="json"] .hl-num { color:var(--editor-tok-json-number, var(--editor-tok-number, var(--editor-num,#b5cea8))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="json"] .hl-bool { color:var(--editor-tok-json-bool, var(--editor-tok-bool, var(--editor-key,#569cd6))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="json"] .hl-null { color:var(--editor-tok-json-null, var(--editor-tok-null, var(--editor-key,#569cd6))) !important; }
+
+/* Per-language overrides: C# */
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="cs"] .hl-kw { color:var(--editor-tok-cs-keyword, var(--editor-tok-keyword, var(--editor-key,#569cd6))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="cs"] .hl-type { color:var(--editor-tok-cs-type, var(--editor-tok-type, var(--editor-type,#4ec9b0))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="cs"] .hl-str { color:var(--editor-tok-cs-string, var(--editor-tok-string, var(--editor-str,#d69d85))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="cs"] .hl-num { color:var(--editor-tok-cs-number, var(--editor-tok-number, var(--editor-num,#b5cea8))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="cs"] .hl-comm { color:var(--editor-tok-cs-comment, var(--editor-tok-comment, var(--editor-comment,#57a64a))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="cs"] .hl-fn { color:var(--editor-tok-cs-function, var(--editor-tok-function, var(--editor-fn,#dcdcaa))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="cs"] .hl-pre { color:var(--editor-tok-cs-preprocessor, var(--editor-tok-preprocessor, var(--editor-key,#c586c0))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="cs"] .hl-dec { color:var(--editor-tok-cs-decorator, var(--editor-tok-decorator, var(--editor-type,#4ec9b0))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="cs"] .hl-lit { color:var(--editor-tok-cs-literal, var(--editor-tok-literal, var(--editor-key,#569cd6))) !important; }
+
+/* Per-language overrides: JS / TS */
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="js"] .hl-kw { color:var(--editor-tok-js-keyword, var(--editor-tok-keyword, var(--editor-key,#c586c0))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="js"] .hl-type { color:var(--editor-tok-js-type, var(--editor-tok-type, var(--editor-type,#4ec9b0))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="js"] .hl-str { color:var(--editor-tok-js-string, var(--editor-tok-string, var(--editor-str,#d69d85))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="js"] .hl-num { color:var(--editor-tok-js-number, var(--editor-tok-number, var(--editor-num,#b5cea8))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="js"] .hl-comm { color:var(--editor-tok-js-comment, var(--editor-tok-comment, var(--editor-comment,#57a64a))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="js"] .hl-fn { color:var(--editor-tok-js-function, var(--editor-tok-function, var(--editor-fn,#dcdcaa))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="js"] .hl-lit { color:var(--editor-tok-js-literal, var(--editor-tok-literal, var(--editor-key,#569cd6))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="ts"] .hl-kw { color:var(--editor-tok-ts-keyword, var(--editor-tok-keyword, var(--editor-key,#c586c0))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="ts"] .hl-type { color:var(--editor-tok-ts-type, var(--editor-tok-type, var(--editor-type,#4ec9b0))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="ts"] .hl-str { color:var(--editor-tok-ts-string, var(--editor-tok-string, var(--editor-str,#d69d85))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="ts"] .hl-num { color:var(--editor-tok-ts-number, var(--editor-tok-number, var(--editor-num,#b5cea8))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="ts"] .hl-comm { color:var(--editor-tok-ts-comment, var(--editor-tok-comment, var(--editor-comment,#57a64a))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="ts"] .hl-fn { color:var(--editor-tok-ts-function, var(--editor-tok-function, var(--editor-fn,#dcdcaa))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="ts"] .hl-lit { color:var(--editor-tok-ts-literal, var(--editor-tok-literal, var(--editor-key,#569cd6))) !important; }
+
+/* Vendored highlight.js token classes, same variables/customization.
+   Per-language custom colors key off the editor's data-lang (html/xml/
+   css/json/cs/js/ts); other languages use the global token colors. */
+:root[data-editor-theme] #wsp-ed .wi-hl .hljs-keyword, :root[data-editor-theme] #wsp-ed .wi-hl .hljs-selector-tag, :root[data-editor-theme] #wsp-ed .wi-hl .hljs-doctag { color:var(--editor-tok-keyword, var(--editor-key,#c586c0)) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hljs-string, :root[data-editor-theme] #wsp-ed .wi-hl .hljs-regexp { color:var(--editor-tok-string, var(--editor-str,#d69d85)) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hljs-number { color:var(--editor-tok-number, var(--editor-num,#b5cea8)) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hljs-comment, :root[data-editor-theme] #wsp-ed .wi-hl .hljs-quote { color:var(--editor-tok-comment, var(--editor-comment,#57a64a)) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hljs-title, :root[data-editor-theme] #wsp-ed .wi-hl .hljs-title.function_ { color:var(--editor-tok-function, var(--editor-fn,#dcdcaa)) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hljs-title.class_, :root[data-editor-theme] #wsp-ed .wi-hl .hljs-type, :root[data-editor-theme] #wsp-ed .wi-hl .hljs-built_in { color:var(--editor-tok-type, var(--editor-type, var(--editor-fn,#4ec9b0))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hljs-name, :root[data-editor-theme] #wsp-ed .wi-hl .hljs-selector-class, :root[data-editor-theme] #wsp-ed .wi-hl .hljs-selector-id { color:var(--editor-tok-tag, var(--editor-key,#569cd6)) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hljs-attr, :root[data-editor-theme] #wsp-ed .wi-hl .hljs-attribute, :root[data-editor-theme] #wsp-ed .wi-hl .hljs-property, :root[data-editor-theme] #wsp-ed .wi-hl .hljs-selector-attr, :root[data-editor-theme] #wsp-ed .wi-hl .hljs-selector-pseudo, :root[data-editor-theme] #wsp-ed .wi-hl .hljs-variable, :root[data-editor-theme] #wsp-ed .wi-hl .hljs-template-variable { color:var(--editor-tok-attribute, var(--editor-type, var(--editor-fn,#9cdcfe))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hljs-literal, :root[data-editor-theme] #wsp-ed .wi-hl .hljs-symbol, :root[data-editor-theme] #wsp-ed .wi-hl .hljs-bullet, :root[data-editor-theme] #wsp-ed .wi-hl .hljs-link { color:var(--editor-tok-literal, var(--editor-key,#569cd6)) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hljs-meta, :root[data-editor-theme] #wsp-ed .wi-hl .hljs-meta .hljs-keyword { color:var(--editor-tok-preprocessor, var(--editor-key,#c586c0)) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hljs-operator, :root[data-editor-theme] #wsp-ed .wi-hl .hljs-punctuation { color:var(--editor-fg,#d4d4d4) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hljs-addition { color:var(--editor-tok-string, #7ee787) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hljs-deletion { color:#f85149 !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hljs-emphasis { font-style:italic; }
+:root[data-editor-theme] #wsp-ed .wi-hl .hljs-strong { font-weight:700; }
+/* Per-language custom colors for hljs classes (html/xml/css/json/cs/js/ts). */
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="html"] .hljs-name { color:var(--editor-tok-html-tag, var(--editor-tok-tag, var(--editor-key,#569cd6))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="html"] .hljs-attr { color:var(--editor-tok-html-attribute, var(--editor-tok-attribute, var(--editor-type,#9cdcfe))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="html"] .hljs-string { color:var(--editor-tok-html-string, var(--editor-tok-string, var(--editor-str,#d69d85))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="xml"] .hljs-name { color:var(--editor-tok-xml-tag, var(--editor-tok-tag, var(--editor-key,#569cd6))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="xml"] .hljs-attr { color:var(--editor-tok-xml-attribute, var(--editor-tok-attribute, var(--editor-type,#9cdcfe))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="xml"] .hljs-string { color:var(--editor-tok-xml-string, var(--editor-tok-string, var(--editor-str,#d69d85))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="css"] .hljs-selector-tag, :root[data-editor-theme] #wsp-ed .wi-hl[data-lang="css"] .hljs-selector-class, :root[data-editor-theme] #wsp-ed .wi-hl[data-lang="css"] .hljs-selector-id { color:var(--editor-tok-css-tag, var(--editor-tok-tag, var(--editor-fn,#d7ba7d))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="css"] .hljs-attribute { color:var(--editor-tok-css-attribute, var(--editor-tok-attribute, var(--editor-type,#9cdcfe))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="css"] .hljs-string { color:var(--editor-tok-css-string, var(--editor-tok-string, var(--editor-str,#d69d85))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="css"] .hljs-number { color:var(--editor-tok-css-number, var(--editor-tok-number, var(--editor-num,#b5cea8))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="json"] .hljs-attr { color:var(--editor-tok-json-key, var(--editor-tok-key, var(--editor-type,#9cdcfe))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="json"] .hljs-string { color:var(--editor-tok-json-string, var(--editor-tok-string, var(--editor-str,#d69d85))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="json"] .hljs-number { color:var(--editor-tok-json-number, var(--editor-tok-number, var(--editor-num,#b5cea8))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="json"] .hljs-literal { color:var(--editor-tok-json-bool, var(--editor-tok-bool, var(--editor-key,#569cd6))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="cs"] .hljs-keyword { color:var(--editor-tok-cs-keyword, var(--editor-tok-keyword, var(--editor-key,#569cd6))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="cs"] .hljs-title, :root[data-editor-theme] #wsp-ed .wi-hl[data-lang="cs"] .hljs-title.class_ { color:var(--editor-tok-cs-type, var(--editor-tok-type, var(--editor-type,#4ec9b0))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="cs"] .hljs-string { color:var(--editor-tok-cs-string, var(--editor-tok-string, var(--editor-str,#d69d85))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="cs"] .hljs-comment { color:var(--editor-tok-cs-comment, var(--editor-tok-comment, var(--editor-comment,#57a64a))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="cs"] .hljs-meta { color:var(--editor-tok-cs-preprocessor, var(--editor-tok-preprocessor, var(--editor-key,#c586c0))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="js"] .hljs-keyword, :root[data-editor-theme] #wsp-ed .wi-hl[data-lang="ts"] .hljs-keyword { color:var(--editor-tok-js-keyword, var(--editor-tok-keyword, var(--editor-key,#c586c0))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="ts"] .hljs-keyword { color:var(--editor-tok-ts-keyword, var(--editor-tok-js-keyword, var(--editor-tok-keyword, var(--editor-key,#c586c0)))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="js"] .hljs-string { color:var(--editor-tok-js-string, var(--editor-tok-string, var(--editor-str,#d69d85))) !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl[data-lang="ts"] .hljs-string { color:var(--editor-tok-ts-string, var(--editor-tok-js-string, var(--editor-tok-string, var(--editor-str,#d69d85)))) !important; }

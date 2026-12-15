@@ -1,9 +1,48 @@
 // ---------- markdown & syntax highlighting ----------
+// ---------- vendored syntax highlighting (highlight.js 11.12.0, BSD-3) ----------
+// Core + per-language grammars vendored under /ui/hljs-*.js (no CDN).
+// Lazy: core loads on first use, each grammar only when its file type is
+// opened/shown. Until a grammar arrives, the regex highlighter below is
+// the fallback; 'kono-hljs-ready' fires so views can re-highlight.
+const HLJS_LANGS = { js:"javascript", javascript:"javascript", jsx:"javascript", ts:"typescript", typescript:"typescript", tsx:"typescript", cs:"csharp", csharp:"csharp", html:"xml", xml:"xml", svg:"xml", xaml:"xml", css:"css", scss:"scss", less:"less", json:"json", jsonc:"json", py:"python", python:"python", sh:"bash", bash:"bash", zsh:"bash", shell:"bash", sql:"sql", md:"markdown", markdown:"markdown", yml:"yaml", yaml:"yaml", ini:"ini", toml:"ini", java:"java", c:"c", h:"c", cpp:"cpp", go:"go", rs:"rust", rust:"rust", php:"php", rb:"ruby", ruby:"ruby", swift:"swift", kt:"kotlin", kotlin:"kotlin", lua:"lua", pl:"perl", perl:"perl", r:"r", scala:"scala", ps1:"powershell", powershell:"powershell", dockerfile:"dockerfile", makefile:"makefile", graphql:"graphql", vb:"vbnet", vbnet:"vbnet", objc:"objectivec", objectivec:"objectivec", dart:"dart", ex:"elixir", elixir:"elixir", erl:"erlang", erlang:"erlang", hs:"haskell", haskell:"haskell", clj:"clojure", clojure:"clojure", groovy:"groovy" };
+let hljsCore = null, hljsCorePromise = null;
+const hljsLoading = new Map();
+function hljsEnsure(lang) {
+  const name = HLJS_LANGS[(lang || "").toLowerCase()];
+  if (!name || typeof document === "undefined") return Promise.resolve(null);
+  if (hljsCore?.getLanguage(name)) return Promise.resolve(hljsCore);
+  if (!hljsLoading.has(name)) {
+    hljsLoading.set(name, (async () => {
+      try {
+        if (!hljsCore) {
+          hljsCorePromise ??= import("/ui/hljs-core.js").then((m) => m.default);
+          hljsCore = await hljsCorePromise;
+          globalThis.hljs = hljsCore;
+        }
+        if (!hljsCore.getLanguage(name)) {
+          const grammar = (await import(`/ui/hljs-lang-${name}.js`)).default;
+          hljsCore.registerLanguage(name, grammar);
+        }
+        document.dispatchEvent(new CustomEvent("kono-hljs-ready", { detail: { lang: name } }));
+        return hljsCore;
+      } catch { return null; }
+    })());
+  }
+  return hljsLoading.get(name);
+}
+globalThis.konoHljsEnsure = hljsEnsure;
+
 function highlightCode(code, lang = "") {
   lang = (lang || "").toLowerCase().trim();
   const escH = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   if (!code) return "";
   const trimmed = code.trim();
+  const hljsName = typeof HLJS_LANGS !== "undefined" ? HLJS_LANGS[lang] : null;
+  if (hljsName && lang !== "diff") {
+    if (typeof hljsCore !== "undefined" && hljsCore?.getLanguage(hljsName)) {
+      try { return hljsCore.highlight(code, { language: hljsName, ignoreIllegals: true }).value; } catch {}
+    } else hljsEnsure(lang);
+  }
   // Escape unmatched source too: regex-only replacement must never turn raw
   // model output into HTML. Keep source bytes unchanged in the rendered text.
   const colorize = (source, rx, render) => {
@@ -58,13 +97,14 @@ function highlightCode(code, lang = "") {
     });
   }
 
-  if (["html", "xml", "svg"].includes(lang) || (!lang && trimmed.startsWith("<") && trimmed.endsWith(">"))) {
-    const rx = /(<!--[\s\S]*?-->)|(<!DOCTYPE[^>]*>)|(<\/?)([a-zA-Z0-9\-:]+)|(\s+[a-zA-Z_:][-a-zA-Z0-9_:.]*)(?:\s*=\s*("[^"]*"|'[^']*'|[^\s>]+))?|(\/?>)/g;
-    return colorize(code, rx, (m, comm, doc, tagOpen, tagName, attrName, attrVal, tagClose) => {
+  if (["html", "xml", "svg", "xaml"].includes(lang) || (!lang && trimmed.startsWith("<") && trimmed.endsWith(">"))) {
+    const rx = /(<!--[\s\S]*?-->)|(<!DOCTYPE[^>]*>|<\?[\s\S]*?\?>|<!\[CDATA\[[\s\S]*?\]\]>)|(<\/?)([a-zA-Z0-9\-:]+)|(\s+)([a-zA-Z_:][-a-zA-Z0-9_:.]*)(\s*=\s*)("[^"]*"|'[^']*'|[^\s>]+)?|(&[a-zA-Z#][a-zA-Z0-9#]*;)|(\/?>)/g;
+    return colorize(code, rx, (m, comm, doc, tagOpen, tagName, sp, attrName, eq, attrVal, ent, tagClose) => {
       if (comm) return `<span class="hl-comm">${escH(comm)}</span>`;
       if (doc) return `<span class="hl-doc">${escH(doc)}</span>`;
       if (tagOpen && tagName) return `${escH(tagOpen)}<span class="hl-tag">${escH(tagName)}</span>`;
-      if (attrName) return `<span class="hl-attr">${escH(m)}</span>`;
+      if (attrName) return `${escH(sp)}<span class="hl-attr">${escH(attrName)}</span>${eq ? escH(eq) : ""}${attrVal ? `<span class="hl-str">${escH(attrVal)}</span>` : ""}`;
+      if (ent) return `<span class="hl-lit">${escH(ent)}</span>`;
       if (tagClose) return escH(tagClose);
       return escH(m);
     });
@@ -79,6 +119,22 @@ function highlightCode(code, lang = "") {
       if (str) return `<span class="hl-str">${escH(str)}</span>`;
       if (hex) return `<span class="hl-lit">${escH(hex)}</span>`;
       if (num) return `<span class="hl-num">${escH(num)}</span>`;
+      return escH(m);
+    });
+  }
+
+  if (["cs", "csharp", "java", "c", "cpp", "h", "rs", "rust", "go"].includes(lang)) {
+    const rx = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|(^[ \t]*#[a-zA-Z]+[^\n]*)|(@\$?"(?:[^"]|"")*"|\$@"(?:[^"]|"")*"|\$"(?:\\.|[^"\\])*"|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|(\[[A-Z][A-Za-z0-9_]*(?:\([^\]]*\))?\])|(\b(?:abstract|as|async|await|base|break|case|catch|checked|class|const|continue|default|delegate|do|else|enum|event|explicit|extern|finally|fixed|for|foreach|goto|if|implicit|in|interface|internal|is|lock|namespace|new|operator|out|override|params|partial|private|protected|public|readonly|record|ref|return|sealed|sizeof|stackalloc|static|struct|switch|this|throw|try|typeof|unchecked|unsafe|using|virtual|void|volatile|while|yield|var|dynamic|func|fn|impl|trait|pub|mut|package|import|defer|go|chan|map|range)\b)|(\b(?:true|false|null|None|nil)\b)|(\b(?:bool|byte|sbyte|char|decimal|double|float|int|uint|long|ulong|short|ushort|string|object|String|Boolean|Int32|Int64|Double|Decimal|DateTime|Guid|Task|List|Dictionary|IEnumerable|IList|IDictionary|Action|Func)\b|\b[A-Z][A-Za-z0-9_]*(?=[\s<\[\(\.]))|(-?\b\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?[fFdDmMuUlL]*\b)|(\b[A-Za-z_][A-Za-z0-9_]*(?=\s*\())/gm;
+    return colorize(code, rx, (m, comm, pre, str, attr, kw, lit, type, num, fn) => {
+      if (comm) return `<span class="hl-comm">${escH(comm)}</span>`;
+      if (pre) return `<span class="hl-pre">${escH(pre)}</span>`;
+      if (str) return `<span class="hl-str">${escH(str)}</span>`;
+      if (attr) return `<span class="hl-dec">${escH(attr)}</span>`;
+      if (kw) return `<span class="hl-kw">${escH(kw)}</span>`;
+      if (lit) return `<span class="hl-lit">${escH(lit)}</span>`;
+      if (type) return `<span class="hl-type">${escH(type)}</span>`;
+      if (num) return `<span class="hl-num">${escH(num)}</span>`;
+      if (fn) return `<span class="hl-fn">${escH(fn)}</span>`;
       return escH(m);
     });
   }
@@ -129,16 +185,15 @@ function highlightCode(code, lang = "") {
 const mdlib = Promise.all([
   import("https://cdn.jsdelivr.net/npm/marked@18.1.3/lib/marked.esm.js"),
   import("https://cdn.jsdelivr.net/npm/dompurify@3.4.17/dist/purify.es.mjs"),
-  import("https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.12.0/es/highlight.min.js"),
-]).then(([m, p, h]) => {
+]).then(([m, p]) => {
   // Chat is markdown, not a host document: unfenced HTML (from a user paste,
   // an inline `<header>` example, or a stray proxy page) renders as literal
   // text, matching the offline fallback. Fenced code blocks are unaffected.
   m.marked.use({ renderer: { html: (token) => esc(typeof token === "string" ? token : token?.text ?? "") } });
-  return { marked: m.marked, purify: p.default, hljs: h.default };
+  return { marked: m.marked, purify: p.default };
 }).catch(() => null);
 let MD = null;
-mdlib.then((x) => { MD = x; $$(".md[data-src]").forEach((el) => renderMd(el, el.dataset.src)); });
+mdlib.then((x) => { MD = x; if (typeof $$ === "function") $$(".md[data-src]").forEach((el) => renderMd(el, el.dataset.src)); });
 
 async function copyText(text, button) {
   try {
@@ -166,9 +221,9 @@ function postProcessCode(el, final) {
       try {
         // Diffs get our line-level formatter even during streaming so +/-
         // coloring appears live; other languages wait for final to avoid churn.
-        if (diffLike) code.innerHTML = highlightCode(rawText, lang);
-        else if (MD?.hljs) MD.hljs.highlightElement(code);
-        else code.innerHTML = highlightCode(rawText, lang);
+        code.innerHTML = highlightCode(rawText, lang);
+        if (!diffLike && HLJS_LANGS[lang] && !hljsCore?.getLanguage(HLJS_LANGS[lang]))
+          hljsEnsure(lang).then((h) => { if (h && code.isConnected) code.innerHTML = highlightCode(rawText, lang); });
       } catch { code.innerHTML = highlightCode(rawText, lang); }
       if (final || diffLike) code.dataset.hl = final ? "1" : "stream";
       if (diffLike) code.dataset.hlSrcLen = String(rawText.length);

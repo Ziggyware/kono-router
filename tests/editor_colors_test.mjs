@@ -9,7 +9,7 @@ test('editor theme settings accept only safe colors and known schemes',()=>{
  const p=parsed({editorTheme:'custom',editorKeyword:'#aBc123'});
  assert.equal(p.editorTheme,'custom'); assert.equal(p.editorKeyword,'#aBc123');
  for (const value of ['red','url(https://example.com)', '#fff', '#123456;', null, 1]) assert.equal(parsed({editorKeyword:value}).editorKeyword,'#c586c0');
- assert.equal(parsed({editorTheme:'unknown'}).editorTheme,'vscode');
+ assert.equal(parsed({editorTheme:'unknown'}).editorTheme,'vscodeDark');
 });
 test('fallback highlighting colors comments but escapes source',async()=>{
   const src=await readFile('ui/core-markdown.js','utf8');

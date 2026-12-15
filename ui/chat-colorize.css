@@ -26,7 +26,7 @@
   --chat-hunk-bg:color-mix(in srgb,var(--ui-accent) 20%,var(--ui-surface));
 }
 /* Headings: level-coded hues, ruled h1/h2 */
-html[data-ui-theme] #thread .msg .md h1 { color:var(--chat-h1) !important; border-bottom:2px solid color-mix(in srgb,var(--ui-accent) 55%,transparent) !important; padding-bottom:.18em; }
+html[data-ui-theme] #thread .msg .md h1 { color:var(--chat-h1) !important; border-bottom:1px solid color-mix(in srgb,var(--ui-accent) 55%,transparent) !important; padding-bottom:.18em; }
 html[data-ui-theme] #thread .msg .md h2 { color:var(--chat-h2) !important; border-bottom:1px solid color-mix(in srgb,var(--th-accent2,var(--ui-accent)) 45%,transparent) !important; padding-bottom:.14em; }
 html[data-ui-theme] #thread .msg .md h3 { color:var(--chat-h3) !important; }
 html[data-ui-theme] #thread .msg .md :is(h4,h5,h6) { color:var(--chat-h4) !important; text-transform:uppercase; letter-spacing:.07em; }
@@ -44,7 +44,7 @@ html[data-ui-theme] #thread .msg .md li li::marker { color:var(--chat-marker2) !
 html[data-ui-theme] #thread .msg .md li li li::marker { color:var(--ui-muted) !important; }
 html[data-ui-theme] #thread .msg .md input[type="checkbox"] { accent-color:var(--ui-accent); }
 html[data-ui-theme] #thread .msg .md dt { color:var(--chat-h3) !important; font-weight:700; }
-html[data-ui-theme] #thread .msg .md dd { border-left:2px solid color-mix(in srgb,var(--th-accent2,var(--ui-accent)) 40%,transparent); padding-left:10px; }
+html[data-ui-theme] #thread .msg .md dd { border-left:1px solid color-mix(in srgb,var(--th-accent2,var(--ui-accent)) 40%,transparent); padding-left:10px; }
 /* Tables: gradient header, zebra rows, hover */
 html[data-ui-theme] #thread .msg .md th {
   background:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 34%,var(--ui-surface)),color-mix(in srgb,var(--th-accent2,var(--ui-accent)) 30%,var(--ui-surface))) !important;
@@ -87,7 +87,7 @@ html[data-ui-theme] #thread .diff-meta { color:var(--ui-muted) !important; font-
 html[data-ui-theme] #thread .diff-ctx { color:color-mix(in srgb,var(--ui-muted) 55%,var(--ui-text)) !important; }
 html[data-ui-theme] #thread .tl-diff-bar { background:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 26%,var(--ui-surface)),color-mix(in srgb,var(--th-accent2,var(--ui-accent)) 22%,var(--ui-surface))) !important; color:var(--ui-text) !important; }
 /* Quote / rule / details */
-html[data-ui-theme] #thread .msg .md blockquote { border-left:3px solid var(--th-accent2,var(--ui-accent)) !important; background-color:color-mix(in srgb,var(--th-accent2,var(--ui-accent)) 11%,var(--ui-bg)) !important; }
+html[data-ui-theme] #thread .msg .md blockquote { border-left:1px solid var(--th-accent2,var(--ui-accent)) !important; background-color:color-mix(in srgb,var(--th-accent2,var(--ui-accent)) 11%,var(--ui-bg)) !important; }
 html[data-ui-theme] #thread .msg .md hr { border:0 !important; height:2px; background:linear-gradient(90deg,transparent,var(--ui-accent),var(--th-accent2,var(--ui-accent)),transparent) !important; }
 html[data-ui-theme] #thread .msg details > summary { color:var(--chat-h3) !important; cursor:pointer; }
 html[data-ui-theme] #thread .msg details > summary::marker { color:var(--chat-marker) !important; }

@@ -5,14 +5,12 @@
 // live preview report. Heavier checks (full TS checker) run server-side.
 function langOf(path) {
   const p = String(path || "").toLowerCase();
-  if (/\.(m?js|jsx|tsx?|mts|cjs)$/.test(p)) return "js";
-  if (/\.py$/.test(p)) return "python";
-  if (/\.html?$/.test(p)) return "html";
-  if (/\.css$/.test(p)) return "css";
-  if (/\.json$/.test(p)) return "json";
-  if (/\.(sh|bash|zsh)$/.test(p)) return "bash";
-  if (/\.sql$/.test(p)) return "sql";
-  return "";
+  const base = p.split("/").pop();
+  if (base === "dockerfile") return "dockerfile";
+  if (base === "makefile") return "makefile";
+  const ext = base.includes(".") ? base.split(".").pop() : "";
+  const map = { js:"js", mjs:"js", cjs:"js", jsx:"js", ts:"ts", tsx:"ts", mts:"ts", cs:"cs", csx:"cs", html:"html", htm:"html", xml:"xml", xaml:"xml", svg:"xml", csproj:"xml", config:"xml", props:"xml", targets:"xml", css:"css", scss:"scss", less:"less", json:"json", jsonc:"json", py:"python", sh:"bash", bash:"bash", zsh:"bash", sql:"sql", md:"markdown", markdown:"markdown", yml:"yaml", yaml:"yaml", ini:"ini", toml:"ini", java:"java", c:"c", h:"c", cpp:"cpp", hpp:"cpp", go:"go", rs:"rust", php:"php", rb:"ruby", swift:"swift", kt:"kotlin", kts:"kotlin", lua:"lua", pl:"perl", r:"r", scala:"scala", ps1:"powershell", graphql:"graphql", gql:"graphql", vb:"vbnet", m:"objectivec", dart:"dart", ex:"elixir", exs:"elixir", erl:"erlang", hs:"haskell", clj:"clojure", groovy:"groovy", diff:"diff", patch:"diff" };
+  return map[ext] || "";
 }
 const ANALYZE_RE = /\.(m?js|jsx|tsx?|mts|cjs|py|html?|css|json|sh|sql|ya?ml|md)$/i;
 async function wspAllText() {
