@@ -238,3 +238,4 @@ button { letter-spacing:.01em; }
 #thread { max-width:860px !important; margin:0 auto !important; font-family:Inter,system-ui,sans-serif; font-size:14px; line-height:1.55; }
 #wsp-tree .tr { border:0 !important; }
 #wsp-tree .tr:hover { overflow:hidden; }
+#wsp-tree .tr { padding:1px 8px !important; line-height:1.3; }
