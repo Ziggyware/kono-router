@@ -188,3 +188,6 @@ body { background:#0a1120 !important; font-family:system-ui,sans-serif !importan
 #thread .msg.u, #thread .msg.a, #thread .msg.t { color:#e6edf3 !important; border-left:0 !important; }
 #thread .msg, #thread .msg:hover, #thread .msg button { opacity:1 !important; visibility:visible !important; }
 #cli-hyper { display:none !important; }
+[data-text-view="collapsed"] .md { display:none !important; }
+[data-text-view="five"] .md { max-height:calc(1.45em * 5) !important; overflow:hidden !important; }
+[data-text-view="expanded"] .md { max-height:none !important; display:block !important; }
