@@ -188,3 +188,4 @@ body { background:#0a1120 !important; font-family:system-ui,sans-serif !importan
 /* No rainbow, no hover hiding */
 #thread .msg.u, #thread .msg.a, #thread .msg.t { color:#e6edf3 !important; border-left:0 !important; }
 #thread .msg, #thread .msg:hover, #thread .msg button { opacity:1 !important; visibility:visible !important; }
+#cli-hyper { display:none !important; }
