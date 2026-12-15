@@ -3,7 +3,8 @@
  * Every provider may carry MANY keys: paste them comma / space / semicolon /
  * newline separated into `<PREFIX>_API_KEYS` (or `_API_KEY`, `_API_TOKEN(S)`,
  * numbered `_API_KEY_1`…`_API_KEY_20`, or a provider alias), or add them at
- * runtime from Settings → Provider key pool (admin, process-local). Keys are
+ * runtime from Settings → Provider key pool (admin; stored in server KV so
+ * they survive restarts/deploys). Keys are
  * pooled, deduped, and picked healthily (rejected/quota keys are benched by
  * key-health, shared across providers). Key values are never returned by any
  * status view — counts and env names only.
@@ -13,6 +14,7 @@
  * sent to a chat endpoint.
  */
 import { selectHealthyKey } from "./dispatch/key-health.ts";
+import { kv, KV_STORAGE_STATUS } from "../state.ts";
 
 export interface KeyPoolProvider {
   id: string;
@@ -102,8 +104,42 @@ function envNamesFor(p: KeyPoolProvider): string[] {
   return names.filter((n) => n !== "GITHUB_TOKEN" && n !== "GH_TOKEN");
 }
 
-/** Runtime-added keys (Settings UI), process-local, per provider. */
+/** Runtime-added keys (Settings UI), per provider. Persisted in server KV
+ * (never returned by any status view) and merged back at boot — the old
+ * process-memory-only pool lost every Settings-added key on each deploy. */
 const addedKeys = new Map<string, string[]>();
+export const KEY_POOL_KV_KEY = ["key_pool_added_v1"] as const;
+let poolLoaded = false;
+let poolLoad: Promise<void> | null = null;
+let poolLoadFailedAt = 0;
+
+/** Load stored Settings-added keys into the pool (once, coalesced). */
+export function warmKeyPool(): Promise<void> {
+  if (poolLoaded) return Promise.resolve();
+  if (Date.now() - poolLoadFailedAt < 30_000) return Promise.resolve();
+  poolLoad ??= (async () => {
+    try {
+      const entry = await kv.get(KEY_POOL_KV_KEY);
+      const rec = entry.value as { providers?: Record<string, unknown> } | null;
+      for (const [id, keys] of Object.entries(rec?.providers ?? {})) {
+        const prov = keyPoolProvider(id);
+        if (!prov || prov.kind !== "llm" || !Array.isArray(keys)) continue;
+        const clean = keys.filter((k): k is string => typeof k === "string" && k.length >= 8);
+        addedKeys.set(id, [...new Set([...(addedKeys.get(id) ?? []), ...clean])].slice(0, 200));
+      }
+      poolLoaded = true;
+    } catch {
+      poolLoadFailedAt = Date.now(); // env keys still work; retry after backoff
+    }
+  })().finally(() => { poolLoad = null; });
+  return poolLoad;
+}
+
+async function persistAddedKeys(): Promise<void> {
+  const providers: Record<string, string[]> = {};
+  for (const [id, keys] of addedKeys) if (keys.length) providers[id] = keys;
+  await kv.set(KEY_POOL_KV_KEY, { version: 1, providers, updated_at: Date.now() });
+}
 
 export function envKeysFor(p: KeyPoolProvider): string[] {
   const out: string[] = [];
@@ -115,6 +151,7 @@ export function envKeysFor(p: KeyPoolProvider): string[] {
 }
 
 export function poolKeysFor(id: string): string[] {
+  if (!poolLoaded) void warmKeyPool(); // stored keys join dispatch ASAP
   const p = keyPoolProvider(id);
   if (!p || p.kind !== "llm") return [];
   return [...new Set([...envKeysFor(p), ...(addedKeys.get(id) ?? [])])];
@@ -140,6 +177,34 @@ export function addPoolKeys(id: string, blob: string): { added: number; total: n
 
 export function clearAddedPoolKeys(id: string): void {
   addedKeys.delete(id);
+}
+
+/** Add keys and durably store them; rolls back in-memory on storage failure
+ * so the UI never claims "added" for keys that would vanish on restart. */
+export async function addPoolKeysStored(id: string, blob: string): Promise<{ added: number; total: number; stored: boolean }> {
+  await warmKeyPool();
+  const before = addedKeys.get(id);
+  const r = addPoolKeys(id, blob);
+  try {
+    await persistAddedKeys();
+  } catch (e) {
+    if (before) addedKeys.set(id, before); else addedKeys.delete(id);
+    throw new Error(`Keys were NOT stored: server storage failed (${e instanceof Error ? e.message : "unknown"}). Try again.`);
+  }
+  return { ...r, stored: KV_STORAGE_STATUS.persistent };
+}
+
+/** Clear a provider's Settings-added keys, durably. */
+export async function clearAddedPoolKeysStored(id: string): Promise<void> {
+  await warmKeyPool();
+  const before = addedKeys.get(id);
+  addedKeys.delete(id);
+  try {
+    await persistAddedKeys();
+  } catch (e) {
+    if (before) addedKeys.set(id, before);
+    throw new Error(`Clear was NOT stored: server storage failed (${e instanceof Error ? e.message : "unknown"}). Try again.`);
+  }
 }
 
 /** Resolved OpenAI-compatible base URL, honouring `<PREFIX>_BASE_URL`. */
@@ -181,6 +246,7 @@ export function poolAuthHeaders(p: KeyPoolProvider, key: string): Record<string,
 /** Counts-only status for admin UI / health. Never includes key values. */
 export function keyPoolStatus() {
   return {
+    storage: { backend: KV_STORAGE_STATUS.backend, persistent: KV_STORAGE_STATUS.persistent, loaded: poolLoaded },
     providers: KEY_POOL_PROVIDERS.map((p) => {
       const env = p.kind === "llm" ? envKeysFor(p).length : 0;
       const added = addedKeys.get(p.id)?.length ?? 0;
@@ -195,4 +261,11 @@ export function keyPoolStatus() {
       };
     }),
   };
+}
+
+/** Test seam: forget in-memory added keys + load state (simulates restart). */
+export function resetKeyPoolForTest(): void {
+  addedKeys.clear();
+  poolLoaded = false;
+  poolLoadFailedAt = 0;
 }

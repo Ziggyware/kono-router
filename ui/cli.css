@@ -591,6 +591,12 @@ html[data-ui-theme] #thread .msg ::selection { background:var(--ui-accent); colo
 #wsp-tree .tr .sz .sz-u-b { color:#8b949e !important; }
 #wsp-tree .tr .sz .sz-u-k { color:#4b5563 !important; }
 #wsp-tree .tr .sz .sz-u-m { color:#f85149 !important; }
+/* Label backgrounds transparent so the row background shows through:
+   the blanket [class]{background:var(--ui-bg)} rule painted every
+   classed label span (.nm/.sz/.tw/icon) as an opaque rectangle over
+   hover/selected file rows (screenshot). Same for tab + settings
+   row labels sitting on a themed row surface. */
+#wsp-tree .tr *, #wsp-tabs button *, .setrow > span { background-color:transparent !important; }
 /* Editor theme must visibly apply to the whole editor pane, not only the
    highlight layer: the interface blanket rules painted #wsp-ed and its
    wrappers with the interface background (Dracula under Paper stayed

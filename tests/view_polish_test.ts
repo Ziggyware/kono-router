@@ -271,9 +271,13 @@ Deno.test("editor background clipped to editor viewport", async () => {
     "wrap clips and can shrink below 120px",
   );
   assert(
-    /#wsp-ed \.wi-hl, #wsp-ed \.wi-gutter-bg, #wsp-ed \.wi-line-mirror,[\s\S]*?max-width:100%; max-height:100%;/
+    /#wsp-ed \.wi-hl, #wsp-ed \.wi-gutter-bg,[\s\S]*?max-width:100%; max-height:100%;/
       .test(css),
     "background layers bounded",
+  );
+  assert(
+    /#wsp-ed \.wi-line-mirror \{ overflow:visible; max-width:none; max-height:none; \}/.test(css),
+    "line-number mirror never clips its gutter ::before numbers",
   );
 });
 
@@ -528,4 +532,12 @@ Deno.test("editor command bar div capped at control size", async () => {
   const tail = css.slice(css.lastIndexOf("Editor command bar"));
   assert(/\.wsp-ed > \.wsp-clibar \{[^}]*flex:0 0 auto;[^}]*width:100%;[^}]*height:fit-content; max-height:fit-content;/.test(tail), "containing div no taller than the control row, full width");
   assert(/#wsp-cli-in \{[^}]*flex:1 1 auto; min-width:0;[^}]*max-height:1\.4em;/.test(tail), "input fills width, capped height");
+});
+
+Deno.test("file-row label backgrounds transparent, row bg shows through", async () => {
+  const css = await read("ui/cli.css");
+  assert(
+    css.includes("#wsp-tree .tr *, #wsp-tabs button *, .setrow > span { background-color:transparent !important; }"),
+    "label spans transparent over hover/selected rows",
+  );
 });

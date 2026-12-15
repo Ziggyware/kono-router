@@ -1,5 +1,5 @@
 // Provider key pool admin panel. Keys are sent once to the server and
-// cleared from the form; they are never stored in this browser.
+// cleared from the form; stored on the server, never in this browser.
 (() => {
   const $ = id => document.getElementById(id);
   const status = $('keypool-status'), controls = $('keypool-controls');
@@ -37,8 +37,8 @@
         { method, admin: true, strict: true, ...(body ? { body } : {}) });
       render(data);
       status.textContent = method === 'POST'
-        ? `Added ${data.added} new key${data.added === 1 ? '' : 's'}; pool now holds ${data.total} for this provider.`
-        : 'Pool loaded. Counts only — key values are never shown.';
+        ? `Added ${data.added} new key${data.added === 1 ? '' : 's'}; pool now holds ${data.total} for this provider${data.stored ? ' — stored on the server, survives restarts' : ' — WARNING: server storage is volatile, keys will not survive a restart'}.`
+        : `Pool loaded${data.storage?.persistent ? ' (added keys stored on the server)' : ' (WARNING: server storage is volatile)'}. Counts only — key values are never shown.`;
     } catch {
       status.textContent = 'Operation failed. Check the admin secret under Connection.';
     } finally {

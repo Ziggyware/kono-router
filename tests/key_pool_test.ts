@@ -1,6 +1,7 @@
 /** Multi-key provider pool: many keys per provider, non-LLM never pooled. */
 import {
-  addPoolKeys, clearAddedPoolKeys, keyPoolStatus, parseKeyBlob,
+  addPoolKeys, addPoolKeysStored, clearAddedPoolKeys, clearAddedPoolKeysStored,
+  keyPoolStatus, parseKeyBlob, resetKeyPoolForTest, warmKeyPool,
   pickPoolKey, poolKeysFor, poolProviderUsable, keyPoolProvider,
 } from "../engine/key-pool.ts";
 import { KEYED_PROVIDERS, PROVIDERS } from "../engine/providers/catalog.ts";
@@ -61,4 +62,26 @@ Deno.test("empty documents are never indexed", async () => {
   assert(!isEmptyDocumentText("# Title"), "title not empty");
   assert((await buildDocChunks({ namespace: "t", path: "a.md", text: " \n---\n" })).length === 0, "doc empty");
   assert((await buildFileChunks("t", "a.ts", "   \n", "sha")).length === 0, "file empty");
+});
+
+Deno.test("key pool: Settings-added keys are stored and survive a restart", async () => {
+  resetKeyPoolForTest();
+  try {
+    const r = await addPoolKeysStored("groq", "groqkey-stored1111, groqkey-stored2222");
+    assert(r.added === 2, `stored add ${JSON.stringify(r)}`);
+    assert(keyPoolStatus().storage.loaded, "storage loaded reported");
+    // Simulate deploy/restart: in-memory pool wiped, reload from KV.
+    resetKeyPoolForTest();
+    assert(poolKeysFor("groq").length === 0, "pool empty before reload");
+    await warmKeyPool();
+    assert(poolKeysFor("groq").length === 2, `keys restored ${poolKeysFor("groq").length}`);
+    assert(!JSON.stringify(keyPoolStatus()).includes("stored1111"), "status leaks stored key");
+    await clearAddedPoolKeysStored("groq");
+    resetKeyPoolForTest();
+    await warmKeyPool();
+    assert(poolKeysFor("groq").length === 0, "clear persisted");
+  } finally {
+    await clearAddedPoolKeysStored("groq").catch(() => {});
+    resetKeyPoolForTest();
+  }
 });

@@ -174,11 +174,14 @@ textarea.wi-ctx-pressing { -webkit-user-select:none; user-select:none; -webkit-t
   flex:1 1 auto; min-width:0; min-height:0;
   max-width:100%; max-height:100%;
 }
-#wsp-ed .wi-hl, #wsp-ed .wi-gutter-bg, #wsp-ed .wi-line-mirror,
+#wsp-ed .wi-hl, #wsp-ed .wi-gutter-bg,
 #wsp-ed .wi-adorn, #wsp-ed .vs-minimap {
   max-width:100%; max-height:100%;
 }
-#wsp-ed .wi-line-mirror { overflow:hidden; }
+/* Line numbers are ::before on each mirror row, positioned left of the
+   mirror box inside the gutter — the mirror must NOT clip (overflow or
+   max-height) or every number is cut off. The wrap clips to viewport. */
+#wsp-ed .wi-line-mirror { overflow:visible; max-width:none; max-height:none; }
 
 #wsp-ed .ide-layer { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:3; contain:layout paint; }
 #wsp-ed .ide-caret { position:absolute; width:2px; background:var(--editor-fg,#fff); opacity:.9; animation:ide-blink 1.1s steps(1) infinite; }
