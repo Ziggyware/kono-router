@@ -646,3 +646,410 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="
 }
 @media (max-width:600px) { .side { width:min(420px, 88vw) !important; } }
 #scrim { background:rgba(3,4,6,.18) !important; backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
+
+/* ===== Ultra expert interface themes =====
+   Each interface theme is a full design language, not a recolor:
+   typography (family/size/leading/tracking/case/weight), density
+   (message padding/gap/indent, control + file-row height, chat width),
+   geometry (radius, border weight), elevation (shadow/glow/glass blur),
+   and atmosphere (gradient + texture on the page, panels and header).
+   Tokens (--th-*) are defined per theme below; one generic application
+   layer consumes them across chat, workspace chrome and settings.
+   The code editor subtree (.wsp-ed) is excluded everywhere: editor
+   themes stay fully decoupled in both directions. */
+:root[data-ui-theme] {
+  --th-font:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --th-display:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --th-mono:ui-monospace,Consolas,"SF Mono",monospace;
+  --th-size:12.5px; --th-chat-size:14px; --th-lh:1.5; --th-ls:0;
+  --th-radius:0px; --th-radius-lg:0px; --th-bw:1px;
+  --th-shadow:none; --th-shadow-sm:none; --th-blur:0px;
+  --th-bg-image:none; --th-panel-image:none; --th-header-image:none;
+  --th-msg-pad:10px 14px; --th-msg-gap:10px; --th-msg-bar:3px;
+  --th-user-indent:0px; --th-asst-indent:0px; --th-chat-width:860px;
+  --th-control-h:32px; --th-row-h:18px;
+  --th-accent2:var(--ui-accent);
+  --th-label-transform:none; --th-label-ls:.01em; --th-weight-strong:600;
+  --th-panel-alpha:100%;
+}
+/* Navy — Precision Console: square, dense, hairlines, faint blueprint grid. */
+:root[data-ui-theme="navy"] {
+  --th-accent2:#38bdf8; --th-radius:0px; --th-radius-lg:0px; --th-bw:1px;
+  --th-size:12.5px; --th-chat-size:14px; --th-lh:1.5;
+  --th-msg-pad:9px 13px; --th-msg-gap:8px; --th-chat-width:860px;
+  --th-control-h:32px; --th-row-h:18px;
+  --th-shadow:0 10px 28px rgba(2,6,16,.45); --th-shadow-sm:0 3px 10px rgba(2,6,16,.35);
+  --th-bg-image:linear-gradient(color-mix(in srgb,var(--ui-border) 26%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--ui-border) 26%,transparent) 1px,transparent 1px),radial-gradient(1100px 520px at 70% -10%,color-mix(in srgb,var(--th-accent2) 13%,transparent),transparent 62%);
+  --th-panel-image:linear-gradient(180deg,color-mix(in srgb,var(--ui-raised) 55%,transparent),transparent 120px);
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 16%,transparent),transparent 55%);
+}
+/* Midnight — Nebula Glass: rounded, blurred translucent panels, nebula glow, airy. */
+:root[data-ui-theme="midnight"] {
+  --th-accent2:#c084fc; --th-radius:14px; --th-radius-lg:20px; --th-bw:1px;
+  --th-font:"Segoe UI",system-ui,sans-serif; --th-display:"Segoe UI",system-ui,sans-serif;
+  --th-size:13.5px; --th-chat-size:15px; --th-lh:1.65; --th-ls:.005em;
+  --th-msg-pad:16px 20px; --th-msg-gap:16px; --th-msg-bar:0px;
+  --th-user-indent:10%; --th-asst-indent:2%; --th-chat-width:820px;
+  --th-control-h:38px; --th-row-h:24px; --th-blur:14px; --th-panel-alpha:78%;
+  --th-shadow:0 18px 44px rgba(2,4,18,.55),0 0 0 1px color-mix(in srgb,var(--th-accent2) 14%,transparent);
+  --th-shadow-sm:0 8px 24px rgba(2,4,18,.45);
+  --th-bg-image:radial-gradient(900px 560px at 12% -8%,color-mix(in srgb,var(--ui-accent) 30%,transparent),transparent 60%),radial-gradient(820px 520px at 92% 4%,color-mix(in srgb,var(--th-accent2) 26%,transparent),transparent 62%),radial-gradient(700px 700px at 50% 115%,color-mix(in srgb,var(--ui-accent) 16%,transparent),transparent 65%);
+  --th-panel-image:linear-gradient(160deg,color-mix(in srgb,#ffffff 7%,transparent),transparent 46%);
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 22%,transparent),color-mix(in srgb,var(--th-accent2) 18%,transparent),transparent 75%);
+}
+/* Ocean — Abyssal Current: deep teal gradients, soft 12px geometry, spacious. */
+:root[data-ui-theme="ocean"] {
+  --th-accent2:#2dd4bf; --th-radius:12px; --th-radius-lg:18px; --th-bw:1px;
+  --th-font:"Trebuchet MS",Verdana,system-ui,sans-serif; --th-display:"Trebuchet MS",Verdana,sans-serif;
+  --th-size:13px; --th-chat-size:14.5px; --th-lh:1.62;
+  --th-msg-pad:15px 19px; --th-msg-gap:15px; --th-msg-bar:4px;
+  --th-user-indent:8%; --th-chat-width:840px;
+  --th-control-h:37px; --th-row-h:23px; --th-blur:8px; --th-panel-alpha:88%;
+  --th-shadow:0 14px 36px rgba(0,10,16,.55); --th-shadow-sm:0 6px 18px rgba(0,10,16,.45);
+  --th-bg-image:radial-gradient(1000px 480px at 50% -12%,color-mix(in srgb,var(--ui-accent) 26%,transparent),transparent 64%),repeating-radial-gradient(circle at 50% 130%,transparent 0 118px,color-mix(in srgb,var(--th-accent2) 7%,transparent) 118px 119px,transparent 119px 240px),linear-gradient(180deg,transparent,color-mix(in srgb,var(--th-accent2) 8%,transparent));
+  --th-panel-image:linear-gradient(180deg,color-mix(in srgb,var(--ui-accent) 10%,transparent),transparent 140px);
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 24%,transparent),color-mix(in srgb,var(--th-accent2) 14%,transparent),transparent 70%);
+}
+/* Violet — Ultraviolet Lab: near-square, neon edge glow, mono uppercase labels. */
+:root[data-ui-theme="violet"] {
+  --th-accent2:#f472b6; --th-radius:4px; --th-radius-lg:6px; --th-bw:1px;
+  --th-font:"Segoe UI",system-ui,sans-serif; --th-display:ui-monospace,Consolas,monospace;
+  --th-size:12.5px; --th-chat-size:14px; --th-lh:1.55; --th-ls:.01em;
+  --th-msg-pad:12px 16px; --th-msg-gap:12px; --th-msg-bar:3px;
+  --th-user-indent:6%; --th-chat-width:880px;
+  --th-control-h:34px; --th-row-h:20px; --th-blur:6px; --th-panel-alpha:90%;
+  --th-label-transform:uppercase; --th-label-ls:.12em; --th-weight-strong:700;
+  --th-shadow:0 0 0 1px color-mix(in srgb,var(--ui-accent) 34%,transparent),0 12px 34px rgba(10,2,28,.6),0 0 26px color-mix(in srgb,var(--ui-accent) 20%,transparent);
+  --th-shadow-sm:0 0 18px color-mix(in srgb,var(--ui-accent) 18%,transparent);
+  --th-bg-image:radial-gradient(880px 500px at 85% -10%,color-mix(in srgb,var(--th-accent2) 20%,transparent),transparent 60%),radial-gradient(760px 520px at 8% 0%,color-mix(in srgb,var(--ui-accent) 24%,transparent),transparent 62%),linear-gradient(color-mix(in srgb,var(--ui-border) 20%,transparent) 1px,transparent 1px);
+  --th-panel-image:linear-gradient(135deg,color-mix(in srgb,var(--ui-accent) 9%,transparent),transparent 55%);
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 26%,transparent),color-mix(in srgb,var(--th-accent2) 18%,transparent),transparent 72%);
+}
+/* Forest — Canopy: serif display, rounded organic geometry, dotted moss texture. */
+:root[data-ui-theme="forest"] {
+  --th-accent2:#a3c14a; --th-radius:14px; --th-radius-lg:22px; --th-bw:1px;
+  --th-font:"Segoe UI",system-ui,sans-serif; --th-display:Georgia,"Palatino Linotype",serif;
+  --th-size:13.5px; --th-chat-size:15px; --th-lh:1.68;
+  --th-msg-pad:16px 21px; --th-msg-gap:16px; --th-msg-bar:0px;
+  --th-user-indent:9%; --th-asst-indent:2%; --th-chat-width:800px;
+  --th-control-h:38px; --th-row-h:24px;
+  --th-shadow:0 16px 38px rgba(2,12,6,.52); --th-shadow-sm:0 7px 20px rgba(2,12,6,.42);
+  --th-bg-image:radial-gradient(color-mix(in srgb,var(--th-accent2) 13%,transparent) 1.2px,transparent 1.3px),radial-gradient(920px 540px at 18% -10%,color-mix(in srgb,var(--ui-accent) 20%,transparent),transparent 62%);
+  --th-panel-image:linear-gradient(180deg,color-mix(in srgb,var(--th-accent2) 8%,transparent),transparent 150px);
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 20%,transparent),transparent 60%);
+}
+/* Ember — Forge: condensed uppercase, heavy borders, hard offset shadows, heat gradient. */
+:root[data-ui-theme="ember"] {
+  --th-accent2:#e4572e; --th-radius:2px; --th-radius-lg:3px; --th-bw:2px;
+  --th-font:"Segoe UI",system-ui,sans-serif; --th-display:"Arial Narrow","Segoe UI",sans-serif;
+  --th-size:13px; --th-chat-size:14.5px; --th-lh:1.52; --th-ls:.015em;
+  --th-msg-pad:13px 17px; --th-msg-gap:13px; --th-msg-bar:5px;
+  --th-user-indent:5%; --th-chat-width:900px;
+  --th-control-h:36px; --th-row-h:21px;
+  --th-label-transform:uppercase; --th-label-ls:.1em; --th-weight-strong:700;
+  --th-shadow:6px 6px 0 rgba(8,3,0,.55); --th-shadow-sm:3px 3px 0 rgba(8,3,0,.5);
+  --th-bg-image:repeating-linear-gradient(45deg,color-mix(in srgb,var(--ui-border) 16%,transparent) 0 1px,transparent 1px 14px),radial-gradient(940px 500px at 50% 118%,color-mix(in srgb,var(--th-accent2) 24%,transparent),transparent 64%),radial-gradient(760px 420px at 88% -8%,color-mix(in srgb,var(--ui-accent) 18%,transparent),transparent 60%);
+  --th-panel-image:linear-gradient(180deg,color-mix(in srgb,var(--ui-accent) 9%,transparent),transparent 130px);
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--th-accent2) 26%,transparent),color-mix(in srgb,var(--ui-accent) 16%,transparent),transparent 70%);
+}
+/* Rose — Velvet Noir: plush 18px geometry, serif display, wine gradients, deep soft shadow. */
+:root[data-ui-theme="rose"] {
+  --th-accent2:#c084fc; --th-radius:18px; --th-radius-lg:26px; --th-bw:1px;
+  --th-font:"Segoe UI",system-ui,sans-serif; --th-display:"Palatino Linotype","Book Antiqua",Georgia,serif;
+  --th-size:13.5px; --th-chat-size:15px; --th-lh:1.66; --th-ls:.004em;
+  --th-msg-pad:17px 22px; --th-msg-gap:17px; --th-msg-bar:0px;
+  --th-user-indent:11%; --th-asst-indent:3%; --th-chat-width:800px;
+  --th-control-h:39px; --th-row-h:24px; --th-blur:10px; --th-panel-alpha:86%;
+  --th-shadow:0 22px 50px rgba(16,2,12,.62); --th-shadow-sm:0 10px 26px rgba(16,2,12,.5);
+  --th-bg-image:radial-gradient(900px 560px at 14% -10%,color-mix(in srgb,var(--ui-accent) 28%,transparent),transparent 62%),radial-gradient(820px 520px at 94% 6%,color-mix(in srgb,var(--th-accent2) 20%,transparent),transparent 64%),linear-gradient(180deg,transparent,color-mix(in srgb,var(--ui-accent) 7%,transparent));
+  --th-panel-image:linear-gradient(155deg,color-mix(in srgb,#ffffff 6%,transparent),transparent 48%);
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 24%,transparent),transparent 65%);
+}
+/* Slate — Swiss Editorial: airy, light weight, wide measure, thin rules, big headings. */
+:root[data-ui-theme="slate"] {
+  --th-accent2:#94a3b8; --th-radius:6px; --th-radius-lg:8px; --th-bw:1px;
+  --th-font:Helvetica,Arial,system-ui,sans-serif; --th-display:Helvetica,Arial,sans-serif;
+  --th-size:13.5px; --th-chat-size:15.5px; --th-lh:1.72; --th-ls:.002em;
+  --th-msg-pad:18px 22px; --th-msg-gap:20px; --th-msg-bar:2px;
+  --th-user-indent:0px; --th-chat-width:780px;
+  --th-control-h:38px; --th-row-h:25px; --th-weight-strong:600;
+  --th-label-transform:uppercase; --th-label-ls:.14em;
+  --th-shadow:0 10px 30px rgba(4,10,18,.42); --th-shadow-sm:0 4px 14px rgba(4,10,18,.36);
+  --th-bg-image:linear-gradient(90deg,color-mix(in srgb,var(--ui-border) 30%,transparent) 1px,transparent 1px),radial-gradient(900px 460px at 50% -14%,color-mix(in srgb,var(--ui-accent) 14%,transparent),transparent 64%);
+  --th-panel-image:none;
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 13%,transparent),transparent 50%);
+}
+/* Graphite — Brutalist Mono: everything monospace, 2px borders, hard shadows, dense. */
+:root[data-ui-theme="graphite"] {
+  --th-accent2:#facc15; --th-radius:0px; --th-radius-lg:0px; --th-bw:2px;
+  --th-font:ui-monospace,Consolas,monospace; --th-display:ui-monospace,Consolas,monospace;
+  --th-size:12.5px; --th-chat-size:13.5px; --th-lh:1.5; --th-ls:0;
+  --th-msg-pad:10px 14px; --th-msg-gap:9px; --th-msg-bar:6px;
+  --th-chat-width:920px; --th-control-h:34px; --th-row-h:19px;
+  --th-label-transform:uppercase; --th-label-ls:.08em; --th-weight-strong:700;
+  --th-shadow:5px 5px 0 rgba(0,0,0,.6); --th-shadow-sm:3px 3px 0 rgba(0,0,0,.55);
+  --th-bg-image:repeating-linear-gradient(0deg,color-mix(in srgb,var(--ui-border) 22%,transparent) 0 1px,transparent 1px 28px),repeating-linear-gradient(90deg,color-mix(in srgb,var(--ui-border) 14%,transparent) 0 1px,transparent 1px 28px);
+  --th-panel-image:none;
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--th-accent2) 14%,transparent),transparent 45%);
+}
+/* Contrast — Signal Max: largest type, 3px borders, bold labels, zero texture. */
+:root[data-ui-theme="contrast"] {
+  --th-accent2:#38bdf8; --th-radius:8px; --th-radius-lg:10px; --th-bw:3px;
+  --th-font:Verdana,system-ui,sans-serif; --th-display:Verdana,system-ui,sans-serif;
+  --th-size:14px; --th-chat-size:16px; --th-lh:1.7; --th-ls:.01em;
+  --th-msg-pad:16px 20px; --th-msg-gap:16px; --th-msg-bar:6px;
+  --th-chat-width:840px; --th-control-h:42px; --th-row-h:27px;
+  --th-label-transform:uppercase; --th-label-ls:.06em; --th-weight-strong:700;
+  --th-shadow:0 0 0 2px color-mix(in srgb,var(--ui-accent) 55%,transparent);
+  --th-shadow-sm:none;
+  --th-bg-image:none; --th-panel-image:none;
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 20%,transparent),transparent 55%);
+}
+/* Solar — Desert Editorial (light): serif, warm ruled paper, soft long shadows. */
+:root[data-ui-theme="solar"] {
+  --th-accent2:#c2571b; --th-radius:10px; --th-radius-lg:16px; --th-bw:1px;
+  --th-font:Georgia,"Times New Roman",serif; --th-display:Georgia,"Palatino Linotype",serif;
+  --th-size:13.5px; --th-chat-size:15.5px; --th-lh:1.7;
+  --th-msg-pad:16px 21px; --th-msg-gap:16px; --th-msg-bar:3px;
+  --th-user-indent:8%; --th-chat-width:800px;
+  --th-control-h:38px; --th-row-h:24px;
+  --th-label-transform:uppercase; --th-label-ls:.12em; --th-weight-strong:700;
+  --th-shadow:0 18px 40px rgba(101,72,20,.24); --th-shadow-sm:0 7px 20px rgba(101,72,20,.18);
+  --th-bg-image:repeating-linear-gradient(0deg,transparent 0 27px,color-mix(in srgb,var(--ui-border) 42%,transparent) 27px 28px),radial-gradient(920px 520px at 82% -10%,color-mix(in srgb,var(--th-accent2) 18%,transparent),transparent 62%);
+  --th-panel-image:linear-gradient(180deg,color-mix(in srgb,#ffffff 45%,transparent),transparent 150px);
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 20%,transparent),transparent 60%);
+}
+/* Paper — Newsprint (light): ink borders, halftone dots, column measure, serif. */
+:root[data-ui-theme="paper"] {
+  --th-accent2:#b3392e; --th-radius:3px; --th-radius-lg:4px; --th-bw:1px;
+  --th-font:Georgia,"Times New Roman",serif; --th-display:"Playfair Display",Georgia,serif;
+  --th-size:13.5px; --th-chat-size:15.5px; --th-lh:1.68;
+  --th-msg-pad:15px 20px; --th-msg-gap:15px; --th-msg-bar:4px;
+  --th-user-indent:7%; --th-chat-width:780px;
+  --th-control-h:37px; --th-row-h:23px;
+  --th-label-transform:uppercase; --th-label-ls:.13em; --th-weight-strong:700;
+  --th-shadow:4px 4px 0 color-mix(in srgb,var(--ui-text) 18%,transparent);
+  --th-shadow-sm:2px 2px 0 color-mix(in srgb,var(--ui-text) 14%,transparent);
+  --th-bg-image:radial-gradient(color-mix(in srgb,var(--ui-text) 10%,transparent) 1px,transparent 1.2px),linear-gradient(90deg,color-mix(in srgb,var(--th-accent2) 6%,transparent),transparent 40%);
+  --th-panel-image:linear-gradient(180deg,color-mix(in srgb,#ffffff 50%,transparent),transparent 140px);
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 16%,transparent),color-mix(in srgb,var(--th-accent2) 10%,transparent),transparent 68%);
+}
+
+/* Texture tile sizes for the patterned themes. */
+:root[data-ui-theme="navy"] { --th-bg-size:28px 28px,28px 28px,auto; }
+:root[data-ui-theme="violet"] { --th-bg-size:auto,auto,100% 28px; }
+:root[data-ui-theme="forest"] { --th-bg-size:22px 22px,auto; }
+:root[data-ui-theme="slate"] { --th-bg-size:96px 100%,auto; }
+:root[data-ui-theme="paper"] { --th-bg-size:14px 14px,auto; }
+
+/* ---- Ultra theme application layer (editor subtree excluded) ---- */
+html[data-ui-theme] body {
+  font-family:var(--th-font) !important; font-size:var(--th-size);
+  line-height:var(--th-lh); letter-spacing:var(--th-ls);
+  background-image:var(--th-bg-image) !important;
+  background-size:var(--th-bg-size,auto); background-attachment:fixed;
+}
+/* Page containers go transparent so gradient/texture shows through;
+   panels keep their own surface + panel image below. */
+html[data-ui-theme] main, html[data-ui-theme] .view, html[data-ui-theme] #chat-col,
+html[data-ui-theme] #thread, html[data-ui-theme] .chat-topbar {
+  background-color:transparent !important; background-image:none !important;
+}
+html[data-ui-theme] :is(h1,h2,h3,.view-heading h1,.settings-title h2,.setgroup-h,.wsp-brand) {
+  font-family:var(--th-display) !important; font-weight:var(--th-weight-strong) !important;
+  letter-spacing:var(--th-label-ls);
+}
+html[data-ui-theme] :is(button,select,input,textarea):not(.wsp-ed *) {
+  font-family:var(--th-font) !important; border-radius:var(--th-radius) !important;
+  border-width:var(--th-bw) !important;
+}
+html[data-ui-theme] button:not(.wsp-ed *) {
+  min-height:var(--th-control-h); letter-spacing:var(--th-label-ls);
+  text-transform:var(--th-label-transform); font-weight:var(--th-weight-strong) !important;
+  transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .12s ease;
+}
+html[data-ui-theme] button:not(.wsp-ed *):hover {
+  border-color:color-mix(in srgb,var(--ui-accent) 65%,var(--ui-border)) !important;
+  box-shadow:var(--th-shadow-sm);
+}
+html[data-ui-theme] :is(select,input):not(.wsp-ed *) { min-height:var(--th-control-h); }
+html[data-ui-theme] #wsp :is(button,select,input):not(.wsp-ed *) { min-height:26px; }
+/* Header / nav */
+html[data-ui-theme] header {
+  background-image:var(--th-header-image) !important;
+  border-bottom:var(--th-bw) solid var(--ui-border) !important;
+  backdrop-filter:blur(var(--th-blur)) saturate(1.25);
+  -webkit-backdrop-filter:blur(var(--th-blur)) saturate(1.25);
+}
+html[data-ui-theme] #nav button { border-radius:var(--th-radius) !important; min-height:0; }
+html[data-ui-theme] #nav button[aria-selected="true"] {
+  background-color:color-mix(in srgb,var(--ui-accent) 20%,var(--ui-surface)) !important;
+  box-shadow:inset 0 calc(-1 * var(--th-bw) - 1px) 0 var(--ui-accent);
+}
+html[data-ui-theme] #bnav button[aria-selected="true"] { color:var(--ui-accent) !important; }
+/* Chat column: measure, type scale, message geometry */
+html[data-ui-theme] #thread, html[data-ui-theme] .chat-topbar, html[data-ui-theme] .composer {
+  max-width:var(--th-chat-width) !important;
+}
+html[data-ui-theme] #thread {
+  font-family:var(--th-font) !important; font-size:var(--th-chat-size) !important;
+  line-height:var(--th-lh) !important;
+}
+html[data-ui-theme] #thread .msg {
+  border-radius:var(--th-radius-lg) !important; border-width:var(--th-bw) !important;
+  margin-bottom:var(--th-msg-gap) !important;
+  box-shadow:var(--th-shadow-sm) !important;
+  background-image:var(--th-panel-image) !important;
+  transition:background-color .25s ease,border-color .25s ease,box-shadow .25s ease;
+}
+html[data-ui-theme] #thread .msg.u {
+  padding:var(--th-msg-pad) !important;
+  margin-left:var(--th-user-indent) !important;
+  border-left:var(--th-msg-bar) solid var(--ui-accent) !important;
+}
+html[data-ui-theme] #thread .msg.a {
+  padding:var(--th-msg-pad) !important;
+  margin-right:var(--th-asst-indent) !important;
+  border-left:var(--th-msg-bar) solid var(--chat-asst-border) !important;
+}
+html[data-ui-theme] #thread .msg.t {
+  padding:var(--th-msg-pad) !important;
+  border-left:var(--th-msg-bar) solid var(--chat-tool-border) !important;
+}
+html[data-ui-theme] #thread .msg .md :is(h1,h2,h3,h4) {
+  font-family:var(--th-display) !important; font-weight:var(--th-weight-strong) !important;
+}
+html[data-ui-theme] #thread .msg pre, html[data-ui-theme] #thread .tl-card,
+html[data-ui-theme] #thread .tl-panel, html[data-ui-theme] #thread .msg .md blockquote {
+  border-radius:var(--th-radius) !important; border-width:var(--th-bw) !important;
+  box-shadow:var(--th-shadow-sm);
+}
+html[data-ui-theme] #thread .msg :not(pre) > code { border-radius:calc(var(--th-radius) / 2) !important; }
+html[data-ui-theme] #thread :is(code,pre,kbd) { font-family:var(--th-mono) !important; }
+html[data-ui-theme] #chat-rail {
+  background-image:var(--th-panel-image) !important;
+  border-right:var(--th-bw) solid var(--ui-border) !important;
+  backdrop-filter:blur(var(--th-blur)); -webkit-backdrop-filter:blur(var(--th-blur));
+}
+html[data-ui-theme] #chat-rail .chat-rail-item { border-radius:var(--th-radius) !important; }
+html[data-ui-theme] #chat-rail .chat-rail-item:hover {
+  background-color:color-mix(in srgb,var(--ui-accent) 14%,var(--ui-surface)) !important;
+}
+/* Composer */
+html[data-ui-theme] .composer {
+  background-color:color-mix(in srgb,var(--ui-surface) var(--th-panel-alpha),transparent) !important;
+  background-image:var(--th-panel-image) !important;
+  border-top:var(--th-bw) solid var(--ui-border) !important;
+  border-radius:var(--th-radius-lg) var(--th-radius-lg) 0 0 !important;
+  box-shadow:var(--th-shadow) !important;
+  backdrop-filter:blur(var(--th-blur)) saturate(1.2);
+  -webkit-backdrop-filter:blur(var(--th-blur)) saturate(1.2);
+}
+html[data-ui-theme] .composer .wrapc {
+  border:var(--th-bw) solid var(--ui-border) !important;
+  border-radius:var(--th-radius-lg) !important; box-shadow:var(--th-shadow-sm);
+  background-color:color-mix(in srgb,var(--ui-raised) var(--th-panel-alpha),transparent) !important;
+}
+html[data-ui-theme] .composer .wrapc:focus-within {
+  border-color:var(--ui-accent) !important;
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--ui-accent) 45%,transparent),var(--th-shadow-sm);
+}
+html[data-ui-theme] #cinput { font-family:var(--th-font) !important; font-size:var(--th-chat-size) !important; line-height:var(--th-lh) !important; }
+html[data-ui-theme] #csend {
+  border-radius:var(--th-radius) !important; min-height:var(--th-control-h);
+  background-image:linear-gradient(135deg,var(--ui-accent),color-mix(in srgb,var(--th-accent2) 72%,var(--ui-accent))) !important;
+  box-shadow:var(--th-shadow-sm);
+}
+html[data-ui-theme] .cmodel-menu {
+  border-radius:var(--th-radius-lg) !important; border-width:var(--th-bw) !important;
+  box-shadow:var(--th-shadow) !important; background-image:var(--th-panel-image) !important;
+}
+html[data-ui-theme] .cmodel-option { border-radius:var(--th-radius) !important; }
+/* Workspace chrome (files / dock / console / agent / toolkit — not editor) */
+html[data-ui-theme] #wsp {
+  background-color:color-mix(in srgb,var(--ui-surface) var(--th-panel-alpha),transparent) !important;
+  background-image:var(--th-panel-image) !important;
+  border-left:var(--th-bw) solid var(--ui-border) !important;
+  box-shadow:var(--th-shadow) !important;
+  backdrop-filter:blur(var(--th-blur)); -webkit-backdrop-filter:blur(var(--th-blur));
+}
+html[data-ui-theme] :is(.wsp-bar,.wsp-subbar,#wsp-dock) {
+  background-image:var(--th-header-image) !important;
+  border-color:var(--ui-border) !important;
+}
+html[data-ui-theme] #wsp-dock { border-top:var(--th-bw) solid var(--ui-border) !important; }
+html[data-ui-theme] #wsp-dock button { border-radius:var(--th-radius) !important; }
+html[data-ui-theme] #wsp-dock button[aria-selected="true"] {
+  background-color:color-mix(in srgb,var(--ui-accent) 22%,var(--ui-surface)) !important;
+  color:var(--ui-accent) !important;
+  box-shadow:inset 0 2px 0 var(--ui-accent);
+}
+html[data-ui-theme] #wsp-tree .tr {
+  height:var(--th-row-h) !important; border-radius:var(--th-radius) !important;
+  font-family:var(--th-font) !important;
+}
+html[data-ui-theme] #wsp-tree .tr:hover {
+  background-color:color-mix(in srgb,var(--ui-accent) 13%,var(--ui-surface)) !important;
+}
+html[data-ui-theme] #wsp-tree .tr[aria-selected="true"] {
+  background-color:color-mix(in srgb,var(--ui-accent) 24%,var(--ui-surface)) !important;
+  box-shadow:inset 3px 0 0 var(--ui-accent);
+}
+html[data-ui-theme] :is(#wsp-con,.wsp-repl,.wsp-agent,.wsp-kit,.wsp-insp) {
+  background-image:var(--th-panel-image) !important;
+  font-family:var(--th-font) !important;
+}
+html[data-ui-theme] #wsp-con-b, html[data-ui-theme] .wsp-repl input { font-family:var(--th-mono) !important; }
+/* Settings: docked panel becomes a themed card stack, app stays visible */
+html[data-ui-theme] .side {
+  background-color:color-mix(in srgb,var(--ui-surface) var(--th-panel-alpha),transparent) !important;
+  background-image:var(--th-panel-image) !important;
+  border-left:var(--th-bw) solid var(--ui-border) !important;
+  border-radius:var(--th-radius-lg) 0 0 var(--th-radius-lg) !important;
+  box-shadow:var(--th-shadow) !important;
+  backdrop-filter:blur(var(--th-blur)) saturate(1.2);
+  -webkit-backdrop-filter:blur(var(--th-blur)) saturate(1.2);
+  font-family:var(--th-font) !important; font-size:var(--th-size);
+}
+html[data-ui-theme] .settings-nav { background-image:var(--th-header-image) !important; }
+html[data-ui-theme] .settings-nav button { border-radius:var(--th-radius) !important; }
+html[data-ui-theme] .settings-nav button[aria-current="location"] {
+  background-color:color-mix(in srgb,var(--ui-accent) 20%,var(--ui-surface)) !important;
+  color:var(--ui-accent) !important;
+}
+html[data-ui-theme] .setgroup {
+  background-color:color-mix(in srgb,var(--ui-raised) 72%,transparent) !important;
+  background-image:var(--th-panel-image) !important;
+  border:var(--th-bw) solid var(--ui-border) !important;
+  border-radius:var(--th-radius-lg) !important;
+  box-shadow:var(--th-shadow-sm);
+  padding:14px 16px !important; margin-bottom:14px !important;
+}
+html[data-ui-theme] .setrow { padding-top:7px; padding-bottom:7px; }
+html[data-ui-theme] .setrow .lbl { font-weight:var(--th-weight-strong) !important; }
+/* Other views + generic cards */
+html[data-ui-theme] :is(.card,.panel,#mctl,.tp-row,.view-heading-icon) {
+  border-radius:var(--th-radius-lg) !important; border-width:var(--th-bw) !important;
+}
+html[data-ui-theme] :is(#mctl,.card,.panel) {
+  background-image:var(--th-panel-image) !important; box-shadow:var(--th-shadow-sm);
+}
+html[data-ui-theme] .view-eyebrow {
+  font-family:var(--th-mono) !important; text-transform:uppercase; letter-spacing:.18em;
+  color:var(--th-accent2) !important;
+}
+html[data-ui-theme] :not(.wsp-ed *)::selection { background:var(--ui-accent); color:var(--ui-accent-text); }
+html[data-ui-theme] :not(.wsp-ed *)::-webkit-scrollbar { width:10px; height:10px; }
+html[data-ui-theme] :not(.wsp-ed *)::-webkit-scrollbar-thumb {
+  background:color-mix(in srgb,var(--ui-accent) 42%,var(--ui-border));
+  border-radius:var(--th-radius); border:2px solid var(--ui-bg);
+}
+html[data-ui-theme] :not(.wsp-ed *)::-webkit-scrollbar-track { background:transparent; }
+@media (max-width:700px) {
+  html[data-ui-theme] #thread .msg.u { margin-left:0 !important; }
+  html[data-ui-theme] #thread .msg.a { margin-right:0 !important; }
+  html[data-ui-theme] #thread, html[data-ui-theme] .chat-topbar, html[data-ui-theme] .composer { max-width:100% !important; }
+}
+@media (prefers-reduced-motion:reduce) {
+  html[data-ui-theme] :is(button,#thread .msg) { transition:none !important; }
+}
