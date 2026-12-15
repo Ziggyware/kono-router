@@ -336,10 +336,16 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 async function restoreConvFromServer() {
   const cs = typeof activeConvState === "function" ? activeConvState() : null;
   const initialSession = cs?.session || sessionId();
+  const target0 = cs?.conv ?? conv;
+  const messages0 = target0.messages;
+  const count0 = messages0.length;
   try {
     const d = await req("/v1/conversations/current", { session: initialSession });
     if (!d || !Array.isArray(d.messages) || typeof d.saved !== "number") return;
     const target = cs?.conv ?? conv;
+    // A send/stream that started while the fetch was in flight owns the
+    // conversation now; the server copy must not overwrite live messages.
+    if (cs?.ctl || target.messages !== messages0 || target.messages.length !== count0) return;
     if (d.saved <= (target.savedAt || 0)) return;
     target.messages = restoreTimelines(d.messages);
     target.savedAt = d.saved;

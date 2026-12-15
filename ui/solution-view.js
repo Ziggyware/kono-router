@@ -31,15 +31,22 @@ function solProjects(files, linked = []) {
     const top = f.path.includes("/") ? f.path.split("/")[0] : "";
     add(top, f);
   }
-  // Plain folders fold into the root project before counting.
-  if (groups.has("")) {
-    for (const [dir, group] of [...groups]) {
-      if (dir && !dir.startsWith("github/") && !group.some((f) => SOL_MARKER.test(f.path))) {
-        groups.get("").push(...group);
-        groups.delete(dir);
-      }
+  // Plain folders fold into the root project before counting. A folder
+  // is a project only when its marker sits at the folder root — a
+  // nested docs/index.html or assets/package.json does not promote
+  // the whole folder. Root exists even if every file is in folders.
+  if (!groups.has("")) groups.set("", []);
+  for (const [dir, group] of [...groups]) {
+    const markerAtRoot = group.some((f) => {
+      const rel = f.path.slice(dir.length + 1);
+      return !rel.includes("/") && SOL_MARKER.test(rel);
+    });
+    if (dir && !dir.startsWith("github/") && !markerAtRoot) {
+      groups.get("").push(...group);
+      groups.delete(dir);
     }
   }
+  if (!groups.get("").length && groups.size > 1) groups.delete("");
   const projects = [];
   for (const [dir, group] of groups) {
     const isRepo = dir.startsWith("github/");
@@ -58,7 +65,9 @@ function solProjects(files, linked = []) {
 // project in the workspace; chat = repos linked to this chat plus
 // this chat's messages; all = every level (files + messages).
 function solScopePrefixes(scope, selected, linked = []) {
-  if (scope === "project") return [selected ?? ""];
+  // Empty list = nothing in scope (no project selected / no repos
+  // linked); callers must not widen it to the whole workspace.
+  if (scope === "project") return selected == null ? [] : [selected];
   if (scope === "chat") return (linked ?? []).map((r) => r.dir).filter(Boolean);
   return [""]; // solution / all: whole workspace
 }
@@ -75,8 +84,10 @@ function solMessageMatches(messages, query) {
   (messages ?? []).forEach((m, i) => {
     const text = typeof m?.content === "string" ? m.content
       : Array.isArray(m?.content) ? m.content.filter((b) => b.type === "text").map((b) => b.text).join("\n") : "";
-    const at = text.toLowerCase().indexOf(q);
-    if (at >= 0) out.push({ message: i, role: m.role || "", text: text.slice(Math.max(0, at - 40), at + q.length + 80).replace(/\s+/g, " ") });
+    const hay = text.toLowerCase();
+    for (let at = hay.indexOf(q); at >= 0 && out.length < 50; at = hay.indexOf(q, at + q.length)) {
+      out.push({ message: i, role: m.role || "", text: text.slice(Math.max(0, at - 40), at + q.length + 80).replace(/\s+/g, " ") });
+    }
   });
   return out.slice(0, 50);
 }
@@ -130,7 +141,7 @@ if (typeof document !== "undefined") {
       // Name + content search via search_contents (respects
       // .gitignore server-side), one call per prefix.
       const nameHits = [], contentHits = [];
-      for (const prefix of prefixes.length ? prefixes : [""]) {
+      for (const prefix of prefixes) {
         const r = await wsExec("search_contents", {
           query: q, scope: prefix ? "project" : "all", path: prefix, limit: 100,
         });
@@ -153,7 +164,7 @@ if (typeof document !== "undefined") {
            <span class="stdlib-name">${escS(h.path ? h.path + (h.line ? ":" + h.line : "") : h.tag)}</span>
            <span class="stdlib-kind-tag">${escS(h.tag)}</span>
            <span class="stdlib-sig">${escS(h.text || "")}</span></button>`).join("")
-        : `<div class="stdlib-note">No matches at ${escS(scope)} level${scope === "chat" && !prefixes.length ? " — no repos linked to this chat" : ""}.</div>`;
+        : `<div class="stdlib-note">No matches at ${escS(scope)} level${scope === "chat" && !prefixes.length ? " — no repos linked to this chat" : scope === "project" && !prefixes.length ? " — select a project first" : ""}.</div>`;
       list.querySelectorAll(".stdlib-item").forEach((b) => b.onclick = async () => {
         const h = rows[Number(b.dataset.i)];
         if (!h.path) { panel.hidden = true; return; }

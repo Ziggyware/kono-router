@@ -1,4 +1,11 @@
 /** Mutable request-scoped state shared across chat setup, buffered and SSE stages. */
+
+/** Caller error (malformed body): a 400, never a degraded 200 completion. */
+export class ChatRequestError extends Error {
+  readonly status = 400;
+  readonly code = "invalid_request";
+  constructor(message: string) { super(message); this.name = "ChatRequestError"; }
+}
 import type { ChatLifetime } from "./lifetime.ts";
 import type { Span } from "../../trace.ts";
 import type { DegradedOpts } from "../chat-dispatch.ts";

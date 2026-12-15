@@ -80,22 +80,34 @@ export const taskTools: ToolSpec[] = [
         },
         due: { type: "string", description: "ISO-8601 due date." },
         include_done: { type: "boolean", default: false },
+        limit: { type: "integer", minimum: 1, maximum: 500, description: "Max tasks returned by list (default 100); truncated flag names any cut." },
       },
       additionalProperties: false,
     },
     run: async (args, ctx) => {
       const s = tasks(ctx);
       const op = String(args.op ?? "list");
+      if (!["add", "assign", "update", "list", "clear"].includes(op)) throw new Error(`unknown task op "${op}"`);
+      const parseStatus = (raw: unknown): Status => {
+        if (raw === "pending" || raw === "active" || raw === "blocked" || raw === "done") return raw;
+        throw new Error(`status must be pending|active|blocked|done, got ${JSON.stringify(raw)}`);
+      };
+      const parsePriority = (raw: unknown): number => {
+        const n = Number(raw);
+        if (!Number.isFinite(n)) throw new Error("priority must be a number 0-3");
+        return Math.max(0, Math.min(3, Math.trunc(n)));
+      };
       const load = async (): Promise<Task[]> =>
         (await s.list<Task>(["task"], { limit: 500 }))
           .map((r) => r.value)
-          .filter((t) => t && typeof t.title === "string")
+          .filter((t) => t && typeof t.title === "string" && t.status in ORDER)
           .sort((a, b) =>
             ORDER[a.status] - ORDER[b.status] || b.priority - a.priority ||
             a.created - b.created
           );
 
       const find = (list: Task[], id: string): Task | undefined => {
+        if (!id.trim()) return undefined;
         const exact = list.find((t) => t.id === id);
         if (exact) return exact;
         const matches = list.filter((t) => t.id.startsWith(id));
@@ -117,6 +129,7 @@ export const taskTools: ToolSpec[] = [
         }
         const ids = raw.map((value) => {
           const ref = String(value ?? "").trim();
+          if (!ref) throw new Error("depends_on entries must be non-empty task ids");
           const match = find(list, ref);
           if (!match) {
             throw new Error(`dependency does not match a task: ${ref}`);
@@ -171,9 +184,14 @@ export const taskTools: ToolSpec[] = [
       const parseDue = (raw: unknown): number | undefined => {
         const value = String(raw ?? "").trim();
         if (!value) return undefined;
-        const due = Date.parse(value);
-        if (!Number.isFinite(due)) {
-          throw new Error("due must be a valid ISO-8601 date");
+        // Strict ISO-8601 only: Date.parse also accepts "tomorrow"-style
+        // strings in some engines and rolls 2026-02-30 over to Mar 2.
+        const m = /^(\d{4})-(\d{2})-(\d{2})(?:[Tt ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:[Zz]|[+-]\d{2}:?\d{2})?)?$/.exec(value);
+        const due = m ? Date.parse(value) : NaN;
+        if (!m || !Number.isFinite(due)) throw new Error("due must be a valid ISO-8601 date");
+        const probe = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+        if (probe.getUTCFullYear() !== +m[1] || probe.getUTCMonth() !== +m[2] - 1 || probe.getUTCDate() !== +m[3]) {
+          throw new Error("due must be a real calendar date");
         }
         return due;
       };
@@ -219,11 +237,12 @@ export const taskTools: ToolSpec[] = [
 
       if (op === "add") {
         const list = await load();
+        if (list.length >= 500) throw new Error("task board is full (500 tasks); clear finished tasks before adding more");
         const task: Task = {
           id: ulid(ctx.now).slice(-12).toLowerCase(),
           title: normalizeTitle(args.title),
-          status: (args.status as Status) ?? "pending",
-          priority: Math.max(0, Math.min(3, Number(args.priority ?? 0))),
+          status: args.status !== undefined ? parseStatus(args.status) : "pending",
+          priority: parsePriority(args.priority ?? 0),
           notes: String(args.notes ?? "").slice(0, 4000),
           ...(normalizeAssignee(args.assignee) ? { assignee: normalizeAssignee(args.assignee), assigned_at: ctx.now } : {}),
           ...(args.depends_on !== undefined
@@ -276,10 +295,8 @@ export const taskTools: ToolSpec[] = [
           ...(args.title !== undefined
             ? { title: normalizeTitle(args.title) }
             : {}),
-          ...(args.status !== undefined ? { status: args.status as Status } : op === "assign" && task.status === "pending" ? { status: "active" as Status } : {}),
-          ...(args.priority !== undefined
-            ? { priority: Math.max(0, Math.min(3, Number(args.priority))) }
-            : {}),
+          ...(args.status !== undefined ? { status: parseStatus(args.status) } : op === "assign" && task.status === "pending" ? { status: "active" as Status } : {}),
+          ...(args.priority !== undefined ? { priority: parsePriority(args.priority) } : {}),
           ...(args.notes !== undefined
             ? { notes: String(args.notes).slice(0, 4000) }
             : {}),
@@ -315,14 +332,30 @@ export const taskTools: ToolSpec[] = [
 
       if (op === "clear") {
         const list = await load();
-        const victims = args.status === "done" || args.status === undefined
-          ? list.filter((t) => t.status === "done")
-          : list.filter((t) => t.status === args.status);
+        const clearStatus = args.status === undefined ? "done" : parseStatus(args.status);
+        const candidates = list.filter((t) => t.status === clearStatus);
+        // Deleting a task that a remaining task depends on orphans the
+        // dependent forever (a missing dependency never reads as done).
+        // Retain those, iteratively: retaining one can retain its own deps.
+        const retained = new Set<string>();
+        for (let changed = true; changed;) {
+          changed = false;
+          const remaining = list.filter((t) => !candidates.includes(t) || retained.has(t.id));
+          for (const cand of candidates) {
+            if (retained.has(cand.id)) continue;
+            if (remaining.some((t) => t.id !== cand.id && (t.depends_on ?? []).includes(cand.id))) {
+              retained.add(cand.id);
+              changed = true;
+            }
+          }
+        }
+        const victims = candidates.filter((t) => !retained.has(t.id));
         await Promise.all(victims.map((t) => s.del(["task", t.id])));
         return {
           op,
           cleared: victims.length,
           remaining: list.length - victims.length,
+          ...(retained.size ? { retained: [...retained], retained_reason: "still a dependency of a remaining task" } : {}),
         };
       }
 
@@ -339,14 +372,17 @@ export const taskTools: ToolSpec[] = [
       );
       const active = actionable.find((t) => t.status === "active") ??
         actionable.find((t) => t.status === "pending");
+      const limit = Math.max(1, Math.min(500, Math.trunc(Number(args.limit ?? 100)) || 100));
+      const page = shown.slice(0, limit);
       return {
         op: "list",
         total: list.length,
+        ...(shown.length > page.length ? { truncated: true, shown: page.length } : {}),
         counts,
         next: active ? { id: active.id, title: active.title, ...(active.assignee ? { assignee: active.assignee } : {}) } : null,
         by_assignee: Object.fromEntries([...new Set(list.map((t) => t.assignee).filter(Boolean))].map((a) => [a, list.filter((t) => t.assignee === a && t.status !== "done").length])),
         ready_count: actionable.length,
-        tasks: shown.map((t) => ({
+        tasks: page.map((t) => ({
           id: t.id,
           title: truncate(t.title, 240),
           status: t.status,
@@ -366,8 +402,8 @@ export const taskTools: ToolSpec[] = [
             }
             : {}),
           ...(t.notes ? { notes: truncate(t.notes, 300) } : {}),
-          ...(t.due ? { due: new Date(t.due).toISOString() } : {}),
-          updated: new Date(t.updated).toISOString(),
+          ...(t.due && Number.isFinite(t.due) && Math.abs(t.due) <= 8.64e15 ? { due: new Date(t.due).toISOString() } : {}),
+          updated: Number.isFinite(t.updated) && Math.abs(t.updated) <= 8.64e15 ? new Date(t.updated).toISOString() : "",
         })),
       };
     },

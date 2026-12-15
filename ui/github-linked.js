@@ -11,6 +11,17 @@ const GHL_TEXT = /\.(?:[cm]?[jt]s|[jt]sx|json|jsonc|md|txt|html?|css|scss|py|rb|
 const GHL_TEXT_NAME = /(^|\/)(Dockerfile|Makefile|README|LICENSE|CHANGELOG|\.gitignore|\.env\.example)[^/]*$/i;
 
 function ghlRepoDir(repo) { return "github/" + String(repo).replace("/", "-"); }
+// Reject dot-segments ("../user" would normalize the API path away from
+// /repos/…) and branch names git itself refuses.
+function ghlValidRepo(repo) {
+  const m = /^([A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)\/([A-Za-z0-9_.-]+)$/.exec(String(repo || ""));
+  return Boolean(m) && !/^\.{1,2}$/.test(m[2]);
+}
+function ghlValidBranch(branch) {
+  const b = String(branch || "");
+  return b.length > 0 && b.length <= 255 && !/^[\/-]|\.\.|[~^:?*[\\\s]|\.lock$|\/$|\.$|@\{|^@$/.test(b);
+}
+const GHL_SECRET_NAME = /(^|\/)(credentials(\.json)?|\.npmrc|\.netrc|id_rsa[^/]*|id_ed25519[^/]*|[^/]+\.(?:pem|key|p12|pfx))$/i;
 function ghlHash(text) {
   let h = 0x811c9dc5;
   for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
@@ -18,13 +29,26 @@ function ghlHash(text) {
 }
 function ghlSelectFiles(tree) {
   const all = (tree ?? []).filter((n) => n && n.type === "blob" && typeof n.path === "string");
-  const picked = [], skipped = { binary: 0, large: 0, vendor: 0, overCap: 0 };
+  const eligible = [], skipped = { binary: 0, large: 0, vendor: 0, overCap: 0, secret: 0 };
   for (const n of all) {
     if (GHL_SKIP_DIR.test(n.path)) { skipped.vendor++; continue; }
+    if (GHL_SECRET_NAME.test(n.path)) { skipped.secret++; continue; }
     if ((n.size ?? 0) > GHL_MAX_BYTES) { skipped.large++; continue; }
     if (!GHL_TEXT.test(n.path) && !GHL_TEXT_NAME.test(n.path)) { skipped.binary++; continue; }
-    if (picked.length >= GHL_MAX_FILES) { skipped.overCap++; continue; }
-    picked.push(n);
+    eligible.push(n);
+  }
+  let picked = eligible;
+  if (eligible.length > GHL_MAX_FILES) {
+    // Over cap, keep entry/config + source over tests/docs instead of
+    // whatever the tree order happened to reach first.
+    const rank = (path) =>
+      /(^|\/)(package\.json|deno\.json|index\.html?|main\.[a-z]+|src\/(?:main|index|app)\.[a-z]+)$/i.test(path) ? 0
+      : /^(?:src|lib|app)\//.test(path) ? 1
+      : /(^|\/)(?:tests?|__tests__|spec|docs?)\//i.test(path) || /\.(?:test|spec)\.[a-z]+$/i.test(path) ? 3
+      : /\.md$/i.test(path) ? 4 : 2;
+    const keep = new Set([...eligible].sort((a, b) => rank(a.path) - rank(b.path)).slice(0, GHL_MAX_FILES));
+    picked = eligible.filter((n) => keep.has(n));
+    skipped.overCap = eligible.length - picked.length;
   }
   return { files: picked, skipped, total: all.length };
 }
@@ -36,8 +60,8 @@ function ghlMergeLinked(list, entry) {
 }
 function ghlSanitizeLinked(list) {
   if (!Array.isArray(list)) return [];
-  return list.filter((r) => r && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(r.repo || ""))
-    .map((r) => ({ repo: r.repo, branch: String(r.branch || "main"), dir: ghlRepoDir(r.repo), files: Number(r.files) || 0, linkedAt: Number(r.linkedAt) || 0 }))
+  return list.filter((r) => r && ghlValidRepo(r.repo))
+    .map((r) => ({ repo: r.repo, branch: ghlValidBranch(r.branch) ? String(r.branch) : "main", dir: ghlRepoDir(r.repo), files: Number(r.files) || 0, linkedAt: Number(r.linkedAt) || 0 }))
     .slice(-GHL_MAX_REPOS);
 }
 // .gitignore matching (same semantics as toolbox/gitignore.ts):
@@ -96,7 +120,7 @@ function ghlRulesFrom(files) {
     .sort((a, b) => a.path.split("/").length - b.path.split("/").length)
     .flatMap((f) => ghlParseGitignore(f.text, f.path === ".gitignore" ? "" : f.path.slice(0, -11)));
 }
-globalThis.githubLinkedCore = { ghlRepoDir, ghlHash, ghlSelectFiles, ghlMergeLinked, ghlSanitizeLinked, GHL_MAX_FILES, ghlParseGitignore, ghlIsIgnored, ghlRulesFrom };
+globalThis.githubLinkedCore = { ghlRepoDir, ghlHash, ghlSelectFiles, ghlMergeLinked, ghlSanitizeLinked, GHL_MAX_FILES, ghlParseGitignore, ghlIsIgnored, ghlRulesFrom, ghlValidRepo, ghlValidBranch };
 
 if (typeof document !== "undefined") {
   const escG = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
@@ -154,7 +178,7 @@ if (typeof document !== "undefined") {
   async function linkGithubRepo(repo, branch) {
     repo = String(repo || "").trim();
     branch = String(branch || "main").trim() || "main";
-    if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo)) { stat("set a valid owner/repo first"); return null; }
+    if (!ghlValidRepo(repo) || !ghlValidBranch(branch)) { stat("set a valid owner/repo and branch first"); return null; }
     const cs = typeof activeConvState === "function" ? activeConvState() : null;
     const dir = ghlRepoDir(repo);
     stat(`linking ${repo}@${branch}…`);
@@ -203,7 +227,23 @@ if (typeof document !== "undefined") {
         }
         writes.push({ name: "fs_write", args: { path: dest, content } });
       }
-      const entry = { repo, branch, dir, files: files.length, linkedAt: Date.now() };
+      // Files deleted upstream: remove the local copy only when it is
+      // byte-identical to what we last wrote; local edits are kept.
+      let removed = 0;
+      if (!tree.truncated) {
+        const upstream = new Set(files.map((n) => n.path));
+        for (const old of Object.keys(prev)) {
+          if (upstream.has(old)) continue;
+          try {
+            const local = await wsExec("fs_read", { path: `${dir}/${old}` });
+            if (!local.binary && ghlHash(local.content ?? "") === prev[old]) {
+              writes.push({ name: "fs_delete", args: { path: `${dir}/${old}` } });
+              removed++;
+            } else kept++;
+          } catch { /* already gone locally */ }
+        }
+      }
+      const entry = { repo, branch, dir, files: writes.filter((w) => w.name === "fs_write").length + kept, linkedAt: Date.now() };
       writes.push({ name: "fs_write", args: { path: `${dir}/.kono-repo.json`, content: JSON.stringify({ ...entry, source: `https://github.com/${repo}`, hashes }, null, 1) + "\n" } });
       await wsExecMany(writes);
       if (cs) {
@@ -212,9 +252,9 @@ if (typeof document !== "undefined") {
       }
       paintLinkedRepos();
       globalThis.wsRefresh?.(true);
-      const skipNote = skipped.binary + skipped.large + skipped.vendor + skipped.overCap + (skipped.gitignored || 0)
-        ? ` · skipped ${skipped.binary} binary, ${skipped.large} large, ${skipped.vendor} vendor, ${skipped.gitignored || 0} gitignored${skipped.overCap ? `, ${skipped.overCap} over ${GHL_MAX_FILES}-file cap` : ""}` : "";
-      stat(`linked ${repo}@${branch}: ${writes.length - 1} files → ${dir}/ of ${total}${kept ? ` · kept ${kept} locally modified` : ""}${skipNote}${tree.truncated ? " · GitHub tree truncated" : ""}`);
+      const skipNote = skipped.binary + skipped.large + skipped.vendor + skipped.overCap + (skipped.secret || 0) + (skipped.gitignored || 0)
+        ? ` · skipped ${skipped.binary} binary, ${skipped.large} large, ${skipped.vendor} vendor, ${skipped.secret || 0} credential-named, ${skipped.gitignored || 0} gitignored${skipped.overCap ? `, ${skipped.overCap} over ${GHL_MAX_FILES}-file cap` : ""}` : "";
+      stat(`linked ${repo}@${branch}: ${entry.files} files → ${dir}/ of ${total}${kept ? ` · kept ${kept} locally modified` : ""}${removed ? ` · removed ${removed} deleted upstream` : ""}${skipNote}${tree.truncated ? " · GitHub tree truncated" : ""}`);
       toast(`linked ${repo} to this chat (${entry.files} files)`);
       return entry;
     } catch (e) {
@@ -246,7 +286,13 @@ if (typeof document !== "undefined") {
         }
         if (data.items?.length) continue;
         throw new Error("no code-search hits; scanning tree");
-      } catch {
+      } catch (searchErr) {
+        // Auth/rate-limit failures would only get worse by scanning
+        // every file through the contents API; surface them instead.
+        if (/GitHub (401|403|429)\b/.test(searchErr.message) && !/no code-search/.test(searchErr.message)) {
+          hits.push({ repo: r, path: "", text: "search failed: " + searchErr.message });
+          continue;
+        }
         try {
           const tree = await ghApi(`/repos/${r}/git/trees/${encodeURIComponent(b)}?recursive=1`);
           const { files } = ghlSelectFiles(tree.tree);
@@ -260,6 +306,7 @@ if (typeof document !== "undefined") {
           const rules = ghlRulesFrom(ignoreTexts);
           const q = query.toLowerCase();
           for (const node of files) {
+            if (hits.length >= 200) break;
             if (rules.length && ghlIsIgnored(node.path, rules)) continue;
             const f = await ghApi(`/repos/${r}/contents/${ghPath(node.path)}?ref=${encodeURIComponent(b)}`);
             if (f.encoding !== "base64") continue;

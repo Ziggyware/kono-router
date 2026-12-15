@@ -2,8 +2,43 @@
 
 import type { ProviderSpec } from "../../types.ts";
 import { pickOpenRouterKey } from "../core.ts";
+import { KEY_POOL_PROVIDERS, pickPoolKey, poolAuthHeaders, poolBaseUrl, poolDefaultModel, poolProviderUsable, type KeyPoolProvider } from "../key-pool.ts";
 import { openUpstreamAdaptive } from "../dispatch.ts";
 import { OPENROUTER_OCT2026_FREE_FALLBACK, buildOptionalParams, serviceJsonProviderList } from "../registry.ts";
+
+
+// Keyed pool providers (engine/key-pool.ts): join dispatch only with pooled
+// keys + base URL + model; each completion picks a healthy pooled key.
+function makeKeyedProvider(p: KeyPoolProvider): ProviderSpec {
+  const base = () => poolBaseUrl(p);
+  return {
+    id: p.id, name: p.name, chatUrl: `${base()}/chat/completions`,
+    isConfigured: () => poolProviderUsable(p),
+    discoverModels: async (signal) => {
+      const fallback = [{ id: poolDefaultModel(p), context: 128000 }];
+      const key = pickPoolKey(p.id);
+      if (!key || !base()) return fallback;
+      try {
+        const res = await fetch(`${base()}/models`, { headers: poolAuthHeaders(p, key), signal });
+        if (!res.ok) return fallback;
+        const json = await res.json().catch(() => null) as { data?: Array<Record<string, unknown>> } | null;
+        const models = (json?.data ?? [])
+          .map((m) => ({ id: String(m.id || ""), context: Number(m.context_length || m.context_window || 128000) }))
+          .filter((m) => m.id);
+        return models.length ? models.slice(0, 200) : fallback;
+      } catch { return fallback; }
+    },
+    executeCompletion: (modelId, messages, signal, options) => {
+      const key = pickPoolKey(p.id);
+      if (!key) throw new Error(`HTTP_401: no pooled key configured for ${p.id}`);
+      return openUpstreamAdaptive(`${base()}/chat/completions`, poolAuthHeaders(p, key),
+        { model: modelId, messages, ...buildOptionalParams(options) }, signal);
+    },
+  };
+}
+export const KEYED_PROVIDERS: ProviderSpec[] = KEY_POOL_PROVIDERS
+  .filter((p) => p.kind === "llm" && p.id !== "openrouter" && p.id !== "llm7")
+  .map(makeKeyedProvider);
 
 export const PROVIDERS: ProviderSpec[] = [
   {
@@ -63,10 +98,9 @@ export const PROVIDERS: ProviderSpec[] = [
     id: "llm7",
     name: "LLM7 Anonymous Mesh",
     chatUrl: "https://api.llm7.io/v1/chat/completions",
-    // Disabled 2026-10-27: llm7.io revoked anonymous access (401 on the hardcoded
-    // "Bearer unused" token) and its 47 catalog tuples clogged the smart/code
-    // dispatch waves. Re-enable only after wiring a real LLM7_API_KEY here.
-    isConfigured: () => false,
+    // Anonymous access was revoked 2026-10-27; enabled again whenever the
+    // key pool holds LLM7 keys (LLM7_API_KEYS etc. or Settings-added).
+    isConfigured: () => Boolean(pickPoolKey("llm7")),
     discoverModels: async (signal) => {
       const res = await fetch("https://api.llm7.io/v1/models", { signal });
       if (!res.ok) throw new Error("Failed LLM7 model discovery");
@@ -80,7 +114,7 @@ export const PROVIDERS: ProviderSpec[] = [
     executeCompletion: (modelId, messages, signal, options) =>
       openUpstreamAdaptive(
         "https://api.llm7.io/v1/chat/completions",
-        { "Authorization": "Bearer unused" },
+        { "Authorization": `Bearer ${pickPoolKey("llm7") ?? "unused"}` },
         { model: modelId, messages, ...buildOptionalParams(options) },
         signal,
       ),
@@ -152,6 +186,7 @@ export const PROVIDERS: ProviderSpec[] = [
         signal,
       ),
   },
+  ...KEYED_PROVIDERS,
 ];
 
 

@@ -85,8 +85,23 @@ function taskBoardEntry(t) {
  *  guard: a task that reached done never regresses to a non-terminal
  *  status (done→active/pending is a stale frame, not a reopen). Terminal
  *  →terminal (done↔blocked) and any non-terminal move still apply. */
+const TASK_ID_CHARS = 200;
+const TASK_MAP_CAP = 200;
+function taskClipAssignee(v) {
+  return typeof v === "string" && v ? v.slice(0, 80) : undefined;
+}
 function taskUpsert(map, entry, seq) {
+  // Hostile/buggy rows: unbounded ids/assignees/board sizes must not blow
+  // up the DOM or the per-paint derivation. Snapshot cap is 50; 200 map
+  // entries leave headroom for clear/update folds.
+  if (typeof entry.id !== "string" || !entry.id || entry.id.length > TASK_ID_CHARS) return null;
   const prev = map.get(entry.id);
+  if (!prev && map.size >= TASK_MAP_CAP) return null;
+  if (entry.assignee !== undefined) {
+    const clipped = taskClipAssignee(entry.assignee);
+    if (clipped) entry = { ...entry, assignee: clipped };
+    else { const { assignee: _drop, ...rest } = entry; entry = rest; }
+  }
   if (prev && prev.status === "done" && entry.status !== "done" && entry.status !== "blocked") return prev;
   const next = { ...entry, seq };
   if (!next.evidence && prev?.evidence) next.evidence = prev.evidence;
@@ -113,7 +128,7 @@ function taskFoldBoard(map, res, req, seq) {
     return;
   }
   if (op === "list" && Array.isArray(res.tasks)) {
-    for (const t of res.tasks) {
+    for (const t of res.tasks.slice(0, 500)) {
       const e = taskBoardEntry(t);
       if (e) taskUpsert(map, e, seq);
     }
@@ -290,9 +305,9 @@ function deriveTaskSnapshot(m, i) {
   let nextSeq = 0;
   const stored = Array.isArray(m?._m?.tasks) ? m._m.tasks : Array.isArray(m?._m?.timeline?.tasks) ? m._m.timeline.tasks : null;
   if (stored) {
-    for (const t of stored) {
+    for (const t of stored.slice(0, 500)) {
       if (!t || typeof t !== "object") continue;
-      if (typeof t.id !== "string" || !t.id) continue;
+      if (typeof t.id !== "string" || !t.id || t.id.length > TASK_ID_CHARS) continue;
       if (typeof t.title !== "string" || !t.title) continue;
       if (!taskIsStatus(t.status)) continue;
       const seq = Number.isFinite(t.seq) ? Math.floor(t.seq) : nextSeq;
@@ -303,7 +318,7 @@ function deriveTaskSnapshot(m, i) {
     }
   }
   const rows = typeof toolRowsFor === "function" ? toolRowsFor(m, i) : [];
-  for (const row of rows) {
+  for (const row of (Array.isArray(rows) ? rows : []).slice(-500)) {
     const seq = nextSeq++;
     if (!row || row.ok === false) continue;
     const req = taskParseJson(row.request);

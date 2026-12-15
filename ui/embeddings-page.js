@@ -139,8 +139,14 @@
     if (coll) qs.set("collection", coll);
     if (q) qs.set("q", q);
     const d = await req(`/v1/rag/admin/chunks?${qs}`, { admin: true });
-    const cards = (d.chunks ?? []).map((c) => el("div", "emb-item",
-      `${c.collection} · ${c.kind} · ${c.doc ?? c.source ?? ""} · ${c.embed_model} ${c.dims}d · ${c.at ?? ""}\n${c.text}\nvec[${(c.vec_preview || []).join(", ")}, …] ${c.vec_bytes}B · id ${c.id}`));
+    const cards = (d.chunks ?? []).map((c) => {
+      const x = c.context ?? {};
+      const ctxLine = [x.solution, x.project, x.path, x.filename, x.descriptor]
+        .filter(Boolean).join(" › ");
+      const neigh = [x.prev ? `‹ ${x.prev}` : "", x.next ? `› ${x.next}` : ""].filter(Boolean).join("\n");
+      return el("div", "emb-item",
+        `${ctxLine}${x.position ? ` · ${x.position}` : ""}\n${c.collection} · ${c.kind} · ${c.embed_model} ${c.dims}d · ${c.at ?? ""}\n${c.text}${neigh ? `\n${neigh}` : ""}\nvec[${(c.vec_preview || []).join(", ")}, …] ${c.vec_bytes}B · id ${c.id}`);
+    });
     const box = $id("emb-chunks");
     if (append) box.append(...cards); else box.replaceChildren(...cards);
     chunkOffset += d.returned ?? 0;
@@ -221,6 +227,116 @@
       status(`${d.hits?.length ?? 0} hits · ${d.embed_model || ""} · ${d.took_ms ?? 0}ms`);
     } catch (e) { fail(e); }
   });
+
+
+  // Query tools + views + validity audit/cleanup card (injected so the
+  // page gains the assortment without another markup pass).
+  (function queryCard() {
+    const wrap = root.querySelector(".emb-wrap") || root;
+    const card = el("div", "emb-card");
+    card.append(el("h2", "", "Query tools & views"));
+    const row = el("div", "emb-row");
+    const mode = document.createElement("select");
+    mode.id = "emb-q-mode"; mode.setAttribute("aria-label", "Embedding query mode");
+    for (const m of ["text","regex","descriptor","path","project","model","kind","facet","invalid","duplicates","stale-model","largest","newest","oldest","by-doc","neighbors","similar","group"]) {
+      const o = document.createElement("option"); o.value = m; o.textContent = m; mode.append(o);
+    }
+    const groupBy = document.createElement("select");
+    groupBy.id = "emb-q-group"; groupBy.setAttribute("aria-label", "Group by");
+    for (const g of ["collection","model","kind","facet","project","solution","dims","doc"]) {
+      const o = document.createElement("option"); o.value = g; o.textContent = `by ${g}`; groupBy.append(o);
+    }
+    const input = document.createElement("input");
+    input.id = "emb-q-text"; input.size = 30;
+    input.placeholder = "query / value / doc / chunk id";
+    input.setAttribute("aria-label", "Embedding query text");
+    const run = el("button", "btn q", "run query"); run.type = "button";
+    const auditBtn = el("button", "btn q", "audit invalid"); auditBtn.type = "button";
+    const cleanBtn = el("button", "btn q", "remove invalid"); cleanBtn.type = "button";
+    const dedupeBtn = el("button", "btn q", "dedupe across indexes"); dedupeBtn.type = "button";
+    row.append(mode, groupBy, input, run, auditBtn, cleanBtn, dedupeBtn);
+    const views = el("div", "emb-row");
+    for (const [label, m, g] of [
+      ["by collection","group","collection"],["by model","group","model"],
+      ["by project","group","project"],["by facet","group","facet"],
+      ["invalid rows","invalid",""],["duplicates","duplicates",""],
+      ["stale model","stale-model",""],["largest","largest",""],["newest","newest",""],
+    ]) {
+      const b = el("button", "btn q", label); b.type = "button";
+      b.addEventListener("click", () => { mode.value = m; if (g) groupBy.value = g; runQuery().catch(fail); });
+      views.append(b);
+    }
+    const out = el("div", "emb-list"); out.id = "emb-q-results";
+    card.append(row, views, out);
+    wrap.append(card);
+
+    const show = (lines) => out.replaceChildren(...lines.map((t) => el("div", "emb-item", t)));
+    async function runQuery() {
+      const qs = new URLSearchParams({ mode: mode.value, limit: "50" });
+      if (input.value.trim()) qs.set("q", input.value.trim());
+      if (mode.value === "group") qs.set("group_by", groupBy.value);
+      const coll = $id("emb-coll")?.value.trim();
+      if (coll) qs.set("collection", coll);
+      status(`query ${mode.value}…`);
+      const d = await req(`/v1/rag/admin/query?${qs}`, { admin: true });
+      if (d.groups) {
+        show(d.groups.map((g) => `${g.key} · ${g.count} embeddings · ${g.chars} chars`));
+        status(`${d.groups.length} groups · scanned ${d.scanned}`);
+      } else {
+        show((d.results ?? []).map((r) => {
+          const x = r.context ?? {};
+          const ctxLine = [x.solution, x.project, x.path, x.filename, x.descriptor].filter(Boolean).join(" › ");
+          return `${ctxLine}\n${r.collection} · ${r.kind ?? ""}${r.facet ? ` · ${r.facet}` : ""} · ${r.embed_model ?? ""} ${r.dims ?? ""}d${r.score != null ? ` · score ${r.score}` : ""} · id ${r.id}\n${r.text}`;
+        }));
+        status(`${d.returned}/${d.total} · scanned ${d.scanned}`);
+      }
+    }
+    run.addEventListener("click", () => runQuery().catch(fail));
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") runQuery().catch(fail); });
+    const showAudit = (d, head) => {
+      const a = d.audit ?? d;
+      const lines = [`${head} · rows ${a.totals.rows} · valid ${a.totals.valid} · invalid ${a.totals.invalid} · invalid indexes ${(a.invalid_indexes ?? []).join(", ") || "none"}`];
+      for (const c of a.collections ?? []) {
+        if (c.invalid || c.invalid_index) {
+          lines.push(`${c.name}: ${c.invalid}/${c.rows} invalid ${JSON.stringify(c.reasons)}${c.index_reasons?.length ? ` · index: ${c.index_reasons.join(", ")}` : ""}`);
+        }
+      }
+      for (const r of (a.invalid_rows ?? []).slice(0, 50)) {
+        lines.push(`✗ ${r.collection} ${r.id} · ${r.reasons.join(", ")} · ${r.doc ?? ""} ${r.descriptor ?? ""}`);
+      }
+      show(lines);
+    };
+    auditBtn.addEventListener("click", async () => {
+      try { showAudit(await req("/v1/rag/admin/audit", { admin: true }), "audit"); }
+      catch (e) { fail(e); }
+    });
+    cleanBtn.addEventListener("click", async () => {
+      try {
+        const dry = await req("/v1/rag/admin/cleanup", { method: "POST", admin: true, body: {} });
+        if (!dry.would_remove_rows && !(dry.would_remove_indexes ?? []).length) {
+          showAudit(dry, "nothing invalid to remove"); return;
+        }
+        if (!confirm(`Remove ${dry.would_remove_rows} invalid rows and indexes ${(dry.would_remove_indexes ?? []).join(", ") || "none"}?`)) {
+          showAudit(dry, "dry run — nothing removed"); return;
+        }
+        const done = await req("/v1/rag/admin/cleanup", { method: "POST", admin: true, body: { apply: true } });
+        showAudit(done, `removed ${done.removed_rows} rows, indexes ${(done.removed_indexes ?? []).join(", ") || "none"}`);
+        refreshAll();
+      } catch (e) { fail(e); }
+    });
+    dedupeBtn.addEventListener("click", async () => {
+      try {
+        const dry = await req("/v1/rag/admin/dedupe", { method: "POST", admin: true, body: {} });
+        if (!dry.groups) { show(["no duplicates across indexes"]); return; }
+        const lines = [`${dry.groups} duplicate groups · ${dry.duplicate_rows} rows across ${dry.collections.join(", ")} → shared index referenced by each`];
+        for (const e of dry.examples ?? []) lines.push(`${e.collections.join(" + ")} · ${e.text_preview}`);
+        if (!confirm(lines[0] + " — apply?")) { show(lines); return; }
+        const done = await req("/v1/rag/admin/dedupe", { method: "POST", admin: true, body: { apply: true } });
+        show([`deduped: ${done.shared_rows} shared rows, ${done.references} references from ${done.collections.join(", ")}`, ...lines]);
+        refreshAll();
+      } catch (e) { fail(e); }
+    });
+  })();
 
   if (typeof enter !== "undefined") enter.embeddings = refreshAll;
   if (typeof leave !== "undefined") leave.embeddings = () => { /* timer self-gates on visibility */ };

@@ -98,6 +98,9 @@ const PREFERENCES = Object.freeze({
   editorLineHeight: { group: "editor", label: "Editor line height (%)", default: 155, min: 110, max: 220 },
   editorTabSize: { group: "editor", label: "Displayed tab width", default: 2, min: 1, max: 8 },
   editorFontFamily: { group: "editor", label: "Editor font family", hint: "Independent of the interface code font.", choices: { system: "System monospace", classic: "Classic monospace" }, default: "system" },
+  editorAutosaveSeconds: { group: "editor", label: "Autosave after idle (seconds, 0 = off)", hint: "Saves the open file after this much typing idle. Never autosaves a file that changed on the server (stale) — that still needs your explicit overwrite/revert choice.", default: 0, min: 0, max: 300 },
+  editorTrimTrailingWhitespace: { group: "editor", label: "Trim trailing whitespace on save", hint: "Markdown files are exempt (trailing double-space is a line break). A workspace .editorconfig trim_trailing_whitespace=true always applies.", default: false },
+  editorInsertFinalNewline: { group: "editor", label: "Insert final newline on save", hint: "A workspace .editorconfig insert_final_newline=true always applies.", default: false },
   editorAutoPairs: { group: "editor", label: "Automatic bracket pairs", hint: "Symbol toolbar still inserts pairs when this is off.", default: true },
   editorAutoIndent: { group: "editor", label: "Automatic indentation on Enter", default: true },
   editorAdornments: { group: "editor", label: "Editor adornments (caret line, bracket matching, word occurrences)", default: true },
@@ -151,3 +154,24 @@ function appendMessageTime(el, message) {
 }
 
 globalThis.konoTiming = (name) => preferences[name] ?? PREFERENCES[name]?.default;
+// Settings export/import: schema-validated both ways, unknown keys are
+// reported (not silently kept), values outside the schema fall back to
+// defaults exactly like a stored-preferences load.
+function serializePreferences(prefs, now = Date.now()) {
+  return JSON.stringify({ app: "kono-router", kind: "preferences", version: 1,
+    exportedAt: new Date(now).toISOString(), preferences: parsePreferences(prefs) }, null, 2) + "\n";
+}
+function parseImportedPreferences(text) {
+  let data;
+  try { data = JSON.parse(String(text)); } catch { return { ok: false, error: "not valid JSON" }; }
+  const raw = data && typeof data === "object" && !Array.isArray(data)
+    ? (data.preferences && typeof data.preferences === "object" ? data.preferences : data) : null;
+  if (!raw || Array.isArray(raw)) return { ok: false, error: "no preferences object found" };
+  const keys = Object.keys(raw);
+  const accepted = keys.filter((k) => Object.hasOwn(PREFERENCES, k));
+  if (!accepted.length) return { ok: false, error: "no recognized preference keys" };
+  return { ok: true, preferences: parsePreferences(raw), accepted: accepted.length,
+    ignored: keys.filter((k) => !Object.hasOwn(PREFERENCES, k)) };
+}
+globalThis.serializePreferences = serializePreferences;
+globalThis.parseImportedPreferences = parseImportedPreferences;

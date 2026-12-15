@@ -14,7 +14,15 @@ function convTitle(cs) {
     : Array.isArray(first?.content) ? (first.content.find((b) => b.type === "text")?.text ?? "") : "";
   return (text.trim().slice(0, 60) || "New conversation");
 }
+const MAX_OPEN_CONVS = 12; // matches the persisted chats_v1 restore cap
 function makeConvState({ id, session, convObj, draft = "", attachments: atts = [], linkedRepos = [], solutionProject = null } = {}) {
+  // A duplicate id must never overwrite (and orphan the run of) the open
+  // conversation already holding it.
+  if (id && openConvs.has(id)) return openConvs.get(id);
+  // A duplicate session would share one server-current slot / workspace /
+  // memory scope between two tabs and cross-clobber: mint a fresh session
+  // for the copy (its messages still come along).
+  if (session && [...openConvs.values()].some((c) => c.session === session)) session = newSessionId();
   const cs = {
     id: id || ("open-" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36)),
     session: session || newSessionId(),
@@ -78,6 +86,12 @@ function switchToConv(cs, { focus = true } = {}) {
   if (focus && innerWidth > 860) input?.focus();
 }
 function openNewConv() {
+  // Past the persisted cap, saveOpenConvsLocal would silently drop the
+  // oldest open conversation on reload. Refuse visibly instead.
+  if (openConvs.size >= MAX_OPEN_CONVS) {
+    toast(`Already ${MAX_OPEN_CONVS} conversations open — close one before starting another`, true);
+    return activeConvState();
+  }
   const cs = makeConvState({});
   switchToConv(cs);
   saveConv(cs);
@@ -87,6 +101,10 @@ function openNewConv() {
 function closeConv(id) {
   const cs = openConvs.get(id);
   if (!cs || openConvs.size <= 1) return;
+  // Flush before dropping: the debounced server save and the local
+  // open-convs record must see the latest messages, not a stale copy.
+  if (typeof saveConv === "function") saveConv(cs);
+  cs.queue = [];
   cs.generation++;
   cs.ctl?.abort();
   openConvs.delete(id);
@@ -101,7 +119,7 @@ function closeConv(id) {
   const saved = store.get("chats_v1", null);
   const items = Array.isArray(saved?.items) ? saved.items.filter((i) => i && i.session && Array.isArray(i.messages)) : [];
   if (items.length) {
-    for (const it of items.slice(0, 12)) {
+    for (const it of items.slice(0, MAX_OPEN_CONVS)) {
       makeConvState({ id: it.id, session: it.session, convObj: { messages: restoreTimelines(it.messages), savedAt: it.savedAt || 0 }, draft: it.draft || "", linkedRepos: it.linkedRepos || [], solutionProject: it.solutionProject ?? null });
     }
     const active = openConvs.get(saved.activeId) || [...openConvs.values()].at(-1);

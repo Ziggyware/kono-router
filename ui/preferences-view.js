@@ -166,4 +166,48 @@ $("#reset-preferences")?.addEventListener("click", () => {
   persistPreferences();
   applyPreferences();
 });
+// Export / import all preferences as JSON (schema-validated on import).
+(() => {
+  const anchor = $("#reset-preferences");
+  if (!anchor || $("#export-preferences")) return;
+  const row = document.createElement("div");
+  row.className = "row";
+  row.style.cssText = "gap:8px;margin-top:4px;flex-wrap:wrap";
+  row.innerHTML = `<button type="button" class="btn q" id="export-preferences">Export settings JSON</button>
+    <button type="button" class="btn q" id="import-preferences">Import settings JSON</button>
+    <input type="file" id="import-preferences-file" accept="application/json,.json" hidden aria-label="Import settings JSON file">`;
+  anchor.after(row);
+  row.querySelector("#export-preferences").onclick = () => {
+    const blob = new Blob([serializePreferences(preferences)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "kono-preferences.json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  const file = row.querySelector("#import-preferences-file");
+  row.querySelector("#import-preferences").onclick = () => file.click();
+  file.onchange = async () => {
+    const f = file.files?.[0];
+    file.value = "";
+    if (!f) return;
+    if (f.size > 262144) { toast("settings import failed: file over 256 KB", true); return; }
+    const result = parseImportedPreferences(await f.text());
+    if (!result.ok) { toast("settings import failed: " + result.error, true); return; }
+    preferences = result.preferences;
+    persistPreferences();
+    applyPreferences();
+    toast(`settings imported: ${result.accepted} applied${result.ignored.length ? `, ${result.ignored.length} unknown ignored` : ""}`);
+  };
+})();
+// Cross-tab sync: another tab's settings change applies here live.
+addEventListener("storage", (e) => {
+  if (e.key !== "nk.preferences" || e.newValue == null) return;
+  try {
+    const next = parsePreferences(JSON.parse(e.newValue));
+    if (JSON.stringify(next) === JSON.stringify(preferences)) return;
+    preferences = next;
+    applyPreferences();
+  } catch { /* malformed stored value: keep current settings */ }
+});
 applyPreferences();

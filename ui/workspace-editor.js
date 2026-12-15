@@ -358,7 +358,19 @@ function wspRenderEditor(force = false) {
   const detachIde = globalThis.editorIdeAttach?.(ed, path, { savedContent: () => wsp.cache.get(path)?.content ?? "" }) ?? (() => {});
   const hlSync = adorn.sync;
   hlSync();
-  const onEditorInput = () => { wsp.buffer = ed.value; hlSync(); lines.sync(); if (!wsp.dirty) { wsp.dirty = true; wspRenderEditor(); } globalThis.wspKit?.onEditor?.(); };
+  let autosaveTimer = 0;
+  const onEditorInput = () => {
+    wsp.buffer = ed.value; hlSync(); lines.sync();
+    if (!wsp.dirty) { wsp.dirty = true; wspRenderEditor(); }
+    globalThis.wspKit?.onEditor?.();
+    // Opt-in autosave (Settings → Editor): idle debounce, never on a
+    // stale buffer (server copy changed — explicit choice required).
+    clearTimeout(autosaveTimer);
+    const secs = typeof preferences !== "undefined" ? preferences.editorAutosaveSeconds : 0;
+    if (secs > 0) autosaveTimer = setTimeout(() => {
+      if (wsp.editing === path && wsp.dirty && wsp.stale !== path && ed.isConnected) wspSaveFile();
+    }, secs * 1000);
+  };
   const onEditorKeydown = (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); wspSaveFile(); }
     else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "f" && !e.altKey) { e.preventDefault(); if (globalThis.wspKit?.findUI) globalThis.wspKit.findUI(); else wiFind(); }
@@ -433,6 +445,7 @@ function wspRenderEditor(force = false) {
   ed.addEventListener("keydown", onEditorKeydown);
   ed.addEventListener("paste", onEditorPaste);
   detachEditor = () => {
+    clearTimeout(autosaveTimer);
     ed.removeEventListener("scroll", hlSync);
     ed.removeEventListener("input", onEditorInput);
     ed.removeEventListener("keydown", onEditorKeydown);

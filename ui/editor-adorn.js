@@ -429,6 +429,7 @@ function editorAdornAttach(ed, path) {
       if (!content || !ed.isConnected) return;
       config = parseEditorConfig(content, path);
       configPath = path;
+      globalThis.editorConfigForPath = { path, config };
       findingsConfig = null; // force rules re-run with the loaded config
       const indent = config.indentSize || config.tabWidth;
       if (indent) { globalThis.editorIndentUnitOverride = Math.min(8, Math.max(1, indent | 0)); overrideSet = true; }
@@ -452,6 +453,7 @@ function editorAdornAttach(ed, path) {
       prefObserver?.disconnect();
       document.removeEventListener("kono-hljs-ready", onHljsReady);
       if (overrideSet) { delete globalThis.editorIndentUnitOverride; overrideSet = false; }
+      if (globalThis.editorConfigForPath?.path === path) delete globalThis.editorConfigForPath;
       layer.remove(); status.remove();
     },
   };

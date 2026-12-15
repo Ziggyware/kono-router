@@ -10,7 +10,13 @@ import { store } from "../toolbox/store.ts";
 import { createRagIngester } from "../toolbox/rag-ingest.ts";
 import { indexFileText, indexWorkspaceLive } from "../toolbox/rag-live.ts";
 import { ragAdminChunks, ragAdminOverview } from "../toolbox/rag-admin.ts";
+import {
+  ragAdminAudit,
+  ragAdminCleanup,
+  ragAdminQuery,
+} from "../toolbox/rag-admin-query.ts";
 import { embedEndpointStatus } from "../toolbox/embed-client.ts";
+import { dedupeEmbeddingsAcrossIndexes } from "../toolbox/rag-shared.ts";
 import { embedTexts } from "../toolbox/vector.ts";
 import { ensureRemoteCatchup, remoteCatchupStats } from "../toolbox/rag-remote-catchup.ts";
 import { allManifests, readAll } from "../toolbox/files/store.ts";
@@ -48,6 +54,52 @@ honoApp.get("/v1/rag/admin/chunks", requireAdmin, async (c) => {
   } catch (e) {
     return err(c, 400, String((e as Error).message));
   }
+});
+
+// Admin: validity audit of every row/index (invalid rows, empty or
+// all-invalid custom indexes, registry damage).
+honoApp.get("/v1/rag/admin/audit", requireAdmin, async (c) => {
+  return c.json(await ragAdminAudit(jobCtx(c)) as unknown as Json);
+});
+
+// Admin: remove invalid rows/indexes. Dry-run unless apply:true.
+honoApp.post("/v1/rag/admin/cleanup", requireAdmin, async (c) => {
+  const body = await c.req.json().catch(() => ({} as Json)) as Json;
+  const result = await ragAdminCleanup(jobCtx(c), {
+    apply: body.apply === true,
+  });
+  if (result.applied) bustResponseCache("/v1/rag/collections");
+  return c.json(result as unknown as Json);
+});
+
+// Admin: assortment of query tools/views over stored embeddings —
+// text/regex/descriptor/path/project/model/kind/facet/invalid/
+// duplicates/stale-model/largest/newest/oldest/by-doc/neighbors/
+// similar/group.
+honoApp.get("/v1/rag/admin/query", requireAdmin, async (c) => {
+  try {
+    const result = await ragAdminQuery(jobCtx(c), {
+      mode: c.req.query("mode") || undefined,
+      q: c.req.query("q") || undefined,
+      collection: c.req.query("collection") || undefined,
+      group_by: c.req.query("group_by") || undefined,
+      limit: Number(c.req.query("limit")) || undefined,
+    });
+    return c.json(result as unknown as Json);
+  } catch (e) {
+    return err(c, 400, String((e as Error).message));
+  }
+});
+
+// Admin: dedupe identical embeddings across indexes into the shared
+// index, referenced by each originating index. Dry-run unless apply.
+honoApp.post("/v1/rag/admin/dedupe", requireAdmin, async (c) => {
+  const body = await c.req.json().catch(() => ({} as Json)) as Json;
+  const result = await dedupeEmbeddingsAcrossIndexes(jobCtx(c), {
+    apply: body.apply === true,
+  });
+  if (result.applied) bustResponseCache("/v1/rag/collections");
+  return c.json(result as unknown as Json);
 });
 
 // Manual embeddings: embed arbitrary texts now, full vectors back.

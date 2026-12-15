@@ -150,6 +150,41 @@ export async function ragAdminChunks(
     }
   }
   all.sort((a, b) => (b.chunk.at ?? 0) - (a.chunk.at ?? 0));
+  // Context per embedding: solution + project + path + filename + item
+  // descriptor, plus neighbouring chunks of the same document.
+  const byDoc = new Map<string, StoredChunk[]>();
+  for (const { coll, chunk } of all) {
+    const k = `${coll}\0${chunk.doc ?? ""}`;
+    const arr = byDoc.get(k) ?? [];
+    arr.push(chunk);
+    byDoc.set(k, arr);
+  }
+  for (const arr of byDoc.values()) arr.sort((a, b) => (a.ord ?? 0) - (b.ord ?? 0));
+  const contextOf = (coll: string, c: StoredChunk) => {
+    const links = (c.links ?? {}) as Record<string, unknown>;
+    const meta = (c.meta ?? {}) as Record<string, unknown>;
+    const path = String(links.filePath ?? meta.sourcePath ?? c.doc ?? c.source ?? "");
+    const filename = path.split("/").pop() ?? path;
+    const gh = /^github\/([^/]+)\/(.*)$/.exec(path);
+    const project = gh ? gh[1] : path.includes("/") ? path.split("/")[0] : "(root)";
+    const descriptor = String(
+      meta.descriptor ?? links.symbol ?? meta.symbol ?? meta.section ?? meta.tool ??
+        (links.lineStart ? `lines ${links.lineStart}-${links.lineEnd ?? links.lineStart}` : ""),
+    ) || `${c.kind ?? coll} chunk ${c.ord ?? 0}`;
+    const siblings = byDoc.get(`${coll}\0${c.doc ?? ""}`) ?? [];
+    const i = siblings.findIndex((x) => x.id === c.id);
+    const snip = (x?: StoredChunk) => x ? (x.text ?? "").slice(0, 300) : null;
+    const stored = (meta.context ?? {}) as Record<string, unknown>;
+    return {
+      solution: String(stored.solution ?? (gh ? `github/${gh[1]}` : "workspace")),
+      project: String(stored.project ?? project),
+      path: String(stored.path ?? path),
+      filename: String(stored.filename ?? filename),
+      descriptor,
+      prev: snip(siblings[i - 1]), next: snip(siblings[i + 1]),
+      position: i >= 0 ? `${i + 1}/${siblings.length}` : null,
+    };
+  };
   const page = all.slice(offset, offset + limit).map(({ coll, chunk: c }) => {
     let vecPreview: number[] = [];
     let vecBytes = 0;
@@ -178,6 +213,7 @@ export async function ragAdminChunks(
       hash: c.hash ?? c.id,
       at: c.at ? new Date(c.at).toISOString() : null,
       links: c.links ?? null,
+      context: contextOf(coll, c),
       meta: c.meta ?? null,
     };
   });

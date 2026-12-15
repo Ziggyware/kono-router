@@ -20,10 +20,16 @@ import { extractPage, httpFetch } from "./web.ts";
 import { embedTexts } from "./vector.ts";
 import {
   assertRagChunk,
+  isEmptyDocumentText,
   RAG_KIND_COLLECTIONS,
   validateScope,
 } from "./rag-schema.ts";
 import type { RagKind, RagLinks, RagScope } from "./rag-schema.ts";
+import {
+  resolveSharedRefs,
+  SHARED_COLLECTION,
+  storeChunkSharedIfDuplicate,
+} from "./rag-shared.ts";
 import type { Json, ToolContext, ToolSpec } from "./types.ts";
 
 interface Chunk {
@@ -94,9 +100,14 @@ async function allChunks(ctx: ToolContext, coll: string): Promise<Chunk[]> {
   const rows = await ragStore(ctx).list<Chunk>(["rag", "d", coll], {
     limit: MAX_CHUNKS,
   });
-  return rows.map((r) => r.value).filter((c) =>
+  const direct = rows.map((r) => r.value).filter((c) =>
     c && typeof c.text === "string"
   );
+  // Cross-index duplicates live once in rag-shared; this index holds
+  // references that resolve back into full chunk views here.
+  const referenced = await resolveSharedRefs<Chunk>(ctx, coll);
+  const seen = new Set(direct.map((c) => c.id));
+  return [...direct, ...referenced.filter((c) => !seen.has(c.id))];
 }
 
 /** List the chunks of one collection that belong to `namespace`. Scope is
@@ -212,8 +223,13 @@ export async function putRagChunk(
       `RAG chunk namespace "${ns}" does not match context namespace "${ctxNamespace}"`,
     );
   }
+  // Identical content already in another index: store once in the
+  // shared index, referenced by each index (see rag-shared.ts).
+  if (await storeChunkSharedIfDuplicate(ctx, chunk as never)) return;
   await ragStore(ctx).put(chunkKey(chunk.coll, chunk.id), chunk);
 }
+
+export { SHARED_COLLECTION };
 
 /** Fetch and read a URL as ingestion source. */
 async function readUrl(
@@ -308,7 +324,7 @@ export const ragTools: ToolSpec[] = [
 
       for (const raw of Array.isArray(args.docs) ? args.docs as Json[] : []) {
         const text = String(raw.text ?? "");
-        if (!text.trim()) continue;
+        if (isEmptyDocumentText(text)) continue; // never index empty documents
         docs.push({
           id: String(raw.id ?? ulid()).slice(0, 80),
           text: text.slice(0, MAX_DOC_CHARS),
@@ -324,7 +340,7 @@ export const ragTools: ToolSpec[] = [
           : []
       ) {
         const page = await readUrl(url, ctx);
-        if (!page.text.trim()) continue;
+        if (isEmptyDocumentText(page.text)) continue;
         docs.push({
           id: ulid(),
           text: page.text,

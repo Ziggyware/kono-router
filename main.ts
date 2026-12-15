@@ -20,6 +20,7 @@ import { registerCompile } from "./routes/compile.ts";
 import { registerPages } from "./routes/pages.ts";
 import { registerToolsRoutes } from "./routes/tools.ts";
 import { registerProviderScoreboard } from "./routes/provider-scoreboard.ts";
+import { registerKeyPoolRoutes } from "./routes/key-pool.ts";
 import { registerRagRoutes } from "./routes/rag.ts";
 import { registerTraces } from "./routes/traces.ts";
 import { honoApp, kv } from "./state.ts";
@@ -149,6 +150,7 @@ registerModels();
 
 registerToolsRoutes();
 registerProviderScoreboard();
+registerKeyPoolRoutes();
 
 registerRagRoutes();
 

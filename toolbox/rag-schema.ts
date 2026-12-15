@@ -177,6 +177,12 @@ export interface ChunkDraftInput {
  *  The draft is content-addressed and lands in its kind collection, but its
  *  embedding is pending: embed_model "pending", dims 0, vec "" — the
  *  batcher fills those in at write time. */
+/** Empty document: no letters or digits at all (blank, whitespace, or
+ *  punctuation/markup only). Such documents are never indexed. */
+export function isEmptyDocumentText(text: unknown): boolean {
+  return typeof text !== "string" || !/[\p{L}\p{N}]/u.test(text);
+}
+
 export async function buildChunkDraft(
   input: ChunkDraftInput,
 ): Promise<RagChunk> {

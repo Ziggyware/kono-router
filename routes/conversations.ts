@@ -26,7 +26,11 @@ const CONV_KEY = "kono_conversation_v1";
 const MAX_MESSAGES = 2000;
 const MAX_BODY_BYTES = 5_000_000;
 const MAX_SNAPSHOTS = 30;
-const JSON_HEADERS = { "Content-Type": "application/json" };
+const JSON_HEADERS = { "Content-Type": "application/json", "Cache-Control": "private, no-store" };
+const MAX_TITLE_CHARS = 200;
+const MAX_SAVED_SKEW_MS = 5 * 60_000;
+const MAX_DEPTH = 64;
+const ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), { status, headers: JSON_HEADERS });
@@ -36,7 +40,7 @@ function json(status: number, body: unknown): Response {
 // x-session-id). Missing/empty → null, which every handler maps to 400.
 async function ownerKey(c: Ctx): Promise<string | null> {
   const src = c.req.header("x-kono-session") || c.req.header("x-nokey-session") || c.req.header("x-session-id") || "";
-  if (!src.trim()) return null;
+  if (!src.trim() || src.length > 512) return null;
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(src));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -56,13 +60,27 @@ async function readPayload(c: Ctx): Promise<{ saved: number; messages: Json[]; r
   }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return { error: json(400, { error: "invalid_messages" }) };
   const body = parsed as Json;
-  if (typeof body.saved !== "number" || !Number.isFinite(body.saved)) return { error: json(400, { error: "invalid_messages" }) };
+  // saved is the stale-save ordering key: a far-future value would poison
+  // the slot (every real autosave reads as stale forever), so bound it to
+  // a small clock-skew window and require a sane epoch-ms integer.
+  if (typeof body.saved !== "number" || !Number.isSafeInteger(body.saved) || body.saved < 0 || body.saved > Date.now() + MAX_SAVED_SKEW_MS) {
+    return { error: json(400, { error: "invalid_saved" }) };
+  }
   if (!Array.isArray(body.messages)) return { error: json(400, { error: "invalid_messages" }) };
   if (body.messages.length > MAX_MESSAGES) return { error: json(400, { error: "invalid_messages" }) };
   for (const m of body.messages) {
-    if (!m || typeof m !== "object" || Array.isArray(m) || typeof (m as Json).role !== "string") {
+    if (!m || typeof m !== "object" || Array.isArray(m) || typeof (m as Json).role !== "string" || !(m as Json).role.trim() || (m as Json).role.length > 32) {
       return { error: json(400, { error: "invalid_messages" }) };
     }
+  }
+  // Deeply nested payloads stack-overflow downstream stringify/indexing;
+  // reject past a generous depth with an iterative walk.
+  const stack: Array<[unknown, number]> = [[body.messages, 0]];
+  while (stack.length) {
+    const [v, d] = stack.pop()!;
+    if (d > MAX_DEPTH) return { error: json(400, { error: "invalid_messages" }) };
+    if (Array.isArray(v)) for (const x of v) stack.push([x, d + 1]);
+    else if (v && typeof v === "object") for (const x of Object.values(v as Json)) stack.push([x, d + 1]);
   }
   return { saved: body.saved, messages: body.messages as Json[], raw: body };
 }
@@ -73,8 +91,15 @@ async function readPayload(c: Ctx): Promise<{ saved: number; messages: Json[]; r
 type Manifest = { chunkedConversation: true; generation: string; chunks: number; saved: number };
 const CHUNK_BYTES = 30_000;
 const chunkKey = (key: Deno.KvKey, generation: string, i: number): Deno.KvKey => [...key, "chunks", generation, i];
+const MAX_CHUNKS = Math.ceil(MAX_BODY_BYTES / CHUNK_BYTES) + 8;
 function isManifest(value: unknown): value is Manifest {
-  return !!value && typeof value === "object" && (value as Manifest).chunkedConversation === true;
+  if (!value || typeof value !== "object") return false;
+  const m = value as Manifest;
+  // A corrupt/hostile manifest must not fan out unbounded chunk reads/deletes.
+  return m.chunkedConversation === true &&
+    typeof m.generation === "string" && /^[0-9a-f-]{36}$/i.test(m.generation) &&
+    Number.isSafeInteger(m.chunks) && m.chunks >= 1 && m.chunks <= MAX_CHUNKS &&
+    typeof m.saved === "number" && Number.isFinite(m.saved);
 }
 async function removeChunks(key: Deno.KvKey, value: unknown) {
   if (isManifest(value)) await kvDeleteMany(Array.from({ length: value.chunks }, (_, i) => chunkKey(key, value.generation, i)));
@@ -99,7 +124,7 @@ async function readConversation(key: Deno.KvKey): Promise<Json | null> {
   }
   throw new Error("Conversation storage is incomplete");
 }
-async function writeConversation(key: Deno.KvKey, value: Json) {
+async function writeConversation(key: Deno.KvKey, value: Json): Promise<{ stored: boolean; saved: number }> {
   const bytes = new TextEncoder().encode(JSON.stringify(value));
   const manifest: Manifest = { chunkedConversation: true, generation: crypto.randomUUID(), chunks: Math.ceil(bytes.length / CHUNK_BYTES), saved: value.saved };
   try {
@@ -109,16 +134,20 @@ async function writeConversation(key: Deno.KvKey, value: Json) {
       for (let j = 0; j < part.length; j += 0x8000) binary += String.fromCharCode(...part.subarray(j, j + 0x8000));
       return { key: chunkKey(key, manifest.generation, i), value: btoa(binary) };
     }));
-    for (;;) {
+    for (let attempt = 0; attempt < 50; attempt++) {
       const previous = await kv.get(key);
       // An older autosave must not overwrite a newer completed save.
       if (key.at(-1) === "current") {
         const old = previous.value as { saved?: number } | null;
-        if (old && typeof old.saved === "number" && old.saved > value.saved) { await removeChunks(key, manifest); return; }
+        if (old && typeof old.saved === "number" && old.saved > value.saved) {
+          await removeChunks(key, manifest);
+          return { stored: false, saved: old.saved };
+        }
       }
       const result = await kv.atomic().check(previous).set(key, manifest).commit();
-      if (result.ok) { await removeChunks(key, previous.value); return; }
+      if (result.ok) { await removeChunks(key, previous.value); return { stored: true, saved: value.saved }; }
     }
+    throw new Error("Conversation write contention; retry");
   } catch (e) {
     // Do not delete published chunks if cleanup of the old generation fails.
     const current = (await kv.get(key)).value;
@@ -127,23 +156,58 @@ async function writeConversation(key: Deno.KvKey, value: Json) {
   }
 }
 async function deleteConversation(key: Deno.KvKey) {
-  for (;;) {
+  for (let attempt = 0; attempt < 50; attempt++) {
     const previous = await kv.get(key);
     const result = await kv.atomic().check(previous).delete(key).commit();
     if (result.ok) { await removeChunks(key, previous.value); return; }
   }
+  throw new Error("Conversation delete contention; retry");
+}
+// Delete only if the record is still the one the caller decided to evict:
+// a concurrent re-create of the same id must not be deleted under it.
+async function deleteConversationIfUnchanged(key: Deno.KvKey, entry: Deno.KvEntryMaybe<unknown>) {
+  const result = await kv.atomic().check(entry).delete(key).commit();
+  if (result.ok) await removeChunks(key, entry.value);
 }
 
 type LibIndexEntry = { id: string; title: string; saved: number; count: number };
 
+function validIndex(v: unknown): LibIndexEntry[] {
+  if (!Array.isArray(v)) return [];
+  return v.filter((e): e is LibIndexEntry => !!e && typeof e === "object" &&
+    typeof (e as LibIndexEntry).id === "string" && ID_RE.test((e as LibIndexEntry).id) &&
+    typeof (e as LibIndexEntry).title === "string" &&
+    typeof (e as LibIndexEntry).saved === "number" && Number.isFinite((e as LibIndexEntry).saved) &&
+    typeof (e as LibIndexEntry).count === "number").slice(0, MAX_SNAPSHOTS);
+}
 async function readIndex(owner: string): Promise<LibIndexEntry[]> {
-  const v = (await kv.get([CONV_KEY, owner, "lib_index"])).value;
-  return Array.isArray(v) ? (v as LibIndexEntry[]) : [];
+  return validIndex((await kv.get([CONV_KEY, owner, "lib_index"])).value);
+}
+// Index read-modify-write under CAS: concurrent creates/deletes used to
+// lose each other's entries (12 parallel creates kept 2). mutate returns
+// the next index plus snapshot ids evicted by that exact committed index.
+async function mutateIndex(
+  owner: string,
+  mutate: (index: LibIndexEntry[]) => { index: LibIndexEntry[]; evict: string[] },
+): Promise<string[]> {
+  const key = [CONV_KEY, owner, "lib_index"];
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const entry = await kv.get(key);
+    const { index, evict } = mutate(validIndex(entry.value));
+    const result = await kv.atomic().check(entry).set(key, index).commit();
+    if (result.ok) return evict;
+  }
+  throw new Error("Conversation index contention; retry");
 }
 
 export function registerConversations() {
+  // Storage failures are a retryable 503 JSON, never an unhandled HTML 500.
+  const guard = (fn: (c: Ctx) => Promise<Response>) => async (c: Ctx) => {
+    try { return await fn(c); }
+    catch { return json(503, { error: "storage_unavailable", retryable: true }); }
+  };
   // The live conversation: one slot per session, overwritten wholesale.
-  honoApp.get("/v1/conversations/current", async (c) => {
+  honoApp.get("/v1/conversations/current", guard(async (c) => {
     const owner = await ownerKey(c);
     if (!owner) return json(400, { error: "missing_session" });
     const stored = await readConversation([CONV_KEY, owner, "current"]);
@@ -152,80 +216,97 @@ export function registerConversations() {
     // error/retry path keyed on it — out of every first boot.
     if (!stored) return json(200, { saved: 0, messages: [] });
     return json(200, { saved: stored.saved, messages: stored.messages });
-  });
+  }));
 
-  honoApp.put("/v1/conversations/current", async (c) => {
+  honoApp.put("/v1/conversations/current", guard(async (c) => {
     const owner = await ownerKey(c);
     if (!owner) return json(400, { error: "missing_session" });
     const payload = await readPayload(c);
     if ("error" in payload) return payload.error;
-    await writeConversation([CONV_KEY, owner, "current"], { saved: payload.saved, messages: payload.messages });
+    const result = await writeConversation([CONV_KEY, owner, "current"], { saved: payload.saved, messages: payload.messages });
+    if (!result.stored) return json(200, { ok: true, saved: result.saved, stale: true });
     // Index new messages as they become available (incremental:
     // already-seen messages are skipped inside; never blocks the save).
-    void indexConversationMessages({
+    void Promise.resolve(indexConversationMessages({
       namespace: toolNamespace(c),
       ownerHash: owner,
       conversationId: "current",
       messages: payload.messages,
-    });
+    })).catch(() => {});
     return json(200, { ok: true, saved: payload.saved });
-  });
+  }));
 
   // The library: named snapshots of conversations, newest index first.
-  honoApp.get("/v1/conversations", async (c) => {
+  honoApp.get("/v1/conversations", guard(async (c) => {
     const owner = await ownerKey(c);
     if (!owner) return json(400, { error: "missing_session" });
     return json(200, { items: await readIndex(owner) });
-  });
+  }));
 
-  honoApp.post("/v1/conversations", async (c) => {
+  honoApp.post("/v1/conversations", guard(async (c) => {
     const owner = await ownerKey(c);
     if (!owner) return json(400, { error: "missing_session" });
     const payload = await readPayload(c);
     if ("error" in payload) return payload.error;
     const raw = payload.raw;
-    const id = typeof raw.id === "string" && raw.id.trim() ? raw.id : "c" + Date.now().toString(36);
-    const title = typeof raw.title === "string" && raw.title.trim() ? raw.title : "Conversation";
-    const snapshot: Json = { id, title, saved: payload.saved, messages: payload.messages };
-    if (typeof raw.session === "string" && raw.session) snapshot.session = raw.session;
-    await writeConversation([CONV_KEY, owner, "lib", id], snapshot);
-
-    let index = await readIndex(owner);
-    index = index.filter((e) => e.id !== id);
-    index.unshift({ id, title, saved: payload.saved, count: payload.messages.length });
-    // Cap the library: evict oldest by saved, deleting their lib keys.
-    if (index.length > MAX_SNAPSHOTS) {
-      const bySaved = [...index].sort((a, b) => a.saved - b.saved);
-      const evict = bySaved.slice(0, index.length - MAX_SNAPSHOTS);
-      const evictIds = new Set(evict.map((e) => e.id));
-      for (const e of evict) await deleteConversation([CONV_KEY, owner, "lib", e.id]);
-      index = index.filter((e) => !evictIds.has(e.id));
+    if (raw.id !== undefined && (typeof raw.id !== "string" || !ID_RE.test(raw.id))) {
+      return json(400, { error: "invalid_id" });
     }
-    await kv.set([CONV_KEY, owner, "lib_index"], index);
-    void indexConversationMessages({
+    const id = typeof raw.id === "string" && raw.id ? raw.id : "c" + Date.now().toString(36) + crypto.randomUUID().slice(0, 8);
+    const title = (typeof raw.title === "string" && raw.title.trim() ? raw.title.trim() : "Conversation").slice(0, MAX_TITLE_CHARS);
+    const snapshot: Json = { id, title, saved: payload.saved, messages: payload.messages };
+    if (typeof raw.session === "string" && raw.session && raw.session.length <= 256) snapshot.session = raw.session;
+    await writeConversation([CONV_KEY, owner, "lib", id], snapshot);
+    // Capture existing snapshots' versionstamps BEFORE committing the
+    // index, so the post-commit eviction delete cannot kill a concurrent
+    // re-create of an evicted id (uncaptured ids are orphaned, not deleted).
+    const before = await readIndex(owner);
+    const captured = new Map(await Promise.all(before.map(async (e) =>
+      [e.id, await kv.get([CONV_KEY, owner, "lib", e.id])] as const)));
+    const evict = await mutateIndex(owner, (index) => {
+      const next = index.filter((e) => e.id !== id);
+      next.unshift({ id, title, saved: payload.saved, count: payload.messages.length });
+      if (next.length <= MAX_SNAPSHOTS) return { index: next, evict: [] };
+      const bySaved = [...next].sort((a, b) => a.saved - b.saved);
+      const evictIds = bySaved.slice(0, next.length - MAX_SNAPSHOTS).map((e) => e.id);
+      const drop = new Set(evictIds);
+      return { index: next.filter((e) => !drop.has(e.id)), evict: evictIds };
+    });
+    for (const evictId of evict) {
+      if (evictId === id) continue;
+      const entry = captured.get(evictId);
+      if (entry) await deleteConversationIfUnchanged([CONV_KEY, owner, "lib", evictId], entry);
+    }
+    void Promise.resolve(indexConversationMessages({
       namespace: toolNamespace(c),
       ownerHash: owner,
       conversationId: id,
       messages: payload.messages,
-    });
+    })).catch(() => {});
     return json(200, { ok: true, id });
-  });
+  }));
 
-  honoApp.get("/v1/conversations/:id", async (c) => {
-    const owner = await ownerKey(c);
-    if (!owner) return json(400, { error: "missing_session" });
-    const stored = await readConversation([CONV_KEY, owner, "lib", c.req.param("id")]);
-    if (!stored) return json(404, { error: "not_found" });
-    return json(200, stored);
-  });
-
-  honoApp.delete("/v1/conversations/:id", async (c) => {
+  honoApp.get("/v1/conversations/:id", guard(async (c) => {
     const owner = await ownerKey(c);
     if (!owner) return json(400, { error: "missing_session" });
     const id = c.req.param("id");
-    await deleteConversation([CONV_KEY, owner, "lib", id]);
-    const index = (await readIndex(owner)).filter((e) => e.id !== id);
-    await kv.set([CONV_KEY, owner, "lib_index"], index);
+    if (!ID_RE.test(id)) return json(400, { error: "invalid_id" });
+    const stored = await readConversation([CONV_KEY, owner, "lib", id]);
+    if (!stored) return json(404, { error: "not_found" });
+    return json(200, stored);
+  }));
+
+  honoApp.delete("/v1/conversations/:id", guard(async (c) => {
+    const owner = await ownerKey(c);
+    if (!owner) return json(400, { error: "missing_session" });
+    const id = c.req.param("id");
+    if (!ID_RE.test(id)) return json(400, { error: "invalid_id" });
+    // Index first (CAS), then the snapshot only if unchanged since capture:
+    // a concurrent re-create of the same id survives the delete.
+    const key = [CONV_KEY, owner, "lib", id];
+    const entry = await kv.get(key);
+    await mutateIndex(owner, (index) => ({ index: index.filter((e) => e.id !== id), evict: [] }));
+    await deleteConversationIfUnchanged(key, entry);
     return json(200, { ok: true });
-  });
+  }));
 }

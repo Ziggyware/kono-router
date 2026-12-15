@@ -466,8 +466,14 @@ export async function idleBuffered(pending: Promise<Response>, onError: (e: unkn
   const cleanup = () => { clearInterval(tick); lifetime?.dispose(); };
   const body = new ReadableStream<Uint8Array>({
     start(controller) {
-      const send = (text: string) => { if (!closed) controller.enqueue(encoder.encode(text)); };
-      send(" "); tick = setInterval(() => send(" "), idle);
+      const send = (text: string, keepaliveTick = false) => {
+        if (closed) return;
+        // Keepalive whitespace is droppable: never queue it behind a
+        // slow consumer (unbounded queue growth on a stalled socket).
+        if (keepaliveTick && (controller.desiredSize ?? 1) <= 0) return;
+        controller.enqueue(encoder.encode(text));
+      };
+      send(" "); tick = setInterval(() => send(" ", true), idle);
       void (async () => {
         try {
           const res = await response(await settled);

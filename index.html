@@ -948,6 +948,22 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           </div>
         </section>
 
+        <section class="setgroup" id="settings-keypool" aria-labelledby="keypool-title">
+          <div class="setgroup-h"><div><b id="keypool-title">Provider key pool · Admin</b><small>Many keys per provider, pooled for dispatch</small></div></div>
+          <p class="dim">Paste many keys for one provider (comma, space or newline separated) — they join the usable pool immediately, spread quota, and a rejected key is benched instead of failing. Added keys live in server memory only; persist them in the provider's <code>&lt;PREFIX&gt;_API_KEYS</code> environment variable. Non-LLM keys (Stripe, Turso, Etherscan…) are recognised but never sent to a model.</p>
+          <button type="button" class="btn q" id="keypool-load">Authenticate &amp; load pool</button>
+          <p id="keypool-status" role="status" aria-live="polite"></p>
+          <div id="keypool-controls" hidden>
+            <label class="setrow"><span>Provider</span><select id="keypool-provider" aria-label="Key pool provider"></select></label>
+            <label class="setrow"><span>Keys (not saved in this browser)</span><textarea id="keypool-keys" rows="4" autocomplete="off" placeholder="key1, key2&#10;key3"></textarea></label>
+            <div class="row" style="gap:8px">
+              <button type="button" class="btn q" id="keypool-add">Add keys to pool</button>
+              <button type="button" class="btn q" id="keypool-clear">Clear added keys</button>
+            </div>
+            <div id="keypool-list"></div>
+          </div>
+        </section>
+
         <div class="setgroup" id="settings-data">
           <div class="setgroup-h"><svg aria-hidden="true"><use href="#i-file"/></svg>
             <div><b>Data</b><small>Export, import and clear</small></div>
@@ -1451,6 +1467,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/preferences-view.js"></script>
 <script src="/ui/environment-settings.js"></script>
 <script src="/ui/specific-endpoints.js"></script>
+<script src="/ui/key-pool.js"></script>
 <script src="/ui/rag-panel.js"></script>
 <script src="/ui/embeddings-page.js"></script>
 <script src="/ui/runs-banner.js"></script>

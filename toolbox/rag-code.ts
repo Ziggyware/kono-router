@@ -22,6 +22,7 @@
 import {
   buildChunkDraft,
   collectionForKind,
+  isEmptyDocumentText,
   validateScope,
   type RagChunk,
 } from "./rag-schema.ts";
@@ -37,6 +38,7 @@ import {
   workspaceSig,
 } from "./files/store.ts";
 import { chunkText } from "./vec.ts";
+import { buildTypeScriptChunks, isTypeScriptPath } from "./rag-ts.ts";
 import type { CodeIndexData } from "../code-index/types.ts";
 import type { ToolContext } from "./types.ts";
 
@@ -410,7 +412,7 @@ export async function buildDocChunks(
   validateScope({ namespace: input.namespace });
   const path = (input.path ?? "").trim();
   if (!path) throw new Error("RAG doc chunk path is required");
-  if (!input.text.trim()) return [];
+  if (isEmptyDocumentText(input.text)) return [];
   const slug = (s: string) =>
     s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
       .slice(0, 48) || "section";
@@ -552,6 +554,13 @@ export async function indexWorkspaceCode(
   opts: IndexWorkspaceOptions,
 ): Promise<IndexWorkspaceResult> {
   return await indexWorkspaceKind(ctx, opts, "code", async (path, text, sha) => {
+    if (isTypeScriptPath(path)) {
+      const rich = await buildTypeScriptChunks(path, text, {
+        namespace: opts.namespace,
+        fileSha: sha,
+      });
+      if (rich.length > 0) return rich;
+    }
     const symbols = extractSymbolsFromSource(path, text);
     const lines = text.split("\n").length;
     if (symbols.length === 0) {

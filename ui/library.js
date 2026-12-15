@@ -78,7 +78,10 @@ async function loadConversation(id) {
   // Reuse the open state for this session when there is one.
   const existing = item.session ? [...openConvs.values()].find((c) => c.session === item.session) : null;
   if (existing) { switchToConv(existing); }
-  else {
+  else if (typeof MAX_OPEN_CONVS !== "undefined" && openConvs.size >= MAX_OPEN_CONVS) {
+    toast(`Already ${MAX_OPEN_CONVS} conversations open — close one before loading another`, true);
+    return;
+  } else {
     const cs = makeConvState({ session: item.session || undefined, convObj: { messages: restoreTimelines(JSON.parse(JSON.stringify(item.messages ?? []))), savedAt: item.saved || Date.now() } });
     switchToConv(cs);
     saveConv(cs);
@@ -135,7 +138,10 @@ function ghCfg() { return store.get("gh", { repo: "", branch: "main", token: "" 
 function ghSave() { store.set("gh", { repo: $("#gh-repo").value.trim(), branch: $("#gh-branch").value.trim() || "main", token: $("#gh-token").value, message: $("#gh-message")?.value.trim() || "Sync from kono workspace" }); }
 function ghLoad() { const c = ghCfg(); $("#gh-repo").value = c.repo || ""; $("#gh-branch").value = c.branch || "main"; $("#gh-token").value = c.token || ""; $("#gh-message").value = c.message || "Sync from kono workspace"; }
 for (const id of ["#gh-repo", "#gh-branch", "#gh-token", "#gh-message"]) $(id)?.addEventListener("change", ghSave);
-const ghRepoValid = (repo) => /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo);
+const ghRepoValid = (repo) => {
+  const m = /^([A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)\/([A-Za-z0-9_.-]+)$/.exec(String(repo || ""));
+  return Boolean(m) && !/^\.{1,2}$/.test(m[2]);
+};
 $("#gh-branches")?.addEventListener("click", async () => {
   ghSave();
   const { repo } = ghCfg(), stat = $("#gh-stat");
@@ -150,8 +156,13 @@ $("#gh-branches")?.addEventListener("click", async () => {
 const ghPath = (path) => path.split("/").map(encodeURIComponent).join("/");
 async function ghApi(path, opts = {}) {
   const { token } = ghCfg();
-  const res = await fetch("https://api.github.com" + path, { ...opts, headers: { Accept: "application/vnd.github+json", ...(token ? { Authorization: "Bearer " + token } : {}), ...(opts.body ? { "Content-Type": "application/json" } : {}) } });
-  if (!res.ok) throw new Error(`GitHub ${res.status}: ${(await res.text()).slice(0, 160)}`);
+  const res = await fetch("https://api.github.com" + path, { ...opts, headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", ...(token ? { Authorization: "Bearer " + token } : {}), ...(opts.body ? { "Content-Type": "application/json" } : {}) } });
+  if (!res.ok) {
+    const reset = res.headers.get("x-ratelimit-reset");
+    const hint = (res.status === 403 || res.status === 429) && reset
+      ? ` (rate limit; resets ${new Date(Number(reset) * 1000).toLocaleTimeString()})` : "";
+    throw new Error(`GitHub ${res.status}${hint}: ${(await res.text()).slice(0, 160)}`);
+  }
   return res.status === 204 ? null : res.json();
 }
 function b64encodeText(str) { const bytes = new TextEncoder().encode(str); let bin = ""; for (let i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode(...bytes.subarray(i, i + 32768)); return btoa(bin); }

@@ -22,10 +22,12 @@ import {
   type RagIngester,
 } from "./rag-ingest.ts";
 import { scrubSecrets } from "./rag-chunk-build.ts";
+import { buildTypeScriptChunks, isTypeScriptPath } from "./rag-ts.ts";
 import { isGitignored, loadGitignoreRules, type GitignoreRule } from "./gitignore.ts";
 import {
   buildChunkDraft,
   collectionForKind,
+  isEmptyDocumentText,
   type RagChunk,
   type RagKind,
 } from "./rag-schema.ts";
@@ -91,10 +93,17 @@ export async function buildFileChunks(
   sha: string,
 ): Promise<RagChunk[]> {
   const kind = classifyFile(path);
-  if (!kind || !text.trim()) return [];
+  if (!kind || isEmptyDocumentText(text)) return [];
   const clean = scrubSecrets(text.slice(0, MAX_FILE_CHARS));
   if (kind === "doc") {
     return await buildDocChunks({ namespace, path, text: clean, fileSha: sha });
+  }
+  if (isTypeScriptPath(path)) {
+    const rich = await buildTypeScriptChunks(path, clean, {
+      namespace,
+      fileSha: sha,
+    });
+    if (rich.length > 0) return rich;
   }
   if (TS_JS.test(path)) {
     const symbols = extractSymbolsFromSource(path, clean);
@@ -176,7 +185,7 @@ export async function indexFileText(
   const kind = classifyFile(path);
   const prev = await s.get<FileIndexRecord>(fileRecordKey(path));
   const ignoreRules = await gitignoreFor(caps);
-  if (!kind || !text.trim() || (ignoreRules.length && isGitignored(path, ignoreRules))) {
+  if (!kind || isEmptyDocumentText(text) || (ignoreRules.length && isGitignored(path, ignoreRules))) {
     const removed = await removeFileChunks(caps, path, prev);
     return { path, kind, skipped: true, chunks: 0, removed };
   }

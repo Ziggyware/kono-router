@@ -3,9 +3,9 @@
 // boxes and are listed from the status readout. Configuration comes from
 // the workspace .editorconfig when present (bounded subset dialect):
 // supported keys indent_style/indent_size/tab_width/max_line_length/
-// insert_final_newline/trim_trailing_whitespace; section specificity is
-// resolved per key. NOT supported: {a,b} brace globs (treated literally),
-// root=true cascading, nested .editorconfig files, `unset` values.
+// insert_final_newline/trim_trailing_whitespace/end_of_line; section
+// specificity is resolved per key, {a,b} brace globs expand. NOT
+// supported: root=true cascading, nested .editorconfig files.
 function editorConfigGlobMatch(pattern, relPath) {
   const pat = pattern.trim();
   if (!pat || pat.startsWith("#")) return false;
@@ -19,7 +19,21 @@ function editorConfigGlobMatch(pattern, relPath) {
       if (p[i + 1] === "*") { re += ".*"; i++; }
       else re += "[^/]*";
     } else if (c === "?") re += "[^/]";
-    else re += c.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+    else if (c === "{") {
+      const close = p.indexOf("}", i);
+      if (close < 0) { re += "\\{"; continue; }
+      const alts = p.slice(i + 1, close).split(",")
+        .map((a) => a.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]*"));
+      re += "(?:" + alts.join("|") + ")";
+      i = close;
+    } else if (c === "[") {
+      const close = p.indexOf("]", i);
+      if (close < 0) { re += "\\["; continue; }
+      let cls = p.slice(i + 1, close);
+      if (cls.startsWith("!")) cls = "^" + cls.slice(1);
+      re += "[" + cls.replace(/\\/g, "\\\\") + "]";
+      i = close;
+    } else re += c.replace(/[.+^${}()|[\]\\]/g, "\\$&");
   }
   re += "$";
   return new RegExp(re).test(target);
@@ -51,6 +65,13 @@ function parseEditorConfig(text, targetPath) {
     else if (key === "max_line_length") { const n = parseInt(value, 10); if (Number.isFinite(n) && n > 0) out.maxLineLength = n; }
     else if (key === "insert_final_newline") out.insertFinalNewline = value === "true";
     else if (key === "trim_trailing_whitespace") out.trimTrailingWhitespace = value === "true";
+    else if (key === "end_of_line" && ["lf", "crlf", "cr"].includes(value)) out.endOfLine = value;
+    else if (value === "unset") {
+      const map = { indent_style: "indentStyle", indent_size: "indentSize", tab_width: "tabWidth",
+        max_line_length: "maxLineLength", insert_final_newline: "insertFinalNewline",
+        trim_trailing_whitespace: "trimTrailingWhitespace", end_of_line: "endOfLine" };
+      if (map[key]) delete out[map[key]];
+    }
   }
   return out;
 }
@@ -88,5 +109,23 @@ function editorRulesRun(source, path, config = {}) {
   void path; // reserved for future per-file rules; current rules are path-independent
   return findings;
 }
+// Save-time transforms (EditorConfig + user prefs). Markdown keeps
+// trailing double-space line breaks unless the user opted in via
+// prefs; EditorConfig trim is explicit and always applies.
+function editorApplySaveTransforms(text, config = {}, prefs = {}) {
+  let out = String(text ?? "");
+  const trim = config.trimTrailingWhitespace === true
+    || (prefs.trimTrailingWhitespace && !/\.md$/i.test(prefs.path || ""));
+  if (trim) out = out.replace(/[ \t]+(?=\r?$)/gm, "");
+  if (config.endOfLine === "crlf") out = out.replace(/\r\n|\r|\n/g, "\r\n");
+  else if (config.endOfLine === "lf") out = out.replace(/\r\n|\r/g, "\n");
+  else if (config.endOfLine === "cr") out = out.replace(/\r\n|\r|\n/g, "\r");
+  if ((config.insertFinalNewline === true || prefs.insertFinalNewline) && out.length) {
+    const eol = config.endOfLine === "crlf" ? "\r\n" : config.endOfLine === "cr" ? "\r" : "\n";
+    if (!out.endsWith(eol)) out += eol;
+  }
+  return out;
+}
 globalThis.editorRulesRun = editorRulesRun;
 globalThis.parseEditorConfig = parseEditorConfig;
+globalThis.editorApplySaveTransforms = editorApplySaveTransforms;

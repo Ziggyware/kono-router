@@ -48,6 +48,10 @@ function resumeOptionsBody(body) {
 }
 async function complete(resumeRunId = null, csArg = null) {
   const cs = csArg ?? activeConvState();
+  // One live run per conversation: a second complete() (double-clicked
+  // retry/results, builder overlap) must not overwrite cs.ctl and orphan
+  // the first stream's stop control. Follow-ups queue via sendChat.
+  if (cs?.ctl) { toast("A reply is already streaming in this conversation — queue a follow-up or stop it first", true); return; }
   const breq = builderReq; builderReq = null;
   cs.userStopped = false; if (isActiveConv(cs)) userStopped = false;
   const max = $("#pmax").value.trim();
@@ -262,8 +266,9 @@ async function complete(resumeRunId = null, csArg = null) {
         m.content = ""; m.reasoning_content = ""; delete m.tool_calls;
         throw new Error("Upstream sent raw HTTP headers instead of a completion");
       }
-      append(msg.content ?? "");
-      Object.assign(m, { content: m.content, ...(msg.reasoning_content ? { reasoning_content: (m.reasoning_content ?? "") + msg.reasoning_content } : {}), ...(msg.tool_calls ? { tool_calls: msg.tool_calls } : {}) });
+      const bufText = (v) => typeof v === "string" ? v : Array.isArray(v) ? v.filter((b) => b && typeof b.text === "string").map((b) => b.text).join("") : "";
+      append(bufText(msg.content));
+      Object.assign(m, { content: m.content, ...(bufText(msg.reasoning_content) ? { reasoning_content: (m.reasoning_content ?? "") + bufText(msg.reasoning_content) } : {}), ...(Array.isArray(msg.tool_calls) ? { tool_calls: msg.tool_calls.filter((t) => t && typeof t === "object") } : {}) });
       if (Array.isArray(j.kono?.tools_executed) && j.kono.tools_executed.length) {
         const touched = j.kono.tools_executed.some((t) => WSP_TOUCH.test(t.name || ""));
         if (touched) k.touched = true;
@@ -299,7 +304,7 @@ async function complete(resumeRunId = null, csArg = null) {
           const rj = await rres.json();
           if (rj.error) throw new Error(`Resume of run ${runId} failed: ${cleanErrorText(rj.error.message)}`);
           const msg = rj.choices?.[0]?.message ?? {};
-          if (msg.content) append(msg.content);
+          if (typeof msg.content === "string" && msg.content) append(msg.content);
           if (rj.choices?.[0]?.finish_reason) k.finish = rj.choices[0].finish_reason;
           if (rj.provider) k.provider = rj.provider;
           continue;
@@ -392,9 +397,10 @@ async function complete(resumeRunId = null, csArg = null) {
   k.chars = (m.content?.length ?? 0) + (m.reasoning_content?.length ?? 0);
   k.live = false;
   if (frame) cancelAnimationFrame(frame), frame = 0;
-  cs.ctl = null;
+  if (cs.ctl === controller) cs.ctl = null;
   if (isActiveConv(cs)) {
-    chatCtl = null; busy(false);
+    if (chatCtl === controller) chatCtl = null;
+    busy(Boolean(cs.ctl));
     const stick = nearBottom();
     paint(el, m, i);
     if (stick) thread.scrollTop = thread.scrollHeight;
@@ -467,6 +473,7 @@ async function sendChat(opts = {}) {
   const max = $("#pmax").value.trim();
   if (max && (!Number.isSafeInteger(Number(max)) || Number(max) < 1 || Number(max) > 32768)) { toast("max tokens must be a whole number from 1 to 32768", true); return; }
   if (!opts.auto && typeof wsp === "object") { wsp.autoChain = 0; wsp.chainWarned = false; }
+  if (cs.ctl && cs.queue.length >= 20) { toast("Follow-up queue is full (20) — wait for the current reply or remove queued messages", true); return; }
   const content = attachments.length ? [{ type: "text", text }, ...attachments.map((url) => ({ type: "image_url", image_url: { url } }))] : text;
   $("#cinput").value = ""; store.del("draft"); cs.draft = ""; autosize($("#cinput"));
   attachments = []; cs.attachments = attachments; renderAttach();

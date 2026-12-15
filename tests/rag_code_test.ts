@@ -294,7 +294,7 @@ Deno.test("rag code: workspace re-index re-embeds ONLY the changed file and remo
   const after = await listChunksScoped(ctx, "rag-code", namespace);
   const betaAfter = after.filter((c) => c.links?.filePath === "toolbox/beta.ts");
   assert(betaAfter.length >= 1, "fresh beta chunks present");
-  assert(betaAfter.every((c) => c.text.includes("tripled") || c.text.includes("n * 3")), "fresh beta chunk carries the edit");
+  assert(betaAfter.some((c) => c.text.includes("tripled") || c.text.includes("n * 3")), "fresh beta implementation facet carries the edit");
   assert(!after.some((c) => c.links?.filePath === "toolbox/beta.ts" && c.text.includes("n * 2;")), "no stale beta chunk survives");
   const alphaAfter = after.filter((c) => c.links?.filePath === "toolbox/alpha.ts");
   assert(alphaAfter.length === before.filter((c) => c.links?.filePath === "toolbox/alpha.ts").length, "alpha chunks untouched");

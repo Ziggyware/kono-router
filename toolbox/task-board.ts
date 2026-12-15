@@ -63,10 +63,13 @@ export function withTaskTransition(
 export async function loadBoardTasks(caps: ToolCaps): Promise<BoardTask[]> {
   return (await store(caps).list<BoardTask>(["task"], { limit: 500 }))
     .map((r) => r.value)
-    .filter((t) => t && typeof t.id === "string" && typeof t.title === "string");
+    .filter((t) => t && typeof t.id === "string" && typeof t.title === "string" &&
+      (t.status === "pending" || t.status === "active" || t.status === "blocked" || t.status === "done"));
 }
 
 export function findBoardTask(list: BoardTask[], id: string): BoardTask | undefined {
+  // An empty prefix matches every task; it must match none.
+  if (!id || !id.trim()) return undefined;
   const exact = list.find((t) => t.id === id);
   if (exact) return exact;
   const matches = list.filter((t) => t.id.startsWith(id));

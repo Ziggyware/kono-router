@@ -259,11 +259,35 @@ async function wspSaveFile() {
   const path = wsp.editing;
   const ed = $("#wi-ed");
   if (!path || !ed) return;
+  // EditorConfig + save prefs (trim/final-newline/EOL), applied to the
+  // buffer itself so what you see is what was saved; caret clamped.
+  if (typeof editorApplySaveTransforms === "function") {
+    const cfg = globalThis.editorConfigForPath?.path === path ? globalThis.editorConfigForPath.config : {};
+    const next = editorApplySaveTransforms(ed.value, cfg, {
+      path,
+      trimTrailingWhitespace: typeof preferences !== "undefined" && preferences.editorTrimTrailingWhitespace,
+      insertFinalNewline: typeof preferences !== "undefined" && preferences.editorInsertFinalNewline,
+    });
+    if (next !== ed.value) {
+      const sel = [ed.selectionStart, ed.selectionEnd];
+      ed.value = next;
+      ed.setSelectionRange(Math.min(sel[0], next.length), Math.min(sel[1], next.length));
+      wsp.buffer = next;
+    }
+  }
+  const snapshot = ed.value;
   try {
     const sha = wsp.cache.get(path)?.sha;
-    const r = await wsExec("fs_write", { path, content: ed.value, ...(sha && wsp.stale !== path ? { expect_sha256: sha } : {}) });
-    wsp.dirty = false; wsp.buffer = null; wsp.stale = null;
-    wsp.cache.set(path, { sig: "", sha: r.sha256, content: ed.value, binary: false, mime: wsp.cache.get(path)?.mime || "" });
+    const r = await wsExec("fs_write", { path, content: snapshot, ...(sha && wsp.stale !== path ? { expect_sha256: sha } : {}) });
+    // Typing during the save must stay dirty: only clear when the
+    // buffer still equals what was written.
+    if (wsp.editing === path && $("#wi-ed")?.value === snapshot) {
+      wsp.dirty = false; wsp.buffer = null;
+    } else if (wsp.editing === path) {
+      wsp.dirty = true; wsp.buffer = $("#wi-ed")?.value ?? wsp.buffer;
+    }
+    wsp.stale = null;
+    wsp.cache.set(path, { sig: "", sha: r.sha256, content: snapshot, binary: false, mime: wsp.cache.get(path)?.mime || "" });
     const d = r.diagnostics?.[0];
     toast(`saved ${path} · ${r.bytes} B${d ? ` · ${r.diagnostics.length} problem${r.diagnostics.length > 1 ? "s" : ""}: line ${d.line}: ${d.message}` : ""}`, Boolean(d && d.severity === "error"));
     // Re-run the app behind the editor so the console reflects the save.

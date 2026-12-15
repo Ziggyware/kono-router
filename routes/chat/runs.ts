@@ -483,19 +483,23 @@ export function registerChatRuns() {
     }
     const encoder = new TextEncoder();
     const reader = inner.body.getReader();
+    // Pull-based: a slow client must not let the inner stream buffer
+    // unboundedly in memory (the old pump enqueued as fast as it read).
+    let sentResumeFrame = false;
     const streamBody = new ReadableStream<Uint8Array>({
-      start(controller) {
-        controller.enqueue(encoder.encode(resumeFrame));
-        const pump = (): Promise<void> =>
-          reader.read().then(({ done, value }) => {
-            if (done) {
-              controller.close();
-              return;
-            }
-            controller.enqueue(value);
-            return pump();
-          }).catch((e) => controller.error(e));
-        void pump();
+      async pull(controller) {
+        try {
+          if (!sentResumeFrame) {
+            sentResumeFrame = true;
+            controller.enqueue(encoder.encode(resumeFrame));
+            return;
+          }
+          const { done, value } = await reader.read();
+          if (done) controller.close();
+          else controller.enqueue(value);
+        } catch (e) {
+          controller.error(e);
+        }
       },
       cancel() {
         reader.cancel().catch(() => {});

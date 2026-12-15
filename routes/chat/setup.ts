@@ -28,7 +28,7 @@ import { armGlobalPosterior, loadStrategyArms } from "../chat-learning.ts";
 import type { LearnCtx } from "../chat-learning.ts";
 import type { Context } from "hono";
 import type { Span } from "../../trace.ts";
-import type { ChatRequestState } from "./state.ts";
+import { ChatRequestError, type ChatRequestState } from "./state.ts";
 import { clientToolNamesFrom } from "./tool-names.ts";
 import { userTextContext } from "./request-text.ts";
 import { buildCompletionOptions } from "./sampling.ts";
@@ -55,13 +55,34 @@ export async function prepareChatSetup(c: Context, root: Span, state: ChatReques
   // Depth comes from the token, never from the header alone: a delegated
   // request is depth 1 even when x-kono-depth claims 0.
   const effectiveDepth = delegationRow?.depth ?? headerDepth;
-const body = await state.lifetime.wait(async () => (c.req.json().catch(() => ({} as Json)))) as Json;
+const rawBody: unknown = await state.lifetime.wait(async () => (c.req.json().catch(() => null)));
+if (!rawBody || typeof rawBody !== "object" || Array.isArray(rawBody)) {
+  throw new ChatRequestError("Request body must be a JSON object with a messages array.");
+}
+const body = rawBody as Json;
+if (!Array.isArray(body.messages) && typeof body.prompt !== "string") {
+  throw new ChatRequestError("Request must carry a messages array (or a prompt string).");
+}
+if (Array.isArray(body.messages) && body.messages.length === 0 && !(typeof body.prompt === "string" && body.prompt.trim())) {
+  throw new ChatRequestError("messages must contain at least one usable message.");
+}
+if (Array.isArray(body.messages) && body.messages.length > 0 &&
+    !body.messages.some((m) => m && typeof m === "object" && typeof (m as Json).role === "string")) {
+  throw new ChatRequestError("messages must contain at least one message with a role.");
+}
+if (Array.isArray(body.messages) && body.messages.length > 2000) {
+  throw new ChatRequestError("messages exceeds the 2000-message limit; start a new conversation or trim history.");
+}
+if (body.model !== undefined && (typeof body.model !== "string" || body.model.length > 200)) {
+  throw new ChatRequestError("model must be a string of at most 200 characters.");
+}
 for (const k of ["tools", "rounds", "builder", "gate", "gate_rounds", "runner", "tests", "preamble", "continue", "continue_rounds", "modes"]) {
       const legacy = `nokey_${k}`;
       if (body[`kono_${k}`] === undefined && body[legacy] !== undefined) body[`kono_${k}`] = body[legacy];
     }
 root.io("request", body);
 const messages = normalizeMessages(body.messages, body.prompt);
+if (!messages.length) throw new ChatRequestError("messages must contain at least one usable message.");
 state.reqModel = String(body.model || DEFAULT_MODEL_ID);
 const reqModelLower = state.reqModel.toLowerCase();
 state.wantsStream = Boolean(body.stream);

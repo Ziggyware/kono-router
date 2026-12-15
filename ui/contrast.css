@@ -179,3 +179,12 @@ html[data-ui-theme] #csend, html[data-ui-theme] #cstop {
   align-self:end; margin:0 !important;
   display:inline-flex; align-items:center; justify-content:center;
 }
+
+/* Light editor palettes: native scrollbars/inputs inside the editor
+   follow the editor scheme, not the (possibly dark) interface theme. */
+:root:is([data-editor-theme="vscodeLight"],[data-editor-theme="vsBlue"],
+  [data-editor-theme="solarizedLight"],[data-editor-theme="githubLight"],
+  [data-editor-theme="paper"]) #wsp-ed { color-scheme:light; }
+:root[data-editor-theme]:not(:is([data-editor-theme="vscodeLight"],[data-editor-theme="vsBlue"],
+  [data-editor-theme="solarizedLight"],[data-editor-theme="githubLight"],
+  [data-editor-theme="paper"],[data-editor-theme="classic"],[data-editor-theme="custom"])) #wsp-ed { color-scheme:dark; }

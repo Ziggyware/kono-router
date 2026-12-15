@@ -12,7 +12,7 @@ import { idleBuffered, idleMs, keepalive, HEARTBEAT_MS } from "./chat/idle.ts";
 import { prepareChatSetup } from "./chat/setup.ts";
 import { runBufferedChat } from "./chat/buffered.ts";
 import { streamChatSse } from "./chat/stream.ts";
-import { deriveRunState } from "./chat/state.ts";
+import { ChatRequestError, deriveRunState } from "./chat/state.ts";
 import { isProvidersExhausted } from "../engine/dispatch/exhaustion.ts";
 import { resolveMaxTokens, turnOutputBudget } from "../engine/sampling.ts";
 import { ownerKey } from "./protocols/shared.ts";
@@ -113,6 +113,10 @@ honoApp.post("/v1/chat/completions", async (c) => {
     const interrupted = lifetime.signal.aborted;
     lifetime.abort(err);
     lifetime.dispose();
+    if (err instanceof ChatRequestError) {
+      root.end("error", { invalid_request: true, error: err.message.slice(0, 300) });
+      return c.json({ error: { message: err.message, type: "invalid_request_error", code: err.code } }, 400, traceHeaders);
+    }
     endDegraded(err);
     if (interrupted) return c.json(requestError(lifetime.signal), String(lifetime.signal.reason).includes("TIMEOUT") ? 504 : 408, traceHeaders);
     // Opt-out for operators who prefer the legacy hard failure while debugging.

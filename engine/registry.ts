@@ -307,6 +307,7 @@ export function makeServiceJsonProvider(endpoint: ServiceJsonEndpoint, validatio
 import { UNIVERSAL_MODEL_ALIAS } from "../state.ts";
 import type { Json } from "../types.ts";
 import { NATIVE_MODEL_HINTS, isServiceJsonFile } from "./core.ts";
+import { KEY_POOL_PROVIDERS, poolDefaultModel, poolProviderUsable } from "./key-pool.ts";
 import { analyzeModelCapabilities } from "./capabilities.ts";
 
 let SERVICE_JSON_REGISTRY: ServiceJsonRegistry | null = null;
@@ -379,6 +380,10 @@ let modelHintsCache: Map<string, string[]> | null = null;
 export async function providerModelHints(): Promise<Map<string, string[]>> {
   if (modelHintsCache) return modelHintsCache;
   const map = new Map<string, string[]>(Object.entries(NATIVE_MODEL_HINTS).map(([k, v]) => [k, [...v]]));
+  // Keyed pool providers: default model is always a dispatchable hint.
+  for (const p of KEY_POOL_PROVIDERS) {
+    if (poolProviderUsable(p) && !map.has(p.id)) map.set(p.id, [poolDefaultModel(p), UNIVERSAL_MODEL_ALIAS]);
+  }
   try {
     const registry = await loadServiceJsonRegistry();
     if (registry) {

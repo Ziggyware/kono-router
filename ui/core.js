@@ -392,30 +392,48 @@ function cleanErrorText(msg, max = 240) {
   return s.slice(0, max);
 }
 
-// One SSE block = {data, comment}; works for chat streams and the live trace tail.
+// One SSE block = {data, comment, event, id}; works for chat streams and
+// the live trace tail. LF, CRLF and CR line endings all parse (spec);
+// a trailing complete block at EOF is flushed instead of dropped; the
+// frame buffer is capped so a peer that never sends a blank line cannot
+// grow memory without bound.
 async function* sse(res, signal) {
+  const SSE_MAX_FRAME_CHARS = 8 * 1024 * 1024;
   const rd = res.body.pipeThrough(new TextDecoderStream()).getReader();
   const abort = () => { void rd.cancel().catch(() => {}); };
   signal?.addEventListener("abort", abort, { once: true });
   let buf = "";
+  const parseBlock = (block) => {
+    const lines = block.split(/\r\n|\n|\r/);
+    const field = (name) => lines.filter((l) => l.startsWith(name + ":")).map((l) => l.slice(name.length + 1).replace(/^ /, ""));
+    return {
+      data: field("data").join("\n"),
+      comment: lines.filter((l) => l.startsWith(":")).map((l) => l.slice(1).trim()).join(" "),
+      event: field("event").at(-1) ?? "",
+      id: field("id").at(-1) ?? "",
+    };
+  };
   try {
     for (;;) {
       signal?.throwIfAborted();
       const { value, done } = await rd.read();
       if (done) break;
-      // Normalize only after joining chunks: CR and LF may arrive separately.
       buf += value;
+      if (buf.charCodeAt(0) === 0xfeff) buf = buf.slice(1);
       for (;;) {
-        const boundary = /\r?\n\r?\n/.exec(buf);
+        const boundary = /\r\n\r\n|\n\n|\r\r/.exec(buf);
         if (!boundary) break;
         const block = buf.slice(0, boundary.index);
         buf = buf.slice(boundary.index + boundary[0].length);
-        const lines = block.split(/\r?\n/);
-        const data = lines.filter((l) => l.startsWith("data:")).map((l) => l.slice(5).replace(/^ /, "")).join("\n");
-        const comment = lines.filter((l) => l.startsWith(":")).map((l) => l.slice(1).trim()).join(" ");
-        yield { data, comment };
-        if (data === "[DONE]") return;
+        const frame = parseBlock(block);
+        yield frame;
+        if (frame.data === "[DONE]") return;
       }
+      if (buf.length > SSE_MAX_FRAME_CHARS) throw new Error("Chat stream frame exceeded the 8 MiB limit; the response may be incomplete. Retry if needed.");
+    }
+    if (buf.trim()) {
+      const frame = parseBlock(buf);
+      if (frame.data || frame.comment) yield frame;
     }
   } finally {
     signal?.removeEventListener("abort", abort);

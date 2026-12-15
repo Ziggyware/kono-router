@@ -9,16 +9,70 @@ function ghbStrip(line) {
   return line.replace(/\/\*.*?\*\//g, "").replace(/\/\/.*$/, "")
     .replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/g, '""');
 }
+// Stateful strip: multi-line block comments and template literals must
+// not leak braces into class-depth counting (a `}` in a template or a
+// commented-out class otherwise truncates/extends the extraction).
+function ghbStripLines(text) {
+  const out = [];
+  let state = ""; // "", "block", "template", quote char
+  for (const line of String(text).split("\n")) {
+    let res = "";
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i], n = line[i + 1] || "";
+      if (state === "block") { if (c === "*" && n === "/") { state = ""; i++; } continue; }
+      if (state === "template") {
+        if (c === "\\") { i++; continue; }
+        if (c === "`") state = "";
+        continue;
+      }
+      if (state) { if (c === "\\") i++; else if (c === state) state = ""; continue; }
+      if (c === "/" && n === "*") { state = "block"; i++; continue; }
+      if (c === "/" && n === "/") break;
+      if (c === "`") { state = "template"; res += '""'; continue; }
+      if (c === '"' || c === "'") { state = c; res += '""'; continue; }
+      res += c;
+    }
+    if (state === '"' || state === "'") state = ""; // unterminated string ends at EOL
+    out.push(res);
+  }
+  return out;
+}
+function ghbValidRepo(repo) {
+  const m = /^([A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)\/([A-Za-z0-9_.-]+)$/.exec(String(repo || ""));
+  return Boolean(m) && !/^\.{1,2}$/.test(m[2]) && !m[2].endsWith(".git");
+}
+// Rename a local binding's occurrences without touching strings,
+// comments, property accesses (obj.Name) or object keys ({Name: 1}).
+function ghbRenameLocal(text, name, renamed) {
+  const stripped = ghbStripLines(text);
+  return String(text).split("\n").map((line, i) => {
+    const code = stripped[i];
+    let out = "", last = 0;
+    for (const m of code.matchAll(new RegExp(`\\b${name}\\b`, "g"))) {
+      const at = m.index;
+      if (/\.\s*$/.test(code.slice(0, at))) continue; // property access, not the binding
+      if (/^\s*:/.test(code.slice(at + name.length)) && /[{,]\s*$/.test(code.slice(0, at))) continue;
+      out += line.slice(last, at) + renamed;
+      last = at + name.length;
+    }
+    return out + line.slice(last);
+  }).join("\n");
+}
+function ghbPullDecision(existing, incoming) {
+  if (existing == null) return "write";
+  return existing === incoming ? "same" : "confirm";
+}
 const GHB_CLASS = /^(\s*)(export\s+)?(default\s+)?(abstract\s+)?class\s+([A-Za-z_$][\w$]*)(?:\s+extends\s+([A-Za-z_$][\w$.]*))?(?:\s+implements\s+([^{]+))?/;
 
 function ghbParseClasses(text) {
   const lines = String(text).split("\n");
+  const stripped = ghbStripLines(text);
   const out = [];
   let depth = 0;
   for (let i = 0; i < lines.length; i++) {
-    const code = ghbStrip(lines[i]);
+    const code = stripped[i];
     if (depth === 0) {
-      const m = GHB_CLASS.exec(lines[i]);
+      const m = GHB_CLASS.exec(code);
       if (m) out.push({
         name: m[5], line: i, exported: !!m[2], isDefault: !!m[3],
         extends: m[6] || "", implements: (m[7] || "").trim(),
@@ -37,9 +91,10 @@ function ghbExtractClass(text, name) {
   let start = cls.line;
   // Include decorators / JSDoc directly above.
   while (start > 0 && (/^\s*@/.test(lines[start - 1]) || /^\s*(\/\*\*|\*|\*\/)/.test(lines[start - 1]))) start--;
+  const stripped = ghbStripLines(text);
   let depth = 0, started = false, end = cls.line;
   for (let i = cls.line; i < lines.length; i++) {
-    const code = ghbStrip(lines[i]);
+    const code = stripped[i];
     for (const ch of code) { if (ch === "{") { depth++; started = true; } else if (ch === "}") depth--; }
     end = i;
     if (started && depth <= 0) break;
@@ -97,12 +152,20 @@ function ghbHook(text, { name, repo, importPath, mode }) {
   }
   let out = text;
   if (mode === "pulled" && ghbConflict(text, name) === "declaration") {
-    out = out.replace(new RegExp(`\\b${name}\\b`, "g"), "Local" + name);
+    out = ghbRenameLocal(out, name, "Local" + name);
+  } else if (mode === "pulled" && ghbConflict(text, name) === "import") {
+    // Rename the existing import binding (not the exported name) and
+    // its usages; leaving it would duplicate the binding = SyntaxError.
+    out = out
+      .replace(new RegExp(`(import\\s*\\{[^}]*\\b)${name}(\\s*[,}])`), `$1${name} as Local${name}$2`)
+      .replace(new RegExp(`import\\s+${name}(\\s+from\\s+)`), `import Local${name}$1`)
+      .replace(new RegExp(`import\\s+\\*\\s+as\\s+${name}(\\s+from\\s+)`), `import * as Local${name}$1`);
+    out = out.split("\n").map((l) => /^\s*import\s/.test(l) ? l : ghbRenameLocal(l, name, "Local" + name)).join("\n");
   }
   return { text: ghbInsertImport(out, `import { ${name} } from "${importPath}";`), usage: name };
 }
 
-globalThis.githubBrowserCore = { ghbParseClasses, ghbExtractClass, ghbConflict, ghbRelativeImport, ghbInsertImport, ghbHook };
+globalThis.githubBrowserCore = { ghbParseClasses, ghbExtractClass, ghbConflict, ghbRelativeImport, ghbInsertImport, ghbHook, ghbValidRepo, ghbRenameLocal, ghbPullDecision, ghbStripLines };
 
 // ---- panel UI (browser only) ----
 if (typeof document !== "undefined") {
@@ -112,9 +175,14 @@ if (typeof document !== "undefined") {
   async function api(path) {
     const t = token();
     const res = await fetch("https://api.github.com" + path, {
-      headers: { Accept: "application/vnd.github+json", ...(t ? { Authorization: "Bearer " + t } : {}) },
+      headers: { Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", ...(t ? { Authorization: "Bearer " + t } : {}) },
     });
-    if (!res.ok) throw new Error(`GitHub ${res.status}: ${(await res.text()).slice(0, 160)}`);
+    if (!res.ok) {
+      const reset = res.headers.get("x-ratelimit-reset");
+      const hint = (res.status === 403 || res.status === 429) && reset
+        ? ` (rate limit; resets ${new Date(Number(reset) * 1000).toLocaleTimeString()})` : "";
+      throw new Error(`GitHub ${res.status}${hint}: ${(await res.text()).slice(0, 160)}`);
+    }
     return res.json();
   }
   const b64 = (b) => new TextDecoder().decode(Uint8Array.from(atob(String(b).replace(/\s/g, "")), (c) => c.charCodeAt(0)));
@@ -155,7 +223,7 @@ if (typeof document !== "undefined") {
     const q = panel.querySelector(".ghb-q").value.trim();
     if (!q) return;
     detailEl().hidden = true;
-    if (/^[\w.-]+\/[\w.-]+$/.test(q)) return openRepo(q);
+    if (ghbValidRepo(q)) return openRepo(q);
     stat("searching…");
     try {
       const data = await api(`/search/repositories?q=${encodeURIComponent(q)}&per_page=30`);
@@ -181,6 +249,7 @@ if (typeof document !== "undefined") {
       b.onclick = () => openRepo(repos[Number(b.dataset.i)].full_name, repos[Number(b.dataset.i)].default_branch));
   }
   async function openRepo(repo, branch) {
+    if (!ghbValidRepo(repo)) { note(`Not a valid owner/repo: ${repo}`); return; }
     state = { repo, branch: branch || "main", files: [], file: "", classes: [], picked: null };
     detailEl().hidden = true;
     stat(`loading ${repo}…`);
@@ -236,11 +305,28 @@ if (typeof document !== "undefined") {
     detail.querySelector(".ghb-pull").onclick = () => pullClass(pulled);
     detail.scrollIntoView({ block: "nearest" });
   }
-  async function pullClass(pulled) {
+  async function pullClass(pulled, force = false) {
     const dest = `github/${state.repo.replace("/", "-")}/${state.file}`;
     const header = `// Pulled from https://github.com/${state.repo}/blob/${state.branch}/${state.file}\n`;
+    const incoming = header + pulled.text + "\n";
+    if (!force) {
+      let existing = null;
+      try { const r = await wsExec("fs_read", { path: dest }); if (!r.binary) existing = r.content ?? ""; } catch { /* new file */ }
+      if (ghbPullDecision(existing, incoming) === "confirm") {
+        const box = detailEl().querySelector(".ghb-conflict");
+        box.innerHTML = `<p class="stdlib-doc"><strong>${esc(dest)}</strong> already exists and differs (local edits?). Overwrite it with the pulled class?</p>
+          <div class="stdlib-controls">
+            <button type="button" data-pull="overwrite">Overwrite local copy</button>
+            <button type="button" data-pull="cancel">Cancel pull</button>
+          </div>`;
+        box.querySelector('[data-pull="overwrite"]').onclick = () => pullClass(pulled, true);
+        box.querySelector('[data-pull="cancel"]').onclick = () => { box.innerHTML = ""; stat("pull cancelled — local copy kept"); };
+        box.scrollIntoView({ block: "nearest" });
+        return;
+      }
+    }
     try {
-      await wsExec("fs_write", { path: dest, content: header + pulled.text + "\n" });
+      await wsExec("fs_write", { path: dest, content: incoming });
     } catch (e) { stat("pull failed: " + e.message); return; }
     const ed = document.querySelector("#wi-ed");
     let currentPath = "";

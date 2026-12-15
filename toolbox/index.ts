@@ -16,8 +16,10 @@ import { durableWorkflowTools } from "./durable-workflow.ts";
 import { workflowTools } from "./workflow.ts";
 import { memoryTools } from "./memory.ts";
 import { ragTools } from "./rag.ts";
+import { ragQueryTools } from "./rag-query-tools.ts";
 import { contextRagTools } from "./context-rag.ts";
 import { embedTools } from "./vector.ts";
+import { embedIntegrationTools } from "./embed-integrations.ts";
 import { clipboardTools } from "./clipboard.ts";
 import { taskTools } from "./task.ts";
 import { codeIndexTools } from "./code_index.ts";
@@ -51,8 +53,10 @@ export function toolboxTools(api: ToolboxApi): ToolSpec[] {
     ...durableWorkflowTools,
     ...memoryTools,
     ...ragTools,
+    ...ragQueryTools,
     ...contextRagTools,
     ...embedTools,
+    ...embedIntegrationTools,
     ...clipboardTools,
     ...taskTools,
     ...codeIndexTools,

@@ -13,6 +13,7 @@ import {
   extractSymbolsFromSource,
 } from "./rag-code.ts";
 import { listChunksScoped } from "./rag.ts";
+import { buildTypeScriptChunks, isTypeScriptPath } from "./rag-ts.ts";
 import { collectionForKind, type RagChunk } from "./rag-schema.ts";
 import { store } from "./store.ts";
 import { allManifests, readAll } from "./files/store.ts";
@@ -114,8 +115,15 @@ export async function runWorkspaceKind(
       if (kind === "code") {
         const symbols = extractSymbolsFromSource(m.path, text);
         const lines = text.split("\n").length;
-        drafts = [];
-        if (symbols.length === 0) {
+        drafts = isTypeScriptPath(m.path)
+          ? await buildTypeScriptChunks(m.path, text, {
+            namespace,
+            fileSha: m.sha,
+          })
+          : [];
+        if (drafts.length > 0) {
+          // Rich TS facets already cover every item; skip symbol chunks.
+        } else if (symbols.length === 0) {
           drafts.push(await runner.bounded(
             `build workspace code chunks ${m.path}`,
             () => buildCodeChunk({
