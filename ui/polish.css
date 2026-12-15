@@ -785,7 +785,7 @@ html[data-ui-theme] :is(#pal,dialog,.sheet,#toast,.cmenu) *::after {
 html[data-ui-theme] :not(.wsp-ed *)::-webkit-scrollbar-thumb { border:0 !important; }
 
 /* Focus stays visible without an outline/border: background step. */
-html[data-ui-theme] :is(header,#v-chat) :is(button,a,input,select,textarea,summary,[tabindex]):focus-visible {
+html[data-ui-theme] :is(header,#v-chat) :is(button,a,input,select,textarea,summary,[tabindex]):not(.wsp-ed *):focus-visible {
   background-color:var(--ui-raised) !important;
   color:var(--ui-text) !important;
 }
@@ -1197,3 +1197,12 @@ html[data-ui-theme] #v-tools .tp-more details {
   background:var(--ui-surface); border:0; margin:0 0 4px; padding:4px;
 }
 html[data-ui-theme] #v-tools .tp-more summary { padding:4px; line-height:1.2; align-items:center; }
+
+/* Drag shield must stay invisible: the blanket [class] background painted
+   this full-viewport layer opaque, blanking the screen during grip drags. */
+html[data-ui-theme] .split-shield { background:transparent !important; }
+/* Editor textarea is transparent over the highlight layer; never repaint
+   it on focus or the syntax colors vanish under an opaque surface. */
+html[data-ui-theme] #wsp-ed textarea.wi-ed:is(:focus,:focus-visible) {
+  background:transparent !important; color:transparent !important;
+}

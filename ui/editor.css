@@ -113,10 +113,8 @@
 #wsp-ed .wi-caret-line { position:absolute; left:0; right:0; background:color-mix(in srgb, var(--acc) 10%, transparent); }
 #wsp-ed .wi-adorn-moving { position:absolute; left:0; top:0; width:0; height:0; }
 #wsp-ed .wi-indent-guides { position:absolute; left:0; top:0; }
-#wsp-ed .wi-guide { position:absolute; width:1px; background:color-mix(in srgb, var(--dim) 35%, transparent); }
 #wsp-ed .wi-adorn-box { position:absolute; box-sizing:border-box; pointer-events:none; }
-#wsp-ed .wi-adorn-box.is-match { background:color-mix(in srgb, var(--acc) 28%, transparent); outline:1px solid var(--acc); outline-offset:-1px; border-radius:2px; }
-#wsp-ed .wi-adorn-box.is-occurrence { background:color-mix(in srgb, var(--acc) 14%, transparent); border-radius:2px; }
+#wsp-ed .wi-adorn-box.is-occurrence { background:color-mix(in srgb, var(--acc) 30%, transparent); border-radius:2px; }
 #wsp-ed .wi-adorn-box.is-diag-warning { border-bottom:1px dashed color-mix(in srgb, var(--warn) 80%, transparent); }
 #wsp-ed .wi-adorn-box.is-diag-error { border-bottom:1px dashed var(--bad, #e5534b); }
 #wsp-ed .wi-line-row.active::before { color:var(--fg); font-weight:700; }
@@ -190,3 +188,25 @@ textarea.wi-ctx-pressing { -webkit-user-select:none; user-select:none; -webkit-t
   max-width:100%; max-height:100%;
 }
 #wsp-ed .wi-line-mirror { overflow:hidden; }
+
+/* IDE layer overlays (editor-ide.js): never change text geometry. */
+#wsp-ed .ide-layer { position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:3; }
+#wsp-ed .ide-caret { position:absolute; width:2px; background:var(--editor-fg,#fff); opacity:.85; }
+#wsp-ed .ide-sel { position:absolute; background:color-mix(in srgb, var(--acc) 35%, transparent); }
+#wsp-ed .ide-diff { position:absolute; left:0; width:3px; }
+#wsp-ed .ide-diff-add { background:#2ea043; }
+#wsp-ed .ide-diff-mod { background:#d29922; }
+#wsp-ed .ide-diff-del { position:absolute; left:0; width:6px; height:8px; background:#f85149; clip-path:polygon(0 0,100% 50%,0 100%); }
+#wsp-ed .ide-bookmark { position:absolute; left:6px; width:7px; height:7px; border-radius:50%; background:#58a6ff; }
+#wsp-ed .ide-inlay { position:absolute; font-size:.82em; opacity:.55; color:var(--editor-comment,#8b949e); pointer-events:none; white-space:nowrap; }
+#wsp-ed .ide-sticky { position:absolute; top:0; right:0; z-index:4; display:flex; flex-direction:column; background:var(--editor-bg,#0a1120); border-bottom:1px solid var(--line); }
+#wsp-ed .ide-sticky[hidden] { display:none; }
+#wsp-ed .ide-sticky-line { text-align:left; background:none; border:0; padding:2px 4px; font:inherit; font-size:.92em; color:var(--editor-fg,#e6edf3); cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#wsp-ed .ide-popup { position:absolute; z-index:8; max-width:340px; max-height:220px; overflow:auto; padding:4px; background:var(--editor-bg,#0a1120); color:var(--editor-fg,#e6edf3); border:1px solid var(--line); font-size:12px; }
+#wsp-ed .ide-popup[hidden] { display:none; }
+#wsp-ed .ide-code { font-family:var(--mono); white-space:pre-wrap; word-break:break-word; }
+#wsp-ed .ide-dim { opacity:.65; }
+#wsp-ed .ide-active-param { color:var(--acc); text-decoration:underline; }
+#wsp-ed .ide-fix { display:block; width:100%; text-align:left; background:none; border:0; color:inherit; padding:4px; cursor:pointer; }
+#wsp-ed .ide-fix:hover { background:var(--acc-soft); }
+#wsp-ed .ide-stats { font:11px/1.4 var(--mono); color:var(--dim); padding:2px 4px; white-space:nowrap; }

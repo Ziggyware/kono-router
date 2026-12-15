@@ -120,6 +120,29 @@ function editorBracketMatch(tokens, caret) {
   }
   return null;
 }
+// Rainbow pair colorization: every bracket gets its nesting depth so a
+// matching open/close share a color (depth cycles in CSS). Brackets in
+// strings/comments never become tokens, so they are never colored.
+// Unmatched closers get depth -1 (error color); a closer whose opener is
+// deeper in the stack (mismatched inner pairs) takes that opener's depth.
+function editorRainbowBrackets(src, tokens) {
+  const toks = tokens || editorScanTokens(src);
+  const openFor = { ")": "(", "]": "[", "}": "{" };
+  const stack = [], out = [];
+  for (const t of toks) {
+    if (t.kind !== "bracket") continue;
+    if (t.text === "(" || t.text === "[" || t.text === "{") {
+      out.push({ start: t.start, depth: stack.length });
+      stack.push(t.text);
+    } else {
+      let idx = -1;
+      for (let i = stack.length - 1; i >= 0; i--) if (stack[i] === openFor[t.text]) { idx = i; break; }
+      if (idx < 0) out.push({ start: t.start, depth: -1 });
+      else { out.push({ start: t.start, depth: idx }); stack.length = idx; }
+    }
+  }
+  return out;
+}
 function editorStringTokenAt(tokens, caret) {
   return tokens.find((t) => t.kind === "string" && t.quote !== "`" && t.start < caret && caret < t.end) || null;
 }

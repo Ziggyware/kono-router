@@ -349,6 +349,7 @@ function wspRenderEditor(force = false) {
   const adorn = editorAdornAttach(ed, path);
   const detachCompletion = editorCompletionAttach(ed, path);
   const detachCtxMenu = globalThis.editorCtxAttach?.(ed, path) ?? (() => {});
+  const detachIde = globalThis.editorIdeAttach?.(ed, path, { savedContent: () => wsp.cache.get(path)?.content ?? "" }) ?? (() => {});
   const hlSync = adorn.sync;
   hlSync();
   const onEditorInput = () => { wsp.buffer = ed.value; hlSync(); lines.sync(); if (!wsp.dirty) { wsp.dirty = true; wspRenderEditor(); } globalThis.wspKit?.onEditor?.(); };
@@ -430,7 +431,7 @@ function wspRenderEditor(force = false) {
     ed.removeEventListener("input", onEditorInput);
     ed.removeEventListener("keydown", onEditorKeydown);
     ed.removeEventListener("paste", onEditorPaste);
-    lines.detach(); detachCompletion(); detachCtxMenu(); adorn.detach();
+    lines.detach(); detachCompletion(); detachCtxMenu(); detachIde(); adorn.detach();
   };
 }
 $("#wsp-ed")?.addEventListener("click", (e) => {

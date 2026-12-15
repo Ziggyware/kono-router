@@ -475,3 +475,16 @@ Deno.test("tools & helpers: one background system, one alignment grid", async ()
   assert(/#v-tools \.tp-head \{[^}]*gap:4px;[^}]*padding:4px; align-items:center;/.test(tail), "tool head aligned");
   assert(/#v-tools \.tp-state \{[^}]*text-align:right;/.test(tail), "tool state right column");
 });
+
+Deno.test("drag shield invisible; editor focus keeps colors; occurrences not pair markers", async () => {
+  const polish = await Deno.readTextFile(new URL("../ui/polish.css", import.meta.url));
+  const adorn = await Deno.readTextFile(new URL("../ui/editor-adorn.js", import.meta.url));
+  const editorCss = await Deno.readTextFile(new URL("../ui/editor.css", import.meta.url));
+  assert(/\.split-shield \{ background:transparent !important; \}/.test(polish), "shield transparent");
+  assert(/:not\(\.wsp-ed \*\):focus-visible/.test(polish), "focus step excludes editor");
+  assert(/textarea\.wi-ed:is\(:focus,:focus-visible\) \{\s*background:transparent !important; color:transparent !important;/.test(polish), "editor focus transparent");
+  assert(!adorn.includes('"is-match"'), "no bracket pair markers");
+  assert(adorn.includes('guides.style.display = "none"'), "no vertical guide markers");
+  assert(adorn.includes("editorFindOccurrences") && adorn.includes('"is-occurrence"'), "occurrence highlight");
+  assert(!editorCss.includes("is-match"), "no pair marker style");
+});

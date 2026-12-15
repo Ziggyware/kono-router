@@ -269,9 +269,18 @@ function editorAdornAttach(ed, path) {
     const { line, col } = editorLineCol(starts, caret);
 
     const items = [];
-    const match = ed.selectionStart === ed.selectionEnd ? editorBracketMatch(tokens, caret) : null;
-    if (match) items.push({ start: match[0], end: match[0] + 1, cls: "is-match" }, { start: match[1], end: match[1] + 1, cls: "is-match" });
-    // Occurrence boxes removed (user Dec 14): visual noise, no signal.
+    // No bracket-pair markers (user Dec 15); rainbow pair colors live
+    // in the highlight layer (applyRainbow), not as overlay boxes.
+    // Highlight every occurrence of the text under the cursor: the
+    // selection when there is one, else the word at the caret.
+    const selText = ed.value.slice(ed.selectionStart, ed.selectionEnd);
+    if (selText && !selText.includes("\n")) {
+      for (let at = ed.value.indexOf(selText); at >= 0 && items.length < 500; at = ed.value.indexOf(selText, at + selText.length))
+        items.push({ start: at, end: at + selText.length, cls: "is-occurrence" });
+    } else if (!selText) {
+      for (const o of editorFindOccurrences(ed.value, tokens, caret, 500))
+        items.push({ start: o.start, end: o.end, cls: "is-occurrence" });
+    }
     if (rulesEnabled() && typeof globalThis.editorRulesRun === "function") {
       if (findingsSource !== ed.value || findingsConfig !== config) {
         findings = globalThis.editorRulesRun(ed.value, path, config);
@@ -284,20 +293,51 @@ function editorAdornAttach(ed, path) {
     const style = getComputedStyle(ed);
     const cw = charWidth(style);
     const tabSize = Math.max(1, parseInt(style.tabSize) || 2);
-    const showGuides = pref("editorIndentGuides", false) === true; // off by default (user Dec 14)
-    guides.style.display = showGuides ? "" : "none";
-    if (showGuides) placeGuides(tabSize, style);
+    guides.style.display = "none"; // vertical | markers removed (user Dec 15)
     const evaluated = editorEvaluateAt(ed.value, tokens, caret);
     const selLen = ed.selectionEnd - ed.selectionStart;
     status.textContent = `Ln ${line}, Col ${col} · ${starts.length} lines${selLen ? ` · ${selLen} selected` : ""}${evaluated ? ` · ${evaluated}` : ""}${findings.length ? ` · ⚠ ${findings.length}` : ""}`;
     updateCaretLine();
     updateMoving();
   };
+  // Wrap each bracket glyph in a depth-colored span. Text content is
+  // preserved byte-for-byte, so adorn range offsets stay exact.
+  const applyRainbow = () => {
+    if (!code || typeof editorRainbowBrackets !== "function") return;
+    if (!code.textContent.startsWith(ed.value)) return; // highlighter rewrote text; offsets unsafe
+    const marks = editorRainbowBrackets(ed.value);
+    if (!marks.length || marks.length > 20000) return;
+    const byStart = new Map(marks.map((m) => [m.start, m.depth]));
+    const walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    let node, base = 0;
+    while ((node = walker.nextNode())) { nodes.push([node, base]); base += node.textContent.length; }
+    for (const [textNode, start] of nodes) {
+      const text = textNode.textContent;
+      let hits = null;
+      for (let i = 0; i < text.length; i++) if (byStart.has(start + i)) (hits ??= []).push(i);
+      if (!hits) continue;
+      const frag = document.createDocumentFragment();
+      let at = 0;
+      for (const i of hits) {
+        if (i > at) frag.append(document.createTextNode(text.slice(at, i)));
+        const span = document.createElement("span");
+        const depth = byStart.get(start + i);
+        span.className = depth < 0 ? "rb rb-unmatched" : `rb rb-${depth % 6}`;
+        span.textContent = text[i];
+        frag.append(span);
+        at = i + 1;
+      }
+      if (at < text.length) frag.append(document.createTextNode(text.slice(at)));
+      textNode.replaceWith(frag);
+    }
+  };
   const highlight = () => {
     if (disposed || !ed.isConnected) return;
     if (source === ed.value) { pre.scrollTop = ed.scrollTop; pre.scrollLeft = ed.scrollLeft; return; }
     source = ed.value;
     const _lang = langOf(path); pre.dataset.lang = _lang; code.innerHTML = highlightCode(ed.value, _lang) + " ";
+    applyRainbow();
     rebuildNodes();
     pre.scrollTop = ed.scrollTop; pre.scrollLeft = ed.scrollLeft;
     clearTimeout(debounce);

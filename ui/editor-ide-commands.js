@@ -1,0 +1,61 @@
+// IDE command registry: menu/CLI entries bound to an editor instance.
+// ctx is the helper bag from editor-ide.js (applyResult, replaceAll, …).
+function editorIdeCommands(ctx) {
+  const { ed, core, applyResult, replaceAll, insertText, addNextOccurrence, selectAllOccurrences,
+    extendColumn, expandSelection, gotoMatchingBracket, toggleBookmark, gotoBookmark,
+    offsetToXY, lineHeight, showHover, showSignature, showQuickFixes, compareWithSaved,
+    snapshot, restoreSnapshot, deleteLine, copyLine, insertLine, zoomFont, clearMulti } = ctx;
+  const bookmarks = ctx.bookmarks, extraCursors = ctx.extraCursors, column = ctx.column;
+const s = ed.selectionStart, e = ed.selectionEnd, v = ed.value, sel = v.slice(s, e);
+const lineRange = () => { const ls = v.lastIndexOf("\n", s - 1) + 1; let le = v.indexOf("\n", e); if (le < 0) le = v.length; return { ls, le }; };
+return [
+  ["Add next occurrence as cursor (Ctrl+D)", true, () => addNextOccurrence()],
+  ["Select all occurrences (Ctrl+Shift+L)", true, () => selectAllOccurrences()],
+  ["Column selection down (Ctrl+Shift+Alt+↓)", true, () => extendColumn(1)],
+  ["Join lines (Ctrl+Alt+J)", true, () => applyResult(core.ideJoinLines(v, s, e))],
+  ["Sort lines ascending", true, () => applyResult(core.ideSortLines(v, s, e))],
+  ["Sort lines descending", true, () => applyResult(core.ideSortLines(v, s, e, true))],
+  ["Reverse lines", true, () => applyResult(core.ideReverseLines(v, s, e))],
+  ["Remove duplicate lines", true, () => applyResult(core.ideDedupeLines(v, s, e))],
+  ["Remove empty lines", true, () => applyResult(core.ideDedupeLines(v, s, e, true))],
+  ["Trim trailing whitespace", true, () => applyResult(core.ideTrimWhitespace(v))],
+  ["Organize imports", true, () => applyResult(core.ideOrganizeImports(v))],
+  ["Convert indentation to spaces", true, () => applyResult(core.ideConvertIndent(v, false))],
+  ["Convert indentation to tabs", true, () => applyResult(core.ideConvertIndent(v, true))],
+  ["Uppercase selection", !!sel, () => replaceAll(v.slice(0, s) + core.ideCaseTransform(sel, "upper") + v.slice(e), s, e)],
+  ["Lowercase selection", !!sel, () => replaceAll(v.slice(0, s) + core.ideCaseTransform(sel, "lower") + v.slice(e), s, e)],
+  ["Title-case selection", !!sel, () => replaceAll(v.slice(0, s) + core.ideCaseTransform(sel, "title") + v.slice(e), s, e)],
+  ["camelCase selection", !!sel, () => replaceAll(v.slice(0, s) + core.ideCaseTransform(sel, "camel") + v.slice(e), s, e)],
+  ["snake_case selection", !!sel, () => replaceAll(v.slice(0, s) + core.ideCaseTransform(sel, "snake") + v.slice(e), s, e)],
+  ["Increment number (Alt+=)", true, () => applyResult(core.ideIncrementNumber(v, s, e, 1))],
+  ["Decrement number (Alt+-)", true, () => applyResult(core.ideIncrementNumber(v, s, e, -1))],
+  ["Expand selection (Shift+Alt+→)", true, () => expandSelection()],
+  ["Go to matching bracket (Ctrl+Shift+\\)", true, () => gotoMatchingBracket()],
+  ["Toggle bookmark (Alt+B)", true, () => toggleBookmark()],
+  ["Next bookmark (Alt+])", bookmarks.length > 0, () => gotoBookmark(1)],
+  ["Previous bookmark (Alt+[)", bookmarks.length > 0, () => gotoBookmark(-1)],
+  ["Hover docs for word at caret", true, () => { const p = offsetToXY(s); showHover(s, p.x, p.y + lineHeight()); }],
+  ["Signature help (Ctrl+Shift+Space)", true, () => showSignature()],
+  ["Quick fix… (Ctrl+.)", true, () => showQuickFixes()],
+  ["Compare with saved", true, () => compareWithSaved()],
+  ["Snapshot to local history", true, () => { snapshot("manual"); globalThis.toast?.("snapshot saved to local history"); }],
+  ["Restore latest local-history snapshot", true, () => restoreSnapshot()],
+  ["Insert UUID", true, () => insertText(crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`)],
+  ["Insert ISO date/time", true, () => insertText(new Date().toISOString())],
+  ["URL-encode selection", !!sel, () => replaceAll(v.slice(0, s) + core.ideEncodeSelection(sel, "uri") + v.slice(e), s, s + core.ideEncodeSelection(sel, "uri").length)],
+  ["Base64-encode selection", !!sel, () => { const out = core.ideEncodeSelection(sel, "b64"); replaceAll(v.slice(0, s) + out + v.slice(e), s, s + out.length); }],
+  ["Base64-decode selection", !!sel, () => { const out = core.ideEncodeSelection(sel, "b64-decode"); replaceAll(v.slice(0, s) + out + v.slice(e), s, s + out.length); }],
+  ["Delete line (Ctrl+Shift+K)", true, () => deleteLine()],
+  ["Copy line down (Shift+Alt+↓)", true, () => copyLine(1)],
+  ["Copy line up (Shift+Alt+↑)", true, () => copyLine(-1)],
+  ["Insert line below (Ctrl+Enter)", true, () => insertLine(1)],
+  ["Insert line above (Ctrl+Shift+Enter)", true, () => insertLine(-1)],
+  ["Zoom editor font in (Ctrl+=)", true, () => zoomFont(1)],
+  ["Zoom editor font out (Ctrl+-)", true, () => zoomFont(-1)],
+  ["Reset editor font size (Ctrl+0)", true, () => zoomFont(0)],
+  ["Clear extra cursors (Esc)", extraCursors.length > 0 || !!column, () => clearMulti()],
+  ...core.ideQuickFixes(v, s).map((f) => [`Quick fix: ${f.label}`, true, () => applyResult(f.result)]),
+  ...(lineRange() ? [] : []),
+];
+}
+globalThis.editorIdeCommands = editorIdeCommands;

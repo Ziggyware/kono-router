@@ -74,6 +74,7 @@ function kitSmartActions(ed, path) {
     ["Duplicate line(s)", true, () => kitDuplicateLines(ed)],
     ["Move line(s) up", true, () => kitMoveLines(ed, -1)],
     ["Move line(s) down", true, () => kitMoveLines(ed, 1)],
+    ...(globalThis.editorIdeMenuItems?.(ed) ?? []),
   ];
   let closed = false;
   const close = (restoreFocus = true) => {

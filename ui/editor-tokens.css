@@ -143,3 +143,21 @@
 :root[data-editor-theme] #wsp-ed .wi-hl .hljs-code, :root[data-editor-theme] #wsp-ed .wi-hl .hljs-formula { color:var(--editor-tok-string, var(--editor-str,#d69d85)) !important; }
 :root[data-editor-theme] #wsp-ed .wi-hl .hljs-meta .hljs-string { color:var(--editor-tok-string, var(--editor-str,#d69d85)) !important; }
 :root[data-editor-theme] #wsp-ed .wi-hl .hl-diff { color:var(--editor-tok-preprocessor, var(--editor-key,#c586c0)) !important; }
+
+/* Rainbow bracket pairs: matching open/close share a depth color
+   (6-color cycle); unmatched closers are error red. Light editor
+   palettes get darker variants for contrast on white/paper. */
+:root[data-editor-theme] #wsp-ed .wi-hl .rb { background:none !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .rb-0 { color:#ffd700 !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .rb-1 { color:#da70d6 !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .rb-2 { color:#179fff !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .rb-3 { color:#7ee787 !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .rb-4 { color:#ffa657 !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .rb-5 { color:#ff7b9c !important; }
+:root[data-editor-theme] #wsp-ed .wi-hl .rb-unmatched { color:#f85149 !important; }
+:root:is([data-editor-theme="vscodeLight"],[data-editor-theme="vsBlue"],[data-editor-theme="paper"]) #wsp-ed .wi-hl .rb-0 { color:#9a6a00 !important; }
+:root:is([data-editor-theme="vscodeLight"],[data-editor-theme="vsBlue"],[data-editor-theme="paper"]) #wsp-ed .wi-hl .rb-1 { color:#a020a0 !important; }
+:root:is([data-editor-theme="vscodeLight"],[data-editor-theme="vsBlue"],[data-editor-theme="paper"]) #wsp-ed .wi-hl .rb-2 { color:#0066cc !important; }
+:root:is([data-editor-theme="vscodeLight"],[data-editor-theme="vsBlue"],[data-editor-theme="paper"]) #wsp-ed .wi-hl .rb-3 { color:#1a7f37 !important; }
+:root:is([data-editor-theme="vscodeLight"],[data-editor-theme="vsBlue"],[data-editor-theme="paper"]) #wsp-ed .wi-hl .rb-4 { color:#b35400 !important; }
+:root:is([data-editor-theme="vscodeLight"],[data-editor-theme="vsBlue"],[data-editor-theme="paper"]) #wsp-ed .wi-hl .rb-5 { color:#c2185b !important; }
