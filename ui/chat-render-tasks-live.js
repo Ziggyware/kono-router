@@ -24,6 +24,7 @@ function tlIndexTaskRow(root) {
     statusEl: root.querySelector(".tl-task-status"),
     titleEl: root.querySelector(".tl-lbl"),
     evidenceEl: root.querySelector(".tl-task-evidence"),
+    assigneeEl: root.querySelector(".tl-task-assignee"),
     seq: Number(root.getAttribute("data-task-seq")) || 0,
     status: root.getAttribute("data-task-status") || "pending",
   };
@@ -63,6 +64,13 @@ function tlUpdateTaskRow(rowNode, task, interrupted, resumeState) {
   const mark = status === "interrupted" ? "○ interrupted" : taskStatusMark(task.status, resumeState);
   if (rowNode.statusEl && rowNode.statusEl.textContent !== mark) rowNode.statusEl.textContent = mark;
   if (rowNode.titleEl && rowNode.titleEl.textContent !== task.title) rowNode.titleEl.textContent = task.title;
+  const owner = typeof task.assignee === "string" && task.assignee ? `@${task.assignee}` : "";
+  if (owner && !rowNode.assigneeEl) {
+    const span = document.createElement("span"); span.className = "tl-task-assignee"; span.textContent = owner;
+    rowNode.root.insertBefore(span, rowNode.evidenceEl ?? null); rowNode.assigneeEl = span;
+  } else if (rowNode.assigneeEl && rowNode.assigneeEl.textContent !== owner) {
+    if (owner) rowNode.assigneeEl.textContent = owner; else { rowNode.assigneeEl.remove(); rowNode.assigneeEl = null; }
+  }
   const rowCls = ["tl-task", task.status === "done" ? "tl-task-done" : "", task.status === "blocked" ? "tl-task-blocked" : "", task.status === "active" && !isInterrupted && !resumeMark ? "tl-running" : "", isInterrupted ? "tl-task-interrupted" : ""].filter(Boolean).join(" ");
   if (rowNode.root.className !== rowCls) rowNode.root.className = rowCls;
   rowNode.root.setAttribute("data-task-seq", String(incomingSeq));

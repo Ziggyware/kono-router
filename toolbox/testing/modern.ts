@@ -6,7 +6,15 @@
  * shell, semantic + accessible markup, responsive layout, visible focus,
  * reduced-motion and color-scheme support, secure links/resources, and no
  * legacy JS patterns (var/eval/document.write/alert/sync XHR/unsafe
- * interpolated innerHTML/unhandled fetch). Pure and static: same files in,
+ * interpolated innerHTML/unhandled fetch). Research basis (Dec 2026):
+ * WCAG 2.2 AA (W3C Recommendation, updated Dec 2024) for target size,
+ * focus-not-obscured, redundant entry and accessible authentication;
+ * HTTP Archive Web Almanac 2025 / Core Web Vitals (LCP, INP, CLS) for
+ * image dimensions, loading priority and payload budgets; 2025 empirical
+ * studies of LLM-generated code (security degradation across iterations,
+ * insecure patches, static-analyzer disagreement) for secret/unsafe-sink
+ * checks that must re-run on every sign-off, not only first generation.
+ * Pure and static: same files in,
  * same verdict out, so the gate, ws_check, and tests all agree.
  */
 
@@ -120,6 +128,61 @@ export function modernAudit(files: Map<string, string | null>): ModernAudit {
     { message: `fixed width:${fixedWide[0]?.[1]}px layout will overflow small screens`, fix: "Use width:100% with max-width and fluid units instead of fixed pixel widths." });
   check("box-sizing", "border-box sizing", /box-sizing\s*:\s*border-box/i.test(css),
     { message: "no box-sizing: border-box reset", fix: "Add *,*::before,*::after{box-sizing:border-box}." }, true);
+
+
+  // --- WCAG 2.2 AA additions ---
+  const positiveTab = [...allHtml.matchAll(/\btabindex=["']([1-9]\d*)["']/gi)];
+  check("focus-order", "no positive tabindex", positiveTab.length === 0,
+    { path: entry, message: "positive tabindex breaks natural focus order", fix: "Use tabindex=0/-1 and DOM order that matches visual order (WCAG 2.4.3)." });
+  const tinyTargets = [...css.matchAll(/(?:button|input|select|textarea|a|\[role=["']button["']\])[^{}]*\{[^{}]*?(?:min-)?height\s*:\s*(\d+(?:\.\d+)?)px/gi)]
+    .filter((m) => Number(m[1]) < 24);
+  check("target-size", "WCAG 2.2 target size minimum", tinyTargets.length === 0,
+    { message: `interactive target height ${tinyTargets[0]?.[1]}px is below the 24px WCAG 2.2 minimum`, fix: "Give controls at least 24x24 CSS px (44px preferred on touch), or enough spacing (WCAG 2.5.8)." });
+  const sticky = /position\s*:\s*(?:sticky|fixed)/i.test(css);
+  check("focus-not-obscured", "focus not obscured by sticky chrome", !sticky || /scroll-padding|scroll-margin/i.test(css),
+    { message: "sticky/fixed chrome can fully obscure keyboard focus", fix: "Add scroll-padding-top/bottom (and scroll-margin on targets) so focused controls clear sticky bars (WCAG 2.4.11)." });
+  const identityInputs = inputs.filter((t) => /type=["'](?:email|password|tel)["']|(?:name|id)=["'][^"']*(?:email|password|username|phone|name)/i.test(t));
+  check("autocomplete", "autocomplete on identity fields", identityInputs.every((t) => /\bautocomplete=/i.test(t)),
+    { path: entry, message: "identity field without autocomplete", fix: "Add autocomplete=email/current-password/new-password/tel/name so password managers and autofill work (WCAG 1.3.5/3.3.8)." });
+  const links = [...allHtml.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)];
+  check("link-names", "accessible link names", links.every((m) => /\baria-label=/i.test(m[1]) || m[2].replace(/<[^>]+>/g, "").trim().length > 0),
+    { path: entry, message: "link without an accessible name", fix: "Give every link descriptive text or aria-label; avoid bare icon links." });
+  const ids = [...allHtml.matchAll(/\bid=["']([^"']+)["']/gi)].map((m) => m[1]);
+  check("unique-ids", "unique element ids", new Set(ids).size === ids.length,
+    { path: entry, message: "duplicate id attributes break labels/ARIA references", fix: "Make every id unique; update label/aria references to match." });
+  const headings = [...allHtml.matchAll(/<h([1-6])\b/gi)].map((m) => Number(m[1]));
+  check("heading-order", "heading order", headings.every((h, i) => i === 0 || h <= headings[i - 1] + 1),
+    { path: entry, message: "heading levels skip (e.g. h1 then h3)", fix: "Nest headings in order without skipping levels." });
+
+  // --- Core Web Vitals proxies (Web Almanac 2025) ---
+  check("image-dimensions", "image dimensions prevent CLS", imgs.every((t) => (/\bwidth=/i.test(t) && /\bheight=/i.test(t)) || /aspect-ratio/i.test(css)),
+    { path: entry, message: "<img> without width/height (layout shift)", fix: "Set width and height (or CSS aspect-ratio) on every image so layout does not shift (CLS)." });
+  const eagerImgs = imgs.filter((t) => !/loading=["']lazy["']/i.test(t) && !/fetchpriority=["']high["']/i.test(t));
+  check("image-loading", "image loading priority", imgs.length <= 1 || eagerImgs.length <= 1,
+    { path: entry, message: "multiple eager images compete with the LCP image", fix: 'loading="lazy" below-fold images; fetchpriority="high" only for the hero/LCP image.' }, true);
+  const jsBytes = jsFiles.reduce((n, p) => n + (files.get(p)?.length ?? 0), 0) + inlineJs.length;
+  const cssBytes = css.length;
+  check("payload-budget", "JS/CSS payload budget", jsBytes <= 300_000 && cssBytes <= 150_000,
+    { message: `payload too large for good INP/LCP (JS ${Math.round(jsBytes / 1024)}KB, CSS ${Math.round(cssBytes / 1024)}KB)`, fix: "Split/lazy-load code, drop unused CSS/JS; keep initial JS under ~300KB and CSS under ~150KB uncompressed." });
+  check("font-display", "font-display swap", !/@font-face/i.test(css) || /font-display\s*:\s*(?:swap|optional|fallback)/i.test(css),
+    { message: "@font-face without font-display", fix: "Add font-display: swap (or optional) so text is not invisible while fonts load." });
+
+  // --- AI-code security (2025 empirical studies) ---
+  const secretRe = /(?:api[_-]?key|secret|password|token)\s*[:=]\s*["'][A-Za-z0-9_\-./+=]{16,}["']/i;
+  const secretFile = jsFiles.find((p) => secretRe.test(files.get(p)!)) ?? (secretRe.test(inlineJs + allHtml) ? entry : undefined);
+  check("no-hardcoded-secrets", "no hardcoded secrets", !secretFile,
+    { path: secretFile, message: "hardcoded credential-looking literal in client code", fix: "Move secrets server-side; client code must never ship API keys/passwords/tokens." });
+  const unsafeSinks: Array<[string, string, RegExp, string]> = [
+    ["no-unsafe-html-sinks", "no unsafe HTML sinks", /\.(?:outerHTML|insertAdjacentHTML)\s*(?:\+?=|\()[\s\S]{0,80}?[`'"][^`'"]*\$\{|\bdocument\.writeln\s*\(/, "Use textContent/DOM APIs or a vetted sanitizer; never interpolate into HTML sinks."],
+    ["no-token-storage", "no tokens in web storage", /(?:localStorage|sessionStorage)\.setItem\([^)]*(?:token|password|secret)/i, "Keep session tokens in HttpOnly cookies, not localStorage/sessionStorage."],
+    ["no-weak-random", "no Math.random for security", /Math\.random\(\)[\s\S]{0,80}?(?:token|password|secret|session|otp|code)/i, "Use crypto.getRandomValues/crypto.randomUUID for tokens and codes."],
+  ];
+  for (const [id, label, re, fix] of unsafeSinks) {
+    const hit = jsFiles.find((p) => re.test(files.get(p)!)) ?? (re.test(inlineJs) ? entry : undefined);
+    check(id, label, !hit, { path: hit, message: `${label} violated`, fix });
+  }
+  check("csp", "content security policy", /<meta[^>]*http-equiv=["']content-security-policy["']/i.test(html),
+    { path: entry, message: "no Content-Security-Policy meta", fix: "Add a CSP meta (default-src 'self'; object-src 'none'; base-uri 'self') or serve the header." }, true);
 
   // --- Code quality ---
   const legacy: Array<[string, string, RegExp, string]> = [

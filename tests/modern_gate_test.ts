@@ -17,10 +17,10 @@ const ns = (p: string) => ({ namespace: `${p}_${crypto.randomUUID().slice(0, 8)}
 const MODERN_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="A modern counter application for testing.">
-<meta name="theme-color" content="#0b1020"><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'/>">
+<meta name="theme-color" content="#0b1020"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'self'"><link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg'/>">
 <title>Counter</title><link rel="stylesheet" href="style.css"></head>
 <body><header><h1>Counter</h1><nav><a href="https://example.com" target="_blank" rel="noopener noreferrer">Docs</a></nav></header>
-<main><label for="name">Name</label><input id="name"><button id="add">Add</button><p id="out" aria-live="polite"></p></main>
+<main><label for="name">Name</label><input id="name" autocomplete="name"><button id="add">Add</button><p id="out" aria-live="polite"></p></main>
 <footer>Counter</footer><script type="module" src="app.js"></script></body></html>`;
 const MODERN_CSS = `*,*::before,*::after{box-sizing:border-box}
 body{margin:0;font-family:system-ui,sans-serif;color-scheme:light dark;line-height:1.5}
@@ -50,7 +50,7 @@ Deno.test("modern audit: a working-but-dated app fails with named fixes", () => 
     ["app.js", `var n = 0; console.log(n); alert("hi"); el.innerHTML = \`<b>\${n}</b>\`; fetch("/api");`],
   ]));
   const ids = a.findings.map((f) => f.id);
-  for (const id of ["doctype", "lang", "charset", "viewport", "landmarks", "h1", "img-alt", "labels", "button-names", "no-inline-handlers", "https-resources", "nonblocking-scripts", "styled", "responsive-css", "focus-visible", "color-scheme", "no-var", "no-alert", "safe-innerhtml", "no-console-log", "fetch-errors", "ux-states"]) {
+  for (const id of ["image-dimensions", "doctype", "lang", "charset", "viewport", "landmarks", "h1", "img-alt", "labels", "button-names", "no-inline-handlers", "https-resources", "nonblocking-scripts", "styled", "responsive-css", "focus-visible", "color-scheme", "no-var", "no-alert", "safe-innerhtml", "no-console-log", "fetch-errors", "ux-states"]) {
     assert(ids.includes(id), `missing finding ${id}: ${ids.join(",")}`);
   }
   assert(a.score < 50 && a.findings.every((f) => f.fix.length > 10), JSON.stringify(a.findings));

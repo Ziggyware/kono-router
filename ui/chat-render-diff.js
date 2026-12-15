@@ -96,7 +96,7 @@ function toolDiffPreview(name, argsRaw, opts) {
     const p = String(args.path || 'file');
     const parts = [];
     let gutter = true;
-    for (const e of args.edits.slice(0, 8)) {
+    for (const e of args.edits) {
       if (e && typeof e === 'object' && ('old' in e || 'new' in e) && ('start_line' in e === false)) {
         parts.push(_unifiedDiffFromEdit(String(e.old ?? ''), String(e.new ?? ''), p, full));
         gutter = false; // snippet diff: its line 1 is not the file's line 1
@@ -114,7 +114,7 @@ function toolDiffPreview(name, argsRaw, opts) {
     const p = String(args.path || 'file');
     const mode = String(args.mode || 'write');
     const lines = args.content.replace(/\r\n/g, '\n').split('\n');
-    const cap = 120;
+    const cap = 2000;
     const body = lines.slice(0, cap).map((l) => `+${l}`).join('\n');
     const more = lines.length > cap ? `\n+... (${lines.length - cap} more lines)` : '';
     return { kind: 'diff', path: p, diff: `--- /dev/null\n+++ b/${p}\n@@ -0,0 +1,${lines.length} @@ ${mode === 'append' ? '(append)' : '(write)'}\n${body}${more}`, gutter: true, synth: 'write' };
@@ -301,7 +301,7 @@ function tlEditInfoForRow(row) {
   const path = row.serverPath || argPath || String(row.name || "");
   if (row.serverChanged === false) return { kind: "nochange", path, diff: "", truncated: false, gutter: false, note: "" };
   if (row.serverDiff) {
-    return { kind: "server", path, diff: row.serverDiff, truncated: Boolean(row.resultTruncated), gutter: true, note: "" };
+    return { kind: "server", path, diff: row.serverDiff, truncated: tlDiffStats(row.serverDiff).truncated, gutter: true, note: "" };
   }
   const preview = toolDiffPreview(row.name, row.request, { full: true });
   if (!preview || typeof preview !== "object" || !preview.diff) return null;
@@ -309,7 +309,7 @@ function tlEditInfoForRow(row) {
   const created = row.serverCreated === true || String(row.name || "") === "create_file" || (args && String(args.mode || "") === "create");
   let note = "";
   if (preview.synth === "write") note = created ? "New file" : "Previous content not recorded — showing added lines only";
-  else note = "Preview from request (result truncated)";
-  return { kind: "synth", path: preview.path || path, diff: preview.diff, truncated: stats.truncated || Boolean(row.resultTruncated), gutter: Boolean(preview.gutter), note };
+  else note = row.resultTruncated ? "Preview from request (result truncated)" : "Preview from request";
+  return { kind: "synth", path: preview.path || path, diff: preview.diff, truncated: stats.truncated, gutter: Boolean(preview.gutter), note };
 }
 // ---- end timeline diff ----

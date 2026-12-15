@@ -18,7 +18,7 @@ import { operationalNumber } from "../engine/operational-settings.ts";
 
 import { DEFAULT_AGENT_MODEL_ID, DEFAULT_BUILDER_MODEL_ID, MODEL_LANES } from "../constants.ts";
 import type { Json, SubagentReport, SubagentResult, ToolSpec } from "./types.ts";
-import { store } from "./store.ts";
+import { ensureAssignedTask, settleBoardTask } from "./task-board.ts";
 import { recordSkillObservations } from "./skills.ts";
 
 export const TEAM_ROLES: Record<string, string> = {
@@ -114,7 +114,7 @@ export const teamTools: ToolSpec[] = [
     aliases: ["spawn_agents", "delegate", "subagents", "parallel_agents", "team"],
     timeoutMs: 900_000,
     description:
-      "Assign parts of the plan to specialised sub-agents and run them concurrently (up to 4, each a full tool-using agent sharing the workspace). Roles are capability-scoped — builder and debugger write code, tester writes tests, reviewer and researcher are read-only, researcher uses the web. Give each agent a self-contained task: goal, files owned, acceptance test; pass task_id to bind it to a task-board step, which is settled automatically from its report. Every agent returns a parsed report (files, checks, open, done) instead of prose. Unless the team already contains a reviewer, builders are verified by an automatic reviewer pass whose verdict is returned with the team. Use it whenever the plan has two or more independent steps.",
+      "Assign parts of the plan to specialised sub-agents and run them concurrently (up to 4, each a full tool-using agent sharing the workspace). Roles are capability-scoped — builder and debugger write code, tester writes tests, reviewer and researcher are read-only, researcher uses the web. Give each agent a self-contained task: goal, files owned, acceptance test; Every agent is automatically created/assigned on the task board, marked active before it starts, and settled done/blocked from its report; pass task_id to bind it to an existing step. Every agent returns a parsed report (files, checks, open, done) instead of prose. Unless the team already contains a reviewer, builders are verified by an automatic reviewer pass whose verdict is returned with the team. Use it whenever the plan has two or more independent steps.",
     parameters: {
       type: "object",
       properties: {
@@ -128,7 +128,7 @@ export const teamTools: ToolSpec[] = [
               role: { type: "string", enum: Object.keys(TEAM_ROLES) },
               task: { type: "string", description: "Self-contained assignment: goal, files/areas owned, constraints, how done is judged." },
               model: { type: "string", description: `Optional model or lane; defaults to the role's lane (builder/tester ${ROLE_MODEL.builder}, reviewer ${ROLE_MODEL.reviewer}, researcher ${ROLE_MODEL.researcher}).` },
-              task_id: { type: "string", description: "Optional task-board id this agent owns; its status is set to done or blocked from the agent's report." },
+              task_id: { type: "string", description: "Optional existing task-board id; when omitted one is created. It is assigned to this agent, marked active, then settled done/blocked." },
             },
             required: ["role", "task"],
             additionalProperties: false,
@@ -153,6 +153,17 @@ export const teamTools: ToolSpec[] = [
         if (a.task.length < 8) throw new Error(`${a.role}: task is empty — give each agent a self-contained assignment`);
       }
 
+      // Tracking is automatic: create/resolve, assign, and activate every
+      // agent's board task before any agent starts.
+      if (ctx.caps) {
+        for (let i = 0; i < agents.length; i++) {
+          const a = agents[i];
+          const tracked = await ensureAssignedTask(ctx.caps, {
+            id: a.taskId, title: a.task.split("\n")[0], assignee: `${a.role}-${i + 1}`, status: "active", notes: a.task, now: ctx.now,
+          });
+          agents[i] = { ...a, taskId: tracked.id };
+        }
+      }
       // One wall clock per agent, plus the caller's cancellation.
       const runOne = async (a: (typeof agents)[number]): Promise<SubagentResult> => {
         ctx.event?.("agent_team.agent", { role: a.role, phase: "start" });
@@ -173,38 +184,16 @@ export const teamTools: ToolSpec[] = [
           : { role: agents[i].role, ok: false, content: "", ms: 0, error: String((r.reason as Error)?.message ?? r.reason).slice(0, 300), ...(agents[i].taskId ? { taskId: agents[i].taskId } : {}) }
       );
 
-      // Settle the plan: an agent with a task id moves that step.
-      const settledSteps: Array<{ id: string; status: string }> = [];
+      // Settle the plan from each report (deps/acceptance still gate done).
+      const settledSteps: Array<{ id: string; title: string; status: string; assignee?: string }> = [];
       if (ctx.caps) {
-        const s = store(ctx.caps);
         for (const r of reports) {
           if (!r.taskId) continue;
-          const rec = await s.get<Record<string, unknown>>(["task", r.taskId]).catch(() => null);
-          if (!rec) continue;
-          let status = r.ok && (r.report?.done ?? true) ? "done" : "blocked";
-          const checks = (r.report?.checks ?? []).filter((check): check is string => typeof check === "string");
-          const blockers: string[] = [];
-          if (status === "done") {
-            for (const dep of Array.isArray(rec.depends_on) ? rec.depends_on : []) {
-              const prerequisite = await s.get<Record<string, unknown>>(["task", String(dep)]).catch(() => null);
-              if (prerequisite?.status !== "done") blockers.push(`dependency incomplete: ${String(dep)}`);
-            }
-            const acceptance = Array.isArray(rec.acceptance) ? rec.acceptance.filter((x): x is string => typeof x === "string") : [];
-            const verification = acceptance.map((criterion) => {
-              const evidence = checks.find((check) => check.trim().toLowerCase() === criterion.trim().toLowerCase() || check.trim().toLowerCase().startsWith(`${criterion.trim().toLowerCase()}:`));
-              if (!evidence) blockers.push(`acceptance evidence missing: ${criterion}`);
-              return evidence ? { criterion, evidence: evidence.slice(0, 500) } : null;
-            }).filter((v): v is { criterion: string; evidence: string } => Boolean(v));
-            if (blockers.length) status = "blocked";
-            else if (acceptance.length) rec.verification = verification;
-          }
-          const note = blockers.length
-            ? `${r.role} blocked: ${blockers.join("; ")}`
-            : r.ok
-            ? `${r.role}: ${checks.slice(0, 2).join("; ") || "reported complete"}`
-            : `${r.role} failed: ${(r.error ?? "no report").slice(0, 160)}`;
-          await s.put(["task", r.taskId], { ...rec, status, notes: note.slice(0, 4000), updated: ctx.now }).catch(() => {});
-          settledSteps.push({ id: r.taskId, status });
+          const settled = await settleBoardTask(ctx.caps, r.taskId, {
+            ok: r.ok && (r.report?.done ?? true), assignee: r.role,
+            checks: r.report?.checks, error: r.error, open: r.report?.open,
+          }).catch(() => null);
+          if (settled) settledSteps.push(settled);
         }
       }
 
@@ -214,7 +203,12 @@ export const teamTools: ToolSpec[] = [
       let verification: SubagentResult | undefined;
       if (args.verify !== false && !hasReviewer && builders.length > 0) {
         ctx.event?.("agent_team.agent", { role: "reviewer", phase: "start" });
-        verification = await spawn({ role: "reviewer", task: reviewBrief(builders) }, ctx.signal);
+        const reviewTask = ctx.caps ? await ensureAssignedTask(ctx.caps, { title: "Verify team output", assignee: "reviewer", status: "active", now: ctx.now }).catch(() => null) : null;
+        verification = await spawn({ role: "reviewer", task: reviewBrief(builders), ...(reviewTask ? { taskId: reviewTask.id } : {}) }, ctx.signal);
+        if (ctx.caps && reviewTask) {
+          const settled = await settleBoardTask(ctx.caps, reviewTask.id, { ok: verification.ok && (verification.report?.done ?? true), assignee: "reviewer", checks: verification.report?.checks, error: verification.error, open: verification.report?.open }).catch(() => null);
+          if (settled) settledSteps.push(settled);
+        }
         ctx.event?.("agent_team.agent", { role: "reviewer", phase: "end", ok: verification.ok, ms: verification.ms });
       }
 

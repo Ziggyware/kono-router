@@ -119,7 +119,7 @@ export async function buildGate(caps: ToolCaps, opts: GateOptions): Promise<Gate
     };
   }
   if (opts.tasks !== false) {
-    const board = (await s.list<{ title?: string; status?: string; notes?: string; updated?: number; created?: number }>(["task"], { limit: 500 }))
+    const board = (await s.list<{ title?: string; status?: string; assignee?: string; notes?: string; updated?: number; created?: number }>(["task"], { limit: 500 }))
       .map((r) => r.value).filter((t) => t && typeof t.title === "string");
     const since = opts.sinceAt ?? 0;
     const touched = board.filter((t) => Math.max(t.updated ?? 0, t.created ?? 0) >= since);
@@ -130,8 +130,8 @@ export async function buildGate(caps: ToolCaps, opts: GateOptions): Promise<Gate
         summary: { ...summary, tasks: { touched: touched.length, open: open.length } },
         message: [
           "[task gate] Workspace work must be tracked on the task board, and incomplete tasks block a done claim.",
-          ...(!touched.length ? ["No task was created or updated during this run. Call task {op:\"add\"} for each step (or update the existing board), then advance them as you work."] : []),
-          ...(open.length ? [`Incomplete tasks (${open.length}):`, ...open.slice(0, 15).map((t) => `- [${t.status}] ${t.title}`), "Finish each one and mark it done with verification evidence, or mark it blocked with notes naming the genuine blocker."] : []),
+          ...(!touched.length ? ["No task was created or updated during this run. Call task {op:\"add\", assignee:\"lead\"} for each step (or assign existing tasks), mark active before starting, then advance them as you work."] : []),
+          ...(open.length ? [`Incomplete tasks (${open.length}):`, ...open.slice(0, 15).map((t) => `- [${t.status}] ${t.title}${t.assignee ? ` @${t.assignee}` : " (unassigned — assign an owner)"}`), "Finish each one and mark it done with verification evidence, or mark it blocked with notes naming the genuine blocker."] : []),
           "Answer only when every task from this run is done (or blocked with a stated reason).",
         ].join("\n"),
       };

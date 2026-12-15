@@ -127,6 +127,7 @@ function timelineTasksSummary(tasks) {
       status: t.status,
       seq: typeof t.seq === "number" && Number.isFinite(t.seq) ? t.seq : i,
     };
+    if (typeof t.assignee === "string" && t.assignee) entry.assignee = capStr(t.assignee, 80);
     if (typeof t.evidence === "string") entry.evidence = capStr(t.evidence, TASK_EVIDENCE_CAP);
     out.push(entry);
   }

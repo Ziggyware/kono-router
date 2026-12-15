@@ -6,6 +6,7 @@
 import { store } from "./store.ts";
 import { truncate, ulid } from "./util.ts";
 import type { Json, ToolSpec } from "./types.ts";
+import { normalizeAssignee, withTaskTransition, type BoardTask } from "./task-board.ts";
 
 type Status = "pending" | "active" | "blocked" | "done";
 const ORDER: Record<Status, number> = {
@@ -15,19 +16,7 @@ const ORDER: Record<Status, number> = {
   done: 3,
 };
 
-interface Task {
-  id: string;
-  title: string;
-  status: Status;
-  priority: number;
-  notes: string;
-  depends_on?: string[];
-  acceptance?: string[];
-  verification?: Array<{ criterion: string; evidence: string }>;
-  created: number;
-  updated: number;
-  due?: number;
-}
+type Task = BoardTask;
 
 const tasks = (ctx: Parameters<ToolSpec["run"]>[1]) => store(ctx.caps);
 
@@ -37,17 +26,18 @@ export const taskTools: ToolSpec[] = [
     kind: "task",
     aliases: ["todo", "plan", "task_board", "checklist"],
     description:
-      "A durable task board for multi-step work. add creates a task, update moves it between pending/active/blocked/done or edits it, list returns the board with the next action first, clear removes finished tasks. Use it to externalise a plan before a long tool-using run and to report progress precisely.",
+      "A durable task board for multi-step work. add creates a task, assign names its owner and activates it, update moves it between pending/active/blocked/done or edits it, list returns the board with the next action first, clear removes finished tasks. Use it to externalise a plan before a long tool-using run and to report progress precisely.",
     parameters: {
       type: "object",
       properties: {
         op: {
           type: "string",
-          enum: ["add", "update", "list", "clear"],
+          enum: ["add", "assign", "update", "list", "clear"],
           default: "list",
         },
         id: { type: "string", description: "Task id (or a unique prefix)." },
         title: { type: "string" },
+        assignee: { type: "string", description: "Named owner responsible for this task (lead, builder, tester, reviewer, or a person/agent name)." },
         status: {
           type: "string",
           enum: ["pending", "active", "blocked", "done"],
@@ -235,6 +225,7 @@ export const taskTools: ToolSpec[] = [
           status: (args.status as Status) ?? "pending",
           priority: Math.max(0, Math.min(3, Number(args.priority ?? 0))),
           notes: String(args.notes ?? "").slice(0, 4000),
+          ...(normalizeAssignee(args.assignee) ? { assignee: normalizeAssignee(args.assignee), assigned_at: ctx.now } : {}),
           ...(args.depends_on !== undefined
             ? { depends_on: canonicalDeps(args.depends_on, list) }
             : {}),
@@ -255,10 +246,11 @@ export const taskTools: ToolSpec[] = [
         if (blockers.length) {
           throw new Error(`cannot mark task done: ${blockers.join("; ")}`);
         }
-        await s.put(["task", task.id], task);
+        const tracked = withTaskTransition(task, task.status, ctx.now, task.assignee, task.assignee ? `assigned to ${task.assignee}` : "created");
+        await s.put(["task", task.id], tracked);
         return {
           op,
-          added: task,
+          added: tracked,
           next: task.title,
           ...(task.status !== "done" &&
               (task.depends_on?.length || task.acceptance?.length)
@@ -270,20 +262,21 @@ export const taskTools: ToolSpec[] = [
         };
       }
 
-      if (op === "update") {
+      if (op === "update" || op === "assign") {
         const list = await load();
         const id = String(args.id ?? "");
         if (!id) throw new Error("id is required for update");
         const task = find(list, id);
         if (!task) throw new Error(`no task matches "${id}"`);
+        const assignee = args.assignee !== undefined ? normalizeAssignee(args.assignee) : task.assignee;
+        if (op === "assign" && !assignee) throw new Error("assignee is required for assign");
         const next: Task = {
           ...task,
+          ...(assignee ? { assignee, assigned_at: assignee === task.assignee ? task.assigned_at ?? ctx.now : ctx.now } : {}),
           ...(args.title !== undefined
             ? { title: normalizeTitle(args.title) }
             : {}),
-          ...(args.status !== undefined
-            ? { status: args.status as Status }
-            : {}),
+          ...(args.status !== undefined ? { status: args.status as Status } : op === "assign" && task.status === "pending" ? { status: "active" as Status } : {}),
           ...(args.priority !== undefined
             ? { priority: Math.max(0, Math.min(3, Number(args.priority))) }
             : {}),
@@ -309,12 +302,13 @@ export const taskTools: ToolSpec[] = [
         if (blockers.length) {
           throw new Error(`cannot mark task done: ${blockers.join("; ")}`);
         }
-        await s.put(["task", task.id], next);
+        const tracked = withTaskTransition(next, next.status, ctx.now, next.assignee, op === "assign" ? `assigned to ${next.assignee}` : `status ${next.status}`);
+        await s.put(["task", task.id], tracked);
         return {
           op,
-          updated: next,
+          updated: tracked,
           ...(next.status === "done"
-            ? { completion_evidence_recorded: next.acceptance?.length ?? 0 }
+            ? { completion_evidence_recorded: tracked.acceptance?.length ?? 0 }
             : {}),
         };
       }
@@ -333,9 +327,9 @@ export const taskTools: ToolSpec[] = [
       }
 
       const list = await load();
-      const shown = args.include_done === true
-        ? list
-        : list.filter((t) => t.status !== "done");
+      const owner = normalizeAssignee(args.assignee);
+      const owned = owner ? list.filter((t) => t.assignee === owner) : list;
+      const shown = args.include_done === true ? owned : owned.filter((t) => t.status !== "done");
       const counts = list.reduce<Record<string, number>>(
         (acc, t) => ({ ...acc, [t.status]: (acc[t.status] ?? 0) + 1 }),
         {},
@@ -349,12 +343,14 @@ export const taskTools: ToolSpec[] = [
         op: "list",
         total: list.length,
         counts,
-        next: active ? { id: active.id, title: active.title } : null,
+        next: active ? { id: active.id, title: active.title, ...(active.assignee ? { assignee: active.assignee } : {}) } : null,
+        by_assignee: Object.fromEntries([...new Set(list.map((t) => t.assignee).filter(Boolean))].map((a) => [a, list.filter((t) => t.assignee === a && t.status !== "done").length])),
         ready_count: actionable.length,
         tasks: shown.map((t) => ({
           id: t.id,
           title: truncate(t.title, 240),
           status: t.status,
+          ...(t.assignee ? { assignee: t.assignee } : {}),
           priority: t.priority,
           ...(t.depends_on?.length
             ? {

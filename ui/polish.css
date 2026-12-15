@@ -1338,9 +1338,10 @@ html[data-ui-theme] #thread .tl-task-progress > span {
   transition:width .3s ease;
 }
 html[data-ui-theme] #thread .tl-task {
-  display:grid; grid-template-columns:auto 1fr; align-items:start;
+  display:grid; grid-template-columns:auto 1fr auto; align-items:start;
   column-gap:4px; row-gap:4px; padding:4px;
 }
+html[data-ui-theme] #thread .tl-task-assignee { color:var(--ui-muted, var(--dim)); font-size:11px; white-space:nowrap; }
 html[data-ui-theme] #thread .tl-task .tl-lbl {
   min-width:0; overflow-wrap:anywhere; font-size:12.5px;
 }

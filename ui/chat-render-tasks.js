@@ -76,7 +76,7 @@ function taskBoardEntry(t) {
   if (typeof t.id !== "string" || !t.id) return null;
   if (typeof t.title !== "string" || !t.title) return null;
   if (!taskIsStatus(t.status)) return null;
-  const entry = { id: t.id, title: t.title.slice(0, TASK_TITLE_CHARS), status: t.status };
+  const entry = { id: t.id, title: t.title.slice(0, TASK_TITLE_CHARS), status: t.status, ...(typeof t.assignee === "string" && t.assignee ? { assignee: t.assignee.slice(0, 80) } : {}) };
   const result = taskResultText(t);
   if (result) entry.evidence = result;
   return entry;
@@ -90,6 +90,7 @@ function taskUpsert(map, entry, seq) {
   if (prev && prev.status === "done" && entry.status !== "done" && entry.status !== "blocked") return prev;
   const next = { ...entry, seq };
   if (!next.evidence && prev?.evidence) next.evidence = prev.evidence;
+  if (!next.assignee && prev?.assignee) next.assignee = prev.assignee;
   map.set(entry.id, next);
   return next;
 }
@@ -149,7 +150,7 @@ function taskFoldTeam(map, res, req, seq) {
     if (!s || typeof s.id !== "string" || !taskIsStatus(s.status)) continue;
     const prev = map.get(s.id);
     const rep = reportById.get(s.id);
-    const entry = { id: s.id, title: prev?.title ?? taskTitleFromText(textById.get(s.id), s.id), status: s.status };
+    const entry = { id: s.id, title: prev?.title ?? taskTitleFromText(textById.get(s.id), s.id), status: s.status, ...(s.assignee || rep?.role ? { assignee: s.assignee || rep.role } : {}) };
     if (s.status === "blocked") {
       const ev = taskTeamBlockEvidence(rep);
       if (ev) entry.evidence = ev;
@@ -174,7 +175,7 @@ function taskFoldWorkflow(map, res, req, seq) {
     const status = s.status === "done" ? "done" : s.status === "failed" || s.status === "blocked" ? "blocked" : null;
     if (!status) continue;
     const prev = map.get(s.id);
-    const entry = { id: s.id, title: prev?.title ?? taskTitleFromText(textById.get(s.id), s.id), status };
+    const entry = { id: s.task_id || s.id, title: prev?.title ?? taskTitleFromText(textById.get(s.id), s.id), status, ...(s.assignee ? { assignee: s.assignee } : {}) };
     if (status === "blocked" && typeof s.reason === "string" && s.reason.trim()) entry.evidence = taskClipEvidence(s.reason);
     else if (status === "done") {
       const lines = [];
@@ -195,7 +196,7 @@ function taskFoldWorkflowStatus(map, res, _req, seq) {
     const status = s.status === "done" ? "done" : s.status === "running" ? "active" : s.status === "failed" ? "blocked" : s.status === "pending" ? "pending" : null;
     if (!status) continue;
     const prev = map.get(s.id);
-    taskUpsert(map, { id: s.id, title: prev?.title ?? s.id, status }, seq);
+    taskUpsert(map, { id: s.task_id || s.id, title: prev?.title ?? s.id, status, ...(s.assignee || s.role ? { assignee: s.assignee || s.role } : {}) }, seq);
   }
 }
 /** durable_workflow_* rows: create/status/continue/reconcile all return
@@ -208,17 +209,17 @@ function taskFoldDurable(map, res, req, seq) {
   for (const s of Array.isArray(req?.steps) ? req.steps : []) {
     if (s && typeof s.id === "string" && typeof s.task === "string") textById.set(s.id, s.task);
   }
-  const foldState = (id, state, reason) => {
+  const foldState = (id, state, reason, assignee) => {
     if (typeof id !== "string" || typeof state !== "string") return;
     const status = state === "done" ? "done" : state === "running" ? "active" : state === "failed" || state === "blocked" ? "blocked" : state === "pending" ? "pending" : null;
     if (!status) return;
     const prev = map.get(id);
-    const entry = { id, title: prev?.title ?? taskTitleFromText(textById.get(id), id), status };
+    const entry = { id, title: prev?.title ?? taskTitleFromText(textById.get(id), id), status, ...(assignee ? { assignee } : {}) };
     if (typeof reason === "string" && reason.trim()) entry.evidence = taskClipEvidence(reason);
     taskUpsert(map, entry, seq);
   };
   if (res.run && Array.isArray(res.run.steps)) {
-    for (const s of res.run.steps) foldState(s?.id, s?.state, s?.reason);
+    for (const s of res.run.steps) foldState(s?.task_id || s?.id, s?.state, s?.reason, s?.assignee || s?.role);
     return;
   }
   if (Array.isArray(res.runs)) {
@@ -240,7 +241,7 @@ function taskFoldStreaming(map, row, req, seq) {
   if (TASK_ROW_NAMES.has(name)) {
     const op = typeof req.op === "string" ? req.op : "list";
     if (op === "add" && typeof req.title === "string" && req.title.trim()) {
-      const entry = { id: `stream:${row.callId || seq}`, title: req.title.slice(0, TASK_TITLE_CHARS), status: taskIsStatus(req.status) ? req.status : "pending" };
+      const entry = { id: `stream:${row.callId || seq}`, title: req.title.slice(0, TASK_TITLE_CHARS), status: taskIsStatus(req.status) ? req.status : "pending", ...(typeof req.assignee === "string" && req.assignee ? { assignee: req.assignee } : {}) };
       const result = taskResultText(req);
       if (result) entry.evidence = result;
       taskUpsert(map, entry, seq);
@@ -250,6 +251,7 @@ function taskFoldStreaming(map, row, req, seq) {
         id: prev?.id ?? req.id,
         title: (typeof req.title === "string" && req.title.trim() ? req.title : prev?.title ?? req.id).slice(0, TASK_TITLE_CHARS),
         status: taskIsStatus(req.status) ? req.status : prev?.status ?? "active",
+        ...(typeof req.assignee === "string" && req.assignee ? { assignee: req.assignee } : prev?.assignee ? { assignee: prev.assignee } : {}),
       };
       const result = taskResultText(req);
       if (result) entry.evidence = result;
@@ -258,11 +260,12 @@ function taskFoldStreaming(map, row, req, seq) {
     return;
   }
   if (name === "agent_team") {
-    for (const a of Array.isArray(req.agents) ? req.agents : []) {
-      if (!a || typeof a.task_id !== "string") continue;
-      const prev = map.get(a.task_id);
-      taskUpsert(map, { id: a.task_id, title: prev?.title ?? taskTitleFromText(a.task, a.task_id), status: "active" }, seq);
-    }
+    (Array.isArray(req.agents) ? req.agents : []).forEach((a, i) => {
+      if (!a) return;
+      const id = typeof a.task_id === "string" && a.task_id ? a.task_id : `stream:team:${row.callId || seq}:${i}`;
+      const prev = map.get(id);
+      taskUpsert(map, { id, title: prev?.title ?? taskTitleFromText(a.task, id), status: "active", ...(a.role ? { assignee: a.role } : {}) }, seq);
+    });
     return;
   }
   if (name === "agent_workflow" || name.startsWith("durable_workflow_")) {
@@ -270,7 +273,7 @@ function taskFoldStreaming(map, row, req, seq) {
       if (!st || typeof st.id !== "string") continue;
       const prev = map.get(st.id);
       if (prev && prev.status !== "pending") continue;
-      taskUpsert(map, { id: st.id, title: prev?.title ?? taskTitleFromText(st.task, st.id), status: "pending" }, seq);
+      taskUpsert(map, { id: st.id, title: prev?.title ?? taskTitleFromText(st.task, st.id), status: "pending", ...(st.role ? { assignee: st.role } : {}) }, seq);
     }
   }
 }
@@ -293,7 +296,7 @@ function deriveTaskSnapshot(m, i) {
       if (typeof t.title !== "string" || !t.title) continue;
       if (!taskIsStatus(t.status)) continue;
       const seq = Number.isFinite(t.seq) ? Math.floor(t.seq) : nextSeq;
-      const entry = { id: t.id, title: t.title.slice(0, TASK_TITLE_CHARS), status: t.status, seq };
+      const entry = { id: t.id, title: t.title.slice(0, TASK_TITLE_CHARS), status: t.status, seq, ...(typeof t.assignee === "string" && t.assignee ? { assignee: t.assignee.slice(0, 80) } : {}) };
       if (typeof t.evidence === "string" && t.evidence) entry.evidence = taskClipEvidence(t.evidence);
       map.set(t.id, entry);
       nextSeq = Math.max(nextSeq, seq + 1);
@@ -353,7 +356,8 @@ function taskRowHtml(task, resumeState) {
   const cls = taskResumeMark(resumeState) && task.status === "active"
     ? taskRowClass(task.status).replace(" tl-running", "")
     : taskRowClass(task.status);
-  return `<div class="${cls}" data-task-id="${esc(task.id)}" data-task-seq="${esc(task.seq)}" data-task-status="${esc(task.status)}"><span class="tl-task-status">${esc(taskStatusMark(task.status, resumeState))}</span><span class="tl-lbl">${esc(task.title)}</span>${ev}</div>`;
+  const owner = task.assignee ? `<span class="tl-task-assignee">@${esc(task.assignee)}</span>` : "";
+  return `<div class="${cls}" data-task-id="${esc(task.id)}" data-task-seq="${esc(task.seq)}" data-task-status="${esc(task.status)}"><span class="tl-task-status">${esc(taskStatusMark(task.status, resumeState))}</span><span class="tl-lbl">${esc(task.title)}</span>${owner}${ev}</div>`;
 }
 /** One-line live summary for the header: what is running now, else the
  *  latest result that streamed in — visible even when collapsed. */

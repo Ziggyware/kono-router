@@ -378,6 +378,12 @@ Deno.test("timeline edit rows: patch args without a server diff are an honest pr
   const html = api.timelineHtml(m, 0, { communicationLog: true, toolOutputChars: 4000 });
   assert(html.includes("Preview from request (result truncated)"), "preview honesty label");
   assert(stripTags(html).includes("Edit a.ts +1 −1 ×1"), "synthesised counts");
+  // A complete result must not be labelled truncated: result truncation and
+  // diff truncation are different facts.
+  const info = api.tlEditInfoForRow({ name: "fs_patch", ok: true, request: args, resultTruncated: false });
+  assert(info && info.note === "Preview from request" && info.truncated === false, JSON.stringify(info));
+  const server = api.tlEditInfoForRow({ name: "fs_patch", ok: true, request: args, resultTruncated: true, serverDiff: "--- a/a.ts\n+++ b/a.ts\n@@ -1 +1 @@\n-old\n+new\n", serverChanged: true });
+  assert(server && server.truncated === false, `complete server diff is not truncated: ${JSON.stringify(server)}`);
 });
 
 Deno.test("timeline diff: gutter present with real starts, omitted when truncated", async () => {
@@ -402,8 +408,9 @@ Deno.test("timeline diff: gutter present with real starts, omitted when truncate
   });
   const api2 = await loadApi({ messages: t.messages }, { communicationLog: true, toolOutputChars: 4000 });
   const html2 = api2.timelineHtml(t.m, 0, { communicationLog: true, toolOutputChars: 4000 });
-  assert(stripTags(html2).includes("Edit a.ts +1 −1 ×1 (truncated)"), "truncated stats suffix");
-  assert(!html2.includes("tl-gutter"), "truncated row omits gutter");
+  assert(stripTags(html2).includes("Edit a.ts +1 −1 ×1"), "complete server diff stats");
+  assert(!stripTags(html2).includes("(truncated)"), "result truncation does not label a complete diff truncated");
+  assert(html2.includes("tl-gutter"), "complete diff keeps gutter");
 });
 
 Deno.test("timeline diff: long context collapses into an expandable … N more lines button", async () => {
