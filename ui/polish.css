@@ -1419,9 +1419,9 @@ html[data-ui-theme] #thread .tl-task-blocked .tl-task-evidence {
    chrome, forced colors, touch, print, and scroll containment. Spacing
    stays within the cap, borders keep clear of text, surfaces use vars. */
 /* ui-fix7: visible focus ring on icon and toolbar buttons */
-.wsp-icon-btn:focus-visible, .icon-btn:focus-visible, .tl-row-btn:focus-visible, .tl-panel-btn:focus-visible { outline:2px solid var(--ui-accent, var(--acc)); outline-offset:2px; }
+.wsp-icon-btn:focus-visible, .icon-btn:focus-visible, .tl-row-btn:focus-visible, .tl-panel-btn:focus-visible { outline:1px solid var(--ui-accent, var(--acc)); outline-offset:2px; }
 /* ui-fix7: inset focus ring on composer and editor text fields */
-.composer textarea:focus-visible, .composer input:focus-visible, #wsp-ed textarea.wi-ed:focus-visible { outline:2px solid var(--ui-accent, var(--acc)); outline-offset:-2px; }
+.composer textarea:focus-visible, .composer input:focus-visible, #wsp-ed textarea.wi-ed:focus-visible { outline:1px solid var(--ui-accent, var(--acc)); outline-offset:-2px; }
 /* ui-fix7: composer clears the home-indicator safe area */
 .composer { padding-bottom:max(4px, env(safe-area-inset-bottom)); }
 /* ui-fix7: top bar clears side-notch safe areas */
@@ -1431,17 +1431,17 @@ html[data-ui-theme] #thread .tl-task-blocked .tl-task-evidence {
 /* ui-fix7: narrow workspace wraps bars instead of overflowing */
 @container (max-width:35rem) { .wsp-bar, .wsp-files-bar, .wsp-subbar { flex-wrap:wrap; gap:4px; max-width:100%; box-sizing:border-box; } }
 /* ui-fix7: selection tinted from the theme accent, text stays readable */
-.msg ::selection, #wsp-ed textarea.wi-ed::selection, .code-block ::selection { background:color-mix(in srgb, var(--ui-accent, var(--acc)) 38%, transparent); color:var(--ui-text, var(--fg)); }
+.msg ::selection, #wsp-ed textarea.wi-ed::selection, .code-block ::selection { background:var(--ui-raised, var(--acc)); color:var(--ui-text, var(--fg)); }
 /* ui-fix7: forced-colors mode keeps button borders visible */
 @media (forced-colors:active) { .wsp-icon-btn, .icon-btn, .btn { border:1px solid ButtonText; padding:2px 4px; forced-color-adjust:auto; } }
 /* ui-fix7: forced-colors mode marks the current tab and chat */
-@media (forced-colors:active) { .wsp-tabs [aria-selected="true"], .chat-rail-item.current { outline:2px solid Highlight; outline-offset:-2px; } }
+@media (forced-colors:active) { .wsp-tabs [aria-selected="true"], .chat-rail-item.current { outline:1px solid Highlight; outline-offset:-2px; } }
 /* ui-fix7: reduced motion also calms smooth scrolling in chat */
 @media (prefers-reduced-motion:reduce) { #thread, .msg, .code-block, .tl-panel { scroll-behavior:auto; transition:none; animation:none; } }
 /* ui-fix7: print drops interactive chrome entirely */
 @media print { .wsp-bar, .wsp-files-bar, .composer, .wi-statusbar, .chat-topbar { display:none !important; } }
 /* ui-fix7: print expands editor and code instead of clipping them */
-@media print { .wsp-ed, .code-block, .ide-report { max-height:none; overflow:visible; white-space:pre-wrap; overflow-wrap:anywhere; } }
+@media print { .code-block, .ide-report { max-height:none; overflow:visible; white-space:pre-wrap; overflow-wrap:anywhere; } }
 /* ui-fix7: chat title truncates instead of pushing top-bar actions */
 .chat-topbar-title { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 /* ui-fix7: file-bar children shrink and truncate in tight panes */
