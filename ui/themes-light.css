@@ -1,0 +1,205 @@
+/* ===== Light interface themes + rich chat colorization =====
+   Ten light design languages with quality system typefaces (no webfont
+   downloads). Each sets the full --ui-* palette and --th-* tokens
+   consumed by the ultra application layer in ui/cli.css.
+   The code editor subtree (.wsp-ed) is excluded everywhere below:
+   editor font/theme stay fully decoupled from interface themes. */
+:root:is([data-ui-theme="porcelain"],[data-ui-theme="constantia"],[data-ui-theme="candara"],[data-ui-theme="optima"],[data-ui-theme="franklin"],[data-ui-theme="century"],[data-ui-theme="lucida"],[data-ui-theme="arctic"],[data-ui-theme="sakura"],[data-ui-theme="ledger"]) {
+  color-scheme:light;
+  --th-mono:"Cascadia Code","Cascadia Mono",ui-monospace,"SF Mono",Consolas,monospace;
+  --th-features:"kern" 1,"liga" 1,"calt" 1;
+  --th-display-features:"kern" 1,"liga" 1;
+}
+/* Porcelain (light) */
+:root[data-ui-theme="porcelain"] {
+  --ui-bg:#eef1f6; --ui-surface:#f7f9fc; --ui-raised:#ffffff; --ui-text:#1d2735;
+  --ui-muted:#5d6b7d; --ui-border:#d3dbe6; --ui-accent:#2563c9; --ui-accent-text:#ffffff;
+  --th-accent2:#0e9bb5; --th-radius:8px; --th-radius-lg:12px; --th-bw:1px;
+  --th-font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --th-display:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;
+  --th-size:13px; --th-chat-size:14.5px; --th-lh:1.58; --th-ls:.002em;
+  --th-msg-pad:13px 18px; --th-msg-gap:13px; --th-msg-bar:3px;
+  --th-user-indent:7%; --th-asst-indent:2%; --th-chat-width:850px;
+  --th-control-h:36px; --th-row-h:22px; --th-weight-strong:600;
+  --th-shadow:0 16px 38px color-mix(in srgb,#1d2735 20%,transparent);
+  --th-shadow-sm:0 6px 18px color-mix(in srgb,#1d2735 14%,transparent);
+  --th-bg-image:radial-gradient(940px 520px at 84% -10%,color-mix(in srgb,var(--ui-accent) 15%,transparent),transparent 62%),radial-gradient(780px 480px at 4% 112%,color-mix(in srgb,var(--th-accent2) 12%,transparent),transparent 64%);
+  --th-panel-image:linear-gradient(180deg,color-mix(in srgb,#ffffff 55%,transparent),transparent 150px);
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 16%,transparent),color-mix(in srgb,var(--th-accent2) 10%,transparent),transparent 65%);
+  --th-features:"kern" 1,"liga" 1,"calt" 1,"tnum" 1;
+}
+/* Constantia (light) */
+:root[data-ui-theme="constantia"] {
+  --ui-bg:#f4efe4; --ui-surface:#faf6ec; --ui-raised:#fffdf6; --ui-text:#322b1e;
+  --ui-muted:#6f6452; --ui-border:#e0d5bd; --ui-accent:#8a5a1d; --ui-accent-text:#fff8ec;
+  --th-accent2:#5f7248; --th-radius:6px; --th-radius-lg:10px; --th-bw:1px;
+  --th-font:Constantia,"Palatino Linotype",Georgia,serif;
+  --th-display:Constantia,Georgia,serif;
+  --th-size:14px; --th-chat-size:16px; --th-lh:1.68; --th-ls:.002em;
+  --th-msg-pad:16px 22px; --th-msg-gap:17px; --th-msg-bar:3px;
+  --th-user-indent:8%; --th-asst-indent:2%; --th-chat-width:790px;
+  --th-control-h:38px; --th-row-h:24px; --th-weight-strong:700;
+  --th-shadow:0 16px 38px color-mix(in srgb,#322b1e 20%,transparent);
+  --th-shadow-sm:0 6px 18px color-mix(in srgb,#322b1e 14%,transparent);
+  --th-bg-image:radial-gradient(940px 520px at 84% -10%,color-mix(in srgb,var(--ui-accent) 15%,transparent),transparent 62%),radial-gradient(780px 480px at 4% 112%,color-mix(in srgb,var(--th-accent2) 12%,transparent),transparent 64%);
+  --th-panel-image:linear-gradient(180deg,color-mix(in srgb,#ffffff 55%,transparent),transparent 150px);
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 16%,transparent),color-mix(in srgb,var(--th-accent2) 10%,transparent),transparent 65%);
+  --th-features:"kern" 1,"liga" 1,"onum" 1; --th-label-transform:uppercase; --th-label-ls:.11em;
+}
+/* Candara Meadow (light) */
+:root[data-ui-theme="candara"] {
+  --ui-bg:#eef3ea; --ui-surface:#f7faf3; --ui-raised:#fdfff9; --ui-text:#26331f;
+  --ui-muted:#5a6950; --ui-border:#d2dec6; --ui-accent:#37702c; --ui-accent-text:#f4fff0;
+  --th-accent2:#c07f2a; --th-radius:12px; --th-radius-lg:18px; --th-bw:1px;
+  --th-font:Candara,Corbel,"Segoe UI",system-ui,sans-serif;
+  --th-display:Candara,Corbel,"Segoe UI",sans-serif;
+  --th-size:14px; --th-chat-size:15.5px; --th-lh:1.64; --th-ls:.002em;
+  --th-msg-pad:16px 21px; --th-msg-gap:16px; --th-msg-bar:0px;
+  --th-user-indent:10%; --th-asst-indent:2%; --th-chat-width:810px;
+  --th-control-h:39px; --th-row-h:24px; --th-weight-strong:700;
+  --th-shadow:0 16px 38px color-mix(in srgb,#26331f 20%,transparent);
+  --th-shadow-sm:0 6px 18px color-mix(in srgb,#26331f 14%,transparent);
+  --th-bg-image:radial-gradient(940px 520px at 84% -10%,color-mix(in srgb,var(--ui-accent) 15%,transparent),transparent 62%),radial-gradient(780px 480px at 4% 112%,color-mix(in srgb,var(--th-accent2) 12%,transparent),transparent 64%);
+  --th-panel-image:linear-gradient(180deg,color-mix(in srgb,#ffffff 55%,transparent),transparent 150px);
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 16%,transparent),color-mix(in srgb,var(--th-accent2) 10%,transparent),transparent 65%);
+  
+}
+/* Optima Coast (light) */
+:root[data-ui-theme="optima"] {
+  --ui-bg:#eaf2f2; --ui-surface:#f4f9f9; --ui-raised:#fbffff; --ui-text:#1f3336;
+  --ui-muted:#526a6e; --ui-border:#c9dcdd; --ui-accent:#0f766e; --ui-accent-text:#f0fffd;
+  --th-accent2:#2563c9; --th-radius:10px; --th-radius-lg:16px; --th-bw:1px;
+  --th-font:Optima,"Gill Sans","Gill Sans MT","Segoe UI",sans-serif;
+  --th-display:Optima,"Gill Sans","Segoe UI",sans-serif;
+  --th-size:13.5px; --th-chat-size:15px; --th-lh:1.62; --th-ls:.002em;
+  --th-msg-pad:15px 20px; --th-msg-gap:15px; --th-msg-bar:3px;
+  --th-user-indent:8%; --th-asst-indent:2%; --th-chat-width:820px;
+  --th-control-h:38px; --th-row-h:23px; --th-weight-strong:600;
+  --th-shadow:0 16px 38px color-mix(in srgb,#1f3336 20%,transparent);
+  --th-shadow-sm:0 6px 18px color-mix(in srgb,#1f3336 14%,transparent);
+  --th-bg-image:radial-gradient(940px 520px at 84% -10%,color-mix(in srgb,var(--ui-accent) 15%,transparent),transparent 62%),radial-gradient(780px 480px at 4% 112%,color-mix(in srgb,var(--th-accent2) 12%,transparent),transparent 64%);
+  --th-panel-image:linear-gradient(180deg,color-mix(in srgb,#ffffff 55%,transparent),transparent 150px);
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 16%,transparent),color-mix(in srgb,var(--th-accent2) 10%,transparent),transparent 65%);
+  --th-label-transform:uppercase; --th-label-ls:.08em;
+}
+/* Franklin Press (light) */
+:root[data-ui-theme="franklin"] {
+  --ui-bg:#f2f0ea; --ui-surface:#faf8f2; --ui-raised:#fffefa; --ui-text:#26241f;
+  --ui-muted:#6e6a5e; --ui-border:#ddd6c6; --ui-accent:#b3372c; --ui-accent-text:#fff5f2;
+  --th-accent2:#2456a6; --th-radius:3px; --th-radius-lg:5px; --th-bw:1px;
+  --th-font:"Franklin Gothic Medium","Franklin Gothic","Arial Narrow",Arial,sans-serif;
+  --th-display:"Franklin Gothic Medium","Arial Narrow",Arial,sans-serif;
+  --th-size:13.5px; --th-chat-size:15px; --th-lh:1.56; --th-ls:.002em;
+  --th-msg-pad:13px 18px; --th-msg-gap:12px; --th-msg-bar:5px;
+  --th-user-indent:6%; --th-asst-indent:2%; --th-chat-width:880px;
+  --th-control-h:36px; --th-row-h:21px; --th-weight-strong:700;
+  --th-shadow:0 16px 38px color-mix(in srgb,#26241f 20%,transparent);
+  --th-shadow-sm:0 6px 18px color-mix(in srgb,#26241f 14%,transparent);
+  --th-bg-image:radial-gradient(940px 520px at 84% -10%,color-mix(in srgb,var(--ui-accent) 15%,transparent),transparent 62%),radial-gradient(780px 480px at 4% 112%,color-mix(in srgb,var(--th-accent2) 12%,transparent),transparent 64%);
+  --th-panel-image:linear-gradient(180deg,color-mix(in srgb,#ffffff 55%,transparent),transparent 150px);
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 16%,transparent),color-mix(in srgb,var(--th-accent2) 10%,transparent),transparent 65%);
+  --th-label-transform:uppercase; --th-label-ls:.06em; --th-shadow:4px 4px 0 rgba(38,36,31,.18); --th-shadow-sm:2px 2px 0 rgba(38,36,31,.15);
+}
+/* Century Sky (light) */
+:root[data-ui-theme="century"] {
+  --ui-bg:#eaf0fa; --ui-surface:#f5f8fd; --ui-raised:#fcfeff; --ui-text:#22304a;
+  --ui-muted:#566784; --ui-border:#ccd9ec; --ui-accent:#3b5bdb; --ui-accent-text:#f2f6ff;
+  --th-accent2:#e8590c; --th-radius:14px; --th-radius-lg:20px; --th-bw:1px;
+  --th-font:"Century Gothic",Futura,"Avenir Next","Segoe UI",sans-serif;
+  --th-display:"Century Gothic",Futura,"Avenir Next",sans-serif;
+  --th-size:13.5px; --th-chat-size:15px; --th-lh:1.62; --th-ls:.002em;
+  --th-msg-pad:16px 21px; --th-msg-gap:16px; --th-msg-bar:0px;
+  --th-user-indent:11%; --th-asst-indent:2%; --th-chat-width:810px;
+  --th-control-h:40px; --th-row-h:25px; --th-weight-strong:700;
+  --th-shadow:0 16px 38px color-mix(in srgb,#22304a 20%,transparent);
+  --th-shadow-sm:0 6px 18px color-mix(in srgb,#22304a 14%,transparent);
+  --th-bg-image:radial-gradient(940px 520px at 84% -10%,color-mix(in srgb,var(--ui-accent) 15%,transparent),transparent 62%),radial-gradient(780px 480px at 4% 112%,color-mix(in srgb,var(--th-accent2) 12%,transparent),transparent 64%);
+  --th-panel-image:linear-gradient(180deg,color-mix(in srgb,#ffffff 55%,transparent),transparent 150px);
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 16%,transparent),color-mix(in srgb,var(--th-accent2) 10%,transparent),transparent 65%);
+  
+}
+/* Lucida Mist (light) */
+:root[data-ui-theme="lucida"] {
+  --ui-bg:#eef0f3; --ui-surface:#f7f8fa; --ui-raised:#ffffff; --ui-text:#2a2f36;
+  --ui-muted:#5d6571; --ui-border:#d6dae0; --ui-accent:#5b5bd6; --ui-accent-text:#f4f4ff;
+  --th-accent2:#0e9bb5; --th-radius:9px; --th-radius-lg:13px; --th-bw:1px;
+  --th-font:"Lucida Grande","Lucida Sans Unicode","Segoe UI",system-ui,sans-serif;
+  --th-display:"Lucida Grande","Segoe UI",system-ui,sans-serif;
+  --th-size:13px; --th-chat-size:14.5px; --th-lh:1.6; --th-ls:.002em;
+  --th-msg-pad:14px 19px; --th-msg-gap:14px; --th-msg-bar:3px;
+  --th-user-indent:8%; --th-asst-indent:2%; --th-chat-width:840px;
+  --th-control-h:37px; --th-row-h:23px; --th-weight-strong:700;
+  --th-shadow:0 16px 38px color-mix(in srgb,#2a2f36 20%,transparent);
+  --th-shadow-sm:0 6px 18px color-mix(in srgb,#2a2f36 14%,transparent);
+  --th-bg-image:radial-gradient(940px 520px at 84% -10%,color-mix(in srgb,var(--ui-accent) 15%,transparent),transparent 62%),radial-gradient(780px 480px at 4% 112%,color-mix(in srgb,var(--th-accent2) 12%,transparent),transparent 64%);
+  --th-panel-image:linear-gradient(180deg,color-mix(in srgb,#ffffff 55%,transparent),transparent 150px);
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 16%,transparent),color-mix(in srgb,var(--th-accent2) 10%,transparent),transparent 65%);
+  
+}
+/* Arctic Helvetica (light) */
+:root[data-ui-theme="arctic"] {
+  --ui-bg:#e9eef2; --ui-surface:#f4f7f9; --ui-raised:#fcfdfe; --ui-text:#1c2b33;
+  --ui-muted:#50646f; --ui-border:#cbd8e0; --ui-accent:#076b8c; --ui-accent-text:#f0fbff;
+  --th-accent2:#5f6caf; --th-radius:4px; --th-radius-lg:6px; --th-bw:1px;
+  --th-font:"Helvetica Neue",Helvetica,Inter,"Segoe UI",Arial,sans-serif;
+  --th-display:"Helvetica Neue",Helvetica,Inter,Arial,sans-serif;
+  --th-size:13px; --th-chat-size:14.5px; --th-lh:1.58; --th-ls:.002em;
+  --th-msg-pad:12px 17px; --th-msg-gap:12px; --th-msg-bar:3px;
+  --th-user-indent:6%; --th-asst-indent:2%; --th-chat-width:870px;
+  --th-control-h:35px; --th-row-h:21px; --th-weight-strong:600;
+  --th-shadow:0 16px 38px color-mix(in srgb,#1c2b33 20%,transparent);
+  --th-shadow-sm:0 6px 18px color-mix(in srgb,#1c2b33 14%,transparent);
+  --th-bg-image:radial-gradient(940px 520px at 84% -10%,color-mix(in srgb,var(--ui-accent) 15%,transparent),transparent 62%),radial-gradient(780px 480px at 4% 112%,color-mix(in srgb,var(--th-accent2) 12%,transparent),transparent 64%);
+  --th-panel-image:linear-gradient(180deg,color-mix(in srgb,#ffffff 55%,transparent),transparent 150px);
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 16%,transparent),color-mix(in srgb,var(--th-accent2) 10%,transparent),transparent 65%);
+  --th-features:"kern" 1,"liga" 1,"tnum" 1; --th-label-transform:uppercase; --th-label-ls:.09em;
+}
+/* Sakura Soft (light) */
+:root[data-ui-theme="sakura"] {
+  --ui-bg:#f9eef2; --ui-surface:#fdf6f8; --ui-raised:#fffbfc; --ui-text:#3a2530;
+  --ui-muted:#775a68; --ui-border:#ecd2dc; --ui-accent:#c2255c; --ui-accent-text:#fff5f8;
+  --th-accent2:#7048c9; --th-radius:16px; --th-radius-lg:24px; --th-bw:1px;
+  --th-font:ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,sans-serif;
+  --th-display:ui-rounded,"SF Pro Rounded","Segoe UI",sans-serif;
+  --th-size:13.5px; --th-chat-size:15px; --th-lh:1.62; --th-ls:.002em;
+  --th-msg-pad:16px 21px; --th-msg-gap:16px; --th-msg-bar:0px;
+  --th-user-indent:11%; --th-asst-indent:2%; --th-chat-width:810px;
+  --th-control-h:40px; --th-row-h:25px; --th-weight-strong:700;
+  --th-shadow:0 16px 38px color-mix(in srgb,#3a2530 20%,transparent);
+  --th-shadow-sm:0 6px 18px color-mix(in srgb,#3a2530 14%,transparent);
+  --th-bg-image:radial-gradient(940px 520px at 84% -10%,color-mix(in srgb,var(--ui-accent) 15%,transparent),transparent 62%),radial-gradient(780px 480px at 4% 112%,color-mix(in srgb,var(--th-accent2) 12%,transparent),transparent 64%);
+  --th-panel-image:linear-gradient(180deg,color-mix(in srgb,#ffffff 55%,transparent),transparent 150px);
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 16%,transparent),color-mix(in srgb,var(--th-accent2) 10%,transparent),transparent 65%);
+  --th-blur:10px; --th-panel-alpha:90%;
+}
+/* Ledger Ink (light) */
+:root[data-ui-theme="ledger"] {
+  --ui-bg:#f1efe8; --ui-surface:#f9f7f0; --ui-raised:#fffef9; --ui-text:#22241f;
+  --ui-muted:#67695e; --ui-border:#d8d2c0; --ui-accent:#1f5c46; --ui-accent-text:#f2fff8;
+  --th-accent2:#9a3412; --th-radius:2px; --th-radius-lg:3px; --th-bw:1px;
+  --th-font:Georgia,"Times New Roman",serif;
+  --th-display:Georgia,"Times New Roman",serif;
+  --th-size:14px; --th-chat-size:15.5px; --th-lh:1.66; --th-ls:.002em;
+  --th-msg-pad:15px 21px; --th-msg-gap:15px; --th-msg-bar:4px;
+  --th-user-indent:7%; --th-asst-indent:2%; --th-chat-width:800px;
+  --th-control-h:38px; --th-row-h:23px; --th-weight-strong:700;
+  --th-shadow:0 16px 38px color-mix(in srgb,#22241f 20%,transparent);
+  --th-shadow-sm:0 6px 18px color-mix(in srgb,#22241f 14%,transparent);
+  --th-bg-image:radial-gradient(940px 520px at 84% -10%,color-mix(in srgb,var(--ui-accent) 15%,transparent),transparent 62%),radial-gradient(780px 480px at 4% 112%,color-mix(in srgb,var(--th-accent2) 12%,transparent),transparent 64%);
+  --th-panel-image:linear-gradient(180deg,color-mix(in srgb,#ffffff 55%,transparent),transparent 150px);
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 16%,transparent),color-mix(in srgb,var(--th-accent2) 10%,transparent),transparent 65%);
+  --th-features:"kern" 1,"liga" 1,"onum" 1; --th-label-transform:uppercase; --th-label-ls:.12em;
+}
+
+html:is([data-ui-theme="porcelain"],[data-ui-theme="constantia"],[data-ui-theme="candara"],[data-ui-theme="optima"],[data-ui-theme="franklin"],[data-ui-theme="century"],[data-ui-theme="lucida"],[data-ui-theme="arctic"],[data-ui-theme="sakura"],[data-ui-theme="ledger"]) body {
+  font-feature-settings:var(--th-features);
+  font-optical-sizing:auto; text-rendering:optimizeLegibility;
+  -webkit-font-smoothing:antialiased;
+}
+html:is([data-ui-theme="porcelain"],[data-ui-theme="constantia"],[data-ui-theme="candara"],[data-ui-theme="optima"],[data-ui-theme="franklin"],[data-ui-theme="century"],[data-ui-theme="lucida"],[data-ui-theme="arctic"],[data-ui-theme="sakura"],[data-ui-theme="ledger"]) :is(h1,h2,h3,.view-heading h1,.settings-title h2,.setgroup-h,.wsp-brand) {
+  font-feature-settings:var(--th-display-features); font-optical-sizing:auto;
+}
+html:is([data-ui-theme="porcelain"],[data-ui-theme="constantia"],[data-ui-theme="candara"],[data-ui-theme="optima"],[data-ui-theme="franklin"],[data-ui-theme="century"],[data-ui-theme="lucida"],[data-ui-theme="arctic"],[data-ui-theme="sakura"],[data-ui-theme="ledger"]) :is(code,pre):not(.wsp-ed *) {
+  font-family:var(--th-mono) !important;
+  font-feature-settings:"kern" 1,"liga" 1,"calt" 1,"tnum" 1;
+}

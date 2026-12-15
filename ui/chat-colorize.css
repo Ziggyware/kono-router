@@ -1,0 +1,93 @@
+/* ===== Rich chat colorization (all interface themes) =====
+   Every hue derives from the active theme's accent / accent2 / text /
+   surface via color-mix, plus fixed semantic hues mixed toward the
+   theme surface — so dark and light themes stay coherent and readable.
+   Scoped to #thread; the editor (.wsp-ed) is never touched. */
+:root[data-ui-theme] {
+  --chat-h1:color-mix(in srgb,var(--ui-accent) 72%,var(--ui-text));
+  --chat-h2:color-mix(in srgb,var(--th-accent2,var(--ui-accent)) 68%,var(--ui-text));
+  --chat-h3:color-mix(in srgb,var(--ui-accent) 52%,var(--ui-text));
+  --chat-h4:color-mix(in srgb,var(--ui-muted) 78%,var(--ui-text));
+  --chat-link:color-mix(in srgb,var(--ui-accent) 78%,var(--ui-text));
+  --chat-link-visited:color-mix(in srgb,var(--th-accent2,var(--ui-accent)) 72%,var(--ui-text));
+  --chat-marker:color-mix(in srgb,var(--ui-accent) 82%,var(--ui-text));
+  --chat-marker2:color-mix(in srgb,var(--th-accent2,var(--ui-accent)) 82%,var(--ui-text));
+  --chat-row-alt:color-mix(in srgb,var(--ui-accent) 7%,var(--ui-surface));
+  --chat-row-hover:color-mix(in srgb,var(--ui-accent) 15%,var(--ui-surface));
+  --chat-tok-key:color-mix(in srgb,var(--ui-accent) 76%,var(--ui-text));
+  --chat-tok-str:color-mix(in srgb,var(--chat-ok) 72%,var(--ui-text));
+  --chat-tok-num:color-mix(in srgb,var(--chat-warn) 78%,var(--ui-text));
+  --chat-tok-fn:color-mix(in srgb,var(--th-accent2,var(--ui-accent)) 76%,var(--ui-text));
+  --chat-tok-type:color-mix(in srgb,var(--th-accent2,var(--ui-accent)) 55%,var(--ui-accent));
+  --chat-tok-attr:color-mix(in srgb,var(--chat-warn) 55%,var(--ui-accent));
+  --chat-tok-comment:var(--ui-muted);
+  --chat-add-bg:color-mix(in srgb,var(--chat-ok) 22%,var(--ui-surface));
+  --chat-del-bg:color-mix(in srgb,var(--chat-err) 22%,var(--ui-surface));
+  --chat-hunk-bg:color-mix(in srgb,var(--ui-accent) 20%,var(--ui-surface));
+}
+/* Headings: level-coded hues, ruled h1/h2 */
+html[data-ui-theme] #thread .msg .md h1 { color:var(--chat-h1) !important; border-bottom:2px solid color-mix(in srgb,var(--ui-accent) 55%,transparent) !important; padding-bottom:.18em; }
+html[data-ui-theme] #thread .msg .md h2 { color:var(--chat-h2) !important; border-bottom:1px solid color-mix(in srgb,var(--th-accent2,var(--ui-accent)) 45%,transparent) !important; padding-bottom:.14em; }
+html[data-ui-theme] #thread .msg .md h3 { color:var(--chat-h3) !important; }
+html[data-ui-theme] #thread .msg .md :is(h4,h5,h6) { color:var(--chat-h4) !important; text-transform:uppercase; letter-spacing:.07em; }
+/* Emphasis + links */
+html[data-ui-theme] #thread .msg .md strong { color:color-mix(in srgb,var(--ui-accent) 30%,var(--ui-text)) !important; }
+html[data-ui-theme] #thread .msg .md em { color:color-mix(in srgb,var(--th-accent2,var(--ui-accent)) 26%,var(--ui-text)) !important; }
+html[data-ui-theme] #thread .msg .md a { color:var(--chat-link) !important; text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:2px; text-decoration-color:color-mix(in srgb,var(--ui-accent) 55%,transparent); }
+html[data-ui-theme] #thread .msg .md a:visited { color:var(--chat-link-visited) !important; }
+html[data-ui-theme] #thread .msg .md a:hover { background-color:color-mix(in srgb,var(--ui-accent) 18%,transparent) !important; text-decoration-thickness:2px; }
+html[data-ui-theme] #thread .msg .md mark { background-color:color-mix(in srgb,var(--chat-warn) 38%,var(--ui-surface)) !important; color:var(--ui-text) !important; padding:0 3px; }
+html[data-ui-theme] #thread .msg .md kbd { background-color:var(--ui-raised) !important; color:var(--chat-h1) !important; border:1px solid var(--chat-code-border) !important; border-bottom-width:2px !important; padding:0 5px; font-family:var(--th-mono,monospace); }
+/* Lists: depth-coded markers, themed task checkboxes */
+html[data-ui-theme] #thread .msg .md li::marker { color:var(--chat-marker) !important; font-weight:700; }
+html[data-ui-theme] #thread .msg .md li li::marker { color:var(--chat-marker2) !important; }
+html[data-ui-theme] #thread .msg .md li li li::marker { color:var(--ui-muted) !important; }
+html[data-ui-theme] #thread .msg .md input[type="checkbox"] { accent-color:var(--ui-accent); }
+html[data-ui-theme] #thread .msg .md dt { color:var(--chat-h3) !important; font-weight:700; }
+html[data-ui-theme] #thread .msg .md dd { border-left:2px solid color-mix(in srgb,var(--th-accent2,var(--ui-accent)) 40%,transparent); padding-left:10px; }
+/* Tables: gradient header, zebra rows, hover */
+html[data-ui-theme] #thread .msg .md th {
+  background:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 34%,var(--ui-surface)),color-mix(in srgb,var(--th-accent2,var(--ui-accent)) 30%,var(--ui-surface))) !important;
+  color:var(--ui-text) !important; border:1px solid var(--chat-asst-border) !important;
+}
+html[data-ui-theme] #thread .msg .md tbody tr:nth-child(even) td { background-color:var(--chat-row-alt) !important; }
+html[data-ui-theme] #thread .msg .md tbody tr:hover td { background-color:var(--chat-row-hover) !important; }
+html[data-ui-theme] #thread .msg .md td { border:1px solid var(--chat-asst-border) !important; }
+/* Code tokens (highlight.js classes in chat code blocks) */
+html[data-ui-theme] #thread .msg pre .hljs-keyword, html[data-ui-theme] #thread .msg pre .hljs-selector-tag,
+html[data-ui-theme] #thread .msg pre .hljs-built_in, html[data-ui-theme] #thread .msg pre .hljs-doctag { color:var(--chat-tok-key) !important; font-weight:600; }
+html[data-ui-theme] #thread .msg pre .hljs-string, html[data-ui-theme] #thread .msg pre .hljs-regexp,
+html[data-ui-theme] #thread .msg pre .hljs-addition { color:var(--chat-tok-str) !important; }
+html[data-ui-theme] #thread .msg pre .hljs-number, html[data-ui-theme] #thread .msg pre .hljs-literal,
+html[data-ui-theme] #thread .msg pre .hljs-symbol { color:var(--chat-tok-num) !important; }
+html[data-ui-theme] #thread .msg pre .hljs-title, html[data-ui-theme] #thread .msg pre .hljs-title\.function_,
+html[data-ui-theme] #thread .msg pre .hljs-section, html[data-ui-theme] #thread .msg pre .hljs-name { color:var(--chat-tok-fn) !important; }
+html[data-ui-theme] #thread .msg pre .hljs-type, html[data-ui-theme] #thread .msg pre .hljs-class,
+html[data-ui-theme] #thread .msg pre .hljs-title\.class_ { color:var(--chat-tok-type) !important; }
+html[data-ui-theme] #thread .msg pre .hljs-attr, html[data-ui-theme] #thread .msg pre .hljs-attribute,
+html[data-ui-theme] #thread .msg pre .hljs-variable, html[data-ui-theme] #thread .msg pre .hljs-template-variable { color:var(--chat-tok-attr) !important; }
+html[data-ui-theme] #thread .msg pre .hljs-comment, html[data-ui-theme] #thread .msg pre .hljs-quote { color:var(--chat-tok-comment) !important; font-style:italic; }
+html[data-ui-theme] #thread .msg pre .hljs-meta, html[data-ui-theme] #thread .msg pre .hljs-operator,
+html[data-ui-theme] #thread .msg pre .hljs-punctuation { color:var(--ui-muted) !important; }
+html[data-ui-theme] #thread .msg pre .hljs-deletion { color:var(--chat-err-text) !important; background-color:var(--chat-del-bg) !important; }
+html[data-ui-theme] #thread .msg pre .hljs-emphasis { font-style:italic; }
+html[data-ui-theme] #thread .msg pre .hljs-strong { font-weight:700; color:var(--chat-h1) !important; }
+/* Status pills + task states */
+html[data-ui-theme] #thread :is(.tl-ok,.tl-op-ok) { background-color:var(--chat-ok-bg) !important; color:var(--chat-ok-text) !important; padding:0 5px; }
+html[data-ui-theme] #thread :is(.tl-bad,.tl-op-bad) { background-color:var(--chat-err-bg) !important; color:var(--chat-err-text) !important; padding:0 5px; }
+html[data-ui-theme] #thread :is(.tl-running,.tl-op-warn,.tl-partial,.tl-blocked) { background-color:var(--chat-warn-bg) !important; color:var(--chat-warn-text) !important; padding:0 5px; }
+html[data-ui-theme] #thread .tl-op-info { background-color:color-mix(in srgb,var(--ui-accent) 18%,var(--ui-surface)) !important; color:var(--chat-link) !important; padding:0 5px; }
+html[data-ui-theme] #thread .tl-task-done { background-color:var(--chat-ok-bg) !important; }
+html[data-ui-theme] #thread .tl-task-blocked { background-color:var(--chat-warn-bg) !important; }
+/* Diffs */
+html[data-ui-theme] #thread .diff-add { background-color:var(--chat-add-bg) !important; color:color-mix(in srgb,var(--chat-ok) 45%,var(--ui-text)) !important; }
+html[data-ui-theme] #thread .diff-del { background-color:var(--chat-del-bg) !important; color:color-mix(in srgb,var(--chat-err) 45%,var(--ui-text)) !important; }
+html[data-ui-theme] #thread .diff-hunk { background-color:var(--chat-hunk-bg) !important; color:var(--chat-h1) !important; font-weight:600; }
+html[data-ui-theme] #thread .diff-meta { color:var(--ui-muted) !important; font-style:italic; }
+html[data-ui-theme] #thread .diff-ctx { color:color-mix(in srgb,var(--ui-muted) 55%,var(--ui-text)) !important; }
+html[data-ui-theme] #thread .tl-diff-bar { background:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 26%,var(--ui-surface)),color-mix(in srgb,var(--th-accent2,var(--ui-accent)) 22%,var(--ui-surface))) !important; color:var(--ui-text) !important; }
+/* Quote / rule / details */
+html[data-ui-theme] #thread .msg .md blockquote { border-left:3px solid var(--th-accent2,var(--ui-accent)) !important; background-color:color-mix(in srgb,var(--th-accent2,var(--ui-accent)) 11%,var(--ui-bg)) !important; }
+html[data-ui-theme] #thread .msg .md hr { border:0 !important; height:2px; background:linear-gradient(90deg,transparent,var(--ui-accent),var(--th-accent2,var(--ui-accent)),transparent) !important; }
+html[data-ui-theme] #thread .msg details > summary { color:var(--chat-h3) !important; cursor:pointer; }
+html[data-ui-theme] #thread .msg details > summary::marker { color:var(--chat-marker) !important; }
