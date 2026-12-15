@@ -200,3 +200,6 @@ body { background:#0a1120 !important; font-family:system-ui,sans-serif !importan
 #thread .msg::before { content:none !important; }
 .message-copy { display:inline-block !important; opacity:1 !important; background:none; border:0; }
 .message-copy svg { width:14px; height:14px; }
+textarea, input, select, button { background:#0d1526 !important; color:#e6edf3 !important; border:1px solid #1e3a5f !important; }
+#csend { background:#22c55e !important; color:#052e16 !important; }
+.composer { position:sticky; bottom:0; }
