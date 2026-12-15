@@ -1,0 +1,197 @@
+/* ===== Typography interface themes =====
+   Eight interface themes built around better typefaces. Every stack is
+   system-available (Windows first, then macOS/iOS/Android fallbacks) —
+   no webfont downloads, no external fetch. Each theme sets the full
+   --ui-* palette plus the --th-* design-language tokens consumed by
+   the ultra theme application layer in ui/cli.css, and adds
+   --th-features / --th-display-features for OpenType behaviour
+   (kerning, ligatures, tabular figures) tuned to its typeface.
+   The code editor subtree (.wsp-ed) is excluded everywhere: editor
+   font and editor theme stay fully decoupled. */
+
+/* Shared quality mono for interface code/meta in these themes. */
+:root:is([data-ui-theme="fluent"],[data-ui-theme="atelier"],[data-ui-theme="grotesk"],
+  [data-ui-theme="humanist"],[data-ui-theme="palatino"],[data-ui-theme="cascadia"],
+  [data-ui-theme="rounded"],[data-ui-theme="bahnschrift"]) {
+  --th-mono:"Cascadia Code","Cascadia Mono",ui-monospace,"SF Mono",Consolas,monospace;
+  --th-features:"kern" 1,"liga" 1,"calt" 1;
+  --th-display-features:"kern" 1,"liga" 1;
+}
+
+/* Fluent — Cascade: Segoe UI Variable optical sizes, calm slate-blue,
+   8px geometry, tabular figures for data-dense chrome. */
+:root[data-ui-theme="fluent"] {
+  --ui-bg:#141a24; --ui-surface:#1b2331; --ui-raised:#232f42; --ui-text:#eef3fa;
+  --ui-muted:#9fb0c6; --ui-border:#2e3d55; --ui-accent:#5aa9e6; --ui-accent-text:#08131f;
+  --th-accent2:#7dd3c8; --th-radius:8px; --th-radius-lg:12px; --th-bw:1px;
+  --th-font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",sans-serif;
+  --th-display:"Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,sans-serif;
+  --th-size:13px; --th-chat-size:14.5px; --th-lh:1.58; --th-ls:0;
+  --th-features:"kern" 1,"liga" 1,"calt" 1,"tnum" 1;
+  --th-msg-pad:13px 18px; --th-msg-gap:13px; --th-msg-bar:3px;
+  --th-user-indent:7%; --th-chat-width:850px;
+  --th-control-h:36px; --th-row-h:22px; --th-weight-strong:600;
+  --th-shadow:0 14px 36px rgba(3,8,18,.5); --th-shadow-sm:0 5px 16px rgba(3,8,18,.4);
+  --th-bg-image:radial-gradient(980px 520px at 78% -12%,color-mix(in srgb,var(--ui-accent) 18%,transparent),transparent 62%),radial-gradient(760px 460px at 6% 108%,color-mix(in srgb,var(--th-accent2) 12%,transparent),transparent 64%);
+  --th-panel-image:linear-gradient(180deg,color-mix(in srgb,#ffffff 4%,transparent),transparent 130px);
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 18%,transparent),transparent 58%);
+}
+/* Atelier — Charter Serif: book serif body (Charter/Sitka/Cambria),
+   warm ivory light theme, old-style figures in prose, generous leading. */
+:root[data-ui-theme="atelier"] {
+  --ui-bg:#f3efe6; --ui-surface:#faf7ef; --ui-raised:#fffdf7; --ui-text:#2e2a22;
+  --ui-muted:#7a7261; --ui-border:#ddd3bd; --ui-accent:#8a5a2b; --ui-accent-text:#fff8ec;
+  --th-accent2:#5d7247; --th-radius:6px; --th-radius-lg:10px; --th-bw:1px;
+  --th-font:Charter,"Bitstream Charter","Sitka Text",Cambria,Georgia,serif;
+  --th-display:"Sitka Display",Charter,Cambria,Georgia,serif;
+  --th-size:14px; --th-chat-size:16px; --th-lh:1.68; --th-ls:.001em;
+  --th-features:"kern" 1,"liga" 1,"onum" 1;
+  --th-msg-pad:16px 22px; --th-msg-gap:17px; --th-msg-bar:3px;
+  --th-user-indent:8%; --th-chat-width:790px;
+  --th-control-h:38px; --th-row-h:24px; --th-weight-strong:700;
+  --th-label-transform:uppercase; --th-label-ls:.11em;
+  --th-shadow:0 16px 38px rgba(84,64,32,.2); --th-shadow-sm:0 6px 18px rgba(84,64,32,.15);
+  --th-bg-image:radial-gradient(920px 520px at 84% -10%,color-mix(in srgb,var(--ui-accent) 14%,transparent),transparent 62%),repeating-linear-gradient(0deg,transparent 0 31px,color-mix(in srgb,var(--ui-border) 34%,transparent) 31px 32px);
+  --th-panel-image:linear-gradient(180deg,color-mix(in srgb,#ffffff 55%,transparent),transparent 150px);
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 16%,transparent),transparent 60%);
+}
+/* Grotesk — Avenir: geometric humanist sans, charcoal + lime,
+   tight display tracking, crisp 10px geometry. */
+:root[data-ui-theme="grotesk"] {
+  --ui-bg:#16181a; --ui-surface:#1e2124; --ui-raised:#282c30; --ui-text:#f0f2ee;
+  --ui-muted:#a4aba2; --ui-border:#363c40; --ui-accent:#b6d94e; --ui-accent-text:#1c2408;
+  --th-accent2:#6fc3df; --th-radius:10px; --th-radius-lg:14px; --th-bw:1px;
+  --th-font:"Avenir Next",Avenir,"Segoe UI",system-ui,-apple-system,sans-serif;
+  --th-display:"Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;
+  --th-size:13.5px; --th-chat-size:15px; --th-lh:1.6; --th-ls:.004em;
+  --th-display-features:"kern" 1,"liga" 1,"ss01" 1;
+  --th-msg-pad:15px 20px; --th-msg-gap:15px; --th-msg-bar:0px;
+  --th-user-indent:9%; --th-asst-indent:2%; --th-chat-width:820px;
+  --th-control-h:38px; --th-row-h:23px; --th-weight-strong:600;
+  --th-shadow:0 16px 40px rgba(0,0,0,.5); --th-shadow-sm:0 6px 18px rgba(0,0,0,.42);
+  --th-bg-image:radial-gradient(940px 520px at 12% -12%,color-mix(in srgb,var(--ui-accent) 15%,transparent),transparent 62%),radial-gradient(800px 480px at 96% 110%,color-mix(in srgb,var(--th-accent2) 12%,transparent),transparent 64%);
+  --th-panel-image:linear-gradient(160deg,color-mix(in srgb,#ffffff 5%,transparent),transparent 50%);
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 18%,transparent),transparent 56%);
+}
+/* Humanist — Corbel: warm humanist sans (Corbel/Candara), soft
+   rounded geometry, stone + teal, relaxed leading. */
+:root[data-ui-theme="humanist"] {
+  --ui-bg:#1b1d1a; --ui-surface:#242722; --ui-raised:#2f332d; --ui-text:#f2f0e8;
+  --ui-muted:#b0aa9c; --ui-border:#41463d; --ui-accent:#5ec2b8; --ui-accent-text:#07211e;
+  --th-accent2:#e0b56a; --th-radius:12px; --th-radius-lg:18px; --th-bw:1px;
+  --th-font:Corbel,Candara,"Segoe UI",system-ui,-apple-system,sans-serif;
+  --th-display:Corbel,Candara,"Segoe UI",system-ui,sans-serif;
+  --th-size:14px; --th-chat-size:15.5px; --th-lh:1.64; --th-ls:.003em;
+  --th-msg-pad:16px 21px; --th-msg-gap:16px; --th-msg-bar:0px;
+  --th-user-indent:10%; --th-asst-indent:2%; --th-chat-width:810px;
+  --th-control-h:39px; --th-row-h:24px; --th-weight-strong:700;
+  --th-shadow:0 18px 42px rgba(6,10,6,.52); --th-shadow-sm:0 7px 20px rgba(6,10,6,.42);
+  --th-bg-image:radial-gradient(900px 540px at 88% -10%,color-mix(in srgb,var(--ui-accent) 17%,transparent),transparent 62%),radial-gradient(760px 500px at 4% 112%,color-mix(in srgb,var(--th-accent2) 13%,transparent),transparent 64%);
+  --th-panel-image:linear-gradient(180deg,color-mix(in srgb,var(--th-accent2) 6%,transparent),transparent 150px);
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 20%,transparent),transparent 60%);
+}
+/* Palatino — Book: calligraphic serif, cream + plum light theme,
+   wide measure, small-caps-feel labels via tracked uppercase. */
+:root[data-ui-theme="palatino"] {
+  --ui-bg:#f5f0e8; --ui-surface:#fbf7ef; --ui-raised:#fffdf8; --ui-text:#33272e;
+  --ui-muted:#85707c; --ui-border:#e0d2c8; --ui-accent:#7d3c5e; --ui-accent-text:#fdf2f7;
+  --th-accent2:#a8742c; --th-radius:8px; --th-radius-lg:12px; --th-bw:1px;
+  --th-font:"Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;
+  --th-display:"Palatino Linotype","Book Antiqua",Palatino,Georgia,serif;
+  --th-size:14px; --th-chat-size:16px; --th-lh:1.7; --th-ls:.001em;
+  --th-features:"kern" 1,"liga" 1,"onum" 1;
+  --th-msg-pad:17px 23px; --th-msg-gap:18px; --th-msg-bar:3px;
+  --th-user-indent:8%; --th-chat-width:780px;
+  --th-control-h:38px; --th-row-h:24px; --th-weight-strong:700;
+  --th-label-transform:uppercase; --th-label-ls:.13em;
+  --th-shadow:0 16px 38px rgba(88,48,72,.18); --th-shadow-sm:0 6px 18px rgba(88,48,72,.13);
+  --th-bg-image:radial-gradient(920px 540px at 10% -12%,color-mix(in srgb,var(--ui-accent) 13%,transparent),transparent 62%),radial-gradient(780px 460px at 98% 112%,color-mix(in srgb,var(--th-accent2) 12%,transparent),transparent 64%);
+  --th-panel-image:linear-gradient(180deg,color-mix(in srgb,#ffffff 55%,transparent),transparent 150px);
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 15%,transparent),transparent 58%);
+}
+/* Cascadia — Code Mono: Cascadia Code everywhere with programming
+   ligatures, near-black green, square dense geometry. */
+:root[data-ui-theme="cascadia"] {
+  --ui-bg:#0d1210; --ui-surface:#141b18; --ui-raised:#1c2621; --ui-text:#e6f2e9;
+  --ui-muted:#93a89b; --ui-border:#27382f; --ui-accent:#7ee787; --ui-accent-text:#0a1a0e;
+  --th-accent2:#f0c674; --th-radius:4px; --th-radius-lg:6px; --th-bw:1px;
+  --th-font:"Cascadia Code","Cascadia Mono",ui-monospace,"SF Mono",Consolas,monospace;
+  --th-display:"Cascadia Code","Cascadia Mono",ui-monospace,Consolas,monospace;
+  --th-size:12.5px; --th-chat-size:13.5px; --th-lh:1.58; --th-ls:0;
+  --th-features:"kern" 1,"liga" 1,"calt" 1,"ss01" 1,"tnum" 1;
+  --th-msg-pad:12px 16px; --th-msg-gap:11px; --th-msg-bar:4px;
+  --th-user-indent:5%; --th-chat-width:900px;
+  --th-control-h:34px; --th-row-h:20px; --th-weight-strong:700;
+  --th-label-transform:uppercase; --th-label-ls:.07em;
+  --th-shadow:0 12px 32px rgba(0,8,4,.55); --th-shadow-sm:0 5px 15px rgba(0,8,4,.45);
+  --th-bg-image:linear-gradient(color-mix(in srgb,var(--ui-border) 22%,transparent) 1px,transparent 1px),radial-gradient(900px 500px at 50% -14%,color-mix(in srgb,var(--ui-accent) 13%,transparent),transparent 62%);
+  --th-panel-image:linear-gradient(180deg,color-mix(in srgb,var(--ui-accent) 6%,transparent),transparent 130px);
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 18%,transparent),transparent 55%);
+}
+:root[data-ui-theme="cascadia"] { --th-bg-size:100% 26px,auto; }
+/* Rounded — SF Soft: rounded system sans (SF Pro Rounded / ui-rounded),
+   indigo + coral, plush geometry, glass panels. */
+:root[data-ui-theme="rounded"] {
+  --ui-bg:#17142a; --ui-surface:#201b38; --ui-raised:#2a2448; --ui-text:#f0edfb;
+  --ui-muted:#a79fc9; --ui-border:#3a3360; --ui-accent:#ff8f7a; --ui-accent-text:#2a0f08;
+  --th-accent2:#8ab6ff; --th-radius:16px; --th-radius-lg:24px; --th-bw:1px;
+  --th-font:ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,-apple-system,sans-serif;
+  --th-display:ui-rounded,"SF Pro Rounded","Segoe UI",system-ui,sans-serif;
+  --th-size:13.5px; --th-chat-size:15px; --th-lh:1.62; --th-ls:.004em;
+  --th-msg-pad:16px 21px; --th-msg-gap:16px; --th-msg-bar:0px;
+  --th-user-indent:11%; --th-asst-indent:3%; --th-chat-width:810px;
+  --th-control-h:40px; --th-row-h:25px; --th-weight-strong:700;
+  --th-blur:10px; --th-panel-alpha:88%;
+  --th-shadow:0 20px 46px rgba(8,4,28,.58); --th-shadow-sm:0 8px 22px rgba(8,4,28,.46);
+  --th-bg-image:radial-gradient(900px 560px at 14% -10%,color-mix(in srgb,var(--th-accent2) 24%,transparent),transparent 62%),radial-gradient(840px 520px at 94% 108%,color-mix(in srgb,var(--ui-accent) 20%,transparent),transparent 64%);
+  --th-panel-image:linear-gradient(155deg,color-mix(in srgb,#ffffff 7%,transparent),transparent 48%);
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--th-accent2) 20%,transparent),color-mix(in srgb,var(--ui-accent) 14%,transparent),transparent 70%);
+}
+/* Bahnschrift — DIN Industrial: condensed DIN display + Segoe body,
+   gunmetal + safety orange, square, uppercase labels, hard shadows. */
+:root[data-ui-theme="bahnschrift"] {
+  --ui-bg:#191b1e; --ui-surface:#212428; --ui-raised:#2b2f34; --ui-text:#f2f3f4;
+  --ui-muted:#a6adb5; --ui-border:#3a4047; --ui-accent:#ff7a1a; --ui-accent-text:#241002;
+  --th-accent2:#ffd23e; --th-radius:2px; --th-radius-lg:3px; --th-bw:1px;
+  --th-font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  --th-display:Bahnschrift,"DIN Alternate","Arial Narrow","Segoe UI",sans-serif;
+  --th-size:13px; --th-chat-size:14.5px; --th-lh:1.56; --th-ls:.006em;
+  --th-features:"kern" 1,"liga" 1,"calt" 1,"tnum" 1;
+  --th-display-features:"kern" 1,"liga" 1;
+  --th-msg-pad:13px 18px; --th-msg-gap:12px; --th-msg-bar:5px;
+  --th-user-indent:6%; --th-chat-width:880px;
+  --th-control-h:36px; --th-row-h:21px; --th-weight-strong:700;
+  --th-label-transform:uppercase; --th-label-ls:.09em;
+  --th-shadow:5px 5px 0 rgba(0,0,0,.5); --th-shadow-sm:3px 3px 0 rgba(0,0,0,.45);
+  --th-bg-image:repeating-linear-gradient(90deg,color-mix(in srgb,var(--ui-border) 18%,transparent) 0 1px,transparent 1px 72px),radial-gradient(920px 500px at 86% -12%,color-mix(in srgb,var(--ui-accent) 16%,transparent),transparent 62%);
+  --th-panel-image:linear-gradient(180deg,color-mix(in srgb,var(--ui-accent) 7%,transparent),transparent 130px);
+  --th-header-image:linear-gradient(90deg,color-mix(in srgb,var(--ui-accent) 24%,transparent),transparent 58%);
+}
+
+/* ---- Typography application (editor subtree excluded) ---- */
+html:is([data-ui-theme="fluent"],[data-ui-theme="atelier"],[data-ui-theme="grotesk"],
+  [data-ui-theme="humanist"],[data-ui-theme="palatino"],[data-ui-theme="cascadia"],
+  [data-ui-theme="rounded"],[data-ui-theme="bahnschrift"]) body {
+  font-feature-settings:var(--th-features);
+  font-optical-sizing:auto;
+  text-rendering:optimizeLegibility;
+  -webkit-font-smoothing:antialiased;
+}
+html:is([data-ui-theme="fluent"],[data-ui-theme="atelier"],[data-ui-theme="grotesk"],
+  [data-ui-theme="humanist"],[data-ui-theme="palatino"],[data-ui-theme="cascadia"],
+  [data-ui-theme="rounded"],[data-ui-theme="bahnschrift"])
+  :is(h1,h2,h3,.view-heading h1,.settings-title h2,.setgroup-h,.wsp-brand) {
+  font-feature-settings:var(--th-display-features);
+  font-optical-sizing:auto;
+}
+html:is([data-ui-theme="fluent"],[data-ui-theme="atelier"],[data-ui-theme="grotesk"],
+  [data-ui-theme="humanist"],[data-ui-theme="palatino"],[data-ui-theme="cascadia"],
+  [data-ui-theme="rounded"],[data-ui-theme="bahnschrift"])
+  #thread .msg .md :is(p,li,blockquote) { font-feature-settings:var(--th-features); }
+html:is([data-ui-theme="fluent"],[data-ui-theme="atelier"],[data-ui-theme="grotesk"],
+  [data-ui-theme="humanist"],[data-ui-theme="palatino"],[data-ui-theme="cascadia"],
+  [data-ui-theme="rounded"],[data-ui-theme="bahnschrift"])
+  :is(code,pre):not(.wsp-ed *) {
+  font-family:var(--th-mono) !important;
+  font-feature-settings:"kern" 1,"liga" 1,"calt" 1,"tnum" 1;
+}
