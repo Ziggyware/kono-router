@@ -231,10 +231,10 @@ function tlCommandPanelData(row, ctx, streaming) {
   // path, growing as the arguments stream in — not as escaped JSON.
   const file = typeof extractStreamingFile === "function" ? extractStreamingFile(row.request) : null;
   if (file) {
-    const clip = clipToolText(file.content, Math.max(ctx.cap, TOOL_ARG_CHARS));
-    const title = `parameters${file.path ? ` · ${file.path}` : ""}${streaming ? " · streaming" : ""}${clip.truncated ? " · truncated" : ""}`;
+    // File bodies are never clipped: the panel is the file, whole.
+    const title = `parameters${file.path ? ` · ${file.path}` : ""}${streaming ? " · streaming" : ""}`;
     const rest = file.rest ? `<pre>${esc(prettyToolText(file.rest))}</pre>` : "";
-    return { title, text: clip.text || "", html: rest + codeBlockHtml(clip.text || "", file.lang, file.path || file.lang), copyKey: raw ? `${row.key}:command` : null, raw, partial: streaming };
+    return { title, text: file.content || "", html: rest + codeBlockHtml(file.content || "", file.lang, file.path || file.lang), copyKey: raw ? `${row.key}:command` : null, raw, partial: streaming };
   }
   const pretty = prettyToolText(row.request);
   const clip = clipToolText(pretty, TOOL_ARG_CHARS);
@@ -242,6 +242,16 @@ function tlCommandPanelData(row, ctx, streaming) {
   return { title, text: clip.text || "", copyKey: raw ? `${row.key}:command` : null, raw, partial: streaming };
 }
 function tlStdoutPanelData(row, ctx) {
+  // A file read displays the file whole, as a code block — never clipped.
+  if (ctx.cap !== 0 && !row.hidden && typeof row.response === "string") {
+    try {
+      const parsed = JSON.parse(row.response);
+      if (parsed && typeof parsed.content === "string" && typeof parsed.path === "string" && !parsed.binary) {
+        const lang = typeof langForPath === "function" ? langForPath(parsed.path) : "";
+        return { title: `stdout · ${parsed.path}`, text: parsed.content, html: codeBlockHtml(parsed.content, lang, parsed.path), copyKey: `${row.key}:stdout`, raw: row.response };
+      }
+    } catch { /* not a file result */ }
+  }
   const out = tlStdoutFor(row, ctx.cap);
   if (!out) return { title: "stdout", text: "", copyKey: null, raw: null };
   let title = "stdout";

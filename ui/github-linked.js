@@ -187,7 +187,7 @@ if (typeof document !== "undefined") {
       // can tell a locally edited copy from an untouched one.
       let prev = {};
       try {
-        const m = await wsExec("fs_read", { path: `${dir}/.kono-repo.json` });
+        const m = await wsReadFull(`${dir}/.kono-repo.json`);
         prev = JSON.parse(m.content || "{}").hashes || {};
       } catch { /* first link */ }
       const tree = await ghApi(`/repos/${repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`);
@@ -221,7 +221,7 @@ if (typeof document !== "undefined") {
         hashes[node.path] = ghlHash(content);
         if (prev[node.path]) {
           try {
-            const local = await wsExec("fs_read", { path: dest });
+            const local = await wsReadFull(dest);
             if (!local.binary && ghlHash(local.content ?? "") !== prev[node.path]) { kept++; hashes[node.path] = prev[node.path]; continue; }
           } catch { /* deleted locally: restore it */ }
         }
@@ -235,7 +235,7 @@ if (typeof document !== "undefined") {
         for (const old of Object.keys(prev)) {
           if (upstream.has(old)) continue;
           try {
-            const local = await wsExec("fs_read", { path: `${dir}/${old}` });
+            const local = await wsReadFull(`${dir}/${old}`);
             if (!local.binary && ghlHash(local.content ?? "") === prev[old]) {
               writes.push({ name: "fs_delete", args: { path: `${dir}/${old}` } });
               removed++;

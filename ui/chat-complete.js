@@ -64,9 +64,8 @@ async function complete(resumeRunId = null, csArg = null) {
   const i = cs.conv.messages.push(m) - 1;
   const el = msgEl(m, i);
   if (isActiveConv(cs)) {
-    const stickAppend = nearBottom();
     thread.append(el);
-    if (stickAppend) thread.scrollTop = thread.scrollHeight;
+    pinThreadToBottom();
   }
   const sys = $("#psys").value.trim();
   const stream = $("#pstream").checked;
@@ -122,7 +121,7 @@ async function complete(resumeRunId = null, csArg = null) {
     if (node) node.textContent = chatActivityText(activity, performance.now());
   }, (globalThis.konoTiming?.('timing_chat_complete_1') ?? 1000));
   let frame = 0;
-  const repaint = () => { if (!isActiveConv(cs)) { cs.unread = true; return; } if (frame) return; frame = requestAnimationFrame(() => { frame = 0; if (!isActiveConv(cs)) return; const stick = nearBottom(); paint(el, m, i); if (stick) thread.scrollTop = thread.scrollHeight; }); };
+  const repaint = () => { if (!isActiveConv(cs)) { cs.unread = true; return; } if (frame) return; frame = requestAnimationFrame(() => { frame = 0; if (!isActiveConv(cs)) return; paint(el, m, i); pinThreadToBottom(); }); };
   const controller = new AbortController();
   cs.ctl = controller;
   if (isActiveConv(cs)) { chatCtl = controller; busy(true); paint(el, m, i); }
@@ -401,9 +400,8 @@ async function complete(resumeRunId = null, csArg = null) {
   if (isActiveConv(cs)) {
     if (chatCtl === controller) chatCtl = null;
     busy(Boolean(cs.ctl));
-    const stick = nearBottom();
     paint(el, m, i);
-    if (stick) thread.scrollTop = thread.scrollHeight;
+    pinThreadToBottom();
     updateModelHint();
   } else cs.unread = true;
   saveConv(cs);

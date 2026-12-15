@@ -1,6 +1,6 @@
 // Conservative, single-file TypeScript language-service rename. No I/O.
 function planEditorRename(source, path, offset, newName) {
-  if (typeof source !== 'string' || source.length > 100000) throw new Error('Rename supports files up to 100,000 characters.');
+  if (typeof source !== 'string' || source.length > 2097152) throw new Error('Rename supports files up to 2,097,152 characters.');
   if (!/\.(?:[cm]?[jt]s|[jt]sx)$/i.test(path)) throw new Error('Semantic rename supports JavaScript and TypeScript only.');
   if (!Number.isSafeInteger(offset) || offset < 0 || offset > source.length) throw new Error('Invalid caret position.');
   if (!/^[A-Za-z_$][\w$]*$/.test(newName) || ts.stringToToken(newName) !== undefined) throw new Error('Enter a valid, non-keyword identifier.');

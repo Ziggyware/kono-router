@@ -8,11 +8,15 @@ export function toolRoundDisplay(outcome: ToolRoundOutcome, calls: Array<Pick<To
   let remaining = operationalNumber("KONO_CHAT_TOOL_ROUND_CHARS");
   const perCall = operationalNumber("KONO_CHAT_TOOL_RESULT_CHARS");
   const interim = operationalNumber("KONO_CHAT_ASSISTANT_INTERIM_CHARS");
+  const FILE_TOOLS = new Set(["fs_read", "read_file", "cat", "open_file", "file_read", "fs_write", "write_file", "save_file", "create_file", "fs_patch", "edit_file"]);
   return outcome.executed.map((entry, index) => {
     const message = outcome.messages.find((m) => m.tool_call_id === entry.id);
     const text = typeof message?.content === "string" ? message.content : undefined;
-    const result = text?.slice(0, Math.min(perCall, remaining));
-    remaining -= result?.length ?? 0;
+    // File content is never display-truncated (bounded only by the
+    // 262144-char tool-result ceiling); generic results keep budgets.
+    const fileTool = FILE_TOOLS.has(entry.name);
+    const result = text?.slice(0, fileTool && perCall > 0 ? 262144 : Math.min(perCall, remaining));
+    if (!fileTool) remaining -= result?.length ?? 0;
     return {
       ...entry, tool: entry.name, status: entry.ok ? "completed" : "failed",
       arguments: toolCallView(calls.find((call) => call.id === entry.id)).arguments,

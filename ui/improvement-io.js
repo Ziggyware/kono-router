@@ -10,9 +10,29 @@ async function improvementTool(job, name, args) {
   return result.result;
 }
 async function improvementCurrent(job) {
-  const r = await improvementTool(job, 'fs_read', { path: job.path, limit: 5000 });
-  if (r.binary || r.truncated || typeof r.content !== 'string' || r.content.length > 16000 || await improvementHash(r.content) !== r.sha256) throw new Error('File is binary, too large, truncated, or changed while reading');
-  return { source: r.content, sha: r.sha256, reason: 'Saved baseline', at: Date.now() };
+  // Byte-page the whole file: a line-capped read used to report long
+  // files as "truncated" even when they fit the size limit.
+  const parts = [];
+  let offset = 0, sha = null, total = null;
+  for (;;) {
+    const r = await improvementTool(job, 'fs_read', { path: job.path, byte_offset: offset, byte_length: 16384, encoding: 'base64', ...(sha ? { expect_sha256: sha } : {}) });
+    if (r.binary || typeof r.content !== 'string' || r.encoding !== 'base64') throw new Error('File is binary or changed while reading');
+    if (total === null) { total = r.bytes; sha = r.sha256; }
+    if (r.bytes !== total || r.sha256 !== sha || r.start_byte !== offset) throw new Error('File changed while reading');
+    const raw = atob(r.content);
+    if (raw.length !== r.range_bytes) throw new Error('Incomplete file page while reading');
+    parts.push(Uint8Array.from(raw, (ch) => ch.charCodeAt(0)));
+    offset = r.end_byte;
+    if (r.next_byte_offset === null) break;
+    if (r.next_byte_offset !== offset) throw new Error('File read made no progress');
+  }
+  const bytes = new Uint8Array(total);
+  let at = 0;
+  for (const part of parts) { bytes.set(part, at); at += part.length; }
+  if (at !== total) throw new Error('Incomplete file while reading');
+  const content = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+  if (content.length > 16000 || await improvementHash(content) !== sha) throw new Error('File is too large or changed while reading');
+  return { source: content, sha, reason: 'Saved baseline', at: Date.now() };
 }
 async function improvementCheck(job) {
   const start = await improvementTool(job, 'fs_list', { limit: 1 });

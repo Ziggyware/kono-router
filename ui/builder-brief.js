@@ -69,7 +69,7 @@ $("#builder-brief-load")?.addEventListener("click", async () => {
   const id = sessionId(), before = JSON.stringify(builderBriefCurrent());
   const button = $("#builder-brief-load"); button.disabled = true;
   try {
-    const file = await wsExec("fs_read", { path: BUILDER_BRIEF_PATH, limit: 5000 });
+    const file = await wsReadFull(BUILDER_BRIEF_PATH);
     if (file.binary || typeof file.content !== "string" || file.truncated || file.has_more) throw new Error("Brief is not a complete text file");
     const brief = builderBriefValidate(JSON.parse(file.content));
     if (sessionId() !== id || builderBriefSession !== id || JSON.stringify(builderBriefCurrent()) !== before) {

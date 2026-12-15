@@ -15,7 +15,7 @@ function editorProjectSelect(files, currentPath, source = "") {
     return parts.join('/');
   };
   const imports = [];
-  for (const match of String(source).slice(0, 100000).matchAll(/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?|\brequire\s*\(\s*)["']([^"']+)["']/g)) {
+  for (const match of String(source).matchAll(/(?:\bfrom\s*|\bimport\s*(?:\(\s*)?|\brequire\s*\(\s*)["']([^"']+)["']/g)) {
     const spec = match[1];
     if (spec.startsWith('.')) imports.push({ local: normalize(dir + '/' + spec).replace(/\.(?:[cm]?[jt]s|[jt]sx)$/i, '') });
     else if (!/^[a-z]+:|^\//i.test(spec)) imports.push({ package: spec.startsWith('@') ? spec.split('/').slice(0,2).join('/') : spec.split('/')[0] });
@@ -36,7 +36,7 @@ function editorProjectSelect(files, currentPath, source = "") {
   const selected = []; let bytes = 0;
   for (const { f } of candidates) {
     const size = Number.isFinite(f.bytes) && f.bytes >= 0 ? f.bytes : 0;
-    if (selected.length >= 120 || size > 100000 || bytes + size > 2000000) continue;
+    if (selected.length >= 120 || size > 2097152 || bytes + size > 2000000) continue;
     selected.push(f); bytes += size;
   }
   return selected;
@@ -119,7 +119,7 @@ function editorHtmlScript(source, offset) {
 function editorHtmlTypes(files) {
   const ids = new Map();
   for (const [name, text] of files) {
-    if (!/\.html?$/i.test(name) || typeof text !== 'string' || text.length > 100000) continue;
+    if (!/\.html?$/i.test(name) || typeof text !== 'string' || text.length > 2097152) continue;
     for (const { id, tag } of editorHtmlScan(text).ids) {
       if (!ids.has(id)) ids.set(id, new Set());
       ids.get(id).add(tag);

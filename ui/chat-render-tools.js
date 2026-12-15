@@ -220,8 +220,12 @@ function toolRowHtml(row, open, cap, m) {
   }
   if (cap === 0) body.push('<div class="tc-lbl">parameters</div><div class="tc-note">Parameters hidden by output settings.</div>');
   else if (row.request != null) {
-    const request = clipToolText(prettyToolText(row.request), TOOL_ARG_CHARS);
-    body.push(`<div class="tc-lbl">parameters${request.truncated ? " · truncated" : ""}</div><pre class="tc-pre">${esc(request.text || "No parameters.")}</pre>`);
+    const file = typeof extractStreamingFile === "function" ? extractStreamingFile(row.request) : null;
+    if (file) body.push(`<div class="tc-lbl">parameters${file.path ? ` · ${esc(file.path)}` : ""}</div>` + codeBlockHtml(file.content || "", file.lang, file.path || file.lang));
+    else {
+      const request = clipToolText(prettyToolText(row.request), TOOL_ARG_CHARS);
+      body.push(`<div class="tc-lbl">parameters${request.truncated ? " · truncated" : ""}</div><pre class="tc-pre">${esc(request.text || "No parameters.")}</pre>`);
+    }
   }
   if (row.pending) {
     body.push(`<div class="tc-lbl">result</div><textarea data-id="${esc(row.callId || row.key)}" data-name="${esc(row.name)}" aria-label="Result for ${esc(row.name)}" placeholder="result"></textarea>`);
@@ -230,8 +234,13 @@ function toolRowHtml(row, open, cap, m) {
   } else if (typeof row.response === "string") {
     if (row.hidden || cap === 0) body.push('<div class="tc-lbl">result</div><div class="tc-note">Result hidden by output settings.</div>');
     else {
-      const result = clipToolText(prettyToolText(row.response), cap);
-      body.push(`<div class="tc-lbl">result${result.truncated || row.resultTruncated ? " · truncated" : ""}</div><pre class="tc-pre">${esc(result.text || "")}</pre>`);
+      let fileResult = null;
+      try { const parsed = JSON.parse(row.response); if (parsed && typeof parsed.content === "string" && typeof parsed.path === "string" && !parsed.binary) fileResult = parsed; } catch { /* not a file result */ }
+      if (fileResult) body.push(`<div class="tc-lbl">result · ${esc(fileResult.path)}</div>` + codeBlockHtml(fileResult.content, typeof langForPath === "function" ? langForPath(fileResult.path) : "", fileResult.path));
+      else {
+        const result = clipToolText(prettyToolText(row.response), cap);
+        body.push(`<div class="tc-lbl">result${result.truncated || row.resultTruncated ? " · truncated" : ""}</div><pre class="tc-pre">${esc(result.text || "")}</pre>`);
+      }
     }
   }
   if (row.error || row.ok === false) {

@@ -33,6 +33,7 @@
       const el = msgEl(m, i);
       thread.append(el);
       paint(el, m, i);
+      pinThreadToBottom();
       const controller = new AbortController();
       chatCtl = controller;
       busy(true);
@@ -53,13 +54,14 @@
           try { ChatDeadlineView.record(k, `Running tool round ${j.kono.round}: ${(j.kono.tools ?? []).map((t) => t.name).join(", ")}`, performance.now()); } catch { /* timeline is best-effort */ }
         }
         const d = j.choices?.[0]?.delta ?? {};
-        if (d.content) { const stick = nearBottom(); m.content += d.content; paint(el, m, i); if (stick) thread.scrollTop = thread.scrollHeight; }
+        if (d.content) { m.content += d.content; paint(el, m, i); pinThreadToBottom(); }
         if (j.choices?.[0]?.finish_reason) k.finish = j.choices[0].finish_reason;
         if (j.kono?.runId || j.kono?.run_id) k.runId = j.kono.runId ?? j.kono.run_id;
       }
       k.live = false;
       k.total = performance.now() - t0;
       paint(el, m, i);
+      pinThreadToBottom();
       saveConv();
       banner.querySelector(`[data-run="${CSS.escape(run.runId)}"]`)?.remove();
       if (!banner.querySelector("[data-run]")) banner.hidden = true;
@@ -68,7 +70,7 @@
       const message = controller?.signal.aborted || e?.name === "AbortError" ? "stopped" : (e?.message || "Resume failed");
       try {
         const m = conv.messages.at(-1);
-        if (m?._m?.resumedRun === run.runId) { m._m.live = false; m._m.error = message; paint(thread.lastElementChild, m, conv.messages.length - 1); saveConv(); }
+        if (m?._m?.resumedRun === run.runId) { m._m.live = false; m._m.error = message; paint(thread.lastElementChild, m, conv.messages.length - 1); pinThreadToBottom(); saveConv(); }
       } catch { /* paint failure must not mask the original error */ }
       toast(message, true);
       refreshRunsBanner();

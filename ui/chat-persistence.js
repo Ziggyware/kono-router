@@ -7,17 +7,19 @@
 // full browser store no longer means a lost chat.
 const STORE_MARK = "…[trimmed for storage]";
 const capStr = (s, n) => typeof s === "string" && s.length > n ? s.slice(0, n) + STORE_MARK : s;
-function capToolArgs(args) {
+const FILE_TOOL_NAMES = new Set(["fs_read","read_file","cat","open_file","file_read","fs_write","write_file","save_file","create_file","fs_patch","edit_file"]);
+function capToolArgs(args, name) {
+  const cap = FILE_TOOL_NAMES.has(name) ? 262144 : 4000;
   if (typeof args !== "string") return args;
   try {
     const o = JSON.parse(args);
     if (o && typeof o === "object" && !Array.isArray(o)) {
       let changed = false;
-      for (const key of Object.keys(o)) if (typeof o[key] === "string" && o[key].length > 4000) { o[key] = capStr(o[key], 4000); changed = true; }
+      for (const key of Object.keys(o)) if (typeof o[key] === "string" && o[key].length > cap) { o[key] = capStr(o[key], cap); changed = true; }
       return changed ? JSON.stringify(o) : args;
     }
   } catch { /* not JSON: cap the raw string below */ }
-  return capStr(args, 4000);
+  return capStr(args, cap);
 }
 // ---- timeline persistence (Packet P, full record Packet H) ----------------
 // The transcript timeline used to live only in `m._m.communications` /
@@ -64,13 +66,13 @@ function timelineExecutedSummary(executed) {
     const name = typeof t.name === "string" && t.name ? t.name : (typeof t.tool === "string" && t.tool ? t.tool : "");
     if (name) entry.name = name;
     const args = t.arguments ?? t.function?.arguments;
-    if (typeof args === "string") entry.arguments = capToolArgs(args);
-    else if (args != null) { try { entry.arguments = capToolArgs(JSON.stringify(args)); } catch { /* unserializable args: omit, renderer labels it */ } }
+    if (typeof args === "string") entry.arguments = capToolArgs(args, name);
+    else if (args != null) { try { entry.arguments = capToolArgs(JSON.stringify(args), name); } catch { /* unserializable args: omit, renderer labels it */ } }
     if (typeof t.result === "string") {
-      entry.result = capStr(t.result, EXECUTED_TEXT_CAP);
+      entry.result = capStr(t.result, FILE_TOOL_NAMES.has(name) ? 262144 : EXECUTED_TEXT_CAP);
       if (t.result_truncated || entry.result.length !== t.result.length) entry.result_truncated = true;
     } else if (t.result != null) {
-      try { entry.result = capStr(JSON.stringify(t.result), EXECUTED_TEXT_CAP); if (t.result_truncated) entry.result_truncated = true; } catch { /* omit */ }
+      try { entry.result = capStr(JSON.stringify(t.result), FILE_TOOL_NAMES.has(name) ? 262144 : EXECUTED_TEXT_CAP); if (t.result_truncated) entry.result_truncated = true; } catch { /* omit */ }
     }
     if (t.result_hidden) entry.result_hidden = true;
     if (typeof t.error === "string" && t.error) entry.error = capStr(t.error, EXECUTED_ERROR_CAP);
@@ -207,12 +209,12 @@ function persistedConv(lean = false, cs = null) {
       if (Array.isArray(m.content)) o.content = m.content.filter((b) => !lean || b.type !== "image_url").map((b) => b.type === "text" ? { ...b, text: capBody(b.text) } : b);
       else o.content = capBody(m.content);
       if (m.role === "tool") {
-        if (typeof o.content === "string") o.content = capStr(o.content, 4000);
+        if (typeof o.content === "string") o.content = capStr(o.content, FILE_TOOL_NAMES.has(m.name) ? 262144 : 4000);
         if (m.tool_call_id) o.tool_call_id = m.tool_call_id;
         if (m.name) o.name = m.name;
       }
       if (typeof m.reasoning_content === "string" && m.reasoning_content) o.reasoning_content = capStr(m.reasoning_content, lean ? 4000 : 20000);
-      if (m.tool_calls?.length) o.tool_calls = m.tool_calls.map((t) => ({ ...t, function: t.function ? { ...t.function, arguments: capToolArgs(t.function.arguments) } : t.function }));
+      if (m.tool_calls?.length) o.tool_calls = m.tool_calls.map((t) => ({ ...t, function: t.function ? { ...t.function, arguments: capToolArgs(t.function.arguments, t.function.name) } : t.function }));
       const created = messageCreated(m);
       const tl = timelineSummary(m);
       if (m._m && (m._m.trace || m._m.feedback || created !== null || tl)) o._m = { ...(created !== null ? { created } : {}), ...(m._m.trace ? { trace: m._m.trace } : {}), ...(m._m.feedback ? { feedback: m._m.feedback } : {}), ...(tl ? { timeline: tl } : {}) };

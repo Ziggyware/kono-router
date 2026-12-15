@@ -419,7 +419,7 @@ function kitFormatEditor() {
 function kitAskAboutFile(recipe = "") {
   const path = wsp.editing || wsp.sel || "";
   const ed = $("#wi-ed");
-  const sel = ed && ed.selectionEnd > ed.selectionStart ? ed.value.slice(ed.selectionStart, ed.selectionEnd).slice(0, 3500) : "";
+  const sel = ed && ed.selectionEnd > ed.selectionStart ? ed.value.slice(ed.selectionStart, ed.selectionEnd) : "";
   const beforeCaret = ed ? ed.value.slice(0, ed.selectionStart) : '';
   const line = ed ? beforeCaret.split("\n").length : 0;
   const column = ed ? beforeCaret.length - beforeCaret.lastIndexOf("\n") : 0;

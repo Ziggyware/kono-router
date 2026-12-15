@@ -181,7 +181,7 @@ $("#gh-push")?.addEventListener("click", async () => {
     const message = ghCfg().message || "Sync from kono workspace";
     for (const file of list.files ?? []) {
       if (file.bytes > 900000) { skipped++; continue; }
-      const read = await wsExec("fs_read", { path: file.path });
+      const read = await wsReadFull(file.path);
       if (read.binary) { skipped++; continue; }
       const content = read.content ?? "";
       let sha;
@@ -235,7 +235,7 @@ $("#gh-pull")?.addEventListener("click", async () => {
       if (file.encoding !== "base64" || typeof file.content !== "string") { skipped++; continue; }
       const content = b64decodeText(file.content);
       if (localPaths.has(node.path)) {
-        const current = await wsExec("fs_read", { path: node.path });
+        const current = await wsReadFull(node.path);
         if (current.binary) { skipped++; continue; }
         if ((current.content ?? "") === content) continue;
         conflicts++;
@@ -292,9 +292,10 @@ $("#ws-zip")?.addEventListener("click", async () => {
     const list = await wsExec("fs_list", { limit: 200 });
     const files = [];
     for (const file of list.files ?? []) {
-      const read = await wsExec("fs_read", { path: file.path });
-      if (read.binary) continue;
-      files.push({ name: file.path, bytes: new TextEncoder().encode(read.content ?? "") });
+      const read = await wsReadFull(file.path);
+      files.push({ name: file.path, bytes: read.binary
+        ? Uint8Array.from(atob(read.content ?? ""), (ch) => ch.charCodeAt(0))
+        : new TextEncoder().encode(read.content ?? "") });
     }
     if (!files.length) { toast("workspace is empty", true); return; }
     const a = document.createElement("a");

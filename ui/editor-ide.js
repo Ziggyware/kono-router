@@ -97,10 +97,12 @@ function editorIdeAttach(ed, path, opts = {}) {
     } catch { /* overlay is advisory */ }
     layer.innerHTML = html;
     const topLine = Math.floor(ed.scrollTop / lh);
-    const scopes = ed.scrollTop > lh ? core.ideStickyScopes(ed.value, topLine) : [];
+    const stickyMode = typeof preferences !== "undefined" ? preferences.editorStickyScope : "all";
+    const stickyMax = stickyMode === "innermost" ? 1 : (typeof preferences !== "undefined" ? preferences.editorStickyScopeMax : 4);
+    const scopes = stickyMode !== "off" && ed.scrollTop > lh ? core.ideStickyScopes(ed.value, topLine, stickyMax) : [];
     sticky.hidden = !scopes.length;
     sticky.style.left = `${gutterWidth()}px`;
-    sticky.innerHTML = scopes.map((s) => `<button type="button" class="ide-sticky-line" data-line="${s.line}">${s.text.replace(/</g, "&lt;")}</button>`).join("");
+    sticky.innerHTML = scopes.map((s) => `<button type="button" class="ide-sticky-line" data-line="${s.line}" title="${s.text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;")}">${s.text.replace(/</g, "&lt;")}</button>`).join("");
     if (render._wordsFor !== ed.value.length) { render._words = (ed.value.match(/[\p{L}\p{N}_$]+/gu) || []).length; render._wordsFor = ed.value.length; }
     const words = render._words;
     const sel = ed.selectionEnd - ed.selectionStart;
@@ -149,7 +151,7 @@ function editorIdeAttach(ed, path, opts = {}) {
       const key = `kono.history.${path}`;
       const ring = JSON.parse(localStorage.getItem(key) || "[]");
       if (ring[0]?.text === ed.value) return;
-      ring.unshift({ at: Date.now(), label, text: ed.value.slice(0, 200000) });
+      ring.unshift({ at: Date.now(), label, text: ed.value });
       localStorage.setItem(key, JSON.stringify(ring.slice(0, 10)));
     } catch { /* storage full/blocked */ }
   };

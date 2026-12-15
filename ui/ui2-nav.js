@@ -111,7 +111,10 @@ function jumpState() {
 }
 threadEl.addEventListener("scroll", jumpState, { passive: true });
 jumpBtn.onclick = () => {
-  threadEl.scrollTo({ top: threadEl.scrollHeight, behavior: REDUCED ? "auto" : "smooth" });
+  // Instant exact-bottom pin, never smooth: a smooth jump toward a
+  // still-growing thread lands offset above the newest event.
+  if (typeof pinThreadToBottom === "function") pinThreadToBottom(true);
+  else threadEl.scrollTop = Math.max(0, threadEl.scrollHeight - threadEl.clientHeight);
   jumpBtn.classList.remove("show");
 };
 new MutationObserver(jumpState).observe(threadEl, { childList: true, subtree: true });

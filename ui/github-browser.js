@@ -311,7 +311,7 @@ if (typeof document !== "undefined") {
     const incoming = header + pulled.text + "\n";
     if (!force) {
       let existing = null;
-      try { const r = await wsExec("fs_read", { path: dest }); if (!r.binary) existing = r.content ?? ""; } catch { /* new file */ }
+      try { const r = await wsReadFull(dest); if (!r.binary) existing = r.content ?? ""; } catch { /* new file */ }
       if (ghbPullDecision(existing, incoming) === "confirm") {
         const box = detailEl().querySelector(".ghb-conflict");
         box.innerHTML = `<p class="stdlib-doc"><strong>${esc(dest)}</strong> already exists and differs (local edits?). Overwrite it with the pulled class?</p>

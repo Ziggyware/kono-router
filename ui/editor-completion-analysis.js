@@ -2,14 +2,14 @@
 // Reuse the service and document registry across edits; versions invalidate only changed files.
 let completionProject = null;
 function completeEditor(source, path, offset, files = {}, library = null) {
-  if (typeof source !== 'string' || source.length > 100000 || !Number.isSafeInteger(offset) || offset < 0 || offset > source.length) throw new Error('Completion position or file size is invalid');
+  if (typeof source !== 'string' || source.length > 2097152 || !Number.isSafeInteger(offset) || offset < 0 || offset > source.length) throw new Error('Completion position or file size is invalid');
   const isHtml = /\.html?$/i.test(path);
   if (!isHtml && !/\.(?:[cm]?[jt]s|[jt]sx)$/i.test(path)) throw new Error('Completion supports JavaScript, TypeScript, and inline HTML scripts only');
   const analysisSource = isHtml ? editorHtmlScript(source, offset) : source;
   if (analysisSource === null) return { start: offset, end: offset, items: [], truncated: false, reason: 'Place the caret inside an inline JavaScript script element.' };
   const normalize = (p) => ts.getNormalizedAbsolutePath('/' + String(p).replace(/^\/+/, '').replace(/\\/g, '/'), '/');
   const content = new Map();
-  for (const [name, text] of Object.entries(files || {}).slice(0, 120)) if (typeof text === 'string' && text.length <= 100000) content.set(normalize(name), text);
+  for (const [name, text] of Object.entries(files || {}).slice(0, 120)) if (typeof text === 'string' && text.length <= 2097152) content.set(normalize(name), text);
   let current = normalize(path);
   if (isHtml) {
     content.set(current, source);

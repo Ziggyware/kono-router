@@ -78,7 +78,7 @@ Deno.test("options panel: nav column beside content, no sticky overlay/clipping"
   assert(!/\.settings-nav \{[^}]*top:-16px/.test(css), "no negative-top sticky overlay in polish layer");
 });
 
-Deno.test("chat code blocks use editor theme; auto-scroll only at bottom", async () => {
+Deno.test("chat code blocks use editor theme; newest events always at bottom", async () => {
   const polish = await Deno.readTextFile("ui/polish.css");
   assert(polish.includes("#thread .msg pre {"), "chat code surface rule");
   assert(polish.includes("background:var(--editor-bg"), "chat code bg from editor palette");
@@ -90,11 +90,15 @@ Deno.test("chat code blocks use editor theme; auto-scroll only at bottom", async
   const prefs = await Deno.readTextFile("ui/preferences-view.js");
   assert(prefs.includes("chatPane?.style.setProperty"), "custom editor colors reach chat code");
   const render = await Deno.readTextFile("ui/chat-render.js");
-  assert(render.includes("const stick = bottom || nearBottom()"), "repaint scrolls only when already at bottom");
+  assert(render.includes("if (bottom || preferences.scroll) pinThreadToBottom(bottom)"), "repaint pins newest to bottom");
+  assert(!render.includes("bottom || nearBottom()"), "no near-bottom gate on repaint");
   const banner = await Deno.readTextFile("ui/runs-banner.js");
-  assert(banner.includes("const stick = nearBottom()"), "resume stream gated on at-bottom");
+  assert(banner.includes("pinThreadToBottom()"), "resume stream pins newest to bottom");
+  assert(!banner.includes("nearBottom()"), "resume stream not gated on at-bottom");
   const kit = await Deno.readTextFile("ui/workspace-kit.js");
-  assert(!kit.includes("thread.scrollTop = thread.scrollHeight"), "tab switch never yanks chat scroll");
+  assert(!kit.includes("scrollTop = th.scrollHeight"), "tab switch uses exact pin, not raw scrollHeight");
+  const cli = await Deno.readTextFile("ui/cli.css");
+  assert(!cli.includes("scroll-behavior:smooth"), "no smooth scroll chasing a growing thread");
 });
 
 Deno.test("no bounding box where text/controls touch the edge", async () => {

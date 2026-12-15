@@ -7,10 +7,13 @@ const BASE64_OUTPUT_LIMIT = 400_000;
 
 function encodeBinary(bytes: Uint8Array) {
   const content = bytesToBase64(bytes);
+  const truncated = content.length > BASE64_OUTPUT_LIMIT;
   return {
     encoding: "base64",
     content: content.slice(0, BASE64_OUTPUT_LIMIT),
-    truncated: content.length > BASE64_OUTPUT_LIMIT,
+    truncated,
+    // Exact continuation: byte-page the raw file, never guess the rest.
+    ...(truncated ? { next_byte_offset: Math.floor(BASE64_OUTPUT_LIMIT / 4) * 3, note: "base64 preview truncated; re-read with byte_offset/byte_length (encoding=base64) paging from 0 for the complete file" } : {}),
   };
 }
 

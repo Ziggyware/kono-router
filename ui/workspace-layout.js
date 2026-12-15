@@ -302,7 +302,7 @@ async function wsRunProject() {
     return dir + ref.replace(/^\.\//, "");
   };
   const readSibling = async (path) => {
-    try { const r = await wsExec("fs_read", { path }); return r.binary ? null : (r.content ?? ""); }
+    try { const r = await wsReadFull(path); return r.binary ? null : (r.content ?? ""); }
     catch { return null; }
   };
   let doc = code;

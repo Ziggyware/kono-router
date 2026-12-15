@@ -358,7 +358,7 @@ function editorCtxAttach(ed, path) {
     });
   }
   function aiAction(id, sym) {
-    const sel = ed.selectionEnd > ed.selectionStart ? ed.value.slice(ed.selectionStart, ed.selectionEnd).slice(0, 3500) : "";
+    const sel = ed.selectionEnd > ed.selectionStart ? ed.value.slice(ed.selectionStart, ed.selectionEnd) : "";
     const { line, col } = core.ctxLineCol(ed.value, ed.selectionStart);
     const where = `workspace file \`${path}\` (caret line ${line}, column ${col}${sym ? `, symbol \`${sym.name}\`` : ""})`;
     const ctx = sel ? `\n\nSelected code:\n\`\`\`${globalThis.langOf?.(path) || ""}\n${sel}\n\`\`\`` : ` Read it with fs_read first.`;

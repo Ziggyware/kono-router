@@ -65,8 +65,8 @@ function editorCompletionAttach(ed, path) {
   const request = (manual = false) => {
     close();
     if (!enabled) return;
-    if (!supported || ed.value.length > 100000) {
-      if (manual) { box.hidden = false; head.textContent = !supported ? 'Suggestions support JS/TS files and inline HTML scripts.' : 'Suggestions are limited to 100,000 characters.'; list.replaceChildren(); position(); }
+    if (!supported || ed.value.length > 2097152) {
+      if (manual) { box.hidden = false; head.textContent = !supported ? 'Suggestions support JS/TS files and inline HTML scripts.' : 'Suggestions are limited to 2,097,152 characters.'; list.replaceChildren(); position(); }
       return;
     }
     const source = ed.value, offset = ed.selectionStart;
@@ -94,7 +94,7 @@ function editorCompletionAttach(ed, path) {
               if (loaded && pending && pending.id === revision && ed.isConnected && document.activeElement === ed && ed.value === pending.source && ed.selectionStart === pending.offset && ed.selectionEnd === pending.offset) request(pending.manual);
             }).catch(() => {}).finally(() => { fetching = false; });
           }
-          for (const f of selected) { const c = wsp.cache.get(f.path); if (c && c.sig === wspSig(f) && !c.binary && typeof c.content === 'string' && c.content.length <= 100000) files[f.path] = c.content; }
+          for (const f of selected) { const c = wsp.cache.get(f.path); if (c && c.sig === wspSig(f) && !c.binary && typeof c.content === 'string' && c.content.length <= 2097152) files[f.path] = c.content; }
         }
         if (id !== revision || timedOut || !ed.isConnected || document.activeElement !== ed || ed.value !== source || ed.selectionStart !== offset || ed.selectionEnd !== offset) return;
         if (!worker) worker = new Worker('/ui/editor-completion-worker.js');

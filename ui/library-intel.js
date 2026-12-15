@@ -16,7 +16,7 @@ async function analyzeWorkspace() {
     const readable = files.filter((file) => !/\.(png|jpe?g|gif|webp|ico|woff2?|mp4|zip|pdf)$/i.test(file.path) && file.bytes <= 256000).slice(0, 40);
     const contents = new Map();
     for (const file of readable) {
-      try { const r = await wsExec("fs_read", { path: file.path }); if (!r.binary && typeof r.content === "string") contents.set(file.path, r.content); } catch { /* skip unreadable */ }
+      try { const r = await wsReadFull(file.path); if (!r.binary && typeof r.content === "string") contents.set(file.path, r.content); } catch { /* skip unreadable */ }
     }
     const folders = new Set(files.map((file) => file.path.split("/").slice(0, -1).join("/")).filter(Boolean));
     const endpoints = [];

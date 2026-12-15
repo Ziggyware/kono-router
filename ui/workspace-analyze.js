@@ -300,8 +300,7 @@ async function wspSaveFile() {
   }
 }
 async function wspMove(from, to) {
-  const r = await wsExec("fs_read", { path: from, encoding: "auto", limit: 5000 });
-  const full = !r.binary && r.truncated ? await wsReadFull(from) : r;
+  const full = await wsReadFull(from);
   await wsExec("fs_write", { path: to, content: full.content ?? "", ...(full.binary ? { encoding: "base64" } : {}) });
   await wsExec("fs_delete", { path: from });
   if (wsp.entry === from) wsp.entry = to;

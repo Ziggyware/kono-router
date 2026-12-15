@@ -150,7 +150,8 @@ function ideExpandSelection(src, s, e) {
   for (const [a, b] of ideExpandCandidates(src, s, e)) if (b - a > e - s) return [a, b];
   return [s, e];
 }
-function ideStickyScopes(src, topLine) {
+function ideStickyScopes(src, topLine, maxScopes = 4) {
+  const cap = Math.max(1, Math.min(8, Number(maxScopes) || 4));
   const lines = ideLines(src);
   const top = Math.max(0, Math.min(topLine, lines.length));
   // Brace scopes: a header shows only while its brace is still open at
@@ -176,14 +177,14 @@ function ideStickyScopes(src, topLine) {
       if (c === "{") {
         let h = i;
         if (!raw.replace(/[{}\s;]/g, "")) { h = i - 1; while (h > 0 && !lines[h].trim()) h--; }
-        const text = (lines[h] || raw).trim().slice(0, 120);
+        const text = (lines[h] || raw).trim();
         if (!stack.length || stack[stack.length - 1].line !== h) stack.push({ line: h, text });
         else stack.push({ line: h, text, dup: true });
       } else if (c === "}") stack.pop();
     }
   }
   const scopes = stack.filter((x) => !x.dup);
-  if (scopes.length) return scopes.slice(-4);
+  if (scopes.length) return scopes.slice(-cap);
   // Indent scopes (Python-style colon blocks): only while the visible
   // line is indented deeper than the header.
   const out = [];
@@ -194,12 +195,12 @@ function ideStickyScopes(src, topLine) {
     if (!l.trim()) continue;
     const indent = indentOf(l);
     if (indent < minIndent && /:\s*(#.*)?$/.test(l)) {
-      out.unshift({ line: i, text: l.trim().slice(0, 120) });
+      out.unshift({ line: i, text: l.trim() });
       minIndent = indent;
       if (indent === 0) break;
     }
   }
-  return out.slice(-4);
+  return out.slice(-cap);
 }
 function ideFindDefinition(src, name) {
   const esc = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

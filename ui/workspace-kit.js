@@ -261,7 +261,7 @@ function kitTab(name, { user = false } = {}) {
     if (name === "tools") { kitAgentPanel(false); kitOpen($("#wsp-kit").hidden); kitSync(); return; }
     kitOpen(false);
     kitAgentPanel(name === "chat");
-    if (name === "chat") { foldSet($("#chat-col"), false); const col = $("#chat-col"); col.classList.add("agent-flash"); setTimeout(() => col.classList.remove("agent-flash"), 900); const th = $("#thread"); if (th) th.scrollTop = th.scrollHeight; kitSync(); return; }
+    if (name === "chat") { foldSet($("#chat-col"), false); const col = $("#chat-col"); col.classList.add("agent-flash"); setTimeout(() => col.classList.remove("agent-flash"), 900); if (typeof pinThreadToBottom === "function") pinThreadToBottom(true); kitSync(); return; }
     if (name === "files") { foldSet($("#wsp-left"), false); $("#wsp-tree").focus(); kitSync(); return; }
     if (name === "console") { wspConOpen(true); $("#wsp-con")?.scrollIntoView({ block: "nearest" }); kitSync(); return; }
     if (name === "preview") { wspChoosePane("preview"); wspBuild(); kitSync(); return; }

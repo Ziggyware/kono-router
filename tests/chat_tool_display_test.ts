@@ -17,7 +17,7 @@ Deno.test("tool display joins actual results by id, preserves errors and assista
 Deno.test("display truncates large results with explicit markers without truncating model messages", () => {
   const outcome: ToolRoundOutcome = { loop: true, executed: [], messages: [] };
   for (let i = 0; i < 6; i++) {
-    outcome.executed.push({ id: String(i), name: "fs_read", ok: true, ms: 1, repaired: false });
+    outcome.executed.push({ id: String(i), name: "web_fetch", ok: true, ms: 1, repaired: false });
     outcome.messages.push({ role: "tool", tool_call_id: String(i), content: "x".repeat(5000) });
   }
   const entries = toolRoundDisplay(outcome, [], "a".repeat(9000));
@@ -156,4 +156,10 @@ Deno.test("tl-/tr- collapsibles share the kono-collapse primitive classes", asyn
   }
   const css = await Deno.readTextFile("ui/dashboard.css");
   assert(css.includes('.kono-collapse-btn[aria-expanded="true"] .kono-collapse-chev'));
+});
+
+Deno.test("file tool results are never display-truncated", () => {
+  const outcome: ToolRoundOutcome = { loop: true, executed: [{ id: "r", name: "fs_read", ok: true, ms: 1, repaired: false }], messages: [{ role: "tool", tool_call_id: "r", content: "x".repeat(50000) }] };
+  const entries = toolRoundDisplay(outcome, []);
+  assert(entries[0].result!.length === 50000 && !entries[0].result_truncated);
 });

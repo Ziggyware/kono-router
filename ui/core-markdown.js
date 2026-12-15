@@ -248,7 +248,8 @@ function langForPath(path) {
 }
 function codeBlockHtml(code, lang = "", label = "") {
   const shown = label || lang || "code";
-  const body = typeof highlightCode === "function" ? highlightCode(code, lang) : esc(code);
+  // Full text always; highlighting only bounded so a huge file cannot freeze the phone.
+  const body = code.length <= 60000 && typeof highlightCode === "function" ? highlightCode(code, lang) : esc(code);
   return `<div class="code-block stream-code"><div class="code-bar"><span class="lang"><span class="code-dot"></span>${esc(shown)}</span></div><pre><code class="language-${esc(lang || "code")}">${body}</code></pre></div>`;
 }
 // Prose stays escaped plain text; every fenced block becomes a real

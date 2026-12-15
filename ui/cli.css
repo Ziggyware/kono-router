@@ -26,7 +26,9 @@ blockquote { border-left:1px solid var(--line-2); margin-left:0; padding-left:4p
 hr { border:0; border-top:1px solid var(--line); }
 
 /* Conversation */
-#thread { position:relative; z-index:1; scroll-behavior:smooth; }
+/* Instant pinning only: smooth scrolling chases a growing target and
+   leaves the newest event offset above the bottom edge. */
+#thread { position:relative; z-index:1; scroll-behavior:auto; }
 #thread .msg { line-height:1.65; padding:4px 4px; margin:2px 0; background:transparent; }
 #thread .msg.user { border-left:1px solid var(--acc); }
 #thread .msg:not(.user) { border-left:1px solid var(--blue); }
