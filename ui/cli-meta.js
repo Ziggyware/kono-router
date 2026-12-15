@@ -158,3 +158,7 @@ setInterval(() => document.querySelectorAll("details,div").forEach((el) => {
 setInterval(() => document.querySelectorAll("#wsp button").forEach((b) => {
   if ((b.textContent||"").trim() === "Inspect") b.childNodes.forEach((n) => { if (n.nodeType === 3) n.textContent = ""; });
 }), 800);
+setInterval(() => document.querySelectorAll("#wsp button").forEach((b) => {
+  if (/^(Agent|Files|Code|Preview|Console|Tools|Inspect)$/.test((b.textContent||"").trim()))
+    b.childNodes.forEach((n) => { if (n.nodeType === 3) n.textContent = ""; });
+}), 800);
