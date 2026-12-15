@@ -142,3 +142,33 @@ Deno.test("neural cache dir stays inside the repo (not /.cache in container)", a
     if (prev === undefined) Deno.env.delete("KONO_EMBED_CACHE_DIR"); else Deno.env.set("KONO_EMBED_CACHE_DIR", prev);
   }
 });
+
+Deno.test("embed service: HTML dashboard at root, rich JSON at /health", async () => {
+  await withEnv({ KONO_EMBED_LOCAL: "0", KONO_EMBED_KEY: "test-shared-key" }, async () => {
+    const root = await req("/");
+    assert(root.status === 200, "root 200");
+    assert((root.headers.get("content-type") ?? "").includes("text/html"), "root is HTML");
+    const html = await root.text();
+    assert(html.includes("kono-embeddings") && html.includes("/health"), "dashboard names service + JSON link");
+    assert(!html.includes("test-shared-key"), "dashboard never leaks the key");
+    // Serve one embed, then metrics must reflect it.
+    const emb = await req("/v1/embeddings", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: "Bearer test-shared-key" },
+      body: JSON.stringify({ input: ["alpha", "beta gamma"] }),
+    });
+    assert(emb.status === 200, "embed ok");
+    await emb.json();
+    const h = await (await req("/health")).json();
+    assert(h.ok === true && h.status, "health ok/status");
+    assert(h.engine.served_model === "hash-384" && h.engine.dims === 384, "engine block");
+    assert(h.memory.rss_mb > 0 && h.memory.governor_level, "memory block");
+    assert(h.embeddings.inputs >= 2 && h.embeddings.hash_inputs >= 2, "embedding counters");
+    assert(h.traffic.requests >= 1 && h.traffic.per_minute.length === 60, "traffic + 60m buckets");
+    assert(h.latency_ms.samples >= 1 && h.latency_ms.p95 >= 0, "latency percentiles");
+    assert(h.limits.max_inputs === 256 && h.endpoints.dashboard === "/", "limits/endpoints");
+    assert(!JSON.stringify(h).includes("test-shared-key"), "health never leaks the key");
+    const rootJson = await (await req("/?format=json")).json();
+    assert(rootJson.service === "kono-embeddings", "root ?format=json");
+  });
+});

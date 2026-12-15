@@ -10,7 +10,8 @@
 // This process imports ONLY the embedder + hash fallback — no router,
 // no tools, no KV. Endpoints (OpenAI-compatible where applicable):
 //
-//   GET  /health, /healthz              liveness + model state
+//   GET  /                              HTML health dashboard (443 root)
+//   GET  /health, /healthz              rich JSON health + metrics
 //   GET  /.well-known/kono-embeddings   discovery document; when the
 //                                       caller sends
 //                                       x-kono-discovery-challenge and
@@ -32,8 +33,9 @@
 // (embed_model is recorded per chunk, so spaces never silently mix);
 // set KONO_EMBED_SERVICE_ALLOW_HASH=0 to answer 503 instead.
 // Port: $PORT, else 8001 (the app's localhost discovery port).
-import { neuralEmbed, neuralEmbedEnabled, neuralEmbedLoaded, neuralEmbedModelId, prewarmNeuralEmbed } from "../toolbox/neural-embed.ts";
+import { neuralEmbed, neuralEmbedEnabled, neuralEmbedModelId, prewarmNeuralEmbed } from "../toolbox/neural-embed.ts";
 import { DIM, embed } from "../toolbox/vec.ts";
+import { embedHealthHtml, embedHealthSnapshot, embedMetrics, recordEmbed, recordRequest } from "./health.ts";
 
 const VERSION = "1";
 const MAX_INPUTS = 256;
@@ -116,6 +118,7 @@ async function handleEmbeddings(req: Request): Promise<Response> {
   if (!neural && !allowHash()) {
     return errorJson(503, "Neural embedder unavailable and hash fallback disabled.", "embedder_unavailable");
   }
+  recordEmbed(texts.length, chars, Boolean(neural));
   const vectors = neural ? neural.vectors : texts.map((t) => embed(t));
   const model = neural ? neural.model : "hash-384";
   return json({
@@ -131,21 +134,35 @@ async function handleEmbeddings(req: Request): Promise<Response> {
 }
 
 export async function embedServiceFetch(req: Request): Promise<Response> {
+  const t0 = performance.now();
+  embedMetrics.in_flight++;
+  embedMetrics.in_flight_peak = Math.max(embedMetrics.in_flight_peak, embedMetrics.in_flight);
+  try {
+    const res = await routeEmbedService(req);
+    let code: string | undefined;
+    if (res.status >= 400) {
+      try { code = (await res.clone().json())?.error?.code; } catch { /* keep http code */ }
+    }
+    recordRequest(new URL(req.url).pathname.replace(/\/+$/, "") || "/", res.status, performance.now() - t0, code);
+    return res;
+  } finally {
+    embedMetrics.in_flight--;
+  }
+}
+
+async function routeEmbedService(req: Request): Promise<Response> {
   const url = new URL(req.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
-  if (req.method === "GET" && (path === "/health" || path === "/healthz" || path === "/")) {
-    return json({
-      ok: true,
-      service: "kono-embeddings",
-      version: VERSION,
-      model: servedModel(),
-      dims: DIM,
-      neural_enabled: neuralEmbedEnabled(),
-      neural_loaded: neuralEmbedLoaded(),
-      auth_required: Boolean(embedServiceKey()),
-      memory_mb: Math.round(Deno.memoryUsage().rss / 1048576),
-      uptime_s: Math.round(performance.now() / 1000),
+  const snapshot = () => embedHealthSnapshot(Boolean(embedServiceKey()), allowHash(), { max_inputs: MAX_INPUTS, max_chars: MAX_CHARS });
+  if (req.method === "GET" && path === "/") {
+    // HTML dashboard at the https (443) root; JSON lives at /health.
+    if (url.searchParams.get("format") === "json") return json(snapshot());
+    return new Response(embedHealthHtml(snapshot()), {
+      headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
     });
+  }
+  if (req.method === "GET" && (path === "/health" || path === "/healthz")) {
+    return json(snapshot());
   }
   if (req.method === "GET" && path === "/.well-known/kono-embeddings") {
     const proof = await discoveryProof(req.headers.get("x-kono-discovery-challenge"));

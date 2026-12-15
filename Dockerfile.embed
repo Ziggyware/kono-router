@@ -7,7 +7,7 @@
 FROM denoland/deno:2.9.6
 
 WORKDIR /app
-COPY embed-service/main.ts embed-service/deno.json embed-service/deno.lock ./embed-service/
+COPY embed-service/main.ts embed-service/health.ts embed-service/deno.json embed-service/deno.lock ./embed-service/
 COPY toolbox/neural-embed.ts toolbox/vec.ts toolbox/util.ts toolbox/types.ts ./toolbox/
 COPY engine/memory-governor.ts ./engine/
 

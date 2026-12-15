@@ -19,6 +19,12 @@ async function check(path: string, init?: RequestInit): Promise<Record<string, u
     return null;
   }
 }
+try {
+  const r = await fetch(base + "/", { signal: AbortSignal.timeout(60000) });
+  const html = await r.text();
+  console.log(`${r.status} / (html dashboard)`);
+  if (!r.ok || !html.includes("kono-embeddings")) { console.log("  dashboard invalid"); fail++; }
+} catch (e) { console.log(`ERR / ${e}`); fail++; }
 const health = await check("/health");
 if (health) console.log(`  service=${health.service} model=${health.model} dims=${health.dims} neural_loaded=${health.neural_loaded}`);
 const doc = await check("/.well-known/kono-embeddings");
