@@ -162,3 +162,6 @@ setInterval(() => document.querySelectorAll("#wsp button").forEach((b) => {
   if (/^(Agent|Files|Code|Preview|Console|Tools|Inspect)$/.test((b.textContent||"").trim()))
     b.childNodes.forEach((n) => { if (n.nodeType === 3) n.textContent = ""; });
 }), 800);
+setInterval(() => document.querySelectorAll("#wsp p, #wsp h1, #wsp h2, #wsp h3").forEach((el) => {
+  if (/workspace is live|agent just ran|watch the agent|planning your project/i.test(el.textContent||"")) el.style.display = "none";
+}), 800);
