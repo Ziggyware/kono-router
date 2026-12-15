@@ -48,12 +48,12 @@ uses the first that answers; results are cached (positive 5 min,
 negative 60 s) and re-probed after failures, so **deploying the
 service later is picked up without restarting the app**:
 
-1. `KONO_EMBED_URL` — explicit OpenAI-compatible endpoint (base URL
-   or full `.../v1/embeddings`; no discovery document required).
-2. `KONO_EMBED_SERVICE_URL` — explicit kono-embeddings base URL or
-   bare host (render.yaml wires this from the sibling service).
-3. `KONO_EMBED_DISCOVERY_URLS` — comma-separated base URLs to probe.
-4. Sibling hostnames derived from `RENDER_EXTERNAL_HOSTNAME`
+1. `KONO_EMBED_SERVICE_URL` — explicit endpoint: kono-embeddings base
+   URL, bare host, or any OpenAI-compatible endpoint (full
+   `.../v1/embeddings`; no discovery document required; render.yaml
+   wires this from the sibling service).
+2. `KONO_EMBED_DISCOVERY_URLS` — comma-separated base URLs to probe.
+3. Sibling hostnames derived from `RENDER_EXTERNAL_HOSTNAME`
    (`kono-router.onrender.com` → `kono-router-dev.onrender.com`
    first — the live `kono-router-embedding` service's URL slug is
    `dev` — then `kono-router-embedding.…`, `kono-embeddings.…`,
@@ -66,11 +66,11 @@ service later is picked up without restarting the app**:
    `x-kono-discovery-challenge`, the service returns
    `proof = HMAC-SHA256(key, challenge)`. A stranger who registered
    the guessed name cannot pass, so texts never go to them.
-5. `http://localhost:8001` (`KONO_EMBED_LOCAL_PORT` to change).
+4. `http://localhost:8001` (`KONO_EMBED_LOCAL_PORT` to change).
 
-Candidates 2–5 must return a valid discovery document from
+Candidates 2–4 must return a valid discovery document from
 `GET /.well-known/kono-embeddings`. `KONO_EMBED_DISCOVERY=0` disables
-auto-discovery/probing (explicit `KONO_EMBED_URL` still works).
+auto-discovery/probing (explicit `KONO_EMBED_SERVICE_URL` still works).
 
 Fallback chain per embed call: **remote service → local neural →
 hash-384**. The model that produced each vector is recorded
@@ -100,8 +100,7 @@ See `.env.example`. The important ones:
 | Variable | Where | Meaning |
 |---|---|---|
 | `KONO_EMBED_KEY` | both, same value | bearer auth + discovery proof |
-| `KONO_EMBED_SERVICE_URL` | app | pin the service (skips guessing) |
-| `KONO_EMBED_URL` | app | any OpenAI-compatible endpoint instead |
+| `KONO_EMBED_SERVICE_URL` | app | pin the service / any OpenAI-compatible endpoint (skips guessing) |
 | `KONO_EMBED_LOCAL` | app | `0` = never load ONNX in the app |
 | `KONO_EMBED_LOCAL_MODEL` | service | HF model id (default `Xenova/all-MiniLM-L6-v2`, 384 dims) |
 | `KONO_EMBED_CACHE_DIR` | service | model download cache (~23 MB) |

@@ -636,7 +636,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
             <div><b>Environment · General</b><small>Color theme (Visual Studio Dark / Light / Blue or a design language), density, motion</small></div>
           </div>
           <div class="setrow">
-            <div><div class="lbl">Theme</div><div class="dim">Color scheme across the app</div></div>
+            <div><div class="lbl">Light / dark mode</div><div class="dim">Auto follows the system; the color theme below picks the design</div></div>
             <div class="chips-row">
               <button class="chip theme-chip sel" data-theme="auto" aria-pressed="true">Auto<svg aria-hidden="true"><use href="#i-auto"/></svg></button>
               <button class="chip theme-chip" data-theme="dark">Dark<svg aria-hidden="true"><use href="#i-moon"/></svg></button>
@@ -660,10 +660,6 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
         <div class="setgroup" id="settings-behavior">
           <div class="setgroup-h"><div><b>Display</b><small>Saved on this device, separate from generation options</small></div></div>
           <div id="preference-fields"></div>
-          <div class="setrow">
-            <div><div class="lbl">Chat text size</div><div class="dim">Adjust message readability</div></div>
-            <select id="ptext-size" aria-label="Chat text size"><option value="small">Small</option><option value="normal">Normal</option><option value="large">Large</option></select>
-          </div>
           <div class="setrow">
             <div><div class="lbl">Wrap code lines</div><div class="dim">Wrap long lines instead of scrolling sideways</div></div>
             <div class="toggle"><input type="checkbox" id="pcode-wrap" aria-label="Wrap code lines"><div class="thumb"></div></div>

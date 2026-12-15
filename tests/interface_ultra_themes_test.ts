@@ -81,7 +81,7 @@ Deno.test("editor stays decoupled from interface themes", async () => {
   assert(ultra.includes(":not(.wsp-ed *)::selection"), "selection excludes editor");
   assert(ultra.includes(":not(.wsp-ed *)::-webkit-scrollbar"), "scrollbars exclude editor");
   // Editor palettes still scoped to the editor only.
-  assert(css.includes(':root[data-editor-theme="dracula"] #wsp-ed'), "editor palette intact");
+  assert(css.includes(':root[data-editor-theme="dracula"] :is(#wsp-ed, #thread)'), "editor palette intact");
 });
 
 Deno.test("theme choices labelled as design languages, navy default", async () => {

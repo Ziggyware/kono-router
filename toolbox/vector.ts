@@ -43,7 +43,7 @@ export const embedTools: ToolSpec[] = [
     kind: "vector",
     aliases: ["embeddings", "vectorize", "semantic_similarity", "cosine"],
     description:
-      "Turn text into vectors and measure semantic closeness. Embedding chain: the separate kono-embeddings service when deployed (auto-discovered; KONO_EMBED_URL/KONO_EMBED_SERVICE_URL to pin it), else the local neural model (MiniLM-L6 ONNX, downloaded once to KONO_EMBED_CACHE_DIR and run in-process; set KONO_EMBED_LOCAL=0 to skip), else the keyless deterministic hash-384 projector. Use `compare_to` to get cosine scores without dragging raw vectors through context.",
+      "Turn text into vectors and measure semantic closeness. Embedding chain: the separate kono-embeddings service when deployed (auto-discovered; KONO_EMBED_SERVICE_URL to pin it), else the local neural model (MiniLM-L6 ONNX, downloaded once to KONO_EMBED_CACHE_DIR and run in-process; set KONO_EMBED_LOCAL=0 to skip), else the keyless deterministic hash-384 projector. Use `compare_to` to get cosine scores without dragging raw vectors through context.",
     timeoutMs: 25_000,
     parameters: {
       type: "object",

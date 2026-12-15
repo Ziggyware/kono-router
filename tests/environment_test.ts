@@ -16,7 +16,7 @@ Deno.test("runtime settings validate allowlist, integers, ranges and atomic cros
   const before = Deno.env.get(key);
   try {
     for (const value of [0, -1, 1.1, "300", "", true, NaN, Infinity, 1_800_001]) fails({ [key]: value });
-    for (const name of ["ADMIN_SECRET", "ROUTER_API_KEY", "KONO_EMBED_KEY", "PORT", "KONO_EMBED_URL", "__proto__"]) {
+    for (const name of ["ADMIN_SECRET", "ROUTER_API_KEY", "KONO_EMBED_KEY", "PORT", "KONO_EMBED_SERVICE_URL", "__proto__"]) {
       fails(JSON.parse(`{"${key}":333,"${name}":1}`));
     }
     fails({ [key]: 333, KONO_CHAT_KILL_FLOOR_SMART_MS: 9000, KONO_CHAT_KILL_CEIL_SMART_MS: 8000 });

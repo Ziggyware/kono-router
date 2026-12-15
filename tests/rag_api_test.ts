@@ -90,7 +90,7 @@ Deno.test("RAG REST roundtrip: index, search, list, delete", async () => {
 Deno.test("remote embedding endpoint upgrades RAG indexing and search; dimension mismatch degrades to lexical", async () => {
   const ns = session();
   const originalFetch = globalThis.fetch;
-  const embedUrl = Deno.env.get("KONO_EMBED_URL");
+  const embedUrl = Deno.env.get("KONO_EMBED_SERVICE_URL");
   const embedModel = Deno.env.get("KONO_EMBED_MODEL");
   const vec = (seed: number) => [seed / 10, 0.2, 0.3, 0.4];
   globalThis.fetch = (async (url: unknown, init?: RequestInit) => {
@@ -104,7 +104,7 @@ Deno.test("remote embedding endpoint upgrades RAG indexing and search; dimension
     return originalFetch(url as never, init);
   }) as typeof fetch;
   try {
-    Deno.env.set("KONO_EMBED_URL", "https://embed.invalid/v1/embeddings");
+    Deno.env.set("KONO_EMBED_SERVICE_URL", "https://embed.invalid/v1/embeddings");
     Deno.env.set("KONO_EMBED_MODEL", "mock-embed-1");
     const emb = await post("/v1/embeddings", { input: "hello widgets" }, ns);
     assert(emb.status === 200 && emb.json.model === "mock-embed-1" && emb.json.data[0].embedding.length === 4, JSON.stringify(emb.json));
@@ -120,18 +120,18 @@ Deno.test("remote embedding endpoint upgrades RAG indexing and search; dimension
 
     // Index locally, then search remotely: dims mismatch must not break
     // lexical retrieval (dense scores zero out for mismatched chunks).
-    Deno.env.delete("KONO_EMBED_URL");
+    Deno.env.delete("KONO_EMBED_SERVICE_URL");
     const local = await post("/v1/rag/index", {
       collection: "mixed1",
       docs: [{ id: "m1", text: "Plasma conduits stabilize warp coil output during surge loads.", source: "local.txt" }],
     }, ns);
     assert(local.json.embed_model !== "mock-embed-1", "local embedder used when remote unset");
-    Deno.env.set("KONO_EMBED_URL", "https://embed.invalid/v1/embeddings");
+    Deno.env.set("KONO_EMBED_SERVICE_URL", "https://embed.invalid/v1/embeddings");
     const lexical = await post("/v1/rag/search", { collection: "mixed1", query: "plasma conduits warp coil" }, ns);
     assert(lexical.status === 200 && lexical.json.hits?.length >= 1, `lexical fallback: ${JSON.stringify(lexical.json)}`);
   } finally {
     globalThis.fetch = originalFetch;
-    if (embedUrl === undefined) Deno.env.delete("KONO_EMBED_URL"); else Deno.env.set("KONO_EMBED_URL", embedUrl);
+    if (embedUrl === undefined) Deno.env.delete("KONO_EMBED_SERVICE_URL"); else Deno.env.set("KONO_EMBED_SERVICE_URL", embedUrl);
     if (embedModel === undefined) Deno.env.delete("KONO_EMBED_MODEL"); else Deno.env.set("KONO_EMBED_MODEL", embedModel);
   }
 });
@@ -180,10 +180,10 @@ Deno.test("below-threshold queries return no hits (relevance gate replaces best-
   assert(empty.length === 0, "all-zero relevance returns zero hits under the gate");
 
   const prevLocal = Deno.env.get("KONO_EMBED_LOCAL");
-  const prevUrl = Deno.env.get("KONO_EMBED_URL");
+  const prevUrl = Deno.env.get("KONO_EMBED_SERVICE_URL");
   try {
     Deno.env.set("KONO_EMBED_LOCAL", "0");
-    Deno.env.delete("KONO_EMBED_URL");
+    Deno.env.delete("KONO_EMBED_SERVICE_URL");
     const key = Deno.env.get("ROUTER_API_KEY");
     const previous = globalThis.fetch;
     void previous; void key;
@@ -221,7 +221,7 @@ Deno.test("below-threshold queries return no hits (relevance gate replaces best-
     assert((await post("/v1/rag/search", { query: "x", threshold: 2 }, ns)).status === 400, "out-of-range threshold rejected");
   } finally {
     if (prevLocal === undefined) Deno.env.delete("KONO_EMBED_LOCAL"); else Deno.env.set("KONO_EMBED_LOCAL", prevLocal);
-    if (prevUrl === undefined) Deno.env.delete("KONO_EMBED_URL"); else Deno.env.set("KONO_EMBED_URL", prevUrl);
+    if (prevUrl === undefined) Deno.env.delete("KONO_EMBED_SERVICE_URL"); else Deno.env.set("KONO_EMBED_SERVICE_URL", prevUrl);
   }
 });
 
@@ -229,10 +229,10 @@ Deno.test("workspace RAG: paraphrase query retrieves file via hybrid fallback + 
   const { executeTool } = await import("../tools.ts");
   const ns = session();
   const prevLocal = Deno.env.get("KONO_EMBED_LOCAL");
-  const prevUrl = Deno.env.get("KONO_EMBED_URL");
+  const prevUrl = Deno.env.get("KONO_EMBED_SERVICE_URL");
   try {
     Deno.env.set("KONO_EMBED_LOCAL", "0"); // hash path: the reported failure mode
-    Deno.env.delete("KONO_EMBED_URL");
+    Deno.env.delete("KONO_EMBED_SERVICE_URL");
     const w = await executeTool("fs_write", { path: "notes/paris.md", content: "Notes on the famous iron landmark beside the Seine in the French capital, visited in spring with Marta." }, { caps: { namespace: ns } });
     assert(w.ok, JSON.stringify(w));
     const found = await executeTool("workspace_rag_search", { query: "Eiffel Tower Paris", k: 8 }, { caps: { namespace: ns } });
@@ -246,7 +246,7 @@ Deno.test("workspace RAG: paraphrase query retrieves file via hybrid fallback + 
     assert((again as any).result.hits?.length >= 1, "cached retrieval still returns hits");
   } finally {
     if (prevLocal === undefined) Deno.env.delete("KONO_EMBED_LOCAL"); else Deno.env.set("KONO_EMBED_LOCAL", prevLocal);
-    if (prevUrl === undefined) Deno.env.delete("KONO_EMBED_URL"); else Deno.env.set("KONO_EMBED_URL", prevUrl);
+    if (prevUrl === undefined) Deno.env.delete("KONO_EMBED_SERVICE_URL"); else Deno.env.set("KONO_EMBED_SERVICE_URL", prevUrl);
     await executeTool("fs_delete", { path: "notes/paris.md" }, { caps: { namespace: ns } }).catch(() => {});
   }
 });

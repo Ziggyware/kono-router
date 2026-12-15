@@ -112,7 +112,7 @@ test("sampling policy: the resume path honors the same contract", () => {
 });
 
 test("sampling policy: artifact output floor keeps its env handling", async () => {
-  await withEnv({ KONO_MAX_OUTPUT_TOKENS: undefined, NOKEY_MAX_OUTPUT_TOKENS: undefined }, () => {
+  await withEnv({ KONO_MAX_OUTPUT_TOKENS: undefined }, () => {
     assertEq(artifactOutputTokens(), 16_384, "default artifact floor");
   });
   await withEnv({ KONO_MAX_OUTPUT_TOKENS: "4096" }, () => {

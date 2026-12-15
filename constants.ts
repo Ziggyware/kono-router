@@ -32,9 +32,9 @@ export const encoder = new TextEncoder();
 
 export const IP_BUCKETS = new Map<string, { tokens: number; lastRefill: number }>();
 
-export const MAX_BURST = clampNum(Number((Deno.env.get("KONO_RATE_BURST") ?? Deno.env.get("NOKEY_RATE_BURST"))) || 120, 5, 10_000);
+export const MAX_BURST = clampNum(Number(Deno.env.get("KONO_RATE_BURST")) || 120, 5, 10_000);
 
-export const REFILL_PER_SEC = clampNum(Number((Deno.env.get("KONO_RATE_REFILL") ?? Deno.env.get("NOKEY_RATE_REFILL"))) || 8, 0.1, 1_000);
+export const REFILL_PER_SEC = clampNum(Number(Deno.env.get("KONO_RATE_REFILL")) || 8, 0.1, 1_000);
 
 export const perEndpointSyncGate = new Map<string, Promise<void>>();
 

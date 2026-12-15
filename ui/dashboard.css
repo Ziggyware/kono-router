@@ -1648,8 +1648,6 @@ select.tool-form-in { background: var(--bg-3); color: var(--fg); }
 .code-footer { display:flex; justify-content:flex-end; padding:4px 4px; background:var(--bg-2); border-top:1px solid var(--line); }
 .code-copy-bottom { display:inline-flex; align-items:center; gap:6px; min-height:30px; padding:4px 4px; border:1px solid var(--line); border-radius:7px; background:var(--surface); color:var(--mid); font:500 11px/1.2 var(--sans); cursor:pointer; }
 [data-code-wrap="1"] .code-block pre { white-space:pre-wrap; overflow-wrap:anywhere; }
-[data-chat-size="small"] .msg.a .md, [data-chat-size="small"] .msg.u .body { font-size:12.5px; }
-[data-chat-size="large"] .msg.a .md, [data-chat-size="large"] .msg.u .body { font-size:16px; }
 @media (min-width: 861px) { .side { width:min(1000px, 96vw); } .side .sheet-b { display:grid; grid-template-columns:minmax(290px, .88fr) minmax(0, 1.12fr); gap:16px; align-content:start; align-items:start; padding:4px 4px 4px; } #settings-generation { grid-column:1 / -1; } }
 @media (max-width: 860px) { .side .sheet-b { display:flex; flex-direction:column; gap:14px; padding:4px 4px calc(4px + env(safe-area-inset-bottom)); } #settings-generation { grid-template-columns:minmax(0, 1fr); } .settings-header { padding:4px 4px; } .settings-title small { max-width:68vw; } }
 @media (max-width: 600px) { .side { width:100vw; } .chat-topbar { padding:4px 4px; } .chat-topbar-title small { display:none; } .new-chat { min-height:36px; } .code-block pre { font-size:12px; } }

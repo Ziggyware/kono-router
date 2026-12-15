@@ -61,7 +61,6 @@ const KONO_CONFIG = Object.freeze({
     "pkeep-working": true,
     "pverify": "standard",
     "pshow-me": "standard",
-    "ptext-size": "normal",
     "pcode-wrap": false,
     "p-builder-temperature": String(KONO_GENERATION_DEFAULTS.builderTemperature),
     "p-builder-max-tokens": String(KONO_GENERATION_DEFAULTS.builderMaxTokens),

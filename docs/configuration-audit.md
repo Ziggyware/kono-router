@@ -33,7 +33,7 @@ The image UI states these differences and notes that an explicit seed increments
 
 ## Environment and hard-coded values
 
-The repository uses environment variables for credentials, deployment/storage selection, and operator-level controls. Examples include `ROUTER_API_KEY`, `ADMIN_SECRET`, OpenRouter keys, Turso credentials/URLs, embedding credentials/URLs, `PORT`, rate-limit settings, idle/tool limits, mesh sweep limits, and the dynamic `KONO_SPECIATION_*` family. Legacy `NOKEY_*` aliases remain for compatibility. Tests also read test-only variables. These values remain server/deployment configuration—not browser preferences—because several are secrets and the rest affect shared runtime behavior or operations.
+The repository uses environment variables for credentials, deployment/storage selection, and operator-level controls. Examples include `ROUTER_API_KEY`, `ADMIN_SECRET`, OpenRouter keys, Turso credentials/URLs, embedding credentials/URLs, `PORT`, rate-limit settings, idle/tool limits, mesh sweep limits, and the dynamic `KONO_SPECIATION_*` family. One canonical name per setting; legacy `NOKEY_*` env aliases were removed (rename any deployment values to the `KONO_*` names). Tests also read test-only variables. These values remain server/deployment configuration—not browser preferences—because several are secrets and the rest affect shared runtime behavior or operations.
 
 Numeric ranges and caps such as maximum output tokens, stop-sequence count/length, logit-bias entries, image steps, and seed bounds are treated as safety/compatibility guardrails, not user-adjustable server constants. They are now enforced at both the UI and request boundary where applicable and described in the OpenAPI schema.
 

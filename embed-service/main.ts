@@ -22,7 +22,7 @@
 //                                       -> {object:"list", data:[{index,
 //                                       embedding}], model, usage}
 //
-// Auth: when KONO_EMBED_KEY (or EMBED_API_KEY) is set, /v1/* requires
+// Auth: when KONO_EMBED_KEY is set, /v1/* requires
 // `Authorization: Bearer <key>`. Health/discovery stay public so
 // platform health checks and app discovery work; discovery never
 // reveals the key (only the HMAC proof of a caller-chosen challenge).
@@ -50,7 +50,7 @@ const env = (...names: string[]): string | undefined => {
 };
 
 export function embedServiceKey(): string | undefined {
-  return env("KONO_EMBED_KEY", "EMBED_API_KEY", "NOKEY_EMBED_KEY");
+  return env("KONO_EMBED_KEY");
 }
 function allowHash(): boolean {
   return Deno.env.get("KONO_EMBED_SERVICE_ALLOW_HASH") !== "0";

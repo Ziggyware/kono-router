@@ -3,17 +3,17 @@ import { operationalRules, operationalStartup } from "./operational-settings.ts"
 import { checkKillFloorCeil, killCeilMs, killFloorMs } from "./deadline.ts";
 import type { RoutingMode } from "../types.ts";
 
-type Rule = { name: string; label: string; description: string; group: string; default: number; min: number; max: number; unit: string; dependsOn?: string[]; legacy?: string };
+type Rule = { name: string; label: string; description: string; group: string; default: number; min: number; max: number; unit: string; dependsOn?: string[] };
 const rules: Rule[] = [];
-function add(name: string, label: string, description: string, fallback: number, max = 1_800_000, min = 1, group = "Upstream", legacy?: string) {
+function add(name: string, label: string, description: string, fallback: number, max = 1_800_000, min = 1, group = "Upstream") {
   const mode = /_(FAST|SMART|CODE|REASONING)_MS$/.exec(name)?.[1];
   const dependsOn = mode ? [`KONO_RUN_WALL_BUDGET_MS`, "KONO_UPSTREAM_FIRST_TOKEN_MS"].filter((x) => x !== name) : undefined;
-  rules.push({ name, label, description, group, default: fallback, min, max, unit: "ms", legacy, dependsOn });
+  rules.push({ name, label, description, group, default: fallback, min, max, unit: "ms", dependsOn });
 }
 add("KONO_UPSTREAM_FIRST_TOKEN_MS", "First-token deadline", "Connect, headers and validated first tokens combined, per wire-negotiation attempt.", 20_000);
 add("KONO_UPSTREAM_STALL_CHECKPOINT_MS", "Upstream stall checkpoint", "Silence during an outstanding upstream byte read after first-token commitment. When no bytes arrive for this long, a stall event fires and the run checkpoints — the stream is NOT aborted. Incoming bytes (including heartbeats) reset it; parser buffering is not network silence. First-token and the shared run wall budget still apply. Host-side Render/upstream gateway limits still exist outside this code and are handled by checkpoint+resume, not by a timer.", 60_000);
 add("KONO_RUN_WALL_BUDGET_MS", "Shared run wall budget", "One wall-time budget for a run, from request start through setup, dispatch, tool rounds and retries. Replaces the old per-mode 900s deadlines, the deadline floor and the master overall deadline: stale 120s overrides can no longer kill a run. Tool rounds, stall/gate continuations and deadline auto-continuations all draw from this one budget; none extends it.", 1_800_000);
-add("KONO_IDLE_MS", "Transport heartbeat interval", "Keepalive/whitespace interval, not a generation deadline. Does not reset upstream timeouts.", 15_000, 60_000, 50, "Transport", "NOKEY_IDLE_MS");
+add("KONO_IDLE_MS", "Transport heartbeat interval", "Keepalive/whitespace interval, not a generation deadline. Does not reset upstream timeouts.", 15_000, 60_000, 50, "Transport");
 add("KONO_CHAT_DEADLINE_AUTO_CONTINUE_ROUNDS", "Deadline auto-continuations", "Extra deadline auto-continuations a run may consume. They draw from the shared run wall budget (KONO_RUN_WALL_BUDGET_MS) and cannot extend it: no continuation grants a fresh budget window. 0 disables auto-continuation. Applies to every client, streaming and buffered.", 2, 10, 0, "Upstream");
 add("KONO_CHAT_BENCH_WAIT_MS", "Bench retry wait", "Wait before the single allowed bench-reset recovery retry per dispatch; paces re-attempts against rate-limited providers.", 5_000, 60_000);
 for (const mode of ["FAST", "SMART", "CODE", "REASONING"]) {
@@ -28,15 +28,15 @@ for (const mode of ["FAST", "SMART", "CODE", "REASONING"]) {
   add(`KONO_CHAT_KILL_FLOOR_${mode}_MS`, "Attempt timeout floor", "Adaptive first-token kill floor. Unset uses tier-specific floors; setting a value overrides every tier in this mode.", reasoning ? 20_000 : fast ? 4_000 : 6_000, 1_800_000, 1, mode);
   add(`KONO_CHAT_KILL_CEIL_${mode}_MS`, "Attempt timeout ceiling", "Adaptive first-token kill ceiling; must be at least the floor. Tier/global/upstream deadlines still apply.", reasoning ? 45_000 : 30_000, 1_800_000, 1, mode);
 }
-rules.push({ name: "KONO_STRICT_ERRORS", label: "Strict upstream errors", description: "0 returns the existing degraded response on exhaustion; 1 returns an HTTP error for debugging. Does not make partial streamed output retryable.", group: "Errors", default: 0, min: 0, max: 1, unit: "0 or 1", legacy: "NOKEY_STRICT_ERRORS" });
+rules.push({ name: "KONO_STRICT_ERRORS", label: "Strict upstream errors", description: "0 returns the existing degraded response on exhaustion; 1 returns an HTTP error for debugging. Does not make partial streamed output retryable.", group: "Errors", default: 0, min: 0, max: 1, unit: "0 or 1" });
 
 const initial = new Map(rules.map((rule) => [rule.name, Deno.env.get(rule.name)]));
 const changed = new Set<string>();
 // Opaque process-specific revision prevents writes to another replica/restarted process.
 let revision = crypto.randomUUID();
 function effective(rule: Rule, raw: string | undefined): number {
-  if (rule.name === "KONO_STRICT_ERRORS") return (raw ?? Deno.env.get(rule.legacy!)) === "1" ? 1 : 0;
-  if (rule.name === "KONO_IDLE_MS") return Math.max(rule.min, Math.min(rule.max, Number(raw ?? Deno.env.get(rule.legacy!)) || rule.default));
+  if (rule.name === "KONO_STRICT_ERRORS") return raw === "1" ? 1 : 0;
+  if (rule.name === "KONO_IDLE_MS") return Math.max(rule.min, Math.min(rule.max, Number(raw) || rule.default));
   const n = raw?.trim() ? Number(raw) : NaN;
   return Number.isFinite(n) && n >= rule.min ? Math.min(rule.max, Math.max(rule.min, Math.round(n))) : rule.default;
 }
@@ -57,9 +57,9 @@ function killBoundValue(rule: Rule): number | undefined {
 export function runtimeSettingsSnapshot() {
   return {
     revision, scope: "process", persistent: false,
-    settings: allRules().map((rule) => ({ ...rule, legacy: undefined,
+    settings: allRules().map((rule) => ({ ...rule,
       value: killBoundValue(rule) ?? effective(rule, Deno.env.get(rule.name)),
-      source: changed.has(rule.name) ? "runtime" : Deno.env.get(rule.name) !== undefined || rule.legacy && Deno.env.get(rule.legacy) !== undefined ? "deployment" : "default",
+      source: changed.has(rule.name) ? "runtime" : Deno.env.get(rule.name) !== undefined ? "deployment" : "default",
     })),
   };
 }

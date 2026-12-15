@@ -13,7 +13,7 @@ const cosine = (a: Float32Array, b: Float32Array) => {
 Deno.test("local neural embedder produces real semantic vectors (MiniLM), hash fallback when disabled", async () => {
   const prevLocal = Deno.env.get("KONO_EMBED_LOCAL");
   const prevCache = Deno.env.get("KONO_EMBED_CACHE_DIR");
-  const prevUrl = Deno.env.get("KONO_EMBED_URL");
+  const prevUrl = Deno.env.get("KONO_EMBED_SERVICE_URL");
   const prevModel = Deno.env.get("KONO_EMBED_MODEL");
   // Reuse the shared immutable model cache. A fresh temp cache forced a
   // ~23 MB download on every suite run without testing anything extra:
@@ -22,7 +22,7 @@ Deno.test("local neural embedder produces real semantic vectors (MiniLM), hash f
   const cacheDir = prevCache ?? neuralEmbedCacheDir();
   try {
     Deno.env.set("KONO_EMBED_CACHE_DIR", cacheDir);
-    Deno.env.delete("KONO_EMBED_URL");
+    Deno.env.delete("KONO_EMBED_SERVICE_URL");
     Deno.env.delete("KONO_EMBED_MODEL");
     Deno.env.set("KONO_EMBED_LOCAL", "1");
     const texts = [
@@ -63,7 +63,7 @@ Deno.test("local neural embedder produces real semantic vectors (MiniLM), hash f
     const restore = (k: string, v: string | undefined) => v === undefined ? Deno.env.delete(k) : Deno.env.set(k, v);
     restore("KONO_EMBED_LOCAL", prevLocal);
     restore("KONO_EMBED_CACHE_DIR", prevCache);
-    restore("KONO_EMBED_URL", prevUrl);
+    restore("KONO_EMBED_SERVICE_URL", prevUrl);
     restore("KONO_EMBED_MODEL", prevModel);
   }
 });

@@ -228,7 +228,7 @@ export function modernAudit(files: Map<string, string | null>): ModernAudit {
   check("no-hardcoded-secrets", "no hardcoded secrets", !secretFile,
     { path: secretFile, message: "hardcoded credential-looking literal in client code", fix: "Move secrets server-side; client code must never ship API keys/passwords/tokens." });
   const unsafeSinks: Array<[string, string, RegExp, string]> = [
-    ["no-unsafe-html-sinks", "no unsafe HTML sinks", /\.(?:innerHTML|outerHTML)\s*\+?=\s*(?!(?:["'`][^"'`$]*["'`]|DOMPurify\.sanitize\s*\(|escapeHtml\s*\())[^;\n]+|\.insertAdjacentHTML\s*\(\s*["'][^"']+["']\s*,\s*(?!(?:["'`][^"'`$]*["'`]|DOMPurify\.sanitize\s*\())[^)]+|\bdocument\.writeln\s*\(/, "Use textContent/DOM APIs or a vetted sanitizer; never assign variables/concatenations/interpolations into HTML sinks."],
+    ["no-unsafe-html-sinks", "no unsafe HTML sinks", /\.(?:innerHTML|outerHTML)\s*\+?=\s*(?=\S)(?!(?:["'`][^"'`$]*["'`]|DOMPurify\.sanitize\s*\(|escapeHtml\s*\())[^;\n]+|\.insertAdjacentHTML\s*\(\s*["'][^"']+["']\s*,\s*(?=\S)(?!(?:["'`][^"'`$]*["'`]|DOMPurify\.sanitize\s*\())[^)]+|\bdocument\.writeln\s*\(/, "Use textContent/DOM APIs or a vetted sanitizer; never assign variables/concatenations/interpolations into HTML sinks."],
     ["no-token-storage", "no tokens in web storage", /(?:localStorage|sessionStorage)\.setItem\([^)]*(?:token|password|secret)/i, "Keep session tokens in HttpOnly cookies, not localStorage/sessionStorage."],
     ["no-weak-random", "no Math.random for security", /Math\.random\(\)[\s\S]{0,80}?(?:token|password|secret|session|otp|code)/i, "Use crypto.getRandomValues/crypto.randomUUID for tokens and codes."],
   ];

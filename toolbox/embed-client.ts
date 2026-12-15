@@ -5,28 +5,27 @@
 // (Dockerfile.embed, render.yaml `kono-embeddings`) and the app finds
 // and uses it automatically. Candidate order:
 //
-//   1. KONO_EMBED_URL          explicit OpenAI-compatible endpoint
-//                              (base URL or full .../v1/embeddings)
-//   2. KONO_EMBED_SERVICE_URL  explicit kono-embeddings base URL
-//                              (bare host allowed; render.yaml wires
-//                              this from the sibling service)
-//   3. KONO_EMBED_DISCOVERY_URLS  comma-separated base URLs to probe
-//   4. sibling hostnames derived from RENDER_EXTERNAL_HOSTNAME
+//   1. KONO_EMBED_SERVICE_URL  explicit endpoint: kono-embeddings base
+//                              URL, bare host, or any OpenAI-compatible
+//                              endpoint (full .../v1/embeddings allowed;
+//                              render.yaml wires this from the sibling)
+//   2. KONO_EMBED_DISCOVERY_URLS  comma-separated base URLs to probe
+//   3. sibling hostnames derived from RENDER_EXTERNAL_HOSTNAME
 //      (kono-router.onrender.com -> kono-router-dev.onrender.com
 //      first: the live kono-router-embedding service's URL slug is
 //      `dev`, not its service name; then kono-router-embedding.…)
-//   5. http://localhost:8001   local dev (`deno task start:embed`)
+//   4. http://localhost:8001   local dev (`deno task start:embed`)
 //      The known live dev slug is probed ahead of explicit env
 //      candidates so a stale configured URL cannot shadow it; it
 //      still must pass the shared-key proof, and explicit candidates
 //      remain as fallback when it does not answer.
 //
-// Candidates 2-5 must answer GET /.well-known/kono-embeddings with a
+// Candidates 2-4 must answer GET /.well-known/kono-embeddings with a
 // valid discovery document. Guessed sibling hostnames are only trusted
 // when KONO_EMBED_KEY is set AND the service proves it holds the same
 // key (HMAC of a per-probe challenge) — otherwise a stranger who
 // registered the guessed name could receive the app's texts. Explicit
-// env candidates are trusted as configured (candidate 1 may be any
+// env candidate is trusted as configured (it may be any
 // OpenAI-compatible API with no discovery document at all).
 //
 // Discovery is cached (positive 5 min, negative 60 s), deduplicated
@@ -36,7 +35,7 @@
 // neural embedder, then hash-384 (toolbox/vector.ts embedTexts).
 //
 //   KONO_EMBED_DISCOVERY=0        disable auto candidates + probing
-//                                 (explicit KONO_EMBED_URL still used)
+//                                 (explicit KONO_EMBED_SERVICE_URL still used)
 //   KONO_EMBED_KEY                bearer key for the endpoint; also
 //                                 the discovery-proof shared secret
 //   KONO_EMBED_MODEL              requested model (default: the
@@ -47,7 +46,7 @@
 //   KONO_EMBED_DISCOVERY_RETRY_MS negative-cache / cooldown (60000)
 import { operationalNumber } from "../engine/operational-settings.ts";
 
-export type EmbedEndpointSource = "env" | "service-env" | "discovery-env" | "sibling" | "localhost";
+export type EmbedEndpointSource = "service-env" | "discovery-env" | "sibling" | "localhost";
 
 export interface EmbedEndpoint {
   baseUrl: string;
@@ -94,7 +93,7 @@ export function embedDiscoveryEnabled(): boolean {
   return Deno.env.get("KONO_EMBED_DISCOVERY") !== "0";
 }
 export function embedApiKey(): string | undefined {
-  return env("KONO_EMBED_KEY", "NOKEY_EMBED_KEY");
+  return env("KONO_EMBED_KEY");
 }
 function probeTimeoutMs(): number {
   const v = Number(Deno.env.get("KONO_EMBED_DISCOVERY_MS"));
@@ -160,8 +159,7 @@ export function embedCandidates(): Candidate[] {
   // Known live slug first (see header): proof-verified, explicit
   // candidates below remain the fallback if it does not answer.
   if (siblings[0]?.includes("://kono-router-dev.")) push(siblings[0], "sibling");
-  push(env("KONO_EMBED_URL", "NOKEY_EMBED_URL"), "env");
-  push(env("KONO_EMBED_SERVICE_URL", "KONO_EMBED_ENDPOINT"), "service-env");
+  push(env("KONO_EMBED_SERVICE_URL"), "service-env");
   if (embedDiscoveryEnabled()) {
     for (const raw of (env("KONO_EMBED_DISCOVERY_URLS") ?? "").split(",")) {
       push(raw, "discovery-env");
@@ -219,7 +217,7 @@ async function probe(c: Candidate): Promise<EmbedEndpoint | null> {
       discoveredAt: Date.now(),
     };
   } catch (e) {
-    if (c.source === "env" || c.source === "service-env") {
+    if (c.source === "service-env") {
       // Configured by the operator: trust it as an embeddings endpoint
       // even without a discovery document (cold start, generic API).
       return { ...c, discoveredAt: Date.now() };
@@ -289,7 +287,7 @@ export async function remoteEmbed(
   if (texts.length === 0) return null;
   const endpoint = await discoverEmbedEndpoint();
   if (!endpoint) return null;
-  const model = env("KONO_EMBED_MODEL", "NOKEY_EMBED_MODEL")
+  const model = env("KONO_EMBED_MODEL")
     ?? endpoint.model
     ?? "text-embedding-3-small";
   const key = embedApiKey();
@@ -352,7 +350,7 @@ export function embedEndpointStatus(): Record<string, unknown> {
     discovery_enabled: embedDiscoveryEnabled(),
     endpoint: cached?.baseUrl ?? null,
     source: cached?.source ?? null,
-    model: cached?.model ?? env("KONO_EMBED_MODEL", "NOKEY_EMBED_MODEL") ?? null,
+    model: cached?.model ?? env("KONO_EMBED_MODEL") ?? null,
     dims: cached?.dims ?? null,
     candidates: candidates.map((c) => c.baseUrl),
     last_ok_at: lastOkAt ? new Date(lastOkAt).toISOString() : null,

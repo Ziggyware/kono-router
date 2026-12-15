@@ -105,11 +105,10 @@ Set environment variables in the shell, container, or hosting platform. The proj
 | `PORT` | `8000`. HTTP listen port; container platforms can supply their assigned port. |
 | `ROUTER_API_KEY` | Optional bearer-token gate for `/v1/*`. When configured, a valid `Authorization: Bearer …` token bypasses the 50-requests/day/IP free allowance; requests still pass through the per-isolate rate limiter. No token uses the free allowance, and an invalid supplied token returns `401`. When unset, this auth gate is not enabled. |
 | `ADMIN_SECRET` | Admin guard value sent as `x-admin-secret`. **Fail-closed:** admin routes and admin tools require it, and with no secret configured (unset/empty) they refuse every request — there is no open admin tier. Non-admin routes are unaffected. Set it on every host that needs admin access, including the dev host; a host without it simply has no admin surface. |
-| `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` | Optional remote libSQL/Turso storage. The compatible aliases `KONO_TURSO_URL` / `KONO_TURSO_TOKEN` are also accepted. |
+| `TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` | Optional remote libSQL/Turso storage. |
 | `OPENROUTER_API_KEY` / `OPENROUTER_API_KEYS` | Optional OpenRouter credential(s); multiple keys can be comma-separated and are selected with key-health tracking. |
-| `KONO_EMBED_SERVICE_URL` | Base URL (or bare host) of the separate `kono-embeddings` service (`embed-service/`, `Dockerfile.embed`). The embedding engine deploys separately from the app so ONNX memory never lands in the app process; the app also auto-discovers it (sibling hostname with shared-key proof, then `localhost:8001`) — see `docs/embeddings-service.md` and `.env.example`. `render.yaml` wires this automatically. |
-| `KONO_EMBED_URL` | Optional OpenAI-compatible embeddings endpoint (base URL or full `.../v1/embeddings`). Without a remote service, vector tools use the local neural embedder below, then the deterministic local `hash-384` feature-hashing encoder as final fallback. |
-| `KONO_EMBED_MODEL` / `KONO_EMBED_KEY` | Optional remote embedding model and bearer key (set the same `KONO_EMBED_KEY` on app and embedding service; it also verifies auto-discovery). Model defaults to the discovered model. `NOKEY_EMBED_*` aliases are retained for compatibility. |
+| `KONO_EMBED_SERVICE_URL` | Base URL (or bare host) of the separate `kono-embeddings` service (`embed-service/`, `Dockerfile.embed`). The embedding engine deploys separately from the app so ONNX memory never lands in the app process; the app also auto-discovers it (sibling hostname with shared-key proof, then `localhost:8001`) — see `docs/embeddings-service.md` and `.env.example`. `render.yaml` wires this automatically. Any OpenAI-compatible endpoint (full `.../v1/embeddings`) also works here; without a remote service, vector tools use the local neural embedder, then hash-384. |
+| `KONO_EMBED_MODEL` / `KONO_EMBED_KEY` | Optional remote embedding model and bearer key (set the same `KONO_EMBED_KEY` on app and embedding service; it also verifies auto-discovery). Model defaults to the discovered model. |
 | `KONO_EMBED_LOCAL` | Local neural embeddings: `1` (default) loads a small ONNX sentence-transformer at runtime, `0` disables it (hash-384 only). |
 | `KONO_EMBED_LOCAL_MODEL` | Local model id (default `Xenova/all-MiniLM-L6-v2`, 384 dims, ~23 MB quantized). Any Hugging Face `feature-extraction` model works, e.g. `Xenova/bge-small-en-v1.5`. Inserted between the remote endpoint and hash-384 in the embedding chain. |
 | `KONO_EMBED_CACHE_DIR` | Where the local model downloads/installs itself on first use (default `<repo>/.cache/transformers`, ~23 MB, gitignored). Also `KONO_EMBED_LOCAL_TIMEOUT_MS` bounds first load (default 60000). |
@@ -118,14 +117,14 @@ Set environment variables in the shell, container, or hosting platform. The proj
 
 | Variable | Default / behavior |
 | --- | --- |
-| `KONO_TOOLS` | Tool plane enabled unless set to `0`; `NOKEY_TOOLS` is a legacy alias. |
-| `KONO_TOOL_ROUNDS` | Default chat tool-round cap is `32`, clamped to `0–128` (large multi-file builds can raise `kono_rounds` well past the old 32-round ceiling); a request can override it with `kono_rounds`. `NOKEY_TOOL_ROUNDS` is a legacy alias. |
-| `KONO_IDLE_MS` | Chat transport heartbeat interval (not a generation deadline), default `15000` ms, clamped to `50–60000`. `NOKEY_IDLE_MS` is a legacy alias. |
-| `KONO_RATE_BURST` | Per-isolate token-bucket burst, default `120` requests; `NOKEY_RATE_BURST` is a legacy alias. |
-| `KONO_RATE_REFILL` | Per-isolate token-bucket refill, default `8` requests/second; `NOKEY_RATE_REFILL` is a legacy alias. |
-| `KONO_STRICT_ERRORS` | Set to `1` to return strict upstream errors rather than the normal degraded response. `NOKEY_STRICT_ERRORS` is a legacy alias. |
-| `KONO_STALL_ROUNDS` | Continuation rounds for detected incomplete/stalled replies; default `2`, clamped to `0–6`. `NOKEY_STALL_ROUNDS` is a legacy alias. |
-| `KONO_MAX_OUTPUT_TOKENS` | Default output-token budget for artifact-style requests when the caller provides no token limit; default `8192`, clamped to `64–65536`. Set to `0` to disable this default. `NOKEY_MAX_OUTPUT_TOKENS` is a legacy alias. |
+| `KONO_TOOLS` | Tool plane enabled unless set to `0`. |
+| `KONO_TOOL_ROUNDS` | Default chat tool-round cap is `32`, clamped to `0–128` (large multi-file builds can raise `kono_rounds` well past the old 32-round ceiling); a request can override it with `kono_rounds`. |
+| `KONO_IDLE_MS` | Chat transport heartbeat interval (not a generation deadline), default `15000` ms, clamped to `50–60000`. |
+| `KONO_RATE_BURST` | Per-isolate token-bucket burst, default `120` requests. |
+| `KONO_RATE_REFILL` | Per-isolate token-bucket refill, default `8` requests/second. |
+| `KONO_STRICT_ERRORS` | Set to `1` to return strict upstream errors rather than the normal degraded response. |
+| `KONO_STALL_ROUNDS` | Continuation rounds for detected incomplete/stalled replies; default `2`, clamped to `0–6`. |
+| `KONO_MAX_OUTPUT_TOKENS` | Default output-token budget for artifact-style requests when the caller provides no token limit; default `8192`, clamped to `64–65536`. Set to `0` to disable this default. |
 | `KONO_UPSTREAM_UA` | Optional User-Agent value for outgoing upstream requests. |
 | `MESH_RACE_TIER1_ATTEMPTS` | First-tier mode-ranked attempt cap; default `12`. |
 | `MESH_SWEEP_MODELS_PER_ENDPOINT` | Number of model hints considered per endpoint during candidate sweep; default `3`. |
@@ -138,7 +137,7 @@ Forged-tool evolution is enabled unless `KONO_SPECIATION=off`. Its main controls
 
 `state.ts` selects storage in this order:
 
-1. **Turso/libSQL** when `TURSO_DATABASE_URL` or `KONO_TURSO_URL` is set and the connection succeeds.
+1. **Turso/libSQL** when `TURSO_DATABASE_URL` is set and the connection succeeds.
 2. **Deno KV** when available.
 3. **Process-memory KV** as a last-resort fallback.
 
@@ -467,7 +466,7 @@ Run one test file while iterating:
 deno test --unstable-kv -A tests/tools_test.ts
 ```
 
-Tests that exercise live provider availability can be environment-dependent; use the focused offline/unit tests when debugging a specific subsystem. The libSQL/Turso KV integration tests are skipped unless `KONO_TEST_TURSO_URL` (or `NOKEY_TEST_TURSO_URL`) points to a test server. `deno task test` performs Deno checking before execution, so a type-check failure will stop the task before tests run.
+Tests that exercise live provider availability can be environment-dependent; use the focused offline/unit tests when debugging a specific subsystem. The libSQL/Turso KV integration tests are skipped unless `KONO_TEST_TURSO_URL` points to a test server. `deno task test` performs Deno checking before execution, so a type-check failure will stop the task before tests run.
 
 ## Deployment and security notes
 

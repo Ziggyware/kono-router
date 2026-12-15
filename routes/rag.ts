@@ -328,7 +328,7 @@ export function registerRagRoutes() {
   });
 
   // OpenAI-compatible embeddings. Model: the configured remote endpoint's
-  // model when KONO_EMBED_URL is set, otherwise the keyless local
+  // model when KONO_EMBED_SERVICE_URL is set, otherwise the keyless local
   // hash-384 embedder. `floats` is the only supported encoding_format.
   honoApp.post("/v1/embeddings", async (c) => {
     const body = await c.req.json().catch(() => ({} as Json)) as Json;

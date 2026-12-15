@@ -221,7 +221,7 @@ export function toolNamespace(c: Context): string {
 
 /** The plane is on unless an operator explicitly turns it off. */
 export function toolPlaneEnabled(): boolean {
-  return (Deno.env.get("KONO_TOOLS") ?? Deno.env.get("NOKEY_TOOLS")) !== "0";
+  return Deno.env.get("KONO_TOOLS") !== "0";
 }
 
 
@@ -233,7 +233,7 @@ export function toolPlaneEnabled(): boolean {
  *  rounds, like every continuation, draw from the one shared run wall
  *  budget (KONO_RUN_WALL_BUDGET_MS); they never extend it. */
 export function maxToolRounds(requested?: unknown): number {
-  const raw = Deno.env.get("KONO_TOOL_ROUNDS") ?? Deno.env.get("NOKEY_TOOL_ROUNDS");
+  const raw = Deno.env.get("KONO_TOOL_ROUNDS");
   const env = raw === undefined || raw.trim() === "" ? 32 : Number(raw);
   const base = Number.isFinite(env) ? env : 32;
   const want = typeof requested === "number" && Number.isFinite(requested) ? requested : base;
@@ -253,4 +253,4 @@ export function traceAttrs(attrs: Json): Attrs {
 }
 
 
-export const strictErrors = () => (Deno.env.get("KONO_STRICT_ERRORS") ?? Deno.env.get("NOKEY_STRICT_ERRORS")) === "1";
+export const strictErrors = () => Deno.env.get("KONO_STRICT_ERRORS") === "1";

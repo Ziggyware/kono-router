@@ -143,7 +143,8 @@ test("conversations: missing session header is a 400 on every route", async () =
   ] as const) {
     const res = await app.fetch(req(method, path, undefined, body));
     assertEq(res.status, 400, `${method} ${path} status`);
-    assertEq((await res.json()).error, "missing_session", `${method} ${path} error`);
+    const err = (await res.json()).error;
+    assertEq(typeof err === "string" ? err : err.message, "missing_session", `${method} ${path} error`);
   }
 });
 
@@ -164,7 +165,8 @@ test("conversations: invalid payloads are rejected", async () => {
   const s = session();
   const nonArray = await app.fetch(req("PUT", "/v1/conversations/current", s, { saved: 1, messages: "not-an-array" }));
   assertEq(nonArray.status, 400, "non-array messages status");
-  assertEq((await nonArray.json()).error, "invalid_messages", "non-array messages error");
+  const nonArrayErr = (await nonArray.json()).error;
+  assertEq(typeof nonArrayErr === "string" ? nonArrayErr : nonArrayErr.message, "invalid_messages", "non-array messages error");
 
   const noRole = await app.fetch(req("PUT", "/v1/conversations/current", s, { saved: 1, messages: [{ content: "hi" }] }));
   assertEq(noRole.status, 400, "message without role status");
@@ -174,11 +176,13 @@ test("conversations: invalid payloads are rejected", async () => {
     messages: Array.from({ length: 2001 }, () => ({ role: "user", content: "x" })),
   }));
   assertEq(tooMany.status, 400, "2001 messages status");
-  assertEq((await tooMany.json()).error, "invalid_messages", "2001 messages error");
+  const tooManyErr = (await tooMany.json()).error;
+  assertEq(typeof tooManyErr === "string" ? tooManyErr : tooManyErr.message, "invalid_messages", "2001 messages error");
 
   // A rejected write must not clobber a previously stored conversation.
   const get = await app.fetch(req("GET", "/v1/conversations/current", s));
-  assertEq(get.status, 404, "nothing stored by rejected writes");
+  assertEq(get.status, 200, "empty slot is 200, not 404");
+  assertEq((await get.json()).messages, [], "nothing stored by rejected writes");
 });
 
 test("conversations: large unicode and image payloads survive KV chunking and replacement", async () => {

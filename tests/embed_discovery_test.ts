@@ -20,9 +20,9 @@ function assert(cond: unknown, msg = "assertion failed"): asserts cond {
 }
 
 const KEYS = [
-  "KONO_EMBED_URL", "NOKEY_EMBED_URL", "KONO_EMBED_SERVICE_URL", "KONO_EMBED_ENDPOINT",
-  "KONO_EMBED_DISCOVERY_URLS", "KONO_EMBED_DISCOVERY", "KONO_EMBED_KEY", "NOKEY_EMBED_KEY",
-  "KONO_EMBED_MODEL", "NOKEY_EMBED_MODEL", "RENDER_EXTERNAL_HOSTNAME", "KONO_PUBLIC_HOSTNAME",
+  "KONO_EMBED_SERVICE_URL",
+  "KONO_EMBED_DISCOVERY_URLS", "KONO_EMBED_DISCOVERY", "KONO_EMBED_KEY",
+  "KONO_EMBED_MODEL", "RENDER_EXTERNAL_HOSTNAME", "KONO_PUBLIC_HOSTNAME",
   "KONO_EMBED_LOCAL", "KONO_EMBED_DISCOVERY_RETRY_MS",
 ];
 async function withEnv(vars: Record<string, string | undefined>, fn: () => Promise<void>): Promise<void> {
@@ -136,7 +136,7 @@ Deno.test("embed discovery: sibling hostname auto-found only with shared-key pro
 });
 
 Deno.test("embed discovery: generic explicit endpoint trusted without discovery doc", async () => {
-  await withEnv({ KONO_EMBED_URL: "https://api.example.com/v1/embeddings" }, async () => {
+  await withEnv({ KONO_EMBED_SERVICE_URL: "https://api.example.com/v1/embeddings" }, async () => {
     __setEmbedFetchForTest(((input: string | URL | Request, init?: RequestInit) => {
       const url = new URL(String(input));
       if (url.pathname.includes(".well-known")) return Promise.resolve(new Response("nope", { status: 404 }));

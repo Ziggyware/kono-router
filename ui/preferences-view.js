@@ -172,10 +172,11 @@ $("#reset-preferences")?.addEventListener("click", () => {
   if (!anchor || $("#export-preferences")) return;
   const row = document.createElement("div");
   row.className = "row";
-  row.style.cssText = "gap:8px;margin-top:4px;flex-wrap:wrap";
+  row.setAttribute("style", "display:flex;gap:8px;margin-top:4px;flex-wrap:wrap");
   row.innerHTML = `<button type="button" class="btn q" id="export-preferences">Export settings JSON</button>
     <button type="button" class="btn q" id="import-preferences">Import settings JSON</button>
     <input type="file" id="import-preferences-file" accept="application/json,.json" hidden aria-label="Import settings JSON file">`;
+  if (typeof anchor.after !== "function" || typeof row.querySelector !== "function") return;
   anchor.after(row);
   row.querySelector("#export-preferences").onclick = () => {
     const blob = new Blob([serializePreferences(preferences)], { type: "application/json" });
@@ -201,7 +202,7 @@ $("#reset-preferences")?.addEventListener("click", () => {
   };
 })();
 // Cross-tab sync: another tab's settings change applies here live.
-addEventListener("storage", (e) => {
+if (typeof addEventListener === "function") addEventListener("storage", (e) => {
   if (e.key !== "nk.preferences" || e.newValue == null) return;
   try {
     const next = parsePreferences(JSON.parse(e.newValue));

@@ -59,6 +59,13 @@ function parseEditorConfig(text, targetPath) {
     // generic section still supplies keys the specific one never set.
     if (score < (bestByKey[key] ?? -1)) continue;
     bestByKey[key] = score;
+    if (value === "unset") {
+      const map = { indent_style: "indentStyle", indent_size: "indentSize", tab_width: "tabWidth",
+        max_line_length: "maxLineLength", insert_final_newline: "insertFinalNewline",
+        trim_trailing_whitespace: "trimTrailingWhitespace", end_of_line: "endOfLine" };
+      if (map[key]) delete out[map[key]];
+      continue;
+    }
     if (key === "indent_style" && (value === "tab" || value === "space")) out.indentStyle = value;
     else if (key === "indent_size") { const n = value === "tab" ? NaN : parseInt(value, 10); if (Number.isFinite(n)) out.indentSize = n; }
     else if (key === "tab_width") { const n = parseInt(value, 10); if (Number.isFinite(n)) out.tabWidth = n; }
@@ -66,12 +73,6 @@ function parseEditorConfig(text, targetPath) {
     else if (key === "insert_final_newline") out.insertFinalNewline = value === "true";
     else if (key === "trim_trailing_whitespace") out.trimTrailingWhitespace = value === "true";
     else if (key === "end_of_line" && ["lf", "crlf", "cr"].includes(value)) out.endOfLine = value;
-    else if (value === "unset") {
-      const map = { indent_style: "indentStyle", indent_size: "indentSize", tab_width: "tabWidth",
-        max_line_length: "maxLineLength", insert_final_newline: "insertFinalNewline",
-        trim_trailing_whitespace: "trimTrailingWhitespace", end_of_line: "endOfLine" };
-      if (map[key]) delete out[map[key]];
-    }
   }
   return out;
 }

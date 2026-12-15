@@ -140,7 +140,7 @@ Deno.test("openapi drift: spec kono_rounds bounds and default match the live cla
   // Clamp bounds hold regardless of env; the default only when no env override is set.
   assert(maxToolRounds(999) === 128, `maxToolRounds(999) = ${maxToolRounds(999)}, expected clamp to 128`);
   assert(maxToolRounds(-1) === 0, `maxToolRounds(-1) = ${maxToolRounds(-1)}, expected clamp to 0`);
-  const envOverride = Deno.env.get("KONO_TOOL_ROUNDS") ?? Deno.env.get("NOKEY_TOOL_ROUNDS");
+  const envOverride = Deno.env.get("KONO_TOOL_ROUNDS");
   if (envOverride === undefined || envOverride.trim() === "") {
     assert(maxToolRounds() === 32, `maxToolRounds() default is ${maxToolRounds()}, expected 32`);
     assert(typeof rounds.description === "string" && rounds.description.includes(`, ${maxToolRounds()})`),

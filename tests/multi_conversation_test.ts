@@ -146,3 +146,30 @@ test("multi-conv: concurrent server saves stay isolated per session", async () =
   eq((await get(a))[0].content, "alpha", "session A sees only its conversation");
   eq((await get(b))[0].content, "beta", "session B sees only its conversation");
 });
+
+test("multi-conv: duplicate id/session never orphans or cross-clobbers; open cap is visible", async () => {
+  const { api } = await loadClient();
+  const a = api.activeConvState();
+  const dupId = api.makeConvState({ id: a.id, session: "someone-else", convObj: { messages: [], savedAt: 0 } });
+  assert(dupId === a, "duplicate id returns the open conversation, not an overwrite");
+  const dupSession = api.makeConvState({ session: a.session, convObj: { messages: [{ role: "user", content: "copy" }], savedAt: 0 } });
+  assert(dupSession.session !== a.session, "duplicate session mints a fresh isolated session");
+  assert(dupSession.conv.messages[0].content === "copy", "copy keeps its messages");
+  while (api.openConvs.size < 12) api.openNewConv();
+  const before = api.openConvs.size;
+  const refused = api.openNewConv();
+  eq(api.openConvs.size, before, "13th conversation refused instead of silently dropped on reload");
+  assert(refused === api.activeConvState(), "refusal keeps the active conversation");
+});
+
+test("multi-conv: follow-up queue is capped and composer text survives refusal", async () => {
+  const { api, els } = await loadClient();
+  const cs = api.activeConvState();
+  cs.ctl = { abort: () => {} };
+  cs.queue = Array.from({ length: 20 }, (_, i) => ({ text: `q${i}`, content: `q${i}`, created: i }));
+  els.set("#pmax", { ...fakeEl(), value: "" });
+  els.get("#cinput")!.value = "one too many";
+  await api.sendChat();
+  eq(cs.queue.length, 20, "queue capped at 20");
+  eq(els.get("#cinput")!.value, "one too many", "refused text stays in the composer");
+});

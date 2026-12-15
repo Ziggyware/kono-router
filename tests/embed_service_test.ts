@@ -7,7 +7,7 @@ function assert(cond: unknown, msg = "assertion failed"): asserts cond {
   if (!cond) throw new Error(msg);
 }
 
-const KEYS = ["KONO_EMBED_KEY", "EMBED_API_KEY", "NOKEY_EMBED_KEY", "KONO_EMBED_LOCAL", "KONO_EMBED_SERVICE_ALLOW_HASH"];
+const KEYS = ["KONO_EMBED_KEY", "KONO_EMBED_LOCAL", "KONO_EMBED_SERVICE_ALLOW_HASH"];
 async function withEnv(vars: Record<string, string | undefined>, fn: () => Promise<void>): Promise<void> {
   const prev = new Map(KEYS.map((k) => [k, Deno.env.get(k)]));
   try {
@@ -96,9 +96,7 @@ Deno.test(".env.example exists and contains no secret values", async () => {
   const text = await Deno.readTextFile(new URL("../.env.example", import.meta.url));
   assert(text.includes("KONO_EMBED_SERVICE_URL"), "documents embed service settings");
   const secretNames = new Set([
-    "ROUTER_API_KEY", "ADMIN_SECRET", "TURSO_AUTH_TOKEN", "KONO_TURSO_TOKEN",
-    "OPENROUTER_API_KEY", "OPENROUTER_API_KEYS", "KONO_EMBED_KEY", "NOKEY_EMBED_KEY",
-    "EMBED_API_KEY",
+    "ROUTER_API_KEY", "ADMIN_SECRET", "TURSO_AUTH_TOKEN", "OPENROUTER_API_KEY", "OPENROUTER_API_KEYS", "KONO_EMBED_KEY",
   ]);
   for (const line of text.split("\n")) {
     const m = line.match(/^([A-Z][A-Z0-9_]*)=(.*)$/);

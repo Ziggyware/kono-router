@@ -37,7 +37,7 @@ export function stallNudge(verdict: StallVerdict, options: StallTurnOptions = {}
 
 /** Continuations allowed per request: KONO_STALL_ROUNDS (default 2, max 6). */
 export function maxStallContinuations(requested?: unknown): number {
-  const env = readEnvNumber("KONO_STALL_ROUNDS") ?? readEnvNumber("NOKEY_STALL_ROUNDS");
+  const env = readEnvNumber("KONO_STALL_ROUNDS");
   const base = env === undefined ? 2 : env;
   const want = typeof requested === "number" && Number.isFinite(requested) ? requested : base;
   return Math.max(0, Math.min(6, Math.round(want)));

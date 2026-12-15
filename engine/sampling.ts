@@ -93,7 +93,7 @@ export function optionalSamplingNumber(body: Json, key: SamplingKey): number | u
  * floor and lets the provider default through).
  */
 export function artifactOutputTokens(): number {
-  const raw = Deno.env.get("KONO_MAX_OUTPUT_TOKENS") ?? Deno.env.get("NOKEY_MAX_OUTPUT_TOKENS");
+  const raw = Deno.env.get("KONO_MAX_OUTPUT_TOKENS");
   const n = raw?.trim() ? Number(raw) : NaN;
   const want = Number.isFinite(n) ? n : 16_384;
   const clamped = Math.max(0, Math.min(65_536, Math.round(want)));

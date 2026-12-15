@@ -65,8 +65,7 @@ surface; cross-module wiring is explicit, acyclic ESM imports throughout.
 
 `kv-store.ts` adds a third storage backend behind `state.ts`'s `kv`
 export: a hosted libSQL (Turso) database, used when
-`TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` (or the `KONO_TURSO_*`
-aliases) are set. Selection order: external store → Deno KV →
+`TURSO_DATABASE_URL` / `TURSO_AUTH_TOKEN` are set. Selection order: external store → Deno KV →
 in-memory fallback. This is the lane for hosts with no durable disk
 (free container tiers): the process stays stateless, state survives
 in the database. See CHANGES.md (2026-11-12) for the storage mapping

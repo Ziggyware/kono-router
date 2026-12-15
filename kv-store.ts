@@ -9,8 +9,8 @@ import { operationalNumber } from "./engine/operational-settings.ts";
 // router uses (get/getMany/set/delete/list/atomic + close) against a hosted
 // libSQL database, so state survives independently of the app host.
 //
-// Selection (state.ts): used when TURSO_DATABASE_URL (or KONO_TURSO_URL) is
-// set; TURSO_AUTH_TOKEN (or KONO_TURSO_TOKEN) carries the database token.
+// Selection (state.ts): used when TURSO_DATABASE_URL is set;
+// TURSO_AUTH_TOKEN carries the database token.
 // Otherwise state.ts keeps its previous behaviour (Deno KV, then memory).
 //
 // Storage mapping:
