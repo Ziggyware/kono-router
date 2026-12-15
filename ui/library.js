@@ -17,14 +17,16 @@ function paintConvList() {
   const box = $("#ws-convs");
   if (!box) return;
   const list = convListMerged();
-  if (!list.length) { box.innerHTML = `<div class="dim" style="font-size:12px">No saved conversations yet.</div>`; paintChatRail(); return; }
-  box.innerHTML = list.map((c) => `<div class="row" style="gap:6px;border:1px solid var(--line);border-radius:10px;padding:4px 4px">
+  const html = !list.length
+    ? `<div class="dim" style="font-size:12px">No saved conversations yet.</div>`
+    : list.map((c) => `<div class="row" style="gap:6px;border:1px solid var(--line);border-radius:10px;padding:4px 4px">
     <div style="min-width:0"><div style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.title || "Conversation")}</div>
     <div class="dim" style="font-size:10.5px">${c.count ?? (c.messages ?? []).length} messages · ${esc(new Date(c.saved || 0).toLocaleString())}${c.localOnly ? " · local only" : ""}</div></div>
     <span class="grow"></span>
     <button class="btn q" data-conv-load="${esc(c.id)}" style="font-size:10.5px;padding:2px 4px">Load</button>
     <button class="btn q" data-conv-del="${esc(c.id)}" style="font-size:10.5px;padding:2px 4px">Delete</button>
   </div>`).join("");
+  if (box._konoHtml !== html) { box._konoHtml = html; box.innerHTML = html; }
   paintChatRail();
 }
 function currentConvItem() {
@@ -41,7 +43,10 @@ function paintChatRail() {
   const openHtml = open.map((c) => `<button type="button" class="chat-rail-item${c.current ? " current" : ""}" data-open-conv="${esc(c.id)}" aria-current="${c.current}"><span>${c.running ? "● " : c.unread ? "◆ " : ""}${esc(c.title || "Conversation")}</span><small>${c.count} messages${c.current ? " · current" : ""}${c.running ? " · running" : c.unread ? " · new reply" : ""}${c.queued ? ` · ${c.queued} queued` : ""}</small></button>`).join("");
   const saved = convListMerged();
   const savedHtml = saved.length ? `<div class="chat-rail-head"><b>Saved</b></div>` + saved.slice(0, 40).map((c) => `<button type="button" class="chat-rail-item" data-rail-conv="${esc(c.id)}"><span>${esc(c.title || "Conversation")}</span><small>${c.count ?? (c.messages ?? []).length} messages${c.localOnly ? " · local" : ""}</small></button>`).join("") : "";
-  box.innerHTML = (openHtml || savedHtml) ? openHtml + savedHtml : `<div class="chat-rail-empty">No conversations yet.</div>`;
+  const html = (openHtml || savedHtml) ? openHtml + savedHtml : `<div class="chat-rail-empty">No conversations yet.</div>`;
+  if (box._konoHtml === html) return; // no data change → no view update
+  box._konoHtml = html;
+  box.innerHTML = html;
 }
 async function refreshConvList() {
   try { const d = await req("/v1/conversations"); convRemote = d.items ?? []; }

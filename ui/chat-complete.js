@@ -450,7 +450,13 @@ function paintQueueBar() {
   }
   const q = cs?.queue ?? [];
   bar.hidden = !q.length;
-  bar.innerHTML = q.map((item, i) => `<span class="cqueue-item">queued ${i + 1}: ${esc(item.text.slice(0, 80))}<button type="button" data-dequeue="${i}" aria-label="Remove queued message">×</button></span>`).join("");
+  const html = q.map((item, i) => `<span class="cqueue-item">queued ${i + 1}: ${esc(item.text.slice(0, 80))}<button type="button" data-dequeue="${i}" aria-label="Remove queued message">×</button></span>`).join("");
+  // No data change → no view update (key includes the conversation,
+  // whose queue the dequeue handlers close over).
+  const key = `${cs?.id ?? ""}\n${html}`;
+  if (bar._konoQueueKey === key) return;
+  bar._konoQueueKey = key;
+  bar.innerHTML = html;
   bar.querySelectorAll("[data-dequeue]").forEach((b) => b.onclick = () => { cs.queue.splice(Number(b.dataset.dequeue), 1); paintQueueBar(); if (typeof paintChatRail === "function") paintChatRail(); });
 }
 async function dispatchQueued(cs) {

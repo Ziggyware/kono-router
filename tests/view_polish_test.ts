@@ -90,11 +90,11 @@ Deno.test("chat code blocks use editor theme; newest events always at bottom", a
   const prefs = await Deno.readTextFile("ui/preferences-view.js");
   assert(prefs.includes("chatPane?.style.setProperty"), "custom editor colors reach chat code");
   const render = await Deno.readTextFile("ui/chat-render.js");
-  assert(render.includes("if (bottom || preferences.scroll) pinThreadToBottom(bottom)"), "repaint pins newest to bottom");
-  assert(!render.includes("bottom || nearBottom()"), "no near-bottom gate on repaint");
+  assert(render.includes("else if (wasAtBottom && preferences.scroll) pinThreadToBottom(false, true)"), "repaint follows only if already at bottom before resize");
+  assert(render.includes("sig === threadRenderSig"), "repaint skipped when no data changed");
   const banner = await Deno.readTextFile("ui/runs-banner.js");
-  assert(banner.includes("pinThreadToBottom()"), "resume stream pins newest to bottom");
-  assert(!banner.includes("nearBottom()"), "resume stream not gated on at-bottom");
+  assert(banner.includes("pinThreadToBottom()"), "resume stream pins through the at-bottom gate");
+  assert(!banner.includes("nearBottom()"), "resume stream uses the at-bottom gate, not near-bottom");
   const kit = await Deno.readTextFile("ui/workspace-kit.js");
   assert(!kit.includes("scrollTop = th.scrollHeight"), "tab switch uses exact pin, not raw scrollHeight");
   const cli = await Deno.readTextFile("ui/cli.css");

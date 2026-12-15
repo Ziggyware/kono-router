@@ -38,7 +38,7 @@ const PREFERENCES = Object.freeze({
   communicationLog: { label: "Show system communication timeline", hint: "Show each turn's work below the answer: tool name, parameters, duration, result, errors, and the model's thinking.", default: true },
   send: { label: "Send message", choices: { enter: "Enter", modifier: "Ctrl / ⌘ + Enter" }, default: "enter" },
   drafts: { label: "Save drafts on this device", hint: "Turning off removes the saved draft, not the text in the composer.", default: true },
-  scroll: { label: "Follow incoming answers", hint: "Newest events always land at the bottom of the conversation.", default: true },
+  scroll: { label: "Follow incoming answers", hint: "Follows new content only while you are already at the bottom; scrolling up keeps your place.", default: true },
   timestamps: { label: "Show message times", hint: "For messages created after this update.", default: false },
   spellcheck: { label: "Check spelling", default: true },
   width: { label: "Reading width", choices: { narrow: "Narrow", normal: "Standard", wide: "Wide" }, default: "normal" },

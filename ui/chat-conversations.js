@@ -77,7 +77,12 @@ function switchToConv(cs, { focus = true } = {}) {
   $("#par-panel").hidden = true;
   switchChatSession(cs.session);
   renderThread(cs.scrollTop == null);
-  if (cs.scrollTop != null && typeof thread !== "undefined") thread.scrollTop = cs.scrollTop;
+  if (cs.scrollTop != null && typeof thread !== "undefined") {
+    thread.scrollTop = cs.scrollTop;
+    // Sync at-bottom state now, not on the async scroll event, so a
+    // resize/stream paint cannot autoscroll a restored position.
+    if (typeof syncThreadBottomState === "function") syncThreadBottomState();
+  }
   updateModelHint();
   if (typeof paintChatRail === "function") paintChatRail();
   if (typeof paintQueueBar === "function") paintQueueBar();

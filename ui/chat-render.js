@@ -1,36 +1,54 @@
 // ---- rendering ----
 const thread = $("#thread");
-// Newest events always land at the exact bottom. The old gate (only pin
-// when already within 120px) plus `scroll-behavior:smooth` left the
-// newest row offset above the bottom edge: every streamed paint
-// restarted the smooth animation toward a target that had already
-// grown, so the view chased the end and never reached it. Pinning is
-// now instant, unconditional for new events (the Follow preference is
-// the only opt-out; explicit actions force it), and re-applied after
-// late layout — images, fonts, details/timeline growth change
-// scrollHeight after the synchronous pin.
+// Autoscroll follows content ONLY when the reader was already at the
+// bottom before the content/viewport resized. If they have scrolled
+// up to read, streamed paints, image/font layout, and resizes must
+// never yank the view to the bottom. Explicit actions (send, jump to
+// latest, new/loaded chat) force the pin; the Follow preference is
+// the opt-out for following. Pinning itself is instant (no
+// scroll-behavior:smooth chase) and re-applied after late layout —
+// images, fonts, details/timeline growth change scrollHeight after
+// the synchronous pin.
 const threadBottomGap = () => thread.scrollHeight - thread.scrollTop - thread.clientHeight;
 const nearBottom = () => preferences.scroll && threadBottomGap() < 120;
-let threadAtBottom = true, threadPinFrame = 0, threadPinTop = 0;
+let threadAtBottom = threadBottomGap() <= 2, threadPinFrame = 0, threadPinTop = thread.scrollTop;
+// "Was at bottom before the resize": after content grows the gap is
+// no longer ~0, so the tracked state decides — corroborated by the
+// scroll position still sitting at the last bottom position, so a
+// stale flag (e.g. a conversation restore that set scrollTop before
+// its scroll event fired) cannot yank a reader who is not there.
+function threadWasAtBottom() {
+  return threadBottomGap() <= 2 || (threadAtBottom && thread.scrollTop >= threadPinTop - 2);
+}
+function syncThreadBottomState() {
+  threadAtBottom = threadBottomGap() <= 2;
+  if (threadAtBottom) threadPinTop = thread.scrollTop;
+  return threadAtBottom;
+}
 function applyThreadPin() {
   const max = Math.max(0, Math.ceil(thread.scrollHeight - thread.clientHeight));
   threadPinTop = max;
   if (Math.abs(thread.scrollTop - max) > 0.5) thread.scrollTop = max;
   threadAtBottom = true;
 }
-function pinThreadToBottom(force = false) {
-  if (!force && !preferences.scroll) return;
+function pinThreadToBottom(force = false, wasAtBottom = null) {
+  if (!force && (!preferences.scroll || !(wasAtBottom ?? threadWasAtBottom()))) return;
   applyThreadPin();
   // Re-pin across the next two frames: layout that lands after paint
   // (highlighting, collapsed panels opening, sticky tasks) grows the
   // thread after the synchronous pin and would reopen the offset.
+  // Each frame re-checks the reader has not scrolled up meanwhile.
   if (threadPinFrame) cancelAnimationFrame(threadPinFrame);
+  const repin = () => {
+    if (thread.scrollTop < threadPinTop - 2) { threadPinFrame = 0; syncThreadBottomState(); return; }
+    applyThreadPin();
+  };
   threadPinFrame = requestAnimationFrame(() => {
-    threadPinFrame = requestAnimationFrame(() => { threadPinFrame = 0; applyThreadPin(); });
+    threadPinFrame = requestAnimationFrame(() => { threadPinFrame = 0; repin(); });
   });
 }
 thread.addEventListener("scroll", () => {
-  threadAtBottom = threadBottomGap() <= 2;
+  syncThreadBottomState();
   // A deliberate scroll up (or a conversation switch restoring its
   // saved position) cancels the pending re-pin instead of being
   // yanked back down two frames later. Content growth alone fires
@@ -42,13 +60,31 @@ thread.addEventListener("scroll", () => {
 }, { passive: true });
 // Late height changes while already at the bottom keep the newest
 // event flush: image loads, webfont swap, and viewport/composer
-// resizes (clientHeight changes move the bottom edge itself).
+// resizes (clientHeight changes move the bottom edge itself). When
+// the reader is not at the bottom, none of these move the view.
 thread.addEventListener("load", (e) => {
-  if (threadAtBottom && e.target?.tagName === "IMG") pinThreadToBottom();
+  if (e.target?.tagName === "IMG") pinThreadToBottom();
 }, true);
-document.fonts?.ready?.then(() => { if (threadAtBottom) pinThreadToBottom(); }).catch(() => {});
+document.fonts?.ready?.then(() => pinThreadToBottom()).catch(() => {});
 if (typeof ResizeObserver === "function") {
-  new ResizeObserver(() => { if (threadAtBottom) applyThreadPin(); }).observe(thread);
+  new ResizeObserver(() => { if (preferences.scroll && threadWasAtBottom()) applyThreadPin(); }).observe(thread);
+}
+// No-change guard: fingerprint the data a chat paint depends on; when
+// it is identical to the last paint, skip the DOM update entirely
+// (no rebuild, no scroll disturbance, no lost selection/focus).
+// Returns null when the data cannot be serialized — callers then
+// always update, never skip on a guess.
+function chatDataSignature(value) {
+  let s;
+  try { s = JSON.stringify(value); } catch { return null; }
+  if (typeof s !== "string") return null;
+  let a = 0x811c9dc5, b = 5381;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193) >>> 0;
+    b = (Math.imul(b, 33) ^ c) >>> 0;
+  }
+  return `${s.length}:${a.toString(36)}:${b.toString(36)}`;
 }
 function answeredIds(i) {
   const s = new Set();
@@ -134,6 +170,19 @@ function msgEl(m, i) {
 }
 function paint(el, m, i) {
   const k = m._m ?? {};
+  // Skip the update when nothing this paint depends on changed: the
+  // message (incl. _m live/tool/patch/question state), the tool
+  // results nested under it, its position, preferences, and — while
+  // live — the elapsed-second bucket the activity line displays.
+  let paintSig = null;
+  if (el && typeof chatDataSignature === "function") {
+    const nested = [];
+    for (let j = i + 1; j < conv.messages.length && conv.messages[j].role === "tool"; j++) nested.push(conv.messages[j]);
+    const sigOf = () => chatDataSignature([i, conv.messages.length, m, nested, preferences, k.live ? Math.floor(performance.now() / 1000) : 0]);
+    paintSig = sigOf;
+    const sig = sigOf();
+    if (sig && el._konoPaintSig === sig) return;
+  }
   const live = Boolean(k.live);  const meta = [];
   if (k.degraded) meta.push(`<span class="warn">all endpoints failed · status only · not added to chat history</span>`);
   else if (live && k.activity) meta.push(`<span class="live chat-activity" title="${esc(typeof chatActivityDetail === "function" ? chatActivityDetail(k.activity, performance.now()) : "")}">${esc(chatActivityText(k.activity, performance.now()))}</span>`);
@@ -216,6 +265,9 @@ function paint(el, m, i) {
   // No "·" separators between footer buttons (trace/thumbs/retry/copy);
   // the flex gap separates them.
   $(".foot", el).innerHTML = foot.join("");
+  // Record the post-paint signature (paint itself settles defaults
+  // into _m) so the next identical call is a no-op.
+  if (paintSig) el._konoPaintSig = paintSig();
 }
 // NOTE: paint()'s error-block helpers live here — directly after paint,
 // before renderThread — because tests/chat_transcript_timeline_test.ts
@@ -279,17 +331,33 @@ function errorBlockHtml(k) {
   // is not a failure — the heading says so.
   return `<div class="degraded-note error-block"><b>${parked ? "Waiting to resume" : "Request failed"}</b>${rows.map(([dt, dd]) => `<div><span class="dim">${esc(dt)}:</span> ${dd}</div>`).join("")}${typeof konoDiagHtml === "function" ? konoDiagHtml(k.errorDiag) : ""}<div>${canResume ? `<button data-act="resume-run">Resume</button> <span class="dim">continues from checkpoint</span> ` : ""}<button class="retry-btn" data-act="retry">Retry</button> <span class="dim">re-sends the same prompt</span></div></div>`;
 }
+let threadRenderSig = null;
 function renderThread(bottom = false) {
-  // Newest events always at the bottom: a repaint pins flush to the
-  // end regardless of where the reader was, unless Follow is off and
-  // no explicit action (sending, new chat, loading) forced it — then
-  // the reading position is kept, clamped to the new height.
-  const keepTop = thread.scrollTop;
   // Answered tool results are painted inside their assistant turn, not as cards of their own.
   const nested = nestedToolIndices();
+  const visible = conv.messages.length - nested.size;
+  // No data change → no chat view update. An explicit bottom request
+  // (send, new/loaded chat) still pins; the DOM is left untouched.
+  const sigOf = () => chatDataSignature([conv.messages, preferences,
+    conv.messages.some((m) => m?._m?.live) ? Math.floor(performance.now() / 1000) : 0]);
+  const sig = sigOf();
+  if (sig && sig === threadRenderSig && thread.childElementCount === visible) {
+    if (bottom) pinThreadToBottom(true);
+    return;
+  }
+  // Capture the reading position BEFORE replacing content resizes
+  // the thread: follow to the bottom only if the reader was already
+  // there; otherwise keep their place, clamped to the new height.
+  const keepTop = thread.scrollTop;
+  const wasAtBottom = threadWasAtBottom();
   thread.replaceChildren(...conv.messages.flatMap((m, i) => (nested.has(i) ? [] : [msgEl(m, i)])));
-  if (bottom || preferences.scroll) pinThreadToBottom(bottom);
-  else thread.scrollTop = Math.min(keepTop, Math.max(0, thread.scrollHeight - thread.clientHeight));
+  threadRenderSig = sigOf();
+  if (bottom) pinThreadToBottom(true);
+  else if (wasAtBottom && preferences.scroll) pinThreadToBottom(false, true);
+  else {
+    thread.scrollTop = Math.min(keepTop, Math.max(0, thread.scrollHeight - thread.clientHeight));
+    syncThreadBottomState();
+  }
 }
 thread.addEventListener("toggle", (e) => {
   const el = e.target.closest?.("article"); if (!el) return;
