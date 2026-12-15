@@ -540,4 +540,13 @@ Deno.test("file-row label backgrounds transparent, row bg shows through", async 
     css.includes("#wsp-tree .tr *, #wsp-tabs button *, .setrow > span { background-color:transparent !important; }"),
     "label spans transparent over hover/selected rows",
   );
+  // Toolbar situations (entry/layout selects, device buttons, live,
+  // Filter files row): label/icon descendants clear, files-bar
+  // controls clear, hover/focus still steps to raised.
+  assert(css.includes(":is(.wsp-bar,.wsp-subbar,.wsp-files-bar,.chat-topbar) :is(span,small,b,svg,use,label) { background-color:transparent !important; }"), "toolbar labels/icons transparent");
+  assert(css.includes(".wsp-files-bar :is(button,.wsp-fsearch,.wsp-fsearch input) { background-color:transparent !important; }"), "files-bar controls transparent");
+  assert(css.includes(".wsp-files-bar button:hover, .wsp-files-bar .wsp-fsearch:focus-within { background-color:var(--ui-raised) !important; }"), "files-bar hover/focus raised");
+  assert(css.includes('#nav button[data-v="chat"] { position:sticky; left:0; z-index:2; flex:none;'), "chat tab pinned visible in scrolling nav");
+  assert(css.includes("#thread :is(.tv-tab,.btn-expand-msg,.tv-title) { height:auto !important; min-height:0 !important; line-height:1.2; padding:4px; overflow:visible; }"), "expand tab sizes to content, text not cut off");
+  assert(css.includes("#thread .msg .u-meta, #thread .msg .char-count { height:auto; min-height:0; line-height:1.2; overflow:visible; flex:none; }"), "count row not clipped");
 });

@@ -597,6 +597,29 @@ html[data-ui-theme] #thread .msg ::selection { background:var(--ui-accent); colo
    hover/selected file rows (screenshot). Same for tab + settings
    row labels sitting on a themed row surface. */
 #wsp-tree .tr *, #wsp-tabs button *, .setrow > span { background-color:transparent !important; }
+/* Same clear-label rule for the workspace toolbars (screenshot: entry/
+   layout selects, Fit/Phone/Tablet/Desktop, live, Filter files row):
+   classed label/icon descendants inside bar controls were repainted
+   var(--ui-bg) as opaque rectangles over the tinted bar, and the
+   files bar was not covered at all. Labels/icons transparent so the
+   bar (or hover/pressed control) background shows through; files-bar
+   controls themselves clear too, hover steps to raised. */
+:is(.wsp-bar,.wsp-subbar,.wsp-files-bar,.chat-topbar) :is(span,small,b,svg,use,label) { background-color:transparent !important; }
+.wsp-files-bar :is(button,.wsp-fsearch,.wsp-fsearch input) { background-color:transparent !important; }
+.wsp-files-bar button:hover, .wsp-files-bar .wsp-fsearch:focus-within { background-color:var(--ui-raised) !important; }
+/* Chat tab always visible: nav shrinks/scrolls on narrow widths and
+   syncNav centers the current tab, scrolling Chat out of view.
+   Pin Chat sticky at the nav's left edge on an opaque header-matching
+   background so other tabs scroll under it, never over it. */
+#nav { overflow-x:auto; }
+#nav button[data-v="chat"] { position:sticky; left:0; z-index:2; flex:none; background-color:var(--ui-bg) !important; }
+#nav button[data-v="chat"]:hover, #nav button[data-v="chat"][aria-selected="true"] { background-color:var(--ui-surface) !important; }
+/* Expand/count text cut off (screenshot): global button height:28px
+   clipped the two-line expand tab (word above arrow) and the count
+   row. These size to content with a tight line-height, never fixed. */
+#thread :is(.tv-tab,.btn-expand-msg,.tv-title) { height:auto !important; min-height:0 !important; line-height:1.2; padding:4px; overflow:visible; }
+#thread :is(.tv-tab,.btn-expand-msg) :is(.tv-tab-word,.tv-tab-arrow) { line-height:1.2; overflow:visible; }
+#thread .msg .u-meta, #thread .msg .char-count { height:auto; min-height:0; line-height:1.2; overflow:visible; flex:none; }
 /* Editor theme must visibly apply to the whole editor pane, not only the
    highlight layer: the interface blanket rules painted #wsp-ed and its
    wrappers with the interface background (Dracula under Paper stayed
