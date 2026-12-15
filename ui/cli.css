@@ -223,7 +223,6 @@ textarea { resize:vertical; }
 .chat-topbar { display:flex !important; max-width:1100px !important; margin:0 auto !important; }
 #csend, #csend * { background:#22c55e !important; color:#052e16 !important; }
 #ws-pill { display:none !important; }
-#wsp { display:block !important; }
 .chat-topbar { padding-left:16px !important; padding-right:16px !important; box-sizing:border-box; }
 #wsp button, .wsp button { height:28px; padding:0 10px; font-size:12px; border-radius:0; }
 #wsp svg { width:14px; height:14px; }
@@ -234,6 +233,3 @@ button, select, input { height:28px; font-size:12px; vertical-align:middle; }
 * { font-family:Inter,system-ui,sans-serif; }
 button { letter-spacing:.01em; }
 .pixel-debug, details:has(> summary) { }
-#wsp-tree, #wsp-insp, .wsp-editor { display:block !important; }
-#wsp { display:flex !important; flex-direction:column; height:100%; }
-#wsp-tree, #wsp-insp { flex:1; min-height:200px; }
