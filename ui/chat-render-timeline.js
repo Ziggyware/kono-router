@@ -85,7 +85,26 @@ function groupTimelineEntries(events, rows, live = false, extra = null) {
   // (prose) → that round's calls → next thinking → next round's calls.
   // The `live` flag no longer changes the shape.
   void live;
-  const merged = entries;
+  // Consecutive same-header items group under ONE main block: back-to-back
+  // work rounds (every header reads "thinking") merge into a single
+  // thinking block holding each round's thinking/prose and one tool-calls
+  // group; back-to-back prose lines merge into one block. A different
+  // header (tasks/question/mode, or prose between rounds) breaks the run.
+  const merged = [];
+  for (const e of entries) {
+    const last = merged[merged.length - 1];
+    if (e.type === "work" && last?.type === "work") {
+      last.rounds.push({ round: e.round, rows: e.rows });
+      last.rows.push(...e.rows);
+    } else if (e.type === "prose" && last?.type === "prose") {
+      last.lines.push(e.text);
+      last.text = last.lines.join("\n");
+    } else if (e.type === "work") {
+      merged.push({ type: "work", round: e.round, rounds: [{ round: e.round, rows: e.rows }], rows: [...e.rows] });
+    } else if (e.type === "prose") {
+      merged.push({ type: "prose", text: e.text, lines: [e.text] });
+    } else merged.push(e);
+  }
   // Tasks/questions ride along after the work block. Guarded: a harness
   // that loads this slice without the entries slice groups exactly as
   // before, with no tasks/question entries invented.
@@ -354,18 +373,23 @@ function tlEntryHtml(entry, m, ctx, isLast) {
   const running = ctx.live && rows.some((r) => r.running || r.pending);
   const totalMs = rows.reduce((s, r) => s + (Number.isFinite(r.ms) && r.ms > 0 ? r.ms : 0), 0);
   const dur = tlSeconds(totalMs);
-  const first = rows[0];
+  // One head per grouped round, in order, under the single header.
   let head = "";
-  if (first?.thinking && ctx.cap !== 0) {
-    head += `<div class="tl-round-thinking">${tlPanelHtmlFor("thinking", tlThinkingPanelData(first, ctx), ctx, true)}</div>`;
+  for (const round of entry.rounds ?? [{ round: entry.round, rows }]) {
+    const first = round.rows?.[0];
+    let roundHead = "";
+    if (first?.thinking && ctx.cap !== 0) {
+      roundHead += `<div class="tl-round-thinking">${tlPanelHtmlFor("thinking", tlThinkingPanelData(first, ctx), ctx, true)}</div>`;
+    }
+    const interimDup = first?.interim && first?.thinking &&
+      (first.thinking.includes(first.interim.slice(0, 120)) || first.interim.includes(first.thinking.slice(0, 120)));
+    if (first?.interim && ctx.cap !== 0 && !interimDup) {
+      const clip = clipToolText(first.interim, Math.max(ctx.cap, TOOL_ARG_CHARS));
+      roundHead += `<div class="tl-thought-line" data-tl-prose>${esc(clip.text)}${clip.truncated || first.interimTruncated ? " · truncated" : ""}</div>`;
+    }
+    if (roundHead) head += `<div class="tl-round-head" data-round="${esc(String(round.round ?? "turn"))}">${roundHead}</div>`;
   }
-  let prose = "";
-  const interimDup = first?.interim && first?.thinking &&
-    (first.thinking.includes(first.interim.slice(0, 120)) || first.interim.includes(first.thinking.slice(0, 120)));
-  if (first?.interim && ctx.cap !== 0 && !interimDup) {
-    const clip = clipToolText(first.interim, Math.max(ctx.cap, TOOL_ARG_CHARS));
-    prose = `<div class="tl-thought-line" data-tl-prose>${esc(clip.text)}${clip.truncated || first.interimTruncated ? " · truncated" : ""}</div>`;
-  }
+  const prose = "";
   const groupKey = `toolcalls:${entry.round ?? "turn"}`;
   const groupOpen = tlIsOpen(m, groupKey, true);
   const group = rows.length

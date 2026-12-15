@@ -85,6 +85,15 @@ function tlIndexNode(root, key, entry) {
   node.proseEl = node.body ? node.body.querySelector("[data-tl-prose]") : null;
   node.groupBtn = node.body ? node.body.querySelector(".tl-toolcalls-btn") : null;
   node.groupBody = node.body ? node.body.querySelector(".tl-toolcalls-body") : null;
+  node.roundHeads = new Map();
+  for (const headRoot of node.body ? [...node.body.querySelectorAll(".tl-round-head")] : []) {
+    const thinkingEl = headRoot.querySelector(".tl-round-thinking");
+    const panelRoot = thinkingEl?.children?.[0];
+    node.roundHeads.set(headRoot.getAttribute("data-round"), {
+      root: headRoot, thinkingEl, panel: panelRoot ? tlIndexPanel(panelRoot) : null,
+      proseEl: headRoot.querySelector("[data-tl-prose]"),
+    });
+  }
   node.thinkingEl = node.body ? node.body.querySelector(".tl-round-thinking") : null;
   const thinkingPanelRoot = node.thinkingEl?.children?.[0];
   node.thinkingPanel = thinkingPanelRoot ? tlIndexPanel(thinkingPanelRoot) : null;
@@ -134,65 +143,83 @@ function tlApplyOpen(node, m, key, fallback) {
 }
 /** The round's thinking panel heads the work body, above its calls:
  *  created/updated/removed in place as the round's reasoning arrives. */
-function tlUpdateWorkThinking(node, entry, ctx) {
+/** Each grouped round's thinking panel + interim prose head the merged
+ *  block body, in round order, above the one tool-calls group: created,
+ *  updated, and removed in place as reasoning arrives. Thinking text
+ *  never auto-scrolls; the reader's place is kept. */
+function tlUpdateRoundHeads(node, entry, ctx) {
   const body = node.body;
   if (!body) return;
-  const first = entry.rows?.[0];
-  const data = first ? tlThinkingPanelData(first, ctx) : null;
-  if (!data) {
-    if (node.thinkingEl) { node.thinkingEl.remove(); node.thinkingEl = null; node.thinkingPanel = null; }
-    return;
-  }
-  if (!node.thinkingEl) {
-    const wrap = document.createElement("div");
-    wrap.className = "tl-round-thinking";
-    body.insertBefore(wrap, body.firstElementChild);
-    node.thinkingEl = wrap;
-  }
-  if (!node.thinkingPanel) {
-    const root = tlCreateNodeFromHtml(tlPanelHtml("thinking", data, true));
-    if (!root) return;
-    node.thinkingEl.appendChild(root);
-    node.thinkingPanel = tlIndexPanel(root);
-    if (data.copyKey && data.raw != null) ctx.registry?.set(data.copyKey, data.raw);
-    return;
-  }
-  const panel = node.thinkingPanel;
-  if (panel.titleEl && panel.titleEl.textContent !== data.title) panel.titleEl.textContent = data.title;
-  if (panel.preEl && panel.preEl.textContent !== data.text) {
-    // Thinking text never auto-scrolls (user directive, supersedes the
-    // earlier follow-the-stream behavior); keep the reader's place.
-    const keep = panel.preEl.scrollTop;
-    panel.preEl.textContent = data.text;
-    panel.preEl.scrollTop = keep;
-  }
-  tlUpdateCopyButton(panel, data);
-}
-function tlUpdateInterim(node, entry, ctx) {
-  const first = entry.rows?.[0];
-  const interimRaw = first?.interim;
-  const interim = interimRaw && first?.thinking &&
-    (first.thinking.includes(interimRaw.slice(0, 120)) || interimRaw.includes(first.thinking.slice(0, 120)))
-    ? null : interimRaw;
-  const body = node.body;
-  if (!body) return;
-  if (interim && ctx.cap !== 0) {
-    const clip = clipToolText(interim, Math.max(ctx.cap, TOOL_ARG_CHARS));
-    const text = clip.text + (clip.truncated || first.interimTruncated ? " · truncated" : "");
-    if (!node.proseEl) {
-      const div = document.createElement("div");
-      div.className = "tl-thought-line";
-      div.setAttribute("data-tl-prose", "");
-      const anchor = node.thinkingEl ? (node.thinkingEl.nextSibling ?? null) : body.firstElementChild;
-      body.insertBefore(div, anchor);
-      node.proseEl = div;
+  node.roundHeads ??= new Map();
+  const rounds = entry.rounds ?? [{ round: entry.round, rows: entry.rows ?? [] }];
+  const seen = new Set();
+  let anchor = body.querySelector(".tl-toolcalls");
+  for (const round of rounds) {
+    const key = String(round.round ?? "turn");
+    const first = round.rows?.[0];
+    const data = first && ctx.cap !== 0 ? tlThinkingPanelData(first, ctx) : null;
+    const interimRaw = first?.interim;
+    const interim = interimRaw && ctx.cap !== 0 && !(first?.thinking &&
+      (first.thinking.includes(interimRaw.slice(0, 120)) || interimRaw.includes(first.thinking.slice(0, 120))))
+      ? interimRaw : null;
+    if (!data && !interim) continue;
+    seen.add(key);
+    let head = node.roundHeads.get(key);
+    if (!head) {
+      const root = document.createElement("div");
+      root.className = "tl-round-head";
+      root.setAttribute("data-round", key);
+      head = { root, thinkingEl: null, panel: null, proseEl: null };
+      node.roundHeads.set(key, head);
     }
-    if (node.proseEl.textContent !== text) node.proseEl.textContent = text;
-  } else if (node.proseEl) {
-    node.proseEl.remove();
-    node.proseEl = null;
+    if (head.root.parentNode !== body || head.root.nextSibling !== anchor) body.insertBefore(head.root, anchor);
+    anchor = head.root.nextSibling;
+    if (data) {
+      if (!head.thinkingEl) {
+        head.thinkingEl = document.createElement("div");
+        head.thinkingEl.className = "tl-round-thinking";
+        head.root.insertBefore(head.thinkingEl, head.root.firstElementChild);
+      }
+      if (!head.panel) {
+        const panelRoot = tlCreateNodeFromHtml(tlPanelHtml("thinking", data, true));
+        if (panelRoot) {
+          head.thinkingEl.appendChild(panelRoot);
+          head.panel = tlIndexPanel(panelRoot);
+          if (data.copyKey && data.raw != null) ctx.registry?.set(data.copyKey, data.raw);
+        }
+      } else {
+        const panel = head.panel;
+        if (panel.titleEl && panel.titleEl.textContent !== data.title) panel.titleEl.textContent = data.title;
+        if (panel.preEl && panel.preEl.textContent !== data.text) {
+          const keep = panel.preEl.scrollTop;
+          panel.preEl.textContent = data.text;
+          panel.preEl.scrollTop = keep;
+        }
+        tlUpdateCopyButton(panel, data);
+      }
+    } else if (head.thinkingEl) {
+      head.thinkingEl.remove(); head.thinkingEl = null; head.panel = null;
+    }
+    if (interim) {
+      const clip = clipToolText(interim, Math.max(ctx.cap, TOOL_ARG_CHARS));
+      const text = clip.text + (clip.truncated || first.interimTruncated ? " · truncated" : "");
+      if (!head.proseEl) {
+        head.proseEl = document.createElement("div");
+        head.proseEl.className = "tl-thought-line";
+        head.proseEl.setAttribute("data-tl-prose", "");
+        head.root.appendChild(head.proseEl);
+      }
+      if (head.proseEl.textContent !== text) head.proseEl.textContent = text;
+    } else if (head.proseEl) {
+      head.proseEl.remove(); head.proseEl = null;
+    }
+  }
+  for (const [key, head] of [...node.roundHeads]) {
+    if (!seen.has(key)) { head.root.remove(); node.roundHeads.delete(key); }
   }
 }
+function tlUpdateWorkThinking(node, entry, ctx) { tlUpdateRoundHeads(node, entry, ctx); }
+function tlUpdateInterim(_node, _entry, _ctx) { /* folded into tlUpdateRoundHeads */ }
 function tlUpdateCopyButton(panel, _data) {
   // Compact layout: panels carry no Copy box; drop any stale one.
   panel.barEl?.querySelector(".tl-panel-copy")?.remove();

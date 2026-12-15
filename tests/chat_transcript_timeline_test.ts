@@ -151,10 +151,10 @@ Deno.test("timeline grouping: null-round rows join the one work block; no round 
   });
   const api = await loadApi({ messages }, { communicationLog: true, toolOutputChars: 4000 });
   const entries = api.groupTimelineEntries(m._m.communications, api.toolRowsFor(m, 0));
-  eq(entries.length, 2, "one work entry per round (null-round row joins the last round)");
+  eq(entries.length, 1, "consecutive thinking rounds group under one main block");
   eq(entries[0].type, "work");
-  eq((entries[0].rows as Array<Record<string, any>>).map((r) => r.callId).join(","), "a", "round 1 rows");
-  eq((entries[1].rows as Array<Record<string, any>>).map((r) => r.callId).join(","), "b,p1", "round 2 rows in order, null-round row included");
+  eq((entries[0] as any).rounds.length, 2, "both rounds inside the one block");
+  eq((entries[0].rows as Array<Record<string, any>>).map((r) => r.callId).join(","), "a,b,p1", "rows in round order, null-round row included");
 
   const plain = turn({ events: [ev(0, "Routing to a model")], toolCalls: [{ id: "p1", function: { name: "fs_read", arguments: "{}" } }] });
   const api2 = await loadApi({ messages: plain.messages }, { communicationLog: true, toolOutputChars: 4000 });
@@ -600,7 +600,7 @@ Deno.test("toolDiffPreview: headerless patch gets no gutter, @@ patch keeps it",
   assert(!html.includes("tl-gutter"), "headerless patch renders no gutter");
 });
 
-Deno.test("timeline grouping: literal 20-phase turn — 6 rounds become 6 chronological work blocks, routing never renders", async () => {
+Deno.test("timeline grouping: literal 20-phase turn — 6 consecutive thinking rounds group under one main block, routing never renders", async () => {
   const phases: Array<[number, string]> = [
     [3, "Waiting for router updates"],
     [3, "Routing to a model"],
@@ -635,9 +635,9 @@ Deno.test("timeline grouping: literal 20-phase turn — 6 rounds become 6 chrono
   const prefs = { communicationLog: true, toolOutputChars: 4000 };
   const api = await loadApi({ messages }, prefs);
   const entries = api.groupTimelineEntries(m._m.communications, api.toolRowsFor(m, 0));
-  eq(entries.length, 6, "one work entry per round, chronological");
-  assert(entries.every((e) => e.type === "work"), "every entry is a work block");
-  eq(entries.map((e) => (e as unknown as { round: number }).round).join(","), "1,2,3,4,5,6", "rounds in order");
+  eq(entries.length, 1, "consecutive same-header rounds group under one main block");
+  assert(entries.every((e) => e.type === "work"), "the entry is a work block");
+  eq((entries[0] as any).rounds.map((r: any) => r.round).join(","), "1,2,3,4,5,6", "rounds in order inside the block");
   const rows = entries.flatMap((e) => e.rows as Array<Record<string, any>>);
   eq(rows.length, 6, "six calls in order");
   eq(rows.map((r) => r.name).join(","), "app_debug,fs_read,fs_read,fs_read,fs_read,fs_read", "tools in chronological order");
@@ -650,7 +650,8 @@ Deno.test("timeline grouping: literal 20-phase turn — 6 rounds become 6 chrono
   assert(!html.includes("round 1") && !html.includes("round 6"), "no round numbers");
   assert(html.includes("app_debug (ls)"), "round 1 descriptor names command");
   eq((html.match(/fs_read \([a-e]\.ts\)/g) ?? []).length, 5, "five fs_read call rows (block header is thinking)");
-  assert(html.includes("app_debug") && html.includes("fs_read"), "per-round work blocks name their tools");
+  assert(html.includes("app_debug") && html.includes("fs_read"), "grouped block names its tools");
+  eq((html.match(/<span class="tl-lbl">thinking<\/span>/g) ?? []).length, 1, "one thinking header for all six rounds");
 });
 
 // ---- Streaming harness: MiniDOM + vm-sliced paint() frames ----

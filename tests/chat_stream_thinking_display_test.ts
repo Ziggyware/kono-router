@@ -43,7 +43,7 @@ function turn(executed: Array<Record<string, any>>) {
   return m;
 }
 
-Deno.test("stream display: new thinking collapses previous block, latest expanded", async () => {
+Deno.test("stream display: consecutive thinking rounds group under one expanded main block", async () => {
   const m = turn([
     { id: "a", name: "fs_read", tool: "fs_read", round: 1, ok: true, arguments: "{}", result: "x", thinking: "first thought\nline2" },
     { id: "b", name: "fs_write", tool: "fs_write", round: 2, ok: true, arguments: "{}", result: "y", thinking: "second thought" },
@@ -51,11 +51,13 @@ Deno.test("stream display: new thinking collapses previous block, latest expande
   ]);
   const api = await loadApi([m]);
   const html = api.timelineHtml(m, 0, { communicationLog: true, toolOutputChars: 4000 });
-  assert(html.includes('data-tl-key="work:1" data-state="closed" aria-expanded="false"'), "previous thinking collapsed");
-  assert(html.includes('data-tl-key="work:2" data-state="open" aria-expanded="true"'), "new thinking expanded");
+  assert(html.includes('data-tl-key="work:1" data-state="open" aria-expanded="true"'), "one grouped thinking block, expanded");
+  assert(!html.includes('data-tl-key="work:2"'), "no second thinking header");
+  assert(html.includes("first thought") && html.includes("second thought"), "both rounds' thinking inside the block");
   assert(html.indexOf("second thought") < html.indexOf("tool calls", html.indexOf("second thought")), "tool calls under thinking");
-  assert(html.includes('data-tl-key="toolcalls:2" data-state="open" aria-expanded="true"'), "tool calls group starts expanded");
-  assert(html.includes('data-tl-key="call:b" data-state="open" aria-expanded="true"'), "first call expanded");
+  assert(html.includes('data-tl-key="toolcalls:1" data-state="open" aria-expanded="true"'), "one tool calls group starts expanded");
+  assert(html.includes('data-tl-key="call:a" data-state="open" aria-expanded="true"'), "first call expanded");
+  assert(html.includes('data-tl-key="call:b" data-state="closed" aria-expanded="false"'), "second call collapsed");
   assert(html.includes('data-tl-key="call:c" data-state="closed" aria-expanded="false"'), "later call collapsed");
   // thinking panel expanded, 6-line view class
   assert(/data-tl-panel="thinking"><pre class="tl-thinking-pre">/.test(html), "thinking text direct, no nested header/copy bar");
