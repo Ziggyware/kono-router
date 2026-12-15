@@ -3,7 +3,7 @@
 (function cliPalette() {
   const boot = document.createElement("div");
   boot.id = "cli-boot";
-  boot.textContent = "KONO console · link established · type : for commands";
+  boot.remove();
   document.body.append(boot);
   setTimeout(() => boot.classList.add("boot-done"), 2600);
 
