@@ -253,7 +253,7 @@ export const fileTools: ToolSpec[] = [
     // Same chunked read + rewrite + post-write check as fs_write.
     timeoutMs: 30_000,
     description:
-      "Update one existing text file. Choose exactly one format: edits:[{old,new}] for literal replacements, edits:[{start_line,end_line,new}] for 1-based inclusive line edits, or patch for a unified diff with @@ hunks. Read first and pass expect_sha256; line edits require it. All edits must apply; missing, ambiguous or conflicting anchors write nothing. dry_run previews the diff. Newly introduced syntax errors are refused unless force=true. Returns applied edits, diff, diagnostics and the new hash. fs_update is an alias, not another tool.",
+      "Update one existing text file. Choose exactly one format: edits:[{old,new}] for literal replacements, edits:[{start_line,end_line,new}] for 1-based inclusive line edits, or patch for a unified diff with @@ hunks. Pass expect_sha256 when available to guard against concurrent writes. All edits must apply; missing, ambiguous or conflicting anchors write nothing. dry_run previews the diff. Newly introduced syntax errors are refused unless force=true. Returns applied edits, diff, diagnostics and the new hash. fs_update is an alias, not another tool.",
     parameters: {
       type: "object",
       properties: {
@@ -298,7 +298,6 @@ export const fileTools: ToolSpec[] = [
       if (Array.isArray(args.edits) && args.edits.length > 0) {
         const edits = (args.edits as Json[]).map((raw, i): Edit => {
           if (raw.start_line !== undefined || raw.end_line !== undefined) {
-            if (!args.expect_sha256) throw new Error(`edit ${i}: line-range edits need expect_sha256 (from fs_read) so stale line numbers cannot land in the wrong place`);
             return { start_line: Number(raw.start_line), end_line: Number(raw.end_line ?? raw.start_line), new: String(raw.new ?? "") };
           }
           return { old: String(raw.old ?? ""), new: String(raw.new ?? ""), replace_all: raw.replace_all === true };
