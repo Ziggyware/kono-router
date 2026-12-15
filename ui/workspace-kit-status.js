@@ -26,7 +26,7 @@ function kitSync() {
       : warnings ? `${warnings} warning${warnings > 1 ? "s" : ""} · review with AI`
       : building ? "building preview…"
       : live.length ? `${live.length} file${live.length === 1 ? "" : "s"} · ${wspSize(bytes)}`
-      : "empty · ready for code";
+      : "";
     meta.className = errors && !chatCtl ? "err" : warnings && !chatCtl ? "warn" : chatCtl || building ? "busy" : "";
   }
   const chip = $("#wsp-agent-chip"), chipTxt = $("#wsp-agent-txt");
