@@ -139,7 +139,7 @@ Deno.test("wiring: autosave, save race guard, import/export, cross-tab, editor c
   assert(view.includes("export-preferences") && view.includes("import-preferences"), "settings export/import UI");
   assert(view.includes('addEventListener("storage"'), "cross-tab settings sync");
   const contrast = await readFile("ui/contrast.css", "utf8");
-  assert(contrast.includes('[data-editor-theme="githubLight"]') && contrast.includes("#wsp-ed { color-scheme:light; }"),
+  assert(contrast.includes('[data-editor-theme="githubLight"]') && contrast.includes("#wsp-ed .wi-hl-wrap { color-scheme:light; }"),
     "light editor color-scheme");
   const linked = await readFile("ui/github-linked.js", "utf8");
   assert(linked.includes("deleted upstream") && linked.includes("X-GitHub-Api-Version") === false, "upstream deletion handling");

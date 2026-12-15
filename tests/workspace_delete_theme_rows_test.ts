@@ -58,24 +58,26 @@ Deno.test("file rows: size right-aligned, unit spans, ⋯ at right edge", async 
   }
 });
 
-Deno.test("editor theme applies to whole editor pane", async () => {
+Deno.test("editor theme applies only to source display", async () => {
   const css = await read("ui/cli.css");
-  assert(css.includes(":root[data-editor-theme] #wsp-ed,"), "editor pane surface rule");
+  assert(css.includes(":root[data-editor-theme] #wsp-ed .wi-hl-wrap,"), "source surface rule");
+  assert(!css.includes(":root[data-editor-theme] #wsp-ed .wi-acts"), "toolbar not editor-painted");
+  assert(!css.includes(":root[data-editor-theme] #wsp-ed .wsp-symbar"), "symbol bar not editor-painted");
   assert(css.includes(".wi-hl-wrap"), "highlight wrap surface rule");
   assert(css.includes("background-color:var(--editor-bg"), "editor bg variable applied");
-  assert(css.includes(':root[data-editor-theme="dracula"] #wsp-ed'), "dracula palette present");
+  assert(css.includes(':root[data-editor-theme="dracula"] :is(#wsp-ed, #thread)'), "dracula palette present");
   // Full decoupling: interface blanket rules exclude the editor subtree,
   // editor palette variables are scoped to #wsp-ed only.
   assert(css.includes("[class]:not(.wsp-ed):not(.wsp-ed *)"), "interface theme must not paint editor");
   assert(css.includes("textarea:not(.wsp-ed *)"), "interface controls rule must exclude editor");
-  assert(css.includes(':root[data-editor-theme]:not([data-editor-theme="classic"]) #wsp-ed'), "editor vars scoped to editor");
+  assert(css.includes(':root[data-editor-theme]:not([data-editor-theme="classic"]) #wsp-ed .wi-hl-wrap'), "editor vars scoped to source display");
 });
 
 Deno.test("selects: no vertical text clipping", async () => {
   const css = await read("ui/cli.css");
   assert(css.includes("select:not([multiple]) {"), "global select rule");
   assert(css.includes("min-height:32px"), "select min height");
-  assert(css.includes("padding:4px 28px 4px 9px !important"), "select padding fits line box");
+  assert(css.includes("padding:4px 4px 4px 4px !important"), "select padding fits line box");
   assert(css.includes("line-height:1.35 !important"), "select line height");
 });
 

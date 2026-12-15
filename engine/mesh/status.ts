@@ -12,6 +12,7 @@ import { embedEndpointStatus } from "../../toolbox/embed-client.ts";
 import { adminConfigured, warmAdminPassword } from "../admin-password.ts";
 import { activeProviderList, endpointCoverage, getRankedCandidates, hydrateImageCatalog } from "../providers.ts";
 import { responseCacheStatus } from "../response-cache.ts";
+import { keyAccessProviderIds } from "../key-pool.ts";
 
 /**
  * Lite /health for the UI's 60s connection ping: ~200 B instead of the
@@ -154,12 +155,16 @@ export async function buildModelList(): Promise<Json> {
     owned_by: "vajra-mesh-router",
   }));
 
+  const keyAccess = keyAccessProviderIds();
   const discoveredModels = ranked.map((m) => ({
     id: m.modelId,
     tuple_id: m.tupleId,
     object: "model",
     created: 1761523200,
     owned_by: m.providerId,
+    // Paid/key-access provider (user holds a usable key): selection
+    // surfaces prefer these models over free/no-key endpoints.
+    key_access: keyAccess.has(m.providerId),
     iq_effective: m.iqEffective,
     supports_reasoning: m.supportsReasoning,
     supports_vision: m.supportsVision,

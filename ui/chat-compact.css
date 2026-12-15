@@ -43,7 +43,7 @@
 #thread .sr-summary:hover { color:var(--fg); }
 /* Labels inside an expand/collapse area split across lines too — no
    nowrap/ellipsis forcing the row (and the chat) wider. */
-#thread :is(.tl-lbl,.tl-tools,.tl-panel-title,.tl-task-live-summary,.tl-task-evidence) {
+:is(#thread,#task-pin) :is(.tl-lbl,.tl-tools,.tl-panel-title,.tl-task-live-summary,.tl-task-evidence) {
   min-width:0; white-space:normal; overflow:visible; text-overflow:clip;
   overflow-wrap:anywhere; word-break:break-word;
 }
@@ -67,16 +67,16 @@ html[data-ui-theme] :is(#thread,#task-pin) .tl-task-progress{flex:1 1 96px;min-w
 html[data-ui-theme] :is(#thread,#task-pin) .tl-task-cancel-running{display:inline-flex;align-items:center;gap:4px;opacity:1;visibility:visible;flex:none;height:20px;padding:0 4px;border:1px solid var(--chat-bad,var(--bad,#c33));background:transparent;color:var(--chat-bad,var(--bad,#c33));font:600 11px/1 var(--sans);cursor:pointer;white-space:nowrap}
 html[data-ui-theme] :is(#thread,#task-pin) .tl-task-cancel-running:hover{background:color-mix(in srgb,var(--chat-bad,var(--bad,#c33)) 14%,transparent)}
 html[data-ui-theme] :is(#thread,#task-pin) .tl-task-progress>span{display:block;height:100%;min-width:0;max-width:100%;background:var(--ui-accent,var(--acc));transition:width .3s ease}
-html[data-ui-theme] :is(#thread,#task-pin) .tl-task-list{display:grid;gap:4px;max-height:min(42vh,320px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:4px}
+html[data-ui-theme] :is(#thread,#task-pin) .tl-task-list{display:grid;gap:4px;padding:4px}
 html[data-ui-theme] :is(#thread,#task-pin) .tl-task-list::-webkit-scrollbar,html[data-ui-theme] :is(#thread,#task-pin) .tl-task-evidence::-webkit-scrollbar{width:6px;height:6px}
 html[data-ui-theme] :is(#thread,#task-pin) .tl-task-list::-webkit-scrollbar-thumb,html[data-ui-theme] :is(#thread,#task-pin) .tl-task-evidence::-webkit-scrollbar-thumb{background:var(--ui-border,var(--line))}
 html[data-ui-theme] :is(#thread,#task-pin) .tl-task{display:grid;grid-template-columns:76px minmax(0,1fr) auto auto;align-items:start;column-gap:4px;row-gap:4px;padding:4px;border:1px solid var(--ui-border,var(--line));background:var(--ui-bg,var(--bg));color:var(--ui-text,var(--fg));font:400 12.5px/1.45 var(--sans)}
 html[data-ui-theme] :is(#thread,#task-pin) .tl-task.tl-running::before{display:none}
 html[data-ui-theme] :is(#thread,#task-pin) .tl-task-status{padding-top:2px;font:650 10px/1.4 var(--mono);letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
-html[data-ui-theme] :is(#thread,#task-pin) .tl-task .tl-lbl{min-width:0;overflow-wrap:anywhere;font-size:12.5px}
+html[data-ui-theme] :is(#thread,#task-pin) .tl-task .tl-lbl{min-width:0;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;word-break:break-word;font-size:12.5px}
 html[data-ui-theme] :is(#thread,#task-pin) .tl-task.tl-running .tl-lbl{font-weight:650}
 html[data-ui-theme] :is(#thread,#task-pin) .tl-task-assignee{padding-top:1px;color:var(--ui-muted,var(--dim));font:500 11px/1.4 var(--mono);white-space:nowrap}
-html[data-ui-theme] :is(#thread,#task-pin) .tl-task-evidence{grid-column:2/-1;min-width:0;max-height:120px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;white-space:pre-wrap;overflow-wrap:anywhere;text-overflow:clip;color:var(--ui-muted,var(--dim));font:400 11.5px/1.5 var(--sans);border-left:1px solid var(--ui-border,var(--line));padding:0 4px}
+html[data-ui-theme] :is(#thread,#task-pin) .tl-task-evidence{grid-column:2/-1;min-width:0;white-space:pre-wrap;overflow-wrap:anywhere;text-overflow:clip;color:var(--ui-muted,var(--dim));font:400 11.5px/1.5 var(--sans);border-left:1px solid var(--ui-border,var(--line));padding:0 4px}
 html[data-ui-theme] :is(#thread,#task-pin) .tl-task-done .tl-task-evidence{border-left-color:var(--chat-ok,var(--ok))}
 html[data-ui-theme] :is(#thread,#task-pin) .tl-task-blocked .tl-task-evidence{border-left-color:var(--chat-warn,var(--warn))}
 html[data-ui-theme] :is(#thread,#task-pin) .tl-task-cancel{display:inline-flex;align-items:center;justify-content:center;opacity:1;visibility:visible;flex:none;width:20px;height:20px;padding:0;border:1px solid var(--ui-border,var(--line));background:transparent;color:var(--ui-muted,var(--dim));font-size:11px;line-height:1;cursor:pointer}
@@ -96,5 +96,4 @@ html[data-ui-theme] .task-pin-counts{flex:none;color:var(--ui-muted,var(--dim));
 html[data-ui-theme] .task-pin-summary{flex:1 1 120px;min-width:0;overflow-wrap:anywhere;color:var(--ui-muted,var(--dim));font-size:11.5px}
 html[data-ui-theme] .task-pin-filter{flex:none;padding:2px 4px;border:1px solid var(--ui-border,var(--line));background:transparent;color:var(--ui-muted,var(--dim));font-size:11px;cursor:pointer}
 html[data-ui-theme] .task-pin-filter.on{background:var(--ui-accent,var(--acc));color:var(--ui-on-accent,#fff);border-color:var(--ui-accent,var(--acc))}
-html[data-ui-theme] #task-pin .task-pin-list{max-height:min(32vh,240px)}
 html[data-ui-theme] .task-pin-empty{padding:4px;color:var(--ui-muted,var(--dim));font-size:11.5px}

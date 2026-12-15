@@ -148,7 +148,11 @@ export async function allSweepCandidates(mode: RoutingMode): Promise<ScoredCandi
     }
     buckets.set(p.id, intelOrder(bucket, catalog, false).slice(0, perProvider));
   }
-  return preferKeyAccess([...buckets.values()].flat(), keyAccessProviderIds());
+  // Globally ranked first: bucket concatenation led with whichever
+  // provider inserted first, regardless of score.
+  const flat = [...buckets.values()].flat()
+    .sort((a, b) => b.smartScore - a.smartScore);
+  return preferKeyAccess(flat, keyAccessProviderIds());
 }
 
 

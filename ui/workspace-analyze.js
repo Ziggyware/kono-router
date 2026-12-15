@@ -308,6 +308,9 @@ async function wspEdit(path, reload = false, at = null) {
     wspRenderTree(); wspInspect(); wspRenderEditor(true); wspTab("edit");
     const ed = $("#wi-ed");
     if (!ed) return;
+    // Deliberate open/reload: view-state must not resurrect the old
+    // caret/scroll/dirty text over the freshly loaded file.
+    globalThis.konoViewState?.accept?.(ed);
     // Phones show the code first; the keyboard opens on an explicit tap, not on open.
     if (!at?.line) { ed.setSelectionRange(0, 0); if (!wspIsMobile()) ed.focus(); ed.scrollTop = ed.scrollLeft = 0; return; }
     const lines = ed.value.split("\n");
@@ -339,6 +342,9 @@ async function wspSaveFile() {
       ed.value = next;
       ed.setSelectionRange(Math.min(sel[0], next.length), Math.min(sel[1], next.length));
       wsp.buffer = next;
+      // Programmatic set bypasses the highlight layer; dispatch so the
+      // visible copy resyncs instead of showing pre-transform text.
+      ed.dispatchEvent(new Event("input", { bubbles: true }));
     }
   }
   const snapshot = ed.value;

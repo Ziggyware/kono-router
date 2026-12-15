@@ -85,11 +85,12 @@
   [data-ui-theme="franklin"],[data-ui-theme="century"],[data-ui-theme="lucida"],
   [data-ui-theme="arctic"],[data-ui-theme="sakura"],[data-ui-theme="ledger"],[data-ui-theme="matcha"],[data-ui-theme="cottonCandy"],[data-ui-theme="lavenderMist"],[data-ui-theme="aliceBlue"],[data-ui-theme="peachSorbet"],[data-ui-theme="mintCream"])) { color-scheme:dark; }
 
-/* Editor subtree: ALL legacy tokens come from the editor palette, so
-   toolbar path, breadcrumb, symbol bar, menus and status can never
-   inherit interface colors (and never recolor the app). "classic"
-   (App colors) intentionally tracks the interface. */
-:root[data-editor-theme]:not([data-editor-theme="classic"]) #wsp-ed {
+/* Only source display is affected by the editor theme: legacy tokens
+   are remapped from the editor palette inside the code surface only.
+   Toolbar, breadcrumb, symbol bar, menus and status follow the
+   interface theme. Classic has its own fixed palette, so it remaps
+   here too — excluding it leaked interface colors into adornments. */
+:root[data-editor-theme] #wsp-ed .wi-hl-wrap {
   --bg:var(--editor-bg,#0a1120); --bg-2:var(--editor-bg,#0a1120);
   --bg-3:color-mix(in srgb,var(--editor-fg,#e6edf3) 8%,var(--editor-bg,#0a1120));
   --panel:var(--editor-bg,#0a1120);
@@ -111,14 +112,13 @@
   --bad:color-mix(in srgb,#e5484d 42%,var(--editor-fg,#e6edf3));
   --err:var(--bad);
   --warn:color-mix(in srgb,#e09a2b 42%,var(--editor-fg,#e6edf3));
-  --ed-chrome:var(--editor-bg,#1e1e1e);
-  --ed-muted:var(--editor-fg,#d4d4d4);
-  --ed-border:color-mix(in srgb,var(--editor-fg,#d4d4d4) 30%,var(--editor-bg,#1e1e1e));
+  --blue:color-mix(in srgb,#3b82f6 42%,var(--editor-fg,#e6edf3));
+  --violet:color-mix(in srgb,#8b5cf6 42%,var(--editor-fg,#e6edf3));
+  --vio:var(--violet); --purple:var(--violet);
+  --red:var(--bad); --orange:var(--warn); --green:var(--ok);
+  /* Interface OpenType features must not reshape source glyphs. */
+  font-feature-settings:normal;
 }
-:root[data-editor-theme]:not([data-editor-theme="classic"]) #wsp-ed .ed-path,
-:root[data-editor-theme]:not([data-editor-theme="classic"]) #wsp-ed .vs-pos,
-:root[data-editor-theme]:not([data-editor-theme="classic"]) #wsp-ed .vs-crumb { color:var(--ed-muted) !important; }
-:root[data-editor-theme]:not([data-editor-theme="classic"]) #wsp-ed .vs-crumb.file { color:var(--editor-fg) !important; }
 
 /* Workspace fields from the screenshot, pinned to readable tokens:
    entry select, tabs, metadata, inspector actions, console/error
@@ -184,7 +184,7 @@ html[data-ui-theme] #csend, html[data-ui-theme] #cstop {
    follow the editor scheme, not the (possibly dark) interface theme. */
 :root:is([data-editor-theme="vscodeLight"],[data-editor-theme="vsBlue"],
   [data-editor-theme="solarizedLight"],[data-editor-theme="githubLight"],
-  [data-editor-theme="paper"]) #wsp-ed { color-scheme:light; }
+  [data-editor-theme="paper"]) #wsp-ed .wi-hl-wrap { color-scheme:light; }
 :root[data-editor-theme]:not(:is([data-editor-theme="vscodeLight"],[data-editor-theme="vsBlue"],
   [data-editor-theme="solarizedLight"],[data-editor-theme="githubLight"],
-  [data-editor-theme="paper"],[data-editor-theme="classic"],[data-editor-theme="custom"])) #wsp-ed { color-scheme:dark; }
+  [data-editor-theme="paper"])) #wsp-ed .wi-hl-wrap { color-scheme:dark; }

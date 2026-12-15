@@ -725,12 +725,12 @@
   #wsp-ed .wi-hl-wrap { min-height: 0; flex: 1; --wi-code-padding: 4px; }
   /* Android / desktop-mobile: 13px keeps dense code readable; textarea + pre always share metrics. */
   #wsp-ed .wi-hl-wrap textarea.wi-ed, #wsp-ed .wi-hl-wrap pre.wi-hl, #wsp-ed .wi-hl-wrap pre.wi-line-mirror {
-    font: 400 13px/1.55 var(--mono) !important; padding: 4px 4px;
+    font: 400 13px/1.55 var(--editor-font-family, var(--mono)) !important; padding: 4px 4px;
     tab-size: 2; font-variant-ligatures: none;
   }
   /* iOS Safari zooms the page on focus below 16px: scale BOTH layers to 16px so highlight never drifts. */
   @supports (-webkit-touch-callout: none) {
-    #wsp-ed .wi-hl-wrap textarea.wi-ed, #wsp-ed .wi-hl-wrap pre.wi-hl, #wsp-ed .wi-hl-wrap pre.wi-line-mirror { font: 400 16px/1.5 var(--mono) !important; }
+    #wsp-ed .wi-hl-wrap textarea.wi-ed, #wsp-ed .wi-hl-wrap pre.wi-hl, #wsp-ed .wi-hl-wrap pre.wi-line-mirror { font: 400 16px/1.5 var(--editor-font-family, var(--mono)) !important; }
   }
   #wsp-ed .wi-results { max-height: 38%; }
   #wsp-ed .wi-res { min-height: 34px; padding: 4px 4px; font-size: 12px; }

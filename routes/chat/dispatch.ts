@@ -10,6 +10,8 @@ import {
 } from "../../engine/dispatch/exhaustion.ts";
 import { resetBenchedEndpoints } from "../../engine/learning.ts";
 import { allSweepCandidates } from "../../engine/providers.ts";
+import { preferKeyAccess } from "../../engine/ranking.ts";
+import { keyAccessProviderIds } from "../../engine/key-pool.ts";
 import { clamp as clampNum } from "../../math.ts";
 import { errText } from "../../util.ts";
 import type { CompletionOptions, RankOptions, RoutingMode, ScoredCandidate } from "../../types.ts";
@@ -64,7 +66,9 @@ const tiers: Array<{
           const ordered = [mode, ...lanes.filter((m) => m !== mode)];
           const parts: ScoredCandidate[] = [];
           for (const lane of ordered) parts.push(...await safeRanked(lane, proven));
-          return dedupe(parts);
+          // Lane concatenation can strand keyless ahead of keyed
+          // candidates from later lanes; re-apply the paid tier.
+          return preferKeyAccess(dedupe(parts), keyAccessProviderIds());
         },
       },
       {

@@ -108,7 +108,7 @@ function timelineCommunications(communications) {
 const TIMELINE_TASKS_CAP = 50;
 const TIMELINE_QUESTIONS_CAP = 10;
 const TASK_TITLE_CAP = 400;
-const TASK_EVIDENCE_CAP = 200;
+const TASK_EVIDENCE_CAP = 4000;
 const QUESTION_TEXT_CAP = 2000;
 const QUESTION_OPTION_CAP = 200;
 const QUESTION_OPTIONS_CAP = 8;

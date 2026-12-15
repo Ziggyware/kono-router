@@ -82,4 +82,10 @@ test("ranking: key-access services first, best models first", async () => {
   assert(out[0].modelId === "best" && out[1].modelId === "top" && out[2].modelId === "second", JSON.stringify(out));
   assert(out[3].providerId === "free-a" && out[4].providerId === "free-b", JSON.stringify(out));
   assert(preferKeyAccess(ranked, new Set()) === ranked, "no key access = unchanged");
+  // Free-tier models on a keyed provider rank after its paid models.
+  const mixed = [c("openrouter", "openrouter/free", 0.99), c("openrouter", "anthropic/claude:free", 0.98),
+    c("openrouter", "anthropic/claude", 0.9), c("free-a", "big", 0.95)];
+  const mout = preferKeyAccess(mixed, new Set(["openrouter"])) as Array<{ modelId: string }>;
+  assert(mout.map((x) => x.modelId).join(",") === "anthropic/claude,openrouter/free,anthropic/claude:free,big",
+    JSON.stringify(mout));
 });

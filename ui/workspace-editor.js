@@ -372,13 +372,23 @@ function wspRenderEditor(force = false) {
   const ed = $("#wi-ed");
   if (!ed) return;
   ed.value = wsp.buffer ?? c?.content ?? "";
+  // Cache miss + no buffer (rename, cache clear): never leave a blank
+  // editor standing — fetch the file; wspEdit re-renders with content.
+  if (wsp.buffer == null && !c && typeof wspEdit === "function" && !pane._fetching) {
+    pane._fetching = path;
+    Promise.resolve(wspEdit(path, true)).finally(() => { if (pane._fetching === path) pane._fetching = null; });
+  }
   // Syntax highlighting overlay: a highlighted <pre> sits behind a transparent
   // textarea; both scroll together so the highlight always matches the text.
   const lines = editorLineNumbers(ed, ed.parentElement);
   const adorn = editorAdornAttach(ed, path);
-  const detachCompletion = editorCompletionAttach(ed, path);
-  const detachCtxMenu = globalThis.editorCtxAttach?.(ed, path) ?? (() => {});
-  const detachIde = globalThis.editorIdeAttach?.(ed, path, { savedContent: () => wsp.cache.get(path)?.content ?? "" }) ?? (() => {});
+  // Optional layers are guarded: a throw here previously left a
+  // transparent textarea with a frozen highlight — typed text
+  // invisible. The editor itself must always attach.
+  const guardAttach = (fn) => { try { return fn() ?? (() => {}); } catch { return () => {}; } };
+  const detachCompletion = guardAttach(() => editorCompletionAttach(ed, path));
+  const detachCtxMenu = guardAttach(() => globalThis.editorCtxAttach?.(ed, path));
+  const detachIde = guardAttach(() => globalThis.editorIdeAttach?.(ed, path, { savedContent: () => wsp.cache.get(path)?.content ?? "" }));
   const hlSync = adorn.sync;
   hlSync();
   let autosaveTimer = 0;

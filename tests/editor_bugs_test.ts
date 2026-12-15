@@ -176,3 +176,37 @@ Deno.test("editor bugs: find reveals matches in wrap mode and replace-one actual
   assert(src.includes("padTop"), "scroll math accounts for padding-top");
   assert(!src.includes("run(1); return;"), "replace-one no longer jumps without replacing");
 });
+
+Deno.test("editor bugs: highlight layer self-heals, resize re-syncs transform", async () => {
+  const adorn = await readFile("ui/editor-adorn.js", "utf8");
+  assert(adorn.includes("code.textContent.startsWith(ed.value)"),
+    "unchanged-source skip must verify visible copy carries the text");
+  assert(adorn.includes("const onResize = () => { highlight(); syncHl(); redecorate(); };"),
+    "resize/show must re-sync highlight transform, not only redecorate");
+});
+
+Deno.test("editor bugs: only source display affected by editor theme", async () => {
+  const [contrast, cli, editor, vs] = await Promise.all([
+    readFile("ui/contrast.css", "utf8"), readFile("ui/cli.css", "utf8"),
+    readFile("ui/editor.css", "utf8"), readFile("ui/vs-studio.css", "utf8"),
+  ]);
+  assert(contrast.includes('#wsp-ed .wi-hl-wrap {'), "token remap scoped to source");
+  assert(!contrast.includes(']) #wsp-ed {\n  --bg:var(--editor-bg'), "pane tokens not editor-remapped");
+  assert(!cli.includes(":root[data-editor-theme] #wsp-ed .wi-acts"), "toolbar follows interface");
+  assert(editor.includes("#wsp-ed { background-color:var(--ui-bg"), "pane chrome interface");
+  assert(editor.includes("#wsp-ed .wi-hl-wrap, #wsp-ed .wi-hl"), "source pinned to editor palette");
+  assert(vs.includes("--ed-chrome:var(--ui-surface"), "chrome tokens from interface");
+  assert(!vs.includes("--ed-chrome:color-mix(in srgb,var(--editor-bg"), "chrome not editor-derived");
+});
+
+Deno.test("editor bugs: view-state never overrides editor, wrap highlight wraps", async () => {
+  const vs = await readFile("ui/view-state.js", "utf8");
+  assert(vs.includes('el.id !== "wi-ed"'), "editor excluded from dirty restore");
+  assert(vs.split("saved.dirty && saved.value != null").length === 2,
+    "exactly one dirty-restore block (duplicate negated the guard)");
+  const css = await readFile("ui/editor.css", "utf8");
+  assert(css.includes(".wi-hl-wrap.wrap .wi-hl code { width:auto"), "wrap highlight wraps");
+  const we = await readFile("ui/workspace-editor.js", "utf8");
+  assert(we.includes("guardAttach"), "optional editor layers guarded");
+  assert(we.includes("pane._fetching"), "cache-miss blank editor refetches");
+});

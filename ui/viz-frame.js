@@ -182,6 +182,12 @@ function vizCard(opts) {
   const slug = (opts.slug || opts.title || "chart").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   let mode = opts.mode;
   const hiddenSeries = new Set(opts._hidden ?? []);
+  // Preserve the live controls node across re-renders (resize, mode,
+  // legend, theme) when the controls markup is unchanged: recreating it
+  // would reset slider values, cursor and listeners. Changed markup
+  // (e.g. new breadcrumbs) renders fresh and re-wires via onControl.
+  const keptControls = opts.controls && host._vizControlsHtml === opts.controls
+    ? host.querySelector(".viz-controls") : null;
   host.innerHTML = `<figure class="viz-card">
     <figcaption class="viz-head">
       <div class="viz-titles"><h4>${vizEsc(opts.title)}</h4>${opts.sub ? `<p>${vizEsc(opts.sub)}</p>` : ""}</div>
@@ -200,6 +206,8 @@ function vizCard(opts) {
     ${opts.rows?.length && opts.cols?.length ? `<details class="viz-data"><summary>data table · ${opts.rows.length} rows</summary><div class="table-scroll"><table><thead><tr>${opts.cols.map((c) => `<th>${vizEsc(c.label ?? c.key)}</th>`).join("")}</tr></thead><tbody>${opts.rows.map((r) => `<tr>${opts.cols.map((c) => `<td>${vizEsc(c.format ? c.format(r[c.key], r) : (typeof c.value === "function" ? c.value(r) : r[c.key]))}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>` : ""}
   </figure>`;
   const fig = host.firstElementChild, body = $(".viz-body", fig);
+  host._vizControlsHtml = opts.controls || null;
+  if (keptControls) fig.querySelector(".viz-controls")?.replaceWith(keptControls);
   if (opts.empty) {
     body.innerHTML = `<div class="viz-empty">${opts.empty}</div>`;
     host._vizRerender = null;
@@ -243,7 +251,9 @@ function vizCard(opts) {
     if (ab.dataset.vzAct === "png") vizExportPng($("svg", fig) ?? svg, slug);
     if (ab.dataset.vzAct === "csv" && opts.cols && opts.rows) vizDownload(`${slug}.csv`, vizToCsv(opts.cols, opts.rows), "text/csv;charset=utf-8");
   });
-  if (opts.onControl) opts.onControl(fig);
+  // Preserved controls keep their original wiring; re-running onControl
+  // would double-bind them.
+  if (opts.onControl && !keptControls) opts.onControl(fig);
   if (typeof ResizeObserver !== "undefined" && !opts.noAutoResize) {
     if (!host._vizRo) {
       let raf = 0;

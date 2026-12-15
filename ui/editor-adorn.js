@@ -384,7 +384,11 @@ function editorAdornAttach(ed, path) {
   const syncHl = () => { if (code) code.style.transform = `translate(${-ed.scrollLeft}px, ${-ed.scrollTop}px)`; };
   const highlight = () => {
     if (disposed || !ed.isConnected) return;
-    if (source === ed.value) { syncHl(); return; }
+    // Self-heal: if the highlight layer was blanked/clobbered by any
+    // other repaint while the source cache says "unchanged", the
+    // transparent textarea would show nothing at all. Verify the
+    // visible copy actually carries the text before skipping.
+    if (source === ed.value && code && code.textContent.startsWith(ed.value)) { syncHl(); return; }
     source = ed.value;
     const _lang = langOf(path); pre.dataset.lang = _lang;
     try {
@@ -410,7 +414,11 @@ function editorAdornAttach(ed, path) {
     debounce = setTimeout(redecorate, 120);
   };
   const onCaret = () => redecorate();
-  const onResize = () => redecorate();
+  // Resize/show/font-load: re-sync the highlight transform too — a
+  // pane hidden then shown reads scrollTop 0 while hidden, leaving the
+  // code layer translated away from the textarea (text "disappears"
+  // until the next scroll). highlight() self-heals a blanked layer.
+  const onResize = () => { highlight(); syncHl(); redecorate(); };
   const prefObserver = typeof MutationObserver === "function" && document.documentElement
     ? new MutationObserver(() => { findingsConfig = null; redecorate(); })
     : null;

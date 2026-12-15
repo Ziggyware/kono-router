@@ -481,7 +481,7 @@ function paintQueueBar() {
   }
   const q = cs?.queue ?? [];
   bar.hidden = !q.length;
-  const html = q.map((item, i) => `<span class="cqueue-item">queued ${i + 1} · ${esc(typeof queuedTaskLabel === "function" ? queuedTaskLabel(item) : "task")}: ${esc(item.text.slice(0, 80))}<button type="button" data-dequeue="${i}" aria-label="Remove queued message">×</button></span>`).join("");
+  const html = q.map((item, i) => `<span class="cqueue-item">queued ${i + 1} · ${esc(typeof queuedTaskLabel === "function" ? queuedTaskLabel(item) : "task")}: ${esc(item.text)}<button type="button" data-dequeue="${i}" aria-label="Remove queued message">×</button></span>`).join("");
   // No data change → no view update (key includes the conversation,
   // whose queue the dequeue handlers close over).
   const key = `${cs?.id ?? ""}\n${html}`;

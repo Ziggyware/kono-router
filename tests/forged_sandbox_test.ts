@@ -289,3 +289,22 @@ Deno.test("forged sandbox: compileForgedRun scopes by tool name and namespace", 
   assert.equal((await kv.get(["t:speciation-probe:forged:" + tool, "x"])).value, 7);
   assert.equal((await kv.get([scope(tool), "x"])).value, 42, "probe must not touch the live scope");
 });
+
+Deno.test("forged sandbox: simple_summarizer t.split survives non-string text args", async () => {
+  const name = `simple_summarizer_${SUFFIX}`;
+  // The exact crash shape: body assumes args.text is a string.
+  forge(name, `
+    const t = args.text;
+    const sentences = t.split(/(?<=[.!?])\\s+/).filter(Boolean);
+    return { count: sentences.length, first: sentences[0] ?? "" };
+  `, { type: "object", properties: { text: { type: "string" } } });
+  try {
+    assert.equal((await call(name, { text: "One here. Two here." })).count, 2);
+    // Array of lines, wrapper object, and bare number all coerce.
+    assert.equal((await call(name, { text: ["One here.", "Two here."] })).count, 2);
+    assert.equal((await call(name, { text: { content: "One here. Two here." } })).count, 2);
+    assert.equal((await call(name, { text: 42 })).first, "42");
+  } finally {
+    await retireForgedTool(name);
+  }
+});

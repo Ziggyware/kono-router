@@ -55,12 +55,17 @@ export function interleaveByProvider(sorted: ScoredCandidate[]): ScoredCandidate
  *  the tier (provider-interleaved for diversity); keyless/free
  *  candidates follow in their ranked order. No key access anywhere =
  *  unchanged order. */
+const FREE_MODEL = /(^|[/:])free($|[/:])/i;
 export function preferKeyAccess(sorted: ScoredCandidate[], keyAccess: Set<string>): ScoredCandidate[] {
   if (!keyAccess.size) return sorted;
   const keyed = sorted.filter((c) => keyAccess.has(c.providerId));
-  if (!keyed.length || keyed.length === sorted.length) return sorted;
+  if (!keyed.length) return sorted;
   const keyless = sorted.filter((c) => !keyAccess.has(c.providerId));
-  return [...interleaveByProvider(keyed), ...interleaveByProvider(keyless)];
+  // Paid models on key-access providers lead; free-tier models on the
+  // same providers (":free", "openrouter/free") follow, then keyless.
+  const paid = keyed.filter((c) => !FREE_MODEL.test(c.modelId));
+  const freeTier = keyed.filter((c) => FREE_MODEL.test(c.modelId));
+  return [...interleaveByProvider(paid), ...interleaveByProvider(freeTier), ...interleaveByProvider(keyless)];
 }
 
 export function breakerProviderId(tupleId: string): string {

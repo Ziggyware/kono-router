@@ -55,6 +55,7 @@ const LANE_DESC = { "free:auto": "router picks", "free:fast": "lowest latency", 
 function cmodelMetaLine(it) {
   if (it.vendor === LANE_GROUP) return `lane · ${LANE_DESC[it.id] || "virtual lane"}`;
   const m = it.meta ?? {}, parts = [it.vendor];
+  if (m.keyAccess) parts.push("key access");
   if (m.context) parts.push(kfmt(m.context) + " ctx");
   if (m.iq) parts.push("IQ " + m.iq.toFixed(2));
   if (m.ttft) parts.push(Math.round(m.ttft) + "ms TTFT");
@@ -70,11 +71,13 @@ function cmodelOptions(query) {
   const flat = groupedModels([...LANE_IDS.map((id) => ({ id })), ...catalog])
     .flatMap(({ vendor, items }) => items.map((it) => ({ ...it, vendor })));
   const hits = flat.filter((it) => !q || it.id.toLowerCase().includes(q) || it.name.toLowerCase().includes(q) || it.vendor.includes(q));
-  // Lanes stay pinned first in lane order; real models sort by weighted score.
+  // Lanes stay pinned first in lane order; paid/key-access provider
+  // models lead real models, best weighted score first within tier.
   const lanes = hits.filter((it) => it.vendor === LANE_GROUP);
   const rest = hits.filter((it) => it.vendor !== LANE_GROUP)
     .map((it) => ({ ...it, score: modelScore(it.meta, cmodelWeights) }))
-    .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
+    .sort((a, b) => Number(Boolean(b.meta?.keyAccess)) - Number(Boolean(a.meta?.keyAccess))
+      || b.score - a.score || a.id.localeCompare(b.id));
   return [...lanes, ...rest].slice(0, 60);
 }
 function cmodelSortBar() {
@@ -99,9 +102,32 @@ function showCmodelMenu(query = "") {
   if (!cmodelMenu) return;
   cmodelItems = cmodelOptions(query);
   cmodelIndex = cmodelItems.findIndex((it) => it.id === modelInput.value.trim());
-  cmodelMenu.innerHTML = cmodelSortBar() + (cmodelItems.length ? cmodelItems.map((it, i) =>
+  const options = cmodelItems.length ? cmodelItems.map((it, i) =>
     `<button type="button" class="cmodel-option" role="option" aria-selected="${i === cmodelIndex}" data-cmodel-index="${i}"><span class="cmodel-id">${esc(it.id)}${it.score ? `<b class="cmodel-score">${Math.round(it.score * 100)}</b>` : ""}</span><small>${esc(cmodelMetaLine(it))}</small></button>`).join("")
-    : '<div class="cmodel-empty">No matches — custom IDs still work.</div>');
+    : '<div class="cmodel-empty">No matches — custom IDs still work.</div>';
+  const sortBar = cmodelMenu.querySelector(".cmodel-sort");
+  const optionsBox = cmodelMenu.querySelector(".cmodel-options");
+  if (sortBar && optionsBox) {
+    // Update in place: replacing the sort bar on every slider tick
+    // destroyed the slider being dragged (focus restore cannot restore
+    // a pointer drag). Sync values onto the live nodes instead; the
+    // active slider already holds the value that triggered this render.
+    const sel = sortBar.querySelector("#cmodel-sort");
+    if (sel && sel.value !== cmodelSort) sel.value = cmodelSort;
+    for (const slider of sortBar.querySelectorAll("[data-cmodel-weight]")) {
+      const v = String(cmodelWeights[slider.dataset.cmodelWeight] ?? 0);
+      if (slider !== document.activeElement && slider.value !== v) slider.value = v;
+      const b = slider.closest("label")?.querySelector("b");
+      if (b) b.textContent = slider.value;
+    }
+    optionsBox.innerHTML = options;
+  } else {
+    cmodelMenu.innerHTML = cmodelSortBar() + `<div class="cmodel-options">${options}</div>`;
+  }
+  // Rendered weights are the source of truth here (preset, palette and
+  // slider input all update cmodelWeights before rendering), so tracked
+  // slider state follows them instead of fighting intentional changes.
+  globalThis.konoViewState?.acceptAll(cmodelMenu);
   cmodelMenu.hidden = false;
   alignCmodelMenu();
   modelInput.setAttribute("aria-expanded", "true");
@@ -137,7 +163,11 @@ cmodelMenu?.addEventListener("input", (e) => {
 });
 cmodelToggle?.addEventListener("mousedown", (e) => e.preventDefault());
 cmodelToggle?.addEventListener("click", () => { cmodelMenu.hidden ? (modelInput.focus(), showCmodelMenu("")) : closeCmodelMenu(); });
-cmodelMenu?.addEventListener("mousedown", (e) => e.preventDefault());
+// Keep focus in the combobox when picking an option, but never block
+// native slider drag / select interaction in the sort bar.
+cmodelMenu?.addEventListener("mousedown", (e) => {
+  if (e.target.closest(".cmodel-option")) e.preventDefault();
+});
 cmodelMenu?.addEventListener("click", (e) => { const b = e.target.closest("[data-cmodel-index]"); if (b) pickCmodel(Number(b.dataset.cmodelIndex)); });
 modelInput.addEventListener("keydown", (e) => {
   if (e.key === "Escape") { closeCmodelMenu(); return; }

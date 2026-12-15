@@ -5,6 +5,9 @@ import { pickOpenRouterKey } from "../core.ts";
 import { KEY_POOL_PROVIDERS, pickPoolKey, poolAuthHeaders, poolBaseUrl, poolDefaultModel, poolProviderUsable, warmKeyPool, type KeyPoolProvider } from "../key-pool.ts";
 import { openUpstreamAdaptive } from "../dispatch.ts";
 import { OPENROUTER_OCT2026_FREE_FALLBACK, buildOptionalParams, serviceJsonProviderList } from "../registry.ts";
+import { analyzeModelCapabilities } from "../capabilities.ts";
+const byIqPrior = (a: { id: string }, b: { id: string }) =>
+  analyzeModelCapabilities(b.id).iqPrior - analyzeModelCapabilities(a.id).iqPrior;
 
 
 // Keyed pool providers (engine/key-pool.ts): join dispatch only with pooled
@@ -25,7 +28,9 @@ function makeKeyedProvider(p: KeyPoolProvider): ProviderSpec {
         const models = (json?.data ?? [])
           .map((m) => ({ id: String(m.id || ""), context: Number(m.context_length || m.context_window || 128000) }))
           .filter((m) => m.id);
-        return models.length ? models.slice(0, 200) : fallback;
+        // Best models first before the cap: provider API order buried
+        // flagships past position 200.
+        return models.length ? models.sort(byIqPrior).slice(0, 200) : fallback;
       } catch { return fallback; }
     },
     executeCompletion: (modelId, messages, signal, options) => {
@@ -43,7 +48,7 @@ export const KEYED_PROVIDERS: ProviderSpec[] = KEY_POOL_PROVIDERS
 export const PROVIDERS: ProviderSpec[] = [
   {
     id: "openrouter",
-    name: "OpenRouter Verified :free Mesh",
+    name: "OpenRouter (paid + :free)",
     chatUrl: "https://openrouter.ai/api/v1/chat/completions",
     isConfigured: () => Boolean(pickOpenRouterKey()),
     discoverModels: async (signal) => {
@@ -53,21 +58,25 @@ export const PROVIDERS: ProviderSpec[] = [
         if (res.ok) {
           const json = await res.json();
           const data: Array<Record<string, unknown>> = Array.isArray(json.data) ? json.data : [];
-          const freeModels = data.filter((m) => {
+          const isFree = (m: Record<string, unknown>) => {
             const id = String(m.id || "");
             const pricing = (m.pricing as Record<string, unknown>) || {};
-            const isZeroCost =
-              String(pricing.prompt) === "0" && String(pricing.completion) === "0";
-            return id.endsWith(":free") || id === "openrouter/free" || isZeroCost;
-          });
-
-          if (freeModels.length > 0) {
-            const mapped = freeModels.map((m) => ({
-              id: String(m.id),
-              context: Number(m.context_length || 262144),
-            }));
+            return id.endsWith(":free") || id === "openrouter/free" ||
+              (String(pricing.prompt) === "0" && String(pricing.completion) === "0");
+          };
+          // Paid/key access: a keyed OpenRouter account can run paid
+          // models — cataloguing only :free wasted the paid tier.
+          // Paid best-first, then free; ranking tiers paid ahead.
+          const paid = data.filter((m) => String(m.id || "") && !isFree(m))
+            .map((m) => ({ id: String(m.id), context: Number(m.context_length || 262144) }))
+            .sort(byIqPrior).slice(0, 160);
+          const free = data.filter(isFree)
+            .map((m) => ({ id: String(m.id), context: Number(m.context_length || 262144) }))
+            .sort(byIqPrior);
+          const mapped = [...paid, ...free];
+          if (mapped.length > 0) {
             if (!mapped.some((m) => m.id === "openrouter/free")) {
-              mapped.unshift({ id: "openrouter/free", context: 262144 });
+              mapped.push({ id: "openrouter/free", context: 262144 });
             }
             return mapped;
           }

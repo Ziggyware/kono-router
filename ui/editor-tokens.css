@@ -11,9 +11,10 @@
   --editor-str:#e2b06a; --editor-num:#7fd4c1; --editor-comment:#8b949e;
   --editor-fn:#e5d283; --editor-type:#7fb5e8;
 }
-/* Legacy tokens inside the editor always derive from the editor palette,
-   including classic (contrast.css excluded it when it meant app colors). */
-:root[data-editor-theme] #wsp-ed {
+/* Only source display is affected by the editor theme: legacy tokens
+   derive from the editor palette inside the code surface only,
+   including classic. Pane chrome follows the interface theme. */
+:root[data-editor-theme] #wsp-ed .wi-hl-wrap {
   --bg:var(--editor-bg,#0a1120); --bg-2:var(--editor-bg,#0a1120);
   --fg:var(--editor-fg,#e6edf3); --text:var(--editor-fg,#e6edf3);
   --dim:var(--editor-fg,#e6edf3); --mid:var(--editor-fg,#e6edf3);

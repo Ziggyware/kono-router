@@ -10,6 +10,7 @@ import {
   truncate,
 } from "../util.ts";
 import {
+  coerceTextValue,
   cosineI8,
   dequantize,
   embed,
@@ -97,7 +98,7 @@ export function textTool(): ToolSpec {
     },
     run: (args) => {
       const op = String(args.op ?? "extract");
-      const text = String(args.text ?? "");
+      const text = coerceTextValue(args.text ?? args.input ?? args.content ?? "");
       if (!text && op !== "stats") throw new Error("text is empty");
       const limit = Math.max(1, Math.min(500, Number(args.limit ?? 50)));
 
@@ -193,7 +194,7 @@ export function textTool(): ToolSpec {
       }
 
       if (op === "diff") {
-        const other = String(args.other ?? "");
+        const other = coerceTextValue(args.other ?? "");
         const before = text.split("\n");
         const after = other.split("\n");
         const diff = lineDiff(before, after);

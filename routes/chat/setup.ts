@@ -36,6 +36,7 @@ import { acceptanceChecks, hasVerifierFor, turnLogLine } from "./turn-meta.ts";
 import { retrieveWorkspaceRagContext } from "../../toolbox/context-rag.ts";
 import { DelegationError, inspectDelegation } from "../../engine/mesh/delegation.ts";
 import { reorderRankedCandidates } from "./setup-ranking.ts";
+import { keyAccessProviderIds } from "../../engine/key-pool.ts";
 
 export async function prepareChatSetup(c: Context, root: Span, state: ChatRequestState) {
   const { tried } = state;
@@ -349,7 +350,7 @@ let ranked = specificPolicy.specific_endpoint ? [] : await state.lifetime.wait(a
 if (!specificPolicy.specific_endpoint && ranked.length === 0 && hasVisionPayload) ranked = await state.lifetime.wait(async () => (getRankedCandidates(mode, builder, hasVisionPayload, { toolAware }).catch(() => [])));
 if (!specificPolicy.specific_endpoint && ranked.length === 0) ranked = await state.lifetime.wait(async () => (safeRanked(mode, { unrestricted: true })));
 if (!specificPolicy.specific_endpoint && ranked.length === 0) ranked = await state.lifetime.wait(async () => (allSweepCandidates(mode).catch(() => [])));
-const reordered = reorderRankedCandidates(ranked, reqModelLower);
+const reordered = reorderRankedCandidates(ranked, reqModelLower, keyAccessProviderIds());
 ranked = reordered.ranked;
 const nearMatches = reordered.nearMatches;
 rankSpan.end("ok", { candidates: ranked.length, near_matches: nearMatches, head: ranked[0]?.tupleId });

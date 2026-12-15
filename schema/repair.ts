@@ -120,7 +120,7 @@ function canonical(v: unknown): string {
 
 
 /** Type coercion ladder. Returns undefined when the value cannot be coerced. */
-function coerceToType(value: unknown, type: string): unknown {
+function coerceToType(value: unknown, type: string, path = ""): unknown {
   switch (type) {
     case "number": {
       if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
@@ -147,19 +147,37 @@ function coerceToType(value: unknown, type: string): unknown {
       }
       return undefined;
     }
-    case "string":
+    case "string": {
       if (typeof value === "string") return value;
       // A one-element array is unambiguous; multi-element arrays must never be
-      // silently joined because that can change the meaning of a tool request.
+      // silently joined because that can change the meaning of a tool request
+      // — except for text-like fields (text/input/content/...), where an
+      // array is lines/paragraphs of the very text asked for and joining
+      // with newlines is the meaning (simple_summarizer t.split crash).
       if (Array.isArray(value) && value.length === 1) {
         const [only] = value;
         if (typeof only === "string") return only;
         if (typeof only === "number" && Number.isFinite(only)) return String(only);
         if (typeof only === "boolean") return String(only);
       }
+      const leaf = path.split("/").pop()?.toLowerCase() ?? "";
+      const textLike = ["text", "input", "content", "body", "prompt", "query",
+        "document", "source", "summary", "message", "code", "other"].includes(leaf);
+      if (textLike && Array.isArray(value) && value.length > 0 &&
+          value.every((v) => typeof v === "string" || typeof v === "number" || typeof v === "boolean")) {
+        return value.map(String).join("\n");
+      }
+      // {text|content|value|...} wrapper around the string: unambiguous.
+      if (value !== null && typeof value === "object" && !Array.isArray(value)) {
+        const obj = value as Record<string, unknown>;
+        for (const key of ["text", "content", "value", "body", "input", "message"]) {
+          if (typeof obj[key] === "string") return obj[key];
+        }
+      }
       if (typeof value === "number" && Number.isFinite(value)) return String(value);
       if (typeof value === "boolean") return String(value);
       return undefined;
+    }
     case "null":
       if (value === null) return null;
       if (typeof value === "string" && ["", "null", "none", "nil"].includes(value.trim().toLowerCase())) return null;
@@ -311,7 +329,7 @@ export function checkValue(value: unknown, schema: unknown, path: string, ctx: S
     let fixed: unknown;
     if (ctx.coerce) {
       for (const t of types) {
-        fixed = coerceToType(value, t);
+        fixed = coerceToType(value, t, path);
         if (fixed !== undefined) {
           issue(ctx, path, "type", `coerced ${typeOf(value)} → ${t}`, "repair");
           value = fixed;

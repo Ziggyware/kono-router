@@ -299,8 +299,29 @@ export function chunkText(input: string, chars = 900, overlap = 120): string[] {
   return chunks;
 }
 
-/** Extractive summary: sentence scoring by centroid similarity + position. */
-export function summarize(input: string, maxChars = 600): string {
+export function coerceTextValue(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (value === null || value === undefined) return "";
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  if (Array.isArray(value)) return value.map(coerceTextValue).join("\n");
+  if (typeof value === "object") {
+    const obj = value as Record<string, unknown>;
+    for (const key of ["text", "content", "value", "body", "input", "message"]) {
+      if (typeof obj[key] === "string") return obj[key];
+    }
+    try { return JSON.stringify(value) ?? ""; } catch { return String(value); }
+  }
+  return String(value);
+}
+
+/** Extractive summary: sentence scoring by centroid similarity + position.
+ *  Non-string input (array of lines, {text|content} wrapper, number —
+ *  the shapes models actually pass) is coerced, never crashed on:
+ *  `t.split is not a function` must not reach the caller. */
+export function summarize(rawInput: unknown, maxChars = 600): string {
+  const input = typeof rawInput === "string" ? rawInput
+    : Array.isArray(rawInput) ? rawInput.map((v) => coerceTextValue(v)).join("\n")
+    : coerceTextValue(rawInput);
   const sentences = input.replace(/\s+/g, " ").split(
     /(?<=[.!?])\s+(?=[A-Z0-9"'“])/,
   ).filter((s) => s.length > 24);

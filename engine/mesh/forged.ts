@@ -238,6 +238,48 @@ function buildForgedApi(toolName: string, ctx: ToolContext): Record<string, unkn
 
 
 
+/** Text-like argument names forged bodies almost always treat as strings
+ *  (`const t = args.text; t.split(...)`). Models regularly pass these as
+ *  an array of lines/paragraphs, a {text|content|value} wrapper, or a
+ *  bare number — which crashed such bodies with
+ *  "t.split is not a function" (simple_summarizer). Coerce those shapes
+ *  to the string the body expects before it runs; every other argument
+ *  is passed through untouched. Schema-declared string properties get
+ *  the same treatment whatever their name. */
+const TEXT_ARG_KEYS = new Set([
+  "text", "input", "content", "body", "prompt", "query", "document",
+  "source", "summary", "message", "code",
+]);
+
+function coerceTextValue(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (value === null || value === undefined) return "";
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  if (Array.isArray(value)) return value.map(coerceTextValue).join("\n");
+  if (typeof value === "object") {
+    const obj = value as Record<string, unknown>;
+    for (const key of ["text", "content", "value", "body", "input", "message"]) {
+      if (typeof obj[key] === "string") return obj[key];
+    }
+    try { return JSON.stringify(value) ?? ""; } catch { return String(value); }
+  }
+  return String(value);
+}
+
+export function normalizeForgedArgs(args: Json, parameters?: Json): Json {
+  if (!args || typeof args !== "object" || Array.isArray(args)) return args;
+  const props = (parameters as { properties?: Record<string, { type?: unknown }> } | undefined)?.properties;
+  let out: Json | null = null;
+  for (const [key, value] of Object.entries(args as Record<string, unknown>)) {
+    if (typeof value === "string") continue;
+    const declaredString = props?.[key]?.type === "string";
+    if (!declaredString && !TEXT_ARG_KEYS.has(key.toLowerCase())) continue;
+    out ??= { ...(args as Record<string, unknown>) } as Json;
+    (out as Record<string, unknown>)[key] = coerceTextValue(value);
+  }
+  return out ?? args;
+}
+
 /** Compile a function body into a ToolSpec.run. The body receives `args`
  *  (the schema-validated arguments object) and `api`; its return value is
  *  the tool result. Throws on a syntax error, so an unparseable body can
@@ -325,7 +367,8 @@ export function registerForgedTool(def: ForgedToolDef): void {
     // is exactly the pre-speciation path — the tool's own compiled body.
     // Otherwise a picked challenger executes instead, scored on its own
     // skill record; the plane's canonical record still observes the call.
-    run: async (args: Json, ctx: ToolContext) => {
+    run: async (rawArgs: Json, ctx: ToolContext) => {
+      const args = normalizeForgedArgs(rawArgs, def.parameters);
       // The executing namespace is the caller's, falling back to the def's
       // own namespace: a shared def called from namespace A runs A's
       // variants and scores A's skill record, never another namespace's.

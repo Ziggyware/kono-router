@@ -76,7 +76,10 @@ Deno.test("streaming view: sticky board + wrapping result CSS", async () => {
   assert(css.includes(".tl-task-live-summary"), "header summary styled");
   assert(/\.tl-task\{[^}]*grid-template-columns:76px/.test(css), "status column fixed, titles align");
   assert(css.includes(".tl-task.tl-running::before{display:none}"), "no double running dot shifting the grid");
-  assert(/\.tl-task-list\{[^}]*max-height:min\(42vh,320px\);overflow:auto/.test(css), "task list scrolls internally");
+  assert(!/\.tl-task-list\{[^}]*max-height/.test(css), "task list fully expanded, no height cap hiding items");
+  assert(!/\.tl-task-evidence\{[^}]*max-height/.test(css), "task evidence fully expanded, no height cap");
+  assert(css.includes(":is(#thread,#task-pin) :is(.tl-lbl"), "pinned task titles wrap like thread titles, no ellipsis");
+  assert(/\.tl-task \.tl-lbl\{[^}]*white-space:normal;overflow:visible;text-overflow:clip/.test(css), "task title text visible expanded");
   assert(css.includes("::-webkit-scrollbar{width:6px"), "thin scrollbars");
   assert(css.includes(":has(>.tl-body:not([hidden])) .tl-task-live-summary{display:none}"), "summary hidden while rows visible");
 });

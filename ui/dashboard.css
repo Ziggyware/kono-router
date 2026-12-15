@@ -1838,7 +1838,7 @@ select.tool-form-in { background: var(--bg-3); color: var(--fg); }
    options are read-only labels, never buttons. Only repo CSS variables. */
 .tl-task-list { display: grid; gap: 4px; min-width: 0; }
 .tl-task { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 4px; border: 1px solid var(--line); border-radius: 0; background: var(--bg-3); color: var(--mid); font: 400 11.5px/1.5 var(--sans); }
-.tl-task .tl-lbl { color: var(--fg); }
+.tl-task .tl-lbl { color: var(--fg); white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; word-break: break-word; }
 .tl-task-status { flex: none; color: var(--dim); font: 600 10px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .06em; }
 .tl-task.tl-running { background: var(--acc-soft); border-left: 1px solid var(--acc); }
 .tl-task.tl-running::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 0; background: var(--acc); animation: blink 1.1s steps(2) infinite; }
@@ -1847,7 +1847,7 @@ select.tool-form-in { background: var(--bg-3); color: var(--fg); }
 .tl-task-done .tl-lbl { color: var(--dim); text-decoration: line-through; }
 .tl-task-blocked { border-color: var(--warn); }
 .tl-task-blocked .tl-task-status { color: var(--warn); }
-.tl-task-evidence { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); font: 400 11px/1.5 var(--mono); }
+.tl-task-evidence { flex: 1 1 auto; min-width: 0; overflow: visible; text-overflow: clip; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; color: var(--dim); font: 400 11px/1.5 var(--mono); }
 .tl-task-interrupted { opacity: .65; }
 .tl-task-interrupted .tl-lbl { color: var(--dim); }
 .tl-q-card { display: grid; gap: 6px; min-width: 0; padding: 4px 4px; border: 1px solid var(--line); border-radius: 0; background: var(--bg-3); }

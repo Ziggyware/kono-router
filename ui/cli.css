@@ -627,15 +627,10 @@ html[data-ui-theme] #thread .msg ::selection { background:var(--ui-accent); colo
 #thread :is(.tv-tab,.btn-expand-msg,.tv-title) { height:auto !important; min-height:0 !important; line-height:1.2; padding:4px; overflow:visible; }
 #thread :is(.tv-tab,.btn-expand-msg) :is(.tv-tab-word,.tv-tab-arrow) { line-height:1.2; overflow:visible; }
 #thread .msg .u-meta, #thread .msg .char-count { height:auto; min-height:0; line-height:1.2; overflow:visible; flex:none; }
-/* Editor theme must visibly apply to the whole editor pane, not only the
-   highlight layer: the interface blanket rules painted #wsp-ed and its
-   wrappers with the interface background (Dracula under Paper stayed
-   light around the code). Editor palette wins on every editor surface;
-   classic/no palette falls back to the interface colors. */
-:root[data-editor-theme] #wsp-ed,
+/* Only source display is affected by the editor theme: the code
+   surface (highlight wrap, plain source textarea) takes the editor
+   palette; pane, toolbar and symbol bar follow the interface theme. */
 :root[data-editor-theme] #wsp-ed .wi-hl-wrap,
-:root[data-editor-theme] #wsp-ed .wi-acts,
-:root[data-editor-theme] #wsp-ed .wsp-symbar,
 :root[data-editor-theme] #wsp-ed textarea.wi-ed:not(.hl) {
   background-color:var(--editor-bg, var(--ui-bg, #0a1120)) !important;
   color:var(--editor-fg, var(--ui-text, #e6edf3)) !important;
@@ -649,11 +644,9 @@ html[data-ui-theme] #thread .msg ::selection { background:var(--ui-accent); colo
 #dconfirm { z-index:200; border-radius:0; background:var(--ui-surface, #0d1526); color:var(--ui-text, #e6edf3); }
 #dconfirm::backdrop { background:rgba(3,4,6,.62); }
 
-/* Theme decoupling: editor palette is scoped to #wsp-ed only and never
-   recolors the app; interface blanket rules above exclude the editor
-   subtree. Only the explicit follow-app editor choices (vscode/classic,
-   which define no --editor-* palette) track the interface. */
-:root[data-editor-theme]:not([data-editor-theme="classic"]) #wsp-ed {
+/* Theme decoupling: editor palette remaps legacy tokens inside the
+   source display only, never the pane chrome or the app. */
+:root[data-editor-theme]:not([data-editor-theme="classic"]) #wsp-ed .wi-hl-wrap {
   --bg:var(--editor-bg, #0a1120); --bg-2:var(--editor-bg, #0a1120);
   --fg:var(--editor-fg, #e6edf3); --text:var(--editor-fg, #e6edf3);
 }

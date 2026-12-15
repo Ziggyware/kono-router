@@ -1321,8 +1321,8 @@ html[data-ui-theme] .wsp-main.mode-horizontal #wsp-view {
 /* Multiple conversations + queued follow-ups (composer never locks). */
 .cqueue { display:flex; flex-wrap:wrap; gap:4px; padding:2px 4px; }
 .cqueue[hidden] { display:none; }
-.cqueue-item { display:inline-flex; align-items:center; gap:4px; font-size:11px; color:var(--muted, #9aa); border:1px solid var(--line, #334); border-radius:4px; padding:1px 4px; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.cqueue-item button { background:none; border:0; color:inherit; cursor:pointer; padding:0 2px; }
+.cqueue-item { display:inline-flex; align-items:flex-start; gap:4px; font-size:11px; color:var(--muted, #9aa); border:1px solid var(--line, #334); border-radius:4px; padding:1px 4px; max-width:100%; overflow:visible; text-overflow:clip; white-space:normal; overflow-wrap:anywhere; word-break:break-word; }
+.cqueue-item button { flex:none; background:none; border:0; color:inherit; cursor:pointer; padding:0 2px; }
 .chat-rail-item.current { outline:1px solid var(--accent, #6af); outline-offset:-1px; }
 
 /* IDE layer 6 UI fixes (20): spacing stays within the 4px cap, borders
@@ -1391,7 +1391,8 @@ html[data-ui-theme] .wsp-main.mode-horizontal #wsp-view {
 /* ui-fix7: narrow workspace wraps bars instead of overflowing */
 @container (max-width:35rem) { .wsp-bar, .wsp-files-bar, .wsp-subbar { flex-wrap:wrap; gap:4px; max-width:100%; box-sizing:border-box; } }
 /* ui-fix7: selection tinted from the theme accent, text stays readable */
-.msg ::selection, #wsp-ed textarea.wi-ed::selection, .code-block ::selection { background:var(--ui-raised, var(--acc)); color:var(--ui-text, var(--fg)); }
+/* Editor source selection follows the editor theme only (vs-studio.css). */
+.msg ::selection, .code-block ::selection { background:var(--ui-raised, var(--acc)); color:var(--ui-text, var(--fg)); }
 /* ui-fix7: forced-colors mode keeps button borders visible */
 @media (forced-colors:active) { .wsp-icon-btn, .icon-btn, .btn { border:1px solid ButtonText; padding:2px 4px; forced-color-adjust:auto; } }
 /* ui-fix7: forced-colors mode marks the current tab and chat */

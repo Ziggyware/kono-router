@@ -36,13 +36,14 @@ const modelMeta = (m) => ({
   iq: Number(m?.iq_effective) || 0, smart: Number(m?.smart_score) || 0,
   context: Number(m?.context_window) || 0, ttft: Number(m?.ewma_ttft_ms) || 0,
   tps: Number(m?.ewma_tps) || 0, reliability: Number(m?.reliability) || 0,
-  tools: Number(m?.tool_competence) || 0, endpoints: 1,
+  tools: Number(m?.tool_competence) || 0, endpoints: 1, keyAccess: Boolean(m?.key_access),
   reasoning: Boolean(m?.supports_reasoning), vision: Boolean(m?.supports_vision), coding: Boolean(m?.is_coding_specialist),
 });
 const mergeMeta = (a, b) => ({
   iq: Math.max(a.iq, b.iq), smart: Math.max(a.smart, b.smart), context: Math.max(a.context, b.context),
   ttft: a.ttft && b.ttft ? Math.min(a.ttft, b.ttft) : a.ttft || b.ttft, tps: Math.max(a.tps, b.tps),
   reliability: Math.max(a.reliability, b.reliability), tools: Math.max(a.tools, b.tools),
+  keyAccess: Boolean(a.keyAccess || b.keyAccess),
   endpoints: a.endpoints + b.endpoints, reasoning: a.reasoning || b.reasoning,
   vision: a.vision || b.vision, coding: a.coding || b.coding,
 });
@@ -83,8 +84,10 @@ function groupedModels(models) {
     const bucket = groups.get(vendor), seen = bucket.get(key);
     if (!seen) bucket.set(key, { id, name: leafModelName(id), meta: modelMeta(m) });
     else {
-      // A provider-qualified slug routes more precisely than a bare leaf name.
-      if (routePreference(id) > routePreference(seen.id)) seen.id = id;
+      // Paid/key-access endpoint wins the routable id; then a
+      // provider-qualified slug routes more precisely than a bare leaf.
+      const keyWin = Boolean(m.key_access) && !seen.meta.keyAccess;
+      if (keyWin || routePreference(id) > routePreference(seen.id)) seen.id = id;
       seen.meta = mergeMeta(seen.meta, modelMeta(m));
     }
   }

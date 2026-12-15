@@ -12,6 +12,7 @@ import type { ScoredCandidate } from "../../types.ts";
 export function reorderRankedCandidates(
   ranked: ScoredCandidate[],
   reqModelLower: string,
+  keyAccess: Set<string> = new Set(),
 ): { ranked: ScoredCandidate[]; nearMatches: number } {
   const isVirtualModel = reqModelLower.startsWith("free:") || reqModelLower.startsWith("kono-image");
   let nearMatches = 0;
@@ -28,9 +29,12 @@ export function reorderRankedCandidates(
         modelSimilarity(requestedName, modelName(cand.modelId)),
       ),
     }));
-    const exact = scored.filter((x) => x.exactName).map((x) => x.cand);
+    // Paid/key-access endpoints lead within each match tier.
+    const keyTier = (x: { cand: ScoredCandidate }) => keyAccess.has(x.cand.providerId) ? 0 : 1;
+    const exact = scored.filter((x) => x.exactName)
+      .sort((a, b) => keyTier(a) - keyTier(b) || a.i - b.i).map((x) => x.cand);
     const near = scored.filter((x) => !x.exactName && x.sim >= 0.30)
-      .sort((a, b) => b.sim - a.sim || a.i - b.i)
+      .sort((a, b) => keyTier(a) - keyTier(b) || b.sim - a.sim || a.i - b.i)
       .map((x) => x.cand);
     const rest = scored.filter((x) => !x.exactName && x.sim < 0.30).map((x) => x.cand);
     nearMatches = exact.length + near.length;

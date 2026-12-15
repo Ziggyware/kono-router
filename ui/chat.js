@@ -148,6 +148,10 @@ $("#p-reset-defaults").addEventListener("click", () => {
     el.type === "checkbox" ? el.checked = value === true : el.value = String(value ?? "");
   }
   $("#ptempv").textContent = $("#ptemp").value;
+  // Intentional reset: tracked slider/cursor state follows the defaults
+  // instead of restoring pre-reset values on the next view update.
+  globalThis.konoViewState?.acceptAll($("#side"));
+  globalThis.konoControlSyncAll?.();
   saveParams();
   if (typeof updateModelHint === "function") updateModelHint();
   toast("generation defaults restored");

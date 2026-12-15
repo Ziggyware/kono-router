@@ -70,7 +70,11 @@
    containment blanked its lower tiles white in Chrome while the mirror
    numbers kept painting — code gone, numbers visible. */
 #wsp-ed .wi-hl-wrap pre.wi-hl { overflow:hidden; }
-#wsp-ed .wi-hl code { display:block; width:max-content; min-width:100%; will-change:transform; }
+#wsp-ed .wi-hl code { display:block; width:max-content; min-width:100%; }
+/* Wrap mode: highlight wraps at the same width as the textarea —
+   max-content sized it to the longest line, running text off-edge
+   and desyncing every line below a wrapped one (text "gone"). */
+#wsp-ed .wi-hl-wrap.wrap .wi-hl code { width:auto; white-space:pre-wrap; overflow-wrap:anywhere; word-break:break-word; }
 #wsp-ed pre.wi-hl::-webkit-scrollbar { width:12px; height:12px; }
 #wsp-ed pre.wi-hl::-webkit-scrollbar-thumb, #wsp-ed pre.wi-hl::-webkit-scrollbar-track { background:transparent; }
 #wsp-ed .wi-hl code { font:inherit !important; letter-spacing:inherit !important; word-spacing:inherit !important; }
@@ -96,13 +100,6 @@
   --editor-bg:#faf8f3; --editor-fg:#242d38; --editor-key:#7638a0;
   --editor-str:#236642; --editor-num:#965019; --editor-comment:#606b75; --editor-fn:#185fa0; --editor-type:#0f766e;
 }
-:root:is([data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed {
-  background:var(--editor-bg); color:var(--editor-fg);
-}
-:root:is([data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed .wsp-symbar {
-  background:color-mix(in srgb, var(--editor-bg) 94%, var(--editor-fg));
-  color:var(--editor-fg); border-color:color-mix(in srgb, var(--editor-fg) 20%, var(--editor-bg));
-}
 :root:is([data-editor-theme="aurora"], [data-editor-theme="tokyo"], [data-editor-theme="graphite"], [data-editor-theme="paper"]) #wsp-ed textarea.wi-ed:not(.hl) {
   background:var(--editor-bg); color:var(--editor-fg); caret-color:var(--editor-fg);
 }
@@ -122,7 +119,7 @@
 #wsp-ed .wi-adorn-box.is-diag-warning { border-bottom:1px dashed color-mix(in srgb, var(--warn) 80%, transparent); }
 #wsp-ed .wi-adorn-box.is-diag-error { border-bottom:1px dashed var(--bad, #e5534b); }
 #wsp-ed .wi-line-row.active::before { color:var(--fg); font-weight:700; }
-#wsp-ed .wi-statusbar { flex:none; display:flex; align-items:center; justify-content:flex-end; padding:2px 4px; border-top:1px solid var(--line); background:var(--editor-bg, var(--bg-2)); }
+#wsp-ed .wi-statusbar { flex:none; display:flex; align-items:center; justify-content:flex-end; padding:2px 4px; border-top:1px solid var(--line); background:var(--bg-2); }
 #wsp-ed .wi-status { margin-left:auto; font:11px/1.4 var(--mono); color:var(--dim); background:none; border:0; padding:2px 4px; cursor:pointer; white-space:nowrap; }
 #wsp-ed .wi-status:hover { color:var(--fg); }
 #wsp-ed .wi-smart-menu { position:absolute; z-index:9; left:min(calc(var(--wi-gutter-width) + 10px), 4vw); top:8px; width:min(92vw,360px); max-height:min(78vh,560px); overflow-y:auto; overscroll-behavior:contain; display:flex; flex-direction:column; border:1px solid var(--line-2); border-radius:0; box-shadow:0 6px 24px #0005; background:var(--bg-2); padding:4px; }
@@ -203,7 +200,7 @@ textarea.wi-ctx-pressing { -webkit-user-select:none; user-select:none; -webkit-t
 #wsp-ed .ide-sticky[hidden] { display:none; }
 #wsp-ed .ide-sticky-line { text-align:left; background:none; border:0; padding:2px 4px; min-height:22px; font:inherit; font-size:.92em; color:var(--editor-fg,#e6edf3); cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 #wsp-ed .ide-sticky-line:focus-visible { outline:1px solid var(--acc); outline-offset:-1px; }
-#wsp-ed .ide-popup { position:absolute; z-index:12; width:max-content; max-width:min(92vw,340px); max-height:min(50vh,320px); overflow:auto; overscroll-behavior:contain; padding:4px; background:var(--editor-bg,#0a1120); color:var(--editor-fg,#e6edf3); border:1px solid var(--line-2,var(--line)); box-shadow:0 6px 24px #0006; font-size:12px; line-height:1.45; overflow-wrap:anywhere; }
+#wsp-ed .ide-popup { position:absolute; z-index:12; width:max-content; max-width:min(92vw,340px); max-height:min(50vh,320px); overflow:auto; overscroll-behavior:contain; padding:4px; background:var(--bg-2); color:var(--fg); border:1px solid var(--line-2,var(--line)); box-shadow:0 6px 24px #0006; font-size:12px; line-height:1.45; overflow-wrap:anywhere; }
 #wsp-ed .ide-popup[hidden] { display:none; }
 #wsp-ed .ide-code { font-family:var(--mono); white-space:pre-wrap; word-break:break-word; }
 #wsp-ed .ide-dim { opacity:.82; }
@@ -226,11 +223,13 @@ textarea.wi-ctx-pressing { -webkit-user-select:none; user-select:none; -webkit-t
 #wsp-ed .ide-bookmark { box-shadow:0 0 0 1px #0008; }
 @media (pointer:coarse) { #wsp-ed .ide-sticky-line { min-height:32px; } #wsp-ed .editor-completion-list button { min-height:36px; } }
 
-/* Editor never goes white/blank: the highlight layer is pinned to the
-   editor palette (not the interface background) and every token span
-   is transparent so no blanket [class] repaint can paint white boxes
-   over the code. Textarea stays transparent over it. */
-#wsp-ed, #wsp-ed .wi-hl-wrap, #wsp-ed .wi-hl, #wsp-ed .wi-gutter-bg {
+/* Only source display is affected by the editor theme: pane chrome
+   follows the interface theme; the highlight layer is pinned to the
+   editor palette and every token span is transparent so no blanket
+   [class] repaint can paint white boxes over the code. Textarea
+   stays transparent over it. */
+#wsp-ed { background-color:var(--ui-bg,var(--bg)); color:var(--ui-text,var(--fg)); }
+#wsp-ed .wi-hl-wrap, #wsp-ed .wi-hl, #wsp-ed .wi-gutter-bg {
   background-color:var(--editor-bg,#0a1120) !important;
   color:var(--editor-fg,#e6edf3) !important;
 }

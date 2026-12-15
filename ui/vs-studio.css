@@ -122,84 +122,87 @@ html[data-ui-theme] .wsp-find-bar {
 }
 html[data-ui-theme] .wsp-find-bar input:focus { outline:1px solid var(--ui-accent); outline-offset:-1px; }
 
-/* Editor chrome from editor palette only (decoupled): nav bar, breadcrumb,
-   symbol dropdown, minimap, go-to-line, IntelliSense, menus, status. */
-:root[data-editor-theme] #wsp-ed {
-  --ed-chrome:color-mix(in srgb,var(--editor-bg,#1e1e1e) 90%,var(--editor-fg,#d4d4d4));
-  --ed-border:color-mix(in srgb,var(--editor-fg,#d4d4d4) 22%,var(--editor-bg,#1e1e1e));
-  --ed-muted:color-mix(in srgb,var(--editor-fg,#d4d4d4) 55%,var(--editor-bg,#1e1e1e));
-  --ed-selection:color-mix(in srgb,var(--editor-key,#569cd6) 42%,var(--editor-bg,#1e1e1e));
+/* Only source display is affected by the editor theme: nav bar,
+   breadcrumb, symbol dropdown, go-to-line, IntelliSense, menus and
+   status are interface chrome. --ed-* chrome tokens derive from the
+   interface palette; source-only rules below (line numbers, caret
+   line, selection, scrollbar, minimap) keep the editor palette. */
+#wsp-ed {
+  --ed-chrome:var(--ui-surface,var(--bg-2));
+  --ed-border:var(--ui-border,var(--line));
+  --ed-muted:var(--ui-muted,var(--mid));
+  --ed-selection:var(--ui-raised,var(--acc-soft));
   position:relative;
 }
 #wsp-ed .wsp-navbar {
   flex:none; display:flex; align-items:center; gap:8px; min-height:26px;
   padding:2px 4px; box-sizing:border-box; flex-wrap:wrap;
-  background:var(--ed-chrome); color:var(--editor-fg);
+  background:var(--ed-chrome); color:var(--ui-text,var(--fg));
   border-bottom:1px solid var(--ed-border);
   font:12px/1.4 "Segoe UI",system-ui,sans-serif;
 }
 #wsp-ed .vs-crumbs { display:flex; align-items:center; gap:2px; flex-wrap:wrap; min-width:0; }
 #wsp-ed .vs-crumb { background:none; border:0; color:var(--ed-muted); cursor:pointer; padding:2px 4px; font:inherit; border-radius:2px; }
-#wsp-ed .vs-crumb:hover { color:var(--editor-fg); background:var(--ed-selection); }
-#wsp-ed .vs-crumb.file { color:var(--editor-fg); font-weight:600; }
+#wsp-ed .vs-crumb:hover { color:var(--ui-text,var(--fg)); background:var(--ed-selection); }
+#wsp-ed .vs-crumb.file { color:var(--ui-text,var(--fg)); font-weight:600; }
 #wsp-ed .vs-crumb-sep { color:var(--ed-muted); }
 #wsp-ed .vs-symbols {
   flex:1 1 180px; min-width:120px; max-width:420px; min-height:22px !important;
-  background:var(--editor-bg); color:var(--editor-fg);
+  background:var(--ui-bg,var(--bg)); color:var(--ui-text,var(--fg));
   border:1px solid var(--ed-border); border-radius:2px; font:12px Consolas,monospace;
 }
 #wsp-ed .vs-pos { margin-left:auto; color:var(--ed-muted); font:11.5px Consolas,monospace; white-space:nowrap; }
 #wsp-ed .vs-minimap {
   position:absolute; top:0; right:0; bottom:0; width:64px; z-index:3;
   background:color-mix(in srgb,var(--editor-bg,#1e1e1e) 88%,transparent);
-  border-left:1px solid var(--ed-border); cursor:pointer; touch-action:none;
+  border-left:1px solid color-mix(in srgb,var(--editor-fg,#d4d4d4) 22%,var(--editor-bg,#1e1e1e)); cursor:pointer; touch-action:none;
 }
 :root[data-editor-minimap="off"] #wsp-ed .vs-minimap { display:none; }
 @media (max-width:700px) { #wsp-ed .vs-minimap { display:none; } }
 #wsp-ed .vs-goto {
   position:absolute; top:64px; left:50%; transform:translateX(-50%); z-index:30;
   display:flex; align-items:center; gap:8px; padding:4px 4px;
-  background:var(--ed-chrome); color:var(--editor-fg);
+  background:var(--ed-chrome); color:var(--ui-text,var(--fg));
   border:1px solid var(--ed-border); border-radius:2px;
   box-shadow:0 8px 28px rgba(0,0,0,.5); font:12.5px "Segoe UI",sans-serif;
 }
-#wsp-ed .vs-goto input { width:90px; background:var(--editor-bg); color:var(--editor-fg); border:1px solid var(--ed-border); padding:3px 4px; }
+#wsp-ed .vs-goto input { width:90px; background:var(--ui-bg,var(--bg)); color:var(--ui-text,var(--fg)); border:1px solid var(--ed-border); padding:3px 4px; }
 :root[data-editor-theme] #wsp-ed .wi-acts {
-  background:var(--ed-chrome) !important; color:var(--editor-fg) !important;
+  background:var(--ed-chrome) !important; color:var(--ui-text,var(--fg)) !important;
   border-bottom:1px solid var(--ed-border) !important;
   font-family:"Segoe UI",system-ui,sans-serif;
 }
-:root[data-editor-theme] #wsp-ed .wi-acts button { color:var(--editor-fg) !important; border-radius:2px; }
-:root[data-editor-theme] #wsp-ed .wi-acts button:hover { background:var(--ed-selection) !important; }
-:root[data-editor-theme] #wsp-ed .wi-line-row::before { color:var(--ed-muted) !important; }
+#wsp-ed .wi-acts button { color:var(--ui-text,var(--fg)) !important; border-radius:2px; }
+#wsp-ed .wi-acts button:hover { background:var(--ed-selection) !important; }
+:root[data-editor-theme] #wsp-ed .wi-line-row::before { color:color-mix(in srgb,var(--editor-fg,#d4d4d4) 55%,var(--editor-bg,#1e1e1e)) !important; }
 :root[data-editor-theme] #wsp-ed .wi-line-row.active::before { color:var(--editor-fg) !important; }
 :root[data-editor-theme] #wsp-ed .wi-caret-line {
   background:color-mix(in srgb,var(--editor-fg) 7%,transparent) !important;
-  box-shadow:inset 0 0 0 1px var(--ed-border) !important;
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--editor-fg,#d4d4d4) 22%,var(--editor-bg,#1e1e1e)) !important;
 }
-:root[data-editor-theme] #wsp-ed textarea.wi-ed::selection { background:var(--ed-selection) !important; }
+:root[data-editor-theme] #wsp-ed textarea.wi-ed::selection { background:color-mix(in srgb,var(--editor-key,#569cd6) 42%,var(--editor-bg,#1e1e1e)) !important; }
 :root[data-editor-theme] #wsp-ed .editor-completion {
-  background:var(--ed-chrome) !important; color:var(--editor-fg) !important;
+  background:var(--ed-chrome) !important; color:var(--ui-text,var(--fg)) !important;
   border:1px solid var(--ed-border) !important; border-radius:2px !important;
   box-shadow:0 8px 28px rgba(0,0,0,.5) !important;
 }
-:root[data-editor-theme] #wsp-ed .editor-completion-head { color:var(--ed-muted) !important; border-bottom:1px solid var(--ed-border) !important; }
-:root[data-editor-theme] #wsp-ed .editor-completion-list button { color:var(--editor-fg) !important; }
-:root[data-editor-theme] #wsp-ed .editor-completion-list button[aria-selected="true"],
-:root[data-editor-theme] #wsp-ed .editor-completion-list button:hover { background:var(--ed-selection) !important; }
+#wsp-ed .editor-completion-head { color:var(--ed-muted) !important; border-bottom:1px solid var(--ed-border) !important; }
+#wsp-ed .editor-completion-list button { color:var(--ui-text,var(--fg)) !important; }
+#wsp-ed .editor-completion-list button[aria-selected="true"],
+#wsp-ed .editor-completion-list button:hover { background:var(--ed-selection) !important; }
 :root[data-editor-theme] #wsp-ed :is(.wi-menu,.wi-smart-menu) {
-  background:var(--ed-chrome) !important; color:var(--editor-fg) !important;
+  background:var(--ed-chrome) !important; color:var(--ui-text,var(--fg)) !important;
   border:1px solid var(--ed-border) !important; border-radius:2px !important;
   box-shadow:0 8px 28px rgba(0,0,0,.5) !important;
 }
-:root[data-editor-theme] #wsp-ed :is(.wi-menu,.wi-smart-menu) button { color:var(--editor-fg) !important; border-radius:0 !important; }
-:root[data-editor-theme] #wsp-ed :is(.wi-menu,.wi-smart-menu) button:hover { background:var(--ed-selection) !important; }
+#wsp-ed :is(.wi-menu,.wi-smart-menu) button { color:var(--ui-text,var(--fg)) !important; border-radius:0 !important; }
+#wsp-ed :is(.wi-menu,.wi-smart-menu) button:hover { background:var(--ed-selection) !important; }
 :root[data-editor-theme] #wsp-ed .wsp-clibar {
-  background:var(--ed-chrome) !important; color:var(--editor-fg) !important;
+  background:var(--ed-chrome) !important; color:var(--ui-text,var(--fg)) !important;
   border-top:1px solid var(--ed-border) !important;
 }
-:root[data-editor-theme] #wsp-ed .wsp-clibar input { color:var(--editor-fg) !important; }
-:root[data-editor-theme] #wsp-ed .wi-status { color:var(--ed-muted) !important; }
+#wsp-ed .wsp-clibar input { color:var(--ui-text,var(--fg)) !important; }
+#wsp-ed .wi-status { color:var(--ed-muted) !important; }
 /* VS scrollbar: square, thin, editor-tinted. */
 :root[data-editor-theme] #wsp-ed textarea.wi-ed::-webkit-scrollbar { width:12px; height:12px; }
 :root[data-editor-theme] #wsp-ed textarea.wi-ed::-webkit-scrollbar-thumb {

@@ -20,9 +20,9 @@
 const TASK_STATUS_ORDER = { active: 0, pending: 1, blocked: 2, done: 3, cancelled: 4 };
 const TASK_ROW_NAMES = new Set(["task", "todo", "plan", "task_board", "checklist"]);
 const TASK_CAP = 50;
-const TASK_EVIDENCE_CHARS = 1200;
+const TASK_EVIDENCE_CHARS = 4000;
 const TASK_TITLE_CHARS = 400;
-const TASK_DERIVED_TITLE_CHARS = 120;
+const TASK_DERIVED_TITLE_CHARS = 400;
 
 function taskIsStatus(s) {
   // TASK_STATUSES is owned by ui/chat-persistence.js (loaded before this
@@ -42,10 +42,18 @@ function taskClipEvidence(value) {
  *  one-line clip. */
 function taskResultText(t) {
   const lines = [];
+  const verified = new Set();
   for (const v of Array.isArray(t?.verification) ? t.verification : []) {
     if (v && typeof v.evidence === "string" && v.evidence.trim()) {
+      if (typeof v.criterion === "string") verified.add(v.criterion.trim());
       lines.push(typeof v.criterion === "string" && v.criterion.trim() ? `${v.criterion.trim()}: ${v.evidence.trim()}` : v.evidence.trim());
     }
+  }
+  // Acceptance criteria are part of the task text: show them expanded
+  // under the title, not hidden until verification lands.
+  for (const c of Array.isArray(t?.acceptance) ? t.acceptance : []) {
+    if (typeof c === "string" && c.trim() && !verified.has(c.trim()))
+      lines.push(`acceptance: ${c.trim()}`);
   }
   if (typeof t?.notes === "string" && t.notes.trim()) lines.push(t.notes.trim());
   return lines.length ? taskClipEvidence(lines.join("\n")) : null;
@@ -449,7 +457,7 @@ function taskMarkUserCancelled(id) {
   const set = taskUserCancelled(); set.add(id);
   try { localStorage.setItem("kono_cancelled_tasks", JSON.stringify([...set].slice(-200))); } catch {}
 }
-if (typeof document !== "undefined" && !document.__konoTaskCancel) {
+if (typeof document !== "undefined" && typeof document.addEventListener === "function" && !document.__konoTaskCancel) {
   document.__konoTaskCancel = true;
   document.addEventListener("click", async (e) => {
     const runningBtn = e.target?.closest?.("[data-task-cancel-running]");
@@ -526,7 +534,7 @@ function syncTaskPin() {
   }
   const { open, incomplete } = taskPinState();
   const shown = incomplete ? tasks.filter((x) => x.status !== "done" && x.status !== "cancelled") : tasks;
-  const sig = JSON.stringify([open, incomplete, tasks.map((x) => [x.id, x.status, x.title, x.assignee ?? ""])]);
+  const sig = JSON.stringify([open, incomplete, tasks.map((x) => [x.id, x.status, x.title, x.assignee ?? "", x.evidence ?? ""])]);
   if (sig === taskPinSig && bar.childElementCount) return;
   taskPinSig = sig;
   if (!tasks.length) { bar.hidden = true; bar.replaceChildren(); return; }
@@ -535,7 +543,7 @@ function syncTaskPin() {
   bar.hidden = false;
   bar.innerHTML = `<div class="task-pin-head"><button type="button" class="task-pin-toggle" data-task-pin="toggle" aria-expanded="${open}" title="${open ? "Contract" : "Expand"} task list">${open ? "▾" : "▸"} Tasks ${done}/${tasks.length}</button>${counts ? `<span class="task-pin-counts">${esc(counts)}</span>` : ""}<span class="task-pin-summary">${esc(taskHeaderSummary(tasks))}</span>${taskProgressHtml(tasks)}${taskCancelRunningHtml(tasks)}<button type="button" class="task-pin-filter${incomplete ? " on" : ""}" data-task-pin="filter" aria-pressed="${incomplete}" title="Show incomplete tasks only">incomplete</button></div>${open ? `<div class="tl-task-list task-pin-list">${shown.length ? shown.map((x) => taskRowHtml(x, null)).join("") : `<div class="task-pin-empty">No incomplete tasks</div>`}</div>` : ""}`;
 }
-if (typeof document !== "undefined" && !document.__konoTaskPin) {
+if (typeof document !== "undefined" && typeof document.addEventListener === "function" && !document.__konoTaskPin) {
   document.__konoTaskPin = true;
   document.addEventListener("click", (e) => {
     const btn = e.target?.closest?.("[data-task-pin]");
