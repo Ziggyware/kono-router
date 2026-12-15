@@ -2,7 +2,7 @@
 
 import type { ProviderSpec } from "../../types.ts";
 import { pickOpenRouterKey } from "../core.ts";
-import { KEY_POOL_PROVIDERS, pickPoolKey, poolAuthHeaders, poolBaseUrl, poolDefaultModel, poolProviderUsable, type KeyPoolProvider } from "../key-pool.ts";
+import { KEY_POOL_PROVIDERS, pickPoolKey, poolAuthHeaders, poolBaseUrl, poolDefaultModel, poolProviderUsable, warmKeyPool, type KeyPoolProvider } from "../key-pool.ts";
 import { openUpstreamAdaptive } from "../dispatch.ts";
 import { OPENROUTER_OCT2026_FREE_FALLBACK, buildOptionalParams, serviceJsonProviderList } from "../registry.ts";
 
@@ -194,6 +194,10 @@ export const PROVIDERS: ProviderSpec[] = [
 
 
 export async function activeProviderList(): Promise<ProviderSpec[]> {
+  // Settings-added keys live in KV; load them before deciding which
+  // providers are configured, or the first requests after a restart
+  // dispatch as if those keys did not exist.
+  await warmKeyPool();
   try {
     const native = PROVIDERS.filter((p) => p.isConfigured());
     const serviceJsonParts = await serviceJsonProviderList();

@@ -572,7 +572,7 @@ Deno.test({
     const taskEntryHtml = (tasks: any) => {
       const rows = tasks.map((t: any) =>
         `<div class="tl-task" data-task-id="${t.id}" data-task-seq="${t.seq}" data-task-status="${t.status}"><span class="tl-task-status">${t.status}</span><span class="tl-lbl">${t.title}</span></div>`).join("");
-      return `<div class="tl-entry" data-tl-key="tasks"><button type="button" class="tl-row-btn" data-tl-key="tasks" data-state="closed" aria-expanded="false"><span class="tl-chev">▸</span><span class="tl-lbl">Tasks</span><span class="tl-tools">${tasks.length} pending</span></button><div class="tl-body" hidden><div class="tl-task-list">${rows}</div></div></div>`;
+      return `<div class="tl-entry" data-tl-key="tasks"><div role="button" tabindex="0" class="tl-row-btn" data-tl-key="tasks" data-state="closed" aria-expanded="false"><span class="tl-chev">▸</span><span class="tl-lbl">Tasks</span><span class="tl-tools">${tasks.length} pending</span></div><div class="tl-body" hidden><div class="tl-task-list">${rows}</div></div></div>`;
     };
     const tlIndexTasksNode = (root: any) => {
       const node: any = { key: "tasks", kind: "tasks", root, rows: new Map() };

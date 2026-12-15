@@ -1770,15 +1770,15 @@ select.tool-form-in { background: var(--bg-3); color: var(--fg); }
 .q-card button:disabled, .q-input:disabled { opacity: .5; cursor: default; }
 .tl-stack { display: grid; gap: 6px; padding: 4px 4px; min-width: 0; }
 .tl-entry { min-width: 0; }
-button.tl-row-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 4px 4px; border: 0; border-radius: var(--r-sm); background: none; color: var(--mid); font: 400 12px/1.5 var(--sans); text-align: left; cursor: pointer; }
-button.tl-row-btn:hover { background: var(--surface); color: var(--fg); }
+.tl-row-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 4px 4px; border: 0; border-radius: var(--r-sm); background: none; color: var(--mid); font: 400 12px/1.5 var(--sans); text-align: left; cursor: pointer; }
+.tl-row-btn:hover { background: var(--surface); color: var(--fg); }
 .tl-chev { flex: none; color: var(--dim); font-size: 9px; line-height: 1; transition: transform .16s; }
 /* Chevron state lives on the button (data-state + aria-expanded), never on
    .tl-entry, so both button kinds rotate on aria-expanded. */
-button.tl-row-btn[aria-expanded="true"] .tl-chev, button.tl-call-btn[aria-expanded="true"] .tl-chev { transform: rotate(90deg); }
+.tl-row-btn[aria-expanded="true"] .tl-chev, .tl-call-btn[aria-expanded="true"] .tl-chev { transform: rotate(90deg); }
 .tl-ico { flex: none; color: var(--dim); }
 .tl-lbl { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mid); }
-button.tl-row-btn:hover .tl-lbl { color: var(--fg); }
+.tl-row-btn:hover .tl-lbl { color: var(--fg); }
 .tl-badge { flex: none; color: var(--mid); background: var(--surface-2); border: 1px solid var(--line); border-radius: 99px; padding: 1px 4px; font: 400 10.5px/1.4 var(--mono); }
 .tl-tools { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); font: 400 11px/1.5 var(--mono); }
 .tl-dur { flex: none; margin-left: auto; color: var(--dim); font: 400 11px/1.5 var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -1787,8 +1787,8 @@ button.tl-row-btn:hover .tl-lbl { color: var(--fg); }
    chat-render.js); no [data-state] rule — data-state lives on the button. */
 .tl-thought-line { margin: 0; color: var(--mid); font: 400 11.5px/1.65 var(--mono); white-space: pre-wrap; word-break: break-word; }
 .tl-call { min-width: 0; }
-button.tl-call-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 4px 4px; border: 0; border-radius: var(--r-sm); background: none; color: var(--mid); font: 400 11px/1.5 var(--mono); text-align: left; cursor: pointer; }
-button.tl-call-btn:hover { background: var(--surface); color: var(--fg); }
+.tl-call-btn { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; padding: 4px 4px; border: 0; border-radius: var(--r-sm); background: none; color: var(--mid); font: 400 11px/1.5 var(--mono); text-align: left; cursor: pointer; }
+.tl-call-btn:hover { background: var(--surface); color: var(--fg); }
 .tl-call-dur { flex: none; margin-left: auto; color: var(--dim); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tl-ok { flex: none; color: var(--ok); }
 .tl-bad { flex: none; color: var(--bad); }
@@ -1820,8 +1820,8 @@ button.tl-call-btn:hover { background: var(--surface); color: var(--fg); }
 .tl-hunk:hover { background: var(--surface-2); color: var(--fg); }
 /* In-progress rows read as LIVE: accent tint + accent edge + pulsing dot
    + accent clock, distinct from completed rows. Reuses blink keyframes. */
-button.tl-row-btn.tl-running, button.tl-call-btn.tl-running { background: var(--acc-soft); box-shadow: inset 1px 0 0 var(--acc); }
-button.tl-row-btn.tl-running::before, button.tl-call-btn.tl-running::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 0; background: var(--acc); animation: blink 1.1s steps(2) infinite; }
+.tl-row-btn.tl-running, .tl-call-btn.tl-running { background: var(--acc-soft); box-shadow: inset 1px 0 0 var(--acc); }
+.tl-row-btn.tl-running::before, .tl-call-btn.tl-running::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 0; background: var(--acc); animation: blink 1.1s steps(2) infinite; }
 .tl-running .tl-ico { color: var(--acc); }
 .tl-running .tl-dur, .tl-running .tl-call-dur { color: var(--acc); }
 .tl-running .tl-lbl { color: var(--fg); }
@@ -1861,7 +1861,7 @@ button.tl-row-btn.tl-running::before, button.tl-call-btn.tl-running::before { co
 @media (max-width: 600px) {
   .tl-stack { padding: 4px 4px; }
   .tl-body { margin-left: 4px; padding-left: 4px; }
-  button.tl-row-btn, button.tl-call-btn { padding-left: 4px; padding-right: 4px; }
+  .tl-row-btn, .tl-call-btn { padding-left: 4px; padding-right: 4px; }
   .tl-panel pre { max-height: 200px; }
   .tl-diff-grid pre { max-height: 240px; }
 }

@@ -2,7 +2,7 @@
    Loaded last so it wins over dashboard/theme timeline rules. */
 #thread .tl-card { border:0; border-radius:0; background:transparent; box-shadow:none; }
 #thread .tl-stack { gap:2px; padding:2px 0; }
-#thread button.tl-row-btn, #thread button.tl-call-btn, #thread .tl-mode-line {
+#thread .tl-row-btn, #thread .tl-call-btn, #thread .tl-mode-line {
   min-height:0 !important; height:auto !important; padding:2px 4px; gap:6px;
   font-size:11.5px; line-height:1.4; border-radius:0;
 }
@@ -19,3 +19,34 @@
 #thread .tl-toolcalls { margin:0; padding:0; }
 #thread .tl-diff-bar { padding:2px 4px; min-height:0; }
 #thread .msg pre { padding:4px 4px; }
+/* Expand/collapse areas are div[role=button], never <button>: button
+   text does not split across lines, so a long label forced the whole
+   area wider instead of wrapping. These wrap like ordinary text and
+   can never exceed their container. */
+#thread :is(.tl-row-btn,.tl-call-btn,.tl-panel-btn,.tl-hunk,.tv-title,.tv-tab,.btn-expand-msg,.sr-summary) {
+  box-sizing:border-box; width:100%; max-width:100%; min-width:0; height:auto;
+  white-space:normal; overflow-wrap:anywhere; word-break:break-word; cursor:pointer;
+}
+#thread :is(.tl-row-btn,.tl-call-btn,.tl-panel-btn) {
+  display:flex; flex-wrap:wrap; align-items:center;
+}
+#thread .tl-panel-btn {
+  flex:1 1 auto; border:0; background:none; color:var(--dim);
+  font:400 11px/1.5 var(--mono); text-align:left;
+}
+#thread .tl-hunk { grid-column:1 / -1; }
+#thread .tv-title { white-space:normal; overflow:visible; text-overflow:clip; }
+#thread .sr-summary {
+  display:block; padding:2px 4px; color:var(--dim);
+  font:400 11px/1.5 var(--mono); text-align:left;
+}
+#thread .sr-summary:hover { color:var(--fg); }
+/* Labels inside an expand/collapse area split across lines too — no
+   nowrap/ellipsis forcing the row (and the chat) wider. */
+#thread :is(.tl-lbl,.tl-tools,.tl-panel-title,.tl-task-live-summary,.tl-task-evidence) {
+  min-width:0; white-space:normal; overflow:visible; text-overflow:clip;
+  overflow-wrap:anywhere; word-break:break-word;
+}
+#thread :is(.tl-row-btn,.tl-call-btn,.tl-panel-btn,.tl-hunk,.tv-title,.tv-tab,.btn-expand-msg,.sr-summary):focus-visible {
+  outline:1px solid var(--ui-accent, var(--acc)); outline-offset:-1px;
+}

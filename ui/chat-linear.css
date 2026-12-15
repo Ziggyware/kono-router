@@ -31,8 +31,8 @@
 #v-chat .chat .meta, #v-chat .chat .foot {
   color: var(--ln-dim); font-size: 11.5px; letter-spacing: .01em;
 }
-#v-chat .chat button.tl-row-btn,
-#v-chat .chat button.tl-call-btn,
+#v-chat .chat .tl-row-btn,
+#v-chat .chat .tl-call-btn,
 #v-chat .chat .sr-row,
 #v-chat .chat .sr-summary,
 #v-chat .chat .tv-title,
@@ -41,8 +41,8 @@
   font-family: "SF Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
   font-size: 12px;
 }
-#v-chat .chat button.tl-row-btn:hover,
-#v-chat .chat button.tl-call-btn:hover,
+#v-chat .chat .tl-row-btn:hover,
+#v-chat .chat .tl-call-btn:hover,
 #v-chat .chat .sr-summary:hover,
 #v-chat .chat .tv-title:hover,
 #v-chat .chat .tv-tab:hover { background: rgba(255,255,255,.04); color: var(--ln-fg); }

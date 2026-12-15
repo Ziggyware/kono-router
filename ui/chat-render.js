@@ -81,9 +81,14 @@ function msgEl(m, i) {
     rect.className = "u-rect";
     rect.replaceChildren(head, body);
     if (isLong) {
-      const expBtn = document.createElement("button");
+      // Expand/collapse areas are divs, never <button>: button text does
+      // not split across lines, so the area grows widthways instead.
+      const expBtn = document.createElement("div");
       expBtn.className = "btn-expand-msg";
+      expBtn.setAttribute("role", "button");
+      expBtn.tabIndex = 0;
       const paintExp = (clamped) => {
+        expBtn.setAttribute("aria-expanded", String(!clamped));
         expBtn.innerHTML = `<span class="tv-tab-word">${clamped ? `Show more (${lines} lines)` : "Show less"}</span><span class="tv-tab-arrow" aria-hidden="true">${clamped ? "▾" : "▴"}</span>`;
       };
       paintExp(true);
@@ -379,6 +384,15 @@ function rsStrip(mix) {
   if (!total) return "";
   return `<span class="rstrip" aria-hidden="true">${["plan", "check", "doubt", "done", "q", ""].filter((c) => mix[c]).map((c) => `<i style="flex:${mix[c]};background:var(${RK_VAR[c]})"></i>`).join("")}</span>`;
 }
+// Expand/collapse areas are div[role=button] (see paint): keyboard
+// activation a native <button> would have provided for free.
+thread.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  const t = e.target.closest?.(".tl-row-btn, .tl-call-btn, .tl-hunk, .tl-panel-btn, .tv-title, .tv-tab, .btn-expand-msg, .sr-summary");
+  if (!t || t.getAttribute("role") !== "button") return;
+  e.preventDefault();
+  t.click();
+});
 thread.onclick = async (e) => {
   // Timeline controls (row/call toggles, hunk expand, panel copy) update
   // their node in place and never trigger a repaint.
@@ -446,7 +460,7 @@ function paintTextView(el, m, k, live) {
   if (!wrap) {
     wrap = document.createElement("div");
     wrap.className = "text-view";
-    wrap.innerHTML = `<button type="button" class="tv-title" aria-expanded="false"></button><button type="button" class="tv-tab" aria-label="Expand text"></button>`;
+    wrap.innerHTML = `<div role="button" tabindex="0" class="tv-title" aria-expanded="false"></div><div role="button" tabindex="0" class="tv-tab" aria-label="Expand text"></div>`;
     const titleBtn = wrap.querySelector(".tv-title");
     const tabBtn = wrap.querySelector(".tv-tab");
     mdEl.before(wrap);

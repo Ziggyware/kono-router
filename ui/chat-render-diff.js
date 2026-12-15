@@ -276,11 +276,11 @@ function tlDiffHtml(diff, opts) {
   for (const row of rows) {
     if (row.kind === "sep") {
       const label = row.n != null ? `… ${row.n} more lines` : "… more lines";
-      out.push(`<button type="button" class="tl-hunk" data-tl-hunk="${esc(row.id)}" aria-expanded="false"${row.n != null ? ` data-tl-n="${row.n}"` : ""}>${esc(label)}</button>`);
+      out.push(`<div role="button" tabindex="0" class="tl-hunk" data-tl-hunk="${esc(row.id)}" aria-expanded="false"${row.n != null ? ` data-tl-n="${row.n}"` : ""}>${esc(label)}</div>`);
       continue;
     }
     if (row.kind === "hidden") {
-      out.push(`<button type="button" class="tl-hunk" data-tl-hunk="${esc(row.id)}" aria-expanded="false" data-tl-n="${row.n}">… ${row.n} more lines</button>`);
+      out.push(`<div role="button" tabindex="0" class="tl-hunk" data-tl-hunk="${esc(row.id)}" aria-expanded="false" data-tl-n="${row.n}">… ${row.n} more lines</div>`);
       out.push(tlDiffSegmentHtml(row.lines, showGutter, true, row.id));
       continue;
     }

@@ -227,6 +227,7 @@ let convServerOk = null;   // null until a server save attempt settles
 let convSaveToastShown = false;
 let convSaveError = "server unavailable";
 let convPutTimer = 0;
+let convFlushAt = 0;   // last flushConv run (pagehide/visibility throttle)
 function noteSaveState() {
   if (!convLocalOk && convServerOk === false && !convSaveToastShown) {
     convSaveToastShown = true;

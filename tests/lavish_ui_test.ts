@@ -21,7 +21,7 @@ Deno.test("lavish keeps tap targets, compact events, no sideways scroll", () => 
   assert(/#nav button \{[^}]*min-height: 44px/.test(css), "nav targets 44px");
   assert(/\.q-opt \{[^}]*min-height: 48px/.test(css), "question options thumb-sized");
   assert(/\.patch-actions button \{[^}]*min-height: 44px/.test(css), "patch actions 44px");
-  assert(/button\.tl-row-btn, #v-chat \.chat button\.tl-call-btn \{\s*border-radius: 9px; min-height: 36px/.test(css), "event rows stay compact");
+  assert(/\.tl-row-btn, #v-chat \.chat \.tl-call-btn \{\s*border-radius: 9px; min-height: 36px/.test(css), "event rows stay compact");
   assert(/overflow-x: clip/.test(css), "phone never scrolls sideways");
 });
 Deno.test("lavish motion respects prefers-reduced-motion", () => {

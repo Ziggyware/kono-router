@@ -462,7 +462,7 @@ function tlUpdateEntry(node, entry, m, ctx, isLast) {
   if (rows.length && !node.groupBody) {
     const groupKey = `toolcalls:${entry.round ?? "turn"}`;
     const groupOpen = tlIsOpen(m, groupKey, true);
-    const group = tlCreateNodeFromHtml(`<div class="tl-toolcalls"><button type="button" class="tl-row-btn tl-toolcalls-btn kono-collapse-btn" data-tl-key="${esc(groupKey)}" data-state="${groupOpen ? "open" : "closed"}" aria-expanded="${groupOpen}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-lbl">tool calls</span><span class="tl-dur">${rows.length}</span></button><div class="tl-body tl-toolcalls-body kono-collapse-body"${groupOpen ? "" : " hidden"}></div></div>`);
+    const group = tlCreateNodeFromHtml(`<div class="tl-toolcalls"><div role="button" tabindex="0" class="tl-row-btn tl-toolcalls-btn kono-collapse-btn" data-tl-key="${esc(groupKey)}" data-state="${groupOpen ? "open" : "closed"}" aria-expanded="${groupOpen}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-lbl">tool calls</span><span class="tl-dur">${rows.length}</span></div><div class="tl-body tl-toolcalls-body kono-collapse-body"${groupOpen ? "" : " hidden"}></div></div>`);
     if (group) {
       node.body.appendChild(group);
       node.groupBtn = group.querySelector(".tl-toolcalls-btn");

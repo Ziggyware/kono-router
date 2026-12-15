@@ -183,9 +183,10 @@ const StreamRows = (() => {
     let summary = box.querySelector(":scope > .sr-summary");
     if (failures.length) {
       if (!summary) {
-        summary = document.createElement("button");
-        summary.type = "button";
+        summary = document.createElement("div");
         summary.className = "sr-summary";
+        summary.setAttribute("role", "button");
+        summary.tabIndex = 0;
         summary.addEventListener("click", () => {
           box.dataset.srExpanded = box.dataset.srExpanded === "1" ? "" : "1";
           paint(el, m, k);

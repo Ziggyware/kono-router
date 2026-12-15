@@ -188,14 +188,14 @@ input:focus, select:focus, textarea:focus {
   content: ""; position: absolute; inset: 0 auto 0 0; width: 3px;
   background: var(--lux-grad); opacity: .85;
 }
-#v-chat .chat button.tl-row-btn, #v-chat .chat button.tl-call-btn {
+#v-chat .chat .tl-row-btn, #v-chat .chat .tl-call-btn {
   border-radius: 9px; min-height: 36px;
   transition: background .16s, color .16s, transform .16s var(--lux-ease);
 }
-#v-chat .chat button.tl-row-btn:hover, #v-chat .chat button.tl-call-btn:hover {
+#v-chat .chat .tl-row-btn:hover, #v-chat .chat .tl-call-btn:hover {
   background: var(--lux-grad-soft); color: var(--fg);
 }
-#v-chat .chat button.tl-row-btn:active, #v-chat .chat button.tl-call-btn:active { transform: scale(.99); }
+#v-chat .chat .tl-row-btn:active, #v-chat .chat .tl-call-btn:active { transform: scale(.99); }
 #v-chat .chat .tl-ico {
   width: 22px; height: 22px; border-radius: 7px;
   background: var(--lux-grad-soft);
@@ -231,14 +231,14 @@ input:focus, select:focus, textarea:focus {
 #v-chat .chat .tl-diff-bar { background: var(--lux-grad-soft); }
 #v-chat .chat .tl-diff .hl-diff-add { background: color-mix(in oklab, var(--ok) 13%, transparent); }
 #v-chat .chat .tl-diff .hl-diff-del { background: color-mix(in oklab, var(--bad) 13%, transparent); }
-#v-chat .chat button.tl-row-btn.tl-running, #v-chat .chat button.tl-call-btn.tl-running {
+#v-chat .chat .tl-row-btn.tl-running, #v-chat .chat .tl-call-btn.tl-running {
   background: linear-gradient(100deg, var(--acc-soft), color-mix(in oklab, var(--blue) 10%, transparent), var(--acc-soft));
   background-size: 220% 100%;
   animation: lux-shimmer 2.2s linear infinite;
   box-shadow: inset 3px 0 0 var(--acc);
 }
-#v-chat .chat button.tl-row-btn.tl-running::before,
-#v-chat .chat button.tl-call-btn.tl-running::before {
+#v-chat .chat .tl-row-btn.tl-running::before,
+#v-chat .chat .tl-call-btn.tl-running::before {
   border-radius: 50%; background: var(--acc);
   animation: lux-pulse 1.4s var(--lux-ease) infinite;
 }
@@ -463,7 +463,7 @@ input:focus, select:focus, textarea:focus {
 @media (max-width: 600px) {
   #v-chat .chat .msg.u .body { border-radius: 18px 18px 6px 18px; }
   #v-chat .chat .composer .wrapc { border-radius: 20px; }
-  #v-chat .chat button.tl-row-btn, #v-chat .chat button.tl-call-btn { min-height: 36px; }
+  #v-chat .chat .tl-row-btn, #v-chat .chat .tl-call-btn { min-height: 36px; }
   .q-opt, .patch-actions button, #nav button { min-height: 44px; }
   html, body { overflow-x: clip; }
 }

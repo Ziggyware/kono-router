@@ -36,14 +36,24 @@
       const data = await req('/v1/admin/key-pool' + (method === 'GET' ? '' : '/keys'),
         { method, admin: true, strict: true, ...(body ? { body } : {}) });
       render(data);
-      status.textContent = method === 'POST'
-        ? `Added ${data.added} new key${data.added === 1 ? '' : 's'}; pool now holds ${data.total} for this provider${data.stored ? ' — stored on the server, survives restarts' : ' — WARNING: server storage is volatile, keys will not survive a restart'}.`
-        : `Pool loaded${data.storage?.persistent ? ' (added keys stored on the server)' : ' (WARNING: server storage is volatile)'}. Counts only — key values are never shown.`;
-    } catch {
-      status.textContent = 'Operation failed. Check the admin secret under Connection.';
+      if (method === 'POST') {
+        // Only a confirmed store clears the form. Clearing on failure
+        // made rejected keys look saved.
+        $('keypool-keys').value = '';
+        const prov = data.providers?.find(p => p.id === $('keypool-provider').value);
+        status.textContent = (data.added === 0
+          ? `No new keys — everything pasted was already pooled; pool holds ${data.total} for this provider`
+          : `Added ${data.added} new key${data.added === 1 ? '' : 's'}; pool now holds ${data.total} for this provider`)
+          + `${data.stored ? ' — stored on the server, survives restarts' : ' — WARNING: server storage is volatile, keys will not survive a restart'}`
+          + `${prov?.usable ? ' · in dispatch now' : ' · not dispatchable yet: needs a base URL/model (see list below)'}.`;
+      } else {
+        status.textContent = `Pool loaded${data.storage?.persistent ? ' (added keys stored on the server)' : ' (WARNING: server storage is volatile)'}. Counts only — key values are never shown.`;
+      }
+    } catch (err) {
+      // Keep the pasted keys in the form and say why: nothing was stored.
+      status.textContent = `NOT stored — ${err?.message || 'operation failed'}. Keys are still in the form above; fix the cause and retry.`;
     } finally {
       busy = false;
-      if (method === 'POST') $('keypool-keys').value = '';
     }
   }
   $('keypool-load').onclick = () => void run('GET');

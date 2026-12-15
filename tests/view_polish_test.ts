@@ -155,8 +155,8 @@ Deno.test("expand word centered above arrow; count/time gap; thinking insets", a
   assert(/#thread \.tv-tab,[\s\S]*?flex-direction:column; align-items:center/.test(css), "expand stacked centered");
   assert(/#thread \.msg \.message-time \{ margin-left:4px/.test(css), "count/time >=4px");
   assert(js.includes('class="tv-count"'), "char count span");
-  assert(/\.tl-think-block > button\.tl-row-btn \.tl-chev \{ margin-left:4px/.test(css), "thinking arrow inset left");
-  assert(/\.tl-think-block > button\.tl-row-btn \.tl-lbl \{[^}]*flex:0 1 auto; text-align:left/.test(css), "thinking label not stretched right");
+  assert(/\.tl-think-block > \.tl-row-btn \.tl-chev \{ margin-left:4px/.test(css), "thinking arrow inset left");
+  assert(/\.tl-think-block > \.tl-row-btn \.tl-lbl \{[^}]*flex:0 1 auto; text-align:left/.test(css), "thinking label not stretched right");
   assert(/details\.rs summary \{[^}]*justify-content:flex-start !important; text-align:left !important/.test(css), "smaller thinking left-aligned");
 });
 
@@ -193,11 +193,11 @@ Deno.test("timeline indent consistent, max 4px per level", async () => {
   // thinking / tool calls / call rows share one button indent; the
   // thinking chevron no longer carries an extra 4px.
   assert(
-    /button\.tl-row-btn,\s*\nhtml\[data-ui-theme\] #thread button\.tl-call-btn \{\s*\n\s*padding-left:4px; padding-right:4px; gap:4px;/.test(css),
+    /\.tl-row-btn,\s*\nhtml\[data-ui-theme\] #thread \.tl-call-btn \{\s*\n\s*padding-left:4px; padding-right:4px; gap:4px;/.test(css),
     "row/call buttons uniform 4px",
   );
   assert(
-    /:is\(button\.tl-row-btn,button\.tl-call-btn\) \.tl-chev \{\s*\n\s*margin-left:0 !important/.test(css),
+    /:is\(\.tl-row-btn,\.tl-call-btn\) \.tl-chev \{\s*\n\s*margin-left:0 !important/.test(css),
     "chevron flush, no extra indent",
   );
 });
@@ -559,4 +559,34 @@ Deno.test("file-row label backgrounds transparent, row bg shows through", async 
   assert(css.includes('#nav button[data-v="chat"] { position:sticky; left:0; z-index:2; flex:none;'), "chat tab pinned visible in scrolling nav");
   assert(css.includes("#thread :is(.tv-tab,.btn-expand-msg,.tv-title) { height:auto !important; min-height:0 !important; line-height:1.2; padding:4px; overflow:visible; }"), "expand tab sizes to content, text not cut off");
   assert(css.includes("#thread .msg .u-meta, #thread .msg .char-count { height:auto; min-height:0; line-height:1.2; overflow:visible; flex:none; }"), "count row not clipped");
+});
+
+Deno.test("chat expand/collapse areas are divs that wrap, never buttons", async () => {
+  // <button> text does not split across lines, so a long label forced
+  // the area (and the chat) wider. Every expand/collapse area is a
+  // div[role=button][tabindex=0] whose text wraps inside its container.
+  const classes = ["tl-row-btn", "tl-call-btn", "tl-panel-btn", "tl-hunk", "tv-title", "tv-tab", "btn-expand-msg", "sr-summary"];
+  for (const f of ["ui/chat-render.js", "ui/chat-render-timeline.js", "ui/chat-render-timeline-live.js", "ui/chat-render-tasks.js", "ui/chat-render-diff.js", "ui/chat-stream-rows.js"]) {
+    const js = await read(f);
+    for (const cls of classes) {
+      assert(!new RegExp(`<button[^>]*class="${cls}`).test(js), `${f}: ${cls} must not be a <button>`);
+    }
+    assert(!js.includes('createElement("button")') || f === "ui/chat-render.js", `${f}: no button element for expand/collapse`);
+  }
+  const timeline = await read("ui/chat-render-timeline.js");
+  assert(timeline.includes('<div role="button" tabindex="0" class="tl-row-btn'), "row expand area is a focusable div");
+  assert(timeline.includes('<div role="button" tabindex="0" class="tl-panel-btn"'), "panel expand area is a focusable div");
+  const render = await read("ui/chat-render.js");
+  assert(render.includes('<div role="button" tabindex="0" class="tv-title"'), "text-view title is a focusable div");
+  assert(render.includes('thread.addEventListener("keydown"'), "Enter/Space activates expand/collapse divs");
+  const compact = await read("ui/chat-compact.css");
+  assert(compact.includes("white-space:normal; overflow-wrap:anywhere; word-break:break-word; cursor:pointer;"), "expand/collapse text splits across lines");
+  assert(compact.includes("#thread .tl-hunk { grid-column:1 / -1; }"), "diff hunk spans the grid, never widens a column");
+});
+
+Deno.test("flushConv throttle state is declared before use", async () => {
+  const js = await read("ui/chat-persistence.js");
+  const decl = js.indexOf("let convFlushAt = 0;");
+  const use = js.indexOf("Date.now() - convFlushAt");
+  assert(decl >= 0 && use > decl, "convFlushAt declared before flushConv reads it (was ReferenceError)");
 });

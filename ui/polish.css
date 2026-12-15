@@ -476,17 +476,17 @@ html[data-ui-theme] #thread details.rs summary .rhd { margin-right:4px; }
 /* Thinking headers: arrow inset from the left edge, label left-aligned
    and not stretched to the right edge (the G sat against it because
    the generic button rule centers and .tl-lbl flexes full width). */
-html[data-ui-theme] #thread button.tl-row-btn,
-html[data-ui-theme] #thread button.tl-call-btn,
+html[data-ui-theme] #thread .tl-row-btn,
+html[data-ui-theme] #thread .tl-call-btn,
 html[data-ui-theme] #thread .tl-panel-btn {
   justify-content:flex-start !important; text-align:left !important;
   padding-left:4px; padding-right:4px;
 }
-html[data-ui-theme] #thread .tl-think-block > button.tl-row-btn .tl-chev { margin-left:4px; flex:none; }
-html[data-ui-theme] #thread .tl-think-block > button.tl-row-btn .tl-lbl {
+html[data-ui-theme] #thread .tl-think-block > .tl-row-btn .tl-chev { margin-left:4px; flex:none; }
+html[data-ui-theme] #thread .tl-think-block > .tl-row-btn .tl-lbl {
   flex:0 1 auto; text-align:left !important; margin-right:4px;
 }
-html[data-ui-theme] #thread .tl-think-block > button.tl-row-btn .tl-dur { margin-left:auto; padding-right:4px; }
+html[data-ui-theme] #thread .tl-think-block > .tl-row-btn .tl-dur { margin-left:auto; padding-right:4px; }
 /* Smaller thinking (reasoning summary + panel labels): left-aligned. */
 html[data-ui-theme] #thread details.rs summary {
   justify-content:flex-start !important; text-align:left !important; padding-left:4px; padding-right:4px;
@@ -579,11 +579,11 @@ html[data-ui-theme] #thread .tc-list {
 html[data-ui-theme] #thread :is(.tl-entry,.tl-round-head,.tl-round-thinking,.tl-toolcalls,.tl-call,.tl-panel,.tl-thought-line,.tl-diff) {
   margin-left:0; padding-left:0;
 }
-html[data-ui-theme] #thread button.tl-row-btn,
-html[data-ui-theme] #thread button.tl-call-btn {
+html[data-ui-theme] #thread .tl-row-btn,
+html[data-ui-theme] #thread .tl-call-btn {
   padding-left:4px; padding-right:4px; gap:4px;
 }
-html[data-ui-theme] #thread :is(button.tl-row-btn,button.tl-call-btn) .tl-chev {
+html[data-ui-theme] #thread :is(.tl-row-btn,.tl-call-btn) .tl-chev {
   margin-left:0 !important; flex:none;
 }
 html[data-ui-theme] #thread .tl-panel-btn { padding-left:4px; padding-right:4px; gap:4px; }
@@ -1328,8 +1328,8 @@ html[data-ui-theme] #thread .tl-tasks-entry.tl-tasks-live {
   border:1px solid var(--ui-accent, var(--acc));
 }
 html[data-ui-theme] #thread .tl-task-live-summary {
-  flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis;
-  white-space:nowrap; text-align:left; color:var(--ui-text, var(--fg));
+  flex:1 1 auto; min-width:0; overflow:visible; overflow-wrap:anywhere;
+  white-space:normal; text-align:left; color:var(--ui-text, var(--fg));
   font-size:11.5px;
 }
 html[data-ui-theme] #thread .tl-task-progress {

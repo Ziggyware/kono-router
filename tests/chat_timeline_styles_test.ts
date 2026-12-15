@@ -86,11 +86,11 @@ Deno.test("timeline: chevron rotates 90deg when open", async () => {
   // so the rotation rule must key off the button's aria-expanded — for
   // BOTH button kinds (row and call).
   assert(
-    /button\.tl-row-btn\[aria-expanded="true"\][^{]*\.tl-chev[^{]*\{[^}]*transform:\s*rotate\(90deg\)/.test(section),
+    /\.tl-row-btn\[aria-expanded="true"\][^{]*\.tl-chev[^{]*\{[^}]*transform:\s*rotate\(90deg\)/.test(section),
     "row-button chevron must rotate(90deg) under button[aria-expanded=\"true\"]",
   );
   assert(
-    /button\.tl-call-btn\[aria-expanded="true"\][^{]*\.tl-chev[^{]*\{[^}]*transform:\s*rotate\(90deg\)/.test(section),
+    /\.tl-call-btn\[aria-expanded="true"\][^{]*\.tl-chev[^{]*\{[^}]*transform:\s*rotate\(90deg\)/.test(section),
     "call-button chevron must rotate(90deg) under button[aria-expanded=\"true\"]",
   );
   assert(
@@ -140,12 +140,16 @@ Deno.test("timeline: durations use tabular numbers and sit right-aligned", async
   }
 });
 
-Deno.test("timeline: long tool names and paths truncate with ellipsis", async () => {
+Deno.test("timeline: long tool names and paths wrap, never widen the chat", async () => {
   const section = tlSection(await css());
+  const compact = await Deno.readTextFile(new URL("../ui/chat-compact.css", import.meta.url));
   assert(
-    /\.tl-tools\s*\{[^}]*overflow:\s*hidden[^}]*text-overflow:\s*ellipsis[^}]*white-space:\s*nowrap/s.test(section) ||
-      /\.tl-tools\s*\{[^}]*white-space:\s*nowrap[^}]*overflow:\s*hidden[^}]*text-overflow:\s*ellipsis/s.test(section),
-    ".tl-tools must truncate with ellipsis (overflow hidden + nowrap)",
+    /#thread :is\([^)]*\.tl-tools[^)]*\) \{[^}]*white-space:normal;[^}]*overflow-wrap:anywhere/.test(compact),
+    ".tl-tools must split across lines (white-space:normal + overflow-wrap:anywhere)",
+  );
+  assert(
+    /#thread :is\(\.tl-row-btn,\.tl-call-btn,\.tl-panel-btn,\.tl-hunk,\.tv-title,\.tv-tab,\.btn-expand-msg,\.sr-summary\) \{[^}]*max-width:100%; min-width:0;[^}]*white-space:normal; overflow-wrap:anywhere/.test(compact),
+    "expand/collapse areas are capped at container width and wrap",
   );
   // Flex children that carry text must be allowed to shrink.
   assert(
@@ -208,19 +212,19 @@ Deno.test("timeline: running rows read as LIVE, distinct from completed rows", a
   // The live treatment targets the BUTTONS (that is where chat-render.js
   // puts tl-running), so both button kinds need the rule.
   assert(
-    /button\.tl-row-btn\.tl-running[^{]*\{[^}]*background:\s*var\(--acc-soft\)/.test(section),
+    /\.tl-row-btn\.tl-running[^{]*\{[^}]*background:\s*var\(--acc-soft\)/.test(section),
     "running row button must sit on var(--acc-soft)",
   );
   assert(
-    /button\.tl-call-btn\.tl-running[^{]*\{[^}]*background:\s*var\(--acc-soft\)/.test(section),
+    /\.tl-call-btn\.tl-running[^{]*\{[^}]*background:\s*var\(--acc-soft\)/.test(section),
     "running call button must sit on var(--acc-soft)",
   );
   assert(
-    /button\.tl-row-btn\.tl-running[^{]*\{[^}]*box-shadow:\s*inset 2px 0 0 var\(--acc\)/.test(section),
+    /\.tl-row-btn\.tl-running[^{]*\{[^}]*box-shadow:\s*inset 2px 0 0 var\(--acc\)/.test(section),
     "running row must carry an accent edge marker",
   );
   assert(
-    /button\.tl-call-btn\.tl-running[^{]*\{[^}]*box-shadow:\s*inset 2px 0 0 var\(--acc\)/.test(section),
+    /\.tl-call-btn\.tl-running[^{]*\{[^}]*box-shadow:\s*inset 2px 0 0 var\(--acc\)/.test(section),
     "running call button must carry an accent edge marker",
   );
   // Pulsing live dot in the accent color (reuses the repo's blink keyframes).
@@ -256,18 +260,18 @@ Deno.test("timeline: running rows read as LIVE, distinct from completed rows", a
 const TIMELINE_FIXTURE = [
   `<div class="tl-card"><div class="tl-stack">`,
   `<div class="tl-entry">`,
-  `<button class="tl-row-btn tl-running" data-state="open" aria-expanded="true"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-ico">⚙</span><span class="tl-lbl">fs_read · fs_write</span><span class="tl-dur">4s</span></button>`,
+  `<div role="button" tabindex="0" class="tl-row-btn tl-running" data-state="open" aria-expanded="true"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-ico">⚙</span><span class="tl-lbl">fs_read · fs_write</span><span class="tl-dur">4s</span></div>`,
   `<div class="tl-body">`,
   `<div class="tl-thought-line" data-tl-prose>drafting the next call</div>`,
-  `<div class="tl-call tl-running"><button class="tl-call-btn tl-running" data-state="open" aria-expanded="true"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-ok">✓</span><span class="tl-lbl">read_file</span><span class="tl-call-dur"></span></button><div class="tl-body"><div class="tl-panel"><div class="tl-panel-bar"><span class="tl-panel-title">COMMAND · streaming</span><button class="tl-panel-copy">Copy</button></div><pre class="tl-partial">{"path":</pre></div></div></div>`,
-  `<div class="tl-call"><button class="tl-call-btn" data-state="closed" aria-expanded="false"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-bad">✕</span><span class="tl-lbl">write_file</span><span class="tl-call-dur">1s</span></button><div class="tl-body" hidden></div></div>`,
+  `<div class="tl-call tl-running"><div role="button" tabindex="0" class="tl-call-btn tl-running" data-state="open" aria-expanded="true"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-ok">✓</span><span class="tl-lbl">read_file</span><span class="tl-call-dur"></span></div><div class="tl-body"><div class="tl-panel"><div class="tl-panel-bar"><span class="tl-panel-title">COMMAND · streaming</span><button class="tl-panel-copy">Copy</button></div><pre class="tl-partial">{"path":</pre></div></div></div>`,
+  `<div class="tl-call"><div role="button" tabindex="0" class="tl-call-btn" data-state="closed" aria-expanded="false"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-bad">✕</span><span class="tl-lbl">write_file</span><span class="tl-call-dur">1s</span></div><div class="tl-body" hidden></div></div>`,
   `<div class="tl-panel"><div class="tl-panel-bar"><span class="tl-panel-title">COMMAND</span><button class="tl-panel-copy">Copy</button></div><pre>deno test -A</pre></div>`,
-  `<div class="tl-diff"><div class="tl-diff-bar"><span>ui/x.ts</span><span>+12 −3</span><button class="tl-panel-copy">Copy</button></div><div class="tl-diff-grid"><div class="tl-gutter">1\n2</div><pre><code>+new line\n-old line</code></pre></div><button class="tl-hunk">… 5 more lines</button></div>`,
+  `<div class="tl-diff"><div class="tl-diff-bar"><span>ui/x.ts</span><span>+12 −3</span><button class="tl-panel-copy">Copy</button></div><div class="tl-diff-grid"><div class="tl-gutter">1\n2</div><pre><code>+new line\n-old line</code></pre></div><div role="button" tabindex="0" class="tl-hunk">… 5 more lines</div></div>`,
   `</div></div>`,
   // Packet A: task list (running / done / blocked rows) + question cards
   // (answered with quick options, stale) inside their own entry.
   `<div class="tl-entry">`,
-  `<button class="tl-row-btn" data-state="open" aria-expanded="true"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-ico">✓</span><span class="tl-lbl">Tasks</span><span class="tl-tools">1 active · 1 blocked · 1 done</span></button>`,
+  `<div role="button" tabindex="0" class="tl-row-btn" data-state="open" aria-expanded="true"><span class="tl-chev" aria-hidden="true">▸</span><span class="tl-ico">✓</span><span class="tl-lbl">Tasks</span><span class="tl-tools">1 active · 1 blocked · 1 done</span></div>`,
   `<div class="tl-body">`,
   `<div class="tl-task-list">`,
   `<div class="tl-task tl-running"><span class="tl-task-status">active</span><span class="tl-lbl">Wire the task board</span></div>`,
@@ -295,7 +299,7 @@ Deno.test("timeline: static fixture uses only styled classes and state attribute
   // State lives on the buttons, never on .tl-entry — the fixture must say so.
   assert(!fixture.includes('<div class="tl-entry" data-state'), "data-state must live on the button, never on .tl-entry");
   assert(
-    /<button[^>]*data-state="open"/.test(fixture) && /<button[^>]*data-state="closed"/.test(fixture),
+    /<div role="button"[^>]*data-state="open"/.test(fixture) && /<div role="button"[^>]*data-state="closed"/.test(fixture),
     "fixture buttons need both data-state values",
   );
   assert(fixture.includes('aria-expanded="true"') && fixture.includes('aria-expanded="false"'), "fixture needs both aria-expanded values");
@@ -303,8 +307,8 @@ Deno.test("timeline: static fixture uses only styled classes and state attribute
   // Closed bodies hide via the `hidden` attribute on .tl-body itself.
   assert(fixture.includes('<div class="tl-body" hidden>'), "closed bodies must carry the hidden attribute");
   // tl-running lives on the buttons (row + call), matching the CSS rules.
-  assert(fixture.includes('<button class="tl-row-btn tl-running"'), "fixture needs a running row button");
-  assert(fixture.includes('<button class="tl-call-btn tl-running"'), "fixture needs a running call button");
+  assert(fixture.includes('<div role="button" tabindex="0" class="tl-row-btn tl-running"'), "fixture needs a running row button");
+  assert(fixture.includes('<div role="button" tabindex="0" class="tl-call-btn tl-running"'), "fixture needs a running call button");
 });
 
 Deno.test("timeline: live-treatment selectors match the buttons Packet R emits", async () => {
@@ -312,7 +316,7 @@ Deno.test("timeline: live-treatment selectors match the buttons Packet R emits",
   // Every fixture button carrying tl-running must be matched by a
   // `button.<kind>.tl-running` rule — selector and element must agree,
   // or the live treatment is dead (the original bug).
-  const runningButtons = [...TIMELINE_FIXTURE.matchAll(/<button class="([^"]*tl-running[^"]*)"/g)]
+  const runningButtons = [...TIMELINE_FIXTURE.matchAll(/<div role="button" tabindex="0" class="([^"]*tl-running[^"]*)"/g)]
     .map((m) => m[1].split(/\s+/));
   assert(runningButtons.length >= 2, "fixture needs a running row button and a running call button");
   for (const classes of runningButtons) {
@@ -320,7 +324,7 @@ Deno.test("timeline: live-treatment selectors match the buttons Packet R emits",
     assert(btn, `running button needs a *-btn class: ${classes.join(" ")}`);
     assert(
       new RegExp(`button\\.${btn}\\.tl-running[^{]*\\{`).test(section),
-      `no live-treatment rule matches button.${btn}.tl-running`,
+      `no live-treatment rule matches .${btn}.tl-running`,
     );
   }
   // Streaming arguments: the <pre> carries .tl-partial and the rule exists.
@@ -328,7 +332,7 @@ Deno.test("timeline: live-treatment selectors match the buttons Packet R emits",
   assert(/\.tl-partial\s*\{[^}]*color:\s*var\(--dim\)/.test(section), ".tl-partial rule missing");
   // Call-button chevrons rotate too — the rule must name the call button.
   assert(
-    /button\.tl-call-btn\[aria-expanded="true"\][^{]*\.tl-chev/.test(section),
+    /\.tl-call-btn\[aria-expanded="true"\][^{]*\.tl-chev/.test(section),
     "no chevron-rotation rule matches the call button",
   );
 });

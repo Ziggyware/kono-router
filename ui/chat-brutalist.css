@@ -93,16 +93,16 @@
   gap: 2px;
   padding: 4px 6px;
 }
-#v-chat .chat button.tl-row-btn,
-#v-chat .chat button.tl-call-btn {
+#v-chat .chat .tl-row-btn,
+#v-chat .chat .tl-call-btn {
   min-height: 32px;
   padding: 4px 6px;
   border-radius: 0;
   font-size: 12px;
   line-height: 1.4;
 }
-#v-chat .chat button.tl-row-btn:hover,
-#v-chat .chat button.tl-call-btn:hover {
+#v-chat .chat .tl-row-btn:hover,
+#v-chat .chat .tl-call-btn:hover {
   background: var(--bg-3);
 }
 #v-chat .chat .tl-lbl {
@@ -300,8 +300,8 @@
   #v-chat .chat .tl-stack {
     padding: 4px;
   }
-  #v-chat .chat button.tl-row-btn,
-  #v-chat .chat button.tl-call-btn {
+  #v-chat .chat .tl-row-btn,
+  #v-chat .chat .tl-call-btn {
     min-height: 32px;
     padding: 4px;
   }
@@ -400,12 +400,12 @@
   #v-chat .chat .tl-panel-btn .tl-chev { transition: none; }
 }
 /* Chevron + label never stack: one row, label truncates. */
-#v-chat .chat button.tl-row-btn, #v-chat .chat button.tl-call-btn, #v-chat .chat .tl-mode-line { flex-wrap: nowrap; }
+#v-chat .chat .tl-row-btn, #v-chat .chat .tl-call-btn, #v-chat .chat .tl-mode-line { flex-wrap: wrap; }
 #v-chat .chat .tl-chev { flex: none; }
-#v-chat .chat .tl-lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#v-chat .chat .tl-lbl { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
 /* Receiving-text view: 5 lines streaming, title collapses, bottom tab expands. */
 #v-chat .chat .text-view { position: relative; }
-#v-chat .chat .tv-title { display: block; width: 100%; min-height: 32px; padding: 4px 6px; border: 0; background: none; color: var(--dim); font: 400 11px/1.5 var(--mono); text-align: left; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#v-chat .chat .tv-title { display: block; width: 100%; min-height: 32px; padding: 4px 6px; border: 0; background: none; color: var(--dim); font: 400 11px/1.5 var(--mono); text-align: left; cursor: pointer; white-space: normal; overflow-wrap: anywhere; }
 #v-chat .chat .tv-tab { display: block; width: 100%; min-height: 28px; border: 0; border-top: 1px solid var(--line-2); background: none; color: var(--dim); font: 400 11px/1.5 var(--mono); cursor: pointer; }
 #v-chat .chat [data-text-view="five"] .md { max-height: calc(1.65em * 5); overflow: hidden; }
 #v-chat .chat [data-text-view="collapsed"] .md { display: none; }

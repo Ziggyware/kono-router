@@ -85,3 +85,32 @@ Deno.test("key pool: Settings-added keys are stored and survive a restart", asyn
     resetKeyPoolForTest();
   }
 });
+
+Deno.test("key pool: Settings-added keys are used — hints/dispatch see them, even after restart", async () => {
+  const { providerModelHints } = await import("../engine/registry.ts");
+  const { activeProviderList } = await import("../engine/providers/catalog.ts");
+  resetKeyPoolForTest();
+  try {
+    await clearAddedPoolKeysStored("cerebras").catch(() => {});
+    const before = await providerModelHints();
+    assert(!before.has("cerebras") || Deno.env.get("CEREBRAS_API_KEY"), "cerebras hintless before keys");
+    const r = await addPoolKeysStored("cerebras", "cerebras-storedkey1111");
+    assert(r.added === 1 && r.stored !== undefined, `stored ${JSON.stringify(r)}`);
+    // Hints are not frozen at first build: the newly keyed provider is
+    // dispatchable with its real default model, not the universal alias.
+    const after = await providerModelHints();
+    assert(after.get("cerebras")?.[0] === "llama-3.3-70b", `cerebras hint ${after.get("cerebras")}`);
+    assert((await activeProviderList()).some((p) => p.id === "cerebras" && p.isConfigured()), "cerebras in dispatch");
+    // Restart: in-memory pool wiped; hints/dispatch warm from KV first.
+    resetKeyPoolForTest();
+    const revived = await providerModelHints();
+    assert(revived.get("cerebras")?.[0] === "llama-3.3-70b", "stored key revives hint after restart");
+    assert(pickPoolKey("cerebras") === "cerebras-storedkey1111", "stored key is the picked key");
+    await clearAddedPoolKeysStored("cerebras");
+    const cleared = await providerModelHints();
+    assert(!cleared.has("cerebras") || Deno.env.get("CEREBRAS_API_KEY"), "clear removes hint");
+  } finally {
+    await clearAddedPoolKeysStored("cerebras").catch(() => {});
+    resetKeyPoolForTest();
+  }
+});

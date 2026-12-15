@@ -307,7 +307,7 @@ export function makeServiceJsonProvider(endpoint: ServiceJsonEndpoint, validatio
 import { UNIVERSAL_MODEL_ALIAS } from "../state.ts";
 import type { Json } from "../types.ts";
 import { NATIVE_MODEL_HINTS, isServiceJsonFile } from "./core.ts";
-import { KEY_POOL_PROVIDERS, poolDefaultModel, poolProviderUsable } from "./key-pool.ts";
+import { KEY_POOL_PROVIDERS, poolDefaultModel, poolProviderUsable, warmKeyPool } from "./key-pool.ts";
 import { analyzeModelCapabilities } from "./capabilities.ts";
 
 let SERVICE_JSON_REGISTRY: ServiceJsonRegistry | null = null;
@@ -378,7 +378,20 @@ export function serviceJsonProviders(): Promise<ProviderSpec[]> {
 let modelHintsCache: Map<string, string[]> | null = null;
 
 export async function providerModelHints(): Promise<Map<string, string[]>> {
-  if (modelHintsCache) return modelHintsCache;
+  // Stored Settings-added keys must count before any hint/dispatch
+  // decision, and the pool portion is recomputed on every call: a
+  // provider keyed from Settings after the first hints build used to
+  // stay hintless (alias-only, undispatchable) for the process life.
+  await warmKeyPool();
+  if (modelHintsCache) {
+    const map = new Map(modelHintsCache);
+    for (const p of KEY_POOL_PROVIDERS) {
+      if (poolProviderUsable(p)) {
+        if (!map.has(p.id)) map.set(p.id, [poolDefaultModel(p), UNIVERSAL_MODEL_ALIAS]);
+      } else if (!(p.id in NATIVE_MODEL_HINTS)) map.delete(p.id);
+    }
+    return map;
+  }
   const map = new Map<string, string[]>(Object.entries(NATIVE_MODEL_HINTS).map(([k, v]) => [k, [...v]]));
   // Keyed pool providers: default model is always a dispatchable hint.
   for (const p of KEY_POOL_PROVIDERS) {
