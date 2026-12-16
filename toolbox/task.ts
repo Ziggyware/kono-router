@@ -6,7 +6,7 @@
 import { store } from "./store.ts";
 import { truncate, ulid } from "./util.ts";
 import type { Json, ToolSpec } from "./types.ts";
-import { normalizeAssignee, withTaskTransition, type BoardTask } from "./task-board.ts";
+import { createBoardTask, findOpenDuplicate, normalizeAssignee, splitTaskParts, taskDedupeKey, withTaskTransition, type BoardTask } from "./task-board.ts";
 
 type Status = "pending" | "active" | "blocked" | "done" | "cancelled";
 const ORDER: Record<Status, number> = {
@@ -30,7 +30,7 @@ export const taskTools: ToolSpec[] = [
     timeoutMs: 120_000,
     aliases: ["todo", "plan", "task_board", "checklist"],
     description:
-      "A durable task board for multi-step work. add creates a task, assign names its owner and activates it, update moves it between pending/active/blocked/done/cancelled or edits it, cancel marks a task cancelled by the user (terminal; do not work on it), list returns the board with the next action first, clear removes finished tasks. Use it to externalise a plan before a long tool-using run and to report progress precisely.",
+      "A durable task board for multi-step work. add creates a task — a multi-part task (enumerated part lines and/or acceptance: lines in title/notes) is split into one task per part, each with its own acceptance criterion, returned as parts[]; if an open task with the same title already exists it merges into and returns that task with duplicate:true instead of creating a second one, assign names its owner and activates it, update moves it between pending/active/blocked/done/cancelled or edits it, cancel marks a task cancelled by the user (terminal; do not work on it), list returns the board with the next action first, clear removes finished tasks. Use it to externalise a plan before a long tool-using run and to report progress precisely.",
     parameters: {
       type: "object",
       properties: {
@@ -83,6 +83,7 @@ export const taskTools: ToolSpec[] = [
             "Evidence for each acceptance criterion (for example, a passing test name or artifact path); this is recorded agent/user-supplied evidence, not independently executed by the board.",
         },
         due: { type: "string", description: "ISO-8601 due date." },
+        split_parts: { type: "boolean", default: true, description: "Split a multi-part add (enumerated parts/acceptance lines) into one task per part. Set false only for a genuinely single task whose notes merely list detail." },
         include_done: { type: "boolean", default: false },
         timeout_ms: { type: "integer", minimum: 1000, maximum: 900000, default: 120000, description: "Execution deadline for this call (default 120000)." },
         limit: { type: "integer", minimum: 1, maximum: 500, description: "Max tasks returned by list (default 100); truncated flag names any cut." },
@@ -242,45 +243,96 @@ export const taskTools: ToolSpec[] = [
 
       if (op === "add") {
         const list = await load();
-        if (list.length >= 500) throw new Error("task board is full (500 tasks); clear finished tasks before adding more");
-        const task: Task = {
-          id: ulid(ctx.now).slice(-12).toLowerCase(),
-          title: normalizeTitle(args.title),
-          status: args.status !== undefined ? parseStatus(args.status) : "pending",
-          priority: parsePriority(args.priority ?? 0),
-          notes: String(args.notes ?? "").slice(0, 4000),
-          ...(normalizeAssignee(args.assignee) ? { assignee: normalizeAssignee(args.assignee), assigned_at: ctx.now } : {}),
-          ...(args.depends_on !== undefined
-            ? { depends_on: canonicalDeps(args.depends_on, list) }
-            : {}),
-          ...(args.acceptance !== undefined
-            ? { acceptance: normalizeAcceptance(args.acceptance) }
-            : {}),
-          ...(args.verification !== undefined
-            ? { verification: normalizeVerification(args.verification) }
-            : {}),
-          created: ctx.now,
-          updated: ctx.now,
-          ...(args.due !== undefined ? { due: parseDue(args.due) } : {}),
+        const title = normalizeTitle(args.title);
+        const addStatus = args.status !== undefined ? parseStatus(args.status) : "pending";
+        // Multi-part task: one board task per part, each with its own
+        // acceptance criterion, instead of one mega-task. Terminal
+        // adds and adds carrying verification evidence stay single so
+        // their completion semantics are preserved.
+        const parts = args.split_parts === false || addStatus === "done" || addStatus === "cancelled" ||
+            args.verification !== undefined
+          ? null
+          : splitTaskParts({
+            title,
+            notes: String(args.notes ?? ""),
+            acceptance: args.acceptance !== undefined ? normalizeAcceptance(args.acceptance) : undefined,
+          });
+        if (parts) {
+          if (list.length + parts.length > 500) throw new Error("task board is full (500 tasks); clear finished tasks before adding more");
+          const dependsOn = args.depends_on !== undefined ? canonicalDeps(args.depends_on, list) : undefined;
+          const created: Task[] = [];
+          let anyDuplicate = false;
+          for (const [i, part] of parts.entries()) {
+            const { task: tracked, duplicate } = await createBoardTask(s, {
+              title: part.title,
+              status: i === 0 ? addStatus : "pending",
+              priority: parsePriority(args.priority ?? 0),
+              notes: part.notes,
+              assignee: normalizeAssignee(args.assignee),
+              depends_on: dependsOn,
+              acceptance: part.acceptance.length ? part.acceptance : undefined,
+              due: args.due !== undefined ? parseDue(args.due) : undefined,
+              now: ctx.now,
+              historyNote: `part ${i + 1} of ${parts.length} (multi-part task split)`,
+            });
+            anyDuplicate ||= duplicate;
+            created.push(tracked);
+          }
+          return {
+            op,
+            added: created[0],
+            parts: created,
+            split: true,
+            ...(anyDuplicate ? { duplicate: true } : {}),
+            next: created[0].title,
+          };
+        }
+        // One open task per normalized title: a re-add (retry, queued
+        // request, decomposition, file task) merges into the existing
+        // task instead of creating a duplicate.
+        const existing = findOpenDuplicate(list, title);
+        if (!existing && list.length >= 500) throw new Error("task board is full (500 tasks); clear finished tasks before adding more");
+        const status = args.status !== undefined ? parseStatus(args.status) : "pending";
+        const dependsOn = args.depends_on !== undefined ? canonicalDeps(args.depends_on, list) : undefined;
+        const acceptance = args.acceptance !== undefined ? normalizeAcceptance(args.acceptance) : undefined;
+        const verification = args.verification !== undefined ? normalizeVerification(args.verification) : undefined;
+        const probe: Task = {
+          ...(existing ?? {
+            id: ulid(ctx.now).slice(-12).toLowerCase(), title, status,
+            priority: 0, notes: "", created: ctx.now, updated: ctx.now,
+          }),
+          status,
+          ...(dependsOn ? { depends_on: [...new Set([...(existing?.depends_on ?? []), ...dependsOn])].filter((d) => d !== existing?.id) } : {}),
+          ...(acceptance ? { acceptance: [...new Set([...(existing?.acceptance ?? []), ...acceptance])] } : {}),
+          ...(verification ? { verification: [...new Map([...(existing?.verification ?? []), ...verification].map((v) => [v.criterion, v])).values()] } : {}),
         };
-        ensureAcyclic(task, list);
-        const blockers = task.status === "done"
-          ? completionBlockers(task, list)
-          : [];
+        ensureAcyclic(probe, list);
+        const blockers = status === "done" ? completionBlockers(probe, list) : [];
         if (blockers.length) {
           throw new Error(`cannot mark task done: ${blockers.join("; ")}`);
         }
-        const tracked = withTaskTransition(task, task.status, ctx.now, task.assignee, task.assignee ? `assigned to ${task.assignee}` : "created");
-        await s.put(["task", task.id], tracked);
+        const { task: tracked, duplicate } = await createBoardTask(s, {
+          title,
+          status,
+          priority: parsePriority(args.priority ?? 0),
+          notes: String(args.notes ?? ""),
+          assignee: normalizeAssignee(args.assignee),
+          depends_on: dependsOn,
+          acceptance,
+          verification,
+          due: args.due !== undefined ? parseDue(args.due) : undefined,
+          now: ctx.now,
+        });
         return {
           op,
           added: tracked,
-          next: task.title,
-          ...(task.status !== "done" &&
-              (task.depends_on?.length || task.acceptance?.length)
+          ...(duplicate ? { duplicate: true, existing_id: tracked.id } : {}),
+          next: tracked.title,
+          ...(tracked.status !== "done" &&
+              (tracked.depends_on?.length || tracked.acceptance?.length)
             ? {
-              ready: dependencyBlockers(task, list).length === 0,
-              requires_evidence: Boolean(task.acceptance?.length),
+              ready: dependencyBlockers(tracked, list).length === 0,
+              requires_evidence: Boolean(tracked.acceptance?.length),
             }
             : {}),
         };
@@ -317,6 +369,14 @@ export const taskTools: ToolSpec[] = [
           ...(args.due !== undefined ? { due: parseDue(args.due) } : {}),
           updated: ctx.now,
         };
+        // Renaming or reopening must not create a second open task with
+        // a title another open task already owns.
+        if (next.status !== "done" && next.status !== "cancelled" &&
+          (taskDedupeKey(next.title) !== taskDedupeKey(task.title) ||
+            task.status === "done" || task.status === "cancelled")) {
+          const clash = findOpenDuplicate(list, next.title, task.id);
+          if (clash) throw new Error(`duplicate task already exists: ${clash.id} "${clash.title}" — update that task instead`);
+        }
         ensureAcyclic(next, list);
         const blockers = next.status === "done"
           ? completionBlockers(next, list)

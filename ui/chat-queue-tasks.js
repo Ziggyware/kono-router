@@ -49,9 +49,52 @@ function requestTaskPlan(text) {
   if (!raw || raw.length < 3) return [];
   if (/^(?:hi|hello|hey|thanks|thank you|ok|okay|yes|no|cool|great|nice)[!.\s]*$/i.test(raw)) return [];
   const verbRe = new RegExp(`^(?:${REQUEST_ACTION_VERBS})\\b`, "i");
-  // Bullet / numbered lines are explicit sub-requests.
   const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-  const bullets = lines.filter((l) => /^(?:[-*•]|\d+[.)])\s+/.test(l))
+  // Explicit multi-part request: enumerated "Part title.: evidence"
+  // lines and/or "acceptance: criterion" lines become one task per
+  // part, each carrying its own acceptance criterion (paired by
+  // order), instead of one mega-task. The remaining lines are the
+  // parent goal, kept in every part's notes by the queue caller.
+  {
+    const partLines = [], acceptanceLines = [], contextLines = [];
+    for (const line of lines) {
+      const acc = /^acceptance\s*:\s*(.+)$/i.exec(line);
+      if (acc) { acceptanceLines.push(acc[1].replace(/[.。]+$/, "").trim()); continue; }
+      const bullet = /^(?:[-*•]|\d+[.)])\s+(.+)$/.exec(line);
+      const body = bullet ? bullet[1] : line;
+      const pair = /^(.{3,120}?)[.。]?\s*:\s+(.+)$/.exec(body);
+      if (bullet || (pair && /[.。]\s*:/.test(body) && !/https?:/i.test(body))) {
+        partLines.push(pair && !/^(?:https?|file)$/i.test(pair[1].trim())
+          ? { title: pair[1].replace(/[.。]+$/, "").trim(), detail: pair[2].trim() }
+          : { title: body.replace(/[.。]+$/, "").trim(), detail: "" });
+      } else contextLines.push(line);
+    }
+    const explicit = partLines.length >= 2 ? partLines
+      : acceptanceLines.length >= 2 ? acceptanceLines.map((title) => ({ title, detail: "" }))
+      : null;
+    if (explicit && (acceptanceLines.length >= 2 || partLines.some((part) => part.detail))) {
+      const priority = /\b(urgent|asap|immediately|critical|broken|crash(?:ing|es)?|failing)\b/i.test(raw) ? 2 : 0;
+      const seenParts = new Set();
+      const plan = [];
+      for (const [i, part] of explicit.entries()) {
+        const title = requestTaskTitle(part.title);
+        if (!title || seenParts.has(title.toLowerCase())) continue;
+        seenParts.add(title.toLowerCase());
+        const criterion = acceptanceLines.length === explicit.length ? acceptanceLines[i]
+          : acceptanceLines[i] ?? null;
+        plan.push({
+          title,
+          assignee: requestTaskAssignee(title),
+          priority,
+          acceptance: [criterion ?? (part.detail || "Completed and verified (tests/checks pass or evidence noted)")],
+        });
+        if (plan.length >= 12) break;
+      }
+      if (plan.length >= 2) return plan;
+    }
+  }
+  // Bullet / numbered lines are explicit sub-requests.
+    const bullets = lines.filter((l) => /^(?:[-*•]|\d+[.)])\s+/.test(l))
     .map((l) => l.replace(/^(?:[-*•]|\d+[.)])\s+/, ""));
   let fragments;
   const lineActionable = (l) => verbRe.test(l.replace(/^(?:please|can you|could you|would you)\s+/i, ""));
@@ -106,6 +149,7 @@ function queuedTaskCalls(item) {
       assignee: task.assignee,
       ...(task.priority ? { priority: task.priority } : {}),
       acceptance: task.acceptance,
+      split_parts: false, // already one task per part; notes carry the full request
       notes: `Queued while the previous reply was still running; part ${i + 1} of ${plan.length} for this request — do in order.\n\n${String(item.text ?? "").slice(0, 3500)}`,
     },
     _item: item, _idx: i,

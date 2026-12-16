@@ -257,7 +257,7 @@ const queuedTaskId = typeof body.kono_queued_task_id === "string" &&
   : "";
 const queuedTaskIds = (Array.isArray(body.kono_queued_task_ids) ? body.kono_queued_task_ids : [])
   .filter((x): x is string => typeof x === "string" && /^[a-z0-9]{6,20}$/i.test(x.trim()))
-  .map((x) => x.trim()).slice(0, 6);
+  .map((x) => x.trim()).slice(0, 12);
 if (queuedTaskId || queuedTaskIds.length) {
   const ids = queuedTaskIds.length ? queuedTaskIds : [queuedTaskId];
   messages.unshift({
@@ -271,7 +271,7 @@ if (queuedTaskId || queuedTaskIds.length) {
 // then advance/settle each as you work.
 const requestTasks = (Array.isArray(body.kono_request_tasks) ? body.kono_request_tasks : [])
   .filter((x): x is Json => !!x && typeof x === "object" && typeof (x as Json).title === "string")
-  .slice(0, 6)
+  .slice(0, 12)
   .map((x) => ({
     title: String(x.title).slice(0, 160),
     assignee: typeof x.assignee === "string" ? x.assignee.slice(0, 40) : "lead",
