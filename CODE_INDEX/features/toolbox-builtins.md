@@ -8,17 +8,23 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 
 Dependency-free built-in tools across compute, web/files, memory, RAG, vector search, clipboard, tasks, calculator, JSONPath, editing, project/workspace server tools, static checks, semantic search, store, team and testing.
 
-- **Entry points:** `DELETE /v1/rag/collections/:name`, `GET /v1/rag/collections`, `GET /v1/rag/jobs`, `GET /v1/rag/jobs/:id`, `POST /v1/embeddings`, `POST /v1/rag/backfill`, `POST /v1/rag/collections/:name/reindex`, `POST /v1/rag/index`, `POST /v1/rag/search`
-- **Related features:** `chat-completions`, `tool-plane-core`, `learning-kernel`, `agent-compiler`, `workspace-studio`
-- **Files (83):**
+- **Entry points:** `GET /v1/rag/admin/audit`, `GET /v1/rag/admin/chunks`, `GET /v1/rag/admin/duplicates`, `GET /v1/rag/admin/overview`, `GET /v1/rag/admin/query`, `GET /v1/rag/admin/record`, `GET /v1/rag/service`, `POST /v1/rag/admin/cleanup`, `POST /v1/rag/admin/dedupe`, `POST /v1/rag/admin/embed`, `POST /v1/rag/admin/index-file`, `POST /v1/rag/admin/index-workspace`
+- **Related features:** `tool-plane-core`, `chat-completions`, `learning-kernel`, `workspace-studio`, `agent-loop`
+- **Files (107):**
   - `toolbox/calc.ts` — primary module
   - `toolbox/check/syntax.ts` — primary module
   - `toolbox/context-rag.ts` — primary module
   - `toolbox/edit.ts` — primary module
+  - `toolbox/embed-client.ts` — primary module
+  - `toolbox/embed-uses.ts` — primary module
+  - `toolbox/files/references.ts` — primary module
   - `toolbox/files/store.ts` — primary module
+  - `toolbox/knowledge.ts` — primary module
   - `toolbox/memory/rank.ts` — primary module
   - `toolbox/neural-embed.ts` — primary module
   - `toolbox/project.ts` — primary module
+  - `toolbox/rag-admin-inspect.ts` — primary module
+  - `toolbox/rag-admin-query.ts` — primary module
   - `toolbox/rag-backfill-boot.ts` — primary module
   - `toolbox/rag-backfill-control.ts` — primary module
   - `toolbox/rag-backfill-deadline.ts` — primary module
@@ -27,66 +33,84 @@ Dependency-free built-in tools across compute, web/files, memory, RAG, vector se
   - `toolbox/rag-backfill-types.ts` — primary module
   - `toolbox/rag-chunk-build.ts` — primary module
   - `toolbox/rag-code.ts` — primary module
+  - `toolbox/rag-external.ts` — primary module
+  - `toolbox/rag-fusion.ts` — primary module
   - `toolbox/rag-ingest.ts` — primary module
+  - `toolbox/rag-live.ts` — primary module
+  - `toolbox/rag-remote-catchup.ts` — primary module
   - `toolbox/rag-schema.ts` — primary module
+  - `toolbox/rag-shared.ts` — primary module
   - `toolbox/rag-trace-sink.ts` — primary module
+  - `toolbox/rag-ts.ts` — primary module
   - `toolbox/rag.ts` — primary module
   - `toolbox/store.ts` — primary module
+  - `toolbox/task-board.ts` — primary module
   - `toolbox/testing/cases.ts` — primary module
   - `toolbox/util.ts` — primary module
   - `toolbox/vec.ts` — primary module
   - `toolbox/web/search.ts` — primary module
-  - `toolbox/rag-fusion.ts` — primary module
+  - `toolbox/rag-admin.ts` — primary module
   - `toolbox/rag-backfill.ts` — primary module
+  - `toolbox/check/shader.ts` — primary module
   - `toolbox/durable-workflow.ts` — primary module
   - `toolbox/rag-backfill-sources.ts` — primary module
-  - `toolbox/files/ast-parse.ts` — primary module
-  - `toolbox/skills.ts` — primary module
-  - `toolbox/semantic.ts` — primary module
-  - `toolbox/types.ts` — primary module
-  - `toolbox/rag-retrieval.ts` — primary module
-  - `toolbox/rag-backfill-workspace.ts` — primary module
-  - `toolbox/ask-user.ts` — primary module
-  - `toolbox/web/extract.ts` — primary module
-  - `toolbox/rag-backfill-memory.ts` — primary module
-  - `toolbox/vector.ts` — primary module
-  - `toolbox/web/ssrf.ts` — primary module
-  - `toolbox/web/fetch.ts` — primary module
   - `toolbox/files/checkpoint.ts` — primary module
+  - `toolbox/files/ast-parse.ts` — primary module
+  - `toolbox/semantic.ts` — primary module
+  - `toolbox/testing/modern.ts` — primary module
+  - `toolbox/skills.ts` — primary module
+  - `toolbox/types.ts` — primary module
+  - `toolbox/web/extract.ts` — primary module
+  - `toolbox/rag-backfill-workspace.ts` — primary module
+  - `toolbox/rag-retrieval.ts` — primary module
+  - `toolbox/files/order.ts` — primary module
+  - `toolbox/embed-integrations.ts` — primary module
+  - `toolbox/ask-user.ts` — primary module
+  - `toolbox/rag-backfill-memory.ts` — primary module
+  - `toolbox/gitignore.ts` — primary module
+  - `toolbox/web/ssrf.ts` — primary module
+  - `toolbox/vector.ts` — primary module
+  - `toolbox/web/fetch.ts` — primary module
+  - `toolbox/testing/review.ts` — primary module
   - `toolbox/compute/crypto.ts` — primary module
-  - `toolbox/compute/time.ts` — primary module
+  - `toolbox/embed-code-uses.ts` — primary module
   - `toolbox/files/ast-tools.ts` — primary module
   - `toolbox/rag-backfill-watchdog.ts` — primary module
-  - `toolbox/testing/probe.ts` — primary module
-  - `toolbox/jsonpath.ts` — primary module
-  - `toolbox/code_index.ts` — primary module
-  - `toolbox/rag-reindex.ts` — primary module
   - `toolbox/files/replace.ts` — primary module
+  - `toolbox/jsonpath.ts` — primary module
+  - `toolbox/ts-lazy.ts` — primary module
+  - `toolbox/rag-reindex.ts` — primary module
+  - `toolbox/code_index.ts` — primary module
+  - `toolbox/compute/time.ts` — primary module
+  - `toolbox/testing/probe.ts` — primary module
   - `toolbox/task.ts` — primary module
   - `toolbox/team.ts` — primary module
   - `toolbox/clipboard.ts` — primary module
   - `toolbox/index.ts` — primary module
   - `toolbox/files/read.ts` — primary module
+  - `toolbox/check/project.ts` — primary module
   - `toolbox/web/tools.ts` — primary module
+  - `toolbox/workflow.ts` — primary module
   - `toolbox/compute/text.ts` — primary module
   - `toolbox/peers.ts` — primary module
   - `toolbox/testing/gate.ts` — primary module
-  - `toolbox/workflow.ts` — primary module
-  - `toolbox/check/project.ts` — primary module
   - `toolbox/chat-activity.ts` — primary module
   - `toolbox/pixels.ts` — primary module
   - `toolbox/compute/tools.ts` — primary module
   - `toolbox/compute/data.ts` — primary module
+  - `toolbox/check/candidate.ts` — primary module
+  - `toolbox/rag-query-tools.ts` — primary module
   - `toolbox/compute/calculate.ts` — primary module
+  - `routes/rag-admin.ts` — primary feature of registerRagAdminRoutes
   - `toolbox/workspace-semantic.ts` — primary module
   - `toolbox/compute/crypto-tool.ts` — primary module
   - `toolbox/compute/time-tool.ts` — primary module
   - `toolbox/files/tools.ts` — primary module
   - `toolbox/memory/tools.ts` — primary module
   - `toolbox/testing/tools.ts` — primary module
-  - `toolbox/check/candidate.ts` — primary module
   - `toolbox/edit-eol.ts` — primary module
   - `toolbox/evaluation.ts` — primary module
+  - `toolbox/files/move.ts` — primary module
   - `toolbox/specialist.ts` — primary module
   - `toolbox/check.ts` — primary module
   - `toolbox/compute.ts` — primary module
@@ -94,21 +118,25 @@ Dependency-free built-in tools across compute, web/files, memory, RAG, vector se
   - `toolbox/memory.ts` — primary module
   - `toolbox/testing.ts` — primary module
   - `toolbox/web.ts` — primary module
-- **Functions & symbols (816) and tests (185)** are split by file-name prefix so a small change only re-uploads one sub-shard:
+- **Functions & symbols (1222) and tests (268)** are split by file-name prefix so a small change only re-uploads one sub-shard:
   - [`a.md`](toolbox-builtins/a.md) — 1699 bytes
   - [`b.md`](toolbox-builtins/b.md) — 1232 bytes
-  - [`c.md`](toolbox-builtins/c.md) — 4893 bytes
-  - [`d.md`](toolbox-builtins/d.md) — 1206 bytes
-  - [`e.md`](toolbox-builtins/e.md) — 2012 bytes
-  - [`f.md`](toolbox-builtins/f.md) — 691 bytes
-  - [`g.md`](toolbox-builtins/g.md) — 496 bytes
+  - [`c.md`](toolbox-builtins/c.md) — 5022 bytes
+  - [`d.md`](toolbox-builtins/d.md) — 1312 bytes
+  - [`e.md`](toolbox-builtins/e.md) — 5985 bytes
+  - [`f.md`](toolbox-builtins/f.md) — 1461 bytes
+  - [`g.md`](toolbox-builtins/g.md) — 701 bytes
+  - [`h.md`](toolbox-builtins/h.md) — 433 bytes
   - [`i.md`](toolbox-builtins/i.md) — 494 bytes
   - [`j.md`](toolbox-builtins/j.md) — 594 bytes
+  - [`k.md`](toolbox-builtins/k.md) — 1495 bytes
+  - [`m.md`](toolbox-builtins/m.md) — 1615 bytes
   - [`n.md`](toolbox-builtins/n.md) — 1342 bytes
-  - [`p.md`](toolbox-builtins/p.md) — 1507 bytes
-  - [`r.md`](toolbox-builtins/r.md) — 20969 bytes
-  - [`s.md`](toolbox-builtins/s.md) — 4571 bytes
-  - [`t.md`](toolbox-builtins/t.md) — 3683 bytes
+  - [`o.md`](toolbox-builtins/o.md) — 593 bytes
+  - [`p.md`](toolbox-builtins/p.md) — 1433 bytes
+  - [`r.md`](toolbox-builtins/r.md) — 29704 bytes
+  - [`s.md`](toolbox-builtins/s.md) — 6711 bytes
+  - [`t.md`](toolbox-builtins/t.md) — 5583 bytes
   - [`u.md`](toolbox-builtins/u.md) — 1552 bytes
-  - [`v.md`](toolbox-builtins/v.md) — 1012 bytes
-  - [`w.md`](toolbox-builtins/w.md) — 3877 bytes
+  - [`v.md`](toolbox-builtins/v.md) — 1301 bytes
+  - [`w.md`](toolbox-builtins/w.md) — 3887 bytes

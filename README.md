@@ -119,6 +119,10 @@ Set environment variables in the shell, container, or hosting platform. The proj
 | --- | --- |
 | `KONO_TOOLS` | Tool plane enabled unless set to `0`. |
 | `KONO_TOOL_ROUNDS` | Default chat tool-round cap is `32`, clamped to `0–128` (large multi-file builds can raise `kono_rounds` well past the old 32-round ceiling); a request can override it with `kono_rounds`. |
+| `KONO_HISTORY_COMPRESS` | Chat-history compaction on unless set to `0`. Over-budget transcripts keep system prompts, the first user turn, tool-call pairs and the newest turns verbatim; older middle turns are importance-selected (recency, role, error/code/decision landmarks) and summarized into a rolling digest, with head+tail elision for oversized messages (`engine/history-compress.ts`). Runs at chat setup and before every tool round; transcripts already inside the budget are byte-for-byte untouched. |
+| `KONO_HISTORY_BUDGET_TOKENS` | Approximate token budget for the messages sent upstream; default `40000`, applied whenever the transcript is re-sent. |
+| `KONO_HISTORY_RECENT_TOKENS` | Newest conversation turns always kept verbatim during compaction; default `8000`. |
+| `KONO_HISTORY_MESSAGE_TOKENS` | Per-message cap once compaction triggers — longer messages keep head and tail with a labeled middle omission; default `4000`. |
 | `KONO_IDLE_MS` | Chat transport heartbeat interval (not a generation deadline), default `15000` ms, clamped to `50–60000`. |
 | `KONO_RATE_BURST` | Per-isolate token-bucket burst, default `120` requests. |
 | `KONO_RATE_REFILL` | Per-isolate token-bucket refill, default `8` requests/second. |

@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `routes/chat/question-endpoints.ts` | 4199 | 95 | 4 | `chat-completions` | Question answer/reattach endpoints for the wait-for-human gate (routes/chat/ask-user-gate.ts), split from routes/chat/runs.ts for cohesive size. Owner-checked exactly like patch-decision: a foreign owner sees 404, indistinguishable from an unknown run. Exports: `publicQuestion, registerQuestionEndpoints` |
+| `routes/chat/question-endpoints.ts` | 4240 | 95 | 4 | `chat-completions` | Question answer/reattach endpoints for the wait-for-human gate (routes/chat/ask-user-gate.ts), split from routes/chat/runs.ts for cohesive size. Owner-checked exactly like patch-decision: a foreign owner sees 404, indistinguishable from an unknown run. Exports: `publicQuestion, registerQuestionEndpoints` |
 
 ## Symbols
 
@@ -17,7 +17,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `JSON_HEADERS` | const | 16–16 | 53 | `JSON_HEADERS = { "Content-Type": "application/json" }` | `chat-completions` | — | — |
-| `publicQuestion` | function (exp) | 19–27 | 322 | `publicQuestion(r: QuestionRecord)` | `chat-completions` | — | ← POST /v1/chat/runs/:id/question-answer, registerQuestionEndpoints |
-| `registerQuestionEndpoints` | function (exp) | 29–94 | 3194 | `registerQuestionEndpoints()` | `chat-completions`, `dashboard-shell`, `persistence` | answerQuestion, expireQuestion, listRunQuestions, readQuestion, loadRunSummary, publicQuestion +3 | ← registerChatRuns (routes/chat/runs.ts) · uses: answerQuestion, ?body, ?c, ?callId, expireQuestion, ?fresh, honoApp, listRunQuestions |
+| `publicQuestion` | function (exp) | 19–27 | 344 | `publicQuestion(r: QuestionRecord)` | `chat-completions` | — | ← POST /v1/chat/runs/:id/question-answer, registerQuestionEndpoints |
+| `registerQuestionEndpoints` | function (exp) | 29–94 | 3213 | `registerQuestionEndpoints()` | `chat-completions`, `dashboard-shell` | answerQuestion, expireQuestion, listRunQuestions, readQuestion, loadRunSummary, publicQuestion +3 | ← registerChatRuns (routes/chat/runs.ts) · uses: answerQuestion, ?body, ?c, ?callId, expireQuestion, ?fresh, honoApp, listRunQuestions |
 | `POST /v1/chat/runs/:id/question-answer` | route (async) | 33–73 | 2106 | `honoApp.post("/v1/chat/runs/:id/question-answer", …)` | `chat-completions`, `dashboard-shell` | answerQuestion, readQuestion, loadRunSummary, publicQuestion, ownerKey, req | uses: answerQuestion, loadRunSummary, ownerKey, readQuestion |
-| `GET /v1/chat/runs/:id/questions` | route (async) | 77–92 | 680 | `honoApp.get("/v1/chat/runs/:id/questions", …)` | `chat-completions`, `dashboard-shell` | expireQuestion, listRunQuestions, loadRunSummary, ownerKey, req | uses: expireQuestion, listRunQuestions, loadRunSummary, ownerKey |
+| `GET /v1/chat/runs/:id/questions` | route (async) | 77–92 | 699 | `honoApp.get("/v1/chat/runs/:id/questions", …)` | `chat-completions`, `dashboard-shell` | expireQuestion, listRunQuestions, loadRunSummary, ownerKey, req | uses: expireQuestion, listRunQuestions, loadRunSummary, ownerKey |

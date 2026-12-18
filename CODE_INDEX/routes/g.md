@@ -8,15 +8,15 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `routes/dispatch/guard.ts` | 12623 | 240 | 3 | `agent-loop`, `tool-plane-core` | — Exports: `ToolRoundOutcome, declaredToolNames, declaredToolSchema, executeOwnedToolCalls` |
+| `routes/dispatch/guard.ts` | 12816 | 242 | 3 | `agent-loop`, `tool-plane-core` | — Exports: `ToolRoundOutcome, declaredToolNames, declaredToolSchema, executeOwnedToolCalls` |
 
 ## Symbols
 
-### `routes/dispatch/guard.ts` (12.3 KB, 240 lines)
+### `routes/dispatch/guard.ts` (12.5 KB, 242 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `declaredToolSchema` | function (exp) | 15–26 | 471 | `declaredToolSchema(declared: unknown[], name: string): unknown` | `agent-loop`, `tool-plane-core` | — | ← gradeToolCalls (routes/dispatch/verdict.ts) |
 | `declaredToolNames` | function (exp) | 34–43 | 394 | `declaredToolNames(declared: unknown[]): Set<string>` | `tool-plane-core`, `agent-loop`, `chat-completions` | normalizeToolName | ← runStreamToolRound (routes/chat/stream-tools.ts), executeOwnedToolCalls, test: packet B: declaredToolNames extracts spec names the way the grader does (tests/chat_settings_packet_b_test.ts) · uses: normalizeToolName |
 | `ToolRoundOutcome` | interface (exp) | 51–59 | 582 | `interface ToolRoundOutcome` | `agent-loop` | — | — |
-| `executeOwnedToolCalls` | function (exp async) | 69–239 | 9330 | `async executeOwnedToolCalls(calls: unknown[], opts: { span?: Span; admin?: boolean; signal?: AbortSignal; now?: number; clientNames?: string[]; caps?: ToolCaps; declaredTools?: un…` | `tool-plane-core`, `agent-loop`, `chat-completions` | recordToolExecution, toolSkillRecordsFor, operationalNumber, hydrateToolSkills, declaredToolNames, executeToolCalls +13 | ← runBufferedToolRound (routes/chat/buffered-tools.ts), runStreamToolRound (routes/chat/stream-tools.ts), test: agent read-loop detection counts fresh identical results, not request IDs or alias spelling (tests/agent_read_loop_test.ts), test: intervening work resets the read loop, and threshold is configurable (tests/agent_read_loop_test.ts) +5 · uses: TOOL_SKILLS, callKeyFor, contentId, ?e, ?entry, executeToolCalls, guardCheck, guardFor |
+| `executeOwnedToolCalls` | function (exp async) | 69–241 | 9500 | `async executeOwnedToolCalls(calls: unknown[], opts: { span?: Span; admin?: boolean; signal?: AbortSignal; now?: number; clientNames?: string[]; caps?: ToolCaps; declaredTools?: un…` | `tool-plane-core`, `agent-loop`, `chat-completions` | recordToolExecution, toolSkillRecordsFor, operationalNumber, hydrateToolSkills, declaredToolNames, executeToolCalls +14 | ← runBufferedToolRound (routes/chat/buffered-tools.ts), runStreamToolRound (routes/chat/stream-tools.ts), test: agent read-loop detection counts fresh identical results, not request IDs or alias spelling (tests/agent_read_loop_test.ts), test: intervening work resets the read loop, and threshold is configurable (tests/agent_read_loop_test.ts) +5 · uses: TOOL_SKILLS, callKeyFor, contentId, ?e, ?entry, executeToolCalls, guardCheck, guardFor |

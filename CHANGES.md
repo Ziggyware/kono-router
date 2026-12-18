@@ -1,3 +1,28 @@
+## 2026-12-17 — Research-grade history compression and adaptive router thinking
+
+- **Chat-history compaction** (`engine/history-compress.ts`): token-budgeted
+  transcripts with importance scoring (recency decay, role priors, error/
+  code/file-path/decision landmarks), a rolling extractive digest of dropped
+  turns, head+tail elision of oversized messages (labeled omission), atomic
+  assistant-`tool_calls`+result groups, and exact-duplicate collapse.
+  Runs at chat setup and before every tool round; system prompts, the first
+  user turn and the newest turns are pinned. Under budget = byte-for-byte
+  no-op. Settings: `KONO_HISTORY_COMPRESS` (default `1`),
+  `KONO_HISTORY_BUDGET_TOKENS` (`40000`), `KONO_HISTORY_RECENT_TOKENS`
+  (`8000`), `KONO_HISTORY_MESSAGE_TOKENS` (`4000`). Trace events:
+  `history_compress` (setup) and `history_compact` (per round).
+- **Adaptive router thinking** (`engine/router-think.ts`): deterministic
+  pre-dispatch difficulty deliberation — escalates `reasoning_effort` to
+  `high` only for hard non-workspace turns the caller left at provider
+  default (never below default, never on artifact/builder turns, never
+  over an explicit caller value), lifts auto `fast` → `smart` when tool
+  plane / gate / verifier / acceptance-check structure says the turn is
+  heavier than its surface reading, and emits a `router_think` trace event
+  with signals and rationale.
+- **Tests**: `tests/history_compress_test.ts` (8), `tests/router_think_test.ts`
+  (4). Code index regenerated (the committed `CODE_INDEX.md` was already
+  stale at the base commit).
+
 ## 2026-12-13 evening – 2026-12-14 — Provider exhaustion/intelligence, parallel tools, park-don't-discard, CLI
 
 - **Try ALL providers before any error** (`c2f8faf`): exhaustion engine,

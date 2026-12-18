@@ -8,23 +8,23 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `routes/chat/dispatch.ts` | 18068 | 334 | 1 | `chat-completions` | First-token tier escalation and bounded bench-reset retry policy. Exports: `createChatDispatch` |
-| `routes/dispatch/degraded.ts` | 4130 | 116 | 5 | `wire-hygiene` | — Exports: `DegradedOpts, degradationMessage, degradedCompletion, degradedMeta, degradedSse` |
+| `routes/chat/dispatch.ts` | 19088 | 348 | 1 | `chat-completions` | First-token tier escalation and bounded bench-reset retry policy. Exports: `createChatDispatch` |
+| `routes/dispatch/degraded.ts` | 4155 | 116 | 5 | `wire-hygiene` | — Exports: `DegradedOpts, degradationMessage, degradedCompletion, degradedMeta, degradedSse` |
 
 ## Symbols
 
-### `routes/chat/dispatch.ts` (17.6 KB, 334 lines)
+### `routes/chat/dispatch.ts` (18.6 KB, 348 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `createChatDispatch` | function (exp) | 24–333 | 16835 | `createChatDispatch({ mode, ranked, safeRanked, builder, messages, completionOptions, master, tried, root, state }: { mode: RoutingMode; ranked: ScoredCandidate[]; safeRanked: (mod…` | `chat-completions`, `upstream-dispatch`, `routing-mesh` | benchResetWaitsMs, tierBudgetMs, attemptsFromError, isRetryableElsewhere, providerExhaustionDeadlineMs, classifyFailure +13 | ← prepareChatSetup (routes/chat/setup.ts) · uses: ESCALATION_POLICY, ProvidersExhaustedError, SWEEP_POLICY, WIDE_POLICY, ?all, allSweepCandidates, attemptsFromError, ?before |
+| `createChatDispatch` | function (exp) | 28–347 | 17609 | `createChatDispatch({ mode, ranked, safeRanked, builder, messages, completionOptions, master, tried, root, state }: { mode: RoutingMode; ranked: ScoredCandidate[]; safeRanked: (mod…` | `chat-completions`, `routing-mesh`, `upstream-dispatch` | benchResetWaitsMs, tierBudgetMs, attemptsFromError, isRetryableElsewhere, providerExhaustionDeadlineMs, classifyFailure +18 | ← prepareChatSetup (routes/chat/setup.ts) · uses: ESCALATION_POLICY, ProvidersExhaustedError, SWEEP_POLICY, WIDE_POLICY, ?all, allSweepCandidates, attemptsFromError, ?before |
 
-### `routes/dispatch/degraded.ts` (4.0 KB, 116 lines)
+### `routes/dispatch/degraded.ts` (4.1 KB, 116 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `dominantKind` | function | 9–16 | 369 | `dominantKind(lastErr: string, providerAttempts?: ProviderAttempt[]): string` | `wire-hygiene`, `upstream-dispatch`, `chat-completions` | classifyFailure | ← degradationMessage, degradedMeta · uses: classifyFailure |
-| `degradationMessage` | function (exp) | 18–33 | 775 | `degradationMessage(attempts: number, endpoints: number, lastErr: string, providerAttempts?: ProviderAttempt[]): string` | `wire-hygiene`, `upstream-dispatch`, `chat-completions` | summarizeAttempts, classifyFailure, failureAdvice, sanitizeUpstreamError, dominantKind | ← degradedCompletion, degradedSse, test: UI paints k.degradedNote in the message card and produces kind-specific headlines (tests/upstream_403_test.ts), test: upstream errors and degraded notices never carry HTML tags or header blocks (tests/wire_guard_test.ts) · uses: classifyFailure, failureAdvice, sanitizeUpstreamError, summarizeAttempts |
+| `degradationMessage` | function (exp) | 18–33 | 803 | `degradationMessage(attempts: number, endpoints: number, lastErr: string, providerAttempts?: ProviderAttempt[]): string` | `wire-hygiene`, `upstream-dispatch`, `chat-completions` | formatAttempts, classifyFailure, failureAdvice, sanitizeUpstreamError, dominantKind | ← degradedCompletion, degradedSse, test: formatAttempts lists every provider, status, test date/time (tests/providers_tested_update_overlay_test.ts), test: UI paints k.degradedNote in the message card and produces kind-specific headlines (tests/upstream_403_test.ts) +1 · uses: classifyFailure, failureAdvice, formatAttempts, sanitizeUpstreamError |
 | `DegradedOpts` | interface (exp) | 37–49 | 329 | `interface DegradedOpts` | `wire-hygiene` | — | — |
 | `degradedMeta` | function (exp) | 53–75 | 766 | `degradedMeta(o: DegradedOpts)` | `wire-hygiene`, `upstream-dispatch`, `chat-completions` | classifyFailure, dominantKind | ← degradedCompletion, degradedSse · uses: ?a, classifyFailure |
 | `degradedSse` | function (exp) | 80–96 | 630 | `degradedSse(o: DegradedOpts): string` | `wire-hygiene`, `chat-completions`, `learning-kernel` | degradationMessage, degradedMeta | ← streamChatSse (routes/chat/stream.ts), degradedCompletion |

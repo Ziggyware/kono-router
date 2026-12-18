@@ -4,8 +4,21 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (0) by file:**
-- **Tests (3):**
+- **Functions & symbols (6) by file:**
+  - `cli/kono.ts`: `Client.request` (L98–129), `Client.chat` (L131–210), `cmdTools` (L281–295)
+  - `engine/key-pool.ts`: `keyAccessProviderIds` (L249–251)
+  - `toolbox/knowledge.ts`: `getJson` (L54–58)
+  - `routes/key-pool.ts`: `registerKeyPoolRoutes` (L9–41)
+- **Tests (12):**
+  - `tests/key_pool_test.ts :: key pool: Settings-added keys are stored and survive a restart`
+  - `tests/knowledge_test.ts :: html format: script and style bodies format as code, indented`
+  - `tests/kono_cli_test.ts :: kono cli: 503-then-200 retries and succeeds`
+  - `tests/kono_cli_test.ts :: kono cli: HTML-200 chat is wrong_shape, never content`
+  - `tests/kono_cli_test.ts :: kono cli: error causes are named, never raw HTML`
+  - `tests/kono_cli_test.ts :: kono cli: main exit codes, --json, secrets never printed`
+  - `tests/kono_cli_test.ts :: kono cli: smoke suite fails honestly on HTML chat`
+  - `tests/kono_cli_test.ts :: kono cli: smoke suite passes against stub (with flaky start)`
+  - `tests/kono_cli_test.ts :: kono cli: stream row format exact (file and non-file)`
   - `tests/kv_store_test.ts :: kv-store: CAS check semantics (match, stale, absent)`
   - `tests/kv_store_test.ts :: kv-store: TTL expiry reads as absent and frees the key for CAS-create`
   - `tests/kv_store_test.ts :: kv-store: multi-key atomic applies all or nothing`

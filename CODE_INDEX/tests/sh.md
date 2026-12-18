@@ -8,23 +8,25 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `tests/shader_check_test.ts` | 3034 | 37 | 1 | — | — |
+| `tests/shader_check_test.ts` | 3765 | 46 | 1 | — | — |
 
 ## Symbols
 
-### `tests/shader_check_test.ts` (3.0 KB, 37 lines)
+### `tests/shader_check_test.ts` (3.7 KB, 46 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `assert` | function | 2–2 | 81 | `assert(c: unknown, m: string): asserts c` | — | — | ← test: GLSL validation: float*int, version builtins, missing main/precision, test: shader >4096 splits into numbered parts, combines byte-exact, diagnostics carry part+line |
 | `test: GLSL validation: float*int, version builtins, missing main/precision` | effect (async) | 4–21 | 1686 | `Deno.test("GLSL validation: float*int, version builtins, missing main/precision", async () => { const bad = shaderCheck("shaders/frag.glsl", "precision mediump float;\nvoid main()…` | — | assert, checkProject, shaderCheck | uses: checkProject, ?d, ?p, shaderCheck |
 | `test: shader >4096 splits into numbered parts, combines byte-exact, diagnostics carry part+line` | effect (async) | 23–36 | 1197 | `Deno.test("shader >4096 splits into numbered parts, combines byte-exact, diagnostics carry part+line", async () => { const { splitShaderParts, combineShaderParts } = await import(…` | — | assert, shaderCheck | uses: ?d, ?l, ?p, shaderCheck |
+| `test: GLSL exponent literals are floats, not float-minus-int` | effect (async) | 38–45 | 729 | `Deno.test("GLSL exponent literals are floats, not float-minus-int", async () => { const { shaderCheck } = await import("../toolbox/check/shader.ts"); const ok = "precision mediump…` | — | shaderCheck | uses: ?d |
 
 ## Test suite index
 
-### `tests/shader_check_test.ts` (2 tests)
+### `tests/shader_check_test.ts` (3 tests)
 
 Covers: `toolbox-builtins`, `workspace-studio`, `chat-completions`
 
 - L4 `GLSL validation: float*int, version builtins, missing main/precision` → `toolbox-builtins`, `workspace-studio`, `chat-completions`
 - L23 `shader >4096 splits into numbered parts, combines byte-exact, diagnostics carry part+line` → `toolbox-builtins`
+- L38 `GLSL exponent literals are floats, not float-minus-int` → `toolbox-builtins`

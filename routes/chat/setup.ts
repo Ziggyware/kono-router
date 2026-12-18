@@ -12,6 +12,8 @@ import { clampTemperature } from "../../engine/sampling.ts";
 import { maxStallContinuations, wantsArtifactRequest } from "../../engine/stall.ts";
 import { artifactOutputTokens } from "../../engine/sampling.ts";
 import { shouldRequireInitialTool } from "../../engine/dispatch/reasoning.ts";
+import { compressHistoryInPlace, estimateHistoryTokens } from "../../engine/history-compress.ts";
+import { thinkRoute } from "../../engine/router-think.ts";
 import { hydrateForgedTools, hydrateLearning, learningKappa } from "../../hydrate.ts";
 import { DEFAULT_STRATEGY_ARMS, PROMPT_VARIANTS, armsForClass, chooseThompson, classifyTask, decideCompute, effectivePosterior, emptyCell, rankLessons } from "../../learning.ts";
 import type { BanditCandidate } from "../../learning.ts";
@@ -304,7 +306,7 @@ if (!builder && completionOptions.temperature === undefined && learnCtx.arm.temp
         clampTemperature((completionOptions.temperature ?? DEFAULT_TEMPERATURE) + learnCtx.arm.temperatureDelta).toFixed(2),
       );
     }
-const mode: RoutingMode = reqModelLower.includes("auto")
+let mode: RoutingMode = reqModelLower.includes("auto")
       ? classifyPromptIntent(messages, hasTools, completionOptions.reasoning_effort)
       : reqModelLower.includes("fast")
       ? "fast"
@@ -313,7 +315,42 @@ const mode: RoutingMode = reqModelLower.includes("auto")
       : reqModelLower.includes("reason") || reqModelLower.includes("think")
       ? "reasoning"
       : "smart";
+// Adaptive thinking (engine/router-think.ts): deliberate on difficulty
+// before ranking. Escalate effort only for hard, non-workspace turns the
+// caller left at provider default (never below default, never on artifact
+// or builder turns), and lift an auto "fast" lane when structure — tool
+// plane, gate, verifier, acceptance checks, long context — says the turn
+// is heavier than its surface reading. The decision rides a router_think
+// trace event with its signals and rationale.
+const gateOffHint = body.kono_gate === false || body.kono_gate === 0 || body.kono_gate === "off" || body.kono_gate === "none" || body.kono_gate === "0";
+const think = thinkRoute({
+  taskCtx,
+  mode,
+  autoLane: reqModelLower.includes("auto"),
+  planeActive,
+  builder,
+  stallArtifact,
+  hasVerifier,
+  testChecks: testChecks.length,
+  gateOn: planeActive && (builder || !gateOffHint) && Boolean(autoTools?.includes("fs_write")),
+  agentRounds,
+  historyTokens: estimateHistoryTokens(messages),
+  historyMessages: messages.length,
+  callerEffort: completionOptions.reasoning_effort,
+});
+if (think.modeNudge) mode = "smart";
+if (think.escalateEffort && completionOptions.reasoning_effort === undefined) {
+  completionOptions.reasoning_effort = think.escalateEffort;
+}
 state.lifetime.selectMode(mode);
+root.event("router_think", {
+  complexity: think.complexity,
+  tier: think.tier,
+  effort: completionOptions.reasoning_effort ?? "provider-default",
+  mode_nudge: think.modeNudge,
+  mode,
+  rationale: think.rationale.slice(0, 300),
+});
 state.routing = { phase: "ranking", mode };
 root.set({
       "model.requested": state.reqModel,
@@ -370,6 +407,13 @@ rankSpan.end("ok", { candidates: ranked.length, near_matches: nearMatches, head:
       root.set({ compute_mode: learnCtx.compute.mode, compute_reason: learnCtx.compute.reason });
     }
 state.streamDescriptor = taskCtx.taskClass;
+// Context budget (engine/history-compress.ts): an over-budget transcript
+// is compressed in place — importance-selected older turns collapse into
+// a rolling digest while system prompts, the first user turn, tool-call
+// pairs and the newest turns stay verbatim. Under budget this is a no-op,
+// so ordinary chats send exactly what they always sent.
+const historyStats = compressHistoryInPlace(messages);
+if (historyStats.changed) root.event("history_compress", historyStats);
 const existingDispatch = createChatDispatch({ mode, ranked, safeRanked, builder, messages, completionOptions, master, tried, root, state });
 const dispatch = preferredDispatch(specificPolicy, existingDispatch, mode, messages, completionOptions, master.signal, tried, (phase, data) => root.event(phase, data));
 const meta = (cand: ScoredCandidate) => ({

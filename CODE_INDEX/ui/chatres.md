@@ -8,11 +8,11 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#42 ui/chat-resume.js` | 10058 | 203 | 4 | `chat-completions` | // Checkpoint resume must survive a host deploy restart: the edge answers // 502/503 (HTML) while the new instance spins up, then 429 (HTML) when // retry traffic piles onto the edge. The router itself never 429s chat // or resume traffic (main.ts exempts both), so an HTML 429/50 Provides globals: `KONO_RESUME_BACKOFF_MS, KONO_RESUME_TRANSIENT, KONO_RESUME_WINDOW_MS, KonoResumeParked, KonoResumeWaiting, konoResumeBackoffMs, konoResumeCause, konoResumeCauseWords`… |
+| `#42 ui/chat-resume.js` | 10532 | 215 | 4 | `chat-completions` | // Checkpoint resume must survive a host deploy restart: the edge answers // 502/503 (HTML) while the new instance spins up, then 429 (HTML) when // retry traffic piles onto the edge. The router itself never 429s chat // or resume traffic (main.ts exempts both), so an HTML 429/50 Provides globals: `KONO_RESUME_BACKOFF_MS, KONO_RESUME_TRANSIENT, KONO_RESUME_WINDOW_MS, KonoResumeCompleted, KonoResumeParked, KonoResumeWaiting, konoResumeBackoffMs, konoResumeCause`… |
 
 ## Symbols
 
-### `ui/chat-resume.js` (9.8 KB, 203 lines)
+### `ui/chat-resume.js` (10.3 KB, 215 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -23,5 +23,6 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | `konoResumeCauseWords` | function | 23–32 | 335 | `konoResumeCauseWords(cause)` | `chat-completions` | — | ← complete (ui/chat-complete.js), konoResumeFetch |
 | `konoResumeBackoffMs` | function | 35–42 | 400 | `konoResumeBackoffMs(attempt, retryAfterSec, rand = Math.random)` | `chat-completions` | — | ← test: resume client: Retry-After is a floor; claimed waits at least 15s (tests/chat_resume_resilience_test.ts), konoResumeFetch |
 | `KonoResumeWaiting` | class | 46–60 | 641 | `class KonoResumeWaiting extends Error` | `chat-completions` | — | — |
-| `KonoResumeParked` | class | 61–70 | 455 | `class KonoResumeParked extends Error` | `chat-completions` | — | — |
-| `konoResumeFetch` | function (async) | 84–201 | 5862 | `async konoResumeFetch(opts)` | `chat-completions`, `agent-orchestration`, `dashboard-shell` | Ledger.elapsed, ChatLifetime.signal, ChatLifetime.wait, KONO_RESUME_TRANSIENT, konoResumeBackoffMs, konoResumeCause +4 | ← test: resume client: 502→503→429→success on the backoff schedule, health-gated (tests/chat_resume_resilience_test.ts), test: resume client: Retry-After is a floor; claimed waits at least 15s (tests/chat_resume_resilience_test.ts), test: resume client: health gate waits for lite health before spending an attempt (tests/chat_resume_resilience_test.ts), test: resume client: non-transient rejection returns untouched; abort propagates (tests/chat_resume_resilience_test.ts) +4 · uses: isHtmlResponse, konoShapeFromHeaders |
+| `KonoResumeCompleted` | class | 63–71 | 251 | `class KonoResumeCompleted extends Error` | `chat-completions` | — | — |
+| `KonoResumeParked` | class | 72–81 | 455 | `class KonoResumeParked extends Error` | `chat-completions` | — | — |
+| `konoResumeFetch` | function (async) | 95–213 | 5944 | `async konoResumeFetch(opts)` | `chat-completions`, `agent-orchestration`, `dashboard-shell` | Ledger.elapsed, ChatLifetime.signal, ChatLifetime.wait, KONO_RESUME_TRANSIENT, konoResumeBackoffMs, konoResumeCause +4 | ← test: resume client: 409 run_completed settles, not a failure (tests/chat_resume_resilience_test.ts), test: resume client: 502→503→429→success on the backoff schedule, health-gated (tests/chat_resume_resilience_test.ts), test: resume client: Retry-After is a floor; claimed waits at least 15s (tests/chat_resume_resilience_test.ts), test: resume client: health gate waits for lite health before spending an attempt (tests/chat_resume_resilience_test.ts) +5 · uses: isHtmlResponse, konoShapeFromHeaders |

@@ -33,14 +33,14 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 ### `tests/workflow_test.ts` (9 tests)
 
-Covers: `tool-plane-core`, `speciation`, `chat-completions`, `routing-mesh`, `workspace-studio`, `agent-orchestration`
+Covers: `tool-plane-core`, `chat-completions`, `speciation`, `routing-mesh`, `workspace-studio`, `agent-orchestration`
 
-- L6 `workflow validates graph before starting any agent` → `tool-plane-core`, `speciation`, `chat-completions`
+- L6 `workflow validates graph before starting any agent` → `tool-plane-core`, `chat-completions`, `speciation`
 - L16 `workflow runs bounded parallel waves, blocks descendants and preserves independent branches` → `tool-plane-core`, `chat-completions`, `speciation`
 - L35 `workflow respects parent cancellation before scheduling more work` → `chat-completions`, `tool-plane-core`, `routing-mesh`
 - L43 `workflow passes only bounded direct dependency reports as untrusted context` → `tool-plane-core`, `chat-completions`, `speciation`
-- L55 `workflow records bounded status without task or report text and isolates tenants` → `tool-plane-core`, `speciation`, `chat-completions`
-- L65 `workflow records running steps before execution and updates waves without exposing tasks` → `tool-plane-core`, `speciation`, `chat-completions`
+- L55 `workflow records bounded status without task or report text and isolates tenants` → `tool-plane-core`, `chat-completions`, `speciation`
+- L65 `workflow records running steps before execution and updates waves without exposing tasks` → `tool-plane-core`, `chat-completions`, `speciation`
 - L87 `workflow status flags uncertain old or invalid timestamps without mutating records` → `chat-completions`, `tool-plane-core`, `workspace-studio`
 - L99 `cancellation during a final wave persists cancellation instead of a successful run` → `chat-completions`, `routing-mesh`, `agent-orchestration`
-- L110 `workflow reports a storage failure without claiming its status was saved` → `tool-plane-core`, `speciation`, `chat-completions`
+- L110 `workflow reports a storage failure without claiming its status was saved` → `tool-plane-core`, `chat-completions`, `speciation`

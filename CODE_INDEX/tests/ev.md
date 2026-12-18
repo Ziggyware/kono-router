@@ -25,8 +25,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 ### `tests/evaluation_test.ts` (3 tests)
 
-Covers: `tool-plane-core`, `speciation`, `chat-completions`
+Covers: `tool-plane-core`, `chat-completions`, `speciation`
 
-- L3 `evaluation compares multiple explicit checks without returning source` → `tool-plane-core`, `speciation`, `chat-completions`
-- L15 `evaluation rejects empty substring and bounded totals` → `tool-plane-core`, `speciation`, `chat-completions`
-- L22 `agent evaluation validates before execution and scores real runner output` → `tool-plane-core`, `speciation`, `chat-completions`
+- L3 `evaluation compares multiple explicit checks without returning source` → `tool-plane-core`, `chat-completions`, `speciation`
+- L15 `evaluation rejects empty substring and bounded totals` → `tool-plane-core`, `chat-completions`, `speciation`
+- L22 `agent evaluation validates before execution and scores real runner output` → `tool-plane-core`, `chat-completions`, `speciation`

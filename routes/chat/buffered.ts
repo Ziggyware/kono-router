@@ -4,6 +4,7 @@ import { collectUpstream, sanitizeUpstreamError } from "../../engine/dispatch.ts
 import { recordTupleFailure, recordTupleSuccess, writeLesson } from "../../engine/learning.ts";
 import { detectStall, nextStallTurn } from "../../engine/stall.ts";
 import { shouldExposeReasoning } from "../../engine/dispatch/reasoning.ts";
+import { compressHistoryInPlace } from "../../engine/history-compress.ts";
 import { failureSignature } from "../../learning.ts";
 import type { RewardSignal } from "../../learning.ts";
 import type { CompletionResult, ScoredCandidate } from "../../types.ts";
@@ -88,6 +89,10 @@ const buffered = async (): Promise<Response> => {
           let lastToolVerdict: ToolCallVerdict | null = null;
           const toolLog: BufferedToolLogEntry[] = [];
           for (;;) {
+            // Context budget: compact an over-budget transcript before this
+            // generation bills and sends it (no-op under budget).
+            const compacted = compressHistoryInPlace(messages);
+            if (compacted.changed) root.event("history_compact", { round: toolRound, ...compacted });
             let produced: { cand: ScoredCandidate; res: CompletionResult & { finish?: string } } | null = null;
             let lastCand: ScoredCandidate | null = null;
             // Try ALL providers: generation failovers continue until a

@@ -8,24 +8,17 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 9 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#60 ui/editor-ctx-nav.js` | 3926 | 74 | 2 | — | Editor context menu DOM layer: item/submenu rendering and keyboard // navigation, split from editor-ctx-menu.js to stay under the 24 KB // cohesive ceiling; loaded immediately before it. The menu slice owns // open/close, actions, and the preview dialog; this slice only builds // Provides globals: `ctxMenuKey, ctxMenuRender` |
 | `#79 ui/editor-codegen-core.js` | 8933 | 154 | 26 | — | Code-generation repair + complex-app scaffolding (pure, DOM-free). // cgFix repairs one named defect class in model-written code; // cgFixAll runs the safe pipeline and reports what it changed. Provides globals: `CG_FIXES, cgCodeReplace, cgFix, cgFixAll, cgMask` |
 | `#80 ui/editor-complex-core.js` | 21022 | 404 | 33 | — | Complex-application scaffolding generators (pure, DOM-free): // blueprint/CRUD/routes/state-machine/bus/repository/service/errors/ // config/tests/bundle analysis/API contract/SQL+JSON types/client/ // form/retry/pagination/cache/queue/health/permissions. Spec is the // editor se Provides globals: `CG_JS_TYPE, cgApiContract, cgBlueprint, cgBundleFiles, cgBundleManifest, cgBundleValidate, cgCache, cgCamel`… |
 | `#92 ui/editor-ctx-core.js` | 19678 | 367 | 26 | `workspace-vfs` | Pure, DOM-free core for the editor context menu: symbol context, // name-based (context-filtered) navigation, and multi-file refactor // plans. Every mutating plan carries the expected content hash of each // touched file; applying verifies ALL hashes before any write, so a // pl Provides globals: `CTX_DEF_RE, CTX_KEYWORDS, ctxBodySpan, ctxCallHierarchy, ctxDefinitions, ctxDiffLines, ctxHash, ctxImplementations`… |
 | `#93 ui/editor-ctx-gen.js` | 14029 | 233 | 8 | `workspace-vfs` | Editor context menu, part 2: signature/move/generate/implement/ // surround plans and the pure menu model. Loaded after editor-ctx-core.js; // shares its helpers via global scope (classic scripts). Provides globals: `ctxClassInfo, ctxMenuModel, ctxPlanChangeSignature, ctxPlanGenerate, ctxPlanImplement, ctxPlanMoveToFile, ctxPlanSurround, ctxRelativeImport` |
+| `#94 ui/editor-ctx-nav.js` | 3926 | 74 | 2 | — | Editor context menu DOM layer: item/submenu rendering and keyboard // navigation, split from editor-ctx-menu.js to stay under the 24 KB // cohesive ceiling; loaded immediately before it. The menu slice owns // open/close, actions, and the preview dialog; this slice only builds // Provides globals: `ctxMenuKey, ctxMenuRender` |
 | `#95 ui/editor-ctx-menu.js` | 22854 | 390 | 8 | `workspace-vfs` | Editor context menu (right-click / long-press / Shift+F10): renders the // pure model from editor-ctx-core.js, dispatches actions, owns the // multi-file preview/apply dialog (hash-verified, rollback on failure). Provides globals: `editorCtxAttach` |
 | `#96 ui/editor-completion.js` | 12136 | 138 | 1 | `workspace-vfs` | Local, bounded IntelliSense-style suggestions; no source leaves the browser. Provides globals: `editorCompletionAttach` |
 | `ui/editor-completion-analysis.js` | 4966 | 61 | 1 | `workspace-vfs` | Worker-only TypeScript completion on a bounded, in-memory workspace snapshot. // Reuse the service and document registry across edits; versions invalidate only changed files. |
 | `ui/editor-completion-worker.js` | 1103 | 16 | 2 | `workspace-vfs` | Source stays in this worker; only same-origin compiler assets are loaded. |
 
 ## Symbols
-
-### `ui/editor-ctx-nav.js` (3.8 KB, 74 lines)
-
-| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
-| --- | --- | --- | ---: | --- | --- | --- | --- |
-| `ctxMenuRender` | function | 8–35 | 1474 | `ctxMenuRender(items, container, onLeaf)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | FakeEl.focus | uses: ?p, ?s |
-| `ctxMenuKey` | function | 36–72 | 1894 | `ctxMenuKey(e, menuEl, closeMenu)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | FakeEl.focus | uses: ?b |
 
 ### `ui/editor-codegen-core.js` (8.7 KB, 154 lines)
 
@@ -143,6 +136,13 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 9 files.
 | `ctxPlanImplement` | function | 116–146 | 2174 | `ctxPlanImplement(files, path, caret, mode)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | ctxDefinitions, ctxPlan, ctxSymbolAt, ctxClassInfo | ← editorCtxAttach (ui/editor-ctx-menu.js), editorCtxAttach.runAction (ui/editor-ctx-menu.js) · uses: ctxDefinitions, ctxPlan, ctxSymbolAt, ?p, ?x |
 | `ctxPlanSurround` | function | 147–164 | 997 | `ctxPlanSurround(files, path, selStart, selEnd, wrapper)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | ctxIndentOf, ctxPlan | ← editorCtxAttach (ui/editor-ctx-menu.js), editorCtxAttach.runAction (ui/editor-ctx-menu.js) · uses: ctxIndentOf, ctxPlan, ?l |
 | `ctxMenuModel` | function | 166–224 | 2985 | `ctxMenuModel(ctx)` | `workspace-vfs`, `workspace-studio` | — | ← test: ctx menu: model is context-aware (symbol, selection, language) (tests/editor_ctx_menu_test.ts), test: html embedded JS: extract lands inside the script; menu enables refactor/go-to (tests/embeddings_page_html_refactor_test.ts), editorCtxAttach (ui/editor-ctx-menu.js) |
+
+### `ui/editor-ctx-nav.js` (3.8 KB, 74 lines)
+
+| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
+| --- | --- | --- | ---: | --- | --- | --- | --- |
+| `ctxMenuRender` | function | 8–35 | 1474 | `ctxMenuRender(items, container, onLeaf)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | FakeEl.focus | uses: ?p, ?s |
+| `ctxMenuKey` | function | 36–72 | 1894 | `ctxMenuKey(e, menuEl, closeMenu)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | FakeEl.focus | uses: ?b |
 
 ### `ui/editor-ctx-menu.js` (22.3 KB, 390 lines)
 

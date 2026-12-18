@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#103 ui/environment-settings.js` | 6144 | 110 | 0 | — | Admin environment editor. Values and credentials are never copied to local storage. |
+| `#128 ui/environment-settings.js` | 6144 | 110 | 0 | — | Admin environment editor. Values and credentials are never copied to local storage. |
 
 ## Symbols
 

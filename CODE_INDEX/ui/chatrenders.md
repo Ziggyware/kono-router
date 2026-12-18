@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#27 ui/chat-render-settings.js` | 8115 | 149 | 3 | `chat-completions` | Validate before adding an assistant turn or dispatching a request. Provides globals: `generationSettings, learningEnabled, optionalSamplingNumber` |
+| `#35 ui/chat-render-settings.js` | 8115 | 149 | 3 | `chat-completions` | Validate before adding an assistant turn or dispatching a request. Provides globals: `generationSettings, learningEnabled, optionalSamplingNumber` |
 
 ## Symbols
 

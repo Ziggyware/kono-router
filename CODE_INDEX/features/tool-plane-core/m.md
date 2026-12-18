@@ -5,7 +5,7 @@
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
 - **Functions & symbols (0) by file:**
-- **Tests (16):**
+- **Tests (18):**
   - `tests/math_test.ts :: Kalman filter converges, tightens, and regains uncertainty when stale`
   - `tests/math_test.ts :: UCB / Wilson / Gumbel are well behaved`
   - `tests/math_test.ts :: decorrelated jitter stays inside its window`
@@ -15,6 +15,8 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/math_test.ts :: model similarity ranks close model ids above unrelated ones`
   - `tests/math_test.ts :: survival hedge plan: more alternatives hedge no later, bounds respected`
   - `tests/minimal_ui_test.mjs :: preferences reject hostile persisted values and round-trip valid input`
+  - `tests/modern_gate_test.ts :: build gate: clean+tasked but dated app is sent back; modern app signs off`
+  - `tests/modern_production_audit_test.ts :: settings: export/import round-trip with unknown-key reporting`
   - `tests/modern_tool_settings_test.ts :: aliases expose one canonical schema and update reuses patch implementation`
   - `tests/modern_tool_settings_test.ts :: browser timing controls have valid defaults and practical polling floors`
   - `tests/modern_tool_settings_test.ts :: byte pages preserve binary/unicode bytes, hash continuation and EOF`

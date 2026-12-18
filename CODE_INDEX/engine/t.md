@@ -10,7 +10,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 4 files.
 | --- | ---: | ---: | ---: | --- | --- |
 | `engine/mesh/tools.ts` | 15878 | 295 | 1 | — | — Exports: `registerMeshTools` |
 | `engine/speciation/types.ts` | 1578 | 61 | 0 | `speciation` | Tool speciation (variants, gauntlet, operators, selection, evolution cycle) — see engine/speciation/*.ts. Exports: `EvolutionReport, ProbeCase, ToolLineage, ToolVariantDef, VariantOperator, VariantStatus` |
-| `engine/stall/turns.ts` | 3901 | 88 | 5 | `agent-loop` | the next turn Exports: `artifactOutputTokens, maxStallContinuations, nextStallTurn, stallNudge, stallSummary` |
+| `engine/stall/turns.ts` | 3862 | 88 | 5 | `agent-loop` | the next turn Exports: `artifactOutputTokens, maxStallContinuations, nextStallTurn, stallNudge, stallSummary` |
 | `engine/tool-settings.ts` | 3365 | 48 | 2 | `tool-plane-core` | Live defaults and lowerable ceilings for declared tool duration arguments. Exports: `effectiveToolParameters, registerToolParameters` |
 
 ## Symbols
@@ -37,7 +37,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 4 files.
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `stallNudge` | function (exp) | 8–36 | 1393 | `stallNudge(verdict: StallVerdict, options: StallTurnOptions = {}): string` | `agent-loop` | previewLine | ← nextStallTurn, test: deliberation nudge names the action and forbids narration (tests/execution_protocol_test.ts), test: the nudge is specific about what was said and what to do (tests/stall_test.ts) · uses: previewLine |
-| `maxStallContinuations` | function (exp) | 39–44 | 351 | `maxStallContinuations(requested?: unknown): number` | `agent-loop` | readEnvNumber | ← nextStallTurn, prepareChatSetup (routes/chat/setup.ts), test: continuation budget defaults to 2 and clamps (tests/stall_test.ts) |
+| `maxStallContinuations` | function (exp) | 39–44 | 312 | `maxStallContinuations(requested?: unknown): number` | `agent-loop` | readEnvNumber | ← nextStallTurn, prepareChatSetup (routes/chat/setup.ts), test: continuation budget defaults to 2 and clamps (tests/stall_test.ts) |
 | `nextStallTurn` | function (exp) | 52–70 | 726 | `nextStallTurn(verdict: StallVerdict, state: StallState, options: StallTurnOptions = {}): StallTurn \| null` | `agent-loop`, `chat-completions`, `learning-kernel` | maxStallContinuations, stallNudge | ← executePlan (host/execute/plan.ts), runBufferedChat (routes/chat/buffered.ts), streamChatSse (routes/chat/stream.ts), test: a turn that ends deliberating is a stall with tools forced (tests/execution_protocol_test.ts) +4 |
 | `stallSummary` | function (exp) | 73–76 | 195 | `stallSummary(verdict: StallVerdict): string` | `agent-loop` | — | ← test: the reported paused plan is a stall (tests/stall_test.ts) |
 | `readEnvNumber` | function | 78–87 | 429 | `readEnvNumber(name: string): number \| undefined` | `agent-loop` | — | ← maxStallContinuations · uses: ?get |

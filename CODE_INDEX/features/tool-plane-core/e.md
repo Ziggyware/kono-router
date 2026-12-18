@@ -4,16 +4,41 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
-- **Functions & symbols (20) by file:**
-  - `tool-plane/execute.ts`: `capResult` (L63–117), `clipUtf8` (L121–142), `safeStringify` (L144–162), `executeTool` (L182–366), `isStatefulTool` (L391–394), `isParallelizableTool` (L400–403), `executeToolCalls` (L427–517), `toolResultContent` (L522–537), `renameArgs` (L167–177), `STATEFUL_TOOL` (L383–383), `positiveLimit` (L56–58), `MAX_TOOL_CALLS_PER_BATCH` (L50–50), `MAX_PARALLEL_TOOL_CALLS` (L51–51), `ToolBatchMeta` (L407–414), `ToolCallResult` (L416–423), `ExecuteOptions` (L21–45), `DEFAULT_MAX_RESULT_BYTES` (L49–49), `MAX_ARG_BYTES` (L53–53), `MAX_RESULT_BYTES` (L54–54), `batchSeq` (L425–425)
-- **Tests (20):**
+- **Functions & symbols (46) by file:**
+  - `tool-plane/execute.ts`: `capResult` (L63–117), `clipUtf8` (L121–142), `safeStringify` (L144–162), `executeTool` (L182–366), `isStatefulTool` (L391–394), `isMutatingTool` (L407–410), `isParallelizableTool` (L416–419), `executeToolCalls` (L443–533), `toolResultContent` (L538–553), `renameArgs` (L167–177), `STATEFUL_TOOL` (L383–383), `MUTATING_TOOL` (L403–403), `positiveLimit` (L56–58), `MAX_TOOL_CALLS_PER_BATCH` (L50–50), `MAX_PARALLEL_TOOL_CALLS` (L51–51), `ToolBatchMeta` (L423–430), `ToolCallResult` (L432–439), `ExecuteOptions` (L21–45), `DEFAULT_MAX_RESULT_BYTES` (L49–49), `MAX_ARG_BYTES` (L53–53), `MAX_RESULT_BYTES` (L54–54), `batchSeq` (L441–441)
+  - `ui/error-diag.js`: `konoToolErrorText` (L217–228), `konoClassifyShape` (L87–104), `konoDecodeUtf8` (L71–77), `konoDescribeCall` (L147–163), `konoPurposeFor` (L52–56), `konoEncodeUtf8` (L66–70), `konoDiagText` (L168–182)
+  - `ui/editor-codegen-core.js`: `CG_FIXES.json-repair` (L35–40)
+  - `ui/editor-complex-core.js`: `cgJsonToInterface` (L271–275), `cgJsonToValidator` (L276–282)
+  - `ui/editor-ide2-core.js`: `ide2JsonTransform` (L183–192), `ide2EpochConvert` (L265–271)
+  - `ui/editor-ide4-core.js`: `ide4UnquoteLines` (L14–20)
+  - `ui/editor-ide5-core.js`: `ide5JsonLinesToArray` (L163–166), `ide5ArrayToJsonLines` (L167–171)
+  - `ui/editor-ide6-core.js`: `ide6JsonToEnv` (L73–77), `ide6JsonToQueryString` (L86–92)
+  - `ui/editor-ide7-core.js`: `ide7JsonSortKeys` (L9–15), `ide7JsonFlatten` (L16–27), `ide7JsonUnflatten` (L28–45), `ide7JsonToYaml` (L70–85), `ide7SemverCompare` (L197–224)
+  - `ui/editor-ide.js`: `editorIdeAttach.restoreSnapshot` (L256–265)
+  - `ui/editor-fold.js`: `globalThis.editorFoldAll` (L159–165)
+- **Tests (35):**
   - `tests/editor_bugs_test.ts :: editor bugs: duplicate JSON keys are detected, formatting refuses to drop data`
   - `tests/editor_colors_test.mjs :: editor theme settings accept only safe colors and known schemes`
   - `tests/editor_colors_test.mjs :: interface and editor configuration validate independently`
-  - `tests/editor_ctx_menu_test.ts :: ctx menu: model is context-aware (symbol, selection, language)`
+  - `tests/editor_ide2_test.ts :: codegen fixes 1-20+: each repair class transforms model output`
+  - `tests/editor_ide2_test.ts :: complex app 1-20+: scaffolds generate working-shaped code and analyses`
+  - `tests/editor_ide2_test.ts :: ide2 features 13-24: json/csv/entities/case/align/renumber/color/epoch/emmet/jsdoc/test/sort-keys`
+  - `tests/editor_ide4_test.ts :: ide4 IDE features: quote/sort/rotate/indent/comment/stats/freq/case/ansi/toc`
+  - `tests/editor_ide5_test.ts :: ide5 IDE features: sorts/csv/extract/audits/case/markdown/json`
+  - `tests/editor_ide6_test.ts :: ide6 IDE features: lists/case/extract/env/query/color/human/audits`
+  - `tests/editor_ide7_test.ts :: ide7 IDE features: json/yaml/tables/entities/text/audits`
   - `tests/editor_modern_refactor_test.ts :: parallel refactor plans use scoped read-only reviewers and a single verified writer`
+  - `tests/embed_discovery_test.ts :: embed discovery: explicit service URL found, used, status clean`
+  - `tests/embed_discovery_test.ts :: embed discovery: failure falls back (null) and cools down`
+  - `tests/embed_discovery_test.ts :: embed discovery: generic explicit endpoint trusted without discovery doc`
+  - `tests/embed_discovery_test.ts :: embed discovery: sibling hostname auto-found only with shared-key proof`
+  - `tests/embed_service_test.ts :: embed service: HTML dashboard at root, rich JSON at /health`
   - `tests/environment_test.ts :: environment API requires explicitly configured admin, never returns secrets, and disables caching`
   - `tests/environment_test.ts :: runtime settings validate allowlist, integers, ranges and atomic cross-field changes`
+  - `tests/error_diagnostics_test.ts :: cache variants: Vary on identity+gzip+304, distinct ETags per encoding`
+  - `tests/error_diagnostics_test.ts :: poisoned cache entry → error detected → cache disabled for route → uncached call succeeds → diagnostic shown`
+  - `tests/error_diagnostics_test.ts :: router errors are shaped JSON {code,cause,retryable}; text errors converted, fields preserved`
+  - `tests/error_diagnostics_test.ts :: tools: unreadable response (HTTP 200) — second/third identical GET /v1/tools parses after stale refresh`
   - `tests/evaluation_test.ts :: agent evaluation validates before execution and scores real runner output`
   - `tests/evaluation_test.ts :: evaluation compares multiple explicit checks without returning source`
   - `tests/evaluation_test.ts :: evaluation rejects empty substring and bounded totals`

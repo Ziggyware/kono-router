@@ -4,25 +4,26 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (80) by file:**
-  - `ui/workspace-console.js`: `wspFix` (L252–281), `wspGoto` (L176–192), `wspConBadge` (L64–77), `wspProbe` (L285–293), `wspFindingSig` (L57–62), `wspAutoFix` (L79–95), `wspFixPrompt` (L208–251), `wspConOpen` (L96–99), `wspRunSettled` (L195–207)
-  - `ui/workspace-editor.js`: `wspRenderEditor` (L204–315), `wspInspect` (L94–121), `wspPanes` (L130–155), `wspRenderTree` (L35–44), `wspSelect` (L87–93), `wspTab` (L156–170), `wspChoosePane` (L174–180)
+- **Functions & symbols (107) by file:**
+  - `ui/workspace-analyze.js`: `wspEdit` (L299–329), `wiRename` (L174–202), `wiMoveValue` (L207–245), `wiObjectLifecycle` (L248–268), `wiWorkspaceFind` (L87–127), `wspAskApply` (L398–451), `wspDownload` (L472–482), `wspSaveFile` (L330–386), `wiWordAtCaret` (L128–137), `wiSemanticRefs` (L158–173), `wiShowResults` (L50–71), `wiGoDef` (L138–157), `wspDelete` (L452–471), `wiDiagnostics` (L269–282)
+  - `ui/workspace-console.js`: `wspFix` (L291–320), `wspGoto` (L205–221), `wspProbe` (L324–332), `wspConBadge` (L81–94), `wspConOpen` (L113–116), `wspFindingSig` (L74–79), `wspAutoFix` (L96–112), `wspFixPrompt` (L237–290), `wspRunSettled` (L224–236)
+  - `ui/workspace-editor.js`: `wspInspect` (L206–239), `wspRenderEditor` (L401–571), `wspPanes` (L248–280), `wspDropMove` (L151–176), `wspRenderTree` (L49–63), `wspChoosePane` (L299–309), `wspDropClear` (L114–117), `wspDropUpload` (L177–192), `wspTab` (L281–295), `wspEditorViewRestore` (L366–396)
   - `ui/workspace-kit-editor-find.js`: `kitFindUI` (L3–222)
-  - `ui/workspace-kit-editor.js`: `stagePrompt` (L435–458), `kitFormatEditor` (L394–416), `jsonHasDuplicateKeys` (L226–267), `kitAskAboutFile` (L418–433), `wspFormatCode` (L269–392)
-  - `ui/workspace-kit-tools.js`: `kitAction` (L203–270), `renderKit` (L139–201), `kitQuickToolForm` (L89–121), `kitRuntimeDebug` (L43–56), `kitRunTests` (L58–79), `kitStaticCheck` (L28–41), `kitOpen` (L2–9), `kitEnsureTools` (L131–135)
-  - `ui/workspace-kit.js`: `kitTab` (L242–291), `wsIcon` (L52–52), `kitMaybeRestoreMobile` (L183–197)
-  - `ui/workspace-runner.js`: `wspTestAgent.step` (L87–149), `wspTestAgent.runSteps` (L150–161), `wspTestAgent` (L6–170), `wspTestAgentScript` (L171–174), `wspRunCase` (L189–247), `wspLog` (L300–335), `wspRunnerTick` (L274–296)
-  - `ui/workspace.js`: `wsExec` (L11–16), `wsRefresh` (L97–131), `noteWsActivity` (L55–61), `diffWsFiles` (L62–73), `wsWatch` (L86–95), `wsFiles` (L9–9), `renderWsFiles` (L47–47)
-  - `ui/workspace-analyze.js`: `wiRename` (L175–203), `wspEdit` (L234–257), `wspDownload` (L356–366), `wspDelete` (L338–355), `wiWorkspaceFind` (L89–128), `wspAskApply` (L286–337), `wspSaveFile` (L258–278), `wiSemanticRefs` (L159–174), `wiWordAtCaret` (L129–138), `wiShowResults` (L52–73), `wiGoDef` (L139–158), `wiDiagnostics` (L204–217)
-  - `ui/workspace-kit-recipes.js`: `kitReplRun` (L13–33), `replAppend` (L2–11)
-  - `ui/workspace-prelude.js`: `wspBuildOnce` (L123–192), `wspBuild` (L108–122), `wspPreviewVisible` (L101–107), `wspSchedule` (L193–193)
-  - `ui/workspace-kit-harvest.js`: `kitSheetPrompt` (L158–175), `WspReplyCode.path` (L4–10), `kitHarvestReply` (L110–126)
+  - `ui/workspace-kit-editor.js`: `kitFormatEditor` (L422–444), `edReplace` (L14–25), `kitAskAboutFile` (L446–461), `jsonHasDuplicateKeys` (L227–268), `wspFormatCode` (L270–420)
+  - `ui/workspace-kit-tools.js`: `kitAction` (L203–270), `renderKit` (L139–201), `kitRuntimeDebug` (L43–56), `kitQuickToolForm` (L89–121), `kitRunTests` (L58–79), `kitStaticCheck` (L28–41), `kitOpen` (L2–9), `kitEnsureTools` (L131–135), `koHead` (L18–18)
+  - `ui/workspace-kit-wiring.js`: `kitSymAction` (L121–133), `kitCliRun` (L108–120)
+  - `ui/workspace-prelude.js`: `wspBuild` (L109–124), `wspBuildOnce` (L125–203), `wspSchedule` (L204–204), `wspBuildIfStale` (L208–211), `wspPreviewVisible` (L102–108)
+  - `ui/workspace-runner.js`: `wspTestAgent` (L1–165), `wspTestAgent.step` (L82–144), `wspTestAgent.runSteps` (L145–156), `wspTestAgentScript` (L166–169), `wspRunnerTick` (L265–287), `wspLog` (L291–356), `wspRunCase` (L184–244), `wspTestAgent.until` (L61–69), `wspTestAgent.setValue` (L74–80), `wspTestDoc` (L171–183), `wspRunJob` (L245–264)
+  - `ui/workspace.js`: `wsFiles` (L9–9), `wsExec` (L83–114), `wsRefresh` (L247–281), `noteWsActivity` (L199–205), `wsWatch` (L232–243), `diffWsFiles` (L206–217), `wsExecMany` (L118–159), `renderWsFiles` (L191–191), `wsExecFlush` (L37–82)
+  - `ui/workspace-layout.js`: `wspShow` (L68–92), `wspIsMobile` (L35–35), `wspLayout` (L42–67), `wsRunProject` (L295–347), `wspSave` (L37–41), `wspOnFiles` (L2–32)
+  - `ui/workspace-kit.js`: `wsIcon` (L52–52), `haptic` (L51–51), `kitMaybeRestoreMobile` (L180–194)
+  - `ui/workspace-kit-recipes.js`: `kitReplRun` (L15–35), `kitOnFrameMessage` (L44–75), `replAppend` (L2–13), `kitSetInspect` (L37–42)
+  - `ui/workspace-kit-harvest.js`: `kitSheetPrompt` (L154–171), `kitHarvestReply` (L110–123), `kitFileMenu` (L127–152), `WspReplyCode.label` (L11–16)
+  - `ui/workspace-preview.js`: `wspAssemble` (L136–310), `wspEntry` (L72–77), `wspRenderEntry` (L78–88), `wspFetch` (L24–70), `wspSig` (L14–14), `wspModuleCode` (L111–133)
   - `engine/dispatch/wire.ts`: `sanitizeUpstreamError` (L258–266)
-  - `ui/workspace-layout.js`: `wsRunProject` (L246–298), `wspLayout` (L34–56)
-  - `ui/workspace-preview.js`: `wspAssemble` (L88–218), `wspRenderEntry` (L64–70), `wspFetch` (L24–56), `wspEntry` (L58–63)
-  - `ui/workspace-kit-status.js`: `kitCreateTemplate` (L242–253), `kitRenderRecent` (L79–86), `fabShow` (L90–105)
-  - `ui/workspace-read.js`: `wsReadScope` (L7–7), `wsReadFull` (L15–54)
-- **Tests (37):**
+  - `ui/workspace-read.js`: `wsReadFull` (L15–72), `wsReadScope` (L7–7), `wsReadFailures` (L3–3)
+  - `ui/workspace-kit-status.js`: `kitCreateTemplate` (L295–306), `kitRenderRecent` (L75–82), `uniqueWsPath` (L287–293), `kitTreeEmptyHTML` (L313–332), `kitEditorEmptyHTML` (L334–342)
+- **Tests (41):**
   - `tests/wire_guard_test.ts :: mid-stream HTML dump after clean prose is cut before any tag is yielded`
   - `tests/wire_guard_test.ts :: upstream errors and degraded notices never carry HTML tags or header blocks`
   - `tests/workflow_test.ts :: cancellation during a final wave persists cancellation instead of a successful run`
@@ -35,13 +36,15 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/workflow_test.ts :: workflow status flags uncertain old or invalid timestamps without mutating records`
   - `tests/workflow_test.ts :: workflow validates graph before starting any agent`
   - `tests/workspace_checkpoint_diff_test.ts :: checkpoint diff: unknown checkpoint id is an error, not an empty diff`
+  - `tests/workspace_delete_theme_rows_test.ts :: fs_delete removes the file (UI wsExec path)`
+  - `tests/workspace_find_test.mjs :: structured matches preserve offsets, lengths and text for rendering/replacement`
+  - `tests/workspace_find_test.mjs :: text search is literal, with case, whole-word and per-line exclusions`
   - `tests/workspace_find_test.mjs :: workspace search uses unsaved buffer, limits listing and reports unavailable files`
   - `tests/workspace_navigation_test.mjs :: navigating in dirty open buffer preserves edits without reopening`
   - `tests/workspace_navigation_test.mjs :: navigation to another file preserves existing guard behavior`
   - `tests/workspace_read_loop_test.ts :: 20 full byte reads preserve the UTF-8 BOM instead of silently dropping it`
   - `tests/workspace_read_loop_test.ts :: binary files and empty files complete without line or base64 concatenation damage`
   - `tests/workspace_read_loop_test.ts :: failed preview reads are not automatically retried until version changes or explicit reload`
-  - `tests/workspace_read_loop_test.ts :: file hash changes and session changes abort reads without caching stale content`
   - `tests/workspace_read_loop_test.ts :: full reads concatenate exact bytes and share one in-flight sequence`
   - `tests/workspace_read_loop_test.ts :: overlapping preview consumers reuse batched first pages and do not refetch unchanged cached files`
   - `tests/workspace_read_loop_test.ts :: truncated or non-advancing pages fail once instead of repeating the first page`
@@ -58,5 +61,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/workspace_studio_test.ts :: studio contract: every wspKit hook called across ui/ is implemented`
   - `tests/workspace_studio_test.ts :: studio formatter: JSON, JS strings/regexes, CSS and HTML stay valid`
   - `tests/workspace_test.ts :: app_debug: runtime reports are located, current-aware, and briefed`
+  - `tests/workspace_test.ts :: checker: imports, exports, html refs, inline scripts, css`
+  - `tests/workspace_test.ts :: semantic pass: const assignment, typos, undeclared names, inline scripts; DOM lookups stay quiet in JS`
   - `tests/workspace_watch_test.ts :: workspace refresh coalesces overlapping work and runs a trailing refresh`
   - `tests/workspace_watch_test.ts :: workspace watch polls only a visible workspace during streaming`

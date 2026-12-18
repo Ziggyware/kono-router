@@ -5,13 +5,13 @@
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
 - **Functions & symbols (10) by file:**
-  - `host/intake.ts`: `normalizeToolCalls` (L106–121), `hostModeBudget` (L52–52)
   - `routes/images.ts`: `registerImages` (L146–331), `POST /v1/images/generations` (L180–330), `generateViaHorde` (L100–144)
-  - `ui/improvement-data.js`: `improvementProposal` (L2–17)
+  - `host/intake.ts`: `normalizeToolCalls` (L106–121), `hostModeBudget` (L52–52)
   - `ui/improvement-db.js`: `improvementExclusive` (L38–47)
+  - `ui/improvement-data.js`: `improvementProposal` (L2–17)
   - `ui/improvement-io.js`: `improvementTool` (L5–11)
   - `compiler/index.ts`: `compile` (L21–108)
-  - `routes/chat/idle.ts`: `keepalive` (L363–408)
+  - `routes/chat/idle.ts`: `keepalive` (L363–411)
 - **Tests (3):**
   - `tests/improvement_data_test.mjs :: improvement proposals use bounded, unique, exact replacements and preserve literal dollar signs`
   - `tests/improvement_data_test.mjs :: repeated appends remain bounded and retain the active and original checkpoints`

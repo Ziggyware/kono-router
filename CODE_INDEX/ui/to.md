@@ -22,7 +22,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `toolList` | const | 13–13 | 13 | `toolList = []` | `tool-plane-core`, `workspace-studio`, `chat-completions` | — | ← exampleArgs, renderToolSettings, renderTools, tpVisible +1 |
+| `toolList` | const | 13–13 | 13 | `toolList = []` | `tool-plane-core`, `workspace-studio`, `chat-completions` | — | ← openChatToolsDrawer (ui/studio.js), updateChatToolDrawerFields (ui/studio.js), exampleArgs, renderToolSettings +3 |
 | `toolSkills` | const | 13–13 | 15 | `toolSkills = {}` | `tool-plane-core` | — | — |
 | `toolTotals` | const | 13–13 | 15 | `toolTotals = {}` | `tool-plane-core` | — | — |
 | `toolAgent` | const | 13–13 | 14 | `toolAgent = {}` | `tool-plane-core` | — | — |
@@ -34,13 +34,13 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 | `TOOL_SEEDS` | const | 20–30 | 418 | `TOOL_SEEDS = { calculate: { expression: "(23*19)+14" }, time: { op: "now" }, web_search: { query: "den…` | `tool-plane-core` | — | — |
 | `toolCategoryOf` | function | 32–41 | 533 | `toolCategoryOf(t)` | `tool-plane-core`, `chat-completions`, `dashboard-shell` | — | ← renderTools |
 | `TP_GROUPS` | const | 42–45 | 186 | `TP_GROUPS = [ ["compute", "Compute"], ["data", "Data / text"], ["system", "System / files"], ["web", …` | `tool-plane-core`, `chat-completions`, `dashboard-shell` | — | ← renderTools |
-| `exampleArgs` | function | 47–66 | 895 | `exampleArgs(name)` | `tool-plane-core` | toolList | ← tpDetail · uses: ?x |
-| `loadTools` | function (async) | 68–85 | 837 | `async loadTools()` | `tool-plane-core`, `chat-completions`, `workspace-studio` | $, esc, req, toast, konoDescribeCall, konoDiagHtml +1 | ← tpSaveTool (ui/tools-source.js), enter.tools, renderToolSettings, tpClearDefaults +4 · uses: $, esc, konoDescribeCall, konoDiagHtml, req, toast |
+| `exampleArgs` | function | 47–66 | 895 | `exampleArgs(name)` | `tool-plane-core`, `workspace-studio`, `chat-completions` | toolList | ← updateChatToolDrawerFields (ui/studio.js), tpDetail · uses: ?x |
+| `loadTools` | function (async) | 68–85 | 837 | `async loadTools()` | `tool-plane-core`, `workspace-studio`, `dashboard-shell` | $, esc, req, toast, konoDescribeCall, konoDiagHtml +1 | ← openChatToolsDrawer (ui/studio.js), tpSaveTool (ui/tools-source.js), enter.tools, renderToolSettings +5 · uses: $, esc, konoDescribeCall, konoDiagHtml, req, toast |
 | `tpCalls` | arrow | 87–87 | 47 | `tpCalls = (t)` | `tool-plane-core`, `chat-completions`, `dashboard-shell` | — | ← renderTools, tpVisible |
 | `tpPct` | arrow | 88–88 | 70 | `tpPct = (n)` | `tool-plane-core` | — | ← tpDetail |
 | `tpVisible` | function | 90–99 | 434 | `tpVisible()` | `tool-plane-core`, `workspace-studio`, `chat-completions` | $, toolList, tpCalls | ← renderTools · uses: $, ?t |
 | `tpDetail` | function | 101–127 | 2498 | `tpDetail(t)` | `tool-plane-core`, `chat-completions`, `workspace-studio` | esc, ms, exampleArgs, tpPct | ← renderTools · uses: ?e, esc, ms, ?sch, ?tpSourceHtml |
-| `renderTools` | function | 129–164 | 1876 | `renderTools()` | `tool-plane-core`, `chat-completions`, `workspace-studio` | $, $$, esc, TP_GROUPS, toolCategoryOf, toolList +4 | ← tpLoadSource (ui/tools-source.js), tpLoadWorkspace (ui/tools-source.js), enter.tools, loadTools · uses: $, $$, ?a, esc, ?inGroup, ?t, ?tpLoadSource |
+| `renderTools` | function | 129–164 | 1876 | `renderTools()` | `tool-plane-core`, `workspace-studio`, `dashboard-shell` | $, $$, esc, TP_GROUPS, toolCategoryOf, toolList +4 | ← tpLoadSource (ui/tools-source.js), tpLoadWorkspace (ui/tools-source.js), enter.tools, loadTools · uses: $, $$, ?a, esc, ?inGroup, ?t, ?tpLoadSource |
 | `tpRun` | function (async) | 166–199 | 1959 | `async tpRun(row, t)` | `tool-plane-core`, `chat-completions`, `dashboard-shell` | Parser.parse, ms, req, konoDiagText, konoToolErrorText, loadTools | uses: konoDiagText, konoToolErrorText, ms, req |
 | `tpSaveDefaults` | function (async) | 201–215 | 763 | `async tpSaveDefaults(row, t)` | `tool-plane-core`, `chat-completions`, `dashboard-shell` | Parser.parse, req, toast, loadTools, renderToolSettings | uses: req, toast |
 | `tpClearDefaults` | function (async) | 216–226 | 430 | `async tpClearDefaults(row, t)` | `tool-plane-core`, `chat-completions`, `dashboard-shell` | req, toast, loadTools, renderToolSettings | uses: req, toast |

@@ -40,7 +40,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | `withEnv` | function | 166–174 | 342 | `withEnv(name: string, value: string \| undefined, fn: () => Promise<void>): Promise<void>` | — | — | — |
 | `until` | function (async) | 177–185 | 378 | `async until(probe: () => Promise<T>, want: (value: T) => boolean, what: string, tries = 30): Promise<T>` | — | — | — |
 | `test: assistant text streams before a tool-bearing generation finishes` | effect (async) | 191–224 | 1656 | `test("assistant text streams before a tool-bearing generation finishes", async () => { const good = await pickHealthyUrl(); const seen: any[] = []; let finish!: () => void; instal…` | — | app, chatRequest, encoder, installMock, pickHealthyUrl, restoreMock +2 | uses: app, ?ctrl, ?r |
-| `test: streaming holds owned tool calls, reports them in-band, then streams the answer` | effect (async) | 243–302 | 3939 | `test("streaming holds owned tool calls, reports them in-band, then streams the answer", async () => { const good = await pickHealthyUrl(); const seen: any[] = []; installMock(scri…` | `chat-completions`, `observability`, `tool-plane-core` | app, chatRequest, installMock, pickHealthyUrl, restoreMock, scripted +4 | uses: app, f, getTrace, ?l, span |
+| `test: streaming holds owned tool calls, reports them in-band, then streams the answer` | effect (async) | 243–302 | 3939 | `test("streaming holds owned tool calls, reports them in-band, then streams the answer", async () => { const good = await pickHealthyUrl(); const seen: any[] = []; installMock(scri…` | `chat-completions`, `observability`, `tool-plane-core` | app, chatRequest, installMock, pickHealthyUrl, restoreMock, scripted +4 | uses: app, f, getTrace, ?l, ?span |
 | `test: streamed client tool calls still arrive as indexed deltas with finish_reason tool_calls` | effect (async) | 304–342 | 2261 | `test("streamed client tool calls still arrive as indexed deltas with finish_reason tool_calls", async () => { const good = await pickHealthyUrl(); const seen: any[] = []; installM…` | `chat-completions`, `tool-plane-core` | app, chatRequest, installMock, pickHealthyUrl, restoreMock, scripted +2 | uses: app, ?l |
 | `test: a streaming round whose calls belong to the client is emitted buffered, not dropped` | effect (async) | 344–372 | 1694 | `test("a streaming round whose calls belong to the client is emitted buffered, not dropped", async () => { const good = await pickHealthyUrl(); const seen: any[] = []; // The plane…` | `chat-completions`, `tool-plane-core` | app, chatRequest, installMock, pickHealthyUrl, restoreMock, scripted +2 | uses: app, f, ?l |
 
@@ -48,9 +48,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 ### `tests/tool_plane_streaming_test.ts` (4 tests)
 
-Covers: `chat-completions`, `tool-plane-core`, `pages-security`, `dashboard-shell`
+Covers: `chat-completions`, `tool-plane-core`, `pages-security`, `observability`, `upstream-dispatch`
 
 - L191 `assistant text streams before a tool-bearing generation finishes` → `chat-completions`, `tool-plane-core`, `pages-security`
-- L243 `streaming holds owned tool calls, reports them in-band, then streams the answer` → `tool-plane-core`, `chat-completions`, `dashboard-shell`
-- L304 `streamed client tool calls still arrive as indexed deltas with finish_reason tool_calls` → `chat-completions`, `tool-plane-core`, `pages-security`
+- L243 `streaming holds owned tool calls, reports them in-band, then streams the answer` → `tool-plane-core`, `chat-completions`, `observability`
+- L304 `streamed client tool calls still arrive as indexed deltas with finish_reason tool_calls` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
 - L344 `a streaming round whose calls belong to the client is emitted buffered, not dropped` → `chat-completions`, `tool-plane-core`, `pages-security`

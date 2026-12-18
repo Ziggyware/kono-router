@@ -10,7 +10,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | --- | ---: | ---: | ---: | --- | --- |
 | `tests/editor_behavior_settings_test.mjs` | 1025 | 18 | 0 | — | — |
 | `tests/editor_browser.mjs` | 6390 | 97 | 2 | — | playwright-core lives in tools/browser (repo node_modules is Deno-managed); |
-| `tests/editor_bugs_test.ts` | 14985 | 247 | 4 | `workspace-studio` | — |
+| `tests/editor_bugs_test.ts` | 15551 | 255 | 4 | `workspace-studio` | — |
 
 ## Symbols
 
@@ -34,11 +34,11 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `open` | function (async) | 20–27 | 411 | `async open(path, text)` | `workspace-vfs`, `workspace-studio` | page, wspRenderEditor, wspLayout | uses: wsp, wspLayout, wspRenderEditor |
 | `ready` | arrow | 28–28 | 120 | `ready = (needle)` | — | page | — |
 
-### `tests/editor_bugs_test.ts` (14.6 KB, 247 lines)
+### `tests/editor_bugs_test.ts` (15.2 KB, 255 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `assert` | function | 3–5 | 120 | `assert(value: unknown, message = "assertion failed"): asserts value` | — | — | ← test: editor bugs: brutalist overlay never paints the line mirror or italicizes tokens, test: editor bugs: completion measures caret with full typography and repositions on resize, test: editor bugs: delete char no shift, no white-on-white selection, test: editor bugs: duplicate JSON keys are detected, formatting refuses to drop data +12 |
+| `assert` | function | 3–5 | 120 | `assert(value: unknown, message = "assertion failed"): asserts value` | — | — | ← test: editor bugs: brutalist overlay never paints the line mirror or italicizes tokens, test: editor bugs: completion measures caret with full typography and repositions on resize, test: editor bugs: delete char no shift, no white-on-white selection, test: editor bugs: duplicate JSON keys are detected, formatting refuses to drop data +13 |
 | `eq` | function | 6–8 | 191 | `eq(actual: unknown, expected: unknown, message = "not equal")` | — | — | ← test: editor bugs: duplicate JSON keys are detected, formatting refuses to drop data, test: editor bugs: indent unit follows the tab-size preference, test: editor bugs: kitIndent excludes a line the selection only touches at column 0, test: editor bugs: single-line outdent keeps a collapsed, shifted caret +1 |
 | `kitSrc` | const | 10–10 | 61 | `kitSrc = await readFile("ui/workspace-kit-editor.js", "utf8")` | — | — | — |
 | `slice` | const | 11–11 | 118 | `slice = kitSrc.slice(kitSrc.indexOf("// Replace the current selection"), kitSrc.indexOf("function…` | — | — | ← fakeEd, test: pending change markers: green add, red delete, split modify |
@@ -61,6 +61,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `test: editor bugs: delete char no shift, no white-on-white selection` | effect (async) | 214–223 | 852 | `Deno.test("editor bugs: delete char no shift, no white-on-white selection", async () => { const [cli, adorn] = await Promise.all([readFile("ui/cli.css", "utf8"), readFile("ui/edit…` | — | assert | uses: readFile |
 | `test: pending change markers: green add, red delete, split modify` | effect (async) | 225–238 | 990 | `Deno.test("pending change markers: green add, red delete, split modify", async () => { const src = await readFile(new URL("../ui/editor-adorn.js", import.meta.url)); const fn = sr…` | — | assert, eq, slice, editorPendingChanges | uses: ?meta, readFile |
 | `test: erased empty editor restores instead of overwriting` | effect (async) | 240–246 | 529 | `Deno.test("erased empty editor restores instead of overwriting", async () => { const ed = await readFile(new URL("../ui/workspace-editor.js", import.meta.url), "utf8"); const an =…` | — | assert | uses: ?meta, readFile |
+| `test: editor update does not shift or blank text` | effect (async) | 248–254 | 564 | `Deno.test("editor update does not shift or blank text", async () => { const adorn = await readFile(new URL("../ui/editor-adorn.js", import.meta.url), "utf8"); const editor = await…` | — | assert | uses: ?meta, readFile |
 
 ## Test suite index
 
@@ -70,13 +71,13 @@ Covers: `workspace-studio`
 
 - L6 `automatic pairs and indentation can be disabled independently` → `workspace-studio`
 
-### `tests/editor_bugs_test.ts` (16 tests)
+### `tests/editor_bugs_test.ts` (17 tests)
 
-Covers: `workspace-studio`, `chat-completions`, `tool-plane-core`, `workspace-vfs`
+Covers: `workspace-studio`, `workspace-vfs`, `chat-completions`, `tool-plane-core`
 
-- L49 `editor bugs: indent unit follows the tab-size preference` → `workspace-studio`
-- L59 `editor bugs: kitIndent excludes a line the selection only touches at column 0` → `workspace-studio`
-- L66 `editor bugs: single-line outdent keeps a collapsed, shifted caret` → `workspace-studio`
+- L49 `editor bugs: indent unit follows the tab-size preference` → `workspace-studio`, `workspace-vfs`
+- L59 `editor bugs: kitIndent excludes a line the selection only touches at column 0` → `workspace-studio`, `workspace-vfs`
+- L66 `editor bugs: single-line outdent keeps a collapsed, shifted caret` → `workspace-vfs`, `workspace-studio`
 - L75 `editor bugs: duplicate JSON keys are detected, formatting refuses to drop data` → `workspace-studio`, `chat-completions`, `tool-plane-core`
 - L89 `editor bugs: overlay geometry is pinned identically on all three layers` → —
 - L114 `editor bugs: brutalist overlay never paints the line mirror or italicizes tokens` → —
@@ -90,3 +91,4 @@ Covers: `workspace-studio`, `chat-completions`, `tool-plane-core`, `workspace-vf
 - L214 `editor bugs: delete char no shift, no white-on-white selection` → —
 - L225 `pending change markers: green add, red delete, split modify` → `workspace-vfs`
 - L240 `erased empty editor restores instead of overwriting` → —
+- L248 `editor update does not shift or blank text` → —

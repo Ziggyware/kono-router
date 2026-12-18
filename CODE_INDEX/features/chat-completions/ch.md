@@ -4,12 +4,12 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (252) by file:**
+- **Functions & symbols (253) by file:**
   - `routes/chat.ts`: `registerChat` (L24–129), `POST /v1/chat/completions` (L25–128)
   - `routes/chat/checkpoint-resume.ts`: `checkpointTurn` (L278–360), `claimRunCheckpoint` (L177–202), `releaseRunClaim` (L219–235), `reconcileRunCheckpoint` (L243–262), `checkpointSaveWithTimeout` (L156–170), `hookCheckpointTurnForRag` (L116–145), `resumeMessages` (L268–270), `checkpointSummary` (L362–364), `flattenMessageContent` (L54–109), `FlattenedChatMessage` (L44–48), `toSummary` (L147–149), `MAX_TOOL_CALL_ARGS_CHARS` (L50–50)
   - `routes/chat/checkpoint-store.ts`: `runKey` (L45–45), `isManifest` (L49–53), `publishManifest` (L122–161), `loadPayload` (L163–182), `loadRunCheckpoint` (L185–189), `loadRunSummary` (L192–196), `manifestToSummary` (L90–114), `toManifest` (L59–88), `removeChunks` (L55–57), `chunkKey` (L46–47), `RUN_CHECKPOINT_CHUNK_BYTES` (L13–13), `Manifest` (L16–43), `RUN_CHECKPOINT_KEY` (L9–9), `RUN_CHECKPOINT_TTL_MS` (L11–11), `RUN_CHECKPOINT_MAX_VALUE_BYTES` (L14–14), `PublishResult` (L116–116)
   - `routes/chat/checkpoint.ts`: `utf8ByteLength` (L201–203), `checkpointPersistence` (L207–214), `shouldContinueAsNewTurn` (L238–240), `saveRunCheckpoint` (L327–445), `isLengthFinish` (L231–233), `checkpointSseFrame` (L284–315), `effectiveTurnBudget` (L227–229), `checkpointDue` (L243–246), `capToolBatch` (L274–279), `streamedToolCallsToPending` (L257–269), `CheckpointSaveInput` (L124–162), `RUN_CHECKPOINT_MIN_INTERVAL_MS` (L63–63), `MAX_LENGTH_TURNS` (L66–66), `MAX_TOOL_CALLS_PER_ROUND` (L68–68), `RunStatus` (L70–70), `PendingToolCall` (L72–82), `RunCheckpoint` (L84–120), `CheckpointSaveResult` (L164–174), `CheckpointSummary` (L176–198)
-  - `ui/chat-complete.js`: `chatActivityText` (L11–27), `busy` (L36–36), `complete` (L49–452), `answerToolCalls` (L454–467), `paintQueueBar` (L472–492), `dispatchQueued` (L493–509), `sendChat` (L510–557), `resumeOptionsBody` (L42–48), `chatAppendAt` (L2–5), `chatActivityDetail` (L29–32), `chatDeadlineError` (L6–8), `gateAlways` (L37–37), `userStopped` (L38–38), `builderReq` (L40–40), `autoToolTurns` (L453–453)
+  - `ui/chat-complete.js`: `chatActivityText` (L11–27), `busy` (L36–36), `complete` (L49–453), `answerToolCalls` (L455–468), `paintQueueBar` (L473–493), `dispatchQueued` (L494–510), `sendChat` (L511–558), `resumeOptionsBody` (L42–48), `chatAppendAt` (L2–5), `chatActivityDetail` (L29–32), `chatDeadlineError` (L6–8), `gateAlways` (L37–37), `userStopped` (L38–38), `builderReq` (L40–40), `autoToolTurns` (L454–454)
   - `ui/chat-composer.js`: `cmenuOpen` (L3–7), `uploadFiles` (L23–48), `renderAttach` (L52–54), `switchChatSession` (L71–83), `enter.chat` (L92–92), `addFiles` (L56–63), `cmenuBtn.onclick` (L8–8), `cmenuBtn` (L2–2), `chatView` (L66–66), `newChat` (L84–88), `cmenu` (L2–2)
   - `ui/chat-conversations.js`: `openConvs` (L9–9), `activeConvState` (L40–40), `syncActiveMirrors` (L46–55), `switchToConv` (L78–118), `openNewConv` (L119–131), `closeConv` (L132–145), `makeConvState` (L18–39), `openConvRailItems` (L166–171), `globalThis.konoSwitchConv` (L173–173), `stashActiveUi` (L56–77), `runningConvCount` (L42–42), `isActiveConv` (L41–41), `globalThis.konoOpenConvs` (L172–172), `convTitle` (L11–16), `activeConvId` (L10–10), `MAX_OPEN_CONVS` (L17–17)
   - `ui/chat-deadlines.js`: `ChatDeadlineView` (L2–93)
@@ -17,26 +17,26 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `ui/chat-persistence.js`: `capToolArgs` (L11–23), `timelineExecutedSummary` (L53–95), `timelineSummary` (L165–178), `restoreTimelines` (L190–194), `persistedConv` (L200–224), `putConv` (L249–286), `saveOpenConvsLocal` (L298–305), `saveConv` (L306–322), `flushConv` (L323–336), `restoreConvFromServer` (L339–362), `textOf` (L370–370), `wireHistory` (L376–379), `capStr` (L9–9), `scheduleConvRetry` (L287–295), `FILE_TOOL_NAMES` (L10–10), `noteSaveState` (L231–236), `restoreTimeline` (L180–189), `convQueue` (L244–248), `timelineTasksSummary` (L118–137), `timelineQuestionsSummary` (L138–163), `wire` (L363–369), `isRouterStatusMsg` (L374–375), `degradedHeadline` (L382–393), `STORE_MARK` (L8–8), `timelineCommunications` (L96–99), `TIMELINE_COMMUNICATIONS_CAP` (L49–49), `TASK_STATUSES` (L116–116), `QUESTION_STATUSES` (L117–117), `convPutQueues` (L243–243), `EXECUTED_TEXT_CAP` (L50–50), `EXECUTED_ERROR_CAP` (L51–51), `TIMELINE_TASKS_CAP` (L108–108), `TIMELINE_QUESTIONS_CAP` (L109–109), `TASK_TITLE_CAP` (L110–110), `TASK_EVIDENCE_CAP` (L111–111), `QUESTION_TEXT_CAP` (L112–112), `QUESTION_OPTION_CAP` (L113–113), `QUESTION_OPTIONS_CAP` (L114–114), `QUESTION_ANSWER_CAP` (L115–115), `convLocalOk` (L225–225), `convServerOk` (L226–226), `convSaveToastShown` (L227–227), `convSaveError` (L228–228), `convPutTimer` (L229–229), `convFlushAt` (L230–230)
   - `ui/chat-render-settings.js`: `generationSettings` (L18–147), `optionalSamplingNumber` (L2–10), `learningEnabled` (L14–17)
   - `ui/chat-render.js`: `threadBottomGap` (L12–12), `threadWasAtBottom` (L20–22), `syncThreadBottomState` (L23–27), `pinThreadToBottom` (L34–49), `msgEl` (L94–170), `paint` (L171–275), `errorBlockHtml` (L303–333), `renderThread` (L335–362), `thread.onclick` (L456–499), `paintTextView` (L507–545), `chatDataSignature` (L77–88), `thread` (L2–2), `rsRender` (L405–441), `rsSet` (L377–377), `rsPieces` (L389–402), `answeredIds` (L89–93), `rsStrip` (L442–446), `nearBottom` (L13–13), `failureKindWords` (L293–296), `applyThreadPin` (L28–33), `FAILURE_KIND_WORDS` (L281–292), `rkClass` (L387–387), `RK` (L380–385), `threadAtBottom` (L14–14), `threadPinFrame` (L14–14), `threadPinTop` (L14–14), `threadRenderSig` (L334–334), `RK_VAR` (L386–386), `RS_PIECE` (L388–388)
-  - `ui/chat-resume.js`: `konoResumeFetch` (L84–201), `konoResumeCauseWords` (L23–32), `KONO_RESUME_TRANSIENT` (L12–12), `konoResumeCause` (L15–22), `konoResumeBackoffMs` (L35–42), `KONO_RESUME_BACKOFF_MS` (L10–10), `KONO_RESUME_WINDOW_MS` (L11–11), `KonoResumeWaiting` (L46–60), `KonoResumeParked` (L61–70)
+  - `ui/chat-resume.js`: `konoResumeFetch` (L95–213), `konoResumeCauseWords` (L23–32), `KONO_RESUME_TRANSIENT` (L12–12), `konoResumeCause` (L15–22), `konoResumeBackoffMs` (L35–42), `KONO_RESUME_BACKOFF_MS` (L10–10), `KONO_RESUME_WINDOW_MS` (L11–11), `KonoResumeWaiting` (L46–60), `KonoResumeCompleted` (L63–71), `KonoResumeParked` (L72–81)
   - `ui/chat-stream.js`: `streamInto` (L13–234)
   - `ui/chat.js`: `openSettings` (L38–52), `refreshAppearanceChips` (L27–30), `attachments` (L5–5), `saveParams` (L115–138), `closeSettings` (L53–60), `setTheme` (L11–14), `setDensity` (L15–21), `prefillConnection` (L61–65), `openChangelog` (L88–95), `applyStoredAppearance` (L31–37), `applyChatPreferences` (L111–113), `setReduced` (L22–26), `exportChat` (L66–69), `confirmDialog` (L70–87), `conv` (L4–4), `PARAMS` (L7–7), `chatCtl` (L6–6), `chatGeneration` (L8–8), `densityPref` (L9–9), `reducedPref` (L10–10), `prevAutoFix` (L114–114)
   - `ui/chat-error-info.js`: `errorFrameInfo` (L33–58), `konoRunFrame` (L63–72)
-  - `ui/chat-render-tools.js`: `toolSectionHtml` (L270–294), `toolRowsFor` (L105–198), `toolRowHtml` (L213–267), `prettyToolText` (L42–48), `_toolStreams` (L65–80), `_toolServerInfo` (L83–95)
+  - `ui/chat-render-tools.js`: `toolSectionHtml` (L266–290), `toolRowsFor` (L105–198), `toolRowHtml` (L213–263), `prettyToolText` (L42–48), `_toolStreams` (L65–80), `_toolServerInfo` (L83–95)
   - `ui/chat-patch-gate.js`: `ChatPatchGate` (L14–169)
   - `ui/chat-question-gate.js`: `ChatQuestionGate` (L18–244)
-  - `ui/chat-queue-tasks.js`: `cancelQueuedTask` (L201–215), `activateQueuedTask` (L219–239), `scheduleQueuedTaskSync` (L191–197), `queuedTaskLabel` (L115–121), `requestTaskPlan` (L47–96), `flushQueuedTasks` (L138–189)
+  - `ui/chat-queue-tasks.js`: `cancelQueuedTask` (L245–259), `activateQueuedTask` (L263–283), `scheduleQueuedTaskSync` (L235–241), `queuedTaskLabel` (L159–165), `requestTaskPlan` (L47–139), `flushQueuedTasks` (L182–233)
   - `ui/chat-render-tasks.js`: `syncTaskPin` (L527–545), `taskUserCancelled` (L453–455), `taskParseJson` (L69–79), `taskMarkUserCancelled` (L456–459)
-  - `ui/chat-render-timeline-live.js`: `tlNodeKey` (L3–7), `paintTimeline` (L507–568), `tlUpdateEntry` (L425–501), `tlSetPanelBody` (L24–58)
+  - `ui/chat-render-timeline-live.js`: `tlNodeKey` (L3–7), `paintTimeline` (L501–562), `tlUpdateEntry` (L425–495), `tlSetPanelBody` (L24–58)
   - `routes/chat-learning.ts`: `verifyJsonAnswer` (L142–161), `finalizeLearning` (L75–115)
   - `scripts/chat-probe.ts`: `req` (L13–25)
   - `ui/chat-render-diff.js`: `_toolArgsObj` (L9–13), `toolDiffPreview` (L81–128)
   - `ui/chat-render-questions.js`: `parseAskUserArgs` (L47–60), `parseAskUserResult` (L63–75)
-  - `ui/chat-render-timeline.js`: `tlStdoutPanelData` (L244–263), `timelineHtml` (L430–458)
+  - `ui/chat-render-timeline.js`: `tlStdoutPanelData` (L244–263), `timelineHtml` (L427–455)
   - `ui/chat-render-tool-labels.js`: `_descParse` (L16–21)
   - `toolbox/chat-activity.ts`: `trackChatRun` (L18–27)
   - `ui/chat-render-tasks-live.js`: `tlTasksNodeFromHtml` (L16–20)
   - `ui/chat-stream-rows.js`: `StreamRows` (L15–214)
-- **Tests (334):**
+- **Tests (335):**
   - `tests/chat_activity_test.mjs :: F6: second cutoff during a resume surfaces instead of ending silently`
   - `tests/chat_activity_test.mjs :: activity distinguishes heartbeats, stalled progress, disconnected data and buffered mode`
   - `tests/chat_activity_test.mjs :: activity follows actual tool and model stages, and detects incomplete streams`
@@ -167,6 +167,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/chat_questions_test.ts :: deriveQuestions: two calls stay distinct by call id; exact join only`
   - `tests/chat_questions_test.ts :: questionEntryHtml: escapes model output; statuses render distinctly`
   - `tests/chat_questions_test.ts :: wireHistory: an answer stored only in _m never reaches the model`
+  - `tests/chat_resume_resilience_test.ts :: resume client: 409 run_completed settles, not a failure`
   - `tests/chat_resume_resilience_test.ts :: resume client: 502→503→429→success on the backoff schedule, health-gated`
   - `tests/chat_resume_resilience_test.ts :: resume client: Retry-After is a floor; claimed waits at least 15s`
   - `tests/chat_resume_resilience_test.ts :: resume client: health gate waits for lite health before spending an attempt`

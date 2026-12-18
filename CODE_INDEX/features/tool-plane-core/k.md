@@ -4,6 +4,13 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
-- **Functions & symbols (1) by file:**
+- **Functions & symbols (4) by file:**
+  - `toolbox/knowledge.ts`: `getJson` (L54–58)
+  - `cli/kono.ts`: `Client.request` (L98–129), `cmdTools` (L281–295)
   - `kv-store.ts`: `withRetry` (L142–159)
-- **Tests (0):**
+- **Tests (5):**
+  - `tests/knowledge_test.ts :: html format: script and style bodies format as code, indented`
+  - `tests/knowledge_test.ts :: knowledge: research_topic isolates a failing source`
+  - `tests/kono_cli_test.ts :: kono cli: 503-then-200 retries and succeeds`
+  - `tests/kono_cli_test.ts :: kono cli: error causes are named, never raw HTML`
+  - `tests/kono_cli_test.ts :: kono cli: main exit codes, --json, secrets never printed`

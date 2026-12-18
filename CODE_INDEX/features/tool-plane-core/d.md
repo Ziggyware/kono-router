@@ -8,9 +8,9 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tool-plane/disabled.ts`: `DISABLED_TOOLS` (L41–41), `applyLocal` (L63–69), `refreshDisabledToolsFromKv` (L71–100), `refreshDisabledTools` (L107–114), `canonicalDisabledName` (L118–120), `isToolDisabled` (L126–128), `setToolDisabled` (L135–146), `setToolDisabledDurable` (L159–201), `listDisabledTools` (L204–206), `LOCAL_OVERRIDES` (L54–54), `DURABLE_WRITES` (L61–61), `DISABLED_TOOL_PREFIX` (L35–35), `DISABLED_TTL_MS` (L36–36), `LocalOverride` (L43–53), `overrideSeq` (L55–55), `disabledHydratedAt` (L57–57), `disabledRefresh` (L58–58)
   - `engine/mesh/delegation.ts`: `inspectDelegation` (L298–310), `isDelegationBearer` (L285–288), `stashedDelegation` (L318–320), `delegationScopeOf` (L322–330)
   - `engine/speciation/dispatch.ts`: `runVariantExecution` (L135–192), `variantSkillSummary` (L59–62), `atomicVariantSkill` (L25–44), `pickVariant` (L84–111), `recordVariantObservation` (L46–57)
-  - `engine/deadline.ts`: `toolTimeoutMs` (L297–306), `preflightSpecialistMs` (L313–315)
+  - `engine/deadline.ts`: `toolTimeoutMs` (L307–316), `preflightSpecialistMs` (L323–325)
   - `toolbox/compute/data.ts`: `dataTool` (L7–151)
-- **Tests (29):**
+- **Tests (30):**
   - `tests/deadline_authority_test.ts :: deadline authority: per-tool timeout reads the operational registry once`
   - `tests/delegation_token_test.ts :: 1. sub-agent runs in the caller's session: write visible, token (not credentials) forwarded`
   - `tests/delegation_token_test.ts :: 2. delegated request cannot use admin routes or admin tools`
@@ -19,6 +19,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/delegation_token_test.ts :: 6. depth-1 enforced: delegated request cannot spawn sub-agents, even with a spoofed depth header`
   - `tests/delegation_token_test.ts :: 9. tools/execute with a revoked token is refused`
   - `tests/delegation_token_test.ts :: delegation token: mint validates, tampered token rejected, revoked token rejected`
+  - `tests/deploy_config_test.ts :: deploy config: deno.json parses, start is deno run on $PORT app`
   - `tests/dispatch_test.ts :: AI Horde image options, including a fixed seed, reach the upstream payload`
   - `tests/dispatch_test.ts :: a paused plan keeps the stream open and continues it in place (SSE)`
   - `tests/dispatch_test.ts :: a slow buffered completion keeps the connection alive with leading whitespace and stays valid JSON`

@@ -8,26 +8,35 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#72 ui/workspace-editor.js` | 23147 | 359 | 14 | `workspace-vfs` | — Provides globals: `detachEditor, savedLayout, wspChoosePane, wspCloseFile, wspGuard, wspInspect, wspPaneMode, wspPanes`… |
+| `#107 ui/workspace-editor.js` | 38213 | 620 | 22 | `workspace-vfs` | — Provides globals: `detachEditor, savedLayout, wspChoosePane, wspCloseFile, wspDragPath, wspDropClear, wspDropDir, wspDropMove`… |
 
 ## Symbols
 
-### `ui/workspace-editor.js` (22.6 KB, 359 lines)
+### `ui/workspace-editor.js` (37.3 KB, 620 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `wspRows` | function | 2–33 | 1450 | `wspRows()` | `workspace-vfs` | FakeEl.walk, buildFileTree, wsFiles | ← wspRenderTree · uses: ?a, ?b, buildFileTree, ?n, ?node, ?r, wsFiles, wsp |
-| `wspSize` | arrow | 34–34 | 114 | `wspSize = (b)` | `workspace-vfs`, `workspace-studio` | — | ← wspInspect, wspRenderTree, kitFileMenu (ui/workspace-kit-harvest.js), kitEditorEmptyHTML (ui/workspace-kit-status.js) +1 |
-| `wspRenderTree` | function | 35–44 | 1194 | `wspRenderTree()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | Lru.clear, $, esc, wspRows, wspSize | ← wspSelect, wspToggleDir, kitFileMenu (ui/workspace-kit-harvest.js), kitHarvestReply (ui/workspace-kit-harvest.js) +3 · uses: $, esc, ?r, wsp, ?wspEntry |
-| `wspToggleDir` | function | 45–48 | 164 | `wspToggleDir(path, open)` | `workspace-vfs`, `workspace-studio` | wspRenderTree | uses: wsp, ?wspSave |
-| `wspGuard` | function | 83–86 | 222 | `wspGuard(next, actionLabel = "Discard")` | `workspace-vfs` | confirmDialog | ← wspCloseFile · uses: confirmDialog, wsp |
-| `wspSelect` | function | 87–93 | 187 | `wspSelect(path, { focus = false } = {})` | `workspace-vfs`, `workspace-studio`, `chat-completions` | FakeEl.focus, $, wspInspect, wspRenderTree | uses: $, wsp |
-| `wspInspect` | function | 94–121 | 3033 | `wspInspect()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | FakeEl.focus, $, esc, wspRenderEditor, wspSize, wsFiles | ← wspCloseFile, wspSelect, kitTab (ui/workspace-kit.js) · uses: $, ?e, esc, wsFiles, wsp, ?wspAskApply, ?wspEntry, ?wspIsMobile |
-| `wspPaneMode` | function | 129–129 | 93 | `wspPaneMode()` | `workspace-vfs`, `chat-completions`, `workspace-studio` | $ | ← wspChoosePane, wspPanes · uses: $, ?wspIsMobile |
-| `wspPanes` | function | 130–155 | 2082 | `wspPanes()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | $, $$, esc, wspPaneMode | ← improvementPublish (ui/improvement-commit.js), wspRenderEditor, wspTab, kitTab (ui/workspace-kit.js) · uses: $, $$, esc, wsp, ?wspBuild, ?wspIsMobile |
-| `wspTab` | function | 156–170 | 492 | `wspTab(t)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | $, wspPanes | ← wspChoosePane, wspCloseFile, kitTab (ui/workspace-kit.js) · uses: $, wsp, ?wspBuild, ?wspIsMobile |
-| `wspCloseFile` | function | 171–173 | 159 | `wspCloseFile()` | `workspace-vfs`, `workspace-studio` | wspGuard, wspInspect, wspTab | uses: wsp |
-| `wspChoosePane` | function | 174–180 | 195 | `wspChoosePane(tab)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | $, wspPaneMode, wspTab | uses: $ |
-| `savedLayout` | const | 201–201 | 37 | `savedLayout = store.get("wsp.layout")` | `workspace-vfs` | — | — |
-| `detachEditor` | arrow | 203–203 | 23 | `detachEditor = ()` | `workspace-vfs` | — | ← wspRenderEditor |
-| `wspRenderEditor` | function | 204–315 | 8391 | `wspRenderEditor(force = false)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | FakeEl.focus, $, esc, editorAdornAttach, editorLineNumbers, editorCompletionAttach +4 | ← open (tests/editor_browser.mjs), checkEditorVisual (tests/editor_visual_checks.mjs), fixture (tests/improvement_fixture.mjs), wspInspect +1 · uses: $, ?e, ?edReplace, editorAdornAttach, editorCompletionAttach, editorLineNumbers, esc, ?firstIndent |
+| `wspRows` | function | 2–41 | 1964 | `wspRows()` | `workspace-vfs`, `workspace-studio` | buildFileTree, wsFiles | ← wspRenderTree · uses: ?a, ?b, buildFileTree, ?n, ?node, ?r, wsFiles, wsp |
+| `wspSize` | arrow | 42–42 | 114 | `wspSize = (b)` | `workspace-vfs`, `workspace-studio` | — | ← wspInspect, wspSizeHTML, kitFileMenu (ui/workspace-kit-harvest.js), kitEditorEmptyHTML (ui/workspace-kit-status.js) +1 |
+| `wspSizeHTML` | arrow | 45–48 | 177 | `wspSizeHTML = (b)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | esc, wspSize | ← wspRenderTree · uses: esc |
+| `wspRenderTree` | function | 49–63 | 1611 | `wspRenderTree()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | Lru.clear, $, esc, wspRows, wspSizeHTML, wspEntry | ← wspEdit (ui/workspace-analyze.js), wspSelect, wspToggleDir, kitFileMenu (ui/workspace-kit-harvest.js) +6 · uses: $, esc, ?r, wsp, wspEntry |
+| `wspToggleDir` | function | 64–67 | 164 | `wspToggleDir(path, open)` | `workspace-vfs`, `workspace-studio` | wspRenderTree | uses: wsp, ?wspSave |
+| `wspDragPath` | let | 106–106 | 18 | `wspDragPath = null` | `workspace-vfs` | — | — |
+| `wspDropDir` | arrow | 107–113 | 203 | `wspDropDir = (e)` | `workspace-vfs` | — | — |
+| `wspDropClear` | arrow | 114–117 | 151 | `wspDropClear = ()` | `workspace-vfs`, `dashboard-shell`, `chat-completions` | $, $$ | uses: $, $$ |
+| `wspDropMove` | function (async) | 151–176 | 1519 | `async wspDropMove(from, dest)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | $, toast, wspInspect, wsExec, wsFiles, wsRefresh | uses: $, ?g, toast, wsExec, wsFiles, wsRefresh, wsp, ?wspMove |
+| `wspDropUpload` | function (async) | 177–192 | 744 | `async wspDropUpload(files, dest)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | toast, wspInspect, wsExec, wsFiles, wsRefresh | uses: f, toast, wsExec, wsFiles, wsRefresh, wsp |
+| `wspGuard` | function | 195–198 | 222 | `wspGuard(next, actionLabel = "Discard")` | `workspace-vfs`, `chat-completions`, `workspace-studio` | confirmDialog | ← wspEdit (ui/workspace-analyze.js), wspCloseFile · uses: confirmDialog, wsp |
+| `wspSelect` | function | 199–205 | 187 | `wspSelect(path, { focus = false } = {})` | `workspace-vfs`, `workspace-studio`, `dashboard-shell` | FakeEl.focus, $, wspInspect, wspRenderTree | ← openWorkspace (ui/library-intel.js) · uses: $, wsp |
+| `wspInspect` | function | 206–239 | 3293 | `wspInspect()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | FakeEl.focus, $, esc, wspRenderEditor, wspSize, WSP_RUN +2 | ← wspAskApply (ui/workspace-analyze.js), wspDelete (ui/workspace-analyze.js), wspEdit (ui/workspace-analyze.js), wspSaveFile (ui/workspace-analyze.js) +7 · uses: $, WSP_RUN, ?e, esc, wsFiles, wsp, ?wspAskApply, wspEntry |
+| `wspPaneMode` | function | 247–247 | 67 | `wspPaneMode()` | `workspace-vfs`, `workspace-studio`, `dashboard-shell` | $ | ← wspChoosePane, wspPanes · uses: $ |
+| `wspPanes` | function | 248–280 | 2450 | `wspPanes()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | $, $$, esc, wspPaneMode | ← improvementPublish (ui/improvement-commit.js), wspEdit (ui/workspace-analyze.js), wspChoosePane, wspRenderEditor +3 · uses: $, $$, esc, wsp, wspBuild, wspBuildIfStale, ?wspIsMobile |
+| `wspTab` | function | 281–295 | 546 | `wspTab(t)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | $, wspPanes, wspBuild | ← wspEdit (ui/workspace-analyze.js), wspChoosePane, wspCloseFile · uses: $, wsp, wspBuild, ?wspIsMobile, ?wspLayout |
+| `wspCloseFile` | function | 296–298 | 159 | `wspCloseFile()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | wspGuard, wspInspect, wspTab | uses: wsp |
+| `wspChoosePane` | function | 299–309 | 370 | `wspChoosePane(tab)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | FakeEl.focus, $, wspPaneMode, wspPanes, wspTab, wspBuild | ← kitTab (ui/workspace-kit.js) · uses: $, wsp, wspBuild, ?wspLayout |
+| `savedLayout` | const | 338–338 | 37 | `savedLayout = store.get("wsp.layout")` | `workspace-vfs` | — | — |
+| `wspRemapOffset` | function | 346–355 | 723 | `wspRemapOffset(oldText, newText, offset)` | `workspace-vfs` | — | ← wspEditorViewRestore |
+| `wspEditorViewCapture` | function | 356–365 | 418 | `wspEditorViewCapture(ed, path)` | `workspace-vfs` | — | ← wspRenderEditor · uses: wsp |
+| `wspEditorViewRestore` | function | 366–396 | 1612 | `wspEditorViewRestore(ed, path)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | FakeEl.focus, wspRemapOffset | ← wspEdit (ui/workspace-analyze.js), wspRenderEditor · uses: wsp |
+| `detachEditor` | arrow | 400–400 | 23 | `detachEditor = ()` | `workspace-vfs` | — | ← wspRenderEditor |
+| `wspRenderEditor` | function | 401–571 | 12599 | `wspRenderEditor(force = false)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | FakeEl.focus, $, esc, editorAdornAttach, editorLineNumbers, editorCompletionAttach +11 | ← open (tests/editor_browser.mjs), checkEditorVisual (tests/editor_visual_checks.mjs), fixture (tests/improvement_fixture.mjs), wspEdit (ui/workspace-analyze.js) +2 · uses: $, ?e, ?edReplace, editorAdornAttach, editorCompletionAttach, editorFoldFull, editorLineNumbers, esc |

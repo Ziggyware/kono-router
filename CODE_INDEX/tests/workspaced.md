@@ -29,9 +29,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 ### `tests/workspace_delete_theme_rows_test.ts` (6 tests)
 
-Covers: `tool-plane-core`, `speciation`, `chat-completions`
+Covers: `tool-plane-core`, `chat-completions`, `speciation`
 
-- L17 `fs_delete removes the file (UI wsExec path)` → `tool-plane-core`, `speciation`, `chat-completions`
+- L17 `fs_delete removes the file (UI wsExec path)` → `tool-plane-core`, `chat-completions`, `speciation`
 - L34 `delete UI wiring: no silent failure paths` → —
 - L48 `file rows: size right-aligned, unit spans, ⋯ at right edge` → —
 - L61 `editor theme applies only to source display` → —

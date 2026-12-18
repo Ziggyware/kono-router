@@ -4,11 +4,22 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
-- **Functions & symbols (20) by file:**
+- **Functions & symbols (24) by file:**
   - `schema/helpers.ts`: `utf8Bytes` (L75–77), `cloneJson` (L43–52), `asString` (L30–32), `cachedRegex` (L59–71), `asNumber` (L36–38), `REGEX_CACHE` (L56–56), `JsonValue` (L6–12), `MAX_DEPTH` (L20–20), `MAX_NODES` (L26–26)
+  - `ui/hljs-core.js`: `r.value` (L24–24), `a.root` (L28–28), `c.toHTML` (L40–41)
   - `hydrate.ts`: `hydrateForgedTools` (L185–194), `hydrateToolSkills` (L76–81), `refreshForgedTools` (L147–183), `hydrateLearning` (L124–129), `learningKappa` (L133–141)
   - `tool-plane/helpers.ts`: `Lru.clear` (L36–38), `Lru` (L14–39), `asBool` (L7–9), `Lru.get` (L17–24), `Lru.set` (L25–32), `Lru.size` (L33–35)
-- **Tests (3):**
+  - `engine/history-compress.ts`: `compressHistoryInPlace` (L252–438)
+- **Tests (12):**
+  - `tests/history_compress_e2e_test.ts :: over-budget history reaches the upstream compressed; router_think and history_compress are traced`
+  - `tests/history_compress_test.ts :: history compress: KONO_HISTORY_COMPRESS=0 disables compaction`
+  - `tests/history_compress_test.ts :: history compress: assistant tool calls and their results stay paired`
+  - `tests/history_compress_test.ts :: history compress: exact duplicate middle turns collapse to the latest copy`
+  - `tests/history_compress_test.ts :: history compress: identical input compresses deterministically`
+  - `tests/history_compress_test.ts :: history compress: over-budget transcript fits the budget with anchors intact`
+  - `tests/history_compress_test.ts :: history compress: oversized messages keep head and tail with a labeled omission`
+  - `tests/history_compress_test.ts :: history compress: repeated passes keep exactly one digest with surviving memory`
+  - `tests/history_compress_test.ts :: history compress: transcripts inside the budget are byte-for-byte untouched`
   - `tests/host_routing_test.ts :: dependency cycles are impossible: needs may only point backwards`
   - `tests/host_routing_test.ts :: intake tames a hostile body and records every change`
   - `tests/host_routing_test.ts :: tool args may only read earlier chunks`

@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#30 ui/chat-error-info.js` | 4653 | 73 | 4 | `chat-completions` | Structured error info and checkpoint/resume frame helpers for the chat // completion flow (ui/chat-complete.js). Pure functions over SSE error // frames: no DOM, no network. Provides globals: `ERROR_BRACKET_RE, ERROR_CODE_RE, errorFrameInfo, firstStr, kindFromErrorMessage, konoRunFrame` |
+| `#37 ui/chat-error-info.js` | 4653 | 73 | 4 | `chat-completions` | Structured error info and checkpoint/resume frame helpers for the chat // completion flow (ui/chat-complete.js). Pure functions over SSE error // frames: no DOM, no network. Provides globals: `ERROR_BRACKET_RE, ERROR_CODE_RE, errorFrameInfo, firstStr, kindFromErrorMessage, konoRunFrame` |
 
 ## Symbols
 

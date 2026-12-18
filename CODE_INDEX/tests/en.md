@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `tests/environment_test.ts` | 4045 | 64 | 3 | — | — |
+| `tests/environment_test.ts` | 4053 | 64 | 3 | — | — |
 
 ## Symbols
 
@@ -20,14 +20,14 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | `key` | const | 7–7 | 41 | `key = "KONO_UPSTREAM_STALL_CHECKPOINT_MS"` | — | — | — |
 | `revision` | function | 8–8 | 66 | `revision()` | — | runtimeSettingsSnapshot | ← fails, test: environment API requires explicitly configured admin, never returns secrets, and disables caching, test: runtime settings validate allowlist, integers, ranges and atomic cross-field changes · uses: runtimeSettingsSnapshot |
 | `fails` | function | 9–14 | 345 | `fails(values: unknown)` | — | updateRuntimeSettings, assert, revision | ← test: runtime settings validate allowlist, integers, ranges and atomic cross-field changes · uses: updateRuntimeSettings |
-| `test: runtime settings validate allowlist, integers, ranges and atomic cross-field changes` | effect | 15–33 | 1193 | `Deno.test("runtime settings validate allowlist, integers, ranges and atomic cross-field changes", () => { const before = Deno.env.get(key); try { for (const value of [0, -1, 1.1, …` | `chat-completions`, `tool-plane-core` | timeoutSetting, updateRuntimeSettings, assert, fails, revision, Parser.parse | uses: timeoutSetting, updateRuntimeSettings |
-| `test: environment API requires explicitly configured admin, never returns secrets, and disables caching` | effect (async) | 35–63 | 2025 | `Deno.test("environment API requires explicitly configured admin, never returns secrets, and disables caching", async () => { const original = Deno.env.get("ADMIN_SECRET"); const a…` | `dashboard-shell`, `chat-completions` | timeoutSetting, updateRuntimeSettings, registerEnvironmentRoutes, assert, revision, headers | uses: Hono, registerEnvironmentRoutes, timeoutSetting, updateRuntimeSettings |
+| `test: runtime settings validate allowlist, integers, ranges and atomic cross-field changes` | effect | 15–33 | 1201 | `Deno.test("runtime settings validate allowlist, integers, ranges and atomic cross-field changes", () => { const before = Deno.env.get(key); try { for (const value of [0, -1, 1.1, …` | `chat-completions`, `tool-plane-core` | timeoutSetting, updateRuntimeSettings, assert, fails, revision, Parser.parse | uses: timeoutSetting, updateRuntimeSettings |
+| `test: environment API requires explicitly configured admin, never returns secrets, and disables caching` | effect (async) | 35–63 | 2025 | `Deno.test("environment API requires explicitly configured admin, never returns secrets, and disables caching", async () => { const original = Deno.env.get("ADMIN_SECRET"); const a…` | `chat-completions` | Client.request, timeoutSetting, updateRuntimeSettings, registerEnvironmentRoutes, assert, revision +1 | uses: Hono, registerEnvironmentRoutes, timeoutSetting, updateRuntimeSettings |
 
 ## Test suite index
 
 ### `tests/environment_test.ts` (2 tests)
 
-Covers: `chat-completions`, `dashboard-shell`, `tool-plane-core`, `pages-security`
+Covers: `chat-completions`, `tool-plane-core`, `upstream-dispatch`, `pages-security`
 
-- L15 `runtime settings validate allowlist, integers, ranges and atomic cross-field changes` → `chat-completions`, `dashboard-shell`, `tool-plane-core`
-- L35 `environment API requires explicitly configured admin, never returns secrets, and disables caching` → `dashboard-shell`, `pages-security`, `tool-plane-core`
+- L15 `runtime settings validate allowlist, integers, ranges and atomic cross-field changes` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L35 `environment API requires explicitly configured admin, never returns secrets, and disables caching` → `tool-plane-core`, `chat-completions`, `pages-security`

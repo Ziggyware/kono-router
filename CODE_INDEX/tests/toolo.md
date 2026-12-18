@@ -31,4 +31,4 @@ Covers: `tool-plane-core`, `agent-compiler`, `chat-completions`, `speciation`
 
 - L6 `JSON object strings decode at root, nested fields and array items across provider wrappers` → `tool-plane-core`, `agent-compiler`, `chat-completions`
 - L18 `object decoding preserves strict validation, ordinary strings and invalid payload rejection` → `tool-plane-core`, `agent-compiler`
-- L30 `file patch executes JSON-stringified edit objects instead of returning expected object got string` → `tool-plane-core`, `speciation`, `chat-completions`
+- L30 `file patch executes JSON-stringified edit objects instead of returning expected object got string` → `tool-plane-core`, `chat-completions`, `speciation`
