@@ -41,6 +41,7 @@ function wspIsShaderText(text, kind) {
 function wspConsoleKey(d, loc) {
   const level = d.level || "log";
   const text = wspConsoleNorm(d.text ?? d.message ?? "");
+  if (d.shaderFmt) return `${level}|shader-log|${text}`; // already `file(line): msg` + context: identity is the text
   const shaderLine = d.shaderLine || wspShaderLineOf(text);
   // Static GLSL check + runtime compile log for the same float*int line
   // are one error (static loc line == runtime mapped source line).
@@ -59,6 +60,12 @@ function wspConsoleKey(d, loc) {
 // A shader compile log is one console.error carrying many ERROR lines:
 // split it so each distinct shader error dedupes (and counts) on its own.
 function wspExpandConsole(d) {
+  // Raw compile/link log + GLSL source from the frame (sbx-diag.js): format as
+  // `file(line): error: msg` with source context, one entry per log line.
+  if (d.shader && typeof shlEntries === "function") {
+    const made = shlEntries(d.shader, typeof wsp !== "undefined" ? wsp.cache : null);
+    if (made.length) return made.map((e) => ({ ...d, ...e, shader: undefined, values: undefined, stack: undefined, count: d.count }));
+  }
   const text = String(d.text || "");
   const dxc = [...text.matchAll(/^([\w./-]+\.(?:hlsl|hlsli|fx|cg|cginc))\((\d+)(?:,(\d+))?\):\s*(error|warning)\s+([A-Z]\d+):\s*(.+)$/gim)];
   if (dxc.length) return dxc.map((m) => ({ ...d, level: m[4].toLowerCase() === "warning" ? "warn" : "error", kind: "shader", shaderLine: Number(m[2]), loc: { path: m[1], line: Number(m[2]), col: Number(m[3]) || 1 }, text: `Shader ${m[4].toLowerCase()} (line ${m[2]}): ${m[5]}: ${m[6].trim()}`, values: undefined, stack: undefined }));
@@ -82,6 +89,7 @@ function wspExpandConsole(d) {
 // console location and fix excerpt point at the offending float* line,
 // not at the JS compileShader call.
 function wspShaderLocate(d, loc) {
+  if (d.shaderFmt) return loc; // shader-log.js already resolved the file and line
   const shaderLine = d.shaderLine || wspShaderLineOf(d.text);
   if (!shaderLine || !(wsp.cache instanceof Map)) return loc;
   const quoted = [...String(d.text || "").matchAll(/'([A-Za-z_$][\w$]*)'/g)].map((m) => m[1]);
@@ -127,8 +135,23 @@ function wspDedupePush(list, item, cap = 20) {
 }
 function wspConsoleHint(e) {
   const msg = String(e.message || "");
+  if (/Transition was aborted|ViewTransition|startViewTransition/i.test(msg)) {
+    return "document.startViewTransition() rejects (ready / finished / updateCallbackDone) when the document is hidden or a newer transition starts: call it only when `!document.hidden && document.startViewTransition`, otherwise run the update directly, and add `.catch(() => {})` to every transition promise you do not await.";
+  }
+  if (/\bthree(?:@[\w.-]+)?(?:\/|\.module|\.min|\.js)|esm\.sh\/three\b/i.test(msg)) {
+    return "Do not use three.js (its CDN modules fail to load in the sandbox and add no value here). Use raw WebGL2: canvas.getContext('webgl2'), GLSL ES 3.00 shaders (#version 300 es), your own mat4 helpers, and an explicit depth convention.";
+  }
+  if (/Failed to fetch dynamically imported module|Failed to load resource|Failed to load <script>/i.test(msg) && /https?:\/\/(?:esm\.sh|cdn\.|unpkg|cdnjs|cdn\.jsdelivr)/i.test(msg)) {
+    return "A CDN module failed to load (404, offline or blocked). Prefer self-contained workspace files with no runtime CDN imports; vendor the code or write the small helper yourself.";
+  }
+  if (/willReadFrequently/.test(msg)) {
+    return "Pass { willReadFrequently: true } to the FIRST canvas.getContext('2d', ...) call for any canvas you read back with getImageData; or avoid readbacks (keep pixel data in a typed array).";
+  }
+  if (/ERR_NAME_NOT_RESOLVED|ERR_QUIC|ERR_INTERNET_DISCONNECTED|ERR_CONNECTION|Failed to fetch|NetworkError/i.test(msg) && (e.kind === "network" || /^Failed to load resource/i.test(msg))) {
+    return "The request never reached a server (DNS, offline, reset or CORS/CSP block). The app must handle a failed fetch (catch + visible error state + retry) and must not depend on external hosts to render.";
+  }
   if ((e.kind === "shader" || wspIsShaderText(msg, e.kind)) && /wrong operand|no operation|cannot convert/.test(msg)) {
-    return `GLSL (ESSL1/WebGL1) has no implicit int->float conversion and operand types must match${e.shaderLine ? ` at shader line ${e.shaderLine}` : ""}: use float literals (1.0, not 1), float() casts, and matching vec dimensions for '*'/'/'/'+'/'-'.`;
+    return `GLSL (ES 1.00 and 3.00) has no implicit int->float conversion and operand types must match${e.shaderLine ? ` at shader line ${e.shaderLine}` : ""}: use float literals (1.0, not 1), float() casts, and matching vec dimensions for '*'/'/'/'+'/'-'.`;
   }
   const name = wspUndefName(msg);
   if (name && wsp.cache instanceof Map) {

@@ -152,7 +152,7 @@ async function req(path, opts = {}) {
   run.catch(() => {}).finally(() => { if (reqInflightGets.get(key) === run) reqInflightGets.delete(key); });
   return run;
 }
-async function reqOnce(path, { method = "GET", admin = false, body, signal, raw = false, strict = false, timeout = true, purpose, expect, onRetry, retry = true, session = "" } = {}) {
+async function reqOnce(path, { method = "GET", admin = false, body, signal, raw = false, strict = false, timeout = true, timeoutMs, purpose, expect, onRetry, retry = true, session = "" } = {}) {
   // strict (Connection settings' test) always probes the configured URL as-is,
   // even when a fallback is armed for normal traffic.
   const base = strict ? creds().url : apiBase();
@@ -200,7 +200,10 @@ async function reqOnce(path, { method = "GET", admin = false, body, signal, raw 
     // impose a shorter wall clock than the server allows. The old 120s
     // default killed long legitimate requests. This is a fixed constant, not
     // a setting — the old timeout preference is gone.
-    const deadline = AbortSignal.timeout(1800 * 1000);
+    // timeoutMs tightens it for calls that must answer quickly (workspace tool
+    // calls share one serialized queue: one black-holed connection, e.g. a QUIC
+    // idle timeout, would otherwise stall every later call for 30 minutes).
+    const deadline = AbortSignal.timeout(timeoutMs > 0 ? timeoutMs : 1800 * 1000);
     signal = signal ? AbortSignal.any([signal, deadline]) : deadline;
   }
   // GETs retry transient host states (cold-start proxy 502/503, edge 429,
@@ -231,7 +234,7 @@ async function reqOnce(path, { method = "GET", admin = false, body, signal, raw 
       if (isNetFail(err) && !strict && !abs && base !== ORIGIN) {
         const first = forceOriginFor !== creds().url; // concurrent boot requests all land here — toast once
         forceOriginFor = creds().url;
-        const out = await reqOnce(path, { method, admin, body, signal, raw, timeout, purpose, expect, onRetry, retry });
+        const out = await reqOnce(path, { method, admin, body, signal, raw, timeout, timeoutMs, purpose, expect, onRetry, retry });
         if (first) toast(`Router URL ${hostOf(base)} unreachable — using ${ORIGIN} instead`);
         return out;
       }

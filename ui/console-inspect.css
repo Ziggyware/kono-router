@@ -17,3 +17,7 @@
 .con-error .con-head { color:var(--chat-err-text, #f85149); }
 .con-dom .con-head { color:var(--editor-type, #7fb5e8); }
 .con-stack { margin:2px 0; font-size:11px; line-height:1.45; white-space:pre-wrap; word-break:break-word; color:var(--dim, #8b949e); }
+
+/* shader rows: `file(line): error: msg` + source context, clickable as a whole */
+#wsp-con-b .cl.cl-goto { cursor:pointer; font-family:var(--mono, ui-monospace, monospace); }
+#wsp-con-b .cl.cl-goto:hover { background:color-mix(in srgb, currentColor 7%, transparent); }

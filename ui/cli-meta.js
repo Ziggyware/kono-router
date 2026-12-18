@@ -1,4 +1,4 @@
-// Per-message margin metadata + header health dot (integrated info).
+// Header health dot (integrated info).
 (function meta() {
   const dot = document.createElement("span");
   dot.id = "cli-health-dot";
@@ -18,46 +18,12 @@
     } catch { if (++healthFails >= 3) dot.style.background = "#f85149"; }
   }
   setInterval(() => { if (!document.hidden) health(); }, 20000); health();
-  setInterval(() => {
-    document.querySelectorAll("#thread .msg:not([data-meta])").forEach((m) => {
-      m.dataset.meta = "1";
-      const s = document.createElement("span");
-      s.className = "msg-meta";
-      s.textContent = `${(m.textContent || "").length} ch`;
-      m.append(s);
-    });
-  }, 2000);
 })();
-// Context fill line inside composer + anomaly surfacing.
-(function useful() {
-  const composer = document.querySelector(".composer");
-  if (!composer) return;
-  const line = document.createElement("div");
-  line.id = "cli-context-line";
-  composer.prepend(line);
-  setInterval(() => {
-    const msgs = [...document.querySelectorAll("#thread .msg")];
-    const chars = msgs.reduce((a, m) => a + (m.textContent || "").length, 0);
-    const tokens = Math.round(chars / 4);
-    const pct = Math.min(100, Math.round(100 * tokens / 128000));
-    const errs = document.querySelectorAll("#thread .is-err").length;
-    line.innerHTML = `<span>context ~${tokens}t</span><span class="ctx-bar"><span style="width:${pct}%"></span></span><span>${pct}%</span>` +
-      (errs ? `<span class="rail-err">${errs} errors</span>` : "");
-  }, 3000);
-})();
-// Applied prompt: inline chips in tool rows (duration/size), anomaly glow.
-(function chips() {
-  setInterval(() => {
-    document.querySelectorAll("#thread .tl-row:not([data-chip])").forEach((r) => {
-      r.dataset.chip = "1";
-      const c = document.createElement("span");
-      c.className = "row-chip";
-      c.textContent = `${(r.textContent || "").length} ch`;
-      r.append(c);
-    });
-    document.querySelectorAll("#thread .is-err").forEach((e) => e.classList.add("anomaly-glow"));
-  }, 2500);
-})();
+// Anomaly glow on errored rows (the per-row "NN ch" chip is gone: counts
+// live on the stream row itself and in the status dock).
+setInterval(() => {
+  document.querySelectorAll("#thread .is-err").forEach((e) => e.classList.add("anomaly-glow"));
+}, 2500);
 // Chat reliability: draft autosave + send guard.
 (function reliability() {
   const input = document.querySelector("#cinput");
@@ -73,48 +39,106 @@
     if (e.key === "Enter" && e.isComposing) e.stopImmediatePropagation();
   }, true);
 })();
-// Implemented from the 100: causal chain, attention queue, age tint.
-(function implemented() {
+// Status dock (replaces the old "● transmitting · rows N" text line, the
+// "chain:" breadcrumb and the context text line). One slim pill above the
+// composer: what the agent is doing right now, from which provider, how
+// fast, and how full the context window is. Quiet when idle.
+(function statusDock() {
   const composer = document.querySelector(".composer");
   if (!composer) return;
-  const el = document.createElement("div");
-  el.id = "cli-chain";
-  composer.prepend(el);
-  setInterval(() => {
-    const chain = [...document.querySelectorAll("#thread .sr-row")].slice(-5)
-      .map((n) => (n.textContent || "").trim().slice(0, 28)).join(" → ");
+  const dock = document.createElement("div");
+  dock.id = "cf-dock";
+  dock.setAttribute("role", "status");
+  dock.setAttribute("aria-live", "off");
+  dock.dataset.state = "idle";
+  dock.innerHTML =
+    '<div class="cf-live"><span class="cf-orb" aria-hidden="true"></span>' +
+    '<span class="cf-stage"></span><span class="cf-detail"></span></div>' +
+    '<span class="cf-err" hidden></span>' +
+    '<div class="cf-ctx"><span class="cf-ctx-label"></span>' +
+    '<span class="cf-ctx-bar"><i></i></span><span class="cf-ctx-pct"></span></div>';
+  composer.prepend(dock);
+  const q = (s) => dock.querySelector(s);
+  const el = { stage: q(".cf-stage"), detail: q(".cf-detail"), err: q(".cf-err"), label: q(".cf-ctx-label"), bar: q(".cf-ctx-bar i"), pct: q(".cf-ctx-pct") };
+  const setText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
+  const num = (n) => (n >= 10000 ? `${(n / 1000).toFixed(0)}k` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+  const dur = (s) => (s >= 60 ? `${Math.floor(s / 60)}m ${String(s % 60).padStart(2, "0")}s` : `${s}s`);
+  const esc = (v) => String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  let since = 0, lastChars = 0, lastAt = 0, rate = 0;
+
+  const lastAssistant = () => {
+    try {
+      const msgs = typeof conv !== "undefined" ? conv.messages : globalThis.conv?.messages;
+      for (let i = (msgs?.length ?? 0) - 1; i >= 0; i--) if (msgs[i].role === "assistant") return msgs[i];
+    } catch { /* conversation not ready */ }
+    return null;
+  };
+  // Which stream is the signal: the winner, else the one furthest along.
+  const leadRow = (k) => {
+    const rows = (k?.streamRows ?? []).filter((r) => r.state !== "failed" && r.state !== "lost" && r.state !== "aborted");
+    return rows.find((r) => r.state === "winner") ?? rows.sort((a, b) => (b.chars ?? 0) - (a.chars ?? 0))[0] ?? null;
+  };
+  const stageOf = (m, k) =>
+    m?.content ? "Writing"
+    : m?.reasoning_content ? "Thinking"
+    : k?.toolRun ? "Running tools"
+    : "Routing";
+
+  function paintContext() {
+    let chars = 0;
+    try {
+      for (const m of (typeof conv !== "undefined" ? conv.messages : [])) {
+        chars += typeof m.content === "string" ? m.content.length : JSON.stringify(m.content ?? "").length;
+      }
+    } catch { /* ignore */ }
+    let windowSize = 128000;
+    try {
+      const id = document.querySelector("#cmodel")?.value?.trim();
+      const w = typeof modelContext === "function" && typeof catalog !== "undefined" ? modelContext(catalog, id) : null;
+      if (w) windowSize = w;
+    } catch { /* default window */ }
+    const tokens = Math.round(chars / 4);
+    const pct = Math.min(100, (100 * tokens) / windowSize);
+    setText(el.label, `context ~${num(tokens)}t`);
+    setText(el.pct, `${pct < 1 && tokens ? "<1" : Math.round(pct)}%`);
+    el.bar.style.width = `${pct}%`;
+    dock.dataset.ctx = pct >= 90 ? "full" : pct >= 70 ? "warn" : "ok";
+    dock.title = `~${tokens.toLocaleString()} of ${windowSize.toLocaleString()} tokens used by this conversation`;
+  }
+
+  function paint() {
+    const live = Boolean(document.querySelector("#cstop:not([hidden])"));
     const errs = document.querySelectorAll("#thread .is-err").length;
-    el.textContent = (chain ? `chain: ${chain}` : "") + (errs ? ` · ⚠ ${errs} errors` : "");
-    el.style.display = el.textContent ? "block" : "none";
-  }, 3000);
-})();
-// Heat strip + timeline ticks in composer context line.
-(function heatTimeline() {
-  const line = document.querySelector("#cli-context-line");
-  if (!line) return;
-  const el = document.createElement("span");
-  el.id = "cli-heat";
-  line.append(el);
-  setInterval(() => {
-    const msgs = [...document.querySelectorAll("#thread .msg")];
-    el.textContent = msgs.map((n) => "░▒▓█"[Math.min(3, Math.floor((n.textContent || "").length / 800))]).join("");
-  }, 3000);
-})();
-// Sticky transmission status: always visible above composer.
-(function transmission() {
-  const composer = document.querySelector(".composer");
-  if (!composer) return;
-  const el = document.createElement("div");
-  el.id = "cli-transmission";
-  composer.prepend(el);
-  setInterval(() => {
-    const rows = [...document.querySelectorAll("#thread .sr-row")];
-    const last = rows[rows.length - 1];
-    const stop = document.querySelector("#cstop:not([hidden])");
-    const errs = document.querySelectorAll("#thread .is-err").length;
-    el.textContent = stop ? `● transmitting · rows ${rows.length} · errors ${errs} · ${(last?.textContent || "").trim().slice(0, 120)}` : "";
-    el.classList.toggle("live", Boolean(stop));
-  }, 800);
+    const now = performance.now();
+    if (live) {
+      if (!since) { since = now; lastChars = 0; lastAt = now; rate = 0; }
+      const m = lastAssistant(), k = m?._m ?? {};
+      const row = leadRow(k);
+      const chars = row?.chars ?? ((m?.content?.length ?? 0) + (m?.reasoning_content?.length ?? 0));
+      if (now - lastAt >= 450) {
+        const inst = Math.max(0, chars - lastChars) / ((now - lastAt) / 1000);
+        rate = rate ? rate * 0.6 + inst * 0.4 : inst;
+        lastChars = chars; lastAt = now;
+      }
+      const failed = (k.streamRows ?? []).filter((r) => r.state === "failed" || r.state === "lost" || r.state === "aborted").length;
+      const parts = [];
+      const provider = row?.provider || k.provider;
+      if (provider) parts.push(`<b>${esc(provider)}</b>`);
+      if (chars) parts.push(`${num(chars)} ch`);
+      if (rate >= 1) parts.push(`${num(Math.round(rate))} ch/s`);
+      if (failed) parts.push(`${failed} failed over`);
+      parts.push(dur(Math.round((now - since) / 1000)));
+      setText(el.stage, `${stageOf(m, k)}…`);
+      const html = parts.join(" · ");
+      if (el.detail.innerHTML !== html) el.detail.innerHTML = html;
+    } else since = 0;
+    dock.dataset.state = live ? "live" : errs ? "error" : "idle";
+    el.err.hidden = !errs;
+    setText(el.err, errs ? `${errs} error${errs === 1 ? "" : "s"}` : "");
+    paintContext();
+  }
+  paint();
+  setInterval(() => { if (!document.hidden) paint(); }, 500);
 })();
 setInterval(() => document.querySelectorAll("#thread .msg .body").forEach((b) => {
   if (!(b.textContent || "").trim()) b.style.display = "none";

@@ -22,6 +22,11 @@ let wsFiles = [], wsCur = null;
 const WS_EXEC_BATCH_MAX = 16;
 const WS_EXEC_DEDUPE = new Set(["fs_list", "fs_read", "ws_check"]);
 const WS_EXEC_DIRECT = new Set(["app_runner", "app_debug", "app_test"]);
+// Every workspace tool call has a deadline. They share one serialized queue, so a
+// connection that goes silent (QUIC idle timeout, black-holed route) must fail
+// that call and let the queue move on instead of freezing every later call.
+const WS_EXEC_TIMEOUT_MS = 90_000;
+const WS_EXEC_DIRECT_TIMEOUT_MS = { app_runner: 60_000, app_debug: 120_000, app_test: 300_000 };
 const wsExecStats = { calls: 0, requests: 0, deduped: 0, batched: 0 };
 globalThis.wsExecStats = wsExecStats;
 let wsExecQueue = [];
@@ -55,7 +60,7 @@ async function wsExecFlush() {
       for (let attempt = 0; ; attempt++) {
         try {
           d = await req("/v1/tools/execute", {
-            method: "POST", admin: true,
+            method: "POST", admin: true, timeoutMs: WS_EXEC_TIMEOUT_MS,
             body: chunk.length === 1
               ? { name: chunk[0].name, arguments: chunk[0].args }
               : { calls: chunk.map((c) => ({ name: c.name, arguments: c.args })) },
@@ -84,7 +89,7 @@ function wsExec(name, args) {
   wsExecStats.calls++;
   if (WS_EXEC_DIRECT.has(name)) {
     wsExecStats.requests++;
-    return req("/v1/tools/execute", { method: "POST", admin: true, body: { name, arguments: args } })
+    return req("/v1/tools/execute", { method: "POST", admin: true, timeoutMs: WS_EXEC_DIRECT_TIMEOUT_MS[name] ?? WS_EXEC_TIMEOUT_MS, body: { name, arguments: args } })
       .then((d) => {
         const r = d.results?.[0] ?? {};
         if (!r.ok) throw new Error(r.error || r.code || (name + " failed"));
@@ -131,7 +136,7 @@ async function wsExecMany(calls, { settled = false } = {}) {
     for (let attempt = 0; ; attempt++) {
       try {
         d = await req("/v1/tools/execute", {
-          method: "POST", admin: true,
+          method: "POST", admin: true, timeoutMs: WS_EXEC_TIMEOUT_MS,
           body: { calls: chunk.map((c) => ({ name: c.name, arguments: c.args ?? c.arguments })) },
         });
         break;

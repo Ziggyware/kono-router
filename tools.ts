@@ -12,7 +12,7 @@ export { extractJsonCandidate, parseToolArguments } from "./tool-plane/args.ts";
 export type { ParseArgsResult, ParseStrategy } from "./tool-plane/args.ts";
 export { defineTool, getTool, listTools, normalizeToolName, registerTool, registerTools, resolveTool, unregisterTool } from "./tool-plane/registry.ts";
 export type { ToolExecution, ToolExecutionErr, ToolExecutionOk } from "./tool-plane/registry.ts";
-export { NO_NARRATION, TEAM_DISCIPLINE, WORKSPACE_DISCIPLINE, toStrictSchema, toToolSpecs, toolPreamble } from "./tool-plane/projections.ts";
+export { ENGINEERING_STANDARDS, NO_NARRATION, TEAM_DISCIPLINE, WEBGL_PRACTICE, WORKSPACE_DISCIPLINE, toStrictSchema, toToolSpecs, toolPreamble } from "./tool-plane/projections.ts";
 export type { ToolFlavor, ToolProjectionOptions } from "./tool-plane/projections.ts";
 export { DEFAULT_MAX_RESULT_BYTES, DEFAULT_TOOL_TIMEOUT_MS, MAX_PARALLEL_TOOL_CALLS, MAX_TOOL_CALLS_PER_BATCH, executeTool, executeToolCalls, isMutatingTool, isParallelizableTool, isStatefulTool, safeStringify, toolResultContent } from "./tool-plane/execute.ts";
 export type { ExecuteOptions, ToolBatchMeta, ToolCallResult } from "./tool-plane/execute.ts";

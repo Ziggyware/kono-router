@@ -33,6 +33,12 @@ const FLOAT_TYPES = /\b(?:float|vec[234]|mat[234](?:x[234])?)\b/;
 function glslCheck(path: string, src: string, off: number, out: Diagnostic[], embedded: boolean) {
   const lines = src.split("\n");
   const es300 = /#version\s+300\s+es/.test(src);
+  // ES 3.00 drivers (ANGLE) reject the shader when anything, a newline from a
+  // template literal included, precedes #version: "must occur on the first line".
+  const verAt = src.search(/#version\s+\d+/);
+  if (verAt > 0 && src.slice(0, verAt).trim() === "") {
+    out.push({ path, line: 1 + off, col: 1, severity: "error", source: "syntax", message: "#version must be the very first line of the shader: remove the leading newline/indent before it (a template literal that starts on the next line needs .trim())" });
+  }
   const floatVars = new Set<string>(), intVars = new Set<string>();
   lines.forEach((text, i) => {
     const line = i + 1 + off;

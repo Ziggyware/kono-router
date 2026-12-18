@@ -20,7 +20,9 @@ function syncNav() {
 }
 const goBase = go;
 let booted = false, vt = null;
-const canVT = () => !REDUCED && !MQ_MOBILE.matches && typeof document.startViewTransition === "function";
+// A hidden document cannot run a view transition: it rejects ready/finished with
+// "InvalidStateError: Transition was aborted ... Document hidden".
+const canVT = () => !REDUCED && !MQ_MOBILE.matches && !document.hidden && typeof document.startViewTransition === "function";
 go = (v) => {
   const settle = () => {
     goBase(v);
@@ -32,8 +34,14 @@ go = (v) => {
   if (booted && !vt && canVT()) {
     // A second transition started mid-flight would drop this one's callback.
     try {
-      vt = document.startViewTransition(settle);
-      vt.finished.then(() => (vt = null), () => (vt = null));
+      const t = (vt = document.startViewTransition(settle));
+      // Every transition promise gets a rejection handler: `ready` and
+      // `updateCallbackDone` reject (unhandled) when the page is hidden or a
+      // newer transition skips this one, even though the DOM update still ran.
+      const free = () => { if (vt === t) vt = null; };
+      t.ready?.catch(() => {});
+      t.updateCallbackDone?.catch(() => {});
+      t.finished.then(free, free);
       booted = true;
       return;
     } catch { vt = null; }

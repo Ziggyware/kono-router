@@ -20,6 +20,15 @@
 const TASK_STATUS_ORDER = { active: 0, pending: 1, blocked: 2, done: 3, cancelled: 4 };
 const TASK_ROW_NAMES = new Set(["task", "todo", "plan", "task_board", "checklist"]);
 const TASK_CAP = 50;
+// Granular board: a feature carries five phase sub-tasks, so a snapshot that
+// contains features may hold more rows (plain boards keep the 50 cap).
+const TASK_CAP_FEATURES = 150;
+const TASK_KINDS = new Set(["feature", "scope", "design", "implement", "test", "complete"]);
+const TASK_PHASE_ORDER = { scope: 0, design: 1, implement: 2, test: 3, complete: 4 };
+// Row index of the tool row being folded (Infinity for live/manual input):
+// a task the user edited by hand (manualAt = row count at edit time) is not
+// overwritten by older tool rows that replay on every derive.
+let taskFoldRow = Infinity;
 const TASK_EVIDENCE_CHARS = 4000;
 const TASK_TITLE_CHARS = 400;
 const TASK_DERIVED_TITLE_CHARS = 400;
@@ -85,6 +94,8 @@ function taskBoardEntry(t) {
   if (typeof t.title !== "string" || !t.title) return null;
   if (!taskIsStatus(t.status)) return null;
   const entry = { id: t.id, title: t.title.slice(0, TASK_TITLE_CHARS), status: t.status, ...(typeof t.assignee === "string" && t.assignee ? { assignee: t.assignee.slice(0, 80) } : {}) };
+  if (typeof t.kind === "string" && TASK_KINDS.has(t.kind)) entry.kind = t.kind;
+  if (typeof t.parent_id === "string" && t.parent_id && t.parent_id.length <= TASK_ID_CHARS) entry.parent = t.parent_id;
   const result = taskResultText(t);
   if (result) entry.evidence = result;
   return entry;
@@ -94,7 +105,7 @@ function taskBoardEntry(t) {
  *  status (done→active/pending is a stale frame, not a reopen). Terminal
  *  →terminal (done↔blocked) and any non-terminal move still apply. */
 const TASK_ID_CHARS = 200;
-const TASK_MAP_CAP = 200;
+const TASK_MAP_CAP = 300;
 function taskClipAssignee(v) {
   return typeof v === "string" && v ? v.slice(0, 80) : undefined;
 }
@@ -110,11 +121,15 @@ function taskUpsert(map, entry, seq) {
     if (clipped) entry = { ...entry, assignee: clipped };
     else { const { assignee: _drop, ...rest } = entry; entry = rest; }
   }
+  if (prev && typeof prev.manualAt === "number" && taskFoldRow < prev.manualAt) return prev;
   if (prev && prev.status === "done" && entry.status !== "done" && entry.status !== "blocked" && entry.status !== "cancelled") return prev;
   if (prev && prev.status === "cancelled" && entry.status !== "cancelled") return prev;
   const next = { ...entry, seq };
   if (!next.evidence && prev?.evidence) next.evidence = prev.evidence;
   if (!next.assignee && prev?.assignee) next.assignee = prev.assignee;
+  if (!next.kind && prev?.kind) next.kind = prev.kind;
+  if (!next.parent && prev?.parent) next.parent = prev.parent;
+  if (next.manualAt === undefined && typeof prev?.manualAt === "number") next.manualAt = prev.manualAt;
   map.set(entry.id, next);
   return next;
 }
@@ -129,11 +144,24 @@ function taskFoldBoard(map, res, req, seq) {
   if (op === "add") {
     const e = taskBoardEntry(res.added);
     if (e) taskUpsert(map, e, seq);
+    // A feature add returns its phase sub-tasks; a sub-task add returns the re-derived parent.
+    for (const c of Array.isArray(res.children) ? res.children.slice(0, 20) : []) {
+      const ce = taskBoardEntry(c);
+      if (ce) taskUpsert(map, ce, seq);
+    }
+    const pe = taskBoardEntry(res.parent);
+    if (pe) taskUpsert(map, pe, seq);
     return;
   }
-  if (op === "update" || op === "cancel") {
+  if (op === "update" || op === "cancel" || op === "assign") {
     const e = taskBoardEntry(res.updated);
     if (e) taskUpsert(map, e, seq);
+    const pe = taskBoardEntry(res.parent);
+    if (pe) taskUpsert(map, pe, seq);
+    for (const id of Array.isArray(res.cancelled_children) ? res.cancelled_children.slice(0, 50) : []) {
+      const prev = typeof id === "string" ? map.get(id) : null;
+      if (prev && prev.status !== "done") taskUpsert(map, { ...prev, status: "cancelled" }, seq);
+    }
     return;
   }
   if (op === "list" && Array.isArray(res.tasks)) {
@@ -265,7 +293,7 @@ function taskFoldStreaming(map, row, req, seq) {
   if (TASK_ROW_NAMES.has(name)) {
     const op = typeof req.op === "string" ? req.op : "list";
     if (op === "add" && typeof req.title === "string" && req.title.trim()) {
-      const entry = { id: `stream:${row.callId || seq}`, title: req.title.slice(0, TASK_TITLE_CHARS), status: taskIsStatus(req.status) ? req.status : "pending", ...(typeof req.assignee === "string" && req.assignee ? { assignee: req.assignee } : {}) };
+      const entry = { id: `stream:${row.callId || seq}`, title: req.title.slice(0, TASK_TITLE_CHARS), status: taskIsStatus(req.status) ? req.status : "pending", ...(typeof req.assignee === "string" && req.assignee ? { assignee: req.assignee } : {}), ...(typeof req.kind === "string" && TASK_KINDS.has(req.kind) ? { kind: req.kind } : {}) };
       const result = taskResultText(req);
       if (result) entry.evidence = result;
       taskUpsert(map, entry, seq);
@@ -301,6 +329,49 @@ function taskFoldStreaming(map, row, req, seq) {
     }
   }
 }
+/** Client mirror of toolbox/task-features.ts featureRollup: a feature's
+ *  status follows its sub-tasks, so the panel is right even when the
+ *  parent's own tool row is stale. */
+function taskRollupStatus(kids) {
+  const live = kids.filter((k) => k.status !== "cancelled");
+  if (!kids.length) return null;
+  if (!live.length) return "cancelled";
+  const done = live.filter((k) => k.status === "done").length;
+  if (done === live.length) return "done";
+  if (live.some((k) => k.status === "active")) return "active";
+  if (live.some((k) => k.status === "blocked")) return "blocked";
+  return done > 0 ? "active" : "pending";
+}
+/** Final snapshot order. Plain boards: status-ordered (active, pending,
+ *  blocked, done, cancelled). With features: each feature is followed by its
+ *  sub-tasks in phase order (scope→complete), features status-ordered;
+ *  a cancelled feature cancels its open sub-tasks, and a feature's status is
+ *  rolled up from its sub-tasks. */
+function taskArrange(map) {
+  const all = [...map.values()];
+  const features = all.filter((t) => t.kind === "feature");
+  const byParent = new Map();
+  for (const t of all) if (t.parent && map.has(t.parent)) (byParent.get(t.parent) ?? byParent.set(t.parent, []).get(t.parent)).push(t);
+  for (const f of features) {
+    const kids = byParent.get(f.id) ?? [];
+    if (f.status === "cancelled") { for (const k of kids) if (k.status !== "done") k.status = "cancelled"; continue; }
+    const roll = taskRollupStatus(kids);
+    if (roll && !(roll === "cancelled" && f.status !== "cancelled")) f.status = roll;
+  }
+  const byStatus = (a, b) => TASK_STATUS_ORDER[a.status] - TASK_STATUS_ORDER[b.status] || a.seq - b.seq;
+  if (!features.length) return all.sort(byStatus).slice(0, TASK_CAP);
+  const kidIds = new Set();
+  const out = [];
+  const phase = (t) => TASK_PHASE_ORDER[t.kind] ?? 9;
+  const loose = all.filter((t) => t.kind !== "feature" && !(t.parent && map.get(t.parent)?.kind === "feature"));
+  for (const t of [...features, ...loose].sort(byStatus)) {
+    out.push(t);
+    if (t.kind === "feature") {
+      for (const k of (byParent.get(t.id) ?? []).sort((a, b) => phase(a) - phase(b) || a.seq - b.seq)) { out.push(k); kidIds.add(k.id); }
+    }
+  }
+  return out.slice(0, TASK_CAP_FEATURES);
+}
 /** The per-turn task snapshot: [{id, title, status, seq, evidence?}],
  *  status-ordered (active, pending, blocked, done), capped at 50.
  *  Base is the persisted snapshot when present — m._m.tasks (restored by
@@ -322,12 +393,17 @@ function deriveTaskSnapshot(m, i) {
       const seq = Number.isFinite(t.seq) ? Math.floor(t.seq) : nextSeq;
       const entry = { id: t.id, title: t.title.slice(0, TASK_TITLE_CHARS), status: t.status, seq, ...(typeof t.assignee === "string" && t.assignee ? { assignee: t.assignee.slice(0, 80) } : {}) };
       if (typeof t.evidence === "string" && t.evidence) entry.evidence = taskClipEvidence(t.evidence);
+      if (typeof t.kind === "string" && TASK_KINDS.has(t.kind)) entry.kind = t.kind;
+      if (typeof t.parent === "string" && t.parent) entry.parent = t.parent.slice(0, TASK_ID_CHARS);
+      if (Number.isFinite(t.manualAt)) entry.manualAt = Math.floor(t.manualAt);
       map.set(t.id, entry);
       nextSeq = Math.max(nextSeq, seq + 1);
     }
   }
   const rows = typeof toolRowsFor === "function" ? toolRowsFor(m, i) : [];
-  for (const row of (Array.isArray(rows) ? rows : []).slice(-500)) {
+  const rowList = (Array.isArray(rows) ? rows : []).slice(-500);
+  for (const [rowIdx, row] of rowList.entries()) {
+    taskFoldRow = rowIdx;
     const seq = nextSeq++;
     if (!row || row.ok === false) continue;
     const req = taskParseJson(row.request);
@@ -341,10 +417,10 @@ function deriveTaskSnapshot(m, i) {
     else if (name === "workflow_status") taskFoldWorkflowStatus(map, res, req, seq);
     else if (name.startsWith("durable_workflow_")) taskFoldDurable(map, res, req, seq);
   }
-  for (const t of map.values()) if (t.status !== "done" && taskUserCancelled().has(t.id)) t.status = "cancelled";
-  return [...map.values()]
-    .sort((a, b) => TASK_STATUS_ORDER[a.status] - TASK_STATUS_ORDER[b.status] || a.seq - b.seq)
-    .slice(0, TASK_CAP);
+  taskFoldRow = Infinity;
+  const cancelled = taskUserCancelled();
+  for (const t of map.values()) if (t.status !== "done" && cancelled.has(t.id)) t.status = "cancelled";
+  return taskArrange(map);
 }
 /** Resume-state override for an active task's mark: while the run is
  *  only resuming or parked, the panel must not claim "running". */
@@ -388,7 +464,7 @@ function taskRowHtml(task, resumeState) {
   // task also stops the run (see the click handler).
   const terminal = task.status === "done" || task.status === "cancelled";
   const cancel = `<button type="button" class="tl-task-cancel" data-task-cancel="${esc(task.id)}" data-task-cancel-status="${esc(task.status)}"${terminal ? " disabled" : ""} title="${terminal ? "Task already " + esc(task.status) : "Cancel task" + (task.status === "active" ? " and stop the run" : "")}" aria-label="Cancel task">✕</button>`;
-  return `<div class="${cls}" data-task-id="${esc(task.id)}" data-task-seq="${esc(task.seq)}" data-task-status="${esc(task.status)}"><span class="tl-task-status">${esc(taskStatusMark(task.status, resumeState))}</span><span class="tl-lbl">${esc(task.title)}</span>${owner}${cancel}${ev}</div>`;
+  return `<div class="${cls}" data-task-id="${esc(task.id)}" data-task-seq="${esc(task.seq)}" data-task-status="${esc(task.status)}"${task.kind ? ` data-task-kind="${esc(task.kind)}"` : ""}${task.parent ? ` data-task-parent="${esc(task.parent)}"` : ""}><span class="tl-task-status">${esc(taskStatusMark(task.status, resumeState))}</span><span class="tl-lbl">${esc(task.title)}</span>${owner}${cancel}${ev}</div>`;
 }
 /** Header-level cancel for running tasks: always visible in the task
  *  header / pinned bar whenever a task is active, even when the task
@@ -534,10 +610,12 @@ function syncTaskPin() {
   }
   const { open, incomplete } = taskPinState();
   const shown = incomplete ? tasks.filter((x) => x.status !== "done" && x.status !== "cancelled") : tasks;
-  const sig = JSON.stringify([open, incomplete, tasks.map((x) => [x.id, x.status, x.title, x.assignee ?? "", x.evidence ?? ""])]);
+  const boardUi = typeof taskBoardPinSig === "function" ? taskBoardPinSig() : "";
+  const sig = JSON.stringify([open, incomplete, boardUi, tasks.map((x) => [x.id, x.status, x.title, x.assignee ?? "", x.evidence ?? "", x.kind ?? "", x.parent ?? ""])]);
   if (sig === taskPinSig && bar.childElementCount) return;
   taskPinSig = sig;
-  if (!tasks.length) { bar.hidden = true; bar.replaceChildren(); return; }
+  if (!tasks.length && !(typeof taskBoardFormOpen === "function" && taskBoardFormOpen())) { bar.hidden = true; bar.replaceChildren(); return; }
+  if (typeof taskBoardPinHtml === "function") { bar.hidden = false; bar.innerHTML = taskBoardPinHtml(tasks, { open, incomplete }); taskBoardAfterPaint(bar); return; }
   const done = tasks.filter((x) => x.status === "done").length;
   const counts = taskCountsText(tasks);
   bar.hidden = false;

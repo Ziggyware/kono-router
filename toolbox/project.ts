@@ -54,7 +54,8 @@ async function loadFiles(s: S, all: Manifest[]): Promise<Map<string, string | nu
 const issue = (raw: unknown): RuntimeIssue | null => {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Json;
-  const message = truncate(String(r.message ?? r.text ?? ""), 600);
+  // Shader rows carry `file(line): msg` plus source context lines: keep them whole.
+  const message = truncate(String(r.message ?? r.text ?? ""), r.kind === "shader" ? 1200 : 600);
   if (!message) return null;
   const out: RuntimeIssue = { message };
   if (typeof r.path === "string" && r.path) out.path = r.path.slice(0, 300);
@@ -151,7 +152,7 @@ export async function workspaceBrief(caps: ToolCaps, opts: { maxFiles?: number }
     const state = r.sig === sig ? "current files" : "an older version of the files";
     if (r.errors.length) {
       lines.push(`Live preview of ${r.page} (${state}, ${age}s ago) reported ${r.errors.length} error${r.errors.length === 1 ? "" : "s"}:`);
-      for (const e of r.errors.slice(0, 6)) lines.push(`  - ${e.path ? `${e.path}${e.line ? `:${e.line}${e.col ? `:${e.col}` : ""}` : ""} ` : ""}${truncate(e.message, 200)}`);
+      for (const e of r.errors.slice(0, 6)) lines.push(`  - ${e.path ? `${e.path}${e.line ? `:${e.line}${e.col ? `:${e.col}` : ""}` : ""} ` : ""}${truncate(e.message, e.kind === "shader" ? 700 : 200)}`);
     } else {
       lines.push(`Live preview of ${r.page} (${state}, ${age}s ago) ran without errors.`);
     }

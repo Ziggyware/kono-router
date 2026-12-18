@@ -141,14 +141,14 @@ function wspLocate(d) {
 const wspLocText = (l) => l ? `${l.path}${l.line ? ":" + l.line + (l.col ? ":" + l.col : "") : ""}${l.shaderLine ? ` (shader line ${l.shaderLine})` : ""}` : ""; // proper filename first, shader line second
 function wspRecord(d, loc) {
   const run = wsp.run;
-  if (!run || d.static) return;
+  if (!run || d.static || d.noFix) return; // noFix: shown in the console, never reported as an app error
   const level = d.level === "error" || d.level === "warn" || d.level === "info" ? d.level : "log";
   const delta = Math.max(1, Math.min(100000, Number(d.count) || 1));
   const kind = d.kind || (wspIsShaderText(d.text, d.kind) ? "shader" : undefined);
   const shaderLine = d.shaderLine || wspShaderLineOf(d.text) || undefined;
   run.console ||= [];
   wspDedupePush(run.console, {
-    level, message: String(d.text || "").slice(0, 500),
+    level, message: String(d.text || "").slice(0, kind === "shader" ? 1200 : 500),
     ...(loc ? { path: loc.path, line: loc.line || undefined, col: loc.col || undefined } : {}),
     ...(kind ? { kind: String(kind).slice(0, 40) } : {}),
     ...(shaderLine ? { shaderLine } : {}), count: delta,
@@ -168,7 +168,7 @@ function wspRecord(d, loc) {
     return;
   }
   if (bag.size >= 40) { wspReportSoon(); return; }
-  bag.set(key, { message: String(d.text).slice(0, 600), ...(loc ? { path: loc.path, line: loc.line || undefined, col: loc.col || undefined } : {}), kind: kind || (d.level === "error" ? "console" : "warn"), ...(shaderLine ? { shaderLine } : {}), ...(d.stack ? { stack: String(d.stack).replace(/data:text\/javascript;base64,[\w+/=]+/g, "module").slice(0, 1200) } : {}), count: delta });
+  bag.set(key, { message: String(d.text).slice(0, kind === "shader" ? 1200 : 600), ...(loc ? { path: loc.path, line: loc.line || undefined, col: loc.col || undefined } : {}), kind: kind || (d.level === "error" ? "console" : "warn"), ...(shaderLine ? { shaderLine } : {}), ...(d.stack ? { stack: String(d.stack).replace(/data:text\/javascript;base64,[\w+/=]+/g, "module").slice(0, 1200) } : {}), count: delta });
   wspReportSoon();
 }
 // The run's outcome goes to the router once the app settles, stamped with the

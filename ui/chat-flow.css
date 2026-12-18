@@ -1,0 +1,466 @@
+/* Chat flow — the modern look for thinking and transmissions.
+ *
+ * Loaded just before polish.css (which must stay last). Every selector
+ * here carries three id weights (#thread#thread#thread), so it beats the
+ * app's flat-chrome !important rules regardless of source order. Owns how
+ * the live agent activity reads in the thread and above the composer:
+ *   - details.rs          thinking card (orb, shimmer label, fading window)
+ *   - .stream-rows        transmission cards (one per provider stream)
+ *   - .tl-mode-line       mode summary as a single quiet pill
+ *   - #cf-dock            one status dock above the composer
+ *                         (replaces the old transmitting / chain /
+ *                         context text lines and the #cli-drop panel)
+ *
+ * Everything derives from the active theme's --ui-* tokens, so every
+ * theme (dark, light, pastel) gets the same treatment in its own
+ * palette. Edges stay at 1px; motion honours prefers-reduced-motion.
+ * The DOM text of stream rows is a user-specified format
+ * ("head ... tail    name:(chars)") — this sheet only restyles it.
+ */
+
+html[data-ui-theme] {
+  --cf-accent: var(--ui-accent, #4cc38a);
+  --cf-text: var(--ui-text, #e3eaf4);
+  --cf-muted: var(--ui-muted, #93a4bb);
+  --cf-line: color-mix(in srgb, var(--ui-border, #22354f) 70%, transparent);
+  --cf-card: color-mix(in srgb, var(--ui-raised, #16233a) 62%, transparent);
+  --cf-card-hi: color-mix(in srgb, var(--cf-accent) 9%, var(--ui-raised, #16233a));
+  --cf-glow: color-mix(in srgb, var(--cf-accent) 55%, transparent);
+  --cf-bad: var(--bad, #e5484d);
+  --cf-ok: var(--ok, #35b57f);
+  --cf-radius: 14px;
+  --cf-mono: var(--th-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+}
+
+/* The app paints every classed element --ui-bg / --ui-text with
+   !important (cli.css blanket rule) and flattens #v-chat borders, radii
+   and shadows. These components opt back out: the :where() reset has
+   zero weight of its own, so the specific rules below still win. */
+html[data-ui-theme] #thread#thread#thread :where(details.rs, .stream-rows, .tl-mode-line) [class],
+html[data-ui-theme] #cf-dock#cf-dock#cf-dock :where(*) {
+  background-color: transparent !important;
+}
+
+/* Status orbs: a solid core plus an expanding ring (transform/opacity
+   only — the flat-chrome rules force box-shadow:none, so no glow). */
+html[data-ui-theme] #thread#thread#thread :is(.rorb, .sr-chev),
+html[data-ui-theme] #cf-dock#cf-dock#cf-dock .cf-orb { position: relative; }
+html[data-ui-theme] #thread#thread#thread details.rs.rs-live .rorb::after,
+html[data-ui-theme] #thread#thread#thread .sr-row:is([data-state="running"], [data-state="streaming"]) .sr-chev::after,
+html[data-ui-theme] #cf-dock#cf-dock#cf-dock .cf-orb::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50% !important;
+  background: var(--cf-accent) !important;
+  animation: cf-ring 1.6s ease-out infinite;
+}
+
+@keyframes cf-ring {
+  from { transform: scale(1); opacity: .55; }
+  to { transform: scale(2.8); opacity: 0; }
+}
+@keyframes cf-sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(260%); }
+}
+@keyframes cf-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -100% 0; }
+}
+@keyframes cf-rise {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ------------------------------------------------------------------
+   Noise that no longer renders: the per-message "NN ch" float, the
+   tool-row char chip, the duplicate raw thinking panel and the old
+   text status lines. (The JS that made them is gone; these guard
+   against stale cached bundles.)
+   ------------------------------------------------------------------ */
+html[data-ui-theme] :is(#thread .msg-meta, #thread .row-chip, #cli-drop, #cli-chain, #cli-transmission, #cli-context-line) {
+  display: none !important;
+}
+
+/* ------------------------------------------------------------------
+   Thinking card
+   ------------------------------------------------------------------ */
+html[data-ui-theme] #thread#thread#thread details.rs {
+  position: relative;
+  margin: 8px 0 !important;
+  width: 100% !important;
+  border: 1px solid var(--cf-line) !important;
+  border-radius: var(--cf-radius) !important;
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--cf-accent) 7%, transparent), transparent 55%),
+    var(--cf-card) !important;
+  box-shadow: 0 6px 24px -14px rgba(0, 0, 0, .55) !important;
+  overflow: hidden;
+  transition: border-color .25s ease, background-color .25s ease;
+  animation: cf-rise .22s ease-out;
+}
+html[data-ui-theme] #thread#thread#thread details.rs.rs-live {
+  border-color: color-mix(in srgb, var(--cf-accent) 42%, var(--cf-line)) !important;
+}
+/* A slow sweep along the top edge while the model is thinking. */
+html[data-ui-theme] #thread#thread#thread details.rs.rs-live::before {
+  content: "";
+  position: absolute; left: 0; top: 0; height: 2px; width: 38%;
+  background: linear-gradient(90deg, transparent, var(--cf-accent), transparent) !important;
+  animation: cf-sweep 2.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+html[data-ui-theme] #thread#thread#thread details.rs > summary {
+  display: flex !important; align-items: center; gap: 10px !important;
+  padding: 10px 14px !important; min-height: 0;
+  font: 500 12.5px/1.4 var(--th-font, system-ui, sans-serif) !important;
+  color: var(--cf-muted) !important;
+  cursor: pointer; user-select: none; list-style: none;
+}
+html[data-ui-theme] #thread#thread#thread details.rs > summary::before { display: none !important; }
+html[data-ui-theme] #thread#thread#thread details.rs > summary::after {
+  content: ""; flex: none; order: 99;
+  width: 7px; height: 7px; margin-left: auto;
+  border-right: 1px solid currentColor !important; border-bottom: 1px solid currentColor !important;
+  transform: rotate(45deg) translateY(-2px);
+  opacity: .6 !important; transition: transform .2s ease;
+}
+html[data-ui-theme] #thread#thread#thread details.rs[open] > summary::after { transform: rotate(-135deg) translate(-2px, -1px); }
+html[data-ui-theme] #thread#thread#thread details.rs > summary:hover { color: var(--cf-text) !important; }
+
+/* Orb: steady when finished, breathing while live. */
+html[data-ui-theme] #thread#thread#thread .rorb {
+  flex: none; width: 8px; height: 8px; border-radius: 50% !important;
+  background: color-mix(in srgb, var(--cf-muted) 70%, transparent) !important;
+}
+html[data-ui-theme] #thread#thread#thread details.rs.rs-live .rorb {
+  background: var(--cf-accent) !important;
+}
+
+html[data-ui-theme] #thread#thread#thread details.rs .rhd {
+  flex: none; font-weight: 600; letter-spacing: .01em;
+  color: var(--cf-text) !important;
+}
+html[data-ui-theme] #thread#thread#thread details.rs.rs-live .rhd {
+  background-color: transparent !important;
+  background-image: linear-gradient(100deg, var(--cf-text) 30%, var(--cf-accent) 50%, var(--cf-text) 70%) !important;
+  background-size: 250% 100% !important;
+  -webkit-background-clip: text !important; background-clip: text !important;
+  -webkit-text-fill-color: transparent;
+  animation: cf-shimmer 2.4s linear infinite;
+}
+html[data-ui-theme] #thread#thread#thread details.rs .char-count {
+  font: 400 11px var(--cf-mono); color: var(--cf-muted) !important;
+  -webkit-text-fill-color: currentColor;
+}
+html[data-ui-theme] #thread#thread#thread details.rs .char-unit { opacity: .75 !important; }
+
+/* Cue mix bar: slim rounded meter. */
+html[data-ui-theme] #thread#thread#thread details.rs .rstrip {
+  width: 64px !important; height: 4px !important; border-radius: 99px !important;
+  overflow: hidden; background: var(--cf-line) !important;
+}
+/* Live one-line preview of the latest sentence (collapsed state). */
+html[data-ui-theme] #thread#thread#thread details.rs .rtail {
+  flex: 1 1 0; min-width: 0;
+  color: var(--cf-muted) !important; font: 400 12px var(--cf-mono);
+  mask-image: linear-gradient(90deg, transparent 0, #000 18px);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px);
+  direction: rtl; text-align: left;
+}
+html[data-ui-theme] #thread#thread#thread details.rs .rs-time {
+  margin-left: 0; padding: 1px 8px; border-radius: 99px !important;
+  background: color-mix(in srgb, var(--cf-muted) 14%, transparent) !important;
+  font: 500 11px var(--cf-mono); color: var(--cf-muted) !important;
+}
+
+/* Legend: tiny, only once the thought is complete and the card open. */
+html[data-ui-theme] #thread#thread#thread details.rs .rleg {
+  display: none;
+  gap: 4px 12px !important; padding: 0 14px 6px !important;
+  font: 500 10px var(--cf-mono) !important; color: var(--cf-muted) !important;
+}
+html[data-ui-theme] #thread#thread#thread details.rs[open]:not(.rs-live) .rleg { display: flex; flex-wrap: wrap; }
+html[data-ui-theme] #thread#thread#thread details.rs .rleg i::before { border-radius: 50% !important; }
+
+/* Reasoning body: a soft window that fades at the edges while live. */
+html[data-ui-theme] #thread#thread#thread details.rs .rb {
+  margin: 0 14px 12px !important; padding: 2px 0 2px 12px !important;
+  border-left: 1px solid color-mix(in srgb, var(--cf-accent) 38%, var(--cf-line)) !important;
+  font: 400 13px/1.6 var(--th-font, system-ui, sans-serif) !important;
+  color: color-mix(in srgb, var(--cf-text) 82%, var(--cf-muted)) !important;
+  white-space: pre-wrap;
+}
+html[data-ui-theme] #thread#thread#thread details.rs.rs-live .rb {
+  mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 10px), transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 10px), transparent 100%);
+}
+html[data-ui-theme] #thread#thread#thread details.rs .rb pre,
+html[data-ui-theme] #thread#thread#thread details.rs .rb .code-block { border-radius: 10px !important; }
+
+/* ------------------------------------------------------------------
+   Transmission cards (provider streams)
+   ------------------------------------------------------------------ */
+html[data-ui-theme] #thread#thread#thread .stream-rows {
+  display: flex; flex-direction: column; gap: 6px;
+  margin: 8px 0 !important; padding: 0 !important;
+  background: none !important; border: 0 !important;
+}
+html[data-ui-theme] #thread#thread#thread .stream-rows[hidden] { display: none; }
+
+html[data-ui-theme] #thread#thread#thread .sr-row {
+  position: relative; overflow: hidden;
+  display: flex !important; align-items: center; flex-wrap: nowrap;
+  gap: 8px !important; margin: 0 !important; min-width: 0;
+  padding: 9px 14px !important;
+  border: 1px solid var(--cf-line) !important;
+  border-left: 1px solid var(--cf-line) !important;
+  border-radius: var(--cf-radius) !important;
+  background: var(--cf-card) !important;
+  font: 400 12px/1.4 var(--cf-mono) !important;
+  color: var(--cf-muted) !important;
+  opacity: 1 !important;
+  animation: cf-rise .22s ease-out;
+  transition: border-color .25s ease, background-color .25s ease, opacity .25s ease;
+}
+html[data-ui-theme] #thread#thread#thread .sr-row[data-state="running"],
+html[data-ui-theme] #thread#thread#thread .sr-row[data-state="streaming"] {
+  border-color: color-mix(in srgb, var(--cf-accent) 38%, var(--cf-line)) !important;
+  background: var(--cf-card-hi) !important;
+}
+html[data-ui-theme] #thread#thread#thread .sr-row[data-state="winner"],
+html[data-ui-theme] #thread#thread#thread .sr-row[data-state="complete"] {
+  border-color: color-mix(in srgb, var(--cf-ok) 40%, var(--cf-line)) !important;
+}
+html[data-ui-theme] #thread#thread#thread .sr-row.sr-dim { opacity: .62 !important; }
+
+/* Bottom progress sweep for streams that are still moving. */
+html[data-ui-theme] #thread#thread#thread .sr-row[data-state="running"]::after,
+html[data-ui-theme] #thread#thread#thread .sr-row[data-state="streaming"]::after {
+  content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: 34%;
+  background: linear-gradient(90deg, transparent, var(--cf-accent), transparent) !important;
+  animation: cf-sweep 1.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* The chevron glyph becomes a status orb. */
+html[data-ui-theme] #thread#thread#thread .sr-chev {
+  flex: none; display: inline-block; width: 8px; height: 8px; margin: 0 !important;
+  border-radius: 50% !important; font-size: 0 !important; line-height: 0;
+  background: var(--cf-muted) !important;
+}
+html[data-ui-theme] #thread#thread#thread .sr-row[data-state="running"] .sr-chev,
+html[data-ui-theme] #thread#thread#thread .sr-row[data-state="streaming"] .sr-chev {
+  background: var(--cf-accent) !important;
+}
+html[data-ui-theme] #thread#thread#thread .sr-row[data-state="winner"] .sr-chev,
+html[data-ui-theme] #thread#thread#thread .sr-row[data-state="complete"] .sr-chev { background: var(--cf-ok) !important; }
+html[data-ui-theme] #thread#thread#thread .sr-row[data-state="failed"] .sr-chev,
+html[data-ui-theme] #thread#thread#thread .sr-row[data-state="lost"] .sr-chev,
+html[data-ui-theme] #thread#thread#thread .sr-row[data-state="aborted"] .sr-chev { background: var(--cf-bad) !important; }
+
+/* Provider as a chip. */
+html[data-ui-theme] #thread#thread#thread .sr-provider {
+  flex: 0 1 auto; min-width: 0; max-width: 40%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding: 2px 9px; border-radius: 99px !important;
+  background: color-mix(in srgb, var(--cf-accent) 14%, transparent) !important;
+  color: var(--cf-text) !important;
+  font: 600 11.5px var(--th-font, system-ui, sans-serif);
+}
+/* The live snippet: first 8 ... latest 24. The tail is the hero. */
+html[data-ui-theme] #thread#thread#thread .sr-head {
+  flex: none; color: var(--cf-muted) !important; opacity: .8 !important;
+  white-space: nowrap; max-width: 12ch; overflow: hidden;
+}
+html[data-ui-theme] #thread#thread#thread .sr-sep { flex: none; color: var(--cf-muted) !important; opacity: .55 !important; white-space: nowrap; }
+html[data-ui-theme] #thread#thread#thread .sr-tail + .sr-sep { display: none; }
+html[data-ui-theme] #thread#thread#thread .sr-tail {
+  flex: 1 1 0; min-width: 0; color: var(--cf-text) !important;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* name:(count) rides right as a tabular tag. */
+html[data-ui-theme] #thread#thread#thread .sr-name {
+  flex: none; margin-left: auto; color: var(--cf-muted) !important;
+  padding: 1px 0 1px 8px; border-left: 1px solid var(--cf-line) !important;
+}
+html[data-ui-theme] #thread#thread#thread .sr-count {
+  flex: none; color: var(--cf-accent) !important; font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+html[data-ui-theme] #thread#thread#thread .sr-outcome { flex: none; white-space: nowrap; }
+html[data-ui-theme] #thread#thread#thread .sr-winner .sr-outcome { color: var(--cf-ok) !important; font-weight: 700; }
+html[data-ui-theme] #thread#thread#thread .sr-dim .sr-outcome { color: var(--cf-bad) !important; font-size: 11px; }
+html[data-ui-theme] #thread#thread#thread .sr-dim .sr-tail,
+html[data-ui-theme] #thread#thread#thread .sr-dim .sr-head { color: var(--cf-muted) !important; }
+
+/* Failure fold: a quiet pill, not a row. */
+html[data-ui-theme] #thread#thread#thread .sr-summary {
+  display: inline-flex !important; align-items: center; gap: 6px;
+  align-self: flex-start; width: fit-content; max-width: 100%;
+  margin: 0 !important; padding: 3px 11px !important;
+  border: 1px solid var(--cf-line) !important; border-radius: 99px !important;
+  background: transparent !important; color: var(--cf-muted) !important;
+  font: 500 11px/1.5 var(--th-font, system-ui, sans-serif) !important;
+  cursor: pointer; transition: background-color .2s ease, color .2s ease;
+}
+html[data-ui-theme] #thread#thread#thread .sr-summary:hover {
+  background: color-mix(in srgb, var(--cf-bad) 10%, transparent) !important;
+  color: var(--cf-text) !important;
+}
+
+@media (max-width: 700px) {
+  html[data-ui-theme] #thread#thread#thread .sr-row { flex-wrap: wrap; row-gap: 4px; }
+  html[data-ui-theme] #thread#thread#thread .sr-provider { max-width: 70%; }
+  html[data-ui-theme] #thread#thread#thread .sr-tail { flex-basis: 40%; }
+}
+
+/* ------------------------------------------------------------------
+   Mode line: one quiet pill
+   ------------------------------------------------------------------ */
+html[data-ui-theme] #thread#thread#thread .tl-mode-line {
+  display: inline-flex !important; align-items: center; width: fit-content; max-width: 100%;
+  margin: 4px 0 !important; padding: 3px 11px !important;
+  border: 1px solid var(--cf-line) !important; border-radius: 99px !important;
+  background: color-mix(in srgb, var(--cf-accent) 7%, transparent) !important;
+  color: var(--cf-muted) !important;
+  font: 500 11px/1.5 var(--th-font, system-ui, sans-serif) !important;
+}
+html[data-ui-theme] #thread#thread#thread .tl-mode-line .tl-chev { display: none; }
+
+/* ------------------------------------------------------------------
+   Status dock above the composer
+   ------------------------------------------------------------------ */
+html[data-ui-theme] #cf-dock#cf-dock#cf-dock {
+  display: flex; align-items: center; gap: 12px; flex-wrap: nowrap;
+  margin: 0 0 8px; padding: 6px 12px; min-height: 32px;
+  border: 1px solid var(--cf-line) !important; border-radius: 18px !important;
+  background: var(--cf-card) !important;
+  font: 500 12px/1.4 var(--th-font, system-ui, sans-serif);
+  color: var(--cf-muted) !important;
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  transition: border-color .25s ease, background-color .25s ease;
+}
+html[data-ui-theme] #cf-dock#cf-dock#cf-dock[data-state="live"] {
+  border-color: color-mix(in srgb, var(--cf-accent) 45%, var(--cf-line)) !important;
+  background: var(--cf-card-hi) !important;
+}
+html[data-ui-theme] #cf-dock#cf-dock#cf-dock[data-state="error"] {
+  border-color: color-mix(in srgb, var(--cf-bad) 45%, var(--cf-line)) !important;
+}
+html[data-ui-theme] #cf-dock#cf-dock#cf-dock .cf-live {
+  display: none; align-items: center; gap: 8px; min-width: 0; flex: 1 1 0;
+}
+html[data-ui-theme] #cf-dock#cf-dock#cf-dock[data-state="live"] .cf-live { display: flex; }
+html[data-ui-theme] #cf-dock#cf-dock#cf-dock .cf-orb {
+  flex: none; width: 8px; height: 8px; border-radius: 50% !important;
+  background: var(--cf-accent) !important;
+}
+html[data-ui-theme] #cf-dock#cf-dock#cf-dock .cf-stage {
+  flex: none; font-weight: 600;
+  background-color: transparent !important;
+  background-image: linear-gradient(100deg, var(--cf-text) 30%, var(--cf-accent) 50%, var(--cf-text) 70%) !important;
+  background-size: 250% 100% !important;
+  -webkit-background-clip: text !important; background-clip: text !important;
+  -webkit-text-fill-color: transparent;
+  animation: cf-shimmer 2.4s linear infinite;
+}
+html[data-ui-theme] #cf-dock#cf-dock#cf-dock .cf-detail {
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 400 11.5px var(--cf-mono); color: var(--cf-muted) !important;
+}
+html[data-ui-theme] #cf-dock#cf-dock#cf-dock .cf-detail b { font-weight: 600; color: var(--cf-text) !important; }
+html[data-ui-theme] #cf-dock#cf-dock#cf-dock .cf-err {
+  flex: none; padding: 1px 9px; border-radius: 99px !important;
+  background: color-mix(in srgb, var(--cf-bad) 14%, transparent) !important;
+  color: var(--cf-bad) !important; font-size: 11px; font-weight: 600;
+}
+html[data-ui-theme] #cf-dock#cf-dock#cf-dock .cf-err[hidden] { display: none; }
+
+/* Context meter, pushed right. Reads as a quiet gauge until it fills. */
+html[data-ui-theme] #cf-dock#cf-dock#cf-dock .cf-ctx {
+  display: flex; align-items: center; gap: 8px; flex: none; margin-left: auto;
+  font: 400 11px var(--cf-mono);
+}
+html[data-ui-theme] #cf-dock#cf-dock#cf-dock .cf-ctx-bar {
+  width: 84px; height: 4px; border-radius: 99px !important; overflow: hidden;
+  background: color-mix(in srgb, var(--cf-muted) 28%, transparent) !important;
+}
+html[data-ui-theme] #cf-dock#cf-dock#cf-dock .cf-ctx-bar i {
+  display: block; height: 100%; width: 0; border-radius: inherit !important;
+  background: linear-gradient(90deg, var(--cf-accent), color-mix(in srgb, var(--cf-accent) 60%, #4aa3ff)) !important;
+  transition: width .5s ease;
+}
+html[data-ui-theme] #cf-dock#cf-dock#cf-dock[data-ctx="warn"] .cf-ctx-bar i { background: var(--warn, #e09a2b) !important; }
+html[data-ui-theme] #cf-dock#cf-dock#cf-dock[data-ctx="full"] .cf-ctx-bar i { background: var(--cf-bad) !important; }
+
+@media (max-width: 700px) {
+  html[data-ui-theme] #cf-dock#cf-dock#cf-dock .cf-ctx-bar { width: 48px; }
+  html[data-ui-theme] #cf-dock#cf-dock#cf-dock .cf-detail { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-ui-theme] :is(#thread details.rs, #thread .sr-row, #thread .tl-call, #cf-dock, #cf-dock *, #thread .rorb, #thread .sr-chev),
+  html[data-ui-theme] :is(#thread details.rs, #thread .sr-row)::before,
+  html[data-ui-theme] :is(#thread details.rs, #thread .sr-row)::after {
+    animation: none !important; transition: none !important;
+  }
+  html[data-ui-theme] #thread#thread#thread details.rs.rs-live .rhd,
+  html[data-ui-theme] #cf-dock#cf-dock#cf-dock .cf-stage {
+    -webkit-text-fill-color: currentColor; background: none !important; color: var(--cf-text) !important;
+  }
+}
+
+/* Timeline card: no slab behind the mode pill / work blocks. */
+html[data-ui-theme] #thread#thread#thread .tl-card,
+html[data-ui-theme] #thread#thread#thread .tl-card > .tl-stack {
+  background-color: transparent !important;
+}
+
+/* Idle dock: no pill, just the quiet context gauge. */
+html[data-ui-theme] #cf-dock#cf-dock#cf-dock[data-state="idle"] {
+  border-color: transparent !important; background-color: transparent !important;
+  -webkit-backdrop-filter: none; backdrop-filter: none; min-height: 0; padding-top: 2px; padding-bottom: 2px;
+}
+
+/* ------------------------------------------------------------------
+   Tool calls: the work the agent did, as quiet cards
+   ------------------------------------------------------------------ */
+html[data-ui-theme] #thread#thread#thread .tl-toolcalls { margin: 8px 0; }
+html[data-ui-theme] #thread#thread#thread .tl-toolcalls-btn {
+  color: var(--cf-muted) !important;
+  font: 600 11px/1.5 var(--th-font, system-ui, sans-serif) !important;
+  letter-spacing: .06em; text-transform: uppercase;
+}
+html[data-ui-theme] #thread#thread#thread .tl-call {
+  position: relative; overflow: hidden;
+  margin: 6px 0 !important;
+  border: 1px solid var(--cf-line) !important;
+  border-radius: 12px !important;
+  background-color: var(--cf-card) !important;
+  animation: cf-rise .2s ease-out;
+}
+html[data-ui-theme] #thread#thread#thread .tl-call.tl-running {
+  border-color: color-mix(in srgb, var(--cf-accent) 40%, var(--cf-line)) !important;
+}
+html[data-ui-theme] #thread#thread#thread .tl-call.tl-running::after {
+  content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: 34%;
+  background: linear-gradient(90deg, transparent, var(--cf-accent), transparent) !important;
+  animation: cf-sweep 1.8s ease-in-out infinite; pointer-events: none;
+}
+html[data-ui-theme] #thread#thread#thread .tl-call-btn { padding: 7px 12px !important; }
+html[data-ui-theme] #thread#thread#thread .tl-call .tl-ok { color: var(--cf-ok) !important; }
+html[data-ui-theme] #thread#thread#thread .tl-call .tl-bad { color: var(--cf-bad) !important; }
+html[data-ui-theme] #thread#thread#thread .tl-call .tl-panel,
+html[data-ui-theme] #thread#thread#thread .tl-call .tl-diff {
+  margin: 6px 10px !important;
+  border-radius: 10px !important;
+  overflow: hidden;
+}
+
+/* Cue legend dots keep their meaning colors (the blanket text-color rule
+   would otherwise paint them all the same). */
+html[data-ui-theme] #thread#thread#thread details.rs .rleg .rk-plan { color: var(--blue, #3b82f6) !important; }
+html[data-ui-theme] #thread#thread#thread details.rs .rleg .rk-check { color: var(--vio, #a78bfa) !important; }
+html[data-ui-theme] #thread#thread#thread details.rs .rleg .rk-doubt { color: var(--warn, #e09a2b) !important; }
+html[data-ui-theme] #thread#thread#thread details.rs .rleg .rk-done { color: var(--ok, #35b57f) !important; }
+html[data-ui-theme] #thread#thread#thread details.rs .rleg .rk-q { color: var(--cf-muted) !important; }

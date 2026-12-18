@@ -184,6 +184,7 @@ function paint(el, m, i) {
     if (sig && el._konoPaintSig === sig) return;
   }
   const live = Boolean(k.live);  const meta = [];
+  el.classList.toggle("is-live", live);
   if (k.degraded) meta.push(`<span class="warn">all endpoints failed · status only · not added to chat history</span>`);
   else if (live && k.activity) meta.push(`<span class="live chat-activity" title="${esc(typeof chatActivityDetail === "function" ? chatActivityDetail(k.activity, performance.now()) : "")}">${esc(chatActivityText(k.activity, performance.now()))}</span>`);
   else if (live) meta.push(`<span class="live">working</span>`);
@@ -210,7 +211,8 @@ function paint(el, m, i) {
     const thinking = live && !m.content;
     // Count number and its "ch" unit are separate spans (unit muted,
     // number not); the duration rides at the END of the summary.
-    $("summary", rs).innerHTML = `<span class="rhd">${thinking ? "thinking" : "reasoning"} · <span class="char-count">${kfmt(m.reasoning_content.length)} <span class="char-unit">ch</span></span></span>${rsStrip(r.mix)}${thinking && !rs.open && r.last ? `<span class="rtail">${esc(r.last)}</span>` : ""}${k.rsMs ? `<span class="rs-time">${ms(k.rsMs)}</span>` : ""}`;
+    rs.classList.toggle("rs-live", thinking);
+    $("summary", rs).innerHTML = `<span class="rorb" aria-hidden="true"></span><span class="rhd">${thinking ? "thinking" : "reasoning"} · <span class="char-count">${kfmt(m.reasoning_content.length)} <span class="char-unit">ch</span></span></span>${rsStrip(r.mix)}${thinking && !rs.open && r.last ? `<span class="rtail">${esc(r.last)}</span>` : ""}${k.rsMs ? `<span class="rs-time">${ms(k.rsMs)}</span>` : ""}`;
     rb.scrollTop = keepRb; // thinking never scrolls itself to the bottom
   }
   const showNotice = Boolean(k.degraded && k.degradedNote && !textOf(m.content).trim());

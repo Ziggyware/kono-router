@@ -2,6 +2,7 @@ import { checkProject } from "../check.ts";
 import { allManifests, readAll, workspaceSig } from "../files.ts";
 import { latestReport, visualBlank } from "../project.ts";
 import { store } from "../store.ts";
+import { withTaskTransition, type BoardTask } from "../task-board.ts";
 import type { Json, ToolCaps } from "../types.ts";
 import { text } from "../util.ts";
 import { live, runnerAlive, runnerHeartbeatFresh, UI_TEST, UNIT_TEST, latestTests } from "./cases.ts";
@@ -36,6 +37,36 @@ export interface GateOptions {
  * tests, then — when a browser can run them — no passing test run against the
  * current files. The first unmet condition becomes the next instruction.
  */
+/** A project (not a lone scratch file) with no root README: two or more
+ *  source files, or a package manifest, and nothing named README at the root. */
+export function needsReadme(paths: string[]): boolean {
+  const norm = paths.map((p) => p.replace(/^\.?\//, ""));
+  if (norm.some((p) => /^readme(\.\w+)?$/i.test(p))) return false;
+  const source = norm.filter((p) => !/(^|\/)\.[^/]+/.test(p) && /\.(html|js|mjs|jsx|ts|tsx|py|rs|go|java|rb|cs)$/i.test(p));
+  const manifest = norm.some((p) => /^(package\.json|deno\.jsonc?|pyproject\.toml|Cargo\.toml|go\.mod|pom\.xml)$/.test(p));
+  return source.length >= 2 || (manifest && source.length >= 1);
+}
+
+/** How often the task gate repeats an unchanged question before parking the leftovers. */
+const GATE_TASK_ASKS = 2;
+const stallHash = (text: string): string => {
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+};
+/** Open tasks the agent never closed: blocked + a note, never left active forever. */
+async function parkStalledTasks(s: ReturnType<typeof store>, open: Array<{ id?: string }>): Promise<void> {
+  const at = Date.now();
+  for (const t of open) {
+    if (!t.id) continue;
+    const key = ["task", t.id];
+    const cur = await s.get<BoardTask>(key).catch(() => null);
+    if (!cur || (cur.status !== "pending" && cur.status !== "active" && cur.status !== "blocked")) continue;
+    const note = "Left open at the end of the run: the task gate asked twice with no progress. Resume it, or cancel it if it is no longer needed.";
+    await s.put(key, withTaskTransition({ ...cur, notes: note }, "blocked", at, undefined, note)).catch(() => {});
+  }
+}
+
 export async function buildGate(caps: ToolCaps, opts: GateOptions): Promise<GateVerdict> {
   const callStartAt = Date.now();
   const s = store(caps);
@@ -134,22 +165,34 @@ export async function buildGate(caps: ToolCaps, opts: GateOptions): Promise<Gate
     };
   }
   if (opts.tasks !== false) {
-    const board = (await s.list<{ title?: string; status?: string; assignee?: string; notes?: string; updated?: number; created?: number }>(["task"], { limit: 500 }))
+    const board = (await s.list<{ id?: string; title?: string; status?: string; assignee?: string; notes?: string; updated?: number; created?: number }>(["task"], { limit: 500 }))
       .map((r) => r.value).filter((t) => t && typeof t.title === "string");
     const since = opts.sinceAt ?? 0;
     const touched = board.filter((t) => Math.max(t.updated ?? 0, t.created ?? 0) >= since);
     const open = touched.filter((t) => t.status === "pending" || t.status === "active" || (t.status === "blocked" && !t.notes?.trim()));
     if (!touched.length || open.length) {
-      return {
-        done: false,
-        summary: { ...summary, tasks: { touched: touched.length, open: open.length } },
-        message: [
-          "[task gate] Workspace work must be tracked on the task board, and incomplete tasks block a done claim.",
-          ...(!touched.length ? ["No task was created or updated during this run. Call task {op:\"add\", assignee:\"lead\"} for each step (or assign existing tasks), mark active before starting, then advance them as you work."] : []),
-          ...(open.length ? [`Incomplete tasks (${open.length}):`, ...open.slice(0, 15).map((t) => `- [${t.status}] ${t.title}${t.assignee ? ` @${t.assignee}` : " (unassigned — assign an owner)"}`), "Finish each one and mark it done with verification evidence, or mark it blocked with notes naming the genuine blocker."] : []),
-          "Answer only when every task from this run is done (or blocked with a stated reason).",
-        ].join("\n"),
-      };
+      // Never hold a run hostage: the same unchanged question is asked at most
+      // GATE_TASK_ASKS times. After that the leftovers are parked as blocked
+      // (with a note, so the UI shows why) and the run is allowed to finish.
+      const stallKey = ["gate", "task-stall", stallHash(open.map((t) => `${t.id ?? t.title}:${t.status}`).sort().join("|") || "no-tasks")];
+      const asked = (await s.get<{ n: number }>(stallKey).catch(() => null))?.n ?? 0;
+      if (asked >= GATE_TASK_ASKS) {
+        await parkStalledTasks(s, open);
+      } else {
+        await s.put(stallKey, { n: asked + 1 }, 3_600_000).catch(() => {});
+        return {
+          done: false,
+          summary: { ...summary, tasks: { touched: touched.length, open: open.length, asked: asked + 1 } },
+          message: [
+            "[task gate] Workspace work must be tracked on the task board, and incomplete tasks block a done claim.",
+            ...(!touched.length ? ["No task was created or updated during this run. Call task {op:\"add\", kind:\"feature\", title:<feature>} for each feature (it creates scope/design/implement/test/complete sub-tasks) or assign existing tasks, mark active before starting, then advance them as you work."] : []),
+            ...(open.length ? [`Incomplete tasks (${open.length}):`, ...open.slice(0, 15).map((t) => `- [${t.status}] ${t.title}${t.assignee ? ` @${t.assignee}` : " (unassigned — assign an owner)"}`), "Finish each one and mark it done with verification evidence, or mark it blocked with notes naming the genuine blocker."] : []),
+            asked + 1 >= GATE_TASK_ASKS
+              ? "This is the last time this gate asks: tasks still open afterwards are parked as blocked and the run ends."
+              : "Answer only when every task from this run is done (or blocked with a stated reason).",
+          ].join("\n"),
+        };
+      }
     }
   }
   if ((opts.attempt ?? 0) === 0 && opts.sinceAt) {
@@ -175,6 +218,25 @@ export async function buildGate(caps: ToolCaps, opts: GateOptions): Promise<Gate
     : {};
   if (modern?.applicable && modern.findings.length) {
     return { done: false, summary: { ...summary, ...modernSummary }, message: modernGateMessage(modern) };
+  }
+  // README: every project ships one (features, configuration, build, run,
+  // tests). Asked once per content version so an agent that deliberately
+  // skips it is not looped; sub-agents exempt via opts.review=false and
+  // KONO_README_GATE=0 is the operator kill switch.
+  if (opts.review !== false && Deno.env.get("KONO_README_GATE") !== "0" && needsReadme(all.map((m) => m.path))) {
+    const readmeKey = ["app", "readme-asked", sig];
+    if (!(await s.get(readmeKey).catch(() => null))) {
+      await s.put(readmeKey, { at: Date.now() }, 86_400_000).catch(() => {});
+      return {
+        done: false,
+        summary: { ...summary, ...modernSummary, readme: "missing" },
+        message: [
+          "[readme gate] This project has no README.md.",
+          "Create README.md in the project root with fs_write: project name and one-paragraph summary, features, requirements, configuration (settings/env vars and defaults), install and build instructions, how to run it, how to run the tests, project structure, usage examples, troubleshooting and license.",
+          "Keep it accurate to the files that exist — do not describe features that were not built.",
+        ].join("\n"),
+      };
+    }
   }
   // Section-by-section review: the last sign-off step. The first time this
   // exact workspace content reaches a clean gate, send the agent back to walk

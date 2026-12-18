@@ -1,3 +1,96 @@
+## 2026-12-18 — Console diagnostics, raw WebGL2 guidance, hang guards
+
+- **Shader logs as `file(line): error: message` + source** (`ui/shader-log.js`,
+  `ui/sbx-diag.js`): the preview frame wraps `compileShader`/`linkProgram`
+  (WebGL1 and 2), reads the info log for errors *and* warnings even when the app
+  never does, and sends the log with the exact GLSL. The parent resolves the
+  workspace file (whole-file / template-literal match, else line-text match),
+  prints `shaders/lit.frag(123): error: 'x' : undeclared identifier` followed by
+  three lines ending on the offending one (`>` marks it), groups messages for the
+  same line, and adds a hint for the costly mistakes (`#version` not first,
+  `gl_FragColor`/`texture2D` in ES 3.00, implicit conversions). Warnings stay
+  warnings. An app's own `console.error(getShaderInfoLog())` is not shown twice.
+  ANGLE, NVIDIA and Mesa log formats parse. `ws_check` flags a leading newline
+  before `#version` and warns on three.js imports.
+- **More errors reach the console**: unhandled rejections read like the browser
+  (`Uncaught (in promise) InvalidStateError: …`); `fetch`/XHR failures and HTTP
+  >= 400 (`Failed to load resource: … 404 <url>`); failed module graphs re-request
+  their absolute imports to name the failing URL; WebGL context creation failure
+  and loss; the Canvas2D `getImageData`/`willReadFrequently` warning (reported at
+  the `getContext` call). The built-in visual probe no longer reads back from the
+  page's own canvas (it caused that warning). Router calls (`/v1/...`) that fail
+  at the network layer or return 5xx show in the console (`ui/net-watch.js`) but
+  never trigger auto-fix.
+- **View transitions**: `ui2-nav.js` no longer starts one in a hidden document and
+  handles `ready` / `updateCallbackDone` rejections.
+- **No three.js**: removed the three/react-three importmap advice; new
+  `WEBGL_PRACTICE` prompt (raw WebGL2, GLSL ES 3.00, handedness, column-major
+  math, depth range/direction, reversed-Z only with float depth + clip control,
+  linearizing depth, DPR/viewport, shader log checking).
+- **Hang guards**: workspace tool calls now have deadlines (they share one
+  serialized queue; a silent connection used to block it for 30 min, and a hung
+  runner poll left the runner busy forever); `wspBuild` is released after 120 s
+  with an error row; the turn-end probe wait is capped at 45 s; the task gate asks
+  about an unchanged open set at most twice, then parks leftovers as `blocked`
+  with a note so a run can finish.
+- Tests: `tests/shader_log_test.ts`, `tests/hang_guards_test.ts`.
+
+## 2026-12-18 — Granular task board: features with phase sub-tasks
+
+- **One task per feature, five sub-tasks each** (`toolbox/task-features.ts`,
+  `toolbox/task.ts`): `task add kind:"feature"` creates the feature plus chained
+  *scope → design → implement → test → complete* sub-tasks (`parent_id`, `kind`,
+  `traits` on `BoardTask`). `parent:<id>` adds a custom sub-task; `phases:[…]`
+  picks a subset. A feature's status is rolled up from its sub-tasks, cancelling
+  a feature cancels its open sub-tasks, and a cancelled phase never wedges the
+  chain. The client planner (`ui/chat-queue-tasks.js`) now turns "X with A, B and
+  C" into one feature per feature.
+- **Smarter completion**: evidence must be specific (placeholders like "done"
+  and echoes of the criterion are refused); implement evidence names files or
+  functions; test evidence shows a test run; a feature is done only when every
+  sub-task is done/cancelled. `update … evidence:"…"` records one piece of
+  evidence against every open criterion. Unfinished request rows are no longer
+  marked *done* when a turn ends (they become *blocked* with the reason).
+- **Calculations and graphics**: work that mentions calculations/graphics gets
+  `traits`; calculation tests must cite expected values/tolerance, graphics
+  design must cover screen size, DPI, projection, view transform and unit scale.
+  `ENGINEERING_STANDARDS` (tool preamble) and the Studio build phases ask for
+  tested calculations, DPI/projection-aware graphics math and unit-suffixed
+  names/comments (`_mm`, `_um`, `_m`, `_km`, `_nm`, `_px`).
+- **README**: prompts require `README.md` for every project, and the build gate
+  sends a project without one back once per content version
+  (`KONO_README_GATE=0` disables).
+- **Task UI** (`ui/task-board-ui.js`, `ui/task-board.css`): the pinned Tasks bar
+  is height-capped with a scrolling list, per-feature expand/collapse plus
+  expand/collapse all, colour + glyph status pills (○ ● ✗ ✓ ⊘), per-feature
+  progress, and manual create / edit / sub-task / cancel (server-judged, errors
+  shown inline).
+- Tests: `tests/task_features_test.ts`.
+
+## 2026-12-18 — Chat flow: modern thinking and transmission display
+
+- **Thinking card** (`details.rs`, `ui/chat-flow.css`): rounded card with a
+  breathing status orb, shimmering "thinking" label, a top-edge sweep while
+  live, a fading 6-line window for the streaming text, and the cue legend
+  only once the thought is finished. Reasoning/thinking is now one display —
+  the duplicate raw `#cli-drop` panel (RSVP / lanes / heat modes) is removed
+  (`ui/cli-drop.js` deleted).
+- **Transmission cards** (`.stream-rows`): each provider stream is a card —
+  status orb, provider chip, `head ... tail` live snippet, `name:(chars)` tag,
+  a sweep bar while bytes move; failed attempts fold into one quiet pill that
+  expands. The row text format (`head ... tail    name:(chars)`) is unchanged;
+  only the presentation moved.
+- **Status dock** (`ui/cli-meta.js`, `#cf-dock`): the `● transmitting · rows …`
+  line, the `chain:` breadcrumb and the context text line are replaced by one
+  pill above the composer: stage (Thinking / Writing / Running tools), lead
+  provider, chars, ch/s, elapsed, failover count, error count, and a context
+  gauge sized to the selected model's window. Idle = just the gauge.
+- Removed the stray per-message `NN ch` float and per-tool-row char chip that
+  were injected by polling.
+- Mode summary is a single pill; tool-call rows are rounded cards. All colors
+  derive from the active theme's `--ui-*` tokens (dark, light, pastel);
+  borders stay 1px; `prefers-reduced-motion` disables the animation.
+
 ## 2026-12-17 — Research-grade history compression and adaptive router thinking
 
 - **Chat-history compaction** (`engine/history-compress.ts`): token-budgeted

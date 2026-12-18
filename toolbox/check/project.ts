@@ -14,6 +14,17 @@ export interface CheckResult {
 }
 
 /** Check a whole project. `files` maps path → text (binary files map to null). */
+const THREE_IMPORT = /\b(?:from|import)\s*\(?\s*["'](?:three|@react-three\/[\w-]+)(?:\/[^"']*)?["']|https?:\/\/[^"'\s]*\/(?:three@|@react-three\/|three\.(?:module|min)\.js|three\/build)[^"'\s]*|["']three["']\s*:\s*["']/;
+/** three.js is not used in generated projects: it adds a CDN dependency that fails in the sandbox
+ *  (esm.sh 404s) and hides the handedness/depth conventions raw WebGL2 makes explicit. */
+export function threeCheck(path: string, content: string): Diagnostic[] {
+  const out: Diagnostic[] = [];
+  content.split("\n").forEach((text, i) => {
+    if (THREE_IMPORT.test(text)) out.push({ path, line: i + 1, col: 1, severity: "warning", source: "import", message: "three.js is not used here: write raw WebGL2 with GLSL ES 3.00 (own mat4 helpers, explicit handedness and depth convention) instead of importing three / @react-three/*" });
+  });
+  return out.slice(0, 3);
+}
+
 export async function checkProject(files: Map<string, string | null>, opts: { entry?: string; only?: (p: string) => boolean; semantic?: boolean } = {}): Promise<CheckResult> {
   const has = (p: string) => files.has(p);
   const paths = [...files.keys()];
@@ -103,6 +114,7 @@ export async function checkProject(files: Map<string, string | null>, opts: { en
       checked++;
       diags.push(...await syntaxCheck(path, content));
       diags.push(...embeddedShaderChecks(path, content));
+      diags.push(...threeCheck(path, content));
       checkImports(path, content, 0, 0);
     } else if (lower.endsWith(".json")) {
       checked++;
@@ -117,6 +129,7 @@ export async function checkProject(files: Map<string, string | null>, opts: { en
       }
     } else if (/\.html?$/.test(lower)) {
       checked++;
+      diags.push(...threeCheck(path, content));
       for (const r of htmlRefs(content)) {
         const v = r.value.trim();
         if (!v || isUrl(v) || v.startsWith("#") || /^(mailto|tel|javascript|data|blob):/i.test(v) || /\{\{|\$\{/.test(v)) continue;

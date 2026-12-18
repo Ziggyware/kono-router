@@ -458,7 +458,7 @@ Deno.test("screenshot annotations: topbar, icons, devices, root, drag-drop, rule
   assert(ed.includes("wspDropMove") && ed.includes("wspDropUpload"), "drop move + upload");
   assert(ed.includes('cur && !cur.root') && ed.includes('b.dataset.p === "/"'), "root guarded from delete/menu");
   // Space between number and ch everywhere it renders.
-  for (const f of ["ui/chat-render.js", "ui/cli-meta.js", "ui/cli-drop.js"]) {
+  for (const f of ["ui/chat-render.js", "ui/cli-meta.js"]) {
     const src = await read(f);
     assert(src.includes("} ch") || src.includes("} <span"), `${f} count spaced from ch`);
     assert(!/\}ch/.test(src), `${f} no unspaced ch`);

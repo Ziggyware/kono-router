@@ -447,7 +447,9 @@ async function complete(resumeRunId = null, csArg = null) {
   const autoCalls = (m.tool_calls ?? []).filter((t) => (t.function?.name ?? t.name) !== 'ask_user');
   if (!k.error && autoCalls.length && !(isActiveConv(cs) && answeredIds(i).size) && cs.autoToolTurns++ < 4) {
     if (typeof wsp === "object") wsp.holdFix = true;
-    try { await probePromise; await answerToolCalls(m, cs); }
+    // The probe is awaited so the tool results carry its findings, but a probe that
+    // never settles (stalled build, silent connection) must not hold the turn: 45s cap.
+    try { await Promise.race([Promise.resolve(probePromise).catch(() => null), new Promise((r) => setTimeout(r, globalThis.konoTiming?.('timing_turn_probe_cap') ?? 45000))]); await answerToolCalls(m, cs); }
     finally { if (typeof wsp === "object") { wsp.holdFix = false; if (!chatCtl) wspConBadge(); } }
   } else if (cs.queue.length) { await dispatchQueued(cs); }
 }
@@ -457,7 +459,7 @@ async function answerToolCalls(m, cs = activeConvState()) {
   try {
     const calls = (m.tool_calls ?? []).filter((t) => (t.function?.name ?? t.name) !== 'ask_user');
     if (!calls.length) return;
-    const d = await req("/v1/tools/execute", { method: "POST", admin: true, body: { calls }, session: cs.session });
+    const d = await req("/v1/tools/execute", { method: "POST", admin: true, timeoutMs: 300000, body: { calls }, session: cs.session }); // never wait 30 min on a silent connection
     if (epoch !== cs.generation) return;
     calls.forEach((t, j) => {
       const r = d.results?.[j] ?? {};
@@ -538,8 +540,17 @@ async function sendChat(opts = {}) {
   const plan = typeof requestTaskPlan === "function" ? requestTaskPlan(text) : [];
   cs.requestTasks = plan;
   const createdAt = Date.now();
+  // Provisional rows are granular like the board: one FEATURE per planned
+  // task plus its scope/design/implement/test/complete sub-tasks.
+  const phases = typeof FEATURE_PHASES !== "undefined" ? FEATURE_PHASES : [];
+  const provisional = [];
+  plan.forEach((task, i) => {
+    const fid = `stream:request:${createdAt}:${i}`;
+    provisional.push({ id: fid, title: task.title, status: i === 0 ? "active" : "pending", assignee: task.assignee, seq: provisional.length, ...(phases.length ? { kind: "feature" } : {}) });
+    phases.forEach((ph, j) => provisional.push({ id: `${fid}:${ph.kind}`, title: `${ph.label}: ${task.title}`, status: i === 0 && j === 0 ? "active" : "pending", assignee: task.assignee, seq: provisional.length, kind: ph.kind, parent: fid }));
+  });
   const userMsg = { role: "user", content, _m: { created: createdAt,
-    ...(plan.length ? { tasks: plan.map((task, i) => ({ id: `stream:request:${createdAt}:${i}`, title: task.title, status: i === 0 ? "active" : "pending", assignee: task.assignee, seq: i })) } : {}) } };
+    ...(provisional.length ? { tasks: provisional } : {}) } };
   cs.conv.messages.push(userMsg);
   saveConv(cs);
   renderThread(true);
@@ -550,7 +561,12 @@ async function sendChat(opts = {}) {
     const cancelled = typeof taskUserCancelled === "function" ? taskUserCancelled() : new Set();
     for (const task of userMsg._m.tasks) {
       if (cancelled.has(task.id) || cs.userStopped) task.status = "cancelled";
-      else if (task.status === "active" || task.status === "pending") task.status = "done";
+      // Never claim work finished that the board never recorded: a row
+      // still open when the turn ends is blocked with the reason, not done.
+      else if (task.status === "active" || task.status === "pending") {
+        task.status = "blocked";
+        task.evidence = "Turn ended before the agent recorded this task as complete on the board.";
+      }
     }
     saveConv(cs);
     if (typeof syncTaskPin === "function") { taskPinSig = ""; syncTaskPin(); }

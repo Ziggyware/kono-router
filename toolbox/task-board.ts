@@ -7,6 +7,7 @@
 import { store, type Store } from "./store.ts";
 import { sha256Hex, ulid } from "./util.ts";
 import type { ToolCaps } from "./types.ts";
+import type { TaskKind, TaskTrait } from "./task-features.ts";
 
 export type TaskStatus = "pending" | "active" | "blocked" | "done" | "cancelled";
 export interface TaskHistoryEntry {
@@ -30,6 +31,11 @@ export interface BoardTask {
   created: number;
   updated: number;
   due?: number;
+  /** Granular board: a phase task points at its feature; a feature has kind "feature". */
+  parent_id?: string;
+  kind?: TaskKind;
+  /** Inferred from the work text: raises the bar for completion evidence. */
+  traits?: TaskTrait[];
 }
 
 export const normalizeAssignee = (raw: unknown): string | undefined => {
@@ -160,6 +166,9 @@ export interface CreateBoardTaskInput {
   acceptance?: string[];
   verification?: Array<{ criterion: string; evidence: string }>;
   due?: number;
+  parent_id?: string;
+  kind?: TaskKind;
+  traits?: TaskTrait[];
   now?: number;
   /** Apply the requested status to a duplicate (assignment semantics);
    *  otherwise a duplicate only advances pending → active. */
@@ -192,6 +201,9 @@ export async function createBoardTask(
     created: now,
     updated: now,
     ...(input.due !== undefined ? { due: input.due } : {}),
+    ...(input.parent_id ? { parent_id: input.parent_id } : {}),
+    ...(input.kind ? { kind: input.kind } : {}),
+    ...(input.traits?.length ? { traits: [...new Set(input.traits)] } : {}),
   };
   const winnerId = await claimTaskIdentity(s, title, candidate.id);
   if (winnerId === candidate.id) {
