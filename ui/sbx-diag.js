@@ -34,7 +34,11 @@ function sbxDiag(send, post, api) {
     if (!log && !bad) return;
     var key = "sh|" + stage + "|" + hash(source) + "|" + hash(log);
     if (!once(key)) return;
-    logLines(log).forEach(function (l) { echoed[l] = 1; });
+    logLines(log).forEach(function (l) {
+      echoed[l] = 1;
+      var m = /^(?:ERROR|WARNING):\s*\d+:\d+:\s*(.*)$/i.exec(l);
+      if (m) echoed["msg|" + m[1].trim()] = 1; // an app that prints `name(line): error: msg` itself is the same finding
+    });
     post(bad ? "error" : "warn", String(log || stage + " shader failed to compile (no info log: context lost or out of memory)").slice(0, 8000), [], {
       kind: "shader", count: 1,
       shader: { stage: stage, api: apiName, label: label || "", source: String(source || "").slice(0, 60000), log: String(log || "").slice(0, 8000), failed: !!bad }
@@ -57,7 +61,11 @@ function sbxDiag(send, post, api) {
     var oSS = proto.shaderSource, oCS = proto.compileShader, oLP = proto.linkProgram, oAS = proto.attachShader, oGE = proto.getExtension;
     proto.shaderSource = function (sh, src) { try { srcOf.set(sh, String(src)); } catch (e) {} return oSS.apply(this, arguments); };
     proto.attachShader = function (p, sh) { try { var l = shaders.get(p) || []; l.push(sh); shaders.set(p, l); } catch (e) {} return oAS.apply(this, arguments); };
-    proto.getExtension = function (name) { try { if (name === "KHR_parallel_shader_compile") this.__sbxPar = true; } catch (e) {} return oGE.apply(this, arguments); };
+    proto.getExtension = function (name) {
+      var ext = oGE.apply(this, arguments);
+      try { if (name === "KHR_parallel_shader_compile" && ext) this.__sbxPar = true; } catch (e) {} // only when the driver really has it
+      return ext;
+    };
     // With KHR_parallel_shader_compile the app polls COMPLETION_STATUS_KHR; reading
     // the log early would force a synchronous compile, so wait for completion.
     function whenDone(gl, obj, isProgram, fn) {
@@ -65,7 +73,8 @@ function sbxDiag(send, post, api) {
       var tries = 0;
       (function poll() {
         var done = true;
-        try { done = gl.isContextLost() || !!(isProgram ? gl.getProgramParameter(obj, 37297) : gl.getShaderParameter(obj, 37297)); } catch (e) {}
+        try { var v = isProgram ? gl.getProgramParameter(obj, 37297) : gl.getShaderParameter(obj, 37297);
+        done = gl.isContextLost() || v === null || v === true; } catch (e) {} // null: not supported after all
         if (done || ++tries > 200) fn(); else setTimeout(poll, 25);
       })();
     }
@@ -214,7 +223,9 @@ function sbxDiag(send, post, api) {
   // drop the raw copy so one problem is one console row.
   api.echo = function (level, text) {
     var lines = logLines(text);
-    return lines.length > 0 && lines.every(function (l) { return echoed[l]; });
+    if (lines.length > 0 && lines.every(function (l) { return echoed[l]; })) return true;
+    var own = String(text).split("\n")[0], m = /\(\d+\):\s*(?:error|warning):\s*(.+)$/i.exec(own);
+    return !!(m && echoed["msg|" + m[1].trim()]);
   };
 }
 const SBX_DIAG_SRC = "var __sbxApi = {};\n(" + sbxDiag.toString() + ")(send, post, __sbxApi);";

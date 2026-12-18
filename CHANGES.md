@@ -1,3 +1,20 @@
+## 2026-12-18 — Parallel shader compile and WebGL2 performance defaults
+
+- **Reference starter** (`ui/studio-webgl-starter.js`, studio template "Raw WebGL2
+  (no libraries)"): GLSL ES 3.00, all shaders created/compiled/linked before any
+  status is read, `KHR_parallel_shader_compile` polling (bounded), instanced cubes,
+  std140 camera UBO, VAO, DPR-capped resize with `ResizeObserver` + resolution query,
+  context-loss recovery, shader logs printed as `name(line): error: msg` with context,
+  and a hand-computed projection self-test. Verified in Chromium (renders, no console
+  errors; shader typo reports `cubes.vert(18)`).
+- **Prompt** (`WEBGL_PRACTICE`): new performance section (parallel compile,
+  instancing/UBO/VAO, no per-frame allocation, immutable textures, compressed and
+  float formats behind feature detection, frame pacing, robustness).
+- **Fix in the frame diagnostics**: the parallel-compile flag was set whenever an app
+  *asked* for the extension, even when the driver lacked it, delaying shader reports by
+  ~5 s; it now requires the extension, and a null completion status counts as done.
+  An app's own `name(line): error: msg` print of a log we already reported is dropped.
+
 ## 2026-12-18 — Console diagnostics, raw WebGL2 guidance, hang guards
 
 - **Shader logs as `file(line): error: message` + source** (`ui/shader-log.js`,

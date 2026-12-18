@@ -143,3 +143,35 @@ Deno.test("prompts: no three.js, WebGL2 knowledge covers handedness, depth range
   const p = toolPreamble(["fs_patch", "fs_read"]);
   assert(p.includes("WEBGL / 3D PRACTICE") && !/esm\.sh\/three/.test(p) && !/React\/Three/.test(p), "preamble carries the practice, no three importmap advice");
 });
+
+Deno.test("starter: raw WebGL2 template compiles every shader before reading any result, projection self-test passes", async () => {
+  const file = await read("ui/studio-webgl-starter.js");
+  const html = new Function(`${file}; return WEBGL2_STARTER;`)() as string;
+  assert(!/three|babylon/i.test(html.replace(/never three/gi, "")), "no 3D library");
+  assert(html.includes('"#version 300 es"') && html.includes("layout(std140) uniform Camera"), "ES 3.00 + UBO");
+  assert(html.includes("KHR_parallel_shader_compile") && html.includes("COMPLETION_STATUS_KHR") && html.includes("drawElementsInstanced"), "parallel compile + instancing");
+  // Order inside buildPrograms: every compileShader/linkProgram precedes the first status query.
+  const build = html.slice(html.indexOf("async function buildPrograms"), html.indexOf("// ---- geometry"));
+  assert(build.lastIndexOf("gl.linkProgram") < build.indexOf("gl.getShaderParameter") && build.lastIndexOf("gl.compileShader") < build.indexOf("COMPLETION_STATUS_KHR"), "results are read after all compiles are issued");
+  assert(/performance\.now\(\) - t0 < 15000/.test(build), "completion polling is bounded");
+  // Run the script with stubs: WebGL2 unavailable -> message, but the maths self-test must pass.
+  const script = html.slice(html.indexOf("<script>") + 8, html.lastIndexOf("</script>"));
+  const errors: unknown[] = [], msg = { textContent: "" };
+  const canvas = { getContext: () => null, addEventListener() {}, clientWidth: 100, clientHeight: 100 };
+  const fakeDoc = { getElementById: (id: string) => (id === "gl" ? canvas : msg) };
+  new Function("document", "console", "ResizeObserver", "matchMedia", "devicePixelRatio", "requestAnimationFrame", "performance", script)(
+    fakeDoc, { error: (...a: unknown[]) => errors.push(a), warn() {} }, class { observe() {} }, () => ({ addEventListener() {} }), 1, () => 0, performance,
+  );
+  await new Promise((r) => setTimeout(r, 0));
+  assert(errors.length === 0, "self-test failed: " + JSON.stringify(errors));
+  assert(/WebGL2 is not available/.test(msg.textContent), msg.textContent);
+  assert((await read("ui/studio.js")).includes('id: "webgl2-raw"') && (await read("index.html")).indexOf("studio-webgl-starter.js") < (await read("index.html")).indexOf("/ui/studio.js"), "template registered, script loads first");
+  assert(/PERFORMANCE/.test(WEBGL_PRACTICE) && /COMPLETION_STATUS_KHR/.test(WEBGL_PRACTICE) && /texStorage2D/.test(WEBGL_PRACTICE) && /webglcontextrestored/.test(WEBGL_PRACTICE), "prompt covers parallel compile and the other optimizations");
+});
+
+Deno.test("frame diagnostics: the parallel-compile flag only follows a real extension, and apps' own file(line) logs are not repeated", async () => {
+  const d = await read("ui/sbx-diag.js");
+  assert(/name === "KHR_parallel_shader_compile" && ext\)/.test(d), "flag set only when the extension exists");
+  assert(/v === null \|\| v === true/.test(d), "null completion status counts as done");
+  assert(d.includes('"msg|"'), "echo matches name(line): error: msg printed by the app");
+});
