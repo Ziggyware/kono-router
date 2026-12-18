@@ -44,6 +44,40 @@ function requestTaskTitle(fragment) {
   if (s.length > 100) s = s.slice(0, 99).replace(/\s+\S*$/, "") + "…";
   return s ? s[0].toUpperCase() + s.slice(1) : "";
 }
+// Each planned task is a FEATURE: the board turns it into one feature task
+// plus scope / design / implement / test / complete sub-tasks (the same five
+// phases as toolbox/task-features.ts PHASE_KINDS — keep them aligned).
+const FEATURE_PHASES = [
+  { kind: "scope", label: "Scope" },
+  { kind: "design", label: "Design" },
+  { kind: "implement", label: "Implement" },
+  { kind: "test", label: "Test" },
+  { kind: "complete", label: "Complete" },
+];
+const GENERIC_TASK_ACCEPTANCE = /^(?:completed and verified|checked and reported)\b/i;
+/** "Build a starfield with zoom controls, a settings panel and a legend" →
+ *  ["Build a starfield", "Zoom controls", "Settings panel", "Legend"]: a
+ *  request that enumerates features gets one feature task per feature.
+ *  null when the fragment is not an enumeration. */
+function requestFeatureItems(fragment) {
+  const m = /^(.{8,}?)\s+(?:with|including|featuring|plus|that (?:has|have|supports?|includes?)|which (?:has|have|supports?|includes?))\s+(.{6,})$/i.exec(String(fragment ?? "").trim());
+  if (!m) return null;
+  const tail = m[2].replace(/[.。]+$/, "");
+  let items = tail.split(/\s*,\s*(?:(?:and|or)\s+)?|\s*;\s*|\s+&\s+/i).map((x) => x.trim()).filter(Boolean);
+  if (items.length >= 2) {
+    // "X, Y and Z": the serial "and" joins the last two items.
+    const last = items[items.length - 1].split(/\s+and\s+/i).map((x) => x.trim()).filter(Boolean);
+    if (last.length === 2) items.splice(items.length - 1, 1, ...last);
+  }
+  if (items.length === 1) {
+    const two = tail.split(/\s+and\s+/i).map((x) => x.trim()).filter(Boolean);
+    if (two.length === 2 && two.every((x) => x.split(/\s+/).length >= 2)) items = two;
+  }
+  items = items.map((x) => x.replace(/^(?:and|or)\s+/i, "").replace(/^(?:an?|the|some)\s+/i, ""));
+  const words = (x) => x.split(/\s+/).length;
+  if (items.length < 2 || items.length > 6 || items.some((x) => x.length < 3 || words(x) > 8)) return null;
+  return { head: m[1].trim(), items };
+}
 function requestTaskPlan(text) {
   const raw = String(text ?? "").replace(/```[\s\S]*?```/g, " ").trim();
   if (!raw || raw.length < 3) return [];
@@ -124,18 +158,22 @@ function requestTaskPlan(text) {
   const seen = new Set();
   const plan = [];
   for (const f of use) {
-    const title = requestTaskTitle(f);
-    if (!title || seen.has(title.toLowerCase())) continue;
-    seen.add(title.toLowerCase());
-    const assignee = requestTaskAssignee(title);
-    plan.push({
-      title, assignee, priority,
-      acceptance: [assignee === "tester" || assignee === "reviewer"
-        ? "Checked and reported with evidence"
-        : "Completed and verified (tests/checks pass or evidence noted)"],
-    });
+    const split = requestFeatureItems(f);
+    const titles = split ? [split.head, ...split.items] : [f];
+    for (const t of titles) {
+      const title = requestTaskTitle(t);
+      if (!title || seen.has(title.toLowerCase())) continue;
+      seen.add(title.toLowerCase());
+      const assignee = requestTaskAssignee(title);
+      plan.push({
+        title, assignee, priority,
+        acceptance: [assignee === "tester" || assignee === "reviewer"
+          ? "Checked and reported with evidence"
+          : "Completed and verified (tests/checks pass or evidence noted)"],
+      });
+    }
   }
-  return plan.slice(0, 6);
+  return plan.slice(0, 8);
 }
 function queuedTaskCalls(item) {
   const plan = item.taskPlan ??= requestTaskPlan(item.text);
@@ -148,8 +186,12 @@ function queuedTaskCalls(item) {
       status: "pending",
       assignee: task.assignee,
       ...(task.priority ? { priority: task.priority } : {}),
-      acceptance: task.acceptance,
-      split_parts: false, // already one task per part; notes carry the full request
+      // One FEATURE per planned task: the board adds the five phase
+      // sub-tasks. Only real (non-boilerplate) criteria ride along; they
+      // are verified at the feature's "complete" phase.
+      kind: "feature",
+      ...((task.acceptance ?? []).filter((c) => !GENERIC_TASK_ACCEPTANCE.test(c)).length
+        ? { acceptance: task.acceptance.filter((c) => !GENERIC_TASK_ACCEPTANCE.test(c)) } : {}),
       notes: `Queued while the previous reply was still running; part ${i + 1} of ${plan.length} for this request — do in order.\n\n${String(item.text ?? "").slice(0, 3500)}`,
     },
     _item: item, _idx: i,

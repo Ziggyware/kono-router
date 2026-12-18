@@ -6,6 +6,7 @@
 import { store } from "./store.ts";
 import { truncate, ulid } from "./util.ts";
 import type { Json, ToolSpec } from "./types.ts";
+import { childrenOf, completionBlockers as featureBlockers, descendantIds, detectTraits, featurePhasePlan, featureRollup, isPhaseKind, isTaskKind, TASK_KINDS, type PhaseKind, type TaskKind } from "./task-features.ts";
 import { createBoardTask, findOpenDuplicate, normalizeAssignee, splitTaskParts, taskDedupeKey, withTaskTransition, type BoardTask } from "./task-board.ts";
 
 type Status = "pending" | "active" | "blocked" | "done" | "cancelled";
@@ -30,7 +31,7 @@ export const taskTools: ToolSpec[] = [
     timeoutMs: 120_000,
     aliases: ["todo", "plan", "task_board", "checklist"],
     description:
-      "A durable task board for multi-step work. add creates a task — a multi-part task (enumerated part lines and/or acceptance: lines in title/notes) is split into one task per part, each with its own acceptance criterion, returned as parts[]; if an open task with the same title already exists it merges into and returns that task with duplicate:true instead of creating a second one, assign names its owner and activates it, update moves it between pending/active/blocked/done/cancelled or edits it, cancel marks a task cancelled by the user (terminal; do not work on it), list returns the board with the next action first, clear removes finished tasks. Use it to externalise a plan before a long tool-using run and to report progress precisely.",
+      "A durable task board for multi-step work. add creates a task — a multi-part task (enumerated part lines and/or acceptance: lines in title/notes) is split into one task per part, each with its own acceptance criterion, returned as parts[]; if an open task with the same title already exists it merges into and returns that task with duplicate:true instead of creating a second one, assign names its owner and activates it, update moves it between pending/active/blocked/done/cancelled or edits it, cancel marks a task cancelled by the user (terminal; do not work on it), list returns the board with the next action first, clear removes finished tasks. GRANULAR BOARD: add with kind=\"feature\" creates one feature task plus five chained sub-tasks (scope, design, implement, test, complete), each with its own acceptance criterion; pass parent=<feature id> (and optionally kind=<phase>) to add a custom sub-task. A feature rolls up from its sub-tasks and can only be done when every sub-task is done or cancelled; cancelling a feature cancels its open sub-tasks. Completion is judged, not declared: evidence must be specific (a placeholder like \"done\" is rejected), test sub-tasks need a test-run result, implement sub-tasks must name files/functions, and calculation or graphics work needs expected-value tests and stated units. update accepts evidence=\"...\" to record one piece of evidence against every unverified criterion. Use it to externalise a plan before a long tool-using run and to report progress precisely.",
     parameters: {
       type: "object",
       properties: {
@@ -83,6 +84,10 @@ export const taskTools: ToolSpec[] = [
             "Evidence for each acceptance criterion (for example, a passing test name or artifact path); this is recorded agent/user-supplied evidence, not independently executed by the board.",
         },
         due: { type: "string", description: "ISO-8601 due date." },
+        kind: { type: "string", enum: [...TASK_KINDS], description: "feature = a parent task that gets five phase sub-tasks on add; scope|design|implement|test|complete = a phase sub-task." },
+        parent: { type: "string", description: "Parent feature id (or unique prefix): add this task as a sub-task of that feature." },
+        phases: { type: "array", maxItems: 5, items: { type: "string", enum: ["scope", "design", "implement", "test", "complete"] }, description: "With kind=feature: which phase sub-tasks to create (default all five)." },
+        evidence: { type: "string", maxLength: 500, description: "With status=done: evidence recorded against every acceptance criterion that has none yet (test result, file path, observed value)." },
         split_parts: { type: "boolean", default: true, description: "Split a multi-part add (enumerated parts/acceptance lines) into one task per part. Set false only for a genuinely single task whose notes merely list detail." },
         include_done: { type: "boolean", default: false },
         timeout_ms: { type: "integer", minimum: 1000, maximum: 900000, default: 120000, description: "Execution deadline for this call (default 120000)." },
@@ -202,9 +207,11 @@ export const taskTools: ToolSpec[] = [
         return due;
       };
       const dependencyBlockers = (candidate: Task, list: Task[]): string[] =>
-        (candidate.depends_on ?? []).filter((id) =>
-          find(list, id)?.status !== "done"
-        );
+        (candidate.depends_on ?? []).filter((id) => {
+          const dep = find(list, id);
+          // A cancelled sibling phase (skipped scope, say) must not wedge the chain.
+          return dep?.status !== "done" && !(dep?.status === "cancelled" && !!candidate.parent_id && dep.parent_id === candidate.parent_id);
+        });
       const ensureAcyclic = (candidate: Task, list: Task[]) => {
         const graph = new Map(
           list.map((t) => [t.id, t.id === candidate.id ? candidate : t]),
@@ -225,26 +232,111 @@ export const taskTools: ToolSpec[] = [
         };
         visit(candidate.id);
       };
-      const completionBlockers = (candidate: Task, list: Task[]): string[] => {
-        const blockers = dependencyBlockers(candidate, list);
-        const acceptance = candidate.acceptance ?? [];
-        const evidence = new Map(
-          (candidate.verification ?? []).map((
-            v,
-          ) => [v.criterion, v.evidence.trim()]),
-        );
-        for (const criterion of acceptance) {
-          if (!evidence.get(criterion)) {
-            blockers.push(`acceptance evidence missing: ${criterion}`);
-          }
-        }
-        return blockers;
+      // Completion is judged by toolbox/task-features.ts: dependencies,
+      // evidence quality, kind-specific proof and the feature rollup.
+      const completionBlockers = (candidate: Task, list: Task[]): string[] =>
+        featureBlockers({ task: candidate, list });
+      const parseKind = (raw: unknown): TaskKind | undefined => {
+        if (raw === undefined || raw === "") return undefined;
+        if (isTaskKind(raw)) return raw;
+        throw new Error(`kind must be ${TASK_KINDS.join("|")}, got ${JSON.stringify(raw)}`);
+      };
+      /** Re-derive a feature's status from its sub-tasks (never resurrects
+       *  a cancelled feature unless a sub-task is live again). */
+      const syncParent = async (parentId: string | undefined): Promise<Task | undefined> => {
+        if (!parentId) return undefined;
+        const fresh = await load();
+        const parent = fresh.find((t) => t.id === parentId);
+        if (!parent) return undefined;
+        const kids = fresh.filter((t) => t.parent_id === parentId);
+        if (!kids.length) return parent;
+        const roll = featureRollup(kids);
+        if (roll.status === parent.status) return parent;
+        if (parent.status === "cancelled" && roll.status !== "active") return parent;
+        const t = withTaskTransition({ ...parent }, roll.status, ctx.now, parent.assignee, `rollup: ${roll.done}/${roll.total - roll.cancelled} sub-tasks done`);
+        await s.put(["task", parent.id], t);
+        return t;
       };
 
       if (op === "add") {
         const list = await load();
         const title = normalizeTitle(args.title);
         const addStatus = args.status !== undefined ? parseStatus(args.status) : "pending";
+        const addKind = parseKind(args.kind);
+        if (addKind === "feature") {
+          // One feature task + chained phase sub-tasks.
+          const phases = Array.isArray(args.phases) ? args.phases.filter(isPhaseKind) as PhaseKind[] : undefined;
+          const notes = String(args.notes ?? "");
+          const acceptanceIn = args.acceptance !== undefined ? normalizeAcceptance(args.acceptance) : [];
+          const traits = detectTraits(title, notes, acceptanceIn);
+          const plan = featurePhasePlan(title, { phases, traits, extraAcceptance: acceptanceIn });
+          if (list.length + plan.length + 1 > 500) throw new Error("task board is full (500 tasks); clear finished tasks before adding more");
+          const priority = parsePriority(args.priority ?? 0);
+          const due = args.due !== undefined ? parseDue(args.due) : undefined;
+          const { task: parent, duplicate } = await createBoardTask(s, {
+            title,
+            status: addStatus === "done" || addStatus === "cancelled" ? "pending" : addStatus,
+            priority,
+            notes,
+            assignee: normalizeAssignee(args.assignee) ?? "lead",
+            kind: "feature",
+            traits,
+            due,
+            now: ctx.now,
+          });
+          const children: Task[] = [];
+          let prev: string | undefined;
+          for (const [i, ph] of plan.entries()) {
+            const { task: child } = await createBoardTask(s, {
+              title: ph.title,
+              status: i === 0 && addStatus === "active" ? "active" : "pending",
+              priority,
+              notes: ph.notes,
+              assignee: ph.assignee,
+              acceptance: ph.acceptance,
+              depends_on: prev ? [prev] : undefined,
+              parent_id: parent.id,
+              kind: ph.kind,
+              traits,
+              now: ctx.now,
+              historyNote: `${ph.kind} phase of feature`,
+            });
+            children.push(child);
+            prev = child.id;
+          }
+          const synced = (await syncParent(parent.id)) ?? parent;
+          return {
+            op,
+            feature: true,
+            added: synced,
+            children,
+            ...(duplicate ? { duplicate: true, existing_id: parent.id } : {}),
+            next: children.find((c) => c.status !== "done" && c.status !== "cancelled")?.title ?? synced.title,
+            ...(traits.length ? { traits } : {}),
+          };
+        }
+        const parentRef = args.parent !== undefined && String(args.parent).trim() ? find(list, String(args.parent)) : undefined;
+        if (args.parent !== undefined && String(args.parent).trim() && !parentRef) throw new Error(`parent does not match a task: ${args.parent}`);
+        if (parentRef && parentRef.kind !== "feature") throw new Error(`parent ${parentRef.id} is not a feature task`);
+        if (parentRef) {
+          // Custom sub-task of a feature: single task, inherits the traits.
+          if (list.length >= 500) throw new Error("task board is full (500 tasks); clear finished tasks before adding more");
+          const { task: child, duplicate } = await createBoardTask(s, {
+            title,
+            status: addStatus === "done" || addStatus === "cancelled" ? "pending" : addStatus,
+            priority: parsePriority(args.priority ?? parentRef.priority ?? 0),
+            notes: String(args.notes ?? ""),
+            assignee: normalizeAssignee(args.assignee),
+            depends_on: args.depends_on !== undefined ? canonicalDeps(args.depends_on, list) : undefined,
+            acceptance: args.acceptance !== undefined ? normalizeAcceptance(args.acceptance) : undefined,
+            parent_id: parentRef.id,
+            kind: addKind,
+            traits: parentRef.traits,
+            now: ctx.now,
+          });
+          const synced = await syncParent(parentRef.id);
+          return { op, added: child, parent: synced, ...(duplicate ? { duplicate: true, existing_id: child.id } : {}) , next: child.title };
+        }
         // Multi-part task: one board task per part, each with its own
         // acceptance criterion, instead of one mega-task. Terminal
         // adds and adds carrying verification evidence stay single so
@@ -369,6 +461,14 @@ export const taskTools: ToolSpec[] = [
           ...(args.due !== undefined ? { due: parseDue(args.due) } : {}),
           updated: ctx.now,
         };
+        // evidence="..." is shorthand: one piece of evidence recorded
+        // against every criterion that has none yet.
+        if (args.evidence !== undefined && next.status === "done") {
+          const text = String(args.evidence).trim().slice(0, 500);
+          const have = new Set((next.verification ?? []).filter((v) => v.evidence.trim()).map((v) => v.criterion));
+          const add = (next.acceptance ?? []).filter((c) => !have.has(c)).map((criterion) => ({ criterion, evidence: text }));
+          if (add.length) next.verification = [...(next.verification ?? []).filter((v) => v.evidence.trim()), ...add];
+        }
         // Renaming or reopening must not create a second open task with
         // a title another open task already owns.
         if (next.status !== "done" && next.status !== "cancelled" &&
@@ -386,9 +486,31 @@ export const taskTools: ToolSpec[] = [
         }
         const tracked = withTaskTransition(next, next.status, ctx.now, next.assignee, op === "assign" ? `assigned to ${next.assignee}` : `status ${next.status}`);
         await s.put(["task", task.id], tracked);
+        // Cancelling a feature cancels everything still open beneath it.
+        const cascaded: string[] = [];
+        if (next.status === "cancelled" && task.status !== "cancelled" && task.kind === "feature") {
+          for (const id of descendantIds(list, task.id)) {
+            const kid = list.find((t) => t.id === id);
+            if (!kid || kid.status === "done" || kid.status === "cancelled") continue;
+            await s.put(["task", kid.id], withTaskTransition({ ...kid, notes: kid.notes || `Cancelled with feature ${task.id}.` }, "cancelled", ctx.now, kid.assignee, `cancelled with feature ${task.id}`));
+            cascaded.push(kid.id);
+          }
+        }
+        // Assigning/activating a feature starts its first unfinished phase.
+        if (task.kind === "feature" && next.status === "active" && task.status !== "active") {
+          const kids = childrenOf(list, task.id);
+          if (!kids.some((k) => k.status === "active")) {
+            const first = kids.find((k) => k.status === "pending");
+            if (first) await s.put(["task", first.id], withTaskTransition(first, "active", ctx.now, first.assignee, "feature activated"));
+          }
+        }
+        const parent = task.parent_id ? await syncParent(task.parent_id) : undefined;
         return {
           op,
           updated: tracked,
+          ...(cascaded.length ? { cancelled_children: cascaded } : {}),
+          ...(parent ? { parent } : {}),
+          ...(task.kind === "feature" ? { rollup: featureRollup((await load()).filter((t) => t.parent_id === task.id)) } : {}),
           ...(next.status === "done"
             ? { completion_evidence_recorded: tracked.acceptance?.length ?? 0 }
             : {}),
@@ -452,6 +574,10 @@ export const taskTools: ToolSpec[] = [
           title: truncate(t.title, 240),
           status: t.status,
           ...(t.assignee ? { assignee: t.assignee } : {}),
+          ...(t.kind ? { kind: t.kind } : {}),
+          ...(t.parent_id ? { parent_id: t.parent_id } : {}),
+          ...(t.kind === "feature" ? { progress: (({ done, total, cancelled, pct }) => ({ done, total: total - cancelled, pct }))(featureRollup(list.filter((k) => k.parent_id === t.id))) } : {}),
+          ...(t.traits?.length ? { traits: t.traits } : {}),
           priority: t.priority,
           ...(t.depends_on?.length
             ? {

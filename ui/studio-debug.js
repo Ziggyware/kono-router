@@ -79,7 +79,7 @@ function sbxRenderLogEntry(d, logs) {
     prev.badge.hidden = false;
     return;
   }
-  if (d.kind === "shader" && typeof wspLocate === "function") {
+  if (d.kind === "shader" && !d.shaderFmt && typeof wspLocate === "function") {
     const loc = wspLocate(d);
     if (loc?.path) d = { ...d, text: `${loc.path}:${loc.line || d.shaderLine} (shader line ${d.shaderLine}): ${String(d.text).replace(/^Shader (error|warning) \(line \d+\):\s*/i, "")}` };
   }

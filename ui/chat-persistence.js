@@ -118,7 +118,9 @@ const QUESTION_STATUSES = new Set(["open", "answered", "stale", "skipped"]);
 function timelineTasksSummary(tasks) {
   if (!Array.isArray(tasks) || !tasks.length) return undefined;
   const out = [];
-  for (let i = 0; i < tasks.length && out.length < TIMELINE_TASKS_CAP; i++) {
+  // Granular boards (features + phase sub-tasks) carry more rows than a flat list.
+  const cap = tasks.some((x) => x && typeof x === "object" && x.kind) ? TIMELINE_TASKS_CAP * 3 : TIMELINE_TASKS_CAP;
+  for (let i = 0; i < tasks.length && out.length < cap; i++) {
     const t = tasks[i];
     if (!t || typeof t !== "object") continue;
     if (typeof t.id !== "string" || typeof t.title !== "string") continue;
@@ -131,6 +133,9 @@ function timelineTasksSummary(tasks) {
     };
     if (typeof t.assignee === "string" && t.assignee) entry.assignee = capStr(t.assignee, 80);
     if (typeof t.evidence === "string") entry.evidence = capStr(t.evidence, TASK_EVIDENCE_CAP);
+    if (typeof t.kind === "string" && /^(?:feature|scope|design|implement|test|complete)$/.test(t.kind)) entry.kind = t.kind;
+    if (typeof t.parent === "string" && t.parent) entry.parent = capStr(t.parent, 200);
+    if (typeof t.manualAt === "number" && Number.isFinite(t.manualAt)) entry.manualAt = t.manualAt;
     out.push(entry);
   }
   return out.length ? out : undefined;

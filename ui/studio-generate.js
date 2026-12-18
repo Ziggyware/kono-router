@@ -170,6 +170,7 @@ const SBX_BRIDGE = `<scr${"ipt"}>(function(){
   function send(level, args, extra){
     const text = [...args].map(fmt).join(" ");
     if (level !== "error" && level !== "warn") { post(level, text, args, extra); return true; }
+    if (typeof __sbxApi !== "undefined" && __sbxApi.echo && __sbxApi.echo(level, text)) return false;
     const key = level + "|" + ((extra && extra.kind) || "") + "|" + text.replace(/0x[0-9a-f]+/gi, "0x…").replace(/\s+/g, " ").slice(0, 600);
     const now = Date.now(), prev = seenErr.get(key);
     if (prev && now - prev.at < 1000) {
@@ -187,14 +188,16 @@ const SBX_BRIDGE = `<scr${"ipt"}>(function(){
   }
   function errExtra(e, line, col, file){ const o = {}; if (e && e.stack) o.stack = String(e.stack); if (line) o.line = line; if (col) o.col = col; if (file) o.file = String(file).slice(0, 300); return o; }
   for (const k of ["log","info","warn","error","debug"]) { const orig = console[k] ? console[k].bind(console) : () => {}; console[k] = (...a) => { const bad = a.find((x) => x instanceof Error); if (send(k === "debug" ? "log" : k, a, bad ? errExtra(bad) : (k === "error" || k === "warn") ? { site: String(new Error().stack || "") } : null)) orig(...a); }; }
+  ${SBX_DIAG_SRC}
   // Capture phase: element load failures (scripts, styles, images) do not bubble.
   addEventListener("error", (e) => {
     const t = e.target;
     if (e instanceof ErrorEvent || !t || t === window || !t.getAttribute) { send("error", [e.message || "Script error"], Object.assign({ kind: "exception" }, errExtra(e.error, e.lineno, e.colno, e.filename))); return; }
     const tag = (t.tagName || "resource").toLowerCase(), ref = t.getAttribute("data-sbx") || t.getAttribute("src") || t.getAttribute("href") || "";
     send("error", ["Failed to load <" + tag + "> " + (ref || "(inline module: one of its imports failed)")], { kind: "resource", ref: ref.slice(0, 300) });
+    if (tag === "script" && t.type === "module") __sbxApi.probeModule(t);
   }, true);
-  addEventListener("unhandledrejection", (e) => send("error", ["Unhandled rejection:", e.reason], Object.assign({ kind: "rejection" }, e.reason instanceof Error ? errExtra(e.reason) : null)));
+  addEventListener("unhandledrejection", (e) => send("error", ["Uncaught (in promise) " + __sbxApi.describe(e.reason)], Object.assign({ kind: "rejection" }, e.reason instanceof Error ? errExtra(e.reason) : null)));
   // Rendered-output probe: is the app actually showing something, or a blank
   // all-black / all-white frame (blocked script, failed render, empty body)?
   // Samples visible text, element boxes, computed colors and canvas pixels
@@ -221,14 +224,20 @@ const SBX_BRIDGE = `<scr${"ipt"}>(function(){
         if ((el.tagName === "IMG" || el.tagName === "VIDEO" || el.tagName === "SVG") && r.width >= 8 && r.height >= 8) media++;
         if (el.tagName === "CANVAS" && el.width > 0 && el.height > 0) {
           try {
-            const ctx = el.getContext("2d", { willReadFrequently: true });
-            if (!ctx) { canvasUnknown++; continue; }
-            const stepX = Math.max(1, Math.floor(el.width / 24)), stepY = Math.max(1, Math.floor(el.height / 24));
+            // Never getContext/getImageData on the page's own canvas: that creates
+            // a context the app did not ask for and trips Chrome's "multiple
+            // readbacks ... willReadFrequently" warning in the app's console.
+            // Copy 2D canvases into a scratch canvas that is ours to read.
+            const kind = __sbxApi.canvasKind(el);
+            if (kind === "") continue;
+            if (kind !== "2d") { canvasUnknown++; continue; }
+            const S = 24, scratch = document.createElement("canvas");
+            scratch.width = S; scratch.height = S;
+            const sctx = scratch.getContext("2d", { willReadFrequently: true });
+            sctx.drawImage(el, 0, 0, S, S);
+            const px = sctx.getImageData(0, 0, S, S).data;
             let painted = 0;
-            for (let y = 0; y < el.height; y += stepY) for (let x = 0; x < el.width; x += stepX) {
-              const d = ctx.getImageData(x, y, 1, 1).data;
-              if (d[3] > 12) { painted++; colors.add(d[0] + "," + d[1] + "," + d[2]); }
-            }
+            for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 12) { painted++; colors.add(px[i] + "," + px[i + 1] + "," + px[i + 2]); }
             if (painted > 2) canvasPainted++;
           } catch { canvasUnknown++; }
         }

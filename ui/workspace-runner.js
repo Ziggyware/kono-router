@@ -195,7 +195,7 @@ async function wspRunCase(c, id) {
     errors.push({ message: String(e.message || e).slice(0, 500), kind: "transpile" });
   }
   for (const d of diags) for (const entry of wspExpandConsole(d)) {
-    const item = { level: entry.level, message: String(entry.text).slice(0, 500), kind: entry.kind || "console", ...(entry.shaderLine ? { shaderLine: entry.shaderLine } : {}), ...(entry.loc ? { path: entry.loc.path, line: entry.loc.line || undefined, col: entry.loc.col || undefined } : {}) };
+    const item = { level: entry.level, message: String(entry.text).slice(0, entry.kind === "shader" ? 1200 : 500), kind: entry.kind || "console", ...(entry.shaderLine ? { shaderLine: entry.shaderLine } : {}), ...(entry.loc ? { path: entry.loc.path, line: entry.loc.line || undefined, col: entry.loc.col || undefined } : {}) };
     wspDedupePush(entry.level === "error" ? errors : warnings, item, 20);
   }
   // Unparseable TS/JSX can never run the test agent: fail at once with the real
@@ -218,7 +218,7 @@ async function wspRunCase(c, id) {
     if (d.__sbx === 1 && (d.level === "error" || d.level === "warn")) {
       for (const entry of wspExpandConsole(d)) {
         const loc = wspLocate(entry);
-        const item = { level: entry.level, message: String(entry.text).slice(0, 500), kind: entry.kind || "console", count: entry.count || 1, ...(entry.shaderLine ? { shaderLine: entry.shaderLine } : {}), ...(loc ? { path: loc.path, line: loc.line || undefined, col: loc.col || undefined } : {}) };
+        const item = { level: entry.level, message: String(entry.text).slice(0, entry.kind === "shader" ? 1200 : 500), kind: entry.kind || "console", count: entry.count || 1, ...(entry.shaderLine ? { shaderLine: entry.shaderLine } : {}), ...(loc ? { path: loc.path, line: loc.line || undefined, col: loc.col || undefined } : {}) };
         wspDedupePush(entry.level === "error" ? errors : warnings, item, 20);
       }
     }
@@ -317,7 +317,7 @@ function wspLog(d) {
       body.firstChild.remove();
     }
     wsp.logs++;
-    if (entry.level === "error") wsp.errs++;
+    if (entry.level === "error" && !entry.noFix) wsp.errs++; // noFix rows (router/network) never trigger auto-fix
     if (entry.level === "warn") wsp.warns++;
     const row = document.createElement("div");
     row.className = "cl " + (entry.level || "log");
@@ -331,7 +331,12 @@ function wspLog(d) {
     badge.textContent = ` ×${delta}`;
     row.appendChild(badge);
     wsp.conRows.set(key, { row, badge, count: delta });
-    if (loc) {
+    if (loc && entry.shaderFmt) {
+      // The row already starts with `file(line):` — the whole row opens the file instead of a duplicate link.
+      row.classList.add("cl-goto");
+      row.title = "Open in the editor";
+      row.addEventListener("click", (e) => { if (!window.getSelection()?.toString()) { e.stopPropagation(); wspGoto(loc); } });
+    } else if (loc) {
       const a = document.createElement("button");
       a.className = "cl-loc"; a.type = "button";
       a.textContent = wspLocText(loc);

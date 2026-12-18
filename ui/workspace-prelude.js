@@ -112,14 +112,36 @@ function wspBuild(force = false, pageOverride = "") {
   // Join the in-flight build (and its trailing rebuild) instead of resolving early.
   if (wsp.building) { wsp.queued = true; return wsp.settle; }
   wsp.building = true;
-  wsp.settle = (async () => {
+  // A build that never finishes (a hung file fetch, transpile or frame) must not
+  // freeze the preview and every probe joined to it: after the cap the build is
+  // released, an error row says so, and the next build starts fresh.
+  let released = false, timer = 0;
+  const release = () => {
+    if (released) return;
+    released = true; clearTimeout(timer);
+    wsp.building = false; wsp.settle = null; wsp.queued = false;
+    wspConBadge(); globalThis.wspKit?.sync?.();
+  };
+  const capMs = wsp.buildCapMs ?? 120000;
+  const stuck = new Promise((resolve) => {
+    timer = setTimeout(() => {
+      if (released) return resolve(wsp.run);
+      const run = wsp.run;
+      release();
+      if (run && !run.settled) run.settled = true; // wspAutoFix / probes must not wait on it forever
+      wspLog({ level: "error", kind: "build", noFix: true, text: `build did not finish within ${Math.round(capMs / 1000)}s (file reads, transpile or page load stalled); the preview was released — change a file or reload the preview to retry` });
+      resolve(wsp.run);
+    }, capMs);
+  });
+  const work = (async () => {
     try {
       do { wsp.queued = false; await wspBuildOnce(pageOverride); pageOverride = ""; } while (wsp.queued);
       const run = wsp.run;
       if (run) await wspRunSettled(run);
       return wsp.run;
-    } finally { wsp.building = false; wsp.settle = null; wspConBadge(); globalThis.wspKit?.sync?.(); }
+    } finally { release(); }
   })();
+  wsp.settle = Promise.race([work, stuck]);
   return wsp.settle;
 }
 async function wspBuildOnce(pageOverride = "") {
