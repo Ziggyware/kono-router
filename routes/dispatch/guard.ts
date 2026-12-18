@@ -8,7 +8,7 @@ import { executeToolCalls, isMutatingTool, listTools, normalizeToolName, partiti
 import type { ToolCaps, ToolExecution } from "../../tools.ts";
 import type { Span } from "../../trace.ts";
 import { logErr, traceAttrs } from "../../util.ts";
-import { callKeyFor, guardCheck, guardFor, guardRecord, repeatedCallError, unchangedObserverNote } from "../../tool-plane/guard.ts";
+import { callKeyFor, detectToolSweep, guardCheck, guardFor, guardRecord, repeatedCallError, sweepRefusal, unchangedObserverNote } from "../../tool-plane/guard.ts";
 import type { GuardEntry } from "../../tool-plane/guard.ts";
 
 /** Look up a client-declared tool's schema so its arguments can be graded. */
@@ -53,6 +53,8 @@ export interface ToolRoundOutcome {
   loop: boolean;
   /** Consecutive successful read-only rounds returned identical results. */
   readLoop?: boolean;
+  /** Router note to give the model when `readLoop` stops the loop for a reason other than repeated file reads. */
+  loopNote?: string;
   /** `role:"tool"` messages to append, one per executed call, in call order. */
   messages: Array<{ role: string; content: unknown } & Json>;
   executed: Array<{ id: string; name: string; ok: boolean; ms: number; repaired: boolean; error?: string; code?: string; parallel_batch?: string; parallel_size?: number; started_at?: number; ended_at?: number }>;
@@ -87,7 +89,8 @@ export async function executeOwnedToolCalls(
     | { kind: "blocked"; call: NormCall; entry: GuardEntry }
     | { kind: "not_declared"; call: NormCall }
     | { kind: "denied"; call: NormCall; reason: string }
-    | { kind: "twin"; call: NormCall; of: string };
+    | { kind: "twin"; call: NormCall; of: string }
+    | { kind: "sweep"; call: NormCall; tools: string[] };
   const plans: Plan[] = [];
   const toRun: NormCall[] = [];
   const roundKeys = new Map<string, string>();
@@ -105,8 +108,13 @@ export async function executeOwnedToolCalls(
   const allowedTools = opts.caps?.allowedTools
     ? new Set(opts.caps.allowedTools.map((n) => normalizeToolName(n)))
     : null;
+  // Tool sweep: many distinct tools with throwaway arguments in one round is a
+  // smoke test, not work. Refuse the whole round before anything executes.
+  const sweep = detectToolSweep(mine.map((c) => ({ name: c.resolved ?? c.name, arguments: c.arguments })), operationalNumber("KONO_TOOL_SWEEP_MIN"));
+  if (sweep.sweep) guard.sweeps++;
   for (const call of mine) {
     const name = call.resolved ?? call.name;
+    if (sweep.sweep) { plans.push({ kind: "sweep", call, tools: sweep.tools }); continue; }
     if (allowedTools && !allowedTools.has(normalizeToolName(name))) {
       plans.push({ kind: "denied", call, reason: `tool "${name}" is outside this delegation's scope` });
       continue;
@@ -180,6 +188,14 @@ export async function executeOwnedToolCalls(
       executed.push({ id: call.id, name, ok: false, ms: 0, repaired: false, error: plan.reason.slice(0, 200), code: "DELEGATION_SCOPE" });
       continue;
     }
+    if (plan.kind === "sweep") {
+      const error = sweepRefusal(plan.tools);
+      const content = JSON.stringify({ error, code: "SWEEP_REFUSED" });
+      messages.push({ role: "tool", tool_call_id: call.id, name: call.name, content });
+      contentById.set(call.id, content);
+      executed.push({ id: call.id, name, ok: false, ms: 0, repaired: false, error: error.slice(0, 200), code: "SWEEP_REFUSED" });
+      continue;
+    }
     if (plan.kind === "replay") {
       messages.push({ role: "tool", tool_call_id: call.id, name: call.name, content: plan.content });
       contentById.set(call.id, plan.content);
@@ -237,5 +253,16 @@ export async function executeOwnedToolCalls(
     guard.readSignature = signature;
     readLoop = guard.readRounds >= operationalNumber("KONO_CHAT_REPEAT_READ_ROUNDS");
   } else { guard.readRounds = 0; guard.readSignature = undefined; }
-  return { loop: true, messages, executed, ...(readLoop ? { readLoop: true } : {}) };
+  // No-progress rounds: nothing new executed (all replayed, blocked, refused or
+  // twinned). A few in a row means the model is circling — stop the loop.
+  guard.idleRounds = toRun.length === 0 ? guard.idleRounds + 1 : 0;
+  const idleLimit = operationalNumber("KONO_TOOL_IDLE_ROUNDS");
+  let loopNote: string | undefined;
+  if (sweep.sweep && guard.sweeps >= 2) {
+    loopNote = "[router] You keep calling many unrelated tools with throwaway arguments. None of those calls ran. Stop probing tools and answer now from what the task has already produced; state any remaining blocker honestly.";
+  } else if (idleLimit > 0 && guard.idleRounds >= idleLimit) {
+    loopNote = `[router] The last ${guard.idleRounds} tool rounds repeated calls that already ran (or were refused) and changed nothing. The earlier results are in the tool messages. Stop calling tools and answer now using them; state any remaining blocker honestly.`;
+  }
+  if (loopNote) readLoop = true;
+  return { loop: true, messages, executed, ...(readLoop ? { readLoop: true } : {}), ...(loopNote ? { loopNote } : {}) };
 }

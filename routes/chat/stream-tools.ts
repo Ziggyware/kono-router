@@ -286,7 +286,7 @@ export async function* runStreamToolRound(opts: {
     if (outcome.readLoop) {
       readLoopStopped = true;
       completionOptions.tool_choice = "none";
-      opts.messages.push({ role: "system", content: "[router] Repeated identical file reads made no progress. The file contents are already in tool messages. Stop reading and answer now using those results; state any remaining blocker honestly." });
+      opts.messages.push({ role: "system", content: outcome.loopNote ?? "[router] Repeated identical file reads made no progress. The file contents are already in tool messages. Stop reading and answer now using those results; state any remaining blocker honestly." });
       root.event("read_loop_stopped", { round: toolRound });
     }
     opts.tried.delete(cand.tupleId);

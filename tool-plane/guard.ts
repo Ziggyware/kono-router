@@ -22,6 +22,14 @@
 //     outcome. (Twin planning lives in the chat planner — the REST entry
 //     runs its batch concurrently, so two identical calls racing in one
 //     REST batch may both execute; sequential repeats are still blocked.)
+//  5. An exact repeat of a successful read-only LOOKUP (web_search, web_fetch,
+//     rag_search, memory_recall, embed …) replays its result while nothing
+//     has mutated since — the same answer would come back, so the network /
+//     index is not hit again. A mutating success re-arms it.
+//  6. Tool sweeps: a single round fanning out to many DISTINCT tools with
+//     throwaway arguments ("test", "2 + 2", {}) is a smoke test, not work.
+//     detectToolSweep() flags it; the dispatcher refuses the whole round
+//     and the guard counts sweeps / idle rounds so the chat loop can stop.
 //  And the third failure of the same tool in one request earns a router note
 //  carrying that tool's measured historical failure mode (applied by the
 //  chat planner from the failure count guardRecord returns).
@@ -61,15 +69,23 @@ export interface CallGuard {
   world: number;
   seen: Map<string, GuardEntry>;
   toolFailures: Map<string, number>;
+  /** Rounds refused as tool sweeps in this request. */
+  sweeps: number;
+  /** Consecutive rounds in which nothing new executed (all replayed / refused). */
+  idleRounds: number;
+}
+
+function newGuard(): CallGuard {
+  return { readRounds: 0, world: 0, seen: new Map(), toolFailures: new Map(), sweeps: 0, idleRounds: 0 };
 }
 
 const CALL_GUARDS = new WeakMap<object, CallGuard>();
 
 export function guardFor(signal?: AbortSignal): CallGuard {
-  if (!signal) return { readRounds: 0, world: 0, seen: new Map(), toolFailures: new Map() };
+  if (!signal) return newGuard();
   let g = CALL_GUARDS.get(signal);
   if (!g) {
-    g = { readRounds: 0, world: 0, seen: new Map(), toolFailures: new Map() };
+    g = newGuard();
     CALL_GUARDS.set(signal, g);
   }
   return g;
@@ -138,6 +154,12 @@ export type GuardDecision =
   | { decision: "blocked"; entry: GuardEntry }
   | { decision: "replay"; entry: GuardEntry; unchanged?: boolean };
 
+/** Read-only lookups whose answer cannot change until something mutates. */
+const REPLAYABLE_LOOKUP = /^(?:web_search|web_fetch|rag_search|workspace_rag_search|memory_recall|memory_graph|embed)$/;
+export function isReplayableLookup(name: string): boolean {
+  return REPLAYABLE_LOOKUP.test(String(name ?? "").toLowerCase());
+}
+
 /** What should happen to this call, given what this request already did?
  *  `info` is the resolved tool's guard-relevant spec flags. */
 export function guardCheck(
@@ -152,6 +174,10 @@ export function guardCheck(
   if (prev && prev.world === guard.world) {
     if (!prev.ok) return { decision: "blocked", entry: prev };
     if (tool.deterministic && prev.execution !== undefined) return { decision: "replay", entry: prev };
+    const resolvedName = (tool as { name?: string }).name ?? name;
+    if (isReplayableLookup(resolvedName) && prev.execution !== undefined) {
+      return { decision: "replay", entry: prev, unchanged: true };
+    }
     if (tool.observes && prev.observer && prev.execution !== undefined) {
       // Settled verification of an unchanged world replays at once; a
       // pending result (runtime unverified) gets a bounded number of
@@ -174,6 +200,9 @@ export function repeatedCallError(name: string, entry: GuardEntry): string {
 /** Note appended to a replayed observer result, so the model stops
  *  re-asking for verification of a world that has not changed. */
 export function unchangedObserverNote(name: string): string {
+  if (isReplayableLookup(name)) {
+    return `[router] This exact ${name} call already ran in this request and nothing has changed since, so it was not run again — the result above is the current one. Do not repeat it; use the result or change the query.`;
+  }
   return `[router] Nothing has changed since the last ${name} call (no file or state mutation in between), so it was not run again — the result above is the current one. Do not call ${name} again until you change something; act on this result or answer.`;
 }
 
@@ -227,4 +256,61 @@ export function guardRecord(
   const fails = (guard.toolFailures.get(name) ?? 0) + 1;
   guard.toolFailures.set(name, fails);
   return { failures: fails };
+}
+
+// ---------------------------------------------------------------------------
+// Tool sweeps — a round that pokes many unrelated tools with throwaway input.
+// ---------------------------------------------------------------------------
+
+const PLACEHOLDER_WORD = /\b(?:test(?:s|ing)?|hello|hi|ping|pong|example|sample|demo|dummy|foo|bar|baz|lorem|probe|smoke|placeholder|abc|xyz)\b/i;
+const PLACEHOLDER_EXACT = /^(?:x|a|b|ok|1|2|3|123|true|false|null|undefined|\d+ ?[-+*\/^%] ?\d+(?: ?[-+*\/^%] ?\d+)*)$/i;
+
+function stringLeaves(value: unknown, out: string[] = [], depth = 0): string[] {
+  if (typeof value === "string") out.push(value.trim());
+  else if (depth < 4 && Array.isArray(value)) for (const v of value.slice(0, 20)) stringLeaves(v, out, depth + 1);
+  else if (depth < 4 && value && typeof value === "object") for (const v of Object.values(value as Record<string, unknown>).slice(0, 20)) stringLeaves(v, out, depth + 1);
+  return out;
+}
+
+/** "empty" = no arguments at all; "placeholder" = throwaway input such as
+ *  {"text":"test"}, {"expression":"2 + 2"}, {"query":"hello"}; "real" otherwise. */
+export function argsKind(args: unknown): "empty" | "placeholder" | "real" {
+  let a = args;
+  if (typeof a === "string") {
+    try { a = JSON.parse(a); } catch { /* raw string */ }
+  }
+  if (a === null || a === undefined || (typeof a === "object" && Object.keys(a as object).length === 0)) return "empty";
+  const leaves = stringLeaves(a).filter((s) => s.length > 0);
+  if (leaves.length === 0) return "real";
+  const isPlaceholder = (s: string) => PLACEHOLDER_EXACT.test(s) || (s.length <= 40 && PLACEHOLDER_WORD.test(s));
+  if (!leaves.some(isPlaceholder)) return "real";
+  // Every non-placeholder string must be a short option word ("hash", "parse"), not real content.
+  return leaves.every((s) => isPlaceholder(s) || (s.length <= 16 && !/[\/\\.]/.test(s))) ? "placeholder" : "real";
+}
+
+export interface SweepVerdict {
+  sweep: boolean;
+  tools: string[];
+}
+
+/** True when one round fans out to `min`+ distinct tools, most of them with
+ *  empty or throwaway arguments, including at least 3 explicit placeholders.
+ *  `min` <= 0 disables detection. Ordinary parallel work (real paths, real
+ *  queries) never matches. */
+export function detectToolSweep(calls: Array<{ name: string; arguments: unknown }>, min: number): SweepVerdict {
+  if (!(min > 0)) return { sweep: false, tools: [] };
+  const names = new Set(calls.map((c) => c.name));
+  if (names.size < min) return { sweep: false, tools: [] };
+  let placeholder = 0, empty = 0;
+  for (const c of calls) {
+    const k = argsKind(c.arguments);
+    if (k === "placeholder") placeholder++;
+    else if (k === "empty") empty++;
+  }
+  const sweep = placeholder >= 3 && (placeholder + empty) / calls.length >= 0.7;
+  return { sweep, tools: sweep ? [...names] : [] };
+}
+
+export function sweepRefusal(tools: string[]): string {
+  return `Refused: this round called ${tools.length} unrelated tools (${tools.slice(0, 8).join(", ")}${tools.length > 8 ? ", …" : ""}) with throwaway arguments, which is a smoke test, not work on the task. None of them ran. Do not probe or exercise tools to see if they work — call only the tools the user's task needs, with real arguments, and answer once the task is done.`;
 }

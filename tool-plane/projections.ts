@@ -164,6 +164,12 @@ export const WORKSPACE_DISCIPLINE = [
 export const NO_NARRATION =
   "Finish with either a real tool action or the complete result. Never announce a future action, narrate tool choice, or stop after saying you made a plan or assignment.";
 
+/** Every tool call must serve the user's task. Tool results already in the conversation are
+ *  reused; the router replays identical repeats and refuses smoke-test sweeps anyway, so
+ *  saying so up front saves the wasted rounds. */
+export const CALL_DISCIPLINE =
+  "CALL ONLY WHAT THE TASK NEEDS. Never smoke-test, probe or 'exercise' tools to see whether they work, and never call a tool with throwaway arguments (\"test\", \"hello\", \"2 + 2\", {}); the router refuses such rounds and nothing runs. Do not repeat a call whose result is already in this conversation: same tool, same arguments, nothing changed since means the same answer (the router replays it and will end the loop if you keep going). After a failure, change the cause or the arguments before retrying. Do not re-run ws_check, app_debug or app_test until you have edited a file; when the task's checks are clean, give the final answer instead of another round.";
+
 /** The task-board protocol avoids the impossible 'first tool call and first text' ordering. */
 export const PLAN_DISCIPLINE =
   "For code/workspace requests, record the work on the task board before execution; do not print a plan preamble. Be granular: one feature task per feature (task add kind=\"feature\" creates it with scope, design, implement, test and complete sub-tasks) — never one task for a whole request. Move each sub-task to active when you start it and to done only with specific evidence (test run result, file/function names, observed values); a placeholder like \"done\" is refused, and a feature is done only when all its sub-tasks are. Do not recreate tasks the client already created for this request. Tasks the user cancelled are terminal. One-step work goes directly to workspace tools.";
@@ -206,6 +212,7 @@ export function toolPreamble(names?: string[]): string {
       "For saved workspace JS/TS bindings, use fs_semantic for type-aware definitions and references; check the workspace signature and limitations. For repository code questions, start with code_overview; use code_query for semantic search, code_feature for feature-to-code/test mapping, code_file for file structure, code_symbol for definitions and callers/callees, code_dependencies for import impact, code_tests for related test cases, code_routes for endpoint-to-handler mapping, code_split_plan for safe module boundaries, code_audit for indexed structural findings, and code_cycles for runtime/UI load-order hazards. Check index freshness and fingerprint before relying on cached results; feature-linked tests are hints, not proof of direct coverage.",
     ] : []),
     NO_NARRATION,
+    CALL_DISCIPLINE,
     ...(tools.includes("fs_patch") ? [PLAN_DISCIPLINE, ENGINEERING_STANDARDS, WEBGL_PRACTICE, WORKSPACE_DISCIPLINE] : []),
     ...(tools.includes("agent_team") ? [TEAM_DISCIPLINE] : []),
   ].join(" ");

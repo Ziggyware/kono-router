@@ -339,5 +339,5 @@ export function mergeQuestionOutcome(
     const entry = executedById.get(call.id);
     if (entry) executed.push(entry);
   }
-  return { loop: outcome.loop, messages, executed, ...(outcome.readLoop ? { readLoop: true } : {}) };
+  return { loop: outcome.loop, messages, executed, ...(outcome.readLoop ? { readLoop: true } : {}), ...(outcome.loopNote ? { loopNote: outcome.loopNote } : {}) };
 }

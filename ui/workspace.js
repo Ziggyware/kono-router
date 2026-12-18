@@ -234,34 +234,47 @@ wsp.collapsed = new Set(Array.isArray(wsp.collapsed) ? wsp.collapsed : []);
 wsp.autofix = Boolean(store.get("wsp.autofix", true));
 let wsWatchTimer = null;
 let wsRefreshFlight = null;
+let wsWatchTick = 0;
+let wsWatchQuiet = 0;
+const wsRefreshStats = { full: 0, unchanged: 0 };
+globalThis.wsRefreshStats = wsRefreshStats;
 function wsWatch(on) {
   // Files change during agent replies; local edits and completed tool rounds
   // explicitly refresh. Do not poll indefinitely while the app is idle.
   if (on && !wsWatchTimer) wsWatchTimer = setInterval(() => {
     // Poll while open even when idle: agent/background/other-tab writes
-    // must refresh files + preview without a manual reload.
+    // must refresh files + preview without a manual reload. Each poll is a
+    // one-row listing compared with the last workspace sig (the full 1000-row
+    // listing only runs when something changed), and a quiet workspace is
+    // polled less often: every tick, then every 2nd, then every 4th (<= 60 s).
     if (document.hidden || wsRefreshFlight) return;
     if (!(wsDrawer?.classList.contains("open") || (wsp.open && current === "chat"))) return;
-    wsRefresh(true);
+    if ((wsWatchTick++ % (1 << Math.min(wsWatchQuiet, 2))) !== 0) return;
+    const before = wsp.ssig;
+    wsRefresh(true, { ifChanged: true }).then(() => { wsWatchQuiet = wsp.ssig === before ? wsWatchQuiet + 1 : 0; });
   }, (globalThis.konoTiming?.('timing_workspace_1') ?? 15000));
   if (!on && wsWatchTimer && !wsp.open) { clearInterval(wsWatchTimer); wsWatchTimer = null; }
 }
-document.addEventListener("visibilitychange", () => { if (!document.hidden && wsp.open && current === "chat") wsRefresh(true); });
-window.addEventListener("focus", () => { if (wsp.open && current === "chat") wsRefresh(true); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && wsp.open && current === "chat") { wsWatchQuiet = 0; wsRefresh(true, { ifChanged: true }); } });
+window.addEventListener("focus", () => { if (wsp.open && current === "chat") wsRefresh(true, { ifChanged: true }); });
 
-async function wsRefresh(quiet = false) {
+// wsRefresh(quiet, { ifChanged: true }) first asks for a one-row listing and compares
+// its workspace sig with the last full listing; only a changed sig pays for the full
+// 1000-row listing. Explicit user/agent actions call it without ifChanged and always
+// list. A full caller joining an in-flight refresh still gets its trailing full pass.
+async function wsRefresh(quiet = false, opts = {}) {
   const session = sessionId();
   // Coalesce overlapping refreshes in the same namespace. A caller arriving
   // during a refresh requests one trailing refresh, so writes aren't missed.
   if (wsRefreshFlight) {
     if (wsRefreshFlight.session === session) {
-      wsRefreshFlight.again = true;
+      if (!opts.ifChanged) { wsRefreshFlight.again = true; wsRefreshFlight.full = true; }
       return wsRefreshFlight.promise;
     }
     await wsRefreshFlight.promise;
     if (session !== sessionId()) return;
   }
-  const flight = { session, again: false, promise: null };
+  const flight = { session, again: false, full: !opts.ifChanged, promise: null };
   wsRefreshFlight = flight;
   flight.promise = (async () => {
     const box = $("#ws-files");
@@ -269,6 +282,13 @@ async function wsRefresh(quiet = false) {
     do {
       flight.again = false;
       try {
+        if (opts.ifChanged && !flight.full && wsp.ssig) {
+          const head = await wsExec("fs_list", { limit: 1 });
+          if (session !== sessionId()) return;
+          if (head?.sig && head.sig === wsp.ssig) { wsRefreshStats.unchanged++; continue; }
+        }
+        flight.full = false;
+        wsRefreshStats.full++;
         const r = await wsExec("fs_list", { limit: 1000 });
         if (session !== sessionId()) return;
         wsFiles = r.files ?? [];
