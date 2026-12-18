@@ -4,6 +4,7 @@ import { recordTupleFailure, recordTupleSuccess } from "../../engine/learning.ts
 import { classifyFailure } from "../../engine/dispatch/failure.ts";
 import { detectStall, nextStallTurn } from "../../engine/stall.ts";
 import { shouldExposeReasoning, unusableCompletionMessage } from "../../engine/dispatch/reasoning.ts";
+import { compressHistoryInPlace } from "../../engine/history-compress.ts";
 import type { RewardSignal } from "../../learning.ts";
 import type { Delta, Json, ToolCallDelta } from "../../types.ts";
 import { errText, logErr, mergeToolCalls, strictErrors, toolNamespace } from "../../util.ts";
@@ -111,6 +112,10 @@ const drainAttempts = () => drainStreamAttempts(state, status);
 try {
         yield `: trace ${root.traceId}\n\n`;
         for (;;) {
+          // Context budget: a long tool run re-sends the transcript every
+          // round — compact in place before it is billed and dispatched.
+          const compacted = compressHistoryInPlace(messages);
+          if (compacted.changed) root.event("history_compact", { round: toolRound, ...compacted });
           state.readStatus = undefined;
           state.runPhase = "routing";
           state.streamRound = toolRound;

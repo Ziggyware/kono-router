@@ -25,7 +25,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 ### `tests/source_before_tests_test.ts` (2 tests)
 
-Covers: `toolbox-builtins`, `agent-loop`, `tool-plane-core`, `speciation`, `chat-completions`
+Covers: `toolbox-builtins`, `agent-loop`, `tool-plane-core`, `chat-completions`, `speciation`
 
 - L12 `order helpers classify paths and violations` → `toolbox-builtins`, `agent-loop`
-- L23 `fs_write: test file refused before source, allowed after` → `tool-plane-core`, `speciation`, `chat-completions`
+- L23 `fs_write: test file refused before source, allowed after` → `tool-plane-core`, `chat-completions`, `speciation`

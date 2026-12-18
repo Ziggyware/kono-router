@@ -4,9 +4,25 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (3) by file:**
-  - `routes/dispatch/hedge.ts`: `hedgedDispatch` (L138–351), `combineSignals` (L101–103)
+- **Functions & symbols (7) by file:**
+  - `routes/dispatch/hedge.ts`: `hedgedDispatch` (L144–363), `combineSignals` (L107–109)
+  - `ui/hljs-core.js`: `a.root` (L28–28)
   - `tool-plane/helpers.ts`: `Lru.clear` (L36–38)
-- **Tests (2):**
+  - `engine/history-compress.ts`: `compressHistoryInPlace` (L252–438)
+  - `ui/health-client.js`: `konoHealthClient` (L21–90), `konoHealthClient.konoHealth` (L33–87)
+- **Tests (15):**
+  - `tests/health_execute_batching_test.ts :: execute: 32 same-tick wsExec coalesce to 2 requests (was 32)`
+  - `tests/health_execute_batching_test.ts :: execute: batches paced 2s apart, calls during wait batch together`
+  - `tests/health_execute_batching_test.ts :: execute: identical reads dedupe; single call keeps single shape; errors per call`
+  - `tests/health_execute_batching_test.ts :: execute: wsExecMany batches sequential loops, settled mode`
+  - `tests/history_compress_e2e_test.ts :: over-budget history reaches the upstream compressed; router_think and history_compress are traced`
+  - `tests/history_compress_test.ts :: history compress: KONO_HISTORY_COMPRESS=0 disables compaction`
+  - `tests/history_compress_test.ts :: history compress: assistant tool calls and their results stay paired`
+  - `tests/history_compress_test.ts :: history compress: exact duplicate middle turns collapse to the latest copy`
+  - `tests/history_compress_test.ts :: history compress: identical input compresses deterministically`
+  - `tests/history_compress_test.ts :: history compress: over-budget transcript fits the budget with anchors intact`
+  - `tests/history_compress_test.ts :: history compress: oversized messages keep head and tail with a labeled omission`
+  - `tests/history_compress_test.ts :: history compress: repeated passes keep exactly one digest with surviving memory`
+  - `tests/history_compress_test.ts :: history compress: transcripts inside the budget are byte-for-byte untouched`
   - `tests/host_routing_test.ts :: an aborting caller gets an abort, not an answer`
   - `tests/host_routing_test.ts :: too little planner budget falls back before calling a model`

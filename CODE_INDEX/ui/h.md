@@ -81,7 +81,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 44 files.
 | `r.span` | method | 24–25 | 44 | `span(e)` | — | — | — |
 | `o` | arrow | 25–26 | 62 | `o = (e={})` | — | — | ← a.openNode |
 | `a` | class | 26–37 | 772 | `class a` | — | — | ← ee.E, ee._, a._collapse, ee |
-| `a.top` | method | 27–28 | 50 | `get top(){ return this.stack[this.stack.length-1]}` | `learning-kernel` | — | ← finalizeLearning (routes/chat-learning.ts) |
+| `a.top` | method | 27–28 | 50 | `get top(){ return this.stack[this.stack.length-1]}` | `learning-kernel` | — | ← errorDiagKey (engine/error-diag.ts), finalizeLearning (routes/chat-learning.ts) |
 | `a.root` | method | 28–28 | 32 | `get root(){return this.rootNode}` | `chat-completions`, `learning-kernel`, `tool-plane-core` | — | ← POST /v1/chat/completions (routes/chat.ts), registerChat (routes/chat.ts), runBufferedToolRound (routes/chat/buffered-tools.ts), runBufferedChat (routes/chat/buffered.ts) +24 |
 | `a.add` | method | 28–29 | 34 | `add(e)` | — | — | — |
 | `a.openNode` | method | 29–30 | 65 | `openNode(e)` | — | o | — |

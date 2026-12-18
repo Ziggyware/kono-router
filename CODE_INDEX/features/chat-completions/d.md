@@ -4,16 +4,16 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`chat-completions.md`](../chat-completions.md).
 
-- **Functions & symbols (14) by file:**
-  - `routes/chat/dispatch.ts`: `createChatDispatch` (L24–333)
+- **Functions & symbols (15) by file:**
+  - `routes/chat/dispatch.ts`: `createChatDispatch` (L28–347)
   - `routes/dispatch/degraded.ts`: `degradedCompletion` (L100–115), `degradationMessage` (L18–33)
-  - `tool-plane/disabled.ts`: `setToolDisabledDurable` (L159–201), `refreshDisabledTools` (L107–114), `refreshDisabledToolsFromKv` (L71–100)
+  - `tool-plane/disabled.ts`: `setToolDisabledDurable` (L159–201), `refreshDisabledTools` (L107–114), `refreshDisabledToolsFromKv` (L71–100), `isToolDisabled` (L126–128)
   - `toolbox/compute/data.ts`: `dataTool` (L7–151)
-  - `engine/deadline.ts`: `isUpstreamSilenceTimeout` (L170–173), `checkpointSaveTimeoutMs` (L197–199), `patchDecisionMs` (L208–210), `specificAttemptMs` (L270–272)
+  - `engine/deadline.ts`: `isUpstreamSilenceTimeout` (L171–174), `checkpointSaveTimeoutMs` (L198–200), `patchDecisionMs` (L220–222), `specificAttemptMs` (L280–282)
   - `host/decompose.ts`: `decompose` (L306–474)
   - `engine/stall/detect.ts`: `detectStall` (L8–139)
   - `engine/speciation/dispatch.ts`: `runVariantExecution` (L135–192)
-- **Tests (42):**
+- **Tests (44):**
   - `tests/deadline_authority_test.ts :: deadline authority: tier budgets match the old per-mode defaults`
   - `tests/deadline_authority_test.ts :: deadline authority: upstream, stall, bench and specific-endpoint budgets`
   - `tests/delegation_token_test.ts :: 1. sub-agent runs in the caller's session: write visible, token (not credentials) forwarded`
@@ -25,6 +25,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/delegation_token_test.ts :: 8. specialist delegation token is admitted for streaming chat`
   - `tests/delegation_token_test.ts :: 9. tools/execute with a revoked token is refused`
   - `tests/delegation_token_test.ts :: delegation token: mint validates, tampered token rejected, revoked token rejected`
+  - `tests/deploy_config_test.ts :: deploy config: deno.json parses, start is deno run on $PORT app`
   - `tests/dispatch_test.ts :: AI Horde image options, including a fixed seed, reach the upstream payload`
   - `tests/dispatch_test.ts :: GET /v1/models advertises model-agnostic routing`
   - `tests/dispatch_test.ts :: Pollinations receives the configured image seed and dimensions`
@@ -52,6 +53,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/durable_workflow_test.ts :: cancellation during an agent call preserves an uncertain claim`
   - `tests/durable_workflow_test.ts :: concurrent continue and stale runner cannot overwrite reconciliation`
   - `tests/durable_workflow_test.ts :: deletion can finish after an earlier tombstone write`
+  - `tests/durable_workflow_test.ts :: durable workflow persists across KV reopen, executes dependencies and never repeats completed steps`
   - `tests/durable_workflow_test.ts :: failed branches block descendants and leave independent work runnable`
   - `tests/durable_workflow_test.ts :: oversized multibyte plans are refused before being written`
   - `tests/durable_workflow_test.ts :: plans require KV and valid bounded graphs before persistence`

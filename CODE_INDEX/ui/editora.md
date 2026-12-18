@@ -8,19 +8,19 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#74 ui/editor-adorn.js` | 27003 | 527 | 4 | `workspace-vfs` | Exact caret position from the highlight layer's own glyph rects: // char-count math drifts on tabs (tab stops), wide glyphs and wrapped // lines. Falls back to tab-expanded char math when the highlight DOM // is unavailable or its text no longer matches the buffer. Provides globals: `editorAdornAttach, editorGlyphXY, editorLineNumbers, editorPendingChanges` |
+| `#74 ui/editor-adorn.js` | 27123 | 527 | 4 | `workspace-vfs` | Exact caret position from the highlight layer's own glyph rects: // char-count math drifts on tabs (tab stops), wide glyphs and wrapped // lines. Falls back to tab-expanded char math when the highlight DOM // is unavailable or its text no longer matches the buffer. Provides globals: `editorAdornAttach, editorGlyphXY, editorLineNumbers, editorPendingChanges` |
 | `#76 ui/editor-actions.js` | 7061 | 130 | 6 | `workspace-vfs` | Editor smart actions (context transforms): extract-to-const, // toggle quotes, wrap try/catch, and the actions menu. Line // duplicate/move stays in workspace-kit-editor.js with its keybindings. Provides globals: `kitCanExtract, kitExtractToConst, kitExtractWithName, kitSmartActions, kitToggleQuotes, kitWrapTry` |
-| `#83 ui/editor-agentic.js` | 3747 | 28 | 1 | `workspace-vfs` | An explicit, inspectable orchestration brief, not an automatic background job. Provides globals: `EditorRefactorPlan, editorAgenticReview` |
+| `#120 ui/editor-agentic.js` | 3747 | 28 | 1 | `workspace-vfs` | An explicit, inspectable orchestration brief, not an automatic background job. Provides globals: `EditorRefactorPlan, editorAgenticReview` |
 
 ## Symbols
 
-### `ui/editor-adorn.js` (26.4 KB, 527 lines)
+### `ui/editor-adorn.js` (26.5 KB, 527 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `editorGlyphXY` | function | 5–38 | 1349 | `editorGlyphXY(wrap, ed, offset)` | `workspace-vfs` | — | ← editorIdeAttach (ui/editor-ide.js) |
 | `editorPendingChanges` | function | 46–72 | 1878 | `editorPendingChanges(saved, current)` | `workspace-vfs` | current | ← test: pending change markers: green add, red delete, split modify (tests/editor_bugs_test.ts), editorLineNumbers |
-| `editorLineNumbers` | function | 74–159 | 5332 | `editorLineNumbers(ed, wrap)` | `workspace-vfs`, `chat-completions` | StreamAttemptTracker.observe, editorPendingChanges, globalThis.editorFoldFull | ← test: gutter measures the widest digit and reacts to font loading (tests/editor_line_numbers_test.mjs), test: line numbers track logical lines, trailing newline, scrolling and lifecycle (tests/editor_line_numbers_test.mjs), wspRenderEditor (ui/workspace-editor.js) · uses: editorFoldFull, ?fragment, ?hl, ?lines, ?marks, ?next, ?row, ?style |
+| `editorLineNumbers` | function | 74–159 | 5452 | `editorLineNumbers(ed, wrap)` | `workspace-vfs`, `chat-completions` | StreamAttemptTracker.observe, editorPendingChanges, globalThis.editorFoldFull | ← test: gutter measures the widest digit and reacts to font loading (tests/editor_line_numbers_test.mjs), test: line numbers track logical lines, trailing newline, scrolling and lifecycle (tests/editor_line_numbers_test.mjs), wspRenderEditor (ui/workspace-editor.js) · uses: editorFoldFull, ?fragment, ?hl, ?lines, ?marks, ?next, ?row, ?style |
 | `editorAdornAttach` | function | 160–526 | 17690 | `editorAdornAttach(ed, path)` | `workspace-vfs`, `chat-completions`, `dashboard-shell` | StreamAttemptTracker.observe, highlightCode, $, toast, editorRulesRun, parseEditorConfig +6 | ← wspRenderEditor (ui/workspace-editor.js) · uses: $, ?box, ?byStart, ?d, ?desired, ?ec, editorEvaluateAt, editorFindOccurrences |
 
 ### `ui/editor-actions.js` (6.9 KB, 130 lines)
@@ -39,4 +39,4 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `EditorRefactorPlan` | const | 2–14 | 2365 | `EditorRefactorPlan = Object.freeze({ lanes: Object.freeze([ Object.freeze({ title:'Correctness', task:'Review …` | `workspace-vfs`, `workspace-studio`, `chat-completions` | — | ← editorAgenticReview |
-| `editorAgenticReview` | function | 15–27 | 1291 | `editorAgenticReview()` | `workspace-vfs`, `workspace-studio`, `chat-completions` | $, esc, toast, EditorRefactorPlan | ← kitAction (ui/workspace-kit-tools.js) · uses: $, chatCtl, esc, ?kitOut, ?koHead, ?lane, preferences, ?stagePrompt |
+| `editorAgenticReview` | function | 15–27 | 1291 | `editorAgenticReview()` | `workspace-vfs`, `workspace-studio`, `dashboard-shell` | $, esc, toast, EditorRefactorPlan, stagePrompt, wsReadScope | ← kitAction (ui/workspace-kit-tools.js) · uses: $, chatCtl, esc, ?kitOut, ?koHead, ?lane, preferences, stagePrompt |

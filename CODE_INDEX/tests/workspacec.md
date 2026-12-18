@@ -29,8 +29,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 ### `tests/workspace_checkpoint_diff_test.ts` (3 tests)
 
-Covers: `tool-plane-core`, `speciation`, `chat-completions`
+Covers: `tool-plane-core`, `chat-completions`, `speciation`
 
 - L32 `checkpoint diff: added / removed / modified files with real diffs` → `tool-plane-core`
 - L53 `checkpoint diff: identical checkpoints report no changes` → `tool-plane-core`
-- L61 `checkpoint diff: unknown checkpoint id is an error, not an empty diff` → `tool-plane-core`, `speciation`, `chat-completions`
+- L61 `checkpoint diff: unknown checkpoint id is an error, not an empty diff` → `tool-plane-core`, `chat-completions`, `speciation`

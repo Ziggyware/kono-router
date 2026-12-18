@@ -5,7 +5,7 @@
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
 - **Functions & symbols (4) by file:**
-  - `engine/dispatch/normalize.ts`: `runTracedTool` (L119–229), `toolCaps` (L27–39), `isAdminContext` (L54–60), `normalizeMessages` (L66–100)
+  - `engine/dispatch/normalize.ts`: `runTracedTool` (L119–235), `toolCaps` (L27–39), `isAdminContext` (L54–60), `normalizeMessages` (L66–100)
 - **Tests (13):**
   - `tests/namespace_isolation_test.ts :: namespace isolation: a forged tool is invisible from another namespace, except the shared fallback`
   - `tests/namespace_isolation_test.ts :: namespace isolation: compiler retrieval and plan parsing resolve in the caller's namespace`

@@ -8,8 +8,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 5 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#51 ui/traces.js` | 21538 | 414 | 28 | `observability` | // TRACES — grouped list, inline inspector, live tail // Provides globals: `OUT_COLOR, TR_DESC_MAX, TR_OTHER, rootOf, spanColor, tdirty, tliveCtl, trContentText`… |
-| `#52 ui/traces-descriptors.js` | 5685 | 108 | 10 | — | Trace descriptor derivation from stored internal fields (span attrs, // io request/response, events) — the trace-view counterpart of the chat // tool labels. Split out of ui/traces.js for the 24 KB cohesive // ceiling; loaded right after it. Provides globals: `TR_EVENT_RE, trAssistantFromIo, trAttrsSummary, trCount, trErrorClass, trEventDescriptor, trJoinMeta, trRequestFacts`… |
+| `#63 ui/traces.js` | 21538 | 414 | 28 | `observability` | // TRACES — grouped list, inline inspector, live tail // Provides globals: `OUT_COLOR, TR_DESC_MAX, TR_OTHER, rootOf, spanColor, tdirty, tliveCtl, trContentText`… |
+| `#64 ui/traces-descriptors.js` | 5685 | 108 | 10 | — | Trace descriptor derivation from stored internal fields (span attrs, // io request/response, events) — the trace-view counterpart of the chat // tool labels. Split out of ui/traces.js for the 24 KB cohesive // ceiling; loaded right after it. Provides globals: `TR_EVENT_RE, trAssistantFromIo, trAttrsSummary, trCount, trErrorClass, trEventDescriptor, trJoinMeta, trRequestFacts`… |
 | `#65 ui/traces-detail.js` | 23724 | 436 | 26 | `chat-completions`, `observability`, `workspace-vfs` | Trace detail pane: rendering for expanded rows — the rehoused // inspector (spans, timings, waterfall/latency tabs), live tail // reconciliation, and the open/toggle/load entry points. // Split out of ui/traces.js to stay under the 24 KB cohesive ceiling; // loaded right after it Provides globals: `loadTraces, openTrace, renderTraceDetail, renderTraces, renderWaterfall, toggleLive, trEl, trEnsureDetail`… |
 | `#66 ui/traces-viz.js` | 10524 | 199 | 5 | `dashboard-shell` | // TRACES · research views: self-time icicle flamegraph + per-conversation // span-kind latency distributions & critical-path waterfall. // The inspector lives inside expanded trace rows (see ui/traces.js); // there is no bottom detail pane any more. Provides globals: `renderTraceFlame, renderTraceLatency, tvAggregateByKindIn, tvCritOnly, tvFocusId, tvSpanInspector, tvVizSeq, tvWaterfallBar` |
 | `#67 ui/traces-styles.js` | 6745 | 82 | 0 | — | Trace view styles: full-height list, dense 44px rows, semantic // colour only, lavish-on-brutalist to match chat. Split out of // ui/traces.js for the 24 KB cohesive ceiling; loaded after the list // slices. |
@@ -43,13 +43,13 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 5 files.
 | `TR_DESC_MAX` | const | 34–34 | 17 | `TR_DESC_MAX = 120` | `observability` | — | — |
 | `trSpansOf` | function | 35–43 | 346 | `trSpansOf(e)` | `observability` | — | ← trGroupTraces, trRowsForTrace, trRunIdOf, trSessionOf +1 · uses: ?sp |
 | `trRootOfSpans` | function | 44–47 | 161 | `trRootOfSpans(spans)` | `observability` | — | ← trGroupTraces, trRowsForTrace, trRunIdOf, trSessionOf +1 · uses: ?s |
-| `trFirstLine` | function | 48–55 | 210 | `trFirstLine(text)` | `observability` | — | ← trJsonSummary, trRowsForTrace, trTextDescriptor |
-| `trTrunc` | function | 56–60 | 146 | `trTrunc(t, n = TR_DESC_MAX)` | `observability` | — | ← trGroupHtml (ui/traces-detail.js), trJsonSummary, trRowsForTrace, trTextDescriptor |
+| `trFirstLine` | function | 48–55 | 210 | `trFirstLine(text)` | `observability` | — | ← trEventDescriptor (ui/traces-descriptors.js), trToolDescriptor (ui/traces-descriptors.js), trJsonSummary, trRowsForTrace +1 |
+| `trTrunc` | function | 56–60 | 146 | `trTrunc(t, n = TR_DESC_MAX)` | `observability` | — | ← trAttrsSummary (ui/traces-descriptors.js), trEventDescriptor (ui/traces-descriptors.js), trToolDescriptor (ui/traces-descriptors.js), trGroupHtml (ui/traces-detail.js) +3 |
 | `trLooksBase64` | function | 61–68 | 378 | `trLooksBase64(token)` | `observability` | — | ← trTextDescriptor |
-| `trParseJson` | function | 69–74 | 216 | `trParseJson(text)` | `observability`, `chat-completions`, `tool-plane-core` | Parser.parse | ← trRowsForTrace, trTextDescriptor, trUserTextFromIo |
-| `trContentText` | function | 75–79 | 242 | `trContentText(content)` | `observability` | — | ← trUserTextFromIo · uses: ?p |
+| `trParseJson` | function | 69–74 | 216 | `trParseJson(text)` | `observability`, `chat-completions`, `tool-plane-core` | Parser.parse | ← trAssistantFromIo (ui/traces-descriptors.js), trRequestFacts (ui/traces-descriptors.js), trToolChatRow (ui/traces-descriptors.js), trToolDescriptor (ui/traces-descriptors.js) +3 |
+| `trContentText` | function | 75–79 | 242 | `trContentText(content)` | `observability` | — | ← trAssistantFromIo (ui/traces-descriptors.js), trUserTextFromIo · uses: ?p |
 | `trJsonSummary` | function | 80–92 | 544 | `trJsonSummary(v)` | `observability` | trFirstLine, trTextDescriptor, trTrunc | ← test: descriptors: one line, ellipsis, never raw JSON first-lines or base64 noise (tests/traces_grouping_ui_test.ts), trTextDescriptor |
-| `trTextDescriptor` | function | 93–104 | 437 | `trTextDescriptor(text, fallback = "")` | `observability` | trFirstLine, trJsonSummary, trLooksBase64, trParseJson, trTrunc | ← test: descriptors: one line, ellipsis, never raw JSON first-lines or base64 noise (tests/traces_grouping_ui_test.ts), trGroupTraces, trJsonSummary, trRowsForTrace |
+| `trTextDescriptor` | function | 93–104 | 437 | `trTextDescriptor(text, fallback = "")` | `observability` | trFirstLine, trJsonSummary, trLooksBase64, trParseJson, trTrunc | ← test: descriptors: one line, ellipsis, never raw JSON first-lines or base64 noise (tests/traces_grouping_ui_test.ts), trToolDescriptor (ui/traces-descriptors.js), trGroupTraces, trJsonSummary +1 |
 | `trTraceIo` | function | 105–110 | 161 | `trTraceIo(spans)` | `observability` | trRootOfSpans | ← trRowsForTrace |
 | `trUserTextFromIo` | function | 111–120 | 331 | `trUserTextFromIo(io)` | `observability` | trContentText, trParseJson | ← trRowsForTrace |
 | `trSessionOf` | function | 121–124 | 140 | `trSessionOf(e)` | `observability` | trRootOfSpans, trSpansOf | ← test: grouping: session read from stamped span fields and attrs; runId likewise (tests/traces_grouping_ui_test.ts), trGroupTraces, trRowsForTrace |
@@ -71,17 +71,17 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 5 files.
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `trAssistantFromIo` | function | 7–26 | 1095 | `trAssistantFromIo(io)` | — | — | uses: ?c, ?trContentText, ?trParseJson |
-| `trRequestFacts` | function | 27–35 | 358 | `trRequestFacts(io)` | — | — | uses: ?trParseJson |
+| `trAssistantFromIo` | function | 7–26 | 1095 | `trAssistantFromIo(io)` | — | trContentText, trParseJson | uses: ?c, trContentText, trParseJson |
+| `trRequestFacts` | function | 27–35 | 358 | `trRequestFacts(io)` | — | trParseJson | uses: trParseJson |
 | `trCount` | function | 36–36 | 73 | `trCount(n, word)` | — | — | — |
 | `trJoinMeta` | function | 37–37 | 73 | `trJoinMeta(parts)` | — | — | ← trEventDescriptor |
-| `trToolChatRow` | function | 45–62 | 950 | `trToolChatRow(sp)` | — | — | ← trToolDescriptor, trToolOp · uses: ?trParseJson |
-| `trToolDescriptor` | function | 63–73 | 631 | `trToolDescriptor(sp)` | — | toolDescriptor, trToolChatRow | uses: toolDescriptor, ?trFirstLine, ?trParseJson, ?trTextDescriptor, ?trTrunc |
+| `trToolChatRow` | function | 45–62 | 950 | `trToolChatRow(sp)` | — | trParseJson | ← trToolDescriptor, trToolOp · uses: trParseJson |
+| `trToolDescriptor` | function | 63–73 | 631 | `trToolDescriptor(sp)` | — | toolDescriptor, trToolChatRow, trFirstLine, trParseJson, trTextDescriptor, trTrunc | uses: toolDescriptor, trFirstLine, trParseJson, trTextDescriptor, trTrunc |
 | `trToolOp` | function | 74–77 | 161 | `trToolOp(sp)` | — | toolDescriptorOp, trToolChatRow | uses: toolDescriptorOp |
 | `trErrorClass` | function | 78–87 | 456 | `trErrorClass(text, code)` | — | — | — |
-| `trAttrsSummary` | function | 88–96 | 297 | `trAttrsSummary(attrs, skip = [])` | — | — | ← trEventDescriptor · uses: ?trTrunc |
+| `trAttrsSummary` | function | 88–96 | 297 | `trAttrsSummary(attrs, skip = [])` | — | trTrunc | ← trEventDescriptor · uses: trTrunc |
 | `TR_EVENT_RE` | const | 100–100 | 163 | `TR_EVENT_RE = /checkpoint\|resume\|stall\|failover\|retry\|failed\|failure\|rejected\|verdict\|decision\|stopped\|…` | — | — | — |
-| `trEventDescriptor` | function | 101–107 | 294 | `trEventDescriptor(ev)` | — | trAttrsSummary, trJoinMeta | uses: ?trFirstLine, ?trTrunc |
+| `trEventDescriptor` | function | 101–107 | 294 | `trEventDescriptor(ev)` | — | trAttrsSummary, trJoinMeta, trFirstLine, trTrunc | uses: trFirstLine, trTrunc |
 
 ### `ui/traces-detail.js` (23.2 KB, 436 lines)
 

@@ -8,14 +8,14 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `toolbox/index.ts` | 2296 | 70 | 2 | `toolbox-builtins` | The toolbox: one registry, built by composition. Each module is independent // (types in, ToolSpec out), so adding a capability never means touching the // kernel or the other tools. Exports: `ToolSpec, ToolboxApi, registerToolbox, toolboxTools` |
+| `toolbox/index.ts` | 2694 | 80 | 2 | `toolbox-builtins` | The toolbox: one registry, built by composition. Each module is independent // (types in, ToolSpec out), so adding a capability never means touching the // kernel or the other tools. Exports: `ToolSpec, ToolboxApi, registerToolbox, toolboxTools` |
 
 ## Symbols
 
-### `toolbox/index.ts` (2.2 KB, 70 lines)
+### `toolbox/index.ts` (2.6 KB, 80 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `ToolboxApi` | interface (exp) | 29–37 | 295 | `interface ToolboxApi` | `toolbox-builtins` | — | — |
-| `toolboxTools` | function (exp) | 39–63 | 525 | `toolboxTools(api: ToolboxApi): ToolSpec[]` | `toolbox-builtins` | — | ← test: ask_user: registered in the toolbox, listed to models, NOT in the auto set (tests/chat_questions_test.ts), registerToolbox · uses: askUserTools, clipboardTools, codeIndexTools, contextRagTools, durableWorkflowTools, embedTools, evaluationTools, fileTools |
-| `registerToolbox` | function (exp) | 65–67 | 153 | `registerToolbox(register: (spec: ToolSpec) => unknown, api: ToolboxApi): void` | `toolbox-builtins` | toolboxTools | — |
+| `ToolboxApi` | interface (exp) | 34–42 | 295 | `interface ToolboxApi` | `toolbox-builtins` | — | — |
+| `toolboxTools` | function (exp) | 44–73 | 648 | `toolboxTools(api: ToolboxApi): ToolSpec[]` | `toolbox-builtins` | — | ← test: ask_user: registered in the toolbox, listed to models, NOT in the auto set (tests/chat_questions_test.ts), registerToolbox · uses: askUserTools, clipboardTools, codeIndexTools, contextRagTools, durableWorkflowTools, embedCodeUseTools, embedIntegrationTools, embedTools |
+| `registerToolbox` | function (exp) | 75–77 | 153 | `registerToolbox(register: (spec: ToolSpec) => unknown, api: ToolboxApi): void` | `toolbox-builtins` | toolboxTools | — |

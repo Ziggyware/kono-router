@@ -31,10 +31,10 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 ### `tests/workspace_find_test.mjs` (5 tests)
 
-Covers: `workspace-vfs`, `workspace-studio`, `dashboard-shell`, `chat-completions`
+Covers: `workspace-vfs`, `workspace-studio`, `tool-plane-core`, `chat-completions`, `dashboard-shell`
 
 - L10 `folders and files combine as unions within type, intersections across types, exclusions win` → `workspace-vfs`, `workspace-studio`
-- L16 `supports paths, globs, case sensitive names, file exclusions, and rejects traversal` → `workspace-vfs`, `workspace-studio`
-- L25 `text search is literal, with case, whole-word and per-line exclusions` → `workspace-vfs`
-- L33 `structured matches preserve offsets, lengths and text for rendering/replacement` → `workspace-vfs`
-- L37 `workspace search uses unsaved buffer, limits listing and reports unavailable files` → `workspace-vfs`, `dashboard-shell`, `chat-completions`
+- L16 `supports paths, globs, case sensitive names, file exclusions, and rejects traversal` → `workspace-vfs`, `workspace-studio`, `tool-plane-core`
+- L25 `text search is literal, with case, whole-word and per-line exclusions` → `workspace-vfs`, `workspace-studio`, `chat-completions`
+- L33 `structured matches preserve offsets, lengths and text for rendering/replacement` → `workspace-studio`, `workspace-vfs`, `chat-completions`
+- L37 `workspace search uses unsaved buffer, limits listing and reports unavailable files` → `workspace-vfs`, `chat-completions`, `dashboard-shell`

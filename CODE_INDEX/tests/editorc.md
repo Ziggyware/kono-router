@@ -99,9 +99,9 @@ Covers: `dashboard-shell`, `chat-completions`, `tool-plane-core`
 
 ### `tests/editor_completion_integration_test.ts` (1 tests)
 
-Covers: `chat-completions`, `workspace-vfs`, `workspace-studio`
+Covers: `workspace-studio`, `chat-completions`, `workspace-vfs`
 
-- L11 `typing a member and accepting a replacement connects editor UI to real TypeScript analysis` → `chat-completions`, `workspace-vfs`, `workspace-studio`
+- L11 `typing a member and accepting a replacement connects editor UI to real TypeScript analysis` → `workspace-studio`, `chat-completions`, `workspace-vfs`
 
 ### `tests/editor_completion_test.ts` (16 tests)
 

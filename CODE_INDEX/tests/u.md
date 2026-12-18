@@ -10,7 +10,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 | --- | ---: | ---: | ---: | --- | --- |
 | `tests/ui_dom_jsdom_test.ts` | 32233 | 585 | 7 | — | deno-lint-ignore-file no-explicit-any // [ui] DOM verification pass (Packet E): the editor context-menu DOM layer // (ui/editor-ctx-nav.js + ui/editor-ctx-menu.js over the pure model in // ui/editor-ctx-core.js / ui/editor-ctx-gen.js) and the tasks/questions // transcript renderi |
 | `tests/ui_preferences_view_test.mjs` | 3633 | 40 | 1 | — | — |
-| `tests/ui_quality_test.ts` | 11303 | 298 | 1 | `chat-completions` | Exercise the same budget helpers used by the workspace, not a copy. |
+| `tests/ui_quality_test.ts` | 11303 | 298 | 1 | — | Exercise the same budget helpers used by the workspace, not a copy. |
 | `tests/ui_src.ts` | 1424 | 30 | 3 | — | Reads a logical dashboard classic-script bundle (`ui/chat.js`, `ui/workspace-kit.js`, …) by concatenating its physical slices (`ui/<name>.js` + `ui/<name>-<part>.js`) in the exact `<script src="/ui/...">` order declared in `index.html`. Raw-source assertions and section-marker sl Exports: `readUiBundle, uiBundleSlices, uiScriptOrder` |
 | `tests/upstream_403_test.ts` | 19411 | 322 | 4 | `upstream-dispatch`, `learning-kernel` | — |
 | `tests/upstream_idle_regression_test.ts` | 4877 | 87 | 3 | `upstream-dispatch` | — |
@@ -39,7 +39,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 | `schema` | const | 6–6 | 52 | `schema = await readFile('ui/preferences.js', 'utf8')` | — | — | — |
 | `view` | const | 7–7 | 55 | `view = await readFile('ui/preferences-view.js', 'utf8')` | — | — | — |
 | `fixture` | function | 8–22 | 1603 | `fixture()` | `chat-completions`, `tool-plane-core` | Parser.parse | ← test: settings change live, validate, persist and reset by group · uses: ?children, ?fn, ?item, ?k, label, ?node, ?type, ?v |
-| `test: settings change live, validate, persist and reset by group` | effect | 23–34 | 1231 | `test('settings change live, validate, persist and reset by group',()=>{ const {nodes,vars,root,saved}=fixture(); const change=(key,value)=>{const el=nodes.get('#pref-'+key); if(el…` | `workspace-vfs`, `chat-completions` | FakeEl.click, fixture | uses: assert, ?el |
+| `test: settings change live, validate, persist and reset by group` | effect | 23–34 | 1231 | `test('settings change live, validate, persist and reset by group',()=>{ const {nodes,vars,root,saved}=fixture(); const change=(key,value)=>{const el=nodes.get('#pref-'+key); if(el…` | — | fixture | uses: assert, ?el |
 | `test: settings reject malformed persisted color, choices and bounds` | effect | 35–39 | 530 | `test('settings reject malformed persisted color, choices and bounds',()=>{ const ctx=vm.createContext({}); vm.runInContext(schema,ctx); const data=JSON.parse(vm.runInContext(`JSON…` | `chat-completions`, `tool-plane-core` | Parser.parse | uses: assert, vm |
 
 ### `tests/ui_quality_test.ts` (11.0 KB, 298 lines)
@@ -55,12 +55,12 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 | `assert` | arrow | 35–37 | 81 | `assert = (v: unknown, message: string)` | — | — | ← test: RAG tool seeds and interactive examples use the default collection, test: UI markdown escapes unfenced HTML and chat keeps degraded/wire bodies out of history, test: UI wire helpers reject HTML responses and raw HTTP headers without false positives, test: generation settings expose and assemble common sampling controls +4 |
 | `test: model budgets use the smallest exact context and never invent one` | effect | 39–73 | 1096 | `Deno.test("model budgets use the smallest exact context and never invent one", () => { const rows = [{ id: "model", context_window: 128000 }, { id: "model", context_window: 8192, …` | `dashboard-shell` | assert, helpers, automaticBudget, modelContext | — |
 | `test: token estimate accounts for conversation and tool schema` | effect | 74–85 | 366 | `Deno.test("token estimate accounts for conversation and tool schema", () => { const baseline = helpers.estimatePromptTokens([], ""); assert( helpers.estimatePromptTokens([{ role: …` | `dashboard-shell` | assert, helpers, estimatePromptTokens | — |
-| `test: settings exposes generation defaults and grouped, navigable preferences` | effect (async) | 86–123 | 1326 | `Deno.test("settings exposes generation defaults and grouped, navigable preferences", async () => { const html = await Deno.readTextFile( new URL("../index.html", import.meta.url),…` | `chat-completions` | assert, readUiBundle, enter.chat | uses: ?meta, readUiBundle |
+| `test: settings exposes generation defaults and grouped, navigable preferences` | effect (async) | 86–123 | 1326 | `Deno.test("settings exposes generation defaults and grouped, navigable preferences", async () => { const html = await Deno.readTextFile( new URL("../index.html", import.meta.url),…` | — | assert, readUiBundle | uses: ?meta, readUiBundle |
 | `test: mobile chat opens without persisted desktop parameters or an invisible blur` | effect (async) | 124–139 | 536 | `Deno.test("mobile chat opens without persisted desktop parameters or an invisible blur", async () => { const chatJs = await readUiBundle("ui/chat.js"); const css = await Deno.read…` | — | assert, readUiBundle | uses: ?meta, readUiBundle |
 | `test: RAG tool seeds and interactive examples use the default collection` | effect (async) | 141–166 | 1007 | `Deno.test("RAG tool seeds and interactive examples use the default collection", async () => { const seeds = await readUiBundle("ui/tools.js"); const examples = await readUiBundle(…` | — | assert, readUiBundle | uses: readUiBundle |
-| `test: generation settings expose and assemble common sampling controls` | effect (async) | 168–185 | 1858 | `Deno.test("generation settings expose and assemble common sampling controls", async () => { const html = await Deno.readTextFile(new URL("../index.html", import.meta.url)); const …` | `chat-completions`, `images` | assert, readUiBundle, complete, enter.chat, enter.media | uses: ?meta, readUiBundle |
+| `test: generation settings expose and assemble common sampling controls` | effect (async) | 168–185 | 1858 | `Deno.test("generation settings expose and assemble common sampling controls", async () => { const html = await Deno.readTextFile(new URL("../index.html", import.meta.url)); const …` | `chat-completions`, `images` | assert, readUiBundle, complete, enter.media | uses: ?meta, readUiBundle |
 | `test: UI wire helpers reject HTML responses and raw HTTP headers without false positives` | effect (async) | 187–237 | 1827 | `Deno.test("UI wire helpers reject HTML responses and raw HTTP headers without false positives", async () => { const core = await readUiBundle("ui/core.js"); const s = core.indexOf…` | `wire-hygiene`, `chat-completions`, `dashboard-shell` | assert, readUiBundle, wire, cleanErrorText, hasRawHttpHeaders, isHtmlResponse | uses: readUiBundle |
-| `test: UI markdown escapes unfenced HTML and chat keeps degraded/wire bodies out of history` | effect (async) | 239–297 | 2066 | `Deno.test("UI markdown escapes unfenced HTML and chat keeps degraded/wire bodies out of history", async () => { const core = await readUiBundle("ui/core.js"); const chat = await r…` | `chat-completions`, `wire-hygiene` | assert, readUiBundle, enter.chat, wireHistory | uses: ?m, readUiBundle |
+| `test: UI markdown escapes unfenced HTML and chat keeps degraded/wire bodies out of history` | effect (async) | 239–297 | 2066 | `Deno.test("UI markdown escapes unfenced HTML and chat keeps degraded/wire bodies out of history", async () => { const core = await readUiBundle("ui/core.js"); const chat = await r…` | `chat-completions`, `wire-hygiene` | assert, readUiBundle, wireHistory | uses: ?m, readUiBundle |
 
 ### `tests/ui_src.ts` (1.4 KB, 30 lines)
 
@@ -68,7 +68,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `uiScriptOrder` | function (exp) | 8–10 | 161 | `uiScriptOrder(html: string): string[]` | — | — | ← uiBundleSlices, test: viz slices are wired in dependency order, exist, and stay under 24 KiB (tests/viz_contract_test.ts) |
 | `uiBundleSlices` | function (exp) | 12–22 | 573 | `uiBundleSlices(html: string, logical: string): string[]` | — | uiScriptOrder | ← readUiBundle |
-| `readUiBundle` | function (exp async) | 24–29 | 340 | `async readUiBundle(logical: string): Promise<string>` | `chat-completions` | uiBundleSlices | ← test: caps enforced: 51st task and 11th question dropped, over-long text truncated with a marker (tests/chat_tasks_questions_persistence_test.ts), test: live tasks/questions win over a stored timeline; restore never clobbers live fields (tests/chat_tasks_questions_persistence_test.ts), test: malformed entries are dropped, never repaired with an invented value (tests/chat_tasks_questions_persistence_test.ts), test: mid-stream save during a task-status update leaves live display state identical (tests/chat_tasks_questions_persistence_test.ts) +37 · uses: ?meta |
+| `readUiBundle` | function (exp async) | 24–29 | 340 | `async readUiBundle(logical: string): Promise<string>` | `chat-completions` | uiBundleSlices | ← loadApi (tests/chat_stream_thinking_display_test.ts), test: caps enforced: 51st task and 11th question dropped, over-long text truncated with a marker (tests/chat_tasks_questions_persistence_test.ts), test: live tasks/questions win over a stored timeline; restore never clobbers live fields (tests/chat_tasks_questions_persistence_test.ts), test: malformed entries are dropped, never repaired with an invented value (tests/chat_tasks_questions_persistence_test.ts) +38 · uses: ?meta |
 
 ### `tests/upstream_403_test.ts` (19.0 KB, 322 lines)
 
@@ -87,8 +87,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 | `test: recordTupleFailure: moderation 403 neither benches the model nor trips the provider breaker; 429 honors Retry-After` | effect (async) | 190–225 | 2166 | `test("recordTupleFailure: moderation 403 neither benches the model nor trips the provider breaker; 429 honors Retry-After", async () => { const idMod = "openrouter::test/moderatio…` | `learning-kernel`, `persistence`, `routing-mesh` | PROVIDER_BREAKER, recordTupleFailure, L1_CACHE, kv, assert, test | uses: KV_PREFIX, L1_CACHE, PROVIDER_BREAKER, kv, recordTupleFailure |
 | `test: revoked OpenRouter key is sidelined across all tuples and OPENROUTER_API_KEY + OPENROUTER_API_KEYS are merged` | effect | 227–250 | 1570 | `test("revoked OpenRouter key is sidelined across all tuples and OPENROUTER_API_KEY + OPENROUTER_API_KEYS are merged", () => { clearKeyBenchesForTest(); const dead = "sk-or-v1-dead…` | `upstream-dispatch` | pickOpenRouterKey, classifyUpstreamHttpError, clearKeyBenchesForTest, keyDigest, noteBearerKeyFailure, selectHealthyKey +1 | uses: classifyUpstreamHttpError, clearKeyBenchesForTest, keyDigest, noteBearerKeyFailure, pickOpenRouterKey, selectHealthyKey |
 | `test: buildRotatedHeaders sends an honest API client UA, preserves provider UA overrides and auth` | effect | 252–264 | 866 | `test("buildRotatedHeaders sends an honest API client UA, preserves provider UA overrides and auth", () => { const prev = Deno.env.get("KONO_UPSTREAM_UA"); Deno.env.delete("KONO_UP…` | `pages-security` | assert, test, buildRotatedHeaders | uses: DEFAULT_UPSTREAM_UA, buildRotatedHeaders |
-| `test: end-to-end: moderation 403 wall degrades with content_policy + remediation and leaves endpoints unbenched for the next turn` | effect (async) | 266–301 | 2346 | `test("end-to-end: moderation 403 wall degrades with content_policy + remediation and leaves endpoints unbenched for the next turn", async () => { let phase: "moderation" \| "health…` | `chat-completions`, `dashboard-shell` | app, assert, jsonRes, sseRes, test, headers | uses: app, ?init |
-| `test: UI paints k.degradedNote in the message card and produces kind-specific headlines` | effect (async) | 303–321 | 1474 | `test("UI paints k.degradedNote in the message card and produces kind-specific headlines", async () => { const renderSrc = await readUiBundle("ui/chat-render.js"); assert(renderSrc…` | `chat-completions`, `wire-hygiene` | degradationMessage, readUiBundle, assert, test, enter.chat, degradedHeadline | uses: degradationMessage, readUiBundle |
+| `test: end-to-end: moderation 403 wall degrades with content_policy + remediation and leaves endpoints unbenched for the next turn` | effect (async) | 266–301 | 2346 | `test("end-to-end: moderation 403 wall degrades with content_policy + remediation and leaves endpoints unbenched for the next turn", async () => { let phase: "moderation" \| "health…` | `chat-completions` | app, assert, jsonRes, sseRes, test, headers | uses: app, ?init |
+| `test: UI paints k.degradedNote in the message card and produces kind-specific headlines` | effect (async) | 303–321 | 1474 | `test("UI paints k.degradedNote in the message card and produces kind-specific headlines", async () => { const renderSrc = await readUiBundle("ui/chat-render.js"); assert(renderSrc…` | `wire-hygiene`, `chat-completions` | degradationMessage, readUiBundle, assert, test, degradedHeadline | uses: degradationMessage, readUiBundle |
 
 ### `tests/upstream_idle_regression_test.ts` (4.8 KB, 87 lines)
 
@@ -121,21 +121,21 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 7 files.
 
 ### `tests/ui_preferences_view_test.mjs` (2 tests)
 
-Covers: `chat-completions`, `workspace-vfs`, `workspace-studio`, `dashboard-shell`, `tool-plane-core`
+Covers: `chat-completions`, `tool-plane-core`, `upstream-dispatch`
 
-- L23 `settings change live, validate, persist and reset by group` → `chat-completions`, `workspace-vfs`, `workspace-studio`
-- L35 `settings reject malformed persisted color, choices and bounds` → `dashboard-shell`, `chat-completions`, `tool-plane-core`
+- L23 `settings change live, validate, persist and reset by group` → `chat-completions`, `tool-plane-core`
+- L35 `settings reject malformed persisted color, choices and bounds` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
 
 ### `tests/ui_quality_test.ts` (8 tests)
 
-Covers: `dashboard-shell`, `chat-completions`, `tool-plane-core`, `workspace-vfs`, `wire-hygiene`
+Covers: `dashboard-shell`, `chat-completions`, `tool-plane-core`, `workspace-studio`, `wire-hygiene`
 
 - L39 `model budgets use the smallest exact context and never invent one` → `dashboard-shell`
 - L74 `token estimate accounts for conversation and tool schema` → `chat-completions`, `dashboard-shell`, `tool-plane-core`
-- L86 `settings exposes generation defaults and grouped, navigable preferences` → `chat-completions`, `tool-plane-core`, `workspace-vfs`
+- L86 `settings exposes generation defaults and grouped, navigable preferences` → `chat-completions`
 - L124 `mobile chat opens without persisted desktop parameters or an invisible blur` → `chat-completions`
 - L141 `RAG tool seeds and interactive examples use the default collection` → `chat-completions`
-- L168 `generation settings expose and assemble common sampling controls` → `chat-completions`, `dashboard-shell`, `workspace-vfs`
+- L168 `generation settings expose and assemble common sampling controls` → `chat-completions`, `dashboard-shell`, `workspace-studio`
 - L187 `UI wire helpers reject HTML responses and raw HTTP headers without false positives` → `chat-completions`, `wire-hygiene`, `dashboard-shell`
 - L239 `UI markdown escapes unfenced HTML and chat keeps degraded/wire bodies out of history` → `chat-completions`, `wire-hygiene`, `dashboard-shell`
 

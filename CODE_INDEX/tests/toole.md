@@ -50,9 +50,9 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 2 files.
 
 ### `tests/tool_execution_hardening_test.ts` (9 tests)
 
-Covers: `chat-completions`, `tool-plane-core`, `learning-kernel`, `speciation`, `agent-compiler`
+Covers: `chat-completions`, `tool-plane-core`, `routing-mesh`, `speciation`, `agent-compiler`
 
-- L22 `request helper extraction preserves client tool names and bounded user context` → `chat-completions`, `tool-plane-core`, `learning-kernel`
+- L22 `request helper extraction preserves client tool names and bounded user context` → `chat-completions`, `tool-plane-core`, `routing-mesh`
 - L36 `tool execution rejects pre-aborted work without invoking the tool` → `tool-plane-core`, `chat-completions`, `speciation`
 - L51 `native JSON arguments receive the same byte cap as serialized arguments` → `tool-plane-core`, `speciation`, `chat-completions`
 - L62 `oversized tool batches return an explicit result for every submitted call` → `tool-plane-core`, `speciation`, `chat-completions`

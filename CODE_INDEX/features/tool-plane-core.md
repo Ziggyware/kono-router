@@ -8,11 +8,12 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 
 First-class tool registry, vendor wire projections (OpenAI/Anthropic/Gemini), graded argument-repair ladder, JSON Schema 2020-12 validation/coercion, text tool-call parsing, sandboxed execution, call partitioning and tool skill memory.
 
-- **Entry points:** `POST /v1/tools/execute`, `GET /v1/tools`, `executeToolCalls()`, `validateJson()`, `DELETE /v1/rag/collections/:name`, `DELETE /v1/tools/:name/parameter-defaults`, `DELETE /v1/tools/forge/:name`, `GET /v1/storage/status`, `GET /v1/tools/:name/lineage`, `GET /v1/tools/:name/parameter-defaults`, `GET /v1/tools/disabled`, `GET /v1/tools/speciation`
-- **Related features:** `chat-completions`, `speciation`, `dashboard-shell`, `toolbox-builtins`, `learning-kernel`
-- **Files (33):**
+- **Entry points:** `POST /v1/tools/execute`, `GET /v1/tools`, `executeToolCalls()`, `validateJson()`, `DELETE /v1/rag/collections/:name`, `DELETE /v1/tools/:name/parameter-defaults`, `DELETE /v1/tools/forge/:name`, `GET /v1/rag/collections`, `GET /v1/rag/jobs`, `GET /v1/rag/jobs/:id`, `GET /v1/storage/status`, `GET /v1/tools/:name/lineage`
+- **Related features:** `chat-completions`, `dashboard-shell`, `speciation`, `toolbox-builtins`, `upstream-dispatch`
+- **Files (36):**
   - `routes/tools.ts` — primary module
   - `schema/container-string.ts` — primary module
+  - `schema/helpers.ts` — primary module
   - `schema/repair.ts` — primary module
   - `tool-plane/call-parser.ts` — primary module
   - `tool-plane/disabled.ts` — primary module
@@ -22,19 +23,20 @@ First-class tool registry, vendor wire projections (OpenAI/Anthropic/Gemini), gr
   - `tool-plane/projections.ts` — primary module
   - `tool-plane/registry.ts` — primary module
   - `tool-plane/skills.ts` — primary module
+  - `tool-plane/source.ts` — primary module
   - `tools-text.ts` — primary module
+  - `ui/tools-source.js` — primary module
   - `ui/tools-speciation.js` — primary module
   - `ui/tools.js` — primary module
-  - `schema/helpers.ts` — primary module
   - `tool-plane/args.ts` — primary module
   - `util.ts` — primary feature of toolSkillsSnapshot
+  - `routes/rag.ts` — primary feature of runTool
   - `engine/mesh/forged.ts` — primary feature of forgedMapKey
   - `tool-plane/helpers.ts` — primary module
   - `engine/dispatch/normalize.ts` — primary feature of toolCaps
-  - `routes/rag.ts` — primary feature of runTool
   - `schema/validate.ts` — primary module
+  - `routes/tool-source.ts` — primary feature of registerToolSourceRoutes
   - `engine/dispatch/skills.ts` — primary feature of toolSkillRecordsFor
-  - `routes/compile.ts` — primary feature of registerCompile
   - `engine/mesh/delegation.ts` — primary feature of isDelegationBearer
   - `tools-schema.ts` — primary module
   - `tools.ts` — primary module
@@ -43,27 +45,28 @@ First-class tool registry, vendor wire projections (OpenAI/Anthropic/Gemini), gr
   - `ui/tools-table.js` — primary module
   - `ui/tools-workbench.js` — primary module
   - `routes/dispatch/guard.ts` — primary feature of declaredToolNames
+  - `ui/hljs-core.js` — primary feature of r.value
   - `engine/tool-settings.ts` — primary feature of registerToolParameters
-- **Functions & symbols (469) and tests (460)** are split by file-name prefix so a small change only re-uploads one sub-shard:
+- **Functions & symbols (566) and tests (571)** are split by file-name prefix so a small change only re-uploads one sub-shard:
   - [`a.md`](tool-plane-core/a.md) — 1917 bytes
-  - [`b.md`](tool-plane-core/b.md) — 2320 bytes
-  - [`c.md`](tool-plane-core/c.md) — 16087 bytes
-  - [`d.md`](tool-plane-core/d.md) — 4649 bytes
-  - [`e.md`](tool-plane-core/e.md) — 3137 bytes
-  - [`f.md`](tool-plane-core/f.md) — 3065 bytes
-  - [`g.md`](tool-plane-core/g.md) — 914 bytes
-  - [`h.md`](tool-plane-core/h.md) — 1242 bytes
+  - [`b.md`](tool-plane-core/b.md) — 2389 bytes
+  - [`c.md`](tool-plane-core/c.md) — 17760 bytes
+  - [`d.md`](tool-plane-core/d.md) — 4750 bytes
+  - [`e.md`](tool-plane-core/e.md) — 5987 bytes
+  - [`f.md`](tool-plane-core/f.md) — 3717 bytes
+  - [`g.md`](tool-plane-core/g.md) — 1209 bytes
+  - [`h.md`](tool-plane-core/h.md) — 2447 bytes
   - [`i.md`](tool-plane-core/i.md) — 1277 bytes
   - [`j.md`](tool-plane-core/j.md) — 444 bytes
-  - [`k.md`](tool-plane-core/k.md) — 442 bytes
-  - [`l.md`](tool-plane-core/l.md) — 1133 bytes
-  - [`m.md`](tool-plane-core/m.md) — 2029 bytes
+  - [`k.md`](tool-plane-core/k.md) — 990 bytes
+  - [`l.md`](tool-plane-core/l.md) — 1105 bytes
+  - [`m.md`](tool-plane-core/m.md) — 2247 bytes
   - [`n.md`](tool-plane-core/n.md) — 2142 bytes
   - [`o.md`](tool-plane-core/o.md) — 1087 bytes
-  - [`p.md`](tool-plane-core/p.md) — 2557 bytes
-  - [`r.md`](tool-plane-core/r.md) — 7357 bytes
-  - [`s.md`](tool-plane-core/s.md) — 4383 bytes
-  - [`t.md`](tool-plane-core/t.md) — 14843 bytes
-  - [`u.md`](tool-plane-core/u.md) — 1122 bytes
-  - [`v.md`](tool-plane-core/v.md) — 986 bytes
-  - [`w.md`](tool-plane-core/w.md) — 4903 bytes
+  - [`p.md`](tool-plane-core/p.md) — 3634 bytes
+  - [`r.md`](tool-plane-core/r.md) — 10788 bytes
+  - [`s.md`](tool-plane-core/s.md) — 5257 bytes
+  - [`t.md`](tool-plane-core/t.md) — 17593 bytes
+  - [`u.md`](tool-plane-core/u.md) — 1137 bytes
+  - [`v.md`](tool-plane-core/v.md) — 1134 bytes
+  - [`w.md`](tool-plane-core/w.md) — 4850 bytes

@@ -9,8 +9,8 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
 | `toolbox/ask-user.ts` | 5931 | 149 | 4 | `toolbox-builtins` | ask_user — ask the user a structured question and wait for the answer. // // Wait-for-human (Packet A): when the caller opts in (`kono_ask_user: // true`, sent by the dashboard) on a streaming chat turn, the stream loop // holds this call instead of executing it: the question is  Exports: `ASK_USER_OPTIONS_MAX, ASK_USER_OPTION_MAX, ASK_USER_QUESTION_MAX, AskUserAck, AskUserArgs, AskUserKind, askUserAck, askUserTool`… |
-| `toolbox/files/ast-parse.ts` | 10065 | 328 | 10 | `toolbox-builtins` | — Exports: `Parsed, SymbolInfo, matches, parse, publicSymbol, readSource` |
-| `toolbox/files/ast-tools.ts` | 18080 | 489 | 4 | `toolbox-builtins` | — Exports: `astFileTools` |
+| `toolbox/files/ast-parse.ts` | 10409 | 330 | 10 | `toolbox-builtins` | — Exports: `Parsed, SymbolInfo, matches, parse, publicSymbol, readSource` |
+| `toolbox/files/ast-tools.ts` | 18341 | 490 | 4 | `toolbox-builtins` | — Exports: `astFileTools` |
 
 ## Symbols
 
@@ -32,36 +32,36 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `askUserTool.run` | method (exp async) | 145–145 | 65 | `run: async (args: Json) => askUserAck(normalizeAskUserArgs(args))` | `toolbox-builtins` | askUserAck, normalizeAskUserArgs | — |
 | `askUserTools` | const (exp) | 148–148 | 40 | `askUserTools: ToolSpec[] = [askUserTool]` | `toolbox-builtins` | — | — |
 
-### `toolbox/files/ast-parse.ts` (9.8 KB, 328 lines)
+### `toolbox/files/ast-parse.ts` (10.2 KB, 330 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `CODE_FILE` | const | 8–8 | 45 | `CODE_FILE = /\.(?:[cm]?js\|jsx\|[cm]?ts\|tsx)$/i` | `toolbox-builtins` | — | ← readSource |
-| `ParamInfo` | type | 10–16 | 112 | `type ParamInfo = { name: string; optional: boolean; rest: boolean; type?: string; default?: string; }` | `toolbox-builtins` | — | — |
-| `SymbolInfo` | type (exp) | 17–43 | 578 | `type SymbolInfo = { id: string; name: string; local_name: string; kind: string; exported: boolean; modifiers: string[]; signature: string; …` | `toolbox-builtins` | — | — |
-| `Parsed` | type (exp) | 44–49 | 120 | `type Parsed = { source: ts.SourceFile; symbols: SymbolInfo[]; bytes: Uint32Array; diagnostics: Json[]; }` | `toolbox-builtins` | — | — |
-| `Candidate` | type | 50–54 | 94 | `type Candidate = { kind: string; name: string; callable?: ts.FunctionLikeDeclaration; }` | `toolbox-builtins` | — | — |
-| `byteTable` | function | 56–74 | 488 | `byteTable(s: string): Uint32Array` | `toolbox-builtins` | — | ← parse |
-| `scriptKind` | function | 75–84 | 266 | `scriptKind(path: string): ts.ScriptKind` | `workspace-studio`, `toolbox-builtins` | WspReplyCode.path | ← parse · uses: ts |
-| `mods` | function | 85–90 | 189 | `mods(node: ts.Node): string[]` | `toolbox-builtins` | — | ← isExported, parse · uses: ?m, ts |
-| `isExported` | function | 91–107 | 611 | `isExported(node: ts.Node): boolean` | `toolbox-builtins` | mods | ← parse · uses: ts |
-| `candidate` | function | 108–161 | 1707 | `candidate(n: ts.Node): Candidate \| null` | `toolbox-builtins` | — | ← parse · uses: ts |
-| `docBefore` | function | 162–172 | 469 | `docBefore(sourceText: string, node: ts.Node): string \| undefined` | `toolbox-builtins` | — | ← parse · uses: ?l, ts |
-| `parse` | function (exp) | 173–286 | 3921 | `parse(path: string, sourceText: string): Parsed` | `toolbox-builtins` | byteTable, candidate, docBefore, isExported, mods, scriptKind | uses: ?a, ?b, ?body, ?c, ?d, ?endLC, ?n, ?p |
-| `publicSymbol` | function (exp) | 287–308 | 498 | `publicSymbol(s: SymbolInfo, sourceText: string, body = false, maxChars = 0): Json` | `toolbox-builtins` | — | — |
-| `matches` | function (exp) | 309–313 | 192 | `matches(symbols: SymbolInfo[], selector: string): SymbolInfo[]` | `toolbox-builtins` | — | uses: ?s |
-| `readSource` | function (exp async) | 314–327 | 516 | `async readSource(s: ReturnType<typeof store>, path: string): Promise<{ manifest: Manifest; content: string }>` | `toolbox-builtins` | CODE_FILE, manifest, readAll, text | uses: manifest, readAll, text |
+| `CODE_FILE` | const | 9–9 | 45 | `CODE_FILE = /\.(?:[cm]?js\|jsx\|[cm]?ts\|tsx)$/i` | `toolbox-builtins` | — | ← readSource |
+| `ParamInfo` | type | 11–17 | 112 | `type ParamInfo = { name: string; optional: boolean; rest: boolean; type?: string; default?: string; }` | `toolbox-builtins` | — | — |
+| `SymbolInfo` | type (exp) | 18–44 | 578 | `type SymbolInfo = { id: string; name: string; local_name: string; kind: string; exported: boolean; modifiers: string[]; signature: string; …` | `toolbox-builtins` | — | — |
+| `Parsed` | type (exp) | 45–50 | 120 | `type Parsed = { source: ts.SourceFile; symbols: SymbolInfo[]; bytes: Uint32Array; diagnostics: Json[]; }` | `toolbox-builtins` | — | — |
+| `Candidate` | type | 51–55 | 94 | `type Candidate = { kind: string; name: string; callable?: ts.FunctionLikeDeclaration; }` | `toolbox-builtins` | — | — |
+| `byteTable` | function | 57–75 | 488 | `byteTable(s: string): Uint32Array` | `toolbox-builtins` | — | ← parse |
+| `scriptKind` | function | 76–85 | 290 | `scriptKind(path: string): ts.ScriptKind` | `workspace-studio`, `toolbox-builtins` | tsSync, WspReplyCode.path | ← parse · uses: tsSync |
+| `mods` | function | 86–91 | 207 | `mods(node: ts.Node): string[]` | `toolbox-builtins` | tsSync | ← isExported, parse · uses: ?m, tsSync |
+| `isExported` | function | 92–108 | 659 | `isExported(node: ts.Node): boolean` | `toolbox-builtins` | mods, tsSync | ← parse · uses: tsSync |
+| `candidate` | function | 109–162 | 1821 | `candidate(n: ts.Node): Candidate \| null` | `toolbox-builtins` | tsSync | ← parse · uses: tsSync |
+| `docBefore` | function | 163–173 | 475 | `docBefore(sourceText: string, node: ts.Node): string \| undefined` | `toolbox-builtins` | tsSync | ← parse · uses: ?l, tsSync |
+| `parse` | function (exp async) | 174–288 | 4002 | `async parse(path: string, sourceText: string): Promise<Parsed>` | `toolbox-builtins` | byteTable, candidate, docBefore, isExported, mods, scriptKind +2 | uses: ?a, ?b, ?body, ?c, ?d, ?endLC, loadTs, ?n |
+| `publicSymbol` | function (exp) | 289–310 | 498 | `publicSymbol(s: SymbolInfo, sourceText: string, body = false, maxChars = 0): Json` | `toolbox-builtins` | — | — |
+| `matches` | function (exp) | 311–315 | 192 | `matches(symbols: SymbolInfo[], selector: string): SymbolInfo[]` | `toolbox-builtins` | — | uses: ?s |
+| `readSource` | function (exp async) | 316–329 | 516 | `async readSource(s: ReturnType<typeof store>, path: string): Promise<{ manifest: Manifest; content: string }>` | `toolbox-builtins` | CODE_FILE, manifest, readAll, text | uses: manifest, readAll, text |
 
-### `toolbox/files/ast-tools.ts` (17.7 KB, 489 lines)
+### `toolbox/files/ast-tools.ts` (17.9 KB, 490 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `CODE_FILE` | const | 16–16 | 45 | `CODE_FILE = /\.(?:[cm]?js\|jsx\|[cm]?ts\|tsx)$/i` | `toolbox-builtins` | — | — |
-| `MAX_REF_FILES` | const | 17–17 | 21 | `MAX_REF_FILES = 2_000` | `toolbox-builtins` | — | — |
-| `MAX_REF_BYTES` | const | 18–18 | 32 | `MAX_REF_BYTES = 12 * 1024 * 1024` | `toolbox-builtins` | — | — |
-| `MAX_REF_RESULTS` | const | 19–19 | 21 | `MAX_REF_RESULTS = 200` | `toolbox-builtins` | — | — |
-| `classify` | function | 21–44 | 1018 | `classify(id: ts.Identifier): string` | `toolbox-builtins` | — | uses: ts |
-| `indentOf` | function | 45–48 | 195 | `indentOf(textValue: string, pos: number): string` | `toolbox-builtins` | — | — |
-| `indentPayload` | function | 49–60 | 501 | `indentPayload(raw: string, base: string, eol: string): string` | `toolbox-builtins` | — | uses: ?l, ?line |
-| `clipUtf8` | function | 61–77 | 484 | `clipUtf8(value: string, maxBytes: number): { text: string; truncated: boolean }` | `toolbox-builtins` | — | — |
-| `astFileTools` | const (exp) | 79–488 | 15321 | `astFileTools: ToolSpec[] = [ { name: "fs_outline", parallelizable: true, kind: "files", aliases: ["file_outline", "o…` | `toolbox-builtins` | — | — |
+| `CODE_FILE` | const | 17–17 | 45 | `CODE_FILE = /\.(?:[cm]?js\|jsx\|[cm]?ts\|tsx)$/i` | `toolbox-builtins` | — | — |
+| `MAX_REF_FILES` | const | 18–18 | 21 | `MAX_REF_FILES = 2_000` | `toolbox-builtins` | — | — |
+| `MAX_REF_BYTES` | const | 19–19 | 32 | `MAX_REF_BYTES = 12 * 1024 * 1024` | `toolbox-builtins` | — | — |
+| `MAX_REF_RESULTS` | const | 20–20 | 21 | `MAX_REF_RESULTS = 200` | `toolbox-builtins` | — | — |
+| `classify` | function | 22–45 | 1126 | `classify(id: ts.Identifier): string` | `toolbox-builtins` | tsSync | uses: tsSync |
+| `indentOf` | function | 46–49 | 195 | `indentOf(textValue: string, pos: number): string` | `toolbox-builtins` | — | — |
+| `indentPayload` | function | 50–61 | 501 | `indentPayload(raw: string, base: string, eol: string): string` | `toolbox-builtins` | — | uses: ?l, ?line |
+| `clipUtf8` | function | 62–78 | 484 | `clipUtf8(value: string, maxBytes: number): { text: string; truncated: boolean }` | `toolbox-builtins` | — | — |
+| `astFileTools` | const (exp) | 80–489 | 15421 | `astFileTools: ToolSpec[] = [ { name: "fs_outline", parallelizable: true, kind: "files", aliases: ["file_outline", "o…` | `toolbox-builtins` | — | — |

@@ -8,7 +8,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `tests/openapi_drift_test.ts` | 8643 | 150 | 3 | — | OpenAPI drift tests — openapi.json is a static checked-in file, so nothing else in the suite fails when it drifts from the live registry and routes. These tests diff the spec against the live code and fail if a tool or route is added, renamed, or removed without a matching spec u |
+| `tests/openapi_drift_test.ts` | 8606 | 150 | 3 | — | OpenAPI drift tests — openapi.json is a static checked-in file, so nothing else in the suite fails when it drifts from the live registry and routes. These tests diff the spec against the live code and fail if a tool or route is added, renamed, or removed without a matching spec u |
 
 ## Symbols
 
@@ -23,7 +23,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | `test: openapi drift: every operation documents responses and present operationIds are unique` | effect (async) | 58–73 | 935 | `Deno.test("openapi drift: every operation documents responses and present operationIds are unique", async () => { const spec = await readSpec(); const seen = new Map<string, strin…` | — | assert, readSpec | — |
 | `test: openapi drift: live tool registry matches the spec's ToolSpec shape and counts` | effect (async) | 75–113 | 2821 | `Deno.test("openapi drift: live tool registry matches the spec's ToolSpec shape and counts", async () => { const spec = await readSpec(); // The spec documents each tool with exact…` | `tool-plane-core` | app, assert, readSpec, listTools, maxToolRounds, toolPlaneTotals | uses: app, listTools, maxToolRounds, toolPlaneTotals |
 | `test: openapi drift: spec flavor enum matches the live wire flavors` | effect (async) | 115–132 | 1200 | `Deno.test("openapi drift: spec flavor enum matches the live wire flavors", async () => { const spec = await readSpec(); const flavorParam = spec.paths?.["/v1/tools"]?.get?.paramet…` | — | app, assert, readSpec | uses: TOOL_FLAVORS, app, ?p |
-| `test: openapi drift: spec kono_rounds bounds and default match the live clamp` | effect (async) | 134–149 | 1277 | `Deno.test("openapi drift: spec kono_rounds bounds and default match the live clamp", async () => { const spec = await readSpec(); const rounds = spec.components?.schemas?.ChatRequ…` | `tool-plane-core` | assert, readSpec, maxToolRounds | uses: maxToolRounds |
+| `test: openapi drift: spec kono_rounds bounds and default match the live clamp` | effect (async) | 134–149 | 1240 | `Deno.test("openapi drift: spec kono_rounds bounds and default match the live clamp", async () => { const spec = await readSpec(); const rounds = spec.components?.schemas?.ChatRequ…` | `tool-plane-core` | assert, readSpec, maxToolRounds | uses: maxToolRounds |
 
 ## Test suite index
 
@@ -33,6 +33,6 @@ Covers: `tool-plane-core`, `pages-security`, `chat-completions`, `routing-mesh`
 
 - L46 `openapi drift: every $ref resolves to a defined component schema` → `tool-plane-core`, `pages-security`, `chat-completions`
 - L58 `openapi drift: every operation documents responses and present operationIds are unique` → `tool-plane-core`, `pages-security`, `chat-completions`
-- L75 `openapi drift: live tool registry matches the spec's ToolSpec shape and counts` → `tool-plane-core`, `pages-security`, `chat-completions`
+- L75 `openapi drift: live tool registry matches the spec's ToolSpec shape and counts` → `tool-plane-core`, `chat-completions`, `pages-security`
 - L115 `openapi drift: spec flavor enum matches the live wire flavors` → `pages-security`, `chat-completions`, `tool-plane-core`
 - L134 `openapi drift: spec kono_rounds bounds and default match the live clamp` → `tool-plane-core`, `chat-completions`, `routing-mesh`

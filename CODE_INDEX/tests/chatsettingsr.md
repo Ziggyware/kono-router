@@ -59,7 +59,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 | `test: modes: Refactor vs Improve and Document vs Design are enforcement-identical by design` | effect | 481–505 | 1492 | `Deno.test("modes: Refactor vs Improve and Document vs Design are enforcement-identical by design", () => { const tm = taskModesVm(); const r = tm.deriveSettings(["refactor"]); con…` | — | taskModesSrc, taskModesVm, deriveSettings | uses: assert, assertEquals |
 | `test: modes: read-only derivation filters any registry array through the exclusions` | effect | 507–512 | 429 | `Deno.test("modes: read-only derivation filters any registry array through the exclusions", () => { const tm = taskModesVm(); const derived = tm.deriveReadOnlyTools(["fs_read", "fs…` | `toolbox-builtins` | taskModesVm, deriveReadOnlyTools | uses: assertEquals |
 | `coreVm` | function | 516–586 | 2318 | `coreVm()` | — | — | ← test: revamp: a silent chat stream errors at the fixed 180s guard with plain language, test: revamp: heartbeats reset the 180s silence guard; a stalled body aborts, test: revamp: req() aborts a hung non-chat request at the fixed 1800s wall clock · uses: ?best, ms, ?t, vm |
-| `test: revamp: req() aborts a hung non-chat request at the fixed 1800s wall clock` | effect (async) | 588–615 | 1280 | `Deno.test("revamp: req() aborts a hung non-chat request at the fixed 1800s wall clock", async () => { const h = coreVm(); h.ctx.fetch = ((..._args: unknown[]) => { const signal = …` | `chat-completions`, `dashboard-shell`, `agent-orchestration` | ChatLifetime.abort, ChatLifetime.signal, coreVm, req | uses: assert, assertEquals, signal |
+| `test: revamp: req() aborts a hung non-chat request at the fixed 1800s wall clock` | effect (async) | 588–615 | 1280 | `Deno.test("revamp: req() aborts a hung non-chat request at the fixed 1800s wall clock", async () => { const h = coreVm(); h.ctx.fetch = ((..._args: unknown[]) => { const signal = …` | `chat-completions`, `agent-orchestration`, `tool-plane-core` | ChatLifetime.abort, ChatLifetime.signal, coreVm, req | uses: assert, assertEquals, signal |
 | `test: revamp: a silent chat stream errors at the fixed 180s guard with plain language` | effect (async) | 617–640 | 1334 | `Deno.test("revamp: a silent chat stream errors at the fixed 180s guard with plain language", async () => { const h = coreVm(); h.ctx.fetch = (() => { const stream = new ReadableSt…` | `chat-completions` | coreVm, chatRequest | uses: assert, assertEquals |
 | `test: revamp: heartbeats reset the 180s silence guard; a stalled body aborts` | effect (async) | 642–674 | 1742 | `Deno.test("revamp: heartbeats reset the 180s silence guard; a stalled body aborts", async () => { const h = coreVm(); let controller: ReadableStreamDefaultController<Uint8Array> \|…` | `chat-completions` | coreVm, chatRequest | uses: assert, assertEquals |
 | `jsdom` | const | 678–678 | 19 | `jsdom = loadJsdom()` | — | — | — |
@@ -82,7 +82,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 ### `tests/chat_settings_revamp_test.ts` (34 tests)
 
-Covers: `tool-plane-core`, `chat-completions`, `workspace-studio`, `dashboard-shell`, `agent-orchestration`, `agent-loop`
+Covers: `tool-plane-core`, `chat-completions`, `workspace-studio`, `dashboard-shell`, `agent-orchestration`, `agent-loop`, `upstream-dispatch`
 
 - L31 `revamp: timeout preferences are deleted from the schema` → `tool-plane-core`
 - L43 `revamp: req() hardcodes the 1800s wall clock; chatRequest has a fixed 180s silence guard` → —
@@ -107,14 +107,14 @@ Covers: `tool-plane-core`, `chat-completions`, `workspace-studio`, `dashboard-sh
 - L455 `modes: behavior tables map exactly per §5` → `chat-completions`, `workspace-studio`, `dashboard-shell`
 - L481 `modes: Refactor vs Improve and Document vs Design are enforcement-identical by design` → `chat-completions`, `workspace-studio`, `dashboard-shell`
 - L507 `modes: read-only derivation filters any registry array through the exclusions` → `chat-completions`, `workspace-studio`
-- L588 `revamp: req() aborts a hung non-chat request at the fixed 1800s wall clock` → `chat-completions`, `dashboard-shell`, `agent-orchestration`
+- L588 `revamp: req() aborts a hung non-chat request at the fixed 1800s wall clock` → `chat-completions`, `agent-orchestration`, `tool-plane-core`
 - L617 `revamp: a silent chat stream errors at the fixed 180s guard with plain language` → `chat-completions`, `dashboard-shell`, `agent-orchestration`
 - L642 `revamp: heartbeats reset the 180s silence guard; a stalled body aborts` → `chat-completions`, `dashboard-shell`, `agent-orchestration`
-- L1050 `complete: read-only mode sends the restricted kono_tools list and no tools:'auto'` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
+- L1050 `complete: read-only mode sends the restricted kono_tools list and no tools:'auto'` → `chat-completions`, `tool-plane-core`, `workspace-studio`
 - L1071 `complete: full mode sends tools:'auto' with derived rounds/gate and no restriction list` → `chat-completions`, `agent-loop`, `dashboard-shell`
-- L1088 `complete: derivation runs once even across a deadline continuation` → `chat-completions`, `dashboard-shell`, `tool-plane-core`
-- L1109 `complete: keep-working off sends kono_continue:false` → `chat-completions`, `dashboard-shell`, `agent-orchestration`
+- L1088 `complete: derivation runs once even across a deadline continuation` → `chat-completions`, `workspace-studio`, `tool-plane-core`
+- L1109 `complete: keep-working off sends kono_continue:false` → `chat-completions`, `dashboard-shell`, `workspace-studio`
 - L1149 `packet B: PARAMS and defaults persist the new controls` → —
 - L1159 `packet B: chat-complete.js stays under the 24 KiB cohesive ceiling` → —
-- L1166 `packet B complete: modes, preamble and checks ride the request body` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
-- L1176 `packet B complete: preamble off sends kono_preamble:false; checks send as kono_tests` → `chat-completions`, `tool-plane-core`, `dashboard-shell`
+- L1166 `packet B complete: modes, preamble and checks ride the request body` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`
+- L1176 `packet B complete: preamble off sends kono_preamble:false; checks send as kono_tests` → `chat-completions`, `tool-plane-core`, `upstream-dispatch`

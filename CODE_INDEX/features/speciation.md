@@ -9,7 +9,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md).
 Evolves forged-tool variants (harden, specialize, param, LLM rewrite) through probe gauntlets, measured canary promotion/retirement and lineage views, dispatched by per-variant skill posteriors.
 
 - **Entry points:** `GET /v1/tools/speciation`, `POST /v1/tools/:name/evolve`
-- **Related features:** `tool-plane-core`, `persistence`, `chat-completions`, `learning-kernel`, `shared-contracts`
+- **Related features:** `tool-plane-core`, `persistence`, `chat-completions`, `learning-kernel`, `upstream-dispatch`
 - **Files (9):**
   - `engine/speciation/dispatch.ts` — primary module
   - `engine/speciation/operators.ts` — primary module
@@ -20,44 +20,44 @@ Evolves forged-tool variants (harden, specialize, param, LLM rewrite) through pr
   - `engine/speciation/types.ts` — primary module
   - `engine/mesh/forged.ts` — primary feature of compileForgedRun
   - `engine/speciation.ts` — primary module
-- **Functions & symbols (119) by file:**
-  - `engine/mesh/forged.ts`: `registerForgedTool` (L310–341), `forgeTool` (L351–357), `retireForgedTool` (L368–380), `validateForgedDef` (L273–304), `forgedMapKey` (L25–28), `forgedKvKey` (L38–41), `compileForgedRun` (L247–259), `getForgedDef` (L31–33)
+- **Functions & symbols (117) by file:**
+  - `engine/mesh/forged.ts`: `registerForgedTool` (L352–384), `forgeTool` (L394–400), `retireForgedTool` (L411–423), `validateForgedDef` (L315–346), `forgedMapKey` (L25–28), `forgedKvKey` (L38–41), `compileForgedRun` (L289–301), `getForgedDef` (L31–33)
   - `engine/speciation/dispatch.ts`: `atomicVariantSkill` (L25–44), `variantSkillSummary` (L59–62), `pickVariant` (L84–111), `runVariantExecution` (L135–192), `sampleArgPattern` (L70–78), `recordVariantObservation` (L46–57), `compiledFor` (L113–122), `variantSkillKvKey` (L20–23)
   - `engine/speciation/gauntlet.ts`: `runGauntlet` (L66–108), `admitVariant` (L112–123), `runProbe` (L42–64), `probeCtx` (L16–30), `resultPathValue` (L32–40), `GauntletResult` (L14–14)
   - `engine/speciation/operators.ts`: `specializeVariant` (L80–105), `rewriteVariant` (L165–192), `hardenVariant` (L39–58), `paramVariant` (L112–121), `baseVariant` (L13–35), `mutateWithModel` (L129–152), `extractJsonObject` (L154–161), `specializeShape` (L63–73), `MUTATOR_SYSTEM` (L123–127)
   - `engine/speciation/select.ts`: `applyPromotion` (L46–75), `evaluateLineage` (L79–113), `promoteVariantManual` (L116–132), `retireVariantById` (L134–144), `setPin` (L146–152), `promotionDecision` (L33–44), `lineageNamespace` (L16–24)
   - `engine/speciation/store.ts`: `speciationConfig` (L40–51), `speciationEnabled` (L53–55), `LINEAGES` (L61–61), `VARIANTS` (L62–62), `VARIANT_SKILLS` (L63–63), `lineageKey` (L76–79), `lineageKvKey` (L80–83), `variantSkillKey` (L88–91), `refreshSpeciation` (L93–116), `hydrateSpeciation` (L121–128), `saveLineage` (L134–138), `saveVariant` (L140–145), `getLineage` (L147–151), `ensureLineage` (L185–201), `recordManualVariant` (L206–221), `cleanupLineage` (L224–243), `defToVariant` (L161–182), `getVariant` (L153–155), `variantKvKey` (L84–87), `COMPILED` (L64–64), `variantIdFor` (L157–159), `envNum` (L33–37), `TOOL_VARIANT_PREFIX` (L15–15), `TOOL_LINEAGE_PREFIX` (L16–16), `VARIANT_SKILL_PREFIX` (L17–17), `EVOLUTION_PREFIX` (L18–18), `SpeciationConfig` (L20–29), `speciationHydratedAt` (L65–65), `speciationRefresh` (L66–66)
   - `engine/speciation/views.ts`: `lineageView` (L16–50), `speciationOverview` (L52–70), `runEvolutionCycle` (L93–139), `selectTargets` (L76–91)
-  - `routes/tools.ts`: `registerToolsRoutes` (L71–404), `GET /v1/tools/:name/lineage` (L303–306), `POST /v1/tools/:name/variants/:variant_id/retire` (L321–324), `POST /v1/tools/:name/evolve` (L309–312), `GET /v1/tools/speciation` (L298–300), `POST /v1/tools/:name/variants/:variant_id/promote` (L315–318), `DELETE /v1/tools/forge/:name` (L282–290)
+  - `routes/tools.ts`: `registerToolsRoutes` (L72–426), `GET /v1/tools/:name/lineage` (L325–328), `POST /v1/tools/:name/variants/:variant_id/retire` (L343–346), `POST /v1/tools/:name/evolve` (L331–334), `GET /v1/tools/speciation` (L320–322), `POST /v1/tools/:name/variants/:variant_id/promote` (L337–340), `DELETE /v1/tools/forge/:name` (L304–312)
   - `tool-plane/registry.ts`: `normalizeToolName` (L73–75), `resolveTool` (L210–250), `getTool` (L199–202), `registerTool` (L87–103), `listTools` (L154–177), `unregisterTool` (L113–139), `defineTool` (L79–83), `toolNamespaceOf` (L180–187), `toolExistsInAnyNamespace` (L191–195)
   - `toolbox/store.ts`: `normalizeNamespace` (L18–21)
   - `tool-plane/disabled.ts`: `setToolDisabledDurable` (L159–201), `refreshDisabledTools` (L107–114), `isToolDisabled` (L126–128), `canonicalDisabledName` (L118–120), `refreshDisabledToolsFromKv` (L71–100), `listDisabledTools` (L204–206)
   - `tool-plane/skills.ts`: `skillSummary` (L166–190), `emptyToolSkill` (L88–103)
-  - `state.ts`: `FORGED_TOOLS` (L193–193), `TOOL_SKILLS` (L159–159)
+  - `state.ts`: `FORGED_TOOLS` (L229–229), `TOOL_SKILLS` (L195–195)
+  - `routes/tool-source.ts`: `registerToolSourceRoutes` (L12–121)
   - `tool-plane/execute.ts`: `executeTool` (L182–366), `isStatefulTool` (L391–394)
   - `engine/mesh/tools.ts`: `registerMeshTools` (L18–294)
   - `util.ts`: `toolSkillsSnapshot` (L36–47), `toolPlaneTotals` (L51–62)
   - `engine/dispatch/skills.ts`: `atomicUpdateToolSkill` (L58–83), `toolSkillRecordsFor` (L37–49), `getToolSkillRecord` (L29–31)
-  - `toolbox/rag-backfill-sources.ts`: `defaultCatalogRows` (L22–46), `defaultSkillRecords` (L48–67)
   - `engine/speciation/types.ts`: `VariantStatus` (L20–20), `VariantOperator` (L19–19), `ProbeCase` (L9–17), `ToolVariantDef` (L22–41), `ToolLineage` (L43–53), `EvolutionReport` (L55–60)
-  - `tool-plane/partition.ts`: `defaultAutoToolNames` (L205–208)
   - `hydrate.ts`: `hydrateForgedTools` (L185–194)
   - `tools-text.ts`: `isPlainObject` (L10–12)
   - `tool-plane/call-parser.ts`: `parseStructuredToolCall` (L123–182)
   - `ui/viz-dag.js`: `VDAG_STATUS_COLOR` (L13–13)
-- **Tests (120):**
+- **Tests (117):**
   - `tests/admin_fail_closed_test.ts :: KV write failure still applies in-process and reports durable: false`
   - `tests/admin_fail_closed_test.ts :: a KV refresh never clobbers an in-process disable/enable`
   - `tests/admin_fail_closed_test.ts :: admin routes fail closed when ADMIN_SECRET is unset, empty, or whitespace`
   - `tests/admin_fail_closed_test.ts :: disable applies to the next agent-loop dispatch immediately; enable restores it; KV persists`
-  - `tests/admin_fail_closed_test.ts :: wrong secret is refused, correct secret is allowed, refusal leaks nothing`
   - `tests/admin_password_test.ts :: change requires the current password; wrong current changes nothing`
-  - `tests/bandwidth_test.ts :: response cache hits, auth-scoped keys, bust works`
   - `tests/boost_workspace_test.ts :: ws_check candidate validates the real project without writes and refuses stale/hostile input`
   - `tests/build_loop_test.ts :: agent_team: runs sub-agents concurrently, reports each, and never nests`
-  - `tests/build_loop_test.ts :: app_test: with no browser runner it says so instead of hanging`
   - `tests/call_parser_test.ts :: canonical parser: native malformed, empty, duplicate`
   - `tests/call_parser_test.ts :: canonical parser: per-site policies preserve historical readings`
+  - `tests/chat_patch_gate_test.ts :: patch gate: decision round-trip through KV, keyed by run and call`
+  - `tests/chat_patch_gate_test.ts :: patch gate: full flow — reject leaves the file untouched, apply lands the change`
+  - `tests/chat_patch_gate_test.ts :: patch gate: wait returns a recorded decision; no decision times out as reject`
+  - `tests/chat_production_gaps_test.ts :: gaps: task board rejects impossible due dates and empty dependency refs`
   - `tests/chat_settings_packet_b_test.ts :: packet B: executeOwnedToolCalls without a declared set keeps the old behavior`
   - `tests/chat_settings_packet_b_test.ts :: packet B: executeTool refuses a call outside the declared set without running it`
   - `tests/compiler_test.ts :: retrieval: BM25 ranks the relevant tool first`
@@ -65,17 +65,15 @@ Evolves forged-tool variants (harden, specialize, param, LLM rewrite) through pr
   - `tests/compute_tools_test.ts :: time: now, parse, add, diff and IANA zones`
   - `tests/durable_workflow_test.ts :: ambiguous step requires explicit admin reconciliation before retry`
   - `tests/durable_workflow_test.ts :: an interrupted claim remains uncertain after KV restart until reconciled`
-  - `tests/durable_workflow_test.ts :: cancellation during an agent call preserves an uncertain claim`
   - `tests/durable_workflow_test.ts :: concurrent continue and stale runner cannot overwrite reconciliation`
-  - `tests/durable_workflow_test.ts :: durable workflow persists across KV reopen, executes dependencies and never repeats completed steps`
   - `tests/durable_workflow_test.ts :: failed branches block descendants and leave independent work runnable`
   - `tests/durable_workflow_test.ts :: plans require KV and valid bounded graphs before persistence`
   - `tests/durable_workflow_test.ts :: storage outage prevents launching a step`
+  - `tests/error_diagnostics_test.ts :: cache variants: Vary on identity+gzip+304, distinct ETags per encoding`
+  - `tests/error_diagnostics_test.ts :: tools: unreadable response (HTTP 200) — second/third identical GET /v1/tools parses after stale refresh`
   - `tests/evaluation_test.ts :: agent evaluation validates before execution and scores real runner output`
   - `tests/evaluation_test.ts :: evaluation compares multiple explicit checks without returning source`
   - `tests/evaluation_test.ts :: evaluation rejects empty substring and bounded totals`
-  - `tests/execution_protocol_test.ts :: agent_team is reachable from the default auto tool set`
-  - `tests/execution_protocol_test.ts :: every role tool name is a real builtin the plane can declare`
   - `tests/failing_messages_regression_test.ts :: msg: disabled tools vanished — include_disabled lists them marked (admin)`
   - `tests/forged_alias_test.ts :: forged tools cannot shadow built-in names or aliases, including persisted definitions`
   - `tests/forged_alias_test.ts :: hydration purges stale forged defs with reserved names instead of retrying forever`
@@ -88,8 +86,8 @@ Evolves forged-tool variants (harden, specialize, param, LLM rewrite) through pr
   - `tests/forged_sandbox_test.ts :: forged sandbox: cross-tool isolation — one tool cannot see another's keys`
   - `tests/forged_sandbox_test.ts :: forged sandbox: list/get cannot escape the tool's own scope`
   - `tests/forged_sandbox_test.ts :: forged sandbox: per-tool KV persists across calls within its scope`
+  - `tests/forged_sandbox_test.ts :: forged sandbox: simple_summarizer t.split survives non-string text args`
   - `tests/fs_write_deadline_test.ts :: fs_write overwrites without re-reading the old body, and appends with it`
-  - `tests/fs_write_deadline_test.ts :: fs_write reports a diff only when it previews one`
   - `tests/fs_write_deadline_test.ts :: workspace file tools declare a storage-sized deadline, not the 4s generic default`
   - `tests/modern_tool_settings_test.ts :: aliases expose one canonical schema and update reuses patch implementation`
   - `tests/modern_tool_settings_test.ts :: byte pages preserve binary/unicode bytes, hash continuation and EOF`
@@ -97,7 +95,6 @@ Evolves forged-tool variants (harden, specialize, param, LLM rewrite) through pr
   - `tests/namespace_isolation_test.ts :: namespace isolation: a forged tool is invisible from another namespace, except the shared fallback`
   - `tests/namespace_isolation_test.ts :: namespace isolation: compiler retrieval and plan parsing resolve in the caller's namespace`
   - `tests/namespace_isolation_test.ts :: namespace isolation: deterministic replay uses the caller's namespace def`
-  - `tests/namespace_isolation_test.ts :: namespace isolation: global rows unaffected and prior state still resumes`
   - `tests/namespace_isolation_test.ts :: namespace isolation: router_capabilities lists only the caller's namespace def`
   - `tests/namespace_isolation_test.ts :: namespace isolation: same tool name resolves independently per namespace`
   - `tests/namespace_isolation_test.ts :: namespace isolation: tool skill records are namespaced`
@@ -105,16 +102,17 @@ Evolves forged-tool variants (harden, specialize, param, LLM rewrite) through pr
   - `tests/peer_bridge_test.ts :: MCP streamable HTTP accepts bounded events and stops at the RPC result`
   - `tests/peer_bridge_test.ts :: admin peer bridge uses configured endpoint and verifies RPC identity`
   - `tests/rag_capacity_test.ts :: rag index enforces its chunk ceiling without partially adding overflow`
+  - `tests/repeat_observer_cancel_test.ts :: observer tool executes once through executeOwnedToolCalls`
   - `tests/reply_file_audit_test.ts :: reported package content survives durable storage and line/byte reads unchanged`
-  - `tests/skill_observations_test.ts :: role guidance is automatically applied, versioned, isolated and can roll back`
-  - `tests/skill_observations_test.ts :: role skill updates use atomic durable namespace updates`
   - `tests/skill_observations_test.ts :: workflow reports feed automatic role guidance`
+  - `tests/source_before_tests_test.ts :: fs_write: test file refused before source, allowed after`
   - `tests/speciation_test.ts :: gauntlet: effect assertions reject a tool that does nothing`
   - `tests/speciation_test.ts :: harden operator: wraps behavior, retries, stays within the code cap`
   - `tests/speciation_test.ts :: kill switch + champion floor: pickVariant honors both`
   - `tests/speciation_test.ts :: lifecycle: forge → canary → measured promotion → retire`
   - `tests/speciation_test.ts :: promotionDecision: evidence floor, competence, latency gate`
   - `tests/speciation_test.ts :: specialize shape: eligibility follows the sampled arg patterns`
+  - `tests/task_dedupe_test.ts :: task update: rename/reopen into an existing open title is refused`
   - `tests/tool_execution_hardening_test.ts :: native JSON arguments receive the same byte cap as serialized arguments`
   - `tests/tool_execution_hardening_test.ts :: non-finite runtime limits fall back to safe defaults`
   - `tests/tool_execution_hardening_test.ts :: oversized tool batches return an explicit result for every submitted call`
@@ -136,9 +134,10 @@ Evolves forged-tool variants (harden, specialize, param, LLM rewrite) through pr
   - `tests/tool_parallel_test.ts :: serial calls never overlap each other`
   - `tests/tool_plane_gate_test.ts :: call guard: identical failures blocked, deterministic results replayed, world changes invalidate`
   - `tests/tool_plane_registry_test.ts :: execution stays bounded: deadlines are enforced and oversized inputs are clamped`
+  - `tests/tool_source_test.ts :: every registered built-in tool has exact source in the tree`
+  - `tests/tool_source_test.ts :: forged tool source saves live through PUT and executes the new body`
   - `tests/tool_usage_admin_test.ts :: GET /v1/tools/disabled enumerates disabled tools for re-enable (admin only)`
   - `tests/tool_usage_disable_loop_test.ts :: disabled tool is absent from the auto set / preamble / class shaping`
-  - `tests/tool_usage_disable_loop_test.ts :: refreshDisabledTools hydrates the loop set from KV and drops re-enabled tools`
   - `tests/tool_usage_disable_loop_test.ts :: setToolDisabled rejects unknown tools`
   - `tests/tool_usage_guard_test.ts :: a 40-call batch returns 40 results — never silently truncated`
   - `tests/tool_usage_guard_test.ts :: dynamic (forged) tools are stateful: a write followed by a read sees the write`
@@ -148,12 +147,8 @@ Evolves forged-tool variants (harden, specialize, param, LLM rewrite) through pr
   - `tests/tools_test.ts :: execution sandbox: deadlines, admin tier and argument caps`
   - `tests/tools_test.ts :: fs_move: renames files and directories, honours aliases and overwrite`
   - `tests/tools_test.ts :: skill memory compounds: Kalman latency + discounted Beta reliability`
-  - `tests/tools_web_test.ts :: web_fetch: readable markdown, no chrome, cached and SSRF-guarded`
-  - `tests/tools_workspace_test.ts :: AST file tools outline symbols, return exact bodies/references, and patch by id safely`
   - `tests/tools_workspace_test.ts :: files: write/read/list/grep/patch/delete inside a sandboxed namespace`
   - `tests/tools_workspace_test.ts :: fs_patch: safely normalizes JSON-stringified edit arrays and objects`
-  - `tests/tools_workspace_test.ts :: fs_patch: stale code and CSS anchors merge unique near-matches safely`
-  - `tests/tools_workspace_test.ts :: fs_read: large binary content reports when its base64 payload is capped`
   - `tests/tools_workspace_test.ts :: task board: dependencies schedule work and acceptance evidence gates completion`
   - `tests/tools_workspace_test.ts :: workspace checkpoints restore bytes only after explicit current-signature confirmation`
   - `tests/workflow_test.ts :: workflow passes only bounded direct dependency reports as untrusted context`
@@ -163,6 +158,7 @@ Evolves forged-tool variants (harden, specialize, param, LLM rewrite) through pr
   - `tests/workflow_test.ts :: workflow runs bounded parallel waves, blocks descendants and preserves independent branches`
   - `tests/workflow_test.ts :: workflow validates graph before starting any agent`
   - `tests/workspace_checkpoint_diff_test.ts :: checkpoint diff: unknown checkpoint id is an error, not an empty diff`
+  - `tests/workspace_delete_theme_rows_test.ts :: fs_delete removes the file (UI wsExec path)`
   - `tests/workspace_replace_test.ts :: workspace replace: a stale workspace signature refuses the apply`
   - `tests/workspace_replace_test.ts :: workspace replace: apply without match_ids or apply_all is refused — no silent mass edit`
   - `tests/workspace_semantic_test.ts :: workspace semantic tool resolves imports and isolates shadowed references`

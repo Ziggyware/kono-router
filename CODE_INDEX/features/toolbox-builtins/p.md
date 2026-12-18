@@ -4,11 +4,10 @@
 
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`toolbox-builtins.md`](../toolbox-builtins.md).
 
-- **Functions & symbols (34) by file:**
-  - `toolbox/project.ts`: `workspaceBrief` (L117–147), `workspaceSigFor` (L107–109), `loadFiles` (L31–37), `located` (L63–83), `runCheck` (L90–105), `latestReport` (L111–113), `issue` (L39–52), `consoleEntry` (L54–61), `S` (L24–24), `MAX_CHECK_BYTES` (L25–25), `RuntimeIssue` (L27–27), `RuntimeConsoleEntry` (L28–28), `RuntimeReport` (L29–29), `compact` (L85–88), `projectTools` (L149–295)
+- **Functions & symbols (35) by file:**
+  - `toolbox/project.ts`: `workspaceBrief` (L135–165), `runCheck` (L105–123), `workspaceSigFor` (L125–127), `loadFiles` (L46–52), `located` (L78–98), `latestReport` (L129–131), `compact` (L100–103), `visualBlank` (L31–31), `issue` (L54–67), `consoleEntry` (L69–76), `S` (L25–25), `MAX_CHECK_BYTES` (L26–26), `RuntimeIssue` (L28–28), `RuntimeConsoleEntry` (L29–29), `VisualReport` (L30–30), `parseVisual` (L32–43), `RuntimeReport` (L44–44), `projectTools` (L167–330)
+  - `toolbox/check/project.ts`: `checkProject` (L17–197), `excerpt` (L200–207), `CheckResult` (L5–14)
   - `toolbox/testing/probe.ts`: `waitForRuntimeReport` (L36–68), `requestProbe` (L16–20), `takeProbe` (L23–29), `ProbeRequest` (L9–9), `RuntimeReportView` (L10–10), `PROBE_KEY` (L12–12)
-  - `toolbox/peers.ts`: `callPeer` (L85–144), `parsePeerConfig` (L11–30), `readRpcEvents` (L53–83), `Peer` (L4–4), `ALLOWED` (L5–8), `readBounded` (L32–48), `peerTools` (L146–168)
-  - `toolbox/check/project.ts`: `checkProject` (L14–143), `CheckResult` (L4–11), `excerpt` (L146–153)
+  - `toolbox/peers.ts`: `callPeer` (L85–144), `Peer` (L4–4), `ALLOWED` (L5–8), `readBounded` (L32–48), `peerTools` (L146–168)
   - `toolbox/pixels.ts`: `PixelReport` (L1–11), `parsePixels` (L12–30), `pixelView` (L31–35)
-- **Tests (1):**
-  - `tests/peer_bridge_test.ts :: peer config allows only explicit endpoints and token env names`
+- **Tests (0):**

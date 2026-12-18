@@ -5,9 +5,9 @@
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`toolbox-builtins.md`](../toolbox-builtins.md).
 
 - **Functions & symbols (7) by file:**
-  - `toolbox/workflow.ts`: `Step` (L8–8), `Outcome` (L11–11), `parseSteps` (L13–37), `workflowTools` (L39–129)
-  - `toolbox/workspace-semantic.ts`: `CODE` (L8–8), `semanticTools` (L9–63)
-  - `ui/workspace-console.js`: `WSP_TOUCH` (L294–294)
+  - `ui/workspace-kit-harvest.js`: `WspReplyCode.path` (L4–10)
+  - `toolbox/workflow.ts`: `Outcome` (L12–12), `Step` (L9–9), `parseSteps` (L14–38), `workflowTools` (L40–150)
+  - `toolbox/workspace-semantic.ts`: `CODE` (L9–9), `semanticTools` (L10–65)
 - **Tests (29):**
   - `tests/web_diversity_test.ts :: diversity spreads hosts without losing ranked order within hosts`
   - `tests/web_diversity_test.ts :: search rejects unknown engines without network requests`

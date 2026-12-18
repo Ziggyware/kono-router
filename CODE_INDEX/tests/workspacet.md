@@ -36,7 +36,7 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 ### `tests/workspace_test.ts` (12 tests)
 
-Covers: `toolbox-builtins`, `tool-plane-core`, `workspace-studio`, `agent-loop`, `chat-completions`
+Covers: `toolbox-builtins`, `tool-plane-core`, `workspace-studio`, `chat-completions`
 
 - L24 `edit: replacement text is literal ($ patterns are not expanded)` → `toolbox-builtins`
 - L31 `edit: CRLF files accept LF anchors and stay CRLF` → `toolbox-builtins`
@@ -44,9 +44,9 @@ Covers: `toolbox-builtins`, `tool-plane-core`, `workspace-studio`, `agent-loop`,
 - L49 `edit: misses explain where the anchor diverged` → `toolbox-builtins`
 - L60 `edit: line-range edits use original numbering and reject overlap` → `toolbox-builtins`
 - L69 `fs_patch: sha precondition, syntax guard, diagnostics` → `tool-plane-core`, `toolbox-builtins`
-- L101 `checker: imports, exports, html refs, inline scripts, css` → `toolbox-builtins`, `workspace-studio`, `agent-loop`
+- L101 `checker: imports, exports, html refs, inline scripts, css` → `toolbox-builtins`, `workspace-studio`, `chat-completions`
 - L127 `checker: export shapes and import clauses` → `toolbox-builtins`
 - L134 `app_debug: runtime reports are located, current-aware, and briefed` → `tool-plane-core`, `toolbox-builtins`, `chat-completions`
 - L167 `app_debug: failed module-load reports include source imports for actionable diagnosis` → `toolbox-builtins`, `tool-plane-core`
-- L181 `semantic pass: const assignment, typos, undeclared names, inline scripts; DOM lookups stay quiet in JS` → `toolbox-builtins`, `workspace-studio`, `agent-loop`
+- L181 `semantic pass: const assignment, typos, undeclared names, inline scripts; DOM lookups stay quiet in JS` → `toolbox-builtins`, `workspace-studio`, `chat-completions`
 - L199 `a batch that writes then checks sees the write` → `toolbox-builtins`

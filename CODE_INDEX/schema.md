@@ -10,7 +10,7 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 4 files.
 | --- | ---: | ---: | ---: | --- | --- |
 | `schema/container-string.ts` | 5094 | 121 | 7 | `tool-plane-core` | — Exports: `parseContainerString` |
 | `schema/helpers.ts` | 1995 | 78 | 5 | `tool-plane-core` | JSON Schema subset & repair public API — see schema/*.ts. Exports: `JsonValue, MAX_DEPTH, MAX_NODES, asNumber, asString, cachedRegex, cloneJson, utf8Bytes` |
-| `schema/repair.ts` | 22789 | 554 | 7 | `tool-plane-core` | 1. JSON SCHEMA SUBSET — validate, coerce, repair, project Exports: `SchemaCtx, SchemaIssue, ValidateOptions, ValidationResult, checkValue` |
+| `schema/repair.ts` | 23863 | 572 | 7 | `tool-plane-core` | 1. JSON SCHEMA SUBSET — validate, coerce, repair, project Exports: `SchemaCtx, SchemaIssue, ValidateOptions, ValidationResult, checkValue` |
 | `schema/validate.ts` | 1101 | 26 | 1 | `tool-plane-core` | — Exports: `validateJson` |
 
 ## Symbols
@@ -38,12 +38,12 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 4 files.
 | `MAX_NODES` | const (exp) | 26–26 | 19 | `MAX_NODES = 250_000` | `tool-plane-core` | — | — |
 | `asString` | function (exp) | 30–32 | 108 | `asString(v: unknown): string \| undefined` | `tool-plane-core` | — | ← checkValue (schema/repair.ts), mergeToolDeclarations (tool-plane/partition.ts) |
 | `asNumber` | function (exp) | 36–38 | 130 | `asNumber(v: unknown): number \| undefined` | `tool-plane-core` | — | ← checkValue (schema/repair.ts) |
-| `cloneJson` | function (exp) | 43–52 | 379 | `cloneJson(value: T, depth = 0): T` | `tool-plane-core` | isPlainObject | ← checkValue (schema/repair.ts), validateJson (schema/validate.ts) · uses: isPlainObject |
+| `cloneJson` | function (exp) | 43–52 | 379 | `cloneJson(value: T, depth = 0): T` | `tool-plane-core` | isPlainObject, r.value | ← checkValue (schema/repair.ts), validateJson (schema/validate.ts) · uses: isPlainObject |
 | `REGEX_CACHE` | const | 56–56 | 46 | `REGEX_CACHE = new Map<string, RegExp \| null>()` | `tool-plane-core` | — | ← cachedRegex |
 | `cachedRegex` | function (exp) | 59–71 | 375 | `cachedRegex(pattern: string, flags = ""): RegExp \| null` | `tool-plane-core` | REGEX_CACHE, Lru.clear | ← checkValue (schema/repair.ts) |
 | `utf8Bytes` | function (exp) | 75–77 | 103 | `utf8Bytes(text: string): number` | `tool-plane-core` | — | ← capResult (tool-plane/execute.ts), clipUtf8 (tool-plane/execute.ts), executeTool (tool-plane/execute.ts) |
 
-### `schema/repair.ts` (22.3 KB, 554 lines)
+### `schema/repair.ts` (23.3 KB, 572 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -55,10 +55,10 @@ Part of the sharded [CODE_INDEX.md](../CODE_INDEX.md). 4 files.
 | `issue` | function | 76–82 | 290 | `issue(ctx: SchemaCtx, path: string, keyword: string, message: string, severity: SchemaIssue["severity"] = "error")` | `tool-plane-core` | — | ← checkValue, resolveRef |
 | `resolveRef` | function | 87–108 | 829 | `resolveRef(ctx: SchemaCtx, ref: string, seen: Set<string>): Json \| null` | `tool-plane-core` | issue, isPlainObject | ← checkValue · uses: isPlainObject, ?p |
 | `canonical` | function | 112–118 | 131 | `canonical(v: unknown): string` | `tool-plane-core` | — | ← checkValue |
-| `coerceToType` | function | 123–208 | 4008 | `coerceToType(value: unknown, type: string): unknown` | `tool-plane-core` | parseContainerString, isPlainObject | ← checkValue · uses: ?e, isPlainObject, parseContainerString, ?s |
-| `typeOf` | function | 212–218 | 288 | `typeOf(value: unknown): string` | `tool-plane-core` | — | ← checkValue, matchesType |
-| `matchesType` | function | 222–227 | 209 | `matchesType(value: unknown, type: string): boolean` | `tool-plane-core` | typeOf | ← checkValue |
-| `checkValue` | function (exp) | 231–553 | 14487 | `checkValue(value: unknown, schema: unknown, path: string, ctx: SchemaCtx, depth: number, refs: Set<string>): JsonValue` | `tool-plane-core`, `learning-kernel` | clamp, asNumber, asString, cachedRegex, cloneJson, canonical +6 | ← validateJson (schema/validate.ts) · uses: MAX_NODES, asNumber, asString, cachedRegex, clamp, cloneJson, isPlainObject |
+| `coerceToType` | function | 123–226 | 5076 | `coerceToType(value: unknown, type: string, path = ""): unknown` | `tool-plane-core`, `workspace-studio` | parseContainerString, isPlainObject, r.value, WspReplyCode.path | ← checkValue · uses: ?e, isPlainObject, parseContainerString, ?s |
+| `typeOf` | function | 230–236 | 288 | `typeOf(value: unknown): string` | `tool-plane-core` | — | ← checkValue, matchesType |
+| `matchesType` | function | 240–245 | 209 | `matchesType(value: unknown, type: string): boolean` | `tool-plane-core` | typeOf | ← checkValue |
+| `checkValue` | function (exp) | 249–571 | 14493 | `checkValue(value: unknown, schema: unknown, path: string, ctx: SchemaCtx, depth: number, refs: Set<string>): JsonValue` | `tool-plane-core`, `learning-kernel` | clamp, asNumber, asString, cachedRegex, cloneJson, canonical +6 | ← validateJson (schema/validate.ts) · uses: MAX_NODES, asNumber, asString, cachedRegex, clamp, cloneJson, isPlainObject |
 
 ### `schema/validate.ts` (1.1 KB, 26 lines)
 

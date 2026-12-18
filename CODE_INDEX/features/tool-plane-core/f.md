@@ -5,13 +5,18 @@
 Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in [`tool-plane-core.md`](../tool-plane-core.md).
 
 - **Functions & symbols (12) by file:**
-  - `engine/mesh/forged.ts`: `registerForgedTool` (L310–341), `forgeTool` (L351–357), `retireForgedTool` (L368–380), `validateForgedDef` (L273–304), `assertForgedNameAvailable` (L267–271), `forgedMapKey` (L25–28), `forgedKvKey` (L38–41), `getForgedDef` (L31–33), `forgedNamespace` (L44–46)
-  - `routes/feedback.ts`: `registerFeedback` (L18–72), `POST /v1/feedback` (L20–70)
+  - `engine/mesh/forged.ts`: `registerForgedTool` (L352–384), `forgeTool` (L394–400), `retireForgedTool` (L411–423), `validateForgedDef` (L315–346), `assertForgedNameAvailable` (L309–313), `forgedMapKey` (L25–28), `forgedKvKey` (L38–41), `getForgedDef` (L31–33), `forgedNamespace` (L44–46)
   - `toolbox/web/fetch.ts`: `httpFetch` (L83–182)
-- **Tests (19):**
+  - `routes/feedback.ts`: `registerFeedback` (L18–72), `POST /v1/feedback` (L20–70)
+- **Tests (25):**
   - `tests/failing_messages_regression_test.ts :: msg: 'Resume hit HTTP 502/503/429 retrying' — health-gated backoff, park-not-fail`
   - `tests/failing_messages_regression_test.ts :: msg: HTML-200 provider page shown as content — wrong_shape, never content`
   - `tests/failing_messages_regression_test.ts :: msg: disabled tools vanished — include_disabled lists them marked (admin)`
+  - `tests/file_references_test.ts :: fs_move rewrites references; fs_write new file repairs broken refs; fs_file_refs graph`
+  - `tests/file_references_test.ts :: planNewFileReferences: broken ref repaired, ambiguous left alone`
+  - `tests/file_tasks_test.ts :: changed file with no open task adds update-references task, deduped`
+  - `tests/file_tasks_test.ts :: fs_write new file adds integrate task; change refreshes, no duplicates`
+  - `tests/file_tasks_test.ts :: terminal file task is replaced on next change; generated paths skipped`
   - `tests/forged_alias_test.ts :: forged tools cannot shadow built-in names or aliases, including persisted definitions`
   - `tests/forged_alias_test.ts :: hydration purges stale forged defs with reserved names instead of retrying forever`
   - `tests/forged_sandbox_test.ts :: forged sandbox: SSRF guard refuses private addresses and non-HTTP schemes`
@@ -23,6 +28,7 @@ Part of the sharded [CODE_INDEX.md](../../../CODE_INDEX.md); feature overview in
   - `tests/forged_sandbox_test.ts :: forged sandbox: cross-tool isolation — one tool cannot see another's keys`
   - `tests/forged_sandbox_test.ts :: forged sandbox: list/get cannot escape the tool's own scope`
   - `tests/forged_sandbox_test.ts :: forged sandbox: per-tool KV persists across calls within its scope`
+  - `tests/forged_sandbox_test.ts :: forged sandbox: simple_summarizer t.split survives non-string text args`
   - `tests/fs_write_deadline_test.ts :: chunked workspace storage overlaps its round trips`
   - `tests/fs_write_deadline_test.ts :: fs_write overwrites without re-reading the old body, and appends with it`
   - `tests/fs_write_deadline_test.ts :: fs_write reports a diff only when it previews one`

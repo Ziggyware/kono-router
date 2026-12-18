@@ -8,78 +8,84 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#16 ui/chat-persistence.js` | 17668 | 307 | 20 | `chat-completions` | // The stored copy is trimmed: reasoning traces, oversized tool results and // tool-call arguments (whole file contents ride in fs_write calls) are what // used to blow the localStorage quota and silently end saving — the old // saveConv swallowed the failure and its fallback dro Provides globals: `EXECUTED_ERROR_CAP, EXECUTED_TEXT_CAP, QUESTION_ANSWER_CAP, QUESTION_OPTIONS_CAP, QUESTION_OPTION_CAP, QUESTION_STATUSES, QUESTION_TEXT_CAP, STORE_MARK`… |
-| `#30 ui/chat-patch-gate.js` | 7740 | 170 | 0 | — | Patch apply/reject cards for model-proposed file edits. // The server holds fs_patch/fs_write calls (routes/chat/patch-gate.ts) and // proposes them over SSE; this module renders each proposal as a keyed card // on the live assistant message (same discipline as the timeline: node Provides globals: `ChatPatchGate` |
-| `#34 ui/chat-parallel.js` | 11980 | 231 | 13 | `chat-completions` | // One prompt, several models at once. The panel shows every request // live; when all settle, a judge pass scores the answers. Provides globals: `adoptParAnswer, autosize, cinH, cinLayout, judgeParAnswers, parFetch, parHtmlCode, parKind`… |
+| `#23 ui/chat-persistence.js` | 22386 | 395 | 23 | `chat-completions` | // The stored copy is trimmed: reasoning traces, oversized tool results and // tool-call arguments (whole file contents ride in fs_write calls) are what // used to blow the localStorage quota and silently end saving — the old // saveConv swallowed the failure and its fallback dro Provides globals: `EXECUTED_ERROR_CAP, EXECUTED_TEXT_CAP, FILE_TOOL_NAMES, QUESTION_ANSWER_CAP, QUESTION_OPTIONS_CAP, QUESTION_OPTION_CAP, QUESTION_STATUSES, QUESTION_TEXT_CAP`… |
+| `#38 ui/chat-patch-gate.js` | 7776 | 170 | 0 | — | Patch apply/reject cards for model-proposed file edits. // The server holds fs_patch/fs_write calls (routes/chat/patch-gate.ts) and // proposes them over SSE; this module renders each proposal as a keyed card // on the live assistant message (same discipline as the timeline: node Provides globals: `ChatPatchGate` |
+| `#45 ui/chat-parallel.js` | 12459 | 233 | 13 | `chat-completions` | // One prompt, several models at once. The panel shows every request // live; when all settle, a judge pass scores the answers. Provides globals: `adoptParAnswer, autosize, cinH, cinLayout, judgeParAnswers, parFetch, parHtmlCode, parKind`… |
 
 ## Symbols
 
-### `ui/chat-persistence.js` (17.3 KB, 307 lines)
+### `ui/chat-persistence.js` (21.9 KB, 395 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `STORE_MARK` | const | 8–8 | 39 | `STORE_MARK = "…[trimmed for storage]"` | `chat-completions` | — | — |
 | `capStr` | arrow | 9–9 | 89 | `capStr = (s, n)` | `chat-completions` | — | ← capToolArgs, persistedConv, timelineExecutedSummary, timelineQuestionsSummary +1 |
-| `capToolArgs` | function | 10–21 | 487 | `capToolArgs(args)` | `chat-completions`, `tool-plane-core`, `upstream-dispatch` | Parser.parse, capStr | ← persistedConv, timelineExecutedSummary |
-| `TIMELINE_COMMUNICATIONS_CAP` | const | 47–47 | 33 | `TIMELINE_COMMUNICATIONS_CAP = 200` | `chat-completions` | — | — |
-| `EXECUTED_TEXT_CAP` | const | 48–48 | 24 | `EXECUTED_TEXT_CAP = 4000` | `chat-completions` | — | — |
-| `EXECUTED_ERROR_CAP` | const | 49–49 | 25 | `EXECUTED_ERROR_CAP = 2000` | `chat-completions` | — | — |
-| `timelineExecutedSummary` | function | 51–93 | 2666 | `timelineExecutedSummary(executed)` | `chat-completions` | capStr, capToolArgs | ← timelineSummary |
-| `timelineCommunications` | function | 94–97 | 196 | `timelineCommunications(communications)` | `chat-completions` | — | ← timelineSummary |
-| `TIMELINE_TASKS_CAP` | const | 106–106 | 23 | `TIMELINE_TASKS_CAP = 50` | `chat-completions` | — | — |
-| `TIMELINE_QUESTIONS_CAP` | const | 107–107 | 27 | `TIMELINE_QUESTIONS_CAP = 10` | `chat-completions` | — | — |
-| `TASK_TITLE_CAP` | const | 108–108 | 20 | `TASK_TITLE_CAP = 400` | `chat-completions` | — | — |
-| `TASK_EVIDENCE_CAP` | const | 109–109 | 23 | `TASK_EVIDENCE_CAP = 200` | `chat-completions` | — | — |
-| `QUESTION_TEXT_CAP` | const | 110–110 | 24 | `QUESTION_TEXT_CAP = 2000` | `chat-completions` | — | — |
-| `QUESTION_OPTION_CAP` | const | 111–111 | 25 | `QUESTION_OPTION_CAP = 200` | `chat-completions` | — | — |
-| `QUESTION_OPTIONS_CAP` | const | 112–112 | 24 | `QUESTION_OPTIONS_CAP = 8` | `chat-completions` | — | — |
-| `QUESTION_ANSWER_CAP` | const | 113–113 | 26 | `QUESTION_ANSWER_CAP = 4000` | `chat-completions` | — | — |
-| `TASK_STATUSES` | const | 114–114 | 65 | `TASK_STATUSES = new Set(["pending", "active", "blocked", "done"])` | `chat-completions` | — | ← timelineTasksSummary |
-| `QUESTION_STATUSES` | const | 115–115 | 69 | `QUESTION_STATUSES = new Set(["open", "answered", "stale", "skipped"])` | `chat-completions` | — | ← timelineQuestionsSummary |
-| `timelineTasksSummary` | function | 116–134 | 743 | `timelineTasksSummary(tasks)` | `chat-completions` | TASK_STATUSES, capStr | ← timelineSummary |
-| `timelineQuestionsSummary` | function | 135–160 | 1173 | `timelineQuestionsSummary(questions)` | `chat-completions` | QUESTION_STATUSES, capStr | ← timelineSummary |
-| `timelineSummary` | function | 162–175 | 1087 | `timelineSummary(m)` | `chat-completions` | timelineCommunications, timelineExecutedSummary, timelineQuestionsSummary, timelineTasksSummary | ← persistedConv |
-| `restoreTimeline` | function | 177–186 | 556 | `restoreTimeline(m)` | `chat-completions` | — | ← test: live tasks/questions win over a stored timeline; restore never clobbers live fields (tests/chat_tasks_questions_persistence_test.ts), test: old payloads without tasks or questions load exactly as before, no field invented (tests/chat_tasks_questions_persistence_test.ts), test: live timeline data wins over a stored timeline; restore never clobbers live fields (tests/chat_timeline_persistence_test.ts), test: old payloads without a timeline load exactly as before (tests/chat_timeline_persistence_test.ts) +1 |
-| `restoreTimelines` | function | 187–191 | 155 | `restoreTimelines(messages)` | `chat-completions` | restoreTimeline | ← test: old payloads without a timeline load exactly as before (tests/chat_timeline_persistence_test.ts), test: packet H: checkpoint round-trip keeps all six fields incl. error and thinking (tests/chat_tool_rows_full_record_test.ts), test: packet H: saved run renders name, parameters, duration, result, error, thinking (tests/chat_tool_rows_full_record_test.ts), flushConv +2 |
-| `persistedConv` | function | 197–220 | 1413 | `persistedConv(lean = false)` | `chat-completions` | capStr, capToolArgs, timelineSummary, messageCreated | ← test: caps enforced: 51st task and 11th question dropped, over-long text truncated with a marker (tests/chat_tasks_questions_persistence_test.ts), test: live tasks/questions win over a stored timeline; restore never clobbers live fields (tests/chat_tasks_questions_persistence_test.ts), test: malformed entries are dropped, never repaired with an invented value (tests/chat_tasks_questions_persistence_test.ts), test: old payloads without tasks or questions load exactly as before, no field invented (tests/chat_tasks_questions_persistence_test.ts) +13 · uses: ?b, conv, ?m, messageCreated, ?o, ?t |
-| `convLocalOk` | let | 221–221 | 18 | `convLocalOk = true` | `chat-completions` | — | — |
-| `convServerOk` | let | 222–222 | 19 | `convServerOk = null` | `chat-completions` | — | — |
-| `convSaveToastShown` | let | 223–223 | 26 | `convSaveToastShown = false` | `chat-completions` | — | — |
-| `convSaveError` | let | 224–224 | 36 | `convSaveError = "server unavailable"` | `chat-completions` | — | — |
-| `convPutTimer` | let | 225–225 | 16 | `convPutTimer = 0` | `chat-completions` | — | — |
-| `noteSaveState` | function | 226–231 | 222 | `noteSaveState()` | `chat-completions` | toast | ← flushConv, putConv, saveConv · uses: toast |
-| `putConv` | function (async) | 232–238 | 553 | `async putConv(copy, keepalive = false)` | `chat-completions`, `dashboard-shell` | noteSaveState, apiBase, headers, netNote | ← flushConv, saveConv · uses: apiBase, headers, netNote |
-| `saveConv` | function | 239–250 | 603 | `saveConv()` | `chat-completions`, `dashboard-shell`, `workspace-studio` | noteSaveState, persistedConv, putConv, restoreTimelines, store, globalThis.konoTiming | ← test: mid-stream save during a task-status update leaves live display state identical (tests/chat_tasks_questions_persistence_test.ts), test: re-save of an already-summarised snapshot is byte-identical (tests/chat_tasks_questions_persistence_test.ts), test: stored timeline is carried forward when live fields are absent (library/import path) (tests/chat_timeline_persistence_test.ts), test: timeline displays live from memory and a mid-stream save leaves it unchanged (tests/chat_timeline_persistence_test.ts) +11 · uses: conv, store |
-| `flushConv` | function | 253–259 | 234 | `flushConv()` | `chat-completions` | noteSaveState, persistedConv, putConv, restoreTimelines, store | uses: conv, store |
-| `restoreConvFromServer` | function (async) | 263–274 | 589 | `async restoreConvFromServer()` | `chat-completions`, `dashboard-shell` | restoreTimelines, req, sessionId, store | uses: conv, ?renderThread, req, sessionId, store, ?updateModelHint |
-| `wire` | arrow | 275–281 | 222 | `wire = (m)` | `chat-completions`, `dashboard-shell`, `learning-kernel` | — | ← streamChatSse (routes/chat/stream.ts), test: builder profile: no strategy arm is applied and tools are implied (tests/chat_builder_test.ts), test: UI wire helpers reject HTML responses and raw HTTP headers without false positives (tests/ui_quality_test.ts), estimatePromptTokens (ui/models-budget.js) |
-| `textOf` | arrow | 282–282 | 132 | `textOf = (c)` | `chat-completions`, `workspace-vfs`, `dashboard-shell` | — | ← complete (ui/chat-complete.js), isRouterStatusMsg, toolRowsFor (ui/chat-render-tools.js), msgEl (ui/chat-render.js) +7 · uses: ?b |
-| `isRouterStatusMsg` | arrow | 286–287 | 219 | `isRouterStatusMsg = (m)` | `chat-completions`, `wire-hygiene` | textOf | ← wireHistory |
-| `wireHistory` | arrow | 288–291 | 292 | `wireHistory = (list)` | `chat-completions`, `wire-hygiene` | isRouterStatusMsg | ← test: wireHistory: an answer stored only in _m never reaches the model (tests/chat_questions_test.ts), test: UI markdown escapes unfenced HTML and chat keeps degraded/wire bodies out of history (tests/ui_quality_test.ts), complete (ui/chat-complete.js), runParallel (ui/chat-parallel.js) · uses: ?m, ?t |
-| `degradedHeadline` | function | 294–305 | 1057 | `degradedHeadline(k)` | `chat-completions` | — | ← test: UI paints k.degradedNote in the message card and produces kind-specific headlines (tests/upstream_403_test.ts), complete (ui/chat-complete.js) |
+| `FILE_TOOL_NAMES` | const | 10–10 | 153 | `FILE_TOOL_NAMES = new Set(["fs_read","read_file","cat","open_file","file_read","fs_write","write_file","sav…` | `chat-completions` | — | ← capToolArgs, persistedConv, timelineExecutedSummary |
+| `capToolArgs` | function | 11–23 | 547 | `capToolArgs(args, name)` | `chat-completions`, `tool-plane-core`, `upstream-dispatch` | Parser.parse, FILE_TOOL_NAMES, capStr | ← persistedConv, timelineExecutedSummary |
+| `TIMELINE_COMMUNICATIONS_CAP` | const | 49–49 | 33 | `TIMELINE_COMMUNICATIONS_CAP = 200` | `chat-completions` | — | — |
+| `EXECUTED_TEXT_CAP` | const | 50–50 | 24 | `EXECUTED_TEXT_CAP = 4000` | `chat-completions` | — | — |
+| `EXECUTED_ERROR_CAP` | const | 51–51 | 25 | `EXECUTED_ERROR_CAP = 2000` | `chat-completions` | — | — |
+| `timelineExecutedSummary` | function | 53–95 | 2752 | `timelineExecutedSummary(executed)` | `chat-completions` | FILE_TOOL_NAMES, capStr, capToolArgs | ← timelineSummary |
+| `timelineCommunications` | function | 96–99 | 196 | `timelineCommunications(communications)` | `chat-completions` | — | ← timelineSummary |
+| `TIMELINE_TASKS_CAP` | const | 108–108 | 23 | `TIMELINE_TASKS_CAP = 50` | `chat-completions` | — | — |
+| `TIMELINE_QUESTIONS_CAP` | const | 109–109 | 27 | `TIMELINE_QUESTIONS_CAP = 10` | `chat-completions` | — | — |
+| `TASK_TITLE_CAP` | const | 110–110 | 20 | `TASK_TITLE_CAP = 400` | `chat-completions` | — | — |
+| `TASK_EVIDENCE_CAP` | const | 111–111 | 24 | `TASK_EVIDENCE_CAP = 4000` | `chat-completions` | — | — |
+| `QUESTION_TEXT_CAP` | const | 112–112 | 24 | `QUESTION_TEXT_CAP = 2000` | `chat-completions` | — | — |
+| `QUESTION_OPTION_CAP` | const | 113–113 | 25 | `QUESTION_OPTION_CAP = 200` | `chat-completions` | — | — |
+| `QUESTION_OPTIONS_CAP` | const | 114–114 | 24 | `QUESTION_OPTIONS_CAP = 8` | `chat-completions` | — | — |
+| `QUESTION_ANSWER_CAP` | const | 115–115 | 26 | `QUESTION_ANSWER_CAP = 4000` | `chat-completions` | — | — |
+| `TASK_STATUSES` | const | 116–116 | 78 | `TASK_STATUSES = new Set(["pending", "active", "blocked", "done", "cancelled"])` | `chat-completions` | — | ← timelineTasksSummary |
+| `QUESTION_STATUSES` | const | 117–117 | 69 | `QUESTION_STATUSES = new Set(["open", "answered", "stale", "skipped"])` | `chat-completions` | — | ← timelineQuestionsSummary |
+| `timelineTasksSummary` | function | 118–137 | 838 | `timelineTasksSummary(tasks)` | `chat-completions` | TASK_STATUSES, capStr | ← timelineSummary |
+| `timelineQuestionsSummary` | function | 138–163 | 1173 | `timelineQuestionsSummary(questions)` | `chat-completions` | QUESTION_STATUSES, capStr | ← timelineSummary |
+| `timelineSummary` | function | 165–178 | 1087 | `timelineSummary(m)` | `chat-completions` | timelineCommunications, timelineExecutedSummary, timelineQuestionsSummary, timelineTasksSummary | ← persistedConv |
+| `restoreTimeline` | function | 180–189 | 556 | `restoreTimeline(m)` | `chat-completions` | — | ← test: live tasks/questions win over a stored timeline; restore never clobbers live fields (tests/chat_tasks_questions_persistence_test.ts), test: old payloads without tasks or questions load exactly as before, no field invented (tests/chat_tasks_questions_persistence_test.ts), test: live timeline data wins over a stored timeline; restore never clobbers live fields (tests/chat_timeline_persistence_test.ts), test: old payloads without a timeline load exactly as before (tests/chat_timeline_persistence_test.ts) +1 |
+| `restoreTimelines` | function | 190–194 | 155 | `restoreTimelines(messages)` | `chat-completions` | restoreTimeline | ← test: old payloads without a timeline load exactly as before (tests/chat_timeline_persistence_test.ts), test: packet H: checkpoint round-trip keeps all six fields incl. error and thinking (tests/chat_tool_rows_full_record_test.ts), test: packet H: saved run renders name, parameters, duration, result, error, thinking (tests/chat_tool_rows_full_record_test.ts), flushConv +3 |
+| `persistedConv` | function | 200–224 | 1519 | `persistedConv(lean = false, cs = null)` | `chat-completions` | FILE_TOOL_NAMES, capStr, capToolArgs, timelineSummary, messageCreated | ← test: caps enforced: 51st task and 11th question dropped, over-long text truncated with a marker (tests/chat_tasks_questions_persistence_test.ts), test: live tasks/questions win over a stored timeline; restore never clobbers live fields (tests/chat_tasks_questions_persistence_test.ts), test: malformed entries are dropped, never repaired with an invented value (tests/chat_tasks_questions_persistence_test.ts), test: old payloads without tasks or questions load exactly as before, no field invented (tests/chat_tasks_questions_persistence_test.ts) +14 · uses: ?b, conv, ?m, messageCreated, ?o, ?t |
+| `convLocalOk` | let | 225–225 | 18 | `convLocalOk = true` | `chat-completions` | — | — |
+| `convServerOk` | let | 226–226 | 19 | `convServerOk = null` | `chat-completions` | — | — |
+| `convSaveToastShown` | let | 227–227 | 26 | `convSaveToastShown = false` | `chat-completions` | — | — |
+| `convSaveError` | let | 228–228 | 36 | `convSaveError = "server unavailable"` | `chat-completions` | — | — |
+| `convPutTimer` | let | 229–229 | 16 | `convPutTimer = 0` | `chat-completions` | — | — |
+| `convFlushAt` | let | 230–230 | 15 | `convFlushAt = 0` | `chat-completions` | — | — |
+| `noteSaveState` | function | 231–236 | 222 | `noteSaveState()` | `chat-completions` | toast | ← flushConv, putConv, saveConv · uses: toast |
+| `convPutQueues` | const | 243–243 | 25 | `convPutQueues = new Map()` | `chat-completions` | — | ← convQueue |
+| `convQueue` | function | 244–248 | 189 | `convQueue(session)` | `chat-completions` | convPutQueues | ← putConv, saveConv, scheduleConvRetry |
+| `putConv` | function (async) | 249–286 | 2064 | `async putConv(copy, keepalive = false, session = "")` | `chat-completions`, `dashboard-shell` | convQueue, noteSaveState, scheduleConvRetry, apiBase, headers, netNote +3 | ← flushConv, saveConv, scheduleConvRetry · uses: apiBase, headers, konoDescribeCall, konoResponseDiag, netNote, sessionId |
+| `scheduleConvRetry` | function | 287–295 | 247 | `scheduleConvRetry(session, ms)` | `chat-completions` | convQueue, putConv | ← putConv |
+| `saveOpenConvsLocal` | function | 298–305 | 603 | `saveOpenConvsLocal(lean = false)` | `chat-completions`, `workspace-studio`, `dashboard-shell` | persistedConv, $, store | ← closeConv (ui/chat-conversations.js), flushConv, restoreConvFromServer, saveConv · uses: $, ?activeConvId, ?copy, ?cs, ?isActiveConv, ?openConvs, preferences, store |
+| `saveConv` | function | 306–322 | 790 | `saveConv(cs = null)` | `chat-completions`, `dashboard-shell`, `workspace-studio` | convQueue, noteSaveState, persistedConv, putConv, restoreTimelines, saveOpenConvsLocal +3 | ← test: mid-stream save during a task-status update leaves live display state identical (tests/chat_tasks_questions_persistence_test.ts), test: re-save of an already-summarised snapshot is byte-identical (tests/chat_tasks_questions_persistence_test.ts), test: stored timeline is carried forward when live fields are absent (library/import path) (tests/chat_timeline_persistence_test.ts), test: timeline displays live from memory and a mid-stream save leaves it unchanged (tests/chat_timeline_persistence_test.ts) +13 · uses: ?activeConvState, conv, ?isActiveConv, ?paintChatRail, sessionId, store |
+| `flushConv` | function | 323–336 | 639 | `flushConv()` | `chat-completions` | noteSaveState, persistedConv, putConv, restoreTimelines, saveOpenConvsLocal, sessionId +1 | uses: conv, ?isActiveConv, ?openConvs, sessionId, store |
+| `restoreConvFromServer` | function (async) | 339–362 | 1158 | `async restoreConvFromServer()` | `chat-completions`, `dashboard-shell` | restoreTimelines, saveOpenConvsLocal, req, sessionId, store | uses: ?activeConvState, conv, ?isActiveConv, ?renderThread, req, sessionId, store, ?updateModelHint |
+| `wire` | arrow | 363–369 | 222 | `wire = (m)` | `chat-completions`, `dashboard-shell`, `learning-kernel` | — | ← streamChatSse (routes/chat/stream.ts), test: builder profile: no strategy arm is applied and tools are implied (tests/chat_builder_test.ts), test: UI wire helpers reject HTML responses and raw HTTP headers without false positives (tests/ui_quality_test.ts), estimatePromptTokens (ui/models-budget.js) |
+| `textOf` | arrow | 370–370 | 132 | `textOf = (c)` | `chat-completions`, `workspace-studio`, `workspace-vfs` | — | ← complete (ui/chat-complete.js), isRouterStatusMsg, toolRowsFor (ui/chat-render-tools.js), msgEl (ui/chat-render.js) +8 · uses: ?b |
+| `isRouterStatusMsg` | arrow | 374–375 | 219 | `isRouterStatusMsg = (m)` | `chat-completions`, `wire-hygiene` | textOf | ← wireHistory |
+| `wireHistory` | arrow | 376–379 | 292 | `wireHistory = (list)` | `chat-completions`, `wire-hygiene` | isRouterStatusMsg | ← test: wireHistory: an answer stored only in _m never reaches the model (tests/chat_questions_test.ts), test: UI markdown escapes unfenced HTML and chat keeps degraded/wire bodies out of history (tests/ui_quality_test.ts), complete (ui/chat-complete.js), runParallel (ui/chat-parallel.js) · uses: ?m, ?t |
+| `degradedHeadline` | function | 382–393 | 1057 | `degradedHeadline(k)` | `chat-completions` | — | ← test: UI paints k.degradedNote in the message card and produces kind-specific headlines (tests/upstream_403_test.ts), complete (ui/chat-complete.js) |
 
 ### `ui/chat-patch-gate.js` (7.6 KB, 170 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `ChatPatchGate` | const | 14–169 | 6820 | `ChatPatchGate = (() => { // Count real +/- lines in a unified diff; ---/+++ headers are not changes. func…` | `chat-completions` | — | ← streamInto (ui/chat-stream.js) |
+| `ChatPatchGate` | const | 14–169 | 6856 | `ChatPatchGate = (() => { // Count real +/- lines in a unified diff; ---/+++ headers are not changes. func…` | `chat-completions` | — | ← complete (ui/chat-complete.js), streamInto (ui/chat-stream.js) |
 
-### `ui/chat-parallel.js` (11.7 KB, 231 lines)
+### `ui/chat-parallel.js` (12.2 KB, 233 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `parRunning` | let | 7–7 | 18 | `parRunning = false` | `chat-completions` | — | — |
 | `parallelModels` | function | 9–12 | 224 | `parallelModels(n)` | `chat-completions` | $ | ← runParallel · uses: $, KONO_CONFIG |
 | `parLetter` | function | 13–13 | 61 | `parLetter(i)` | `chat-completions` | — | ← adoptParAnswer, judgeParAnswers, presentParChoices, renderParJobs |
-| `parFetch` | function (async) | 15–24 | 859 | `async parFetch(model, messages, rounds = (typeof deriveSettings === "function" ? deriveSettings(readSelectedModes(), overridesFromSelections(readSelectedModes(), currentBehaviorSe…` | `chat-completions`, `dashboard-shell`, `wire-hygiene` | $, cleanErrorText, hasRawHttpHeaders, req | ← judgeParAnswers, runParallel · uses: $, cleanErrorText, hasRawHttpHeaders, req |
+| `parFetch` | function (async) | 15–24 | 877 | `async parFetch(model, messages, session, rounds = (typeof deriveSettings === "function" ? deriveSettings(readSelectedModes(), overridesFromSelections(readSelectedModes(), currentB…` | `chat-completions`, `dashboard-shell`, `wire-hygiene` | $, cleanErrorText, hasRawHttpHeaders, req | ← judgeParAnswers, runParallel · uses: $, cleanErrorText, hasRawHttpHeaders, req |
 | `renderParJobs` | function | 26–36 | 712 | `renderParJobs(jobs)` | `chat-completions`, `workspace-studio`, `workspace-vfs` | parLetter, $, esc | ← runParallel · uses: $, esc, ?j |
 | `parKind` | function | 38–42 | 152 | `parKind(text)` | `chat-completions` | — | ← presentParChoices |
 | `parHtmlCode` | function | 43–46 | 113 | `parHtmlCode(text)` | `chat-completions` | — | ← presentParChoices |
-| `runParallel` | function (async) | 48–86 | 2044 | `async runParallel()` | `chat-completions`, `workspace-vfs`, `workspace-studio` | adoptParAnswer, autosize, judgeParAnswers, parFetch, parallelModels, renderParJobs +6 | uses: $, chatGeneration, conv, ?e, ?j, preferences, renderThread, saveConv |
-| `judgeParAnswers` | function (async) | 88–109 | 1525 | `async judgeParAnswers(prompt, jobs, done, epoch)` | `chat-completions`, `tool-plane-core`, `dashboard-shell` | Parser.parse, adoptParAnswer, parFetch, parLetter, presentParChoices, $ | ← runParallel · uses: $, KONO_CONFIG, chatGeneration, ?j |
-| `adoptParAnswer` | function | 111–120 | 748 | `adoptParAnswer(job, jobs, note, verdict)` | `chat-completions`, `workspace-vfs`, `workspace-studio` | parLetter, saveConv, renderThread, $, esc | ← judgeParAnswers, runParallel · uses: $, conv, esc, ?j, renderThread, saveConv |
-| `presentParChoices` | function | 122–151 | 2195 | `presentParChoices(jobs, done, verdict)` | `chat-completions`, `workspace-studio`, `workspace-vfs` | parHtmlCode, parKind, parLetter, saveConv, renderThread, $ +1 | ← judgeParAnswers · uses: $, ?b, conv, esc, ?j, ?job, ?launchAppSandbox, renderThread |
-| `updateInputStats` | function | 156–167 | 402 | `updateInputStats(t)` | `chat-completions` | $ | ← autosize · uses: $ |
-| `autosize` | function | 169–178 | 274 | `autosize(t)` | `chat-completions`, `workspace-vfs`, `workspace-studio` | updateInputStats | ← cinLayout, runParallel, wspFix (ui/workspace-console.js), stagePrompt (ui/workspace-kit-editor.js) |
-| `cinH` | let | 217–217 | 28 | `cinH = store.get("cin.h", 0)` | `chat-completions` | — | — |
-| `cinLayout` | arrow | 218–218 | 116 | `cinLayout = ()` | `chat-completions` | autosize, $ | uses: $ |
+| `runParallel` | function (async) | 48–88 | 2235 | `async runParallel()` | `chat-completions`, `workspace-vfs`, `workspace-studio` | adoptParAnswer, autosize, judgeParAnswers, parFetch, parallelModels, renderParJobs +6 | uses: $, ?activeConvState, ?e, ?isActiveConv, ?j, preferences, renderThread, saveConv |
+| `judgeParAnswers` | function (async) | 90–111 | 1548 | `async judgeParAnswers(prompt, jobs, done, epoch, cs)` | `chat-completions`, `workspace-vfs`, `workspace-studio` | Parser.parse, adoptParAnswer, parFetch, parLetter, presentParChoices, $ | ← runParallel · uses: $, KONO_CONFIG, ?j |
+| `adoptParAnswer` | function | 113–122 | 802 | `adoptParAnswer(job, jobs, cs, note, verdict)` | `chat-completions`, `workspace-vfs`, `workspace-studio` | parLetter, saveConv, renderThread, $, esc | ← judgeParAnswers, runParallel · uses: $, esc, ?isActiveConv, ?j, renderThread, saveConv |
+| `presentParChoices` | function | 124–153 | 2204 | `presentParChoices(jobs, done, verdict, cs)` | `chat-completions`, `workspace-studio`, `workspace-vfs` | parHtmlCode, parKind, parLetter, saveConv, renderThread, $ +1 | ← judgeParAnswers · uses: $, ?b, esc, ?j, ?job, ?launchAppSandbox, renderThread, saveConv |
+| `updateInputStats` | function | 158–169 | 402 | `updateInputStats(t)` | `chat-completions` | $ | ← autosize · uses: $ |
+| `autosize` | function | 171–180 | 274 | `autosize(t)` | `chat-completions`, `workspace-vfs`, `workspace-studio` | updateInputStats | ← uploadFiles (ui/chat-composer.js), switchToConv (ui/chat-conversations.js), cinLayout, runParallel +4 |
+| `cinH` | let | 219–219 | 28 | `cinH = store.get("cin.h", 0)` | `chat-completions` | — | — |
+| `cinLayout` | arrow | 220–220 | 116 | `cinLayout = ()` | `chat-completions`, `workspace-vfs`, `workspace-studio` | autosize, $ | uses: $ |

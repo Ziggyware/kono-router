@@ -8,46 +8,49 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#75 ui/library.js` | 16808 | 292 | 18 | `chat-completions`, `library-sync` | conversation library: named snapshots of the one live conversation. // The router is the durable home (/v1/conversations); the localStorage // library stays as cache and offline fallback, and entries that exist // only locally are marked as such instead of claiming a save happene Provides globals: `b64decodeText, b64encodeText, chatRail, chatRailToggle, closeMobileChatRail, convListMerged, convRemote, crc32`… |
-| `#76 ui/library-intel.js` | 6802 | 113 | 4 | `library-sync`, `workspace-studio` | // A read-only analysis pass over the real workspace: structure, // endpoints, dependencies, tests, loose ends, and a checklist of the // things a healthy project has. Everything shown is computed from the // files themselves — no invented grades. Provides globals: `amodelEl, analyzeWorkspace, cmodelEl, openWorkspace, wsDrawerOpen, wsOpenAny` |
-| `#77 ui/library-forge.js` | 8017 | 171 | 8 | `library-sync` | — Provides globals: `FGP_TYPES, FORGE_EXAMPLES, fgpCoerceDefault, fgpCollect, fgpCompatible, fgpDefaultText, fgpEl, fgpMode`… |
+| `#110 ui/library.js` | 21486 | 378 | 21 | `library-sync`, `chat-completions` | conversation library: named snapshots of the one live conversation. // The router is the durable home (/v1/conversations); the localStorage // library stays as cache and offline fallback, and entries that exist // only locally are marked as such instead of claiming a save happene Provides globals: `b64decodeText, b64encodeText, chatRail, chatRailToggle, closeMobileChatRail, convListMerged, convRemote, crc32`… |
+| `#113 ui/library-intel.js` | 6785 | 113 | 4 | `library-sync`, `workspace-studio` | // A read-only analysis pass over the real workspace: structure, // endpoints, dependencies, tests, loose ends, and a checklist of the // things a healthy project has. Everything shown is computed from the // files themselves — no invented grades. Provides globals: `amodelEl, analyzeWorkspace, cmodelEl, openWorkspace, wsDrawerOpen, wsOpenAny` |
+| `#114 ui/library-forge.js` | 8017 | 171 | 8 | `library-sync` | — Provides globals: `FGP_TYPES, FORGE_EXAMPLES, fgpCoerceDefault, fgpCollect, fgpCompatible, fgpDefaultText, fgpEl, fgpMode`… |
 
 ## Symbols
 
-### `ui/library.js` (16.4 KB, 292 lines)
+### `ui/library.js` (21.0 KB, 378 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
 | `convRemote` | let | 5–5 | 17 | `convRemote = null` | `library-sync` | — | — |
 | `localLib` | arrow | 6–6 | 46 | `localLib = ()` | `chat-completions`, `dashboard-shell`, `workspace-studio` | store | ← convListMerged, loadConversation · uses: store |
 | `convListMerged` | function | 7–15 | 431 | `convListMerged()` | `chat-completions`, `workspace-studio`, `dashboard-shell` | localLib | ← paintChatRail, paintConvList · uses: ?a, ?b |
-| `paintConvList` | function | 16–29 | 1031 | `paintConvList()` | `chat-completions`, `workspace-studio`, `workspace-vfs` | $, esc, convListMerged, paintChatRail | ← refreshConvList, renderWsConvs · uses: $, ?c, esc |
-| `paintChatRail` | function | 30–35 | 485 | `paintChatRail()` | `chat-completions`, `workspace-studio`, `workspace-vfs` | $, esc, convListMerged | ← paintConvList · uses: $, ?c, esc |
-| `refreshConvList` | function (async) | 36–40 | 166 | `async refreshConvList()` | `chat-completions`, `dashboard-shell`, `workspace-vfs` | req, paintConvList | ← renderWsConvs · uses: req |
-| `renderWsConvs` | function | 41–41 | 64 | `renderWsConvs()` | `chat-completions`, `workspace-vfs`, `workspace-studio` | paintConvList, refreshConvList | — |
-| `loadConversation` | function (async) | 62–73 | 616 | `async loadConversation(id)` | `chat-completions`, `dashboard-shell`, `tool-plane-core` | Parser.parse, switchChatSession, saveConv, renderThread, go, req +4 | uses: ?c, closeSheets, conv, go, renderThread, req, saveConv, switchChatSession |
-| `chatRail` | const | 74–74 | 26 | `chatRail = $("#chat-rail")` | `library-sync` | — | — |
-| `chatRailToggle` | const | 74–74 | 39 | `chatRailToggle = $("#chat-rail-toggle")` | `library-sync` | — | ← closeMobileChatRail |
-| `closeMobileChatRail` | function | 75–82 | 366 | `closeMobileChatRail()` | `chat-completions`, `workspace-studio`, `dashboard-shell` | store, chatRailToggle | uses: store |
-| `ghCfg` | function | 117–117 | 85 | `ghCfg()` | `library-sync`, `chat-completions`, `workspace-studio` | store | ← ghApi, ghLoad · uses: store |
-| `ghSave` | function | 118–118 | 224 | `ghSave()` | `chat-completions`, `workspace-studio`, `dashboard-shell` | $, store | uses: $, store |
-| `ghLoad` | function | 119–119 | 224 | `ghLoad()` | `library-sync`, `chat-completions`, `workspace-studio` | $, ghCfg | uses: $ |
-| `ghRepoValid` | arrow | 121–121 | 71 | `ghRepoValid = (repo)` | `library-sync` | — | — |
-| `ghPath` | arrow | 133–133 | 68 | `ghPath = (path)` | `workspace-studio`, `library-sync` | WspReplyCode.path | — |
-| `ghApi` | function (async) | 134–139 | 455 | `async ghApi(path, opts = {})` | `library-sync` | ghCfg | — |
-| `b64encodeText` | function | 140–140 | 215 | `b64encodeText(str)` | `library-sync` | — | — |
-| `b64decodeText` | function | 141–141 | 156 | `b64decodeText(b)` | `library-sync` | — | uses: ?c |
-| `crc32` | function | 234–240 | 306 | `crc32(bytes)` | `library-sync` | — | ← zipStore |
-| `zipStore` | function | 241–261 | 1345 | `zipStore(files)` | `library-sync` | crc32 | uses: ?a, ?arrs, ?out, ?u8, ?x |
+| `paintConvList` | function | 16–31 | 1065 | `paintConvList()` | `chat-completions`, `workspace-studio`, `workspace-vfs` | $, esc, convListMerged, paintChatRail | ← refreshConvList, renderWsConvs · uses: $, ?c, esc |
+| `currentConvItem` | function | 32–38 | 456 | `currentConvItem()` | `library-sync` | — | uses: conv, ?m |
+| `paintChatRail` | function | 39–50 | 1264 | `paintChatRail()` | `chat-completions`, `workspace-studio`, `workspace-vfs` | openConvRailItems, $, esc, convListMerged | ← paintConvList · uses: $, ?c, esc, openConvRailItems |
+| `refreshConvList` | function (async) | 51–55 | 166 | `async refreshConvList()` | `chat-completions`, `dashboard-shell`, `workspace-vfs` | req, paintConvList | ← renderWsConvs · uses: req |
+| `renderWsConvs` | function | 56–56 | 64 | `renderWsConvs()` | `chat-completions`, `workspace-vfs`, `workspace-studio` | paintConvList, refreshConvList | ← wsDrawerOpen (ui/library-intel.js) |
+| `loadConversation` | function (async) | 77–96 | 1140 | `async loadConversation(id)` | `chat-completions`, `dashboard-shell`, `tool-plane-core` | Parser.parse, makeConvState, openConvs, switchToConv, restoreTimelines, saveConv +5 | uses: MAX_OPEN_CONVS, ?c, closeSheets, go, makeConvState, openConvs, req, restoreTimelines |
+| `chatRail` | const | 97–97 | 26 | `chatRail = $("#chat-rail")` | `library-sync` | — | — |
+| `chatRailToggle` | const | 97–97 | 39 | `chatRailToggle = $("#chat-rail-toggle")` | `library-sync` | — | ← closeMobileChatRail |
+| `closeMobileChatRail` | function | 98–105 | 366 | `closeMobileChatRail()` | `chat-completions`, `workspace-studio`, `dashboard-shell` | store, chatRailToggle | uses: store |
+| `ghCfg` | function | 142–142 | 85 | `ghCfg()` | `library-sync`, `chat-completions`, `workspace-studio` | store | ← ghApi, ghLoad · uses: store |
+| `ghSave` | function | 143–143 | 224 | `ghSave()` | `chat-completions`, `workspace-studio`, `dashboard-shell` | $, store | uses: $, store |
+| `ghLoad` | function | 144–144 | 224 | `ghLoad()` | `library-sync`, `workspace-studio`, `workspace-vfs` | $, ghCfg | ← wsDrawerOpen (ui/library-intel.js) · uses: $ |
+| `ghRepoValid` | arrow | 146–149 | 179 | `ghRepoValid = (repo)` | `library-sync` | — | — |
+| `ghPath` | arrow | 161–161 | 68 | `ghPath = (path)` | `workspace-studio`, `library-sync` | WspReplyCode.path | — |
+| `ghApi` | function (async) | 162–172 | 728 | `async ghApi(path, opts = {})` | `library-sync`, `chat-completions`, `dashboard-shell` | headers, ghCfg | — |
+| `b64encodeText` | function | 173–173 | 215 | `b64encodeText(str)` | `library-sync` | — | — |
+| `b64decodeText` | function | 174–174 | 156 | `b64decodeText(b)` | `library-sync` | — | uses: ?c |
+| `crc32` | function | 267–273 | 306 | `crc32(bytes)` | `library-sync` | — | ← zipStore |
+| `zipStore` | function | 274–294 | 1345 | `zipStore(files)` | `library-sync` | crc32 | uses: ?a, ?arrs, ?out, ?u8, ?x |
+| `unzipEntries` | function (async) | 317–350 | 1604 | `async unzipEntries(file)` | `library-sync` | — | ← importUploads |
+| `importUploads` | function (async) | 351–367 | 630 | `async importUploads(files)` | `workspace-vfs`, `workspace-studio`, `chat-completions` | toast, unzipEntries, wsExec, wsRefresh | uses: toast, wsExec, wsRefresh |
 
 ### `ui/library-intel.js` (6.6 KB, 113 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `analyzeWorkspace` | function (async) | 6–67 | 4333 | `async analyzeWorkspace()` | `workspace-studio`, `chat-completions`, `workspace-vfs` | Parser.parse, $, esc, diffWsFiles, renderWsFiles, wsExec | ← kitAction (ui/workspace-kit-tools.js) · uses: $, diffWsFiles, esc, ?re, renderWsFiles, wsExec, wsFiles |
-| `openWorkspace` | function | 73–82 | 471 | `openWorkspace(path, tab)` | `workspace-studio`, `dashboard-shell`, `chat-completions` | go, $, foldSet, closeSheets, WspReplyCode.path | ← wsOpenAny, stagePrompt (ui/workspace-kit-editor.js), kitAction (ui/workspace-kit-tools.js), kitGrep (ui/workspace-kit-tools.js) · uses: $, closeSheets, foldSet, go, wsp, ?wspEdit, ?wspIsMobile, ?wspSelect |
-| `wsOpenAny` | arrow | 84–84 | 41 | `wsOpenAny = (path)` | `library-sync`, `workspace-studio`, `dashboard-shell` | openWorkspace | — |
-| `wsDrawerOpen` | function | 85–91 | 113 | `wsDrawerOpen()` | `workspace-vfs`, `workspace-studio`, `dashboard-shell` | openSheet, wsRefresh, wsWatch | ← kitAction (ui/workspace-kit-tools.js) · uses: ?ghLoad, openSheet, ?renderWsConvs, wsDrawer, wsRefresh, wsWatch |
+| `analyzeWorkspace` | function (async) | 6–67 | 4316 | `async analyzeWorkspace()` | `workspace-studio`, `chat-completions`, `workspace-vfs` | Parser.parse, $, esc, wsReadFull, diffWsFiles, renderWsFiles +1 | ← kitAction (ui/workspace-kit-tools.js) · uses: $, diffWsFiles, esc, ?re, renderWsFiles, wsExec, wsFiles, wsReadFull |
+| `openWorkspace` | function | 73–82 | 471 | `openWorkspace(path, tab)` | `workspace-studio`, `dashboard-shell`, `workspace-vfs` | go, $, foldSet, closeSheets, wspEdit, wspSelect +3 | ← wsOpenAny, stagePrompt (ui/workspace-kit-editor.js), kitAction (ui/workspace-kit-tools.js), kitGrep (ui/workspace-kit-tools.js) +1 · uses: $, closeSheets, foldSet, go, wsp, wspEdit, wspIsMobile, wspSelect |
+| `wsOpenAny` | arrow | 84–84 | 41 | `wsOpenAny = (path)` | `library-sync`, `workspace-studio`, `workspace-vfs` | openWorkspace | — |
+| `wsDrawerOpen` | function | 85–91 | 113 | `wsDrawerOpen()` | `workspace-studio`, `workspace-vfs`, `dashboard-shell` | ghLoad, renderWsConvs, openSheet, wsRefresh, wsWatch | ← kitAction (ui/workspace-kit-tools.js) · uses: ghLoad, openSheet, renderWsConvs, wsDrawer, wsRefresh, wsWatch |
 | `cmodelEl` | const | 101–101 | 23 | `cmodelEl = $("#cmodel")` | `library-sync` | — | — |
 | `amodelEl` | const | 107–107 | 23 | `amodelEl = $("#amodel")` | `library-sync` | — | — |
 
@@ -66,5 +69,5 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `fgpRenderRows` | function | 73–78 | 314 | `fgpRenderRows(schema)` | `chat-completions`, `dashboard-shell`, `library-sync` | $, req, fgpRowHTML | uses: $ |
 | `fgpCoerceDefault` | function | 80–86 | 388 | `fgpCoerceDefault(raw, type)` | `library-sync`, `chat-completions`, `tool-plane-core` | Parser.parse | ← fgpCollect |
 | `fgpCollect` | function | 88–108 | 1050 | `fgpCollect()` | `library-sync`, `dashboard-shell`, `chat-completions` | $$, fgpCoerceDefault, fgpParse | uses: $$ |
-| `fgpSetMode` | function | 110–118 | 314 | `fgpSetMode(mode)` | `chat-completions`, `workspace-studio`, `workspace-vfs` | $ | uses: $ |
+| `fgpSetMode` | function | 110–118 | 314 | `fgpSetMode(mode)` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $ | uses: $ |
 | `fgpSyncT` | let | 120–120 | 12 | `fgpSyncT = 0` | `library-sync` | — | — |

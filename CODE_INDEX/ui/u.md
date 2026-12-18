@@ -8,56 +8,13 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `#51 ui/ui2-nav.js` | 7527 | 177 | 9 | `dashboard-shell` | — Provides globals: `PRIMARY, activeCustomOverlay, annotate, booted, canVT, goBase, jumpBtn, jumpState`… |
-| `#52 ui/ui2-notches.js` | 8802 | 182 | 12 | `dashboard-shell` | // One mechanism for every collapsible control panel. A panel declares the side // it sits on (data-fold), its name (data-fold-label) and optionally the // splitter beside it (data-fold-split = prev\|next), hidden while folded. Provides globals: `askNotch, closeNotch, foldKey, foldMount, foldSet, foldToggle, folds, mountNotches`… |
-| `#56 ui/ui2.js` | 7322 | 166 | 11 | `dashboard-shell` | // UI v2 — theme, mobile shell, responsive tables, request progress // Provides globals: `FOCUSABLE, MQ_MOBILE, REDUCED, THEME_SEQ, VIEW_META, closeSheets, cvar, cycleTheme`… |
+| `#68 ui/ui2.js` | 7395 | 167 | 11 | `dashboard-shell` | // UI v2 — theme, mobile shell, responsive tables, request progress // Provides globals: `FOCUSABLE, MQ_MOBILE, REDUCED, THEME_SEQ, VIEW_META, closeSheets, cvar, cycleTheme`… |
+| `#69 ui/ui2-nav.js` | 7642 | 179 | 9 | `dashboard-shell` | — Provides globals: `PRIMARY, activeCustomOverlay, annotate, booted, canVT, goBase, jumpBtn, jumpState`… |
+| `#70 ui/ui2-notches.js` | 8820 | 183 | 12 | `dashboard-shell` | // One mechanism for every collapsible control panel. A panel declares the side // it sits on (data-fold), its name (data-fold-label) and optionally the // splitter beside it (data-fold-split = prev\|next), hidden while folded. Provides globals: `askNotch, closeNotch, foldKey, foldMount, foldSet, foldToggle, folds, mountNotches`… |
 
 ## Symbols
 
-### `ui/ui2-nav.js` (7.4 KB, 177 lines)
-
-| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
-| --- | --- | --- | ---: | --- | --- | --- | --- |
-| `PRIMARY` | const | 2–2 | 55 | `PRIMARY = new Set(["chat", "media", "tools", "traces"])` | `dashboard-shell` | — | ← syncNav |
-| `navEl` | const | 3–3 | 17 | `navEl = $("#nav")` | `dashboard-shell` | — | ← syncNav |
-| `navFit` | arrow | 4–4 | 95 | `navFit = ()` | `dashboard-shell` | — | ← syncNav |
-| `syncNav` | function | 5–20 | 912 | `syncNav()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, $$, PRIMARY, navEl, navFit | uses: $, $$, current, ?wsp, ?wspIsMobile |
-| `goBase` | const | 21–21 | 11 | `goBase = go` | `dashboard-shell` | — | — |
-| `booted` | let | 22–22 | 14 | `booted = false` | `dashboard-shell` | — | — |
-| `vt` | let | 22–22 | 9 | `vt = null` | `dashboard-shell` | — | — |
-| `canVT` | arrow | 23–23 | 98 | `canVT = ()` | `dashboard-shell` | — | — |
-| `annotate` | function | 68–81 | 526 | `annotate(root)` | `dashboard-shell` | — | uses: ?td, ?th |
-| `scanQueued` | let | 82–82 | 18 | `scanQueued = false` | `dashboard-shell` | — | — |
-| `threadEl` | const | 99–99 | 23 | `threadEl = $("#thread")` | `dashboard-shell` | — | ← jumpBtn.onclick |
-| `jumpBtn` | const | 99–99 | 20 | `jumpBtn = $("#jump")` | `dashboard-shell` | — | — |
-| `jumpState` | function | 109–112 | 153 | `jumpState()` | `dashboard-shell` | — | — |
-| `jumpBtn.onclick` | method | 114–117 | 156 | `jumpBtn.onclick = () => { threadEl.scrollTo({ top: threadEl.scrollHeight, behavior: REDUCED ? "auto" : "smooth" }); jumpBtn.classList.remove("show"); };` | `dashboard-shell` | threadEl | — |
-| `openKeys` | function | 121–125 | 139 | `openKeys()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $ | uses: $ |
-| `activeCustomOverlay` | function | 126–128 | 118 | `activeCustomOverlay()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $ | ← trapOverlayTab · uses: $, ?side |
-| `trapOverlayTab` | function | 129–139 | 756 | `trapOverlayTab(e)` | `dashboard-shell`, `workspace-vfs`, `workspace-studio` | FakeEl.focus, $, activeCustomOverlay | uses: $, ?el |
-
-### `ui/ui2-notches.js` (8.6 KB, 182 lines)
-
-| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
-| --- | --- | --- | ---: | --- | --- | --- | --- |
-| `folds` | const | 10–10 | 30 | `folds = store.get("folds", {})` | `dashboard-shell` | — | — |
-| `notchTip` | const | 11–11 | 77 | `notchTip = Object.assign(document.createElement("div"), { id: "pnotch-tip" })` | `dashboard-shell`, `workspace-studio` | — | ← foldSet, tipHide, tipShow |
-| `foldKey` | arrow | 15–15 | 42 | `foldKey = (p)` | `dashboard-shell`, `workspace-studio`, `chat-completions` | — | ← foldMount, foldSet |
-| `tipShow` | function | 16–29 | 904 | `tipShow(n)` | `dashboard-shell`, `workspace-studio`, `chat-completions` | notchTip | ← foldMount, foldSet |
-| `tipHide` | function | 30–30 | 85 | `tipHide()` | `dashboard-shell`, `workspace-studio` | notchTip | ← foldSet |
-| `foldSet` | function | 31–45 | 847 | `foldSet(p, folded, persist = true)` | `dashboard-shell`, `workspace-studio`, `workspace-vfs` | $, store, foldKey, notchTip, tipHide, tipShow | ← openWorkspace (ui/library-intel.js), foldMount, foldToggle, kitOnViewport (ui/workspace-kit.js) +2 · uses: $, store |
-| `foldToggle` | arrow | 46–46 | 63 | `foldToggle = (p)` | `dashboard-shell`, `workspace-studio`, `chat-completions` | foldSet | ← foldMount |
-| `foldMount` | function | 47–66 | 851 | `foldMount(root = document)` | `dashboard-shell`, `workspace-studio`, `chat-completions` | cmd, $, $$, foldKey, foldSet, foldToggle +2 | uses: $, $$, cmd |
-| `notchField` | let | 74–74 | 17 | `notchField = null` | `dashboard-shell` | — | — |
-| `notchReplacement` | let | 74–74 | 23 | `notchReplacement = null` | `dashboard-shell` | — | — |
-| `notchHostFor` | function | 76–87 | 433 | `notchHostFor(field)` | `dashboard-shell` | — | ← mountNotches |
-| `mountNotches` | function | 89–102 | 535 | `mountNotches()` | `dashboard-shell`, `chat-completions` | $$, notchHostFor, openNotch | uses: $$, ?e |
-| `notchLabel` | function | 104–106 | 124 | `notchLabel(field)` | `dashboard-shell` | — | ← askNotch, openNotch |
-| `openNotch` | function | 108–128 | 971 | `openNotch(field)` | `dashboard-shell`, `workspace-vfs`, `workspace-studio` | FakeEl.focus, $, notchLabel | ← mountNotches · uses: $ |
-| `closeNotch` | function | 130–133 | 84 | `closeNotch()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $ | uses: $ |
-| `askNotch` | function (async) | 135–166 | 1822 | `async askNotch()` | `dashboard-shell`, `chat-completions`, `workspace-vfs` | $, cleanErrorText, req, notchLabel | uses: $, KONO_CONFIG, cleanErrorText, req |
-
-### `ui/ui2.js` (7.2 KB, 166 lines)
+### `ui/ui2.js` (7.2 KB, 167 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
@@ -73,16 +30,59 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 3 files.
 | `reqBase` | const | 34–34 | 13 | `reqBase = req` | `dashboard-shell` | — | — |
 | `inflight` | let | 35–35 | 12 | `inflight = 0` | `dashboard-shell` | — | — |
 | `progTimer` | let | 35–35 | 13 | `progTimer = 0` | `dashboard-shell` | — | — |
-| `VIEW_META` | const | 47–52 | 240 | `VIEW_META = [ ["chat", "Chat", "Stream completions", "#i-chat"], ["media", "Media", "Image generation…` | `dashboard-shell` | — | — |
-| `scrim` | const | 58–58 | 19 | `scrim = $("#scrim")` | `dashboard-shell` | — | — |
-| `moreSheet` | const | 58–58 | 22 | `moreSheet = $("#more")` | `dashboard-shell` | — | — |
-| `side` | const | 58–58 | 17 | `side = $("#side")` | `dashboard-shell` | — | — |
-| `FOCUSABLE` | const | 59–59 | 172 | `FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not(…` | `dashboard-shell` | — | — |
-| `overlayReturnFocus` | let | 60–60 | 25 | `overlayReturnFocus = null` | `dashboard-shell` | — | — |
-| `refreshOverlays` | function | 61–65 | 179 | `refreshOverlays()` | `dashboard-shell`, `workspace-studio`, `chat-completions` | $ | ← closeSheets, openSheet · uses: $ |
-| `rememberOverlayTrigger` | function | 66–69 | 162 | `rememberOverlayTrigger()` | `dashboard-shell` | — | ← openSheet |
-| `focusOverlay` | function | 70–73 | 195 | `focusOverlay(el)` | `dashboard-shell`, `workspace-studio`, `workspace-vfs` | FakeEl.focus | ← openSheet |
-| `restoreOverlayFocus` | function | 74–78 | 191 | `restoreOverlayFocus()` | `dashboard-shell`, `workspace-vfs`, `workspace-studio` | FakeEl.focus | ← closeSheets |
-| `openSheet` | function | 79–87 | 263 | `openSheet(el)` | `dashboard-shell`, `workspace-studio`, `workspace-vfs` | $, closeSheets, focusOverlay, refreshOverlays, rememberOverlayTrigger | ← wsDrawerOpen (ui/library-intel.js), kitFileMenu (ui/workspace-kit-harvest.js), kitSheetPrompt (ui/workspace-kit-harvest.js) · uses: $ |
-| `closeSheets` | function | 88–97 | 512 | `closeSheets({ restoreFocus = true } = {})` | `dashboard-shell`, `chat-completions`, `workspace-studio` | closeSettings, $$, refreshOverlays, restoreOverlayFocus | ← openWorkspace (ui/library-intel.js), loadConversation (ui/library.js), openSheet, stagePrompt (ui/workspace-kit-editor.js) +1 · uses: $$, closeSettings, ?wsWatch |
-| `side.onclick` | method | 102–121 | 1003 | `side.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; if (b.closest("#model-results")) return; if (b.dataset.settingsTarget) { const target = document.getE…` | `dashboard-shell`, `chat-completions`, `workspace-vfs` | FakeEl.click, closeSettings, openChangelog, setDensity, setTheme, $ +1 | uses: $, $$, closeSettings, ?item, openChangelog, ?openKeys, setDensity, setTheme |
+| `VIEW_META` | const | 47–53 | 313 | `VIEW_META = [ ["chat", "Chat", "Stream completions", "#i-chat"], ["media", "Media", "Image generation…` | `dashboard-shell` | — | ← syncNav (ui/ui2-nav.js) |
+| `scrim` | const | 59–59 | 19 | `scrim = $("#scrim")` | `dashboard-shell` | — | — |
+| `moreSheet` | const | 59–59 | 22 | `moreSheet = $("#more")` | `dashboard-shell` | — | — |
+| `side` | const | 59–59 | 17 | `side = $("#side")` | `dashboard-shell` | — | — |
+| `FOCUSABLE` | const | 60–60 | 172 | `FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not(…` | `dashboard-shell` | — | — |
+| `overlayReturnFocus` | let | 61–61 | 25 | `overlayReturnFocus = null` | `dashboard-shell` | — | — |
+| `refreshOverlays` | function | 62–66 | 179 | `refreshOverlays()` | `dashboard-shell`, `workspace-studio`, `chat-completions` | $ | ← closeSheets, openSheet · uses: $ |
+| `rememberOverlayTrigger` | function | 67–70 | 162 | `rememberOverlayTrigger()` | `dashboard-shell` | — | ← openSheet |
+| `focusOverlay` | function | 71–74 | 195 | `focusOverlay(el)` | `dashboard-shell`, `workspace-studio`, `workspace-vfs` | FakeEl.focus | ← openSheet |
+| `restoreOverlayFocus` | function | 75–79 | 191 | `restoreOverlayFocus()` | `dashboard-shell`, `workspace-studio`, `workspace-vfs` | FakeEl.focus | ← closeSheets |
+| `openSheet` | function | 80–88 | 263 | `openSheet(el)` | `dashboard-shell`, `workspace-studio`, `workspace-vfs` | $, closeSheets, focusOverlay, refreshOverlays, rememberOverlayTrigger | ← wsDrawerOpen (ui/library-intel.js), kitFileMenu (ui/workspace-kit-harvest.js), kitSheetPrompt (ui/workspace-kit-harvest.js) · uses: $ |
+| `closeSheets` | function | 89–98 | 512 | `closeSheets({ restoreFocus = true } = {})` | `dashboard-shell`, `workspace-studio`, `chat-completions` | closeSettings, $$, refreshOverlays, restoreOverlayFocus | ← openWorkspace (ui/library-intel.js), loadConversation (ui/library.js), openSheet, stagePrompt (ui/workspace-kit-editor.js) +1 · uses: $$, closeSettings, ?wsWatch |
+| `side.onclick` | method | 103–122 | 1003 | `side.onclick = (e) => { const b = e.target.closest("button"); if (!b) return; if (b.closest("#model-results")) return; if (b.dataset.settingsTarget) { const target = document.getE…` | `dashboard-shell`, `chat-completions`, `workspace-studio` | closeSettings, openChangelog, setDensity, setTheme, $, $$ | uses: $, $$, closeSettings, ?item, openChangelog, ?openKeys, setDensity, setTheme |
+
+### `ui/ui2-nav.js` (7.5 KB, 179 lines)
+
+| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
+| --- | --- | --- | ---: | --- | --- | --- | --- |
+| `PRIMARY` | const | 2–2 | 55 | `PRIMARY = new Set(["chat", "media", "tools", "traces"])` | `dashboard-shell` | — | ← syncNav |
+| `navEl` | const | 3–3 | 17 | `navEl = $("#nav")` | `dashboard-shell` | — | ← syncNav |
+| `navFit` | arrow | 4–4 | 95 | `navFit = ()` | `dashboard-shell` | — | ← syncNav |
+| `syncNav` | function | 5–20 | 912 | `syncNav()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $, $$, PRIMARY, navEl, navFit, VIEW_META | uses: $, $$, VIEW_META, current, ?wsp, ?wspIsMobile |
+| `goBase` | const | 21–21 | 11 | `goBase = go` | `dashboard-shell` | — | — |
+| `booted` | let | 22–22 | 14 | `booted = false` | `dashboard-shell` | — | — |
+| `vt` | let | 22–22 | 9 | `vt = null` | `dashboard-shell` | — | — |
+| `canVT` | arrow | 23–23 | 98 | `canVT = ()` | `dashboard-shell` | — | uses: MQ_MOBILE, REDUCED |
+| `annotate` | function | 67–80 | 526 | `annotate(root)` | `chat-completions`, `tool-plane-core`, `learning-kernel` | a.root | uses: ?td, ?th |
+| `scanQueued` | let | 81–81 | 18 | `scanQueued = false` | `dashboard-shell` | — | — |
+| `threadEl` | const | 98–98 | 23 | `threadEl = $("#thread")` | `dashboard-shell` | — | — |
+| `jumpBtn` | const | 98–98 | 20 | `jumpBtn = $("#jump")` | `dashboard-shell` | — | — |
+| `jumpState` | function | 108–111 | 153 | `jumpState()` | `dashboard-shell` | — | — |
+| `jumpBtn.onclick` | method | 113–119 | 355 | `jumpBtn.onclick = () => { // Instant exact-bottom pin, never smooth: a smooth jump toward a // still-growing thread lands offset above the newest event. if (typeof pinThreadToBott…` | `chat-completions`, `dashboard-shell` | pinThreadToBottom | uses: pinThreadToBottom |
+| `openKeys` | function | 123–127 | 139 | `openKeys()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $ | uses: $ |
+| `activeCustomOverlay` | function | 128–130 | 118 | `activeCustomOverlay()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $ | ← trapOverlayTab · uses: $, side |
+| `trapOverlayTab` | function | 131–141 | 756 | `trapOverlayTab(e)` | `dashboard-shell`, `workspace-vfs`, `workspace-studio` | FakeEl.focus, $, activeCustomOverlay | uses: $, FOCUSABLE, ?el |
+
+### `ui/ui2-notches.js` (8.6 KB, 183 lines)
+
+| Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
+| --- | --- | --- | ---: | --- | --- | --- | --- |
+| `folds` | const | 10–10 | 30 | `folds = store.get("folds", {})` | `dashboard-shell`, `workspace-vfs` | — | ← editorFoldAttach (ui/editor-fold.js), editorFoldView (ui/editor-fold.js), globalThis.editorFoldAll (ui/editor-fold.js), editorFoldAttach.paintGutter (ui/editor-fold.js) |
+| `notchTip` | const | 11–11 | 77 | `notchTip = Object.assign(document.createElement("div"), { id: "pnotch-tip" })` | `dashboard-shell`, `workspace-studio` | — | ← foldSet, tipHide, tipShow |
+| `foldKey` | arrow | 15–15 | 42 | `foldKey = (p)` | `dashboard-shell`, `workspace-studio`, `workspace-vfs` | — | ← foldMount, foldSet |
+| `tipShow` | function | 16–29 | 904 | `tipShow(n)` | `dashboard-shell`, `workspace-studio`, `workspace-vfs` | notchTip | ← foldMount, foldSet |
+| `tipHide` | function | 30–30 | 85 | `tipHide()` | `dashboard-shell`, `workspace-studio` | notchTip | ← foldSet |
+| `foldSet` | function | 31–46 | 865 | `foldSet(p, folded, persist = true)` | `dashboard-shell`, `workspace-studio`, `workspace-vfs` | $, store, foldKey, notchTip, tipHide, tipShow | ← openWorkspace (ui/library-intel.js), foldMount, foldToggle, kitOnViewport (ui/workspace-kit.js) +2 · uses: $, store |
+| `foldToggle` | arrow | 47–47 | 63 | `foldToggle = (p)` | `dashboard-shell`, `workspace-studio`, `workspace-vfs` | foldSet | ← foldMount |
+| `foldMount` | function | 48–67 | 851 | `foldMount(root = document)` | `dashboard-shell`, `workspace-studio`, `chat-completions` | cmd, $, $$, foldKey, foldSet, foldToggle +2 | uses: $, $$, cmd |
+| `notchField` | let | 75–75 | 17 | `notchField = null` | `dashboard-shell` | — | — |
+| `notchReplacement` | let | 75–75 | 23 | `notchReplacement = null` | `dashboard-shell` | — | — |
+| `notchHostFor` | function | 77–88 | 433 | `notchHostFor(field)` | `dashboard-shell` | — | ← mountNotches |
+| `mountNotches` | function | 90–103 | 535 | `mountNotches()` | `dashboard-shell`, `chat-completions` | $$, notchHostFor, openNotch | uses: $$, ?e |
+| `notchLabel` | function | 105–107 | 124 | `notchLabel(field)` | `dashboard-shell` | — | ← askNotch, openNotch |
+| `openNotch` | function | 109–129 | 971 | `openNotch(field)` | `dashboard-shell`, `workspace-vfs`, `workspace-studio` | FakeEl.focus, $, notchLabel | ← mountNotches · uses: $ |
+| `closeNotch` | function | 131–134 | 84 | `closeNotch()` | `dashboard-shell`, `chat-completions`, `workspace-studio` | $ | uses: $ |
+| `askNotch` | function (async) | 136–167 | 1822 | `async askNotch()` | `dashboard-shell`, `chat-completions`, `workspace-vfs` | $, cleanErrorText, req, notchLabel | uses: $, KONO_CONFIG, cleanErrorText, req |

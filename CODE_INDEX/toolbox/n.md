@@ -8,33 +8,33 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 
 | File | Bytes | Lines | Functions | Features | Purpose / exports |
 | --- | ---: | ---: | ---: | --- | --- |
-| `toolbox/neural-embed.ts` | 9194 | 219 | 14 | `toolbox-builtins` | Real neural embeddings executed locally at runtime: a small ONNX // sentence-transformer (default Xenova/all-MiniLM-L6-v2, 384 dims, // ~23 MB quantized) downloaded once from the Hugging Face hub into a // filesystem cache and run in-process via @huggingface/transformers // (ONNX Exports: `__setNeuralExtractorForTest, neuralEmbed, neuralEmbedCacheDir, neuralEmbedEnabled, neuralEmbedInferTimeoutMs, neuralEmbedLoaded, neuralEmbedModelId, neuralEmbedUnloadCount`… |
+| `toolbox/neural-embed.ts` | 10683 | 249 | 14 | `toolbox-builtins` | Real neural embeddings executed locally at runtime: a small ONNX // sentence-transformer (default Xenova/all-MiniLM-L6-v2, 384 dims, // ~23 MB quantized) downloaded once from the Hugging Face hub into a // filesystem cache and run in-process via @huggingface/transformers // (ONNX Exports: `__setNeuralExtractorForTest, neuralEmbed, neuralEmbedCacheDir, neuralEmbedEnabled, neuralEmbedInferTimeoutMs, neuralEmbedLoaded, neuralEmbedModelId, neuralEmbedUnloadCount`… |
 
 ## Symbols
 
-### `toolbox/neural-embed.ts` (9.0 KB, 219 lines)
+### `toolbox/neural-embed.ts` (10.4 KB, 249 lines)
 
 | Symbol | Kind | Lines | Bytes | Signature | Features | Calls → | ← Called by / external captures |
 | --- | --- | --- | ---: | --- | --- | --- | --- |
-| `Extractor` | type | 32–32 | 133 | `type Extractor = (texts: string[], opts: { pooling: string; normalize: boolean }) => Promise<{ data: Float32Array; dims: number[] }>` | `toolbox-builtins` | — | — |
-| `extractorPromise` | let | 34–34 | 57 | `extractorPromise: Promise<Extractor \| null> \| null = null` | `toolbox-builtins` | — | — |
-| `extractorKey` | let | 35–35 | 17 | `extractorKey = ""` | `toolbox-builtins` | — | — |
-| `warned` | let | 36–36 | 14 | `warned = false` | `toolbox-builtins` | — | — |
-| `lastUsedAt` | let | 37–37 | 14 | `lastUsedAt = 0` | `toolbox-builtins` | — | — |
-| `idleTimer` | let | 38–38 | 54 | `idleTimer: ReturnType<typeof setTimeout> \| null = null` | `toolbox-builtins` | — | — |
-| `unloadCount` | let | 39–39 | 15 | `unloadCount = 0` | `toolbox-builtins` | — | — |
-| `testExtractor` | let | 40–40 | 43 | `testExtractor: Extractor \| null \| undefined` | `toolbox-builtins` | — | — |
-| `neuralEmbedLoaded` | function (exp) | 42–44 | 84 | `neuralEmbedLoaded(): boolean` | `toolbox-builtins` | — | ← test: prewarm is opt-in: no load without KONO_EMBED_PREWARM=1 (tests/baseline_memory_test.ts), test: unload is idempotent and counted once per load (tests/baseline_memory_test.ts) |
-| `neuralEmbedUnloadCount` | function (exp) | 45–47 | 74 | `neuralEmbedUnloadCount(): number` | `toolbox-builtins` | — | ← test: unload is idempotent and counted once per load (tests/baseline_memory_test.ts), test: neural embed: hanging inference times out, session recreated, next batch works (tests/rag_backfill_hang_test.ts) |
-| `idleUnloadMs` | function | 48–51 | 151 | `idleUnloadMs(): number` | `toolbox-builtins` | — | ← armIdleUnload |
-| `unloadNeuralEmbed` | function (exp) | 54–70 | 516 | `unloadNeuralEmbed(): void` | `toolbox-builtins` | — | ← test: prewarm is opt-in: no load without KONO_EMBED_PREWARM=1 (tests/baseline_memory_test.ts), test: unload is idempotent and counted once per load (tests/baseline_memory_test.ts), test: neural embed: hanging inference times out, session recreated, next batch works (tests/rag_backfill_hang_test.ts), armIdleUnload +3 · uses: ?d |
-| `armIdleUnload` | function | 71–82 | 395 | `armIdleUnload(): void` | `toolbox-builtins` | idleUnloadMs, unloadNeuralEmbed | ← neuralEmbed |
-| `neuralEmbedEnabled` | function (exp) | 84–86 | 100 | `neuralEmbedEnabled(): boolean` | `toolbox-builtins` | — | ← neuralEmbed, prewarmNeuralEmbed |
-| `neuralEmbedInferTimeoutMs` | function (exp) | 88–91 | 185 | `neuralEmbedInferTimeoutMs(): number` | `toolbox-builtins` | — | ← neuralEmbed |
-| `__setNeuralExtractorForTest` | function (exp) | 95–101 | 177 | `__setNeuralExtractorForTest(extractor: Extractor \| null): void` | `toolbox-builtins` | — | ← test: neural embed: hanging inference times out, session recreated, next batch works (tests/rag_backfill_hang_test.ts) |
-| `neuralEmbedModelId` | function (exp) | 103–105 | 134 | `neuralEmbedModelId(): string` | `toolbox-builtins` | — | ← getExtractor, neuralEmbed |
-| `neuralEmbedCacheDir` | function (exp) | 107–111 | 227 | `neuralEmbedCacheDir(): string` | `toolbox-builtins` | — | ← test: local neural embedder produces real semantic vectors (MiniLM), hash fallback when disabled (tests/neural_embed_test.ts), getExtractor · uses: fileURLToPath, ?meta |
-| `loadExtractor` | function (async) | 113–145 | 1450 | `async loadExtractor(model: string, dir: string): Promise<Extractor \| null>` | `toolbox-builtins` | — | ← getExtractor · uses: ?env |
-| `getExtractor` | function | 147–163 | 620 | `getExtractor(): Promise<Extractor \| null>` | `toolbox-builtins` | loadExtractor, neuralEmbedCacheDir, neuralEmbedModelId | ← neuralEmbed, prewarmNeuralEmbed |
-| `prewarmNeuralEmbed` | function (exp) | 172–178 | 315 | `prewarmNeuralEmbed(): void` | `toolbox-builtins` | getExtractor, neuralEmbedEnabled | ← test: prewarm is opt-in: no load without KONO_EMBED_PREWARM=1 (tests/baseline_memory_test.ts) |
-| `neuralEmbed` | function (exp async) | 180–218 | 1628 | `async neuralEmbed(texts: string[]): Promise<{ vectors: Float32Array[]; model: string } \| null>` | `toolbox-builtins` | armIdleUnload, getExtractor, neuralEmbedEnabled, neuralEmbedInferTimeoutMs, neuralEmbedModelId, unloadNeuralEmbed | ← test: local neural embedder produces real semantic vectors (MiniLM), hash fallback when disabled (tests/neural_embed_test.ts), test: neural embed: hanging inference times out, session recreated, next batch works (tests/rag_backfill_hang_test.ts), embedTexts (toolbox/vector.ts) |
+| `Extractor` | type | 33–33 | 133 | `type Extractor = (texts: string[], opts: { pooling: string; normalize: boolean }) => Promise<{ data: Float32Array; dims: number[] }>` | `toolbox-builtins` | — | — |
+| `extractorPromise` | let | 35–35 | 57 | `extractorPromise: Promise<Extractor \| null> \| null = null` | `toolbox-builtins` | — | — |
+| `extractorKey` | let | 36–36 | 17 | `extractorKey = ""` | `toolbox-builtins` | — | — |
+| `warned` | let | 37–37 | 14 | `warned = false` | `toolbox-builtins` | — | — |
+| `lastUsedAt` | let | 38–38 | 14 | `lastUsedAt = 0` | `toolbox-builtins` | — | — |
+| `idleTimer` | let | 39–39 | 54 | `idleTimer: ReturnType<typeof setTimeout> \| null = null` | `toolbox-builtins` | — | — |
+| `unloadCount` | let | 40–40 | 15 | `unloadCount = 0` | `toolbox-builtins` | — | — |
+| `testExtractor` | let | 41–41 | 43 | `testExtractor: Extractor \| null \| undefined` | `toolbox-builtins` | — | — |
+| `neuralEmbedLoaded` | function (exp) | 43–45 | 84 | `neuralEmbedLoaded(): boolean` | `toolbox-builtins` | — | ← embedHealthSnapshot (embed-service/health.ts), test: prewarm is opt-in: no load without KONO_EMBED_PREWARM=1 (tests/baseline_memory_test.ts), test: unload is idempotent and counted once per load (tests/baseline_memory_test.ts) |
+| `neuralEmbedUnloadCount` | function (exp) | 46–48 | 74 | `neuralEmbedUnloadCount(): number` | `toolbox-builtins` | — | ← embedHealthSnapshot (embed-service/health.ts), test: unload is idempotent and counted once per load (tests/baseline_memory_test.ts), test: neural embed: hanging inference times out, session recreated, next batch works (tests/rag_backfill_hang_test.ts) |
+| `idleUnloadMs` | function | 49–52 | 208 | `idleUnloadMs(): number` | `toolbox-builtins` | — | ← armIdleUnload |
+| `unloadNeuralEmbed` | function (exp) | 55–71 | 516 | `unloadNeuralEmbed(): void` | `toolbox-builtins` | — | ← test: prewarm is opt-in: no load without KONO_EMBED_PREWARM=1 (tests/baseline_memory_test.ts), test: unload is idempotent and counted once per load (tests/baseline_memory_test.ts), test: neural embed: hanging inference times out, session recreated, next batch works (tests/rag_backfill_hang_test.ts), armIdleUnload +3 · uses: ?d |
+| `armIdleUnload` | function | 72–83 | 395 | `armIdleUnload(): void` | `toolbox-builtins` | idleUnloadMs, unloadNeuralEmbed | ← neuralEmbed |
+| `neuralEmbedEnabled` | function (exp) | 85–87 | 100 | `neuralEmbedEnabled(): boolean` | `toolbox-builtins` | — | ← embedHealthSnapshot (embed-service/health.ts), servedModel (embed-service/main.ts), neuralEmbed, prewarmNeuralEmbed |
+| `neuralEmbedInferTimeoutMs` | function (exp) | 89–92 | 185 | `neuralEmbedInferTimeoutMs(): number` | `toolbox-builtins` | — | ← embedHealthSnapshot (embed-service/health.ts), neuralEmbed |
+| `__setNeuralExtractorForTest` | function (exp) | 96–102 | 177 | `__setNeuralExtractorForTest(extractor: Extractor \| null): void` | `toolbox-builtins` | — | ← test: neural embed: hanging inference times out, session recreated, next batch works (tests/rag_backfill_hang_test.ts) |
+| `neuralEmbedModelId` | function (exp) | 104–106 | 134 | `neuralEmbedModelId(): string` | `toolbox-builtins` | — | ← embedHealthSnapshot (embed-service/health.ts), servedModel (embed-service/main.ts), getExtractor, neuralEmbed |
+| `neuralEmbedCacheDir` | function (exp) | 108–121 | 556 | `neuralEmbedCacheDir(): string` | `toolbox-builtins` | — | ← embedHealthSnapshot (embed-service/health.ts), test: local neural embedder produces real semantic vectors (MiniLM), hash fallback when disabled (tests/neural_embed_test.ts), getExtractor · uses: fileURLToPath, ?meta |
+| `loadExtractor` | function (async) | 123–155 | 1450 | `async loadExtractor(model: string, dir: string): Promise<Extractor \| null>` | `toolbox-builtins` | — | ← getExtractor · uses: ?env |
+| `getExtractor` | function | 157–173 | 620 | `getExtractor(): Promise<Extractor \| null>` | `toolbox-builtins` | loadExtractor, neuralEmbedCacheDir, neuralEmbedModelId | ← neuralEmbed, prewarmNeuralEmbed |
+| `prewarmNeuralEmbed` | function (exp) | 182–188 | 315 | `prewarmNeuralEmbed(): void` | `toolbox-builtins` | getExtractor, neuralEmbedEnabled | ← test: prewarm is opt-in: no load without KONO_EMBED_PREWARM=1 (tests/baseline_memory_test.ts) |
+| `neuralEmbed` | function (exp async) | 190–248 | 2651 | `async neuralEmbed(texts: string[]): Promise<{ vectors: Float32Array[]; model: string } \| null>` | `toolbox-builtins` | embedderLoadAllowed, memoryLevel, armIdleUnload, getExtractor, neuralEmbedEnabled, neuralEmbedInferTimeoutMs +2 | ← handleEmbeddings (embed-service/main.ts), test: local neural embedder produces real semantic vectors (MiniLM), hash fallback when disabled (tests/neural_embed_test.ts), test: neural embed: hanging inference times out, session recreated, next batch works (tests/rag_backfill_hang_test.ts), embedTexts (toolbox/vector.ts) · uses: ?data, embedderLoadAllowed, memoryLevel, ?o, ?p, ?parts |

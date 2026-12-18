@@ -29,6 +29,6 @@ Part of the sharded [CODE_INDEX.md](../../CODE_INDEX.md). 1 files.
 Covers: `tool-plane-core`, `toolbox-builtins`, `chat-completions`, `speciation`
 
 - L6 `skill profiles update from scoped observations without storing task content` → `tool-plane-core`, `toolbox-builtins`, `chat-completions`
-- L25 `role guidance is automatically applied, versioned, isolated and can roll back` → `tool-plane-core`, `toolbox-builtins`, `speciation`
-- L47 `role skill updates use atomic durable namespace updates` → `tool-plane-core`, `toolbox-builtins`, `speciation`
-- L60 `workflow reports feed automatic role guidance` → `tool-plane-core`, `speciation`, `chat-completions`
+- L25 `role guidance is automatically applied, versioned, isolated and can roll back` → `tool-plane-core`, `toolbox-builtins`, `chat-completions`
+- L47 `role skill updates use atomic durable namespace updates` → `tool-plane-core`, `toolbox-builtins`, `chat-completions`
+- L60 `workflow reports feed automatic role guidance` → `tool-plane-core`, `chat-completions`, `speciation`
