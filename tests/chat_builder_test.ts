@@ -266,10 +266,19 @@ test("builder profile: kono_gate:false is ignored — the build gate still sends
     if (data.choices?.[0]?.message?.content !== "Fixed the syntax error; the build is clean.") {
       throw new Error(`final ${JSON.stringify(data.choices?.[0]?.message)}`);
     }
-    if (seen.length !== 5) throw new Error(`upstream calls ${seen.length}`);
+    if (seen.length < 5) throw new Error(`upstream calls ${seen.length}`);
     const gateTurn = seen[3].messages.at(-1);
     if (gateTurn.role !== "user" || !/\[build gate\]/.test(gateTurn.content) || !/app\.js:1/.test(gateTurn.content)) {
       throw new Error(`gate turn ${JSON.stringify(gateTurn)}`);
+    }
+    // Every later user turn is a sign-off ladder prompt (task gate, readme
+    // gate, section review) still pushing on the premature completion claim.
+    for (const p of seen.slice(4)) {
+      const last = p.messages.at(-1);
+      if (last.role !== "user") continue;
+      if (!/\[(?:build gate|task gate|readme gate|section review)\]|Workspace work must be tracked|Incomplete tasks/.test(String(last.content))) {
+        throw new Error(`non-gate round ${JSON.stringify(last).slice(0, 200)}`);
+      }
     }
     if (!data.kono.tools_executed.some((e: any) => e.tool === "build_gate")) {
       throw new Error(`no gate in log ${JSON.stringify(data.kono.tools_executed)}`);

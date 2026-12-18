@@ -63,6 +63,14 @@ export interface PhasePlan {
 
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
 
+/** Normalised evidence key: case/quote/punctuation/spacing folded, so a
+ *  criterion restated with different casing or punctuation still matches
+ *  the acceptance line it answers. */
+export const evidenceKey = (s: string): string =>
+  s.normalize("NFKC").toLowerCase()
+    .replace(/[“”„]/g, '"').replace(/[‘’‚]/g, "'")
+    .replace(/[^a-z0-9]+/g, " ").trim();
+
 /** The five sub-tasks of one feature. Acceptance text is concrete so the
  *  verification evidence has something specific to answer. */
 export function featurePhasePlan(
@@ -175,8 +183,7 @@ export function evidenceProblem(criterion: string, evidence: string): string | n
   if (!e) return "empty";
   if (PLACEHOLDER_EVIDENCE.test(e)) return `"${clip(e, 30)}" is a placeholder, not evidence — name the test, file, command output or observed value`;
   if (e.length < 4) return "too short to be evidence";
-  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  if (norm(e) === norm(criterion)) return "evidence only repeats the criterion — say what was observed";
+  if (evidenceKey(e) === evidenceKey(criterion)) return "evidence only repeats the criterion — say what was observed";
   return null;
 }
 
@@ -199,15 +206,57 @@ export function completionBlockers({ task, list }: CompletionInput): string[] {
     out.push(`dependency not done: ${dep ? `${dep.id} "${clip(dep.title, 60)}" is ${dep.status}` : `${id} (missing)`}`);
   }
 
-  const evidence = new Map((task.verification ?? []).map((v) => [v.criterion, v.evidence.trim()]));
-  for (const criterion of task.acceptance ?? []) {
-    const ev = evidence.get(criterion);
-    if (!ev) { out.push(`acceptance evidence missing: ${criterion}`); continue; }
+  const entries = (task.verification ?? []).map((v) => ({
+    criterion: String((v as { criterion?: unknown }).criterion ?? ""),
+    evidence: String((v as { evidence?: unknown }).evidence ?? "").trim(),
+  }));
+  const acceptance = task.acceptance ?? [];
+  // Evidence is looked up case/quote/punctuation-insensitively, and a
+  // criterion restated (clipped or extended) still counts when it answers
+  // exactly one criterion — mechanical key drift must not read as "no
+  // evidence at all".
+  const byKey = new Map<string, { evidence: string }>();
+  for (const v of entries) {
+    const k = evidenceKey(v.criterion);
+    if (!k) continue;
+    const cur = byKey.get(k);
+    if (!cur || (!cur.evidence && v.evidence)) byKey.set(k, { evidence: v.evidence });
+  }
+  const relMatch = (vk: string, k: string) => vk.length >= 8 && (k.startsWith(vk) || vk.startsWith(k));
+  const findEvidence = (criterion: string): string => {
+    const k = evidenceKey(criterion);
+    const exact = byKey.get(k);
+    if (exact?.evidence) return exact.evidence;
+    const heads = entries.filter((v) => {
+      const vk = evidenceKey(v.criterion);
+      return v.evidence && vk && relMatch(vk, k) &&
+        !acceptance.some((c) => c !== criterion && relMatch(vk, evidenceKey(c)));
+    });
+    return heads.length === 1 ? heads[0].evidence : "";
+  };
+  const missing: string[] = [];
+  for (const criterion of acceptance) {
+    const ev = findEvidence(criterion);
+    if (!ev) { missing.push(criterion); continue; }
     const bad = evidenceProblem(criterion, ev);
     if (bad) out.push(`weak evidence for "${clip(criterion, 70)}": ${bad}`);
   }
+  if (missing.length) {
+    // Say how to fix it, once: callers that only read "evidence missing"
+    // retry with the proof in the wrong field or rewrite the criteria.
+    out.push(`acceptance evidence missing: ${missing[0]} — record it with evidence="what you observed (test name, file path, observed value)" (applies to every unverified criterion) or verification=[{"criterion": "…", "evidence": "…"}]`);
+    for (const c of missing.slice(1)) out.push(`acceptance evidence missing: ${c}`);
+    // Evidence keyed to no real criterion is the usual cause: surface it
+    // instead of leaving the caller to guess why nothing matched.
+    const orphans = entries.filter((v) =>
+      v.evidence && v.criterion && !acceptance.some((c) => evidenceKey(c) === evidenceKey(v.criterion)) &&
+      !acceptance.some((c) => relMatch(evidenceKey(v.criterion), evidenceKey(c))));
+    for (const o of orphans.slice(0, 3)) {
+      out.push(`verification evidence keyed to "${clip(o.criterion, 60)}" matches no acceptance criterion — key each entry by its criterion text exactly`);
+    }
+  }
 
-  const proof = [...evidence.values()].join("\n");
+  const proof = [...byKey.values()].map((v) => v.evidence).filter(Boolean).join("\n");
   const traits = new Set(task.traits ?? []);
   const kind = task.kind;
   if (kind && kind !== "feature" && (task.acceptance?.length ?? 0) > 0) {

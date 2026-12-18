@@ -212,10 +212,10 @@ Deno.test("caps enforced: 51st task and 11th question dropped, over-long text tr
   const source = await readUiBundle("ui/chat-persistence");
   const tasks = Array.from({ length: 51 }, (_, i) => ({ id: `t${i}`, title: `task ${i}`, status: "pending", seq: i }));
   const questions = Array.from({ length: 11 }, (_, i) => ({ id: `q${i}`, text: `question ${i}?`, status: "open", seq: i }));
-  // Over-long fields on the kept entries: title 401+, evidence 201+,
+  // Over-long fields on the kept entries: title 401+, evidence 4001+,
   // question text 2001+, one option 201+, 9 options, answer 4001+.
   tasks[0].title = "T".repeat(450);
-  (tasks[0] as Msg).evidence = "E".repeat(250);
+  (tasks[0] as Msg).evidence = "E".repeat(4100);
   questions[0].text = "Q".repeat(2100);
   (questions[0] as Msg).options = [...Array.from({ length: 9 }, (_, i) => `opt ${i}`), "O".repeat(250)];
   (questions[0] as Msg).answer = "A".repeat(4100);
@@ -230,7 +230,7 @@ Deno.test("caps enforced: 51st task and 11th question dropped, over-long text tr
   assert(tl.questions[9].id === "q9", "10th question kept, 11th dropped");
   // Truncation keeps a marker and the saved payload still parses as JSON.
   assert(tl.tasks[0].title === "T".repeat(400) + MARK, "over-long title truncated with a marker");
-  assert(tl.tasks[0].evidence === "E".repeat(200) + MARK, "over-long evidence truncated with a marker");
+  assert(tl.tasks[0].evidence === "E".repeat(4000) + MARK, "over-long evidence truncated with a marker");
   assert(tl.questions[0].text === "Q".repeat(2000) + MARK, "over-long question text truncated with a marker");
   assert(tl.questions[0].options.length === 8, "options capped at 8");
   assert(tl.questions[0].options[7] === "opt 7", "9th option dropped, first 8 kept");

@@ -952,7 +952,12 @@ Deno.test("task board: dependencies schedule work and acceptance evidence gates 
     title: "   ",
   }, { caps: { namespace: ns } });
   assert(
-    !blankTitle.ok && /title is required/.test(blankTitle.error),
+    blankTitle.ok,
+    "a blank title on update is ignored (keep the current title), not an error",
+  );
+  assert(
+    (await run("task", { op: "list", include_done: true }, { namespace: ns }))
+      .tasks.find((t: any) => t.id === prep.added.id)?.title === "prepare API",
     "updates cannot erase task titles",
   );
   const missingEvidence = await executeTool("task", {

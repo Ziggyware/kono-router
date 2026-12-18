@@ -203,10 +203,21 @@ test("the build gate sends an agent that broke the workspace back to work until 
     const res = await app.fetch(chatRequest({ model: "free:smart", stream: false, tools: "auto", messages: [{ role: "user", content: "build a sum app" }] }, { "x-kono-session": session }));
     const data = await asJson(res);
     if (data.choices?.[0]?.message?.content !== "Fixed the syntax error; the build is clean.") throw new Error(`final ${JSON.stringify(data.choices?.[0]?.message)}`);
-    if (seen.length !== 5) throw new Error(`upstream calls ${seen.length}`);
+    if (seen.length < 5) throw new Error(`upstream calls ${seen.length}`);
     const gateTurn = seen[3].messages.at(-1);
     if (gateTurn.role !== "user" || !/\[build gate\]/.test(gateTurn.content) || !/app\.js:1/.test(gateTurn.content)) throw new Error(`gate turn ${JSON.stringify(gateTurn)}`);
     if (seen[3].messages.at(-2).content !== "All done.") throw new Error("the premature answer stays in the transcript");
+    // Every later user turn is a sign-off ladder prompt (task gate for the
+    // auto-created file tasks, readme gate, section review) pushing back on
+    // the premature completion claim until the gate finally passes; tool
+    // result turns (the fix landing) sit between them.
+    for (const p of seen.slice(4)) {
+      const last = p.messages.at(-1);
+      if (last.role !== "user") continue;
+      if (!/\[(?:build gate|task gate|readme gate|section review)\]|Workspace work must be tracked|Incomplete tasks/.test(String(last.content))) {
+        throw new Error(`non-gate round ${JSON.stringify(last).slice(0, 200)}`);
+      }
+    }
     if (!data.kono.tools_executed.some((e: any) => e.tool === "build_gate")) throw new Error(`no gate in log ${JSON.stringify(data.kono.tools_executed)}`);
     // kono_gate:false opts out: the same broken build ends at the first answer.
     seen.length = 0;
@@ -234,7 +245,15 @@ test("agent_team runs sub-agents through the router in the caller's session, one
     if (subCalls.length !== 2) throw new Error(`sub-agent upstream calls ${subCalls.length}`);
     if (subCalls[0].tools.some((t: any) => t.function?.name === "agent_team")) throw new Error("sub-agents must not see agent_team");
     if (!seen[0].tools.some((t: any) => t.function?.name === "agent_team")) throw new Error("the lead agent should have agent_team");
-    const report = JSON.parse(seen.at(-1).messages.at(-1).content);
+    // The sign-off ladder can send the lead further rounds after the team
+    // report; the report is the round whose last message is the agent_team
+    // tool result, not necessarily the final round.
+    const teamRound = [...seen].reverse().find((p) => {
+      const last = p.messages.at(-1);
+      return last?.role === "tool" && /"reports"\s*:/.test(String(last.content));
+    });
+    if (!teamRound) throw new Error("no agent_team result round in " + seen.length);
+    const report = JSON.parse(teamRound.messages.at(-1).content);
     if (report.reports?.[0]?.content !== "Wrote notes/plan.md." || report.reports[0].ok !== true) throw new Error(`report ${JSON.stringify(report).slice(0, 300)}`);
     const read = await postJson("/v1/tools/execute", { calls: [{ name: "fs_read", arguments: { path: "notes/plan.md" } }] }, { "x-kono-session": session });
     if (read.results?.[0]?.result?.content !== "# plan\n") throw new Error(`shared workspace ${JSON.stringify(read).slice(0, 300)}`);
@@ -269,8 +288,11 @@ test("call guard: identical failures blocked, deterministic results replayed, wo
   registerTool({
     name: "fs_guard_touch",
     kind: "compute",
-    description: "test-only stateful tool (fs_ prefix makes it stateful)",
+    description: "test-only stateful tool (runtime-registered tools are treated as mutating)",
     parameters: { type: "object", properties: {}, additionalProperties: false },
+    // dynamic: runtime-registered/forged tools are treated as mutating by
+    // isMutatingTool, so a success bumps the guard's world.
+    dynamic: true,
     run: () => ({ touched: true }),
   });
   try {
