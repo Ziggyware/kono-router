@@ -251,9 +251,21 @@ function convQueue(session) {
   if (!q) { q = { inflight: false, pending: null, failures: 0, timer: 0 }; convPutQueues.set(session, q); }
   return q;
 }
+// Identical content is never PUT twice: pagehide/visibilitychange flushes and saves that
+// only touch timestamps or UI state would otherwise re-upload the whole (up to 5 MB) conversation.
+function convBodySig(json) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < json.length; i++) { h ^= json.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return json.length + ":" + (h >>> 0).toString(36);
+}
+const convPutStats = { sent: 0, skipped: 0 };
+globalThis.convPutStats = convPutStats;
 async function putConv(copy, keepalive = false, session = "") {
   const sess = session || sessionId();
   const q = convQueue(sess);
+  const msgJson = JSON.stringify(copy.messages);
+  const bodySig = convBodySig(msgJson);
+  if (q.lastOkSig === bodySig && convServerOk !== false) { convPutStats.skipped++; return; }
   if (!keepalive && (q.inflight || q.timer)) { q.pending = copy; return; }
   if (!keepalive) {
     const waitMs = globalThis.konoBreaker?.waitMs() ?? 0;
@@ -261,9 +273,11 @@ async function putConv(copy, keepalive = false, session = "") {
     q.inflight = true;
   }
   try {
-    const res = await fetch(apiBase() + "/v1/conversations/current", { method: "PUT", headers: headers(false, true, sess), body: JSON.stringify({ saved: copy.savedAt, messages: copy.messages }), ...(keepalive ? { keepalive: true } : {}) });
+    const res = await fetch(apiBase() + "/v1/conversations/current", { method: "PUT", headers: headers(false, true, sess), body: `{"saved":${JSON.stringify(copy.savedAt)},"messages":${msgJson}}`, ...(keepalive ? { keepalive: true } : {}) });
     if (!res.ok) { const diag = konoResponseDiag("save conversation", "PUT", "/v1/conversations/current", res, { routerMessage: res.status === 413 ? "server request too large (5 MB limit)" : "" }); const e = new Error(konoDescribeCall(diag)); e.diag = diag; e.status = res.status; const ra = Number(res.headers?.get?.("retry-after")); if (ra > 0) e.retryAfterSec = ra; throw e; }
     convServerOk = true;
+    q.lastOkSig = bodySig;
+    convPutStats.sent++;
     q.failures = 0;
     globalThis.konoBreaker?.noteSuccess();
   } catch (e) {

@@ -243,7 +243,7 @@ async function wspRunCase(c, id) {
   }
 }
 async function wspRunJob(job) {
-  await wsRefresh(true);
+  await wsRefresh(true, { ifChanged: true }); // a queued job does not change the files: skip the full listing when the sig matches
   const live = wsFiles.filter((f) => !/(^|\/)\.gitkeep$/.test(f.path));
   await wspFetch(live.filter((f) => wsp.cache.get(f.path)?.sig !== wspSig(f)));
   const results = [];

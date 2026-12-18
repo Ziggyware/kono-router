@@ -111,7 +111,19 @@
     } catch { return []; }
   }
 
-  async function refreshRunsBanner() {
+  // One listing at a time, and never twice within RUNS_MIN_GAP_MS: callers that fire
+  // back-to-back (load, a turn finishing, a continuation settling) share one request.
+  const RUNS_MIN_GAP_MS = 2500;
+  let runsFlight = null;
+  let runsLastAt = 0;
+  function refreshRunsBanner() {
+    if (runsFlight) return runsFlight;
+    if (Date.now() - runsLastAt < RUNS_MIN_GAP_MS) return Promise.resolve();
+    runsFlight = loadRunsBanner().finally(() => { runsFlight = null; runsLastAt = Date.now(); });
+    return runsFlight;
+  }
+
+  async function loadRunsBanner() {
     try {
       const data = await req("/v1/chat/runs?status=checkpointed,running&limit=10");
       const skip = new Set(dismissed());

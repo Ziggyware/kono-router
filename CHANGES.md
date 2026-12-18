@@ -1,3 +1,44 @@
+## 2026-12-18 — Stop redundant calls (client polling and model tool rounds)
+
+Cause (from the pasted trace): the dashboard re-listed the whole workspace
+(`fs_list {limit:1000}`) on every watch tick, focus, visibility change and queued
+test job even when nothing changed; the same conversation was re-PUT on every
+flush; and the model, in rounds 30-32, ran a smoke test of ~25 unrelated tools
+with throwaway arguments, plus repeated `fs_patch` / `app_debug` / `ws_check` /
+`app_test` with no change in between.
+
+- **Workspace refresh is change-gated** (`ui/workspace.js`): `wsRefresh(quiet,
+  {ifChanged:true})` asks for a one-row `fs_list` and compares its workspace `sig`;
+  the 1000-row listing only runs when the sig moved. Used by the watch timer, focus,
+  visibility, `app_runner` jobs (`wspRunJob`) and turn completion. A quiet watch polls
+  every 15 s, then 30 s, then 60 s, and resets on change. Explicit user actions still
+  always list. Counters: `wsRefreshStats`.
+- **Conversation saves** (`ui/chat-persistence.js`): a PUT whose messages match what
+  the server already has (pagehide / visibility flushes, timestamp-only saves) is
+  skipped; the body is serialized once. Counters: `convPutStats`.
+- **Runs banner** (`ui/runs-banner.js`): one listing in flight and a 2.5 s floor, so
+  back-to-back callers share a request.
+- **Runner cadence unchanged on purpose**: the 25 s `app_runner` long-poll plus 10 s
+  idle gap keeps the heartbeat inside `KONO_RUNNER_FRESH_MS` (15 s); a longer gap would
+  make `app_test` / `app_debug` report the browser as disconnected.
+- **Lookup replay** (`tool-plane/guard.ts`): an identical successful `web_search`,
+  `web_fetch`, `rag_search`, `workspace_rag_search`, `memory_recall`, `memory_graph`
+  or `embed` call replays its result until a mutating call succeeds (same guard as
+  deterministic tools and observers; both chat and REST entries).
+- **Tool-sweep refusal** (`KONO_TOOL_SWEEP_MIN`, default 6; 0 disables): a round with
+  6+ distinct tools, 3+ explicit placeholder argument sets (`"test"`, `"2 + 2"`,
+  `"hello"`, `example.com`) and >=70% empty/placeholder calls is refused whole with
+  `SWEEP_REFUSED` — nothing runs. A second sweep in the same request ends the tool loop.
+- **Idle-round stop** (`KONO_TOOL_IDLE_ROUNDS`, default 3; 0 disables): rounds where
+  nothing new executed (all replays, repeats of failures, refusals) end the loop with a
+  "stop calling tools and answer" note, through the same path as the read-loop stop.
+- **Prompt** (`CALL_DISCIPLINE`, in every tool preamble): call only what the task
+  needs, no probing or throwaway arguments, no repeating a call whose result is already
+  known, do not re-run `ws_check` / `app_debug` / `app_test` without an edit.
+- Docs regenerated (`docs/tool-settings-reference.md`). Tests: new
+  `tests/call_dedupe_test.ts` (6); `tests/workspace_watch_test.ts` repaired (its stub
+  predated `document.addEventListener` and the open-idle polling rule) and extended.
+
 ## 2026-12-18 — Parallel shader compile and WebGL2 performance defaults
 
 - **Reference starter** (`ui/studio-webgl-starter.js`, studio template "Raw WebGL2
