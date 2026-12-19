@@ -215,7 +215,14 @@ export const taskTools: ToolSpec[] = [
       const normalizeTitle = (raw: unknown): string => {
         const title = String(raw ?? "").trim();
         if (!title) throw new Error("title is required — name the task in one line");
-        return title.slice(0, 400);
+        // A title names one outcome in one line. File lists and spec
+        // walkthroughs ("— write a.js, b.js … Must follow design: …")
+        // are exactly what turns a task into an unfocusable mega-task;
+        // that detail belongs in notes/sub-task notes.
+        if (title.length > 240) {
+          throw new Error(`title is too long (${title.length} chars) — name the outcome in one line (≤240 chars); move file lists and spec detail to notes`);
+        }
+        return title;
       };
       const parseDue = (raw: unknown): number | undefined => {
         const value = String(raw ?? "").trim();
