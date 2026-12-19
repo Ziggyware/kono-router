@@ -120,8 +120,10 @@ const listStoreTasks = async (s: Store): Promise<BoardTask[]> =>
 
 /** Claim the dedupe identity for `candidateId`; returns the winning id
  *  (candidateId when this caller may create/adopt, otherwise the open
- *  task that already owns the title). */
-async function claimTaskIdentity(s: Store, title: string, candidateId: string): Promise<string> {
+ *  task that already owns the title). `board` is the caller's already
+ *  loaded board — passing it avoids a full KV scan per attempt (the
+ *  whole-board scan only remains the contention fallback). */
+async function claimTaskIdentity(s: Store, title: string, candidateId: string, board?: BoardTask[]): Promise<string> {
   const key = taskDedupeKey(title);
   if (!key) return candidateId; // punctuation-only title: no identity to claim
   const markerKey = ["task-dedupe", await sha256Hex(key)];
@@ -146,7 +148,7 @@ async function claimTaskIdentity(s: Store, title: string, candidateId: string): 
     // No marker: adopt a pre-existing open duplicate if one is on the
     // board, else claim for the candidate. The CAS makes concurrent
     // first-creators converge on a single winner.
-    const existing = findOpenDuplicate(await listStoreTasks(s), title);
+    const existing = findOpenDuplicate(board ?? await listStoreTasks(s), title);
     if (existing) candidate = existing.id;
     const claimed = await s.update<{ id: string }>(markerKey, (cur) => cur ?? { id: candidate });
     if (claimed.id === candidate) return candidate;
@@ -183,6 +185,9 @@ export interface CreateBoardTaskInput {
 export async function createBoardTask(
   s: Store,
   input: CreateBoardTaskInput,
+  /** The caller's loaded board; lets the identity claim skip its own
+   *  full-KV scan. Omit only when no board snapshot is at hand. */
+  board?: BoardTask[],
 ): Promise<{ task: BoardTask; duplicate: boolean }> {
   const now = input.now ?? Date.now();
   const title = input.title.trim().replace(/\s+/g, " ").slice(0, 400) || "Assigned work";
@@ -205,7 +210,7 @@ export async function createBoardTask(
     ...(input.kind ? { kind: input.kind } : {}),
     ...(input.traits?.length ? { traits: [...new Set(input.traits)] } : {}),
   };
-  const winnerId = await claimTaskIdentity(s, title, candidate.id);
+  const winnerId = await claimTaskIdentity(s, title, candidate.id, board);
   if (winnerId === candidate.id) {
     const tracked = withTaskTransition(candidate, status, now, assignee, input.historyNote ?? (assignee ? `assigned to ${assignee}` : "created"));
     await s.put(["task", tracked.id], tracked);

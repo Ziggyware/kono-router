@@ -154,10 +154,19 @@ function taskFoldBoard(map, res, req, seq) {
     return;
   }
   if (op === "update" || op === "cancel" || op === "assign") {
-    const e = taskBoardEntry(res.updated);
-    if (e) taskUpsert(map, e, seq);
+    // Batch (ids) updates several tasks in one call: updated[] is an
+    // array there (single-task calls keep the plain object).
+    const changed = Array.isArray(res.updated) ? res.updated : [res.updated];
+    for (const u of changed.slice(0, 50)) {
+      const e = taskBoardEntry(u);
+      if (e) taskUpsert(map, e, seq);
+    }
     const pe = taskBoardEntry(res.parent);
     if (pe) taskUpsert(map, pe, seq);
+    for (const p of Array.isArray(res.parents) ? res.parents.slice(0, 20) : []) {
+      const ppe = taskBoardEntry(p);
+      if (ppe) taskUpsert(map, ppe, seq);
+    }
     for (const id of Array.isArray(res.cancelled_children) ? res.cancelled_children.slice(0, 50) : []) {
       const prev = typeof id === "string" ? map.get(id) : null;
       if (prev && prev.status !== "done") taskUpsert(map, { ...prev, status: "cancelled" }, seq);

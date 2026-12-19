@@ -20,7 +20,13 @@ const ORDER: Record<Status, number> = {
 
 type Task = BoardTask;
 
-const tasks = (ctx: Parameters<ToolSpec["run"]>[1]) => store(ctx.caps);
+/** Test seam: wrap the board store (e.g. count KV scans per op). Production
+ *  callers never set this; null restores the default store. */
+let storeOverride: ((caps: Parameters<typeof store>[0]) => ReturnType<typeof store>) | null = null;
+export function setTaskBoardStoreForTests(fn: typeof storeOverride): void {
+  storeOverride = fn;
+}
+const tasks = (ctx: Parameters<ToolSpec["run"]>[1]) => (storeOverride ?? store)(ctx.caps);
 
 export const taskTools: ToolSpec[] = [
   {
@@ -31,7 +37,7 @@ export const taskTools: ToolSpec[] = [
     timeoutMs: 120_000,
     aliases: ["todo", "plan", "task_board", "checklist"],
     description:
-      "A durable task board for multi-step work. add creates a task — a multi-part task (enumerated part lines and/or acceptance: lines in title/notes) is split into one task per part, each with its own acceptance criterion, returned as parts[]; if an open task with the same title already exists it merges into and returns that task with duplicate:true instead of creating a second one, assign names its owner and activates it, update moves it between pending/active/blocked/done/cancelled or edits it, cancel marks a task cancelled by the user (terminal; do not work on it), list returns the board with the next action first, clear removes finished tasks. GRANULAR BOARD: add with kind=\"feature\" creates one feature task plus five chained sub-tasks (scope, design, implement, test, complete), each with its own acceptance criterion; pass parent=<feature id> (and optionally kind=<phase>) to add a custom sub-task. A feature rolls up from its sub-tasks and can only be done when every sub-task is done or cancelled; cancelling a feature cancels its open sub-tasks. Completion is judged, not declared: evidence must be specific (a placeholder like \"done\" is rejected), test sub-tasks need a test-run result, implement sub-tasks must name files/functions, and calculation or graphics work needs expected-value tests and stated units. update accepts evidence=\"...\" to record one piece of evidence against every unverified criterion. Use it to externalise a plan before a long tool-using run and to report progress precisely.",
+      "A durable task board for multi-step work. add creates a task — a multi-part task (enumerated part lines and/or acceptance: lines in title/notes) is split into one task per part, each with its own acceptance criterion, returned as parts[]; if an open task with the same title already exists it merges into and returns that task with duplicate:true instead of creating a second one, assign names its owner and activates it, update moves it between pending/active/blocked/done/cancelled or edits it (update accepts ids to move up to 50 tasks in one call — shared fields, completion gates enforced per task, failures reported per id), cancel marks a task cancelled by the user (terminal; do not work on it), list returns the board with the next action first plus ready — the parallel-ready queue of open tasks with no unmet dependencies, clear removes finished tasks. GRANULAR BOARD: add with kind=\"feature\" creates one feature task plus five chained sub-tasks (scope, design, implement, test, complete), each with its own acceptance criterion; pass parent=<feature id> (and optionally kind=<phase>) to add a custom sub-task. A feature rolls up from its sub-tasks and can only be done when every sub-task is done or cancelled; cancelling a feature cancels its open sub-tasks. Completion is judged, not declared: evidence must be specific (a placeholder like \"done\" is rejected), test sub-tasks need a test-run result, implement sub-tasks must name files/functions, and calculation or graphics work needs expected-value tests and stated units. update accepts evidence=\"...\" to record one piece of evidence against every unverified criterion. Use it to externalise a plan before a long tool-using run and to report progress precisely.",
     parameters: {
       type: "object",
       properties: {
@@ -41,6 +47,13 @@ export const taskTools: ToolSpec[] = [
           default: "list",
         },
         id: { type: "string", description: "Task id (or a unique prefix)." },
+        ids: {
+          type: "array",
+          maxItems: 50,
+          items: { type: "string", minLength: 1, maxLength: 20 },
+          description:
+            "update/assign/cancel: change up to 50 tasks in one call (multi-tasking). Results come back as updated[] plus failed[{id,error}] with the completion gates enforced per task. Shared fields (status, assignee, priority, notes, due, evidence) apply to all; title, depends_on, acceptance, verification are refused — those run one call per task.",
+        },
         title: { type: "string", description: "add: the task title (required). update/assign/cancel: a replacement title; blank or omitted keeps the current title unchanged." },
         assignee: { type: "string", description: "Named owner responsible for this task (lead, builder, tester, reviewer, or a person/agent name)." },
         status: {
@@ -99,6 +112,9 @@ export const taskTools: ToolSpec[] = [
       const s = tasks(ctx);
       const op = String(args.op ?? "list");
       if (!["add", "assign", "update", "cancel", "list", "clear"].includes(op)) throw new Error(`unknown task op "${op}"`);
+      if (args.ids !== undefined && !(op === "update" || op === "assign" || op === "cancel")) {
+        throw new Error("ids is only for update/assign/cancel (add creates one task per call; list/clear take no target)");
+      }
       const parseStatus = (raw: unknown): Status => {
         if (raw === "pending" || raw === "active" || raw === "blocked" || raw === "done" || raw === "cancelled") return raw;
         throw new Error(`status must be pending|active|blocked|done|cancelled, got ${JSON.stringify(raw)}`);
@@ -241,20 +257,29 @@ export const taskTools: ToolSpec[] = [
         if (isTaskKind(raw)) return raw;
         throw new Error(`kind must be ${TASK_KINDS.join("|")}, got ${JSON.stringify(raw)}`);
       };
+      /** Keep the op's board snapshot in sync with its writes: one KV scan
+       *  per op, and parent rollups compute from this snapshot. */
+      const splice = (list: Task[], t: Task) => {
+        const i = list.findIndex((x) => x.id === t.id);
+        if (i >= 0) list[i] = t;
+        else list.push(t);
+      };
       /** Re-derive a feature's status from its sub-tasks (never resurrects
-       *  a cancelled feature unless a sub-task is live again). */
-      const syncParent = async (parentId: string | undefined): Promise<Task | undefined> => {
+       *  a cancelled feature unless a sub-task is live again). `list` is the
+       *  op's board snapshot with the just-changed tasks already spliced in —
+       *  no extra KV scan per parent sync. */
+      const syncParent = async (parentId: string | undefined, list: Task[]): Promise<Task | undefined> => {
         if (!parentId) return undefined;
-        const fresh = await load();
-        const parent = fresh.find((t) => t.id === parentId);
+        const parent = list.find((t) => t.id === parentId);
         if (!parent) return undefined;
-        const kids = fresh.filter((t) => t.parent_id === parentId);
+        const kids = list.filter((t) => t.parent_id === parentId);
         if (!kids.length) return parent;
         const roll = featureRollup(kids);
         if (roll.status === parent.status) return parent;
         if (parent.status === "cancelled" && roll.status !== "active") return parent;
         const t = withTaskTransition({ ...parent }, roll.status, ctx.now, parent.assignee, `rollup: ${roll.done}/${roll.total - roll.cancelled} sub-tasks done`);
         await s.put(["task", parent.id], t);
+        splice(list, t);
         return t;
       };
 
@@ -283,7 +308,8 @@ export const taskTools: ToolSpec[] = [
             traits,
             due,
             now: ctx.now,
-          });
+          }, list);
+          splice(list, parent);
           const children: Task[] = [];
           let prev: string | undefined;
           for (const [i, ph] of plan.entries()) {
@@ -300,11 +326,12 @@ export const taskTools: ToolSpec[] = [
               traits,
               now: ctx.now,
               historyNote: `${ph.kind} phase of feature`,
-            });
+            }, list);
+            splice(list, child);
             children.push(child);
             prev = child.id;
           }
-          const synced = (await syncParent(parent.id)) ?? parent;
+          const synced = (await syncParent(parent.id, list)) ?? parent;
           return {
             op,
             feature: true,
@@ -333,8 +360,9 @@ export const taskTools: ToolSpec[] = [
             kind: addKind,
             traits: parentRef.traits,
             now: ctx.now,
-          });
-          const synced = await syncParent(parentRef.id);
+          }, list);
+          splice(list, child);
+          const synced = await syncParent(parentRef.id, list);
           return { op, added: child, parent: synced, ...(duplicate ? { duplicate: true, existing_id: child.id } : {}) , next: child.title };
         }
         // Multi-part task: one board task per part, each with its own
@@ -366,7 +394,8 @@ export const taskTools: ToolSpec[] = [
               due: args.due !== undefined ? parseDue(args.due) : undefined,
               now: ctx.now,
               historyNote: `part ${i + 1} of ${parts.length} (multi-part task split)`,
-            });
+            }, list);
+            splice(list, tracked);
             anyDuplicate ||= duplicate;
             created.push(tracked);
           }
@@ -428,7 +457,8 @@ export const taskTools: ToolSpec[] = [
           verification: verifyRecords,
           due: args.due !== undefined ? parseDue(args.due) : undefined,
           now: ctx.now,
-        });
+        }, list);
+        splice(list, tracked);
         return {
           op,
           added: tracked,
@@ -446,10 +476,30 @@ export const taskTools: ToolSpec[] = [
 
       if (op === "update" || op === "assign" || op === "cancel") {
         const list = await load();
-        const id = String(args.id ?? "");
-        if (!id) throw new Error(`id is required for ${op}`);
-        const task = find(list, id);
-        if (!task) throw new Error(`no task matches "${id}"`);
+        // Multi-tasking: ids applies one call to up to 50 tasks with the
+        // completion gates enforced per task. Shared fields (status,
+        // assignee, priority, notes, due, evidence) apply to all; the
+        // single-task fields (title, depends_on, acceptance, verification)
+        // are refused here — those run one call per task.
+        const rawIds = args.ids;
+        const batch = rawIds !== undefined;
+        if (batch && String(args.id ?? "").trim()) throw new Error("pass either id or ids, not both");
+        const ids: string[] = batch
+          ? [...new Set((Array.isArray(rawIds) ? rawIds : [rawIds]).map((v) => String(v ?? "").trim()).filter(Boolean))]
+          : [String(args.id ?? "")];
+        if (batch) {
+          if (!ids.length) throw new Error("ids must name at least one task");
+          if (String(args.title ?? "").trim()) {
+            throw new Error("title is a single-task rename — drop title when using ids (renames run one call per task)");
+          }
+          if (args.depends_on !== undefined || args.acceptance !== undefined || args.verification !== undefined) {
+            throw new Error("depends_on/acceptance/verification are single-task edits — drop them when using ids (those run one call per task)");
+          }
+        } else if (!ids[0]) throw new Error(`id is required for ${op}`);
+        /** One task's transition. Throws the same actionable errors the
+         *  single-task call always did; splices its writes into `list` so
+         *  later batch items and the rollups see them. */
+        const applyOne = async (task: Task): Promise<{ tracked: Task; cascaded: string[] }> => {
         const assignee = args.assignee !== undefined ? normalizeAssignee(args.assignee) : task.assignee;
         if (op === "assign" && !assignee) throw new Error("assignee is required for assign");
         const next: Task = {
@@ -508,35 +558,82 @@ export const taskTools: ToolSpec[] = [
           throw new Error(`cannot mark task done: ${blockers.join("; ")}`);
         }
         const tracked = withTaskTransition(next, next.status, ctx.now, next.assignee, op === "assign" ? `assigned to ${next.assignee}` : `status ${next.status}`);
-        await s.put(["task", task.id], tracked);
+        const writes: Task[] = [tracked];
         // Cancelling a feature cancels everything still open beneath it.
         const cascaded: string[] = [];
         if (next.status === "cancelled" && task.status !== "cancelled" && task.kind === "feature") {
           for (const id of descendantIds(list, task.id)) {
             const kid = list.find((t) => t.id === id);
             if (!kid || kid.status === "done" || kid.status === "cancelled") continue;
-            await s.put(["task", kid.id], withTaskTransition({ ...kid, notes: kid.notes || `Cancelled with feature ${task.id}.` }, "cancelled", ctx.now, kid.assignee, `cancelled with feature ${task.id}`));
+            writes.push(withTaskTransition({ ...kid, notes: kid.notes || `Cancelled with feature ${task.id}.` }, "cancelled", ctx.now, kid.assignee, `cancelled with feature ${task.id}`));
             cascaded.push(kid.id);
           }
         }
+        // Batched KV writes: one round trip for the task and its cascade.
+        await s.putMany(writes.map((t) => ({ key: ["task", t.id], value: t })));
+        for (const t of writes) splice(list, t);
         // Assigning/activating a feature starts its first unfinished phase.
         if (task.kind === "feature" && next.status === "active" && task.status !== "active") {
           const kids = childrenOf(list, task.id);
           if (!kids.some((k) => k.status === "active")) {
             const first = kids.find((k) => k.status === "pending");
-            if (first) await s.put(["task", first.id], withTaskTransition(first, "active", ctx.now, first.assignee, "feature activated"));
+            if (first) {
+              const activated = withTaskTransition(first, "active", ctx.now, first.assignee, "feature activated");
+              await s.put(["task", first.id], activated);
+              splice(list, activated);
+            }
           }
         }
-        const parent = task.parent_id ? await syncParent(task.parent_id) : undefined;
+        return { tracked, cascaded };
+        };
+        const updated: Task[] = [];
+        const failed: Array<{ id: string; error: string }> = [];
+        const cascadedAll: string[] = [];
+        for (const taskId of ids) {
+          try {
+            const task = find(list, taskId);
+            if (!task) throw new Error(`no task matches "${taskId}"`);
+            const { tracked, cascaded } = await applyOne(task);
+            updated.push(tracked);
+            cascadedAll.push(...cascaded);
+          } catch (e) {
+            if (!batch) throw e;
+            failed.push({ id: taskId, error: String(e instanceof Error ? e.message : e) });
+          }
+        }
+        // Parents of touched tasks re-roll from the shared snapshot.
+        const parents: Task[] = [];
+        const seenParents = new Set<string>();
+        for (const t of updated) {
+          if (t.parent_id && !seenParents.has(t.parent_id)) {
+            seenParents.add(t.parent_id);
+            const rolled = await syncParent(t.parent_id, list);
+            if (rolled) parents.push(rolled);
+          }
+        }
+        if (!batch) {
+          const task = find(list, ids[0])!;
+          return {
+            op,
+            updated: updated[0],
+            ...(cascadedAll.length ? { cancelled_children: cascadedAll } : {}),
+            ...(parents[0] ? { parent: parents[0] } : {}),
+            ...(task.kind === "feature" ? { rollup: featureRollup(list.filter((t) => t.parent_id === task.id)) } : {}),
+            ...(updated[0].status === "done"
+              ? { completion_evidence_recorded: updated[0].acceptance?.length ?? 0 }
+              : {}),
+          };
+        }
+        // Batch (ids): successes land in updated[], per-task failures
+        // (gates, blockers, unknown ids) land in failed[] — one call must
+        // not lose its successes to a single task's completion gate.
         return {
           op,
-          updated: tracked,
-          ...(cascaded.length ? { cancelled_children: cascaded } : {}),
-          ...(parent ? { parent } : {}),
-          ...(task.kind === "feature" ? { rollup: featureRollup((await load()).filter((t) => t.parent_id === task.id)) } : {}),
-          ...(next.status === "done"
-            ? { completion_evidence_recorded: tracked.acceptance?.length ?? 0 }
-            : {}),
+          ids,
+          updated,
+          ...(failed.length ? { failed } : {}),
+          ...(cascadedAll.length ? { cancelled_children: cascadedAll } : {}),
+          ...(parents.length ? { parents } : {}),
         };
       }
 
@@ -560,7 +657,7 @@ export const taskTools: ToolSpec[] = [
           }
         }
         const victims = candidates.filter((t) => !retained.has(t.id));
-        await Promise.all(victims.map((t) => s.del(["task", t.id])));
+        await s.delMany(victims.map((t) => ["task", t.id]));
         return {
           op,
           cleared: victims.length,
@@ -590,6 +687,15 @@ export const taskTools: ToolSpec[] = [
         ...(shown.length > page.length ? { truncated: true, shown: page.length } : {}),
         counts,
         next: active ? { id: active.id, title: active.title, ...(active.assignee ? { assignee: active.assignee } : {}) } : null,
+        // Parallel-ready queue: open tasks with no unmet dependencies —
+        // the slice a team lead can dispatch to concurrent agents. `next`
+        // stays the single best pick; `ready` is everything claimable now.
+        ready: actionable.slice(0, 10).map((t) => ({
+          id: t.id,
+          title: truncate(t.title, 120),
+          ...(t.assignee ? { assignee: t.assignee } : {}),
+          ...(t.kind ? { kind: t.kind } : {}),
+        })),
         by_assignee: Object.fromEntries([...new Set(list.map((t) => t.assignee).filter(Boolean))].map((a) => [a, list.filter((t) => t.assignee === a && t.status !== "done" && t.status !== "cancelled").length])),
         ready_count: actionable.length,
         tasks: page.map((t) => ({

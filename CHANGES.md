@@ -1,3 +1,27 @@
+## 2026-12-18 — Task board: one scan per op + batch updates and a parallel-ready queue
+
+Performance and multi-tasking upgrade for the task board, aimed at
+concurrent multi-agent runs (the `timeoutMs: 120_000` escape hatch existed
+because board list/cancel under load routinely exceeded the 4s default).
+
+- Every task op now works off ONE KV board scan. The old path re-listed the
+  whole board per parent rollup, per response rollup, and per identity-claim
+  attempt — up to five scans per `add` and three per `update`. The op's
+  snapshot is spliced with its own writes and reused for every rollup and
+  claim (tests count the store calls).
+- Feature-cascade cancels and `clear` batch their KV writes (`putMany` /
+  `delMany`) instead of one round trip per task.
+- Multi-tasking: `update`/`assign`/`cancel` accept `ids` — one call moves up
+  to 50 tasks with the completion gates enforced per task. Successes land in
+  `updated[]`, failures (gates, blockers, unknown ids) in `failed[{id,error}]`;
+  a single task's gate no longer sinks the whole batch. Shared fields (status,
+  assignee, priority, notes, due, evidence) apply to all; `title`,
+  `depends_on`, `acceptance`, `verification` stay one call per task.
+- `list` returns `ready` next to `next`: the parallel queue of open tasks with
+  no unmet dependencies (first 10, `ready_count` for the full slice) for
+  dispatching work to concurrent agents. Single-task responses keep their old
+  shape; the tool-result/task-row UIs fold batch results too.
+
 ## 2026-12-18 — Task board: update flows stop failing with unactionable errors
 
 Cause (from the pasted agent-team trace): agents marking phase tasks done

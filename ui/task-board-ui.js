@@ -138,7 +138,14 @@ function taskBoardApply(result, args) {
   const seq = snap.reduce((n, t) => Math.max(n, Number.isFinite(t.seq) ? t.seq : 0), 0) + 1;
   // Drop the entries this result re-states so the monotonic guards (done never
   // reopens, cancelled is terminal) do not block a deliberate manual change.
-  const named = [result?.added, result?.updated, result?.parent, ...(Array.isArray(result?.children) ? result.children : [])];
+  // updated[] is an array on batch (ids) updates; parents[] lists re-rolled features.
+  const named = [
+    result?.added,
+    ...(Array.isArray(result?.updated) ? result.updated : [result?.updated]),
+    result?.parent,
+    ...(Array.isArray(result?.parents) ? result.parents : []),
+    ...(Array.isArray(result?.children) ? result.children : []),
+  ];
   for (const t of named) if (t && typeof t.id === "string") { map.delete(t.id); if (t.status !== "cancelled") taskBoardUnmarkCancelled(t.id); }
   taskFoldRow = Infinity;
   taskFoldBoard(map, result, args, seq);
