@@ -29,6 +29,11 @@ const TASK_PHASE_ORDER = { scope: 0, design: 1, implement: 2, test: 3, complete:
 // a task the user edited by hand (manualAt = row count at edit time) is not
 // overwritten by older tool rows that replay on every derive.
 let taskFoldRow = Infinity;
+// Active-work spans per task id: [{from, until}] in row-index space, so a
+// tool call can be attached to the task(s) that were active while it ran.
+const taskSpans = new Map();
+const TASK_CALLS_CAP = 12;
+const TASK_CALL_LABEL_CHARS = 160;
 const TASK_EVIDENCE_CHARS = 4000;
 const TASK_TITLE_CHARS = 400;
 const TASK_DERIVED_TITLE_CHARS = 400;
@@ -45,6 +50,38 @@ function taskIsStatus(s) {
 function taskClipEvidence(value) {
   const s = String(value ?? "").trim();
   return s.length > TASK_EVIDENCE_CHARS ? s.slice(0, TASK_EVIDENCE_CHARS) + "…" : s;
+}
+/** Record a task's active window (row-index spans) as statuses fold. */
+function taskNoteSpan(id, to, at) {
+  if (!Number.isFinite(at)) return;
+  let spans = taskSpans.get(id);
+  if (!spans) { spans = []; taskSpans.set(id, spans); }
+  const open = spans[spans.length - 1];
+  if (to === "active") {
+    if (!open || open.until != null) spans.push({ from: at, until: null });
+  } else if (open && open.until == null) {
+    open.until = at;
+  }
+}
+/** Task ids a call's arguments bind to explicitly (team/workflow steps
+ *  carry task_id when bound to board tasks). */
+function taskCallTaskIds(req) {
+  const out = [];
+  const add = (v) => { if (typeof v === "string" && v && !out.includes(v)) out.push(v); };
+  if (!req || typeof req !== "object") return out;
+  add(req.task_id);
+  if (Array.isArray(req.agents)) for (const a of req.agents) add(a && a.task_id);
+  if (Array.isArray(req.steps)) for (const s of req.steps) add(s && s.task_id);
+  return out;
+}
+/** One nested line for a call under its task: the same "what happened"
+ *  descriptor the timeline row uses (hidden results stay hidden). */
+function taskCallLabel(row) {
+  let label = String(row?.name || "tool");
+  try {
+    if (typeof toolDescriptor === "function") label = String(toolDescriptor(row, { hidden: row?.result_hidden }));
+  } catch { /* descriptor bugs must not lose the snapshot */ }
+  return label.length > TASK_CALL_LABEL_CHARS ? label.slice(0, TASK_CALL_LABEL_CHARS - 1) + "…" : label;
 }
 /** Result text for a task: every verification line plus notes, kept
  *  multi-line so the streaming view shows the actual result, not a
@@ -129,8 +166,10 @@ function taskUpsert(map, entry, seq) {
   if (!next.assignee && prev?.assignee) next.assignee = prev.assignee;
   if (!next.kind && prev?.kind) next.kind = prev.kind;
   if (!next.parent && prev?.parent) next.parent = prev.parent;
+  if (!next.calls && prev?.calls) next.calls = prev.calls;
   if (next.manualAt === undefined && typeof prev?.manualAt === "number") next.manualAt = prev.manualAt;
   map.set(entry.id, next);
+  if (next.status !== prev?.status) taskNoteSpan(entry.id, next.status, taskFoldRow);
   return next;
 }
 /** task/todo/plan/task_board/checklist rows: add/update upsert one task,
@@ -393,6 +432,7 @@ function taskArrange(map) {
 function deriveTaskSnapshot(m, i) {
   const map = new Map();
   let nextSeq = 0;
+  taskSpans.clear();
   const stored = Array.isArray(m?._m?.tasks) ? m._m.tasks : Array.isArray(m?._m?.timeline?.tasks) ? m._m.timeline.tasks : null;
   if (stored) {
     for (const t of stored.slice(0, 500)) {
@@ -406,7 +446,24 @@ function deriveTaskSnapshot(m, i) {
       if (typeof t.kind === "string" && TASK_KINDS.has(t.kind)) entry.kind = t.kind;
       if (typeof t.parent === "string" && t.parent) entry.parent = t.parent.slice(0, TASK_ID_CHARS);
       if (Number.isFinite(t.manualAt)) entry.manualAt = Math.floor(t.manualAt);
+      if (Array.isArray(t.calls)) {
+        const calls = [];
+        for (const c of t.calls.slice(0, TASK_CALLS_CAP)) {
+          const label = typeof c?.label === "string" ? c.label.slice(0, TASK_CALL_LABEL_CHARS) : "";
+          if (!label) continue;
+          calls.push({
+            id: typeof c?.id === "string" ? c.id.slice(0, 48) : "",
+            ...(typeof c?.name === "string" && c.name ? { name: c.name.slice(0, 40) } : {}),
+            label,
+            ok: c?.ok !== false,
+          });
+        }
+        if (calls.length) entry.calls = calls;
+      }
       map.set(t.id, entry);
+      // A task carried active from an earlier turn is still on the job:
+      // its window covers this turn's rows from the start.
+      if (t.status === "active") taskNoteSpan(t.id, "active", -1);
       nextSeq = Math.max(nextSeq, seq + 1);
     }
   }
@@ -436,6 +493,40 @@ function deriveTaskSnapshot(m, i) {
   // beside the real id its result assigned.
   for (const key of [...map.keys()]) {
     if (key.startsWith("stream:") && !liveStreams.has(key)) map.delete(key);
+  }
+  // Tool calls belong under their task: the task row shows what it took
+  // to do the work. A call binds explicitly when its arguments name the
+  // task (team/workflow task_id), otherwise it belongs to the task(s)
+  // active while it ran. task-tool rows are the board's own bookkeeping
+  // — the row already reflects them — so they stay out of the nest.
+  for (const [rowIdx, row] of rowList.entries()) {
+    if (!row) continue;
+    const name = typeof row.name === "string" ? row.name : "";
+    if (TASK_ROW_NAMES.has(name)) continue;
+    const req = taskParseJson(row.request);
+    let targets = taskCallTaskIds(req).filter((id) => map.has(id)).slice(0, 4);
+    if (!targets.length) {
+      for (const [id, spans] of taskSpans) {
+        if (!map.has(id)) continue;
+        if (spans.some((s) => rowIdx >= s.from && (s.until == null || rowIdx <= s.until))) targets.push(id);
+        if (targets.length >= 3) break;
+      }
+    }
+    if (!targets.length) continue;
+    const call = {
+      id: String(row.callId || row.key || `r${rowIdx}`).slice(0, 48),
+      name,
+      label: taskCallLabel(row),
+      ok: row.ok,
+    };
+    for (const id of targets) {
+      const e = map.get(id);
+      if (!e) continue;
+      if (!Array.isArray(e.calls)) e.calls = [];
+      if (e.calls.length >= TASK_CALLS_CAP) continue;
+      if (e.calls.some((c) => c.id === call.id)) continue;
+      e.calls.push(call);
+    }
   }
   const cancelled = taskUserCancelled();
   for (const t of map.values()) if (t.status !== "done" && cancelled.has(t.id)) t.status = "cancelled";
@@ -485,12 +576,19 @@ function taskRowHtml(task, resumeState) {
   // task also stops the run (see the click handler).
   const terminal = task.status === "done" || task.status === "cancelled";
   const cancel = `<button type="button" class="tl-task-cancel" data-task-cancel="${esc(task.id)}" data-task-cancel-status="${esc(task.status)}"${terminal ? " disabled" : ""} title="${terminal ? "Task already " + esc(task.status) : "Cancel task" + (task.status === "active" ? " and stop the run" : "")}" aria-label="Cancel task">✕</button>`;
+  // The tool calls (and their results) this task's work produced, one
+  // line each, directly under the task.
+  const calls = (Array.isArray(task.calls) ? task.calls : []).map((c) => {
+    const mark = c.ok === false ? "✗" : c.ok === true ? "✓" : "…";
+    return `<div class="tl-task-call${c.ok === false ? " tl-task-call-bad" : ""}"><span class="tl-task-call-mark" aria-hidden="true">${mark}</span><span class="tl-task-call-label">${esc(c.label)}</span></div>`;
+  }).join("");
+  const callsHtml = calls ? `<div class="tl-task-calls">${calls}</div>` : "";
   // Literal spaces between the spans: flex/grid gaps are invisible to text
   // selection, copy and screen readers, which otherwise read
   // "● runningCreate … simulation@builder✕" as one run-on word string.
   // (Whitespace-only anonymous flex/grid items are not rendered, so the
   // visual layout is unchanged.)
-  return `<div class="${cls}" data-task-id="${esc(task.id)}" data-task-seq="${esc(task.seq)}" data-task-status="${esc(task.status)}"${task.kind ? ` data-task-kind="${esc(task.kind)}"` : ""}${task.parent ? ` data-task-parent="${esc(task.parent)}"` : ""}><span class="tl-task-status">${esc(taskStatusMark(task.status, resumeState))}</span> <span class="tl-lbl">${esc(task.title)}</span> ${owner} ${cancel}${ev}</div>`;
+  return `<div class="${cls}" data-task-id="${esc(task.id)}" data-task-seq="${esc(task.seq)}" data-task-status="${esc(task.status)}"${task.kind ? ` data-task-kind="${esc(task.kind)}"` : ""}${task.parent ? ` data-task-parent="${esc(task.parent)}"` : ""}><span class="tl-task-status">${esc(taskStatusMark(task.status, resumeState))}</span> <span class="tl-lbl">${esc(task.title)}</span> ${owner} ${cancel}${ev}${callsHtml}</div>`;
 }
 /** Header-level cancel for running tasks: always visible in the task
  *  header / pinned bar whenever a task is active, even when the task

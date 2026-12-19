@@ -1,3 +1,15 @@
+## 2026-12-18 — Tasks show their tool calls and results
+
+Each task row now nests the tool calls (and their results) that did the
+work, right under the task: one line per call using the same
+"what happened" descriptor the timeline rows show (`fs_write (src/x.ts) …`),
+with failed calls marked and their error text kept. A call belongs to a
+task explicitly when its arguments name the task (team/workflow
+`task_id`) and otherwise to the task(s) active while it ran; task-tool
+rows are the board's own bookkeeping and stay out, and calls after a
+task closed do not attach. Calls carried from earlier turns stay on
+their task across saves and repaints.
+
 ## 2026-12-18 — Task board: fix duplicated rows, run-on row text, over-broad task text
 
 Three task-board display/creation defects reported from a builder run:
