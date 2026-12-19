@@ -85,10 +85,17 @@ setInterval(() => {
     : "Routing";
 
   function paintContext() {
+    // The context is the whole serialized conversation — message text,
+    // reasoning, and the tool call/result payloads that dominate builder
+    // turns — not just the visible prose. Counting only m.content (the
+    // old estimate) read far low on tool-heavy runs.
     let chars = 0;
     try {
       for (const m of (typeof conv !== "undefined" ? conv.messages : [])) {
-        chars += typeof m.content === "string" ? m.content.length : JSON.stringify(m.content ?? "").length;
+        if (typeof m?.content === "string") chars += m.content.length;
+        else if (m?.content != null) chars += JSON.stringify(m.content).length;
+        if (typeof m?.reasoning_content === "string") chars += m.reasoning_content.length;
+        if (Array.isArray(m?.tool_calls) && m.tool_calls.length) chars += JSON.stringify(m.tool_calls).length;
       }
     } catch { /* ignore */ }
     let windowSize = 128000;

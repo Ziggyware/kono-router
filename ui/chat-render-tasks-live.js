@@ -25,10 +25,33 @@ function tlIndexTaskRow(root) {
     titleEl: root.querySelector(".tl-lbl"),
     evidenceEl: root.querySelector(".tl-task-evidence"),
     assigneeEl: root.querySelector(".tl-task-assignee"),
+    callsEl: root.querySelector(".tl-task-calls"),
+    msgsEl: root.querySelector(".tl-task-msgs"),
     seq: Number(root.getAttribute("data-task-seq")) || 0,
     status: root.getAttribute("data-task-status") || "pending",
   };
   return node;
+}
+/** Nested call/message blocks under a task row, kept in sync in place as
+ *  the derive adds lines (calls land per round; messages stream in). */
+function tlSyncTaskNests(rowNode, task) {
+  const sync = (kind, html) => {
+    const el = rowNode[kind];
+    if (html) {
+      if (!el) {
+        const div = document.createElement("div");
+        div.className = kind === "callsEl" ? "tl-task-calls" : "tl-task-msgs";
+        rowNode.root.appendChild(div);
+        rowNode[kind] = div;
+      }
+      if (rowNode[kind].innerHTML !== html) rowNode[kind].innerHTML = html;
+    } else if (el) {
+      el.remove();
+      rowNode[kind] = null;
+    }
+  };
+  sync("callsEl", typeof taskCallsHtml === "function" ? taskCallsHtml(task) : "");
+  sync("msgsEl", typeof taskMsgsHtml === "function" ? taskMsgsHtml(task) : "");
 }
 function tlIndexTasksNode(root) {
   const node = { key: "tasks", kind: "tasks", root, rows: new Map() };
@@ -91,6 +114,7 @@ function tlUpdateTaskRow(rowNode, task, interrupted, resumeState) {
     rowNode.evidenceEl.remove();
     rowNode.evidenceEl = null;
   }
+  tlSyncTaskNests(rowNode, task);
   return true;
 }
 /** In-place update of a tasks node from a fresh snapshot entry

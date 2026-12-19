@@ -193,7 +193,10 @@ function extractStreamingFile(request) {
   if (obj && typeof obj === "object") {
     const key = ["content", "text", "code", "body"].find((k) => typeof obj[k] === "string" && obj[k]);
     const path = typeof obj.path === "string" ? obj.path : typeof obj.file === "string" ? obj.file : typeof obj.filename === "string" ? obj.filename : "";
-    if (!key || (!path && key !== "code")) return null;
+    // A bare "text" argument is not a file; content/code/body are file
+    // bodies even before a path arrives (arguments stream key-by-key —
+    // the model may send the body first, the path last).
+    if (!key || (!path && key === "text")) return null;
     const rest = { ...obj }; delete rest[key];
     return { path, content: obj[key], lang: langForPath(path), rest: Object.keys(rest).length ? rest : null, partial: false };
   }
@@ -202,7 +205,7 @@ function extractStreamingFile(request) {
   const bodyM = /"(content|text|code|body)"\s*:\s*"/.exec(request);
   if (!bodyM) return null;
   const path = pathM ? unescapeJsonPrefix(pathM[1]) : "";
-  if (!path && bodyM[1] !== "code") return null;
+  if (!path && bodyM[1] === "text") return null;
   return { path, content: unescapeJsonPrefix(request.slice(bodyM.index + bodyM[0].length)), lang: langForPath(path), rest: null, partial: true };
 }
 

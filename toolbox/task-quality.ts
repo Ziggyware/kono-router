@@ -145,6 +145,12 @@ export function assessTaskQuality(input: QualityInput): TaskQuality {
       `title is ${input.title.length} chars — one line naming the outcome keeps the task specific; move file lists and spec detail to notes or sub-tasks`,
     );
   }
+  if (input.title.split(/\s+/).length > 16) {
+    score -= 5;
+    warnings.push(
+      "title is wordy — name the outcome in ≤12 words (drop filler like \"properly/robust/comprehensive\" and stop after the outcome; detail belongs in notes)",
+    );
+  }
   if (fileTokens(input.title) >= 2) {
     score -= 15;
     warnings.push(

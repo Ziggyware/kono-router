@@ -34,6 +34,8 @@ let taskFoldRow = Infinity;
 const taskSpans = new Map();
 const TASK_CALLS_CAP = 12;
 const TASK_CALL_LABEL_CHARS = 160;
+const TASK_MSGS_CAP = 8;
+const TASK_MSG_CHARS = 800;
 const TASK_EVIDENCE_CHARS = 4000;
 const TASK_TITLE_CHARS = 400;
 const TASK_DERIVED_TITLE_CHARS = 400;
@@ -82,6 +84,19 @@ function taskCallLabel(row) {
     if (typeof toolDescriptor === "function") label = String(toolDescriptor(row, { hidden: row?.result_hidden }));
   } catch { /* descriptor bugs must not lose the snapshot */ }
   return label.length > TASK_CALL_LABEL_CHARS ? label.slice(0, TASK_CALL_LABEL_CHARS - 1) + "…" : label;
+}
+/** The nested call lines under one task row. */
+function taskCallsHtml(task) {
+  return (Array.isArray(task.calls) ? task.calls : []).map((c) => {
+    const mark = c.ok === false ? "✗" : c.ok === true ? "✓" : "…";
+    return `<div class="tl-task-call${c.ok === false ? " tl-task-call-bad" : ""}"><span class="tl-task-call-mark" aria-hidden="true">${mark}</span><span class="tl-task-call-label">${esc(c.label)}</span></div>`;
+  }).join("");
+}
+/** The nested message lines under one task row: what the agent said
+ *  while the task was on the job, streamed in as it arrived. */
+function taskMsgsHtml(task) {
+  return (Array.isArray(task.msgs) ? task.msgs : []).map((msg) =>
+    `<div class="tl-task-msg">${esc(msg.text)}</div>`).join("");
 }
 /** Result text for a task: every verification line plus notes, kept
  *  multi-line so the streaming view shows the actual result, not a
@@ -167,6 +182,7 @@ function taskUpsert(map, entry, seq) {
   if (!next.kind && prev?.kind) next.kind = prev.kind;
   if (!next.parent && prev?.parent) next.parent = prev.parent;
   if (!next.calls && prev?.calls) next.calls = prev.calls;
+  if (!next.msgs && prev?.msgs) next.msgs = prev.msgs;
   if (next.manualAt === undefined && typeof prev?.manualAt === "number") next.manualAt = prev.manualAt;
   map.set(entry.id, next);
   if (next.status !== prev?.status) taskNoteSpan(entry.id, next.status, taskFoldRow);
@@ -460,6 +476,15 @@ function deriveTaskSnapshot(m, i) {
         }
         if (calls.length) entry.calls = calls;
       }
+      if (Array.isArray(t.msgs)) {
+        const msgs = [];
+        for (const msg of t.msgs.slice(0, TASK_MSGS_CAP)) {
+          const text = typeof msg?.text === "string" ? msg.text.slice(0, TASK_MSG_CHARS) : "";
+          if (!text) continue;
+          msgs.push({ id: typeof msg?.id === "string" ? msg.id.slice(0, 48) : "", text });
+        }
+        if (msgs.length) entry.msgs = msgs;
+      }
       map.set(t.id, entry);
       // A task carried active from an earlier turn is still on the job:
       // its window covers this turn's rows from the start.
@@ -494,17 +519,22 @@ function deriveTaskSnapshot(m, i) {
   for (const key of [...map.keys()]) {
     if (key.startsWith("stream:") && !liveStreams.has(key)) map.delete(key);
   }
-  // Tool calls belong under their task: the task row shows what it took
-  // to do the work. A call binds explicitly when its arguments name the
-  // task (team/workflow task_id), otherwise it belongs to the task(s)
-  // active while it ran. task-tool rows are the board's own bookkeeping
-  // — the row already reflects them — so they stay out of the nest.
+  // Tool calls and messages belong under their task: the task row shows
+  // what it took to do the work and what the agent said while doing it.
+  // A call binds explicitly when its arguments name the task (team/
+  // workflow task_id), otherwise both attach to the task(s) active while
+  // the row ran. task-tool rows are the board's own bookkeeping — the row
+  // already reflects them — so calls from them stay out of the nest.
+  const putNested = (arr, item, cap) => {
+    const at = arr.findIndex((x) => x.id === item.id);
+    if (at >= 0) { arr[at] = item; return; }
+    if (arr.length < cap) arr.push(item);
+  };
   for (const [rowIdx, row] of rowList.entries()) {
     if (!row) continue;
     const name = typeof row.name === "string" ? row.name : "";
-    if (TASK_ROW_NAMES.has(name)) continue;
-    const req = taskParseJson(row.request);
-    let targets = taskCallTaskIds(req).filter((id) => map.has(id)).slice(0, 4);
+    const req = TASK_ROW_NAMES.has(name) ? null : taskParseJson(row.request);
+    let targets = req ? taskCallTaskIds(req).filter((id) => map.has(id)).slice(0, 4) : [];
     if (!targets.length) {
       for (const [id, spans] of taskSpans) {
         if (!map.has(id)) continue;
@@ -513,19 +543,42 @@ function deriveTaskSnapshot(m, i) {
       }
     }
     if (!targets.length) continue;
-    const call = {
+    const call = req ? {
       id: String(row.callId || row.key || `r${rowIdx}`).slice(0, 48),
       name,
       label: taskCallLabel(row),
       ok: row.ok,
-    };
+    } : null;
+    const interim = typeof row.interim === "string" && row.interim.trim()
+      ? { id: `t${i}:m${rowIdx}`.slice(0, 48), text: row.interim.trim().slice(0, TASK_MSG_CHARS) }
+      : null;
     for (const id of targets) {
       const e = map.get(id);
       if (!e) continue;
-      if (!Array.isArray(e.calls)) e.calls = [];
-      if (e.calls.length >= TASK_CALLS_CAP) continue;
-      if (e.calls.some((c) => c.id === call.id)) continue;
-      e.calls.push(call);
+      if (call) {
+        if (!Array.isArray(e.calls)) e.calls = [];
+        putNested(e.calls, call, TASK_CALLS_CAP);
+      }
+      if (interim) {
+        if (!Array.isArray(e.msgs)) e.msgs = [];
+        putNested(e.msgs, interim, TASK_MSGS_CAP);
+      }
+    }
+  }
+  // The closing message (or the text streaming in right now) belongs to
+  // the task the stream is working on — refreshed in place each paint.
+  // Only the assistant's stream: the user's request text is already the
+  // task's title/notes, never a nested message.
+  const tail = m?.role === "assistant" && typeof m?.content === "string" ? m.content.trim() : "";
+  if (tail) {
+    const at = Math.max(0, rowList.length - 1);
+    const item = { id: `t${i}:tail`.slice(0, 48), text: tail.slice(0, TASK_MSG_CHARS) };
+    for (const [id, spans] of taskSpans) {
+      const e = map.get(id);
+      if (!e) continue;
+      if (!spans.some((s) => at >= s.from && (s.until == null || at <= s.until))) continue;
+      if (!Array.isArray(e.msgs)) e.msgs = [];
+      putNested(e.msgs, item, TASK_MSGS_CAP);
     }
   }
   const cancelled = taskUserCancelled();
@@ -576,19 +629,18 @@ function taskRowHtml(task, resumeState) {
   // task also stops the run (see the click handler).
   const terminal = task.status === "done" || task.status === "cancelled";
   const cancel = `<button type="button" class="tl-task-cancel" data-task-cancel="${esc(task.id)}" data-task-cancel-status="${esc(task.status)}"${terminal ? " disabled" : ""} title="${terminal ? "Task already " + esc(task.status) : "Cancel task" + (task.status === "active" ? " and stop the run" : "")}" aria-label="Cancel task">✕</button>`;
-  // The tool calls (and their results) this task's work produced, one
-  // line each, directly under the task.
-  const calls = (Array.isArray(task.calls) ? task.calls : []).map((c) => {
-    const mark = c.ok === false ? "✗" : c.ok === true ? "✓" : "…";
-    return `<div class="tl-task-call${c.ok === false ? " tl-task-call-bad" : ""}"><span class="tl-task-call-mark" aria-hidden="true">${mark}</span><span class="tl-task-call-label">${esc(c.label)}</span></div>`;
-  }).join("");
+  // The tool calls (and their results) this task's work produced — and
+  // what the agent said while doing it — one line each, under the task.
+  const calls = taskCallsHtml(task);
   const callsHtml = calls ? `<div class="tl-task-calls">${calls}</div>` : "";
+  const msgs = taskMsgsHtml(task);
+  const msgsHtml = msgs ? `<div class="tl-task-msgs">${msgs}</div>` : "";
   // Literal spaces between the spans: flex/grid gaps are invisible to text
   // selection, copy and screen readers, which otherwise read
   // "● runningCreate … simulation@builder✕" as one run-on word string.
   // (Whitespace-only anonymous flex/grid items are not rendered, so the
   // visual layout is unchanged.)
-  return `<div class="${cls}" data-task-id="${esc(task.id)}" data-task-seq="${esc(task.seq)}" data-task-status="${esc(task.status)}"${task.kind ? ` data-task-kind="${esc(task.kind)}"` : ""}${task.parent ? ` data-task-parent="${esc(task.parent)}"` : ""}><span class="tl-task-status">${esc(taskStatusMark(task.status, resumeState))}</span> <span class="tl-lbl">${esc(task.title)}</span> ${owner} ${cancel}${ev}${callsHtml}</div>`;
+  return `<div class="${cls}" data-task-id="${esc(task.id)}" data-task-seq="${esc(task.seq)}" data-task-status="${esc(task.status)}"${task.kind ? ` data-task-kind="${esc(task.kind)}"` : ""}${task.parent ? ` data-task-parent="${esc(task.parent)}"` : ""}><span class="tl-task-status">${esc(taskStatusMark(task.status, resumeState))}</span> <span class="tl-lbl">${esc(task.title)}</span> ${owner} ${cancel}${ev}${callsHtml}${msgsHtml}</div>`;
 }
 /** Header-level cancel for running tasks: always visible in the task
  *  header / pinned bar whenever a task is active, even when the task

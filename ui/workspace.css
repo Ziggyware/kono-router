@@ -662,7 +662,7 @@
   }
   .tr {
     height: 42px; gap: 9px; border-radius: 9px !important;
-    padding: 0 4px 0 calc(4px + var(--d) * 4px);
+    padding: 0 4px 0 calc(4px + var(--d, 0) * 4px);
     font: 400 13px/1.2 var(--mono) !important; touch-action: manipulation;
   }
   .tr[aria-selected="true"] { box-shadow: inset 1px 0 var(--acc); }

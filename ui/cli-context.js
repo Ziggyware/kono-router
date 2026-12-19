@@ -13,7 +13,13 @@
   thread.before(label);
   const COLORS = { user: "#7ee787", assistant: "#79c0ff", tool: "#d2a8ff", system: "#ffa657" };
   let view = 0, prevTotal = null, flash = 0, flashColor = "#7ee787";
-  const est = (m) => Math.ceil(String(typeof m.content === "string" ? m.content : JSON.stringify(m.content ?? "")).length / 4);
+  // Full conversation weight: text + reasoning + tool payloads (the old
+  // content-only estimate read far low on tool-heavy turns).
+  const est = (m) => Math.ceil((
+    (typeof m?.content === "string" ? m.content.length : JSON.stringify(m?.content ?? "").length) +
+    (typeof m?.reasoning_content === "string" ? m.reasoning_content.length : 0) +
+    (Array.isArray(m?.tool_calls) && m.tool_calls.length ? JSON.stringify(m.tool_calls).length : 0)
+  ) / 4);
   function draw() {
     const msgs = globalThis.conv?.messages ?? [];
     const total = msgs.reduce((a, m) => a + est(m), 0);

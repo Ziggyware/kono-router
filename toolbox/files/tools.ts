@@ -12,6 +12,7 @@ import type { Json, ToolSpec } from "../types.ts";
 import { base64ToBytes, contentId, globToRegex, normalizePath, text, truncate, utf8 } from "../util.ts";
 import { MAX_FILE, QUOTA_BYTES, allManifests, applyHunks, diagnosticFields, lineDiff, manifest, normalizeCodeBytes, precondition, putFile, quickCheck, quota, readAll, workspaceSig } from "./store.ts";
 import { isTestPath, testBeforeSourceRefusal } from "./order.ts";
+import { sourceCompletenessRefusal } from "./completeness.ts";
 import { repairReferencesForNewFile } from "./references.ts";
 import { moveTools } from "./move.ts";
 
@@ -25,7 +26,7 @@ export const fileTools: ToolSpec[] = [
     // operation; the generic 4s default aborted real writes.
     timeoutMs: 30_000,
     description:
-      "Create or replace a workspace file. Create source files before tests: creating a test file in a workspace with no source yet is refused; mode=append appends bytes. Smart/angled quotes in code documents are normalized to straight quotes on write. Parent directories are implicit. Use expect_sha256=\"new\" to create only, or a hash from fs_read to refuse stale writes. dry_run previews without writing; syntax_safe optionally refuses syntax errors. Unchanged bytes are a no-op. Returns bytes, lines, SHA-256 and diagnostics. Prefer fs_patch for existing-file edits. When a new file is created, previously broken references that unambiguously name it are repointed at it (update_references=false opts out; reported as references_updated), and an 'Integrate new file' task is added to the task board; changing an existing file adds/refreshes an 'Update references' task (returned as file_task) — settle it once the file is wired in / references verified. After writing app files, verify the rendered output via app_debug (visual.verdict ok — not completely black or white, no on-load CSP/security exceptions) before claiming the write succeeded or failed.",
+      "Create or replace a workspace file. Create source files before tests: creating a test file in a workspace with no source yet is refused; mode=append appends bytes. Smart/angled quotes in code documents are normalized to straight quotes on write. Parent directories are implicit. Use expect_sha256=\"new\" to create only, or a hash from fs_read to refuse stale writes. dry_run previews without writing; syntax_safe optionally refuses syntax errors. Unchanged bytes are a no-op. Truncated or stubbed source is refused: write the COMPLETE file — every function implemented, no empty/pass/not-implemented bodies, no comments standing in for code. Returns bytes, lines, SHA-256 and diagnostics. Prefer fs_patch for existing-file edits. When a new file is created, previously broken references that unambiguously name it are repointed at it (update_references=false opts out; reported as references_updated), and an 'Integrate new file' task is added to the task board; changing an existing file adds/refreshes an 'Update references' task (returned as file_task) — settle it once the file is wired in / references verified. After writing app files, verify the rendered output via app_debug (visual.verdict ok — not completely black or white, no on-load CSP/security exceptions) before claiming the write succeeded or failed.",
     parameters: {
       type: "object",
       properties: {
@@ -66,6 +67,14 @@ export const fileTools: ToolSpec[] = [
         : incoming);
       if (merged.length > MAX_FILE) throw new Error(`file exceeds ${MAX_FILE} bytes`);
       const decoded = new TextDecoder().decode(merged);
+      // Never accept partial or stubbed source: a full source write that
+      // is truncated (unbalanced) or whose function bodies are placeholders
+      // is refused before anything lands (append chunks and binary skip
+      // this — chunked writes cannot be judged mid-stream).
+      if (!appending && String(args.encoding ?? "utf8") !== "base64") {
+        const refusal = sourceCompletenessRefusal(path, decoded);
+        if (refusal) throw new Error(refusal);
+      }
       const diags = await quickCheck(s, path, decoded);
       if (args.syntax_safe === true && args.dry_run !== true && (diags ?? []).some((d) => d.severity === "error" && ["syntax", "json", "css"].includes(d.source))) throw new Error("write would introduce syntax errors; nothing written. Use dry_run to inspect diagnostics.");
       const sha256 = await contentId(merged);

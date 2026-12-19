@@ -73,12 +73,9 @@ function kitOnError() { kitSync(); }
 function kitOnEditor() { kitSync(); }
 
 function kitRenderRecent() {
-  const box = $("#wsp-recent");
-  if (!box) return;
-  const paths = (wsp.recent || []).filter((p) => wsFiles.some((f) => f.path === p && !f.path.endsWith(".gitkeep"))).slice(0, 8);
-  if (!paths.length) { box.hidden = true; box.replaceChildren(); return; }
-  box.hidden = false;
-  box.innerHTML = `<span class="wr-lbl">changed</span>` + paths.map((p) => `<button type="button" class="wr-chip${wsp.editing === p ? " on" : ""}" data-recent="${esc(p)}" title="${esc(p)}">${kitFileIcon({ dir: false, name: p.split("/").pop(), path: p })}<span>${esc(p.split("/").pop())}</span></button>`).join("");
+  // The "changed" chip row above the file list is gone (user decision:
+  // the tree + activity feed already show what changed). Kept as a
+  // no-op so kitOnTree wiring stays intact.
 }
 
 // ---- 5. file-type icons & rich empty states ------------------------------------

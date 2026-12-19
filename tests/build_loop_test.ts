@@ -77,7 +77,10 @@ Deno.test("build gate: static → runtime → tests → untested → done", asyn
   const caps = ns("gate");
   const start = await workspaceSigFor(caps);
   await run("fs_write", { path: "index.html", content: '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Gate App</title><style>*,*::before,*::after{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;color-scheme:light dark}main{max-width:60rem;margin:auto;padding:1rem}:focus-visible{outline:2px solid currentColor;outline-offset:2px}@media (max-width:40rem){main{padding:.5rem}}@media (prefers-color-scheme:dark){body{background:#111;color:#eee}}</style></head><body><header><h1>Gate App</h1></header><main><p>ok</p></main><footer>done</footer><script type="module" src="app.js"></script></body></html>' }, caps);
-  await run("fs_write", { path: "app.js", content: "export const x = (;\n" }, caps);
+  // Seeded via append: a full source write of this deliberately broken
+  // line is refused by the complete-code guard, and the gate ladder needs
+  // the syntax error present to walk.
+  await run("fs_write", { path: "app.js", content: "export const x = (;\n", mode: "append" }, caps);
   // Projects ship a README; written up front so this test walks the gate
   // ladder below, not the readme gate.
   await run("fs_write", { path: "README.md", content: "# Gate App\n\nMinimal build-gate ladder fixture.\n\n## Run\n\nOpen index.html.\n\n## Tests\n\nNone (no runner).\n" }, caps);
