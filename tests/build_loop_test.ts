@@ -78,6 +78,9 @@ Deno.test("build gate: static → runtime → tests → untested → done", asyn
   const start = await workspaceSigFor(caps);
   await run("fs_write", { path: "index.html", content: '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Gate App</title><style>*,*::before,*::after{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;color-scheme:light dark}main{max-width:60rem;margin:auto;padding:1rem}:focus-visible{outline:2px solid currentColor;outline-offset:2px}@media (max-width:40rem){main{padding:.5rem}}@media (prefers-color-scheme:dark){body{background:#111;color:#eee}}</style></head><body><header><h1>Gate App</h1></header><main><p>ok</p></main><footer>done</footer><script type="module" src="app.js"></script></body></html>' }, caps);
   await run("fs_write", { path: "app.js", content: "export const x = (;\n" }, caps);
+  // Projects ship a README; written up front so this test walks the gate
+  // ladder below, not the readme gate.
+  await run("fs_write", { path: "README.md", content: "# Gate App\n\nMinimal build-gate ladder fixture.\n\n## Run\n\nOpen index.html.\n\n## Tests\n\nNone (no runner).\n" }, caps);
   let g = await buildGate(caps, { startSig: start });
   assert(!g.done && /Static errors \(1\)/.test(g.message!) && /app\.js:1/.test(g.message!), String(g.message));
   await run("fs_write", { path: "app.js", content: "document.body.append('ok');\n" }, caps);
@@ -92,14 +95,23 @@ Deno.test("build gate: static → runtime → tests → untested → done", asyn
   g = await buildGate(caps, { startSig: start });
   assert(!g.done && /Incomplete tasks/.test(g.message!), "open task blocks done: " + String(g.message));
   await run("task", { op: "update", id: t.added.id, status: "done" }, caps);
-  g = await buildGate(caps, { startSig: start });
+  // The writes auto-created "Integrate new file" board tasks; the gate holds
+  // them against the run until each is settled with evidence, exactly as the
+  // fs_write contract tells agents to do.
+  const board = await run("task", { op: "list" }, caps);
+  for (const ft of board.tasks.filter((x: any) => /^Integrate new file |^Update references /.test(x.title))) {
+    await run("task", { op: "update", id: ft.id, status: "done", evidence: "wired via index.html <script type=module src>; fs_file_refs shows no broken references; gate checks pass" }, caps);
+  }
+  // modern: false — the Dec 2026 modern-standards checklist is its own
+  // ladder step (and its own tests); this test walks task gate → sign-off.
+  g = await buildGate(caps, { startSig: start, modern: false });
   assert(!g.done && /\[section review\]/.test(g.message!), "clean build owes section review: " + String(g.message));
-  g = await buildGate(caps, { startSig: start });
+  g = await buildGate(caps, { startSig: start, modern: false });
   assert(g.done && g.summary.runner === false, "no runner: tests are not demanded");
   await run("app_runner", { op: "take" }, caps, true); // heartbeat: a browser can run tests
   g = await buildGate(caps, { startSig: start });
   assert(!g.done && /has not been opened and tested/.test(g.message!) && /Write tests/.test(g.message!), String(g.message));
-  assert((await buildGate(caps, { startSig: start, tests: false })).done, "sub-agents are not held to tests");
+  assert((await buildGate(caps, { startSig: start, tests: false, modern: false })).done, "sub-agents are not held to tests");
   assert((await buildGate(caps, { startSig: sig })).done, "nothing changed this request: no gate");
 });
 

@@ -1,3 +1,43 @@
+## 2026-12-18 — Task board: update flows stop failing with unactionable errors
+
+Cause (from the pasted agent-team trace): agents marking phase tasks done
+flailed across four retries — `update ... done` with evidence kept failing
+`cannot mark task done: acceptance evidence missing: …` while `update` with a
+blank `title` failed `title is required` — and the errors never said how to
+record evidence or why a supplied proof did not match.
+
+- **Blank title on update/assign/cancel keeps the current title**
+  (`toolbox/task.ts`): vendors that fill every schema key with `""`/`null`, and
+  untouched edit forms, no longer fail with `title is required` (displayed
+  clipped as "tle is required") or erase the title. `add` still requires a
+  title. `notes: null` no longer writes the literal text "null".
+- **Evidence matching is forgiving where the key is mechanical**
+  (`toolbox/task-features.ts`): `verification` entries match their acceptance
+  criterion case/quote/punctuation-insensitively and by unique restatement
+  (clipped head or extended key), so re-typed criterion keys stop reading as
+  "no evidence at all".
+- **Errors say how to fix them**: a missing-evidence blocker now names
+  `evidence="…"` (recorded against every unverified criterion) and
+  `verification=[{"criterion","evidence"}]`; `evidence=""` on a gated done is
+  refused up front as `evidence is empty — describe what was observed …`; and
+  evidence keyed to no real criterion is surfaced
+  (`verification evidence keyed to "…" matches no acceptance criterion`)
+  instead of leaving the caller to guess. `settleBoardTask` (agent-team
+  reports) matches checks the same way and carries the hint in the blocked
+  note.
+- **`evidence=` works on `add status=done` too** (the schema advertised it but
+  only `update` honoured it).
+- Tests: new `tests/task_update_flows_test.ts` (6 regression cases incl. the
+  pasted starfield flow). Stale expectations repaired — all red on the base
+  commit: `tests/tools_workspace_test.ts` (blank title contract),
+  `tests/build_loop_test.ts` and `tests/chat_builder_test.ts` +
+  `tests/tool_plane_gate_test.ts` (sign-off ladder grew file tasks, readme
+  gate, section review since these were written), `tests/tool_plane_gate_test.ts`
+  call-guard fixture (runtime-registered tools are mutating via `dynamic`, not
+  an `fs_` name prefix), `tests/execution_protocol_test.ts` (policy wording
+  case + 4k budget), `tests/chat_tasks_questions_persistence_test.ts`
+  (evidence cap is 4000, matching `TASK_EVIDENCE_CHARS`).
+
 ## 2026-12-18 — Stop redundant calls (client polling and model tool rounds)
 
 Cause (from the pasted trace): the dashboard re-listed the whole workspace

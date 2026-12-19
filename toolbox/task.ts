@@ -41,7 +41,7 @@ export const taskTools: ToolSpec[] = [
           default: "list",
         },
         id: { type: "string", description: "Task id (or a unique prefix)." },
-        title: { type: "string" },
+        title: { type: "string", description: "add: the task title (required). update/assign/cancel: a replacement title; blank or omitted keeps the current title unchanged." },
         assignee: { type: "string", description: "Named owner responsible for this task (lead, builder, tester, reviewer, or a person/agent name)." },
         status: {
           type: "string",
@@ -189,7 +189,7 @@ export const taskTools: ToolSpec[] = [
       };
       const normalizeTitle = (raw: unknown): string => {
         const title = String(raw ?? "").trim();
-        if (!title) throw new Error("title is required");
+        if (!title) throw new Error("title is required — name the task in one line");
         return title.slice(0, 400);
       };
       const parseDue = (raw: unknown): number | undefined => {
@@ -388,6 +388,20 @@ export const taskTools: ToolSpec[] = [
         const dependsOn = args.depends_on !== undefined ? canonicalDeps(args.depends_on, list) : undefined;
         const acceptance = args.acceptance !== undefined ? normalizeAcceptance(args.acceptance) : undefined;
         const verification = args.verification !== undefined ? normalizeVerification(args.verification) : undefined;
+        // evidence="..." works on add exactly as on update: recorded
+        // against every unverified criterion when the add lands done.
+        let verifyRecords = verification;
+        if (status === "done" && args.evidence !== undefined) {
+          const text = String(args.evidence ?? "").trim().slice(0, 500);
+          const mergedAcceptance = [...new Set([...(existing?.acceptance ?? []), ...(acceptance ?? [])])];
+          const have = new Set([...(existing?.verification ?? []), ...(verifyRecords ?? [])].filter((v) => v.evidence.trim()).map((v) => v.criterion));
+          const unverified = mergedAcceptance.filter((c) => !have.has(c));
+          if (!text && unverified.length) {
+            throw new Error(`evidence is empty — describe what was observed (test name, file path, observed value), e.g. evidence="deno test: 12 passed"`);
+          }
+          const add = unverified.map((criterion) => ({ criterion, evidence: text }));
+          if (text && add.length) verifyRecords = [...(verifyRecords ?? []), ...add];
+        }
         const probe: Task = {
           ...(existing ?? {
             id: ulid(ctx.now).slice(-12).toLowerCase(), title, status,
@@ -396,7 +410,7 @@ export const taskTools: ToolSpec[] = [
           status,
           ...(dependsOn ? { depends_on: [...new Set([...(existing?.depends_on ?? []), ...dependsOn])].filter((d) => d !== existing?.id) } : {}),
           ...(acceptance ? { acceptance: [...new Set([...(existing?.acceptance ?? []), ...acceptance])] } : {}),
-          ...(verification ? { verification: [...new Map([...(existing?.verification ?? []), ...verification].map((v) => [v.criterion, v])).values()] } : {}),
+          ...(verifyRecords ? { verification: [...new Map([...(existing?.verification ?? []), ...verifyRecords].map((v) => [v.criterion, v])).values()] } : {}),
         };
         ensureAcyclic(probe, list);
         const blockers = status === "done" ? completionBlockers(probe, list) : [];
@@ -411,7 +425,7 @@ export const taskTools: ToolSpec[] = [
           assignee: normalizeAssignee(args.assignee),
           depends_on: dependsOn,
           acceptance,
-          verification,
+          verification: verifyRecords,
           due: args.due !== undefined ? parseDue(args.due) : undefined,
           now: ctx.now,
         });
@@ -433,7 +447,7 @@ export const taskTools: ToolSpec[] = [
       if (op === "update" || op === "assign" || op === "cancel") {
         const list = await load();
         const id = String(args.id ?? "");
-        if (!id) throw new Error("id is required for update");
+        if (!id) throw new Error(`id is required for ${op}`);
         const task = find(list, id);
         if (!task) throw new Error(`no task matches "${id}"`);
         const assignee = args.assignee !== undefined ? normalizeAssignee(args.assignee) : task.assignee;
@@ -441,13 +455,16 @@ export const taskTools: ToolSpec[] = [
         const next: Task = {
           ...task,
           ...(assignee ? { assignee, assigned_at: assignee === task.assignee ? task.assigned_at ?? ctx.now : ctx.now } : {}),
-          ...(args.title !== undefined
+          // A blank title means "keep the current one": vendors that fill
+          // every schema key with ""/null and the board UI's untouched
+          // field must not fail the update or erase the title.
+          ...(String(args.title ?? "").trim()
             ? { title: normalizeTitle(args.title) }
             : {}),
           ...(op === "cancel" ? { status: "cancelled" as Status } : args.status !== undefined ? { status: parseStatus(args.status) } : op === "assign" && task.status === "pending" ? { status: "active" as Status } : {}),
           ...(args.priority !== undefined ? { priority: parsePriority(args.priority) } : {}),
-          ...(args.notes !== undefined
-            ? { notes: String(args.notes).slice(0, 4000) }
+          ...(typeof args.notes === "string"
+            ? { notes: args.notes.slice(0, 4000) }
             : op === "cancel" ? { notes: "Cancelled by the user." } : {}),
           ...(args.depends_on !== undefined
             ? { depends_on: canonicalDeps(args.depends_on, list, task.id) }
@@ -462,12 +479,18 @@ export const taskTools: ToolSpec[] = [
           updated: ctx.now,
         };
         // evidence="..." is shorthand: one piece of evidence recorded
-        // against every criterion that has none yet.
+        // against every criterion that has none yet. Blank evidence on a
+        // gated done is a caller mistake — say so instead of recording an
+        // empty proof that later reads as "acceptance evidence missing".
         if (args.evidence !== undefined && next.status === "done") {
-          const text = String(args.evidence).trim().slice(0, 500);
+          const text = String(args.evidence ?? "").trim().slice(0, 500);
           const have = new Set((next.verification ?? []).filter((v) => v.evidence.trim()).map((v) => v.criterion));
-          const add = (next.acceptance ?? []).filter((c) => !have.has(c)).map((criterion) => ({ criterion, evidence: text }));
-          if (add.length) next.verification = [...(next.verification ?? []).filter((v) => v.evidence.trim()), ...add];
+          const unverified = (next.acceptance ?? []).filter((c) => !have.has(c));
+          if (!text && unverified.length) {
+            throw new Error(`evidence is empty — describe what was observed (test name, file path, observed value), e.g. evidence="deno test: 12 passed"`);
+          }
+          const add = unverified.map((criterion) => ({ criterion, evidence: text }));
+          if (text && add.length) next.verification = [...(next.verification ?? []).filter((v) => v.evidence.trim()), ...add];
         }
         // Renaming or reopening must not create a second open task with
         // a title another open task already owns.

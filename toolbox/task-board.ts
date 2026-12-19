@@ -7,7 +7,7 @@
 import { store, type Store } from "./store.ts";
 import { sha256Hex, ulid } from "./util.ts";
 import type { ToolCaps } from "./types.ts";
-import type { TaskKind, TaskTrait } from "./task-features.ts";
+import { evidenceKey, type TaskKind, type TaskTrait } from "./task-features.ts";
 
 export type TaskStatus = "pending" | "active" | "blocked" | "done" | "cancelled";
 export interface TaskHistoryEntry {
@@ -422,14 +422,23 @@ export async function settleBoardTask(
       if (findBoardTask(list, dep)?.status !== "done") blockers.push(`dependency incomplete: ${dep}`);
     }
     const acceptance = existing.acceptance ?? [];
+    const missing: string[] = [];
     const mapped = acceptance.map((criterion) => {
-      const evidence = checks.find((check) =>
-        check.trim().toLowerCase() === criterion.trim().toLowerCase() ||
-        check.trim().toLowerCase().startsWith(`${criterion.trim().toLowerCase()}:`)
-      );
-      if (!evidence) blockers.push(`acceptance evidence missing: ${criterion}`);
+      // A check counts when it restates the criterion (any case/spacing/
+      // punctuation) and then answers it — "criterion: proof", "criterion
+      // — proof", or the criterion verbatim.
+      const ck = evidenceKey(criterion);
+      const evidence = checks.find((check) => {
+        const k = evidenceKey(check);
+        return k === ck || (ck.length > 0 && k.startsWith(`${ck} `));
+      });
+      if (!evidence) missing.push(criterion);
       return evidence ? { criterion, evidence: evidence.slice(0, 500) } : null;
     }).filter((v): v is { criterion: string; evidence: string } => Boolean(v));
+    if (missing.length) {
+      blockers.push(`acceptance evidence missing: ${missing[0]} — a check must state the criterion and its proof (e.g. "${missing[0]}: <what was observed>")`);
+      for (const c of missing.slice(1)) blockers.push(`acceptance evidence missing: ${c}`);
+    }
     if (acceptance.length && !blockers.length) verification = mapped;
     if (blockers.length) status = "blocked";
   }
