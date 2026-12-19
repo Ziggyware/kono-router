@@ -104,9 +104,13 @@ function toolDescriptor(row, opts) {
       const op = String(args.op ?? res?.op ?? "list");
       if (op === "add" || op === "update") {
         const rec = op === "add" ? res?.added : res?.updated;
-        const id = args.id ?? rec?.id ?? "";
-        const status = args.status || rec?.status || (op === "add" ? "pending" : "");
-        const title = _descClip(args.title || rec?.title || res?.next || "", 72);
+        // Batch (ids) returns updated[]: name the first tasks, keep the row short.
+        const rec0 = Array.isArray(rec) ? rec[0] : rec;
+        const id = args.id ?? (Array.isArray(rec)
+          ? rec.slice(0, 3).map((r) => r?.id ?? "").filter(Boolean).join(",") + (rec.length > 3 ? "…" : "")
+          : rec?.id) ?? "";
+        const status = args.status || rec0?.status || (op === "add" ? "pending" : "");
+        const title = _descClip(args.title || rec0?.title || res?.next || "", 72);
         const head = [op, id, status, title].filter((x) => x !== "" && x != null).join(" ");
         return finish(head, "");
       }
