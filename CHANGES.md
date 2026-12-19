@@ -1,3 +1,30 @@
+## 2026-12-18 — Task board: fix duplicated rows, run-on row text, over-broad task text
+
+Three task-board display/creation defects reported from a builder run:
+
+- **Duplicated task rows.** A provisional `stream:<callId>` row (folded from
+  an in-flight `task add`) lingered in the persisted snapshot after the
+  call's result assigned the real task id — the same task then rendered
+  twice, with the stream row's stale request text beside the real task.
+  Stream rows now exist only while their call is in flight: any stream
+  entry a derivation pass does not regenerate is dropped. The claim race
+  that can double-create under KV latency is narrowed too: the contended
+  stale-reclaim path now adopts a late-put duplicate (fresh scan) before
+  claiming a second identity.
+- **Run-on row text** ("● runningCreate … simulation@@builder✕"). Task rows
+  separated status/title/assignee with CSS gaps only, so selection, copy
+  and screen readers read one run-on string; the renderer also prepended a
+  "@" to assignees that already carried one. The row markup now carries
+  literal separators (invisible to flex/grid layout) and renders a single
+  "@"; `normalizeAssignee` stores bare names ("@builder" → "builder").
+- **Too-broad task text.** A task title is one line naming the outcome:
+  past 240 chars it is refused with where the detail belongs (notes), and
+  the quality lint flags paragraph titles, file lists in titles, and
+  acceptance criteria that bundle several outcomes into one line. The
+  plan discipline states the same rules for creating agents — titles keep
+  the user's words, criteria are observable pass/fail outcomes that never
+  restate the injected engineering standards.
+
 ## 2026-12-18 — Task board: faster completion chains, creation-quality guidance, real sub-tasking
 
 Updates that make tasks finish faster and come out sharper, with the

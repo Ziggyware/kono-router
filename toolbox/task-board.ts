@@ -39,7 +39,9 @@ export interface BoardTask {
 }
 
 export const normalizeAssignee = (raw: unknown): string | undefined => {
-  const value = String(raw ?? "").trim().replace(/\s+/g, " ").slice(0, 80);
+  // Leading "@"s are display convention (the UI renders @name); stored
+  // assignees are bare names so "@builder" does not render as "@@builder".
+  const value = String(raw ?? "").trim().replace(/^@+/, "").trim().replace(/\s+/g, " ").slice(0, 80);
   return value || undefined;
 };
 
@@ -139,6 +141,11 @@ async function claimTaskIdentity(s: Store, title: string, candidateId: string, b
         owner = await s.get<BoardTask>(["task", marker.id]);
       }
       if (owner && isOpenTask(owner)) return owner.id;
+      // The winner may just be slow between claim and put (KV latency):
+      // a fresh scan on this rare contended path adopts anything it put
+      // late instead of claiming a second identity and duplicating.
+      const late = findOpenDuplicate(await listStoreTasks(s), title);
+      if (late) return late.id;
       const claimed = await s.update<{ id: string }>(markerKey, (cur) =>
         !cur || cur.id === marker.id ? { id: candidate } : cur);
       if (claimed.id === candidate) return candidate;

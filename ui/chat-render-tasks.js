@@ -296,13 +296,14 @@ function taskFoldDurable(map, res, req, seq) {
  *  until the result assigns the real one; update resolves id prefixes
  *  against known tasks. Nothing is invented: titles/status/notes all
  *  come from the arguments themselves. */
-function taskFoldStreaming(map, row, req, seq) {
+function taskFoldStreaming(map, row, req, seq, streamIds) {
   if (!req || typeof req !== "object") return;
   const name = typeof row.name === "string" ? row.name : "";
+  const track = (id) => { if (streamIds) streamIds.add(id); return id; };
   if (TASK_ROW_NAMES.has(name)) {
     const op = typeof req.op === "string" ? req.op : "list";
     if (op === "add" && typeof req.title === "string" && req.title.trim()) {
-      const entry = { id: `stream:${row.callId || seq}`, title: req.title.slice(0, TASK_TITLE_CHARS), status: taskIsStatus(req.status) ? req.status : "pending", ...(typeof req.assignee === "string" && req.assignee ? { assignee: req.assignee } : {}), ...(typeof req.kind === "string" && TASK_KINDS.has(req.kind) ? { kind: req.kind } : {}) };
+      const entry = { id: track(`stream:${row.callId || seq}`), title: req.title.slice(0, TASK_TITLE_CHARS), status: taskIsStatus(req.status) ? req.status : "pending", ...(typeof req.assignee === "string" && req.assignee ? { assignee: req.assignee } : {}), ...(typeof req.kind === "string" && TASK_KINDS.has(req.kind) ? { kind: req.kind } : {}) };
       const result = taskResultText(req);
       if (result) entry.evidence = result;
       taskUpsert(map, entry, seq);
@@ -323,7 +324,7 @@ function taskFoldStreaming(map, row, req, seq) {
   if (name === "agent_team") {
     (Array.isArray(req.agents) ? req.agents : []).forEach((a, i) => {
       if (!a) return;
-      const id = typeof a.task_id === "string" && a.task_id ? a.task_id : `stream:team:${row.callId || seq}:${i}`;
+      const id = typeof a.task_id === "string" && a.task_id ? a.task_id : track(`stream:team:${row.callId || seq}:${i}`);
       const prev = map.get(id);
       taskUpsert(map, { id, title: prev?.title ?? taskTitleFromText(a.task, id), status: "active", ...(a.role ? { assignee: a.role } : {}) }, seq);
     });
@@ -411,12 +412,13 @@ function deriveTaskSnapshot(m, i) {
   }
   const rows = typeof toolRowsFor === "function" ? toolRowsFor(m, i) : [];
   const rowList = (Array.isArray(rows) ? rows : []).slice(-500);
+  const liveStreams = new Set();
   for (const [rowIdx, row] of rowList.entries()) {
     taskFoldRow = rowIdx;
     const seq = nextSeq++;
     if (!row || row.ok === false) continue;
     const req = taskParseJson(row.request);
-    if (row.running || row.pending) { taskFoldStreaming(map, row, req, seq); continue; }
+    if (row.running || row.pending) { taskFoldStreaming(map, row, req, seq, liveStreams); continue; }
     const res = taskParseJson(row.response);
     if (!res) continue;
     const name = typeof row.name === "string" ? row.name : "";
@@ -427,6 +429,14 @@ function deriveTaskSnapshot(m, i) {
     else if (name.startsWith("durable_workflow_")) taskFoldDurable(map, res, req, seq);
   }
   taskFoldRow = Infinity;
+  // Provisional stream rows exist only while their call is in flight.
+  // Once the result lands (or a persisted snapshot kept one whose call
+  // has since finished), drop every stream entry this pass did not
+  // regenerate — otherwise the same task shows twice: its stream:… row
+  // beside the real id its result assigned.
+  for (const key of [...map.keys()]) {
+    if (key.startsWith("stream:") && !liveStreams.has(key)) map.delete(key);
+  }
   const cancelled = taskUserCancelled();
   for (const t of map.values()) if (t.status !== "done" && cancelled.has(t.id)) t.status = "cancelled";
   return taskArrange(map);
@@ -467,13 +477,20 @@ function taskRowHtml(task, resumeState) {
   const cls = taskResumeMark(resumeState) && task.status === "active"
     ? taskRowClass(task.status).replace(" tl-running", "")
     : taskRowClass(task.status);
-  const owner = `<span class="tl-task-assignee">${task.assignee ? "@" + esc(task.assignee) : ""}</span>`;
+  // Leading "@"s are display convention only: stored assignees may already
+  // carry one ("@builder"), and prepending again reads as "@@builder".
+  const owner = `<span class="tl-task-assignee">${task.assignee ? "@" + esc(String(task.assignee).replace(/^@+/, "")) : ""}</span>`;
   // Cancel is always visible on every task row (chat + pinned bar);
   // terminal tasks show it disabled. Cancelling an active/streaming
   // task also stops the run (see the click handler).
   const terminal = task.status === "done" || task.status === "cancelled";
   const cancel = `<button type="button" class="tl-task-cancel" data-task-cancel="${esc(task.id)}" data-task-cancel-status="${esc(task.status)}"${terminal ? " disabled" : ""} title="${terminal ? "Task already " + esc(task.status) : "Cancel task" + (task.status === "active" ? " and stop the run" : "")}" aria-label="Cancel task">✕</button>`;
-  return `<div class="${cls}" data-task-id="${esc(task.id)}" data-task-seq="${esc(task.seq)}" data-task-status="${esc(task.status)}"${task.kind ? ` data-task-kind="${esc(task.kind)}"` : ""}${task.parent ? ` data-task-parent="${esc(task.parent)}"` : ""}><span class="tl-task-status">${esc(taskStatusMark(task.status, resumeState))}</span><span class="tl-lbl">${esc(task.title)}</span>${owner}${cancel}${ev}</div>`;
+  // Literal spaces between the spans: flex/grid gaps are invisible to text
+  // selection, copy and screen readers, which otherwise read
+  // "● runningCreate … simulation@builder✕" as one run-on word string.
+  // (Whitespace-only anonymous flex/grid items are not rendered, so the
+  // visual layout is unchanged.)
+  return `<div class="${cls}" data-task-id="${esc(task.id)}" data-task-seq="${esc(task.seq)}" data-task-status="${esc(task.status)}"${task.kind ? ` data-task-kind="${esc(task.kind)}"` : ""}${task.parent ? ` data-task-parent="${esc(task.parent)}"` : ""}><span class="tl-task-status">${esc(taskStatusMark(task.status, resumeState))}</span> <span class="tl-lbl">${esc(task.title)}</span> ${owner} ${cancel}${ev}</div>`;
 }
 /** Header-level cancel for running tasks: always visible in the task
  *  header / pinned bar whenever a task is active, even when the task

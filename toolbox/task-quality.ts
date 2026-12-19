@@ -54,6 +54,10 @@ const OBSERVABLE_RE = new RegExp(
   "i",
 );
 
+/** Path-ish tokens: 2+ in a title means the title is a file list. */
+const FILE_TOKEN_RE = /(?:[\w.-]+\/)+[\w.-]+|\b[\w-]+\.(?:ts|tsx|js|mjs|jsx|json|md|vert|frag|glsl|wgsl|css|html|py|rs|go|rb)\b/gi;
+const fileTokens = (s: string): number => (s.match(FILE_TOKEN_RE) ?? []).length;
+
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
 
 /** Placeholder-shaped evidence/criteria words count as no information. */
@@ -133,6 +137,21 @@ export function assessTaskQuality(input: QualityInput): TaskQuality {
     );
   }
 
+  // Breadth in the title itself: a paragraph-sized title or a file list
+  // makes one task read as the whole project (INVEST: Small + one outcome).
+  if (input.title.length > 120) {
+    score -= 10;
+    warnings.push(
+      `title is ${input.title.length} chars — one line naming the outcome keeps the task specific; move file lists and spec detail to notes or sub-tasks`,
+    );
+  }
+  if (fileTokens(input.title) >= 2) {
+    score -= 15;
+    warnings.push(
+      "title lists files/paths — keep the title to the outcome and move the file list to notes (one outcome per task, not one task per file list)",
+    );
+  }
+
   if (!featurePhases && acceptance.length === 0) {
     score -= 25;
     warnings.push(
@@ -154,6 +173,19 @@ export function assessTaskQuality(input: QualityInput): TaskQuality {
     score -= 10 * Math.min(unmeasured.length, 2);
     warnings.push(
       `acceptance criterion ${JSON.stringify(clip(unmeasured[0], 40))} uses an unmeasured adjective — swap it for a number, limit, or named state ("under 2s" not "fast")`,
+    );
+  }
+
+  // One observable outcome per line: a criterion with several
+  // sentence-final claims bundles outcomes into an unfalsifiable blob
+  // (each line should be its own pass/fail check).
+  const compound = acceptance.find((c) =>
+    c.split(/[.!?]+\s+/).map((s) => s.trim()).filter((s) => s.split(/\s+/).length >= 3).length >= 2
+  );
+  if (compound) {
+    score -= 10;
+    warnings.push(
+      `acceptance criterion ${JSON.stringify(clip(compound, 40))} bundles several outcomes — one observable outcome per line (each line its own pass/fail check, or split the task into sub-tasks)`,
     );
   }
 
