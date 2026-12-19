@@ -1838,7 +1838,7 @@ select.tool-form-in { background: var(--bg-3); color: var(--fg); }
    same way; evidence reads as small muted secondary text. Question
    options are read-only labels, never buttons. Only repo CSS variables. */
 .tl-task-list { display: grid; gap: 4px; min-width: 0; }
-.tl-task { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 4px; border: 1px solid var(--line); border-radius: 0; background: var(--bg-3); color: var(--mid); font: 400 11.5px/1.5 var(--sans); }
+.tl-task { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; padding: 4px 4px; border: 1px solid var(--line); border-radius: 0; background: var(--bg-3); color: var(--mid); font: 400 11.5px/1.5 var(--sans); }
 .tl-task .tl-lbl { color: var(--fg); white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; word-break: break-word; }
 .tl-task-status { flex: none; color: var(--dim); font: 600 10px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .06em; }
 .tl-task.tl-running { background: var(--acc-soft); border-left: 1px solid var(--acc); }
@@ -1849,6 +1849,12 @@ select.tool-form-in { background: var(--bg-3); color: var(--fg); }
 .tl-task-blocked { border-color: var(--warn); }
 .tl-task-blocked .tl-task-status { color: var(--warn); }
 .tl-task-evidence { flex: 1 1 auto; min-width: 0; overflow: visible; text-overflow: clip; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; color: var(--dim); font: 400 11px/1.5 var(--mono); }
+/* Tool calls (and their results) performed for a task, under the task. */
+.tl-task-calls { flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tl-task-call { display: flex; gap: 6px; min-width: 0; color: var(--dim); font: 400 11px/1.5 var(--mono); }
+.tl-task-call-mark { flex: none; }
+.tl-task-call-label { min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
+.tl-task-call-bad .tl-task-call-mark, .tl-task-call-bad .tl-task-call-label { color: var(--bad); }
 .tl-task-interrupted { opacity: .65; }
 .tl-task-interrupted .tl-lbl { color: var(--dim); }
 .tl-q-card { display: grid; gap: 6px; min-width: 0; padding: 4px 4px; border: 1px solid var(--line); border-radius: 0; background: var(--bg-3); }
