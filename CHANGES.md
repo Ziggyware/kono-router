@@ -1,3 +1,33 @@
+## 2026-12-18 — Task board: faster completion chains, creation-quality guidance, real sub-tasking
+
+Updates that make tasks finish faster and come out sharper, with the
+guidance grounded in current requirements practice: SMART outcomes
+(specific + measurable), INVEST (Wake 2003 — small, testable work),
+Given/When/Then observable criteria, and the Definition-of-Ready vs
+Definition-of-Done split.
+
+- Completion speed — auto-advance (`activated_next`): finishing a task
+  auto-starts the pending work that was waiting on it (chained feature
+  phases, dependency queues) in the same call and the same KV round trip.
+  Multi-dependency tasks activate once, when the last blocker clears;
+  `blocked` stays a human signal; completion gates are untouched (a
+  released task still needs real evidence to settle). `list.next` now
+  carries `kind` and the first criteria so agents can start without a
+  `describe` round trip.
+- Better task creation — a `quality` block on add/update: creation-time
+  lint that flags vague titles (SMART: Specific), placeholder or
+  unmeasured criteria ("works well", "fast" — with the numeric rewrite),
+  and 6+ criteria that read as several tasks (INVEST: Small → split into
+  sub-tasks). `suggested_acceptance` offers ready-to-paste observable
+  criteria (Given/When/Then where behaviour depends on state) — never
+  auto-inserted, because every added criterion gates completion on real
+  evidence.
+- Sub-tasks — `add parent=<id> subtasks=[…]` decomposes a feature into
+  sub-tasks in one call: one task per entry, `chain:true` links each on
+  the previous (then auto-advance rolls the chain), and an acceptance
+  array of the same length pairs by order. Phase rollups keep their
+  `progress` (done/total/pct).
+
 ## 2026-12-18 — Task board: one scan per op + batch updates and a parallel-ready queue
 
 Performance and multi-tasking upgrade for the task board, aimed at
