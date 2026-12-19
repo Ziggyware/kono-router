@@ -878,8 +878,11 @@ html[data-ui-theme] #wsp-tree .tr {
 html[data-ui-theme] #wsp-tree .tr .tw { width:7px; }
 html[data-ui-theme] #wsp-tree .tr .fi { width:12px; height:12px; }
 html[data-ui-theme] #wsp-tree .tr .nm { flex:0 1 auto; }
+/* Counts and sizes line up flush with the right side of the view
+   (user decision Dec 19: the earlier left-packing read as ragged). */
 html[data-ui-theme] #wsp-tree .tr .sz {
-  margin-left:2px !important; padding-left:0;
+  margin-left:auto !important; padding-left:4px; min-width:40px;
+  text-align:right; flex:none; font-variant-numeric:tabular-nums;
 }
 html[data-ui-theme] #wsp-tree .tr .tr-more {
   margin-left:0 !important; padding-left:2px; padding-right:2px; width:auto;

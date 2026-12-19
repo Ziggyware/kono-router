@@ -213,7 +213,7 @@ export const taskTools: ToolSpec[] = [
         return values;
       };
       const normalizeTitle = (raw: unknown): string => {
-        const title = String(raw ?? "").trim();
+        const title = String(raw ?? "").replace(/\s+/g, " ").trim().replace(/[.。;；]+\s*$/, "").trim();
         if (!title) throw new Error("title is required — name the task in one line");
         // A title names one outcome in one line. File lists and spec
         // walkthroughs ("— write a.js, b.js … Must follow design: …")

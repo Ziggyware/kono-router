@@ -172,7 +172,13 @@ export const CALL_DISCIPLINE =
 
 /** The task-board protocol avoids the impossible 'first tool call and first text' ordering. */
 export const PLAN_DISCIPLINE =
-  "For code/workspace requests, record the work on the task board before execution; do not print a plan preamble. Be granular: one feature task per feature (task add kind=\"feature\" creates it with scope, design, implement, test and complete sub-tasks) — never one task for a whole request. Move each sub-task to active when you start it and to done only with specific evidence (test run result, file/function names, observed values); a placeholder like \"done\" is refused, and a feature is done only when all its sub-tasks are. Do not recreate tasks the client already created for this request. Tasks the user cancelled are terminal. One-step work goes directly to workspace tools. Keep the task text scoped to the ask: a title is one line naming the outcome — reuse the user's words when they gave them, never a file list or a spec walkthrough; acceptance criteria are observable pass/fail outcomes, one per line, and never restate the injected engineering standards (units, DPI, library bans) — those are already in your instructions. Implementation detail goes in the phase notes or design, and broad work becomes sub-tasks, not fatter titles.";
+  "For code/workspace requests, record the work on the task board before execution; do not print a plan preamble. Be granular: one feature task per feature (task add kind=\"feature\" creates it with scope, design, implement, test and complete sub-tasks) — never one task for a whole request. Move each sub-task to active when you start it and to done only with specific evidence (test run result, file/function names, observed values); a placeholder like \"done\" is refused, and a feature is done only when all its sub-tasks are. Do not recreate tasks the client already created for this request. Tasks the user cancelled are terminal. One-step work goes directly to workspace tools. Keep the task text scoped to the ask: a title is one line naming the outcome — reuse the user's words when they gave them, never a file list or a spec walkthrough; acceptance criteria are observable pass/fail outcomes, one per line, and never restate the injected engineering standards (units, DPI, library bans) — those are already in your instructions. Implementation detail goes in the phase notes or design, and broad work becomes sub-tasks, not fatter titles. Task text is terse: the title is at most 12 words ending at the outcome (no filler like \"properly/robust/comprehensive\", no trailing scope clauses), and notes are at most two short sentences saying how it is done — never a restated plan, never the acceptance criteria again.";
+
+/** Source writes must land whole: no truncated files, no stub bodies,
+ *  no comments standing in for code. Stated up front because the router
+ *  enforces it: such writes are refused, which costs a round. */
+export const SOURCE_COMPLETENESS =
+  "WRITE COMPLETE CODE, NEVER STUBS. Every file you write must be complete and working as written: no partial implementations, no functions left for later, no empty or pass/.../not-implemented bodies, and never a comment standing in for code (\"// implement this\", \"TODO\", \"rest unchanged\") — comments explain code that exists, they never replace it. Do not omit code the task needs: if you cannot write the whole file now, do not write a fragment — write the full file when it is ready. The router refuses truncated or stubbed source files (unbalanced brackets, placeholder bodies), and a refused write is not work done.";
 
 /** Engineering rules for generated projects: calculations are tested, graphics
  *  math is unit- and DPI-aware, every project ships a README. */
@@ -214,6 +220,7 @@ export function toolPreamble(names?: string[]): string {
     NO_NARRATION,
     CALL_DISCIPLINE,
     ...(tools.includes("fs_patch") ? [PLAN_DISCIPLINE, ENGINEERING_STANDARDS, WEBGL_PRACTICE, WORKSPACE_DISCIPLINE] : []),
+    ...(tools.includes("fs_write") || tools.includes("fs_patch") ? [SOURCE_COMPLETENESS] : []),
     ...(tools.includes("agent_team") ? [TEAM_DISCIPLINE] : []),
   ].join(" ");
 }

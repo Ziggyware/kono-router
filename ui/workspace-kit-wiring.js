@@ -71,11 +71,6 @@ $("#wsp-f-toggle")?.addEventListener("click", () => {
   wsp.collapsed.delete("/");
   wspSave(); wspRenderTree();
 });
-$("#wsp-recent")?.addEventListener("click", (e) => {
-  const b = e.target.closest("[data-recent]");
-  if (b) wspEdit(b.dataset.recent);
-});
-
 // Empty-state buttons inside tree, editor and preview share data-tree-act.
 for (const root of [$("#wsp-tree"), $("#wsp-ed"), $("#wsp-empty")]) {
   root?.addEventListener("click", (e) => {

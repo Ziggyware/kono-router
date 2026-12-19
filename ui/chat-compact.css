@@ -81,6 +81,8 @@ html[data-ui-theme] :is(#thread,#task-pin) .tl-task-calls{grid-column:2/-1;min-w
 html[data-ui-theme] :is(#thread,#task-pin) .tl-task-call{display:flex;gap:6px;min-width:0;color:var(--ui-muted,var(--dim));font:400 11px/1.5 var(--mono)}
 html[data-ui-theme] :is(#thread,#task-pin) .tl-task-call-label{min-width:0;overflow-wrap:anywhere;word-break:break-word}
 html[data-ui-theme] :is(#thread,#task-pin) .tl-task-call-bad :is(.tl-task-call-mark,.tl-task-call-label){color:var(--chat-bad,var(--bad,#c33))}
+html[data-ui-theme] :is(#thread,#task-pin) .tl-task-msgs{grid-column:2/-1;min-width:0;display:flex;flex-direction:column;gap:3px;padding:0 4px}
+html[data-ui-theme] :is(#thread,#task-pin) .tl-task-msg{min-width:0;color:var(--ui-text,var(--mid,#c9d1d9));font:400 11.5px/1.5 var(--sans);white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;border-left:1px solid var(--ui-border,var(--line));padding-left:8px}
 html[data-ui-theme] :is(#thread,#task-pin) .tl-task-done .tl-task-evidence{border-left-color:var(--chat-ok,var(--ok))}
 html[data-ui-theme] :is(#thread,#task-pin) .tl-task-blocked .tl-task-evidence{border-left-color:var(--chat-warn,var(--warn))}
 html[data-ui-theme] :is(#thread,#task-pin) .tl-task-cancel{display:inline-flex;align-items:center;justify-content:center;opacity:1;visibility:visible;flex:none;width:20px;height:20px;padding:0;border:1px solid var(--ui-border,var(--line));background:transparent;color:var(--ui-muted,var(--dim));font-size:11px;line-height:1;cursor:pointer}
@@ -89,7 +91,7 @@ html[data-ui-theme] :is(#thread,#task-pin) .tl-task-cancel:disabled{opacity:.5;c
 html[data-ui-theme] :is(#thread,#task-pin) .tl-task-cancelled{opacity:.65}
 html[data-ui-theme] :is(#thread,#task-pin) .tl-task-cancelled .tl-lbl{text-decoration:line-through;color:var(--ui-muted,var(--dim))}
 html[data-ui-theme] :is(#thread,#task-pin) .tl-task-cancelled .tl-task-status{color:var(--ui-muted,var(--dim))}
-@media(max-width:560px){html[data-ui-theme] :is(#thread,#task-pin) .tl-task{grid-template-columns:68px minmax(0,1fr) auto}html[data-ui-theme] :is(#thread,#task-pin) .tl-task-assignee{grid-column:2}html[data-ui-theme] :is(#thread,#task-pin) .tl-task-evidence,html[data-ui-theme] :is(#thread,#task-pin) .tl-task-calls{grid-column:1/-1}}
+@media(max-width:560px){html[data-ui-theme] :is(#thread,#task-pin) .tl-task{grid-template-columns:68px minmax(0,1fr) auto}html[data-ui-theme] :is(#thread,#task-pin) .tl-task-assignee{grid-column:2}html[data-ui-theme] :is(#thread,#task-pin) .tl-task-evidence,html[data-ui-theme] :is(#thread,#task-pin) .tl-task-calls,html[data-ui-theme] :is(#thread,#task-pin) .tl-task-msgs{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){html[data-ui-theme] :is(#thread,#task-pin) .tl-task-progress>span{transition:none}}
 
 html[data-ui-theme] #task-pin{flex:none;margin:4px;padding:4px;background:color-mix(in srgb,var(--ui-accent,var(--acc)) 14%,var(--ui-surface,var(--bg-3)));border:1px solid var(--ui-accent,var(--acc));color:var(--ui-text,var(--fg));font:400 12px/1.45 var(--sans)}

@@ -67,7 +67,7 @@ Deno.test("autofix gate: static errors short-circuit before any runtime wait; ru
   const startSig = await workspaceSigFor(caps);
   await run("app_runner", { op: "take", wait_ms: 0 }, caps, true); // runner alive
   await run("fs_write", { path: "index.html", content: '<script type="module" src="app.js"></script>' }, caps);
-  await run("fs_write", { path: "app.js", content: "export const x = (;\n" }, caps);
+  await run("fs_write", { path: "app.js", content: "export const x = (;\n", mode: "append" }, caps);
   const t0 = performance.now();
   let g = await buildGate(caps, { startSig, waitRuntimeMs: 4000 });
   const staticMs = performance.now() - t0;

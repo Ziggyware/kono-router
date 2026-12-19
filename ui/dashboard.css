@@ -559,7 +559,7 @@ body.split-armed iframe { pointer-events: none; }
 .wsp-empty { position: absolute; inset: 0; display: grid; place-content: center; gap: 6px; padding: 4px; text-align: center; color: var(--dim); background: var(--bg-2); }
 .wsp-empty[hidden] { display: none; }
 .wsp-empty b { color: var(--fg); font-weight: 600; letter-spacing: .08em; }
-.tr { display: flex; align-items: center; gap: 6px; width: 100%; height: 22px; padding: 0 4px 0 calc(4px + var(--d) * 4px); border: 0; background: none; cursor: pointer; text-align: left; white-space: nowrap; }
+.tr { display: flex; align-items: center; gap: 6px; width: 100%; height: 22px; padding: 0 4px 0 calc(4px + var(--d, 0) * 4px); border: 0; background: none; cursor: pointer; text-align: left; white-space: nowrap; }
 .tr:hover { background: var(--surface-2); color: var(--fg); }
 .tr[aria-selected="true"] { background: var(--acc-soft); color: var(--acc); box-shadow: inset 1px 0 var(--acc); }
 .tr .tw { flex: none; width: 9px; color: var(--dim); }
@@ -567,7 +567,7 @@ body.split-armed iframe { pointer-events: none; }
 .tr.dir .nm { color: var(--fg); }
 .tr[aria-selected="true"] .nm { color: var(--acc); }
 .tr .en { flex: none; color: var(--acc); }
-.tr .sz { margin-left: auto; padding-left: 4px; color: var(--dim); font-size: 10.5px; }
+.tr .sz { margin-left: auto; padding-left: 4px; min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; color: var(--dim); font-size: 10.5px; }
 .tr.flash .nm { border-radius: 3px; animation: trflash 1.4s ease-out; }
 @keyframes trflash {
   0% { background: var(--acc); color: var(--acc-ink); }
@@ -583,7 +583,7 @@ body.split-armed iframe { pointer-events: none; }
 .wi-h .dirty { color: var(--warn); }
 .wi-h .note { margin-left: auto; color: var(--warn); font-weight: 400; white-space: nowrap; }
 .wi-kv { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; padding: 4px 4px; color: var(--dim); }
-.wi-kv b { color: var(--mid); font-weight: 400; overflow-wrap: anywhere; }
+.wi-kv b { color: var(--mid); font-weight: 400; overflow-wrap: anywhere; text-align: right; }
 .wi-acts { flex: none; display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
 .wi-acts button { border: 0; border-right: 1px solid var(--line); background: none; padding: 4px 4px; cursor: pointer; }
 .wi-acts button:hover, .wi-acts button:focus-visible { color: var(--acc); background: var(--surface); outline: none; }
@@ -1855,6 +1855,9 @@ select.tool-form-in { background: var(--bg-3); color: var(--fg); }
 .tl-task-call-mark { flex: none; }
 .tl-task-call-label { min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
 .tl-task-call-bad .tl-task-call-mark, .tl-task-call-bad .tl-task-call-label { color: var(--bad); }
+/* Messages streamed in while the task was on the job, under the task. */
+.tl-task-msgs { flex: 1 1 100%; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.tl-task-msg { min-width: 0; color: var(--mid); font: 400 11.5px/1.5 var(--sans); white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; border-left: 1px solid var(--line-2); padding-left: 8px; }
 .tl-task-interrupted { opacity: .65; }
 .tl-task-interrupted .tl-lbl { color: var(--dim); }
 .tl-q-card { display: grid; gap: 6px; min-width: 0; padding: 4px 4px; border: 1px solid var(--line); border-radius: 0; background: var(--bg-3); }

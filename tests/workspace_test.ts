@@ -200,7 +200,7 @@ Deno.test("a batch that writes then checks sees the write", async () => {
   const { executeToolCalls } = await import("../tools.ts");
   const ns = "ws_order_" + crypto.randomUUID().slice(0, 8);
   const out = await executeToolCalls([
-    { id: "w", name: "fs_write", arguments: { path: "a.js", content: "export const x = (;\n" } },
+    { id: "w", name: "fs_write", arguments: { path: "a.js", content: "export const x = (;\n", mode: "append" } },
     { id: "c", name: "ws_check", arguments: {} },
   ], { caps: { namespace: ns } });
   const check = out[1].execution;

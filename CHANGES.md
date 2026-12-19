@@ -1,3 +1,41 @@
+## 2026-12-19 — Files list, task/stream and source-completeness pass
+
+Eight fixes from the workspace UI review, from builder streaming feedback,
+and from the source-completeness direction:
+
+- **"changed" section removed** from the files pane: the recently-changed
+  chip row is gone (the tree plus activity feed already show it), with its
+  markup and listeners fully retired.
+- **Right-aligned counts and sizes** with spacing that absorbs different
+  digit lengths (fixed 40px column, tabular numerals), applied to the
+  other numeric labels in the UI (key/value inspector values) as well; the
+  per-folder child count no longer carries the actions glyph next to it.
+- **Tree children indent under their parent** at 4px per depth across every
+  files-row stylesheet, so nesting reads at a glance.
+- **Terse task text**: titles collapse whitespace, drop trailing
+  punctuation, and are scored for wordiness (≤12 words naming the outcome,
+  no filler); plan guidance says the same and puts detail in notes.
+- **File bodies stream live** while a write streams in: a text argument is
+  treated as a file body even before its path argument arrives, so the
+  workspace surface shows content as it streams instead of dead text.
+- **Source writes must be complete**: `fs_write` refuses truncated files
+  (unbalanced brackets/strings in code) and stub bodies (empty,
+  `pass`/`...`, `throw not-implemented`, comments standing in for code) —
+  the scanner checks the raw text as well as the comment/string-stripped
+  form so `throw new Error("not implemented")` is caught; append chunks
+  and binary encodings are exempt. A `SOURCE_COMPLETENESS` preamble tells
+  agents up front, and the refusal is a real gate (`refusal.kind`), never
+  a weakened check.
+- **Context byte count fixed**: the estimate counts the whole serialized
+  conversation — message text, reasoning, and tool call/result payloads —
+  not just the visible prose, which read far low on tool-heavy turns.
+- **Stream messages land under their task**: every message streamed while
+  a task ran nests under that task's row (durable across saves and
+  repaints), alongside the nested tool calls.
+
+Test fixtures that deliberately wrote broken source now append it (the
+completeness guard is for real writes and is never weakened for tests).
+
 ## 2026-12-18 — Tasks show their tool calls and results
 
 Each task row now nests the tool calls (and their results) that did the
