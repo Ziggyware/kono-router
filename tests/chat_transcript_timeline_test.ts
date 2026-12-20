@@ -1014,7 +1014,7 @@ Deno.test("streaming: expanding a row mid-stream survives 5+ frames with content
   await api.tlHandleClick(article, m, workBtn);
   eq(workBtn.getAttribute("aria-expanded"), "false", "closed by the reader");
   const body = workBtn.nextElementSibling as MiniEl;
-  assert(body && body.hidden, "body closed after toggle");
+  assert(body && body.dataset.clamp === "on", "body clamped after toggle");
   // Five more frames: more tokens, more arguments, another phase line.
   for (let f = 0; f < 5; f++) {
     clock.now += 1000;
@@ -1026,7 +1026,7 @@ Deno.test("streaming: expanding a row mid-stream survives 5+ frames with content
   const workBtn2 = article.querySelector('[data-tl-key="toolcalls:1"]') as MiniEl;
   assert(workBtn2 === workBtn, "closed row is the same node after 5 frames");
   eq(workBtn2.getAttribute("aria-expanded"), "false", "still closed after 5 frames");
-  assert((workBtn2.nextElementSibling as MiniEl).hidden, "body still closed after 5 frames");
+  assert((workBtn2.nextElementSibling as MiniEl).dataset.clamp === "on", "body still clamped after 5 frames");
   const callBtn = article.querySelector('[data-tl-key="call:c1"]') as MiniEl;
   const cmdPre = callBtn.closest(".tl-call")!.querySelector('[data-tl-panel="command"] pre') as MiniEl;
   assert(cmdPre.textContent.includes('"a4"'), "content kept updating inside the open row");

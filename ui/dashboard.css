@@ -1419,7 +1419,7 @@ dialog .row { margin-top: 4px; }
   max-width: min(78ch, 92%); white-space: normal; word-break: break-word;
   font-size: 13.5px; position: relative;
 }
-.msg.u .body.clamped { max-height: 160px; overflow: hidden; mask-image: linear-gradient(180deg, #000 65%, transparent); }
+.msg.u .body.clamped { max-height: 4lh; overflow: hidden; mask-image: linear-gradient(180deg, #000 calc(100% - 1.2em), transparent); }
 .btn-expand-msg {
   margin-top: 4px; font-size: 11px; color: var(--acc); background: var(--surface-2);
   border: 1px solid var(--line); border-radius: 99px; padding: 2px 4px; cursor: pointer;
@@ -1886,6 +1886,59 @@ select.tool-form-in { background: var(--bg-3); color: var(--fg); }
 .kono-collapse-btn[aria-expanded="true"] .kono-collapse-chev { transform:rotate(90deg); }
 .kono-collapse-body { min-width:0; }
 .kono-collapse-body[hidden] { display:none; }
+
+/* Collapsible section reveal (user 2026-12-19): a collapsed section is
+   never hidden — it shows 4 lines with a fade and a small bottom edge
+   that expands it further. Expanding via the edge is reader-owned state
+   (rsTouched / textView / _tlUser) and survives the next section being
+   created; only untouched sections auto-clamp. */
+[data-clamp="on"] {
+  max-height: calc(4 * 1.55em) !important;
+  overflow: hidden !important;
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 1.2em), transparent);
+  mask-image: linear-gradient(180deg, #000 calc(100% - 1.2em), transparent);
+}
+@supports (max-height: 1lh) {
+  [data-clamp="on"] { max-height: 4lh !important; }
+}
+.sec-edge {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 12px; padding: 0 4px; cursor: pointer; user-select: none;
+}
+.sec-edge::before {
+  content: ""; width: 28px; height: 3px; border-radius: 2px;
+  background: var(--line-2); transition: background .15s, width .15s;
+}
+.sec-edge:hover::before, .sec-edge:focus-visible::before { background: var(--dim); width: 36px; }
+
+/* Context view (#ctx-panel): each content segment of what the chat sends,
+   color-coded by origin, with one proportional stacked bar on top. */
+#ctx-panel {
+  margin: 4px 0; padding: 4px; border: 1px solid var(--line);
+  background: var(--panel, rgba(0, 0, 0, .2));
+  max-height: 45vh; overflow: auto;
+}
+.ctx-head { display: flex; align-items: center; gap: 8px; padding: 2px 4px; }
+.ctx-head b { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; }
+.ctx-head .dim { font-size: 11px; }
+.ctx-head button { margin-left: auto; }
+.ctx-viz { display: flex; height: 8px; margin: 4px; background: var(--line); }
+.ctx-viz > i { display: block; height: 100%; min-width: 2px; }
+.ctx-legend { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 0 4px 4px; }
+.ctx-lg { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: var(--dim); }
+.ctx-lg > i { width: 8px; height: 8px; display: inline-block; }
+.ctx-segs { display: grid; gap: 4px; }
+.ctx-seg { min-width: 0; }
+.ctx-seg-head { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 11px; }
+.ctx-chip { width: 8px; height: 8px; flex: none; display: inline-block; }
+.ctx-kind { color: var(--dim); flex: none; }
+.ctx-lbl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.ctx-size { margin-left: auto; flex: none; color: var(--dim); font-variant-numeric: tabular-nums; }
+.ctx-text {
+  margin: 2px 0 0; padding: 2px 4px; font: 400 11px/1.55 var(--mono);
+  white-space: pre-wrap; word-break: break-word; color: var(--text);
+  background: none; border: 0; border-left: 2px solid var(--line-2);
+}
 
 .wi-fold-gutter{position:absolute;left:0;top:0;bottom:0;width:14px;pointer-events:none;z-index:3}
 .wi-fold-btn{position:absolute;left:0;width:14px;height:18px;padding:0;border:0;background:transparent;color:var(--muted,#8b949e);font-size:10px;line-height:18px;cursor:pointer;pointer-events:auto}

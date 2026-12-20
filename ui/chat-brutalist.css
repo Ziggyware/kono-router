@@ -407,6 +407,4 @@
 #v-chat .chat .text-view { position: relative; }
 #v-chat .chat .tv-title { display: block; width: 100%; min-height: 32px; padding: 4px 6px; border: 0; background: none; color: var(--dim); font: 400 11px/1.5 var(--mono); text-align: left; cursor: pointer; white-space: normal; overflow-wrap: anywhere; }
 #v-chat .chat .tv-tab { display: block; width: 100%; min-height: 28px; border: 0; border-top: 1px solid var(--line-2); background: none; color: var(--dim); font: 400 11px/1.5 var(--mono); cursor: pointer; }
-#v-chat .chat [data-text-view="five"] .md { max-height: calc(1.65em * 5); overflow: hidden; }
-#v-chat .chat [data-text-view="collapsed"] .md { display: none; }
-#v-chat .chat [data-text-view="expanded"] .md { max-height: none; }
+#v-chat .chat [data-text-view] .md { display: block; }

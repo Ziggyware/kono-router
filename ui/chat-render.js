@@ -106,7 +106,10 @@ function msgEl(m, i) {
     head.innerHTML = `<span class="dim" style="font-size:11px">You</span><span class="u-avatar">U</span>`;
 
     const body = document.createElement("div");
-    body.className = "body md" + (isLong ? " clamped" : "");
+    // A manual expand owns the message: repaints and later sections never
+    // re-clamp a message the reader opened.
+    const msgExpanded = m._m?.msgExpanded === true;
+    body.className = "body md" + (isLong && !msgExpanded ? " clamped" : "");
     renderMd(body, rawText, true);
     if (imgs) body.insertAdjacentHTML("afterbegin", imgs);
 
@@ -127,8 +130,12 @@ function msgEl(m, i) {
         expBtn.setAttribute("aria-expanded", String(!clamped));
         expBtn.innerHTML = `<span class="tv-tab-word">${clamped ? `Show more (${lines} lines)` : "Show less"}</span><span class="tv-tab-arrow" aria-hidden="true">${clamped ? "▾" : "▴"}</span>`;
       };
-      paintExp(true);
-      expBtn.onclick = () => paintExp(body.classList.toggle("clamped"));
+      paintExp(!msgExpanded);
+      expBtn.onclick = () => {
+        const clamped = body.classList.toggle("clamped");
+        (m._m ??= {}).msgExpanded = !clamped;
+        paintExp(clamped);
+      };
       rect.appendChild(expBtn);
     }
     const meta = document.createElement("div");
@@ -157,12 +164,14 @@ function msgEl(m, i) {
       const highlighted = typeof highlightCode === 'function' ? highlightCode(diff, 'diff') : esc(diff);
       el.innerHTML = `<div class="body tool-result"><div class="tool-result-head"><span class="dim">${esc(m.name ?? "tool")}</span>${summary ? `<span class="dim"> · ${esc(summary)}</span>` : ''}<button type="button" class="btn q btn-copy-diff" title="Copy patch">Copy patch</button></div><div class="code-block diff-block tc-diff"><div class="code-bar"><span class="lang"><span class="code-dot"></span>diff · ${esc(path || 'update')}</span></div><pre><code class="language-diff">${highlighted}</code></pre></div></div>`;
     } else {
-      const compact = raw.length > 4000 ? raw.slice(0, 4000) + "\n… (truncated)" : raw;
-      el.innerHTML = `<div class="body tool-result"><div class="tool-result-head"><span class="dim">${esc(m.name ?? "")} ${esc(m.tool_call_id)}</span>${ok === false ? `<span class="no">failed</span>` : ok === true ? `<span class="ok">ok</span>` : ''}</div><pre class="tool-result-pre">${esc(compact)}</pre></div>`;
+      // Display never cuts received data: the result renders whole and
+      // clamps to 4 lines with an expand edge (storage caps are separate).
+      const resExpanded = m._m?.resultExpanded === true;
+      el.innerHTML = `<div class="body tool-result"><div class="tool-result-head"><span class="dim">${esc(m.name ?? "")} ${esc(m.tool_call_id)}</span>${ok === false ? `<span class="no">failed</span>` : ok === true ? `<span class="ok">ok</span>` : ''}</div><pre class="tool-result-pre" data-clamp="${resExpanded ? "off" : "on"}">${esc(raw)}</pre><div class="sec-edge" role="button" tabindex="0" aria-label="Expand tool result" title="Expand"></div></div>`;
     }
   } else {
     el.className = "msg a";
-    el.innerHTML = `<div class="meta"></div><details class="rs" hidden><summary></summary><div class="rleg"><i class="rk-plan">plan</i><i class="rk-check">check</i><i class="rk-doubt">doubt</i><i class="rk-done">conclusion</i><i class="rk-q">question</i></div><div class="rb"></div></details><div class="md"></div><div class="tcalls"></div><div class="foot"></div>`;
+    el.innerHTML = `<div class="meta"></div><details class="rs" hidden><summary></summary><div class="rleg"><i class="rk-plan">plan</i><i class="rk-check">check</i><i class="rk-doubt">doubt</i><i class="rk-done">conclusion</i><i class="rk-q">question</i></div><div class="rb"></div><div class="sec-edge" role="button" tabindex="0" aria-label="Expand reasoning" title="Expand"></div></details><div class="md"></div><div class="tcalls"></div><div class="foot"></div>`;
     paint(el, m, i);
   }
   appendMessageTime(el, m);
@@ -202,18 +211,22 @@ function paint(el, m, i) {
   const rs = $("details.rs", el);
   if (m.reasoning_content) {
     rs.hidden = false;
-    // Thinking is shown while it streams (6-line view, never
-    // auto-scrolled); it collapses when the turn ends. A manual
-    // toggle owns it for the rest of the turn.
-    if (!k.rsTouched) rsSet(rs, k, live);
+    // Thinking streams into the shared 4-line clamp: the window follows
+    // the newest text while live (every chunk visible as it lands), and
+    // clamps to the head when the turn ends. A manual toggle owns the
+    // section from then on — automatic clamping never touches it.
+    if (!k.rsTouched) rsSet(rs, k, false);
     const rb = $(".rb", rs), keepRb = rb.scrollTop;
     const r = rsRender(rb, m.reasoning_content, !live);
     const thinking = live && !m.content;
     // Count number and its "ch" unit are separate spans (unit muted,
     // number not); the duration rides at the END of the summary.
     rs.classList.toggle("rs-live", thinking);
-    $("summary", rs).innerHTML = `<span class="rorb" aria-hidden="true"></span><span class="rhd">${thinking ? "thinking" : "reasoning"} · <span class="char-count">${kfmt(m.reasoning_content.length)} <span class="char-unit">ch</span></span></span>${rsStrip(r.mix)}${thinking && !rs.open && r.last ? `<span class="rtail">${esc(r.last)}</span>` : ""}${k.rsMs ? `<span class="rs-time">${ms(k.rsMs)}</span>` : ""}`;
-    rb.scrollTop = keepRb; // thinking never scrolls itself to the bottom
+    $("summary", rs).innerHTML = `<span class="rorb" aria-hidden="true"></span><span class="rhd">${thinking ? "thinking" : "reasoning"} · <span class="char-count">${kfmt(m.reasoning_content.length)} <span class="char-unit">ch</span></span></span>${rsStrip(r.mix)}${thinking && rs.dataset.rs !== "expanded" && r.last ? `<span class="rtail">${esc(r.last)}</span>` : ""}${k.rsMs ? `<span class="rs-time">${ms(k.rsMs)}</span>` : ""}`;
+    // A clamped live section shows the newest text (the window follows the
+    // tail); an expanded section keeps the reader's own place.
+    if (thinking && rs.dataset.rs !== "expanded") rb.scrollTop = rb.scrollHeight;
+    else rb.scrollTop = keepRb;
   }
   const showNotice = Boolean(k.degraded && k.degradedNote && !textOf(m.content).trim());
   const mdEl = $(".md", el);
@@ -230,6 +243,9 @@ function paint(el, m, i) {
   } else {
     renderMd(mdEl, displayText, !live);
   }
+  // While live the clamp window follows the newest text so every chunk is
+  // visible the moment it lands; a clamped finished section shows its head.
+  if (mdEl.dataset.clamp === "on") mdEl.scrollTop = live ? mdEl.scrollHeight : 0;
   // Hard-fail block: once the turn is over, the structured error rides in
   // the body (with a Retry attached) next to the one-line foot summary.
   const errBlock = live ? "" : errorBlockHtml(k);
@@ -365,18 +381,28 @@ function renderThread(bottom = false) {
 thread.addEventListener("toggle", (e) => {
   const el = e.target.closest?.("article"); if (!el) return;
   const m = conv.messages[el.dataset.i];
-  // Auto open/fold also fires toggle; only a state the code did not ask for is the user's.
-  if (e.target.matches("details.rs")) {
-    if (m?._m && e.target.open !== m._m.rsWant) m._m.rsTouched = true;
-    return;
-  }
+  // details.rs is clamp-controlled (its open attribute never changes), so
+  // a toggle on it is not a user touch — summary/edge clicks own that.
+  if (e.target.matches("details.rs")) return;
   // Tool disclosures remember what the reader opened so repaints do not collapse them.
   if (!m) return;
   const box = m._m ??= {};
   if (e.target.matches("details.tc-group")) box.tcOpen = e.target.open;
   else if (e.target.matches("details.tc")) (box.tcRows ??= {})[e.target.dataset.tc] = e.target.open;
 }, true);
-function rsSet(rs, k, open) { if (rs.open !== open) { k.rsWant = open; rs.open = open; } }
+// The <details> element stays open — a clamped section shows its 4-line
+// preview (data-clamp + fade + edge), never display:none. State lives in
+// data-rs and the summary's aria-expanded; k.rsWant tracks what code
+// asked for so the toggle listener can tell a reader's touch from ours.
+function rsSet(rs, k, open) {
+  if (k) k.rsWant = open;
+  if (rs.open !== true) rs.open = true;
+  rs.dataset.rs = open ? "expanded" : "clamped";
+  const rb = rs.querySelector(".rb");
+  if (rb) rb.dataset.clamp = open ? "off" : "on";
+  const s = rs.querySelector("summary");
+  if (s) s.setAttribute("aria-expanded", String(open));
+}
 // Sentence-level cue classes for the reasoning trace. First match wins, so
 // corrections outrank conclusions ("but so…" is a doubt, not an answer).
 const RK = [
@@ -450,12 +476,38 @@ function rsStrip(mix) {
 // activation a native <button> would have provided for free.
 thread.addEventListener("keydown", (e) => {
   if (e.key !== "Enter" && e.key !== " ") return;
-  const t = e.target.closest?.(".tl-row-btn, .tl-call-btn, .tl-hunk, .tl-panel-btn, .tv-title, .tv-tab, .btn-expand-msg, .sr-summary");
+  const t = e.target.closest?.(".tl-row-btn, .tl-call-btn, .tl-hunk, .tl-panel-btn, .tv-title, .tv-tab, .btn-expand-msg, .sr-summary, .sec-edge");
   if (!t || t.getAttribute("role") !== "button") return;
   e.preventDefault();
   t.click();
 });
 thread.onclick = async (e) => {
+  // Bottom-edge handles expand the section above them and mark the
+  // expansion reader-owned (rsTouched / textView / resultExpanded /
+  // _tlUser), so automatic clamping and later sections never hide it.
+  const edge = e.target.closest?.(".sec-edge");
+  if (edge) {
+    const art = edge.closest("article");
+    const mm = art ? conv.messages[Number(art.dataset.i)] : null;
+    const rs = edge.closest("details.rs");
+    if (rs && mm) {
+      const open = rs.dataset.rs !== "expanded";
+      (mm._m ??= {}).rsTouched = true;
+      rsSet(rs, mm._m, open);
+      return;
+    }
+    if (edge.classList.contains("tv-tab")) return; // paintTextView's own listener owns the text view
+    if (edge.closest(".tl-call, .tl-entry, .tl-toolcalls, .tl-panel") && typeof tlHandleClick === "function") {
+      await tlHandleClick(art, mm, edge);
+      return;
+    }
+    const target = edge.previousElementSibling;
+    if (target && target.dataset && target.dataset.clamp != null) {
+      target.dataset.clamp = "off";
+      if (mm) (mm._m ??= {}).resultExpanded = true;
+    }
+    return;
+  }
   // Timeline controls (row/call toggles, hunk expand, panel copy) update
   // their node in place and never trigger a repaint.
   const tlTarget = e.target.closest?.(".tl-row-btn, .tl-call-btn, .tl-hunk, .tl-panel-copy, .tl-panel-btn");
@@ -502,10 +554,12 @@ thread.onclick = async (e) => {
 
 
 
-// Receiving-text view (user Dec 14 05:24 CST): while text streams, show
-// a 5-line expandable/contractable view. Title click collapses to the
-// compressed single line; the bottom-edge tab expands fully. On
-// completion it auto-collapses UNLESS the user expanded it.
+// Receiving-text view (user Dec 14 05:24 CST, revised Dec 19): while text
+// streams, a 4-line clamped view pinned to the live tail shows every chunk
+// as it arrives; at completion the clamp shows the head with a fade and the
+// bottom-edge handle. Manual expansion (title or edge) is reader-owned:
+// automatic clamping never touches it, and the next section being created
+// never hides it.
 function paintTextView(el, m, k, live, displayText) {
   const text = displayText ?? textOf(m.content);
   let wrap = el.querySelector(":scope > .text-view");
@@ -515,33 +569,41 @@ function paintTextView(el, m, k, live, displayText) {
   if (!wrap) {
     wrap = document.createElement("div");
     wrap.className = "text-view";
-    wrap.innerHTML = `<div role="button" tabindex="0" class="tv-title" aria-expanded="false"></div><div role="button" tabindex="0" class="tv-tab" aria-label="Expand text"></div>`;
+    wrap.innerHTML = `<div role="button" tabindex="0" class="tv-title" aria-expanded="false"></div><div role="button" tabindex="0" class="tv-tab sec-edge" aria-label="Expand text" title="Expand"></div>`;
     const titleBtn = wrap.querySelector(".tv-title");
     const tabBtn = wrap.querySelector(".tv-tab");
     mdEl.before(wrap);
-    mdEl.after(tabBtn); // bottom-edge tab under the text (leaves wrap)
+    mdEl.after(tabBtn); // bottom-edge handle under the text (leaves wrap)
     titleBtn.addEventListener("click", () => {
-      k.textView = k.textView === "collapsed" ? "expanded" : "collapsed";
+      k.textView = k.textView === "expanded" ? "collapsed" : "expanded";
       paint(el, m, conv.messages.indexOf(m));
     });
     tabBtn.addEventListener("click", () => {
-      k.textView = k.textView === "expanded" ? "auto" : "expanded";
+      // The edge expands; a second click clamps again — both states are
+      // manual, survive repaints, and later sections never hide them.
+      k.textView = k.textView === "expanded" ? "collapsed" : "expanded";
       paint(el, m, conv.messages.indexOf(m));
     });
   }
   wrap.hidden = false;
-  // auto: 5 lines while streaming, collapsed single line when complete.
+  // auto: 4-line live tail while streaming, 4-line head when complete.
+  // "expanded" and "collapsed" are reader-owned and never auto-changed.
   const state = k.textView ?? "auto";
   const mode = state === "expanded" ? "expanded"
-    : state === "collapsed" ? "collapsed"
-    : live ? "five" : "collapsed";
+    : state === "collapsed" ? "clamped"
+    : live ? "live" : "clamped";
   el.dataset.textView = mode;
+  mdEl.dataset.clamp = mode === "expanded" ? "off" : "on";
   const title = el.querySelector(":scope > .text-view .tv-title") ?? wrap.querySelector(".tv-title");
   const firstLine = text.trim().split("\n")[0].slice(0, 120);
   if (title) {
-    title.innerHTML = `${mode === "collapsed" ? "▸" : "▾"} ${esc(firstLine)}<span class="tv-count">(${text.length})</span>`;
-    title.setAttribute("aria-expanded", String(mode !== "collapsed"));
+    title.innerHTML = `${mode === "expanded" ? "▾" : "▸"} ${esc(firstLine)}<span class="tv-count">(${text.length})</span>`;
+    title.setAttribute("aria-expanded", String(mode === "expanded"));
   }
   const tab = el.querySelector(":scope > .tv-tab");
-  if (tab) tab.innerHTML = `<span class="tv-tab-word">${mode === "expanded" ? "collapse" : "expand"}</span><span class="tv-tab-arrow" aria-hidden="true">${mode === "expanded" ? "⌃" : "⌄"}</span>`;
+  if (tab) {
+    tab.textContent = "";
+    tab.setAttribute("aria-label", mode === "expanded" ? "Collapse text" : "Expand text");
+    tab.title = mode === "expanded" ? "Collapse" : "Expand";
+  }
 }

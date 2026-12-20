@@ -92,13 +92,16 @@ Deno.test("stream display: no warnings means no stdwarn; stderr section still pr
   assert(html.includes(">stdout<") && html.includes("plain output"), "plain result is stdout");
 });
 
-Deno.test("stream display: 6-line thinking CSS + live reasoning shown, never auto-scrolled", async () => {
+Deno.test("stream display: 4-line clamp + live reasoning shown as it arrives", async () => {
   const css = await Deno.readTextFile(new URL("../ui/cli.css", import.meta.url));
-  assert(css.includes("max-height: calc(6 * 1.55em"), "thinking view capped at 6 lines");
+  assert(css.includes("max-height: calc(6 * 1.55em"), "expanded thinking view scrolls in a 6-line window");
   assert(css.includes("tl-thinking-pre"), "thinking pre styled");
+  const shared = await Deno.readTextFile(new URL("../ui/dashboard.css", import.meta.url));
+  assert(shared.includes("max-height: calc(4 * 1.55em)"), "collapsed sections clamp to 4 lines + fade + edge");
   const render = await Deno.readTextFile(new URL("../ui/chat-render.js", import.meta.url));
-  assert(render.includes("rsSet(rs, k, live)"), "reasoning shown while live, collapses at end");
-  assert(!render.includes("rb.scrollTop = rb.scrollHeight"), "reasoning never auto-scrolls");
+  assert(render.includes("rsSet(rs, k, false)"), "reasoning clamps when the turn ends unless the reader touched it");
+  assert(render.includes("rb.scrollTop = rb.scrollHeight"), "clamped live reasoning follows the newest text (shown as it arrives)");
+  assert(render.includes("rb.scrollTop = keepRb"), "an expanded reasoning view keeps the reader's place");
   const live = await Deno.readTextFile(new URL("../ui/chat-render-timeline-live.js", import.meta.url));
-  assert(!live.includes("preEl.scrollTop = panel.preEl.scrollHeight") && !live.includes("preEl.scrollTop = node.thinkingPanel.preEl.scrollHeight"), "round thinking never auto-scrolls");
+  assert(!live.includes("preEl.scrollTop = panel.preEl.scrollHeight") && !live.includes("preEl.scrollTop = node.thinkingPanel.preEl.scrollHeight"), "round thinking never auto-scrolls its expanded panel");
 });

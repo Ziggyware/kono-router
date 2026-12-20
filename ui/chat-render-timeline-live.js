@@ -37,14 +37,14 @@ function tlSetPanelBody(panel, data) {
     div.className = "tl-rich" + (data.partial ? " tl-partial" : "");
     div.innerHTML = rich;
     panel._richHtml = rich;
-    if (cur) { div.hidden = cur.hidden; cur.replaceWith(div); } else panel.root.appendChild(div);
+    if (cur) { if (cur.dataset.clamp) div.dataset.clamp = cur.dataset.clamp; cur.replaceWith(div); } else panel.root.appendChild(div);
     panel.preEl = div;
     return;
   }
   panel._richHtml = null;
   if (cur?.classList?.contains("tl-rich")) {
     const pre = document.createElement("pre");
-    pre.hidden = cur.hidden;
+    if (cur.dataset.clamp) pre.dataset.clamp = cur.dataset.clamp;
     pre.textContent = data.text;
     cur.replaceWith(pre);
     panel.preEl = pre;
@@ -177,7 +177,9 @@ function tlApplyOpen(node, m, key, fallback) {
   if (want === isOpen) return;
   node.btn.setAttribute("aria-expanded", String(want));
   node.btn.setAttribute("data-state", want ? "open" : "closed");
-  node.body.hidden = !want;
+  // Automatic folding clamps the body to its 4-line preview — the data
+  // stays on screen with a fade and an expand edge, never display:none.
+  node.body.dataset.clamp = want ? "off" : "on";
 }
 /** The round's thinking panel heads the work body, above its calls:
  *  created/updated/removed in place as the round's reasoning arrives. */
@@ -261,7 +263,7 @@ function tlUpdateCopyButton(panel, _data) {
   panel.barEl?.querySelector(".tl-panel-copy")?.remove();
 }
 const TL_PANEL_ORDER = ["thinking", "detail", "command", "stdout", "error", "stdwarn"];
-function tlUpdatePanel(node, kind, data, ctx) {
+function tlUpdatePanel(node, kind, data, ctx, m = null) {
   let panel = node.panels?.[kind];
   if (!data) {
     // Nothing to show (e.g. legacy row, parameters never saved): no fake box.
@@ -269,7 +271,11 @@ function tlUpdatePanel(node, kind, data, ctx) {
     return;
   }
   if (!panel) {
-    const root = tlCreateNodeFromHtml(tlPanelHtml(kind, data, kind !== "detail"));
+    // A reader-opened panel stays open when it is (re)created.
+    const defOpen = kind !== "detail";
+    const rowKey = typeof node.key === "string" && node.key.startsWith("call:") ? node.key.slice(5) : "";
+    const open = m && rowKey ? tlIsOpen(m, `panel:${kind}:${rowKey}`, defOpen) : defOpen;
+    const root = tlCreateNodeFromHtml(tlPanelHtml(kind, data, open));
     if (!root) return;
     // Insert in canonical panel order relative to the panels present.
     const later = TL_PANEL_ORDER.slice(TL_PANEL_ORDER.indexOf(kind) + 1);
@@ -352,11 +358,11 @@ function tlUpdateCall(node, row, m, ctx, isFirst = false) {
   tlUpdateCallDiff(node, row, info, ctx);
   // Thinking lives at the round level (hoisted above the round's calls in
   // tlUpdateWorkThinking), not inside each call row.
-  tlUpdatePanel(node, "detail", tlDetailPanelData(row, ctx), ctx);
-  tlUpdatePanel(node, "command", tlCommandPanelData(row, ctx, streaming), ctx);
-  tlUpdatePanel(node, "stdout", tlStdoutPanelData(row, ctx), ctx);
-  tlUpdatePanel(node, "error", tlErrorPanelData(row), ctx);
-  tlUpdatePanel(node, "stdwarn", tlWarnPanelData(row), ctx);
+  tlUpdatePanel(node, "detail", tlDetailPanelData(row, ctx), ctx, m);
+  tlUpdatePanel(node, "command", tlCommandPanelData(row, ctx, streaming), ctx, m);
+  tlUpdatePanel(node, "stdout", tlStdoutPanelData(row, ctx), ctx, m);
+  tlUpdatePanel(node, "error", tlErrorPanelData(row), ctx, m);
+  tlUpdatePanel(node, "stdwarn", tlWarnPanelData(row), ctx, m);
   // Exact-ms meta line + honest legacy note, kept in sync in place.
   for (const [attr, text] of [["data-tl-meta", tlCallMetaText(row)], ["data-tl-missing", typeof toolMissingNote === "function" ? toolMissingNote(row) : ""]]) {
     let line = node.body.querySelector(`[${attr}]`);
@@ -462,7 +468,7 @@ function tlUpdateEntry(node, entry, m, ctx, isLast) {
   if (rows.length && !node.groupBody) {
     const groupKey = `toolcalls:${entry.round ?? "turn"}`;
     const groupOpen = tlIsOpen(m, groupKey, true);
-    const group = tlCreateNodeFromHtml(`<div class="tl-toolcalls"><div role="button" tabindex="0" class="tl-row-btn tl-toolcalls-btn kono-collapse-btn" data-tl-key="${esc(groupKey)}" data-state="${groupOpen ? "open" : "closed"}" aria-expanded="${groupOpen}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-lbl">tool calls</span><span class="tl-dur">${rows.length}</span></div><div class="tl-body tl-toolcalls-body kono-collapse-body"${groupOpen ? "" : " hidden"}></div></div>`);
+    const group = tlCreateNodeFromHtml(`<div class="tl-toolcalls"><div role="button" tabindex="0" class="tl-row-btn tl-toolcalls-btn kono-collapse-btn" data-tl-key="${esc(groupKey)}" data-state="${groupOpen ? "open" : "closed"}" aria-expanded="${groupOpen}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-lbl">tool calls</span><span class="tl-dur">${rows.length}</span></div><div class="tl-body tl-toolcalls-body kono-collapse-body" data-clamp="${groupOpen ? "off" : "on"}"></div><div class="sec-edge" role="button" tabindex="0" aria-label="Expand section" title="Expand"></div></div>`);
     if (group) {
       node.body.appendChild(group);
       node.groupBtn = group.querySelector(".tl-toolcalls-btn");
@@ -581,12 +587,41 @@ async function tlHandleClick(el, m, target) {
     if (diff) for (const seg of diff.querySelectorAll(`pre[data-tl-hunk="${id}"]`)) seg.hidden = !open;
     return;
   }
+  // A bottom-edge handle expands its section and marks it reader-owned —
+  // exactly like the header toggle, so nothing auto-hides it afterwards.
+  const edge = target.closest ? target.closest(".sec-edge") : null;
+  if (edge) {
+    const panel = edge.closest(".tl-panel");
+    if (panel) {
+      const panelToggle = panel.querySelector(".tl-panel-btn");
+      if (panelToggle) return tlHandleClick(el, m, panelToggle);
+      const pre = panel.querySelector("pre, .tl-rich");
+      if (pre) {
+        pre.dataset.clamp = "off";
+        const kind = panel.getAttribute("data-tl-panel") ?? "";
+        const rowBtn = panel.closest(".tl-call")?.querySelector(".tl-call-btn");
+        const rowKey = rowBtn?.getAttribute("data-tl-key") ?? "";
+        if (m && kind && rowKey.startsWith("call:")) tlSetOpen(m, `panel:${kind}:${rowKey.slice(5)}`, true);
+      }
+      return;
+    }
+    const wrap = edge.closest(".tl-call, .tl-entry, .tl-toolcalls");
+    const rowToggle = wrap ? wrap.querySelector(":scope > .tl-call-btn, :scope > .tl-row-btn") : null;
+    if (rowToggle) return tlHandleClick(el, m, rowToggle);
+    return;
+  }
   const panelBtn = target.closest ? target.closest(".tl-panel-btn") : null;
   if (panelBtn) {
     const open = panelBtn.getAttribute("aria-expanded") !== "true";
     panelBtn.setAttribute("aria-expanded", String(open));
-    const pre = panelBtn.closest(".tl-panel")?.querySelector("pre, .tl-rich");
-    if (pre) pre.hidden = !open;
+    panelBtn._tlUser = true;
+    const panel = panelBtn.closest(".tl-panel");
+    const pre = panel?.querySelector("pre, .tl-rich");
+    if (pre) pre.dataset.clamp = open ? "off" : "on";
+    const kind = panel?.getAttribute("data-tl-panel") ?? "";
+    const rowBtn = panelBtn.closest(".tl-call")?.querySelector(".tl-call-btn");
+    const rowKey = rowBtn?.getAttribute("data-tl-key") ?? "";
+    if (m && kind && rowKey.startsWith("call:")) tlSetOpen(m, `panel:${kind}:${rowKey.slice(5)}`, open);
     return;
   }
   const btn = target.closest ? target.closest(".tl-row-btn, .tl-call-btn") : null;
@@ -596,8 +631,8 @@ async function tlHandleClick(el, m, target) {
   btn.setAttribute("aria-expanded", String(open));
   btn.setAttribute("data-state", open ? "open" : "closed");
   btn._tlUser = true; // the reader owns this row; paint must not re-fold it
-  const body = btn.nextElementSibling;
-  if (body) body.hidden = !open;
+  const body = btn.parentElement?.querySelector(":scope > .tl-body") ?? btn.nextElementSibling;
+  if (body) body.dataset.clamp = open ? "off" : "on";
   if (key) tlSetOpen(m, key, open);
 }
 // ---- end transcript timeline ----

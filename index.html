@@ -132,6 +132,7 @@
         <button class="ws-pill" id="ws-pill" type="button" title="Open Workspace Studio" aria-label="Open Workspace Studio">
           <svg aria-hidden="true"><use href="#i-code"/></svg><span class="ws-pill-txt" id="ws-pill-txt">Workspace</span><span class="ws-pill-n" id="ws-pill-n" hidden></span>
         </button>
+        <button class="btn q" id="ctx-btn" type="button" title="Show the context this chat sends — every segment, color-coded by origin" aria-label="Show context breakdown" aria-expanded="false" aria-controls="ctx-panel"><svg aria-hidden="true"><use href="#i-eye"/></svg><span class="ctx-btn-t">context</span></button>
         <button class="btn q new-chat" id="cnew" title="Start a new chat with an empty workspace"><svg aria-hidden="true"><use href="#i-plus"/></svg><span>New chat</span></button>
       </div>
       <p id="send-hint" class="sr-only"></p>
@@ -1491,6 +1492,7 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
 <script src="/ui/cli-context.js"></script>
 <script src="/ui/cli-rails.js"></script>
 <script src="/ui/cli-meta.js"></script>
+<script src="/ui/chat-context.js"></script>
 <script src="/ui/cli-infobar.js"></script>
 <script src="/ui/command-palette.js"></script>
 <script src="/ui/command-palette-index.js"></script>

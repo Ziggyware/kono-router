@@ -93,9 +93,9 @@ h1, h2, h3 { letter-spacing:-.01em; line-height:1.25; }
 #thread .msg:hover button { opacity:1; }
 /* Text view restored (was in removed stylesheet) */
 .text-view { position:relative; }
-[data-text-view="five"] .md { max-height:calc(1.65em * 5); overflow:hidden; }
-[data-text-view="collapsed"] .md { display:none; }
-[data-text-view="expanded"] .md, .md { max-height:none; }
+/* Section clamp state lives on .md via [data-clamp] (shared block in
+   dashboard.css): 4 lines + fade + bottom edge, never display:none. */
+.md { max-height:none; }
 .msg .md { display:block; color:var(--text); }
 /* Tool rows compact, no giant boxes */
 #thread .tl-row, #thread .sr-row { display:flex; align-items:center; gap:8px; min-height:0; padding:4px 4px; }
@@ -190,9 +190,7 @@ body { background:var(--ui-bg) !important; color:var(--ui-text) !important; font
 #thread .msg.u, #thread .msg.a, #thread .msg.t { color:#e6edf3 !important; border-left:0 !important; }
 #thread .msg, #thread .msg:hover, #thread .msg button { opacity:1 !important; visibility:visible !important; }
 #cli-hyper { display:none !important; }
-[data-text-view="collapsed"] .md { display:none !important; }
-[data-text-view="five"] .md { max-height:calc(1.45em * 5) !important; overflow:hidden !important; }
-[data-text-view="expanded"] .md { max-height:none !important; display:block !important; }
+[data-text-view] .md { display:block !important; }
 .tv-title { display:block; width:100%; padding:2px 4px; border:0; background:none; color:#8b949e; font-size:11px; text-align:left; cursor:pointer; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .tv-tab { display:block; width:100%; padding:2px 4px; border:0; background:none; color:#8b949e; font-size:11px; text-align:left; cursor:pointer; }
 [data-text-view="expanded"] .tv-title { display:none; }
@@ -250,7 +248,8 @@ input, select, textarea, button { border:1px solid var(--line) !important; }
 #thread .msg, #thread .tl-row, #thread .sr-row { max-width:100%; overflow-wrap:anywhere; }
 .chip { margin-left:4px; }
 input, select, textarea { box-sizing:border-box; }
-[data-text-view] .md { height:120px; overflow:auto; }
+/* The text body's window is the shared [data-clamp] contract (4 lines +
+   fade + edge clamped, full when expanded) — no fixed-height recut. */
 #thread { overflow-anchor:none; }
 .msg { contain:layout; }
 
