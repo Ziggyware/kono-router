@@ -71,14 +71,16 @@ testUi("quiet status: no deadline/timer/tier wall in the activity line", async (
     "telemetry still available in detail/title");
 });
 
-testUi("panels collapsed by default; mode is a quiet row", async () => {
+testUi("panels clamped by default; mode is a quiet row", async () => {
   const timeline = await Deno.readTextFile(new URL("../ui/chat-render-timeline.js", import.meta.url));
-  assert(timeline.includes('class="tl-panel-btn" aria-expanded="false"'), "panel toggle collapsed");
-  assert(/<pre[^>]* hidden>/.test(timeline), "panel body hidden until tapped");
+  assert(timeline.includes("tlPanelHtml(kind, data, open = false)"), "panel toggle starts folded by default");
+  assert(timeline.includes('data-clamp="${open ? "off" : "on"}"'), "panel body clamps to its 4-line preview, never hidden");
+  assert(!timeline.includes('"" : " hidden"'), "no hidden fold left in the timeline");
+  assert(timeline.includes("sec-edge"), "clamped panels carry the expand edge");
   assert(timeline.includes("tl-mode-line"), "mode renders as quiet row");
   assert(timeline.includes("interimDup"), "thinking/interim duplication deduped");
   const render = await Deno.readTextFile(new URL("../ui/chat-render.js", import.meta.url));
-  assert(render.includes("rsSet(rs, k, false)"), "reasoning collapsed by default");
+  assert(render.includes("rsSet(rs, k, false)"), "reasoning clamps by default unless the reader touched it");
   assert(render.includes("foot-model"), "model lives in one-line footer");
   assert(!render.includes('meta.push(`<b title='), "tuple no longer duplicated in header");
 });

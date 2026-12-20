@@ -55,7 +55,7 @@ setInterval(() => {
     '<div class="cf-live"><span class="cf-orb" aria-hidden="true"></span>' +
     '<span class="cf-stage"></span><span class="cf-detail"></span></div>' +
     '<span class="cf-err" hidden></span>' +
-    '<div class="cf-ctx"><span class="cf-ctx-label"></span>' +
+    '<div class="cf-ctx" role="button" tabindex="0" title="Show the context this chat sends" aria-label="Show context breakdown"><span class="cf-ctx-label"></span>' +
     '<span class="cf-ctx-bar"><i></i></span><span class="cf-ctx-pct"></span></div>';
   composer.prepend(dock);
   const q = (s) => dock.querySelector(s);
@@ -144,6 +144,11 @@ setInterval(() => {
     setText(el.err, errs ? `${errs} error${errs === 1 ? "" : "s"}` : "");
     paintContext();
   }
+  // "context" above the chat opens the context view (segments + origins).
+  const ctxBtn = q(".cf-ctx");
+  const openCtx = (e) => { e?.preventDefault?.(); globalThis.KonoChatContext?.toggle?.(); };
+  ctxBtn?.addEventListener("click", openCtx);
+  ctxBtn?.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") openCtx(e); });
   paint();
   setInterval(() => { if (!document.hidden) paint(); }, 500);
 })();
@@ -155,10 +160,6 @@ document.addEventListener("dblclick", (e) => {
   const m = e.target.closest?.("#thread .msg");
   if (m) m.classList.toggle("pinned");
 });
-setInterval(() => document.querySelectorAll("body *").forEach((el) => {
-  if (el.children.length === 0 && /building/i.test(el.textContent || "") && el.textContent.length < 30)
-    el.closest("div,span,button")?.style.setProperty("display", "none", "important");
-}), 1000);
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Enter") return;
   const id = e.target.id || "";

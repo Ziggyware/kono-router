@@ -1,3 +1,36 @@
+## 2026-12-19 — Context view, and a chat that shows everything
+
+Two things from the user: a real look at what the chat sends, and a cleanup
+of how the chat view reveals its output.
+
+- **Context view on the "context" control**: the chat-topbar "context" button
+  (and the dock's context chip) open a panel that lists the request's content
+  as segments — system prompt, settings directive, each user/assistant/
+  thinking/tool part, attachments, and a grey note for the router-injected
+  policies and tool schemas — each row color-coded by origin (GitHub-style
+  hues, one legend), with a stacked proportional bar above the list and
+  estimated token counts. Segment previews clamp to 4 lines like every other
+  section and expand through the same bottom edge.
+- **All output displayed as it is available**: streamed text and tool results
+  show in full as they arrive; the DOM scrubber that hid short "building…"
+  output is gone, tool results are no longer display-truncated (storage caps
+  stay), and a clamped live section follows its own tail so the newest text
+  is always the visible line.
+- **No data hidden as received**: fold mechanics everywhere are the shared
+  clamp — 4 lines plus fade plus a small bottom edge — never `hidden` or a
+  fixed-height recut window. Collapsed sections still show their preview.
+- **Automatic collapsing only over untouched sections**: reasoning clamps at
+  turn end only when the reader has not expanded it (and an expanded
+  reasoning view keeps the reader's scroll place), user/tool-result
+  expansions are reader-owned and persist, and timeline rows/panels remember
+  what the reader opened (`_tlUser`, `tlOpen` `panel:` keys) so paint and
+  auto-fold never re-close them.
+- **The bottom edge**: every collapsible section — message text, tool
+  results, thinking, timeline call rows and detail/command/stdout/stderr/
+  warnings panels, work blocks, and context segments — carries the same
+  small edge handle that expands it further; edge-expanded sections stay
+  visible when the next section appears.
+
 ## 2026-12-19 — Files list, task/stream and source-completeness pass
 
 Eight fixes from the workspace UI review, from builder streaming feedback,

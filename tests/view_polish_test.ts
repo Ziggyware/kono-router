@@ -147,11 +147,11 @@ Deno.test("parameters/stdout/stderr: no bounding box touching text", async () =>
   assert(/data-tl-panel="stdout"\] pre,[\s\S]*?border:0 !important; background:transparent !important/.test(css), "pre border/bg removed");
 });
 
-Deno.test("expand word centered above arrow; count/time gap; thinking insets", async () => {
+Deno.test("expand edge under the text; count/time gap; thinking insets", async () => {
   const css = await read("ui/polish.css");
   const js = await read("ui/chat-render.js");
-  assert(js.includes('class="tv-tab-word">${mode === "expanded" ? "collapse" : "expand"}'), "expand word span first");
-  assert(js.indexOf("tv-tab-word") < js.indexOf("tv-tab-arrow", js.indexOf("tv-tab-word")), "word above arrow in DOM");
+  assert(js.includes('class="tv-tab sec-edge"'), "text view's bottom-edge handle is the shared sec-edge");
+  assert(js.includes('tab.setAttribute("aria-label", mode === "expanded" ? "Collapse text" : "Expand text")'), "edge labeled per state");
   assert(/#thread \.tv-tab,[\s\S]*?flex-direction:column; align-items:center/.test(css), "expand stacked centered");
   assert(/#thread \.msg \.message-time \{ margin-left:4px/.test(css), "count/time >=4px");
   assert(js.includes('class="tv-count"'), "char count span");
