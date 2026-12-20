@@ -1,3 +1,37 @@
+## 2026-12-19 — Save-flush fix, placeholder-code ban, fold controls, task names
+
+Four fixes: the conversation-save net error, the no-placeholder-code rule,
+the source-code brace fold controls, and the task list's name/description
+display.
+
+- **`/v1/conversations/current: net error (PUT) Failed to fetch` fixed**:
+  keepalive saves never send a body over the browser's 64 KB keepalive cap
+  (which rejected the PUT on every page hide and saved nothing — the local
+  copy and the queued retry cover it); a hidden-but-alive page flushes over
+  a normal retryable fetch instead; and net-watch no longer reports keepalive
+  teardown drops or the app-handled save queue (retried/backed off, with the
+  data-risk toast intact).
+- **No placeholder code in output files**: the codegen "placeholder-stubs"
+  fix refuses placeholder comments instead of rewriting them into
+  not-implemented throws; the IDE test generator writes real
+  characterization tests (locked observed results) or refuses; the test
+  matrix generates real per-case assertions (throw-contract, idempotence,
+  locked results) or refuses; "implement" generates real super-forwarding
+  bodies and refuses interface stubs; "surround" prompts for the real
+  condition/iterable/name and its catch wraps and rethrows. The fs_write
+  completeness guard now also refuses placeholder throws anywhere in a
+  file, so workspace projects cannot keep stub code in place.
+- **Brace fold controls fixed** (location, size, display): the expand/
+  collapse buttons for { } blocks get their own column left of the line
+  numbers (no longer covering them), anchor to the mirrored line rows (so
+  they land on the right line even in soft-wrap mode), fill the editor's
+  line box as the click target, and show clear chevrons with hover and
+  folded-state styling.
+- **Task list names**: every task name renders on exactly one line with
+  ellipsis overflow (all themes); clicking the name/ellipsis opens the full
+  text of the description (title + notes) in a rectangle under the task row,
+  and an opened description survives repainted rows.
+
 ## 2026-12-19 — Context view, and a chat that shows everything
 
 Two things from the user: a real look at what the chat sends, and a cleanup

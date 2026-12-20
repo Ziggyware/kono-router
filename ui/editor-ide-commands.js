@@ -28,10 +28,12 @@ const insertGen = (fn, fallback) => {
   try { insertText(fn(sel || fallback)); } catch (err) { globalThis.toast?.(String(err?.message ?? err), true); }
 };
 const fixItem = (label, id) => [label, true, () => {
-  const r = cg.cgFix(sel || v, id);
-  if (!r.changed) { globalThis.toast?.("no change: " + label); return; }
-  if (sel) replaceAll(v.slice(0, s) + r.text + v.slice(e), s);
-  else applyResult(r);
+  try {
+    const r = cg.cgFix(sel || v, id);
+    if (!r.changed) { globalThis.toast?.("no change: " + label); return; }
+    if (sel) replaceAll(v.slice(0, s) + r.text + v.slice(e), s);
+    else applyResult(r);
+  } catch (err) { globalThis.toast?.(String(err?.message ?? err), true); }
 }];
 const ide2Items = !ide2 ? [] : [
   ["IDE: Browse standard libraries", true, () => globalThis.openStdlibBrowser?.(sel.trim(), (name) => insertText(name))],
@@ -64,7 +66,7 @@ const ide2Items = !ide2 ? [] : [
   ["IDE: Convert epoch/ISO date", !!sel, () => transformSel((t) => ide2.ide2EpochConvert(t))],
   ["IDE: Expand Emmet abbreviation", !!sel, () => transformSel((t) => ide2.ide2Emmet(t.trim()))],
   ["IDE: Generate JSDoc for function", true, () => applyResult(ide2.ide2Jsdoc(v, s))],
-  ["IDE: Generate test stub for function", true, () => { const t = ide2.ide2TestStub(v, s); if (t) insertText(t); else globalThis.toast?.("no function at caret"); }],
+  ["IDE: Generate test stub for function", true, () => { const t = ide2.ide2TestStub(v, s); if (t) insertText(t); else globalThis.toast?.("no derivable test at the caret (no function, or its result cannot be locked here) — write the test or ask the agent"); }],
   ["IDE: Sort object keys", !!sel, () => transformSel((t) => ide2.ide2SortObjectKeys(t))],
 ];
 const fixItems = !cg ? [] : [
@@ -107,7 +109,7 @@ const complexItems = !cx ? [] : [
   ["Complex app: service layer", true, () => insertGen((t) => cx.cgService(t), "Item")],
   ["Complex app: error taxonomy", true, () => insertGen(() => cx.cgErrors(), "")],
   ["Complex app: config schema", true, () => insertGen((t) => cx.cgConfigSchema(t), "PORT number\nDATABASE_URL string\nDEBUG boolean")],
-  ["Complex app: test matrix", true, () => insertGen((t) => cx.cgTestMatrix(t), "createItem\ngetItem")],
+  ["Complex app: test matrix", true, () => insertGen((t) => cx.cgTestMatrix(t, v), "createItem\ngetItem")],
   ["Complex app: dependency graph (bundle)", true, () => report("Dependencies", cx.cgDependencyGraph(sel || v).trim().split("\n"))],
   ["Complex app: circular imports (bundle)", true, () => report("Import cycles", cx.cgCircularImports(sel || v).trim().split("\n"))],
   ["Complex app: bundle manifest", true, () => report("Bundle manifest", cx.cgBundleManifest(sel || v).trim().split("\n"))],

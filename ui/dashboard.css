@@ -597,11 +597,11 @@ body.split-armed iframe { pointer-events: none; }
 .wi-ed { flex: 1; min-height: 120px; width: 100%; resize: none; border: 0; background: var(--bg-2); color: var(--fg); padding: 4px 4px; outline: none; font: 400 12px/1.55 var(--mono) !important; tab-size: 2; white-space: pre; font-variant-ligatures: none; }
 .wi-hl-wrap { position: relative; flex: 1; min-height: 120px; display: flex; }
 /* The numbers are decorative: the textarea remains the only accessible editor. */
-.wi-hl-wrap { --wi-gutter-width: 24px; --wi-code-padding: 4px; overflow: hidden; }
-.wi-gutter-bg { position: absolute; inset: 0 auto 0 0; width: var(--wi-gutter-width); background: var(--bg-2); }
-.wi-hl-wrap .wi-ed { margin-left: var(--wi-gutter-width); width: 0; min-width: 0; }
-.wi-hl-wrap .wi-hl { left: var(--wi-gutter-width); }
-.wi-line-mirror { border: 0; border-radius: 0; position: absolute; top: 0; left: var(--wi-gutter-width); margin: 0; padding: 4px 4px; box-sizing: border-box; overflow: visible; pointer-events: none; z-index: 2; color: transparent; background: transparent; font: 400 12px/1.55 var(--mono); font-variant-ligatures: none; tab-size: 2; white-space: pre; }
+.wi-hl-wrap { --wi-gutter-width: 24px; --wi-fold-width: 18px; --wi-code-padding: 4px; overflow: hidden; }
+.wi-gutter-bg { position: absolute; inset: 0 auto 0 0; width: calc(var(--wi-gutter-width) + var(--wi-fold-width)); background: var(--bg-2); }
+.wi-hl-wrap .wi-ed { margin-left: calc(var(--wi-gutter-width) + var(--wi-fold-width)); width: 0; min-width: 0; }
+.wi-hl-wrap .wi-hl { left: calc(var(--wi-gutter-width) + var(--wi-fold-width)); }
+.wi-line-mirror { border: 0; border-radius: 0; position: absolute; top: 0; left: calc(var(--wi-gutter-width) + var(--wi-fold-width)); margin: 0; padding: 4px 4px; box-sizing: border-box; overflow: visible; pointer-events: none; z-index: 2; color: transparent; background: transparent; font: 400 12px/1.55 var(--mono); font-variant-ligatures: none; tab-size: 2; white-space: pre; }
 .wi-line-row { display: block; position: relative; min-height: 1lh; }
 .wi-line-row::before { content: attr(data-line); position: absolute; right: calc(100% + var(--wi-code-padding)); width: var(--wi-gutter-width); box-sizing: border-box; padding-right: 4px; text-align: right; white-space: nowrap; color: var(--mid); }
 
@@ -1839,7 +1839,12 @@ select.tool-form-in { background: var(--bg-3); color: var(--fg); }
    options are read-only labels, never buttons. Only repo CSS variables. */
 .tl-task-list { display: grid; gap: 4px; min-width: 0; }
 .tl-task { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; padding: 4px 4px; border: 1px solid var(--line); border-radius: 0; background: var(--bg-3); color: var(--mid); font: 400 11.5px/1.5 var(--sans); }
-.tl-task .tl-lbl { color: var(--fg); white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; word-break: break-word; }
+.tl-task .tl-lbl { color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; word-break: normal; flex: 1 1 auto; min-width: 0; }
+/* The name is a one-line button: clicking it (or its ellipsis) opens the
+   full description rectangle under the row. */
+.tl-task .tl-task-name { cursor: pointer; user-select: none; -webkit-user-select: none; }
+.tl-task .tl-task-name:hover { text-decoration: underline dotted; }
+.tl-task-desc { flex: 1 1 100%; width: 100%; box-sizing: border-box; border: 1px solid var(--line); background: var(--bg-2); color: var(--fg); padding: 6px 8px; margin-top: 2px; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; font: 400 11.5px/1.55 var(--sans); }
 .tl-task-status { flex: none; color: var(--dim); font: 600 10px/1.4 var(--mono); text-transform: uppercase; letter-spacing: .06em; }
 .tl-task.tl-running { background: var(--acc-soft); border-left: 1px solid var(--acc); }
 .tl-task.tl-running::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 0; background: var(--acc); animation: blink 1.1s steps(2) infinite; }
@@ -1940,9 +1945,13 @@ select.tool-form-in { background: var(--bg-3); color: var(--fg); }
   background: none; border: 0; border-left: 2px solid var(--line-2);
 }
 
-.wi-fold-gutter{position:absolute;left:0;top:0;bottom:0;width:14px;pointer-events:none;z-index:3}
-.wi-fold-btn{position:absolute;left:0;width:14px;height:18px;padding:0;border:0;background:transparent;color:var(--muted,#8b949e);font-size:10px;line-height:18px;cursor:pointer;pointer-events:auto}
-.wi-fold-btn:hover{color:var(--text,#e6edf3)}
+/* Brace-fold controls: their own column left of the line numbers
+   (--wi-fold-width), one button per foldable brace region, sized to the
+   editor's line box and anchored to the mirrored row for the line. */
+.wi-fold-gutter{position:absolute;left:0;top:0;bottom:0;width:var(--wi-fold-width,18px);pointer-events:none;z-index:3}
+.wi-fold-btn{position:absolute;left:2px;width:calc(var(--wi-fold-width,18px) - 4px);padding:0;border:0;background:transparent;color:var(--muted,#8b949e);font-size:11px;line-height:1;cursor:pointer;pointer-events:auto;display:flex;align-items:center;justify-content:center;border-radius:3px}
+.wi-fold-btn:hover{color:var(--text,#e6edf3);background:color-mix(in oklab, var(--line,#30363d) 55%, transparent)}
+.wi-fold-btn[aria-expanded="false"]{color:var(--acc,#58a6ff)}
 
 /* VS pending-change gutter markers: green added, red deleted, split modified */
 .wi-line-row { position: relative; }

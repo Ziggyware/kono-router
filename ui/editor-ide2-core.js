@@ -323,12 +323,49 @@ function ide2Jsdoc(src, caret) {
   const at = i2Lines(src).slice(0, fn.line).join("\n").length + (fn.line ? 1 : 0);
   return { text: src.slice(0, at) + rows.join("\n") + "\n" + src.slice(at), selStart: at, selEnd: at };
 }
+// Fixture argument for a generated test, derived from the parameter name.
+function ide2FixtureArg(name) {
+  const n = name.toLowerCase();
+  if (/(?:^|[_$])(?:n|num|number|x|y|z|i|j|k|count|len|length|size|idx|index|age|qty|price|total|sum|value|val|b)$/.test(n)) return "1";
+  if (/(?:^|[_$])(?:s|str|text|name|title|label|msg|message|path|url|key|desc|sep|prefix|suffix)$/.test(n)) return '"x"';
+  if (/(?:^|[_$])(?:arr|list|items|entries|rows|args|values|xs)$/.test(n)) return "[]";
+  if (/(?:^|[_$])(?:obj|options|opts|config|props|data|meta|ctx|context|map|dict)$/.test(n)) return "{}";
+  if (/(?:^|[_$])(?:fn|func|callback|cb|handler|predicate|filter)$/.test(n)) return "() => {}";
+  return "1";
+}
+// A generated test is real code or nothing: it calls the function with
+// fixture arguments and locks the observed result as the expectation
+// (characterization test). When the call cannot be run here — async,
+// module-only source, throws on every fixture set — nothing is written;
+// placeholder tests ("TODO assert …") are never produced.
 function ide2TestStub(src, caret) {
   const fn = ide2FunctionAt(src, caret);
-  if (!fn) return null;
-  const args = fn.params.map(() => "undefined").join(", ");
-  const call = fn.async ? `await ${fn.name}(${args})` : `${fn.name}(${args})`;
-  return `\nDeno.test("${fn.name}: TODO behavior", ${fn.async ? "async " : ""}() => {\n  const result = ${call};\n  if (result === undefined) throw new Error("TODO assert ${fn.name} result");\n});\n`;
+  if (!fn || fn.async) return null;
+  const argSets = [
+    fn.params.map(ide2FixtureArg),
+    fn.params.map(() => "undefined"),
+    fn.params.map(() => '""'),
+    fn.params.map(() => "[]"),
+    fn.params.map(() => "{}"),
+  ];
+  let lit = null, callArgs = null;
+  for (const args of argSets) {
+    let result, ran = false;
+    try {
+      const src2 = `${src}\n; return (${fn.name}(${args.join(", ")}));`;
+      result = new Function(src2)();
+      ran = true;
+    } catch { /* try the next fixture set */ }
+    if (!ran || result === undefined) continue;
+    let json;
+    try { json = JSON.stringify(result); } catch { continue; }
+    if (typeof json !== "string") continue;
+    if (typeof result === "number" && !Number.isFinite(result)) continue;
+    lit = json; callArgs = args; break;
+  }
+  if (lit === null) return null;
+  const argsText = callArgs.join(", ");
+  return `\nDeno.test("${fn.name}: ${fn.name}(${argsText}) characterization", () => {\n  const result = ${fn.name}(${argsText});\n  const seen = JSON.stringify(result);\n  if (seen !== ${JSON.stringify(lit)}) throw new Error("${fn.name}(" + ${JSON.stringify(argsText)} + ") returned " + seen + ", expected " + ${JSON.stringify(lit)});\n});\n`;
 }
 function ide2SortObjectKeys(text) {
   const t = text.trim();

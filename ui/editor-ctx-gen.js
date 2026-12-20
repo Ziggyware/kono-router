@@ -133,34 +133,48 @@ function ctxPlanImplement(files, path, caret, mode) {
       for (const m of methods) {
         if (m.name === "constructor") continue;
         const exists = info.methods.some((x) => x.name === m.name);
-        if (mode === "implement" && !exists) wanted.push({ ...m, base });
-        if (mode === "override" && baseInfo && !exists) wanted.push({ ...m, base });
+        if (mode === "implement" && !exists) wanted.push({ ...m, base, viaClass: !!baseInfo });
+        if (mode === "override" && baseInfo && !exists) wanted.push({ ...m, base, viaClass: true });
       }
     }
   }
   if (!wanted.length) throw new Error(mode === "implement" ? "Nothing missing to implement." : "No base methods left to override.");
-  const stub = wanted.map((m) => `  ${m.name}(${m.params}) {\n    ${mode === "override" ? `return super.${m.name}(${m.params.split(",").map((p) => p.trim().split(/[:=]/)[0]).filter(Boolean).join(", ")});` : `throw new Error("${className}.${m.name} not implemented");`}\n  }`).join("\n") + "\n";
+  // Only forwarding bodies are real code: a base-class member has an
+  // implementation to call. Interface members have nothing to forward to —
+  // their behavior must be written (by the author or the agent), and stub
+  // bodies ("not implemented" throws) are never written to files.
+  const ifaceOnly = wanted.filter((m) => !m.viaClass);
+  if (ifaceOnly.length) {
+    throw new Error(`${className}: implementing ${ifaceOnly.map((m) => m.name).join(", ")} needs real behavior — no stub code is written to files. Ask the agent in chat to implement ${ifaceOnly.length === 1 ? "it" : "them"}, or write ${ifaceOnly.length === 1 ? "it" : "them"} by hand.`);
+  }
+  const stub = wanted.map((m) => `  ${m.name}(${m.params}) {\n    return super.${m.name}(${m.params.split(",").map((p) => p.trim().split(/[:=]/)[0]).filter(Boolean).join(", ")});\n  }`).join("\n") + "\n";
   const after = src.slice(0, info.span.close) + stub + src.slice(info.span.close);
   return ctxPlan(`${mode === "implement" ? "Implement" : "Override"} ${wanted.length} member(s) in ${className}`,
-    "Stubs generated from base/interface signatures found in the workspace.", [{ path, before: src, after }]);
+    "Forwarding bodies generated from the base class implementations found in the workspace.", [{ path, before: src, after }]);
 }
-function ctxPlanSurround(files, path, selStart, selEnd, wrapper) {
+function ctxPlanSurround(files, path, selStart, selEnd, wrapper, expr) {
   const src = files.get(path);
   const body = src.slice(selStart, selEnd);
   if (!body.trim()) throw new Error("Select code to surround first.");
   const indent = ctxIndentOf(src, selStart);
   const inner = body.split("\n").map((l) => (l.trim() ? "  " + l : l)).join("\n");
+  // Every inserted line is real code: conditions/iterables/names come from
+  // the reader (the menu prompts for them), the catch body wraps and
+  // rethrows, and no placeholder identifiers or comment bodies are written.
+  const need = { if: "condition", while: "condition", for: "iterable" };
+  if (need[wrapper] && !(expr ?? "").trim()) throw new Error(`Surround with ${wrapper} needs the ${need[wrapper]} to use.`);
+  const ex = (expr ?? "").trim();
   const templates = {
-    if: `if (condition) {\n${inner}\n${indent}}`,
-    try: `try {\n${inner}\n${indent}} catch (err) {\n${indent}  // handle\n${indent}}`,
-    for: `for (let i = 0; i < items.length; i++) {\n${inner}\n${indent}}`,
-    while: `while (condition) {\n${inner}\n${indent}}`,
-    function: `function extracted() {\n${inner}\n${indent}}`,
+    if: `if (${ex}) {\n${inner}\n${indent}}`,
+    try: `try {\n${inner}\n${indent}} catch (err) {\n${indent}  throw new Error("surrounded code failed", { cause: err });\n${indent}}`,
+    for: `for (const item of ${ex}) {\n${inner}\n${indent}}`,
+    while: `while (${ex}) {\n${inner}\n${indent}}`,
+    function: `function ${ex || "wrapped"}() {\n${inner}\n${indent}}`,
   };
   const text = templates[wrapper];
   if (!text) throw new Error(`Unknown wrapper ${wrapper}.`);
   const after = src.slice(0, selStart) + text + src.slice(selEnd);
-  return ctxPlan(`Surround with ${wrapper}`, "Placeholder condition/items left for you to fill in.", [{ path, before: src, after }]);
+  return ctxPlan(`Surround with ${wrapper}`, `${need[wrapper] ? "Condition/iterable" : wrapper === "function" ? "Function name" : "Catch body"} provided at insert; the catch wraps and rethrows with context.`, [{ path, before: src, after }]);
 }
 // ---- menu model (pure; DOM layer renders it) ------------------------------
 function ctxMenuModel(ctx) {

@@ -76,6 +76,7 @@ html[data-ui-theme] :is(#thread,#task-pin):is(#thread,#task-pin):is(#thread,#tas
 html[data-ui-theme] :is(#thread,#task-pin):is(#thread,#task-pin):is(#thread,#task-pin) .tl-task[data-task-parent]:not([data-task-kind="feature"]) { margin-left: 10px !important; }
 html[data-ui-theme] #task-pin#task-pin#task-pin .tb-fbody .tl-task[data-task-parent] { margin-left: 0 !important; }
 html[data-ui-theme] :is(#thread,#task-pin):is(#thread,#task-pin):is(#thread,#task-pin) .tl-task .tl-task-evidence { max-height: 7.5em !important; overflow-y: auto !important; }
+html[data-ui-theme] :is(#thread,#task-pin):is(#thread,#task-pin):is(#thread,#task-pin) .tl-task .tl-task-desc { grid-column: 1 / -1 !important; }
 html[data-ui-theme] #thread#thread#thread .tl-tasks-entry .tl-task-list { max-height: min(48vh, 420px) !important; overflow-y: auto !important; overscroll-behavior: contain !important; }
 
 /* ---- inline forms (create / edit) ---- */

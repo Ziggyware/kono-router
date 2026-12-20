@@ -50,6 +50,7 @@ Deno.test("completeness: stub bodies are refused and named", async () => {
     ["d.ts", "export function solve() {\n  ...\n}\n"],
     ["e.py", "def solve(x):\n    pass\n"],
     ["f.py", "def solve(x):\n    ...\n"],
+    ["g.js", "Deno.test(\"solve: TODO behavior\", () => {\n  const result = solve();\n  if (result === undefined) throw new Error(\"TODO assert solve result\");\n});\n"],
   ];
   for (const [path, content] of cases) {
     const err = await refuse("fs_write", { path, content }, n);

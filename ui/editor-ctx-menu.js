@@ -313,8 +313,18 @@ function editorCtxAttach(ed, path) {
         }
         default: {
           if (id.startsWith("surround-")) {
+            const kind = id.slice(9);
+            // The wrapper always gets real code: ask for the condition,
+            // iterable or function name up front instead of writing
+            // placeholder identifiers ("condition", "items") into the file.
+            const ask = { if: ["Condition for the if:", "value != null"], while: ["Loop condition for the while:", "i < 10"], for: ["Iterable for the loop:", "items"], function: ["Function name:", "wrapped"] }[kind];
+            let expr = "";
+            if (ask) {
+              expr = window.prompt(ask[0], ask[1]) ?? "";
+              if (!expr.trim()) return;
+            }
             const files = await filesWithBuffer();
-            planOrToast(() => core.ctxPlanSurround(files, path, selS, selE, id.slice(9)));
+            planOrToast(() => core.ctxPlanSurround(files, path, selS, selE, kind, expr.trim()));
             return;
           }
           if (id.startsWith("ai-")) return aiAction(id, sym);

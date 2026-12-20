@@ -165,11 +165,76 @@ function cgConfigSchema(spec) {
     : v.type === "boolean" ? "" : `  if (!config.${v.name}) problems.push("${v.name} is required");`).filter(Boolean).join("\n");
   return `export function loadConfig(env = process.env) {\n  const config = {\n${rows}\n  };\n  const problems = [];\n${checks}\n  if (problems.length) throw new Error("bad config: " + problems.join("; "));\n  return Object.freeze(config);\n}\n`;
 }
-function cgTestMatrix(spec) {
+// A generated test is real code or nothing. Each matrix case gets a real
+// assertion derived from its name: "happy path"/"empty input"/"boundary
+// value" lock the observed result for that fixture class (characterization),
+// "invalid input throws" asserts the call actually throws on junk, and
+// "idempotent repeat" asserts two calls agree. When the target function
+// cannot be run here, the matrix refuses instead of writing placeholder
+// tests ("TODO write … test").
+const CG_MX = {
+  s: /(?:^|[_$])(?:s|str|text|name|title|label|msg|path|url|key|desc|sep)$/,
+  a: /(?:^|[_$])(?:arr|list|items|entries|rows|args|values|xs)$/,
+  o: /(?:^|[_$])(?:obj|options|opts|config|props|data|meta|ctx|context|map|dict)$/,
+  f: /(?:^|[_$])(?:fn|func|callback|cb|handler|predicate|filter)$/,
+};
+function cgMxArg(p, kind) {
+  const pl = p.toLowerCase();
+  const s = CG_MX.s.test(pl), a = CG_MX.a.test(pl), o = CG_MX.o.test(pl), f = CG_MX.f.test(pl);
+  if (kind === "invalid") return "undefined";
+  if (kind === "empty") return s ? '""' : a ? "[]" : o ? "{}" : "0";
+  if (kind === "boundary") return s ? '"\\uFFFF"' : a ? "[...Array(1000).keys()]" : "Number.MAX_SAFE_INTEGER";
+  return s ? '"x"' : a ? "[1]" : o ? "{}" : f ? "() => {}" : "1";
+}
+function cgTestMatrixRun(name, src) {
+  const def = new RegExp(`(?:function\\s+${name}\\s*\\(([^)]*)\\)|(?:const|let|var)\\s+${name}\\s*=\\s*(?:async\\s*)?\\(([^)]*)\\)\\s*=>)`).exec(src);
+  if (!def) return null;
+  if (/\basync\s+function\s+${name}\b|=\s*async\s*\(/.test(def[0])) return null;
+  const params = (def[1] ?? def[2] ?? "").split(",").map((p) => p.trim().split(/[:=]/)[0]).filter(Boolean);
+  const run = (argLits) => {
+    try { return { ok: true, value: new Function(`${src}\n; return (${name}(${argLits.join(", ")}));`)() }; }
+    catch (e) { return { ok: false, error: e }; }
+  };
+  return { params, run };
+}
+function cgTestMatrix(spec, src = "") {
   const names = cgSpecLines(spec).map(cgCamel).filter(Boolean);
   const rows = [];
-  for (const n of names) for (const c of ["happy path", "empty input", "invalid input throws", "boundary value", "idempotent repeat"])
-    rows.push(`Deno.test("${n}: ${c}", () => { throw new Error("TODO write ${n} ${c} test"); });`);
+  for (const n of names) {
+    const target = cgTestMatrixRun(n, src);
+    if (!target) throw new Error(`test matrix: cannot derive real tests for ${n} from this file — write them (or ask the agent) instead. Placeholder tests are never written.`);
+
+    const argsFor = (kind) => target.params.map((p) => cgMxArg(p, kind));
+    const invalidThrows = !target.run(argsFor("invalid")).ok;
+    for (const c of ["happy path", "empty input", "invalid input throws", "boundary value", "idempotent repeat"]) {
+      if (c === "invalid input throws") {
+        // Only meaningful when the function really rejects junk input;
+        // otherwise the case is dropped rather than asserting fiction.
+        if (!invalidThrows) continue;
+        const args = argsFor("invalid");
+        rows.push(`Deno.test("${n}: ${c}", () => {\n  let threw = false;\n  try { ${n}(${args.join(", ")}); } catch { threw = true; }\n  if (!threw) throw new Error("${n} must throw on invalid input");\n});`);
+        continue;
+      }
+      const kind = c === "empty input" ? "empty" : c === "boundary value" ? "boundary" : "happy";
+      const args = argsFor(kind);
+      const out = target.run(args);
+      if (!out.ok) throw new Error(`test matrix: ${n}(${args.join(", ")}) threw — write the ${n} tests by hand; a generated assertion here would be fiction.`);
+      if (out.value === undefined) {
+        // Void function: a smoke test that the call completes is the honest
+        // observable — no fabricated expectations.
+        rows.push(`Deno.test("${n}: ${c}", () => {\n  ${n}(${args.join(", ")});\n});`);
+        continue;
+      }
+      let lit;
+      try { lit = JSON.stringify(out.value); } catch { lit = undefined; }
+      if (typeof lit !== "string" || (typeof out.value === "number" && !Number.isFinite(out.value))) throw new Error(`test matrix: ${n} returned a value that cannot be locked as an expectation — write the ${n} tests by hand.`);
+      if (c === "idempotent repeat") {
+        rows.push(`Deno.test("${n}: ${c}", () => {\n  const a = ${n}(${args.join(", ")});\n  const b = ${n}(${args.join(", ")});\n  if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error("${n} repeat calls disagree");\n});`);
+        continue;
+      }
+      rows.push(`Deno.test("${n}: ${c}", () => {\n  const result = ${n}(${args.join(", ")});\n  const seen = JSON.stringify(result);\n  if (seen !== ${JSON.stringify(lit)}) throw new Error("${n}(${args.join(", ")}) returned " + seen + ", expected " + ${JSON.stringify(lit)});\n});`);
+    }
+  }
   return rows.join("\n") + "\n";
 }
 function cgBundleFiles(bundle) {

@@ -83,7 +83,10 @@ function editorFoldAttach(ed, path) {
     if (keepCaretLine) ed.focus({ preventScroll: true });
   }
   function paintGutter() {
-    const lh = parseFloat(getComputedStyle(ed).lineHeight) || 18;
+    const cs = getComputedStyle(ed);
+    let lh = parseFloat(cs.lineHeight);
+    if (!Number.isFinite(lh) || lh <= 0) lh = (parseFloat(cs.fontSize) || 12) * 1.55;
+    const padTop = (parseFloat(cs.paddingTop) || 0) + (ed.clientTop || 0);
     const regions = editorFoldRegions(state.full || ed.value);
     // Map full-text start lines to view lines.
     const viewLine = (fullLine) => {
@@ -91,16 +94,33 @@ function editorFoldAttach(ed, path) {
       for (const h of state.hidden) if (fullLine > h.start) v -= (h.end - h.start - 1);
       return v;
     };
+    // Prefer the mirrored line rows for placement: each .wi-line-row sits at
+    // its true visual offset (wrapped lines included), so the button lands on
+    // the region's first line even in soft-wrap mode. The line-height math is
+    // the fallback when the mirror has not been painted yet.
+    const mirror = wrap.querySelector(".wi-line-mirror");
+    const totalLines = (state.full || ed.value).split("\n").length;
+    const rowsLive = !!mirror && mirror.children.length === totalLines;
+    const rowTop = (fullLine) => {
+      if (rowsLive) {
+        const row = mirror.querySelector(`.wi-line-row[data-line="${fullLine}"]`);
+        if (row) return row.offsetTop;
+      }
+      return padTop + (viewLine(fullLine) - 1) * lh;
+    };
     gutter.innerHTML = "";
     for (const r of regions) {
       if (state.hidden.some((h) => r.start > h.start && r.start <= h.end)) continue;
+      const folded = state.folds.has(r.start);
       const b = document.createElement("button");
       b.type = "button";
       b.className = "wi-fold-btn";
-      b.textContent = state.folds.has(r.start) ? "▸" : "▾";
-      b.title = state.folds.has(r.start) ? `Expand lines ${r.start}–${r.end}` : `Collapse lines ${r.start}–${r.end}`;
+      b.textContent = folded ? "▸" : "▾";
+      b.title = folded ? `Expand lines ${r.start}–${r.end}` : `Collapse lines ${r.start}–${r.end}`;
       b.setAttribute("aria-label", b.title);
-      b.style.top = `${(viewLine(r.start) - 1) * lh - ed.scrollTop + 4}px`;
+      b.setAttribute("aria-expanded", folded ? "false" : "true");
+      b.style.top = `${rowTop(r.start) - ed.scrollTop}px`;
+      b.style.height = `${lh}px`;
       b.addEventListener("mousedown", (e) => { e.preventDefault(); toggle(r.start, r.end); });
       gutter.appendChild(b);
     }
@@ -131,7 +151,7 @@ function editorFoldAttach(ed, path) {
   };
   const onScroll = () => paintGutter();
   const onInput = () => {
-    if (!state.hidden.length) { state.full = ed.value; paintGutter(); return; }
+    if (!state.hidden.length) { state.full = ed.value; paintGutter(); queueMicrotask(paintGutter); return; }
     const r = editorFoldExpand(ed.value, state.hidden);
     if (!r.intact) { // placeholder edited: expand all, keep the edit
       state.folds.clear();
@@ -140,6 +160,9 @@ function editorFoldAttach(ed, path) {
       ed.value = r.text;
     } else state.full = r.text;
     paintGutter();
+    // The line-number mirror rebuilds after this listener runs; repaint once
+    // more so button positions follow the fresh rows (wrap mode).
+    queueMicrotask(paintGutter);
   };
   ed._foldRender = render;
   ed.addEventListener("keydown", onKey);
