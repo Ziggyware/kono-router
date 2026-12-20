@@ -127,8 +127,15 @@ const CG_FIXES = {
     return out;
   },
   "any-to-unknown": (s) => cgCodeReplace(s, /(?<=[:<,(]\s*)any(?=\s*[,)>;\]])/, () => "unknown"),
-  "placeholder-stubs": (s) => s.replace(/\/\/\s*TODO[:\s]*(?:implement|add logic|fill in)[^\n]*/gi,
-    'throw new Error("not implemented: TODO"); // was a placeholder comment'),
+  // A placeholder comment is refused, never rewritten into a stub: output
+  // files never contain placeholder code (TODO bodies, not-implemented
+  // throws, or comments standing in for code). The real implementation is
+  // the only acceptable replacement, and only the author/agent can write it.
+  "placeholder-stubs": (s) => {
+    const m = /\/\/\s*TODO[:\s]*(?:implement|add logic|fill in)[^\n]*/i.exec(s);
+    if (m) throw new Error(`placeholder comment (${m[0].trim()}) — write the real implementation instead. Stub code and comments standing in for code are never written to output files.`);
+    return s;
+  },
 };
 function cgFix(src, id) {
   const fn = CG_FIXES[id];

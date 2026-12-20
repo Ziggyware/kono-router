@@ -38,6 +38,7 @@ const TASK_MSGS_CAP = 8;
 const TASK_MSG_CHARS = 800;
 const TASK_EVIDENCE_CHARS = 4000;
 const TASK_TITLE_CHARS = 400;
+const TASK_NOTES_CHARS = 2000; // the description shown under a row on request
 const TASK_DERIVED_TITLE_CHARS = 400;
 
 function taskIsStatus(s) {
@@ -145,7 +146,7 @@ function taskBoardEntry(t) {
   if (typeof t.id !== "string" || !t.id) return null;
   if (typeof t.title !== "string" || !t.title) return null;
   if (!taskIsStatus(t.status)) return null;
-  const entry = { id: t.id, title: t.title.slice(0, TASK_TITLE_CHARS), status: t.status, ...(typeof t.assignee === "string" && t.assignee ? { assignee: t.assignee.slice(0, 80) } : {}) };
+  const entry = { id: t.id, title: t.title.slice(0, TASK_TITLE_CHARS), status: t.status, ...(typeof t.assignee === "string" && t.assignee ? { assignee: t.assignee.slice(0, 80) } : {}), ...(typeof t.notes === "string" && t.notes ? { notes: t.notes.slice(0, TASK_NOTES_CHARS) } : {}) };
   if (typeof t.kind === "string" && TASK_KINDS.has(t.kind)) entry.kind = t.kind;
   if (typeof t.parent_id === "string" && t.parent_id && t.parent_id.length <= TASK_ID_CHARS) entry.parent = t.parent_id;
   const result = taskResultText(t);
@@ -178,6 +179,7 @@ function taskUpsert(map, entry, seq) {
   if (prev && prev.status === "cancelled" && entry.status !== "cancelled") return prev;
   const next = { ...entry, seq };
   if (!next.evidence && prev?.evidence) next.evidence = prev.evidence;
+  if (!next.notes && prev?.notes) next.notes = prev.notes;
   if (!next.assignee && prev?.assignee) next.assignee = prev.assignee;
   if (!next.kind && prev?.kind) next.kind = prev.kind;
   if (!next.parent && prev?.parent) next.parent = prev.parent;
@@ -358,7 +360,7 @@ function taskFoldStreaming(map, row, req, seq, streamIds) {
   if (TASK_ROW_NAMES.has(name)) {
     const op = typeof req.op === "string" ? req.op : "list";
     if (op === "add" && typeof req.title === "string" && req.title.trim()) {
-      const entry = { id: track(`stream:${row.callId || seq}`), title: req.title.slice(0, TASK_TITLE_CHARS), status: taskIsStatus(req.status) ? req.status : "pending", ...(typeof req.assignee === "string" && req.assignee ? { assignee: req.assignee } : {}), ...(typeof req.kind === "string" && TASK_KINDS.has(req.kind) ? { kind: req.kind } : {}) };
+      const entry = { id: track(`stream:${row.callId || seq}`), title: req.title.slice(0, TASK_TITLE_CHARS), status: taskIsStatus(req.status) ? req.status : "pending", ...(typeof req.assignee === "string" && req.assignee ? { assignee: req.assignee } : {}), ...(typeof req.kind === "string" && TASK_KINDS.has(req.kind) ? { kind: req.kind } : {}), ...(typeof req.notes === "string" && req.notes ? { notes: req.notes.slice(0, TASK_NOTES_CHARS) } : {}) };
       const result = taskResultText(req);
       if (result) entry.evidence = result;
       taskUpsert(map, entry, seq);
@@ -369,6 +371,7 @@ function taskFoldStreaming(map, row, req, seq, streamIds) {
         title: (typeof req.title === "string" && req.title.trim() ? req.title : prev?.title ?? req.id).slice(0, TASK_TITLE_CHARS),
         status: taskIsStatus(req.status) ? req.status : prev?.status ?? "active",
         ...(typeof req.assignee === "string" && req.assignee ? { assignee: req.assignee } : prev?.assignee ? { assignee: prev.assignee } : {}),
+        ...(typeof req.notes === "string" && req.notes ? { notes: req.notes.slice(0, TASK_NOTES_CHARS) } : {}),
       };
       const result = taskResultText(req);
       if (result) entry.evidence = result;
@@ -457,7 +460,7 @@ function deriveTaskSnapshot(m, i) {
       if (typeof t.title !== "string" || !t.title) continue;
       if (!taskIsStatus(t.status)) continue;
       const seq = Number.isFinite(t.seq) ? Math.floor(t.seq) : nextSeq;
-      const entry = { id: t.id, title: t.title.slice(0, TASK_TITLE_CHARS), status: t.status, seq, ...(typeof t.assignee === "string" && t.assignee ? { assignee: t.assignee.slice(0, 80) } : {}) };
+      const entry = { id: t.id, title: t.title.slice(0, TASK_TITLE_CHARS), status: t.status, seq, ...(typeof t.assignee === "string" && t.assignee ? { assignee: t.assignee.slice(0, 80) } : {}), ...(typeof t.notes === "string" && t.notes ? { notes: t.notes.slice(0, TASK_NOTES_CHARS) } : {}) };
       if (typeof t.evidence === "string" && t.evidence) entry.evidence = taskClipEvidence(t.evidence);
       if (typeof t.kind === "string" && TASK_KINDS.has(t.kind)) entry.kind = t.kind;
       if (typeof t.parent === "string" && t.parent) entry.parent = t.parent.slice(0, TASK_ID_CHARS);
@@ -635,12 +638,60 @@ function taskRowHtml(task, resumeState) {
   const callsHtml = calls ? `<div class="tl-task-calls">${calls}</div>` : "";
   const msgs = taskMsgsHtml(task);
   const msgsHtml = msgs ? `<div class="tl-task-msgs">${msgs}</div>` : "";
+  // The name shows on exactly one line (ellipsis when it overflows); the
+  // full title plus its notes render in a rectangle under the row when the
+  // reader clicks the name/ellipsis.
+  const descOpen = taskDescOpen.has(String(task.id));
+  const descText = task.notes ? `${task.title}\n\n${task.notes}` : String(task.title);
+  const descHtml = `<div class="tl-task-desc"${descOpen ? "" : " hidden"}>${esc(descText)}</div>`;
   // Literal spaces between the spans: flex/grid gaps are invisible to text
   // selection, copy and screen readers, which otherwise read
   // "● runningCreate … simulation@builder✕" as one run-on word string.
   // (Whitespace-only anonymous flex/grid items are not rendered, so the
   // visual layout is unchanged.)
-  return `<div class="${cls}" data-task-id="${esc(task.id)}" data-task-seq="${esc(task.seq)}" data-task-status="${esc(task.status)}"${task.kind ? ` data-task-kind="${esc(task.kind)}"` : ""}${task.parent ? ` data-task-parent="${esc(task.parent)}"` : ""}><span class="tl-task-status">${esc(taskStatusMark(task.status, resumeState))}</span> <span class="tl-lbl">${esc(task.title)}</span> ${owner} ${cancel}${ev}${callsHtml}${msgsHtml}</div>`;
+  return `<div class="${cls}" data-task-id="${esc(task.id)}" data-task-seq="${esc(task.seq)}" data-task-status="${esc(task.status)}"${task.kind ? ` data-task-kind="${esc(task.kind)}"` : ""}${task.parent ? ` data-task-parent="${esc(task.parent)}"` : ""}><span class="tl-task-status">${esc(taskStatusMark(task.status, resumeState))}</span> <span class="tl-lbl tl-task-name" role="button" tabindex="0" data-task-name="${esc(task.id)}" aria-expanded="${descOpen}" title="${esc(task.title)}">${esc(task.title)}</span> ${owner} ${cancel}${descHtml}${ev}${callsHtml}${msgsHtml}</div>`;
+}
+
+// Task-name expansion state: clicking the ellipsized name (or its row's
+// name span) toggles the description rectangle under the row. It survives
+// repainted rows (the snapshot re-renders from this set) so a section the
+// reader opened is never re-hidden by the next update.
+const taskDescOpen = new Set();
+function taskDescToggle(el) {
+  const id = el.getAttribute("data-task-name");
+  if (!id) return;
+  const row = el.closest(".tl-task");
+  const desc = row?.querySelector(":scope > .tl-task-desc");
+  const open = !taskDescOpen.has(id);
+  if (open) taskDescOpen.add(id); else taskDescOpen.delete(id);
+  el.setAttribute("aria-expanded", String(open));
+  if (desc) {
+    if (open) desc.removeAttribute("hidden");
+    else desc.setAttribute("hidden", "");
+    return;
+  }
+  // Row rendered without the rectangle (older snapshot): build it from the
+  // label's full text so the click always shows something real.
+  if (!row || !open) return;
+  const d = document.createElement("div");
+  d.className = "tl-task-desc";
+  d.textContent = el.getAttribute("title") || el.textContent || "";
+  row.insertBefore(d, row.querySelector(".tl-task-evidence, .tl-task-calls, .tl-task-msgs") ?? null);
+}
+if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+  document.addEventListener("click", (e) => {
+    const el = e.target?.closest?.(".tl-task-name");
+    if (!el) return;
+    e.preventDefault();
+    taskDescToggle(el);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    const el = e.target?.closest?.(".tl-task-name");
+    if (!el) return;
+    e.preventDefault();
+    taskDescToggle(el);
+  });
 }
 /** Header-level cancel for running tasks: always visible in the task
  *  header / pinned bar whenever a task is active, even when the task

@@ -266,6 +266,17 @@ async function putConv(copy, keepalive = false, session = "") {
   const msgJson = JSON.stringify(copy.messages);
   const bodySig = convBodySig(msgJson);
   if (q.lastOkSig === bodySig && convServerOk !== false) { convPutStats.skipped++; return; }
+  const body = `{"saved":${JSON.stringify(copy.savedAt)},"messages":${msgJson}}`;
+  if (keepalive && body.length > 60000) {
+    // keepalive requests cap their body at 64 KB: a bigger one is rejected by
+    // the browser before it reaches the network ("Failed to fetch") and
+    // nothing is saved. The local copy is already stored (saveConv writes it
+    // first) and the queued copy re-syncs on the next save or load — skip the
+    // doomed PUT instead of logging a net error nothing can fix.
+    convPutStats.skipped++;
+    if (!q.pending || q.pending.savedAt < copy.savedAt) q.pending = copy;
+    return;
+  }
   if (!keepalive && (q.inflight || q.timer)) { q.pending = copy; return; }
   if (!keepalive) {
     const waitMs = globalThis.konoBreaker?.waitMs() ?? 0;
@@ -273,7 +284,9 @@ async function putConv(copy, keepalive = false, session = "") {
     q.inflight = true;
   }
   try {
-    const res = await fetch(apiBase() + "/v1/conversations/current", { method: "PUT", headers: headers(false, true, sess), body: `{"saved":${JSON.stringify(copy.savedAt)},"messages":${msgJson}}`, ...(keepalive ? { keepalive: true } : {}) });
+    // konoQuiet: this fetch is retried/backed off by convQueue below and its
+    // failures surface through noteSaveState — net-watch must not duplicate it.
+    const res = await fetch(apiBase() + "/v1/conversations/current", { method: "PUT", headers: headers(false, true, sess), body, konoQuiet: true, ...(keepalive ? { keepalive: true } : {}) });
     if (!res.ok) { const diag = konoResponseDiag("save conversation", "PUT", "/v1/conversations/current", res, { routerMessage: res.status === 413 ? "server request too large (5 MB limit)" : "" }); const e = new Error(konoDescribeCall(diag)); e.diag = diag; e.status = res.status; const ra = Number(res.headers?.get?.("retry-after")); if (ra > 0) e.retryAfterSec = ra; throw e; }
     convServerOk = true;
     q.lastOkSig = bodySig;
@@ -339,7 +352,7 @@ function saveConv(cs = null) {
   q.debounce = setTimeout(() => putConv(copy, false, sess), (globalThis.konoTiming?.('timing_chat_persistence_1') ?? 2000));
   if (typeof paintChatRail === "function") paintChatRail();
 }
-function flushConv() {
+function flushConv(closing = false) {
   if (Date.now() - convFlushAt < 1500) return;
   convFlushAt = Date.now();
   const states = typeof openConvs !== "undefined" && openConvs.size ? [...openConvs.values()] : [null];
@@ -348,13 +361,25 @@ function flushConv() {
     restoreTimelines(target.messages);
     const copy = persistedConv(false, state);
     if (!state || isActiveConv(state)) convLocalOk = store.set("chat", copy) || store.set("chat", persistedConv(true, state));
-    putConv(copy, true, state?.session || sessionId());
+    const sess = state?.session || sessionId();
+    if (closing) {
+      // The page is going away: only a keepalive fetch survives that, and
+      // putConv drops it above the 64 KB cap where it would fail anyway.
+      putConv(copy, true, sess);
+    } else {
+      // The page is hidden but alive: a normal fetch carries any size and
+      // its failures feed the retry queue. Send now instead of waiting out
+      // the save debounce.
+      const q = convQueue(sess);
+      if (q.debounce) { clearTimeout(q.debounce); q.debounce = 0; }
+      putConv(copy, false, sess);
+    }
   }
   if (!saveOpenConvsLocal()) saveOpenConvsLocal(true);
   if (!convLocalOk) noteSaveState();
 }
-addEventListener("pagehide", flushConv);
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushConv(); });
+addEventListener("pagehide", () => flushConv(true));
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushConv(false); });
 async function restoreConvFromServer() {
   const cs = typeof activeConvState === "function" ? activeConvState() : null;
   const initialSession = cs?.session || sessionId();

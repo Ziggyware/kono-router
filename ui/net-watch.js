@@ -27,9 +27,14 @@
     if (!path) return p;
     const method = String(init?.method || input?.method || "GET").toUpperCase();
     p.then((res) => {
-      if (res && res.status >= 500) report(`${path}: HTTP ${res.status}${res.statusText ? " " + res.statusText : ""} (${method})`);
+      if (res && res.status >= 500 && !init?.konoQuiet) report(`${path}: HTTP ${res.status}${res.statusText ? " " + res.statusText : ""} (${method})`);
     }, (err) => {
       if (err?.name === "AbortError" || init?.signal?.aborted) return;
+      // keepalive fetches fire at page teardown — the browser drops them by
+      // design and the app keeps its local copy. Quiet fetches (conversation
+      // saves) are retried/backed off by their own queue and only escalate a
+      // toast when the local copy is at risk too. Neither is console material.
+      if (init?.keepalive || init?.konoQuiet) return;
       const why = String(err?.message || err || "network error");
       report(`${path}: net error (${method}) ${why} — connection dropped, DNS failure, or idle timeout (e.g. ERR_NAME_NOT_RESOLVED, ERR_QUIC_PROTOCOL_ERROR)`);
     });

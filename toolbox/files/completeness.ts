@@ -90,6 +90,13 @@ function stubKind(stripped: string, raw: string): string | null {
   if (/\{\s*(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/\s*)*throw\s+(?:new\s+)?[\w.]*\(\s*["'`][^"'`]*(?:not implemented|unimplemented|todo|placeholder|implement (?:this|me|it))[^"'`]*["'`]\s*\)\s*;?\s*\}/i.test(raw)) {
     return "a body that only throws not-implemented";
   }
+  // The same placeholder throw anywhere else in the file is stub code too:
+  // a test body or branch that throws TODO/not-implemented stands in for
+  // behavior exactly like a stub body does. (Raw text: the message lives in
+  // a string the strip blanks.)
+  if (/throw\s+(?:new\s+)?[\w.]*\(\s*["'`][^"'`]*(?:not implemented|unimplemented|todo|placeholder|implement (?:this|me|it))[^"'`]*["'`]\s*\)/i.test(raw)) {
+    return "a throw with a placeholder message (not-implemented/TODO)";
+  }
   if (/\b(?:async\s+)?function\s+[\w$]+\s*\([^)]*\)\s*(?::[^{;]+)?\{\s*\}/.test(stripped)) return "an empty function body";
   if (/\b(?:const|let|var)\s+[\w$]+\s*=\s*(?:async\s*)?\([^)]*\)\s*=>\s*\{\s*\}/.test(stripped)) return "an empty arrow body";
   if (/^\s*def\s+[\w$]+\s*\([^)]*\)\s*(?:->[^:]+)?\s*:\s*(?:\n\s*)?(?:pass|\.\.\.)\s*$/m.test(stripped)) return "a Python body that is only 'pass'/...";

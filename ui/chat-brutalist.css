@@ -403,6 +403,7 @@
 #v-chat .chat .tl-row-btn, #v-chat .chat .tl-call-btn, #v-chat .chat .tl-mode-line { flex-wrap: wrap; }
 #v-chat .chat .tl-chev { flex: none; }
 #v-chat .chat .tl-lbl { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+#v-chat .chat .tl-task .tl-lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; word-break: normal; }
 /* Receiving-text view: 5 lines streaming, title collapses, bottom tab expands. */
 #v-chat .chat .text-view { position: relative; }
 #v-chat .chat .tv-title { display: block; width: 100%; min-height: 32px; padding: 4px 6px; border: 0; background: none; color: var(--dim); font: 400 11px/1.5 var(--mono); text-align: left; cursor: pointer; white-space: normal; overflow-wrap: anywhere; }
