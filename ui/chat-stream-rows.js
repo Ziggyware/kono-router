@@ -156,18 +156,33 @@ const StreamRows = (() => {
 
   function paint(el, m, k) {
     const rows = k?.streamRows ?? [];
-    let box = el.querySelector(":scope > .stream-rows");
-    if (!rows.length) { if (box) box.hidden = true; return; }
-    if (!box) {
-      box = document.createElement("div");
-      box.className = "stream-rows";
-      box.setAttribute("aria-label", "Provider streams");
-      const meta = el.querySelector(":scope > .meta");
-      if (meta) meta.after(box); else el.prepend(box);
+    let fold = el.querySelector(":scope > .sr-fold");
+    let box = fold ? fold.querySelector(".stream-rows") : el.querySelector(":scope > .stream-rows");
+    if (!rows.length) { if (fold) fold.hidden = true; if (box) box.hidden = true; return; }
+    if (!fold) {
+      // Backend stream-attempt churn is machinery (user Dec 21): the
+      // rows live inside a collapsed routing-details fold; the live
+      // strip (ui/chat-live-strip.js) is the primary live display.
+      fold = document.createElement("details");
+      fold.className = "sr-fold";
+      const sum = document.createElement("summary");
+      sum.className = "sr-fold-sum";
+      fold.appendChild(sum);
+      if (!box) {
+        box = document.createElement("div");
+        box.className = "stream-rows";
+        box.setAttribute("aria-label", "Provider streams");
+      }
+      fold.appendChild(box);
+      const strip = el.querySelector(":scope > .live-strip") ?? el.querySelector(":scope > .meta");
+      if (strip) strip.after(fold); else el.prepend(fold);
     }
+    fold.hidden = false;
     box.hidden = false;
     const failures = rows.filter(isFailure);
     const live = rows.filter((r) => !isFailure(r));
+    fold.querySelector(".sr-fold-sum").textContent =
+      `routing details · ${rows.length} attempt${rows.length === 1 ? "" : "s"}${failures.length ? ` · ${failureSummary(failures)}` : ""}`;
     // One signal row: the winner if decided, else the stream furthest
     // along. Other live racers are machinery until one wins.
     const signal = live.find((r) => r.state === "winner")

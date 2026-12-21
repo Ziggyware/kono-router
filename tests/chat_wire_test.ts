@@ -210,3 +210,58 @@ Deno.test("full text: every clamp is a scroll window — all text reachable by s
   assertStringIncludes(dashboardCss, "max-height: 22em; overflow-y: auto; overflow-x: hidden; }");
   assertStringIncludes(dashboardCss, ".wire-pre { margin: 2px 0 8px; padding: 6px 8px; max-height: 26em; overflow: auto;");
 });
+
+Deno.test("wire view: the received side shows the streamed data live, with a compact router log (user Dec 21)", () => {
+  // The raw SSE wall was unreadable (user 2026-12-21): the wire now
+  // renders what is being streamed in (content + reasoning deltas) as it
+  // arrives, and reduces the router's own frames to one line per fact —
+  // no raw data:{...} dumps, no keepalive/trace comment noise.
+  const { konoWire, ChatWire } = loadWire();
+  const meta: Record<string, unknown> = {};
+  const sink = konoWire.open(meta);
+  sink.sent("/v1/chat/completions", "POST", "{}");
+  sink.status(200);
+  sink.chunk(bytes('data:{"choices":[{"delta":{"content":"Hello "}}]}\n\n'));
+  sink.chunk(bytes(': keepalive\n: trace 2026-12-20T23:33:20.638Z h=chat887823d46fc14a3b\n\ndata:{"choices":[{"delta":{"reasoning_content":"thinking it through"}}]}\n\n'));
+  sink.chunk(bytes('data:{"kono":{"type":"stream_attempt","attempt_id":"a1","provider":"solana","model":"nemotron-3.5-lightning","state":"streaming","chars":14024,"head":"Let me a","tail":"matrix math"}}\n\n'));
+  sink.chunk(bytes('data:{"kono":{"type":"tool_round","round":2,"stage":"running","tools":[{"name":"fs_read","status":"running"}]}}\n\n'));
+  sink.chunk(bytes('data:{"kono":{"run_id":"run_648","run_state":"streaming","tool_rounds":2,"attempts":3,"routing":{"summary":"model=nemotron-3.5-lightning tier=lightning; tool-calls=53"}}}\n\n'));
+  sink.chunk(bytes("data:[DONE]\n\n"));
+  sink.done();
+  const rec = (meta as { wire: unknown }).wire;
+  const html = String(ChatWire.wireHtml(rec));
+  // The data being streamed in, in real time — content and reasoning,
+  // concatenated in arrival order, in one growing pane.
+  const dataPane = html.split('class="wire-pre wire-data">')[1].split("</pre>")[0];
+  assertStringIncludes(dataPane, "Hello ", "content deltas in the data pane");
+  assertStringIncludes(dataPane, "thinking it through", "reasoning deltas join the same stream");
+  // Router/tool chatter becomes one readable line per fact.
+  const lines = html.split('class="wire-lines">')[1].split('<details class="wire-raw">')[0];
+  assertStringIncludes(lines, "stream · solana / nemotron-3.5-lightning · streaming · 14,024 chars", "attempt progress as one plain line");
+  assertStringIncludes(lines, "round 2 · running · fs_read …", "tool round as one plain line");
+  assertStringIncludes(lines, "routing · 3 attempts · model=nemotron-3.5-lightning tier=lightning; tool-calls=53");
+  assert(!lines.includes("matrix math"), "backend attempt head/tail churn is not the display");
+  assert(!lines.includes("data:{"), "no raw JSON walls in the readable log");
+  assert(!lines.includes("keepalive") && !lines.includes("trace 2026"), "keepalive/trace comments are folded away");
+  assertStringIncludes(html, "2 idle comments hidden", "their count is still visible");
+});
+
+Deno.test("wire view: raw bytes stay exactly as transmitted, in the nested fold", () => {
+  // Nothing is lost or rewritten: the complete raw stream is still shown
+  // once in its entirety — inside the raw fold — for audit and debugging.
+  const { konoWire, ChatWire } = loadWire();
+  const meta: Record<string, unknown> = {};
+  const sink = konoWire.open(meta);
+  sink.sent("/v1/chat/completions", "POST", "{\"a\":1}");
+  sink.status(200);
+  sink.chunk(bytes('data:{"choices":[{"delta":{"content":"answer"}}]}\n\n'));
+  sink.done();
+  const rec = (meta as { wire: { attempts: Array<{ recv: string }> } }).wire;
+  const html = String(ChatWire.wireHtml(rec));
+  assertStringIncludes(html, '<details class="wire-raw">');
+  assertStringIncludes(html, "raw stream (as transmitted)");
+  assertEquals(html.split('class="wire-pre wire-recv"').length - 1, 1, "exactly one raw pane");
+  const rawPane = html.split('class="wire-pre wire-recv">')[1].split("</pre>")[0];
+  const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  assertEquals(rawPane, esc(rec.attempts[0].recv), "raw pane carries the full stream once, verbatim");
+});

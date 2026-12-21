@@ -1,3 +1,21 @@
+## 2026-12-21 — Chat display rework: live data first, router chatter folded
+
+What the system is doing and the data it is receiving, in real time.
+
+- **Live turn strip** under the message meta while a turn streams: the
+  server-derived state + elapsed seconds, the model receiving the data,
+  a live char counter, the growing tail of the streamed text (content +
+  reasoning in true stream order, pastel-fading as it lands), and the
+  tool/round line for requests being executed right now.
+- **Wire view readable**: the received side of each transmission shows
+  the streamed data as it arrives plus a compact one-line-per-fact router
+  log (attempts, tool rounds, routing summary) — no raw `data:{...}` walls,
+  no keepalive/trace comment noise (folded into a counter). The complete
+  raw stream stays byte-exact in a nested “raw stream (as transmitted)” fold.
+- **Backend stream-attempt rows folded**: per-provider hedge churn moves
+  into a collapsed “routing details” fold; only the failure summary stays
+  as a one-liner. The display answers state + work + data at a glance.
+
 ## 2026-12-21 — Compact chat tasks, live wire view, readable editor, slim toolset
 
 Chat view, code editor, message actions, and the model's toolset.

@@ -202,6 +202,7 @@ function paint(el, m, i) {
   // paintTimeline) — never an innerHTML rebuild of the card per chunk, so
   // streaming never loses expanded state, focus, or scroll position.
   paintTimeline(el, m, i);
+  if (typeof ChatLiveStrip !== 'undefined') ChatLiveStrip.paint(el, m, k);
   if (typeof StreamRows !== 'undefined') StreamRows.paint(el, m, k);
   if (typeof ChatWire !== 'undefined') ChatWire.paint(el, m, k);
   // Patch apply/reject cards: same keyed discipline, owned by
