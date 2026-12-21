@@ -1980,6 +1980,30 @@ select.tool-form-in { background: var(--bg-3); color: var(--fg); }
 .wire-pre { margin: 2px 0 8px; padding: 6px 8px; max-height: 26em; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--line); border-radius: 4px; font: 400 11px/1.5 var(--mono); color: var(--fg); }
 .wire-pre.wire-recv { min-height: 2.2em; }
 .wire-live { color: var(--ok, #3fb950); }
+/* Wire readability layers (user 2026-12-21): the received side shows
+   the streamed data and a compact router log first; the raw bytes as
+   transmitted sit in a nested fold. */
+.wire-pre.wire-data { min-height: 2.2em; max-height: 18em; border-color: var(--line-2, var(--line)); }
+.wire-lines { display: flex; flex-direction: column; gap: 1px; margin: 2px 0 8px; font: 400 11px/1.55 var(--mono); }
+.wire-line { padding: 1px 6px; border-left: 2px solid var(--line); color: var(--dim); overflow-wrap: anywhere; }
+.wire-line.wl-tool { border-left-color: var(--tool, var(--acc, #58a6ff)); color: var(--fg); }
+.wire-line.wl-stream { border-left-color: var(--ok, #3fb950); }
+.wire-line.wl-router { border-left-color: var(--line-2, var(--line)); }
+.wire-line.wl-sys { border-left-color: var(--warn, #d29922); }
+.wire-raw > summary { cursor: pointer; user-select: none; font: 500 11px/1.8 var(--mono); color: var(--dim); }
+.wire-raw > summary:hover { color: var(--fg); }
+/* Live turn strip: the system's state + the data arriving in real time,
+   directly under the message meta while the turn streams. */
+.live-strip { margin: 2px 0 4px; padding: 4px 8px; border-left: 2px solid var(--acc, #58a6ff); font: 400 12px/1.55 var(--mono); display: flex; flex-direction: column; gap: 2px; }
+.live-strip .ls-row { display: flex; gap: 6px; flex-wrap: wrap; color: var(--dim); }
+.live-strip .ls-state { color: var(--fg); font-weight: 500; }
+.live-strip .ls-count { color: var(--acc, #58a6ff); }
+.live-strip .ls-tools { color: var(--tool, var(--fg)); overflow-wrap: anywhere; }
+.live-strip .ls-tail { color: var(--dim); overflow-wrap: anywhere; max-height: 4.8em; overflow: hidden; }
+/* Backend stream-attempt rows are machinery (user 2026-12-21): folded
+   routing details, collapsed by default. */
+.sr-fold > summary { cursor: pointer; user-select: none; padding: 2px 8px; font: 500 11px/1.6 var(--mono); color: var(--dim); }
+.sr-fold > summary:hover { color: var(--fg); }
 
 /* Task header preview (user 2026-12-21): one short line, always. The
    preview never wraps into the multi-line blob the raw evidence JSON

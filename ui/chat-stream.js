@@ -190,6 +190,14 @@ for await (const { data, comment } of sse(res, signal)) {
   const toolDeltas = Array.isArray(d.tool_calls) ? d.tool_calls : [];
   if (contentText || reasoningText || toolDeltas.length) progress(contentText ? 'Receiving response' : toolDeltas.length ? 'Receiving tool request' : 'Receiving model reasoning');
   if (!k.ttft && (contentText || reasoningText || toolDeltas.length)) k.ttft = performance.now() - t0;
+  // The live strip (ui/chat-live-strip.js): the data being streamed in,
+  // visible in real time — char count and the growing tail in true
+  // stream order (reasoning and content interleaved as they arrive).
+  if (contentText || reasoningText) {
+    k.liveChars = (k.liveChars ?? 0) + contentText.length + reasoningText.length;
+    k.liveTail = String((k.liveTail ?? "") + contentText + reasoningText).slice(-120);
+    if (typeof j.model === "string" && j.model) k.liveModel = j.model;
+  }
   if (reasoningText) { m.reasoning_content = (m.reasoning_content ?? "") + reasoningText; rs0 ||= performance.now(); }
   if (contentText) {
     append(contentText);
