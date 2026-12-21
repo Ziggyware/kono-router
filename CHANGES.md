@@ -1,3 +1,24 @@
+## 2026-12-21 — Calm tool calls: one line, one fold, small windows
+
+The task/tool display was a wall of open JSON panels with an expand edge
+under every section. Now a finished call is one header line; the screen
+shows state, not machinery.
+
+- **One control per fold**: panels toggle through their label line only —
+  the per-section expand-edge dashes and doubled controls are gone.
+- **Settled calls fold to their header**: only a running call (or a
+  failure's reason) shows its body open; everything else is one line
+  (`✓ add · Create deep 3d … · 3s`) until you ask for more.
+- **Small scroll windows**: a call's sections show ~8 lines each and a
+  closed call shows a short preview — full text stays reachable by
+  scrolling, never dumped at full height.
+- **Empty sections absent**: no more empty STDERR/STDOUT boxes.
+- **Readable result titles**: `result · + Create deep 3d ultra…` instead
+  of `stdout · truncated (24,103 chars)`; single-call round blocks carry
+  the call's descriptor, not a bare "tool calls".
+- **Clip fix**: clipping at a cap no longer eats the last character when
+  the text has no newline (fixes two long-failing display tests).
+
 ## 2026-12-21 — Chat display rework: live data first, router chatter folded
 
 What the system is doing and the data it is receiving, in real time.

@@ -56,14 +56,14 @@ Deno.test("stream display: consecutive thinking rounds group under one expanded 
   assert(!html.includes("first thought") && !html.includes("second thought"), "thinking box removed: no thinking text");
   assert(!html.includes(">thinking<"), "no thinking header");
   assert(html.includes('data-tl-key="toolcalls:1" data-state="open" aria-expanded="true"'), "one tool calls group starts expanded");
-  assert(html.includes('data-tl-key="call:a" data-state="open" aria-expanded="true"'), "first call expanded");
+  assert(html.includes('data-tl-key="call:a" data-state="closed" aria-expanded="false"'), "settled call folds to its header line");
   assert(html.includes('data-tl-key="call:b" data-state="closed" aria-expanded="false"'), "second call collapsed");
   assert(html.includes('data-tl-key="call:c" data-state="closed" aria-expanded="false"'), "later call collapsed");
   assert(!html.includes('data-tl-panel="thinking"'), "no thinking panel");
   assert(!html.includes("tl-panel-copy"), "no panel copy boxes");
 });
 
-Deno.test("stream display: parameters/stdout/stderr/stdwarn sections in order, expanded", async () => {
+Deno.test("stream display: sections in order, calm by default — only the failure's reason opens", async () => {
   const m = turn([
     { id: "b", name: "fs_write", tool: "fs_write", round: 2, ok: false, error: "boom", arguments: '{"path":"a.ts"}', result: JSON.stringify({ stdout: "out-text", stderr: "err-text", warnings: [{ message: "careful now" }] }), thinking: "t" },
   ]);
@@ -71,25 +71,26 @@ Deno.test("stream display: parameters/stdout/stderr/stdwarn sections in order, e
   const rows = api.toolRowsFor(m, 0);
   assert(rows[0].stdout === "out-text" && rows[0].stderr === "err-text" && rows[0].stdwarn === "careful now", "streams extracted");
   const html = api.timelineHtml(m, 0, { communicationLog: true, toolOutputChars: 4000 });
-  const order = ["parameters", "stdout", "stderr", "stdwarn"].map((t) => html.indexOf(`>${t}<`));
+  const order = ["parameters", "result", "stderr", "stdwarn"].map((t) => html.indexOf(`>${t}<`));
   assert(order.every((v) => v >= 0), `all sections present: ${order}`);
   assert(order[0] < order[1] && order[1] < order[2] && order[2] < order[3], "section order");
   for (const kind of ["command", "stdout", "error", "stdwarn"]) {
-    const re = new RegExp(`data-tl-panel="${kind}"><div class="tl-panel-bar"><button[^>]*aria-expanded="true"`);
-    assert(re.test(html), `${kind} section expanded`);
+    const expanded = kind === "error" ? "true" : "false";
+    const re = new RegExp(`data-tl-panel="${kind}"><div class="tl-panel-bar"><div[^>]*aria-expanded="${expanded}"`);
+    assert(re.test(html), `${kind} section ${expanded === "true" ? "opens with the failed call" : "starts as a small window"}`);
   }
   assert(html.includes("out-text") && html.includes("err-text") && html.includes("boom") && html.includes("careful now"), "stream contents shown");
 });
 
-Deno.test("stream display: no warnings means no stdwarn; stderr section still present", async () => {
+Deno.test("stream display: no warnings means no stdwarn; empty stderr section is absent", async () => {
   const m = turn([
     { id: "b", name: "fs_read", tool: "fs_read", round: 2, ok: true, arguments: "{}", result: "plain output", thinking: "t" },
   ]);
   const api = await loadApi([m]);
   const html = api.timelineHtml(m, 0, { communicationLog: true, toolOutputChars: 4000 });
   assert(!html.includes("stdwarn"), "stdwarn only with warnings");
-  assert(html.includes(">stderr<") && !html.includes("No error output."), "stderr section present, empty box has no placeholder");
-  assert(html.includes(">stdout<") && html.includes("plain output"), "plain result is stdout");
+  assert(!html.includes(">stderr<") && !html.includes("No error output."), "empty stderr section is absent");
+  assert(html.includes(">result<") && html.includes("plain output"), "plain result shown");
 });
 
 Deno.test("stream display: scroll-window clamp + live reasoning shown as it arrives", async () => {

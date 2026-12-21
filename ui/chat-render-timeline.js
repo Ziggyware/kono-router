@@ -225,7 +225,7 @@ function tlStdoutFor(row, cap) {
 }
 function tlCommandPanelData(row, ctx, streaming) {
   if (ctx.cap === 0) return { title: "parameters", text: "Parameters hidden by output settings.", copyKey: null, raw: null, partial: false };
-  if (row.request == null) return { title: "parameters", text: "", copyKey: null, raw: null, partial: false };
+  if (row.request == null) return null;
   const raw = typeof row.request === "string" ? row.request : prettyToolText(row.request);
   // A file being written displays as itself — a code block named by its
   // path, growing as the arguments stream in — not as escaped JSON.
@@ -253,8 +253,12 @@ function tlStdoutPanelData(row, ctx) {
     } catch { /* not a file result */ }
   }
   const out = tlStdoutFor(row, ctx.cap);
-  if (!out) return { title: "stdout", text: "", copyKey: null, raw: null };
-  let title = "stdout";
+  if (!out || (!out.text && !row.pending && !row.running)) return null;
+  let title = "result";
+  const digest = (() => {
+    try { return tlResultDigest(JSON.parse(row.response ?? "")); } catch { return ""; }
+  })();
+  if (digest) title += ` · ${digest}`;
   if (out.truncated) title += " · truncated";
   if (out.truncated && !row.resultTruncated && out.fullLength > out.text.length) title += ` (${out.fullLength} chars)`;
   const rawSource = typeof row.stdout === "string" && row.stdout ? row.stdout : row.response;
@@ -268,7 +272,26 @@ function tlThinkingPanelData(row, ctx) {
 }
 function tlErrorPanelData(row) {
   const text = [row.stderr, row.error].filter((v) => typeof v === "string" && v).join("\n");
-  return { title: "stderr", text, copyKey: null, raw: null, cls: text ? "tl-error" : "tl-stderr" };
+  // No text, no section: empty stderr boxes were pure noise (user Dec 21).
+  if (!text) return null;
+  return { title: "stderr", text, copyKey: null, raw: null, cls: "tl-error" };
+}
+/** One-line result digest for the panel title: what landed, not how many
+ *  bytes of JSON say so. "" when nothing reads as a digest. */
+function tlResultDigest(parsed) {
+  if (!parsed || typeof parsed !== "object") return "";
+  for (const key of ["added", "updated"]) {
+    const v = parsed[key];
+    if (v && typeof v === "object" && !Array.isArray(v) && typeof v.title === "string" && v.title.trim()) {
+      const title = v.title.trim().replace(/\s+/g, " ");
+      return `${key === "added" ? "+" : "~"} ${title.length > 42 ? title.slice(0, 42) + "…" : title}`;
+    }
+  }
+  if (typeof _descResultSummary === "function") {
+    const s = _descResultSummary(parsed, "");
+    if (s) return s;
+  }
+  return "";
 }
 function tlWarnPanelData(row) {
   if (!row.warn && !row.warnings && !row.stdwarn) return null;
@@ -283,6 +306,16 @@ function tlCallMetaText(row) {
   if (row.code) parts.push(row.code);
   return parts.join(" · ");
 }
+/** Group header label: a block wrapping exactly one call carries that
+ *  call's own descriptor — never a bare "tool calls" (user Dec 21). */
+function tlGroupLabelHtml(rows, ctx) {
+  if (rows && rows.length === 1) {
+    const row = rows[0];
+    const info = typeof tlEditInfoForRow === "function" ? tlEditInfoForRow(row) : null;
+    return typeof tlCallLabelHtml === "function" ? tlCallLabelHtml(row, info, ctx) : esc(tlCallLabel(row, info, ctx));
+  }
+  return "tool calls";
+}
 function tlPanelHtml(kind, data, open = false) {
   // thinking / parameters / stdout / stderr / stdwarn start expanded
   // (user spec); other evidence panels start collapsed. Bar toggles.
@@ -293,7 +326,7 @@ function tlPanelHtml(kind, data, open = false) {
   const rich = data.html ?? (kind === "thinking" && typeof thinkingHtml === "function"
     ? thinkingHtml(data.text)
     : typeof hasCodeFence === "function" && hasCodeFence(data.text) ? codeRichHtml(data.text) : null);
-  const edge = `<div class="sec-edge" role="button" tabindex="0" aria-label="Expand section" title="Expand"></div>`;
+  const edge = ""; // one control per panel: the label bar above toggles it
   const pre = rich != null
     ? `<div class="tl-rich${preCls ? ` ${preCls}` : ""}" data-clamp="${open ? "off" : "on"}">${rich}</div>${edge}`
     : `<pre${preCls ? ` class="${preCls}"` : ""} data-clamp="${open ? "off" : "on"}">${esc(data.text)}</pre>${edge}`;
@@ -307,10 +340,10 @@ function tlPanelHtmlFor(kind, data, ctx, open = false) {
   if (data.copyKey && data.raw != null) ctx.registry?.set(data.copyKey, data.raw);
   return tlPanelHtml(kind, data, open);
 }
-function tlCommandPanelHtml(row, ctx, streaming, open = true) {
+function tlCommandPanelHtml(row, ctx, streaming, open = false) {
   return tlPanelHtmlFor("command", tlCommandPanelData(row, ctx, streaming), ctx, open);
 }
-function tlStdoutPanelHtml(row, ctx, open = true) {
+function tlStdoutPanelHtml(row, ctx, open = false) {
   return tlPanelHtmlFor("stdout", tlStdoutPanelData(row, ctx), ctx, open);
 }
 function tlDiffPanelHtml(row, info, ctx) {
@@ -323,7 +356,10 @@ function tlDiffPanelHtml(row, info, ctx) {
 function tlCallHtml(row, m, ctx, info, isFirst = false) {
   info ??= tlEditInfoForRow(row);
   const key = `call:${row.key}`;
-  const open = tlIsOpen(m, key, isFirst || row.pending === true);
+  // Live calls show their body as it streams; every finished call settles
+  // into its one header line (user Dec 21 — the screen was a wall of open
+  // panels). A reader's toggle is recorded and always wins.
+  const open = tlIsOpen(m, key, row.pending === true || row.running === true);
   const mark = tlCallMark(row);
   const streaming = ctx.live && (row.running || row.pending);
   const refusal = tlRefusalFor(row);
@@ -340,13 +376,15 @@ function tlCallHtml(row, m, ctx, info, isFirst = false) {
   // so repaints and later sections never close them again.
   const pOpen = (kind, def) => tlIsOpen(m, `panel:${kind}:${row.key}`, def);
   if (typeof tlDetailPanelData === "function") parts.push(tlPanelHtmlFor("detail", tlDetailPanelData(row, ctx), ctx, pOpen("detail", false)));
-  parts.push(tlCommandPanelHtml(row, ctx, streaming, pOpen("command", true)));
-  parts.push(tlStdoutPanelHtml(row, ctx, pOpen("stdout", true)));
-  parts.push(tlPanelHtmlFor("error", tlErrorPanelData(row), ctx, pOpen("error", true)));
-  parts.push(tlPanelHtmlFor("stdwarn", tlWarnPanelData(row), ctx, pOpen("stdwarn", true)));
+  parts.push(tlCommandPanelHtml(row, ctx, streaming, pOpen("command", false)));
+  parts.push(tlStdoutPanelHtml(row, ctx, pOpen("stdout", false)));
+  // The failure's reason only lives in its error panel — that one opens
+  // with the failed call; every other section starts as a small window.
+  parts.push(tlPanelHtmlFor("error", tlErrorPanelData(row), ctx, pOpen("error", row.ok === false || Boolean(row.error))));
+  parts.push(tlPanelHtmlFor("stdwarn", tlWarnPanelData(row), ctx, pOpen("stdwarn", false)));
   const missing = typeof toolMissingNote === "function" ? toolMissingNote(row) : "";
   if (missing) parts.push(`<div class="tl-thought-line" data-tl-missing>${esc(missing)}</div>`);
-  return `<div class="tl-call${streaming ? " tl-running" : ""}"><div role="button" tabindex="0" class="tl-call-btn kono-collapse-btn${streaming ? " tl-running" : ""}" data-tl-key="${esc(key)}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-lbl">${typeof tlCallLabelHtml === "function" ? tlCallLabelHtml(row, info, ctx) : esc(tlCallLabel(row, info, ctx))}</span><span${mark.cls ? ` class="${mark.cls}"` : ""}>${esc(mark.text)}</span><span class="tl-call-dur">${esc(tlCallDur(row))}</span></div>${blocked}<div class="tl-body kono-collapse-body" data-clamp="${open ? "off" : "on"}">${parts.join("")}</div><div class="sec-edge" role="button" tabindex="0" aria-label="Expand section" title="Expand"></div></div>`;
+  return `<div class="tl-call${streaming ? " tl-running" : ""}"><div role="button" tabindex="0" class="tl-call-btn kono-collapse-btn${streaming ? " tl-running" : ""}" data-tl-key="${esc(key)}" data-state="${open ? "open" : "closed"}" aria-expanded="${open}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-lbl">${typeof tlCallLabelHtml === "function" ? tlCallLabelHtml(row, info, ctx) : esc(tlCallLabel(row, info, ctx))}</span><span${mark.cls ? ` class="${mark.cls}"` : ""}>${esc(mark.text)}</span><span class="tl-call-dur">${esc(tlCallDur(row))}</span></div>${blocked}<div class="tl-body kono-collapse-body" data-clamp="${open ? "off" : "on"}">${parts.join("")}</div></div>`;
 }
 /** Minimal tasks/question rows, used only when the feature slices are
  *  absent: the timeline never breaks, and the data still shows. The
@@ -393,11 +431,10 @@ function tlEntryHtml(entry, m, ctx, isLast) {
     return tlQuestionFallbackHtml(entry, m, ctx, isLast);
   }
   // Work = one thinking block per round: thinking text first (shown,
-  // 6-line auto-scrolling view), then a "tool calls" group under it
-  // starting expanded with its first call expanded. Only the latest
-  // block starts expanded: when new thinking arrives the previous
-  // block (thinking + its tool calls) collapses via isLast, unless
-  // the reader toggled it themselves (tlOpen / _tlUser).
+  // 6-line auto-scrolling view), then the round's tool calls under it.
+  // Only the latest block starts expanded: when new thinking arrives the
+  // previous block (thinking + its tool calls) collapses via isLast,
+  // unless the reader toggled it themselves (tlOpen / _tlUser).
   const key = tlEntryKey(entry);
   const open = tlIsOpen(m, key, ctx.live && isLast);
   const rows = entry.rows ?? [];
@@ -421,7 +458,7 @@ function tlEntryHtml(entry, m, ctx, isLast) {
   const groupKey = `toolcalls:${entry.round ?? "turn"}`;
   const groupOpen = tlIsOpen(m, groupKey, true);
   const group = rows.length
-    ? `<div class="tl-toolcalls"><div role="button" tabindex="0" class="tl-row-btn tl-toolcalls-btn kono-collapse-btn" data-tl-key="${esc(groupKey)}" data-state="${groupOpen ? "open" : "closed"}" aria-expanded="${groupOpen}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-lbl">tool calls</span><span class="tl-dur">${rows.length}</span></div><div class="tl-body tl-toolcalls-body kono-collapse-body" data-clamp="${groupOpen ? "off" : "on"}">${rows.map((r, idx) => tlCallHtml(r, m, ctx, undefined, idx === 0)).join("")}</div><div class="sec-edge" role="button" tabindex="0" aria-label="Expand section" title="Expand"></div></div>`
+    ? `<div class="tl-toolcalls"><div role="button" tabindex="0" class="tl-row-btn tl-toolcalls-btn kono-collapse-btn" data-tl-key="${esc(groupKey)}" data-state="${groupOpen ? "open" : "closed"}" aria-expanded="${groupOpen}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-lbl">${tlGroupLabelHtml(rows, ctx)}</span><span class="tl-dur">${rows.length}</span></div><div class="tl-body tl-toolcalls-body kono-collapse-body" data-clamp="${groupOpen ? "off" : "on"}">${rows.map((r, idx) => tlCallHtml(r, m, ctx, undefined, idx === 0)).join("")}</div><div class="sec-edge" role="button" tabindex="0" aria-label="Expand section" title="Expand"></div></div>`
     : "";
   return `<div class="tl-entry tl-work-block" data-tl-key="${esc(key)}"><div class="tl-body" data-clamp="off">${head}${prose}${group}</div></div>`;
 }

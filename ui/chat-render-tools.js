@@ -55,7 +55,7 @@ function clipToolText(text, cap) {
   // fragment parses as wrong text in the thinking renderer.
   let cut = s.slice(0, limit);
   const nl = cut.lastIndexOf("\n");
-  if (nl > limit - 400) cut = cut.slice(0, nl);
+  if (nl >= 0 && nl > limit - 400) cut = cut.slice(0, nl);
   cut = cut.replace(/&[#A-Za-z0-9]*$/, "").replace(/<[^>]*$/, "").replace(/[\uD800-\uDBFF]$/, "");
   return { text: cut, truncated: true };
 }
