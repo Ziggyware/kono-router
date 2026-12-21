@@ -144,7 +144,7 @@
 }
 #v-chat .chat .tl-panel pre,
 #v-chat .chat .tl-panel code,
-#v-chat .chat .tl-diff pre {
+#v-chat .chat .tl-diff pre:not(.tl-gutter) {
   font-size: 12px;
   line-height: 1.5;
   overflow-x: auto;

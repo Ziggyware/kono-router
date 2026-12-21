@@ -43,3 +43,25 @@ Deno.test("GLSL exponent literals are floats, not float-minus-int", async () => 
   const bad = "precision mediump float;\nvoid main(){ float a = 1.0e-1 * 2; gl_FragColor = vec4(a); }";
   if (!shaderCheck("a.frag", bad).some((d: any) => /operand type mismatch/.test(d.message))) throw new Error("real float*int after exponent literal missed");
 });
+
+Deno.test("GLSL vec constructors: component accounting, not argument counting", async () => {
+  const { shaderCheck } = await import("../toolbox/check/shader.ts");
+  // The exact false positives from the field report: vec4(vec3, float) is valid GLSL.
+  const frag = shaderCheck("shaders/starfield.frag", "#version 300 es\nprecision highp float;\nin vec3 v_color;\nvoid main(){ vec3 color = v_color; vec4 fragColor = vec4(color, 1.0); }");
+  assert(!frag.some((d) => d.severity === "error"), JSON.stringify(frag));
+  const vert = shaderCheck("shaders/starfield.vert", "#version 300 es\nlayout(location = 0) in vec3 a_position;\nvoid main(){ vec4 world_pos = vec4(a_position, 1.0); gl_Position = world_pos; }");
+  assert(!vert.some((d) => d.severity === "error"), JSON.stringify(vert));
+  // Valid mixed constructors stay silent.
+  const mixed = shaderCheck("m.frag", "precision mediump float;\nvoid main(){ vec3 c = vec3(0.5); vec4 d = vec4(0.1, c.xy, 1.0); vec4 e = vec4(c, 1.0); vec4 f = vec4(1.0); gl_FragColor = d + e + f; }");
+  assert(!mixed.some((d) => d.severity === "error"), JSON.stringify(mixed));
+  // Genuine mismatches still fail.
+  const few = shaderCheck("a.frag", "precision mediump float;\nvoid main(){ vec3 a = vec3(1.0, 2.0); gl_FragColor = vec4(a); }");
+  assert(few.some((d) => /vec3 constructor builds 2 components/.test(d.message)), JSON.stringify(few));
+  const wide = shaderCheck("b.frag", "precision mediump float;\nvoid main(){ vec4 a = vec4(1.0, 2.0, 3.0); gl_FragColor = a; }");
+  assert(wide.some((d) => /expected 4/.test(d.message)), JSON.stringify(wide));
+  const narrow = shaderCheck("c.frag", "precision mediump float;\nvoid main(){ vec2 b = vec2(1.0, 2.0); vec4 a = vec4(b); gl_FragColor = a; }");
+  assert(narrow.some((d) => /one 2-component argument/.test(d.message)), JSON.stringify(narrow));
+  // Expressions the check cannot type stay silent (no blame for our blind spot).
+  const unknown = shaderCheck("d.frag", "precision mediump float;\nvoid main(){ float y = 2.0; vec4 a = vec4(y * 2.0 + 1.0, y); gl_FragColor = a; }");
+  assert(!unknown.some((d) => d.severity === "error"), JSON.stringify(unknown));
+});

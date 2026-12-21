@@ -401,3 +401,20 @@ Deno.test("timeline: theme contrast for badge, rail and diff text in all four th
     assert(contrast(v["dim"], v["bg-2"]) >= 3, `${name}: --dim on --bg-2 < 3:1`);
   }
 });
+
+Deno.test("timeline: the diff gutter never scrolls — the grid owns the only scrollbar", async () => {
+  const section = tlSection(await css());
+  const grid = /\.tl-diff-grid\s*\{[^}]*\}/.exec(section);
+  assert(grid, ".tl-diff-grid rule missing");
+  assert(/max-height:\s*\d+px/.test(grid[0]), "the diff grid caps its own height");
+  assert(/overflow-y:\s*auto/.test(grid[0]), "the diff grid is the scroll container");
+  assert(/overflow-x:\s*hidden/.test(grid[0]), "the diff grid never shows a horizontal bar");
+  const gutter = /\.tl-gutter\s*\{[^}]*\}/.exec(section);
+  assert(gutter, ".tl-gutter rule missing");
+  assert(/overflow:\s*hidden/.test(gutter[0]), ".tl-gutter must never scroll or show a scrollbar");
+  assert(!/max-height/.test(gutter[0]), ".tl-gutter must not clamp its own height");
+  const codePre = /\.tl-diff-grid pre:not\(\.tl-gutter\)\s*\{[^}]*\}/.exec(section);
+  assert(codePre, ".tl-diff-grid pre:not(.tl-gutter) rule missing");
+  assert(!/overflow(-[xy])?:\s*(auto|scroll|hidden)/.test(codePre[0]), "the code <pre> must not scroll on its own");
+  assert(!/max-height/.test(codePre[0]), "the code <pre> must not clamp on its own");
+});
