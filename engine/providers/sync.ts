@@ -4,6 +4,8 @@ import type { MeshModelRecord, ProviderSpec } from "../../types.ts";
 import { L1_CACHE, VIRTUAL_TUPLES, kv } from "../../state.ts";
 import { analyzeModelCapabilities } from "../capabilities.ts";
 import { KV_PREFIX } from "../core.ts";
+import { withUpstreamSlot } from "../conn-gate.ts";
+import { keyAccessProviderIds } from "../key-pool.ts";
 import { providerModelHints, serviceJsonProviderList } from "../registry.ts";
 import { PROVIDERS } from "./catalog.ts";
 import { IMAGE_KV_PREFIX, isImageModelId } from "../../constants.ts";
@@ -163,10 +165,14 @@ export async function runSyncProviderTask(task: SyncProviderTask): Promise<void>
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), operationalNumber("KONO_PROVIDER_SYNC_MS"));
   try {
-    const discovered = await provider.discoverModels(ctrl.signal).catch((err) => {
-      console.error(`sync discovery failed for ${provider.id}:`, err);
-      return [] as Array<{ id: string; context?: number }>;
-    });
+    // Background discovery holds a "sync"-lane conn-gate slot for the whole
+    // models fetch: catalog sync can never occupy more sockets than the
+    // sync lane allows, and interactive chat outranks it while queued.
+    const discovered = await withUpstreamSlot(provider.id, "sync", () =>
+      provider.discoverModels(ctrl.signal).catch((err) => {
+        console.error(`sync discovery failed for ${provider.id}:`, err);
+        return [] as Array<{ id: string; context?: number }>;
+      }), ctrl.signal).catch(() => [] as Array<{ id: string; context?: number }>);
     if (!discovered || discovered.length === 0) return;
     const models = discovered.map((d) => ({ id: d.id, ...(d.context ? { context: d.context } : {}) }));
     const images = provider.imagesUrl ? models.map((m) => m.id).filter(isImageModelId) : (row?.images ?? []);
@@ -220,6 +226,45 @@ export async function runCatalogSyncBody(force: boolean = false): Promise<void> 
     }
   };
 
-  await Promise.allSettled(syncTasks.map(router));
+  // Intelligent scheduling: providers the router can actually dispatch to
+  // (pooled/env keys, usable endpoint) sync FIRST — their catalogs decide
+  // live routing — and never more than KONO_SYNC_CONCURRENCY (default 3)
+  // discoveries run at once. A boot with 20 configured providers opens 3
+  // sockets, not 20; the old Promise.allSettled over every task opened one
+  // connection per provider simultaneously and exhausted the budget before
+  // a single chat could dispatch.
+  const ordered = sortSyncTasks(syncTasks, keyAccessProviderIds());
+  await runBounded(ordered, syncConcurrency(), router);
   perEndpointSyncGate.clear();
+}
+
+/** Keyed/dispatchable providers first, then a stable alphabetical order. */
+export function sortSyncTasks<T extends { provider: ProviderSpec }>(
+  tasks: readonly T[],
+  keyed: ReadonlySet<string>,
+): T[] {
+  return [...tasks].sort((a, b) =>
+    (keyed.has(a.provider.id) ? 0 : 1) - (keyed.has(b.provider.id) ? 0 : 1) ||
+    a.provider.id.localeCompare(b.provider.id));
+}
+
+/** Sync discovery concurrency: small by design — background catalog
+ *  refresh must never compete with interactive dispatch for sockets. */
+export function syncConcurrency(): number {
+  const n = Number(Deno.env.get("KONO_SYNC_CONCURRENCY"));
+  return Number.isFinite(n) && n >= 1 ? Math.min(16, Math.round(n)) : 3;
+}
+
+/** Run `run` over `items` with at most `limit` in flight. A throwing item
+ *  never stops the queue (matching the old allSettled semantics). */
+export async function runBounded<T>(items: readonly T[], limit: number, run: (item: T) => Promise<void>): Promise<void> {
+  let cursor = 0;
+  const workers = Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, async () => {
+    for (;;) {
+      const i = cursor++;
+      if (i >= items.length) return;
+      await run(items[i]).catch((err) => console.error("sync queue task:", err));
+    }
+  });
+  await Promise.all(workers);
 }

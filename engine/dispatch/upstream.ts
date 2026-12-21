@@ -10,6 +10,12 @@ import { detectWireBlob, isUnresolvedDocStartLine, stripCodeForWireCheck, verify
 import { unusableCompletionMessage } from "./reasoning.ts";
 import { liftTextToolCalls, parseDeltas, refineDeltas } from "./sse.ts";
 import { classifyFailure, classifyUpstreamHttpError, isNegotiableClassified, noteBearerKeyFailure, UpstreamFailureError } from "./failure.ts";
+import { acquireUpstream } from "../conn-gate.ts";
+
+/** Host key for the conn gate; malformed URLs fall back to the raw string. */
+export function upstreamHostOf(url: string): string {
+  try { return new URL(url).host; } catch { return url.slice(0, 120); }
+}
 
 export interface UpstreamOptions {
   onStall?: StallHandler;
@@ -104,7 +110,16 @@ export async function openUpstream(
   const cleanup = () => signal.removeEventListener("abort", forward);
   const abort = (error: Error) => ctrl.abort(error);
   let committed = false;
+  // One live upstream connection per attempt, governed by the process-wide
+  // conn gate (chat lane). The slot spans the full connection lifetime —
+  // request through final body byte — so the caps bound real sockets, not
+  // just handshakes. An attempt whose kill timer fires while queued simply
+  // gives up its place (the acquire rejects on this signal's abort).
+  let releaseSlot: (() => void) | undefined;
+  const releaseOnce = () => { releaseSlot?.(); };
+  signal.addEventListener("abort", releaseOnce, { once: true });
   try {
+    releaseSlot = await acquireUpstream(upstreamHostOf(url), "chat", signal);
     const up = await withReadDeadline(
       openUpstreamInner(url, headers, payload, ctrl.signal, stream, abort, () => committed, redirect, {
         onStall: options?.onStall ?? stallHooks.get(signal),
@@ -122,6 +137,7 @@ export async function openUpstream(
           yield r.value;
         }
       } finally {
+        releaseOnce();
         ctrl.abort(new Error("UPSTREAM_CLOSED"));
         cleanup();
         void tail.return(undefined).catch(() => {});
@@ -129,6 +145,7 @@ export async function openUpstream(
     })();
     return up;
   } catch (error) {
+    releaseOnce();
     ctrl.abort(error);
     cleanup();
     throw error;

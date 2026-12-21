@@ -21,6 +21,7 @@ import { registerPages } from "./routes/pages.ts";
 import { registerToolsRoutes } from "./routes/tools.ts";
 import { registerProviderScoreboard } from "./routes/provider-scoreboard.ts";
 import { registerKeyPoolRoutes } from "./routes/key-pool.ts";
+import { registerAuthRoutes } from "./routes/auth.ts";
 import { warmKeyPool } from "./engine/key-pool.ts";
 import { registerRagRoutes } from "./routes/rag.ts";
 import { registerTraces } from "./routes/traces.ts";
@@ -154,6 +155,7 @@ registerModels();
 registerToolsRoutes();
 registerProviderScoreboard();
 registerKeyPoolRoutes();
+registerAuthRoutes();
 void warmKeyPool(); // Settings-added provider keys back into dispatch
 
 registerRagRoutes();
