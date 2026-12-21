@@ -59,5 +59,8 @@ Deno.test("the bottom edge expands its section and routes through the same owner
   assert(live.includes('target.closest(".sec-edge")'), "timeline edge clicks expand through the row/panel toggles");
   const timeline = await read("ui/chat-render-timeline.js");
   assert(timeline.includes('class="sec-edge"'), "timeline sections carry the edge");
-  assert((timeline.match(/class="sec-edge"/g) ?? []).length >= 4, "edges on panels and every body fold");
+  // One control per fold (user Dec 21): panels fold through their label
+  // toggle and calls through their header — no per-section edge doubles.
+  const edgeCount = (timeline.match(/class="sec-edge"/g) ?? []).length;
+  assert(edgeCount >= 1 && edgeCount <= 3, `entry/group folds keep the edge; panel doubles gone (${edgeCount})`);
 });

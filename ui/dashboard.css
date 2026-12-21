@@ -1919,6 +1919,13 @@ select.tool-form-in { background: var(--bg-3); color: var(--fg); }
 }
 .sec-edge:hover::before, .sec-edge:focus-visible::before { background: var(--dim); width: 36px; }
 
+/* Tool-call calm (user 2026-12-21): every section of a call body is a
+   small scroll window and a closed call shows a short preview — one
+   header line plus a hint of its output, never a wall of panels. All
+   text stays reachable by scrolling (the full-text contract). */
+.tl-panel pre[data-clamp="on"], .tl-panel .tl-rich[data-clamp="on"] { max-height: 8em !important; }
+.tl-call > .tl-body[data-clamp="on"] { max-height: 14em !important; }
+
 /* Context view (#ctx-panel): each content segment of what the chat sends,
    color-coded by origin, with one proportional stacked bar on top. */
 #ctx-panel {

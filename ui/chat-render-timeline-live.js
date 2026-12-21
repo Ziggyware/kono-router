@@ -263,7 +263,7 @@ function tlUpdateCopyButton(panel, _data) {
   panel.barEl?.querySelector(".tl-panel-copy")?.remove();
 }
 const TL_PANEL_ORDER = ["thinking", "detail", "command", "stdout", "error", "stdwarn"];
-function tlUpdatePanel(node, kind, data, ctx, m = null) {
+function tlUpdatePanel(node, kind, data, ctx, m = null, defOpen = false) {
   let panel = node.panels?.[kind];
   if (!data) {
     // Nothing to show (e.g. legacy row, parameters never saved): no fake box.
@@ -271,8 +271,9 @@ function tlUpdatePanel(node, kind, data, ctx, m = null) {
     return;
   }
   if (!panel) {
-    // A reader-opened panel stays open when it is (re)created.
-    const defOpen = kind !== "detail";
+    // A reader-opened panel stays open when it is (re)created; otherwise
+    // sections start as small windows (user Dec 21 — only a failure's
+    // reason opens with its call).
     const rowKey = typeof node.key === "string" && node.key.startsWith("call:") ? node.key.slice(5) : "";
     const open = m && rowKey ? tlIsOpen(m, `panel:${kind}:${rowKey}`, defOpen) : defOpen;
     const root = tlCreateNodeFromHtml(tlPanelHtml(kind, data, open));
@@ -334,6 +335,20 @@ function tlUpdateCall(node, row, m, ctx, isFirst = false) {
   }
   const dur = tlCallDur(row);
   if (node.durEl && node.durEl.textContent !== dur) node.durEl.textContent = dur;
+  // A finished call settles into its one header line — live rows fold
+  // themselves as soon as they complete, unless the reader owns the
+  // toggle (clicked it) or a state was recorded (user Dec 21).
+  const recordKey = typeof node.key === "string" ? node.key : `call:${row.key}`;
+  const recorded = Boolean(m?._m?.tlOpen && recordKey in m._m.tlOpen);
+  if (node.btn && !node.btn._tlUser && !recorded) {
+    const want = row.pending === true || row.running === true;
+    const isOpen = node.btn.getAttribute("aria-expanded") === "true";
+    if (want !== isOpen) {
+      node.btn.setAttribute("aria-expanded", String(want));
+      node.btn.setAttribute("data-state", want ? "open" : "closed");
+      if (node.body) node.body.dataset.clamp = want ? "off" : "on";
+    }
+  }
   // The blocked-action line sits between the call button and the
   // collapsible body so it stays visible without expanding the call.
   const refusal = tlRefusalFor(row);
@@ -361,7 +376,7 @@ function tlUpdateCall(node, row, m, ctx, isFirst = false) {
   tlUpdatePanel(node, "detail", tlDetailPanelData(row, ctx), ctx, m);
   tlUpdatePanel(node, "command", tlCommandPanelData(row, ctx, streaming), ctx, m);
   tlUpdatePanel(node, "stdout", tlStdoutPanelData(row, ctx), ctx, m);
-  tlUpdatePanel(node, "error", tlErrorPanelData(row), ctx, m);
+  tlUpdatePanel(node, "error", tlErrorPanelData(row), ctx, m, row.ok === false || Boolean(row.error));
   tlUpdatePanel(node, "stdwarn", tlWarnPanelData(row), ctx, m);
   // Exact-ms meta line + honest legacy note, kept in sync in place.
   for (const [attr, text] of [["data-tl-meta", tlCallMetaText(row)], ["data-tl-missing", typeof toolMissingNote === "function" ? toolMissingNote(row) : ""]]) {
@@ -468,7 +483,7 @@ function tlUpdateEntry(node, entry, m, ctx, isLast) {
   if (rows.length && !node.groupBody) {
     const groupKey = `toolcalls:${entry.round ?? "turn"}`;
     const groupOpen = tlIsOpen(m, groupKey, true);
-    const group = tlCreateNodeFromHtml(`<div class="tl-toolcalls"><div role="button" tabindex="0" class="tl-row-btn tl-toolcalls-btn kono-collapse-btn" data-tl-key="${esc(groupKey)}" data-state="${groupOpen ? "open" : "closed"}" aria-expanded="${groupOpen}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-lbl">tool calls</span><span class="tl-dur">${rows.length}</span></div><div class="tl-body tl-toolcalls-body kono-collapse-body" data-clamp="${groupOpen ? "off" : "on"}"></div><div class="sec-edge" role="button" tabindex="0" aria-label="Expand section" title="Expand"></div></div>`);
+    const group = tlCreateNodeFromHtml(`<div class="tl-toolcalls"><div role="button" tabindex="0" class="tl-row-btn tl-toolcalls-btn kono-collapse-btn" data-tl-key="${esc(groupKey)}" data-state="${groupOpen ? "open" : "closed"}" aria-expanded="${groupOpen}"><span class="tl-chev kono-collapse-chev" aria-hidden="true">▸</span><span class="tl-lbl">${typeof tlGroupLabelHtml === "function" ? tlGroupLabelHtml(rows, ctx) : "tool calls"}</span><span class="tl-dur">${rows.length}</span></div><div class="tl-body tl-toolcalls-body kono-collapse-body" data-clamp="${groupOpen ? "off" : "on"}"></div><div class="sec-edge" role="button" tabindex="0" aria-label="Expand section" title="Expand"></div></div>`);
     if (group) {
       node.body.appendChild(group);
       node.groupBtn = group.querySelector(".tl-toolcalls-btn");
@@ -478,6 +493,9 @@ function tlUpdateEntry(node, entry, m, ctx, isLast) {
   if (node.groupBtn) {
     const countEl = node.groupBtn.querySelector(".tl-dur");
     if (countEl && countEl.textContent !== String(rows.length)) countEl.textContent = String(rows.length);
+    const lbl = node.groupBtn.querySelector(".tl-lbl");
+    const lblHtml = typeof tlGroupLabelHtml === "function" ? tlGroupLabelHtml(rows, ctx) : "tool calls";
+    if (lbl && lbl.innerHTML !== lblHtml) lbl.innerHTML = lblHtml;
     tlApplyOpen({ btn: node.groupBtn, body: node.groupBody }, m, node.groupBtn.getAttribute("data-tl-key"), true);
   }
   const seenCalls = new Set();

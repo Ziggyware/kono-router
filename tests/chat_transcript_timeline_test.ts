@@ -202,7 +202,7 @@ Deno.test("timeline: aria-expanded syncs with data-state and user-open survives 
   }
   assert(html.includes('data-tl-key="work:1"'), "work block present, no thinking header");
   assert(!html.includes(">thinking<"), "thinking box removed");
-  assert(html.includes('data-tl-key="call:c1" data-state="open" aria-expanded="true"'), "first tool call starts expanded");
+  assert(html.includes('data-tl-key="call:c1" data-state="closed" aria-expanded="false"'), "settled tool call folds to its header line");
 });
 
 Deno.test("timeline: per-call rows show status marks and never show milliseconds", async () => {
@@ -264,7 +264,7 @@ Deno.test("timeline stdout cases: empty, failed, hidden, running, unanswered, pe
   let t = mk([{ id: "e", name: "fs_read", tool: "fs_read", round: 1, ok: true, arguments: "{}", result: "" }]);
   let api = await loadApi({ messages: t.messages }, prefs);
   let html = api.timelineHtml(t.m, 0, prefs);
-  assert(html.includes(">stdout<") && !html.includes("No output"), "empty stdout box, no placeholder");
+  assert(!html.includes(">result<") && !html.includes("No output"), "no empty result box, no placeholder");
   t = mk([{ id: "e", name: "fs_read", tool: "fs_read", round: 1, ok: false, error: "boom: no such file", arguments: "{}", result: '{"error":"boom"}' }]);
   api = await loadApi({ messages: t.messages }, prefs);
   html = api.timelineHtml(t.m, 0, prefs);
