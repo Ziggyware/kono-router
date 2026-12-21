@@ -136,7 +136,9 @@ Deno.test("no vertical markers over editor line numbers", async () => {
   const polish = await read("ui/polish.css");
   assert(/\.composer \{ position:relative; z-index:120; \}/.test(polish), "composer stacking above workspace");
   assert(/\.cmodel-menu, \.cmenu \{ z-index:130; \}/.test(polish), "model + hamburger popups foreground");
-  assert(!/\.wi-gutter-bg \{[^}]*border-right/.test(dash), "no vertical gutter border");
+  // User 2026-12-21: the line-number column carries a quiet vertical
+  // separator — without it the gutter floats and the screen reads messy.
+  assert(/\.wi-gutter-bg \{[^}]*border-right: 1px solid var\(--line-2\)/.test(dash), "vertical gutter line right of the line numbers");
 });
 
 Deno.test("parameters/stdout/stderr: no bounding box touching text", async () => {

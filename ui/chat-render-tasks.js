@@ -620,7 +620,6 @@ function taskRowClass(status) {
  *  model-generated and untrusted. No duration span: task durations are
  *  not measured, and the transcript shows no placeholder for them. */
 function taskRowHtml(task, resumeState) {
-  const ev = task.evidence ? `<div class="tl-task-evidence">${esc(task.evidence)}</div>` : "";
   const cls = taskResumeMark(resumeState) && task.status === "active"
     ? taskRowClass(task.status).replace(" tl-running", "")
     : taskRowClass(task.status);
@@ -633,23 +632,27 @@ function taskRowHtml(task, resumeState) {
   const terminal = task.status === "done" || task.status === "cancelled";
   const cancel = `<button type="button" class="tl-task-cancel" data-task-cancel="${esc(task.id)}" data-task-cancel-status="${esc(task.status)}"${terminal ? " disabled" : ""} title="${terminal ? "Task already " + esc(task.status) : "Cancel task" + (task.status === "active" ? " and stop the run" : "")}" aria-label="Cancel task">✕</button>`;
   // The tool calls (and their results) this task's work produced — and
-  // what the agent said while doing it — one line each, under the task.
+  // what the agent said while doing it — one line each. They live inside
+  // the click-open detail, not the row: the row is one compact line.
+  const ev = task.evidence ? `<div class="tl-task-evidence">${esc(task.evidence)}</div>` : "";
   const calls = taskCallsHtml(task);
   const callsHtml = calls ? `<div class="tl-task-calls">${calls}</div>` : "";
   const msgs = taskMsgsHtml(task);
   const msgsHtml = msgs ? `<div class="tl-task-msgs">${msgs}</div>` : "";
   // The name shows on exactly one line (ellipsis when it overflows); the
-  // full title plus its notes render in a rectangle under the row when the
-  // reader clicks the name/ellipsis.
+  // full title, its notes, and every nested result block render in one
+  // rectangle under the row when the reader clicks the name/ellipsis —
+  // the rectangle scrolls, so every character is reachable. Folded state
+  // survives repaints via taskDescOpen.
   const descOpen = taskDescOpen.has(String(task.id));
   const descText = task.notes ? `${task.title}\n\n${task.notes}` : String(task.title);
-  const descHtml = `<div class="tl-task-desc"${descOpen ? "" : " hidden"}>${esc(descText)}</div>`;
+  const descHtml = `<div class="tl-task-desc"${descOpen ? "" : " hidden"}><div class="tl-task-desc-text">${esc(descText)}</div>${ev}${callsHtml}${msgsHtml}</div>`;
   // Literal spaces between the spans: flex/grid gaps are invisible to text
   // selection, copy and screen readers, which otherwise read
   // "● runningCreate … simulation@builder✕" as one run-on word string.
   // (Whitespace-only anonymous flex/grid items are not rendered, so the
   // visual layout is unchanged.)
-  return `<div class="${cls}" data-task-id="${esc(task.id)}" data-task-seq="${esc(task.seq)}" data-task-status="${esc(task.status)}"${task.kind ? ` data-task-kind="${esc(task.kind)}"` : ""}${task.parent ? ` data-task-parent="${esc(task.parent)}"` : ""}><span class="tl-task-status">${esc(taskStatusMark(task.status, resumeState))}</span> <span class="tl-lbl tl-task-name" role="button" tabindex="0" data-task-name="${esc(task.id)}" aria-expanded="${descOpen}" title="${esc(task.title)}">${esc(task.title)}</span> ${owner} ${cancel}${descHtml}${ev}${callsHtml}${msgsHtml}</div>`;
+  return `<div class="${cls}" data-task-id="${esc(task.id)}" data-task-seq="${esc(task.seq)}" data-task-status="${esc(task.status)}"${task.kind ? ` data-task-kind="${esc(task.kind)}"` : ""}${task.parent ? ` data-task-parent="${esc(task.parent)}"` : ""}><span class="tl-task-status">${esc(taskStatusMark(task.status, resumeState))}</span> <span class="tl-lbl tl-task-name" role="button" tabindex="0" data-task-name="${esc(task.id)}" aria-expanded="${descOpen}" title="${esc(task.title)}">${esc(task.title)}</span> ${owner} ${cancel}${descHtml}</div>`;
 }
 
 // Task-name expansion state: clicking the ellipsized name (or its row's
@@ -711,15 +714,25 @@ function taskProgressHtml(tasks) {
   return `<span class="tl-task-progress" role="progressbar" aria-label="Tasks complete" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><span style="width:${pct}%"></span></span>`;
 }
 /** One-line live summary for the header: what is running now, else the
- *  latest result that streamed in — visible even when collapsed. */
+ *  latest result that streamed in — visible even when collapsed. Clipped
+ *  to one short line: the summary is a preview, never a second rendering
+ *  of the full text (the detail rectangle carries that, exactly once). */
+function taskSummaryClip(v) {
+  let s = String(v ?? "").split("\n")[0];
+  // Evidence like `done ["criterion": …]` is a verdict plus raw JSON —
+  // show the verdict, drop the payload; the full text lives in the detail.
+  const j = s.indexOf(" [\"");
+  if (j > 0) s = s.slice(0, j);
+  return s.length > 120 ? s.slice(0, 119) + "…" : s;
+}
 function taskHeaderSummary(tasks) {
   const list = Array.isArray(tasks) ? tasks : [];
   const active = list.filter((t) => t.status === "active");
-  if (active.length) return `▶ ${active.map((t) => t.title).join(" · ")}`;
+  if (active.length) return `▶ ${active.map((t) => taskSummaryClip(t.title)).join(" · ")}`;
   const withResult = [...list].filter((t) => t.evidence).sort((a, b) => (b.seq ?? 0) - (a.seq ?? 0))[0];
-  if (withResult) return `${withResult.title}: ${String(withResult.evidence).split("\n")[0]}`;
+  if (withResult) return `${taskSummaryClip(withResult.title)}: ${taskSummaryClip(withResult.evidence)}`;
   const next = list.find((t) => t.status === "pending");
-  return next ? `next: ${next.title}` : "";
+  return next ? `next: ${taskSummaryClip(next.title)}` : "";
 }
 function taskCountsText(tasks) {
   const counts = { active: 0, pending: 0, blocked: 0, done: 0, cancelled: 0 };

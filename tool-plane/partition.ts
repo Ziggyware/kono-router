@@ -140,21 +140,9 @@ export function mergeToolDeclarations(clientTools: unknown[], options: { names?:
  *  clipboard, planning and exact compute. Admin tools are never auto-attached. */
 export const DEFAULT_AUTO_TOOLS = [
   "agent_team",
-  "agent_workflow",
-  "workflow_status",
-  "durable_workflow_create",
-  "durable_workflow_status",
-  "durable_workflow_list",
-  "durable_workflow_continue",
   "app_debug",
   "app_test",
   "calculate",
-  "clipboard",
-  "crypto",
-  "data",
-  "embed",
-  "eval_cases",
-  "eval_agents",
   "fs_delete",
   "fs_grep",
   "fs_list",
@@ -168,26 +156,10 @@ export const DEFAULT_AUTO_TOOLS = [
   "fs_find_refs",
   "fs_write",
   "http_request",
-  "memory_forget",
-  "memory_graph",
   "memory_recall",
   "memory_write",
-  "code_overview",
-  "code_feature",
-  "code_file",
-  "code_query",
-  "code_symbol",
-  "code_routes",
-  "code_split_plan",
-  "code_dependencies",
-  "code_tests",
-  "code_audit",
-  "code_cycles",
-  "rag_index",
   "rag_search",
   "task",
-  "text",
-  "time",
   "web_fetch",
   "web_search",
   "ws_check",
@@ -195,6 +167,16 @@ export const DEFAULT_AUTO_TOOLS = [
   "ws_checkpoint_list",
   "ws_restore",
 ];
+// Slimmed 2026-12-21 (user): the model's default toolset is roughly half of
+// what it was. Gone: the workflow sprawl (agent_workflow, workflow_status,
+// the four durable_workflow_* — `task` is the single work-tracking tool),
+// the code_* navigation layer (eleven tools duplicating fs_outline /
+// fs_read_symbol / fs_find_refs / fs_semantic), and the long tail that a
+// coding agent never benefits from at the decision point (clipboard,
+// crypto, data, embed, eval_*, memory_forget/graph, rag_index, text, time,
+// ws_checkpoint_list). Everything stays REGISTERED — an explicit tools
+// list or a role/delegation scope can still name any of them; they are
+// simply no longer shipped on every request of every round.
 
 
 
@@ -225,20 +207,19 @@ export function defaultAutoToolNames(namespace: string = SHARED_NAMESPACE): stri
  *  (clipboard, embed, rag admin, crypto, http) where it cannot apply. */
 const TOOL_PLANE_CORE = [
   "fs_read", "fs_semantic", "fs_read_symbol", "fs_outline", "fs_find_refs", "fs_write", "fs_patch", "fs_patch_symbol", "fs_list", "fs_grep", "ws_check",
-  "app_debug", "app_test", "agent_team", "agent_workflow", "durable_workflow_create", "durable_workflow_status", "durable_workflow_list", "durable_workflow_continue", "task", "ws_checkpoint", "ws_checkpoint_list", "ws_restore",
-  "code_overview", "code_feature", "code_file", "code_query", "code_symbol", "code_routes", "code_split_plan", "code_dependencies", "code_tests", "code_audit", "code_cycles",
+  "app_debug", "app_test", "agent_team", "task", "ws_checkpoint", "ws_checkpoint_list", "ws_restore",
 ];
 const CLASS_TOOL_FOCUS: Record<string, string[]> = {
-  chat: [...TOOL_PLANE_CORE, "calculate", "time", "text", "data", "web_search", "web_fetch", "memory_recall"],
-  qa: [...TOOL_PLANE_CORE, "calculate", "time", "text", "data", "web_search", "web_fetch", "http_request", "rag_search", "memory_recall"],
-  math: [...TOOL_PLANE_CORE, "calculate", "data", "text", "time", "crypto"],
-  json: [...TOOL_PLANE_CORE, "data", "text", "calculate", "http_request", "web_fetch", "time"],
-  reasoning: [...TOOL_PLANE_CORE, "calculate", "text", "data", "web_search", "web_fetch", "memory_recall", "time"],
-  summarize: [...TOOL_PLANE_CORE, "text", "web_fetch", "web_search", "memory_recall", "calculate", "time"],
-  longform: [...TOOL_PLANE_CORE, "text", "memory_recall", "web_search", "calculate", "time"],
-  creative: [...TOOL_PLANE_CORE, "text", "memory_recall", "web_search", "calculate", "time"],
-  multilingual: [...TOOL_PLANE_CORE, "text", "web_search", "web_fetch", "calculate", "time"],
-  vision: [...TOOL_PLANE_CORE, "text", "data", "calculate", "time"],
+  chat: [...TOOL_PLANE_CORE, "calculate", "web_search", "web_fetch", "memory_recall"],
+  qa: [...TOOL_PLANE_CORE, "calculate", "web_search", "web_fetch", "http_request", "rag_search", "memory_recall"],
+  math: [...TOOL_PLANE_CORE, "calculate"],
+  json: [...TOOL_PLANE_CORE, "calculate", "http_request", "web_fetch"],
+  reasoning: [...TOOL_PLANE_CORE, "calculate", "web_search", "web_fetch", "memory_recall"],
+  summarize: [...TOOL_PLANE_CORE, "web_fetch", "web_search", "memory_recall", "calculate"],
+  longform: [...TOOL_PLANE_CORE, "memory_recall", "web_search", "calculate"],
+  creative: [...TOOL_PLANE_CORE, "memory_recall", "web_search", "calculate"],
+  multilingual: [...TOOL_PLANE_CORE, "web_search", "web_fetch", "calculate"],
+  vision: [...TOOL_PLANE_CORE, "calculate"],
 };
 
 /** Shape a resolved auto set for a task class. `code` keeps the full set;

@@ -92,12 +92,12 @@ Deno.test("stream display: no warnings means no stdwarn; stderr section still pr
   assert(html.includes(">stdout<") && html.includes("plain output"), "plain result is stdout");
 });
 
-Deno.test("stream display: 4-line clamp + live reasoning shown as it arrives", async () => {
+Deno.test("stream display: scroll-window clamp + live reasoning shown as it arrives", async () => {
   const css = await Deno.readTextFile(new URL("../ui/cli.css", import.meta.url));
   assert(css.includes("max-height: calc(6 * 1.55em"), "expanded thinking view scrolls in a 6-line window");
   assert(css.includes("tl-thinking-pre"), "thinking pre styled");
   const shared = await Deno.readTextFile(new URL("../ui/dashboard.css", import.meta.url));
-  assert(shared.includes("max-height: calc(4 * 1.55em)"), "collapsed sections clamp to 4 lines + fade + edge");
+  assert(shared.includes("max-height: min(44vh, 30em) !important"), "collapsed sections are scroll windows + fade + edge — all text reachable");
   const render = await Deno.readTextFile(new URL("../ui/chat-render.js", import.meta.url));
   assert(render.includes("rsSet(rs, k, false)"), "reasoning clamps when the turn ends unless the reader touched it");
   assert(render.includes("rb.scrollTop = rb.scrollHeight"), "clamped live reasoning follows the newest text (shown as it arrives)");

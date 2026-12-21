@@ -717,6 +717,21 @@ Deno.test("autoToolsForClass: intent-shaped exposure keeps focus + forged tools"
       chat.includes("app_debug"),
     `the plane core always rides ${chat.join(",")}`,
   );
+  // User 2026-12-21: the code_* navigation layer is retired from the
+  // default toolset (duplicates of the fs_* intelligence family).
+  for (
+    const name of [
+      "fs_outline",
+      "fs_read_symbol",
+      "fs_find_refs",
+      "fs_semantic",
+    ]
+  ) {
+    assert(
+      chat.includes(name),
+      `${name} must be available to chat-class models`,
+    );
+  }
   for (
     const name of [
       "code_overview",
@@ -733,25 +748,17 @@ Deno.test("autoToolsForClass: intent-shaped exposure keeps focus + forged tools"
     ]
   ) {
     assert(
-      chat.includes(name),
-      `${name} must be available to chat-class models`,
+      !chat.includes(name),
+      `${name} is retired from auto exposure — navigation is the fs_* family`,
     );
   }
   const codePreamble = toolPreamble(chat);
   for (
     const guidance of [
-      "code_overview",
-      "code_query",
-      "code_feature",
-      "code_file",
-      "code_symbol",
-      "code_routes",
-      "code_split_plan",
-      "code_dependencies",
-      "code_tests",
-      "code_audit",
-      "code_cycles",
-      "index freshness",
+      "fs_outline",
+      "fs_read_symbol",
+      "fs_find_refs",
+      "fs_semantic",
     ]
   ) {
     assert(
@@ -770,8 +777,7 @@ Deno.test("autoToolsForClass: intent-shaped exposure keeps focus + forged tools"
   );
   const math = autoToolsForClass("math", full);
   assert(
-    math.includes("calculate") && math.includes("crypto") &&
-      math.includes("fs_read"),
+    math.includes("calculate") && math.includes("fs_read"),
     `math focus ${math.join(",")}`,
   );
   assert(

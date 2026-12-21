@@ -132,6 +132,11 @@ async function complete(resumeRunId = null, csArg = null) {
   if (typeof paintChatRail === "function") paintChatRail();
   const streamSave = { at: 0 };
   const attempt = async (wireMessages, continuing = false) => {
+    // Wire (user 2026-12-20): display the raw data sent to and received
+    // from the server as it is transmitted. The sink is append-only across
+    // retries and continuation rounds — every transmission appears exactly
+    // once on the message's wire view.
+    const wire = typeof konoWire !== "undefined" ? konoWire.open(m._m) : null;
     let offset = new TextEncoder().encode(m.content ?? '').length;
     const append = (text) => {
       m.content = chatAppendAt(m.content ?? '', text, offset);
@@ -139,8 +144,8 @@ async function complete(resumeRunId = null, csArg = null) {
     };
     // Transient send failures before headers: generation never started, resend.
     const sendOnce = () => resumeRunId && !continuing
-      ? chatRequest(`/v1/chat/runs/${encodeURIComponent(resumeRunId)}/resume`, { method: "POST", body: resumeOptionsBody(body), signal: controller.signal, raw: true, session: cs.session })
-      : chatRequest("/v1/chat/completions", { method: "POST", body: { ...body, messages: wireMessages, ...(continuing ? { tools: [], kono_tools: false, kono_builder: false, tool_choice: "none", kono_gate: "off" } : {}) }, signal: controller.signal, raw: true, session: cs.session });
+      ? chatRequest(`/v1/chat/runs/${encodeURIComponent(resumeRunId)}/resume`, { method: "POST", body: resumeOptionsBody(body), signal: controller.signal, raw: true, session: cs.session, wire })
+      : chatRequest("/v1/chat/completions", { method: "POST", body: { ...body, messages: wireMessages, ...(continuing ? { tools: [], kono_tools: false, kono_builder: false, tool_choice: "none", kono_gate: "off" } : {}) }, signal: controller.signal, raw: true, session: cs.session, wire });
     const TRANSIENT_HTTP = [408, 425, 429, 500, 502, 503, 504];
     const sleepAbort = (ms) => new Promise((ok, no) => { const id = setTimeout(ok, ms); controller.signal.addEventListener("abort", () => { clearTimeout(id); no(controller.signal.reason); }, { once: true }); });
     // Resume resilience (ui/chat-resume.js): onState drives activity + task panel.
@@ -251,7 +256,7 @@ async function complete(resumeRunId = null, csArg = null) {
         resumeFellBack = true;
         progress(`Checkpoint for run ${resumeRunId} is gone — restarting the turn fresh`);
         repaint();
-        res = await chatRequest("/v1/chat/completions", { method: "POST", body: { ...body, messages: wireMessages }, signal: controller.signal, raw: true, session: cs.session });
+        res = await chatRequest("/v1/chat/completions", { method: "POST", body: { ...body, messages: wireMessages }, signal: controller.signal, raw: true, session: cs.session, wire });
       }
     }
     if (!res.ok) {
@@ -309,7 +314,7 @@ async function complete(resumeRunId = null, csArg = null) {
         // Transient resume failures retry on the resilience schedule, then park.
         const rres = await konoResumeFetch({
           runId,
-          send: () => chatRequest(`/v1/chat/runs/${encodeURIComponent(runId)}/resume`, { method: "POST", body: resumeOptionsBody(body), signal: controller.signal, raw: true, session: cs.session }),
+          send: () => chatRequest(`/v1/chat/runs/${encodeURIComponent(runId)}/resume`, { method: "POST", body: resumeOptionsBody(body), signal: controller.signal, raw: true, session: cs.session, wire }),
           healthProbe: resumeHealthProbe,
           onState: resumeOnState(runId),
           signal: controller.signal,
@@ -323,7 +328,7 @@ async function complete(resumeRunId = null, csArg = null) {
           if ((peek?.error?.code || peek?.code) === "run_not_found") {
             progress(`Checkpoint for run ${runId} is gone — continuing from retained text`);
             repaint();
-            const cont = await chatRequest("/v1/chat/completions", { method: "POST", body: { ...body, tools: [], kono_tools: false, kono_builder: false, tool_choice: "none", kono_gate: "off", messages: [...wireMessages, ...(m.content ? [{ role: "assistant", content: m.content }, { role: "user", content: "Continue exactly after the retained assistant text. Output only the missing suffix, without repeating text or adding a preamble. Do not execute or repeat tools." }] : [])] }, signal: controller.signal, raw: true, session: cs.session });
+            const cont = await chatRequest("/v1/chat/completions", { method: "POST", body: { ...body, tools: [], kono_tools: false, kono_builder: false, tool_choice: "none", kono_gate: "off", messages: [...wireMessages, ...(m.content ? [{ role: "assistant", content: m.content }, { role: "user", content: "Continue exactly after the retained assistant text. Output only the missing suffix, without repeating text or adding a preamble. Do not execute or repeat tools." }] : [])] }, signal: controller.signal, raw: true, session: cs.session, wire });
             if (!cont.ok) throw new Error(`Continuation after lost checkpoint failed (HTTP ${cont.status})`);
             pendingResume = await streamInto(cont, true, streamCtx);
             continue;

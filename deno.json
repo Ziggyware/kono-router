@@ -26,6 +26,7 @@
     "cron"
   ],
   "imports": {
+    "jsr:@std/assert@1": "./tests/_vendor/std_assert.ts",
     "hono": "npm:hono@4.13.16",
     "hono/cors": "npm:hono@4.13.16/cors",
     "hono/body-limit": "npm:hono@4.13.16/body-limit",

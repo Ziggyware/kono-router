@@ -340,7 +340,7 @@ input[type="checkbox"], input[type="radio"] { width:auto !important; height:auto
 /* === visibility batch: editor/history/preview/console === */
 /* Editor: textarea is transparent over highlight layer; blanket textarea/[class]
    backgrounds must not cover it, and token colors must read on navy. */
-#wsp-ed textarea.wi-ed.hl { background:transparent !important; color:transparent !important; caret-color:#e6edf3 !important; border:0 !important; }
+#wsp-ed textarea.wi-ed.hl { background:transparent !important; color:transparent !important; caret-color:var(--editor-fg, var(--fg, #1f2328)) !important; border:0 !important; }
 #wsp-ed .wi-hl { background:#0a1120 !important; color:#e6edf3 !important; }
 #wsp-ed .wi-hl .hl-kw, #wsp-ed .wi-hl .hl-lit { color:#c792ea !important; }
 #wsp-ed .wi-hl .hl-str { color:#e2b06a !important; }
@@ -563,7 +563,7 @@ html[data-ui-theme] #thread .msg ::selection { background:var(--ui-accent); colo
 :root[data-editor-theme] #wsp-ed .wi-gutter-bg {
   background:var(--editor-bg, #0a1120) !important; color:var(--editor-fg, #e6edf3) !important;
 }
-:root[data-editor-theme] #wsp-ed textarea.wi-ed.hl { caret-color:var(--editor-fg, #e6edf3) !important; }
+:root[data-editor-theme] #wsp-ed textarea.wi-ed.hl { caret-color:var(--editor-fg, var(--fg, #1f2328)) !important; }
 :root[data-editor-theme] #wsp-ed .wi-hl .hl-kw, :root[data-editor-theme] #wsp-ed .wi-hl .hl-lit { color:var(--editor-key, #c792ea) !important; }
 :root[data-editor-theme] #wsp-ed .wi-hl .hl-str { color:var(--editor-str, #e2b06a) !important; }
 :root[data-editor-theme] #wsp-ed .wi-hl .hl-num { color:var(--editor-num, #7fd4c1) !important; }
@@ -1086,12 +1086,14 @@ html[data-ui-theme] :not(.wsp-ed *)::-webkit-scrollbar-track { background:transp
 #thread .tl-panel.tl-warn { border-left-color: var(--warn, #d29922); }
 #thread .tl-panel.tl-warn :is(pre,.tl-panel-title) { color: var(--warn, #d29922); }
 
-/* Delete-char shift / white-on-white fix: selection must not paint white
-   glyphs over a light selection (textarea text is transparent; the
-   highlight layer underneath is the visible copy), highlight spans never
-   carry an opaque background, and the scrollbar gutter is stable so
-   deleting a character cannot shift the text sideways. */
-#wsp-ed textarea.wi-ed.hl::selection { background:color-mix(in srgb, var(--editor-key, #1f6feb) 38%, transparent) !important; color:transparent !important; }
+/* Delete-char shift / white-on-white fix (rev. 2026-12-21): selection
+   must never paint same-on-same glyphs. Earlier builds kept the textarea
+   selection transparent so the highlight layer showed through; current
+   Chromium paints its own white selected-text foreground anyway, which
+   vanishes on light tints. The selection now paints the editor text
+   color explicitly — readable on every palette — over the keyword tint. */
+#wsp-ed textarea.wi-ed.hl::selection { background:color-mix(in srgb, var(--editor-key, #1f6feb) 38%, transparent) !important; color:var(--editor-fg, var(--fg, #1f2328)) !important; }
+#wsp-ed textarea.wi-ed.hl::-moz-selection { background:color-mix(in srgb, var(--editor-key, #1f6feb) 38%, transparent) !important; color:var(--editor-fg, var(--fg, #1f2328)) !important; }
 #wsp-ed .wi-hl span, #wsp-ed .wi-hl code { background-color:transparent !important; }
 #wsp-ed textarea.wi-ed.hl, #wsp-ed .wi-hl { scrollbar-gutter:stable; }
 #wsp-ed .wi-line-row::before { color:var(--editor-comment, var(--mid, #8b949e)) !important; background:transparent !important; }
