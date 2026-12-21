@@ -947,6 +947,18 @@ return { words: t.split(/\s+/).filter(Boolean).length, chars: t.length };</texta
           </div>
         </section>
 
+        <section class="setgroup" id="settings-google" aria-labelledby="googleauth-title">
+          <div class="setgroup-h"><div><b id="googleauth-title">Google account · Use my keys</b><small>Sign in with Google, then provision provider keys from your own key sheet</small></div></div>
+          <p class="dim">When you are signed in with your Google account, the app can read your "API keys" Google Sheet and add those keys to the provider pool where applicable (LLM providers only — hosting/service tokens are recognised and never sent to a model). Key values go to the server's key store and are never shown back. Manual paste below still works without Google.</p>
+          <p id="googleauth-status" role="status" aria-live="polite">Checking Google sign-in…</p>
+          <div class="row" style="gap:8px">
+            <a class="btn" id="googleauth-signin" href="/v1/auth/google/start" hidden>Sign in with Google</a>
+            <button type="button" class="btn q" id="googleauth-sync" hidden>Use my keys from Google Sheets</button>
+            <button type="button" class="btn q dropc" id="googleauth-signout" hidden>Sign out</button>
+          </div>
+          <div id="googleauth-summary"></div>
+        </section>
+
         <section class="setgroup" id="settings-keypool" aria-labelledby="keypool-title">
           <div class="setgroup-h"><div><b id="keypool-title">Provider key pool · Admin</b><small>Many keys per provider, pooled for dispatch</small></div></div>
           <p class="dim">Paste many keys for one provider (comma, space or newline separated) — they join the usable pool immediately, spread quota, and a rejected key is benched instead of failing. Added keys are stored on the server and survive restarts and deploys (you can also set the provider's <code>&lt;PREFIX&gt;_API_KEYS</code> environment variable). Non-LLM keys (Stripe, Turso, Etherscan…) are recognised but never sent to a model.</p>

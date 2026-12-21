@@ -62,3 +62,99 @@
   $('keypool-clear').onclick = () => void run('DELETE',
     { provider: $('keypool-provider').value });
 })();
+
+// Google account card: sign in with Google, then provision provider keys
+// from the user's own "API keys" sheet. Counts only — key values never
+// touch this browser.
+(() => {
+  const $ = id => document.getElementById(id);
+  const status = $('googleauth-status'), summary = $('googleauth-summary');
+  if (!status || !summary) return;
+  const signin = $('googleauth-signin'), sync = $('googleauth-sync'), signout = $('googleauth-signout');
+  let busy = false;
+
+  const renderSummary = (data) => {
+    if (!data) { summary.replaceChildren(); return; }
+    const parts = [];
+    for (const p of data.providers || []) {
+      parts.push(`${p.name}: +${p.added} new, ${p.total} pooled${p.usable ? ' · in dispatch' : ' · needs a model/base URL'}${p.base_url ? ` · ${p.base_url}` : ''}${p.model ? ` · ${p.model}` : ''}`);
+    }
+    for (const n of data.non_llm || []) {
+      parts.push(`${n.label}: ${n.count} token(s) recognised — ${n.note}`);
+    }
+    for (const s of data.skipped || []) {
+      parts.push(`${s.label}: not provisioned — ${s.reason}`);
+    }
+    const box = document.createElement('div');
+    const head = document.createElement('p');
+    head.className = 'dim';
+    head.textContent = `Last sync from sheet ${data.sheet_id}: ${parts.length ? '' : 'no keys found.'}`;
+    box.append(head);
+    for (const line of parts) {
+      const row = document.createElement('div');
+      row.className = 'setrow';
+      const span = document.createElement('span');
+      span.textContent = line;
+      row.append(span);
+      box.append(row);
+    }
+    summary.replaceChildren(box);
+  };
+
+  const render = (data) => {
+    if (!data.configured) {
+      status.textContent = typeof data.setup === 'object' && data.setup?.error
+        ? data.setup.error
+        : 'Google sign-in is not configured on this server.';
+      signin.hidden = true; sync.hidden = true; signout.hidden = true;
+      return;
+    }
+    if (data.signed_in) {
+      status.textContent = `Signed in with Google as ${data.email}${data.last_sync_at ? ` · keys last synced ${new Date(data.last_sync_at).toLocaleString()}` : ' · keys not synced yet'}.`;
+      signin.hidden = true; sync.hidden = false; signout.hidden = false;
+      renderSummary(data.last_sync);
+    } else {
+      status.textContent = 'Not signed in. Sign in with Google to use the keys from your key sheet.';
+      signin.hidden = false; sync.hidden = true; signout.hidden = true;
+      renderSummary(null);
+    }
+  };
+
+  async function load() {
+    try {
+      const res = await fetch('/v1/auth/google/status', { credentials: 'same-origin' });
+      render(await res.json());
+    } catch (err) {
+      status.textContent = `Could not read Google sign-in status: ${err?.message || 'request failed'}.`;
+    }
+  }
+
+  async function act(path, body) {
+    if (busy) return;
+    busy = true;
+    status.textContent = path.includes('sync') ? 'Syncing keys from your sheet…' : 'Working…';
+    try {
+      const res = await fetch(path, {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'content-type': 'application/json' },
+        body: body ? JSON.stringify(body) : '{}',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+      if (path.includes('logout')) { await load(); return; }
+      status.textContent = 'Keys provisioned from your sheet (counts below). They are stored on the server and join dispatch immediately.';
+      const fresh = await fetch('/v1/auth/google/status', { credentials: 'same-origin' }).then(r => r.json()).catch(() => null);
+      if (fresh) render(fresh);
+      renderSummary(data);
+    } catch (err) {
+      status.textContent = `Failed: ${err?.message || 'request failed'}. Nothing was changed on the server.`;
+    } finally {
+      busy = false;
+    }
+  }
+
+  if (signin) signin.href = '/v1/auth/google/start?return=' + encodeURIComponent(location.pathname + location.search);
+  if (sync) sync.onclick = () => void act('/v1/auth/google/sync-keys');
+  if (signout) signout.onclick = () => void act('/v1/auth/google/logout');
+  void load();
+})();

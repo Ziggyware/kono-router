@@ -1,3 +1,40 @@
+## 2026-12-20 — Connection governor, smart endpoint picks, Google sign-in + sheet keys
+
+Four upgrades to how the router talks to upstreams and how the user's keys
+reach it.
+
+- **Never open every endpoint at once**: a process-wide connection governor
+  (`engine/conn-gate.ts`) bounds live upstream sockets (global + per-host
+  caps, `KONO_MAX_UPSTREAM_CONNS` / `KONO_MAX_CONNS_PER_HOST`) with priority
+  lanes — chat attempts outrank user probes, which outrank background catalog
+  sync. The tier-3/4 "burst the whole catalog" hedges now fill a bounded
+  launch window (4/6, refilled on failure) instead of 12/24 sockets at once,
+  and catalog sync runs `KONO_SYNC_CONCURRENCY` (default 3) discoveries at a
+  time — keyed providers first — instead of one connection per provider
+  simultaneously. The connection budget no longer empties before the first
+  chat can dispatch.
+- **Intelligent endpoint selection**: every pick is provider-diverse and
+  cool-down aware — a provider whose endpoint just hard-failed (refused /
+  timeout) is deferred while fresher candidates exist, then reached again
+  later. Exhaustive-sweep semantics are unchanged and locked by tests: every
+  configured endpoint is still attempted, just paced behind the window.
+- **Google sign-in (Settings → Google account)**: sign in with Google
+  (`GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`; setup message names the exact
+  redirect URI). Sessions are KV-backed HttpOnly cookies with state-bound
+  OAuth; sign-out revokes.
+- **Use my keys when logged in**: with a Google session, "Use my keys from
+  Google Sheets" reads your own "API keys" sheet and provisions the provider
+  key pool where applicable — LLM keys pooled per provider (multi-account
+  rows, comma lists and credential pairs folded and deduped), endpoint URLs
+  (e.g. ZeroLimitAI) stored as base-URL overrides with automatic default-model
+  discovery, and hosting/service tokens (Val Town …) recognised and never sent
+  to a model. Key values go to the server key store only; every response
+  carries counts and provider names only. Manual paste in the key pool still
+  works without Google.
+
+Tests: `conn_gate_test` (6), `hedge_window_test` (7), `sheet_keys_test` (4),
+`google_auth_test` (3).
+
 ## 2026-12-19 — Save-flush fix, placeholder-code ban, fold controls, task names
 
 Four fixes: the conversation-save net error, the no-placeholder-code rule,

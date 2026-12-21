@@ -109,6 +109,13 @@ function envNamesFor(p: KeyPoolProvider): string[] {
  * process-memory-only pool lost every Settings-added key on each deploy. */
 const addedKeys = new Map<string, string[]>();
 export const KEY_POOL_KV_KEY = ["key_pool_added_v1"] as const;
+/** Runtime endpoint overrides (base URL + default model) per provider —
+ *  e.g. provisioned from the user's key sheet after Google sign-in.
+ *  Env vars still win over these; the static catalog entry is the last
+ *  fallback. Values are configuration, never secrets, but are still not
+ *  echoed anywhere beyond the counts-only status. */
+const endpointOverrides = new Map<string, { baseUrl?: string; model?: string }>();
+export const KEY_POOL_ENDPOINTS_KV_KEY = ["key_pool_endpoints_v1"] as const;
 let poolLoaded = false;
 let poolLoad: Promise<void> | null = null;
 let poolLoadFailedAt = 0;
@@ -126,6 +133,15 @@ export function warmKeyPool(): Promise<void> {
         if (!prov || prov.kind !== "llm" || !Array.isArray(keys)) continue;
         const clean = keys.filter((k): k is string => typeof k === "string" && k.length >= 8);
         addedKeys.set(id, [...new Set([...(addedKeys.get(id) ?? []), ...clean])].slice(0, 200));
+      }
+      const ep = await kv.get(KEY_POOL_ENDPOINTS_KV_KEY);
+      const epRec = ep.value as { providers?: Record<string, unknown> } | null;
+      for (const [id, v] of Object.entries(epRec?.providers ?? {})) {
+        const o = v as { baseUrl?: unknown; model?: unknown };
+        endpointOverrides.set(id, {
+          ...(typeof o.baseUrl === "string" && o.baseUrl ? { baseUrl: o.baseUrl } : {}),
+          ...(typeof o.model === "string" && o.model ? { model: o.model } : {}),
+        });
       }
       poolLoaded = true;
     } catch {
@@ -207,6 +223,55 @@ export async function clearAddedPoolKeysStored(id: string): Promise<void> {
   }
 }
 
+/** Set (or clear) a provider's runtime base URL / default model, durably.
+ *  Used when a key source (the user's Google sheet) supplies the endpoint
+ *  for a provider whose catalog entry has none. Values must be plausible
+ *  URLs / model ids — never key material. */
+export async function setPoolEndpointStored(
+  id: string,
+  opts: { baseUrl?: string; model?: string },
+): Promise<{ base_url: string | null; model: string | null; stored: boolean }> {
+  await warmKeyPool();
+  const p = keyPoolProvider(id);
+  if (!p || p.kind !== "llm") throw new Error(`Unknown LLM provider: ${id}`);
+  const next: { baseUrl?: string; model?: string } = { ...endpointOverrides.get(id) };
+  if (opts.baseUrl !== undefined) {
+    const url = opts.baseUrl.trim().replace(/\/+$/, "");
+    if (url) {
+      if (!/^https?:\/\//i.test(url)) throw new Error("Base URL must start with http:// or https://");
+      if (url.length > 500) throw new Error("Base URL too long.");
+      next.baseUrl = url;
+    } else delete next.baseUrl;
+  }
+  if (opts.model !== undefined) {
+    const model = opts.model.trim();
+    if (model) {
+      if (model.length > 200 || /[\s\x00-\x1f]/.test(model)) throw new Error("Invalid default model id.");
+      next.model = model;
+    } else delete next.model;
+  }
+  const before = endpointOverrides.get(id);
+  if (next.baseUrl || next.model) endpointOverrides.set(id, next);
+  else endpointOverrides.delete(id);
+  try {
+    const providers: Record<string, { baseUrl?: string; model?: string }> = {};
+    for (const [pid, v] of endpointOverrides) providers[pid] = v;
+    await kv.set(KEY_POOL_ENDPOINTS_KV_KEY, { version: 1, providers, updated_at: Date.now() });
+  } catch (e) {
+    if (before) endpointOverrides.set(id, before); else endpointOverrides.delete(id);
+    throw new Error(`Endpoint was NOT stored: server storage failed (${e instanceof Error ? e.message : "unknown"}).`);
+  }
+  return {
+    base_url: endpointOverrides.get(id)?.baseUrl ?? null,
+    model: endpointOverrides.get(id)?.model ?? null,
+    stored: KV_STORAGE_STATUS.persistent,
+  };
+}
+
+export function poolEndpointOverride(id: string): { baseUrl?: string; model?: string } {
+  return endpointOverrides.get(id) ?? {};
+}
+
 /** Resolved OpenAI-compatible base URL, honouring `<PREFIX>_BASE_URL`. */
 export function poolBaseUrl(p: KeyPoolProvider): string {
   for (const pre of p.prefixes) {
@@ -221,6 +286,8 @@ export function poolBaseUrl(p: KeyPoolProvider): string {
     const ep = Deno.env.get("AZURE_OPENAI_ENDPOINT")?.trim().replace(/\/+$/, "");
     if (ep) return `${ep}/openai/v1`;
   }
+  const override = endpointOverrides.get(p.id)?.baseUrl;
+  if (override) return override;
   return p.baseUrl ?? "";
 }
 
@@ -229,6 +296,8 @@ export function poolDefaultModel(p: KeyPoolProvider): string {
     const v = Deno.env.get(`${pre}_MODEL`)?.trim();
     if (v) return v;
   }
+  const override = endpointOverrides.get(p.id)?.model;
+  if (override) return override;
   return p.defaultModel ?? "";
 }
 
@@ -272,6 +341,7 @@ export function keyPoolStatus() {
 /** Test seam: forget in-memory added keys + load state (simulates restart). */
 export function resetKeyPoolForTest(): void {
   addedKeys.clear();
+  endpointOverrides.clear();
   poolLoaded = false;
   poolLoadFailedAt = 0;
 }

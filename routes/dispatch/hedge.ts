@@ -27,6 +27,12 @@ import { logUnexpectedError } from "../../engine/error-diag.ts";
 // configured endpoint at once with a short, bounded first-token deadline.
 export interface HedgePolicy {
   maxInflight: number;
+  /** Launch window: the pipeline is filled to this many live attempts at
+   *  once and refilled back to it on failure — never wider. The old burst
+   *  flag filled maxInflight instantly ("every configured endpoint at
+   *  once"); the window keeps the pipe full with only the top candidates
+   *  while the conn gate bounds real sockets. Unset = maxInflight. */
+  window?: number;
   tailProbability: number;
   hedgeMinMs: number;
   hedgeMaxMs: number;
@@ -63,9 +69,13 @@ export const ESCALATION_POLICY: HedgePolicy = {
 
 
 
-// Tier 3: burst the whole catalog with a hard, short first-token deadline.
+// Tier 3: wide selection with a hard, short first-token deadline. Four
+// hand-picked candidates at a time (window), refilled on failure — the
+// catalog is still fully attempted across waves, but only the head of the
+// ranking ever holds sockets.
 export const WIDE_POLICY: HedgePolicy = {
-  maxInflight: 12,
+  maxInflight: 8,
+  window: 4,
   tailProbability: 0.35,
   hedgeMinMs: 300,
   hedgeMaxMs: 1_500,
@@ -76,10 +86,15 @@ export const WIDE_POLICY: HedgePolicy = {
 
 
 
-// Tier 4: every configured endpoint at once; bounded so an outage resolves
-// into a graceful degraded answer in seconds, not minutes.
+// Tier 4: exhaustive sweep with bounded concurrency. Every configured
+// endpoint is still attempted (the sweep's guarantee), but through a
+// sliding window of the next-best candidates — providers whose endpoint
+// just hard-failed are skipped while fresh alternatives exist. Bounded so
+// an outage resolves into a graceful degraded answer in seconds, not
+// minutes, and never exhausts the host's connection budget.
 export const SWEEP_POLICY: HedgePolicy = {
-  maxInflight: 24,
+  maxInflight: 10,
+  window: 6,
   tailProbability: 0.45,
   hedgeMinMs: 250,
   hedgeMaxMs: 1_000,
@@ -87,6 +102,25 @@ export const SWEEP_POLICY: HedgePolicy = {
   killCeilMs: 30_000,
   burst: true,
 };
+
+
+
+// Endpoint-level cool-down: a provider whose endpoint just hard-failed
+// (connection refused / timeout — not a per-model 401/404) is skipped in
+// the pick while any un-cooled candidate remains, so one dead host cannot
+// serialise its whole model list ahead of live providers. Expiry is
+// short: the sweep guarantee still reaches cooled providers when nothing
+// fresher is left. 0 disables cooling.
+registerOperational({
+  name: "KONO_PROVIDER_COOL_MS",
+  label: "Provider endpoint cool-down", group: "Upstream",
+  description: "After a network-level endpoint failure (refused/timeout), skip that provider's remaining candidates for this long while other providers are available. Short by design: the exhaustive sweep still reaches cooled providers when nothing else remains. 0 disables.",
+  default: 2_000, min: 0, max: 30_000, unit: "ms",
+});
+function providerCoolMs(): number {
+  const n = Number(Deno.env.get("KONO_PROVIDER_COOL_MS"));
+  return Number.isFinite(n) && n >= 0 ? Math.min(30_000, Math.round(n)) : 2_000;
+}
 
 
 
@@ -141,6 +175,22 @@ export interface HedgeHooks {
   onHedgeLoss?: (cand: ScoredCandidate) => void;
 }
 
+/** Intelligent next-candidate pick: the best-ranked candidate whose
+ *  provider is free and not endpoint-cooled. A cooled provider (hard
+ *  network failure moments ago) is only reached when no fresher
+ *  candidate remains — the sweep guarantee is preserved because cooled
+ *  candidates are deferred, never dropped. Exported for tests. */
+export function pickNext(
+  queue: readonly ScoredCandidate[],
+  busy: ReadonlySet<string>,
+  cooledUntil: ReadonlyMap<string, number>,
+  now = Date.now(),
+): number {
+  let i = queue.findIndex((c) => !busy.has(c.providerId) && (cooledUntil.get(c.providerId) ?? 0) <= now);
+  if (i < 0) i = queue.findIndex((c) => !busy.has(c.providerId));
+  return i;
+}
+
 export async function hedgedDispatch(
   order: ScoredCandidate[],
   mode: RoutingMode,
@@ -171,7 +221,13 @@ export async function hedgedDispatch(
   // (KONO_HEDGE_TOP_K, default 2); first correct-shape token wins.
   // Later waves keep the staggered hedge; exhaustion is unchanged —
   // hedging reorders launches, it never truncates the candidate list.
-  const topK = governedTopK(policy.burst ? policy.maxInflight : Math.min(hedgeTopK(), policy.maxInflight));
+  const launchWindow = Math.min(policy.maxInflight, policy.window ?? policy.maxInflight);
+  const topK = governedTopK(policy.burst ? launchWindow : Math.min(hedgeTopK(), policy.maxInflight));
+  // Endpoint-level cool-down: providerId → cooled-until. A provider whose
+  // endpoint hard-failed (refused/timeout) is deprioritised in the pick
+  // while fresher candidates exist — one dead host must not serialise its
+  // model list ahead of live providers.
+  const providerCooledUntil = new Map<string, number>();
   let launched = 0;
   const attemptErrs: Array<{ tupleId: string; providerId: string; modelId: string; cause: unknown; tested_at: string }> = [];
   let settled = false;
@@ -317,7 +373,13 @@ export async function hedgedDispatch(
           logUnexpectedError("hedge attempt", cause, {
             tier, mode, provider: cand.providerId, model: cand.modelId, tuple: cand.tupleId,
           });
-          emitAttempt(cand, "failed", classifyFailure(cause).kind);
+          const kind = classifyFailure(cause).kind;
+          emitAttempt(cand, "failed", kind);
+          // Endpoint-level failures predict sibling failures on the same
+          // host: cool the provider so the next pick prefers live ones.
+          if ((kind === "upstream" || kind === "timeout") && providerCoolMs() > 0) {
+            providerCooledUntil.set(cand.providerId, Date.now() + providerCoolMs());
+          }
           attemptErrs.push({ tupleId: cand.tupleId, providerId: cand.providerId, modelId: cand.modelId, cause, tested_at: new Date().toISOString() });
           attempt.end("error", {
             outcome: /TIMEOUT/.test(errText(cause)) ? "timeout" : "failed",
@@ -331,15 +393,19 @@ export async function hedgedDispatch(
     const launch = () => {
       clearTimeout(hedgeTimer);
       if (settled) return;
-      // Burst mode fills the whole pipeline immediately: every configured
-      // endpoint is attempted rather than only the head of the ranking.
+      // Windowed fill: the pipeline opens launchWindow sockets at once (the
+      // highest-ranked candidates) and refills back to the window as
+      // attempts settle — the pipe stays full of the NEXT-BEST picks without
+      // ever opening every configured endpoint at once. The full catalog is
+      // still attempted: candidates not launched yet stay in `pending` and
+      // are drained by the waves behind this call.
       const target = policy.burst
-        ? policy.maxInflight
+        ? launchWindow
         : launched === 0
           ? Math.min(topK, pending.length)
           : (live.size < policy.maxInflight ? live.size + 1 : live.size);
       while (live.size < target) {
-        const i = pending.findIndex((c) => !busy.has(c.providerId));
+        const i = pickNext(pending, busy, providerCooledUntil);
         if (i < 0) break;
         start(pending.splice(i, 1)[0]);
       }
