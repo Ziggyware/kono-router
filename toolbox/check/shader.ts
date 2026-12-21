@@ -29,6 +29,60 @@ function balance(path: string, src: string, off: number, out: Diagnostic[]) {
   for (const s of stack.slice(0, 3)) out.push({ path, line: s.line, col: 1, severity: "error", source: "syntax", message: `unclosed '${s.ch}' in shader` });
 }
 
+
+/** vec2/3/4 constructor calls on one (comment-stripped) source line, with
+ *  balanced-paren argument lists. A constructor split across lines is not
+ *  matched — per-line analysis stays sound, multiline ctors stay silent. */
+function scanVecConstructors(line: string): Array<{ n: number; args: string[] }> {
+  const out: Array<{ n: number; args: string[] }> = [];
+  const re = /\bvec([234])\s*\(/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(line)) !== null) {
+    let depth = 1, i = re.lastIndex;
+    const start = i;
+    while (i < line.length && depth > 0) {
+      const ch = line[i];
+      if (ch === "(") depth++;
+      else if (ch === ")") depth--;
+      if (depth > 0) i++;
+    }
+    if (depth !== 0) { re.lastIndex = i; continue; }
+    const inner = line.slice(start, i);
+    const args: string[] = [];
+    let cur = "", d = 0;
+    for (const ch of inner) {
+      if (ch === "(" || ch === "[") d++;
+      else if (ch === ")" || ch === "]") d--;
+      if (ch === "," && d === 0) { args.push(cur.trim()); cur = ""; continue; }
+      cur += ch;
+    }
+    args.push(cur.trim());
+    out.push({ n: Number(m[1]), args });
+    re.lastIndex = i + 1;
+  }
+  return out;
+}
+
+/** Components contributed by one constructor argument, or null when the
+ *  expression cannot be typed (function calls, nested constructors,
+ *  arbitrary arithmetic) — the caller stays silent instead of guessing.
+ *  A swizzle is always a vector of the swizzle length; a handle on a
+ *  declared variable uses its declared width. */
+function glslArgComponents(arg: string, vecComps: Map<string, number>, scalarVars: Set<string>, matVars: Set<string>): number | "mat" | null {
+  const a = arg.trim();
+  if (!a) return null;
+  const swizzle = a.match(/^[A-Za-z_]\w*(?:\.\w+)*\.([xyzwrgba]{1,4})$/);
+  if (swizzle) return swizzle[1].length;
+  if (scalarVars.has(a)) return 1;
+  if (vecComps.has(a)) return vecComps.get(a)!;
+  if (matVars.has(a)) return "mat";
+  if (/^-?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?[fF]?$/.test(a)) return 1;
+  if (/^gl_(FragCoord|Position|NormalMatrix)$/.test(a)) return 4;
+  if (/^gl_PointCoord$/.test(a)) return 2;
+  if (/^gl_(PointSize|FrontFacing|FragDepth|VertexID|InstanceID|Layer|ViewportIndex)$/.test(a)) return 1;
+  return null;
+}
+
 const FLOAT_TYPES = /\b(?:float|vec[234]|mat[234](?:x[234])?)\b/;
 function glslCheck(path: string, src: string, off: number, out: Diagnostic[], embedded: boolean) {
   const lines = src.split("\n");
@@ -40,10 +94,21 @@ function glslCheck(path: string, src: string, off: number, out: Diagnostic[], em
     out.push({ path, line: 1 + off, col: 1, severity: "error", source: "syntax", message: "#version must be the very first line of the shader: remove the leading newline/indent before it (a template literal that starts on the next line needs .trim())" });
   }
   const floatVars = new Set<string>(), intVars = new Set<string>();
+  const vecComps = new Map<string, number>(), matVars = new Set<string>(), scalarVars = new Set<string>();
   lines.forEach((text, i) => {
     const line = i + 1 + off;
     const decl = text.match(/\b(?:uniform|varying|attribute|in|out|const|highp|mediump|lowp)?\s*(float|vec[234]|mat[234]|int|ivec[234]|uint|bool)\s+([A-Za-z_]\w*)/);
-    if (decl) (/^(int|ivec|uint)/.test(decl[1]) ? intVars : floatVars).add(decl[2]);
+    if (decl) {
+      const [, type, name] = decl;
+      (/^(int|ivec|uint)/.test(type) ? intVars : floatVars).add(name);
+      // Component accounting for vector/matrix constructors: a vecN variable
+      // is N components, a matrix is opaque (legal only as a lone argument),
+      // everything else scalar is 1.
+      const vecN = /^(?:i|u|b)?vec([234])$/.exec(type);
+      if (vecN) vecComps.set(name, Number(vecN[1]));
+      else if (/^mat[234]/.test(type)) matVars.add(name);
+      else scalarVars.add(name);
+    }
     if (es300 && /\bgl_FragColor\b/.test(text)) out.push({ path, line, col: 1, severity: "error", source: "syntax", message: "gl_FragColor does not exist in GLSL ES 3.00; declare `out vec4` and write it" });
     if (es300 && /\b(texture2D|textureCube|varying|attribute)\b/.test(text)) out.push({ path, line, col: 1, severity: "error", source: "syntax", message: `'${text.match(/\b(texture2D|textureCube|varying|attribute)\b/)![1]}' does not exist in GLSL ES 3.00; use texture()/in/out` });
     if (!es300 && /^\s*(in|out)\s+(vec|float|mat)/.test(text) && /#version/.test(src) === false && /\.(frag|vert)$/i.test(path)) {
@@ -65,12 +130,23 @@ function glslCheck(path: string, src: string, off: number, out: Diagnostic[], em
     if (new RegExp(`${floatSide}\\s*[-+*/]\\s*${intSide}\\b`).test(code) || new RegExp(`(?:^|[-+*/(=,])\\s*${intSide}\\s*[-+*/]\\s*${floatSide}`).test(code)) {
       out.push({ path, line, col: 1, severity: "error", source: "syntax", message: `GLSL operand type mismatch (float vs int): ESSL has no implicit int->float conversion; use a float literal (1.0, not 1) or float() cast — ${text.trim().slice(0, 90)}` });
     }
-    const ctor = text.match(/\bvec([234])\s*\(([^)]*)\)/);
-    if (ctor && ctor[2].trim()) {
-      const args = ctor[2].split(",").map((a) => a.trim()).filter(Boolean);
-      const scalar = args.every((a) => /^-?[\d.]+f?$/.test(a) || /^[A-Za-z_]\w*(\.\w)?$/.test(a));
-      if (scalar && args.length !== 1 && args.length !== Number(ctor[1])) {
-        out.push({ path, line, col: 1, severity: "error", source: "syntax", message: `vec${ctor[1]} constructor takes 1 or ${ctor[1]} scalar arguments, got ${args.length}` });
+    // vecN(...) component accounting: vec4(vec3, float) and friends are
+    // valid GLSL — count actual components (declared variables, swizzles,
+    // literals) instead of raw arguments, and stay silent on expressions
+    // the check cannot type rather than guess.
+    for (const call of scanVecConstructors(text)) {
+      if (call.args.length === 0 || !call.args[0]) continue;
+      const want = call.n;
+      const comps: Array<number | "mat" | null> = call.args.map((arg) => glslArgComponents(arg, vecComps, scalarVars, matVars));
+      if (comps.some((c) => c === "mat" || c === null)) continue; // vecN(matN) is legal; unknown expressions are not judgeable — stay silent
+      const sum = (comps as number[]).reduce((n, c) => n + c, 0);
+      if (call.args.length === 1) {
+        if (sum === 1 || sum === want) continue;
+        out.push({ path, line, col: 1, severity: "error", source: "syntax", message: `vec${want} constructor with one ${sum}-component argument needs 1 (splat) or ${want} components` });
+        continue;
+      }
+      if (sum !== want) {
+        out.push({ path, line, col: 1, severity: "error", source: "syntax", message: `vec${want} constructor builds ${sum} components from its arguments, expected ${want}` });
       }
     }
   });

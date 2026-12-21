@@ -211,7 +211,12 @@ export async function executeTool(name: string, rawArgs: unknown, options: Execu
   if (!tool) {
     // The nearest names go in the message too, not only in the structured
     // field: a model retrying from the text alone still gets the correction.
-    const hint = suggestions.length > 0 ? `; did you mean ${suggestions.slice(0, 3).map((x) => `"${x.name}"`).join(", ")}?` : "";
+    let hint = suggestions.length > 0 ? `; did you mean ${suggestions.slice(0, 3).map((x) => `"${x.name}"`).join(", ")}?` : "";
+    if (!hint && /(?:^|_)(mkdir|makedir|md|create_?dir|touch)(?:_|$)/i.test(String(name))) {
+      // Directory creation is a very common hallucinated verb; fs_write
+      // already creates parent directories, so name the real path out.
+      hint = `; there is no directory tool — fs_write creates parent folders automatically (e.g. fs_write path "folder/file.ts")`;
+    }
     return {
       ok: false,
       tool: null,
@@ -266,6 +271,10 @@ export async function executeTool(name: string, rawArgs: unknown, options: Execu
   if (!parsed.ok || !isPlainObject(parsed.value)) {
     let error = parsed.error ?? "invalid arguments";
     if (tool.name === "fs_patch") {
+      const wholeStringEdits = parsed.issues.filter((i) => i.path === "/edits" && /expected array, got string/.test(i.message));
+      if (wholeStringEdits.length) {
+        error += `. No changes were applied. edits must be an actual JSON array of {"old","new"} objects — if you built it as a text payload, pass the parsed array itself, never the text of it. For a whole-file replacement use fs_write; for a unified diff use the patch argument.`;
+      }
       const stringEdits = parsed.issues.filter((i) => /^\/edits\/\d+$/.test(i.path) && /expected object, got string/.test(i.message));
       if (stringEdits.length) {
         const indexes = stringEdits.map((i) => i.path.slice("/edits/".length)).join(", ");
@@ -543,7 +552,10 @@ export function toolResultContent(execution: ToolExecution): string {
     error: execution.error,
     code: execution.code,
     ...(execution.suggestions?.length ? { did_you_mean: execution.suggestions.map((s) => s.name) } : {}),
-    ...(execution.issues?.length ? { issues: execution.issues.slice(0, 8).map((i) => `${i.path || "/"} ${i.message}`) } : {}),
+    ...(() => {
+      const real = execution.issues?.filter((i) => i.severity === "error") ?? [];
+      return real.length ? { issues: real.slice(0, 8).map((i) => `${i.path || "/"} ${i.message}`) } : {};
+    })(),
     // Tell the model what the repair ladder already fixed, so its next attempt
     // targets what is actually still wrong instead of re-breaking the rest.
     ...(execution.code === "INVALID_ARGUMENTS" && execution.repairs?.length

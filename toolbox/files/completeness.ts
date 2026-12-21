@@ -81,25 +81,44 @@ function firstUnbalanced(stripped: string): string | null {
   return stack.length ? `unclosed '${stack[stack.length - 1]}'` : null;
 }
 
+interface StubFinding { kind: string; names: string[] }
+
+/** Every placeholder name of one kind, de-duplicated, in source order. */
+function collectNames(stripped: string, re: RegExp): string[] {
+  const names: string[] = [];
+  for (const m of stripped.matchAll(re)) {
+    const n = m[1];
+    if (n && !names.includes(n)) names.push(n);
+  }
+  return names;
+}
+
 /** Placeholder patterns. Structure patterns read the stripped text;
  *  the not-implemented throw is matched on the raw text because its
  *  message lives inside a string the strip blanks. Returns a short
- *  description of the stub, or null when the code is real code. */
-function stubKind(stripped: string, raw: string): string | null {
-  if (/\{\s*\.\.\.\s*\}/.test(stripped)) return "a body that is only '...'";
+ *  description of the stub (plus every named offender when the pattern
+ *  carries one), or null when the code is real code. */
+function stubKind(stripped: string, raw: string): StubFinding | null {
+  if (/\{\s*\.\.\.\s*\}/.test(stripped)) return { kind: "a body that is only '...'", names: [] };
   if (/\{\s*(?:\/\/[^\n]*\n|\/\*[\s\S]*?\*\/\s*)*throw\s+(?:new\s+)?[\w.]*\(\s*["'`][^"'`]*(?:not implemented|unimplemented|todo|placeholder|implement (?:this|me|it))[^"'`]*["'`]\s*\)\s*;?\s*\}/i.test(raw)) {
-    return "a body that only throws not-implemented";
+    return { kind: "a body that only throws not-implemented", names: [] };
   }
   // The same placeholder throw anywhere else in the file is stub code too:
   // a test body or branch that throws TODO/not-implemented stands in for
   // behavior exactly like a stub body does. (Raw text: the message lives in
   // a string the strip blanks.)
   if (/throw\s+(?:new\s+)?[\w.]*\(\s*["'`][^"'`]*(?:not implemented|unimplemented|todo|placeholder|implement (?:this|me|it))[^"'`]*["'`]\s*\)/i.test(raw)) {
-    return "a throw with a placeholder message (not-implemented/TODO)";
+    return { kind: "a throw with a placeholder message (not-implemented/TODO)", names: [] };
   }
-  if (/\b(?:async\s+)?function\s+[\w$]+\s*\([^)]*\)\s*(?::[^{;]+)?\{\s*\}/.test(stripped)) return "an empty function body";
-  if (/\b(?:const|let|var)\s+[\w$]+\s*=\s*(?:async\s*)?\([^)]*\)\s*=>\s*\{\s*\}/.test(stripped)) return "an empty arrow body";
-  if (/^\s*def\s+[\w$]+\s*\([^)]*\)\s*(?:->[^:]+)?\s*:\s*(?:\n\s*)?(?:pass|\.\.\.)\s*$/m.test(stripped)) return "a Python body that is only 'pass'/...";
+  // Name every offender, not just the first: a 300-line real file with one
+  // comment-only handler must say WHICH handler, so the author fixes that
+  // function instead of rewriting (or abandoning) the whole file.
+  const fn = collectNames(stripped, /\b(?:async\s+)?function\s+([\w$]+)\s*\([^)]*\)\s*(?::[^{;]+)?\{\s*\}/g);
+  if (fn.length) return { kind: "an empty function body", names: fn };
+  const arrow = collectNames(stripped, /\b(?:const|let|var)\s+([\w$]+)\s*=\s*(?:async\s*)?\([^)]*\)\s*=>\s*\{\s*\}/g);
+  if (arrow.length) return { kind: "an empty arrow body", names: arrow };
+  const py = collectNames(stripped, /^\s*def\s+([\w$]+)\s*\([^)]*\)\s*(?:->[^:]+)?\s*:\s*(?:\n\s*)?(?:pass|\.\.\.)\s*$/gm);
+  if (py.length) return { kind: "a Python body that is only 'pass'/...", names: py };
   return null;
 }
 
@@ -118,7 +137,9 @@ export function sourceCompletenessRefusal(path: string, content: string): string
   }
   const stub = stubKind(stripped, content);
   if (stub) {
-    return `the file contains stub code (${stub}) — write the real implementation instead. Empty bodies, pass/... placeholders, not-implemented throws, and comments standing in for code are refused; comments explain code that exists, they never replace it.`;
+    const names = stub.names.length ? ` — ${stub.names.slice(0, 6).join(", ")}${stub.names.length > 6 ? ` (+${stub.names.length - 6} more)` : ""}` : "";
+    const fix = stub.names.length ? " Implement the named function(s) or remove them (and their references) — a comment-only or empty body is refused." : "";
+    return `the file contains stub code (${stub.kind}${names}) — write the real implementation instead. Empty bodies, pass/... placeholders, not-implemented throws, and comments standing in for code are refused; comments explain code that exists, they never replace it.${fix}`;
   }
   return null;
 }

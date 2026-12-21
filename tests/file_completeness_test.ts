@@ -4,6 +4,7 @@
 // refused, and append/binary writes keep working.
 // deno-lint-ignore-file no-explicit-any
 import { executeTool, type ToolExecutionOk } from "../tools.ts";
+import { toolResultContent } from "../tool-plane/execute.ts";
 import { sourceCompletenessRefusal, stripCommentsAndStrings } from "../toolbox/files/completeness.ts";
 
 function assert(cond: unknown, msg: string): asserts cond {
@@ -95,4 +96,27 @@ Deno.test("completeness: append chunks and binary are not judged mid-stream", as
   const b64 = btoa("binary \x00 data");
   const bin = await run("fs_write", { path: "blob.bin", content: b64, encoding: "base64" }, n);
   assert(bin.created, "binary writes pass the guard");
+});
+
+Deno.test("completeness: the refusal names the offending function(s)", async () => {
+  const n = ns();
+  const err = await refuse("fs_write", {
+    path: "weak.ts",
+    content: "export function boot() {\n  console.log('real');\n}\nfunction onMouseMove(e: MouseEvent) {\n  // Orbit camera based on mouse movement\n}\n",
+  }, n);
+  assert(/onMouseMove/.test(err), "names the comment-only handler: " + err);
+  assert(/Implement the named function/.test(err), "says how to fix it: " + err);
+});
+
+Deno.test("completeness: a failed write envelope never shows schema-default repair notes as issues", async () => {
+  const n = ns();
+  const exec = await executeTool("fs_write", {
+    path: "stubbed.ts",
+    content: "export function boot() {\n  // TODO: implement boot\n}\n",
+  }, { caps: { namespace: n } });
+  assert(!exec.ok, "the stub must be refused");
+  const envelope = JSON.parse(toolResultContent(exec)) as { error?: string; code?: string; issues?: string[] };
+  assert(/stub code/.test(String(envelope.error)), "names the stub: " + envelope.error);
+  const issues = (envelope.issues ?? []).join("; ");
+  assert(!/filled from schema default/.test(issues), "repair notes must never read as issues: " + issues);
 });

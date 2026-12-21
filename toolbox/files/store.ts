@@ -293,7 +293,7 @@ export function applyHunks(lines: string[], patch: string, fuzzy: number): { lin
     else current.lines.push({ t: " ", text: raw.slice(1) });
   }
   if (current) hunks.push(current);
-  if (hunks.length === 0) throw new Error("no @@ hunks found in patch");
+  if (hunks.length === 0) throw new Error("no @@ hunks found in patch — a unified diff needs hunk headers like `@@ -12,5 +12,7 @@` with ` ` context, `-` removed and `+` added lines. To replace a whole file use fs_write; for exact snippet replacement use fs_patch with edits such as [{\"old\":\"a\",\"new\":\"b\"}]; to insert at a line use start_line/end_line in edits.");
 
   const failed: string[] = [];
   const matches: Array<{ old_line: number; line: number; match: string; confidence?: number }> = [];

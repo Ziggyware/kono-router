@@ -1811,9 +1811,12 @@ select.tool-form-in { background: var(--bg-3); color: var(--fg); }
 .tl-diff-bar > span:first-child { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tl-diff-bar > span:nth-child(2) { flex: none; color: var(--dim); white-space: nowrap; }
 /* Gutter is a grid column outside <pre><code>: .hl-diff-line stays inline. */
-.tl-diff-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; min-width: 0; }
-.tl-gutter { min-width: 0; padding: 4px 4px 4px 4px; border-right: 1px solid var(--line); color: var(--dim); font: 400 11px/1.55 var(--mono); text-align: right; white-space: pre; user-select: none; }
-.tl-diff-grid pre { min-width: 0; margin: 0; padding: 4px 0; max-height: 320px; overflow: auto; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; background: transparent; border: 0; border-radius: 0; font: 400 11px/1.55 var(--mono); color: var(--fg); }
+/* The grid is the only scroll container in the diff: one window, one
+   scrollbar. The line-number gutter never scrolls (or shows a scrollbar)
+   of its own; the code column wraps, so a horizontal bar never appears. */
+.tl-diff-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: stretch; min-width: 0; max-height: 320px; overflow-y: auto; overflow-x: hidden; }
+.tl-gutter { min-width: 0; padding: 4px 4px 4px 4px; border-right: 1px solid var(--line); color: var(--dim); font: 400 11px/1.55 var(--mono); text-align: right; white-space: pre; user-select: none; overflow: hidden; }
+.tl-diff-grid pre:not(.tl-gutter) { min-width: 0; margin: 0; padding: 4px 0; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; background: transparent; border: 0; border-radius: 0; font: 400 11px/1.55 var(--mono); color: var(--fg); }
 .tl-diff .hl-diff-add { color: var(--ok); }
 .tl-diff .hl-diff-del { color: var(--bad); }
 .tl-diff .hl-diff-hunk { color: var(--vio); }
@@ -1878,7 +1881,7 @@ select.tool-form-in { background: var(--bg-3); color: var(--fg); }
   .tl-body { margin-left: 4px; padding-left: 4px; }
   .tl-row-btn, .tl-call-btn { padding-left: 4px; padding-right: 4px; }
   .tl-panel pre { max-height: 200px; }
-  .tl-diff-grid pre { max-height: 240px; }
+  .tl-diff-grid { max-height: 240px; }
 }
 /* End chat-transcript timeline */
 

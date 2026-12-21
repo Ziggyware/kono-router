@@ -1,3 +1,33 @@
+## 2026-12-21 — Diff windows that don't fight, tools that say what's wrong
+
+Two field reports, one reader-facing fix and one operator-facing one:
+
+- **Diff views have one scrollbar again**: the unified-diff grid caps and
+  scrolls as ONE container (`max-height` + `overflow-y: auto`), the
+  line-number gutter never scrolls on its own (`overflow: hidden`), and the
+  code column wraps instead of clamping (`.tl-diff-grid pre:not(.tl-gutter)`).
+  The gutter no longer grows its own bar next to the code's — numbers stay
+  glued to their lines. Brutalist theme no longer re-enables horizontal
+  scroll on the gutter either.
+- **Shader check stops flagging valid GLSL**: `vec4(color, 1.0)` and
+  `vec4(a_position, 1.0)` (vec3 + float) are legal constructors — the check
+  now counts actual components (declared vector widths, swizzle lengths,
+  literals, GLSL builtins) instead of raw comma-split arguments. Unknown
+  expressions stay silent; genuine mismatches (`vec3(1.0, 2.0)`, `vec4(vec2)`)
+  still error. No more fake `[check]` diagnostics in the preview console.
+- **Stub-code refusal names the offenders**: the complete-code guard used to
+  say "the file contains stub code (an empty function body)" on a 300-line
+  real file — the author couldn't tell WHICH function. The refusal now lists
+  every empty/comment-only function (`… — onMouseMove`) and how to fix it.
+- **Failed tool envelopes carry only real errors**: `/dry_run filled from
+  schema default` and friends (repair notes) no longer appear under
+  `issues:` in error results — those notes describe what the router
+  already fixed, not what's wrong.
+- **The router tells the model the way out**: unknown `fs_mkdir` points at
+  fs_write (it creates parent folders); fs_patch with a text-valued `edits`
+  says to pass the parsed array (or use fs_write / the patch argument);
+  a diff without `@@` hunks names the three correct shapes.
+
 ## 2026-12-21 — Calm tool calls: one line, one fold, small windows
 
 The task/tool display was a wall of open JSON panels with an expand edge
