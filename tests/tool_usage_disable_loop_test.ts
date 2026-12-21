@@ -80,7 +80,7 @@ test("setToolDisabled rejects unknown tools", async () => {
 });
 
 test("refreshDisabledTools hydrates the loop set from KV and drops re-enabled tools", async () => {
-  const TARGET = "time";
+  const TARGET = "web_search";
   assert(!isToolDisabled(TARGET), "target disabled before the test");
   try {
     // Exactly the row the admin route writes: [prefix, name] -> { name, disabled_at }.

@@ -1,4 +1,37 @@
-## 2026-12-20 — Connection governor, smart endpoint picks, Google sign-in + sheet keys
+## 2026-12-21 — Compact chat tasks, live wire view, readable editor, slim toolset
+
+Chat view, code editor, message actions, and the model's toolset.
+
+- **Task rows are one line**: the name shows alone (ellipsis), and the
+  title/notes plus every nested result block (evidence, calls, messages)
+  fold into the click-open detail — one scrollable rectangle, shown exactly
+  once. Header/pinned previews clip to one short line (raw JSON never leaks
+  into the summary). The live updater nests blocks in the detail and its
+  assignee insert no longer throws on rows that carry one.
+- **Wire view per message**: every request/response transmission of a turn
+  is displayed as it happens — the sent body and the raw SSE stream, one
+  block per attempt/retry, each shown exactly once, panes scrollable, folded
+  by default so the chat stays compact.
+- **Full text everywhere**: clamped sections are scroll windows (~44vh) with
+  a fade + expand edge instead of 4-line cuts; scrolling reaches every
+  character of every message and panel.
+- **Editor fixes**: selected text is readable on every palette (Chromium's
+  white selected-text foreground no longer vanishes on light tints), the
+  caret renders in the editor's text color instead of near-white, the
+  line-number column carries a quiet vertical separator, brace folds are a
+  hover-revealed rail (no button chrome), and the editor action buttons are
+  compact.
+- **Message copy**: the closing message of each turn carries
+  `Copy patch · N files · M updates` (every patch since your last message,
+  as one patch series) and `Copy response` (the whole response with thinking
+  left out).
+- **Slimmer toolset**: the model's default tools drop from 57 to 28 — the
+  workflow sprawl, the eleven code_* navigation duplicates, and the long
+  tail (clipboard/crypto/data/embed/eval_*/text/time/…) are no longer
+  shipped on every request (everything stays registered for explicit
+  calls). fs_list teaches list-once/reuse; task titles must be short
+  descriptive names; generated code must null-guard DOM/canvas lookups and
+  never call kono-internal endpoints.
 
 Four upgrades to how the router talks to upstreams and how the user's keys
 reach it.

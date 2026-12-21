@@ -1,17 +1,19 @@
-// Chat view reveal policy (user 2026-12-19): all output is displayed as it
-// is available, no data is hidden as it is received, automatic collapsing
-// happens only over sections the reader has not manually expanded, and a
-// collapsed section shows 4 lines + a fade + a small bottom edge that
-// expands it — an edge expansion is never hidden by the next section.
+// Chat view reveal policy (user 2026-12-20): all output is displayed as it
+// is available, no data is hidden as it is received, and scrolling always
+// reaches every character. Automatic windowing happens only over sections
+// the reader has not manually expanded: a folded section shows a tall
+// scroll window + a fade + a small bottom edge that expands it fully — an
+// edge expansion is never hidden by the next section.
 function assert(ok: unknown, message = "assertion failed"): asserts ok {
   if (!ok) throw new Error(message);
 }
 const read = (p: string) => Deno.readTextFile(new URL(`../${p}`, import.meta.url));
 
-Deno.test("no collapsible section is hidden outright — 4-line clamp + fade + edge", async () => {
+Deno.test("no collapsible section is hidden outright — scroll window + fade + edge", async () => {
   const css = await read("ui/dashboard.css");
-  assert(css.includes("max-height: calc(4 * 1.55em)"), "clamp caps a folded section at 4 lines");
-  assert(css.includes("mask-image: linear-gradient(180deg, #000 calc(100% - 1.2em), transparent)"), "fade along the bottom of the clamp");
+  assert(css.includes("max-height: min(44vh, 30em) !important"), "a folded section is a generous scroll window, not a 4-line cut");
+  assert(css.includes("overflow-y: auto !important"), "the window scrolls — all text reachable");
+  assert(css.includes("mask-image: linear-gradient(180deg, #000 calc(100% - 1.2em), transparent)"), "fade along the bottom of the window");
   assert(css.includes(".sec-edge"), "small bottom edge handle styled");
   assert(css.includes('.sec-edge:hover::before'), "edge visibly affordant");
   // The old text-view states that hid or re-cut content are gone from the

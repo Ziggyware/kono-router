@@ -55,7 +55,7 @@ export const taskTools: ToolSpec[] = [
           description:
             "update/assign/cancel: change up to 50 tasks in one call (multi-tasking). Results come back as updated[] plus failed[{id,error}] with the completion gates enforced per task. Shared fields (status, assignee, priority, notes, due, evidence) apply to all; title, depends_on, acceptance, verification are refused — those run one call per task.",
         },
-        title: { type: "string", description: "add: the task title (required). update/assign/cancel: a replacement title; blank or omitted keeps the current title unchanged." },
+        title: { type: "string", description: "add: the task title (required) — a SHORT descriptive name in plain words, 3–8 words that say what will change (e.g. \"Guard canvas resize lookups\"). Never dump the request text, code, JSON, or acceptance criteria into the title — those belong in notes/acceptance. update/assign/cancel: a replacement title; blank or omitted keeps the current title unchanged." },
         assignee: { type: "string", description: "Named owner responsible for this task (lead, builder, tester, reviewer, or a person/agent name)." },
         status: {
           type: "string",

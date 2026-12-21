@@ -46,7 +46,7 @@
 #wsp-ed .editor-completion-list button[aria-selected="true"], .editor-completion-list button:hover { background:var(--editor-popup-selection, var(--acc-soft)); color:var(--editor-popup-text, var(--acc)); }
 #wsp-ed .editor-completion-list small { color:var(--dim); font:10px var(--sans); }
 
-#wsp-ed textarea.wi-ed { margin:0 0 0 var(--wi-gutter-width); }
+#wsp-ed textarea.wi-ed { margin:0 0 0 var(--wi-gutter-width); position:relative; z-index:3; }
 #wsp-ed pre.wi-hl, #wsp-ed pre.wi-line-mirror { margin:0; }
 #wsp-ed textarea.wi-ed, #wsp-ed pre.wi-hl, #wsp-ed pre.wi-line-mirror {
   border:0; padding:4px 4px; box-sizing:border-box;
@@ -157,11 +157,11 @@
 .wi-ctx-diff.add { color:var(--ok, #2ea043); }
 .wi-ctx-diff.del { color:var(--bad, #e5534b); }
 .wi-ctx-prev-acts { display:flex; gap:8px; justify-content:flex-end; padding:4px 4px; border-top:1px solid var(--fg); }
-.wi-ctx-prev-acts .btn { min-height:44px; border-radius:0; }
+.wi-ctx-prev-acts .btn { min-height:26px; padding:2px 10px; border-radius:0; }
 textarea.wi-ctx-pressing { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
 
 #wsp-ed .wi-caret-line { background:color-mix(in srgb, var(--acc) 22%, transparent); box-shadow:inset 3px 0 0 var(--acc); }
-#wsp-ed textarea.wi-ed::selection { background:color-mix(in srgb, var(--acc) 45%, transparent); }
+#wsp-ed textarea.wi-ed::selection { background:color-mix(in srgb, var(--acc) 45%, transparent); color:var(--editor-fg, var(--fg)); }
 .wsp-clibar { flex:none; display:flex; align-items:center; gap:8px; padding:4px 4px; border-top:1px solid var(--line-2); background:#0a0b0d; font:12px/1.4 var(--mono); }
 .wsp-clibar .cli-prompt { color:var(--acc); font-weight:700; }
 .wsp-clibar input { flex:1; min-width:0; background:transparent; border:0; outline:none; color:var(--fg); font:12px/1.4 var(--mono); caret-color:var(--acc); }
@@ -236,5 +236,5 @@ textarea.wi-ctx-pressing { -webkit-user-select:none; user-select:none; -webkit-t
 #wsp-ed .wi-hl code, #wsp-ed .wi-hl span { background-color:transparent !important; }
 #wsp-ed textarea.wi-ed.hl {
   background-color:transparent !important; color:transparent !important;
-  caret-color:var(--editor-fg,#e6edf3) !important;
+  caret-color:var(--editor-fg, var(--fg, #1f2328)) !important;
 }

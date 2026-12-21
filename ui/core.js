@@ -345,10 +345,17 @@ async function chatRequest(path, options = {}) {
   const arm = () => { clearTimeout(timer); if (!closed) timer = setTimeout(() => idle.abort(error()), seconds * 1000); };
   const finish = () => { closed = true; clearTimeout(timer); };
   arm();
+  // Wire tap (user 2026-12-20): when options.wire is set, the request body
+  // is recorded as it is sent and every response chunk is handed over the
+  // moment it lands — the message's wire view displays each transmission
+  // exactly once, live as it happens.
+  options.wire?.sent(path, options.method || (options.body !== undefined ? "POST" : "GET"),
+    options.body === undefined ? "" : (typeof options.body === "string" ? options.body : JSON.stringify(options.body)));
   let res;
   try { res = await req(path, { ...options, signal, raw: true, timeout: false }); }
-  catch (err) { finish(); throw idle.signal.aborted ? idle.signal.reason : err; }
-  if (!res.body) { finish(); return res; }
+  catch (err) { finish(); options.wire?.fail(err?.message || err); throw idle.signal.aborted ? idle.signal.reason : err; }
+  options.wire?.status(res.status);
+  if (!res.body) { finish(); options.wire?.done(); return res; }
   const reader = res.body.getReader();
   let streamController;
   const aborted = () => {
@@ -367,9 +374,9 @@ async function chatRequest(path, options = {}) {
       try {
         const result = await reader.read();
         if (closed) return;
-        if (result.done) { cleanup(); controller.close(); return; }
-        arm(); controller.enqueue(result.value);
-      } catch (err) { if (closed) return; cleanup(); controller.error(idle.signal.aborted ? idle.signal.reason : err); }
+        if (result.done) { options.wire?.done(); cleanup(); controller.close(); return; }
+        arm(); options.wire?.chunk(result.value); controller.enqueue(result.value);
+      } catch (err) { if (closed) return; cleanup(); options.wire?.fail(err?.message || err); controller.error(idle.signal.aborted ? idle.signal.reason : err); }
     },
     async cancel(reason) { cleanup(); await reader.cancel(reason); },
   });

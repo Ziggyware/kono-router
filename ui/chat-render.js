@@ -203,6 +203,7 @@ function paint(el, m, i) {
   // streaming never loses expanded state, focus, or scroll position.
   paintTimeline(el, m, i);
   if (typeof StreamRows !== 'undefined') StreamRows.paint(el, m, k);
+  if (typeof ChatWire !== 'undefined') ChatWire.paint(el, m, k);
   // Patch apply/reject cards: same keyed discipline, owned by
   // ui/chat-patch-gate.js; a missing module (older bundle) skips silently.
   if (typeof ChatPatchGate !== 'undefined') ChatPatchGate.paintPatchProposals(el, m);
@@ -283,6 +284,18 @@ function paint(el, m, i) {
     // Degraded messages already carry Retry in the error block below — don't duplicate it here.
     if (!k.degraded && i === conv.messages.length - 1) foot.push(`<button class="retry-btn" data-act="retry">retry</button>`);
     if (textOf(m.content)) foot.push(`<button class="message-copy" data-act="copy" aria-label="Copy message"><svg aria-hidden="true"><use href="#i-copy"/></svg></button>`);
+    // Turn-level copy (user 2026-12-21): the closing assistant message of
+    // each user turn carries the aggregate copy patch — every patch since
+    // the user's message, labelled with its file/update counts — and a copy
+    // of the whole response with thinking left out. Shown once per turn.
+    if (i === conv.messages.length - 1 || conv.messages[i + 1]?.role === "user") {
+      const turnPatches = turnPatchList(conv.messages, i);
+      if (turnPatches.length) {
+        const files = new Set(turnPatches.map((p) => p.path)).size;
+        foot.push(`<button class="copy-patch-all" data-act="copy-patch-all" title="Copy every patch since your last message">Copy patch · ${files} file${files === 1 ? "" : "s"} · ${turnPatches.length} update${turnPatches.length === 1 ? "" : "s"}</button>`);
+      }
+      if (turnResponseText(conv.messages, i)) foot.push(`<button class="copy-response" data-act="copy-response" title="Copy the full response, without thinking">Copy response</button>`);
+    }
   }
   // No "·" separators between footer buttons (trace/thumbs/retry/copy);
   // the flex gap separates them.
@@ -290,6 +303,46 @@ function paint(el, m, i) {
   // Record the post-paint signature (paint itself settles defaults
   // into _m) so the next identical call is a no-op.
   if (paintSig) el._konoPaintSig = paintSig();
+}
+// Turn-level copy aggregates (user 2026-12-21): every patch and every
+// non-thinking response sentence created since the user's last message.
+// Lives after paint() on purpose — the harness slices paint() together
+// with the helpers that follow it, so both travel as one unit.
+function turnPatchList(messages, upTo) {
+  let start = -1;
+  for (let j = upTo; j >= 0; j--) if (messages[j] && messages[j].role === "user") { start = j; break; }
+  const patches = [];
+  for (let j = start + 1; j <= upTo; j++) {
+    const m = messages[j];
+    if (!m || m.role !== "tool") continue;
+    let parsed = null;
+    try { parsed = JSON.parse(textOf(m.content)); } catch { /* plain text result — no patch */ }
+    if (parsed && typeof parsed === "object" && typeof parsed.diff === "string" && parsed.diff.trim()) {
+      patches.push({ path: typeof parsed.path === "string" && parsed.path ? parsed.path : (m.name || "file"), diff: parsed.diff });
+    }
+  }
+  return patches;
+}
+/** One patch blob: each diff keeps its own file header (synthesized when a
+ *  raw hunk arrives without one), so the clipboard text is a valid patch
+ *  series in turn order. */
+function turnPatchText(patches) {
+  return patches.map((p) => (/^--- /m.test(p.diff) ? p.diff : `--- a/${p.path}\n+++ b/${p.path}\n${p.diff}`)).join("\n");
+}
+/** The response as written — assistant text only. Thinking, tool traffic,
+ *  and metadata are not the response and never ride along. */
+function turnResponseText(messages, upTo) {
+  let start = -1;
+  for (let j = upTo; j >= 0; j--) if (messages[j] && messages[j].role === "user") { start = j; break; }
+  const parts = [];
+  for (let j = start + 1; j <= upTo; j++) {
+    const m = messages[j];
+    if (m && m.role === "assistant") {
+      const t = textOf(m.content).trim();
+      if (t) parts.push(t);
+    }
+  }
+  return parts.join("\n\n");
 }
 // NOTE: paint()'s error-block helpers live here — directly after paint,
 // before renderThread — because tests/chat_transcript_timeline_test.ts
@@ -527,6 +580,14 @@ thread.onclick = async (e) => {
   const el = b.closest("article"), i = Number(el.dataset.i), m = conv.messages[i];
   if (b.dataset.act === "trace") openTrace(b.dataset.tr);
   else if (b.dataset.act === "copy") await copyText(textOf(m.content), b);
+  else if (b.dataset.act === "copy-patch-all") {
+    const patches = turnPatchList(conv.messages, i);
+    if (patches.length) await copyText(turnPatchText(patches), b);
+  }
+  else if (b.dataset.act === "copy-response") {
+    const response = turnResponseText(conv.messages, i);
+    if (response) await copyText(response, b);
+  }
   else if (b.dataset.act === "fb-up" || b.dataset.act === "fb-down") {
     // Explicit delayed reward: joins to the routing decision by trace id and
     // updates the (tuple, task class) posterior server-side.

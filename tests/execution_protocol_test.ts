@@ -177,16 +177,27 @@ test("roles are capability-scoped: declaration is the permission", () => {
   expect(JSON.stringify(toolsForRole("nonexistent")) === JSON.stringify(ROLE_TOOLS.builder), "unknown role must fall back to builder");
 });
 
-test("code-intelligence tools are registered and reachable to implementation roles", () => {
-  const expected = ["code_overview", "code_feature", "code_file", "code_query", "code_symbol", "code_routes", "code_split_plan", "code_dependencies", "code_tests", "code_audit", "code_cycles"];
+test("slim default toolset: the code_* navigation layer is gone from auto exposure", () => {
+  // User 2026-12-21: the eleven code_* tools duplicated fs_outline /
+  // fs_read_symbol / fs_find_refs / fs_semantic and were removed from the
+  // model's default toolset (implementations stay registered for explicit
+  // requests). Navigation is the fs_* intelligence family; roles never
+  // declare a name the default set does not carry.
+  const retired = ["code_overview", "code_feature", "code_file", "code_query", "code_symbol", "code_routes", "code_split_plan", "code_dependencies", "code_tests", "code_audit", "code_cycles", "eval_cases", "agent_workflow", "workflow_status", "durable_workflow_create", "durable_workflow_status", "durable_workflow_list", "durable_workflow_continue", "clipboard", "crypto", "data", "embed", "eval_agents", "memory_forget", "memory_graph", "rag_index", "text", "time"];
   const known = new Set(defaultAutoToolNames());
-  for (const name of expected) {
-    expect(known.has(name), `${name} must be registered in auto tools`);
-    for (const role of ["builder", "debugger", "reviewer", "tester"]) {
-      expect(toolsForRole(role).includes(name), `${role} must be able to use ${name}`);
+  for (const name of retired) {
+    expect(!known.has(name), `${name} must no longer ride along on every request`);
+    for (const role of ["builder", "debugger", "reviewer", "tester", "researcher"]) {
+      expect(!toolsForRole(role).includes(name), `${role} must not declare removed tool ${name}`);
     }
   }
-  expect(!toolsForRole("researcher").some((name) => expected.includes(name)), "researcher must not gain repository tools");
+  for (const name of ["fs_outline", "fs_read_symbol", "fs_find_refs", "fs_semantic"]) {
+    expect(known.has(name), `${name} navigation tool missing from auto tools`);
+    for (const role of ["builder", "debugger", "reviewer", "tester"]) {
+      expect(toolsForRole(role).includes(name), `${role} must navigate with ${name}`);
+    }
+  }
+  expect(!toolsForRole("researcher").some((name) => name.startsWith("fs_")), "researcher must not gain repository tools");
 });
 
 test("every role tool name is a real builtin the plane can declare", () => {

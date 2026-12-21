@@ -121,7 +121,7 @@ export const fileTools: ToolSpec[] = [
     // Listing reads every manifest (and hashes them) over chunked KV storage.
     timeoutMs: 20_000,
     description:
-      "List workspace files under a directory, optionally filtered by a glob (`*.md`, `src/**/*.ts`). Returns paths, sizes and timestamps, the directories implied by those files, and `sig`, a hash of the whole workspace's state.",
+      "List workspace files under a directory, optionally filtered by a glob (`*.md`, `src/**/*.ts`). Returns paths, sizes and timestamps, the directories implied by those files, and `sig`, a hash of the whole workspace's state. LIST ONCE, REUSE: the tree barely changes mid-task — one listing per task answers every later question (compare `sig` to know if anything moved). Never re-list the same directory in a later round just to look again; go straight to fs_read / fs_grep / fs_outline on the paths you already have. Repeated listings waste a whole tool round.",
     parameters: {
       type: "object",
       properties: {

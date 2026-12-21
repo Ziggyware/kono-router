@@ -23,6 +23,7 @@ function tlIndexTaskRow(root) {
     root,
     statusEl: root.querySelector(".tl-task-status"),
     titleEl: root.querySelector(".tl-lbl"),
+    descEl: root.querySelector(".tl-task-desc"),
     evidenceEl: root.querySelector(".tl-task-evidence"),
     assigneeEl: root.querySelector(".tl-task-assignee"),
     callsEl: root.querySelector(".tl-task-calls"),
@@ -31,6 +32,12 @@ function tlIndexTaskRow(root) {
     status: root.getAttribute("data-task-status") || "pending",
   };
   return node;
+}
+/** The container a nested block (evidence/calls/msgs) lives in: the row's
+ *  click-open detail rectangle. Legacy rows built before the fold may
+ *  lack it — fall back to the row root so nothing is ever lost. */
+function tlTaskNestRoot(rowNode) {
+  return rowNode.descEl || rowNode.root;
 }
 /** Nested call/message blocks under a task row, kept in sync in place as
  *  the derive adds lines (calls land per round; messages stream in). */
@@ -41,7 +48,7 @@ function tlSyncTaskNests(rowNode, task) {
       if (!el) {
         const div = document.createElement("div");
         div.className = kind === "callsEl" ? "tl-task-calls" : "tl-task-msgs";
-        rowNode.root.appendChild(div);
+        tlTaskNestRoot(rowNode).appendChild(div);
         rowNode[kind] = div;
       }
       if (rowNode[kind].innerHTML !== html) rowNode[kind].innerHTML = html;
@@ -90,7 +97,12 @@ function tlUpdateTaskRow(rowNode, task, interrupted, resumeState) {
   const owner = typeof task.assignee === "string" && task.assignee ? `@${task.assignee}` : "";
   if (owner && !rowNode.assigneeEl) {
     const span = document.createElement("span"); span.className = "tl-task-assignee"; span.textContent = owner;
-    rowNode.root.insertBefore(span, rowNode.evidenceEl ?? null); rowNode.assigneeEl = span;
+    // After the name — the row order is status, name, assignee, cancel;
+    // nested blocks live inside the detail now, so anchoring to them
+    // (as this once did) would throw once a row carries one.
+    if (rowNode.titleEl?.after) rowNode.titleEl.after(span);
+    else rowNode.root.insertBefore(span, rowNode.root.firstChild);
+    rowNode.assigneeEl = span;
   } else if (rowNode.assigneeEl && rowNode.assigneeEl.textContent !== owner) {
     if (owner) rowNode.assigneeEl.textContent = owner; else { rowNode.assigneeEl.remove(); rowNode.assigneeEl = null; }
   }
@@ -105,7 +117,7 @@ function tlUpdateTaskRow(rowNode, task, interrupted, resumeState) {
       const span = document.createElement("div");
       span.className = "tl-task-evidence";
       span.textContent = evidence;
-      rowNode.root.appendChild(span);
+      tlTaskNestRoot(rowNode).appendChild(span);
       rowNode.evidenceEl = span;
     } else if (rowNode.evidenceEl.textContent !== evidence) {
       rowNode.evidenceEl.textContent = evidence;
